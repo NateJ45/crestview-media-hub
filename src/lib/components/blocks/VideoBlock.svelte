@@ -3,7 +3,8 @@
 	// link to the stream; beside it a card for when the stream does not show.
 	import type { VideoBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Button, Card } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
 	import { clipReveal } from '#lib/components/public/page-motion.js';
 	import { liveEmbedUrl, subsplash } from '#lib/content/hub.js';
 

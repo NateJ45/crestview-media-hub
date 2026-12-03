@@ -3,7 +3,7 @@
 	// screenshots or logos) with numbered spots, and the same spots as a numbered list, so
 	// it reads without tapping. The one button that matters wears a ring. Phone first: the
 	// drawing, then the list; from 900px the list sits beside the drawing.
-	import { Badge } from '#lib/components/ui/index.js';
+	import Badge from '#lib/components/ui/Badge.svelte';
 	import DeskSketch from '#lib/components/desk/DeskSketch.svelte';
 	import { desks, deskTourChecked, type DeskKey } from '#lib/content/desk-tour.js';
 

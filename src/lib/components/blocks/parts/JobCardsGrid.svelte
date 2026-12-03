@@ -7,7 +7,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import JobEdit from './JobEdit.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { Button, SectionHeader } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
 	import { jobIcon } from '#lib/content/jobs.js';
 	import { reveal, vtName } from '#lib/motion.js';
 

@@ -5,7 +5,9 @@
 	import { fillTokens } from '#lib/blocks/tokens.js';
 	import type { StepsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Badge, Button, Card } from '#lib/components/ui/index.js';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
 	import {
 		jobs,
 		livestreamUrl,

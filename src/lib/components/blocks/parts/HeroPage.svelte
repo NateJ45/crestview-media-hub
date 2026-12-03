@@ -10,7 +10,7 @@
 	import { mediaRef, resolvePhoto } from '#lib/blocks/photos.js';
 	import type { HeroBlock } from '#lib/blocks/types.js';
 	import { clipReveal, lineReveal } from '#lib/components/public/page-motion.js';
-	import { Badge } from '#lib/components/ui/index.js';
+	import Badge from '#lib/components/ui/Badge.svelte';
 	import { photoSrc, photoSrcset, photos, type Photo } from '#lib/content/photos.js';
 
 	let { block }: { block: HeroBlock } = $props();

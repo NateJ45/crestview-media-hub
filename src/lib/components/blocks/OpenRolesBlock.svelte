@@ -6,7 +6,8 @@
 	import { fillTokens } from '#lib/blocks/tokens.js';
 	import type { LiveData, OpenRolesBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Card, ProgressBar } from '#lib/components/ui/index.js';
+	import Card from '#lib/components/ui/Card.svelte';
+	import ProgressBar from '#lib/components/ui/ProgressBar.svelte';
 	import InlineText from './InlineText.svelte';
 
 	let {

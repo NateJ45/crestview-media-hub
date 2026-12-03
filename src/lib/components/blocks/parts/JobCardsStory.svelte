@@ -18,7 +18,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import JobEdit from './JobEdit.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { Button } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
 	import { jobs as allJobs } from '#lib/content/hub.js';
 	import { tryHref } from '#lib/content/involved.js';
 	import { jobIcon } from '#lib/content/jobs.js';

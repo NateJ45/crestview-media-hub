@@ -3,7 +3,8 @@
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { HeroBlock } from '#lib/blocks/types.js';
-	import { Badge, Button } from '#lib/components/ui/index.js';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		livestreamUrl,
 		streamedService,

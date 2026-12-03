@@ -13,7 +13,8 @@
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import GuideCard from '#lib/components/public/GuideCard.svelte';
 	import { clipReveal } from '#lib/components/public/page-motion.js';
-	import { Button, SectionHeader } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
 	import { tryHref } from '#lib/content/involved.js';
 	import { jobIcon, tabFromHash } from '#lib/content/jobs.js';
 	import { guidesFor } from '#lib/content/learn.js';

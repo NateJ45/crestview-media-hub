@@ -2,7 +2,8 @@
 	// For the team: sign in if you are on the rota, and a card for everyone else.
 	import type { SignInBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Button, Card } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
 
 	let { block }: { block: SignInBlock } = $props();
 	// One icon per perk, in order (decorative; the words carry the meaning).

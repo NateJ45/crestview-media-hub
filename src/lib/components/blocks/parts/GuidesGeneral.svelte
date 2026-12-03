@@ -2,7 +2,7 @@
 	// Learn: the guides about the whole room.
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import GuideCard from '#lib/components/public/GuideCard.svelte';
-	import { SectionHeader } from '#lib/components/ui/index.js';
+	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
 	import { guidesFor } from '#lib/content/learn.js';
 	import { reveal } from '#lib/motion.js';
 	import { page } from '$app/state';

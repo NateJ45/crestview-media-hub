@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Step two of signing up: the church's own "Join the team" Google Form, which adds the
 	// person to the rota. The hub only links to it (new tab) and never posts to it.
-	import { Button } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
 	import { page } from '$app/state';
 
 	let { variant = 'secondary' }: { variant?: 'primary' | 'secondary' } = $props();

@@ -4,7 +4,8 @@
 	// "website" field is a trap for bots; people never see or reach it. With scripts the post
 	// goes through busyEnhance: the button spins and a second tap is dropped.
 	import Icon from '#lib/components/Icon.svelte';
-	import { Button, Field } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Field from '#lib/components/ui/Field.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import type { ActionResult } from '$app/forms';
 	import { jobIcon } from '#lib/content/jobs.js';

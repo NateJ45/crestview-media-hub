@@ -4,7 +4,7 @@
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { PhotoBlock } from '#lib/blocks/types.js';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { ListRow } from '#lib/components/ui/index.js';
+	import ListRow from '#lib/components/ui/ListRow.svelte';
 	import { clipReveal } from '#lib/components/public/page-motion.js';
 	import { reveal } from '#lib/motion.js';
 

@@ -2,7 +2,8 @@
 	// Home: one start-here guide per job, as rows in a headed card.
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Card, ListRow } from '#lib/components/ui/index.js';
+	import Card from '#lib/components/ui/Card.svelte';
+	import ListRow from '#lib/components/ui/ListRow.svelte';
 	import { jobDetails, jobIcon } from '#lib/content/jobs.js';
 	import { guideMeta, startHere } from '#lib/content/learn.js';
 	import { page } from '$app/state';
