@@ -35,8 +35,15 @@ defaults:
 
 jobs:
   e2e:
+    name: e2e (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Two shards, measured 2026-12-03: setup about 2.5 min, ui:space about 4 min, ui:align
+    # plus pwa-check about 2.5 min. One job took 8m53s; two take about the longer shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [space, align-pwa]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -108,19 +115,19 @@ jobs:
 
       - name: Public spacing (ui:space)
         id: space
-        if: ${{ !cancelled() && env.COOKIE_SAM != '' }}
+        if: ${{ matrix.shard == 'space' && !cancelled() && env.COOKIE_SAM != '' }}
         run: npm run ui:space -- --url "http://127.0.0.1:$PORT" | tee e2e-output/ui-space.txt
 
       - name: Alignment (ui:align)
         id: align
-        if: ${{ !cancelled() && env.COOKIE_SAM != '' }}
+        if: ${{ matrix.shard == 'align-pwa' && !cancelled() && env.COOKIE_SAM != '' }}
         run: |
           npm run ui:align -- --url "http://127.0.0.1:$PORT" \
             --coord "$COOKIE_PAT" --volunteer "$COOKIE_SAM" | tee e2e-output/ui-align.txt
 
       - name: Install and offline (pwa-check)
         id: pwa
-        if: ${{ !cancelled() && env.COOKIE_SAM != '' }}
+        if: ${{ matrix.shard == 'align-pwa' && !cancelled() && env.COOKIE_SAM != '' }}
         run: |
           node scripts/pwa-check.mjs --url "http://127.0.0.1:$PORT" \
             --first "$COOKIE_PWA1" --second "$COOKIE_PWA2" | tee e2e-output/pwa-check.txt
@@ -129,6 +136,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.shard }}
           path: e2e-output/
           retention-days: 14
