@@ -3,9 +3,11 @@
 	import { can } from '#lib/capabilities.js';
 	// My Sundays: one lead, the next shift (NextShift: when, arrive by, job, the answer, how ready
 	// you are, who is beside you and the ways into the day), then "Your next Sundays", Pending and
-	// Confirmed (a quiet Confirm right in the row). From 1024px two columns: the ticket and the
-	// Sundays left; right, the "Get set up" checklist on top, then what needs you (cover asks, open
-	// jobs), fixes and notes, and one line for your path. On a phone one column, in the order of
+	// Confirmed (a quiet Confirm right in the row), "Handed back" (days you said you can't make,
+	// with "I can make it" while the job is still open) and one "Away on a Sunday?" row. From
+	// 1024px two columns: the ticket and the Sundays left; right, what needs you first (cover asks,
+	// open jobs), then the "Get set up" checklist, fixes and notes, and one line for your path. On
+	// a phone one column, in the order of
 	// the `order` classes below (the page uses display: contents columns): lead, cover asks, open
 	// jobs, next Sundays, fixes, path, "Get set up". Lighter since 2026-11-30 (ACADEMY-PLAN phase 5):
 	// Your year is on Progress, news in For you, dates and the calendar in My details, help is
@@ -30,6 +32,7 @@
 	import MyEvents from '#lib/components/team/MyEvents.svelte';
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
+	import PasskeyOffer from '#lib/components/team/PasskeyOffer.svelte';
 	import InstallHint from '#lib/components/pwa/InstallHint.svelte';
 	import WelcomePanel from '#lib/components/team/WelcomePanel.svelte';
 	import FirstSundayNotes from '#lib/components/team/FirstSundayNotes.svelte';
@@ -106,6 +109,8 @@
 	// The list under the lead leaves out a Sunday that is already the lead.
 	const later = $derived(overNow ? s.upcoming.filter((c) => c.id !== next?.id) : s.upcoming);
 	const shown = $derived(showAll ? later : later.slice(0, FIRST));
+	// Jobs you told us you can't make: kept in the list as "Handed back" (never the lead's day).
+	const handed = $derived(s.handedBack ?? []);
 	onMount(() => {
 		now = new Date();
 		const h = now.getHours();
@@ -264,37 +269,52 @@
 	{/if}
 {/snippet}
 
+<!-- "Your next Sundays": the same card on both homes. Pending, Confirmed, Standby and away, then
+     "Handed back" (what "I can't make it" leaves behind), and at the foot the one-tap way to
+     the away dates (wave 2.1: it was a footnote three taps away). -->
+{#snippet nextSundays()}
+	<Card
+		tour="next-sundays"
+		sem="next-sundays"
+		title="Your next Sundays"
+		titleId="next-sundays"
+		figure={later.length ? `${later.length}` : undefined}
+		link={next && (shadow || !next.jobs.length)
+			? { href: '/my/swap', label: 'Offer a swap' }
+			: undefined}
+		pad="flush"
+	>
+		{#if later.length || handed.length}
+			<SundayList sundays={shown} {handed} {answers} oncant={(c2) => (sheetFor = c2)} />
+			{#if later.length > FIRST}
+				<p class="hint later-hint">
+					<Button
+						size="sm"
+						variant="secondary"
+						aria-expanded={showAll}
+						onclick={() => (showAll = !showAll)}
+					>
+						{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
+					</Button>
+				</p>
+			{/if}
+		{:else}
+			<p class="hint later-hint">Nothing else on the rota for you yet.</p>
+		{/if}
+		<ul class="ui-list away-row">
+			<ListRow
+				size="dense"
+				title="Away on a Sunday?"
+				meta="Mark the days you can't serve"
+				href="/my/availability"
+			/>
+		</ul>
+	</Card>
+{/snippet}
+
 {#snippet laterCards()}
 	{#if !bare && !data.preview}
-		<Card
-			tour="next-sundays"
-			sem="next-sundays"
-			title="Your next Sundays"
-			titleId="next-sundays"
-			figure={later.length ? `${later.length}` : undefined}
-			link={next && (shadow || !next.jobs.length)
-				? { href: '/my/swap', label: 'Offer a swap' }
-				: undefined}
-			pad="flush"
-		>
-			{#if later.length}
-				<SundayList sundays={shown} {answers} oncant={(c2) => (sheetFor = c2)} />
-				{#if later.length > FIRST}
-					<p class="hint later-hint">
-						<Button
-							size="sm"
-							variant="secondary"
-							aria-expanded={showAll}
-							onclick={() => (showAll = !showAll)}
-						>
-							{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
-						</Button>
-					</p>
-				{/if}
-			{:else}
-				<p class="hint later-hint">Nothing else on the rota for you yet.</p>
-			{/if}
-		</Card>
+		{@render nextSundays()}
 	{/if}
 	{#if !data.preview}<MyEvents events={data.events} />{/if}
 	{#if !data.preview}<FirstSundayNotes view={notesView} today={data.today} />{/if}
@@ -339,12 +359,13 @@
 			verse={data.verse}
 			preview={!!data.preview}
 		/>
+		{#if data.passkeyOffer}<PasskeyOffer />{/if}
 		{#if can(data.myRoles, 'rota.read')}
 			<!-- Coordinators: open the home as it looks at another moment, before a real Sunday. -->
 			<AsOfForm value={data.preview?.value} />
 		{/if}
 		<p class="more-link" data-tour="my-more">
-			Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
+			Your calendar is in <a href="/my/details?view=availability">My details</a>.
 			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the leaders area</a>.{/if}
 			Questions? Ask {s.coordinators || 'the leaders'}.
 		</p>
@@ -356,9 +377,9 @@
 		</PageHeader>
 
 		<!-- One column on a phone, in this order: the next shift, what needs you (cover asks, open jobs),
-	     your next Sundays, fixes and news, your path, "Get set up". From 1024px two columns: the
-	     shift and the Sundays on the left; "Get set up" on top, then what needs you, fixes and
-	     your path on the right. -->
+	     your next Sundays, fixes and news, your path, "Get set up" and the passkey offer. From
+	     1024px two columns: the shift and the Sundays on the left; what needs you, then "Get set
+	     up", fixes and your path on the right. -->
 		<div class="my">
 			<div class="mainc build">
 				<div class="b-lead">
@@ -403,43 +424,16 @@
 					</div>{/if}
 
 				{#if !bare}<div class="b-sundays">
-						<Card
-							tour="next-sundays"
-							sem="next-sundays"
-							title="Your next Sundays"
-							titleId="next-sundays"
-							figure={later.length ? `${later.length}` : undefined}
-							link={next && (shadow || !next.jobs.length)
-								? { href: '/my/swap', label: 'Offer a swap' }
-								: undefined}
-							pad="flush"
-						>
-							{#if later.length}
-								<SundayList sundays={shown} {answers} oncant={(c) => (sheetFor = c)} />
-								{#if later.length > FIRST}
-									<p class="hint">
-										<Button
-											size="sm"
-											variant="secondary"
-											aria-expanded={showAll}
-											onclick={() => (showAll = !showAll)}
-										>
-											{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
-										</Button>
-									</p>
-								{/if}
-							{:else}
-								<p class="hint">Nothing else on the rota for you yet.</p>
-							{/if}
-						</Card>
+						{@render nextSundays()}
 						<MyEvents events={data.events} />
 					</div>{/if}
 			</div>
 			<div class="sidec build">
-				<!-- Last on a phone, on top of the right column from 1024px. -->
+				<!-- Last on a phone; after what needs you in the right column from 1024px. -->
 				{#if showFirst && !welcome}<div class="b-first" data-tour="first-run">
 						<FirstRunCard state={data.firstRun} calendar={data.calendar} />
 					</div>{:else if !welcome && installHint}<div class="b-first"><InstallHint /></div>{/if}
+				{#if data.passkeyOffer && !welcome}<div class="b-first"><PasskeyOffer /></div>{/if}
 				<div class="b-requests" id="requests">
 					<CoverAsks
 						requests={data.requests}
@@ -485,7 +479,7 @@
 		</div>
 
 		<p class="more-link" data-tour="my-more">
-			Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
+			Your calendar is in <a href="/my/details?view=availability">My details</a>.
 			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the leaders area</a>.{/if}
 			Questions? Ask {s.coordinators || 'the leaders'}.
 		</p>

@@ -87,11 +87,12 @@
 					{#if problem}<p class="note-bad" role="alert" transition:rise={{ duration: 140 }}>
 							{problem}
 						</p>{/if}
-					<div class="acts">
+					<!-- Two equal choices, stacked: saying no is as easy as saying yes. -->
+					<div class="acts pair">
 						<Button size="lg" onclick={enrol} {busy} disabled={!canPasskey}>
 							{busy ? 'Waiting for your device...' : 'Use face or fingerprint next time'}
 						</Button>
-						<Button variant="secondary" size="lg" href={data.next}>Not now</Button>
+						<Button size="lg" variant="secondary" href={data.next}>Not now</Button>
 					</div>
 				{/if}
 			</div>
@@ -132,5 +133,9 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-3);
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 	}
 </style>
