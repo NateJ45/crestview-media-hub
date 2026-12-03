@@ -1,7 +1,11 @@
 <script lang="ts">
 	// First stop after the emailed link: offer a passkey (face, fingerprint or screen lock),
-	// then carry on. One card with one primary button, and "Good to know" under it.
+	// then carry on. One card, the offer and "Not now" at equal weight, and "Good to know" under
+	// it. A device that cannot do a passkey has nothing to be offered, so it goes straight on to
+	// the page the person wanted (wave 2.7); the "Carry on" card is only the fallback if that
+	// navigation does not happen. A shared computer keeps its own card: it says how the session ends.
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { authClient, passkeysWork } from '#lib/auth-client.js';
@@ -16,7 +20,10 @@
 	let done = $state(false);
 	// Sign out is a plain post (a full reload); the button still shows busy.
 	let leaving = $state(false);
-	onMount(async () => (canPasskey = await passkeysWork()));
+	onMount(async () => {
+		canPasskey = await passkeysWork();
+		if (!canPasskey && !data.shared) void goto(data.next, { replaceState: true });
+	});
 
 	async function enrol() {
 		busy = true;
@@ -84,7 +91,7 @@
 						<Button size="lg" onclick={enrol} {busy} disabled={!canPasskey}>
 							{busy ? 'Waiting for your device...' : 'Use face or fingerprint next time'}
 						</Button>
-						<Button variant="quiet" href={data.next}>Not now</Button>
+						<Button variant="secondary" size="lg" href={data.next}>Not now</Button>
 					</div>
 				{/if}
 			</div>

@@ -5,8 +5,14 @@
 	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
+	import { tryReceipt } from '#lib/components/site/helpers.js';
 
 	const who = $derived(coordinatorList(page.data.coordinators));
+	// What was asked for, from the address the form sent us to (checked again here; with
+	// neither, or anything made up, no receipt is drawn).
+	const receipt = $derived(
+		tryReceipt(page.url.searchParams.get('job'), page.url.searchParams.get('sunday'))
+	);
 </script>
 
 <Seo title="Thank you" noindex />
@@ -15,6 +21,16 @@
 	<section class="done" aria-labelledby="thanks-h">
 		<span class="tick" aria-hidden="true"><Icon name="check" size={36} stroke={2.6} /></span>
 		<h1 id="thanks-h">Thank you, we've got it</h1>
+		{#if receipt}
+			<dl class="receipt">
+				{#each receipt as row (row.label)}
+					<div>
+						<dt>{row.label}</dt>
+						<dd>{row.value}</dd>
+					</div>
+				{/each}
+			</dl>
+		{/if}
 		<p class="lede">
 			{who} will get in touch to find a Sunday that suits you. If Sunday comes first, find one of them
 			after any service and say hello.
@@ -51,6 +67,29 @@
 		font-size: var(--t-display);
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-head);
+	}
+	.receipt {
+		justify-self: stretch;
+		display: grid;
+		max-width: 26rem;
+		margin: 0;
+		border-top: 1px solid var(--pub-rule);
+	}
+	.receipt div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-4);
+		padding-block: var(--s-3);
+		border-bottom: 1px solid var(--pub-rule);
+	}
+	.receipt dt {
+		color: var(--ink2);
+	}
+	.receipt dd {
+		margin: 0;
+		font-weight: var(--w-semi);
+		text-align: right;
+		overflow-wrap: anywhere;
 	}
 	.lede {
 		font-size: var(--t-md);

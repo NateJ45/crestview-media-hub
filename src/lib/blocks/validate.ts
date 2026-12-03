@@ -36,6 +36,8 @@ function checkFields(
 			case 'longtext':
 			case 'inline':
 				if (!isStr(v)) problems.push(`${where}: should be words`);
+				else if (f.max !== undefined && v.length > f.max)
+					problems.push(`${where}: keep it to ${f.max} characters`);
 				else if (f.address && !safeHref(v)) problems.push(`${where}: ${UNSAFE}`);
 				else if (f.kind === 'inline')
 					for (const href of inlineHrefs(v))

@@ -120,6 +120,11 @@
 				{#each rest as l (l.href)}
 					<Button href={l.href} variant="secondary">{l.label}</Button>
 				{/each}
+				{#if nextWhen}
+					<a class="cal" href="/this-sunday.ics" download>
+						<Icon name="calendar" size={18} />Add to calendar
+					</a>
+				{/if}
 				{#if src}
 					<button type="button" class="anyway" onclick={openAnyway}>
 						Open the player anyway <Icon name="arrow-right" size={16} />
@@ -269,6 +274,21 @@
 		text-underline-offset: 3px;
 		cursor: pointer;
 	}
+	/* Keep the next service: the same calendar file as home's "On the day". */
+	.cal {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--tap);
+		padding: 0 var(--s-4);
+		border-radius: var(--r-pill);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 40%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		color: var(--pub-on-stage);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		text-decoration: none;
+	}
+	.cal:focus-visible,
 	.anyway:focus-visible {
 		outline: 3px solid var(--pub-on-stage);
 		outline-offset: 2px;

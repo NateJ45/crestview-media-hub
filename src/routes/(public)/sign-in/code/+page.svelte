@@ -62,7 +62,7 @@
 		{/if}
 		<div class="si-actions">
 			<Button type="submit" size="lg" icon="check" busy={checking}>
-				{checking ? 'Checking…' : 'Sign in'}
+				<span aria-live="polite">{checking ? 'Checking…' : 'Sign in'}</span>
 			</Button>
 			<Button href="/sign-in/check-email" variant="secondary" size="lg" iconEnd="arrow-right">
 				I'll use the link instead

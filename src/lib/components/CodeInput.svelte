@@ -3,6 +3,9 @@
 	// (autocomplete="one-time-code", numeric keypad), so paste, phone autofill and screen readers
 	// all see a single field. Before scripts load (or without them) the input shows as a plain
 	// big field; once mounted it sits invisibly over the boxes, which draw what was typed.
+	// On the sixth digit (typed, pasted or autofilled) the form sends itself, once per value: a
+	// wrong code stays in the boxes and is not sent again until it changes. The form's own button
+	// stays for no-script and for anyone who prefers it; the server counts both the same.
 	import { onMount } from 'svelte';
 
 	let {
@@ -36,7 +39,13 @@
 		// Keep digits only, at most six: "123 456" or "123-456" pasted from the email both work.
 		value = e.currentTarget.value.replace(/\D/g, '').slice(0, 6);
 		e.currentTarget.value = value;
+		if (value.length === 6 && value !== sent) {
+			sent = value;
+			e.currentTarget.form?.requestSubmit();
+		}
 	}
+	/** The last code this field sent by itself. */
+	let sent = '';
 </script>
 
 <div class="code" class:enhanced class:focused class:bad={!!error}>

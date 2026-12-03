@@ -141,6 +141,9 @@ describe('public page defaults', () => {
 	it('keeps live values as tokens, never frozen words', () => {
 		const all = PAGE_SLUGS.map((s) => words(defaultPage(s))).join('\n');
 		expect(all).toContain('{streamTimes}');
+		// Where to go is the Sheet's rooms, never a room typed into the page.
+		expect(all).toContain('{rooms}');
+		expect(all).not.toMatch(/Sanctuary/);
 		expect(all).not.toMatch(/stream live: Contemporary at/);
 	});
 

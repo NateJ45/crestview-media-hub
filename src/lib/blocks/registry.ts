@@ -37,7 +37,7 @@ export type Field = {
 	optional?: boolean;
 	/** items: the fields of each item. */
 	of?: Field[];
-	/** items and lines: the most allowed; number: the largest value. */
+	/** items and lines: the most allowed; number: the largest value; text: the most characters. */
 	max?: number;
 	/** number: the smallest value. */
 	min?: number;
@@ -276,6 +276,21 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 					max: 4
 				}),
 				later(sel('screen', 'Drawn phone over the picture (stack style)', HUB_SCREENS, true)),
+				later(
+					t(
+						'place',
+						'Where (stack style)',
+						'Leave {rooms} where the service rooms go: they fill in by themselves. Empty shows no Where.'
+					)
+				),
+				later({
+					...t(
+						'find',
+						'How to find us (stack style)',
+						'One sentence of directions, shown under Where. Leave it empty to show nothing.'
+					),
+					max: 160
+				}),
 				t('icon', 'Icon'),
 				{ name: 'tags', label: 'Who (the first sets the colour)', kind: 'lines', options: CREWS },
 				photo('photo', 'Picture'),
@@ -470,6 +485,14 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				'Steps (up to 3)',
 				[
 					...fact,
+					later({
+						...t(
+							'when',
+							'When it happens',
+							'A few words beside the number, such as "A few Sundays". 40 characters at most.'
+						),
+						max: 40
+					}),
 					later({
 						name: 'points',
 						label: 'What you get (cards style, up to 3 short lines)',

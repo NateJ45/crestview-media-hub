@@ -65,6 +65,10 @@ export type StepItem = {
 	points?: string[];
 	/** stack variant: a drawn hub screen rising out of the picture. */
 	screen?: HubScreen;
+	/** stack variant: where to go, as a "Where" pill beside the time ({rooms} allowed). Empty = no pill. */
+	place?: string;
+	/** stack variant: one sentence of directions under the Where pill. Empty = nothing drawn. */
+	find?: string;
 };
 
 export type NewsItem = {
@@ -361,7 +365,11 @@ export type HubScreen = (typeof HUB_SCREENS)[number];
 export type HubPreviewScreen = { screen: HubScreen; caption: string };
 
 /** One step of the hub glimpse, with up to three short "what you get" lines (cards style). */
-export type HubStep = Fact & { points?: string[] };
+export type HubStep = Fact & {
+	points?: string[];
+	/** cards style: a short word-led label beside the numeral ("A few Sundays"), 40 characters at most. */
+	when?: string;
+};
 
 /** One stop of the cards style's "Inside the app" explorer: a drawn screen and what it does. */
 export type HubTourItem = { screen: HubScreen; title: string; text: string };
