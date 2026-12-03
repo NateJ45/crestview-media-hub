@@ -1,22 +1,31 @@
 <script lang="ts">
 	// Events: the things off the Sunday grid for the teams you are on. Upcoming, Mine and Past
-	// are view tabs (never columns). Each row is the day heading, the event, its team as a word,
-	// and the places open; "Details" opens a sheet with the time, the room, the notes and each
-	// role with who has it (first names) and "I'll do this" or "Give it back". Calm states: a
-	// full event is "Full", a role for someone trained says so, never red. Nothing emails anyone.
+	// are views (chips below 1024px, tabs from there; never columns). Each row is a date tile, the
+	// event, when and where, its team as a word and the places open. With exactly one open role
+	// the person may take, the row's button is "I'll do this" and takes it in one tap (the same
+	// guarded claim; a toast says so and the row's words change in place); otherwise "See roles"
+	// or "Details" opens the sheet (from the right from 1024px) with the facts, each role with
+	// who has it (first names) and "Give it back". Calm states: a full event is "Full", a role
+	// for someone trained says so, never red. Nothing emails anyone.
+	import { enhance } from '$app/forms';
 	import {
 		Badge,
 		Button,
 		EmptyState,
+		Hidden,
+		IconButton,
 		ListRow,
 		PageHeader,
 		Sheet,
+		StatusChip,
 		Tabs
 	} from '#lib/components/ui/index.js';
-	import { eventTimeWords, isClosed, openWords, placesOpen } from '#lib/events.js';
+	import { eventTimeWords, isClosed, openWords } from '#lib/events.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
+	import DateTile from '#lib/components/team/DateTile.svelte';
 	import DayGroups from '#lib/components/team/DayGroups.svelte';
-	import EventDetail from '#lib/components/events/EventDetail.svelte';
+	import EventDetail, { TAKE_FORM } from '#lib/components/events/EventDetail.svelte';
+	import { toast } from '#lib/toast.svelte.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
@@ -37,6 +46,8 @@
 
 	let selectedId = $state<string | null>(null);
 	let open = $state(false);
+	let busy = $state(false);
+	let rowBusy = $state<string | null>(null);
 	const selected = $derived(everything.find((e) => e.id === selectedId) ?? null);
 
 	// A link from My Sundays or the calendar opens the event with ?open=<id>.
@@ -52,9 +63,34 @@
 	}
 
 	const myRoles = (e: Row) => e.roles.filter((r) => r.places.some((p) => p.mine));
+	// The roles this person may take now (the server checks again on the claim).
+	const takeable = (e: Row) =>
+		!data.canTake || isClosed(e, data.today) || myRoles(e).length
+			? []
+			: e.roles.filter(
+					(r) => r.places.length < r.needs && (!r.jobKey || data.trained.includes(r.jobKey))
+				);
 	const problem = $derived(
 		form && 'message' in form && form.id === selectedId ? String(form.message) : null
 	);
+
+	// One tap on the row: the claim, then a toast. A place that has just gone says so calmly.
+	const takeFromRow = (e: Row) => () => {
+		rowBusy = e.id;
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string; data?: Record<string, unknown> };
+			update: (o?: { reset?: boolean }) => Promise<void>;
+		}) => {
+			await update({ reset: false });
+			rowBusy = null;
+			if (result.type === 'success') toast.show({ message: 'You have a place.', tone: 'ok' });
+			else if (result.type === 'failure')
+				toast.show({ message: String(result.data?.message ?? 'That did not work.') });
+		};
+	};
 </script>
 
 <svelte:head><title>Events · Crestview Media Team</title></svelte:head>
@@ -63,46 +99,61 @@
 	<PageHeader
 		title="Events"
 		lede="Services and events off the Sunday rota for the teams you are on. Take an open place, or give yours back."
-	>
-		{#snippet actions()}
-			{#if data.canManage}
-				<Button href="/admin/events" variant="secondary" icon="edit">Add an event</Button>
-			{/if}
-		{/snippet}
-	</PageHeader>
+		menu={data.canManage
+			? [{ label: 'Add an event', href: '/admin/events', icon: 'edit' }]
+			: undefined}
+	/>
 
-	<Tabs items={tabs} current={currentHref} label="Event views" />
+	<Tabs items={tabs} current={currentHref} label="Event views" phone="chips" />
 
 	{#if shown.length}
 		<DayGroups items={shown} today={data.today} label="Events, by day">
 			{#snippet row(e)}
 				{@const mine = myRoles(e)}
 				{@const closed = isClosed(e, data.today)}
-				<ListRow title={e.title} meta={`${eventTimeWords(e)}${e.place ? `. ${e.place}` : ''}`}>
+				{@const can = takeable(e)}
+				<ListRow title={e.title} facts={[eventTimeWords(e), e.place]}>
+					{#snippet leading()}<DateTile date={e.date} />{/snippet}
 					{#snippet status()}
 						<Badge>{TEAM_LABELS[e.team]}</Badge>
 						{#if mine.length}
-							<Badge tone="info">You: {mine.map((r) => r.name).join(', ')}</Badge>
+							<StatusChip
+								state="state-confirmed"
+								label="You: {mine.map((r) => r.name).join(', ')}"
+							/>
 						{:else if closed}
-							<Badge>Over</Badge>
+							<StatusChip label="Over" />
 						{:else}
-							<Badge>{openWords(e)}</Badge>
+							<StatusChip label={openWords(e)} />
 						{/if}
 					{/snippet}
 					{#snippet trailing()}
-						<Button
-							type="button"
-							variant={!mine.length && !closed && placesOpen(e) > 0 && data.canTake
-								? 'primary'
-								: 'secondary'}
-							size="sm"
-							aria-label="Details for {e.title}"
-							onclick={() => show(e)}
-						>
-							{!mine.length && !closed && placesOpen(e) > 0 && data.canTake
-								? 'See roles'
-								: 'Details'}
-						</Button>
+						{#if can.length === 1}
+							<span class="pair">
+								<form method="POST" action="?/take&id={e.id}" use:enhance={takeFromRow(e)}>
+									<Hidden fields={{ role: can[0].id }} />
+									<Button
+										type="submit"
+										size="sm"
+										busy={rowBusy === e.id}
+										aria-label="I'll do {can[0].name} at {e.title}"
+									>
+										I'll do this
+									</Button>
+								</form>
+								<IconButton icon="chevron" label="Details for {e.title}" onclick={() => show(e)} />
+							</span>
+						{:else}
+							<Button
+								type="button"
+								variant={can.length > 1 ? 'primary' : 'secondary'}
+								size="sm"
+								aria-label="{can.length > 1 ? 'See roles' : 'Details'} for {e.title}"
+								onclick={() => show(e)}
+							>
+								{can.length > 1 ? 'See roles' : 'Details'}
+							</Button>
+						{/if}
 					{/snippet}
 				</ListRow>
 			{/snippet}
@@ -123,7 +174,18 @@
 	{/if}
 </div>
 
-<Sheet bind:open title={selected?.title ?? 'Event'}>
+{#snippet take()}
+	<Button type="submit" form={TAKE_FORM} {busy} busyLabel="Taking">I'll do this</Button>
+{/snippet}
+
+<Sheet
+	bind:open
+	title={selected?.title ?? 'Event'}
+	side="right"
+	veil="light"
+	closeLabel="Close"
+	footer={selected && takeable(selected).length === 1 ? take : undefined}
+>
 	{#if selected}
 		<EventDetail
 			event={selected}
@@ -131,9 +193,16 @@
 			canTake={data.canTake}
 			trained={data.trained}
 			{problem}
+			bind:busy
 		/>
 	{/if}
-	{#snippet footer()}
-		<Button type="button" variant="secondary" onclick={() => (open = false)}>Close</Button>
-	{/snippet}
 </Sheet>
+
+<style>
+	/* The one-tap button, then the quiet way into the sheet. */
+	.pair {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+</style>

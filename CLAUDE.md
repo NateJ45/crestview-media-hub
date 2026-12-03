@@ -204,7 +204,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 - `/admin/health` (`health.read`, not church staff): definitions only in `src/lib/rota-health.ts` (README "Rota health"). Staff see team numbers on `/admin/staff`, never names. Goal and decisions are `documents` rows, never repo content.
 - `/my/for-you`: see "Notifications" above. Seen moves forward only. Enquiries show the job only. Nothing is emailed.
-- Calendar feed `/cal/<token>.ics` (`calendar-feed.ts`, README "Calendar feed"): signed with `LINK_SECRET` under its own `cal1.` domain plus a per-person salt (`calendar_feeds`); "Reset the link" swaps the salt. Only the person's own jobs, times and rooms; 404 unless the token is valid; the route never writes.
+- Calendar feed `/cal/<token>.ics` (`calendar-feed.ts`, README "Calendar feed"): signed with `LINK_SECRET` under its own `cal1.` domain plus a per-person salt (`calendar_feeds`); "Reset the link" swaps the salt. Only the person's own jobs, times and rooms; 404 unless the token is valid; the route never writes. "Add just this one" (`/my/events/event.ics`, `/my/shoots/shoot.ics`, `oneEventCalendar`) is a signed-in GET for a thing the viewer holds a place on, else 404; same contents rule, never writes.
 - "Get set up" on `/my` (`first-run.ts`, README "Get set up"): steps per person in `first_run`, never localStorage; only ever added; gone when done or after "Not now".
 
 ## Courses and Churchfront (built 2026-11-23)
@@ -285,7 +285,7 @@ README "Live Sunday mode", DESIGN.md "Live Sunday".
 - Away dates (Nathan, 2026-12-03): with the Worker secret `AWAY_HUB` on they are hub first, in `away_dates` only through `server/away-store.ts`, then sent to the Sheet with `setAway`/`setMyWishes` and the answer kept on the row; off, they live in the Sheet only. Ended, never deleted; never overwrite either side on its own (the Away check lists differences, a coordinator settles). A stretch never covers a row the person holds a job on. README "Away dates in the hub".
 - The draft helper is a preview. Its rules live in `src/lib/rota-draft.ts` (pure, deterministic); accepting is `fillOpenSlot`, one job at a time.
 - The Sheet's Draft Rota (contract 1.9, README "Draft rota helper"): a cell edit is `setDraftCell` with `expected` (edit kind `draft`); "Make a new draft" and "Copy into the Schedule" are the named actions `fillDraft` and `applyDraft` (`draft-run.ts`, `rota.draft` plus `rota.edit`). Never add an action that runs a script function by name.
-- The full rota (`/my/rota`, `team.enter`) is cut down only in `src/lib/full-rota.ts`: never add away dates, contacts, training or under-18 detail to it.
+- The full rota (`/my/rota`, `team.enter`) is cut down only in `src/lib/full-rota.ts`: never add away dates, contacts, training or under-18 detail to it. Below 1024px it is `team/RotaDayList` (one Sunday, or one person's Sundays); the grid and cards draw from 1024px only (DESIGN.md "Full rota on a phone").
 - "Up to date" means a recent successful check (`pull_checks`), never just a live screen or a recent change.
 - Never test any of this against a real Sheet.
 

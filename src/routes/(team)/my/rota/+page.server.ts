@@ -32,15 +32,20 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		getMeta(env.DB)
 	]);
 	const view = url.searchParams.get('view') === 'person' ? 'person' : 'sunday';
+	const cut = fullRota(rows, rota, meta?.creativeSlots ?? []);
+	// One person's Sundays (?who=): only a name already on this page, anything else is nobody.
+	const asked = url.searchParams.get('who') ?? '';
+	const who = cut.people.find((p) => p.name === asked)?.name ?? null;
 	return {
-		view,
+		view: view as 'sunday' | 'person',
 		when,
+		who,
 		me: rota,
 		links: {
 			profiles: can(locals.roles, 'team.directory'),
 			jobs: can(locals.roles, 'guides.read'),
 			order: can(locals.roles, 'live.follow')
 		},
-		...fullRota(rows, rota, meta?.creativeSlots ?? [])
+		...cut
 	};
 };
