@@ -215,9 +215,11 @@ async function status(run: () => unknown): Promise<number | 'ok'> {
 const ev = (o: Record<string, unknown>) => o as never;
 
 describe('who may do what', () => {
-	it('lets church staff and the worship team nowhere near the board (403)', async () => {
+	it('lets church staff, the worship team and an AV-only volunteer nowhere near the board (403)', async () => {
 		for (const roles of [
 			['guest', 'viewer'],
+			['volunteer'],
+			['volunteer', 'av:member'],
 			['guest', 'worship'],
 			['guest', 'editor']
 		] as AnyRole[][]) {
@@ -235,7 +237,7 @@ describe('who may do what', () => {
 	});
 
 	it('lets a volunteer add, take and move, but not mark Posted, carry or archive', async () => {
-		const vol = locals(['volunteer']);
+		const vol = locals(['volunteer', 'creative:member']);
 		const add = await boardPage.actions.add(
 			ev({ locals: vol, url, request: form({ title: 'Quote', format: 'quote', week: WEEK }) })
 		);
@@ -273,13 +275,18 @@ describe('who may do what', () => {
 		const p = await idea();
 		await setMaker(db, p.id, 'Sam Placeholder', true);
 		const data = await boardPage.load(
-			ev({ locals: locals(['volunteer'], 'Jordan'), url, depends() {} })
+			ev({ locals: locals(['volunteer', 'creative:member'], 'Jordan'), url, depends() {} })
 		);
 		const json = JSON.stringify(data);
 		expect(json).toContain('"maker":"Sam"');
 		expect(json).not.toContain('Placeholder');
 		const card = await postPage.load(
-			ev({ locals: locals(['volunteer'], 'Jordan'), url, params: { id: p.id }, depends() {} })
+			ev({
+				locals: locals(['volunteer', 'creative:member'], 'Jordan'),
+				url,
+				params: { id: p.id },
+				depends() {}
+			})
 		);
 		expect(JSON.stringify((card as { post: unknown }).post)).not.toContain('Placeholder');
 	});

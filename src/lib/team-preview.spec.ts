@@ -26,7 +26,8 @@ describe('previewFor: the personas', () => {
 		expect(team.sections.map((s) => s.label)).toEqual(['Schedule', 'Academy', 'Team']);
 		expect(labels(team.bar)).toEqual(['My Sundays', 'This Sunday', 'Academy']);
 		expect(labels(team.more)).toContain('Shoots');
-		expect(labels(team.more)).toContain('Social');
+		// Social is the Creative team's (social.read, step 7): not in an AV-only volunteer's frame.
+		expect(labels(team.more)).not.toContain('Social');
 		expect(p.who).toEqual(['Media Team']);
 		const words = p.can.flatMap((g) => g.items.map((i) => i.key));
 		expect(words).toContain('team.enter');
@@ -99,7 +100,9 @@ describe('previewFor: the personas', () => {
 
 	it('shows Social only to the roles that can open it, and leaves the youth item out when off', () => {
 		const vol = previewFor(['volunteer'], off);
-		expect(labels(view(vol, 'team').more)).toContain('Social');
+		expect(labels(view(vol, 'team').more)).not.toContain('Social');
+		const member = previewFor(['volunteer', 'creative:member'], off);
+		expect(labels(view(member, 'team').more)).toContain('Social');
 		expect(previewFor(rolesOf('guest', ['youthCreator'], ['youth:member']), off).views).toEqual([]);
 	});
 });

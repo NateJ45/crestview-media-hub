@@ -129,7 +129,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 	const COMMON: Capability[] = ['notices.read', 'tours.use'];
 	const TABLE: Record<TeamRole, Capability[]> = {
 		'av:member': [],
-		'creative:member': [...COMMON, 'academy.guest', 'courses.creative'],
+		'creative:member': [...COMMON, 'academy.guest', 'courses.creative', 'social.read'],
 		'creative:lead': [
 			...COMMON,
 			'academy.guest',

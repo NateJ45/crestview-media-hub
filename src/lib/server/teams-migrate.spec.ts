@@ -324,6 +324,8 @@ describe('check', () => {
 	const services = [
 		serviceOf({ date: '2026-11-15', photo: 'Pat' }) // Pat is derived Creative
 	];
+	// The row as it stood before step 7 (the live map has moved on, and the check compares to "now").
+	const OLD_SOCIAL_READ = ['volunteer', 'coordinator', 'admin', 'creative:lead'];
 	const base = {
 		capability: 'social.read',
 		people,
@@ -344,6 +346,7 @@ describe('check', () => {
 		]);
 		const r = checkReport({
 			...base,
+			now: OLD_SOCIAL_READ,
 			after: ['creative:member', 'coordinator', 'admin'],
 			usage
 		});
@@ -359,6 +362,7 @@ describe('check', () => {
 	it('counts a stored Creative row and an old creative lead grant, and an off-Roster lead by name only', () => {
 		const r = checkReport({
 			...base,
+			now: OLD_SOCIAL_READ,
 			after: ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 			members: [{ id: 1, subject: 'sam', kind: 'rota', team: 'creative', level: 'member' }],
 			grants: [

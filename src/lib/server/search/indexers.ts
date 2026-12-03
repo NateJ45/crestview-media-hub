@@ -653,7 +653,7 @@ const screens: Indexer = {
 					t.href,
 					t.label,
 					'',
-					'team.enter',
+					t.cap ?? 'team.enter',
 					NAV_SECTIONS.find((x) => x.id === t.section)!.label
 				)
 			),
