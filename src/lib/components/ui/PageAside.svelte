@@ -93,8 +93,11 @@
 		.first .side {
 			order: 0;
 		}
+		/* The column runs the full height of the page (the grid's `align-items: start` would cut it
+		   to its own cards), so the sticky block below has room to travel down with the reader. */
 		.side {
 			display: block !important;
+			align-self: stretch;
 		}
 		/* Sticky under the rail; the padding and negative margin keep focus rings from clipping. */
 		.in {
@@ -183,6 +186,7 @@
 		}
 		.compact .side {
 			display: block !important;
+			align-self: stretch;
 		}
 	}
 	:global(.pa-beside-only) {
