@@ -4,7 +4,8 @@
 	// openSearch() from any page. As someone types, destinations and actions are matched here
 	// at once (/search.json, built for their roles) and everything else comes from the server's
 	// index (/search.json/q). With no signal, or no answer in time, the saved list is searched
-	// instead and the palette says "Showing quick results". docs/SEARCH.md.
+	// instead and the palette says "Showing quick results". A question, or a search that found
+	// nothing, gets "Ask the hub"'s answer once typing pauses (docs/SEARCH.md "Answer first").
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
@@ -14,6 +15,9 @@
 	import Results from '../search/Results.svelte';
 	import { landing } from '../search/landing.js';
 	import { moveRow } from '../search/keys.js';
+	import AnswerCard from '../search/AnswerCard.svelte';
+	import TryNext from '../search/TryNext.svelte';
+	import { isQuestion } from '#lib/search/question.js';
 	import { createSearchLog, createServerSearch } from '../search/query.svelte.js';
 	import {
 		pageTitle,
@@ -58,6 +62,13 @@
 	const nothing = $derived(
 		!!query && !waiting && !server.state.busy && !total && !live?.structured && !live?.answer
 	);
+	// Only once the server has answered for exactly these words, so a half-typed word is never
+	// asked; the card itself waits for a pause too.
+	const answerable = $derived(
+		!quick && !!live?.ask && live.q === query && !server.state.busy && !live.structured
+	);
+	const showAnswer = $derived(answerable && (nothing || isQuestion(query)));
+	const ANSWER_PAUSE_MS = 700;
 
 	// ---- Recent pages: this browser only, per person, never on a shared computer ----
 	const RECENT_KEY = 'cv-search-recent';
@@ -300,22 +311,46 @@
 					{/if}
 				{/if}
 			{:else if nothing}
+				{#if showAnswer}
+					<AnswerCard q={query} auto delay={ANSWER_PAUSE_MS} compact onfollow={() => settle()} />
+				{/if}
 				<div class="note">
-					<p class="n-title">Nothing found for "{query}"</p>
-					<p>Try fewer words, or a different word for the same thing.</p>
-					<a class="again" href={page.data.settings.problemFormUrl} target="_blank" rel="noopener">
-						Tell the coordinators what is missing
-					</a>
+					<p class="n-title">No page matches "{query}"</p>
+					<p>Try fewer words, or a different word for the same thing. Or try one of these.</p>
 				</div>
+				<TryNext onfollow={() => settle()} />
 			{:else}
 				{#if waiting && !total}<p class="note-plain">Searching...</p>{/if}
+				{#if showAnswer && !live?.symptom}
+					<AnswerCard
+						q={query}
+						auto
+						delay={ANSWER_PAUSE_MS}
+						compact
+						results
+						onfollow={() => settle()}
+					/>
+				{/if}
 				<Results
 					{groups}
 					answer={live?.answer}
 					structured={live?.structured}
 					onchoose={choose}
 					onmore={quick ? undefined : allHref}
-				/>
+				>
+					{#snippet lead()}
+						{#if showAnswer && live?.symptom}
+							<AnswerCard
+								q={query}
+								auto
+								delay={ANSWER_PAUSE_MS}
+								compact
+								results
+								onfollow={() => settle()}
+							/>
+						{/if}
+					{/snippet}
+				</Results>
 				{#if !quick}
 					<a class="row all" href={allHref()} onclick={(e) => choose(e, null)}>
 						<Icon name="search" size={20} />See all results and filters

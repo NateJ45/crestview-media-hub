@@ -341,6 +341,16 @@ page, never a second menu.
   the account menu and under "More".
 - A "Skip to the page" link is the first focusable element; `main#main` takes focus. Tables, grids and dashboards run edge to edge; forms, detail and reading pages get a measure (about 62 to 72ch), never a full-width input. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold. **Serif for reading pages only** (2026-12-01, UI pass 7): in the signed-in areas the serif is for pages that are read top to bottom, a guide and a course lesson (their h1 and the headings in the body), nothing else. App screens (course front page, quiz, Progress, My jobs, the guides home, worship, search, This Sunday and its order, the 404) stay sans, so one screen never comes in two type styles.
 
+### Nav focus and "Other teams" (built 2026-12-02, docs/TEAMS-PLAN.md step 3)
+
+Behind the hub setting `teamFocus` (off: today's frame, tested in `team-focus.spec.ts`). One pure function, `focusNav` (`src/lib/team-focus.ts`), returns the sidebar's three areas, the phone bar's three places and the More rows; `Sidebar` and `HubNav` both read it, so there is still one navigation.
+
+- Each team-workspace item may carry `teams` beside `cap`. `cap` decides if the item exists; `teams` decides sidebar and bar versus **Other teams**. Nothing is removed: everything a person may open is in the sidebar, or under "Other teams".
+- **Other teams** is a quiet fold at the foot of the sidebar (a `details`, shut until asked, open when the page you are on is in it) and its own group in More: right after the Team list, then a hairline before the utility rows (Tours and help, Feedback, Public site, Appearance), so nothing general sits under the heading and it stays above the fold. The sidebar fold shows the count. A second team's rows lead More under that team's name. A focused guest reads one list (the team's places, Academy, Guides, For you) under one "Read" heading. When For you is a bar place the count dot sits on it and More gets none. Off the rota, since step 5, a Creative or youth guest also gets Academy, Shoots and For you (guest items marked `focusOnly`, so with focus off a guest sees today's frame); a focused guest's Overview (the editors' entry) leads More instead of taking a bar place. No second menu, no pill strip, no per-team switcher.
+- Phone bar: AV, My Sundays, This Sunday, Academy. Creative with Sundays, My Sundays, Shoots, Academy. Creative with no Sundays (a social poster), Social, Shoots, Academy. Youth only, Youth social, Academy, For you (the last two once the guest allow list opens them, plan step 5). Two teams: the first team's two places then Academy, the second team's places lead More with no area heading. This Sunday, Gear and `/my/help` stay in view for anyone on AV.
+- Not focused (today's frame): focus off, no team yet, a worship-only person (own workspace), church staff, and anyone with "Show everything" on, which is the default for coordinators and admins. "Show everything" is a My teams / Everything choice on `/my/settings`, stored per person in D1 (`nav_prefs`), shown only while `teamFocus` is on.
+- Pattern picks: Height's sidebar create menu and team visibility dialog (a folded, personal group at the sidebar's foot), Notion's and Height's sidebars (personal ordering). No catalogue screen shows a focus switch; the segmented choice is the hub's own `ui/Segmented`.
+
 ### Top rail (`TopRail.svelte`, built 2026-11-29)
 
 The signed-in areas' utility bar: **status and quick actions, never destinations**. The sidebar and
@@ -2050,6 +2060,7 @@ A page whose cards end more than about 300px above the fold at 1440x900 is fille
 - One list component (`search/Results.svelte`): direct answer, answer card, then groups with a count, each row an `IconTile` from `find-<kind>` in `semantics.ts`, the hit words in `<mark>` by offset, job chips in the job colour with icon and word. One row per group is in the Tab order; arrows move through all.
 - `/search`: filters are `ui/Chip` in `ui/ChipRow`, groups side by side on wide screens.
 - A followed result is scrolled to and lit (`.cv-landed`, `search/Landed.svelte`); no animation under reduced motion. Docs: `docs/SEARCH.md`.
+- **Answer** (`search/AnswerCard.svelte`, 2026-12-02): one card, "Answer" with the search icon over an accent left edge, then the sentences with round numbered citations and the numbered source list, then "Written by a computer from those pages". Waiting is a plain line ("Reading the guides for ..."), never a shimmer. It leads the page for a question and sits directly under the help card for a symptom (`Results` `lead`). With results on screen, no answer is one quiet line with no card chrome. `compact` is the palette version. Nothing found pairs the empty state with `search/TryNext.svelte` rows (icons from `semantics.ts`), never a dead end.
 
 ## Practice drills (2026-11-29)
 
@@ -2132,6 +2143,18 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Long phone layouts.** The desk's Check yourself folds its control list behind "Pick from the list" where it sits under the picture (below 1100px); it is open when the picture is missing, once someone uses Tab, and whenever they open it. The slides Try it docks Previous, Next, Clear and Logo with the leader's line above the tab bar during a run on a phone, and folds the playlist behind a button.
 - **Stream pictures** (`stream/StreamScene`): one horizon (the floor at 62 of 90), one line weight (`--sc-line`), the scene tokens at the top of the component, a soft camera vignette and safe-frame corners on every view; wide, pulpit, choir and font are distinct enough to choose between.
 - **Don't:** add a trainer to `academyTabs`, show more than one lead trainer card, use `Segmented` or a button for a trainer mode, or word the chip or the practice note any other way.
+
+## Home modules (2026-12-02, TEAMS-PLAN step 4a)
+
+With `teamFocus` on, `/my` is a page header and a `.dash` grid of headed `Card`s from `src/lib/home` (`HomeModules.svelte`). References opened and used: Midday and Shopify (the greeting as a title with one sentence, not a card), Apple Fitness (title plus a date-style subline, two-up cards on a phone), Ultrahuman (calm text states such as "All caught up" inside a card, one lead card above the rest) and Monzo (a slim strip for help, a clear list card for activity).
+
+- **Header, not a card.** The hello and ONE true line sit above the grid. The line is "You're on Sound on Sun, Dec 6, 9:30 am" within a week, "Next: Stream, Thursday, December 24, 11:00 pm" further off, and "Nothing on the rota for you right now" only when nothing is ahead. Times use non-breaking spaces.
+- **Rows are planned, not dense.** `cellsFor` (`src/lib/home/layout.ts`) fills rows of 12 columns in module order, so DOM order is visual order (never `grid-auto-flow: dense`). Cards keep their own height (`align-items: start`): no hollow box beside a taller one. At 1280: ticket 7 and later Sundays 5; cover asks and open jobs a row of their own (open jobs two across so each button sits by its words); New since 5 and Your team this week 7; then slim full-width strips: help, the month band, Get set up. From 640 to 1279px New since and Team week sit 6 and 6, the rest 12; phones one column. Team week is one column until a block has 16rem, shows two blocks on a phone, and leaves out a joiner New since already lists.
+- **Month band.** A slim full-width strip, drawn only with two or more non-zero counts, each a whole phrase ("1 lesson finished", "1 post went out", "4 Sundays covered"); never a lone count, never a zero.
+- **Pictures.** A cleared picture is a bounded 4:3 tile (alt text on the image, never a visible caption); if it fails to load the drawn `PhotoPlaceholder` panel stands in, never a blank tile. **Get set up** reads "5 steps" until one is done, with no empty meter.
+- **Phone.** The page keeps bottom padding so the last card clears the fixed tab bar.
+
+A module with nothing to say is not drawn; "All caught up" is one quiet `pad="line"` card, said once. Nothing red, no maker on posts, pictures only when cleared. Icons and hues come from `semantics.ts`. Steps 4b to 4d add resume, note, invite and Sunday mode: a `cellsFor` case and a block in `HomeModules.svelte`.
 
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 

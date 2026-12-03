@@ -1,0 +1,88 @@
+// Which kind of home a person gets, and in what order its modules come (the plan's "Each
+// persona's home, top to bottom"). Pure. Permission is never decided here: a persona only
+// orders what the person already may see. Capabilities come from `can`, never role names.
+import { can } from '#lib/capabilities.js';
+import type { HomePerson, ModuleId, Persona } from './types.js';
+
+const team = (p: HomePerson, id: string) => p.teams.find((t) => t.team === id);
+
+/**
+ * A coordinator or admin (`rota.read`) gets the coordinator home. Otherwise by team: AV and
+ * Creative together, AV, Creative with Sundays (photo or video, derived), Creative without
+ * (a social poster: a stored Creative row, no Photo or Video slot or Training mark), Youth
+ * social only, or anyone else (no teams yet).
+ */
+export function personaOf(p: HomePerson): Persona {
+	if (can(p.roles, 'rota.read')) return 'coordinator';
+	const av = team(p, 'av');
+	const creative = team(p, 'creative');
+	if (av && creative) return 'avCreative';
+	if (av) return 'av';
+	if (creative) return creative.derived ? 'creative' : 'social';
+	if (team(p, 'youth')) return 'youth';
+	return 'other';
+}
+
+/** Does this person have Sundays of their own (AV, or Creative with a Photo or Video job)? */
+export function hasSundays(p: HomePerson): boolean {
+	return p.teams.some((t) => (t.team === 'av' || t.team === 'creative') && t.derived);
+}
+
+/**
+ * The phone order per persona (desktop puts the first two side by side, the rest in the grid).
+ * Ids with no module registered yet (resume, note, invite: steps 4b and 4c) are skipped, so a
+ * later step adds its module to the registry and nothing here changes.
+ */
+export const ORDERS: Record<Persona, readonly ModuleId[]> = {
+	av: [
+		'greeting',
+		'next',
+		'resume',
+		'new-since',
+		'team-week',
+		'help',
+		'invite',
+		'note',
+		'together',
+		'set-up'
+	],
+	creative: [
+		'greeting',
+		'next',
+		'team-week',
+		'resume',
+		'new-since',
+		'invite',
+		'note',
+		'together',
+		'set-up'
+	],
+	social: ['greeting', 'team-week', 'resume', 'new-since', 'invite', 'note', 'together', 'set-up'],
+	avCreative: [
+		'greeting',
+		'next',
+		'resume',
+		'new-since',
+		'team-week',
+		'help',
+		'invite',
+		'note',
+		'together',
+		'set-up'
+	],
+	youth: ['greeting', 'resume', 'new-since', 'note'],
+	coordinator: [
+		'greeting',
+		'next',
+		'new-since',
+		'team-week',
+		'together',
+		'resume',
+		'help',
+		'set-up'
+	],
+	other: ['greeting', 'next', 'new-since', 'set-up']
+};
+
+/** During a live run home shows only these (the plan's "Never cross on home"). */
+export const LIVE_MODULES: readonly ModuleId[] = ['greeting', 'next', 'help'];

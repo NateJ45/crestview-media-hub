@@ -168,6 +168,7 @@ export const SEMANTICS = {
 	learning: s('book', 'purple', 'Learning'),
 	practice: s('target', 'orange', 'Practice'),
 	appearance: s('sliders', 'indigo', 'How the hub looks'),
+	'menu-focus': s('layers', 'cyan', 'What the menu shows'),
 	calendar: s('calendar', 'blue', 'Your calendar'),
 	devices: s('key', 'slate', 'Signed in on'),
 	'form-links': s('list', 'blue', 'Form links'),

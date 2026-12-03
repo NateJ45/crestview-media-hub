@@ -6,13 +6,14 @@
 	import { page } from '$app/state';
 	import {
 		NAV_SECTIONS,
-		framePlan,
 		inWorship,
+		type NavItem,
 		workspaceCurrent,
 		worshipCurrent,
-		type NavItem
+		worshipWorkspace
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
+	import { focusNav, OTHER_TEAMS } from '#lib/team-focus.js';
 	import Icon from './Icon.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
@@ -73,28 +74,60 @@
 			on: g.key === groupNow
 		}))
 	);
-	// Team workspace (church staff off the rota: Overview and the guides) and the Worship
-	// workspace (Overview, Order of service and the Academy in the bar, News in More). Someone
-	// with only a worship role has no Sundays, so every page outside the editors is the worship
-	// one. The items and the bar come from framePlan (#lib/team.js), the same function the Roles
-	// screen's "What this person sees" asks, so the preview cannot drift from this frame.
+	// Team workspace. Church staff off the rota: Overview and the guides. With the hub setting
+	// teamFocus on (docs/TEAMS-PLAN.md) the three places and More come from the person's teams, and
+	// what is not theirs sits under "Other teams"; off, or "Show everything", it is today's bar.
+	const focus = $derived(
+		focusNav({
+			roles,
+			focusOn: page.data.focus?.on === true,
+			showEverything: page.data.focus?.showEverything,
+			youthOn,
+			creativeSundays: page.data.focus?.creativeSundays
+		})
+	);
+	const lit = (items: readonly NavItem[]): Item[] =>
+		items.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }));
+	const overview: Item[] = $derived(
+		canAdmin && !canTeam
+			? [{ href: '/admin', label: 'Overview', icon: 'home' as const, on: false }]
+			: []
+	);
+	// A focused guest keeps the bar to the three places the teams rank; Overview (the editors' entry)
+	// leads More instead of taking a place.
+	const staffAll = $derived<Item[]>([...overview, ...lit(focus.bar)]);
+	const staffBar = $derived<Item[]>(focus.focused ? lit(focus.bar) : staffAll);
+	const staffRest = $derived<Item[]>(focus.focused ? overview : []);
+	const mine = $derived<Item[]>(lit(focus.bar));
+
+	// Worship workspace: Overview, Order of service and the Academy in the bar, News in More.
+	// Someone with only a worship role has no Sundays, so every page outside the editors is this one.
 	const canWorship = $derived(can(roles, 'worship.enter'));
 	const worship = $derived(!admin && (inWorship(path) || (canWorship && !canTeam)));
-	const plan = $derived(
-		framePlan(roles, worship ? 'worship' : canTeam ? 'team' : 'guest', { youthOn })
+	const otherTeams = $derived<Item[]>(admin || worship ? [] : lit(focus.other));
+	// Rows at the top of More that belong to a second team: drawn without an area heading.
+	const lead = $derived(canTeam && !admin && !worship ? focus.lead : 0);
+	const worshipItems = $derived<Item[]>(
+		worshipWorkspace.map((i) => ({ ...i, on: worshipCurrent(path, i.href) }))
 	);
-	const withOn = (items: readonly NavItem[]): Item[] =>
-		items.map((i) => ({
-			...i,
-			on:
-				i.href === '/admin'
-					? false
-					: worship
-						? worshipCurrent(path, i.href)
-						: workspaceCurrent(path, i.href)
-		}));
-	const bar = $derived<Item[]>(admin ? groups.slice(0, 3) : withOn(plan.bar));
-	const rest = $derived<Item[]>(admin ? groups.slice(3) : withOn(plan.rest));
+	const bar = $derived<Item[]>(
+		admin
+			? groups.slice(0, 3)
+			: worship
+				? worshipItems.filter((i) => i.bar)
+				: canTeam
+					? mine
+					: staffBar
+	);
+	const rest = $derived<Item[]>(
+		admin
+			? groups.slice(3)
+			: worship
+				? worshipItems.filter((i) => !i.bar)
+				: canTeam
+					? lit(focus.more)
+					: [...staffRest, ...lit(focus.more)]
+	);
 	// The other workspaces this person can open, for the foot of More. The editors' workspace
 	// opens at its first page: a worship leader has no rota overview.
 	const switches = $derived<{ href: string; label: string; icon: IconName }[]>([
@@ -120,6 +153,8 @@
 
 	// Unread 'For you' items (team layout data): on the More button and the For you row.
 	const forYou = $derived(!admin ? Number((page.data as { forYou?: number }).forYou ?? 0) : 0);
+	// The count sits on For you where it is a place in the bar; More shows it only when For you is inside.
+	const moreDot = $derived(forYou > 0 && !bar.some((b) => b.href === '/my/for-you'));
 
 	// The rail's quick action sits in the header from 700px; below that it is the first row here.
 	const rail = $derived((page.data as { rail?: RailData }).rail);
@@ -153,8 +188,16 @@
 				<span class="icon" data-hue={e.hue}>
 					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
 					<Icon name={e.icon} />
+					{#if item.href === '/my/for-you' && forYou > 0}<span class="dot" aria-hidden="true"
+						></span>{/if}
 				</span>
-				<span class="lbl">{item.short ?? item.label}</span>
+				<span class="lbl">
+					{item.short ?? item.label}{#if item.href === '/my/for-you' && forYou > 0}<span
+							class="visually-hidden"
+						>
+							, {forYou} new
+						</span>{/if}
+				</span>
 			</a>
 		{/each}
 		<button
@@ -168,10 +211,13 @@
 			<span class="icon">
 				{#if moreOn}<span class="pill" aria-hidden="true"></span>{/if}
 				<Icon name="menu" />
-				{#if forYou > 0 && !rest.some((r) => r.on)}<span class="dot" aria-hidden="true"></span>{/if}
+				{#if moreDot && !rest.some((r) => r.on) && !otherTeams.some((r) => r.on)}<span
+						class="dot"
+						aria-hidden="true"
+					></span>{/if}
 			</span>
 			<span class="lbl">
-				More{#if forYou > 0}<span class="visually-hidden">, {forYou} new for you</span>{/if}
+				More{#if moreDot}<span class="visually-hidden">, {forYou} new for you</span>{/if}
 			</span>
 		</button>
 	</div>
@@ -188,7 +234,10 @@
 		{/if}
 		{#each rest as item, i (item.href)}
 			{@const e = look(item.href, item.icon)}
-			{#if item.section && item.section !== rest[i - 1]?.section}
+			{#if i === 0 && lead > 0 && focus.leadLabel}
+				<li class="area">{focus.leadLabel}</li>
+			{/if}
+			{#if item.section && i >= lead && (i === lead || item.section !== rest[i - 1]?.section)}
 				<li class="area">{areaName(item.section)}</li>
 			{/if}
 			<li>
@@ -201,6 +250,22 @@
 				</a>
 			</li>
 		{/each}
+		{#if otherTeams.length}
+			<li class="area">{OTHER_TEAMS}</li>
+			{#each otherTeams as item (item.href)}
+				{@const e = look(item.href, item.icon)}
+				<li>
+					<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
+						<span class="hi" data-hue={e.hue}>
+							<Icon name={e.icon} size={20} />
+						</span>{item.label}
+					</a>
+				</li>
+			{/each}
+		{/if}
+		{#if rest.length || otherTeams.length}
+			<li class="rule" role="separator"></li>
+		{/if}
 		{#each switches as s (s.href)}
 			<li>
 				<a href={s.href} class="row switch">
@@ -241,6 +306,7 @@
 				<span class="hi" data-hue="cyan"><Icon name="globe" size={20} /></span>Public site
 			</a>
 		</li>
+		<li class="rule" role="separator"></li>
 		<li class="theme-row"><ThemeChoice /></li>
 		<li class="theme-row"><TextSizeChoice /></li>
 		{#if page.data.rota}
@@ -274,6 +340,11 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 		font-weight: 600;
+	}
+	/* A hairline that closes a group: nothing general sits under "Other teams". */
+	.rule {
+		margin: var(--s-2) var(--s-3);
+		border-top: 1px solid var(--ln);
 	}
 	.theme-row {
 		padding: var(--s-3) var(--s-4);

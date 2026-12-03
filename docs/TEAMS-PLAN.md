@@ -497,7 +497,7 @@ Each session works on its own files. S is under half a day, M about a day, L two
    `src/lib/team-preview.ts` (with `focus` and `home` slots for steps 3 and 4), `framePlan` in
    `src/lib/team.ts` shared with the real frame, and the team lead's "Your team"
    (`/admin/people/team`, capability `teams.lead`, answer 2). Needs step 1 merged.
-3. **Focus in the frame (L).** `teams` on nav items in `src/lib/team.ts`, the phone bar
+3. **Focus in the frame (L). Built 2026-12-02.** `teams` on nav items in `src/lib/team.ts`, the phone bar
    priority, "Other teams" in More, the "Show everything" setting (`/my/settings`, one small
    table or a `first_run`-style row), behind a hub setting `teamFocus` (off). Files:
    `src/lib/team.ts`, the team layout's nav components, `/my/settings`. Tours: raise the
@@ -505,7 +505,7 @@ Each session works on its own files. S is under half a day, M about a day, L two
    keeps the keys.
 4. **Home base (L, three sessions in order).** All behind `teamFocus`, beside step 3
    (different files).
-   - 4a **Home frame and team modules (M).** `src/lib/home/` (`modulesFor`, one file per
+   - 4a **Home frame and team modules (M). Built 2026-12-02.** `src/lib/home/` (`modulesFor`, one file per
      module), `/my` rebuilt from modules 1, 2, 5, 6, 7, 9, 10 using existing reads, plus the
      `home_marks` migration (`visit` only). Files: `src/routes/(team)/my/+page.*`,
      `src/lib/home/*`, `src/lib/server/home-marks.ts`.

@@ -30,6 +30,11 @@ declare global {
 			text?: 'large' | null;
 			/** Signed-in roles (team and admin layouts); drives what navigation shows. */
 			myRoles?: import('#lib/capabilities.js').AnyRole[];
+			/**
+			 * Team focus (team layout; null or absent while the hub setting teamFocus is off): the person's
+			 * "Show everything" and whether their Creative team membership has Sundays. docs/TEAMS-PLAN.md.
+			 */
+			focus?: { on: boolean; showEverything: boolean; creativeSundays: boolean } | null;
 			/** This Sunday from the rota copy (root +layout.server.ts). */
 			sunday?: import('#lib/content/hub.js').SundayCard;
 		}

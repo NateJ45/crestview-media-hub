@@ -11,9 +11,16 @@
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
-	import { framePlan, inWorship, workspaceCurrent, worshipCurrent } from '#lib/team.js';
+	import {
+		NAV_SECTIONS,
+		inWorship,
+		workspaceCurrent,
+		worshipCurrent,
+		worshipWorkspace
+	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
+	import { focusNav, OTHER_TEAMS } from '#lib/team-focus.js';
 	import { GROUP_SEM, sem, semKeyForPath } from '#lib/semantics.js';
 
 	const path = $derived(page.url.pathname);
@@ -54,9 +61,27 @@
 	// The team and worship workspaces share one shape: Schedule, Academy, Team. Church staff
 	// off the rota have only the guides.
 	const worshipNow = $derived(workspace === 'worship');
-	const areas = $derived(
-		framePlan(roles, worshipNow ? 'worship' : canTeam ? 'team' : 'guest', { youthOn }).areas
+	// Team focus (docs/TEAMS-PLAN.md): with the hub setting on, the team workspace keeps the person's
+	// teams in the sidebar and puts the rest under "Other teams" at the foot. Off, or "Show
+	// everything", it is today's list exactly (`focusNav`). Worship has its own, unfocused list.
+	const focus = $derived(
+		focusNav({
+			roles,
+			focusOn: page.data.focus?.on === true,
+			showEverything: page.data.focus?.showEverything,
+			youthOn,
+			creativeSundays: page.data.focus?.creativeSundays
+		})
 	);
+	const areas = $derived.by(() => {
+		if (!worshipNow) return focus.sections;
+		return NAV_SECTIONS.map((s) => ({
+			id: s.id,
+			label: s.label,
+			items: worshipWorkspace.filter((i) => i.section === s.id)
+		})).filter((s) => s.items.length);
+	});
+	const otherTeams = $derived(worshipNow ? [] : focus.other);
 	const current = $derived(worshipNow ? worshipCurrent : workspaceCurrent);
 	const entryFor = (href: string) => sem(semKeyForPath(href) ?? 'fallback');
 
@@ -257,6 +282,42 @@
 					</ul>
 				</div>
 			{/each}
+			{#if otherTeams.length}
+				<!-- Pages this person may open that belong to none of their teams: never removed, only
+				     folded. Open when the current page is one of them. -->
+				<details class="group other" open={otherTeams.some((i) => current(path, i.href))}>
+					<summary class="group-label other-sum">
+						<span class="other-name">
+							{OTHER_TEAMS}<span class="visually-hidden">,</span><span class="other-n">
+								{otherTeams.length}
+							</span>
+						</span>
+						<span class="other-chev" aria-hidden="true"><Icon name="chevron" size={14} /></span>
+					</summary>
+					<ul>
+						{#each otherTeams as item (item.href)}
+							{@const on = current(path, item.href)}
+							{@const e = entryFor(item.href)}
+							<li>
+								<a
+									href={item.href}
+									class="link"
+									class:on
+									aria-current={on ? 'page' : undefined}
+									data-tour={navTour(item.href)}
+								>
+									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
+										class="ni"
+										data-hue={e.hue}
+									>
+										<Icon name={e.icon} size={18} />
+									</span>{item.label}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
 		{/if}
 	</nav>
 </aside>
@@ -469,6 +530,48 @@
 		font-size: var(--t-xs);
 		font-weight: 600;
 		color: var(--side-label);
+	}
+	/* "Other teams": a quiet fold under the three areas, closed until asked for. */
+	.other-sum {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: var(--side-row);
+		padding-bottom: 0;
+		cursor: pointer;
+		list-style: none;
+		border-radius: var(--r-md);
+	}
+	.other-sum::-webkit-details-marker {
+		display: none;
+	}
+	.other-sum:hover {
+		color: var(--side-ink-strong);
+	}
+	.other-sum:focus-visible {
+		outline: 2px solid var(--side-ink-strong);
+		outline-offset: -2px;
+	}
+	.other-n {
+		margin-left: var(--s-2);
+		padding: 0 7px;
+		border-radius: var(--r-pill);
+		background: var(--side-hover);
+		color: var(--side-ink);
+		font-size: var(--t-xs);
+		font-weight: 700;
+	}
+	.other-chev {
+		display: grid;
+		transition: transform var(--dur-1) var(--press);
+	}
+	.other[open] .other-chev {
+		transform: rotate(90deg);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.other-chev {
+			transition: none;
+		}
 	}
 	ul {
 		list-style: none;
