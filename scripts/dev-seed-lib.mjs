@@ -480,7 +480,7 @@ export function seedSql(now = new Date()) {
 		);
 	});
 
-	// The youth OK-to-post list (migration 0122): three placeholder first names with fixed
+	// The youth OK-to-post list (migration 0124): three placeholder first names with fixed
 	// references, one ended, and one picked on the card waiting for a check.
 	[
 		['Y-AAAA', 'Rowan', null],

@@ -142,7 +142,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'shoots.manage',
 			'shoots.read',
 			'social.manage',
-			'social.read'
+			'social.read',
+			'teams.lead'
 		],
 		'youth:member': [...COMMON, 'social.youth.make'],
 		'youth:lead': [
@@ -150,7 +151,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'admin.enter',
 			'social.youth.approve',
 			'social.youth.make',
-			'social.youth.oversee'
+			'social.youth.oversee',
+			'teams.lead'
 		],
 		'worship:member': [
 			...COMMON,
@@ -171,6 +173,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'order.edit',
 			'worship.enter',
 			'worship.guides',
+			'teams.lead',
 			'worship.news',
 			'worship.read'
 		]
@@ -186,6 +189,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'minors.manage',
 			'rota.read',
 			'rota.edit',
+			'roster.edit',
+			'setup.edit',
 			'team.directory',
 			'enquiries.read',
 			'health.read',

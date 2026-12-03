@@ -1,6 +1,15 @@
 // More icons in the same drawn style as Icon.svelte (24px grid, round stroke, no fill), as
 // path data so a new one is a line here. Icon.svelte draws these first.
 export const EXTRA_ICONS = {
+	// "Did this help?" on the search answer.
+	'thumbs-up': [
+		'M7 10v11H4.5A1.5 1.5 0 0 1 3 19.5v-8A1.5 1.5 0 0 1 4.5 10z',
+		'M7 10l4-7a2 2 0 0 1 3 1.7V9h5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 17.6 21H7'
+	],
+	'thumbs-down': [
+		'M17 14V3h2.5A1.5 1.5 0 0 1 21 4.5v8a1.5 1.5 0 0 1-1.5 1.5z',
+		'M17 14l-4 7a2 2 0 0 1-3-1.7V15H5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 6.4 3H17'
+	],
 	// A circled minus, the pair of Icon's circled plus.
 	'minus-circle': ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M8 12h8'],
 	sun: [

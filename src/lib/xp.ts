@@ -10,6 +10,11 @@ import { reasonInfo } from './thanks.js';
 
 /** Practice drills: a one-off amount per drill passed, and a small capped amount each week. */
 export const PRACTICE_XP = { firstPass: 15, perRound: 5, roundsPerWeek: 3 } as const;
+/**
+ * A guide read to the end (README "Reading progress"). The percent comes from the browser, so
+ * it is small and only the first few of a day count.
+ */
+export const READING_XP = { perGuide: 5, guidesPerDay: 5 } as const;
 
 // ---------- sources ----------
 
@@ -26,6 +31,7 @@ export type XpSource =
 	| 'sunday'
 	| 'drill'
 	| 'practice'
+	| 'guide'
 	| 'thanks';
 
 /** Where the points come from. `icon` and `hue` (a `--game-*` token) give each its look. */
@@ -105,6 +111,13 @@ export const XP_SOURCES: Record<
 		hue: 'sky',
 		how: 'Up to 3 rounds a week count'
 	},
+	guide: {
+		label: 'Guide read',
+		points: READING_XP.perGuide,
+		icon: 'book',
+		hue: 'sky',
+		how: 'Each guide read to the end, up to 5 a day'
+	},
 	thanks: {
 		label: 'Thanked',
 		points: 10,
@@ -127,7 +140,8 @@ export const XP_SOURCE_ORDER: readonly XpSource[] = [
 	'lesson',
 	'thanks',
 	'drill',
-	'practice'
+	'practice',
+	'guide'
 ];
 
 /** The `--game-*` colour tokens in src/app.css (both themes). */
@@ -165,6 +179,8 @@ export interface XpFacts {
 	practiceWeeks: { week: string; rounds: number }[];
 	/** Coordinator thanks that have not been archived. */
 	thanks: { id: string; reason: string; at: string }[];
+	/** Guides read to the end (course lessons left out), oldest first. */
+	guidesRead: { pageId: string; at: string }[];
 }
 
 export const emptyFacts = (): XpFacts => ({
@@ -176,7 +192,8 @@ export const emptyFacts = (): XpFacts => ({
 	sundays: [],
 	drills: [],
 	practiceWeeks: [],
-	thanks: []
+	thanks: [],
+	guidesRead: []
 });
 
 /**
@@ -335,6 +352,21 @@ export function xpEvents(f: XpFacts): XpEvent[] {
 			points: rounds * PRACTICE_XP.perRound,
 			at: w.week,
 			label: 'Practice'
+		});
+	}
+	// Guides read: each pays once, and only the first few of a day (oldest first) count.
+	const perDay = new Map<string, number>();
+	for (const g of [...f.guidesRead].sort((a, b) => a.at.localeCompare(b.at))) {
+		const day = g.at.slice(0, 10);
+		const n = perDay.get(day) ?? 0;
+		if (n >= READING_XP.guidesPerDay) continue;
+		perDay.set(day, n + 1);
+		out.push({
+			key: `guide:${g.pageId}`,
+			source: 'guide',
+			points: READING_XP.perGuide,
+			at: g.at,
+			label: 'Guide read'
 		});
 	}
 	for (const t of f.thanks) {

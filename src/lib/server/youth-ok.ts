@@ -1,4 +1,4 @@
-// The youth OK-to-post list over D1 (tables `youth_ok`, `youth_ok_posts`, migration 0122;
+// The youth OK-to-post list over D1 (tables `youth_ok`, `youth_ok_posts`, migration 0124;
 // README "Social desk", youth account). The rules are in #lib/youth-ok.ts.
 //
 // Never cross: only social.youth.oversee pages read the list (youth approvers, coordinators,

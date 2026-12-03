@@ -31,6 +31,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'worship.enter': ['worship', 'worshipLead', 'coordinator', 'admin'],
 	'rota.read': ['coordinator', 'admin'],
 	'rota.edit': ['coordinator', 'admin'],
+	'roster.edit': ['coordinator', 'admin'],
+	'setup.edit': ['coordinator', 'admin'],
 	'enquiries.read': ['coordinator', 'admin'],
 	'report.read': ['coordinator', 'admin', 'viewer'],
 	'health.read': ['coordinator', 'admin'],
@@ -135,7 +137,12 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'academy.guest': ['worship', 'worshipLead', 'creativeLead'],
 	'courses.creative': ['creativeLead'],
 	'tours.counts': ['coordinator', 'admin'],
-	'roles.manage': ['admin']
+	'roles.manage': ['admin'],
+	// teams.lead (docs/TEAMS-PLAN.md answer 2): the three leads, because each can add and remove
+	// members of their OWN team only (the team and the member level are re-checked on the server
+	// by mayManageTeamMember), plus admins, who manage every team on the Roles screen. Never
+	// coordinators (AV membership comes from the Sheet), editors, church staff or any member.
+	'teams.lead': ['admin', 'creativeLead', 'youthApprover', 'worshipLead']
 };
 const ALL: AnyRole[] = [
 	'volunteer',
@@ -199,7 +206,8 @@ describe('can', () => {
 					(role === 'youthApprover' &&
 						(cap === 'social.youth.approve' ||
 							cap === 'social.youth.oversee' ||
-							cap === 'admin.enter'));
+							cap === 'admin.enter' ||
+							cap === 'teams.lead'));
 				expect(can([role], cap), `${role} ${cap}`).toBe(allowed);
 			}
 	});

@@ -95,6 +95,28 @@
 	.big[open] {
 		display: flex;
 	}
+	/* Opens and closes with a short fade and settle, never a snap (DESIGN.md "Motion"). */
+	@media (prefers-reduced-motion: no-preference) {
+		.big {
+			opacity: 0;
+			scale: 0.98;
+			transition:
+				opacity var(--dur-swap) var(--ease-out),
+				scale var(--dur-swap) var(--ease-out),
+				display var(--dur-swap) allow-discrete,
+				overlay var(--dur-swap) allow-discrete;
+		}
+		.big[open] {
+			opacity: 1;
+			scale: 1;
+		}
+		@starting-style {
+			.big[open] {
+				opacity: 0;
+				scale: 0.98;
+			}
+		}
+	}
 	.bar {
 		flex: none;
 		height: 2rem;

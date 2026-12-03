@@ -99,7 +99,7 @@ by grant, a youth board and card with a check-and-approve flow (Ask for a check,
 Ready to post, Needs a change, Posted, Taken down), three youth lists (checklist, hooks and
 "Something worrying?") and a local sample in the dev seed. README "Youth account" has the detail.
 
-Follow-ups **built 2026-12-02** (migration 0122; README "Youth account"):
+Follow-ups **built 2026-12-02** (migration 0124; README "Youth account"):
 
 1. The Youth OK-to-post list (`/my/social/ok-list`): first name and a hub reference per young
    person who is not a hub user, guardian permission on file, ended never deleted; approvers pick

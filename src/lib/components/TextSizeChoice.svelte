@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import Segmented from './ui/Segmented.svelte';
 	import { parseTextSize, setTextSize, type TextSize } from '#lib/text-size.js';
+	import { softSwap } from '#lib/motion.js';
 
 	let {
 		compact = false,
@@ -46,7 +47,7 @@
 		bind:value
 		name="text"
 		legend="Text size"
-		onchange={(v) => setTextSize(v as TextSize)}
+		onchange={(v) => softSwap(() => setTextSize(v as TextSize))}
 	/>
 	{#if !js}
 		<button type="submit" class="apply">Apply</button>

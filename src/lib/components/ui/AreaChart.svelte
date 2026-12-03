@@ -79,6 +79,7 @@
 						style:left="{xs[i]}%"
 						style:top="{ys[i]}%"
 						style:--i={i}
+						style:--x={xs[i] / 100}
 					>
 						<span class="val">{format(d.value)}</span>
 					</span>
@@ -234,6 +235,39 @@
 		.area,
 		.dot {
 			animation: none;
+		}
+	}
+	/* Dashboards build in (DESIGN.md): the first visit draws the line and its fill from the left
+	   after the card rises (a clip, so the stroke keeps its width), and each point lands as the
+	   line reaches it; later visits draw it all at once. */
+	:global(html[data-build='in']) svg {
+		animation: draw var(--build-draw) var(--ease-out) backwards;
+		animation-delay: calc(var(--bd, 0ms) + var(--build-data));
+	}
+	:global(html[data-build='in']) .area {
+		animation: none;
+	}
+	:global(html[data-build='in']) .dot {
+		animation: land var(--dur-2) var(--ease-out) backwards;
+		animation-delay: calc(
+			var(--bd, 0ms) + var(--build-data) + var(--x, 0) * var(--build-draw) * 0.7
+		);
+	}
+	:global(html[data-build='still']) :is(svg, .area, .dot) {
+		animation: none;
+	}
+	@keyframes draw {
+		from {
+			clip-path: inset(-12px 100% -12px -12px);
+		}
+		to {
+			clip-path: inset(-12px -12px -12px -12px);
+		}
+	}
+	@keyframes land {
+		from {
+			opacity: 0;
+			scale: 0.4;
 		}
 	}
 	.dot:not(.current):not(.low) .val {

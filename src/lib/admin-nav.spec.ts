@@ -43,6 +43,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/roster': 'rota.read',
 			'/admin/enquiries': 'enquiries.read',
 			'/admin/people/roles': 'roles.manage',
+			'/admin/people/team': 'teams.lead',
 			'/admin/training': 'rota.read',
 			'/admin/paths': 'training.edit',
 			'/admin/courses': 'training.edit',
@@ -145,13 +146,34 @@ describe('coordinator destinations and view tabs', () => {
 			Academy: ['/admin/paths', '/admin/courses', '/admin/wiki', '/admin/checklists'],
 			Content: ['/admin/content', '/admin/pages', '/admin/media', '/admin/news']
 		});
+		// A worship leader also leads a team: People opens on Your team (the destination's door).
 		expect(shape(['guest', 'worshipLead'])).toEqual({
+			People: [],
 			Academy: ['/admin/wiki'],
 			Content: ['/admin/content', '/admin/news']
 		});
 		expect(shape(['volunteer'])).toEqual({});
 		const roles: AnyRole[] = ['volunteer', 'editor'];
 		expect(tabHrefs(roles).sort()).toEqual(notTabs(adminPagesFor(roles).map((p) => p.href)).sort());
+	});
+
+	// A team lead has no People tab but Your team is the destination's door (docs/TEAMS-PLAN.md,
+	// answer 2): People is drawn and opens on it. Nobody else gets a People destination from it.
+	it('opens People on Your team for a team lead, and for nobody else', () => {
+		for (const roles of [
+			['guest', 'creativeLead', 'creative:lead'],
+			['guest', 'worshipLead', 'worship:lead'],
+			['guest', 'youthApprover', 'youth:lead']
+		] as AnyRole[][]) {
+			const people = adminGroupsFor(roles).find((g) => g.key === 'people');
+			expect(people?.href, roles.join()).toBe('/admin/people/team');
+			expect(people?.tabs).toEqual([]);
+		}
+		// An admin has the real tabs and opens on Everyone, as before.
+		expect(adminGroupsFor(['admin']).find((g) => g.key === 'people')?.href).toBe('/admin/people');
+		// An editor can open First Sunday (an `also` page) but that is not a door.
+		expect(adminGroupsFor(['volunteer', 'editor']).find((g) => g.key === 'people')).toBeUndefined();
+		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});
 
 	it('shows Church overview as a tab only to people who cannot read the rota', () => {
@@ -172,6 +194,7 @@ describe('coordinator destinations and view tabs', () => {
 		expect(adminGroupOf('/admin/shoots')).toBe('schedule');
 		expect(adminGroupOf('/admin/people/Sam')).toBe('people');
 		expect(adminGroupOf('/admin/people/roles')).toBe('people');
+		expect(adminGroupOf('/admin/people/team')).toBe('people');
 		expect(adminGroupOf('/admin/wiki/12')).toBe('academy');
 		expect(adminGroupOf('/admin/emails/history')).toBe('content');
 		// Pages that are not tabs still light their destination.

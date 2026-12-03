@@ -1,5 +1,5 @@
 // The youth OK-to-post list's pure rules (README "Social desk", youth account; table
-// `youth_ok`, migration 0122). A young person who is not a hub user, cleared to be recognisable
+// `youth_ok`, migration 0124). A young person who is not a hub user, cleared to be recognisable
 // in a youth post because a guardian's permission is on file in the youth leader's own records.
 // The hub keeps a first name and its own reference only: never a surname, contact details or a
 // date of birth. Tested in youth-ok.spec.ts.

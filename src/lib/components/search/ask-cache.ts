@@ -1,26 +1,151 @@
+// The browser side of "Ask the hub". The answer streams from /search.json/ask one checked
+// sentence at a time (the server lets a sentence out only when its sources are real).
+//
 // One answer per question per tab: the palette and the results page share it, so opening
-// "See all results" after an answer in the palette does not ask (and count) again. Memory
-// only, never storage: a reload or sign out forgets it.
-import type { AskAnswer } from '#lib/server/search/ai/ask.js';
+// "See all results" after an answer in the palette does not ask (and count) again, and a
+// second card asking while the first is still streaming gets the same sentences. Memory only:
+// a reload or sign out forgets it. Follow-ups are never shared or kept: each is its own ask.
+// Offline, a first question falls back to the copy this person's device kept (sw/answers.ts).
+import type { AskAnswer, AskEvent, AskSource } from '#lib/server/search/ai/ask.js';
+import type { Turn } from '#lib/server/search/ai/provider.js';
+import { OWNER_HEADER, type CachesLike } from '#lib/sw/cache.js';
+import { saveAnswer, savedAnswer } from '#lib/sw/answers.js';
+
+export interface StreamedSentence {
+	text: string;
+	sources: number[];
+	cite: AskSource[];
+}
+
+export interface AskResult extends AskAnswer {
+	/** Read from this device's saved copy (offline), with when it was saved. */
+	savedAt?: string;
+}
+
+type OnSentence = (s: StreamedSentence) => void;
 
 const KEEP = 20;
-const answers = new Map<string, Promise<AskAnswer>>();
 
-export function askOnce(q: string): Promise<AskAnswer> {
-	const key = q.trim().toLowerCase().replace(/\s+/g, ' ');
-	const known = answers.get(key);
-	if (known) return known;
-	const asked = fetch('/search.json/ask', {
+interface Entry {
+	sentences: StreamedSentence[];
+	listeners: Set<OnSentence>;
+	done: Promise<AskResult>;
+}
+
+const answers = new Map<string, Entry>();
+
+const keyOf = (q: string) => q.trim().toLowerCase().replace(/\s+/g, ' ');
+
+const browserCaches = (): CachesLike | null =>
+	typeof caches === 'undefined' ? null : (caches as unknown as CachesLike);
+
+/** Read the stream line by line, telling `onSentence` about each sentence as it arrives. */
+async function stream(
+	q: string,
+	thread: Turn[],
+	onSentence: OnSentence
+): Promise<{ answer: AskAnswer; keep: boolean; who: string | null }> {
+	const res = await fetch('/search.json/ask', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ q })
-	}).then(async (res) => {
-		if (!res.ok) throw new Error('no answer');
-		return (await res.json()) as AskAnswer;
+		body: JSON.stringify(thread.length ? { q, thread } : { q })
 	});
-	answers.set(key, asked);
-	// A failure is not kept: the next try asks again.
-	asked.catch(() => answers.delete(key));
-	while (answers.size > KEEP) answers.delete(answers.keys().next().value as string);
-	return asked;
+	if (!res.ok || !res.body) throw new Error('no answer');
+	const who = res.headers.get(OWNER_HEADER);
+	const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+	let buffer = '';
+	let keep = false;
+	let answer: AskAnswer | null = null;
+	const shown: StreamedSentence[] = [];
+	const take = (line: string) => {
+		if (!line.trim()) return;
+		const e = JSON.parse(line) as AskEvent;
+		if (e.t === 'start') keep = e.keep;
+		else if (e.t === 'sentence') {
+			const s = { text: e.text, sources: e.sources, cite: e.cite };
+			shown.push(s);
+			onSentence(s);
+		} else if (e.t === 'end') answer = e.answer;
+	};
+	for (;;) {
+		const { value, done } = await reader.read();
+		if (done) break;
+		buffer += value;
+		let nl: number;
+		while ((nl = buffer.indexOf('\n')) >= 0) {
+			take(buffer.slice(0, nl));
+			buffer = buffer.slice(nl + 1);
+		}
+	}
+	take(buffer);
+	if (answer) return { answer, keep, who };
+	// Cut off before the end: what was shown stands (every sentence of it was checked).
+	if (!shown.length) throw new Error('no answer');
+	return {
+		answer: {
+			found: true,
+			sentences: shown.map(({ text, sources }) => ({ text, sources })),
+			sources: shown.flatMap((s) => s.cite),
+			helpCard: false
+		},
+		keep: false,
+		who
+	};
 }
+
+async function offline(q: string): Promise<AskResult> {
+	const store = browserCaches();
+	const saved = store ? await savedAnswer(store, location.origin, q).catch(() => null) : null;
+	if (!saved) throw new Error('offline');
+	return { ...saved.answer, savedAt: saved.at };
+}
+
+/** A first question: shared across the tab, streamed to every card that asks it. */
+export function askOnce(q: string, onSentence?: OnSentence): Promise<AskResult> {
+	const key = keyOf(q);
+	const known = answers.get(key);
+	if (known) {
+		if (onSentence) {
+			for (const s of known.sentences) onSentence(s);
+			known.listeners.add(onSentence);
+			known.done.finally(() => known.listeners.delete(onSentence));
+		}
+		return known.done;
+	}
+	const entry: Entry = {
+		sentences: [],
+		listeners: new Set(onSentence ? [onSentence] : []),
+		done: Promise.resolve(null as unknown as AskResult)
+	};
+	entry.done = stream(q, [], (s) => {
+		entry.sentences.push(s);
+		for (const l of entry.listeners) l(s);
+	})
+		.then(({ answer, keep, who }) => {
+			const store = browserCaches();
+			if (store) saveAnswer(store, location.origin, { who, keep, q, answer }).catch(() => {});
+			return answer as AskResult;
+		})
+		.catch((e) => {
+			// A failure is not kept: the next try asks again. Offline, the saved copy answers.
+			answers.delete(key);
+			return offline(q).catch(() => {
+				throw e;
+			});
+		});
+	answers.set(key, entry);
+	while (answers.size > KEEP) answers.delete(answers.keys().next().value as string);
+	return entry.done;
+}
+
+/** A follow-up, with the earlier turns of this card's thread. Never shared, never saved. */
+export async function askFollowUp(
+	q: string,
+	thread: Turn[],
+	onSentence: OnSentence
+): Promise<AskResult> {
+	return (await stream(q, thread, onSentence)).answer;
+}
+
+/** Plain words of an answer, for the next follow-up's context. */
+export const answerWords = (a: AskAnswer) => a.sentences.map((s) => s.text).join(' ');

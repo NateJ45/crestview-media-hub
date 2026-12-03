@@ -23,6 +23,7 @@ const facts = (over: Partial<BadgeFacts>): BadgeFacts => ({
 	drillsTried: 0,
 	drillsClean: 0,
 	thanks: {},
+	guidesRead: 0,
 	...over
 });
 

@@ -9,6 +9,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
+	import { softSwap } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
 	import { isTypingTarget, shortcutFor } from '#lib/shortcuts.js';
 	import { viewGroups, type ViewGroup, type ViewHit } from '#lib/search/view.js';
@@ -16,6 +17,9 @@
 	import { landing } from '../search/landing.js';
 	import { moveRow } from '../search/keys.js';
 	import AnswerCard from '../search/AnswerCard.svelte';
+	import VoiceButton from '../search/VoiceButton.svelte';
+	import { churchClock } from '#lib/service-status.js';
+	import { sem } from '#lib/semantics.js';
 	import TryNext from '../search/TryNext.svelte';
 	import { isQuestion } from '#lib/search/question.js';
 	import { createSearchLog, createServerSearch } from '../search/query.svelte.js';
@@ -24,6 +28,7 @@
 		pushRecent,
 		resultsFor,
 		startGroups,
+		suggestionsFor,
 		withoutCurrentLook,
 		type LookNow,
 		type Recent
@@ -56,7 +61,42 @@
 	const groups = $derived<ViewGroup[]>(
 		query ? viewGroups(quick ? null : (live?.groups ?? []), local, query) : []
 	);
-	const start = $derived<ViewGroup[]>(viewGroups(null, startGroups(items), ''));
+	// Before typing: what is likely needed now (docs/SEARCH.md "Suggestions before typing"),
+	// from this person's own list, so nothing is offered that they may not open. The church's
+	// date is read here, so a saved copy from yesterday never says "For today".
+	let clockDay = $state('');
+	const suggest = $derived(suggestionsFor(items, searchState.index?.now, clockDay));
+	const suggestGroup = $derived<ViewGroup[]>(
+		suggest.hits.length
+			? viewGroups(null, [{ kind: 'action', hits: suggest.hits }], '').map((g) => ({
+					...g,
+					label: suggest.label
+				}))
+			: []
+	);
+	const suggested = $derived(new Set(suggest.hits.map((h) => h.key)));
+	const start = $derived<ViewGroup[]>(
+		viewGroups(
+			null,
+			startGroups(items)
+				.map((g) => ({ ...g, hits: g.hits.filter((h) => !suggested.has(h.key)) }))
+				.filter((g) => g.hits.length),
+			''
+		)
+	);
+
+	// ---- Speak a search: off unless an admin switched it on (the list says) ----
+	let voice = $state<VoiceButton>();
+	let listening = $state(false);
+	let voiceProblem = $state('');
+	const voiceOn = $derived(!!searchState.index?.voice);
+	function heard(text: string) {
+		searchState.query = text;
+	}
+	function ask(q: string) {
+		searchState.query = q;
+		input?.focus();
+	}
 	const waiting = $derived(!!query && !quick && server.state.busy && !live);
 	const total = $derived(groups.reduce((n, g) => n + g.hits.length, 0));
 	const nothing = $derived(
@@ -130,6 +170,7 @@
 		if (!dialog) return;
 		if (searchState.open && !dialog.open) {
 			look = lookNow();
+			clockDay = churchClock(new Date()).date;
 			dialog.showModal();
 			online = navigator.onLine;
 			recent = sharedComputer ? [] : readRecent();
@@ -173,9 +214,11 @@
 
 	function onInputKey(e: KeyboardEvent) {
 		if (e.key === 'Escape') {
-			// A search field clears itself on the first Esc and swallows the key; Esc should close.
+			// A search field clears itself on the first Esc and swallows the key; Esc should close,
+			// or first stop listening.
 			e.preventDefault();
-			closeSearch();
+			if (listening) voice?.stop();
+			else closeSearch();
 		} else if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			links()[0]?.focus();
@@ -206,8 +249,8 @@
 		if (h?.run) {
 			e.preventDefault();
 			if (h.run === 'theme-dark' || h.run === 'theme-light')
-				setTheme(h.run === 'theme-dark' ? 'dark' : 'light');
-			else setTextSize(h.run === 'text-large' ? 'large' : 'standard');
+				softSwap(() => setTheme(h.run === 'theme-dark' ? 'dark' : 'light'));
+			else softSwap(() => setTextSize(h.run === 'text-large' ? 'large' : 'standard'));
 			toast.show({ message: `${h.title}: done.`, tone: 'ok' });
 		}
 		settle(h);
@@ -237,21 +280,30 @@
 >
 	<div class="in">
 		<div class="bar">
-			<label class="field">
-				<span class="visually-hidden">Search the hub</span>
-				<Icon name="search" size={24} />
-				<input
-					bind:this={input}
-					bind:value={searchState.query}
-					type="search"
-					enterkeyhint="search"
-					autocomplete="off"
-					autocapitalize="off"
-					spellcheck="false"
-					placeholder="Try: no sound, Dec 24, checklist"
-					onkeydown={onInputKey}
+			<div class="field">
+				<label class="f-in">
+					<span class="visually-hidden">Search the hub</span>
+					<Icon name="search" size={24} />
+					<input
+						bind:this={input}
+						bind:value={searchState.query}
+						type="search"
+						enterkeyhint="search"
+						autocomplete="off"
+						autocapitalize="off"
+						spellcheck="false"
+						placeholder="Try: no sound, Dec 24, checklist"
+						onkeydown={onInputKey}
+					/>
+				</label>
+				<VoiceButton
+					bind:this={voice}
+					bind:listening
+					bind:problem={voiceProblem}
+					on={voiceOn}
+					onwords={heard}
 				/>
-			</label>
+			</div>
 			<button type="button" class="close" onclick={() => closeSearch()}>Close</button>
 		</div>
 
@@ -264,6 +316,9 @@
 						: 'The full search did not answer.'}
 				</span>
 			</p>
+		{/if}
+		{#if voiceProblem && !listening}
+			<p class="said" role="status">{voiceProblem}</p>
 		{/if}
 		{#if live?.corrected && query}
 			<p class="said" role="status">Showing results for "{live.corrected}"</p>
@@ -287,6 +342,21 @@
 					<button type="button" class="again" onclick={() => loadEntries(true)}>Try again</button>
 				</div>
 			{:else if !query}
+				<Results groups={suggestGroup} onchoose={choose} />
+				{#if suggest.asks.length}
+					<section aria-labelledby="s-asks" class="asks">
+						<h2 id="s-asks" class="group">{sem('find-ask').label}</h2>
+						<ul class="ask-list">
+							{#each suggest.asks as a (a)}
+								<li>
+									<button type="button" class="ask" onclick={() => ask(a)}>
+										<Icon name={sem('find-ask').icon} size={16} stroke={2.2} />{a}
+									</button>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
 				{#if recent.length}
 					<section aria-labelledby="s-recent">
 						<h2 id="s-recent" class="group">Recent pages</h2>
@@ -448,6 +518,64 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-md);
+	}
+	.f-in {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		height: 100%;
+	}
+	.field:has(:global(.voice)) {
+		padding-right: var(--s-1);
+	}
+	.asks {
+		display: flex;
+		flex-direction: column;
+	}
+	.ask-list {
+		list-style: none;
+		margin: 0;
+		padding: var(--s-1) var(--s-3) var(--s-2);
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.ask {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--btn-h);
+		padding: var(--s-1) var(--s-4);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			background-color var(--dur-1) var(--press),
+			transform var(--dur-1) var(--press);
+	}
+	.ask :global(svg) {
+		flex: none;
+		color: var(--ink2);
+	}
+	.ask:hover {
+		background: var(--accbg);
+	}
+	.ask:active {
+		transform: scale(0.98);
+	}
+	@media (pointer: coarse) {
+		.ask {
+			min-height: 44px;
+		}
 	}
 	input::placeholder {
 		color: var(--ink3);
@@ -611,7 +739,8 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.search,
-		.search::backdrop {
+		.search::backdrop,
+		.ask {
 			transition: none;
 		}
 	}

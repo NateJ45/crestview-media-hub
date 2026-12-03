@@ -132,6 +132,25 @@
 			transition: width var(--dur-3) var(--ease-out);
 		}
 	}
+	/* Dashboards build in (DESIGN.md): the first visit lights the segments one by one after the
+	   card rises and grows the plain bar from the left; later visits draw them at once. */
+	:global(html[data-build='in']) .seg.on {
+		animation: light var(--dur-2) var(--ease-out) backwards;
+		animation-delay: calc(var(--bd, 0ms) + var(--build-data) + var(--i) * 35ms);
+	}
+	:global(html[data-build='in']) .bar {
+		transform-origin: left;
+		animation: grow-x var(--build-draw) var(--ease-out) backwards;
+		animation-delay: calc(var(--bd, 0ms) + var(--build-data));
+	}
+	:global(html[data-build='still']) :is(.seg.on, .bar) {
+		animation: none;
+	}
+	@keyframes grow-x {
+		from {
+			transform: scaleX(0);
+		}
+	}
 	/* Segments light like a desk meter: a quick brighten from the left, no movement. */
 	@keyframes light {
 		from {
