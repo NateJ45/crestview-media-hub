@@ -2,7 +2,7 @@
 // their persona has them, dropping every module that has nothing to say. Pure, so the Roles
 // preview, the tests and `/my` read the same code. docs/TEAMS-PLAN.md "Home base".
 import { defOf } from './registry.js';
-import { LIVE_MODULES, ORDERS, personaOf } from './persona.js';
+import { HIDDEN_ON_DAY, KEPT_ON_DUTY_DURING, LIVE_MODULES, ORDERS, personaOf } from './persona.js';
 import type { HomeInput, HomeModule } from './types.js';
 
 export { personaOf, hasSundays } from './persona.js';
@@ -13,12 +13,42 @@ export type * from './types.js';
 export function modulesFor(input: HomeInput): HomeModule[] {
 	const persona = personaOf(input.person);
 	const live = input.data.live;
+	// Sunday mode (docs/TEAMS-PLAN.md): on duty that morning, and in every `during` phase, the
+	// resume card, the note, "new since" and invitations fold away; on duty while the service
+	// is on, so does everything but the greeting, Sunday mode and the help door.
+	const phase = input.phase ?? 'none';
+	const duty = (input.sunday?.jobs.length ?? 0) > 0;
+	const dutyNow = duty && (phase === 'arrive' || phase === 'during');
+	const hidden = phase === 'during' || dutyNow ? HIDDEN_ON_DAY : [];
+	const keepOnly = duty && phase === 'during' ? KEPT_ON_DUTY_DURING : null;
 	const built = ORDERS[persona].flatMap((id) => {
 		if (live && !LIVE_MODULES.includes(id)) return [];
+		if (hidden.includes(id) || (keepOnly && !keepOnly.includes(id))) return [];
 		const view = defOf(id)?.build(input, persona);
-		return view ? [{ id, view }] : [];
+		if (!view) return [];
+		// The station tile already says job, time and room: the ticket steps aside, the
+		// cover asks and open jobs stay.
+		if (view.kind === 'next' && dutyNow)
+			return [{ id, view: { ...view, fold: 'ticket' as const } }];
+		return [{ id, view }];
 	});
-	return withoutRepeats(resumeUp(built));
+	return withoutRepeats(noteRises(resumeUp(built)));
+}
+
+/**
+ * A note nobody has read yet rises to sit under the greeting and the next Sunday, where a notice
+ * banner belongs (Monzo, Notion); once read it folds to one line and sits in its own place in the
+ * persona's order. The rest keep their order.
+ */
+function noteRises(modules: HomeModule[]): HomeModule[] {
+	const i = modules.findIndex((m) => m.view.kind === 'note' && m.view.open);
+	if (i < 0) return modules;
+	const rest = modules.filter((_, k) => k !== i);
+	const after = Math.max(
+		rest.findIndex((m) => m.id === 'next'),
+		rest.findIndex((m) => m.id === 'greeting')
+	);
+	return [...rest.slice(0, after + 1), modules[i], ...rest.slice(after + 1)];
 }
 
 /**

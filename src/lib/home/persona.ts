@@ -33,7 +33,7 @@ export function hasSundays(p: HomePerson): boolean {
  * Ids with no module registered yet (resume, note, invite: steps 4b and 4c) are skipped, so a
  * later step adds its module to the registry and nothing here changes.
  */
-export const ORDERS: Record<Persona, readonly ModuleId[]> = {
+const BASE: Record<Persona, readonly ModuleId[]> = {
 	av: [
 		'greeting',
 		'next',
@@ -75,6 +75,7 @@ export const ORDERS: Record<Persona, readonly ModuleId[]> = {
 		'greeting',
 		'next',
 		'new-since',
+		'note',
 		'team-week',
 		'together',
 		'resume',
@@ -84,5 +85,26 @@ export const ORDERS: Record<Persona, readonly ModuleId[]> = {
 	other: ['greeting', 'next', 'new-since', 'set-up']
 };
 
+/** Sunday mode's four phase modules: each draws only in its own phase. */
+const SUNDAY_IDS = ['sunday-eve', 'sunday-arrive', 'sunday-during', 'sunday-after'] as const;
+
+/** Sunday mode leads every home: it sits right under the greeting, and draws only on a service day. */
+export const ORDERS = Object.fromEntries(
+	Object.entries(BASE).map(([persona, ids]) => [
+		persona,
+		ids.flatMap((id) => (id === 'greeting' ? [id, ...SUNDAY_IDS] : [id]))
+	])
+) as unknown as Record<Persona, readonly ModuleId[]>;
+
 /** During a live run home shows only these (the plan's "Never cross on home"). */
-export const LIVE_MODULES: readonly ModuleId[] = ['greeting', 'next', 'help'];
+export const LIVE_MODULES: readonly ModuleId[] = ['greeting', 'next', 'help', ...SUNDAY_IDS];
+
+/**
+ * Modules 3, 4, 5 and 8 (resume, note, new since, invitations) fold away while someone is on
+ * duty that morning and in every `during` phase. By registry key, so it holds when 4b and 4c
+ * land their modules. Modules that do not exist yet are simply never in the list to hide.
+ */
+export const HIDDEN_ON_DAY: readonly ModuleId[] = ['resume', 'note', 'new-since', 'invite'];
+
+/** Everything but these folds away for someone on duty while the service is on. */
+export const KEPT_ON_DUTY_DURING: readonly ModuleId[] = ['greeting', ...SUNDAY_IDS];

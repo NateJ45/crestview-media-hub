@@ -12,9 +12,14 @@
 	import { invalidateAll } from '$app/navigation';
 	import { hideResumeItem } from '#lib/learn-mark.js';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Card, ListRow, ProgressBar } from '#lib/components/ui/index.js';
 	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
 	import { shortDate } from '#lib/team.js';
+	import SundayMode from '#lib/components/home/SundayMode.svelte';
+	import type { HereState } from '#lib/arrivals.js';
+	import type { LiveState } from '#lib/live-run.js';
+	import type { SundayView } from '#lib/home/sunday/types.js';
 
 	let {
 		modules,
@@ -24,7 +29,10 @@
 		needs,
 		later,
 		welcome,
-		setUp
+		setUp,
+		here = null,
+		live = null,
+		preview = false
 	}: {
 		modules: HomeModule[];
 		/** The later Sundays, notes or path row have something to draw (else they ride in the ticket cell). */
@@ -41,12 +49,18 @@
 		welcome: Snippet;
 		/** "Get set up" or the phone hint. */
 		setUp: Snippet<[card: 'card' | 'install']>;
+		/** The viewer's own "I'm here" state for Sunday mode's station. */
+		here?: HereState | null;
+		/** The live run's state while a service is being called (Sunday mode, during). */
+		live?: LiveState | null;
+		/** "Show this home as of": read only, and no "left home" mark is sent. */
+		preview?: boolean;
 	} = $props();
 
 	// The hello follows the clock on this device, as My Sundays did.
 	let hello = $state<string | null>(null);
 	onMount(() => {
-		hello = helloFor(new Date());
+		if (!preview) hello = helloFor(new Date());
 	});
 
 	const find = <K extends HomeModule['view']['kind']>(kind: K) =>
@@ -60,13 +74,21 @@
 	const teamWeek = $derived(find('team-week'));
 	const together = $derived(find('together'));
 	const help = $derived(find('help'));
+	const noteView = $derived(find('note'));
+	const inviteView = $derived(find('invite'));
 	const setUpView = $derived(find('set-up'));
+	const sundayView = $derived(find('sunday') as SundayView | undefined);
 	const cells = $derived(cellsFor(modules, { hasLater, hasNeeds }));
+	const teamFirst = $derived(
+		sundayView?.who === 'coordinator' && sundayView.phase === 'during' && !greeting?.welcome
+	);
 
 	// "New since your last visit" moves forward when someone leaves home (a POST, once), never
 	// on a GET a prefetch could fire. Quiet = that visit had nothing new.
 	const quiet = $derived(!newSince || newSince.caughtUp);
 	onMount(() => {
+		// A preview moves nothing: no mark is sent, and the server would refuse it anyway.
+		if (preview) return;
 		let sent = false;
 		const leave = () => {
 			if (sent) return;
@@ -88,13 +110,49 @@
 		};
 	});
 
+	// The coordinators' note: open on its own once per version, then folded to one line. The
+	// mark is written (a POST) the moment it first shows open, so the next visit folds it.
+	// A folded note opens again from "Read the note again" and never unfolds on its own.
+	let noteOpen = $state<boolean | null>(null);
+	const noteIsOpen = $derived(noteOpen ?? noteView?.open ?? false);
+	let markedVersion = '';
+	$effect(() => {
+		const n = noteView;
+		if (!n?.open || markedVersion === n.version) return;
+		markedVersion = n.version;
+		// Stays open for this visit even after a reload of the page data folds it for the next.
+		if (noteOpen === null) noteOpen = true;
+		fetch('/my/home/mark', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ note: n.version })
+		}).catch(() => {});
+	});
+
+	// Invitations: "I'm interested", "Take it back" and "Not now" are POSTs; the page then reloads
+	// its data, so the card shows its thanks, or goes.
+	let inviteBusy = $state('');
+	async function inviteAct(key: string, action: 'interested' | 'withdraw' | 'notnow') {
+		inviteBusy = `${action}:${key}`;
+		try {
+			await fetch('/my/home/invite', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ key, action })
+			});
+			await invalidateAll();
+		} finally {
+			inviteBusy = '';
+		}
+	}
+
 	// A cleared picture that fails to load shows the drawn panel, never a blank tile.
 	let broken = $state<Set<string>>(new Set());
 	const spotsWords = (n: number) =>
 		n > 0 ? `${n} ${n === 1 ? 'spot' : 'spots'} open` : 'Spots filled';
 </script>
 
-<div class="home-wrap" data-tour="home">
+{#snippet head()}
 	{#if greeting}
 		<header class="home-head" data-tour="home-greeting">
 			<h1 class="hello">
@@ -106,11 +164,19 @@
 		</header>
 		{#if greeting.welcome}{@render welcome()}{/if}
 	{/if}
+{/snippet}
+
+<div class="home-wrap" data-tour="home">
+	<!-- A coordinator while a service is on leads with the team card; the greeting goes under it. -->
+	{#if !teamFirst}{@render head()}{/if}
 
 	<div class="dash home">
 		{#each cells as c (c.key)}
 			<div class="dash-col cell" style="--d:{c.d}; --t:{c.t}">
-				{#if c.key === 'ticket'}
+				{#if c.key === 'sunday' && sundayView}
+					<SundayMode view={sundayView} {here} {live} {preview} />
+					{#if teamFirst}{@render head()}{/if}
+				{:else if c.key === 'ticket'}
 					{@render ticket({ empty: nextView?.empty ?? false })}
 					{#if !hasLater}{@render later()}{/if}
 				{:else if c.key === 'later'}
@@ -265,6 +331,79 @@
 								{/if}
 							{/each}
 						</div>
+					</Card>
+				{:else if c.key === 'note' && noteView}
+					{#if noteIsOpen}
+						<!-- A notice card on the page, never a modal (Monzo's notice, Notion's announcement). -->
+						<Card sem="news" title={noteView.title} pad="md" tour="home-note">
+							<div class="note">
+								<p class="note-body">{noteView.body}</p>
+								<div class="note-actions">
+									<Button variant="quiet" size="sm" onclick={() => (noteOpen = false)}>
+										Fold the note
+									</Button>
+								</div>
+							</div>
+						</Card>
+					{:else}
+						<button
+							type="button"
+							class="fold"
+							data-tour="home-note"
+							onclick={() => (noteOpen = true)}
+						>
+							<Icon name="megaphone" size={18} />
+							<span class="fold-t">Read the note again</span>
+							<span class="fold-s">{noteView.title}</span>
+							<Icon name="chevron" size={16} />
+						</button>
+					{/if}
+				{:else if c.key === 'invite' && inviteView}
+					<Card sem="try-new" title="Try something new" pad="md" tour="home-invite">
+						<ul class="invites">
+							{#each inviteView.cards as k (k.key)}
+								<li class="invite">
+									<h3 class="inv-name">{k.name}</h3>
+									{#if k.state === 'thanks'}
+										<p class="inv-text">Thanks, a coordinator will be in touch.</p>
+										<div class="inv-acts">
+											<Button
+												variant="quiet"
+												size="sm"
+												busy={inviteBusy === `withdraw:${k.key}`}
+												onclick={() => inviteAct(k.key, 'withdraw')}
+											>
+												Take it back
+											</Button>
+										</div>
+									{:else}
+										<p class="inv-text">{k.text}</p>
+										<ul class="inv-facts">
+											{#if k.time}<li>{k.time}</li>{/if}
+											{#if k.need}<li>{k.need}</li>{/if}
+											{#if k.openLine}<li>{k.openLine}</li>{/if}
+										</ul>
+										<div class="inv-acts">
+											<Button
+												size="sm"
+												busy={inviteBusy === `interested:${k.key}`}
+												onclick={() => inviteAct(k.key, 'interested')}
+											>
+												I'm interested
+											</Button>
+											<Button
+												variant="quiet"
+												size="sm"
+												busy={inviteBusy === `notnow:${k.key}`}
+												onclick={() => inviteAct(k.key, 'notnow')}
+											>
+												Not now<span class="visually-hidden">: {k.name}</span>
+											</Button>
+										</div>
+									{/if}
+								</li>
+							{/each}
+						</ul>
 					</Card>
 				{:else if c.key === 'together' && together}
 					<Card label="This month, together" pad="md">
@@ -547,5 +686,119 @@
 	}
 	.setup {
 		min-width: 0;
+	}
+	.note {
+		display: grid;
+		gap: var(--s-3);
+		max-width: 64ch;
+	}
+	.note-actions {
+		/* The quiet button's own padding would indent its word from the text above. */
+		margin-inline-start: calc(var(--s-4) * -1);
+	}
+	.note-body {
+		margin: 0;
+		color: var(--ink);
+		white-space: pre-line;
+	}
+	/* The folded note: one quiet row, the whole row is the button. */
+	.fold {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: var(--ctl, 44px);
+		padding: var(--s-2) var(--s-4);
+		border: 1px solid var(--edge);
+		border-radius: var(--r-md);
+		background: var(--surface, transparent);
+		color: var(--ink);
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+	}
+	.fold:hover {
+		background: var(--hover, var(--edge));
+	}
+	.fold-t {
+		font-weight: 600;
+	}
+	.fold-s {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--ink2);
+	}
+	.invites {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-5);
+	}
+	@media (min-width: 640px) {
+		.invites {
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		}
+	}
+	/* One invitation on a phone. */
+	@media (max-width: 639.98px) {
+		.invites > :nth-child(n + 2) {
+			display: none;
+		}
+	}
+	.invite {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		min-width: 0;
+	}
+	.inv-name {
+		margin: 0;
+		font-size: var(--t-md, 1.05rem);
+		font-weight: 650;
+		color: var(--ink);
+	}
+	/* A readable line length, so one invitation on a wide card does not run edge to edge. */
+	.inv-text {
+		margin: 0;
+		max-width: 60ch;
+		color: var(--ink);
+	}
+	/* Time, confidence and open-Sundays lines are all the secondary size, together. */
+	.inv-facts {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-1);
+		max-width: 60ch;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.inv-facts li {
+		font-size: inherit;
+	}
+	.inv-acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+	.inv-acts :global(.btn),
+	.note-actions :global(.btn) {
+		min-height: 40px;
+	}
+	@media (pointer: coarse) {
+		.inv-acts :global(.btn),
+		.note-actions :global(.btn) {
+			min-height: 44px;
+		}
+	}
+	/* A quiet button that starts a row (Take it back) puts its label on the text's left edge. */
+	.inv-acts :global(.btn.quiet:first-child) {
+		margin-inline-start: calc(var(--s-4) * -1);
 	}
 </style>

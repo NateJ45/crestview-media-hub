@@ -4,6 +4,7 @@ import type { Setup, Slots } from '#lib/rota-types.js';
 import {
 	currentServiceDay,
 	finishedToday,
+	homePhase,
 	rowState,
 	serviceDayFor,
 	serviceState,
@@ -103,5 +104,66 @@ describe('serviceDayFor', () => {
 	});
 	it('leaves a today that is not the clock’s date alone', () => {
 		expect(serviceDayFor('2026-03-10', at('17:50'), rows, setup)).toBe('2026-03-10');
+	});
+});
+
+describe('homePhase', () => {
+	const both = servicesOn(rows, setup, SUN);
+	const second = servicesOn(rows, setup, SUN, 'Pat');
+	const days = (today: typeof both | null, tomorrow = false) => ({ today, tomorrow });
+
+	it('goes arrive, during, after on a service day (both services)', () => {
+		expect(homePhase(at('05:00'), days(both))).toBe('arrive');
+		expect(homePhase(at('14:29'), days(both))).toBe('arrive');
+		expect(homePhase(at('14:30'), days(both))).toBe('during');
+		expect(homePhase(at('17:44'), days(both))).toBe('during');
+		expect(homePhase(at('17:45'), days(both))).toBe('after');
+		expect(homePhase(at('23:59'), days(both))).toBe('after');
+	});
+	it('goes by the person’s own services: second service only', () => {
+		// Pat is in the 11:00 only: still arriving at 10:00 (15:00Z) while 9:30 is on.
+		expect(homePhase(at('15:00'), days(second))).toBe('arrive');
+		expect(homePhase(at('16:00'), days(second))).toBe('during');
+		// Sam (9:30 only) is done at 16:15Z while Pat is still on.
+		const first = servicesOn(rows, setup, SUN, 'Sam');
+		expect(homePhase(at('16:15'), days(first))).toBe('after');
+		expect(homePhase(at('16:15'), days(second))).toBe('during');
+	});
+	it('a live run is during whatever the clock says, an ended one is not', () => {
+		expect(homePhase(at('05:00'), days(both), { state: 'live' })).toBe('during');
+		expect(homePhase(at('23:00'), days(both), { state: 'live' })).toBe('during');
+		expect(homePhase(at('23:00'), days(null), { state: 'live' })).toBe('during');
+		expect(homePhase(at('05:00'), days(both), { state: 'ended' })).toBe('arrive');
+		expect(homePhase(at('05:00'), days(both), null)).toBe('arrive');
+	});
+	it('is eve from 5 pm church time the day before, none before that', () => {
+		// 2026-11-21 (Saturday) is EST: 5 pm = 22:00Z.
+		const sat = (utc: string) => new Date(`2026-11-21T${utc}:00Z`);
+		expect(homePhase(sat('21:59'), days(null, true))).toBe('none');
+		expect(homePhase(sat('22:00'), days(null, true))).toBe('eve');
+		expect(homePhase(sat('22:00'), days(null, false))).toBe('none');
+		// 04:30Z on the 22nd is still 11:30 pm on Saturday at church.
+		expect(homePhase(new Date('2026-11-22T04:30:00Z'), days(null, true))).toBe('eve');
+		// Midnight at church: Sunday begins, so it is arrive, never eve.
+		expect(homePhase(new Date('2026-11-22T05:00:00Z'), days(both))).toBe('arrive');
+	});
+	it('is none on an ordinary day and the day after a service', () => {
+		expect(homePhase(at('15:00'), days(null))).toBe('none');
+		expect(homePhase(new Date('2026-11-23T15:00:00Z'), days(null))).toBe('none');
+	});
+	it('a Christmas Eve Thursday service: eve on Wednesday evening, after on Thursday night', () => {
+		// 2026-12-24 is a Thursday; EST. One timed service at 19:00 (placeholder).
+		const xmas = [{ name: 'Traditional', time: '19:00' }];
+		expect(homePhase(new Date('2026-12-24T03:00:00Z'), days(null, true))).toBe('eve'); // Wed 10 pm
+		expect(homePhase(new Date('2026-12-24T14:00:00Z'), days(xmas))).toBe('arrive'); // 9 am
+		expect(homePhase(new Date('2026-12-25T00:30:00Z'), days(xmas))).toBe('during'); // 7:30 pm
+		expect(homePhase(new Date('2026-12-25T04:00:00Z'), days(xmas))).toBe('after'); // 11 pm
+		// After a service the evening is `after`, not `eve`, even when tomorrow has one (today wins).
+		expect(homePhase(at('23:00'), days(both, true))).toBe('after');
+	});
+	it('an untimed special day stays arrive until midnight', () => {
+		expect(homePhase(at('12:00'), days([]))).toBe('arrive');
+		expect(homePhase(new Date('2026-11-23T04:30:00Z'), days([]))).toBe('arrive');
+		expect(homePhase(new Date('2026-11-23T05:30:00Z'), days(null))).toBe('none');
 	});
 });

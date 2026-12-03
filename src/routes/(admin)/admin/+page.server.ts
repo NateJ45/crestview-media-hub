@@ -19,10 +19,12 @@ import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { overviewOnce } from '#lib/server/rail.js';
 import { approveSwap, refuseSwap, swapsForAdmin } from '#lib/server/swaps.js';
 import { countClipsWaiting } from '#lib/server/social-clips.js';
+import { youthQueueFor } from '#lib/server/social-youth.js';
 import { requestPull } from '#lib/server/sync.js';
 import { repeatedMisses } from '#lib/server/search/loop.js';
 import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
+import { interestsForQueue } from '#lib/server/interests.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -52,7 +54,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		swaps,
 		flags,
 		clips,
-		orderAlerts
+		orderAlerts,
+		interests,
+		youthQ
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -80,7 +84,11 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Sermon clips waiting for the preacher's OK (clips.approve).
 		can(locals.roles, 'clips.approve') ? countClipsWaiting(env.DB) : 0,
 		// The coming day's order of worship has not come in or did not read well (worship.manage).
-		can(locals.roles, 'worship.manage') ? loadOrderAlerts(env.DB) : []
+		can(locals.roles, 'worship.manage') ? loadOrderAlerts(env.DB) : [],
+		// People who pressed "I'm interested" on an invitation (rota.read, checked above).
+		interestsForQueue(env.DB),
+		// Youth posts waiting for an approver (social.youth.approve, youth switch on).
+		youthQueueFor(env.DB, locals.roles)
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -114,7 +122,10 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		swaps,
 		flags,
 		clips,
+		interests,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
+		// First names and counts only.
+		youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted },
 		canEdit: can(locals.roles, 'rota.edit')
 	};
 };

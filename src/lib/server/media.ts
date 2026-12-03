@@ -9,6 +9,7 @@
 import { imageSize } from '#lib/editor/image-size.js';
 import { isH264, looksLikeMp4, mp4Info } from './media-video';
 import { mediaHolds, wordsNameMinor } from './minors';
+import { stripLocation } from './strip-location';
 
 export const MEDIA_LIMITS = {
 	alt: 300,
@@ -390,6 +391,8 @@ export async function createMedia(
 	if (!isMediaId(id)) return { ok: false, problem: 'bad-id' };
 	const at = now.toISOString();
 	const sizes = files.map((f) => f.width);
+	// Location never reaches the library (strip-location.ts): every copy loses its GPS first.
+	for (const f of files) f.bytes = stripLocation(f.mime, f.bytes).bytes;
 	for (const f of files)
 		await bucket.put(mediaKey(id, f.width), f.bytes, {
 			httpMetadata: { contentType: f.mime.split(';')[0].trim().toLowerCase() }
@@ -505,9 +508,14 @@ export async function createVideo(
 	const id = input.id ?? newMediaId(input.name);
 	if (!isMediaId(id)) return { ok: false, problem: 'bad-id' };
 	const at = now.toISOString();
-	await bucket.put(videoKey(id), bytes, { httpMetadata: { contentType: 'video/mp4' } });
+	// Location never reaches the library (strip-location.ts): the film and its poster lose it.
+	await bucket.put(videoKey(id), stripLocation('video/mp4', bytes).bytes, {
+		httpMetadata: { contentType: 'video/mp4' }
+	});
 	if (poster && 'bytes' in poster)
-		await bucket.put(posterKey(id), poster.bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+		await bucket.put(posterKey(id), stripLocation('image/jpeg', poster.bytes).bytes, {
+			httpMetadata: { contentType: 'image/jpeg' }
+		});
 	const fl = clean.fields;
 	await db
 		.prepare(
@@ -557,7 +565,9 @@ export async function setPoster(
 	const pc = await checkPoster(db, poster);
 	if (!pc.ok) return pc;
 	if (poster && 'bytes' in poster)
-		await bucket.put(posterKey(id), poster.bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+		await bucket.put(posterKey(id), stripLocation('image/jpeg', poster.bytes).bytes, {
+			httpMetadata: { contentType: 'image/jpeg' }
+		});
 	const at = now.toISOString();
 	await db
 		.prepare(`UPDATE media SET poster = ?, updated_at = ?, updated_by = ? WHERE id = ?`)

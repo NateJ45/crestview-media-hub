@@ -7,6 +7,7 @@ import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import { loadOrderAlerts } from './worship-watch.js';
 import { openFlagCount } from './library-flags.js';
 import { countClipsWaiting } from './social-clips.js';
+import { youthQueueFor } from './social-youth.js';
 import { repeatedMisses } from './search/loop.js';
 import { repeatedGaps } from './search/ask-feedback.js';
 import type { RailData, RailLive, RailSunday } from '#lib/top-rail.js';
@@ -25,6 +26,7 @@ import { stoppingFaults } from './faults.js';
 import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
+import { interestsForQueue } from './interests.js';
 import { toCard } from './team-sundays.js';
 import { shortCached } from './short-cache.js';
 import { planFor } from './newcomer.js';
@@ -126,7 +128,8 @@ const NEEDS_CAPS: Capability[] = [
 	'swaps.approve',
 	'library.manage',
 	'clips.approve',
-	'worship.manage'
+	'worship.manage',
+	'rota.read'
 ];
 
 /** How many lines the coordinators' "Needs you" queue has right now. */
@@ -161,7 +164,9 @@ async function countNeeds(
 		swaps,
 		flags,
 		clips,
-		orderAlerts
+		orderAlerts,
+		interests,
+		youthQ
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -175,7 +180,9 @@ async function countNeeds(
 		can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : [],
 		can(roles, 'library.manage') ? openFlagCount(db) : 0,
 		can(roles, 'clips.approve') ? countClipsWaiting(db) : 0,
-		can(roles, 'worship.manage') ? loadOrderAlerts(db) : []
+		can(roles, 'worship.manage') ? loadOrderAlerts(db) : [],
+		can(roles, 'rota.read') ? interestsForQueue(db) : [],
+		youthQueueFor(db, roles)
 	]);
 	return adminQueue(
 		queueInputFrom(
@@ -191,7 +198,9 @@ async function countNeeds(
 				swaps,
 				flags,
 				clips,
-				orderAlerts
+				orderAlerts,
+				interests,
+				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.
 			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }

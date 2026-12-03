@@ -89,6 +89,11 @@ describe('dev seed', () => {
 			'seed-youth-trivia'
 		]);
 		expect(count(db, 'social_posts')).toBeGreaterThan(cards.length);
+		// The OK-to-post list: placeholder first names only, one ended, one picked on a card.
+		expect(count(db, 'youth_ok')).toBe(3);
+		expect(count(db, 'youth_ok_posts')).toBe(1);
+		db.exec(seedSql(new Date('2026-12-01T10:00:00Z')).join('\n'));
+		expect(count(db, 'youth_ok_posts')).toBe(1);
 	});
 	it('makes a valid PNG', () => {
 		const png = placeholderPng(8, 4, [1, 2, 3]);

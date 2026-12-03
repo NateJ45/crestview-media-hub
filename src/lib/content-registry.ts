@@ -161,6 +161,24 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'announcement' }
 	},
 	{
+		id: 'note',
+		name: 'Coordinators note',
+		hint: "One short note on everyone's home. It opens once for each person, then folds to one line.",
+		group: 'team',
+		href: '/admin/content/note',
+		cap: 'news.edit',
+		status: { from: 'documents', kind: 'note' }
+	},
+	{
+		id: 'invites',
+		name: 'Invitations',
+		hint: 'The "Try something new" cards on home: who is looking for people, and what Social says.',
+		group: 'team',
+		href: '/admin/content/invites',
+		cap: 'pages.edit',
+		status: { from: 'documents', kind: 'invite' }
+	},
+	{
 		id: 'first-sunday',
 		name: 'First Sunday pack',
 		hint: 'What a newcomer reads before they come.',

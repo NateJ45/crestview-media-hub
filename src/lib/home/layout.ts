@@ -56,11 +56,24 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 	const cells: Cell[] = [];
 	for (const m of modules) {
 		switch (m.id) {
-			case 'next':
+			case 'sunday-eve':
+			case 'sunday-arrive':
+			case 'sunday-during':
+			case 'sunday-after':
+				// Sunday mode leads the page, the full width: it is one console panel.
+				cells.push({ key: 'sunday', want: 12, tablet: 12 });
+				break;
+			case 'next': {
+				// Folded ticket (on duty that morning): only the cover asks and open jobs stay.
+				if (m.view.kind === 'next' && m.view.fold === 'ticket') {
+					if (flags.hasNeeds) cells.push({ key: 'needs', want: 12, tablet: 12 });
+					break;
+				}
 				cells.push({ key: 'ticket', want: flags.hasLater ? 7 : 12, tablet: 12 });
 				if (flags.hasLater) cells.push({ key: 'later', want: 5, tablet: 12 });
 				if (flags.hasNeeds) cells.push({ key: 'needs', want: 12, tablet: 12 });
 				break;
+			}
 			case 'resume':
 				cells.push({ key: 'resume', want: 5, tablet: 6 });
 				break;
@@ -69,6 +82,14 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 				break;
 			case 'team-week':
 				cells.push({ key: 'team-week', want: 7, tablet: 6 });
+				break;
+			case 'note':
+				// A banner or a one-line fold: across the page, never a half card.
+				cells.push({ key: 'note', want: 12, tablet: 12 });
+				break;
+			case 'invite':
+				// One or two invitations side by side inside one cell.
+				cells.push({ key: 'invite', want: 12, tablet: 12 });
 				break;
 			case 'together':
 				cells.push({ key: 'together', want: 12, tablet: 12 });
@@ -81,7 +102,7 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 				cells.push({ key: 'set-up', want: 12, tablet: 12 });
 				break;
 			default:
-				break; // greeting is the header; later modules add a case here
+				break; // greeting is the header; resume (4b) adds a case here
 		}
 	}
 	const d = fit(cells, (c) => c.want);

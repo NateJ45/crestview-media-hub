@@ -20,8 +20,11 @@ import { listWeek } from './social.js';
 import { getMedia, isPublicReady, listMedia, mediaUrl, type Media } from './media.js';
 import { loadDirectory } from './profiles.js';
 import { loadPanicDeck, viewerJobs } from './panic-cards.js';
-import { lastVisit } from './home-marks.js';
+import { getMark, lastVisit } from './home-marks.js';
 import { loadResume } from './home-resume.js';
+import { liveNote } from './coordinator-note.js';
+import { loadInviteFacts } from './invites.js';
+import { loadTourState } from './tours.js';
 import { teamInputsFor } from './team-members.js';
 import type { MySundaysData } from './team-sundays.js';
 
@@ -118,182 +121,205 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 	const monthStart = `${today.slice(0, 8)}01`;
 	const photoSince = new Date(now.getTime() - WELCOME_DAYS * DAY_MS).toISOString();
 
-	const [news, recaps, guides, courses, welcomed, shoots, posts, photos, together, helpCards] =
-		await Promise.all([
-			// News: the reader's own audience, published after the cut.
-			safe<NewItem[]>([], async () => {
-				if (!rota) return [];
-				const all = await newsFor(db, await readerFor(db, rota, roles, today), rota, today);
-				return all
-					.filter((n) => n.publishedAt > since)
-					.map((n) => ({
-						kind: 'news' as const,
-						sem: 'news',
-						text: n.title,
-						href: `/my/news#${n.slug}`,
-						at: n.publishedAt
-					}));
-			}),
-			// The latest recap, and the reader's own part of it.
-			safe<{
-				recap: HomeData['recap'];
-				recapNew: NewItem | null;
-			}>({ recap: null, recapNew: null }, async () => {
-				if (!can(roles, 'recap.own')) return { recap: null, recapNew: null };
-				const [latest] = await listRecaps(db, 1);
-				const mine = rota ? await myRecaps(db, rota, 1) : [];
-				const own = mine[0] && latest && mine[0].row.date === latest.date ? mine[0] : null;
-				const fresh = mine[0] && (mine[0].row.publishedAt || mine[0].row.generatedAt) > since;
-				return {
-					recap: latest
-						? { date: latest.date, served: latest.data.served.length, own: !!own }
-						: null,
-					recapNew:
-						mine[0] && fresh
-							? {
-									kind: 'recap' as const,
-									sem: 'recap',
-									text: `Your Sunday, ${longDate(mine[0].row.date)}`,
-									href: `/my/recap/${mine[0].row.date}`,
-									at: mine[0].row.publishedAt || mine[0].row.generatedAt
-								}
-							: null
-				};
-			}),
-			// Guides added or changed (course lessons are guides in the `course` area: left out).
-			safe<NewItem[]>([], async () => {
-				if (!can(roles, 'guides.read')) return [];
-				const { results } = await db
-					.prepare(
-						`SELECT slug, title, updated_at FROM wiki_pages
+	const [
+		news,
+		recaps,
+		guides,
+		courses,
+		welcomed,
+		shoots,
+		posts,
+		photos,
+		together,
+		helpCards,
+		extras
+	] = await Promise.all([
+		// News: the reader's own audience, published after the cut.
+		safe<NewItem[]>([], async () => {
+			if (!rota) return [];
+			const all = await newsFor(db, await readerFor(db, rota, roles, today), rota, today);
+			return all
+				.filter((n) => n.publishedAt > since)
+				.map((n) => ({
+					kind: 'news' as const,
+					sem: 'news',
+					text: n.title,
+					href: `/my/news#${n.slug}`,
+					at: n.publishedAt
+				}));
+		}),
+		// The latest recap, and the reader's own part of it.
+		safe<{
+			recap: HomeData['recap'];
+			recapNew: NewItem | null;
+		}>({ recap: null, recapNew: null }, async () => {
+			if (!can(roles, 'recap.own')) return { recap: null, recapNew: null };
+			const [latest] = await listRecaps(db, 1);
+			const mine = rota ? await myRecaps(db, rota, 1) : [];
+			const own = mine[0] && latest && mine[0].row.date === latest.date ? mine[0] : null;
+			const fresh = mine[0] && (mine[0].row.publishedAt || mine[0].row.generatedAt) > since;
+			return {
+				recap: latest ? { date: latest.date, served: latest.data.served.length, own: !!own } : null,
+				recapNew:
+					mine[0] && fresh
+						? {
+								kind: 'recap' as const,
+								sem: 'recap',
+								text: `Your Sunday, ${longDate(mine[0].row.date)}`,
+								href: `/my/recap/${mine[0].row.date}`,
+								at: mine[0].row.publishedAt || mine[0].row.generatedAt
+							}
+						: null
+			};
+		}),
+		// Guides added or changed (course lessons are guides in the `course` area: left out).
+		safe<NewItem[]>([], async () => {
+			if (!can(roles, 'guides.read')) return [];
+			const { results } = await db
+				.prepare(
+					`SELECT slug, title, updated_at FROM wiki_pages
 						 WHERE archived_at IS NULL AND area != 'course' AND updated_at > ?
 						 ORDER BY updated_at DESC LIMIT 3`
-					)
-					.bind(since)
-					.all<{ slug: string; title: string; updated_at: string }>();
-				return results.map((r) => ({
-					kind: 'guide' as const,
-					sem: 'guides',
-					text: `Guide: ${r.title}`,
-					href: `/wiki/${r.slug}`,
-					at: r.updated_at
+				)
+				.bind(since)
+				.all<{ slug: string; title: string; updated_at: string }>();
+			return results.map((r) => ({
+				kind: 'guide' as const,
+				sem: 'guides',
+				text: `Guide: ${r.title}`,
+				href: `/wiki/${r.slug}`,
+				at: r.updated_at
+			}));
+		}),
+		// Courses published after the cut that this person may open.
+		safe<NewItem[]>([], async () => {
+			if (!can(roles, 'team.enter')) return [];
+			const [docs, live] = await Promise.all([listDocuments(db, COURSE_KIND), liveCourses(db)]);
+			const open = new Set(live.filter((c2) => courseVisibleTo(roles, c2)).map((c2) => c2.slug));
+			return docs
+				.filter((d) => d.status === 'published' && d.published && d.published.at > since)
+				.filter((d) => open.has(d.slug))
+				.sort((a, b) => b.published!.at.localeCompare(a.published!.at))
+				.slice(0, 3)
+				.map((d) => ({
+					kind: 'course' as const,
+					sem: 'courses',
+					text: `Course: ${d.published!.title}`,
+					href: `/my/learn/c/${d.slug}`,
+					at: d.published!.at
 				}));
-			}),
-			// Courses published after the cut that this person may open.
-			safe<NewItem[]>([], async () => {
-				if (!can(roles, 'team.enter')) return [];
-				const [docs, live] = await Promise.all([listDocuments(db, COURSE_KIND), liveCourses(db)]);
-				const open = new Set(live.filter((c2) => courseVisibleTo(roles, c2)).map((c2) => c2.slug));
-				return docs
-					.filter((d) => d.status === 'published' && d.published && d.published.at > since)
-					.filter((d) => open.has(d.slug))
-					.sort((a, b) => b.published!.at.localeCompare(a.published!.at))
-					.slice(0, 3)
-					.map((d) => ({
-						kind: 'course' as const,
-						sem: 'courses',
-						text: `Course: ${d.published!.title}`,
-						href: `/my/learn/c/${d.slug}`,
-						at: d.published!.at
-					}));
-			}),
-			// New people: first seen lately, in the directory and not hidden, never the viewer.
-			safe<HomeData['welcomed']>([], async () => {
-				if (!can(roles, 'team.directory')) return [];
-				const cut = new Date(now.getTime() - WELCOME_DAYS * DAY_MS).toISOString();
-				const { results } = await db
-					.prepare(
-						`SELECT person, first_seen FROM newcomer_welcome WHERE first_seen > ? ORDER BY first_seen DESC LIMIT 12`
-					)
-					.bind(cut)
-					.all<{ person: string; first_seen: string }>();
-				if (!results.length) return [];
-				const dir = await loadDirectory(db, { person: rota, moderate: true }, today);
-				const open = new Map(
-					dir.filter((p) => !p.you && !p.hidden?.picture && !p.hidden?.text).map((p) => [p.rota, p])
-				);
-				return results.flatMap((r) => {
-					const p = open.get(r.person);
-					const name = p?.name.trim().split(/\s+/)[0];
-					return p && name ? [{ name, at: r.first_seen }] : [];
-				});
-			}),
-			// Shoots still to come and open.
-			safe<HomeData['shoots']>([], async () => {
-				if (!can(roles, 'shoots.read')) return [];
-				return (await listShoots(db))
-					.filter((s) => s.status === 'open' && s.date >= today)
-					.slice(0, 4)
-					.map((s) => ({
-						id: s.id,
-						title: s.title,
-						date: s.date,
-						spots: spotsLeft(s),
-						createdAt: s.createdAt
-					}));
-			}),
-			// This week's desk (main account): the count, and what went out with a cleared picture.
-			safe<{ desk: number; out: HomeData['posts'] }>({ desk: 0, out: [] }, async () => {
-				if (!can(roles, 'social.read')) return { desk: 0, out: [] };
-				const week = await listWeek(db, weekOf(today), 'main');
-				const posted = week.filter((p) => p.state === 'posted' && p.postedAt).slice(0, 3);
-				const out: HomeData['posts'] = [];
-				for (const p of posted) {
-					const picture = p.media[0] ? await clearedPicture(db, p.media[0]) : null;
-					// No maker, no caption: a title, when, and a cleared picture or none.
-					out.push({ id: p.id, title: p.title, postedAt: p.postedAt!, picture });
-				}
-				return { desk: week.length, out };
-			}),
-			// Pictures cleared for public use, newest first (Creative and coordinators).
-			safe<ClearedPicture[]>([], async () => {
-				if (!creative) return [];
-				return (await listMedia(db, { filter: 'ready', kind: 'image' }))
-					.filter((m) => m.updatedAt > photoSince && isPublicReady(m))
-					.slice(0, 3)
-					.map(asPicture);
-			}),
-			// The team's month, counts only.
-			safe<HomeData['together']>({ sundays: 0, posts: 0, lessons: 0, shoots: 0 }, async () => {
-				const filled = SLOT_KEYS.map((k) => `trim(${SLOT_COLUMNS[k]}) <> ''`).join(' OR ');
-				const one = async (sql: string, ...bind: string[]) =>
-					(
-						await db
-							.prepare(sql)
-							.bind(...bind)
-							.first<{ n: number }>()
-					)?.n ?? 0;
-				const [sundays, postsOut, lessons, shootsDone] = await Promise.all([
-					one(
-						`SELECT COUNT(DISTINCT substr(date, 1, 10)) AS n FROM services
+		}),
+		// New people: first seen lately, in the directory and not hidden, never the viewer.
+		safe<HomeData['welcomed']>([], async () => {
+			if (!can(roles, 'team.directory')) return [];
+			const cut = new Date(now.getTime() - WELCOME_DAYS * DAY_MS).toISOString();
+			const { results } = await db
+				.prepare(
+					`SELECT person, first_seen FROM newcomer_welcome WHERE first_seen > ? ORDER BY first_seen DESC LIMIT 12`
+				)
+				.bind(cut)
+				.all<{ person: string; first_seen: string }>();
+			if (!results.length) return [];
+			const dir = await loadDirectory(db, { person: rota, moderate: true }, today);
+			const open = new Map(
+				dir.filter((p) => !p.you && !p.hidden?.picture && !p.hidden?.text).map((p) => [p.rota, p])
+			);
+			return results.flatMap((r) => {
+				const p = open.get(r.person);
+				const name = p?.name.trim().split(/\s+/)[0];
+				return p && name ? [{ name, at: r.first_seen }] : [];
+			});
+		}),
+		// Shoots still to come and open.
+		safe<HomeData['shoots']>([], async () => {
+			if (!can(roles, 'shoots.read')) return [];
+			return (await listShoots(db))
+				.filter((s) => s.status === 'open' && s.date >= today)
+				.slice(0, 4)
+				.map((s) => ({
+					id: s.id,
+					title: s.title,
+					date: s.date,
+					spots: spotsLeft(s),
+					createdAt: s.createdAt
+				}));
+		}),
+		// This week's desk (main account): the count, and what went out with a cleared picture.
+		safe<{ desk: number; out: HomeData['posts'] }>({ desk: 0, out: [] }, async () => {
+			if (!can(roles, 'social.read')) return { desk: 0, out: [] };
+			const week = await listWeek(db, weekOf(today), 'main');
+			const posted = week.filter((p) => p.state === 'posted' && p.postedAt).slice(0, 3);
+			const out: HomeData['posts'] = [];
+			for (const p of posted) {
+				const picture = p.media[0] ? await clearedPicture(db, p.media[0]) : null;
+				// No maker, no caption: a title, when, and a cleared picture or none.
+				out.push({ id: p.id, title: p.title, postedAt: p.postedAt!, picture });
+			}
+			return { desk: week.length, out };
+		}),
+		// Pictures cleared for public use, newest first (Creative and coordinators).
+		safe<ClearedPicture[]>([], async () => {
+			if (!creative) return [];
+			return (await listMedia(db, { filter: 'ready', kind: 'image' }))
+				.filter((m) => m.updatedAt > photoSince && isPublicReady(m))
+				.slice(0, 3)
+				.map(asPicture);
+		}),
+		// The team's month, counts only.
+		safe<HomeData['together']>({ sundays: 0, posts: 0, lessons: 0, shoots: 0 }, async () => {
+			const filled = SLOT_KEYS.map((k) => `trim(${SLOT_COLUMNS[k]}) <> ''`).join(' OR ');
+			const one = async (sql: string, ...bind: string[]) =>
+				(
+					await db
+						.prepare(sql)
+						.bind(...bind)
+						.first<{ n: number }>()
+				)?.n ?? 0;
+			const [sundays, postsOut, lessons, shootsDone] = await Promise.all([
+				one(
+					`SELECT COUNT(DISTINCT substr(date, 1, 10)) AS n FROM services
 						 WHERE substr(date, 1, 10) >= ? AND substr(date, 1, 10) < ? AND (${filled})`,
-						monthStart,
-						today
-					),
-					one(
-						`SELECT COUNT(*) AS n FROM social_posts
+					monthStart,
+					today
+				),
+				one(
+					`SELECT COUNT(*) AS n FROM social_posts
 						 WHERE state = 'posted' AND account = 'main' AND archived_at IS NULL AND posted_at >= ?`,
-						monthStart
-					),
-					one(
-						`SELECT COUNT(*) AS n FROM course_progress WHERE undone_at IS NULL AND done_at >= ?`,
-						monthStart
-					),
-					one(
-						`SELECT COUNT(*) AS n FROM shoots WHERE status = 'done' AND date >= ? AND date <= ?`,
-						monthStart,
-						today
-					)
-				]);
-				return { sundays, posts: postsOut, lessons, shoots: shootsDone };
-			}),
-			// Quick help cards for the person's job (AV and coordinators).
-			safe(0, async () => {
-				if (!av || !can(roles, 'gear.read')) return 0;
-				const jobs = await viewerJobs(db, rota || null, today);
-				return (await loadPanicDeck(db, { jobs })).cards.length;
-			})
-		]);
+					monthStart
+				),
+				one(
+					`SELECT COUNT(*) AS n FROM course_progress WHERE undone_at IS NULL AND done_at >= ?`,
+					monthStart
+				),
+				one(
+					`SELECT COUNT(*) AS n FROM shoots WHERE status = 'done' AND date >= ? AND date <= ?`,
+					monthStart,
+					today
+				)
+			]);
+			return { sundays, posts: postsOut, lessons, shoots: shootsDone };
+		}),
+		// Quick help cards for the person's job (AV and coordinators).
+		safe(0, async () => {
+			if (!av || !can(roles, 'gear.read')) return 0;
+			const jobs = await viewerJobs(db, rota || null, today);
+			return (await loadPanicDeck(db, { jobs })).cards.length;
+		}),
+		// Module 4 (the note), module 8 (invitations) and the tours switch both read.
+		safe<Pick<HomeData, 'note' | 'invite' | 'toursOff'>>({}, async () => {
+			const [n, readMark, tours, facts] = await Promise.all([
+				liveNote(db),
+				getMark(db, c.key, 'note'),
+				loadTourState(db, c.key),
+				loadInviteFacts(db, { rota, key: c.key, teams: c.teams, today })
+			]);
+			return {
+				note: n ? { ...n, read: readMark?.value === n.version } : null,
+				invite: facts,
+				toursOff: tours.off
+			};
+		})
+	]);
 	// Module 3: the unfinished thing and the offers (never throws; hidden during a live run).
 	const pick = c.live
 		? { resume: null, nexts: [] }
@@ -319,6 +345,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		together,
 		helpCards,
 		setUp: c.setUp,
+		...extras,
 		resume: pick.resume,
 		nexts: pick.nexts
 	};

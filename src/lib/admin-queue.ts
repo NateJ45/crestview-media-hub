@@ -12,9 +12,12 @@ export type QueueKey =
 	| 'open'
 	| 'enquiries'
 	| 'signoffs'
+	| 'interests'
 	| 'feedback'
 	| 'flags'
 	| 'clips'
+	| 'youth'
+	| 'youth-ended'
 	| 'misses'
 	| 'gaps'
 	| 'sync';
@@ -40,9 +43,12 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	open: { kind: 'Gap', when: 'sunday' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
+	interests: { kind: 'Interest', when: 'later' },
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
+	youth: { kind: 'Youth post', when: 'later' },
+	'youth-ended': { kind: 'Youth post', when: 'later' },
 	misses: { kind: 'Search', when: 'later' },
 	gaps: { kind: 'Guide', when: 'later' }
 };
@@ -95,6 +101,16 @@ export interface QueueInput {
 	swaps?: { title: string }[];
 	/** Early warnings about the coming day's order of worship (worship-watch.ts, worship.manage). */
 	orderAlerts?: { title: string; detail: string }[];
+	/**
+	 * People who pressed "I'm interested" on an invitation and nobody has picked up (rota.read):
+	 * first name, the Roster name for the link (null off the Roster), the job or team in words.
+	 */
+	interests?: { person: string; rota: string | null; job: string }[];
+	/**
+	 * Youth posts waiting on an approver (social.youth.approve, youth switch on): the maker's
+	 * first name per waiting post, and how many posted ones pick someone who left the OK list.
+	 */
+	youth?: { waiting: string[]; endedPosted: number };
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -233,6 +249,24 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'route'
 		});
 	}
+	if (q.interests?.length) {
+		const [first] = q.interests;
+		const one = q.interests.length === 1;
+		out.push({
+			key: 'interests',
+			title: one
+				? `${first.person} would like to try ${first.job}`
+				: `${q.interests.length} people would like to try something new`,
+			detail: one
+				? 'They pressed "I\'m interested". Get in touch.'
+				: `Starting with ${first.person}, ${first.job}. Get in touch with each.`,
+			href:
+				one && first.rota
+					? `/admin/people/${encodeURIComponent(first.rota)}#interests`
+					: '/admin/people',
+			icon: 'plus'
+		});
+	}
 	if (q.feedback) {
 		out.push({
 			key: 'feedback',
@@ -262,6 +296,33 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: 'The Creative team marked them. A post from a clip cannot be ready without the OK.',
 			href: '/admin/content/social/clips',
 			icon: 'clock'
+		});
+	}
+	if (q.youth?.waiting.length) {
+		const names = [...new Set(q.youth.waiting)];
+		const shown = names.slice(0, 3).join(', ');
+		out.push({
+			key: 'youth',
+			title: n(
+				q.youth.waiting.length,
+				'youth post waiting for a check',
+				'youth posts waiting for a check'
+			),
+			detail: `From ${shown}${names.length > 3 ? ' and others' : ''}. Check it on the Youth board.`,
+			href: '/my/social?account=youth',
+			icon: 'clock'
+		});
+	}
+	if (q.youth?.endedPosted) {
+		out.push({
+			key: 'youth-ended',
+			title:
+				q.youth.endedPosted === 1
+					? 'A posted youth post shows someone no longer on the OK to post list'
+					: `${q.youth.endedPosted} posted youth posts show someone no longer on the OK to post list`,
+			detail: 'Look at it, and take it down in the app if it should come down.',
+			href: '/my/social?account=youth',
+			icon: 'user'
 		});
 	}
 	if (q.misses?.length) {
@@ -335,6 +396,10 @@ export interface QueueSource {
 	swaps?: { title: string }[];
 	/** Only read for people with `worship.manage`. */
 	orderAlerts?: { title: string; detail: string }[];
+	/** Only read for people with `rota.read`. */
+	interests?: { person: string; rota: string | null; job: string }[];
+	/** Only read for people with `social.youth.approve` while the youth switch is on. */
+	youth?: { waiting: string[]; endedPosted: number };
 }
 
 /**
@@ -383,6 +448,8 @@ export function queueInputFrom(
 		gaps: d.gaps ?? [],
 		noGuardian: d.noGuardian ?? [],
 		swaps: d.swaps ?? [],
-		orderAlerts: d.orderAlerts ?? []
+		orderAlerts: d.orderAlerts ?? [],
+		interests: d.interests ?? [],
+		youth: d.youth ?? { waiting: [], endedPosted: 0 }
 	};
 }

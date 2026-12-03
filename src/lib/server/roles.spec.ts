@@ -84,6 +84,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
 	'social.youth.make': ['youth:member', 'youth:lead', 'coordinator', 'admin'],
 	'social.youth.approve': ['youth:lead', 'admin'],
+	'social.youth.oversee': ['youth:lead', 'coordinator', 'admin'],
 	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	'profiles.moderate': ['coordinator', 'admin'],
@@ -241,7 +242,10 @@ describe('can', () => {
 					cap === 'notices.read' ||
 					cap === 'tours.use' ||
 					(role === 'youth:lead' &&
-						(cap === 'social.youth.approve' || cap === 'admin.enter' || cap === 'teams.lead'));
+						(cap === 'social.youth.approve' ||
+							cap === 'social.youth.oversee' ||
+							cap === 'admin.enter' ||
+							cap === 'teams.lead'));
 				expect(can([role], cap), `${role} ${cap}`).toBe(allowed);
 			}
 	});
@@ -319,8 +323,46 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/content/terms',
 			'/admin/content/settings',
 			'/admin/content/order',
-			'/admin/content/jobs'
+			'/admin/content/jobs',
+			'/admin/content/note',
+			'/admin/content/invites'
 		]);
+	});
+	it('puts the coordinators note behind news.edit and the invitations behind pages.edit, on the page and in the nav', () => {
+		const locals = (roles: AnyRole[]): App.Locals => ({
+			user: { id: 'u1', email: 'sam@example.com', name: 'Sam' },
+			rota: 'Sam',
+			role: 'volunteer',
+			roles,
+			shared: false,
+			onRota: true
+		});
+		const url = new URL('https://hub.example/admin/content');
+		const need = {
+			'/admin/content/note': 'news.edit',
+			'/admin/content/invites': 'pages.edit'
+		} as const;
+		for (const [href, cap] of Object.entries(need)) {
+			const entry = adminPagesFor(['admin', 'coordinator', 'editor', 'volunteer']).find(
+				(p) => p.href === href
+			);
+			expect(entry?.cap, href).toBe(cap);
+			for (const roles of [
+				['volunteer'],
+				['volunteer', 'worship'],
+				['volunteer', 'viewer']
+			] as AnyRole[][]) {
+				expect(hrefs(roles), `${href} for ${roles}`).not.toContain(href);
+				expect(() => requireCan(locals(roles), cap, url), `${href} for ${roles}`).toThrow();
+			}
+			for (const roles of [
+				['volunteer', 'editor'],
+				['volunteer', 'coordinator']
+			] as AnyRole[][]) {
+				expect(hrefs(roles), `${href} for ${roles}`).toContain(href);
+				expect(requireCan(locals(roles), cap, url).myRoles).toEqual(roles);
+			}
+		}
 	});
 	it('shows church staff only the church overview, the worship documents, the clip approvals and the report', () => {
 		const staff = [

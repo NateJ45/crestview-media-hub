@@ -30,18 +30,30 @@ import { currentRun } from '#lib/server/live.js';
 import { personKey } from '#lib/server/person-key.js';
 import { homeNext, homeTeams, loadHomeData } from '#lib/server/home-data.js';
 import { modulesFor, type HomeModule } from '#lib/home/index.js';
+import { previewFor } from '#lib/home/preview.js';
+import { can } from '#lib/capabilities.js';
+import { liveState } from '#lib/server/live-view.js';
+import { homePhaseFor, loadSundayData } from '#lib/server/home-sunday.js';
+import type { HomePhase } from '#lib/service-day.js';
+import type { MySundaysData, ThisSundayData } from '#lib/server/team-sundays.js';
 import { showFirstRun } from '#lib/first-run.js';
 import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, depends, url }) => {
-	depends('rota:data');
-	const today = todayIso();
+	depends('rota:data', 'live:data');
+	// "Show this home as of" (src/lib/home/preview.ts): a coordinator's `?at=` moves the clock for
+	// this load only. Read only: the hook refuses every write sent from the page, and nothing
+	// below writes. Anyone without rota.read gets their real home.
+	const focus = await teamFocusOnFor(env.DB);
+	const at = focus ? previewFor(locals.roles, url.searchParams.get('at')) : null;
+	const now = at ?? new Date();
+	const today = todayIso(now);
 	const rota = locals.rota!;
 	// Once today's services are over, asks, open jobs and the team card start from tomorrow.
-	const from = await currentTeamDay(env.DB, today);
+	const from = await currentTeamDay(env.DB, today, now);
 	const [sundays, team, requests, cover, openJobs] = await Promise.all([
-		loadMySundays(env.DB, rota, today),
+		loadMySundays(env.DB, rota, today, now),
 		loadThisSunday(env.DB, rota, from),
 		myRequests(env.DB, rota, from),
 		coverForPerson(env.DB, rota, from),
@@ -65,15 +77,20 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		howAsk: null
 	}));
 	// "I'm here" (ARRIVALS = on only): today's window and your own check-in, read only.
-	const here = arrivalsOn(env) ? await hereState(env.DB, rota).catch(() => null) : null;
+	const here = arrivalsOn(env) ? await hereState(env.DB, rota, now).catch(() => null) : null;
 	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
 	// Home base (docs/TEAMS-PLAN.md): only while the hub setting teamFocus is on. Off, none of
 	// this runs and /my is exactly what it was.
-	const home = (await teamFocusOnFor(env.DB))
+	const home = focus
 		? await homeFor(locals, {
 				rota,
 				today,
+				now,
+				preview: !!at,
+				// "Back to the week" (after a service): the usual home, this load only.
+				week: url.searchParams.has('week'),
 				sundays: withFirst,
+				team,
 				plan: newcomer.plan,
 				welcome: !!newcomer.welcome,
 				path,
@@ -81,8 +98,22 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 				calendar: !!calendar
 			})
 		: null;
+	// While a service is being called the home follows it (the same state This Sunday uses).
+	// Never in a preview: it would count as following.
+	const live =
+		home?.phase === 'during' && !at && can(locals.roles, 'live.follow')
+			? await liveState(env.DB, { rota, roles: locals.roles }, now).catch(() => null)
+			: null;
 	return {
 		home,
+		live,
+		preview: at
+			? {
+					at: at.toISOString(),
+					value: url.searchParams.get('at') ?? '',
+					refused: url.searchParams.get('refused') === '1'
+				}
+			: null,
 		here,
 		newcomer,
 		today,
@@ -105,22 +136,42 @@ async function homeFor(
 	i: {
 		rota: string;
 		today: string;
-		sundays: Parameters<typeof homeNext>[0];
+		now: Date;
+		preview: boolean;
+		week: boolean;
+		sundays: MySundaysData;
+		team: ThisSundayData;
 		plan: Parameters<typeof homeNext>[1];
 		welcome: boolean;
 		path: { title: string; label: string; job: string } | null;
 		firstRun: FirstRunState;
 		calendar: boolean;
 	}
-): Promise<{ modules: HomeModule[]; installHint: boolean } | null> {
+): Promise<{ modules: HomeModule[]; installHint: boolean; phase: HomePhase } | null> {
 	try {
-		const now = new Date();
+		const now = i.now;
 		const teams = await homeTeams(
 			env.DB,
 			{ rota: i.rota, email: locals.user?.email ?? '', roles: locals.roles },
 			i.today
 		);
-		const run = await currentRun(env.DB, now).catch(() => null);
+		// A preview has no live run: the clock alone says what the home looks like then.
+		const run = i.preview ? null : await currentRun(env.DB, now).catch(() => null);
+		const phase = i.week ? 'none' : await homePhaseFor(env.DB, i.rota, now, run);
+		const sunday =
+			phase === 'none'
+				? null
+				: await loadSundayData(env.DB, {
+						rota: i.rota,
+						roles: locals.roles,
+						phase,
+						now,
+						today: i.today,
+						sundays: i.sundays,
+						team: i.team,
+						run: run?.state === 'live' ? { service: run.service } : null,
+						arrivals: arrivalsOn(env)
+					});
 		const setUp = i.welcome
 			? null
 			: showFirstRun(i.firstRun, i.calendar)
@@ -141,8 +192,14 @@ async function homeFor(
 			setUp,
 			path: i.path
 		});
-		const modules = modulesFor({ person: { rota: i.rota, roles: locals.roles, teams }, now, data });
-		return { modules, installHint: setUp === 'install' };
+		const modules = modulesFor({
+			person: { rota: i.rota, roles: locals.roles, teams },
+			now,
+			data,
+			phase,
+			sunday
+		});
+		return { modules, installHint: setUp === 'install', phase };
 	} catch (e) {
 		console.error('[home] load failed', (e as Error).message);
 		return null;

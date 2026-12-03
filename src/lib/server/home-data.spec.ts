@@ -278,7 +278,8 @@ describe('teamFocus gate', () => {
 
 	it("/my builds the home only behind teamFocusOnFor, and keeps today's page as the else", () => {
 		const server = readFileSync('src/routes/(team)/my/+page.server.ts', 'utf8');
-		expect(server).toMatch(/\(await teamFocusOnFor\(env\.DB\)\)\s*\?\s*await homeFor/);
+		expect(server).toMatch(/const focus = await teamFocusOnFor\(env\.DB\);/);
+		expect(server).toMatch(/const home = focus\s*\?\s*await homeFor/);
 		expect(server).toMatch(/:\s*null;/);
 		const page = readFileSync('src/routes/(team)/my/+page.svelte', 'utf8');
 		expect(page).toContain('{#if data.home}');

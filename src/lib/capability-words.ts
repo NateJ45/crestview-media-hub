@@ -64,6 +64,10 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 		area: 'Creative and social',
 		words: 'Approve and post on the youth account'
 	},
+	'social.youth.oversee': {
+		area: 'Creative and social',
+		words: 'See the youth OK to post list and the term review'
+	},
 	'clips.approve': { area: 'Creative and social', words: "Give the preacher's OK on sermon clips" },
 
 	'admin.enter': { area: 'Running the rota', words: 'Open the coordinator area' },
