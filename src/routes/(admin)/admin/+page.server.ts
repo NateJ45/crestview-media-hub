@@ -25,6 +25,7 @@ import { repeatedMisses } from '#lib/server/search/loop.js';
 import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
+import { awayForQueue } from '#lib/server/away-dates.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -123,6 +124,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		flags,
 		clips,
 		interests,
+		// Away dates the hub and the Sheet disagree on (AWAY_HUB on): a count from the nightly check.
+		away: await awayForQueue(env.DB),
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.
 		youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted },

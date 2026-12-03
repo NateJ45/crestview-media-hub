@@ -40,6 +40,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/shoots': 'shoots.manage',
 			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
+			'/admin/away': 'rota.read',
 			'/admin/roster': 'rota.read',
 			'/admin/enquiries': 'enquiries.read',
 			'/admin/people/roles': 'roles.manage',

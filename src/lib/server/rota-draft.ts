@@ -13,6 +13,7 @@ import { SLOT_INFO } from '#lib/admin-info.js';
 import { longDate } from '#lib/team.js';
 import { fillOpenSlot, type EditDeps } from './admin-actions.js';
 import { addDays, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
+import { withHubWishes } from './away-dates.js';
 
 export const rangeOf = (v: unknown): number =>
 	DRAFT_WEEK_CHOICES.find((n) => String(n) === String(v)) ?? DRAFT_WEEK_CHOICES[0];
@@ -35,7 +36,8 @@ export async function draftInput(
 	const to = addDays(today, weeks * 7 - 1);
 	const [all, people, training, meta, buddies] = await Promise.all([
 		servicesInRange(db, addDays(today, -FAIR_DAYS), to),
-		listPeople(db),
+		// With AWAY_HUB on, the hub's "never" weeks join the Roster's (away dates join in db.ts).
+		listPeople(db).then((p) => withHubWishes(db, p)),
 		listTraining(db),
 		getMeta(db),
 		buddiesNow(db)

@@ -1,0 +1,157 @@
+// The hub's own away dates in D1 (`away_dates`, migration 0126; README "Availability"). The
+// only file that reads or writes the table. Rows are ended, never deleted. Nothing here talks
+// to the Sheet: callers save here first, send the existing Sheet action, then `markSheet`.
+//
+// `hubAway` is the reader switch for the rota copy (db.ts): hooks.server.ts sets it on every
+// request from the Worker secret AWAY_HUB, so with the secret unset no reader sees a hub row.
+import type { AwayKind, AwayRow, AwaySource, SheetState } from '#lib/away-dates.js';
+
+let on = false;
+export const hubAway = {
+	get on() {
+		return on;
+	},
+	set(value: boolean) {
+		on = value;
+	}
+};
+
+interface Row {
+	id: number;
+	person: string;
+	kind: AwayKind;
+	from_date: string | null;
+	to_date: string | null;
+	week: number | null;
+	set_by: string;
+	set_at: string;
+	source: AwaySource;
+	sheet: SheetState;
+	sheet_reason: string | null;
+}
+
+const toRow = (r: Row): AwayRow => ({
+	id: r.id,
+	person: r.person,
+	kind: r.kind,
+	from: r.from_date,
+	to: r.to_date,
+	week: r.week,
+	setBy: r.set_by,
+	setAt: r.set_at,
+	source: r.source,
+	sheet: r.sheet,
+	sheetReason: r.sheet_reason
+});
+
+/** Live rows, oldest first: all of them, one person's, or those that can touch a span of days. */
+export async function liveAway(
+	db: D1Database,
+	q: { person?: string; from?: string; to?: string } = {}
+): Promise<AwayRow[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT * FROM away_dates WHERE ended_at IS NULL
+				AND (?1 IS NULL OR person = ?1)
+				AND (?2 IS NULL OR to_date IS NULL OR to_date >= ?2)
+				AND (?3 IS NULL OR from_date IS NULL OR from_date <= ?3)
+			 ORDER BY id`
+		)
+		.bind(q.person ?? null, q.from ?? null, q.to ?? null)
+		.all<Row>();
+	return results.map(toRow);
+}
+
+/** Rows ended on or after `since` (an ISO moment), for "taken back in the hub". */
+export async function endedAway(db: D1Database, since: string): Promise<AwayRow[]> {
+	const { results } = await db
+		.prepare(`SELECT * FROM away_dates WHERE ended_at IS NOT NULL AND ended_at >= ? ORDER BY id`)
+		.bind(since)
+		.all<Row>();
+	return results.map(toRow);
+}
+
+export interface NewAway {
+	person: string;
+	kind: AwayKind;
+	from: string | null;
+	to: string | null;
+	week?: number | null;
+	by: string;
+	source: AwaySource;
+	sheet?: SheetState;
+}
+
+/**
+ * Store one row and give back its id. A single day or a standing wish the person already holds
+ * is not stored twice: the live row's id comes back and `added` is false.
+ */
+export async function addAway(
+	db: D1Database,
+	n: NewAway,
+	now = new Date()
+): Promise<{ id: number; added: boolean }> {
+	const r = await db
+		.prepare(
+			`INSERT INTO away_dates (person, kind, from_date, to_date, week, set_by, set_at, source, sheet)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`
+		)
+		.bind(
+			n.person,
+			n.kind,
+			n.from,
+			n.to,
+			n.week ?? null,
+			n.by,
+			now.toISOString(),
+			n.source,
+			n.sheet ?? 'pending'
+		)
+		.run();
+	if (r.meta.changes) return { id: Number(r.meta.last_row_id), added: true };
+	const live = await db
+		.prepare(
+			`SELECT id FROM away_dates WHERE ended_at IS NULL AND person = ?1 AND kind = ?2
+				AND from_date IS ?3 AND week IS ?4`
+		)
+		.bind(n.person, n.kind, n.from, n.week ?? null)
+		.first<{ id: number }>();
+	return { id: live?.id ?? 0, added: false };
+}
+
+/** End live rows by id. Only rows of `person` when given (a volunteer ends only their own). */
+export async function endAway(
+	db: D1Database,
+	ids: number[],
+	by: string,
+	person?: string,
+	now = new Date()
+): Promise<number> {
+	if (!ids.length) return 0;
+	const r = await db
+		.prepare(
+			`UPDATE away_dates SET ended_at = ?1, ended_by = ?2 WHERE ended_at IS NULL
+				AND id IN (SELECT value FROM json_each(?3)) AND (?4 IS NULL OR person = ?4)`
+		)
+		.bind(now.toISOString(), by, JSON.stringify(ids), person ?? null)
+		.run();
+	return r.meta.changes ?? 0;
+}
+
+/** Record what the Sheet said to the write that followed. `reason` is the script's code only. */
+export async function markSheet(
+	db: D1Database,
+	ids: number[],
+	state: SheetState,
+	reason: string | null = null,
+	now = new Date()
+): Promise<void> {
+	if (!ids.length) return;
+	await db
+		.prepare(
+			`UPDATE away_dates SET sheet = ?1, sheet_reason = ?2, sheet_at = ?3
+			 WHERE id IN (SELECT value FROM json_each(?4))`
+		)
+		.bind(state, reason, now.toISOString(), JSON.stringify(ids))
+		.run();
+}

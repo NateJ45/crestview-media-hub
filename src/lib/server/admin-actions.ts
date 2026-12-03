@@ -9,7 +9,9 @@ import {
 	type SlotKey
 } from '#lib/rota-types.js';
 import { cellKey, isSheetTrainingJob, shown } from '#lib/admin-info.js';
-import { audit, getMeta } from './db.js';
+import { hubSetDay, sheetAnswer } from './away-dates.js';
+import { hubAway } from './away-store.js';
+import { audit, getMeta, getService } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
 // 'draft' is one Draft Rota cell (contract 1.9 setDraftCell): never the Schedule.
@@ -30,6 +32,8 @@ export interface EditDeps {
 	fetcher?: typeof fetch;
 	/** Ask for a fresh copy of the Sheet after a write (queued in the realtime room). */
 	refresh?: () => Promise<unknown>;
+	/** AWAY_HUB is on (default: the request's switch): "Mark away" is saved in the hub first. */
+	hubAway?: boolean;
 }
 
 export type EditOutcome =
@@ -170,7 +174,24 @@ export async function runEdit(
 		return { ok: false, status: 400, key: parsed.key, value: parsed.value, message: parsed.error };
 	}
 	const { action, key, value } = parsed;
+	// Hub first (AWAY_HUB): a coordinator's "Mark away" is kept in D1 before the Sheet hears of
+	// it, and the row records what the Sheet said. Off, nothing here changes.
+	let hubIds: number[] | null = null;
+	if ((deps.hubAway ?? hubAway.on) && action.action === 'setAway') {
+		const row = await getService(deps.db, action.id);
+		if (row) {
+			const hub = await hubSetDay(deps.db, {
+				person: action.person,
+				date: row.date,
+				away: action.away,
+				by,
+				source: 'coordinator'
+			});
+			hubIds = hub.ids;
+		}
+	}
 	const res = await callAction(deps.env, action, deps.fetcher);
+	if (hubIds) await sheetAnswer(deps.db, hubIds, res);
 	if (res.ok) {
 		await audit(deps.db, by, action.action, { key, value });
 		try {
@@ -188,7 +209,9 @@ export async function runEdit(
 		status: STATUS[res.reason] ?? 503,
 		key,
 		value,
-		message: refusal(res.reason, current, res.message, kind),
+		message:
+			refusal(res.reason, current, res.message, kind) +
+			(hubIds ? ' It is kept in the hub and listed on the Away check.' : ''),
 		current
 	};
 }
