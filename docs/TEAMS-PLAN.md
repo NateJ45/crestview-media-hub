@@ -5,6 +5,9 @@ at the end); the plan below is written to those answers. Steps 1 to 6 are built 
 setting `teamFocus` (off live); step 7 waits for Nathan to check the Creative seed and the
 preview. "Build order" marks each step as it merges.
 
+Emails and rota audiences per team (the script side, sign-in emails, Photo and Video pick
+lists) are planned separately in `docs/TEAM-AUDIENCES-PLAN.md` (for review, 2026-12-03).
+
 ## The idea in one paragraph
 
 Today the hub has one team workspace for every volunteer, one worship workspace, and seven
