@@ -10,6 +10,8 @@ import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
 import { requireRole } from '#lib/server/guards.js';
 import { todayIso } from '#lib/server/db.js';
+import { getVerses } from '#lib/server/daily-verse.js';
+import { verseFor } from '#lib/daily-verse.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import {
@@ -104,9 +106,12 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		home?.phase === 'during' && !at && can(locals.roles, 'live.follow')
 			? await liveState(env.DB, { rota, roles: locals.roles }, now).catch(() => null)
 			: null;
+	// The daily verse beside the greeting: the church's date picks it, the same for everyone.
+	const verse = verseFor(await getVerses(env.DB), today);
 	return {
 		home,
 		live,
+		verse,
 		preview: at
 			? {
 					at: at.toISOString(),

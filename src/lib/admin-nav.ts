@@ -238,6 +238,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Words that get a dotted underline in guides and lessons. A tap shows what they mean.'
 	},
 	{
+		href: '/admin/content/verses',
+		cap: 'verses.edit',
+		icon: 'list',
+		label: 'Daily verse',
+		title: 'Daily verse',
+		lede: 'The verses beside the greeting on My Sundays, one a day, in this order.'
+	},
+	{
 		href: '/admin/content/social',
 		cap: 'social.manage',
 		icon: 'list',
@@ -516,6 +524,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/settings',
 			'/admin/content/links',
 			'/admin/content/terms',
+			'/admin/content/verses',
 			'/admin/content/social',
 			'/admin/content/social/clips',
 			'/admin/content/order',

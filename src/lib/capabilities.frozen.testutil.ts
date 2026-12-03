@@ -94,6 +94,8 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	'training.edit': ['coordinator', 'admin', 'editor'],
 	/** Write the glossary: the words with a dotted underline and their short meanings. */
 	'glossary.edit': ['coordinator', 'admin', 'editor'],
+	/** Added after the freeze (2026-12-03): no old grant ever reached it. */
+	'verses.edit': ['coordinator', 'admin', 'editor'],
 	/**
 	 * Check course questions and their answers (/admin/courses/review). Worship leaders may do it
 	 * for worship-team courses only; every load and action also checks the course itself.
