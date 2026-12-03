@@ -1,16 +1,42 @@
 <script lang="ts">
 	// Your calendar: subscribe once and your Sundays stay in your calendar app, updated from the
-	// rota. Reset the link if you shared it by mistake.
+	// rota. Reset the link if you shared it by mistake (it asks first: the old link stops working).
+	// Below 1024px the two buttons dock by the thumb and the app steps open in a sheet.
 	import { enhance } from '$app/forms';
-	import { Button, Card, EmptyState, PageHeader } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		Card,
+		ConfirmSheet,
+		EmptyState,
+		ListRow,
+		PageHeader,
+		Sheet
+	} from '#lib/components/ui/index.js';
 	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+
+	let steps = $state(false);
+	let asking = $state(false);
+	let resetForm = $state<HTMLFormElement>();
 </script>
 
 <svelte:head><title>Your calendar · Crestview Media Team</title></svelte:head>
+
+{#snippet appSteps()}
+	<ul class="stack">
+		<li>
+			<strong>iPhone or iPad:</strong> tap Subscribe in your calendar, then Subscribe.
+		</li>
+		<li>
+			<strong>Google Calendar:</strong> Copy link, then on a computer open Google Calendar, Other calendars,
+			From URL, and paste it.
+		</li>
+		<li><strong>Outlook:</strong> Copy link, then Add calendar, Subscribe from web.</li>
+	</ul>
+{/snippet}
 
 <div class="page-wrap page-col">
 	<PageHeader
@@ -23,25 +49,21 @@
 		<div class="dash">
 			<div class="p-6 stack">
 				<Card title="Subscribe">
-					<CalendarSubscribe links={data.links} manage={false} copy={false} />
+					<CalendarSubscribe links={data.links} manage={false} copy={false} docked />
 				</Card>
-				<Card title="In each app">
-					<ul class="stack">
-						<li>
-							<strong>iPhone or iPad:</strong> tap Subscribe in your calendar, then Subscribe.
-						</li>
-						<li>
-							<strong>Google Calendar:</strong> Copy link, then on a computer open Google Calendar, Other
-							calendars, From URL, and paste it.
-						</li>
-						<li><strong>Outlook:</strong> Copy link, then Add calendar, Subscribe from web.</li>
-					</ul>
-				</Card>
+				<div class="from-wide">
+					<Card title="In each app">{@render appSteps()}</Card>
+				</div>
+				<ul class="ui-list below-wide">
+					<ListRow title="How to add it in other apps" onclick={() => (steps = true)} />
+				</ul>
 			</div>
 			<Card class="p-6" title="Your link">
 				<SharePanel url={data.links.https} qrUrl={data.links.webcal} name="your calendar" secret>
-					<form method="POST" action="?/reset" use:enhance>
-						<Button type="submit" variant="quiet" icon="close">Reset the link</Button>
+					<form method="POST" action="?/reset" use:enhance bind:this={resetForm}>
+						<Button variant="quiet" icon="close" onclick={() => (asking = true)}>
+							Reset the link
+						</Button>
 					</form>
 				</SharePanel>
 				<p>
@@ -51,6 +73,20 @@
 				{#if form?.reset}<p role="status">Done. The old link no longer works.</p>{/if}
 			</Card>
 		</div>
+		<Sheet bind:open={steps} title="In each app" closeLabel="Close">
+			{@render appSteps()}
+		</Sheet>
+		<ConfirmSheet
+			bind:open={asking}
+			title="Reset your calendar link?"
+			body="The old link stops working. You subscribe again with the new one."
+			confirmLabel="Reset the link"
+			cancelLabel="Keep it"
+			onconfirm={() => {
+				asking = false;
+				resetForm?.requestSubmit();
+			}}
+		/>
 	{:else}
 		<Card>
 			<EmptyState title="Calendar subscription is not switched on yet" icon="calendar">

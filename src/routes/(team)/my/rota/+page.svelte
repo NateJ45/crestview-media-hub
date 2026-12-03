@@ -6,15 +6,21 @@
 	// Coming up, or Earlier (?when=past, newest first). Where the viewer may open them (`links`),
 	// names go to the person's profile beside their avatar, jobs to the job's page in the Academy,
 	// and each day to its order of service (`/my/this-sunday/order?date=`).
+	// Below 1024px none of that is drawn: `RotaDayList` shows one Sunday at a time and one
+	// person's Sundays instead of the grid (DESIGN.md "Full rota on a phone"). Both are rendered
+	// on the server and switched by CSS, so nothing flashes.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { dayDate } from '#lib/team.js';
+	import { dayDate, shortDate } from '#lib/team.js';
+	import RotaDayList from '#lib/components/team/RotaDayList.svelte';
 	import RotaGrid from '#lib/components/team/RotaGrid.svelte';
 	import { plural } from '#lib/format.js';
 	import {
 		AutoGrid,
 		Badge,
 		Card,
+		Chip,
+		ChipRow,
 		EmptyState,
 		FootLink,
 		JobCell,
@@ -22,6 +28,7 @@
 		PersonLink,
 		SectionHeader,
 		Segmented,
+		StatusChip,
 		StatusMark
 	} from '#lib/components/ui/index.js';
 	import type { RotaDay } from '#lib/full-rota.js';
@@ -35,6 +42,13 @@
 	// the same one.
 	const view = $derived(data.view);
 	const past = $derived(data.when === 'past');
+	const whenHref = (v: 'ahead' | 'past') => {
+		const u = new URL(page.url.href);
+		if (v === 'past') u.searchParams.set('when', 'past');
+		else u.searchParams.delete('when');
+		u.searchParams.delete('date');
+		return u.search || u.pathname;
+	};
 	function setParam(key: string, value: string | null) {
 		const u = new URL(page.url.href);
 		if (value) u.searchParams.set(key, value);
@@ -65,6 +79,17 @@
 		timeZone: 'UTC'
 	});
 	const month = (key: string) => monthWords.format(new Date(`${key}-01T00:00:00Z`));
+	// "You're next on Dec 7 (Sound, Traditional) and Dec 21 (Camera)." From the reader's own row.
+	const nextLine = $derived.by(() => {
+		if (past) return '';
+		const mine = data.people.find((p) => p.mine)?.days.slice(0, 2) ?? [];
+		if (!mine.length) return '';
+		const one = (d: (typeof mine)[number]) =>
+			`${shortDate(d.date)} (${d.parts
+				.map((p) => (p.service ? `${p.job}, ${p.service}` : p.job))
+				.join('; ')})`;
+		return `You're next on ${mine.map(one).join(' and ')}.`;
+	});
 	const services = $derived(data.months.reduce((n, m) => n + m.days.length, 0));
 
 	// The jobs of one service day, grouped Traditional, Contemporary, then both services.
@@ -96,8 +121,16 @@
 			? 'Who was on over the past year, newest first. Open a day for its order of service.'
 			: 'Who is on every Sunday from now on. Read only: a leader changes it.'}
 	>
+		{#snippet tabs()}
+			<div class="below-wide">
+				<ChipRow kind="views" label="Which Sundays">
+					<Chip href={whenHref('ahead')} label="Coming up" selected={!past} replace />
+					<Chip href={whenHref('past')} label="Earlier" selected={past} replace />
+				</ChipRow>
+			</div>
+		{/snippet}
 		{#snippet actions()}
-			<span class="cluster">
+			<span class="cluster from-wide">
 				<Segmented
 					name="rota-when"
 					legend="Which Sundays"
@@ -122,6 +155,7 @@
 		{/snippet}
 	</PageHeader>
 
+	{#if nextLine}<p class="fine from-wide">{nextLine}</p>{/if}
 	{#if services === 0}
 		{#if past}
 			<EmptyState title="No earlier Sundays in the rota copy" icon="calendar">
@@ -132,69 +166,98 @@
 				The rota comes from the Sheet. Check back after the next update.
 			</EmptyState>
 		{/if}
-	{:else if view === 'person'}
-		<p class="fine">
-			{plural(data.people.length, 'person', 'people')} across {plural(services, 'service')}
-			{past ? 'over the past year' : 'from now on'}.
-		</p>
-		<RotaGrid months={data.months} people={data.people} profiles={data.links.profiles} {past} />
 	{:else}
-		{#each data.months as m (m.key)}
-			<SectionHeader title={month(m.key)} />
-			<AutoGrid min="19.5rem" label={month(m.key)}>
-				{#each m.days as d (d.id)}
-					<Card title={dayDate(d.date)} level={3}>
-						{#snippet action()}
-							<span class="cluster">
-								{#if d.mine}<StatusMark tone="neutral">
-										{past ? 'You were on' : "You're on"}
-									</StatusMark>{/if}
-								{#if d.special}<Badge tone="info">Special</Badge>{/if}
-								{#if d.open && !past}<Badge tone="warn">{d.open} needed</Badge>{/if}
-							</span>
-						{/snippet}
-						{#if d.note}<p class="fine">{d.note}</p>{/if}
-						{#each groups(d) as g (g.service)}
-							<h4 class="fine">{g.service}</h4>
-							<ul class="pa-list rows">
-								{#each g.jobs as j (j.key)}
-									{#if j.name !== '—' && !(g.service === 'Both services' && !j.name)}
-										<li>
-											<JobCell
-												job={j.tone as Job}
-												name={j.job}
-												href={data.links.jobs ? jobHref(j.tone) : undefined}
-											/>
-											{#if j.name}
-												{@render who(j.name, j.mine)}
-											{:else}
-												<span>
-													<Badge tone={past ? 'neutral' : 'warn'}>
-														{past ? 'Nobody' : 'Needed'}
-													</Badge>
-												</span>
-											{/if}
-										</li>
+		<div class="below-wide">
+			<RotaDayList
+				months={data.months}
+				people={data.people}
+				me={data.me}
+				links={data.links}
+				{past}
+				{view}
+				who={data.who}
+			/>
+		</div>
+	{/if}
+	{#if services === 0}
+		<!-- the empty states above stand for every width -->
+	{:else if view === 'person'}
+		<div class="from-wide">
+			<p class="fine">
+				{plural(data.people.length, 'person', 'people')} across {plural(services, 'service')}
+				{past ? 'over the past year' : 'from now on'}.
+			</p>
+			<RotaGrid
+				months={data.months}
+				people={data.people}
+				profiles={data.links.profiles}
+				{past}
+				who={data.who}
+			/>
+		</div>
+	{:else}
+		<div class="from-wide as-contents">
+			{#each data.months as m (m.key)}
+				<SectionHeader title={month(m.key)} />
+				<AutoGrid min="19.5rem" label={month(m.key)}>
+					{#each m.days as d (d.id)}
+						<Card title={dayDate(d.date)} level={3}>
+							{#snippet action()}
+								<span class="cluster">
+									{#if d.mine}<StatusMark tone="neutral">
+											{past ? 'You were on' : "You're on"}
+										</StatusMark>{/if}
+									{#if d.special}<Badge tone="info">Special</Badge>{/if}
+									{#if d.open && !past}
+										<StatusChip state="state-needed" variant="dashed" label="{d.open} needed" />
 									{/if}
-								{/each}
-							</ul>
-						{/each}
-						{#if d.standby || d.learning}
-							<p class="cluster fine">
-								{#if d.standby}<span class="cluster">
-										Standby: {@render who(d.standby, d.standby === data.me, true)}
-									</span>{/if}
-								{#if d.learning}<span class="cluster">
-										Learning: {@render who(d.learning, d.learning === data.me, true)}
-									</span>{/if}
-							</p>
-						{/if}
-						{#if data.links.order}
-							<FootLink href={orderHref(d.date)} label="Order of service" />
-						{/if}
-					</Card>
-				{/each}
-			</AutoGrid>
-		{/each}
+								</span>
+							{/snippet}
+							{#if d.note}<p class="fine">{d.note}</p>{/if}
+							{#each groups(d) as g (g.service)}
+								<h4 class="fine">{g.service}</h4>
+								<ul class="pa-list rows">
+									{#each g.jobs as j (j.key)}
+										{#if j.name !== '—' && !(g.service === 'Both services' && !j.name)}
+											<li>
+												<JobCell
+													job={j.tone as Job}
+													name={j.job}
+													href={data.links.jobs ? jobHref(j.tone) : undefined}
+												/>
+												{#if j.name}
+													{@render who(j.name, j.mine)}
+												{:else}
+													<span>
+														{#if past}
+															<StatusChip label="Nobody" variant="dashed" />
+														{:else}
+															<StatusChip state="state-needed" variant="dashed" />
+														{/if}
+													</span>
+												{/if}
+											</li>
+										{/if}
+									{/each}
+								</ul>
+							{/each}
+							{#if d.standby || d.learning}
+								<p class="cluster fine">
+									{#if d.standby}<span class="cluster">
+											Standby: {@render who(d.standby, d.standby === data.me, true)}
+										</span>{/if}
+									{#if d.learning}<span class="cluster">
+											Learning: {@render who(d.learning, d.learning === data.me, true)}
+										</span>{/if}
+								</p>
+							{/if}
+							{#if data.links.order}
+								<FootLink href={orderHref(d.date)} label="Order of service" />
+							{/if}
+						</Card>
+					{/each}
+				</AutoGrid>
+			{/each}
+		</div>
 	{/if}
 </div>

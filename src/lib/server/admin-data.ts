@@ -24,6 +24,7 @@ import {
 	servicesInRange
 } from './db.js';
 import { fillCandidates, lastServedFrom, type CoverHistory, type FillSlot } from './admin-fill.js';
+import { monthMax, type FillFacts } from '#lib/slot-warnings.js';
 import { cascadesFor } from './cover-cascade-view.js';
 import { cascadeOn } from './hub-settings.js';
 import type { CascadeView } from '#lib/cover-cascade.js';
@@ -385,6 +386,21 @@ const EMPTY_CHOICES: Choices = {
 	slots: {}
 };
 
+/** Each on-rota person's monthly maximum and Training levels, keyed by rota name. */
+export function fillFacts(people: Person[], training: Training[]): Record<string, FillFacts> {
+	const out: Record<string, FillFacts> = {};
+	for (const p of people) {
+		if (p.status !== 'On rota') continue;
+		const t = training.find((x) => x.name === p.full) ?? training.find((x) => x.name === p.rota);
+		const levels: FillFacts['levels'] = {};
+		// No Training row at all reads as not trained on the four service jobs.
+		for (const j of ['camera', 'sound', 'pro', 'stream'] as const) levels[j] = t?.[j] ?? '';
+		for (const j of ['photo', 'video'] as const) if (t?.[j] !== undefined) levels[j] = t[j];
+		out[p.rota] = { max: monthMax(p.maxPerMonth), levels };
+	}
+	return out;
+}
+
 /** How far back "Show earlier Sundays" reaches. */
 export const SCHEDULE_BACK_DAYS = 35;
 
@@ -444,6 +460,8 @@ export async function scheduleData(
 		states,
 		gaps,
 		names: onRota(people),
+		/** What the Schedule's warnings need per person (slot-warnings.ts): maximum and Training. */
+		facts: fillFacts(people, training),
 		choices: meta?.choices ?? EMPTY_CHOICES,
 		/** The whole-Sunday slots the Sheet has columns for (contract 1.7): the grid shows only these. */
 		creativeSlots: meta?.creativeSlots ?? []

@@ -5,6 +5,9 @@
 	// body ends; --read-top clears a sticky bar above it), "Pick up where you left off" for a
 	// returning reader, and the tracker that saves the furthest point and the place. The prompt
 	// is inline, never an overlay. Own numbers only; "Not started" is calm.
+	// `placement="bar"` (guides, wave 2.8): a bar above the page shows the percent and the word
+	// instead (`onread` hands them over), so under 1280px this draws no line of its own and
+	// there is one sticky band, not two. The default, `line`, is unchanged (lessons).
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/index.js';
@@ -16,12 +19,18 @@
 		page,
 		course = null,
 		reading,
+		placement = 'line',
+		onread,
 		children
 	}: {
 		page: string;
 		course?: string | null;
 		/** What is stored for this reader, or null the first time. */
 		reading: Reading | null;
+		/** `bar`: another bar shows the progress under 1280px (see `onread`). */
+		placement?: 'line' | 'bar';
+		/** The percent and word as they change, and null when this goes away. */
+		onread?: (r: { percent: number; word: string; done: boolean } | null) => void;
 		children: Snippet;
 	} = $props();
 
@@ -43,6 +52,11 @@
 	const resume = $derived(!dismissed && offerResume(reading) && !readNow);
 	const word = $derived(readNow ? 'Read' : readWord({ percent, readAt: null }));
 
+	$effect(() => {
+		onread?.({ percent: readNow ? 100 : percent, word, done: readNow });
+	});
+	$effect(() => () => onread?.(null));
+
 	function grow(p: number) {
 		live = p;
 	}
@@ -54,7 +68,7 @@
 </script>
 
 <div class="rt">
-	<div class="line" data-tour="reading-progress">
+	<div class="line" class:in-bar={placement === 'bar'} data-tour="reading-progress">
 		<div
 			class="track"
 			role="progressbar"
@@ -112,6 +126,12 @@
 		padding-block: var(--s-2);
 		margin-block-end: var(--s-2);
 		background: var(--bg);
+	}
+	/* A guide's phone bar carries the progress instead (wiki/+layout.svelte). */
+	@media (max-width: 1279.98px) {
+		.line.in-bar {
+			display: none;
+		}
 	}
 	.track {
 		flex: 1;

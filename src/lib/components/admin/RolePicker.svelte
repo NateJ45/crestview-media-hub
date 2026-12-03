@@ -2,17 +2,22 @@
 	// A pick-one list of role cards: a hidden radio per card, the label and a line of help,
 	// and a tick on the chosen one. Used by the Roles screen's "Give someone a role" form.
 	import Icon from '#lib/components/Icon.svelte';
+	import RoleSees from '#lib/components/admin/RoleSees.svelte';
+	import type { RolePreview } from '#lib/capability-words.js';
 
 	let {
 		options,
 		value = $bindable(),
 		name = 'role',
-		legend = 'Which role'
+		legend = 'Which role',
+		previewFor
 	}: {
 		options: { value: T; label: string; help: string }[];
 		value: T;
 		name?: string;
 		legend?: string;
+		/** When given, a "This role sees" panel opens under the chosen card (before Save). */
+		previewFor?: (v: T) => RolePreview | null;
 	} = $props();
 </script>
 
@@ -30,6 +35,12 @@
 					{#if value === o.value}<Icon name="check" size={16} stroke={2.6} />{/if}
 				</span>
 			</label>
+			{#if previewFor && value === o.value}
+				{@const p = previewFor(o.value)}
+				{#if p}
+					<div class="role-sees"><RoleSees preview={p} title="This role sees" /></div>
+				{/if}
+			{/if}
 		{/each}
 	</div>
 </fieldset>
@@ -57,6 +68,10 @@
 		.role-list {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+	}
+	.role-sees {
+		grid-column: 1 / -1;
+		min-width: 0;
 	}
 	.role-card {
 		display: flex;

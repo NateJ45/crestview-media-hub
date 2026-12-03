@@ -1,14 +1,30 @@
 <script lang="ts">
 	// The glossary A to Z (README "Glossary", DESIGN.md "Glossary terms"): a letter jump, then
 	// every term with its meaning, longer note and link, one letter at a time. Each term sits at
-	// #t-<id>, the address a card's "All terms" link and a search result open.
+	// #t-<id>, the address a card's "All terms" link and a search result open. "Find a word"
+	// narrows the list as you type (terms and their other names, in the browser only); the
+	// letter row is one scrolling line that stays under the app header on a phone and steps
+	// aside while the field has words in it.
+	import { EmptyState, Field } from '#lib/components/ui/index.js';
 	import { termAnchor, type GlossaryTerm } from '#lib/glossary.js';
 
 	let { terms }: { terms: GlossaryTerm[] } = $props();
 
+	let find = $state('');
+	const needle = $derived(find.trim().toLowerCase());
+	const shown = $derived(
+		needle
+			? terms.filter(
+					(t) =>
+						t.term.toLowerCase().includes(needle) ||
+						t.aliases.some((a) => a.toLowerCase().includes(needle))
+				)
+			: terms
+	);
+
 	const groups = $derived.by(() => {
 		const out: { letter: string; terms: GlossaryTerm[] }[] = [];
-		for (const t of terms) {
+		for (const t of shown) {
 			const first = t.term.charAt(0).toUpperCase();
 			const letter = /[A-Z]/.test(first) ? first : '#';
 			const last = out[out.length - 1];
@@ -20,12 +36,41 @@
 	const external = (href: string) => /^https?:\/\//.test(href);
 </script>
 
-{#if groups.length > 1}
+{#if terms.length > 1}
+	<div class="find">
+		<Field
+			label="Find a word"
+			id="glossary-find"
+			type="search"
+			icon="search"
+			bind:value={find}
+			maxlength={60}
+			autocomplete="off"
+			enterkeyhint="search"
+		/>
+		<p class="visually-hidden" role="status">
+			{#if needle}{shown.length} {shown.length === 1 ? 'word' : 'words'}{/if}
+		</p>
+	</div>
+{/if}
+
+{#if groups.length > 1 && !needle}
 	<nav class="jump" aria-label="Jump to a letter">
 		{#each groups as g (g.letter)}
 			<a href="#letter-{g.letter}">{g.letter}</a>
 		{/each}
 	</nav>
+{/if}
+
+{#if needle && shown.length === 0}
+	<div class="none">
+		<EmptyState
+			variant="line"
+			kind="filtered"
+			title="No word matches"
+			onclear={() => (find = '')}
+		/>
+	</div>
 {/if}
 
 <div class="list">
@@ -63,15 +108,43 @@
 
 <style>
 	/* The letters and the list share one centred column. */
-	.jump {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
+	.find,
+	.none {
 		max-width: 70ch;
 		width: 100%;
 		margin-inline: auto;
 	}
+	/* One scrolling line that follows you down the list on a phone; from 1024px the letters fit
+	   on a line and stay where they are. */
+	.jump {
+		position: sticky;
+		top: var(--rail-top, 0px);
+		z-index: var(--z-sticky);
+		display: flex;
+		gap: var(--s-2);
+		max-width: 70ch;
+		width: 100%;
+		margin-inline: auto;
+		padding-block: var(--s-2);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+		background: var(--bg);
+	}
+	.jump::-webkit-scrollbar {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.jump {
+			position: static;
+			flex-wrap: wrap;
+			overflow: visible;
+			padding-block: 0;
+			background: none;
+		}
+	}
 	.jump a {
+		flex: none;
 		display: inline-grid;
 		place-items: center;
 		min-width: var(--tap);
@@ -85,7 +158,7 @@
 	}
 	.jump a:focus-visible {
 		outline: 3px solid var(--sky);
-		outline-offset: 2px;
+		outline-offset: -3px;
 	}
 	.list {
 		display: flex;
@@ -97,10 +170,10 @@
 	}
 	.letter {
 		margin: 0 0 var(--s-2);
-		font-family: var(--serif);
 		font-size: var(--t-xl);
-		font-weight: var(--w-semi);
-		scroll-margin-top: var(--s-6);
+		font-weight: var(--w-bold);
+		/* Clears the sticky letter row on a phone. */
+		scroll-margin-top: calc(var(--rail-top, 0px) + var(--tap) + var(--s-6));
 	}
 	dl {
 		margin: 0;
@@ -112,7 +185,7 @@
 	}
 	.term {
 		padding: var(--s-4) var(--s-5);
-		scroll-margin-top: var(--s-6);
+		scroll-margin-top: calc(var(--rail-top, 0px) + var(--tap) + var(--s-6));
 	}
 	.term + .term {
 		border-top: 1px solid var(--ln);

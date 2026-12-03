@@ -10,6 +10,15 @@ function at(target: string | null, title: string, body: string, place: Place = '
 	return target ? { target, title, body, place } : { title, body };
 }
 
+// Tours whose page changed in a way people should hear about (wave 2.6, 2026-12-03). A tour
+// written as `{ ...tour(), version }` keeps its own number.
+const VERSIONS: Record<string, number> = {
+	'admin-schedule': 2,
+	'admin-draft': 2,
+	'admin-roster': 2,
+	'admin-roles': 2
+};
+
 function tour(
 	id: string,
 	name: string,
@@ -17,7 +26,7 @@ function tour(
 	routes: string[],
 	steps: TourStep[]
 ): Tour {
-	return { id, version: 1, kind: 'page', name, cap, routes, steps };
+	return { id, version: VERSIONS[id] ?? 1, kind: 'page', name, cap, routes, steps };
 }
 
 export const adminTours: Tour[] = [
@@ -226,7 +235,7 @@ export const adminTours: Tour[] = [
 				at('person-thanks', 'Thanks', 'Say thank you. Only they and leaders see it.', 'left')
 			]
 		),
-		version: 2
+		version: 3
 	},
 	tour(
 		'new-people',

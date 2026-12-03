@@ -5,8 +5,11 @@
 	// from the Sheet show but change in the Sheet. Roles taken away stay listed, folded away.
 	// Each row says when the person last signed in; people who have not signed in yet are their
 	// own table, so a coordinator can see who still needs a nudge.
-	import { enhance } from '$app/forms';
+	import { deserialize, enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { rise } from '#lib/motion.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import { ROLE_HELP_FIRST, rolePreview } from '#lib/capability-words.js';
 	import {
 		Badge,
 		Button,
@@ -16,7 +19,8 @@
 		Field,
 		FormLayout,
 		SectionHeader,
-		Segmented
+		Segmented,
+		Sheet
 	} from '#lib/components/ui/index.js';
 	import RolePicker from '#lib/components/admin/RolePicker.svelte';
 	import RoleProblems from '#lib/components/admin/RoleProblems.svelte';
@@ -28,6 +32,7 @@
 	import { TEAM_IDS, TEAM_LABELS, type TeamId, type TeamLevel } from '#lib/teams.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import AdminHeader from '../../AdminHeader.svelte';
+	import RolesDesk from '#lib/components/admin/RolesDesk.svelte';
 	import { fmtAgo } from '../../format.js';
 	import type { PageProps } from './$types';
 
@@ -44,25 +49,12 @@
 	} as const;
 	const SHEET_WORDS = { admin: 'Admin', coordinator: 'AV leader' } as const;
 	type RoleKey = keyof typeof ROLE_WORDS;
-	const ROLE_HELP: Record<RoleKey, string> = {
-		editor:
-			'Writes and publishes guides, checklists and the public pages. Adds pictures. Cannot change the rota or see the roster.',
-		viewer:
-			'Sees this Sunday, the gaps, training, the report and the guides. Cannot change anything.',
-		worship:
-			'The band and singers. Sees who is on the AV jobs this Sunday (first names), the order of service, the worship documents, worship news and the Band and booth guides and course. No contact details, no roster.',
-		worshipLead:
-			'The worship leader. Everything the Worship team sees, and posts worship news and edits the Band and booth guides. Cannot change anything else.',
-		creativeLead:
-			'Posts for the church on Instagram and Facebook. On the social desk: marks posts as posted, moves a post to next week and edits the social checklists, hooks and rules. Cannot change the rota.',
-		youthCreator:
-			'A student on the youth account. Adds ideas, makes posts and asks an adult for a check. Cannot approve, mark posted or take down. Sees nothing else.',
-		youthApprover:
-			'An adult on the youth account. Everything a youth creator does, plus approves a post, asks for a change, marks it posted, takes it down and edits the youth lists. Sees nothing else.'
-	};
+	// The first sentence of help comes from capability-words.ts, so it can never name what the
+	// role does not give. The "This role sees" panel under the chosen card adds the rest.
+	const ROLE_HELP = { editor: ROLE_HELP_FIRST.editor, viewer: ROLE_HELP_FIRST.viewer };
 	// Only Editor and Church staff are given here. The worship, Creative and youth roles are
 	// given through Teams (below); old rows of them still show in the table until archived.
-	const roleKeys: RoleKey[] = ['editor', 'viewer'];
+	const roleKeys = ['editor', 'viewer'] as const satisfies readonly RoleKey[];
 	const roleOptions = roleKeys.map((k) => ({
 		value: k,
 		label: ROLE_WORDS[k],
@@ -213,7 +205,7 @@
 	};
 
 	let person = $state('');
-	let role = $state<RoleKey>('editor');
+	let role = $state<(typeof roleKeys)[number]>('editor');
 	let mode = $state('roster');
 	let newName = $state('');
 	let newEmail = $state('');
@@ -233,6 +225,77 @@
 				newName = '';
 				newEmail = '';
 			}
+			if (result.type === 'success') giveOpen = false;
+			busy = false;
+		};
+	};
+
+	// The phone's "Give a role" sheet; from 1280px the same form sits in the right column.
+	let giveOpen = $state(false);
+	const discardGive = () => {
+		newName = '';
+		newEmail = '';
+	};
+	const rolePanel = (v: (typeof roleKeys)[number]) => rolePreview(v);
+
+	// "Take away" asks nothing: it reads in a toast with Undo. The undo is a NEW grant through the
+	// page's own ?/grant (a Roster person) or ?/add (someone off the rota, matched by email), with
+	// the row's own data. A taken-away row is never brought back. The email stays in this closure:
+	// it is already in the page's data and goes nowhere else (not the toast, the DOM or a log).
+	const NO_LONGER: Record<RoleKey, string> = {
+		editor: 'an Editor',
+		viewer: 'Church staff',
+		worship: 'on the Worship team',
+		worshipLead: 'the Worship leader',
+		creativeLead: 'the Creative leader',
+		youthCreator: 'a youth creator',
+		youthApprover: 'a youth approver'
+	};
+	const firstName = (n: string) => n.trim().split(/\s+/)[0] || 'This person';
+	async function regrant(g: Grant) {
+		const body = new FormData();
+		body.set('role', g.role);
+		let action = '?/grant';
+		if (g.offRota) {
+			action = '?/add';
+			body.set('name', g.name ?? '');
+			body.set('email', g.email ?? '');
+		} else {
+			body.set('person', g.name ?? '');
+		}
+		const res = await fetch(action, {
+			method: 'POST',
+			body,
+			headers: { 'x-sveltekit-action': 'true' }
+		});
+		const out = deserialize(await res.text());
+		if (out.type !== 'success') {
+			const msg = out.type === 'failure' ? (out.data as { message?: string })?.message : undefined;
+			throw new Error(msg ?? 'That did not work. Try again.');
+		}
+		await invalidateAll();
+		toast.show({ message: `${firstName(g.name ?? '')} is ${NO_LONGER[g.role]} again`, tone: 'ok' });
+	}
+	const takeAway = (g: Grant) => () => {
+		busy = true;
+		return async ({
+			update,
+			result
+		}: {
+			update: (o?: { reset?: boolean }) => Promise<void>;
+			result: { type: string };
+		}) => {
+			if (result.type === 'success') {
+				await invalidateAll();
+				toast.show({
+					message: `${firstName(g.name ?? '')} is no longer ${NO_LONGER[g.role]}`,
+					tone: 'info',
+					duration: 10000,
+					undo: () => regrant(g)
+				});
+			} else {
+				await update({ reset: false });
+			}
 			busy = false;
 		};
 	};
@@ -242,9 +305,18 @@
 	status={rows.length
 		? `${rows.length} ${rows.length === 1 ? 'person has' : 'people have'} a role`
 		: ''}
-/>
+>
+	{#snippet actions()}
+		<span class="give-open">
+			<Button icon="plus" onclick={() => (giveOpen = true)}>Give a role</Button>
+		</span>
+	{/snippet}
+</AdminHeader>
 
 <div class="stack">
+	<p class="adm-muted measure-wide">
+		Roles only add. Take one away at any time; nothing is deleted.
+	</p>
 	<RoleProblems problems={data.problems} />
 
 	{#snippet roleCell(r: Row)}
@@ -254,7 +326,7 @@
 			{#each r.grants as g (g.id)}
 				<span class="granted">
 					<Badge tone={g.role === 'editor' ? 'ok' : 'neutral'}>{ROLE_WORDS[g.role]}</Badge>
-					<form method="POST" action="?/revoke" use:enhance={done}>
+					<form method="POST" action="?/revoke" use:enhance={takeAway(g)}>
 						<input type="hidden" name="id" value={g.id} />
 						<Button type="submit" variant="quiet" disabled={busy}>
 							Take away<span class="visually-hidden"> {ROLE_WORDS[g.role]} from {r.name}</span>
@@ -265,36 +337,134 @@
 		</span>
 	{/snippet}
 
-	<DataTable
-		{columns}
-		rows={signedRows}
-		rowKey={(r) => r.key}
-		caption="Who has a role"
-		captionHidden={waitingRows.length === 0}
-	>
-		{#snippet cell(r)}{@render roleCell(r)}{/snippet}
-		{#snippet empty()}
-			<EmptyState title="Nobody with a role has signed in yet" icon="team">
-				Leaders come from the Setup tab of the Sheet.
-			</EmptyState>
-		{/snippet}
-	</DataTable>
-	{#if waitingRows.length}
+	{#snippet giveForm(p: 'wide' | 'sheet')}
+		<form
+			method="POST"
+			id="give-form-{p}"
+			action={mode === 'roster' ? '?/grant' : '?/add'}
+			use:enhance={done}
+		>
+			<FormLayout
+				tour={p === 'wide' ? 'role-form' : undefined}
+				sticky={p === 'sheet'}
+				wide
+				lede={mode === 'roster'
+					? undefined
+					: 'For the pastors, other church staff and the worship team. They sign in with this email address the same way as everyone else: a link and a code by email.'}
+			>
+				<Segmented
+					name="who-kind-{p}"
+					legend="Who the role is for"
+					bind:value={mode}
+					options={[
+						{ value: 'roster', label: 'On the Roster' },
+						{ value: 'off', label: 'Not on the rota' }
+					]}
+				/>
+				{#if mode === 'roster'}
+					<Field
+						type="select"
+						id="{p}-role-person"
+						label="Who"
+						name="person"
+						bind:value={person}
+						required
+						options={[
+							{ value: '', label: 'Choose someone on the Roster' },
+							...data.people.map((p) => ({ value: p.rota, label: p.rota }))
+						]}
+					/>
+				{:else}
+					<div class="form-row">
+						<Field
+							label="Their name"
+							id="{p}-add-name"
+							name="name"
+							autocomplete="off"
+							maxlength={80}
+							required
+							bind:value={newName}
+						/>
+						<Field
+							label="Their email address"
+							id="{p}-add-email"
+							name="email"
+							type="email"
+							inputmode="email"
+							autocomplete="off"
+							required
+							bind:value={newEmail}
+						/>
+					</div>
+				{/if}
+				<RolePicker name="role" options={roleOptions} bind:value={role} previewFor={rolePanel} />
+				<p class="adm-muted">
+					The Worship team, Worship leader, Creative leader and youth roles are given in the Teams
+					card below.
+				</p>
+				{#if form?.message && !form.teams && !form.view}
+					<p
+						class={form.ok ? 'adm-saved' : 'adm-problem'}
+						role={form.ok ? 'status' : 'alert'}
+						in:rise={{ duration: 160, y: 4 }}
+					>
+						{form.message}
+					</p>
+				{/if}
+				{#snippet actions()}
+					<Button
+						type="submit"
+						icon="check"
+						disabled={busy || (mode === 'roster' ? !person : !newName.trim() || !newEmail.trim())}
+					>
+						{p === 'sheet'
+							? 'Give the role'
+							: mode === 'roster'
+								? 'Give this role'
+								: 'Add and give this role'}
+					</Button>
+				{/snippet}
+			</FormLayout>
+		</form>
+	{/snippet}
+
+	<RolesDesk label="Give someone a role">
 		<DataTable
 			{columns}
-			rows={waitingRows}
+			rows={signedRows}
 			rowKey={(r) => r.key}
-			caption="Not signed in yet"
-			captionHidden={false}
+			caption="Who has a role"
+			captionHidden={waitingRows.length === 0}
 		>
 			{#snippet cell(r)}{@render roleCell(r)}{/snippet}
+			{#snippet empty()}
+				<EmptyState title="Nobody with a role has signed in yet" icon="team">
+					Leaders come from the Setup tab of the Sheet.
+				</EmptyState>
+			{/snippet}
 		</DataTable>
-	{/if}
-	<p class="adm-muted measure-wide">
-		Admin and Leader come from the Sheet (Setup tab) and the hub's settings, so change them there. A
-		role given here only adds; it never takes away what the Sheet gives. Someone off the rota whose
-		last role is taken away is signed out straight away.
-	</p>
+		{#if waitingRows.length}
+			<DataTable
+				{columns}
+				rows={waitingRows}
+				rowKey={(r) => r.key}
+				caption="Not signed in yet"
+				captionHidden={false}
+			>
+				{#snippet cell(r)}{@render roleCell(r)}{/snippet}
+			</DataTable>
+		{/if}
+		<p class="adm-muted measure-wide">
+			Admin and Leader come from the Sheet (Setup tab) and the hub's settings, so change them there.
+			A role given here only adds; it never takes away what the Sheet gives. Someone off the rota
+			whose last role is taken away is signed out straight away.
+		</p>
+		{#snippet aside()}
+			<Card title="Give someone a role">
+				{@render giveForm('wide')}
+			</Card>
+		{/snippet}
+	</RolesDesk>
 
 	<section class="stack" aria-labelledby="teams-h">
 		<SectionHeader
@@ -428,86 +598,15 @@
 		</div>
 	</section>
 
-	<Card title="Give someone a role">
-		<form method="POST" action={mode === 'roster' ? '?/grant' : '?/add'} use:enhance={done}>
-			<FormLayout
-				tour="role-form"
-				wide
-				lede={mode === 'roster'
-					? undefined
-					: 'For the pastors, other church staff and the worship team. They sign in with this email address the same way as everyone else: a link and a code by email.'}
-			>
-				<Segmented
-					name="who-kind"
-					legend="Who the role is for"
-					bind:value={mode}
-					options={[
-						{ value: 'roster', label: 'On the Roster' },
-						{ value: 'off', label: 'Not on the rota' }
-					]}
-				/>
-				{#if mode === 'roster'}
-					<Field
-						type="select"
-						id="role-person"
-						label="Who"
-						name="person"
-						bind:value={person}
-						required
-						options={[
-							{ value: '', label: 'Choose someone on the Roster' },
-							...data.people.map((p) => ({ value: p.rota, label: p.rota }))
-						]}
-					/>
-				{:else}
-					<div class="form-row">
-						<Field
-							label="Their name"
-							id="add-name"
-							name="name"
-							autocomplete="off"
-							maxlength={80}
-							required
-							bind:value={newName}
-						/>
-						<Field
-							label="Their email address"
-							id="add-email"
-							name="email"
-							type="email"
-							inputmode="email"
-							autocomplete="off"
-							required
-							bind:value={newEmail}
-						/>
-					</div>
-				{/if}
-				<RolePicker options={roleOptions} bind:value={role} />
-				<p class="adm-muted">
-					The Worship team, Worship leader, Creative leader and youth roles are given in the Teams
-					card below.
-				</p>
-				{#if form?.message && !form.teams && !form.view}
-					<p
-						class={form.ok ? 'adm-saved' : 'adm-problem'}
-						role={form.ok ? 'status' : 'alert'}
-						in:rise={{ duration: 160, y: 4 }}
-					>
-						{form.message}
-					</p>
-				{/if}
-				{#snippet actions()}
-					<Button
-						type="submit"
-						icon="check"
-						disabled={busy || (mode === 'roster' ? !person : !newName.trim() || !newEmail.trim())}
-					>
-						{mode === 'roster' ? 'Give this role' : 'Add and give this role'}
-					</Button>
-				{/snippet}
-			</FormLayout>
-		</form>
-	</Card>
+	<Sheet
+		bind:open={giveOpen}
+		title="Give someone a role"
+		size="tall"
+		dirty={mode === 'off' && !!(newName.trim() || newEmail.trim())}
+		ondiscard={discardGive}
+	>
+		{@render giveForm('sheet')}
+	</Sheet>
 
 	{#if ended.length}
 		<details class="taken">

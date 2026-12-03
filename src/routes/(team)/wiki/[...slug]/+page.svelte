@@ -1,15 +1,23 @@
 <script lang="ts">
-	// One guide (2026-11-22 polish): content first. A slim row with the breadcrumb and quiet
-	// tools (folded into "More" on phones), the section's cover band and icon, the title, the
-	// summary and one meta line; then the body, "Did this guide help?", the guides under it,
-	// and previous / next in reading order.
+	// One guide (2026-11-22 polish; phone first since wave 2.8): the answer on the first screen.
+	// Under 1280px the layout's guide bar carries back, progress, Contents and Search, so here
+	// it is title, summary, body. The breadcrumb row with its tools shows from 1280px, the
+	// section's cover band and the edited line in the header from 1024px. The end of a guide, in
+	// order: "Did this guide help?", "Suggest a fix", the edited line (phones), source
+	// documents, the guides under it, previous and next, then "Back to search".
 	import GuideCover from '#lib/components/wiki/GuideCover.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
-	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
+	import {
+		backToSearch,
+		openSearch,
+		searchState
+	} from '#lib/components/wiki/search-state.svelte.js';
+	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
+	import SuggestFix from '#lib/components/feedback/SuggestFix.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import ReadingTrack from '#lib/components/wiki/ReadingTrack.svelte';
-	import { Badge, Button, Card, PageAside, Sheet } from '#lib/components/ui/index.js';
+	import { Badge, Button, Card, ListRow, PageAside, Sheet } from '#lib/components/ui/index.js';
 	import { CHECKING_CHIP, trainerById } from '#lib/trainers.js';
 	import { contentsOf, worthContents } from '#lib/page-aside.js';
 	import { editedLine } from '#lib/wiki/reader.js';
@@ -31,14 +39,13 @@
 	const headings = $derived(contentsOf(data.doc.headings));
 	const trainer = $derived(data.trainer ? trainerById(data.trainer) : null);
 
-	let shareOpen = $state(false);
 	let helped = $state<'yes' | 'no' | null>(null);
-	let more = $state<HTMLDetailsElement>();
+	const doing = $derived(`Reading the guide "${p.title}"`);
 
 	// A new guide: close the share sheet and forget the answer to "did this help?".
 	$effect(() => {
 		void p.id;
-		shareOpen = false;
+		wikiUi.shareOpen = false;
 		helped = null;
 	});
 
@@ -60,11 +67,9 @@
 
 	/** Copy link and the QR code, in a sheet (the aside holds the same panel when it is beside the guide). */
 	function share() {
-		if (more) more.open = false;
-		shareOpen = true;
+		wikiUi.shareOpen = true;
 	}
 	function print() {
-		if (more) more.open = false;
 		window.print();
 	}
 </script>
@@ -95,6 +100,7 @@
 				</Button>
 				<Button variant="secondary" href="/team">See the team</Button>
 			</div>
+			<SuggestFix label="Tell us what was missing" kind="confusing" {doing} />
 		</div>
 	{/if}
 	{#if p.ask && helped !== 'no'}
@@ -102,7 +108,7 @@
 	{/if}
 {/snippet}
 
-<Sheet bind:open={shareOpen} title="Share this guide">
+<Sheet bind:open={wikiUi.shareOpen} title="Share this guide">
 	<SharePanel url="{route.url.origin}/wiki/{p.slug}" name={p.title} />
 </Sheet>
 
@@ -123,41 +129,22 @@
 
 			<!-- With the aside beside the guide the same actions are there: no second copy here. -->
 			<div class="tools pa-folded-only">
-				<button type="button" class="tool wide-only" onclick={share}>
+				<button type="button" class="tool" onclick={share}>
 					<Icon name="link" size={18} />Share
 				</button>
-				<button type="button" class="tool wide-only" onclick={print}>
+				<button type="button" class="tool" onclick={print}>
 					<Icon name="print" size={18} />Print
 				</button>
 				{#if checklist}
-					<a class="tool wide-only" href="/my/checklist">
+					<a class="tool" href="/my/checklist">
 						<Icon name="list" size={18} />My checklist
 					</a>
 				{/if}
 				{#if data.canEdit}
-					<a class="tool edit wide-only" href="/admin/wiki/{p.id}?from=guide">
+					<a class="tool edit" href="/admin/wiki/{p.id}?from=guide">
 						<Icon name="edit" size={18} />Edit
 					</a>
 				{/if}
-				<details class="more" bind:this={more}>
-					<summary class="tool"><Icon name="menu" size={18} />More</summary>
-					<div class="menu">
-						<button type="button" class="mi" onclick={share}>
-							<Icon name="link" size={20} />Share
-						</button>
-						<button type="button" class="mi" onclick={print}>
-							<Icon name="print" size={20} />Print
-						</button>
-						{#if checklist}
-							<a class="mi" href="/my/checklist"><Icon name="list" size={20} />My checklist</a>
-						{/if}
-						{#if data.canEdit}
-							<a class="mi" href="/admin/wiki/{p.id}?from=guide">
-								<Icon name="edit" size={20} />Edit this page
-							</a>
-						{/if}
-					</div>
-				</details>
 			</div>
 		</div>
 
@@ -174,14 +161,19 @@
 		<GuideCover {look} {section} />
 		<h1>{p.title}</h1>
 		{#if p.summary}<p class="lede">{p.summary}</p>{/if}
-		<p class="meta">
+		<p class="meta" class:bare={!jobs.length}>
 			{#each jobs as j (j.id)}<Badge tone={j.tone}>{j.label}</Badge>{/each}
 			<span class="edited">{editedLine(p.updatedAt, p.updatedBy)}</span>
 		</p>
 	</header>
 
 	{#if data.track}
-		<ReadingTrack page={p.id} reading={data.reading}>
+		<ReadingTrack
+			page={p.id}
+			reading={data.reading}
+			placement="bar"
+			onread={(r) => (wikiUi.read = r)}
+		>
 			<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
 		</ReadingTrack>
 	{:else}
@@ -193,12 +185,30 @@
 		<h2 id="help-h" class="help-h">Did this guide help?</h2>
 		{@render helpBody()}
 	</section>
+	<div class="after pa-folded-only">
+		<SuggestFix kind="confusing" {doing} />
+	</div>
+	<p class="edited-end">{editedLine(p.updatedAt, p.updatedBy)}</p>
 
 	<SourceDocs docs={data.sources} />
 
 	{#if data.children.length}
 		<section class="kids" aria-labelledby="kids-h">
 			<h2 id="kids-h" class="h2">In this section</h2>
+			<div class="kid-rows">
+				<Card pad="flush" label="In this section">
+					<ul class="ui-list">
+						{#each data.children as c (c.id)}
+							<ListRow
+								title={c.title}
+								meta={c.summary || undefined}
+								metaLines={2}
+								href="/wiki/{c.slug}"
+							/>
+						{/each}
+					</ul>
+				</Card>
+			</div>
 			<ul class="grid">
 				{#each data.children as c (c.id)}
 					<li>
@@ -231,6 +241,13 @@
 		</nav>
 	{/if}
 
+	<!-- The way back to the results this guide came from; the aside has it when it is beside. -->
+	<div class="back-search pa-folded-only">
+		<Button variant="secondary" icon="search" onclick={() => backToSearch()}>
+			{searchState.lastQuery ? 'Back to search' : 'Search the guides'}
+		</Button>
+	</div>
+
 	{#snippet aside()}
 		<Card title="This guide" pad="md">
 			<!-- Print, share, checklist and edit are in the header tools while folded; the trainer link stays. -->
@@ -246,6 +263,12 @@
 							Edit this page
 						</Button>
 					{/if}
+					{#if searchState.lastQuery}
+						<Button variant="secondary" full icon="search" onclick={() => backToSearch()}>
+							Back to search
+						</Button>
+					{/if}
+					<SuggestFix kind="confusing" {doing} />
 				</div>
 			</div>
 			{#if trainer}
@@ -279,12 +302,20 @@
 		flex-direction: column;
 		min-width: 0;
 	}
+	/* The breadcrumb row and its tools: from 1280px, where the guide bar (the layout's) has
+	   gone. Under that the bar has the way back and the Contents sheet has the tools. */
 	.bar {
-		display: flex;
+		display: none;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--s-3);
+		gap: 0 var(--s-3);
 		min-width: 0;
+	}
+	@media (min-width: 1280px) {
+		.bar {
+			display: flex;
+		}
 	}
 	.crumbs {
 		min-width: 0;
@@ -355,64 +386,9 @@
 		box-shadow: var(--ring-firm);
 		margin-left: var(--s-1);
 	}
-	.tool:focus-visible,
-	.mi:focus-visible {
+	.tool:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: 2px;
-	}
-	.wide-only {
-		display: none;
-	}
-	.more {
-		position: relative;
-	}
-	.more summary {
-		list-style: none;
-		box-shadow: var(--ring-firm);
-	}
-	.more summary::-webkit-details-marker {
-		display: none;
-	}
-	.menu {
-		position: absolute;
-		right: 0;
-		top: calc(100% + var(--s-2));
-		z-index: var(--z-menu);
-		min-width: 15rem;
-		padding: var(--s-2);
-		display: flex;
-		flex-direction: column;
-		border-radius: var(--r-sm);
-		background: var(--sf);
-		box-shadow: var(--e-3);
-	}
-	.mi {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: var(--btn-h);
-		padding: 0 var(--s-3);
-		border: 0;
-		border-radius: var(--r-sm);
-		background: transparent;
-		color: var(--ink);
-		font: inherit;
-		font-weight: var(--w-semi);
-		text-align: left;
-		text-decoration: none;
-		cursor: pointer;
-	}
-	.mi:hover {
-		background: var(--sf2);
-	}
-	/* The tools fit beside the breadcrumb only when the column is wide enough. */
-	@container guide (min-width: 46rem) {
-		.wide-only {
-			display: inline-flex;
-		}
-		.more {
-			display: none;
-		}
 	}
 	.archived {
 		display: flex;
@@ -436,7 +412,6 @@
 	}
 	h1 {
 		margin: 0;
-		font-family: var(--serif);
 		font-weight: var(--w-bold);
 		font-size: var(--t-2xl);
 		line-height: var(--lh-tight);
@@ -457,10 +432,49 @@
 		align-items: center;
 		gap: var(--s-1) var(--s-3);
 		margin: var(--s-3) 0 0;
-		padding-bottom: var(--s-5);
-		border-bottom: 1px solid var(--ln);
+		padding-bottom: var(--s-3);
 		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+	/* Phones: title, summary, body, with nothing between. Job badges only when there are any;
+	   the edited line waits at the end of the guide. */
+	.meta.bare,
+	.meta .edited {
+		display: none;
+	}
+	.edited-end {
+		margin: 0;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	@media (min-width: 1024px) {
+		.meta,
+		.meta.bare {
+			display: flex;
+			padding-bottom: var(--s-5);
+			border-bottom: 1px solid var(--ln);
+		}
+		.meta .edited {
+			display: inline;
+		}
+		.edited-end {
+			display: none;
+		}
+	}
+	.after {
+		display: flex;
+		margin-top: calc(-1 * var(--s-3));
+	}
+	.back-search {
+		display: flex;
+	}
+	.kid-rows {
+		display: block;
+	}
+	@media (min-width: 640px) {
+		.kid-rows {
+			display: none;
+		}
 	}
 
 	.help {
@@ -479,6 +493,11 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-3);
+	}
+	/* The two answers share the row as equals; they wrap when the words do not fit (Large). */
+	.help > .help-acts > :global(.btn) {
+		flex: 1 1 0;
+		min-width: max-content;
 	}
 	.help-p {
 		margin: 0;
@@ -505,10 +524,17 @@
 		margin: 0 0 var(--s-3);
 	}
 	.grid {
+		display: none;
+	}
+	@media (min-width: 640px) {
+		.grid {
+			display: grid;
+		}
+	}
+	.grid {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
 		gap: var(--s-4);
 	}
@@ -567,6 +593,9 @@
 	@media print {
 		.bar,
 		.help,
+		.after,
+		.edited-end,
+		.back-search,
 		.pn,
 		.kids {
 			display: none;

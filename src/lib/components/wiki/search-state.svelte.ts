@@ -11,7 +11,19 @@ export const searchState = $state<{
 	status: 'idle' | 'loading' | 'ready' | 'failed';
 	/** The list came from the copy saved on this device, not the network. */
 	offline: boolean;
-}>({ open: false, query: '', opener: null, index: null, status: 'idle', offline: false });
+	/** The words of the last search a result was chosen from (the palette or /search), so a
+	 *  guide's "Search" and "Back to search" reopen the same results. Memory only: a reload or
+	 *  signing out forgets it. */
+	lastQuery: string;
+}>({
+	open: false,
+	query: '',
+	opener: null,
+	index: null,
+	status: 'idle',
+	offline: false,
+	lastQuery: ''
+});
 
 export const SEARCH_URL = '/search.json';
 
@@ -22,6 +34,17 @@ export function openSearch(initialQuery = '') {
 	searchState.query = initialQuery;
 	searchState.open = true;
 	void loadEntries();
+}
+
+/** A result was chosen for these words: remember them for "Back to search". */
+export function rememberQuery(q: string) {
+	const words = q.trim();
+	if (words) searchState.lastQuery = words.slice(0, 200);
+}
+
+/** Reopen the palette on the last search (empty when there was none). */
+export function backToSearch() {
+	openSearch(searchState.lastQuery);
 }
 
 export function closeSearch() {

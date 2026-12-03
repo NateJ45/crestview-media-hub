@@ -9,8 +9,16 @@
 		id,
 		file,
 		title,
-		page = null
-	}: { id: string; file: LibraryFile; title: string; page?: number | null } = $props();
+		page = null,
+		docked = false
+	}: {
+		id: string;
+		file: LibraryFile;
+		title: string;
+		page?: number | null;
+		/** The page docks "Open the file" in its action bar: no second button here. */
+		docked?: boolean;
+	} = $props();
 
 	let zoomed = $state(false);
 	const framed = $derived(isPdf(file.type) || file.type === 'text/plain');
@@ -53,9 +61,11 @@
 
 	{#if framed}
 		<iframe class="frame" src={href} title="{title}, the file"></iframe>
-		<p class="phone">
-			<Button {href} full>Open the file</Button>
-		</p>
+		{#if !docked}
+			<p class="phone">
+				<Button {href} full>Open the file</Button>
+			</p>
+		{/if}
 	{:else if isImage(file.type)}
 		<!-- A scroll area so a zoomed picture can be panned with the keyboard too. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->

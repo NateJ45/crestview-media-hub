@@ -1,6 +1,8 @@
 <script lang="ts">
 	// One document in the grid: a whole-card link. Icon by kind, title, room and date, the
 	// status lamp with its word, what it is linked to, and the matching words when searching.
+	// `row`: under 640px it is a compact search-result row instead (kind tile, title, the marked
+	// words on one or two lines, the status word only when it is not current).
 	import Icon from '../Icon.svelte';
 	import { IconTile } from '#lib/components/ui/index.js';
 	import {
@@ -17,7 +19,8 @@
 		doc,
 		linked = [],
 		snippet,
-		page = null
+		page = null,
+		row = false
 	}: {
 		doc: LibraryCard;
 		/** Names of the gear it is about. */
@@ -25,10 +28,12 @@
 		snippet?: Piece[];
 		/** The PDF page the search words are on. */
 		page?: number | null;
+		/** A compact row on a phone (search results). */
+		row?: boolean;
 	} = $props();
 </script>
 
-<a class="doc {doc.status}" href={libraryHref(doc.id, page)}>
+<a class="doc {doc.status}" class:row href={libraryHref(doc.id, page)}>
 	<span class="top">
 		<IconTile sem="lib-{doc.kind}" size="lg" />
 		<span class="head">
@@ -36,7 +41,7 @@
 			<span class="meta">{LIBRARY_KIND_WORDS[doc.kind]}</span>
 		</span>
 	</span>
-	<span class="meta">
+	<span class="meta where">
 		{doc.room || 'Not tied to a room'} · {datedWords(doc.dated)}{page ? ` · page ${page}` : ''}
 	</span>
 	{#if snippet?.length}
@@ -54,7 +59,7 @@
 				<span class="tag"><Icon name="search" size={14} /> Not searchable inside yet</span>
 			{/if}
 		</span>
-		{#if linked.length}<span class="meta linked">Linked to: {linked.join(', ')}</span>{/if}
+		{#if linked.length}<span class="meta linked where">Linked to: {linked.join(', ')}</span>{/if}
 	</span>
 </a>
 
@@ -160,5 +165,28 @@
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
 		color: var(--ink2);
+	}
+	/* Search results on a phone: one compact row each. */
+	@media (max-width: 639.98px) {
+		.doc.row {
+			gap: var(--s-1h);
+			padding: var(--s-3) var(--s-4);
+			border-radius: 0;
+			box-shadow: none;
+			background: transparent;
+		}
+		.doc.row .top {
+			align-items: center;
+		}
+		.doc.row .where,
+		.doc.row.current .foot,
+		.doc.row .head .meta {
+			display: none;
+		}
+		.doc.row .sum,
+		.doc.row .found {
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+		}
 	}
 </style>
