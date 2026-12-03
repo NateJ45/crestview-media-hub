@@ -42,7 +42,7 @@ import {
 } from '#lib/email-templates.js';
 import { serviceTime, type ServiceName } from '#lib/team.js';
 import { INBOX_PATH, noticeLink } from '#lib/notices.js';
-import type { Service } from '#lib/rota-types.js';
+import { SERVICE_SLOT_KEYS, type Service } from '#lib/rota-types.js';
 
 export { EMAIL_KINDS, EMAIL_LABELS, isEmailKind, type EmailKind };
 
@@ -83,6 +83,12 @@ export async function emailCopyFor(db: D1Database, kind: EmailKind): Promise<Ema
 /** The next service row from today, or null when the rota copy has none ahead. */
 export async function nextRow(db: D1Database, today: string): Promise<Service | null> {
 	return (await servicesInRange(db, today, addDays(today, 120)))[0] ?? null;
+}
+
+/** Service jobs on a row that need someone (not a long dash), and how many have someone. */
+export function filledOn(row: Service): { filled: number; total: number } {
+	const slots = SERVICE_SLOT_KEYS.map((k) => (row.slots[k] ?? '').trim()).filter((v) => v !== '—');
+	return { filled: slots.filter(Boolean).length, total: slots.length };
 }
 
 export interface BuildInput {
@@ -145,7 +151,9 @@ export async function buildEmailFor(
 				name: i.person,
 				copy,
 				news: pinned.map((n) => ({ title: n.title, href: `${origin}/my/news#${n.slug}` })),
-				newsHref: `${origin}/my/news`
+				newsHref: `${origin}/my/news`,
+				filled: filledOn(i.row),
+				origin: origin || undefined
 			}),
 			noEmail: null
 		};
@@ -157,7 +165,8 @@ export async function buildEmailFor(
 			jobs: card.jobs,
 			links,
 			logo,
-			copy
+			copy,
+			origin: origin || undefined
 		});
 		return {
 			preview,
@@ -190,6 +199,7 @@ export async function buildEmailFor(
 				jobs: toCard(m.service, i.person, setup, lists, i.today).jobs
 			})),
 			myUrl: `${origin}/my`,
+			origin: origin || undefined,
 			viewUrl: i.viewInHub ? `${origin}${INBOX_PATH}` : undefined,
 			copy
 		}),
