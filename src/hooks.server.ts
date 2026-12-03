@@ -7,7 +7,13 @@ import { awayHubOn } from '#lib/away-dates.js';
 import { hubAway } from '#lib/server/away-store.js';
 import { isAuthPath } from 'better-auth/svelte-kit';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
-import { SLOW_MS, instrumentD1, serverTiming, withTiming } from '#lib/server/timing.js';
+import {
+	SLOW_MS,
+	instrumentD1,
+	serverTiming,
+	simulateD1Latency,
+	withTiming
+} from '#lib/server/timing.js';
 import { can } from '#lib/capabilities.js';
 import { isPreviewWrite, previewBack } from '#lib/home/preview.js';
 import { getAuth } from '#lib/server/auth-instance.js';
@@ -48,7 +54,7 @@ export const handle: Handle = ({ event, resolve }) =>
 					method: event.request.method,
 					ms,
 					queries: timing.queries,
-					dbMs: Math.round(timing.dbMs)
+					dbMs: Math.round(timing.dbWait)
 				})
 			);
 		return res;
@@ -79,6 +85,11 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	event.locals.text = null;
 	if (building) return resolve(event);
 	instrumentD1(env.DB);
+	// Measuring locally only: D1_SIM_MS in .dev.vars, and only for a localhost request.
+	const local = event.url.hostname === '127.0.0.1' || event.url.hostname === 'localhost';
+	simulateD1Latency(
+		local ? Number((env as unknown as Record<string, string | undefined>).D1_SIM_MS) || 0 : 0
+	);
 
 	// Away dates, hub first: readers of the rota copy join the hub's rows only while the Worker
 	// secret AWAY_HUB is exactly "on" (src/lib/server/away-store.ts).

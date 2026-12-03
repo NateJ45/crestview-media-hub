@@ -55,6 +55,8 @@ import { youthQueueFor } from './social-youth.js';
 import { alertKey } from '#lib/worship-watch.js';
 import { reasonInfo } from '#lib/thanks.js';
 import { signOffsWaiting, trainingRow } from './training-paths.js';
+import { noticeDetailFor } from './schedule-notices.js';
+import { teamsOfRoles } from '#lib/team-focus.js';
 
 export type { NoticeItem as ForYouItem } from '#lib/notices.js';
 export type { ForYouKind } from '#lib/notices.js';
@@ -197,12 +199,18 @@ const newSundays: ForYouSource = {
 	kind: 'service',
 	cap: 'team.enter',
 	async load(db, v) {
+		// A Creative-only reader (Creative, not AV, not a leader) gets the Creative words.
+		const teams = teamsOfRoles(v.roles);
+		const team =
+			teams.includes('creative') && !teams.includes('av') && !can(v.roles, 'rota.read')
+				? 'creative'
+				: 'av';
 		return (await stored(db, '*', 'service', v.today)).map((r) => ({
 			kind: 'service' as const,
 			key: `service:${r.id}`,
 			at: r.created_at,
 			title: r.title,
-			detail: r.detail,
+			detail: noticeDetailFor(r.detail, team),
 			href: '/my'
 		}));
 	}
@@ -458,7 +466,7 @@ const checkInDue: ForYouSource = {
 	}
 };
 
-/** No Training row, or one with every job blank: nobody knows what they can do yet. */
+/** No Training row, or one with every job (Photo and Video too) blank: nobody knows what they can do yet. */
 const trainingAsked: ForYouSource = {
 	kind: 'training',
 	cap: 'team.enter',
@@ -470,7 +478,12 @@ const trainingAsked: ForYouSource = {
 		const rows = await listTraining(db);
 		if (!rows.length) return [];
 		const row = trainingRow(rows, me);
-		if (row && [row.camera, row.sound, row.pro, row.stream].some((x) => x?.trim())) return [];
+		// Any job counts, Photo and Video included, so a Creative-only person is not asked.
+		if (
+			row &&
+			[row.camera, row.sound, row.pro, row.stream, row.photo, row.video].some((x) => x?.trim())
+		)
+			return [];
 		return [
 			{
 				kind: 'training',

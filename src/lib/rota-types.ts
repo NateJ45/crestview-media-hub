@@ -82,6 +82,8 @@ export interface Person {
 	prefs: Prefs;
 	until: string | null;
 	colour: string;
+	/** Roster S "Creative rota" (contract 1.10). Older scripts omit it: read missing as false. */
+	creativeRota?: boolean;
 }
 
 export interface Service {
@@ -216,7 +218,7 @@ export type Action =
 			action: 'setRosterField';
 			by: string;
 			name: string;
-			field: 'status' | 'until' | 'email' | 'services' | 'maxPerMonth';
+			field: 'status' | 'until' | 'email' | 'services' | 'maxPerMonth' | 'creativeRota';
 			value: string;
 			expected?: string;
 	  }

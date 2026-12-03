@@ -43,6 +43,7 @@ const PEOPLE_COLS = [
 	'pref_fav',
 	'until',
 	'colour',
+	'creative_rota',
 	'sort'
 ];
 
@@ -100,6 +101,7 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 				p.prefs?.fav ?? '',
 				p.until ?? null,
 				p.colour ?? '',
+				p.creativeRota ? 1 : 0,
 				i
 			])
 		)
@@ -281,7 +283,8 @@ function normPerson(p: Person) {
 		p.prefs?.notWith ?? '',
 		p.prefs?.fav ?? '',
 		p.until ?? null,
-		p.colour
+		p.colour,
+		p.creativeRota ? 1 : 0
 	].map((v) => v ?? '');
 }
 
@@ -320,17 +323,24 @@ function rowToService(r: ServiceRow, away: string[]): Service {
 async function withAway(db: D1Database, rows: ServiceRow[]): Promise<Service[]> {
 	if (!rows.length) return [];
 	const ids = rows.map((r) => r.id);
-	const { results } = await db
-		.prepare(
-			`SELECT service_id, person FROM away WHERE service_id IN (SELECT value FROM json_each(?))`
-		)
-		.bind(JSON.stringify(ids))
-		.all<{ service_id: string; person: string }>();
+	// The Sheet's away rows and the hub's away dates for the same dates, read together: one
+	// round trip of waiting, not two (docs/PERFORMANCE.md).
+	const dates = rows.map((r) => r.date).sort();
+	const [{ results }, live] = await Promise.all([
+		db
+			.prepare(
+				`SELECT service_id, person FROM away WHERE service_id IN (SELECT value FROM json_each(?))`
+			)
+			.bind(JSON.stringify(ids))
+			.all<{ service_id: string; person: string }>(),
+		hubAway.on ? liveAway(db, { from: dates[0], to: dates[dates.length - 1] }) : null
+	]);
 	const by = new Map<string, string[]>();
 	for (const a of results) by.set(a.service_id, [...(by.get(a.service_id) ?? []), a.person]);
 	return withHubAway(
 		db,
-		rows.map((r) => rowToService(r, by.get(r.id) ?? []))
+		rows.map((r) => rowToService(r, by.get(r.id) ?? [])),
+		live
 	);
 }
 
@@ -359,10 +369,14 @@ const holders = (s: Service) => SLOT_KEYS.map((k) => s.slots[k] ?? '').filter(Bo
  * every row a reader sees: someone away in either place is away. Off, the rows come back as
  * the Sheet has them. The sync's own comparisons (currentCopy) never pass through here.
  */
-async function withHubAway(db: D1Database, services: Service[]): Promise<Service[]> {
+async function withHubAway(
+	db: D1Database,
+	services: Service[],
+	known: Awaited<ReturnType<typeof liveAway>> | null = null
+): Promise<Service[]> {
 	if (!hubAway.on || !services.length) return services;
 	const dates = services.map((s) => s.date).sort();
-	const live = await liveAway(db, { from: dates[0], to: dates[dates.length - 1] });
+	const live = known ?? (await liveAway(db, { from: dates[0], to: dates[dates.length - 1] }));
 	if (!live.length) return services;
 	const extra = hubAwayByRow(
 		services.map((s) => ({ id: s.id, date: s.date, on: holders(s), away: s.away })),
@@ -482,6 +496,7 @@ interface PersonRow {
 	pref_fav: string;
 	until: string | null;
 	colour: string;
+	creative_rota?: number | null;
 }
 
 function rowToPerson(r: PersonRow): Person {
@@ -501,7 +516,9 @@ function rowToPerson(r: PersonRow): Person {
 			fav: r.pref_fav
 		},
 		until: r.until,
-		colour: r.colour
+		colour: r.colour,
+		// Only a true one is set, so a Sheet without column S round-trips unchanged.
+		...(r.creative_rota ? { creativeRota: true } : {})
 	};
 }
 
@@ -626,6 +643,27 @@ export async function ticksFor(
 		.bind(person, serviceId)
 		.all<{ step: string }>();
 	return results.map((r) => r.step);
+}
+
+/**
+ * One person's ticks on every service row dated `from` on, by service id: read beside their
+ * Sundays instead of after them (docs/PERFORMANCE.md).
+ */
+export async function ticksFrom(
+	db: D1Database,
+	person: string,
+	from: string
+): Promise<Map<string, string[]>> {
+	const { results } = await db
+		.prepare(
+			`SELECT service_id, step FROM checklist_ticks WHERE person = ? AND ticked = 1
+			 AND service_id IN (SELECT id FROM services WHERE date >= ?)`
+		)
+		.bind(person, from)
+		.all<{ service_id: string; step: string }>();
+	const by = new Map<string, string[]>();
+	for (const r of results) by.set(r.service_id, [...(by.get(r.service_id) ?? []), r.step]);
+	return by;
 }
 
 export async function setTick(

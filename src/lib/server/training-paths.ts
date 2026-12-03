@@ -24,6 +24,7 @@ import {
 import { createDocument, getBySlug, getPublished, isSlug, type Doc } from './documents.js';
 import { audit, listPeople, listTraining } from './db.js';
 import { getTrainingLinks } from './training-links.js';
+import { trainingRow } from '#lib/training-row.js';
 
 export const PATH_KIND = 'path';
 export const MAX_STEPS = 20;
@@ -237,12 +238,8 @@ export async function tickSelf(
 	return { ok: true, message: done ? 'Ticked. Well done.' : 'Tick taken off.' };
 }
 
-/** The Training tab row for a person: by full name first, then rota name (as the overview). */
-export function trainingRow(training: Training[], person: { rota: string; full: string }) {
-	return (
-		training.find((t) => t.name === person.full) ?? training.find((t) => t.name === person.rota)
-	);
-}
+/** The Training tab row for a person: full name first, then rota name (`#lib/training-row.ts`). */
+export { trainingRow };
 
 /**
  * Training tab name -> rota name, for linking a Training row to the person's profile. Uses

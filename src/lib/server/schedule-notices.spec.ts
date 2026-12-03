@@ -8,6 +8,9 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { forYou } from './for-you';
 import {
 	EVERYONE,
+	NEW_SERVICE_AV,
+	NEW_SERVICE_CREATIVE,
+	noticeDetailFor,
 	PERSON_CAP,
 	recordScheduleNotices,
 	RUN_CAP,
@@ -184,5 +187,37 @@ describe('storing', () => {
 			now: new Date().toISOString()
 		});
 		expect(others.items.filter((i) => i.kind === 'sunday')).toHaveLength(0);
+	});
+});
+
+describe('new service words per team', () => {
+	it('swaps only the AV open-jobs line, and only for a Creative-only reader', () => {
+		expect(noticeDetailFor(NEW_SERVICE_AV, 'av')).toBe(NEW_SERVICE_AV);
+		expect(noticeDetailFor(NEW_SERVICE_AV, 'creative')).toBe(NEW_SERVICE_CREATIVE);
+		expect(noticeDetailFor('Sun 6 Dec.', 'creative')).toBe('Sun 6 Dec.');
+	});
+
+	it('gives For you the Creative words for Creative, not AV or a leader', async () => {
+		const db = memoryD1();
+		await db
+			.prepare(
+				`INSERT INTO notifications (id, person, kind, date, title, detail, created_at)
+				 VALUES ('s1', '*', 'service', '2099-01-01', 'New special service', ?, '2026-12-01T00:00:00.000Z')`
+			)
+			.bind(NEW_SERVICE_AV)
+			.run();
+		const detail = async (roles: string[]) =>
+			(
+				await forYou(db, {
+					rota: 'Casey',
+					roles: roles as never,
+					today: TODAY,
+					now: new Date().toISOString()
+				})
+			).items.find((i) => i.kind === 'service')?.detail;
+		expect(await detail(['volunteer', 'creative:member'])).toBe(NEW_SERVICE_CREATIVE);
+		expect(await detail(['volunteer', 'av:member', 'creative:member'])).toBe(NEW_SERVICE_AV);
+		expect(await detail(['coordinator', 'creative:member'])).toBe(NEW_SERVICE_AV);
+		expect(await detail(['volunteer'])).toBe(NEW_SERVICE_AV);
 	});
 });

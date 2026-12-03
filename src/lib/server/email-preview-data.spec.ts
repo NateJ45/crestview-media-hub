@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { filledOn } from './email-preview-data';
+import fixture from '../../../fixtures/snapshot.json';
+import type { Snapshot } from '#lib/rota-types.js';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { upsertSnapshot } from './db';
+import { creativeCover, emailTeamOf, filledOn } from './email-preview-data';
 import type { Service } from '#lib/rota-types.js';
 
 const base = (slots: Record<string, string>): Service =>
@@ -31,5 +35,36 @@ describe('filledOn', () => {
 	});
 	it('ignores Photo and Video, which are optional', () => {
 		expect(filledOn(base({ photo: 'Sam', video: '' })).filled).toBe(0);
+	});
+});
+
+describe('creativeCover', () => {
+	it('counts Photo and Video on Sundays only, leaving out long dashes and old rows', () => {
+		const rows = [
+			base({ photo: 'Sam', video: '' }),
+			base({ photo: '', video: '—' }),
+			base({ tradSound: 'Pat' }),
+			{ ...base({ photo: 'Pat', video: 'Pat' }), special: true }
+		];
+		expect(creativeCover(rows)).toEqual({
+			photo: { filled: 1, total: 2 },
+			video: { filled: 0, total: 1 }
+		});
+	});
+});
+
+describe('emailTeamOf', () => {
+	it('is creative only for someone on Creative and not on AV', async () => {
+		const db = memoryD1();
+		const snap = structuredClone(fixture) as Snapshot;
+		const casey = snap.training.find((t) => t.name === 'Casey Example')!;
+		Object.assign(casey, { camera: '', sound: '', pro: '', stream: '', photo: 'Trained' });
+		for (const s of snap.services)
+			for (const [k, v] of Object.entries(s.slots))
+				if (v === 'Casey' && k !== 'photo') (s.slots as Record<string, string>)[k] = '';
+		await upsertSnapshot(db, snap);
+		expect(await emailTeamOf(db, 'Casey', '2026-12-01')).toBe('creative');
+		expect(await emailTeamOf(db, 'Sam', '2026-12-01')).toBe('av');
+		expect(await emailTeamOf(db, 'Nobody', '2026-12-01')).toBe('av');
 	});
 });

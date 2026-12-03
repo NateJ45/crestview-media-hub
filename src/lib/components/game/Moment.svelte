@@ -6,7 +6,8 @@
 	// summary card (the level, or the first badge, and a line counting the rest), all marked
 	// seen together. "Seen" is stored per person in D1 (the server derives the level and badges
 	// itself; this only says "I have seen them"). Under reduced motion it fades.
-	import { afterNavigate, invalidate } from '$app/navigation';
+	import { afterNavigate } from '$app/navigation';
+	import { xpRailStore } from '#lib/xp-rail.svelte.js';
 	import Icon from '../Icon.svelte';
 	import BadgeEmblem from './BadgeEmblem.svelte';
 	import LevelMark from './LevelMark.svelte';
@@ -57,7 +58,7 @@
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ seen: true })
 			});
-			await invalidate('rota:data');
+			xpRailStore.seen();
 		} catch {
 			// Not saved: it will show again next time, which is harmless.
 		}
