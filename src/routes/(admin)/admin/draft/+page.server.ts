@@ -7,7 +7,8 @@ import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { draftData } from '#lib/server/admin-data.js';
 import { editActions } from '#lib/server/admin-route.js';
-import { todayIso } from '#lib/server/db.js';
+import { addDays, servicesInRange, todayIso } from '#lib/server/db.js';
+import { draftRotaNews } from '#lib/server/draft-news.js';
 import { runApplyDraft, runFillDraft } from '#lib/server/draft-run.js';
 import { requireCan } from '#lib/server/guards.js';
 import { acceptPicks, draftHelper, rangeOf } from '#lib/server/rota-draft.js';
@@ -18,14 +19,19 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const weeks = rangeOf(url.searchParams.get('weeks'));
-	const [sheet, helper] = await Promise.all([
+	const today = todayIso();
+	const [sheet, helper, rows] = await Promise.all([
 		draftData(env.DB),
-		can(locals.roles, 'rota.draft') ? draftHelper(env.DB, todayIso(), weeks) : null
+		can(locals.roles, 'rota.draft') ? draftHelper(env.DB, today, weeks) : null,
+		// The Schedule's own rows, only so the copy can say how many jobs it would fill.
+		servicesInRange(env.DB, today, addDays(today, 400))
 	]);
 	return {
 		...sheet,
 		helper,
-		today: todayIso(),
+		schedule: rows.map(({ id, date, slots, away }) => ({ id, date, slots, away })),
+		today,
+		canNews: can(locals.roles, 'news.edit'),
 		canEdit: can(locals.roles, 'rota.edit'),
 		canRun: can(locals.roles, 'rota.draft') && can(locals.roles, 'rota.edit')
 	};
@@ -55,6 +61,15 @@ export const actions: Actions = {
 		return r.ok
 			? { run: 'apply', message: r.message }
 			: fail(r.status, { run: 'apply', message: r.message });
+	},
+	// After a copy: a DRAFT Team news item with generic words (never published or sent), the same
+	// path and capability as writing news at /admin/news. The page links to its editor.
+	newsDraft: async ({ locals, url }) => {
+		const { rota } = requireCan(locals, 'news.edit', url);
+		const r = await draftRotaNews(env.DB, rota);
+		return r.ok
+			? { run: 'news', slug: r.doc.slug, message: 'A draft is ready. Nothing has been sent.' }
+			: fail(400, { run: 'news', message: 'The news draft could not be made. Please try again.' });
 	},
 	// One `pick` field per suggestion accepted: "serviceId|slot|name".
 	accept: async ({ request, locals, url }) => {

@@ -8,7 +8,7 @@ import {
 	type DraftCell,
 	type SlotKey
 } from '#lib/rota-types.js';
-import { cellKey, isSheetTrainingJob, shown } from '#lib/admin-info.js';
+import { SLOT_INFO, cellKey, isSheetTrainingJob, shown } from '#lib/admin-info.js';
 import { hubSetDay, sheetAnswer } from './away-dates.js';
 import { hubAway } from './away-store.js';
 import { audit, getMeta, getService } from './db.js';
@@ -56,16 +56,69 @@ function asText(v: unknown): string | undefined {
 	return String(v);
 }
 
+/** "2 minutes ago", "3 hours ago", or '' when it is older than a day or unreadable. */
+export function agoWords(when: string, now: number): string {
+	const mins = Math.round((now - Date.parse(when)) / 60_000);
+	if (!Number.isFinite(mins) || mins < 0 || mins >= 24 * 60) return '';
+	if (mins < 1) return 'just now';
+	if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'} ago`;
+	const hours = Math.round(mins / 60);
+	return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+}
+
+/**
+ * Who changed a Schedule job, from the Sheet's own Schedule changes log as the rota copy has
+ * it: the newest entry for that Sunday and job whose "now" is what the Sheet holds. Read only,
+ * and null whenever the log has not caught up, so the message falls back to "Someone".
+ */
+export function whoChanged(
+	log: Record<string, string>[],
+	date: string,
+	slot: SlotKey,
+	current: string,
+	now = Date.now()
+): { by: string; ago: string } | null {
+	const job = `${SLOT_INFO[slot].service} ${SLOT_INFO[slot].job}`;
+	const hit = log.find((e) => e.date === date && e.job === job && (e.now ?? '') === current);
+	const by = (hit?.by ?? '').replace(/\s*\(.*\)\s*$/, '').trim();
+	if (!hit || !by) return null;
+	return { by, ago: agoWords(hit.when ?? '', now) };
+}
+
+async function staleWho(
+	db: D1Database,
+	action: Action,
+	current: string | undefined
+): Promise<{ by: string; ago: string } | null> {
+	if (action.action !== 'setSlot' || current === undefined) return null;
+	try {
+		const row = await getService(db, action.id);
+		if (!row) return null;
+		const { results } = await db
+			.prepare(`SELECT data FROM logs WHERE kind = 'changes' ORDER BY pos LIMIT 30`)
+			.all<{ data: string }>();
+		const log = results.map((r) => JSON.parse(r.data) as Record<string, string>);
+		return whoChanged(log, row.date, action.slot, current);
+	} catch {
+		return null;
+	}
+}
+
 function refusal(
 	reason: string,
 	current: string | undefined,
 	fallback: string | undefined,
-	kind: EditKind
+	kind: EditKind,
+	who: { by: string; ago: string } | null = null
 ): string {
 	const now = kind === 'slot' || kind === 'draft' ? shown(current ?? '') : current || 'blank';
 	switch (reason) {
 		case 'stale':
-			return `Someone changed this while you were choosing. It now says "${now}". Your choice is still showing: save it again to replace theirs, or use theirs.`;
+			return `${
+				who
+					? `${who.by} changed this${who.ago ? ` ${who.ago}` : ''}.`
+					: 'Someone changed this while you were choosing.'
+			} It now says "${now}". Your choice is still showing: save it again to replace theirs, or use theirs.`;
 		case 'invalid':
 			return 'The Sheet does not allow that value here. Pick one from the list.';
 		case 'forbidden':
@@ -203,6 +256,7 @@ export async function runEdit(
 		return { ok: true, key, value };
 	}
 	const current = asText(res.current);
+	const who = res.reason === 'stale' ? await staleWho(deps.db, action, current) : null;
 	await audit(deps.db, by, `${action.action}:refused`, { key, value, reason: res.reason });
 	return {
 		ok: false,
@@ -210,7 +264,7 @@ export async function runEdit(
 		key,
 		value,
 		message:
-			refusal(res.reason, current, res.message, kind) +
+			refusal(res.reason, current, res.message, kind, who) +
 			(hubIds ? ' It is kept in the hub and listed on the Away check.' : ''),
 		current
 	};

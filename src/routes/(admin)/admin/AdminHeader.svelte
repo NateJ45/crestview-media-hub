@@ -6,6 +6,7 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { PageHeader, Tabs } from '#lib/components/ui/index.js';
+	import type { Action, MenuItem } from '#lib/components/ui/action.js';
 	import { adminGroupOf, adminGroupsFor, currentAdminPage } from './nav.js';
 
 	let {
@@ -15,7 +16,9 @@
 		back,
 		hideTabs = false,
 		meta: metaExtra,
-		actions
+		actions,
+		primary,
+		menu
 	}: {
 		/** One short line of state under the title. */
 		status?: string;
@@ -30,6 +33,10 @@
 		lede?: string;
 		meta?: Snippet;
 		actions?: Snippet;
+		/** The page's one job (PageHeader): docked by the thumb on a phone, filled from 640px. */
+		primary?: Action;
+		/** Everything else, behind "More" (PageHeader). */
+		menu?: MenuItem[];
 	} = $props();
 
 	const current = $derived(currentAdminPage(page.url.pathname));
@@ -52,6 +59,8 @@
 	{status}
 	{back}
 	{actions}
+	{primary}
+	{menu}
 	meta={metaExtra}
 />
 {#if tabs.length > 1 && !hideTabs}

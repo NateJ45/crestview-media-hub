@@ -3,7 +3,7 @@
 	// search and a job filter in the toolbar (phone cards list only the jobs someone is on). A row opens that person's page. Status chips use one fixed status
 	// style (TrainingChip); the job colour stays in the column header.
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
-	import { DataTable, EmptyState, Field, Toolbar, TrainingChip } from '#lib/components/ui/index.js';
+	import { DataTable, EmptyState, FilterBar, TrainingChip } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import PeopleList from '#lib/components/admin/PeopleList.svelte';
@@ -23,14 +23,24 @@
 				(!can || level(p, can as (typeof TRAINING_JOBS)[number]) !== 'none')
 		)
 	);
-	const jobOptions = [
-		{ value: '', label: 'Every job' },
-		// The label is hidden in the toolbar, so each option says what it filters on.
-		...TRAINING_JOBS.map((j) => ({
-			value: j,
-			label: `${TRAINING_INFO[j].job}, trained or learning`
-		}))
-	];
+	const jobOptions = TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }));
+	// What is in force, as removable chips under the toolbar (with Clear and the result count).
+	const applied = $derived([
+		...(can
+			? [
+					{
+						key: 'job',
+						label: `${TRAINING_INFO[can as (typeof TRAINING_JOBS)[number]].job}, trained or learning`,
+						onremove: () => (can = '')
+					}
+				]
+			: []),
+		...(q.trim() ? [{ key: 'q', label: `Name: ${q.trim()}`, onremove: () => (q = '') }] : [])
+	]);
+	const clearAll = () => {
+		can = '';
+		q = '';
+	};
 	const cell = (p: Person, job: (typeof TRAINING_JOBS)[number]) =>
 		p.jobs.find((j) => j.job === job);
 	const level = (p: Person, job: (typeof TRAINING_JOBS)[number]) => {
@@ -84,36 +94,33 @@
 </AdminHeader>
 
 <div class="stack">
-	<!-- One row from 640px: who (Everyone, Under 18s), the search, the job filter. -->
-	<Toolbar tour="list-tools" label="Find someone" active={can ? 1 : 0}>
-		{#snippet start()}
+	<!-- One row: who (Everyone, Under 18s), the search, the job filter; what is in force is a chip under it. -->
+	<FilterBar
+		tour="list-tools"
+		label="Find someone"
+		searchLabel="Find someone"
+		placeholder="Find someone"
+		bind:q
+		filters={[
+			{
+				key: 'job',
+				label: 'Trained or learning on',
+				any: 'Every job',
+				value: can,
+				onpick: (v) => (can = v),
+				options: jobOptions
+			}
+		]}
+		{applied}
+		onclear={clearAll}
+		count={applied.length ? `${shown.length} of ${data.people.length} people` : undefined}
+	>
+		{#snippet lead()}
 			{#if data.under18 !== null}
 				<PeopleChips on="everyone" count={data.under18} />
 			{/if}
 		{/snippet}
-		{#snippet search()}
-			<Field
-				id="people-q"
-				label="Find someone"
-				hideLabel
-				type="search"
-				icon="search"
-				placeholder="Find someone"
-				autocomplete="off"
-				bind:value={q}
-			/>
-		{/snippet}
-		{#snippet end()}
-			<Field
-				id="people-job"
-				label="Trained or learning on"
-				hideLabel
-				type="select"
-				options={jobOptions}
-				bind:value={can}
-			/>
-		{/snippet}
-	</Toolbar>
+	</FilterBar>
 
 	<PeopleList rows={phoneRows}>
 		{#snippet empty()}Try another name, or choose Every job.{/snippet}

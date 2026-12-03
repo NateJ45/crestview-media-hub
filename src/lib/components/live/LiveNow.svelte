@@ -9,6 +9,8 @@
 	import Button from '../ui/Button.svelte';
 	import Chip from '../ui/Chip.svelte';
 	import StatusLamp from '../ui/StatusLamp.svelte';
+	import StatusChip from '../ui/StatusChip.svelte';
+	import SettingRow from '../ui/SettingRow.svelte';
 	import Sheet from '../ui/Sheet.svelte';
 	import BigCue from './BigCue.svelte';
 	import BoothDim from './BoothDim.svelte';
@@ -58,6 +60,9 @@
 	const followers = $derived(stations.filter((x) => x.following).length);
 	let confirmTake = $state(false);
 	let big = $state(false);
+	/** The caller's "Run options" sheet (below 1024px). */
+	let options = $state(false);
+	const wakeWord = $derived(lr.wake === 'on' ? 'Screen stays on' : 'Screen may sleep');
 
 	async function take() {
 		await lr.call('takeover', { expected: run.caller });
@@ -79,33 +84,51 @@
 			</p>
 		</div>
 		<div class="opts">
-			<span class="flag wake">
-				<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
-				{lr.wake === 'on' ? 'Screen stays on' : 'Screen may sleep'}
-			</span>
-			<BoothDim {lr} />
-			{#if jobs.length}
-				<Chip label="Big cue" icon="megaphone" onclick={() => (big = true)} />
-			{/if}
 			{#if run.youAreCaller}
-				<Chip
-					label="One-tap Go"
-					icon="bolt"
-					selected={lr.single}
-					onclick={() => lr.setPref('single', !lr.single)}
-				/>
+				<!-- The caller (wave 2.5). From 1024px the options sit in the bar; below it one "Run
+				     options" button opens them as rows, so the bar keeps to one line on a phone. -->
+				<div class="wide">
+					<span class="flag wake">
+						<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
+						{wakeWord}
+					</span>
+					<BoothDim {lr} />
+					{#if jobs.length}
+						<Chip label="Big cue" icon="megaphone" onclick={() => (big = true)} />
+					{/if}
+					<Chip
+						label="One-tap Go"
+						icon="bolt"
+						selected={lr.single}
+						onclick={() => lr.setPref('single', !lr.single)}
+					/>
+				</div>
+				<div class="narrow">
+					<Button variant="secondary" size="sm" icon="sliders" onclick={() => (options = true)}>
+						Run options
+					</Button>
+				</div>
 			{:else}
+				<!-- A follower (wave 2.2). -->
+				<span class="flag wake">
+					<Icon name={lr.wake === 'on' ? 'sun' : 'clock'} size={16} stroke={2.4} />
+					{wakeWord}
+				</span>
+				<BoothDim {lr} />
+				{#if jobs.length}
+					<Chip label="Big cue" icon="megaphone" onclick={() => (big = true)} />
+				{/if}
 				<Chip
 					label="Buzz on change"
 					icon="phone"
 					selected={lr.haptic}
 					onclick={() => lr.setPref('haptic', !lr.haptic)}
 				/>
-			{/if}
-			{#if lr.state.canCall && !run.youAreCaller}
-				<Button variant="secondary" icon="hand" onclick={() => (confirmTake = true)}>
-					Take over
-				</Button>
+				{#if lr.state.canCall}
+					<Button variant="secondary" icon="hand" onclick={() => (confirmTake = true)}>
+						Take over
+					</Button>
+				{/if}
 			{/if}
 			<LiveEnd {lr} />
 		</div>
@@ -253,7 +276,62 @@
 
 <BigCue {lr} {jobs} bind:open={big} />
 
-<Sheet bind:open={confirmTake} title="Take over the call?">
+{#if run.youAreCaller}
+	<Sheet bind:open={options} title="Run options" closeLabel="Done">
+		<div class="rows">
+			<SettingRow
+				inline
+				label="Screen"
+				hint={lr.wake === 'on'
+					? 'It stays awake while this page is in front.'
+					: 'This phone may let the screen sleep.'}
+			>
+				<StatusChip
+					tone="neutral"
+					icon={lr.wake === 'on' ? 'sun' : 'clock'}
+					label={lr.wake === 'on' ? 'Stays on' : 'May sleep'}
+				/>
+			</SettingRow>
+			<SettingRow inline label="Booth dim" hint="Darker screen for a dark booth.">
+				<Chip
+					label={lr.dim ? 'On' : 'Off'}
+					icon="bulb"
+					selected={lr.dim}
+					onclick={() => lr.setPref('dim', !lr.dim)}
+				/>
+			</SettingRow>
+			<SettingRow
+				inline
+				label="One-tap Go"
+				hint="Go without a Standby first. Ending the service still asks."
+			>
+				<Chip
+					label={lr.single ? 'On' : 'Off'}
+					icon="bolt"
+					selected={lr.single}
+					onclick={() => lr.setPref('single', !lr.single)}
+				/>
+			</SettingRow>
+			{#if jobs.length}
+				<SettingRow inline label="Big cue" hint="Your cue in large type, across the screen.">
+					<Button
+						variant="secondary"
+						size="sm"
+						icon="megaphone"
+						onclick={() => {
+							options = false;
+							big = true;
+						}}
+					>
+						Open
+					</Button>
+				</SettingRow>
+			{/if}
+		</div>
+	</Sheet>
+{/if}
+
+<Sheet bind:open={confirmTake} title="Take over the call?" width="narrow">
 	<p>
 		{run.caller} is calling the {run.service} service. If you take over, your Go moves everyone's screens
 		and theirs stops working. It is noted.
@@ -341,6 +419,28 @@
 			justify-content: flex-end;
 			padding: var(--s-2) var(--s-3);
 		}
+	}
+	/* The caller's options: in the bar from 1024px, behind "Run options" below it. */
+	.wide {
+		display: none;
+	}
+	.narrow {
+		display: flex;
+	}
+	@media (min-width: 1024px) {
+		.wide {
+			display: contents;
+		}
+		.narrow {
+			display: none;
+		}
+	}
+	/* Rows in the sheet: the sheet pads, a hairline divides. */
+	.rows {
+		--card-pad: 0;
+	}
+	.rows > :global(* + *) {
+		border-top: 1px solid var(--ln);
 	}
 	.flag {
 		display: inline-flex;
