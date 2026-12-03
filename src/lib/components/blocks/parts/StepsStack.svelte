@@ -373,6 +373,7 @@
 	}
 	.facts .pill {
 		align-items: flex-start;
+		padding-block: var(--s-3);
 		border-radius: var(--r-lg);
 		line-height: var(--lh-head);
 		min-width: 0;

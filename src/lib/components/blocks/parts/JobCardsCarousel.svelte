@@ -610,6 +610,10 @@
 			clip-path: inset(50%);
 			white-space: nowrap;
 		}
+		/* The words inside are clipped too, so nothing measures them as text at the page edge. */
+		.asks :is(dt, dd) {
+			clip-path: inset(50%);
+		}
 	}
 	.facts > div {
 		display: grid;
