@@ -2,6 +2,7 @@
 	// Edit one job's learning path: a short intro in the shared editor, then the steps in order.
 	// Save keeps a draft (with "What did you change?"); Publish shows it to volunteers.
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { expand } from '#lib/motion.js';
 	import { tick } from 'svelte';
 	import { Button, Card, Field } from '#lib/components/ui/index.js';
 	import HiddenFields from '#lib/components/admin/HiddenFields.svelte';
@@ -198,7 +199,7 @@
 			</div>
 
 			{#if showPreview}
-				<div class="s-12" bind:this={previewEl}>
+				<div class="s-12" bind:this={previewEl} transition:expand>
 					<Card title="Preview: what volunteers will see once published">
 						<h2 class="pv-title">{data.doc.title}</h2>
 						<BlockBody doc={data.preview} pageKey={`path-${data.job}`} />

@@ -77,6 +77,9 @@
 	.wrap :global(tbody tr:last-child td) {
 		border-bottom: 0;
 	}
+	.wrap :global(tbody td) {
+		transition: background-color var(--dur-1) var(--press);
+	}
 	.wrap :global(tbody tr:hover td) {
 		background: color-mix(in srgb, var(--sf2) 50%, transparent);
 	}

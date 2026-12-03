@@ -4,6 +4,7 @@
 	// a public page may show (ready library pictures, with the hub's own approved photos the
 	// page already uses), plus "No picture". Stores `media:<id>`, or null for the drawn panel.
 	import { Button } from '#lib/components/ui/index.js';
+	import { rise } from '#lib/motion.js';
 	import MediaChoiceSheet from '#lib/components/content/MediaChoiceSheet.svelte';
 	import type { PhotoChoice } from './+page.server.js';
 
@@ -47,7 +48,7 @@
 		{/if}
 	</div>
 	<Button type="button" variant="secondary" onclick={() => (open = true)}>Choose a picture</Button>
-	{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
+	{#if error}<p class="err" id="{id}-err" in:rise={{ duration: 160, y: 4 }}>{error}</p>{/if}
 </div>
 
 <MediaChoiceSheet

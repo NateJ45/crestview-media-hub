@@ -91,6 +91,7 @@
 		background: var(--sky);
 		transform-origin: bottom;
 		animation: rise var(--dur-3) var(--ease-out) both;
+		transition: height var(--dur-move) var(--ease-out);
 		animation-delay: calc(var(--i, 0) * 30ms);
 	}
 	/* Still open shows as stripes on the empty part too, so it never leans on amber alone. */
@@ -141,6 +142,7 @@
 	@media (prefers-reduced-motion: reduce) {
 		.fill {
 			animation: none;
+			transition: none;
 		}
 		.cell {
 			transition: none;

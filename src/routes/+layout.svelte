@@ -1,10 +1,11 @@
 <script lang="ts">
 	import '../app.css';
-	import { onNavigate } from '$app/navigation';
+	import { beforeNavigate, onNavigate } from '$app/navigation';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
 	import { morphsTo, navKind, prefersReducedMotion, publicVt } from '#lib/motion.js';
+	import { startImageFade } from '#lib/image-fade.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
 	import type { LayoutProps } from './$types';
@@ -16,6 +17,9 @@
 		syncThemeFromCookie();
 		syncTextSizeFromCookie();
 	});
+
+	// Pictures fade in as they finish loading (#lib/image-fade.ts, app.css).
+	$effect(() => startImageFade());
 
 	// Page changes: a View Transition (DESIGN.md "Motion"). The sidebar, phone header and tab
 	// bar are named in their components so they hold still while the page slides and fades.
@@ -147,6 +151,19 @@
 				delete root.dataset.vt;
 			});
 		});
+	});
+
+	// Smooth scrolling is for jumps inside a page (app.css). A change of page, or of its query,
+	// resets the scroll at once: hold smooth scrolling off until that has happened.
+	beforeNavigate((navigation) => {
+		const from = navigation.from?.url;
+		const to = navigation.to?.url;
+		if (from && to && from.pathname === to.pathname && from.search === to.search) return;
+		const root = document.documentElement;
+		root.dataset.navigating = '';
+		void navigation.complete
+			.catch(() => {})
+			.finally(() => requestAnimationFrame(() => delete root.dataset.navigating));
 	});
 </script>
 

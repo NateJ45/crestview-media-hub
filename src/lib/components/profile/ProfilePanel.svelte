@@ -23,7 +23,6 @@
 <div class="head">
 	<Avatar name={person.name} face={faceFor(person.rota)} size={96} />
 	<div class="who">
-		{#if person.pronouns}<p class="sub">{person.pronouns}</p>{/if}
 		{#if person.name !== person.rota}<p class="sub">{person.rota} on the rota</p>{/if}
 		{#if person.tags.length}
 			<p class="tags">

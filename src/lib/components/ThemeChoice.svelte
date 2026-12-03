@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import Segmented from './ui/Segmented.svelte';
 	import { parseTheme, setTheme, type ThemeChoiceValue } from '#lib/theme.js';
+	import { softSwap } from '#lib/motion.js';
 
 	let {
 		compact = false,
@@ -47,7 +48,7 @@
 		bind:value
 		name="theme"
 		legend="Appearance"
-		onchange={(v) => setTheme(v as ThemeChoiceValue)}
+		onchange={(v) => softSwap(() => setTheme(v as ThemeChoiceValue))}
 	/>
 	{#if !js}
 		<button type="submit" class="apply">Apply</button>
