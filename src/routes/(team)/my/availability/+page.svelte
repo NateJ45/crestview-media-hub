@@ -1,19 +1,23 @@
 <script lang="ts">
 	// The availability picker: twelve Sundays as tiles filling the width; tap one to say you
-	// can't. A day you already have a job on points to "I can't make it" instead. Saved through
-	// the check-in (so it is read only while that is switched off), never kept in the hub.
+	// can't. A day you already have a job on points to "I can't make it" instead. With AWAY_HUB
+	// off it saves through the check-in (read only while that is switched off), never kept in the
+	// hub; with it on, AwayHub saves to the hub first (README "Away dates in the hub").
 	import { untrack } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { AutoGrid, Button, Card, Field, PageHeader } from '#lib/components/ui/index.js';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import AvailabilityTile from '#lib/components/team/AvailabilityTile.svelte';
-	import ChoiceGroup from '../ChoiceGroup.svelte';
+	import AwayHub from '#lib/components/team/AwayHub.svelte';
+	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	let picked = $state<string[]>([]);
+	// Tiles changed in AwayHub and not saved yet (hub on).
+	let changed = $state(0);
 	// Sent and waiting for the Sheet's copy to come back: shown as sent, never stored here.
 	let waiting = $state<string[]>([]);
 	let often = $state(untrack(() => data.defaults.often));
@@ -26,11 +30,13 @@
 		list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 	const away = $derived(data.tiles.filter((t) => t.state === 'away').length);
 	const status = $derived(
-		picked.length
-			? `${picked.length} marked "Can't do", not sent yet.`
-			: away
-				? `${away} already marked away on the rota.`
-				: 'Nothing marked away in these weeks.'
+		changed
+			? `${changed} changed, not saved yet.`
+			: picked.length
+				? `${picked.length} marked "Can't do", not sent yet.`
+				: away
+					? `${away} already marked away on the rota.`
+					: 'Nothing marked away in these weeks.'
 	);
 
 	function after(r: { type: string; data?: Record<string, unknown> }) {
@@ -56,129 +62,133 @@
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
 
-	{#if !data.on}
-		<Card tone="warn" label="Saving is switched off">
-			<p class="cluster">
-				<Icon name="alert" size={20} />
-				<span>
-					Saving from this page isn't switched on yet, so it only shows what the rota has. Use the
-					check-in form the coordinators send, or mark a single Sunday in
-					<a href="/my/details#away">My details</a>.
-				</span>
-			</p>
-		</Card>
-	{/if}
-
-	<form
-		class="stack"
-		method="POST"
-		use:busyEnhance={{ busy: (b) => (busy = b), reset: false, toast: true, after }}
-	>
-		<AutoGrid as="ul" min="9.5rem" label="The next Sundays" tour="away-tiles">
-			{#each data.tiles as t (t.date)}
-				{@const marked = picked.includes(t.date)}
-				{@const sent = t.state === 'free' && waiting.includes(t.date)}
-				<li>
-					<AvailabilityTile
-						tile={t}
-						on={data.on}
-						{marked}
-						{sent}
-						never={!!t.week && never.includes(t.week)}
-						ontoggle={() => (picked = toggle(picked, t.date))}
-					/>
-				</li>
-			{/each}
-		</AutoGrid>
-
-		<div class="dash">
-			<Card tour="how-often" class="s-6 m-12" title="How often I'd like to serve" sem="dates">
-				{#if data.on}
-					<ChoiceGroup
-						legend="How often"
-						hint={[
-							data.maxPerMonth ? `The rota says up to ${data.maxPerMonth} a month.` : '',
-							often ? '' : 'Pick one before sending.'
-						]
-							.filter(Boolean)
-							.join(' ')}
-					>
-						{#each data.often as o (o.value)}
-							<ChoiceChip
-								type="radio"
-								name="often"
-								value={String(o.value)}
-								label={o.label}
-								checked={often === String(o.value)}
-								onchange={() => (often = String(o.value))}
-							/>
-						{/each}
-					</ChoiceGroup>
-				{:else}
-					<p>
-						{data.maxPerMonth
-							? `Up to ${data.maxPerMonth} a month, on the rota now.`
-							: 'No number on the rota yet.'}
-					</p>
-				{/if}
-			</Card>
-			<Card tour="never-weeks" class="s-6 m-12" title="Never these weeks" sem="dates">
-				{#if data.on}
-					<ChoiceGroup legend="Never on these Sundays of the month">
-						{#each data.neverWeeks as w (w)}
-							<ChoiceChip
-								type="checkbox"
-								name="never"
-								value={w}
-								label="{w} Sunday"
-								checked={never.includes(w)}
-								onchange={() => (never = toggle(never, w))}
-							/>
-						{/each}
-					</ChoiceGroup>
-				{:else}
-					<p>
-						{data.never.length
-							? `Not on the ${data.never.join(' or ')} Sunday of a month.`
-							: 'No weeks ruled out.'}
-					</p>
-				{/if}
-			</Card>
-		</div>
-
-		{#if data.on}
-			<Card tour="away-send" label="Send it">
-				<AutoGrid min="14rem" gap="var(--s-4)" align="end">
-					<Field
-						type="select"
-						label="Which service can you help at?"
-						id="av-services"
-						name="services"
-						options={[
-							{ value: '', label: 'Choose one' },
-							...data.servicesChoices.map((v) => ({ value: v, label: serviceWords(v) }))
-						]}
-						bind:value={services}
-					/>
-					<Field
-						type="select"
-						label="Best way to reach you"
-						id="av-contact"
-						name="contact"
-						options={[
-							{ value: '', label: 'Choose one' },
-							...data.contactChoices.map((v) => ({ value: v, label: v }))
-						]}
-						bind:value={contact}
-					/>
-					<Button type="submit" size="lg" icon="check" {busy}>Send to the rota</Button>
-				</AutoGrid>
-				{#if form && 'input' in form}<p class="note-bad" role="alert">{form.message}</p>{/if}
-				<p class="fine">
-					This is the team check-in. Taking an away day back is done in
-					<a href="/my/details#away">My details</a>.
+	{#if data.hub}
+		<AwayHub {data} {form} bind:changed />
+	{:else}
+		{#if !data.on}
+			<Card tone="warn" label="Saving is switched off">
+				<p class="cluster">
+					<Icon name="alert" size={20} />
+					<span>
+						Saving from this page isn't switched on yet, so it only shows what the rota has. Use the
+						check-in form the coordinators send, or mark a single Sunday in
+						<a href="/my/details#away">My details</a>.
+					</span>
 				</p>
 			</Card>
 		{/if}
-	</form>
+
+		<form
+			class="stack"
+			method="POST"
+			use:busyEnhance={{ busy: (b) => (busy = b), reset: false, toast: true, after }}
+		>
+			<AutoGrid as="ul" min="9.5rem" label="The next Sundays" tour="away-tiles">
+				{#each data.tiles as t (t.date)}
+					{@const marked = picked.includes(t.date)}
+					{@const sent = t.state === 'free' && waiting.includes(t.date)}
+					<li>
+						<AvailabilityTile
+							tile={t}
+							on={data.on}
+							{marked}
+							{sent}
+							never={!!t.week && never.includes(t.week)}
+							ontoggle={() => (picked = toggle(picked, t.date))}
+						/>
+					</li>
+				{/each}
+			</AutoGrid>
+
+			<div class="dash">
+				<Card tour="how-often" class="s-6 m-12" title="How often I'd like to serve" sem="dates">
+					{#if data.on}
+						<ChoiceGroup
+							legend="How often"
+							hint={[
+								data.maxPerMonth ? `The rota says up to ${data.maxPerMonth} a month.` : '',
+								often ? '' : 'Pick one before sending.'
+							]
+								.filter(Boolean)
+								.join(' ')}
+						>
+							{#each data.often as o (o.value)}
+								<ChoiceChip
+									type="radio"
+									name="often"
+									value={String(o.value)}
+									label={o.label}
+									checked={often === String(o.value)}
+									onchange={() => (often = String(o.value))}
+								/>
+							{/each}
+						</ChoiceGroup>
+					{:else}
+						<p>
+							{data.maxPerMonth
+								? `Up to ${data.maxPerMonth} a month, on the rota now.`
+								: 'No number on the rota yet.'}
+						</p>
+					{/if}
+				</Card>
+				<Card tour="never-weeks" class="s-6 m-12" title="Never these weeks" sem="dates">
+					{#if data.on}
+						<ChoiceGroup legend="Never on these Sundays of the month">
+							{#each data.neverWeeks as w (w)}
+								<ChoiceChip
+									type="checkbox"
+									name="never"
+									value={w}
+									label="{w} Sunday"
+									checked={never.includes(w)}
+									onchange={() => (never = toggle(never, w))}
+								/>
+							{/each}
+						</ChoiceGroup>
+					{:else}
+						<p>
+							{data.never.length
+								? `Not on the ${data.never.join(' or ')} Sunday of a month.`
+								: 'No weeks ruled out.'}
+						</p>
+					{/if}
+				</Card>
+			</div>
+
+			{#if data.on}
+				<Card tour="away-send" label="Send it">
+					<AutoGrid min="14rem" gap="var(--s-4)" align="end">
+						<Field
+							type="select"
+							label="Which service can you help at?"
+							id="av-services"
+							name="services"
+							options={[
+								{ value: '', label: 'Choose one' },
+								...data.servicesChoices.map((v) => ({ value: v, label: serviceWords(v) }))
+							]}
+							bind:value={services}
+						/>
+						<Field
+							type="select"
+							label="Best way to reach you"
+							id="av-contact"
+							name="contact"
+							options={[
+								{ value: '', label: 'Choose one' },
+								...data.contactChoices.map((v) => ({ value: v, label: v }))
+							]}
+							bind:value={contact}
+						/>
+						<Button type="submit" size="lg" icon="check" {busy}>Send to the rota</Button>
+					</AutoGrid>
+					{#if form && 'input' in form}<p class="note-bad" role="alert">{form.message}</p>{/if}
+					<p class="fine">
+						This is the team check-in. Taking an away day back is done in
+						<a href="/my/details#away">My details</a>.
+					</p>
+				</Card>
+			{/if}
+		</form>
+	{/if}
 </div>

@@ -43,6 +43,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'Pick a name for any job and press Save. It goes straight into the rota Sheet.'
 	},
 	{
+		// Only while AWAY_HUB is on (404 otherwise); reached from "Needs you" and the Schedule.
+		href: '/admin/away',
+		cap: 'rota.read',
+		icon: 'calendar',
+		label: 'Away check',
+		title: 'Away check',
+		lede: 'Where the hub and the rota Sheet disagree about who is away. Nothing changes on its own.'
+	},
+	{
 		href: '/admin/roster',
 		cap: 'rota.read',
 		icon: 'team',
@@ -475,7 +484,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/worship' },
 			{ href: '/admin/shoots' },
 			{ href: '/admin/meetings' }
-		]
+		],
+		// The Away check (AWAY_HUB on): reached from "Needs you", not a sixth tab.
+		also: ['/admin/away']
 	},
 	{
 		key: 'people',

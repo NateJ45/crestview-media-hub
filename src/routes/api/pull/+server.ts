@@ -12,6 +12,8 @@ import { maybeSweepAdults } from '#lib/server/minors.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { queuePush } from '#lib/server/push-run.js';
 import { arrivalsOn } from '#lib/arrivals.js';
+import { awayHubOn } from '#lib/away-dates.js';
+import { maybeCheckAway } from '#lib/server/away-dates.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
@@ -34,6 +36,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Monday morning only: yesterday's Sunday recap, once (never throws).
 		waitUntil(maybeGenerateRecap(env.DB));
 		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
+		// Away dates, hub first (AWAY_HUB on): once a day, count where the hub and the Sheet
+		// differ. Changes nothing on either side, never throws.
+		waitUntil(maybeCheckAway(env.DB, awayHubOn(env)));
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();

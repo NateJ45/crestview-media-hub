@@ -724,6 +724,19 @@ export const adminTours: Tour[] = [
 		]
 	),
 	tour(
+		'admin-away',
+		'Away check',
+		'rota.read',
+		['/admin/away'],
+		[
+			at(null, 'Hub and Sheet', 'Where the hub and the rota Sheet disagree about who is away.'),
+			at(null, 'Nothing moves alone', 'Each button settles one row. Nothing is changed for you.'),
+			at(null, 'Only in the hub', 'Send it to the Sheet again, or end a single day in the hub.'),
+			at(null, 'Only in the Sheet', 'Copy it into the hub. The first time, copy them all at once.'),
+			at(null, 'Checked nightly', 'Needs you shows how many differ, from the last nightly check.')
+		]
+	),
+	tour(
 		'admin-search',
 		'Search misses',
 		'search.manage',

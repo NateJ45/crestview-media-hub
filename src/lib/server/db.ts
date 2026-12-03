@@ -21,6 +21,8 @@ import {
 	type Snapshot,
 	type Training
 } from '#lib/rota-types.js';
+import { hubAwayByRow } from '#lib/away-dates.js';
+import { hubAway, liveAway } from './away-store.js';
 import { mergeChecklists, publishedChecklists, sheetChecklists } from './checklist-docs.js';
 
 const SLOT_COLS = SLOT_KEYS.map((k) => SLOT_COLUMNS[k]);
@@ -326,7 +328,68 @@ async function withAway(db: D1Database, rows: ServiceRow[]): Promise<Service[]> 
 		.all<{ service_id: string; person: string }>();
 	const by = new Map<string, string[]>();
 	for (const a of results) by.set(a.service_id, [...(by.get(a.service_id) ?? []), a.person]);
-	return rows.map((r) => rowToService(r, by.get(r.id) ?? []));
+	return withHubAway(
+		db,
+		rows.map((r) => rowToService(r, by.get(r.id) ?? []))
+	);
+}
+
+/**
+ * The Sheet's own Away column for these rows, never joined with the hub's away dates: what a
+ * hub save compares with to decide what the Sheet still needs to hear.
+ */
+export async function sheetAwayOf(db: D1Database, ids: string[]): Promise<Map<string, string[]>> {
+	const by = new Map<string, string[]>();
+	if (!ids.length) return by;
+	const { results } = await db
+		.prepare(
+			`SELECT service_id, person FROM away WHERE service_id IN (SELECT value FROM json_each(?))`
+		)
+		.bind(JSON.stringify(ids))
+		.all<{ service_id: string; person: string }>();
+	for (const a of results) by.set(a.service_id, [...(by.get(a.service_id) ?? []), a.person]);
+	return by;
+}
+
+/** Rota names holding a job on one row. */
+const holders = (s: Service) => SLOT_KEYS.map((k) => s.slots[k] ?? '').filter(Boolean);
+
+/**
+ * With AWAY_HUB on (hubAway, set per request), the hub's own away dates join the Sheet's on
+ * every row a reader sees: someone away in either place is away. Off, the rows come back as
+ * the Sheet has them. The sync's own comparisons (currentCopy) never pass through here.
+ */
+async function withHubAway(db: D1Database, services: Service[]): Promise<Service[]> {
+	if (!hubAway.on || !services.length) return services;
+	const dates = services.map((s) => s.date).sort();
+	const live = await liveAway(db, { from: dates[0], to: dates[dates.length - 1] });
+	if (!live.length) return services;
+	const extra = hubAwayByRow(
+		services.map((s) => ({ id: s.id, date: s.date, on: holders(s), away: s.away })),
+		live
+	);
+	return services.map((s) => {
+		const add = (extra.get(s.id) ?? []).filter((p) => !s.away.includes(p));
+		return add.length ? { ...s, away: [...s.away, ...add] } : s;
+	});
+}
+
+/** Row ids from `from` on that the hub marks `rota` away for (empty with the switch off). */
+async function hubAwayIds(db: D1Database, rota: string, from: string): Promise<string[]> {
+	if (!hubAway.on) return [];
+	const live = await liveAway(db, { person: rota, from });
+	if (!live.length) return [];
+	const { results } = await db
+		.prepare(`SELECT * FROM services WHERE date >= ? ORDER BY date, sort`)
+		.bind(from)
+		.all<ServiceRow>();
+	const rows = results.map((r) => rowToService(r, []));
+	return [
+		...hubAwayByRow(
+			rows.map((s) => ({ id: s.id, date: s.date, on: holders(s), away: [] })),
+			live
+		).keys()
+	];
 }
 
 /** Services with from <= date <= to (yyyy-MM-dd), in Sheet order. */
@@ -363,10 +426,11 @@ export async function sundaysFor(
 	const { results } = await db
 		.prepare(
 			`SELECT * FROM services WHERE date >= ?2 AND (${slotMatch} OR standby = ?1 OR learning = ?1
-				OR id IN (SELECT service_id FROM away WHERE person = ?1))
+				OR id IN (SELECT service_id FROM away WHERE person = ?1)
+				OR id IN (SELECT value FROM json_each(?4)))
 			 ORDER BY date, sort LIMIT ?3`
 		)
-		.bind(rota, from, limit)
+		.bind(rota, from, limit, JSON.stringify(await hubAwayIds(db, rota, from)))
 		.all<ServiceRow>();
 	const services = await withAway(db, results);
 	return services.map((service) => ({
