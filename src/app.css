@@ -109,6 +109,24 @@
 		0 14px 28px -10px rgba(29, 26, 24, 0.24), inset 0 1px 0 var(--hi);
 	--e-1: var(--elev-raised);
 	--e-2: var(--elev-lifted);
+
+	/* Surface texture (DESIGN.md "Depth and surfaces", 2026-12-03). Built from --acc, --sf and
+	   --page, so each theme gets its own version with no second definition. The page panel: a
+	   brand wash that fades out down the first screen, over a fine dot graticule (the console's
+	   monitor grid). Cards: a sheen that settles toward the page at the foot. */
+	--band-k: 13%; /* a card band's hue at its left end (dark: 18%) */
+	--glow-k: 5%; /* the hue's light in the card body's top left corner (dark: 8%) */
+	--page-dots: color-mix(in srgb, var(--acc) 11%, transparent);
+	--page-wash: color-mix(in srgb, var(--acc) 9%, transparent);
+	--page-art:
+		radial-gradient(circle at 1px 1px, var(--page-dots) 1px, transparent 1.5px) 0 0 / 18px 18px,
+		linear-gradient(180deg, var(--page-wash) 0, transparent 26rem) 0 0 / 100% 26rem no-repeat;
+	--card-sheen: linear-gradient(
+		180deg,
+		var(--sf) 0,
+		var(--sf) 55%,
+		color-mix(in srgb, var(--sf) 93%, var(--page)) 100%
+	);
 	--e-3: 0 0 0 1px var(--ln), 0 24px 48px -16px rgba(2, 16, 40, 0.35);
 
 	/* Targets */
@@ -464,6 +482,8 @@
 	--chrome: #0d1d3d;
 	--bg: #0c0e12;
 	--page: var(--bg);
+	--band-k: 18%;
+	--glow-k: 8%;
 	--sf: #171a21;
 	--sf2: #21252f;
 	--lead: #1c2a3a;
@@ -587,6 +607,8 @@
 		--chrome: #0d1d3d;
 		--bg: #0c0e12;
 		--page: var(--bg);
+		--band-k: 18%;
+		--glow-k: 8%;
 		--sf: #171a21;
 		--sf2: #21252f;
 		--lead: #1c2a3a;
@@ -1327,6 +1349,14 @@ a {
 	--hue: var(--ink2);
 	--huebg: var(--sf2);
 	--huenav: #c5d2e8;
+}
+/* Status and neutral hues never tint a card's band or body (DESIGN.md "Depth and surfaces"):
+   their icon tile keeps the colour, the surface stays neutral. */
+[data-hue='ok'],
+[data-hue='warn'],
+[data-hue='neutral'] {
+	--band-k: 0%;
+	--glow-k: 0%;
 }
 
 /* ---------- Console feel (docs/DESIGN.md "Console feel") ---------- */

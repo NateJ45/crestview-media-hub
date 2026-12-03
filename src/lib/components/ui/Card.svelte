@@ -143,6 +143,7 @@
 		this={as}
 		data-tour={tour}
 		class="card headed tone-{tone} elev-{elev} {extra}"
+		data-hue={signed && tone === 'default' && !washBg ? lookup(tileSem).hue : undefined}
 		class:line={pad === 'line'}
 		class:job={!!job}
 		class:washed={!!washBg}
@@ -199,7 +200,7 @@
 		flex-direction: column;
 		gap: var(--s-4);
 		min-width: 0;
-		background: var(--sf);
+		background: var(--card-sheen);
 		border-radius: var(--r-lg);
 		box-shadow: var(--card-elev);
 		color: var(--ink);
@@ -251,13 +252,32 @@
 		padding: 3px var(--card-pad);
 		border-bottom: 1px solid var(--ln);
 	}
-	/* The band is a flat, neutral --sf2 (2026-12-01: the hatched faceplate read as texture for its own
-	   sake on pages of eight cards); the hue lives in the icon tile. Only the one lifted lead card tints
-	   its band with the hue, over its wash. */
+	/* The band (2026-12-03): the card's hue fades in from behind its icon tile and gives way to the
+	   neutral --sf2 by the middle, with a thin line of the hue along the top edge. Enough that a page
+	   of cards has colour, never a solid coloured band per card (the 2026-11-30 "shouting" problem).
+	   The one lifted lead card tints its whole band, over its wash. */
 	.ch.tinted {
 		justify-content: flex-start;
 		gap: var(--s-2) var(--s-3);
-		background: var(--sf2);
+		background:
+			linear-gradient(
+				90deg,
+				color-mix(in srgb, var(--hue) var(--band-k), var(--sf2)) 0,
+				color-mix(in srgb, var(--hue) calc(var(--band-k) * 0.35), var(--sf2)) 45%,
+				var(--sf2) 80%
+			),
+			var(--sf2);
+		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--hue) 70%, transparent);
+	}
+	/* The hue carries on into the body as a faint light from the top left corner. */
+	.headed[data-hue] {
+		background:
+			radial-gradient(
+				130% 70% at 0 0,
+				color-mix(in srgb, var(--hue) var(--glow-k), transparent),
+				transparent 70%
+			),
+			var(--card-sheen);
 	}
 	.elev-lifted .ch.tinted {
 		background: color-mix(in srgb, var(--huebg) 70%, transparent);
@@ -405,11 +425,14 @@
 	}
 	/* Lead-card tint: a wash of the job or hue over the card (or the lead sky), strong enough to see,
 	   light enough that ink and --ink3 keep AA (measured in DESIGN.md "Depth and surfaces"). */
+	/* The wash is full strength at the top left and eases to half by the far corner, so the lead card
+	   has light and direction rather than a flat fill (never stronger than the measured full wash). */
 	.elev-lifted.washed {
 		background:
 			linear-gradient(
-				color-mix(in srgb, var(--washbg) var(--wash-k), transparent),
-				color-mix(in srgb, var(--washbg) var(--wash-k), transparent)
+				135deg,
+				color-mix(in srgb, var(--washbg) var(--wash-k), transparent) 0,
+				color-mix(in srgb, var(--washbg) calc(var(--wash-k) * 0.5), transparent) 100%
 			),
 			var(--sf);
 	}

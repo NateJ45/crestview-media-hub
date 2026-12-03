@@ -238,12 +238,27 @@ already used `--e-1`; no page sets its own shadow.
   person's job. `--wash-k` is the strength (60% light, 100% dark, where the backgrounds are 8 to 15%
   alphas). Never green, red, amber or grey (status), and the job's name still sits beside its colour.
   Worst measured pair: `--ink3` on the wash is 6.6:1 light and 4.6:1 dark (a cyan hue on the lead sky;
-  job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9.
-- **Header bands (2026-11-30, flat since 2026-12-01).** A headed `Card` band on a signed-in page is
-  neutral: plain `--sf2` with the hairline under it. The card's hue lives in its `IconTile` only, so five or six cards on a screen no
-  longer shout in five or six colours. The lifted lead card keeps its hue wash and tints its band with
-  the hue. Ink and `--ink3` on `--sf2`: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light,
+  job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9. Since 2026-12-03 the wash runs
+  diagonally, full strength at the top left easing to half at the far corner, so it never exceeds the
+  measured pair.
+- **Header bands (2026-11-30; hue fade since 2026-12-03).** The flat neutral bands of 2026-12-01
+  made every screen read as samey grey (Nathan, 2026-12-03). A headed `Card` band on a signed-in page
+  now fades from its hue (`--hue` mixed into `--sf2` at `--band-k`: 13% light, 18% dark) behind the
+  icon tile to plain `--sf2` by 80% of the width, with a 3px line of `--hue` at 70% along the card's
+  top edge, and the hue carries into the body as a faint light from the top left corner (`--glow-k`:
+  5% light, 8% dark; `Card` sets `data-hue` on a headed default-tone card for this). Colour per card,
+  never a solid coloured band. Status and neutral hues (`ok`, `warn`, `neutral`) set both strengths to
+  0: their icon tile keeps the colour, the surface stays neutral. The lifted lead card tints its whole
+  band with the hue. Worst measured at the band's left end across the seven accents: `--ink` 12.4:1
+  light, 9.2:1 dark; `--ink3` 5.6:1 light (pink), 4.5:1 dark (cyan); links 10:1 light, 5.8:1 dark. At
+  the right end the `--sf2` figures hold: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light,
   8.7 dark.
+- **Page and card surface (2026-12-03).** The page panel (`AppShell`) paints `--page-art` over
+  `--page`: a wash of `--acc` at 9% that fades out over the first 26rem, under a fine dot graticule
+  (`--acc` at 11%, 18px pitch), the console's monitor grid. Cards paint `--card-sheen`, `--sf` that
+  settles 7% toward the page at its foot. All are mixed from theme tokens, so dark and the booth dim
+  get their own versions with no second definition. Page titles sit over the dots, which are too
+  faint to move their contrast. Public pages keep plain `--bg`.
 - **No faceplate.** The hatched header lines (`--plate`) were removed on 2026-12-01: on pages of eight
   cards they read as texture for its own sake (UI audit). No image, noise, blur or glow on a band.
 - **Do.** Put a card on the page, a field or track IN a card, and one lifted element per screen. Take
