@@ -19,7 +19,7 @@ Open DevTools, Network, pick the document or its `__data.json`, Timing tab. Or f
 
 Counts and times only: no SQL, values, person or query string is ever in the header or the log.
 
-## Logs
+## Logs and traces
 
 Workers Logs is on (`observability` in `wrangler.jsonc`). The hook logs two kinds of line:
 
@@ -27,6 +27,18 @@ Workers Logs is on (`observability` in `wrangler.jsonc`). The hook logs two kind
 - `{"error": "<route id>", "status", "message"}` for a crash or a 500 and up.
 
 Read them in the Cloudflare dashboard: Workers, `crestview-media-hub`, Logs.
+
+Automatic traces are on for both Workers (`observability.traces`, since 2026-12-03): every
+request gets a trace with a span per D1 query, R2 call, service binding and `fetch`, in the
+dashboard under Workers, the Worker, Traces. Use it to see which calls in a slow request ran one
+after another. Sampling is 100% (`head_sampling_rate: 1`). Traces and logs share the paid
+plan's included observability allowance (50 GB ingested a billing cycle, then $0.25 a GB);
+the two hub Workers made about 34,000 requests a week in December 2026, a few GB a month at
+most. If traffic grows a lot, lower `head_sampling_rate` before it nears the allowance.
+
+Source maps go up with every deploy (`upload_source_maps: true` in both `wrangler.jsonc`
+files). The Worker's map chains through the SvelteKit server build, so a stack line in Logs or
+a trace names the real file (`src/lib/...`, `src/routes/...`), not `_worker.js`.
 
 ## The per-request read cache
 
