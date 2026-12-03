@@ -4,6 +4,7 @@
 	// Care). Signing off opens one sheet (which Sunday, a note); later steps are listed, never
 	// formed. The tab is in the address (?tab=), so a link or a reload keeps it.
 	import PersonGame from '#lib/components/game/PersonGame.svelte';
+	import { rise } from '#lib/motion.js';
 	import ThanksButton from '#lib/components/thanks/ThanksButton.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import { enhance } from '$app/forms';
@@ -31,6 +32,7 @@
 		TrainingChip
 	} from '#lib/components/ui/index.js';
 	import TrainingGlance from '#lib/components/admin/TrainingGlance.svelte';
+	import TeamPreview from '#lib/components/admin/TeamPreview.svelte';
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
@@ -193,7 +195,11 @@
 </AdminHeader>
 
 {#if form?.message}
-	<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
+	<p
+		class={form.ok ? 'adm-saved' : 'adm-problem'}
+		role={form.ok ? 'status' : 'alert'}
+		in:rise={{ duration: 160, y: 4 }}
+	>
 		{form.message}
 	</p>
 {/if}
@@ -252,6 +258,17 @@
 							</a>{:else}Nothing on the rota yet{/if}
 					</dd>
 				</dl>
+			</Card>
+			<Card title="What they see">
+				{#if data.view.ok}
+					<TeamPreview name={data.view.name} preview={data.view.preview} teams={data.teams} />
+				{:else}
+					<p class="adm-muted">
+						{data.view.name} cannot sign in right now{data.view.reason === 'no-email'
+							? ': their Roster row has no email address.'
+							: '.'}
+					</p>
+				{/if}
 			</Card>
 			{#if data.thanks}
 				<Card

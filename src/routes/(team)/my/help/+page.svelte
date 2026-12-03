@@ -47,7 +47,12 @@
 	</div>
 	<section aria-labelledby="fix-now" class="stack" data-tour="help-fix">
 		<h2 id="fix-now" class="band help-layer" class:away={!!open}>Fix it now</h2>
-		<PanicCards deck={data.deck} {start} onselect={(slug) => (open = slug)} />
+		<PanicCards
+			deck={data.deck}
+			{start}
+			onselect={(slug) => (open = slug)}
+			walkHref={(slug) => `/my/help/walk/${encodeURIComponent(slug)}`}
+		/>
 	</section>
 	<div class="dash help-layer" class:away={!!open}>
 		<Card class="s-8 m-12" tour="help-guides" sem="guides" title="Look it up" pad="flush">
