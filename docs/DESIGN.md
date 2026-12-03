@@ -288,13 +288,15 @@ page, never a second menu.
   - **Three areas** (2026-11-28): the team and worship sidebars are grouped **Schedule**,
     **Academy**, **Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`,
     `src/lib/team.ts`). An item's `also` lists the pages it stands for, so one item is always
-    lit. The Academy is a whole area (2026-12-02): from 1024px the sidebar shows its places as
-    rows, Academy home, My jobs, Library, Progress (`academyTabs`, expanded in `Sidebar.svelte`,
-    lit by `academyPlace`), and `AcademyHeader` hides its tab strip there (the aside carries
-    `data-academy-rows`). Phones keep one Academy place in the bar and the tabs in the page.
-    Other areas stay one row per destination; views of one thing stay tabs.
+    lit. The Academy is a whole area (2026-12-02): from 1024px, while you are on an Academy
+    page, its other places (My jobs, Library, Progress: `academyTabs`) open as sub-rows under the
+    Academy item in `Sidebar.svelte`: indented on a hairline, 14px text, no icon tiles, lit by
+    `academyPlace`. `AcademyHeader` then hides its tab strip (the aside carries
+    `data-academy-rows`). Outside the Academy it is one row, so the list stays short. Phones keep
+    one Academy place in the bar and the tabs in the page. Other areas stay one row per
+    destination; views of one thing stay tabs.
   - **Team workspace** (`/my`, `/wiki`, `/welcome`): Schedule: My Sundays, This Sunday, For you.
-    Academy: Academy home, My jobs, Library, Progress (the home also lit on `/my/training`
+    Academy: Academy home, with My jobs, Library, Progress under it on Academy pages (the home also lit on `/my/training`
     and `/my/problem`; a guide on `/wiki` lights Library, a trainer lights My jobs). Team: Team
     directory, News, Shoots, Social, Gear. Pinned to the foot: Something's wrong?, My details,
     Settings (see "Sidebar foot"). The checklist has no item: it is reached from This Sunday (which

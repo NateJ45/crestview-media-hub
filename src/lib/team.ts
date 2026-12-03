@@ -88,7 +88,7 @@ export interface NavItem {
  * The team workspace in the sidebar and the phone bar, in three areas: Schedule, Academy,
  * Team. The checklist has no item: it is reached from This Sunday and from the Academy, and
  * `also` keeps This Sunday lit on it. The Academy's views (courses, job paths, guides,
- * Churchfront) are `academyTabs`: tabs inside its pages on phones, rows under this one item in the
+ * Churchfront) are `academyTabs`: tabs inside its pages on phones, sub-rows under this one item in the
  * wide sidebar (Sidebar.svelte expands it), never more items here. The phone bar is
  * My Sundays, This Sunday and Academy: This Sunday is the page used in the booth on the
  * morning itself (team, order of service, checklist).
@@ -338,7 +338,7 @@ const TRAINER_JOBS: Record<string, { job: string; label: string }> = {
  * and the breadcrumb above its h1. Practice and the three trainers are practice for a job, so
  * they light Paths and read "Academy > Job paths" (a trainer adds "> Practice"). The sidebar
  * and the phone bar light the one Academy item on every Academy page (`workspaceCurrent`); the
- * wide sidebar's Academy rows light the row for `tab`.
+ * wide sidebar's Academy sub-rows light the row for `tab`.
  */
 export function academyPlace(pathname: string): {
 	tab: string;
