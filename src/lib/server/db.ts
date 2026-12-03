@@ -173,7 +173,8 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 		['creativeSlots', JSON.stringify(snap.creativeSlots ?? [])],
 		['trainingJobs', JSON.stringify(snap.trainingJobs ?? [])],
 		// Contract 1.9: the Draft Rota's side facts. Absent = an older Sheet (null).
-		['draftMeta', JSON.stringify(snap.draftMeta ?? null)]
+		['draftMeta', JSON.stringify(snap.draftMeta ?? null)],
+		['mirrorShape', String(MIRROR_SHAPE)]
 	];
 	for (const [k, v] of meta) st.push(insert(db, 'meta', ['key', 'value'], [k, v]));
 
@@ -560,6 +561,13 @@ export async function listChecklists(db: D1Database): Promise<Checklist[]> {
 	return mergeChecklists(sheet, docs);
 }
 
+/**
+ * The shape of the D1 mirror. Raise it in the same change as a migration that makes the mirror
+ * store a snapshot field it did not keep before (0131 creative_rota was the first): the next pull
+ * then rewrites D1 even though the Sheet's version hash has not moved, so the new column fills.
+ */
+export const MIRROR_SHAPE = 2;
+
 export interface Meta {
 	contract: number;
 	version: string;
@@ -571,6 +579,8 @@ export interface Meta {
 	creativeSlots: CreativeSlotKey[];
 	/** Contract 1.7: the Training jobs the Training tab has columns for beyond the four (photo, video). */
 	trainingJobs: CreativeSlotKey[];
+	/** MIRROR_SHAPE when D1 was last written (1 before the field existed). */
+	mirrorShape: number;
 }
 
 /** The photo / video entries of a stored JSON list; [] for anything else (an older sync stored none). */
@@ -598,7 +608,8 @@ export async function getMeta(db: D1Database): Promise<Meta | null> {
 		setup: m.setup ? (JSON.parse(m.setup) as Setup) : null,
 		choices: m.choices ? (JSON.parse(m.choices) as Choices) : null,
 		creativeSlots: pickCreative(m.creativeSlots),
-		trainingJobs: pickCreative(m.trainingJobs)
+		trainingJobs: pickCreative(m.trainingJobs),
+		mirrorShape: Number(m.mirrorShape) || 1
 	};
 }
 
