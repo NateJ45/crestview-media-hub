@@ -1859,7 +1859,7 @@ Variant `line` of the open-roles block is a centred lead-in to the closing panel
 
 ##### Learn and Watch, elevated (2026-11-30)
 
-- **Start-here videos** (`GuidesStartHere`, `GuideCard`): `--r-xl` 16:10 thumbnails with a play mark and the length over them, the job as a coloured dot and a word, the title in `.pub-title`, a quiet line and what it needs. Four across from 1024px, two from 768px, a snap swipe row with Previous and Next (44px) and a count on phones. Every guide card (by job, general) shares the look. No fixed-height card boxes.
+- **Start-here videos** (`GuidesStartHere`, `GuideCard`): `--r-xl` 16:10 thumbnails with a play mark and the length over them, the job as a coloured dot and a word, the title in `.pub-title`, a quiet line and what it is (`guideNote`: the kind, plus an account only when one is needed; the length is on the picture and said to screen readers in the line, 2026-12-03). Four across from 1024px, two from 768px, a snap swipe row with Previous and Next (44px) and a count on phones. Every guide card (by job, general) shares the look. No fixed-height card boxes.
 - **Folded rows** (`FoldRow`): 56px minimum, `.pub-title` summary, the plus turns to a cross when open, a soft `--pub-tint` rounded background when open, 1px `--pub-rule` between rows; same look as the Questions rows.
 - **Watch** (`VideoBlock`): the player or the next-service stage in a `--r-xl` 16:9 frame up to 80rem on the stage colour, stage title at `--pub-display-2`; the live status lamp and behaviour are untouched.
 - Reduced motion: no scale, rise or rotation. Pattern: Butter (https://www.details.so/inspo/butter-e4fb2f), big rounded cards with a quiet title and one line under the media.
