@@ -105,6 +105,16 @@ export const teamWorkspace: readonly NavItem[] = [
 		also: ['/my/checklist'],
 		teams: ['av']
 	},
+	// Everyone's Sundays, read only (the Sheet's Schedule, This Sunday and By Person tabs).
+	{
+		href: '/my/rota',
+		label: 'Full rota',
+		icon: 'list',
+		section: 'schedule',
+		bar: false,
+		cap: 'team.enter',
+		teams: ['av', 'creative']
+	},
 	// Carries the unread count (layout data `forYou`); first in the phone "More" sheet.
 	{ href: '/my/for-you', label: 'For you', icon: 'inbox', section: 'schedule', bar: false },
 	{

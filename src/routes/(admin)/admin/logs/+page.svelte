@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The Sheet's four logs as one table with a worded filter (which log) and a search over
+	// The Sheet's seven logs as one table with a worded filter (which log) and a search over
 	// every field. Read only: new entries show up as soon as the Sheet has them.
 	import type { LogKind } from '#lib/rota-types.js';
 	import { EmptyState } from '#lib/components/ui/index.js';
@@ -55,6 +55,44 @@
 				['was', 'Was'],
 				['now', 'Now'],
 				['by', 'By']
+			]
+		},
+		// Contract 1.9: the Check-in, Training and Availability logs (empty until the Sheet sends
+		// them). The Check-in Log's phone column never leaves the Sheet.
+		{
+			kind: 'checkins',
+			title: 'Check-ins',
+			fields: [
+				['submitted', 'Sent'],
+				['name', 'Who'],
+				['away', 'Away dates'],
+				['services', 'Services'],
+				['often', 'Most a month'],
+				['contact', 'Best way to reach'],
+				['later', 'Later dates'],
+				['note', 'Note']
+			]
+		},
+		{
+			kind: 'trainings',
+			title: 'Training updates',
+			fields: [
+				['submitted', 'Sent'],
+				['name', 'Who'],
+				['camera', 'Camera'],
+				['sound', 'Sound'],
+				['pro', 'ProPresenter'],
+				['stream', 'Stream'],
+				['note', 'Note']
+			]
+		},
+		{
+			kind: 'availability',
+			title: 'Away dates sent',
+			fields: [
+				['submitted', 'Sent'],
+				['name', 'Who'],
+				['dates', 'Dates away']
 			]
 		}
 	];

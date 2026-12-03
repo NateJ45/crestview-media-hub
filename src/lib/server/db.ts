@@ -167,7 +167,9 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 		['choices', JSON.stringify(snap.choices ?? null)],
 		// Contract 1.7: which optional columns the Sheet has. Absent = none.
 		['creativeSlots', JSON.stringify(snap.creativeSlots ?? [])],
-		['trainingJobs', JSON.stringify(snap.trainingJobs ?? [])]
+		['trainingJobs', JSON.stringify(snap.trainingJobs ?? [])],
+		// Contract 1.9: the Draft Rota's side facts. Absent = an older Sheet (null).
+		['draftMeta', JSON.stringify(snap.draftMeta ?? null)]
 	];
 	for (const [k, v] of meta) st.push(insert(db, 'meta', ['key', 'value'], [k, v]));
 
