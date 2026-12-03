@@ -1,11 +1,13 @@
 <script lang="ts">
-	// /admin/search: the misses (with what to do about each), the words that mean the same,
-	// and picture text waiting to be checked.
+	// /admin/search: the misses (with what to do about each), the guide gaps (questions the
+	// answer card did not help with), the words that mean the same, and picture text waiting
+	// to be checked.
 	import { enhance } from '$app/forms';
 	import { GEAR_ROOMS } from '#lib/gear.js';
 	import { JOB_LABEL } from '#lib/search/view.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import type { Miss } from '#lib/server/search/loop.js';
+	import type { GuideGap } from '#lib/server/search/ask-feedback.js';
 	import type { WordGroup } from '#lib/server/search/words.js';
 	import type { ReadRow } from '#lib/server/search/ai/ocr.js';
 	import ContentHeader from '../content/ContentHeader.svelte';
@@ -22,6 +24,7 @@
 	}: {
 		data: {
 			misses: Miss[];
+			gaps: GuideGap[];
 			words: WordGroup[];
 			reads: ReadRow[];
 			guides: { slug: string; title: string }[];
@@ -64,6 +67,16 @@
 			.filter(Boolean)
 			.join(', ')
 			.replace('searchs', 'searches');
+	const gapSaid = (g: GuideGap) =>
+		[
+			g.unanswered ? `No answer ${times(g.unanswered, 'time')}` : '',
+			g.unhelpful ? `Not helpful ${times(g.unhelpful, 'time')}` : '',
+			g.told ? `Told the coordinators ${times(g.told, 'time')}` : '',
+			g.devices ? `on ${times(g.devices, 'device')}` : '',
+			g.helped ? `helped ${times(g.helped, 'time')}` : ''
+		]
+			.filter(Boolean)
+			.join(', ');
 </script>
 
 {#snippet wordForm(g: { id: string; words: string; job: string; room: string }, miss: string)}
@@ -174,7 +187,46 @@
 		{/if}
 	</Card>
 
-	<Card class="s-5 m-12" title="Words that mean the same" sem="learning" level={2}>
+	<Card class="s-5 m-12" title="Guide gaps" sem="guide-gaps" level={2} titleId="gaps">
+		<p>
+			Questions the answer did not help with, or could not answer. Words and counts only: who asked
+			is never kept.
+		</p>
+		{#if !data.gaps.length}
+			<EmptyState title="No gaps" icon="check">
+				When someone says an answer did not help, it shows here.
+			</EmptyState>
+		{:else}
+			<ul class="rows">
+				{#each data.gaps as g (g.norm)}
+					<li animate:listFlip>
+						<p class="term">{g.words}</p>
+						<p class="meta">{gapSaid(g)}</p>
+						<div class="acts">
+							{#if g.guide}
+								<Button size="sm" variant="secondary" icon="edit" href="/admin/wiki/{g.guide.id}">
+									Edit "{g.guide.title}"
+								</Button>
+							{/if}
+							<form method="post" action="?/startGuide">
+								<input type="hidden" name="miss" value={g.norm} />
+								<input type="hidden" name="words" value={g.words} />
+								<Button type="submit" size="sm" variant="secondary" icon="plus">
+									Start a guide
+								</Button>
+							</form>
+							<form method="post" action="?/ignore" use:enhance={done}>
+								<input type="hidden" name="miss" value={g.norm} />
+								<Button type="submit" size="sm" variant="quiet">Done</Button>
+							</form>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</Card>
+
+	<Card class="s-12 m-12" title="Words that mean the same" sem="learning" level={2}>
 		<p>Searching any one of them finds the others. A job or room keeps the extra ones to it.</p>
 		<ul class="rows">
 			{#each data.words as g (g.id)}

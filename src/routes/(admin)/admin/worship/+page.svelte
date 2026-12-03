@@ -4,6 +4,7 @@
 	// (the "More" menu). Archive and Read again are plain form actions sent from the menu.
 	// "Add a file" (side panel) stores a file by hand through the same import as the email.
 	import { applyAction, deserialize, enhance } from '$app/forms';
+	import { rise } from '#lib/motion.js';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
@@ -133,7 +134,9 @@
 </AdminHeader>
 
 {#if form?.done}<p class="adm-saved" role="status">{form.done}</p>{/if}
-{#if form?.problem}<p class="adm-problem" role="alert">{form.problem}</p>{/if}
+{#if form?.problem}<p class="adm-problem" role="alert" in:rise={{ duration: 160, y: 4 }}>
+		{form.problem}
+	</p>{/if}
 
 <OrderWatch alerts={data.alerts} />
 

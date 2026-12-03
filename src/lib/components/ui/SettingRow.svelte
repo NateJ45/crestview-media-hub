@@ -10,6 +10,7 @@
 		hint,
 		id,
 		stack = false,
+		inline = false,
 		children
 	}: {
 		label: string;
@@ -20,11 +21,14 @@
 		id?: string;
 		/** Control under the words at every width. */
 		stack?: boolean;
+		/** Control beside the words at every width: only for a short control (a state chip, a
+		 * one-word value), so a phone does not spend a line on it. */
+		inline?: boolean;
 		children: Snippet;
 	} = $props();
 </script>
 
-<div class="row" class:stack>
+<div class="row" class:stack class:inline>
 	<div class="words">
 		{#if id}<label class="name" for={id}>{label}</label>{:else}<p class="name">{label}</p>{/if}
 		{#if hint}<p class="hint">{hint}</p>{/if}
@@ -62,6 +66,13 @@
 	}
 	.control {
 		min-width: 0;
+	}
+	/* A short control stays beside the words even on a phone. */
+	.row.inline {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.row.inline .control {
+		justify-self: end;
 	}
 	/* Words left, control right once the group has room. The group is the container. */
 	@container sgroup (min-width: 30rem) {

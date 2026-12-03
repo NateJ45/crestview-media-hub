@@ -148,6 +148,9 @@ still leaves with an answer. When "Ask the hub" is on:
   `/search` and in the palette. A search that found nothing is answered the same way.
 - A help card stays first: for a symptom the answer sits directly under it (the `lead` of
   `Results`), before the groups, so it stays above the fold.
+- The help card leads with "Walk me through it" (2026-12-02): the card one step at a time at
+  `/my/help/walk/<slug>` (README "Gear, faults and panic cards", DESIGN.md "Guided fixes"). The
+  steps are the card's own, never written by the model.
 - With results on screen, "no answer" or a failure is one quiet line ("No short answer for
   this one"), never a card at the top saying no. Checked live 2026-12-02: a far-down answer
   and a top-spot "I could not find that" were the two things that got in the way.
@@ -163,6 +166,39 @@ still leaves with an answer. When "Ask the hub" is on:
 The same guard rails apply (retrieval with the asker's own capabilities, a source on every
 sentence, 100 questions a day for the team). Asking on its own is the one thing that spends,
 so `isQuestion` leans towards short, plain rules; `question.spec.ts` holds the examples.
+
+### Round two (built 2026-12-02)
+
+- **Streaming.** `/search.json/ask` answers with one JSON object a line (`AskEvent` in
+  `ai/ask.ts`): `start` (`keep`: not a shared computer), each `sentence`, then `end` with the
+  whole answer. Claude writes plain lines ending in `[n]` (`STREAM_RULES`); `sentencesFrom`
+  lets a line out only once it is finished, and `askHubStream` drops any line whose numbers
+  are not passages this asker was given, so an unsourced sentence is never on screen, not
+  even for a moment. A stream that breaks keeps what was already shown. The fake answerer
+  streams the same way (`SEARCH_AI_FAKE=on`, a short pause between pieces in dev).
+- **Follow-ups.** "Ask a follow-up" sends the earlier turns (question and the words shown)
+  from the browser's memory only; nothing about a thread is stored. Each follow-up is
+  retrieved again with the asker's own scope (its own words, then the question before, merged
+  and renumbered) and counted against the 100 a day. Two follow-ups at most (`MAX_FOLLOW_UPS`);
+  a third is refused before anything is retrieved or counted.
+- **Booth helpers.** Steps tick (memory only). "Send to a teammate" shares `/search?q=` (Web
+  Share, else the clipboard); the teammate's own search asks again with their own scope.
+  Recently opened answers are readable offline: up to 10 first answers are kept in the service
+  worker's saved-pages cache (`sw/answers.ts`), not in local storage, because that cache
+  already holds one person only and is emptied on any sign in or out or a different owner
+  mark. An answer is kept only when the saved pages already carry this person's mark and the
+  route said `keep` (never on a shared computer). Follow-ups are never kept.
+
+## Learning from answers
+
+`ask_feedback` (migration 0122) keeps "Did this help?" as words and counts only, the same rules
+as `search_misses`: Roster names dropped, never who. Columns: helped, unhelpful, unanswered (the
+card had no answer), told ("Tell the coordinators"), devices (the browser's own two-week word,
+`cv-ask-reported`; a yes never counts a device) and the slug of the guide the answer leaned on.
+`/admin/search` shows "Guide gaps" (`guideGaps`): unhelpful, unanswered or told questions in
+the last 14 days, with "Edit <guide>" when the answer leaned on one, "Start a guide", or Done
+(shared with the misses' done list). Three or more devices puts a "Guide" row on "Needs you"
+(`repeatedGaps`, queue key `gaps`). It is backed up like every app-owned table.
 
 ## Suggestions before typing
 
@@ -236,7 +272,8 @@ comparison is fine on a paid Workers plan; the free plan's 10 ms CPU limit may n
 
 **What each sends.** Pictures: the file, to Anthropic. Meaning: the text of index rows and
 each search, to Cloudflare. Ask: the question and up to six passages the asker may already
-read, to Anthropic. Rows about a person, a Sunday or a fault are never sent.
+read (plus, for a follow-up, the earlier questions and the answer words already shown), to
+Anthropic. Rows about a person, a Sunday or a fault are never sent.
 
 **Guard rails for "Ask".** Retrieval first, with the asker's own capabilities; a sentence
 without a real source is dropped; nothing found, a refusal or an error says so; a help

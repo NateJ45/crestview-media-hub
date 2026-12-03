@@ -190,6 +190,15 @@ export const SEMANTICS = {
 	searches: s('search', 'slate', 'Searches'),
 	'search-admin': s('search', 'slate', 'Search'),
 	helped: s('heart', 'pink', 'Did the guides help?'),
+	// The search answer card (components/search/AnswerCard.svelte)
+	answer: s('search', 'indigo', 'Answer'),
+	'answer-yes': s('thumbs-up', 'indigo', 'Yes, it helped'),
+	'answer-no': s('thumbs-down', 'slate', 'Not really'),
+	'answer-tell': s('megaphone', 'indigo', 'Tell the coordinators'),
+	'answer-share': s('share-up', 'cyan', 'Send to a teammate'),
+	'answer-saved': s('history', 'slate', 'Saved on this device'),
+	'answer-follow': s('question', 'indigo', 'Ask a follow-up'),
+	'guide-gaps': s('book', 'indigo', 'Guide gaps'),
 	// "Needs you" rows, by kind (admin-queue.ts QueueKey)
 	'need-cant': s('user-x', 'orange', "Can't make it"),
 	'need-offers': s('hand', 'cyan', 'Offers to cover'),
@@ -198,6 +207,7 @@ export const SEMANTICS = {
 	'need-signoffs': s('medal', 'purple', 'Sign-offs'),
 	'need-sync': s('sync', 'warn', 'Rota sync'),
 	'need-misses': s('search', 'slate', 'Searches'),
+	'need-gaps': s('book', 'indigo', 'Guide gaps'),
 	'need-guardian': s('shield', 'indigo', 'Guardian contact'),
 	// A run of service the AI fallback picked out of the planner's document (worship-ai.ts)
 	'read-by-ai': s('alert', 'warn', 'Read by AI, check it'),

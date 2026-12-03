@@ -9,7 +9,7 @@
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
 	import PathTrack from '#lib/components/training/PathTrack.svelte';
 	import NextStepFab from '#lib/components/training/NextStepFab.svelte';
-	import { haptic } from '#lib/motion.js';
+	import { haptic, rise } from '#lib/motion.js';
 	import { tick } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { Badge, Button, Card, ListRow, PageAside, Tabs } from '#lib/components/ui/index.js';
@@ -101,7 +101,9 @@
 
 	<PageAside first label="This path at a glance">
 		{#if form?.message}
-			<p class={form.ok ? 'note-good' : 'note-bad'} role="status">{form.message}</p>
+			<p class={form.ok ? 'note-good' : 'note-bad'} role="status" in:rise={{ duration: 160, y: 4 }}>
+				{form.message}
+			</p>
 		{/if}
 
 		<div class="job-tabs" data-tour="job-sections">
