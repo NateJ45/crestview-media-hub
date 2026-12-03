@@ -18,7 +18,7 @@ import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { overviewOnce } from '#lib/server/rail.js';
-import { approveSwap, refuseSwap, swapsForAdmin } from '#lib/server/swaps.js';
+import { approveSwap, refuseSwap, reopenSwap, swapsForAdmin } from '#lib/server/swaps.js';
 import { countClipsWaiting } from '#lib/server/social-clips.js';
 import { youthQueueFor } from '#lib/server/social-youth.js';
 import { requestPull } from '#lib/server/sync.js';
@@ -160,7 +160,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.
 		youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted },
-		canEdit: can(locals.roles, 'rota.edit')
+		canEdit: can(locals.roles, 'rota.edit'),
+		canApprove: can(locals.roles, 'swaps.approve')
 	};
 };
 
@@ -184,6 +185,22 @@ export const actions: Actions = {
 		const id = String((await request.formData()).get('swap') ?? '');
 		const r = await refuseSwap(env.DB, rota, id);
 		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
+	// "Bring it back": only the leader who pressed "Keep as it is", for two minutes (one guarded
+	// write in reopenSwap). Nothing reaches the Sheet.
+	reopenSwap: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'swaps.approve', url);
+		const id = String((await request.formData()).get('swap') ?? '');
+		const r = await reopenSwap(env.DB, rota, id);
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
+	// Undo for "Answered": back to New, so it is in the queue again. Kept, never deleted.
+	enquiryBack: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'enquiries.read', url);
+		const id = Number((await request.formData()).get('id'));
+		if (!Number.isInteger(id) || id <= 0) return fail(400, { message: 'No enquiry given.' });
+		const ok = await setEnquiryStatus(env.DB, id, 'new', rota);
+		return ok ? { ok: true } : fail(404, { message: 'That enquiry is not there any more.' });
 	},
 	// Layout loads do not guard form actions, so check the role here too.
 	enquiryDone: async ({ request, locals, url }) => {

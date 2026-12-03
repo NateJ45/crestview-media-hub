@@ -2,28 +2,33 @@
 	import { dashBuild } from '#lib/dash-build.js';
 	import LastSunday from '#lib/components/recap/LastSunday.svelte';
 	// Coordinator overview, "needs you first" (docs/DESIGN.md "Coordinator overview"): the
-	// queue (the lead; the soonest Sunday's gaps open in it), four lamps (the next Sunday's
-	// coverage and who has confirmed live there, said once), then cover and gaps for later
-	// Sundays beside the slim first-week widget, then the numbers. Phones keep the source
-	// order, so the queue is the first screen.
+	// queue (the lead: one row per piece of work, each decided in a sheet or the pane beside the
+	// list), four lamps (the next Sunday's coverage and who has confirmed live there, said once),
+	// then the open jobs on later Sundays that have no queue row of their own, beside the slim
+	// first-week widget, then the numbers. Phones keep the source order, so the queue is the
+	// first screen. One open job is one row on this page, in the queue or under Later Sundays,
+	// never both.
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { syncCheck, syncWords } from '#lib/sync-words.js';
-	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
 	import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 	import { adminLive } from '#lib/live-context.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { appear, leave, listFlip, reveal, vtName } from '#lib/motion.js';
 	import {
+		ActionButton,
 		Badge,
 		Button,
 		Card,
 		EmptyState,
 		ListRow,
 		KpiStrip,
-		ProgressBar
+		ProgressBar,
+		Sheet
 	} from '#lib/components/ui/index.js';
+	import type { Action } from '#lib/components/ui/action.js';
+	import GapCover from '#lib/components/admin/GapCover.svelte';
 	import ArrivalsCard from '#lib/components/admin/ArrivalsCard.svelte';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
 	import CoverageStrip from '#lib/components/admin/CoverageStrip.svelte';
@@ -33,13 +38,11 @@
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
 	import CoordinatorWeekCard from '#lib/components/tours/CoordinatorWeekCard.svelte';
-	import OfferRow from '#lib/components/admin/OfferRow.svelte';
 	import SignInCard from '#lib/components/admin/SignInCard.svelte';
-	import SwapCard from '#lib/components/admin/SwapCard.svelte';
 	import AdminHeader from './AdminHeader.svelte';
 	import GapAsk from './GapAsk.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
-	import type { PageProps } from './$types';
+	import type { PageProps, Snapshot } from './$types';
 
 	let { data }: PageProps = $props();
 	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
@@ -52,36 +55,7 @@
 	});
 	const now = Date.now();
 
-	// People who said they can't make it, unless the gap list below already says so.
-	const cants = $derived(
-		data.confirmCard.cant.filter(
-			(p) =>
-				!data.weeks.some(
-					(w) =>
-						w.date === data.confirmCard.date &&
-						w.slots.some((s) => s.slot === p.slot && s.decline?.person === p.person)
-				)
-		)
-	);
-	// "Answered" only moves the enquiry in D1, so the row leaves at once and comes back with an
-	// error toast if the hub refuses.
-	let answered = $state<string[]>([]);
-	const enquiries = $derived(data.enquiries.filter((e) => !answered.includes(e.id)));
-	function answer(id: string) {
-		answered = [...answered, id];
-		return () => (answered = answered.filter((x) => x !== id));
-	}
-	// The soonest Sunday's gaps open in place in Needs you, so this card keeps the later ones.
-	const laterWeeks = $derived(data.weeks.slice(1));
-	const gapCount = $derived(laterWeeks.reduce((n, w) => n + w.slots.length, 0));
-	// Open offers count; ones filled another way show for a week but ask nothing of anyone.
-	const openOffers = $derived(data.offers.filter((o) => o.status === 'open').length);
-	const attention = $derived(cants.length + gapCount + openOffers + enquiries.length);
-	const hasDetail = $derived(attention > 0 || data.offers.length > 0);
-	// The to-do column: left out when there is nothing in it, so the side cards take the width.
-	const hasMain = $derived(hasDetail || data.swaps.length > 0 || !!data.served?.team.length);
-
-	// The queue: the same numbers as the cards below, one line each, most urgent first.
+	// The queue: one row per piece of work, most urgent first.
 	const live = adminLive();
 	const syncTimes = $derived({ checkedAt: data.checkedAt, changedAt: data.syncedAt });
 	const check = $derived(syncCheck(syncTimes, data.loadedAt));
@@ -90,16 +64,50 @@
 		const again = setInterval(() => void invalidate('rota:data'), 5 * 60_000);
 		return () => clearInterval(again);
 	});
-	const allGaps = $derived(data.weeks.flatMap((w) => w.slots));
 	const queue = $derived(
 		adminQueue(
 			queueInputFrom(data, {
-				enquiries: enquiries.length,
+				enquiries: data.enquiries,
 				day: fmtDay,
-				sync: live?.status === 'offline' ? 'offline' : check === 'unchecked' ? 'ok' : check
+				sync: live?.status === 'offline' ? 'offline' : check === 'unchecked' ? 'ok' : check,
+				now
 			})
 		)
 	);
+	// Open jobs with a queue row of their own are decided there; this card keeps the rest.
+	const queued = $derived(new Set(queue.map((q) => q.gap).filter(Boolean)));
+	const laterWeeks = $derived(
+		data.weeks
+			.map((w) => ({ ...w, slots: w.slots.filter((s) => !queued.has(`${s.id}:${s.slot}`)) }))
+			.filter((w) => w.slots.length > 0)
+	);
+	const gapCount = $derived(laterWeeks.reduce((n, w) => n + w.slots.length, 0));
+	const hasDetail = $derived(gapCount > 0);
+	// The to-do column: left out when there is nothing in it, so the side cards take the width.
+	const hasMain = $derived(hasDetail || !!data.served?.team.length);
+
+	// A later Sunday's open job opens its cover list in one sheet (from the right on a desktop).
+	let gapKey = $state<string | null>(null);
+	let gapSheet = $state(false);
+	let gapActions = $state<Action[]>([]);
+	const gapOpen = $derived(
+		data.weeks.flatMap((w) => w.slots).find((s) => `${s.id}:${s.slot}` === gapKey) ?? null
+	);
+	function openGap(key: string) {
+		gapKey = key;
+		gapSheet = true;
+	}
+	$effect(() => {
+		if (gapSheet && !gapOpen) gapSheet = false;
+	});
+
+	// Back from the Schedule or a board: the filter and the open row are as they were.
+	let needs = $state<ReturnType<typeof NeedsYou>>();
+	type Kept = ReturnType<NonNullable<typeof needs>['capture']>;
+	export const snapshot: Snapshot<Kept | undefined> = {
+		capture: () => needs?.capture(),
+		restore: (s) => needs?.restore(s)
+	};
 
 	// The next service day at a glance.
 	const next = $derived(data.weekStats.find((w) => w.date === data.confirmCard.date) ?? null);
@@ -166,7 +174,8 @@
 
 <AdminHeader title="{hello}, {data.rota}">
 	{#snippet actions()}
-		<JoinLink />
+		<span class="join-wide"><JoinLink /></span>
+		<span class="join-narrow"><JoinLink menu /></span>
 	{/snippet}
 </AdminHeader>
 
@@ -180,10 +189,16 @@
      first-week widget and recent changes, then the numbers under their own heading. -->
 <div class="dash today">
 	<NeedsYou
+		bind:this={needs}
 		class="s-12"
 		items={queue}
 		weeks={data.weeks}
+		offers={data.offers}
+		swaps={data.swaps}
+		faults={data.faults}
+		enquiries={data.enquiries}
 		canEdit={data.canEdit}
+		canApprove={data.canApprove}
 		inTurn={data.inTurn}
 		{now}
 	/>
@@ -197,48 +212,17 @@
 	<div class="s-12 today-cols" class:solo={!hasMain}>
 		{#if hasMain}
 			<div class="stack">
-				{#if data.swaps.length}
-					<SwapCard swaps={data.swaps} canApprove={data.canEdit} />
-				{/if}
-
 				{#if hasDetail}
 					<Card
 						tour="cover-gaps"
 						sem="cover"
-						title="Cover and gaps"
-						titleId="cover"
-						figure={attention ? `${attention} to look at` : undefined}
+						title="Later Sundays"
+						titleId="later"
+						figure="{gapCount} open {gapCount === 1 ? 'job' : 'jobs'}"
 						figureTone="warn"
 						pad="flush"
 					>
-						<ul class="ui-list" aria-labelledby="cover">
-							{#each cants as p (p.person + p.slot)}
-								<ListRow
-									sem="need-cant"
-									title="{p.person} can't make it"
-									meta="{SLOT_INFO[p.slot].job}, {serviceWords(SLOT_INFO[p.slot].service)}, {fmtDay(
-										data.confirmCard.date ?? ''
-									)}"
-								>
-									{#snippet trailing()}
-										<Button
-											size="sm"
-											variant="secondary"
-											href="/admin/schedule#week-{data.confirmCard.date}"
-										>
-											Find cover
-										</Button>
-									{/snippet}
-								</ListRow>
-							{/each}
-							{#each data.offers as o (o.id)}
-								<OfferRow
-									offer={o}
-									day={fmtDay(o.date)}
-									ago={fmtAgo(o.createdAt, now)}
-									canEdit={data.canEdit}
-								/>
-							{/each}
+						<ul class="ui-list" aria-labelledby="later">
 							{#each weeks as w, i (w.date)}
 								{@const d = dateParts(w.date)}
 								<li class="att" use:reveal={{ index: i }} animate:listFlip in:appear out:leave>
@@ -262,9 +246,11 @@
 												Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
 											</Button>
 										</div>
-										{#each w.slots as s (`${s.id}:${s.slot}`)}
-											<GapAsk {s} canEdit={data.canEdit} inTurn={data.inTurn} {now} lead={false} />
-										{/each}
+										<ul class="ui-list jobs">
+											{#each w.slots as s (`${s.id}:${s.slot}`)}
+												<GapAsk {s} {now} onopen={() => openGap(`${s.id}:${s.slot}`)} />
+											{/each}
+										</ul>
 									</div>
 								</li>
 							{/each}
@@ -280,37 +266,6 @@
 									</Button>
 								</li>
 							{/if}
-							{#each enquiries as e (e.id)}
-								<ListRow
-									sem="need-enquiries"
-									title="{e.name} asked to try a Sunday"
-									meta="{e.job}. {e.contact}{e.when ? `. ${fmtAgo(e.when, now)}` : ''}"
-								>
-									{#snippet status()}
-										{#if e.emailed === 'sent'}
-											<Badge tone="ok" dot>Leaders emailed</Badge>
-										{:else if e.emailed === 'failed'}
-											<Badge tone="warn" dot>Email not sent</Badge>
-										{/if}
-									{/snippet}
-									{#snippet trailing()}
-										<form
-											method="POST"
-											action="?/enquiryDone"
-											use:busyEnhance={{
-												toast: true,
-												success: `${e.name} moved to Contacted on the Enquiries board.`,
-												optimistic: () => answer(e.id)
-											}}
-										>
-											<input type="hidden" name="id" value={e.id} />
-											<Button type="submit" size="sm" variant="secondary">
-												Answered<span class="visually-hidden">, {e.name}</span>
-											</Button>
-										</form>
-									{/snippet}
-								</ListRow>
-							{/each}
 						</ul>
 					</Card>
 				{/if}
@@ -491,7 +446,57 @@
 	</Fold>
 </div>
 
+<Sheet
+	bind:open={gapSheet}
+	side="right"
+	title={gapOpen
+		? `${SLOT_INFO[gapOpen.slot].job}, ${serviceWords(SLOT_INFO[gapOpen.slot].service)}`
+		: 'Open job'}
+	subtitle={gapOpen ? fmtDay(gapOpen.date) : undefined}
+	closeLabel="Close"
+>
+	{#if gapOpen}
+		{#key gapKey}
+			<GapCover
+				gap={gapOpen}
+				canEdit={data.canEdit}
+				inTurn={data.inTurn}
+				{now}
+				offers={data.offers.filter((o) => o.serviceId === gapOpen.id && o.slot === gapOpen.slot)}
+				showJob={false}
+				lead
+				sheet
+				bind:actions={gapActions}
+				ondone={(what) => what !== 'changed' && (gapSheet = false)}
+			/>
+		{/key}
+	{/if}
+	{#snippet footer()}
+		{#each gapActions as a, i (a.label)}
+			<ActionButton action={a} variant={i === 0 ? 'primary' : 'secondary'} />
+		{/each}
+	{/snippet}
+</Sheet>
+
 <style>
+	/* The header keeps the worded button from 720px; below it the link is in a More menu. */
+	.join-narrow {
+		display: contents;
+	}
+	.join-wide {
+		display: none;
+	}
+	@media (min-width: 720px) {
+		.join-narrow {
+			display: none;
+		}
+		.join-wide {
+			display: contents;
+		}
+	}
+	.jobs {
+		margin-inline: calc(var(--card-pad) * -1);
+	}
 	/* The fold's bar already says it on a phone. */
 	@media (max-width: 1023.98px) {
 		.nums-head {

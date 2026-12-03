@@ -1,14 +1,22 @@
 <script lang="ts">
 	// Who could cover one open job, ranked, with the reason for each name and what putting them
-	// in would mean ("Pat would then be on 3 Sundays this month"), so a coordinator decides at
-	// the gap. "Ask" is the in-app request (nobody is emailed); "Put in" is the existing
-	// fillNow action (`fillOpenSlot`: setSlot with expected ''). Used in the Needs-you row and in
-	// the Schedule's week editor; both pages carry the same actions (gap-actions.ts). With the
-	// hub setting on, "Ask in turn" asks the list one person at a time (InTurn shows it running).
-	import { busyEnhance } from '#lib/forms/enhance.js';
+	// in would mean ("Pat would then be on 3 Sundays this month"), so a leader decides at the
+	// gap. "Ask" is the in-app request (nobody is emailed; Undo takes it back); "Put in" is the
+	// existing fillNow action (`fillOpenSlot`: setSlot with expected ''). People who offered
+	// ("I can do this") come first, with "Put Pat in" through `acceptOffer` (so their offer is
+	// marked accepted and For you tells them): never fillNow for an offerer. One job at a time:
+	// while any form here is out, every button waits. Used as the gap decision in Needs you
+	// (`sheet`: the foot actions go to the sheet's footer through `actions`) and in the
+	// Schedule's week editor; both pages carry the same actions (gap-actions.ts). With the hub
+	// setting on, "Ask in turn" asks the list one person at a time (InTurn shows it running).
+	import type { ActionResult } from '$app/forms';
+	import { busyEnhance, postAction, toastFor } from '#lib/forms/enhance.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { Badge, Button } from '#lib/components/ui/index.js';
+	import type { Action } from '#lib/components/ui/action.js';
 	import { SLOT_INFO } from '#lib/admin-info.js';
 	import type { GapSlot } from '#lib/server/admin-data.js';
+	import type { AdminOffer } from '#lib/server/slot-offers.js';
 	import { fmtAgo, fmtDay } from '../../../routes/(admin)/admin/format.js';
 	import InTurn from './InTurn.svelte';
 
@@ -18,7 +26,11 @@
 		now,
 		showJob = true,
 		lead = false,
-		inTurn = false
+		inTurn = false,
+		offers = [],
+		sheet = false,
+		actions = $bindable([]),
+		ondone
 	}: {
 		gap: GapSlot;
 		canEdit: boolean;
@@ -27,13 +39,57 @@
 		lead?: boolean;
 		/** "Ask in turn" is switched on (hub setting). */
 		inTurn?: boolean;
+		/** Open "I can do this" offers for this job. */
+		offers?: AdminOffer[];
+		/** Drawn as a decision (a sheet or the pane): the foot actions are handed to `actions`. */
+		sheet?: boolean;
+		/** The foot actions for the sheet's footer ("Ask in turn", "Open in the Schedule"). */
+		actions?: Action[];
+		/** Something here was settled (the job filled, an ask sent or taken back). */
+		ondone?: (what: 'filled' | 'asked' | 'changed') => void;
 	} = $props();
 
 	type C = GapSlot['candidates'][number];
 	const info = $derived(SLOT_INFO[gap.slot]);
 	const key = $derived(`${gap.id}:${gap.slot}`);
+	const uid = $props.id();
 	let busy = $state(false);
-	const opts = { toast: true, busy: (b: boolean) => (busy = b) };
+	/** The server's words when it refuses: under the buttons, and the row stays. */
+	let problem = $state('');
+	const setBusy = (b: boolean) => (busy = b);
+
+	/** One answer for every form here: a refusal stays on the page, a success says what happened. */
+	function settle(
+		what: 'filled' | 'asked' | 'changed',
+		words?: () => string,
+		undoOf?: () => (() => Promise<void>) | undefined
+	) {
+		return {
+			busy: setBusy,
+			after: (result: ActionResult) => {
+				const t = toastFor(result);
+				if (result.type === 'success') {
+					problem = '';
+					// Read before the parent closes this: the page has the new ask by now.
+					const undo = undoOf?.();
+					const message = words?.() ?? t?.message ?? 'Done.';
+					ondone?.(what);
+					toast.show({ message, tone: 'ok', undo });
+				} else {
+					problem = t?.message ?? 'That did not go through. Please try again.';
+					if (!sheet) toast.show({ message: problem, tone: 'error' });
+				}
+			}
+		};
+	}
+	const day = $derived(fmtDay(gap.date).replace(/^\w+, /, ''));
+	const onRota = (name: string) => () => `${name} is on ${info.job}, ${day}.`;
+	/** Undo for an ask: take back the ask that is now open on this job. */
+	const takeBack = () => {
+		const id = gap.request?.status === 'open' ? gap.request.id : '';
+		const k = key;
+		return id ? () => postAction('?/withdraw', { request: id, key: k }) : undefined;
+	};
 
 	const open = $derived(
 		gap.request && (gap.request.status === 'open' || gap.request.status === 'answering')
@@ -44,6 +100,33 @@
 	const running = $derived(gap.cascade?.status === 'running' ? gap.cascade : null);
 	const ended = $derived(gap.cascade && !running ? gap.cascade : null);
 	const hoursLeft = (iso: string) => Math.max(0, Math.round((Date.parse(iso) - now) / 3_600_000));
+	const offered = $derived(offers.filter((o) => o.status === 'open'));
+	// Offerers are in the block above, never twice.
+	const people = $derived(
+		gap.candidates.filter((c) => !offered.some((o) => o.person === c.name) && c.name !== suggested)
+	);
+	const SHOWN = 4;
+	let all = $state(false);
+	const shown = $derived(all ? people : people.slice(0, SHOWN));
+	const canTurn = $derived(canEdit && inTurn && !running && !open && gap.candidates.length > 0);
+
+	$effect(() => {
+		if (!sheet) return;
+		actions = [
+			...(canTurn
+				? [
+						{
+							label: 'Ask in turn',
+							icon: 'clock' as const,
+							type: 'submit' as const,
+							form: `${uid}-turn`,
+							busy
+						}
+					]
+				: []),
+			{ label: 'Open in the Schedule', href: `/admin/schedule#week-${gap.date}` }
+		];
+	});
 
 	/** The reasons beside a name, most useful first. */
 	function reasons(c: C): string[] {
@@ -85,7 +168,7 @@
 				)} hours left.
 			</p>
 			{#if canEdit}
-				<form method="POST" action="?/withdraw" use:busyEnhance={opts}>
+				<form method="POST" action="?/withdraw" use:busyEnhance={settle('changed')}>
 					<input type="hidden" name="request" value={open.id} />
 					<input type="hidden" name="key" value={key} />
 					<Button type="submit" size="sm" variant="secondary" {busy}>
@@ -95,6 +178,39 @@
 			{/if}
 		</div>
 	{:else}
+		{#if offered.length}
+			<div class="block" role="group" aria-label="Offered">
+				<h4>Offered</h4>
+				{#each offered as o, i (o.id)}
+					<div class="who">
+						<div class="txt">
+							<strong>{o.person}</strong>
+							<span class="why">
+								Offered {fmtAgo(o.createdAt, now).toLowerCase()}. Nobody was emailed.
+							</span>
+						</div>
+						{#if canEdit}
+							<form
+								method="POST"
+								action="?/acceptOffer"
+								use:busyEnhance={settle('filled', onRota(o.person))}
+							>
+								<input type="hidden" name="offer" value={o.id} />
+								<Button
+									type="submit"
+									size="sm"
+									variant={i === 0 ? 'primary' : 'secondary'}
+									icon="check"
+									disabled={busy}
+								>
+									Put {o.person} in
+								</Button>
+							</form>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		{/if}
 		{#if suggested}
 			<div class="who agreed">
 				<div class="txt">
@@ -102,11 +218,15 @@
 					<span class="why">{gap.decline?.person} says {suggested} already said yes.</span>
 				</div>
 				{#if canEdit}
-					<form method="POST" action="?/fillNow" use:busyEnhance={opts}>
+					<form
+						method="POST"
+						action="?/fillNow"
+						use:busyEnhance={settle('filled', onRota(suggested))}
+					>
 						<input type="hidden" name="id" value={gap.id} />
 						<input type="hidden" name="slot" value={gap.slot} />
 						<input type="hidden" name="person" value={suggested} />
-						<Button type="submit" size="sm" icon="check" {busy}>Put {suggested} in</Button>
+						<Button type="submit" size="sm" icon="check" disabled={busy}>Put {suggested} in</Button>
 					</form>
 				{/if}
 			</div>
@@ -114,19 +234,33 @@
 		{#if ended && (ended.status === 'exhausted' || ended.status === 'stuck')}
 			<p class="sub">Asked in turn: {ended.outcome}.</p>
 		{/if}
-		{#if canEdit && inTurn && gap.candidates.length}
-			<form class="turn" method="POST" action="?/askInTurn" use:busyEnhance={opts}>
+		{#if canTurn}
+			<form
+				id="{uid}-turn"
+				class="turn"
+				class:foot={sheet}
+				method="POST"
+				action="?/askInTurn"
+				use:busyEnhance={settle('asked')}
+			>
 				<input type="hidden" name="id" value={gap.id} />
 				<input type="hidden" name="slot" value={gap.slot} />
-				<Button type="submit" size="sm" variant="secondary" icon="clock" {busy}>
-					Ask in turn<span class="visually-hidden">, {info.job}, {info.service}</span>
-				</Button>
-				<span class="why">The hub asks them one at a time, best first, in the hub only.</span>
+				{#if !sheet}
+					<Button type="submit" size="sm" variant="secondary" icon="clock" disabled={busy}>
+						Ask in turn<span class="visually-hidden">, {info.job}, {info.service}</span>
+					</Button>
+					<span class="why">The hub asks them one at a time, best first, in the hub only.</span>
+				{/if}
 			</form>
 		{/if}
-		{#if gap.candidates.length}
+		{#if people.length}
+			{#if canEdit}
+				<p class="sub">
+					Ask sends a request in the hub. They have 48 hours to answer. Nobody is emailed.
+				</p>
+			{/if}
 			<ol class="people" aria-label="Who could cover, best first">
-				{#each gap.candidates as c, i (c.name)}
+				{#each shown as c, i (c.name)}
 					<li class="who">
 						<div class="txt">
 							<strong>{c.name}</strong>
@@ -135,24 +269,38 @@
 						</div>
 						{#if canEdit}
 							<div class="act">
-								<form method="POST" action="?/ask" use:busyEnhance={opts}>
+								<form
+									method="POST"
+									action="?/ask"
+									use:busyEnhance={settle(
+										'asked',
+										() => `Asked ${c.name}. Nobody was emailed.`,
+										takeBack
+									)}
+								>
 									<input type="hidden" name="id" value={gap.id} />
 									<input type="hidden" name="slot" value={gap.slot} />
 									<input type="hidden" name="person" value={c.name} />
-									<Button type="submit" size="sm" variant="secondary" {busy}>
+									<Button type="submit" size="sm" variant="secondary" disabled={busy}>
 										Ask<span class="visually-hidden"> {c.name}</span>
 									</Button>
 								</form>
-								<form method="POST" action="?/fillNow" use:busyEnhance={opts}>
+								<form
+									method="POST"
+									action="?/fillNow"
+									use:busyEnhance={settle('filled', onRota(c.name))}
+								>
 									<input type="hidden" name="id" value={gap.id} />
 									<input type="hidden" name="slot" value={gap.slot} />
 									<input type="hidden" name="person" value={c.name} />
 									<Button
 										type="submit"
 										size="sm"
-										variant={lead && i === 0 ? 'primary' : 'secondary'}
+										variant={lead && i === 0 && !offered.length && !suggested
+											? 'primary'
+											: 'secondary'}
 										icon="check"
-										{busy}
+										disabled={busy}
 									>
 										Put in<span class="visually-hidden"> {c.name}</span>
 									</Button>
@@ -162,9 +310,21 @@
 					</li>
 				{/each}
 			</ol>
-		{:else if !suggested}
+			{#if people.length > SHOWN && !all}
+				<p class="morep">
+					<Button size="sm" variant="quiet" onclick={() => (all = true)}>
+						Show {people.length - SHOWN} more<span class="visually-hidden">
+							people who could cover
+						</span>
+					</Button>
+				</p>
+			{/if}
+		{:else if !suggested && !offered.length}
 			<p class="none">Nobody free and trained. Ask around, or train someone.</p>
 		{/if}
+	{/if}
+	{#if problem && sheet}
+		<p class="problem" role="alert">{problem}</p>
 	{/if}
 </div>
 
@@ -255,5 +415,47 @@
 	}
 	.asked strong {
 		color: var(--ink);
+	}
+	.block {
+		display: flex;
+		flex-direction: column;
+		padding: var(--s-1) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+	}
+	h4 {
+		margin: var(--s-2) 0 0;
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+		color: var(--ink2);
+	}
+	.block .who {
+		border-top: 0;
+	}
+	.block .who + .who {
+		border-top: 1px solid var(--ln);
+	}
+	.turn.foot {
+		display: none;
+	}
+	.morep {
+		margin: 0;
+	}
+	.problem {
+		margin: 0;
+		color: var(--warn);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	/* Ask and Put in are a thumb's size on a phone. */
+	@media (pointer: coarse) {
+		.act,
+		.block,
+		.agreed,
+		.asked {
+			--btn-h-sm: var(--btn-h);
+		}
 	}
 </style>

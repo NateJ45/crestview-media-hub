@@ -144,7 +144,7 @@ async function gapSlotsFor(
 		const latest = g?.latest ?? null;
 		return {
 			...s,
-			candidates: s.candidates.slice(0, 4),
+			candidates: s.candidates.slice(0, 12),
 			decline: g?.decline ?? null,
 			request: latest && latest.status !== 'yes' ? latest : null,
 			declined: g?.declined ?? [],
@@ -342,7 +342,7 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 		const latest = g?.latest ?? null;
 		return {
 			...s,
-			candidates: s.candidates.slice(0, 4),
+			candidates: s.candidates.slice(0, 12),
 			decline: g?.decline ?? null,
 			request: latest && latest.status !== 'yes' ? latest : null,
 			declined: g?.declined ?? [],

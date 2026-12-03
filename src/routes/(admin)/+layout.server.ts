@@ -44,6 +44,8 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		checkedAt,
 		loadedAt: Date.now(),
 		rail,
+		// The phone bar's Today count: the same queue as the page (admin-queue.ts, via the rail).
+		navCounts: { today: rail.needs ?? 0 },
 		tours,
 		faces
 	};

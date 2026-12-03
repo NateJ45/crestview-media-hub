@@ -262,7 +262,8 @@ describe('asking in turn', () => {
 		);
 		expect(q.find((i) => i.key === 'inturn-out')).toMatchObject({
 			date: OPEN.serviceId,
-			href: '#cover'
+			// Decided in place: its cover list opens from the row.
+			decide: 'gap'
 		});
 	});
 

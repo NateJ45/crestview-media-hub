@@ -7,10 +7,17 @@
 	// words) and an All or Mine choice (Mine = cards you last moved; a card has no other owner).
 	import EnquiryCard from '#lib/components/admin/EnquiryCard.svelte';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
+	import { onMount } from 'svelte';
 	import EnquiryPanel from '#lib/components/admin/EnquiryPanel.svelte';
 	import SignupSteps from '#lib/components/admin/SignupSteps.svelte';
 	import BoardBar from '#lib/components/admin/BoardBar.svelte';
-	import { Button, EmptyState, Segmented, StageBoard } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		EmptyState,
+		IconButton,
+		Segmented,
+		StageBoard
+	} from '#lib/components/ui/index.js';
 	import { postMove } from '#lib/stage-board-client.js';
 	import type { Stage } from '#lib/stage-board.js';
 	import AdminHeader from '../AdminHeader.svelte';
@@ -47,6 +54,16 @@
 	const now = Date.now();
 
 	let stepsOpen = $state(false);
+	// Under 720px (the board's own phone width) the header keeps the title and two small
+	// controls: an info button and a menu holding "Copy join link". Cards show one to-do line.
+	let narrow = $state(false);
+	onMount(() => {
+		const mq = window.matchMedia('(max-width: 719.98px)');
+		const set = () => (narrow = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
 	// The whole board as it shows (a move counts at once), for the meter.
 	let shown = $state<Card[]>([]);
 	let moved = $state<string[]>([]);
@@ -68,10 +85,19 @@
 
 <AdminHeader>
 	{#snippet actions()}
-		<Button variant="quiet" size="sm" icon="info" onclick={() => (stepsOpen = true)}>
-			What happens when someone signs up
-		</Button>
-		<JoinLink variant="primary" />
+		{#if narrow}
+			<IconButton
+				icon="info"
+				label="What happens when someone signs up"
+				onclick={() => (stepsOpen = true)}
+			/>
+			<JoinLink menu />
+		{:else}
+			<Button variant="quiet" size="sm" icon="info" onclick={() => (stepsOpen = true)}>
+				What happens when someone signs up
+			</Button>
+			<JoinLink variant="primary" />
+		{/if}
 	{/snippet}
 </AdminHeader>
 
@@ -113,6 +139,7 @@
 			ago={c.when ? fmtAgo(c.when, now) : ''}
 			emailed={c.emailed}
 			todo={c.stage === 'tried' || c.stage === 'joined' ? c.todo : null}
+			short={narrow}
 			onopen={() => open(c)}
 		/>
 	{/snippet}
@@ -126,6 +153,7 @@
 {#if selected}
 	<EnquiryPanel
 		bind:open={panel}
+		id={String(selected.id)}
 		name={selected.name}
 		contact={selected.contact}
 		job={selected.job}

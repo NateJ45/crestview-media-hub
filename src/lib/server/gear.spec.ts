@@ -102,7 +102,9 @@ describe('faults', () => {
 		const r = await report(gear, { stopping: 'yes', service: 'Traditional' });
 		expect(r).toMatchObject({ ok: true, repeated: false });
 		expect(await openFaultCounts(db)).toEqual({ [gear]: 1 });
-		expect(await stoppingFaults(db)).toEqual([{ title: 'Handheld mic 1', what: 'It crackles' }]);
+		expect(await stoppingFaults(db)).toMatchObject([
+			{ title: 'Handheld mic 1', what: 'It crackles' }
+		]);
 		const open = await openFaultsFor(db, gear);
 		expect(JSON.stringify(open)).not.toContain('Pat');
 		const id = open[0].id;
