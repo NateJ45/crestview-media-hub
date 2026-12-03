@@ -7,6 +7,7 @@ import {
 	type PaletteRun,
 	type SearchItem,
 	type SearchKind,
+	type SearchNow,
 	type SearchResult
 } from './types.js';
 
@@ -116,3 +117,120 @@ export function startGroups(items: SearchItem[]): Group[] {
 }
 
 export const countResults = (groups: Group[]) => groups.reduce((n, g) => n + g.hits.length, 0);
+
+// ---- Suggestions before typing (docs/SEARCH.md "Suggestions before typing") ----
+
+/** What the empty palette offers now: a few rows, and questions that fill the box. */
+export interface Suggestions {
+	/** The heading over the rows: "For today" on a serving day, else "Suggested". */
+	label: string;
+	hits: SearchResult[];
+	/** "Try asking" chips: real questions, generic words, never a name. */
+	asks: string[];
+}
+
+/** Help cards for the person's own job shown on a serving day, at most. */
+export const SUGGEST_CARDS = 3;
+export const ASKS_MAX = 4;
+
+/** A question about each job's usual trouble, for the serving day's first chip. */
+const JOB_ASK: Record<string, string> = {
+	sound: 'What do I do if there is no sound?',
+	stream: 'What if the stream stops?',
+	pp: 'What if the slides freeze?',
+	cam: 'What if the camera picture goes black?',
+	photo: 'Where do my photos go after Sunday?',
+	video: 'Where do my clips go after Sunday?'
+};
+const JOB_NAME: Record<string, string> = {
+	sound: 'sound',
+	stream: 'stream',
+	pp: 'ProPresenter',
+	cam: 'camera',
+	photo: 'photo',
+	video: 'video'
+};
+
+/**
+ * The rows and questions for an empty palette. Rows are only ever taken from `items` (the
+ * list the server built for this person's roles), so nothing is suggested that they may not
+ * open. `today` is the church's date now; serving today means `now.next` is today.
+ * Pure: palette.spec.ts.
+ */
+export function suggestionsFor(
+	items: SearchItem[],
+	now: SearchNow | undefined,
+	today: string
+): Suggestions {
+	if (!now) return { label: '', hits: [], asks: [] };
+	const byKey = new Map(items.map((i) => [i.key, i]));
+	const pick = (key: string, title?: string): SearchResult | null => {
+		const i = byKey.get(key);
+		return i ? { ...asResult(i), ...(title ? { title } : {}) } : null;
+	};
+	const rows = (list: (SearchResult | null)[]) => list.filter((r): r is SearchResult => !!r);
+	const serving = now.audience === 'team' && !!now.next && now.next.date === today;
+	const jobs = serving ? now.next!.jobs : [];
+
+	if (serving) {
+		const cards = items
+			.filter(
+				(i) => i.kind === 'fix' && i.key.startsWith('panic:') && i.job && jobs.includes(i.job)
+			)
+			.slice(0, SUGGEST_CARDS)
+			.map(asResult);
+		const asks = [
+			...jobs.map((j) => JOB_ASK[j]).filter(Boolean),
+			...jobs.map((j) => JOB_NAME[j] && `Who is on ${JOB_NAME[j]} this Sunday?`).filter(Boolean),
+			'Where is the checklist for my job?'
+		];
+		return {
+			label: 'For today',
+			hits: rows([
+				pick('action:my-checklist'),
+				...cards,
+				pick('action:this-sunday', "Who's on with me?"),
+				pick('action:confirm-next')
+			]),
+			asks: [...new Set(asks)].slice(0, ASKS_MAX)
+		};
+	}
+
+	if (now.audience === 'team') {
+		return {
+			label: 'Suggested',
+			hits: rows([
+				// The confirm row opens the same Sunday, so it stands in for "My next Sunday".
+				pick('action:confirm-next') ?? pick('action:my-next'),
+				pick('action:swap'),
+				...(now.coordinator ? [pick('action:gaps'), pick('action:schedule')] : [])
+			]),
+			asks: [
+				'When am I on next?',
+				...(now.coordinator ? ['Who is on sound this Sunday?'] : []),
+				'How do I swap a Sunday?',
+				'What do I do if there is no sound?',
+				'When is the next team meeting?'
+			].slice(0, ASKS_MAX)
+		};
+	}
+
+	if (now.audience === 'worship') {
+		return {
+			label: 'Suggested',
+			hits: rows([
+				pick('screen:/worship/order'),
+				pick('screen:/worship/news'),
+				pick('screen:/worship')
+			]),
+			asks: ["What is in this Sunday's order?", 'When is the next rehearsal?']
+		};
+	}
+
+	// Church staff off the rota: their overview and the guides.
+	return {
+		label: 'Suggested',
+		hits: rows([pick('screen:/admin/staff'), pick('screen:/wiki')]),
+		asks: ['How does the livestream work?', 'When is the next team meeting?']
+	};
+}
