@@ -3,7 +3,9 @@
 	// sections: Path (the steps, the next one lifted; you tick guides and videos, Sunday steps
 	// are signed off), Practise (the job's trainer, drills and courses), Guides (the job's guide
 	// section) and If something goes wrong (its cards, opening on the one help page). From 720px
-	// all four stack; on a phone in-page Tabs (?view=) show one at a time.
+	// all four stack; on a phone section chips (?view=) show one at a time. Under 720px the job
+	// picker is one button that opens a sheet; under 1024px the docked ActionBar carries the next
+	// step (the floating pill from 1024px).
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
@@ -12,7 +14,16 @@
 	import { haptic, rise } from '#lib/motion.js';
 	import { tick } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Badge, Button, Card, ListRow, PageAside, Tabs } from '#lib/components/ui/index.js';
+	import {
+		ActionBar,
+		Badge,
+		Button,
+		Card,
+		ListRow,
+		PageAside,
+		Tabs
+	} from '#lib/components/ui/index.js';
+	import type { Action } from '#lib/components/ui/action.js';
 	import { guideJobs } from '#lib/academy-library.js';
 	import TellUs from './TellUs.svelte';
 	import TrainerPathLead from '#lib/components/trainers/TrainerPathLead.svelte';
@@ -24,7 +35,7 @@
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import PathPicker from '#lib/components/academy/PathPicker.svelte';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
-	import { STEP_INFO } from '#lib/training-paths.js';
+	import { STEP_INFO, leaderNextNote, leaderWords } from '#lib/training-paths.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -38,7 +49,9 @@
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
 	let busy = $state<string | null>(null);
 	let ticking = false;
-	const needs = $derived(pathNeeds(path.steps));
+	// Setup C10's first names, for every "a leader signs this off" sentence on the page.
+	const leaders = $derived(leaderWords(page.data.coordinators));
+	const needs = $derived(pathNeeds(path.steps, leaders));
 	// The job's trainer, for the "start here" block (DESIGN.md "Trainers").
 	const trainer = $derived(mayOpenTrainers(page.data.myRoles) ? trainerForJob(path.job) : null);
 	// A step the track opened (or the reader folded); the next step starts open.
@@ -55,6 +68,38 @@
 		el?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
 		el?.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
 	}
+	// The docked bar (under 1024px): the next step, shown only while its row is off screen. The
+	// tick stays inside the row. A Sunday step has no link, so its button shows the step.
+	let away = $state(false);
+	$effect(() => {
+		const id = path.nextId;
+		void view;
+		away = false;
+		const el = id ? document.getElementById(`step-${id}`) : null;
+		if (!el) return;
+		const io = new IntersectionObserver(([e]) => (away = !e.isIntersecting), { threshold: 0.1 });
+		io.observe(el);
+		return () => io.disconnect();
+	});
+	const bar = $derived.by((): { primary: Action; note: string } | null => {
+		const s = path.steps.find((x) => x.id === path.nextId);
+		if (!s) return null;
+		const show: Action = { label: 'Show the step', onclick: () => pick(s.id) };
+		if (STEP_INFO[s.kind].who === 'coordinator') {
+			return { primary: show, note: leaderNextNote(s.title, leaders) };
+		}
+		const note = `Next: ${s.title}`;
+		if (s.kind === 'guide' && s.ref) {
+			return { primary: { label: 'Open the guide', href: `/wiki/${s.ref}` }, note };
+		}
+		if (s.kind === 'course' && s.ref) {
+			return { primary: { label: 'Open the course', href: `/my/learn/c/${s.ref}` }, note };
+		}
+		if (s.kind === 'video' && s.ref) {
+			return { primary: { label: 'Watch the video', href: s.ref }, note };
+		}
+		return { primary: show, note };
+	});
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	// The four sections; a phone shows the one in the address (?view=), Path by default.
 	const VIEWS = [
@@ -87,16 +132,19 @@
 	>
 		{#snippet actions()}
 			{#if data.tell}
-				<Button variant="secondary" onclick={() => (telling = true)}>
-					Already know a job? Tell us
-				</Button>
+				<span class="tell-head">
+					<Button variant="secondary" onclick={() => (telling = true)}>
+						Already know a job? Tell us
+					</Button>
+				</span>
 			{/if}
 		{/snippet}
 	</AcademyHeader>
 	{#if data.tell}<TellUs bind:open={telling} tell={data.tell} form={form as never} />{/if}
 
 	<div class="jobs" data-tour="path-jobs">
-		<PathPicker paths={data.paths} bind:value={job} />
+		<div class="jobs-wide"><PathPicker paths={data.paths} bind:value={job} /></div>
+		<div class="jobs-phone"><PathPicker compact paths={data.paths} bind:value={job} /></div>
 	</div>
 
 	<PageAside first label="This path at a glance">
@@ -109,6 +157,7 @@
 		<div class="job-tabs" data-tour="job-sections">
 			<Tabs
 				stay
+				phone="chips"
 				label="{path.label} sections"
 				items={VIEWS.map((v) => ({ href: viewHref(v.id), label: v.label, sem: v.sem }))}
 				current={viewHref(view)}
@@ -130,6 +179,9 @@
 			<PathSteps
 				xp
 				interactive
+				key
+				{leaders}
+				told={data.told.includes(path.job)}
 				bind:opened
 				steps={path.steps}
 				nextId={path.nextId}
@@ -173,7 +225,26 @@
 				{/snippet}
 			</PathSteps>
 
+			{#if data.tell}
+				<ul class="ui-list tell-row">
+					<ListRow
+						title="Already know this job? Tell us"
+						size="dense"
+						onclick={() => (telling = true)}
+					/>
+				</ul>
+			{/if}
+
 			<NextStepFab stepId={path.nextId} onjump={pick} />
+			{#if bar}
+				<ActionBar
+					desktop="hide"
+					label="Your next step"
+					primary={bar.primary}
+					note={bar.note}
+					hidden={view !== 'path' || !away}
+				/>
+			{/if}
 		</section>
 
 		<!-- Practise: the job's trainer (behind its own capability), drills and courses. Photo and
@@ -273,3 +344,33 @@
 		{/snippet}
 	</PageAside>
 </div>
+
+<style>
+	/* Under 720px the picker is one button and a sheet; from 720px the grid. */
+	.jobs-phone {
+		display: block;
+	}
+	.jobs-wide {
+		display: none;
+	}
+	@media (min-width: 720px) {
+		.jobs-phone {
+			display: none;
+		}
+		.jobs-wide {
+			display: block;
+		}
+	}
+	/* "Tell us" is a header action from 1024px and a quiet row at the end of the path below it. */
+	.tell-head {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.tell-head {
+			display: contents;
+		}
+		.tell-row {
+			display: none;
+		}
+	}
+</style>

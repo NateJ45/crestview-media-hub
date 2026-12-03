@@ -14,10 +14,10 @@ import {
 	STEP_INFO,
 	isStepKind,
 	matrixAfterSignOff,
-	pathProgress,
 	selfTicked,
 	signedOff,
 	starterSteps,
+	waitingForSignOff,
 	type PathStep,
 	type ProgressMark
 } from '#lib/training-paths.js';
@@ -415,12 +415,7 @@ export async function signOffsWaiting(db: D1Database): Promise<{ person: string;
 		for (const path of paths) {
 			const mine = marks.filter((m) => m.person === p.rota && m.job === path.job);
 			if (!mine.length) continue;
-			const level = String(row?.[path.job] ?? '')
-				.trim()
-				.toLowerCase();
-			if (level === 'trained') continue;
-			const next = pathProgress(path.steps, mine).next;
-			if (next && signedOff(next.kind)) {
+			if (waitingForSignOff(path.steps, mine, row?.[path.job])) {
 				out.push({ person: p.rota, job: TRAINING_INFO[path.job].job });
 			}
 		}

@@ -29,7 +29,8 @@
 >
 	<AcademyHeader
 		title={trainer.title}
-		lede="Look round the sound desk one control at a time, try the gain, EQ and fader, then check yourself."
+		lede="Look round the desk, try it, then check yourself."
+		deep
 		status={page.data.settings.checked.desk ? undefined : CHECKING_CHIP}
 	/>
 	<TrainerModes {trainer} />

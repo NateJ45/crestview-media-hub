@@ -44,14 +44,17 @@
 				<span class="body">
 					<span class="title">{l.title}</span>
 					{#if l.summary}<span class="sum">{l.summary}</span>{/if}
-					<span class="lmeta">
-						{l.minutes} min{#if l.videos}, with a Churchfront video{/if}
+					<span class="lmeta" class:novid={!l.videos}>
+						<span class="lmin">{l.minutes} min</span>{#if l.videos}<span class="vid">
+								<span class="lmin">, </span>with a Churchfront video
+							</span>{/if}
 						{#if l.doneAt}<span class="visually-hidden">, done</span>{/if}
 					</span>
 				</span>
 				{#if l.doneAt}<Badge tone="ok">Done</Badge>{:else if l.id === nextId}<Badge tone="info">
 						Up next
 					</Badge>{/if}
+				<span class="rmin" aria-hidden="true">{l.minutes} min</span>
 			</a>
 		</li>
 	{/each}
@@ -65,7 +68,13 @@
 					/>{/if}
 			</span>
 			<span class="body">
-				<span class="title">Quiz</span>
+				<span class="title">
+					<span class="wide">Quiz</span>
+					<span class="phone">
+						Final exam: {questions} questions{pool && pool !== questions ? ' from ' + pool : ''}, {passMark}%
+						passes
+					</span>
+				</span>
 				<span class="sum">
 					{questions} questions{pool && pool !== questions ? ` drawn from a pool of ${pool}` : ''}. {passMark}%
 					to pass, and you can take it as often as you like.
@@ -171,6 +180,30 @@
 	.lmeta {
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	/* Minutes sit at the row's right end on a phone; the exam row says its rule in one line. */
+	.rmin,
+	.phone {
+		display: none;
+	}
+	@media (max-width: 639.98px) {
+		.rmin {
+			display: inline;
+			flex: none;
+			align-self: center;
+			color: var(--ink2);
+			font-size: var(--t-sm);
+			font-variant-numeric: tabular-nums;
+		}
+		.lmin,
+		.quiz .sum,
+		.quiz .wide,
+		.lmeta.novid {
+			display: none;
+		}
+		.quiz .phone {
+			display: inline;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.num {

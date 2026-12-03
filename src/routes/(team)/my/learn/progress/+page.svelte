@@ -2,8 +2,10 @@
 	// Progress: your level, what is close, the badges you hold (the full set in a sheet), your year
 	// as a sentence until there is a pattern to draw, then XP and what your level unlocks. Your own
 	// numbers only; there is no one to compare with here. docs/DESIGN.md "Game layer".
+	import { enhance } from '$app/forms';
 	import { plural } from '#lib/format.js';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
+	import BadgeEmblem from '#lib/components/game/BadgeEmblem.svelte';
 	import BadgeRow from '#lib/components/game/BadgeRow.svelte';
 	import BadgeShelf from '#lib/components/game/BadgeShelf.svelte';
 	import CloseToEarning from '#lib/components/game/CloseToEarning.svelte';
@@ -20,8 +22,9 @@
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import WhatsDone from '#lib/components/academy/WhatsDone.svelte';
-	import { BarChart, Button, Card, Sheet } from '#lib/components/ui/index.js';
-	import { BADGES } from '#lib/badges.js';
+	import { BarChart, Button, Card, SettingRow, Sheet } from '#lib/components/ui/index.js';
+	import { BADGES, TIERS, badgeById } from '#lib/badges.js';
+	import { setCelebrations, xpRailStore } from '#lib/xp-rail.svelte.js';
 	import { accentColor } from '#lib/rewards.js';
 	import type { PageProps } from './$types';
 
@@ -41,11 +44,27 @@
 
 	// Badges: the earned ones sit on the page; the whole set opens in a sheet.
 	let allOpen = $state(false);
-	let startBadge = $state<string | null>(null);
+	let picked = $state<string | null>(null);
 	const openAll = (id: string | null = null) => {
-		startBadge = id;
+		// Opens on the badge you pressed, else the latest one you earned, else nothing picked.
+		picked = id ?? [...data.earned].reverse().find((e) => BADGES.some((b) => b.id === e)) ?? null;
 		allOpen = true;
 	};
+	const sel = $derived(picked ? (badgeById(picked) ?? null) : null);
+	const selState = $derived(
+		!sel ? 'locked' : data.earned.includes(sel.id) ? 'earned' : sel.hidden ? 'hidden' : 'locked'
+	);
+	const selGoal = $derived(sel ? (data.close.find((g) => g.id === sel.id) ?? null) : null);
+
+	// Celebrations: the person's own switch. The store already knows (the moment's own link flips it).
+	const celebrating = $derived(!(xpRailStore.rail?.quiet ?? data.quiet));
+	let celBusy = $state(false);
+	async function setCel(on: boolean) {
+		if (celBusy) return;
+		celBusy = true;
+		await setCelebrations(on);
+		celBusy = false;
+	}
 
 	// Your year: the full dashboard only once it has a pattern (three months with a served Sunday).
 	const servedMonths = $derived(
@@ -77,10 +96,7 @@
 <Seo title="Academy progress" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader
-		current="/my/learn/progress"
-		lede="Your level, your badges and what they unlock. These are your numbers only."
-	/>
+	<AcademyHeader current="/my/learn/progress" lede="Your own numbers. Only you see them." />
 
 	<div class="dash">
 		<div class="s-4 m-12 dash-col">
@@ -143,10 +159,7 @@
 				{#if earnedCount}
 					<BadgeRow earned={data.earned} onpick={openAll} />
 				{:else}
-					<QuietText>
-						Your first badge comes with your first step on a job path, lesson or Sunday. It will
-						show here.
-					</QuietText>
+					<QuietText>Your first badge comes with your first ticked step.</QuietText>
 				{/if}
 			</Card>
 		</div>
@@ -226,11 +239,200 @@
 				</Fold>
 			</Card>
 		</div>
+
+		<div class="s-12">
+			<Card pad="md" tour="celebrations">
+				<SettingRow
+					label="Celebrations"
+					hint="A small card when you reach a level or earn a badge. Turning it off never takes XP or a badge away."
+					inline
+				>
+					<form
+						method="POST"
+						action="?/celebrations"
+						use:enhance={({ cancel }) => {
+							cancel();
+							void setCel(!celebrating);
+						}}
+					>
+						<button
+							type="submit"
+							class="sw"
+							role="switch"
+							aria-checked={celebrating}
+							aria-label="Celebrations"
+							name="on"
+							value={celebrating ? 'no' : 'yes'}
+							disabled={celBusy}
+						>
+							<span class="track" aria-hidden="true"><span class="knob"></span></span>
+							<span class="word" aria-hidden="true">{celebrating ? 'On' : 'Off'}</span>
+						</button>
+					</form>
+				</SettingRow>
+			</Card>
+		</div>
 	</div>
 
 	<Sheet bind:open={allOpen} title="All {BADGES.length} badges">
 		{#if allOpen}
-			<BadgeShelf earned={data.earned} start={startBadge} />
+			<BadgeShelf earned={data.earned} bind:picked />
 		{/if}
+		{#snippet footer()}
+			<div class="detail" role="status" aria-live="polite">
+				{#if sel}
+					<BadgeEmblem badge={sel} state={selState} size={44} />
+					<div class="dtext">
+						<p class="dname">
+							<strong>{selState === 'hidden' ? 'Hidden badge' : sel.name}</strong>
+							<span>
+								{TIERS[sel.tier].label}, {selState === 'earned'
+									? 'Earned'
+									: selState === 'hidden'
+										? 'Hidden'
+										: 'Not yet'}
+							</span>
+						</p>
+						<p class="dhow">
+							{selState === 'hidden' ? 'Keep going and it will show itself.' : sel.how}
+						</p>
+						{#if selGoal && selState !== 'earned'}
+							<div class="dgoal">
+								<div
+									class="dbar"
+									role="progressbar"
+									aria-label="{sel.name}: {selGoal.have} of {selGoal.need} {selGoal.unit}"
+									aria-valuemin={0}
+									aria-valuemax={selGoal.need}
+									aria-valuenow={selGoal.have}
+								>
+									<span style:width="{Math.round((selGoal.have / selGoal.need) * 100)}%"></span>
+								</div>
+								<span class="dn">{selGoal.have} of {selGoal.need} {selGoal.unit}</span>
+							</div>
+						{/if}
+					</div>
+				{:else}
+					<p class="dhow">Pick a badge to see how to earn it.</p>
+				{/if}
+			</div>
+		{/snippet}
 	</Sheet>
 </div>
+
+<style>
+	.detail {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		width: 100%;
+		min-width: 0;
+		color: var(--ink2);
+	}
+	.dtext {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-h);
+	}
+	.dtext p,
+	.detail > p {
+		margin: 0;
+	}
+	.dname {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 var(--s-2);
+		font-size: var(--t-sm);
+	}
+	.dname strong {
+		color: var(--ink);
+		font-size: var(--t-base);
+	}
+	.dhow {
+		font-size: var(--t-sm);
+		line-height: var(--lh-head);
+	}
+	.dgoal {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.dbar {
+		flex: 1;
+		height: var(--s-1h);
+		border-radius: var(--r-pill);
+		background: var(--ln2);
+		overflow: hidden;
+	}
+	.dbar span {
+		display: block;
+		height: 100%;
+		border-radius: var(--r-pill);
+		background: var(--acc);
+	}
+	.dn {
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+	}
+	/* The Celebrations switch: a real button (works as a form post without script). */
+	.sw {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: var(--tap);
+		min-height: var(--tap);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		cursor: pointer;
+	}
+	.sw:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.sw:disabled {
+		cursor: progress;
+	}
+	.track {
+		display: flex;
+		align-items: center;
+		width: calc(var(--s-6) * 2);
+		height: var(--s-6);
+		padding: var(--s-h);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		box-shadow: var(--ring-2);
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+	.knob {
+		width: calc(var(--s-6) - var(--s-1));
+		height: calc(var(--s-6) - var(--s-1));
+		border-radius: 50%;
+		background: var(--ink2);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	[aria-checked='true'] .track {
+		background: var(--accbg);
+		box-shadow: var(--ring-acc);
+	}
+	[aria-checked='true'] .knob {
+		transform: translateX(var(--s-6));
+		background: var(--acc);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.track,
+		.knob {
+			transition: none;
+		}
+	}
+</style>

@@ -5,7 +5,9 @@
 	// along as hidden inputs, so the form works without scripts too (the buttons need them).
 	// `answers` holds what the person has given, by question id: an index, a list of indexes, or
 	// the choice words in the current order. An order question always has an order, so it counts
-	// as answered from the start.
+	// as answered from the start. Under the prompt sits the rule for its kind, in words: nothing
+	// for one, the exact-set rule for many, how the arrows and numbers work for order. "Put them
+	// back" returns an order question to the order it was shown in.
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { Given, PublicQuestion } from '#lib/courses.js';
@@ -33,6 +35,12 @@
 	const picked = $derived(answers[q.id]);
 	const order = $derived(q.type === 'order' ? ((picked as string[] | undefined) ?? q.choices) : []);
 	let note = $state('');
+	const moved = $derived(q.type === 'order' && order.some((w, i) => w !== q.choices[i]));
+
+	function putBack() {
+		answers[q.id] = [...q.choices];
+		note = 'Back in the order they were shown.';
+	}
 
 	function toggle(ci: number) {
 		const have = (Array.isArray(picked) ? (picked as number[]) : []).slice();
@@ -66,7 +74,7 @@
 		<span class="prompt">{q.prompt}</span>
 	</legend>
 	{#if q.type === 'many'}
-		<p class="hint">Choose all that apply.</p>
+		<p class="hint">Choose all that apply. Only the exact set counts as right.</p>
 		<div class="choices">
 			{#each q.choices as c, ci (ci)}
 				{@const on = Array.isArray(picked) && (picked as number[]).includes(ci)}
@@ -84,7 +92,9 @@
 		</div>
 	{:else if q.type === 'order'}
 		<p class="hint">
-			{ready ? 'Put these in order with the arrows.' : 'Put these in order, first to last.'}
+			{ready
+				? 'Use the arrows to move a row. The numbers show your order.'
+				: 'Put these in order, first to last.'}
 		</p>
 		<ol class="order" role="list">
 			{#each order as w, i (w)}
@@ -119,6 +129,13 @@
 				</li>
 			{/each}
 		</ol>
+		{#if ready}
+			<p class="back">
+				<button type="button" class="putback" disabled={!moved} onclick={putBack}>
+					Put them back
+				</button>
+			</p>
+		{/if}
 		<p class="visually-hidden" role="status" aria-live="polite">{note}</p>
 	{:else}
 		<div class="choices">
@@ -168,7 +185,8 @@
 		display: block;
 		margin: var(--s-1) 0 var(--s-3);
 		font-weight: var(--w-semi);
-		font-size: var(--t-md);
+		font-size: var(--t-lg);
+		line-height: var(--lh-head);
 	}
 	.hint {
 		margin: 0 0 var(--s-3);
@@ -275,6 +293,39 @@
 		outline: 2px solid var(--acc);
 		outline-offset: 1px;
 	}
+	.back {
+		margin: var(--s-1) 0 0;
+	}
+	.putback {
+		min-height: var(--tap);
+		padding: 0 var(--s-2);
+		margin-left: calc(var(--s-2) * -1);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--acc);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.putback:hover:not(:disabled) {
+		background: var(--sf2);
+	}
+	.putback:disabled {
+		color: var(--ink2);
+		cursor: default;
+	}
+	.putback:focus-visible {
+		outline: 2px solid var(--acc);
+		outline-offset: 1px;
+	}
+	/* Under reduced motion the next question fades in; it never slides. */
+	@keyframes in-fade {
+		from {
+			opacity: 0;
+		}
+	}
 	@keyframes in {
 		from {
 			opacity: 0;
@@ -283,7 +334,7 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.q.slide {
-			animation: none;
+			animation: in-fade var(--dur-2) var(--ease-out) both;
 		}
 		.mvb:active:not(:disabled) {
 			transform: none;

@@ -2,7 +2,13 @@
 // numbers are tested (page-aside.spec.ts) and the pages stay short. Nothing here reads a table:
 // each takes what the page already loaded, so an aside can never show more than its page.
 import type { DocHeading } from '#lib/editor/types.js';
-import { STEP_INFO, type PathStep, type StepKind } from '#lib/training-paths.js';
+import {
+	STEP_INFO,
+	leaderWords,
+	type LeaderWords,
+	type PathStep,
+	type StepKind
+} from '#lib/training-paths.js';
 
 /** One word per kind of step, for the path track's labels. */
 export const STEP_SHORT: Record<StepKind, string> = {
@@ -47,7 +53,10 @@ export interface PathNeeds {
  * Steps done and left on a job path, who finishes the rest (you tick guides and videos, a course
  * ticks itself on a pass, a coordinator signs off the Sundays) and the courses it points at.
  */
-export function pathNeeds(steps: readonly (PathStep & { mark?: unknown })[]): PathNeeds {
+export function pathNeeds(
+	steps: readonly (PathStep & { mark?: unknown })[],
+	leaders: LeaderWords = leaderWords([])
+): PathNeeds {
 	const open = steps.filter((s) => !s.mark);
 	const count = (who: 'self' | 'auto' | 'coordinator') =>
 		open.filter((s) => STEP_INFO[s.kind].who === who).length;
@@ -62,7 +71,7 @@ export function pathNeeds(steps: readonly (PathStep & { mark?: unknown })[]): Pa
 		next: open[0] ?? null,
 		courses: [...new Set(steps.filter((s) => s.kind === 'course' && s.ref).map((s) => s.ref))],
 		signOff: coordinator
-			? `A leader signs off the ${coordinator === 1 ? 'Sunday step' : `${coordinator} Sunday steps`} when you have done it${coordinator === 1 ? '' : ' each'}.`
+			? `${leaders.names} ${leaders.one ? 'signs' : 'sign'} off the ${coordinator === 1 ? 'Sunday step' : `${coordinator} Sunday steps`} when you have done it${coordinator === 1 ? '' : ' each'}.`
 			: ''
 	};
 }

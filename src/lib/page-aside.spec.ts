@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DocHeading } from '#lib/editor/types.js';
-import type { PathStep } from '#lib/training-paths.js';
+import { leaderWords, type PathStep } from '#lib/training-paths.js';
 import {
 	checklistRing,
 	contentsOf,
@@ -56,6 +56,15 @@ describe('pathNeeds', () => {
 		);
 		expect(pathNeeds([{ id: 'a', kind: 'shadow', title: 'S', ref: '' }]).signOff).toBe(
 			'A leader signs off the Sunday step when you have done it.'
+		);
+	});
+	it('puts the leaders first names in the sign-off sentence', () => {
+		const shadow: PathStep[] = [{ id: 'a', kind: 'shadow', title: 'S', ref: '' }];
+		expect(pathNeeds(shadow, leaderWords(['Sam', 'Pat'])).signOff).toBe(
+			'Sam or Pat sign off the Sunday step when you have done it.'
+		);
+		expect(pathNeeds(shadow, leaderWords(['Sam'])).signOff).toBe(
+			'Sam signs off the Sunday step when you have done it.'
 		);
 	});
 	it('words the steps left', () => {

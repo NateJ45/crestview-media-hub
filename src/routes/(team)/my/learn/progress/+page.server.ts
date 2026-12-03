@@ -6,7 +6,7 @@ import { fail } from '@sveltejs/kit';
 import { todayIso } from '#lib/server/db.js';
 import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
-import { loadXp, saveReward } from '#lib/server/xp.js';
+import { loadXp, markXpSeen, saveReward, setXpQuiet } from '#lib/server/xp.js';
 import { can } from '#lib/capabilities.js';
 import { closeToEarning } from '#lib/badges.js';
 import { thanksFor } from '#lib/server/thanks.js';
@@ -54,6 +54,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		quests: p.quests,
 		reward: p.reward,
 		moment: p.moment,
+		// Celebrations off: the person's own choice (the switch on this page and on a moment).
+		quiet: p.quiet,
 		facts: {
 			sundays: p.badgeFacts.sundays,
 			lessons: p.badgeFacts.lessons,
@@ -64,6 +66,20 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 };
 
 export const actions: Actions = {
+	// The Celebrations switch (works without script too). Off keeps the moment cards away and
+	// marks what is waiting as seen, so For you does not keep listing it; XP is never touched.
+	celebrations: async ({ locals, url, request }) => {
+		requireAcademy(locals, url);
+		const f = await request.formData();
+		const on = f.get('on') === 'yes';
+		const w = who(locals);
+		await setXpQuiet(env.DB, w.person, !on);
+		if (!on) {
+			const p = await loadXp(locals, env.DB, w);
+			await markXpSeen(env.DB, w.person, p.level.def.level, p.earned);
+		}
+		return { celebrations: on };
+	},
 	reward: async ({ locals, url, request }) => {
 		requireAcademy(locals, url);
 		const p = await loadXp(locals, env.DB, who(locals));

@@ -24,7 +24,8 @@
 >
 	<AcademyHeader
 		title={trainer.title}
-		lede="Look round a practice slides screen, follow a service and change the words on cue, then check yourself."
+		lede="Look round the screen, follow a service, then check yourself."
+		deep
 		status={page.data.settings.checked.slides ? undefined : CHECKING_CHIP}
 	/>
 	<TrainerModes {trainer} />

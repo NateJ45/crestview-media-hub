@@ -15,7 +15,8 @@
 <div class="page-wrap page-col fill">
 	<AcademyHeader
 		title="Practice"
-		lede="Short warm-ups for real booth skills, whenever you like. Nobody is asked to play, and only you see your scores."
+		lede="Short warm-ups, whenever you like. Only you see your scores."
+		deep
 	/>
 	<PracticeGrid results={data.results} />
 	<PracticeRounds results={data.results} />

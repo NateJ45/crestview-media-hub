@@ -43,6 +43,12 @@ export interface QuizQuestion {
 	why: string;
 	/** A person has checked the question and its answer. Unchecked questions still count. */
 	checked: boolean;
+	/**
+	 * Exam questions only, optional: the id of the lesson this question comes from (a lesson id
+	 * is permanent). It never reaches the browser with the question (`publicQuestion` leaves it
+	 * out); after a try is marked, a miss can point at "Read again: <lesson>" (`lessonsToRead`).
+	 */
+	lesson?: string;
 }
 
 export interface CourseLesson {
@@ -138,12 +144,15 @@ export function cleanQuestion(
 	if (prompt.length > 400 || why.length > 400 || choices.some((c) => c.length > 200))
 		return { ok: false, problem: 'too-long' };
 	const checked = x.checked === true;
+	// Kept only when it is shaped like a lesson id; `cleanCourseMeta` drops one that names no
+	// lesson of the course (a lesson taken out later), so a stale id is never an error.
+	const from = ID.test(str(x.lesson)) ? { lesson: str(x.lesson) } : {};
 	const inRange = (n: unknown) =>
 		Number.isInteger(n) && (n as number) >= 0 && (n as number) < choices.length;
 	if (type === 'one') {
 		const answer = Number(x.answer);
 		if (!inRange(answer)) return { ok: false, problem: 'bad-question' };
-		return { ok: true, q: { id, type, prompt, choices, answer, why, checked } };
+		return { ok: true, q: { id, type, prompt, choices, answer, why, checked, ...from } };
 	}
 	if (type === 'many') {
 		if (!Array.isArray(x.answer) || !x.answer.length) return { ok: false, problem: 'bad-question' };
@@ -152,12 +161,12 @@ export function cleanQuestion(
 			return { ok: false, problem: 'bad-question' };
 		return {
 			ok: true,
-			q: { id, type, prompt, choices, answer: set.sort((a, b) => a - b), why, checked }
+			q: { id, type, prompt, choices, answer: set.sort((a, b) => a - b), why, checked, ...from }
 		};
 	}
 	// order: the choices are the right order. Two the same could never be told apart.
 	if (new Set(choices).size !== choices.length) return { ok: false, problem: 'bad-question' };
-	return { ok: true, q: { id, type, prompt, choices, why, checked } };
+	return { ok: true, q: { id, type, prompt, choices, why, checked, ...from } };
 }
 
 /** Check a course's meta from the editor or storage. Trims text; refuses anything off-shape. */
@@ -207,6 +216,8 @@ export function cleanCourseMeta(
 				if (!c.ok) return c;
 				if (qSeen.has(c.q.id)) return { ok: false, problem: 'repeat' };
 				qSeen.add(c.q.id);
+				// A check question already sits in its lesson.
+				delete c.q.lesson;
 				questions.push(c.q);
 			}
 			if (questions.length) lesson.check = { questions };
@@ -226,6 +237,7 @@ export function cleanCourseMeta(
 		if (!c.ok) return c;
 		if (qSeen.has(c.q.id)) return { ok: false, problem: 'repeat' };
 		qSeen.add(c.q.id);
+		if (c.q.lesson && !seen.has(c.q.lesson)) delete c.q.lesson;
 		questions.push(c.q);
 	}
 	const quiz: CourseQuiz = { passMark, questions };
@@ -442,6 +454,28 @@ export function markCheck(lesson: CourseLesson, answers: Record<string, unknown>
 		qs.map((q) => markQuestion(q, answers[q.id])),
 		100
 	);
+}
+
+/**
+ * After an exam try that did not pass: the lessons behind the missed questions (those that name
+ * one, `QuizQuestion.lesson`), in lesson order, each once with how many misses came from it,
+ * three at most. Only ever called on a marked result, so nothing here is known before submit.
+ */
+export function lessonsToRead(
+	meta: CourseMeta,
+	marked: Pick<Marked, 'results'>,
+	max = 3
+): { lesson: string; count: number }[] {
+	const from = new Map(meta.quiz.questions.map((q) => [q.id, q.lesson]));
+	const counts = new Map<string, number>();
+	for (const r of marked.results) {
+		const lesson = r.right ? undefined : from.get(r.id);
+		if (lesson) counts.set(lesson, (counts.get(lesson) ?? 0) + 1);
+	}
+	return meta.lessons
+		.filter((l) => counts.has(l.id))
+		.slice(0, max)
+		.map((l) => ({ lesson: l.id, count: counts.get(l.id)! }));
 }
 
 /** Answers from a form: every `q:<id>` field, repeated fields kept as a list. */

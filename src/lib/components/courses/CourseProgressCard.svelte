@@ -92,6 +92,12 @@
 	.go {
 		display: flex;
 	}
+	/* Under 1024px the page's docked bar holds the one button; the card keeps it from there. */
+	@media (max-width: 1023.98px) {
+		.go {
+			display: none;
+		}
+	}
 	@media (max-width: 719.98px) {
 		.go :global(.btn),
 		.go :global(a) {

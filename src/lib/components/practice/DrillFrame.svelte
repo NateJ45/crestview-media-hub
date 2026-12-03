@@ -1,14 +1,23 @@
+<script lang="ts" module>
+	import type { Action } from '../ui/action.js';
+	/** What a round hands up to the docked bar (phone and tablet): its one current action. */
+	export type Dock = { primary?: Action; note?: string };
+</script>
+
 <script lang="ts">
 	// The drill frame (DESIGN.md "Practice drills"): the playing card beside a quiet rail (how
 	// it works, the words version, your own best and last). Play or Learn (no clock, no score).
 	// A finished round is saved to the person's own results and shows a calm result: never red,
 	// never "failed", nothing about anyone else.
-	import type { Snippet } from 'svelte';
+	// Under 1024px the round's action and the result's actions sit in ONE docked `ActionBar`
+	// mounted here; PickDrill and StreamCheck hand their current action up through `dock`. The
+	// inline buttons stay (and work without script) and hide only once the bar is mounted.
+	import { onMount, type Snippet } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import Icon from '../Icon.svelte';
 	import SuggestFix from '../feedback/SuggestFix.svelte';
 	import XpEarned from '../game/XpEarned.svelte';
-	import { Button, Card, Segmented } from '../ui/index.js';
+	import { ActionBar, Button, Card, Segmented } from '../ui/index.js';
 	import { resultWords, type Drill } from '#lib/practice/drills.js';
 	import { appear, countUp } from '#lib/motion.js';
 	import { playSound } from '#lib/sound.js';
@@ -24,7 +33,15 @@
 		/** Guides that exist and go with this drill. */
 		guides?: { slug: string; title: string }[];
 		children: Snippet<
-			[{ learn: boolean; finish: (score: number, notes?: string[]) => void; round: number }]
+			[
+				{
+					learn: boolean;
+					finish: (score: number, notes?: string[]) => void;
+					round: number;
+					dock: (a: Dock | null) => void;
+					docked: boolean;
+				}
+			]
 		>;
 	} = $props();
 
@@ -34,6 +51,28 @@
 	let saved = $state<{ best: number; last: number; plays: number; xp: number } | null>(null);
 	let problem = $state('');
 	const mine = $derived(saved ?? result);
+	const modes = [
+		{ value: 'play', label: 'Play' },
+		{ value: 'learn', label: 'Learn' }
+	];
+
+	// The docked bar: the round's own action, or the result's two.
+	let docking = $state<Dock | null>(null);
+	let docked = $state(false);
+	let railOpen = $state(false);
+	onMount(() => {
+		docked = true;
+	});
+	const dock = (a: Dock | null) => {
+		docking = a;
+	};
+	const bar = $derived<Dock | null>(
+		done ? { primary: { label: 'Go again', icon: 'resume', onclick: again } } : docking
+	);
+	function modeChanged() {
+		done = null;
+		round += 1;
+	}
 
 	async function finish(score: number, notes: string[] = []) {
 		done = { score, notes };
@@ -61,22 +100,28 @@
 </script>
 
 <div class="col-rail drill" data-drill={drill.id}>
+	<!-- On a phone the switch sits under the page title, full width; from 640px it is in the card header. -->
+	<div class="mode-phone">
+		<Segmented
+			name="drill-mode-phone"
+			legend="Play or learn"
+			bind:value={mode}
+			options={modes}
+			onchange={modeChanged}
+		/>
+	</div>
 	<div class="main">
 		<Card title={drill.title} sem="academy" pad="md">
 			{#snippet action()}
-				<Segmented
-					name="drill-mode"
-					legend="Play or learn"
-					bind:value={mode}
-					options={[
-						{ value: 'play', label: 'Play' },
-						{ value: 'learn', label: 'Learn' }
-					]}
-					onchange={() => {
-						done = null;
-						round += 1;
-					}}
-				/>
+				<span class="mode-card">
+					<Segmented
+						name="drill-mode"
+						legend="Play or learn"
+						bind:value={mode}
+						options={modes}
+						onchange={modeChanged}
+					/>
+				</span>
 			{/snippet}
 			{#if done}
 				<section class="result" in:appear aria-live="polite">
@@ -91,71 +136,198 @@
 					</h3>
 					<p>{resultWords(done.score, done.score === 100).line}</p>
 					{#if done.notes.length}
+						<h4 class="look">Worth another look</h4>
 						<ul class="notes">
 							{#each done.notes as n (n)}<li>{n}</li>{/each}
 						</ul>
 					{/if}
 					{#if saved}<XpEarned points={saved.xp} />{/if}
 					{#if problem}<p class="note-bad" role="alert">{problem}</p>{/if}
-					<div class="row">
+					<div class="row" class:undock={docked}>
 						<Button onclick={again} icon="resume">Go again</Button>
 						<Button href="/my/learn/practice" variant="secondary">All drills</Button>
 					</div>
 				</section>
 			{:else}
 				{#key `${mode}:${round}`}
-					{@render children({ learn: mode === 'learn', finish, round })}
+					{@render children({ learn: mode === 'learn', finish, round, dock, docked })}
 				{/key}
 			{/if}
 		</Card>
 	</div>
 
 	<div class="rail">
-		<Card sem="help-cards" title="How it works" pad="md">
-			<p class="t">{drill.how}</p>
-			<p class="t muted">It teaches: {drill.skill}</p>
-			<details>
-				<summary>In words, without the picture</summary>
-				<p class="t">{drill.words}</p>
-			</details>
-			<SuggestFix doing={`Words in the drill "${drill.title}"`} />
-		</Card>
-		<Card sem="trend" title="Your rounds" pad="md">
-			{#if mine}
-				<dl>
-					<div>
-						<dt>Best</dt>
-						<dd>{mine.best}</dd>
-					</div>
-					<div>
-						<dt>Last</dt>
-						<dd>{mine.last}</dd>
-					</div>
-					<div>
-						<dt>Rounds</dt>
-						<dd>{mine.plays}</dd>
-					</div>
-				</dl>
-			{:else}
-				<p class="t muted">Nothing yet. Play when you feel like it.</p>
-			{/if}
-		</Card>
-		{#if guides.length}
-			<Card sem="guides" title="Read about it" pad="md">
-				<ul class="links">
-					{#each guides as g (g.slug)}
-						<li><a href="/wiki/{g.slug}">{g.title}</a></li>
-					{/each}
-				</ul>
-			</Card>
-		{/if}
+		<!-- On a phone the rail folds behind this; without script it is simply open. -->
+		<button
+			type="button"
+			class="fold-btn"
+			class:js={docked}
+			aria-expanded={railOpen}
+			aria-controls="drill-rail"
+			onclick={() => (railOpen = !railOpen)}
+		>
+			How it works
+			<span class="chev" class:open={railOpen}><Icon name="chevron" size={18} /></span>
+		</button>
+		<div class="fold" class:shut={docked && !railOpen} id="drill-rail">
+			<div class="fold-in">
+				<Card sem="help-cards" title="How it works" pad="md">
+					<p class="t">{drill.how}</p>
+					<p class="t muted">It teaches: {drill.skill}</p>
+					<details>
+						<summary>In words, without the picture</summary>
+						<p class="t">{drill.words}</p>
+					</details>
+					<SuggestFix doing={`Words in the drill "${drill.title}"`} />
+				</Card>
+				<Card sem="trend" title="Your rounds" pad="md">
+					{#if mine}
+						<dl>
+							<div>
+								<dt>Best</dt>
+								<dd>{mine.best}</dd>
+							</div>
+							<div>
+								<dt>Last</dt>
+								<dd>{mine.last}</dd>
+							</div>
+							<div>
+								<dt>Rounds</dt>
+								<dd>{mine.plays}</dd>
+							</div>
+						</dl>
+					{:else}
+						<p class="t muted">Nothing yet. Play when you feel like it.</p>
+					{/if}
+				</Card>
+				{#if guides.length}
+					<Card sem="guides" title="Read about it" pad="md">
+						<ul class="links">
+							{#each guides as g (g.slug)}
+								<li><a href="/wiki/{g.slug}">{g.title}</a></li>
+							{/each}
+						</ul>
+					</Card>
+				{/if}
+			</div>
+		</div>
 	</div>
 </div>
+
+<ActionBar
+	primary={bar?.primary}
+	secondary={done ? { label: 'All drills', href: '/my/learn/practice' } : undefined}
+	note={bar?.note}
+	desktop="hide"
+	label="Drill actions"
+	hidden={!bar?.primary}
+/>
 
 <style>
 	.main {
 		display: grid;
 		min-width: 0;
+	}
+	.mode-phone {
+		display: none;
+	}
+	.mode-card {
+		display: contents;
+	}
+	.look {
+		margin: var(--s-2) 0 0;
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		color: var(--ink3);
+	}
+	.fold-btn {
+		display: none;
+	}
+	.fold {
+		display: grid;
+		grid-template-rows: 1fr;
+		min-width: 0;
+	}
+	.fold-in {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		min-width: 0;
+		min-height: 0;
+	}
+	@media (max-width: 639.98px) {
+		.mode-phone {
+			display: block;
+		}
+		.mode-phone :global(.seg) {
+			display: flex;
+			width: 100%;
+		}
+		.mode-phone :global(.opt) {
+			flex: 1;
+		}
+		.mode-phone :global(.opt span) {
+			width: 100%;
+			min-height: var(--tap);
+		}
+		.mode-card {
+			display: none;
+		}
+		/* Folded only once script runs: without it the rail is open and the button is hidden. */
+		.fold-btn.js {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			width: 100%;
+			min-height: var(--tap);
+			padding: 0 var(--s-4);
+			border: 0;
+			border-radius: var(--r-lg);
+			background: var(--card);
+			box-shadow: var(--e-1);
+			color: var(--acc);
+			font: inherit;
+			font-weight: var(--w-semi);
+			cursor: pointer;
+		}
+		.chev {
+			display: inline-flex;
+			transform: rotate(90deg);
+			transition: transform var(--dur-2) var(--ease-out);
+		}
+		.chev.open {
+			transform: rotate(-90deg);
+		}
+		.rail {
+			gap: var(--s-2);
+		}
+		.fold {
+			transition:
+				grid-template-rows var(--dur-3) var(--ease-out),
+				visibility 0s linear 0s;
+		}
+		.fold-in {
+			overflow: hidden;
+		}
+		.fold.shut {
+			grid-template-rows: 0fr;
+			visibility: hidden;
+			transition:
+				grid-template-rows var(--dur-3) var(--ease-out),
+				visibility 0s linear var(--dur-3);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chev,
+		.fold,
+		.fold.shut {
+			transition: none;
+		}
+	}
+	@media (max-width: 1023.98px) {
+		.row.undock {
+			display: none;
+		}
 	}
 	.result {
 		display: grid;
