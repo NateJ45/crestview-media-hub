@@ -5,6 +5,7 @@
 	// H.264, up to 20 MB) is sent as it is, with a poster: the frame on show in the preview
 	// (grabbed by the browser), a library picture, or none. POSTs to ./media/upload.
 	import { goto } from '$app/navigation';
+	import { rise } from '#lib/motion.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { pictureForm, VIDEO_BYTES } from '#lib/media-upload.js';
 
@@ -174,7 +175,9 @@
 	<p class="adm-muted note">
 		Public pages can only use pictures and videos with a release on file.
 	</p>
-	{#if problem}<p class="adm-problem" role="alert">{problem}</p>{/if}
+	{#if problem}<p class="adm-problem" role="alert" in:rise={{ duration: 160, y: 4 }}>
+			{problem}
+		</p>{/if}
 	<Button type="submit" disabled={busy}>
 		{busy ? (isVideo ? 'Adding the video…' : 'Adding the picture…') : 'Add to the library'}
 	</Button>

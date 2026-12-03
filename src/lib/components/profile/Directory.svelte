@@ -157,7 +157,6 @@
 							<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
 							<span class="names">
 								<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
-								{#if p.pronouns}<span class="sub">{p.pronouns}</span>{/if}
 							</span>
 						</span>
 					{:else if col.key === 'jobs'}
@@ -226,9 +225,6 @@
 								{:else}
 									No jobs yet
 								{/if}
-								{#if p.pronouns}<span class="dot" aria-hidden="true">
-										&middot;
-									</span>{p.pronouns}{/if}
 							</span>
 						</span>
 						<span class="tags">
@@ -316,9 +312,6 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	.dot {
-		margin: 0 2px;
 	}
 	.tags {
 		display: flex;

@@ -731,6 +731,13 @@ html {
 	background: var(--chrome);
 	-webkit-text-size-adjust: 100%;
 }
+/* In-page jumps glide (a #link, a skip link, a field taking focus). Page changes jump: the root
+   layout sets data-navigating while SvelteKit resets the scroll (DESIGN.md "Motion"). */
+@media (prefers-reduced-motion: no-preference) {
+	html:not([data-navigating]) {
+		scroll-behavior: smooth;
+	}
+}
 
 body {
 	margin: 0;
@@ -789,7 +796,10 @@ summary,
 		transform var(--dur-1) var(--press),
 		background-color var(--dur-1) var(--press),
 		color var(--dur-1) var(--press),
-		box-shadow var(--dur-2) var(--press);
+		border-color var(--dur-1) var(--press),
+		box-shadow var(--dur-2) var(--press),
+		opacity var(--dur-1) var(--press),
+		outline-offset var(--dur-1) var(--press);
 	-webkit-tap-highlight-color: transparent;
 }
 .tap:active,
@@ -800,7 +810,77 @@ summary:active,
 	transform: scale(0.97);
 }
 a {
-	transition: color var(--dur-1) var(--press);
+	transition:
+		color var(--dur-1) var(--press),
+		background-color var(--dur-1) var(--press),
+		border-color var(--dur-1) var(--press),
+		text-decoration-color var(--dur-1) var(--press),
+		box-shadow var(--dur-2) var(--press),
+		outline-offset var(--dur-1) var(--press);
+}
+
+/* Every other state eases too (DESIGN.md "Motion", "Every state eases"): fields settle into
+   focus, the focus ring tightens in, rows and options tint. Zero specificity, so a component's
+   own transition always wins. Only colour, shadow and offset: nothing that moves layout. */
+:where(input, select, textarea, .input, .field-input) {
+	transition:
+		border-color var(--dur-1) var(--press),
+		background-color var(--dur-1) var(--press),
+		color var(--dur-1) var(--press),
+		box-shadow var(--dur-2) var(--press),
+		outline-offset var(--dur-1) var(--press);
+}
+:where(label, [role='option'], [role='menuitem'], [role='row'], tr) {
+	transition:
+		background-color var(--dur-1) var(--press),
+		color var(--dur-1) var(--press);
+}
+:where(svg) {
+	transition:
+		color var(--dur-1) var(--press),
+		transform var(--dur-2) var(--ease-out);
+}
+/* A chevron or caret turns, never flips, when what it belongs to opens. */
+:where([aria-expanded], details > summary) :where(.chev, .chevron, [data-chev]) {
+	transition: transform var(--dur-2) var(--ease-out);
+}
+/* Pictures fade in as they finish loading (#lib/image-fade.ts sets the attribute only while a
+   picture is waiting and nothing of it is on screen). Reduced motion: pictures just appear. */
+@media (prefers-reduced-motion: no-preference) {
+	img {
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+	img[data-img-wait] {
+		opacity: 0;
+	}
+}
+/* Ticking a box or picking a radio presses in and springs back. The browser still draws the box
+   and its tick (so the state always shows); only its scale moves, and only under your own press,
+   never on load. Hidden inputs behind custom controls (Segmented) are not seen. */
+@media (prefers-reduced-motion: no-preference) {
+	:where(input[type='checkbox'], input[type='radio']) {
+		transition:
+			scale var(--dur-2) var(--press),
+			outline-offset var(--dur-1) var(--press);
+	}
+	:where(input[type='checkbox'], input[type='radio']):active {
+		scale: 0.85;
+		transition-duration: var(--dur-1);
+	}
+}
+/* Closed dialogs and popovers that have no motion of their own fade their backdrop. */
+@media (prefers-reduced-motion: no-preference) {
+	:where(dialog)::backdrop {
+		transition:
+			opacity var(--dur-swap) var(--ease-out),
+			display var(--dur-swap) allow-discrete,
+			overlay var(--dur-swap) allow-discrete;
+	}
+	@starting-style {
+		:where(dialog[open])::backdrop {
+			opacity: 0;
+		}
+	}
 }
 
 /* Scroll reveal (use:reveal from #lib/motion.ts): set only on elements below the fold. */
@@ -1053,6 +1133,13 @@ a {
 }
 
 /* A view tab on the same page (?tab=): the panel cross-fades, nothing slides. */
+/* A whole-page repaint (theme, text size: softSwap in #lib/motion.ts) cross-fades in place. */
+:root[data-nav='swap']::view-transition-old(root) {
+	animation: vt-fade-out var(--dur-swap) var(--ease-exit) both;
+}
+:root[data-nav='swap']::view-transition-new(root) {
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) both;
+}
 :root[data-nav='tab']::view-transition-old(root) {
 	animation: vt-fade-out var(--dur-page-out) var(--ease-exit) both;
 }
@@ -1293,7 +1380,8 @@ a {
 
 /* ---------- Layout helpers ---------- */
 
-/* Every page: the full width of the panel, one gutter all round. Never a centred column. */
+/* Every page: the full width of the panel, one gutter all round. Capped pages (`narrow`, a page aside's
+   measure) centre in it; none is left-aligned with a blank band on the right. */
 .page-wrap {
 	display: flex;
 	flex-direction: column;
@@ -1303,15 +1391,17 @@ a {
 }
 
 /* Signed-in volunteer pages fill the panel like a board: `page-col` on the `page-wrap` adds
-   nothing but the name; only `narrow` (pure forms and reading text) caps the width, left
-   aligned so the header and the form share one edge. Text inside cards keeps its own measure
-   (62ch on paragraphs), never by narrowing the page. */
+   nothing but the name; only `narrow` (pure forms and reading text) caps the width,
+   centred in the panel with its header so the two share one edge (a page is full width or
+   centred, never a column stuck to the left with a blank band on the right). Text inside cards
+   keeps its own measure (62ch on paragraphs), never by narrowing the page. */
 .page-col {
 	width: 100%;
 	min-width: 0;
 }
 .page-col.narrow {
 	max-width: calc(720px + 2 * var(--gutter));
+	margin-inline: auto;
 }
 /* A page whose last row of cards takes the rest of the panel's height (From 1024px the panel is
    the window less the frame and the rail), so a short page is filled, not a strip of cards over
@@ -1962,8 +2052,8 @@ textarea.input {
 }
 
 /* Split pages (docs/DESIGN.md "Settings sections"): two columns from 52rem of page width. The
-   container is the wrapper (an element cannot query its own size). `form-aside` keeps a 40rem
-   form beside a narrower column; `.split-sticky` sticks under the rail. */
+   container is the wrapper (an element cannot query its own size). `form-aside` centres a 40rem
+   form with a narrower column on the panel's right edge; `.split-sticky` sticks under the rail. */
 .split-wrap {
 	container: split / inline-size;
 	min-width: 0;
@@ -1981,9 +2071,22 @@ textarea.input {
 	.split {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
+	/* The form in the middle of the panel, the column pinned to its right edge (as a page aside
+	   with a measure); a tighter panel gives up the left track first. */
 	.split.form-aside {
-		grid-template-columns: minmax(0, 40rem) minmax(16rem, 26rem);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 40rem) minmax(16rem, 1fr);
 		gap: var(--s-6);
+	}
+	.split.form-aside > :first-child {
+		grid-column: 2;
+		grid-row: 1;
+	}
+	.split.form-aside > :nth-child(2) {
+		grid-column: 3;
+		grid-row: 1;
+		justify-self: end;
+		width: 100%;
+		max-width: 26rem;
 	}
 	.split-sticky {
 		position: sticky;

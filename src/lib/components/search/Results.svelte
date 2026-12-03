@@ -49,6 +49,12 @@
 			: groups
 	);
 	const kindSem = (kind: string) => sem(`find-${kind}`);
+	// A help card's ref is "help:<slug>"; its guided walk-through is /my/help/walk/<slug>.
+	const walkHref = $derived(
+		answer?.hit.kind === 'help' && answer.hit.ref.startsWith('help:')
+			? `/my/help/walk/${encodeURIComponent(answer.hit.ref.slice(5))}`
+			: null
+	);
 </script>
 
 {#if structured}
@@ -89,6 +95,13 @@
 						{answer.hit.heading}
 					</span>{/if}
 			</h2>
+			{#if walkHref}
+				<!-- Guided fixes (docs/DESIGN.md "Guided fixes"): the card a step at a time, first so
+				     it is above the fold on a phone. -->
+				<a class="row go walk" href={walkHref} onclick={(e) => onchoose?.(e, answer.hit, walkHref)}>
+					<Icon name="bulb" size={18} />Walk me through it
+				</a>
+			{/if}
 			{#if answer.text}<p>
 					<Marked
 						text={answer.text}
@@ -254,6 +267,10 @@
 		color: var(--acc);
 		font-weight: 700;
 		text-decoration: none;
+	}
+	.go.walk {
+		background: var(--btn);
+		color: var(--btnink);
 	}
 	.groups {
 		display: flex;

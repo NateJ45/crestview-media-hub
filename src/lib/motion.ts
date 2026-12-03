@@ -100,6 +100,55 @@ export function rise(
 	};
 }
 
+/**
+ * Svelte transition for something that opens and closes in place (`transition:expand` on a
+ * block inside a plain `{#if}`, never one with an `{:else}`, which would draw both at once):
+ * the height eases open while it fades in, and closes the same way, so the content below
+ * glides instead of jumping. Reduced motion: a short fade, nothing travels.
+ */
+export function expand(
+	node: Element,
+	{ duration = DUR.move }: { duration?: number } = {}
+): TransitionConfig {
+	if (prefersReducedMotion()) return fade(node, { duration: DUR.press });
+	const cs = getComputedStyle(node);
+	const h = parseFloat(cs.height) || 0;
+	const pt = parseFloat(cs.paddingTop) || 0;
+	const pb = parseFloat(cs.paddingBottom) || 0;
+	const mt = parseFloat(cs.marginTop) || 0;
+	const mb = parseFloat(cs.marginBottom) || 0;
+	const bt = parseFloat(cs.borderTopWidth) || 0;
+	const bb = parseFloat(cs.borderBottomWidth) || 0;
+	return {
+		duration,
+		easing: cubicOut,
+		css: (t) =>
+			`overflow: hidden; opacity: ${Math.min(1, t * 1.6)}; height: ${t * h}px;` +
+			` padding-top: ${t * pt}px; padding-bottom: ${t * pb}px;` +
+			` margin-top: ${t * mt}px; margin-bottom: ${t * mb}px;` +
+			` border-top-width: ${t * bt}px; border-bottom-width: ${t * bb}px;`
+	};
+}
+
+/**
+ * Run a change that repaints the whole page at once (theme, text size) as a short cross-fade
+ * instead of a snap: a View Transition with `data-nav="swap"` (app.css). Where View
+ * Transitions are missing or motion is reduced, it just runs the change.
+ */
+export function softSwap(change: () => void): void {
+	const doc = typeof document === 'undefined' ? null : document;
+	if (!doc?.startViewTransition || prefersReducedMotion()) {
+		change();
+		return;
+	}
+	const root = doc.documentElement;
+	root.dataset.nav = 'swap';
+	const vt = doc.startViewTransition(change);
+	void vt.finished.finally(() => {
+		if (root.dataset.nav === 'swap') delete root.dataset.nav;
+	});
+}
+
 /** Which transition a navigation gets: a slide for a new page, a cross-fade for a view tab
  *  on the same page (a tap on a `[data-vt-tab]` link), nothing for other same-page changes. */
 export function navKind(

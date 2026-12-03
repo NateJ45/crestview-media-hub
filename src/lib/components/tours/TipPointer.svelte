@@ -145,6 +145,27 @@
 	.tip.away {
 		visibility: hidden;
 	}
+	/* Fades in once it is placed and out when it steps away (DESIGN.md "Motion"). */
+	@media (prefers-reduced-motion: no-preference) {
+		.tip {
+			opacity: 0;
+			transition:
+				opacity var(--dur-swap) var(--ease-out),
+				visibility 0s linear var(--dur-swap);
+		}
+		.tip.placed {
+			opacity: 1;
+			transition:
+				opacity var(--dur-swap) var(--ease-out),
+				visibility 0s;
+		}
+		.tip.away {
+			opacity: 0;
+			transition:
+				opacity var(--dur-1) var(--press),
+				visibility 0s linear var(--dur-1);
+		}
+	}
 	.tip::before {
 		content: '';
 		position: absolute;

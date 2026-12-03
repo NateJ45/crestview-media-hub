@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	DUR,
 	EASE_OUT,
+	expand,
 	morphsTo,
 	navDirection,
 	navKind,
@@ -56,6 +57,36 @@ describe('motion tokens', () => {
 describe('prefersReducedMotion', () => {
 	it('is false where matchMedia does not exist (server)', () => {
 		expect(prefersReducedMotion()).toBe(false);
+	});
+});
+
+describe('expand', () => {
+	afterEach(() => vi.unstubAllGlobals());
+	const box = {
+		height: '40px',
+		paddingTop: '8px',
+		paddingBottom: '8px',
+		marginTop: '0px',
+		marginBottom: '12px',
+		borderTopWidth: '1px',
+		borderBottomWidth: '1px'
+	};
+	it('grows the height, padding and margin from nothing while it fades in', () => {
+		vi.stubGlobal('getComputedStyle', () => box);
+		const t = expand({} as Element);
+		expect(t.duration).toBe(DUR.move);
+		expect(t.css?.(0, 1)).toContain('height: 0px');
+		expect(t.css?.(0, 1)).toContain('opacity: 0');
+		const done = t.css?.(1, 0) ?? '';
+		expect(done).toContain('height: 40px');
+		expect(done).toContain('margin-bottom: 12px');
+		expect(done).toContain('opacity: 1');
+	});
+	it('only fades under reduced motion: nothing travels', () => {
+		vi.stubGlobal('getComputedStyle', () => box);
+		vi.stubGlobal('matchMedia', () => ({ matches: true }));
+		const t = expand({} as Element);
+		expect(t.css?.(0.5, 0.5) ?? '').not.toContain('height');
 	});
 });
 

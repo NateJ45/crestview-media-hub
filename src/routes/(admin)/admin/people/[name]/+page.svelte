@@ -4,6 +4,7 @@
 	// Care). Signing off opens one sheet (which Sunday, a note); later steps are listed, never
 	// formed. The tab is in the address (?tab=), so a link or a reload keeps it.
 	import PersonGame from '#lib/components/game/PersonGame.svelte';
+	import { rise } from '#lib/motion.js';
 	import ThanksButton from '#lib/components/thanks/ThanksButton.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import { enhance } from '$app/forms';
@@ -194,7 +195,11 @@
 </AdminHeader>
 
 {#if form?.message}
-	<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
+	<p
+		class={form.ok ? 'adm-saved' : 'adm-problem'}
+		role={form.ok ? 'status' : 'alert'}
+		in:rise={{ duration: 160, y: 4 }}
+	>
 		{form.message}
 	</p>
 {/if}

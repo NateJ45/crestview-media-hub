@@ -100,10 +100,16 @@
 		overflow: hidden;
 	}
 	.bar i {
+		transition: width var(--dur-move) var(--ease-out);
 		display: block;
 		height: 100%;
 		border-radius: inherit;
 		background: var(--acc);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar i {
+			transition: none;
+		}
 	}
 	.n,
 	.none {
