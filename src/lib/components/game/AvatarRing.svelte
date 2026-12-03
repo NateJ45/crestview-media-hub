@@ -3,7 +3,13 @@
 	// segments, one lit per level, in their accent. Frames: segments, a plain ring, a double ring
 	// (level 5), or none. Decorative: the name and "Level N, Title" are always written beside it.
 	// Changing the accent or frame cross-fades (stroke colour and opacity only).
+	// Inside the ring: the person's chosen face (picture, emblem or coloured initial, looked up
+	// through face-for.ts like the shared Avatar), else their initial. A picture fills a little
+	// more of the ring than an initial, so it reads at the rail's 32px.
+	import { avatarSrc } from '#lib/profiles.js';
 	import { initialOf } from '../ui/data-table.js';
+	import Emblem from '../ui/Emblem.svelte';
+	import { faceFor } from '../ui/face-for.js';
 	import { accentColor, type AccentId, type FrameId } from '#lib/rewards.js';
 	import { MAX_LEVEL } from '#lib/xp.js';
 
@@ -26,7 +32,12 @@
 	const C = 2 * Math.PI * R;
 	const gap = 2.2;
 	const seg = C / MAX_LEVEL - gap;
-	const inner = $derived(Math.round(size * 0.62));
+	const shown = $derived(faceFor(name));
+	const tone = $derived(shown && shown.kind !== 'photo' ? shown.tone : '');
+	// A picture that will not load (just removed or hidden) falls back to the initial.
+	let broken = $state('');
+	const photoId = $derived(shown?.kind === 'photo' && broken !== shown.id ? shown.id : null);
+	const inner = $derived(Math.round(size * (photoId ? 0.74 : 0.62)));
 </script>
 
 <span class="ring" style:--size="{size}px" style:--c={colour} aria-hidden="true">
@@ -52,11 +63,29 @@
 	{/if}
 	<span
 		class="in"
+		class:toned={tone}
+		style:--avbg={tone ? `var(--${tone}bg)` : null}
+		style:--avink={tone ? `var(--${tone})` : null}
 		style:width="{inner}px"
 		style:height="{inner}px"
 		style:font-size="{inner * 0.45}px"
 	>
-		{initialOf(name)}
+		{#if photoId}
+			<!-- The initial sits under the picture: a slow or failed load never shows a blank disc. -->
+			<span class="ini">{initialOf(name)}</span>
+			<img
+				src={avatarSrc(photoId, inner)}
+				alt=""
+				width={inner}
+				height={inner}
+				decoding="async"
+				onerror={() => (broken = photoId ?? '')}
+			/>
+		{:else if shown?.kind === 'emblem'}
+			<Emblem id={shown.emblem} />
+		{:else}
+			{initialOf(name)}
+		{/if}
 	</span>
 </span>
 
@@ -96,11 +125,25 @@
 		display: grid;
 		place-items: center;
 		border-radius: var(--r-pill);
-		background: var(--accbg);
-		color: var(--acc);
+		overflow: hidden;
+		background: var(--avbg, var(--accbg));
+		color: var(--avink, var(--acc));
 		font-weight: 700;
 		line-height: 1;
 		user-select: none;
+	}
+	.toned {
+		box-shadow: inset 0 0 0 1.5px var(--avink);
+	}
+	.ini,
+	img {
+		grid-area: 1 / 1;
+	}
+	img {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.seg {

@@ -2,6 +2,8 @@
 	// A lesson to read: where you are in the course, the text, any Churchfront videos, then one
 	// lead button that marks it done and moves on (to the next lesson, or the quiz).
 	import Seo from '#lib/components/Seo.svelte';
+	import { onMount } from 'svelte';
+	import { markResume } from '#lib/learn-mark.js';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
@@ -16,6 +18,7 @@
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
 	import { spyAfterRender } from '#lib/heading-spy.js';
+	import ReadingTrack from '#lib/components/wiki/ReadingTrack.svelte';
 	import TrainerAsideLink from '#lib/components/trainers/TrainerAsideLink.svelte';
 	import {
 		Button,
@@ -30,6 +33,8 @@
 
 	let { data, form }: PageProps = $props();
 	const l = $derived(data.lesson);
+	// Home's "Pick up where you left off": the lesson and its check are one place.
+	onMount(() => markResume({ kind: 'lesson', course: data.course.slug, lesson: data.lesson.id }));
 	const base = $derived(`/my/learn/c/${data.course.slug}`);
 	const marked = $derived(form && 'marked' in form ? (form.marked ?? null) : null);
 	const afterCheck = $derived({
@@ -73,12 +78,14 @@
 		{/if}
 
 		<article>
-			<GuideBody
-				doc={data.doc}
-				pageKey={l.pageId}
-				tickPrefix="cv-lesson-ticks"
-				sizes={data.sizes}
-			/>
+			<ReadingTrack page={l.pageId} course={data.course.slug} reading={data.reading}>
+				<GuideBody
+					doc={data.doc}
+					pageKey={l.pageId}
+					tickPrefix="cv-lesson-ticks"
+					sizes={data.sizes}
+				/>
+			</ReadingTrack>
 		</article>
 
 		{#if l.links.length}<ChurchfrontLinks links={l.links} />{/if}

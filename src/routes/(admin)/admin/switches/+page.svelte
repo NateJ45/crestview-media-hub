@@ -83,7 +83,7 @@
 				tour="switches-summary"
 			>
 				{#each switched as r (r.key)}
-					<SettingRow label={r.name}>
+					<SettingRow label={r.name} inline>
 						<SwitchState look={r.look} word={r.word} href={r.href} name={r.name} />
 					</SettingRow>
 				{/each}
@@ -113,7 +113,10 @@
 				canSwitch={data.search.canSwitch}
 				message={form?.message ?? null}
 			/>
-			<PushAdminCard push={data.push} />
+			<PushAdminCard
+				push={data.push}
+				stepsHref={cardOpen('setup-push') ? '#ss-setup-push' : undefined}
+			/>
 		</div>
 	</div>
 </div>

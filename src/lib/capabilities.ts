@@ -103,6 +103,10 @@ export const CAPABILITIES = {
 	'rota.read': ['coordinator', 'admin'],
 	/** Anything written to the Sheet. */
 	'rota.edit': ['coordinator', 'admin'],
+	/** Add people to the Roster and change their status, last date, email, services and monthly limit (contract 1.8). Never phones. */
+	'roster.edit': ['coordinator', 'admin'],
+	/** Change the services' names and times, the swap date, and add a special service (contract 1.8). Never the coordinators. */
+	'setup.edit': ['coordinator', 'admin'],
 	/** The "Try a Sunday" enquiries (real contact details). */
 	'enquiries.read': ['coordinator', 'admin'],
 	'report.read': ['coordinator', 'admin', 'viewer'],

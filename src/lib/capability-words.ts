@@ -69,6 +69,14 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 	'admin.enter': { area: 'Running the rota', words: 'Open the coordinator area' },
 	'rota.read': { area: 'Running the rota', words: 'See the rota, roster, training and setup' },
 	'rota.edit': { area: 'Running the rota', words: 'Change the rota and sign off training' },
+	'roster.edit': {
+		area: 'Running the rota',
+		words: 'Add people to the Roster and change their details'
+	},
+	'setup.edit': {
+		area: 'Running the rota',
+		words: 'Change service times, the swap date and special services'
+	},
 	'rota.draft': { area: 'Running the rota', words: 'Use the draft rota helper' },
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
 	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },

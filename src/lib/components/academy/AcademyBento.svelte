@@ -3,7 +3,7 @@
 		heading: string;
 		title: string;
 		note: string;
-		bar: { value: number; max: number; label: string } | null;
+		bar: { value: number; max: number; label: string; count?: string } | null;
 		href: string;
 		action: string;
 	}
@@ -84,7 +84,12 @@
 				<p class="title">{lead.title}</p>
 				{#if lead.note}<p class="sub">{lead.note}</p>{/if}
 				{#if lead.bar}
-					<ProgressBar value={lead.bar.value} max={lead.bar.max} label={lead.bar.label} />
+					<ProgressBar
+						value={lead.bar.value}
+						max={lead.bar.max}
+						label={lead.bar.label}
+						count={lead.bar.count}
+					/>
 				{/if}
 				<div class="acts">
 					<Button href={lead.href} iconEnd="arrow-right">{lead.action}</Button>

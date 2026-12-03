@@ -1431,6 +1431,11 @@ a {
 .board > .full:empty {
 	display: none;
 }
+/* An empty board's "nothing here yet" spans the row, so it is centred in the panel rather than
+   sitting in the first column. */
+.board > .empty {
+	grid-column: 1 / -1;
+}
 @media (min-width: 700px) {
 	.board > .span-2 {
 		grid-column: span 2;
@@ -1590,6 +1595,51 @@ a {
 	   source, so a moved control would be reached out of visual order. */
 	.dash > .s-first {
 		order: -1;
+	}
+}
+/* Dashboards build in (DESIGN.md "Dashboards build in"; motion.ts `startBuild`, app.html). Only
+   while html[data-build='in'], the first visit of a session to /admin, /my, Insights or Rota
+   health: each child of a top-level `.dash` (or `.build`) grid rises in turn and hands its start
+   (`--bd`) to everything inside, so the charts start `--build-data` after their own card. Fill is
+   `backwards` only: nothing keeps a transform once it has landed. `still` (seen before, a tab
+   change, reduced motion) draws everything at once. */
+:root {
+	--build-rise: 440ms;
+	--build-data: 160ms; /* = BUILD_DATA_AT in motion.ts */
+	--build-draw: 680ms;
+}
+html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > * {
+	animation: build-rise var(--build-rise) var(--ease-out) backwards;
+	animation-delay: var(--bd);
+}
+html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > * {
+	--bd: 0ms;
+}
+html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-child(2) {
+	--bd: 60ms;
+}
+html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-child(3) {
+	--bd: 120ms;
+}
+html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-child(4) {
+	--bd: 180ms;
+}
+html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-child(5) {
+	--bd: 240ms;
+}
+html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-child(6) {
+	--bd: 300ms;
+}
+html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-child(7) {
+	--bd: 360ms;
+}
+html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-child(n + 8) {
+	--bd: 420ms;
+}
+@keyframes build-rise {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
 	}
 }
 /* A column of cards inside one grid cell (they share its height; the last one grows). */

@@ -1,11 +1,34 @@
 // Contact details are shown here only: coordinators and admins (rota.read, checked below).
+// Adding people and editing their status, last date, email, services and monthly limit go to the
+// Sheet through the roster.edit actions (contract 1.8). Phone numbers stay in the Sheet.
 import { env } from 'cloudflare:workers';
+import { can } from '#lib/capabilities.js';
 import { rosterData } from '#lib/server/admin-data.js';
+import { getMeta } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { rosterActions } from '#lib/server/roster-setup-route.js';
+import { requestPull } from '#lib/server/sync.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
-	return rosterData(env.DB);
+	const [roster, meta] = await Promise.all([rosterData(env.DB), getMeta(env.DB)]);
+	return {
+		...roster,
+		canEdit: can(locals.roles, 'roster.edit'),
+		serviceNames: meta?.setup?.services.map((s) => s.name) ?? [],
+		choices: {
+			services: meta?.choices?.services ?? ['Both'],
+			maxPerMonth: meta?.choices?.maxPerMonth ?? ['1', '2', '3', '4', '5']
+		}
+	};
 };
+
+export const actions = rosterActions((rota) => ({
+	env,
+	db: env.DB,
+	// Queue a pull in the realtime room (a real snapshot takes 10 to 20 s); the page shows the
+	// saved value until the copy catches up.
+	refresh: () => requestPull(env, true, rota)
+}));

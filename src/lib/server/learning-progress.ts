@@ -8,6 +8,12 @@ import { listPeople, listTraining } from '#lib/server/db.js';
 import { trainingRow } from '#lib/server/training-paths.js';
 import { milestones, rhythm, rhythmWords } from '#lib/learning-rhythm.js';
 import type { AnyRole } from '#lib/capabilities.js';
+import { can } from '#lib/capabilities.js';
+import { DRILLS } from '#lib/practice/drills.js';
+import { isRead, kindTotals, overall, readWord } from '#lib/reading.js';
+import { drillResults } from '#lib/server/practice.js';
+import { readingFor } from '#lib/server/reading.js';
+import { listPages } from '#lib/server/wiki.js';
 
 export async function loadLearningProgress(
 	db: D1Database,
@@ -38,4 +44,52 @@ export async function loadLearningProgress(
 		),
 		teamMonth
 	};
+}
+
+/**
+ * "What you have done" on Progress (README "Reading progress"): per kind of content, how much
+ * of it this person has done and what is left, with up to three things to do next (a guide you
+ * were part way through first). Own numbers only; a kind the person cannot open is left out.
+ */
+export async function loadWhatsDone(db: D1Database, roles: readonly AnyRole[], person: string) {
+	const guidesOn = can(roles, 'guides.read');
+	const practiceOn = can(roles, 'practice.play');
+	const [mine, pages, reading, drills] = await Promise.all([
+		loadCourses(db, roles, person),
+		guidesOn ? listPages(db) : Promise.resolve([]),
+		guidesOn ? readingFor(db, person) : Promise.resolve(null),
+		practiceOn ? drillResults(db, person) : Promise.resolve([])
+	]);
+	const guides = pages.filter((p) => p.area !== 'course' && !p.archivedAt);
+	const readOf = (id: string) => reading?.byPage.get(id);
+	const guidesRead = guides.filter((g) => isRead(readOf(g.id))).length;
+	const lessons = mine.list.reduce(
+		(n, c) => ({ done: n.done + c.progress.done, total: n.total + c.progress.total }),
+		{ done: 0, total: 0 }
+	);
+	const passed = mine.list.filter((c) => c.progress.passed).length;
+	const drillsPassed = drills.filter((d) => d.firstPassAt).length;
+	const rows = kindTotals([
+		{ id: 'guide', label: 'Guides read', done: guidesRead, total: guides.length },
+		{ id: 'lesson', label: 'Course lessons done', ...lessons },
+		{ id: 'course', label: 'Courses passed', done: passed, total: mine.list.length },
+		{
+			id: 'practice',
+			label: 'Practice drills passed',
+			done: drillsPassed,
+			total: practiceOn ? DRILLS.length : 0
+		}
+	]);
+	// Next up: guides you were part way through (newest first), then ones not begun, in order.
+	const started = (reading?.list ?? [])
+		.filter((r) => r.percent > 0 && !isRead(r))
+		.map((r) => guides.find((g) => g.id === r.pageId))
+		.filter((g): g is (typeof guides)[number] => !!g);
+	const fresh = guides.filter((g) => !readOf(g.id));
+	const next = [...started, ...fresh].slice(0, 3).map((g) => ({
+		title: g.title,
+		href: `/wiki/${g.slug}`,
+		word: readWord(readOf(g.id))
+	}));
+	return { rows, overall: overall(rows), next };
 }

@@ -12,6 +12,8 @@
 	import SoundChoice from './SoundChoice.svelte';
 	import Sheet from './ui/Sheet.svelte';
 	import AvatarRing from './game/AvatarRing.svelte';
+	import Avatar from './ui/Avatar.svelte';
+	import { faceFor } from './ui/face-for.js';
 	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
@@ -180,7 +182,12 @@
 			/>
 		</span>
 	{:else}
-		<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
+		<!-- No level ring here (the coordinator layout carries none): their chosen face if they have one. -->
+		{#if faceFor(who.rota)}
+			<Avatar name={who.rota} size={railed ? 32 : 40} />
+		{:else}
+			<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
+		{/if}
 	{/if}
 	<span class="text">
 		<span class="name">{railed ? who.rota.split(' ')[0] : who.rota}</span>

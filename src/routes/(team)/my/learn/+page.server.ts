@@ -12,6 +12,8 @@ import { nextLearningStep, nextStepFrom } from '#lib/server/my-dashboard.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadXp } from '#lib/server/xp.js';
 import { listPages } from '#lib/server/wiki.js';
+import { readingFor } from '#lib/server/reading.js';
+import { guideToResume } from '#lib/reading.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -22,7 +24,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const person = personKey(locals);
 	const rota = can(locals.roles, 'team.enter') ? (locals.rota ?? null) : null;
 	// Everything that does not depend on another read starts together.
-	const pages = rota ? listPages(env.DB) : null;
+	const guidesOn = can(locals.roles, 'guides.read');
+	const pages = rota || guidesOn ? listPages(env.DB) : null;
+	// Your own reading, for "Hop back in" on a guide you were part way through.
+	const reading = guidesOn ? readingFor(env.DB, person).catch(() => null) : null;
 	const [xpFull, firstRun] = await Promise.all([
 		loadXp(locals, env.DB, {
 			person,
@@ -43,6 +48,14 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			? nextStepFrom(xpFull.paths)
 			: await nextLearningStep(env.DB, rota);
 	const live = pages ? await pages : undefined;
+	const read = reading ? await reading : null;
+	const guide =
+		read && live
+			? guideToResume(
+					read.list,
+					live.filter((p) => p.area !== 'course' && !p.archivedAt)
+				)
+			: null;
 	const jobs =
 		rota && live
 			? xpFull
@@ -58,6 +71,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	return {
 		name: locals.rota ?? '',
 		resume: courses.resume,
+		// The guide you were part way through, only when it is newer than the course on the go.
+		guide: guide && (!courses.resume || guide.at > courses.resume.at) ? guide : null,
 		step,
 		// "Start here" when nothing is on the go: the first course not begun.
 		start: fresh ? { slug: fresh.slug, title: fresh.title, summary: fresh.summary } : null,

@@ -57,8 +57,14 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## The switch and the address
 
-- The switch (prepared 2026-11-21, nothing on): `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
+- The switch (prepared 2026-11-21; hub forms and the short emails ON since 2026-12-02): `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
 - One address setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`.
+
+## Roster and Setup from the hub (built 2026-12-02, contract 1.8)
+
+- Coordinators change the Roster and a few Setup cells without opening the Sheet: `/admin/roster` ("Add someone", and Edit per person: On rota status, last Sunday, email, services, most a month) and `/admin/setup` (service names and times, the swap date, "Add a special service"). Capabilities `roster.edit` and `setup.edit` (coordinators and admins, never editors, church staff or worship roles). README "Roster and Setup edits".
+- It is the Sheet's script that writes (`setRosterField`, `addRosterPerson`, `setSetupValue`, `addSpecialService`, `server/roster-setup.ts`), each with `expected`, never D1. **Never send** a phone, the Roster notes, Setup C9, C10 (coordinators: who may sign in) or C12 (extra recipients: who gets coordinator emails): those stay Sheet-only, and the script refuses them too. The person is always `locals.rota`.
+- Nothing writes on a keystroke: one Save per sheet, only changed fields are sent, a stale or refused answer shows beside its field and "Save again" expects what the Sheet holds now. The audit log never keeps an email address or a full name. Tests use placeholder names only.
 
 ## Rota sync (built 2026-11-21)
 
@@ -184,6 +190,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Courses are `documents` kind `course` (`src/lib/courses.ts`, `src/lib/server/courses.ts`); lesson text is a guide with area `course` (`learn/<course>/<lesson>`), kept off the Guides home. README "Courses and Churchfront".
 - Quizzes are marked only on the server (`submitQuiz`); the browser gets `publicQuiz` until it submits. Lesson ids are permanent; progress (`course_progress`, `course_attempts`) is app-owned, untick never deletes, the person is always `locals.rota`. A failed quiz is calm, never red.
 - Questions (2026-12-01, README "Checks and final exams"): types `one`, `many` (exactly the right set), `order` (choices stored in the right order, shown shuffled, marked by the words); ids unique across the course. Lesson checks (`publicCheck`, `submitCheck`) store no tries and tick the lesson only on all right; a lesson with a check takes no reading tick. The final exam marks only the person's own unused `course_draws` row (`openDraw`), used once; keep `drawFits` and its tests. Answers and why never reach the browser before submit. Unchecked questions show "Some questions are being checked"; `/admin/courses/review` (`courses.review`; worship leaders only worship courses) ticks them through `tickChecked`. No cooldowns, no XP loss: course XP stays on the exam pass, a check pays only through its lesson tick.
+- Reading progress (2026-12-02, README "Reading progress"): `reading_progress` holds each person's furthest percent (only up), last block and `read_at` (set once) per guide or lesson, written only by `saveReading` (person from `locals`, `mayTrack` checks the page). Own numbers only; guide XP stays capped per day and lessons never pay twice.
 - A path step of kind `course` ticks itself on a pass and never moves the Training tab (`signedOff` is the only kind that does).
 - Never copy Churchfront's lessons or text into the hub or the repo: link to them. Course drafts live in `../crestview-church/Media/course-drafts`, seeded with `scripts/course-seed.mjs`; never commit them.
 
@@ -204,7 +211,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## Newcomer path and Feedback (built 2026-11-29)
 
-- README "Newcomer path" and "Feedback". Tables `newcomer_welcome`, `shadow_plans`, `feedback` are app-owned: nothing goes to the Sheet, nothing is emailed, nothing is deleted. The hub never writes the Roster.
+- README "Newcomer path" and "Feedback". Tables `newcomer_welcome`, `shadow_plans`, `feedback` are app-owned: nothing goes to the Sheet, nothing is emailed, nothing is deleted. The hub writes the Roster only through the contract 1.8 actions (see "Roster and Setup from the hub").
 - The newcomer, buddy and sender are always `locals.rota` (or the person key), never a form field. Volunteers see buddy and coordinator by first name only; "How was it?" is for coordinators (`newcomers.manage`).
 - Enquiry-to-Roster matching stays on the server (`enquiryTodos`) and returns only the Roster name; it needs `enquiries.read` and `rota.read`. Never show it to anyone else.
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
@@ -274,6 +281,7 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - README "Home base", DESIGN.md "Home modules", `docs/TEAMS-PLAN.md`. `/my` draws `src/lib/home` modules only while `teamFocus` is on; off is today's page. Each module is a pure file that returns null when it has nothing to say; new ones go in `registry.ts`, `ModuleView`, `layout.ts` (`cellsFor`, rows filled to 12, DOM order = visual order, no dense grid) and `HomeModules.svelte`. The greeting is the page header with one true line (never "Nothing on" when a job is ahead); the month band needs two or more counts, worded as phrases.
 - Never cross: first names only; new people only from the directory and not hidden; pictures only `isPublicReady`; posts show no maker; counts only, no ranking; nothing red, no zero tile. A live run shows modules 1, 2 and 9 only.
 - `home_marks` (migration 0121) moves forward only, by POST `/my/home/mark` from the page, never a GET; the person is `personKey(locals)`.
+- Pick up where you left off (module 3): lessons and exams call `markResume` (`src/lib/learn-mark.ts`) once in `onMount`, drills and trainers only after a first press or key (`startsOn`), and any result finishes them; "Not now" hides the item (`resume-hide`); with an item the card ranks under the ticket, with only offers it is "Next up"; `POST /my/learn/mark` is POST only, the person is `personKey(locals)`, and `src/lib/server/home-resume.ts` stores a `resume` mark only for a real, visible, unfinished thing (`courseVisibleTo`, `practice.play`) and shows it only while unfinished (progress tables). Offers, never "You haven't ..."; no expiry, countdown or XP loss; worship-only see worship courses, youth only youth courses; `interest` offers are the 4c hook.
 
 ## Tours and tips (built 2026-11-29)
 
