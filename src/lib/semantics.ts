@@ -108,6 +108,7 @@ export const SEMANTICS = {
 	roster: s('list', 'cyan', 'Roster'),
 	enquiries: s('user-plus', 'pink', 'Enquiries'),
 	roles: s('shield', 'slate', 'Roles'),
+	'your-team': s('team', 'slate', 'Your team'),
 	'all-content': s('list', 'cyan', 'All content'),
 	'hub-settings': s('sliders', 'slate', 'Hub settings'),
 	'job-wording': s('slides', 'cyan', 'Job wording'),
@@ -119,6 +120,7 @@ export const SEMANTICS = {
 	health: s('heart', 'pink', 'Rota health'),
 	'live-runs': s('history', 'pink', 'Live runs'),
 	logs: s('history', 'slate', 'Logs'),
+	switches: s('sliders', 'indigo', 'Switches'),
 	// Pages the feature branches added (wave one)
 	directory: s('user', 'indigo', 'Team directory'),
 	gear: s('layers', 'cyan', 'Gear'),
@@ -334,6 +336,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/faults': 'faults',
 	'/admin/panic': 'help-cards',
 	'/admin/people/roles': 'roles',
+	'/admin/people/team': 'your-team',
 	'/admin/training': 'training',
 	'/admin/paths': 'paths',
 	'/admin/courses': 'courses',
@@ -358,6 +361,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/live': 'live-runs',
 	'/admin/recap': 'recap',
 	'/admin/setup': 'setup',
+	'/admin/switches': 'switches',
 	'/admin/logs': 'logs'
 };
 

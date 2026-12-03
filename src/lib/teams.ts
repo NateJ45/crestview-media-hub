@@ -140,30 +140,44 @@ const trainedIn = (v: string | null | undefined) => {
 	return s === 'training' || s === 'trained';
 };
 
+/** Where a derived membership comes from: the Training tab or the schedule. */
+export type DerivedSource = 'training' | 'schedule';
+
 /**
- * Which teams this person is on, and at which level. AV and Creative membership is derived
- * (Training tab Training or Trained in the team's jobs, or one of the team's slots in the last
- * 26 weeks or any ahead); stored rows add to it. A lead is always also a member. One entry per
- * team, at the highest level held. Never writes.
+ * The teams the Sheet makes this person a member of, and for each, where that comes from
+ * (Training tab Training or Trained in the team's jobs; one of the team's slots in the last
+ * 26 weeks or any ahead). Someone off the Roster (empty `rota`) has none. Never writes.
  */
-export function teamsFor(i: TeamsInput): Membership[] {
+export function derivedFrom(i: TeamsInput): Map<TeamId, DerivedSource[]> {
 	const who = norm(i.rota);
 	// No usable date (a caller with no clock): nothing is derived from the schedule.
 	const since = /^\d{4}-\d{2}-\d{2}/.test(i.today) ? derivedSince(i.today) : null;
-	const derived = new Set<TeamId>();
+	const from = new Map<TeamId, Set<DerivedSource>>();
+	const add = (team: TeamId, source: DerivedSource) =>
+		from.set(team, (from.get(team) ?? new Set<DerivedSource>()).add(source));
 	if (who) {
 		const t = i.training;
 		if (t) {
-			if (AV_TRAINING.some((k) => trainedIn(t[k]))) derived.add('av');
-			if (CREATIVE_TRAINING.some((k) => trainedIn(t[k]))) derived.add('creative');
+			if (AV_TRAINING.some((k) => trainedIn(t[k]))) add('av', 'training');
+			if (CREATIVE_TRAINING.some((k) => trainedIn(t[k]))) add('creative', 'training');
 		}
 		for (const s of i.services) {
 			if (!since) break;
 			if (s.date.slice(0, 10) < since) continue;
-			if (AV_SLOTS.some((k) => norm(s.slots[k]) === who)) derived.add('av');
-			if (CREATIVE_SLOTS.some((k) => norm(s.slots[k]) === who)) derived.add('creative');
+			if (AV_SLOTS.some((k) => norm(s.slots[k]) === who)) add('av', 'schedule');
+			if (CREATIVE_SLOTS.some((k) => norm(s.slots[k]) === who)) add('creative', 'schedule');
 		}
 	}
+	return new Map([...from].map(([team, sources]) => [team, [...sources]]));
+}
+
+/**
+ * Which teams this person is on, and at which level. AV and Creative membership is derived
+ * (see `derivedFrom`); stored rows add to it. A lead is always also a member. One entry per
+ * team, at the highest level held. Never writes.
+ */
+export function teamsFor(i: TeamsInput): Membership[] {
+	const derived = new Set(derivedFrom(i).keys());
 	const level = new Map<TeamId, TeamLevel>();
 	for (const r of i.stored) {
 		if (!isValidMembership(r.team, r.level)) continue;
@@ -204,7 +218,12 @@ export function teamRolesFromGrants(grants: readonly GrantRole[]): StoredTeam[] 
 
 // ---------- who may change a team's members (used by later steps) ----------
 
-/** The teams whose lead the person is, from their team roles. */
+/**
+ * The teams whose lead the person is, from their team roles. The ONE helper that reads lead
+ * teams out of a role list. A team role (`creative:lead`) is data the hub stores and derives,
+ * not a role name a permission is decided on: whether a lead may open the page is
+ * `can(roles, 'teams.lead')`, and what they may change is `mayManageTeamMember` below.
+ */
 export function leadTeamsOf(roles: readonly string[]): TeamId[] {
 	return TEAM_IDS.filter((t) => roles.includes(`${t}:lead`));
 }
@@ -217,12 +236,13 @@ export function leadTeamsOf(roles: readonly string[]): TeamId[] {
  * derived from the Sheet).
  */
 export function mayManageTeamMember(
-	actorRoles: readonly string[],
+	/** `can(roles, 'roles.manage')`: the admin power is a capability result, never a role name. */
+	canManageRoles: boolean,
 	actorLeadTeams: readonly TeamId[],
 	team: TeamId,
 	level: TeamLevel
 ): boolean {
 	if (!isValidMembership(team, level)) return false;
-	if (actorRoles.includes('admin')) return true;
+	if (canManageRoles) return true;
 	return level === 'member' && team !== 'av' && actorLeadTeams.includes(team);
 }
