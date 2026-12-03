@@ -235,7 +235,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Capabilities `gear.read`, `faults.report`, `gear.manage`, `faults.manage`, `panic.edit`; never the worship-only roles. Private notes are read only by `listGearPrivate`.
 - A fault never touches the Sheet or sends an email; the person is `locals.rota`; keep the per-person limits. Archive, never delete.
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
-- Gear is a Team nav item (`/my/gear`, `/my/help` under it), not an Academy tab. The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four tabs, Home, My jobs, Library, Progress; `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
+- Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row pinned to the sidebar foot with My details and Settings (`foot` items, the one card in `side-card.ts`, the church-time clock in `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates; DESIGN.md "Sidebar foot"). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four tabs, Home, My jobs, Library, Progress; `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
 ## Live Sunday mode (built 2026-11-29)
 

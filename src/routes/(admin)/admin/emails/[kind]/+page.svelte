@@ -177,6 +177,7 @@
 <svelte:window onbeforeunload={guard.onUnload} />
 
 <ContentEditor
+	measure="960px"
 	title="{data.label} email"
 	back={{ href: `/admin/emails?email=${data.kind}`, label: 'All emails' }}
 	bar={{

@@ -2208,6 +2208,57 @@ textarea.input {
 	}
 }
 
+/* The page header in line with centred content (2026-12-02). Wrap the PageHeader in
+   `<div class="head-col <kind>" style="--head-m: <measure>">`, where the kind is the layout
+   below it, so the header's left edge is the content column's at every width:
+   (none) centred content (FormLayout, the glossary); `by-aside` a PageAside with a measure (left
+   until 62rem, then the aside's three tracks); `by-profile` My details' profile (centred, three tracks
+   from 56rem); `by-form-aside` a `.split.form-aside` (full width until 52rem, then three tracks).
+   The tracks repeat the content's own, gap included, and measure the same width (the
+   page-wrap's content box). */
+.page-wrap:has(> .head-col) {
+	container: pagecol / inline-size;
+}
+.head-col {
+	width: 100%;
+	max-width: var(--head-m);
+	margin-inline: auto;
+	min-width: 0;
+}
+.head-col.by-aside {
+	margin-inline: 0;
+}
+.head-col.by-form-aside {
+	max-width: none;
+}
+@container pagecol (min-width: 52rem) {
+	.head-col.by-form-aside {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, var(--head-m)) minmax(16rem, 1fr);
+		column-gap: var(--s-6);
+	}
+}
+@container pagecol (min-width: 56rem) {
+	.head-col.by-profile {
+		display: grid;
+		max-width: none;
+		grid-template-columns: minmax(0, 1fr) minmax(0, var(--head-m)) minmax(20rem, 1fr);
+		column-gap: var(--gutter);
+	}
+}
+@container pagecol (min-width: 62rem) {
+	.head-col.by-aside {
+		display: grid;
+		max-width: none;
+		grid-template-columns: minmax(0, 1fr) minmax(0, var(--head-m)) minmax(20rem, 1fr);
+		column-gap: var(--gutter);
+	}
+}
+.head-col > * {
+	grid-column: 2;
+	min-width: 0;
+}
+
 /* A row of controls or an avatar beside its words, wrapping when there is no room. */
 .cluster {
 	display: flex;
