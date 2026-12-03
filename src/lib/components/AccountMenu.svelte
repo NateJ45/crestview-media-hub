@@ -16,6 +16,7 @@
 	import { faceFor } from './ui/face-for.js';
 	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
+	import { xpRailStore } from '#lib/xp-rail.svelte.js';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import { adminGroupsFor } from '#lib/admin-nav.js';
 	import { railWorkspace, switchOptions } from '#lib/top-rail.js';
@@ -29,8 +30,9 @@
 	const uid = $props.id();
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
-	// The game layer's level and ring (the team layout carries it; the admin layout does not).
-	const xp = $derived(page.data.xpRail as import('#lib/server/xp.js').XpRail | undefined);
+	// The game layer's level and ring: team pages only (the team layout sets `xpLazy`; the admin
+	// layout does not), fetched after the page is drawn (src/lib/xp-rail.svelte.ts).
+	const xp = $derived(page.data.xpLazy ? (xpRailStore.rail ?? undefined) : undefined);
 	const role = $derived(roleLabel(roles ?? [who.role as AnyRole]));
 	// "Switch to ..." rows (the rail's menu only: the sidebar has its own switcher).
 	const switches = $derived(

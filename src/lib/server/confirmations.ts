@@ -80,6 +80,41 @@ export async function confirmationsFor(
 	return results.map(toRow);
 }
 
+/**
+ * One person's stored confirmations for service rows dated `from` on: read beside their Sundays
+ * instead of after them (one round trip less on every team page; docs/PERFORMANCE.md).
+ */
+export async function confirmationsOfFrom(
+	db: D1Database,
+	person: string,
+	from: string
+): Promise<ConfirmationRow[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT person, service_id, slots, at, via FROM confirmations
+			 WHERE person = ? AND service_id IN (SELECT id FROM services WHERE date >= ?) ORDER BY at`
+		)
+		.bind(person, from)
+		.all<Raw>();
+	return results.map(toRow);
+}
+
+/** Every stored confirmation for service rows dated from `from` to `to` (inclusive). */
+export async function confirmationsBetween(
+	db: D1Database,
+	from: string,
+	to: string
+): Promise<ConfirmationRow[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT person, service_id, slots, at, via FROM confirmations
+			 WHERE service_id IN (SELECT id FROM services WHERE date >= ? AND date <= ?) ORDER BY at`
+		)
+		.bind(from, to)
+		.all<Raw>();
+	return results.map(toRow);
+}
+
 /** Say "I'll be there". Only for an upcoming row where the person holds a job and is not away. */
 export async function confirm(
 	db: D1Database,

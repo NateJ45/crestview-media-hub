@@ -42,10 +42,13 @@ export async function coordinatorWeek(
 			),
 		live: () => did(db, `SELECT 1 FROM live_runs WHERE started_by = ? LIMIT 1`, rota)
 	};
-	for (const [id, check] of Object.entries(seen) as [WeekId, () => Promise<boolean>][]) {
-		if (done.has(id) || !(await check())) continue;
-		done.add(id);
-		await markTour(db, person, `week:${id}`, 1, 'finished');
-	}
+	// The open checks are independent: asked together, then each new one recorded once.
+	const open = (Object.entries(seen) as [WeekId, () => Promise<boolean> | boolean][]).filter(
+		([id]) => !done.has(id)
+	);
+	const results = await Promise.all(open.map(([, check]) => check()));
+	const fresh = open.filter((_, i) => results[i]).map(([id]) => id);
+	for (const id of fresh) done.add(id);
+	await Promise.all(fresh.map((id) => markTour(db, person, `week:${id}`, 1, 'finished')));
 	return done.size === WEEK_ITEMS.length ? null : { done: [...done] };
 }

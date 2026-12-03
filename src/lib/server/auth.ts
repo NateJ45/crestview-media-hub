@@ -23,6 +23,8 @@ import { LIMITS, hit, limitKey } from './signin-limits.js';
 /** Sessions last six months and slide forward once a day while someone uses the app. */
 export const SESSION_SECONDS = 60 * 60 * 24 * 180;
 export const SESSION_REFRESH_SECONDS = 60 * 60 * 24;
+/** How long the session cookie cache stands in for the session lookup (see `cookieCache`). */
+export const SESSION_CACHE_SECONDS = 60;
 /** The emailed link works for 20 minutes (older readers may take a while to find it). */
 export const LINK_SECONDS = 60 * 20;
 /** The emailed code works for 10 minutes, once, and 5 wrong tries end it. */
@@ -175,6 +177,12 @@ export function buildAuth(deps: AuthDeps) {
 		session: {
 			expiresIn: SESSION_SECONDS,
 			updateAge: SESSION_REFRESH_SECONDS,
+			// The session and user rows, kept in an encrypted cookie for a minute (docs/PERFORMANCE.md):
+			// a page opened within a minute of the last skips two D1 round trips. It only stands in
+			// for a valid session cookie, never alone. Trade-off: "Sign out other devices" and a
+			// session deleted by hand reach a device already open within SESSION_CACHE_SECONDS. Who
+			// may sign in (accessFor) is still checked against the data on every request.
+			cookieCache: { enabled: true, maxAge: SESSION_CACHE_SECONDS, strategy: 'jwe' },
 			additionalFields: {
 				shared: { type: 'boolean', required: false, defaultValue: false, input: false }
 			}

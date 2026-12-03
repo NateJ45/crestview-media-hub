@@ -176,6 +176,7 @@ Better Auth 1.7 on the D1 binding `DB` (tables in `migrations/0002_auth.sql` plu
 1. `/sign-in` takes an email and a "This is a shared computer" tick box (plain form post, works without scripts). Better Auth makes a one-time link (20 minutes, token stored hashed); inside `sendMagicLink` the email OTP plugin makes a 6-digit code (10 minutes, single use, stored hashed, 5 wrong tries end it, a newer email replaces it), and the Sheet sends ONE email with both (contract action `sendSignIn`, `code` since contract v1.4), from Nathan's Gmail. With `SHEET_URL` unset, the link (never the code) is printed in the dev server log only.
    - The form then goes to `/sign-in/code`: six big boxes over one real input (`CodeInput`, `autocomplete="one-time-code"`, numeric keypad, paste works), or "I'll use the link in the email". The address waits in an http-only `cv_signin` cookie on `/sign-in` (15 minutes), never in a URL. Logic in `src/lib/server/signin-code.ts`; the plugin's public routes are switched off (`OFF_PATHS` in `auth.ts`), so codes are only checked through this form.
    - Limits (`signin-limits.ts`, table `signin_limits`, hashed keys): 5 emails an hour per address, 30 an hour per network, 30 codes per 10 minutes per network, and 5 wrong codes per address since the last email. Wrong, expired and used codes all read "That code did not work", and an address not on the rota locks after 5 tries exactly like one that is, so nothing reveals who is on the rota.
+   - Session cookie cache (`session.cookieCache`, 60 seconds, `SESSION_CACHE_SECONDS`): most requests read the session from a sealed cookie instead of D1. "Sign out other devices" and a revoked session reach a device that is open right now within a minute; who may sign in (`accessFor`) is still checked on every request.
    - Shared computer: the session is cut to 12 hours and marked `shared`, its cookie has no expiry (Better Auth's "don't remember me", which also stops it sliding forward), the readable hint cookie ends with the browser too, `/welcome` offers no passkey (passkey registration is refused on such a session), and every team page shows a "Shared computer" strip with Sign out (`SharedNotice`). Works for the code and for the link (the link carries `shared=1` in its callback). `viewer.ts` refuses a shared session older than 12 hours whatever its row says.
 2. Who may sign in is one rule, `accessFor` in `access.ts` (looked up by `accessByEmail` in `sign-in-access.ts`): a Roster person with status "On rota"; anyone Setup C10 names as a coordinator, whatever their Roster status; anyone in `ADMIN_EMAILS`; and anyone with a live grant on `/admin/people/roles` (Editor, Church staff, Worship team or Worship leader), on the Roster or not. It is checked in `sendMagicLink`, the user-create hook, the session-create hook and again on every request. Everyone sees the same "check your email" page and an unknown address gets no email, so nobody learns whether an email is known; refusals go in `audit` as `sign-in refused`.
 3. The link lands on `/welcome`, which offers "Use face or fingerprint next time" (passkey, bound to the host name) and can be skipped. Next time the sign-in page offers "Sign in with face or fingerprint".
@@ -994,8 +995,8 @@ table, levels, badge rules and the lines it never crosses. In short:
   `src/lib/badges.ts` (the registry and rules) are pure and tested (`xp.spec.ts`, `badges.spec.ts`,
   `rewards.spec.ts`). `src/lib/server/xp.ts` builds the facts from `training_progress`,
   `course_progress`, `course_attempts`, the Training tab and `services` (Sundays served), once per
-  request (`loadXp(locals, ...)` is memoised on `locals`, so the team layout, the For you count and
-  the page share one read). People are keyed by `personKey`; a worship-only reader (`guest:<id>`)
+  request (`loadXp(locals, ...)` is memoised on `locals`, so the For you count and the page share one
+  read). The team layout no longer derives it (docs/PERFORMANCE.md "Round two"). People are keyed by `personKey`; a worship-only reader (`guest:<id>`)
   gets XP from the worship courses they can see and no rota data.
 - **The one stored table** is `xp_seen` (migration `0035`, app-owned, kept by every sync): per
   person the highest level and the badge ids already celebrated, and the reward choice (accent and
@@ -1003,8 +1004,9 @@ table, levels, badge rules and the lines it never crosses. In short:
   derives the level and badges on the server and ignores the body; the Progress page's `?/reward`
   action saves a choice only if the level has unlocked it.
 - **Routes.** `/my/learn/progress` (the Progress tab, the one place the numbers live: level, XP by
-  month, Your year, your learning rhythm and milestones, badges, rewards, sources), `/my/learn/xp` (seen). The team layout carries a small `xp`
-  slice (level, title, ring, and any unseen moment) for the rail menu and the moment card. A For you
+  month, Your year, your learning rhythm and milestones, badges, rewards, sources), `/my/learn/xp` (POST: seen; GET: the small slice, level, title, ring and any unseen moment, for
+  the rail menu and the moment card, fetched after the page draws by `xpRailStore` in
+  `src/lib/xp-rail.svelte.ts`). A For you
   item of kind `level` or `badge` (capability `team.enter`) shows an unseen level or badge.
 - **Coordinators** see a person's level and badges on `/admin/people/<name>` (needs `rota.read`),
   read-only. There is no ranking and no list of people by XP anywhere.

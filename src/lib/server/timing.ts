@@ -18,7 +18,13 @@ export type RequestTiming = {
 	start: number;
 	/** D1 round trips actually made. */
 	queries: number;
+	/** Every call's time added up (calls that overlap count twice). */
 	dbMs: number;
+	/** Wall time with at least one D1 call in flight: what the request really waited. */
+	dbWait: number;
+	/** Calls in flight now, and when the current stretch of waiting began. */
+	open: number;
+	openedAt: number;
 	/** Reads answered from this request's cache instead of D1. */
 	shared: number;
 	reads: Map<string, Promise<unknown>>;
@@ -34,6 +40,9 @@ export function withTiming<T>(fn: (t: RequestTiming) => T): T {
 		start: Date.now(),
 		queries: 0,
 		dbMs: 0,
+		dbWait: 0,
+		open: 0,
+		openedAt: 0,
 		shared: 0,
 		reads: new Map(),
 		once: new Map()
@@ -69,12 +78,27 @@ export function forgetReads(): void {
 	store.getStore()?.reads.clear();
 }
 
+/**
+ * Local measuring only (docs/PERFORMANCE.md "Measuring locally"): a pause before every D1 call,
+ * so a local build waits per round trip the way production does. Set from `D1_SIM_MS` in
+ * `.dev.vars` and honoured only for requests to localhost (hooks.server.ts); 0 everywhere else.
+ */
+let simMs = 0;
+export function simulateD1Latency(ms: number): void {
+	simMs = ms > 0 && ms <= 500 ? ms : 0;
+}
+
 async function timed<T>(run: () => Promise<T>, count = 1): Promise<T> {
+	const t = store.getStore();
+	if (t && t.open++ === 0) t.openedAt = performance.now();
 	const s = performance.now();
 	try {
+		if (simMs && t) await new Promise((r) => setTimeout(r, simMs));
 		return await run();
 	} finally {
-		noteQuery(performance.now() - s, count);
+		const end = performance.now();
+		noteQuery(end - s, count);
+		if (t && --t.open === 0) t.dbWait += end - t.openedAt;
 	}
 }
 
@@ -182,8 +206,9 @@ export function instrumentD1(db: unknown): void {
 
 /** The Server-Timing header value for a finished request. */
 export function serverTiming(t: RequestTiming, now = Date.now()): string {
-	const db = Math.round(t.dbMs);
-	return `db;dur=${db};desc="${t.queries} queries, ${t.shared} shared", total;dur=${now - t.start}`;
+	const wait = Math.round(t.dbWait);
+	const sum = Math.round(t.dbMs);
+	return `db;dur=${wait};desc="${t.queries} queries, ${t.shared} shared, ${sum}ms summed", total;dur=${now - t.start}`;
 }
 
 /** A request worth a log line: slower than this many milliseconds. */
