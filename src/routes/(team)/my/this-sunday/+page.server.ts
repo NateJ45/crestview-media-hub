@@ -29,14 +29,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const viewer = { rota, roles: locals.roles };
 	// The day's boards load once and serve the page and the "Call the service" buttons.
 	const days = await loadServiceDays(env.DB, team);
+	// The documents are Sunday's even while a special service (a concert) comes first.
+	const docDay = team.date ? await orderDay(env.DB, from, today) : null;
+	const sunday = docDay && docDay !== from ? docDay : null;
 	const [live, worship, usual] = await Promise.all([
 		loadLivePage(env.DB, viewer, new Date(), { team, days }),
-		// The documents are Sunday's even while a special service (a concert) comes first.
-		team.date
-			? orderDay(env.DB, from, today).then((day) =>
-					worshipWeek(env.DB, day === from ? team.date! : day)
-				)
-			: Promise.resolve(null),
+		team.date ? worshipWeek(env.DB, sunday ?? team.date) : Promise.resolve(null),
 		// The usual order (published copy over the code order) for the schedule strip.
 		getUsualOrders(env.DB)
 	]);
@@ -55,6 +53,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		...live,
 		worship,
 		usual,
+		// A special service comes first: the Sunday after it, whose documents the aside shows.
+		sundayAfter: sunday,
 		ready: yours ? mine.ready : null,
 		mineId: yours ? mine.next!.id : null,
 		// Today's services are over and this is the next Sunday: the recap of today stays one tap away.
