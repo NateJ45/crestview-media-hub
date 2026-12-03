@@ -355,8 +355,15 @@ Behind the hub setting `teamFocus` (off: today's frame, tested in `team-focus.sp
 ### Sidebar foot (built 2026-12-02)
 
 The wide sidebar's links scroll; under them, behind a hairline, a pinned foot that never scrolls
-away. Team and worship workspaces only (the coordinator sidebar has none).
+away. The clock is in every workspace; the utilities and the card are team and worship only.
 
+- **Church time** (`SidebarClock`, `src/lib/church-clock.ts`, asked for 2026-12-02 so everyone
+  works to one clock): Cincinnati time (`CHURCH_TZ`), 12-hour with seconds ("9:41:07 AM"), the
+  date and an EST or EDT pill. Daylight saving comes from the time zone database, never from
+  dates in our code (tests cover both 2026 changeovers). A wrong device clock is corrected once
+  from the server's Date header (`serverOffset`, a HEAD of `/robots.txt`). Drawn on mount with
+  its space held, ticks on the second boundary, tabular figures, no animation. The phone has no
+  sidebar, so no clock: the phone's own clock is on screen.
 - **Utilities:** nav items marked `foot` (`src/lib/team.ts`) leave their area and sit here:
   **Something's wrong?** (`/my/help`, `gear.read`, every team, never under "Other teams"), **My
   details**, **Settings**. Same rows, marker and focus as the links above. On the phone they stay
@@ -366,8 +373,11 @@ away. Team and worship workspaces only (the coordinator sidebar has none).
   of the job path they are on ("Sound path", "Next: ...", "2 of 6"), else nothing. Icon tile, title,
   figure, one line, a thin bar in the item's hue: a word and a number beside the colour. Own numbers
   only, never red, nothing that counts down. It hides on the page that already shows the same
-  thing (`sideCardHidden`: `/my`, and `/my/learn/paths` for the path), and under 760px of window
-  height, so the links keep their room. The level and XP are not repeated here: they are in the
+  thing (`sideCardHidden`: `/my`, and `/my/learn/paths` for the path), and it only takes room the
+  links do not need: it steps aside when they would scroll and comes back once there is space
+  (`fitCard` in `Sidebar`, with a margin so it never flickers; about 1100px of window height and
+  up). Under 860px the clock is one line (time and zone) and the foot closes up, so the links fit
+  a 768px laptop without scrolling. The level and XP are not repeated here: they are in the
   account menu.
 - Pattern picks: Linear's and Vercel's sidebars (settings and help pinned to the bottom edge), the
   UI catalogue's "Online Course Certificate Progress Card" (a sidebar card tracking progress with a

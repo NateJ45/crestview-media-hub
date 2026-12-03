@@ -6,10 +6,11 @@
 	// Search, the person's menu and the sync state live in the top rail (TopRail). One navigation,
 	// not two: the coordinator pages' views are tabs inside the page (ui/Tabs). See docs/DESIGN.md
 	// "Frame" and "Top rail". The person's own utilities (`foot` items: help, details, settings)
-	// and one progress card (side-card.ts) are pinned to the foot, under the scrolling links:
-	// DESIGN.md "Sidebar foot".
+	// and one progress card (side-card.ts) are pinned to the foot, under the scrolling links, with
+	// the church-time wall clock (SidebarClock) in every workspace: DESIGN.md "Sidebar foot".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import SidebarClock from './SidebarClock.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
@@ -158,10 +159,31 @@
 	// A fade at the edge with more links behind it, as Tabs does: a visible hint that it scrolls.
 	let scroller = $state<HTMLElement>();
 	let more = $state({ up: false, down: false });
+	// The card only takes room the links do not need: it steps aside when they would scroll and
+	// comes back once there is space for it again (its last height plus a margin, so it never
+	// flickers between the two). The clock and the utilities always stay.
+	let cardEl = $state<HTMLElement>();
+	let cardRoom = $state(true);
+	let cardHeight = 0;
+	function fitCard() {
+		if (!scroller) return;
+		const kids = scroller.children;
+		if (!kids.length) return;
+		const content =
+			kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top;
+		const spare = scroller.clientHeight - content - 6;
+		if (cardRoom && spare < 0 && cardEl) {
+			cardHeight = cardEl.offsetHeight;
+			cardRoom = false;
+		} else if (!cardRoom && spare > cardHeight + 16) {
+			cardRoom = true;
+		}
+	}
 	function measure() {
 		if (!scroller) return;
 		const max = scroller.scrollHeight - scroller.clientHeight;
 		more = { up: scroller.scrollTop > 2, down: scroller.scrollTop < max - 2 };
+		fitCard();
 	}
 	$effect(() => {
 		if (!scroller) return;
@@ -336,11 +358,12 @@
 		{/if}
 	</nav>
 
-	{#if workspace !== 'admin' && (footItems.length || card)}
-		<div class="foot">
-			{#if card}
+	<div class="foot">
+		<SidebarClock />
+		{#if workspace !== 'admin'}
+			{#if card && cardRoom}
 				{@const e = sem(card.kind === 'setup' ? 'get-set-up' : 'path')}
-				<a href={card.href} class="card" data-hue={e.hue}>
+				<a href={card.href} class="card" data-hue={e.hue} bind:this={cardEl}>
 					<span class="c-head">
 						<span class="ni"><Icon name={e.icon} size={18} /></span>
 						<span class="c-title">
@@ -382,8 +405,8 @@
 					</ul>
 				</nav>
 			{/if}
-		</div>
-	{/if}
+		{/if}
+	</div>
 </aside>
 
 <style>
@@ -776,10 +799,18 @@
 			transition: none;
 		}
 	}
-	/* Very short windows: the links keep the room, the card steps aside. */
+	/* Very short windows: the links keep the room, the card steps aside (also before scripts run;
+	   with scripts, fitCard decides at any height). */
 	@media (max-height: 760px) {
 		.card {
 			display: none;
+		}
+	}
+	/* A 768px laptop: the foot closes up so the links above still fit without scrolling. */
+	@media (max-height: 860px) {
+		.foot {
+			gap: var(--s-2);
+			padding-top: var(--s-2);
 		}
 	}
 	/* Short windows (a 900px laptop): tighter rows, 36px rows, so nothing scrolls. */
