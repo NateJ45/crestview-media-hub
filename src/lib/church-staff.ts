@@ -4,8 +4,13 @@
 // team table: name, job title and a work email. Nowhere else: never public, never the worship
 // team, never search.
 //
+// Each item may carry a `photo`: a random 32-hex id made by the server on upload, never typed.
+// Files live in R2 `staff/<photo>/<size>` (the avatar sizes) and are served only through
+// /staff-photo/<id>/<size> (team.directory, and only while the PUBLISHED list uses the id).
+//
 // Pure: no server imports. The code default is an EMPTY list (the section is then hidden): real
 // names and emails are typed into the hub, never committed. Placeholder names only in tests.
+import { PROFILE_LIMITS } from '#lib/profiles.js';
 import {
 	assignIds,
 	validateItems,
@@ -21,8 +26,21 @@ export const MAX_STAFF = 60;
 
 export const STAFF_LIMITS = { name: 80, title: 100, email: 120 };
 
+/** A photo id: 32 lowercase hex characters, made by the server on upload. */
+export const STAFF_PHOTO_RE = /^[0-9a-f]{32}$/;
+
+/** Where a staff photo is served from (the same two sizes as avatars). */
+export const staffPhotoSrc = (id: string, size: number) =>
+	`/staff-photo/${id}/${size <= 40 ? PROFILE_LIMITS.small : PROFILE_LIMITS.big}`;
+
 /** A stored item, as ListEditor edits it (flat strings). */
-export type StaffItem = ListItem & { name?: string; title?: string; email?: string };
+export type StaffItem = ListItem & {
+	name?: string;
+	title?: string;
+	email?: string;
+	/** Optional photo id (STAFF_PHOTO_RE), set by the photo control, not a text field. */
+	photo?: string;
+};
 
 /** What the directory gets: live items with a name, in the list's order. */
 export interface StaffMember {
@@ -30,6 +48,8 @@ export interface StaffMember {
 	name: string;
 	title: string;
 	email: string;
+	/** Photo id, or '' for the initial. */
+	photo: string;
 }
 
 export const STAFF_FIELDS: ListField[] = [
@@ -79,6 +99,8 @@ export function cleanStaffItems(raw: unknown): StaffItem[] {
 		.map((r) => {
 			const it: StaffItem = { id: str(r.id) };
 			for (const k of KEYS) it[k] = str(r[k]);
+			const photo = str(r.photo);
+			if (STAFF_PHOTO_RE.test(photo)) it.photo = photo;
 			if (r.archived === true) it.archived = true;
 			return it;
 		});
@@ -130,7 +152,8 @@ export function toStaff(items: StaffItem[]): StaffMember[] {
 				id: i.id,
 				name: str(i.name),
 				title: str(i.title),
-				email: isEmail(email) ? email : ''
+				email: isEmail(email) ? email : '',
+				photo: STAFF_PHOTO_RE.test(str(i.photo)) ? str(i.photo) : ''
 			};
 		})
 		.filter((s) => s.name);

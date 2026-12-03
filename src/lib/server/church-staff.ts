@@ -6,7 +6,10 @@
 //
 // These helpers do not check who is asking: routes call requireCan(locals, 'staff.edit'), and
 // the directory load calls requireCan(locals, 'team.directory').
+import { PROFILE_LIMITS } from '#lib/profiles.js';
+import { checkAvatarFile, type AvatarFile, type AvatarProblem } from './profiles.js';
 import {
+	STAFF_PHOTO_RE,
 	STAFF_KIND,
 	STAFF_SLUG,
 	STAFF_TITLE,
@@ -115,3 +118,34 @@ export const archiveStaff = (db: D1Database, by: string) =>
 /** Bring an archived list back. */
 export const unarchiveStaff = (db: D1Database, by: string) =>
 	withDoc(db, (id) => unarchive(db, id, by));
+
+// ---- Photos (R2 `staff/<id>/<size>`, the avatar sizes) ----
+
+export const staffPhotoKey = (id: string, size: number) => `staff/${id}/${size}`;
+
+/**
+ * Checks the two cropped pictures exactly like avatars (real type, size, no camera details),
+ * stores them under a fresh id and returns it. Nothing is deleted: a replaced or removed photo
+ * keeps its files (the old published list may still use them until the next publish).
+ */
+export async function saveStaffPhoto(
+	bucket: R2Bucket,
+	files: { big: AvatarFile | null; small: AvatarFile | null }
+): Promise<{ ok: true; id: string } | { ok: false; problem: AvatarProblem }> {
+	const problem =
+		checkAvatarFile(files.big, PROFILE_LIMITS.big, PROFILE_LIMITS.bigBytes) ??
+		checkAvatarFile(files.small, PROFILE_LIMITS.small, PROFILE_LIMITS.smallBytes);
+	if (problem) return { ok: false, problem };
+	const id = crypto.randomUUID().replaceAll('-', '');
+	const put = (side: number, f: AvatarFile) =>
+		bucket.put(staffPhotoKey(id, side), f.bytes, { httpMetadata: { contentType: f.mime } });
+	await put(PROFILE_LIMITS.big, files.big!);
+	await put(PROFILE_LIMITS.small, files.small!);
+	return { ok: true, id };
+}
+
+/** True only while the PUBLISHED list has a live person using this photo id. */
+export async function isPublishedStaffPhoto(db: D1Database, id: string): Promise<boolean> {
+	if (!STAFF_PHOTO_RE.test(id)) return false;
+	return (await readStaff(db)).some((s) => s.photo === id);
+}
