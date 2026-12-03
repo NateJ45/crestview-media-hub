@@ -15,6 +15,7 @@
 		Field,
 		ProgressBar
 	} from '../ui/index.js';
+	import BlockEditor from '#lib/editor/BlockEditor.svelte';
 	import { AUDIENCES } from '#lib/announcements.js';
 	import { checklistTotals, confirmedCount, firstName, type RecapData } from '#lib/recap.js';
 	import { FAULT_STATE_WORDS } from '#lib/faults.js';
@@ -198,12 +199,20 @@
 					<Field
 						label="What to say about the day"
 						id="recap-words"
-						name="words"
-						type="textarea"
-						rows={12}
-						hint="Starts from the facts above, with first names only and no thanks. Change anything; **two stars** make bold."
-						bind:value={words}
-					/>
+						value={words}
+						hint="Starts from the facts above, with first names only and no thanks. Change anything."
+					>
+						{#snippet children()}
+							<BlockEditor
+								bind:value={words}
+								name="words"
+								blocks={['bold', 'italic', 'bullets', 'undo', 'redo']}
+								label="What to say about the day"
+								placeholder="Start writing. **Two stars** make bold, - starts a list."
+								hint="Select some words, then press Bold or Italic. List starts a list."
+							/>
+						{/snippet}
+					</Field>
 					<Field
 						label="Watching online (type it in, or leave empty)"
 						id="recap-viewers"

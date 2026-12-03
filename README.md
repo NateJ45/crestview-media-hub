@@ -1238,7 +1238,7 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 
 - Made on demand, or by the 5-minute pull on Monday from 5 am church time for the day before. Never by a public request.
 - It gathers who served and confirmed, checklist ticks as counts, faults raised and their state, thanks, and the live run. The "next time" points are the first two lines of the show report's own "fix" words, nothing else.
-- Coordinators edit the words, type the online viewer number (no outside service is called) and either keep it private or publish it once as a Team news item for an audience. The team words carry first names and counts: never thanks, never who did not confirm, never who reported a fault.
+- Coordinators edit the words in the formatted shared editor (`BlockEditor` with Bold, Italic, List, Undo and Redo, posted as `words`; 2026-12-03, no Markdown to type), type the online viewer number (no outside service is called) and either keep it private or publish it once as a Team news item for an audience. The team words carry first names and counts: never thanks, never who did not confirm, never who reported a fault.
 - A volunteer who served gets "Your Sunday" in For you and `/my/recap/<date>`: their own jobs, what went well and their own thanks. Gathering again keeps the coordinator's words.
 - Live Sunday: `src/lib/server/recap-live.ts` is the only seam. When `live.ts` (`runsOn`) and `live-summary.ts` (`summarise`) are in the build their ended runs feed the timeline and report; otherwise the recap works without them.
 

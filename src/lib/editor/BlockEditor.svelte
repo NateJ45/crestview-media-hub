@@ -68,7 +68,8 @@
 		previewSummary = '',
 		label = 'The guide',
 		placeholder = 'Start writing. Use the buttons above for steps, tips and pictures.',
-		hint
+		hint,
+		name = 'body'
 	}: {
 		value?: string;
 		/** Below 1280px only one of the two shows; the parent's Preview button switches it. */
@@ -98,6 +99,8 @@
 		placeholder?: string;
 		/** The line under the formatted writing area (default: what the "/" menu offers). */
 		hint?: string;
+		/** The form field the Markdown is posted as. */
+		name?: string;
 	} = $props();
 	/** Element ids are per editor, so several can sit on one form (the page editor). */
 	const uid = $props.id();
@@ -721,7 +724,7 @@
 				</p>
 			{/if}
 			{#if isRich}
-				<input type="hidden" name="body" {value} />
+				<input type="hidden" {name} {value} />
 				<RichBody
 					bind:this={rich}
 					bind:value
@@ -739,7 +742,7 @@
 					bind:this={ta}
 					bind:value
 					id="{uid}-body"
-					name="body"
+					{name}
 					class="body"
 					spellcheck="true"
 					{placeholder}
