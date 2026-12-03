@@ -461,6 +461,36 @@ export async function refuseSwap(
 	return yes('Left as it was. Both of them can see that.');
 }
 
+/** How long "Bring it back" works after "Keep as it is". */
+export const REOPEN_WINDOW_MS = 2 * 60_000;
+
+/**
+ * "Bring it back": undo a "Keep as it is" by the same leader, for two minutes, while the swap
+ * has not lapsed. One guarded write (still `refused`, decided by this person, decided inside the
+ * window, not expired), so a second press or a slow one changes nothing. D1 only: the Sheet was
+ * never touched by the refusal.
+ */
+export async function reopenSwap(
+	db: D1Database,
+	by: string,
+	id: string,
+	now = new Date()
+): Promise<Outcome> {
+	const iso = now.toISOString();
+	const since = new Date(now.getTime() - REOPEN_WINDOW_MS).toISOString();
+	const r = await db
+		.prepare(
+			`UPDATE swaps SET status = 'agreed', decided_at = NULL, decided_by = '', outcome = ''
+			 WHERE id = ?1 AND status = 'refused' AND decided_by = ?2 AND decided_at >= ?3
+			   AND expires_at > ?4`
+		)
+		.bind(id, by, since, iso)
+		.run();
+	if (!r.meta.changes) return no('It is too late to bring that one back.');
+	await audit(db, by, 'swap:reopen', { swap: id });
+	return yes('Back in the list, waiting for an answer.');
+}
+
 interface Write {
 	id: string;
 	slot: SlotKey;

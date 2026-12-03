@@ -1,15 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { adminQueue, queueInputFrom, type QueueInput } from './admin-queue';
+import {
+	adminQueue,
+	agoWords,
+	queueInputFrom,
+	shortAge,
+	type QueueInput,
+	type QueueSource
+} from './admin-queue';
 
 const quiet: QueueInput = {
 	cant: [],
 	asked: 0,
-	offers: 0,
+	offers: [],
 	weeks: [],
 	enquiries: 0,
 	signOffs: [],
 	sync: 'ok'
 };
+
+const NOW = Date.parse('2026-11-27T12:00:00.000Z');
+const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
+
+/** The overview data with two Sundays: Nov 29 (next) and Dec 6. Placeholder people. */
+const source = (over: Partial<QueueSource> = {}): QueueSource => ({
+	confirmCard: { date: '2026-11-29', cant: [] },
+	weeks: [],
+	offers: [],
+	signOffs: [],
+	...over
+});
+const from = (
+	over: Partial<QueueSource> = {},
+	enquiries: Parameters<typeof queueInputFrom>[1]['enquiries'] = 0
+) => adminQueue(queueInputFrom(source(over), { enquiries, day: (d) => d, sync: 'ok', now: NOW }));
 
 describe('the overview queue', () => {
 	it('groups each thing by when: today, this Sunday or later, with a kind chip', () => {
@@ -17,7 +40,7 @@ describe('the overview queue', () => {
 			...quiet,
 			sync: 'offline',
 			nextDate: '2026-11-29',
-			cant: [{ person: 'Pat', day: 'Sun, Nov 29' }],
+			cant: [{ person: 'Pat', day: 'Sun, Nov 29', date: '2026-11-29' }],
 			weeks: [
 				{ date: '2026-11-29', day: 'Sun, Nov 29', open: 1 },
 				{ date: '2026-12-06', day: 'Sun, Dec 6', open: 3 }
@@ -37,7 +60,7 @@ describe('the overview queue', () => {
 			title: "3 sermon clips waiting for the preacher's OK",
 			href: '/admin/content/social/clips'
 		});
-		// The gap row carries its Sunday, so the cover list can open in place.
+		// A caller with only counts gets one row for the soonest Sunday, which carries its date.
 		expect(items.find((i) => i.key === 'open')?.date).toBe('2026-11-29');
 		// A gap on a later Sunday than the next service day waits.
 		const later = adminQueue({
@@ -54,20 +77,47 @@ describe('the overview queue', () => {
 
 	it('is empty when nothing is waiting', () => {
 		expect(adminQueue(quiet)).toEqual([]);
+		expect(from()).toEqual([]);
+	});
+
+	it('gives every row a unique id', () => {
+		const items = adminQueue({
+			...quiet,
+			sync: 'offline',
+			cant: [
+				{ person: 'Pat', day: 'Sun, Nov 29' },
+				{ person: 'Pat', day: 'Sun, Nov 29' }
+			],
+			enquiries: 2,
+			signOffs: [{ person: 'Sam', job: 'Camera' }]
+		});
+		expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
 	});
 
 	it('puts a broken copy first, then cover, offers, open jobs, enquiries, sign-offs', () => {
 		const items = adminQueue({
+			...quiet,
 			cant: [{ person: 'Pat', day: 'Sun, Nov 29' }],
-			asked: 1,
-			offers: 2,
+			offers: [
+				{
+					id: 'o1',
+					person: 'Jordan',
+					job: 'Camera',
+					service: 'Traditional',
+					date: '2026-11-29',
+					day: 'Sun, Nov 29',
+					gap: '2026-11-29:tradCamera',
+					at: ago(120)
+				}
+			],
 			weeks: [
 				{ date: '2026-11-29', day: 'Sun, Nov 29', open: 1 },
 				{ date: '2026-12-06', day: 'Sun, Dec 6', open: 3 }
 			],
 			enquiries: 1,
 			signOffs: [{ person: 'Sam', job: 'Camera' }],
-			sync: 'offline'
+			sync: 'offline',
+			now: NOW
 		});
 		expect(items.map((i) => i.key)).toEqual([
 			'sync',
@@ -78,36 +128,20 @@ describe('the overview queue', () => {
 			'signoffs'
 		]);
 		expect(items[1].title).toBe("Pat can't make Sun, Nov 29");
-		expect(items[1].detail).toBe('Find cover. 1 ask waiting for an answer.');
+		expect(items[2]).toMatchObject({
+			title: 'Jordan offered to do Camera',
+			detail: 'Sun, Nov 29, Traditional. Offered 2 hours ago.',
+			ago: '2h',
+			decide: 'gap',
+			ref: 'o1',
+			gap: '2026-11-29:tradCamera'
+		});
 		expect(items[3]).toMatchObject({
 			title: '1 open job on Sun, Nov 29',
 			detail: '3 more on later Sundays. Open the schedule.',
 			href: '/admin/schedule#week-2026-11-29'
 		});
 		expect(items[5].href).toBe('/admin/people/Sam');
-	});
-
-	it('opens the Sunday an offer is for, not the next Sunday', () => {
-		const offers = (dates: string[]) =>
-			adminQueue(
-				queueInputFrom(
-					{
-						confirmCard: { date: '2026-11-29', cant: [] },
-						weeks: [],
-						offers: [
-							...dates.map((date) => ({ status: 'open', date })),
-							{ status: 'stale', date: '2026-11-29' }
-						],
-						signOffs: []
-					},
-					{ enquiries: 0, day: (d) => d, sync: 'ok' }
-				)
-			).find((i) => i.key === 'offers');
-		expect(offers(['2026-12-13'])).toMatchObject({ title: '1 offer to cover', date: '2026-12-13' });
-		// Several: the soonest one.
-		expect(offers(['2026-12-20', '2026-12-06'])?.date).toBe('2026-12-06');
-		// No date known (an older caller): the next Sunday, as before.
-		expect(adminQueue({ ...quiet, offers: 1, nextDate: '2026-11-29' })[0].date).toBe('2026-11-29');
 	});
 
 	it('counts in the plural and sends several sign-offs to the board', () => {
@@ -121,6 +155,236 @@ describe('the overview queue', () => {
 		});
 		expect(items.map((i) => i.title)).toEqual(['2 new enquiries', '2 sign-offs coming up']);
 		expect(items[1].href).toBe('/admin/training?view=board');
+	});
+});
+
+describe('one row per piece of work', () => {
+	const slot = (id: string, date: string, s: string, more: object = {}) => ({
+		id,
+		date,
+		slot: s,
+		candidates: [{ name: 'Jordan' }],
+		...more
+	});
+	const week = (date: string, ...slots: ReturnType<typeof slot>[]) => ({ date, slots });
+
+	it('an offer for a later Sunday lands in Later and opens that Sunday', () => {
+		const items = from({
+			weeks: [week('2026-12-13', slot('r3', '2026-12-13', 'tradCamera'))],
+			offers: [
+				{
+					status: 'open',
+					id: 'o9',
+					serviceId: 'r3',
+					slot: 'tradCamera',
+					person: 'Pat',
+					job: 'Camera',
+					service: 'Traditional',
+					date: '2026-12-13',
+					createdAt: ago(30)
+				},
+				// One filled another way asks nothing.
+				{ status: 'stale', id: 'o8', date: '2026-11-29' }
+			]
+		});
+		const offers = items.filter((i) => i.key === 'offers');
+		expect(offers).toHaveLength(1);
+		expect(offers[0]).toMatchObject({
+			when: 'later',
+			date: '2026-12-13',
+			gap: 'r3:tradCamera',
+			ref: 'o9',
+			decide: 'gap',
+			title: 'Pat offered to do Camera',
+			detail: '2026-12-13, Traditional. Offered 30 minutes ago.'
+		});
+		// The offered job is that row: no second row for the same gap.
+		expect(items.filter((i) => i.key === 'open')).toEqual([]);
+	});
+
+	it('an open job on the next service day is its own row, with the best fit as the reason', () => {
+		const items = from({
+			weeks: [
+				week(
+					'2026-11-29',
+					slot('r1', '2026-11-29', 'tradCamera'),
+					slot('r1', '2026-11-29', 'tradSound', { candidates: [] }),
+					slot('r1', '2026-11-29', 'contSound', {
+						candidates: [{ name: 'Sam', beside: true, standby: true }],
+						request: {
+							status: 'open',
+							asked: 'Sam',
+							expiresAt: new Date(NOW + 46 * 3_600_000).toISOString()
+						}
+					})
+				),
+				week(
+					'2026-12-06',
+					slot('r2', '2026-12-06', 'tradCamera'),
+					slot('r2', '2026-12-06', 'tradPro')
+				)
+			]
+		});
+		const open = items.filter((i) => i.key === 'open');
+		expect(open.map((i) => [i.title, i.detail, i.when, i.decide])).toEqual([
+			[
+				'Camera is open on 2026-11-29',
+				'Best fit: Jordan, trained, free that day.',
+				'sunday',
+				'gap'
+			],
+			['Sound is open on 2026-11-29', 'Nobody free and trained yet.', 'sunday', 'gap'],
+			[
+				'Sound is open on 2026-11-29',
+				'Best fit: Sam, still learning it, standby that day. Sam asked, 46 hours left.',
+				'sunday',
+				'gap'
+			],
+			[
+				'2 more open jobs on later Sundays',
+				'Each one is listed under Later Sundays.',
+				'later',
+				null
+			]
+		]);
+		expect(open[0].gap).toBe('r1:tradCamera');
+		expect(open[3].href).toBe('#later');
+	});
+
+	it('a job someone gave up is the cover row only, with the ask and who agreed', () => {
+		const items = from({
+			weeks: [
+				week(
+					'2026-11-29',
+					slot('r1', '2026-11-29', 'tradCamera', {
+						decline: { person: 'Sam', at: ago(180), suggested: '' },
+						request: {
+							status: 'open',
+							asked: 'Pat',
+							expiresAt: new Date(NOW + 46 * 3_600_000).toISOString()
+						}
+					})
+				),
+				week(
+					'2026-12-06',
+					slot('r2', '2026-12-06', 'contPro', {
+						decline: { person: 'Lee', at: ago(60), suggested: 'Jordan' }
+					})
+				)
+			],
+			// An offer for a job that already has its cover row adds no second row.
+			offers: [
+				{
+					status: 'open',
+					id: 'o1',
+					serviceId: 'r1',
+					slot: 'tradCamera',
+					person: 'Jordan',
+					date: '2026-11-29'
+				}
+			]
+		});
+		expect(items.map((i) => i.key)).toEqual(['cant', 'cant']);
+		expect(items[0]).toMatchObject({
+			title: "Sam can't make 2026-11-29",
+			detail: 'Camera, Traditional. Find cover. Pat asked, 46 hours left.',
+			when: 'sunday',
+			decide: 'gap',
+			gap: 'r1:tradCamera',
+			ago: '3h'
+		});
+		expect(items[1]).toMatchObject({
+			detail: 'ProPresenter, Contemporary. Find cover. Lee says Jordan said yes.',
+			when: 'later'
+		});
+	});
+
+	it('someone who said no but still holds the job opens the Schedule, not a cover list', () => {
+		const [row] = from({
+			confirmCard: { date: '2026-11-29', cant: [{ person: 'Pat', slot: 'tradSound' }] }
+		});
+		expect(row).toMatchObject({
+			key: 'cant',
+			decide: null,
+			href: '/admin/schedule#week-2026-11-29',
+			detail: 'Sound, Traditional. Find cover in the Schedule.'
+		});
+	});
+
+	it('a job asked in turn is that row only', () => {
+		const items = from({
+			weeks: [
+				week(
+					'2026-11-29',
+					slot('r1', '2026-11-29', 'tradCamera', {
+						cascade: { status: 'running', steps: [{ name: 'Pat', status: 'open' }] }
+					}),
+					slot('r1', '2026-11-29', 'tradSound', { cascade: { status: 'exhausted', steps: [] } })
+				)
+			]
+		});
+		expect(items.map((i) => [i.key, i.gap, i.decide])).toEqual([
+			['inturn-out', 'r1:tradSound', 'gap'],
+			['inturn', 'r1:tradCamera', 'gap']
+		]);
+	});
+
+	it('swaps, faults and enquiries are a row each, decided in place', () => {
+		const items = from(
+			{
+				swaps: [
+					{
+						id: 's1',
+						title: 'Lee and Morgan swap Sound',
+						agreedAt: ago(2 * 24 * 60),
+						expiresAt: '2026-12-05T15:00:00.000Z'
+					},
+					{ id: 's2', title: 'Sam and Pat swap Camera', agreedAt: null }
+				],
+				faults: [
+					{ id: 'f1', title: 'Camera 2', what: 'No picture.', from: 'Sam', at: ago(20) },
+					{ id: 'f2', title: '', what: 'Hum on the left.', at: ago(90) }
+				]
+			},
+			[{ id: '7', name: 'Jordan', job: 'Camera', when: ago(60 * 26) }]
+		);
+		expect(items.map((i) => [i.key, i.ref, i.decide, i.when])).toEqual([
+			['faults', 'f1', 'fault', 'today'],
+			['faults', 'f2', 'fault', 'today'],
+			['swaps', 's1', 'swap', 'sunday'],
+			['swaps', 's2', 'swap', 'sunday'],
+			['enquiries', '7', 'enquiry', 'later']
+		]);
+		expect(items[0]).toMatchObject({
+			title: 'Camera 2 is stopping someone',
+			detail: 'No picture. From Sam, 20 minutes ago.',
+			ago: '20m'
+		});
+		expect(items[1].title).toBe('A fault is stopping someone');
+		expect(items[2].detail).toBe('Agreed 2 days ago. Lapses 2026-12-05.');
+		expect(items[3].detail).toBe('Approve it to change the rota.');
+		// The job and the age only: no contact on the row.
+		expect(items[4]).toMatchObject({
+			title: 'Jordan asked to try a Sunday',
+			detail: 'Camera. Yesterday.',
+			ago: '1d'
+		});
+	});
+
+	it('words an age for a row', () => {
+		expect([0, 5, 59, 60, 23 * 60, 24 * 60, 72 * 60].map((m) => shortAge(ago(m), NOW))).toEqual([
+			'now',
+			'5m',
+			'59m',
+			'1h',
+			'23h',
+			'1d',
+			'3d'
+		]);
+		expect(shortAge('', NOW)).toBe('');
+		expect(agoWords(ago(1), NOW)).toBe('just now');
+		expect(agoWords(ago(60), NOW)).toBe('1 hour ago');
+		expect(agoWords(null, NOW)).toBe('');
 	});
 });
 

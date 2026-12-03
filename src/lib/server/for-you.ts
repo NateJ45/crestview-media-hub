@@ -762,7 +762,7 @@ const cantMakeIt: ForYouSource = {
 				at: '',
 				title: `${c.person} can't make ${shortDay(c.day)}`,
 				detail: 'Find cover from the overview.',
-				href: '/admin#cover'
+				href: '/admin#queue'
 			}));
 	}
 };
@@ -772,17 +772,21 @@ const openJobs: ForYouSource = {
 	cap: 'rota.read',
 	async load(db, v, ctx) {
 		const { input, lines } = await queue(db, v, ctx);
-		const line = lines.find((l) => l.key === 'open');
+		// The queue has a row per open job now; this stays one item for the soonest Sunday.
 		const soonest = input.weeks[0];
-		if (!line || !soonest) return [];
+		if (!soonest) return [];
+		const rows = lines.filter((l) => l.key === 'open' && l.date === soonest.date);
 		return [
 			{
 				kind: 'open-jobs' as const,
 				key: `open-jobs:${soonest.date}:${soonest.open}`,
 				at: '',
 				title: `${soonest.open} open ${soonest.open === 1 ? 'job' : 'jobs'} on ${shortDay(soonest.date)}`,
-				detail: line.detail,
-				href: line.href
+				detail:
+					soonest.open === 1 && rows[0]
+						? rows[0].detail
+						: 'Who could cover each one is in Needs you on the overview.',
+				href: '/admin#queue'
 			}
 		];
 	}
@@ -868,7 +872,7 @@ const openOffers: ForYouSource = {
 				at: r.created_at,
 				title: `${r.person} offered to take ${jobWords(r.slot as SlotKey)}`,
 				detail: `${day(r.service_id)}. Put them in from the overview.`,
-				href: '/admin#cover'
+				href: '/admin#queue'
 			}));
 	}
 };
@@ -899,7 +903,7 @@ const openAsks: ForYouSource = {
 				at: r.asked_at,
 				title: `${r.asked} has not answered yet`,
 				detail: `${jobWords(r.slot as SlotKey)}, ${day(r.service_id)}. Asked by ${r.asked_by}.`,
-				href: '/admin#cover'
+				href: '/admin#queue'
 			}));
 	}
 };
@@ -1058,6 +1062,38 @@ const faultsStopping: ForYouSource = {
 	}
 };
 
+/**
+ * "The Camera 2 fault you reported is fixed": the reporter's own fault, Fixed in the last
+ * RECENT_DAYS and not archived. Matched on the stored reporter (`faults.person`, the rota name the
+ * report was made under) to the signed-in person, never a form field. Names nobody who fixed it.
+ */
+const myFaultFixed: ForYouSource = {
+	kind: 'fault-fixed',
+	cap: 'faults.report',
+	async load(db, v) {
+		const { results } = await db
+			.prepare(
+				`SELECT f.id AS id, f.updated_at AS at, g.name AS gear FROM faults f
+				 LEFT JOIN gear g ON g.id = f.gear_id
+				 WHERE f.person = ? AND f.state = 'fixed' AND f.archived_at IS NULL
+				   AND f.updated_at >= ?
+				 ORDER BY f.updated_at DESC LIMIT 10`
+			)
+			.bind(v.rota, daysAgo(v.now, RECENT_DAYS))
+			.all<{ id: string; at: string; gear: string | null }>();
+		return results.map((r) => ({
+			kind: 'fault-fixed' as const,
+			key: `fault-fixed:${r.id}`,
+			at: r.at,
+			title: r.gear
+				? `The ${r.gear} fault you reported is fixed`
+				: 'The fault you reported is fixed',
+			detail: 'Thanks for telling us.',
+			href: '/my/gear'
+		}));
+	}
+};
+
 /** Every kind, each with the capability it needs. */
 /**
  * The coming day's order of worship has not come in, or did not read well: the overview's
@@ -1149,6 +1185,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	swapNews,
 	swapApprove,
 	faultsStopping,
+	myFaultFixed,
 	orderWatch,
 	youthChecks
 ];

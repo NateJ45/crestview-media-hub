@@ -20,7 +20,7 @@ import { forYou, formLinks } from './for-you.js';
 import { getHubSettings } from './hub-settings.js';
 import { overviewData } from './admin-data.js';
 import { swapsForAdmin } from './swaps.js';
-import { listEnquiries } from './enquiries.js';
+import { enquiryJobLine, listEnquiries } from './enquiries.js';
 import { countNewFeedback } from './feedback.js';
 import { stoppingFaults } from './faults.js';
 import { withoutGuardian } from './minors.js';
@@ -216,7 +216,17 @@ async function countNeeds(
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.
-			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
+			// One row an enquiry, as on the page, so the two counts agree.
+			{
+				enquiries: waiting.map((e) => ({
+					id: String(e.id),
+					name: e.name,
+					job: enquiryJobLine(e),
+					when: e.createdAt
+				})),
+				day: (iso) => iso,
+				sync: 'ok'
+			}
 		)
 	).length;
 }

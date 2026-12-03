@@ -43,6 +43,8 @@ export type ForYouKind =
 	| 'swap-news'
 	| 'swap-approve'
 	| 'fault'
+	// The reporter's own fault was marked Fixed: a heads-up, in the hub only, never pushed.
+	| 'fault-fixed'
 	| 'worship-order'
 	// Youth approvers (social.youth.approve, youth switch on): a youth post waiting for a check,
 	// or a posted one that picks someone no longer on the OK-to-post list. Never pushed.
@@ -137,6 +139,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	'swap-news': meta('requests', 'heads', 'check', 'pp', 'Your swap'),
 	'swap-approve': coord('requests', 'answer', 'team', 'pp', 'Swap to approve'),
 	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true),
+	'fault-fixed': meta('updates', 'heads', 'check', 'acc', 'Fault fixed'),
 	// The coming day's order has not come in or did not read well (worship-watch.ts): a
 	// heads-up, in the hub only, never pushed.
 	'worship-order': coord('requests', 'heads', 'book', 'pp', 'Order of worship'),

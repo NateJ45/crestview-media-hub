@@ -1,30 +1,54 @@
 <script lang="ts">
-	// The overview's first card: what is waiting on a coordinator, grouped by when (today, this
-	// Sunday, later), each row a kind chip and one link to the place that settles it. A gap row
-	// opens its cover list right here (GapCover: who could cover and why, Ask or Put in), so the
-	// fix is one tap from the queue. Only lanes with rows are drawn: from 1100px one column per
-	// lane (a lone lane spans the card with its rows in columns), and the empty lanes shrink to
-	// one quiet line at the foot of the card. Below 1100px the count tiles filter the list, and
-	// appear only when two or more lanes have rows. "Catch up" walks the queue one thing at a
-	// time and ends on a calm "Nothing waiting". Nothing waiting at all is a calm "All clear".
+	// The overview's first card: what is waiting on a leader, one row per piece of work, grouped
+	// by when (Today, This Sunday, Later). A row a leader can settle in place (a gap, a swap, a
+	// fault, an enquiry: `decide`) opens its decision: ONE sheet on a phone, the pane beside the
+	// list from 1024px, where the first row is already open and the arrow keys move down the
+	// list. Every other row is one link to the page that settles it. The filter chips appear only
+	// when two or more groups have rows. On a phone "Catch up" is docked above the tab bar and
+	// walks the list in that same sheet, one thing at a time, with Skip. A settled row leaves the
+	// list and focus moves to the next one. Nothing waiting at all is a calm "All clear".
+	// DESIGN.md "Coordinator overview" and "Filling a gap, Needs you and the long lists".
+	import { onMount, tick } from 'svelte';
 	import { QUEUE_WHEN, type QueueItem, type QueueWhen } from '#lib/admin-queue.js';
 	import type { WeekGroup } from '#lib/server/admin-data.js';
-	import { Badge, Button, Card, IconTile } from '#lib/components/ui/index.js';
-	import Icon from '../Icon.svelte';
-	import GapCover from './GapCover.svelte';
-	import { fmtDay } from '../../../routes/(admin)/admin/format.js';
+	import type { AdminOffer } from '#lib/server/slot-offers.js';
+	import type { AdminSwap } from '#lib/server/swaps.js';
+	import {
+		ActionBar,
+		ActionButton,
+		Button,
+		Card,
+		Chip,
+		ChipRow,
+		EmptyState,
+		ListRow,
+		Sheet,
+		StatusChip
+	} from '#lib/components/ui/index.js';
+	import type { Action } from '#lib/components/ui/action.js';
+	import QueueDecision, { type QueueEnquiry, type QueueFault } from './QueueDecision.svelte';
 
 	let {
 		items,
 		weeks = [],
+		offers = [],
+		swaps = [],
+		faults = [],
+		enquiries = [],
 		canEdit = false,
+		canApprove = false,
 		inTurn = false,
 		now = 0,
 		class: extra = ''
 	}: {
 		items: QueueItem[];
 		weeks?: WeekGroup[];
+		offers?: AdminOffer[];
+		swaps?: AdminSwap[];
+		faults?: QueueFault[];
+		enquiries?: QueueEnquiry[];
 		canEdit?: boolean;
+		canApprove?: boolean;
 		/** "Ask in turn" is switched on (hub setting). */
 		inTurn?: boolean;
 		now?: number;
@@ -32,76 +56,162 @@
 	} = $props();
 
 	let only = $state<QueueWhen | null>(null);
-	let openKey = $state<string | null>(null);
-	// Catch up: null = off, a number = the place in the shown list, past the end = finished.
-	let step = $state<number | null>(null);
+	let opened = $state<QueueWhen[]>([]);
+	/** The row whose decision is showing: in the sheet (phone) or the pane (desktop). */
+	let picked = $state<string | null>(null);
+	let sheetOpen = $state(false);
+	/** Catch up: the rows already passed (settled, asked or skipped); null = not catching up. */
+	let passed = $state<string[] | null>(null);
+	let wide = $state(false);
+	let actions = $state<Action[]>([]);
+	let listEl = $state<HTMLElement>();
+	let paneEl = $state<HTMLElement>();
+
+	onMount(() => {
+		const mq = matchMedia('(min-width: 1024px)');
+		const set = () => (wide = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
 
 	const counts = $derived(
 		QUEUE_WHEN.map((g) => ({ ...g, n: items.filter((i) => i.when === g.when).length }))
 	);
 	const live = $derived(counts.filter((c) => c.n > 0));
-	// "Nothing today or later." Built from the labels of the lanes with no rows, in lane order.
-	const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-	const emptyLine = $derived.by(() => {
-		const words = counts.filter((c) => c.n === 0).map((c) => lower(c.label));
-		return words.length ? `Nothing ${words.join(' or ')}.` : '';
-	});
 	const shown = $derived(only ? items.filter((i) => i.when === only) : items);
-	// Lanes with rows only (today, this Sunday, later), side by side from 1100px, stacked on a
-	// phone. Picking a count tile leaves only that lane, across the card.
+	const SHOWN = 8;
+	const isOpen = (w: QueueWhen) => opened.includes(w);
 	const groups = $derived(
-		QUEUE_WHEN.filter((g) => !only || g.when === only)
-			.map((g) => ({ ...g, rows: shown.filter((i) => i.when === g.when) }))
-			.filter((g) => g.rows.length > 0)
+		QUEUE_WHEN.map((g) => {
+			const rows = shown.filter((i) => i.when === g.when);
+			return { ...g, rows, list: isOpen(g.when) ? rows : rows.slice(0, SHOWN) };
+		}).filter((g) => g.rows.length > 0)
 	);
-	const current = $derived(step !== null && step < shown.length ? shown[step] : null);
-	const gapsFor = (date?: string) => weeks.find((w) => w.date === date)?.slots ?? [];
-	// Rows about covering a job open the cover list in place: the open-job row, "can't make it"
-	// offers to cover and "Ask in turn". They are buttons, never links to somewhere else on the page.
-	const COVERS = ['open', 'cant', 'offers', 'inturn', 'inturn-out'];
-	const covers = (q: QueueItem) => COVERS.includes(q.key) && !!q.date;
-	const rowId = (i: QueueItem) => `${i.key}:${i.date ?? ''}`;
-	const toggleFilter = (w: QueueWhen) => {
-		only = only === w ? null : w;
-		step = null;
-	};
-	// Each group shows its first few rows; "Show n more" opens the rest. Picking one of the
-	// count tiles is asking for that group, so it shows whole.
-	const SHOWN = 3;
-	let opened = $state<QueueWhen[]>([]);
-	const open = (w: QueueWhen) => only === w || opened.includes(w);
-	const rowsOf = (g: { when: QueueWhen; rows: QueueItem[] }) =>
-		open(g.when) ? g.rows : g.rows.slice(0, SHOWN);
-	const showAll = (w: QueueWhen) => (opened = [...opened, w]);
+	/** The rows on screen, in order: what the arrow keys and "the next row" walk. */
+	const flat = $derived(groups.flatMap((g) => g.list));
+	const thing = (n: number) => `${n} ${n === 1 ? 'thing' : 'things'}`;
+
+	// Catch up walks what is left of the list, in order.
+	const left = $derived(passed ? shown.filter((i) => !passed!.includes(i.id)) : []);
+	const catching = $derived(passed !== null);
+	const current = $derived(
+		catching ? (left[0] ?? null) : (items.find((i) => i.id === picked) ?? null)
+	);
+
+	// Desktop: a row is always open in the pane, the first one to begin with. When the open row
+	// is settled and leaves, the one that took its place opens.
+	let lastIndex = 0;
+	$effect(() => {
+		if (!wide || catching) return;
+		const i = flat.findIndex((r) => r.id === picked);
+		if (i >= 0) lastIndex = i;
+		else picked = flat[Math.min(lastIndex, flat.length - 1)]?.id ?? null;
+	});
+	// Phone: the open row was settled (by this leader or someone else), so the sheet has nothing
+	// to show. Close it and put focus on the row that took its place.
+	$effect(() => {
+		if (wide || catching || !sheetOpen) return;
+		if (!items.some((i) => i.id === picked)) void closeAndFocus();
+	});
+	$effect(() => {
+		if (!sheetOpen && !wide) {
+			passed = null;
+			actions = [];
+		}
+	});
+
+	function rows(): HTMLElement[] {
+		return [...(listEl?.querySelectorAll<HTMLElement>('.row.link') ?? [])];
+	}
+	async function focusRow(i: number) {
+		await tick();
+		const all = rows();
+		const el = all[Math.min(i, all.length - 1)];
+		if (el) el.focus();
+		else document.getElementById('queue')?.focus();
+	}
+	async function closeAndFocus() {
+		const i = Math.max(0, lastIndex);
+		sheetOpen = false;
+		// The data reloads after a decision; wait for the list to redraw before finding the row.
+		await tick();
+		setTimeout(() => void focusRow(i), 0);
+	}
+	function pick(q: QueueItem) {
+		lastIndex = flat.findIndex((r) => r.id === q.id);
+		picked = q.id;
+		passed = null;
+		if (!wide) sheetOpen = true;
+	}
+	function done() {
+		if (catching) passed = [...(passed ?? []), ...(current ? [current.id] : [])];
+		else if (!wide) void closeAndFocus();
+		// Desktop: the row leaves with the reload and the next one opens (the effect above); a row
+		// that stays (an ask sent) stays open, now showing who was asked.
+	}
+	function catchUp() {
+		passed = [];
+		sheetOpen = true;
+	}
+	function onkeydown(e: KeyboardEvent) {
+		if (!wide || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter')) return;
+		const i = flat.findIndex((r) => r.id === picked);
+		if (e.key === 'Enter') {
+			// The row is already open in the pane: Enter moves into it.
+			if ((e.target as HTMLElement).closest('.row')) {
+				e.preventDefault();
+				paneEl?.focus();
+			}
+			return;
+		}
+		const next = flat[i + (e.key === 'ArrowDown' ? 1 : -1)];
+		if (!next) return;
+		e.preventDefault();
+		picked = next.id;
+		void focusRow(flat.indexOf(next));
+	}
+
+	/** For the page's `snapshot`: the filter, the opened groups and the open row survive Back. */
+	export function capture() {
+		return { only, opened, picked, sheet: sheetOpen && !catching };
+	}
+	export function restore(s: ReturnType<typeof capture> | undefined) {
+		if (!s) return;
+		only = s.only;
+		opened = s.opened ?? [];
+		picked = s.picked;
+		if (s.sheet && items.some((i) => i.id === s.picked)) sheetOpen = true;
+	}
+
+	const place = $derived(
+		catching && current
+			? `${(passed?.length ?? 0) + 1} of ${(passed?.length ?? 0) + left.length}`
+			: ''
+	);
 </script>
 
-{#snippet kindChip(q: QueueItem)}
-	<Badge tone={q.when === 'today' ? 'warn' : 'neutral'}>{q.kind}</Badge>
+{#snippet decision(q: QueueItem)}
+	<QueueDecision
+		item={q}
+		{weeks}
+		{offers}
+		{swaps}
+		{faults}
+		{enquiries}
+		{canEdit}
+		{canApprove}
+		{inTurn}
+		{now}
+		bind:actions
+		ondone={done}
+	/>
 {/snippet}
 
-{#snippet rowBody(q: QueueItem, flip: boolean)}
-	<IconTile sem="need-{q.key}" />
-	<span class="text">
-		<span class="title">{q.title}</span>
-		<span class="meta">{q.detail}</span>
-	</span>
-	<span class="chip">{@render kindChip(q)}</span>
-	<span class="chev" class:flip aria-hidden="true"><Icon name="chevron" size={20} /></span>
-{/snippet}
-
-{#snippet gapBody(q: QueueItem)}
-	<div class="gapbody">
-		{#each gapsFor(q.date) as g, j (`${g.id}:${g.slot}`)}
-			<GapCover gap={g} {canEdit} {inTurn} {now} lead={j === 0} />
-		{:else}
-			<p class="quiet">Nothing open on that Sunday any more.</p>
-		{/each}
-		<p class="more">
-			<Button size="sm" variant="quiet" href="/admin/schedule#week-{q.date}">
-				Open {fmtDay(q.date ?? '')} in the Schedule
-			</Button>
-		</p>
-	</div>
+{#snippet foot()}
+	{#each actions as a, i (a.label)}
+		<ActionButton action={a} variant={i === 0 ? 'primary' : 'secondary'} />
+	{/each}
 {/snippet}
 
 <Card
@@ -111,464 +221,222 @@
 	elevation="lifted"
 	title="Needs you"
 	titleId="queue"
-	figure={items.length ? `${items.length} ${items.length === 1 ? 'thing' : 'things'}` : undefined}
+	figure={items.length ? thing(items.length) : undefined}
 	figureTone="warn"
 	pad="flush"
 >
-	{#snippet action()}
-		{#if items.length}
-			{#if step === null}
-				<Button size="sm" variant="secondary" icon="check" onclick={() => (step = 0)}>
-					Catch up
-				</Button>
-			{:else}
-				<Button size="sm" variant="quiet" onclick={() => (step = null)}>Back to the list</Button>
-			{/if}
-		{/if}
-	{/snippet}
 	{#if items.length === 0}
-		<p class="calm">
-			<Icon name="check" size={24} />
-			<strong>All clear</strong>
-			<span>Every job for the next eight weeks has a name, and nobody is waiting on you.</span>
-		</p>
+		<EmptyState kind="done" title="All clear" icon="check" compact>
+			Every job for the next eight weeks has a name, and nobody is waiting on you.
+		</EmptyState>
 	{:else}
 		{#if live.length >= 2}
-			<div class="tiles" role="group" aria-label="Show" style:--tiles={live.length}>
-				{#each live as c (c.when)}
-					<button
-						type="button"
-						class="tile"
-						class:on={only === c.when}
-						aria-pressed={only === c.when}
-						onclick={() => toggleFilter(c.when)}
-					>
-						<strong class="readout">{c.n}</strong>
-						<span>{c.label}</span>
-					</button>
-				{/each}
+			<div class="filter">
+				<ChipRow label="Show" wrap>
+					<Chip
+						label="All"
+						count={items.length}
+						selected={only === null}
+						onclick={() => (only = null)}
+					/>
+					{#each live as c (c.when)}
+						<Chip
+							label={c.label}
+							count={c.n}
+							selected={only === c.when}
+							onclick={() => (only = only === c.when ? null : c.when)}
+						/>
+					{/each}
+				</ChipRow>
 			</div>
 		{/if}
-		{#if only && step === null}
-			<p class="showing" aria-live="polite">
-				Showing {QUEUE_WHEN.find((g) => g.when === only)?.label} only.
-				<Button size="sm" variant="quiet" onclick={() => (only = null)}>Show everything</Button>
-			</p>
-		{/if}
-
-		{#if step !== null}
-			<div class="catch" aria-live="polite">
-				{#if current}
-					<p class="count">{step + 1} of {shown.length}</p>
-					<div class="one">
-						<IconTile sem="need-{current.key}" />
-						<div class="what">
-							{@render kindChip(current)}
-							<h3>{current.title}</h3>
-							<p class="quiet">{current.detail}</p>
-						</div>
-					</div>
-					{#if covers(current)}
-						{@render gapBody(current)}
-					{:else}
-						<p>
-							<Button size="sm" variant="secondary" href={current.href}>Go to it</Button>
-						</p>
-					{/if}
-					<div class="nav">
-						<Button
-							size="sm"
-							variant="quiet"
-							disabled={step === 0}
-							onclick={() => (step = (step ?? 1) - 1)}
-						>
-							Back
-						</Button>
-						<Button size="sm" onclick={() => (step = (step ?? 0) + 1)}>
-							{step === shown.length - 1 ? 'Done' : 'Next'}
-						</Button>
-					</div>
-				{:else}
-					<p class="calm done">
-						<Icon name="check" size={24} />
-						<strong>Nothing waiting</strong>
-						<span>That was the last one. Anything you left stays in the list.</span>
-					</p>
-				{/if}
-			</div>
-		{:else}
-			<div class="lanes" class:single={groups.length === 1} style:--lanes={groups.length}>
+		<div class="panes" class:wide>
+			<!-- svelte-ignore a11y_no_static_element_interactions (arrow keys move between the row buttons inside) -->
+			<div class="list" bind:this={listEl} {onkeydown}>
 				{#each groups as g (g.when)}
-					<section class="lane" aria-label={g.label}>
-						<h3 class="gh">
-							{g.label}
-							<span class="gn">{g.rows.length}</span>
-						</h3>
-						<ul
-							class="queue"
-							aria-label={g.label}
-							style:--c2={Math.min(rowsOf(g).length, 2)}
-							style:--c3={Math.min(rowsOf(g).length, 3)}
-						>
-							{#each rowsOf(g) as q (rowId(q))}
-								{#if covers(q)}
-									<li class="gaprow" data-cover-row={q.key} class:openrow={openKey === rowId(q)}>
-										<button
-											type="button"
-											class="qrow"
-											aria-expanded={openKey === rowId(q)}
-											onclick={() => (openKey = openKey === rowId(q) ? null : rowId(q))}
-										>
-											{@render rowBody(q, openKey === rowId(q))}
-										</button>
-										{#if openKey === rowId(q)}
-											{@render gapBody(q)}
-										{/if}
-									</li>
-								{:else}
-									<li class:current={q === items[0]}>
-										<a class="qrow" href={q.href}>
-											{@render rowBody(q, false)}
-										</a>
-									</li>
-								{/if}
+					<section aria-label={g.label}>
+						<h3 class="gh">{g.label} <span class="gn">{g.rows.length}</span></h3>
+						<ul class="ui-list" aria-label={g.label}>
+							{#each g.list as q (q.id)}
+								{@const inPlace = wide || q.decide !== null}
+								<ListRow
+									sem="need-{q.key}"
+									title={q.title}
+									meta={q.detail}
+									metaLines={2}
+									href={inPlace ? undefined : q.href}
+									onclick={inPlace ? () => pick(q) : undefined}
+									as={inPlace ? 'button' : 'a'}
+									selected={wide && picked === q.id}
+								>
+									{#snippet trailing()}
+										<span class="trail">
+											<StatusChip label={q.kind} tone={q.when === 'today' ? 'warn' : 'neutral'} />
+											{#if q.ago}<span class="ago">{q.ago}</span>{/if}
+										</span>
+									{/snippet}
+								</ListRow>
 							{/each}
 						</ul>
-						{#if g.rows.length > SHOWN && !open(g.when)}
-							<div class="moreline">
-								<Button size="sm" variant="quiet" onclick={() => showAll(g.when)}>
+						{#if g.rows.length > SHOWN && !isOpen(g.when)}
+							<p class="moreline">
+								<Button size="sm" variant="quiet" onclick={() => (opened = [...opened, g.when])}>
 									Show {g.rows.length - SHOWN} more<span class="visually-hidden">
 										under {g.label}
 									</span>
 								</Button>
-							</div>
+							</p>
 						{/if}
 					</section>
 				{/each}
 			</div>
-			{#if emptyLine}
-				<p class="empties">
-					<Icon name="check" size={16} />
-					<span>{emptyLine}</span>
-				</p>
+			{#if wide}
+				<section class="pane" aria-label="The open row" tabindex="-1" bind:this={paneEl}>
+					{#if current}
+						<header>
+							<p class="kind">{current.kind}</p>
+							<h3>{current.title}</h3>
+							{#if current.decide}<p class="sub">{current.detail}</p>{/if}
+						</header>
+						<div class="pbody">{@render decision(current)}</div>
+						{#if actions.length}<div class="pfoot">{@render foot()}</div>{/if}
+					{/if}
+				</section>
 			{/if}
-		{/if}
+		</div>
 	{/if}
 </Card>
 
+{#if !wide}
+	{#if items.length}
+		<ActionBar
+			primary={{ label: `Catch up, ${thing(items.length)}`, icon: 'check', onclick: catchUp }}
+			desktop="hide"
+			hidden={sheetOpen}
+			label="Needs you"
+		/>
+	{/if}
+	<Sheet
+		bind:open={sheetOpen}
+		title={current?.title ?? (catching ? 'Nothing waiting' : 'Needs you')}
+		subtitle={current
+			? [place, current.decide ? current.detail : current.kind].filter(Boolean).join(' · ')
+			: undefined}
+		closeLabel="Close"
+	>
+		{#if current}
+			{#key current.id}{@render decision(current)}{/key}
+		{:else if catching}
+			<EmptyState kind="done" title="Nothing waiting" icon="check" compact>
+				That was the last one. Anything you skipped stays in the list.
+			</EmptyState>
+		{/if}
+		{#snippet footer()}
+			{#if current}
+				{@render foot()}
+				{#if catching}
+					<Button variant="quiet" onclick={done}>Skip</Button>
+				{/if}
+			{:else}
+				<Button onclick={() => (sheetOpen = false)}>Close</Button>
+			{/if}
+		{/snippet}
+	</Sheet>
+{/if}
+
 <style>
-	.calm {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-1) var(--s-3);
-		margin: 0;
-		padding: var(--s-4) var(--s-5);
-		color: var(--ink2);
-	}
-	.calm :global(svg) {
-		color: var(--ok);
-	}
-	.quiet {
-		margin: 0;
-		color: var(--ink2);
-	}
-	/* The count tiles: three raised buttons across the card that filter the list; the one in use
-		is filled, with its words in the card colour. */
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(var(--tiles, 3), minmax(0, 1fr));
-		gap: var(--s-2);
-		padding: var(--s-3) var(--s-4);
+	.filter {
+		padding: var(--s-3) var(--card-pad);
 		border-bottom: 1px solid var(--ln);
-	}
-	.tile {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 0;
-		min-height: 56px;
-		padding: var(--s-1) var(--s-2);
-		border: 1px solid var(--ln2);
-		border-radius: var(--r-sm);
-		background: var(--sf);
-		box-shadow: 0 1px 0 var(--ln2); /* raw-ok: one-edge hairline under the sticky head, no ring token draws a single edge */
-		color: var(--ink);
-		font: inherit;
-		cursor: pointer;
-		transition:
-			background-color var(--dur-2) var(--press),
-			border-color var(--dur-2) var(--press),
-			transform var(--dur-1) var(--press);
-	}
-	.tile:active {
-		transform: translateY(1px);
-		box-shadow: none;
-	}
-	.tile span {
-		font-size: var(--t-sm);
-		color: var(--ink2);
-		font-weight: var(--w-semi);
-	}
-	.tile strong {
-		font-size: var(--t-lg, 1.125rem);
-		font-variant-numeric: tabular-nums;
-	}
-	.tile.on {
-		background: var(--acc);
-		border-color: var(--acc);
-		box-shadow: none;
-	}
-	.tile.on strong,
-	.tile.on span {
-		color: var(--sf);
-	}
-	@media (hover: hover) {
-		.tile:not(.on):hover {
-			background: var(--sf2);
-			border-color: var(--ink3);
-		}
-	}
-	.tile:focus-visible {
-		outline: 2px solid var(--ink);
-		outline-offset: 2px;
-	}
-	.showing {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2);
-		margin: 0;
-		padding: 0 var(--s-4);
-		border-bottom: 1px solid var(--ln);
-		font-size: var(--t-sm);
-		color: var(--ink2);
 	}
 	.gh {
 		display: flex;
-		align-items: center;
+		align-items: baseline;
 		gap: var(--s-2);
 		margin: 0;
-		padding: var(--s-2) var(--s-4);
-		font-size: var(--t-sm);
+		padding: var(--s-3) var(--card-pad) var(--s-1);
+		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
 		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--ink2);
-		background: var(--sf2);
 	}
 	.gn {
-		font-variant-numeric: tabular-nums;
 		color: var(--ink3);
+		font-variant-numeric: tabular-nums;
 	}
-	.moreline {
-		padding: 0 var(--s-2);
+	section + section {
 		border-top: 1px solid var(--ln);
 	}
-	/* One lane per column from 1100px (only lanes with rows are drawn), one column of rows each,
-		so every row edge lines up all the way down; stacked on a phone. A row is a single line on a phone (icon, title of two lines at most, kind word,
-		chevron); from 640px the detail sits under the title. Rows in a lane share a height. A lone
-		lane spans the card and its rows run in columns. */
-	.lanes {
-		display: block;
-	}
-	.empties {
-		display: flex;
+	.trail {
+		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
-		margin: 0;
-		padding: var(--s-2) var(--s-4);
-		border-top: 1px solid var(--ln);
-		color: var(--ink2);
-		font-size: var(--t-sm);
 	}
-	.empties :global(svg) {
-		flex: none;
-		color: var(--ok);
-	}
-	@media (min-width: 1024px) {
-		/* The lane headers carry the counts here, so the strip would say each number twice. It stays
-			on narrower screens, where it is the filter. */
-		.tiles {
-			display: none;
-		}
-		.lanes {
-			display: grid;
-			grid-template-columns: repeat(var(--lanes, 3), minmax(0, 1fr));
-			align-items: start;
-		}
-		.lanes.single {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.lane {
-			min-width: 0;
-			box-shadow: inset -1px 0 0 var(--ln);
-		}
-	}
-	.queue {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		grid-auto-rows: 1fr;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		overflow: hidden;
-	}
-	@media (min-width: 640px) {
-		/* As many columns as rows, up to two (three from 1100px): one row spans the card. */
-		.lanes.single .queue {
-			grid-template-columns: repeat(var(--c2, 2), minmax(0, 1fr));
-		}
-	}
-	@media (min-width: 1024px) {
-		.lanes.single .queue {
-			grid-template-columns: repeat(var(--c3, 3), minmax(0, 1fr));
-		}
-	}
-	.queue > li {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		background: var(--sf);
-		box-shadow:
-			inset -1px 0 0 var(--ln),
-			inset 0 -1px 0 var(--ln);
-	}
-	.queue > li.current .qrow {
-		box-shadow: inset 4px 0 0 var(--sky);
+	.ago {
+		min-width: 2.5ch;
+		font-size: var(--t-xs);
+		color: var(--ink3);
+		font-variant-numeric: tabular-nums;
+		text-align: right;
 	}
 	.moreline {
-		border-bottom: 1px solid var(--ln);
+		margin: 0;
+		padding: var(--s-1) var(--card-pad) var(--s-2);
 	}
-	.qrow {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		width: 100%;
-		flex: 1;
-		min-height: 56px;
-		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
-		border: 0;
-		background: none;
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		text-decoration: none;
-		cursor: pointer;
-		transition: background-color var(--dur-1) var(--press);
+	/* Desktop: the list beside the open row's decision. */
+	.panes.wide {
+		display: grid;
+		grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr);
+		align-items: start;
 	}
-	.qrow:active {
-		background: var(--sf2);
-	}
-	@media (hover: hover) {
-		.qrow:hover {
-			background: var(--sf2);
-		}
-	}
-	.qrow:focus-visible {
-		outline: 2px solid var(--ink);
-		outline-offset: -2px;
-	}
-	.text {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-h);
-		flex: 1;
+	.panes.wide .list {
+		border-right: 1px solid var(--ln);
 		min-width: 0;
 	}
-	.title {
-		font-weight: var(--w-semi);
-		line-height: var(--lh-head);
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		overflow: hidden;
-	}
-	.meta {
-		display: none;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		line-height: var(--lh-snug);
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		overflow: hidden;
-	}
-	@media (min-width: 640px) {
-		.meta {
-			display: -webkit-box;
-		}
-		.qrow {
-			min-height: 72px;
-		}
-	}
-	.chip {
-		flex: none;
-		display: flex;
-	}
-	.chev {
-		flex: none;
-		display: inline-flex;
-		color: var(--ink3);
-		transition: transform var(--dur-2) var(--press);
-	}
-	.chev.flip {
-		transform: rotate(90deg);
-	}
-	.gapbody {
+	.pane {
+		position: sticky;
+		top: var(--s-4);
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-3);
-		padding: var(--s-2) var(--s-4) var(--s-4);
-		border-top: 1px dashed var(--ln);
+		gap: var(--s-4);
+		min-width: 0;
+		padding: var(--s-4) var(--s-5) var(--s-5);
 	}
-	.gapbody .more {
-		margin: 0;
+	.pane:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: -3px; /* raw-ok: the ring sits inside the pane */
 	}
-	/* Catch up: one thing at a time. */
-	.catch {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
-		padding: var(--s-4);
-	}
-	.catch p {
-		margin: 0;
-	}
-	.count {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-	}
-	.one {
-		display: flex;
-		gap: var(--s-3);
-		align-items: flex-start;
-	}
-	.what {
+	.pane header {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-1);
-		align-items: flex-start;
 	}
-	.what h3 {
+	.pane h3 {
 		margin: 0;
-		font-size: var(--t-lg, 1.125rem);
+		font-size: var(--t-lg);
 	}
-	.nav {
+	.pane p {
+		margin: 0;
+	}
+	.kind {
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+		color: var(--ink3);
+	}
+	.sub {
+		color: var(--ink2);
+	}
+	.pbody {
+		max-width: 40rem;
+	}
+	.pfoot {
 		display: flex;
-		justify-content: space-between;
+		flex-wrap: wrap;
 		gap: var(--s-2);
-	}
-	.done {
-		padding: var(--s-4) 0;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.chev,
-		.tile {
-			transition: none;
-		}
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--ln);
 	}
 </style>

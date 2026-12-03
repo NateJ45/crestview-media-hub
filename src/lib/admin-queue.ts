@@ -1,6 +1,10 @@
-// The overview's "Needs you" queue: one line per kind of work waiting on a coordinator, most
-// urgent first, each a single link to the place that settles it. Counts come from the data
-// the overview already loads; nothing here decides what an open slot or an enquiry is.
+// The overview's "Needs you" queue, most urgent first. Work a leader can settle in place is one
+// row per piece of work (a person who can't make it, an offer, a swap, an open job on the next
+// service day, a fault, an enquiry: `decide` says which decision opens); everything else is one
+// row per kind and a link to the page that settles it. One open job is one row: a job someone
+// gave up is the "can't make it" row, one being asked in turn is that row, one with an offer is
+// the offer's row. Counts come from the data the overview already loads; nothing here decides
+// what an open slot or an enquiry is.
 import { SLOT_INFO } from './admin-info.js';
 import type { SlotKey } from './rota-types.js';
 
@@ -65,13 +69,26 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	gaps: { kind: 'Guide', when: 'later' }
 };
 
+/** The decision a row opens in place (a sheet on a phone, the pane on a desktop). */
+export type QueueDecide = 'gap' | 'swap' | 'fault' | 'enquiry';
+
 export interface QueueItem {
 	key: QueueKey;
+	/** Unique in the list: the key, plus what the row is about when a kind has several rows. */
+	id: string;
 	/** The chip on the row: Gap, Cover, Fault... */
 	kind: string;
 	/** Today, this Sunday or later (the groups in Needs you). */
 	when: QueueWhen;
-	/** A gap row: the Sunday it is about, so the cover list can open in place. */
+	/** What the decision is about: a swap id, an offer id, a fault id, an enquiry id. */
+	ref?: string;
+	/** A gap decision: the open job, `serviceId:slot` (the key of its `GapSlot`). */
+	gap?: string;
+	/** Decided in place; null = the row opens `href`. */
+	decide: QueueDecide | null;
+	/** A short age for the right edge of the row ("2h"), when the row has a time. */
+	ago?: string;
+	/** A dated row: the Sunday it is about. */
 	date?: string;
 	title: string;
 	detail: string;
@@ -79,31 +96,75 @@ export interface QueueItem {
 	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock' | 'alert' | 'search' | 'book';
 }
 
+/** An ask that is still open on a job. */
+interface OpenAsk {
+	asked: string;
+	hoursLeft: number;
+}
+
 export interface QueueInput {
-	/** People who said they can't make it and still need cover: name and the day in words. */
-	cant: { person: string; day: string }[];
+	/**
+	 * People who said they can't make it and still need cover: name and the day in words. With
+	 * `gap` the job is open and its cover list can open in place; without, the person still holds
+	 * the job on the rota and the row opens the Schedule.
+	 */
+	cant: {
+		person: string;
+		day: string;
+		date?: string;
+		gap?: string;
+		job?: string;
+		service?: string;
+		/** When they said so. */
+		at?: string;
+		/** Who they say already agreed to cover. */
+		suggested?: string;
+		ask?: OpenAsk | null;
+	}[];
 	/** Asks sent from the hub that nobody has answered yet. */
 	asked: number;
-	/** Open "I can do this" offers. */
-	offers: number;
-	/** The Sunday the soonest open offer is for: the row opens that day, not the next Sunday. */
-	offerDate?: string;
+	/** Open "I can do this" offers, soonest Sunday first. */
+	offers: {
+		id: string;
+		person: string;
+		job: string;
+		service: string;
+		date: string;
+		day: string;
+		gap: string;
+		at: string;
+	}[];
 	/**
 	 * "Ask in turn" (hub setting): open jobs with a cascade running, and those whose cascade ran
 	 * out with the job still open. Soonest first; names for rota.read only.
 	 */
 	inTurn?: {
-		running: { date: string; day: string; job: string; asking: string | null }[];
-		ranOut: { date: string; day: string; job: string }[];
+		running: { date: string; day: string; job: string; asking: string | null; gap?: string }[];
+		ranOut: { date: string; day: string; job: string; gap?: string }[];
 	};
 	/**
 	 * Events off the Sunday grid in the next two weeks still short of crew, soonest first, for
 	 * teams this person manages (events.manage, `shortEvents`): title, the day in words, places open.
 	 */
 	events?: { id: string; title: string; date: string; day: string; open: number }[];
-	/** Sundays with open jobs, soonest first. */
+	/** Sundays with open jobs, soonest first (every open job, whatever row stands for it). */
 	weeks: { date: string; day: string; open: number }[];
-	enquiries: number;
+	/**
+	 * Open jobs on the next service day that no other row stands for: one row each. `best` is the
+	 * reason line ("Best fit: Jordan, trained, free that day").
+	 */
+	open?: {
+		gap: string;
+		date: string;
+		day: string;
+		job: string;
+		best: string;
+		ask?: OpenAsk | null;
+	}[];
+	/** Open jobs on later Sundays that no other row stands for: one grouped row. */
+	laterOpen?: number;
+	/** New enquiries: one row each (a bare count gives one grouped row). */
+	enquiries: number | { id: string; name: string; job: string; when: string }[];
 	/** People whose next learning step is a coordinator's sign-off. */
 	signOffs: { person: string; job: string }[];
 	/** New feedback about the hub nobody has sorted (0 for anyone who cannot sort it). */
@@ -116,16 +177,22 @@ export interface QueueInput {
 	nextDate?: string;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
 	sync: 'ok' | 'offline' | 'empty' | 'stale';
-	/** New faults that are stopping someone: the item's name ('' when none) and the words. */
-	faults?: { title: string; what: string }[];
+	/**
+	 * New faults that are stopping someone: the item's name ('' when none) and the words; with an
+	 * `id` each is a row of its own, decided in place (`from` is the reporter's first name).
+	 */
+	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
 	/** Searches several people made and found nothing for (search.manage). */
 	misses?: { words: string; devices: number }[];
 	/** Questions the answer card did not help with, on three or more devices (search.manage). */
 	gaps?: { words: string; devices: number }[];
 	/** Under-18s with no guardian contact on file: rota names (`minors.read` only). */
 	noGuardian?: string[];
-	/** Swaps two people agreed, waiting on a coordinator (swaps.approve): the sentence for each. */
-	swaps?: { title: string }[];
+	/**
+	 * Swaps two people agreed, waiting on a coordinator (swaps.approve): the sentence for each,
+	 * when they agreed and the day it lapses in words. One row each.
+	 */
+	swaps?: { id?: string; title: string; agreedAt?: string | null; lapses?: string }[];
 	/** Early warnings about the coming day's order of worship (worship-watch.ts, worship.manage). */
 	orderAlerts?: { title: string; detail: string }[];
 	/**
@@ -145,14 +212,47 @@ export interface QueueInput {
 	 * first name per waiting post, and how many posted ones pick someone who left the OK list.
 	 */
 	youth?: { waiting: string[]; endedPosted: number };
+	/** The clock for the ages on rows (ms). Default: now. */
+	now?: number;
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
-type Pushed = Omit<QueueItem, 'kind' | 'when'>;
+/** "2h" for the right edge of a row: minutes, hours, then days. '' with no time. */
+export function shortAge(iso: string | null | undefined, now: number): string {
+	const t = iso ? Date.parse(iso) : NaN;
+	if (Number.isNaN(t)) return '';
+	const min = Math.max(0, Math.round((now - t) / 60_000));
+	if (min < 1) return 'now';
+	if (min < 60) return `${min}m`;
+	const h = Math.round(min / 60);
+	return h < 24 ? `${h}h` : `${Math.round(h / 24)}d`;
+}
+
+/** "20 minutes ago", for the middle of a sentence. '' with no time. */
+export function agoWords(iso: string | null | undefined, now: number): string {
+	const t = iso ? Date.parse(iso) : NaN;
+	if (Number.isNaN(t)) return '';
+	const min = Math.max(0, Math.round((now - t) / 60_000));
+	if (min < 2) return 'just now';
+	if (min < 60) return `${min} minutes ago`;
+	const h = Math.round(min / 60);
+	if (h < 24) return n(h, 'hour') + ' ago';
+	const d = Math.round(h / 24);
+	return d === 1 ? 'yesterday' : `${d} days ago`;
+}
+
+const askLine = (a?: OpenAsk | null) =>
+	a ? ` ${a.asked} asked, ${n(a.hoursLeft, 'hour')} left.` : '';
+
+type Pushed = Omit<QueueItem, 'kind' | 'when' | 'id' | 'decide'> & {
+	decide?: QueueDecide | null;
+	when?: QueueWhen;
+};
 
 export function adminQueue(q: QueueInput): QueueItem[] {
 	const out: Pushed[] = [];
+	const now = q.now ?? Date.now();
 	if (q.sync !== 'ok') {
 		out.push({
 			key: 'sync',
@@ -170,14 +270,30 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'clock'
 		});
 	}
-	if (q.faults?.length) {
-		const [first] = q.faults;
-		const one = q.faults.length === 1;
+	const faultRows = (q.faults ?? []).filter((f) => f.id);
+	for (const f of faultRows) {
+		const from = [f.from ? `From ${f.from}` : '', agoWords(f.at, now)].filter(Boolean).join(', ');
+		out.push({
+			key: 'faults',
+			ref: f.id,
+			decide: 'fault',
+			ago: shortAge(f.at, now),
+			title: `${f.title || 'A fault'} is stopping someone`,
+			detail: from ? `${f.what} ${from}.` : f.what,
+			href: '/admin/faults',
+			icon: 'alert'
+		});
+	}
+	// Faults with no id (an older caller): one row for the kind.
+	const bareFaults = (q.faults ?? []).filter((f) => !f.id);
+	if (bareFaults.length) {
+		const [first] = bareFaults;
+		const one = bareFaults.length === 1;
 		out.push({
 			key: 'faults',
 			title: one
 				? `${first.title || 'A fault'} is stopping someone`
-				: `${q.faults.length} faults are stopping people`,
+				: `${bareFaults.length} faults are stopping people`,
 			detail: one ? first.what : 'New reports. Open the fault list.',
 			href: '/admin/faults',
 			icon: 'alert'
@@ -207,41 +323,51 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'book'
 		});
 	}
-	if (q.cant.length) {
-		const [first] = q.cant;
+	for (const c of q.cant) {
+		const where = [c.job, c.service].filter(Boolean).join(', ');
+		const agreed = c.suggested ? ` ${c.person} says ${c.suggested} said yes.` : '';
 		out.push({
 			key: 'cant',
-			title:
-				q.cant.length === 1
-					? `${first.person} can't make ${first.day}`
-					: `${q.cant.length} people can't make it`,
-			detail: q.asked ? `Find cover. ${n(q.asked, 'ask')} waiting for an answer.` : 'Find cover.',
-			href: '#cover',
-			// The Sunday whose cover list opens in place (NeedsYou).
-			date: q.nextDate ?? q.weeks[0]?.date,
+			ref: c.gap ?? `${c.date ?? c.day}:${c.person}`,
+			gap: c.gap,
+			decide: c.gap ? 'gap' : null,
+			ago: shortAge(c.at, now),
+			title: `${c.person} can't make ${c.day}`,
+			detail: c.gap
+				? `${where ? `${where}. ` : ''}Find cover.${agreed}${askLine(c.ask)}`
+				: `${where ? `${where}. ` : ''}Find cover in the Schedule.`,
+			href: c.date ? `/admin/schedule#week-${c.date}` : '/admin/schedule',
+			date: c.date ?? q.nextDate ?? q.weeks[0]?.date,
 			icon: 'user'
 		});
 	}
-	if (q.swaps?.length) {
-		const [first] = q.swaps;
-		const one = q.swaps.length === 1;
+	for (const s of q.swaps ?? []) {
+		const agreed = agoWords(s.agreedAt, now);
 		out.push({
 			key: 'swaps',
-			title: one ? first.title : `${q.swaps.length} swaps to approve`,
-			detail: one
-				? 'Approve it to change the rota.'
-				: 'People have agreed. Approve to change the rota.',
-			href: '#swaps',
+			ref: s.id,
+			decide: s.id ? 'swap' : null,
+			ago: shortAge(s.agreedAt, now),
+			title: s.title,
+			detail:
+				[agreed ? `Agreed ${agreed}.` : '', s.lapses ? `Lapses ${s.lapses}.` : '']
+					.filter(Boolean)
+					.join(' ') || 'Approve it to change the rota.',
+			href: '#queue',
 			icon: 'user'
 		});
 	}
-	if (q.offers) {
+	for (const o of q.offers) {
 		out.push({
 			key: 'offers',
-			title: n(q.offers, 'offer to cover', 'offers to cover'),
-			detail: 'Someone says they can do it. Put them in.',
-			href: '#cover',
-			date: q.offerDate ?? q.nextDate ?? q.weeks[0]?.date,
+			ref: o.id,
+			gap: o.gap,
+			decide: 'gap',
+			ago: shortAge(o.at, now),
+			title: `${o.person} offered to do ${o.job}`,
+			detail: `${o.day}, ${o.service}. Offered ${agoWords(o.at, now)}.`,
+			href: `/admin/schedule#week-${o.date}`,
+			date: o.date,
 			icon: 'plus'
 		});
 	}
@@ -261,37 +387,61 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'user'
 		});
 	}
-	if (q.inTurn?.ranOut.length) {
-		const [first] = q.inTurn.ranOut;
-		const one = q.inTurn.ranOut.length === 1;
+	for (const t of q.inTurn?.ranOut ?? []) {
 		out.push({
 			key: 'inturn-out',
-			title: one
-				? `Nobody said yes to ${first.job} on ${first.day}`
-				: `${q.inTurn.ranOut.length} jobs still need someone after asking in turn`,
+			ref: t.gap ?? `${t.date}:${t.job}`,
+			gap: t.gap,
+			decide: t.gap ? 'gap' : null,
+			title: `Nobody said yes to ${t.job} on ${t.day}`,
 			detail: 'Everyone who could cover was asked. Find someone by hand.',
-			href: '#cover',
-			date: first.date,
+			href: `/admin/schedule#week-${t.date}`,
+			date: t.date,
 			icon: 'user'
 		});
 	}
-	if (q.inTurn?.running.length) {
-		const [first] = q.inTurn.running;
-		const one = q.inTurn.running.length === 1;
+	for (const t of q.inTurn?.running ?? []) {
 		out.push({
 			key: 'inturn',
-			title: one
-				? `Asking in turn for ${first.job} on ${first.day}`
-				: `Asking in turn for ${q.inTurn.running.length} jobs`,
-			detail: first.asking
-				? `${first.asking} is being asked now. Open it to see who else, or stop.`
+			ref: t.gap ?? `${t.date}:${t.job}`,
+			gap: t.gap,
+			decide: t.gap ? 'gap' : null,
+			title: `Asking in turn for ${t.job} on ${t.day}`,
+			detail: t.asking
+				? `${t.asking} is being asked now. Open it to see who else, or stop.`
 				: 'The next person is asked in the morning. Open it to see who, or stop.',
-			href: '#cover',
-			date: first.date,
+			href: `/admin/schedule#week-${t.date}`,
+			date: t.date,
 			icon: 'clock'
 		});
 	}
-	if (q.weeks.length) {
+	if (q.open || q.laterOpen !== undefined) {
+		for (const g of q.open ?? []) {
+			out.push({
+				key: 'open',
+				ref: g.gap,
+				gap: g.gap,
+				decide: 'gap',
+				title: `${g.job} is open on ${g.day}`,
+				detail: `${g.best}.${askLine(g.ask)}`,
+				href: `/admin/schedule#week-${g.date}`,
+				date: g.date,
+				icon: 'calendar'
+			});
+		}
+		if (q.laterOpen) {
+			out.push({
+				key: 'open',
+				ref: 'later',
+				when: 'later',
+				title: `${q.laterOpen}${q.open?.length ? ' more' : ''} open ${q.laterOpen === 1 ? 'job' : 'jobs'} on later Sundays`,
+				detail: 'Each one is listed under Later Sundays.',
+				href: '#later',
+				icon: 'calendar'
+			});
+		}
+	} else if (q.weeks.length) {
+		// A caller with only the counts (no per-job rows): one row for the soonest Sunday.
 		const [soonest] = q.weeks;
 		const later = q.weeks.slice(1).reduce((sum, w) => sum + w.open, 0);
 		out.push({
@@ -321,14 +471,33 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'calendar'
 		});
 	}
-	if (q.enquiries) {
-		out.push({
-			key: 'enquiries',
-			title: n(q.enquiries, 'new enquiry', 'new enquiries'),
-			detail: 'People asking to try a Sunday.',
-			href: '/admin/enquiries',
-			icon: 'mail'
-		});
+	if (typeof q.enquiries === 'number') {
+		if (q.enquiries)
+			out.push({
+				key: 'enquiries',
+				title: n(q.enquiries, 'new enquiry', 'new enquiries'),
+				detail: 'People asking to try a Sunday.',
+				href: '/admin/enquiries',
+				icon: 'mail'
+			});
+	} else {
+		for (const e of q.enquiries) {
+			const age = agoWords(e.when, now);
+			out.push({
+				key: 'enquiries',
+				ref: e.id,
+				decide: 'enquiry',
+				ago: shortAge(e.when, now),
+				title: `${e.name} asked to try a Sunday`,
+				// The job and the age only: contact details stay off the row.
+				detail: [e.job, age ? age.charAt(0).toUpperCase() + age.slice(1) : '']
+					.filter(Boolean)
+					.join('. ')
+					.concat('.'),
+				href: '/admin/enquiries',
+				icon: 'mail'
+			});
+		}
 	}
 	if (q.signOffs.length) {
 		const [first] = q.signOffs;
@@ -462,19 +631,29 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'book'
 		});
 	}
+	// A dated row is this Sunday's up to the next service day, and waits after it.
+	const DATED: QueueKey[] = ['cant', 'offers', 'open', 'inturn', 'inturn-out', 'events'];
+	const seen = new Map<string, number>();
 	return out.map((i) => {
 		const base = KIND[i.key];
-		// A gap on a later Sunday waits; one on the next service day is this Sunday's.
-		const dated = i.key === 'open' || i.key === 'inturn' || i.key === 'inturn-out';
 		const when =
-			i.key === 'events'
-				? q.nextDate && i.date && i.date <= q.nextDate
+			i.when ??
+			(DATED.includes(i.key) && q.nextDate && i.date
+				? i.date <= q.nextDate
 					? 'sunday'
 					: 'later'
-				: dated && q.nextDate && i.date !== q.nextDate
-					? 'later'
-					: base.when;
-		return { ...i, kind: base.kind, when };
+				: base.when);
+		// Unique ids, even if two rows are about the same thing.
+		const raw = i.ref ? `${i.key}:${i.ref}` : i.key;
+		const dup = seen.get(raw) ?? 0;
+		seen.set(raw, dup + 1);
+		return {
+			...i,
+			id: dup ? `${raw}#${dup}` : raw,
+			decide: i.decide ?? null,
+			kind: base.kind,
+			when
+		};
 	});
 }
 
@@ -484,12 +663,28 @@ const jobWords = (slot: string): string => {
 	return i ? i.job : slot;
 };
 
+/** One open job as the overview loads it (a subset of `GapSlot`). */
+type SourceSlot = QueueSource['weeks'][number]['slots'][number] & { date: string };
+
+const gapKey = (g: { id?: string; slot: string; date: string }) => `${g.id ?? g.date}:${g.slot}`;
+
+const openAsk = (g: SourceSlot, now: number): OpenAsk | null =>
+	g.request && (g.request.status === 'open' || g.request.status === 'answering') && g.request.asked
+		? {
+				asked: g.request.asked,
+				hoursLeft: Math.max(
+					0,
+					Math.round((Date.parse(g.request.expiresAt ?? '') - now) / 3_600_000) || 0
+				)
+			}
+		: null;
+
 /**
  * "Ask in turn" rows from the open jobs: running ones (who is asked now: the last step while it
  * is still open), and ended ones that ran out while the job is still open and nobody is asked.
  */
 function inTurnFrom(
-	gaps: (QueueSource['weeks'][number]['slots'][number] & { date: string })[],
+	gaps: SourceSlot[],
 	day: (iso: string) => string
 ): NonNullable<QueueInput['inTurn']> {
 	const running: NonNullable<QueueInput['inTurn']>['running'] = [];
@@ -497,7 +692,7 @@ function inTurnFrom(
 	for (const g of gaps) {
 		const c = g.cascade;
 		if (!c) continue;
-		const words = { date: g.date, day: day(g.date), job: jobWords(g.slot) };
+		const words = { date: g.date, day: day(g.date), job: jobWords(g.slot), gap: gapKey(g) };
 		if (c.status === 'running') {
 			const last = c.steps.at(-1);
 			const asking =
@@ -513,20 +708,43 @@ function inTurnFrom(
 	return { running, ranOut };
 }
 
+/** "Best fit: Jordan, trained, free that day", or that nobody is. */
+function bestWords(g: SourceSlot): string {
+	const c = g.candidates?.[0];
+	if (!c) return 'Nobody free and trained yet';
+	return `Best fit: ${c.name}, ${c.beside ? 'still learning it' : 'trained'}, ${
+		c.standby ? 'standby that day' : 'free that day'
+	}`;
+}
+
 /** The overview data the queue is built from (a subset of what `/admin` loads). */
 export interface QueueSource {
 	confirmCard: { date: string | null; cant: { person: string; slot: string }[] };
 	weeks: {
 		date: string;
 		slots: {
+			/** The service row's id (`GapSlot.id`). */
+			id?: string;
 			slot: string;
-			decline?: { person: string } | null;
-			request?: { status: string } | null;
+			decline?: { person: string; at?: string; suggested?: string } | null;
+			request?: { status: string; asked?: string; expiresAt?: string } | null;
 			/** "Ask in turn" for this open job (rota.read pages only). */
 			cascade?: { status: string; steps: { name: string; status: string }[] } | null;
+			/** Who could cover, best first. */
+			candidates?: { name: string; beside?: boolean; standby?: boolean }[];
 		}[];
 	}[];
-	offers: { status: string; date?: string }[];
+	offers: {
+		status: string;
+		date?: string;
+		id?: string;
+		serviceId?: string;
+		slot?: string;
+		person?: string;
+		job?: string;
+		service?: string;
+		createdAt?: string;
+	}[];
 	signOffs: { person: string; job: string }[];
 	/** New feedback to sort. */
 	feedback?: number;
@@ -535,7 +753,7 @@ export interface QueueSource {
 	/** Only read for people with `clips.approve`. */
 	clips?: number;
 	/** Only read for people with `faults.manage`. */
-	faults?: { title: string; what: string }[];
+	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
 	/** Only read for people with `search.manage`. */
 	misses?: { words: string; devices: number }[];
 	/** Answers that did not help on three or more devices (search.manage). */
@@ -543,7 +761,7 @@ export interface QueueSource {
 	/** Only read for people with `minors.read`. */
 	noGuardian?: string[];
 	/** Only read for people with `swaps.approve`. */
-	swaps?: { title: string }[];
+	swaps?: { id?: string; title: string; agreedAt?: string | null; expiresAt?: string }[];
 	/** Only read for people with `worship.manage`. */
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `events.manage`: their teams' events still short of crew. */
@@ -566,13 +784,20 @@ export interface QueueSource {
 export function queueInputFrom(
 	d: QueueSource,
 	o: {
-		/** New enquiries still unanswered (the page subtracts the ones answered this visit). */
-		enquiries: number;
+		/**
+		 * New enquiries still unanswered (the page leaves out the ones answered this visit): the
+		 * list gives a row each, a bare count one row for the kind.
+		 */
+		enquiries: number | { id: string; name: string; job: string; when: string }[];
 		day: (iso: string) => string;
 		sync: QueueInput['sync'];
+		/** The clock for ages and hours left (ms). Default: now. */
+		now?: number;
 	}
 ): QueueInput {
-	const gaps = d.weeks.flatMap((w) => w.slots.map((s) => ({ ...s, date: w.date })));
+	const now = o.now ?? Date.now();
+	const gaps: SourceSlot[] = d.weeks.flatMap((w) => w.slots.map((s) => ({ ...s, date: w.date })));
+	const next = d.confirmCard.date ?? d.weeks[0]?.date;
 	// People who said they can't make it, unless the gap list already says so.
 	const cants = d.confirmCard.cant.filter(
 		(p) =>
@@ -582,22 +807,71 @@ export function queueInputFrom(
 					w.slots.some((s) => s.slot === p.slot && s.decline?.person === p.person)
 			)
 	);
-	const open = d.offers.filter((x) => x.status === 'open');
+	const where = (slot: string) => {
+		const i = SLOT_INFO[slot as SlotKey];
+		return i ? { job: i.job, service: i.service } : { job: slot, service: '' };
+	};
+	const inTurn = inTurnFrom(gaps, o.day);
+	// One open job, one row: these already have theirs.
+	const taken = new Set<string>([
+		...gaps.filter((g) => g.decline).map(gapKey),
+		...inTurn.running.map((t) => t.gap ?? ''),
+		...inTurn.ranOut.map((t) => t.gap ?? '')
+	]);
+	const offers = d.offers
+		.filter((x) => x.status === 'open' && x.id && x.date)
+		.map((x) => ({
+			id: x.id!,
+			person: x.person ?? '',
+			job: x.job ?? where(x.slot ?? '').job,
+			service: x.service ?? where(x.slot ?? '').service,
+			date: x.date!,
+			day: o.day(x.date!),
+			gap: `${x.serviceId ?? x.date}:${x.slot ?? ''}`,
+			at: x.createdAt ?? ''
+		}))
+		// A job someone gave up or that is being asked in turn keeps that row; its offers show
+		// inside the decision.
+		.filter((x) => !taken.has(x.gap))
+		.sort((a, b) => a.date.localeCompare(b.date) || a.at.localeCompare(b.at));
+	for (const x of offers) taken.add(x.gap);
+	const plain = gaps.filter((g) => !taken.has(gapKey(g)));
 	return {
 		cant: [
 			...gaps
 				.filter((s) => s.decline)
-				.map((s) => ({ person: s.decline!.person, day: o.day(s.date) })),
-			...cants.map((p) => ({ person: p.person, day: o.day(d.confirmCard.date ?? '') }))
+				.map((s) => ({
+					person: s.decline!.person,
+					day: o.day(s.date),
+					date: s.date,
+					gap: gapKey(s),
+					...where(s.slot),
+					at: s.decline!.at,
+					suggested: s.decline!.suggested || undefined,
+					ask: openAsk(s, now)
+				})),
+			...cants.map((p) => ({
+				person: p.person,
+				day: o.day(d.confirmCard.date ?? ''),
+				date: d.confirmCard.date ?? undefined,
+				...where(p.slot)
+			}))
 		],
 		asked: gaps.filter((s) => s.request?.status === 'open').length,
-		inTurn: inTurnFrom(gaps, o.day),
-		offers: open.length,
-		offerDate: open
-			.map((x) => x.date)
-			.filter((x): x is string => !!x)
-			.sort()[0],
+		inTurn,
+		offers,
 		weeks: d.weeks.map((w) => ({ date: w.date, day: o.day(w.date), open: w.slots.length })),
+		open: plain
+			.filter((g) => g.date === next)
+			.map((g) => ({
+				gap: gapKey(g),
+				date: g.date,
+				day: o.day(g.date),
+				job: jobWords(g.slot),
+				best: bestWords(g),
+				ask: openAsk(g, now)
+			})),
+		laterOpen: plain.filter((g) => g.date !== next).length,
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
@@ -610,11 +884,17 @@ export function queueInputFrom(
 		misses: d.misses ?? [],
 		gaps: d.gaps ?? [],
 		noGuardian: d.noGuardian ?? [],
-		swaps: d.swaps ?? [],
+		swaps: (d.swaps ?? []).map((s) => ({
+			id: s.id,
+			title: s.title,
+			agreedAt: s.agreedAt,
+			lapses: s.expiresAt ? o.day(s.expiresAt.slice(0, 10)) : undefined
+		})),
 		orderAlerts: d.orderAlerts ?? [],
 		interests: d.interests ?? [],
 		away: d.away ?? 0,
 		back: (d.back ?? []).map((b) => ({ ...b, day: o.day(b.date) })),
-		youth: d.youth ?? { waiting: [], endedPosted: 0 }
+		youth: d.youth ?? { waiting: [], endedPosted: 0 },
+		now
 	};
 }

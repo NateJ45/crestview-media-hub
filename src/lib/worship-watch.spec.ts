@@ -132,7 +132,7 @@ describe('where it surfaces', () => {
 	const quiet: QueueInput = {
 		cant: [],
 		asked: 0,
-		offers: 0,
+		offers: [],
 		weeks: [],
 		enquiries: 0,
 		signOffs: [],

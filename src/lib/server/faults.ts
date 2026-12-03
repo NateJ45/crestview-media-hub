@@ -177,14 +177,23 @@ export async function openFaultCounts(db: D1Database): Promise<Record<string, nu
 }
 
 /** New faults that are stopping someone: the "Needs you" row. */
-export async function stoppingFaults(db: D1Database): Promise<{ title: string; what: string }[]> {
+export async function stoppingFaults(
+	db: D1Database
+): Promise<{ id: string; title: string; what: string; from: string; at: string }[]> {
 	const { results } = await db
 		.prepare(
 			`${SELECT} WHERE f.state = 'new' AND f.stopping = 1 AND f.archived_at IS NULL
 			 ORDER BY f.created_at DESC LIMIT 20`
 		)
 		.all<FaultRow>();
-	return results.map((r) => ({ title: r.gear_name ?? '', what: r.what }));
+	return results.map((r) => ({
+		id: r.id,
+		title: r.gear_name ?? '',
+		what: r.what,
+		// The reporter's first name only.
+		from: (r.person ?? '').trim().split(/\s+/)[0] ?? '',
+		at: r.created_at
+	}));
 }
 
 export async function setFaultState(

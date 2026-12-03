@@ -24,6 +24,10 @@
 	const recapHref = $derived(
 		run && can(page.data.myRoles ?? [], 'recap.manage') ? `/admin/recap?date=${run.date}` : ''
 	);
+	// Thanks for the team live on the recap page (a second sheet over this one would stack overlays).
+	const thanksHref = $derived(
+		run && can(page.data.myRoles ?? [], 'thanks.give') ? `/admin/recap?date=${run.date}` : ''
+	);
 	let good = $state('');
 	let bad = $state('');
 	let fix = $state('');
@@ -166,6 +170,12 @@
 		<Button icon="check" busy={lr.busy} disabled={!summary} onclick={save}>Save report</Button>
 		{#if recapHref}
 			<Button variant="secondary" icon="note" href={recapHref}>Make the recap</Button>
+		{/if}
+		{#if thanksHref}
+			<Button variant="secondary" icon="heart" href={thanksHref}>Thank the team</Button>
+		{/if}
+		{#if thanksHref}
+			<Button variant="secondary" icon="heart" href={thanksHref}>Thank the team</Button>
 		{/if}
 		{#if resumable}
 			<Button variant="quiet" busy={lr.busy} onclick={resume}>Take the End back</Button>
