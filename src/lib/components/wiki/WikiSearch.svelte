@@ -45,7 +45,7 @@
 
 	const query = $derived(searchState.query.trim());
 	// The look now (read when the palette opens), so "Switch to dark" hides while dark.
-	let look = $state<LookNow>({ dark: false, large: false });
+	let look = $state<LookNow>({ dark: false, large: false, compact: false });
 	const items = $derived(withoutCurrentLook(searchState.index?.items ?? [], look));
 	const today = $derived(searchState.index?.today ?? new Date().toISOString().slice(0, 10));
 	const server = createServerSearch();
@@ -240,7 +240,8 @@
 		const theme = root.getAttribute('data-theme');
 		return {
 			dark: theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches,
-			large: root.getAttribute('data-text') === 'large'
+			large: root.getAttribute('data-text') === 'large',
+			compact: root.getAttribute('data-text') === 'compact'
 		};
 	}
 
@@ -250,7 +251,12 @@
 			e.preventDefault();
 			if (h.run === 'theme-dark' || h.run === 'theme-light')
 				softSwap(() => setTheme(h.run === 'theme-dark' ? 'dark' : 'light'));
-			else softSwap(() => setTextSize(h.run === 'text-large' ? 'large' : 'standard'));
+			else
+				softSwap(() =>
+					setTextSize(
+						h.run === 'text-large' ? 'large' : h.run === 'text-compact' ? 'compact' : 'standard'
+					)
+				);
 			toast.show({ message: `${h.title}: done.`, tone: 'ok' });
 		}
 		settle(h);

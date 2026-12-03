@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Text size: Standard or Large. Applies at once (attribute + cookie, no reload). Without
+	// Text size: Compact, Standard or Large. Applies at once (attribute + cookie, no reload). Without
 	// JavaScript the same radios post to /text, which sets the cookie and comes back.
 	// Sits beside ThemeChoice: signed-in sidebar foot, phone "More" sheet, public footer.
 	import { page } from '$app/state';
@@ -27,6 +27,7 @@
 	});
 
 	const options = [
+		{ value: 'compact', label: 'Compact' },
 		{ value: 'standard', label: 'Standard' },
 		{ value: 'large', label: 'Large' }
 	];

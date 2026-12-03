@@ -15,6 +15,7 @@ import {
 export interface LookNow {
 	dark: boolean;
 	large: boolean;
+	compact: boolean;
 }
 
 /** Leave out "Switch to dark" while dark, "Large text" while large, and so on. */
@@ -23,7 +24,8 @@ export function withoutCurrentLook(items: SearchItem[], now: LookNow): SearchIte
 		'theme-dark': now.dark,
 		'theme-light': !now.dark,
 		'text-large': now.large,
-		'text-standard': !now.large
+		'text-standard': !now.large && !now.compact,
+		'text-compact': now.compact
 	};
 	return items.filter((i) => !i.run || !same[i.run]);
 }

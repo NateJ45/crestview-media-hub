@@ -300,7 +300,13 @@ describe('palette actions', () => {
 	it('gives everyone the look actions as browser runs, not links', async () => {
 		const staff = await index(['guest', 'viewer'], null);
 		const runs = staff.items.filter((i) => i.run).map((i) => i.run);
-		expect(runs).toEqual(['theme-dark', 'theme-light', 'text-large', 'text-standard']);
+		expect(runs).toEqual([
+			'theme-dark',
+			'theme-light',
+			'text-large',
+			'text-standard',
+			'text-compact'
+		]);
 	});
 });
 

@@ -62,7 +62,8 @@
 	/* Type: Figtree for everything you read and press, Newsreader for page titles and
 	   story headings only. Standard size (2026-11-22): 16px body, 14px secondary, 13px for
 	   table meta, chips and timestamps only. rem, so browser font settings still scale.
-	   "Large" (data-text="large", end of this block) restores the old 18px set. */
+	   "Large" (data-text="large", end of this block) restores the old 18px set; "Compact"
+	   (data-text="compact") is the opt-in dense set for big desktop screens. */
 	--sans: Figtree, system-ui, sans-serif;
 	--serif: Newsreader, Georgia, serif;
 	--t-xs: 0.8125rem; /* 13px */
@@ -395,6 +396,44 @@
 	--top-h: 76px;
 	--rail-h: 4rem;
 	--tab-label: 0.8125rem;
+}
+
+/* Compact (2026-12-03): opt in, for people who want as much as possible on a 1080p screen
+   without scrolling. 14px body, 13px secondary, 12px meta; 32px controls, 36px table rows.
+   Touch screens keep the 44px floor (heights only change for a fine pointer), and public
+   display type is left alone. */
+:root[data-text='compact'] {
+	--t-xs: 0.75rem; /* 12px */
+	--t-sm: 0.8125rem; /* 13px */
+	--t-base: 0.875rem; /* 14px */
+	--t-md: 1rem; /* 16px */
+	--t-lg: 1.125rem; /* 18px */
+	--t-xl: 1.375rem; /* 22px */
+	--t-2xl: clamp(1.375rem, 1.8vw, 1.625rem); /* 22 to 26px */
+	--lh-body: 1.4;
+	--card-pad: 0.75rem;
+	--side-w: 216px;
+	--gutter: clamp(8px, 0.9vw, 14px);
+	--top-h: 56px;
+	--rail-h: 3rem;
+	--tab-label: 0.75rem;
+}
+@media (min-width: 1024px) {
+	:root[data-text='compact'] {
+		--card-pad: 0.875rem;
+	}
+}
+@media not (pointer: coarse) {
+	:root[data-text='compact'] {
+		--btn-h-sm: 1.75rem; /* 28px */
+		--btn-h: 2rem; /* 32px */
+		--btn-h-lg: 2.25rem; /* 36px */
+		--input-h: 2rem;
+		--icon-btn: 1.75rem;
+		--row-table: 2.25rem; /* 36px */
+		--row-list: 2.5rem; /* 40px */
+		--side-row: 1.875rem; /* 30px */
+	}
 }
 
 /* Public display type (redesign): used by the public block renderers only. */
