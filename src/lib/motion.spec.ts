@@ -4,10 +4,12 @@ import {
 	DUR,
 	EASE_OUT,
 	expand,
+	glideFrom,
 	morphsTo,
 	navDirection,
 	navKind,
 	prefersReducedMotion,
+	ripple,
 	publicVt,
 	vtName
 } from './motion.js';
@@ -119,5 +121,35 @@ describe('morphsTo', () => {
 		expect(morphsTo('/', new URL('https://elsewhere.test/creative'), o)).toBe(false);
 		expect(morphsTo('/', u('/my'), o)).toBe(false);
 		expect(morphsTo('/', null, o)).toBe(false);
+	});
+});
+
+describe('glideFrom', () => {
+	it('moves a same-size marker by the gap between the two boxes', () => {
+		const a = { left: 10, top: 20, width: 100, height: 80 };
+		const b = { left: 120, top: 20, width: 100, height: 80 };
+		expect(glideFrom(a, b)).toBe('translate(-110px, 0px) scale(1, 1)');
+	});
+	it('scales from the destination size, counting the outset on both sides', () => {
+		const a = { left: 0, top: 0, width: 94, height: 44 };
+		const b = { left: 0, top: 50, width: 194, height: 44 };
+		expect(glideFrom(a, b, 3)).toBe('translate(0px, -50px) scale(0.5, 1)');
+	});
+});
+
+describe('ripple', () => {
+	afterEach(() => vi.unstubAllGlobals());
+	it('staggers each box and caps the delay; does nothing under reduced motion', () => {
+		const calls: number[] = [];
+		const box = () => ({ animate: (_k: unknown, o: { delay: number }) => calls.push(o.delay) });
+		const boxes = Array.from({ length: 12 }, box) as unknown as Element[];
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		ripple(boxes);
+		expect(calls.slice(0, 3)).toEqual([0, 35, 70]);
+		expect(Math.max(...calls)).toBe(280);
+		calls.length = 0;
+		vi.stubGlobal('matchMedia', () => ({ matches: true }));
+		ripple(boxes);
+		expect(calls).toEqual([]);
 	});
 });

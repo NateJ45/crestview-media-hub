@@ -596,6 +596,24 @@ ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
   `SlimHeader stackEnd` gives `end` a row of its own at every width. Inside it the order is fixed,
   and anything that comes and goes (live buttons) sits last, pushed to the far end, so nothing
   before it moves.
+- **Live marker glides** (2026-12-02): in a live run the "Now" mark travels instead of blinking.
+  `use:glideMark={{ key, selector }}` (`#lib/motion.js`) on the box holding the items (the cue
+  grid's `.grid-scroll` with `outset: 3`, the run list `nav`): when `key` (run id plus current
+  item) changes, ONE ring glides from the old item to the new one over `--dur-move`, eased out,
+  then fades over `--dur-swap` while the item's own mark takes over. The ring is drawn inside the
+  box, so it scrolls with the items; during the glide the new item carries `data-gliding` and its
+  component hides its own outline (`CueTile`) or fill (the run list row) for that moment. No
+  re-mount, no pulse (only live things pulse, and the run is the live thing, not the marker).
+  Transform and opacity only; reduced motion, the mark just changes. A new list with a moving
+  mark uses the same action, never a second marker element of its own.
+- **Finishing a checklist** (2026-12-02, `/my/checklist`): when the last step is ticked (never on a
+  page that opens finished, never when ticks are cleared), `ripple` (`#lib/motion.js`) swells each
+  ticked box once, top to bottom (35ms stagger, capped at eight steps, scale only), and the calm
+  "All done" badge (`StationReady`, the state green beside a tick and the word) settles into the
+  fixed-height save line under the meter (its polite live region reads it out) after 180ms
+  (`--dur-3`, `--ease-spring`, a 6px drop). It stays while every step is ticked. It is part of the page, not an overlay, so "One overlay at a time"
+  is untouched: it never waits on or hides a toast, tour or moment. No new sound (the existing
+  opt-in interface sound is unchanged), no confetti; reduced motion: the badge just appears.
 - **Lists that change:** `animate:listFlip` on the child of a keyed `{#each}`: rows glide 200ms
   to their new place; reduced motion, they jump. Used by `DataTable`, `StageBoard` (cards also
   cross columns: `cardCrossfade`, one pair per board), `SundayList`, `ConfirmCard`, `ForYouList`.
@@ -1002,8 +1020,8 @@ a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's su
   because it is data) and leaves the real text; used by `Ring`, `StatTile`, `KpiStrip` and the
   systems strip. Reduced motion: no count.
 - **Gauge.** `SegMeter thin`: one segment per step in the job's colour, the words always beside it.
-  Ticking a checklist step fills a segment (and ticks with a short `haptic`); the last step shows
-  `StationReady` for 3 seconds.
+  Ticking a checklist step fills a segment (and ticks with a short `haptic`); the last step
+  ripples the ticks and settles the "All done" badge (`StationReady`, see "Finishing a checklist").
 - **Press.** Every `.btn`, linked `.row`, `.tab` and `.sweep` gets a soft highlight sweep in
   `--sweep-c` (sky unless the element sets a job colour) over `--dur-sweep` (220ms), on top of the
   existing `scale(0.97)` press. Transform and opacity only. Pages already slide and settle between
@@ -1097,7 +1115,7 @@ One tile anatomy for both console pages, `ui/CueTile.svelte`, identical on every
 
 ### Tile states in a live run (2026-11-30)
 
-`CueTile` has three states from the run position: **done** (`past`: the washes go, the word "Done" with a check), **now** (`mark="now"`: the "Now" lamp word, a 3px accent outline, `--elev-lifted` and a 2px rise, never pulsing: the run is live only while it is on) and **upcoming** (normal; next keeps its dashed outline and "Next"). Outside a live run no tile is done or now. The kind footer is a quiet tint of the kind colour with a line of it on top, the icon carries the hue and the kind word stays in plain ink (contrast holds). Titles never auto-hyphenate (`hyphens: manual`). The cue badge shows only when the chosen job has a cue on that item, and a one-line key above the grid says what it means. "Show cues for" is a `ui/Segmented`, not a native select.
+`CueTile` has three states from the run position: **done** (`past`: the washes go, the word "Done" with a check), **now** (`mark="now"`: the "Now" lamp word, a 3px accent outline, `--elev-lifted` and a 2px rise, never pulsing: the run is live only while it is on; when the caller advances, the outline glides from tile to tile, "Live marker glides" under Motion) and **upcoming** (normal; next keeps its dashed outline and "Next"). Outside a live run no tile is done or now. The kind footer is a quiet tint of the kind colour with a line of it on top, the icon carries the hue and the kind word stays in plain ink (contrast holds). Titles never auto-hyphenate (`hyphens: manual`). The cue badge shows only when the chosen job has a cue on that item, and a one-line key above the grid says what it means. "Show cues for" is a `ui/Segmented`, not a native select.
 
 ## Checklist
 

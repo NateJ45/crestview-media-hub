@@ -1,25 +1,53 @@
 <script lang="ts">
-	// The short "Station ready" moment when the last step of a checklist is ticked: a pill that
-	// rises in, says so in words, and goes. Colour (state green) is beside the words and the tick.
+	// The calm "All done" badge beside a checklist's meter (DESIGN.md "Finishing a checklist").
+	// It sits in the page, never over it (so it is not an overlay and waits on nothing), and stays
+	// while every step is ticked. It goes inside the page's polite live line (the save status),
+	// which says it aloud, so it carries no role of its own. `settle`: the last step was just
+	// ticked, so it settles in once (a small drop and spring); a page that opens already finished
+	// shows it still. Colour (state green) is beside the word and the tick. Reduced motion: it
+	// simply appears.
 	import Icon from '../Icon.svelte';
-	import { rise } from '#lib/motion.js';
+
+	let { settle = false }: { settle?: boolean } = $props();
 </script>
 
-<p class="ready" role="status" in:rise out:rise={{ duration: 120 }}>
-	<Icon name="check" size={22} stroke={2.8} />Station ready
-</p>
+<span class="ready" class:settle>
+	<Icon name="check" size={18} stroke={2.8} />All done
+</span>
 
 <style>
 	.ready {
-		margin: var(--s-2) 0 0;
+		margin: 0 0 0 auto;
 		display: inline-flex;
 		align-items: center;
-		gap: var(--s-2);
-		padding: var(--s-2) var(--s-4);
+		gap: var(--s-1);
+		padding: 2px var(--s-3) 2px var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--okbg);
 		color: var(--ok);
+		font-size: var(--t-sm);
 		font-weight: 700;
-		box-shadow: 0 0 0 2px var(--ok);
+		line-height: 1.5;
+		box-shadow: inset 0 0 0 2px var(--ok);
+		white-space: nowrap;
+	}
+	.settle {
+		/* After the ticks' ripple has started, so the eye goes down the list, then here. */
+		animation: settle var(--dur-3) var(--ease-spring) 180ms both;
+	}
+	@keyframes settle {
+		from {
+			opacity: 0;
+			transform: translateY(-6px) scale(0.92);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.settle {
+			animation: none;
+		}
 	}
 </style>
