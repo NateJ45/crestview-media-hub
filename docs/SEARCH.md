@@ -127,7 +127,7 @@ job, your next job, the room you serve next, current over superseded over histor
 recency for news and meetings, "Did this guide help?" counts, symptom boosts, pins. In
 local development add `&explain=1` to `/search?q=` to see each row's points.
 
-Glossary terms (2026-12-03, about 160 built in) sit well below everything else (`kind.term`
+Glossary terms (2026-12-03, 187 built in) sit well below everything else (`kind.term`
 is -60) and never set the bm25 scale for other rows (`best` in `query.ts` skips them), so a
 short definition never pushes a guide or trainer out of the top three. Asking "what is a
 DCA" still finds the term, because its keywords carry "what is" and "meaning". A query that
