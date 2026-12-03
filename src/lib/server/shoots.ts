@@ -330,6 +330,26 @@ export async function markUploaded(
 
 // ---------- readers for the wire-ups ----------
 
+/**
+ * The shoots this person covered and said they uploaded (live claims only), for their own XP.
+ * Only ever the person's own rows; never anyone else's claims.
+ */
+export async function shootsUploaded(
+	db: D1Database,
+	person: string
+): Promise<{ id: string; at: string }[]> {
+	if (!person.trim()) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT shoot_id AS id, uploaded_at AS at FROM shoot_claims
+			 WHERE person = ? AND archived_at IS NULL AND uploaded_at IS NOT NULL
+			 ORDER BY uploaded_at`
+		)
+		.bind(person)
+		.all<{ id: string; at: string }>();
+	return results;
+}
+
 /** The person's live claims on shoots still to come (calendar feed). */
 export async function myUpcomingShoots(
 	db: D1Database,

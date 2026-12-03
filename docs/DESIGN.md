@@ -295,8 +295,9 @@ page, never a second menu.
     Other areas stay one row per destination; views of one thing stay tabs.
   - **Team workspace** (`/my`, `/wiki`, `/welcome`): Schedule: My Sundays, This Sunday, For you.
     Academy: Academy home, My jobs, Library, Progress (the home also lit on `/my/training`
-    and `/my/problem`; a guide on `/wiki` lights Library, a trainer lights My jobs). Team: News,
-    Shoots, My details, Settings. The checklist has no item: it is reached from This Sunday (which
+    and `/my/problem`; a guide on `/wiki` lights Library, a trainer lights My jobs). Team: Team
+    directory, News, Shoots, Social, Gear. Pinned to the foot: Something's wrong?, My details,
+    Settings (see "Sidebar foot"). The checklist has no item: it is reached from This Sunday (which
     stays lit), the next-Sunday ticket and the Academy. Church staff off the rota see only Guides
     (`guestWorkspace`).
   - **Worship workspace** (`/worship`): Schedule: Overview, Order of service. Academy: Academy
@@ -344,25 +345,59 @@ page, never a second menu.
 - **The logo stays in the hub** (sidebar and phone header): it opens the home of the workspace
   you are in (`src/lib/hub-home.ts`), never the public site. "Public site" is its own item in
   the account menu and under "More".
-- A "Skip to the page" link is the first focusable element; `main#main` takes focus. Tables, grids and dashboards run edge to edge; forms, detail and reading pages get a measure (about 62 to 72ch), never a full-width input. A page is full width or centred, never a column stuck to the left with a blank band on the right: `page-col narrow` centres the whole page, and a page with a side column centres the text and pins the column to the far edge (2026-12-02). The same goes inside a page: `FormLayout`, an empty board and the glossary list centre themselves; a sweep of every signed-in page at 1440 and 2000px found no other left-stuck content. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold. **Serif for reading pages only** (2026-12-01, UI pass 7): in the signed-in areas the serif is for pages that are read top to bottom, a guide and a course lesson (their h1 and the headings in the body), nothing else. App screens (course front page, quiz, Progress, My jobs, the guides home, worship, search, This Sunday and its order, the 404) stay sans, so one screen never comes in two type styles.
+- A "Skip to the page" link is the first focusable element; `main#main` takes focus. Tables, grids and dashboards run edge to edge; forms, detail and reading pages get a measure (about 62 to 72ch), never a full-width input. A page is full width or centred, never a column stuck to the left with a blank band on the right: `page-col narrow` centres the whole page, and a page with a side column centres the text and pins the column to the far edge (2026-12-02). The same goes inside a page: `FormLayout`, an empty board and the glossary list centre themselves; a sweep of every signed-in page at 1440 and 2000px found no other left-stuck content. The page header lines up with the centred column under it: wrap the `PageHeader` in `<div class="head-col <kind>" style:--head-m="<measure>">` (kind `by-aside`, `by-profile` or `by-form-aside` after the layout below, none for plain centred content; `app.css` "The page header in line with centred content"), as My details, Can't make it, First Sunday, a social post and the glossary do. Lessons and guides put the header inside the column already. An editor whose form has nothing beside it passes `measure` to `ContentEditor` (team news, emails and meetings: `960px`); its header and the contents of the sticky `EditorBar` then line up with the form while the bar's strip still runs edge to edge. Editors with a preview panel (`EditorFrame`) or a two-column body fill the width and leave it out. `.page-wrap` is the content box (the panel width, a `--gutter` all round). Public titles keep the serif; signed-in titles are Figtree semibold. **Serif for reading pages only** (2026-12-01, UI pass 7): in the signed-in areas the serif is for pages that are read top to bottom, a guide and a course lesson (their h1 and the headings in the body), nothing else. App screens (course front page, quiz, Progress, My jobs, the guides home, worship, search, This Sunday and its order, the 404) stay sans, so one screen never comes in two type styles.
 
 ### Nav focus and "Other teams" (built 2026-12-02, docs/TEAMS-PLAN.md step 3)
 
 Behind the hub setting `teamFocus` (off: today's frame, tested in `team-focus.spec.ts`). One pure function, `focusNav` (`src/lib/team-focus.ts`), returns the sidebar's three areas, the phone bar's three places and the More rows; `Sidebar` and `HubNav` both read it, so there is still one navigation.
 
 - Each team-workspace item may carry `teams` beside `cap`. `cap` decides if the item exists; `teams` decides sidebar and bar versus **Other teams**. Nothing is removed: everything a person may open is in the sidebar, or under "Other teams".
-- **Other teams** is a quiet fold at the foot of the sidebar (a `details`, shut until asked, open when the page you are on is in it) and its own group in More: right after the Team list, then a hairline before the utility rows (Tours and help, Feedback, Public site, Appearance), so nothing general sits under the heading and it stays above the fold. The sidebar fold shows the count. A second team's rows lead More under that team's name. A focused guest reads one list (the team's places, Academy, Guides, For you) under one "Read" heading. When For you is a bar place the count dot sits on it and More gets none. Off the rota, since step 5, a Creative or youth guest also gets Academy, Shoots and For you (guest items marked `focusOnly`, so with focus off a guest sees today's frame); a focused guest's Overview (the editors' entry) leads More instead of taking a bar place. No second menu, no pill strip, no per-team switcher.
+- **Other teams** is a quiet fold at the end of the sidebar's links, above the pinned foot (a `details`, shut until asked, open when the page you are on is in it) and its own group in More: right after the Team list, then a hairline before the utility rows (Tours and help, Feedback, Public site, Appearance), so nothing general sits under the heading and it stays above the fold. The sidebar fold shows the count. A second team's rows lead More under that team's name. A focused guest reads one list (the team's places, Academy, Guides, For you) under one "Read" heading. When For you is a bar place the count dot sits on it and More gets none. Off the rota, since step 5, a Creative or youth guest also gets Academy, Shoots and For you (guest items marked `focusOnly`, so with focus off a guest sees today's frame); a focused guest's Overview (the editors' entry) leads More instead of taking a bar place. No second menu, no pill strip, no per-team switcher.
 - Phone bar: AV, My Sundays, This Sunday, Academy. Creative with Sundays, My Sundays, Shoots, Academy. Creative with no Sundays (a social poster), Social, Shoots, Academy. Youth only, Youth social, Academy, For you (the last two once the guest allow list opens them, plan step 5). Two teams: the first team's two places then Academy, the second team's places lead More with no area heading. This Sunday, Gear and `/my/help` stay in view for anyone on AV.
 - Not focused (today's frame): focus off, no team yet, a worship-only person (own workspace), church staff, and anyone with "Show everything" on, which is the default for coordinators and admins. "Show everything" is a My teams / Everything choice on `/my/settings`, stored per person in D1 (`nav_prefs`), shown only while `teamFocus` is on.
 - Pattern picks: Height's sidebar create menu and team visibility dialog (a folded, personal group at the sidebar's foot), Notion's and Height's sidebars (personal ordering). No catalogue screen shows a focus switch; the segmented choice is the hub's own `ui/Segmented`.
+
+### Sidebar foot (built 2026-12-02)
+
+The wide sidebar's links scroll; under them, behind a hairline, a pinned foot that never scrolls
+away. The clock is in every workspace; the utilities and the card are team and worship only.
+
+- **Church time** (`SidebarClock`, `src/lib/church-clock.ts`, asked for 2026-12-02 so everyone
+  works to one clock): Cincinnati time (`CHURCH_TZ`), 12-hour with seconds ("9:41:07 AM"), the
+  date and an EST or EDT pill. Daylight saving comes from the time zone database, never from
+  dates in our code (tests cover both 2026 changeovers). A wrong device clock is corrected once
+  from the server's Date header (`serverOffset`, a HEAD of `/robots.txt`). Drawn on mount with
+  its space held, ticks on the second boundary, tabular figures, no animation. The phone has no
+  sidebar, so no clock: the phone's own clock is on screen.
+- **Utilities:** nav items marked `foot` (`src/lib/team.ts`) leave their area and sit here:
+  **Something's wrong?** (`/my/help`, `gear.read`, every team, never under "Other teams"), **My
+  details**, **Settings**. Same rows, marker and focus as the links above. On the phone they stay
+  ordinary rows in "More" (`foot` is a sidebar matter only). An area left empty is dropped.
+- **One card** (`sideCardFrom`, `src/lib/side-card.ts`; layout data `sideCard`, people with
+  Sundays only): **Get set up** with "2 of 5" while that card still has steps, else the next step
+  of the job path they are on ("Sound path", "Next: ...", "2 of 6"), else nothing. Icon tile, title,
+  figure, one line, a thin bar in the item's hue: a word and a number beside the colour. Own numbers
+  only, never red, nothing that counts down. It hides on the page that already shows the same
+  thing (`sideCardHidden`: `/my`, and `/my/learn/paths` for the path), and it only takes room the
+  links do not need: it steps aside when they would scroll and comes back once there is space
+  (`fitCard` in `Sidebar`, with a margin so it never flickers; about 1100px of window height and
+  up). Under 860px the clock is one line (time and zone) and the foot closes up, so the links fit
+  a 768px laptop without scrolling. The level and XP are not repeated here: they are in the
+  account menu.
+- Pattern picks: Linear's and Vercel's sidebars (settings and help pinned to the bottom edge), the
+  UI catalogue's "Online Course Certificate Progress Card" (a sidebar card tracking progress with a
+  figure) and "Starline AI Workspace Sidebar" (the bottom banner slot, here the person's own next
+  step instead of an upsell).
 
 ### Top rail (`TopRail.svelte`, built 2026-11-29)
 
 The signed-in areas' utility bar: **status and quick actions, never destinations**. The sidebar and
 the phone bar stay the one navigation, so the rail never links to Schedule, Academy or Team. From
 1024px a slim sticky bar (`--rail-h`, 56px, 64px in Large text) across the top of the page panel,
-to the right of the sidebar, with the panel's top corners; below 1024px it is the navy header and
-the bottom tab bar is unchanged. Focused editors (guides, public pages) have no shell, so no rail.
+to the right of the sidebar, with the panel's top corners; below 1024px it is the navy header,
+sticky too since 2026-12-02 (`--rail-top` is its height, the tap target plus padding, at least 56px, so
+sticky page parts sit under it), and the bottom tab bar is unchanged. As the page title scrolls under
+it, the title appears in its middle ("Title tucks into the rail"). Focused editors (guides, public pages) have no shell, so no rail.
 Everything comes from the layout load (`page.data.rail`, `src/lib/server/rail.ts`), so the rail is
 drawn whole with the page and nothing shifts. Words and per-role rules are pure functions in
 `src/lib/top-rail.ts` (`railPlan`, `sundayChip`, `switchOptions`), tested in `top-rail.spec.ts`.
@@ -573,9 +608,10 @@ ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
 
 ### Shared elements, reveal and things appearing
 
-- **Shared elements:** where a card opens a detail page, give the card's key part and the detail
-  header the same `style:view-transition-name={vtName('sunday', card.id)}` (`#lib/motion.js`),
-  unique per page (key by id), not for long lists.
+- **Shared elements:** a card that opens a page grows into it by itself ("Card opens into its page"
+  below): mark the list, never name each card. `vtName` (`#lib/motion.js`) is only for an element
+  that stands for the same thing on both pages and appears once on each (the next-Sunday ticket):
+  `style:view-transition-name={vtName('sunday', card.id)}`, unique per page, never in a list.
 - **Reveal:** `use:reveal` (`{{ index: i }}` for a 50ms stagger, capped at 6) hides only elements
   that start below the fold; they rise 14px and fade over `--dur-3`. For section blocks and card
   grids on long pages, never the page header or anything to act on at once.
@@ -626,6 +662,60 @@ ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
 
 Phones: the tab bar's pill glides; `Sheet` and `DetailPanel` slide up with a drag handle, a Close
 button and Esc; taps show press feedback, never the grey highlight box.
+
+### Card opens into its page (2026-12-02)
+
+In the signed-in areas a tapped card grows into the page it opens, and going back shrinks the page
+header into the same card. The root layout does it in `onNavigate`, like the public carry-over:
+
+- **Mark the list, not the cards.** `data-vt-cards` on a list (`ul`, `table`) makes each row
+  (`li`, `tr`, `article`) a card for any link inside it; `data-vt-card` marks a single card. Marked
+  today: `DataTable` (whenever rows link, so `/admin/people`), `ListPane` (person to person),
+  `SectionCards` (guides), `CourseShelf`, and the course and guide lists on `/my/learn/paths` and
+  `/my/learn/library`. The landing place is `[data-vt-detail]`, on `PageHeader`'s title grid and
+  `SlimHeader`'s left side, else the page's `h1` (a guide).
+- **One name, one navigation.** The card and then the header carry `hub-card` (`CARD_VT`) only
+  for that transition: named on the card before the old snapshot, dropped, set on the arriving
+  header, cleared when it ends. So a name is never on a page twice, however long the list.
+  `cardOpens` decides: a link to another signed-in page, never a public one, never the same page.
+- **Back** (the browser's, or the page's own back link) lands on the same card: the layout keeps
+  which link it was (`lastCard`).
+- **The look:** the box grows from card to header over `--dur-page` (`--ease-out`), clipped with
+  rounded corners; the pictures keep their size from the top left (`object-fit: none`), so words
+  never stretch: the card fades out in 100ms, the header fades in over 180ms from 60ms. The page
+  around it keeps the usual signed-in fade.
+- **Sheets too.** `Sheet` takes `from` (the row that opened it): it grows out of that row and
+  shrinks back into it on any close (Close, Esc, the backdrop, a drag), through `morphOpen`
+  (`#lib/motion.js`, `data-nav="morph"`: the page stays put, the backdrop fades, the moving box
+  carries the sheet's surface). `SundayList` uses it.
+- **Skips quietly.** No card on screen, a slow page already showing its `Skeleton` (the people
+  profile after 300ms), reduced motion or no View Transitions: the normal page change.
+
+Draws on the local UI catalogue's "Expanding Card" (01M47YS24V5J6CMS0QMAAQ9H4D), "A sheet rises
+over the list" (01M4QGF035DH5M054RD0WQMKW3) and the masonry lightbox that grows a card into full view
+(01M4WQ5XN2JQNP4SB5DYRJZZAQ): the box grows from where you tapped. Native API only: one transient
+name, no overlay or copy of the card.
+
+### Title tucks into the rail (2026-12-02)
+
+As a signed-in page scrolls, its title row (`[data-tuck]`, in `PageHeader` and `SlimHeader`)
+lifts 4px, shrinks a touch and fades while it slides under the sticky rail, and the same words fade
+up into the middle of `TopRail` (`.rail-title`). The iOS large-title idea, on the hub's rail; the
+catalogue's Shop landing (01M4HNJSYRHVKGC87RW8MC8HBH), whose search bar tucks into a sticky header on
+scroll, is the web version of it.
+
+- **Scroll-driven, no script for the motion.** The title row is the subject of a named view timeline
+  `--page-title` (inset by `--rail-top`, so it measures from the rail's bottom edge), and
+  `AppShell` hoists it with `timeline-scope` so the rail can follow it. It tracks the finger both
+  ways. Only opacity and transform move.
+- **The words** reach the rail through `tuck` (`#lib/page-title.svelte.ts`), the action on the
+  title row: the last header mounted owns them. The rail's copy is `aria-hidden` (the `h1` is the
+  title) and ignores the pointer; it hides when its gap is under 80px (a 320px phone with the chip).
+- **Phones:** the navy header is sticky now, so the tucked title stays in sight; `--rail-top` is its
+  height below 1024px too, so sticky page parts and jumps stop under it.
+- **Flat elsewhere:** without `animation-timeline` and `timeline-scope` (Firefox today), the title
+  just scrolls away and the rail stays as it was; reduced motion stops the animation, so the title
+  stays drawn and the rail's copy stays hidden.
 
 ### Feedback: every action confirms within 100ms
 
@@ -733,7 +823,8 @@ The four dashboards, `/admin` (Today), `/my`, Insights (`/admin/report`) and Rot
   sessionStorage; `motion.spec.ts` keeps them equal); on a navigation inside the app the page calls
   `dashBuild()` (`src/lib/dash-build.ts`) at the top of its script. Either way `<html>` gets
   `data-build="in"` (first visit) or `"still"` (seen this session, a view-tab change, a
-  back/forward load, reduced motion), and `in` settles to `still` after `BUILD_MS` (1.8s). Leaving
+  back/forward load, reduced motion), and `in` settles to `still` `BUILD_MS` (1.8s) after the body
+  is ready (`data-build-at`). Leaving
   for another page clears it, so other pages keep their own motion.
 - **What moves, `in` only.** Each child of a top-level `.dash` grid (or a `.build` column, as on
   `/my`) rises 14px and fades over `--build-rise` (440ms), 60ms apart, capped at the eighth, and
@@ -743,7 +834,8 @@ The four dashboards, `/admin` (Today), `/my`, Insights (`/admin/report`) and Rot
   `BarChart` bars grow from the baseline in turn; `DumbbellChart` bars stretch row by row, then the
   dot lands; `Ring` and `Meter` sweep their arc; `SegMeter` lights segment by segment (its plain bar
   grows from the left); `KpiStrip` cells rise one after another and the numbers count up
-  (`countUp` waits for its card, then counts from 0). Nested grids ride with their card, no second
+  (`countUp` waits for its card, then counts from 0; if script arrives more than `BUILD_LATE` after
+  that, as on a slow full load, the number has been on screen and stays put). Nested grids ride with their card, no second
   stagger.
 - **`still`** turns every entrance off in those components (no sweep, no count, no fade): the
   page is drawn at once. Value changes later still animate (`countUp`, the stroke transition).
@@ -783,7 +875,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `Sheet`             | `bind:open`, `title`, children, `footer?` snippet                                                                                                                                                                                             | Short tasks in a bottom sheet (phones) or a dialog (wide). `side="right"`: a full-height drawer from the right from 1024px (Page details, the editor's help). See Motion.                                                                                                                                                                                                                                                                                                                  |
 | `DataTable`         | `columns: Column[]` (`role?`: primary, secondary, status, meta, detail, tile, hide; `minWidth?`; `phoneHide?`), `rows`, `rowKey`, `caption`, `href?`, `onrowclick?`, `bind:sort?`, `empty?`, `cell?`, `actions?`, `rowActions?`, `toolbar?`   | Every list of records. Typed columns (text, person, chip, job, date, number, actions, custom). From 720px a full-width table (44px rows, 52 on touch) with a sticky head; when the columns do not fit it scrolls in its own box with the first column sticky and a "More columns" button. Below 720px, compact phone rows (title, one chip, one muted line, chevron; blanks dropped). See "Lists and tables". `rowActions` show on row hover and focus-within, always on touch and phones. |
 | `Toolbar`           | `start?`, `search?`, `end?` snippets, `label?`                                                                                                                                                                                                | Above a table: `start`, `search`, `end` filters, `trail`. Under 640px `end` folds behind "Filter (n)" and a `Sheet`.                                                                                                                                                                                                                                                                                                                                                                       |
-| `Segmented`         | `options`, `bind:value`, `name`, `legend`                                                                                                                                                                                                     | Two to four worded views or filters, radio semantics.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `Segmented`         | `options`, `bind:value`, `name`, `legend`, `after?`                                                                                                                                                                                           | Two to four worded views or filters, radio semantics.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `StageBoard`        | `stages`, `cards`, `card` snippet, `canMove`, `onmove`, `confirm?`, `undo?`, `cardLabel`, `label`                                                                                                                                             | A kanban, a column per stage with a count. Drag (touch: press and hold) or the card's "Move" menu (keyboard); optimistic move, rolled back with a worded error; `undo` offers Undo in a toast. Columns always show; `nothingYet` (a compact `EmptyState`) fills the first when empty. Under 720px one stage at a time behind a `Segmented` strip that always marks the stage shown; no drag there, the menu moves. Rules in `stage-board.ts`.                                              |
 | `Avatar`, `JobCell` | `name`, `size? 32\|40\|56`, `label?`; `job`, `name?`                                                                                                                                                                                          | A person's initial beside their name; a job as a solid stripe plus its name. Colour never alone.                                                                                                                                                                                                                                                                                                                                                                                           |
 | `TrainingChip`      | `level: trained\|learning\|none`, `words?`                                                                                                                                                                                                    | Training status in a table cell, one fixed style: Trained solid green with a check, Learning an amber outline with a half circle, else muted words ("Not trained"). Never the job colour (that is the column header).                                                                                                                                                                                                                                                                      |
@@ -1187,7 +1279,11 @@ One tile anatomy for both console pages, `ui/CueTile.svelte`, identical on every
 
 ### Tile states in a live run (2026-11-30)
 
-`CueTile` has three states from the run position: **done** (`past`: the washes go, the word "Done" with a check), **now** (`mark="now"`: the "Now" lamp word, a 3px accent outline, `--elev-lifted` and a 2px rise, never pulsing: the run is live only while it is on; when the caller advances, the outline glides from tile to tile, "Live marker glides" under Motion) and **upcoming** (normal; next keeps its dashed outline and "Next"). Outside a live run no tile is done or now. The kind footer is a quiet tint of the kind colour with a line of it on top, the icon carries the hue and the kind word stays in plain ink (contrast holds). Titles never auto-hyphenate (`hyphens: manual`). The cue badge shows only when the chosen job has a cue on that item, and a one-line key above the grid says what it means. "Show cues for" is a `ui/Segmented`, not a native select.
+`CueTile` has three states from the run position: **done** (`past`: the washes go, the word "Done" with a check), **now** (`mark="now"`: the "Now" lamp word, a 3px accent outline, `--elev-lifted` and a 2px rise, never pulsing: the run is live only while it is on; when the caller advances, the outline glides from tile to tile, "Live marker glides" under Motion) and **upcoming** (normal; next keeps its dashed outline and "Next"). Outside a live run no tile is done or now. The kind footer is a quiet tint of the kind colour with a line of it on top, the icon carries the hue and the kind word stays in plain ink (contrast holds). Titles never auto-hyphenate (`hyphens: manual`). The cue badge shows only when the chosen job has a cue on that item, and a one-line key above the grid says what it means. "Show cues for" is a `ui/Segmented`, not a native select; each job carries who is on it that Sunday as a `PersonPeek` (see "Person peek"), never "(your job)".
+
+### Item pictures (2026-12-02)
+
+Each order tile carries a large faded picture of what the item is (`CueTile` `picture`), cropped by the bottom right corner of the face under the title, so a glance tells the welcome video from communion. The picture comes from `itemIcon(title, kind)` in `src/lib/cue-grid.ts`: music is always notes, a reading a book, the sermon a lectern; a spoken item goes by words in its title (video: a screen, communion: a cup, prayer: praying hands, offering: a gift, blessing or benediction: a raised hand, welcome or announcements: a megaphone, baptism: a drop, countdown: a clock), else the kind's own icon. New words go in `ITEM_RULES` with a case in `cue-grid.spec.ts`. It is decoration (`aria-hidden`): the title and the bar's word always say it. Opacity 0.16, 0.24 on hover or selected, 0.08 when done; a dense tile draws it smaller at the top. Never a job icon (mic, slides, camera, live), which would read as a cue.
 
 ## Checklist
 
@@ -2077,6 +2173,7 @@ XP never touches the Sheet, never changes the Training tab and never affects who
 | A job reaches Training                                            | 50                | route, bronze   |
 | A job reaches Trained                                             | 150               | medal, gold     |
 | Sunday served (a past service day on the rota)                    | 20                | calendar, slate |
+| Shoot covered and marked uploaded (shoot board, live claim)       | 30                | camera, bronze  |
 | Practice drill passed, once each                                  | 15                | target, bronze  |
 | Practice rounds, up to 3 a week                                   | 5 each            | play, sky       |
 | Guide read to the end, up to 5 a day                              | 5 each            | book, sky       |
@@ -2086,9 +2183,10 @@ Photo and Video are not on the Training tab, so a finished path is what "Trained
 (`trainedLevel`). Checklists ticked and "helpful" guides are not counted: ticks have no person link
 that is cheap to read per request, and "helpful" is count-only.
 
-**Levels** (`LEVELS`, ten, early ones quick): Runner 0, Cable Hand 50, Operator 150, Board Operator
-300, Senior Operator 500, Shift Lead 800, Technical Lead 1200, Show Caller 1800, Director 2600, Head
-of Production 3600. Original broadcast-crew titles. Each pair of levels shares a plate shape
+**Levels** (`LEVELS`, ten, early ones quick): Newcomer 0, Learner 50, Crew 150, Regular 300,
+Mainstay 500, Mentor 800, Specialist 1200, Lead 1800, Anchor 2600, Pillar 3600. Team titles that fit
+AV, Creative and worship alike (renamed 2026-12-02 from the AV-only broadcast-crew titles); never a
+title tied to one desk or job. Each pair of levels shares a plate shape
 (disc, square, hexagon, octagon, crest) and a hue (slate, sky, iris, orchid, gold); `LevelMark`
 draws it. The gauge (`XpGauge`) counts up and fills by transform from where it was.
 
@@ -2185,6 +2283,16 @@ The phone tab bar (`HubNav`) is sticky in the flow AFTER the page, not fixed ove
 ## Short pages fill the panel (2026-11-29)
 
 A page whose cards end more than about 300px above the fold at 1440x900 is filled, not left as a strip of cards over a blank area: `page-col fill` (from 1024px the page is as tall as the panel) and its last row of cards takes the rest (`flex: 1 1 auto`, cards stretch). The practice page carries "Your rounds" (your own best per drill) and "How practice works" under the drills; a volunteer's own recap carries "Where next" (and "Recent thanks" when there are some) beside "What went well". Reading pages and forms are not stretched. A table with few rows is data, not dead space.
+
+## Person peek (2026-12-02)
+
+Who is on a job, shown where the job is named, without a list taking room: a small stack of avatars that opens a card. First use: the order page's "Show cues for" picker, where it replaced "(your job)" (the reader's own avatar carries that now).
+
+- **One component, `ui/PersonPeek`** (`people`, `role`, `link?`). Built like `ui/Term`: one real `<button>` for the whole stack (so the target is the control height, 40px or 44px under `pointer: coarse`, however many faces) with a native popover (`popover="auto"`): a tap, a click, Enter or Space opens it, Esc or a tap elsewhere closes it, a resting mouse opens it after 350ms and the card stays while the mouse is on it. Its accessible name says the job and who ("Sound: Pat, Jordan", "Stream: you").
+- **Faces**: 24px `Avatar`s overlapping by 6px with a 2px surface ring, at most three then "+N". The reader's own face gets a 2px `--acc` ring; an empty slot is a neutral "?" (never red) and reads "Someone needed".
+- **The card**: up to 280px and inside the window at 320px, under the stack or above it when there is no room. The job as a small heading, then a 44px row per person: avatar, name ("You (Sam)" for the reader), and "Profile" to `/my/team?who=<rota name>` only when `link` is on. The order page turns it on only with `team.directory` and never on the worship page.
+- **Inside a `Segmented`** it goes in the `after` snippet: it sits above the option's radio, pressing it never picks the option, and arrow keys still move between options (Tab reaches the button). Not an overlay in the "One overlay at a time" sense: only the person opens it.
+- **References**: GitHub's and Linear's assignee avatar stacks (faces beside the thing they own, a card on hover), Slack's profile peek (name first, then one way through to the full profile). Taken as patterns only.
 
 ## Glossary terms (2026-12-02)
 

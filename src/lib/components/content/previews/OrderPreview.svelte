@@ -4,7 +4,14 @@
 	// edited; a row with no title yet or an archived row is left out, as readers never see it.
 	import { CueTile } from '#lib/components/ui/index.js';
 	import { KINDS, kindLabel, numbered, type ItemKind } from '#lib/content/order.js';
-	import { JOB_ICON, JOB_NAMES, KIND_ICON, sectionChips, sectionOf } from '#lib/cue-grid.js';
+	import {
+		JOB_ICON,
+		JOB_NAMES,
+		KIND_ICON,
+		itemIcon,
+		sectionChips,
+		sectionOf
+	} from '#lib/cue-grid.js';
 	import { cueKey, type OrderRow } from '#lib/order-doc.js';
 	import type { JobTone, ServiceName } from '#lib/team.js';
 
@@ -50,6 +57,7 @@
 					as="div"
 					color="var(--k-{i.kind})"
 					icon={KIND_ICON[i.kind]}
+					picture={itemIcon(i.title, i.kind)}
 					label={kindLabel(i.kind)}
 					num={i.n}
 					group="var(--sec-{chips[sectionOf(chips, idx)].tone})"

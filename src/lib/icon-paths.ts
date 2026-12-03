@@ -78,7 +78,19 @@ export const EXTRA_ICONS = {
 		'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z',
 		'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z',
 		'M12 12v.01'
-	]
+	],
+	// Order of service items (`itemIcon` in #lib/cue-grid.ts): the faded picture on a cue tile.
+	cup: ['M7 3h10v3a5 5 0 0 1-10 0z', 'M12 11v9', 'M8 21h8'],
+	pray: ['M12 3c-2 2-3 5-3 9v4l-4 3v2h7z', 'M12 3c2 2 3 5 3 9v4l4 3v2h-7'],
+	drop: ['M12 3s-6 6.5-6 11a6 6 0 0 0 12 0c0-4.5-6-11-6-11z'],
+	gift: [
+		'M4 8h16v4H4z',
+		'M5 12h14v9H5z',
+		'M12 8v13',
+		'M12 8C11 5 7 4 7 6.5S10 8 12 8s5-1 5-1.5S13 5 12 8'
+	],
+	screen: ['M3 4h18v12H3z', 'M8 20h8M12 16v4', 'M10 7.5v5l4-2.5z'],
+	lectern: ['M4 5l16 2-2 4H6z', 'M12 11v9', 'M8 20h8']
 } as const satisfies Record<string, readonly string[]>;
 
 export type ExtraIcon = keyof typeof EXTRA_ICONS;

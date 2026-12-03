@@ -68,6 +68,12 @@ export interface NavItem {
 	anyCap?: readonly Capability[];
 	/** Exists only while the hub setting teamFocus is on (guest items step 5 made reachable). */
 	focusOnly?: boolean;
+	/**
+	 * Pinned to the foot of the wide sidebar (Sidebar.svelte), apart from the three areas: the
+	 * person's own utilities (help, details, settings), never a destination of an area. The phone
+	 * More sheet lists them like any other item. DESIGN.md "Sidebar foot".
+	 */
+	foot?: boolean;
 	/** Shown only while the youth account switch is on (layout data `youthOn`). */
 	youth?: boolean;
 	/**
@@ -146,11 +152,36 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'layers',
 		section: 'team',
 		bar: false,
-		also: ['/my/help'],
 		teams: ['av']
 	},
-	{ href: '/my/details', label: 'My details', icon: 'user', section: 'team', bar: false },
-	{ href: '/my/settings', label: 'Settings', icon: 'wrench', section: 'team', bar: false }
+	// The person's own utilities, pinned to the sidebar's foot (`foot`). "Something's wrong?" is
+	// the one help door (/my/help, gear.read), for every team, so it carries no `teams`.
+	{
+		href: '/my/help',
+		label: "Something's wrong?",
+		short: 'Help',
+		icon: 'wrench',
+		section: 'team',
+		bar: false,
+		cap: 'gear.read',
+		foot: true
+	},
+	{
+		href: '/my/details',
+		label: 'My details',
+		icon: 'user',
+		section: 'team',
+		bar: false,
+		foot: true
+	},
+	{
+		href: '/my/settings',
+		label: 'Settings',
+		icon: 'wrench',
+		section: 'team',
+		bar: false,
+		foot: true
+	}
 ];
 
 /** Church staff and editors off the rota have no Sundays and no Academy: only the guides. */

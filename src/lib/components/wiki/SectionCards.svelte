@@ -13,7 +13,7 @@
 
 <section class="secs" data-tour="guide-sections" aria-labelledby="secs-h">
 	<h2 id="secs-h" class="secs-h">Browse by section</h2>
-	<ul class="cards">
+	<ul class="cards" data-vt-cards>
 		{#each tree as n (n.id)}
 			{@const count = descendantCount(n)}
 			{@const picks = n.children.slice(0, 4)}

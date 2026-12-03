@@ -20,7 +20,7 @@
 	} = $props();
 </script>
 
-<ul class="board shelf" role="list">
+<ul class="board shelf" role="list" data-vt-cards>
 	{#each courses as c (c.slug)}
 		<CourseCard
 			href="/my/learn/c/{c.slug}"
