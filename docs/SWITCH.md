@@ -188,7 +188,7 @@ Only when nobody has used a form for a month and coordinators agree. Close it in
 Forms (Responses, stop accepting) rather than deleting it, and take its link out of
 `src/lib/team.ts` and the emails. The Join form is last.
 
-## Notifications to phones (built, off)
+## Notifications to phones (on for everyone since 2026-12-03)
 
 Web push is built and does nothing until both halves are on: the VAPID secrets on the Worker and
 the switch on `/admin/switches`. README "Install and push" says how it behaves.
