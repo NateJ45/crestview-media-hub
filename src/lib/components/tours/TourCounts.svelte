@@ -76,11 +76,11 @@
 	thead th {
 		color: var(--ink3);
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 	}
 	tbody th {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	tbody tr:last-child > * {
 		border-bottom: 0;

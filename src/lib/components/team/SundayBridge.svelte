@@ -468,8 +468,8 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		/* Room for focus rings and shadows at the scroller's edge. */
-		padding: 4px;
-		margin: -4px;
+		padding: var(--s-1);
+		margin: calc(var(--s-1) * -1);
 	}
 	.after {
 		display: flex;
@@ -484,7 +484,7 @@
 	}
 	.after a {
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	/* A special service: one plain line over the boards, in the Traditional service colour beside
 	   the words, so a concert on a Saturday never reads as Sunday's team. */
@@ -517,7 +517,7 @@
 	.sp-go {
 		display: contents;
 	}
-	@media (max-width: 639px) {
+	@media (max-width: 639.98px) {
 		.sp-go {
 			display: block;
 			flex: 1 1 100%;
@@ -529,7 +529,7 @@
 	.oops {
 		margin: 0;
 		color: var(--warn);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	/* Wide: the main column is at least the window tall, so the boards stretch to fill it. */
 	@media (min-width: 1024px) {
@@ -618,7 +618,7 @@
 		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.acts {
 		display: grid;

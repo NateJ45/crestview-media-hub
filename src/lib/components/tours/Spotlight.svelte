@@ -421,7 +421,7 @@
 	.tour {
 		position: fixed;
 		inset: 0;
-		z-index: 70;
+		z-index: var(--z-tour);
 		pointer-events: none;
 		visibility: hidden;
 	}
@@ -445,7 +445,7 @@
 	   and the dimming of everything else, all in one box that glides between steps. */
 	.ring {
 		position: fixed;
-		box-shadow:
+		box-shadow: /* raw-ok: spotlight hole, rings plus the page veil */
 			0 0 0 3px var(--acc),
 			0 0 0 5px var(--sf),
 			0 0 0 200vmax var(--scrim);
@@ -479,11 +479,11 @@
 		margin: 0;
 		color: var(--acc);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.bar {
 		display: flex;
-		gap: 3px;
+		gap: var(--s-1);
 		margin-left: auto;
 	}
 	.bar i {
@@ -498,12 +498,12 @@
 	}
 	h2 {
 		font-size: var(--t-md);
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 	}
 	p {
 		margin: 0;
-		line-height: 1.45;
+		line-height: var(--lh-body);
 	}
 	.acts {
 		display: flex;
@@ -517,7 +517,7 @@
 		margin-right: auto;
 		margin-left: calc(-1 * var(--s-2));
 	}
-	@media (max-width: 699.98px) {
+	@media (max-width: 719.98px) {
 		.pop {
 			width: calc(100vw - 16px);
 		}

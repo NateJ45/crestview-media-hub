@@ -290,7 +290,7 @@
 		border-radius: var(--r-sm);
 		background: var(--warnbg);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.dash {
 		align-items: start;
@@ -315,7 +315,7 @@
 	}
 	legend {
 		margin-bottom: var(--s-2);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	ol {
 		display: flex;
@@ -349,7 +349,7 @@
 	summary {
 		min-height: var(--btn-h);
 		align-content: center;
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 	}
 	.gear {
@@ -361,7 +361,7 @@
 		width: 100%;
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--bad);
 	}
 	.acts {

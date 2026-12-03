@@ -26,7 +26,7 @@
 		border-radius: var(--r-pill);
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 		white-space: nowrap;
 		transition:

@@ -216,14 +216,14 @@
 		padding: var(--s-3) var(--s-4);
 		border-radius: var(--r-sm);
 		background: var(--warnbg);
-		box-shadow: inset 0 0 0 2px var(--warn);
+		box-shadow: var(--ring-warn);
 	}
 	.warn :global(svg) {
 		flex: none;
 		color: var(--warn);
 	}
 	.warn p {
-		margin: 4px 0 0;
+		margin: var(--s-1) 0 0;
 	}
 	.sum,
 	.none {
@@ -245,7 +245,7 @@
 	}
 	dt {
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	dd {
@@ -261,7 +261,7 @@
 		align-items: center;
 		min-height: var(--btn-h);
 		cursor: pointer;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 	}
 	.text {
@@ -276,6 +276,6 @@
 		margin: 0;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
-		line-height: 1.55;
+		line-height: var(--lh-read);
 	}
 </style>

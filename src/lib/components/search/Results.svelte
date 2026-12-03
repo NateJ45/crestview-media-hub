@@ -205,7 +205,7 @@
 		padding: var(--s-4);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hue, var(--acc)) 45%, transparent);
+		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hue, var(--acc)) 45%, transparent); /* raw-ok: tinted ring in the kind hue, the rings are fixed colours */
 	}
 	.direct {
 		--hue: var(--acc);
@@ -220,13 +220,13 @@
 	.kind {
 		margin: 0;
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.c-title {
 		margin: 0;
 		font-size: var(--t-md);
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 		overflow-wrap: anywhere;
 	}
 	.sub {
@@ -257,12 +257,12 @@
 	}
 	dd {
 		margin: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		overflow-wrap: anywhere;
 	}
 	.next {
 		margin: 0;
-		padding-left: 1.25rem;
+		padding-left: var(--s-5);
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-1);
@@ -277,7 +277,7 @@
 		border-radius: var(--r-pill);
 		background: var(--accbg);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 	}
 	.go.walk {
@@ -308,7 +308,7 @@
 		margin: 0;
 		padding: var(--s-2) var(--s-3) var(--s-1);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.wrong .g-head {
@@ -326,7 +326,7 @@
 		align-items: center;
 		min-height: var(--btn-h);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	ul {
 		list-style: none;
@@ -356,15 +356,15 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 3px;
+		gap: var(--s-1);
 	}
 	.r-title {
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 		overflow-wrap: anywhere;
 	}
 	.r-head {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.r-head::before {
@@ -376,7 +376,7 @@
 	}
 	.r-snip {
 		font-size: var(--t-sm);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 		overflow-wrap: anywhere;
 		display: -webkit-box;

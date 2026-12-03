@@ -19,13 +19,13 @@
 	.mark {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		padding: 2px var(--s-3);
+		gap: var(--s-1);
+		padding: var(--s-h) var(--s-3);
 		border-radius: var(--r-pill);
 		background: var(--huebg);
 		color: var(--ink);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.mark :global(svg) {
 		color: var(--hue);

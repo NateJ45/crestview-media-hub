@@ -77,7 +77,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		color: var(--ok);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.sub {
 		display: flex;

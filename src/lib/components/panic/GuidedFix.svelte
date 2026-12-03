@@ -234,14 +234,14 @@
 		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.title {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 	}
 	.tags {
 		display: flex;
@@ -260,7 +260,7 @@
 	.pips li {
 		flex: 1;
 		height: 6px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		background: var(--ln2);
 		transition: background-color var(--dur-swap) ease;
 	}
@@ -283,15 +283,15 @@
 	.count {
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.step,
 	.end {
 		margin: 0;
 		font-size: var(--t-2xl);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		outline-offset: 4px;
 	}
 	.step:focus:not(:focus-visible),
@@ -304,7 +304,7 @@
 		gap: var(--s-2);
 		min-height: 44px;
 		align-self: flex-start;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.mark {
 		display: grid;
@@ -322,7 +322,7 @@
 	.line {
 		margin: 0;
 		font-size: var(--t-md);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 	.box {
 		display: flex;
@@ -348,7 +348,7 @@
 		display: grid;
 		gap: var(--s-3);
 	}
-	@media (min-width: 34rem) {
+	@media (min-width: 480px) {
 		.pair {
 			grid-template-columns: 1fr 1fr;
 		}

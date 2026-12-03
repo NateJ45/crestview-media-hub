@@ -184,10 +184,10 @@
 	.cols {
 		display: grid;
 		grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-		gap: 16px;
+		gap: var(--s-4);
 		align-items: start;
 	}
-	@media (max-width: 719px) {
+	@media (max-width: 719.98px) {
 		.cols {
 			grid-template-columns: minmax(0, 1fr);
 		}
@@ -256,7 +256,7 @@
 	}
 	.muted {
 		color: var(--ink3);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.fill {
 		align-self: flex-start;
@@ -267,7 +267,7 @@
 		border-radius: var(--r-btn);
 		background: var(--acc);
 		color: var(--sf);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	@media (hover: hover) {
 		.card:hover,

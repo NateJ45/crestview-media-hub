@@ -34,7 +34,7 @@
 	.fader {
 		grid-area: fader;
 	}
-	@media (min-width: 760px) {
+	@media (min-width: 720px) {
 		.try {
 			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
 			grid-template-areas: 'gain fader' 'eq eq';

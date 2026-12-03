@@ -29,7 +29,7 @@
 		border-radius: var(--r-sm);
 		background: var(--sky-soft, var(--panel));
 		color: var(--ink);
-		box-shadow: 0 0 0 1px var(--edge);
+		box-shadow: var(--elev-flat);
 	}
 	p {
 		flex: 1 1 16rem;

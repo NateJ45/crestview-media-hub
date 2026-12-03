@@ -61,7 +61,7 @@
 		box-shadow: var(--e-1);
 		color: var(--ink);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-align: left;
 		cursor: pointer;
 		transition: background-color var(--dur-1) var(--press);
@@ -81,7 +81,7 @@
 		flex: none;
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.chev {
 		flex: none;
@@ -100,7 +100,7 @@
 		display: block;
 	}
 	/* Room for it all: no bar, always open. */
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.bar {
 			display: none;
 		}

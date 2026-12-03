@@ -154,7 +154,7 @@
 		align-items: center;
 		gap: var(--s-1) var(--s-3);
 		min-width: 0;
-		padding: 2px 2px 2px var(--s-3);
+		padding: var(--s-h) var(--s-h) var(--s-h) var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--accbg);
 		color: var(--ink);
@@ -168,16 +168,16 @@
 		min-height: var(--tap);
 		padding: var(--s-1) var(--s-1) var(--s-1) var(--s-4);
 		margin: 0 0 var(--s-2);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 18%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 18%, transparent); /* raw-ok: tinted ring, no token */
 	}
 	.offer.strip::before {
 		content: '';
 		position: absolute;
 		left: 0;
-		top: 10px;
-		bottom: 10px;
+		top: var(--s-2h);
+		bottom: var(--s-2h);
 		width: 3px;
-		border-radius: 0 3px 3px 0;
+		border-radius: 0 var(--r-hair) var(--r-hair) 0;
 		background: var(--acc);
 	}
 	.offer.card-row {

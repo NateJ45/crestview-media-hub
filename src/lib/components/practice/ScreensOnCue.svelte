@@ -123,11 +123,11 @@
 		display: flex;
 		gap: var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.situation :global(svg) {
 		flex-shrink: 0;
-		margin-top: 4px;
+		margin-top: var(--s-1);
 	}
 	.count {
 		font-size: var(--t-sm);
@@ -144,13 +144,13 @@
 	.tag {
 		display: inline-flex;
 		align-items: center;
-		gap: 3px;
-		padding: 0 8px;
-		border-radius: 999px;
+		gap: var(--s-1);
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
 		background: var(--ppbg);
 		color: var(--ink);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	ol {
 		display: grid;
@@ -205,21 +205,21 @@
 		height: 1.75rem;
 		border-radius: 50%;
 		background: var(--sf2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-sm);
 	}
 	.o {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.then {
 		display: inline-flex;
 		align-items: flex-start;
-		gap: 4px;
+		gap: var(--s-1);
 		font-size: var(--t-sm);
 	}
 	.said {
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.row {
 		display: flex;

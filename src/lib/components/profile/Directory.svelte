@@ -345,11 +345,11 @@
 	}
 	.names {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 	}
 	.name {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -365,7 +365,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: flex-end;
-		gap: 4px;
+		gap: var(--s-1);
 	}
 	.go {
 		color: var(--ink3);
@@ -381,7 +381,7 @@
 	}
 	.icons {
 		display: inline-flex;
-		gap: 4px;
+		gap: var(--s-1);
 	}
 	.ji {
 		display: inline-grid;
@@ -408,21 +408,21 @@
 		display: flex;
 		/* One line on wide screens; wraps rather than spills when the fixed column is narrow. */
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: var(--s-1h);
 	}
 	.jchip {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
+		gap: var(--s-1h);
 		min-height: 26px;
-		padding: 0 10px;
+		padding: 0 var(--s-2h);
 		border: 1.5px solid transparent;
 		border-radius: var(--r-pill);
 		background: var(--bg);
 		color: var(--c);
 		font-size: var(--t-xs);
-		font-weight: 650;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		white-space: nowrap;
 	}
 	.jchip.learning {

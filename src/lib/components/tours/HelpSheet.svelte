@@ -98,7 +98,7 @@
 		margin: 0;
 		padding: 0 0 var(--s-2);
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		border-bottom: 1px solid var(--ln);
 	}
 	.row {
@@ -113,7 +113,7 @@
 		background: transparent;
 		color: var(--ink);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
@@ -133,12 +133,12 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 	}
 	small {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 	}
 	.fix {
 		margin: 0;

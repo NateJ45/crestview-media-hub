@@ -66,7 +66,7 @@
 <style>
 	.help {
 		margin: 0;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.acts {

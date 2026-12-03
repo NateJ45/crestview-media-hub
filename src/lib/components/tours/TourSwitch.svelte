@@ -56,7 +56,7 @@
 		min-width: 0;
 	}
 	.name {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.note {
 		color: var(--ink3);
@@ -69,15 +69,15 @@
 		gap: var(--s-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.track {
 		width: 46px;
 		height: 26px;
-		padding: 3px;
+		padding: var(--s-1);
 		border-radius: var(--r-pill);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		transition: background-color var(--dur-2) var(--ease-out);
 	}
 	.knob {
@@ -92,7 +92,7 @@
 	}
 	[aria-checked='true'] .track {
 		background: var(--accbg);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	[aria-checked='true'] .knob {
 		transform: translateX(20px);

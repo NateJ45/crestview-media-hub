@@ -193,8 +193,8 @@
 	}
 	.name {
 		font-size: var(--t-md);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 	}
 	.meta,
 	.notes {
@@ -217,7 +217,7 @@
 		align-items: center;
 		min-height: var(--tap);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--warn);
 	}
 	.acts {

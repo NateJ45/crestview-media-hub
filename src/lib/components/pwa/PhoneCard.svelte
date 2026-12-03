@@ -155,7 +155,7 @@
 	h3 {
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: 560;
+		font-weight: var(--w-semi);
 	}
 	p {
 		margin: 0;

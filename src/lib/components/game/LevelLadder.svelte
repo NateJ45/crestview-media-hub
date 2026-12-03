@@ -52,11 +52,11 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		padding: var(--s-1);
 		border-radius: var(--r-sm);
 		text-align: center;
-		line-height: 1.15;
+		line-height: var(--lh-tight);
 		opacity: 0.7;
 		transition:
 			opacity var(--dur-2) var(--ease-out),
@@ -67,7 +67,8 @@
 	}
 	li.here {
 		background: color-mix(in srgb, var(--h) 12%, var(--sf));
-		box-shadow: inset 0 0 0 2px var(--h);
+		--own-shadow: inset 0 0 0 2px var(--h);
+		box-shadow: var(--own-shadow);
 	}
 	strong {
 		font-size: var(--t-xs);

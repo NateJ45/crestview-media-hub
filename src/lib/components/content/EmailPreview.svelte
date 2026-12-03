@@ -56,7 +56,7 @@
 		margin: 0 auto;
 		border: 1px solid var(--ln2);
 		border-radius: var(--r-sm);
-		background: #ffffff;
+		background: var(--white);
 		transition: opacity var(--dur-2) var(--ease-out);
 	}
 	.dim {

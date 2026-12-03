@@ -17,7 +17,7 @@
 .hl-h {
 	margin: var(--s-5) 0 var(--s-2);
 	font-size: var(--t-base);
-	font-weight: 700;
+	font-weight: var(--w-bold);
 	color: var(--ink);
 }
 .hl-key {
@@ -37,7 +37,7 @@
 .hl-sw {
 	width: 14px;
 	height: 14px;
-	border-radius: 3px;
+	border-radius: var(--r-hair);
 	display: inline-block;
 	flex: none;
 }

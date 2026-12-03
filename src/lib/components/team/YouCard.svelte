@@ -99,12 +99,12 @@
 	.n {
 		display: flex;
 		flex-direction: column;
-		line-height: 1.15;
+		line-height: var(--lh-tight);
 		font-variant-numeric: tabular-nums;
 	}
 	.n strong {
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	small {
 		color: var(--ink3);
@@ -115,7 +115,7 @@
 		flex-direction: column;
 		min-width: 0;
 		flex: 1;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	.t strong,
 	.t small {
@@ -128,7 +128,7 @@
 		width: 5px;
 		align-self: stretch;
 		margin-block: var(--s-1);
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 	}
 	.go {
 		display: flex;

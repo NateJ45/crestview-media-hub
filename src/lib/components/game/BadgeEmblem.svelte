@@ -100,11 +100,11 @@
 		stroke-dasharray: 4 3;
 	}
 	.draw .rim {
-		animation: rim-draw 900ms var(--ease-out) both;
+		animation: rim-draw var(--dur-count) var(--ease-out) both;
 	}
 	.draw .plate,
 	.draw .glyph {
-		animation: emb-in 500ms 450ms var(--ease-out) both;
+		animation: emb-in var(--dur-count) var(--dur-count) var(--ease-out) both;
 	}
 	@keyframes rim-draw {
 		from {

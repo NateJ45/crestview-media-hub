@@ -187,7 +187,7 @@
 	}
 	dd {
 		margin: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.jobs {
 		display: flex;
@@ -205,7 +205,7 @@
 	.lead {
 		margin: 0;
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.tick {
 		width: 88px;

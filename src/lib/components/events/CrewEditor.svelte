@@ -134,7 +134,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		margin: 0;
-		font-size: 1rem;
+		font-size: var(--t-base);
 	}
 	.put-in {
 		display: flex;

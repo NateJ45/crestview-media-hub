@@ -119,15 +119,15 @@
 		align-items: center;
 		gap: var(--s-1);
 		font-size: var(--t-xs);
-		font-weight: 700;
-		letter-spacing: 0.04em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--ink2);
 	}
 	.h {
 		font-size: var(--t-base);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 	}
 	.line {
 		font-size: var(--t-sm);
@@ -139,6 +139,6 @@
 	}
 	.line a {
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

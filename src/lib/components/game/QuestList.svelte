@@ -88,12 +88,12 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	.kind {
 		font-size: var(--t-xs);
-		font-weight: 700;
-		letter-spacing: 0.03em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--h);
 	}
@@ -108,13 +108,13 @@
 		flex-shrink: 0;
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
-		padding: 2px var(--s-2);
+		gap: var(--s-h);
+		padding: var(--s-h) var(--s-2);
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--h) 14%, var(--sf));
 		color: var(--h);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
@@ -154,7 +154,7 @@
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 		font-size: var(--t-sm);
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 	.none {
 		margin: 0;

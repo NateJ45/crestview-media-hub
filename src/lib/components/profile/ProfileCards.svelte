@@ -385,7 +385,7 @@
 	.pv-name {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		overflow-wrap: anywhere;
 	}
 	.pv-sub {
@@ -395,7 +395,7 @@
 	}
 	.pv-line {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		margin: 0;
 		overflow-wrap: anywhere;
 		white-space: pre-line;
@@ -403,7 +403,7 @@
 	.pv-k {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.pv-contact {
 		display: block;
@@ -426,9 +426,9 @@
 		border-radius: var(--r-sm);
 		background: var(--sf);
 	}
-	@media (max-width: 1023px) {
+	@media (max-width: 1023.98px) {
 		.savebar {
-			bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
+			bottom: calc(var(--tabbar-h, var(--s-16)) + env(safe-area-inset-bottom) + var(--s-2));
 		}
 	}
 	.save-note {

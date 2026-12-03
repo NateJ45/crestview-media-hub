@@ -167,7 +167,7 @@
 	.prompt {
 		display: block;
 		margin: var(--s-1) 0 var(--s-3);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-md);
 	}
 	.hint {
@@ -234,7 +234,7 @@
 		background: var(--sf2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 	}
 	.w {

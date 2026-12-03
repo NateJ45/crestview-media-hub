@@ -17,8 +17,8 @@
 	mark {
 		background: var(--warnbg);
 		color: var(--ink);
-		font-weight: 700;
-		border-radius: 3px;
+		font-weight: var(--w-bold);
+		border-radius: var(--r-hair);
 		padding: 0 1px;
 	}
 </style>

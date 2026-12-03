@@ -36,7 +36,7 @@
 	}
 	.pt :global(.opt span) {
 		width: 100%;
-		padding-inline: 6px;
+		padding-inline: var(--s-1h);
 	}
 	@media (min-width: 1024px) {
 		.pt {

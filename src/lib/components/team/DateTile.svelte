@@ -30,8 +30,8 @@
 		border-radius: var(--r-sm);
 		background: var(--sf2);
 		color: var(--ink);
-		box-shadow: inset 0 0 0 1px var(--ln);
-		line-height: 1;
+		box-shadow: var(--ring);
+		line-height: var(--lh-none);
 	}
 	.lg {
 		width: 76px;
@@ -40,22 +40,22 @@
 		background: var(--sf);
 	}
 	.m {
-		font-size: 14px;
-		font-weight: 700;
-		letter-spacing: 0.02em;
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		letter-spacing: normal;
 		color: var(--ink2);
 	}
 	.d {
-		margin-top: 4px;
-		font-size: 24px;
-		font-weight: 700;
+		margin-top: var(--s-1);
+		font-size: var(--t-xl);
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 	}
 	.lg .m {
-		font-size: 16px;
+		font-size: var(--t-base);
 	}
 	.lg .d {
-		font-size: 34px;
+		font-size: var(--t-2xl);
 		font-family: var(--serif);
 	}
 	.tone-sound {

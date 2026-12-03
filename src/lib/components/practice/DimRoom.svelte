@@ -280,6 +280,15 @@
 
 <style>
 	.dim {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--finder-bg: #1b202b;
+		--wall-fill: #6b7a93;
+		--floor-fill: #4d5a70;
+		--figure-fill: #2f3a50;
+		--stuff-fill: #8a7355;
+		--skin-fill: #e0b894;
+		--flame-fill: #ffd37a;
+		--water-fill: #8cc8e8;
 		display: grid;
 		gap: var(--s-3);
 		align-content: start;
@@ -322,45 +331,45 @@
 		height: auto;
 		aspect-ratio: 16 / 9;
 		border-radius: var(--r-lg);
-		background: #1b202b;
+		background: var(--finder-bg);
 		border: 2px solid var(--ln);
 		overflow: hidden;
 	}
 	.wall {
-		fill: #6b7a93;
+		fill: var(--wall-fill);
 	}
 	.floor {
-		fill: #4d5a70;
+		fill: var(--floor-fill);
 	}
 	.figure {
-		fill: #2f3a50;
+		fill: var(--figure-fill);
 	}
 	.stuff {
-		fill: #8a7355;
+		fill: var(--stuff-fill);
 	}
 	.skin {
-		fill: #e0b894;
+		fill: var(--skin-fill);
 	}
 	.arm {
-		stroke: #2f3a50;
+		stroke: var(--figure-fill);
 		stroke-width: 4;
 		stroke-linecap: round;
 		fill: none;
 	}
 	.flame {
-		fill: #ffd37a;
+		fill: var(--flame-fill);
 	}
 	.water {
-		fill: #8cc8e8;
+		fill: var(--water-fill);
 	}
 	.pour {
-		stroke: #8cc8e8;
+		stroke: var(--water-fill);
 		stroke-width: 2;
 		stroke-linecap: round;
 		fill: none;
 	}
 	.mark {
-		stroke: #fff;
+		stroke: var(--white);
 		stroke-width: 1.2;
 		fill: none;
 		opacity: 0.8;
@@ -390,7 +399,7 @@
 	.val {
 		display: grid;
 		justify-items: center;
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 	.val small {
 		font-size: var(--t-sm);
@@ -431,7 +440,7 @@
 		gap: var(--s-2);
 	}
 	.line {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.row {
 		display: flex;
@@ -439,7 +448,7 @@
 		min-height: var(--btn-h);
 		align-items: center;
 	}
-	@media (min-width: 48rem) {
+	@media (min-width: 720px) {
 		.dim {
 			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 			column-gap: var(--s-4);

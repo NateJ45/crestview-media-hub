@@ -178,11 +178,11 @@
 	.sw {
 		width: 14px;
 		height: 14px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 	}
 	.sw.ahead {
 		background: repeating-linear-gradient(135deg, var(--ink3) 0 2px, transparent 2px 5px);
-		box-shadow: inset 0 0 0 1px var(--ink3);
+		box-shadow: inset 0 0 0 1px var(--ink3); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
 	}
 	.pace {
 		display: flex;
@@ -196,7 +196,7 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	.lvl small {
 		color: var(--ink2);

@@ -123,7 +123,7 @@
 		margin: 0;
 		border: 0;
 		overflow: visible;
-		z-index: 40;
+		z-index: var(--z-overlay);
 		display: flex;
 		align-items: flex-start;
 		gap: var(--s-2);
@@ -133,9 +133,7 @@
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		color: var(--ink);
-		box-shadow:
-			inset 0 0 0 2px var(--acc),
-			var(--e-3);
+		box-shadow: var(--ring-acc), var(--e-3);
 		font-size: var(--t-sm);
 		visibility: hidden;
 	}
@@ -175,31 +173,31 @@
 		transform: rotate(45deg);
 	}
 	.tip[data-side='bottom']::before {
-		top: -4px;
-		left: clamp(12px, calc(var(--point) - 5px), calc(100% - 22px));
+		top: calc(var(--s-1) * -1);
+		left: clamp(var(--s-3), calc(var(--point) - var(--s-1h)), calc(100% - var(--s-6)));
 	}
 	.tip[data-side='top']::before {
-		bottom: -4px;
-		left: clamp(12px, calc(var(--point) - 5px), calc(100% - 22px));
+		bottom: calc(var(--s-1) * -1);
+		left: clamp(var(--s-3), calc(var(--point) - var(--s-1h)), calc(100% - var(--s-6)));
 	}
 	.tip[data-side='right']::before {
-		left: -4px;
-		top: clamp(10px, calc(var(--point) - 5px), calc(100% - 20px));
+		left: calc(var(--s-1) * -1);
+		top: clamp(var(--s-2h), calc(var(--point) - var(--s-1h)), calc(100% - var(--s-5)));
 	}
 	.tip[data-side='left']::before {
-		right: -4px;
-		top: clamp(10px, calc(var(--point) - 5px), calc(100% - 20px));
+		right: calc(var(--s-1) * -1);
+		top: clamp(var(--s-2h), calc(var(--point) - var(--s-1h)), calc(100% - var(--s-5)));
 	}
 	.ic {
 		display: inline-flex;
 		flex: none;
-		margin-top: 7px;
+		margin-top: var(--s-2);
 		color: var(--acc);
 	}
 	p {
 		margin: 0;
-		padding-block: 6px;
-		line-height: 1.4;
+		padding-block: var(--s-1h);
+		line-height: var(--lh-body);
 	}
 	strong {
 		display: block;

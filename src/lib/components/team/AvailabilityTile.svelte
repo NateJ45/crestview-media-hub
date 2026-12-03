@@ -161,13 +161,13 @@
 	}
 	.date small {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 		text-transform: uppercase;
 	}
 	.date strong {
 		font-size: var(--t-xl);
-		line-height: 1;
+		line-height: var(--lh-none);
 	}
 	.what {
 		display: flex;
@@ -185,7 +185,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-1);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.what a {
 		position: relative;

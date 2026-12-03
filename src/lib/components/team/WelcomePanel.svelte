@@ -219,10 +219,10 @@
 		width: 28px;
 		height: 28px;
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 2px var(--ln);
+		box-shadow: var(--ring-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		transition:
 			background var(--dur-2) var(--ease-out),
 			color var(--dur-2) var(--ease-out);
@@ -234,12 +234,12 @@
 	}
 	.t {
 		display: grid;
-		gap: 2px;
-		line-height: 1.3;
+		gap: var(--s-h);
+		line-height: var(--lh-snug);
 	}
 	.done .t strong {
 		color: var(--ink2);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	small {
 		color: var(--ink3);

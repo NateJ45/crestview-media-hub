@@ -186,14 +186,14 @@
 <style>
 	.up {
 		display: grid;
-		gap: 16px;
+		gap: var(--s-4);
 	}
 	.pick {
 		display: grid;
-		gap: 6px;
+		gap: var(--s-1h);
 	}
 	.lab {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.pick input {
 		min-height: var(--btn-h-lg);
@@ -208,7 +208,7 @@
 	}
 	.tick {
 		display: flex;
-		gap: 12px;
+		gap: var(--s-3);
 		align-items: flex-start;
 		min-height: 44px;
 		font-size: var(--t-base);
@@ -217,7 +217,7 @@
 	.tick input {
 		width: 24px;
 		height: 24px;
-		margin-top: 2px;
+		margin-top: var(--s-h);
 		flex: none;
 		accent-color: var(--acc);
 	}

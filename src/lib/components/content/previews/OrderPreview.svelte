@@ -90,8 +90,8 @@
 	}
 	.t-title {
 		font-size: var(--t-md);
-		font-weight: 700;
-		line-height: 1.2;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;

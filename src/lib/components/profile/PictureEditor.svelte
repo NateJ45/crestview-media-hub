@@ -335,7 +335,7 @@
 		padding: 0 var(--s-4);
 		border: 1.5px solid var(--ln2);
 		border-radius: var(--r-pill);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		transition:
 			background-color var(--dur-1) var(--ease-out),
@@ -387,7 +387,7 @@
 	legend {
 		padding: 0;
 		margin-bottom: var(--s-2);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.tiles {
 		display: grid;
@@ -398,9 +398,9 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		min-height: var(--tap);
-		padding: var(--s-2) 4px;
+		padding: var(--s-2) var(--s-1);
 		border: 1.5px solid var(--ln);
 		border-radius: var(--r-sm);
 		font-size: var(--t-sm);
@@ -412,14 +412,14 @@
 	.tile:has(:checked) {
 		border-color: var(--acc);
 		background: var(--accbg);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.swatch {
 		display: grid;
 		place-items: center;
 		width: 40px;
 		height: 40px;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 	}
 	.dot {

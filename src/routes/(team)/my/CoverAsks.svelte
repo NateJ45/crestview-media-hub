@@ -161,7 +161,7 @@
 	}
 	.line {
 		font-size: var(--t-base);
-		line-height: 1.7;
+		line-height: var(--lh-read);
 	}
 	.sub {
 		color: var(--ink2);
@@ -175,13 +175,13 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.done.ok {
 		color: var(--ok);
 	}
-	@media (max-width: 559px) {
+	@media (max-width: 639.98px) {
 		.btns {
 			width: 100%;
 			flex-direction: column;

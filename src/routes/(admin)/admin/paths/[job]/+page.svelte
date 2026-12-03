@@ -219,7 +219,7 @@
 <style>
 	.lab {
 		margin: var(--s-3) 0 var(--s-1);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.hist {
 		list-style: none;

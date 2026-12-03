@@ -49,8 +49,8 @@
 		gap: var(--s-2);
 		overflow-x: auto;
 		/* Room for the ring on a selected cell, which would be clipped otherwise. */
-		padding: 3px;
-		margin: -3px;
+		padding: var(--s-1);
+		margin: calc(var(--s-1) * -1);
 		scrollbar-width: none;
 		overscroll-behavior-x: contain;
 		mask-image: linear-gradient(
@@ -78,7 +78,7 @@
 		border: 0;
 		border-radius: var(--r-sm);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1.5px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
 		font: inherit;
 		text-align: left;
@@ -93,11 +93,13 @@
 	}
 	.cell[aria-pressed='true'] {
 		background: var(--jobbg);
-		box-shadow: inset 0 0 0 2.5px var(--jobc);
+		--own-shadow: inset 0 0 0 2.5px var(--jobc);
+		box-shadow: var(--own-shadow);
 	}
 	@media (hover: hover) {
 		.cell:hover {
-			box-shadow: inset 0 0 0 2px var(--jobc);
+			--own-shadow: inset 0 0 0 2px var(--jobc);
+			box-shadow: var(--own-shadow);
 		}
 	}
 	.cell:focus-visible {

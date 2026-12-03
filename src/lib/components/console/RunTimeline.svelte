@@ -84,14 +84,14 @@
 	.bar {
 		position: relative;
 		display: flex;
-		gap: 3px;
+		gap: var(--s-1);
 		height: 14px;
 	}
 	.seg {
 		min-width: 6px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		transition: background-color var(--dur-3) var(--ease-out);
 	}
 	.seg.past,
@@ -105,13 +105,13 @@
 	/* The needle: a thin bright line taller than the bar. */
 	.needle {
 		position: absolute;
-		top: -5px;
-		bottom: -5px;
+		top: calc(var(--s-1h) * -1);
+		bottom: calc(var(--s-1h) * -1);
 		width: 3px;
-		margin-left: -1.5px;
-		border-radius: 2px;
+		margin-left: calc(var(--s-h) * -1);
+		border-radius: var(--r-hair);
 		background: var(--ink);
-		box-shadow: 0 0 0 2px var(--bg);
+		box-shadow: 0 0 0 2px var(--bg); /* raw-ok: cut-out in the page colour, not the card colour */
 		transition: left var(--dur-3) var(--ease-out);
 	}
 	.stages {
@@ -131,7 +131,7 @@
 		border-top: 3px solid var(--ln2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.stages li.past {
 		border-top-color: color-mix(in srgb, var(--c) 55%, transparent);
@@ -149,13 +149,13 @@
 	}
 	.here {
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.words {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.compact {
@@ -180,7 +180,7 @@
 	.compact .at {
 		font-size: var(--t-sm);
 	}
-	@media (max-width: 420px) {
+	@media (max-width: 479.98px) {
 		.compact .stages {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}

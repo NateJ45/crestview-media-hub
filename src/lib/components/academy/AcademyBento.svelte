@@ -168,8 +168,8 @@
 	.title {
 		margin: 0;
 		font-size: var(--t-2xl);
-		font-weight: 700;
-		line-height: 1.15;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 		overflow-wrap: anywhere;
 	}
 	.sub {
@@ -192,7 +192,7 @@
 	.who {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 	}
 	.kick,
@@ -203,15 +203,15 @@
 	}
 	.kick {
 		font-size: var(--t-sm);
-		font-weight: 700;
-		letter-spacing: 0.03em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--ink2);
 	}
 	.name {
 		font-size: var(--t-xl);
-		font-weight: 700;
-		line-height: 1.1;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 	}
 	.xpl {
 		display: flex;
@@ -248,6 +248,6 @@
 	.word {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 	}
 </style>

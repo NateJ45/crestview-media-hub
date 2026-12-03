@@ -128,20 +128,20 @@
 	thead th {
 		border-top: 0;
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink3);
 	}
 	tbody th {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	small {
 		display: block;
 		font-size: var(--t-sm);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		color: var(--ink3);
 	}
 	td strong {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	/* Narrow cards: each job becomes a short block, the column name written before each value. */
 	@container (max-width: 480px) {
@@ -165,7 +165,7 @@
 		}
 		tbody td::before {
 			content: attr(data-label) ': ';
-			font-weight: 600;
+			font-weight: var(--w-semi);
 			color: var(--ink2);
 		}
 	}

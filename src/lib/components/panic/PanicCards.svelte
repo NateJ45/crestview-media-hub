@@ -287,7 +287,7 @@
 	.group {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.sym {
@@ -319,19 +319,19 @@
 	}
 	.sym[aria-current='true'] {
 		background: var(--accbg);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.words {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
 	.t {
 		font-size: var(--t-lg);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 	}
 	.j {
 		font-size: var(--t-sm);
@@ -360,7 +360,7 @@
 	.q {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.pair {
 		display: grid;
@@ -376,14 +376,14 @@
 		border-radius: var(--r-sm);
 		background: var(--accbg);
 		font-size: var(--t-md);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.done :global(svg) {
 		flex: none;
 	}
 	.err {
 		margin: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--bad);
 	}
 	/* Narrow (a phone, a sheet): the list, or one card, never both. */

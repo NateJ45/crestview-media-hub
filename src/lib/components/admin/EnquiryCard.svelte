@@ -43,14 +43,14 @@
 	}
 	.name {
 		min-height: 44px;
-		margin: -8px 0 -8px -4px;
+		margin: calc(var(--s-2) * -1) 0 calc(var(--s-2) * -1) calc(var(--s-1) * -1);
 		padding: 0 var(--s-1);
 		border: 0;
 		background: transparent;
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-align: left;
 		cursor: pointer;
 	}

@@ -137,7 +137,7 @@
 
 <style>
 	/* Phones: the fault list waits at the foot while nothing is open. */
-	@media (max-width: 899px) {
+	@media (max-width: 1023.98px) {
 		.quiet :global(.faults) {
 			order: 10;
 		}
@@ -180,7 +180,7 @@
 		padding: var(--s-3) var(--s-4);
 		border-radius: var(--r-sm);
 		background: var(--warnbg);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.warn :global(svg) {
 		flex: none;
@@ -189,12 +189,12 @@
 	.wrap {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		padding: var(--s-3) var(--card-pad);
 		overflow-wrap: anywhere;
 	}
 	.what {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.when {
 		font-size: var(--t-sm);
