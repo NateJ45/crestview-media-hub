@@ -148,6 +148,24 @@ export const adminTours: Tour[] = [
 		]
 	),
 	tour(
+		'admin-events',
+		'Events',
+		'events.manage',
+		['/admin/events'],
+		[
+			at('page-actions', 'Add an event', 'Any day and time, for one team, with the crew it needs.'),
+			at(
+				'data-table',
+				'Everything off the grid',
+				'Shoots and special services sit here too.',
+				'top'
+			),
+			at(null, 'The crew', 'Crew shows each role and who is on it, with room to put someone in.'),
+			at(null, 'Taking a place', 'The team can take an open place from their Events page.'),
+			at(null, 'No emails', 'Nothing here emails anyone or writes to the rota Sheet.')
+		]
+	),
+	tour(
 		'admin-meetings',
 		'Meetings',
 		'meetings.edit',

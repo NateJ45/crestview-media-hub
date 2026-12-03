@@ -7,6 +7,7 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { claimShoot, createShoot } from './shoots';
+import { assignPlace, saveEvent } from './events';
 import { signToken, verifyToken } from './go-links';
 import {
 	buildFeed,
@@ -139,6 +140,39 @@ describe('the feed', () => {
 		expect(ics).not.toContain('Choir day');
 		expect(ics).not.toContain('Morgan');
 		expect(ics.split('BEGIN:VEVENT').length - 1).toBe(ics.split('END:VEVENT').length - 1);
+	});
+
+	it('adds the events the person holds a place on: own roles, no notes, nobody else', async () => {
+		const made = await saveEvent(
+			db,
+			null,
+			{
+				team: 'av',
+				title: 'Christmas Eve',
+				date: '2026-12-24',
+				start: '18:00',
+				endTime: null,
+				place: 'Sanctuary',
+				notes: 'Morgan brings the spare cable',
+				roles: [
+					{ id: '', name: 'Camera', needs: 2, jobKey: null },
+					{ id: '', name: 'Lights', needs: 1, jobKey: null }
+				]
+			},
+			'Jordan'
+		);
+		if (!made.ok) throw new Error(made.problem);
+		const [camera, lights] = made.event.roles;
+		await assignPlace(db, made.event.id, camera.id, 'Pat', 'Jordan', TODAY);
+		await assignPlace(db, made.event.id, lights.id, 'Morgan', 'Jordan', TODAY);
+		const ics = (await buildFeed(db, 'Pat', TODAY, new Date(NOW)))!;
+		expect(ics).toContain('SUMMARY:Crestview Media: Christmas Eve (Camera)');
+		expect(ics).toContain('DTSTART;TZID=America/New_York:20261224T180000');
+		expect(ics).toContain('DTEND;TZID=America/New_York:20261224T200000');
+		expect(ics).not.toContain('Morgan');
+		expect(ics).not.toContain('Lights');
+		const other = (await buildFeed(db, 'Sam', TODAY, new Date(NOW))) ?? '';
+		expect(other).not.toContain('Christmas Eve');
 	});
 
 	it('is null for a name not on the Roster', async () => {

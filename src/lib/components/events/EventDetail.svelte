@@ -1,0 +1,148 @@
+<script lang="ts">
+	// The sheet body on /my/events: day and time in bold, team and places in words, the notes as
+	// plain lines, then "Crew": each role with who has it (first names) and "I'll do this" on the
+	// roles this person may take, then "I can't now, give it back". A role for someone trained
+	// says so in a calm line, never red. The person is the server's, never a field here.
+	import { enhance } from '$app/forms';
+	import { Badge, Button, Hidden, ListRow } from '#lib/components/ui/index.js';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import {
+		JOB_WORDS,
+		eventTimeWords,
+		isClosed,
+		openWords,
+		placesOpen,
+		type EventJobKey
+	} from '#lib/events.js';
+	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+	import { fmtDay } from '#lib/components/health/dates.js';
+
+	type Role = {
+		id: string;
+		name: string;
+		needs: number;
+		jobKey: EventJobKey | null;
+		places: { who: string; mine: boolean }[];
+	};
+
+	let {
+		event,
+		today,
+		canTake,
+		trained,
+		problem = null
+	}: {
+		event: {
+			id: string;
+			team: TeamId;
+			date: string;
+			start: string;
+			endTime: string | null;
+			place: string;
+			notes: string;
+			status: 'open' | 'archived';
+			roles: Role[];
+		};
+		today: string;
+		canTake: boolean;
+		trained: EventJobKey[];
+		problem?: string | null;
+	} = $props();
+
+	let busy = $state(false);
+	const run = () => {
+		busy = true;
+		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+			await update({ reset: false });
+			busy = false;
+		};
+	};
+	const closed = $derived(isClosed(event, today));
+	const mine = $derived(event.roles.filter((r) => r.places.some((p) => p.mine)));
+	const mayTake = (r: Role) =>
+		canTake &&
+		!closed &&
+		!mine.length &&
+		r.places.length < r.needs &&
+		(!r.jobKey || trained.includes(r.jobKey));
+	const who = (r: Role) =>
+		r.places.map((p) => (p.mine ? `${p.who} (you)` : p.who)).join(', ') || 'Nobody yet';
+	const onlyTrained = $derived(
+		!mine.length && !closed && canTake && placesOpen(event) > 0 && !event.roles.some(mayTake)
+	);
+</script>
+
+<div class="detail stack">
+	<p>
+		<strong>
+			{fmtDay(event.date)}, {eventTimeWords(event)}{event.place ? `. ${event.place}` : ''}
+		</strong>
+	</p>
+	<p class="chips">
+		<Badge>{TEAM_LABELS[event.team]}</Badge>
+		<Badge>{closed ? 'Over' : openWords(event)}</Badge>
+	</p>
+
+	{#if problem}<Notice bad>{problem}</Notice>{/if}
+	{#if event.notes}<p class="notes">{event.notes}</p>{/if}
+
+	<h3>Crew</h3>
+	{#if event.roles.length}
+		<ul class="ui-list">
+			{#each event.roles as r (r.id)}
+				<ListRow
+					title={`${r.name}${r.needs > 1 ? ` (${r.places.length} of ${r.needs})` : ''}`}
+					meta={who(r)}
+				>
+					{#snippet status()}
+						{#if r.jobKey}<Badge>{JOB_WORDS[r.jobKey]} trained</Badge>{/if}
+					{/snippet}
+					{#snippet trailing()}
+						{#if mayTake(r)}
+							<form method="POST" action="?/take&id={event.id}" use:enhance={run}>
+								<Hidden fields={{ role: r.id }} />
+								<Button type="submit" size="sm" disabled={busy} aria-label="I'll do {r.name}">
+									I'll do this
+								</Button>
+							</form>
+						{/if}
+					{/snippet}
+				</ListRow>
+			{/each}
+		</ul>
+	{:else}
+		<p class="quiet">The crew is still being worked out.</p>
+	{/if}
+
+	{#if mine.length && !closed}
+		<form method="POST" action="?/giveBack&id={event.id}" use:enhance={run}>
+			<Button type="submit" variant="quiet" disabled={busy}>I can't now, give it back</Button>
+		</form>
+	{:else if onlyTrained}
+		<p class="quiet">
+			The open places are for someone trained in that job. Ask your lead if you would like to learn
+			it.
+		</p>
+	{/if}
+</div>
+
+<style>
+	.detail h3 {
+		margin: 0;
+		font-size: 1rem;
+	}
+	.detail p {
+		margin: 0;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.notes {
+		white-space: pre-line;
+	}
+	.quiet {
+		color: var(--ink2);
+	}
+</style>

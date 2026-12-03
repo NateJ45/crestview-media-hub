@@ -130,6 +130,7 @@ export const SEMANTICS = {
 	'first-sunday': s('flag', 'orange', 'First Sunday'),
 	feedback: s('mail', 'indigo', 'Feedback'),
 	meetings: s('clock', 'blue', 'Meetings'),
+	events: s('calendar', 'indigo', 'Events'),
 	faults: s('alert', 'orange', 'Faults'),
 	'help-cards': s('question', 'orange', 'Help cards'),
 	// The document library (README "Document library"): the section, then one per kind.
@@ -317,6 +318,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/for-you': 'for-you',
 	'/my/news': 'news',
 	'/my/shoots': 'shoots',
+	'/my/events': 'events',
 	'/my/social': 'social',
 	'/my/social/formats': 'social-formats',
 	'/my/social/playbook': 'social-playbook',
@@ -345,6 +347,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/away': 'schedule',
 	'/admin/worship': 'worship-docs',
 	'/admin/shoots': 'shoots',
+	'/admin/events': 'events',
 	'/admin/people': 'people',
 	'/admin/roster': 'roster',
 	'/admin/enquiries': 'enquiries',
