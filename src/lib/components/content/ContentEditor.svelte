@@ -23,6 +23,7 @@
 		menu = [],
 		focus = false,
 		bar,
+		measure,
 		children
 	}: {
 		title: string;
@@ -37,6 +38,9 @@
 		/** The one action bar (EditorBar props). When given, the header carries only the title and
 		 *  the back link and the bar sits right under it; `status`, `primary` and `menu` are unused. */
 		bar?: BarProps;
+		/** The form's centred measure ("960px" for a wide FormLayout) when nothing sits beside it, so
+		 *  the header lines up with it (app.css "head-col"). Leave out for a frame with a preview. */
+		measure?: string;
 		children: Snippet;
 	} = $props();
 
@@ -77,16 +81,27 @@
 	<div class="page-wrap body" style:--editor-top="{topH}px">{@render children()}</div>
 {:else}
 	{#if bar}
-		<PageHeader {title} {back} />
-		<EditorBar {...bar} />
+		<div class={measure ? 'head-col' : 'head-plain'} style:--head-m={measure}>
+			<PageHeader {title} {back} />
+		</div>
+		<!-- Adds no box (the bar stays sticky); passes the measure so its contents line up. -->
+		<div class="head-plain" style:--bar-m={measure} style:--bar-pad={measure ? '0px' : undefined}>
+			<EditorBar {...bar} />
+		</div>
 	{:else}
-		<PageHeader {title} {back} {status} actions={acts} />
+		<div class={measure ? 'head-col' : 'head-plain'} style:--head-m={measure}>
+			<PageHeader {title} {back} {status} actions={acts} />
+		</div>
 		<p class="visually-hidden" aria-live="polite">{status ?? ''}</p>
 	{/if}
 	{@render children()}
 {/if}
 
 <style>
+	/* No measure: the wrapper adds no box, so the header is laid out as before. */
+	.head-plain {
+		display: contents;
+	}
 	/* Phones: the title row scrolls away and only the action bar (its own sticky) stays. */
 	.top {
 		display: contents;

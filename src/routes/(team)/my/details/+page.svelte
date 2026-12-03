@@ -121,20 +121,23 @@
 {/snippet}
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="My details"
-		lede="Your profile for the team, and when you can serve. The coordinators plan from your wishes and away days."
-		status={awayCount ? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}` : undefined}
-	>
-		{#snippet tabs()}
-			<Tabs
-				items={viewTabs}
-				current={availability ? '/my/details?view=availability' : '/my/details'}
-				label="My details"
-				tour="details-tabs"
-			/>
-		{/snippet}
-	</PageHeader>
+	<!-- The header lines up with the profile form (Availability fills the width). -->
+	<div class={availability ? undefined : 'head-col by-profile'} style:--head-m="46rem">
+		<PageHeader
+			title="My details"
+			lede="Your profile for the team, and when you can serve. The coordinators plan from your wishes and away days."
+			status={awayCount ? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}` : undefined}
+		>
+			{#snippet tabs()}
+				<Tabs
+					items={viewTabs}
+					current={availability ? '/my/details?view=availability' : '/my/details'}
+					label="My details"
+					tour="details-tabs"
+				/>
+			{/snippet}
+		</PageHeader>
+	</div>
 
 	{#if !availability}
 		{#if data.profile}

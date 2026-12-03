@@ -528,6 +528,80 @@ export function morphsTo(fromPath: string, href: URL | null, origin: string): bo
 	return to !== fromPath && publicVt(fromPath, to) === 'frame';
 }
 
+/* ---------------------------------------------------------------------------------------------
+ * Card opens into its page (DESIGN.md "Card opens into its page"). In the signed-in areas a
+ * tapped card in a `[data-vt-cards]` list (or a `[data-vt-card]`) grows into the next page's
+ * header (`[data-vt-detail]`), and going back shrinks the header into the same card. One name,
+ * `hub-card`, set only for one transition (the root layout), so it is never on a page twice.
+ * ------------------------------------------------------------------------------------------- */
+
+/** The one shared-element name a card and the header it opens into carry for one transition. */
+export const CARD_VT = 'hub-card';
+
+/** A tap worth growing into the next page: a link to another signed-in page on this site (the
+ *  public pages have their own carry-over, and a same-page change keeps its own transition). */
+export function cardOpens(fromPath: string, href: URL | null, origin: string): boolean {
+	if (!href || href.origin !== origin) return false;
+	const to = href.pathname.replace(/\/+$/, '') || '/';
+	if (to === fromPath) return false;
+	return !isPublicPath(fromPath) && !isPublicPath(to);
+}
+
+/** The card a tapped link belongs to: a `[data-vt-card]`, else its row or card inside a
+ *  `[data-vt-cards]` list. Null for any other link. */
+export function cardOf(link: Element): HTMLElement | null {
+	const own = link.closest<HTMLElement>('[data-vt-card]');
+	if (own) return own;
+	const list = link.closest('[data-vt-cards]');
+	if (!list) return null;
+	const card = link.closest<HTMLElement>('li, tr, article');
+	return card && list.contains(card) ? card : null;
+}
+
+/**
+ * Open (or close) something on the same page out of the element that asked for it, as one View
+ * Transition: `from` and the opened thing (`to()`, read after the change) share `hub-card`
+ * for that transition only, and the page under it stays put (`data-nav="morph"`, app.css).
+ * Used by `Sheet` (`from`). Without the API, or under reduced motion, it just runs the change.
+ */
+export function morphOpen(
+	from: HTMLElement | null | undefined,
+	change: () => void | Promise<void>,
+	to: () => HTMLElement | null | undefined,
+	closing = false
+): Promise<void> {
+	const doc = typeof document === 'undefined' ? null : document;
+	const startEl = closing ? to() : from;
+	if (!doc?.startViewTransition || prefersReducedMotion() || !startEl?.isConnected) {
+		return Promise.resolve(change()).then(() => {});
+	}
+	const root = doc.documentElement;
+	root.dataset.nav = 'morph';
+	const named: HTMLElement[] = [];
+	const name = (el: HTMLElement | null | undefined) => {
+		if (!el) return;
+		el.style.viewTransitionName = CARD_VT;
+		named.push(el);
+	};
+	const clear = () => {
+		for (const el of named) el.style.viewTransitionName = '';
+		named.length = 0;
+	};
+	name(startEl);
+	const vt = doc.startViewTransition(async () => {
+		clear();
+		await change();
+		const end = closing ? from : to();
+		if (end?.isConnected) name(end);
+	});
+	return vt.finished
+		.catch(() => {})
+		.finally(() => {
+			clear();
+			if (root.dataset.nav === 'morph') delete root.dataset.nav;
+		});
+}
+
 /**
  * Dashboards that build in on the first visit of a session (DESIGN.md "Dashboards build in"):
  * the headed cards rise in turn, lines draw, bars grow, rings fill and numbers count. app.html

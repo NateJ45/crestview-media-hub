@@ -121,6 +121,7 @@
 <svelte:window onbeforeunload={guard.onUnload} />
 
 <ContentEditor
+	measure="960px"
 	title={saved.title || 'Meeting'}
 	back={{ href: '/admin/meetings', label: 'All meetings' }}
 	bar={{
