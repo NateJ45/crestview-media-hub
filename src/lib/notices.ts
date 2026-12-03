@@ -9,6 +9,10 @@ export type ForYouKind =
 	| 'sunday'
 	| 'service'
 	| 'shoot'
+	// The events rota: a new event on your team with a place open, or a place a lead gave you.
+	| 'event'
+	// Managers (events.manage): an event of theirs in the next two weeks still short of crew.
+	| 'event-crew'
 	| 'checkin'
 	| 'training'
 	| 'news'
@@ -101,6 +105,9 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	sunday: meta('schedule', 'heads', 'calendar', 'pp', 'Change', true),
 	service: meta('schedule', 'fyi', 'plus', 'pp', 'New Sundays'),
 	shoot: meta('requests', 'heads', 'camera', 'photo', 'Shoot'),
+	event: meta('schedule', 'heads', 'calendar', 'acc', 'Event'),
+	// Not a coordinator mark: team leads manage events too. In the hub only, never pushed.
+	'event-crew': meta('requests', 'heads', 'team', 'warn', 'Event crew'),
 	checkin: meta('requests', 'answer', 'edit', 'cam', 'Check-in', true),
 	training: meta('requests', 'answer', 'route', 'cam', 'Training form', true),
 	news: meta('updates', 'heads', 'mail', 'sound', 'News'),

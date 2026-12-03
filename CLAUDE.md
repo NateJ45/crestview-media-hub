@@ -151,6 +151,7 @@ build made before merging `main` would roll back other people's work.
 
 - README "Events rota", DESIGN.md "Events rota". `events`, `event_roles`, `event_assignments` (migration 0128) are app-owned: nothing to the Sheet, the Sunday mirror untouched, nothing emailed or pushed; archive, never delete. Special services stay the Sheet's (shown read only beside events, never copied); the shoot board stays as it is.
 - Who sees and manages is `readableTeams` and `mayManageEvent` (`src/lib/events.ts`), re-checked on the event's team in every load and action; never a role-name compare. The youth roles hold no events capability. Taking a place is the one guarded INSERT in `server/events.ts` (keep it and its race test); the person is always `locals.rota`, a manager's pick an opaque key resolved and checked against the team. First names (or first name and last initial) only; audit rows ids only; the calendar feed carries only the person's own roles, never the notes.
+- Slice 2 (README "Events rota"): For you kinds `event` and `event-crew`, the `events` Needs you row (`eventsForQueue`), search kind `event` (aud `event:<team>` from `readableTeams`; never who holds a place), supervision kind `event` (`crewsBetween`, `minors.read` only, never a block). Worship band members off the rota are `guest:<id>` (`event-guests.ts`), put on by a manager only, Worship events only, never a job role (`guestMayJoin`, enforced in `assignPlace`).
 
 ## Search (rebuilt 2026-11-29)
 

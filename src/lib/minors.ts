@@ -89,9 +89,11 @@ export function namesOf(rota: string, full = '', display = ''): string[] {
 
 export interface SupervisionFlag {
 	date: string;
-	kind: 'booth' | 'pair';
+	kind: 'booth' | 'pair' | 'event';
 	/** The under-18s concerned, and (pairing) the other person. */
 	people: string[];
+	/** An event prompt: the event's id, for the link to its crew. */
+	event?: string;
 	text: string;
 	/** Stable key for lists. */
 	key: string;
@@ -111,6 +113,11 @@ export interface SupervisionInput {
 	services: readonly Pick<Service, 'date' | 'slots' | 'away'>[];
 	/** Planned first Sundays with their buddy. */
 	plans: readonly { date: string; person: string; buddy: string }[];
+	/**
+	 * Events off the Sunday grid (src/lib/server/events.ts) with who holds a place. A worship band
+	 * member off the rota (`guest:` key) is never marked under 18, so counts as the adult there.
+	 */
+	events?: readonly { id: string; title: string; date: string; people: string[] }[];
 	/** How a date is written. */
 	day: (iso: string) => string;
 }
@@ -159,6 +166,23 @@ export function supervisionFlags(q: SupervisionInput): SupervisionFlag[] {
 				a && b
 					? `${q.day(p.date)}, first Sunday: ${p.person} and ${p.buddy} are paired, and both are under 18.`
 					: `${q.day(p.date)}, first Sunday: ${p.person} and ${p.buddy} are paired one to one, one of them under 18.`
+		});
+	}
+	// Events: the same rule as the booth, over the whole crew. Names stay as the rota has them;
+	// the list is for minors.read pages only.
+	for (const e of q.events ?? []) {
+		const there = e.people.filter((n) => n.trim());
+		if (!there.length || !there.every((n) => q.isMinor(n, e.date))) continue;
+		out.push({
+			date: e.date,
+			kind: 'event',
+			people: there,
+			event: e.id,
+			key: `event:${e.id}`,
+			text:
+				there.length === 1
+					? `${q.day(e.date)}, ${e.title}: ${there[0]} is under 18 and is the only one on the crew.`
+					: `${q.day(e.date)}, ${e.title}: everyone on the crew is under 18 (${joined(there)}).`
 		});
 	}
 	return out.sort((x, y) => x.date.localeCompare(y.date) || x.key.localeCompare(y.key));

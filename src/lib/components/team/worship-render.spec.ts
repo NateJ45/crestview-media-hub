@@ -39,6 +39,8 @@ const home = (over: Record<string, unknown> = {}) => ({
 	news: { items: [], total: 0, unread: 0 },
 	guides: [],
 	courses: [],
+	myEvents: [],
+	eventsLink: false,
 	canWriteNews: false,
 	canEditGuides: false,
 	...over
@@ -93,6 +95,32 @@ describe('/worship overview', () => {
 		expect(body).toContain('href="/worship/news#abc"');
 		expect(body).toContain('Choir night');
 		expect(body).toContain('1 new');
+	});
+
+	it('shows the person their own events; off the rota the rows do not link', () => {
+		const ev = {
+			id: 'e1',
+			title: 'Band night',
+			date: '2026-12-12',
+			time: '7:00 pm',
+			place: 'Sanctuary',
+			roles: ['Keys']
+		};
+		const off = render(WorshipHome, {
+			props: { data: home({ myEvents: [ev], eventsLink: false }) } as never
+		}).body;
+		expect(off).toContain('Your events');
+		expect(off).toContain('Band night');
+		expect(off).toContain('Sat, Dec 12, 7:00 pm, Sanctuary. Keys');
+		expect(off).not.toContain('/my/events');
+		expect(off).toContain('ask the worship leader');
+		const on = render(WorshipHome, {
+			props: { data: home({ myEvents: [ev], eventsLink: true }) } as never
+		}).body;
+		expect(on).toContain('href="/my/events?open=e1"');
+		expect(render(WorshipHome, { props: { data: home() } as never }).body).not.toContain(
+			'Your events'
+		);
 	});
 
 	it('says so when nothing is on the rota', () => {

@@ -6,6 +6,9 @@
 	// "Add an event" and "Edit" open one sheet; "Crew" opens another with each role, who is on
 	// it and "Put someone in". Nothing is deleted and nobody is emailed.
 	import { enhance } from '$app/forms';
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import { Button, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
@@ -176,10 +179,19 @@
 		crewId = ev.id;
 		crewOpen = true;
 	}
+	// A link from Needs you, For you or a supervision prompt opens the crew with ?crew=<id>.
+	afterNavigate(() => {
+		const want = page.url.searchParams.get('crew');
+		const ev = want ? data.events.find((e) => e.id === want) : undefined;
+		if (ev) openCrew(ev);
+	});
+
 	const crewProblem = $derived(
 		form && 'message' in form && 'id' in form && form.id === crewId ? String(form.message) : null
 	);
 </script>
+
+<SupervisionCard flags={data.supervision} />
 
 <ContentList
 	{status}

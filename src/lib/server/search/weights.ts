@@ -48,6 +48,7 @@ export const WEIGHTS = {
 		meeting: 0,
 		person: 0,
 		shoot: -1,
+		event: -1,
 		sunday: -2,
 		fault: -4,
 		video: -4,

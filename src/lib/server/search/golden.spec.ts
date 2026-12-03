@@ -56,6 +56,7 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['balcony camera', /^gear:cam001/],
 	['carol rehearsal', /^news:carol-rehearsal/],
 	['christmas market', /^shoot:s1/, 'm'],
+	['craft fair', /^event:e1/, 'm'],
 	['december meeting', /^meeting:december-team/],
 	['booth basics', /^course:booth-basics|lesson:booth-basics/],
 	['setting lapel mics checklist', /checklist:traditional-sound|checklist:.*sound/],

@@ -25,6 +25,7 @@ import {
 import { checkPhone, oneLine } from '#lib/profiles.js';
 import { dayDate } from '#lib/team.js';
 import { parseCoordinators } from './access.js';
+import { crewsBetween } from './events.js';
 import { addDays, audit, getMeta, listPeople, servicesInRange, todayIso } from './db.js';
 
 /** How far ahead the supervision prompts look. */
@@ -430,8 +431,9 @@ export async function supervisionFor(
 	const minors = await minorsNow(db, today);
 	if (!minors.size) return [];
 	const to = addDays(today, SUPERVISION_WEEKS * 7);
-	const [services, plans] = await Promise.all([
+	const [services, events, plans] = await Promise.all([
 		servicesInRange(db, today, to),
+		crewsBetween(db, today, to),
 		db
 			.prepare(
 				`SELECT date, person, buddy FROM shadow_plans
@@ -447,6 +449,7 @@ export async function supervisionFor(
 		},
 		services,
 		plans: plans.results,
+		events,
 		day: dayDate
 	});
 }
