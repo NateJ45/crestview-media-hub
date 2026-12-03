@@ -25,6 +25,8 @@ env:
   # global one), so CI installs this version without saving it. Raise it here on purpose.
   PLAYWRIGHT_VERSION: 1.65.1
   PORT: 4391
+  # The three scripts keep a Playwright trace per browser context here (uploaded on failure).
+  PW_TRACE_DIR: ${{ github.workspace }}/e2e-output/traces
 
 defaults:
   run:
@@ -78,8 +80,8 @@ jobs:
 
       - name: Start the local preview
         run: |
-          mkdir -p e2e-output
-          nohup npx wrangler dev .svelte-kit/cloudflare/_worker.js --port "$PORT" --ip 127.0.0.1 \
+          mkdir -p e2e-output/traces
+          nohup npx wrangler dev .svelte-kit/cloudflare/_worker.js --local --port "$PORT" --ip 127.0.0.1 \
             > e2e-output/wrangler.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fs -o /dev/null "http://127.0.0.1:$PORT/"; then echo "up after ${i}s"; exit 0; fi

@@ -27,6 +27,22 @@ npm run check:realtime   # type-check the sidecar
 npm run db:migrate       # apply D1 migrations (remote)
 ```
 
+## Browser checks (e2e)
+
+Three Playwright scripts drive a local build in fixture mode: `npm run ui:space` (public spacing, DESIGN.md "Spacing system and the spacing audit"), `npm run ui:align` (signed-in alignment, DESIGN.md "Alignment and rhythm") and `node scripts/pwa-check.mjs` (install and offline, "Install and push" below). There is no `@playwright/test` suite and Playwright is not a dependency: the scripts take the project's copy, else the global install.
+
+CI runs all three on every pull request and every push to `main` in `.github/workflows/e2e.yml` (job `e2e`). It is **not** a required check (the ruleset requires only `build` and `test`), and a newer push to the same PR cancels the older run. The job installs `playwright` without saving it (version pinned in the workflow's `PLAYWRIGHT_VERSION`), caches Chromium, builds, writes a `.dev.vars` of random local values with `ADMIN_EMAILS=pat@example.com` (so the placeholder Pat can open `/admin`), applies the migrations to the local D1, starts `wrangler dev --local` (`--local` keeps the AI binding from asking for a Cloudflare token), then runs `dev:session` for Sam and Pat (fixture sync plus cookies), `dev:seed` and the three checks. On a failure it uploads `e2e-report`: each check's output, the `wrangler dev` log and a Playwright trace per browser context (`PW_TRACE_DIR`; open one with `npx playwright show-trace <zip>`). Nothing in it touches Cloudflare, the Sheet or a real person.
+
+To run them yourself, after "Signed-in local dev" below (a server on your own port and two cookies):
+
+```sh
+npm run ui:space -- --url http://127.0.0.1:4391
+npm run ui:align -- --url http://127.0.0.1:4391 --coord <Pat's cookie> --volunteer <Sam's cookie>
+node scripts/pwa-check.mjs --url http://127.0.0.1:4391 --first <cookie> --second <cookie>   # signs the first out: fresh cookies each run
+```
+
+Set `PW_TRACE_DIR=<folder>` to keep traces locally too. `ui:space` measures gaps and sizes in layout pixels, so a reveal still settling at 96% scale is not read as a 7px gap.
+
 ## Layout
 
 - `src/app.css`: design tokens (light default, deep navy dark mode); `src/lib/components/ui/`: the shared component kit. Both are specified in `docs/DESIGN.md`.

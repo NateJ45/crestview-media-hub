@@ -13,6 +13,9 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
 
+// PW_TRACE_DIR=<folder>: keep a Playwright trace per browser context there (CI uploads it on failure).
+const traceDir = process.env.PW_TRACE_DIR;
+
 function playwright() {
 	try {
 		return createRequire(import.meta.url)('playwright');
@@ -209,6 +212,7 @@ for (const width of [1280, 375]) {
 			reducedMotion: 'reduce'
 		});
 		await ctx.addCookies([{ name: 'better-auth.session_token', value: cookies[role], url: base }]);
+		if (traceDir) await ctx.tracing.start({ screenshots: true, snapshots: true });
 		const page = await ctx.newPage();
 		for (const route of routes) {
 			if (only.length && !only.some((o) => route.startsWith(o))) continue;
@@ -224,6 +228,7 @@ for (const width of [1280, 375]) {
 				console.log(`${width} ${role} ${route}: ${problem}`);
 			}
 		}
+		if (traceDir) await ctx.tracing.stop({ path: join(traceDir, `ui-align-${width}-${role}.zip`) });
 		await ctx.close();
 	}
 }
