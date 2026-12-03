@@ -601,8 +601,13 @@
 	}
 	.blk {
 		display: grid;
-		gap: var(--s-2);
-		padding: var(--s-3) 0;
+		gap: var(--s-3);
+		padding: var(--s-5) 0;
+	}
+	/* PageAside shows a beside-only block with `display: revert`, so it is a plain block, not a grid,
+	   and the gap above never applies: space its children the same way here. */
+	.blk.pa-beside-only > :global(* + *) {
+		margin-top: var(--s-3);
 	}
 	.blk + .blk {
 		border-top: 1px solid var(--ln);
@@ -621,7 +626,7 @@
 	}
 	.foot {
 		margin: 0;
-		padding-top: var(--s-3);
+		padding-top: var(--s-4);
 		border-top: 1px solid var(--ln);
 		color: var(--ink3);
 		font-size: var(--t-sm);
