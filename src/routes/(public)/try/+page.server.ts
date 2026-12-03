@@ -88,6 +88,10 @@ export const actions: Actions = {
 					' after any service.'
 			});
 		}
-		redirect(303, '/try/thanks');
+		// The thank-you repeats the choice (job key and Sunday: neither is personal data). Both were
+		// checked above, so the page can trust them only as far as it checks them again itself.
+		const asked = new URLSearchParams({ job: checked.value.job });
+		if (checked.value.sunday) asked.set('sunday', checked.value.sunday);
+		redirect(303, `/try/thanks?${asked}`);
 	}
 };

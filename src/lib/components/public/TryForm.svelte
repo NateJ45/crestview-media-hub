@@ -4,7 +4,9 @@
 	// "website" field is a trap for bots; people never see or reach it. With scripts the post
 	// goes through busyEnhance: the button spins and a second tap is dropped. The Turnstile check
 	// (README "Bot check (Turnstile)") rides inside it; with scripts off the server refuses the
-	// post calmly while the check is on.
+	// post calmly while the check is on. In the Try sheet on a phone (`dock`) the Send button
+	// is drawn by the sheet's footer instead (`form="<idPrefix>-form"`), so it never scrolls away;
+	// `onbusy` keeps that button's spinner in step.
 	import Icon from '#lib/components/Icon.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Field from '#lib/components/ui/Field.svelte';
@@ -14,6 +16,7 @@
 	import type { ActionResult } from '$app/forms';
 	import { jobIcon } from '#lib/content/jobs.js';
 	import type { JobKey } from '#lib/content/hub.js';
+	import { sundayWords, TRY_JOB_NAMES } from '#lib/components/site/helpers.js';
 
 	type Choice = 'any' | JobKey;
 
@@ -26,6 +29,8 @@
 		layout = 'card',
 		sunday = null,
 		eagerCheck = false,
+		dock = false,
+		onbusy,
 		onresult
 	}: {
 		values?: { name?: string; contact?: string; job?: string };
@@ -41,18 +46,23 @@
 		sunday?: string | null;
 		/** The /try page: start the bot check on load, not on the first focus. */
 		eagerCheck?: boolean;
-		/** In a dialog: the caller draws the answer itself (no navigation) and hears every result. */
-		onresult?: (result: ActionResult) => void;
+		/** The caller draws the Send button itself (the sheet's docked footer): none is drawn here. */
+		dock?: boolean;
+		/** Told while the post or the bot check is running, for a Send button drawn elsewhere. */
+		onbusy?: (on: boolean) => void;
+		/** In a dialog: the caller draws the answer itself (no navigation) and hears every result,
+		 *  with what was asked for (the job key and the picked Sunday, never the name or contact). */
+		onresult?: (result: ActionResult, asked: { job: string; sunday: string | null }) => void;
 	} = $props();
 
 	const choices: { key: Choice; name: string; hint: string }[] = [
-		{ key: 'any', name: 'Not sure yet', hint: 'Come and see what suits you' },
-		{ key: 'sound', name: 'Sound', hint: 'What everyone hears' },
-		{ key: 'pp', name: 'ProPresenter', hint: 'The words on the screens' },
-		{ key: 'stream', name: 'Stream', hint: 'The service, sent home' },
-		{ key: 'cam', name: 'Camera', hint: 'What people at home see' },
-		{ key: 'photo', name: 'Photos', hint: 'Services and events, for socials and print' },
-		{ key: 'video', name: 'Video', hint: 'Filming and cutting short clips' }
+		{ key: 'any', name: TRY_JOB_NAMES.any, hint: 'Come and see what suits you' },
+		{ key: 'sound', name: TRY_JOB_NAMES.sound, hint: 'What everyone hears' },
+		{ key: 'pp', name: TRY_JOB_NAMES.pp, hint: 'The words on the screens' },
+		{ key: 'stream', name: TRY_JOB_NAMES.stream, hint: 'The service, sent home' },
+		{ key: 'cam', name: TRY_JOB_NAMES.cam, hint: 'What people at home see' },
+		{ key: 'photo', name: TRY_JOB_NAMES.photo, hint: 'Services and events, for socials and print' },
+		{ key: 'video', name: TRY_JOB_NAMES.video, hint: 'Filming and cutting short clips' }
 	];
 	const pick = (...keys: Choice[]) => choices.filter((c) => keys.includes(c.key));
 	const groups = [
@@ -76,21 +86,14 @@
 	);
 	// svelte-ignore state_referenced_locally
 	let chosen = $state<string | null>(sunday);
-	const chosenWords = $derived(
-		chosen
-			? new Date(`${chosen}T12:00:00Z`).toLocaleDateString('en-US', {
-					weekday: 'long',
-					month: 'long',
-					day: 'numeric',
-					timeZone: 'UTC'
-				})
-			: ''
-	);
+	const chosenWords = $derived(chosen ? sundayWords(chosen) : '');
+	$effect(() => onbusy?.(sending || checking));
 </script>
 
 <form
 	method="POST"
 	action="/try"
+	id="{idPrefix}-form"
 	class="form"
 	class:closing={layout === 'closing'}
 	novalidate
@@ -102,7 +105,7 @@
 		after: (r) => {
 			// A token is used once: a form still on screen needs a fresh one for another go.
 			check?.reset();
-			onresult?.(r);
+			onresult?.(r, { job: picked, sunday: chosen });
 		}
 	}}
 >
@@ -256,13 +259,15 @@
 
 		<div class="send">
 			<Turnstile bind:this={check} action="signup" eager={eagerCheck} />
-			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
-				Send it
-			</Button>
-			<p class="small">
-				We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
-				come back.
-			</p>
+			{#if !dock}
+				<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
+					Send it
+				</Button>
+				<p class="small">
+					We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
+					come back.
+				</p>
+			{/if}
 		</div>
 	{/if}
 </form>

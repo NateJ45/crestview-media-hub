@@ -328,6 +328,61 @@ describe('public redesign, second schema stage', () => {
 		expect(ok({ ...stack, items: [{ ...item, screen: 'inbox' }] })).toBe(false);
 	});
 
+	it('accepts Where and a line of directions on a stack step', () => {
+		const item = {
+			title: 'On the day',
+			text: 'Sit beside the person doing the job.',
+			meta: '',
+			icon: '',
+			tags: [],
+			photo: null,
+			link: null,
+			time: '{streamTimes}'
+		};
+		const stack = {
+			id: 'sunday',
+			type: 'steps',
+			variant: 'stack',
+			items: [item],
+			asideTitle: '',
+			asideText: '',
+			endText: '',
+			note: '',
+			ask: ''
+		};
+		expect(ok({ ...stack, items: [{ ...item, place: '{rooms}' }] })).toBe(true);
+		expect(ok({ ...stack, items: [{ ...item, place: '{rooms}', find: '' }] })).toBe(true);
+		expect(
+			ok({ ...stack, items: [{ ...item, place: '{rooms}', find: 'Use the side door.' }] })
+		).toBe(true);
+		expect(ok({ ...stack, items: [{ ...item, find: 'x'.repeat(161) }] })).toBe(false);
+		expect(ok({ ...stack, items: [{ ...item, place: 7 }] })).toBe(false);
+	});
+
+	it('fills {rooms} and leaves an unknown token alone', () => {
+		expect(fillTokens('{rooms}', { rooms: 'Room A and Room B' })).toBe('Room A and Room B');
+		expect(fillTokens('{rooms}', { rooms: '' })).toBe('');
+		expect(fillTokens('{room}', { rooms: 'Room A' })).toBe('{room}');
+	});
+
+	it('accepts a "when it happens" label on a hub step, up to 40 characters', () => {
+		const hub = {
+			id: 'path',
+			type: 'hubPreview',
+			variant: 'cards',
+			title: 'A look inside',
+			lede: '',
+			steps: [{ title: 'Watch', text: 'A short lesson.', when: 'At home, any time' }],
+			screens: [],
+			note: ''
+		};
+		expect(ok(hub)).toBe(true);
+		expect(ok({ ...hub, steps: [{ title: 'Watch', text: 'A short lesson.' }] })).toBe(true);
+		expect(
+			ok({ ...hub, steps: [{ title: 'Watch', text: 'A short lesson.', when: 'x'.repeat(41) }] })
+		).toBe(false);
+	});
+
 	it('accepts the hub preview and rejects bad fields', () => {
 		const hub = {
 			id: 'hp',

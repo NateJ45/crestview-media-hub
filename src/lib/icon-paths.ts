@@ -100,7 +100,12 @@ export const EXTRA_ICONS = {
 		'M12 8C11 5 7 4 7 6.5S10 8 12 8s5-1 5-1.5S13 5 12 8'
 	],
 	screen: ['M3 4h18v12H3z', 'M8 20h8M12 16v4', 'M10 7.5v5l4-2.5z'],
-	lectern: ['M4 5l16 2-2 4H6z', 'M12 11v9', 'M8 20h8']
+	lectern: ['M4 5l16 2-2 4H6z', 'M12 11v9', 'M8 20h8'],
+	// A map pin: "Where" on the public Sunday step.
+	pin: [
+		'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z',
+		'M12 7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z'
+	]
 } as const satisfies Record<string, readonly string[]>;
 
 export type ExtraIcon = keyof typeof EXTRA_ICONS;

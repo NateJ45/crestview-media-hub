@@ -6,6 +6,51 @@
 export const TRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
 export type TryJob = (typeof TRY_JOBS)[number];
 
+/** Each choice by name, as the form's tiles and the thank-you receipt say it. */
+export const TRY_JOB_NAMES: Record<TryJob, string> = {
+	any: 'Not sure yet',
+	sound: 'Sound',
+	pp: 'ProPresenter',
+	stream: 'Stream',
+	cam: 'Camera',
+	photo: 'Photos',
+	video: 'Video'
+};
+
+const isSunday = (v: string) => {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+	const d = new Date(`${v}T12:00:00Z`);
+	return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v && d.getUTCDay() === 0;
+};
+
+/** "Sunday, December 13" for a picked Sunday (yyyy-mm-dd). */
+export function sundayWords(iso: string): string {
+	return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
+		weekday: 'long',
+		month: 'long',
+		day: 'numeric',
+		timeZone: 'UTC'
+	});
+}
+
+export type ReceiptRow = { label: string; value: string };
+
+/**
+ * What the visitor asked for, as the thank-you's two rows: the job and the Sunday ("Any Sunday"
+ * when none was picked). Null when the job is not one of the form's choices, so a thank-you
+ * opened with no (or a made-up) choice draws no receipt. Never the visitor's name or contact.
+ */
+export function tryReceipt(
+	job: string | null | undefined,
+	sunday: string | null | undefined
+): ReceiptRow[] | null {
+	if (!job || !(TRY_JOBS as readonly string[]).includes(job)) return null;
+	return [
+		{ label: 'Job', value: TRY_JOB_NAMES[job as TryJob] },
+		{ label: 'Sunday', value: sunday && isSunday(sunday) ? sundayWords(sunday) : 'Any Sunday' }
+	];
+}
+
 export interface ClickLike {
 	button: number;
 	metaKey: boolean;
@@ -29,9 +74,7 @@ export function jobFromHref(href: string | null): TryJob {
 export function sundayFromHref(href: string | null): string | null {
 	if (!href) return null;
 	const q = new URL(href, 'https://hub.invalid').searchParams.get('sunday') ?? '';
-	if (!/^\d{4}-\d{2}-\d{2}$/.test(q)) return null;
-	const d = new Date(`${q}T12:00:00Z`);
-	return !Number.isNaN(d.getTime()) && d.getUTCDay() === 0 ? q : null;
+	return isSunday(q) ? q : null;
 }
 
 /**

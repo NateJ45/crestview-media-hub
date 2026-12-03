@@ -103,6 +103,7 @@ export function homePage(): PageMeta {
 				steps: [
 					{
 						title: 'Watch',
+						when: 'At home, any time',
 						text: 'A short lesson at home, whenever suits you.',
 						points: [
 							'Lessons of a few minutes, one idea each',
@@ -112,6 +113,7 @@ export function homePage(): PageMeta {
 					},
 					{
 						title: 'Shadow',
+						when: 'A few Sundays',
 						text: 'A few Sundays beside someone who knows the job.',
 						points: [
 							'Your path shows what comes next',
@@ -121,6 +123,7 @@ export function homePage(): PageMeta {
 					},
 					{
 						title: 'Run it',
+						when: 'When you are ready',
 						text: 'Your turn, with everything you need on your phone.',
 						points: [
 							'Your job, your time and who is on with you',
@@ -197,6 +200,7 @@ export function homePage(): PageMeta {
 							'Nobody hands you the desk on day one'
 						],
 						time: '{streamTimes}',
+						place: '{rooms}',
 						photo: mediaRef(photos.hero)
 					}),
 					step({

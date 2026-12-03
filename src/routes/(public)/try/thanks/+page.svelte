@@ -5,8 +5,15 @@
 	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
+	import { tryReceipt } from '#lib/components/site/helpers.js';
+	import Receipt from '#lib/components/site/Receipt.svelte';
 
 	const who = $derived(coordinatorList(page.data.coordinators));
+	// What was asked for, from the address the form sent us to (checked again here; with
+	// neither, or anything made up, no receipt is drawn).
+	const receipt = $derived(
+		tryReceipt(page.url.searchParams.get('job'), page.url.searchParams.get('sunday'))
+	);
 </script>
 
 <Seo title="Thank you" noindex />
@@ -15,6 +22,9 @@
 	<section class="done" aria-labelledby="thanks-h">
 		<span class="tick" aria-hidden="true"><Icon name="check" size={36} stroke={2.6} /></span>
 		<h1 id="thanks-h">Thank you, we've got it</h1>
+		{#if receipt}
+			<Receipt rows={receipt} measure />
+		{/if}
 		<p class="lede">
 			{who} will get in touch to find a Sunday that suits you. If Sunday comes first, find one of them
 			after any service and say hello.
