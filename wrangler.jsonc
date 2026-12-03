@@ -10,7 +10,6 @@
 	"upload_source_maps": true,
 	// No Smart Placement: tried 2026-12-03, it sent Ohio requests to Madrid and made pages about
 	// four times slower (docs/PERFORMANCE.md "Smart Placement"). Do not add it back unmeasured.
-	"main": ".svelte-kit/cloudflare/_worker.js",
 	"assets": {
 		"binding": "ASSETS",
 		"directory": ".svelte-kit/cloudflare"

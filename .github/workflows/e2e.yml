@@ -88,7 +88,7 @@ jobs:
       - name: Start the local preview
         run: |
           mkdir -p e2e-output/traces
-          nohup npx wrangler dev .svelte-kit/cloudflare/_worker.js --local --port "$PORT" --ip 127.0.0.1 \
+          nohup npx wrangler dev --local --port "$PORT" --ip 127.0.0.1 \
             > e2e-output/wrangler.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fs -o /dev/null "http://127.0.0.1:$PORT/"; then echo "up after ${i}s"; exit 0; fi

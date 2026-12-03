@@ -293,7 +293,7 @@ Logic lives in `src/lib/server/team-sundays.ts`, `team-ticks.ts` and `team-actio
 
 ```sh
 npm run build
-npx wrangler dev .svelte-kit/cloudflare/_worker.js --port 4391 --ip 127.0.0.1   # a port of its own
+npx wrangler dev --port 4391 --ip 127.0.0.1   # a port of its own
 npm run dev:session -- sam@example.com --url http://127.0.0.1:4391            # migrations, fixture sync, session
 ```
 

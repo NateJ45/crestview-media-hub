@@ -1946,7 +1946,7 @@ Rules:
 - Public form fields are at least 44px tall, and text in a button keeps 12px from its edge.
 - Sticky and staged sections keep their inner layout, but their text edges still follow `--pub-gutter`. Large text (`data-text="large"`) uses the same tokens.
 
-Run it against a local preview (`npm run build`, then `npx wrangler dev .svelte-kit/cloudflare/_worker.js --port 5393` with the three dummy `--var` secrets):
+Run it against a local preview (`npm run build`, then `npx wrangler dev --port 5393` with the three dummy `--var` secrets):
 
 ```sh
 npm run ui:space -- --url http://127.0.0.1:5393 [--only /,/learn] [--json]
