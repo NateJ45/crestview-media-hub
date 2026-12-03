@@ -529,7 +529,8 @@ describe('the screen and the preview', () => {
 		const sam = await previewByEmail(db, 'Sam', 'sam@example.com', 'pat@example.com');
 		expect(sam.ok && sam.preview.views.map((v) => v.id)).toEqual(['team']);
 		const pat = await previewByEmail(db, 'Pat', 'pat@example.com', 'pat@example.com');
-		expect(pat.ok && pat.preview.who).toEqual(['Admin']);
+		// On rota in the AV column: an AV member too (slice 5 of docs/TEAM-AUDIENCES-PLAN.md).
+		expect(pat.ok && pat.preview.who).toEqual(['Admin', 'AV member']);
 		const away = await previewByEmail(db, 'Away', 'away@example.com', 'pat@example.com');
 		expect(away).toEqual({ ok: false, name: 'Away', reason: 'cannot-sign-in' });
 		expect(await previewByEmail(db, 'Nobody', '', undefined)).toEqual({
@@ -540,7 +541,8 @@ describe('the screen and the preview', () => {
 		// A stored Creative row shows in the frame: a member is on Creative, nothing opens beyond it.
 		await addMember(db, admin, { person: 'Sam', team: 'creative', level: 'lead' });
 		const lead2 = await previewByEmail(db, 'Sam', 'sam@example.com', undefined);
-		expect(lead2.ok && lead2.preview.who).toEqual(['Media Team', 'Creative lead']);
+		// Sam is On rota in the AV column, so an AV member as well (slice 5).
+		expect(lead2.ok && lead2.preview.who).toEqual(['Media Team', 'AV member', 'Creative lead']);
 		expect(lead2.ok && lead2.preview.views.map((v) => v.id)).toContain('admin');
 		// Both frames and the home come with it: Creative with no Sundays is the social home.
 		expect(lead2.ok && lead2.preview.home?.persona).toBe('social');

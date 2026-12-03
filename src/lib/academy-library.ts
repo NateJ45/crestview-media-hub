@@ -45,6 +45,8 @@ export interface LibraryItem {
 	level?: string;
 	/** A guide in the Troubleshooting section: the shelf's "Fix it" list, not "Learn". */
 	fix?: boolean;
+	/** A Worship team course: its own shelf, never "For everyone". */
+	worship?: boolean;
 }
 
 /** The guide sections of each job (slugs are permanent; `creative` is Photo and Video). */
@@ -138,6 +140,8 @@ export function libraryItems(input: {
 		summary: string;
 		job: string | null;
 		level?: string;
+		/** The course's team (courseTeam); a worship course gets the Worship shelf. */
+		team?: string;
 		progress: { state: string; passed?: boolean };
 	}[];
 	guides: readonly {
@@ -159,6 +163,7 @@ export function libraryItems(input: {
 		href: `/my/learn/c/${c.slug}`,
 		jobs: isTrainingJob(c.job) ? [c.job] : [],
 		level: c.level,
+		...(c.team === 'worship' ? { worship: true } : {}),
 		state: c.progress.passed ? 'Passed' : (COURSE_STATE[c.progress.state] ?? '')
 	}));
 	const practice: LibraryItem[] = input.practice
@@ -210,10 +215,14 @@ export function libraryItems(input: {
 const FIX_SECTION = 'troubleshooting';
 const LEVEL_ORDER = ['Beginner', 'Intermediate', 'Advanced'];
 
-export type ShelfId = TrainingJob | 'everyone';
+export type ShelfId = TrainingJob | 'everyone' | 'worship';
+/** The teams a shelf can belong to (the "Other teams" split). */
+export type ShelfTeam = 'av' | 'creative' | 'worship';
 export interface Shelf {
 	id: ShelfId;
 	label: string;
+	/** Another team's shelf: drawn under "Other teams", after the person's own (never hidden). */
+	other: boolean;
 	/** Courses, easiest first; practice; guides to learn from; guides that fix things. */
 	courses: LibraryItem[];
 	practice: LibraryItem[];
@@ -236,9 +245,21 @@ export const shelfJobs = (i: Pick<LibraryItem, 'jobs'>): TrainingJob[] =>
  * own jobs come first, then "For everyone", then the other jobs in the usual order. An empty
  * shelf is left out. Pure: the page and the spec share it.
  */
+/** The team a shelf belongs to; "For everyone" belongs to none. */
+export function shelfTeam(id: ShelfId): ShelfTeam | null {
+	if (id === 'everyone') return null;
+	if (id === 'worship') return 'worship';
+	return id === 'photo' || id === 'video' ? 'creative' : 'av';
+}
+
 export function libraryShelves(
 	items: readonly LibraryItem[],
-	mine: readonly TrainingJob[] = []
+	mine: readonly TrainingJob[] = [],
+	/**
+	 * The person's own teams (on the rota; docs/TEAM-AUDIENCES-PLAN.md slice 5). Given and not
+	 * empty: other teams' shelves go last, marked `other`. Left out or empty: no split.
+	 */
+	myTeams: readonly ShelfTeam[] = []
 ): Shelf[] {
 	const rank = (i: LibraryItem) => {
 		const l = LEVEL_ORDER.indexOf(i.level ?? '');
@@ -246,6 +267,8 @@ export function libraryShelves(
 	};
 	const make = (id: ShelfId): Shelf => {
 		const on = items.filter((i) => {
+			if (id === 'worship') return !!i.worship;
+			if (i.worship) return false;
 			const js = shelfJobs(i);
 			return id === 'everyone' ? js.length === 0 : js.includes(id);
 		});
@@ -256,21 +279,34 @@ export function libraryShelves(
 			.map((x) => x.i);
 		return {
 			id,
-			label: id === 'everyone' ? 'For everyone' : TRAINING_INFO[id].job,
+			label:
+				id === 'everyone'
+					? 'For everyone'
+					: id === 'worship'
+						? 'Worship team'
+						: TRAINING_INFO[id].job,
+			other: isOther(id),
 			courses,
 			practice: on.filter((i) => i.kind === 'practice'),
 			learn: on.filter((i) => (i.kind === 'guide' && !i.fix) || i.kind === 'churchfront'),
 			fix: on.filter((i) => i.kind === 'guide' && i.fix),
 			count: on.length,
-			mine: id !== 'everyone' && mine.includes(id)
+			mine: id !== 'everyone' && id !== 'worship' && mine.includes(id)
 		};
 	};
+	function isOther(id: ShelfId): boolean {
+		const t = shelfTeam(id);
+		return myTeams.length > 0 && t !== null && !myTeams.includes(t);
+	}
 	const order: ShelfId[] = [
 		...TRAINING_JOBS.filter((j) => mine.includes(j)),
 		'everyone',
-		...TRAINING_JOBS.filter((j) => !mine.includes(j))
+		...TRAINING_JOBS.filter((j) => !mine.includes(j)),
+		'worship'
 	];
-	return order.map(make).filter((s) => s.count > 0);
+	const shelves = order.map(make).filter((s) => s.count > 0);
+	// Your own teams first, then the others (order kept inside each part).
+	return [...shelves.filter((s) => !s.other), ...shelves.filter((s) => s.other)];
 }
 
 /**

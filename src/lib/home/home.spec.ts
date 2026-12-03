@@ -16,7 +16,14 @@ const team = (t: TeamId, derived: boolean, level: TeamLevel = 'member'): Members
 	derived
 });
 
-const person = (teams: Membership[], roles: AnyRole[] = ['volunteer']): HomePerson => ({
+// An AV member's roles carry av:member (slice 5 of docs/TEAM-AUDIENCES-PLAN.md), as accessFor gives them.
+const person = (
+	teams: Membership[],
+	roles: AnyRole[] = [
+		'volunteer',
+		...(teams.some((t) => t.team === 'av') ? ['av:member' as const] : [])
+	]
+): HomePerson => ({
 	rota: 'Sam Placeholder',
 	roles,
 	teams

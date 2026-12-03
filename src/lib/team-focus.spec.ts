@@ -122,17 +122,17 @@ describe('focusNav with focus on', () => {
 		expect(everything(n)).toEqual(everything(all(av)));
 	});
 
-	it('Creative with Sundays: My Sundays, Shoots, Academy; Gear and This Sunday in Other teams', () => {
+	it('Creative with Sundays: My Sundays, Shoots, Academy; no Gear or This Sunday (AV only, slice 5)', () => {
 		const n = on(photo, { creativeSundays: true });
 		expect(hrefs(n.bar)).toEqual(['/my', '/my/shoots', '/my/learn']);
-		expect(hrefs(n.other)).toEqual(['/my/this-sunday', '/my/gear']);
+		expect(hrefs(n.other)).toEqual([]);
 		expect(sidebar(n)).toContain('/my/social');
 	});
 
 	it('Creative with no Sundays (a social poster): Social, Shoots, Academy', () => {
 		const n = on(poster, { creativeSundays: false });
 		expect(hrefs(n.bar)).toEqual(['/my/social', '/my/shoots', '/my/learn']);
-		expect(hrefs(n.other)).toEqual(['/my/this-sunday', '/my/gear']);
+		expect(hrefs(n.other)).toEqual([]);
 		// My Sundays is still in the sidebar: it is theirs (creative) and never removed.
 		expect(sidebar(n)).toContain('/my');
 	});

@@ -93,10 +93,14 @@ describe('saveReading', () => {
 			ok: false,
 			status: 404
 		});
-		// No guides capability (a Creative member off the rota): guides are not tracked.
+		// No guides capability (a youth creator off the rota): guides are not tracked.
+		expect(
+			await saveReading(db, 'guest:y1', ['youth:member'], { page: g.id, percent: 10, block: 1 })
+		).toEqual({ ok: false, status: 404 });
+		// A Creative member reads the guides since slice 5 of docs/TEAM-AUDIENCES-PLAN.md.
 		expect(
 			await saveReading(db, 'guest:c1', ['creative:member'], { page: g.id, percent: 10, block: 1 })
-		).toEqual({ ok: false, status: 404 });
+		).toMatchObject({ ok: true });
 		await archivePage(db, g.id, 'Sam');
 		expect(await saveReading(db, 'Sam', VOL, { page: g.id, percent: 10, block: 1 })).toEqual({
 			ok: false,

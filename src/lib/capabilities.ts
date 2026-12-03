@@ -108,11 +108,18 @@ export const CAPABILITIES = {
 		'viewer',
 		'worship:member',
 		'worship:lead',
+		'creative:member',
 		'creative:lead'
 	],
 	'guides.edit': ['coordinator', 'admin', 'editor'],
 	'guides.publish': ['coordinator', 'admin', 'editor'],
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
+	/**
+	 * Tick your own Sunday checklists (/my/checklist). AV only: the lists are Sound, ProPresenter,
+	 * Stream and Camera (docs/TEAM-AUDIENCES-PLAN.md slice 5). `av:member` is anyone On rota in the
+	 * Roster's AV column, Trained in an AV job, or on an AV job lately (teamsFor).
+	 */
+	'checklists.use': ['av:member', 'coordinator', 'admin'],
 	'settings.edit': ['coordinator', 'admin', 'editor'],
 	/** The usual order of service (kind order, /admin/content/order): coordinators, editors and the worship leader. */
 	'order.edit': ['coordinator', 'admin', 'editor', 'worship:lead'],
@@ -165,7 +172,17 @@ export const CAPABILITIES = {
 	'worship.guides': ['worship:lead', 'coordinator', 'admin', 'editor'],
 	/** Archive, move or read again a worship document that came in wrong. */
 	'worship.manage': ['coordinator', 'admin'],
-	/** Post, change and archive Team news (/admin/news). */
+	/**
+	 * Post news for the Creative audience only (the Creative lead). Like worship.news: every load
+	 * and action also checks the item's audience (canEditNewsFor in worship-access.ts).
+	 */
+	'creative.news': ['creative:lead', 'coordinator', 'admin', 'editor'],
+	/**
+	 * Open the Team news editor (/admin/news) at all: anyone who may write some news. What they may
+	 * write is news.edit (anything) or their team's audience only (worship.news, creative.news).
+	 */
+	'news.write': ['worship:lead', 'creative:lead', 'coordinator', 'admin', 'editor'],
+	/** Post, change and archive Team news for any audience (/admin/news). */
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	/** Change the words of the short emails and see their send history (/admin/emails). */
 	'emails.edit': ['coordinator', 'admin'],
@@ -234,11 +251,13 @@ export const CAPABILITIES = {
 	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
 	/** Read and sort feedback (/admin/feedback). */
 	'feedback.triage': ['coordinator', 'admin'],
-	// Gear, faults and panic cards (README). Never the worship-only roles.
+	// Gear, faults and panic cards (README). Never the worship-only roles. AV only (slice 5 of
+	// docs/TEAM-AUDIENCES-PLAN.md): the AV team, not the base volunteer, so a Creative-only person
+	// does not get the booth's kit.
 	/** The equipment list and the "Something's wrong" cards (/my/gear, /my/help, /g/<id>). */
-	'gear.read': ['volunteer', 'coordinator', 'admin'],
+	'gear.read': ['av:member', 'coordinator', 'admin'],
 	/** Report a fault on an item or from a help card. */
-	'faults.report': ['volunteer', 'coordinator', 'admin'],
+	'faults.report': ['av:member', 'coordinator', 'admin'],
 	/** Add, change and archive gear, its private notes and stickers (/admin/gear). */
 	'gear.manage': ['coordinator', 'admin'],
 	/** The fault list: who reported what, states and archive (/admin/faults). */
@@ -254,9 +273,10 @@ export const CAPABILITIES = {
 	'search.manage': ['coordinator', 'admin'],
 	/** Turn the search's AI features on or off (they can cost money). */
 	'search.ai': ['admin'],
-	// Live Sunday mode (README). Following is the team and the worship team; only coordinators
-	// and admins call: start, standby, go, back, jump, take over, end, and the show report.
-	'live.follow': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
+	// Live Sunday mode (README). Following is the AV team and the worship team (This Sunday's
+	// boards and the run are the booth's); only coordinators and admins call: start, standby, go,
+	// back, jump, take over, end, and the show report.
+	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
 	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
@@ -265,8 +285,8 @@ export const CAPABILITIES = {
 	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
 	'minors.manage': ['coordinator', 'admin'],
 	// Rota tools (README "Swaps", "Availability", "Draft rota helper").
-	/** Offer one of your own jobs for a swap, and answer a swap asked of you (/my/swap). */
-	'swaps.use': ['volunteer', 'coordinator', 'admin'],
+	/** Offer one of your own AV jobs for a swap, and answer a swap asked of you (/my/swap). */
+	'swaps.use': ['av:member', 'coordinator', 'admin'],
 	/** Approve or turn down an agreed swap: approving writes the Sheet. */
 	'swaps.approve': ['coordinator', 'admin'],
 	/** The draft rota helper's suggestions on /admin/draft (each acceptance is a rota.edit write). */

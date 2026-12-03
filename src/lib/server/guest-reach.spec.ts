@@ -134,11 +134,13 @@ describe('what each team role holds on its own (the whole list, written out)', (
 	// Hand-written so any new power for a team role has to change this table, with Nathan's yes.
 	const COMMON: Capability[] = ['notices.read', 'tours.use'];
 	const TABLE: Record<TeamRole, Capability[]> = {
-		'av:member': [],
+		// The booth's kit (slice 5 of docs/TEAM-AUDIENCES-PLAN.md): moved here from the base volunteer.
+		'av:member': ['checklists.use', 'faults.report', 'gear.read', 'live.follow', 'swaps.use'],
 		'creative:member': [
 			...COMMON,
 			'academy.guest',
 			'courses.creative',
+			'guides.read',
 			'social.read',
 			'shoots.read'
 		],
@@ -149,8 +151,10 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'clips.approve',
 			'content.list',
 			'courses.creative',
+			'creative.news',
 			'events.manage',
 			'guides.read',
+			'news.write',
 			'shoots.manage',
 			'shoots.read',
 			'social.manage',
@@ -183,6 +187,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'events.manage',
 			'guides.read',
 			'live.follow',
+			'news.write',
 			'order.edit',
 			'worship.enter',
 			'worship.guides',
@@ -215,8 +220,14 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'thanks.receive',
 			'swaps.use'
 		];
+		// av:member carries gear and swaps since slice 5 (docs/TEAM-AUDIENCES-PLAN.md), but accessFor
+		// never hands it to a guest (teams.spec.ts "an old AV Training mark never hands AV
+		// capabilities to someone off the rota"), so it still opens nothing to anyone off the rota.
+		const avTeam: Capability[] = ['gear.read', 'swaps.use'];
 		for (const role of TEAM_ROLES)
-			for (const cap of never) expect(can([role], cap), `${role} ${cap}`).toBe(false);
+			for (const cap of never)
+				if (!(role === 'av:member' && avTeam.includes(cap)))
+					expect(can([role], cap), `${role} ${cap}`).toBe(false);
 	});
 
 	it('the old grants that the team roles replace hold the same new rows', () => {

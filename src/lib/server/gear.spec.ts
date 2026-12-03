@@ -232,7 +232,7 @@ describe('panic cards', () => {
 		await addMic();
 		const find = async (roles: Parameters<typeof buildSearchIndex>[1]['roles']) =>
 			(await buildSearchIndex(db, { roles, rota: 'Pat', today: '2026-11-29' })).items;
-		const mine = await find(['volunteer']);
+		const mine = await find(['volunteer', 'av:member']);
 		expect(mine.find((i) => i.key === 'panic:camera-black')?.href).toBe(
 			'/my/help?card=camera-black'
 		);
@@ -245,7 +245,11 @@ describe('panic cards', () => {
 });
 
 describe('guards on the routes', () => {
-	const locals = (role: string | null, roles: string[] = role ? [role] : []) =>
+	// A volunteer here is an AV volunteer: gear and faults are the AV team's (av:member).
+	const locals = (
+		role: string | null,
+		roles: string[] = role === 'volunteer' ? ['volunteer', 'av:member'] : role ? [role] : []
+	) =>
 		({
 			role,
 			roles,
@@ -285,6 +289,9 @@ describe('guards on the routes', () => {
 		expect(isRedirect(inn) && inn.location).toBe('/my/gear/abc234');
 		const worship = await go(locals('guest', ['guest', 'worship']), 'abc234');
 		expect(isHttpError(worship) && worship.status).toBe(403);
+		// A Creative-only volunteer (no AV team) has no gear (docs/TEAM-AUDIENCES-PLAN.md slice 5).
+		const creative = await go(locals('volunteer', ['volunteer', 'creative:member']), 'abc234');
+		expect(isHttpError(creative) && creative.status).toBe(403);
 		const bad = await go(locals('volunteer'), 'nope');
 		expect(isHttpError(bad) && bad.status).toBe(404);
 	});

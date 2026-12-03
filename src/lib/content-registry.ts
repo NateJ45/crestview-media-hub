@@ -184,7 +184,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		hint: 'Short updates that show on My Sundays.',
 		group: 'team',
 		href: '/admin/news',
-		cap: 'worship.news',
+		cap: 'news.write',
 		status: { from: 'documents', kind: 'announcement' }
 	},
 	{

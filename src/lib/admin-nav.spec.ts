@@ -54,7 +54,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/checklists': 'checklists.edit',
 			'/admin/pages': 'pages.edit',
 			'/admin/media': 'media.upload',
-			'/admin/news': 'worship.news',
+			'/admin/news': 'news.write',
 			'/admin/emails': 'emails.edit',
 			'/admin/report': 'report.read',
 			'/admin/search': 'search.manage',

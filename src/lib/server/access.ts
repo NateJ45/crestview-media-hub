@@ -109,15 +109,30 @@ function nameFromEmail(email: string): string {
  * are still live. It goes after the release that carries scripts/teams-migrate.mjs, once the
  * rows are copied into team_members and archived (docs/TEAMS-PLAN.md step 6).
  */
-function teamRolesOf(i: AccessInput, rota: string, grants: readonly GrantRole[]) {
+function teamRolesOf(
+	i: AccessInput,
+	rota: string,
+	grants: readonly GrantRole[],
+	base: Role | null = null
+) {
 	const memberships = teamsFor({
 		rota,
 		stored: [...(i.teamRows ?? []), ...teamRolesFromGrants(grants)],
 		training: i.teamTraining ?? null,
 		services: i.today ? (i.teamServices ?? []) : [],
-		today: i.today ?? ''
+		today: i.today ?? '',
+		avRota: !!i.person && onAvRota(i.person)
 	});
-	return teamRolesFor(memberships, { youthOn: !!i.youthOn });
+	const roles = teamRolesFor(memberships, { youthOn: !!i.youthOn });
+	// The AV capabilities (gear, help cards, checklists, This Sunday, swaps) ride on av:member
+	// since slice 5 of docs/TEAM-AUDIENCES-PLAN.md. Someone off the rota (guest: church staff, an
+	// editor) never had them, so an old AV Training mark must not hand them back: stricter or equal.
+	return base === 'guest' ? roles.filter((r) => r !== 'av:member') : roles;
+}
+
+/** On the AV rota: Roster column C says On rota (the AV meaning of "On rota", whatever else counts). */
+export function onAvRota(person: Pick<Person, 'status'> | null | undefined): boolean {
+	return !!person && person.status.trim().toLowerCase() === 'on rota';
 }
 
 /**
@@ -156,7 +171,7 @@ export function accessFor(i: AccessInput): Access | null {
 		return {
 			name: p.rota,
 			role,
-			roles: rolesOf(role, keep(grants), teamRolesOf(i, p.rota, grants)),
+			roles: rolesOf(role, keep(grants), teamRolesOf(i, p.rota, grants, role)),
 			onRota
 		};
 	}
@@ -167,7 +182,7 @@ export function accessFor(i: AccessInput): Access | null {
 	return {
 		name,
 		role,
-		roles: rolesOf(role, keep(grants), teamRolesOf(i, '', grants)),
+		roles: rolesOf(role, keep(grants), teamRolesOf(i, '', grants, role)),
 		onRota: false
 	};
 }

@@ -28,7 +28,8 @@ const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 export const SOURCE_WORDS: Record<DerivedSource, string> = {
 	training: 'From the Training tab',
-	schedule: 'From the schedule'
+	schedule: 'From the schedule',
+	roster: 'On the AV rota'
 };
 
 export interface TeamChip {

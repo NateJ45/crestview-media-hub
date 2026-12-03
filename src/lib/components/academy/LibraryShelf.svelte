@@ -13,9 +13,12 @@
 	let {
 		shelf,
 		courses,
-		cap
+		cap,
+		otherTeams = false
 	}: {
 		shelf: Shelf;
+		/** The first shelf of a team the person is not on: "Other teams" goes over it (slice 5). */
+		otherTeams?: boolean;
 		/** Course card details by slug. */
 		courses: ReadonlyMap<
 			string,
@@ -31,9 +34,13 @@
 		cap?: number;
 	} = $props();
 
-	const tone = $derived(shelf.id === 'everyone' ? null : (TRAINING_INFO[shelf.id].tone as Tone));
+	const tone = $derived(
+		shelf.id === 'everyone' || shelf.id === 'worship'
+			? null
+			: (TRAINING_INFO[shelf.id].tone as Tone)
+	);
 	const sem = $derived(tone ? `job-${tone}` : 'courses');
-	const job = $derived(shelf.id === 'everyone' ? null : shelf.id);
+	const job = $derived(shelf.id === 'everyone' || shelf.id === 'worship' ? null : shelf.id);
 	const cut = <T,>(list: T[]) => (cap ? list.slice(0, cap) : list);
 	// "All 12" goes to the table of that kind for this job.
 	const more = (n: number, kind: 'guide' | 'practice') =>
@@ -67,6 +74,9 @@
 </script>
 
 <section class="shelf stack" aria-labelledby="shelf-{shelf.id}" data-shelf={shelf.id}>
+	{#if otherTeams}
+		<p class="other-teams" role="heading" aria-level="2">Other teams</p>
+	{/if}
 	<header class="head">
 		<IconTile {sem} />
 		<h2 id="shelf-{shelf.id}">{shelf.label}</h2>
@@ -121,6 +131,13 @@
 </section>
 
 <style>
+	/* Over the shelves of teams the person is not on (docs/TEAM-AUDIENCES-PLAN.md slice 5). */
+	.other-teams {
+		margin: 0;
+		font-size: var(--t-sm);
+		font-weight: 600;
+		color: var(--ink2);
+	}
 	/* Air between shelves (on top of the page's stack gap); a shelf's own rows keep the gutter. */
 	.shelf {
 		scroll-margin-top: var(--s-6);

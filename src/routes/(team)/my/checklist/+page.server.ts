@@ -8,10 +8,13 @@ import { applyTicks, cleanOp, loadChecklist } from '#lib/server/team-ticks.js';
 import { listPages } from '#lib/server/wiki.js';
 import { helpFor } from '#lib/server/help-links.js';
 import { guideForJob } from '#lib/wiki/sections.js';
+import { requireCan } from '#lib/server/guards.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
+	// AV only: the lists are Sound, ProPresenter, Stream and Camera (docs/TEAM-AUDIENCES-PLAN.md slice 5).
+	requireCan(locals, 'checklists.use', url);
 	// A search result for a step links here with ?show=<list>: that list, to read.
 	const show = url.searchParams.get('show');
 	const peek = show
@@ -43,7 +46,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 
 export const actions: Actions = {
 	/** No-script fallback: one tick or untick per post. */
-	tick: async ({ locals, request }) => {
+	tick: async ({ locals, request, url }) => {
+		requireCan(locals, 'checklists.use', url);
 		const f = await request.formData();
 		const op = cleanOp({
 			serviceId: f.get('serviceId'),
