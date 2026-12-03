@@ -61,9 +61,10 @@
 	     right after How the hub looks. One quiet panel per topic, a row per setting. -->
 	<div class="split-wrap">
 		<div class="split">
-			<div class="col">
+			<div class="split-col">
 				<SettingsGroup
 					id="phone"
+					order={1}
 					title="This phone"
 					sem="this-phone"
 					state={phoneState}
@@ -73,7 +74,7 @@
 					<PhoneCard push={data.push} devices={data.pushDevices} shared={data.shared} />
 				</SettingsGroup>
 
-				<SettingsGroup id="look" title="How the hub looks" sem="appearance">
+				<SettingsGroup id="look" order={2} title="How the hub looks" sem="appearance">
 					<SettingRow label="Appearance" hint="Match your device, or choose light or dark.">
 						<ThemeChoice hideLabel />
 					</SettingRow>
@@ -88,6 +89,7 @@
 				{#if focus}
 					<SettingsGroup
 						id="menu-focus"
+						order={3}
 						title="What the menu shows"
 						sem="menu-focus"
 						state={focus.showEverything ? 'Everything' : 'Your teams first'}
@@ -120,6 +122,7 @@
 
 				<SettingsGroup
 					id="calendar"
+					order={5}
 					title="Your calendar"
 					sem="calendar"
 					state={data.links ? undefined : 'Not switched on'}
@@ -139,6 +142,7 @@
 
 				<SettingsGroup
 					id="get-set-up"
+					order={6}
 					title="Get set up"
 					sem="get-set-up"
 					state={data.setupShowing ? 'On My Sundays' : 'Hidden'}
@@ -164,9 +168,10 @@
 					</SettingRow>
 				</SettingsGroup>
 			</div>
-			<div class="col">
+			<div class="split-col">
 				<SettingsGroup
 					id="notifications"
+					order={4}
 					title="Notifications"
 					sem="notices"
 					help="How you hear about each kind of notice."
@@ -179,6 +184,7 @@
 
 				<SettingsGroup
 					id="devices"
+					order={7}
 					title="Signed in on"
 					sem="devices"
 					state={data.devices.length > 1 ? `${data.devices.length} devices` : '1 device'}
@@ -217,6 +223,7 @@
 
 				<SettingsGroup
 					id="tours-group"
+					order={8}
 					title="Tours and tips"
 					sem="tours"
 					state={toursOff ? 'Turned off' : 'Showing'}
@@ -229,47 +236,3 @@
 		</div>
 	</div>
 </div>
-
-<style>
-	/* Each column is a stack; the groups carry their phone order (the gaps match the stack). */
-	.col {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-6);
-		min-width: 0;
-	}
-	/* Below the split: one column, the phone order of the brief (This phone, How the hub looks,
-	   What the menu shows, Notifications, Your calendar, Get set up, Signed in on, Tours). */
-	@container split (max-width: 51.999rem) {
-		.split-wrap :global(.split) {
-			row-gap: var(--s-6);
-		}
-		.col {
-			display: contents;
-		}
-	}
-	.col > :global(#phone) {
-		order: 1;
-	}
-	.col > :global(#look) {
-		order: 2;
-	}
-	.col > :global(#menu-focus) {
-		order: 3;
-	}
-	.col > :global(#notifications) {
-		order: 4;
-	}
-	.col > :global(#calendar) {
-		order: 5;
-	}
-	.col > :global(#get-set-up) {
-		order: 6;
-	}
-	.col > :global(#devices) {
-		order: 7;
-	}
-	.col > :global(#tours-group) {
-		order: 8;
-	}
-</style>

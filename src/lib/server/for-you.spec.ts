@@ -316,7 +316,7 @@ describe('cover, settled (in the hub only)', () => {
 		const mine = items.filter((i) => i.kind === 'covered');
 		expect(mine).toHaveLength(1);
 		expect(mine[0].key).toBe('covered:d1');
-		expect(mine[0].title).toMatch(/Camera on .*Dec.* is covered./);
+		expect(mine[0].title).toMatch(/^Camera.* on .*Dec.* is covered\.$/);
 		expect(mine[0].detail).toBe('Thank you for telling us.');
 		expect(mine[0].priority).toBe('fyi');
 		expect(JSON.stringify(mine)).not.toContain('Riley');
