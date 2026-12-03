@@ -37,6 +37,11 @@ describe('privacy outline', () => {
 		expect(outline('## First\n\nShort.').blocks.some((b) => b.gist)).toBe(false);
 	});
 
+	it('draws no gist for three sentences, however short', () => {
+		expect(outline('One. Two. Three.\n\n## Then\n\nBody.').blocks[0].gist).toBe(undefined);
+		expect(outline('One. Two!\n\n## Then\n\nBody.').blocks[0].gist).toBe(true);
+	});
+
 	it('leaves the code default without a gist (its opening is long) and with contents', () => {
 		const o = outline(DEFAULT_PRIVACY.body);
 		expect(o.blocks.some((b) => b.gist)).toBe(false);
