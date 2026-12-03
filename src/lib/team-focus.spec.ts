@@ -235,6 +235,38 @@ describe('focusNav with focus on', () => {
 		expect(gear?.also).toContain('/my/help');
 	});
 
+	it('a focused guest reads one list: the team first, then Academy, then For you', () => {
+		const lead = on(creativeLeadOff);
+		expect(lead.sections).toHaveLength(1);
+		expect(hrefs(lead.sections[0].items)).toEqual(
+			['/my/social', '/my/shoots', '/my/learn', '/wiki', '/my/for-you'].filter((h) =>
+				sidebar(lead).includes(h)
+			)
+		);
+		const t = on(teen, { youthOn: true });
+		expect(t.sections).toHaveLength(1);
+		expect(hrefs(t.sections[0].items)).toEqual([
+			'/my/social?account=youth',
+			'/my/learn',
+			'/my/for-you'
+		]);
+	});
+
+	it("More lists the areas in their one order and names a second team's rows", () => {
+		const n = on(creativeLeadOff);
+		const areas = n.more.map((i) => NAV_SECTIONS.findIndex((x) => x.id === i.section));
+		expect(areas).toEqual([...areas].sort((x, y) => x - y));
+		const both = on(avCreative, { creativeSundays: true });
+		expect(both.lead).toBeGreaterThan(0);
+		expect(both.leadLabel).toBe('Creative');
+		expect(on(av).leadLabel).toBe('');
+	});
+
+	it('For you is a bar place for a teen, so the count belongs on the bar', () => {
+		expect(hrefs(on(teen, { youthOn: true }).bar)).toContain('/my/for-you');
+		expect(hrefs(on(av).bar)).not.toContain('/my/for-you');
+	});
+
 	it('names the group "Other teams"', () => {
 		expect(OTHER_TEAMS).toBe('Other teams');
 	});

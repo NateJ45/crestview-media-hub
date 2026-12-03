@@ -287,7 +287,11 @@
 				     folded. Open when the current page is one of them. -->
 				<details class="group other" open={otherTeams.some((i) => current(path, i.href))}>
 					<summary class="group-label other-sum">
-						<span>{OTHER_TEAMS}</span>
+						<span class="other-name">
+							{OTHER_TEAMS}<span class="visually-hidden">,</span><span class="other-n">
+								{otherTeams.length}
+							</span>
+						</span>
 						<span class="other-chev" aria-hidden="true"><Icon name="chevron" size={14} /></span>
 					</summary>
 					<ul>
@@ -547,6 +551,15 @@
 	.other-sum:focus-visible {
 		outline: 2px solid var(--side-ink-strong);
 		outline-offset: -2px;
+	}
+	.other-n {
+		margin-left: var(--s-2);
+		padding: 0 7px;
+		border-radius: var(--r-pill);
+		background: var(--side-hover);
+		color: var(--side-ink);
+		font-size: var(--t-xs);
+		font-weight: 700;
 	}
 	.other-chev {
 		display: grid;

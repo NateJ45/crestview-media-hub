@@ -153,6 +153,8 @@
 
 	// Unread 'For you' items (team layout data): on the More button and the For you row.
 	const forYou = $derived(!admin ? Number((page.data as { forYou?: number }).forYou ?? 0) : 0);
+	// The count sits on For you where it is a place in the bar; More shows it only when For you is inside.
+	const moreDot = $derived(forYou > 0 && !bar.some((b) => b.href === '/my/for-you'));
 
 	// The rail's quick action sits in the header from 700px; below that it is the first row here.
 	const rail = $derived((page.data as { rail?: RailData }).rail);
@@ -186,8 +188,16 @@
 				<span class="icon" data-hue={e.hue}>
 					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
 					<Icon name={e.icon} />
+					{#if item.href === '/my/for-you' && forYou > 0}<span class="dot" aria-hidden="true"
+						></span>{/if}
 				</span>
-				<span class="lbl">{item.short ?? item.label}</span>
+				<span class="lbl">
+					{item.short ?? item.label}{#if item.href === '/my/for-you' && forYou > 0}<span
+							class="visually-hidden"
+						>
+							, {forYou} new
+						</span>{/if}
+				</span>
 			</a>
 		{/each}
 		<button
@@ -201,13 +211,13 @@
 			<span class="icon">
 				{#if moreOn}<span class="pill" aria-hidden="true"></span>{/if}
 				<Icon name="menu" />
-				{#if forYou > 0 && !rest.some((r) => r.on) && !otherTeams.some((r) => r.on)}<span
+				{#if moreDot && !rest.some((r) => r.on) && !otherTeams.some((r) => r.on)}<span
 						class="dot"
 						aria-hidden="true"
 					></span>{/if}
 			</span>
 			<span class="lbl">
-				More{#if forYou > 0}<span class="visually-hidden">, {forYou} new for you</span>{/if}
+				More{#if moreDot}<span class="visually-hidden">, {forYou} new for you</span>{/if}
 			</span>
 		</button>
 	</div>
@@ -224,6 +234,9 @@
 		{/if}
 		{#each rest as item, i (item.href)}
 			{@const e = look(item.href, item.icon)}
+			{#if i === 0 && lead > 0 && focus.leadLabel}
+				<li class="area">{focus.leadLabel}</li>
+			{/if}
 			{#if item.section && i >= lead && (i === lead || item.section !== rest[i - 1]?.section)}
 				<li class="area">{areaName(item.section)}</li>
 			{/if}
@@ -237,6 +250,22 @@
 				</a>
 			</li>
 		{/each}
+		{#if otherTeams.length}
+			<li class="area">{OTHER_TEAMS}</li>
+			{#each otherTeams as item (item.href)}
+				{@const e = look(item.href, item.icon)}
+				<li>
+					<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
+						<span class="hi" data-hue={e.hue}>
+							<Icon name={e.icon} size={20} />
+						</span>{item.label}
+					</a>
+				</li>
+			{/each}
+		{/if}
+		{#if rest.length || otherTeams.length}
+			<li class="rule" role="separator"></li>
+		{/if}
 		{#each switches as s (s.href)}
 			<li>
 				<a href={s.href} class="row switch">
@@ -277,21 +306,7 @@
 				<span class="hi" data-hue="cyan"><Icon name="globe" size={20} /></span>Public site
 			</a>
 		</li>
-		{#if otherTeams.length}
-			<li class="rule" role="separator"></li>
-			<li class="area">{OTHER_TEAMS}</li>
-			{#each otherTeams as item (item.href)}
-				{@const e = look(item.href, item.icon)}
-				<li>
-					<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
-						<span class="hi" data-hue={e.hue}>
-							<Icon name={e.icon} size={20} />
-						</span>{item.label}
-					</a>
-				</li>
-			{/each}
-			<li class="rule" role="separator"></li>
-		{/if}
+		<li class="rule" role="separator"></li>
 		<li class="theme-row"><ThemeChoice /></li>
 		<li class="theme-row"><TextSizeChoice /></li>
 		{#if page.data.rota}

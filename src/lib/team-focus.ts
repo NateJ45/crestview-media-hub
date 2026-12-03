@@ -9,7 +9,7 @@
 // workspace is not handled here: it is already team focused and stays as it is.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { guestWorkspace, NAV_SECTIONS, teamWorkspace, type NavItem } from '#lib/team.js';
-import { TEAM_IDS, teamsFor, type TeamId, type TeamsInput } from '#lib/teams.js';
+import { TEAM_IDS, TEAM_LABELS, teamsFor, type TeamId, type TeamsInput } from '#lib/teams.js';
 
 /** The teams that shape the frame. Worship has its own workspace, so it is not one of them. */
 const FRAME_TEAMS = TEAM_IDS.filter((t) => t !== 'worship');
@@ -52,6 +52,8 @@ export interface FocusNav {
 	more: NavItem[];
 	/** How many rows at the top of `more` are a second team's places (drawn without an area heading). */
 	lead: number;
+	/** The team name over those lead rows ("Creative"); empty when there are none. */
+	leadLabel: string;
 	/** Pages the person may open that belong to none of their teams ("Other teams"). */
 	other: NavItem[];
 }
@@ -124,6 +126,7 @@ export function focusNav(input: FocusInput): FocusNav {
 			bar: items.filter((i) => i.bar),
 			more: items.filter((i) => !i.bar),
 			lead: 0,
+			leadLabel: '',
 			other: []
 		};
 	}
@@ -153,6 +156,36 @@ export function focusNav(input: FocusInput): FocusNav {
 	mine.forEach(take);
 
 	const front = pick(later).filter((i) => !bar.includes(i));
-	const more = [...front, ...mine.filter((i) => !bar.includes(i) && !front.includes(i))];
-	return { focused, teams, sections: build(mine), bar, more, lead: front.length, other };
+	const leadLabel = rest
+		.filter((t) => pick(places(t, sundays)).some((i) => front.includes(i)))
+		.map((t) => TEAM_LABELS[t])
+		.join(' and ');
+	// The rest of More keeps the areas in their one order (Schedule, Academy, Team).
+	const areaRank = (i: NavItem) => NAV_SECTIONS.findIndex((s) => s.id === i.section);
+	const remaining = mine
+		.filter((i) => !bar.includes(i) && !front.includes(i))
+		.sort((a, b) => areaRank(a) - areaRank(b));
+	// A focused guest reads one list under one heading: the team's own places first, then the
+	// Academy and guides, then the bell.
+	const guestRank = (i: NavItem) =>
+		i.teams ? 0 : i.href === ACADEMY ? 1 : i.section === 'academy' ? 2 : 3;
+	const sections: FocusSection[] = canTeam
+		? build(mine)
+		: [
+				{
+					id: 'read',
+					label: 'Read',
+					items: [...mine].sort((a, b) => guestRank(a) - guestRank(b))
+				}
+			];
+	return {
+		focused,
+		teams,
+		sections,
+		bar,
+		more: [...front, ...remaining],
+		lead: front.length,
+		leadLabel,
+		other
+	};
 }
