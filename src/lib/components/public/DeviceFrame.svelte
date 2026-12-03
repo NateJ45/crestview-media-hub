@@ -61,4 +61,9 @@
 		user-select: none;
 		-webkit-user-select: none;
 	}
+	/* Container units on .screen itself resolve against the page, not the phone, so the base size
+	   is set again on whatever the screen holds (a screen or a stack of layers). */
+	.screen > :global(*) {
+		font-size: var(--ps-text);
+	}
 </style>

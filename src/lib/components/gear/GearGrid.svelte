@@ -1,15 +1,25 @@
 <script lang="ts">
-	// The volunteers' equipment list: filters by job, room and "Needs attention", then rows
-	// grouped by room (icon, name, job, and a status only when something is wrong: a Working item
-	// says nothing). 56px rows, the first useful item on the first screen (docs/DESIGN.md
-	// "Gear list"). Rows glide to their places when a filter changes.
+	// The volunteers' equipment list (docs/DESIGN.md "Gear list"): filters, then a "Needs a look"
+	// strip for anything not Working or with an open fault, then each room as one short list per
+	// job (Sound, ProPresenter, Camera...) side by side. The job is the heading, so rows carry only
+	// the name, a small kind icon and, when something is wrong, a short word. On a phone the rooms
+	// and their job lists fold; filtering or searching opens everything; the person's taps win.
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 
 	import { Card, EmptyState, FilterBar } from '#lib/components/ui/index.js';
-	import { gearHref, GEAR_JOBS, GEAR_JOB_WORDS, jobWords, type GearItem } from '#lib/gear.js';
+	import {
+		gearHref,
+		GEAR_JOBS,
+		GEAR_JOB_WORDS,
+		jobWords,
+		type GearItem,
+		type GearJob
+	} from '#lib/gear.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
+	import { sem } from '#lib/semantics.js';
 	import Icon from '../Icon.svelte';
+	import GearIcon from './GearIcon.svelte';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
 
@@ -19,9 +29,6 @@
 	let room = $state('');
 	let attention = $state('');
 	let q = $state('');
-	// On a phone the rooms fold (47 items are 2,700px): every room starts folded unless the list is
-	// short (the first room opens with its first eight rows), and a closed room still says how many items need attention. Every room is open while
-	// searching or filtering; the person's own taps win.
 	let phone = $state(false);
 	let toggled = $state<Record<string, boolean>>({});
 	onMount(() => {
@@ -40,7 +47,9 @@
 				(!q.trim() || i.name.toLowerCase().includes(q.trim().toLowerCase()))
 		)
 	);
-	// One section per room, the unplaced items last; items with trouble first inside it.
+	const byName = (a: GearItem, b: GearItem) => a.name.localeCompare(b.name);
+	const JOB_ORDER: (GearJob | '')[] = [...GEAR_JOBS, ''];
+	// One section per room (the unplaced last), and inside it one list per job in the usual order.
 	const groups = $derived.by(() => {
 		const by = new Map<string, GearItem[]>();
 		for (const i of shown) by.set(i.room, [...(by.get(i.room) ?? []), i]);
@@ -48,20 +57,35 @@
 			.sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)))
 			.map(([name, rows]) => ({
 				name: name || 'No room set',
-				rows: [...rows].sort((x, y) => Number(wrong(y)) - Number(wrong(x)))
+				count: rows.length,
+				lists: JOB_ORDER.map((j) => ({
+					job: j,
+					rows: rows.filter((r) => r.job === j).sort(byName)
+				})).filter((l) => l.rows.length)
 			}));
 	});
+	// The strip: everything that needs a look, out of action first. Not while the filter already
+	// shows only those.
+	const needs = $derived(
+		attention
+			? []
+			: shown
+					.filter(wrong)
+					.sort((a, b) => Number(b.state === 'out') - Number(a.state === 'out') || byName(a, b))
+	);
 	const needing = $derived(items.filter(wrong).length);
 	const filtering = $derived(!!(job || room || attention || q.trim()));
-	const isOpen = (g: { name: string; rows: GearItem[] }, gi: number) =>
-		!phone || filtering || (toggled[g.name] ?? (items.length <= 12 || gi === 0));
-	// An open room on a phone shows its first rows; "Show all" opens the rest.
-	const FIRST = 8;
-	let all = $state<Record<string, boolean>>({});
-	const rowsOf = (g: { name: string; rows: GearItem[] }) =>
-		!phone || filtering || all[g.name] || g.rows.length <= FIRST + 2
-			? g.rows
-			: g.rows.slice(0, FIRST);
+	// Desktop: always open. Phone: the first room and its first list start open (everything when
+	// the list is short), the rest fold to a header with a count.
+	const opened = (key: string, first: boolean) =>
+		!phone || filtering || (toggled[key] ?? (items.length <= 12 || first));
+	const remember = (key: string) => (e: Event) => {
+		if (phone && !filtering) toggled[key] = (e.currentTarget as HTMLDetailsElement).open;
+	};
+	// On a desktop a heading is only a heading: a click must not fold it.
+	const keepOpen = (e: MouseEvent) => {
+		if (!phone) e.preventDefault();
+	};
 	const filters = $derived([
 		...(needing
 			? [
@@ -110,6 +134,11 @@
 	]);
 	const quick = () => (prefersReducedMotion() ? 0 : 160);
 	const openWords = (n: number) => `${n} open ${n === 1 ? 'fault' : 'faults'}`;
+	// The short word a row carries in its list; the strip above says it in full.
+	const flagOf = (i: GearItem) =>
+		i.state === 'out' ? 'Out' : i.state === 'watch' ? 'Watch it' : faults[i.id] ? 'Fault' : '';
+	const jobSem = (j: GearJob | '') =>
+		j ? sem(`job-${j}`) : { icon: 'list' as const, label: jobWords('') };
 </script>
 
 <FilterBar
@@ -132,64 +161,97 @@
 		</EmptyState>
 	</Card>
 {:else}
-	{#each groups as g, gi (g.name)}
-		<details
-			class="room"
-			open={isOpen(g, gi)}
-			ontoggle={(e) => {
-				if (phone && !filtering) toggled[g.name] = e.currentTarget.open;
-			}}
-		>
-			<summary>
-				<h2 id="room-{gi}">{g.name} <span class="n">{g.rows.length}</span></h2>
-				{#if g.rows.some(wrong) && !isOpen(g, gi)}
-					<span class="open">{g.rows.filter(wrong).length} need attention</span>
-				{/if}
-				<span class="fold" aria-hidden="true"><Icon name="chevron" size={20} /></span>
-			</summary>
-			<ul class="rows">
-				{#each rowsOf(g) as item, n (item.id)}
-					<li
-						data-tour={gi === 0 && n === 0 ? 'gear-item' : undefined}
-						animate:listFlip
-						in:fade={{ duration: quick() }}
-					>
-						<a class="gc" class:out={item.state === 'out'} href={gearHref(item.id)}>
-							<GearTile kind={item.kind} job={item.job} size={40} />
+	{#if needs.length}
+		<section class="needs" aria-labelledby="gear-needs" transition:fade={{ duration: quick() }}>
+			<h2 id="gear-needs">
+				<span class="warn-icon"><Icon name="alert" size={18} /></span>
+				Needs a look <span class="n">{needs.length}</span>
+			</h2>
+			<ul class="needs-rows">
+				{#each needs as item (item.id)}
+					<li animate:listFlip>
+						<a class="nr" class:out={item.state === 'out'} href={gearHref(item.id)}>
+							<GearTile kind={item.kind} job={item.job} size={36} />
 							<span class="text">
 								<span class="name">{item.name}</span>
-								<span class="meta">{jobWords(item.job)}</span>
+								<span class="meta">{item.room || 'No room set'} · {jobWords(item.job)}</span>
 							</span>
-							{#if wrong(item)}
-								<span class="lamps">
-									{#if item.state !== 'working'}<GearState state={item.state} />{/if}
-									{#if faults[item.id]}<span class="open">{openWords(faults[item.id])}</span>{/if}
-								</span>
-							{/if}
-							<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+							<span class="lamps">
+								{#if item.state !== 'working'}<GearState state={item.state} />{/if}
+								{#if faults[item.id]}<span class="open">{openWords(faults[item.id])}</span>{/if}
+							</span>
 						</a>
 					</li>
 				{/each}
 			</ul>
-			{#if rowsOf(g).length < g.rows.length}
-				<button type="button" class="more" onclick={() => (all[g.name] = true)}>
-					Show all {g.rows.length} in {g.name}
-				</button>
-			{/if}
+		</section>
+	{/if}
+
+	{#each groups as g, gi (g.name)}
+		<details class="room" open={opened(g.name, gi === 0)} ontoggle={remember(g.name)}>
+			<summary onclick={keepOpen}>
+				<h2 id="room-{gi}">{g.name} <span class="n">{g.count}</span></h2>
+				<span class="fold" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+			</summary>
+			<div class="lists">
+				{#each g.lists as l, li (l.job)}
+					{@const s = jobSem(l.job)}
+					{@const key = `${g.name}/${l.job}`}
+					<details
+						class="job"
+						open={opened(key, li === 0)}
+						ontoggle={remember(key)}
+						style:--jc={l.job ? `var(--${l.job})` : 'var(--ink2)'}
+						style:--jbg={l.job ? `var(--${l.job}bg)` : 'var(--sf2)'}
+					>
+						<summary onclick={keepOpen}>
+							<span class="badge"><Icon name={s.icon} size={18} /></span>
+							<h3>{s.label}</h3>
+							<span class="n">{l.rows.length}</span>
+							<span class="fold" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+						</summary>
+						<ul class="rows">
+							{#each l.rows as item, n (item.id)}
+								{@const flag = flagOf(item)}
+								<li
+									data-tour={gi === 0 && li === 0 && n === 0 ? 'gear-item' : undefined}
+									animate:listFlip
+									in:fade={{ duration: quick() }}
+								>
+									<a class="gc" class:out={item.state === 'out'} href={gearHref(item.id)}>
+										<span class="kind"><GearIcon kind={item.kind} size={18} /></span>
+										<span class="name">{item.name}</span>
+										{#if flag}
+											<span class="flag"><Icon name="alert" size={14} />{flag}</span>
+										{/if}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</details>
+				{/each}
+			</div>
 		</details>
 	{/each}
 {/if}
 
 <style>
-	.room h2 {
+	h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-md);
+	}
+	.n {
+		color: var(--ink3);
+		font-weight: 600;
+		font-size: var(--t-sm);
 	}
 	summary {
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
-		min-height: var(--tap);
+		gap: var(--s-2);
 		list-style: none;
 		cursor: default;
 	}
@@ -202,102 +264,57 @@
 		color: var(--ink3);
 		transition: transform var(--dur-2) var(--ease-out);
 	}
-	.room[open] .fold {
+	details[open] > summary .fold {
 		transform: rotate(90deg);
 	}
-	/* Phone: a room is a tappable header with its count. */
-	@media (max-width: 47.99rem) {
-		summary {
-			cursor: pointer;
-		}
-		.fold {
-			display: inline-flex;
-		}
-		.room:not([open]) summary {
-			border-radius: var(--r-lg);
-			background: var(--sf);
-			box-shadow: var(--e-1);
-			padding-inline: var(--s-4);
-		}
+
+	/* Needs a look: a calm strip, amber only on the icon, the edge and the words. */
+	.needs {
+		margin-bottom: var(--s-5);
 	}
-	.more {
-		display: block;
-		width: 100%;
-		min-height: var(--tap);
-		margin-top: var(--s-2);
-		border: 0;
-		border-radius: var(--r-btn);
-		background: var(--sf);
-		box-shadow: var(--e-1);
-		color: var(--acc);
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
+	.warn-icon {
+		display: inline-flex;
+		color: var(--warn);
 	}
-	.room > .rows {
-		margin-top: var(--s-2);
-	}
-	.n {
-		margin-left: var(--s-1);
-		color: var(--ink3);
-		font-weight: 600;
-		font-size: var(--t-sm);
-	}
-	/* Rows fill the width: as many columns as fit, every row 56px tall. */
-	.rows {
+	.needs-rows {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-		gap: 1px;
-		margin: 0;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+		gap: var(--s-2);
+		margin: var(--s-2) 0 0;
 		padding: 0;
 		list-style: none;
-		background: var(--ln);
-		border-radius: var(--r-lg);
-		overflow: hidden;
-		box-shadow: var(--e-1);
 	}
-	li {
+	.needs-rows li {
 		display: flex;
 		min-width: 0;
-		background: var(--sf);
 	}
-	.gc {
+	.nr {
 		flex: 1;
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
 		min-width: 0;
-		min-height: 56px;
+		min-height: var(--row-list);
 		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow:
+			var(--e-1),
+			inset 3px 0 0 var(--warn);
 		color: var(--ink);
 		text-decoration: none;
 		transition: background-color var(--dur-2) var(--press);
 	}
-	.gc.out {
-		box-shadow: inset 4px 0 0 var(--ink);
-	}
-	@media (hover: hover) {
-		.gc:hover {
-			background: var(--sf2);
-		}
-	}
-	.gc:active {
-		background: var(--sf2);
-	}
-	.gc:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: -3px;
+	.nr.out {
+		box-shadow:
+			var(--e-1),
+			inset 4px 0 0 var(--ink);
 	}
 	.text {
 		display: flex;
 		flex-direction: column;
 		flex: 1;
 		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-	.name {
-		font-weight: 650;
-		line-height: 1.25;
 	}
 	.meta {
 		font-size: var(--t-sm);
@@ -314,12 +331,139 @@
 		font-weight: 700;
 		color: var(--warn);
 	}
-	.chev {
+
+	/* A room: its heading, then one list per job, as many side by side as fit. */
+	.room + .room {
+		margin-top: var(--s-5);
+	}
+	.room > summary {
+		min-height: var(--tap);
+	}
+	.lists {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		align-items: start;
+		gap: var(--gutter, var(--s-3));
+		margin-top: var(--s-2);
+	}
+	.job {
+		min-width: 0;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		overflow: hidden;
+	}
+	.job > summary {
+		min-height: var(--row-list);
+		padding: var(--s-2) var(--s-3);
+		border-bottom: 1px solid var(--ln);
+	}
+	.job:not([open]) > summary {
+		border-bottom: 0;
+	}
+	.badge {
 		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: none;
+		width: 2rem;
+		height: 2rem;
+		border-radius: var(--r-md);
+		background: var(--jbg);
+		color: var(--jc);
+	}
+	h3 {
+		margin: 0;
+		font-size: inherit;
+		font-weight: 700;
+	}
+	.rows {
+		margin: 0;
+		padding: var(--s-1) 0;
+		list-style: none;
+	}
+	.rows li {
+		display: flex;
+		min-width: 0;
+	}
+	.gc {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-width: 0;
+		min-height: var(--row-table);
+		padding: var(--s-1) var(--s-3);
+		color: var(--ink);
+		text-decoration: none;
+		transition: background-color var(--dur-2) var(--press);
+	}
+	.gc.out {
+		box-shadow: inset 4px 0 0 var(--ink);
+	}
+	.kind {
+		display: inline-flex;
+		flex: none;
 		color: var(--ink3);
 	}
+	.name {
+		flex: 1;
+		min-width: 0;
+		font-weight: 600;
+		line-height: 1.3;
+		overflow-wrap: anywhere;
+	}
+	.flag {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		flex: none;
+		font-size: var(--t-xs);
+		font-weight: 700;
+		color: var(--warn);
+		white-space: nowrap;
+	}
+	.gc.out .flag {
+		color: var(--ink);
+	}
+	@media (hover: hover) {
+		.gc:hover,
+		.nr:hover {
+			background: var(--sf2);
+		}
+	}
+	.gc:active,
+	.nr:active {
+		background: var(--sf2);
+	}
+	.gc:focus-visible,
+	.nr:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+
+	/* Phone: rooms and job lists are tappable headers with their counts. */
+	@media (max-width: 47.99rem) {
+		summary {
+			cursor: pointer;
+		}
+		.fold {
+			display: inline-flex;
+		}
+		.room:not([open]) > summary {
+			border-radius: var(--r-lg);
+			background: var(--sf);
+			box-shadow: var(--e-1);
+			padding-inline: var(--s-4);
+		}
+		.job > summary {
+			min-height: var(--tap);
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
-		.gc {
+		.gc,
+		.nr,
+		.fold {
 			transition: none;
 		}
 	}

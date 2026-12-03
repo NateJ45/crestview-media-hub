@@ -33,6 +33,10 @@
 	const rail = $derived(headings.length > 1);
 
 	let tocOpen = $state(false);
+	// The phone bar's height (0 from 1200px, where it is hidden), so the guide's sticky
+	// reading line (wiki/ReadingTrack) sits just under it instead of behind it. The bar itself
+	// sits under the app's sticky header (--rail-top), not behind it.
+	let pbarH = $state(0);
 
 	afterNavigate(() => {
 		wikiUi.treeOpen = false;
@@ -70,7 +74,7 @@
 </script>
 
 {#if reading}
-	<div class="pbar" role="navigation" aria-label="Guide tools">
+	<div class="pbar" role="navigation" aria-label="Guide tools" bind:clientHeight={pbarH}>
 		<button type="button" class="pb" onclick={() => (wikiUi.treeOpen = true)}>
 			<Icon name="menu" size={20} />All guides
 		</button>
@@ -85,7 +89,7 @@
 	</div>
 {/if}
 
-<div class="page-wrap">
+<div class="page-wrap" style:--read-top="{pbarH}px">
 	<div
 		class="frame"
 		class:rail
@@ -141,7 +145,7 @@
 	/* Phones and tablets: one slim bar that stays at the top while you read. */
 	.pbar {
 		position: sticky;
-		top: 0;
+		top: var(--rail-top, 0px);
 		z-index: 20;
 		display: flex;
 		gap: var(--s-2);

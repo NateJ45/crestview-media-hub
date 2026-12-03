@@ -199,9 +199,19 @@ export function slideThumb(node: HTMLElement, opts: { value: unknown; selected: 
 			at = null;
 			return;
 		}
-		const n = node.getBoundingClientRect();
-		const r = el.getBoundingClientRect();
-		const next = { x: r.left - n.left, y: r.top - n.top, w: r.width, h: r.height };
+		// Layout offsets, not getBoundingClientRect: a parent mid-transform (a menu scaling in)
+		// would bake its scale into the thumb, and no resize follows to correct it.
+		let x = 0;
+		let y = 0;
+		for (
+			let p: HTMLElement | null = el;
+			p && p !== node;
+			p = p.offsetParent as HTMLElement | null
+		) {
+			x += p.offsetLeft;
+			y += p.offsetTop;
+		}
+		const next = { x, y, w: el.offsetWidth, h: el.offsetHeight };
 		const was = at;
 		at = next;
 		node.dataset.thumbed = '';
