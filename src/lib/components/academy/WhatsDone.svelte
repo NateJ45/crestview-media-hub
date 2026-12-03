@@ -69,7 +69,7 @@
 	.next-h {
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.next-list a {
@@ -99,7 +99,7 @@
 		color: var(--ink2);
 		white-space: nowrap;
 	}
-	@media (max-width: 760px) {
+	@media (max-width: 719.98px) {
 		.wd {
 			grid-template-columns: minmax(0, 1fr);
 		}

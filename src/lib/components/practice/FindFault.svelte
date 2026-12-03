@@ -184,6 +184,16 @@
 
 <style>
 	.fault {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--x-edge: #8ccbf5;
+		--mute-bg: #4a5366;
+		--on-bg: #ffb347;
+		--meter-bg: #2c3444;
+		--lit-bg: #5ed7e5;
+		--track-bg: #05070b;
+		--knob-bg: #e8ebf2;
+		--knob-bg-2: #12151c;
+		--found-edge: #8ec1ff;
 		display: grid;
 		gap: var(--s-3);
 		align-content: start;
@@ -200,7 +210,7 @@
 	.symptom {
 		display: flex;
 		gap: var(--s-2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.count {
 		font-size: var(--t-sm);
@@ -229,7 +239,7 @@
 	button {
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--text);
 		background: var(--face);
 		border: 1px solid var(--edge);
@@ -244,7 +254,7 @@
 		transform: scale(0.97);
 	}
 	button:focus-visible {
-		outline: 3px solid #8ccbf5;
+		outline: 3px solid var(--x-edge);
 		outline-offset: 2px;
 	}
 	.sw {
@@ -258,12 +268,13 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		background: #4a5366;
+		background: var(--mute-bg);
 	}
 	.sw.on i,
 	.mute.on i {
-		background: #ffb347;
-		box-shadow: 0 0 6px #ffb347;
+		background: var(--on-bg);
+		--own-shadow: 0 0 6px #ffb347;
+		box-shadow: var(--own-shadow);
 	}
 	.strips {
 		display: grid;
@@ -286,20 +297,20 @@
 	}
 	.name {
 		text-align: center;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-sm);
 	}
 	.meter {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.meter i {
 		height: 5px;
-		border-radius: 2px;
-		background: #2c3444;
+		border-radius: var(--r-hair);
+		background: var(--meter-bg);
 	}
 	.meter i.lit {
-		background: #5ed7e5;
+		background: var(--lit-bg);
 	}
 	.mute {
 		display: flex;
@@ -309,7 +320,7 @@
 		padding: 0;
 	}
 	.mute.on {
-		border-color: #ffb347;
+		border-color: var(--on-bg);
 	}
 	.fader {
 		display: grid;
@@ -321,42 +332,43 @@
 		position: relative;
 		width: 6px;
 		height: 6.5rem;
-		border-radius: 3px;
-		background: #05070b;
+		border-radius: var(--r-hair);
+		background: var(--track-bg);
 	}
 	.mark {
 		position: absolute;
-		left: -9px;
-		right: -9px;
-		bottom: calc(75% - 6px);
+		left: -9px; /* raw-ok: marker overhangs its picture by half its width */
+		right: -9px; /* raw-ok: marker overhangs its picture by half its width */
+		bottom: calc(75% - var(--s-1h));
 		height: 1px;
 		background: var(--dim);
 	}
 	.knob {
 		position: absolute;
-		left: -11px;
+		left: -11px; /* raw-ok: marker overhangs its picture by half its width */
 		width: 28px;
 		height: 14px;
-		border-radius: 3px;
-		background: linear-gradient(#e8ebf2 45%, #12151c 45% 55%, #e8ebf2 55%);
+		border-radius: var(--r-hair);
+		background: linear-gradient(var(--knob-bg) 45%, var(--knob-bg-2) 45% 55%, var(--knob-bg) 55%);
 		transition: bottom var(--dur-3) var(--ease-out);
 	}
 	small {
 		color: var(--dim);
 		font-size: var(--t-xs);
-		line-height: 1.2;
+		line-height: var(--lh-head);
 		min-height: 2.4em;
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.desk button.found {
-		border-color: #8ec1ff;
-		box-shadow: 0 0 0 2px #8ec1ff;
+		border-color: var(--found-edge);
+		--own-shadow: 0 0 0 2px #8ec1ff;
+		box-shadow: var(--own-shadow);
 	}
 	.desk button.tried {
 		border-style: dashed;
 		opacity: 0.65;
 	}
-	@media (max-width: 700px) {
+	@media (max-width: 719.98px) {
 		.strips {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
@@ -380,7 +392,7 @@
 		align-items: center;
 		min-height: var(--btn-h);
 		cursor: pointer;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--acc);
 	}
 	.words {
@@ -390,7 +402,7 @@
 	}
 	.said {
 		color: var(--warn);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.answer {
 		display: grid;
@@ -398,7 +410,7 @@
 	}
 	.answer a {
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.row {
 		display: flex;

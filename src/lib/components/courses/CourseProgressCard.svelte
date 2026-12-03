@@ -80,8 +80,8 @@
 	h2 {
 		margin: 0;
 		font-size: var(--t-xl);
-		line-height: 1.2;
-		letter-spacing: -0.01em;
+		line-height: var(--lh-head);
+		letter-spacing: var(--track-head);
 		overflow-wrap: anywhere;
 	}
 	.words {
@@ -92,7 +92,7 @@
 	.go {
 		display: flex;
 	}
-	@media (max-width: 719px) {
+	@media (max-width: 719.98px) {
 		.go :global(.btn),
 		.go :global(a) {
 			flex: 1;

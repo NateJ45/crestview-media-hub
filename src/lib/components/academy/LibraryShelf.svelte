@@ -135,7 +135,7 @@
 	.other-teams {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	/* Air between shelves (on top of the page's stack gap); a shelf's own rows keep the gutter. */
@@ -164,7 +164,7 @@
 	.all {
 		margin-inline-start: auto;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	/* auto-fit: a shelf with three courses fills a wide screen instead of leaving a blank band. */
 	.courses {

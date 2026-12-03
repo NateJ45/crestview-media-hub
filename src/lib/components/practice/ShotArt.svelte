@@ -140,73 +140,90 @@
 
 <style>
 	.shot {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--shot-bg: #1d2230;
+		--wall-fill: #2b3347;
+		--floor-fill: #5a4636;
+		--horizon-line: #c9a66b;
+		--person-fill: #6aa4e0;
+		--hand-fill: #e8c3a0;
+		--back-fill: #c99f7e;
+		--eye-fill: #1d1a18;
+		--mouth-fill: #7a3b34;
+		--prop-fill: #3c4763;
+		--bread-fill: #d9a860;
+		--score-line: #a77a3a;
+		--card-line: #6a7aa0;
+		--bar-fill: #e6e9f2;
+		--seat-fill: #4a5675;
+		--dim-fill: #05070c;
 		display: block;
 		width: 100%;
 		aspect-ratio: 16 / 9;
 		border: 1px solid var(--ln, #3a4152);
 		border-radius: var(--r-sm);
-		background: #1d2230;
+		background: var(--shot-bg);
 	}
 	.wall {
-		fill: #2b3347;
+		fill: var(--wall-fill);
 	}
 	.floor {
-		fill: #5a4636;
+		fill: var(--floor-fill);
 	}
 	.horizon {
-		stroke: #c9a66b;
+		stroke: var(--horizon-line);
 		stroke-width: 0.8;
 	}
 	.person rect {
-		fill: #6aa4e0;
+		fill: var(--person-fill);
 	}
 	.person .head,
 	.person .hand {
-		fill: #e8c3a0;
+		fill: var(--hand-fill);
 	}
 	.person .back {
-		fill: #c99f7e;
+		fill: var(--back-fill);
 	}
 	.person .eye {
-		fill: #1d1a18;
+		fill: var(--eye-fill);
 	}
 	.person .mouth {
-		fill: #7a3b34;
+		fill: var(--mouth-fill);
 	}
 	.person .smile {
 		fill: none;
-		stroke: #7a3b34;
+		stroke: var(--mouth-fill);
 		stroke-width: 2;
 		stroke-linecap: round;
 	}
 	.prop {
-		fill: #3c4763;
+		fill: var(--prop-fill);
 	}
 	.bread {
-		fill: #d9a860;
+		fill: var(--bread-fill);
 	}
 	.score {
 		fill: none;
-		stroke: #a77a3a;
+		stroke: var(--score-line);
 		stroke-width: 1.2;
 		stroke-linecap: round;
 	}
 	.card {
-		fill: #3c4763;
-		stroke: #6a7aa0;
+		fill: var(--prop-fill);
+		stroke: var(--card-line);
 		stroke-width: 0.8;
 	}
 	.bar {
-		fill: #e6e9f2;
+		fill: var(--bar-fill);
 	}
 	.seat {
-		fill: #4a5675;
+		fill: var(--seat-fill);
 	}
 	.seatback {
-		fill: #3c4763;
+		fill: var(--prop-fill);
 	}
 	.dim {
-		fill: #05070c;
+		fill: var(--dim-fill);
 		opacity: 0.62;
 	}
 </style>

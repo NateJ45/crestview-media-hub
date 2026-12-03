@@ -332,9 +332,9 @@
 		align-items: center;
 		gap: var(--s-1);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-transform: uppercase;
-		letter-spacing: 0.06em;
+		letter-spacing: var(--track-caps);
 	}
 	.go {
 		display: flex;
@@ -345,8 +345,8 @@
 		min-height: 3.2em;
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 600;
-		line-height: 1.4;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-body);
 	}
 	.line span {
 		opacity: 0.55;
@@ -383,14 +383,14 @@
 		background: var(--sf2);
 		color: var(--ink);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.line.direction {
 		font-style: italic;
 	}
 	.line .wait {
 		opacity: 1;
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		font-size: var(--t-md);
 	}
 	.then {
@@ -416,7 +416,7 @@
 		align-items: center;
 		gap: var(--s-1) var(--s-2);
 		padding: var(--s-2) var(--s-3);
-		border-radius: 8px;
+		border-radius: var(--r-xs);
 		background: color-mix(in srgb, var(--faceink) 12%, transparent);
 		font-size: var(--t-sm);
 	}
@@ -424,7 +424,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-1);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.done h3 {
 		margin: 0 0 var(--s-1);

@@ -102,7 +102,7 @@
 		min-height: var(--btn-h);
 		padding: 0 var(--card-pad);
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 	}
 	.others summary:focus-visible {
@@ -155,7 +155,7 @@
 		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow:
-			inset 0 0 0 1px var(--ln),
+			var(--ring),
 			inset 4px 0 0 var(--stripe);
 		transition: background var(--dur-1) var(--ease-out);
 	}
@@ -174,7 +174,7 @@
 		min-width: 0;
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.whole {
 		color: var(--ink);
@@ -221,7 +221,7 @@
 		align-items: center;
 		min-height: var(--tap);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--acc);
 		text-decoration: underline;
 		text-underline-offset: 3px;

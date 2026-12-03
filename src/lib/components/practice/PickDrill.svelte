@@ -212,12 +212,12 @@
 	}
 	.tally :global(.lamp) {
 		min-height: 44px;
-		padding: 4px 18px;
+		padding: var(--s-1) var(--s-4);
 		font-size: var(--t-md);
 	}
 	.tw {
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.art {
 		max-width: 22rem;
@@ -232,11 +232,11 @@
 		display: flex;
 		gap: var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.prompt :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-1);
 	}
 	.count {
 		font-size: var(--t-sm);
@@ -261,7 +261,7 @@
 	.opts.pics {
 		grid-template-columns: minmax(0, 1fr);
 	}
-	@media (min-width: 30rem) {
+	@media (min-width: 480px) {
 		.opts.pics {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -331,7 +331,7 @@
 		height: 1.75rem;
 		border-radius: 50%;
 		background: var(--sf2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-sm);
 	}
 	.opts .k {
@@ -341,20 +341,20 @@
 		grid-row: auto;
 	}
 	.o {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.mark {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		grid-column: 2;
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.hintline {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		font-size: var(--t-sm);
 	}
 	.said {

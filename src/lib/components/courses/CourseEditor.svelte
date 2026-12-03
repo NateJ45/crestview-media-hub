@@ -525,7 +525,7 @@
 	}
 	.n {
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.tools {
@@ -557,9 +557,9 @@
 	.check-h {
 		margin: 0 0 var(--s-1);
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
-	@media (max-width: 640px) {
+	@media (max-width: 639.98px) {
 		.item {
 			grid-template-columns: minmax(0, 1fr);
 		}

@@ -39,25 +39,33 @@
 
 <style>
 	.wall {
-		fill: #2b3347;
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--wall-fill: #2b3347;
+		--floor-fill: #5a4636;
+		--horizon-line: #c9a66b;
+		--deco-fill: #3c4763;
+		--person-fill: #6aa4e0;
+		--head-fill: #e8c3a0;
+		--eye-fill: #1d1a18;
+		fill: var(--wall-fill);
 	}
 	.floor {
-		fill: #5a4636;
+		fill: var(--floor-fill);
 	}
 	.horizon {
-		stroke: #c9a66b;
+		stroke: var(--horizon-line);
 		stroke-width: 0.8;
 	}
 	.deco rect {
-		fill: #3c4763;
+		fill: var(--deco-fill);
 	}
 	.person rect {
-		fill: #6aa4e0;
+		fill: var(--person-fill);
 	}
 	.person .head {
-		fill: #e8c3a0;
+		fill: var(--head-fill);
 	}
 	.person .eye {
-		fill: #1d1a18;
+		fill: var(--eye-fill);
 	}
 </style>

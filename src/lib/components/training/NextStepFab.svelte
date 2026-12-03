@@ -55,9 +55,9 @@
 <style>
 	.fab {
 		position: fixed;
-		z-index: 20;
+		z-index: var(--z-menu);
 		left: 50%;
-		bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 12px);
+		bottom: calc(var(--tabbar-h, var(--s-16)) + env(safe-area-inset-bottom) + var(--s-3));
 		transform: translateX(-50%);
 		display: inline-flex;
 		align-items: center;
@@ -70,7 +70,7 @@
 		background: var(--ink);
 		color: var(--sf);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		box-shadow: var(--e-2);
 		cursor: pointer;
 	}
@@ -87,7 +87,7 @@
 	}
 	@media (min-width: 1024px) {
 		.fab {
-			bottom: 24px;
+			bottom: var(--s-6);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

@@ -19,7 +19,7 @@
 		display: flex;
 		align-items: center;
 		min-height: 44px;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 		cursor: pointer;
 		list-style: none;
