@@ -8,7 +8,9 @@ export const teamTours: Tour[] = [
 		// 2: lighter My Sundays (ACADEMY-PLAN phase 5): dates and the calendar are in My details.
 		// 3: the home base (TEAMS-PLAN step 4a): "What is new" and "Your team this week" cards, shown
 		// only while the hub setting teamFocus is on (a step whose target is absent is left out).
-		version: 3,
+		// 4: phone-first pass (UI unity wave 2.1): away dates are one tap away under "Your next
+		// Sundays" ("Away on a Sunday?"), so the last step is about the calendar only.
+		version: 4,
 		kind: 'page',
 		name: 'My Sundays',
 		cap: 'team.enter',
@@ -52,8 +54,8 @@ export const teamTours: Tour[] = [
 			},
 			{
 				target: 'my-more',
-				title: 'Dates and calendar',
-				body: 'The days you are away and your calendar are in My details.',
+				title: 'Your calendar',
+				body: 'Your calendar is in My details.',
 				place: 'top'
 			}
 		]
@@ -187,7 +189,7 @@ export const teamTours: Tour[] = [
 		id: 'academy',
 		// 2: the "Sound desk" card (2026-11-30). 3: one step for all three practice screens.
 		// 4: the job-first home (ACADEMY-PLAN phase 2): next step, your jobs, the library.
-		version: 4,
+		version: 5,
 		kind: 'page',
 		name: 'Academy home',
 		cap: 'team.enter',
@@ -228,7 +230,7 @@ export const teamTours: Tour[] = [
 	{
 		id: 'job-path',
 		// 2: job pages (ACADEMY-PLAN phase 4): path, practise, guides, if something goes wrong.
-		version: 2,
+		version: 3,
 		kind: 'page',
 		name: 'My jobs',
 		cap: 'team.enter',
@@ -262,7 +264,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'progress',
-		version: 2,
+		version: 3,
 		kind: 'page',
 		name: 'Progress',
 		cap: 'team.enter',
@@ -296,7 +298,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'practice',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Practice',
 		cap: 'practice.play',
@@ -318,7 +320,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'academy-library',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Library',
 		cap: 'guides.read',
@@ -396,7 +398,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'for-you',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'For you',
 		cap: 'notices.read',
@@ -411,7 +413,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'notice-list',
 				title: 'New and waiting',
-				body: 'Anything waiting on you is at the top.',
+				body: 'Anything waiting on you is at the top. "More" on a new line marks it read.',
 				place: 'top'
 			},
 			{
@@ -544,7 +546,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'availability',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Days you are away',
 		cap: 'team.enter',
@@ -578,7 +580,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'swap',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Offering a swap',
 		cap: 'swaps.use',
@@ -593,7 +595,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'swap-people',
 				title: 'Who could take it',
-				body: 'Ask one person, or offer it to everyone trained.',
+				body: 'Pick one of their Sundays, then send the ask. Or offer it to everyone trained.',
 				place: 'top'
 			},
 			{

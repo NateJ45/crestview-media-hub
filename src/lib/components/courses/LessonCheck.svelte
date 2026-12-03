@@ -1,31 +1,44 @@
 <script lang="ts">
-	// "Check what you learned": the short check at the foot of a lesson. All its questions sit on
-	// one card with one button. A pass ticks the lesson: a calm line, the whys, and the lead
-	// button on to the next lesson (or the final exam). A miss keeps every answer, marks the
-	// right ones (with their why) and leaves only the others to change, with "Try again" right
-	// there. No fail screen, nothing red, no counters, no waiting. Nothing about a try is stored.
-	import { untrack } from 'svelte';
+	// "Check what you learned": the short check at the foot of a lesson. From 1024px (and with
+	// no script) all its questions sit on one card with one button. On a phone it is the same
+	// one-question stepper as the exam (`QuestionStepper`), and while the card is on screen its
+	// Back, "Next question" and "Check my answers" take the page's docked bar (`bar`, handed up
+	// to the lesson page: one `ActionBar` a page). A pass ticks the lesson: a calm line and the
+	// whys; the way on is the page's one "Next lesson" button, never a second one here. A miss
+	// keeps every answer, shows the right ones (collapsed rows on a phone, with their why) and
+	// leaves only the others to change, each with a quiet "Read that part again". No fail
+	// screen, nothing red, no counters, no waiting. Nothing about a try is stored, and every
+	// answer still goes to the server in one submit.
+	import { onMount, untrack } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { Button, Card } from '#lib/components/ui/index.js';
-	import QuestionField from '#lib/components/courses/QuestionField.svelte';
+	import { Button, Card, StatusChip } from '#lib/components/ui/index.js';
 	import QuestionResult from '#lib/components/courses/QuestionResult.svelte';
+	import QuestionStepper, { type StepperBar } from '#lib/components/courses/QuestionStepper.svelte';
 	import type { Given, Marked, PublicQuestion } from '#lib/courses.js';
+
+	const FORM = 'check-form';
 
 	let {
 		check,
 		marked,
 		done = false,
-		next,
-		message = ''
+		message = '',
+		note,
+		again = '#lesson-body',
+		bar = $bindable(null)
 	}: {
 		check: { questions: PublicQuestion[] };
 		marked: Marked | null;
 		/** The lesson was ticked before (by an earlier pass). */
 		done?: boolean;
-		/** Where the lead button goes after a pass: the next lesson or the final exam. */
-		next: { href: string; label: string };
 		message?: string;
+		/** The docked bar's line while answering ("Lesson 2 of 5"). */
+		note?: string;
+		/** Where "Read that part again" goes: the top of the lesson's text. */
+		again?: string;
+		/** Out: the stepper's buttons while the check is on a phone's screen, else null. */
+		bar?: StepperBar | null;
 	} = $props();
 
 	/** What the person gave, as the field state wants it (blank answers stay unset). */
@@ -37,91 +50,181 @@
 
 	let answers = $state<Record<string, Given | undefined>>(untrack(() => given(marked)));
 	let busy = $state(false);
+	let step = $state(0);
 	// A miss: every answer stays where it was, so the person changes only the others.
 	$effect(() => {
-		if (marked && !marked.passed) answers = given(marked);
+		if (marked && !marked.passed) {
+			answers = given(marked);
+			step = 0;
+		}
 	});
 
 	const result = (id: string) => marked?.results.find((r) => r.id === id);
 	const passed = $derived(marked?.passed === true);
 	const missed = $derived(marked !== null && !marked.passed);
 	const total = $derived(check.questions.length);
+	const numberOf = (x: PublicQuestion) => check.questions.findIndex((q) => q.id === x.id) + 1;
+	const right = $derived(missed ? check.questions.filter((x) => result(x.id)?.right) : []);
+	const todo = $derived(
+		missed ? check.questions.filter((x) => !result(x.id)?.right) : check.questions
+	);
 	const hidden = (id: string) => {
 		const g = result(id)?.chosen;
 		return g === null || g === undefined ? [] : Array.isArray(g) ? g : [g];
 	};
+	const soFar = $derived(
+		missed && marked
+			? `${marked.right} of ${marked.total} right so far. Change the other${
+					todo.length === 1 ? ' one' : 's'
+				} and try again.`
+			: ''
+	);
+
+	// One question at a time only on a phone, and only once the script runs.
+	let narrow = $state(false);
+	let onscreen = $state(false);
+	let el = $state<HTMLDivElement>();
+	onMount(() => {
+		const mq = window.matchMedia('(max-width: 1023.98px)');
+		const set = () => (narrow = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
+	$effect(() => {
+		const node = el;
+		if (!node) return;
+		// "On screen" once a fair part of the card is above the docked bar.
+		const io = new IntersectionObserver(([e]) => (onscreen = e.isIntersecting), {
+			rootMargin: '0px 0px -30% 0px'
+		});
+		io.observe(node);
+		return () => io.disconnect();
+	});
+	const stepped = $derived(narrow && !passed);
+	let own = $state<StepperBar>();
+	$effect(() => {
+		bar = stepped && onscreen && own ? own : null;
+	});
 </script>
 
-<Card title="Check what you learned" level={2}>
-	<div class="stack">
-		{#if message}<p class="calm" role="status">{message}</p>{/if}
+<!-- A moment (a level, a badge) waits while the questions are in front of the person. -->
+<div
+	bind:this={el}
+	id="lesson-check"
+	class="check"
+	tabindex="-1"
+	data-hold-moments={onscreen && !passed ? '' : undefined}
+>
+	<Card title="Check what you learned" level={2}>
+		<div class="stack">
+			{#if message}<p class="calm" role="status">{message}</p>{/if}
 
-		{#if passed}
-			<p class="win" role="status">
-				<span class="tick" aria-hidden="true"><Icon name="check" size={20} stroke={2.5} /></span>
-				<span>All {total === 1 ? 'one' : total} right. This lesson is done.</span>
-			</p>
-			<ol class="qs" role="list">
-				{#each check.questions as x, i (x.id)}
-					<li><QuestionResult q={x} r={result(x.id)} label="Question {i + 1}" /></li>
-				{/each}
-			</ol>
-			<div class="row">
-				<Button href={next.href} size="lg" iconEnd="arrow-right">{next.label}</Button>
-			</div>
-		{:else}
-			{#if missed && marked}
-				<p class="small" role="status">
-					{marked.right} of {marked.total} right so far. Change the others and try again.
+			{#if passed}
+				<p class="win" role="status">
+					<span class="tick" aria-hidden="true"><Icon name="check" size={20} stroke={2.5} /></span>
+					<span>All {total === 1 ? 'one' : total} right. This lesson is done.</span>
 				</p>
-			{:else if done}
-				<p class="small">You have done this check. You can answer it again any time.</p>
-			{:else}
-				<p class="small">
-					{total === 1 ? 'One question' : `${total} questions`}, then this lesson is done.
-				</p>
-			{/if}
-
-			<form
-				method="POST"
-				action="?/check"
-				use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}
-				class="stack"
-			>
 				<ol class="qs" role="list">
 					{#each check.questions as x, i (x.id)}
-						{@const r = result(x.id)}
-						<li>
-							{#if missed && r?.right}
-								<div class="locked">
-									<QuestionResult q={x} {r} label="Question {i + 1}" />
+						<li><QuestionResult q={x} r={result(x.id)} label="Question {i + 1}" /></li>
+					{/each}
+				</ol>
+			{:else}
+				{#if missed}
+					<p class="small" role="status">{soFar}</p>
+				{:else if done}
+					<p class="small">You have done this check. You can answer it again any time.</p>
+				{:else}
+					<p class="small">
+						{total === 1 ? 'One question' : `${total} questions`}, then this lesson is done.
+					</p>
+				{/if}
+
+				<form
+					id={FORM}
+					method="POST"
+					action="?/check"
+					use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}
+					class="stack"
+				>
+					{#if right.length}
+						<ul class="qs" role="list">
+							{#each right as x (x.id)}
+								{@const r = result(x.id)}
+								<li>
+									{#if stepped}
+										<details class="locked fold">
+											<summary>
+												<span>Question {numberOf(x)}</span>
+												<StatusChip state="state-done" label="Right" />
+											</summary>
+											<div class="in">
+												<QuestionResult q={x} {r} label="Question {numberOf(x)}" />
+											</div>
+										</details>
+									{:else}
+										<div class="locked">
+											<QuestionResult q={x} {r} label="Question {numberOf(x)}" />
+										</div>
+									{/if}
 									{#each hidden(x.id) as v, k (k)}
 										<input type="hidden" name="q:{x.id}" value={v} />
 									{/each}
-								</div>
-							{:else}
-								<QuestionField
-									q={x}
-									bind:answers
-									label={missed && r
-										? `Question ${i + 1}. Not this time, have another go.`
-										: `Question ${i + 1} of ${total}`}
-								/>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+					<QuestionStepper
+						questions={todo}
+						bind:answers
+						bind:step
+						bind:bar={own}
+						{stepped}
+						note={missed ? soFar : note}
+						labelFor={(x) =>
+							missed
+								? `Question ${numberOf(x)}. Not this time, have another go.`
+								: `Question ${numberOf(x)} of ${total}`}
+						submit={{
+							label: missed ? 'Try again' : 'Check my answers',
+							form: FORM,
+							busy,
+							busyLabel: 'Checking'
+						}}
+					>
+						{#snippet after()}
+							{#if missed}
+								<p class="again"><a href={again}>Read that part again</a></p>
 							{/if}
-						</li>
-					{/each}
-				</ol>
-				<div class="row">
-					<Button type="submit" size="lg" {busy}>
-						{missed ? 'Try again' : 'Check my answers'}
-					</Button>
-				</div>
-			</form>
-		{/if}
-	</div>
-</Card>
+						{/snippet}
+					</QuestionStepper>
+					{#if !stepped}
+						<div class="row">
+							<Button type="submit" size="lg" {busy}>
+								{missed ? 'Try again' : 'Check my answers'}
+							</Button>
+						</div>
+					{/if}
+				</form>
+			{/if}
+		</div>
+	</Card>
+</div>
 
 <style>
+	.check {
+		min-width: 0;
+		/* "Go to the check" lands with the card clear of the sticky reading line. */
+		scroll-margin-top: calc(var(--rail-top) + var(--s-12));
+	}
+	/* "Read that part again" lands with the top of the lesson's text clear of the rail. */
+	:global(#lesson-body) {
+		scroll-margin-top: calc(var(--rail-top) + var(--s-4));
+	}
+	.check:focus {
+		outline: none;
+	}
 	.qs {
 		margin: 0;
 		padding: 0;
@@ -156,9 +259,9 @@
 		flex: none;
 		display: inline-grid;
 		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		border-radius: 50%;
+		width: var(--btn-h-sm);
+		height: var(--btn-h-sm);
+		border-radius: var(--r-pill);
 		background: var(--ok);
 		color: var(--sf);
 		animation: pop var(--dur-3) var(--ease-out) both;
@@ -168,6 +271,39 @@
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
 		background: var(--sf);
+	}
+	/* A right one, put away: its number and "Right"; opening it shows the why. */
+	.fold {
+		padding: 0;
+	}
+	.fold summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding: var(--s-1) var(--s-3);
+		border-radius: var(--r-lg);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.fold summary:focus-visible {
+		outline: 2px solid var(--acc);
+		outline-offset: 1px;
+	}
+	.fold .in {
+		padding: 0 var(--s-3) var(--s-3);
+	}
+	.again {
+		margin: 0;
+	}
+	.again a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		color: var(--acc);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
 	}
 	@keyframes pop {
 		0% {

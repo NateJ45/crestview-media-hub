@@ -372,24 +372,43 @@ const TRAINER_JOBS: Record<string, { job: string; label: string }> = {
 export function academyPlace(pathname: string): {
 	tab: string;
 	crumbs: { href: string; label: string }[];
+	/**
+	 * A deep page's one way back on a phone (wave 2.4): a trainer to its job, a drill to
+	 * Practice, Practice and a course to the Library, a lesson or the exam to its course (the
+	 * page passes the course's own title as the label). The four tab pages have none.
+	 */
+	back?: { href: string; label: string };
 } {
 	const path = trimmed(pathname);
 	// A trainer is practice for a job: "Academy > My jobs > Sound" (ACADEMY-PLAN phase 4).
 	const trainer = Object.keys(TRAINER_JOBS).find((t) => under(path, t));
 	if (trainer) {
 		const { job, label } = TRAINER_JOBS[trainer];
+		const jobPage = { href: `/my/learn/paths?job=${job}`, label };
 		return {
 			tab: ACADEMY_PATHS.href,
-			crumbs: [ACADEMY_HOME, ACADEMY_PATHS, { href: `/my/learn/paths?job=${job}`, label }]
+			crumbs: [ACADEMY_HOME, ACADEMY_PATHS, jobPage],
+			back: jobPage
 		};
 	}
 	// Practice drills are a kind in the Library (ACADEMY-PLAN phase 3).
-	if (under(path, PRACTICE.href)) return { tab: LIBRARY.href, crumbs: [ACADEMY_HOME, LIBRARY] };
-	if (LIBRARY_PAGES.some((t) => under(path, t)))
+	if (under(path, PRACTICE.href))
 		return {
 			tab: LIBRARY.href,
-			crumbs: path === LIBRARY.href ? [ACADEMY_HOME] : [ACADEMY_HOME, LIBRARY]
+			crumbs: [ACADEMY_HOME, LIBRARY],
+			back: path === PRACTICE.href ? LIBRARY : PRACTICE
 		};
+	if (LIBRARY_PAGES.some((t) => under(path, t))) {
+		// /my/learn/c/<course> goes back to the Library; anything under it to the course.
+		const course = /^\/my\/learn\/c\/([^/]+)(\/.+)?$/.exec(path);
+		return {
+			tab: LIBRARY.href,
+			crumbs: path === LIBRARY.href ? [ACADEMY_HOME] : [ACADEMY_HOME, LIBRARY],
+			...(course
+				? { back: course[2] ? { href: `/my/learn/c/${course[1]}`, label: 'Course' } : LIBRARY }
+				: {})
+		};
+	}
 	const tab = ['/my/learn/paths', '/my/learn/progress'].find((t) => under(path, t)) ?? '/my/learn';
 	return { tab, crumbs: [ACADEMY_HOME] };
 }

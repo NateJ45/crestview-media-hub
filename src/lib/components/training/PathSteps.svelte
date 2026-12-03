@@ -4,7 +4,13 @@
 	// What can be done to a step (tick, sign off, take back) comes in through `action`.
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { STEP_INFO, type PathStep } from '#lib/training-paths.js';
+	import {
+		STEP_INFO,
+		leaderStepHint,
+		siteName,
+		type LeaderWords,
+		type PathStep
+	} from '#lib/training-paths.js';
 	import { stepPoints } from '#lib/xp.js';
 
 	type Mark = { doneAt: string; doneBy: string; sunday: string | null; note?: string } | null;
@@ -19,6 +25,9 @@
 		interactive = false,
 		xp = false,
 		opened = $bindable({}),
+		leaders,
+		told = false,
+		key = false,
 		action
 	}: {
 		steps: Step[];
@@ -35,6 +44,19 @@
 		/** Show the XP each step gives (the volunteer own path only). */
 		xp?: boolean;
 		opened?: Record<string, boolean>;
+		/**
+		 * The leaders who sign Sunday steps off (`leaderWords`). With it, a Sunday step not done yet
+		 * says who signs it and when, in one grey sentence; without it the older hint stays
+		 * (leaders' own pages).
+		 */
+		leaders?: LeaderWords;
+		/**
+		 * The leaders' queue already lists this person for the next Sunday step (the page works it
+		 * out with `waitingForSignOff`): only then may that step say they "have been told".
+		 */
+		told?: boolean;
+		/** A one-line key under the track: which steps you tick and which a leader signs off. */
+		key?: boolean;
 		action?: Snippet<[Step]>;
 	} = $props();
 
@@ -43,6 +65,14 @@
 			month: 'short',
 			day: 'numeric'
 		});
+	// A Sunday step is "ready" when every step before it is done AND the leaders already see it
+	// waiting; otherwise it keeps the plain sentence, so the page never claims more than is true.
+	const ready = (i: number) => told && steps.slice(0, i).every((x) => !!x.mark);
+	const hintFor = (s: Step, i: number) =>
+		leaders && STEP_INFO[s.kind].who === 'coordinator'
+			? leaderStepHint(leaders, ready(i))
+			: STEP_INFO[s.kind].hint;
+	const hasWho = (who: 'self' | 'coordinator') => steps.some((s) => STEP_INFO[s.kind].who === who);
 	const doneWords = (s: Step) => {
 		const m = s.mark!;
 		if (STEP_INFO[s.kind].who === 'auto') return 'Course passed';
@@ -50,6 +80,16 @@
 		return `Signed off by ${m.doneBy} for ${m.sunday ? fmt(m.sunday) : fmt(m.doneAt)}`;
 	};
 </script>
+
+{#snippet whoGlyph(who: 'self' | 'auto' | 'coordinator')}
+	{#if who === 'self'}
+		<span class="who self" aria-hidden="true">
+			<span class="ringed"><Icon name="check" size={12} stroke={3} /></span>
+		</span>
+	{:else if who === 'coordinator'}
+		<span class="who" aria-hidden="true"><Icon name="user" size={16} stroke={2.2} /></span>
+	{/if}
+{/snippet}
 
 {#snippet xpChip(s: Step)}
 	{#if xp && stepPoints(s.kind)}
@@ -59,14 +99,17 @@
 	{/if}
 {/snippet}
 
-{#snippet detail(s: Step)}
+{#snippet detail(s: Step, i: number)}
 	{#if s.kind === 'guide' && s.ref}
 		<a class="ref" href={`/wiki/${s.ref}`}>Open the guide: {guideTitle(s.ref)}</a>
 	{:else if s.kind === 'course' && s.ref}
 		<a class="ref" href={`/my/learn/c/${s.ref}`}>Open the course: {courseTitle(s.ref)}</a>
 	{:else if s.kind === 'video' && s.ref}
+		{@const site = siteName(s.ref)}
 		<a class="ref" href={s.ref} target="_blank" rel="noopener noreferrer">
-			Watch the video (opens in a new tab)
+			<span class="out" aria-hidden="true"><Icon name="external" size={16} stroke={2.2} /></span>
+			{site ? `Watch the video on ${site}` : 'Watch the video'}
+			<span class="visually-hidden">(opens in a new tab)</span>
 		</a>
 	{/if}
 	{#if s.mark}
@@ -74,10 +117,19 @@
 			{doneWords(s)}{#if s.mark.note}. {s.mark.note}{/if}
 		</p>
 	{:else}
-		<p class="hint">{STEP_INFO[s.kind].hint}</p>
+		<p class="hint">{hintFor(s, i)}</p>
 	{/if}
 	{#if action}<div class="act">{@render action(s)}</div>{/if}
 {/snippet}
+
+{#if key && (hasWho('self') || hasWho('coordinator'))}
+	<p class="key">
+		{#if hasWho('self')}<span class="key-i">{@render whoGlyph('self')}You tick these</span>{/if}
+		{#if hasWho('coordinator')}<span class="key-i">
+				{@render whoGlyph('coordinator')}A leader signs these off
+			</span>{/if}
+	</p>
+{/if}
 
 <ol
 	class="path"
@@ -100,7 +152,8 @@
 					<summary>
 						<span class="sum">
 							<span class="kind">
-								{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">
+								{@render whoGlyph(STEP_INFO[s.kind].who)}{STEP_INFO[s.kind]
+									.label}{#if s.id === nextId}<span class="up-next">
 										Next
 									</span>{/if}{#if s.mark}<span class="isdone">Done</span>{/if}{@render xpChip(s)}
 							</span>
@@ -108,17 +161,18 @@
 						</span>
 						<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
 					</summary>
-					<div class="more">{@render detail(s)}</div>
+					<div class="more">{@render detail(s, i)}</div>
 				</details>
 			{:else}
 				<div class="body">
 					<p class="kind">
-						{STEP_INFO[s.kind].label}{#if s.id === nextId}<span class="up-next">
-								Next
-							</span>{/if}{@render xpChip(s)}
+						{@render whoGlyph(STEP_INFO[s.kind].who)}{STEP_INFO[s.kind]
+							.label}{#if s.id === nextId}<span class="up-next"> Next </span>{/if}{@render xpChip(
+							s
+						)}
 					</p>
 					<h3 class="title">{s.title}</h3>
-					{@render detail(s)}
+					{@render detail(s, i)}
 				</div>
 			{/if}
 		</li>
@@ -126,6 +180,37 @@
 </ol>
 
 <style>
+	.key {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-4);
+		margin: 0 0 var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.key-i {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+	.who {
+		display: inline-flex;
+		flex: none;
+		color: var(--ink2);
+	}
+	/* A tick in a ring: the steps you tick yourself. */
+	.ringed {
+		display: inline-grid;
+		place-items: center;
+		inline-size: var(--s-4);
+		block-size: var(--s-4);
+		border-radius: var(--r-pill);
+		box-shadow: inset 0 0 0 2px currentColor; /* raw-ok: the glyph's ring weight */
+	}
+	.out {
+		display: inline-flex;
+		margin-inline-end: var(--s-1);
+	}
 	.xpchip {
 		display: inline-flex;
 		align-items: center;

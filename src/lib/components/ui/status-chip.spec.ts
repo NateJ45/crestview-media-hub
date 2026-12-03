@@ -86,7 +86,7 @@ describe('StatusMark and TrainingChip on top of it', () => {
 		expect(render(TrainingChip, { props: { level: 'trained' } }).body).toContain('Trained');
 		const learning = render(TrainingChip, { props: { level: 'learning' } }).body;
 		expect(learning).toContain('Learning');
-		expect(learning).toContain('data-hue="warn"');
+		expect(learning).toContain('data-hue="purple"');
 		expect(render(TrainingChip, { props: { level: 'none' } }).body).toContain('Not trained');
 		expect(
 			render(TrainingChip, { props: { level: 'none', words: '2 of 5 steps' } }).body

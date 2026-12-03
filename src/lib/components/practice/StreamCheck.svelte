@@ -3,7 +3,9 @@
 	// sound at home and shots. Picks are marked like "Which first?" (first pick counts most);
 	// the order question is marked by how many checks it took. No clock. A wrong pick is calm
 	// and says why.
+	import { onDestroy } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import type { Dock } from './DrillFrame.svelte';
 	import { Button, IconButton } from '../ui/index.js';
 	import { checkRound, orderRight } from '#lib/stream-trainer.js';
 	import { scoreQuestions } from '#lib/practice/which-first.js';
@@ -13,9 +15,17 @@
 	let {
 		learn,
 		round,
-		finish
-	}: { learn: boolean; round: number; finish: (score: number, notes?: string[]) => void } =
-		$props();
+		finish,
+		dock,
+		docked = false
+	}: {
+		learn: boolean;
+		round: number;
+		finish: (score: number, notes?: string[]) => void;
+		/** Hands the round's current action to the frame's docked bar (under 1024px). */
+		dock?: (a: Dock | null) => void;
+		docked?: boolean;
+	} = $props();
 
 	const list = $derived(checkRound(round * 41 + 9));
 	let at = $state(0);
@@ -30,6 +40,31 @@
 		if (q?.kind === 'order') order = [...q.start];
 	});
 	const solved = $derived(!!q && (q.kind === 'choice' ? tried.includes(q.answer) : orderOk));
+
+	// Under 1024px the current action lives in the frame's docked ActionBar.
+	const nextLabel = $derived(
+		at + 1 >= list.length ? (learn ? 'Start over' : 'See result') : 'Next one'
+	);
+	const barAction = $derived<Dock | null>(
+		!q
+			? null
+			: solved
+				? { primary: { label: nextLabel, icon: 'arrow-right', onclick: next }, note: q.why }
+				: q.kind === 'order'
+					? { primary: { label: 'Check the order', onclick: check } }
+					: {
+							primary: {
+								label: 'Next one',
+								disabled: true,
+								disabledReason: tried.length ? 'Try another answer' : 'Pick an answer first'
+							}
+						}
+	);
+	$effect(() => {
+		dock?.(barAction);
+	});
+	onDestroy(() => dock?.(null));
+	const docks = $derived(docked && !!dock);
 
 	function pick(i: number) {
 		if (!q || q.kind !== 'choice' || solved || tried.includes(i)) return;
@@ -129,19 +164,23 @@
 			{#if learn && !solved}
 				<p class="hintline"><Icon name="bulb" size={16} /> Start with: {q.steps[0]}.</p>
 			{/if}
-			{#if !solved}<Button variant="secondary" onclick={check}>Check the order</Button>{/if}
+			{#if !solved}
+				<div class="act" class:undock={docks}>
+					<Button variant="secondary" onclick={check}>Check the order</Button>
+				</div>
+			{/if}
 		{/if}
 
 		<div aria-live="polite" class="said">
 			{#if solved}
-				<p in:appear>{q.why}</p>
+				<p in:appear class:undock={docks}>{q.why}</p>
 			{:else if q.kind === 'choice' && tried.length}
 				<p>Not that one this time: it would not get you to the answer as quickly. Try another.</p>
 			{:else if said}
 				<p>{said}</p>
 			{/if}
 		</div>
-		<div class="row">
+		<div class="row" class:undock={docks}>
 			{#if solved}
 				<Button iconEnd="arrow-right" onclick={next}>
 					{at + 1 >= list.length ? (learn ? 'Start over' : 'See result') : 'Next one'}
@@ -277,10 +316,21 @@
 	.said {
 		min-height: 1.5em;
 	}
-	.row {
+	.row,
+	.act {
 		display: flex;
 		justify-content: center;
 		min-height: var(--btn-h);
+	}
+	/* Docked: the bar under 1024px has the action, so the inline copy steps out of the way. */
+	@media (max-width: 1023.98px) {
+		.row.undock,
+		.act.undock {
+			display: none;
+		}
+		.said .undock {
+			display: none;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.opts button {

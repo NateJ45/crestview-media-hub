@@ -318,16 +318,24 @@ describe('asking in turn', () => {
 		expect(mine).toHaveLength(1);
 		expect(Object.keys(mine[0]).sort()).toEqual(
 			[
+				// What someone needs to decide (wave 2.1): the times, the room, who is already on
+				// that service by first name, and the day the ask runs until. Nothing about the turn.
+				'answerBy',
+				'arrive',
 				'askedBy',
 				'date',
 				'expiresAt',
 				'id',
 				'job',
 				'note',
+				'room',
 				'service',
 				'serviceId',
 				'slot',
-				'special'
+				'special',
+				'time',
+				'tone',
+				'with'
 			].sort()
 		);
 		expect(JSON.stringify(mine)).not.toContain(names[0]);

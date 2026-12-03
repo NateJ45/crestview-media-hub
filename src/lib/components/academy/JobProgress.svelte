@@ -4,7 +4,7 @@
 	// link stretches over it); Guides and Course are small links above it. A job you have not
 	// started is just its name. Never "Trained, 0 of 5": a Trained job reads "Signed off" with no
 	// step bar, and a path with nothing ticked reads "Not started, 5 to go" (the zero rule).
-	import { Badge, IconTile, SegMeter } from '../ui/index.js';
+	import { Badge, IconTile, ListRow, SegMeter } from '../ui/index.js';
 	import Self from './JobProgress.svelte';
 	import type { AcademyJob } from '#lib/server/academy.js';
 	import { trainerForJob } from '#lib/trainers.js';
@@ -27,7 +27,25 @@
 		j.level === 'Trained' ? 'Trained' : j.level === 'Training' ? 'Learning' : '';
 </script>
 
-<div class="pad">
+<!-- A phone: one compact row per job; the Practise, Guides and Course links live on the job's page. -->
+<ul class="ui-list narrow">
+	{#each jobs as j (j.job)}
+		<ListRow
+			title={j.label}
+			sem="job-{j.tone}"
+			href="/my/learn/paths?job={j.job}"
+			meta={!j.mine
+				? undefined
+				: j.level === 'Trained'
+					? 'Signed off'
+					: isZero(j.done, j.total)
+						? zeroWords(j.total, 'steps')
+						: `${j.done} of ${j.total} steps`}
+		/>
+	{/each}
+</ul>
+
+<div class="pad wide">
 	<!-- One to six jobs all fill their rows (see the style): no hole. -->
 	<ul class="jobs" data-n={Math.min(jobs.length, 6)}>
 		{#each jobs as j (j.job)}
@@ -93,6 +111,16 @@
 {/if}
 
 <style>
+	@media (max-width: 639.98px) {
+		.wide {
+			display: none;
+		}
+	}
+	@media (min-width: 640px) {
+		.narrow {
+			display: none;
+		}
+	}
 	.others {
 		border-top: 1px solid var(--ln);
 	}

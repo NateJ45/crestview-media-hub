@@ -23,7 +23,8 @@
 		title,
 		lede,
 		status,
-		actions
+		actions,
+		deep = false
 	}: {
 		/** The lit tab; by default where the page sits (`academyPlace`). */
 		current?: string;
@@ -31,6 +32,12 @@
 		lede: string;
 		status?: string;
 		actions?: Snippet;
+		/**
+		 * A deep page (a trainer, Practice): on a phone one way back (`academyPlace().back`) and
+		 * no Academy chips, so the page's own chip row is the only one. From 1024px nothing
+		 * changes: the breadcrumb stays and the sidebar holds the Academy's places.
+		 */
+		deep?: boolean;
 	} = $props();
 
 	// One navigation state (DESIGN.md "Trainers"): the lit tab and the breadcrumb come from the
@@ -43,24 +50,32 @@
 <PageHeader
 	title={heading}
 	breadcrumb={heading === 'Academy' ? undefined : place.crumbs}
+	back={deep ? place.back : undefined}
 	sem="academy"
 	{lede}
 	{status}
 	{actions}
 >
 	{#snippet tabs()}
-		<div class="acad-tabs">
+		<div class="acad-tabs" class:deep>
 			<Tabs
 				items={academyTabs(page.data.myRoles)}
 				current={tab}
 				label="Academy"
 				tour="academy-tabs"
+				phone="chips"
 			/>
 		</div>
 	{/snippet}
 </PageHeader>
 
 <style>
+	/* A deep page shows no Academy places on a phone: back is the way out. */
+	@media (max-width: 1023.98px) {
+		.acad-tabs.deep {
+			display: none;
+		}
+	}
 	@media (min-width: 1024px) {
 		:global([data-app-shell]:has([data-academy-rows])) .acad-tabs {
 			display: none;

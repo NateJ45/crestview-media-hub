@@ -89,7 +89,7 @@
 
 	{#if shelf.courses.length}
 		<ul class="courses" role="list" aria-label="{shelf.label} courses" data-vt-cards>
-			{#each shelf.courses as i (i.id)}
+			{#each cut(shelf.courses) as i (i.id)}
 				{@const c = courses.get(slug(i.id))}
 				{#if c}
 					<CourseCard
@@ -106,6 +106,12 @@
 				{/if}
 			{/each}
 		</ul>
+	{/if}
+
+	{#if shelf.courses.length && cap && shelf.courses.length > cap}
+		<a class="allc" href={libraryHref({ kind: 'course', job })}>
+			All {shelf.courses.length} courses
+		</a>
 	{/if}
 
 	{#if lists.length}
@@ -174,6 +180,13 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 		gap: var(--gutter);
+	}
+	.allc {
+		align-self: start;
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		font-weight: var(--w-semi);
 	}
 	.lists {
 		display: grid;

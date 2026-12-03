@@ -16,6 +16,7 @@ import {
 	tickSelf,
 	trainingRow
 } from '#lib/server/training-paths.js';
+import { waitingForSignOff } from '#lib/training-paths.js';
 import { listPages } from '#lib/server/wiki.js';
 import { liveCourses, passedCourses } from '#lib/server/courses.js';
 import { loadPanicDeck } from '#lib/server/panic-cards.js';
@@ -56,8 +57,23 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		list.find((p) => p.level === 'Training')?.job ||
 		list.find((p) => p.done > 0 && p.done < p.total)?.job ||
 		'sound';
+	// Jobs where the leaders' queue already lists you for a sign-off (the same test as
+	// `signOffsWaiting`): only there may the path say they "have been told". Nothing is sent.
+	const told =
+		me?.status === 'On rota'
+			? paths
+					.filter((p) =>
+						waitingForSignOff(
+							p.steps,
+							marks.filter((m) => m.job === p.job),
+							row?.[p.job]
+						)
+					)
+					.map((p) => p.job)
+			: [];
 	return {
 		paths: list,
+		told,
 		job: pick,
 		intros: Object.fromEntries(paths.map((p) => [p.job, parseWiki(p.body)])),
 		guides: pages

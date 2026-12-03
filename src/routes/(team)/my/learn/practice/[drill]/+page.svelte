@@ -36,7 +36,7 @@
 
 	{#key data.id}
 		<DrillFrame {drill} result={data.result} guides={data.guides}>
-			{#snippet children({ learn, finish, round })}
+			{#snippet children({ learn, finish, round, dock, docked })}
 				{@const turn = round + (data.result?.plays ?? 0)}
 				{#if data.id === 'on-cue'}
 					<OnCue {learn} round={turn} {finish} />
@@ -49,17 +49,38 @@
 				{:else if data.id === 'signal-path'}
 					<SignalPath {learn} round={turn} {finish} />
 				{:else if data.id === 'stream-check'}
-					<StreamCheck {learn} round={turn} {finish} />
+					<StreamCheck {learn} round={turn} {finish} {dock} {docked} />
 				{:else if data.id === 'dim-room'}
 					<DimRoom {learn} round={turn} {finish} />
 				{:else if data.id === 'fix-the-cut'}
 					<FixTheCut {learn} round={turn} {finish} />
 				{:else if data.id === 'shoot-or-skip'}
-					<PickDrill {learn} icon="image" questions={shootRound(turn * 41 + 9)} {finish} />
+					<PickDrill
+						{learn}
+						icon="image"
+						questions={shootRound(turn * 41 + 9)}
+						{finish}
+						{dock}
+						{docked}
+					/>
 				{:else if data.id === 'recap-clip'}
-					<PickDrill {learn} icon="video" questions={recapRound(turn * 41 + 9)} {finish} />
+					<PickDrill
+						{learn}
+						icon="video"
+						questions={recapRound(turn * 41 + 9)}
+						{finish}
+						{dock}
+						{docked}
+					/>
 				{:else if data.id === 'on-air'}
-					<PickDrill {learn} icon="live" questions={onAirRound(turn * 41 + 9)} {finish} />
+					<PickDrill
+						{learn}
+						icon="live"
+						questions={onAirRound(turn * 41 + 9)}
+						{finish}
+						{dock}
+						{docked}
+					/>
 				{:else if data.id === 'fix-or-flag'}
 					<PickDrill
 						{learn}
@@ -67,6 +88,8 @@
 						columns="one"
 						questions={flagRound(turn * 41 + 9)}
 						{finish}
+						{dock}
+						{docked}
 					/>
 				{:else}
 					<WhichFirst {learn} round={turn} cards={data.cards} {finish} />

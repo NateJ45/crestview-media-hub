@@ -2241,6 +2241,33 @@ textarea.input {
 		display: none !important;
 	}
 }
+/* One thing drawn two ways (an icon button on a phone, a worded one from 640px): `below-N`
+   shows only under the breakpoint, `from-N` only from it. DESIGN.md "Tokens", breakpoints. */
+@media (min-width: 640px) {
+	.below-640 {
+		display: none !important;
+	}
+}
+@media (max-width: 639.98px) {
+	.from-640 {
+		display: none !important;
+	}
+}
+@media (min-width: 720px) {
+	.below-720 {
+		display: none !important;
+	}
+}
+@media (min-width: 1024px) {
+	.below-1024 {
+		display: none !important;
+	}
+}
+@media (max-width: 1023.98px) {
+	.from-1024 {
+		display: none !important;
+	}
+}
 /* My Sundays board (docs/DESIGN.md "Page aside and interactive charts"): one column on a phone in order, two columns from 1024px. */
 /* One column on a phone: the columns step aside (display: contents) and order sets the order. */
 .my {
@@ -2281,7 +2308,8 @@ textarea.input {
 .my .b-fixes:not(:has(*)) {
 	display: none;
 }
-/* From 1024px: the ticket and the Sundays left; the checklist, what needs you and the path right. */
+/* From 1024px: the ticket and the Sundays left; right, what needs you (cover asks, open jobs),
+   then Get set up, fixes and the path: a waiting ask outranks setup (wave 2.1). */
 @media (min-width: 1024px) {
 	.my {
 		display: grid;
@@ -2296,7 +2324,7 @@ textarea.input {
 		min-width: 0;
 	}
 	.my .b-first {
-		order: -1;
+		order: 4;
 	}
 }
 
@@ -2307,6 +2335,59 @@ textarea.input {
 	padding: var(--s-3) var(--s-5);
 	color: var(--ink3);
 	font-size: var(--t-sm);
+}
+/* A form's own submit, kept for a browser without scripts where the docked ActionBar sends
+   it instead (the bar needs scripts to place itself). `html.js` is set in app.html. */
+.nojs {
+	margin: 0;
+}
+html.js .nojs {
+	display: none;
+}
+/* A fieldset with no box of its own: a legend over a row of choices. */
+.plain-set {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+	display: grid;
+	gap: var(--s-2);
+}
+.plain-set legend {
+	padding: 0;
+}
+/* Swap a Sunday: one column on a phone, in DOM order. From 1024px proposing is on the left
+   over both rows, "Offered to you" and "Your swaps" stacked on the right. */
+.swap-cols {
+	display: grid;
+	gap: var(--gutter);
+	min-width: 0;
+}
+.swap-cols > * {
+	min-width: 0;
+}
+@media (min-width: 1024px) {
+	.swap-cols {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+		align-items: start;
+	}
+	.swap-cols > .a-main {
+		grid-column: 1;
+		grid-row: 1 / span 2;
+	}
+	.swap-cols > .a-offers {
+		grid-column: 2;
+		grid-row: 1;
+	}
+	.swap-cols > .a-mine {
+		grid-column: 2;
+		grid-row: 2;
+	}
+}
+/* The one "Away on a Sunday?" row that closes the next Sundays card on both homes. */
+.away-row {
+	border-top: 1px solid var(--ln);
 }
 
 /* Split pages (docs/DESIGN.md "Settings sections"): two columns from 52rem of page width. The

@@ -15,6 +15,7 @@ export type QueueKey =
 	| 'cant'
 	| 'swaps'
 	| 'offers'
+	| 'back'
 	| 'open'
 	| 'inturn'
 	| 'inturn-out'
@@ -50,6 +51,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	cant: { kind: 'Cover', when: 'sunday' },
 	swaps: { kind: 'Swap', when: 'sunday' },
 	offers: { kind: 'Offer', when: 'sunday' },
+	back: { kind: 'Cover', when: 'sunday' },
 	open: { kind: 'Gap', when: 'sunday' },
 	inturn: { kind: 'In turn', when: 'sunday' },
 	'inturn-out': { kind: 'Cover', when: 'sunday' },
@@ -200,6 +202,11 @@ export interface QueueInput {
 	interests?: { person: string; rota: string | null; job: string }[];
 	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
 	away?: number;
+	/**
+	 * People who sent "I can't make it" and then took the job back while it was open ("I can make
+	 * it after all", rota.read): nothing to do unless a leader had lined someone else up.
+	 */
+	back?: { person: string; date: string; day: string; job: string }[];
 	/**
 	 * Youth posts waiting on an approver (social.youth.approve, youth switch on): the maker's
 	 * first name per waiting post, and how many posted ones pick someone who left the OK list.
@@ -362,6 +369,22 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			href: `/admin/schedule#week-${o.date}`,
 			date: o.date,
 			icon: 'plus'
+		});
+	}
+	if (q.back?.length) {
+		const [first] = q.back;
+		const one = q.back.length === 1;
+		out.push({
+			key: 'back',
+			title: one
+				? `${first.person} can make ${first.day} after all`
+				: `${q.back.length} people can make it after all`,
+			detail: one
+				? `Back on ${first.job}. Nobody was emailed. Tell anyone you had asked to cover.`
+				: `Starting with ${first.person}, ${first.day}. Nobody was emailed.`,
+			href: `/admin/schedule#week-${first.date}`,
+			date: first.date,
+			icon: 'user'
 		});
 	}
 	for (const t of q.inTurn?.ranOut ?? []) {
@@ -747,6 +770,8 @@ export interface QueueSource {
 	interests?: { person: string; rota: string | null; job: string }[];
 	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
 	away?: number;
+	/** Only read for people with `rota.read`: "I can make it after all" in the last week. */
+	back?: { person: string; date: string; job: string }[];
 	/** Only read for people with `social.youth.approve` while the youth switch is on. */
 	youth?: { waiting: string[]; endedPosted: number };
 }
@@ -868,6 +893,7 @@ export function queueInputFrom(
 		orderAlerts: d.orderAlerts ?? [],
 		interests: d.interests ?? [],
 		away: d.away ?? 0,
+		back: (d.back ?? []).map((b) => ({ ...b, day: o.day(b.date) })),
 		youth: d.youth ?? { waiting: [], endedPosted: 0 },
 		now
 	};

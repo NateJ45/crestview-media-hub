@@ -281,6 +281,80 @@ describe('forYou', () => {
 	});
 });
 
+describe('cover, settled (in the hub only)', () => {
+	const decline = (id: string, person: string, row: string, slot: string) =>
+		db
+			.prepare(
+				`INSERT INTO declines (id, service_id, slot, person, at)
+				 VALUES (?, ?, ?, ?, '2026-11-20T09:00:00.000Z')`
+			)
+			.bind(id, row, slot, person)
+			.run();
+	const closedAsk = (id: string, row: string, slot: string, status: string) =>
+		db
+			.prepare(
+				`INSERT INTO slot_requests
+				   (id, service_id, slot, asked, asked_by, asked_at, expires_at, status, answered_at)
+				 VALUES (?, ?, ?, 'Pat', 'Sam', ?, ?, ?, ?)`
+			)
+			.bind(
+				id,
+				row,
+				slot,
+				new Date(Date.now() - 3 * 86_400_000).toISOString(),
+				new Date(Date.now() - 86_400_000).toISOString(),
+				status,
+				status === 'taken' ? new Date(Date.now() - 2 * 86_400_000).toISOString() : null
+			)
+			.run();
+
+	it('tells a person their job is covered once somebody else holds it, without naming who', async () => {
+		// The fixture: Dec 6 Camera is Riley's, Nov 29 Camera is still open.
+		await decline('d1', 'Pat', '2026-12-06', 'tradCamera');
+		await decline('d2', 'Pat', '2026-11-29', 'tradCamera');
+		const { items, badge } = await forYou(db, pat());
+		const mine = items.filter((i) => i.kind === 'covered');
+		expect(mine).toHaveLength(1);
+		expect(mine[0].key).toBe('covered:d1');
+		expect(mine[0].title).toMatch(/^Camera.* on .*Dec.* is covered\.$/);
+		expect(mine[0].detail).toBe('Thank you for telling us.');
+		expect(mine[0].priority).toBe('fyi');
+		expect(JSON.stringify(mine)).not.toContain('Riley');
+		// FYI: never in the badge.
+		expect(badge).toBe(badgeFor(items.filter((i) => i.kind !== 'covered')));
+	});
+
+	it('keeps it to the person who said they could not', async () => {
+		await decline('d1', 'Pat', '2026-12-06', 'tradCamera');
+		expect(await kindsOf(viewer('Jordan', ['volunteer']))).not.toContain('covered');
+		expect(await kindsOf(viewer('Sam', ['coordinator']))).not.toContain('covered');
+	});
+
+	it('shows nothing when the person holds the job again', async () => {
+		await decline('d1', 'Riley', '2026-12-06', 'tradCamera');
+		expect(await kindsOf(viewer('Riley', ['volunteer']))).not.toContain('covered');
+	});
+
+	it('tells the person asked when the ask was covered another way, only once it is filled', async () => {
+		await closedAsk('q1', '2026-12-06', 'tradCamera', 'taken');
+		await closedAsk('q2', '2026-11-29', 'tradCamera', 'expired');
+		const { items } = await forYou(db, pat());
+		const mine = items.filter((i) => i.kind === 'ask-closed');
+		expect(mine).toHaveLength(1);
+		expect(mine[0].key).toBe('ask-closed:q1');
+		expect(mine[0].title).toBe("Sam's ask was covered another way");
+		expect(mine[0].priority).toBe('fyi');
+		expect(mine[0].action).toBeUndefined();
+		expect(JSON.stringify(mine)).not.toContain('Riley');
+		expect(await kindsOf(viewer('Jordan', ['volunteer']))).not.toContain('ask-closed');
+	});
+
+	it('is never pushed', () => {
+		expect(KIND_META.covered.push).toBe(false);
+		expect(KIND_META['ask-closed'].push).toBe(false);
+	});
+});
+
 describe('meetings in the centre', () => {
 	it('asks for an answer, then keeps it quietly with the answer', async () => {
 		const slug = await meeting('Camera practice');

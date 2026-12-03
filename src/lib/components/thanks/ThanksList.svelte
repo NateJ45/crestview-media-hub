@@ -1,9 +1,12 @@
 <script lang="ts">
-	// Thanks, newest first: for the receiver ("from your coordinators") and, with `canArchive`,
-	// on a person's page. Archive hides it from the person; nothing is deleted.
+	// Thanks, newest first: for the receiver (from the leaders) and, with `canArchive`, on a person's
+	// page. A row is the leader's words (two lines, then "Read more" in place) and one 13px line
+	// under them, "From Pat, Dec 3". The receiver's list says once, above it, who sees thanks.
+	// No counts, no share. Archive hides a thanks from the person; nothing is deleted.
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '../Icon.svelte';
 	import { Button, EmptyState } from '../ui/index.js';
+	import Clamp from '../ui/Clamp.svelte';
 	import { reasonInfo, type Thanks } from '#lib/thanks.js';
 	import { shortDate } from '#lib/team.js';
 	import { appear, leave, listFlip } from '#lib/motion.js';
@@ -33,15 +36,24 @@
 </script>
 
 {#if !thanks.length}
-	<EmptyState title="No thanks yet" icon="heart" compact />
+	<EmptyState variant="line" title="Nothing yet." />
 {:else}
+	{#if !canArchive && !compact}
+		<p class="privacy">Only you and the leaders see your thanks.</p>
+	{/if}
 	<ul class:compact>
 		{#each thanks as t (t.id)}
 			<li animate:listFlip in:appear out:leave>
 				<span class="tile"><Icon name={reasonInfo(t.reason).icon} size={18} /></span>
 				<span class="words">
 					<strong>{compact ? `${t.to}: ` : ''}{reasonInfo(t.reason).label}</strong>
-					{#if t.note}<span class="note">{t.note}</span>{/if}
+					{#if t.note}
+						{#if compact}
+							<span class="note">{t.note}</span>
+						{:else}
+							<span class="note"><Clamp lines={2}>{t.note}</Clamp></span>
+						{/if}
+					{/if}
 					<small class:visually-hidden={compact}>
 						From {t.from}, {shortDate(t.createdAt.slice(0, 10))}{#if t.sunday}. For {shortDate(
 								t.sunday
@@ -57,6 +69,11 @@
 {/if}
 
 <style>
+	.privacy {
+		margin: 0 0 var(--s-3);
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
 	ul {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
@@ -113,5 +130,6 @@
 	small {
 		color: var(--ink3);
 		font-size: var(--t-xs);
+		line-height: var(--lh-snug);
 	}
 </style>

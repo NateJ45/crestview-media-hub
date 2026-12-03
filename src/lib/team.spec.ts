@@ -273,6 +273,9 @@ describe('academyPlace (one navigation state for the trainers and Practice)', ()
 				place.crumbs.map((c) => c.label),
 				p
 			).toEqual(['Academy', 'My jobs', jobs[p]]);
+			// On a phone the one way back is the job's own page.
+			expect(place.back?.label, p).toBe(jobs[p]);
+			expect(place.back?.href, p).toMatch(/^\/my\/learn\/paths\?job=/);
 			// The sidebar and the phone bar light the one Academy item.
 			expect(workspaceCurrent(p, '/my/learn'), p).toBe(true);
 			expect(workspaceCurrent(p, '/my'), p).toBe(false);
@@ -283,9 +286,14 @@ describe('academyPlace (one navigation state for the trainers and Practice)', ()
 			crumbs: [
 				{ href: '/my/learn', label: 'Academy' },
 				{ href: '/my/learn/library', label: 'Library' }
-			]
+			],
+			back: { href: '/my/learn/library', label: 'Library' }
 		});
 		expect(academyPlace('/my/learn/practice/on-cue').tab).toBe('/my/learn/library');
+		expect(academyPlace('/my/learn/practice/on-cue').back).toEqual({
+			href: '/my/learn/practice',
+			label: 'Practice'
+		});
 	});
 	it('keeps every tab page on its own tab', async () => {
 		const { academyPlace } = await import('./team.js');
@@ -297,5 +305,18 @@ describe('academyPlace (one navigation state for the trainers and Practice)', ()
 		expect(academyPlace('/wiki/sound/basics').tab).toBe('/my/learn/library');
 		expect(academyPlace('/wiki').crumbs.map((c) => c.label)).toEqual(['Academy', 'Library']);
 		expect(academyPlace('/my/learn/deskx').tab).toBe('/my/learn');
+	});
+	it('gives deep pages one way back and tab pages none (wave 2.4)', async () => {
+		const { academyPlace } = await import('./team.js');
+		for (const p of ['/my/learn', '/my/learn/library', '/my/learn/paths', '/my/learn/progress'])
+			expect(academyPlace(p).back, p).toBeUndefined();
+		expect(academyPlace('/my/learn/c/booth-basics').back).toEqual({
+			href: '/my/learn/library',
+			label: 'Library'
+		});
+		expect(academyPlace('/my/learn/c/booth-basics/l1').back?.href).toBe('/my/learn/c/booth-basics');
+		expect(academyPlace('/my/learn/c/booth-basics/quiz').back?.href).toBe(
+			'/my/learn/c/booth-basics'
+		);
 	});
 });

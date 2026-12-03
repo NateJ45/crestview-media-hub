@@ -12,6 +12,7 @@ import {
 	jobsOf,
 	minusMinutes,
 	serviceTime,
+	withAmPm,
 	type JobService,
 	type JobTone,
 	type ServiceName
@@ -60,6 +61,8 @@ export interface SundayCard {
 	when: string;
 	/** They said "I'll be there" and still hold the jobs they said it for. */
 	confirmed: boolean;
+	/** A stored yes that no longer counts (their jobs on the row changed): "Say it again?". */
+	lapsed?: boolean;
 	/** A newcomer's planned first Sunday (no rota job yet): what they will watch, and with whom. */
 	shadow?: { job: string; buddy: string };
 }
@@ -102,7 +105,9 @@ export function toCard(
 	setup: Setup | null,
 	lists: Checklist[],
 	today: string,
-	confirmed = false
+	confirmed = false,
+	/** A yes is stored for this row but the jobs it was for have changed. */
+	lapsed = false
 ): SundayCard {
 	const jobs = jobsOf(s, rota).map((j): MyJob => {
 		if (j.service === 'Both services') return wholeSundayJob(j, s, setup);
@@ -129,7 +134,8 @@ export function toCard(
 		learning: s.learning === rota,
 		away: s.away.includes(rota),
 		when: inDays(today, s.date),
-		confirmed
+		confirmed,
+		...(lapsed && !confirmed && jobs.length ? { lapsed: true } : {})
 	};
 }
 
@@ -182,6 +188,74 @@ export interface MySundaysData {
 	version: string;
 	/** You had a job today and your services are over (packed down): today has left the lists. */
 	servedToday: boolean;
+	/** Jobs you told us you can't make, today or later, soonest first ("Handed back"). */
+	handedBack?: HandedBack[];
+}
+
+/** A job the person gave up with "I can't make it", as their own list shows it afterwards. */
+export interface HandedBack {
+	/** The service row. */
+	id: string;
+	date: string;
+	slot: SlotKey;
+	role: string;
+	service: JobService;
+	tone: JobTone;
+	/** "Traditional, 9:30 am" (the special service's note when it has one). */
+	when: string;
+	/** First name of whoever holds it now, or null while the leaders are finding cover. */
+	coveredBy: string | null;
+}
+
+const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? '';
+
+/**
+ * The person's own declines for rows dated `today` on, joined to who holds the job now: the
+ * latest per job, never one they took back ("I can make it after all") or hold again, never a
+ * job that is no longer needed. Read only; first names only.
+ */
+export async function handedBackFor(
+	db: D1Database,
+	rota: string,
+	today: string
+): Promise<HandedBack[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT service_id, slot, returned_at FROM declines
+			 WHERE person = ? AND service_id IN (SELECT id FROM services WHERE date >= ?) ORDER BY at`
+		)
+		.bind(rota, today)
+		.all<{ service_id: string; slot: string; returned_at: string | null }>();
+	if (!results.length) return [];
+	const latest = new Map<string, (typeof results)[number]>();
+	for (const r of results) latest.set(`${r.service_id}:${r.slot}`, r);
+	// Only someone with a decline pays for these two reads (the Setup one is shared in a request).
+	const [rows, meta] = await Promise.all([
+		servicesInRange(db, today, addDays(today, 366)),
+		getMeta(db)
+	]);
+	const setup = meta?.setup ?? null;
+	const out: HandedBack[] = [];
+	for (const r of latest.values()) {
+		const job = JOBS[r.slot as SlotKey];
+		const s = rows.find((x) => x.id === r.service_id);
+		if (!job || !s || r.returned_at) continue;
+		const holder = s.slots[job.slot];
+		if (holder === undefined || holder === NOT_NEEDED || holder === rota) continue;
+		const time =
+			job.service === 'Both services' ? null : serviceTime(setup, job.service, s.date, s.special);
+		out.push({
+			id: s.id,
+			date: s.date,
+			slot: job.slot,
+			role: job.role,
+			service: job.service,
+			tone: job.tone,
+			when: s.special && s.note ? s.note : `${job.service}${time ? `, ${withAmPm(time)}` : ''}`,
+			coveredBy: holder ? firstName(holder) : null
+		});
+	}
+	return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** The team's current service day: today, or tomorrow once every service today is over. */
@@ -202,12 +276,14 @@ export async function loadMySundays(
 ): Promise<MySundaysData> {
 	// The person's own confirmations and ticks from today on are read beside their Sundays,
 	// not after them (docs/PERFORMANCE.md).
-	const [meta, lists, rows, mine, ticks] = await Promise.all([
+	const [meta, lists, rows, mine, ticks, handed] = await Promise.all([
 		getMeta(db),
 		listChecklists(db),
 		sundaysFor(db, rota, today, 16),
 		confirmationsOfFrom(db, rota, today),
-		ticksFrom(db, rota, today)
+		ticksFrom(db, rota, today),
+		// Never fails the page: with no answer the group is simply not drawn.
+		handedBackFor(db, rota, today).catch((): HandedBack[] => [])
 	]);
 	const setup = meta?.setup ?? null;
 	// A row whose services (yours, on it) are over today is history, not "next" or "Today".
@@ -216,21 +292,13 @@ export async function loadMySundays(
 	);
 	const servedToday = done.some((r) => r.jobs.length > 0 && !r.away);
 	const ahead = rows.filter((r) => !done.includes(r));
-	const cards = ahead.map((r) =>
-		toCard(
-			r.service,
-			rota,
-			setup,
-			lists,
-			today,
-			!r.away &&
-				isConfirmed(
-					r.service,
-					rota,
-					mine.find((c) => c.serviceId === r.service.id)
-				)
-		)
-	);
+	const cards = ahead.map((r) => {
+		const stored = mine.find((c) => c.serviceId === r.service.id);
+		const counts = !r.away && isConfirmed(r.service, rota, stored);
+		// A yes was stored but the jobs it was for have changed: it no longer counts, and the
+		// card says so instead of a silent "Not yet".
+		return toCard(r.service, rota, setup, lists, today, counts, !r.away && !!stored && !counts);
+	});
 	const next = cards.find((c) => c.jobs.length > 0 && !c.away) ?? null;
 	let ready: ReadyCard | null = null;
 	if (next) {
@@ -255,7 +323,9 @@ export async function loadMySundays(
 		upcoming: cards.filter((c) => c !== next),
 		coordinators: setup?.coordinators ?? '',
 		version: meta?.version ?? '',
-		servedToday
+		servedToday,
+		// A day whose services are over has left the lists: its handed-back rows go with it.
+		handedBack: handed.filter((h) => !done.some((r) => r.service.date === h.date))
 	};
 }
 
