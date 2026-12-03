@@ -49,6 +49,39 @@ rollback` puts the previous version back.
 By hand, only when Actions is down: `npm run db:migrate`, `npm run deploy:realtime` (if the
 sidecar changed), then `npm run build` from the current `main` and `npx wrangler deploy`.
 
+## Security headers (2026-12-03)
+
+Every response the Worker sends gets the basic browser headers from `securityHeaders`
+(`src/lib/security-headers.ts`, called once in `hooks.server.ts`), each only if the route has not
+set it itself: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+`X-Frame-Options: SAMEORIGIN` plus `Content-Security-Policy: frame-ancestors 'self'`,
+`Cross-Origin-Opener-Policy: same-origin`, a `Permissions-Policy` that turns off camera,
+microphone, location, payment and the other device features the hub never uses, and
+`Strict-Transport-Security` on HTTPS hosts other than localhost. SAMEORIGIN rather than DENY
+because the page editor's preview and the library's file viewer frame the hub's own pages. Routes
+that set their own keep them: the file routes' nosniff, the guide SVG sandbox CSP, `/go`
+(`same-origin` referrer) and `/cal` (`no-referrer`). Files served by Workers assets (`static/`,
+`/_app/`) do not pass through the hook.
+
+The page Content Security Policy is **report-only** for now: `src/lib/csp.ts`, passed to
+`sveltekit({ csp })` in `vite.config.ts` (nonces for SvelteKit's inline scripts and the two in
+`src/app.html`). It allows the hub itself (GSAP and three.js are bundled), Google Fonts, YouTube
+thumbnails, `data:` and `blob:` pictures, the Subsplash and YouTube players, Cloudflare Web
+Analytics, Turnstile, and the realtime socket (its host is read from `REALTIME_URL` in
+`wrangler.jsonc` at build time). A new outside script, frame, font or connection needs a line
+there.
+
+Browsers send violations to `POST /csp-report` (`src/lib/server/csp-report.ts`): no sign-in, no
+D1, 16 KB and 20 reports at most per request. Each report is one Workers Logs line such as
+`{"csp":"script-src-elem","blocked":"https://cdn.example","mode":"report"}`: the directive and the
+blocked origin (or `inline`, `eval`, `data:`), never the page address, a path or a query. To read
+them: Cloudflare dashboard, Workers, `crestview-media-hub`, Logs, filter on `csp`.
+
+Switching to enforcing (due 2026-12-10, one week after the deploy): if the week's logs show no
+line for a real page, move the directives in `vite.config.ts` from `reportOnly` to `directives`
+(keep `report-uri` and `report-to`), check home, sign-in, `/my`, `/admin`, a guide with a
+picture, the 3D desk and This Sunday live with the console open, and deploy.
+
 ## Layout
 
 - `src/app.css`: design tokens (light default, deep navy dark mode); `src/lib/components/ui/`: the shared component kit. Both are specified in `docs/DESIGN.md`.

@@ -1,0 +1,56 @@
+// Browser security headers for every response the Worker sends (README "Security headers").
+// Set once in hooks.server.ts, and only where a route has not set its own: the file routes'
+// nosniff, the guide SVG sandbox CSP, /go's same-origin referrer and /cal's no-referrer win.
+
+// Powerful features the hub never uses. Fullscreen, autoplay, clipboard, picture in picture,
+// wake lock, web share and passkeys are left out on purpose: their default (this page, plus
+// what an iframe's `allow` hands the Subsplash and YouTube players) is what the hub needs.
+export const PERMISSIONS_POLICY = [
+	'accelerometer=()',
+	'bluetooth=()',
+	'browsing-topics=()',
+	'camera=()',
+	'display-capture=()',
+	'geolocation=()',
+	'gyroscope=()',
+	'hid=()',
+	'magnetometer=()',
+	'microphone=()',
+	'midi=()',
+	'payment=()',
+	'serial=()',
+	'usb=()'
+].join(', ');
+
+// Where browsers send Content-Security-Policy reports (the `report-to csp` directive and the
+// /csp-report route). A path on the hub itself, so a change of address needs nothing here.
+export const CSP_REPORT_PATH = '/csp-report';
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** HTTPS and not a local machine: HSTS would pin a dev browser to https://localhost. */
+export function wantsHsts(url: URL): boolean {
+	if (url.protocol !== 'https:') return false;
+	return !LOCAL_HOSTS.has(url.hostname) && !url.hostname.endsWith('.localhost');
+}
+
+/**
+ * The basic headers, each only if the response does not carry it already. SAMEORIGIN, not
+ * DENY: the page editor's preview (`PreviewFrame`) and the library's file viewer (`DocViewer`)
+ * frame the hub's own pages. No other site may frame it.
+ */
+export function securityHeaders(h: Headers, url: URL): void {
+	const put = (name: string, value: string) => {
+		if (!h.has(name)) h.set(name, value);
+	};
+	put('x-content-type-options', 'nosniff');
+	put('referrer-policy', 'strict-origin-when-cross-origin');
+	put('x-frame-options', 'SAMEORIGIN');
+	put('cross-origin-opener-policy', 'same-origin');
+	put('permissions-policy', PERMISSIONS_POLICY);
+	put('reporting-endpoints', `csp="${CSP_REPORT_PATH}"`);
+	if (wantsHsts(url)) put('strict-transport-security', 'max-age=31536000; includeSubDomains');
+	// A route with its own CSP (the guide SVG sandbox) keeps it; every other response gets
+	// frame-ancestors enforced now. The page CSP itself is report-only (src/lib/csp.ts).
+	put('content-security-policy', "frame-ancestors 'self'");
+}

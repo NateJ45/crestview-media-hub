@@ -1,6 +1,6 @@
-// Every request: Better Auth's own routes under /api/auth, then who is signed in.
-// Public pages are prerendered and served as static files, so they never reach this;
-// they learn "signed in" from the readable cv_team hint cookie set here.
+// Every request: Better Auth's own routes under /api/auth, then who is signed in, then the
+// browser security headers (src/lib/security-headers.ts). Only files served by Workers assets
+// (static/ and the build's /_app files) never reach this.
 import { building } from '$app/env';
 import { env } from 'cloudflare:workers';
 import { awayHubOn } from '#lib/away-dates.js';
@@ -15,6 +15,7 @@ import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { ownerMark } from '#lib/server/owner-mark.js';
 import { OWNER_HEADER } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
+import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
 import { clearShortCache } from '#lib/server/short-cache.js';
 
 import { HINT_COOKIE } from '#lib/team-hint.js';
@@ -28,13 +29,17 @@ type Resolve = Parameters<Handle>[0]['resolve'];
 // Server-Timing (D1 calls and time), and a slow one leaves a log line with counts only.
 export const handle: Handle = ({ event, resolve }) =>
 	withTiming(async (timing) => {
-		const res = await handleRequest(event, resolve);
+		let res = await handleRequest(event, resolve);
 		if (building) return res;
 		try {
 			res.headers.set('server-timing', serverTiming(timing));
 		} catch {
-			/* an immutable response: no header */
+			// An immutable response (a fetch passed straight through): copy it so it still gets the
+			// security headers below.
+			res = new Response(res.body, res);
 		}
+		// Only where a route has not set its own (file routes, the guide SVG sandbox, /go, /cal).
+		securityHeaders(res.headers, event.url);
 		const ms = Date.now() - timing.start;
 		if (ms > SLOW_MS)
 			console.log(
@@ -78,6 +83,9 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	// Away dates, hub first: readers of the rota copy join the hub's rows only while the Worker
 	// secret AWAY_HUB is exactly "on" (src/lib/server/away-store.ts).
 	hubAway.set(awayHubOn(env));
+
+	// CSP reports (src/routes/csp-report): no sign-in and no D1.
+	if (event.url.pathname === CSP_REPORT_PATH) return resolve(event);
 
 	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
 	const isGo = event.url.pathname.startsWith('/go/');

@@ -615,7 +615,9 @@ Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
 
 ## Motion
 
-Full motion, kept fast and quiet (Nathan, 2026-11-21). The rules:
+Full motion, kept fast and quiet (Nathan, 2026-11-21). Inline scripts, inline event handlers and outside scripts, fonts, frames or connections fall under the page Content Security Policy (`src/lib/csp.ts`, report-only until it is switched on; README "Security headers"): GSAP and three.js are bundled, an inline `<script>` in `app.html` needs `nonce="%sveltekit.nonce%"`, and a new outside source needs a line in `csp.ts`.
+
+The rules:
 
 - **Fast.** UI motion stays under 250ms (page changes about 280ms in total). Only `transform` and
   `opacity` animate: no jank, no layout shift.
