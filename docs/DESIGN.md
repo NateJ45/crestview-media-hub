@@ -752,7 +752,13 @@ from 1024px): use it for any new `position: sticky` in a signed-in page.
   `aria-describedby`), `signin/SharedTick` the shared-computer tick, and the buttons are the closing
   band's (white primary, outline secondary; `.si-actions`, problems in `.si-note`). Every rule in
   CLAUDE.md "Accounts" is unchanged: one email, the code screen for any address, the passkey button
-  where passkeys work. The footer
+  where passkeys work. On the code screen the form sends itself on the sixth digit, typed, pasted
+  or autofilled (`CodeInput`, once per value: a wrong code stays in the boxes and is not sent
+  again until it changes); the "Sign in" button stays for no-script and for anyone who prefers
+  it, its "Checking…" is `aria-live`, and the server counts both ways the same. `/welcome` gives
+  the passkey offer and "Not now" equal weight (primary and secondary, one size), and a device
+  that cannot do a passkey skips the page and goes on to where the person was heading; a shared
+  computer keeps its card. The footer
   (`Closing`) leaves out its "Team sign in" button on `/sign-in` and `/sign-in/*`; the corner button
   stays at every width.
 
@@ -822,7 +828,22 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   opens `TryForm` in the shared `Sheet`: a bottom sheet on phones, a centred panel from 1024px.
   It posts to the same `/try` action; a refusal shows its words in the form and a save shows the
   thanks in the dialog (`TryForm`'s `onresult` prop keeps the page from navigating). Without
-  scripts the links go to `/try`.
+  scripts the links go to `/try`. Under 720px (wave 2.7, 2026-12-03) "Send it" is docked in the
+  sheet's footer with the reassurance line over it (`TryForm dock`; the footer button posts the
+  form by its id, `trydlg-form`, and `onbusy` keeps its spinner in step), so it stays above the
+  keyboard; from 720px it stays at the end of the form. The thanks is a receipt: two labelled
+  rows, Job and Sunday ("Any Sunday" when none was picked), from `tryReceipt` in
+  `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
+  never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
+  action adds to its redirect and the page checks again; with neither it draws as before.
+- **Error pages** (`src/routes/+error.svelte` is the shell, `site/ErrorBody.svelte` the words, buttons and places; wave 2.7): every error keeps the public shell and
+  the `--pub-*` scale (no `--gutter`, no `Card`). A `pub-display-2` heading that takes focus on
+  arrival, one line, then the buttons (full width under 720px). A 404 signed out says "We cannot
+  find that page" and lists the places that exist as ruled 48px rows, built from `dockItems` and
+  `morePages` plus Try a Sunday and Team sign in (never typed twice); signed in it offers Search
+  and three hub places. From 1024px the words sit left and the list right. A 500 says it was our
+  side and who to tell: the leaders' names from Setup (`coordinatorList`, "a leader" when there
+  are none), never a name in the copy. The `/go` link pages are not restyled here.
 
 ### Closing form, roles line and filled Join (2026-11-30)
 
@@ -2491,6 +2512,15 @@ Picks: Details Sidejob (itsasidejob-2f490e) and the Details Vault "Accordion" fo
 - **Sundays to shadow**: below 768px one strip out to the screen edge (negative `--pub-gutter` margin, gutter padding), about 2.4 tiles to a screen so the third peeks in, `scroll-snap` to the gutter line, no scrollbar. Every tile is a link, so Tab walks the strip. The nearest Sunday is filled in the accent with a "Next" chip (`--t-xs`), like the picked day in a date strip; the tile button says "Pick" on phones. From 768px the tiles are rows as before.
 - **Perks**: below 640px the lead card stands alone (10rem) and the small cards are one snap row under it (about 1.25 to a screen), the row itself focusable so arrow keys scroll it; the section drops from about 1000px to about 650px. From 640px the row's list is `display: contents` and the bento is unchanged.
 
+#### Home and Watch, wave 2.7 (2026-12-03)
+
+Picks (Mobbin): OpenAI's roles row and Lex's group card for the job card (name, a tag, one verb in the same place); Seed's time pills for the path; Slack's event band and Strava's calendar chip for When and Where.
+
+- **Job card** (`parts/JobCardsCarousel.svelte`): the time a job asks (`job.time`, from the job wording, never typed in the component) is a chip with a clock under the name, two lines at most, at every width. Under 720px the "Try {job}" button comes straight after "What you do" (full width, CSS `order`; the DOM stays name, facts, button) and "Why it matters" and "How long to learn" fold under it. The "What a Sunday asks" row stays in the page for screen readers and is only visually hidden on phones, where the chip says it; the chip is `aria-hidden` so it is never read twice.
+- **Path cards** (`hubPreview` `cards`): a step may carry `when` ("When it happens", 40 characters at most), a few words beside the numeral: "At home, any time", "A few Sundays", "When you are ready". Words only: never a bar, a lock or anything that says the visitor is behind.
+- **When and Where** (`steps` `stack`): a step with `place` draws two labelled pills, When (clock, the step's `time`) and Where (pin, the rooms), stacked on a phone and side by side from 1024px, then a quiet "Add to calendar" link to the existing `/this-sunday.ics`. `place` takes the token `{rooms}`: the distinct rooms of the Sunday's services, from Setup; no rooms, no Where pill. `find` ("How to find us", 160 characters) is one sentence of directions under the pills and draws nothing while empty: it is empty in the code default and stays so until someone types it in the page editor. A text field may now carry `max` (the most characters), checked by `validatePageMeta`.
+- **Watch** (`liveStage`): the off-air stage's action row ends with the same "Add to calendar" link while a next service is known. It is never drawn while the player shows.
+
 ### How to add a block
 
 1. **Type**: a `<Name>Block` in `src/lib/blocks/types.ts`, added to the `Block` union. Plain data only; a `variant` or `span` from a fixed list if it needs one.
@@ -2520,6 +2550,8 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
 ### Privacy page (`/privacy`, 2026-12-03)
 
 A plain reading page on the paper colour: the heading at `--pub-display-2`, "Last changed <date>" in `--pub-quiet`, then the words (`PrivacyBody`: `h2`, paragraphs and lists) at a 40rem measure. Spacing is the `--pub-*` scale only: `--topline-h` plus `--pub-section-tight` above, `--pub-gutter` at the sides, `--pub-stack-2` between the header and the words and before each `h2`, `--pub-stack-1` between paragraphs, and at least `--dock-clear` below. Body text is `--t-base`, so Large text grows it. `/privacy` and the editor preview both draw `site/PrivacyArticle` (the preview `inset`: no page padding, no date). The editor writes the words formatted as you type (`BlockEditor` with `blocks` Heading, List, Undo, Redo, inside a `Field` that labels it and counts against the limit), never raw Markdown in a textarea. The footer adds a third link, "Privacy", and the sign-in page a line under its notes, both only while the page is published (`page.data.privacyLive`); until then nothing links to it and `/privacy` is a 404. README "Content" has the rules.
+
+Wave 2.7 (2026-12-03, `src/lib/privacy-outline.ts`): every `h2` gets a stable id from its words (`p-<slug>`, a repeat gets `-2`), with `scroll-margin-top: var(--pub-anchor)`. With three or more headings the page draws "On this page": under 1024px a closed native `details` (48px summary, a plus that turns) between the header and the words; from 1024px a sticky rail on the left (`--sticky-top`) while the words keep their 40rem. The editor preview (`inset`) draws no contents. **The gist is a slot**: an opening paragraph before the first heading is drawn one step larger (`--t-md`, medium) only when it is short: two sentences at most and 280 characters at most (`isGist`). The built-in opening is three sentences, so no gist shows until a person writes a short first paragraph in the editor; nobody but the page's author supplies those words.
 
 ## One header, one chip, one card header (2026-11-29)
 

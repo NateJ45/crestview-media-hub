@@ -174,7 +174,7 @@ describe('/try with the check on', () => {
 			await run(tryRoute.actions.default, post({ ...sam, 'cf-turnstile-response': 'tok' }));
 			expect.unreachable();
 		} catch (e) {
-			expect(isRedirect(e) && e.location).toBe('/try/thanks');
+			expect(isRedirect(e) && e.location).toBe('/try/thanks?job=sound');
 		}
 		expect(await rows()).toBe(1);
 	});
@@ -184,7 +184,7 @@ describe('/try with the check on', () => {
 			await run(tryRoute.actions.default, post(sam));
 			expect.unreachable();
 		} catch (e) {
-			expect(isRedirect(e) && e.location).toBe('/try/thanks');
+			expect(isRedirect(e) && e.location).toBe('/try/thanks?job=sound');
 		}
 		expect(await rows()).toBe(1);
 	});

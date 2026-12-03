@@ -11,7 +11,8 @@
 	// The phones are drawn from placeholder data, never the hub's own. The band keeps its
 	// rounded top and runs straight on into "Your first Sunday" (the stack), which closes the
 	// story with the rounded bottom. Cards rise in once as they arrive; with no script or with
-	// reduced motion they are simply there.
+	// reduced motion they are simply there. Each card may say when its step happens (`when`,
+	// wave 2.7): a few words in the numeral's row, so the sequence reads as time, not only 01 to 03.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import '../../public/round-edge.css';
@@ -115,7 +116,10 @@
 						</div>
 					{/if}
 				</div>
-				<p class="num" aria-hidden="true">{pad(i + 1)}</p>
+				<p class="meta">
+					<span class="num" aria-hidden="true">{pad(i + 1)}</span>
+					{#if step.when}<span class="when">{step.when}</span>{/if}
+				</p>
 				<h3 class="pub-title">{step.title}</h3>
 				<p class="text">{step.text}</p>
 				{#if step.points?.length}
@@ -283,12 +287,24 @@
 			transform: translate(-50%, -10px);
 		}
 	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-3);
+		margin-block: 0;
+		min-width: 0;
+	}
 	.num {
-		margin: 0;
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 		color: var(--pub-quiet-on-stage);
+	}
+	.when {
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		color: var(--pub-on-stage);
 	}
 	h3 {
 		margin: 0;

@@ -8,7 +8,8 @@ import {
 	jobFromHref,
 	nextCorners,
 	shouldOpenTry,
-	sundayFromHref
+	sundayFromHref,
+	tryReceipt
 } from './helpers.js';
 
 const click = (over = {}) => ({
@@ -141,6 +142,25 @@ describe('sundayFromHref', () => {
 		expect(sundayFromHref('/try?sunday=soon')).toBeNull();
 		expect(sundayFromHref('/try')).toBeNull();
 		expect(sundayFromHref(null)).toBeNull();
+	});
+});
+
+describe('tryReceipt', () => {
+	it('says the job and the Sunday that were asked for', () => {
+		expect(tryReceipt('cam', '2026-12-13')).toEqual([
+			{ label: 'Job', value: 'Camera' },
+			{ label: 'Sunday', value: 'Sunday, December 13' }
+		]);
+	});
+	it('says "Any Sunday" with no Sunday, or one that is not a real Sunday', () => {
+		expect(tryReceipt('any', null)?.[1].value).toBe('Any Sunday');
+		expect(tryReceipt('sound', '2026-12-12')?.[1].value).toBe('Any Sunday');
+		expect(tryReceipt('sound', '<b>soon</b>')?.[1].value).toBe('Any Sunday');
+	});
+	it('draws nothing for no job or a made-up one', () => {
+		expect(tryReceipt(null, null)).toBeNull();
+		expect(tryReceipt('', '2026-12-13')).toBeNull();
+		expect(tryReceipt('drums', '2026-12-13')).toBeNull();
 	});
 });
 

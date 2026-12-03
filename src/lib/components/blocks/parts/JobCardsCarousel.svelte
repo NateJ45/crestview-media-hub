@@ -9,7 +9,11 @@
 	// job's clip plays, and only while the section is half on screen. Each job's picture carries
 	// a drawn phone rising out of its lower right corner (2026-12-03): that job's This Sunday
 	// screen in the hub, its colour, arrive time and checklist (`PreviewJob`, placeholder data
-	// only). It takes no pointer, so the swipe on the picture still works.
+	// only). It takes no pointer, so the swipe on the picture still works. Wave 2.7 (2026-12-03):
+	// the time a job asks (`job.time`) is a chip under the name, and on phones the "Try" button
+	// follows "What you do" (CSS `order` under 720px; the DOM keeps name, facts, button), so it is
+	// one short scroll from the name. The "What a Sunday asks" row stays for screen readers and is
+	// only visually hidden on phones, where the chip says it.
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { revealFrom, stripShift, swipeStep, wrapIndex } from '#lib/blocks/job-carousel.js';
@@ -285,32 +289,39 @@
 						<span class="dot" aria-hidden="true"><Icon name={jobIcon[job.key]} size={20} /></span>
 						<span>{job.name}</span>
 					</h3>
-					<dl class="facts" data-rise>
-						{#if job.text}
+					{#if job.time}
+						<p class="chip" data-rise aria-hidden="true">
+							<Icon name="clock" size={16} /><span>{job.time}</span>
+						</p>
+					{/if}
+					{#if job.text}
+						<dl class="facts first" data-rise>
 							<div>
 								<dt>What you do</dt>
 								<dd>{job.text}</dd>
 							</div>
-						{/if}
-						{#if job.why}
-							<div>
-								<dt>Why it matters</dt>
-								<dd>{job.why}</dd>
-							</div>
-						{/if}
-						{#if job.learn}
-							<div>
-								<dt>How long to learn</dt>
-								<dd>{job.learn}</dd>
-							</div>
-						{/if}
-						{#if job.time}
-							<div>
-								<dt>What a Sunday asks</dt>
-								<dd>{job.time}</dd>
-							</div>
-						{/if}
-					</dl>
+						</dl>
+					{/if}
+					{#if job.why || job.learn || job.time}<dl class="facts rest" data-rise>
+							{#if job.why}
+								<div>
+									<dt>Why it matters</dt>
+									<dd>{job.why}</dd>
+								</div>
+							{/if}
+							{#if job.learn}
+								<div>
+									<dt>How long to learn</dt>
+									<dd>{job.learn}</dd>
+								</div>
+							{/if}
+							{#if job.time}
+								<div class="asks">
+									<dt>What a Sunday asks</dt>
+									<dd>{job.time}</dd>
+								</div>
+							{/if}
+						</dl>{/if}
 					<div class="act" data-rise>
 						<Button href="{tryHref}?job={job.key}" iconEnd="arrow-right">Try {job.name}</Button>
 						<JobEdit jobKey={job.key} />
@@ -548,9 +559,61 @@
 		color: var(--white);
 		background: var(--c);
 	}
+	/* The time the job asks, said once near the name (the pill of the Sunday stack). */
+	.chip {
+		justify-self: start;
+		display: inline-flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		margin: 0;
+		padding: var(--s-1h) var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
+		min-width: 0;
+	}
+	.chip :global(svg) {
+		flex: none;
+		margin-top: var(--s-h);
+		color: var(--c);
+	}
+	.chip span {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
 	.facts {
 		margin: 0;
 		display: grid;
+	}
+	/* Phones: the button comes straight after "What you do"; the rest folds under it. */
+	@media (max-width: 719.98px) {
+		.act {
+			order: 1;
+		}
+		.rest {
+			order: 2;
+		}
+		.act :global(.btn) {
+			width: 100%;
+			min-height: var(--btn-h-lg);
+		}
+		.asks {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		/* The words inside are clipped too, so nothing measures them as text at the page edge. */
+		.asks :is(dt, dd) {
+			clip-path: inset(50%);
+		}
 	}
 	.facts > div {
 		display: grid;

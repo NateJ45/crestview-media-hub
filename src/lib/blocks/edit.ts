@@ -172,6 +172,7 @@ function plainWords(raw: string): string {
 	if (raw.startsWith('should link to ')) return `That address will not work. ${ADDRESS_HELP}`;
 	if (raw === 'should be words') return 'Write some words here.';
 	if (raw.startsWith('should be a link')) return 'Give the link its words and its address.';
+	if (raw.startsWith('keep it to ')) return `K${raw.slice(1)}: it is too long.`;
 	if (raw.startsWith('at most ')) return 'There are too many here. Remove some.';
 	if (raw.startsWith('should be media:<id> of a photo'))
 		return 'Give the id of a ready photo or video, like media:moment-01.';
