@@ -539,7 +539,7 @@
 >
 	<div class="oframe" class:live={framed} use:fitFrame={framed}>
 		<div class="oscroll">
-			<SlimHeader {title} {status} {back}>
+			<SlimHeader {title} {status} {back} stackEnd>
 				<details class="about">
 					<summary><Icon name="info" size={18} stroke={2.2} />About this order</summary>
 					<p class="pop" in:rise={{ duration: 160, y: 4 }}>{lede}</p>
@@ -555,9 +555,10 @@
 					</span>
 				{/if}
 				{#snippet end()}
+					<!-- Fixed order on a row of its own: picking a service changes the job options, so
+					     nothing here may move because a neighbour grew or shrank. Live buttons come
+					     and go, so they sit last, pushed to the far end. -->
 					<div class="controls" role="group" aria-label="Order options">
-						<LiveStart {lr} services={starts} />
-						<LiveReport {lr} />
 						<Segmented
 							name="order-service"
 							legend="Service"
@@ -568,6 +569,10 @@
 						{#if !phone}
 							{@render viewAndJob()}
 						{/if}
+						<span class="livebtns">
+							<LiveStart {lr} services={starts} />
+							<LiveReport {lr} />
+						</span>
 					</div>
 				{/snippet}
 			</SlimHeader>
@@ -1156,6 +1161,16 @@
 		flex-wrap: wrap;
 		align-items: flex-end;
 		gap: var(--s-2) var(--s-3);
+	}
+	.livebtns {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		margin-left: auto;
+	}
+	.livebtns:empty {
+		display: none;
 	}
 	.cuefield {
 		display: inline-flex;

@@ -3,6 +3,7 @@
 	// kind, wording and target fields, move up and down, remove, and an add row (20 steps at
 	// most). It edits the `steps` array in place; the page owns saving.
 	import { tick } from 'svelte';
+	import { expand } from '#lib/motion.js';
 	import { Button, Card, Field } from '#lib/components/ui/index.js';
 	import { STEP_INFO, STEP_KINDS, type PathStep, type StepKind } from '#lib/training-paths.js';
 
@@ -82,7 +83,7 @@
 					<span class="act">{open ? 'Close' : 'Edit'}</span>
 				</button>
 				{#if open}
-					<div class="panel" id={`panel-${s.id}`}>
+					<div class="panel" id={`panel-${s.id}`} transition:expand>
 						<div class="fields">
 							<Field
 								type="select"

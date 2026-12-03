@@ -18,6 +18,7 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Icon from '../Icon.svelte';
 	import { counterFor } from './field-count.js';
+	import { rise } from '#lib/motion.js';
 
 	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
 
@@ -119,7 +120,7 @@
 			<label class="label check-label" for={id}>{label}</label>
 			{#if hint}<p class="hint hint-check" id="{id}-hint">{hint}</p>{/if}
 		</div>
-		{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
+		{#if error}<p class="err" id="{id}-err" in:rise={{ duration: 160, y: 4 }}>{error}</p>{/if}
 	</div>
 {:else}
 	<div class="field">
@@ -171,7 +172,7 @@
 				{count.text}
 			</p>
 		{/if}
-		{#if error}<p class="err" id="{id}-err">{error}</p>{/if}
+		{#if error}<p class="err" id="{id}-err" in:rise={{ duration: 160, y: 4 }}>{error}</p>{/if}
 	</div>
 {/if}
 

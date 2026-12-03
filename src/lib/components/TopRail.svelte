@@ -345,6 +345,27 @@
 			border-radius: var(--r-lg) var(--r-lg) 0 0;
 			box-shadow: 0 0 0 1px var(--side-line);
 		}
+		/* Once the page scrolls under it, a soft shadow lifts the bar off the content, growing
+		   over the first 48px of scroll (scroll-driven, no script; flat where unsupported). */
+		@supports (animation-timeline: scroll()) {
+			.toprail {
+				animation: rail-lift linear both;
+				animation-timeline: scroll(root block);
+				animation-range: 0 48px;
+			}
+		}
+	}
+	@keyframes rail-lift {
+		from {
+			box-shadow: 0 0 0 1px var(--side-line);
+		}
+		to {
+			box-shadow:
+				0 0 0 1px var(--side-line),
+				0 6px 16px -10px rgb(0 0 0 / 0.35);
+		}
+	}
+	@media (min-width: 1024px) {
 		.logo,
 		.sync-phone,
 		.find-icon {

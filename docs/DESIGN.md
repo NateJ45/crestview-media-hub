@@ -574,6 +574,28 @@ ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
   that start below the fold; they rise 14px and fade over `--dur-3`. For section blocks and card
   grids on long pages, never the page header or anything to act on at once.
 - **In place:** `transition:rise` for `{#if}` blocks (a saved note, an error): 220ms, 8px rise.
+- **Opens and closes:** `transition:expand` (`#lib/motion.js`) on the one block inside a plain
+  `{#if}` a person toggles (show more, an edit form, a picker, a revealed answer): the height eases
+  open while it fades, and closes the same way, so what is below glides instead of jumping
+  (220ms; reduced motion: a 120ms fade). Never on an `{#if}` with an `{:else}` (both branches
+  would draw at once): there, `in:rise` on the incoming branch. Inline errors and saved notes
+  after a form post get `in:rise`. Content that stays mounted uses `Collapse`.
+- **Scrolling glides.** `html` has `scroll-behavior: smooth` (no-preference only), so a `#` link,
+  a skip link or a field taking focus glides into place. A change of page or query jumps: the
+  root layout sets `data-navigating` on `html` from `beforeNavigate` until the scroll reset is
+  done. Script scrolls still pass `behavior` themselves.
+- **Pictures fade in.** The root layout starts `startImageFade` (`#lib/image-fade.ts`): a picture
+  that has not loaded yet is hidden (`data-img-wait`) and fades in over `--dur-3` once it loads or
+  fails. A server-rendered picture already on screen is left alone (it may be half drawn), and
+  `data-no-fade` on a picture or a parent opts out, as does a public hero (`data-vt-hero`). No
+  component needs code for it; reduced motion shows pictures as they arrive. Field errors rise in
+  like other messages.
+- **Boxes and bars.** Ticking a checkbox or radio presses it in and springs back (scale only, under your own press, never on load; the browser still draws the tick). A bar or column whose size comes from a style binding (practice rounds, charts, coverage) eases to the new size over `--dur-move`; reduced motion jumps.
+- **Controls never hop.** A row of controls whose widths change with what is picked (a job
+  set that grows or shrinks with the service) must not share a wrapping row with the title:
+  `SlimHeader stackEnd` gives `end` a row of its own at every width. Inside it the order is fixed,
+  and anything that comes and goes (live buttons) sits last, pushed to the far end, so nothing
+  before it moves.
 - **Lists that change:** `animate:listFlip` on the child of a keyed `{#each}`: rows glide 200ms
   to their new place; reduced motion, they jump. Used by `DataTable`, `StageBoard` (cards also
   cross columns: `cardCrossfade`, one pair per board), `SundayList`, `ConfirmCard`, `ForYouList`.

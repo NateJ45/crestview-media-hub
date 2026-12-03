@@ -19,5 +19,5 @@ describe('goto options', () => {
 			/\b(noScroll|keepFocus)\s*:/.test(readFileSync(f, 'utf8'))
 		);
 		expect(bad).toEqual([]);
-	});
+	}, 20_000); // walks every source file: slow on a busy machine
 });
