@@ -525,7 +525,7 @@ Each session works on its own files. S is under half a day, M about a day, L two
      `src/lib/server/interests.ts`, the "Needs you" row in `admin-queue.ts`, modules 4 and 8.
      Files: `src/lib/home/note.ts`, `src/lib/home/invite.ts`, `content-registry.ts`,
      `admin-queue.ts`, `/admin/content/*` for the two kinds.
-   - 4d **Sunday mode (M).** `homePhase` in `src/lib/service-day.ts` with its tests, the four
+   - 4d **Sunday mode (M). Built 2026-12-02.** `homePhase` in `src/lib/service-day.ts` with its tests, the four
      phase blocks in `src/lib/home/sunday/*` reusing `CueTile`, the checklist, `imHere`,
      `live.follow` and `PanicCards`, and the rule that hides modules 3, 4, 5 and 8 on duty.
      Needs 4a. Ship it on a weekday and try it with the preview (a "Show this home as of"

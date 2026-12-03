@@ -11,10 +11,15 @@ import { resume } from './resume.js';
 import { setUp } from './set-up.js';
 import { teamWeek } from './team-week.js';
 import { together } from './together.js';
+import { sundayAfter, sundayArrive, sundayDuring, sundayEve } from './sunday/modules.js';
 import type { ModuleDef, ModuleId } from './types.js';
 
 export const REGISTRY: readonly ModuleDef[] = [
 	greeting,
+	sundayEve,
+	sundayArrive,
+	sundayDuring,
+	sundayAfter,
 	nextSunday,
 	resume,
 	newSince,

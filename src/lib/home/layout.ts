@@ -56,11 +56,24 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 	const cells: Cell[] = [];
 	for (const m of modules) {
 		switch (m.id) {
-			case 'next':
+			case 'sunday-eve':
+			case 'sunday-arrive':
+			case 'sunday-during':
+			case 'sunday-after':
+				// Sunday mode leads the page, the full width: it is one console panel.
+				cells.push({ key: 'sunday', want: 12, tablet: 12 });
+				break;
+			case 'next': {
+				// Folded ticket (on duty that morning): only the cover asks and open jobs stay.
+				if (m.view.kind === 'next' && m.view.fold === 'ticket') {
+					if (flags.hasNeeds) cells.push({ key: 'needs', want: 12, tablet: 12 });
+					break;
+				}
 				cells.push({ key: 'ticket', want: flags.hasLater ? 7 : 12, tablet: 12 });
 				if (flags.hasLater) cells.push({ key: 'later', want: 5, tablet: 12 });
 				if (flags.hasNeeds) cells.push({ key: 'needs', want: 12, tablet: 12 });
 				break;
+			}
 			case 'resume':
 				cells.push({ key: 'resume', want: 5, tablet: 6 });
 				break;

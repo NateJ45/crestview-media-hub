@@ -118,3 +118,39 @@ export function serviceDayFor(
 	if (churchClock(now).date !== today) return today;
 	return currentServiceDay(now, servicesOn(rows, setup, today, rota));
 }
+
+/** The five moods of the home on a service day (docs/TEAMS-PLAN.md "Sunday mode"). */
+export type HomePhase = 'none' | 'eve' | 'arrive' | 'during' | 'after';
+
+/** From this church time (5 pm) the evening before a service day is "the eve". */
+export const EVE_FROM_MINUTES = 17 * 60;
+
+/** What `homePhase` needs to know about the days around `now`. */
+export interface HomeDays {
+	/**
+	 * Today's services as the viewer lives them (their own, else all of them). `null` = today has
+	 * no service day; `[]` = a service day with no timed service (a special row): it stays
+	 * `arrive` until midnight.
+	 */
+	today: ServiceLike[] | null;
+	/** Tomorrow is a service day. */
+	tomorrow: boolean;
+}
+
+/**
+ * Which phase the home is in. The one place that decides it (no page or module compares a time
+ * itself), built from `serviceState`: a live run (`currentRun`) is always `during`, whatever
+ * the clock says; a service day is `arrive` until its first start, `during` until the last
+ * pack down, `after` until midnight; a day with no service is `eve` from 5 pm when tomorrow
+ * has one, else `none`. Today wins over tomorrow, so a Christmas Eve Thursday service after a
+ * Wednesday one is `after` that evening, not `eve`.
+ */
+export function homePhase(now: Date, days: HomeDays, run?: { state: string } | null): HomePhase {
+	if (run?.state === 'live') return 'during';
+	const clock = churchClock(now);
+	if (days.today) {
+		const state = serviceState(now, clock.date, days.today);
+		return state === 'upcoming' ? 'arrive' : state === 'on' ? 'during' : 'after';
+	}
+	return days.tomorrow && clock.minutes >= EVE_FROM_MINUTES ? 'eve' : 'none';
+}
