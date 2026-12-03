@@ -126,6 +126,8 @@ export interface TeamsInput {
 	services: readonly Pick<Service, 'date' | 'slots'>[];
 	/** Today, yyyy-MM-dd, on the church clock. */
 	today: string;
+	/** Roster column S "Creative rota" (contract 1.10): a derived Creative member. Missing = false. */
+	creativeRota?: boolean;
 }
 
 export interface Membership {
@@ -140,8 +142,8 @@ const trainedIn = (v: string | null | undefined) => {
 	return s === 'training' || s === 'trained';
 };
 
-/** Where a derived membership comes from: the Training tab or the schedule. */
-export type DerivedSource = 'training' | 'schedule';
+/** Where a derived membership comes from: the Training tab, the schedule or Roster "Creative rota". */
+export type DerivedSource = 'training' | 'schedule' | 'roster';
 
 /**
  * The teams the Sheet makes this person a member of, and for each, where that comes from
@@ -167,6 +169,7 @@ export function derivedFrom(i: TeamsInput): Map<TeamId, DerivedSource[]> {
 			if (AV_SLOTS.some((k) => norm(s.slots[k]) === who)) add('av', 'schedule');
 			if (CREATIVE_SLOTS.some((k) => norm(s.slots[k]) === who)) add('creative', 'schedule');
 		}
+		if (i.creativeRota) add('creative', 'roster');
 	}
 	return new Map([...from].map(([team, sources]) => [team, [...sources]]));
 }

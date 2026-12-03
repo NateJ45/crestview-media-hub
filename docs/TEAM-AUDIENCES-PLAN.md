@@ -183,7 +183,7 @@ content is AV-only (Friday standby and learning). Each place uses one helper,
 
 ## Build order (small slices, each its own PR, each shippable alone)
 
-1. **Sign-in email for everyone the hub admits.** Script: `sendSignIn` accepts any
+1. **Sign-in email for everyone the hub admits.** (Hub part done: `not_found` is logged as a warning; the script part and the `usage_counts` count are not.) Script: `sendSignIn` accepts any
    well-formed address on a signed `app` request (the hub has already run `accessFor`), greets
    by first name if the address is on the Roster in any status, else "Hello", and adds a
    per-address daily cap in script properties. Hub: log `not_found` as a warning, count it in
@@ -191,7 +191,7 @@ content is AV-only (Friday standby and learning). Each place uses one helper,
    Nathan's own address only.
 2. **Hub fixes that need no Sheet change:** training nag (finding 2), directory slots and the
    Training name match (finding 3), monthly tiles, new-Sunday wording.
-3. **Roster S "Creative rota".** Script: a one-off `setupCreativeRotaColumn` (Nathan runs it),
+3. **Roster S "Creative rota".** (Hub part done 2026-12-03: mirror column 0131, `teamsFor`, volunteer base role, `/admin/roster` control. Script part and Photo/Video pick lists come from the snapshot choices.) Script: a one-off `setupCreativeRotaColumn` (Nathan runs it),
    `readData_` reads it, contract bump to mirror it, `setRosterField` may write it. Hub: mirror
    column, `teamsFor` derives Creative from it, Photo/Video pick lists use it, `/admin/people`
    shows it.

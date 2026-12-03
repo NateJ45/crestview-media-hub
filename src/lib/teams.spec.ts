@@ -15,6 +15,7 @@ import {
 import { accessFor } from './server/access';
 import {
 	TEAM_ROLES,
+	derivedFrom,
 	derivedSince,
 	isValidMembership,
 	leadTeamsOf,
@@ -192,6 +193,14 @@ describe('teamsFor', () => {
 		]);
 	});
 
+	it('derives Creative from Roster "Creative rota", with its source named', () => {
+		expect(teams({ creativeRota: true })).toEqual(['creative:member*']);
+		expect(teams({ creativeRota: false })).toEqual([]);
+		expect(derivedFrom(input({ creativeRota: true })).get('creative')).toEqual(['roster']);
+		// No Roster name, nothing derived.
+		expect(teams({ rota: '', creativeRota: true })).toEqual([]);
+	});
+
 	it('counts a slot in the last 26 weeks, with the window edge exact', () => {
 		const since = derivedSince(TODAY);
 		expect(since).toBe('2026-06-03');
@@ -285,6 +294,23 @@ describe('accessFor with teams', () => {
 		expect(stored.roles.filter((r) => String(r).startsWith('youth:'))).toEqual([]);
 		const on = accessFor({ ...base, teamRows: [{ team: 'youth', level: 'lead' }], youthOn: true })!;
 		expect(on.roles).toEqual(expect.arrayContaining(['youth:lead', 'youth:member']));
+	});
+
+	it('makes someone on the Creative rota (Not on rota) a volunteer and a derived Creative member', () => {
+		const off = { rota: 'Jordan', email: 'jordan@example.com', status: 'Not on rota' };
+		const a = accessFor({ ...base, email: off.email, person: { ...off, creativeRota: true } })!;
+		expect(a.role).toBe('volunteer');
+		expect(a.onRota).toBe(false);
+		expect(a.roles).toContain('creative:member');
+		// Not on either rota: still no way in without a grant.
+		expect(accessFor({ ...base, email: off.email, person: off })).toBeNull();
+		expect(
+			accessFor({ ...base, email: off.email, person: { ...off, creativeRota: false } })
+		).toBeNull();
+		// A Creative rota row with no email cannot match an address, so it never admits.
+		expect(
+			accessFor({ ...base, email: 'x@example.com', person: { ...off, creativeRota: true } })
+		).toBeNull();
 	});
 
 	it('adds derived AV from the Training row and a schedule job', () => {

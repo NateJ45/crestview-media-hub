@@ -4,6 +4,7 @@
 // extra recipients are never sent: the Sheet script refuses them too.
 import type { Action, SetupKey } from '#lib/rota-types.js';
 import {
+	CREATIVE_ROTA_YES,
 	ROSTER_FIELDS,
 	ROSTER_FIELD_WORDS,
 	ROSTER_STATUSES,
@@ -136,6 +137,9 @@ export async function runPersonEdit(
 		if (value.length > 200) return bad('That is too long for one cell.', field);
 		if (field === 'status' && !(ROSTER_STATUSES as readonly string[]).includes(value)) {
 			return bad('Status is On rota or Not on rota.', field);
+		}
+		if (field === 'creativeRota' && value !== CREATIVE_ROTA_YES && value !== '') {
+			return bad('Creative rota is Yes or No.', field);
 		}
 		const label = ROSTER_FIELD_WORDS[field as RosterField];
 		const r = await send(

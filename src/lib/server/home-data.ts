@@ -63,7 +63,8 @@ export async function homeTeams(
 		stored: [...i.stored, ...teamRolesFromGrants(who.roles.filter(isGrantRole))],
 		training: i.training,
 		services: i.services,
-		today
+		today,
+		creativeRota: i.creativeRota
 	});
 }
 
