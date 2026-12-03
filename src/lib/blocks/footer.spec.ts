@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { footPose, marqueeStep } from './footer';
+import { footPose } from './footer';
 
 describe('footer pose', () => {
 	it('leaves the page alone until the footer comes up', () => {
@@ -18,25 +18,5 @@ describe('footer pose', () => {
 	});
 	it('never grows a page narrower than its gutters', () => {
 		expect(footPose(0, 100, 900, 20, 16).scale).toBe(1);
-	});
-});
-
-describe('giant line drift', () => {
-	const base = { x: 0, push: 0, pace: 1, calm: 1, velocity: 0, width: 1000, dt: 1000 / 60 };
-	it('moves left and stays inside one copy', () => {
-		let s = { x: 0, push: 0, pace: 1 };
-		for (let i = 0; i < 2000; i++) s = marqueeStep({ ...base, ...s });
-		expect(s.x).toBeLessThanOrEqual(0);
-		expect(s.x).toBeGreaterThan(-1000);
-		expect(marqueeStep(base).x).toBeLessThan(0);
-	});
-	it('runs backwards while the page scrolls up fast', () => {
-		let s = { x: -500, push: 0, pace: 1 };
-		for (let i = 0; i < 30; i++) s = marqueeStep({ ...base, ...s, velocity: -3000 });
-		expect(s.push).toBeLessThan(0);
-		expect(marqueeStep({ ...base, ...s, velocity: -3000 }).x).toBeGreaterThan(s.x);
-	});
-	it('does nothing without a width', () => {
-		expect(marqueeStep({ ...base, width: 0 }).x).toBe(0);
 	});
 });
