@@ -113,11 +113,8 @@ describe('modulesFor, per persona (the plan table)', () => {
 			'set-up'
 		]);
 		const week = view(run(p, data(fullDay())), 'team-week');
-		// AV sees the recap and who joined, not shoots, photos or posts.
-		expect(week?.kind === 'team-week' && week.blocks.map((b) => b.type)).toEqual([
-			'recap',
-			'welcomed'
-		]);
+		// AV sees the recap (a joiner New since already lists is not said twice), no shoots or posts.
+		expect(week?.kind === 'team-week' && week.blocks.map((b) => b.type)).toEqual(['recap']);
 		const tog = view(run(p, data(fullDay())), 'together');
 		expect(tog?.kind === 'together' && tog.tiles.map((t) => t.label)).toEqual([
 			'Sundays',
@@ -134,8 +131,7 @@ describe('modulesFor, per persona (the plan table)', () => {
 			'shoots',
 			'photos',
 			'posts',
-			'recap',
-			'welcomed'
+			'recap'
 		]);
 	});
 
@@ -167,7 +163,6 @@ describe('modulesFor, per persona (the plan table)', () => {
 		const week = view(run(p, data(fullDay())), 'team-week');
 		expect(week?.kind === 'team-week' && week.blocks.map((b) => b.type)).toEqual([
 			'recap',
-			'welcomed',
 			'shoots',
 			'photos',
 			'posts'
@@ -324,6 +319,16 @@ describe('what each module says', () => {
 		});
 		const v = view(run(person([team('av', true)]), d), 'new-since');
 		expect(v?.kind === 'new-since' && v.items[0].text).toBe('Pat and Jordan joined the team');
+	});
+
+	it('does not repeat in Your team this week a joiner New since already lists', () => {
+		const p = person([team('av', true)]);
+		const d = data({ welcomed: [{ name: 'Pat', at: '2026-12-01T00:00:00Z' }] });
+		const got = modulesFor(run(p, d));
+		const since = got.find((m) => m.id === 'new-since')?.view;
+		expect(since?.kind === 'new-since' && since.items.map((x) => x.kind)).toContain('people');
+		// Nothing else to say that week: the card is not drawn at all.
+		expect(got.map((m) => m.id)).not.toContain('team-week');
 	});
 
 	it('leaves out a zero count, and draws the band only with two or more counts', () => {

@@ -65,17 +65,17 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 				cells.push({ key: 'new-since', want: 5, tablet: 6 });
 				break;
 			case 'team-week':
-				cells.push({ key: 'team-week', want: 7, tablet: 12 });
+				cells.push({ key: 'team-week', want: 7, tablet: 6 });
 				break;
 			case 'together':
-				cells.push({ key: 'together', want: 6, tablet: 12 });
+				cells.push({ key: 'together', want: 12, tablet: 12 });
 				break;
 			case 'help':
 				// A slim strip across the page, never a tall card with a row in it.
 				cells.push({ key: 'help', want: 12, tablet: 12 });
 				break;
 			case 'set-up':
-				cells.push({ key: 'set-up', want: 6, tablet: 6 });
+				cells.push({ key: 'set-up', want: 12, tablet: 12 });
 				break;
 			default:
 				break; // greeting is the header; later modules add a case here

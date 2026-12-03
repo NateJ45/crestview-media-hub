@@ -42,7 +42,7 @@ describe('home layout', () => {
 				}
 	});
 
-	it('pairs the ticket with the later Sundays, and the AV rows balance 7/5, 5/7, 12, 6/6', () => {
+	it('pairs the ticket with the later Sundays, and the AV rows balance 7/5, 5/7, then strips at 12', () => {
 		const placed = cellsFor(mods(all), { hasLater: true, hasNeeds: false });
 		expect(placed.map((c) => `${c.key}:${c.d}`)).toEqual([
 			'ticket:7',
@@ -50,8 +50,8 @@ describe('home layout', () => {
 			'new-since:5',
 			'team-week:7',
 			'help:12',
-			'together:6',
-			'set-up:6'
+			'together:12',
+			'set-up:12'
 		]);
 	});
 
@@ -69,7 +69,7 @@ describe('home layout', () => {
 	});
 
 	it('two across at tablet width, stretched when alone', () => {
-		const placed = cellsFor(mods(['new-since', 'set-up', 'together']), {
+		const placed = cellsFor(mods(['new-since', 'team-week', 'set-up']), {
 			hasLater: false,
 			hasNeeds: false
 		});

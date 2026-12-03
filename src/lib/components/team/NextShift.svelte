@@ -340,6 +340,13 @@
 		text-decoration: none;
 		transition: box-shadow var(--dur-1) var(--press);
 	}
+	/* The job's words sit beside its name, not a fixed 10em away. */
+	.job :global(.jc) {
+		inline-size: auto;
+	}
+	.job :global(.nm) {
+		overflow-wrap: normal;
+	}
 	.job:hover {
 		box-shadow: inset 0 0 0 2px var(--ln2);
 	}
@@ -365,7 +372,8 @@
 	}
 	.two {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		/* Two across while each button can hold its words on one line, stacked below that. */
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 		gap: var(--s-3);
 	}
 	/* The forms are only wrappers: their button is the grid cell. */
@@ -456,7 +464,7 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.job {
-			flex-wrap: nowrap;
+			flex-wrap: wrap;
 			min-height: 56px;
 			padding-block: var(--s-2);
 			padding-inline: var(--s-3);
@@ -466,15 +474,9 @@
 			inline-size: auto;
 		}
 		.job .sub {
+			/* Never cut: the words wrap under the job name when the row is narrow. */
 			min-width: 0;
-			flex: 1;
-			/* Two lines before any cut, so "Contemporary 9:00 am, Booth" is never "9:0...". */
-			overflow: hidden;
-			display: -webkit-box;
-			-webkit-line-clamp: 2;
-			line-clamp: 2;
-			-webkit-box-orient: vertical;
-			overflow-wrap: anywhere;
+			flex: 1 1 8rem;
 		}
 		.ready-bar,
 		.ready:has(> .ready-bar:only-child) {

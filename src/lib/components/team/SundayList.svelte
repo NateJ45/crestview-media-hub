@@ -327,6 +327,17 @@
 		   says the date); rows with a note about a first Sunday keep their words. */
 		.li {
 			min-height: 56px;
+			/* Too narrow for the words and the answer: the answer drops under, never a split job name. */
+			flex-wrap: wrap;
+		}
+		.row {
+			flex: 1 1 15rem;
+		}
+		.jobs :global(.jc) {
+			inline-size: auto;
+		}
+		.jobs :global(.nm) {
+			overflow-wrap: normal;
 		}
 		.row {
 			padding-block: 6px;

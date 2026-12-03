@@ -182,7 +182,6 @@
 															/>
 														{/if}
 													</span>
-													<span class="ph-cap">{ph.alt}</span>
 												</li>
 											{/each}
 										</ul>
@@ -206,12 +205,15 @@
 						</div>
 					</Card>
 				{:else if c.key === 'together' && together}
-					<Card sem="year" title="This month, together" pad="md">
-						<ul class="phrases">
-							{#each together.tiles as t (t.label)}
-								<li><strong>{t.value}</strong> <span>{t.word}</span></li>
-							{/each}
-						</ul>
+					<Card label="This month, together" pad="md">
+						<div class="strip">
+							<h2 class="k">This month, together</h2>
+							<ul class="phrases">
+								{#each together.tiles as t (t.label)}
+									<li><strong>{t.value}</strong> <span>{t.word}</span></li>
+								{/each}
+							</ul>
+						</div>
 					</Card>
 				{:else if c.key === 'help' && help}
 					<Card sem="fixes" title="Something's wrong?" pad="flush">
@@ -251,6 +253,10 @@
 		min-width: 0;
 	}
 	/* One grid, DOM order = visual order: each card says how wide it is from 640px. */
+	.home {
+		/* Each card keeps its own height: no hollow box beside a taller one. */
+		align-items: start;
+	}
 	.home > .cell {
 		grid-column: span 12;
 	}
@@ -272,6 +278,14 @@
 	}
 	.needs > :global(div:not(:has(*))) {
 		display: none;
+	}
+	/* Open jobs two across on a wide screen, so each button sits beside its own words. */
+	@media (min-width: 1100px) {
+		.needs:not(:has(:global(#requests *))) :global(#open-jobs .ui-list) {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			column-gap: var(--gutter);
+		}
 	}
 	.hello {
 		margin: 0;
@@ -296,7 +310,14 @@
 	}
 	@media (min-width: 640px) {
 		.weeks {
-			grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+			/* One column while the card is narrow; more only when each block has room. */
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		}
+	}
+	/* A phone shows the first two blocks only. */
+	@media (max-width: 639.98px) {
+		.weeks > :nth-child(n + 3) {
+			display: none;
 		}
 	}
 	.sub {
@@ -312,6 +333,18 @@
 	.body a {
 		color: var(--acc);
 		font-weight: 600;
+	}
+	.strip {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-2) var(--s-6, 2rem);
+	}
+	.k {
+		margin: 0;
+		font-size: var(--t-base);
+		font-weight: 650;
+		color: var(--ink);
 	}
 	.phrases {
 		list-style: none;
@@ -380,15 +413,6 @@
 		object-fit: cover;
 		border-radius: 0;
 		display: block;
-	}
-	.ph-cap {
-		font-size: var(--t-sm);
-		color: var(--ink2);
-		overflow: hidden;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		-webkit-box-orient: vertical;
 	}
 	.setup {
 		min-width: 0;
