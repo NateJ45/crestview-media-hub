@@ -32,9 +32,10 @@
 		service2After: data.setup?.services[1]?.after ?? '',
 		swapDate: data.setup?.swapDate ?? ''
 	});
-	let vals = $state<Record<SetupKey, string>>({} as Record<SetupKey, string>);
+	// Start from the Sheet's copy: bind:value on an undefined field throws (props_invalid_value).
+	let vals = $state<Record<SetupKey, string>>(untrack(() => ({ ...base })));
 	// Sent back as `expected`: a change made in the Sheet meanwhile is refused, never overwritten.
-	let was = $state<Record<SetupKey, string>>({} as Record<SetupKey, string>);
+	let was = $state<Record<SetupKey, string>>(untrack(() => ({ ...base })));
 	// Follow the Sheet's copy only while nothing here is being edited.
 	$effect(() => {
 		const latest = base;
