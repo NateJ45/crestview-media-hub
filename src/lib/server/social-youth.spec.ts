@@ -729,6 +729,7 @@ describe('youth safe to post', () => {
 			media: [],
 			checklistDone: false,
 			peopleChecked: false,
+			listEnded: 0,
 			ok: false
 		});
 		await tickAll(p.id);

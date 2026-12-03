@@ -35,7 +35,10 @@ export type ForYouKind =
 	| 'swap-news'
 	| 'swap-approve'
 	| 'fault'
-	| 'worship-order';
+	| 'worship-order'
+	// Youth approvers (social.youth.approve, youth switch on): a youth post waiting for a check,
+	// or a posted one that picks someone no longer on the OK-to-post list. Never pushed.
+	| 'youth-check';
 
 export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
 /** Needs an answer / heads up / FYI. */
@@ -122,7 +125,9 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true),
 	// The coming day's order has not come in or did not read well (worship-watch.ts): a
 	// heads-up, in the hub only, never pushed.
-	'worship-order': coord('requests', 'heads', 'book', 'pp', 'Order of worship')
+	'worship-order': coord('requests', 'heads', 'book', 'pp', 'Order of worship'),
+	// Not a coordinator mark: most youth approvers are not coordinators. In the hub only.
+	'youth-check': meta('requests', 'answer', 'check', 'photo', 'Youth check')
 };
 
 function meta(

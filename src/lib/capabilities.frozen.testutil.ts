@@ -155,6 +155,8 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	],
 	/** Approve (Ready to post), "Needs a change", Posted, Taken down, carry, archive, edit the youth lists. */
 	'social.youth.approve': ['youthApprover', 'youth:lead', 'admin'],
+	/** Built alongside step 6 (youth follow-ups): the row it had on its branch before the merge. */
+	'social.youth.oversee': ['youthApprover', 'youth:lead', 'coordinator', 'admin'],
 	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
 	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'creative:lead', 'viewer'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */
