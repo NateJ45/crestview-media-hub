@@ -291,6 +291,7 @@ const LIBRARY_PAGES = [
 	'/my/learn/courses',
 	'/my/learn/c',
 	'/my/learn/churchfront',
+	'/my/learn/terms',
 	'/wiki'
 ];
 /** The trainers (#lib/trainers.ts): Academy pages with no tab of their own, each under its own job. */

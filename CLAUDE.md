@@ -107,6 +107,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - The team wiki: pages live in D1 (`wiki_pages`, `wiki_revisions`, `wiki_assets`), never in the repo. Never commit real guide text; tests and fixtures use placeholder content. README "Guides" has routes, Markdown shape, search, the seed command and the editor screen.
 - Archive, never delete. Every write action re-checks the coordinator role (layout guards do not cover form actions or `upload`). Slugs are permanent (emails link to them): rename and move leave them alone.
 - Render guide content from the parsed AST with Svelte elements (`BlockBody`), never `{@html}`. `marked` is used for its lexer only.
+- Glossary terms (2026-12-02, README "Glossary", DESIGN.md "Glossary terms"): the `glossary` document (`glossary.edit`) and `ui/Term`. `BlockBody` marks a term's FIRST use at render time only (never headings, links, code or steps); the stored Markdown never changes. Placeholder terms only in tests and defaults.
 - Seeding: `node scripts/wiki-seed.mjs` (README); it only overwrites pages last edited by `Import`.
 - The body editor is formatted as you type (ProseMirror, `src/lib/editor/rich/`; the editor is the shared `src/lib/editor`, API and how to add a block in DESIGN.md "Shared editor", and nothing in it imports `#lib/wiki`), but Markdown stays the stored format. Never let it rewrite untouched blocks: `roundtrip.ts` saves them byte for byte; run the live round-trip check (README "The formatted editor") before changing the schema, serializer or `markdown.ts`. A page it cannot show exactly must open in Markdown, never lose content.
 - The editor (`/admin/wiki/<id>`) is a focused screen (DESIGN.md "Focused writing"). "Did this guide help?" counts only (`wiki_helpful`, `wiki-helpful.ts`); picture sizes are in `wiki_assets.width`/`height` (`scripts/wiki-asset-sizes.mjs`).
@@ -266,6 +267,12 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Phones reach `/admin` from My Sundays, "Open the coordinator area", or from More ("Switch to Coordinators"); the team tab bar has no Admin tab.
 - Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.
 - Offline checklist ticks are tested in Playwright only (the Chrome extension cannot go offline).
+
+## Home base (built 2026-12-02, behind hub setting teamFocus)
+
+- README "Home base", DESIGN.md "Home modules", `docs/TEAMS-PLAN.md`. `/my` draws `src/lib/home` modules only while `teamFocus` is on; off is today's page. Each module is a pure file that returns null when it has nothing to say; new ones go in `registry.ts`, `ModuleView`, `layout.ts` (`cellsFor`, rows filled to 12, DOM order = visual order, no dense grid) and `HomeModules.svelte`. The greeting is the page header with one true line (never "Nothing on" when a job is ahead); the month band needs two or more counts, worded as phrases.
+- Never cross: first names only; new people only from the directory and not hidden; pictures only `isPublicReady`; posts show no maker; counts only, no ranking; nothing red, no zero tile. A live run shows modules 1, 2 and 9 only.
+- `home_marks` (migration 0121) moves forward only, by POST `/my/home/mark` from the page, never a GET; the person is `personKey(locals)`.
 
 ## Tours and tips (built 2026-11-29)
 

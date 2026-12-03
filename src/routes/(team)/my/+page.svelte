@@ -33,6 +33,7 @@
 	import { showFirstRun } from '#lib/first-run.js';
 	import { weekPhase } from '#lib/arrival.js';
 	import { stepsLeftWords } from '#lib/page-aside.js';
+	import HomeModules from '#lib/components/home/HomeModules.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -187,140 +188,268 @@
 
 <svelte:head><title>My Sundays · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap page-col">
-	<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status} />
+<!-- Home base (teamFocus on): module 2's cards, the same components as the page below, in three
+     parts: the ticket (beside the greeting), what needs you (cover asks and open jobs, under the
+     greeting) and the later Sundays. Step 4b replaces the path row with "Pick up". -->
+{#snippet ticketCard(c: { empty: boolean })}
+	{#if shadow}
+		<ShadowHero plan={shadow} daysTo={shadowDays} />
+	{:else if next}
+		<NextShift
+			{next}
+			{answers}
+			{thanks}
+			{daysTo}
+			{arrive}
+			{lamp}
+			{live}
+			{ready}
+			{phase}
+			orderIn={data.orderIn}
+			{beside}
+			waiting={data.requests.length}
+			problem={confirmProblem}
+			here={data.here?.date === next.date.slice(0, 10) ? data.here : null}
+			oncant={(c2) => (sheetFor = c2)}
+		/>
+	{:else if c.empty && !bare}
+		<Card label="Your next Sunday">
+			<EmptyState title="No Sundays for you just yet" icon="calendar">
+				When the coordinators put you on the rota, it shows here straight away.
+				{#snippet action()}
+					<Button variant="secondary" href="/my/this-sunday">See who's on this Sunday</Button>
+				{/snippet}
+			</EmptyState>
+		</Card>
+	{/if}
+{/snippet}
 
-	<!-- One column on a phone, in this order: the next shift, what needs you (cover asks, open jobs),
+{#snippet needsCards()}
+	<div id="requests">
+		<CoverAsks
+			requests={data.requests}
+			result={form && 'request' in form
+				? (form as { request?: string; filled?: boolean; message?: string })
+				: null}
+		/>
+	</div>
+	<div id="open-jobs"><OpenJobs jobs={data.openJobs} result={offerResult} /></div>
+{/snippet}
+
+{#snippet laterCards()}
+	{#if !bare}
+		<Card
+			tour="next-sundays"
+			sem="next-sundays"
+			title="Your next Sundays"
+			titleId="next-sundays"
+			figure={later.length ? `${later.length}` : undefined}
+			link={next && (shadow || !next.jobs.length)
+				? { href: '/my/swap', label: 'Offer a swap' }
+				: undefined}
+			pad="flush"
+		>
+			{#if later.length}
+				<SundayList sundays={shown} {answers} oncant={(c2) => (sheetFor = c2)} />
+				{#if later.length > FIRST}
+					<p class="hint">
+						<Button
+							size="sm"
+							variant="secondary"
+							aria-expanded={showAll}
+							onclick={() => (showAll = !showAll)}
+						>
+							{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
+						</Button>
+					</p>
+				{/if}
+			{:else}
+				<p class="hint">Nothing else on the rota for you yet.</p>
+			{/if}
+		</Card>
+	{/if}
+	<FirstSundayNotes view={notesView} today={data.today} />
+	{#if data.path && !bare}
+		<Card sem="path" title="Your path" pad="flush">
+			<ul class="ui-list">
+				<ListRow
+					title="Next: {data.path.title}"
+					meta="{data.path.label} path, {stepsLeftWords(data.path.total - data.path.done)}"
+					href="/my/learn/paths?job={data.path.job}"
+				/>
+			</ul>
+		</Card>
+	{/if}
+{/snippet}
+
+{#snippet welcomeCard()}
+	{#if welcome}<WelcomePanel {welcome} plan={data.newcomer.plan} firstRun={data.firstRun} />{/if}
+{/snippet}
+
+{#snippet setUpCard(card: 'card' | 'install')}
+	{#if card === 'card'}
+		<FirstRunCard state={data.firstRun} calendar={data.calendar} />
+	{:else}
+		<InstallHint />
+	{/if}
+{/snippet}
+
+{#if data.home}
+	<div class="page-wrap page-col">
+		<HomeModules
+			modules={data.home.modules}
+			hasLater={!bare || !!data.path}
+			hasNeeds={data.requests.length > 0 || data.openJobs.length > 0}
+			ticket={ticketCard}
+			needs={needsCards}
+			later={laterCards}
+			welcome={welcomeCard}
+			setUp={setUpCard}
+		/>
+		<p class="more-link" data-tour="my-more">
+			Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
+			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the coordinator area</a>.{/if}
+			Questions? Ask {s.coordinators || 'the coordinators'}.
+		</p>
+	</div>
+{:else}
+	<div class="page-wrap page-col">
+		<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status} />
+
+		<!-- One column on a phone, in this order: the next shift, what needs you (cover asks, open jobs),
 	     your next Sundays, fixes and news, your path, "Get set up". From 1024px two columns: the
 	     shift and the Sundays on the left; "Get set up" on top, then what needs you, fixes and
 	     your path on the right. -->
-	<div class="my">
-		<div class="mainc">
-			<div class="b-lead">
-				{#if shadow}
-					<ShadowHero plan={shadow} daysTo={shadowDays} />
-				{:else if next}
-					<NextShift
-						{next}
-						{answers}
-						{thanks}
-						{daysTo}
-						{arrive}
-						{lamp}
-						{live}
-						{ready}
-						{phase}
-						orderIn={data.orderIn}
-						{beside}
-						waiting={data.requests.length}
-						problem={confirmProblem}
-						here={data.here?.date === next.date.slice(0, 10) ? data.here : null}
-						oncant={(c) => (sheetFor = c)}
-					/>
-				{:else if !bare}
-					<Card label="Your next Sunday">
-						<EmptyState title="No Sundays for you just yet" icon="calendar">
-							When the coordinators put you on the rota, it shows here straight away.
-							{#snippet action()}
-								<Button variant="secondary" href="/my/this-sunday">See who's on this Sunday</Button>
-							{/snippet}
-						</EmptyState>
-					</Card>
-				{/if}
-			</div>
-
-			<!-- Getting started comes second on a phone: the hero (your next Sunday and "I'll be
-			     there") is always the first thing. -->
-			{#if welcome}<div class="b-welcome">
-					<WelcomePanel {welcome} plan={data.newcomer.plan} firstRun={data.firstRun} />
-				</div>{/if}
-
-			{#if !bare}<div class="b-sundays">
-					<Card
-						tour="next-sundays"
-						sem="next-sundays"
-						title="Your next Sundays"
-						titleId="next-sundays"
-						figure={later.length ? `${later.length}` : undefined}
-						link={next && (shadow || !next.jobs.length)
-							? { href: '/my/swap', label: 'Offer a swap' }
-							: undefined}
-						pad="flush"
-					>
-						{#if later.length}
-							<SundayList sundays={shown} {answers} oncant={(c) => (sheetFor = c)} />
-							{#if later.length > FIRST}
-								<p class="hint">
-									<Button
-										size="sm"
-										variant="secondary"
-										aria-expanded={showAll}
-										onclick={() => (showAll = !showAll)}
-									>
-										{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
+		<div class="my">
+			<div class="mainc">
+				<div class="b-lead">
+					{#if shadow}
+						<ShadowHero plan={shadow} daysTo={shadowDays} />
+					{:else if next}
+						<NextShift
+							{next}
+							{answers}
+							{thanks}
+							{daysTo}
+							{arrive}
+							{lamp}
+							{live}
+							{ready}
+							{phase}
+							orderIn={data.orderIn}
+							{beside}
+							waiting={data.requests.length}
+							problem={confirmProblem}
+							here={data.here?.date === next.date.slice(0, 10) ? data.here : null}
+							oncant={(c) => (sheetFor = c)}
+						/>
+					{:else if !bare}
+						<Card label="Your next Sunday">
+							<EmptyState title="No Sundays for you just yet" icon="calendar">
+								When the coordinators put you on the rota, it shows here straight away.
+								{#snippet action()}
+									<Button variant="secondary" href="/my/this-sunday">
+										See who's on this Sunday
 									</Button>
-								</p>
+								{/snippet}
+							</EmptyState>
+						</Card>
+					{/if}
+				</div>
+
+				<!-- Getting started comes second on a phone: the hero (your next Sunday and "I'll be
+			     there") is always the first thing. -->
+				{#if welcome}<div class="b-welcome">
+						<WelcomePanel {welcome} plan={data.newcomer.plan} firstRun={data.firstRun} />
+					</div>{/if}
+
+				{#if !bare}<div class="b-sundays">
+						<Card
+							tour="next-sundays"
+							sem="next-sundays"
+							title="Your next Sundays"
+							titleId="next-sundays"
+							figure={later.length ? `${later.length}` : undefined}
+							link={next && (shadow || !next.jobs.length)
+								? { href: '/my/swap', label: 'Offer a swap' }
+								: undefined}
+							pad="flush"
+						>
+							{#if later.length}
+								<SundayList sundays={shown} {answers} oncant={(c) => (sheetFor = c)} />
+								{#if later.length > FIRST}
+									<p class="hint">
+										<Button
+											size="sm"
+											variant="secondary"
+											aria-expanded={showAll}
+											onclick={() => (showAll = !showAll)}
+										>
+											{showAll ? 'Show fewer Sundays' : `Show all ${later.length}`}
+										</Button>
+									</p>
+								{/if}
+							{:else}
+								<p class="hint">Nothing else on the rota for you yet.</p>
 							{/if}
-						{:else}
-							<p class="hint">Nothing else on the rota for you yet.</p>
-						{/if}
-					</Card>
-				</div>{/if}
-		</div>
-		<div class="sidec">
-			<!-- Last on a phone, on top of the right column from 1024px. -->
-			{#if showFirst && !welcome}<div class="b-first" data-tour="first-run">
-					<FirstRunCard state={data.firstRun} calendar={data.calendar} />
-				</div>{:else if !welcome && installHint}<div class="b-first"><InstallHint /></div>{/if}
-			<div class="b-requests" id="requests">
-				<CoverAsks
-					requests={data.requests}
-					result={form && 'request' in form
-						? (form as { request?: string; filled?: boolean; message?: string })
-						: null}
-				/>
+						</Card>
+					</div>{/if}
 			</div>
-			<div class="b-jobs" id="open-jobs">
-				<OpenJobs jobs={data.openJobs} result={offerResult} />
-			</div>
-			<div class="stack b-fixes">
-				{#if morning && next}
-					<BoardCard sem="fixes" id="fixes" title="Something's wrong?">
-						<!-- The one help door (DESIGN.md "One help door"): one row, one place. -->
-						<ul class="ui-list">
-							<ListRow
-								sem="act-report"
-								title="Get help now"
-								meta="Quick cards for your job, the guides and the problem form"
-								href="/my/help"
-							/>
-						</ul>
-					</BoardCard>
-				{/if}
+			<div class="sidec">
+				<!-- Last on a phone, on top of the right column from 1024px. -->
+				{#if showFirst && !welcome}<div class="b-first" data-tour="first-run">
+						<FirstRunCard state={data.firstRun} calendar={data.calendar} />
+					</div>{:else if !welcome && installHint}<div class="b-first"><InstallHint /></div>{/if}
+				<div class="b-requests" id="requests">
+					<CoverAsks
+						requests={data.requests}
+						result={form && 'request' in form
+							? (form as { request?: string; filled?: boolean; message?: string })
+							: null}
+					/>
+				</div>
+				<div class="b-jobs" id="open-jobs">
+					<OpenJobs jobs={data.openJobs} result={offerResult} />
+				</div>
+				<div class="stack b-fixes">
+					{#if morning && next}
+						<BoardCard sem="fixes" id="fixes" title="Something's wrong?">
+							<!-- The one help door (DESIGN.md "One help door"): one row, one place. -->
+							<ul class="ui-list">
+								<ListRow
+									sem="act-report"
+									title="Get help now"
+									meta="Quick cards for your job, the guides and the problem form"
+									href="/my/help"
+								/>
+							</ul>
+						</BoardCard>
+					{/if}
 
-				<FirstSundayNotes view={notesView} today={data.today} />
-			</div>
-			<!-- One line for your path (ACADEMY-PLAN phase 5). Your year is on Progress, news is in
+					<FirstSundayNotes view={notesView} today={data.today} />
+				</div>
+				<!-- One line for your path (ACADEMY-PLAN phase 5). Your year is on Progress, news is in
 			     For you, dates and the calendar are in My details. -->
-			{#if data.path && !bare}<div class="b-path">
-					<Card sem="path" title="Your path" pad="flush">
-						<ul class="ui-list">
-							<ListRow
-								title="Next: {data.path.title}"
-								meta="{data.path.label} path, {stepsLeftWords(data.path.total - data.path.done)}"
-								href="/my/learn/paths?job={data.path.job}"
-							/>
-						</ul>
-					</Card>
-				</div>{/if}
+				{#if data.path && !bare}<div class="b-path">
+						<Card sem="path" title="Your path" pad="flush">
+							<ul class="ui-list">
+								<ListRow
+									title="Next: {data.path.title}"
+									meta="{data.path.label} path, {stepsLeftWords(data.path.total - data.path.done)}"
+									href="/my/learn/paths?job={data.path.job}"
+								/>
+							</ul>
+						</Card>
+					</div>{/if}
+			</div>
 		</div>
-	</div>
 
-	<p class="more-link" data-tour="my-more">
-		Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
-		{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the coordinator area</a>.{/if}
-		Questions? Ask {s.coordinators || 'the coordinators'}.
-	</p>
-</div>
+		<p class="more-link" data-tour="my-more">
+			Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
+			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the coordinator area</a>.{/if}
+			Questions? Ask {s.coordinators || 'the coordinators'}.
+		</p>
+	</div>
+{/if}
 
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} cover={data.cover} />

@@ -323,7 +323,14 @@
 			{:else}
 				{#if waiting && !total}<p class="note-plain">Searching...</p>{/if}
 				{#if showAnswer && !live?.symptom}
-					<AnswerCard q={query} auto delay={ANSWER_PAUSE_MS} compact onfollow={() => settle()} />
+					<AnswerCard
+						q={query}
+						auto
+						delay={ANSWER_PAUSE_MS}
+						compact
+						results
+						onfollow={() => settle()}
+					/>
 				{/if}
 				<Results
 					{groups}
@@ -331,10 +338,20 @@
 					structured={live?.structured}
 					onchoose={choose}
 					onmore={quick ? undefined : allHref}
-				/>
-				{#if showAnswer && live?.symptom}
-					<AnswerCard q={query} auto delay={ANSWER_PAUSE_MS} compact onfollow={() => settle()} />
-				{/if}
+				>
+					{#snippet lead()}
+						{#if showAnswer && live?.symptom}
+							<AnswerCard
+								q={query}
+								auto
+								delay={ANSWER_PAUSE_MS}
+								compact
+								results
+								onfollow={() => settle()}
+							/>
+						{/if}
+					{/snippet}
+				</Results>
 				{#if !quick}
 					<a class="row all" href={allHref()} onclick={(e) => choose(e, null)}>
 						<Icon name="search" size={20} />See all results and filters

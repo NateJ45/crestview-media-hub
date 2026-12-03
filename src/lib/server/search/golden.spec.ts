@@ -74,6 +74,9 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['practise slides', /screen:\/my\/learn\/slides/],
 	['slides trainer', /screen:\/my\/learn\/slides/],
 	['stream trainer', /screen:\/my\/learn\/stream/],
+	// glossary terms (the built-in placeholder list)
+	['what is a DCA', /^term:dca/],
+	['mute groups', /^term:mute-group/],
 	// coordinators
 	['balcony flickers', /^fault:f1/, 'c'],
 	['enquiries', /screen:\/admin\/enquiries/, 'c'],

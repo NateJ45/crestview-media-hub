@@ -152,7 +152,7 @@
 	{/if}
 
 	{#if answerOnTop}
-		<AnswerCard q={data.q} auto />
+		<AnswerCard q={data.q} auto results={!nothing} />
 	{/if}
 
 	<div class="out" bind:this={list} onkeydown={onKey} role="presentation">
@@ -173,12 +173,16 @@
 				columns
 				onchoose={choose}
 				onmore={(kind) => (kind === 'wrong' ? href({ kind: 'help' }) : href({ kind }))}
-			/>
+			>
+				{#snippet lead()}
+					{#if autoAnswer && !answerOnTop}<AnswerCard q={data.q} auto results />{/if}
+				{/snippet}
+			</Results>
 		{/if}
 	</div>
 
-	{#if answerable && !answerOnTop}
-		<AnswerCard q={data.q} auto={autoAnswer} />
+	{#if answerable && !autoAnswer}
+		<AnswerCard q={data.q} />
 	{:else if !data.ask.on && data.ask.canTurnOn && data.q}
 		<p class="said">
 			Answers from the guides are off. They can be turned on under

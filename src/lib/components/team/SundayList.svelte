@@ -12,6 +12,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { appear } from '#lib/motion.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	// A time stays whole ("11:00 am" never splits across lines).
+	const nbTime = (t: string) => withAmPm(t).replace(/ /g, ' ');
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import type { Answers } from './answers.svelte.js';
 	import DateTile from './DateTile.svelte';
@@ -59,7 +61,7 @@
 		if (c.away) return 'Away, you told us';
 		if (first) {
 			if (c.special && c.note) return c.note;
-			return `${first.service}${first.time ? ` ${withAmPm(first.time)}` : ''}`;
+			return `${first.service}${first.time ? ` ${nbTime(first.time)}` : ''}`;
 		}
 		if (c.shadow) return `Your first Sunday: watching ${c.shadow.job}`;
 		if (c.learning) return 'Learning';
@@ -132,8 +134,8 @@
 				<p class="job">
 					<JobCell job={j.tone} name={j.role} />
 					<span class="meta">
-						{j.service}{j.time ? ` ${withAmPm(j.time)}` : ''}, {j.room}{j.arrive
-							? `. Arrive by ${withAmPm(j.arrive)}`
+						{j.service}{j.time ? ` ${nbTime(j.time)}` : ''}, {j.room}{j.arrive
+							? `. Arrive by ${nbTime(j.arrive)}`
 							: ''}
 					</span>
 				</p>
@@ -325,6 +327,17 @@
 		   says the date); rows with a note about a first Sunday keep their words. */
 		.li {
 			min-height: 56px;
+			/* Too narrow for the words and the answer: the answer drops under, never a split job name. */
+			flex-wrap: wrap;
+		}
+		.row {
+			flex: 1 1 15rem;
+		}
+		.jobs :global(.jc) {
+			inline-size: auto;
+		}
+		.jobs :global(.nm) {
+			overflow-wrap: normal;
 		}
 		.row {
 			padding-block: 6px;
