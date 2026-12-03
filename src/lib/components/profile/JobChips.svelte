@@ -1,12 +1,42 @@
 <script lang="ts">
 	// A person's jobs: the job's colour, an icon, the job's name and the level in words.
 	import Icon from '#lib/components/Icon.svelte';
-	import { JOB_ICONS, type DirectoryJob } from '#lib/profiles.js';
+	import { JOB_ICONS, JOB_SHORT, type DirectoryJob } from '#lib/profiles.js';
 
-	let { jobs }: { jobs: DirectoryJob[] } = $props();
+	// `compact`: the phone directory row. Two chips with the short word ("Sound", "PP") and "+n"
+	// for the rest; the full name and level stay in the words a screen reader hears.
+	let { jobs, compact = false }: { jobs: DirectoryJob[]; compact?: boolean } = $props();
+	const MAX = 2;
+	const levelWord = (j: DirectoryJob) => (j.level === 'trained' ? 'trained' : 'training');
 </script>
 
-{#if jobs.length}
+{#if compact}
+	{#if jobs.length}
+		<ul class="jobs compact">
+			{#each jobs.slice(0, MAX) as j (j.job)}
+				<li
+					class:learning={j.level === 'training'}
+					style:--c="var(--{j.tone})"
+					style:--bg="var(--{j.tone}bg)"
+				>
+					<span aria-hidden="true">{JOB_SHORT[j.job]}</span>
+					<span class="visually-hidden">{j.label}, {levelWord(j)}</span>
+				</li>
+			{/each}
+			{#if jobs.length > MAX}
+				<li class="more">
+					<span aria-hidden="true">+{jobs.length - MAX}</span>
+					<span class="visually-hidden">
+						and {jobs
+							.slice(MAX)
+							.map((j) => j.label)
+							.join(', ')}
+					</span>
+				</li>
+			{/if}
+		</ul>
+	{/if}
+{:else if jobs.length}
 	<ul class="jobs">
 		{#each jobs as j (j.job)}
 			<li
@@ -46,6 +76,17 @@
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
+	}
+	li.more {
+		background: var(--sf2);
+		color: var(--ink2);
+	}
+	.compact {
+		flex-wrap: nowrap;
+		justify-content: flex-end;
+	}
+	.compact li {
+		white-space: nowrap;
 	}
 	li.learning {
 		background: transparent;

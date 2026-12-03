@@ -336,6 +336,10 @@
 		flex-wrap: wrap;
 		gap: var(--s-2) var(--s-3);
 	}
+	/* A footer snippet that drew nothing (an action only some readers have) takes no room. */
+	.foot:not(:has(*)) {
+		display: none;
+	}
 	/* Phones: one button fills the width, two share it equally; when both labels cannot sit on
 	   one line they stack, and the last one (the primary) ends at the bottom, by the thumb. */
 	@media (max-width: 1023.98px) {

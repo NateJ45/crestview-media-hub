@@ -5,8 +5,10 @@
 	// person is in the address (?who=), so search results and links can point at them.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/components/Icon.svelte';
 	import { faceFor } from '#lib/components/ui/face-for.js';
+	import JobChips from './JobChips.svelte';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
@@ -14,15 +16,18 @@
 		Avatar,
 		Badge,
 		Button,
+		Chip,
+		ChipRow,
 		DataTable,
 		EmptyState,
 		FilterBar,
+		ListRow,
 		PageHeader,
 		SectionHeader,
 		Sheet
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import { listFlip, rise } from '#lib/motion.js';
+	import { rise } from '#lib/motion.js';
 	import {
 		faceKey,
 		filterPeople,
@@ -47,6 +52,8 @@
 
 	let filter = $state<DirectoryFilter>('all');
 	let query = $state('');
+	// From 1024px the filter is the "Show" dropdown in the bar; below it, a row of chips.
+	const wide = new MediaQuery('min-width: 1024px', false);
 
 	// A chip only for a job somebody on the list has.
 	const chips = $derived.by(() => {
@@ -134,10 +141,14 @@
 	{#if data.mineEmpty}
 		<div class="prompt" data-tour="my-profile-prompt" transition:rise>
 			<p>
-				<strong>Your card is only your initial so far.</strong> Add a picture or a line about you, so
-				new people know who is who.
+				<strong>Your card is only your initial so far.</strong>
+				<span class="extra">
+					Add a picture or a line about you, so new people know who is who.
+				</span>
 			</p>
-			<Button href="/my/details#profile" variant="secondary" icon="user">Set up my profile</Button>
+			<Button href="/my/details#profile" variant="secondary" size="sm" icon="user">
+				Set up my profile
+			</Button>
 		</div>
 	{/if}
 
@@ -148,17 +159,35 @@
 		searchLabel="Find by name"
 		placeholder="Find by name"
 		bind:q={query}
-		filters={[
-			{
-				key: 'show',
-				label: 'Show',
-				any: 'Everyone',
-				value: filter === 'all' ? '' : filter,
-				onpick: (v) => (filter = (v || 'all') as DirectoryFilter),
-				options: chips.filter((c) => c.id !== 'all').map((c) => ({ value: c.id, label: c.label }))
-			}
-		]}
+		filters={wide.current
+			? [
+					{
+						key: 'show',
+						label: 'Show',
+						any: 'Everyone',
+						value: filter === 'all' ? '' : filter,
+						onpick: (v) => (filter = (v || 'all') as DirectoryFilter),
+						options: chips
+							.filter((c) => c.id !== 'all')
+							.map((c) => ({ value: c.id, label: c.label }))
+					}
+				]
+			: []}
 	/>
+
+	{#if !wide.current}
+		<ChipRow label="Show" tour="directory-filters">
+			{#each chips as c (c.id)}
+				<Chip
+					label={c.label}
+					selected={filter === c.id}
+					icon={c.id in JOB_ICONS ? JOB_ICONS[c.id as keyof typeof JOB_ICONS] : undefined}
+					tone={c.tone || 'acc'}
+					onclick={() => (filter = c.id)}
+				/>
+			{/each}
+		</ChipRow>
+	{/if}
 
 	<p class="visually-hidden" role="status">
 		{shown.length}
@@ -226,44 +255,25 @@
 						{/snippet}
 					</DataTable>
 				</div>
-				<ul class="rows">
-					{#each g.people as p, n (p.rota)}
-						<li
-							data-tour={gi === 0 && n === 0 ? 'person-card' : undefined}
-							animate:listFlip
-							in:rise={{ duration: 160 }}
+				<ul
+					class="ui-list rows"
+					aria-label="{TEAM_LABELS[g.team]} team"
+					data-tour={gi === 0 ? 'person-card' : undefined}
+				>
+					{#each g.people as p (p.rota)}
+						<ListRow
+							title="{p.name}{p.you ? ' (you)' : ''}"
+							facts={[...p.tags, p.jobs.length ? null : 'No jobs yet']}
+							href={hrefFor(p)}
+							onclick={(e) => openPerson(e, p)}
 						>
-							<a class="person" href={hrefFor(p)} onclick={(e) => openPerson(e, p)}>
+							{#snippet leading()}
 								<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
-								<span class="names">
-									<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
-									<span class="sub">
-										{#if p.jobs.length}
-											<span class="icons">
-												{#each p.jobs as j (j.job)}
-													<span
-														class="ji"
-														class:learning={j.level === 'training'}
-														style:--c="var(--{j.tone})"
-														style:--bg="var(--{j.tone}bg)"
-														title="{j.label}, {levelWord(j)}"
-													>
-														<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
-														<span class="visually-hidden">{j.label}, {levelWord(j)}</span>
-													</span>
-												{/each}
-											</span>
-										{:else}
-											No jobs yet
-										{/if}
-									</span>
-								</span>
-								<span class="tags">
-									{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
-								</span>
-								<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
-							</a>
-						</li>
+							{/snippet}
+							{#snippet trailing()}
+								<JobChips jobs={p.jobs} compact />
+							{/snippet}
+						</ListRow>
 					{/each}
 				</ul>
 			</section>
@@ -291,6 +301,11 @@
 	{#if panel}
 		<ProfilePanel person={panel} moderate={data.moderate} peopleLink={data.peopleLink} />
 	{/if}
+	{#snippet footer()}
+		{#if panel?.you}
+			<Button href="/my/details#profile" icon="edit">Edit my profile</Button>
+		{/if}
+	{/snippet}
 </Sheet>
 
 <style>
@@ -314,34 +329,25 @@
 		flex: 1 1 240px;
 		margin: 0;
 	}
+	/* A phone: one compact row, the sentence and the button side by side. */
+	@media (max-width: 639.98px) {
+		.prompt {
+			flex-wrap: nowrap;
+			padding: var(--s-3) var(--s-4);
+		}
+		.prompt p {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+		.prompt .extra {
+			display: none;
+		}
+	}
 	.rows {
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		overflow: clip;
-	}
-	li + li {
-		border-top: 1px solid var(--ln);
-	}
-	.person {
-		display: grid;
-		grid-template-columns: 40px minmax(0, 1fr) auto 18px;
-		align-items: center;
-		gap: var(--s-3);
-		min-height: 64px;
-		padding: var(--s-2) var(--s-4);
-		color: var(--ink);
-		text-decoration: none;
-		transition: background var(--dur-1) var(--ease-out);
-	}
-	.person:hover {
-		background: var(--accbg);
-	}
-	.person:active {
-		background: var(--accbg);
 	}
 	.names {
 		display: grid;
@@ -366,36 +372,6 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: var(--s-1);
-	}
-	.go {
-		color: var(--ink3);
-		display: grid;
-		place-items: center;
-	}
-	/* Compact list: the jobs are a row of icons in their colours (words for screen readers and on
-	   hover), so a person with four jobs still shows four. */
-	.sub {
-		display: flex;
-		align-items: center;
-		gap: var(--s-1);
-	}
-	.icons {
-		display: inline-flex;
-		gap: var(--s-1);
-	}
-	.ji {
-		display: inline-grid;
-		place-items: center;
-		width: 24px;
-		height: 24px;
-		border-radius: var(--r-sm);
-		border: 1.5px solid transparent;
-		background: var(--bg);
-		color: var(--c);
-	}
-	.ji.learning {
-		background: transparent;
-		border: 1.5px dashed var(--c);
 	}
 	/* Wide: a table with fixed columns, so every row lines up. */
 	.table {
@@ -458,11 +434,6 @@
 		}
 		.rows {
 			display: none;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.person {
-			transition: none;
 		}
 	}
 </style>
