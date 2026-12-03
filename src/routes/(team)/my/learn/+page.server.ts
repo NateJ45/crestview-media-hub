@@ -7,7 +7,7 @@ import { can } from '#lib/capabilities.js';
 import { academyGuides, academyJobs, jobsFrom, loadCourses } from '#lib/server/academy.js';
 import { todayIso } from '#lib/server/db.js';
 import { firstRunFor } from '#lib/server/first-run.js';
-import { requireCan } from '#lib/server/guards.js';
+import { requireAcademy } from '#lib/server/guards.js';
 import { nextLearningStep, nextStepFrom } from '#lib/server/my-dashboard.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadXp } from '#lib/server/xp.js';
@@ -17,7 +17,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const job = url.searchParams.get('job');
 	if (job) redirect(307, `/my/learn/paths?job=${encodeURIComponent(job)}`);
-	requireCan(locals, 'guides.read', url);
+	requireAcademy(locals, url);
 	depends('rota:data');
 	const person = personKey(locals);
 	const rota = can(locals.roles, 'team.enter') ? (locals.rota ?? null) : null;

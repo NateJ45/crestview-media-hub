@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The full results page: the search box, filter chips for kind, room, job and status (each
-	// with how many), the groups side by side, and "Ask the hub".
+	// with how many), the groups side by side. A question (or a search that found nothing) gets
+	// "Ask the hub"'s answer at the top, below a help card for a symptom, and nothing found
+	// always offers somewhere to go next (docs/SEARCH.md "Answer first").
 	import { goto } from '$app/navigation';
 	import type { Filters, QueryResponse } from '#lib/search/kinds.js';
 	import { groupLabel, JOB_LABEL, STATUS_LABEL, viewGroups } from '#lib/search/view.js';
@@ -11,7 +13,9 @@
 	import EmptyState from '../ui/EmptyState.svelte';
 	import Field from '../ui/Field.svelte';
 	import PageHeader from '../ui/PageHeader.svelte';
-	import AskBox from './AskBox.svelte';
+	import AnswerCard from './AnswerCard.svelte';
+	import TryNext from './TryNext.svelte';
+	import { isQuestion } from '#lib/search/question.js';
 	import Results from './Results.svelte';
 	import { sem } from '#lib/semantics.js';
 	import { moveRow } from './keys.js';
@@ -40,10 +44,17 @@
 	const result = $derived(data.result);
 	const groups = $derived(result ? viewGroups(result.groups, [], data.q) : []);
 	const nothing = $derived(!!result && !groups.length && !result.answer && !result.structured);
+	const filtered = $derived(Object.values(data.filters).some(Boolean));
 	$effect(() => {
-		if (nothing && data.q.length >= 3 && !Object.values(data.filters).some(Boolean))
-			log.miss(data.q);
+		if (nothing && data.q.length >= 3 && !filtered) log.miss(data.q);
 	});
+	// The answer: asked at once for a question or when nothing was found, offered otherwise.
+	const answerable = $derived(
+		data.ask.on && !!data.q && !!result && !result.structured && !filtered
+	);
+	const autoAnswer = $derived(answerable && (nothing || isQuestion(data.q)));
+	// A help card stays first for someone with something going wrong.
+	const answerOnTop = $derived(autoAnswer && !result?.symptom);
 
 	function href(next: Partial<Filters> & { q?: string }) {
 		const p = new URLSearchParams();
@@ -140,15 +151,20 @@
 		<p class="visually-hidden" aria-live="polite">{result.total} results</p>
 	{/if}
 
+	{#if answerOnTop}
+		<AnswerCard q={data.q} auto />
+	{/if}
+
 	<div class="out" bind:this={list} onkeydown={onKey} role="presentation">
 		{#if !data.q}
 			<EmptyState title="Type a word or two" icon="search">
 				Try "no sound", "who's on sound this Sunday" or the name of a guide.
 			</EmptyState>
 		{:else if nothing}
-			<EmptyState title={`Nothing found for "${data.q}"`} icon="search">
-				Try fewer words, or a different word for the same thing.
+			<EmptyState title={`No page matches "${data.q}"`} icon="search">
+				Try fewer words, or a different word for the same thing. Or try one of these.
 			</EmptyState>
+			<div class="try"><TryNext /></div>
 		{:else if result}
 			<Results
 				{groups}
@@ -161,7 +177,14 @@
 		{/if}
 	</div>
 
-	<AskBox on={data.ask.on} canTurnOn={data.ask.canTurnOn} start={data.q} />
+	{#if answerable && !answerOnTop}
+		<AnswerCard q={data.q} auto={autoAnswer} />
+	{:else if !data.ask.on && data.ask.canTurnOn && data.q}
+		<p class="said">
+			Answers from the guides are off. They can be turned on under
+			<a href="/admin/setup#search">Setup, Search</a>.
+		</p>
+	{/if}
 </div>
 
 <style>
@@ -202,5 +225,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-4);
+	}
+	/* Under the centred empty state, as one centred block of rows. */
+	.try {
+		align-self: center;
+		width: min(100%, 26rem);
 	}
 </style>

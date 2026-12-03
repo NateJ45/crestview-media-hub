@@ -3,6 +3,7 @@
 import type { Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import type { TeamId } from '#lib/teams.js';
 
 export type ServiceName = 'Traditional' | 'Contemporary';
 /** A job's service: one of the two, or `Both services` for Photo and Video (one person, whole Sunday). */
@@ -63,8 +64,18 @@ export interface NavItem {
 	also?: readonly string[];
 	/** Shown only to people who can this (the off-rota guest list). */
 	cap?: Capability;
+	/** Shown to people who can any of these (instead of `cap`; the guest Academy). */
+	anyCap?: readonly Capability[];
+	/** Exists only while the hub setting teamFocus is on (guest items step 5 made reachable). */
+	focusOnly?: boolean;
 	/** Shown only while the youth account switch is on (layout data `youthOn`). */
 	youth?: boolean;
+	/**
+	 * The teams this page is for (docs/TEAMS-PLAN.md, src/lib/team-focus.ts). Focus, never a lock:
+	 * `cap` decides if the item exists, `teams` only whether it sits in the sidebar and phone bar or
+	 * under More, "Other teams", while the hub setting teamFocus is on. None means everyone.
+	 */
+	teams?: readonly TeamId[];
 }
 
 /**
@@ -82,7 +93,8 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'calendar',
 		section: 'schedule',
 		bar: true,
-		also: ['/my/first-sunday', '/my/swap', '/my/availability']
+		also: ['/my/first-sunday', '/my/swap', '/my/availability'],
+		teams: ['av', 'creative']
 	},
 	{
 		href: '/my/this-sunday',
@@ -90,7 +102,8 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'team',
 		section: 'schedule',
 		bar: true,
-		also: ['/my/checklist']
+		also: ['/my/checklist'],
+		teams: ['av']
 	},
 	// Carries the unread count (layout data `forYou`); first in the phone "More" sheet.
 	{ href: '/my/for-you', label: 'For you', icon: 'inbox', section: 'schedule', bar: false },
@@ -106,7 +119,14 @@ export const teamWorkspace: readonly NavItem[] = [
 	// Who everyone is (README "Profiles and team directory"), capability team.directory.
 	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
-	{ href: '/my/shoots', label: 'Shoots', icon: 'camera', section: 'team', bar: false },
+	{
+		href: '/my/shoots',
+		label: 'Shoots',
+		icon: 'camera',
+		section: 'team',
+		bar: false,
+		teams: ['creative']
+	},
 	// The Creative team's social desk (README "Social desk"), beside Shoots. Its views (the format
 	// library, the playbook and the look-back) are ui/Tabs on the board, never sidebar items.
 	{
@@ -115,7 +135,8 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'megaphone',
 		section: 'team',
 		bar: false,
-		also: ['/my/social/formats', '/my/social/playbook', '/my/social/look-back']
+		also: ['/my/social/formats', '/my/social/playbook', '/my/social/look-back'],
+		teams: ['creative']
 	},
 	// The equipment list and the "Something's wrong" cards (README "Gear, faults and panic cards").
 	{
@@ -124,7 +145,8 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'layers',
 		section: 'team',
 		bar: false,
-		also: ['/my/help']
+		also: ['/my/help'],
+		teams: ['av']
 	},
 	{ href: '/my/details', label: 'My details', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/settings', label: 'Settings', icon: 'wrench', section: 'team', bar: false }
@@ -147,7 +169,8 @@ export const guestWorkspace: readonly NavItem[] = [
 		icon: 'megaphone',
 		section: 'team',
 		bar: true,
-		cap: 'social.read'
+		cap: 'social.read',
+		teams: ['creative']
 	},
 	// A youth creator or approver off the rota, only while the switch is on.
 	{
@@ -158,7 +181,40 @@ export const guestWorkspace: readonly NavItem[] = [
 		section: 'team',
 		bar: true,
 		cap: 'social.youth.make',
-		youth: true
+		youth: true,
+		teams: ['youth']
+	},
+	// Off the rota, since step 5 (docs/TEAMS-PLAN.md): the Academy for the Creative team and for a
+	// youth creator (only while the switch is on), the shoot board and the bell. In the frame only
+	// while teamFocus is on, so with it off a guest sees exactly what they did.
+	{
+		href: '/my/learn',
+		label: 'Academy home',
+		short: 'Academy',
+		icon: 'book',
+		section: 'academy',
+		bar: true,
+		anyCap: ['academy.guest', 'social.youth.make'],
+		focusOnly: true
+	},
+	{
+		href: '/my/shoots',
+		label: 'Shoots',
+		icon: 'camera',
+		section: 'team',
+		bar: false,
+		cap: 'shoots.read',
+		teams: ['creative'],
+		focusOnly: true
+	},
+	{
+		href: '/my/for-you',
+		label: 'For you',
+		icon: 'inbox',
+		section: 'schedule',
+		bar: false,
+		cap: 'notices.read',
+		focusOnly: true
 	}
 ];
 
@@ -275,9 +331,13 @@ export function academyPlace(pathname: string): {
 	return { tab, crumbs: [ACADEMY_HOME] };
 }
 
-/** Who has an Academy: the team and the worship team (church staff read the guides only). */
+/** Who has an Academy: the team, the worship and Creative teams (church staff read the guides only). */
 export function hasAcademy(roles: readonly AnyRole[] | undefined): boolean {
-	return can(roles ?? [], 'team.enter') || can(roles ?? [], 'worship.enter');
+	return (
+		can(roles ?? [], 'team.enter') ||
+		can(roles ?? [], 'worship.enter') ||
+		can(roles ?? [], 'academy.guest')
+	);
 }
 
 /** Is `href` the current page of the team workspace? "/my" covers the pages no item owns. */

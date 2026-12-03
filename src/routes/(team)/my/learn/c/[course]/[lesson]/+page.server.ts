@@ -5,7 +5,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { answersFrom, beingChecked, doneParam, lessonSlug, publicCheck } from '#lib/courses.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import { lessonTrainer, mayOpenTrainers } from '#lib/trainers.js';
-import { requireCan } from '#lib/server/guards.js';
+import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import {
 	lessonMarks,
@@ -20,7 +20,7 @@ import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
-	requireCan(locals, 'guides.read', url);
+	requireAcademy(locals, url);
 	const rota = personKey(locals);
 	depends('rota:data');
 	const course = await liveCourseFor(env.DB, locals.roles, params.course);
@@ -78,7 +78,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 
 export const actions: Actions = {
 	check: async ({ locals, url, params, request }) => {
-		requireCan(locals, 'guides.read', url);
+		requireAcademy(locals, url);
 		const rota = personKey(locals);
 		if (!(await liveCourseFor(env.DB, locals.roles, params.course)))
 			error(404, 'That course is not open at the moment.');
@@ -88,7 +88,7 @@ export const actions: Actions = {
 		return { marked: r.marked, ticked: r.ticked };
 	},
 	mark: async ({ locals, url, params, request }) => {
-		requireCan(locals, 'guides.read', url);
+		requireAcademy(locals, url);
 		const rota = personKey(locals);
 		if (!(await liveCourseFor(env.DB, locals.roles, params.course)))
 			error(404, 'That course is not open at the moment.');
