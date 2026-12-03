@@ -283,7 +283,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'chart',
 		label: 'Search',
 		title: 'Search',
-		lede: 'What people looked for and did not find, and the words that mean the same thing.'
+		lede: 'What people looked for and did not find, answers that did not help, and the words that mean the same thing.'
 	},
 	{
 		href: '/admin/report',
