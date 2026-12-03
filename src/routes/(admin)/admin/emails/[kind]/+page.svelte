@@ -8,7 +8,8 @@
 	import { deserialize, enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Card, Field, FormLayout, Menu, StatusChip } from '#lib/components/ui/index.js';
+	import { Card, Field, FormLayout, Menu } from '#lib/components/ui/index.js';
+	import TokenList from '#lib/components/content/TokenList.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';

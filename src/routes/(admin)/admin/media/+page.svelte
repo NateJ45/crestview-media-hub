@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	// The media library as the picture variant of the list template: search, a filter by
 	// release, a grid of tiles with a worded release chip, and "Add a picture or video"
 	// (MediaUpload in a sheet). Video tiles show their poster and a preview (PictureGrid). A picture opens its own page. Search and filter ask the server (the address).
@@ -72,8 +73,10 @@
 	let problem = $state('');
 	// A different list (filter, search, batch) empties the selection: ticks never carry over.
 	$effect.pre(() => {
-		data.items;
-		selected = selected.filter((id) => data.items.some((m) => m.id === id));
+		const ids = new Set(data.items.map((m) => m.id));
+		untrack(() => {
+			if (selected.some((id) => !ids.has(id))) selected = selected.filter((id) => ids.has(id));
+		});
 	});
 	const picked = $derived(data.items.filter((m) => selected.includes(m.id)));
 	const n = $derived(selected.length);
