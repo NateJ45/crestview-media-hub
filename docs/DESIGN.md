@@ -344,6 +344,14 @@ page, never a second menu.
   (tour, profile link, calendar buttons, Appearance and Text size with "That suits me", learning
   path, add to home screen), one at a time, nothing open at first (`aria-expanded`). The card goes
   when every step is done. `inline` (inside Welcome) keeps its numbered tiles.
+- **The logo** (2026-12-03): one Media Team lockup everywhere, the church's cross mark and
+  "CRESTVIEW" untouched, with "MEDIA TEAM" where the church line sat (Montserrat SemiBold,
+  outlined, centred under the name). Two files in `src/lib/assets`:
+  `media-team-logo-ondark.svg` (white line; sidebar and phone header, as an `img`) and
+  `media-team-logo-mark.svg` (line in `currentColor`; `site/Logo.svelte` on the public pages).
+  Never type "Media Team" beside it, never redraw or recolour the mark, and keep it at 30px tall
+  or more where there is room, so the line stays readable (28px in the public corner on small phones). The church's own `crestview-logo-*.svg` files stay as the
+  source and for the share image and app icons (`scripts/render-brand-assets.mjs`).
 - **The logo stays in the hub** (sidebar and phone header): it opens the home of the workspace
   you are in (`src/lib/hub-home.ts`), never the public site. "Public site" is its own item in
   the account menu and under "More".
@@ -501,7 +509,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   one is held there while the hero adds its runway (`public/keep-anchor.ts`). `/learn` stays
   public as the one "more info" page: it only links to free outside lessons, and someone curious
   should be able to watch one before giving a name.
-- **`TopLine`:** two corners fixed over the top, not a bar. Left: the wordmark and "Media Team".
+- **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
   Right: "Try a Sunday" (from 480px; hidden on `/try` and on home, where the hero and the Dock's Join carry it) and, always, **"Team sign in"** to
   `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width.
   It never hides on scroll and nothing replaces it. From 30 minutes before a service until it
@@ -510,7 +518,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   the Pause and Skip pill). White text on the home hero (`onDark`), ink
   elsewhere. Scroll down past 80px and the wordmark and extras slide up and fade (scroll up and
   they return as frosted navy pills, solid navy under 720px so words scrolling beneath never show through, 2026-12-02); the sign-in stays and gains its own pill. Under 720px the wordmark does not come back mid-page (Round 2, 2026-12-02): on the way up it sat over the heading being read, so only the sign-in pill returns and the wordmark waits for the top 80px. "Try a Sunday" here and in the Menu is a `.pub-arrow-shift` pill (see "Public buttons and links"). Under 480px
-  "Media Team" and "Try a Sunday" are left out (the Dock's Join does it). The scroll logic is
+  "Try a Sunday" is left out (the Dock's Join does it). The scroll logic is
   `nextCorners` in `site/helpers.ts`.
 - **`Dock`:** the public navigation at every width, one quiet frosted navy bar fixed bottom-centre
   (`bottom: max(12px, safe-area)`, a soft shadow, no ring). It holds home's own sections
@@ -529,7 +537,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   focused field scrolls to above the Dock, never under it. On a touch screen the Dock also steps
   aside (opacity 0, `inert`) while a field in the closing form has focus and returns on blur.
 - **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds only what the Dock does not: Creative team, Watch live, Learn the jobs (`morePages`), each a row with a small 4:3 picture beside its name and blurb (Round 2, after the UI catalogue's `kinfolk` full-screen menu: `MENU_PHOTO` in `Dock.svelte`, approved photos only through `resolvePhoto`, `alt=""` and never captioned, a tinted panel when the photo is not public-ready; 72px wide on a phone, 96px from 720px; it zooms 8% on hover or focus, not under reduced motion), then "Team sign in" (or "Back to the hub"), "Try a Sunday", Appearance and Text size. Any link closes it.
-- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the wordmark (`Logo` plus "Media Team", not a link) on the left, Appearance and Text size on the right; its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
+- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right; its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
 - **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
   the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
   came from (`/my`, `/admin`, `/worship`, `/wiki`; kept for this tab), else their workspace home

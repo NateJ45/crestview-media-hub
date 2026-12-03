@@ -13,7 +13,7 @@
 	import SidebarClock from './SidebarClock.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { can } from '#lib/capabilities.js';
-	import logo from '#lib/assets/crestview-logo-ondark.svg';
+	import logo from '#lib/assets/media-team-logo-ondark.svg';
 	import {
 		NAV_SECTIONS,
 		academyPlace,
@@ -213,8 +213,7 @@
 	data-academy-rows={workspace !== 'admin' && inAcademy ? '' : undefined}
 >
 	<a href={hubHome(roles, path)} class="brand" aria-label="Media Team, hub home">
-		<img src={logo} alt="Crestview Presbyterian Church" width="200" height="48" />
-		<span class="team">Media Team</span>
+		<img src={logo} alt="Crestview Media Team" width="200" height="48" />
 	</a>
 
 	{#if options.length > 1}
@@ -613,12 +612,6 @@
 		width: 100%;
 		max-width: 196px;
 		height: auto;
-	}
-	.team {
-		font-size: var(--t-sm);
-		font-weight: 600;
-		color: var(--side-ink);
-		padding-left: 2px;
 	}
 	/* The links take the spare height and scroll if the window is short. */
 	.groups {
