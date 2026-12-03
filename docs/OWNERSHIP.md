@@ -24,17 +24,17 @@ order of moves at the bottom.
 
 ## 1. Cloudflare
 
-| Item                                      | What it does                                                                                                                                                      | Where it lives today                                                   |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Account                                   | Holds everything below, plus the account-level `workers.dev` subdomain                                                                                            | The maintainer's personal account                                      |
-| Worker `crestview-media-hub`              | The hub: public pages, signed-in areas, `/api/hook`, `/api/pull`, sign-in                                                                                         | Same account; deployed by hand with `npx wrangler deploy`              |
-| Worker `crestview-hub-realtime`           | Live "rota changed" pushes to open screens, and the 5-minute fallback pull                                                                                        | Same account; deployed by hand with `npm run deploy:realtime`          |
-| D1 database `crestview-media-hub`         | Synced copy of the Sheet, sign-in accounts, checklist ticks, audit log, "Try a Sunday" enquiries, "I'll be there" confirmations, daily counts for the Report page | Same account; schema in `migrations/` (seven files)                    |
-| Durable Object class `RotaRoom` (sidecar) | Holds the open WebSockets; its alarm triggers the pull                                                                                                            | Created by the sidecar's migration tag `v1`; no data worth keeping     |
-| Cron trigger `*/5 * * * *` (sidecar)      | Pull the Sheet every 5 minutes in case a "changed" hook was missed                                                                                                | In `workers/realtime/wrangler.jsonc`, so it is recreated by a deploy   |
-| Service bindings                          | Hub reaches the sidecar as `REALTIME`; the sidecar reaches the hub as `APP`                                                                                       | In the two `wrangler.jsonc` files; both Workers must be in one account |
-| `workers.dev` address                     | Today's public address and the sidecar's WebSocket address                                                                                                        | Named in `vars` in `wrangler.jsonc`                                    |
-| Custom domain                             | Planned address on a church domain                                                                                                                                | Not set up yet; plan in `docs/DOMAIN.md`                               |
+| Item                                      | What it does                                                                                                                                                      | Where it lives today                                                             |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Account                                   | Holds everything below, plus the account-level `workers.dev` subdomain                                                                                            | The maintainer's personal account                                                |
+| Worker `crestview-media-hub`              | The hub: public pages, signed-in areas, `/api/hook`, `/api/pull`, sign-in                                                                                         | Same account; deployed on every push to `main` by `.github/workflows/deploy.yml` |
+| Worker `crestview-hub-realtime`           | Live "rota changed" pushes to open screens, and the 5-minute fallback pull                                                                                        | Same account; deployed by `deploy.yml` when `workers/realtime/` changed          |
+| D1 database `crestview-media-hub`         | Synced copy of the Sheet, sign-in accounts, checklist ticks, audit log, "Try a Sunday" enquiries, "I'll be there" confirmations, daily counts for the Report page | Same account; schema in `migrations/` (seven files)                              |
+| Durable Object class `RotaRoom` (sidecar) | Holds the open WebSockets; its alarm triggers the pull                                                                                                            | Created by the sidecar's migration tag `v1`; no data worth keeping               |
+| Cron trigger `*/5 * * * *` (sidecar)      | Pull the Sheet every 5 minutes in case a "changed" hook was missed                                                                                                | In `workers/realtime/wrangler.jsonc`, so it is recreated by a deploy             |
+| Service bindings                          | Hub reaches the sidecar as `REALTIME`; the sidecar reaches the hub as `APP`                                                                                       | In the two `wrangler.jsonc` files; both Workers must be in one account           |
+| `workers.dev` address                     | Today's public address and the sidecar's WebSocket address                                                                                                        | Named in `vars` in `wrangler.jsonc`                                              |
+| Custom domain                             | Planned address on a church domain                                                                                                                                | Not set up yet; plan in `docs/DOMAIN.md`                                         |
 
 Backups: the same R2 bucket as the media (`crestview-media-hub-media`), under `backups/<date>/`,
 written daily by the hub Worker (`docs/BACKUPS.md`). They hold real contact details and move with
@@ -96,13 +96,30 @@ Object (comes back with the migration tag).
 
 ## 2. GitHub
 
-| Item                                        | What it does                                                      | Where it lives today                                                                                                                                                              |
-| ------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repo for the hub (public since 2026-12-03)  | Source, migrations, docs                                          | The maintainer's personal GitHub account. Public so Actions minutes are free; secret scanning and push protection are on. Keep it public-safe: no secrets, real names or contacts |
-| Repo for the rota Sheet's script and docs   | Source of the Apps Script, tests, runbook                         | A second private repo in the maintainer's personal GitHub account                                                                                                                 |
-| Actions workflow `.github/workflows/ci.yml` | Jobs `build` and `test` run on pull requests and pushes to `main` | In the hub repo; uses no repository secrets (none referenced)                                                                                                                     |
-| Branch rules on `main`                      | Require `build` and `test` to pass before merge                   | Ruleset "main: PR + green CI" (added 2026-12-03): PR required, `build` and `test` must pass, no force push or deletion                                                            |
-| Deploy tokens                               | None found                                                        | Deploys are run by hand from a laptop with `wrangler login`; no CI deploy token and no Cloudflare git link found. Not confirmed that none is set up in the Cloudflare dashboard   |
+| Item                                            | What it does                                                                                              | Where it lives today                                                                                                                                                              |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repo for the hub (public since 2026-12-03)      | Source, migrations, docs                                                                                  | The maintainer's personal GitHub account. Public so Actions minutes are free; secret scanning and push protection are on. Keep it public-safe: no secrets, real names or contacts |
+| Repo for the rota Sheet's script and docs       | Source of the Apps Script, tests, runbook                                                                 | A second private repo in the maintainer's personal GitHub account                                                                                                                 |
+| Actions workflow `.github/workflows/ci.yml`     | Jobs `build` and `test` run on pull requests and pushes to `main`                                         | In the hub repo; uses no repository secrets (none referenced)                                                                                                                     |
+| Actions workflow `.github/workflows/deploy.yml` | Migrates D1, deploys both Workers, smoke check, on every push to `main`                                   | In the hub repo; uses the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Never runs on pull requests                                                      |
+| Actions workflow `.github/workflows/health.yml` | Checks `/` and `/api/health`; a failure opens or comments on an issue labelled `health`, a pass closes it | In the hub repo; uses only the built-in `GITHUB_TOKEN` (issues: write)                                                                                                            |
+| Branch rules on `main`                          | Require `build` and `test` to pass before merge                                                           | Ruleset "main: PR + green CI" (added 2026-12-03): PR required, `build` and `test` must pass, no force push or deletion                                                            |
+| Deploy token                                    | Lets `deploy.yml` deploy                                                                                  | Repository secret `CLOUDFLARE_API_TOKEN`, see "Deploy token" below                                                                                                                |
+
+### Deploy token
+
+- **Name**: `crestview-media-hub GitHub Actions deploy`, a Cloudflare user API token on the
+  maintainer's login, created 2026-12-03, no expiry.
+- **Scope**: this account only; Workers Scripts Edit, D1 Edit, Account Settings Read. Nothing
+  for zones, DNS, R2 or other accounts.
+- **Lives in**: the maintainer's password manager (Crestview items) and the GitHub repository
+  secret `CLOUDFLARE_API_TOKEN`; `CLOUDFLARE_ACCOUNT_ID` beside it. Nowhere else.
+- **Rotate**: Cloudflare dashboard, My Profile, API Tokens, "Roll" on that token; put the new
+  value in the password manager item, then pipe it into `gh secret set CLOUDFLARE_API_TOKEN`
+  straight from the password manager (never paste it into a chat or a file). Re-run the
+  `deploy` workflow by hand to prove it.
+- **On a move**: the new owner creates the same token on a church-held login (or as an account
+  API token) and replaces the secret; then deletes the old one.
 
 Moving: GitHub's own "Transfer ownership" (Settings, General, Danger zone) moves the repo
 to a church organization with its issues, pull requests and history. Steps:

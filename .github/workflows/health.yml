@@ -1,5 +1,7 @@
-# Uptime check for the live hub (docs/PERFORMANCE.md "Uptime"). A failed run makes GitHub
-# email the repo owner. Not a required check and separate from ci.yml on purpose.
+# Uptime check for the live hub (docs/PERFORMANCE.md "Uptime"). Not a required check and
+# separate from ci.yml on purpose. A failure opens a GitHub issue labelled `health` (or
+# comments on the open one) with the failing URL and status, and still fails the run so
+# GitHub emails the repo owner; the next passing run closes the issue.
 # Every 15 minutes on Sunday morning (church time, both summer and winter), every 3 hours
 # otherwise: about 300 short runs a month.
 name: health
@@ -9,14 +11,25 @@ on:
     - cron: '*/15 12-18 * * 0'
     - cron: '0 */3 * * *'
   workflow_dispatch:
+    inputs:
+      force_fail:
+        description: Pretend /api/health failed (tests the issue path; the next normal run closes it)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  issues: write
+
+# Never two checks at once, so two failures cannot open two issues.
+concurrency:
+  group: health
+  cancel-in-progress: false
 
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       # The address is PUBLIC_ORIGIN in wrangler.jsonc (docs/DOMAIN.md), so a move follows.
       - uses: actions/checkout@v7
@@ -24,16 +37,57 @@ jobs:
           sparse-checkout: wrangler.jsonc
           sparse-checkout-cone-mode: false
       - name: Home and health answer
+        id: check
+        env:
+          FORCE_FAIL: ${{ inputs.force_fail }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           ORIGIN=$(grep -oE '"PUBLIC_ORIGIN": *"[^"]+"' wrangler.jsonc | sed -E 's/.*"(https?:[^"]+)"/\1/')
-          [ -n "$ORIGIN" ] || { echo "::error::no PUBLIC_ORIGIN in wrangler.jsonc"; exit 1; }
+          [ -n "$ORIGIN" ] || { echo "::error::no PUBLIC_ORIGIN in wrangler.jsonc"; echo "failed=wrangler.jsonc has no PUBLIC_ORIGIN" >> "$GITHUB_OUTPUT"; exit 0; }
+          failed=""
           for path in / /api/health; do
             for try in 1 2 3; do
               code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$ORIGIN$path") || code=000
               [ "$code" = 200 ] && break
               sleep 20
             done
+            if [ "${FORCE_FAIL:-false}" = true ] && [ "$path" = /api/health ]; then
+              code="$code (forced failure from a manual test run)"
+            fi
             echo "$path -> $code"
-            [ "$code" = 200 ] || { echo "::error::$path answered $code"; exit 1; }
+            case "$code" in
+              200) ;;
+              *) echo "::error::$path answered $code"; failed="$failed- \`$ORIGIN$path\` answered $code"$'\n' ;;
+            esac
+          done
+          if [ -n "$failed" ]; then
+            { echo "failed<<EOF_FAILED"; printf '%s' "$failed"; echo "EOF_FAILED"; } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the health issue
+        if: steps.check.outputs.failed != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ steps.check.outputs.failed }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          body=$(printf 'The live hub check failed at %s UTC.\n\n%s\n\nRun: %s\n\nThis issue closes itself on the next passing check.' "$(date -u '+%Y-%m-%d %H:%M')" "$FAILED" "$RUN_URL")
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --label health --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --label health --title "Live hub health check failing" --body "$body"
+          fi
+          exit 1
+
+      - name: Close the health issue
+        if: steps.check.outputs.failed == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --label health --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Passing again at $(date -u '+%Y-%m-%d %H:%M') UTC: $RUN_URL"
           done
