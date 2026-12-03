@@ -11,7 +11,8 @@
 		link,
 		action,
 		id,
-		display = false
+		display = false,
+		fill = false
 	}: {
 		title: string;
 		level?: 2 | 3;
@@ -22,6 +23,8 @@
 		id?: string;
 		/** Public pages: a big sans section heading (the public display-2 style). */
 		display?: boolean;
+		/** The lede runs the width of its card instead of the reading measure. */
+		fill?: boolean;
 	} = $props();
 </script>
 
@@ -31,7 +34,7 @@
 			{title}
 			{#if count !== undefined}<span class="count">{count}</span>{/if}
 		</svelte:element>
-		{#if lede}<p class="lede">{lede}</p>{/if}
+		{#if lede}<p class="lede" class:fill>{lede}</p>{/if}
 	</div>
 	{#if link}
 		<a class="link" href={link.href}>{link.label}</a>
@@ -47,6 +50,12 @@
 		justify-content: space-between;
 		gap: var(--s-3);
 		flex-wrap: wrap;
+	}
+	.text:has(.fill) {
+		flex: 1 1 100%;
+	}
+	.lede.fill {
+		max-width: none;
 	}
 	.text {
 		display: flex;
