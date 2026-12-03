@@ -70,3 +70,19 @@ export function canTouchSubtree<T extends { id: string; parentId: string | null;
 /** The capability a layout or route needs to open the news and guide editors at all. */
 export const NEWS_ENTRY: Capability = 'worship.news';
 export const GUIDES_ENTRY: Capability = 'worship.guides';
+
+// ---------- worship band members on events (README "Events rota") ----------
+
+/**
+ * Someone off the Roster is keyed `guest:<sign-in id>` (personKey), never by a typed name, so
+ * they can never share a Roster person's place.
+ */
+export const isGuestKey = (person: string): boolean => person.startsWith('guest:');
+
+/**
+ * A worship band member off the Roster may be put on a Worship event only: never another
+ * team's, never a role tied to a Training tab job (they have no Training row), and only by a
+ * manager (they cannot take a place themselves). The server checks this in `assignPlace`.
+ */
+export const guestMayJoin = (team: string, jobKey: string | null): boolean =>
+	team === 'worship' && !jobKey;

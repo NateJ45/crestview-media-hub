@@ -9,16 +9,16 @@
 	const hrefOf = (f: SupervisionFlag) =>
 		f.kind === 'pair'
 			? `/admin/people/${encodeURIComponent(f.people[0])}#first-sunday`
-			: `/admin/schedule#week-${f.date}`;
+			: f.kind === 'event'
+				? `/admin/events?crew=${encodeURIComponent(f.event ?? '')}`
+				: `/admin/schedule#week-${f.date}`;
+	const titleOf = (f: SupervisionFlag) =>
+		f.kind === 'pair' ? 'First Sunday pairing' : f.kind === 'event' ? 'On an event' : 'On the rota';
 </script>
 
 <ul class="ui-list">
 	{#each flags as f (f.key)}
-		<ListRow
-			title={f.kind === 'pair' ? 'First Sunday pairing' : 'On the rota'}
-			meta={f.text}
-			href={link ? hrefOf(f) : undefined}
-		>
+		<ListRow title={titleOf(f)} meta={f.text} href={link ? hrefOf(f) : undefined}>
 			{#snippet leading()}<IconTile sem="supervision" size="sm" />{/snippet}
 		</ListRow>
 	{/each}

@@ -14,6 +14,7 @@
 		PageHeader
 	} from '#lib/components/ui/index.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	import { shortDay } from '#lib/search/dates.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -104,6 +105,25 @@
 				<p class="more"><a href="/worship/news">All news</a></p>
 			</Card>
 
+			{#if data.myEvents.length}
+				<Card title="Your events" figure={data.myEvents.length} pad="flush">
+					<ul class="ui-list">
+						{#each data.myEvents as e (e.id)}
+							<ListRow
+								title={e.title}
+								meta="{shortDay(e.date)}, {e.time}{e.place ? `, ${e.place}` : ''}. {e.roles.join(
+									', '
+								)}"
+								href={data.eventsLink ? `/my/events?open=${e.id}` : undefined}
+							/>
+						{/each}
+					</ul>
+					{#if !data.eventsLink}
+						<p class="more calm-note">To change a place, ask the worship leader.</p>
+					{/if}
+				</Card>
+			{/if}
+
 			<Card title="Band and booth guides" pad="flush">
 				{#if data.guides.length}
 					<ul class="ui-list">
@@ -164,6 +184,10 @@
 		margin: 0;
 		padding: var(--s-3) var(--s-5);
 		border-top: 1px solid var(--ln);
+	}
+	.calm-note {
+		color: var(--ink3);
+		font-size: var(--t-sm);
 	}
 	.cf {
 		margin: 0;

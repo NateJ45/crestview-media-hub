@@ -47,18 +47,18 @@ shoot, a course, a path step, a Sunday, a screen, a video, a public page, a page
 library document, a glossary term (`term`, `team.enter`, opening `/my/learn/terms#t-<id>`;
 added 2026-12-02 with `INDEX_VERSION` 4).
 
-| Column                                 | Meaning                                                                               |
-| -------------------------------------- | ------------------------------------------------------------------------------------- |
-| `uid`                                  | unique and stable, `<source>:<thing>:<part>`                                          |
-| `ref`                                  | the thing it belongs to; at most two units of one thing show (one help card)          |
-| `seq`                                  | order inside the thing, for "the next two steps"                                      |
-| `title`, `heading`, `body`, `keywords` | searched; keywords are never shown                                                    |
-| `href`                                 | the exact unit: heading anchor, step id, card id, PDF page                            |
-| `cap`                                  | capability needed                                                                     |
-| `aud`                                  | tokens the viewer must ALL hold (`has:`/`lacks:` a capability, `news:x`, `meeting:x`) |
-| `owner`                                | one person only (their own Sundays)                                                   |
-| `room`, `jobs`, `status`, `date`       | chips, filters and ranking                                                            |
-| `until`                                | hidden after this day                                                                 |
+| Column                                 | Meaning                                                                                               |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `uid`                                  | unique and stable, `<source>:<thing>:<part>`                                                          |
+| `ref`                                  | the thing it belongs to; at most two units of one thing show (one help card)                          |
+| `seq`                                  | order inside the thing, for "the next two steps"                                                      |
+| `title`, `heading`, `body`, `keywords` | searched; keywords are never shown                                                                    |
+| `href`                                 | the exact unit: heading anchor, step id, card id, PDF page                                            |
+| `cap`                                  | capability needed                                                                                     |
+| `aud`                                  | tokens the viewer must ALL hold (`has:`/`lacks:` a capability, `news:x`, `meeting:x`, `event:<team>`) |
+| `owner`                                | one person only (their own Sundays)                                                                   |
+| `room`, `jobs`, `status`, `date`       | chips, filters and ranking                                                                            |
+| `until`                                | hidden after this day                                                                                 |
 
 **Privacy.** Every SQL read (results, counts, snippets, the answer card, spelling
 corrections, the AI retrieval step) goes through `visibleUnit` in `viewer.ts`. Emails and

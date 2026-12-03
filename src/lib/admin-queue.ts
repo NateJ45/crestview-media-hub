@@ -14,6 +14,7 @@ export type QueueKey =
 	| 'open'
 	| 'inturn'
 	| 'inturn-out'
+	| 'events'
 	| 'enquiries'
 	| 'signoffs'
 	| 'interests'
@@ -48,6 +49,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	open: { kind: 'Gap', when: 'sunday' },
 	inturn: { kind: 'In turn', when: 'sunday' },
 	'inturn-out': { kind: 'Cover', when: 'sunday' },
+	events: { kind: 'Event', when: 'later' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	interests: { kind: 'Interest', when: 'later' },
@@ -90,6 +92,11 @@ export interface QueueInput {
 		running: { date: string; day: string; job: string; asking: string | null }[];
 		ranOut: { date: string; day: string; job: string }[];
 	};
+	/**
+	 * Events off the Sunday grid in the next two weeks still short of crew, soonest first, for
+	 * teams this person manages (events.manage, `shortEvents`): title, the day in words, places open.
+	 */
+	events?: { id: string; title: string; date: string; day: string; open: number }[];
 	/** Sundays with open jobs, soonest first. */
 	weeks: { date: string; day: string; open: number }[];
 	enquiries: number;
@@ -273,6 +280,22 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'calendar'
 		});
 	}
+	if (q.events?.length) {
+		const [first] = q.events;
+		const one = q.events.length === 1;
+		out.push({
+			key: 'events',
+			title: one
+				? `${first.title} needs ${n(first.open, 'more person', 'more people')}`
+				: `${q.events.length} events still need crew`,
+			detail: one
+				? `${first.day}. Put someone in, or ask the team.`
+				: `Soonest: ${first.title}, ${first.day}.`,
+			href: one ? `/admin/events?crew=${encodeURIComponent(first.id)}` : '/admin/events',
+			date: first.date,
+			icon: 'calendar'
+		});
+	}
 	if (q.enquiries) {
 		out.push({
 			key: 'enquiries',
@@ -418,7 +441,14 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		const base = KIND[i.key];
 		// A gap on a later Sunday waits; one on the next service day is this Sunday's.
 		const dated = i.key === 'open' || i.key === 'inturn' || i.key === 'inturn-out';
-		const when = dated && q.nextDate && i.date !== q.nextDate ? 'later' : base.when;
+		const when =
+			i.key === 'events'
+				? q.nextDate && i.date && i.date <= q.nextDate
+					? 'sunday'
+					: 'later'
+				: dated && q.nextDate && i.date !== q.nextDate
+					? 'later'
+					: base.when;
 		return { ...i, kind: base.kind, when };
 	});
 }
@@ -491,6 +521,8 @@ export interface QueueSource {
 	swaps?: { title: string }[];
 	/** Only read for people with `worship.manage`. */
 	orderAlerts?: { title: string; detail: string }[];
+	/** Only read for people with `events.manage`: their teams' events still short of crew. */
+	events?: { id: string; title: string; date: string; open: number }[];
 	/** Only read for people with `rota.read`. */
 	interests?: { person: string; rota: string | null; job: string }[];
 	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
@@ -534,6 +566,7 @@ export function queueInputFrom(
 		inTurn: inTurnFrom(gaps, o.day),
 		offers: d.offers.filter((x) => x.status === 'open').length,
 		weeks: d.weeks.map((w) => ({ date: w.date, day: o.day(w.date), open: w.slots.length })),
+		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
 		feedback: d.feedback ?? 0,

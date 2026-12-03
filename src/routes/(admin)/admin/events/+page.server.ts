@@ -22,6 +22,9 @@ import {
 	unassignPlace
 } from '#lib/server/events.js';
 import { listShoots } from '#lib/server/shoots.js';
+import { placeName, worshipGuests, type EventGuest } from '#lib/server/event-guests.js';
+import { supervisionFor } from '#lib/server/minors.js';
+import { isGuestKey } from '#lib/worship-access.js';
 import { listTeamMembers } from '#lib/server/team-members.js';
 import {
 	personKeyOf,
@@ -73,8 +76,13 @@ async function teamPeople(today: string, youthOn: boolean, teams: readonly TeamI
 		if (!mine) continue;
 		for (const t of teams) if (mine.has(t)) byTeam[t].push(p.rota);
 	}
-	return { people, training, byTeam };
+	// The worship band off the rota (signed in at least once), keyed guest:<id>: Worship only.
+	const guests: EventGuest[] = teams.includes('worship') ? await worshipGuests(env.DB, people) : [];
+	return { people, training, byTeam, guests };
 }
+
+/** A guest pick's opaque key: the same hash as a Roster pick, over the guest key. */
+const guestPick = (g: EventGuest) => personKeyOf(salt(), g.key);
 
 const trainedIn = (training: readonly Training[], person: string, job: EventJobKey) =>
 	(training.find((t) => norm(t.name) === norm(person))?.[job] ?? '').trim() === 'Trained';
@@ -85,28 +93,43 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const today = todayIso();
 	const youthOn = await youthAccountOn(env.DB);
 	const teams = manageableTeams(locals.roles, youthOn);
-	const [events, { training, byTeam }, shoots, services] = await Promise.all([
+	const [events, { training, byTeam, guests }, shoots, services, flags] = await Promise.all([
 		listEvents(env.DB, { teams, includeArchived: true }),
 		teamPeople(today, youthOn, teams),
 		can(locals.roles, 'shoots.manage') ? listShoots(env.DB) : Promise.resolve([]),
 		can(locals.roles, 'rota.read')
 			? servicesInRange(env.DB, today, '9999-12-31')
-			: Promise.resolve([])
+			: Promise.resolve([]),
+		// "Check supervision" for events: minors.read only, never a lead without it.
+		can(locals.roles, 'minors.read') ? supervisionFor(env.DB, today) : Promise.resolve([])
 	]);
+	const mine = new Set(events.map((e) => e.id));
 
 	const picks = Object.fromEntries(
 		await Promise.all(
 			teams.map(async (t) => [
 				t,
-				(
-					await Promise.all(
-						byTeam[t].map(async (rota) => ({
-							value: await personKeyOf(salt(), rota),
-							label: shortLabel(rota),
-							rota
-						}))
-					)
-				).sort((a, b) => a.label.localeCompare(b.label))
+				[
+					...(
+						await Promise.all(
+							byTeam[t].map(async (rota) => ({
+								value: await personKeyOf(salt(), rota),
+								label: shortLabel(rota),
+								rota
+							}))
+						)
+					).sort((a, b) => a.label.localeCompare(b.label)),
+					// Then the band off the rota, by first name (Worship only, worship-access.ts).
+					...(t === 'worship'
+						? await Promise.all(
+								guests.map(async (g) => ({
+									value: await guestPick(g),
+									label: `${g.name} (off the rota)`,
+									rota: g.key
+								}))
+							)
+						: [])
+				]
 			])
 		)
 	) as Record<TeamId, { value: string; label: string; rota: string }[]>;
@@ -131,10 +154,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				jobKey: r.jobKey,
 				places: r.places.map((p) => ({
 					id: p.id,
-					label: shortLabel(p.person),
+					label: placeName(p.person, guests, shortLabel),
 					source: p.source,
 					// Still learning the job this role is tied to: shown as a word, never red.
-					learning: !!r.jobKey && !trainedIn(training, p.person, r.jobKey)
+					learning: !!r.jobKey && !isGuestKey(p.person) && !trainedIn(training, p.person, r.jobKey)
 				}))
 			}))
 		})),
@@ -156,9 +179,19 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			})),
 		specials: services
 			.filter((s) => s.special)
-			.map((s) => ({ id: s.id, date: s.date, note: s.note }))
+			.map((s) => ({ id: s.id, date: s.date, note: s.note })),
+		// Calm prompts for this person's events only (a lead never gets one: no minors.read).
+		supervision: flags.filter((f) => f.kind === 'event' && !!f.event && mine.has(f.event))
 	};
 };
+
+/** The guest key behind a posted pick (only from the worship guests listed), or null. */
+async function resolveGuest(guests: readonly EventGuest[], key: unknown): Promise<string | null> {
+	const k = String(key ?? '').trim();
+	if (!/^[0-9a-f]{20}$/.test(k)) return null;
+	for (const g of guests) if ((await guestPick(g)) === k) return g.key;
+	return null;
+}
 
 /** The event's team, when this person may manage it; null otherwise (missing or not theirs). */
 async function managed(roles: readonly AnyRole[], id: string): Promise<TeamId | null> {
@@ -197,13 +230,18 @@ export const actions: Actions = {
 		if (!team) return fail(404, { id, message: EVENT_WRITE_WORDS.missing });
 		const f = await request.formData();
 		const today = todayIso();
-		// The key must be someone on this event's team, On rota.
-		const { people, byTeam } = await teamPeople(today, await youthAccountOn(env.DB), [team]);
-		const person = await resolvePersonKey(
-			people.filter((p) => byTeam[team].includes(p.rota)),
-			salt(),
-			f.get('person')
-		);
+		// The key must be someone on this event's team, On rota, or (Worship only) a band member
+		// off the rota; assignPlace then checks the guest rule again on the event and role.
+		const { people, byTeam, guests } = await teamPeople(today, await youthAccountOn(env.DB), [
+			team
+		]);
+		const key = f.get('person');
+		const person =
+			(await resolvePersonKey(
+				people.filter((p) => byTeam[team].includes(p.rota)),
+				salt(),
+				key
+			)) ?? (await resolveGuest(guests, key));
 		if (!person) return fail(400, { id, message: 'Choose someone from the list.' });
 		const r = await assignPlace(env.DB, id, String(f.get('role') ?? ''), person, rota, today);
 		if (!r.ok) return fail(400, { id, message: PLACE_WORDS[r.reason] });

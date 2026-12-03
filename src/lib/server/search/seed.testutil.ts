@@ -210,6 +210,28 @@ export async function seedSearch() {
 		)
 		.bind(AT)
 		.run();
+	// Two events (migration 0128): a Creative one with someone on it, and a Worship one.
+	await db
+		.prepare(
+			`INSERT INTO events (id, team, title, date, start, place, notes, created_by, created_at, updated_at) VALUES
+			 ('e1', 'creative', 'Craft fair', '2026-12-12', '09:00', 'Fellowship hall', 'Bring the long lens', 'Sam', ?1, ?1),
+			 ('e2', 'worship', 'Band night', '2026-12-13', '19:00', 'Sanctuary', '', 'Sam', ?1, ?1)`
+		)
+		.bind(AT)
+		.run();
+	await db
+		.prepare(
+			`INSERT INTO event_roles (id, event_id, name, needs, position) VALUES
+			 ('r1', 'e1', 'Stall photos', 2, 0), ('r2', 'e2', 'Keys', 1, 0)`
+		)
+		.run();
+	await db
+		.prepare(
+			`INSERT INTO event_assignments (id, event_id, role_id, person, source, added_by, at)
+			 VALUES ('a1', 'e1', 'r1', 'SECRET-HOLDER Placeholder', 'assigned', 'Sam', ?1)`
+		)
+		.bind(AT)
+		.run();
 	return db;
 }
 
