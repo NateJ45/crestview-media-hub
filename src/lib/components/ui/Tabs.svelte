@@ -181,7 +181,7 @@
 		padding: 0 var(--s-4);
 		color: var(--ink2);
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 		white-space: nowrap;
 		transition: color var(--dur-1) var(--press);
@@ -203,7 +203,7 @@
 	}
 	.tab.on {
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	/* The underline sits on the row's hairline. */
 	.mark {
@@ -212,7 +212,7 @@
 		right: var(--s-3);
 		bottom: -1px;
 		height: 3px;
-		border-radius: 3px 3px 0 0;
+		border-radius: var(--r-hair) var(--r-hair) 0 0;
 		background: var(--acc);
 		view-transition-name: view-tab;
 		pointer-events: none;

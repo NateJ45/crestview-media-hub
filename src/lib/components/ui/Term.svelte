@@ -170,7 +170,7 @@
 		text-decoration-color: var(--acc);
 		text-underline-offset: 0.22em;
 		cursor: help;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		transition: background-color var(--dur-1) var(--press);
 	}
 	@media (hover: hover) {
@@ -200,9 +200,9 @@
 		color: var(--ink);
 		box-shadow: var(--e-3);
 		font-size: var(--t-base);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		font-style: normal;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		text-align: left;
 		opacity: 1;
 		transform: none;
@@ -231,9 +231,9 @@
 		transform: translateY(4px);
 	}
 	.head {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-md);
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 	}
 	.short,
 	.more {
@@ -252,7 +252,7 @@
 		background: none;
 		color: var(--acc);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		cursor: pointer;
@@ -271,21 +271,21 @@
 		align-items: center;
 		min-height: var(--tap);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
 	.foot .all {
 		margin-left: auto;
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-sm);
 	}
 	.link-btn:focus-visible,
 	.foot a:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: 2px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

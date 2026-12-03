@@ -378,7 +378,7 @@
 	.title {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.all {
@@ -430,7 +430,7 @@
 		box-shadow: inset 3px 0 0 var(--sky);
 	}
 	.tile[aria-current='page'] {
-		box-shadow: 0 0 0 2px var(--sky);
+		box-shadow: 0 0 0 2px var(--sky); /* raw-ok: ring in the --sky colour */
 	}
 	.tile {
 		display: flex;
@@ -465,8 +465,8 @@
 	}
 	.cap {
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		overflow: hidden;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -489,8 +489,8 @@
 	}
 	/* A long title wraps to a second line before it is cut. */
 	.name {
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		overflow: hidden;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -508,14 +508,14 @@
 	   solid, learning is half filled, not yet is an empty outline. */
 	.strip {
 		display: flex;
-		gap: 3px;
-		margin: 3px 0 2px;
+		gap: var(--s-1);
+		margin: var(--s-1) 0 var(--s-h);
 	}
 	.seg {
 		width: 14px;
 		height: 6px;
-		border-radius: 2px;
-		box-shadow: inset 0 0 0 1px var(--segc);
+		border-radius: var(--r-hair);
+		box-shadow: inset 0 0 0 1px var(--segc); /* raw-ok: ring in the --segc colour */
 	}
 	.seg.lv-trained {
 		background: var(--segc);
@@ -524,7 +524,7 @@
 		background: linear-gradient(90deg, var(--segc) 50%, transparent 50%);
 	}
 	.seg.lv-none {
-		box-shadow: inset 0 0 0 1px var(--ctl);
+		box-shadow: inset 0 0 0 1px var(--ctl); /* raw-ok: ring in the --ctl colour */
 		opacity: 0.55;
 	}
 	.under {

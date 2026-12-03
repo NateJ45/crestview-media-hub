@@ -69,11 +69,11 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
-		padding-inline: 2px;
+		padding-inline: var(--s-h);
 	}
 	.words {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		flex: 1 1 auto;
 		min-width: 0;
 	}
@@ -88,15 +88,15 @@
 	h2 {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 650;
-		line-height: 1.25;
-		letter-spacing: -0.01em;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
+		letter-spacing: var(--track-head);
 		color: var(--ink);
 	}
 	.help {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		color: var(--ink3);
 		max-width: 52ch;
 	}
@@ -106,7 +106,7 @@
 		min-width: 0;
 		background: var(--sf);
 		border-radius: var(--r-lg);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 1px color-mix(in srgb, var(--ln) 70%, transparent),
 			var(--elev-flat);
 		overflow: hidden;

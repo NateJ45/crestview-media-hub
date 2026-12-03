@@ -984,7 +984,7 @@
 	.tools {
 		position: sticky;
 		top: var(--fx-top, 0px);
-		z-index: 6;
+		z-index: var(--z-sticky);
 		background: var(--bg);
 		border-bottom: 1px solid var(--ln);
 		/* A hidden tooltip at the row's end must never widen the page. */
@@ -1019,8 +1019,8 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		cursor: pointer;
 		transition:
 			transform var(--dur-1) var(--press),
@@ -1054,14 +1054,14 @@
 		content: attr(data-tip);
 		position: absolute;
 		left: 50%;
-		top: calc(100% + 6px);
-		z-index: 8;
-		padding: 6px 10px;
+		top: calc(100% + var(--s-1h));
+		z-index: var(--z-menu);
+		padding: var(--s-1h) var(--s-2h);
 		border-radius: var(--r-sm);
 		background: var(--chrome);
-		color: #ffffff;
+		color: var(--white);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 		pointer-events: none;
 		opacity: 0;
@@ -1102,7 +1102,7 @@
 		display: none;
 	}
 	/* Laptop widths: a little tighter so the whole toolbar stays on one row. */
-	@media (min-width: 700px) and (max-width: 1199px) {
+	@media (min-width: 720px) and (max-width: 1279.98px) {
 		.tb {
 			padding: 0 var(--s-2);
 		}
@@ -1118,9 +1118,9 @@
 	}
 	.menu {
 		position: absolute;
-		top: calc(100% + 6px);
+		top: calc(100% + var(--s-1h));
 		left: 0;
-		z-index: 9;
+		z-index: var(--z-menu);
 		display: flex;
 		flex-direction: column;
 		min-width: 16rem;
@@ -1161,9 +1161,9 @@
 	.menu kbd,
 	.keys kbd {
 		margin-left: auto;
-		padding: 2px 8px;
+		padding: var(--s-h) var(--s-2);
 		border: 1px solid var(--ln2);
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		background: var(--sf2);
 		color: var(--ink2);
 		font: inherit;
@@ -1174,7 +1174,7 @@
 	}
 
 	/* Phones: Bold, Italic, Link, Picture, More, each as an icon over its word. */
-	@media (max-width: 699px) {
+	@media (max-width: 719.98px) {
 		.ed {
 			--tools-h: 69px;
 		}
@@ -1195,9 +1195,9 @@
 		.tb {
 			flex-direction: column;
 			justify-content: center;
-			gap: 2px;
+			gap: var(--s-h);
 			min-height: 56px;
-			padding: 4px 2px;
+			padding: var(--s-1) var(--s-h);
 		}
 		.tb::after,
 		.chev {
@@ -1207,7 +1207,7 @@
 		.menu.more {
 			left: var(--s-2);
 			right: var(--s-2);
-			top: calc(100% + 2px);
+			top: calc(100% + var(--s-h));
 			min-width: 0;
 			max-height: 60dvh;
 			overflow-y: auto;
@@ -1245,7 +1245,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-md);
-		line-height: 1.6;
+		line-height: var(--lh-read);
 		resize: none;
 		overflow: hidden;
 		outline: none;
@@ -1268,7 +1268,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 		margin-bottom: var(--s-3);
 	}
@@ -1285,9 +1285,9 @@
 	}
 	.ptitle {
 		font-size: var(--t-2xl);
-		font-weight: 800;
-		line-height: 1.15;
-		letter-spacing: -0.01em;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-head);
 	}
 	.plede {
 		margin-top: var(--s-2);
@@ -1301,11 +1301,11 @@
 	}
 	.err {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--bad);
 		margin-top: var(--s-2);
 	}
-	@media (max-width: 699px) {
+	@media (max-width: 719.98px) {
 		.split {
 			padding-top: var(--s-4);
 		}
@@ -1358,7 +1358,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.howto p {
 		font-size: var(--t-base);
@@ -1402,10 +1402,10 @@
 	.file {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--s-1h);
 	}
 	.file .lbl {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.file input {
 		font: inherit;
@@ -1448,7 +1448,7 @@
 		background: var(--accbg);
 	}
 	.pick .t {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.pick .s {
 		font-size: var(--t-sm);
@@ -1474,14 +1474,14 @@
 	}
 	.ctx-what {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 		margin-right: var(--s-2);
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
 	.ctx-href {
-		font-weight: 400;
+		font-weight: var(--w-regular);
 	}
 	.tb.quiet {
 		color: var(--ink2);

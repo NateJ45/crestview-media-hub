@@ -52,19 +52,19 @@
 	.label {
 		margin: 0 0 var(--s-2);
 		color: var(--ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 	}
 	.blocks {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 3px;
+		gap: var(--s-1);
 	}
 	.b {
 		display: inline-block;
 		width: 9px;
 		height: 16px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 		background: var(--sky);
 	}
 	.b.later {
@@ -73,7 +73,7 @@
 			var(--sky) 0 2px,
 			color-mix(in srgb, var(--sky) 30%, var(--sf)) 2px 4px
 		);
-		box-shadow: inset 0 0 0 1px var(--sky);
+		box-shadow: inset 0 0 0 1px var(--sky); /* raw-ok: ring in the --sky colour */
 	}
 	.key {
 		display: flex;

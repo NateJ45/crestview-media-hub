@@ -33,7 +33,7 @@
 	.bar {
 		position: fixed;
 		inset: 0 0 auto 0;
-		z-index: 70;
+		z-index: var(--z-tour);
 		height: 3px;
 		pointer-events: none;
 	}
@@ -46,7 +46,7 @@
 		animation: creep 8s cubic-bezier(0.1, 0.6, 0.2, 1) both;
 		transition:
 			transform var(--dur-2) var(--ease-out),
-			opacity var(--dur-2) var(--ease-out) 80ms;
+			opacity var(--dur-2) var(--ease-out) calc(var(--dur-stagger) * 3);
 	}
 	.done span {
 		animation: none;

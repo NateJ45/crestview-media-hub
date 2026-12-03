@@ -64,7 +64,7 @@
 	}
 	.combo {
 		display: inline-flex;
-		gap: 4px;
+		gap: var(--s-1);
 	}
 	.or {
 		font-size: var(--t-xs);
@@ -72,13 +72,13 @@
 	}
 	kbd {
 		min-width: 1.75rem;
-		padding: 2px 8px;
-		border-radius: 6px;
+		padding: var(--s-h) var(--s-2);
+		border-radius: var(--r-xs);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: center;
 	}
 	.note {

@@ -64,12 +64,12 @@
 		padding: 0;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px;
+		gap: var(--s-1);
 	}
 	.b {
 		inline-size: 12px;
 		block-size: 26px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		box-sizing: border-box;
 	}
 	.strip .b {

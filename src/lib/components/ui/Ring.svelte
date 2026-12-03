@@ -113,13 +113,13 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: calc(var(--size) * 0.28);
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
 	}
 	.of {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: 0.75em;
 		color: var(--ink2);
 	}
@@ -128,7 +128,7 @@
 		color: var(--ink2);
 		text-align: center;
 		max-width: 12ch;
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 	}
 	@keyframes sweep {
 		from {

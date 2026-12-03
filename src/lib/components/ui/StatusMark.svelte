@@ -20,12 +20,12 @@
 	.mark {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-width: 0;
 		vertical-align: middle;
 		font-size: var(--t-sm);
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		transition: color var(--dur-swap) var(--press);
 	}
 	.mark span {

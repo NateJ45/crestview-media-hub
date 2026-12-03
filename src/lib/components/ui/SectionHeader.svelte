@@ -68,8 +68,8 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-lg);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		color: var(--ink);
 	}
 	/* Public headings: heading to lede is one step (--pub-stack-1) wherever it is used. */
@@ -80,17 +80,17 @@
 		display: block;
 		font-family: var(--sans);
 		font-size: var(--pub-display-2);
-		font-weight: 500;
-		line-height: 1.04;
-		letter-spacing: -0.025em;
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		overflow-wrap: break-word;
 		text-wrap: balance;
 	}
 	.display .lede {
-		letter-spacing: -0.01em;
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
-		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
-		line-height: 1.5;
+		font-size: var(--t-lg);
+		line-height: var(--lh-body);
 		max-width: 40rem;
 	}
 	.display .link {
@@ -101,12 +101,12 @@
 	}
 	.count {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		border-radius: var(--r-pill);
-		padding: 2px 10px;
+		padding: var(--s-h) var(--s-2h);
 	}
 	.lede {
 		color: var(--ink2);
@@ -116,7 +116,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--tap);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-sm);
 	}
 </style>

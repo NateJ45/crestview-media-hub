@@ -429,7 +429,7 @@
 	.head.tinted {
 		border-radius: var(--r-sm);
 		background: var(--huebg);
-		box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hue) 55%, transparent);
+		box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hue) 55%, transparent); /* raw-ok: stripe in a mixed colour */
 		padding: var(--s-1) var(--s-2);
 		min-height: 2.75rem;
 	}
@@ -437,7 +437,7 @@
 	.head.tinted h3 {
 		flex: 1 1 0;
 		font-size: var(--t-sm);
-		line-height: 1.25;
+		line-height: var(--lh-head);
 		white-space: nowrap;
 	}
 	.col > .fold {
@@ -463,7 +463,7 @@
 		border-radius: var(--r-sm);
 		background: var(--badbg);
 		color: var(--badink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.strip {
 		display: none;
@@ -506,7 +506,7 @@
 		padding: var(--s-3);
 		border-radius: var(--r-lg);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		transition:
 			background-color var(--dur-2) var(--ease-out),
 			box-shadow var(--dur-2) var(--ease-out),
@@ -514,7 +514,7 @@
 	}
 	.col.over {
 		background: var(--accbg);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.col.nodrop {
 		opacity: 0.45;
@@ -529,7 +529,7 @@
 	.head h3 {
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.count {
@@ -537,10 +537,10 @@
 		padding: 0 var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-align: center;
 	}
 	.fold {
@@ -553,7 +553,7 @@
 		color: var(--acc);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
 	.fold:hover {
@@ -630,7 +630,7 @@
 	}
 	.bc-foot {
 		flex-shrink: 0;
-		margin: -4px -4px 0 0;
+		margin: calc(var(--s-1) * -1) calc(var(--s-1) * -1) 0 0;
 	}
 	.first {
 		list-style: none;
@@ -648,7 +648,7 @@
 	}
 	.ghost {
 		position: fixed;
-		z-index: 100;
+		z-index: var(--z-drag);
 		display: flex;
 		padding: var(--s-3);
 		border-radius: var(--r-sm);

@@ -388,8 +388,8 @@
 
 <style>
 	.wb {
-		font-size: 18px;
-		line-height: 1.6;
+		font-size: var(--t-md);
+		line-height: var(--lh-read);
 		color: var(--ink);
 		display: flex;
 		flex-direction: column;
@@ -398,7 +398,7 @@
 	}
 	@media (min-width: 1024px) {
 		.wb {
-			font-size: 19px;
+			font-size: var(--t-md);
 		}
 	}
 	.wb > :global(*) {
@@ -416,15 +416,15 @@
 		color: var(--acc);
 		text-decoration: underline;
 		text-underline-offset: 3px;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.wb :global(code) {
 		font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 		font-size: 0.9em;
-		padding: 1px 6px;
-		border-radius: 6px;
+		padding: 1px var(--s-1h);
+		border-radius: var(--r-xs);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 	}
 
 	/* Headings, with a copy-link button that shows on focus, hover, and always on touch. */
@@ -435,25 +435,25 @@
 		flex-wrap: wrap;
 		gap: 0 var(--s-3);
 		scroll-margin-top: var(--s-6);
-		line-height: 1.25;
+		line-height: var(--lh-head);
 		color: var(--ink);
 		margin: 0;
 	}
 	.h2 {
 		font-family: var(--serif);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-xl);
-		letter-spacing: -0.005em;
+		letter-spacing: var(--track-head);
 		margin-top: var(--s-4);
 	}
 	.h3 {
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		margin-top: var(--s-2);
 	}
 	.h4 {
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.h-text {
 		min-width: 0;
@@ -461,7 +461,7 @@
 	.h-copy {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-height: var(--tap);
 		padding: 0 var(--s-3);
 		border: 0;
@@ -470,10 +470,10 @@
 		color: var(--ink2);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		opacity: 0;
-		margin-block: -6px;
+		margin-block: calc(var(--s-1h) * -1);
 		transition:
 			opacity var(--dur-2) var(--press),
 			background-color var(--dur-1) var(--press);
@@ -511,7 +511,7 @@
 		margin-top: var(--s-2);
 	}
 	.list li {
-		padding-left: 4px;
+		padding-left: var(--s-1);
 	}
 	.list li > :global(* + *) {
 		margin-top: var(--s-2);
@@ -563,10 +563,10 @@
 		color: var(--acc);
 		display: grid;
 		place-items: center;
-		font-weight: 700;
-		font-size: 20px;
-		line-height: 1;
-		margin-top: 2px;
+		font-weight: var(--w-bold);
+		font-size: var(--t-lg);
+		line-height: var(--lh-none);
+		margin-top: var(--s-h);
 		transition:
 			background-color var(--dur-2) var(--press),
 			color var(--dur-2) var(--press);
@@ -587,7 +587,7 @@
 	}
 	.on .num {
 		background: var(--ok);
-		color: #ffffff;
+		color: var(--white);
 	}
 	.on .n {
 		opacity: 0;
@@ -602,7 +602,7 @@
 		flex-direction: column;
 		gap: var(--s-3);
 		min-width: 0;
-		padding-top: 6px;
+		padding-top: var(--s-1h);
 	}
 	.steps-foot {
 		display: flex;
@@ -612,7 +612,7 @@
 	}
 	.count {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 		font-variant-numeric: tabular-nums;
 	}
@@ -625,9 +625,9 @@
 		color: var(--acc);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 	}
 	.clear:active {
 		transform: scale(0.97);
@@ -667,7 +667,7 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 		color: var(--lab);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.c-title {
 		color: var(--ink);
@@ -691,7 +691,7 @@
 		gap: var(--s-3);
 		min-height: var(--btn-h);
 		padding: var(--s-2) var(--s-4);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 		list-style: none;
 		transition: background-color var(--dur-1) var(--press);
@@ -785,17 +785,17 @@
 		bottom: var(--s-2);
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		min-height: 30px;
-		padding: 0 10px;
+		padding: 0 var(--s-2h);
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--chrome) 88%, transparent);
-		color: #ffffff;
+		color: var(--white);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	/* One picture per row on phones: show it whole, never cropped. */
-	@media (max-width: 599px) {
+	@media (max-width: 639.98px) {
 		.zoom img {
 			aspect-ratio: var(--ar, auto);
 			height: auto;
@@ -805,7 +805,7 @@
 	}
 	figcaption {
 		font-size: var(--t-sm);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	@media (prefers-reduced-motion: reduce) {
@@ -822,7 +822,7 @@
 		padding: 0;
 		border: 0;
 		background: var(--chrome);
-		color: #ffffff;
+		color: var(--white);
 	}
 	.zoomd[open] {
 		display: flex;
@@ -842,14 +842,14 @@
 		padding: 0 var(--s-6);
 		border: 0;
 		border-radius: var(--r-pill);
-		background: rgba(255, 255, 255, 0.16);
-		color: #ffffff;
+		background: color-mix(in srgb, var(--white) 16%, transparent);
+		color: var(--white);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
 	.zclose {
-		background: #ffffff;
+		background: var(--white);
 		color: var(--acc);
 	}
 	.zscroll {
@@ -866,7 +866,7 @@
 		max-height: 100%;
 		object-fit: contain;
 		border-radius: var(--r-sm);
-		background: #ffffff;
+		background: var(--white);
 	}
 	.zscroll img.actual {
 		max-width: none;
@@ -887,22 +887,22 @@
 		padding: var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--chrome);
-		color: #ffffff;
+		color: var(--white);
 		text-align: center;
 	}
 	.vid-play {
 		display: inline-flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--s-2h);
 		min-height: var(--btn-h-lg);
 		padding: 0 var(--s-8);
 		border: 0;
 		border-radius: var(--r-pill);
-		background: #ffffff;
+		background: var(--white);
 		color: var(--acc);
 		font: inherit;
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 		transition: transform var(--dur-1) var(--press);
 	}
@@ -941,7 +941,7 @@
 		width: 100%;
 		min-width: 28rem;
 		font-size: var(--t-base);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 	}
 	th,
 	td {
@@ -952,7 +952,7 @@
 	}
 	th {
 		background: var(--sf2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	tbody tr:last-child td {
 		border-bottom: 0;
@@ -964,10 +964,10 @@
 		overflow-x: auto;
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-		font-size: 16px;
-		line-height: 1.5;
+		font-size: var(--t-base);
+		line-height: var(--lh-body);
 	}
 	.code code {
 		padding: 0;

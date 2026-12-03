@@ -99,23 +99,23 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		line-height: 1.1;
+		line-height: var(--lh-tight);
 		font-variant-numeric: tabular-nums;
 	}
 	strong {
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.of {
 		font-size: var(--t-md);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	small {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		margin-top: 2px;
+		margin-top: var(--s-h);
 	}
 	@keyframes fade {
 		from {

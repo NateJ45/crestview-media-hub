@@ -161,7 +161,7 @@
 	.grab {
 		display: flex;
 		justify-content: center;
-		padding: 10px 0 4px;
+		padding: var(--s-2h) 0 var(--s-1);
 		cursor: grab;
 		touch-action: none;
 	}
@@ -180,8 +180,8 @@
 	}
 	h2 {
 		font-size: var(--t-lg);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 	}
 	.x {
 		width: var(--tap);

@@ -32,7 +32,7 @@
 		padding: 0;
 		margin-bottom: var(--s-3);
 		font-size: var(--t-lg, var(--t-md));
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.hint {

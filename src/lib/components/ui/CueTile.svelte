@@ -207,7 +207,7 @@
 		cursor: default;
 		overflow: hidden;
 		isolation: isolate;
-		box-shadow: inset 0 0 0 1px var(--side-line);
+		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
 		transition:
 			transform var(--dur-1) var(--ease-out),
 			box-shadow var(--dur-2) var(--ease-out),
@@ -242,7 +242,7 @@
 	.tile.now {
 		outline: 3px solid var(--acc);
 		outline-offset: 0;
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			inset 0 0 0 1px var(--side-line),
 			var(--elev-lifted);
 		transform: translateY(-2px);
@@ -254,11 +254,11 @@
 	/* Done: the same tile, calmer. Text keeps its ink (contrast holds); the colour washes go. */
 	.tile.past .face {
 		background: var(--face);
-		box-shadow: inset 0 4px 0 color-mix(in srgb, var(--group) 40%, var(--face));
+		box-shadow: inset 0 4px 0 color-mix(in srgb, var(--group) 40%, var(--face)); /* raw-ok: stripe in a mixed colour */
 	}
 	.tile.past .bar {
 		background: var(--face);
-		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--bar) 35%, var(--face));
+		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--bar) 35%, var(--face)); /* raw-ok: stripe in a mixed colour */
 	}
 	.tile.past .bar :global(svg) {
 		color: var(--faceink);
@@ -277,20 +277,20 @@
 	.onmark {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		padding: 0 8px 0 6px;
+		gap: var(--s-1);
+		padding: 0 var(--s-2) 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		white-space: nowrap;
 		font-size: var(--t-xs);
-		font-weight: 800;
-		line-height: 1.5;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-body);
 	}
 	.onmark.now {
 		background: var(--faceink);
 		color: var(--face);
 	}
 	.onmark.next {
-		box-shadow: inset 0 0 0 2px var(--faceink);
+		box-shadow: inset 0 0 0 2px var(--faceink); /* raw-ok: ring in the --faceink colour */
 		color: var(--faceink);
 	}
 	.ring {
@@ -298,7 +298,7 @@
 		inset: 0;
 		border-radius: inherit;
 		pointer-events: none;
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			inset 0 0 0 3px var(--bar),
 			inset 0 0 0 6px var(--faceink);
 		opacity: 0;
@@ -320,7 +320,7 @@
 		flex-direction: column;
 		gap: 0;
 		overflow: hidden;
-		padding: var(--s-2) 6px var(--s-2);
+		padding: var(--s-2) var(--s-1h) var(--s-2);
 		/* The bar's colour washes the navy a little, so each tile has its own identity; the
 		   section's colour is the stripe along the top. */
 		background: color-mix(in srgb, var(--bar) 20%, var(--face));
@@ -343,8 +343,8 @@
 	}
 	.tile.dense .corner {
 		position: absolute;
-		right: 6px;
-		bottom: 4px;
+		right: var(--s-1h);
+		bottom: var(--s-1);
 		z-index: 1;
 		container-type: normal;
 		max-width: calc(100% - 4.25rem);
@@ -425,11 +425,11 @@
 	.mark {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
+		gap: var(--s-1h);
 		white-space: nowrap;
 		font-size: var(--t-xs);
-		font-weight: 700;
-		line-height: 1.5;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-body);
 	}
 	/* A narrow tile (a phone, two across) cannot hold the tag and the lamp word side by side: the
 	   tag keeps its icon and its word moves to screen readers, so nothing overlaps the name. */
@@ -442,17 +442,17 @@
 			clip-path: inset(50%);
 		}
 		.corner .tag {
-			padding: 0 5px;
+			padding: 0 var(--s-1h);
 		}
 	}
 	.tag {
-		padding: 0 8px 0 6px;
+		padding: 0 var(--s-2) 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--kink);
 		color: var(--bar);
 	}
 	.lamp {
-		padding: 0 8px 0 6px;
+		padding: 0 var(--s-2) 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--sf);
 		color: var(--ink2);
@@ -471,16 +471,16 @@
 	.mark {
 		background: var(--tagc);
 		color: var(--kink);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 2px var(--face),
 			0 0 0 3px var(--kink);
 	}
 	.bulb {
 		width: 10px;
 		height: 10px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		flex: none;
-		box-shadow: inset 0 0 0 2px var(--ink3);
+		box-shadow: inset 0 0 0 2px var(--ink3); /* raw-ok: ring in the --ink3 colour */
 	}
 	.lamp[data-state='confirmed'] {
 		color: var(--ok);
@@ -495,7 +495,7 @@
 	}
 	.lamp[data-state='here'] .bulb {
 		background: linear-gradient(90deg, var(--acc) 50%, transparent 50%);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.lamp[data-state='done'] .bulb {
 		background: var(--ink3);
@@ -523,7 +523,7 @@
 		box-shadow: inset 0 3px 0 var(--bar);
 		color: var(--faceink);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-align: left;
 		white-space: nowrap;
 	}
@@ -559,12 +559,12 @@
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.lit .bulb {
-			animation: glow 560ms var(--ease-out) 1;
+			animation: glow var(--dur-count) var(--ease-out) 1;
 		}
 	}
 	@keyframes glow {
 		35% {
-			box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 30%, transparent);
+			box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 30%, transparent); /* raw-ok: ring in a mixed colour */
 		}
 	}
 </style>

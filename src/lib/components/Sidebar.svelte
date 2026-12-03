@@ -444,7 +444,7 @@
 	/* Workspace switcher: one row for the current workspace, a menu of links under it. */
 	.ws {
 		position: relative;
-		z-index: 5;
+		z-index: 3;
 		margin-top: calc(var(--s-2) * -1);
 	}
 	.ws-btn,
@@ -460,8 +460,8 @@
 		color: var(--side-ink-strong);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 600;
-		line-height: 1.15;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-tight);
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
@@ -471,7 +471,7 @@
 	}
 	.ws-btn {
 		min-height: var(--side-row);
-		box-shadow: inset 0 0 0 1px var(--side-line);
+		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
 	}
 	.ws-btn:hover,
 	.ws-btn.open,
@@ -488,7 +488,7 @@
 	}
 	.ws-opt.on {
 		background: var(--side-on);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.ws-name {
 		flex: 1;
@@ -511,13 +511,13 @@
 	}
 	.ws-menu {
 		position: absolute;
-		top: calc(100% + 4px);
+		top: calc(100% + var(--s-1));
 		left: 0;
 		right: 0;
-		padding: 4px;
+		padding: var(--s-1);
 		border-radius: var(--r-sm);
 		background: var(--chrome);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 1px var(--side-line),
 			0 16px 32px -8px rgba(2, 16, 40, 0.55);
 		animation: ws-in var(--dur-1) var(--press);
@@ -552,7 +552,7 @@
 	}
 	.ws-btn:focus-visible,
 	.ws-opt:focus-visible {
-		outline: 3px solid #ffffff;
+		outline: 3px solid var(--white);
 		outline-offset: -3px;
 	}
 	/* The destination's icon on a tile of its own hue, bright enough for the navy. */
@@ -562,8 +562,8 @@
 		place-items: center;
 		width: 1.75rem;
 		height: 1.75rem;
-		margin-left: -4px;
-		border-radius: 8px;
+		margin-left: calc(var(--s-1) * -1);
+		border-radius: var(--r-xs);
 		background: color-mix(in srgb, var(--huenav) 18%, transparent);
 		color: var(--huenav);
 	}
@@ -574,13 +574,13 @@
 	.count {
 		margin-left: auto;
 		min-width: 24px;
-		padding: 0 7px;
+		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
-		background: #ffffff;
-		color: #032868;
+		background: var(--white);
+		color: var(--chrome);
 		font-size: var(--t-xs);
-		font-weight: 700;
-		line-height: 22px;
+		font-weight: var(--w-bold);
+		line-height: 22px; /* raw-ok: line box equals the 22px count badge height */
 		text-align: center;
 	}
 	.side {
@@ -588,19 +588,19 @@
 		top: 0;
 		height: 100dvh;
 		background: var(--chrome);
-		color: #ffffff;
+		color: var(--white);
 		display: flex;
 		flex-direction: column;
 		padding: var(--s-5) var(--s-3) var(--s-4);
-		gap: clamp(12px, 3vh, 32px);
+		gap: clamp(var(--s-3), 3vh, var(--s-8));
 		view-transition-name: sidebar;
 	}
 	.brand {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		padding: 4px var(--s-3);
-		color: #ffffff;
+		gap: var(--s-1h);
+		padding: var(--s-1) var(--s-3);
+		color: var(--white);
 		text-decoration: none;
 	}
 	.brand img {
@@ -618,9 +618,9 @@
 		scrollbar-color: var(--side-line) transparent;
 		display: flex;
 		flex-direction: column;
-		gap: clamp(8px, 2.6vh, 24px);
+		gap: clamp(var(--s-2), 2.6vh, var(--s-6));
 		margin: 0 calc(var(--s-3) * -1);
-		padding: 3px var(--s-3);
+		padding: var(--s-1) var(--s-3);
 	}
 	.groups.fade-down {
 		mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
@@ -638,9 +638,9 @@
 		);
 	}
 	.group-label {
-		padding: 0 var(--s-3) 6px;
+		padding: 0 var(--s-3) var(--s-1h);
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--side-label);
 	}
 	/* "Other teams": a quiet fold under the three areas, closed until asked for. */
@@ -666,12 +666,12 @@
 	}
 	.other-n {
 		margin-left: var(--s-2);
-		padding: 0 7px;
+		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--side-hover);
 		color: var(--side-ink);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.other-chev {
 		display: grid;
@@ -691,7 +691,7 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.link {
 		position: relative;
@@ -704,7 +704,7 @@
 		border-radius: var(--r-sm);
 		color: var(--side-ink);
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 		transition:
 			background-color var(--dur-1) var(--press),
@@ -716,13 +716,13 @@
 	}
 	.link.on {
 		color: var(--side-ink-strong);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	/* The Academy's places while you are in it: indented under its item on a hairline, text
 	   lined up with the item's label, no icon tiles (one level down, not a fourth area). */
 	.sub {
-		margin: 2px 0 2px calc(var(--s-3) + 0.875rem);
-		padding-left: calc(0.875rem + var(--s-3) - 1px);
+		margin: var(--s-h) 0 var(--s-h) calc(var(--s-3) + 0.875rem); /* raw-ok: lines up with the 0.875rem icon */
+		padding-left: calc(0.875rem + var(--s-3) - 1px); /* raw-ok: lines up with the 0.875rem icon */
 		border-left: 1px solid var(--side-line);
 		animation: sub-in var(--dur-1) var(--press);
 	}
@@ -767,14 +767,14 @@
 		content: '';
 		position: absolute;
 		left: 0;
-		top: 12px;
-		bottom: 12px;
+		top: var(--s-3);
+		bottom: var(--s-3);
 		width: 4px;
-		border-radius: 0 4px 4px 0;
+		border-radius: 0 var(--r-hair) var(--r-hair) 0;
 		background: var(--side-mark);
 	}
 	a:focus-visible {
-		outline: 3px solid #ffffff;
+		outline: 3px solid var(--white);
 		outline-offset: 3px;
 	}
 	.link:focus-visible {
@@ -794,10 +794,10 @@
 	.card {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--s-1h);
 		padding: var(--s-3);
 		border-radius: var(--r-sm);
-		box-shadow: inset 0 0 0 1px var(--side-line);
+		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
 		color: var(--side-ink);
 		text-decoration: none;
 		transition: background-color var(--dur-1) var(--press);
@@ -818,13 +818,13 @@
 		min-width: 0;
 		color: var(--side-ink-strong);
 		font-size: var(--t-base);
-		font-weight: 700;
-		line-height: 1.2;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 	}
 	.c-fig {
 		flex: none;
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 		color: var(--side-ink);
 	}
@@ -835,7 +835,7 @@
 		line-clamp: 2;
 		overflow: hidden;
 		font-size: var(--t-sm);
-		line-height: 1.35;
+		line-height: var(--lh-snug);
 	}
 	.c-bar {
 		display: block;
@@ -882,7 +882,7 @@
 			min-height: var(--side-row);
 		}
 		.group-label {
-			padding-bottom: 2px;
+			padding-bottom: var(--s-h);
 		}
 		.brand img {
 			max-width: 168px;

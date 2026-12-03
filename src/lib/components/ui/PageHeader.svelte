@@ -155,10 +155,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 2px var(--s-2);
+		gap: var(--s-h) var(--s-2);
 		min-width: 0;
 		font-size: var(--t-sm);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--ink3);
 	}
 	.actions {
@@ -256,24 +256,24 @@
 	h1 {
 		min-width: 0;
 		font-family: var(--sans);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-2xl);
-		line-height: 1.15;
-		letter-spacing: -0.015em;
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		color: var(--ink);
 		overflow-wrap: anywhere;
 	}
 	h1.serif {
 		font-family: var(--serif);
-		font-weight: 600;
-		letter-spacing: -0.01em;
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-head);
 	}
 	.compact h1 {
 		font-size: var(--t-xl);
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 	.status {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.badges {
@@ -298,7 +298,7 @@
 	/* Public pages: the lede is a paragraph of its own, as before. */
 	.ph:not(.compact) .meta {
 		font-size: var(--t-md);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 		max-width: 62ch;
 	}
@@ -313,7 +313,7 @@
 		gap: var(--s-2);
 		min-height: var(--tap);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 		color: var(--ink2);
 	}
@@ -359,10 +359,10 @@
 	/* In line with the title, past the tile (IconTile md 2.25rem, lg 3rem), wherever the tile shows. */
 	@media (min-width: 480px) {
 		.has-tile .below {
-			padding-left: calc(3rem + var(--s-3));
+			padding-left: calc(var(--s-12) + var(--s-3));
 		}
 		.has-tile.compact .below {
-			padding-left: calc(2.25rem + var(--s-3));
+			padding-left: calc(2.25rem + var(--s-3)); /* raw-ok: lines up with the 2.25rem icon */
 		}
 	}
 </style>

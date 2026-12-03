@@ -100,7 +100,7 @@
 		display: block;
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		animation: sk-pulse 1.6s ease-in-out infinite alternate;
 	}
 	.line {
@@ -119,7 +119,7 @@
 		display: grid;
 		gap: var(--gutter, var(--s-4));
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.grid {
 			grid-template-columns: 7fr 5fr;
 		}

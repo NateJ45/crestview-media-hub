@@ -49,13 +49,13 @@
 	.badge {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		min-height: 1.5rem;
-		padding: 1px 10px;
+		padding: 1px var(--s-2h);
 		border-radius: var(--r-pill);
 		font-size: var(--t-sm);
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		/* A chip never runs past its card: a long one wraps inside its pill instead.
 		   Table cells keep chips on one line so a column never squeezes them. */
 		max-width: 100%;
@@ -64,7 +64,7 @@
 		transition:
 			background-color var(--dur-swap) var(--press),
 			color var(--dur-swap) var(--press);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); /* raw-ok: ring in a mixed colour */
 	}
 	:global(td) .badge,
 	:global(th) .badge {

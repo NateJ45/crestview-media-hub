@@ -107,16 +107,16 @@
 <style>
 	.stack {
 		position: fixed;
-		z-index: 60;
+		z-index: var(--z-toast);
 		left: 50%;
 		bottom: calc(
-			var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px + var(--strip-clear, 0px)
+			var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + var(--s-2) + var(--strip-clear, 0px)
 		);
 		transform: translateX(-50%);
 		width: min(440px, calc(100vw - 24px));
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--s-2);
 		pointer-events: none;
 	}
 	.region {
@@ -137,7 +137,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		min-height: 52px;
-		padding: 6px 6px 6px var(--s-4);
+		padding: var(--s-1h) var(--s-1h) var(--s-1h) var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		color: var(--ink);
@@ -165,7 +165,7 @@
 	.toast.error {
 		background: var(--badbg);
 		color: var(--badink);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			inset 0 0 0 2px color-mix(in srgb, var(--bad) 40%, transparent),
 			var(--e-3);
 	}
@@ -184,8 +184,8 @@
 		flex: 1;
 		min-width: 0;
 		margin: 0;
-		padding-block: 6px;
-		line-height: 1.35;
+		padding-block: var(--s-1h);
+		line-height: var(--lh-snug);
 	}
 	.act,
 	.x {
@@ -199,7 +199,7 @@
 		background: transparent;
 		color: var(--acc);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 		transition:
 			background-color var(--dur-1) var(--press),
@@ -210,12 +210,12 @@
 		padding-inline: var(--s-3);
 	}
 	kbd {
-		padding: 1px 6px;
+		padding: 1px var(--s-1h);
 		border-radius: var(--r-sm, 4px);
-		box-shadow: inset 0 0 0 1px currentColor;
+		box-shadow: inset 0 0 0 1px currentColor; /* raw-ok: ring in the current text colour */
 		font: inherit;
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.x {
 		width: var(--btn-h);

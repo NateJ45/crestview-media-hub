@@ -81,47 +81,47 @@
 		font-size: var(--t-sm);
 	}
 	.label {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.count {
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 	}
 	.count.none {
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.track {
 		display: flex;
-		gap: 3px;
+		gap: var(--s-1);
 		height: 18px;
 	}
 	.thin .track {
 		height: 10px;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.thin .seg {
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 	}
 	.seg {
 		flex: 1;
 		min-width: 0;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 	}
 	.seg.on {
 		background: var(--seg);
 		box-shadow: none;
 	}
 	.bar {
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		background: var(--seg);
 	}
 	.track:has(.bar) {
 		background: var(--sf2);
-		border-radius: 3px;
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		border-radius: var(--r-hair);
+		box-shadow: var(--ring-firm);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.seg.on {

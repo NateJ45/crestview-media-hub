@@ -153,8 +153,8 @@
 	}
 	h2 {
 		font-size: var(--t-lg);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
