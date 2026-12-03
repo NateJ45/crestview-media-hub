@@ -29,7 +29,7 @@ import {
 	type Slot,
 	type SynonymGroup
 } from '#lib/search/text.js';
-import { score, WEIGHTS } from './weights.js';
+import { namedKinds, score, WEIGHTS } from './weights.js';
 import { visible, visibleUnit, type Scope } from './viewer.js';
 
 interface Row {
@@ -367,8 +367,12 @@ export async function searchUnits(
 	const terms = new Set(slots.flatMap((s) => s.alts.flatMap((a) => a.term.split(' '))));
 	for (const w of symptom ?? []) terms.add(w);
 	const typed = slots.map((s) => s.typed);
+	const named = namedKinds(typed.flatMap((t) => t.split(' ')));
 	const helpful = await helpfulFor(db, list);
-	const best = Math.max(0.000001, ...rows.map((r) => -r.bm));
+	// Glossary units are short, so bm25 scores them high; they never set the scale for the
+	// rest (a full glossary would otherwise squash every guide's relevance together).
+	const scale = rows.some((r) => r.kind !== 'term') ? rows.filter((r) => r.kind !== 'term') : rows;
+	const best = Math.max(0.000001, ...scale.map((r) => -r.bm));
 	const pins = new Set(pinned.map((r) => r.uid));
 
 	const scored: { row: Row; hit: Hit; all: boolean }[] = [];
@@ -403,7 +407,7 @@ export async function searchUnits(
 				pinned: pins.has(row.uid),
 				meaning: sim
 			},
-			{ ...scope, symptom: !!symptom }
+			{ ...scope, symptom: !!symptom, named }
 		);
 		const hit = toHit(row, terms, s.score);
 		if (opts.explain) hit.why = s.why;
