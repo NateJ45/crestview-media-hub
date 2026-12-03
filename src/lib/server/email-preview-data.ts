@@ -18,6 +18,7 @@ import {
 } from './db.js';
 import { getPublished } from './documents.js';
 import {
+	EMAIL_LOGO_PATH,
 	buildFriday,
 	buildMonthly,
 	buildWednesday,
@@ -118,6 +119,7 @@ export async function buildEmailFor(
 			? noticeLink(`confirm:${i.row.id}`, origin)
 			: `${origin}${INBOX_PATH}`;
 	const links = view ? { ...i.links, view } : i.links;
+	const logo = `${origin}${EMAIL_LOGO_PATH}`;
 	const row: PreviewRow = {
 		date: i.row.date,
 		special: i.row.special,
@@ -139,6 +141,7 @@ export async function buildEmailFor(
 				jobs: card.jobs,
 				open,
 				links,
+				logo,
 				name: i.person,
 				copy,
 				news: pinned.map((n) => ({ title: n.title, href: `${origin}/my/news#${n.slug}` })),
@@ -153,6 +156,7 @@ export async function buildEmailFor(
 			row,
 			jobs: card.jobs,
 			links,
+			logo,
 			copy
 		});
 		return {
@@ -172,6 +176,7 @@ export async function buildEmailFor(
 	const s = latest ?? (await computeStats(db, i.today));
 	return {
 		preview: buildMonthly({
+			logo,
 			name: i.person,
 			month: MONTHS[monthIdx] ?? '',
 			stats: {

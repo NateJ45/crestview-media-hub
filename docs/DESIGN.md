@@ -350,7 +350,12 @@ page, never a second menu.
   `media-team-logo-ondark.svg` (white line; sidebar and phone header, as an `img`) and
   `media-team-logo-mark.svg` (line in `currentColor`; `site/Logo.svelte` on the public pages).
   Never type "Media Team" beside it, never redraw or recolour the mark, and keep it at 30px tall
-  or more where there is room, so the line stays readable (28px in the public corner on small phones). The church's own `crestview-logo-*.svg` files stay as the
+  or more where there is room, so the line stays readable (28px in the public corner on small phones).
+  Emails cannot show an SVG, so they use `static/email/media-team-logo.png` (the same lockup,
+  line in `#274755` on white, 560px wide for a 180px slot; `EMAIL_LOGO_PATH` in
+  `server/email-previews.ts`, which leaves out the typed "Media Team" label when it has the
+  logo). Emails already sent point at that address, so keep the file and its path if the hub
+  moves (`docs/DOMAIN.md`). The church's own `crestview-logo-*.svg` files stay as the
   source and for the share image and app icons (`scripts/render-brand-assets.mjs`).
 - **The logo stays in the hub** (sidebar and phone header): it opens the home of the workspace
   you are in (`src/lib/hub-home.ts`), never the public site. "Public site" is its own item in
