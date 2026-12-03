@@ -96,11 +96,11 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.title {
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		overflow: hidden;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -109,7 +109,7 @@
 		overflow-wrap: anywhere;
 	}
 	.unread .title {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.detail {
 		color: var(--ink2);
@@ -126,15 +126,15 @@
 		font-size: var(--t-xs);
 	}
 	.word {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.need {
 		color: var(--warn);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.new {
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.go {
 		flex: none;

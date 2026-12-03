@@ -208,11 +208,11 @@
 		padding: var(--s-3) var(--card-pad) var(--s-1);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.n {
 		color: var(--ink3);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 	}
 	.sl {
@@ -268,11 +268,11 @@
 		grid-area: text;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 	}
 	.text strong {
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.jobs {
 		grid-area: jobs;
@@ -288,7 +288,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 2px var(--s-3);
+		gap: var(--s-h) var(--s-3);
 		margin: 0;
 		color: var(--ink3);
 		font-size: var(--t-sm);
@@ -345,7 +345,7 @@
 			overflow-wrap: normal;
 		}
 		.row {
-			padding-block: 6px;
+			padding-block: var(--s-1h);
 			row-gap: 0;
 		}
 		.row :global(.tile) {

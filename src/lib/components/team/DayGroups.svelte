@@ -54,14 +54,14 @@
 		border-top: 1px solid var(--ln);
 		border-bottom: 1px solid var(--ln);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.day:first-child .dh {
 		border-top: 0;
 	}
 	.s {
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	/* Today: the word is the marker; the edge and the ink only back it up. */
 	.today .dh {

@@ -21,19 +21,19 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-1);
-		padding: 2px var(--s-3) 2px var(--s-2);
+		padding: var(--s-h) var(--s-3) var(--s-h) var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--okbg);
 		color: var(--ok);
 		font-size: var(--t-sm);
-		font-weight: 700;
-		line-height: 1.5;
-		box-shadow: inset 0 0 0 2px var(--ok);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-body);
+		box-shadow: inset 0 0 0 2px var(--ok); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
 		white-space: nowrap;
 	}
 	.settle {
 		/* After the ticks' ripple has started, so the eye goes down the list, then here. */
-		animation: settle var(--dur-3) var(--ease-spring) 180ms both;
+		animation: settle var(--dur-3) var(--ease-spring) var(--dur-swap) both;
 	}
 	@keyframes settle {
 		from {

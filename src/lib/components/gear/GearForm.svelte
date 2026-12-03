@@ -241,6 +241,6 @@
 		border-radius: var(--r-sm);
 		background: var(--warnbg);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

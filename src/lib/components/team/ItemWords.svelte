@@ -87,7 +87,7 @@
 		border-radius: var(--r-sm);
 		color: var(--acc);
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		list-style: none;
 	}
@@ -117,7 +117,7 @@
 		min-width: 0;
 		overflow: hidden;
 		color: var(--ink3);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -134,7 +134,7 @@
 	/* Column name, then the cell beside it: one line per cell, the names in one column. */
 	.iw-chart {
 		display: grid;
-		gap: 2px var(--s-3);
+		gap: var(--s-h) var(--s-3);
 		grid-template-columns: max-content minmax(0, 1fr);
 		margin: 0;
 	}
@@ -167,7 +167,7 @@
 		background: none;
 		color: var(--acc);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		border-radius: var(--r-sm);
 	}

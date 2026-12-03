@@ -32,7 +32,7 @@
 	let phone = $state(false);
 	let toggled = $state<Record<string, boolean>>({});
 	onMount(() => {
-		phone = matchMedia('(max-width: 47.99rem)').matches;
+		phone = matchMedia('(max-width: 719.98px)').matches;
 	});
 
 	const wrong = (i: GearItem) => i.state !== 'working' || !!faults[i.id];
@@ -245,7 +245,7 @@
 	}
 	.n {
 		color: var(--ink3);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-sm);
 	}
 	summary {
@@ -324,11 +324,11 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-end;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.open {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--warn);
 	}
 
@@ -375,7 +375,7 @@
 	h3 {
 		margin: 0;
 		font-size: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.rows {
 		margin: 0;
@@ -409,17 +409,17 @@
 	.name {
 		flex: 1;
 		min-width: 0;
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		overflow-wrap: anywhere;
 	}
 	.flag {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		flex: none;
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--warn);
 		white-space: nowrap;
 	}
@@ -443,7 +443,7 @@
 	}
 
 	/* Phone: rooms and job lists are tappable headers with their counts. */
-	@media (max-width: 47.99rem) {
+	@media (max-width: 719.98px) {
 		summary {
 			cursor: pointer;
 		}

@@ -321,7 +321,7 @@
 		display: grid;
 		grid-template-columns: 6rem minmax(0, 1fr) auto;
 	}
-	@media (max-width: 480px) {
+	@media (max-width: 479.98px) {
 		.served li {
 			grid-template-columns: minmax(0, 1fr) auto;
 			grid-template-areas: 'name reply' 'jobs reply';
@@ -352,6 +352,6 @@
 	}
 	a {
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

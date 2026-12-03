@@ -243,7 +243,7 @@
 		width: 24px;
 		height: 24px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px var(--ln);
+		box-shadow: var(--ring-2);
 	}
 	.mk.on {
 		background: var(--ok);
@@ -253,11 +253,11 @@
 	.rt {
 		flex: 1;
 		min-width: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.row.ok .rt {
 		color: var(--ink3);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.cv {
 		flex: none;
@@ -277,7 +277,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
-		padding: var(--s-1) var(--card-pad) var(--s-4) calc(var(--card-pad) + 24px + var(--s-3));
+		padding: var(--s-1) var(--card-pad) var(--s-4) calc(var(--card-pad) + var(--s-6) + var(--s-3));
 	}
 	.inner :global(p) {
 		margin: 0;
@@ -303,7 +303,7 @@
 		padding: var(--s-4);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 	}
 	.mark {
 		flex: none;
@@ -312,10 +312,10 @@
 		width: 28px;
 		height: 28px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px var(--ln);
+		box-shadow: var(--ring-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.ok .mark {
 		background: var(--ok);
@@ -333,12 +333,12 @@
 		margin: 0;
 	}
 	.t {
-		font-weight: 600;
-		line-height: 28px;
+		font-weight: var(--w-semi);
+		line-height: 28px; /* raw-ok: one line centred beside the 28px mark */
 	}
 	.ok .t {
 		color: var(--ink2);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.choices {
 		display: flex;

@@ -307,7 +307,7 @@
 	.since {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		color: var(--ink2);
 	}
 	/* The options wrap, so every control (End service included) is on screen at 320 and 390 wide,
@@ -319,7 +319,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2);
-		padding: 2px var(--s-3) var(--s-2);
+		padding: var(--s-h) var(--s-3) var(--s-2);
 	}
 	/* The progress strip: where the service is, along the whole width. */
 	.prog {
@@ -334,7 +334,7 @@
 		background: var(--acc);
 		transition: width var(--dur-move) var(--ease-out);
 	}
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		.opts {
 			order: 0;
 			flex: 0 1 auto;
@@ -345,16 +345,16 @@
 	.flag {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		white-space: nowrap;
 	}
 	.flag.wake {
 		color: var(--ink3);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
-	@media (max-width: 767px) {
+	@media (max-width: 719.98px) {
 		.flag.wake {
 			display: none;
 		}
@@ -366,7 +366,7 @@
 		flex-wrap: nowrap;
 		gap: var(--s-2);
 		margin: 0;
-		padding: 2px;
+		padding: var(--s-h);
 		list-style: none;
 		overflow-x: auto;
 		scrollbar-width: none;
@@ -378,11 +378,11 @@
 		display: inline-flex;
 		flex: none;
 		align-items: center;
-		gap: 6px;
-		padding: 4px 12px 4px 10px;
+		gap: var(--s-1h);
+		padding: var(--s-1) var(--s-3) var(--s-1) var(--s-2h);
 		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		font-size: var(--t-xs);
 		color: var(--ink2);
 		white-space: nowrap;
@@ -394,7 +394,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px var(--ink3);
+		box-shadow: inset 0 0 0 2px var(--ink3); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
 	}
 	.stations li.on .dot {
 		background: var(--ok);
@@ -402,10 +402,10 @@
 	}
 	.stations li.on {
 		background: var(--okbg);
-		box-shadow: inset 0 0 0 1px var(--ok);
+		box-shadow: inset 0 0 0 1px var(--ok); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
 	}
 	.stations .st {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	/* A problem someone told the caller about: amber, a hand and words. Never red. */
@@ -423,7 +423,7 @@
 		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-lg);
 		background: var(--warnbg);
-		box-shadow: inset 0 0 0 2px var(--warn);
+		box-shadow: var(--ring-warn);
 		color: var(--ink);
 	}
 	.flags li > span {
@@ -436,7 +436,7 @@
 		gap: var(--s-2);
 		min-width: 0;
 	}
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		.cards {
 			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 			gap: var(--s-3);
@@ -471,7 +471,7 @@
 		text-overflow: ellipsis;
 	}
 	.now {
-		box-shadow: inset 0 0 0 3px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.next {
 		border: 2px dashed var(--ln2);
@@ -489,10 +489,10 @@
 	.stby {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
-		padding: 2px 10px 2px 8px;
+		gap: var(--s-1h);
+		padding: var(--s-h) var(--s-2h) var(--s-h) var(--s-2);
 		border-radius: var(--r-pill);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.word.on {
 		background: var(--acc);
@@ -500,7 +500,7 @@
 	}
 	.word.nx,
 	.word.bf {
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		color: var(--ink);
 		font-size: var(--t-xs);
 	}
@@ -521,7 +521,7 @@
 	h2 {
 		margin: 0;
 		font-size: var(--t-xl);
-		line-height: 1.2;
+		line-height: var(--lh-head);
 		height: 1.2em;
 		overflow: hidden;
 		white-space: nowrap;
@@ -544,13 +544,13 @@
 	.kind span {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
-		padding: 1px 8px 1px 6px;
+		gap: var(--s-1h);
+		padding: 1px var(--s-2) 1px var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--k);
 		color: var(--kink);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	/* Your station's cue, called out: the job's colour as a bar and a wash, its name above. */
 	.cuebox {
@@ -563,9 +563,9 @@
 	.cuelabel {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.cuelabel :global(svg) {
@@ -573,8 +573,8 @@
 	}
 	.cue {
 		font-size: var(--t-xl);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		height: 2.5em;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -585,11 +585,11 @@
 	}
 	.cue.sm {
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.cue.calm {
 		font-size: var(--t-md);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 		height: 3.4em;
 		-webkit-line-clamp: 3;
@@ -620,9 +620,9 @@
 		display: inline-flex;
 		flex: none;
 		align-items: center;
-		gap: 5px;
+		gap: var(--s-1h);
 		min-width: 8.5rem;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.allcues .jn :global(svg) {
@@ -669,7 +669,7 @@
 			grid-template-rows: repeat(2, 1.6em);
 		}
 	}
-	@media (max-width: 767px) {
+	@media (max-width: 719.98px) {
 		h2 {
 			font-size: var(--t-lg);
 		}

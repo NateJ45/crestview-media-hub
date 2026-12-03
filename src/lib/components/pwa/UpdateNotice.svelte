@@ -121,11 +121,11 @@
 <style>
 	.slot {
 		position: fixed;
-		z-index: 60;
+		z-index: var(--z-toast);
 		left: 0;
 		right: 0;
 		/* Above the phone tab bar. */
-		bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+		bottom: calc(84px + env(safe-area-inset-bottom, 0px)); /* raw-ok: clears the phone tab bar */
 		display: flex;
 		justify-content: center;
 		padding: 0 var(--s-3);
@@ -147,15 +147,13 @@
 		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
-		box-shadow:
-			inset 0 0 0 1px var(--ln),
-			var(--e-3);
+		box-shadow: var(--ring), var(--e-3);
 	}
 	.what {
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.what :global(svg) {
 		color: var(--acc);

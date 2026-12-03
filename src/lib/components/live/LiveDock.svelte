@@ -179,7 +179,7 @@
 <style>
 	.dock {
 		position: sticky;
-		z-index: 16;
+		z-index: var(--z-dock);
 		bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom) + var(--s-2));
 		display: flex;
 		flex-wrap: wrap;
@@ -201,12 +201,12 @@
 	.msg {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		flex-basis: 100%;
 		margin: 0;
 		padding: 0 var(--s-2);
 		color: var(--warn);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.peek {
 		flex-basis: 100%;
@@ -215,7 +215,7 @@
 		overflow: hidden;
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		line-height: 1.35;
+		line-height: var(--lh-snug);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
@@ -237,7 +237,7 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 2px;
+		gap: var(--s-h);
 		order: -1;
 		flex: 1 0 100%;
 		min-width: 0;
@@ -278,8 +278,8 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-xl);
-		font-weight: 800;
-		line-height: 1.1;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 	}
 	.what {
 		max-width: 100%;
@@ -287,9 +287,9 @@
 		white-space: nowrap;
 		text-overflow: ellipsis;
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		.dock {
 			flex-wrap: nowrap;
 		}
@@ -314,7 +314,7 @@
 			flex: 1 1 0;
 		}
 	}
-	@media (max-width: 340px) {
+	@media (max-width: 479.98px) {
 		.dock {
 			padding: var(--s-1);
 		}

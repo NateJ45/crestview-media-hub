@@ -262,7 +262,7 @@
 <style>
 	.detail h3 {
 		margin: 0;
-		font-size: 1rem;
+		font-size: var(--t-base);
 	}
 	.detail p,
 	.detail ul {
@@ -275,13 +275,13 @@
 	}
 	.shots,
 	.who {
-		padding-left: 1.25rem;
+		padding-left: var(--s-5);
 	}
 	.quiet {
 		color: var(--ink2);
 	}
 	.album {
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

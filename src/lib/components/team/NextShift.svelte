@@ -277,8 +277,8 @@
 	.big {
 		margin: 0;
 		font-size: var(--t-2xl);
-		font-weight: 700;
-		line-height: 1.15;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 	}
 	.big {
 		font-variant-numeric: tabular-nums;
@@ -298,12 +298,12 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 28px;
-		padding: 2px var(--s-3);
-		border-radius: 999px;
+		padding: var(--s-h) var(--s-3);
+		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 	}
 	.sub {
@@ -318,7 +318,7 @@
 		flex-wrap: wrap;
 		gap: var(--s-2) var(--s-3);
 		margin: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.thanks {
 		color: var(--ink2);
@@ -332,12 +332,12 @@
 		padding: var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 	}
 	.fact dt {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.fact dd {
 		margin: var(--s-1) 0 0;
@@ -360,7 +360,7 @@
 		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
 		border-radius: var(--r-sm);
 		background: var(--jb);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jc) 30%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jc) 30%, transparent); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
 		color: inherit;
 		text-decoration: none;
 		transition:
@@ -374,7 +374,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 2px var(--s-3);
+		gap: var(--s-h) var(--s-3);
 		flex: 1 1 auto;
 		min-width: 0;
 	}
@@ -396,19 +396,19 @@
 		flex: none;
 		color: var(--acc);
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.more :global(svg) {
 		box-sizing: content-box;
-		padding: 6px;
-		border-radius: 999px;
+		padding: var(--s-1h);
+		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		transition: transform var(--dur-1) var(--press);
 	}
 	@media (hover: hover) {
 		.job:hover {
-			box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--jc) 60%, transparent);
+			box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--jc) 60%, transparent); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
 		}
 		.job:hover .more :global(svg) {
 			transform: translateX(2px);
@@ -438,7 +438,7 @@
 	.problem {
 		margin: 0;
 		color: var(--bad);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.waiting {
 		align-self: start;
@@ -447,7 +447,7 @@
 		gap: var(--s-2);
 		min-height: var(--tap);
 		color: var(--ink);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 	}
 	.waiting:hover {

@@ -225,10 +225,10 @@
 		min-width: 1.25rem;
 		height: 1.25rem;
 		margin-left: var(--s-2);
-		border-radius: 5px;
+		border-radius: var(--r-xs);
 		background: var(--sf2);
 		color: var(--ink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.key b:first-child {
 		margin-left: 0;
@@ -266,8 +266,8 @@
 		position: sticky;
 		left: calc(var(--name-w) + var(--s-3));
 		font-size: var(--t-xs);
-		font-weight: 700;
-		letter-spacing: 0.04em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--ink2);
 	}
@@ -284,7 +284,7 @@
 		padding: var(--s-1) var(--s-2) var(--s-2);
 		vertical-align: top;
 		text-align: left;
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		border-bottom: 1px solid var(--ln);
 	}
 	.wd {
@@ -294,9 +294,9 @@
 	}
 	.dn {
 		display: block;
-		font-size: 1.25rem;
-		font-weight: 700;
-		line-height: 1.15;
+		font-size: var(--t-lg);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 		font-variant-numeric: tabular-nums;
 		color: var(--ink);
 	}
@@ -306,15 +306,15 @@
 		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
-		margin-top: 2px;
+		margin-top: var(--s-h);
 		font-size: var(--t-xs);
-		line-height: 1.25;
+		line-height: var(--lh-head);
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.day.next .wd {
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.mstart {
 		border-left: 1px solid var(--ln);
@@ -333,7 +333,7 @@
 		text-align: left;
 		background: var(--sf);
 		border-right: 1px solid var(--ln);
-		box-shadow: 6px 0 8px -8px rgb(0 0 0 / 0.35);
+		box-shadow: 6px 0 8px -8px rgb(0 0 0 / 0.35); /* raw-ok: edge shadow of the frozen name column */
 	}
 	.rg {
 		--name-w: 9.5rem;
@@ -341,7 +341,7 @@
 	thead .name {
 		vertical-align: bottom;
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink3);
 		border-bottom: 1px solid var(--ln);
 	}
@@ -357,18 +357,18 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 2px var(--s-2);
+		gap: var(--s-h) var(--s-2);
 		min-width: 0;
 	}
 	/* The name inside PersonLink (it already shortens a long one) reads as the row's heading. */
 	.who :global(.nm) {
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.ct {
 		display: block;
 		font-size: var(--t-xs);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 		color: var(--ink3);
 		font-variant-numeric: tabular-nums;
 	}
@@ -397,14 +397,14 @@
 		background: var(--accbg);
 	}
 	tr.me th {
-		box-shadow:
+		box-shadow: /* raw-ok: edge shadow of the frozen name column */
 			inset 3px 0 0 var(--acc),
 			6px 0 8px -8px rgb(0 0 0 / 0.35);
 	}
 
 	.stack {
 		display: grid;
-		gap: 3px;
+		gap: var(--s-1);
 		justify-items: start;
 	}
 
@@ -412,15 +412,15 @@
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		min-height: 1.625rem;
-		padding: 0 var(--s-2) 0 6px;
+		padding: 0 var(--s-2) 0 var(--s-1h);
 		border-left: 3px solid var(--jc, var(--ctl));
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		background: color-mix(in srgb, var(--jc, transparent) 16%, transparent);
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		white-space: nowrap;
 		color: var(--ink);
 	}
@@ -433,23 +433,23 @@
 		place-items: center;
 		min-width: 1rem;
 		height: 1rem;
-		border-radius: 4px;
+		border-radius: var(--r-hair);
 		background: color-mix(in srgb, var(--jc) 30%, transparent);
-		font-size: 0.6875rem;
-		font-weight: 800;
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
 	}
 	.chip.quiet {
 		border: 1px dashed var(--ctl);
 		background: transparent;
 		color: var(--ink2);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		padding-left: var(--s-2);
 	}
 	.chip.learning {
 		border-style: dotted;
 	}
 
-	@media (max-width: 640px) {
+	@media (max-width: 639.98px) {
 		.rg {
 			--name-w: 6.5rem;
 		}

@@ -126,7 +126,7 @@
 	.who {
 		min-width: 0;
 		display: grid;
-		gap: 4px;
+		gap: var(--s-1);
 	}
 	p {
 		margin: 0;
@@ -139,7 +139,7 @@
 	.tags {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: var(--s-1h);
 	}
 	section {
 		display: grid;
@@ -148,7 +148,7 @@
 	h3 {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.bio {
@@ -174,7 +174,7 @@
 	}
 	.reach span {
 		flex-shrink: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.mod {
 		border-top: 1px solid var(--ln);

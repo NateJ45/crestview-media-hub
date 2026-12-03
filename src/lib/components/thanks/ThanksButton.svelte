@@ -118,7 +118,7 @@
 	}
 	legend {
 		margin-bottom: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.tiles {
 		display: grid;
@@ -135,7 +135,7 @@
 		border: 2px solid var(--ln);
 		border-radius: var(--r-sm);
 		cursor: pointer;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		transition:
 			border-color var(--dur-2) var(--ease-out),
 			background var(--dur-2) var(--ease-out);

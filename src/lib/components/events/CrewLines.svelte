@@ -78,7 +78,7 @@
 		min-width: 0;
 	}
 	.roles legend {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		padding: 0;
 	}
 	.quiet {
@@ -91,7 +91,7 @@
 		gap: var(--s-2);
 		align-items: end;
 	}
-	@media (max-width: 520px) {
+	@media (max-width: 479.98px) {
 		.role-line {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
 		}

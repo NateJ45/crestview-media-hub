@@ -104,14 +104,14 @@
 		padding: 0 var(--s-1) var(--s-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		text-align: center;
 		vertical-align: bottom;
 	}
 	tbody th {
 		padding-right: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 	}
 	tbody tr + tr > * {
@@ -148,10 +148,10 @@
 	.track {
 		width: 46px;
 		height: 26px;
-		padding: 3px;
+		padding: var(--s-1);
 		border-radius: var(--r-pill);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		transition: background-color var(--dur-2) var(--ease-out);
 	}
 	.knob {
@@ -169,7 +169,7 @@
 	}
 	input:checked + .track {
 		background: var(--accbg);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	input:checked + .track .knob {
 		transform: translateX(20px);
@@ -197,7 +197,7 @@
 	}
 	.q {
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: underline;
 	}
 	.why summary:focus-visible {

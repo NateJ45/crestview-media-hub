@@ -114,7 +114,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	p {
 		margin: 0;

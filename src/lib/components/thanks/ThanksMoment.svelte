@@ -67,12 +67,12 @@
 	}
 	.kick {
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.h {
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.line {
 		font-size: var(--t-sm);
@@ -81,6 +81,6 @@
 	}
 	a {
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

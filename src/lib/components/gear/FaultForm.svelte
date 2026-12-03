@@ -139,13 +139,13 @@
 	}
 	legend {
 		margin-bottom: var(--s-2);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.err {
 		width: 100%;
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--bad);
 	}
 	.note {

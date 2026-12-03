@@ -78,7 +78,7 @@
 		width: 100%;
 		border-collapse: collapse;
 		font-size: var(--t-base);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	th,
 	td {
@@ -92,8 +92,8 @@
 	thead th {
 		padding-block: var(--s-2);
 		font-size: var(--t-xs);
-		font-weight: 700;
-		letter-spacing: 0.06em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--ink3);
 		border-bottom: 1px solid var(--ln2);
@@ -101,7 +101,7 @@
 	}
 	tbody th {
 		min-width: 9rem;
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	td {
@@ -132,7 +132,7 @@
 		flex: none;
 		width: 1.5rem;
 		height: 1.5rem;
-		margin-top: -0.05rem;
+		margin-top: -1px;
 		border-radius: var(--r-sm);
 		color: var(--k);
 		background: color-mix(in srgb, var(--k) 14%, transparent);
@@ -183,14 +183,14 @@
 			margin-top: var(--s-1);
 		}
 		.kinds td {
-			margin-left: calc(1.5rem + var(--s-2));
+			margin-left: calc(var(--s-6) + var(--s-2));
 		}
 		.lbl {
 			display: block;
 			padding-top: 0.15em;
 			font-size: var(--t-xs);
-			font-weight: 700;
-			letter-spacing: 0.06em;
+			font-weight: var(--w-bold);
+			letter-spacing: var(--track-caps);
 			text-transform: uppercase;
 			color: var(--ink3);
 		}

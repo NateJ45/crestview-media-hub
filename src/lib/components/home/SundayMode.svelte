@@ -333,8 +333,8 @@
 		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
-		letter-spacing: 0.04em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--ink2);
 	}
@@ -344,7 +344,7 @@
 		gap: var(--s-2);
 		min-height: 44px;
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
@@ -391,9 +391,9 @@
 	.time {
 		display: block;
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
-		line-height: 1.15;
+		line-height: var(--lh-tight);
 	}
 	.sub {
 		display: block;
@@ -417,7 +417,7 @@
 	h3.sub {
 		margin: 0 0 var(--s-1);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 		opacity: 1;
 	}
@@ -443,7 +443,7 @@
 	.line a,
 	.line :global(a) {
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.gap {
 		color: var(--ink2);

@@ -248,7 +248,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.meet {
 		display: flex;
@@ -270,7 +270,7 @@
 		min-width: 0;
 	}
 	.t {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.m,
 	.none {

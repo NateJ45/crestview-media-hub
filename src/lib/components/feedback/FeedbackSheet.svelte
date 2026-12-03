@@ -127,7 +127,7 @@
 	legend {
 		padding: 0;
 		margin-bottom: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.intro {
 		color: var(--ink2);
@@ -149,7 +149,7 @@
 		border: 1px solid var(--ln2);
 		border-radius: var(--r-sm);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		transition:
 			background var(--dur-1) var(--press),
@@ -181,7 +181,7 @@
 	}
 	.problem {
 		color: var(--bad);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.go {
 		display: flex;

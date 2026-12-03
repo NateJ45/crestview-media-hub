@@ -104,8 +104,8 @@
 	h2 {
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 		overflow-wrap: anywhere;
 	}
 	.meta,

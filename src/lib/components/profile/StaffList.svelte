@@ -75,7 +75,7 @@
 		display: grid;
 		flex: 1 1 0;
 		align-content: start;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 	}
 	.none {
@@ -84,7 +84,7 @@
 		font-size: var(--t-sm);
 	}
 	.name {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		overflow-wrap: anywhere;
 	}
 	.title {
@@ -102,7 +102,7 @@
 		margin-top: var(--s-1);
 		color: var(--acc);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.mail :global(svg) {
 		flex: none;
