@@ -64,6 +64,8 @@ export interface HubEvent {
 	place: string;
 	notes: string;
 	status: EventStatus;
+	/** Not shown to the team yet: only people who may manage the team see it. */
+	draft: boolean;
 	createdBy: string;
 	createdAt: string;
 	updatedAt: string;
@@ -147,7 +149,8 @@ const byDate = (a: HubEvent, b: HubEvent) =>
  * events still to come. Past: past, newest first. Archived events are in none of them.
  */
 export function eventViews(all: HubEvent[], person: string, today: string): EventViews {
-	const live = all.filter((e) => e.status === 'open');
+	// A draft is never in a team view, whatever the caller passed in.
+	const live = all.filter((e) => e.status === 'open' && !e.draft);
 	const ahead = live.filter((e) => !isPast(e, today)).sort(byDate);
 	return {
 		upcoming: ahead,
@@ -181,6 +184,8 @@ export interface EventInput {
 	place: string;
 	notes: string;
 	roles: EventRoleInput[];
+	/** true: Save draft; false: Publish; undefined: a new event is published, a saved one keeps its state. */
+	draft?: boolean;
 }
 
 export type EventProblem =
@@ -276,7 +281,54 @@ export function cleanEventInput(
 			endTime: endRaw || null,
 			place,
 			notes,
-			roles
+			roles,
+			draft:
+				raw.get('intent') === 'draft' ? true : raw.get('intent') === 'publish' ? false : undefined
 		}
+	};
+}
+
+// ---------- duration chips and copying ----------
+
+/** The chips beside "Ends": minutes after the start (All day is separate, ALL_DAY). */
+export const DURATION_CHIPS = [
+	{ label: '1h', minutes: 60 },
+	{ label: '2h', minutes: 120 },
+	{ label: '3h', minutes: 180 }
+] as const;
+
+/**
+ * The end time for a start plus some minutes, as "HH:MM". Never past the end of the day: a
+ * start late in the evening ends at 23:59 (the form needs the end after the start). Null when
+ * the start is not a time, or is already 23:59.
+ */
+export function endAfter(start: string, minutes: number): string | null {
+	if (!TIME.test(start)) return null;
+	const from = Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
+	const to = Math.min(from + minutes, 23 * 60 + 59);
+	if (to <= from) return null;
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${pad(Math.floor(to / 60))}:${pad(to % 60)}`;
+}
+
+/** "All day": 00:00 to 23:59. */
+export const ALL_DAY = { start: '00:00', end: '23:59' } as const;
+
+/**
+ * A copy of an event on a new day: the same words, times and roles with their counts, no ids
+ * (so the roles are new) and nobody on them. The copy is a draft: it is never published by
+ * the copy itself.
+ */
+export function copyInput(e: HubEvent, date: string): EventInput {
+	return {
+		team: e.team,
+		title: e.title,
+		date,
+		start: e.start,
+		endTime: e.endTime,
+		place: e.place,
+		notes: e.notes,
+		roles: e.roles.map((r) => ({ id: '', name: r.name, needs: r.needs, jobKey: r.jobKey })),
+		draft: true
 	};
 }

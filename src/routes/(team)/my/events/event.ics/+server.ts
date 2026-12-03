@@ -19,7 +19,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	requireCan(locals, 'events.read', url);
 	const { rota } = requireCan(locals, 'team.enter', url);
 	const event = await getEvent(env.DB, url.searchParams.get('id') ?? '');
-	if (!event || event.status !== 'open' || !rota) error(404, GONE);
+	if (!event || event.status !== 'open' || event.draft || !rota) error(404, GONE);
 	if (!readableTeams(locals.roles, await youthAccountOn(env.DB)).includes(event.team))
 		error(404, GONE);
 	const roles = event.roles

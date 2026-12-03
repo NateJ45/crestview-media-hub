@@ -2,7 +2,10 @@
 	// Three things worth a look (README "Rota health"): jobs with fewer than three people able to
 	// do them alone, anyone down for more Sundays than is fair or than they asked, and what the
 	// draft rota helper could not fill. Coordinators only (health.read).
-	import { Card, Chip, JobCell, ListRow } from '#lib/components/ui/index.js';
+	import { Button, Card, JobCell, ListRow, Sheet } from '#lib/components/ui/index.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import DecisionForm from './DecisionForm.svelte';
+	import type { Answer } from './answer.js';
 	import Icon from '../Icon.svelte';
 	import { TRAINING_INFO } from '#lib/admin-info.js';
 	import { SOLO_MIN, type HeavyMonth, type SoloJob } from '#lib/rota-health.js';
@@ -11,12 +14,35 @@
 	let {
 		solo,
 		heavy,
-		unfilled
+		unfilled,
+		answer = null
 	}: {
 		solo: SoloJob[];
 		heavy: HeavyMonth[];
 		unfilled: { date: string; job: string; service: string; why: string }[];
+		answer?: Answer | null;
 	} = $props();
+
+	// "Note a decision" opens the Decisions form in a Sheet, prefilled with the item's words.
+	let noting = $state(false);
+	let prefill = $state({
+		id: '',
+		title: '',
+		owner: '',
+		by: '',
+		status: 'open',
+		note: ''
+	});
+	let sheetKey = $state(0);
+	function note(title: string, why: string) {
+		prefill = { id: '', title, owner: '', by: '', status: 'open', note: why };
+		sheetKey += 1;
+		noting = true;
+	}
+	function saved(message: string) {
+		noting = false;
+		toast.show({ message, tone: 'ok' });
+	}
 
 	const monthName = (m: string) =>
 		new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
@@ -43,6 +69,21 @@
 				{:else}
 					<span class="ok"><Icon name="check" size={16} /> Enough</span>
 				{/if}
+				{#if j.under}
+					<span class="note">
+						<Button
+							variant="quiet"
+							size="sm"
+							onclick={() =>
+								note(
+									`${TRAINING_INFO[j.job].job}: fewer than ${SOLO_MIN} can do it alone`,
+									`${j.solo} can do it alone.`
+								)}
+						>
+							Note a decision<span class="visually-hidden">: {TRAINING_INFO[j.job].job}</span>
+						</Button>
+					</span>
+				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -64,7 +105,23 @@
 				<ListRow
 					title="{h.name}: {h.count} in {monthName(h.month)}"
 					meta={h.beyondAsked ? `Asked for up to ${h.asked} a month` : 'More than two in a month'}
-				/>
+				>
+					{#snippet trailing()}
+						<Button
+							variant="quiet"
+							size="sm"
+							onclick={() =>
+								note(
+									`${h.name}: ${h.count} Sundays in ${monthName(h.month)}`,
+									h.beyondAsked
+										? `Asked for up to ${h.asked} a month.`
+										: 'More than two in a month.'
+								)}
+						>
+							Note a decision<span class="visually-hidden">: {h.name}</span>
+						</Button>
+					{/snippet}
+				</ListRow>
 			{/each}
 		</ul>
 		{#if heavy.length > SHOWN}
@@ -87,7 +144,18 @@
 	{:else}
 		<ul class="ui-list">
 			{#each unfilled.slice(0, SHOWN) as u (u.date + u.service + u.job)}
-				<ListRow title="{fmtDay(u.date)}: {u.service} {u.job}" meta={u.why} />
+				<ListRow title="{fmtDay(u.date)}: {u.service} {u.job}" meta={u.why}>
+					{#snippet trailing()}
+						<Button
+							variant="quiet"
+							size="sm"
+							onclick={() =>
+								note(`${fmtDay(u.date)}: ${u.service} ${u.job} has nobody who fits`, u.why)}
+						>
+							Note a decision<span class="visually-hidden">: {fmtDay(u.date)} {u.job}</span>
+						</Button>
+					{/snippet}
+				</ListRow>
 			{/each}
 		</ul>
 		{#if unfilled.length > SHOWN}
@@ -96,7 +164,19 @@
 	{/if}
 </Card>
 
+<Sheet bind:open={noting} title="Note a decision" side="right">
+	{#if noting}
+		{#key sheetKey}
+			<DecisionForm decision={prefill} {answer} onsaved={saved} />
+		{/key}
+	{/if}
+</Sheet>
+
 <style>
+	.note {
+		grid-column: 1 / -1;
+		padding-left: calc(var(--s-1h) + var(--s-3));
+	}
 	.solo {
 		list-style: none;
 		margin: 0;

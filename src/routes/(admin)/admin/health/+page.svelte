@@ -167,7 +167,7 @@
 					)}
 				>
 					<div class="dash">
-						<WatchCards solo={data.solo} heavy={data.heavy} unfilled={data.unfilled} />
+						<WatchCards solo={data.solo} heavy={data.heavy} unfilled={data.unfilled} {answer} />
 					</div>
 				</Fold>
 

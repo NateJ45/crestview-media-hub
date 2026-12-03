@@ -1,21 +1,32 @@
 <script lang="ts">
+	import Quiet from '#lib/components/admin/Quiet.svelte';
 	// Events as a list template (DESIGN.md "Events rota"): one row per date off the Sunday grid.
 	// Hub events (team, crew filled, Edit, Crew, Archive) sit beside two read-only kinds so the
 	// dates are in one place without copying anything: the shoot board's shoots (they open the
 	// board) and the Sheet's special services (they open Sundays; their crew is the Sheet's).
+	// A draft is "not shown to the team yet" (neutral Draft chip, Publish button). A row the viewer
+	// may not change says "View only". "Copy this event" asks for a new day and saves a draft.
 	// "Add an event" and "Edit" open one sheet; "Crew" opens another with each role, who is on
 	// it and "Put someone in". Nothing is deleted and nobody is emailed.
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
-	import { Button, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
+	import { Button, EmptyState, Field, Menu, Sheet, StatusChip } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import CrewLines, { type CrewLine } from '#lib/components/events/CrewLines.svelte';
 	import CrewEditor from '#lib/components/events/CrewEditor.svelte';
-	import { crewWords, eventTimeWords, isPast } from '#lib/events.js';
+	import {
+		ALL_DAY,
+		DURATION_CHIPS,
+		crewWords,
+		endAfter,
+		eventTimeWords,
+		isPast,
+		placesOpen
+	} from '#lib/events.js';
 	import { spotsWords, timeWords } from '#lib/shoots.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
 	import { fmtDay } from '../format.js';
@@ -67,13 +78,16 @@
 	const rows = $derived(groups[view as keyof typeof groups] ?? []);
 
 	const openEvents = $derived(
-		data.events.filter((e) => e.status === 'open' && !isPast(e, data.today))
+		data.events.filter((e) => e.status === 'open' && !e.draft && !isPast(e, data.today))
+	);
+	const drafts = $derived(
+		data.events.filter((e) => e.status === 'open' && e.draft && !isPast(e, data.today)).length
 	);
 	const short = $derived(
 		openEvents.filter((e) => e.roles.some((r) => r.places.length < r.needs)).length
 	);
 	const status = $derived(
-		`${openEvents.length} coming up, ${short} still looking for crew. Nothing here goes to the Sheet or emails anyone.`
+		`${openEvents.length} coming up, ${short} still looking for crew${drafts ? `, ${drafts} not shown to the team yet` : ''}. Nothing here goes to the Sheet or emails anyone.`
 	);
 
 	const title = (r: Row) =>
@@ -103,8 +117,8 @@
 		{
 			key: 'team',
 			label: 'Team',
-			type: 'chip',
-			role: 'status',
+			type: 'text',
+			role: 'meta',
 			value: (r) =>
 				r.kind === 'event'
 					? TEAM_LABELS[r.ev.team]
@@ -115,11 +129,13 @@
 		{
 			key: 'crew',
 			label: 'Crew',
-			type: 'text',
-			role: 'meta',
+			type: 'custom',
+			role: 'status',
 			value: (r) =>
 				r.kind === 'event'
-					? crewWords(r.ev)
+					? r.ev.draft
+						? 'Draft'
+						: crewWords(r.ev)
 					: r.kind === 'shoot'
 						? spotsWords({ needs: r.s.needs, claims: Array(r.s.taken) })
 						: 'The Sunday jobs'
@@ -141,6 +157,10 @@
 	let notes = $state('');
 	let lines = $state<Line[]>([]);
 	let message = $state<string | null>(null);
+	// The open event is a draft (Publish is the primary); a new one starts as neither.
+	let isDraft = $state(false);
+	// Something was typed since the sheet opened: closing it asks first.
+	let touched = $state(false);
 
 	const blank = (): Line => ({ id: '', name: '', needs: '1', job: '' });
 	function openNew() {
@@ -148,6 +168,8 @@
 		team = data.teams[0] ?? '';
 		lines = [blank()];
 		message = null;
+		isDraft = false;
+		touched = false;
 		editOpen = true;
 	}
 	function openEdit(ev: Ev) {
@@ -167,8 +189,36 @@
 		}));
 		if (!lines.length) lines = [blank()];
 		message = null;
+		isDraft = ev.draft;
+		touched = false;
 		editOpen = true;
 	}
+	// ---- the end time shortcuts ----
+	function endIn(minutes: number) {
+		const e = endAfter(start, minutes);
+		if (e) {
+			endTime = e;
+			touched = true;
+		}
+	}
+	function allDay() {
+		start = ALL_DAY.start;
+		endTime = ALL_DAY.end;
+		touched = true;
+	}
+
+	// ---- copy ----
+	let copyOpen = $state(false);
+	let copyFrom = $state<Ev | null>(null);
+	let copyDate = $state('');
+	let copyMessage = $state<string | null>(null);
+	function openCopy(ev: Ev) {
+		copyFrom = ev;
+		copyDate = '';
+		copyMessage = null;
+		copyOpen = true;
+	}
+
 	const teamOptions = $derived(data.teams.map((t) => ({ value: t, label: TEAM_LABELS[t] })));
 
 	// ---- crew ----
@@ -210,11 +260,34 @@
 	bind:view
 	viewLegend="Which events"
 >
+	{#snippet cell(r: Row)}
+		{#if r.kind === 'event' && r.ev.draft}
+			<StatusChip state="state-draft" />
+		{:else if r.kind === 'event'}
+			<StatusChip
+				label={r.ev.roles.length ? crewWords(r.ev) : 'Needs crew'}
+				tone={r.ev.roles.length && placesOpen(r.ev) === 0 ? 'ok' : 'neutral'}
+			/>
+		{:else if r.kind === 'shoot'}
+			<StatusChip label={spotsWords({ needs: r.s.needs, claims: Array(r.s.taken) })} />
+		{:else}
+			<StatusChip label="The Sunday jobs" />
+		{/if}
+	{/snippet}
 	{#snippet primary()}
 		<Button type="button" icon="plus" onclick={openNew}>Add an event</Button>
 	{/snippet}
 	{#snippet actions(r: Row)}
-		{#if r.kind === 'event'}
+		{#if r.kind === 'event' && !r.ev.canManage}
+			<Quiet kind="inline">View only</Quiet>
+		{:else if r.kind === 'event'}
+			{#if r.ev.draft && r.ev.status === 'open'}
+				<form method="POST" action="?/publish&id={r.ev.id}" use:enhance style="display: inline">
+					<Button type="submit" variant="secondary" size="sm" aria-label="Publish {r.ev.title}">
+						Publish
+					</Button>
+				</form>
+			{/if}
 			<Button
 				type="button"
 				variant="secondary"
@@ -248,6 +321,7 @@
 					{r.ev.status === 'archived' ? 'Bring back' : 'Archive'}
 				</Button>
 			</form>
+			<Menu label="More" items={[{ label: 'Copy this event', onselect: () => openCopy(r.ev) }]} />
 		{:else if r.kind === 'shoot'}
 			<Button href="/admin/shoots" variant="quiet" size="sm" aria-label="Open the shoot board">
 				Shoot board
@@ -274,12 +348,13 @@
 	{/snippet}
 </ContentList>
 
-<Sheet bind:open={editOpen} title={id ? 'Edit the event' : 'Add an event'}>
+<Sheet bind:open={editOpen} dirty={touched} title={id ? 'Edit the event' : 'Add an event'}>
 	<form
 		id="event-form"
 		method="POST"
 		action={id ? `?/save&id=${id}` : '?/save'}
 		class="stack"
+		oninput={() => (touched = true)}
 		use:enhance={() => {
 			busy = true;
 			return async ({ update, result }) => {
@@ -314,6 +389,20 @@
 			<Field label="Starts" id="ev-start" name="start" type="time" bind:value={start} />
 			<Field label="Ends" id="ev-end" name="endTime" type="time" optional bind:value={endTime} />
 		</div>
+		<Quiet kind="row" label="How long it runs">
+			{#each DURATION_CHIPS as c (c.label)}
+				<Button
+					type="button"
+					variant="secondary"
+					size="sm"
+					disabled={!endAfter(start, c.minutes)}
+					onclick={() => endIn(c.minutes)}
+				>
+					{c.label}
+				</Button>
+			{/each}
+			<Button type="button" variant="secondary" size="sm" onclick={allDay}>All day</Button>
+		</Quiet>
 		<Field
 			label="Room"
 			id="ev-place"
@@ -335,10 +424,56 @@
 		<CrewLines bind:lines />
 	</form>
 	{#snippet footer()}
-		<Button type="submit" form="event-form" disabled={busy}>
-			{busy ? 'Saving...' : id ? 'Save changes' : 'Add the event'}
+		<Button type="button" variant="quiet" onclick={() => (editOpen = false)}>Cancel</Button>
+		{#if !id || isDraft}
+			<Button
+				type="submit"
+				form="event-form"
+				name="intent"
+				value="draft"
+				variant="secondary"
+				disabled={busy}
+			>
+				Save draft
+			</Button>
+		{/if}
+		<Button type="submit" form="event-form" name="intent" value="publish" disabled={busy}>
+			{busy ? 'Saving...' : id && !isDraft ? 'Save changes' : id ? 'Publish' : 'Add the event'}
 		</Button>
-		<Button type="button" variant="secondary" onclick={() => (editOpen = false)}>Cancel</Button>
+	{/snippet}
+</Sheet>
+
+<Sheet bind:open={copyOpen} title={copyFrom ? `Copy ${copyFrom.title}` : 'Copy this event'}>
+	{#if copyFrom}
+		<form
+			id="copy-form"
+			method="POST"
+			action="?/copy&id={copyFrom.id}"
+			class="stack"
+			use:enhance={() => {
+				busy = true;
+				return async ({ update, result }) => {
+					await update({ reset: false });
+					if (result.type === 'success') copyOpen = false;
+					else if (result.type === 'failure')
+						copyMessage = String((result.data as { message?: string })?.message ?? '');
+					busy = false;
+				};
+			}}
+		>
+			{#if copyMessage}<Notice bad>{copyMessage}</Notice>{/if}
+			<Quiet>
+				The copy keeps the roles and how many each needs. Nobody is on it yet, and it starts as a
+				draft the team cannot see until you publish it.
+			</Quiet>
+			<Field label="New day" id="copy-date" name="date" type="date" bind:value={copyDate} />
+		</form>
+	{/if}
+	{#snippet footer()}
+		<Button type="button" variant="quiet" onclick={() => (copyOpen = false)}>Cancel</Button>
+		<Button type="submit" form="copy-form" disabled={busy}>
+			{busy ? 'Copying...' : 'Make the copy'}
+		</Button>
 	{/snippet}
 </Sheet>
 

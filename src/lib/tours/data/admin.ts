@@ -22,7 +22,13 @@ const VERSIONS: Record<string, number> = {
 	'admin-pages': 2,
 	'admin-media': 2,
 	'admin-emails': 2,
-	'guide-editor': 2
+	'guide-editor': 2,
+	'admin-events': 2,
+	'admin-meetings': 2,
+	'admin-switches': 2,
+	'admin-logs': 2,
+	'admin-recap': 2,
+	'admin-health': 2
 };
 
 function tour(

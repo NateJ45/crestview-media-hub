@@ -1,6 +1,8 @@
 <script lang="ts">
+	import MeetingCell from '#lib/components/admin/MeetingCell.svelte';
 	// Meetings on the list template: Coming up, Past or Archived, one row each (day and times,
-	// place, who it is for, answers) opening its editor. "New meeting" asks for a title.
+	// place, who it is for, answers) opening its editor. A row leads with a large day number and
+	// the weekday and month, then a grey time and the title (the same row on a phone). "New meeting" asks for a title.
 	import { enhance } from '$app/forms';
 	import { Button, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
@@ -29,17 +31,26 @@
 	const rows = $derived(
 		view === 'archived' ? data.archived : view === 'past' ? data.past : data.upcoming
 	);
+	// The day block of a row: "3", "Wed Dec" (UTC, so the date never slides a day).
+	const dayNo = new Intl.DateTimeFormat('en-US', { day: 'numeric', timeZone: 'UTC' });
+	const weekMonth = new Intl.DateTimeFormat('en-US', {
+		weekday: 'short',
+		month: 'short',
+		timeZone: 'UTC'
+	});
+	const dayParts = (iso: string) => {
+		const at = new Date(`${iso}T00:00:00Z`);
+		return { no: dayNo.format(at), words: weekMonth.format(at).replace(',', '') };
+	};
 	const columns: Column<Row>[] = [
-		{
-			key: 'when',
-			label: 'When',
-			value: (m) => (m.date ? `${fmtDay(m.date)}, ${m.times}` : 'No day yet')
-		},
 		{
 			key: 'title',
 			label: 'Meeting',
 			role: 'primary',
-			value: (m) => (m.place ? `${m.title}, ${m.place}` : m.title)
+			type: 'custom',
+			// Plain words for search, the row's accessible name and the sort.
+			value: (m) =>
+				[m.date ? fmtDay(m.date) : '', m.times, m.title, m.place].filter(Boolean).join(', ')
 		},
 		{
 			key: 'state',
@@ -69,8 +80,16 @@
 	);
 </script>
 
-{#snippet cell(m: (typeof rows)[number])}
-	{#if m.yes.length || m.no.length}
+{#snippet cell(m: (typeof rows)[number], col: Column<(typeof rows)[number]>)}
+	{#if col.key === 'title'}
+		<MeetingCell
+			day={m.date ? dayParts(m.date) : null}
+			when={m.times || !m.date
+				? `${m.date ? m.times : 'No day yet'}${m.place ? `, ${m.place}` : ''}`
+				: (m.place ?? '')}
+			title={m.title}
+		/>
+	{:else if m.yes.length || m.no.length}
 		{#if m.yes.length}
 			<MarkedNames
 				lead="Coming:"

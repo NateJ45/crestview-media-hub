@@ -14,12 +14,14 @@
 		Field,
 		Hidden,
 		PageHeader,
+		Segmented,
 		Sheet,
 		StageBoard
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import SermonPanel from '#lib/components/social/SermonPanel.svelte';
 	import PostingRules from '#lib/components/social/PostingRules.svelte';
+	import DayBoard from '#lib/components/social/DayBoard.svelte';
 	import PostTile from '#lib/components/social/PostTile.svelte';
 	import RepostPanel from '#lib/components/social/RepostPanel.svelte';
 	import SocialTabs from '#lib/components/social/SocialTabs.svelte';
@@ -27,6 +29,7 @@
 	import YouthWorry from '#lib/components/social/YouthWorry.svelte';
 	import WeekGlance from '#lib/components/social/WeekGlance.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
+	import { emptyDayHint, nextEmptyDay } from '#lib/social-day.js';
 	import { dayWords, moveCheck, postedLine, STATES, isState } from '#lib/social.js';
 	import { youthMoveCheck } from '#lib/social-youth.js';
 	import { postMove } from '#lib/stage-board-client.js';
@@ -77,7 +80,11 @@
 	let adding = $state(false);
 	let title = $state('');
 	let format = $state('clip');
-	let day = $state('');
+	// "Add an idea" starts on the first day with nothing planned, and says why.
+	const suggested = $derived(nextEmptyDay(data.days, data.posts, data.today));
+	let pickedDay = $state<string | null>(null);
+	const day = $derived(pickedDay ?? suggested);
+	let view = $state('stage');
 	let platform = $state('both');
 	let busy = $state(false);
 	const addMessage = $derived(form && 'addMessage' in form ? form.addMessage : null);
@@ -139,29 +146,50 @@
 		/>
 	{/if}
 
-	<StageBoard
-		tour="social-board"
-		label="Posts for {data.weekWords}"
-		{stages}
-		cards={data.posts}
-		{canMove}
-		cardLabel={(c: Post) => c.title}
-		onmove={save}
-		empty="Nothing here yet"
-	>
-		{#snippet card(c: Post)}
-			<PostTile post={c} canManage={data.canManage} />
-		{/snippet}
-		{#snippet nothingYet()}
-			<EmptyState compact title="No posts planned yet" icon="megaphone">
-				{#if youth}
-					Add an idea for this week: a night recap, a poll, a question box.
-				{:else}
-					Add an idea for this week: a line from Sunday, a short clip, a few photos.
-				{/if}
-			</EmptyState>
-		{/snippet}
-	</StageBoard>
+	<Segmented
+		name="social-view"
+		legend="How to group the posts"
+		options={[
+			{ value: 'stage', label: 'By stage' },
+			{ value: 'day', label: 'By day' }
+		]}
+		bind:value={view}
+	/>
+
+	{#if view === 'day'}
+		<DayBoard
+			days={data.days}
+			posts={data.posts}
+			{stages}
+			{canMove}
+			onmove={save}
+			canManage={data.canManage}
+		/>
+	{:else}
+		<StageBoard
+			tour="social-board"
+			label="Posts for {data.weekWords}"
+			{stages}
+			cards={data.posts}
+			{canMove}
+			cardLabel={(c: Post) => c.title}
+			onmove={save}
+			empty="Nothing here yet"
+		>
+			{#snippet card(c: Post)}
+				<PostTile post={c} canManage={data.canManage} />
+			{/snippet}
+			{#snippet nothingYet()}
+				<EmptyState compact title="No posts planned yet" icon="megaphone">
+					{#if youth}
+						Add an idea for this week: a night recap, a poll, a question box.
+					{:else}
+						Add an idea for this week: a line from Sunday, a short clip, a few photos.
+					{/if}
+				</EmptyState>
+			{/snippet}
+		</StageBoard>
+	{/if}
 
 	{#if !youth && data.reposts.length}
 		<RepostPanel ideas={data.reposts} week={data.week} />
@@ -184,6 +212,7 @@
 				busy = false;
 				if (result.type === 'success') {
 					title = '';
+					pickedDay = null;
 					adding = false;
 				}
 			};
@@ -215,8 +244,9 @@
 			id="social-day"
 			name="day"
 			type="select"
-			bind:value={day}
+			bind:value={() => day, (v) => (pickedDay = v)}
 			options={dayOptions}
+			hint={day && day === suggested ? emptyDayHint(day) : undefined}
 		/>
 		<Field
 			label="Where it goes"

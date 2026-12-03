@@ -7,8 +7,10 @@
 	import Button from '../ui/Button.svelte';
 	import SettingsGroup from '../ui/SettingsGroup.svelte';
 	import SettingRow from '../ui/SettingRow.svelte';
+	import ConfirmSheet from '../ui/ConfirmSheet.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { NOT_ON_WORDS, type PushMode } from '#lib/push-rules.js';
+	import { pushConfirm } from '#lib/switch-words.js';
 
 	let {
 		push,
@@ -20,6 +22,11 @@
 	} = $props();
 
 	let saving = $state(false);
+	// Choosing a mode asks first (ConfirmSheet); the one form below posts only on the confirm.
+	let pending = $state<PushMode | null>(null);
+	let asking = $state(false);
+	let form = $state<HTMLFormElement>();
+	const ask = $derived(pending ? pushConfirm(pending) : null);
 	const CHOICES: { mode: PushMode; label: string; how: string }[] = [
 		{ mode: 'off', label: 'Off', how: 'Nothing is sent and nothing can subscribe.' },
 		{ mode: 'test', label: 'Test on my devices', how: 'Only your own devices get anything.' },
@@ -60,23 +67,19 @@
 				{#if push.mode === c.mode}
 					<span class="chosen"><Icon name="check" size={16} stroke={3} />Chosen</span>
 				{:else}
-					<form
-						method="POST"
-						action="?/pushMode"
-						use:busyEnhance={{ busy: (b) => (saving = b), toast: true }}
+					<Button
+						type="button"
+						size="sm"
+						variant="secondary"
+						disabled={saving}
+						aria-label="Choose: {c.label}"
+						onclick={() => {
+							pending = c.mode;
+							asking = true;
+						}}
 					>
-						<Button
-							type="submit"
-							name="mode"
-							value={c.mode}
-							size="sm"
-							variant="secondary"
-							disabled={saving}
-							aria-label="Choose: {c.label}"
-						>
-							Choose
-						</Button>
-					</form>
+						Choose
+					</Button>
 				{/if}
 			</SettingRow>
 		{/each}
@@ -91,6 +94,30 @@
 		<SettingRow label="Who changes it" hint="An admin turns this on or off.">{''}</SettingRow>
 	{/if}
 </SettingsGroup>
+
+<form
+	bind:this={form}
+	method="POST"
+	action="?/pushMode"
+	use:busyEnhance={{
+		busy: (b) => (saving = b),
+		toast: true,
+		after: () => (asking = false)
+	}}
+>
+	<input type="hidden" name="mode" value={pending ?? ''} />
+</form>
+
+{#if ask}
+	<ConfirmSheet
+		bind:open={asking}
+		title={ask.title}
+		body={ask.body}
+		confirmLabel={ask.confirmLabel}
+		busy={saving}
+		onconfirm={() => form?.requestSubmit()}
+	/>
+{/if}
 
 <style>
 	.chosen {

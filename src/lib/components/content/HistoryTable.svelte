@@ -1,11 +1,12 @@
 <script lang="ts">
-	// The history of one document: what happened, who, when, the note they left, and a worded
+	// The history of one document: what happened (a sentence naming who), when, the note they left, and a worded
 	// "Bring this back" on every row that holds words. Used under the checklist, team news and
 	// email editors. Restoring posts to `?/restore` with the revision id; archive and bring-back
 	// rows have nothing to restore.
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { Button, Card, DataTable } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import { historySentence } from '#lib/history-words.js';
 	import { fmtStamp } from '../../../routes/(admin)/admin/format.js';
 
 	type Rev = {
@@ -21,6 +22,7 @@
 		words,
 		submit,
 		busy = false,
+		thing,
 		restorable = (r: Rev) => r.action !== 'archive' && r.action !== 'unarchive'
 	}: {
 		revisions: Rev[];
@@ -28,12 +30,15 @@
 		words: Record<string, string>;
 		submit: SubmitFunction;
 		busy?: boolean;
+		/** What the document is called ("Home page"): the sentence names it. */
+		thing?: string;
 		restorable?: (r: Rev) => boolean;
 	} = $props();
 
+	// The first column is one sentence ("Sam published Home page"): first names only, from
+	// `history-words.ts`; the page's own `words` still win for the verb.
 	const columns: Column<Rev>[] = [
-		{ key: 'what', label: 'What happened', value: (r) => words[r.action] ?? r.action },
-		{ key: 'by', label: 'Who', value: (r) => r.editedBy },
+		{ key: 'what', label: 'What happened', value: (r) => historySentence(r, { words, thing }) },
 		{ key: 'when', label: 'When', value: (r) => fmtStamp(r.editedAt) },
 		{ key: 'note', label: 'Note', value: (r) => r.note ?? '' },
 		{ key: 'act', label: 'Bring back', type: 'actions' }
