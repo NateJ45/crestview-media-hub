@@ -17,20 +17,20 @@ export function learnPage(): PageMeta {
 		blocks: [
 			pageHero(
 				'Learn the jobs',
-				"Curious what it's like in the booth? Watch one short video before you decide. Everything here is free, and none of it is homework. Watch at home, at your own pace."
+				"Curious what it's like in the booth? Watch one video before you decide. Everything here is free and optional: watch at home, whenever suits you."
 			),
 			{
 				id: 'desk',
 				type: 'deskTour',
 				title: 'Start with our own desk tour',
-				lede: 'Before any videos: the three things on the booth table, drawn simply. Tap a number to see what each one does. No sign-up, nothing to install.'
+				lede: 'Before any videos: the three things on the booth table, drawn simply. Tap a number to see what each one does.'
 			},
 			{
 				id: 'start',
 				type: 'guides',
 				variant: 'startHere',
 				title: 'Start here',
-				lede: 'One video for each Sunday job. No account, no sign-up: press play and see.',
+				lede: 'One video for each Sunday job. No account needed: press play and see.',
 				figure: '',
 				link: null
 			},
@@ -49,7 +49,7 @@ export function learnPage(): PageMeta {
 				type: 'guides',
 				variant: 'creative',
 				title: 'Photo and video',
-				lede: 'Never shot in a church before? Start here. These free lessons go deeper than we can on a Sunday. They are optional, and none of them is needed to start. Each one opens in its own tab.',
+				lede: 'Never shot in a church before? Start here. These lessons go deeper than we can on a Sunday.',
 				figure: '',
 				link: null,
 				fold: 'browse'

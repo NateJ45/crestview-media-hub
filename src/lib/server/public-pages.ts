@@ -15,7 +15,15 @@ import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { defaultPage, PAGE_INFO, PAGE_SLUGS, type PageSlug } from '#lib/content/pages/index.js';
 import { createDocument, getBySlug, publish, saveDraft, type Doc } from './documents';
-import { getMedia, isPublicReady, isVideo, mediaImage, resolveVideo } from './media';
+import {
+	getMediaMany,
+	isPublicReady,
+	isVideo,
+	mediaImage,
+	OWN_POSTER,
+	resolveVideo,
+	type Media
+} from './media';
 import { withJobWording } from './job-wording';
 import { pendingSchedules } from './page-schedule';
 
@@ -91,10 +99,42 @@ export type LoadedPage = {
 	libraryVideos: LibraryVideos;
 };
 
-async function shareImageFor(db: D1Database, ref: string | null): Promise<ShareImage | null> {
+/** Library ids a page names: pictures, clips and its share picture. */
+function pageMediaIds(meta: PageMeta): string[] {
+	const refs = [
+		...photoRefs({ ...meta, seo: { ...meta.seo, image: null } }),
+		...mediaRefs(meta),
+		...videoRefs(meta)
+	].map(({ ref }) => ref);
+	if (meta.seo.image) refs.push(meta.seo.image);
+	return [
+		...new Set(refs.filter((r) => r.startsWith('media:')).map((r) => r.slice('media:'.length)))
+	];
+}
+
+/**
+ * Everything a page names from the library, read at once: one getMediaMany for the page's ids,
+ * then one for the library pictures its videos use as posters. It was a getMedia per id, one
+ * after another, which made the home page take seconds (docs/PERFORMANCE.md).
+ */
+export async function pageMedia(db: D1Database, meta: PageMeta): Promise<Map<string, Media>> {
+	const known = await getMediaMany(db, pageMediaIds(meta));
+	const posters = [...known.values()]
+		.filter((m) => isVideo(m) && m.poster && m.poster !== OWN_POSTER && !known.has(m.poster))
+		.map((m) => m.poster!);
+	if (posters.length) for (const [id, m] of await getMediaMany(db, posters)) known.set(id, m);
+	return known;
+}
+
+async function shareImageFor(
+	db: D1Database,
+	ref: string | null,
+	known?: Map<string, Media>
+): Promise<ShareImage | null> {
 	if (!ref?.startsWith('media:')) return null;
 	try {
-		const m = await getMedia(db, ref.slice('media:'.length));
+		const id = ref.slice('media:'.length);
+		const m = known ? (known.get(id) ?? null) : ((await getMediaMany(db, [id])).get(id) ?? null);
 		if (!m || isVideo(m) || !isPublicReady(m)) return null;
 		const img = mediaImage(m);
 		return { src: img.src, width: img.width, height: img.height, alt: img.alt };
@@ -111,7 +151,11 @@ async function shareImageFor(db: D1Database, ref: string | null): Promise<ShareI
  * library but not ready maps to null (a panel), and only when the library has no row for it
  * or cannot be read does its static copy show.
  */
-export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<LibraryPhotos> {
+export async function libraryPhotosFor(
+	db: D1Database,
+	meta: PageMeta,
+	known?: Map<string, Media>
+): Promise<LibraryPhotos> {
 	const ids = [
 		...new Set(
 			[...photoRefs({ ...meta, seo: { ...meta.seo, image: null } }), ...mediaRefs(meta)].map(
@@ -120,9 +164,15 @@ export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<
 		)
 	];
 	const out: LibraryPhotos = {};
+	let lib: Map<string, Media>;
+	try {
+		lib = known ?? (await getMediaMany(db, ids));
+	} catch {
+		return out; // the library cannot be read: built-in photos show their static copies
+	}
 	for (const id of ids) {
 		try {
-			const m = await getMedia(db, id);
+			const m = lib.get(id) ?? null;
 			if (isBuiltInPhoto(id)) {
 				if (!m) continue;
 				if (isVideo(m) || !isPublicReady(m)) {
@@ -156,15 +206,46 @@ export async function libraryPhotosFor(db: D1Database, meta: PageMeta): Promise<
  * Every library video the blocks name, through the library's resolveVideo (public ready, a
  * real video, never throws). A ref that resolves to null is left out: the hero plays its stills.
  */
-export async function libraryVideosFor(db: D1Database, meta: PageMeta): Promise<LibraryVideos> {
+export async function libraryVideosFor(
+	db: D1Database,
+	meta: PageMeta,
+	known?: Map<string, Media>
+): Promise<LibraryVideos> {
 	// A moments item may be a video as well as a photo: a photo ref resolves to null here.
 	const refs = [...new Set([...videoRefs(meta), ...mediaRefs(meta)].map(({ ref }) => ref))];
 	const out: LibraryVideos = {};
+	let lib = known;
+	if (!lib) {
+		try {
+			lib = await pageMedia(db, meta);
+		} catch {
+			return out; // resolveVideo never throws either: the hero plays its stills
+		}
+	}
 	for (const ref of refs) {
-		const v = await resolveVideo(db, ref);
+		const v = await resolveVideo(db, ref, lib);
 		if (v) out[ref.slice('media:'.length)] = v;
 	}
 	return out;
+}
+
+/** The page's share picture, pictures and clips from one library read. */
+async function libraryFor(
+	db: D1Database,
+	meta: PageMeta
+): Promise<Pick<LoadedPage, 'shareImage' | 'libraryPhotos' | 'libraryVideos'>> {
+	let known: Map<string, Media> | undefined;
+	try {
+		known = await pageMedia(db, meta);
+	} catch {
+		known = undefined; // each part reads and falls back on its own, as before
+	}
+	const [shareImage, libraryPhotos, libraryVideos] = await Promise.all([
+		shareImageFor(db, meta.seo.image, known),
+		libraryPhotosFor(db, meta, known),
+		libraryVideosFor(db, meta, known)
+	]);
+	return { shareImage, libraryPhotos, libraryVideos };
 }
 
 export async function loadPage(db: D1Database | undefined, slug: PageSlug): Promise<LoadedPage> {
@@ -182,12 +263,7 @@ export async function loadPage(db: D1Database | undefined, slug: PageSlug): Prom
 		const base = fallback();
 		try {
 			base.meta = await withJobWording(db!, base.meta);
-			const [shareImage, libraryPhotos, libraryVideos] = await Promise.all([
-				shareImageFor(db!, base.meta.seo.image),
-				libraryPhotosFor(db!, base.meta),
-				libraryVideosFor(db!, base.meta)
-			]);
-			return { ...base, shareImage, libraryPhotos, libraryVideos };
+			return { ...base, ...(await libraryFor(db!, base.meta)) };
 		} catch {
 			return base;
 		}
@@ -203,12 +279,7 @@ export async function loadPage(db: D1Database | undefined, slug: PageSlug): Prom
 		}
 		// A published job document beats the job text inside the page's blocks (job-wording.ts).
 		const meta = await withJobWording(db, checked.meta);
-		const [shareImage, libraryPhotos, libraryVideos] = await Promise.all([
-			shareImageFor(db, meta.seo.image),
-			libraryPhotosFor(db, meta),
-			libraryVideosFor(db, meta)
-		]);
-		return { meta, source: 'document', shareImage, libraryPhotos, libraryVideos };
+		return { meta, source: 'document', ...(await libraryFor(db, meta)) };
 	} catch (e) {
 		console.error(`public page "${slug}": could not read the stored copy`, e);
 		return fallback();
@@ -232,9 +303,7 @@ export async function loadWorkingPage(
 	return {
 		meta,
 		source: 'document',
-		shareImage: await shareImageFor(db, meta.seo.image),
-		libraryPhotos: await libraryPhotosFor(db, meta),
-		libraryVideos: await libraryVideosFor(db, meta),
+		...(await libraryFor(db, meta)),
 		saved: true
 	};
 }

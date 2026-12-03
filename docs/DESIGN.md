@@ -65,7 +65,7 @@ Nobody gets a lesser version:
 | ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
 | `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
 | `--bg`                  | #f7f6f3                   | #0c0e12                   | Public pages (inside `.app` it is remapped to `--page`)     |
-| `--page`                | #efece6                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
+| `--page`                | #f2f1ee                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
 | `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
 | `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
 | `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
@@ -232,8 +232,8 @@ The signed-in areas (`/my`, `/admin`, `/worship`, `/wiki`) are layered so a card
 a panel, not as white on white. One token pass, applied in `ui/Card` and every component that
 already used `--e-1`; no page sets its own shadow.
 
-- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #efece6 against the card
-  `--sf` #ffffff (8 points of lightness, same warm hue). Dark and the booth dim already had the
+- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #f2f1ee against the card
+  `--sf` #ffffff (one flat step, same warm hue; the card's `--edge` hairline does the rest). Dark and the booth dim already had the
   step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
 - **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
   shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
@@ -266,14 +266,14 @@ already used `--e-1`; no page sets its own shadow.
   dark; `--ink3` 5.0:1 light (pink), 4.5:1 dark (cyan); links 8.9:1 light, 5.8:1 dark. Body glow:
   `--ink3` 6.9:1 light, 6.2:1 dark; links 12.2 and 7.9. At the band's right end the `--sf2` figures
   hold: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light, 8.7 dark.
-- **Page and card surface (2026-12-03).** The page panel (`AppShell`) paints `--page-art` over
-  `--page`, four layers from the top: film grain (`--page-grain`, a 160px tile of SVG fractal noise,
-  dark specks at 9% in light, light specks at 7% in dark), a fine dot graticule (`--acc` at 13%, 18px
-  pitch, the console's monitor grid), a wide soft light of `--a-indigo` at 10% from the top right
-  corner, and a wash of `--acc` at 12% that fades out over the first 30rem. Cards paint
-  `--card-sheen`, `--sf` that settles 7% toward the page at its foot. All but the grain are mixed from
-  theme tokens; the grain has a light and a dark tile. Page titles sit over the texture, which is
-  too faint to move their contrast. Public pages keep plain `--bg`.
+- **Page and card surface (flattened 2026-12-03).** The page panel (`AppShell`) is plain `--page`
+  and cards are plain `--sf` (`--card-sheen` is now a flat fill, kept as a token so the headed
+  card's hue glow can layer over it). The same-day texture (film grain, dot grid, an indigo light top
+  right and an `--acc` wash down the first screen) was removed: the wash read as a dark shadow under
+  the top rail and the layers greyed the whole panel. Linear, Airtable and Shopify all keep one flat
+  page colour behind data, white cards with a hairline, and the header split by a 1px line (a shadow
+  only once scrolled, which the rail already does). **Don't** put a wash, gradient, noise or pattern
+  behind signed-in pages. Public pages keep plain `--bg`.
 - **No faceplate.** The hatched header lines (`--plate`) were removed on 2026-12-01: on pages of eight
   cards they read as texture for its own sake (UI audit). No image, noise, blur or glow on a band;
   texture belongs to the page, not the cards.
@@ -1170,7 +1170,9 @@ and it never goes left of the panel. Pages without a measure keep the text filli
 beside the aside. Guides do the same inside their column, so a guide reads tree left, text
 centred on the screen where there is room, aside right. A block that only makes sense
 beside the page takes `class="pa-beside-only"`; the same action in the page header takes
-`pa-folded-only` (so an action is on screen once, never twice). An aside with nothing left while
+`pa-folded-only` (so an action is on screen once, never twice). When shown, a beside-only
+block is `display: revert` (plain block), so its own grid or flex gap does not apply: space its
+children with margins (This Sunday's `.blk.pa-beside-only`). An aside with nothing left while
 folded drops its landmark. At most three cards in one aside (2026-12-01): actions share one card, and a share link is a button that opens the share `Sheet`, never a raw URL. Cards never shrink to fit (`.in > *` is `flex: 0 0 auto`): when the aside is taller than the window the column scrolls as a whole, so no card clips its own content. Words and numbers come from `src/lib/page-aside.ts` (contents from
 the parsed headings, path needs, checklist ring, lesson progress), tested in `page-aside.spec.ts`.
 Used on: guides (actions, "On this page" once the tree has stopped listing it, "Did this guide
@@ -1437,8 +1439,8 @@ parts listed as "Filled in for each person, always there". Both use the content 
 `/my/team` fills the width: `repeat(auto-fit, minmax(min(100%, 250px), 1fr))` with equal-height
 cards. A card is one link: 56px avatar, name, role badges (`info`), job chips and the
 "what I do" line. A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and
-"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. The toolbar is the same one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, Coordinators, a job);
-cards glide with `listFlip`.
+"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. The toolbar is the same one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, AV leaders, a job);
+cards glide with `listFlip`. The list is grouped by team (2026-12-03): a `SectionHeader` per team that has anyone shown ("AV team", "Creative team", "Worship team", "Youth social team", each with a count), the team's leads first, then by name; someone on two teams shows in both. A Setup coordinator's role word is "AV leader".
 
 The profile panel is `ui/Sheet side="right"`: a bottom sheet on phones, a side panel from 1024px,
 open state in the address (`?who=`). Order: 96px avatar with roles, jobs, what I do,
@@ -1869,7 +1871,7 @@ Variant `line` of the open-roles block is a centred lead-in to the closing panel
 
 ##### Learn and Watch, elevated (2026-11-30)
 
-- **Start-here videos** (`GuidesStartHere`, `GuideCard`): `--r-xl` 16:10 thumbnails with a play mark and the length over them, the job as a coloured dot and a word, the title in `.pub-title`, a quiet line and what it needs. Four across from 1024px, two from 768px, a snap swipe row with Previous and Next (44px) and a count on phones. Every guide card (by job, general) shares the look. No fixed-height card boxes.
+- **Start-here videos** (`GuidesStartHere`, `GuideCard`): `--r-xl` 16:10 thumbnails with a play mark and the length over them, the job as a coloured dot and a word, the title in `.pub-title`, a quiet line and what it is (`guideNote`: the kind, plus an account only when one is needed; the length is on the picture and said to screen readers in the line, 2026-12-03). Four across from 1024px, two from 768px, a snap swipe row with Previous and Next (44px) and a count on phones. Every guide card (by job, general) shares the look. No fixed-height card boxes.
 - **Folded rows** (`FoldRow`): 56px minimum, `.pub-title` summary, the plus turns to a cross when open, a soft `--pub-tint` rounded background when open, 1px `--pub-rule` between rows; same look as the Questions rows.
 - **Watch** (`VideoBlock`): the player or the next-service stage in a `--r-xl` 16:9 frame up to 80rem on the stage colour, stage title at `--pub-display-2`; the live status lamp and behaviour are untouched.
 - Reduced motion: no scale, rise or rotation. Pattern: Butter (https://www.details.so/inspo/butter-e4fb2f), big rounded cards with a quiet title and one line under the media.
