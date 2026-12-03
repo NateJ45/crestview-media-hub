@@ -149,12 +149,13 @@
 		font-size: var(--t-sm);
 		font-weight: 600;
 	}
+	/* auto-fit: a shelf with three courses fills a wide screen instead of leaving a blank band. */
 	.courses {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 		gap: var(--gutter);
 	}
 	.lists {
