@@ -385,9 +385,10 @@ export interface MyAwayItem {
 	waiting: boolean;
 }
 
-const shortDay = (iso: string) =>
+/** "Sun, Dec 13" for a single day; "Jul 1" for the ends of a stretch (the weekday is noise there). */
+const shortDay = (iso: string, weekday = true) =>
 	new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', {
-		weekday: 'short',
+		...(weekday ? { weekday: 'short' } : {}),
 		day: 'numeric',
 		month: 'short',
 		timeZone: 'UTC'
@@ -399,7 +400,9 @@ export function myAwayItems(rows: AwayRow[]): MyAwayItem[] {
 		.filter((r) => !isWish(r))
 		.map((r) => {
 			const span =
-				r.from === r.to ? shortDay(r.from!) : `${shortDay(r.from!)} to ${shortDay(r.to!)}`;
+				r.from === r.to
+					? shortDay(r.from!)
+					: `${shortDay(r.from!, false)} to ${shortDay(r.to!, false)}`;
 			return {
 				id: r.id,
 				what: r.kind === 'nth' ? `${WEEK_WORDS[(r.week ?? 1) - 1]} Sundays, ${span}` : span,
