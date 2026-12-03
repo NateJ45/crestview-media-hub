@@ -1,10 +1,10 @@
 <script lang="ts">
 	// One free guide, linked out (never re-hosted). The whole card is the link: a big picture with
 	// the length and a play mark over it, then the job as a coloured dot and a word, the title,
-	// a line, and what it needs (kind, free, account) in words.
+	// a line, and what it is (kind, plus an account only when one is needed) in words.
 	import Icon from '#lib/components/Icon.svelte';
 	import { jobs } from '#lib/content/hub.js';
-	import { guideLength, guideMeta, guideThumb, type Guide } from '#lib/content/learn.js';
+	import { guideLength, guideNote, guideThumb, type Guide } from '#lib/content/learn.js';
 
 	let {
 		guide,
@@ -45,7 +45,10 @@
 	</h3>
 	<p class="blurb">{guide.blurb}</p>
 	<p class="meta">
-		<span>{guideMeta(guide)}</span>
+		<!-- The length is on the picture (hidden from screen readers), so it is said here only to them. -->
+		<span>
+			{guideNote(guide)}{#if length}<span class="visually-hidden"> · {length}</span>{/if}
+		</span>
 		<span class="out" aria-hidden="true"><Icon name="external" size={18} /></span>
 	</p>
 </a>

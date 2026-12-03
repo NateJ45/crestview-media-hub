@@ -65,7 +65,7 @@ Nobody gets a lesser version:
 | ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
 | `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
 | `--bg`                  | #f7f6f3                   | #0c0e12                   | Public pages (inside `.app` it is remapped to `--page`)     |
-| `--page`                | #efece6                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
+| `--page`                | #f2f1ee                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
 | `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
 | `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
 | `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
@@ -147,11 +147,21 @@ Light, Dark or System (the default: follow the device), as the `data-theme` attr
 
 ### Text size
 
-"Standard" (the default) or "Large" (the first-version sizes): `data-text="large"` on `<html>`,
-working exactly like the theme (the `text` cookie, only `large` counts, `%text.attr%`,
+"Compact", "Standard" (the default) or "Large" (the first-version sizes): `data-text="compact"`
+or `data-text="large"` on `<html>`, working exactly like the theme (the `text` cookie, only
+`compact` and `large` count, `%text.attr%`,
 `src/lib/text-size.ts`, synced on load for prerendered pages). `TextSizeChoice.svelte` sits beside
-`ThemeChoice` and posts to `/text` without JavaScript. `:root[data-text='large']` overrides only
-the density tokens below (type, heights, rows, padding, bar sizes), never colour.
+`ThemeChoice` and posts to `/text` without JavaScript. `:root[data-text='large']` and
+`:root[data-text='compact']` override only the density tokens below (type, heights, rows, padding,
+bar sizes), never colour.
+
+**Compact** (2026-12-03) is opt in, for people with good eyesight who want as much as possible on a
+24" 1080p screen without scrolling: 14px body, 13px secondary, 12px meta, 32px controls, 36px
+table rows, 40px list rows, a 216px sidebar and tighter gutters and card padding. It is the one
+place text goes below 13px, and only because the person chose it. Touch screens keep the 44px
+floor (the heights change only when the pointer is not coarse) and public display type is left
+alone. The palette also offers "Compact text". Design for Standard; Compact must simply keep
+working, so read the tokens, never hard-code a size.
 
 ### Type
 
@@ -159,22 +169,22 @@ Figtree (variable, 400 to 700) for everything you read and press, including page
 /my, /admin, /wiki (700). Public pages set everything in Figtree too (headlines 500 to 600, tight tracking); Newsreader is kept only for real quotations there (volunteer quotes, the verse). All
 sizes are rem, so browser font settings still scale.
 
-| Token         | Standard   | Large      | Use                                   |
-| ------------- | ---------- | ---------- | ------------------------------------- |
-| `--t-display` | 36 to 56px | 38 to 56px | Public story hero only                |
-| `--t-2xl`     | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
-| `--t-xl`      | 26px       | 30px       | Big numbers in hero cards             |
-| `--t-lg`      | 20px       | 24px       | Section and card titles               |
-| `--t-md`      | 18px       | 20px       | Ledes, card titles on wide screens    |
-| `--t-base`    | 16px       | 18px       | Body and controls                     |
-| `--t-sm`      | 14px       | 16px       | Secondary text, labels, hints         |
-| `--t-xs`      | 13px       | 14px       | Table meta, chips, timestamps only    |
-| `--tab-label` | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
+| Token         | Compact    | Standard   | Large      | Use                                   |
+| ------------- | ---------- | ---------- | ---------- | ------------------------------------- |
+| `--t-display` | 36 to 56px | 36 to 56px | 38 to 56px | Public story hero only                |
+| `--t-2xl`     | 22 to 26px | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
+| `--t-xl`      | 22px       | 26px       | 30px       | Big numbers in hero cards             |
+| `--t-lg`      | 18px       | 20px       | 24px       | Section and card titles               |
+| `--t-md`      | 16px       | 18px       | 20px       | Ledes, card titles on wide screens    |
+| `--t-base`    | 14px       | 16px       | 18px       | Body and controls                     |
+| `--t-sm`      | 13px       | 14px       | 16px       | Secondary text, labels, hints         |
+| `--t-xs`      | 12px       | 13px       | 14px       | Table meta, chips, timestamps only    |
+| `--tab-label` | 12px       | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
 
 Hierarchy is weight and colour, one clear step each: page title 700 `--ink` at `--t-2xl`; card
 and form-group titles and labels 650; body 400 `--ink` at `--t-base`; meta (dates, counts, status
 lines, hints) 400 to 500 `--ink3` at `--t-sm` or `--t-xs`. Line height `--lh-body` 1.45 (1.5
-Large), `--lh-head` 1.2. Tabular numerals everywhere.
+Large, 1.4 Compact), `--lh-head` 1.2. Tabular numerals everywhere.
 
 ### Spacing, radius, elevation, density
 
@@ -182,10 +192,12 @@ Large), `--lh-head` 1.2. Tabular numerals everywhere.
   headed card's header is 52px tall). `--gutter` (`clamp(12px, 1.25vw, 20px)`) is the one gap
   around the page inside the panel, between cards and grid rows. No page max width.
 - **Controls** (`--btn-h-sm` 32, `--btn-h` 40, `--btn-h-lg` 44, `--input-h` 40, `--icon-btn` 32):
-  32 to 40px with a mouse; under `@media (pointer: coarse)` at least `--tap` (44px); Large 52, 56, 56.
-- **Rows:** `DataTable` `--row-table` 44px (52 on touch, 56 Large), `ListRow` `--row-list` 48px
-  (56 Large), sidebar `--side-row` 36px (44 touch, 48 Large), `--side-w` 240px (272 Large),
-  `--top-h` 64px (76 Large), phone tab bar 56px.
+  32 to 40px with a mouse; under `@media (pointer: coarse)` at least `--tap` (44px); Large 52, 56, 56;
+  Compact 28, 32, 36 with a mouse (touch keeps 44).
+- **Rows:** `DataTable` `--row-table` 44px (52 on touch, 56 Large, 36 Compact), `ListRow`
+  `--row-list` 48px (56 Large, 40 Compact), sidebar `--side-row` 36px (44 touch, 48 Large, 30
+  Compact), `--side-w` 240px (272 Large, 216 Compact), `--top-h` 64px (76 Large, 56 Compact),
+  phone tab bar 56px.
 - Radius: `--r-sm` 10 (inputs; `--r-md` is the same, kept for old pages), `--r-btn` 12, `--r-lg` 14
   (cards), `--r-panel` 16 (the page panel), `--r-xl` 28 (hero media), `--r-pill` (badges, chips).
 - Dark mode steps: navy chrome around neutral cool greys: page `--bg`, card `--sf`, inset `--sf2`
@@ -220,8 +232,8 @@ The signed-in areas (`/my`, `/admin`, `/worship`, `/wiki`) are layered so a card
 a panel, not as white on white. One token pass, applied in `ui/Card` and every component that
 already used `--e-1`; no page sets its own shadow.
 
-- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #efece6 against the card
-  `--sf` #ffffff (8 points of lightness, same warm hue). Dark and the booth dim already had the
+- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #f2f1ee against the card
+  `--sf` #ffffff (one flat step, same warm hue; the card's `--edge` hairline does the rest). Dark and the booth dim already had the
   step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
 - **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
   shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
@@ -254,14 +266,14 @@ already used `--e-1`; no page sets its own shadow.
   dark; `--ink3` 5.0:1 light (pink), 4.5:1 dark (cyan); links 8.9:1 light, 5.8:1 dark. Body glow:
   `--ink3` 6.9:1 light, 6.2:1 dark; links 12.2 and 7.9. At the band's right end the `--sf2` figures
   hold: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light, 8.7 dark.
-- **Page and card surface (2026-12-03).** The page panel (`AppShell`) paints `--page-art` over
-  `--page`, four layers from the top: film grain (`--page-grain`, a 160px tile of SVG fractal noise,
-  dark specks at 9% in light, light specks at 7% in dark), a fine dot graticule (`--acc` at 13%, 18px
-  pitch, the console's monitor grid), a wide soft light of `--a-indigo` at 10% from the top right
-  corner, and a wash of `--acc` at 12% that fades out over the first 30rem. Cards paint
-  `--card-sheen`, `--sf` that settles 7% toward the page at its foot. All but the grain are mixed from
-  theme tokens; the grain has a light and a dark tile. Page titles sit over the texture, which is
-  too faint to move their contrast. Public pages keep plain `--bg`.
+- **Page and card surface (flattened 2026-12-03).** The page panel (`AppShell`) is plain `--page`
+  and cards are plain `--sf` (`--card-sheen` is now a flat fill, kept as a token so the headed
+  card's hue glow can layer over it). The same-day texture (film grain, dot grid, an indigo light top
+  right and an `--acc` wash down the first screen) was removed: the wash read as a dark shadow under
+  the top rail and the layers greyed the whole panel. Linear, Airtable and Shopify all keep one flat
+  page colour behind data, white cards with a hairline, and the header split by a 1px line (a shadow
+  only once scrolled, which the rail already does). **Don't** put a wash, gradient, noise or pattern
+  behind signed-in pages. Public pages keep plain `--bg`.
 - **No faceplate.** The hatched header lines (`--plate`) were removed on 2026-12-01: on pages of eight
   cards they read as texture for its own sake (UI audit). No image, noise, blur or glow on a band;
   texture belongs to the page, not the cards.
@@ -534,7 +546,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   public as the one "more info" page: it only links to free outside lessons, and someone curious
   should be able to watch one before giving a name.
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
-  Right: "Try a Sunday" (from 480px; hidden on `/try` and on home, where the hero and the Dock's Join carry it) and, always, **"Team sign in"** to
+  Right: "Try a Sunday" (from 480px; hidden on `/try`, on home, where the hero and the Dock's Join carry it, and on `/creative`, whose hero carries it) and, always, **"Team sign in"** to
   `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width.
   It never hides on scroll and nothing replaces it. From 30 minutes before a service until it
   ends, `StatusLamp` to `/watch` joins the corner (`watchPill`); under 480px it sits under the
@@ -1178,7 +1190,9 @@ and it never goes left of the panel. Pages without a measure keep the text filli
 beside the aside. Guides do the same inside their column, so a guide reads tree left, text
 centred on the screen where there is room, aside right. A block that only makes sense
 beside the page takes `class="pa-beside-only"`; the same action in the page header takes
-`pa-folded-only` (so an action is on screen once, never twice). An aside with nothing left while
+`pa-folded-only` (so an action is on screen once, never twice). When shown, a beside-only
+block is `display: revert` (plain block), so its own grid or flex gap does not apply: space its
+children with margins (This Sunday's `.blk.pa-beside-only`). An aside with nothing left while
 folded drops its landmark. At most three cards in one aside (2026-12-01): actions share one card, and a share link is a button that opens the share `Sheet`, never a raw URL. Cards never shrink to fit (`.in > *` is `flex: 0 0 auto`): when the aside is taller than the window the column scrolls as a whole, so no card clips its own content. Words and numbers come from `src/lib/page-aside.ts` (contents from
 the parsed headings, path needs, checklist ring, lesson progress), tested in `page-aside.spec.ts`.
 Used on: guides (actions, "On this page" once the tree has stopped listing it, "Did this guide
@@ -1228,6 +1242,7 @@ a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's su
 **The pieces** (`src/lib/console.ts` is the pure maths, tested in `console.spec.ts`):
 
 - **Bridge view (`/my/this-sunday`).** One `ServiceBoard` per service (a header bar with time, room and a "said I'll be there" gauge, then `CueTile` stations of equal height), a slim `RunTimeline compact` strip, one inspector (your part, also this week, the worship documents) and a "Schedule of service" strip. Detail: "Cue grid and station tiles". The usual-order page marks no "current item": its data has no times, and we never invent one. **Special services** (2026-12-03, `#lib/special-day.ts`): when every row that day is special, a "Special service" line (with the weekday when it is not a Sunday) sits over the boards, the heading names the day ("Saturday's team"), the boards keep their own size (`.boards.compact`, up to 26rem each, never stretched to the window), the time line hides when the note already carries a time, and off a Sunday the Schedule strip is left out and the inspector labels the order and documents with the Sunday they belong to ("For Sunday, December 6").
+- **A special service first (2026-12-03).** When every service on the next day is special (a Saturday concert) and a usual Sunday follows within a week (`regularDayAfter`), the special-service line on `/my/this-sunday` carries one large primary button, "Go to Sunday's team, <date>" (full width under 640px), to `/my/this-sunday?day=sunday`. That view shows the Sunday and a quiet "A special service comes first" line with a link back.
 - **Lamp.** A small shape, a word and, where it has one, a number. States: Confirmed (`--ok`), Needed
   (`--warn`, amber), Not yet (neutral ring: a blank answer is not a no, never red). Red and green stay
   with `StatusLamp` and the service clock. Only a live thing pulses, once every `--lamp-pulse` (2.4s)
@@ -1444,8 +1459,8 @@ parts listed as "Filled in for each person, always there". Both use the content 
 `/my/team` fills the width: `repeat(auto-fit, minmax(min(100%, 250px), 1fr))` with equal-height
 cards. A card is one link: 56px avatar, name, role badges (`info`), job chips and the
 "what I do" line. A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and
-"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. The toolbar is the same one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, Coordinators, a job);
-cards glide with `listFlip`.
+"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. The toolbar is the same one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, AV leaders, a job);
+cards glide with `listFlip`. The list is grouped by team (2026-12-03): a `SectionHeader` per team that has anyone shown ("AV team", "Creative team", "Worship team", "Youth social team", each with a count), the team's leads first, then by name; someone on two teams shows in both. A Setup coordinator's role word is "AV leader".
 
 The profile panel is `ui/Sheet side="right"`: a bottom sheet on phones, a side panel from 1024px,
 open state in the address (`?who=`). Order: 96px avatar with roles, jobs, what I do,
@@ -1453,7 +1468,7 @@ about, fun fact, "Get in touch" (large tap-to-email and tap-to-call rows, only f
 fields, else one plain sentence), then the coordinator hide buttons under a hairline. Words are
 plain text (`white-space: pre-line` for the bio), never linked.
 
-**Church staff** (2026-12-03, `profile/StaffList`) sits under the team, after any empty state: a `SectionHeader` ("Church staff" with a count and a one-line lede), then a grid of plain cells (`repeat(auto-fill, minmax(min(100%, 18rem), 1fr))`, `--sf` on `--ln`, `--r-lg`): each with a 56px `Avatar` on the left (the person's photo from `/staff-photo`, else their initial on a tint; the cell is a flex row and the text column can shrink, so 320px and Large text wrap rather than scroll), then name in bold, job title at `--t-sm` `--ink2`, and a tap-to-email line (mail icon plus the address, `--acc`, `--btn-h` tall, `--tap` under `pointer: coarse`, long addresses wrap). No chips, badges or profile sheet: staff are not team members. The editor has a "Photos" block under the list (`profile/StaffPhotos`: Add, Replace or Remove photo per person, with the avatar crop). It follows the name box (name or title), hides under a job or Coordinators filter and when nothing matches, and rises in and out with `rise`. The editor's preview (`/admin/content/staff`) draws the same component.
+**Church staff** (2026-12-03, `profile/StaffList`) sits under the team, after any empty state: a `SectionHeader` ("Church staff" with a count and a one-line lede), then a grid of plain cells (`repeat(auto-fill, minmax(min(100%, 18rem), 1fr))`, `--sf` on `--ln`, `--r-lg`): each with a 56px `Avatar` on the left (the person's photo from `/staff-photo`, else their initial on a tint; the cell is a two-column grid and the text column can shrink, so 320px and Large text wrap rather than scroll), then name in bold and job title at `--t-sm` `--ink2`, and across the full card width below them a tap-to-email line (mail icon plus the address, `--acc`, `--btn-h` tall, `--tap` under `pointer: coarse`, the address stays on one line and ends in an ellipsis only if the card is too narrow, with the full address as its tooltip). No chips, badges or profile sheet: staff are not team members. The editor has a "Photos" block under the list (`profile/StaffPhotos`: Add, Replace or Remove photo per person, with the avatar crop). It follows the name box (name or title), hides under a job or Coordinators filter and when nothing matches, and rises in and out with `rise`. The editor's preview (`/admin/content/staff`) draws the same component.
 
 `ui/Avatar` draws a photo, an emblem (`ui/Emblem`, original shapes) or the initial, on `--accbg`
 or a job colour (sizes 32, 40, 56 and 96; `face` overrides the lookup). Never use it, or a member's picture, on a public page. My details puts the three
@@ -1647,7 +1662,7 @@ The inner pages share one look, built in the renderers so the published `documen
 - **Phone (under 1024px)**: a scroll-snap row, tiles `min(78vw, 340px)` at 4/5, the next tile peeking past the gutter, caption under the tile, "3 / 7" count and Previous and Next buttons at 44px (WCAG 2.5.7, so no swipe-only). **From 1024px**: a 12-column mosaic (`clamp(150px, 13vw, 200px)` rows, 8px gap): the lead 6x2, others 3x1, `wide` 6x1, `tall` 3x2, captions at `--t-xs` under each tile; hover and focus lift the picture 1.02 in 200ms.
 - **Bigger view**: a native `<dialog>` opened with `showModal` (focus held inside, Escape closes, focus goes back to the tile that opened it). Close, Previous and Next are 44px buttons with `aria-label`; arrow keys, Home, End and a sideways swipe move between pictures (wrapping); a counter and the caption sit under the picture, and from 1024px a 64px thumbnail strip. It opens with a 200ms fade and 8px rise. Reduced motion: no reveal, no lift, no transition.
 - **`steps` variant `faq`** (`parts/StepsFaq.svelte`): ruled native `<details>` rows, heading left and rows right from 1024px, 200ms open where `::details-content` can animate and instant otherwise. `steps` also has an optional `title` (heading for `facts` and `faq`). **`guides` variant `creative`** (`parts/GuidesCreative.svelte`): the free photo and video lessons from `creativeGuides` in `learn.ts` as grouped plain links (links only, own tab), landing at `/learn#creative`.
-- **`/creative`** (`src/lib/content/pages/creative.ts`, slug `creative`): photo hero (`media:creative-hero-kickball`, no This Sunday card, white corners as on home), the gallery second (it leads with pictures), the two creative job cards, one `process` of five steps (`#how`, round 2: it replaced "Where your work ends up" and "How it works"), the FAQ (which now holds "What would I do?", "Who is it for?" and the under-18 answer) and the same `tryForm` `closing` form as home (round 2; it replaced the join band). The old intro card and "Who it's for" panel are gone (2026-11-30). It is listed in the Menu (`morePages`). Its job cards open "Try a Sunday" with that job picked. The pictures are library-only (`media:creative-*`, imported with `scripts/creative-media-import.mjs`, README "Media library"): until they are in the library every slot draws its panel. Home links to it from the jobs section.
+- **`/creative`** (`src/lib/content/pages/creative.ts`, slug `creative`): photo hero (`media:creative-hero-kickball`, no This Sunday card, white corners as on home), the gallery second (it leads with pictures), the two creative job cards, one `process` of five steps (`#how`, round 2: it replaced "Where your work ends up" and "How it works"), the FAQ ("Who is it for?", one camera answer, the under-18 answer; each fact said once: time in "How much time is it?", approval in step 03; trimmed 2026-12-03) and the same `tryForm` `closing` form as home (round 2; it replaced the join band). The old intro card and "Who it's for" panel are gone (2026-11-30). It is listed in the Menu (`morePages`). Its job cards open "Try a Sunday" with that job picked. The pictures are library-only (`media:creative-*`, imported with `scripts/creative-media-import.mjs`, README "Media library"): until they are in the library every slot draws its panel. Home links to it from the jobs section.
 - **Design picks** (patterns only, 2026-11-23): Studio375 and Gravelle du Parc (hero), Photoyoshi, Meech213, Camille Mormal, Ottografie (rows, mosaic, lightbox), GKC Architecture (FAQ), Made Good Designs image viewer and nonprofit mobile page, Airbnb iOS photo tour (Mobbin, browse only).
 
 ### Showcase blocks (moments, manifesto, guides fly)
@@ -1876,7 +1891,7 @@ Variant `line` of the open-roles block is a centred lead-in to the closing panel
 
 ##### Learn and Watch, elevated (2026-11-30)
 
-- **Start-here videos** (`GuidesStartHere`, `GuideCard`): `--r-xl` 16:10 thumbnails with a play mark and the length over them, the job as a coloured dot and a word, the title in `.pub-title`, a quiet line and what it needs. Four across from 1024px, two from 768px, a snap swipe row with Previous and Next (44px) and a count on phones. Every guide card (by job, general) shares the look. No fixed-height card boxes.
+- **Start-here videos** (`GuidesStartHere`, `GuideCard`): `--r-xl` 16:10 thumbnails with a play mark and the length over them, the job as a coloured dot and a word, the title in `.pub-title`, a quiet line and what it is (`guideNote`: the kind, plus an account only when one is needed; the length is on the picture and said to screen readers in the line, 2026-12-03). Four across from 1024px, two from 768px, a snap swipe row with Previous and Next (44px) and a count on phones. Every guide card (by job, general) shares the look. No fixed-height card boxes.
 - **Folded rows** (`FoldRow`): 56px minimum, `.pub-title` summary, the plus turns to a cross when open, a soft `--pub-tint` rounded background when open, 1px `--pub-rule` between rows; same look as the Questions rows.
 - **Watch** (`VideoBlock`): the player or the next-service stage in a `--r-xl` 16:9 frame up to 80rem on the stage colour, stage title at `--pub-display-2`; the live status lamp and behaviour are untouched.
 - Reduced motion: no scale, rise or rotation. Pattern: Butter (https://www.details.so/inspo/butter-e4fb2f), big rounded cards with a quiet title and one line under the media.
@@ -1970,6 +1985,10 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
   stored (`page_schedule`, one per page) and the 5-minute `/api/pull` runs `runDuePageSchedules`
   (re-checks content and capabilities). Public requests never write.
 - **History**: who, when, note, action, with Restore (working copy only; publishing stays a separate step; off while there are unsaved changes).
+
+### Privacy page (`/privacy`, 2026-12-03)
+
+A plain reading page on the paper colour: the heading at `--pub-display-2`, "Last changed <date>" in `--pub-quiet`, then the words (`PrivacyBody`: `h2`, paragraphs and lists) at a 40rem measure. Spacing is the `--pub-*` scale only: `--topline-h` plus `--pub-section-tight` above, `--pub-gutter` at the sides, `--pub-stack-2` between the header and the words and before each `h2`, `--pub-stack-1` between paragraphs, and at least `--dock-clear` below. Body text is `--t-base`, so Large text grows it. `/privacy` and the editor preview both draw `site/PrivacyArticle` (the preview `inset`: no page padding, no date). The footer adds a third link, "Privacy", and the sign-in page a line under its notes, both only while the page is published (`page.data.privacyLive`); until then nothing links to it and `/privacy` is a 404. README "Content" has the rules.
 
 ## One header, one chip, one card header (2026-11-29)
 

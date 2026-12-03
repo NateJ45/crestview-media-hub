@@ -122,6 +122,8 @@ export const CAPABILITIES = {
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	/** Publish the home page (the front door): admins only. */
 	'pages.publish.home': ['admin'],
+	/** Publish or take down the privacy page (/privacy): admins only, once the church has said yes. */
+	'privacy.publish': ['admin'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],
@@ -366,7 +368,7 @@ const LABEL_ORDER: readonly TeamRole[] = [
 /** The words shown beside someone's name for their roles (an old grant reads as its team role). */
 export function roleLabel(roles: readonly AnyRole[]): string {
 	if (roles.includes('admin')) return 'Admin';
-	if (roles.includes('coordinator')) return 'Coordinator';
+	if (roles.includes('coordinator')) return 'AV leader';
 	if (roles.includes('editor')) return 'Editor';
 	if (roles.includes('viewer')) return 'Church staff';
 	const teams = new Set<TeamRole>();

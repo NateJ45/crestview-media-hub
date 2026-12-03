@@ -201,7 +201,7 @@ describe('contact sharing is locked', () => {
 		await db.prepare(`UPDATE profiles SET show_email = 1, show_phone = 1`).run();
 		expect(await jordan()).toMatchObject({ email: '', phone: '' });
 		// Name and bio still show, as the owner decided.
-		expect((await jordan()).name).toBe('Jordan');
+		expect((await jordan()).name).toBe('Jordan Example');
 	});
 
 	it('opens with a recorded agreement, and shuts again when it is taken back', async () => {

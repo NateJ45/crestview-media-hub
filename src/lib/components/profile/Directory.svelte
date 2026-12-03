@@ -1,6 +1,7 @@
 <script lang="ts">
-	// Team directory: one compact row per person filling the width, filter chips by job and for
-	// coordinators, a name box, and one person's profile in a sheet or side panel. The open
+	// Team directory: a section per team (AV, Creative, Worship, Youth social; leads first, and
+	// someone on two teams shows in both), then Church staff. Filter chips by job and for AV
+	// leaders, a name box, and one person's profile in a sheet or side panel. The open
 	// person is in the address (?who=), so search results and links can point at them.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -17,6 +18,7 @@
 		EmptyState,
 		FilterBar,
 		PageHeader,
+		SectionHeader,
 		Sheet
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
@@ -28,6 +30,7 @@
 		type DirectoryFilter,
 		type DirectoryPerson
 	} from '#lib/profiles.js';
+	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 
 	let {
 		data
@@ -54,12 +57,26 @@
 		return [
 			{ id: 'all' as DirectoryFilter, label: 'Everyone', tone: '' },
 			...(data.people.some((p) => p.coordinator)
-				? [{ id: 'coordinators' as DirectoryFilter, label: 'Coordinators', tone: '' }]
+				? [{ id: 'coordinators' as DirectoryFilter, label: 'AV leaders', tone: '' }]
 				: []),
 			...[...jobs.values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 		];
 	});
 	const shown = $derived(filterPeople(data.people, filter, query));
+	const TEAMS: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
+	// One group per team that has anyone shown; the team's leads first, then by name.
+	const groups = $derived(
+		TEAMS.map((team) => ({
+			team,
+			people: shown
+				.filter((p) => p.teams.includes(team))
+				.sort(
+					(a, b) =>
+						Number(b.leads.includes(team)) - Number(a.leads.includes(team)) ||
+						a.name.localeCompare(b.name, 'en-US')
+				)
+		})).filter((g) => g.people.length)
+	);
 	// Staff hold no jobs and are not coordinators, so a job or Coordinators filter hides them;
 	// the name box finds them by name or job title.
 	const staffShown = $derived(filter === 'all' ? filterStaff(data.staff ?? [], query) : []);
@@ -148,100 +165,109 @@
 		{shown.length === 1 ? 'person' : 'people'} shown
 	</p>
 
-	{#if shown.length}
-		<div class="table" data-tour="person-card">
-			<DataTable
-				{columns}
-				rows={shown}
-				rowKey={(p) => p.rota}
-				caption="Team directory"
-				sticky={false}
-				onrowclick={(p) => void goto(hrefFor(p), stay)}
-			>
-				{#snippet cell(p, col)}
-					{#if col.key === 'name'}
-						<span class="who">
-							<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
-							<span class="names">
-								<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
-							</span>
-						</span>
-					{:else if col.key === 'jobs'}
-						{#if p.jobs.length}
-							<span class="jchips">
-								{#each p.jobs.slice(0, MAX_JOBS) as j (j.job)}
-									<span
-										class="jchip"
-										class:learning={j.level === 'training'}
-										style:--c="var(--{j.tone})"
-										style:--bg="var(--{j.tone}bg)"
-									>
-										<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
-										{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
+	{#if groups.length}
+		{#each groups as g, gi (g.team)}
+			<section class="team" aria-labelledby="team-{g.team}">
+				<SectionHeader
+					title="{TEAM_LABELS[g.team]} team"
+					id="team-{g.team}"
+					count={g.people.length}
+				/>
+				<div class="table" data-tour={gi === 0 ? 'person-card' : undefined}>
+					<DataTable
+						{columns}
+						rows={g.people}
+						rowKey={(p) => p.rota}
+						caption="{TEAM_LABELS[g.team]} team"
+						sticky={false}
+						onrowclick={(p) => void goto(hrefFor(p), stay)}
+					>
+						{#snippet cell(p, col)}
+							{#if col.key === 'name'}
+								<span class="who">
+									<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
+									<span class="names">
+										<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
 									</span>
-								{/each}
-								{#if p.jobs.length > MAX_JOBS}
-									<span class="jchip more">
-										+{p.jobs.length - MAX_JOBS}<span class="visually-hidden">
-											more: {p.jobs
-												.slice(MAX_JOBS)
-												.map((j) => j.label)
-												.join(', ')}
-										</span>
-									</span>
-								{/if}
-							</span>
-						{:else}
-							<span class="sub">No jobs yet</span>
-						{/if}
-					{:else if col.key === 'role'}
-						<span class="tags">
-							{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
-						</span>
-					{/if}
-				{/snippet}
-			</DataTable>
-		</div>
-		<ul class="rows">
-			{#each shown as p, n (p.rota)}
-				<li
-					data-tour={n === 0 ? 'person-card' : undefined}
-					animate:listFlip
-					in:rise={{ duration: 160 }}
-				>
-					<a class="person" href={hrefFor(p)} onclick={(e) => openPerson(e, p)}>
-						<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
-						<span class="names">
-							<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
-							<span class="sub">
+								</span>
+							{:else if col.key === 'jobs'}
 								{#if p.jobs.length}
-									<span class="icons">
-										{#each p.jobs as j (j.job)}
+									<span class="jchips">
+										{#each p.jobs.slice(0, MAX_JOBS) as j (j.job)}
 											<span
-												class="ji"
+												class="jchip"
 												class:learning={j.level === 'training'}
 												style:--c="var(--{j.tone})"
 												style:--bg="var(--{j.tone}bg)"
-												title="{j.label}, {levelWord(j)}"
 											>
 												<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
-												<span class="visually-hidden">{j.label}, {levelWord(j)}</span>
+												{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
 											</span>
 										{/each}
+										{#if p.jobs.length > MAX_JOBS}
+											<span class="jchip more">
+												+{p.jobs.length - MAX_JOBS}<span class="visually-hidden">
+													more: {p.jobs
+														.slice(MAX_JOBS)
+														.map((j) => j.label)
+														.join(', ')}
+												</span>
+											</span>
+										{/if}
 									</span>
 								{:else}
-									No jobs yet
+									<span class="sub">No jobs yet</span>
 								{/if}
-							</span>
-						</span>
-						<span class="tags">
-							{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
-						</span>
-						<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
-					</a>
-				</li>
-			{/each}
-		</ul>
+							{:else if col.key === 'role'}
+								<span class="tags">
+									{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
+								</span>
+							{/if}
+						{/snippet}
+					</DataTable>
+				</div>
+				<ul class="rows">
+					{#each g.people as p, n (p.rota)}
+						<li
+							data-tour={gi === 0 && n === 0 ? 'person-card' : undefined}
+							animate:listFlip
+							in:rise={{ duration: 160 }}
+						>
+							<a class="person" href={hrefFor(p)} onclick={(e) => openPerson(e, p)}>
+								<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
+								<span class="names">
+									<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
+									<span class="sub">
+										{#if p.jobs.length}
+											<span class="icons">
+												{#each p.jobs as j (j.job)}
+													<span
+														class="ji"
+														class:learning={j.level === 'training'}
+														style:--c="var(--{j.tone})"
+														style:--bg="var(--{j.tone}bg)"
+														title="{j.label}, {levelWord(j)}"
+													>
+														<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
+														<span class="visually-hidden">{j.label}, {levelWord(j)}</span>
+													</span>
+												{/each}
+											</span>
+										{:else}
+											No jobs yet
+										{/if}
+									</span>
+								</span>
+								<span class="tags">
+									{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
+								</span>
+								<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/each}
 	{:else if staffShown.length}
 		<!-- Only staff match the name box: no empty state above them. -->
 	{:else if data.people.length}
@@ -268,6 +294,13 @@
 </Sheet>
 
 <style>
+	.team {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.team + .team {
+		margin-top: var(--s-4);
+	}
 	.prompt {
 		display: flex;
 		flex-wrap: wrap;
@@ -373,7 +406,8 @@
 	}
 	.jchips {
 		display: flex;
-		flex-wrap: nowrap;
+		/* One line on wide screens; wraps rather than spills when the fixed column is narrow. */
+		flex-wrap: wrap;
 		gap: 6px;
 	}
 	.jchip {
@@ -408,6 +442,19 @@
 	@media (min-width: 1024px) {
 		.table {
 			display: block;
+		}
+		/* The same column widths in every team's table, so the sections line up. */
+		.table :global(table) {
+			table-layout: fixed;
+		}
+		.table :global(tr > :nth-child(1)) {
+			width: 22%;
+		}
+		.table :global(tr > :nth-child(2)) {
+			width: 36%;
+		}
+		.table :global(tr > :nth-child(3)) {
+			width: 24%;
 		}
 		.rows {
 			display: none;

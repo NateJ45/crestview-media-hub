@@ -4,7 +4,7 @@
 	// person's name (then it is decorative); pass `label` only where no name is shown, and it
 	// gets that accessible name. `face` overrides the lookup (the editor's live preview);
 	// `face={null}` forces the plain initial.
-	import { avatarSrc, type Face } from '#lib/profiles.js';
+	import { avatarSrc, facePictureId, faceSrc, type Face } from '#lib/profiles.js';
 	import { initialOf } from './data-table.js';
 	import Emblem from './Emblem.svelte';
 	import { faceFor } from './face-for.js';
@@ -25,11 +25,13 @@
 	} = $props();
 
 	const shown = $derived(face === undefined ? faceFor(name) : face);
-	const tone = $derived(shown && shown.kind !== 'photo' ? shown.tone : '');
+	const tone = $derived(
+		shown && shown.kind !== 'photo' && shown.kind !== 'staff' ? shown.tone : ''
+	);
 	// A picture that will not load (just removed or hidden) falls back to the initial.
 	let broken = $state('');
 	const photo = $derived(
-		shown?.kind === 'photo' && broken !== shown.id ? photoSrc(shown.id, size) : null
+		facePictureId(shown) && broken !== facePictureId(shown) ? faceSrc(shown, size, photoSrc) : null
 	);
 </script>
 
@@ -51,7 +53,7 @@
 			width={size}
 			height={size}
 			decoding="async"
-			onerror={() => (broken = shown?.kind === 'photo' ? shown.id : '')}
+			onerror={() => (broken = facePictureId(shown))}
 		/>
 	{:else if shown?.kind === 'emblem'}
 		<Emblem id={shown.emblem} />

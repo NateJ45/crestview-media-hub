@@ -86,7 +86,7 @@
 		flex: 1;
 		display: flex;
 		flex-direction: column;
-		background: var(--page-art), var(--bg);
+		background: var(--bg);
 		border-radius: var(--r-lg) var(--r-lg) 0 0;
 		min-width: 0;
 		outline: none;

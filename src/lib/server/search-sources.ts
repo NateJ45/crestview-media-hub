@@ -790,7 +790,14 @@ const lookSource: SearchSource = {
 			look('theme-dark', 'Switch to dark', ['dark mode', 'night', 'appearance', 'theme']),
 			look('theme-light', 'Switch to light', ['light mode', 'day', 'appearance', 'theme']),
 			look('text-large', 'Large text', ['bigger', 'font size', 'zoom', 'text size']),
-			look('text-standard', 'Standard text', ['smaller', 'font size', 'text size'])
+			look('text-standard', 'Standard text', ['normal', 'font size', 'text size']),
+			look('text-compact', 'Compact text', [
+				'smaller',
+				'dense',
+				'fit more',
+				'font size',
+				'text size'
+			])
 		];
 	}
 };

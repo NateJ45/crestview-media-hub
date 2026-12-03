@@ -225,7 +225,7 @@ describe('whoWords', () => {
 			'Media Team',
 			'Creative lead'
 		]);
-		expect(whoWords(['coordinator', 'editor'])).toEqual(['Coordinator', 'Editor']);
+		expect(whoWords(['coordinator', 'editor'])).toEqual(['AV leader', 'Editor']);
 		expect(whoWords(['volunteer', 'av:member'])).toEqual(['Media Team', 'AV member']);
 		expect(whoWords(['guest', 'viewer'])).toEqual(['Church staff']);
 	});

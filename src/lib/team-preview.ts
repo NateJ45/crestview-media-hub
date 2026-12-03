@@ -72,7 +72,7 @@ export interface PreviewHomeModule {
 }
 
 export interface Preview {
-	/** Short role words, strongest first: "Coordinator", "Creative lead", "AV member". */
+	/** Short role words, strongest first: "AV leader", "Creative lead", "AV member". */
 	who: string[];
 	/** The frame, whoever's teams: every workspace this person may enter. */
 	views: PreviewView[];
@@ -97,7 +97,7 @@ const place = (i: { href: string; label: string; short?: string }, bar = false):
 
 const BASE_WORDS: Partial<Record<AnyRole, string>> = {
 	admin: 'Admin',
-	coordinator: 'Coordinator',
+	coordinator: 'AV leader',
 	volunteer: 'Media Team',
 	editor: 'Editor',
 	viewer: 'Church staff',

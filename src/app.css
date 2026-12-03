@@ -10,7 +10,7 @@
 	/* Frame and surfaces */
 	--chrome: #032868; /* sidebar, phone header, the frame around the page panel */
 	--bg: #f7f6f3; /* public pages */
-	--page: #efece6; /* the signed-in page panel: a clear step darker than --sf (8% lighter-to-darker) so cards read as sheets on it */
+	--page: #f2f1ee; /* the signed-in page panel: one flat step darker than --sf, so white cards with their --edge hairline read as sheets on it */
 	--sf: #ffffff; /* cards */
 	--sf2: #f2f0ec; /* inset areas, table heads, quiet fills */
 	--lead: var(--skybg); /* the one lead card on a screen (Card tone="sky") */
@@ -62,7 +62,8 @@
 	/* Type: Figtree for everything you read and press, Newsreader for page titles and
 	   story headings only. Standard size (2026-11-22): 16px body, 14px secondary, 13px for
 	   table meta, chips and timestamps only. rem, so browser font settings still scale.
-	   "Large" (data-text="large", end of this block) restores the old 18px set. */
+	   "Large" (data-text="large", end of this block) restores the old 18px set; "Compact"
+	   (data-text="compact") is the opt-in dense set for big desktop screens. */
 	--sans: Figtree, system-ui, sans-serif;
 	--serif: Newsreader, Georgia, serif;
 	--t-xs: 0.8125rem; /* 13px */
@@ -110,29 +111,12 @@
 	--e-1: var(--elev-raised);
 	--e-2: var(--elev-lifted);
 
-	/* Surface texture (DESIGN.md "Depth and surfaces", 2026-12-03). Built from --acc, --sf and
-	   --page, so each theme gets its own version with no second definition. The page panel: a
-	   brand wash that fades out down the first screen, over a fine dot graticule (the console's
-	   monitor grid). Cards: a sheen that settles toward the page at the foot. */
+	/* Surfaces (DESIGN.md "Depth and surfaces", flattened 2026-12-03): the page panel is plain
+	   --page and cards are plain --sf. No wash, grain or dot grid: the card's hairline and
+	   elevation tokens alone lift it off the page. */
 	--band-k: 20%; /* a card band's hue at its left end (dark: 18%, the contrast limit there) */
 	--glow-k: 8%; /* the hue's light in the card body's top left corner (dark: 11%) */
-	--page-dots: color-mix(in srgb, var(--acc) 13%, transparent);
-	--page-wash: color-mix(in srgb, var(--acc) 12%, transparent);
-	--page-wash-2: color-mix(in srgb, var(--a-indigo) 10%, transparent);
-	/* Film grain: a 160px tile of fractal noise, dark specks here, light ones in dark. */
-	--page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-	--page-art:
-		var(--page-grain) 0 0 / 160px 160px,
-		radial-gradient(circle at 1px 1px, var(--page-dots) 1px, transparent 1.5px) 0 0 / 18px 18px,
-		radial-gradient(60rem 30rem at 100% 0, var(--page-wash-2), transparent 70%) 0 0 / 100% 40rem
-			no-repeat,
-		linear-gradient(180deg, var(--page-wash) 0, transparent 30rem) 0 0 / 100% 30rem no-repeat;
-	--card-sheen: linear-gradient(
-		180deg,
-		var(--sf) 0,
-		var(--sf) 55%,
-		color-mix(in srgb, var(--sf) 93%, var(--page)) 100%
-	);
+	--card-sheen: linear-gradient(var(--sf), var(--sf));
 	--e-3: 0 0 0 1px var(--ln), 0 24px 48px -16px rgba(2, 16, 40, 0.35);
 
 	/* Targets */
@@ -414,6 +398,44 @@
 	--tab-label: 0.8125rem;
 }
 
+/* Compact (2026-12-03): opt in, for people who want as much as possible on a 1080p screen
+   without scrolling. 14px body, 13px secondary, 12px meta; 32px controls, 36px table rows.
+   Touch screens keep the 44px floor (heights only change for a fine pointer), and public
+   display type is left alone. */
+:root[data-text='compact'] {
+	--t-xs: 0.75rem; /* 12px */
+	--t-sm: 0.8125rem; /* 13px */
+	--t-base: 0.875rem; /* 14px */
+	--t-md: 1rem; /* 16px */
+	--t-lg: 1.125rem; /* 18px */
+	--t-xl: 1.375rem; /* 22px */
+	--t-2xl: clamp(1.375rem, 1.8vw, 1.625rem); /* 22 to 26px */
+	--lh-body: 1.4;
+	--card-pad: 0.75rem;
+	--side-w: 216px;
+	--gutter: clamp(8px, 0.9vw, 14px);
+	--top-h: 56px;
+	--rail-h: 3rem;
+	--tab-label: 0.75rem;
+}
+@media (min-width: 1024px) {
+	:root[data-text='compact'] {
+		--card-pad: 0.875rem;
+	}
+}
+@media not (pointer: coarse) {
+	:root[data-text='compact'] {
+		--btn-h-sm: 1.75rem; /* 28px */
+		--btn-h: 2rem; /* 32px */
+		--btn-h-lg: 2.25rem; /* 36px */
+		--input-h: 2rem;
+		--icon-btn: 1.75rem;
+		--row-table: 2.25rem; /* 36px */
+		--row-list: 2.5rem; /* 40px */
+		--side-row: 1.875rem; /* 30px */
+	}
+}
+
 /* Public display type (redesign): used by the public block renderers only. */
 .pub-display-1,
 .pub-display-2,
@@ -490,7 +512,6 @@
 	--page: var(--bg);
 	--band-k: 18%;
 	--glow-k: 11%;
-	--page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 	--sf: #171a21;
 	--sf2: #21252f;
 	--lead: #1c2a3a;
@@ -616,7 +637,6 @@
 		--page: var(--bg);
 		--band-k: 18%;
 		--glow-k: 11%;
-		--page-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 		--sf: #171a21;
 		--sf2: #21252f;
 		--lead: #1c2a3a;
