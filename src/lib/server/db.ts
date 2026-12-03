@@ -43,6 +43,7 @@ const PEOPLE_COLS = [
 	'pref_fav',
 	'until',
 	'colour',
+	'creative_rota',
 	'sort'
 ];
 
@@ -100,6 +101,7 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 				p.prefs?.fav ?? '',
 				p.until ?? null,
 				p.colour ?? '',
+				p.creativeRota ? 1 : 0,
 				i
 			])
 		)
@@ -281,7 +283,8 @@ function normPerson(p: Person) {
 		p.prefs?.notWith ?? '',
 		p.prefs?.fav ?? '',
 		p.until ?? null,
-		p.colour
+		p.colour,
+		p.creativeRota ? 1 : 0
 	].map((v) => v ?? '');
 }
 
@@ -482,6 +485,7 @@ interface PersonRow {
 	pref_fav: string;
 	until: string | null;
 	colour: string;
+	creative_rota?: number | null;
 }
 
 function rowToPerson(r: PersonRow): Person {
@@ -501,7 +505,9 @@ function rowToPerson(r: PersonRow): Person {
 			fav: r.pref_fav
 		},
 		until: r.until,
-		colour: r.colour
+		colour: r.colour,
+		// Only a true one is set, so a Sheet without column S round-trips unchanged.
+		...(r.creative_rota ? { creativeRota: true } : {})
 	};
 }
 

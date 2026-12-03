@@ -507,7 +507,14 @@ export async function loadDirectory(
 					return parsed ? [parsed] : [];
 				})
 			];
-			const held = teamsFor({ rota: p.rota, stored, training: row ?? null, services: [], today });
+			const held = teamsFor({
+				rota: p.rota,
+				stored,
+				training: row ?? null,
+				services: [],
+				today,
+				creativeRota: p.creativeRota
+			});
 			const teams = new Set<TeamId>(held.map((m) => m.team));
 			// AV leaders, and anyone on the AV rota with no other team, are on the AV team.
 			if (coordinator || (onRota(p) && !teams.size)) teams.add('av');

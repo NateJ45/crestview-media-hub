@@ -19,7 +19,12 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { plural } from '#lib/format.js';
-	import { ROSTER_STATUSES, servicesLabel, type RosterField } from '#lib/roster-edit.js';
+	import {
+		CREATIVE_ROTA_YES,
+		ROSTER_STATUSES,
+		servicesLabel,
+		type RosterField
+	} from '#lib/roster-edit.js';
 	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
@@ -99,6 +104,10 @@
 		...data.choices.maxPerMonth.map((v) => ({ value: v, label: v }))
 	]);
 	const statusOptions = ROSTER_STATUSES.map((v) => ({ value: v, label: v }));
+	const creativeOptions = [
+		{ value: '', label: 'No' },
+		{ value: CREATIVE_ROTA_YES, label: 'Yes' }
+	];
 
 	let editing = $state(false);
 	let busy = $state(false);
@@ -108,7 +117,8 @@
 		until: '',
 		email: '',
 		services: '',
-		maxPerMonth: ''
+		maxPerMonth: '',
+		creativeRota: ''
 	});
 	// What the Sheet held when the sheet opened: sent back as `expected` so a change made
 	// meanwhile is refused, never overwritten.
@@ -117,7 +127,8 @@
 		until: '',
 		email: '',
 		services: '',
-		maxPerMonth: ''
+		maxPerMonth: '',
+		creativeRota: ''
 	});
 	let problem = $state<{ field?: string; message: string } | null>(null);
 
@@ -128,7 +139,8 @@
 			until: p.until ?? '',
 			email: p.email ?? '',
 			services: p.services ?? '',
-			maxPerMonth: String(p.maxPerMonth ?? '')
+			maxPerMonth: String(p.maxPerMonth ?? ''),
+			creativeRota: p.creativeRota ? CREATIVE_ROTA_YES : ''
 		};
 		was = { ...vals };
 		problem = null;
@@ -319,6 +331,16 @@
 					error={err('maxPerMonth')}
 				/>
 			</div>
+			<Field
+				label="Creative rota (Photo and Video)"
+				id="rp-creative"
+				name="creativeRota"
+				type="select"
+				options={creativeOptions}
+				bind:value={vals.creativeRota}
+				error={err('creativeRota')}
+				hint="Can be put on Photo or Video, even when Not on the AV rota."
+			/>
 		</form>
 		{#snippet footer()}
 			<Button type="submit" form="roster-person" disabled={busy}>
