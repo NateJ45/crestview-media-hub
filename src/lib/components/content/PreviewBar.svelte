@@ -21,7 +21,7 @@
 	.pv-bar {
 		position: fixed;
 		inset: 0 0 auto 0;
-		z-index: 31;
+		z-index: var(--z-top);
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

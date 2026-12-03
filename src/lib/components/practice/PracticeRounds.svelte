@@ -57,7 +57,7 @@
 		flex: 1 1 auto;
 		align-items: stretch;
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.two {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -66,7 +66,7 @@
 			grid-row: span 2;
 		}
 	}
-	@media (min-width: 1400px) {
+	@media (min-width: 1280px) {
 		.two {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
@@ -91,7 +91,7 @@
 		min-height: 2.25rem;
 	}
 	.nm {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.bar {
 		height: 10px;

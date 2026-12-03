@@ -56,7 +56,7 @@
 	h3 {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.card :global(.sh) {
@@ -82,7 +82,7 @@
 	}
 	.page.page :global(.name) {
 		font-size: var(--t-xl);
-		line-height: 1.15;
+		line-height: var(--lh-tight);
 	}
 	.page.page :global(.text) {
 		font-size: var(--t-md);

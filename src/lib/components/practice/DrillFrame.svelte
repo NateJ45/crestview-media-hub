@@ -189,10 +189,10 @@
 	.score .n {
 		display: block;
 		font-size: var(--t-2xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 		color: var(--ink);
-		line-height: 1;
+		line-height: var(--lh-none);
 	}
 	.score small {
 		font-size: var(--t-xs);
@@ -223,7 +223,7 @@
 		display: flex;
 		align-items: center;
 		cursor: pointer;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--acc);
 	}
 	dl {
@@ -240,7 +240,7 @@
 	dd {
 		margin: 0;
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 	}
 	.links {
@@ -253,7 +253,7 @@
 		align-items: center;
 		min-height: var(--btn-h);
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	@media (pointer: coarse) {
 		summary,

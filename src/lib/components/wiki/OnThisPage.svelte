@@ -60,13 +60,13 @@
 	}
 	a {
 		display: block;
-		padding: 8px var(--s-3) 8px var(--s-4);
+		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
 		min-height: var(--tap);
 		border-left: 4px solid var(--ln);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		line-height: 1.35;
-		font-weight: 600;
+		line-height: var(--lh-snug);
+		font-weight: var(--w-semi);
 		text-decoration: none;
 		overflow-wrap: anywhere;
 		transition:
@@ -76,7 +76,7 @@
 	}
 	.sub a {
 		padding-left: var(--s-8);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	a:hover {
 		color: var(--acc);
@@ -87,7 +87,7 @@
 	}
 	a.on {
 		color: var(--ink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	a:focus-visible {
 		outline: 3px solid var(--sky);

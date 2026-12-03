@@ -24,7 +24,7 @@
 		border-radius: var(--r-sm);
 		background: var(--tone);
 		color: var(--kink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.cover :global(svg) {
 		flex-shrink: 0;
@@ -32,7 +32,7 @@
 	.cover-w {
 		min-width: 0;
 		overflow-wrap: anywhere;
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 	.tone-sound {
 		--tone: var(--sound);

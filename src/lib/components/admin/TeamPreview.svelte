@@ -179,7 +179,7 @@
 		margin: 0;
 	}
 	.lede {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.badges {
@@ -214,7 +214,7 @@
 		gap: var(--s-5);
 		min-width: 0;
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.side-col {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			align-items: start;
@@ -232,7 +232,7 @@
 	h4 {
 		margin: var(--s-3) 0 var(--s-1);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	/* The sidebar and the phone side by side at reading size, using the card's width; stacked
@@ -264,19 +264,19 @@
 		border-radius: var(--r-sm);
 		background: var(--side-hover);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--side-ink-strong);
 	}
 	.side .area {
 		margin: var(--s-3) 0 var(--s-1);
 		padding: 0 var(--s-2);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--side-label);
 	}
 	.side ul {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -307,7 +307,7 @@
 	}
 	.screen span {
 		height: 0.5rem;
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		background: var(--ln);
 	}
 	.screen .short {
@@ -317,7 +317,7 @@
 		display: grid;
 		grid-auto-flow: column;
 		grid-auto-columns: 1fr;
-		gap: 2px;
+		gap: var(--s-h);
 		margin: 0;
 		padding: var(--s-1);
 		border-top: 1px solid var(--ln);
@@ -327,11 +327,11 @@
 	.bar li {
 		display: grid;
 		place-items: center;
-		padding: var(--s-2) 2px;
+		padding: var(--s-2) var(--s-h);
 		border-radius: var(--r-sm);
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.25;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		text-align: center;
 		overflow-wrap: anywhere;
 		color: var(--ink);
@@ -342,7 +342,7 @@
 	.phonebox .area {
 		margin: var(--s-3) 0 var(--s-1);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.inmore {

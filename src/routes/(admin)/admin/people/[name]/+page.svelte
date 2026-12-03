@@ -530,7 +530,7 @@
 		min-width: 0;
 	}
 	/* One column: the path and its sign-offs lead, the glance across jobs follows. */
-	@media (max-width: 1023px) {
+	@media (max-width: 1023.98px) {
 		.glance {
 			order: 1;
 		}

@@ -209,7 +209,7 @@
 		padding: 0;
 		list-style: none;
 		display: flex;
-		gap: 4px;
+		gap: var(--s-1);
 	}
 	.strip li {
 		flex: 1;
@@ -232,8 +232,8 @@
 		right: 0;
 		top: 50%;
 		height: 8px;
-		margin-top: -4px;
-		border-radius: 4px;
+		margin-top: calc(var(--s-1) * -1);
+		border-radius: var(--r-hair);
 		background: var(--sf2);
 		transition: background-color var(--dur-2) var(--ease-out);
 	}
@@ -242,8 +242,9 @@
 	}
 	.seg.here::before {
 		height: 12px;
-		margin-top: -6px;
-		box-shadow: 0 0 0 2px var(--acc);
+		margin-top: calc(var(--s-1h) * -1);
+		--own-shadow: 0 0 0 2px var(--acc);
+		box-shadow: var(--own-shadow);
 	}
 	.nav {
 		display: flex;
@@ -260,7 +261,7 @@
 		background: var(--ok);
 		color: var(--sf);
 		align-self: center;
-		animation: pop 360ms var(--ease-out) both;
+		animation: pop var(--dur-count) var(--ease-out) both;
 	}
 	@keyframes pop {
 		0% {
@@ -272,9 +273,9 @@
 		}
 	}
 	/* Below 1024px the tab bar sits at the bottom: keep the bar above it. */
-	@media (max-width: 1023px) {
+	@media (max-width: 1023.98px) {
 		.submit {
-			bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
+			bottom: calc(var(--tabbar-h, var(--s-16)) + env(safe-area-inset-bottom) + var(--s-2));
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
@@ -301,7 +302,7 @@
 	}
 	.big {
 		font-size: var(--t-2xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 	}
 	.small {

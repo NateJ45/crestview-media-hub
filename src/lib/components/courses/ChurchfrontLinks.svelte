@@ -50,7 +50,7 @@
 		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 		transition: background-color var(--dur-1) var(--press);
 	}

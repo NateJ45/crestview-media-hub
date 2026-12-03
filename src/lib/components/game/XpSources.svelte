@@ -59,7 +59,7 @@
 		color: var(--h);
 	}
 	.nm {
-		line-height: 1.2;
+		line-height: var(--lh-head);
 		overflow-wrap: anywhere;
 	}
 	.bar {
@@ -92,7 +92,7 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	@media (max-width: 30rem) {
+	@media (max-width: 479.98px) {
 		li {
 			grid-template-columns: 28px minmax(0, 1fr) 4rem 3.8rem;
 		}

@@ -79,12 +79,12 @@
 	.superseded,
 	.historical {
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1.5px var(--ln2);
+		box-shadow: var(--ring-firm);
 	}
 	@media (hover: hover) {
 		.doc:hover {
 			transform: translateY(-2px);
-			box-shadow: inset 0 0 0 1.5px var(--acc);
+			box-shadow: var(--ring-acc);
 		}
 	}
 	.doc:focus-visible {
@@ -108,8 +108,8 @@
 		min-width: 0;
 	}
 	.title {
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 		overflow-wrap: anywhere;
 	}
 	.meta {
@@ -120,7 +120,7 @@
 	.sum,
 	.found {
 		font-size: var(--t-sm);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;
@@ -152,13 +152,13 @@
 	.tag {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
+		gap: var(--s-1h);
 		min-height: 1.75rem;
-		padding: 2px 8px;
-		border-radius: 6px;
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		padding: var(--s-h) var(--s-2);
+		border-radius: var(--r-xs);
+		box-shadow: var(--ring-firm);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 </style>

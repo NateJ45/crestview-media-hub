@@ -45,9 +45,9 @@
 <style>
 	.intro {
 		display: grid;
-		gap: 8px;
+		gap: var(--s-2);
 		justify-items: start;
-		padding: 12px var(--gutter) 4px;
+		padding: var(--s-3) var(--gutter) var(--s-1);
 	}
 	.intro p {
 		margin: 0;

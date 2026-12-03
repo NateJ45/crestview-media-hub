@@ -118,7 +118,7 @@
 	.group {
 		margin: var(--s-5) 0 var(--s-2);
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.qs {
 		list-style: none;
@@ -144,7 +144,7 @@
 		color: var(--ink2);
 	}
 	.prompt {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		margin-top: var(--s-1) !important;
 	}
 	.lines {
@@ -159,7 +159,7 @@
 		gap: var(--s-2);
 	}
 	.lines li.right {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.mark {
 		flex: none;
@@ -170,7 +170,7 @@
 		margin-top: var(--s-3) !important;
 		color: var(--ink2);
 	}
-	@media (max-width: 640px) {
+	@media (max-width: 639.98px) {
 		.q {
 			grid-template-columns: minmax(0, 1fr);
 		}

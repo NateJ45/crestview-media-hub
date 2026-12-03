@@ -99,7 +99,7 @@
 		align-items: center;
 		min-height: var(--btn-h);
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-sm);
 	}
 	.ctl {

@@ -413,7 +413,7 @@
 		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 	}
 	[aria-live] {
@@ -437,19 +437,19 @@
 		border-top: 1px solid var(--ln);
 	}
 	.you {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.cite {
 		display: inline-grid;
 		place-items: center;
 		min-width: 1.5rem;
 		min-height: 1.5rem;
-		margin-left: 2px;
+		margin-left: var(--s-h);
 		border-radius: var(--r-pill);
 		background: var(--accbg);
 		color: var(--acc);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		vertical-align: baseline;
 	}
@@ -472,14 +472,14 @@
 		place-items: center;
 		width: var(--btn-h);
 		height: var(--btn-h);
-		margin-top: -0.4rem;
+		margin-top: calc(var(--s-1h) * -1);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-pill);
 		background: var(--sf);
 		color: var(--ink2);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 		transition:
 			background var(--dur-1),
@@ -512,7 +512,7 @@
 	}
 	.sources ol {
 		margin: 0;
-		padding-left: 1.5rem;
+		padding-left: var(--s-6);
 	}
 	.sources a {
 		display: inline-flex;
@@ -545,7 +545,7 @@
 	}
 	.follow label {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.field {
 		display: flex;

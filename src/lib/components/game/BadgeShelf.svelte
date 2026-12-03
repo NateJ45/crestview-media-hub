@@ -118,7 +118,7 @@
 		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 	}
 	.dp {
 		display: flex;
@@ -134,7 +134,7 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 		font-size: var(--t-sm);
 	}
 	.dp strong {
@@ -145,9 +145,9 @@
 		flex-shrink: 0;
 		display: inline-flex;
 		align-items: center;
-		gap: 3px;
+		gap: var(--s-1);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--t, var(--ink2));
 	}
 	/* Each group is its own block: a header (name, "n of m") over its tiles, which never split
@@ -169,7 +169,7 @@
 		padding: var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		break-inside: avoid;
 	}
 	.gl {
@@ -177,7 +177,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: var(--s-3);
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 	.gl strong {
 		font-size: var(--t-sm);
@@ -192,7 +192,7 @@
 		grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr));
 		gap: var(--s-1);
 	}
-	@media (max-width: 47.99rem) {
+	@media (max-width: 719.98px) {
 		.row {
 			grid-auto-flow: column;
 			grid-template-columns: none;
@@ -206,7 +206,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		padding: var(--s-1);
 		border: 0;
 		border-radius: var(--r-sm);
@@ -225,7 +225,8 @@
 	}
 	.tile.on {
 		background: color-mix(in srgb, var(--t) 12%, var(--sf));
-		box-shadow: inset 0 0 0 2px var(--t);
+		--own-shadow: inset 0 0 0 2px var(--t);
+		box-shadow: var(--own-shadow);
 	}
 	.tile:focus-visible {
 		outline: 3px solid var(--sky);
@@ -233,8 +234,8 @@
 	}
 	.nm {
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.15;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-tight);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
@@ -245,9 +246,9 @@
 	.tr {
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--t);
 	}
 	.locked,
@@ -257,7 +258,7 @@
 	.locked .tr,
 	.hidden .tr {
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.tile {

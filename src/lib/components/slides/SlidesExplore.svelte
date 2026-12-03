@@ -96,7 +96,7 @@
 		display: grid;
 		gap: var(--gutter);
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.explore {
 			grid-template-columns: minmax(0, 2.2fr) minmax(18rem, 1fr);
 			align-items: start;
@@ -134,7 +134,7 @@
 		gap: var(--s-2);
 		margin-top: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	dd {
@@ -143,14 +143,14 @@
 	.careful {
 		padding: var(--s-1) var(--s-2);
 		background: var(--warnbg, var(--sf2));
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 	}
 	dt.careful {
-		margin-bottom: -4px;
-		border-radius: 6px 6px 0 0;
+		margin-bottom: calc(var(--s-1) * -1);
+		border-radius: var(--r-xs) var(--r-xs) 0 0;
 	}
 	dd.careful {
-		border-radius: 0 0 6px 6px;
+		border-radius: 0 0 var(--r-xs) var(--r-xs);
 	}
 	.step {
 		display: flex;
@@ -161,7 +161,7 @@
 	.parts {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-		gap: 2px;
+		gap: var(--s-h);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -174,7 +174,7 @@
 		min-height: 44px;
 		padding: var(--s-2) var(--s-3);
 		border: 0;
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
@@ -183,7 +183,7 @@
 	}
 	.parts button[aria-current] {
 		background: var(--ppbg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		box-shadow: inset 4px 0 0 var(--pp);
 	}
 	.n {
@@ -194,6 +194,6 @@
 		border-radius: 50%;
 		background: var(--sf2);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 </style>

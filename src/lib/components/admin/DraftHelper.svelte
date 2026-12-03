@@ -211,7 +211,7 @@
 		gap: var(--s-1);
 		min-height: var(--btn-h);
 		color: var(--ok);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.all {
 		display: flex;
@@ -221,12 +221,12 @@
 		background: var(--sf);
 	}
 	/* On a phone "Accept all" stays just above the tab bar while its day is on screen. */
-	@media (max-width: 1023px) {
+	@media (max-width: 1023.98px) {
 		.all {
 			position: sticky;
 			bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + var(--s-2));
 			z-index: 2;
-			box-shadow: 0 -6px 12px -8px rgb(0 0 0 / 0.18);
+			box-shadow: 0 -6px 12px -8px color-mix(in srgb, var(--black) 18%, transparent); /* raw-ok: upward shadow of a sticky bottom bar, the elevation tokens fall downward */
 		}
 	}
 	.writes {
@@ -234,7 +234,7 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	@media (max-width: 560px) {
+	@media (max-width: 639.98px) {
 		.slots li {
 			grid-template-columns: minmax(0, 1fr) auto;
 		}

@@ -673,7 +673,7 @@
 	.fx-bar {
 		position: sticky;
 		top: 0;
-		z-index: 7;
+		z-index: var(--z-sticky);
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
@@ -692,7 +692,7 @@
 		padding: 0 var(--s-3) 0 var(--s-2);
 		border-radius: var(--r-sm);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		white-space: nowrap;
 		transition: background var(--dur-1) var(--press);
@@ -718,12 +718,12 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.fx-state {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		flex-shrink: 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
@@ -738,7 +738,7 @@
 	}
 	.fx-state.dirty {
 		color: var(--ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.fx-state.dirty .dot {
 		background: var(--warn);
@@ -757,7 +757,7 @@
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		white-space: nowrap;
 		cursor: pointer;
 		transition:
@@ -818,8 +818,8 @@
 	.fx-list {
 		position: absolute;
 		right: 0;
-		top: calc(100% + 8px);
-		z-index: 9;
+		top: calc(100% + var(--s-2));
+		z-index: var(--z-menu);
 		display: flex;
 		flex-direction: column;
 		min-width: 17rem;
@@ -864,7 +864,7 @@
 			display: none;
 		}
 	}
-	@media (max-width: 899px) {
+	@media (max-width: 1023.98px) {
 		.fx-title {
 			display: none;
 		}
@@ -874,7 +874,7 @@
 		}
 	}
 	/* Phones: the Save button says Saved itself, so the bar keeps to what fits. */
-	@media (max-width: 599px) {
+	@media (max-width: 639.98px) {
 		.fx {
 			--fx-top: 60px;
 		}
@@ -901,14 +901,14 @@
 			display: none;
 		}
 	}
-	@media (max-width: 379px) {
+	@media (max-width: 479.98px) {
 		.fx-preview .fx-w,
 		.fx-save .fx-w {
 			display: none;
 		}
 		.fx-state.dirty {
 			white-space: normal;
-			line-height: 1.15;
+			line-height: var(--lh-tight);
 		}
 	}
 
@@ -920,13 +920,13 @@
 	}
 	.lbl {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.t-in,
 	.s-in {
 		width: 100%;
-		margin: 2px 0 var(--s-4);
+		margin: var(--s-h) 0 var(--s-4);
 		padding: var(--s-1) 0;
 		border: 0;
 		border-bottom: 2px solid transparent;
@@ -944,9 +944,9 @@
 	}
 	.t-in {
 		font-size: var(--t-2xl);
-		font-weight: 800;
-		line-height: 1.2;
-		letter-spacing: -0.01em;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
+		letter-spacing: var(--track-head);
 	}
 	.s-in {
 		font-size: var(--t-md);
@@ -967,7 +967,7 @@
 	.ferr {
 		margin: calc(-1 * var(--s-3)) 0 var(--s-3);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--bad);
 	}
 	.details {
@@ -999,7 +999,7 @@
 		flex-direction: column;
 	}
 	.d-title {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.d-sub {
 		font-size: var(--t-sm);
@@ -1052,8 +1052,8 @@
 	}
 	.jobs legend {
 		font-size: var(--t-base);
-		font-weight: 700;
-		margin-bottom: 6px;
+		font-weight: var(--w-bold);
+		margin-bottom: var(--s-1h);
 		padding: 0;
 	}
 	.chips {
@@ -1073,7 +1073,7 @@
 		background: var(--sf);
 		color: var(--ink);
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		transition:
 			transform var(--dur-1) var(--press),

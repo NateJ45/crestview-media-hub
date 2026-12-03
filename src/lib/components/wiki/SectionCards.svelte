@@ -64,7 +64,7 @@
 	.secs-h {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.cards {
 		list-style: none;
@@ -96,17 +96,17 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.s-t {
 		font-size: var(--t-md);
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 	}
 	.s-m {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	@media (hover: hover) {
 		.s-head:hover .s-t {
@@ -129,7 +129,7 @@
 		min-height: var(--tap);
 		color: var(--acc);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}

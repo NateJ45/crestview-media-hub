@@ -47,6 +47,6 @@
 	}
 	.now {
 		color: var(--ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

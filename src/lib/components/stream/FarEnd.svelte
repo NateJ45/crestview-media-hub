@@ -67,8 +67,12 @@
 
 <style>
 	.far {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--phone-bg: #0d1620;
+		--blank-bg: #1b2430;
+		--blank-ink: #c9d3de;
 		container-type: inline-size;
-		padding: 12px;
+		padding: var(--s-3);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
 		background: var(--sf);
@@ -78,19 +82,19 @@
 	}
 	.in {
 		display: grid;
-		gap: 8px;
+		gap: var(--s-2);
 		align-content: start;
 	}
 	.words {
 		display: grid;
-		gap: 4px;
+		gap: var(--s-1);
 		align-content: start;
 	}
 	@container (min-width: 34rem) {
 		.in {
 			grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
 			grid-template-areas: 'head head' 'phone words';
-			column-gap: 16px;
+			column-gap: var(--s-4);
 		}
 		.head {
 			grid-area: head;
@@ -115,27 +119,27 @@
 	.head {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		margin: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.phone {
-		padding: 8px;
-		border-radius: 14px;
-		background: #0d1620;
+		padding: var(--s-2);
+		border-radius: var(--r-lg);
+		background: var(--phone-bg);
 		max-width: 22rem;
 	}
 	.blank {
 		display: grid;
 		place-items: center;
 		aspect-ratio: 16 / 9;
-		border-radius: 6px;
-		background: #1b2430;
-		color: #c9d3de;
+		border-radius: var(--r-xs);
+		background: var(--blank-bg);
+		color: var(--blank-ink);
 	}
 	.dots {
 		display: inline-flex;
-		gap: 6px;
+		gap: var(--s-1h);
 	}
 	.dots i {
 		width: 8px;

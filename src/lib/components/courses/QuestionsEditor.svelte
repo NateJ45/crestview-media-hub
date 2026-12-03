@@ -233,7 +233,7 @@
 	}
 	.n {
 		font-size: var(--t-lg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.tools {
@@ -250,7 +250,7 @@
 		min-width: 0;
 	}
 	.choices legend {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		padding: 0;
 		margin-bottom: var(--s-2);
 	}
@@ -265,7 +265,7 @@
 		place-items: center;
 		min-height: 44px;
 		min-width: 24px;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.mini {
@@ -288,7 +288,7 @@
 	.add {
 		margin-top: var(--s-4);
 	}
-	@media (max-width: 640px) {
+	@media (max-width: 639.98px) {
 		.item {
 			grid-template-columns: minmax(0, 1fr);
 		}

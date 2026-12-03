@@ -111,7 +111,7 @@
 			display: block;
 			position: sticky;
 			top: var(--rail-top, 0px);
-			z-index: 7;
+			z-index: var(--z-sticky);
 		}
 	}
 	.bar {
@@ -131,7 +131,7 @@
 		padding: 0 var(--s-3);
 		border-radius: var(--r-sm);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		white-space: nowrap;
 		transition: background var(--dur-1) var(--ease-out);
@@ -160,7 +160,7 @@
 	h1 {
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

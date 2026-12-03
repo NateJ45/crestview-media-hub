@@ -84,6 +84,6 @@
 	}
 	dd {
 		margin: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

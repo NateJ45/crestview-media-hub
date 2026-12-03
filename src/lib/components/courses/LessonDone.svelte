@@ -45,7 +45,7 @@
 		border-radius: var(--r-lg);
 		background: var(--okbg);
 		border: 1px solid var(--ok);
-		animation: rise var(--dur-3, 240ms) var(--ease-out) both;
+		animation: rise var(--dur-3, var(--dur-2)) var(--ease-out) both;
 	}
 	.mark {
 		flex: none;
@@ -56,7 +56,7 @@
 		border-radius: 50%;
 		background: var(--ok);
 		color: var(--sf);
-		animation: pop 320ms var(--ease-out) 80ms both;
+		animation: pop var(--dur-3) var(--ease-out) var(--dur-1) both;
 	}
 	.text {
 		flex: 1;
@@ -66,7 +66,7 @@
 	}
 	.head {
 		margin: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-md);
 	}
 	.sub {

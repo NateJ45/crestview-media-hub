@@ -175,7 +175,7 @@
 		gap: var(--gutter);
 		min-width: 0;
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.go {
 			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 		}
@@ -189,7 +189,7 @@
 		margin: 0;
 	}
 	.ask {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	ul {
 		display: grid;
@@ -200,7 +200,7 @@
 	}
 	li {
 		display: grid;
-		gap: 4px;
+		gap: var(--s-1);
 	}
 	ul button {
 		display: flex;
@@ -208,7 +208,7 @@
 		gap: var(--s-2);
 		width: 100%;
 		min-height: var(--btn-h, 44px);
-		padding: 6px var(--s-3);
+		padding: var(--s-1h) var(--s-3);
 		border: 2px solid var(--ln);
 		border-radius: var(--r-sm);
 		background: var(--sf);
@@ -238,21 +238,23 @@
 	}
 	.lbl {
 		flex: 1;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.said-done {
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.why {
-		padding-left: calc(1.4rem + var(--s-2) + var(--s-3));
+		padding-left: calc(
+			1.4rem + var(--s-2) + var(--s-3)
+		); /* raw-ok: lines the text up under the 1.4rem icon */
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
 	.line {
 		min-height: 1.5em;
 		color: var(--warn);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.msg {
 		display: grid;
@@ -265,7 +267,7 @@
 	}
 	.msg p {
 		display: flex;
-		gap: 6px;
+		gap: var(--s-1h);
 		align-items: baseline;
 		flex-wrap: wrap;
 	}

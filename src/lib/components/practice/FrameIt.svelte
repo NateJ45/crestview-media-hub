@@ -339,6 +339,9 @@
 
 <style>
 	.frameit {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--dim-fill: rgba(5, 8, 16, 0.5);
+		--ideal-line: #ffd166;
 		display: grid;
 		gap: var(--s-3);
 		min-height: 22rem;
@@ -386,22 +389,22 @@
 		cursor: grabbing;
 	}
 	.dim {
-		fill: rgba(5, 8, 16, 0.5);
+		fill: var(--dim-fill);
 		pointer-events: none;
 	}
 	.frame {
 		fill: none;
-		stroke: #fff;
+		stroke: var(--white);
 		stroke-width: 1;
 	}
 	.ideal {
 		fill: none;
-		stroke: #ffd166;
+		stroke: var(--ideal-line);
 		stroke-width: 0.8;
 		stroke-dasharray: 3 2;
 	}
 	.third {
-		stroke: rgba(255, 255, 255, 0.7);
+		stroke: color-mix(in srgb, var(--white) 70%, transparent);
 		stroke-width: 0.5;
 		vector-effect: non-scaling-stroke;
 	}
@@ -441,7 +444,7 @@
 	.why {
 		color: var(--ink2);
 	}
-	@media (max-width: 640px) {
+	@media (max-width: 639.98px) {
 		.pad {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -474,6 +477,6 @@
 		justify-content: center;
 		align-items: center;
 		gap: var(--s-1);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

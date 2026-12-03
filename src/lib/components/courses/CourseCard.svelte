@@ -78,7 +78,7 @@
 	.title {
 		margin: 0;
 		font-size: var(--t-lg);
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	.summary {
 		margin: 0;

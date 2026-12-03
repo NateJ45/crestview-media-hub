@@ -181,7 +181,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		margin: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.sub,
 	.none {
@@ -191,7 +191,7 @@
 	}
 	.none {
 		color: var(--warn);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.people {
 		list-style: none;
@@ -215,7 +215,7 @@
 	.txt {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		flex: 1 1 14rem;
 		min-width: 0;
 	}
@@ -226,7 +226,7 @@
 	.then {
 		color: var(--ink);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.act {
 		display: flex;

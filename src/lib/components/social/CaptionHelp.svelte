@@ -53,7 +53,7 @@
 		min-height: 40px;
 		display: flex;
 		align-items: center;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 	}
 	.hooks {
@@ -73,7 +73,7 @@
 		margin: var(--s-2) 0 0;
 	}
 	.formulas dt {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.formulas dd {
 		margin: 0 0 var(--s-3);
