@@ -11,9 +11,12 @@
 	import { NOT_ON_WORDS, type PushMode } from '#lib/push-rules.js';
 
 	let {
-		push
+		push,
+		stepsHref
 	}: {
 		push: { keys: boolean; mode: PushMode; updatedBy: string; mine: boolean; canManage: boolean };
+		/** Where the "Switching it on" steps are, when that card is on the page. */
+		stepsHref?: string;
 	} = $props();
 
 	let saving = $state(false);
@@ -47,8 +50,9 @@
 		<SettingRow
 			label="Not set up yet"
 			hint="The keys are not set on the server. The steps are in the switch checklist."
+			inline
 		>
-			<span class="quiet">Off</span>
+			{#if stepsHref}<a class="steps" href={stepsHref}>See the steps</a>{/if}
 		</SettingRow>
 	{:else if push.canManage}
 		{#each CHOICES as c (c.mode)}
@@ -84,9 +88,7 @@
 			</SettingRow>
 		{/if}
 	{:else}
-		<SettingRow label="Who changes it" hint="An admin turns this on or off.">
-			<span class="quiet">{word}</span>
-		</SettingRow>
+		<SettingRow label="Who changes it" hint="An admin turns this on or off.">{''}</SettingRow>
 	{/if}
 </SettingsGroup>
 
@@ -99,9 +101,14 @@
 		font-weight: 600;
 		color: var(--acc);
 	}
-	.quiet {
-		color: var(--ink2);
+	.steps {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--btn-h-sm);
+		color: var(--acc);
+		font-weight: 600;
 		font-size: var(--t-sm);
+		white-space: nowrap;
 	}
 	form {
 		margin: 0;
