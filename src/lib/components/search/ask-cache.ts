@@ -9,7 +9,7 @@
 import type { AskAnswer, AskEvent, AskSource } from '#lib/server/search/ai/ask.js';
 import type { Turn } from '#lib/server/search/ai/provider.js';
 import { OWNER_HEADER, type CachesLike } from '#lib/sw/cache.js';
-import { saveAnswer, savedAnswer } from '#lib/sw/answers.js';
+import { recentAnswers, saveAnswer, savedAnswer } from '#lib/sw/answers.js';
 
 export interface StreamedSentence {
 	text: string;
@@ -20,6 +20,8 @@ export interface StreamedSentence {
 export interface AskResult extends AskAnswer {
 	/** Read from this device's saved copy (offline), with when it was saved. */
 	savedAt?: string;
+	/** Opened again from "Recent answers": the saved copy, shown without asking a second time. */
+	recalled?: boolean;
 }
 
 type OnSentence = (s: StreamedSentence) => void;
@@ -98,6 +100,32 @@ async function offline(q: string): Promise<AskResult> {
 	const saved = store ? await savedAnswer(store, location.origin, q).catch(() => null) : null;
 	if (!saved) throw new Error('offline');
 	return { ...saved.answer, savedAt: saved.at };
+}
+
+/** "Recent answers": the questions this device kept an answer for (question and day only). */
+export async function recentAsked(n = 3): Promise<{ q: string; at: string }[]> {
+	const store = browserCaches();
+	if (!store) return [];
+	return recentAnswers(store, location.origin, n).catch(() => []);
+}
+
+/**
+ * Put the saved answer for these words into this tab's memory, so opening it again from
+ * "Recent answers" shows the kept copy and never asks (or counts) a second time. False when
+ * this device has no copy.
+ */
+export async function recall(q: string): Promise<boolean> {
+	const key = keyOf(q);
+	if (answers.has(key)) return true;
+	const store = browserCaches();
+	const saved = store ? await savedAnswer(store, location.origin, q).catch(() => null) : null;
+	if (!saved) return false;
+	answers.set(key, {
+		sentences: [],
+		listeners: new Set(),
+		done: Promise.resolve({ ...saved.answer, savedAt: saved.at, recalled: true })
+	});
+	return true;
 }
 
 /** A first question: shared across the tab, streamed to every card that asks it. */

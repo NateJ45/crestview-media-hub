@@ -1,6 +1,9 @@
 <script lang="ts">
 	// Documents as list rows (a gear page, a guide). Current before old, then manuals, wiring and
 	// procedures, then the rest (notes and paperwork last); a row that is not current says so.
+	// A document only leaders may open says "Leaders only" with a lock (only people who manage
+	// the library ever receive such a row: the server leaves it out for everyone else).
+	import Icon from '../Icon.svelte';
 	import { ListRow } from '#lib/components/ui/index.js';
 	import {
 		datedWords,
@@ -24,18 +27,32 @@
 			(a, b) => Number(a.status !== 'current') - Number(b.status !== 'current') || rank(a) - rank(b)
 		)
 	);
-	const meta = (d: LibraryCard) =>
-		[
-			d.status === 'current' ? '' : `${LIBRARY_STATUS_WORDS[d.status]}, not today's instructions`,
-			LIBRARY_KIND_WORDS[d.kind],
-			d.dated ? datedWords(d.dated) : ''
-		]
-			.filter(Boolean)
-			.join(' · ');
+	const facts = (d: LibraryCard) => [
+		d.status === 'current' ? '' : `${LIBRARY_STATUS_WORDS[d.status]}, not today's instructions`,
+		LIBRARY_KIND_WORDS[d.kind],
+		d.dated ? datedWords(d.dated) : ''
+	];
 </script>
 
 <ul class="ui-list">
 	{#each ordered as d (d.id)}
-		<ListRow title={d.title} meta={meta(d)} href={libraryHref(d.id)} sem="lib-{d.kind}" />
+		<ListRow title={d.title} facts={facts(d)} href={libraryHref(d.id)} sem="lib-{d.kind}">
+			{#snippet status()}
+				{#if d.visibility === 'coordinators'}
+					<span class="lock"><Icon name="lock" size={14} />Leaders only</span>
+				{/if}
+			{/snippet}
+		</ListRow>
 	{/each}
 </ul>
+
+<style>
+	.lock {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		color: var(--ink2);
+	}
+</style>

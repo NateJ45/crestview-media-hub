@@ -1054,7 +1054,7 @@ Once a day (the first 5-minute pull after 03:00 church time) the Worker writes e
 
 ## Design rules
 
-Readers are mostly 60 to 80: 18px body text, buttons at least 52px tall, plain words, no eyebrow labels, nothing that only works by swiping, full motion (page transitions, hover and press feedback, sheets) that stops completely when the phone asks for reduced motion. Each job has a colour (Sound teal, ProPresenter blue, Stream plum, Camera violet; red and green are kept for the Live and Next status lamps) and each service has one (Contemporary sky, Traditional navy), always next to the name. Newsreader for page titles and story headlines only; Figtree for everything else. The full system (tokens, frame, motion, components, page templates) is in `docs/DESIGN.md`.
+Readers are mostly 60 to 80: 18px body text, buttons at least 52px tall, plain words, no eyebrow labels, nothing that only works by swiping, full motion (page transitions, hover and press feedback, sheets) that stops completely when the phone asks for reduced motion. Each job has a colour (Sound teal, ProPresenter blue, Stream plum, Camera violet; red and green are kept for the Live and Next status lamps) and each service has one (Contemporary sky, Traditional navy), always next to the name. Figtree on every signed-in screen; Newsreader only on public pages, for quotations (2026-12-03). The full system (tokens, frame, motion, components, page templates) is in `docs/DESIGN.md`.
 
 ## Game layer (XP, levels, badges, 2026-11-29)
 

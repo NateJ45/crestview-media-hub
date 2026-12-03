@@ -4,18 +4,16 @@
 	// scroll, can be hidden and stays hidden on this device) beside the article. The current
 	// guide's headings sit under its row in the tree, with scroll-spy, so "On this page" is
 	// always in view without squeezing the article. From 1600px (or 1280px with the tree
-	// hidden) they move to the guide's page aside on the right (ui/PageAside, in the page). Under 1200px: a slim sticky bar with
-	// "All guides", "On this page" and "Search", each opening a sheet or the search.
+	// hidden) they move to the guide's page aside on the right (ui/PageAside, in the page).
+	// Under 1280px (wave 2.8) the guide bar and its Contents sheet take over: wiki/GuideBar.
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Sheet } from '#lib/components/ui/index.js';
+	import GuideBar from '#lib/components/wiki/GuideBar.svelte';
 	import GuideTree from '#lib/components/wiki/GuideTree.svelte';
-	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
 	import { contentsOf } from '#lib/page-aside.js';
 	import { spyAfterRender } from '#lib/heading-spy.js';
-	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { wikiUi } from '#lib/components/wiki/wiki-ui.svelte.js';
 	import type { DocHeading } from '#lib/editor/types.js';
 	import type { LayoutProps } from './$types';
@@ -32,7 +30,6 @@
 	const reading = $derived(!!currentId);
 	const rail = $derived(headings.length > 1);
 
-	let tocOpen = $state(false);
 	// The phone bar's height (0 from 1200px, where it is hidden), so the guide's sticky
 	// reading line (wiki/ReadingTrack) sits just under it instead of behind it. The bar itself
 	// sits under the app's sticky header (--rail-top), not behind it.
@@ -40,7 +37,6 @@
 
 	afterNavigate(() => {
 		wikiUi.treeOpen = false;
-		tocOpen = false;
 	});
 
 	function setTreeHidden(on: boolean) {
@@ -73,21 +69,7 @@
 	});
 </script>
 
-{#if reading}
-	<div class="pbar" role="navigation" aria-label="Guide tools" bind:offsetHeight={pbarH}>
-		<button type="button" class="pb" onclick={() => (wikiUi.treeOpen = true)}>
-			<Icon name="menu" size={20} />All guides
-		</button>
-		{#if rail}
-			<button type="button" class="pb" onclick={() => (tocOpen = true)}>
-				<Icon name="list" size={20} />On this page
-			</button>
-		{/if}
-		<button type="button" class="pb" onclick={() => openSearch()}>
-			<Icon name="search" size={20} />Search
-		</button>
-	</div>
-{/if}
+<GuideBar tree={data.tree} {headings} {currentId} bind:height={pbarH} />
 
 <div class="page-wrap" style:--read-top="{pbarH}px">
 	<div
@@ -133,49 +115,7 @@
 	</div>
 </div>
 
-<Sheet bind:open={wikiUi.treeOpen} title="All guides">
-	<GuideTree tree={data.tree} {currentId} />
-</Sheet>
-
-<Sheet bind:open={tocOpen} title="On this page">
-	<OnThisPage {headings} onpick={() => (tocOpen = false)} />
-</Sheet>
-
 <style>
-	/* Phones and tablets: one slim bar that stays at the top while you read. */
-	.pbar {
-		position: sticky;
-		top: var(--rail-top, 0px);
-		z-index: var(--z-sticky);
-		display: flex;
-		gap: var(--s-2);
-		padding: var(--s-2) var(--gutter);
-		background: color-mix(in srgb, var(--bg) 92%, transparent);
-		backdrop-filter: blur(10px);
-		-webkit-backdrop-filter: blur(10px);
-		border-bottom: 1px solid var(--ln);
-	}
-	.pb {
-		flex: 1 1 0;
-		min-width: 0;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: var(--s-1h);
-		min-height: var(--tap);
-		padding: 0 var(--s-2);
-		border: 0;
-		border-radius: var(--r-pill);
-		background: var(--sf);
-		box-shadow: var(--ring-firm);
-		color: var(--acc);
-		font: inherit;
-		font-size: var(--t-sm);
-		font-weight: var(--w-bold);
-		white-space: nowrap;
-		cursor: pointer;
-	}
-	.pb:focus-visible,
 	.hide:focus-visible,
 	.show:focus-visible {
 		outline: 3px solid var(--sky);
@@ -211,9 +151,6 @@
 		display: none;
 	}
 	@media (min-width: 1280px) {
-		.pbar {
-			display: none;
-		}
 		.frame {
 			grid-template-columns: 272px minmax(0, 1fr);
 			gap: var(--s-8);
@@ -316,7 +253,6 @@
 		}
 	}
 	@media print {
-		.pbar,
 		.tree-col,
 		.show-row {
 			display: none;

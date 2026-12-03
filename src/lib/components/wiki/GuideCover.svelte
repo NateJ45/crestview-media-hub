@@ -1,6 +1,8 @@
 <script lang="ts">
 	// The guide's cover band: a console label bar (CueTile) in the section's saturated colour with
-	// its icon and its name, in the ink that is 4.5:1 or better on it, in both themes.
+	// its icon and its name, in the ink that is 4.5:1 or better on it, in both themes. From 1024px
+	// only: on a phone the band pushed the answer down, and the guide bar's back link already
+	// carries the section's icon and name (wave 2.8).
 	import Icon from '../Icon.svelte';
 	import type { SectionLook } from '#lib/wiki/sections.js';
 
@@ -15,7 +17,7 @@
 <style>
 	.cover {
 		--tone: var(--ink2);
-		display: flex;
+		display: none;
 		align-items: center;
 		gap: var(--s-3);
 		min-height: 52px;
@@ -63,6 +65,7 @@
 	}
 	@media (min-width: 1024px) {
 		.cover {
+			display: flex;
 			min-height: 60px;
 		}
 	}
