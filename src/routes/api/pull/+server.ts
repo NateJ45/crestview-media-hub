@@ -17,12 +17,25 @@ import { maybeCheckAway } from '#lib/server/away-dates.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
+import { refreshVerseCache } from '#lib/server/bible-api.js';
+import { getVerses } from '#lib/server/daily-verse.js';
+import { verseFor } from '#lib/daily-verse.js';
+import { todayIso } from '#lib/server/db.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
+
+async function refreshTodaysVerses(): Promise<void> {
+	const list = await getVerses(env.DB);
+	const now = new Date();
+	const refs = [now, new Date(now.getTime() + 24 * 60 * 60 * 1000)].map(
+		(d) => verseFor(list, todayIso(d)).ref
+	);
+	await refreshVerseCache(env.DB, env.BIBLE_API_KEY, refs, { now });
+}
 
 export const POST: RequestHandler = async ({ request }) => {
 	if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
@@ -43,6 +56,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Away dates, hub first (AWAY_HUB on): once a day, count where the hub and the Sheet
 		// differ. Changes nothing on either side, never throws.
 		waitUntil(maybeCheckAway(env.DB, awayHubOn(env)));
+		// The daily verse in the NIV (BIBLE_API_KEY set only): today's and tomorrow's, at most
+		// once an hour. Never throws; unset key = no request.
+		if (env.BIBLE_API_KEY) waitUntil(refreshTodaysVerses());
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();

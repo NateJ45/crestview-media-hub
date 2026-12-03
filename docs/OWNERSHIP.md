@@ -58,6 +58,7 @@ manager item that two church people can open):
 | `ADMIN_EMAILS`       | Hub                 | Nothing; comma list of people who get the admin role                                                  |
 | `LINK_SECRET`        | Hub                 | Nothing; signs the one-tap `/go` email links. Changing it voids every link already sent               |
 | `FORMS_IN_APP`       | Hub (not set today) | Nothing; `on` shows the in-app check-in, training and problem screens. A switch, see `docs/SWITCH.md` |
+| `BIBLE_API_KEY`      | Hub (not set today) | Nothing; the API.Bible Starter key (account at api.bible). Set, the daily verse shows in the NIV      |
 | `VAPID_PUBLIC_KEY`   | Hub (not set today) | `VAPID_PRIVATE_KEY` (one pair). Web push, `docs/SWITCH.md`                                            |
 | `VAPID_PRIVATE_KEY`  | Hub (not set today) | The public key. No copy is kept; a new pair means phones are switched on again                        |
 | `VAPID_SUBJECT`      | Hub (optional)      | Nothing; a `mailto:` the push services can reach. The hub address when unset                          |

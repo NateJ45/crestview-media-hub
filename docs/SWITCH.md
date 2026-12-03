@@ -97,6 +97,20 @@ Nothing is emailed by any of this: `setAway` and `setMyWishes` are the same Shee
 
 Way back: `npx wrangler secret delete AWAY_HUB`. Readers go back to the Sheet's Away column at once; the hub's rows stay, unseen, and the Sheet keeps whatever it was sent. If the two drifted while it was on, turn it on again briefly and settle `/admin/away` first, or leave the Sheet as the truth.
 
+## NIV daily verse (`BIBLE_API_KEY`, built 2026-12-03, off)
+
+One switch, `BIBLE_API_KEY`, a Hub Worker secret holding an API.Bible Starter key (free, non-commercial, 5,000 calls a month; the app on api.bible has the NIV added). Absent: no request to API.Bible is ever made and the daily verse shows the verse list as it is (the built-in BSB). README "Daily verse" has what it does.
+
+To turn it on:
+
+1. Check migration `0128` is applied on the live database (it goes live with the deploy).
+2. Copy the key from the API.Bible dashboard and run `npx wrangler secret put BIBLE_API_KEY` in the hub repo, pasting it at the prompt (never into a file or a chat). No deploy is needed.
+3. Wait for the top of the next hour (the pull fetches in its first five minutes), then open `/my`: the verse should read "..., NIV" with API.Bible's notice and "Text from API.Bible." under it.
+
+The hub calls API.Bible about twice a week (one passage per new reference, kept 7 days), far under the plan. Each view of a fetched verse reports one anonymous count to API.Bible's FUMS (no person, random ids), which the plan requires.
+
+Way back: `npx wrangler secret delete BIBLE_API_KEY`. The page goes back to the list's wording at once; cached rows stop being read and the pull removes them after 30 days (or run `DELETE FROM verse_cache`).
+
 ## Roster and Setup edits (built 2026-12-02, contract 1.8)
 
 No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons to coordinators and admins (`roster.edit`, `setup.edit`). They work once the Sheet's script has the new actions: until then every save says "The rota Sheet's script has not been updated for this yet" and changes nothing. To turn it on: push the script (`modules/site.gs`, rota repo, `clasp push`, then pull back and compare), deploy a new web app version, and try one harmless change on a test row (add a person as Not on rota, then check the Roster row, the Change Log "(app)" line and that no phone cell moved). Way back: redeploy the previous web app version; the buttons then say the script is not updated.
