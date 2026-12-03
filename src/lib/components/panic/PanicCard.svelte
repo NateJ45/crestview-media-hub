@@ -3,11 +3,12 @@
 	// big numbered steps to tick off, who to grab, and the safe fallback. Used by PanicCards
 	// and as the live preview in the editor (docs/DESIGN.md "Panic cards").
 	import { page } from '$app/state';
-	import { can } from '#lib/capabilities.js';
+	import { can, type AnyRole } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import TermText from '#lib/components/ui/TermText.svelte';
-	import { markTexts, termMatcher, type GlossaryTerm } from '#lib/glossary.js';
+	import { termMatcher, type GlossaryTerm } from '#lib/glossary.js';
+	import { markLinkTexts, placeMatcher, placesFor } from '#lib/hub-places.js';
 	import { jobWords } from '#lib/gear.js';
 	import type { PanicCardView } from '#lib/panic.js';
 	import GearState from '../gear/GearState.svelte';
@@ -29,10 +30,20 @@
 		level?: 2 | 3;
 	} = $props();
 
-	// Glossary words in "Who to grab" and "If all else fails" (the steps are buttons, and a
-	// term is a button too, so they stay plain). Readers only, not the editor's preview.
+	// Glossary words and hub places in "Who to grab" and "If all else fails" (the steps are
+	// buttons, and a term or link inside a button is not allowed, so they stay plain). Readers
+	// only, not the editor's preview.
 	const terms = $derived(ontry ? ((page.data as { terms?: GlossaryTerm[] }).terms ?? []) : []);
-	const after = $derived(markTexts([card.grab, card.fallback], termMatcher(terms)));
+	const places = $derived(
+		ontry ? placesFor((page.data as { myRoles?: AnyRole[] }).myRoles, page.url.pathname) : []
+	);
+	const after = $derived(
+		markLinkTexts(
+			[card.grab, card.fallback],
+			places.length ? placeMatcher(places) : null,
+			terms.length ? termMatcher(terms) : null
+		)
+	);
 </script>
 
 <article class="pc" style:--jobc={card.job ? `var(--${card.job}solid)` : 'var(--sky)'}>
