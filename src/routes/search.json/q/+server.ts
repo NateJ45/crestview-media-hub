@@ -14,6 +14,7 @@ export const prerender = false;
 export const GET: RequestHandler = async ({ locals, url }) => {
 	requireCan(locals, 'guides.read', url);
 	const p = url.searchParams;
+	const providers = await liveProviders();
 	const result = await runSearch(env.DB, viewerOf(locals), p.get('q') ?? '', {
 		filters: {
 			kind: p.get('kind') ?? '',
@@ -23,12 +24,15 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		},
 		// Why each row ranked where it did: local development only.
 		explain: dev && p.has('explain'),
-		embedder: (await liveProviders()).embed
+		embedder: providers.embed
 	});
-	return json(result, {
-		headers: {
-			'cache-control': 'private, no-store',
-			'server-timing': `search;dur=${result.ms}`
+	return json(
+		{ ...result, ask: !!providers.answer },
+		{
+			headers: {
+				'cache-control': 'private, no-store',
+				'server-timing': `search;dur=${result.ms}`
+			}
 		}
-	});
+	);
 };

@@ -12,6 +12,7 @@
 	import { Badge, Button, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import SettingRow from '#lib/components/ui/SettingRow.svelte';
+	import Segmented from '#lib/components/ui/Segmented.svelte';
 	import { page } from '$app/state';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import type { TourState } from '#lib/tours/types.js';
@@ -23,6 +24,13 @@
 	let resetting = $state(false);
 
 	const others = $derived(data.devices.filter((d) => !d.current));
+	// "Show everything": only while the hub setting teamFocus is on (layout data `focus`).
+	const focus = $derived(data.focus);
+	let menu = $state('');
+	$effect(() => {
+		menu = focus?.showEverything ? 'everything' : 'teams';
+	});
+	let menuForm = $state<HTMLFormElement>();
 	// The state chip on each group's heading, so the page reads at a glance.
 	const toursOff = $derived(
 		tourStore.off ?? (page.data.tours as TourState | undefined)?.off ?? false
@@ -72,6 +80,39 @@
 						<TextSizeChoice hideLabel />
 					</SettingRow>
 				</SettingsGroup>
+
+				{#if focus}
+					<SettingsGroup
+						id="menu-focus"
+						title="What the menu shows"
+						sem="menu-focus"
+						state={focus.showEverything ? 'Everything' : 'Your teams first'}
+						tone="neutral"
+					>
+						<SettingRow
+							label="Show everything"
+							hint="Your teams lead the menu. Pages for other teams wait under Other teams, never gone."
+						>
+							<form
+								method="POST"
+								action="?/navFocus"
+								bind:this={menuForm}
+								use:busyEnhance={{ toast: true, reset: false }}
+							>
+								<Segmented
+									name="menu"
+									legend="What the menu shows"
+									options={[
+										{ value: 'teams', label: 'My teams' },
+										{ value: 'everything', label: 'Everything' }
+									]}
+									bind:value={menu}
+									onchange={() => menuForm?.requestSubmit()}
+								/>
+							</form>
+						</SettingRow>
+					</SettingsGroup>
+				{/if}
 
 				<SettingsGroup
 					id="calendar"

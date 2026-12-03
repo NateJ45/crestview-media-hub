@@ -8,6 +8,9 @@
 	// folds sooner than a page without one): from 62rem the aside is a 20rem column under the
 	// top rail (`--rail-top`), scrolling by itself when it is taller than the window; below
 	// that it is a normal block after the page (`first` puts it before). Nothing is hidden.
+	// With a `measure` the page reads like a document (Notion, Confluence): the text column sits in
+	// the middle of the panel and the aside is pinned to the panel's right edge; when the panel is
+	// too narrow to centre the text and still fit the aside, the text slides left first.
 	// The snippet bits that only make sense in one state can use the global classes
 	// `pa-beside-only` and `pa-folded-only`.
 	// docs/DESIGN.md "Page aside".
@@ -34,7 +37,7 @@
 	} = $props();
 </script>
 
-<div class="pa" class:compact style:--pa-measure={measure}>
+<div class="pa" class:compact class:doc={!!measure} style:--pa-measure={measure}>
 	<div class="grid" class:first>
 		<div class="main">{@render children()}</div>
 		<aside class="side" aria-label={label}>
@@ -98,6 +101,45 @@
 			overscroll-behavior: contain;
 			padding: 4px;
 			margin: -4px;
+		}
+	}
+	/* Document pages: text centred in the panel, aside on the far right. Equal side tracks centre
+	   the text; the right one never drops below the aside's width, so on a tighter panel the left
+	   track gives way first and the text moves left rather than squeezing. */
+	@container pa (min-width: 62rem) {
+		.doc:not(.compact) .grid {
+			grid-template-columns:
+				minmax(0, 1fr) minmax(0, var(--pa-measure))
+				minmax(var(--aside-w, 20rem), 1fr);
+		}
+		.doc:not(.compact) .main {
+			grid-column: 2;
+			grid-row: 1;
+			width: 100%;
+		}
+		.doc:not(.compact) .side {
+			grid-column: 3;
+			grid-row: 1;
+			justify-self: end;
+			width: var(--aside-w, 20rem);
+		}
+	}
+	@container pa (min-width: 54rem) {
+		.compact.doc .grid {
+			grid-template-columns:
+				minmax(0, 1fr) minmax(0, var(--pa-measure))
+				minmax(var(--aside-w, 17rem), 1fr);
+		}
+		.compact.doc .main {
+			grid-column: 2;
+			grid-row: 1;
+			width: 100%;
+		}
+		.compact.doc .side {
+			grid-column: 3;
+			grid-row: 1;
+			justify-self: end;
+			width: var(--aside-w, 17rem);
 		}
 	}
 	/* Folded: an aside whose every block is beside-only has nothing to say, so no empty landmark. */

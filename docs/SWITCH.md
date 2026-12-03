@@ -225,7 +225,7 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
   saved and live at once, with history). Default **off**; `teamFocusOnFor` reads any error as off.
 - **What it does** (`docs/TEAMS-PLAN.md`): each person's teams order the sidebar, the phone bar and
   the home (`/my`); pages they may open but that are not their teams sit under More, "Other
-  teams". It never opens or closes a page: capabilities stay the only lock.
+  teams". Each person can choose "Show everything" on `/my/settings` (coordinators and admins start with it on). It never opens or closes a page: capabilities stay the only lock.
 - **Before turning it on:** check the personas with "What this person sees" on
   `/admin/people/roles` and the home with "Show this home as of". Never between Saturday noon and
   Sunday 1pm.

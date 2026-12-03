@@ -21,6 +21,8 @@
 	import { rise, vtName } from '#lib/motion.js';
 	import type { LampState } from '#lib/service-status.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	// A time stays whole ("11:00 am" never splits across lines).
+	const nbTime = (t: string) => withAmPm(t).replace(/ /g, ' ');
 	import type { WeekPhase } from '#lib/arrival.js';
 	import type { HereState } from '#lib/arrivals.js';
 	import type { MyJob, ReadyCard, SundayCard } from '#lib/server/team-sundays.js';
@@ -78,7 +80,7 @@
 			: null
 	);
 	const jobLine = (j: MyJob) =>
-		`${j.service}${j.time ? ` ${withAmPm(j.time)}` : ''}${j.also ? ` and ${withAmPm(j.also)}` : ''}, ${j.room}`;
+		`${j.service}${j.time ? ` ${nbTime(j.time)}` : ''}${j.also ? ` and ${nbTime(j.also)}` : ''}, ${j.room}`;
 
 	// The answer swaps one button for another, so focus would fall to the top of the page: it
 	// moves to the replacement, and the toast's live region says what happened. Only when focus
@@ -338,6 +340,13 @@
 		text-decoration: none;
 		transition: box-shadow var(--dur-1) var(--press);
 	}
+	/* The job's words sit beside its name, not a fixed 10em away. */
+	.job :global(.jc) {
+		inline-size: auto;
+	}
+	.job :global(.nm) {
+		overflow-wrap: normal;
+	}
 	.job:hover {
 		box-shadow: inset 0 0 0 2px var(--ln2);
 	}
@@ -363,7 +372,8 @@
 	}
 	.two {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		/* Two across while each button can hold its words on one line, stacked below that. */
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 		gap: var(--s-3);
 	}
 	/* The forms are only wrappers: their button is the grid cell. */
@@ -454,7 +464,7 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.job {
-			flex-wrap: nowrap;
+			flex-wrap: wrap;
 			min-height: 56px;
 			padding-block: var(--s-2);
 			padding-inline: var(--s-3);
@@ -464,11 +474,9 @@
 			inline-size: auto;
 		}
 		.job .sub {
+			/* Never cut: the words wrap under the job name when the row is narrow. */
 			min-width: 0;
-			flex: 1;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
+			flex: 1 1 8rem;
 		}
 		.ready-bar,
 		.ready:has(> .ready-bar:only-child) {
