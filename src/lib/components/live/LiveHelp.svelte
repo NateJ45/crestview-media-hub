@@ -48,26 +48,29 @@
 	<Button variant="secondary" size="lg" full icon="alert" onclick={show}>Something's wrong</Button>
 {/if}
 
-<Sheet bind:open title="Something's wrong">
-	{#if canTell}
-		{#if mine}
-			<p role="status">{lr.state.run?.caller} can see that you have a problem.</p>
-			<Button
-				size="lg"
-				variant="secondary"
-				icon="check"
-				busy={lr.busy}
-				onclick={() => lr.say('unflag', { flagId: mine.id })}
-			>
-				It's sorted
-			</Button>
-		{:else}
-			<Button size="lg" icon="hand" busy={lr.busy} onclick={() => lr.say('flag')}>
-				Tell {lr.state.run?.caller} I have a problem
-			</Button>
-		{/if}
-		{#if lr.message}<p role="alert">{lr.message}</p>{/if}
+<!-- The tell (and its "It's sorted") sits in the sheet's pinned footer, so it stays under the
+     thumb while the cards scroll. -->
+{#snippet tell()}
+	{#if mine}
+		<p class="told" role="status">{lr.state.run?.caller} can see that you have a problem.</p>
+		<Button
+			size="lg"
+			variant="secondary"
+			icon="check"
+			busy={lr.busy}
+			onclick={() => lr.say('unflag', { flagId: mine.id })}
+		>
+			It's sorted
+		</Button>
+	{:else}
+		<Button size="lg" icon="hand" busy={lr.busy} onclick={() => lr.say('flag')}>
+			Tell {lr.state.run?.caller} I have a problem
+		</Button>
 	{/if}
+{/snippet}
+
+<Sheet bind:open title="Something's wrong" footer={canTell ? tell : undefined}>
+	{#if canTell && lr.message}<p role="alert">{lr.message}</p>{/if}
 	{#if cards}
 		{#if shown}
 			{#if deck && deck.jobs.length}
@@ -87,5 +90,11 @@
 <style>
 	p {
 		margin: 0;
+	}
+	/* In the footer the words take their own line above the button. */
+	.told {
+		flex: 1 0 100%;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 </style>

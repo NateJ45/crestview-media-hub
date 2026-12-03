@@ -233,6 +233,28 @@ church's date when it opens (`churchClock`), so a copy saved yesterday never say
 today". Recent pages and the old start groups (troubleshooting pages, then actions) follow,
 without the rows already suggested; an older saved copy with no `now` shows only those.
 
+**Recent answers** (2026-12-03, wave 2.8) sit after "Try asking": up to three of the answers
+this device kept ("Booth helpers"), as the question and the day only (`recentAnswers` in
+`sw/answers.ts` never returns an answer's words). The gates are the gates for keeping one: a
+signed-in person, never a shared computer, and nothing while the saved pages carry no owner
+mark, so the list is gone after any sign in or out. A tap fills the box and `recall`
+(`ask-cache.ts`) puts the kept copy in the tab's memory, so it shows without asking, or
+counting, a second time; the card says "Saved on this device on <day>".
+
+## Asked by hand, and the way back (2026-12-03, wave 2.8)
+
+- **"Ask the hub: <your words>"** is the last row of a palette result list when the server
+  said answers are on for this reader (`ask` on the `/search.json/q` reply: the existing
+  admin switch and binding) and no answer was asked for these words, which is every search the
+  question detector skipped. One press asks; nothing is asked on its own. With answers off the
+  row is not drawn, and no switch, key or binding was added for it. Each press counts against
+  the 100 a day like any other ask; use is reviewed in `/admin/search` a month on.
+- **The way back.** Choosing a result (palette or `/search`) remembers the words
+  (`searchState.lastQuery`, memory only: a reload or signing out forgets them). A guide's
+  Search button and its "Back to search" reopen the palette on those words.
+- Nothing here changes what is read: every row still passes `visibleUnit`, and rows about a
+  person, a Sunday or a fault still never reach a model.
+
 ## Speak a search
 
 A mic button in the palette box and on `/search` (`components/search/VoiceButton.svelte`),

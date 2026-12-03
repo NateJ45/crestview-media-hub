@@ -36,7 +36,14 @@
 	import { setTheme } from '#lib/theme.js';
 	import { setTextSize } from '#lib/text-size.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { closeSearch, loadEntries, openSearch, searchState } from './search-state.svelte.js';
+	import { recall, recentAsked } from '../search/ask-cache.js';
+	import {
+		closeSearch,
+		loadEntries,
+		openSearch,
+		rememberQuery,
+		searchState
+	} from './search-state.svelte.js';
 
 	let dialog = $state<HTMLDialogElement>();
 	let input = $state<HTMLInputElement>();
@@ -107,7 +114,27 @@
 	const answerable = $derived(
 		!quick && !!live?.ask && live.q === query && !server.state.busy && !live.structured
 	);
-	const showAnswer = $derived(answerable && (nothing || isQuestion(query)));
+	// An answer asked for by hand: the "Ask the hub" row under the results (only drawn while
+	// answers are switched on), or a kept answer opened again from "Recent answers".
+	let forced = $state('');
+	let recalled = $state('');
+	const showAnswer = $derived(
+		(answerable && (nothing || isQuestion(query) || forced === query)) ||
+			(!!query && recalled === query)
+	);
+	// "Recent answers": the questions this device kept an answer for. Same gates as keeping
+	// one: a signed-in person, never a shared computer (sw/answers.ts).
+	let recentAns = $state<{ q: string; at: string }[]>([]);
+	const savedDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short' });
+	async function openAnswer(q: string) {
+		if (await recall(q)) recalled = q;
+		ask(q);
+	}
+	function askTheHub() {
+		forced = query;
+		results?.scrollTo({ top: 0 });
+		input?.focus();
+	}
 	const ANSWER_PAUSE_MS = 700;
 
 	// ---- Recent pages: this browser only, per person, never on a shared computer ----
@@ -174,6 +201,8 @@
 			dialog.showModal();
 			online = navigator.onLine;
 			recent = sharedComputer ? [] : readRecent();
+			recentAns = [];
+			if (!sharedComputer && recentOwner) void recentAsked(3).then((list) => (recentAns = list));
 			void loadEntries();
 			input?.focus();
 			input?.select();
@@ -260,6 +289,8 @@
 			toast.show({ message: `${h.title}: done.`, tone: 'ok' });
 		}
 		settle(h);
+		// The way back: a guide's "Back to search" reopens these words.
+		if (!h?.run) rememberQuery(query);
 		if (!h?.run) landing.expect();
 		closeSearch();
 	}
@@ -363,6 +394,24 @@
 						</ul>
 					</section>
 				{/if}
+				{#if recentAns.length}
+					<section aria-labelledby="s-answers">
+						<h2 id="s-answers" class="group">Recent answers</h2>
+						<ul class="list">
+							{#each recentAns as a (a.q)}
+								<li>
+									<button type="button" class="row" onclick={() => openAnswer(a.q)}>
+										<span class="r-icon" aria-hidden="true">
+											<Icon name={sem('answer').icon} size={20} />
+										</span>
+										<span class="r-title">{a.q}</span>
+										<span class="r-when">Saved {savedDay(a.at)}</span>
+									</button>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
 				{#if recent.length}
 					<section aria-labelledby="s-recent">
 						<h2 id="s-recent" class="group">Recent pages</h2>
@@ -428,6 +477,13 @@
 						{/if}
 					{/snippet}
 				</Results>
+				{#if answerable && !showAnswer}
+					<!-- Asking is a visible second choice under the results, never automatic here. -->
+					<button type="button" class="row all hub" onclick={askTheHub}>
+						<Icon name={sem('answer').icon} size={20} />
+						<span class="hub-w">Ask the hub: {query}</span>
+					</button>
+				{/if}
 				{#if !quick}
 					<a class="row all" href={allHref()} onclick={(e) => choose(e, null)}>
 						<Icon name="search" size={20} />See all results and filters
@@ -647,6 +703,31 @@
 	.row:focus-visible {
 		outline: 3px solid var(--sky);
 		outline-offset: -3px;
+	}
+	/* A row that does something here (a kept answer, "Ask the hub") is a button. */
+	button.row {
+		width: 100%;
+		border: 0;
+		background: transparent;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.r-when {
+		flex: none;
+		margin-left: auto;
+		font-size: var(--t-xs);
+		color: var(--ink2);
+		white-space: nowrap;
+	}
+	.hub {
+		min-width: 0;
+	}
+	.hub-w {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.all {
 		justify-content: center;

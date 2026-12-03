@@ -152,6 +152,12 @@
 		return `From ${pages.size} ${word}${pages.size === 1 ? '' : 's'}`;
 	}
 
+	// The head says where the answer came from once it is known ("Answer from 3 guides").
+	const headWord = $derived.by(() => {
+		const from = first && !first.busy && first.answer?.found ? provenance(first) : '';
+		return from ? `Answer ${from.charAt(0).toLowerCase()}${from.slice(1)}` : 'Answer';
+	});
+
 	const guideOf = (t: Turn) => citesOf(t)[0]?.href;
 
 	function vote(t: Turn, v: 'up' | 'down') {
@@ -257,7 +263,7 @@
 	{#if !t.busy && t.answer?.found}
 		{@const from = provenance(t)}
 		<details class="sources">
-			<summary>{from}</summary>
+			<summary>{from ? 'Show the sources' : 'Sources'}</summary>
 			<ol>
 				{#each citesOf(t) as s (s.n)}
 					<li value={s.n}><a href={s.href} onclick={linkFollowed}>{s.title}</a></li>
@@ -314,7 +320,7 @@
 	<div class="top">
 		<h2 id={uid} class="head" class:visually-hidden={quiet}>
 			<Icon name={sem('answer').icon} size={18} />
-			<span>Answer</span>
+			<span>{headWord}</span>
 		</h2>
 		{#if first?.answer?.found && !first.busy && !compact}
 			<Button size="sm" variant="quiet" icon={sem('answer-share').icon} onclick={share}>
@@ -329,8 +335,13 @@
 			{#if first.answer?.savedAt}
 				<p class="saved">
 					<Icon name={sem('answer-saved').icon} size={16} />
-					Saved on this device on {savedDay(first.answer.savedAt)}. You are offline, so check it is
-					still right.
+					{#if first.answer.recalled}
+						Saved on this device on {savedDay(first.answer.savedAt)}. Search again for a fresh
+						answer.
+					{:else}
+						Saved on this device on {savedDay(first.answer.savedAt)}. You are offline, so check it
+						is still right.
+					{/if}
 				</p>
 			{/if}
 			{#each turns as t, ti (ti)}

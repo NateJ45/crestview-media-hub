@@ -1,14 +1,21 @@
 <script lang="ts">
 	// One document: what it is and where it fits, the file itself, and its text. A document
 	// that is not current says so before anything else. DESIGN.md "Document library".
+	// Order (wave 2.8): the file first, then about, text, links, which is the phone order; from
+	// 1280px the grid places them as before (the file beside the rest). Under 1024px the one
+	// thing to do, "Open the file" (or Download, or the official link), is docked by the thumb.
 	import Icon from '#lib/components/Icon.svelte';
 	import DocViewer from './DocViewer.svelte';
 	import FlagForm from './FlagForm.svelte';
 	import LibraryStatus from './LibraryStatus.svelte';
-	import { Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
+	import { ActionBar, Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
+	import type { Action } from '#lib/components/ui/action.js';
 	import { GEAR_JOB_WORDS } from '#lib/gear.js';
 	import {
 		datedWords,
+		isImage,
+		isPdf,
+		libraryFileHref,
 		libraryHref,
 		LIBRARY_KIND_WORDS,
 		LIBRARY_VISIBILITY_WORDS,
@@ -46,6 +53,17 @@
 		].filter(([, v]) => v)
 	);
 	const pageTexts = $derived(doc.body ? doc.body.split('\f') : []);
+	const linkWord = $derived(doc.kind === 'manual' ? 'Official manual' : 'Open the link');
+	// The docked action on a phone: the file when we hold one, else the link.
+	const primary = $derived<Action | undefined>(
+		doc.file
+			? isPdf(doc.file.type) || doc.file.type === 'text/plain' || isImage(doc.file.type)
+				? { label: 'Open the file', href: libraryFileHref(doc.id, data.page) }
+				: { label: 'Download', href: `${libraryFileHref(doc.id)}?download` }
+			: doc.link
+				? { label: linkWord, href: doc.link }
+				: undefined
+	);
 	const hasLinks = $derived(
 		data.gear.length > 0 || data.guides.length > 0 || data.replaces.length > 0
 	);
@@ -58,9 +76,10 @@
 >
 	{#snippet actions()}
 		{#if doc.link}
-			<Button href={doc.link}>
-				{doc.kind === 'manual' ? 'Official manual' : 'Open the link'}
-			</Button>
+			<!-- With no file the docked bar carries this link under 1024px: not twice. -->
+			<span class={doc.file ? 'act' : 'act wide'}>
+				<Button href={doc.link}>{linkWord}</Button>
+			</span>
 		{/if}
 		{#if data.canManage}
 			<Button href="/admin/wiki/library/{doc.id}" variant="secondary" icon="edit">Edit</Button>
@@ -87,6 +106,14 @@
 {/if}
 
 <div class="item" class:filed={!!doc.file}>
+	{#if doc.file}
+		<Card class="a-file" title={doc.kind === 'manual' ? 'Our copy' : 'The document'} pad="flush">
+			<div id="our-copy">
+				<DocViewer id={doc.id} file={doc.file} title={doc.title} page={data.page} docked />
+			</div>
+		</Card>
+	{/if}
+
 	<Card class="a-about" title="About this document">
 		{#snippet action()}<LibraryStatus status={doc.status} />{/snippet}
 		<p class="sum">{doc.summary || 'No summary yet.'}</p>
@@ -123,37 +150,6 @@
 		{/if}
 	</Card>
 
-	<Card class="a-links" title="Linked to" pad={hasLinks ? 'flush' : 'line'}>
-		{#if hasLinks}
-			<ul class="ui-list">
-				{#each data.gear as g (g.id)}
-					<ListRow title={g.name} meta="Gear" href="/my/gear/{g.id}" sem="gear" />
-				{/each}
-				{#each data.guides as g (g.slug)}
-					<ListRow title={g.title} meta="Guide" href="/wiki/{g.slug}" sem="guides" />
-				{/each}
-				{#each data.replaces as d (d.id)}
-					<ListRow
-						title={d.title}
-						meta="Older, replaced by this one"
-						href={libraryHref(d.id)}
-						sem="record-of-changes"
-					/>
-				{/each}
-			</ul>
-		{:else}
-			Not linked to any gear or guide yet.
-		{/if}
-	</Card>
-
-	{#if doc.file}
-		<Card class="a-file" title={doc.kind === 'manual' ? 'Our copy' : 'The document'} pad="flush">
-			<div id="our-copy">
-				<DocViewer id={doc.id} file={doc.file} title={doc.title} page={data.page} />
-			</div>
-		</Card>
-	{/if}
-
 	<Card class="a-text" title="Text of this document" pad="md">
 		{#if pageTexts.length}
 			<details open={!doc.file}>
@@ -177,11 +173,46 @@
 			</p>
 		{/if}
 	</Card>
+
+	<Card class="a-links" title="Linked to" pad={hasLinks ? 'flush' : 'line'}>
+		{#if hasLinks}
+			<ul class="ui-list">
+				{#each data.gear as g (g.id)}
+					<ListRow title={g.name} meta="Gear" href="/my/gear/{g.id}" sem="gear" />
+				{/each}
+				{#each data.guides as g (g.slug)}
+					<ListRow title={g.title} meta="Guide" href="/wiki/{g.slug}" sem="guides" />
+				{/each}
+				{#each data.replaces as d (d.id)}
+					<ListRow
+						title={d.title}
+						meta="Older, replaced by this one"
+						href={libraryHref(d.id)}
+						sem="record-of-changes"
+					/>
+				{/each}
+			</ul>
+		{:else}
+			Not linked to any gear or guide yet.
+		{/if}
+	</Card>
 </div>
 
+{#if primary}
+	<ActionBar {primary} desktop="hide" label="This document" />
+{/if}
+
 <style>
-	/* Phones and tablets: about, links, the file, its text. From 1280px the file stands beside
-	   the rest, so it is on screen without scrolling. */
+	/* Phones and tablets: the file, about, its text, links. From 1280px the file stands beside
+	   the rest, so it is on screen without scrolling, and about, links, text keep their order. */
+	.act {
+		display: contents;
+	}
+	@media (max-width: 1023.98px) {
+		.act.wide {
+			display: none;
+		}
+	}
 	.item {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -202,11 +233,25 @@
 		.item.filed > :global(.a-text) {
 			grid-column: 1;
 		}
+		.item > :global(.a-about) {
+			grid-row: 1;
+		}
+		.item.filed > :global(.a-links) {
+			grid-row: 2;
+		}
+		.item.filed > :global(.a-text) {
+			grid-row: 3;
+		}
 		.item:not(.filed) {
 			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 		}
+		.item:not(.filed) > :global(.a-links) {
+			grid-column: 2;
+			grid-row: 1;
+		}
 		.item:not(.filed) > :global(.a-text) {
 			grid-column: 1 / -1;
+			grid-row: 2;
 		}
 	}
 	.warn {

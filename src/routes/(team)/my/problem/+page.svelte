@@ -4,6 +4,7 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { untrack } from 'svelte';
 	import {
+		ActionBar,
 		Button,
 		Card,
 		EmptyState,
@@ -42,7 +43,7 @@
 	<PageHeader
 		title="Report a problem"
 		lede="Something went wrong on a Sunday? Tell the leaders. It helps us fix it."
-		back={{ href: '/my/learn', label: 'Academy' }}
+		back={{ href: '/my/help', label: "Something's wrong" }}
 	/>
 	<div class="measure">
 		<Card pad="lg" label="Report a problem">
@@ -50,11 +51,15 @@
 				<EmptyState title="Thank you, we've got it" icon="check">
 					The leaders have been told.
 					{#snippet action()}
-						<Button variant="secondary" href="/my/learn">Back to the Academy</Button>
+						<Button variant="secondary" href="/my/help">Back to Something's wrong</Button>
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<form method="POST" use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}>
+				<form
+					id="problem-form"
+					method="POST"
+					use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}
+				>
 					<FormLayout>
 						<Field
 							label="Which day?"
@@ -121,7 +126,10 @@
 							/>
 						{/if}
 						{#snippet actions()}
-							<Button type="submit" size="lg" {busy}>Send to the leaders</Button>
+							<!-- A phone sends from the docked bar; from 1024px the button is here. -->
+							<div class="send-inline">
+								<Button type="submit" size="lg" {busy}>Send to the leaders</Button>
+							</div>
 							<Button
 								variant="quiet"
 								href={page.data.settings.problemFormUrl}
@@ -136,3 +144,23 @@
 		</Card>
 	</div>
 </div>
+{#if !sent}
+	<ActionBar
+		desktop="hide"
+		label="Send the report"
+		primary={{
+			label: 'Send to the leaders',
+			type: 'submit',
+			form: 'problem-form',
+			busy
+		}}
+	/>
+{/if}
+
+<style>
+	@media (max-width: 1023.98px) {
+		.send-inline {
+			display: none;
+		}
+	}
+</style>
