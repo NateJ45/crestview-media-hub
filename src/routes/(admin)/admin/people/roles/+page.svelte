@@ -42,7 +42,7 @@
 		youthCreator: 'Youth creator',
 		youthApprover: 'Youth approver'
 	} as const;
-	const SHEET_WORDS = { admin: 'Admin', coordinator: 'Coordinator' } as const;
+	const SHEET_WORDS = { admin: 'Admin', coordinator: 'AV leader' } as const;
 	type RoleKey = keyof typeof ROLE_WORDS;
 	const ROLE_HELP: Record<RoleKey, string> = {
 		editor:

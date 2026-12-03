@@ -34,14 +34,14 @@
 				<div class="text">
 					<span class="name">{s.name}</span>
 					{#if s.title}<span class="title">{s.title}</span>{/if}
-					{#if s.email}
-						<a class="mail" href="mailto:{s.email}">
-							<Icon name="mail" size={16} />
-							<span class="visually-hidden">Email {s.name}:</span>
-							<span class="addr">{s.email}</span>
-						</a>
-					{/if}
 				</div>
+				{#if s.email}
+					<a class="mail" href="mailto:{s.email}" title={s.email}>
+						<Icon name="mail" size={16} />
+						<span class="visually-hidden">Email {s.name}:</span>
+						<span class="addr">{s.email}</span>
+					</a>
+				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -61,9 +61,10 @@
 		list-style: none;
 	}
 	.cell {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--s-3);
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start;
+		gap: 0 var(--s-3);
 		min-width: 0;
 		padding: var(--s-3) var(--s-4);
 		border: 1px solid var(--ln);
@@ -94,6 +95,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
+		grid-column: 1 / -1;
 		justify-self: start;
 		max-width: 100%;
 		min-height: var(--btn-h);
@@ -102,8 +104,14 @@
 		font-size: var(--t-sm);
 		font-weight: 600;
 	}
+	.mail :global(svg) {
+		flex: none;
+	}
 	.addr {
-		overflow-wrap: anywhere;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	@media (pointer: coarse) {
 		.mail {

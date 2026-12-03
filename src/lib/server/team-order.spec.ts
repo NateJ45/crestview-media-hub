@@ -4,7 +4,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { servicesInRange, upsertSnapshot } from './db';
-import { loadOrder, orderDay } from './team-order';
+import { loadOrder, orderDay, regularDayAfter } from './team-order';
 import { SAMPLE_ORDER, docx } from './docx.testutil';
 import { importDoc } from './worship-docs';
 
@@ -67,5 +67,25 @@ describe('orderDay', () => {
 
 	it('gives the day back when the rota is empty', async () => {
 		expect(await orderDay(db, '2099-01-01')).toBe('2099-01-01');
+	});
+});
+
+describe('regularDayAfter', () => {
+	it('is null on a usual week', async () => {
+		expect(await regularDayAfter(db, FROM)).toBeNull();
+	});
+
+	it('is the usual day after a special one, documents or not, today or not', async () => {
+		makeSpecial(first);
+		await order(first);
+		const both = { special: first, regular: second };
+		expect(await regularDayAfter(db, FROM)).toEqual(both);
+		expect(await regularDayAfter(db, first)).toEqual(both);
+	});
+
+	it('is null when no usual service follows within a week', async () => {
+		makeSpecial(first);
+		db.raw.prepare(`DELETE FROM services WHERE date > ?`).run(first);
+		expect(await regularDayAfter(db, FROM)).toBeNull();
 	});
 });

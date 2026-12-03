@@ -1,6 +1,7 @@
 // Member profiles: the shapes and rules shared by the server and the pages. Pure, no bindings.
 // README "Profiles and team directory".
 import type { JobTone } from '#lib/team.js';
+import type { TeamId } from '#lib/teams.js';
 
 export const PROFILE_LIMITS = {
 	displayName: 40,
@@ -171,8 +172,12 @@ export interface DirectoryPerson {
 	name: string;
 	you: boolean;
 	coordinator: boolean;
-	/** Role tags in words ("Coordinator", "Worship leader"). */
+	/** Role tags in words ("AV leader", "Worship leader"). */
 	tags: string[];
+	/** The teams they are on, in page order (AV, Creative, Worship, Youth): the page groups by these. */
+	teams: TeamId[];
+	/** The teams they lead (AV for an AV leader). */
+	leads: TeamId[];
 	jobs: DirectoryJob[];
 	bio: string;
 	does: string;

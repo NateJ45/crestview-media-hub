@@ -91,7 +91,7 @@ export function creativePage(): PageMeta {
 					})
 				],
 				...stepsExtras,
-				note: 'Five steps, and someone is beside you for the first ones.'
+				note: 'Five steps from your first shoot to the screens.'
 			},
 			{
 				id: 'faq',
@@ -100,12 +100,8 @@ export function creativePage(): PageMeta {
 				title: 'Questions',
 				items: [
 					step({
-						title: 'What would I do?',
-						text: 'You would be one of the people with a camera at a Sunday service or a church event. Your pictures and clips end up on our socials, the website and sometimes in print. Most Sundays you shoot for about an hour. Event days are longer, and you pick the ones you can do.'
-					}),
-					step({
 						title: 'Who is it for?',
-						text: 'You do not need a camera: your phone is fine, and so is an entry-level camera if you already own one. You notice things, like the small moment, the good light, the funny face. And if you have never done this before, that is fine: we teach the church part, like where to stand, what to leave alone and how to shoot in a dim room.'
+						text: 'People who notice things, like the small moment, the good light, the funny face. If you have never done this before, that is fine: we teach the church part, like where to stand, what to leave alone and how to shoot in a dim room.'
 					}),
 					step({
 						title: 'Can I join if I am under 18?',
@@ -125,11 +121,11 @@ export function creativePage(): PageMeta {
 					}),
 					step({
 						title: 'How much time is it?',
-						text: 'About an hour on a Sunday plus a short upload afterwards. Events are longer. The aim is a rotation of roughly one week in three, so nobody is always on.'
+						text: 'About an hour on a Sunday plus a short upload afterwards. Events are longer, and you pick the ones you can do. The aim is a rotation of roughly one week in three, so nobody is always on.'
 					}),
 					step({
 						title: 'Who sees my pictures?',
-						text: 'A coordinator reviews your top 20. Approved ones go on social media, the website or print. Nothing is posted until someone approves it.'
+						text: 'The whole church: the sanctuary screens before services, the social pages, the website and sometimes print.'
 					})
 				],
 				...stepsExtras
@@ -139,7 +135,7 @@ export function creativePage(): PageMeta {
 				type: 'tryForm',
 				variant: 'closing',
 				title: 'Come and try a Sunday',
-				lede: 'Nobody starts knowing how. Bring your phone, and {coordinators} will put you beside someone who shoots, so you can see if you like it.',
+				lede: 'Nobody starts knowing how. Tell us photo or video, and a coordinator writes back to find a Sunday or an event that suits you.',
 				items: [
 					{
 						title: 'What it is',
