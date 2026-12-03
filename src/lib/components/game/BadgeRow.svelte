@@ -1,8 +1,7 @@
 <script lang="ts">
 	// The badges you have earned, newest first, as one row of emblems with their names. Only earned
-	// ones: nothing grey, no locks. On a phone the row scrolls sideways; it is a focusable region so
-	// the keyboard can scroll it, and each emblem is a button that opens the full set on that badge.
-	// Your own badges only.
+	// ones: nothing grey, no locks. Wraps onto rows (3 across under 640px, never a sideways scroll); each
+	// emblem is a button that opens the full set on that badge. Your own badges only.
 	import BadgeEmblem from './BadgeEmblem.svelte';
 	import { BADGES, TIERS } from '#lib/badges.js';
 
@@ -11,8 +10,7 @@
 </script>
 
 {#if items.length}
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<ul class="row" aria-label="Badges you have earned" tabindex="0">
+	<ul class="row" aria-label="Badges you have earned">
 		{#each items as b (b.id)}
 			<li>
 				<button
@@ -37,18 +35,14 @@
 		flex-wrap: wrap;
 		gap: var(--s-1) var(--s-2);
 	}
-	@media (max-width: 719.98px) {
+	@media (max-width: 639.98px) {
 		.row {
-			flex-wrap: nowrap;
-			overflow-x: auto;
-			scrollbar-width: none;
-			mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
-	}
-	.row:focus-visible {
-		outline: 3px solid var(--sky);
-		outline-offset: 2px;
-		border-radius: var(--r-sm);
+		.row button {
+			width: 100%;
+		}
 	}
 	li {
 		flex: 0 0 auto;

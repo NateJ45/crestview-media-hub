@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Who could cover": for each job someone can't make, the people free and trained that day,
+	// "Did you already arrange cover?" (who could cover): for each job someone can't make, the people free and trained that day,
 	// and "Has one of them already said yes?" chips (fields suggest_<slot>; the server keeps a
 	// name only if it is on this list). Used by the "can't make it" form on My Sundays and by
 	// the one-tap email link page, so both show the same list.
@@ -31,7 +31,7 @@
 
 {#if jobs.length}
 	<section class="cover" aria-labelledby="cover-h-{id}">
-		<h3 class="cover-h" id="cover-h-{id}">Who could cover</h3>
+		<h3 class="cover-h" id="cover-h-{id}">Did you already arrange cover?</h3>
 		{#each coverJobs as j (j.slot)}
 			{@const names = cover[j.slot] ?? []}
 			<fieldset class="pick">

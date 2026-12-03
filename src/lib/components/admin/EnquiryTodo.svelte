@@ -1,14 +1,41 @@
+<script module lang="ts">
+	import type { EnquiryTodo as Todo } from '#lib/server/newcomer.js';
+	/** What is still to do, in the short words a card and a toast use: ["day", "buddy"]. */
+	export function stillToDo(todo: Todo): string[] {
+		return [
+			...(todo.roster ? [] : ['roster']),
+			...(todo.date ? [] : ['day']),
+			...(todo.buddy ? [] : ['buddy'])
+		];
+	}
+	/** One line for a phone card: "Still to do: day, buddy" or "All set". */
+	export function todoLine(todo: Todo): string {
+		const left = stillToDo(todo);
+		return left.length ? `Still to do: ${left.join(', ')}` : 'All set';
+	}
+</script>
+
 <script lang="ts">
 	// What a coordinator still has to do by hand once someone has tried or joined: add them to
-	// the Roster in the Sheet, set their first Sunday, pick a buddy. Each ticks itself when the
-	// hub can see it (newcomer.ts enquiryTodos). Words and icons, never colour alone. The
-	// hub never writes the Roster and nothing here sends anything. `links` (the panel) adds the
+	// the Roster, set their first Sunday, pick a buddy. Each ticks itself when the
+	// hub can see it (newcomer.ts enquiryTodos). Words and icons, never colour alone. Nothing
+	// here writes the Roster or sends anything: the link opens the Roster page. `links` (the panel) adds the
 	// way to each step.
 	import Icon from '../Icon.svelte';
 	import { rise } from '#lib/motion.js';
 	import type { EnquiryTodo } from '#lib/server/newcomer.js';
 
-	let { todo, links = false }: { todo: EnquiryTodo; links?: boolean } = $props();
+	let {
+		todo,
+		links = false,
+		enquiryId = ''
+	}: { todo: EnquiryTodo; links?: boolean; enquiryId?: string } = $props();
+
+	// The hub's Roster page opens ready to add this person; only the enquiry's number is in the
+	// address, never a name, email or phone.
+	const rosterHref = $derived(
+		enquiryId ? `/admin/roster?from=${encodeURIComponent(enquiryId)}` : '/admin/roster'
+	);
 
 	const person = $derived(todo.rota ? `/admin/people/${encodeURIComponent(todo.rota)}` : '');
 	const steps = $derived([
@@ -34,8 +61,8 @@
 	{#if links}
 		<p class="how">
 			{#if !todo.rota}
-				Add them to the Roster tab in the rota Sheet with this email and "On rota", so they can sign
-				in. This ticks itself after the next sync.
+				<a href={rosterHref}>Add them on the Roster page</a> with "On rota" and their email, so they can
+				sign in. It can also be done in the Sheet's Roster tab. This ticks itself after the next sync.
 			{:else}
 				Matched to <a href={person}>{todo.rota}</a>{todo.byName
 					? ' by name only, so check it is the same person'

@@ -12,7 +12,18 @@ import { SLOT_INFO } from '#lib/admin-info.js';
 import type { JobService } from '#lib/team.js';
 import { fillOpenSlot, type EditDeps } from './admin-actions.js';
 import { SLOT_TRAINING } from './admin-fill.js';
-import { addDays, audit, getService, listPeople, listTraining, servicesInRange } from './db.js';
+import {
+	addDays,
+	audit,
+	getMeta,
+	getService,
+	listChecklists,
+	listPeople,
+	listTraining,
+	servicesInRange
+} from './db.js';
+import { heldSlots, storeConfirmation } from './confirmations.js';
+import { toCard } from './team-sundays.js';
 import { trainingRow } from './training-paths.js';
 
 export const OFFER_WEEKS = 8;
@@ -63,6 +74,10 @@ export interface OpenJob {
 	job: string;
 	service: 'Traditional' | 'Contemporary';
 	tone: 'sound' | 'pp' | 'stream' | 'cam';
+	/** "9:30", or null on a special service (its note has the time). */
+	time: string | null;
+	/** When to arrive for it (the ticket's own rule), or null with no time. */
+	arrive: string | null;
 	/** This person's open offer for it, if they made one. */
 	offer: { id: string; createdAt: string } | null;
 }
@@ -78,12 +93,15 @@ export async function openJobsFor(
 	weeks = OFFER_WEEKS
 ): Promise<OpenJob[]> {
 	if (!rota) return [];
-	const [services, people, training, offers] = await Promise.all([
+	const [services, people, training, offers, meta, lists] = await Promise.all([
 		servicesInRange(db, today, addDays(today, weeks * 7 - 1)),
 		listPeople(db),
 		listTraining(db),
-		offersBy(db, rota)
+		offersBy(db, rota),
+		getMeta(db),
+		listChecklists(db)
 	]);
+	const setup = meta?.setup ?? null;
 	const me = people.find((p) => p.rota === rota);
 	const row = me ? trainingRow(training, me) : undefined;
 	if (!row) return [];
@@ -105,6 +123,14 @@ export async function openJobsFor(
 			if (s.slots[k] !== '' || !trained(k)) continue;
 			const info = SLOT_INFO[k];
 			const mine = offers.find((o) => o.serviceId === s.id && o.slot === k);
+			// The job as it would be theirs: the same time and arrive-by the ticket would show.
+			const as = toCard(
+				{ ...s, slots: { ...s.slots, [k]: rota } },
+				rota,
+				setup,
+				lists,
+				today
+			).jobs.find((j) => j.slot === k);
 			out.push({
 				serviceId: s.id,
 				date: s.date,
@@ -114,6 +140,8 @@ export async function openJobsFor(
 				job: info.job,
 				service: info.service as OpenJob['service'],
 				tone: info.tone as OpenJob['tone'],
+				time: as?.time ?? null,
+				arrive: as?.arrive ?? null,
 				offer: mine ? { id: mine.id, createdAt: mine.createdAt } : null
 			});
 		}
@@ -296,5 +324,15 @@ export async function acceptOffer(
 	}
 	await setStatus(deps.db, id, 'accepted', by, now);
 	await audit(deps.db, by, 'acceptOffer', { id });
+	// Offering was their yes: store "I'll be there" for the jobs they now hold on that row, as a
+	// yes to a cover ask does, so the new Sunday is not left at "Not yet" (D1 only, no email).
+	// The mirror may not show the new job until the next sync, so it is added by hand.
+	try {
+		const held = heldSlots(s, o.person).split(',').filter(Boolean);
+		const slots = [...new Set([...held, o.slot])].sort().join(',');
+		await storeConfirmation(deps.db, o.person, o.serviceId, slots);
+	} catch (e) {
+		console.error('[offers] confirmation after accept failed', (e as Error).message);
+	}
 	return { ok: true, message: `${o.person} is on the rota for it now.` };
 }

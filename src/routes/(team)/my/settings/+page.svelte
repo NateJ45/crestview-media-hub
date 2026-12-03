@@ -55,14 +55,16 @@
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
 
-	<!-- Two balanced columns from 1024px: this phone, how it looks, the calendar and Get set up on
-	     the left; notifications, devices and tours on the right. One column on a phone, same
-	     order as the left then the right. One quiet panel per topic, a row per setting. -->
+	<!-- Two balanced columns from 52rem: this phone, how it looks, the calendar and Get set up on
+	     the left; notifications, devices and tours on the right. On a phone the columns dissolve
+	     (display: contents) and the groups take the phone order below, so Notifications comes
+	     right after How the hub looks. One quiet panel per topic, a row per setting. -->
 	<div class="split-wrap">
 		<div class="split">
-			<div class="stack" style="gap: var(--s-6)">
+			<div class="split-col">
 				<SettingsGroup
 					id="phone"
+					order={1}
 					title="This phone"
 					sem="this-phone"
 					state={phoneState}
@@ -72,7 +74,7 @@
 					<PhoneCard push={data.push} devices={data.pushDevices} shared={data.shared} />
 				</SettingsGroup>
 
-				<SettingsGroup id="look" title="How the hub looks" sem="appearance">
+				<SettingsGroup id="look" order={2} title="How the hub looks" sem="appearance">
 					<SettingRow label="Appearance" hint="Match your device, or choose light or dark.">
 						<ThemeChoice hideLabel />
 					</SettingRow>
@@ -87,6 +89,7 @@
 				{#if focus}
 					<SettingsGroup
 						id="menu-focus"
+						order={3}
 						title="What the menu shows"
 						sem="menu-focus"
 						state={focus.showEverything ? 'Everything' : 'Your teams first'}
@@ -119,6 +122,7 @@
 
 				<SettingsGroup
 					id="calendar"
+					order={5}
 					title="Your calendar"
 					sem="calendar"
 					state={data.links ? undefined : 'Not switched on'}
@@ -138,6 +142,7 @@
 
 				<SettingsGroup
 					id="get-set-up"
+					order={6}
 					title="Get set up"
 					sem="get-set-up"
 					state={data.setupShowing ? 'On My Sundays' : 'Hidden'}
@@ -163,9 +168,10 @@
 					</SettingRow>
 				</SettingsGroup>
 			</div>
-			<div class="stack" style="gap: var(--s-6)">
+			<div class="split-col">
 				<SettingsGroup
 					id="notifications"
+					order={4}
 					title="Notifications"
 					sem="notices"
 					help="How you hear about each kind of notice."
@@ -178,6 +184,7 @@
 
 				<SettingsGroup
 					id="devices"
+					order={7}
 					title="Signed in on"
 					sem="devices"
 					state={data.devices.length > 1 ? `${data.devices.length} devices` : '1 device'}
@@ -216,6 +223,7 @@
 
 				<SettingsGroup
 					id="tours-group"
+					order={8}
 					title="Tours and tips"
 					sem="tours"
 					state={toursOff ? 'Turned off' : 'Showing'}

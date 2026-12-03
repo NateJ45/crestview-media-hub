@@ -14,6 +14,7 @@ import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
 import { reportVerseView, withFetchedWords } from '#lib/server/bible-api.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
+import { backAfterAll } from '#lib/server/back-after-all.js';
 import { advanceAfterAnswer } from '#lib/server/cover-cascade.js';
 import { queuePush } from '#lib/server/push-run.js';
 import { teamDeps } from '#lib/server/team-env.js';
@@ -42,6 +43,7 @@ import { liveState } from '#lib/server/live-view.js';
 import { homePhaseFor, loadSundayData } from '#lib/server/home-sunday.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { MySundaysData, ThisSundayData } from '#lib/server/team-sundays.js';
+import { passkeyLater, passkeyOfferFor } from '#lib/server/passkey-offer.js';
 import { showFirstRun } from '#lib/first-run.js';
 import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -111,7 +113,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		firstRun,
 		newcomer,
 		here,
-		{ verse, fums }
+		{ verse, fums },
+		passkeyOffer
 	] = await Promise.all([
 		focusP,
 		rotaP,
@@ -136,7 +139,16 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		})),
 		// "I'm here" (ARRIVALS = on only): today's window and your own check-in, read only.
 		arrivalsOn(env) ? hereState(env.DB, rota, now).catch(() => null) : null,
-		verseP
+		verseP,
+		// The calm passkey offer: no passkey yet, not a shared session, no "Not now" in the last
+		// 30 days. Never in a preview (it is the leader's own device, not the day shown).
+		at
+			? false
+			: passkeyOfferFor(
+					env.DB,
+					{ userId: locals.user?.id, person: personKey(locals), shared: !!locals.shared },
+					now
+				)
 	]);
 	const events = eventRows.map((m) => ({
 		id: m.event.id,
@@ -197,6 +209,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		orderIn,
 		calendar,
 		firstRun,
+		passkeyOffer,
 		events
 	};
 };
@@ -286,6 +299,12 @@ async function homeFor(
 }
 
 export const actions: Actions = {
+	// "Not now" on the passkey offer: away for 30 days, remembered per person.
+	passkeyLater: async ({ locals, url }) => {
+		requireRole(locals, 'volunteer', url);
+		await passkeyLater(env.DB, personKey(locals));
+		return { passkeyLater: true };
+	},
 	// The person is always the signed-in one, never a form field.
 	confirm: async ({ locals, request, url }) => {
 		const { rota } = requireRole(locals, 'volunteer', url);
@@ -322,6 +341,15 @@ export const actions: Actions = {
 		const input = { serviceId: String(f.get('id') ?? ''), slot: String(f.get('slot') ?? '') };
 		const r = await offerSlot(env.DB, rota, input, todayIso());
 		const data = { offerKey: `${input.serviceId}:${input.slot}`, message: r.message };
+		return r.ok ? data : fail(409, data);
+	},
+	// "I can make it after all" (back-after-all.ts): takes a handed-back job back while it is still
+	// open. setSlot with expected '' only; the leaders get a "Needs you" row, nobody is emailed.
+	backAfterAll: async ({ locals, request, url }) => {
+		const { rota } = requireRole(locals, 'volunteer', url);
+		const id = String((await request.formData()).get('id') ?? '');
+		const r = await backAfterAll(teamDeps(), rota, id, todayIso());
+		const data = { back: id, message: r.message };
 		return r.ok ? data : fail(409, data);
 	},
 	withdrawOffer: async ({ locals, request, url }) => {

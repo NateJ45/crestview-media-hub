@@ -16,6 +16,8 @@ import {
 	offerSwap,
 	offersFor,
 	refuseSwap,
+	reopenSwap,
+	REOPEN_WINDOW_MS,
 	swapFacts,
 	swapsForAdmin,
 	swapsOf,
@@ -205,6 +207,37 @@ describe('offer, answer, approve', () => {
 	it('lets a leader keep the rota as it was', async () => {
 		const id = await agreed();
 		expect((await refuseSwap(db, 'Nathan', id, NOW)).ok).toBe(true);
+		expect(await statusOf(id)).toBe('refused');
+	});
+
+	it('brings a kept swap back, for the same leader, inside two minutes only', async () => {
+		const id = await agreed();
+		await refuseSwap(db, 'Nathan', id, NOW);
+		const at = (ms: number) => new Date(NOW.getTime() + ms);
+		// Another leader cannot undo it, and nothing changes.
+		expect((await reopenSwap(db, 'Jordan', id, at(30_000))).ok).toBe(false);
+		expect(await statusOf(id)).toBe('refused');
+		// Too late.
+		expect((await reopenSwap(db, 'Nathan', id, at(REOPEN_WINDOW_MS + 1000))).ok).toBe(false);
+		expect(await statusOf(id)).toBe('refused');
+		// In time: it waits for an answer again, and a second press does nothing.
+		expect((await reopenSwap(db, 'Nathan', id, at(60_000))).ok).toBe(true);
+		expect(await statusOf(id)).toBe('agreed');
+		expect((await reopenSwap(db, 'Nathan', id, at(61_000))).ok).toBe(false);
+		const s = await getSwap(db, id);
+		expect(s?.decidedAt).toBeNull();
+		expect(s?.outcome).toBe('');
+	});
+
+	it('does not bring back a swap that has lapsed, or one that was never kept', async () => {
+		const id = await agreed();
+		expect((await reopenSwap(db, 'Nathan', id, NOW)).ok).toBe(false);
+		await refuseSwap(db, 'Nathan', id, NOW);
+		await db
+			.prepare(`UPDATE swaps SET expires_at = ? WHERE id = ?`)
+			.bind(NOW.toISOString(), id)
+			.run();
+		expect((await reopenSwap(db, 'Nathan', id, new Date(NOW.getTime() + 1000))).ok).toBe(false);
 		expect(await statusOf(id)).toBe('refused');
 	});
 });

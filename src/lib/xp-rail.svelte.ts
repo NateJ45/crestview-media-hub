@@ -8,7 +8,11 @@
 // Own numbers only; a failure leaves the plain avatar. Nothing is kept in localStorage.
 import type { XpRail } from '#lib/server/xp.js';
 
-export type XpRailData = XpRail & { moment: { level: number | null; badges: string[] } };
+export type XpRailData = XpRail & {
+	moment: { level: number | null; badges: string[] };
+	/** Celebrations are off for this person: no moment is ever drawn. */
+	quiet?: boolean;
+};
 
 export const REFRESH_MS = 3 * 60_000;
 
@@ -52,6 +56,26 @@ class XpRailStore {
 	/** The moment was shown and stored as seen: never show it again from this answer. */
 	seen(): void {
 		if (this.rail) this.rail = { ...this.rail, moment: { level: null, badges: [] } };
+	}
+}
+
+/**
+ * The Celebrations switch (DESIGN.md "Game layer", "Moments"): the person's own choice, stored on
+ * `xp_seen.quiet`. Off silences the moment cards only; it never removes XP, a level or a badge.
+ */
+export async function setCelebrations(on: boolean): Promise<boolean> {
+	try {
+		const r = await fetch('/my/learn/xp', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ quiet: !on })
+		});
+		if (!r.ok) return false;
+		if (!on) xpRailStore.seen();
+		if (xpRailStore.rail) xpRailStore.rail = { ...xpRailStore.rail, quiet: !on };
+		return true;
+	} catch {
+		return false;
 	}
 }
 

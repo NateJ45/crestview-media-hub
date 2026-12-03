@@ -1,13 +1,15 @@
 <script lang="ts">
 	// "Can you cover?": a coordinator's in-app ask, at the top of My Sundays. Yes puts you on
 	// the rota through the Sheet (refused if someone else took it first); No hands it back.
-	// Nothing here is emailed. Two big buttons, a plain answer after.
+	// Nothing here is emailed. Each ask carries what someone needs to decide (service and time,
+	// arrive by, the room, who is already on), the day it runs until (a fixed date, never time
+	// left), and two equal answers side by side (stacked where they cannot share a line).
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { invalidate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
-	import { longDate } from '#lib/team.js';
+	import { dayDate, longDate, withAmPm } from '#lib/team.js';
 	import type { MyRequest } from '#lib/server/requests.js';
 
 	let {
@@ -35,13 +37,16 @@
 		}
 	});
 
-	const tone = (r: MyRequest) =>
-		({ Sound: 'sound', ProPresenter: 'pp', Stream: 'stream', Camera: 'cam' })[r.job] as
-			'sound' | 'pp' | 'stream' | 'cam';
-	const left = (iso: string) => {
-		const h = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 3_600_000));
-		return h >= 24 ? `${Math.round(h / 24)} days` : h <= 1 ? 'an hour' : `${h} hours`;
-	};
+	// A time stays whole ("8:45 am" never splits across lines).
+	const nb = (t: string) => withAmPm(t).replace(/ /g, ' ');
+	const facts = (r: MyRequest) =>
+		[
+			r.special && r.note
+				? r.note
+				: `${r.service}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${nb(r.time)}` : ''}`,
+			r.arrive ? `Arrive by ${nb(r.arrive)}` : '',
+			r.room
+		].filter(Boolean);
 </script>
 
 {#if shown.length}
@@ -60,13 +65,20 @@
 					<div class="what">
 						<p class="line">
 							<strong>{r.askedBy}</strong> asked if you can do
-							<Badge tone={tone(r)} dot>{r.job}</Badge>
-							<Badge tone={r.service === 'Traditional' ? 'svcT' : 'svcC'}>{r.service}</Badge>
-							on <strong>{longDate(r.date)}</strong>{#if r.special && r.note}&nbsp;({r.note}){/if}.
+							<Badge tone={r.tone} dot>{r.job}</Badge>
+							on <strong>{dayDate(r.date)}</strong><span class="visually-hidden">
+								({longDate(r.date)})
+							</span>.
 						</p>
+						<ul class="facts">
+							{#each facts(r) as f (f)}<li>{f}</li>{/each}
+						</ul>
+						{#if r.with.length}
+							<p class="sub">On with you: {r.with.join(', ')}</p>
+						{/if}
 						{#if !a}
 							<p class="sub">
-								Answer when you can. After {left(r.expiresAt)} it goes back to {r.askedBy}.
+								Answer when you can. After {dayDate(r.answerBy)}, {r.askedBy} will ask someone else.
 							</p>
 						{/if}
 					</div>
@@ -75,6 +87,13 @@
 							{#if a.ok}<Icon name="check" size={22} stroke={2.6} />{/if}
 							{a.message}
 						</p>
+						{#if a.ok}
+							<p class="cal">
+								<a href="/my/calendar.ics?id={encodeURIComponent(r.serviceId)}" download>
+									Add to calendar
+								</a>
+							</p>
+						{/if}
 					{:else}
 						<form
 							method="POST"
@@ -110,7 +129,6 @@
 								type="submit"
 								name="answer"
 								value="yes"
-								size="lg"
 								busy={busy[r.id] === 'yes'}
 								disabled={!!busy[r.id]}
 							>
@@ -121,7 +139,6 @@
 								name="answer"
 								value="no"
 								variant="secondary"
-								size="lg"
 								busy={busy[r.id] === 'no'}
 								disabled={!!busy[r.id]}
 							>
@@ -165,11 +182,42 @@
 	}
 	.sub {
 		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
+	/* The facts on one compact row, split by a drawn dot; they wrap as whole facts. */
+	.facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-weight: var(--w-semi);
+	}
+	.facts li + li::before {
+		content: '·';
+		margin-inline-end: var(--s-2);
+		color: var(--ink3);
+	}
+	/* Two equal answers side by side; each keeps its words on one line, so where both cannot
+	   fit (320px, Large text) they stack at full width instead of truncating. */
 	.btns {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-3);
+	}
+	.btns :global(.btn) {
+		flex: 1 1 0;
+		min-width: max-content;
+	}
+	.cal {
+		flex-basis: 100%;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	.cal a {
+		display: inline-block;
+		padding-block: var(--s-1);
 	}
 	.done {
 		display: inline-flex;
@@ -184,10 +232,12 @@
 	@media (max-width: 639.98px) {
 		.btns {
 			width: 100%;
-			flex-direction: column;
 		}
+	}
+	/* From 640px the buttons keep their natural width, side by side. */
+	@media (min-width: 640px) {
 		.btns :global(.btn) {
-			width: 100%;
+			flex: 0 0 auto;
 		}
 	}
 </style>

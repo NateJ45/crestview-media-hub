@@ -5,6 +5,10 @@
 export type ForYouKind =
 	| 'ask'
 	| 'offer'
+	// Cover, settled: a job you said you can't do is filled; an ask to you was filled by
+	// someone else. In the hub only, never pushed or emailed.
+	| 'covered'
+	| 'ask-closed'
 	| 'confirm'
 	| 'sunday'
 	| 'service'
@@ -39,6 +43,8 @@ export type ForYouKind =
 	| 'swap-news'
 	| 'swap-approve'
 	| 'fault'
+	// The reporter's own fault was marked Fixed: a heads-up, in the hub only, never pushed.
+	| 'fault-fixed'
 	| 'worship-order'
 	// Youth approvers (social.youth.approve, youth switch on): a youth post waiting for a check,
 	// or a posted one that picks someone no longer on the OK-to-post list. Never pushed.
@@ -48,11 +54,11 @@ export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
 /** Needs an answer / heads up / FYI. */
 export type NoticePriority = 'answer' | 'heads' | 'fyi';
 
-export const GROUPS: { id: NoticeGroup; label: string }[] = [
-	{ id: 'schedule', label: 'Schedule' },
-	{ id: 'requests', label: 'Requests' },
-	{ id: 'updates', label: 'Updates' },
-	{ id: 'meetings', label: 'Meetings' }
+export const GROUPS: { id: NoticeGroup; label: string; hint: string }[] = [
+	{ id: 'schedule', label: 'Schedule', hint: 'Your Sundays changing' },
+	{ id: 'requests', label: 'Requests', hint: 'Cover asks and swaps' },
+	{ id: 'updates', label: 'Updates', hint: 'News from the leaders' },
+	{ id: 'meetings', label: 'Meetings', hint: 'Meetings wanting an answer' }
 ];
 
 export const PRIORITY_WORDS: Record<NoticePriority, string> = {
@@ -101,6 +107,9 @@ export interface KindMeta {
 export const KIND_META: Record<ForYouKind, KindMeta> = {
 	ask: meta('requests', 'answer', 'team', 'warn', 'Cover', true),
 	offer: meta('requests', 'heads', 'check', 'acc', 'Your offer'),
+	// Good news with nothing to do: FYI, so neither is ever in the badge, and never pushed.
+	covered: meta('schedule', 'fyi', 'check', 'acc', 'Covered'),
+	'ask-closed': meta('requests', 'fyi', 'check', 'acc', 'Cover'),
 	confirm: meta('schedule', 'answer', 'calendar', 'acc', 'Your Sunday', true),
 	sunday: meta('schedule', 'heads', 'calendar', 'pp', 'Change', true),
 	service: meta('schedule', 'fyi', 'plus', 'pp', 'New Sundays'),
@@ -130,6 +139,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	'swap-news': meta('requests', 'heads', 'check', 'pp', 'Your swap'),
 	'swap-approve': coord('requests', 'answer', 'team', 'pp', 'Swap to approve'),
 	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true),
+	'fault-fixed': meta('updates', 'heads', 'check', 'acc', 'Fault fixed'),
 	// The coming day's order has not come in or did not read well (worship-watch.ts): a
 	// heads-up, in the hub only, never pushed.
 	'worship-order': coord('requests', 'heads', 'book', 'pp', 'Order of worship'),

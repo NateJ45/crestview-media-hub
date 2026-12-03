@@ -95,10 +95,7 @@
 <Seo title="Library" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader
-		current="/my/learn/library"
-		lede="Courses, guides, practice and videos, shelved by job. Pick a kind or a job, or type what you need."
-	/>
+	<AcademyHeader current="/my/learn/library" lede="Courses, guides, practice and Churchfront." />
 
 	<FilterBar
 		label="Search and filter the library"

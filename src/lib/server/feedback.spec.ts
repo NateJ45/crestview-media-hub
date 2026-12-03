@@ -76,7 +76,7 @@ describe('feedback', () => {
 		expect(cleanPath(7)).toBe('');
 	});
 	it('is a "Needs you" row only when something is new', () => {
-		const q = { cant: [], asked: 0, offers: 0, weeks: [], enquiries: 0, signOffs: [] };
+		const q = { cant: [], asked: 0, offers: [], weeks: [], enquiries: 0, signOffs: [] };
 		expect(adminQueue({ ...q, sync: 'ok' })).toEqual([]);
 		expect(adminQueue({ ...q, feedback: 2, sync: 'ok' })[0]).toMatchObject({
 			key: 'feedback',

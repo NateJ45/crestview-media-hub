@@ -6,6 +6,7 @@
 
 	let {
 		open = $bindable(false),
+		id = '',
 		name,
 		contact,
 		job,
@@ -16,6 +17,8 @@
 		todo = null
 	}: {
 		todo?: Todo | null;
+		/** The enquiry's number, for the Roster link only. */
+		id?: string;
 		open?: boolean;
 		name: string;
 		contact: string;
@@ -50,7 +53,7 @@
 		<dt>Email to leaders</dt>
 		<dd>{emailed === 'sent' ? 'Sent' : emailed === 'failed' ? 'Not sent' : 'Not tried'}</dd>
 	</dl>
-	{#if todo}<EnquiryTodo {todo} links />{/if}
+	{#if todo}<EnquiryTodo {todo} links enquiryId={id} />{/if}
 </DetailPanel>
 
 <style>

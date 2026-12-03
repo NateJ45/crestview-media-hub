@@ -4,8 +4,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
-	import { Badge, Button, Card } from '#lib/components/ui/index.js';
-	import { longDate, withAmPm } from '#lib/team.js';
+	import { ActionBar, Button, Card, JobCell } from '#lib/components/ui/index.js';
+	import { dayDate, longDate, withAmPm } from '#lib/team.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import type { PageProps } from './$types';
 
@@ -47,8 +47,13 @@
 					<span class="tick" aria-hidden="true"><Icon name="check" size={44} stroke={2.6} /></span>
 					<h1>Thanks, {data.name}</h1>
 					<p class="sub">You've said you'll be there on {longDate(c.date)}.</p>
+					<p class="seen">The leaders can see this. Nothing is sent.</p>
 				{:else}
-					<h1>Will you be there on {longDate(c.date)}?</h1>
+					<h1>
+						Will you be there on {dayDate(c.date)}?<span class="visually-hidden">
+							({longDate(c.date)})
+						</span>
+					</h1>
 					<p class="sub">
 						{undone ? "No problem, that's taken back. " : ''}One tap lets the leaders know.
 					</p>
@@ -60,7 +65,7 @@
 					<div>
 						<dt>Your job</dt>
 						<dd class="jobs">
-							{#each c.jobs as j (j.slot)}<Badge tone={j.tone}>{j.role}</Badge>{/each}
+							{#each c.jobs as j (j.slot)}<JobCell job={j.tone} name={j.role} />{/each}
 						</dd>
 					</div>
 					{#if job}
@@ -86,26 +91,29 @@
 						<Button type="submit" variant="quiet" full busy={saving}>Change answer</Button>
 					</form>
 				{:else}
-					<form method="POST" action="?/confirm" use:busyEnhance={{ busy }}>
-						<Button type="submit" size="lg" full busy={saving}>Yes, I'll be there</Button>
-					</form>
+					<form id="go-yes" method="POST" action="?/confirm" use:busyEnhance={{ busy }}></form>
 				{/if}
 			</div>
 		</Card>
 
-		{#if data.confirmed && (data.links.checklist || data.links.sunday)}
-			<div class="more">
-				{#if data.links.checklist}
-					<Button variant="secondary" full href={data.links.checklist} iconEnd="arrow-right">
-						Open my checklist
-					</Button>
-				{/if}
-				{#if data.links.sunday}
-					<Button variant="secondary" full href={data.links.sunday} iconEnd="arrow-right">
-						See who's on
-					</Button>
-				{/if}
-			</div>
+		<!-- One docked bar: the yes before it is given, then the two ways on. From 1024px it is
+		     a plain row under the card. -->
+		{#if !data.confirmed}
+			<ActionBar
+				desktop="inline"
+				primary={{ label: "Yes, I'll be there", type: 'submit', form: 'go-yes', busy: saving }}
+			/>
+		{:else if data.links.checklist || data.links.sunday}
+			{@const first = data.links.checklist
+				? { label: 'Open my checklist', href: data.links.checklist }
+				: { label: "See who's on", href: data.links.sunday ?? '' }}
+			<ActionBar
+				desktop="inline"
+				primary={first}
+				secondary={data.links.checklist && data.links.sunday
+					? { label: "See who's on", href: data.links.sunday }
+					: undefined}
+			/>
 		{/if}
 	</GoPage>
 {/if}
@@ -125,6 +133,10 @@
 	.sub {
 		font-size: var(--t-md);
 		color: var(--ink2);
+	}
+	.seen {
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.bad {
 		padding: var(--s-3) var(--s-4);
@@ -170,12 +182,10 @@
 	.jobs {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
+		gap: var(--s-1) var(--s-3);
 		justify-content: flex-end;
 	}
-	.more {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
+	.jobs :global(.jc) {
+		inline-size: auto;
 	}
 </style>

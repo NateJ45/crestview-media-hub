@@ -20,13 +20,14 @@ import { forYou, formLinks } from './for-you.js';
 import { getHubSettings } from './hub-settings.js';
 import { overviewData } from './admin-data.js';
 import { swapsForAdmin } from './swaps.js';
-import { listEnquiries } from './enquiries.js';
+import { enquiryJobLine, listEnquiries } from './enquiries.js';
 import { countNewFeedback } from './feedback.js';
 import { stoppingFaults } from './faults.js';
 import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { interestsForQueue } from './interests.js';
+import { backForQueue } from './back-after-all.js';
 import { awayForQueue } from './away-dates.js';
 import { eventsForQueue } from './events.js';
 import { toCard } from './team-sundays.js';
@@ -171,7 +172,8 @@ async function countNeeds(
 		interests,
 		youthQ,
 		away,
-		events
+		events,
+		back
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -189,7 +191,8 @@ async function countNeeds(
 		can(roles, 'rota.read') ? interestsForQueue(db) : [],
 		youthQueueFor(db, roles),
 		can(roles, 'rota.read') ? awayForQueue(db) : 0,
-		eventsForQueue(db, roles, today)
+		eventsForQueue(db, roles, today),
+		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : []
 	]);
 	return adminQueue(
 		queueInputFrom(
@@ -209,10 +212,21 @@ async function countNeeds(
 				interests,
 				away,
 				events,
+				back,
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.
-			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
+			// One row an enquiry, as on the page, so the two counts agree.
+			{
+				enquiries: waiting.map((e) => ({
+					id: String(e.id),
+					name: e.name,
+					job: enquiryJobLine(e),
+					when: e.createdAt
+				})),
+				day: (iso) => iso,
+				sync: 'ok'
+			}
 		)
 	).length;
 }

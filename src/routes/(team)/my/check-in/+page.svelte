@@ -4,6 +4,7 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { untrack } from 'svelte';
 	import {
+		ActionBar,
 		Button,
 		Card,
 		EmptyState,
@@ -61,7 +62,11 @@
 					{/snippet}
 				</EmptyState>
 			{:else}
-				<form method="POST" use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}>
+				<form
+					id="check-in"
+					method="POST"
+					use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}
+				>
 					<FormLayout>
 						<ChoiceGroup legend="Which service can you help at?">
 							{#each data.servicesChoices as o (o)}
@@ -148,11 +153,15 @@
 						{#if failed}
 							<FormOutcome state={failed.state} message={failed.message} />
 						{/if}
-						{#snippet actions()}
-							<Button type="submit" size="lg" {busy}>Save my check-in</Button>
-						{/snippet}
+						<!-- Without scripts there is no docked bar: the form keeps its own button. -->
+						<p class="nojs"><Button type="submit" size="lg">Send to the rota</Button></p>
 					</FormLayout>
 				</form>
+				<ActionBar
+					desktop="inline"
+					note="This goes to the rota Sheet."
+					primary={{ label: 'Send to the rota', type: 'submit', form: 'check-in', busy }}
+				/>
 			{/if}
 		</Card>
 	</div>

@@ -32,8 +32,17 @@
 	} = $props();
 
 	const uid = $props.id();
+	// A grey example in the note box for the chosen reason. Never the value: nothing is prefilled.
+	const EXAMPLES: Record<string, string> = {
+		'stepped-in': 'Thank you for jumping in when we were a person short.',
+		calm: 'Thank you for keeping steady when things got busy.',
+		taught: 'Thank you for taking the time to show someone the ropes.',
+		great: 'Thank you for making Sunday run so smoothly.',
+		backstage: 'Thank you for all the work nobody sees.'
+	};
 	let open = $state(false);
 	let reason = $state('');
+	const example = $derived(EXAMPLES[reason] ?? 'Add a few words of your own.');
 	let note = $state('');
 	let busy = $state(false);
 	let problem = $state('');
@@ -70,7 +79,16 @@
 
 <Button {variant} {size} icon="heart" onclick={() => (open = true)}>{label}</Button>
 
-<Sheet bind:open title={heading}>
+<Sheet
+	bind:open
+	title={heading}
+	dirty={note.trim() !== ''}
+	ondiscard={() => {
+		note = '';
+		reason = '';
+		problem = '';
+	}}
+>
 	<form id="thanks-{uid}" onsubmit={send} class="thanks">
 		<p class="who">{who} Only they and the leaders see it. Nothing is emailed.</p>
 		<fieldset>
@@ -91,21 +109,21 @@
 			type="textarea"
 			rows={2}
 			maxlength={THANKS_NOTE_MAX}
+			placeholder={example}
 			bind:value={note}
 		/>
 		{#if problem}<p class="note-bad" role="alert">{problem}</p>{/if}
-		<div class="row">
-			<Button type="submit" icon="heart" {busy}>Send thanks</Button>
-			<Button variant="quiet" onclick={() => (open = false)}>Cancel</Button>
-		</div>
 	</form>
+	{#snippet footer()}
+		<Button type="submit" form="thanks-{uid}" icon="heart" {busy}>Send thanks</Button>
+		<Button variant="quiet" onclick={() => (open = false)}>Cancel</Button>
+	{/snippet}
 </Sheet>
 
 <style>
 	.thanks {
 		display: grid;
 		gap: var(--s-4);
-		min-width: min(100%, 28rem);
 	}
 	.who {
 		margin: 0;
@@ -122,7 +140,7 @@
 	}
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--row-phone) * 2.65)), 1fr));
 		grid-auto-rows: 1fr;
 		gap: var(--s-2);
 	}
@@ -130,7 +148,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		min-height: 3.5rem;
+		min-height: var(--row-phone);
 		padding: var(--s-2) var(--s-3);
 		border: 2px solid var(--ln);
 		border-radius: var(--r-sm);
@@ -154,8 +172,8 @@
 		width: 1px;
 		height: 1px;
 	}
-	.row {
-		display: flex;
-		gap: var(--s-3);
+	/* Large text: one tile across, the words need the room. */
+	:global(:root[data-text='large']) .tiles {
+		grid-template-columns: 1fr;
 	}
 </style>

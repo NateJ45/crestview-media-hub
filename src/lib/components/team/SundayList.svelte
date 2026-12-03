@@ -7,23 +7,35 @@
 	// bottom sheet on phones (a dialog on wide screens): every job's time and room, the note and
 	// that Sunday's actions. The date shows once (the tile is the date; the button's name says
 	// it in words) and standby is the title, never a chip as well.
-	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { Button, JobCell, Sheet, StatusMark } from '#lib/components/ui/index.js';
+	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
+	import {
+		Button,
+		ConfirmSheet,
+		JobCell,
+		ListRow,
+		Sheet,
+		StatusChip,
+		StatusMark
+	} from '#lib/components/ui/index.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { appear } from '#lib/motion.js';
-	import { longDate, withAmPm } from '#lib/team.js';
+	import { dayDate, longDate, withAmPm } from '#lib/team.js';
 	// A time stays whole ("11:00 am" never splits across lines).
 	const nbTime = (t: string) => withAmPm(t).replace(/ /g, ' ');
-	import type { SundayCard } from '#lib/server/team-sundays.js';
+	import type { HandedBack, SundayCard } from '#lib/server/team-sundays.js';
 	import type { Answers } from './answers.svelte.js';
 	import DateTile from './DateTile.svelte';
 
 	let {
 		sundays,
+		handed = [],
 		answers,
 		oncant
 	}: {
 		sundays: SundayCard[];
+		/** Jobs you told us you can't make ("Handed back"): the last group, nothing to answer. */
+		handed?: HandedBack[];
 		answers: Answers;
 		/** Open the "I can't make it" sheet for a Sunday. */
 		oncant: (c: SundayCard) => void;
@@ -59,6 +71,31 @@
 		openId = c.id;
 		shown = c;
 		sheet = true;
+	}
+
+	// "I can make it after all" (decision 2.1-1): only while the job is still open. It writes the
+	// rota and cannot be undone from here, so it asks first (ConfirmSheet), then says what happened.
+	let backFor = $state<HandedBack | null>(null);
+	let backOpen = $state(false);
+	let backBusy = $state(false);
+	$effect(() => {
+		if (!backOpen && !backBusy) backFor = null;
+	});
+	async function comeBack() {
+		const h = backFor;
+		if (!h) return;
+		backBusy = true;
+		try {
+			await postAction('/my?/backAfterAll', { id: h.id });
+			toast.show({
+				message: `You're back on ${h.role} on ${dayDate(h.date)}. The leaders can see it. Nobody is emailed.`,
+				tone: 'ok'
+			});
+		} catch (e) {
+			toast.show({ message: (e as Error).message, tone: 'error' });
+		}
+		backBusy = false;
+		backOpen = false;
 	}
 
 	function title(c: SundayCard): string {
@@ -129,6 +166,61 @@
 	</section>
 {/each}
 
+{#if handed.length}
+	<!-- What "I can't make it" leaves behind: the Sunday stays, with who is covering. -->
+	<section class="grp" aria-labelledby="sl-{uid}-handed">
+		<h3 class="gh" id="sl-{uid}-handed">
+			Handed back<span class="n">{handed.length}</span>
+		</h3>
+		<p class="gl">You told us you can't make it. Thank you.</p>
+		<ul class="ui-list">
+			{#each handed as h (h.id + h.slot)}
+				<ListRow title={h.role} facts={[h.when]} size="dense">
+					{#snippet leading()}
+						<DateTile date={h.date} tone="none" />
+					{/snippet}
+					{#snippet status()}
+						<span class="visually-hidden">{longDate(h.date)}.</span>
+						{#if h.coveredBy}
+							<StatusChip state="state-done" tone="neutral" label="Covered by {h.coveredBy}" />
+						{:else}
+							<StatusChip state="state-waiting" label="Finding cover" />
+						{/if}
+					{/snippet}
+					{#snippet trailing()}
+						{#if !h.coveredBy}
+							<Button
+								size="sm"
+								variant="quiet"
+								aria-haspopup="dialog"
+								onclick={() => {
+									backFor = h;
+									backOpen = true;
+								}}
+							>
+								I can make it<span class="visually-hidden">
+									after all: {h.role} on {longDate(h.date)}
+								</span>
+							</Button>
+						{/if}
+					{/snippet}
+				</ListRow>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+<ConfirmSheet
+	bind:open={backOpen}
+	title={backFor ? `Take ${backFor.role} back on ${dayDate(backFor.date)}?` : 'Take it back?'}
+	body="You go back on the rota for it. The leaders see it in the hub. Nobody is emailed."
+	confirmLabel="Yes, I can make it"
+	cancelLabel="Not now"
+	busy={backBusy}
+	busyLabel="Saving"
+	onconfirm={comeBack}
+/>
+
 <Sheet bind:open={sheet} from={fromRow} title={shown ? longDate(shown.date) : 'This Sunday'}>
 	{#if shown}
 		{@const c = shown}
@@ -148,11 +240,12 @@
 			{#if c.note && !(c.special && c.jobs.length)}<p class="meta">{c.note}</p>{/if}
 			{#if holds(c)}
 				<p class="state">
-					{#if yes(c)}<StatusMark>You've said you'll be there</StatusMark>{:else}<StatusMark
-							tone="neutral"
-						>
-							Not yet answered
-						</StatusMark>{/if}
+					{#if yes(c)}<StatusMark>You've said you'll be there</StatusMark>
+					{:else if c.lapsed}<StatusChip
+							state="state-not-yet"
+							label="Your jobs changed. Say it again?"
+						/>
+					{:else}<StatusMark tone="neutral">Not yet answered</StatusMark>{/if}
 				</p>
 			{/if}
 			<div class="acts">
@@ -209,6 +302,13 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-bold);
+	}
+	/* One line for the whole "Handed back" group, not a line per row. */
+	.gl {
+		margin: 0;
+		padding: 0 var(--card-pad) var(--s-1);
+		color: var(--ink3);
+		font-size: var(--t-sm);
 	}
 	.n {
 		color: var(--ink3);

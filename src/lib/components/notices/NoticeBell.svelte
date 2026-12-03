@@ -119,7 +119,7 @@
 		{#if !items.length}
 			<div class="none" in:fade={{ duration: 150 }}>
 				<EmptyState title="You're all caught up" icon="check" compact>
-					Nothing is waiting for you.
+					Cover asks, changes to your Sundays, news and meetings land here.
 				</EmptyState>
 			</div>
 		{/if}

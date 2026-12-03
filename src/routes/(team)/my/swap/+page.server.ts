@@ -20,6 +20,7 @@ import {
 } from '#lib/server/swaps.js';
 import { loadMySundays } from '#lib/server/team-sundays.js';
 import type { SlotKey } from '#lib/rota-types.js';
+import { shortDate } from '#lib/team.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -61,18 +62,33 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		mine: mine
 			// Your own offers, and ones you accepted.
 			.filter((s) => s.person === rota || s.taker === rota)
-			.map((s) => ({
-				id: s.id,
-				status: s.status,
-				words:
-					s.status === 'open'
-						? s.asked
-							? `You asked ${s.asked} to swap ${jobName(s.slot)}`
-							: `You offered ${jobName(s.slot)} to everyone trained`
-						: swapSentence(s),
-				date: s.serviceId,
-				canWithdraw: s.status === 'open' || s.status === 'agreed'
-			}))
+			.map((s) => {
+				// Both sides as the reader sees them: what they give, then what they take.
+				const offered = `${jobName(s.slot)} ${shortDate(s.serviceId)}`;
+				const wanted =
+					s.wantSlot && s.wantServiceId
+						? `${jobName(s.wantSlot)} ${shortDate(s.wantServiceId)}`
+						: '';
+				const own = s.person === rota;
+				const other = own ? s.taker || s.asked : s.person;
+				return {
+					id: s.id,
+					status: s.status,
+					// Every row keeps its date; a swap with both sides names both.
+					words: !wanted
+						? `${jobName(s.slot)}, ${shortDate(s.serviceId)}`
+						: own
+							? `${offered} for ${wanted}`
+							: `${wanted} for ${offered}`,
+					/** "With Jordan", or who it was offered to. */
+					meta: other ? `With ${other}` : 'Offered to everyone trained',
+					/** Who an open ask is waiting on ('' when it went to everyone). */
+					waitingOn: s.status === 'open' && own ? s.asked : '',
+					/** For "Ask a leader": the whole swap in a sentence, both Sundays named. */
+					sentence: swapSentence(s),
+					canWithdraw: s.status === 'open' || s.status === 'agreed'
+				};
+			})
 	};
 };
 

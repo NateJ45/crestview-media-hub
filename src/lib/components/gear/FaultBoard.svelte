@@ -1,22 +1,28 @@
 <script lang="ts">
-	// The coordinators' fault list: open, fixed or archived reports, the state of each as
-	// three buttons, and a count per item so repeat offenders stand out. Archive, never delete.
+	// The leaders' fault list: Open, Fixed or Archived chips with counts, the state of each fault
+	// as one three-way control (FaultState, with an Undo toast), the other actions behind one
+	// More menu, and a count per item so repeat offenders stand out. On a phone the By item
+	// card is a fold under the list (Fold shows it whole from 1024px). Archive, never delete.
 	import { slide } from 'svelte/transition';
 	import { enhance } from '$app/forms';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import { Badge, Button, Card, EmptyState, Segmented } from '#lib/components/ui/index.js';
+	import Fold from '#lib/components/admin/Fold.svelte';
 	import {
-		faultCounts,
-		faultWhen,
-		FAULT_STATE_WORDS,
-		FAULT_STATES,
-		REPEAT_AT,
-		type Fault
-	} from '#lib/faults.js';
+		Badge,
+		Button,
+		Card,
+		Chip,
+		ChipRow,
+		EmptyState,
+		Menu
+	} from '#lib/components/ui/index.js';
+	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
+	import { faultCounts, faultWhen, REPEAT_AT, type Fault } from '#lib/faults.js';
 	import { gearHref } from '#lib/gear.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
-	import Icon from '../Icon.svelte';
+	import { toast } from '#lib/toast.svelte.js';
+	import FaultState from './FaultState.svelte';
 
 	let {
 		faults,
@@ -37,35 +43,59 @@
 	let view = $state('open');
 
 	const only = (list: Fault[]) => (item ? list.filter((f) => f.gearId === item) : list);
+	const openList = $derived(only(faults.filter((f) => f.state !== 'fixed')));
+	const fixedList = $derived(only(faults.filter((f) => f.state === 'fixed')));
+	const archivedList = $derived(only(archived));
 	const shown = $derived(
-		only(
-			view === 'archived'
-				? archived
-				: faults.filter((f) => (view === 'fixed' ? f.state === 'fixed' : f.state !== 'fixed'))
-		)
+		view === 'archived' ? archivedList : view === 'fixed' ? fixedList : openList
 	);
 	const openCount = $derived(faults.filter((f) => f.state !== 'fixed').length);
 	const stopping = $derived(faults.filter((f) => f.state === 'new' && f.stopping).length);
 	const counts = $derived(faultCounts(faults));
 	const status = $derived(`${openCount} open, ${stopping} new and stopping someone.`);
 	const quick = () => (prefersReducedMotion() ? 0 : 200);
-	const icons = { new: 'alert', looking: 'search', fixed: 'check' } as const;
+
+	/** Submit one of a row's hidden forms from its More menu. */
+	const send = (formId: string) => () =>
+		(document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
+	const menuFor = (f: Fault) => [
+		...(f.gearId && gearStates[f.gearId] === 'working' && f.state !== 'fixed'
+			? [{ label: 'Mark item "Watch it"', onselect: send(`watch-${f.id}`) }]
+			: []),
+		{ label: 'Archive', onselect: send(`archive-${f.id}`) }
+	];
+	const archivedToast = (id: string) =>
+		toast.show({
+			message: 'Archived.',
+			tone: 'ok',
+			undo: () => postAction('/admin/faults?/unarchive', { id })
+		});
 </script>
 
 <ContentHeader {status} />
 {#if message}<Notice>{message}</Notice>{/if}
 
 <div class="bar" data-tour="fault-views">
-	<Segmented
-		options={[
-			{ value: 'open', label: 'Open' },
-			{ value: 'fixed', label: 'Fixed' },
-			{ value: 'archived', label: 'Archived' }
-		]}
-		bind:value={view}
-		name="fault-view"
-		legend="Which faults"
-	/>
+	<ChipRow label="Which faults" wrap>
+		<Chip
+			label="Open"
+			count={openList.length}
+			selected={view === 'open'}
+			onclick={() => (view = 'open')}
+		/>
+		<Chip
+			label="Fixed"
+			count={fixedList.length}
+			selected={view === 'fixed'}
+			onclick={() => (view = 'fixed')}
+		/>
+		<Chip
+			label="Archived"
+			count={archivedList.length}
+			selected={view === 'archived'}
+			onclick={() => (view = 'archived')}
+		/>
+	</ChipRow>
 	{#if item}<Button href="/admin/faults" variant="quiet">Show every item</Button>{/if}
 </div>
 
@@ -86,18 +116,7 @@
 						animate:listFlip
 						transition:slide={{ duration: quick() }}
 					>
-						<div class="top">
-							<p class="what">{f.what}</p>
-							<span class="tags">
-								{#if f.stopping && f.state !== 'fixed'}
-									<Badge tone="warn" dot>Stopping someone</Badge>
-								{/if}
-								<span class="state s-{f.state}">
-									<Icon name={icons[f.state]} size={16} stroke={2.4} />
-									{FAULT_STATE_WORDS[f.state]}
-								</span>
-							</span>
-						</div>
+						<p class="what">{f.what}</p>
 						<p class="meta">
 							{#if f.gearId && gearStates[f.gearId]}
 								<a href={gearHref(f.gearId)}>{f.gearName}</a>
@@ -111,6 +130,9 @@
 									Help card{f.step ? `, step ${f.step}` : ''}
 								</a>{/if}
 						</p>
+						{#if f.stopping && f.state !== 'fixed'}
+							<p class="tags"><Badge tone="warn" dot>Stopping someone</Badge></p>
+						{/if}
 						<div class="acts">
 							{#if view === 'archived'}
 								<form method="post" action="?/unarchive" use:enhance>
@@ -118,37 +140,25 @@
 									<Button type="submit" size="sm" variant="secondary">Bring back</Button>
 								</form>
 							{:else}
+								<FaultState id={f.id} state={f.state} />
+								<Menu label="More" items={menuFor(f)} />
 								<form
+									id="watch-{f.id}"
 									method="post"
-									action="?/state"
-									class="states"
-									aria-label="State of: {f.what}"
-									use:enhance
+									action="?/watch"
+									class="hid"
+									use:busyEnhance={{ toast: true }}
+								>
+									<input type="hidden" name="gear" value={f.gearId ?? ''} />
+								</form>
+								<form
+									id="archive-{f.id}"
+									method="post"
+									action="?/archive"
+									class="hid"
+									use:busyEnhance={{ after: (r) => r.type === 'success' && archivedToast(f.id) }}
 								>
 									<input type="hidden" name="id" value={f.id} />
-									{#each FAULT_STATES as s (s)}
-										<button
-											type="submit"
-											name="state"
-											value={s}
-											class="seg-btn"
-											aria-pressed={f.state === s}
-										>
-											{FAULT_STATE_WORDS[s]}
-										</button>
-									{/each}
-								</form>
-								{#if f.gearId && gearStates[f.gearId] === 'working' && f.state !== 'fixed'}
-									<form method="post" action="?/watch" use:enhance>
-										<input type="hidden" name="gear" value={f.gearId} />
-										<Button type="submit" size="sm" variant="secondary" icon="alert">
-											Mark item "Watch it"
-										</Button>
-									</form>
-								{/if}
-								<form method="post" action="?/archive" use:enhance>
-									<input type="hidden" name="id" value={f.id} />
-									<Button type="submit" size="sm" variant="quiet">Archive</Button>
 								</form>
 							{/if}
 						</div>
@@ -158,33 +168,32 @@
 		{/if}
 	</div>
 
-	<Card
-		tour="fault-by-item"
-		class="s-4 m-12"
-		title="By item"
-		pad={counts.length ? 'flush' : 'line'}
-	>
-		{#if counts.length}
-			<ul class="ui-list">
-				{#each counts as c (c.id)}
-					<li>
-						<a class="count" href="/admin/faults?item={c.id}" aria-current={item === c.id}>
-							<span class="cname">
-								{c.name}
-								{#if c.total >= REPEAT_AT}<Badge tone="warn">Keeps happening</Badge>{/if}
-							</span>
-							<span class="n readout">
-								{c.total}<span class="visually-hidden"> faults,</span>
-							</span>
-							<span class="o">{c.open} open</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		{:else}
-			No faults on any item yet.
-		{/if}
-	</Card>
+	<div class="s-4 m-12 byitem">
+		<Fold title="By item" figure={counts.length ? String(counts.length) : ''}>
+			<Card tour="fault-by-item" title="By item" pad={counts.length ? 'flush' : 'line'}>
+				{#if counts.length}
+					<ul class="ui-list">
+						{#each counts as c (c.id)}
+							<li>
+								<a class="count" href="/admin/faults?item={c.id}" aria-current={item === c.id}>
+									<span class="cname">
+										{c.name}
+										{#if c.total >= REPEAT_AT}<Badge tone="warn">Keeps happening</Badge>{/if}
+									</span>
+									<span class="n readout">
+										{c.total}<span class="visually-hidden"> faults,</span>
+									</span>
+									<span class="o">{c.open} open</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					No faults on any item yet.
+				{/if}
+			</Card>
+		</Fold>
+	</div>
 </div>
 
 <style>
@@ -225,82 +234,41 @@
 			inset 4px 0 0 var(--warn),
 			var(--e-1);
 	}
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-4);
-	}
 	.what,
-	.meta {
+	.meta,
+	.tags {
 		margin: 0;
 	}
 	.what {
-		flex: 1 1 16rem;
 		font-size: var(--t-md);
 		font-weight: var(--w-bold);
 	}
-	.tags,
-	.acts,
 	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	/* The state control fills the row on a phone; More sits beside or under it. */
+	.acts {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
 	}
-	.meta {
-		font-size: var(--t-sm);
-		color: var(--ink2);
+	.acts > :global(form:first-child) {
+		flex: 1 1 18rem;
 	}
-	.state {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-1h);
-		font-size: var(--t-sm);
-		font-weight: var(--w-bold);
+	.hid {
+		display: none;
 	}
-	.s-new {
-		color: var(--warn);
-	}
-	.s-looking {
-		color: var(--acc);
-	}
-	.s-fixed {
-		color: var(--ink2);
-	}
-	.states {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-h);
-		padding: var(--s-h);
-		border-radius: var(--r-sm);
-		background: var(--sf2);
-	}
-	.seg-btn {
-		min-height: var(--btn-h-sm);
-		padding: var(--s-h) var(--s-3);
-		border: 0;
-		border-radius: var(--r-sm);
-		background: transparent;
-		color: var(--ink2);
-		font: inherit;
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		cursor: pointer;
-		transition:
-			background-color var(--dur-2) var(--ease-out),
-			color var(--dur-2) var(--ease-out);
-	}
-	.seg-btn[aria-pressed='true'] {
-		background: var(--sf);
-		color: var(--acc);
-		box-shadow: var(--e-1);
-		font-weight: var(--w-bold);
-	}
-	.seg-btn:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: 1px;
+	/* The fold's bar names the card on a phone, so the card's own header would say it twice. */
+	@media (max-width: 1023.98px) {
+		.byitem :global(.ch) {
+			display: none;
+		}
 	}
 	.count {
 		display: flex;

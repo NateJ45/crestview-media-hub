@@ -36,41 +36,44 @@ function tour(
 }
 
 export const adminTours: Tour[] = [
-	// Today.
-	tour(
-		'admin-today',
-		'Today',
-		'rota.read',
-		['/admin'],
-		[
-			at(
-				'needs-you',
-				'Work the top row',
-				'Tap a gap to see who could cover and why, then ask or put them in right there. Catch up walks through them one at a time.'
-			),
-			at(
-				'cover-gaps',
-				'Cover and gaps',
-				'Fill puts a name on an open job. It goes straight into the rota Sheet.',
-				'top'
-			),
-			at(
-				'cover-gaps',
-				'Asking someone',
-				'Ask sends a question in the hub, with no email. Ask in turn, if shown, asks the list one at a time until Stop.',
-				'top'
-			),
-			at(
-				'who-confirmed',
-				'Who has confirmed',
-				'Who has said "I\'ll be there". "Not yet" is not a no.',
-				'left'
-			),
-			at('systems', 'Is everything working?', 'Rota sync, coverage, confirmations and backup.'),
-			at('admin-next-up', 'The next Sunday', 'Who is on and what is still open.', 'right'),
-			at('team-numbers', 'How the team is doing', 'The headline numbers.', 'top')
-		]
-	),
+	// Today. Version 2 (2026-12-03): Needs you is one row per piece of work, decided in a sheet.
+	{
+		...tour(
+			'admin-today',
+			'Today',
+			'rota.read',
+			['/admin'],
+			[
+				at(
+					'needs-you',
+					'Work the top row',
+					'One row per thing waiting: tap one to decide it right there. On a phone, Catch up walks through them one at a time.'
+				),
+				at(
+					'cover-gaps',
+					'Later Sundays',
+					'Open jobs further out: tap one to see who could cover. Put in goes straight into the rota Sheet.',
+					'top'
+				),
+				at(
+					'cover-gaps',
+					'Asking someone',
+					'Ask sends a question in the hub, with no email. Ask in turn, if shown, asks the list one at a time until Stop.',
+					'top'
+				),
+				at(
+					'who-confirmed',
+					'Who has confirmed',
+					'Who has said "I\'ll be there". "Not yet" is not a no.',
+					'left'
+				),
+				at('systems', 'Is everything working?', 'Rota sync, coverage, confirmations and backup.'),
+				at('admin-next-up', 'The next Sunday', 'Who is on and what is still open.', 'right'),
+				at('team-numbers', 'How the team is doing', 'The headline numbers.', 'top')
+			]
+		),
+		version: 2
+	},
 
 	// Schedule.
 	tour(

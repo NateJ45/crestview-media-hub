@@ -221,13 +221,15 @@ export interface SeenRow {
 	badges: string[];
 	accent: string;
 	frame: string;
+	/** Celebrations turned off by the person (moments stay away; XP is untouched). */
+	quiet: boolean;
 }
 
 export async function readXpSeen(db: D1Database, person: string): Promise<SeenRow | null> {
 	const r = await db
-		.prepare(`SELECT level, badges, accent, frame FROM xp_seen WHERE person = ?`)
+		.prepare(`SELECT level, badges, accent, frame, quiet FROM xp_seen WHERE person = ?`)
 		.bind(person)
-		.first<{ level: number; badges: string; accent: string; frame: string }>();
+		.first<{ level: number; badges: string; accent: string; frame: string; quiet: number }>();
 	if (!r) return null;
 	let badges: string[] = [];
 	try {
@@ -236,7 +238,27 @@ export async function readXpSeen(db: D1Database, person: string): Promise<SeenRo
 	} catch {
 		// A spoiled value: treat as nothing seen (a moment shows again, harmlessly).
 	}
-	return { level: r.level, badges, accent: r.accent, frame: r.frame };
+	return { level: r.level, badges, accent: r.accent, frame: r.frame, quiet: r.quiet === 1 };
+}
+
+/**
+ * Celebrations off or back on: the person's own choice, the one stored thing here that may go
+ * both ways. It silences the moment card only; XP, levels, badges and For you are unchanged.
+ */
+export async function setXpQuiet(
+	db: D1Database,
+	person: string,
+	quiet: boolean,
+	now = new Date()
+): Promise<void> {
+	await db
+		.prepare(
+			`INSERT INTO xp_seen (person, level, badges, accent, frame, quiet, updated_at)
+			 VALUES (?, 1, '[]', ?, ?, ?, ?)
+			 ON CONFLICT (person) DO UPDATE SET quiet = excluded.quiet, updated_at = excluded.updated_at`
+		)
+		.bind(person, DEFAULT_REWARD.accent, DEFAULT_REWARD.frame, quiet ? 1 : 0, now.toISOString())
+		.run();
 }
 
 /**
@@ -312,6 +334,8 @@ export interface XpProfile {
 	reward: RewardChoice;
 	/** What to celebrate once: a level reached, and badges not yet shown. */
 	moment: { level: number | null; badges: string[] };
+	/** Celebrations are off: the frame draws no moment (For you still lists them). */
+	quiet: boolean;
 }
 
 export function buildProfile(bundle: XpBundle, seen: SeenRow | null, today: string): XpProfile {
@@ -337,7 +361,8 @@ export function buildProfile(bundle: XpBundle, seen: SeenRow | null, today: stri
 		moment: {
 			level: level.def.level > seenLevel ? level.def.level : null,
 			badges: earned.filter((id) => !seenBadges.has(id))
-		}
+		},
+		quiet: seen?.quiet ?? false
 	};
 }
 

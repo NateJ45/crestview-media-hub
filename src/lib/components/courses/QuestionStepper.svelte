@@ -1,0 +1,235 @@
+<script lang="ts">
+	// One question at a time, shared by the final exam and (on a phone) a lesson's check
+	// (DESIGN.md "Courses", "One question at a time"). A strip of segments on top (44px targets,
+	// answered ones filled, the current one ringed), a counter line ("Question 3 of 10" and
+	// "3 answered"), then ONE `QuestionField`. It only presents: every answer still goes to the
+	// server in one submit and nothing is marked or revealed before that.
+	// The buttons are not drawn here. `bar` is what the page's one `ActionBar` should show: Back,
+	// then "Next question" or the submit, with the reason while the current question has no
+	// answer. With `stepped` false (no script yet, or a lesson check on a wide screen) every
+	// question shows and `bar` is the plain submit.
+	import { tick, type Snippet } from 'svelte';
+	import QuestionField from '#lib/components/courses/QuestionField.svelte';
+	import type { Action } from '#lib/components/ui/action.js';
+	import type { Given, PublicQuestion } from '#lib/courses.js';
+
+	export interface StepperBar {
+		primary: Action;
+		back?: Action;
+		note?: string;
+	}
+
+	let {
+		questions,
+		answers = $bindable(),
+		step = $bindable(0),
+		stepped,
+		submit,
+		note,
+		labelFor,
+		sticky = false,
+		bar = $bindable(),
+		after
+	}: {
+		/** The questions to step through (a check after a miss passes only the not-right ones). */
+		questions: PublicQuestion[];
+		answers: Record<string, Given | undefined>;
+		step?: number;
+		/** One at a time. False: every question on the page (no script, or a wide lesson check). */
+		stepped: boolean;
+		/** The last step's button: it submits `form` (the id of the form these fields sit in). */
+		submit: { label: string; form: string; busy?: boolean; busyLabel?: string };
+		/** The bar's line when there is no reason to give ("Lesson 2 of 5"). */
+		note?: string;
+		/** The small line above a prompt. Default "Question n of N". */
+		labelFor?: (q: PublicQuestion, i: number) => string;
+		/** The strip and counter follow the reader down the page (the exam). */
+		sticky?: boolean;
+		/** Out: what the page's `ActionBar` shows. */
+		bar?: StepperBar;
+		/** Under a question (a lesson check's "Read that part again"). */
+		after?: Snippet<[PublicQuestion]>;
+	} = $props();
+
+	const isAnswered = (x: PublicQuestion) => {
+		const a = answers[x.id];
+		// An order question always has an order.
+		if (x.type === 'order') return true;
+		if (x.type === 'many') return Array.isArray(a) && a.length > 0;
+		return a !== undefined;
+	};
+	const total = $derived(questions.length);
+	const at = $derived(Math.max(0, Math.min(total - 1, step)));
+	const current = $derived(questions[at]);
+	const last = $derived(at === total - 1);
+	const answered = $derived(questions.filter(isAnswered).length);
+	const label = (x: PublicQuestion, i: number) =>
+		labelFor ? labelFor(x, i) : `Question ${i + 1} of ${total}`;
+
+	async function go(to: number) {
+		step = Math.max(0, Math.min(total - 1, to));
+		await tick();
+		// The keyboard and the screen reader land on the question's own label.
+		document.getElementById('qn-' + questions[step].id)?.focus();
+	}
+
+	$effect(() => {
+		const send: Action = {
+			label: submit.label,
+			type: 'submit',
+			form: submit.form,
+			busy: submit.busy,
+			busyLabel: submit.busyLabel
+		};
+		if (!stepped || !current) {
+			bar = { primary: send, note };
+			return;
+		}
+		const open = isAnswered(current);
+		const wait = open
+			? {}
+			: {
+					disabled: true,
+					disabledReason: current.type === 'many' ? 'Pick at least one' : 'Pick an answer first'
+				};
+		bar = {
+			back: at > 0 ? { label: 'Back', onclick: () => void go(at - 1) } : undefined,
+			primary: last
+				? { ...send, ...wait }
+				: { label: 'Next question', onclick: () => void go(at + 1), ...wait },
+			note
+		};
+	});
+</script>
+
+{#if stepped && total > 1}
+	<div class="band" class:sticky>
+		<ol class="strip" role="list" aria-label="Questions">
+			{#each questions as x, i (x.id)}
+				<li>
+					<button
+						type="button"
+						class="seg"
+						class:done={isAnswered(x)}
+						class:here={i === at}
+						aria-current={i === at ? 'step' : undefined}
+						onclick={() => go(i)}
+					>
+						<span class="visually-hidden">
+							Question {i + 1}{isAnswered(x) ? ', answered' : ''}
+						</span>
+					</button>
+				</li>
+			{/each}
+		</ol>
+		<p class="count">
+			<span>Question {at + 1} of {total}</span>
+			<span aria-live="polite">{answered} answered</span>
+		</p>
+	</div>
+{/if}
+<ol class="qs" role="list">
+	{#each questions as x, i (x.id)}
+		<li hidden={stepped && i !== at}>
+			<QuestionField q={x} bind:answers label={label(x, i)} focusId="qn-{x.id}" slide={stepped} />
+			{#if after}{@render after(x)}{/if}
+		</li>
+	{/each}
+</ol>
+
+<style>
+	.band {
+		display: grid;
+		gap: var(--s-h);
+		min-width: 0;
+	}
+	/* Follows the reader: a solid band, so the question scrolls under it cleanly. */
+	.band.sticky {
+		position: sticky;
+		top: var(--rail-top);
+		z-index: var(--z-sticky);
+		padding-block: var(--s-1);
+		background: var(--bg);
+	}
+	.strip {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		gap: var(--s-1);
+	}
+	.strip li {
+		flex: 1;
+		min-width: 0;
+	}
+	.seg {
+		display: block;
+		width: 100%;
+		height: var(--tap);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-hair);
+		background: none;
+		cursor: pointer;
+		position: relative;
+	}
+	.seg::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 50%;
+		height: var(--s-2);
+		margin-top: calc(var(--s-1) * -1);
+		border-radius: var(--r-hair);
+		background: var(--sf2);
+		box-shadow: var(--ring-firm);
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+	.seg.done::before {
+		background: var(--acc);
+		box-shadow: none;
+	}
+	.seg.here::before {
+		height: var(--s-3);
+		margin-top: calc(var(--s-1h) * -1);
+		box-shadow: var(--ring-acc);
+	}
+	.seg.here.done::before {
+		box-shadow: var(--ring-gap), var(--ring-acc);
+	}
+	.seg:focus-visible {
+		outline: 2px solid var(--acc); /* raw-ok: the hub's focus ring width */
+		outline-offset: calc(var(--s-h) * -1);
+	}
+	.count {
+		margin: 0;
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-variant-numeric: tabular-nums;
+	}
+	.qs {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		gap: var(--gutter);
+		min-width: 0;
+	}
+	.qs li {
+		display: grid;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	.qs li[hidden] {
+		display: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.seg::before {
+			transition: none;
+		}
+	}
+</style>

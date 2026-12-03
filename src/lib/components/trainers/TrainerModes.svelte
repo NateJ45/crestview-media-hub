@@ -13,7 +13,13 @@
 </script>
 
 <div class="modes" data-tour="trainer-modes">
-	<Tabs {items} {current} stay label="Ways to use the {trainer.title.toLowerCase()} trainer" />
+	<Tabs
+		{items}
+		{current}
+		stay
+		phone="chips"
+		label="Ways to use the {trainer.title.toLowerCase()} trainer"
+	/>
 </div>
 
 <style>

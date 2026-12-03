@@ -2,7 +2,7 @@
 	// One enquiry on the board: the name (opens the panel), what they are interested in, how
 	// long ago, and whether the coordinators were emailed. No contact details here.
 	import { Badge } from '../ui/index.js';
-	import EnquiryTodo from './EnquiryTodo.svelte';
+	import EnquiryTodo, { todoLine } from './EnquiryTodo.svelte';
 	import type { EnquiryTodo as Todo } from '#lib/server/newcomer.js';
 
 	let {
@@ -11,8 +11,11 @@
 		ago,
 		emailed,
 		todo = null,
+		short = false,
 		onopen
 	}: {
+		/** On a phone the to-do is one line ("Still to do: day, buddy"); the full list is in the panel. */
+		short?: boolean;
 		/** Shown once they have tried or joined: what is left to do by hand. */
 		todo?: Todo | null;
 		name: string;
@@ -31,7 +34,11 @@
 	{:else if emailed === 'failed'}
 		<Badge tone="warn" dot>Email not sent</Badge>
 	{/if}
-	{#if todo}<EnquiryTodo {todo} />{/if}
+	{#if todo && short}
+		<p class="line">{todoLine(todo)}</p>
+	{:else if todo}
+		<EnquiryTodo {todo} />
+	{/if}
 </div>
 
 <style>
@@ -62,6 +69,12 @@
 		outline: 3px solid var(--acc);
 		outline-offset: 1px;
 		border-radius: var(--r-sm);
+	}
+	.line {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
 	}
 	.meta {
 		margin: 0;

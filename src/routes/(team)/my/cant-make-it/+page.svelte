@@ -3,6 +3,7 @@
 	// without scripts (or a shared link) sees. Form template: form card, then what happens next.
 	import { Button, Card, EmptyState, PageHeader } from '#lib/components/ui/index.js';
 	import StepRail from '#lib/components/ui/StepRail.svelte';
+	import { dayDate } from '#lib/team.js';
 	import CantMakeItForm from '../CantMakeItForm.svelte';
 	import type { PageProps } from './$types';
 
@@ -19,7 +20,10 @@
 
 <div class="page-wrap page-col">
 	<div class="head-col by-form-aside" style:--head-m="40rem">
-		<PageHeader title={"Can't make it?"} back={{ href: '/my', label: 'My Sundays' }} />
+		<PageHeader
+			title={data.card && canSwap ? `Can't make ${dayDate(data.card.date)}?` : "Can't make it?"}
+			back={{ href: '/my', label: 'My Sundays' }}
+		/>
 	</div>
 	<div class="split-wrap">
 		<div class="split form-aside">

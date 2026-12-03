@@ -39,6 +39,9 @@ describe('semantics', () => {
 
 	it('keeps "Not yet" neutral, never a state colour', () => {
 		expect(SEMANTICS['state-not-yet'].hue).toBe('neutral');
+		// "Learning" is the learning hue everywhere, never a warning (wave 2.4).
+		expect(SEMANTICS['state-learning'].hue).toBe(SEMANTICS.learning.hue);
+		expect(SEMANTICS['state-learning'].hue).not.toBe('warn');
 	});
 
 	it('keeps red for the no only, and every waiting-like state calm', () => {

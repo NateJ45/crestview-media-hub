@@ -1,15 +1,27 @@
 // The "Get set up" steps on My Sundays, shared by the card and the server (first-run.ts).
-// Pure, no bindings. The order here is the order on the card.
+// Pure, no bindings. The order here is the order on the card: "Start here" (`start`), then
+// "Make it yours" (`yours`), which stays folded until the first group is done. `minutes` is
+// the small time shown beside a step still to do. A step is done when it is done OR skipped:
+// both tick it the same way, so someone who never wants the calendar still finishes.
 import { SETUP_CARD_IDS } from './setup-steps.js';
 
 export const FIRST_RUN_STEPS = [
-	{ id: 'tour', title: 'Take the tour' },
-	{ id: 'profile', title: 'Set up your profile' },
-	{ id: 'calendar', title: 'Put your Sundays in your calendar' },
-	{ id: 'appearance', title: 'Pick how the hub looks' },
-	{ id: 'learn', title: "Open your job's learning path" },
-	{ id: 'home-screen', title: 'Put the hub on your phone' }
+	{ id: 'tour', title: 'Take the tour', group: 'start', minutes: 1 },
+	{ id: 'profile', title: 'Set up your profile', group: 'start', minutes: 2 },
+	{ id: 'learn', title: "Open your job's learning path", group: 'start', minutes: 1 },
+	{ id: 'appearance', title: 'Pick how the hub looks', group: 'yours', minutes: 1 },
+	{ id: 'calendar', title: 'Put your Sundays in your calendar', group: 'yours', minutes: 2 },
+	{ id: 'home-screen', title: 'Put the hub on your phone', group: 'yours', minutes: 1 }
 ] as const;
+
+export type FirstRunGroup = (typeof FIRST_RUN_STEPS)[number]['group'];
+export const FIRST_RUN_GROUPS: { key: FirstRunGroup; title: string }[] = [
+	{ key: 'start', title: 'Start here' },
+	{ key: 'yours', title: 'Make it yours' }
+];
+
+/** "1 min", "2 min": the time beside a step. */
+export const minutesWord = (n: number) => `${n} min`;
 
 /** Remembered the same way but shown on their own card, not on Get set up: `churchfront` is
  *  the Churchfront card on My Sundays (gone once the person says they have joined), and

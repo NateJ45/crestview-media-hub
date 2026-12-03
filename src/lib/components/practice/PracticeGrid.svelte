@@ -41,7 +41,7 @@
 								{passed(r.best) ? 'Passed' : 'Tried'}
 							</span>
 							<span class="num">Best <b>{r.best}</b></span>
-							<span class="num">Last <b>{r.last}</b></span>
+							<span class="num last">Last <b>{r.last}</b></span>
 						{:else}
 							<span class="state"><Icon name="play" size={14} /> {d.action}</span>
 						{/if}
@@ -151,5 +151,52 @@
 	}
 	.num b {
 		color: var(--ink);
+	}
+	/* A phone: one compact row each (icon tile, title, skill, state word, best), no last. */
+	@container (max-width: 33.99rem) {
+		.grid {
+			grid-auto-rows: auto;
+			gap: var(--s-2);
+		}
+		a {
+			grid-template-rows: none;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			align-items: center;
+			column-gap: var(--s-3);
+			row-gap: 0;
+			min-height: var(--tap);
+			padding: var(--s-3);
+		}
+		.head {
+			display: contents;
+		}
+		.head small,
+		.num.last {
+			display: none;
+		}
+		.tile {
+			grid-row: 1 / span 2;
+		}
+		.head > span:last-child {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.skill {
+			grid-column: 2;
+			grid-row: 2;
+			font-size: var(--t-sm);
+		}
+		.foot {
+			grid-column: 3;
+			grid-row: 1 / span 2;
+			flex-direction: column;
+			align-items: flex-end;
+			gap: var(--s-1);
+			padding-top: 0;
+			border-top: 0;
+		}
+		.state {
+			margin-right: 0;
+		}
 	}
 </style>
