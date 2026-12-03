@@ -4,7 +4,7 @@
 // signed-in paths (the 5-minute pull and server actions), inside waitUntil (push-run.ts).
 // Never log an endpoint, a key or a payload. README "Install and push".
 //
-// OFF unless BOTH the VAPID secrets exist AND an admin has switched it on (/admin/setup).
+// OFF unless BOTH the VAPID secrets exist AND an admin has switched it on (/admin/switches).
 // App-owned tables (migrations/0070); the person is always personKey(locals).
 import {
 	allowedEndpoint,

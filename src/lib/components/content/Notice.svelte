@@ -2,11 +2,14 @@
 	// A short message after an action: what happened, in words. `bad` for a problem (read out
 	// at once); otherwise a calm confirmation. Colour sits beside words, never alone.
 	import type { Snippet } from 'svelte';
+	import { rise } from '#lib/motion.js';
 
 	let { bad = false, children }: { bad?: boolean; children: Snippet } = $props();
 </script>
 
-<p class="notice" class:bad role={bad ? 'alert' : 'status'}>{@render children()}</p>
+<p class="notice" class:bad in:rise={{ duration: 160, y: 4 }} role={bad ? 'alert' : 'status'}>
+	{@render children()}
+</p>
 
 <style>
 	.notice {

@@ -15,6 +15,8 @@ import { validatePageMeta } from '#lib/blocks/validate.js';
 import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
 import { guideLength } from '#lib/content/learn.js';
 import { getTrainingLinks } from '../training-links.js';
+import { getGlossary } from '../glossary.js';
+import { TERMS_PAGE, termAnchor } from '#lib/glossary.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, dateWords, shortDay } from '#lib/search/dates.js';
 import { listChecklists, listPeople, listTraining, servicesInRange } from '../db.js';
@@ -572,6 +574,26 @@ const videos: Indexer = {
 	}
 };
 
+// Glossary terms: one unit each, opening the term on the A to Z page. The words are plain
+// meanings a coordinator wrote (no people, no contacts). The A to Z page is in the team area,
+// so the units need team.enter (worship-only readers and church staff still see the cards).
+const glossary: Indexer = {
+	source: 'glossary',
+	topics: ['code', 'doc:glossary'],
+	async build(db) {
+		return (await getGlossary(db)).map((t) => ({
+			uid: `term:${t.id}`,
+			kind: 'term',
+			ref: `term:${t.id}`,
+			title: t.term,
+			body: [t.short, t.more].filter(Boolean).join(' '),
+			keywords: ['glossary meaning what is', ...t.aliases].join(' '),
+			href: `${TERMS_PAGE}#${termAnchor(t.id)}`,
+			cap: 'team.enter'
+		}));
+	}
+};
+
 const pages: Indexer = {
 	source: 'pages',
 	topics: ['doc:page'],
@@ -769,6 +791,7 @@ export const INDEXERS: Indexer[] = [
 	paths,
 	sundays,
 	videos,
+	glossary,
 	pages,
 	screens,
 	reads,

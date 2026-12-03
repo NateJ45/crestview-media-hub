@@ -3,10 +3,13 @@
 // church staff) is added by name and email, which is what lets them sign in. The Sheet's
 // roles (Setup C10 coordinators, ADMIN_EMAILS admins) show beside them but are changed in
 // the Sheet and the secret, never here. Every action re-checks.
+// Teams (docs/TEAMS-PLAN.md): the Teams section lists who is on which team (derived ones read
+// only, with their source; stored ones with a level and Remove), adds a member, and "What this
+// person sees" shows the frame a person gets. All team writes go through team-admin.ts.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { isGrantRole } from '#lib/server/access.js';
-import { getMeta, listPeople } from '#lib/server/db.js';
+import { getMeta, listPeople, listTraining, servicesInRange, todayIso } from '#lib/server/db.js';
 import { grantRole, listGrants, revokeGrant } from '#lib/server/role-grants.js';
 import { requireCan } from '#lib/server/guards.js';
 import { youthAccountOn } from '#lib/server/hub-settings.js';
@@ -17,20 +20,89 @@ import {
 	rolesScreen,
 	signInTimes
 } from '#lib/server/roles-screen.js';
+import { addMember, removeMember, setLevel } from '#lib/server/team-admin.js';
+import { listTeamMembers } from '#lib/server/team-members.js';
+import {
+	addablePeople,
+	previewByEmail,
+	teamsScreen,
+	type PreviewResult
+} from '#lib/server/teams-screen.js';
+import { derivedSince } from '#lib/teams.js';
 import type { Actions, PageServerLoad } from './$types';
+
+const norm = (s: string) => s.trim().toLowerCase();
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'roles.manage', url);
 	depends('rota:data');
-	const [people, meta, grants, signIns, youthOn] = await Promise.all([
+	const today = todayIso();
+	const [people, meta, grants, signIns, youthOn, training, services, stored] = await Promise.all([
 		listPeople(env.DB),
 		getMeta(env.DB),
 		listGrants(env.DB),
 		signInTimes(env.DB),
-		youthAccountOn(env.DB)
+		youthAccountOn(env.DB),
+		listTraining(env.DB),
+		servicesInRange(env.DB, derivedSince(today), '9999-12-31'),
+		listTeamMembers(env.DB)
 	]);
-	return rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, grants, signIns, youthOn);
+	const screen = rolesScreen(
+		people,
+		meta?.setup?.coordinators,
+		env.ADMIN_EMAILS,
+		grants,
+		signIns,
+		youthOn
+	);
+	return {
+		...screen,
+		teamRows: teamsScreen({
+			people,
+			training,
+			services,
+			stored,
+			today,
+			youthOn,
+			viewer: { mode: 'admin' }
+		}),
+		teamPeople: addablePeople(people),
+		previewPeople: previewOptions(people, screen, stored)
+	};
 };
+
+/** Who "What this person sees" can show: anyone who can sign in, by Roster name or email. */
+function previewOptions(
+	people: Awaited<ReturnType<typeof listPeople>>,
+	screen: ReturnType<typeof rolesScreen>,
+	stored: Awaited<ReturnType<typeof listTeamMembers>>
+) {
+	const onRoster = people
+		.filter((p) => p.email.trim())
+		.map((p) => ({ value: `rota:${norm(p.rota)}`, label: p.rota }));
+	const offRoster = new Map<string, string>();
+	for (const g of screen.grants) {
+		if (!g.revokedAt && g.offRota && g.email) offRoster.set(g.email, g.name ?? g.email);
+	}
+	const rosterEmails = new Set(people.map((p) => norm(p.email)));
+	for (const m of stored) {
+		if (m.kind === 'email' && !rosterEmails.has(m.subject)) {
+			offRoster.set(m.subject, m.name ?? m.subject);
+		}
+	}
+	return [
+		...onRoster.sort((a, b) => a.label.localeCompare(b.label)),
+		...[...offRoster].map(([email, name]) => ({ value: `email:${norm(email)}`, label: name }))
+	];
+}
+
+const said = (r: { ok: boolean; status?: number; message: string }) =>
+	r.ok
+		? { ok: true as const, teams: true as const, message: r.message }
+		: fail((r.status as 400 | 403 | 404 | 409) ?? 400, {
+				teams: true as const,
+				message: r.message
+			});
 
 export const actions: Actions = {
 	grant: async ({ request, locals, url }) => {
@@ -79,5 +151,65 @@ export const actions: Actions = {
 		return ok
 			? { ok: true, message: 'Role taken away. It stays in the history below.' }
 			: fail(404, { message: 'That role has already been taken away. Reload the page.' });
+	},
+
+	// ---- Teams ----
+	// Each re-checks `roles.manage` here and the team rule again inside team-admin.ts.
+	teamAdd: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'roles.manage', url);
+		const form = await request.formData();
+		const r = await addMember(
+			env.DB,
+			{ rota, roles: locals.roles },
+			{
+				person: form.get('person'),
+				name: form.get('name'),
+				email: form.get('email'),
+				team: form.get('team'),
+				level: form.get('level')
+			}
+		);
+		return said(r);
+	},
+	teamRemove: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'roles.manage', url);
+		const id = (await request.formData()).get('id');
+		return said(await removeMember(env.DB, { rota, roles: locals.roles }, id));
+	},
+	teamLevel: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'roles.manage', url);
+		const form = await request.formData();
+		return said(
+			await setLevel(env.DB, { rota, roles: locals.roles }, form.get('id'), form.get('level'))
+		);
+	},
+	// Read only: nothing is written or sent. The person comes from the list the page built.
+	preview: async ({ request, locals, url }) => {
+		requireCan(locals, 'roles.manage', url);
+		const who = String((await request.formData()).get('who') ?? '');
+		const [people, meta, grants, stored] = await Promise.all([
+			listPeople(env.DB),
+			getMeta(env.DB),
+			listGrants(env.DB),
+			listTeamMembers(env.DB)
+		]);
+		const screen = rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, grants);
+		// The picker's value, or a row's Preview button: `rota:<name>` for anyone on the Roster,
+		// `email:<address>` for someone off it who has a role or a team. Case does not matter.
+		const option = previewOptions(people, screen, stored).find((o) => norm(o.value) === norm(who));
+		const roster = who.startsWith('rota:')
+			? people.find((x) => norm(x.rota) === norm(who.slice(5)))
+			: undefined;
+		if (!option && !roster)
+			return fail(400, {
+				view: true as const,
+				preview: null,
+				message: 'Choose someone from the list.'
+			});
+		const label = option?.label ?? roster?.rota ?? '';
+		const result: PreviewResult = roster
+			? await previewByEmail(env.DB, roster.rota, roster.email, env.ADMIN_EMAILS)
+			: await previewByEmail(env.DB, label, who.slice(6), env.ADMIN_EMAILS);
+		return { view: true as const, preview: result };
 	}
 };

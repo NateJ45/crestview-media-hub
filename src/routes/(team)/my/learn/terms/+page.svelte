@@ -1,0 +1,26 @@
+<script lang="ts">
+	// The glossary A to Z (README "Glossary", DESIGN.md "Glossary terms"). A reading page: the
+	// list keeps a measure. Terms come from the root layout (published over the code default).
+	import { page } from '$app/state';
+	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
+	import GlossaryList from '#lib/components/academy/GlossaryList.svelte';
+	import EditThis from '#lib/components/content/EditThis.svelte';
+	import Seo from '#lib/components/Seo.svelte';
+	import { editLinkFor } from '#lib/content-registry.js';
+	import type { GlossaryTerm } from '#lib/glossary.js';
+
+	const terms = $derived((page.data as { terms?: GlossaryTerm[] }).terms ?? []);
+	const edit = $derived(editLinkFor('glossary', page.data.myRoles));
+</script>
+
+<Seo title="Glossary" noindex />
+
+<div class="page-wrap page-col">
+	<AcademyHeader
+		current="/my/learn/library"
+		title="Glossary"
+		lede="Words you will meet in the guides and on Sunday, in plain English. In a guide, a word with a dotted underline opens its meaning."
+	/>
+	<GlossaryList {terms} />
+	{#if edit}<div><EditThis href={edit} label="Edit the glossary" /></div>{/if}
+</div>

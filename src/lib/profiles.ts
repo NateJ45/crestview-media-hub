@@ -4,7 +4,6 @@ import type { JobTone } from '#lib/team.js';
 
 export const PROFILE_LIMITS = {
 	displayName: 40,
-	pronouns: 30,
 	bio: 280,
 	does: 100,
 	fact: 100,
@@ -64,7 +63,6 @@ export const avatarSrc = (id: string, size: number) =>
 
 export interface ProfileText {
 	displayName: string;
-	pronouns: string;
 	bio: string;
 	does: string;
 	fact: string;
@@ -72,7 +70,6 @@ export interface ProfileText {
 
 export const EMPTY_TEXT: ProfileText = {
 	displayName: '',
-	pronouns: '',
 	bio: '',
 	does: '',
 	fact: ''
@@ -103,7 +100,6 @@ export type TextCheck =
 
 const FIELD_WORDS: Record<keyof ProfileText, string> = {
 	displayName: 'your name',
-	pronouns: 'pronouns',
 	bio: 'your bio',
 	does: 'what you do',
 	fact: 'your fun fact'
@@ -112,7 +108,6 @@ const FIELD_WORDS: Record<keyof ProfileText, string> = {
 export function checkText(raw: Partial<Record<keyof ProfileText, unknown>>): TextCheck {
 	const value: ProfileText = {
 		displayName: oneLine(raw.displayName),
-		pronouns: oneLine(raw.pronouns),
 		bio: paragraph(raw.bio),
 		does: oneLine(raw.does),
 		fact: oneLine(raw.fact)
@@ -179,7 +174,6 @@ export interface DirectoryPerson {
 	/** Role tags in words ("Coordinator", "Worship leader"). */
 	tags: string[];
 	jobs: DirectoryJob[];
-	pronouns: string;
 	bio: string;
 	does: string;
 	fact: string;
