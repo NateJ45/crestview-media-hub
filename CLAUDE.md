@@ -57,7 +57,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## The switch and the address
 
-- The switch (prepared 2026-11-21, nothing on): `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
+- The switch (prepared 2026-11-21; hub forms and the short emails ON since 2026-12-02): `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
 - One address setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`.
 
 ## Roster and Setup from the hub (built 2026-12-02, contract 1.8)
