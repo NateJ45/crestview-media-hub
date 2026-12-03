@@ -253,7 +253,7 @@ The next twelve Sundays and special services as tiles; tap one to say you can't.
 
 Sheet calls on "Send to the rota": one `checkIn` (services, how often, contact, away dates; never a note or "later"), then `setMyWishes` only if the never weeks changed, with the other wishes as they are. The Sheet's check-in emails the coordinators only on a clash, a note or "later"; the picker sends none, but a clash is still possible if the hub's copy is behind the Sheet. The check-in can only add away dates; taking one back is "Mark away" in My details (`setAway`).
 
-### Away dates in the hub (`AWAY_HUB`, built 2026-12-03, off)
+### Away dates in the hub (`AWAY_HUB` on since 2026-12-03)
 
 With the Worker secret `AWAY_HUB` exactly `on` (`awayHubOn`, `src/lib/away-dates.ts`; docs/SWITCH.md "Away dates in the hub"), the hub is the first home of away dates and the Sheet follows (ROTA-MASTER-PLAN stage 4). Off, everything above is exactly as it was and the table is never read.
 
@@ -285,7 +285,7 @@ Sheet calls: each accepted suggestion is one `setSlot` with `expected ''` (`fill
 - The overview also leaves out anyone already serving their Roster "up to N a month" Sundays that month (`fillCandidates`).
 - Tests: `requests.spec.ts` (two coordinators at once, a yes after someone else filled it, a stale refusal, a double tap, the 48-hour expiry, report counts), `admin-fill.spec.ts`.
 
-## "I'm here": booth arrival check-in (built 2026-11-30, off)
+## "I'm here": booth arrival check-in (built 2026-11-30, `ARRIVALS` on since 2026-12-03)
 
 `src/lib/arrivals.ts` (pure rules), `src/lib/server/arrivals.ts`, migration `0105` (`arrivals`, app-owned). Off unless the Worker secret `ARRIVALS` is exactly `on` (`wrangler secret put ARRIVALS`; not in `wrangler.jsonc`; `docs/SWITCH.md`): then there is no button, no page, and `/my/here` and `/admin/setup/booth-code` are a plain 404. Nothing goes to the Sheet and nobody is emailed.
 
