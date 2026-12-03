@@ -1427,8 +1427,8 @@ parts listed as "Filled in for each person, always there". Both use the content 
 `/my/team` fills the width: `repeat(auto-fit, minmax(min(100%, 250px), 1fr))` with equal-height
 cards. A card is one link: 56px avatar, name, role badges (`info`), job chips and the
 "what I do" line. A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and
-"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. The toolbar is the same one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, Coordinators, a job);
-cards glide with `listFlip`.
+"Trained" (filled) or "Training" (dashed outline), so it never rests on colour. The toolbar is the same one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, AV leaders, a job);
+cards glide with `listFlip`. The list is grouped by team (2026-12-03): a `SectionHeader` per team that has anyone shown ("AV team", "Creative team", "Worship team", "Youth social team", each with a count), the team's leads first, then by name; someone on two teams shows in both. A Setup coordinator's role word is "AV leader".
 
 The profile panel is `ui/Sheet side="right"`: a bottom sheet on phones, a side panel from 1024px,
 open state in the address (`?who=`). Order: 96px avatar with roles, jobs, what I do,
