@@ -9,6 +9,7 @@
 	import CaptionHelp from '#lib/components/social/CaptionHelp.svelte';
 	import CaptionPrompts from '#lib/components/social/CaptionPrompts.svelte';
 	import YouthStanding from '#lib/components/social/YouthStanding.svelte';
+	import YouthPeople from '#lib/components/social/YouthPeople.svelte';
 	import MediaPicker from '#lib/components/social/MediaPicker.svelte';
 	import PostChecklist from '#lib/components/social/PostChecklist.svelte';
 	import PostClip from '#lib/components/social/PostClip.svelte';
@@ -173,6 +174,9 @@
 						{busy}
 						{run}
 					/>
+					{#if data.okPeople}
+						<YouthPeople people={data.okPeople} {busy} {run} />
+					{/if}
 				{:else}
 					<PostStanding
 						post={p}

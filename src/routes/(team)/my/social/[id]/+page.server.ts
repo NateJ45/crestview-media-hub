@@ -12,6 +12,7 @@ import { requireCan } from '#lib/server/guards.js';
 import { requireYouthOn, youthAccountOn } from '#lib/server/hub-settings.js';
 import { gateCard } from '#lib/server/social-gate.js';
 import { moveYouthPost, youthSafety } from '#lib/server/social-youth.js';
+import { postPeople } from '#lib/server/youth-ok.js';
 import { youthActions } from '#lib/server/social-youth-actions.js';
 import {
 	CHANGE_NOTE_MAX,
@@ -67,6 +68,8 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		youth ? youthSafety(env.DB, post) : null
 	]);
 	const canYouthApprove = youth && can(locals.roles, 'social.youth.approve');
+	// Who can be recognised, from the OK-to-post list: approvers only (never a youth creator).
+	const okPeople = canYouthApprove ? await postPeople(env.DB, post.id) : null;
 	const [clip, shoot] = await Promise.all([
 		!youth && post.clipId ? getClip(env.DB, post.clipId, true) : null,
 		!youth && post.shootId ? getShoot(env.DB, post.shootId) : null
@@ -118,9 +121,12 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 			? {
 					checklistDone: ysafe.checklistDone,
 					peopleChecked: ysafe.peopleChecked,
-					ok: ysafe.ok
+					ok: ysafe.ok,
+					// Why the people check no longer holds: approvers only.
+					listEnded: canYouthApprove ? ysafe.listEnded > 0 : false
 				}
 			: null,
+		okPeople,
 		worry: youth ? lists.youthWorry : [],
 		takedownReasons: youth ? TAKEDOWN_REASONS : [],
 		changeNoteMax: CHANGE_NOTE_MAX,
@@ -269,6 +275,9 @@ export const actions: Actions = {
 		youthActions.peopleChecked(locals, url, params.id, await request.formData()),
 	takeDown: async ({ request, locals, url, params }) =>
 		youthActions.takeDown(locals, url, params.id, await request.formData()),
+	/** Youth: who can be recognised, picked from the OK-to-post list (approvers). */
+	okPeople: async ({ request, locals, url, params }) =>
+		youthActions.okPeople(locals, url, params.id, await request.formData()),
 
 	/** The preacher's OK (clips.approve). */
 	giveOk: async ({ locals, url, params }) => {

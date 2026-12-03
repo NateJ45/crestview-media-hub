@@ -105,6 +105,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		youthOn: gate.youthOn,
 		canYouthMake: gate.canYouthMake,
 		canYouthApprove: gate.canYouthApprove,
+		// The OK-to-post list and the term review (youth approvers, coordinators, admins).
+		canYouthOversee: gate.youthOn && can(locals.roles, 'social.youth.oversee'),
 		canMain: gate.canMain,
 		platforms: PLATFORMS_FOR[account],
 		youthLists: youth
