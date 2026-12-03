@@ -1467,6 +1467,18 @@ a {
 	max-width: calc(720px + 2 * var(--gutter));
 	margin-inline: auto;
 }
+/* A narrow column centred on the window instead of the panel (the final exam; 2026-12-03):
+   `use:screenShift={'margins'}` (`src/lib/screen-centre.ts`) puts the panel's distance from the
+   window's middle in --screen-shift and the left margin takes it off, never below 0 and never
+   past the right edge. Without script it is the panel's middle, like plain `narrow`. */
+.page-col.narrow.screen-centre {
+	margin-left: clamp(
+		0px,
+		(100% - min(100%, 720px + 2 * var(--gutter))) / 2 - var(--screen-shift, 0px),
+		100% - min(100%, 720px + 2 * var(--gutter))
+	);
+	margin-right: auto;
+}
 /* A page whose last row of cards takes the rest of the panel's height (From 1024px the panel is
    the window less the frame and the rail), so a short page is filled, not a strip of cards over
    a blank area. Give that row `flex: 1 1 auto`. Reading pages and forms never use it. */
