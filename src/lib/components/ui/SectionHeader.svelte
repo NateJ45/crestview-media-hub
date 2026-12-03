@@ -89,7 +89,7 @@
 	.display .lede {
 		letter-spacing: var(--track-head);
 		text-wrap: pretty;
-		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
+		font-size: var(--t-lg);
 		line-height: var(--lh-body);
 		max-width: 40rem;
 	}

@@ -359,10 +359,10 @@
 	/* In line with the title, past the tile (IconTile md 2.25rem, lg 3rem), wherever the tile shows. */
 	@media (min-width: 480px) {
 		.has-tile .below {
-			padding-left: calc(3rem + var(--s-3));
+			padding-left: calc(var(--s-12) + var(--s-3));
 		}
 		.has-tile.compact .below {
-			padding-left: calc(2.25rem + var(--s-3));
+			padding-left: calc(2.25rem + var(--s-3)); /* raw-ok: lines up with the 2.25rem icon */
 		}
 	}
 </style>

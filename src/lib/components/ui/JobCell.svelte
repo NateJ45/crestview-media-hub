@@ -79,7 +79,7 @@
 	}
 	.nm {
 		align-self: center;
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		color: var(--jobink);
 		min-width: 0;
 		overflow-wrap: anywhere;

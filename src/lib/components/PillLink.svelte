@@ -30,7 +30,7 @@
 		min-height: 54px;
 		padding: var(--s-2h) var(--s-6);
 		border-radius: var(--r-pill);
-		font-size: 17px;
+		font-size: var(--t-base);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-snug);
 		display: flex;

@@ -204,7 +204,7 @@
 		margin-left: calc(var(--s-1h) * -1);
 	}
 	.face.you {
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 2px var(--sf),
 			0 0 0 4px var(--acc);
 	}

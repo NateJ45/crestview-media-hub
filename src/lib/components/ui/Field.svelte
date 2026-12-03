@@ -195,7 +195,7 @@
 	}
 	.label {
 		font-size: var(--t-base);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.hint {
@@ -271,7 +271,7 @@
 		width: 1.375rem;
 		height: 1.375rem;
 		/* centre the box on the label's first line */
-		margin: calc((1.4em - 1.375rem) / 2) 0 0;
+		margin: calc((1.4em - 1.375rem) / 2) 0 0; /* raw-ok: centres the 1.375rem icon on the first line */
 		padding: 0;
 		accent-color: var(--acc);
 		cursor: pointer;

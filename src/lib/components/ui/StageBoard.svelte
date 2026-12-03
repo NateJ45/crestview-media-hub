@@ -429,7 +429,7 @@
 	.head.tinted {
 		border-radius: var(--r-sm);
 		background: var(--huebg);
-		box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hue) 55%, transparent);
+		box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--hue) 55%, transparent); /* raw-ok: stripe in a mixed colour */
 		padding: var(--s-1) var(--s-2);
 		min-height: 2.75rem;
 	}
@@ -648,7 +648,7 @@
 	}
 	.ghost {
 		position: fixed;
-		z-index: 100;
+		z-index: var(--z-drag);
 		display: flex;
 		padding: var(--s-3);
 		border-radius: var(--r-sm);

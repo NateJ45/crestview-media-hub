@@ -64,7 +64,7 @@
 	}
 	.head h2 {
 		font-size: var(--t-md);
-		font-weight: 650;
+		font-weight: var(--w-bold);
 		line-height: var(--lh-snug);
 	}
 	.head p {
@@ -85,7 +85,7 @@
 	}
 	.more h3 {
 		font-size: var(--t-base);
-		font-weight: 650;
+		font-weight: var(--w-bold);
 	}
 	.opt {
 		margin-left: var(--s-2);
@@ -117,7 +117,7 @@
 		padding: var(--s-3) var(--s-5);
 		background: var(--sf);
 	}
-	@media (max-width: 479px) {
+	@media (max-width: 479.98px) {
 		.actions > :global(*) {
 			flex: 1 1 100%;
 		}

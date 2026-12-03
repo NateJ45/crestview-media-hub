@@ -171,7 +171,7 @@
 	}
 	.t {
 		font-weight: var(--w-semi);
-		line-height: 28px;
+		line-height: 28px; /* raw-ok: matches the 28px step marker */
 	}
 	.ok .t {
 		color: var(--ink2);

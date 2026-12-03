@@ -88,7 +88,7 @@
 	h2 {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: 650;
+		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
 		letter-spacing: var(--track-head);
 		color: var(--ink);
@@ -106,7 +106,7 @@
 		min-width: 0;
 		background: var(--sf);
 		border-radius: var(--r-lg);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 1px color-mix(in srgb, var(--ln) 70%, transparent),
 			var(--elev-flat);
 		overflow: hidden;

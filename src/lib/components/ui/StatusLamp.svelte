@@ -20,7 +20,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		min-height: 30px;
-		padding: var(--s-h) 11px;
+		padding: var(--s-h) var(--s-3);
 		border-radius: var(--r-xs);
 		font-size: var(--t-sm);
 		font-weight: var(--w-bold);
@@ -63,7 +63,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px currentColor;
+		box-shadow: inset 0 0 0 2px currentColor; /* raw-ok: ring in the current text colour */
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.live .mark {

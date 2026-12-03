@@ -65,7 +65,7 @@
 	}
 	.title {
 		font-size: var(--t-md);
-		font-weight: 650;
+		font-weight: var(--w-bold);
 		line-height: var(--lh-snug);
 		text-wrap: balance;
 	}
@@ -93,7 +93,7 @@
 	}
 	.compact .title {
 		font-size: var(--t-base);
-		font-weight: 650;
+		font-weight: var(--w-bold);
 	}
 	.compact .body,
 	.compact .action {

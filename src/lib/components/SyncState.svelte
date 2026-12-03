@@ -80,10 +80,10 @@
 	.sync[data-state='idle'] .dot,
 	.sync[data-state='connecting'] .dot {
 		background: transparent;
-		box-shadow: inset 0 0 0 2px var(--side-ink);
+		box-shadow: inset 0 0 0 2px var(--side-ink); /* raw-ok: ring in the --side-ink colour */
 	}
 	.sync[data-state='offline'] .dot {
-		background: #f6cd7e;
+		background: var(--warn);
 	}
 	.light {
 		color: var(--ink2);
@@ -97,7 +97,7 @@
 	.light[data-state='idle'] .dot,
 	.light[data-state='connecting'] .dot {
 		background: transparent;
-		box-shadow: inset 0 0 0 2px var(--ink2);
+		box-shadow: inset 0 0 0 2px var(--ink2); /* raw-ok: ring in the --ink2 colour */
 	}
 	.light[data-state='offline'] .dot {
 		background: var(--warn);

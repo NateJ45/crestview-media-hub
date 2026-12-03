@@ -63,7 +63,7 @@
 		flex-wrap: wrap;
 		gap: var(--s-h);
 		margin: 0;
-		padding: 3px;
+		padding: var(--s-1);
 		border: 0;
 		min-width: 0;
 		border-radius: calc(var(--r-sm) + var(--r-hair));
@@ -108,7 +108,7 @@
 		background: var(--sf);
 		color: var(--ink);
 		font-weight: var(--w-bold);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 1px var(--ln2),
 			0 1px 2px rgba(0, 0, 0, 0.12);
 	}
@@ -121,7 +121,7 @@
 		transform-origin: left center;
 		border-radius: var(--r-sm);
 		background: var(--sf);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 1px var(--ln2),
 			0 1px 2px rgba(0, 0, 0, 0.12);
 		opacity: 0;

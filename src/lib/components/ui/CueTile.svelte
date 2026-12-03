@@ -207,7 +207,7 @@
 		cursor: default;
 		overflow: hidden;
 		isolation: isolate;
-		box-shadow: inset 0 0 0 1px var(--side-line);
+		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
 		transition:
 			transform var(--dur-1) var(--ease-out),
 			box-shadow var(--dur-2) var(--ease-out),
@@ -242,7 +242,7 @@
 	.tile.now {
 		outline: 3px solid var(--acc);
 		outline-offset: 0;
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			inset 0 0 0 1px var(--side-line),
 			var(--elev-lifted);
 		transform: translateY(-2px);
@@ -254,11 +254,11 @@
 	/* Done: the same tile, calmer. Text keeps its ink (contrast holds); the colour washes go. */
 	.tile.past .face {
 		background: var(--face);
-		box-shadow: inset 0 4px 0 color-mix(in srgb, var(--group) 40%, var(--face));
+		box-shadow: inset 0 4px 0 color-mix(in srgb, var(--group) 40%, var(--face)); /* raw-ok: stripe in a mixed colour */
 	}
 	.tile.past .bar {
 		background: var(--face);
-		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--bar) 35%, var(--face));
+		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--bar) 35%, var(--face)); /* raw-ok: stripe in a mixed colour */
 	}
 	.tile.past .bar :global(svg) {
 		color: var(--faceink);
@@ -290,7 +290,7 @@
 		color: var(--face);
 	}
 	.onmark.next {
-		box-shadow: inset 0 0 0 2px var(--faceink);
+		box-shadow: inset 0 0 0 2px var(--faceink); /* raw-ok: ring in the --faceink colour */
 		color: var(--faceink);
 	}
 	.ring {
@@ -298,7 +298,7 @@
 		inset: 0;
 		border-radius: inherit;
 		pointer-events: none;
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			inset 0 0 0 3px var(--bar),
 			inset 0 0 0 6px var(--faceink);
 		opacity: 0;
@@ -425,7 +425,7 @@
 	.mark {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
+		gap: var(--s-1h);
 		white-space: nowrap;
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
@@ -442,7 +442,7 @@
 			clip-path: inset(50%);
 		}
 		.corner .tag {
-			padding: 0 5px;
+			padding: 0 var(--s-1h);
 		}
 	}
 	.tag {
@@ -471,7 +471,7 @@
 	.mark {
 		background: var(--tagc);
 		color: var(--kink);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 2px var(--face),
 			0 0 0 3px var(--kink);
 	}
@@ -480,7 +480,7 @@
 		height: 10px;
 		border-radius: var(--r-hair);
 		flex: none;
-		box-shadow: inset 0 0 0 2px var(--ink3);
+		box-shadow: inset 0 0 0 2px var(--ink3); /* raw-ok: ring in the --ink3 colour */
 	}
 	.lamp[data-state='confirmed'] {
 		color: var(--ok);
@@ -559,12 +559,12 @@
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.lit .bulb {
-			animation: glow 560ms var(--ease-out) 1;
+			animation: glow var(--dur-count) var(--ease-out) 1;
 		}
 	}
 	@keyframes glow {
 		35% {
-			box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 30%, transparent);
+			box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 30%, transparent); /* raw-ok: ring in a mixed colour */
 		}
 	}
 </style>

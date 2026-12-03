@@ -119,7 +119,7 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 	}
-	@media (max-width: 719px) {
+	@media (max-width: 719.98px) {
 		h1 {
 			font-size: var(--t-lg);
 		}

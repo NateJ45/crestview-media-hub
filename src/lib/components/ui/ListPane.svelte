@@ -430,7 +430,7 @@
 		box-shadow: inset 3px 0 0 var(--sky);
 	}
 	.tile[aria-current='page'] {
-		box-shadow: 0 0 0 2px var(--sky);
+		box-shadow: 0 0 0 2px var(--sky); /* raw-ok: ring in the --sky colour */
 	}
 	.tile {
 		display: flex;
@@ -508,14 +508,14 @@
 	   solid, learning is half filled, not yet is an empty outline. */
 	.strip {
 		display: flex;
-		gap: 3px;
-		margin: 3px 0 var(--s-h);
+		gap: var(--s-1);
+		margin: var(--s-1) 0 var(--s-h);
 	}
 	.seg {
 		width: 14px;
 		height: 6px;
 		border-radius: var(--r-hair);
-		box-shadow: inset 0 0 0 1px var(--segc);
+		box-shadow: inset 0 0 0 1px var(--segc); /* raw-ok: ring in the --segc colour */
 	}
 	.seg.lv-trained {
 		background: var(--segc);
@@ -524,7 +524,7 @@
 		background: linear-gradient(90deg, var(--segc) 50%, transparent 50%);
 	}
 	.seg.lv-none {
-		box-shadow: inset 0 0 0 1px var(--ctl);
+		box-shadow: inset 0 0 0 1px var(--ctl); /* raw-ok: ring in the --ctl colour */
 		opacity: 0.55;
 	}
 	.under {

@@ -25,7 +25,7 @@
 	legend {
 		padding: 0;
 		margin-bottom: var(--s-3);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	p {
 		margin: calc(var(--s-2) * -1) 0 0;

@@ -308,7 +308,7 @@
 		gap: var(--s-2);
 	}
 	/* Phone: the lead (view switch) and the Filter button share the first row, then search. */
-	@media (max-width: 639px) {
+	@media (max-width: 639.98px) {
 		.fbtn {
 			display: inline-flex;
 			order: 2;

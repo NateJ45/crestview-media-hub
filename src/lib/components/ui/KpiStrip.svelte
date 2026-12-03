@@ -64,12 +64,12 @@
 		background: var(--ln);
 	}
 	/* An odd one out on a two-across phone row takes the whole row, never a blank cell. */
-	@media (max-width: 899.98px) {
+	@media (max-width: 1023.98px) {
 		li:last-child:nth-child(odd) {
 			grid-column: 1 / -1;
 		}
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		ul {
 			grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 		}
@@ -111,13 +111,13 @@
 	.link:active {
 		background: var(--sf2);
 	}
-	@media (max-width: 599px) {
+	@media (max-width: 639.98px) {
 		.kpi {
 			padding: var(--s-3) var(--s-4);
 		}
 	}
 	.value {
-		font-size: clamp(26px, 2.4vw, 40px);
+		font-size: var(--t-2xl);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-head);
@@ -132,7 +132,8 @@
 	}
 	/* Very narrow phones (under 360px): one figure per row, the number on the left of its words.
 		From 360px two across, so four figures are a 2 by 2 block, not four stacked rows. */
-	@media (max-width: 359px) {
+	/* prettier-ignore */
+	@media (max-width: 359px) { /* raw-ok: small-phone fix for 320 to 360px (400 for the clock row); the set starts at 480 */
 		ul {
 			grid-template-columns: minmax(0, 1fr);
 		}

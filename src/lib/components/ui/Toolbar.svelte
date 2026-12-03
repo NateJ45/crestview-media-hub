@@ -127,7 +127,7 @@
 		gap: var(--s-4);
 		padding-bottom: var(--s-4);
 	}
-	@media (max-width: 639px) {
+	@media (max-width: 639.98px) {
 		.tb {
 			align-items: center;
 		}

@@ -27,7 +27,7 @@
 		border-radius: var(--r-pill);
 		background: var(--btn);
 		color: var(--btnink);
-		font-size: 17px;
+		font-size: var(--t-base);
 		font-weight: var(--w-bold);
 		display: flex;
 		align-items: center;

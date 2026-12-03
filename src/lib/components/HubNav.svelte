@@ -330,7 +330,7 @@
 		flex-direction: column;
 		gap: var(--s-h);
 	}
-	@media (min-width: 700px) {
+	@media (min-width: 720px) {
 		.narrow-only {
 			display: none;
 		}
@@ -400,24 +400,24 @@
 	.count {
 		margin-left: auto;
 		min-width: 24px;
-		padding: 0 7px;
+		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--acc);
 		color: var(--sf);
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
-		line-height: 22px;
+		line-height: 22px; /* raw-ok: line box equals the 22px count badge height */
 		text-align: center;
 	}
 	.dot {
 		position: absolute;
-		top: 3px;
-		right: 14px;
+		top: var(--s-1);
+		right: var(--s-3);
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
 		background: var(--acc);
-		box-shadow: 0 0 0 2px var(--bar);
+		box-shadow: 0 0 0 2px var(--bar); /* raw-ok: ring in the --bar colour */
 	}
 	.more {
 		border: 0;

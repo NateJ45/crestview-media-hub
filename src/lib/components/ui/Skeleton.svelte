@@ -119,7 +119,7 @@
 		display: grid;
 		gap: var(--gutter, var(--s-4));
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.grid {
 			grid-template-columns: 7fr 5fr;
 		}

@@ -75,7 +75,7 @@
 		flex-shrink: 0;
 	}
 	.value {
-		font-size: clamp(30px, 2.4vw, 38px);
+		font-size: var(--t-2xl);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-head);

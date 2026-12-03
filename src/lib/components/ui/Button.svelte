@@ -147,7 +147,7 @@
 	.danger {
 		background: var(--badbg);
 		color: var(--badink);
-		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bad) 40%, transparent);
+		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bad) 40%, transparent); /* raw-ok: ring in a mixed colour */
 	}
 	/* Busy: an 18px ring where the icon goes, or a smaller one centred in the left padding. */
 	.btn {
@@ -160,25 +160,25 @@
 		border-radius: 50%;
 		border: 2.5px solid color-mix(in srgb, currentColor 25%, transparent);
 		border-top-color: currentColor;
-		animation: btn-spin 0.7s linear infinite;
+		animation: btn-spin 1s linear infinite;
 	}
 	.spin.pad {
 		position: absolute;
-		left: calc(var(--s-5) / 2 - 7px);
-		top: calc(50% - 7px);
+		left: calc(var(--s-5) / 2 - 7px); /* raw-ok: half of the spinner size */
+		top: calc(50% - 7px); /* raw-ok: half of the spinner size */
 		width: 14px;
 		height: 14px;
 		border-width: 2px;
 	}
 	.sm .spin.pad {
-		left: calc(var(--s-3) / 2 - 5px);
-		top: calc(50% - 5px);
+		left: calc(var(--s-3) / 2 - 5px); /* raw-ok: half of the spinner size */
+		top: calc(50% - 5px); /* raw-ok: half of the spinner size */
 		width: 10px;
 		height: 10px;
 		border-width: 1.5px;
 	}
 	.lg .spin.pad {
-		left: calc(var(--s-6) / 2 - 7px);
+		left: calc(var(--s-6) / 2 - 7px); /* raw-ok: half of the spinner size */
 	}
 	.quiet .spin.pad {
 		left: calc(var(--s-4) / 2 - var(--s-1h));

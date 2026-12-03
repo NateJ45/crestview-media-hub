@@ -329,7 +329,7 @@
 		text-align: left;
 		padding: var(--s-3) var(--s-4) var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 650;
+		font-weight: var(--w-bold);
 	}
 	/* Inside a Card the head stays put: the card clips its overflow, so it, not the page, would
 	   be the sticky head's box, and --sticky-top would push the head down over the first rows. */
@@ -485,7 +485,7 @@
 		min-width: 0;
 	}
 	.name {
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.sub {
 		font-size: var(--t-xs);
@@ -561,7 +561,7 @@
 	}
 
 	/* Below 720px: each row is a compact phone row (the ListRow shape). No sideways scroll. */
-	@media (max-width: 719px) {
+	@media (max-width: 719.98px) {
 		.dt {
 			background: transparent;
 			box-shadow: none;
@@ -648,7 +648,7 @@
 			   they wrap under it (a zero basis left it one word a line beside them). */
 			flex: 1 1 10rem;
 			min-width: 0;
-			font-weight: 650;
+			font-weight: var(--w-semi);
 			overflow-wrap: break-word;
 		}
 		td.status {

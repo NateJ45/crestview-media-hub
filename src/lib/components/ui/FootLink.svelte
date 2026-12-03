@@ -27,7 +27,7 @@
 		padding-top: var(--s-2);
 		border-top: 1px solid var(--ln);
 		color: var(--acc);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		text-decoration: none;
 	}
 	.fl span {

@@ -444,7 +444,7 @@
 	/* Workspace switcher: one row for the current workspace, a menu of links under it. */
 	.ws {
 		position: relative;
-		z-index: 5;
+		z-index: 3;
 		margin-top: calc(var(--s-2) * -1);
 	}
 	.ws-btn,
@@ -471,7 +471,7 @@
 	}
 	.ws-btn {
 		min-height: var(--side-row);
-		box-shadow: inset 0 0 0 1px var(--side-line);
+		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
 	}
 	.ws-btn:hover,
 	.ws-btn.open,
@@ -517,7 +517,7 @@
 		padding: var(--s-1);
 		border-radius: var(--r-sm);
 		background: var(--chrome);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			0 0 0 1px var(--side-line),
 			0 16px 32px -8px rgba(2, 16, 40, 0.55);
 		animation: ws-in var(--dur-1) var(--press);
@@ -552,7 +552,7 @@
 	}
 	.ws-btn:focus-visible,
 	.ws-opt:focus-visible {
-		outline: 3px solid #ffffff;
+		outline: 3px solid var(--white);
 		outline-offset: -3px;
 	}
 	/* The destination's icon on a tile of its own hue, bright enough for the navy. */
@@ -563,7 +563,7 @@
 		width: 1.75rem;
 		height: 1.75rem;
 		margin-left: calc(var(--s-1) * -1);
-		border-radius: 8px;
+		border-radius: var(--r-xs);
 		background: color-mix(in srgb, var(--huenav) 18%, transparent);
 		color: var(--huenav);
 	}
@@ -574,13 +574,13 @@
 	.count {
 		margin-left: auto;
 		min-width: 24px;
-		padding: 0 7px;
+		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--white);
-		color: #032868;
+		color: var(--chrome);
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
-		line-height: 22px;
+		line-height: 22px; /* raw-ok: line box equals the 22px count badge height */
 		text-align: center;
 	}
 	.side {
@@ -620,7 +620,7 @@
 		flex-direction: column;
 		gap: clamp(var(--s-2), 2.6vh, var(--s-6));
 		margin: 0 calc(var(--s-3) * -1);
-		padding: 3px var(--s-3);
+		padding: var(--s-1) var(--s-3);
 	}
 	.groups.fade-down {
 		mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
@@ -666,7 +666,7 @@
 	}
 	.other-n {
 		margin-left: var(--s-2);
-		padding: 0 7px;
+		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--side-hover);
 		color: var(--side-ink);
@@ -721,8 +721,8 @@
 	/* The Academy's places while you are in it: indented under its item on a hairline, text
 	   lined up with the item's label, no icon tiles (one level down, not a fourth area). */
 	.sub {
-		margin: var(--s-h) 0 var(--s-h) calc(var(--s-3) + 0.875rem);
-		padding-left: calc(0.875rem + var(--s-3) - 1px);
+		margin: var(--s-h) 0 var(--s-h) calc(var(--s-3) + 0.875rem); /* raw-ok: lines up with the 0.875rem icon */
+		padding-left: calc(0.875rem + var(--s-3) - 1px); /* raw-ok: lines up with the 0.875rem icon */
 		border-left: 1px solid var(--side-line);
 		animation: sub-in var(--dur-1) var(--press);
 	}
@@ -774,7 +774,7 @@
 		background: var(--side-mark);
 	}
 	a:focus-visible {
-		outline: 3px solid #ffffff;
+		outline: 3px solid var(--white);
 		outline-offset: 3px;
 	}
 	.link:focus-visible {
@@ -797,7 +797,7 @@
 		gap: var(--s-1h);
 		padding: var(--s-3);
 		border-radius: var(--r-sm);
-		box-shadow: inset 0 0 0 1px var(--side-line);
+		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
 		color: var(--side-ink);
 		text-decoration: none;
 		transition: background-color var(--dur-1) var(--press);

@@ -388,7 +388,7 @@
 
 <style>
 	.wb {
-		font-size: 18px;
+		font-size: var(--t-md);
 		line-height: var(--lh-read);
 		color: var(--ink);
 		display: flex;
@@ -398,7 +398,7 @@
 	}
 	@media (min-width: 1024px) {
 		.wb {
-			font-size: 19px;
+			font-size: var(--t-md);
 		}
 	}
 	.wb > :global(*) {
@@ -564,7 +564,7 @@
 		display: grid;
 		place-items: center;
 		font-weight: var(--w-bold);
-		font-size: 20px;
+		font-size: var(--t-lg);
 		line-height: var(--lh-none);
 		margin-top: var(--s-h);
 		transition:
@@ -795,7 +795,7 @@
 		font-weight: var(--w-bold);
 	}
 	/* One picture per row on phones: show it whole, never cropped. */
-	@media (max-width: 599px) {
+	@media (max-width: 639.98px) {
 		.zoom img {
 			aspect-ratio: var(--ar, auto);
 			height: auto;
@@ -842,7 +842,7 @@
 		padding: 0 var(--s-6);
 		border: 0;
 		border-radius: var(--r-pill);
-		background: rgba(255, 255, 255, 0.16);
+		background: color-mix(in srgb, var(--white) 16%, transparent);
 		color: var(--white);
 		font: inherit;
 		font-weight: var(--w-bold);
@@ -966,7 +966,7 @@
 		background: var(--sf2);
 		box-shadow: var(--ring);
 		font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-		font-size: 16px;
+		font-size: var(--t-base);
 		line-height: var(--lh-body);
 	}
 	.code code {

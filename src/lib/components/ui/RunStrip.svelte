@@ -58,7 +58,7 @@
 	.blocks {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 3px;
+		gap: var(--s-1);
 	}
 	.b {
 		display: inline-block;
@@ -73,7 +73,7 @@
 			var(--sky) 0 2px,
 			color-mix(in srgb, var(--sky) 30%, var(--sf)) 2px 4px
 		);
-		box-shadow: inset 0 0 0 1px var(--sky);
+		box-shadow: inset 0 0 0 1px var(--sky); /* raw-ok: ring in the --sky colour */
 	}
 	.key {
 		display: flex;

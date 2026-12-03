@@ -98,9 +98,9 @@
 		background: color-mix(in srgb, var(--sf2) 50%, var(--sf));
 	}
 	.moved :global(tr > :first-child) {
-		box-shadow: 1px 0 0 var(--ln);
+		box-shadow: 1px 0 0 var(--ln); /* raw-ok: one-pixel edge beside a sticky column */
 	}
-	@media (max-width: 639px) {
+	@media (max-width: 639.98px) {
 		.stack {
 			background: transparent;
 			box-shadow: none;

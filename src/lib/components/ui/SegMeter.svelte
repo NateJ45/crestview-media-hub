@@ -93,7 +93,7 @@
 	}
 	.track {
 		display: flex;
-		gap: 3px;
+		gap: var(--s-1);
 		height: 18px;
 	}
 	.thin .track {

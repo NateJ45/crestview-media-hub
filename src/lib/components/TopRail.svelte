@@ -165,7 +165,7 @@
 		/* Sticky at every width (2026-12-02), so the tucked title stays in sight on a phone. */
 		position: sticky;
 		top: 0;
-		z-index: 12;
+		z-index: var(--z-bar);
 	}
 	.gap {
 		flex: 1 1 0;
@@ -272,7 +272,7 @@
 	.there {
 		display: inline-flex;
 		align-items: center;
-		gap: 5px;
+		gap: var(--s-1h);
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
 		color: var(--r-ink2);
@@ -287,7 +287,7 @@
 	}
 	.kbd {
 		margin-left: auto;
-		padding: 1px 7px;
+		padding: 1px var(--s-1h);
 		border-radius: var(--r-xs);
 		background: var(--r-fill);
 		font-size: var(--t-xs);
@@ -319,7 +319,7 @@
 		min-height: var(--btn-h);
 		padding: 0 var(--s-3);
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 2px var(--r-line);
+		box-shadow: inset 0 0 0 2px var(--r-line); /* raw-ok: ring in the --r-line colour */
 		color: var(--r-ink);
 		font-size: var(--t-sm);
 		font-weight: var(--w-bold);
@@ -373,7 +373,7 @@
 			display: none;
 		}
 	}
-	@media (min-width: 700px) {
+	@media (min-width: 720px) {
 		.quick {
 			display: inline-flex;
 		}
@@ -394,7 +394,7 @@
 			background: var(--bg);
 			border-bottom: 1px solid var(--ln);
 			border-radius: var(--r-lg) var(--r-lg) 0 0;
-			box-shadow: 0 0 0 1px var(--side-line);
+			box-shadow: 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
 		}
 		/* Once the page scrolls under it, a soft shadow lifts the bar off the content, growing
 		   over the first 48px of scroll (scroll-driven, no script; flat where unsupported). */
@@ -408,10 +408,10 @@
 	}
 	@keyframes rail-lift {
 		from {
-			box-shadow: 0 0 0 1px var(--side-line);
+			box-shadow: 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
 		}
 		to {
-			box-shadow:
+			box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 				0 0 0 1px var(--side-line),
 				0 6px 16px -10px rgb(0 0 0 / 0.35);
 		}

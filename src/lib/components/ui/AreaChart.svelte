@@ -179,10 +179,10 @@
 		position: absolute;
 		width: 10px;
 		height: 10px;
-		margin: -5px 0 0 -5px;
+		margin: -5px 0 0 -5px; /* raw-ok: centres a 10px dot */
 		border-radius: 50%;
 		background: var(--sf);
-		box-shadow: 0 0 0 2.5px var(--c);
+		box-shadow: 0 0 0 2.5px var(--c); /* raw-ok: ring in the --c colour */
 		animation: fade var(--dur-3) var(--ease-out) both;
 		animation-delay: calc(var(--i) * 30ms);
 	}

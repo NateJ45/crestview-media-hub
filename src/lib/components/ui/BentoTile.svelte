@@ -107,7 +107,7 @@
 		background: var(--lead);
 		--rest: var(--elev-lifted);
 		--up: var(--elev-lifted);
-		box-shadow:
+		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
 			var(--rest),
 			inset 0 0 0 1px color-mix(in srgb, var(--sky) 30%, transparent);
 		padding: var(--s-5);
@@ -170,7 +170,7 @@
 	.cap {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 		line-height: var(--lh-head);
 	}

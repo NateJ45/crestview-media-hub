@@ -77,7 +77,7 @@
 		background: var(--side-hover);
 		color: var(--side-ink);
 		font-weight: var(--w-bold);
-		line-height: 18px;
+		line-height: 18px; /* raw-ok: line box equals the 18px zone pill height */
 	}
 	.face {
 		font-variant-numeric: tabular-nums;
@@ -86,7 +86,7 @@
 	}
 	.hm {
 		color: var(--side-ink-strong);
-		font-size: 1.75rem;
+		font-size: var(--t-xl);
 		font-weight: var(--w-bold);
 		letter-spacing: var(--track-head);
 	}
@@ -115,7 +115,7 @@
 			display: none;
 		}
 		.hm {
-			font-size: 1.375rem;
+			font-size: var(--t-lg);
 		}
 		.zone-inline {
 			display: inline;

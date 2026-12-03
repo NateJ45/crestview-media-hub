@@ -64,7 +64,7 @@
 		transition:
 			background-color var(--dur-swap) var(--press),
 			color var(--dur-swap) var(--press);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); /* raw-ok: ring in a mixed colour */
 	}
 	:global(td) .badge,
 	:global(th) .badge {

@@ -159,7 +159,7 @@
 		position: fixed;
 		left: 50%;
 		top: var(--pull-top, 0px);
-		z-index: 40;
+		z-index: var(--z-overlay);
 		pointer-events: none;
 		opacity: var(--pull-o, 0);
 		transform: translate(-50%, calc(var(--pull-y, 0px) - 100%));
@@ -194,7 +194,7 @@
 		color: var(--btnink);
 	}
 	.refreshing:not(.calm) .mark {
-		animation: pull-spin 800ms linear infinite;
+		animation: pull-spin 1s linear infinite;
 	}
 	/* Reduced motion: it fades in where it sits, below the header, and never moves or spins. */
 	.calm {

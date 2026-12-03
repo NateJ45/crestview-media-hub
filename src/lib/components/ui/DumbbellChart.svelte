@@ -169,7 +169,7 @@
 		top: 50%;
 		height: 2px;
 		margin-top: -1px;
-		border-radius: 1px;
+		border-radius: var(--r-hair);
 		background: var(--sf2);
 	}
 	.guide {
@@ -182,7 +182,7 @@
 		position: absolute;
 		top: 50%;
 		height: 3px;
-		margin-top: -1.5px;
+		margin-top: -1.5px; /* raw-ok: half of the 3px bar */
 		background: var(--ink3);
 		border-radius: var(--r-hair);
 	}

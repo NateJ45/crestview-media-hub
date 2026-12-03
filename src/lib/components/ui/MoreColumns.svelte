@@ -63,7 +63,7 @@
 		.more {
 			position: absolute;
 			right: 0;
-			z-index: 4;
+			z-index: 3;
 			display: inline-flex;
 			align-items: center;
 			gap: var(--s-1);

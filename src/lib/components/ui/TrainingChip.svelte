@@ -32,7 +32,7 @@
 		padding: 0 var(--s-2h);
 		border-radius: var(--r-pill);
 		font-size: var(--t-xs);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
 		white-space: nowrap;
 	}
@@ -41,7 +41,7 @@
 		color: var(--sf);
 	}
 	.learning {
-		box-shadow: inset 0 0 0 1.5px var(--warn);
+		box-shadow: var(--ring-warn);
 		color: var(--warn);
 	}
 	.none {

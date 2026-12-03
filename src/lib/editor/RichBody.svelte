@@ -374,7 +374,7 @@
 	.rich :global(:is(.rx-doc, .rx-body) > ol > li) {
 		position: relative;
 		counter-increment: rx-step;
-		padding: var(--s-2) 0 var(--s-2) 56px;
+		padding: var(--s-2) 0 var(--s-2) calc(var(--s-12) + var(--s-2));
 		min-height: 44px;
 		border-bottom: 1px solid var(--ln);
 	}
@@ -577,14 +577,14 @@
 	/* ---- The "/" menu ---- */
 	.slash {
 		position: fixed;
-		z-index: 30;
+		z-index: var(--z-popover);
 		max-height: min(360px, 60dvh);
 		overflow-y: auto;
 		padding: var(--s-2);
 		border: 1px solid var(--ln2);
 		border-radius: var(--r-lg);
 		background: var(--bg);
-		box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+		box-shadow: var(--elev-lifted);
 		animation: rx-pop var(--dur-1) ease-out;
 	}
 	@keyframes rx-pop {

@@ -87,7 +87,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 		text-decoration: none;
 		cursor: pointer;
@@ -116,13 +116,13 @@
 	}
 	@media (hover: hover) {
 		.chip:hover {
-			box-shadow: inset 0 0 0 1.5px var(--c);
+			box-shadow: inset 0 0 0 1.5px var(--c); /* raw-ok: ring in the --c colour */
 		}
 	}
 	.chip[aria-pressed='true'],
 	.chip[aria-current='true'] {
 		background: var(--bg);
-		box-shadow: inset 0 0 0 2px var(--c);
+		box-shadow: inset 0 0 0 2px var(--c); /* raw-ok: ring in the --c colour */
 	}
 	.chip[aria-pressed='true'] .n,
 	.chip[aria-current='true'] .n {

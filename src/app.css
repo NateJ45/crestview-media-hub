@@ -524,7 +524,7 @@
 }
 /* Item titles inside a section (cards, steps): one clear step below a section title. */
 .pub-title {
-	font-size: clamp(1.25rem, 1.6vw, 1.625rem);
+	font-size: var(--t-lg);
 	font-weight: var(--w-medium);
 	line-height: var(--lh-tight);
 	letter-spacing: var(--track-tight);
@@ -1215,7 +1215,7 @@ a {
 	animation: vt-fade-out var(--dur-1) var(--ease-exit) both;
 }
 ::view-transition-new(pub-title) {
-	animation: vt-fade-in var(--dur-swap) var(--ease-out) 60ms both;
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) calc(var(--dur-stagger) * 2) both;
 }
 ::view-transition-image-pair(pub-photo) {
 	overflow: hidden;
@@ -1255,7 +1255,7 @@ a {
 	animation: vt-fade-out var(--dur-1) var(--ease-exit) both;
 }
 ::view-transition-new(hub-card) {
-	animation: vt-fade-in var(--dur-swap) var(--ease-out) 60ms both;
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) calc(var(--dur-stagger) * 2) both;
 }
 /* A Sheet opening out of a row: the page stays put (the backdrop fades in with the new page)
    and the moving box carries the sheet's surface, so it reads as one card growing. */
@@ -1442,7 +1442,7 @@ a {
 	font-variant-numeric: tabular-nums lining-nums;
 	font-feature-settings: 'tnum' 1;
 	font-weight: var(--w-bold);
-	letter-spacing: 0.01em;
+	letter-spacing: normal;
 	line-height: var(--lh-tight);
 }
 
@@ -1497,7 +1497,8 @@ a {
 .wiki-dflt-row {
 	display: none !important;
 }
-@media (min-width: 1200px) and (max-width: 1439.98px) {
+/* prettier-ignore */
+@media (min-width: 1200px) and (max-width: 1439.98px) { /* raw-ok: the guide tree folds only from 1200 to 1440 so article and aside fit; the set has no value there */
 	.wiki-dflt {
 		grid-template-columns: minmax(0, 1fr) !important;
 	}
@@ -1578,7 +1579,7 @@ a {
    past the right edge. Without script it is the panel's middle, like plain `narrow`. */
 .page-col.narrow.screen-centre {
 	margin-left: clamp(
-		0px,
+		/* raw-ok: the 720px reading measure */ 0px,
 		(100% - min(100%, 720px + 2 * var(--gutter))) / 2 - var(--screen-shift, 0px),
 		100% - min(100%, 720px + 2 * var(--gutter))
 	);
@@ -1616,7 +1617,7 @@ a {
 .board > .empty {
 	grid-column: 1 / -1;
 }
-@media (min-width: 700px) {
+@media (min-width: 720px) {
 	.board > .span-2 {
 		grid-column: span 2;
 	}
@@ -1649,7 +1650,7 @@ a {
 		top: calc(var(--rail-top, 0px) + var(--gutter));
 	}
 }
-@media (min-width: 1400px) {
+@media (min-width: 1280px) {
 	.col-rail.three {
 		grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr) minmax(280px, 1fr);
 	}
@@ -1728,7 +1729,7 @@ a {
 .dash > .p-6 {
 	grid-column: span 6;
 }
-@media (min-width: 640px) and (max-width: 1279px) {
+@media (min-width: 640px) and (max-width: 1279.98px) {
 	.dash > .m-3 {
 		grid-column: span 3;
 	}
@@ -1851,7 +1852,7 @@ html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-
 	min-width: 0;
 	align-items: start;
 }
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
 	.cols-2 {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
@@ -1896,7 +1897,7 @@ html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-
 		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 	}
 }
-@media (min-width: 1440px) {
+@media (min-width: 1280px) {
 	.grid-3 {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
@@ -2056,7 +2057,7 @@ textarea.input {
 .note-bad,
 .note-good {
 	border-radius: var(--r-sm);
-	padding: 14px var(--s-4);
+	padding: var(--s-3) var(--s-4);
 	font-weight: var(--w-semi);
 }
 .note-bad {
@@ -2387,7 +2388,7 @@ textarea.input {
 }
 
 /* ---------- Gear and panic cards (docs/DESIGN.md "Gear and panic cards") ---------- */
-@media (max-width: 700px) {
+@media (max-width: 719.98px) {
 	/* The help page's other layers wait below an open card (DESIGN.md "One help door"). */
 	.help-layer.away,
 	.panic-head.away a {
@@ -2464,7 +2465,7 @@ textarea.input {
 :is(.shell, .pub-btns) .btn.btn.secondary {
 	background: transparent;
 	color: var(--pub-ink);
-	box-shadow: inset 0 0 0 1.5px var(--pub-ink);
+	box-shadow: inset 0 0 0 1.5px var(--pub-ink); /* raw-ok: ring in the --pub-ink colour */
 }
 .pub-on-stage .btn.btn.btn.primary {
 	background: var(--pub-on-stage);
@@ -2474,7 +2475,7 @@ textarea.input {
 .pub-on-stage .btn.btn.btn.secondary {
 	background: transparent;
 	color: var(--pub-on-stage);
-	box-shadow: inset 0 0 0 1.5px var(--pub-on-stage);
+	box-shadow: inset 0 0 0 1.5px var(--pub-on-stage); /* raw-ok: ring in the --pub-on-stage colour */
 }
 .pub-on-stage .btn.btn.btn.quiet {
 	color: var(--pub-on-stage);
@@ -2592,7 +2593,7 @@ html.js:not(.calm) .page-wrap h2.pub-display-2:not([data-lr]):not([data-no-revea
 
 /* ---------- Job pages (docs/DESIGN.md "Job pages", ACADEMY-PLAN phase 4) ---------- */
 /* From 720px the four sections stack; a phone shows the one its in-page Tabs picked. */
-@media (max-width: 719px) {
+@media (max-width: 719.98px) {
 	.job-sec:not(.on) {
 		display: none;
 	}

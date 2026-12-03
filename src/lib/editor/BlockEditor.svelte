@@ -984,7 +984,7 @@
 	.tools {
 		position: sticky;
 		top: var(--fx-top, 0px);
-		z-index: 6;
+		z-index: var(--z-sticky);
 		background: var(--bg);
 		border-bottom: 1px solid var(--ln);
 		/* A hidden tooltip at the row's end must never widen the page. */
@@ -1055,7 +1055,7 @@
 		position: absolute;
 		left: 50%;
 		top: calc(100% + var(--s-1h));
-		z-index: 8;
+		z-index: var(--z-menu);
 		padding: var(--s-1h) var(--s-2h);
 		border-radius: var(--r-sm);
 		background: var(--chrome);
@@ -1102,7 +1102,7 @@
 		display: none;
 	}
 	/* Laptop widths: a little tighter so the whole toolbar stays on one row. */
-	@media (min-width: 700px) and (max-width: 1199px) {
+	@media (min-width: 720px) and (max-width: 1279.98px) {
 		.tb {
 			padding: 0 var(--s-2);
 		}
@@ -1120,7 +1120,7 @@
 		position: absolute;
 		top: calc(100% + var(--s-1h));
 		left: 0;
-		z-index: 9;
+		z-index: var(--z-menu);
 		display: flex;
 		flex-direction: column;
 		min-width: 16rem;
@@ -1174,7 +1174,7 @@
 	}
 
 	/* Phones: Bold, Italic, Link, Picture, More, each as an icon over its word. */
-	@media (max-width: 699px) {
+	@media (max-width: 719.98px) {
 		.ed {
 			--tools-h: 69px;
 		}
@@ -1305,7 +1305,7 @@
 		color: var(--bad);
 		margin-top: var(--s-2);
 	}
-	@media (max-width: 699px) {
+	@media (max-width: 719.98px) {
 		.split {
 			padding-top: var(--s-4);
 		}
