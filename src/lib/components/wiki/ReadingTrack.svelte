@@ -1,8 +1,10 @@
 <script lang="ts">
 	// Reading progress around a guide's or lesson's body (README "Reading progress", DESIGN.md
-	// "Reading progress"): a slim line with the percent and a word under the header, "Pick up
-	// where you left off" for a returning reader, and the tracker that saves the furthest point
-	// and the place. Inline, never an overlay. Own numbers only; "Not started" is calm.
+	// "Reading progress"): a slim line with the percent and a word under the header that stays
+	// at the top of the window while you read (sticky inside this wrapper, so it leaves when the
+	// body ends; --read-top clears a sticky bar above it), "Pick up where you left off" for a
+	// returning reader, and the tracker that saves the furthest point and the place. The prompt
+	// is inline, never an overlay. Own numbers only; "Not started" is calm.
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/index.js';
@@ -51,8 +53,8 @@
 	}
 </script>
 
-<div class="rt" data-tour="reading-progress">
-	<div class="line">
+<div class="rt">
+	<div class="line" data-tour="reading-progress">
 		<div
 			class="track"
 			role="progressbar"
@@ -79,31 +81,37 @@
 			</span>
 		</div>
 	{/if}
-</div>
 
-<div
-	bind:this={body}
-	use:readingTracker={{
-		page,
-		course,
-		start: reading?.percent ?? 0,
-		startBlock: reading?.atBlock ?? 0,
-		onProgress: grow
-	}}
->
-	{@render children()}
+	<div
+		bind:this={body}
+		use:readingTracker={{
+			page,
+			course,
+			start: reading?.percent ?? 0,
+			startBlock: reading?.atBlock ?? 0,
+			onProgress: grow
+		}}
+	>
+		{@render children()}
+	</div>
 </div>
 
 <style>
 	.rt {
-		display: grid;
-		gap: var(--s-2);
-		margin-block: var(--s-3) var(--s-4);
+		margin-block-start: var(--s-1);
 	}
+	/* Follows you down the body: a solid band so text scrolls under it cleanly. */
 	.line {
+		position: sticky;
+		/* Under the top rail (from 1024px) and the guide's phone bar (--read-top), if any. */
+		top: calc(var(--rail-top, 0px) + var(--read-top, 0px));
+		z-index: 15;
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
+		padding-block: var(--s-2);
+		margin-block-end: var(--s-2);
+		background: var(--bg);
 	}
 	.track {
 		flex: 1;
@@ -134,6 +142,7 @@
 		color: var(--ink);
 	}
 	.pick {
+		margin-block-end: var(--s-4);
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -158,7 +167,8 @@
 		}
 	}
 	@media print {
-		.rt {
+		.line,
+		.pick {
 			display: none;
 		}
 	}

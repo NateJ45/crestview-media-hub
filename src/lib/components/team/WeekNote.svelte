@@ -14,16 +14,19 @@
 		jobs,
 		orderIn,
 		ready,
-		checklistHref
+		arrive = null
 	}: {
 		phase: WeekPhase;
 		jobs: MyJob[];
 		orderIn: boolean;
 		ready: ReadyCard | null;
-		checklistHref: string;
+		/** The ticket's own "Arrive by" ("10:15 am"), or null. */
+		arrive?: string | null;
 	} = $props();
 
-	const arrivals = $derived(jobs.filter((j) => j.arrive));
+	// The ticket already says "Arrive by" in big type and has a Checklist tile in its ways, so
+	// this note repeats neither: it lists only arrival times that differ from the ticket's.
+	const arrivals = $derived(jobs.filter((j) => j.arrive && withAmPm(j.arrive) !== arrive));
 </script>
 
 {#if phase !== 'later'}
@@ -57,6 +60,8 @@
 							</span>
 						{/each}
 					</span>
+				{:else if arrive}
+					<span>Getting close. Run through your checklist before Sunday.</span>
 				{:else}
 					<span>Getting close. The note on the rota has the times.</span>
 				{/if}
@@ -64,13 +69,6 @@
 			{#if ready && ready.checklistSteps > 0}
 				<SegMeter value={ready.checklistDone} max={ready.checklistSteps} label="Your checklist" />
 			{/if}
-			<div class="acts">
-				{#if checklistHref}
-					<Button variant="quiet" href={checklistHref} iconEnd="arrow-right">
-						Open my checklist
-					</Button>
-				{/if}
-			</div>
 		{:else}
 			<p class="line">
 				<Icon name="live" size={20} />
