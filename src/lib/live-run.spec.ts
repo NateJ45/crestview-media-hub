@@ -4,6 +4,7 @@ import { liveMessage } from '../../workers/realtime/src/messages.js';
 import { ORDERS } from './content/order.js';
 import {
 	cueFor,
+	endsService,
 	itemAt,
 	nextIndex,
 	preflightSummary,
@@ -75,6 +76,19 @@ describe('the big button', () => {
 
 	it('goes at once with one-tap Go', () => {
 		expect(primaryAction({ ...base, single: true })).toEqual({ kind: 'go', target: 1 });
+	});
+
+	it('asks before ending: a Go past the last item, one-tap or two', () => {
+		const last = { ...base, current: 4 };
+		// One-tap Go on the last item is a Go to the end: it must be confirmed.
+		const single = primaryAction({ ...last, single: true });
+		expect(single).toEqual({ kind: 'go', target: 5 });
+		expect(endsService(single, 5)).toBe(true);
+		// Two taps: standing the end by asks nothing, the Go that follows does.
+		expect(endsService(primaryAction(last), 5)).toBe(false);
+		expect(endsService(primaryAction({ ...last, standby: 5 }), 5)).toBe(true);
+		// Any other Go goes at once.
+		expect(endsService(primaryAction({ ...base, current: 3, single: true }), 5)).toBe(false);
 	});
 
 	it('jumps to a tapped tile, standing it by first', () => {

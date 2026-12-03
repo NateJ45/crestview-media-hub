@@ -128,6 +128,15 @@ export function primaryAction(o: {
 }
 
 /**
+ * This press of the big button would end the service (a Go past the last item). The caller's
+ * screen never sends it straight away: it opens the same confirm as "End service", whatever
+ * "One-tap Go" says, so a single tap on the last item cannot finish the call for everyone.
+ */
+export function endsService(p: Primary, count: number): boolean {
+	return p.kind === 'go' && p.target >= count;
+}
+
+/**
  * "Standby: Opening hymn", "Go: Opening hymn". On the last item the Go becomes the one place
  * the big button ends the service: "End service".
  */

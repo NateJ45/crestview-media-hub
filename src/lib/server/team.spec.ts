@@ -117,8 +117,16 @@ describe('loadThisSunday', () => {
 		// Camera is "—" (not needed) that day.
 		expect(trad.members.map((m) => m.role)).toEqual(['Stream', 'Sound', 'ProPresenter']);
 		expect(trad.members.find((m) => m.you)?.role).toBe('Sound');
-		expect(t.rows[0].away).toEqual(['Riley']);
+		// A volunteer's load carries how many are away, never who.
+		expect(t.rows[0].away).toEqual([]);
+		expect(t.rows[0].awayCount).toBe(1);
+		expect(JSON.stringify(t)).not.toContain('Riley');
 		expect(t.people.map((p) => p.name)).toEqual(['Morgan', 'Pat', 'Robin', 'Jordan', 'Lee']);
+	});
+	it('names who is away only when the page says its reader has rota.read', async () => {
+		const t = await loadThisSunday(db, 'Pat', TODAY, { awayNames: true });
+		expect(t.rows[0].away).toEqual(['Riley']);
+		expect(t.rows[0].awayCount).toBe(1);
 	});
 	it('orders groups by start time, untimed ones last', () => {
 		const g = (title: string, time: string | null) =>

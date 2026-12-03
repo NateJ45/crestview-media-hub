@@ -84,6 +84,8 @@ export interface QueueInput {
 	asked: number;
 	/** Open "I can do this" offers. */
 	offers: number;
+	/** The Sunday the soonest open offer is for: the row opens that day, not the next Sunday. */
+	offerDate?: string;
 	/**
 	 * "Ask in turn" (hub setting): open jobs with a cascade running, and those whose cascade ran
 	 * out with the job still open. Soonest first; names for rota.read only.
@@ -232,7 +234,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			title: n(q.offers, 'offer to cover', 'offers to cover'),
 			detail: 'Someone says they can do it. Put them in.',
 			href: '#cover',
-			date: q.nextDate ?? q.weeks[0]?.date,
+			date: q.offerDate ?? q.nextDate ?? q.weeks[0]?.date,
 			icon: 'plus'
 		});
 	}
@@ -501,7 +503,7 @@ export interface QueueSource {
 			cascade?: { status: string; steps: { name: string; status: string }[] } | null;
 		}[];
 	}[];
-	offers: { status: string }[];
+	offers: { status: string; date?: string }[];
 	signOffs: { person: string; job: string }[];
 	/** New feedback to sort. */
 	feedback?: number;
@@ -555,6 +557,7 @@ export function queueInputFrom(
 					w.slots.some((s) => s.slot === p.slot && s.decline?.person === p.person)
 			)
 	);
+	const open = d.offers.filter((x) => x.status === 'open');
 	return {
 		cant: [
 			...gaps
@@ -564,7 +567,11 @@ export function queueInputFrom(
 		],
 		asked: gaps.filter((s) => s.request?.status === 'open').length,
 		inTurn: inTurnFrom(gaps, o.day),
-		offers: d.offers.filter((x) => x.status === 'open').length,
+		offers: open.length,
+		offerDate: open
+			.map((x) => x.date)
+			.filter((x): x is string => !!x)
+			.sort()[0],
 		weeks: d.weeks.map((w) => ({ date: w.date, day: o.day(w.date), open: w.slots.length })),
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
 		enquiries: o.enquiries,
