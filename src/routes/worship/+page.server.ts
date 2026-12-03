@@ -24,21 +24,22 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'worship.enter', url);
 	depends('rota:data');
 	const today = todayIso();
-	const sunday = await loadWorshipSunday(env.DB, today);
-	const [worship, reader, pages, courses, mine] = await Promise.all([
+	// Every read starts at once; each waits only for what it needs (docs/PERFORMANCE.md).
+	const sundayP = loadWorshipSunday(env.DB, today);
+	const [sunday, worship, news, pages, courses, mine] = await Promise.all([
+		sundayP,
 		// The documents are Sunday's even while a special service (a concert) comes first.
-		sunday.date
-			? orderDay(env.DB, today).then((day) =>
-					worshipWeek(env.DB, day === today ? sunday.date! : day)
-				)
-			: Promise.resolve(null),
-		readerFor(env.DB, locals.rota, locals.roles, today),
+		Promise.all([sundayP, orderDay(env.DB, today)]).then(([s, day]) =>
+			s.date ? worshipWeek(env.DB, day === today ? s.date : day) : null
+		),
+		readerFor(env.DB, locals.rota, locals.roles, today).then((reader) =>
+			newsFor(env.DB, reader, personKey(locals), today)
+		),
 		listPages(env.DB),
 		liveCourses(env.DB),
 		// The person's own places on events (personKey: a band member off the rota is guest:<id>).
 		myUpcomingEvents(env.DB, personKey(locals), today)
 	]);
-	const news = await newsFor(env.DB, reader, personKey(locals), today);
 	const guides = flattenTree(buildTree(pages.filter((p) => p.area === WORSHIP_AREA)));
 	return {
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).

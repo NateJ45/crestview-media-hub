@@ -519,11 +519,14 @@ export async function newPeople(db: D1Database, today: string): Promise<NewPerso
 	]);
 	const leads = parseCoordinators(meta?.setup?.coordinators);
 	const cutoff = addDays(today, -NEW_DAYS);
-	const out: NewPerson[] = [];
-	for (const p of people.filter((x) => lower(x.status) === 'on rota')) {
+	const onRota = people.filter((x) => lower(x.status) === 'on rota');
+	// Everyone's served dates together, not one person after another (docs/PERFORMANCE.md).
+	const servedAll = await Promise.all(onRota.map((p) => servedDates(db, p.rota, today)));
+	const out: (Omit<NewPerson, 'jobs'> & { jobs: Promise<NewPerson['jobs']> })[] = [];
+	for (const [i, p] of onRota.entries()) {
 		const plan = plans.find((x) => x.person === p.rota) ?? null;
 		const first = welcomes.results.find((s) => s.person === p.rota)?.first_seen.slice(0, 10);
-		const served = await servedDates(db, p.rota, today);
+		const served = servedAll[i];
 		const starts = [first, plan?.date, served[0]].filter((d): d is string => !!d).sort();
 		const isNew =
 			first || plan
@@ -548,19 +551,20 @@ export async function newPeople(db: D1Database, today: string): Promise<NewPerso
 						buddy: plan.buddy
 					}
 				: null,
-			jobs: (await welcomeJobs(db, p.rota, jobs)).map(({ label, tone, done, total }) => ({
-				label,
-				tone,
-				done,
-				total
-			})),
+			// Started now, awaited together below.
+			jobs: welcomeJobs(db, p.rota, jobs).then((list) =>
+				list.map(({ label, tone, done, total }) => ({ label, tone, done, total }))
+			),
 			served: served.length,
 			how: plan?.howAt && plan.feel ? { feel: plan.feel, note: plan.howNote } : null,
 			seen: !!first
 		});
 	}
+	const ready: NewPerson[] = await Promise.all(
+		out.map(async (x) => ({ ...x, jobs: await x.jobs }))
+	);
 	const order: NewStage[] = ['no-date', 'no-buddy', 'planned', 'served'];
-	return out.sort(
+	return ready.sort(
 		(a, b) => order.indexOf(a.stage) - order.indexOf(b.stage) || a.rota.localeCompare(b.rota)
 	);
 }

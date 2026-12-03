@@ -59,6 +59,9 @@ declare global {
 			ARRIVALS?: string;
 			/** Away dates saved in the hub first, then sent to the Sheet. On only when exactly "on". */
 			AWAY_HUB?: string;
+			/** Turnstile on /try and /sign-in (turnstile.ts, 1Password "Crestview Media hub - Turnstile keys"). Either unset = off. */
+			TURNSTILE_SITE_KEY?: string;
+			TURNSTILE_SECRET?: string;
 			/** API.Bible key: set, the daily verse shows in the NIV (bible-api.ts). Unset = the list. */
 			BIBLE_API_KEY?: string;
 			// AI (docs/SWITCH.md). The Workers AI binding `AI` is in wrangler.jsonc since 2026-12-02

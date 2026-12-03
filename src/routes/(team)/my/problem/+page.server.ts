@@ -15,6 +15,7 @@ import {
 	sendForm
 } from '#lib/server/forms.js';
 import { formsDeps, requireFormsOn } from '#lib/server/forms-route.js';
+import { requireRole } from '#lib/server/guards.js';
 import type { Actions, PageServerLoad } from './$types';
 
 async function context() {
@@ -41,7 +42,9 @@ export const load: PageServerLoad = async ({ url, depends }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ locals, request }) => {
+	default: async ({ locals, request, url }) => {
+		// Layouts do not guard form actions: only a signed-in rota person may send this.
+		const { rota } = requireRole(locals, 'volunteer', url);
 		requireFormsOn();
 		const f = await request.formData();
 		const text = (k: string) => String(f.get(k) ?? '');
@@ -52,7 +55,6 @@ export const actions: Actions = {
 			stream: text('stream'),
 			anonymous: f.get('anonymous') === 'yes'
 		};
-		const rota = locals.rota!;
 		const r = await sendForm(formsDeps(), rota, problemPayload(rota, values, await context()));
 		if (r.state === 'ok') return { sent: true as const };
 		return fail(r.state === 'invalid' ? 400 : 409, {

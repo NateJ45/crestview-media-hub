@@ -113,6 +113,25 @@ describe('Monthly', () => {
 		expect(p.text).not.toContain("can't make it");
 		expectSafe(p);
 	});
+	it('gives a Creative-only reader their own slot line and never the AV numbers', () => {
+		const p = buildMonthly({
+			name: 'Casey',
+			month: 'November',
+			stats,
+			team: 'creative',
+			creative: { photo: { filled: 5, total: 8 }, video: { filled: 3, total: 8 } },
+			sundays: [],
+			myUrl: ''
+		});
+		expect(p.text).toContain(
+			'Photo: 5 of 8 Sundays have someone. Video: 3 of 8 Sundays have someone, in the next eight weeks.'
+		);
+		expect(p.text).not.toContain('Jobs filled');
+		expect(p.text).not.toContain('Jobs still open');
+		expect(p.text).not.toContain('People on the rota');
+		expect(p.html).not.toContain('82%');
+		expectSafe(p);
+	});
 	it('says so when there are no Sundays', () => {
 		const p = buildMonthly({ name: 'Sam', month: 'November', stats, sundays: [], myUrl: '' });
 		expect(p.text).toContain('You have no Sundays this month.');

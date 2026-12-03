@@ -16,6 +16,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+// PW_TRACE_DIR=<folder>: keep a Playwright trace per browser context there (CI uploads it on failure).
+const traceDir = process.env.PW_TRACE_DIR;
+
 function playwright() {
 	try {
 		return createRequire(import.meta.url)('playwright');
@@ -50,6 +53,7 @@ const dir = mkdtempSync(join(tmpdir(), 'cv-pwa-'));
 const context = await playwright().chromium.launchPersistentContext(dir, {
 	viewport: { width: 390, height: 800 }
 });
+if (traceDir) await context.tracing.start({ screenshots: true, snapshots: true });
 const page = context.pages()[0] ?? (await context.newPage());
 const signIn = (value) =>
 	context.addCookies([{ name: 'better-auth.session_token', value, url: base }]);
@@ -174,6 +178,7 @@ try {
 	await page.goto(`${base}/my/settings`, { waitUntil: 'networkidle' });
 	check((await pages()).length === 0, 'a request with the session gone empties the kept pages');
 } finally {
+	if (traceDir) await context.tracing.stop({ path: join(traceDir, 'pwa-check.zip') });
 	await context.close();
 	rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
 }

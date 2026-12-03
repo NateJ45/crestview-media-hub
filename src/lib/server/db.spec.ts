@@ -48,6 +48,16 @@ describe('upsertSnapshot', () => {
 		expect(meta?.choices?.contact).toContain('Email');
 	});
 
+	it('keeps Roster "Creative rota" (contract 1.10) and reads a missing one as false', async () => {
+		const db = memoryD1();
+		const s = snap();
+		s.people[0].creativeRota = true;
+		await upsertSnapshot(db, s);
+		const copy = await currentCopy(db);
+		expect(copy.people[0].creativeRota).toBe(true);
+		expect(copy.people.slice(1).every((p) => !p.creativeRota)).toBe(true);
+	});
+
 	it('round-trips services exactly, including the second Christmas Eve row', async () => {
 		const db = memoryD1();
 		await upsertSnapshot(db, snap());
