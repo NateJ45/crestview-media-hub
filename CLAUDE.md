@@ -297,7 +297,7 @@ README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to 
 
 - XP, levels, badges, quests and moments in the Academy (`src/lib/xp.ts`, `badges.ts`, `rewards.ts`, `src/lib/server/xp.ts`, `components/game/`; DESIGN.md "Game layer"). XP is DERIVED from existing tables, never stored; the only stored thing is `xp_seen` (level and badges already celebrated, reward choice; only raised, never lowered).
 - **Never cross:** a volunteer sees only their own numbers (no leaderboard, ranking, comparison or feed of who earned what; do not build an opt-in board unasked). Nothing red for what a person has not done, nothing that expires, shames or counts down, no "you lost XP" (a failed quiz earns nothing and shows no loss). XP never touches the Sheet, the Training tab or who is on the rota: `signedOff` stays the only thing that moves training. Quizzes stay marked on the server.
-- Key people with `personKey` (worship-only `guest:<id>` get XP from worship courses only, no rota data). A new XP source or badge needs a row in `XP_SOURCES` or `BADGES` and a spec. Colours are the `--game-*` tokens beside an icon and a word; red and green stay status. Motion: transform, opacity and stroke only, fades under reduced motion, no GSAP.
+- Key people with `personKey` (worship-only `guest:<id>` get XP from worship courses and guides read, no rota data; shoots pay through the shoot board's uploaded claims). A new XP source or badge needs a row in `XP_SOURCES` or `BADGES` and a spec. Colours are the `--game-*` tokens beside an icon and a word; red and green stay status. Motion: transform, opacity and stroke only, fades under reduced motion, no GSAP.
 
 ## Document library
 

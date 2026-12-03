@@ -2111,6 +2111,7 @@ XP never touches the Sheet, never changes the Training tab and never affects who
 | A job reaches Training                                            | 50                | route, bronze   |
 | A job reaches Trained                                             | 150               | medal, gold     |
 | Sunday served (a past service day on the rota)                    | 20                | calendar, slate |
+| Shoot covered and marked uploaded (shoot board, live claim)       | 30                | camera, bronze  |
 | Practice drill passed, once each                                  | 15                | target, bronze  |
 | Practice rounds, up to 3 a week                                   | 5 each            | play, sky       |
 | Guide read to the end, up to 5 a day                              | 5 each            | book, sky       |
@@ -2120,9 +2121,10 @@ Photo and Video are not on the Training tab, so a finished path is what "Trained
 (`trainedLevel`). Checklists ticked and "helpful" guides are not counted: ticks have no person link
 that is cheap to read per request, and "helpful" is count-only.
 
-**Levels** (`LEVELS`, ten, early ones quick): Runner 0, Cable Hand 50, Operator 150, Board Operator
-300, Senior Operator 500, Shift Lead 800, Technical Lead 1200, Show Caller 1800, Director 2600, Head
-of Production 3600. Original broadcast-crew titles. Each pair of levels shares a plate shape
+**Levels** (`LEVELS`, ten, early ones quick): Newcomer 0, Learner 50, Crew 150, Regular 300,
+Mainstay 500, Mentor 800, Specialist 1200, Lead 1800, Anchor 2600, Pillar 3600. Team titles that fit
+AV, Creative and worship alike (renamed 2026-12-02 from the AV-only broadcast-crew titles); never a
+title tied to one desk or job. Each pair of levels shares a plate shape
 (disc, square, hexagon, octagon, crest) and a hue (slate, sky, iris, orchid, gold); `LevelMark`
 draws it. The gauge (`XpGauge`) counts up and fills by transform from where it was.
 
