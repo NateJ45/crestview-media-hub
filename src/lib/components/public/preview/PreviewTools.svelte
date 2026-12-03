@@ -146,7 +146,7 @@
 		display: flex;
 		align-items: center;
 		gap: 2cqw;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	p,
 	h3,
@@ -166,16 +166,16 @@
 	}
 	h3 {
 		font-size: var(--ps-title);
-		font-weight: 800;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-heavy);
+		letter-spacing: var(--track-tight);
 	}
 	h3.q {
 		font-size: calc(var(--ps-title) * 0.82);
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 	h4 {
 		font-size: var(--ps-small);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ps-quiet);
 	}
 	.sub,
@@ -185,7 +185,7 @@
 		color: var(--ps-quiet);
 	}
 	.note {
-		line-height: 1.35;
+		line-height: var(--lh-snug);
 	}
 	.eyebrow,
 	.job,
@@ -198,7 +198,7 @@
 	}
 	.eyebrow {
 		font-size: var(--ps-small);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--n-cyan);
 	}
 	.rows,
@@ -222,32 +222,32 @@
 	}
 	.date {
 		font-size: var(--ps-text);
-		font-weight: 800;
+		font-weight: var(--w-heavy);
 	}
 	.job {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--n-cyan);
 	}
 	.yes {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ps-ink);
 	}
 	.yes :global(svg) {
 		padding: 0.6cqw;
 		border-radius: 50%;
 		background: var(--pub-accent);
-		color: #fff;
+		color: var(--white);
 	}
 	.btn {
 		padding: 1.4cqw 3cqw;
-		border-radius: 99px;
+		border-radius: var(--r-pill);
 		background: var(--pub-accent);
-		color: #fff;
-		font-weight: 700;
+		color: var(--white);
+		font-weight: var(--w-bold);
 	}
 	.link {
 		font-size: var(--ps-small);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--n-cyan);
 		text-decoration: underline;
 		text-underline-offset: 0.6cqw;
@@ -268,42 +268,42 @@
 		height: 7cqw;
 		border-radius: 50%;
 		background: color-mix(in srgb, var(--n-cyan) 35%, var(--ps-bg));
-		font-weight: 800;
+		font-weight: var(--w-heavy);
 	}
 	.name {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--ps-text);
 	}
 	.chip {
 		padding: 0.8cqw 2.2cqw;
-		border-radius: 99px;
+		border-radius: var(--r-pill);
 		border: 0.4cqw solid var(--ps-line);
 		color: var(--ps-quiet);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.order.done {
 		color: var(--ps-quiet);
 	}
 	.order.done .name {
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.order.now {
 		background: color-mix(in srgb, var(--pub-accent) 34%, var(--ps-bg));
-		box-shadow: inset 0 0 0 0.5cqw var(--pub-accent);
+		box-shadow: inset 0 0 0 0.5cqw var(--pub-accent); /* raw-ok: ring or stripe sized in the preview card's own width (cqw), no token */
 	}
 	.order.now .chip {
 		border-color: transparent;
 		background: var(--pub-accent);
-		color: #fff;
+		color: var(--white);
 	}
 	/* The live lamp: red is status, always with its word, and still (a preview never pulses). */
 	.lamp {
 		width: fit-content;
 		padding: 0.8cqw 2.4cqw;
-		border-radius: 99px;
+		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--live) 24%, var(--ps-bg));
 		font-size: var(--ps-small);
-		font-weight: 800;
+		font-weight: var(--w-heavy);
 	}
 	.dot {
 		width: 2cqw;
@@ -323,7 +323,7 @@
 		height: 6cqw;
 		border-radius: 50%;
 		background: color-mix(in srgb, var(--n-cyan) 30%, var(--ps-bg));
-		font-weight: 800;
+		font-weight: var(--w-heavy);
 	}
 	.grab {
 		gap: 1cqw;
@@ -345,7 +345,7 @@
 		position: relative;
 		width: 1.2cqw;
 		height: 34cqw;
-		border-radius: 99px;
+		border-radius: var(--r-pill);
 		background: var(--ps-line);
 	}
 	.cap {
@@ -358,12 +358,12 @@
 		transform: translate(-50%, 50%);
 	}
 	.lbl {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ps-quiet);
 	}
 	.picked {
 		background: color-mix(in srgb, var(--pub-accent) 30%, transparent);
-		box-shadow: inset 0 0 0 0.5cqw var(--pub-accent);
+		box-shadow: inset 0 0 0 0.5cqw var(--pub-accent); /* raw-ok: ring or stripe sized in the preview card's own width (cqw), no token */
 	}
 	.picked .cap {
 		background: var(--pub-accent);

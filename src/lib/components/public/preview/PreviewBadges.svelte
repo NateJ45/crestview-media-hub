@@ -52,8 +52,8 @@
 	h3 {
 		margin: 0;
 		font-size: var(--ps-title);
-		font-weight: 800;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-heavy);
+		letter-spacing: var(--track-tight);
 	}
 	.sub {
 		margin: 0;
@@ -102,13 +102,13 @@
 	}
 	.n {
 		font-size: var(--ps-small);
-		font-weight: 650;
-		line-height: 1.15;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-tight);
 		overflow-wrap: anywhere;
 	}
 	.ny {
 		font-size: var(--ps-small);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.earned {
 		border: 0.5cqw solid color-mix(in srgb, var(--h) 70%, transparent);

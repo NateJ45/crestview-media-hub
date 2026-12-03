@@ -102,7 +102,7 @@
 		height: 100%;
 		object-fit: cover;
 		object-position: 50% 30%;
-		z-index: -2;
+		z-index: -2; /* raw-ok: stacking order against the next section or a sibling layer inside this component */
 	}
 	/* Stage colour rising from the bottom, so the words read on any part of the photo. */
 	.scrim {
@@ -134,8 +134,8 @@
 		margin: 0;
 		max-width: 38rem;
 		font-size: var(--pub-lede);
-		line-height: 1.4;
-		letter-spacing: -0.01em;
+		line-height: var(--lh-body);
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
 		color: var(--pub-on-stage);
 	}
@@ -148,15 +148,15 @@
 	}
 	/* The primary button on the photo: white so it reads on any part of the image. */
 	.hero-act :global(.btn.primary) {
-		background: #ffffff;
-		color: #032868;
+		background: var(--white);
+		color: var(--chrome);
 	}
 	.hero-link {
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--tap);
 		color: var(--side-ink-strong);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-base);
 		text-decoration: underline;
 		text-underline-offset: 4px;
@@ -182,10 +182,10 @@
 		align-items: baseline;
 		gap: var(--s-1) var(--s-3);
 		font-size: var(--t-md);
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 	.sunday-date {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--sky);
 	}
 	.services {
@@ -207,8 +207,8 @@
 	}
 	.svc-time {
 		font-size: var(--t-xl);
-		font-weight: 700;
-		line-height: 1.1;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
 		font-variant-numeric: tabular-nums;
 		color: var(--ink);
 		min-width: 4.2ch;

@@ -15,11 +15,11 @@
 	.credit {
 		max-width: 40rem;
 		font-size: var(--t-base);
-		line-height: 1.55;
+		line-height: var(--lh-read);
 		color: var(--ink2);
 	}
 	.credit :global(a) {
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

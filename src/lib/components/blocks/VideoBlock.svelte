@@ -109,26 +109,26 @@
 	}
 	.stage-title {
 		font-family: var(--sans);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--pub-display-2);
-		line-height: 1.04;
-		letter-spacing: -0.03em;
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 	}
 	.stage-sub {
 		max-width: 28rem;
 		color: var(--pub-quiet-on-stage);
 		font-size: var(--pub-lede);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	.side-h {
 		font-family: var(--sans);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-2xl);
-		letter-spacing: -0.02em;
+		letter-spacing: var(--track-tight);
 	}
 	.side-text {
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.side-act {
@@ -137,7 +137,7 @@
 	}
 	.small {
 		font-size: var(--t-base);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink3);
 	}
 </style>

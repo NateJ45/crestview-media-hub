@@ -82,7 +82,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform 700ms var(--ease-out);
+		transition: transform var(--dur-3) var(--ease-out);
 	}
 	.shade {
 		position: absolute;
@@ -110,12 +110,12 @@
 		position: absolute;
 		right: var(--s-4);
 		bottom: var(--s-4);
-		padding: 4px 10px;
+		padding: var(--s-1) var(--s-2h);
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--pub-stage) 82%, transparent);
 		color: var(--pub-on-stage);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 	}
 	.job {
@@ -123,7 +123,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-quiet);
 	}
 	.dot {
@@ -139,8 +139,8 @@
 	.blurb {
 		margin: 0;
 		font-size: var(--t-base);
-		line-height: 1.5;
-		letter-spacing: -0.01em;
+		line-height: var(--lh-body);
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
 		color: var(--pub-quiet);
 	}

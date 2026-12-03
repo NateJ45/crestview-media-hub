@@ -63,7 +63,7 @@
 		padding-block: var(--s-4);
 		border-bottom: 1px solid color-mix(in srgb, var(--pub-on-stage) 18%, transparent);
 		font-size: var(--t-lg);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	.n {
 		font-variant-numeric: tabular-nums;

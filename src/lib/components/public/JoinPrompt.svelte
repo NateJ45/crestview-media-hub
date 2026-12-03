@@ -68,7 +68,7 @@
 	}
 	.panel {
 		overflow: clip;
-		border-radius: 24px;
+		border-radius: var(--r-xl);
 		background: var(--pub-stage);
 		color: var(--side-ink-strong);
 		transition: background-color var(--dur-2) var(--press);
@@ -99,9 +99,9 @@
 	}
 	.lede {
 		max-width: 38rem;
-		font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
-		line-height: 1.45;
-		letter-spacing: -0.01em;
+		font-size: var(--pub-lede);
+		line-height: var(--lh-body);
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
 		color: var(--side-ink);
 	}
@@ -118,24 +118,24 @@
 	}
 	.n {
 		font-family: var(--sans);
-		font-size: clamp(2.5rem, 4vw, 3.5rem);
-		font-weight: 500;
-		line-height: 1;
-		letter-spacing: -0.03em;
+		font-size: var(--t-display);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-none);
+		letter-spacing: var(--track-tight);
 		font-variant-numeric: tabular-nums;
 		color: var(--side-label);
 	}
 	dt {
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		font-size: var(--t-lg);
-		letter-spacing: -0.015em;
+		letter-spacing: var(--track-tight);
 		color: var(--side-ink-strong);
 	}
 	dd {
 		margin: 0;
-		letter-spacing: -0.01em;
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--side-ink);
 	}
 	.act {
@@ -146,14 +146,14 @@
 	}
 	/* White on the navy band; an outline when the page's own main action is higher up. */
 	.act :global(.btn) {
-		background: #ffffff;
-		color: #032868;
+		background: var(--white);
+		color: var(--chrome);
 		box-shadow: none;
 	}
 	.ghost :global(.btn) {
 		background: transparent;
 		color: var(--side-ink-strong);
-		box-shadow: inset 0 0 0 2px var(--side-ink-strong);
+		box-shadow: inset 0 0 0 2px var(--side-ink-strong); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.act :global(.btn:focus-visible) {
 		outline-color: var(--side-ink-strong);
@@ -168,7 +168,7 @@
 	}
 	@media (min-width: 640px) {
 		.panel {
-			border-radius: 36px;
+			border-radius: var(--r-xl);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

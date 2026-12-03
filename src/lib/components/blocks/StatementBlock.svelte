@@ -278,16 +278,16 @@
 	}
 	.eyebrow {
 		margin: 0 0 var(--s-6);
-		font-size: 0.875rem;
-		font-weight: 600;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
 		color: var(--pub-accent);
 	}
 	.col {
 		font-family: var(--sans);
 		font-size: var(--pub-statement);
-		font-weight: 500;
-		line-height: 1.1;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		min-width: 0;
 	}
 	.line {
@@ -373,8 +373,8 @@
 	.staged .eyebrow {
 		margin: 0 0 var(--s-6);
 		padding-inline: var(--pub-gutter);
-		font-size: 1rem;
-		font-weight: 500;
+		font-size: var(--t-base);
+		font-weight: var(--w-medium);
 		letter-spacing: 0;
 		text-transform: none;
 		color: var(--pub-quiet-on-stage);
@@ -391,7 +391,7 @@
 	.beat .bg {
 		position: absolute;
 		inset: 0;
-		z-index: -2;
+		z-index: -2; /* raw-ok: stacking order against the next section or a sibling layer inside this component */
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
@@ -406,9 +406,9 @@
 	.sentence {
 		max-width: 16em;
 		font-size: var(--pub-statement);
-		font-weight: 500;
-		line-height: 1.1;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 		overflow-wrap: break-word;
 		min-width: 0;
@@ -442,7 +442,7 @@
 		inset: 0;
 		z-index: 3;
 		border-radius: inherit;
-		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pub-on-stage) 26%, transparent);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pub-on-stage) 26%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		pointer-events: none;
 	}
 	:global(html.js:not(.calm)) .staged .stage {
@@ -465,7 +465,7 @@
 		min-height: 0;
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 500ms var(--ease-out, ease-out);
+		transition: opacity var(--dur-3) var(--ease-out, ease-out);
 	}
 	:global(html.js:not(.calm)) .staged .beat.on {
 		opacity: 1;
@@ -482,7 +482,7 @@
 	:global(html.js:not(.calm)) .staged .cols {
 		position: absolute;
 		inset: 0;
-		z-index: 4;
+		z-index: 4; /* raw-ok: stacking order against the next section or a sibling layer inside this component */
 		display: grid;
 		grid-template-columns: repeat(var(--cols, 5), 1fr);
 		pointer-events: none;
@@ -495,12 +495,12 @@
 	}
 	:global(html.js:not(.calm)) .st.staged + :global(section) {
 		position: relative;
-		z-index: 5;
+		z-index: 5; /* raw-ok: stacking order against the next section or a sibling layer inside this component */
 		background: var(--pub-tint);
 	}
 	.rise {
 		background: var(--pub-tint);
-		box-shadow: 1px 0 0 var(--pub-tint);
+		box-shadow: 1px 0 0 var(--pub-tint); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		transform: translate3d(0, 100%, 0);
 		will-change: transform;
 	}

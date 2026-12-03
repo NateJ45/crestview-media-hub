@@ -71,12 +71,12 @@
 		margin: 0;
 		max-width: 34em;
 		font-size: var(--pub-lede);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet);
 	}
 	.lede :global(strong) {
 		color: var(--pub-ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.grid {
 		display: grid;
@@ -146,19 +146,19 @@
 		padding: var(--pub-card-pad);
 		border-radius: var(--r-lg);
 		background: var(--pub-paper);
-		box-shadow: inset 0 0 0 1px var(--pub-rule);
+		box-shadow: var(--ring);
 		min-width: 0;
 	}
 	.card h3 {
 		margin: 0;
 		font-size: var(--t-lg, 1.25rem);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		color: var(--pub-ink);
 	}
 	.card p {
 		margin: 0;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet);
 	}
 	.lead {
@@ -168,8 +168,8 @@
 		box-shadow: none;
 	}
 	.lead h3 {
-		font-size: clamp(1.5rem, 3vw, 2.25rem);
-		letter-spacing: -0.015em;
+		font-size: var(--t-2xl);
+		letter-spacing: var(--track-tight);
 		color: var(--pub-on-stage);
 	}
 	.lead p {
@@ -184,7 +184,7 @@
 		align-items: center;
 		gap: var(--s-1);
 		min-height: var(--tap);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 		text-underline-offset: 3px;
 	}

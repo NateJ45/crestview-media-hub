@@ -40,8 +40,8 @@
 		flex: none;
 		font-family: var(--serif);
 		font-style: italic;
-		font-size: clamp(2rem, 6vw, 4.5rem);
-		line-height: 1.1;
+		font-size: var(--pub-display-2);
+		line-height: var(--lh-tight);
 		white-space: nowrap;
 		color: var(--side-ink);
 	}
@@ -49,7 +49,7 @@
 		flex: none;
 		width: 0.6rem;
 		height: 0.6rem;
-		margin-inline: clamp(1.5rem, 4vw, 3rem);
+		margin-inline: clamp(var(--s-6), 4vw, var(--s-12));
 		border-radius: var(--r-pill);
 		background: var(--sky);
 	}

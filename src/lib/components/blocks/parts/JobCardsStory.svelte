@@ -453,13 +453,13 @@
 	.lede {
 		margin: 0;
 		font-size: var(--pub-lede);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.more,
 	.meet {
 		justify-self: start;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-ink);
 		text-underline-offset: 0.2em;
 	}
@@ -527,7 +527,11 @@
 		content: '';
 		position: absolute;
 		inset: 45% 0 0;
-		background: linear-gradient(to top, rgb(0 0 0 / 0.72), transparent);
+		background: linear-gradient(
+			to top,
+			color-mix(in srgb, var(--black) 72%, transparent),
+			transparent
+		);
 		pointer-events: none;
 	}
 	.words {
@@ -544,11 +548,11 @@
 		padding: var(--s-4);
 		margin: 0;
 		font-family: var(--sans);
-		font-size: clamp(1.75rem, 3.4vw, 3rem);
-		font-weight: 500;
-		line-height: 1.05;
-		letter-spacing: -0.03em;
-		color: #fff;
+		font-size: var(--pub-statement);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
+		color: var(--white);
 		min-width: 0;
 		overflow-wrap: anywhere;
 		pointer-events: none;
@@ -576,8 +580,8 @@
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
-		color: #fff;
-		background: rgb(0 0 0 / 0.6);
+		color: var(--white);
+		background: color-mix(in srgb, var(--black) 60%, transparent);
 		cursor: pointer;
 	}
 	.facts {
@@ -587,19 +591,19 @@
 	}
 	.facts > div {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		padding-block: var(--s-2);
 		border-top: 1px solid var(--pub-rule);
 	}
 	dt {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-quiet);
 	}
 	dd {
 		margin: 0;
-		font-size: calc(var(--pub-lede) - 1px);
-		line-height: 1.4;
+		font-size: var(--pub-lede);
+		line-height: var(--lh-body);
 		overflow-wrap: break-word;
 	}
 	.act {
@@ -621,7 +625,7 @@
 	}
 	.count {
 		margin-right: auto;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 	}
 	.step {
@@ -634,7 +638,7 @@
 		border-radius: 50%;
 		color: var(--pub-ink);
 		background: var(--sf);
-		box-shadow: 0 0 0 1px var(--pub-rule);
+		box-shadow: 0 0 0 1px var(--pub-rule); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		cursor: pointer;
 	}
 	.step:disabled {
@@ -711,7 +715,7 @@
 			flex: none;
 			width: 2rem;
 			height: 6px;
-			border-radius: 4px;
+			border-radius: var(--r-hair);
 		}
 
 		/* ---------- Desktop, enhanced: one sticky stage ---------- */
@@ -749,7 +753,7 @@
 			max-height: var(--stage-h);
 			opacity: 0;
 			/* The old panel stays under the new one while it opens, then goes. */
-			transition: opacity 0s linear 700ms;
+			transition: opacity 0s linear var(--dur-3);
 		}
 		:global(html.js:not(.calm)) .story .chapter.cur .media {
 			opacity: 1;
@@ -760,13 +764,13 @@
 			opacity: 0;
 			transform: translateY(14px);
 			transition:
-				opacity 160ms var(--ease-out),
-				transform 160ms var(--ease-out);
+				opacity var(--dur-swap) var(--ease-out),
+				transform var(--dur-swap) var(--ease-out);
 		}
 		:global(html.js:not(.calm)) .story .chapter.cur .words {
 			opacity: 1;
 			transform: none;
-			transition-duration: 420ms;
+			transition-duration: var(--dur-3);
 			transition-delay: 160ms;
 		}
 
@@ -796,7 +800,7 @@
 			text-align: left;
 			font: inherit;
 			font-size: var(--t-sm);
-			line-height: 1.2;
+			line-height: var(--lh-head);
 			color: var(--pub-quiet);
 			cursor: pointer;
 		}
@@ -825,13 +829,13 @@
 		}
 		.thumb.on .tmb {
 			transform: scale(1.07);
-			box-shadow:
+			box-shadow: /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 				0 0 0 2px var(--pub-tint),
 				0 0 0 5px var(--c);
 		}
 		.thumb.on .lbl {
 			color: var(--pub-ink);
-			font-weight: 600;
+			font-weight: var(--w-semi);
 		}
 		:global(html.js:not(.calm)) .story .pager {
 			justify-content: space-between;

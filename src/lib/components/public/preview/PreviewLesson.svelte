@@ -50,7 +50,7 @@
 	.eyebrow {
 		margin: 0;
 		font-size: var(--ps-small);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ps-quiet);
 	}
 	.bar {
@@ -68,9 +68,9 @@
 	h3 {
 		margin: 0;
 		font-size: var(--ps-title);
-		font-weight: 800;
-		letter-spacing: -0.02em;
-		line-height: 1.1;
+		font-weight: var(--w-heavy);
+		letter-spacing: var(--track-tight);
+		line-height: var(--lh-tight);
 	}
 	.read {
 		display: grid;
@@ -79,7 +79,7 @@
 	.read p {
 		margin: 0;
 		font-size: var(--ps-small);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--ps-quiet);
 	}
 	.quiz {
@@ -92,8 +92,8 @@
 	.q {
 		margin: 0;
 		font-size: var(--ps-text);
-		font-weight: 700;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 	}
 	ul {
 		display: grid;
@@ -129,15 +129,15 @@
 		border-color: var(--pub-accent);
 		background: color-mix(in srgb, var(--pub-accent) 22%, var(--ps-bg));
 		color: var(--ps-ink);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.chosen .mark {
 		border-color: var(--pub-accent);
 		background: var(--pub-accent);
-		color: #fff;
+		color: var(--white);
 	}
 	.ok {
-		font-weight: 800;
+		font-weight: var(--w-heavy);
 		color: var(--ps-ink);
 	}
 </style>

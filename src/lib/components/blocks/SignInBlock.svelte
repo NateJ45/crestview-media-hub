@@ -40,16 +40,16 @@
 	}
 	.card-h {
 		font-family: var(--sans);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-lg);
 	}
 	.card-h.small {
 		font-family: var(--sans);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-md);
 	}
 	.help {
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.perks {

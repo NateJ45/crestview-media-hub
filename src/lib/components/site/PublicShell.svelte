@@ -70,17 +70,17 @@
 	.skip {
 		position: absolute;
 		left: var(--pub-gutter);
-		top: -100px;
-		z-index: 50;
-		padding: 12px 18px;
+		top: -100px; /* raw-ok: offset or padding tied to this element's own geometry, no space step */
+		z-index: var(--z-skip);
+		padding: var(--s-3) var(--s-5);
 		border-radius: var(--r-pill);
 		background: var(--sf);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		box-shadow: var(--e-3);
 	}
 	.skip:focus {
-		top: 12px;
+		top: var(--s-3);
 	}
 	.shell {
 		display: flex;
@@ -129,7 +129,7 @@
 		padding-top: calc(var(--topline-h) + var(--pub-section-tight));
 	}
 	/* Phones: while the Watch lamp sits under the brand, a light page starts below it. */
-	@media (max-width: 479px) {
+	@media (max-width: 479.98px) {
 		.shell:has(:global(header.top:not(.dark) a.watch)) > main > :global(.page-wrap:first-child) {
 			padding-top: calc(var(--topline-h) + var(--tap) + var(--pub-section-tight));
 		}

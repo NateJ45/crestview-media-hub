@@ -193,13 +193,13 @@
 	.tab {
 		display: inline-flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--s-2);
 		min-height: var(--btn-h);
 		padding: 0 var(--s-5);
 		border: 0;
 		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
 		font: 600 var(--t-base) / 1 var(--sans);
 		cursor: pointer;
@@ -214,19 +214,19 @@
 	.tab.on {
 		background: var(--jbg);
 		color: var(--j);
-		box-shadow: inset 0 0 0 2px var(--j);
+		box-shadow: inset 0 0 0 2px var(--j); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.sq {
 		width: 10px;
 		height: 10px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 		background: var(--j);
 	}
 	.body {
 		display: grid;
 		gap: var(--s-6);
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.body {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 			align-items: start;
@@ -339,7 +339,7 @@
 		background: var(--acc);
 		color: var(--btnink);
 		font: 700 var(--t-base) / 1 var(--sans);
-		box-shadow:
+		box-shadow: /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 			0 0 0 3px var(--sf),
 			var(--e-2);
 		cursor: pointer;
@@ -351,7 +351,7 @@
 		transform: scale(0.94);
 	}
 	.spot.key {
-		box-shadow:
+		box-shadow: /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 			0 0 0 3px var(--sf),
 			0 0 0 7px var(--warn),
 			var(--e-2);
@@ -366,7 +366,7 @@
 	}
 	@keyframes ring {
 		50% {
-			box-shadow:
+			box-shadow: /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 				0 0 0 3px var(--sf),
 				0 0 0 11px color-mix(in srgb, var(--warn) 40%, transparent),
 				var(--e-2);
@@ -383,7 +383,7 @@
 
 	.name {
 		font-family: var(--serif);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-lg);
 	}
 	.what {
@@ -409,8 +409,8 @@
 		border-radius: 50%;
 		background: var(--acc);
 		color: var(--btnink);
-		font-weight: 700;
-		box-shadow: 0 0 0 3px var(--warn);
+		font-weight: var(--w-bold);
+		box-shadow: 0 0 0 3px var(--warn); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.spots {
 		list-style: none;
@@ -450,13 +450,13 @@
 		border-radius: 50%;
 		background: var(--accbg);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.num.key {
-		box-shadow: 0 0 0 2px var(--warn);
+		box-shadow: 0 0 0 2px var(--warn); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.txt {
-		padding-left: calc(32px + var(--s-3));
+		padding-left: calc(var(--s-8) + var(--s-3));
 		color: var(--ink2);
 	}
 </style>

@@ -166,11 +166,11 @@
 		display: grid;
 		place-items: center;
 		font-size: var(--t-base);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 		background: var(--sf2);
 		color: var(--ink2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		transition:
 			background-color var(--dur-2) var(--press),
 			color var(--dur-2) var(--press);
@@ -184,15 +184,15 @@
 		flex: 1;
 		min-width: 0;
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		font-size: var(--t-md);
-		line-height: 1.3;
-		font-weight: 700;
+		line-height: var(--lh-snug);
+		font-weight: var(--w-bold);
 		transition: transform var(--dur-1) var(--press);
 	}
 	.when {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink3);
 	}
 	@media (hover: hover) {
@@ -221,8 +221,8 @@
 	}
 	.arrow {
 		position: absolute;
-		left: 11px;
-		top: 11px;
+		left: var(--s-3);
+		top: var(--s-3);
 		display: flex;
 		transition: transform var(--dur-3) var(--ease-out);
 	}
@@ -259,7 +259,7 @@
 	.body {
 		display: grid;
 		gap: var(--s-4);
-		padding: 0 0 var(--s-6) 56px;
+		padding: 0 0 var(--s-6) 56px; /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 		opacity: 0;
 		transform: translateY(-8px);
 		transition:
@@ -271,7 +271,7 @@
 		transform: none;
 	}
 	.body p {
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		text-wrap: pretty;
 	}
 	.inline-ph :global(.photo),
@@ -282,7 +282,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.ask :global(svg) {
@@ -311,7 +311,7 @@
 	}
 
 	.aside {
-		line-height: 1.55;
+		line-height: var(--lh-read);
 		color: var(--ink2);
 	}
 	.aside :global(strong) {
@@ -319,10 +319,10 @@
 	}
 	.aside :global(a) {
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 
-	@media (max-width: 479px) {
+	@media (max-width: 479.98px) {
 		.body {
 			padding-left: 0;
 		}

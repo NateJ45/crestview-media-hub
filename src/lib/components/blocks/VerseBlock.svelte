@@ -33,9 +33,9 @@
 		border-radius: var(--r-xl);
 	}
 	.big .verse p {
-		font-size: clamp(2rem, 5vw, 3.75rem);
-		line-height: 1.12;
-		letter-spacing: -0.015em;
+		font-size: var(--t-display);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 	}
 	@media (min-width: 1024px) {
 		.verse-card.big {
@@ -44,7 +44,7 @@
 	}
 	.verse-card h2 {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--side-label);
 	}
 	.verse {
@@ -54,12 +54,12 @@
 	}
 	.verse p {
 		font-family: var(--serif);
-		font-size: clamp(24px, 1.8vw, 30px);
-		line-height: 1.3;
+		font-size: var(--t-xl);
+		line-height: var(--lh-snug);
 		text-wrap: balance;
 	}
 	.verse footer {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--side-ink);
 	}
 	/* The NRSV notice must stay with the verse; it is a footnote, the one place text goes
@@ -68,8 +68,8 @@
 		margin-top: auto;
 		padding-top: var(--s-3);
 		border-top: 1px solid var(--side-line);
-		font-size: 13px;
-		line-height: 1.45;
+		font-size: var(--t-xs);
+		line-height: var(--lh-body);
 		color: var(--side-label);
 	}
 </style>

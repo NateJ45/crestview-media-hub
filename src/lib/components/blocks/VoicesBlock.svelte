@@ -94,8 +94,8 @@
 	p {
 		margin: 0;
 		font-family: var(--serif);
-		font-size: 1.375rem;
-		line-height: 1.35;
+		font-size: var(--t-lg);
+		line-height: var(--lh-snug);
 		color: var(--pub-ink);
 		text-wrap: pretty;
 		overflow-wrap: break-word;
@@ -106,7 +106,7 @@
 	}
 	@media (min-width: 1024px) {
 		p {
-			font-size: 1.75rem;
+			font-size: var(--t-xl);
 		}
 		.with-photo {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);

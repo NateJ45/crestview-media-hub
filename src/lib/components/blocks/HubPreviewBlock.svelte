@@ -342,7 +342,7 @@
 		max-width: 34em;
 		margin: 0;
 		font-size: var(--pub-lede);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet-on-stage);
 	}
 	.flat {
@@ -385,22 +385,22 @@
 	.num {
 		min-width: 1.1em;
 		font-size: var(--pub-statement);
-		font-weight: 600;
-		line-height: 1;
-		letter-spacing: -0.03em;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-none);
+		letter-spacing: var(--track-tight);
 		color: var(--pub-quiet-on-stage);
 	}
 	.steps h3 {
 		margin: 0;
 		font-size: var(--pub-lede);
-		font-weight: 500;
-		line-height: 1.2;
+		font-weight: var(--w-medium);
+		line-height: var(--lh-head);
 		color: var(--pub-on-stage);
 	}
 	.steps p {
 		margin: var(--s-1) 0 0;
 		color: var(--pub-quiet-on-stage);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 	}
 	.stage.enh .steps {
 		gap: var(--s-4);
@@ -413,21 +413,21 @@
 	.eyebrow {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		/* The sky on navy is for marks; as words it takes the lighter on-navy blue. */
 		color: var(--n-blue);
 	}
 	.ct {
 		margin: var(--s-1) 0 0;
 		font-size: var(--pub-lede);
-		line-height: 1.35;
+		line-height: var(--lh-snug);
 		color: var(--pub-on-stage);
 	}
 	.note {
 		max-width: 40em;
 		margin: 0;
 		font-size: var(--t-sm);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet-on-stage);
 	}
 
@@ -466,9 +466,9 @@
 		visibility: hidden;
 		transform: translateY(8px);
 		transition:
-			opacity 300ms ease,
-			transform 300ms ease,
-			visibility 0s linear 300ms;
+			opacity var(--dur-3) ease,
+			transform var(--dur-3) ease,
+			visibility 0s linear var(--dur-3);
 	}
 	.layer.on {
 		opacity: 1;
@@ -503,17 +503,17 @@
 		min-height: 44px;
 		padding: 0 var(--s-3);
 		border: 1px solid color-mix(in srgb, var(--pub-on-stage) 28%, transparent);
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		background: transparent;
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 		color: var(--pub-quiet-on-stage);
 		cursor: pointer;
 		transition:
-			background-color 200ms ease,
-			color 200ms ease;
+			background-color var(--dur-2) ease,
+			color var(--dur-2) ease;
 	}
 	.seg[aria-current='true'] {
 		background: var(--pub-on-stage);
@@ -560,8 +560,8 @@
 		opacity: 0;
 		visibility: hidden;
 		transition:
-			opacity 300ms ease,
-			visibility 0s linear 300ms;
+			opacity var(--dur-3) ease,
+			visibility 0s linear var(--dur-3);
 	}
 	.cap.on {
 		opacity: 1;
@@ -655,17 +655,17 @@
 			border-radius: 50%;
 			border: 1px solid color-mix(in srgb, var(--pub-on-stage) 40%, transparent);
 			font-size: var(--t-xs);
-			line-height: 1;
+			line-height: var(--lh-none);
 			color: var(--pub-on-stage);
 		}
 		.ctext {
 			font-size: var(--t-sm);
-			line-height: 1.4;
+			line-height: var(--lh-body);
 			color: var(--pub-quiet-on-stage);
 		}
 		.ctext strong {
 			display: block;
-			font-weight: 600;
+			font-weight: var(--w-semi);
 			color: var(--pub-on-stage);
 		}
 
@@ -702,26 +702,26 @@
 			border-radius: 50%;
 			border: 1.5px solid currentColor;
 			font-size: var(--t-sm);
-			font-weight: 600;
-			line-height: 1;
+			font-weight: var(--w-semi);
+			line-height: var(--lh-none);
 			transition:
-				background-color 200ms ease,
-				color 200ms ease;
+				background-color var(--dur-2) ease,
+				color var(--dur-2) ease;
 		}
 		.tx {
 			display: grid;
-			gap: 2px;
+			gap: var(--s-h);
 			min-width: 0;
 		}
 		.nm {
 			font-size: var(--pub-lede);
-			font-weight: 600;
-			line-height: 1.25;
-			letter-spacing: -0.01em;
+			font-weight: var(--w-semi);
+			line-height: var(--lh-head);
+			letter-spacing: var(--track-head);
 		}
 		.cp {
 			font-size: var(--t-sm);
-			line-height: 1.4;
+			line-height: var(--lh-body);
 		}
 		.drive li.on button {
 			color: var(--pub-on-stage);

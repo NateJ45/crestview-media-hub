@@ -36,7 +36,7 @@
 	.strip {
 		position: relative;
 		background: var(--chrome);
-		padding: calc(var(--s-6) + 10px) 0;
+		padding: calc(var(--s-6) + var(--s-2h)) 0;
 	}
 	/* The sprocket holes of a film strip, top and bottom. */
 	.strip::before,
@@ -48,7 +48,7 @@
 		height: 8px;
 		background: repeating-linear-gradient(
 			90deg,
-			rgba(255, 255, 255, 0.22) 0 14px,
+			color-mix(in srgb, var(--white) 22%, transparent) 0 14px,
 			transparent 14px 30px
 		);
 	}
@@ -89,7 +89,7 @@
 		transform: scale(0.985);
 	}
 	.tile:focus-visible {
-		outline: 3px solid #fff;
+		outline: 3px solid var(--white);
 		outline-offset: 3px;
 	}
 	.shot {
@@ -109,7 +109,7 @@
 		min-height: var(--tap);
 		padding: var(--s-2) var(--s-4);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	@media (hover: hover) {
 		.tile:hover {
@@ -117,7 +117,7 @@
 			box-shadow: var(--e-2);
 		}
 	}
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		ul {
 			overflow: visible;
 		}

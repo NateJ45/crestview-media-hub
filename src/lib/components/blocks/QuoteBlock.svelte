@@ -25,9 +25,9 @@
 		gap: var(--s-5);
 	}
 	.big p {
-		font-size: clamp(2rem, 5.5vw, 4.25rem);
-		line-height: 1.12;
-		letter-spacing: -0.015em;
+		font-size: var(--pub-display-2);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		max-width: 22em;
 		overflow-wrap: break-word;
 	}
@@ -50,11 +50,11 @@
 	p {
 		font-family: var(--serif);
 		font-size: var(--t-xl);
-		line-height: 1.35;
+		line-height: var(--lh-snug);
 		text-wrap: balance;
 	}
 	figcaption {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 </style>

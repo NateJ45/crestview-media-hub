@@ -72,7 +72,7 @@
 	.lede {
 		max-width: 30rem;
 		font-size: var(--pub-lede);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 		text-wrap: pretty;
 	}
@@ -106,10 +106,10 @@
 	.n {
 		grid-row: span 2;
 		font-family: var(--sans);
-		font-size: clamp(1.75rem, 3vw, 2.5rem);
-		font-weight: 400;
-		line-height: 1;
-		letter-spacing: -0.04em;
+		font-size: var(--t-2xl);
+		font-weight: var(--w-regular);
+		line-height: var(--lh-none);
+		letter-spacing: var(--track-tight);
 		font-variant-numeric: tabular-nums;
 		color: var(--pub-quiet);
 		transition: color var(--dur-2) var(--ease-out);
@@ -120,13 +120,13 @@
 	.card p {
 		grid-column: 2;
 		max-width: 40rem;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 		transition: color var(--dur-2) var(--ease-out);
 	}
 	.card.on {
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--pub-ink);
+		box-shadow: inset 0 0 0 2px var(--pub-ink); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.card.on .n {
 		color: var(--pub-accent);
@@ -150,9 +150,9 @@
 			font-variant-numeric: tabular-nums;
 		}
 		.now {
-			font-size: clamp(2.5rem, 4vw, 3.5rem);
-			line-height: 1;
-			letter-spacing: -0.04em;
+			font-size: var(--t-display);
+			line-height: var(--lh-none);
+			letter-spacing: var(--track-tight);
 		}
 		.of {
 			color: var(--pub-quiet);

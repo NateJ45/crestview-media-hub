@@ -280,12 +280,12 @@
 		border-radius: var(--r-sm);
 		background: var(--warnbg);
 		color: var(--ink);
-		font-weight: 600;
-		line-height: 1.45;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-body);
 	}
 	.problem :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-h);
 		color: var(--warn);
 	}
 	/* The Sunday picked on a shadow tile: one line, on light and dark forms alike. */
@@ -297,8 +297,8 @@
 		margin: 0;
 		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
 		border-radius: var(--r-sm);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
-		line-height: 1.4;
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		line-height: var(--lh-body);
 	}
 	.picked :global(svg) {
 		flex: none;
@@ -315,7 +315,7 @@
 		background: none;
 		color: inherit;
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		cursor: pointer;
@@ -333,7 +333,7 @@
 	legend {
 		padding: 0;
 		margin-bottom: var(--s-2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.grp + .grp {
@@ -342,7 +342,7 @@
 	.gh {
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	/* Compact chips, as many to a row as fit (two on a phone, three on a wide form), so the form
@@ -408,8 +408,8 @@
 	}
 	.nm {
 		min-width: 0;
-		font-weight: 700;
-		line-height: 1.2;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		color: var(--ink);
 		overflow-wrap: break-word;
 	}
@@ -424,8 +424,8 @@
 	/* The tick sits on the chip's corner, so it takes no room from the name. */
 	.tick {
 		position: absolute;
-		top: -7px;
-		right: -7px;
+		top: calc(-1 * var(--s-2));
+		right: calc(-1 * var(--s-2));
 		display: grid;
 		place-items: center;
 		width: 20px;
@@ -445,7 +445,7 @@
 		transform: none;
 	}
 	/* Phones: always two columns, so the icon steps aside and the names keep their room. */
-	@media (max-width: 479px) {
+	@media (max-width: 479.98px) {
 		.opts {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
@@ -467,11 +467,11 @@
 	.err {
 		margin-top: var(--s-2);
 		color: var(--bad);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.trap {
 		position: absolute;
-		left: -9999px;
+		left: -9999px; /* raw-ok: off-screen offset */
 		width: 1px;
 		height: 1px;
 		overflow: hidden;
@@ -482,7 +482,7 @@
 	}
 	.small {
 		font-size: var(--t-sm);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 
@@ -503,8 +503,8 @@
 		gap: var(--s-3);
 		margin: 0 0 var(--s-4);
 		font-size: var(--t-lg);
-		font-weight: 700;
-		line-height: 1.2;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		color: var(--pub-on-stage);
 	}
 	.num {
@@ -517,7 +517,7 @@
 		background: var(--pub-on-stage);
 		color: var(--pub-stage);
 		font-size: var(--t-base);
-		font-weight: 800;
+		font-weight: var(--w-heavy);
 	}
 	.tiles {
 		display: grid;
@@ -588,8 +588,8 @@
 	.tnm {
 		min-width: 0;
 		font-size: var(--t-base);
-		font-weight: 700;
-		line-height: 1.2;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
 		overflow-wrap: break-word;
 	}
 	/* The chosen state is the white tile, plus a tick and the word "Chosen" (never colour alone). */
@@ -606,8 +606,8 @@
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-none);
 		opacity: 0;
 		transform: scale(0.6);
 		transition:
@@ -659,7 +659,7 @@
 		background: var(--badbg);
 		color: var(--badink);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.cerr {
 		margin: 0;

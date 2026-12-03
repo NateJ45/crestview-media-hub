@@ -237,7 +237,7 @@
 	.eyebrow {
 		margin: 0 0 var(--s-3);
 		font-size: var(--t-sm);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		color: var(--ink2);
 	}
 	.statement {
@@ -245,9 +245,9 @@
 		max-width: 14em;
 		font-family: var(--sans);
 		font-size: var(--pub-display-2);
-		font-weight: 500;
-		letter-spacing: -0.025em;
-		line-height: 1.04;
+		font-weight: var(--w-medium);
+		letter-spacing: var(--track-tight);
+		line-height: var(--lh-tight);
 		color: var(--ink);
 		text-wrap: balance;
 	}
@@ -259,7 +259,7 @@
 		list-style: none;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
 	}
-	@media (min-width: 1001px) {
+	@media (min-width: 1024px) {
 		.grid {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
@@ -298,7 +298,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.dot {
@@ -308,10 +308,10 @@
 	}
 	.ftitle {
 		font-family: var(--sans);
-		font-size: clamp(1.25rem, 1.6vw, 1.625rem);
-		font-weight: 500;
-		line-height: 1.15;
-		letter-spacing: -0.015em;
+		font-size: var(--t-xl);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 	}
 	.watch {
@@ -320,7 +320,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 	}
 	.u {
@@ -365,7 +365,7 @@
 	[data-flying] .grid {
 		position: relative;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		padding-block: 12vh 120px;
+		padding-block: 12vh 120px; /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 		transform-style: preserve-3d;
 		will-change: transform;
 	}

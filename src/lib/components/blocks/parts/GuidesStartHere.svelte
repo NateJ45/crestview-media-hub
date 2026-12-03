@@ -134,7 +134,7 @@
 		background: var(--sf);
 		color: var(--pub-ink);
 		cursor: pointer;
-		transition: transform 100ms var(--ease-out);
+		transition: transform var(--dur-1) var(--ease-out);
 	}
 	.pbtn:active:not(:disabled) {
 		transform: scale(0.96);
@@ -144,7 +144,7 @@
 		cursor: default;
 	}
 
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		.start {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));

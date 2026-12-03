@@ -152,7 +152,7 @@
 	.pale {
 		position: relative;
 		z-index: 1;
-		padding: clamp(5rem, 22svh, 12rem) var(--gutter) clamp(14rem, 55svh, 30rem);
+		padding: clamp(5rem, 22svh, 12rem) var(--gutter) clamp(14rem, 55svh, 30rem); /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 		background: var(--bg);
 		color: var(--ink);
 	}
@@ -171,8 +171,8 @@
 		max-width: 14em;
 		margin-inline: auto;
 		font-family: var(--serif);
-		font-size: clamp(2.1rem, 1.7rem + 1.7vw, 3rem);
-		line-height: 1.12;
+		font-size: var(--pub-statement);
+		line-height: var(--lh-tight);
 		text-align: center;
 	}
 	.ink {

@@ -99,7 +99,7 @@
 		position: fixed;
 		/* --above-top: a strip pinned above the corners (the editor's preview bar). */
 		inset: var(--above-top, 0px) 0 auto 0;
-		z-index: 30;
+		z-index: var(--z-top);
 		display: flex;
 		align-items: flex-start;
 		justify-content: space-between;
@@ -109,7 +109,7 @@
 		color: var(--ink);
 	}
 	.top.dark {
-		color: #ffffff;
+		color: var(--white);
 	}
 	.corner {
 		pointer-events: auto;
@@ -151,8 +151,8 @@
 		-webkit-backdrop-filter: blur(14px) saturate(1.2);
 		backdrop-filter: blur(14px) saturate(1.2);
 		background: color-mix(in srgb, var(--chrome) 88%, transparent);
-		color: #ffffff;
-		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+		color: var(--white);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--white) 14%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	/* The brand pill: room inside the rounded ends so the logo doesn't touch them. */
 	[data-corners='pills'] .left,
@@ -199,14 +199,14 @@
 		border-radius: var(--r-pill);
 		color: inherit;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		white-space: nowrap;
 	}
 	/* An outlined pill at the top of the page, so it reads as a control; inside its frosted
 	   pill once scrolled the outline is not needed. */
 	.signin {
-		box-shadow: inset 0 0 0 1.5px currentColor;
+		box-shadow: inset 0 0 0 1.5px currentColor; /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	/* Dense enough that white words keep 4.5:1 over the lightest frame of the film behind it. */
 	.dark[data-corners='top'] .signin {
@@ -231,27 +231,27 @@
 		background: var(--acc);
 		color: var(--sf);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		white-space: nowrap;
 	}
 	.dark .cta,
 	[data-corners='pills'] .cta {
-		background: #ffffff;
-		color: #032868;
+		background: var(--white);
+		color: var(--chrome);
 	}
 	/* The corners sit on dark in these cases; the focus ring must too. */
 	.dark :focus-visible,
 	[data-corners='pills'] :focus-visible,
 	[data-corners='hidden'] .keep :focus-visible {
-		outline-color: #ffffff;
+		outline-color: var(--white);
 	}
 	[data-corners='pills'] .cta:focus-visible {
 		outline-color: var(--side-mark);
 	}
 	/* Phones: the Dock's Join is the sign-up action, so the corner keeps the brand and the
 	   sign-in; the Watch lamp sits under it and never pushes it aside. */
-	@media (max-width: 479px) {
+	@media (max-width: 479.98px) {
 		.top {
 			gap: var(--s-2);
 		}

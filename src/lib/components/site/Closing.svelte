@@ -144,10 +144,10 @@
 	.say {
 		margin: 0;
 		max-width: 22em;
-		font-size: clamp(1.5rem, 2.6vw, 2.5rem);
-		font-weight: 500;
-		line-height: 1.12;
-		letter-spacing: -0.02em;
+		font-size: var(--t-2xl);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 	}
 	.menu {
@@ -169,9 +169,9 @@
 		display: block;
 		min-height: var(--tap);
 		padding-block: var(--s-2);
-		font-size: clamp(1.125rem, 1.6vw, 1.375rem);
-		font-weight: 600;
-		line-height: 1.25;
+		font-size: var(--pub-lede);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		color: var(--pub-ink);
 		text-decoration: none;
 	}
@@ -185,14 +185,14 @@
 		background: currentColor;
 		transform: translateY(-50%) scaleX(0);
 		transform-origin: left center;
-		transition: transform 500ms cubic-bezier(0.19, 1, 0.22, 1);
+		transition: transform var(--dur-3) cubic-bezier(0.19, 1, 0.22, 1);
 	}
 	ul a span {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
 		transition:
-			transform 500ms cubic-bezier(0.19, 1, 0.22, 1),
+			transform var(--dur-3) cubic-bezier(0.19, 1, 0.22, 1),
 			opacity var(--dur-2) ease;
 	}
 	@media (hover: hover) {
@@ -216,7 +216,7 @@
 		transform: translateX(1.3em);
 		outline: 3px solid var(--acc);
 		outline-offset: 4px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 	}
 	.choices {
 		display: flex;
@@ -242,11 +242,11 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-ink);
 	}
 
-	@media (min-width: 900px) {
+	@media (min-width: 1024px) {
 		.inner {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 			align-items: start;

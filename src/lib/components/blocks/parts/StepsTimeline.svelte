@@ -102,9 +102,9 @@
 	/* The rail that joins the steps; its fill grows with the scroll (full without motion). */
 	.rail {
 		position: absolute;
-		top: 24px;
-		bottom: 24px;
-		left: 23px;
+		top: var(--s-6);
+		bottom: var(--s-6);
+		left: 23px; /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 		width: 3px;
 		border-radius: var(--r-pill);
 		background: var(--ln2);
@@ -140,7 +140,7 @@
 		border-radius: var(--r-pill);
 		background: var(--c);
 		color: var(--sf);
-		box-shadow: 0 0 0 6px var(--bg);
+		box-shadow: 0 0 0 6px var(--bg); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		transition: transform var(--dur-2) var(--ease-spring);
 	}
 	@media (hover: hover) {
@@ -158,16 +158,16 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: var(--s-1) var(--s-4);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	/* The step's number, big, in the sans; it takes the step's colour once the line passes. */
 	.num {
 		font-family: var(--sans);
-		font-size: clamp(3.5rem, 9vw, 6.5rem);
-		font-weight: 500;
-		line-height: 0.9;
-		letter-spacing: -0.03em;
+		font-size: var(--pub-display-1);
+		font-weight: var(--w-medium);
+		line-height: 0.9; /* raw-ok: numeral set tighter than --lh-none */
+		letter-spacing: var(--track-tight);
 		color: var(--ink3);
 		transition: color var(--dur-3) var(--ease-out);
 	}
@@ -176,16 +176,16 @@
 	}
 	.title {
 		font-family: var(--sans);
-		font-weight: 500;
-		font-size: clamp(1.75rem, 4.2vw, 3rem);
-		line-height: 1.1;
-		letter-spacing: -0.03em;
+		font-weight: var(--w-medium);
+		font-size: var(--pub-statement);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 	}
 	.text {
 		max-width: 40rem;
-		font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
-		line-height: 1.55;
+		font-size: var(--pub-lede);
+		line-height: var(--lh-read);
 		color: var(--ink2);
 		text-wrap: pretty;
 	}
@@ -199,13 +199,13 @@
 	}
 	.end-text {
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 
 	.side-h {
 		font-family: var(--sans);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		font-size: var(--t-lg);
 	}
 	.svc {
@@ -227,7 +227,7 @@
 	}
 	.svc-time {
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 		min-width: 4.2ch;
 	}
@@ -238,7 +238,7 @@
 		color: var(--ink2);
 	}
 	.side-text {
-		line-height: 1.55;
+		line-height: var(--lh-read);
 		color: var(--ink2);
 	}
 
@@ -251,7 +251,7 @@
 			gap: var(--s-6);
 		}
 	}
-	@media (max-width: 479px) {
+	@media (max-width: 479.98px) {
 		.step {
 			grid-template-columns: 36px minmax(0, 1fr);
 			gap: var(--s-3);
@@ -265,7 +265,7 @@
 			height: 20px;
 		}
 		.rail {
-			left: 16px;
+			left: var(--s-4);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

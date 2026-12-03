@@ -49,7 +49,7 @@
 		gap: 1.8cqw;
 		margin: 0;
 		font-size: var(--ps-small);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--n-cyan);
 	}
 	.jicon {
@@ -59,9 +59,9 @@
 	h3 {
 		margin: 0;
 		font-size: var(--ps-title);
-		font-weight: 800;
-		letter-spacing: -0.02em;
-		line-height: 1.1;
+		font-weight: var(--w-heavy);
+		letter-spacing: var(--track-tight);
+		line-height: var(--lh-tight);
 	}
 	.sub {
 		margin: 0;
@@ -108,7 +108,7 @@
 		border: 0.7cqw solid var(--ps-line);
 		background: var(--ps-bg);
 		font-size: var(--ps-small);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ps-quiet);
 	}
 	.body {
@@ -118,12 +118,12 @@
 	}
 	.t {
 		font-size: var(--ps-text);
-		font-weight: 650;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 	}
 	.w {
 		font-size: var(--ps-small);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ps-quiet);
 	}
 	.done .node {
@@ -138,14 +138,14 @@
 		margin-left: -2cqw;
 		padding-left: 2cqw;
 		background: color-mix(in srgb, var(--pub-accent) 22%, var(--ps-bg));
-		box-shadow: inset 0 0 0 0.6cqw var(--pub-accent);
+		box-shadow: inset 0 0 0 0.6cqw var(--pub-accent); /* raw-ok: ring or stripe sized in the preview card's own width (cqw), no token */
 	}
 	.now .node {
 		border-color: var(--pub-accent);
 		background: var(--pub-accent);
-		color: #fff;
+		color: var(--white);
 		/* A plain ring, not a glow. */
-		box-shadow: 0 0 0 1.2cqw color-mix(in srgb, var(--pub-accent) 30%, transparent);
+		box-shadow: 0 0 0 1.2cqw color-mix(in srgb, var(--pub-accent) 30%, transparent); /* raw-ok: ring or stripe sized in the preview card's own width (cqw), no token */
 	}
 	.now .w {
 		color: var(--ps-ink);

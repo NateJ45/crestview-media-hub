@@ -277,7 +277,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		transition: transform 700ms var(--ease-out);
+		transition: transform var(--dur-3) var(--ease-out);
 	}
 	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 		.tile:hover img {
@@ -301,8 +301,8 @@
 		width: 40px;
 		height: 40px;
 		border-radius: 50%;
-		color: #fff;
-		background: rgb(0 0 0 / 0.6);
+		color: var(--white);
+		background: color-mix(in srgb, var(--black) 60%, transparent);
 	}
 	@media (min-width: 640px) {
 		.canvas {
@@ -376,7 +376,7 @@
 		padding: var(--s-4);
 		border: 0;
 		background: transparent;
-		color: #fff;
+		color: var(--white);
 	}
 	.viewer::backdrop {
 		background: color-mix(in srgb, var(--pub-stage) 92%, transparent);
@@ -384,7 +384,7 @@
 	.viewer[open] {
 		display: grid;
 		place-items: center;
-		animation: mg-in 200ms var(--ease-out);
+		animation: mg-in var(--dur-2) var(--ease-out);
 	}
 	.box {
 		display: grid;
@@ -398,9 +398,9 @@
 		max-height: calc(100dvh - 140px);
 		width: auto;
 		height: auto;
-		border-radius: 16px;
+		border-radius: var(--r-panel);
 		object-fit: contain;
-		background: #000;
+		background: var(--black);
 	}
 	.bar {
 		display: flex;
@@ -410,7 +410,7 @@
 	.count {
 		min-width: 4.5em;
 		text-align: center;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 	}
 	.ctl {
@@ -421,8 +421,8 @@
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
-		color: #fff;
-		background: rgb(255 255 255 / 0.14);
+		color: var(--white);
+		background: color-mix(in srgb, var(--white) 14%, transparent);
 		cursor: pointer;
 	}
 	.close {

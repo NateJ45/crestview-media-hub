@@ -136,9 +136,9 @@
 		gap: var(--pub-stack-1);
 		margin: 0;
 		font-size: var(--pub-lede);
-		font-weight: 500;
-		line-height: 1.4;
-		letter-spacing: -0.015em;
+		font-weight: var(--w-medium);
+		line-height: var(--lh-body);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 		color: var(--pub-ink);
 	}
@@ -164,7 +164,7 @@
 		top: -1px;
 	}
 	.eyebrow :global(strong) {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.eye-dot {
 		position: relative;
@@ -208,7 +208,7 @@
 	}
 	.roles-lede {
 		font-size: var(--t-md);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.roles-lede :global(strong) {
@@ -223,7 +223,7 @@
 		align-items: center;
 		gap: var(--s-1);
 		min-height: var(--tap);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 		text-underline-offset: 3px;
 	}
@@ -253,14 +253,14 @@
 		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--bg);
-		box-shadow: 0 0 0 1px var(--ln);
+		box-shadow: 0 0 0 1px var(--ln); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		color: var(--ink2);
 		text-decoration: none;
-		line-height: 1.25;
+		line-height: var(--lh-head);
 		transition: box-shadow var(--dur-1) var(--press);
 	}
 	.shadow a:hover {
-		box-shadow: 0 0 0 2px var(--tone);
+		box-shadow: 0 0 0 2px var(--tone); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.shadow a:focus-visible {
 		outline: 3px solid var(--acc);
@@ -283,7 +283,7 @@
 	.covered-line {
 		margin: 0;
 		font-size: var(--t-sm);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 </style>

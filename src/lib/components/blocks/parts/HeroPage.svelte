@@ -105,9 +105,9 @@
 	}
 	.lede {
 		max-width: 34rem;
-		font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
-		line-height: 1.45;
-		letter-spacing: -0.01em;
+		font-size: var(--pub-lede);
+		line-height: var(--lh-body);
+		letter-spacing: var(--track-head);
 		color: var(--ink2);
 		text-wrap: pretty;
 	}
@@ -119,12 +119,12 @@
 		margin-bottom: calc(var(--pub-stack-3) - var(--pub-section));
 	}
 	.compact h1 {
-		font-size: clamp(2.75rem, 7vw, 5.5rem);
+		font-size: var(--pub-display-1);
 	}
 	.compact .lede {
 		font-size: var(--pub-lede);
 	}
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		.compact .head {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 			gap: var(--pub-stack-3);

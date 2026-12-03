@@ -397,7 +397,7 @@
 		margin: 0;
 		max-width: 34em;
 		font-size: var(--pub-lede);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--pub-on-stage);
 	}
 	.actions {
@@ -407,7 +407,7 @@
 		gap: var(--s-2) var(--s-5);
 	}
 	.actions :global(.btn.primary) {
-		background: #ffffff;
+		background: var(--white);
 		color: var(--pub-stage);
 	}
 	.actions :global(.btn:focus-visible),
@@ -420,7 +420,7 @@
 		align-items: center;
 		min-height: var(--tap);
 		color: var(--pub-on-stage);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: underline;
 		text-underline-offset: 4px;
 		text-decoration-thickness: 2px;
@@ -431,10 +431,10 @@
 		margin-inline-start: auto;
 	}
 	.pause :global(.ib) {
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		background: transparent;
 		color: var(--pub-on-stage);
-		box-shadow: 0 0 0 1px var(--pub-quiet-on-stage);
+		box-shadow: 0 0 0 1px var(--pub-quiet-on-stage); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.pause :global(.ib:hover) {
 		background: color-mix(in srgb, var(--pub-stage) 70%, transparent);

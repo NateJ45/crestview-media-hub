@@ -17,16 +17,17 @@
 
 <style>
 	.device {
+		--bezel: #0b0d12; /* the phone bezel: fixed black */
 		/* The parent sets --frame-w; the frame never passes its column. */
 		box-sizing: border-box;
 		position: relative;
 		width: min(100%, var(--frame-w, 100%));
 		aspect-ratio: 9 / 19.5;
 		margin: 0;
-		padding: 10px;
-		border-radius: 40px;
-		background: #0b0d12;
-		box-shadow:
+		padding: var(--s-2h);
+		border-radius: var(--r-xl);
+		background: var(--bezel);
+		box-shadow: /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 			/* a 1px highlight just inside the bezel's edge, then the outline, then a soft lift */
 			inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 16%, transparent),
 			0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 18%, transparent),
@@ -38,7 +39,7 @@
 		width: 100%;
 		height: 100%;
 		overflow: hidden;
-		border-radius: 30px;
+		border-radius: var(--r-xl);
 		container-type: size;
 		/* The signed-in console look: a deeper navy with quiet raised tiles. */
 		--ps-bg: color-mix(in srgb, var(--pub-stage), #000 38%);
@@ -55,7 +56,7 @@
 		color: var(--ps-ink);
 		font-family: var(--sans);
 		font-size: var(--ps-text);
-		line-height: 1.3;
+		line-height: var(--lh-snug);
 		text-align: left;
 		/* Let the panel lines of the preview be crisp, never selectable. */
 		user-select: none;

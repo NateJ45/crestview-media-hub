@@ -53,16 +53,16 @@
 	}
 	.join h2 {
 		font-family: var(--serif);
-		font-weight: 600;
-		font-size: clamp(32px, 3.4vw, 52px);
-		line-height: 1.08;
-		letter-spacing: -0.01em;
+		font-weight: var(--w-semi);
+		font-size: var(--t-display);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-head);
 		text-wrap: balance;
 	}
 	.join-lede {
 		max-width: 32rem;
 		font-size: var(--t-md);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.facts {
@@ -76,12 +76,12 @@
 		border-left: 3px solid var(--sky);
 	}
 	.facts dt {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.facts dd {
-		margin: 2px 0 0;
-		line-height: 1.5;
+		margin: var(--s-h) 0 0;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.join-form {
@@ -91,7 +91,7 @@
 		box-shadow: var(--e-2);
 		min-width: 0;
 	}
-	@media (max-width: 479px) {
+	@media (max-width: 479.98px) {
 		.join-form {
 			padding: var(--s-3);
 		}

@@ -122,17 +122,17 @@
 	.row-h {
 		margin: 0;
 		font-family: var(--sans);
-		font-size: clamp(1.75rem, 3.4vw, 3rem);
-		font-weight: 500;
-		line-height: 1.05;
-		letter-spacing: -0.025em;
+		font-size: var(--pub-statement);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 		color: var(--pub-ink);
 	}
 	.lede {
 		max-width: 36rem;
 		font-size: var(--pub-lede);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 		text-wrap: pretty;
 	}
@@ -146,10 +146,10 @@
 		min-height: var(--tap);
 		padding: 0 var(--s-5);
 		border: 1px solid var(--pub-ink);
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		cursor: pointer;
 		list-style: none;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-ink);
 		transition:
 			background-color var(--dur-2) var(--ease-out),
@@ -183,9 +183,9 @@
 	.mark::after {
 		content: '';
 		position: absolute;
-		inset: 6px 0 auto;
+		inset: var(--s-1h) 0 auto;
 		height: 2px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 		background: var(--pub-ink);
 		transition: background-color var(--dur-2) var(--ease-out);
 	}

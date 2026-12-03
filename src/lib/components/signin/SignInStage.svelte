@@ -54,7 +54,7 @@
 		align-items: center;
 		min-height: calc(100svh - var(--topline-h) - var(--pub-panel-inset));
 		padding-block: var(--pub-section-tight) max(var(--pub-section-tight), var(--dock-clear));
-		border-radius: 24px;
+		border-radius: var(--r-xl);
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 	}
@@ -75,7 +75,7 @@
 	.lede {
 		max-width: 30rem;
 		font-size: var(--pub-lede);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet-on-stage);
 		text-wrap: pretty;
 	}
@@ -87,7 +87,7 @@
 		padding: 0;
 		list-style: none;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-quiet-on-stage);
 	}
 	.dots li {
@@ -99,7 +99,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px currentColor;
+		box-shadow: inset 0 0 0 2px currentColor; /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		transition: background-color var(--dur-2) var(--ease-out);
 	}
 	.dots li[aria-current='step'] {
@@ -118,7 +118,7 @@
 		padding-top: var(--pub-stack-2);
 		border-top: 1px solid color-mix(in srgb, var(--pub-on-stage) 18%, transparent);
 		color: var(--pub-quiet-on-stage);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 	.after :global(a) {
 		color: var(--pub-on-stage);
@@ -136,8 +136,8 @@
 		background: var(--badbg);
 		color: var(--badink);
 		font-size: var(--t-sm);
-		font-weight: 600;
-		line-height: 1.4;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-body);
 	}
 	.band :global(.si-note.good) {
 		background: var(--okbg);
@@ -156,7 +156,7 @@
 			flex: 0 0 auto;
 		}
 		.panel {
-			border-radius: 36px;
+			border-radius: var(--r-xl);
 		}
 	}
 	@media (min-width: 1024px) {
