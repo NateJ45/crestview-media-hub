@@ -43,6 +43,7 @@
 		JOB_ICON,
 		JOB_NAMES,
 		KIND_ICON,
+		itemIcon,
 		columnsFromTops,
 		indexFromHash,
 		inspectorJobs,
@@ -758,6 +759,7 @@
 												as="button"
 												color="var(--k-{i.kind})"
 												icon={KIND_ICON[i.kind]}
+												picture={itemIcon(i.title, i.kind)}
 												label={kindLabel(i.kind)}
 												dense={fit.compact}
 												num={i.n}
