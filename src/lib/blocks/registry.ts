@@ -269,6 +269,13 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				t('title', 'Title'),
 				long('text', 'Words'),
 				t('meta', 'When, or how much it asks'),
+				later({
+					name: 'points',
+					label: 'What happens (stack style, up to 4 short lines)',
+					kind: 'lines',
+					max: 4
+				}),
+				later(sel('screen', 'Drawn phone over the picture (stack style)', HUB_SCREENS, true)),
 				t('icon', 'Icon'),
 				{ name: 'tags', label: 'Who (the first sets the colour)', kind: 'lines', options: CREWS },
 				photo('photo', 'Picture'),
@@ -458,12 +465,38 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			sel('variant', 'Style', ['stage', 'cards'], true),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
-			items('steps', 'Steps (up to 3)', fact, 3),
+			items(
+				'steps',
+				'Steps (up to 3)',
+				[
+					...fact,
+					later({
+						name: 'points',
+						label: 'What you get (cards style, up to 3 short lines)',
+						kind: 'lines',
+						max: 3
+					})
+				],
+				3
+			),
 			items(
 				'screens',
 				'Screens (up to 4)',
 				[sel('screen', 'Which screen', HUB_SCREENS), t('caption', 'Caption')],
 				4
+			),
+			later(t('tourTitle', 'Heading over "Inside the app" (cards style)')),
+			later(
+				items(
+					'tour',
+					'Inside the app (cards style, up to 6)',
+					[
+						sel('screen', 'Which screen', HUB_SCREENS),
+						t('title', 'Name'),
+						long('text', 'What it does')
+					],
+					6
+				)
 			),
 			t('note', 'Small note below'),
 			later(

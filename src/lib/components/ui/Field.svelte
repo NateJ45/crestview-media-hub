@@ -5,7 +5,8 @@
 	//   select:   <Field type="select" options={[{ value: 'a', label: 'A' }]} bind:value />
 	//   textarea: <Field type="textarea" rows={5} bind:value />
 	//   limit:    <Field max={400} ... /> (or maxlength) shows a calm "142 of 400" counter under the
-	//     control; it warns (never red) from 90% and only reads aloud from there.
+	//     control; it warns (never red) from 90% and only reads aloud from there. A search box
+	//     never shows one: its maxlength is a guard, not a writing limit.
 	//   checkbox: <Field type="checkbox" bind:checked label="Send me a reminder" />
 	//     posts "on" when ticked, or its own `value` when you give one (needed for several
 	//     boxes sharing a name). It is a whole-row target: label, then the hint under it.
@@ -74,7 +75,7 @@
 	const countable = $derived(
 		type === undefined ||
 			type === 'textarea' ||
-			['text', 'email', 'url', 'tel', 'search', 'password'].includes(type as string)
+			['text', 'email', 'url', 'tel', 'password'].includes(type as string)
 	);
 	const limit = $derived.by(() => {
 		if (!countable || children) return 0;

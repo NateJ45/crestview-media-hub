@@ -42,8 +42,8 @@ const links = {
 
 function expectSafe(p: EmailPreview) {
 	expect(p.html).not.toMatch(/<script/i);
-	expect(p.html).toContain('<meta name="color-scheme" content="light dark">');
-	expect(p.html).toContain('<meta name="supported-color-schemes" content="light dark">');
+	expect(p.html).toContain('<meta name="color-scheme" content="light">');
+	expect(p.html).toContain('<meta name="supported-color-schemes" content="light">');
 	for (const s of [p.subject, p.preheader, p.html, p.text]) expect(s).not.toContain('—');
 }
 

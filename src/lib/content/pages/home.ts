@@ -100,9 +100,33 @@ export function homePage(): PageMeta {
 				title: 'You will never be guessing.',
 				lede: 'There is a path for every job, and the team has its own app that walks you through it.',
 				steps: [
-					{ title: 'Watch', text: 'A short lesson at home, whenever suits you.' },
-					{ title: 'Shadow', text: 'A few Sundays beside someone who knows the job.' },
-					{ title: 'Run it', text: 'Your turn, with the checklist beside you.' }
+					{
+						title: 'Watch',
+						text: 'A short lesson at home, whenever suits you.',
+						points: [
+							'Lessons of a few minutes, one idea each',
+							'A quick question to check it stuck',
+							'Practice on a drawn copy of the desk'
+						]
+					},
+					{
+						title: 'Shadow',
+						text: 'A few Sundays beside someone who knows the job.',
+						points: [
+							'Your path shows what comes next',
+							'A coordinator signs off each Sunday step',
+							'No rush: shadow until you feel ready'
+						]
+					},
+					{
+						title: 'Run it',
+						text: 'Your turn, with the checklist beside you.',
+						points: [
+							'Your job, your time and who is beside you',
+							'A checklist you tick as you go',
+							'Quick help on your phone if something goes wrong'
+						]
+					}
 				],
 				screens: [
 					{ screen: 'path', caption: 'Your path lights up as you go.' },
@@ -114,6 +138,39 @@ export function homePage(): PageMeta {
 					{
 						screen: 'thisSunday',
 						caption: 'On the day: your job, your time and your checklist.'
+					}
+				],
+				tourTitle: 'Inside the app',
+				tour: [
+					{
+						screen: 'sundays',
+						title: 'Your Sundays',
+						text: "Every Sunday you are on, in one list. Tap I'll be there so the coordinators know."
+					},
+					{
+						screen: 'cover',
+						title: "Can't make it?",
+						text: 'Say so in the app. It shows who could cover, and a coordinator asks them for you.'
+					},
+					{
+						screen: 'live',
+						title: 'Live Sunday',
+						text: 'During the service the order runs on every phone in the booth, so you always know what comes next.'
+					},
+					{
+						screen: 'help',
+						title: "Something's wrong",
+						text: 'Quick cards for the usual problems, step by step, and who to grab if it is still stuck.'
+					},
+					{
+						screen: 'practice',
+						title: 'Practice',
+						text: 'Short drills on a drawn copy of the desk. Find the right control before you touch the real one.'
+					},
+					{
+						screen: 'badges',
+						title: 'Levels and badges',
+						text: 'Badges for what you have learned. You only ever see your own, and nobody is ranked.'
 					}
 				],
 				note: "What you see here is the team's own hub, shown with made-up names."
@@ -128,17 +185,35 @@ export function homePage(): PageMeta {
 					step({
 						title: 'Before',
 						text: 'Send the form. A coordinator replies, and you pick a Sunday that suits you.',
+						points: [
+							'A coordinator writes back to you',
+							'You choose the Sunday and the job to watch',
+							'You get a short welcome: when to arrive and who meets you'
+						],
+						screen: 'welcome',
 						photo: mediaRef(photos.visitor)
 					}),
 					step({
 						title: 'On the day',
 						text: 'Sit beside the person doing the job. Watch, ask anything, and try one small thing.',
+						points: [
+							'Someone meets you and shows you the booth',
+							'You see their checklist on their phone as they work',
+							'Nobody hands you the desk on day one'
+						],
+						screen: 'thisSunday',
 						time: '{streamTimes}',
 						photo: mediaRef(photos.hero)
 					}),
 					step({
 						title: 'After',
 						text: 'No pressure. If you liked it, you get your own sign-in and your path.',
+						points: [
+							'Not for you? That is fine, nobody chases you',
+							'If you want more, your path starts with short lessons',
+							'Shadow again whenever it suits you'
+						],
+						screen: 'path',
 						photo: mediaRef(photos.christmasEve)
 					})
 				],

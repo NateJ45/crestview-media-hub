@@ -1,7 +1,7 @@
 // Previews of three FUTURE "slim" emails (nothing is sent: /admin/emails only shows them).
 // Pure builders: data in, { subject, preheader, html, text } out. The HTML is email-client
-// safe: table layout, inline styles, no scripts, no external CSS; a small dark-mode block
-// that the inline light version does not depend on.
+// safe: table layout, inline styles, no scripts, light only (the shared look, see the shell
+// section below).
 import type { MyJob } from './team-sundays.js';
 import { withAmPm } from '#lib/team.js';
 import {
@@ -90,8 +90,27 @@ function timesLine(row: PreviewRow): string {
 }
 
 // ---------- the HTML shell ----------
+// The look every Crestview email shares (2026-12-03): one white card with rounded corners on a
+// soft page, the logo and "Media Team" at the top, the church's details under the card. It is the
+// same look as the rota script's em_shell_ (AV Rota/weekly_email.gs), so emails from the hub and
+// the Sheet match. Light only: the logo is made for white and a forced dark card would hide it.
 
 const FONT = "Figtree, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+const SERIF = "Merriweather, Georgia, 'Times New Roman', serif";
+const FONTS_URL =
+	'https://fonts.googleapis.com/css2?family=Figtree:wght@400;700;800&family=Merriweather:wght@400;700&display=swap';
+const LOGO_URL =
+	'https://crestviewchurch.com/wp-content/uploads/2025/04/CPC_Logo_WHITE_233x54-3.png';
+const ADDRESS = '9463 Cincinnati-Columbus Rd., West Chester, OH 45069 &middot; 513-777-6555';
+const C = {
+	page: '#EEF2F5',
+	edge: '#DCE5EB',
+	hair: '#E3EAEF',
+	navy: '#274755',
+	blue: '#1B7EAC',
+	ink: '#1E2A30',
+	ink2: '#4A5A62'
+};
 const NOT_YET = '(the link is filled in when this is sent)';
 
 interface Block {
@@ -101,17 +120,17 @@ interface Block {
 }
 
 const para = (s: string): Block => ({
-	html: `<p class="ink" style="margin:0 0 16px 0;font-size:18px;line-height:28px;color:#1d1a18;">${esc(s)}</p>`,
+	html: `<p style="margin:0 0 14px 0;font-family:${FONT};font-size:16px;line-height:26px;color:${C.ink};">${esc(s)}</p>`,
 	text: s
 });
 
 const heading = (s: string): Block => ({
-	html: `<h1 class="head" style="margin:0 0 16px 0;font-size:26px;line-height:34px;font-weight:700;color:#032868;">${esc(s)}</h1>`,
+	html: `<h1 style="margin:0 0 14px 0;font-family:${SERIF};font-size:24px;line-height:32px;font-weight:700;color:${C.navy};">${esc(s)}</h1>`,
 	text: s.toUpperCase()
 });
 
 const bullets = (items: string[]): Block => ({
-	html: `<ul class="ink" style="margin:0 0 16px 0;padding:0 0 0 24px;font-size:18px;line-height:28px;color:#1d1a18;">${items
+	html: `<ul style="margin:0 0 14px 0;padding:0 0 0 22px;font-family:${FONT};font-size:16px;line-height:26px;color:${C.ink};">${items
 		.map((i) => `<li style="margin:0 0 6px 0;">${esc(i)}</li>`)
 		.join('')}</ul>`,
 	text: items.map((i) => `- ${i}`).join('\n')
@@ -121,14 +140,14 @@ const isReal = (href: string | undefined) => !!href && href !== '#';
 
 function button(label: string, href: string | undefined): Block {
 	return {
-		html: `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px 0;"><tr><td bgcolor="#032868" class="btn" style="background-color:#032868;border-radius:10px;"><a href="${esc(href || '#')}" class="btna" style="display:block;padding:16px 28px;font-family:${FONT};font-size:18px;line-height:24px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">${esc(label)}</a></td></tr></table>`,
+		html: `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 8px 0;"><tr><td bgcolor="${C.blue}" height="48" style="background-color:${C.blue};border:1px solid ${C.blue};border-radius:10px;height:48px;"><a href="${esc(href || '#')}" style="display:inline-block;padding:13px 24px;font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">${esc(label)}</a></td></tr></table>`,
 		text: `${label}: ${isReal(href) ? href : NOT_YET}`
 	};
 }
 
 function quietLink(label: string, href: string | undefined): Block {
 	return {
-		html: `<p style="margin:0 0 16px 0;font-size:16px;line-height:24px;"><a href="${esc(href || '#')}" class="lnk" style="color:#032868;text-decoration:underline;">${esc(label)}</a></p>`,
+		html: `<p style="margin:12px 0 14px 0;font-family:${FONT};font-size:16px;line-height:24px;"><a href="${esc(href || '#')}" style="color:${C.ink2};text-decoration:underline;">${esc(label)}</a></p>`,
 		text: `${label}: ${isReal(href) ? href : NOT_YET}`
 	};
 }
@@ -147,14 +166,14 @@ function newsList(items: { title: string; href: string }[], allHref?: string): B
 	const li = items
 		.map(
 			(n) =>
-				`<li style="margin:0 0 6px 0;"><a href="${esc(n.href)}" class="lnk" style="color:#032868;text-decoration:underline;">${esc(n.title)}</a></li>`
+				`<li style="margin:0 0 6px 0;"><a href="${esc(n.href)}" style="color:${C.blue};text-decoration:underline;">${esc(n.title)}</a></li>`
 		)
 		.join('');
 	const all = allHref
-		? `<p style="margin:0 0 16px 0;font-size:16px;line-height:24px;"><a href="${esc(allHref)}" class="lnk" style="color:#032868;text-decoration:underline;">All team news</a></p>`
+		? `<p style="margin:0 0 14px 0;font-family:${FONT};font-size:16px;line-height:24px;"><a href="${esc(allHref)}" style="color:${C.ink2};text-decoration:underline;">All team news</a></p>`
 		: '';
 	return {
-		html: `<h2 class="head" style="margin:8px 0 8px 0;font-size:20px;line-height:28px;font-weight:700;color:#032868;">Team news</h2><ul class="ink" style="margin:0 0 12px 0;padding:0 0 0 24px;font-size:18px;line-height:28px;color:#1d1a18;">${li}</ul>${all}`,
+		html: `<div style="margin:22px 0 0 0;padding:20px 0 0 0;border-top:1px solid ${C.hair};"><h2 style="margin:0 0 8px 0;font-family:${SERIF};font-size:18px;line-height:26px;font-weight:700;color:${C.navy};">Team news</h2><ul style="margin:0 0 10px 0;padding:0 0 0 22px;font-family:${FONT};font-size:16px;line-height:26px;color:${C.ink};">${li}</ul>${all}</div>`,
 		text: [
 			'TEAM NEWS',
 			...items.map((n) => `- ${n.title}: ${n.href}`),
@@ -170,32 +189,36 @@ function shell(subject: string, preheader: string, blocks: Block[]): EmailPrevie
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="supported-color-schemes" content="light dark">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>${esc(subject)}</title>
+<link href="${FONTS_URL}" rel="stylesheet">
 <style>
-@media (prefers-color-scheme: dark) {
-  .pg { background-color: #020e26 !important; }
-  .card { background-color: #071a3a !important; }
-  .ink { color: #f4f6fa !important; }
-  .head { color: #8ccbf5 !important; }
-  .lnk { color: #8ccbf5 !important; }
-  .btn { background-color: #8ccbf5 !important; }
-  .btna { color: #020e26 !important; }
-  .foot { color: #a9bad3 !important; }
+@media (max-width: 620px) {
+  .em-pad { padding: 26px 20px 30px !important; }
+  .em-head { padding: 18px 20px !important; }
 }
 </style>
 </head>
-<body class="pg" bgcolor="#f7f6f3" style="margin:0;padding:0;background-color:#f7f6f3;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f7f6f3;font-size:1px;line-height:1px;">${esc(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f7f6f3" class="pg" style="background-color:#f7f6f3;">
-<tr><td align="center" style="padding:16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;font-family:${FONT};">
-<tr><td bgcolor="#032868" style="background-color:#032868;padding:18px 24px;border-radius:12px 12px 0 0;font-family:${FONT};font-size:18px;line-height:24px;font-weight:700;color:#ffffff;">${esc(CHURCH_NAME)}</td></tr>
-<tr><td bgcolor="#ffffff" class="card" style="background-color:#ffffff;padding:28px 24px 12px 24px;font-family:${FONT};border-radius:0 0 12px 12px;">
+<body bgcolor="${C.page}" style="margin:0;padding:0;background-color:${C.page};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.page};font-size:1px;line-height:1px;">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.page}" style="background-color:${C.page};">
+<tr><td align="center" style="padding:28px 12px 36px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;">
+<tr><td bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid ${C.edge};border-radius:16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td class="em-head" style="padding:22px 36px;border-bottom:1px solid ${C.hair};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td valign="middle"><img src="${LOGO_URL}" alt="${esc(CHURCH_NAME)}" width="150" style="display:block;border:0;width:150px;height:auto;"></td>
+<td valign="middle" align="right" style="font-family:${FONT};font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:${C.ink2};">Media Team</td>
+</tr></table>
+</td></tr>
+<tr><td class="em-pad" style="padding:32px 36px 36px 36px;font-family:${FONT};font-size:16px;line-height:26px;color:${C.ink};">
 ${body}
 </td></tr>
-<tr><td class="foot" style="padding:16px 24px;font-family:${FONT};font-size:14px;line-height:22px;color:#57514c;">${esc(FOOTER)}</td></tr>
+</table>
+</td></tr>
+<tr><td align="center" style="padding:22px 24px 0 24px;font-family:${FONT};font-size:13px;line-height:20px;color:${C.ink2};"><b style="color:${C.navy};">${esc(CHURCH_NAME)}</b><br>${ADDRESS}<br>${esc(FOOTER)}</td></tr>
 </table>
 </td></tr>
 </table>

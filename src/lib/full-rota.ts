@@ -39,10 +39,26 @@ export interface RotaMonth {
 	days: RotaDay[];
 }
 
+/** One thing a person does on a day: a job (tone = the job's colour key), standby or learning. */
+export interface RotaPart {
+	tone: string;
+	job: string;
+	/** 'Traditional', 'Contemporary', or '' for a whole-day job, standby or learning. */
+	service: string;
+}
+
 export interface RotaPerson {
 	name: string;
 	mine: boolean;
-	days: { id: string; date: string; special: boolean; note: string; jobs: string[] }[];
+	days: {
+		id: string;
+		date: string;
+		special: boolean;
+		note: string;
+		/** The same in words ("Traditional Sound", "Standby"). */
+		jobs: string[];
+		parts: RotaPart[];
+	}[];
 }
 
 export interface FullRota {
@@ -98,7 +114,7 @@ export function fullRota(
 		else months.push({ key, days: [d] });
 	}
 	const people = new Map<string, RotaPerson>();
-	const add = (name: string, d: RotaDay, what: string) => {
+	const add = (name: string, d: RotaDay, what: string, part: RotaPart) => {
 		if (!isName(name)) return;
 		let p = people.get(name);
 		if (!p) {
@@ -107,18 +123,20 @@ export function fullRota(
 		}
 		let day = p.days.find((x) => x.id === d.id);
 		if (!day) {
-			day = { id: d.id, date: d.date, special: d.special, note: d.note, jobs: [] };
+			day = { id: d.id, date: d.date, special: d.special, note: d.note, jobs: [], parts: [] };
 			p.days.push(day);
 		}
 		day.jobs.push(what);
+		day.parts.push(part);
 	};
 	for (const d of days) {
 		for (const j of d.jobs) {
 			const where = j.service === 'Both services' ? '' : `${j.service} `;
-			add(j.name, d, `${where}${j.job}`);
+			const service = j.service === 'Both services' ? '' : j.service;
+			add(j.name, d, `${where}${j.job}`, { tone: j.tone, job: j.job, service });
 		}
-		add(d.standby, d, 'Standby');
-		add(d.learning, d, 'Learning');
+		add(d.standby, d, 'Standby', { tone: 'standby', job: 'Standby', service: '' });
+		add(d.learning, d, 'Learning', { tone: 'learning', job: 'Learning', service: '' });
 	}
 	// The viewer first, then by name.
 	const list = [...people.values()].sort((a, b) =>

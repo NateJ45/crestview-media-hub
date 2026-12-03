@@ -8,7 +8,10 @@
 	// dims and fades (`panelPose`, one rAF-coalesced scroll handler, transform and opacity
 	// only). Below 1024px they are plain stacked cards that grow a little as they arrive. With no
 	// script or with reduced motion: plain stacked cards, nothing moves. The band rounds its
-	// bottom corners as it leaves into the pictures.
+	// bottom corners as it leaves into the pictures. More detail (2026-12-03): a step may list up
+	// to four "what happens" lines (`points`, a tick beside each) and name a drawn hub screen
+	// (`screen`), which rises out of the picture's lower corner in the generic phone, placeholder
+	// data only, like the path band's cards.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import '../../public/round-edge.css';
@@ -17,6 +20,9 @@
 	import { fillTokens } from '#lib/blocks/tokens.js';
 	import type { StepsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import DeviceFrame from '#lib/components/public/DeviceFrame.svelte';
+	import PreviewScreen from '#lib/components/public/preview/PreviewScreen.svelte';
+	import { previewFixture } from '#lib/content/preview-fixture.js';
 	import { thisSunday as fallbackSunday } from '#lib/content/hub.js';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 
@@ -32,6 +38,8 @@
 			text: it.text,
 			num: String(i + 1).padStart(2, '0'),
 			time: it.time ? fillTokens(it.time, { streamTimes }) : '',
+			points: it.points ?? [],
+			screen: it.screen || null,
 			photo: resolvePhoto(it.photo, page.data.libraryPhotos)
 		}))
 	);
@@ -119,11 +127,27 @@
 						{:else}
 							<span class="big" aria-hidden="true">{s.num}</span>
 						{/if}
+						{#if s.screen}
+							<div class="phone">
+								<DeviceFrame label={previewFixture.describe[s.screen]}>
+									<PreviewScreen kind={s.screen} />
+								</DeviceFrame>
+							</div>
+						{/if}
 					</div>
 					<div class="words">
 						<p class="num" aria-hidden="true">{s.num}</p>
 						<h3>{s.title}</h3>
 						<p class="text">{s.text}</p>
+						{#if s.points.length}
+							<ul class="points">
+								{#each s.points as point (point)}
+									<li>
+										<span class="tick"><Icon name="check" size={14} stroke={2.5} /></span>{point}
+									</li>
+								{/each}
+							</ul>
+						{/if}
 						{#if s.time}
 							<span class="pill"><Icon name="clock" size={16} />{s.time}</span>
 						{/if}
@@ -202,6 +226,54 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+	/* The phone rises out of the picture's lower right corner: only its top shows. */
+	.media:has(.phone)::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to top left,
+			color-mix(in srgb, var(--pub-stage) 55%, transparent),
+			transparent 60%
+		);
+		pointer-events: none;
+	}
+	.phone {
+		--frame-w: 100%;
+		position: absolute;
+		z-index: 1;
+		right: 6%;
+		top: 22%;
+		width: clamp(120px, 34%, 230px);
+	}
+	.points {
+		display: grid;
+		width: 100%;
+		max-width: 32em;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--pub-rule);
+	}
+	.points li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: start;
+		gap: var(--s-3);
+		padding-block: var(--s-3);
+		line-height: 1.45;
+		border-bottom: 1px solid var(--pub-rule);
+	}
+	.tick {
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		margin-top: -1px;
+		border-radius: 50%;
+		background: var(--pub-tint);
+		color: var(--pub-ink);
 	}
 	.big {
 		position: absolute;

@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The lead of My Sundays: the next shift as one card. When, arrive by, the job (a link to what
 	// it involves), the answer ("I'll be there" or "Change answer", and "I can't make it", in
-	// the same two-button row in every state), how ready you are (checklist) and what is waiting
-	// for you (cover asks), who is beside you, the week's note and the ways into the day. The
+	// the same two-button row in every state), what is waiting for you (cover asks), who is
+	// beside you, the week's note and the ways into the day (tiles; the checklist count is in its
+	// tile). Layers so nothing blends into the wash: DESIGN.md "/my" next-shift card. The
 	// ways are there all week and after today's services end, when they point at the next Sunday.
 	// The answer is shared with the rows of "Your next Sundays" (`Answers`).
 	import { tick } from 'svelte';
@@ -14,7 +15,6 @@
 		Button,
 		Card,
 		JobCell,
-		ProgressBar,
 		StatusLamp,
 		StatusMark
 	} from '#lib/components/ui/index.js';
@@ -74,10 +74,10 @@
 
 	const checklistHref = $derived(`/my/checklist?id=${encodeURIComponent(next.id)}`);
 	const yes = $derived(answers.isYes(next.id, next.confirmed));
-	const pct = $derived(
-		ready && ready.checklistSteps > 0
-			? Math.round((ready.checklistDone / ready.checklistSteps) * 100)
-			: null
+	// The checklist count lives in its tile ("3 of 11 done"), with the week's meter from Thursday:
+	// no percent bar here as well (it was three checklist readouts in one card).
+	const whenWords = $derived(
+		daysTo !== null && daysTo > 1 ? `In ${daysTo} days` : daysTo === 0 ? 'Today' : 'Tomorrow'
 	);
 	const jobLine = (j: MyJob) =>
 		`${j.service}${j.time ? ` ${nbTime(j.time)}` : ''}${j.also ? ` and ${nbTime(j.also)}` : ''}, ${j.room}`;
@@ -122,9 +122,7 @@
 		<div class="head">
 			<h2 class="date">{longDate(next.date)}</h2>
 			<p class="when">
-				{#if daysTo !== null && daysTo > 1}In {daysTo} days{:else}{daysTo === 0
-						? 'Today'
-						: 'Tomorrow'}{/if}
+				<span class="chip">{whenWords}</span>
 				<!-- No arrival time on a special service: its note shares the line under the date. -->
 				{#if !arrive && next.note}<span class="note">{next.note}</span>{/if}
 			</p>
@@ -136,9 +134,10 @@
 			</p>
 		{/if}
 
-		<dl class="facts" data-tour="ticket-when">
+		<!-- The pass: when and what, on a solid panel so it reads apart from the card's wash. -->
+		<dl class="facts" class:solo={!arrive} data-tour="ticket-when">
 			{#if arrive}
-				<div class="fact">
+				<div class="fact arrive">
 					<dt>Arrive by</dt>
 					<dd class="big">{arrive}</dd>
 				</div>
@@ -148,14 +147,16 @@
 				<dd>
 					<ul class="jobs">
 						{#each next.jobs as j (j.slot)}
-							<li style:--jb="var(--{j.tone}bg)">
+							<li style:--jb="var(--{j.tone}bg)" style:--jc="var(--{j.tone})">
 								<a class="job" href="/my/learn/paths?job={j.tone}">
-									<JobCell job={j.tone} name={j.role} />
-									<span class="sub">{jobLine(j)}</span>
+									<span class="job-text">
+										<JobCell job={j.tone} name={j.role} />
+										<span class="sub">{jobLine(j)}</span>
+									</span>
 									<span class="more">
 										<span class="more-words">What this job involves</span><Icon
 											name="chevron"
-											size={16}
+											size={18}
 										/>
 									</span>
 								</a>
@@ -215,26 +216,12 @@
 		<HereButton {here} />
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
-		{#if pct !== null || waiting > 0}
-			<div class="ready">
-				{#if ready && pct !== null}
-					<div class="ready-bar">
-						<ProgressBar
-							label="Checklist, {pct}% ready"
-							value={ready.checklistDone}
-							max={ready.checklistSteps}
-							unit="steps"
-						/>
-					</div>
-				{/if}
-				{#if waiting > 0}
-					<a class="waiting" href="#requests">
-						<Icon name="bell" size={18} />
-						{waiting === 1 ? '1 cover request is' : `${waiting} cover requests are`} waiting for you
-						<Icon name="chevron" size={16} />
-					</a>
-				{/if}
-			</div>
+		{#if waiting > 0}
+			<a class="waiting" href="#requests">
+				<Icon name="bell" size={18} />
+				{waiting === 1 ? '1 cover request is' : `${waiting} cover requests are`} waiting for you
+				<Icon name="chevron" size={16} />
+			</a>
 		{/if}
 
 		{#if beside.length}
@@ -253,9 +240,13 @@
 				</dd>
 			</dl>
 		{/if}
-		<WeekNote {phase} jobs={next.jobs} {orderIn} {ready} {checklistHref} />
-		{#if arrive && next.note}<p class="sub">{next.note}</p>{/if}
-		{#if next.learning}<p class="sub">Someone is learning alongside you this week.</p>{/if}
+		<WeekNote {phase} jobs={next.jobs} {orderIn} {ready} {arrive} />
+		{#if (arrive && next.note) || next.learning}
+			<div class="notes">
+				{#if arrive && next.note}<p class="sub">{next.note}</p>{/if}
+				{#if next.learning}<p class="sub">Someone is learning alongside you this week.</p>{/if}
+			</div>
+		{/if}
 		<TicketLinks
 			swap={next.jobs.length ? `/my/swap?id=${encodeURIComponent(next.id)}` : ''}
 			checklist={{
@@ -268,7 +259,10 @@
 </Card>
 
 <style>
+	/* The card lays out by its own width (it sits in a 7-of-12 column on a wide screen), not
+	   the window's: a container query, so a narrow column gets the phone layout. */
 	.ticket {
+		container: ticket / inline-size;
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-4);
@@ -276,16 +270,42 @@
 	.head {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: var(--s-1) var(--s-4);
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
 	}
 	.date,
 	.big {
 		margin: 0;
 		font-size: var(--t-2xl);
 		font-weight: 700;
+		line-height: 1.15;
 	}
-	.when,
+	.big {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.when {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	/* "In 3 days" as a quiet chip beside the date, not loose grey words. */
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		min-height: 28px;
+		padding: 2px var(--s-3);
+		border-radius: 999px;
+		background: var(--sf);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		color: var(--ink);
+		font-weight: 650;
+		white-space: nowrap;
+	}
 	.sub {
 		margin: 0;
 		color: var(--ink3);
@@ -303,17 +323,21 @@
 	.thanks {
 		color: var(--ink2);
 	}
+	/* The pass: a solid panel on the washed card, arrive by and the job side by side from 720px,
+	   split by a dashed line like a ticket stub. */
 	.facts {
 		display: grid;
-		gap: var(--s-3) var(--s-8);
+		gap: var(--s-4);
 		margin: 0;
-		padding: var(--s-4) 0;
-		border-block: 1px solid var(--ln);
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: inset 0 0 0 1px var(--ln);
 	}
 	.fact dt {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-		font-weight: 500;
+		font-weight: 600;
 	}
 	.fact dd {
 		margin: var(--s-1) 0 0;
@@ -326,19 +350,33 @@
 		display: grid;
 		gap: var(--s-2);
 	}
-	/* The job is a link: what the job involves, a tap away (44px tall at least). */
+	/* The job is a link: what the job involves, a tap away. It reads as a control: its own
+	   border, the job colour, and a chevron in a round button. */
 	.job {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 56px;
+		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+		border-radius: var(--r-sm);
+		background: var(--jb);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jc) 30%, transparent);
+		color: inherit;
+		text-decoration: none;
+		transition:
+			box-shadow var(--dur-1) var(--press),
+			transform var(--dur-1) var(--press);
+	}
+	.job:active {
+		transform: scale(0.99);
+	}
+	.job-text {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-1) var(--s-3);
-		min-height: var(--tap);
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-sm);
-		background: var(--jb);
-		color: inherit;
-		text-decoration: none;
-		transition: box-shadow var(--dur-1) var(--press);
+		gap: 2px var(--s-3);
+		flex: 1 1 auto;
+		min-width: 0;
 	}
 	/* The job's words sit beside its name, not a fixed 10em away. */
 	.job :global(.jc) {
@@ -347,25 +385,42 @@
 	.job :global(.nm) {
 		overflow-wrap: normal;
 	}
-	.job:hover {
-		box-shadow: inset 0 0 0 2px var(--ln2);
+	.job-text .sub {
+		color: var(--ink2);
+		min-width: 0;
+	}
+	.more {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		flex: none;
+		color: var(--acc);
+		font-size: var(--t-sm);
+		font-weight: 650;
+	}
+	.more :global(svg) {
+		box-sizing: content-box;
+		padding: 6px;
+		border-radius: 999px;
+		background: var(--sf);
+		box-shadow: inset 0 0 0 1px var(--ln2);
+		transition: transform var(--dur-1) var(--press);
+	}
+	@media (hover: hover) {
+		.job:hover {
+			box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--jc) 60%, transparent);
+		}
+		.job:hover .more :global(svg) {
+			transform: translateX(2px);
+		}
 	}
 	.job:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
-	.more {
-		display: inline-flex;
-		align-items: center;
-		gap: 2px;
-		margin-inline-start: auto;
-		color: var(--acc);
-		font-size: var(--t-sm);
-		font-weight: 650;
-	}
 	.say {
 		display: grid;
-		gap: var(--s-2);
+		gap: var(--s-3);
 	}
 	.said {
 		margin: 0;
@@ -385,11 +440,8 @@
 		color: var(--bad);
 		font-weight: 600;
 	}
-	.ready {
-		display: grid;
-		gap: var(--s-3);
-	}
 	.waiting {
+		align-self: start;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
@@ -400,6 +452,10 @@
 	}
 	.waiting:hover {
 		text-decoration: underline;
+	}
+	.notes {
+		display: grid;
+		gap: var(--s-1);
 	}
 	.people li {
 		display: flex;
@@ -412,32 +468,35 @@
 		align-items: center;
 		min-height: var(--tap);
 	}
-	@media (min-width: 720px) {
+	@container ticket (min-width: 600px) {
 		.facts {
-			grid-template-columns: auto 1fr;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: start;
+			gap: var(--s-5);
 		}
-		/* No arrival time: the job strip is the whole row, not the first two thirds. */
-		.facts:not(:has(.big)) {
+		.arrive {
+			align-self: stretch;
+			padding-inline-end: var(--s-5);
+			border-inline-end: 2px dashed var(--ln2);
+		}
+		/* No arrival time: the job strip is the whole row. */
+		.facts.solo {
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 	.note::before {
-		content: ' · ';
-		white-space: pre;
+		content: '·';
+		margin-inline-end: var(--s-2);
 	}
-	/* Phone: date, job, the answer and four links in about 330px (the checklist percent is the
-	   count in its link). The job is one 56px line; its words ("What this job involves") stay
-	   for screen readers and show from 720px. */
-	@media (max-width: 719.98px) {
-		.ticket {
-			gap: var(--s-3);
-		}
+	/* Phone or a narrow column: date, job, the answer and the ways in about the first screen. The
+	   job's words ("What this job involves") stay for screen readers and show from 600px of card. */
+	@container ticket (max-width: 599.98px) {
 		.date {
 			font-size: var(--t-xl);
 		}
 		.facts {
-			padding: 0;
-			border: 0;
+			padding: var(--s-3);
+			gap: var(--s-3);
 		}
 		.job-dt,
 		.more-words {
@@ -452,35 +511,19 @@
 			margin: 0;
 		}
 		/* "Arrive by 7:00 pm" on one line. */
-		.fact:has(.big) {
+		.arrive {
 			display: flex;
 			align-items: baseline;
-			gap: var(--s-3);
+			flex-wrap: wrap;
+			gap: 0 var(--s-3);
+			padding-block-end: var(--s-3);
+			border-block-end: 2px dashed var(--ln2);
 		}
 		.big {
 			font-size: var(--t-xl);
 		}
-		.jobs {
-			grid-template-columns: minmax(0, 1fr);
-		}
 		.job {
-			flex-wrap: wrap;
-			min-height: 56px;
-			padding-block: var(--s-2);
-			padding-inline: var(--s-3);
-			gap: var(--s-3);
-		}
-		.job :global(.jc) {
-			inline-size: auto;
-		}
-		.job .sub {
-			/* Never cut: the words wrap under the job name when the row is narrow. */
-			min-width: 0;
-			flex: 1 1 8rem;
-		}
-		.ready-bar,
-		.ready:has(> .ready-bar:only-child) {
-			display: none;
+			padding-inline-start: var(--s-3);
 		}
 	}
 </style>

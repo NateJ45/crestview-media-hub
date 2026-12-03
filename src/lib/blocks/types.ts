@@ -61,6 +61,10 @@ export type StepItem = {
 	link: Link | null;
 	/** day variant: the time of day, e.g. "9:15" (tokens such as {streamTimes} allowed). */
 	time?: string;
+	/** stack variant: up to 4 short "what happens" lines under the words. */
+	points?: string[];
+	/** stack variant: a drawn hub screen rising out of the picture. */
+	screen?: HubScreen;
 };
 
 export type NewsItem = {
@@ -339,13 +343,30 @@ export type StatementBlock = Base & {
 	photos?: StillItem[];
 };
 
-export const HUB_SCREENS = ['path', 'lesson', 'badges', 'thisSunday'] as const;
+export const HUB_SCREENS = [
+	'path',
+	'lesson',
+	'badges',
+	'thisSunday',
+	'sundays',
+	'cover',
+	'live',
+	'help',
+	'practice',
+	'welcome'
+] as const;
 export type HubScreen = (typeof HUB_SCREENS)[number];
 
 /** One drawn screen of the hub, with its caption. */
 export type HubPreviewScreen = { screen: HubScreen; caption: string };
 
-/** A look inside the signed-in hub: up to 3 steps and up to 4 drawn screens. */
+/** One step of the hub glimpse, with up to three short "what you get" lines (cards style). */
+export type HubStep = Fact & { points?: string[] };
+
+/** One stop of the cards style's "Inside the app" explorer: a drawn screen and what it does. */
+export type HubTourItem = { screen: HubScreen; title: string; text: string };
+
+/** A look inside the signed-in hub: up to 3 steps, up to 4 drawn screens and (cards style) up to 6 explorer stops. */
 export type HubPreviewBlock = Base & {
 	type: 'hubPreview';
 	/** stage: the sticky phone driven by a list (missing = stage); cards: three cards, a photo and a hub screen in each. */
@@ -354,8 +375,12 @@ export type HubPreviewBlock = Base & {
 	photos?: StillItem[];
 	title: string;
 	lede: string;
-	steps: Fact[];
+	steps: HubStep[];
 	screens: HubPreviewScreen[];
+	/** cards: the heading over the explorer. */
+	tourTitle?: string;
+	/** cards: the "Inside the app" explorer, up to 6 stops; empty or missing = no explorer. */
+	tour?: HubTourItem[];
 	note: string;
 };
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inlinePlain, parseInline } from './inline';
 import { isMediaRef, mediaRef, resolvePhoto } from './photos';
 import { BLOCKS, BLOCK_TYPES } from './registry';
+import { HUB_SCREENS } from './types';
 import { fillPageTokens, fillTokens } from './tokens';
 import { validatePageMeta } from './validate';
 import { photos } from '#lib/content/photos.js';
@@ -300,6 +301,33 @@ describe('public redesign, second schema stage', () => {
 		expect(ok({ ...statement, photos: [{ photo: '/x.jpg' }] })).toBe(false);
 	});
 
+	it('accepts stack steps with what-happens lines and a drawn screen', () => {
+		const item = {
+			title: 'Before',
+			text: 'Send the form.',
+			meta: '',
+			icon: '',
+			tags: [],
+			photo: null,
+			link: null
+		};
+		const stack = {
+			id: 'sunday',
+			type: 'steps',
+			variant: 'stack',
+			items: [{ ...item, points: ['One', 'Two'], screen: 'welcome' }],
+			asideTitle: '',
+			asideText: '',
+			endText: '',
+			note: '',
+			ask: ''
+		};
+		expect(ok(stack)).toBe(true);
+		expect(ok({ ...stack, items: [item] })).toBe(true);
+		expect(ok({ ...stack, items: [{ ...item, points: ['1', '2', '3', '4', '5'] }] })).toBe(false);
+		expect(ok({ ...stack, items: [{ ...item, screen: 'inbox' }] })).toBe(false);
+	});
+
 	it('accepts the hub preview and rejects bad fields', () => {
 		const hub = {
 			id: 'hp',
@@ -314,8 +342,23 @@ describe('public redesign, second schema stage', () => {
 			note: 'Drawn, not real.'
 		};
 		expect(ok(hub)).toBe(true);
-		for (const screen of ['path', 'lesson', 'badges', 'thisSunday'])
+		for (const screen of HUB_SCREENS)
 			expect(ok({ ...hub, screens: [{ screen, caption: '' }] }), screen).toBe(true);
+		// Cards style: "what you get" lines per step and the Inside the app explorer.
+		const stop = { screen: 'live', title: 'Live', text: 'The order on your phone.' };
+		const rich = {
+			...hub,
+			steps: [{ title: 'Watch', text: 'A lesson.', points: ['One', 'Two', 'Three'] }],
+			tourTitle: 'Inside the app',
+			tour: [stop]
+		};
+		expect(ok(rich)).toBe(true);
+		expect(ok({ ...rich, steps: [{ ...rich.steps[0], points: ['1', '2', '3', '4'] }] })).toBe(
+			false
+		);
+		expect(ok({ ...rich, tour: Array.from({ length: 7 }, () => stop) })).toBe(false);
+		expect(ok({ ...rich, tour: [{ ...stop, screen: 'inbox' }] })).toBe(false);
+		expect(ok({ ...rich, tour: [{ ...stop, text: 3 }] })).toBe(false);
 		expect(ok({ ...hub, screens: [{ screen: 'inbox', caption: '' }] })).toBe(false);
 		const five = Array.from({ length: 5 }, () => ({ screen: 'path', caption: '' }));
 		expect(ok({ ...hub, screens: five })).toBe(false);
