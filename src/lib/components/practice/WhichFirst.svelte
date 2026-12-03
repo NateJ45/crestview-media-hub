@@ -126,7 +126,7 @@
 		display: flex;
 		gap: var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.count {
 		font-size: var(--t-sm);
@@ -186,26 +186,26 @@
 		height: 1.75rem;
 		border-radius: 50%;
 		background: var(--sf2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-sm);
 	}
 	.o {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.mark {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.said {
 		color: var(--warn);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	a {
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.row {
 		display: flex;

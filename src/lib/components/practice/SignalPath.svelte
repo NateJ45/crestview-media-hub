@@ -207,7 +207,8 @@
 	}
 	li.dragging {
 		border-color: var(--acc);
-		box-shadow: 0 6px 16px rgba(2, 16, 40, 0.18);
+		--own-shadow: 0 6px 16px rgba(2, 16, 40, 0.18);
+		box-shadow: var(--own-shadow);
 	}
 	li.ok {
 		border-color: var(--game-sky);
@@ -226,7 +227,7 @@
 		touch-action: none;
 	}
 	.n {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-align: center;
 		font-variant-numeric: tabular-nums;
 		color: var(--ink3);
@@ -243,9 +244,9 @@
 		grid-column: 4;
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--warn);
 		white-space: nowrap;
 	}
@@ -257,7 +258,7 @@
 		display: flex;
 		gap: var(--s-1);
 	}
-	@media (max-width: 480px) {
+	@media (max-width: 479.98px) {
 		li {
 			grid-template-columns: auto 1rem minmax(0, 1fr) auto;
 			column-gap: var(--s-1);
@@ -276,13 +277,13 @@
 	}
 	.said {
 		color: var(--warn);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.good {
 		display: flex;
 		justify-content: center;
 		gap: var(--s-2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.row {
 		display: flex;

@@ -291,7 +291,7 @@
 		margin: 0;
 	}
 	.hook {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		overflow-wrap: anywhere;
 	}
 	.meta {

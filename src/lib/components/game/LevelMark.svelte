@@ -44,6 +44,6 @@
 		font: 800 20px var(--sans);
 	}
 	.num.two {
-		font-size: 17px;
+		font-size: var(--t-base);
 	}
 </style>

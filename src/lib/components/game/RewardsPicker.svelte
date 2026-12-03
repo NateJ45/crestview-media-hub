@@ -122,7 +122,7 @@
 	legend {
 		padding: 0;
 		margin-bottom: var(--s-2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.opts {
 		display: grid;
@@ -138,7 +138,7 @@
 		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		cursor: pointer;
 		transition:
 			background var(--dur-1) var(--ease-out),
@@ -146,7 +146,7 @@
 	}
 	.opt.on {
 		background: var(--accbg);
-		box-shadow: inset 0 0 0 2px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.opt.locked {
 		cursor: not-allowed;
@@ -169,20 +169,20 @@
 		height: 20px;
 		border-radius: var(--r-pill);
 		background: var(--sw);
-		box-shadow: 0 0 0 2px var(--sf);
+		box-shadow: var(--ring-gap);
 	}
 	.w {
 		display: flex;
 		flex-direction: column;
 		font-size: var(--t-sm);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 	}
 	.w small {
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
-		font-weight: 400;
+		gap: var(--s-h);
+		font-weight: var(--w-regular);
 		color: var(--ink2);
 		font-size: var(--t-xs);
 	}
@@ -202,9 +202,9 @@
 		border: 0;
 		border-radius: var(--r-btn);
 		background: var(--acc);
-		color: #fff;
+		color: var(--white);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
 	.save:focus-visible {

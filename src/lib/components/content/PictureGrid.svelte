@@ -142,7 +142,7 @@
 		padding: var(--s-3) var(--s-4) var(--s-4);
 	}
 	.alt {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;

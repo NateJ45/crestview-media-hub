@@ -114,14 +114,14 @@
 	}
 	.prompt {
 		margin: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-md);
 	}
 	.cap {
 		margin: 0 0 var(--s-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.small {
 		margin: 0;
@@ -162,13 +162,13 @@
 	.pos {
 		flex: none;
 		font-variant-numeric: tabular-nums;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		min-width: 1.25em;
 	}
 	.tag {
 		margin-left: auto;
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.why {
 		margin: 0;

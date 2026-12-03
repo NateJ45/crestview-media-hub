@@ -470,6 +470,8 @@
 
 <style>
 	.d3 {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--frame3d-bg: #24272c;
 		display: grid;
 		gap: var(--s-3);
 		min-width: 0;
@@ -495,7 +497,7 @@
 		aspect-ratio: 3 / 2;
 		overflow: hidden;
 		border-radius: var(--r-lg);
-		background: #24272c;
+		background: var(--frame3d-bg);
 		box-shadow: var(--elev-raised);
 	}
 	canvas {
@@ -528,22 +530,20 @@
 		position: absolute;
 		transform: translate(-50%, -50%);
 		border-radius: var(--r-sm);
-		box-shadow:
-			0 0 0 2px #fff,
-			0 0 0 5px var(--acc),
-			0 0 0 100vmax var(--desk-dim);
+		--own-shadow: 0 0 0 2px var(--white), 0 0 0 5px var(--acc), 0 0 0 100vmax var(--desk-dim);
+		box-shadow: var(--own-shadow);
 		pointer-events: none;
 	}
 	.tag {
 		position: absolute;
 		transform: translate(var(--tx, -50%), calc(-100% - 10px));
 		max-width: 70%;
-		padding: 2px 8px;
+		padding: var(--s-h) var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--acc);
 		color: var(--btnink);
 		font-size: var(--t-xs);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -572,7 +572,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 	}
 	.pad button:hover,
@@ -599,7 +599,7 @@
 		display: grid;
 		grid-template-columns: auto 1fr;
 		align-items: center;
-		gap: 2px var(--s-3);
+		gap: var(--s-h) var(--s-3);
 		min-height: 44px;
 		padding: var(--s-2) var(--s-3);
 		border: 1px solid var(--ctl);
@@ -608,7 +608,7 @@
 	}
 	.move-word {
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.move-val {
 		color: var(--ink2);

@@ -23,7 +23,7 @@
 		padding: var(--s-2) var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--sf);
-		box-shadow: 0 0 0 1px var(--ln);
+		box-shadow: var(--elev-flat);
 		color: var(--ink);
 		text-decoration: none;
 		transition: background var(--dur-1) var(--ease-out);
@@ -38,7 +38,7 @@
 	span {
 		display: flex;
 		flex-direction: column;
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 	small {
 		color: var(--ink2);

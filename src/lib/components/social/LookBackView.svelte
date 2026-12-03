@@ -289,7 +289,7 @@
 	}
 	.trend {
 		margin: 0 0 var(--s-3);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.sentence {
 		margin: var(--s-3) 0 var(--s-4);
@@ -297,14 +297,14 @@
 		font-size: var(--t-sm);
 	}
 	.views {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 	}
 	.hints {
 		display: grid;
 		gap: var(--s-2);
 		margin: 0;
-		padding-left: 1.1rem;
+		padding-left: var(--s-5);
 		color: var(--ink2);
 	}
 </style>

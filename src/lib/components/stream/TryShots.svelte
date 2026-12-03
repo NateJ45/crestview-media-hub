@@ -87,7 +87,7 @@
 		display: grid;
 		gap: var(--gutter);
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.shots {
 			grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
 		}
@@ -107,12 +107,12 @@
 	}
 	.what {
 		display: flex;
-		gap: 6px;
-		font-weight: 700;
+		gap: var(--s-1h);
+		font-weight: var(--w-bold);
 	}
 	.what :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-1);
 	}
 	.said {
 		display: grid;
@@ -130,14 +130,14 @@
 	.advice .h {
 		display: flex;
 		align-items: center;
-		gap: 6px;
-		font-weight: 700;
+		gap: var(--s-1h);
+		font-weight: var(--w-bold);
 	}
 	.advice ul {
 		margin: 0;
 		padding-left: 1.2em;
 		display: grid;
-		gap: 4px;
+		gap: var(--s-1);
 	}
 	.msg {
 		display: grid;

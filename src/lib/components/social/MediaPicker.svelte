@@ -107,7 +107,7 @@
 	}
 	.media legend {
 		padding: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.item {
 		display: grid;
@@ -153,7 +153,7 @@
 	}
 	.pick {
 		display: grid;
-		gap: 4px;
+		gap: var(--s-1);
 		width: 100%;
 		min-height: 44px;
 		padding: var(--s-1);

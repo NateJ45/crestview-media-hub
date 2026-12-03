@@ -123,10 +123,10 @@
 		background: var(--sf2);
 	}
 	.lab {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.poster {
 		display: grid;
-		gap: 12px;
+		gap: var(--s-3);
 	}
 </style>

@@ -244,13 +244,13 @@
 	}
 	.recipe {
 		margin: 0;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 	.shots {
 		margin: 0;
-		padding-left: 1.2rem;
+		padding-left: var(--s-5);
 		display: grid;
-		gap: 4px;
+		gap: var(--s-1);
 		color: var(--ink2);
 	}
 	.buttons {

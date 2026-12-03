@@ -150,7 +150,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.tick {
 		flex: none;
@@ -161,7 +161,7 @@
 		border-radius: 50%;
 		background: var(--ok);
 		color: var(--sf);
-		animation: pop 320ms var(--ease-out) both;
+		animation: pop var(--dur-3) var(--ease-out) both;
 	}
 	.locked {
 		padding: var(--card-pad);

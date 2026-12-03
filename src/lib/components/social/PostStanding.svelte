@@ -122,7 +122,7 @@
 	}
 	.state {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		margin: 0 0 var(--s-3);
 	}
 	.need {

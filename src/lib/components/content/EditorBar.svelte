@@ -135,7 +135,7 @@
 	.bar {
 		position: sticky;
 		top: var(--rail-top, 0px);
-		z-index: 7;
+		z-index: var(--z-sticky);
 		padding: var(--s-2) var(--bar-pad, var(--gutter)) 0;
 		background: var(--sf);
 		border-bottom: 1px solid var(--ln);
@@ -188,7 +188,7 @@
 		transform: none;
 	}
 	.slot[data-off] :global(.secondary) {
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 	}
 	.slot[data-off] :global(.btn:hover) {
 		background: var(--sf);
@@ -206,7 +206,7 @@
 		min-height: calc(var(--t-sm) * 1.4 + var(--s-2) * 2);
 		padding: var(--s-1) 0 var(--s-2);
 		font-size: var(--t-sm);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	/* Beside the buttons it explains, not under the badge. */
@@ -215,7 +215,7 @@
 			text-align: right;
 		}
 	}
-	@media (max-width: 639px) {
+	@media (max-width: 639.98px) {
 		.left {
 			flex: 1 1 0;
 		}

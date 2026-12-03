@@ -121,7 +121,7 @@
 	.n {
 		grid-column: 1;
 		grid-row: 2;
-		padding-left: calc(5px + var(--s-3));
+		padding-left: calc(var(--s-1h) + var(--s-3));
 		font-size: var(--t-sm);
 		color: var(--ink2);
 		font-variant-numeric: tabular-nums;
@@ -135,7 +135,7 @@
 		gap: var(--s-1);
 		min-width: 6rem;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.flag {
 		color: var(--warn);

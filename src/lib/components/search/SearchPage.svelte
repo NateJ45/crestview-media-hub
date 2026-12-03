@@ -234,7 +234,7 @@
 	}
 	.f-label {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.said {

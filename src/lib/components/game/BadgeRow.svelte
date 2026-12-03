@@ -37,7 +37,7 @@
 		flex-wrap: wrap;
 		gap: var(--s-1) var(--s-2);
 	}
-	@media (max-width: 47.99rem) {
+	@media (max-width: 719.98px) {
 		.row {
 			flex-wrap: nowrap;
 			overflow-x: auto;
@@ -57,7 +57,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		width: 5.4rem;
 		min-height: 44px;
 		padding: var(--s-1);
@@ -78,8 +78,8 @@
 	}
 	.nm {
 		font-size: var(--t-xs);
-		font-weight: 600;
-		line-height: 1.15;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-tight);
 		text-align: center;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;

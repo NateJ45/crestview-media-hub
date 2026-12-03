@@ -56,7 +56,7 @@
 		padding: var(--s-3) var(--s-4);
 		border-radius: var(--r-sm);
 		background: var(--sf);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
 		text-decoration: none;
 		transition:
@@ -65,7 +65,7 @@
 	}
 	.door .fix {
 		min-height: 80px;
-		box-shadow: inset 0 0 0 2px var(--warn);
+		box-shadow: var(--ring-warn);
 	}
 	@media (hover: hover) {
 		.fix:hover {
@@ -91,17 +91,17 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.f-t {
 		font-size: var(--t-md);
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 	}
 	.f-m {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	.f-go {
 		flex-shrink: 0;

@@ -396,6 +396,8 @@
 
 <style>
 	.check {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--well-bg: #24272c;
 		display: grid;
 		gap: var(--gutter);
 		grid-template-columns: minmax(0, 1fr);
@@ -417,7 +419,7 @@
 	.said {
 		grid-area: said;
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.check {
 			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 			grid-template-areas: 'prompt list' 'stage list' 'said list';
@@ -501,7 +503,7 @@
 		aspect-ratio: var(--a);
 		overflow: hidden;
 		border-radius: var(--r-lg);
-		background: #24272c;
+		background: var(--well-bg);
 		box-shadow: var(--elev-raised);
 		touch-action: manipulation;
 	}
@@ -558,10 +560,11 @@
 		position: absolute;
 		width: 12px;
 		height: 12px;
-		margin: -6px 0 0 -6px;
+		margin: calc(var(--s-1h) * -1) 0 0 calc(var(--s-1h) * -1);
 		border-radius: 50%;
-		background: #fff;
-		box-shadow: 0 0 0 2px rgb(20 24 31 / 0.75);
+		background: var(--white);
+		--own-shadow: 0 0 0 2px rgb(20 24 31 / 0.75);
+		box-shadow: var(--own-shadow);
 		opacity: 0.85;
 		pointer-events: none;
 	}
@@ -569,38 +572,36 @@
 		position: absolute;
 		width: 2rem;
 		height: 2rem;
-		margin: -1rem 0 0 -1rem;
-		border: 2px dashed #fff;
+		margin: -1rem 0 0 -1rem; /* raw-ok: centres the 2rem marker on the tap point */
+		border: 2px dashed var(--white);
 		border-radius: 50%;
-		box-shadow: 0 0 0 1px rgb(20 24 31 / 0.6);
+		--own-shadow: 0 0 0 1px rgb(20 24 31 / 0.6);
+		box-shadow: var(--own-shadow);
 		pointer-events: none;
 	}
 	.ring {
 		position: absolute;
 		transform: translate(-50%, -50%);
 		border-radius: var(--r-sm);
-		box-shadow:
-			0 0 0 2px #fff,
-			0 0 0 5px var(--acc),
-			0 0 0 100vmax var(--desk-dim);
+		--own-shadow: 0 0 0 2px var(--white), 0 0 0 5px var(--acc), 0 0 0 100vmax var(--desk-dim);
+		box-shadow: var(--own-shadow);
 		pointer-events: none;
 	}
 	/* Two right answers on one frame: only the first ring dims the rest. */
 	.ring ~ .ring {
-		box-shadow:
-			0 0 0 2px #fff,
-			0 0 0 5px var(--acc);
+		--own-shadow: 0 0 0 2px var(--white), 0 0 0 5px var(--acc);
+		box-shadow: var(--own-shadow);
 	}
 	.tag {
 		position: absolute;
 		transform: translate(-50%, calc(-100% - 10px));
 		max-width: 70%;
-		padding: 2px 8px;
+		padding: var(--s-h) var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--acc);
 		color: var(--btnink);
 		font-size: var(--t-xs);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -637,7 +638,7 @@
 		background: var(--sf2);
 	}
 	.fine {
-		margin: 2px 0 var(--s-2);
+		margin: var(--s-h) 0 var(--s-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
@@ -660,7 +661,7 @@
 		background: var(--card);
 		color: var(--ink);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 	}
 	.chev {
@@ -691,16 +692,16 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.groups {
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 	h3 {
-		margin: 0 0 4px;
+		margin: 0 0 var(--s-1);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	ul {
 		display: grid;
@@ -735,19 +736,19 @@
 		background: var(--accbg);
 		box-shadow: inset 3px 0 0 var(--acc);
 		color: var(--ink);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	li button.mine {
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
 	}
 	.mark {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		flex: none;
 		font-size: var(--t-xs);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 
 	/* The end of a round: a count, what is worth another look, Go again. */
@@ -785,12 +786,12 @@
 	}
 	.again a > :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-1);
 		color: var(--acc);
 	}
 	.again span {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 	}
 	.again strong {

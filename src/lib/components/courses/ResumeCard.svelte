@@ -22,6 +22,6 @@
 	.resume-title {
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

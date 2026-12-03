@@ -109,7 +109,7 @@
 		align-content: start;
 		min-width: 0;
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.explore {
 			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 		}
@@ -135,14 +135,14 @@
 	}
 	.leave {
 		display: flex;
-		gap: 6px;
+		gap: var(--s-1h);
 		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.leave :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-1);
 	}
 	.nav {
 		display: flex;
@@ -151,7 +151,7 @@
 	}
 	.list {
 		display: grid;
-		gap: 4px;
+		gap: var(--s-1);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -162,7 +162,7 @@
 		gap: var(--s-2);
 		width: 100%;
 		min-height: var(--row-h, 44px);
-		padding: 6px var(--s-3);
+		padding: var(--s-1h) var(--s-3);
 		border: 1px solid transparent;
 		border-radius: var(--r-sm);
 		background: none;
@@ -177,7 +177,7 @@
 	.list button[aria-current] {
 		border-color: var(--game-gold);
 		background: var(--sf2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.n {
 		display: grid;
@@ -188,6 +188,6 @@
 		border-radius: 50%;
 		background: var(--sf2);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 </style>

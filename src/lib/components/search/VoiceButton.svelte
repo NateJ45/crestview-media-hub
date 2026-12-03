@@ -165,7 +165,7 @@
 		color: var(--ink2);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 		transition:
 			background var(--dur-1) var(--ease-out),
@@ -197,7 +197,7 @@
 	.voice.listening .ic::after {
 		content: '';
 		position: absolute;
-		inset: -6px;
+		inset: calc(var(--s-1h) * -1);
 		border-radius: 50%;
 		border: 2px solid currentColor;
 		opacity: 0;

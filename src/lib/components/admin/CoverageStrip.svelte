@@ -69,14 +69,14 @@
 	}
 	.d {
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.bar {
 		position: relative;
 		width: 100%;
 		max-width: 44px;
 		height: 72px;
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		background: color-mix(in srgb, var(--warn) 22%, var(--sf));
 		overflow: hidden;
 		display: flex;
@@ -111,7 +111,7 @@
 		z-index: 1;
 	}
 	.n {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-variant-numeric: tabular-nums;
 	}
 	.w {
@@ -120,7 +120,7 @@
 	}
 	.full .w {
 		color: var(--ok);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.cell:focus-visible {
 		outline: 3px solid var(--sky);

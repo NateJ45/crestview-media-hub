@@ -35,7 +35,7 @@
 </div>
 
 <style>
-	@media (max-width: 30rem) {
+	@media (max-width: 479.98px) {
 		.facts {
 			display: none;
 		}
@@ -55,15 +55,15 @@
 	.kick {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-transform: uppercase;
-		letter-spacing: 0.03em;
+		letter-spacing: var(--track-caps);
 		color: var(--ink2);
 	}
 	h2 {
 		margin: 0;
 		font-size: var(--t-xl);
-		line-height: 1.1;
+		line-height: var(--lh-tight);
 	}
 	.small {
 		margin: 0;

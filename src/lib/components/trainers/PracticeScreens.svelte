@@ -59,7 +59,7 @@
 		grid-template-columns: 4.5rem minmax(0, 1fr);
 		grid-template-areas: 'thumb text' 'thumb chip';
 		column-gap: var(--s-3);
-		row-gap: 4px;
+		row-gap: var(--s-1);
 		align-items: center;
 		min-height: 48px;
 		padding: var(--s-3) var(--gutter);

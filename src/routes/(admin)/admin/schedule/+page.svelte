@@ -554,8 +554,8 @@
 	}
 	.svc {
 		display: block;
-		margin-left: calc(5px + var(--s-3));
-		font-weight: 500;
+		margin-left: calc(var(--s-1h) + var(--s-3));
+		font-weight: var(--w-medium);
 	}
 	tbody th,
 	td {
@@ -588,7 +588,7 @@
 	}
 	.muted {
 		color: var(--ink3);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.gapcell {
 		background: var(--warnbg);
@@ -635,7 +635,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.chip {
 		display: inline-flex;
@@ -659,7 +659,7 @@
 		min-width: 0;
 	}
 	/* A phone: one row a Sunday (date and how it stands); the jobs are in the panel it opens. */
-	@media (max-width: 719px) {
+	@media (max-width: 719.98px) {
 		table,
 		tbody,
 		tr,

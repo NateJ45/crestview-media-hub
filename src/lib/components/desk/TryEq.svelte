@@ -160,7 +160,7 @@
 <style>
 	.te {
 		display: grid;
-		gap: 12px;
+		gap: var(--s-3);
 		container-type: inline-size;
 	}
 	.te-ask,
@@ -209,12 +209,12 @@
 		position: absolute;
 		width: 22px;
 		height: 22px;
-		margin: -11px 0 0 -11px;
+		margin: -11px 0 0 -11px; /* raw-ok: centres the 22px handle on its point */
 		border-radius: 50%;
 		display: grid;
 		place-items: center;
-		font-size: 12px;
-		font-weight: 700;
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
 		background: var(--sf);
 		color: var(--ink2);
 		border: 2px solid var(--ctl);
@@ -226,20 +226,20 @@
 	}
 	.db {
 		position: absolute;
-		left: 6px;
+		left: var(--s-1h);
 		font-size: var(--t-xs);
 		color: var(--ink3);
 	}
 	.db-top {
-		top: 4px;
+		top: var(--s-1);
 	}
 	.db-bot {
-		bottom: 4px;
+		bottom: var(--s-1);
 	}
 	.axis {
 		position: relative;
 		height: 1.4em;
-		margin-top: -6px;
+		margin-top: calc(var(--s-1h) * -1);
 		font-size: var(--t-xs);
 		color: var(--ink2);
 	}
@@ -262,12 +262,12 @@
 	}
 	.knobs {
 		display: grid;
-		gap: 12px;
+		gap: var(--s-3);
 	}
 	@container (min-width: 40rem) {
 		.knobs {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
-			gap: 20px;
+			gap: var(--s-5);
 		}
 	}
 	.said {
@@ -275,13 +275,13 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 6px;
+		gap: var(--s-1h);
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
 	.said li {
 		display: flex;
-		gap: 8px;
+		gap: var(--s-2);
 		align-items: baseline;
 	}
 	.said li.on {
@@ -295,7 +295,7 @@
 		display: inline-grid;
 		place-items: center;
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		border: 1.5px solid var(--ctl);
 	}
 	.said li.on .n {

@@ -493,7 +493,7 @@
 
 <style>
 	/* The fold's bar already says it on a phone. */
-	@media (max-width: 899px) {
+	@media (max-width: 1023.98px) {
 		.nums-head {
 			display: none;
 		}

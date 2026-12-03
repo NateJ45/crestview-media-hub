@@ -96,11 +96,13 @@
 	.lessons li:not(:last-child)::after {
 		content: '';
 		position: absolute;
-		left: calc(var(--card-pad) + 19px);
-		top: calc(var(--s-4) + 40px);
-		bottom: calc(-1 * var(--s-4) + 2px);
+		left: calc(
+			var(--card-pad) + 19px
+		); /* raw-ok: puts the line through the middle of the lesson dot */
+		top: calc(var(--s-4) + var(--s-10));
+		bottom: calc(-1 * var(--s-4) + var(--s-h));
 		width: 3px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 		background: var(--ln);
 		z-index: 0;
 	}
@@ -135,7 +137,7 @@
 		border-radius: 50%;
 		border: 3px solid var(--ln);
 		background: var(--sf);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 		transition:
 			background-color var(--dur-2) var(--ease-out),
@@ -149,17 +151,18 @@
 	.next .num {
 		border-color: var(--acc);
 		color: var(--acc);
-		box-shadow: 0 0 0 4px var(--accbg);
+		--own-shadow: 0 0 0 4px var(--accbg);
+		box-shadow: var(--own-shadow);
 	}
 	.body {
 		flex: 1;
 		min-width: 0;
 		display: grid;
-		gap: 2px;
-		padding-top: 2px;
+		gap: var(--s-h);
+		padding-top: var(--s-h);
 	}
 	.title {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.done .title {
 		color: var(--ink2);

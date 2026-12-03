@@ -95,7 +95,7 @@
 	}
 	.xp {
 		font-size: var(--t-xl);
-		line-height: 1;
+		line-height: var(--lh-none);
 		font-variant-numeric: tabular-nums;
 	}
 	.to {
@@ -106,7 +106,7 @@
 		height: 12px;
 		border-radius: var(--r-pill);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		overflow: hidden;
 	}
 	.fill {

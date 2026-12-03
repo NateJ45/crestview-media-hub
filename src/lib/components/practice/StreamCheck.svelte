@@ -170,11 +170,11 @@
 		display: flex;
 		gap: var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.prompt :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-1);
 	}
 	.count {
 		font-size: var(--t-sm);
@@ -252,26 +252,26 @@
 		height: 1.75rem;
 		border-radius: 50%;
 		background: var(--sf2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-sm);
 	}
 	.order .k {
 		grid-row: auto;
 	}
 	.o {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.mark {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.hintline {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--s-1h);
 		font-size: var(--t-sm);
 	}
 	.said {

@@ -247,7 +247,7 @@
 		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.playlist {
@@ -281,7 +281,7 @@
 		}
 		.run .actions {
 			position: sticky;
-			bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + 8px);
+			bottom: calc(var(--tabbar-h, var(--s-16)) + env(safe-area-inset-bottom) + var(--s-2));
 			z-index: 2;
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 			padding: var(--s-2);
@@ -294,7 +294,7 @@
 			display: block;
 			grid-column: 1 / -1;
 			font-size: var(--t-sm);
-			line-height: 1.35;
+			line-height: var(--lh-snug);
 		}
 		.run .actions .kbd {
 			display: none;
@@ -309,7 +309,7 @@
 			background: var(--card);
 			color: var(--ink);
 			font: inherit;
-			font-weight: 600;
+			font-weight: var(--w-semi);
 		}
 		.run .folded {
 			display: none;
@@ -317,7 +317,7 @@
 	}
 	@media (min-width: 1024px) {
 		.run .actions {
-			bottom: 8px;
+			bottom: var(--s-2);
 		}
 	}
 	.actions {
@@ -342,9 +342,8 @@
 		opacity: 0.35;
 	}
 	.region.on {
-		box-shadow:
-			0 0 0 2px var(--sf2),
-			0 0 0 5px var(--acc);
+		--own-shadow: 0 0 0 2px var(--sf2), 0 0 0 5px var(--acc);
+		box-shadow: var(--own-shadow);
 	}
 	.rh {
 		display: flex;
@@ -352,7 +351,7 @@
 		gap: var(--s-2);
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	ol {
@@ -362,7 +361,7 @@
 	}
 	.playlist ol {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.playlist button {
 		display: flex;
@@ -374,7 +373,7 @@
 		padding: var(--s-2) var(--s-3);
 		border: 0;
 		border-left: 4px solid transparent;
-		border-radius: 6px;
+		border-radius: var(--r-xs);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
@@ -384,7 +383,7 @@
 	.playlist button.picked {
 		border-left-color: var(--pp);
 		background: var(--ppbg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.it {
 		min-width: 0;
@@ -400,7 +399,7 @@
 		width: 100%;
 		padding: 0;
 		border: 2px solid var(--ln);
-		border-radius: 8px;
+		border-radius: var(--r-xs);
 		overflow: hidden;
 		background: var(--sf);
 		color: var(--ink);
@@ -417,14 +416,15 @@
 	}
 	.tile.is-live {
 		border-color: var(--acc);
-		box-shadow: 0 0 0 2px var(--acc);
+		--own-shadow: 0 0 0 2px var(--acc);
+		box-shadow: var(--own-shadow);
 	}
 	.num {
 		position: absolute;
-		top: 4px;
-		left: 6px;
+		top: var(--s-1);
+		left: var(--s-1h);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--faceink);
 		opacity: 0.8;
 	}
@@ -434,10 +434,10 @@
 		justify-content: space-between;
 		gap: var(--s-2);
 		min-height: 2rem;
-		padding: 2px var(--s-2);
+		padding: var(--s-h) var(--s-2);
 		border-top: 4px solid var(--pp);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.group.on {
 		background: var(--ppbg);
@@ -445,28 +445,28 @@
 	.face {
 		display: grid;
 		place-content: center;
-		gap: 2px;
+		gap: var(--s-h);
 		aspect-ratio: 16 / 9;
 		padding: var(--s-2);
 		background: var(--face);
 		color: var(--faceink);
 		text-align: center;
 		font-size: var(--t-xs);
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	.face.big {
 		font-size: var(--t-sm);
-		border-radius: 8px;
+		border-radius: var(--r-xs);
 	}
 	.out .face {
-		border-radius: 8px;
+		border-radius: var(--r-xs);
 	}
 	.logo {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-1);
-		font-weight: 700;
-		letter-spacing: 0.04em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 	}
 	.cap {
 		margin: var(--s-1) 0 0;
@@ -475,18 +475,18 @@
 	}
 	.live-out .cap {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.tag {
 		display: inline-flex;
 		align-items: center;
-		gap: 3px;
-		padding: 0 6px;
-		border-radius: 999px;
+		gap: var(--s-1);
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-pill);
 		background: var(--sf2);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		white-space: nowrap;
 	}
 	.live-tag {
@@ -497,14 +497,14 @@
 		display: grid;
 		place-content: center;
 		justify-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		min-height: var(--tap);
 		padding: var(--s-2);
 		border: 2px solid var(--ln);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
 	.act :global(svg) {
@@ -518,7 +518,7 @@
 	.kbd {
 		text-align: center;
 		font-size: var(--t-xs);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		color: var(--ink3);
 	}
 	@media (pointer: coarse) {

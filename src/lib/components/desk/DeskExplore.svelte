@@ -433,6 +433,9 @@
 
 <style>
 	.explore {
+		/* The pretend picture keeps its own palette; the hub tokens do not apply to it. */
+		--booth-bg: rgb(16 20 28 / 0.78);
+		--frame-bg: #24272c;
 		container-type: inline-size;
 		display: grid;
 		gap: var(--gutter);
@@ -453,7 +456,7 @@
 	.list {
 		grid-area: list;
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.explore {
 			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 			grid-template-areas: 'stage detail' 'stage list';
@@ -529,7 +532,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 	}
 	.rotate[aria-pressed='true'] {
@@ -558,11 +561,11 @@
 		padding: 0 var(--s-3);
 		border: 0;
 		border-radius: var(--r-pill);
-		background: rgb(16 20 28 / 0.78);
-		color: #fff;
+		background: var(--booth-bg);
+		color: var(--white);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 	}
 	.booth[aria-pressed='true'] {
@@ -578,7 +581,7 @@
 		aspect-ratio: 1600 / 1067;
 		overflow: hidden;
 		border-radius: var(--r-lg);
-		background: #24272c;
+		background: var(--frame-bg);
 		box-shadow: var(--elev-raised);
 		cursor: pointer;
 		touch-action: manipulation;
@@ -607,10 +610,11 @@
 		position: absolute;
 		width: 8px;
 		height: 8px;
-		margin: -4px 0 0 -4px;
+		margin: calc(var(--s-1) * -1) 0 0 calc(var(--s-1) * -1);
 		border-radius: 50%;
-		background: #fff;
-		box-shadow: 0 0 0 2px rgb(20 24 31 / 0.7);
+		background: var(--white);
+		--own-shadow: 0 0 0 2px rgb(20 24 31 / 0.7);
+		box-shadow: var(--own-shadow);
 		opacity: 0.55;
 		pointer-events: none;
 	}
@@ -625,22 +629,20 @@
 		transform: translate(-50%, -50%);
 		border-radius: var(--r-sm);
 		/* The page's own focus colour with a light halo, and a soft dim over everything else. */
-		box-shadow:
-			0 0 0 2px #fff,
-			0 0 0 5px var(--acc),
-			0 0 0 100vmax var(--desk-dim);
+		--own-shadow: 0 0 0 2px var(--white), 0 0 0 5px var(--acc), 0 0 0 100vmax var(--desk-dim);
+		box-shadow: var(--own-shadow);
 		pointer-events: none;
 	}
 	.tag {
 		position: absolute;
 		transform: translate(var(--tx, -50%), calc(-100% - 10px));
 		max-width: 70%;
-		padding: 2px 8px;
+		padding: var(--s-h) var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--acc);
 		color: var(--btnink);
 		font-size: var(--t-xs);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -675,7 +677,7 @@
 		background: none;
 		color: var(--acc);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: underline;
 		cursor: pointer;
 	}
@@ -711,7 +713,7 @@
 		position: relative;
 		display: grid;
 		justify-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		color: var(--ink2);
 		font-size: var(--t-xs);
 		text-align: center;
@@ -719,7 +721,7 @@
 	.signal li::before {
 		content: '';
 		position: absolute;
-		top: 9px;
+		top: 9px; /* raw-ok: centres a 2px line on the 20px dot of the picture */
 		left: 0;
 		right: 0;
 		height: 2px;
@@ -739,16 +741,17 @@
 		height: 20px;
 		border-radius: 50%;
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 	}
 	.signal li.on {
 		color: var(--ink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.signal li.on .pip {
 		background: var(--acc);
 		color: var(--btnink);
-		box-shadow: 0 0 0 3px var(--accbg);
+		--own-shadow: 0 0 0 3px var(--accbg);
+		box-shadow: var(--own-shadow);
 	}
 	.word {
 		overflow-wrap: anywhere;
@@ -784,10 +787,10 @@
 		gap: var(--s-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	dd {
-		margin: 2px 0 0;
+		margin: var(--s-h) 0 0;
 		line-height: var(--lh-body);
 	}
 	.leave {
@@ -818,7 +821,7 @@
 		font-size: var(--t-lg);
 	}
 	.hint {
-		margin: 2px 0 var(--s-2);
+		margin: var(--s-h) 0 var(--s-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
@@ -832,7 +835,7 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 1024px) {
 		.groups {
 			grid-template-columns: minmax(0, 1fr);
 		}
@@ -851,7 +854,7 @@
 		border-radius: var(--r-sm);
 		color: var(--ink);
 		font-size: var(--t-sm);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		list-style: none;
 	}
@@ -883,17 +886,17 @@
 	.n,
 	.here {
 		flex: none;
-		padding: 1px 8px;
+		padding: 1px var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--card);
 		color: var(--ink2);
 		font-size: var(--t-xs);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 	.here {
 		background: var(--accbg);
 		color: var(--ink);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.group ul {
 		padding: 0 var(--s-1) var(--s-1);
@@ -926,15 +929,15 @@
 	li button[aria-current='true'] {
 		background: var(--accbg);
 		box-shadow: inset 3px 0 0 var(--acc);
-		font-weight: 650;
+		font-weight: var(--w-semi);
 	}
 	.step {
 		flex: none;
-		padding: 1px 8px;
+		padding: 1px var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--sf2);
 		color: var(--ink2);
 		font-size: var(--t-xs);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 	}
 </style>
