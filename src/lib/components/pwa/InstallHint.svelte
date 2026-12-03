@@ -2,7 +2,8 @@
 	// The one hint on My Sundays: on a phone, in the browser, after Get set up is done or put
 	// away. "Not now" is remembered per person in D1 (first_run) and it never comes back.
 	import { onMount } from 'svelte';
-	import { Button, Card } from '../ui/index.js';
+	import Button from '../ui/Button.svelte';
+	import Card from '../ui/Card.svelte';
 	import { device } from '#lib/install.svelte.js';
 	import { postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';

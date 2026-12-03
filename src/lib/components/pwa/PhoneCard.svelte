@@ -17,7 +17,8 @@
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '../Icon.svelte';
-	import { Badge, Button } from '../ui/index.js';
+	import Badge from '../ui/Badge.svelte';
+	import Button from '../ui/Button.svelte';
 	import InstallSteps from './InstallSteps.svelte';
 	import { device, thisDeviceId, turnPushOff, turnPushOn } from '#lib/install.svelte.js';
 	import { NOT_ON_WORDS } from '#lib/push-rules.js';

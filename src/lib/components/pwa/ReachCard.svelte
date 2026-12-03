@@ -2,7 +2,7 @@
 	// Reach on /admin/report: how many have the app and notifications, and what this week sent
 	// and opened. Counts only, never who. Each number has an icon and its words.
 	import Icon from '../Icon.svelte';
-	import { Card } from '../ui/index.js';
+	import Card from '../ui/Card.svelte';
 	import { countUp } from '#lib/motion.js';
 	import type { Reach } from '#lib/server/push.js';
 

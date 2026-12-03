@@ -3,7 +3,7 @@
 	// (Android and desktop Chrome and Edge), drawn steps on an iPhone or iPad (there is no
 	// dialog there), or the browser's menu. Used by Settings, Get set up and the one hint.
 	import Icon from '../Icon.svelte';
-	import { Button } from '../ui/index.js';
+	import Button from '../ui/Button.svelte';
 	import { device } from '#lib/install.svelte.js';
 	import { rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';

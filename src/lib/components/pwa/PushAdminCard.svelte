@@ -4,7 +4,7 @@
 	// a row per choice, the chosen one marked, the others with Choose. Admins change it;
 	// coordinators see how it stands.
 	import Icon from '../Icon.svelte';
-	import { Button } from '../ui/index.js';
+	import Button from '../ui/Button.svelte';
 	import SettingsGroup from '../ui/SettingsGroup.svelte';
 	import SettingRow from '../ui/SettingRow.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
