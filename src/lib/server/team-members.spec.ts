@@ -123,7 +123,25 @@ describe('team_members', () => {
 		expect(await teamInputsFor(broken, { rota: 'Sam', email: 'x' }, '2026-12-02')).toEqual({
 			stored: [],
 			training: null,
-			services: []
+			services: [],
+			creativeRota: false
 		});
+	});
+
+	it('reads Roster "Creative rota" into the inputs, and a Creative rota person off the AV rota is Creative', async () => {
+		db.raw.exec(
+			`INSERT INTO people (rota, full, status, email, creative_rota, sort) VALUES ('Pat','Pat Example','Not on rota','pat@example.com',1,1), ('Sam','Sam Example','On rota','sam@example.com',0,2)`
+		);
+		const pat = await teamInputsFor(db, { rota: 'Pat', email: 'pat@example.com' }, '2026-12-02');
+		expect(pat.creativeRota).toBe(true);
+		expect(teamsFor({ ...pat, rota: 'Pat', today: '2026-12-02' }).map((m) => m.team)).toEqual([
+			'creative'
+		]);
+		const sam = await teamInputsFor(db, { rota: 'Sam', email: 'sam@example.com' }, '2026-12-02');
+		expect(sam.creativeRota).toBe(false);
+		// The sign-in rule: Pat is Not on rota but on the Creative rota, so she may sign in.
+		const access = await accessByEmail(db, 'pat@example.com', '');
+		expect(access?.role).toBe('volunteer');
+		expect(access?.roles).toContain('creative:member');
 	});
 });
