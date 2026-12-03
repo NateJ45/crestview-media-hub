@@ -4,15 +4,27 @@
 	// job's colour with the job's word (T and C name the service; a legend says so, and screen
 	// readers hear the full words). Standby and learning are quiet outlined chips. The first
 	// column stays put while the dates scroll sideways in their own box (right edge fades,
-	// "More columns" from 720px). Read only. docs/DESIGN.md "Full rota grid".
+	// "More columns" from 720px). Read only. Each name has its avatar and, with `profiles`
+	// (team.directory), opens the person's profile. docs/DESIGN.md "Full rota grid".
 	import Icon from '#lib/components/Icon.svelte';
-	import { MoreColumns, StatusMark } from '#lib/components/ui/index.js';
+	import { MoreColumns, PersonLink, StatusMark } from '#lib/components/ui/index.js';
 	import { edgeFade } from '#lib/edge-fade.js';
 	import { sem } from '#lib/semantics.js';
 	import { plural } from '#lib/format.js';
 	import type { RotaMonth, RotaPart, RotaPerson } from '#lib/full-rota.js';
 
-	let { months, people }: { months: RotaMonth[]; people: RotaPerson[] } = $props();
+	let {
+		months,
+		people,
+		profiles = false,
+		past = false
+	}: {
+		months: RotaMonth[];
+		people: RotaPerson[];
+		profiles?: boolean;
+		/** Days gone by, newest first: no "Next" on the first column. */
+		past?: boolean;
+	} = $props();
 
 	let box: HTMLElement | undefined = $state();
 
@@ -110,11 +122,13 @@
 								scope="col"
 								class="day"
 								class:special={d.special}
-								class:next={i === 0}
+								class:next={i === 0 && !past}
 								class:mstart={i > 0 && days[i - 1].date.slice(0, 7) !== d.date.slice(0, 7)}
 								title={d.note ? `${longWords(d.date)}, ${d.note}` : longWords(d.date)}
 							>
-								<span class="wd" aria-hidden="true">{i === 0 ? 'Next' : weekday(d.date)}</span>
+								<span class="wd" aria-hidden="true">
+									{i === 0 && !past ? 'Next' : weekday(d.date)}
+								</span>
 								<span class="dn" aria-hidden="true">{dayNum(d.date)}</span>
 								{#if d.special}<span class="sp" aria-hidden="true">{d.note || 'Special'}</span>{/if}
 								<span class="visually-hidden">
@@ -130,7 +144,15 @@
 						<tr class:me={p.mine}>
 							<th scope="row" class="name">
 								<span class="who">
-									<span class="nm">{p.name}</span>
+									<PersonLink
+										name={p.name}
+										size={24}
+										href={profiles
+											? p.mine
+												? '/my/details#profile'
+												: `/my/team?who=${encodeURIComponent(p.name)}`
+											: undefined}
+									/>
 									{#if p.mine}<StatusMark tone="neutral">You</StatusMark>{/if}
 								</span>
 								<span class="ct">{plural(p.days.length, 'service')}</span>
@@ -338,10 +360,8 @@
 		gap: 2px var(--s-2);
 		min-width: 0;
 	}
-	.nm {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	/* The name inside PersonLink (it already shortens a long one) reads as the row's heading. */
+	.who :global(.nm) {
 		font-weight: 650;
 		color: var(--ink);
 	}

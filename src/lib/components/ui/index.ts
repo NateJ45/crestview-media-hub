@@ -33,6 +33,8 @@ export { default as MoreColumns } from './MoreColumns.svelte';
 export { default as Toolbar } from './Toolbar.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Avatar } from './Avatar.svelte';
+export { default as PersonLink } from './PersonLink.svelte';
+export { default as FootLink } from './FootLink.svelte';
 export { default as Menu } from './Menu.svelte';
 export { default as IconButton } from './IconButton.svelte';
 export { default as Tooltip } from './Tooltip.svelte';
