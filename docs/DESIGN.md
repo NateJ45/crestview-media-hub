@@ -2156,6 +2156,17 @@ With `teamFocus` on, `/my` is a page header and a `.dash` grid of headed `Card`s
 
 A module with nothing to say is not drawn; "All caught up" is one quiet `pad="line"` card, said once. Nothing red, no maker on posts, pictures only when cleared. Icons and hues come from `semantics.ts`. Steps 4b to 4d add resume, note, invite and Sunday mode: a `cellsFor` case and a block in `HomeModules.svelte`.
 
+## Sunday mode (2026-12-02, TEAMS-PLAN step 4d)
+
+With `teamFocus` on and a service day, one full-width panel (`components/home/SundayMode.svelte`) sits under the home's greeting and changes with the phase (`homePhase`, `src/lib/service-day.ts`) and with who is looking (`src/lib/home/sunday/blocks.ts`). There is no true day-of mode in the UI catalogue (the references hold dashboards and trackers, not a screen that changes with the clock), so it is built from the hub's own console feel ("Console feel", "Cue grid and station tiles"), plus Apple Fitness's "today at a glance" idea: one summary first, the detail one press down.
+
+- **Heading.** A small caps word and icon: Tomorrow, Today, On now, Thank you. Only a live thing pulses: the `StatusLamp` (Live) shows beside "On now" when `serviceStatus` says the stream is on air or a run is being called; the lamp state always comes from `service-status.ts`.
+- **Station.** The lead on duty is a lifted card holding a `CueTile` per job (job colour and icon in the label bar, the time as the big readout, room and service beneath, "Yours"), with "Arrive by", `HereButton` (only with `ARRIVALS` on) and the checklist beside it. The tile's lamp is "Here" or "Not here yet" (neutral, never red) and only when arrivals are on. While the service is on the station shrinks to the tile alone.
+- **During.** The live Now panel (`LiveNow`) with the job's cue large, and `LiveHelp`'s "Something's wrong" sheet one press away (`DayHelp` when nobody is calling: the same deck from `/live/help`). Everything else on the home folds away on duty; off duty only resume, note, new since and invitations do.
+- **Other blocks** are plain headed `Card`s: who is on (first names, a count of open jobs, no names for gaps), the stream (lamp plus a button), the order (a `ListRow` that says "Not in yet" calmly), today's shoot or starting shots, the desk's cards, the coordinator's three phrases (open jobs, said they'll be there, here) with two buttons. Widths use `auto-fit` so a single block takes the row and two sit side by side from the tablet width.
+- **Preview.** "Show this home as of" gives a banner row above the home (clock icon, the moment in words, "Back to the real home"), the home inside a disabled `fieldset`, and a small date-time control under a coordinator's home. Nothing in a preview pulses a live socket or sends a mark.
+- **Motion.** One fade and a 4px rise on arrival, only under `prefers-reduced-motion: no-preference`; no GSAP. Standard and Large text read the density tokens only.
+
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 
 One engine, no dependency. A step points at an element by `data-tour="<key>"` (space-separated when one element serves two), never by class or text.

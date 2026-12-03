@@ -5,6 +5,8 @@
 // line in `registry.ts`, a view type below, and a block in `HomeModules.svelte`.
 import type { AnyRole } from '#lib/capabilities.js';
 import type { TeamId, Membership } from '#lib/teams.js';
+import type { HomePhase } from '#lib/service-day.js';
+import type { SundayData, SundayView } from './sunday/types.js';
 
 /** The modules by number in the plan (1 greeting ... 10 get set up). */
 export const MODULE_IDS = [
@@ -17,7 +19,12 @@ export const MODULE_IDS = [
 	'together', // 7
 	'invite', // 8 (step 4c)
 	'help', // 9
-	'set-up' // 10
+	'set-up', // 10
+	// Sunday mode (step 4d): one per phase of a service day, each drawn only in its own phase.
+	'sunday-eve',
+	'sunday-arrive',
+	'sunday-during',
+	'sunday-after'
 ] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 
@@ -101,12 +108,17 @@ export interface HomeInput {
 	/** The clock. Church time zone is applied inside the modules that need a time of day. */
 	now: Date;
 	data: HomeData;
+	/** The home's phase on a service day (`homePhase`); absent or 'none' = an ordinary day. */
+	phase?: HomePhase;
+	/** What Sunday mode reads (src/lib/server/home-sunday.ts); absent on an ordinary day. */
+	sunday?: SundayData | null;
 }
 
 /** What each module says. One kind per module; the page draws by kind. */
 export type ModuleView =
 	| { kind: 'greeting'; hello: string; name: string; line: string; welcome: boolean }
-	| { kind: 'next'; empty: boolean }
+	| { kind: 'next'; empty: boolean; fold?: 'ticket' }
+	| SundayView
 	| { kind: 'new-since'; items: NewItem[]; caughtUp: boolean }
 	| { kind: 'team-week'; blocks: TeamWeekBlock[] }
 	| { kind: 'together'; tiles: { label: string; value: number; word: string }[] }

@@ -13,6 +13,9 @@
 	// "Something's wrong?" instead of the answer buttons), and once your last service that day
 	// has ended a calm "Thanks for serving today" over the NEXT Sunday's ticket.
 	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
+	import Icon from '#lib/components/Icon.svelte';
+	import { atValue, previewWords } from '#lib/home/preview.js';
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { serviceState } from '#lib/service-day.js';
 	import { inWords, serviceStatus } from '#lib/service-status.js';
@@ -102,7 +105,16 @@
 		const h = now.getHours();
 		hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 		const tick = setInterval(() => (now = new Date()), 30_000);
-		return () => clearInterval(tick);
+		// Sunday mode follows the clock: on a service day the home asks again every two minutes,
+		// so arriving becomes "on now" without a reload (never in a preview).
+		const phase = setInterval(() => {
+			if (data.home && data.home.phase !== 'none' && !data.preview)
+				if (document.visibilityState === 'visible') void invalidate('rota:data');
+		}, 120_000);
+		return () => {
+			clearInterval(tick);
+			clearInterval(phase);
+		};
 	});
 	// A refused confirm (the row changed under them) says why, under the button. A confirm or a
 	// taken-back answer that went through says nothing here: the toast (with Undo) is enough, and
@@ -296,16 +308,48 @@
 
 {#if data.home}
 	<div class="page-wrap page-col">
-		<HomeModules
-			modules={data.home.modules}
-			hasLater={!bare || !!data.path}
-			hasNeeds={data.requests.length > 0 || data.openJobs.length > 0}
-			ticket={ticketCard}
-			needs={needsCards}
-			later={laterCards}
-			welcome={welcomeCard}
-			setUp={setUpCard}
-		/>
+		{#if data.preview}
+			<!-- "Show this home as of" (coordinators): read only. Every control below is switched off
+			     and the server refuses a write sent from this address. -->
+			<div class="preview-bar" role="status">
+				<Icon name="clock" size={18} stroke={2.3} />
+				<p>
+					<strong>Preview as of {previewWords(data.preview.value)}.</strong>
+					Nothing you press here is saved.
+				</p>
+				<Button variant="secondary" size="sm" href="/my">Back to the real home</Button>
+			</div>
+		{/if}
+		<fieldset class="ro" disabled={!!data.preview}>
+			<HomeModules
+				modules={data.home.modules}
+				hasLater={!bare || !!data.path}
+				hasNeeds={data.requests.length > 0 || data.openJobs.length > 0}
+				ticket={ticketCard}
+				needs={needsCards}
+				later={laterCards}
+				welcome={welcomeCard}
+				setUp={setUpCard}
+				here={data.here}
+				live={data.live}
+				preview={!!data.preview}
+			/>
+		</fieldset>
+		{#if can(data.myRoles, 'rota.read')}
+			<!-- Coordinators: open the home as it looks at another moment, before a real Sunday. -->
+			<form class="as-of" method="GET" action="/my">
+				<label for="home-at">Show this home as of</label>
+				<input
+					id="home-at"
+					class="at-input"
+					type="datetime-local"
+					name="at"
+					value={atValue(data.preview?.value)}
+					required
+				/>
+				<Button type="submit" variant="secondary" size="sm">Show</Button>
+			</form>
+		{/if}
 		<p class="more-link" data-tour="my-more">
 			Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
 			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the coordinator area</a>.{/if}
@@ -453,3 +497,46 @@
 {/if}
 
 <CantMakeItSheet bind:card={sheetFor} coordinators={s.coordinators} cover={data.cover} />
+
+<style>
+	/* A fieldset only switches the controls off in a preview; it draws nothing of its own. */
+	.ro {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.preview-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sky-soft, var(--panel));
+		color: var(--ink);
+		box-shadow: 0 0 0 1px var(--edge);
+	}
+	.preview-bar p {
+		flex: 1 1 16rem;
+		margin: 0;
+		min-width: 0;
+	}
+	.as-of {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.at-input {
+		min-height: var(--control, 40px);
+		padding: 0 var(--s-3);
+		border: 1px solid var(--edge);
+		border-radius: var(--r-md);
+		background: var(--panel);
+		color: var(--ink);
+		font: inherit;
+	}
+</style>

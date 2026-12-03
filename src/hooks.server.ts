@@ -5,6 +5,8 @@ import { building } from '$app/env';
 import { env } from 'cloudflare:workers';
 import { isAuthPath } from 'better-auth/svelte-kit';
 import type { Handle } from '@sveltejs/kit/hooks';
+import { can } from '#lib/capabilities.js';
+import { isPreviewWrite } from '#lib/home/preview.js';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { ownerMark } from '#lib/server/owner-mark.js';
@@ -49,6 +51,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.roles = viewer.roles;
 		event.locals.shared = viewer.shared;
 		event.locals.onRota = viewer.onRota;
+		// "Show this home as of" (src/lib/home/preview.ts) is read only: a coordinator's write
+		// sent from a previewed home is refused here, whatever route it hits.
+		if (
+			can(viewer.roles, 'rota.read') &&
+			isPreviewWrite(event.request.method, event.request.headers.get('referer'), event.url.origin)
+		) {
+			return Response.json(
+				{ message: 'This is a preview. Nothing you press here is saved.' },
+				{ status: 403 }
+			);
+		}
 	}
 	const hint = event.cookies.get(HINT_COOKIE);
 	if (viewer && hint !== '1') {
