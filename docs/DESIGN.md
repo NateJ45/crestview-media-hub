@@ -685,6 +685,39 @@ pages get it for free; no page invents its own durations.
 keeps opacity fades only: thumbs and rows do not travel. Page changes, sheets, menus, toasts,
 board card moves (`cardCrossfade`, `listFlip`) and `Collapse` already followed these rules.
 
+### Overlays, reading and boards (2026-12-02)
+
+Part of the signature motion set (group D). Patterns from the UI catalogue: two command palettes
+(universal search modal, workflow action menu), a scrollspy table of contents and the Attio and folk
+kanban boards; none copied.
+
+- **Menus and the palette open.** `Menu` and `AccountMenu` spring from their trigger's corner:
+  `transform-origin` is the corner the list lines up with (Menu works it out in `place()`, above or
+  below; the account menu is top right under the rail's avatar, bottom left above the sidebar
+  row), `scale(0.9)` to 1 on `--ease-spring` over `--dur-2` with a `--dur-1` fade, and out
+  faster on `--ease-exit` with no bounce. The search palette (`WikiSearch`) from 1024px opens with
+  a short scale (0.96) and a 6px blur-in from just above its place over `--dur-2`, and leaves at
+  `--dur-1`; the phone sheet keeps its rise. Its first six result rows rise in one after another,
+  `--dur-stagger` (30ms) apart (`Results` `stagger`): rows are keyed, so a row that stays while
+  the words change does not move again, and rows after the sixth are simply there. Reduced motion:
+  menus and the palette fade only, rows do not move.
+- **Contents rail follows your reading.** `OnThisPage` on guides and lessons marks the section on
+  screen: `spyHeadings` (`src/lib/heading-spy.ts`, the rule `currentHeading` is tested) watches
+  the headings with an IntersectionObserver whose top edge is 120px down (under the rail), plus
+  `scrollend` for jumps, and picks the last heading at the end of the page. One bar (the
+  `slideThumb` thumb, `transform-origin: 0 0`) glides from entry to entry and scales to the new
+  entry's height over `--dur-move`; without script the link's own border marks it. The wiki layout
+  and the lesson page start it with `spyAfterRender`. Reduced motion: the bar moves at once.
+- **Dragged cards lift.** In `StageBoard` (enquiries, Training board) the picked-up card (the
+  ghost) tilts 1.5deg, scales to 1.03 and rises from `--e-1` to `--e-3` on `--ease-spring`
+  (the shadow is a layer whose opacity fades in). On drop the card in its column takes the ghost's
+  place and glides from there (`translate`, `--dur-3`, spring): home again when nothing moved,
+  into the new column through the crossfade otherwise. Every move (drag, the Move menu, keyboard)
+  then settles: `settle` keyframes on `scale` and `rotate` (not `transform`, so they run beside
+  the crossfade), 1.03 and 1.5deg, a dip past flat, rest, over `--dur-3`, starting as the card
+  moves rather than when the save returns. A drop on its own column settles home with no error.
+  Reduced motion: no tilt, no glide, no settle.
+
 ### Dashboards build in (2026-12-02)
 
 The four dashboards, `/admin` (Today), `/my`, Insights (`/admin/report`) and Rota health

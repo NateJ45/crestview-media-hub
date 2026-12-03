@@ -20,7 +20,8 @@
 		columns = false,
 		onchoose,
 		onmore,
-		lead
+		lead,
+		stagger = false
 	}: {
 		groups: ViewGroup[];
 		answer?: AnswerCard | null;
@@ -31,6 +32,9 @@
 		/** A "See all" for a group that has more than it shows. */
 		onmore?: (kind: string) => string;
 		lead?: Snippet;
+		/** The palette: the first six rows rise in one after another as they arrive. Rows are
+		 *  keyed, so a row that stays while the words change does not move again. */
+		stagger?: boolean;
 	} = $props();
 
 	const external = (href: string) => /^https?:/.test(href);
@@ -47,6 +51,13 @@
 					}))
 					.filter((g) => g.hits.length)
 			: groups
+	);
+	// Where each group's rows start in the whole list, so the stagger counts across groups.
+	const starts = $derived(
+		shown.reduce<number[]>(
+			(acc, g, i) => [...acc, i ? acc[i - 1] + shown[i - 1].hits.length : 0],
+			[]
+		)
 	);
 	const kindSem = (kind: string) => sem(`find-${kind}`);
 	// A help card's ref is "help:<slug>"; its guided walk-through is /my/help/walk/<slug>.
@@ -133,7 +144,7 @@
 {@render lead?.()}
 
 <div class="groups" class:columns>
-	{#each shown as g (g.kind)}
+	{#each shown as g, gi (g.kind)}
 		<section aria-labelledby="sr-{g.kind}" class="group" class:wrong={g.kind === 'wrong'}>
 			<h2 id="sr-{g.kind}" class="g-head">
 				{g.label}<span class="n">{g.count}</span>
@@ -143,7 +154,8 @@
 			</h2>
 			<ul>
 				{#each g.hits as h, i (h.uid || h.ref + h.href)}
-					<li>
+					{@const at = (starts[gi] ?? 0) + i}
+					<li class:st={stagger && at < 6} style:--i={stagger && at < 6 ? at : undefined}>
 						<a
 							class="row hit"
 							href={h.href}
@@ -377,5 +389,22 @@
 		font-size: var(--t-xs);
 		font-family: monospace;
 		color: var(--ink2);
+	}
+	/* The palette's first six rows rise in one after another (DESIGN.md "Menus and the palette
+	   open"); `both` keeps a waiting row hidden only for its few ms of delay. */
+	.st {
+		animation: sr-in var(--dur-2) var(--ease-out) both;
+		animation-delay: calc(var(--i, 0) * var(--dur-stagger));
+	}
+	@keyframes sr-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.st {
+			animation: none;
+		}
 	}
 </style>
