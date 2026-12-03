@@ -97,6 +97,10 @@
 	>
 		{#snippet actions()}
 			{#if youth && data.youthLists}<YouthWorry lines={data.youthLists.worry} />{/if}
+			{#if youth && data.canYouthOversee}
+				<Button href="/my/social/ok-list" variant="secondary" icon="user">OK to post list</Button>
+				<Button href="/my/social/term" variant="secondary" icon="calendar">Term review</Button>
+			{/if}
 			<Button icon="plus" onclick={() => (adding = true)} variant="primary">Add an idea</Button>
 		{/snippet}
 	</PageHeader>

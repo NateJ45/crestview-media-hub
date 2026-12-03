@@ -9,6 +9,9 @@
 import { audit } from './db.js';
 import { getPost, safetyOf } from './social.js';
 import { getSocialLists } from './social-lists.js';
+import { endedLinks, postedWithEnded } from './youth-ok.js';
+import { youthAccountOn } from './hub-settings.js';
+import { can, type AnyRole } from '#lib/capabilities.js';
 import {
 	cleanChangeNote,
 	isTakedownReason,
@@ -29,23 +32,32 @@ export interface YouthSafety {
 	/** Pictures that are not cleared (the same check as Main). */
 	media: SafeProblem[];
 	checklistDone: boolean;
+	/** The approver's tick holds and nobody picked on the post has left the OK-to-post list. */
 	peopleChecked: boolean;
+	/** People picked on the post who are no longer on the OK-to-post list (approvers see why). */
+	listEnded: number;
 	/** All three clear. */
 	ok: boolean;
 }
 
 /**
  * The youth safe-to-post check: `safetyOf` (isPublicReady plus the social under-18 hold), the
- * youth checklist fully ticked, and an approver's "People checked" tick.
+ * youth checklist fully ticked, and an approver's "People checked" tick that still holds: a
+ * person picked from the OK-to-post list whose entry has since ended undoes it (youth-ok.ts).
  */
 export async function youthSafety(db: D1Database, post: SocialPost): Promise<YouthSafety> {
-	const [media, lists] = await Promise.all([safetyOf(db, post.media), getSocialLists(db)]);
+	const [media, lists, listEnded] = await Promise.all([
+		safetyOf(db, post.media),
+		getSocialLists(db),
+		endedLinks(db, post.id)
+	]);
 	const checklistDone = lists.youthCheck.every((s) => post.ticks.includes(s.id));
-	const peopleChecked = post.peopleCheckedAt !== null;
+	const peopleChecked = post.peopleCheckedAt !== null && listEnded === 0;
 	return {
 		media,
 		checklistDone,
 		peopleChecked,
+		listEnded,
 		ok: !media.length && checklistDone && peopleChecked
 	};
 }
@@ -219,3 +231,66 @@ export async function takeDown(
 
 /** A state a youth caller may ask to move to (checked again in `moveYouthPost`). */
 export const asState = (v: unknown): PostState | null => (isState(v) ? v : null);
+
+// ---------- the approver's queue (Needs you and For you) ----------
+
+export interface YouthWaitingPost {
+	id: string;
+	title: string;
+	/** The maker's first name (or whoever asked), never a full name. */
+	from: string;
+	askedAt: string;
+}
+
+export interface YouthQueue {
+	/** Youth cards asking for a check, oldest ask first. */
+	waiting: YouthWaitingPost[];
+	/** Posted youth cards (not taken down) that pick someone no longer on the OK-to-post list. */
+	endedPosted: number;
+}
+
+const firstName = (s: string | null) => (s ?? '').trim().split(/\s+/)[0] || 'Someone';
+
+/**
+ * What waits on a youth approver. Callers check social.youth.approve and the youth switch
+ * (`youthQueueFor` does both). First names only; never pushed, never emailed.
+ */
+export async function youthQueue(db: D1Database): Promise<YouthQueue> {
+	const [{ results }, endedPosted] = await Promise.all([
+		db
+			.prepare(
+				`SELECT id, title, maker, check_asked_by, check_asked_at FROM social_posts
+				 WHERE account = 'youth' AND state = 'making' AND check_asked_at IS NOT NULL
+				   AND archived_at IS NULL
+				 ORDER BY check_asked_at`
+			)
+			.all<{
+				id: string;
+				title: string;
+				maker: string | null;
+				check_asked_by: string | null;
+				check_asked_at: string;
+			}>(),
+		postedWithEnded(db)
+	]);
+	return {
+		waiting: results.map((r) => ({
+			id: r.id,
+			title: r.title,
+			from: firstName(r.maker ?? r.check_asked_by),
+			askedAt: r.check_asked_at
+		})),
+		endedPosted
+	};
+}
+
+const NO_QUEUE: YouthQueue = { waiting: [], endedPosted: 0 };
+
+/** The queue for one person: empty unless they can approve and the youth switch is on. */
+export async function youthQueueFor(
+	db: D1Database,
+	roles: readonly AnyRole[]
+): Promise<YouthQueue> {
+	if (!can(roles, 'social.youth.approve') || !(await youthAccountOn(db))) return NO_QUEUE;
+	return youthQueue(db);
+}

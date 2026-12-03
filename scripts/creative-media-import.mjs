@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { imageSize } from '../src/lib/editor/image-size.ts';
 import { isH264, looksLikeMp4, mp4Info } from '../src/lib/server/media-video.ts';
+import { stripLocation } from '../src/lib/server/strip-location.ts';
 
 const manifestPath = process.argv[2];
 if (!manifestPath || manifestPath.startsWith('--')) {
@@ -36,7 +37,17 @@ const wrangler = (args) =>
 		shell: true
 	});
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
-const put = (key, file, type) =>
+// Location never reaches the library (strip-location.ts): each file goes up without its GPS.
+const put = (key, file, type) => {
+	const tmp = join(tmpdir(), `cv-strip-${process.pid}-${key.replace(/[^a-z0-9.]+/gi, '-')}`);
+	writeFileSync(tmp, stripLocation(type, new Uint8Array(readFileSync(file))).bytes);
+	try {
+		putFile(key, tmp, type);
+	} finally {
+		rmSync(tmp, { force: true });
+	}
+};
+const putFile = (key, file, type) =>
 	wrangler([
 		'r2',
 		'object',

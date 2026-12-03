@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { photos } from '../src/lib/content/photos.ts';
 import { imageSize } from '../src/lib/editor/image-size.ts';
+import { stripLocation } from '../src/lib/server/strip-location.ts';
 
 const where = process.argv.includes('--remote') ? '--remote' : '--local';
 const BUCKET = 'crestview-media-hub-media';
@@ -31,20 +32,24 @@ for (const p of Object.values(photos)) {
 	let bytes = 0;
 	for (const w of sizes) {
 		const file = `static/photos/${p.stem}-${w}.jpg`;
-		const buf = readFileSync(file);
+		// Location never reaches the library (strip-location.ts).
+		const buf = stripLocation('image/jpeg', new Uint8Array(readFileSync(file))).bytes;
 		bytes += buf.length;
-		dims = imageSize('image/jpeg', new Uint8Array(buf));
+		dims = imageSize('image/jpeg', buf);
+		const tmp = join(tmpdir(), `cv-strip-${process.pid}-${p.stem}-${w}.jpg`);
+		writeFileSync(tmp, buf);
 		wrangler([
 			'r2',
 			'object',
 			'put',
 			`${BUCKET}/media/${p.stem}/${w}.jpg`,
 			'--file',
-			file,
+			tmp,
 			'--content-type',
 			'image/jpeg',
 			where
 		]);
+		rmSync(tmp, { force: true });
 		console.log(`put ${p.stem} ${w}`);
 	}
 	if (!dims) throw new Error(`Could not read the size of ${p.stem}`);

@@ -11,6 +11,7 @@
 	import YouthStatus from './YouthStatus.svelte';
 	import { stateWords, type PostState } from '#lib/social.js';
 	import { takedownWords } from '#lib/social-youth.js';
+	import { ENDED_LINK_WORDS } from '#lib/youth-ok.js';
 
 	type At = { at: string; by: string } | null;
 	let {
@@ -37,7 +38,13 @@
 			takenDown: (NonNullable<At> & { reason: string | null }) | null;
 		};
 		safety: { id: string; words: string }[];
-		youthSafety: { checklistDone: boolean; peopleChecked: boolean; ok: boolean };
+		youthSafety: {
+			checklistDone: boolean;
+			peopleChecked: boolean;
+			ok: boolean;
+			/** Approvers only: someone picked has left the OK-to-post list. */
+			listEnded?: boolean;
+		};
 		canApprove: boolean;
 		reasons: readonly { key: string; label: string }[];
 		noteMax: number;
@@ -105,6 +112,10 @@
 			</li>
 		{/each}
 	</ul>
+
+	{#if youthSafety.listEnded}
+		<p class="note" role="status">{ENDED_LINK_WORDS}</p>
+	{/if}
 
 	{#if safety.length && (st === 'idea' || st === 'making')}
 		<ul class="blocked" aria-label="Not cleared to post yet">
