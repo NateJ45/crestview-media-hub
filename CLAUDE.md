@@ -64,7 +64,7 @@ is down (README "Deploy"): `npm run db:migrate`, `npm run deploy:realtime` if ne
 ## The switch and the address
 
 - The switch (prepared 2026-11-21; hub forms and the short emails ON since 2026-12-02): `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
-- One address setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`.
+- One address setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`; every place has a pre-drawn share card (`src/lib/share-cards.ts`, `scripts/render-share-cards.mjs`, DESIGN.md "Share cards") that names the place only, never a signed-in page's content, and never draws the address into a card.
 
 ## Roster and Setup from the hub (built 2026-12-02, contract 1.8)
 

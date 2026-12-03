@@ -73,7 +73,7 @@ SvelteKit 3 (Svelte 5) on Cloudflare Workers via `@sveltejs/adapter-cloudflare`.
 
 ## Address
 
-The hub's address is one setting, `PUBLIC_ORIGIN` in `wrangler.jsonc` `vars` (with `EXTRA_ORIGINS` for an old address kept alive and `REALTIME_URL` for the sidecar). Links, canonical and Open Graph tags (`Seo.svelte`), `/robots.txt`, `/sitemap.xml` and trusted sign-in origins all read it (`src/lib/server/origin.ts`). `docs/DOMAIN.md` has the steps to move to a church subdomain. Home-screen icons, the share image and `manifest.webmanifest` are in `static/`; `node scripts/render-brand-assets.mjs` redraws the images.
+The hub's address is one setting, `PUBLIC_ORIGIN` in `wrangler.jsonc` `vars` (with `EXTRA_ORIGINS` for an old address kept alive and `REALTIME_URL` for the sidecar). Links, canonical and Open Graph tags (`Seo.svelte`), `/robots.txt`, `/sitemap.xml` and trusted sign-in origins all read it (`src/lib/server/origin.ts`). `docs/DOMAIN.md` has the steps to move to a church subdomain. Home-screen icons and `manifest.webmanifest` are in `static/`; `node scripts/render-brand-assets.mjs` redraws the icons. Every page's share card (the picture a pasted link shows) is in `static/share/`, drawn by `node scripts/render-share-cards.mjs` from `src/lib/share-cards.ts` (docs/DESIGN.md "Share cards").
 
 ## Commands
 
