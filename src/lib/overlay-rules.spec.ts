@@ -53,3 +53,12 @@ describe('a moment is never quick', () => {
 		expect(momentReady(MOMENT_FIRST_VISIT_DELAY_MS, true)).toBe(true);
 	});
 });
+
+describe('the coordinators note is page content, not an overlay', () => {
+	it('has no overlay kind, so it never queues against a moment, a toast or a tour', () => {
+		expect(OVERLAY_PRIORITY).not.toContain('note');
+		// A moment is the only thing shown when nothing else wants the screen, and it sits in the
+		// MomentDock beside the page: the open note card stays where it is.
+		expect(pickVisible({ moment: true })).toBe('moment');
+	});
+});

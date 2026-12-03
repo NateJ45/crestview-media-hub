@@ -336,7 +336,7 @@
 						<ul class="invites">
 							{#each inviteView.cards as k (k.key)}
 								<li class="invite">
-									<h3 class="inv-name">{k.state === 'thanks' ? k.name : `Try ${k.name}`}</h3>
+									<h3 class="inv-name">{k.name}</h3>
 									{#if k.state === 'thanks'}
 										<p class="inv-text">Thanks, a coordinator will be in touch.</p>
 										<div class="inv-acts">
@@ -734,23 +734,44 @@
 		font-weight: 650;
 		color: var(--ink);
 	}
+	/* A readable line length, so one invitation on a wide card does not run edge to edge. */
 	.inv-text {
 		margin: 0;
+		max-width: 60ch;
 		color: var(--ink);
 	}
+	/* Time, confidence and open-Sundays lines are all the secondary size, together. */
 	.inv-facts {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
 		gap: var(--s-1);
+		max-width: 60ch;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.inv-facts li {
+		font-size: inherit;
 	}
 	.inv-acts {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2);
 		margin-top: var(--s-2);
+	}
+	.inv-acts :global(.btn),
+	.note-actions :global(.btn) {
+		min-height: 40px;
+	}
+	@media (pointer: coarse) {
+		.inv-acts :global(.btn),
+		.note-actions :global(.btn) {
+			min-height: 44px;
+		}
+	}
+	/* A quiet button that starts a row (Take it back) puts its label on the text's left edge. */
+	.inv-acts :global(.btn.quiet:first-child) {
+		margin-inline-start: calc(var(--s-3) * -1);
 	}
 </style>

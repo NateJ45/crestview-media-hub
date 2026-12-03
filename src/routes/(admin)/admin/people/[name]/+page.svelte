@@ -33,6 +33,7 @@
 	} from '#lib/components/ui/index.js';
 	import TrainingGlance from '#lib/components/admin/TrainingGlance.svelte';
 	import TeamPreview from '#lib/components/admin/TeamPreview.svelte';
+	import InterestList from '#lib/components/admin/InterestList.svelte';
 	import PersonCourses from '#lib/components/courses/PersonCourses.svelte';
 	import { STEP_INFO } from '#lib/training-paths.js';
 	import { longDate } from '#lib/team.js';
@@ -157,6 +158,21 @@
 		}${u.note ? `, ${u.note}` : ''}`;
 </script>
 
+{#snippet markInTouch(row: { id: number })}
+	<form method="POST" action="?/interestHandled" use:enhance={() => done(`i${row.id}`)}>
+		<Button
+			type="submit"
+			name="id"
+			value={row.id}
+			variant="quiet"
+			size="sm"
+			busy={busy === `i${row.id}`}
+		>
+			Mark as in touch
+		</Button>
+	</form>
+{/snippet}
+
 <AdminHeader
 	title={data.person.rota}
 	lede={data.person.full}
@@ -247,35 +263,15 @@
 				     and in Needs you until someone has been in touch. -->
 				<div id="interests">
 					<Card sem="wishes" title="Would like to try">
-						<ul class="ui-list">
-							{#each data.interests as it (it.id)}
-								<ListRow
-									title={it.name}
-									meta={it.handled ? `Asked ${fmtAgo(it.at)}, in touch` : `Asked ${fmtAgo(it.at)}`}
-								>
-									{#snippet trailing()}
-										{#if !it.handled && can(page.data.myRoles, 'rota.read')}
-											<form
-												method="POST"
-												action="?/interestHandled"
-												use:enhance={() => done(`i${it.id}`)}
-											>
-												<Button
-													type="submit"
-													name="id"
-													value={it.id}
-													variant="quiet"
-													size="sm"
-													busy={busy === `i${it.id}`}
-												>
-													Mark as in touch
-												</Button>
-											</form>
-										{/if}
-									{/snippet}
-								</ListRow>
-							{/each}
-						</ul>
+						<InterestList
+							items={data.interests.map((it) => ({
+								id: it.id,
+								name: it.name,
+								meta: it.handled ? `Asked ${fmtAgo(it.at)}, in touch` : `Asked ${fmtAgo(it.at)}`,
+								handled: !!it.handled
+							}))}
+							action={can(page.data.myRoles, 'rota.read') ? markInTouch : undefined}
+						/>
 					</Card>
 				</div>
 			{/if}
