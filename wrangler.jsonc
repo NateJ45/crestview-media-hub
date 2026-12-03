@@ -8,9 +8,8 @@
 	"observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 1 } },
 	// Source maps go up with each deploy so Logs and traces stack lines name src/ files.
 	"upload_source_maps": true,
-	// Smart Placement: run the Worker near D1 when that is faster (measured 2026-12-03,
-	// docs/PERFORMANCE.md "Smart Placement").
-	"placement": { "mode": "smart" },
+	// No Smart Placement: tried 2026-12-03, it sent Ohio requests to Madrid and made pages about
+	// four times slower (docs/PERFORMANCE.md "Smart Placement"). Do not add it back unmeasured.
 	"main": ".svelte-kit/cloudflare/_worker.js",
 	"assets": {
 		"binding": "ASSETS",

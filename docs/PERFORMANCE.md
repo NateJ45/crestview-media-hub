@@ -149,6 +149,29 @@ What is left: `/my/for-you` and the bell gather every notice source on each view
 (`FOR_YOU_SOURCES`, about 20 reads in parallel); the signed-in public home is about 450 ms
 locally.
 
+## Smart Placement (tried 2026-12-03, off)
+
+Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other
+than where the request came in, near its back ends. It was tried on the hub Worker and taken
+off the same day. Once its analysis reached `SUCCESS`, requests entering at Columbus (CMH,
+where the team is) ran in Madrid (`cf-placement: remote-MAD`), and every D1 call crossed the
+Atlantic. Same machine, same hour, median of 10, Server-Timing `total` in ms:
+
+| Route          | Off, at CMH | On, sent to MAD |
+| -------------- | ----------: | --------------: |
+| `/`            |         213 |             952 |
+| `/creative`    |         117 |             650 |
+| `/watch`       |          87 |             385 |
+| `/learn`       |          83 |             384 |
+| `/try`         |          89 |             383 |
+| `/sign-in`     |          84 |             386 |
+| `/api/health`  |          20 |             125 |
+| `/__data.json` |         183 |             922 |
+
+The `cf-placement` response header says where a request ran (`local-XXX` or `remote-XXX`);
+none means placement is off. Do not turn it back on without measuring the same way: from a US
+connection, check `cf-ray` and `cf-placement`, and compare by colo.
+
 ## Uptime
 
 `GET /api/health` answers `{ "ok": true }` when the Worker runs and D1 can be read (one

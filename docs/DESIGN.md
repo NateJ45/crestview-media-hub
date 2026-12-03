@@ -1180,8 +1180,9 @@ pages that keep a reading measure. It never links to a destination (the sidebar 
 the one navigation) and never moves an action that exists nowhere else on the page. Use it as
 `<PageAside label="...">` with the page as children and an `{#snippet aside()}`. From 62rem of
 page width (a container query, so a guide beside its tree folds sooner; `compact` is 54rem and
-17rem wide) it is a 20rem column under the rail (`--rail-top`), scrolling by itself when taller
-than the window; narrower it is a plain block after the page (`first` puts it before) and nothing
+17rem wide) it is a 20rem column under the rail (`--rail-top`) that goes down the page with the
+reader (the column stretches to the page's full height so its cards have room to stick; keep
+`align-self: stretch` on `.side`), scrolling by itself when taller than the window; narrower it is a plain block after the page (`first` puts it before) and nothing
 is hidden. `measure="46rem"` keeps the page text to a reading line and makes it a document page
 (2026-12-02, Nathan: "it should feel like using Confluence or Notion or Obsidian"): the text column
 is centred on the window (2026-12-03: the screen, not the panel, which sits right of the sidebar)
