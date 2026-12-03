@@ -17,6 +17,25 @@ describe('privacy words', () => {
 		expect(privacyBlocks('<b>hi</b>')).toEqual([{ kind: 'para', text: '<b>hi</b>' }]);
 	});
 
+	it('reads what the formatted editor writes: escapes, marks and links come out as words', () => {
+		expect(
+			privacyBlocks(
+				'Ask \\@ the desk, 5 \\* 2 &lt;ok&gt;.\n\n## A **bold** heading\n\n- [a link](https://example.com) and *this*\n- Two'
+			)
+		).toEqual([
+			{ kind: 'para', text: 'Ask @ the desk, 5 * 2 <ok>.' },
+			{ kind: 'heading', text: 'A bold heading' },
+			{ kind: 'list', items: ['a link and this', 'Two'] }
+		]);
+	});
+
+	it('reads the built-in copy as headings, paragraphs and lists', () => {
+		const kinds = privacyBlocks(DEFAULT_PRIVACY.body).map((b) => b.kind);
+		expect(kinds.filter((k) => k === 'heading')).toHaveLength(7);
+		expect(kinds).toContain('list');
+		expect(privacyBlocks(DEFAULT_PRIVACY.body)[0]).toMatchObject({ kind: 'para' });
+	});
+
 	it('has a built-in copy that passes its own check, names no one and uses no em-dash', () => {
 		expect(validatePrivacy(DEFAULT_PRIVACY).ok).toBe(true);
 		const all = DEFAULT_PRIVACY.title + DEFAULT_PRIVACY.body;

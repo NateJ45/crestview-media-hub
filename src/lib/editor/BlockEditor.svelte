@@ -65,7 +65,10 @@
 		error = null,
 		lead,
 		previewTitle = '',
-		previewSummary = ''
+		previewSummary = '',
+		label = 'The guide',
+		placeholder = 'Start writing. Use the buttons above for steps, tips and pictures.',
+		hint
 	}: {
 		value?: string;
 		/** Below 1280px only one of the two shows; the parent's Preview button switches it. */
@@ -89,6 +92,12 @@
 		lead?: Snippet;
 		previewTitle?: string;
 		previewSummary?: string;
+		/** What screen readers call the writing area ("The guide", "The words"). */
+		label?: string;
+		/** The Markdown box's starting hint. */
+		placeholder?: string;
+		/** The line under the formatted writing area (default: what the "/" menu offers). */
+		hint?: string;
 	} = $props();
 	/** Element ids are per editor, so several can sit on one form (the page editor). */
 	const uid = $props.id();
@@ -720,11 +729,12 @@
 					items={SLASH}
 					describedby="{uid}-hint"
 					invalid={!!error}
+					{label}
 					onunsafe={useMarkdown}
 					onlinkkey={() => void openSheet('link')}
 				/>
 			{:else}
-				<label class="visually-hidden" for="{uid}-body">The guide, written in Markdown</label>
+				<label class="visually-hidden" for="{uid}-body">{label}, written in Markdown</label>
 				<textarea
 					bind:this={ta}
 					bind:value
@@ -732,14 +742,16 @@
 					name="body"
 					class="body"
 					spellcheck="true"
-					placeholder="Start writing. Use the buttons above for steps, tips and pictures."
+					{placeholder}
 					aria-describedby="{uid}-hint"
 					aria-invalid={error ? 'true' : undefined}
 					onkeydown={onKey}></textarea>
 			{/if}
 			{#if error}<p class="err">{error}</p>{/if}
 			<p class="hint" id="{uid}-hint">
-				{#if isRich && SLASH.length}
+				{#if isRich && hint}
+					{hint}
+				{:else if isRich && SLASH.length}
 					Type / on a new line to add a step list, a tip box, a table or a picture.
 				{:else if isRich}
 					Select some words, then press Bold, Italic or Link.

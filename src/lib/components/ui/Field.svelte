@@ -78,7 +78,8 @@
 			['text', 'email', 'url', 'tel', 'password'].includes(type as string)
 	);
 	const limit = $derived.by(() => {
-		if (!countable || children) return 0;
+		// A custom control (children) is counted only when the caller passes its value too.
+		if (!countable || (children && value === undefined)) return 0;
 		const n = Number(max ?? (rest as { maxlength?: number | string }).maxlength);
 		return Number.isFinite(n) && n > 0 ? n : 0;
 	});

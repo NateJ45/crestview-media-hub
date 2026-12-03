@@ -334,7 +334,8 @@ export function parseWiki(md: string): ParsedDoc {
 
 // ---- Text for search ----
 
-function blockText(b: Block): string {
+/** One block's readable text (search, and the privacy page's plain reader). */
+export function blockText(b: Block): string {
 	switch (b.t) {
 		case 'heading':
 		case 'p':

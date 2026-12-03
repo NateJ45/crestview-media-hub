@@ -54,6 +54,7 @@
 		active = $bindable(),
 		describedby,
 		invalid = false,
+		label = 'The guide',
 		onunsafe,
 		onlinkkey
 	}: {
@@ -62,6 +63,8 @@
 		active?: RichActive;
 		describedby?: string;
 		invalid?: boolean;
+		/** What screen readers call the writing area. */
+		label?: string;
 		/** The page (or a change) cannot be shown formatted without changing it: use Markdown. */
 		onunsafe: (why: string) => void;
 		onlinkkey: () => void;
@@ -147,7 +150,7 @@
 			{
 				role: 'textbox',
 				'aria-multiline': 'true',
-				'aria-label': 'The guide',
+				'aria-label': label,
 				...(describedby ? { 'aria-describedby': describedby } : {}),
 				...(invalid ? { 'aria-invalid': 'true' } : {})
 			}
