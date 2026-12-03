@@ -18,6 +18,9 @@ import { loadRail } from '#lib/server/rail.js';
 import { loadTourState } from '#lib/server/tours.js';
 import { loadXp, railSlice } from '#lib/server/xp.js';
 import { thanksFor } from '#lib/server/thanks.js';
+import { firstRunFor } from '#lib/server/first-run.js';
+import { nextLearningStep } from '#lib/server/my-dashboard.js';
+import { sideCardFrom, type SideCard } from '#lib/side-card.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -44,6 +47,25 @@ async function loadFocus(
 		}
 		return { on: true, showEverything, creativeSundays };
 	} catch {
+		return null;
+	}
+}
+
+/**
+ * The sidebar foot's one card (side-card.ts): Get set up while it has steps, else the next step of
+ * the person's job path. People with Sundays only; their own row only. Never throws.
+ */
+async function loadSideCard(locals: App.Locals): Promise<SideCard | null> {
+	const rota = locals.rota;
+	if (!rota || !can(locals.roles, 'team.enter')) return null;
+	try {
+		const firstRun = await firstRunFor(env.DB, rota);
+		const feedOn = !!env.LINK_SECRET;
+		const early = sideCardFrom(firstRun, feedOn, null);
+		if (early) return early;
+		return sideCardFrom(firstRun, feedOn, await nextLearningStep(env.DB, rota));
+	} catch (e) {
+		console.error('[side-card] load failed', (e as Error).message);
 		return null;
 	}
 }
@@ -100,7 +122,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 				? requireCan(locals, 'guides.read', url)
 				: can(locals.roles, 'academy.guest')
 					? requireCan(locals, 'academy.guest', url)
-					: requireCan(locals, 'social.youth.make', url)
+					: can(locals.roles, 'social.youth.make') || url.pathname !== '/welcome'
+						? requireCan(locals, 'social.youth.make', url)
+						: requireRole(locals, 'guest', url) // the welcome page is open to anyone signed in
 			: requireRole(locals, 'volunteer', url);
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
 	depends('hub:notices'); // the bell: re-read on focus, navigation and after an answer
@@ -160,6 +184,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		forYou,
 		rail,
 		tours: await loadTourState(env.DB, personKey(locals)),
+		sideCard: await loadSideCard(locals),
 		faces
 	};
 };

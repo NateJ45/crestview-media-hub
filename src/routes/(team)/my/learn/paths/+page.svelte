@@ -185,7 +185,7 @@
 			{/if}
 			{#if drills.length || needs.courses.length}
 				<Card pad="flush" label="Drills and courses for {path.label}">
-					<ul class="ui-list">
+					<ul class="ui-list" data-vt-cards>
 						{#each needs.courses as c (c)}
 							<ListRow
 								title={data.courses.find((x) => x.slug === c)?.title ?? 'The course'}
@@ -219,7 +219,7 @@
 					label="{path.label} guides"
 					link={{ href: `/my/learn/library?kind=guide&job=${path.job}`, label: 'All of them' }}
 				>
-					<ul class="ui-list">
+					<ul class="ui-list" data-vt-cards>
 						{#each jobGuides as g (g.slug)}
 							<ListRow title={g.title} href="/wiki/{g.slug}" sem="guides" />
 						{/each}
@@ -233,7 +233,7 @@
 		<section class="job-sec stack" class:on={view === 'wrong'} aria-labelledby="sec-wrong">
 			<h2 id="sec-wrong" class="band">If something goes wrong</h2>
 			<Card pad="flush" label="{path.label}: if something goes wrong">
-				<ul class="ui-list">
+				<ul class="ui-list" data-vt-cards>
 					{#each cards as c (c.slug)}
 						<ListRow
 							title={c.title}

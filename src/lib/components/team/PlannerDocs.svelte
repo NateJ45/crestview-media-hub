@@ -1,11 +1,10 @@
 <script lang="ts">
 	// This Sunday's worship documents as the planner wrote them (docs/DESIGN.md "The planner's
-	// document"): one card per file, its full words in reading order, drawn as text. A line whose
-	// pieces sat a wide gap apart keeps them apart on three fixed columns (what it is, what is
-	// sung or said, who leads it: the last piece always sits at the right), a Word table keeps
-	// its columns, and a line in capitals is a little heavier. Nothing is reworded, reordered or
-	// left out. A file with no words to read (a scan, an old Word file) shows the file itself: a
-	// PDF in a frame, anything else as a download.
+	// document"): one card per file, its full words in reading order, drawn by DocText as a page to
+	// read (title block, sections with the item kind, stanzas, speakers, tables). With room, the
+	// order of worship is on the left and the other files stack on the right. Nothing is reworded,
+	// reordered or left out. A file with no words to read (a scan, an old Word file) shows the
+	// file itself: a PDF in a frame, anything else as a download.
 	import { Card } from '#lib/components/ui/index.js';
 	import { kindName, receivedLabel } from '#lib/worship.js';
 	import DocText from './DocText.svelte';
@@ -16,43 +15,73 @@
 
 	const fileHref = (d: PageDoc) => `/worship/${d.id}${d.ext === 'pdf' ? '' : '?download'}`;
 	const fileWord = (d: PageDoc) => (d.ext === 'pdf' ? 'Open the PDF' : 'Download the Word file');
+	/** The order of worship leads; the rest (a liturgy, the blocking chart) sit beside it. */
+	const lead = $derived(docs.find((d) => d.kind === 'order') ?? docs[0]);
+	const side = $derived(
+		docs
+			.filter((d) => d !== lead)
+			.sort((a, b) => Number(a.kind === 'blocking') - Number(b.kind === 'blocking'))
+	);
 	const figure = (d: PageDoc) =>
 		`${d.service !== service ? `${d.service}, received` : 'Received'} ${receivedLabel(d.receivedAt)}`;
 </script>
 
+{#snippet doc(d: PageDoc)}
+	<!-- When it came goes in the foot, not the header: on a phone in Large text the header has
+	     room for the title only. -->
+	<Card title={kindName(d.kind)} sem="worship-docs">
+		{#if d.text}
+			<DocText text={d.text} lead label={kindName(d.kind)} />
+		{:else if d.ext === 'pdf'}
+			<p class="wd-note">The words could not be read out of this file, so here is the file.</p>
+			<object class="wd-embed" data="/worship/{d.id}" type="application/pdf" title={d.fileName}>
+				<p class="wd-note">This browser does not show PDFs in the page.</p>
+			</object>
+		{:else}
+			<p class="wd-note">The words could not be read out of this file.</p>
+		{/if}
+		<p class="wd-file">
+			<span class="wd-name">{d.fileName}<br />{figure(d)}</span>
+			<a href={fileHref(d)} target={d.ext === 'pdf' ? '_blank' : undefined} rel="noopener">
+				{fileWord(d)}
+			</a>
+		</p>
+	</Card>
+{/snippet}
+
 <div class="wdocs">
-	{#each docs as d (d.id)}
-		<!-- When it came goes in the foot, not the header: on a phone in Large text the header has
-		     room for the title only. -->
-		<Card title={kindName(d.kind)} sem="worship-docs">
-			{#if d.text}
-				<DocText text={d.text} />
-			{:else if d.ext === 'pdf'}
-				<p class="wd-note">The words could not be read out of this file, so here is the file.</p>
-				<object class="wd-embed" data="/worship/{d.id}" type="application/pdf" title={d.fileName}>
-					<p class="wd-note">This browser does not show PDFs in the page.</p>
-				</object>
-			{:else}
-				<p class="wd-note">The words could not be read out of this file.</p>
-			{/if}
-			<p class="wd-file">
-				<span class="wd-name">{d.fileName}<br />{figure(d)}</span>
-				<a href={fileHref(d)} target={d.ext === 'pdf' ? '_blank' : undefined} rel="noopener">
-					{fileWord(d)}
-				</a>
-			</p>
-		</Card>
-	{/each}
+	<div class="wd-cols" class:solo={!side.length}>
+		{#if lead}<div class="wd-lead">{@render doc(lead)}</div>{/if}
+		{#if side.length}
+			<div class="wd-side">
+				{#each side as d (d.id)}{@render doc(d)}{/each}
+			</div>
+		{/if}
+	</div>
 </div>
 
 <style>
 	.wdocs {
+		container-type: inline-size;
+		min-width: 0;
+	}
+	/* One column on a phone and a narrow window. With room, the order of worship on the left (it
+	   is the long one) and the other documents stacked on the right, so the width is used and
+	   the page stays short. One document alone keeps a reading measure. */
+	.wd-cols,
+	.wd-side {
 		display: grid;
 		gap: var(--gutter);
-		/* Two documents side by side when there is room: the width is used, the page stays short. */
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
 		align-items: start;
 		min-width: 0;
+	}
+	.wd-cols.solo {
+		max-width: 56rem;
+	}
+	@container (min-width: 60rem) {
+		.wd-cols:not(.solo) {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
 	}
 	.wd-note {
 		margin: 0 0 var(--s-3);

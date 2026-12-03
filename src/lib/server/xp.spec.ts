@@ -9,6 +9,7 @@ import { upsertSnapshot } from './db';
 import { createDocument, publish } from './documents';
 import { lessonMarks, liveCourse, markLesson, openDraw, submitQuiz } from './courses';
 import { tickSelf } from './training-paths';
+import { claimShoot, createShoot, markUploaded } from './shoots';
 import {
 	buildProfile,
 	loadXp,
@@ -94,6 +95,35 @@ describe('facts and the profile', () => {
 		expect(jordan.earned).toEqual(
 			expect.arrayContaining(['first-lesson', 'first-quiz', 'first-step', 'course-1'])
 		);
+	});
+
+	it('counts the person own uploaded shoots only, not claims still to upload', async () => {
+		const made = await createShoot(
+			db,
+			{
+				title: 'Placeholder shoot',
+				date: '2026-12-27',
+				start: '10:00',
+				endTime: '11:00',
+				place: 'Hall',
+				kind: 'both',
+				needs: 2,
+				brief: '',
+				albumUrl: ''
+			},
+			'Pat'
+		);
+		if (!made.ok) throw new Error(made.problem);
+		const id = made.shoot.id;
+		await claimShoot(db, id, 'Jordan', 'photo', TODAY);
+		await claimShoot(db, id, 'Sam', 'video', TODAY);
+		const before = buildProfile(await loadXpFacts(db, who('Jordan')), null, TODAY);
+		expect(before.totals.bySource.shoot.count).toBe(0);
+		expect((await markUploaded(db, id, 'Jordan', '', '')).ok).toBe(true);
+		const jordan = buildProfile(await loadXpFacts(db, who('Jordan')), null, TODAY);
+		const sam = buildProfile(await loadXpFacts(db, who('Sam')), null, TODAY);
+		expect(jordan.totals.bySource.shoot).toEqual({ points: 30, count: 1 });
+		expect(sam.totals.bySource.shoot.count).toBe(0);
 	});
 
 	it('unticking a step lowers nothing the app announces: it just stops counting', async () => {

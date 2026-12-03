@@ -165,11 +165,12 @@ describe('focusNav with focus on', () => {
 	});
 
 	it('teen youth creator with the switch off has no youth team and no youth item', () => {
-		const offRoles = roles('guest', ['youthCreator'], []); // the youth role drops with the switch
+		// The youth role drops with the switch, and (step 6) so does the old raw youth grant: a
+		// bare guest holds nothing, so there is no youth item, no Academy and no bell.
+		const offRoles = roles('guest', ['youthCreator'], []);
 		const n = on(offRoles, { youthOn: false });
 		expect(n.focused).toBe(false);
-		// No youth item and no youth Academy while the switch is off; the bell still opens.
-		expect(everything(n)).toEqual(['/my/for-you']);
+		expect(everything(n)).toEqual([]);
 	});
 
 	it('worship-only and church staff are not focused (no frame team)', () => {
@@ -226,13 +227,17 @@ describe('focusNav with focus on', () => {
 		}
 	});
 
-	it('/my/this-sunday and /my/gear (with /my/help) never leave the sidebar for anyone on AV', () => {
+	it('/my/this-sunday, /my/gear and /my/help never leave the sidebar for anyone on AV', () => {
 		for (const r of [av, avCreative]) {
 			const n = on(r, { creativeSundays: true });
-			expect(sidebar(n)).toEqual(expect.arrayContaining(['/my/this-sunday', '/my/gear']));
+			expect(sidebar(n)).toEqual(
+				expect.arrayContaining(['/my/this-sunday', '/my/gear', '/my/help'])
+			);
 		}
-		const gear = teamWorkspace.find((i) => i.href === '/my/gear');
-		expect(gear?.also).toContain('/my/help');
+		// The help door is pinned to the foot for every team, never folded under "Other teams".
+		const help = teamWorkspace.find((i) => i.href === '/my/help');
+		expect(help).toMatchObject({ foot: true, cap: 'gear.read' });
+		expect(help?.teams).toBeUndefined();
 	});
 
 	it('a focused guest reads one list: the team first, then Academy, then For you', () => {

@@ -37,6 +37,7 @@ export { default as Menu } from './Menu.svelte';
 export { default as IconButton } from './IconButton.svelte';
 export { default as Tooltip } from './Tooltip.svelte';
 export { default as Term } from './Term.svelte';
+export { default as PersonPeek, type Peeked } from './PersonPeek.svelte';
 export { default as TermText } from './TermText.svelte';
 export { default as StageBoard } from './StageBoard.svelte';
 export { default as DetailPanel } from './DetailPanel.svelte';

@@ -16,11 +16,14 @@
 <Seo title="Glossary" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader
-		current="/my/learn/library"
-		title="Glossary"
-		lede="Words you will meet in the guides and on Sunday, in plain English. In a guide, a word with a dotted underline opens its meaning."
-	/>
+	<!-- The header lines up with the glossary's 70ch column (GlossaryList). -->
+	<div class="head-col" style:--head-m="70ch">
+		<AcademyHeader
+			current="/my/learn/library"
+			title="Glossary"
+			lede="Words you will meet in the guides and on Sunday, in plain English. In a guide, a word with a dotted underline opens its meaning."
+		/>
+	</div>
 	<GlossaryList {terms} />
 	{#if edit}<div><EditThis href={edit} label="Edit the glossary" /></div>{/if}
 </div>

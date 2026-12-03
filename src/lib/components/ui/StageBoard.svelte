@@ -23,7 +23,7 @@
 		type Stage
 	} from '#lib/stage-board.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { cardCrossfade, listFlip } from '#lib/motion.js';
+	import { cardCrossfade, listFlip, prefersReducedMotion } from '#lib/motion.js';
 	import IconTile from './IconTile.svelte';
 	import { sem as lookup } from '#lib/semantics.js';
 	import Menu from './Menu.svelte';
@@ -119,6 +119,8 @@
 		error = '';
 		if (confirm && !(await confirm(c, to))) return;
 		const from = c.stage;
+		// The card settles as it lands (drag, menu or keyboard alike), not when the save returns.
+		land(c.id);
 		const r = await save(c, to);
 		if (!r.ok) {
 			error = r.message;
@@ -129,7 +131,6 @@
 			cardLabel(c),
 			stages.find((s) => s.id === to)
 		);
-		land(c.id);
 		// The toast is a live region of its own, so the board's announcement stays quiet.
 		if (!undo) return void (said = words);
 		toast.show({
@@ -222,6 +223,7 @@
 		const c = dragged;
 		const to = drag ? stageAt(e.clientX, e.clientY) : null;
 		const was = !!drag;
+		if (was && c) carryFromGhost(c.id);
 		cleanup();
 		if (was) {
 			// The click that ends a drag must not open the card.
@@ -229,9 +231,34 @@
 			window.addEventListener('click', eat, { capture: true });
 			setTimeout(() => window.removeEventListener('click', eat, { capture: true }), 0);
 		}
-		if (c && to) void move(c, to);
+		// Dropped back on its own column (or nowhere): it just settles home, no error.
+		if (c && to && to !== c.stage) void move(c, to);
+		else if (c && was) land(c.id);
 	}
-	const onCancel = () => cleanup();
+	const onCancel = () => {
+		if (dragged && drag) carryFromGhost(dragged.id);
+		cleanup();
+	};
+
+	// On drop the card in its column takes the ghost's place, then glides from there: home
+	// again when nothing moved, or into its new column (the crossfade starts from where the
+	// card is drawn). Transform only (`translate`); reduced motion skips it.
+	let ghostEl = $state<HTMLElement>();
+	function carryFromGhost(id: string) {
+		if (!ghostEl || !scroller || prefersReducedMotion()) return;
+		const li = scroller.querySelector<HTMLElement>(`[data-card="${CSS.escape(id)}"]`);
+		if (!li) return;
+		const g = ghostEl.getBoundingClientRect();
+		const r = li.getBoundingClientRect();
+		li.style.transition = 'none';
+		li.style.translate = `${g.left - r.left}px ${g.top - r.top}px`;
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => {
+				li.style.transition = '';
+				li.style.translate = '';
+			})
+		);
+	}
 
 	function cleanup() {
 		if (pending?.timer) clearTimeout(pending.timer);
@@ -351,6 +378,7 @@
 								animate:listFlip
 								class:lifted={drag?.id === c.id}
 								class:landed={landed === c.id}
+								data-card={c.id}
 								onpointerdown={(e) => down(e, c)}
 								oncontextmenu={(e) => pending?.touch && e.preventDefault()}
 							>
@@ -385,6 +413,7 @@
 
 	{#if drag && ghost}
 		<div
+			bind:this={ghostEl}
 			class="ghost"
 			aria-hidden="true"
 			style:left="{drag.x - drag.dx}px"
@@ -564,6 +593,7 @@
 		transition:
 			box-shadow var(--dur-2) var(--ease-out),
 			transform var(--dur-2) var(--ease-out),
+			translate var(--dur-3) var(--ease-spring),
 			opacity var(--dur-1) var(--ease-out);
 	}
 	@media (hover: hover) {
@@ -574,13 +604,24 @@
 	.bc.lifted {
 		opacity: 0.35;
 	}
+	/* The settle (DESIGN.md "Dragged cards lift"): a card that has just moved arrives a touch
+	   big and tilted, dips past flat and comes to rest. `scale` and `rotate` (not `transform`)
+	   so it runs alongside the crossfade that carries the card across. */
 	.bc.landed {
-		animation: land var(--dur-3) var(--ease-out);
+		animation: settle var(--dur-3) var(--ease-out);
 	}
-	@keyframes land {
-		from {
-			transform: translateY(-6px);
-			opacity: 0.4;
+	@keyframes settle {
+		0% {
+			scale: 1.03;
+			rotate: 1.5deg;
+		}
+		55% {
+			scale: 0.99;
+			rotate: -0.4deg;
+		}
+		100% {
+			scale: 1;
+			rotate: 0deg;
 		}
 	}
 	.bc-body {
@@ -612,9 +653,33 @@
 		padding: var(--s-3);
 		border-radius: var(--r-md);
 		background: var(--sf);
+		box-shadow: var(--e-1);
+		pointer-events: none;
+		/* Picked up: it tilts a little, grows a touch and rises to --e-3 on a small spring. The
+		   shadow is a layer that fades in, so only opacity and transform animate. */
+		rotate: 1.5deg;
+		scale: 1.03;
+		animation: pick-up var(--dur-2) var(--ease-spring) both;
+	}
+	.ghost::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
 		box-shadow: var(--e-3);
 		pointer-events: none;
-		transform: rotate(1.5deg) scale(1.02);
+		animation: pick-up-shadow var(--dur-2) var(--ease-out) both;
+	}
+	@keyframes pick-up {
+		from {
+			rotate: 0deg;
+			scale: 1;
+		}
+	}
+	@keyframes pick-up-shadow {
+		from {
+			opacity: 0;
+		}
 	}
 	.dragging {
 		cursor: grabbing;
@@ -661,8 +726,11 @@
 		.bc.landed {
 			animation: none;
 		}
-		.ghost {
-			transform: none;
+		.ghost,
+		.ghost::after {
+			rotate: none;
+			scale: none;
+			animation: none;
 		}
 		.col,
 		.bc {

@@ -28,21 +28,24 @@
 		Card,
 		CueTile,
 		JobCell,
+		PersonPeek,
 		Segmented,
 		Sheet,
-		SlimHeader,
-		Table
+		SlimHeader
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import PlannerDocs from './PlannerDocs.svelte';
+	import DocTable from './DocTable.svelte';
 	import ItemWords from './ItemWords.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
+	import { can } from '#lib/capabilities.js';
 	import { firstJob, firstService, kindLabel, numbered } from '#lib/content/order.js';
 	import {
 		JOB_ICON,
 		JOB_NAMES,
 		KIND_ICON,
+		itemIcon,
 		columnsFromTops,
 		indexFromHash,
 		inspectorJobs,
@@ -56,7 +59,7 @@
 		type StepKey
 	} from '#lib/cue-grid.js';
 	import type { UsageKey } from '#lib/order-use.js';
-	import { prefersReducedMotion, rise } from '#lib/motion.js';
+	import { glideMark, prefersReducedMotion, rise } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
 	import { receivedLabel } from '#lib/worship.js';
 	import { sem } from '#lib/semantics.js';
@@ -175,6 +178,8 @@
 	const nextAt = $derived(onService ? nextIndex(run!.current, run!.standby, items.length) : -1);
 	const liveJobs = $derived(lr.state.mine.length ? lr.state.mine : [job]);
 	const browsing = $derived(!!run && !run.youAreCaller && (!onService || !follow));
+	// Which item is on now, as the key for the gliding marker (DESIGN.md "Live marker glides").
+	const nowKey = $derived(onService ? `${run!.id}-${run!.current}` : null);
 	const markOf = (i: number) =>
 		onService && i === run!.current
 			? ('now' as const)
@@ -234,9 +239,17 @@
 	const jobOptions = $derived(
 		order.jobs.map((j) => ({
 			value: j,
-			label: `${JOB_NAMES[j]}${!worship && data.mine.includes(j) ? ' (your job)' : ''}`
+			label: JOB_NAMES[j]
 		}))
 	);
+	/** Who is on each job this Sunday, for the avatars beside its name in "Show cues for". */
+	function peopleFor(j: JobTone) {
+		return (team ?? [])
+			.filter((m) => m.tone === j)
+			.map((m) => ({ name: m.name, needed: m.needed, you: m.you && !worship }));
+	}
+	// The directory is the team's (team.directory); the worship page never links into it.
+	const directory = $derived(!worship && can(page.data.myRoles, 'team.directory'));
 	/** Columns for the tiles: balanced so the last row is not an orphan (see pickColumns). */
 	const fit = $derived.by(() => {
 		if (gridW <= 0) return { cols: 0, compact: false };
@@ -499,7 +512,15 @@
 				job = v as typeof job;
 				count('order.job');
 			}}
-		/>
+		>
+			{#snippet after(v)}
+				<PersonPeek
+					people={peopleFor(v as JobTone)}
+					role={JOB_NAMES[v as JobTone]}
+					link={directory}
+				/>
+			{/snippet}
+		</Segmented>
 	</div>
 {/snippet}
 
@@ -660,6 +681,7 @@
 							class="runlist zone"
 							aria-label="Run list"
 							bind:this={railEl}
+							use:glideMark={{ key: nowKey, selector: '.rl-row.now' }}
 							style:--rl-n={items.length}
 							style:--rl-heads={chips.length}
 						>
@@ -734,7 +756,12 @@
 								</span>
 								A cue for {JOB_NAMES[job]} on this item
 							</p>
-							<div class="grid-scroll" bind:clientWidth={gridW} bind:clientHeight={gridH}>
+							<div
+								class="grid-scroll"
+								bind:clientWidth={gridW}
+								bind:clientHeight={gridH}
+								use:glideMark={{ key: nowKey, selector: '.tile.now', outset: 3 }}
+							>
 								<ul
 									class="cells"
 									class:compact={fit.compact}
@@ -750,6 +777,7 @@
 												as="button"
 												color="var(--k-{i.kind})"
 												icon={KIND_ICON[i.kind]}
+												picture={itemIcon(i.title, i.kind)}
 												label={kindLabel(i.kind)}
 												dense={fit.compact}
 												num={i.n}
@@ -1001,26 +1029,12 @@
 					.map((h, i) => ({ h, i }))
 					.filter(({ i }) => chart.rows.some((r) => r[i]))}
 				<Card title="Blocking chart" figure="Received {receivedLabel(data.blocking.receivedAt)}">
-					<Table caption="Blocking chart" captionHidden stack>
-						<thead>
-							<tr>
-								{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each chart.rows as r, ri (ri)}
-								<tr>
-									{#each cols as c (c.i)}
-										{#if c.i === 0}
-											<th scope="row">{r[c.i]}</th>
-										{:else}
-											<td data-label={c.h}>{r[c.i]}</td>
-										{/if}
-									{/each}
-								</tr>
-							{/each}
-						</tbody>
-					</Table>
+					<DocTable
+						label="Blocking chart"
+						head={cols.map((c) => c.h)}
+						rows={chart.rows.map((r) => cols.map((c) => r[c.i] ?? ''))}
+						kinds
+					/>
 					<p class="meta">
 						<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
 					</p>
@@ -1932,7 +1946,8 @@
 		--sweep-c: var(--k);
 		transition:
 			background-color var(--dur-2) var(--ease-out),
-			border-color var(--dur-2) var(--ease-out);
+			border-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
 	}
 	.rl-row:hover {
 		background: var(--sf2);
@@ -1952,6 +1967,11 @@
 		border-left-color: var(--k);
 		color: var(--btnink);
 		font-weight: 700;
+	}
+	/* While the live marker glides in (glideMark), the row waits plain, then fills. */
+	.rl-row.now:global([data-gliding]) {
+		background: transparent;
+		color: var(--ink);
 	}
 	.rl-row.now .rl-num {
 		color: inherit;

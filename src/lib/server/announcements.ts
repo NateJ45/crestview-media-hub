@@ -20,8 +20,10 @@ import type { Person, Service, Training } from '#lib/rota-types.js';
 import { isEligible, parseCoordinators, parseEmails } from './access.js';
 import { addDays, listPeople, listTraining, servicesInRange } from './db.js';
 import { listGrants } from './role-grants.js';
+import { listTeamMembers } from './team-members.js';
 import { createDocument, listDocuments, type DocResult } from './documents.js';
 import { jobsOf } from '#lib/team.js';
+import { teamRoleOf } from '#lib/teams.js';
 
 const JOB_COLUMNS = [
 	['camera', 'Camera'],
@@ -98,17 +100,23 @@ export async function audienceSizes(
 	coordinatorsText: string | null | undefined,
 	adminEmailsText: string | null | undefined
 ): Promise<Record<Audience, number>> {
-	const [rows, people, training, grants] = await Promise.all([
+	const [rows, people, training, grants, teamRows] = await Promise.all([
 		servicesInRange(db, today, addDays(today, 120)),
 		listPeople(db),
 		listTraining(db),
-		listGrants(db)
+		listGrants(db),
+		listTeamMembers(db, 'worship')
 	]);
 	const coordinators = new Set(parseCoordinators(coordinatorsText));
 	const admins = new Set(parseEmails(adminEmailsText));
-	const live = grants.filter(
-		(g) => !g.revokedAt && (g.role === 'worship' || g.role === 'worshipLead')
-	);
+	// The Worship team: stored team rows, plus old worship grants not yet archived (the fallback
+	// that goes with the grant migration, docs/TEAMS-PLAN.md step 6).
+	const live = [
+		...teamRows.map((m) => ({ kind: m.kind, subject: m.subject })),
+		...grants
+			.filter((g) => !g.revokedAt && teamRoleOf(g.role)?.startsWith('worship:'))
+			.map((g) => ({ kind: g.kind, subject: g.subject }))
+	];
 	const worshipRota = new Set(
 		live.filter((g) => g.kind === 'rota').map((g) => g.subject.toLowerCase())
 	);
