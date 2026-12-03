@@ -419,8 +419,13 @@ export async function myRequests(
 		const s = await getService(db, r.serviceId);
 		if (!s || s.date < today || s.slots[r.slot] !== '') continue;
 		// The job as it would be theirs: the ticket's own times and room.
-		const mine = toCard({ ...s, slots: { ...s.slots, [r.slot]: rota } }, rota, setup, lists, today)
-			.jobs.find((j) => j.slot === r.slot);
+		const mine = toCard(
+			{ ...s, slots: { ...s.slots, [r.slot]: rota } },
+			rota,
+			setup,
+			lists,
+			today
+		).jobs.find((j) => j.slot === r.slot);
 		const service = SLOT_INFO[r.slot].service;
 		const beside = Object.values(JOBS)
 			.filter((j) => j.slot !== r.slot && (j.service === service || service === 'Both services'))
