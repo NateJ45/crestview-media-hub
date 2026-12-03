@@ -6,21 +6,28 @@
 	// view-transition-name or z-index on the page can hide it.
 	// side="right": from 1024px a full-height drawer that slides in from the right (Page
 	// details in the guide editor); phones still get the bottom sheet.
-	import type { Snippet } from 'svelte';
+	// `from`: the row or card that opened it. The sheet then grows out of it and shrinks back
+	// into it on close (Esc, Close, the backdrop or a drag) as one View Transition (`morphOpen`,
+	// DESIGN.md "Card opens into its page"); its own slide is off for that one change.
+	import { untrack, type Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import { morphOpen } from '#lib/motion.js';
 
 	let {
 		open = $bindable(false),
 		title,
 		children,
 		footer,
-		side = 'center'
+		side = 'center',
+		from = null
 	}: {
 		open?: boolean;
 		title: string;
 		children: Snippet;
 		footer?: Snippet;
 		side?: 'center' | 'right';
+		/** The element it opened from: it grows out of it and shrinks back into it. */
+		from?: HTMLElement | null;
 	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
@@ -29,10 +36,17 @@
 	const id = `sheet-${Math.random().toString(36).slice(2, 8)}`;
 
 	$effect(() => {
-		if (!dialog) return;
-		if (open && !dialog.open) dialog.showModal();
-		if (!open && dialog.open) dialog.close();
+		const d = dialog;
+		if (!d) return;
+		if (open && !d.open) untrack(() => morph(d, () => d.showModal(), false));
+		if (!open && d.open) untrack(() => morph(d, () => d.close(), true));
 	});
+	function morph(d: HTMLDialogElement, change: () => void, closing: boolean) {
+		if (!from?.isConnected || dragY > 0) return change();
+		// Set on the element itself (not a class), so the slide is off before the snapshot.
+		d.dataset.morph = '';
+		void morphOpen(from, change, () => d, closing).finally(() => delete d.dataset.morph);
+	}
 
 	function down(e: PointerEvent) {
 		startY = e.clientY;
@@ -57,6 +71,12 @@
 	aria-labelledby="{id}-h"
 	style:--drag="{dragY}px"
 	onclose={() => (open = false)}
+	oncancel={(e) => {
+		// Esc closes through `open`, so a sheet with `from` shrinks back into it.
+		if (!from) return;
+		e.preventDefault();
+		open = false;
+	}}
 	onclick={(e) => {
 		if (e.target === dialog) open = false;
 	}}
@@ -102,7 +122,10 @@
 			display var(--dur-3) allow-discrete,
 			overlay var(--dur-3) allow-discrete;
 	}
-	.sheet.dragging {
+	.sheet.dragging,
+	/* Set from script during a morph (`from`): global, so Svelte keeps the selector. */
+	.sheet:global([data-morph]),
+	.sheet:global([data-morph])::backdrop {
 		transition: none;
 	}
 	.sheet:not([open]) {

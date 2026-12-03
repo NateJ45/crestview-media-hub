@@ -1132,6 +1132,69 @@ a {
 	animation-timing-function: var(--ease-out);
 }
 
+/* Card opens into its page (signed-in; DESIGN.md "Card opens into its page"). The tapped card's
+   box grows into the next page's header (or a Sheet, `data-nav="morph"`) and back. The pictures
+   keep their size and crop from the top left, so words never stretch: the card's own fades
+   first while the box grows, then the header's arrives inside it. */
+::view-transition-group(hub-card) {
+	z-index: 3;
+	animation-duration: var(--dur-page);
+	animation-timing-function: var(--ease-out);
+}
+::view-transition-image-pair(hub-card) {
+	overflow: hidden;
+	border-radius: var(--r-md);
+}
+::view-transition-old(hub-card),
+::view-transition-new(hub-card) {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: none;
+	object-position: left top;
+	mix-blend-mode: normal;
+}
+::view-transition-old(hub-card) {
+	animation: vt-fade-out 100ms var(--ease-exit) both;
+}
+::view-transition-new(hub-card) {
+	animation: vt-fade-in 180ms var(--ease-out) 60ms both;
+}
+/* A Sheet opening out of a row: the page stays put (the backdrop fades in with the new page)
+   and the moving box carries the sheet's surface, so it reads as one card growing. */
+:root[data-nav='morph']::view-transition-old(root) {
+	animation: none;
+}
+:root[data-nav='morph']::view-transition-new(root) {
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) both;
+}
+:root[data-nav='morph']::view-transition-image-pair(hub-card) {
+	background: var(--sf);
+	border-radius: var(--r-lg);
+	box-shadow: var(--e-3);
+}
+
+/* Title tucks into the rail (signed-in; DESIGN.md "Title tucks into the rail"). The page title
+   row (`[data-tuck]` in PageHeader and SlimHeader) is the subject of the `--page-title` view
+   timeline, measured below the sticky rail (`--rail-top`). As it slides under the rail it lifts
+   4px and fades, and TopRail's copy fades in (TopRail.svelte). Scroll-driven, so it follows the
+   finger both ways; flat where unsupported, and nothing moves under reduced motion. */
+@supports (animation-timeline: view()) and (timeline-scope: --page-title) {
+	[data-app-shell] [data-tuck] {
+		view-timeline: --page-title block;
+		view-timeline-inset: var(--rail-top, 0px) 0px;
+		transform-origin: left center;
+		animation: title-tuck linear both;
+		animation-timeline: --page-title;
+		animation-range: exit 0% exit 90%;
+	}
+}
+@keyframes title-tuck {
+	to {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.98);
+	}
+}
+
 /* A view tab on the same page (?tab=): the panel cross-fades, nothing slides. */
 /* A whole-page repaint (theme, text size: softSwap in #lib/motion.ts) cross-fades in place. */
 :root[data-nav='swap']::view-transition-old(root) {

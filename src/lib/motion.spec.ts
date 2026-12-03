@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	CARD_VT,
+	cardOpens,
 	DUR,
 	EASE_OUT,
 	expand,
@@ -119,5 +121,27 @@ describe('morphsTo', () => {
 		expect(morphsTo('/', new URL('https://elsewhere.test/creative'), o)).toBe(false);
 		expect(morphsTo('/', u('/my'), o)).toBe(false);
 		expect(morphsTo('/', null, o)).toBe(false);
+	});
+});
+
+describe('cardOpens', () => {
+	const o = 'https://hub.example';
+	const u = (p: string, origin = o) => new URL(p, origin);
+	it('grows a card into another signed-in page', () => {
+		expect(cardOpens('/admin/people', u('/admin/people/Sam'), o)).toBe(true);
+		expect(cardOpens('/wiki', u('/wiki/sound-desk'), o)).toBe(true);
+		expect(cardOpens('/my/learn/paths', u('/my/learn/c/basics?x=1'), o)).toBe(true);
+	});
+	it('leaves the same page, other sites and the public pages alone', () => {
+		expect(cardOpens('/admin/people', u('/admin/people?q=s'), o)).toBe(false);
+		expect(cardOpens('/admin/people', u('/admin/people/Sam', 'https://elsewhere.example'), o)).toBe(
+			false
+		);
+		expect(cardOpens('/', u('/creative'), o)).toBe(false);
+		expect(cardOpens('/my', u('/sign-in'), o)).toBe(false);
+		expect(cardOpens('/my', null, o)).toBe(false);
+	});
+	it('uses one name, never a list of per-card names', () => {
+		expect(CARD_VT).toBe('hub-card');
 	});
 });
