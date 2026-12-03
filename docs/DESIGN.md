@@ -584,6 +584,12 @@ ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
   a skip link or a field taking focus glides into place. A change of page or query jumps: the
   root layout sets `data-navigating` on `html` from `beforeNavigate` until the scroll reset is
   done. Script scrolls still pass `behavior` themselves.
+- **Pictures fade in.** The root layout starts `startImageFade` (`#lib/image-fade.ts`): a picture
+  that has not loaded yet is hidden (`data-img-wait`) and fades in over `--dur-3` once it loads or
+  fails. A server-rendered picture already on screen is left alone (it may be half drawn), and
+  `data-no-fade` on a picture or a parent opts out, as does a public hero (`data-vt-hero`). No
+  component needs code for it; reduced motion shows pictures as they arrive. Field errors rise in
+  like other messages.
 - **Controls never hop.** A row of controls whose widths change with what is picked (a job
   set that grows or shrinks with the service) must not share a wrapping row with the title:
   `SlimHeader stackEnd` gives `end` a row of its own at every width. Inside it the order is fixed,

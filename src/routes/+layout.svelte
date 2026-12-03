@@ -5,6 +5,7 @@
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
 	import { morphsTo, navKind, prefersReducedMotion, publicVt } from '#lib/motion.js';
+	import { startImageFade } from '#lib/image-fade.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
 	import type { LayoutProps } from './$types';
@@ -16,6 +17,9 @@
 		syncThemeFromCookie();
 		syncTextSizeFromCookie();
 	});
+
+	// Pictures fade in as they finish loading (#lib/image-fade.ts, app.css).
+	$effect(() => startImageFade());
 
 	// Page changes: a View Transition (DESIGN.md "Motion"). The sidebar, phone header and tab
 	// bar are named in their components so they hold still while the page slides and fades.

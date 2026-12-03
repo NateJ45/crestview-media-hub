@@ -844,6 +844,16 @@ a {
 :where([aria-expanded], details > summary) :where(.chev, .chevron, [data-chev]) {
 	transition: transform var(--dur-2) var(--ease-out);
 }
+/* Pictures fade in as they finish loading (#lib/image-fade.ts sets the attribute only while a
+   picture is waiting and nothing of it is on screen). Reduced motion: pictures just appear. */
+@media (prefers-reduced-motion: no-preference) {
+	img {
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+	img[data-img-wait] {
+		opacity: 0;
+	}
+}
 /* Closed dialogs and popovers that have no motion of their own fade their backdrop. */
 @media (prefers-reduced-motion: no-preference) {
 	:where(dialog)::backdrop {
