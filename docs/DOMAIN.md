@@ -6,7 +6,8 @@ The app side is already one setting (`PUBLIC_ORIGIN`); the rest is DNS.
 
 The current address lives in two places only: the `vars` block in `wrangler.jsonc`
 (`PUBLIC_ORIGIN`, and `REALTIME_URL` for the live-update sidecar) and this paragraph. Nothing
-else in the code names it.
+else in the code names it. The uptime check (`.github/workflows/health.yml`) reads
+`PUBLIC_ORIGIN` from `wrangler.jsonc` too, so it follows a move.
 
 ## What the settings do
 
