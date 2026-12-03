@@ -22,7 +22,7 @@ export const PERMISSIONS_POLICY = [
 	'usb=()'
 ].join(', ');
 
-// Where browsers send Content-Security-Policy reports (the `report-to csp` directive and the
+// Where browsers send Content-Security-Policy reports (the `report-uri` directive and the
 // /csp-report route). A path on the hub itself, so a change of address needs nothing here.
 export const CSP_REPORT_PATH = '/csp-report';
 
@@ -48,7 +48,6 @@ export function securityHeaders(h: Headers, url: URL): void {
 	put('x-frame-options', 'SAMEORIGIN');
 	put('cross-origin-opener-policy', 'same-origin');
 	put('permissions-policy', PERMISSIONS_POLICY);
-	put('reporting-endpoints', `csp="${CSP_REPORT_PATH}"`);
 	if (wantsHsts(url)) put('strict-transport-security', 'max-age=31536000; includeSubDomains');
 	// A route with its own CSP (the guide SVG sandbox) keeps it; every other response gets
 	// frame-ancestors enforced now. The page CSP itself is report-only (src/lib/csp.ts).

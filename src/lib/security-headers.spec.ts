@@ -16,7 +16,7 @@ describe('securityHeaders', () => {
 		expect(h.get('permissions-policy')).toBe(PERMISSIONS_POLICY);
 		expect(h.get('content-security-policy')).toBe("frame-ancestors 'self'");
 		expect(h.get('strict-transport-security')).toBe('max-age=31536000; includeSubDomains');
-		expect(h.get('reporting-endpoints')).toBe('csp="/csp-report"');
+		expect(h.has('reporting-endpoints')).toBe(false);
 	});
 
 	it('never overrides what a route set itself', () => {
@@ -87,6 +87,8 @@ describe('cspDirectives', () => {
 		);
 		expect(d['script-src']).toContain(SVELTE_REPLAY_HASH);
 		expect(d['report-uri']).toEqual(['/csp-report']);
+		// report-to would make Chrome drop report-uri (see csp.ts).
+		expect(d['report-to']).toBeUndefined();
 		expect(cspDirectives()['connect-src']).not.toContain('wss:');
 	});
 });
