@@ -111,5 +111,5 @@ Wave 2 looks for these by eye and by script:
 | 1    | Team (`team.json`)                          |               623 | 623 |       | Waiting |
 | 1    | Admin (`admin.json`)                        |               388 | 388 |       | Waiting |
 | 1    | Academy (`academy.json`)                    |               648 | 648 |       | Waiting |
-| 2.0  | Phone kit (DESIGN.md "Phone kit")           |                 - |   - | PRNUM | Done    |
+| 2.0  | Phone kit (DESIGN.md "Phone kit")           |                 - |   - | #345  | Done    |
 | 2    | Rendered consistency and best-practice pass |                 - |   - |       | Waiting |
