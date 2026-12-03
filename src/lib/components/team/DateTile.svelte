@@ -56,7 +56,6 @@
 	}
 	.lg .d {
 		font-size: var(--t-2xl);
-		font-family: var(--serif);
 	}
 	.tone-sound {
 		background: var(--soundbg);

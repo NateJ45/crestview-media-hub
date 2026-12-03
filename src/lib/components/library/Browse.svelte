@@ -3,6 +3,9 @@
 	// search or filter the documents are grouped by kind (the first group open, the rest folded
 	// to a count), so the first useful item is on the first screen; a search groups its hits by
 	// kind. An empty box offers recent and suggested searches. DESIGN.md "Document library".
+	// Phones (wave 2.8): the filters are one "Filters" chip that opens a sheet, the kinds are
+	// compact rows with their icon and count, search results are rows, and "Record of changes"
+	// is a quiet link at the foot.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { flip } from 'svelte/animate';
@@ -11,7 +14,15 @@
 	import DocCard from './DocCard.svelte';
 	import DocRows from './DocRows.svelte';
 	import LibrarySwitch from './LibrarySwitch.svelte';
-	import { Button, Card, Chip, ChipRow, EmptyState, FilterBar } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		Card,
+		Chip,
+		ChipRow,
+		EmptyState,
+		FilterBar,
+		IconTile
+	} from '#lib/components/ui/index.js';
 	import { GEAR_JOB_WORDS } from '#lib/gear.js';
 	import {
 		LIBRARY_JOBS,
@@ -73,7 +84,12 @@
 			any: 'Any kind',
 			value: filters.kind,
 			anyHref: href('kind', ''),
-			options: kinds.map((k) => ({ value: k, label: LIBRARY_KIND_WORDS[k], href: href('kind', k) }))
+			options: kinds.map((k) => ({
+				value: k,
+				label: LIBRARY_KIND_WORDS[k],
+				count: data.docs.filter((d) => d.kind === k).length,
+				href: href('kind', k)
+			}))
 		},
 		{
 			key: 'room',
@@ -148,7 +164,9 @@
 	{#if data.canManage}
 		<Button href="/admin/wiki/library/add" icon="plus">Add to the library</Button>
 	{/if}
-	<Button href="/wiki/library/record" variant="secondary">Record of changes</Button>
+	<span class="wide-act">
+		<Button href="/wiki/library/record" variant="secondary">Record of changes</Button>
+	</span>
 {/snippet}
 
 <AcademyHeader
@@ -168,6 +186,7 @@
 	hidden={{ ...filters }}
 	bind:q
 	filters={groups}
+	trigger="chip"
 	clearHref={data.q || on ? '/wiki/library' : undefined}
 >
 	{#snippet lead()}<LibrarySwitch current="documents" inline />{/snippet}
@@ -189,6 +208,7 @@
 		{#each grouped as g, i (g.kind)}
 			<details class="fold" open={i === 0 && !phone}>
 				<summary>
+					<IconTile sem="lib-{g.kind}" />
 					<span class="gt">{g.label}</span>
 					<span class="gn">{g.entries.length}</span>
 				</summary>
@@ -205,6 +225,7 @@
 					{#each g.entries as e (e.item.id)}
 						<li animate:flip={{ duration: ms }} in:fade={{ duration: ms }}>
 							<DocCard
+								row
 								doc={e.item}
 								linked={linked(e.item.gear)}
 								snippet={'snippet' in e ? e.snippet : undefined}
@@ -231,7 +252,41 @@
 	</Card>
 {/if}
 
+<p class="foot-link">
+	<a href="/wiki/library/record">Record of changes</a>
+</p>
+
 <style>
+	/* "Record of changes" is a header button from 640px and a quiet link at the foot under it. */
+	.wide-act {
+		display: none;
+	}
+	.foot-link {
+		margin: 0;
+		text-align: center;
+	}
+	.foot-link a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.foot-link a:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 2px;
+	}
+	@media (min-width: 640px) {
+		.wide-act {
+			display: contents;
+		}
+		.foot-link {
+			display: none;
+		}
+	}
 	.folds {
 		display: flex;
 		flex-direction: column;
@@ -246,13 +301,38 @@
 	.fold > summary {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--s-3);
-		min-height: 52px;
+		min-height: var(--row-phone);
 		padding: 0 var(--s-4);
 		font-weight: var(--w-bold);
 		cursor: pointer;
-		list-style-position: inside;
+		list-style: none;
+	}
+	.fold > summary::-webkit-details-marker {
+		display: none;
+	}
+	.fold > summary::after {
+		content: '';
+		flex: none;
+		width: 0.5rem;
+		height: 0.5rem;
+		margin-right: var(--s-1);
+		border-right: 2px solid var(--ink3);
+		border-bottom: 2px solid var(--ink3);
+		transform: rotate(-45deg);
+		transition: transform var(--dur-1) var(--ease-out);
+	}
+	.fold[open] > summary::after {
+		transform: rotate(45deg);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.fold > summary::after {
+			transition: none;
+		}
+	}
+	.gt {
+		flex: 1;
+		min-width: 0;
 	}
 	.fold[open] > summary {
 		border-bottom: 1px solid var(--ln);
@@ -285,5 +365,18 @@
 	}
 	.grid li {
 		min-width: 0;
+	}
+	/* Search results on a phone: one surface of compact rows (DocCard `row`). */
+	@media (max-width: 639.98px) {
+		.grid {
+			gap: 0;
+			border-radius: var(--r-lg);
+			background: var(--sf);
+			box-shadow: var(--e-1);
+			overflow: hidden;
+		}
+		.grid li + li {
+			border-top: 1px solid var(--ln);
+		}
 	}
 </style>

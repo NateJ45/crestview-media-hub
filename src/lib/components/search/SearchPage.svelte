@@ -2,7 +2,9 @@
 	// The full results page: the search box, filter chips for kind, room, job and status (each
 	// with how many), the groups side by side. A question (or a search that found nothing) gets
 	// "Ask the hub"'s answer at the top, below a help card for a symptom, and nothing found
-	// always offers somewhere to go next (docs/SEARCH.md "Answer first").
+	// always offers somewhere to go next (docs/SEARCH.md "Answer first"). Under 640px (wave
+	// 2.8) there is ONE chip row: the kinds with their counts, ending in "Filters", which opens
+	// a sheet with Job, Room and Status; the keyboard's own search key replaces the button.
 	import { goto } from '$app/navigation';
 	import type { Filters, QueryResponse } from '#lib/search/kinds.js';
 	import { groupLabel, JOB_LABEL, STATUS_LABEL, viewGroups } from '#lib/search/view.js';
@@ -13,6 +15,8 @@
 	import EmptyState from '../ui/EmptyState.svelte';
 	import Field from '../ui/Field.svelte';
 	import PageHeader from '../ui/PageHeader.svelte';
+	import Sheet from '../ui/Sheet.svelte';
+	import { rememberQuery } from '../wiki/search-state.svelte.js';
 	import AnswerCard from './AnswerCard.svelte';
 	import TryNext from './TryNext.svelte';
 	import VoiceButton from './VoiceButton.svelte';
@@ -87,6 +91,12 @@
 			.filter((r) => r.options.length > 1 || data.filters[r.key])
 	);
 
+	// Phones: the kinds keep the one chip row; the other filters wait in a sheet.
+	const kindRow = $derived(rows.find((r) => r.key === 'kind'));
+	const moreRows = $derived(rows.filter((r) => r.key !== 'kind'));
+	const moreOn = $derived(moreRows.filter((r) => data.filters[r.key]).length);
+	let filtersOpen = $state(false);
+
 	function onSubmit(e: SubmitEvent) {
 		e.preventDefault();
 		void goto(`/search?q=${encodeURIComponent(typed.trim())}`);
@@ -108,6 +118,7 @@
 
 	function choose(_e: MouseEvent, h: { uid: string } | null) {
 		landing.expect();
+		rememberQuery(data.q);
 		log.found(data.q, h?.uid || undefined);
 	}
 </script>
@@ -115,40 +126,75 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Search"
+		serif={false}
 		sem="searches"
 		lede="Guides, checklists, help cards, gear, news and more, as far as you may see them."
 	/>
 
 	<form class="find" action="/search" method="get" role="search" onsubmit={onSubmit}>
-		<Field label="Search for" id="search-q" name="q" type="search" bind:value={typed} />
+		<Field
+			label="Search for"
+			id="search-q"
+			name="q"
+			type="search"
+			enterkeyhint="search"
+			bind:value={typed}
+		/>
 		<VoiceButton on={!!data.voice} onwords={heard} bind:problem={voiceProblem} />
-		<Button type="submit" icon="search">Search</Button>
+		<span class="go"><Button type="submit" icon="search">Search</Button></span>
 	</form>
 	{#if voiceProblem}<p class="voice-note" role="status">{voiceProblem}</p>{/if}
 
+	{#snippet chipsOf(r: (typeof rows)[number], close: boolean)}
+		<Chip
+			label="All"
+			selected={!data.filters[r.key]}
+			href={href({ [r.key]: '' })}
+			replace
+			onclick={close ? () => (filtersOpen = false) : undefined}
+		/>
+		{#each r.options as o (o.value)}
+			<Chip
+				label={o.text}
+				count={o.n}
+				icon={r.key === 'kind' ? sem(`find-${o.value}`).icon : undefined}
+				selected={data.filters[r.key] === o.value}
+				href={href({ [r.key]: o.value })}
+				replace
+				onclick={close ? () => (filtersOpen = false) : undefined}
+			/>
+		{/each}
+	{/snippet}
+
 	{#if rows.length}
+		<div class="phone-filters">
+			<ChipRow label="Narrow the results">
+				{#if kindRow}{@render chipsOf(kindRow, false)}{/if}
+				{#if moreRows.length}
+					<Chip
+						label={moreOn ? `Filters, ${moreOn}` : 'Filters'}
+						icon="list"
+						selected={moreOn > 0}
+						onclick={() => (filtersOpen = true)}
+					/>
+				{/if}
+			</ChipRow>
+		</div>
+		<Sheet bind:open={filtersOpen} title="Filters">
+			<div class="sheet-filters">
+				{#each moreRows as r (r.key)}
+					<section aria-label={r.label}>
+						<h3>{r.label}</h3>
+						<div class="wrap-chips">{@render chipsOf(r, true)}</div>
+					</section>
+				{/each}
+			</div>
+		</Sheet>
 		<div class="filters">
 			{#each rows as r (r.key)}
 				<div class="filter">
 					<span class="f-label" aria-hidden="true">{r.label}</span>
-					<ChipRow label={r.label}>
-						<Chip
-							label="All"
-							selected={!data.filters[r.key]}
-							href={href({ [r.key]: '' })}
-							replace
-						/>
-						{#each r.options as o (o.value)}
-							<Chip
-								label={o.text}
-								count={o.n}
-								icon={r.key === 'kind' ? sem(`find-${o.value}`).icon : undefined}
-								selected={data.filters[r.key] === o.value}
-								href={href({ [r.key]: o.value })}
-								replace
-							/>
-						{/each}
-					</ChipRow>
+					<ChipRow label={r.label}>{@render chipsOf(r, false)}</ChipRow>
 				</div>
 			{/each}
 		</div>
@@ -220,10 +266,44 @@
 		color: var(--ink2);
 	}
 	.filters {
-		display: flex;
+		display: none;
 		flex-direction: column;
 		gap: var(--s-2);
 		min-width: 0;
+	}
+	.phone-filters {
+		min-width: 0;
+	}
+	/* Phones: the keyboard's search key sends it, so the button steps aside. */
+	.go {
+		display: none;
+	}
+	@media (min-width: 640px) {
+		.filters {
+			display: flex;
+		}
+		.phone-filters {
+			display: none;
+		}
+		.go {
+			display: contents;
+		}
+	}
+	.sheet-filters {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+	}
+	.sheet-filters h3 {
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		color: var(--ink2);
+	}
+	.wrap-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 	}
 	/* One line per filter: its name, then the chips, which scroll sideways if they must. */
 	.filter {

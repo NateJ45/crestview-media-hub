@@ -1,8 +1,10 @@
 <script lang="ts">
 	// "Browse by section": one card per guide section with its first few guides, and (for the
-	// Academy) the Churchfront video library card.
+	// Academy) the Churchfront video library card. Under 640px the sections are plain phone
+	// rows (icon tile, name, "12 guides") with no picks under them: the list fits one screen
+	// and a section is one tap away (wave 2.8).
 	import SectionIcon from './SectionIcon.svelte';
-	import { Card } from '#lib/components/ui/index.js';
+	import { Card, ListRow } from '#lib/components/ui/index.js';
 	import { sectionOf } from '#lib/wiki/sections.js';
 	import { descendantCount } from '#lib/wiki/reader.js';
 	import type { WikiTreeNode } from '#lib/wiki/types.js';
@@ -13,6 +15,33 @@
 
 <section class="secs" data-tour="guide-sections" aria-labelledby="secs-h">
 	<h2 id="secs-h" class="secs-h">Browse by section</h2>
+	<div class="rows">
+		<Card pad="flush" label="Sections">
+			<ul class="ui-list">
+				{#each tree as n (n.id)}
+					{@const count = descendantCount(n)}
+					<ListRow
+						title={n.title}
+						meta={count ? guideWord(count + 1) : 'One guide'}
+						href="/wiki/{n.slug}"
+					>
+						{#snippet leading()}<SectionIcon look={sectionOf(n)} />{/snippet}
+					</ListRow>
+				{/each}
+				{#if academy}
+					<ListRow
+						title="Churchfront video library"
+						meta="Free video training"
+						href="/my/learn/library?kind=churchfront"
+					>
+						{#snippet leading()}
+							<SectionIcon look={{ id: 'video', icon: 'live', tone: 'info' }} />
+						{/snippet}
+					</ListRow>
+				{/if}
+			</ul>
+		</Card>
+	</div>
 	<ul class="cards" data-vt-cards>
 		{#each tree as n (n.id)}
 			{@const count = descendantCount(n)}
@@ -67,10 +96,20 @@
 		font-weight: var(--w-bold);
 	}
 	.cards {
+		display: none;
+	}
+	@media (min-width: 640px) {
+		.rows {
+			display: none;
+		}
+		.cards {
+			display: grid;
+		}
+	}
+	.cards {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 		gap: var(--gutter);
 		align-items: start;
