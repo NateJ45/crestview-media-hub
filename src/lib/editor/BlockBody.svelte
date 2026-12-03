@@ -4,8 +4,13 @@
 	// and by the editor's live preview.
 	//  - pageKey: namespaces the ticked steps in localStorage (one key per guide).
 	//  - interactive: false (the editor preview) keeps ticks in memory and never saves them.
+	//  - glossary: marks the first use of each glossary term (page.data.terms, root layout) with
+	//    the shared Term card (DESIGN.md "Glossary terms"). On by default where interactive.
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
+	import Term from '#lib/components/ui/Term.svelte';
+	import { markDoc, termMatcher, type GlossaryTerm, type TermPiece } from '#lib/glossary.js';
 	import { CALLOUT_LABELS, calloutTitle, layoutBlocks } from '#lib/editor/layout.js';
 	import type { Block, CalloutVariant, Inline, ParsedDoc } from '#lib/editor/types.js';
 
@@ -14,6 +19,7 @@
 		pageKey,
 		tickPrefix = 'cv-ticks',
 		interactive = true,
+		glossary = interactive,
 		sizes = {}
 	}: {
 		doc: ParsedDoc;
@@ -21,9 +27,17 @@
 		/** localStorage key prefix for ticked steps (one app area picks its own, so keys never clash). */
 		tickPrefix?: string;
 		interactive?: boolean;
+		/** Mark glossary terms (first use only). Off in editor previews and history. */
+		glossary?: boolean;
 		/** Width and height per picture address, so a picture keeps its space while it loads. */
 		sizes?: Record<string, { width: number; height: number }>;
 	} = $props();
+
+	// Glossary: the text nodes holding a term's first use on this page, split into pieces.
+	const terms = $derived(glossary ? ((page.data as { terms?: GlossaryTerm[] }).terms ?? []) : []);
+	const termMarks = $derived(
+		terms.length ? markDoc(doc, termMatcher(terms)) : new Map<Inline, TermPiece[]>()
+	);
 
 	// The first gallery near the top is on the first screen: load it straight away. Everything
 	// further down waits until it is scrolled near (loading="lazy").
@@ -132,9 +146,16 @@
 	const alignOf = (a: 'left' | 'center' | 'right' | null) => a ?? undefined;
 </script>
 
+{#snippet termPieces(pieces: TermPiece[])}{#each pieces as p, i (i)}{#if p.term}<Term
+				term={p.term}
+				text={p.text}
+			/>{:else}{p.text}{/if}{/each}{/snippet}
+
 {#snippet inlines(list: Inline[])}
 	{#each list as n, i (i)}
-		{#if n.t === 'text'}{n.text}
+		{#if n.t === 'text'}{@const pieces = termMarks.get(n)}{#if pieces}{@render termPieces(
+					pieces
+				)}{:else}{n.text}{/if}
 		{:else if n.t === 'strong'}<strong>{@render inlines(n.children)}</strong>
 		{:else if n.t === 'em'}<em>{@render inlines(n.children)}</em>
 		{:else if n.t === 'code'}<code>{n.text}</code>
