@@ -110,6 +110,11 @@ run closes the issue. Test the issue path with the "Pretend /api/health failed" 
 address from `PUBLIC_ORIGIN` in `wrangler.jsonc`, so the domain move needs no change here. Run
 it by hand from the Actions tab (`workflow_dispatch`). It is not a required check.
 
+Cloudflare also watches from the inside: an Observability monitor, "Crestview Media hub: Worker 5xx
+errors" (Workers Invocations, `scriptName` = `crestview-media-hub`, `httpResponseStatus` >= 500,
+5 or more averaged over 5 minutes, repeats at most hourly), emails the maintainer. Set up
+2026-12-03 in the dashboard (Observability, Monitors); it is not in the repo.
+
 ## Budgets
 
 - Server time under 400 ms for any page, public or signed in, on a warm Worker.
