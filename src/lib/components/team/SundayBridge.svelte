@@ -152,6 +152,9 @@
 	const litRoles = (rowId: string, g: string) =>
 		lit.filter((k) => k.startsWith(rowId + '|' + g + '|')).map((k) => k.split('|')[2]);
 
+	const weekdayOf = (iso: string) => longDate(iso).split(',')[0];
+	/** "December 6" for the Sunday button. */
+	const shortDay = (iso: string) => longDate(iso).split(', ').slice(1).join(', ');
 	const label = (name: string) => (name === data.rota ? `You (${name})` : name);
 	const time = (v: string | null, title = '') =>
 		v ? withAmPm(v) : noteHasTime(title) ? '' : 'Time in the note';
@@ -223,16 +226,33 @@
 							{#if recapHref}<a href={recapHref}>Today's recap</a>{/if}
 						</p>
 					{/if}
-					{#if kind.special}
-						<p class="special" role="note">
-							<Icon name="calendar" size={18} stroke={2.3} />
-							<strong>Special service{kind.notSunday ? `, ${kind.weekday}` : ''}</strong>
-							<span>
-								{kind.notSunday
-									? "Not Sunday worship. Sunday's team shows here once this is over."
-									: 'Not the usual Sunday services.'}
-							</span>
+					{#if data.specialFirst}
+						<p class="after" role="note">
+							A special service comes first, on {longDate(data.specialFirst)}.
+							<a href="/my/this-sunday">Back to {weekdayOf(data.specialFirst)}'s team</a>
 						</p>
+					{/if}
+					{#if kind.special}
+						<div class="special" role="note">
+							<p class="sp-words">
+								<Icon name="calendar" size={18} stroke={2.3} />
+								<strong>Special service{kind.notSunday ? `, ${kind.weekday}` : ''}</strong>
+								<span>
+									{kind.notSunday
+										? data.nextSunday
+											? 'Not Sunday worship.'
+											: "Not Sunday worship. Sunday's team shows here once this is over."
+										: 'Not the usual Sunday services.'}
+								</span>
+							</p>
+							{#if data.nextSunday}
+								<span class="sp-go">
+									<Button size="lg" href="/my/this-sunday?day=sunday" iconEnd="arrow-right">
+										Go to Sunday's team, {shortDay(data.nextSunday)}
+									</Button>
+								</span>
+							{/if}
+						</div>
 					{/if}
 					{#if run}
 						<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/this-sunday/order" />
@@ -484,6 +504,27 @@
 	.special strong {
 		color: var(--ink);
 		font-size: var(--t-base);
+	}
+	.sp-words {
+		display: flex;
+		flex: 1 1 18rem;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		margin: 0;
+	}
+	/* The way on to Sunday: the one lead control on a special service's page. */
+	.sp-go {
+		display: contents;
+	}
+	@media (max-width: 639px) {
+		.sp-go {
+			display: block;
+			flex: 1 1 100%;
+		}
+		.sp-go :global(.btn) {
+			width: 100%;
+		}
 	}
 	.oops {
 		margin: 0;
