@@ -5,7 +5,7 @@
 	// note reach this page (src/lib/full-rota.ts); away dates and contacts never do.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { longDate } from '#lib/team.js';
+	import { dayDate, longDate } from '#lib/team.js';
 	import { plural } from '#lib/format.js';
 	import {
 		AutoGrid,
@@ -100,7 +100,7 @@
 			<SectionHeader title={month(m.key)} />
 			<AutoGrid min="17rem" label={month(m.key)}>
 				{#each m.days as d (d.id)}
-					<Card title={longDate(d.date)} level={3}>
+					<Card title={dayDate(d.date)} level={3}>
 						{#snippet action()}
 							<span class="cluster">
 								{#if d.mine}<StatusMark tone="neutral">You're on</StatusMark>{/if}
