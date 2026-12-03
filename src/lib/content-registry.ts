@@ -251,6 +251,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'settings' }
 	},
 	{
+		id: 'minor-words',
+		name: 'Under-18 consent words',
+		hint: 'One plain sentence under each consent switch on the under-18 card: what the hub does with each answer.',
+		group: 'settings',
+		href: '/admin/content/minor-words',
+		cap: 'minors.manage',
+		status: { from: 'documents', kind: 'minor-words' }
+	},
+	{
 		id: 'jobs',
 		name: 'Job wording',
 		hint: 'What each job says on the public site: what it is, when, what you need, the button.',

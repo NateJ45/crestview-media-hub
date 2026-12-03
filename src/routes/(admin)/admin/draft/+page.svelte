@@ -13,6 +13,7 @@
 		Badge,
 		Button,
 		Card,
+		ConfirmSheet,
 		DataTable,
 		DetailPanel,
 		EmptyState,
@@ -23,6 +24,7 @@
 		StatusMark
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import { copyPreview, emptyJobs, resultLine } from '#lib/draft-copy.js';
 	import DraftHelper from '#lib/components/admin/DraftHelper.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import EditCell from '../EditCell.svelte';
@@ -77,6 +79,27 @@
 	let making = $state(false);
 	let copying = $state(false);
 	let confirmCopy = $state(false);
+	let copyForm = $state<HTMLFormElement>();
+	// The Schedule's empty jobs when the copy was confirmed, to say how many it filled.
+	let copied = $state<{ before: number; until: string } | null>(null);
+	let newsSlug = $state('');
+	let makingNews = $state(false);
+	// The date the copy runs to: the one typed, else the Sheet's own "Apply until", else the whole draft.
+	const effUntil = $derived(until || data.draftMeta?.until || '');
+	const preview = $derived(copyPreview(data.draft, data.schedule, effUntil));
+	const emptyNow = $derived(copied ? emptyJobs(data.schedule, data.today, copied.until) : 0);
+	const confirmRows = $derived([
+		{ label: 'Fills', value: `about ${plural(preview.filled, 'empty job')}` },
+		{ label: 'Up to', value: effUntil ? fmtDay(effUntil) : 'the whole draft' },
+		{
+			label: 'Stay open',
+			value: preview.open ? `${preview.open} (${preview.reasons})` : 'None'
+		}
+	]);
+	function confirmNow() {
+		copied = { before: emptyJobs(data.schedule, data.today, effUntil), until: effUntil };
+		copyForm?.requestSubmit();
+	}
 	let said = $state<{ run: string; message: string; ok: boolean } | null>(null);
 	const watch = (run: 'fill' | 'apply', busy: (b: boolean) => void) => ({
 		busy,
@@ -191,6 +214,7 @@
 				method="POST"
 				action="?/apply"
 				class="stack"
+				bind:this={copyForm}
 				use:busyEnhance={watch('apply', (b) => (copying = b))}
 			>
 				<p class="fine">
@@ -207,35 +231,62 @@
 					min={data.today}
 				/>
 				<div class="cluster">
-					{#if confirmCopy}
-						<Button type="submit" busy={copying} disabled={making}>
-							{copying ? 'Copying' : 'Yes, copy it now'}
-						</Button>
-						<Button variant="secondary" type="button" onclick={() => (confirmCopy = false)}>
-							Not now
-						</Button>
-					{:else}
-						<Button
-							variant="secondary"
-							type="button"
-							disabled={making || !data.draft.length}
-							onclick={() => (confirmCopy = true)}
-						>
-							Copy into the Schedule
-						</Button>
-					{/if}
+					<Button
+						variant="secondary"
+						type="button"
+						disabled={making || !data.draft.length}
+						onclick={() => (confirmCopy = true)}
+					>
+						Copy into the Schedule
+					</Button>
 				</div>
-				{#if confirmCopy && !copying}
-					<p class="fine" role="status">
-						This writes names into the live rota. Each one is in the Change Log.
-					</p>
-				{/if}
 				{#if said?.run === 'apply'}
 					<p role="status"><StatusMark tone={said.ok ? 'ok' : 'bad'}>{said.message}</StatusMark></p>
+					{#if said.ok && copied}
+						<p class="fine" role="status">
+							{resultLine(copied.before, emptyNow)}.
+							<a href="/admin/logs">See the Change Log</a>
+						</p>
+					{/if}
 				{/if}
 			</form>
+			{#if said?.run === 'apply' && said.ok && data.canNews}
+				<form
+					method="POST"
+					action="?/newsDraft"
+					class="cluster"
+					use:busyEnhance={{
+						busy: (b) => (makingNews = b),
+						reset: false,
+						after: (r) => {
+							if (r.type === 'success' && typeof r.data?.slug === 'string') newsSlug = r.data.slug;
+						}
+					}}
+				>
+					{#if newsSlug}
+						<span class="fine" role="status">
+							A draft is ready, nothing has been sent.
+							<a href="/admin/news/{newsSlug}">Open it in Team news</a>
+						</span>
+					{:else}
+						<Button variant="quiet" type="submit" busy={makingNews}>Draft a Team news item</Button>
+					{/if}
+				</form>
+			{/if}
 		</Card>
 	</div>
+
+	<ConfirmSheet
+		bind:open={confirmCopy}
+		title="Copy into the Schedule"
+		body="Only empty jobs are filled. Nobody is emailed. Each name is in the Change Log."
+		rows={confirmRows}
+		confirmLabel={preview.filled ? `Copy ${preview.filled} names in` : 'Copy names in'}
+		cancelLabel="Not now"
+		busy={copying}
+		busyLabel="Copying"
+		onconfirm={confirmNow}
+	/>
 {/if}
 
 {#if data.draftMeta?.open.length}

@@ -2,7 +2,14 @@
 // person page. One line per capability in CAPABILITIES, grouped by area; the type makes a new
 // capability fail the build until it has words (and capability-words.spec.ts checks the rest).
 // Words say what the person can do, never who they are. No em-dashes: these show on screen.
-import { CAPABILITY_NAMES, can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import {
+	CAPABILITIES,
+	CAPABILITY_NAMES,
+	can,
+	type AnyRole,
+	type Capability
+} from '#lib/capabilities.js';
+import type { AdminGroupKey } from '#lib/admin-nav.js';
 
 export const CAPABILITY_AREAS = [
 	'Sundays and the team',
@@ -16,7 +23,7 @@ export const CAPABILITY_AREAS = [
 ] as const;
 export type CapabilityArea = (typeof CAPABILITY_AREAS)[number];
 
-export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words: string }> = {
+const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'team.enter': { area: 'Sundays and the team', words: 'Open My Sundays and the team area' },
 	'swaps.use': { area: 'Sundays and the team', words: 'Offer a swap of their own jobs' },
 	'recap.own': { area: 'Sundays and the team', words: 'Read their own part of the Sunday recap' },
@@ -141,6 +148,145 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 	'search.ai': { area: 'The hub itself', words: 'Switch the search AI features on or off' }
 };
 
+/** The admin destinations (admin-nav.ts) plus the team side (My Sundays and its pages). */
+export type CapabilityGroup = AdminGroupKey | 'team';
+
+const EXTRA: Record<Capability, CapabilityExtra> = {
+	'team.enter': { sees: ['My Sundays'], group: 'team' },
+	'admin.enter': { sees: ['the leaders area'], group: 'today', quiet: true },
+	'worship.enter': { sees: ['the Worship area'], group: 'team' },
+	'academy.guest': { sees: ['the Academy'], group: 'academy' },
+	'courses.creative': { sees: ['the Creative courses'], group: 'academy' },
+	'rota.read': {
+		sees: ['the schedule', 'training marks'],
+		group: 'schedule',
+		private: true,
+		cannot: ['contact details', 'away dates', 'the roster']
+	},
+	'rota.edit': { sees: ['rota changes'], group: 'schedule' },
+	'roster.edit': {
+		sees: ['roster changes'],
+		group: 'people',
+		private: true,
+		cannot: ['the roster']
+	},
+	'setup.edit': { sees: ['service times'], group: 'setup' },
+	'enquiries.read': {
+		sees: ['sign-up enquiries'],
+		group: 'people',
+		private: true,
+		cannot: ['contact details']
+	},
+	'report.read': { sees: ['the report'], group: 'insights' },
+	'health.read': { sees: ['rota health'], group: 'insights' },
+	'staff.overview': { sees: ['this Sunday', 'the gaps', 'training counts'], group: 'today' },
+	'guides.read': { sees: ['the guides'], group: 'academy' },
+	'guides.edit': { sees: ['writing guides'], group: 'content' },
+	'guides.publish': { sees: ['publishing guides'], group: 'content' },
+	'checklists.edit': { sees: ['writing checklists'], group: 'content' },
+	'checklists.use': { sees: ['the Sunday checklists'], group: 'team' },
+	'settings.edit': { sees: ['hub settings'], group: 'content' },
+	'order.edit': { sees: ['the usual order of service'], group: 'content' },
+	'pages.edit': { sees: ['the public pages'], group: 'content' },
+	'content.list': { sees: ['the content list'], group: 'content', quiet: true },
+	'pages.publish': { sees: ['publishing pages'], group: 'content' },
+	'pages.publish.home': { sees: ['publishing the home page'], group: 'content' },
+	'privacy.publish': { sees: ['publishing the privacy page'], group: 'content' },
+	'media.upload': { sees: ['the media library'], group: 'content' },
+	'training.edit': { sees: ['learning paths'], group: 'academy' },
+	'glossary.edit': { sees: ['the glossary'], group: 'content' },
+	'verses.edit': { sees: ['the daily verses'], group: 'content' },
+	'staff.edit': { sees: ['the church staff list'], group: 'content' },
+	'courses.review': { sees: ['checking course questions'], group: 'academy' },
+	'worship.read': { sees: ['the worship documents'], group: 'team' },
+	'worship.ai': { sees: ['the worship AI switch'], group: 'setup' },
+	'worship.news': { sees: ['worship news'], group: 'content' },
+	'worship.guides': { sees: ['the Band and booth guides'], group: 'content' },
+	'worship.manage': { sees: ['moving worship documents'], group: 'schedule' },
+	'creative.news': { sees: ['Creative news'], group: 'content' },
+	'news.write': { sees: ['team news'], group: 'content' },
+	'news.edit': { sees: ['news for every team'], group: 'content' },
+	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
+	'shoots.read': { sees: ['the shoot board'], group: 'team' },
+	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
+	'events.read': { sees: ['your events'], group: 'team' },
+	'events.manage': { sees: ['planning events'], group: 'schedule' },
+	'events.all': { sees: ['every team’s events'], group: 'schedule' },
+	'social.read': { sees: ['the social desk'], group: 'team' },
+	'social.manage': { sees: ['marking posts as posted'], group: 'content' },
+	'social.youth.make': { sees: ['the youth board'], group: 'team' },
+	'social.youth.approve': { sees: ['approving youth posts'], group: 'content' },
+	'social.youth.oversee': { sees: ['the youth OK-to-post list'], group: 'content' },
+	'clips.approve': { sees: ['sermon clip approvals'], group: 'content' },
+	'team.directory': { sees: ['the team directory'], group: 'team' },
+	'profiles.moderate': { sees: ['hiding a profile picture'], group: 'people' },
+	'notices.read': { sees: ['notifications'], group: 'team', quiet: true },
+	'push.manage': { sees: ['the phone notification switch'], group: 'setup' },
+	'meetings.edit': { sees: ['meetings and rehearsals'], group: 'schedule' },
+	'firstSunday.edit': { sees: ['the First Sunday pack'], group: 'content' },
+	'newcomers.manage': { sees: ['new people'], group: 'people' },
+	'feedback.send': { sees: ['sending feedback'], group: 'team' },
+	'feedback.triage': { sees: ['feedback from the team'], group: 'insights' },
+	'gear.read': { sees: ['the gear list'], group: 'team' },
+	'faults.report': { sees: ['reporting a fault'], group: 'team' },
+	'gear.manage': { sees: ['gear records'], group: 'setup' },
+	'faults.manage': { sees: ['the fault list'], group: 'setup' },
+	'panic.edit': { sees: ['the help cards'], group: 'setup' },
+	'library.read': { sees: ['the document library'], group: 'academy' },
+	'library.manage': { sees: ['library documents'], group: 'content' },
+	'search.manage': { sees: ['search words'], group: 'insights' },
+	'search.ai': { sees: ['the search AI switch'], group: 'setup' },
+	'live.follow': { sees: ['the live run'], group: 'team' },
+	'live.call': { sees: ['calling the live run'], group: 'today' },
+	'minors.read': {
+		sees: ['under-18 records'],
+		group: 'people',
+		private: true,
+		cannot: ['under-18 records']
+	},
+	'minors.manage': {
+		sees: ['under-18 records'],
+		group: 'people',
+		private: true,
+		cannot: ['under-18 records']
+	},
+	'swaps.use': { sees: ['swaps'], group: 'team' },
+	'swaps.approve': { sees: ['approving swaps'], group: 'schedule' },
+	'rota.draft': { sees: ['the draft rota helper'], group: 'schedule' },
+	'practice.play': { sees: ['the practice drills'], group: 'academy' },
+	'thanks.receive': { sees: ['thanks sent to you'], group: 'team' },
+	'thanks.give': { sees: ['sending thanks'], group: 'people' },
+	'recap.own': { sees: ['your part of the recap'], group: 'team' },
+	'recap.manage': { sees: ['the Sunday recap'], group: 'today' },
+	'tours.use': { sees: ['tours and tips'], group: 'team', quiet: true },
+	'tours.counts': { sees: ['tour counts'], group: 'insights' },
+	'roles.manage': { sees: ['giving roles'], group: 'people' },
+	'teams.lead': { sees: ['adding members to their own team'], group: 'people' }
+};
+
+export interface CapabilityExtra {
+	/** Short phrases that finish "Sees: ...", in plain words. */
+	/** Short phrases that finish "Sees: ...", in plain words. */
+	sees: string[];
+	group: CapabilityGroup;
+	/**
+	 * Contact details, away dates, under-18 records and the roster. When a role lacks a private
+	 * capability, its `cannot` phrases go in the "Cannot see" list.
+	 */
+	private?: boolean;
+	/** What a role without this capability cannot see (private capabilities only). */
+	cannot?: string[];
+	/** Plumbing that opens a door but is nothing to tell a person about: left out of "Sees". */
+	quiet?: boolean;
+}
+
+export type CapabilityEntry = { area: CapabilityArea; words: string } & CapabilityExtra;
+
+/** Original words and area per capability, with the Roles screen's group, sees phrases and private flag beside them. */
+export const CAPABILITY_WORDS: Record<Capability, CapabilityEntry> = Object.fromEntries(
+	CAPABILITY_NAMES.map((k) => [k, { ...BASE[k], ...EXTRA[k] }])
+) as Record<Capability, CapabilityEntry>;
+
 export interface CanGroup {
 	area: CapabilityArea;
 	items: { key: Capability; words: string }[];
@@ -155,3 +301,101 @@ export function canWords(roles: readonly AnyRole[]): CanGroup[] {
 		)
 	})).filter((g) => g.items.length);
 }
+
+/** Roles that can be previewed: the roles an admin gives here, and the team roles. */
+export type PreviewRole = AnyRole;
+
+export interface RolePreview {
+	sees: string[];
+	cannot: string[];
+}
+
+const unique = (xs: string[]) => [...new Set(xs)];
+
+/**
+ * What a role sees (the words of every capability it has, except plumbing) and what it cannot
+ * (the `cannot` phrases of every private capability it lacks).
+ */
+export function rolePreview(role: AnyRole): RolePreview {
+	const names = Object.keys(CAPABILITIES) as Capability[];
+	const has = (c: Capability) => (CAPABILITIES[c] as readonly AnyRole[]).includes(role);
+	const sees = names.filter((c) => has(c) && !CAPABILITY_WORDS[c].quiet);
+	const lacks = names.filter((c) => !has(c) && CAPABILITY_WORDS[c].private);
+	return {
+		sees: unique(sees.flatMap((c) => CAPABILITY_WORDS[c].sees)),
+		cannot: unique(lacks.flatMap((c) => CAPABILITY_WORDS[c].cannot ?? CAPABILITY_WORDS[c].sees))
+	};
+}
+
+/** The roles with a first sentence of help, in the order the Roles screen lists them. */
+export const HELP_ROLES = [
+	'editor',
+	'viewer',
+	'av:member',
+	'creative:member',
+	'creative:lead',
+	'youth:member',
+	'youth:lead',
+	'worship:member',
+	'worship:lead'
+] as const;
+export type HelpRole = (typeof HELP_ROLES)[number];
+
+/** One sentence per role: its main thing, in words that name only what its capabilities give. */
+export const ROLE_HELP_FIRST: Record<HelpRole, string> = {
+	editor: 'Writes and publishes guides, checklists and the public pages.',
+	viewer: 'Reads this Sunday, the gaps, training, the report and the guides.',
+	'av:member': 'Ticks the Sunday checklists, reads the gear list and follows the live run.',
+	'creative:member': 'Plans and makes posts on the social desk and takes shoots.',
+	'creative:lead': 'Leads Creative: marks posts as posted and posts shoots.',
+	'youth:member': 'Adds ideas and makes posts on the youth board.',
+	'youth:lead': 'Approves posts on the youth board and marks them posted.',
+	'worship:member': 'Reads the worship documents and the Band and booth guides.',
+	'worship:lead': 'Leads the worship team: posts worship news and writes the Band and booth guides.'
+};
+
+/**
+ * Things a help sentence may name, and the capabilities that give them. A sentence that matches
+ * a term needs the role to hold at least one of its capabilities (never name what is not given).
+ */
+export const HELP_TERMS: { key: string; test: RegExp; caps: Capability[] }[] = [
+	{
+		key: 'write guides',
+		test: /\b(writes|edits)\b[^.]*\bguides\b/i,
+		caps: ['guides.edit', 'worship.guides']
+	},
+	{ key: 'guides', test: /\bguides\b/i, caps: ['guides.read'] },
+	{ key: 'checklists', test: /\bchecklists\b/i, caps: ['checklists.edit', 'checklists.use'] },
+	{ key: 'public pages', test: /\bpublic pages\b/i, caps: ['pages.edit'] },
+	{ key: 'this Sunday', test: /\bthis Sunday\b/i, caps: ['staff.overview'] },
+	{ key: 'the report', test: /\bthe report\b/i, caps: ['report.read'] },
+	{ key: 'gear', test: /\bgear list\b/i, caps: ['gear.read'] },
+	{ key: 'live run', test: /\blive run\b/i, caps: ['live.follow'] },
+	{ key: 'social desk', test: /\bsocial desk\b/i, caps: ['social.read'] },
+	{ key: 'shoots', test: /\bshoots?\b/i, caps: ['shoots.read', 'shoots.manage'] },
+	{
+		key: 'posted',
+		test: /\bmarks (them |posts )?(as )?posted\b/i,
+		caps: ['social.manage', 'social.youth.approve']
+	},
+	{ key: 'youth board', test: /\byouth board\b/i, caps: ['social.youth.make'] },
+	{ key: 'approves', test: /\bapproves\b/i, caps: ['social.youth.approve'] },
+	{ key: 'worship documents', test: /\bworship documents\b/i, caps: ['worship.read'] },
+	{ key: 'worship news', test: /\bworship news\b/i, caps: ['worship.news'] },
+	{ key: 'roster', test: /\broster\b/i, caps: ['rota.read'] },
+	{ key: 'rota changes', test: /\b(changes|edits) the rota\b/i, caps: ['rota.edit'] },
+	{ key: 'contact details', test: /\bcontact details\b/i, caps: ['rota.read', 'enquiries.read'] }
+];
+
+/** The terms each help sentence must carry: the role's main thing. */
+export const ROLE_MAIN: Record<HelpRole, string[]> = {
+	editor: ['write guides', 'public pages'],
+	viewer: ['this Sunday', 'the report'],
+	'av:member': ['checklists', 'gear'],
+	'creative:member': ['social desk'],
+	'creative:lead': ['posted'],
+	'youth:member': ['youth board'],
+	'youth:lead': ['approves'],
+	'worship:member': ['worship documents'],
+	'worship:lead': ['worship news']
+};

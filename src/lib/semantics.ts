@@ -286,6 +286,8 @@ export const SEMANTICS = {
 	'state-scheduled': s('calendar', 'blue', 'Scheduled'),
 	'state-unpublished': s('alert', 'warn', 'Changes not published'),
 	'state-needs-details': s('info', 'neutral', 'Needs details'),
+	// Worth a second look (a rota pick that is away, already on, over a limit or not trained).
+	'state-check': s('info', 'neutral', 'To check'),
 	'state-needs-release': s('note', 'neutral', 'Needs a release'),
 	'state-owner-only': s('shield', 'neutral', 'Only you can change this'),
 	'kpi-open': s('calendar', 'warn', 'Open slots'),
@@ -409,6 +411,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/content/order': 'order',
 	'/admin/content/jobs': 'job-wording',
 	'/admin/content/note': 'news',
+	'/admin/content/minor-words': 'under-18',
 	'/admin/content/invites': 'try-new',
 	'/admin/pages': 'pages',
 	'/admin/media': 'media',

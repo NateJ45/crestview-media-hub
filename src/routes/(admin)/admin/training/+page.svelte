@@ -21,17 +21,19 @@
 	import {
 		Badge,
 		Button,
+		ConfirmSheet,
 		DataTable,
 		EmptyState,
 		Field,
 		KpiStrip,
 		Segmented,
-		Sheet,
 		StageBoard,
 		Toolbar
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import { postMove } from '#lib/stage-board-client.js';
+	import { boardConfirmLabel, boardMoveEffect, firstName } from '#lib/signoff-words.js';
+	import { longDate } from '#lib/team.js';
 	import {
 		TRAINING_STAGES,
 		canMoveUp,
@@ -132,7 +134,11 @@
 	$effect(() => {
 		if (!askOpen && ask) answer(false);
 	});
+	// Only moves up to Learning or Trained exist (a move to Not started is never offered).
+	const toStage = $derived(ask?.to === 'learning' || ask?.to === 'trained' ? ask.to : null);
 	const toWord = $derived(TRAINING_STAGES.find((s) => s.id === ask?.to)?.label ?? '');
+	const sundayWords = (iso: string) =>
+		/^\d{4}-\d{2}-\d{2}$/.test(iso) ? longDate(iso) : 'Pick a date';
 </script>
 
 <AdminHeader
@@ -298,15 +304,19 @@
 	</div>
 {/if}
 
-{#if ask}
-	<Sheet bind:open={askOpen} title="Mark {ask.card.name} as {toWord}?">
-		<p>
-			Mark {ask.card.name} as {toWord} on {jobWord}? This writes to the rota Sheet.
-		</p>
+{#if ask && toStage}
+	<!-- The effect, not the mechanism: what the person becomes and that it only goes up. The
+	     Sunday is a row; the date field under it is the way to change it. -->
+	<ConfirmSheet
+		bind:open={askOpen}
+		title="Mark {firstName(ask.card.name)} as {toWord}?"
+		body={boardMoveEffect({ person: ask.card.name, job: jobWord, to: toStage })}
+		rows={[{ label: 'Sunday', value: sundayWords(sunday) }]}
+		confirmLabel={boardConfirmLabel(toStage)}
+		cancelLabel="Not now"
+		onconfirm={() => answer(true)}
+		oncancel={() => answer(false)}
+	>
 		<Field id="board-sunday" label="The Sunday it happened" type="date" bind:value={sunday} />
-		{#snippet footer()}
-			<Button variant="primary" onclick={() => answer(true)}>Yes, mark {toWord}</Button>
-			<Button variant="secondary" onclick={() => answer(false)}>Not now</Button>
-		{/snippet}
-	</Sheet>
+	</ConfirmSheet>
 {/if}

@@ -43,12 +43,55 @@ export interface QuizQuestion {
 	why: string;
 	/** A person has checked the question and its answer. Unchecked questions still count. */
 	checked: boolean;
-	/**
-	 * Exam questions only, optional: the id of the lesson this question comes from (a lesson id
-	 * is permanent). It never reaches the browser with the question (`publicQuestion` leaves it
-	 * out); after a try is marked, a miss can point at "Read again: <lesson>" (`lessonsToRead`).
-	 */
+	/** Exam questions only: the lesson (its permanent id) this question comes from. Optional. */
 	lesson?: string;
+	/**
+	 * A reviewer asked for a change (decision 2026-12-03). Seen only by the course's editors in
+	 * the course editor: never sent to a learner, never indexed. `sig` is the question's words
+	 * when the note was written; the note is dropped as soon as they change or it is checked.
+	 */
+	review?: QuestionReview;
+}
+
+export interface QuestionReview {
+	note: string;
+	/** First name only. */
+	by: string;
+	at: string;
+	sig: string;
+}
+
+export const MAX_REVIEW_NOTE = 300;
+
+/** A short fingerprint of what a reviewer read: type, words, choices, answer and why. */
+export function questionSig(
+	q: Pick<QuizQuestion, 'type' | 'prompt' | 'choices' | 'answer' | 'why'>
+): string {
+	const text = JSON.stringify([
+		q.type,
+		q.prompt,
+		q.choices,
+		q.type === 'order' ? null : q.answer,
+		q.why
+	]);
+	let h = 5381;
+	for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+	return h.toString(36);
+}
+
+/** The reviewer's note, only while it still describes this question. */
+export const liveReview = (q: QuizQuestion): QuestionReview | null =>
+	!q.checked && q.review && q.review.sig === questionSig(q) ? q.review : null;
+
+function cleanReview(x: unknown): QuestionReview | undefined {
+	const r = (x ?? {}) as Record<string, unknown>;
+	const note = str(r.note);
+	const by = str(r.by);
+	const at = str(r.at);
+	const sig = str(r.sig);
+	if (!note || note.length > MAX_REVIEW_NOTE || !sig || !by || by.length > 60 || !at)
+		return undefined;
+	return { note, by, at, sig };
 }
 
 export interface CourseLesson {
@@ -144,15 +187,20 @@ export function cleanQuestion(
 	if (prompt.length > 400 || why.length > 400 || choices.some((c) => c.length > 200))
 		return { ok: false, problem: 'too-long' };
 	const checked = x.checked === true;
-	// Kept only when it is shaped like a lesson id; `cleanCourseMeta` drops one that names no
-	// lesson of the course (a lesson taken out later), so a stale id is never an error.
-	const from = ID.test(str(x.lesson)) ? { lesson: str(x.lesson) } : {};
+	const lesson = ID.test(str(x.lesson)) ? str(x.lesson) : undefined;
+	const review = cleanReview(x.review);
+	const extras = (q: QuizQuestion): QuizQuestion => {
+		if (lesson) q.lesson = lesson;
+		// A note stays only on an unchecked question whose words are still the ones it was about.
+		if (review && !checked && review.sig === questionSig(q)) q.review = review;
+		return q;
+	};
 	const inRange = (n: unknown) =>
 		Number.isInteger(n) && (n as number) >= 0 && (n as number) < choices.length;
 	if (type === 'one') {
 		const answer = Number(x.answer);
 		if (!inRange(answer)) return { ok: false, problem: 'bad-question' };
-		return { ok: true, q: { id, type, prompt, choices, answer, why, checked, ...from } };
+		return { ok: true, q: extras({ id, type, prompt, choices, answer, why, checked }) };
 	}
 	if (type === 'many') {
 		if (!Array.isArray(x.answer) || !x.answer.length) return { ok: false, problem: 'bad-question' };
@@ -161,12 +209,12 @@ export function cleanQuestion(
 			return { ok: false, problem: 'bad-question' };
 		return {
 			ok: true,
-			q: { id, type, prompt, choices, answer: set.sort((a, b) => a - b), why, checked, ...from }
+			q: extras({ id, type, prompt, choices, answer: set.sort((a, b) => a - b), why, checked })
 		};
 	}
 	// order: the choices are the right order. Two the same could never be told apart.
 	if (new Set(choices).size !== choices.length) return { ok: false, problem: 'bad-question' };
-	return { ok: true, q: { id, type, prompt, choices, why, checked, ...from } };
+	return { ok: true, q: extras({ id, type, prompt, choices, why, checked }) };
 }
 
 /** Check a course's meta from the editor or storage. Trims text; refuses anything off-shape. */
@@ -216,7 +264,7 @@ export function cleanCourseMeta(
 				if (!c.ok) return c;
 				if (qSeen.has(c.q.id)) return { ok: false, problem: 'repeat' };
 				qSeen.add(c.q.id);
-				// A check question already sits in its lesson.
+				// "Lesson this comes from" is for exam questions; a lesson's own check has none.
 				delete c.q.lesson;
 				questions.push(c.q);
 			}
@@ -237,6 +285,7 @@ export function cleanCourseMeta(
 		if (!c.ok) return c;
 		if (qSeen.has(c.q.id)) return { ok: false, problem: 'repeat' };
 		qSeen.add(c.q.id);
+		// A lesson that is gone is dropped quietly (ids are permanent, so this only follows a removal).
 		if (c.q.lesson && !seen.has(c.q.lesson)) delete c.q.lesson;
 		questions.push(c.q);
 	}
@@ -507,6 +556,26 @@ export function allQuestions(meta: CourseMeta): QuestionPlace[] {
 	];
 }
 
+/** The meta with one question's reviewer note set (or cleared with null). It stays unchecked. */
+export function withReview(
+	meta: CourseMeta,
+	id: string,
+	review: QuestionReview | null
+): CourseMeta {
+	const set = (q: QuizQuestion) => {
+		if (q.id !== id) return q;
+		const { review: _old, ...rest } = q;
+		return review ? { ...rest, review } : rest;
+	};
+	return {
+		...meta,
+		lessons: meta.lessons.map((l) =>
+			l.check ? { ...l, check: { questions: l.check.questions.map(set) } } : l
+		),
+		quiz: { ...meta.quiz, questions: meta.quiz.questions.map(set) }
+	};
+}
+
 /** Questions no person has checked yet. */
 export const uncheckedQuestions = (meta: CourseMeta) =>
 	allQuestions(meta).filter((p) => !p.question.checked);
@@ -517,7 +586,11 @@ export const beingChecked = (meta: CourseMeta) => uncheckedQuestions(meta).lengt
 /** The meta with the given questions marked checked (a new object; the input is untouched). */
 export function withChecked(meta: CourseMeta, ids: Iterable<string>): CourseMeta {
 	const tick = new Set(ids);
-	const mark = (q: QuizQuestion) => (tick.has(q.id) ? { ...q, checked: true } : q);
+	const mark = (q: QuizQuestion) => {
+		if (!tick.has(q.id)) return q;
+		const { review: _gone, ...rest } = q;
+		return { ...rest, checked: true };
+	};
 	return {
 		...meta,
 		lessons: meta.lessons.map((l) =>

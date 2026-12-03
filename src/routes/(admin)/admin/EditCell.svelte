@@ -3,6 +3,7 @@
 	// the list with the keyboard never writes to the Sheet by accident. Enter saves a
 	// changed cell, Esc puts it back. States: needed, changed, saving, saved, refused.
 	import { enhance } from '$app/forms';
+	import type { SubmitFunction } from '$app/forms';
 	import { rise } from '#lib/motion.js';
 	import { Button } from '#lib/components/ui/index.js';
 	import type { CellEdits } from '#lib/admin-cells.svelte.js';
@@ -17,8 +18,11 @@
 		options = null,
 		needed = false,
 		shownValue = (v: string) => v,
-		tone = ''
+		tone = '',
+		onsaved
 	}: {
+		/** Called after the Sheet took the change, with what was written and what it replaced. */
+		onsaved?: (wrote: string, was: string) => void;
 		edits: CellEdits;
 		key: string;
 		/** The live value from the rota copy. */
@@ -30,7 +34,7 @@
 		/** Hidden fields identifying the cell (id, slot...). */
 		fields: Record<string, string>;
 		/** Dropdown choices; null means a text box. */
-		options?: { value: string; label: string }[] | null;
+		options?: { value: string; label: string; group?: string }[] | null;
 		/** Mark the cell as still needed when empty. */
 		needed?: boolean;
 		shownValue?: (v: string) => string;
@@ -53,6 +57,30 @@
 			? [...options, { value, label: shownValue(value) }]
 			: options
 	);
+	// Options that name a group are drawn under it; the rest lead the list as they are.
+	const grouped = $derived.by(() => {
+		const loose: NonNullable<typeof opts> = [];
+		const groups: { name: string; items: NonNullable<typeof opts> }[] = [];
+		for (const o of opts ?? []) {
+			if (!o.group) loose.push(o);
+			else {
+				const g = groups.find((x) => x.name === o.group);
+				if (g) g.items.push(o);
+				else groups.push({ name: o.group, items: [o] });
+			}
+		}
+		return { loose, groups };
+	});
+	const submit: SubmitFunction = (input) => {
+		const was = edits.expected(key, server);
+		const wrote = String(input.formData.get('value') ?? '');
+		const after = edits.enhancer(key)(input);
+		return async (o) => {
+			const done = await after;
+			if (typeof done === 'function') await done(o);
+			if (o.result.type === 'success') onsaved?.(wrote, was);
+		};
+	};
 	const hintId = $derived(`hint-${key.replace(/[^a-zA-Z0-9-]/g, '-')}`);
 
 	function keys(e: KeyboardEvent) {
@@ -70,7 +98,7 @@
 	bind:this={form}
 	method="POST"
 	{action}
-	use:enhance={edits.enhancer(key)}
+	use:enhance={submit}
 	class="cell"
 	class:is-changed={changed}
 	class:is-saved={saved}
@@ -97,8 +125,15 @@
 				onchange={(e) => edits.choose(key, e.currentTarget.value)}
 				onkeydown={keys}
 			>
-				{#each opts as o (o.value)}
+				{#each grouped.loose as o (o.value)}
 					<option value={o.value}>{o.label}</option>
+				{/each}
+				{#each grouped.groups as g (g.name)}
+					<optgroup label={g.name}>
+						{#each g.items as o (o.value)}
+							<option value={o.value}>{o.label}</option>
+						{/each}
+					</optgroup>
 				{/each}
 			</select>
 		{:else}
