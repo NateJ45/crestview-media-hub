@@ -65,7 +65,7 @@ The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone no
 | `slim_rendered_` (rota commit `d235cce`)                          | Apps Script code                      | pushed 2026-11-23 | The three preview functions use the hub-built email first. Push it with the pull-back check when you are ready to try step 2                                                                                                                                                                                                                                               |
 | Contract 1.7 script push (Photo and Video)                        | Apps Script code and Sheet columns    | live 2026-11-23   | The Sheet gets optional Photo and Video columns and the script reads them (`../crestview-church/AV Rota/CREATIVE-SLOTS-HANDOFF.md`). The same script build carries the unpushed 1.6 slim-email work above, so pushing it turns on both: push with the pull-back check. Until then the hub treats Photo and Video as absent, and For you shows new shoots to the whole team |
 | `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | on 2026-12-02     | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them instead of the Google Forms                                                                                                                                                                                                                                                                  |
-| `AWAY_HUB`                                                        | Hub Worker secret, `on` or absent     | absent            | Away dates are saved in the hub first, then sent to the Sheet; readers join both; `/admin/away` lists differences ("Away dates in the hub" below)                                                                                                                                                                                                                          |
+| `AWAY_HUB`                                                        | Hub Worker secret, `on` or absent     | on 2026-12-03     | Away dates are saved in the hub first, then sent to the Sheet; readers join both; `/admin/away` lists differences ("Away dates in the hub" below)                                                                                                                                                                                                                          |
 | `SITE_FORMS`                                                      | Apps Script property, `on` or absent  | on 2026-12-02     | The Sheet accepts `checkIn`, `trainingUpdate`, `reportProblem` from the hub                                                                                                                                                                                                                                                                                                |
 | `SITE_FORMS_TEST`                                                 | Apps Script property, `yes` or absent | absent            | Those three actions email the script's test address only                                                                                                                                                                                                                                                                                                                   |
 | `previewSlimWednesday`, `previewSlimFriday`, `previewSlimMonthly` | Apps Script functions, run by name    | never run         | Send the maintainer (the script's test address, nobody else) the short emails with real one-tap links                                                                                                                                                                                                                                                                      |
@@ -81,7 +81,7 @@ One switch, `ARRIVALS`, a Hub Worker secret that is either exactly `on` or absen
 
 To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/switches` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
 
-## Away dates in the hub (`AWAY_HUB`, built 2026-12-03, off)
+## Away dates in the hub (`AWAY_HUB` on since 2026-12-03)
 
 One switch, `AWAY_HUB`, a Hub Worker secret that is either exactly `on` or absent (`awayHubOn`, `src/lib/away-dates.ts`; not in `wrangler.jsonc`). Absent: away dates live in the Sheet only, exactly as before; `away_dates` is never read, `/admin/away` is a 404 and the picker's hub saves (`?/days`, `?/stretch`, `?/end`, `?/weeks`) are 404s. README "Away dates in the hub" has what it does.
 
@@ -188,7 +188,7 @@ Only when nobody has used a form for a month and coordinators agree. Close it in
 Forms (Responses, stop accepting) rather than deleting it, and take its link out of
 `src/lib/team.ts` and the emails. The Join form is last.
 
-## Notifications to phones (built, off)
+## Notifications to phones (on for everyone since 2026-12-03)
 
 Web push is built and does nothing until both halves are on: the VAPID secrets on the Worker and
 the switch on `/admin/switches`. README "Install and push" says how it behaves.
@@ -265,7 +265,7 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
   grants, the OK to post list and term reviews stay in the database, unused.
 - **Local testing:** the dev seed turns it on in the local database only.
 
-## Ask in turn (default off)
+## Ask in turn (default off; on since 2026-12-03, 24 hours a turn)
 
 - **Where:** `/admin/content/settings`, the group "Ask in turn" (hub setting `coverCascade`, and
   "Hours each person gets", `coverCascadeHours`, 1 to 48, default 24). Only someone with

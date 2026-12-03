@@ -6,13 +6,18 @@ import { isHttpError } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { getStaffDoc, readStaff } from './church-staff';
+import { fakeWebp, memoryBucket } from './avatar.testutil';
 
-const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
+const env: { DB: ReturnType<typeof memoryD1>; MEDIA: R2Bucket } = {
+	DB: null as never,
+	MEDIA: null as never
+};
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 	env
 };
 const route = await import('../../routes/(admin)/admin/content/staff/+page.server.js');
 const team = await import('../../routes/(team)/my/team/+page.server.js');
+const photoRoute = await import('../../routes/staff-photo/[id]/[size]/+server.js');
 
 const locals = (roles: AnyRole[]): App.Locals => ({
 	user: { id: 'u1', email: 'pat@example.com', name: 'Pat' },
@@ -29,7 +34,7 @@ const form = (o: Record<string, string>) => {
 	for (const [k, v] of Object.entries(o)) f.set(k, v);
 	return f;
 };
-type ActionName = 'save' | 'publish' | 'restore' | 'archive' | 'unarchive';
+type ActionName = 'save' | 'photo' | 'publish' | 'restore' | 'archive' | 'unarchive';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const act = (name: ActionName, roles: AnyRole[], f = new FormData()): Promise<any> =>
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -87,7 +92,13 @@ describe('church staff editor', () => {
 
 		await act('publish', COORD, form({ items: list('Sam Example'), note: 'Live' }));
 		expect((await directory(['volunteer'])).staff).toEqual([
-			{ id: 's1', name: 'Sam Example', title: 'Office manager', email: 'office@example.com' }
+			{
+				id: 's1',
+				name: 'Sam Example',
+				title: 'Office manager',
+				email: 'office@example.com',
+				photo: ''
+			}
 		]);
 
 		// A later draft does not leak into the directory before it is published.
@@ -117,6 +128,89 @@ describe('church staff editor', () => {
 		await expect(directory(['guest', 'worship'])).rejects.toSatisfy(
 			(e) => isHttpError(e) && (e.status === 403 || e.status === 404)
 		);
+	});
+
+	it('stores a checked photo (coordinators only) under staff/<id>/<size>', async () => {
+		const { files, bucket } = memoryBucket();
+		env.MEDIA = bucket;
+		const pic = (side: number, bytes: Uint8Array) =>
+			new File([bytes as BlobPart], 'p', { type: 'image/webp' });
+		const ok = await act(
+			'photo',
+			COORD,
+			(() => {
+				const f = new FormData();
+				f.set('big', pic(256, fakeWebp(256)));
+				f.set('small', pic(96, fakeWebp(96)));
+				return f;
+			})()
+		);
+		expect(ok.photo).toMatch(/^[0-9a-f]{32}$/);
+		expect([...files.keys()].sort()).toEqual([`staff/${ok.photo}/256`, `staff/${ok.photo}/96`]);
+
+		// The wrong size, and a missing file, are refused and store nothing new.
+		const bad = new FormData();
+		bad.set('big', pic(512, fakeWebp(512)));
+		bad.set('small', pic(96, fakeWebp(96)));
+		expect((await act('photo', COORD, bad)).status).toBe(400);
+		expect((await act('photo', COORD, new FormData())).status).toBe(400);
+		expect(files.size).toBe(2);
+
+		await expect(act('photo', ['volunteer', 'editor'], new FormData())).rejects.toSatisfy(
+			(e) => isHttpError(e) && e.status === 403
+		);
+	});
+
+	describe('the photo route', () => {
+		const id = 'c'.repeat(32);
+		const saveList = (photo: string) =>
+			JSON.stringify([{ id: 's1', name: 'Sam Example', title: '', email: '', photo }]);
+		const fetchPhoto = (roles: AnyRole[] | null, photoId: string, size = '256') =>
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			(photoRoute.GET as any)({
+				params: { id: photoId, size },
+				locals: roles ? locals(roles) : { ...locals([]), user: null, roles: [] }
+			}) as Promise<Response>;
+		const status = (p: Promise<Response>) =>
+			p.then(
+				(r) => r.status,
+				(e) => (isHttpError(e) ? e.status : 500)
+			);
+
+		beforeEach(() => {
+			const files = new Map<string, Uint8Array>();
+			for (const s of [256, 96]) files.set(`staff/${id}/${s}`, fakeWebp(s));
+			env.MEDIA = {
+				head: async (k: string) =>
+					files.has(k) ? { size: files.get(k)!.length, httpMetadata: {} } : null,
+				get: async (k: string) => (files.has(k) ? { body: files.get(k) } : null)
+			} as unknown as R2Bucket;
+		});
+
+		it('404s while the photo is only in a draft, and serves it once published', async () => {
+			await act('save', COORD, form({ items: saveList(id), note: 'Draft' }));
+			expect(await status(fetchPhoto(['volunteer'], id))).toBe(404);
+			await act('publish', COORD, form({ items: saveList(id), note: 'Live' }));
+			const res = await fetchPhoto(['volunteer'], id);
+			expect(res.status).toBe(200);
+			expect(res.headers.get('cache-control')).toBe('private, max-age=3600');
+			expect(await status(fetchPhoto(['volunteer'], id, '96'))).toBe(200);
+		});
+
+		it('404s for unknown ids, odd sizes, signed-out readers and worship-only readers', async () => {
+			await act('publish', COORD, form({ items: saveList(id), note: 'Live' }));
+			expect(await status(fetchPhoto(['volunteer'], 'd'.repeat(32)))).toBe(404);
+			expect(await status(fetchPhoto(['volunteer'], '../avatars/x'))).toBe(404);
+			expect(await status(fetchPhoto(['volunteer'], id, '128'))).toBe(404);
+			expect(await status(fetchPhoto(null, id))).toBe(404);
+			expect(await status(fetchPhoto(['guest', 'worship'], id))).toBe(404);
+		});
+
+		it('404s once the person is archived or the photo is removed and published', async () => {
+			await act('publish', COORD, form({ items: saveList(id), note: 'Live' }));
+			await act('publish', COORD, form({ items: saveList(''), note: 'Removed' }));
+			expect(await status(fetchPhoto(['volunteer'], id))).toBe(404);
+		});
 	});
 
 	it('the reader never throws: a database error reads no staff', async () => {

@@ -253,7 +253,7 @@ The next twelve Sundays and special services as tiles; tap one to say you can't.
 
 Sheet calls on "Send to the rota": one `checkIn` (services, how often, contact, away dates; never a note or "later"), then `setMyWishes` only if the never weeks changed, with the other wishes as they are. The Sheet's check-in emails the coordinators only on a clash, a note or "later"; the picker sends none, but a clash is still possible if the hub's copy is behind the Sheet. The check-in can only add away dates; taking one back is "Mark away" in My details (`setAway`).
 
-### Away dates in the hub (`AWAY_HUB`, built 2026-12-03, off)
+### Away dates in the hub (`AWAY_HUB` on since 2026-12-03)
 
 With the Worker secret `AWAY_HUB` exactly `on` (`awayHubOn`, `src/lib/away-dates.ts`; docs/SWITCH.md "Away dates in the hub"), the hub is the first home of away dates and the Sheet follows (ROTA-MASTER-PLAN stage 4). Off, everything above is exactly as it was and the table is never read.
 
@@ -285,7 +285,7 @@ Sheet calls: each accepted suggestion is one `setSlot` with `expected ''` (`fill
 - The overview also leaves out anyone already serving their Roster "up to N a month" Sundays that month (`fillCandidates`).
 - Tests: `requests.spec.ts` (two coordinators at once, a yes after someone else filled it, a stale refusal, a double tap, the 48-hour expiry, report counts), `admin-fill.spec.ts`.
 
-## "I'm here": booth arrival check-in (built 2026-11-30, off)
+## "I'm here": booth arrival check-in (built 2026-11-30, `ARRIVALS` on since 2026-12-03)
 
 `src/lib/arrivals.ts` (pure rules), `src/lib/server/arrivals.ts`, migration `0105` (`arrivals`, app-owned). Off unless the Worker secret `ARRIVALS` is exactly `on` (`wrangler secret put ARRIVALS`; not in `wrangler.jsonc`; `docs/SWITCH.md`): then there is no button, no page, and `/my/here` and `/admin/setup/booth-code` are a plain 404. Nothing goes to the Sheet and nobody is emailed.
 
@@ -757,7 +757,9 @@ What a member says about themselves, and a page that shows who everyone is, with
 
 **Sharing.** Both contact switches are off by default. The email is the Roster's. The hub holds no Roster phone numbers (the Sheet never sends them), so a phone number is only what the person typed about themselves, and it is shown only with the switch on. The switches apply to every directory viewer, coordinators included; coordinators keep seeing Roster contacts on `/admin/people` (`rota.read`). Never away dates. A coordinator with both switches off is nudged once on My details. On 2026-12-03, with the team's and the guardians' agreement, the Roster phones and emails were copied once into `profiles` with both switches on (a data write, not code: the Sheet still never sends phones, and a new profile still starts with the switches off).
 
-**Church staff.** One `documents` row, kind `staff`, slug `church-staff` (`src/lib/church-staff.ts`, `src/lib/server/church-staff.ts`): name, job title and work email per person, in `meta.items`, archived inside the list, never deleted. The code default is an empty list; real names are typed in the hub, never committed. `/my/team` reads the PUBLISHED list only (`readStaff`, never throws) and draws it under the team (`profile/StaffList`): no avatars, chips or profiles, the name box filters it by name or title, a job or Coordinators filter hides it, and it is hidden when empty. Nowhere else: not public, not search, not the worship team. Tests: `church-staff.spec.ts` (both).
+**Church staff.** One `documents` row, kind `staff`, slug `church-staff` (`src/lib/church-staff.ts`, `src/lib/server/church-staff.ts`): name, job title and work email per person, in `meta.items`, archived inside the list, never deleted. The code default is an empty list; real names are typed in the hub, never committed. `/my/team` reads the PUBLISHED list only (`readStaff`, never throws) and draws it under the team (`profile/StaffList`): a photo or initial (`Avatar`) on each card, no chips or profiles, the name box filters it by name or title, a job or Coordinators filter hides it, and it is hidden when empty. Nowhere else: not public, not search, not the worship team. Tests: `church-staff.spec.ts` (both).
+
+**Staff photos.** Each item may carry `photo`, a random 32-hex id the server makes (`cleanStaffItems` keeps only that shape). On `/admin/content/staff`, "Photos" under the list has Add, Replace and Remove photo per person: the browser crops and re-encodes like avatars (256 and 96), the `photo` action (`staff.edit`; fields `big`, `small`) runs the avatar checks (real type, size, no EXIF) and stores `staff/<id>/256` and `staff/<id>/96` in `MEDIA`, then the editor puts the id on the item in the working copy, so it goes live only on Publish. Replace and Remove never delete files. `/staff-photo/<id>/<size>` serves them to `team.directory` only, and 404s for anyone else and for any id the PUBLISHED list does not use (same cache rules as `/avatar`).
 
 **Pictures.** The browser crops to a square and re-encodes (WebP, or JPEG where WebP cannot be written) at 256 and 96 pixels; the server checks the real type, size, dimensions and that no camera details (EXIF, XMP) are inside. Files live in the `MEDIA` bucket under `avatars/<id>/<size>`, which the public `/media` route cannot reach. Instead of a photo: the initial or one of six drawn emblems on a job colour. Replacing or removing your own picture deletes its files; a hidden picture's files are kept. Every signed-in `Avatar` finds the chosen picture through `components/ui/face-for.ts` from layout data `faces` (only the team and coordinator layouts provide it).
 

@@ -9,6 +9,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { FormLayout, Hidden } from '#lib/components/ui/index.js';
 	import StaffList from '#lib/components/profile/StaffList.svelte';
+	import StaffPhotos from '#lib/components/profile/StaffPhotos.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -197,6 +198,8 @@
 				submitLabel={publishing ? 'Publish' : 'Save draft'}
 			/>
 		</form>
+
+		<StaffPhotos bind:items />
 
 		<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden>
 			<Hidden

@@ -1,12 +1,13 @@
 <script lang="ts">
 	// Church staff under the team table on /my/team (README "Profiles and team directory",
 	// DESIGN.md "Team directory and profiles"): the published `staff` list only, name, job title
-	// and a tap-to-email line. No avatars, chips or profiles: they are not on the team. The
+	// and a tap-to-email line, with their photo (the initial on a tint when there is none; served
+	// by /staff-photo, signed-in team only). No chips or profiles: they are not on the team. The
 	// directory hides it when the list is empty or nothing matches; the editor's preview draws
 	// the same component, and an empty list there says so.
 	import Icon from '#lib/components/Icon.svelte';
-	import { SectionHeader } from '#lib/components/ui/index.js';
-	import type { StaffMember } from '#lib/church-staff.js';
+	import { Avatar, SectionHeader } from '#lib/components/ui/index.js';
+	import { staffPhotoSrc, type StaffMember } from '#lib/church-staff.js';
 
 	let { staff, preview = false }: { staff: StaffMember[]; preview?: boolean } = $props();
 </script>
@@ -24,15 +25,23 @@
 	<ul class="grid">
 		{#each staff as s (s.id)}
 			<li class="cell">
-				<span class="name">{s.name}</span>
-				{#if s.title}<span class="title">{s.title}</span>{/if}
-				{#if s.email}
-					<a class="mail" href="mailto:{s.email}">
-						<Icon name="mail" size={16} />
-						<span class="visually-hidden">Email {s.name}:</span>
-						<span class="addr">{s.email}</span>
-					</a>
-				{/if}
+				<Avatar
+					name={s.name}
+					size={56}
+					face={s.photo ? { kind: 'photo', id: s.photo } : null}
+					photoSrc={staffPhotoSrc}
+				/>
+				<div class="text">
+					<span class="name">{s.name}</span>
+					{#if s.title}<span class="title">{s.title}</span>{/if}
+					{#if s.email}
+						<a class="mail" href="mailto:{s.email}">
+							<Icon name="mail" size={16} />
+							<span class="visually-hidden">Email {s.name}:</span>
+							<span class="addr">{s.email}</span>
+						</a>
+					{/if}
+				</div>
 			</li>
 		{/each}
 	</ul>
@@ -52,14 +61,21 @@
 		list-style: none;
 	}
 	.cell {
-		display: grid;
-		align-content: start;
-		gap: 2px;
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
 		min-width: 0;
 		padding: var(--s-3) var(--s-4);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
 		background: var(--sf);
+	}
+	.text {
+		display: grid;
+		flex: 1 1 0;
+		align-content: start;
+		gap: 2px;
+		min-width: 0;
 	}
 	.none {
 		margin: 0;

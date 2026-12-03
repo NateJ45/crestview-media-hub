@@ -12,8 +12,11 @@ import {
 	publishStaff,
 	restoreStaff,
 	saveStaff,
+	saveStaffPhoto,
 	unarchiveStaff
 } from '#lib/server/church-staff.js';
+import { AVATAR_PROBLEM_WORDS, type AvatarFile } from '#lib/server/profiles.js';
+import { PROFILE_LIMITS } from '#lib/profiles.js';
 import { defaultStaffItems, readStaffItems, validateStaffItems } from '#lib/church-staff.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -45,6 +48,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			: []
 	};
 };
+
+async function avatarFile(v: FormDataEntryValue | null, max: number): Promise<AvatarFile | null> {
+	if (!(v instanceof File) || v.size === 0) return null;
+	// Too large: do not even read it (checkAvatarFile says why).
+	if (v.size > max) return { mime: v.type, bytes: new Uint8Array(max + 1) };
+	return { mime: v.type, bytes: new Uint8Array(await v.arrayBuffer()) };
+}
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '');
 const noteOf = (f: FormData) =>
@@ -123,6 +133,22 @@ export const actions: Actions = {
 		const r = await archiveStaff(env.DB, rota);
 		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
 		return { message: 'The directory hides the church staff list.', updatedAt: r.doc.updatedAt };
+	},
+
+	/**
+	 * Stores one cropped photo (fields `big` 256px and `small` 96px) and returns its id as
+	 * `photo`. The editor then puts the id on the item in the working copy; it goes live with
+	 * Publish. Nothing is deleted.
+	 */
+	photo: async ({ request, locals, url }) => {
+		requireCan(locals, 'staff.edit', url);
+		const f = await request.formData();
+		const r = await saveStaffPhoto(env.MEDIA, {
+			big: await avatarFile(f.get('big'), PROFILE_LIMITS.bigBytes),
+			small: await avatarFile(f.get('small'), PROFILE_LIMITS.smallBytes)
+		});
+		if (!r.ok) return fail(400, { message: AVATAR_PROBLEM_WORDS[r.problem] });
+		return { photo: r.id };
 	},
 
 	/** Bring an archived list back. */

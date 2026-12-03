@@ -7,6 +7,8 @@ import {
 	isEmail,
 	resolveStaff,
 	toStaff,
+	cleanStaffItems,
+	staffPhotoSrc,
 	validateStaffItems
 } from './church-staff';
 
@@ -50,8 +52,14 @@ describe('church staff list', () => {
 			{ id: 'c', name: 'Jordan Example', title: '', email: '' }
 		]);
 		expect(out).toEqual([
-			{ id: 'a', name: 'Sam Example', title: 'Office manager', email: 'sam@example.com' },
-			{ id: 'c', name: 'Jordan Example', title: '', email: '' }
+			{
+				id: 'a',
+				name: 'Sam Example',
+				title: 'Office manager',
+				email: 'sam@example.com',
+				photo: ''
+			},
+			{ id: 'c', name: 'Jordan Example', title: '', email: '', photo: '' }
 		]);
 		expect(resolveStaff({ items: [{ id: 'z', name: '', email: 'bad' }] })).toEqual([]);
 	});
@@ -62,5 +70,23 @@ describe('church staff list', () => {
 		expect(filterStaff(staff, 'music').map((s) => s.id)).toEqual(['b']);
 		expect(filterStaff(staff, 'SAM').map((s) => s.id)).toEqual(['a']);
 		expect(filterStaff(staff, 'nobody')).toEqual([]);
+	});
+
+	it('keeps a valid photo id and drops anything else', () => {
+		const good = 'a'.repeat(32);
+		const out = cleanStaffItems([
+			{ ...sam, photo: good },
+			{ ...pat, photo: '../../avatars/x' },
+			{ id: 'c', name: 'Jordan Example', photo: 'A'.repeat(32) },
+			{ id: 'd', name: 'Alex Example', photo: 42 }
+		]);
+		expect(out.map((i) => i.photo)).toEqual([good, undefined, undefined, undefined]);
+		expect(toStaff(out).map((s) => s.photo)).toEqual([good, '', '', '']);
+	});
+
+	it('serves photos from the staff route at the avatar sizes', () => {
+		const id = 'b'.repeat(32);
+		expect(staffPhotoSrc(id, 56)).toBe(`/staff-photo/${id}/256`);
+		expect(staffPhotoSrc(id, 32)).toBe(`/staff-photo/${id}/96`);
 	});
 });
