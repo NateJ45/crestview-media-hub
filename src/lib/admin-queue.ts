@@ -274,7 +274,11 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		const shown = names.slice(0, 3).join(', ');
 		out.push({
 			key: 'youth',
-			title: n(q.youth.waiting.length, 'youth post waiting for a check', 'youth posts waiting for a check'),
+			title: n(
+				q.youth.waiting.length,
+				'youth post waiting for a check',
+				'youth posts waiting for a check'
+			),
 			detail: `From ${shown}${names.length > 3 ? ' and others' : ''}. Check it on the Youth board.`,
 			href: '/my/social?account=youth',
 			icon: 'clock'

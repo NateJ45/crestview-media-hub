@@ -215,8 +215,12 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
 - **What it shows:** a "Youth board" tab on `/my/social`; the Youth social entry for people with a
   youth grant; TikTok as a platform on youth cards; the youth lists under `/admin/content/social`;
   Youth creator and Youth approver on `/admin/people/roles`. Migration 0117 must be applied first.
-- **Off again:** hides all of that and every youth page and action answers 404. Youth cards and
-  grants stay in the database, unused.
+- **Also shows** (2026-12-02, migration 0122 first): the OK to post list (`/my/social/ok-list`)
+  and the term review (`/my/social/term`) for youth approvers, coordinators and admins, the
+  "Who can be recognised" picker on youth cards for approvers, and approver rows in Needs you and
+  For you. With no youth grants yet, only coordinators and admins see anything new.
+- **Off again:** hides all of that and every youth page and action answers 404. Youth cards,
+  grants, the OK to post list and term reviews stay in the database, unused.
 - **Local testing:** the dev seed turns it on in the local database only.
 
 ## Team focus (default off)

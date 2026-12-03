@@ -99,14 +99,21 @@ by grant, a youth board and card with a check-and-approve flow (Ask for a check,
 Ready to post, Needs a change, Posted, Taken down), three youth lists (checklist, hooks and
 "Something worrying?") and a local sample in the dev seed. README "Youth account" has the detail.
 
-Open questions for church leadership and Nathan:
+Follow-ups **built 2026-12-02** (migration 0122; README "Youth account"):
 
-1. The Youth OK-to-post list: who is cleared to appear on the youth account, and how it is kept
-   (person-keyed minors, so one name is not typed twice). Not built.
-2. GPS and other metadata stripping on pictures before they are posted. Not built.
-3. Whether youth cards should appear in For you and Needs you (an approver's waiting list there).
-   Not built; the board's "Waiting for a check" card is the only prompt for now.
-4. A term review: a yearly (or per term) look at the grants and the lists. Not built.
+1. The Youth OK-to-post list (`/my/social/ok-list`): first name and a hub reference per young
+   person who is not a hub user, guardian permission on file, ended never deleted; approvers pick
+   who can be recognised on each youth card, and an ended entry undoes "People checked".
+2. Location stripping on every media library upload path (`strip-location.ts`): JPEG, PNG, WebP
+   and MP4, so nothing is refused.
+3. Approver rows in For you (`youth-check`) and Needs you (waiting for a check, and a posted
+   post showing someone who left the list). Never pushed.
+4. The term review (`/my/social/term`): counts from the cards beside a written part stored as a
+   `documents` row (`youth-term`).
+5. The youth courses, Social media 101 and the church photo rules open for youth grants.
+
+Still open: person-keyed under-18 records for the youth creators themselves (they sign in as
+guests and cannot be marked under 18 today).
 
 ## Who can do what
 

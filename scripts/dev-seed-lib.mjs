@@ -480,6 +480,21 @@ export function seedSql(now = new Date()) {
 		);
 	});
 
+	// The youth OK-to-post list (migration 0122): three placeholder first names with fixed
+	// references, one ended, and one picked on the card waiting for a check.
+	[
+		['Y-AAAA', 'Rowan', null],
+		['Y-BBBB', 'Kai', null],
+		['Y-CCCC', 'Avery', 'left']
+	].forEach(([id, name, ended]) => {
+		out.push(
+			`INSERT INTO youth_ok (id, first_name, recorded_by, recorded_at, ended_by, ended_at, ended_reason) VALUES (${q(id)}, ${q(name)}, 'Pat', ${at}, ${ended ? q('Pat') : 'NULL'}, ${ended ? at : 'NULL'}, ${ended ? q(ended) : 'NULL'}) ON CONFLICT (id) DO NOTHING;`
+		);
+	});
+	out.push(
+		`INSERT INTO youth_ok_posts (post_id, ok_id, added_by, added_at) SELECT 'seed-youth-recap', 'Y-AAAA', 'Pat', ${at} WHERE NOT EXISTS (SELECT 1 FROM youth_ok_posts WHERE post_id = 'seed-youth-recap' AND ok_id = 'Y-AAAA' AND removed_at IS NULL);`
+	);
+
 	// The social look-back: the three months before this one (views per day typed by hand) and
 	// three placeholder best posts for last month, one marked worth reposting. Month rows are
 	// keyed by month and highlight ids are fixed, so a re-run adds nothing new.
