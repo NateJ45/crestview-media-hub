@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The privacy page's words, drawn from plain text (privacyBlocks in #lib/privacy.js): headings,
+	// The privacy page's words, read as plain text (privacyBlocks in #lib/privacy.js): headings,
 	// paragraphs and lists as Svelte elements, never {@html}. {coordinators} is filled from the
 	// Sheet's names. Used by /privacy and by the editor's preview, so both read the same.
 	import { page } from '$app/state';

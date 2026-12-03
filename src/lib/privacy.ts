@@ -1,11 +1,13 @@
 // The privacy page (/privacy): one `documents` row, kind `privacy`, slug `hub`. Its words are a
-// heading and a plain-text body: a blank line starts a new paragraph, a line starting "## " is a
-// heading and lines starting "- " make a list. No links, no HTML. The code default below says
-// what the hub actually stores; keep it true when a feature starts keeping something new.
+// heading and a body of headings, paragraphs and lists, typed into the formatted editor and stored
+// as its Markdown ("## " is a heading, "- " a list item, a blank line a new paragraph). No links,
+// no HTML: anything else is drawn as plain words. The code default below says what the hub
+// actually stores; keep it true when a feature starts keeping something new.
 //
 // The page is public only once a person has published the document (src/lib/server/privacy.ts):
 // the code default is never shown to visitors. README "Privacy page", DESIGN.md "Privacy page".
 // Pure: no server imports.
+import { blockText, parseWiki } from './editor/markdown.js';
 import { CHURCH_TZ } from './service-status.js';
 
 export const PRIVACY_KIND = 'privacy';
@@ -64,36 +66,27 @@ export type PrivacyBlock =
 	| { kind: 'para'; text: string }
 	| { kind: 'list'; items: string[] };
 
-/** The body as blocks to draw: headings, paragraphs and lists, in order. */
+/**
+ * The body as blocks to draw: headings, paragraphs and lists, in order, as plain text. It is read
+ * with the shared editor's own parser, so the editor's escapes ("\@", "\*") come back as the
+ * character, and a bold, italic or link that slips in (a paste) is drawn as its words only.
+ * Any other block (a table, a quote) reads as a paragraph of its words.
+ */
 export function privacyBlocks(body: string): PrivacyBlock[] {
 	const out: PrivacyBlock[] = [];
-	let para: string[] = [];
-	let list: string[] | null = null;
-	const flush = () => {
-		if (para.length) out.push({ kind: 'para', text: para.join(' ') });
-		if (list?.length) out.push({ kind: 'list', items: list });
-		para = [];
-		list = null;
-	};
-	for (const raw of body.replace(/\r\n?/g, '\n').split('\n')) {
-		const line = raw.trim();
-		if (!line) {
-			flush();
-		} else if (line.startsWith('## ')) {
-			flush();
-			const text = line.slice(3).trim();
+	const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
+	for (const b of parseWiki(body).blocks) {
+		if (b.t === 'heading') {
+			const text = squash(blockText(b));
 			if (text) out.push({ kind: 'heading', text });
-		} else if (line.startsWith('- ')) {
-			if (para.length) flush();
-			(list ??= []).push(line.slice(2).trim());
-		} else if (list) {
-			// A wrapped line carries on the list item above it.
-			list[list.length - 1] += ` ${line}`;
+		} else if (b.t === 'list' || b.t === 'steps') {
+			const items = b.items.map((it) => squash(it.map(blockText).join(' '))).filter(Boolean);
+			if (items.length) out.push({ kind: 'list', items });
 		} else {
-			para.push(line);
+			const text = squash(blockText(b));
+			if (text) out.push({ kind: 'para', text });
 		}
 	}
-	flush();
 	return out;
 }
 

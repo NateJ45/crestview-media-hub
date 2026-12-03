@@ -18,6 +18,8 @@
 	import { barActions, docState } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
+	import BlockEditor from '#lib/editor/BlockEditor.svelte';
+	import type { BlockId } from '#lib/editor/registry.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
 	import type { PrivacyWords } from '#lib/privacy.js';
 	import { fmtAgo } from '../../format.js';
@@ -31,6 +33,9 @@
 		restored?: boolean;
 		values?: PrivacyWords & { note: string };
 	} | null;
+
+	// The page draws only headings, paragraphs and lists, so the editor offers only those.
+	const PRIVACY_BLOCKS: BlockId[] = ['heading', 'bullets', 'undo', 'redo'];
 
 	let { data, form }: PageProps = $props();
 	const f = $derived(form as FormShape);
@@ -188,7 +193,7 @@
 
 			<FormLayout
 				wide
-				lede="Plain words: a blank line starts a new paragraph, a line starting with ## is a heading, and lines starting with - make a list. {'{coordinators}'} becomes the leaders' names."
+				lede="Type as you want it to read. Use Heading for a section title and List for points. {'{coordinators}'} becomes the leaders' names."
 			>
 				<Field
 					label="Heading"
@@ -199,15 +204,23 @@
 					max={data.limits.title}
 				/>
 				<Field
-					type="textarea"
-					rows={24}
 					label="The words"
 					id="privacy-body"
-					name="body"
-					bind:value={body}
+					value={body}
 					error={problem('body')}
 					max={data.limits.body}
-				/>
+				>
+					{#snippet children()}
+						<BlockEditor
+							bind:value={body}
+							blocks={PRIVACY_BLOCKS}
+							label="The words"
+							placeholder="Start writing. A line starting ## is a heading, - starts a list."
+							hint="Select a line, then press Heading or List. Bold and links are not used on this page."
+							previewTitle={title}
+						/>
+					{/snippet}
+				</Field>
 			</FormLayout>
 
 			<SaveSheet
