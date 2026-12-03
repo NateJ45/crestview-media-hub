@@ -71,6 +71,23 @@ D1 calls per page, averaged per area (local crawl, 109 routes):
 | Worship                 |      3 |     35 |    29 | `/worship/order` 40 to 30 |
 | Public pages, signed in |      9 |     17 |    15 | `/` 25 to 22              |
 
+Production, public pages, median of 5 (whole request as the browser saw it):
+
+| Page        | Before   | After  | D1 calls  |
+| ----------- | -------- | ------ | --------- |
+| `/`         | 3,687 ms | 283 ms | 176 to 17 |
+| `/creative` | 1,445 ms | 211 ms | to 11     |
+| `/watch`    | 203 ms   | 169 ms | 10 to 9   |
+| `/sign-in`  | 268 ms   | 163 ms | 10 to 6   |
+
+Home at phone size after: TTFB 257 ms, LCP 1.27 s (was about 7.5 s), CLS 0.
+
+Client JavaScript: public blocks, `pwa` and the root layout imported ui components through the
+barrel (`#lib/components/ui/index.js`); a Svelte component with styles counts as a side effect,
+so the whole signed-in kit came along. Direct imports cut the home's static JS from 745 KB to
+586 KB (uncompressed); `public-imports.spec.ts` keeps it so. Still on the home: the block
+renderers (185 KB, every block type) and `marked` (49 KB, inline text).
+
 What is left (the reads are now all distinct; the cost is breadth):
 
 - Every team page derives the game layer (XP, level, badges: courses, practice, thanks,
@@ -80,6 +97,16 @@ What is left (the reads are now all distinct; the cost is breadth):
 - Most loaders already run their reads together (`Promise.all`), so waiting time is the number
   of sequential steps, not the call count. Check `total` in the header before optimising a
   page with many calls.
+
+## Uptime
+
+`GET /api/health` answers `{ "ok": true }` when the Worker runs and D1 can be read (one
+`SELECT 1`, no data, never cached) and 503 when it cannot. `.github/workflows/health.yml`
+calls `/` and `/api/health` every 15 minutes on Sunday morning (12:00 to 18:59 UTC, which covers
+both services in summer and winter time) and every 3 hours otherwise, three tries each, and fails
+when either does not answer 200. GitHub emails the repo owner about a failed run. It reads the
+address from `PUBLIC_ORIGIN` in `wrangler.jsonc`, so the domain move needs no change here. Run
+it by hand from the Actions tab (`workflow_dispatch`). It is not a required check.
 
 ## Budgets
 

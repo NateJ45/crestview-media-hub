@@ -1,0 +1,39 @@
+# Uptime check for the live hub (docs/PERFORMANCE.md "Uptime"). A failed run makes GitHub
+# email the repo owner. Not a required check and separate from ci.yml on purpose.
+# Every 15 minutes on Sunday morning (church time, both summer and winter), every 3 hours
+# otherwise: about 300 short runs a month.
+name: health
+
+on:
+  schedule:
+    - cron: '*/15 12-18 * * 0'
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # The address is PUBLIC_ORIGIN in wrangler.jsonc (docs/DOMAIN.md), so a move follows.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: wrangler.jsonc
+          sparse-checkout-cone-mode: false
+      - name: Home and health answer
+        run: |
+          set -euo pipefail
+          ORIGIN=$(grep -oE '"PUBLIC_ORIGIN": *"[^"]+"' wrangler.jsonc | sed -E 's/.*"(https?:[^"]+)"/\1/')
+          [ -n "$ORIGIN" ] || { echo "::error::no PUBLIC_ORIGIN in wrangler.jsonc"; exit 1; }
+          for path in / /api/health; do
+            for try in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$ORIGIN$path") || code=000
+              [ "$code" = 200 ] && break
+              sleep 20
+            done
+            echo "$path -> $code"
+            [ "$code" = 200 ] || { echo "::error::$path answered $code"; exit 1; }
+          done
