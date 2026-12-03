@@ -13,10 +13,13 @@
 	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
 	import { isSetupId, type SetupId } from '#lib/content/stream-trainer.js';
+	import { onMount } from 'svelte';
+	import { markResume } from '#lib/learn-mark.js';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 
 	const trainer = trainerById('stream')!;
+	onMount(() => markResume({ kind: 'trainer', trainer: 'stream' }));
 	const mode = $derived(modeFrom(page.url.searchParams));
 	let setup = $state<SetupId>(
 		isSetupId(page.url.searchParams.get('s')) ? (page.url.searchParams.get('s') as SetupId) : 'trad'

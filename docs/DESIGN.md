@@ -2156,6 +2156,8 @@ With `teamFocus` on, `/my` is a page header and a `.dash` grid of headed `Card`s
 
 A module with nothing to say is not drawn; "All caught up" is one quiet `pad="line"` card, said once. Nothing red, no maker on posts, pictures only when cleared. Icons and hues come from `semantics.ts`. Steps 4b to 4d add resume, note, invite and Sunday mode: a `cellsFor` case and a block in `HomeModules.svelte`.
 
+**Pick up where you left off (module 3).** One `Card` (`sem="path"`, title "Pick up where you left off"): when something is unfinished, a small-caps kicker (where it lives), the title, a thin `ProgressBar` ("1 of 4 lessons done", drawn only once something is done, never an empty bar) and ONE full-width primary "Continue" button; then one or two `ListRow` offers under a rule (next in your path, next lesson, a drill). References: Netflix "Continue watching" (thin progress under the thing, one way back in), Mimo (kicker, title, one big Continue), MasterClass (one primary play, the rest quiet). With nothing unfinished the card is just the offers list; with neither it is not drawn. Offers are worded as offers; nothing red, no expiry or countdown.
+
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 
 One engine, no dependency. A step points at an element by `data-tour="<key>"` (space-separated when one element serves two), never by class or text.

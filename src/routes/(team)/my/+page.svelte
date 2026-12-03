@@ -269,17 +269,6 @@
 		</Card>
 	{/if}
 	<FirstSundayNotes view={notesView} today={data.today} />
-	{#if data.path && !bare}
-		<Card sem="path" title="Your path" pad="flush">
-			<ul class="ui-list">
-				<ListRow
-					title="Next: {data.path.title}"
-					meta="{data.path.label} path, {stepsLeftWords(data.path.total - data.path.done)}"
-					href="/my/learn/paths?job={data.path.job}"
-				/>
-			</ul>
-		</Card>
-	{/if}
 {/snippet}
 
 {#snippet welcomeCard()}
@@ -298,7 +287,7 @@
 	<div class="page-wrap page-col">
 		<HomeModules
 			modules={data.home.modules}
-			hasLater={!bare || !!data.path}
+			hasLater={!bare}
 			hasNeeds={data.requests.length > 0 || data.openJobs.length > 0}
 			ticket={ticketCard}
 			needs={needsCards}

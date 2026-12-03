@@ -9,9 +9,12 @@
 	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
+	import { onMount } from 'svelte';
+	import { markResume } from '#lib/learn-mark.js';
 	import { page } from '$app/state';
 
 	const trainer = trainerById('slides')!;
+	onMount(() => markResume({ kind: 'trainer', trainer: 'slides' }));
 	const mode = $derived(modeFrom(page.url.searchParams));
 </script>
 

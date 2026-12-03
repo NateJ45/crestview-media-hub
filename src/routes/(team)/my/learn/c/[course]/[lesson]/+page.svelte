@@ -2,6 +2,8 @@
 	// A lesson to read: where you are in the course, the text, any Churchfront videos, then one
 	// lead button that marks it done and moves on (to the next lesson, or the quiz).
 	import Seo from '#lib/components/Seo.svelte';
+	import { onMount } from 'svelte';
+	import { markResume } from '#lib/learn-mark.js';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
@@ -28,6 +30,8 @@
 
 	let { data, form }: PageProps = $props();
 	const l = $derived(data.lesson);
+	// Home's "Pick up where you left off": the lesson and its check are one place.
+	onMount(() => markResume({ kind: 'lesson', course: data.course.slug, lesson: data.lesson.id }));
 	const base = $derived(`/my/learn/c/${data.course.slug}`);
 	const marked = $derived(form && 'marked' in form ? (form.marked ?? null) : null);
 	const afterCheck = $derived({

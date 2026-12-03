@@ -10,7 +10,7 @@
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { Card, ListRow } from '#lib/components/ui/index.js';
+	import { Button, Card, ListRow, ProgressBar } from '#lib/components/ui/index.js';
 	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
 	import { shortDate } from '#lib/team.js';
 
@@ -53,6 +53,7 @@
 			.find((v): v is Extract<HomeModule['view'], { kind: K }> => v.kind === kind);
 	const greeting = $derived(find('greeting'));
 	const nextView = $derived(find('next'));
+	const resumeView = $derived(find('resume'));
 	const newSince = $derived(find('new-since'));
 	const teamWeek = $derived(find('team-week'));
 	const together = $derived(find('together'));
@@ -114,6 +115,39 @@
 					{@render later()}
 				{:else if c.key === 'needs'}
 					<div class="needs">{@render needs()}</div>
+				{:else if c.key === 'resume' && resumeView}
+					<!-- Module 3: one clear Continue (Mimo, MasterClass), a thin bar with words only once
+					     something is done (Netflix), then offers. Never "you haven't ...". -->
+					<Card
+						sem="path"
+						title="Pick up where you left off"
+						pad={resumeView.resume ? 'md' : 'flush'}
+						tour="home-resume"
+					>
+						{#if resumeView.resume}
+							{@const r = resumeView.resume}
+							<div class="resume">
+								<p class="rk">{r.where}</p>
+								<h3 class="rt">{r.title}</h3>
+								{#if r.progress && r.progress.done > 0}
+									<ProgressBar
+										value={r.progress.done}
+										max={r.progress.total}
+										label="In {r.where}"
+										unit="lessons done"
+									/>
+								{/if}
+								<Button full iconEnd="arrow-right" href={r.href}>Continue</Button>
+							</div>
+						{/if}
+						{#if resumeView.nexts.length}
+							<ul class="ui-list" class:after={!!resumeView.resume}>
+								{#each resumeView.nexts as n (n.href)}
+									<ListRow sem="path" title={n.text} href={n.href} />
+								{/each}
+							</ul>
+						{/if}
+					</Card>
 				{:else if c.key === 'new-since' && newSince}
 					<Card
 						sem="news"
@@ -303,6 +337,31 @@
 	.quiet {
 		margin: 0;
 		color: var(--ink2);
+	}
+	.resume {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.rk {
+		margin: 0;
+		font-size: var(--t-xs);
+		font-weight: 650;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--ink2);
+	}
+	.rt {
+		margin: 0;
+		font-size: var(--t-lg);
+		font-weight: 650;
+		line-height: 1.25;
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+	.ui-list.after {
+		margin-top: var(--s-4);
+		border-top: 1px solid var(--line);
 	}
 	.weeks {
 		display: grid;

@@ -3,8 +3,8 @@
 // a form field. Reading never throws (home must draw without it); writing moves a mark forward
 // (`visit`) or replaces it for the same key (later steps), never backwards.
 
-/** The keys this table holds. 4a uses `visit`; 4b to 4c add `resume`, `note` and `invite:<key>`. */
-export const HOME_MARK_KEYS = ['visit'] as const;
+/** The keys this table holds. 4a uses `visit`, 4b `resume`; 4c adds `note` and `invite:<key>`. */
+export const HOME_MARK_KEYS = ['visit', 'resume'] as const;
 export type HomeMarkKey = (typeof HOME_MARK_KEYS)[number];
 
 export const isHomeMarkKey = (v: unknown): v is HomeMarkKey =>

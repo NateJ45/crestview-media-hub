@@ -42,6 +42,8 @@ const data = (over: Partial<HomeData> = {}): HomeData => ({
 	together: { sundays: 0, posts: 0, lessons: 0, shoots: 0 },
 	helpCards: 0,
 	setUp: null,
+	resume: null,
+	nexts: [],
 	...over
 });
 
@@ -76,7 +78,9 @@ const fullDay = (): Partial<HomeData> => ({
 	photos: [{ id: 'm1', src: '/media/m1/1200.jpg', alt: 'A placeholder picture' }],
 	together: { sundays: 4, posts: 3, lessons: 9, shoots: 1 },
 	helpCards: 4,
-	setUp: 'card'
+	setUp: 'card',
+	resume: null,
+	nexts: []
 });
 
 describe('personas', () => {
