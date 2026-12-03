@@ -55,10 +55,33 @@ function accessWith(base: 'guest' | 'volunteer' | 'coordinator' | 'admin', grant
 // them (Creative members, the Creative leader, coordinators and admins do). The frozen copy stays
 // as it was; for these capabilities the "before" simply drops the bare volunteer base.
 const NARROWED_BY_STEP7: readonly string[] = ['social.read', 'shoots.read'];
+// Slice 5 of docs/TEAM-AUDIENCES-PLAN.md added three capabilities after the copy was frozen. Their
+// "before" is what opened the same thing then: the team area's volunteers ticked checklists, the
+// worship.news holders opened the news editor, and only news.edit holders wrote Creative news.
+const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
+	'checklists.use': ['volunteer', 'coordinator', 'admin'],
+	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
+	'creative.news': ['coordinator', 'admin', 'editor']
+};
+// The one gain slice 5 meant: the Creative lead writes news for the Creative team.
+const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
+	'news.write': ['creativeLead'],
+	'creative.news': ['creativeLead']
+};
 const frozenCan = (roles: readonly string[], cap: string) =>
-	(NARROWED_BY_STEP7.includes(cap) ? roles.filter((r) => r !== 'volunteer') : roles).some((r) =>
-		FROZEN_CAPABILITIES[cap].includes(r)
+	(NARROWED_BY_STEP7.includes(cap) ? roles.filter((r) => r !== 'volunteer') : roles).some(
+		(r) =>
+			(FROZEN_CAPABILITIES[cap] ?? NEW_SINCE_FROZEN[cap]).includes(r) ||
+			(GAINED_BY_SLICE5[cap] ?? []).includes(r)
 	);
+/** The rows slice 5 moved from the base volunteer to the AV team (av:member). */
+const AV_TEAM_CAPS: readonly string[] = [
+	'gear.read',
+	'faults.report',
+	'live.follow',
+	'swaps.use',
+	'checklists.use'
+];
 
 describe('old grants and their team roles (no loss, no surprise gain)', () => {
 	it('no old grant string is in any CAPABILITIES row any more', () => {
@@ -68,7 +91,9 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 	});
 
 	it('the frozen copy of the old rows still names every capability the map has', () => {
-		expect(Object.keys(FROZEN_CAPABILITIES).sort()).toEqual([...CAPABILITY_NAMES].sort());
+		expect([...Object.keys(FROZEN_CAPABILITIES), ...Object.keys(NEW_SINCE_FROZEN)].sort()).toEqual(
+			[...CAPABILITY_NAMES].sort()
+		);
 	});
 
 	for (const grant of GRANT_ROLES) {
@@ -107,10 +132,13 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 		}
 	});
 
-	it('derived av:member opens nothing, creative:member opens exactly the guest-reach rows', () => {
+	it('av:member opens exactly the AV rows, creative:member exactly the guest-reach rows', () => {
 		for (const base of BASES)
 			for (const cap of CAPABILITY_NAMES) {
-				expect(can([...base, 'av:member'], cap), `${base} av:member ${cap}`).toBe(can(base, cap));
+				// av:member (slice 5): gear, help cards, This Sunday and the live run, swaps, checklists.
+				expect(can([...base, 'av:member'], cap), `${base} av:member ${cap}`).toBe(
+					can(base, cap) || AV_TEAM_CAPS.includes(cap)
+				);
 				// creative:member (teams plan step 5): the Academy, its courses, For you and tours.
 				const added = [
 					'academy.guest',
@@ -118,7 +146,8 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'notices.read',
 					'tours.use',
 					'social.read',
-					'shoots.read'
+					'shoots.read',
+					'guides.read'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(
 					can(base, cap) || added
@@ -326,7 +355,33 @@ describe('accessFor with teams', () => {
 			teamServices: [{ date: '2026-12-06', slots: slots({ tradStream: 'Sam' }) }]
 		})!;
 		expect(b.roles).toContain('av:member');
-		expect(accessFor({ ...base })!.roles).toEqual(['volunteer']);
+		// On rota in the Roster's AV column is AV membership by itself (slice 5), so a new AV
+		// volunteer with no slot or Training mark yet keeps every AV capability.
+		expect(accessFor({ ...base })!.roles).toEqual(['volunteer', 'av:member']);
+	});
+
+	it('a Creative-only volunteer (no AV column, no AV mark or slot) holds no AV capability', () => {
+		const a = accessFor({
+			...base,
+			person: { ...sam, status: 'Creative' },
+			teamRows: [{ team: 'creative', level: 'member' }]
+		});
+		// Base role here follows the Sheet's sign-in rule; whatever it is, AV is not derived.
+		expect(a?.roles ?? []).not.toContain('av:member');
+		for (const cap of AV_TEAM_CAPS) expect(can(a?.roles ?? [], cap as never), cap).toBe(false);
+	});
+
+	it('an old AV Training mark never hands AV capabilities to someone off the rota (guest)', () => {
+		const a = accessFor({
+			...base,
+			person: { ...sam, status: 'Not on rota' },
+			grants: ['viewer'],
+			today: TODAY,
+			teamTraining: { sound: 'Trained', pro: '', stream: '', camera: '' }
+		})!;
+		expect(a.role).toBe('guest');
+		expect(a.roles).not.toContain('av:member');
+		expect(can(a.roles, 'gear.read')).toBe(false);
 	});
 
 	it('lets someone off the Roster in by a stored team row, with no derived roles', () => {

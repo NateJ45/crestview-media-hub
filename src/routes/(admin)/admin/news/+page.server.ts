@@ -1,28 +1,29 @@
 // Team news: every announcement, newest change first, with its state; "Write one" starts a
 // draft and opens its editor. Archived ones are listed apart and can be brought back.
 // Layout guards do not cover form actions, so the action checks the capability again.
-// 'worship.news' is the way in; someone without the wider 'news.edit' (the worship leader)
-// sees and starts only items for the Worship team.
+// 'news.write' is the way in; someone without the wider 'news.edit' (the worship leader, the
+// Creative lead) sees and starts only items for their own team (newsAudiencesFor).
 import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import {
 	ANNOUNCEMENT_KIND,
 	audienceWords,
 	isPinned,
-	readAnnouncementMeta
+	readAnnouncementMeta,
+	type Audience
 } from '#lib/announcements.js';
 import { createAnnouncement } from '#lib/server/announcements.js';
 import { todayIso } from '#lib/server/db.js';
 import { DOC_PROBLEM_WORDS, listDocuments } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
-import { canEditNewsFor, newsLimitedToWorship, WORSHIP_AUDIENCE } from '#lib/worship-access.js';
+import { canEditNewsFor, startAudienceFor } from '#lib/worship-access.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	requireCan(locals, 'worship.news', url);
+	requireCan(locals, 'news.write', url);
 	const today = todayIso();
 	const all = await listDocuments(env.DB, ANNOUNCEMENT_KIND, { includeArchived: true });
-	// The worship leader opens an item only when its working and live copies are both for the Worship team.
+	// A team lead opens an item only when its working and live copies are both for their own team.
 	const docs = all.filter(
 		(d) =>
 			canEditNewsFor(locals.roles, readAnnouncementMeta(d.meta).audience) &&
@@ -58,7 +59,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 export const actions: Actions = {
 	start: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'worship.news', url);
+		const { rota } = requireCan(locals, 'news.write', url);
 		const title = String((await request.formData()).get('title') ?? '')
 			.replace(/\s+/g, ' ')
 			.trim();
@@ -70,7 +71,7 @@ export const actions: Actions = {
 			title,
 			rota,
 			new Date(),
-			newsLimitedToWorship(locals.roles) ? WORSHIP_AUDIENCE : 'all'
+			startAudienceFor(locals.roles) as Audience
 		);
 		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem], title });
 		redirect(303, `/admin/news/${r.doc.slug}`);

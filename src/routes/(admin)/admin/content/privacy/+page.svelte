@@ -61,7 +61,14 @@
 		if (s.key === 'draft' || s.key === 'archived') return { ...s, sentence: NOT_PUBLIC };
 		return s;
 	});
-	const actions = $derived(barActions(doc.key, { canPublish: data.canPublish, hasPreview: true }));
+	// The built-in words are a draft nobody has published, not live words: they can be saved or
+	// published as they are (through the sheet, which asks for a note), with no edit first.
+	const actions = $derived(
+		barActions(doc.key === 'builtin' ? 'unsaved' : doc.key, {
+			canPublish: data.canPublish,
+			hasPreview: true
+		})
+	);
 	const savedText = $derived(
 		data.doc ? savedLine(fmtAgo(data.doc.updatedAt), data.doc.updatedBy) : ''
 	);
@@ -86,8 +93,9 @@
 		goLive = live;
 		saveOpen = true;
 	}
-	// Unsaved words go through the sheet (it asks what changed); saved changes publish at once.
-	const publish = () => (dirty ? openSave(true) : submitById('pub-form'));
+	// Unsaved words, or the built-in words never saved, go through the sheet (it asks what changed
+	// and saves before publishing); saved changes publish at once.
+	const publish = () => (dirty || !data.doc ? openSave(true) : submitById('pub-form'));
 
 	const submit: SubmitFunction = ({ action, cancel }) => {
 		if (dirty && (action.search.startsWith('?/archive') || action.search.startsWith('?/restore'))) {

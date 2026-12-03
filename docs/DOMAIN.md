@@ -184,6 +184,11 @@ address is live and signed in on, not before.
   old address. People remove it and add it again from the new one.
 - **Bookmarks and shared links** to the old address keep working while it stays up. To send
   people across, tell them in the usual team message.
+- **Share cards** (DESIGN.md "Share cards") need no redraw: no card has the address drawn
+  in, and the tags follow `PUBLIC_ORIGIN`. Links shared before the move keep the preview the
+  chat app saved. To refresh a public page's preview on Facebook or LinkedIn after the move,
+  paste the new address into their sharing debugger (Facebook Sharing Debugger, LinkedIn Post
+  Inspector) once.
 
 ## Rollback
 

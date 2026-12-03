@@ -126,6 +126,13 @@ export interface TeamsInput {
 	services: readonly Pick<Service, 'date' | 'slots'>[];
 	/** Today, yyyy-MM-dd, on the church clock. */
 	today: string;
+	/**
+	 * On the AV rota: Roster status (column C) On rota. Makes them an AV member even before
+	 * their first AV slot or Training mark (docs/TEAM-AUDIENCES-PLAN.md slice 5), so an AV
+	 * volunteer keeps every AV capability when those move from base `volunteer` to `av:member`.
+	 * Optional: callers that leave it out derive from the Training tab and the schedule only.
+	 */
+	avRota?: boolean;
 	/** Roster column S "Creative rota" (contract 1.10): a derived Creative member. Missing = false. */
 	creativeRota?: boolean;
 }
@@ -142,8 +149,11 @@ const trainedIn = (v: string | null | undefined) => {
 	return s === 'training' || s === 'trained';
 };
 
-/** Where a derived membership comes from: the Training tab, the schedule or Roster "Creative rota". */
-export type DerivedSource = 'training' | 'schedule' | 'roster';
+/**
+ * Where a derived membership comes from: the Training tab, the schedule, Roster "Creative rota"
+ * (`roster`) or the Roster's AV column On rota (`avRota`).
+ */
+export type DerivedSource = 'training' | 'schedule' | 'roster' | 'avRota';
 
 /**
  * The teams the Sheet makes this person a member of, and for each, where that comes from
@@ -158,6 +168,7 @@ export function derivedFrom(i: TeamsInput): Map<TeamId, DerivedSource[]> {
 	const add = (team: TeamId, source: DerivedSource) =>
 		from.set(team, (from.get(team) ?? new Set<DerivedSource>()).add(source));
 	if (who) {
+		if (i.avRota) add('av', 'avRota');
 		const t = i.training;
 		if (t) {
 			if (AV_TRAINING.some((k) => trainedIn(t[k]))) add('av', 'training');

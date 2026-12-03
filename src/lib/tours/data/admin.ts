@@ -579,7 +579,7 @@ export const adminTours: Tour[] = [
 	tour(
 		'admin-news',
 		'Team news',
-		'worship.news',
+		'news.write',
 		['/admin/news'],
 		[
 			at('page-actions', 'Write news', 'A short update beats a long email chain.'),
@@ -592,7 +592,7 @@ export const adminTours: Tour[] = [
 	tour(
 		'news-editor',
 		'Editing a news item',
-		'worship.news',
+		'news.write',
 		['/admin/news/[slug]'],
 		[
 			at('page-head', 'One item', 'Title, audience and the words.'),

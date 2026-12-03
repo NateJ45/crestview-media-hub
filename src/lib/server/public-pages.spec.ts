@@ -116,7 +116,8 @@ describe('library pictures on a page', () => {
 		await addPicture('creative-detail-candle-hand', false);
 		const p = await loadPage(db, 'creative');
 		expect(p.source).toBe('code');
-		expect(p.shareImage?.src).toBe('/media/creative-hero-kickball/1200.jpg');
+		// No share picture by default: the page's designed share card leads (share-cards.ts).
+		expect(p.shareImage).toBeNull();
 		expect(resolvePhoto('media:creative-hero-kickball', p.libraryPhotos)?.src).toBe(
 			'/media/creative-hero-kickball/1200.jpg'
 		);

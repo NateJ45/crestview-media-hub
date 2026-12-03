@@ -1,23 +1,26 @@
 // Team news: short updates coordinators and editors post instead of an email chain. Each one
 // is a `documents` row (kind `announcement`, slug = a short random id), written in the shared
 // editor; this file holds the pure parts shared by the server and the pages. Who sees an item
-// is its audience: everyone, one job, or one service. Pinned items stay at the top (and go in
+// is its audience: everyone, a team (Worship, Creative), one job, or one service. Pinned items stay at the top (and go in
 // the Wednesday email) until the day after their "pin until" date. Pure, no bindings.
 import type { Meta } from '#lib/server/documents.js';
 import type { ServiceName } from '#lib/team.js';
 
 export const ANNOUNCEMENT_KIND = 'announcement';
 
-export type JobName = 'Stream' | 'Sound' | 'ProPresenter' | 'Camera';
-export type Audience = 'all' | JobName | ServiceName | 'worship';
+export type JobName = 'Stream' | 'Sound' | 'ProPresenter' | 'Camera' | 'Photo' | 'Video';
+export type Audience = 'all' | JobName | ServiceName | 'worship' | 'creative';
 
 export const AUDIENCES: { value: Audience; label: string }[] = [
 	{ value: 'all', label: 'Everyone on the team' },
 	{ value: 'worship', label: 'The Worship team' },
+	{ value: 'creative', label: 'The Creative team' },
 	{ value: 'Sound', label: 'Sound' },
 	{ value: 'ProPresenter', label: 'ProPresenter' },
 	{ value: 'Stream', label: 'Stream' },
 	{ value: 'Camera', label: 'Camera' },
+	{ value: 'Photo', label: 'Photo' },
+	{ value: 'Video', label: 'Video' },
 	{ value: 'Traditional', label: 'The Traditional service' },
 	{ value: 'Contemporary', label: 'The Contemporary service' }
 ];
@@ -28,6 +31,7 @@ export const isAudience = (v: unknown): v is Audience => AUDIENCES.some((a) => a
 export function audienceWords(a: Audience): string {
 	if (a === 'all') return 'For everyone';
 	if (a === 'worship') return 'For the Worship team';
+	if (a === 'creative') return 'For the Creative team';
 	if (a === 'Traditional' || a === 'Contemporary') return `For the ${a} service`;
 	return `For ${a}`;
 }
@@ -72,11 +76,14 @@ export interface Reader {
 	services: ReadonlySet<string>;
 	/** Holds a worship role (or coordinates): sees items for the Worship team. */
 	worship: boolean;
+	/** On the Creative team (or coordinates): sees items for the Creative team. Optional for old callers. */
+	creative?: boolean;
 }
 
 export function fitsReader(a: Audience, r: Reader): boolean {
 	if (a === 'all' || r.seesAll) return true;
 	if (a === 'worship') return r.worship;
+	if (a === 'creative') return !!r.creative;
 	return r.jobs.has(a) || r.services.has(a);
 }
 

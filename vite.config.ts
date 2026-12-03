@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { readFileSync } from 'node:fs';
+import { cspDirectives, realtimeUrlFrom } from './src/lib/csp.ts';
 
 const PROSEMIRROR = [
 	'prosemirror-commands',
@@ -27,7 +29,14 @@ export default defineConfig({
 			},
 			// Local runs and tests never reach out to Cloudflare: the Workers AI binding (wrangler.jsonc)
 			// would otherwise need a sign-in to start a remote session, which CI does not have.
-			adapter: adapter({ platformProxy: { remoteBindings: false } })
+			adapter: adapter({ platformProxy: { remoteBindings: false } }),
+			// Report-only Content Security Policy (src/lib/csp.ts, README "Security headers"): nonces for
+			// SvelteKit's inline scripts and the two in app.html. The realtime socket's host comes from
+			// wrangler.jsonc, so a change of address needs no change here.
+			csp: {
+				mode: 'auto',
+				reportOnly: cspDirectives(realtimeUrlFrom(readFileSync('wrangler.jsonc', 'utf8')))
+			}
 		})
 	],
 	// Dev only: without this the SSR dep optimizer bundles a second copy of @sveltejs/kit

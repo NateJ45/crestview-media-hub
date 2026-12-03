@@ -29,7 +29,7 @@ export function creativePage(): PageMeta {
 			title: 'Creative team',
 			description:
 				'Take the photos and film the short clips that show Crestview to people who could not be there. No camera needed: your phone is fine.',
-			image: 'media:creative-hero-kickball'
+			image: null
 		},
 		blocks: [
 			{
