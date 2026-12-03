@@ -13,7 +13,7 @@ CREATE TABLE youth_ok (
 	recorded_at TEXT NOT NULL,
 	ended_by TEXT,
 	ended_at TEXT,
-	ended_reason TEXT CHECK (ended_reason IS NULL OR ended_reason IN ('withdrawn', 'left', 'mistake'))
+	ended_reason TEXT CHECK (ended_reason IN ('withdrawn', 'left', 'mistake'))
 );
 
 -- Who an approver says can be recognised in a youth post. A link is removed (removed_at), never
