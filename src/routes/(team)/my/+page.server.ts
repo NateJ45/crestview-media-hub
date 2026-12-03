@@ -26,6 +26,7 @@ import { feedLinks } from '#lib/server/calendar-feed.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { newcomerFor } from '#lib/server/newcomer.js';
 import { teamFocusOnFor } from '#lib/server/hub-settings.js';
+import { myUpcomingEvents } from '#lib/server/events.js';
 import { currentRun } from '#lib/server/live.js';
 import { personKey } from '#lib/server/person-key.js';
 import { homeNext, homeTeams, loadHomeData } from '#lib/server/home-data.js';
@@ -60,6 +61,15 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		openJobsFor(env.DB, rota, from)
 	]);
 	const orderIn = await orderArrived(env.DB, sundays.next?.date ?? null);
+	// Your places on events off the Sunday grid (README "Events rota"): your own roles only.
+	const events = (await myUpcomingEvents(env.DB, rota, today).catch(() => [])).map((m) => ({
+		id: m.event.id,
+		title: m.event.title,
+		date: m.event.date,
+		start: m.event.start,
+		place: m.event.place,
+		roles: m.roles
+	}));
 	// The job path you are on, for the ring beside the ticket (your own row only).
 	const path = await nextLearningStep(env.DB, rota).catch(() => null);
 	// The personal calendar feed (null while LINK_SECRET is unset): calendar-feed.ts.
@@ -126,7 +136,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		openJobs,
 		orderIn,
 		calendar,
-		firstRun
+		firstRun,
+		events
 	};
 };
 

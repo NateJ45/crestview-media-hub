@@ -54,6 +54,9 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
+	'events.read': { area: 'Running the rota', words: "See your teams' events and take a place" },
+	'events.manage': { area: 'Running the rota', words: "Add and staff your own team's events" },
+	'events.all': { area: 'Running the rota', words: "Add and staff every team's events" },
 	'social.read': { area: 'Creative and social', words: 'Use the social desk: ideas and posts' },
 	'social.manage': {
 		area: 'Creative and social',

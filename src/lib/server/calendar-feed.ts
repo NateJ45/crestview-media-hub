@@ -18,6 +18,7 @@ import { plainNote } from '#lib/meetings.js';
 import { addDays, getMeta, listChecklists, listPeople, sundaysFor } from './db.js';
 import { fromB64, hmacKey, toB64 } from './go-links.js';
 import { planEvents } from './newcomer.js';
+import { myUpcomingEvents, type MyEvent } from './events.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
 import { toCard } from './team-sundays.js';
 
@@ -234,6 +235,33 @@ export function shootEvent(s: Shoot, rota: string, stamp: string): string | null
 	].join('\r\n');
 }
 
+/**
+ * One VEVENT for an event off the Sunday grid the person holds a place on (README "Events
+ * rota"): its title, their own roles, times and room. Never anyone else's name, and never the
+ * event's notes (free text a lead wrote). Ends at its end time, else two hours after it starts.
+ */
+export function myEventEvent(m: MyEvent, stamp: string): string {
+	const e = m.event;
+	const ymd = e.date.replaceAll('-', '');
+	const hm = (t: string, add = 0) => {
+		const [h, min] = t.split(':').map(Number);
+		const total = Math.min(h * 60 + min + add, 23 * 60 + 59);
+		return `${ymd}T${String(Math.floor(total / 60)).padStart(2, '0')}${String(total % 60).padStart(2, '0')}00`;
+	};
+	const esc = (v: string) => v.replace(/([,;\\])/g, '\\$1');
+	const roles = m.roles.length ? ` (${m.roles.join(', ')})` : '';
+	return [
+		'BEGIN:VEVENT',
+		`UID:event-${e.id}@crestview-media-hub`,
+		`DTSTAMP:${stamp}`,
+		`DTSTART;TZID=America/New_York:${hm(e.start)}`,
+		`DTEND;TZID=America/New_York:${e.endTime ? hm(e.endTime) : hm(e.start, 120)}`,
+		`SUMMARY:${esc(`Crestview Media: ${e.title}${roles}`)}`,
+		...(e.place ? [`LOCATION:${esc(e.place)}`] : []),
+		'END:VEVENT'
+	].join('\r\n');
+}
+
 /** One VEVENT for a team meeting or rehearsal: its title, times, place and note. */
 export function meetingEvent(m: Meeting, stamp: string): string {
 	const at = (t: string) => `${m.date.replaceAll('-', '')}T${t.replace(':', '')}00`;
@@ -356,5 +384,12 @@ export async function buildFeed(
 		.replace(/[-:]/g, '')
 		.replace(/\.\d+Z$/, 'Z');
 	const first = await planEvents(db, rota, addDays(today, -PAST_DAYS), stamp);
-	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots, meetings, first);
+	// Events off the Sunday grid: only the person's own places (myUpcomingEvents).
+	const mine = (await myUpcomingEvents(db, rota, addDays(today, -PAST_DAYS)).catch(() => [])).map(
+		(m) => myEventEvent(m, stamp)
+	);
+	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots, meetings, [
+		...first,
+		...mine
+	]);
 }

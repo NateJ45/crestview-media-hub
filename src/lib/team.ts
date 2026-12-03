@@ -122,6 +122,15 @@ export const teamWorkspace: readonly NavItem[] = [
 		cap: 'team.enter',
 		teams: ['av', 'creative']
 	},
+	// Your teams' events off the Sunday grid (README "Events rota"): any day, any crew shape.
+	{
+		href: '/my/events',
+		label: 'Events',
+		icon: 'calendar',
+		section: 'schedule',
+		bar: false,
+		cap: 'events.read'
+	},
 	// Carries the unread count (layout data `forYou`); first in the phone "More" sheet.
 	{ href: '/my/for-you', label: 'For you', icon: 'inbox', section: 'schedule', bar: false },
 	{

@@ -1,0 +1,496 @@
+// The events rota (D1: events, event_roles, event_assignments; migration 0126). App-owned:
+// nothing goes to the Sheet, the Sunday mirror is untouched and nobody is emailed. Managers
+// (`mayManageEvent`, checked by the CALLER on the event's team in every action) add, edit,
+// archive and staff events; a team member takes an open place or gives it back. The person
+// taking a place is ALWAYS `locals.rota`, never a form field; a manager's pick arrives as an
+// opaque key the route resolves (`resolvePersonKey`). Archive, never delete.
+//
+// Taking a place is one guarded INSERT (event open and not past, role live, fewer live places
+// than `needs`), so two people racing for the last place cannot both get it. Audit rows carry
+// ids only: never a full name or an email.
+import { audit } from './db.js';
+import type {
+	EventInput,
+	EventJobKey,
+	EventPlace,
+	EventRole,
+	EventStatus,
+	HubEvent
+} from '#lib/events.js';
+import type { TeamId } from '#lib/teams.js';
+
+interface EventRow {
+	id: string;
+	team: string;
+	title: string;
+	date: string;
+	start: string;
+	end_time: string | null;
+	place: string;
+	notes: string;
+	status: string;
+	created_by: string;
+	created_at: string;
+	updated_at: string;
+}
+
+interface RoleRow {
+	id: string;
+	event_id: string;
+	name: string;
+	needs: number;
+	job_key: string | null;
+	position: number;
+}
+
+interface PlaceRow {
+	id: string;
+	event_id: string;
+	role_id: string;
+	person: string;
+	source: string;
+	at: string;
+}
+
+function assemble(events: EventRow[], roles: RoleRow[], places: PlaceRow[]): HubEvent[] {
+	const placesBy = new Map<string, EventPlace[]>();
+	for (const p of places) {
+		const list = placesBy.get(p.role_id) ?? [];
+		list.push({ id: p.id, person: p.person, source: p.source as EventPlace['source'], at: p.at });
+		placesBy.set(p.role_id, list);
+	}
+	const rolesBy = new Map<string, EventRole[]>();
+	for (const r of roles) {
+		const list = rolesBy.get(r.event_id) ?? [];
+		list.push({
+			id: r.id,
+			name: r.name,
+			needs: r.needs,
+			jobKey: (r.job_key as EventJobKey | null) ?? null,
+			position: r.position,
+			places: placesBy.get(r.id) ?? []
+		});
+		rolesBy.set(r.event_id, list);
+	}
+	return events.map((e) => ({
+		id: e.id,
+		team: e.team as TeamId,
+		title: e.title,
+		date: e.date,
+		start: e.start,
+		endTime: e.end_time,
+		place: e.place,
+		notes: e.notes,
+		status: e.status as EventStatus,
+		createdBy: e.created_by,
+		createdAt: e.created_at,
+		updatedAt: e.updated_at,
+		roles: (rolesBy.get(e.id) ?? []).sort((a, b) => a.position - b.position)
+	}));
+}
+
+const LIVE_ROLES = `SELECT id, event_id, name, needs, job_key, position FROM event_roles WHERE archived_at IS NULL`;
+const LIVE_PLACES = `SELECT id, event_id, role_id, person, source, at FROM event_assignments WHERE archived_at IS NULL`;
+
+/**
+ * Events of these teams (all teams when `teams` is omitted), archived ones only when asked,
+ * each with its live roles and places. Date order.
+ */
+export async function listEvents(
+	db: D1Database,
+	opts: { teams?: readonly TeamId[]; includeArchived?: boolean; from?: string } = {}
+): Promise<HubEvent[]> {
+	if (opts.teams && !opts.teams.length) return [];
+	const where: string[] = [];
+	const binds: string[] = [];
+	if (!opts.includeArchived) where.push(`status = 'open'`);
+	if (opts.teams) {
+		where.push(`team IN (${opts.teams.map(() => '?').join(', ')})`);
+		binds.push(...opts.teams);
+	}
+	if (opts.from) {
+		where.push('date >= ?');
+		binds.push(opts.from);
+	}
+	const [events, roles, places] = await Promise.all([
+		db
+			.prepare(
+				`SELECT * FROM events ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY date, start`
+			)
+			.bind(...binds)
+			.all<EventRow>(),
+		db.prepare(`${LIVE_ROLES} ORDER BY position`).all<RoleRow>(),
+		db.prepare(`${LIVE_PLACES} ORDER BY at`).all<PlaceRow>()
+	]);
+	return assemble(events.results, roles.results, places.results);
+}
+
+export async function getEvent(db: D1Database, id: string): Promise<HubEvent | null> {
+	const e = await db.prepare(`SELECT * FROM events WHERE id = ?`).bind(id).first<EventRow>();
+	if (!e) return null;
+	const [roles, places] = await Promise.all([
+		db.prepare(`${LIVE_ROLES} AND event_id = ? ORDER BY position`).bind(id).all<RoleRow>(),
+		db.prepare(`${LIVE_PLACES} AND event_id = ? ORDER BY at`).bind(id).all<PlaceRow>()
+	]);
+	return assemble([e], roles.results, places.results)[0];
+}
+
+/** The team of an event, for the caller's `mayManageEvent` check (null: no such event). */
+export async function eventTeam(db: D1Database, id: string): Promise<TeamId | null> {
+	const r = await db
+		.prepare(`SELECT team FROM events WHERE id = ?`)
+		.bind(id)
+		.first<{ team: string }>();
+	return (r?.team as TeamId | undefined) ?? null;
+}
+
+// ---------- managers (the caller has checked mayManageEvent on the team) ----------
+
+export type EventWrite =
+	{ ok: true; event: HubEvent } | { ok: false; problem: 'missing' | 'role-filled' | 'team-moved' };
+
+export const EVENT_WRITE_WORDS: Record<Exclude<EventWrite, { ok: true }>['problem'], string> = {
+	missing: 'That event is not on the list any more.',
+	'role-filled':
+		'A role you took off still has people on it. Take them off first, or keep the role.',
+	'team-moved': 'An event cannot move to another team once it has people on it.'
+};
+
+/**
+ * Add an event, or save one (`id`). Roles keep their ids: a role in the form with an id is
+ * updated, one without is added, and a live role missing from the form is archived (only when
+ * nobody holds a place on it, so nobody is dropped by a save).
+ */
+export async function saveEvent(
+	db: D1Database,
+	id: string | null,
+	input: EventInput,
+	by: string,
+	now = new Date()
+): Promise<EventWrite> {
+	const at = now.toISOString();
+	const stmts: D1PreparedStatement[] = [];
+	let eventId = id ?? '';
+	if (id) {
+		const old = await getEvent(db, id);
+		if (!old) return { ok: false, problem: 'missing' };
+		const kept = new Set(input.roles.map((r) => r.id).filter(Boolean));
+		const dropped = old.roles.filter((r) => !kept.has(r.id));
+		if (dropped.some((r) => r.places.length)) return { ok: false, problem: 'role-filled' };
+		if (old.team !== input.team && old.roles.some((r) => r.places.length))
+			return { ok: false, problem: 'team-moved' };
+		stmts.push(
+			db
+				.prepare(
+					`UPDATE events SET team = ?, title = ?, date = ?, start = ?, end_time = ?, place = ?, notes = ?,
+					 updated_at = ? WHERE id = ?`
+				)
+				.bind(
+					input.team,
+					input.title,
+					input.date,
+					input.start,
+					input.endTime,
+					input.place,
+					input.notes,
+					at,
+					id
+				)
+		);
+		for (const r of dropped)
+			stmts.push(
+				db
+					.prepare(`UPDATE event_roles SET archived_at = ? WHERE id = ? AND archived_at IS NULL`)
+					.bind(at, r.id)
+			);
+		const known = new Set(old.roles.map((r) => r.id));
+		input.roles.forEach((r, i) => {
+			if (r.id && known.has(r.id))
+				stmts.push(
+					db
+						.prepare(
+							`UPDATE event_roles SET name = ?, needs = ?, job_key = ?, position = ? WHERE id = ? AND event_id = ?`
+						)
+						.bind(r.name, r.needs, r.jobKey, i, r.id, id)
+				);
+			else stmts.push(insertRole(db, id, r.name, r.needs, r.jobKey, i));
+		});
+	} else {
+		eventId = crypto.randomUUID();
+		stmts.push(
+			db
+				.prepare(
+					`INSERT INTO events (id, team, title, date, start, end_time, place, notes, status, created_by, created_at, updated_at)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`
+				)
+				.bind(
+					eventId,
+					input.team,
+					input.title,
+					input.date,
+					input.start,
+					input.endTime,
+					input.place,
+					input.notes,
+					by,
+					at,
+					at
+				)
+		);
+		input.roles.forEach((r, i) =>
+			stmts.push(insertRole(db, eventId, r.name, r.needs, r.jobKey, i))
+		);
+	}
+	await db.batch(stmts);
+	await audit(db, by, id ? 'event.update' : 'event.create', { id: eventId, team: input.team });
+	return { ok: true, event: (await getEvent(db, eventId))! };
+}
+
+function insertRole(
+	db: D1Database,
+	eventId: string,
+	name: string,
+	needs: number,
+	jobKey: EventJobKey | null,
+	position: number
+) {
+	return db
+		.prepare(
+			`INSERT INTO event_roles (id, event_id, name, needs, job_key, position) VALUES (?, ?, ?, ?, ?, ?)`
+		)
+		.bind(crypto.randomUUID(), eventId, name, needs, jobKey, position);
+}
+
+/** open or archived. Archive is the only way an event goes away; its places stay as they were. */
+export async function setEventStatus(
+	db: D1Database,
+	id: string,
+	status: EventStatus,
+	by: string,
+	now = new Date()
+): Promise<boolean> {
+	const r = await db
+		.prepare(`UPDATE events SET status = ?, updated_at = ? WHERE id = ? AND status != ?`)
+		.bind(status, now.toISOString(), id, status)
+		.run();
+	if (!r.meta.changes) return false;
+	await audit(db, by, status === 'archived' ? 'event.archive' : 'event.restore', { id });
+	return true;
+}
+
+// ---------- getting on an event ----------
+
+export type PlaceReason = 'missing' | 'closed' | 'past' | 'full' | 'already' | 'trained' | 'role';
+export type PlaceOutcome = { ok: true; event: HubEvent } | { ok: false; reason: PlaceReason };
+
+export const PLACE_WORDS: Record<PlaceReason, string> = {
+	missing: 'That event is not on the list any more.',
+	closed: 'That event is closed.',
+	past: 'That event has already happened.',
+	full: 'Someone just took the last place. Check back, or ask your lead.',
+	already: 'That person already has a place on this event.',
+	trained:
+		'This role is for someone trained in the job. Ask your lead if you would like to learn it.',
+	role: 'Pick a role from the event.'
+};
+
+/** The person's Training tab word for a job ('Trained', 'Training', 'Not trained' or ''). */
+export async function trainingWord(
+	db: D1Database,
+	person: string,
+	job: EventJobKey
+): Promise<string> {
+	// `job` is one of six fixed column names (EVENT_JOB_KEYS), never typed text.
+	const r = await db
+		.prepare(`SELECT ${job} AS v FROM training WHERE lower(trim(name)) = ?`)
+		.bind(person.trim().toLowerCase())
+		.first<{ v: string | null }>()
+		.catch(() => null);
+	return (r?.v ?? '').trim();
+}
+
+/** The jobs this person is Trained in, from their own Training row (nobody else's). */
+export async function trainedJobs(db: D1Database, person: string): Promise<EventJobKey[]> {
+	if (!person.trim()) return [];
+	const r = await db
+		.prepare(
+			`SELECT camera, sound, pro, stream, photo, video FROM training WHERE lower(trim(name)) = ?`
+		)
+		.bind(person.trim().toLowerCase())
+		.first<Record<EventJobKey, string | null>>()
+		.catch(() => null);
+	if (!r) return [];
+	return (Object.keys(r) as EventJobKey[]).filter((k) => (r[k] ?? '').trim() === 'Trained');
+}
+
+/** One guarded INSERT: a place only while the event is open, not past and the role not full. */
+async function guardedInsert(
+	db: D1Database,
+	eventId: string,
+	roleId: string,
+	person: string,
+	source: 'taken' | 'assigned',
+	by: string,
+	today: string,
+	now: Date
+): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`INSERT INTO event_assignments (id, event_id, role_id, person, source, added_by, at)
+			 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE
+			   (SELECT status FROM events WHERE id = ?2) = 'open'
+			   AND (SELECT date FROM events WHERE id = ?2) >= ?8
+			   AND EXISTS (SELECT 1 FROM event_roles WHERE id = ?3 AND event_id = ?2 AND archived_at IS NULL)
+			   AND (SELECT COUNT(*) FROM event_assignments WHERE role_id = ?3 AND archived_at IS NULL)
+			       < (SELECT needs FROM event_roles WHERE id = ?3)`
+		)
+		.bind(crypto.randomUUID(), eventId, roleId, person, source, by, now.toISOString(), today)
+		.run()
+		.catch(() => null);
+	return !!r && !!r.meta.changes;
+}
+
+async function preflight(
+	db: D1Database,
+	eventId: string,
+	roleId: string,
+	today: string
+): Promise<{ event: HubEvent; role: EventRole } | { reason: PlaceReason }> {
+	const event = await getEvent(db, eventId);
+	if (!event) return { reason: 'missing' };
+	if (event.status !== 'open') return { reason: 'closed' };
+	if (event.date < today) return { reason: 'past' };
+	const role = event.roles.find((r) => r.id === roleId);
+	if (!role) return { reason: 'role' };
+	return { event, role };
+}
+
+/**
+ * A team member takes an open place. The caller has checked the person may read this team's
+ * events and is on the rota (`team.enter`). One place per person per event; a role tied to a
+ * job needs the person Trained in it.
+ */
+export async function takePlace(
+	db: D1Database,
+	eventId: string,
+	roleId: string,
+	person: string,
+	today: string,
+	now = new Date()
+): Promise<PlaceOutcome> {
+	if (!person.trim()) return { ok: false, reason: 'missing' };
+	const pre = await preflight(db, eventId, roleId, today);
+	if ('reason' in pre) return { ok: false, reason: pre.reason };
+	if (pre.event.roles.some((r) => r.places.some((p) => p.person === person)))
+		return { ok: false, reason: 'already' };
+	if (pre.role.places.length >= pre.role.needs) return { ok: false, reason: 'full' };
+	if (pre.role.jobKey && (await trainingWord(db, person, pre.role.jobKey)) !== 'Trained')
+		return { ok: false, reason: 'trained' };
+	if (!(await guardedInsert(db, eventId, roleId, person, 'taken', person, today, now))) {
+		const again = await getEvent(db, eventId);
+		const has = again?.roles.some((r) => r.places.some((p) => p.person === person));
+		return { ok: false, reason: has ? 'already' : 'full' };
+	}
+	await audit(db, person, 'event.take', { id: eventId, role: roleId });
+	return { ok: true, event: (await getEvent(db, eventId))! };
+}
+
+/** "I can't now": the person's own place, before the day. Archived, not deleted. */
+export async function giveBack(
+	db: D1Database,
+	eventId: string,
+	person: string,
+	today: string,
+	now = new Date()
+): Promise<boolean> {
+	if (!person.trim()) return false;
+	const r = await db
+		.prepare(
+			`UPDATE event_assignments SET archived_at = ?
+			 WHERE event_id = ? AND person = ? AND archived_at IS NULL
+			   AND (SELECT date FROM events WHERE id = ?) >= ?`
+		)
+		.bind(now.toISOString(), eventId, person, eventId, today)
+		.run();
+	if (!r.meta.changes) return false;
+	await audit(db, person, 'event.give-back', { id: eventId });
+	return true;
+}
+
+/**
+ * A manager puts someone in. The caller has checked `mayManageEvent` and resolved the person
+ * from an opaque key. No Trained rule here: a lead may put in someone still learning (the page
+ * shows "Learning" beside them). The same person may hold two roles on one event this way.
+ */
+export async function assignPlace(
+	db: D1Database,
+	eventId: string,
+	roleId: string,
+	person: string,
+	by: string,
+	today: string,
+	now = new Date()
+): Promise<PlaceOutcome> {
+	const pre = await preflight(db, eventId, roleId, today);
+	if ('reason' in pre) return { ok: false, reason: pre.reason };
+	if (pre.role.places.some((p) => p.person === person)) return { ok: false, reason: 'already' };
+	if (pre.role.places.length >= pre.role.needs) return { ok: false, reason: 'full' };
+	if (!(await guardedInsert(db, eventId, roleId, person, 'assigned', by, today, now))) {
+		const again = await getEvent(db, eventId);
+		const has = again?.roles.find((r) => r.id === roleId)?.places.some((p) => p.person === person);
+		return { ok: false, reason: has ? 'already' : 'full' };
+	}
+	await audit(db, by, 'event.assign', { id: eventId, role: roleId });
+	return { ok: true, event: (await getEvent(db, eventId))! };
+}
+
+/** A manager takes someone off (the place row is archived, never deleted). */
+export async function unassignPlace(
+	db: D1Database,
+	eventId: string,
+	placeId: string,
+	by: string,
+	now = new Date()
+): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`UPDATE event_assignments SET archived_at = ? WHERE id = ? AND event_id = ? AND archived_at IS NULL`
+		)
+		.bind(now.toISOString(), placeId, eventId)
+		.run();
+	if (!r.meta.changes) return false;
+	await audit(db, by, 'event.unassign', { id: eventId, place: placeId });
+	return true;
+}
+
+// ---------- readers for the wire-ups ----------
+
+export interface MyEvent {
+	event: HubEvent;
+	/** The names of the roles the person holds on it. */
+	roles: string[];
+}
+
+/** The person's places on open events from `from` on (My Sundays, the calendar feed). */
+export async function myUpcomingEvents(
+	db: D1Database,
+	person: string,
+	from: string
+): Promise<MyEvent[]> {
+	if (!person.trim()) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT DISTINCT a.event_id AS id FROM event_assignments a JOIN events e ON e.id = a.event_id
+			 WHERE a.person = ? AND a.archived_at IS NULL AND e.status = 'open' AND e.date >= ?`
+		)
+		.bind(person, from)
+		.all<{ id: string }>();
+	const events = await Promise.all(results.map((r) => getEvent(db, r.id)));
+	return events
+		.filter((e): e is HubEvent => !!e)
+		.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
+		.map((event) => ({
+			event,
+			roles: event.roles.filter((r) => r.places.some((p) => p.person === person)).map((r) => r.name)
+		}));
+}

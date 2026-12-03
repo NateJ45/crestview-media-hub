@@ -131,6 +131,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The steps for each job on a Sunday. Edit them here; volunteers see what you publish.'
 	},
 	{
+		href: '/admin/events',
+		cap: 'events.manage',
+		icon: 'calendar',
+		label: 'Events',
+		title: 'Events',
+		lede: 'Anything the Sunday grid cannot hold, each with its own crew: special services, weddings, band nights, shoot days.'
+	},
+	{
 		href: '/admin/shoots',
 		cap: 'shoots.manage',
 		icon: 'slides',
@@ -465,9 +473,12 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/schedule', label: 'Sundays' },
 			{ href: '/admin/draft' },
 			{ href: '/admin/worship' },
-			{ href: '/admin/shoots' },
+			{ href: '/admin/events' },
 			{ href: '/admin/meetings' }
-		]
+		],
+		// The shoot board gave its tab to Events (Nathan, 2026-12-03): Events lists the shoots and
+		// links to the board, which opens from there.
+		also: ['/admin/shoots']
 	},
 	{
 		key: 'people',

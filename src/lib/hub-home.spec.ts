@@ -15,7 +15,8 @@ describe('where the signed-in logo goes', () => {
 		expect(hubHome(['volunteer', 'editor'], '/admin/courses')).toBe('/admin/paths');
 		expect(hubHome(['volunteer', 'editor'], '/wiki')).toBe('/my');
 		expect(hubHome(['guest', 'worshipLead'], '/wiki')).toBe('/worship');
-		expect(hubHome(['guest', 'worshipLead'], '/admin/wiki')).toBe('/admin/wiki');
+		// A worship lead's first coordinator destination is Schedule (their team's Events).
+		expect(hubHome(['guest', 'worshipLead'], '/admin/wiki')).toBe('/admin/events');
 	});
 
 	it('is the public home when nobody is signed in', () => {

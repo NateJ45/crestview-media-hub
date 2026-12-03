@@ -96,7 +96,13 @@ describe('the three areas', () => {
 		teamWorkspace.filter((i) => i.section === section).map((i) => i.href);
 
 	it('groups the sidebar into Schedule, Academy and Team', () => {
-		expect(area('schedule')).toEqual(['/my', '/my/this-sunday', '/my/rota', '/my/for-you']);
+		expect(area('schedule')).toEqual([
+			'/my',
+			'/my/this-sunday',
+			'/my/rota',
+			'/my/events',
+			'/my/for-you'
+		]);
 		expect(area('academy')).toEqual(['/my/learn']);
 		expect(area('team')).toEqual([
 			'/my/team',

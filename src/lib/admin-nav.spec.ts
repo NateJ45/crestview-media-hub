@@ -37,6 +37,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/schedule': 'rota.read',
 			'/admin/draft': 'rota.read',
 			'/admin/worship': 'staff.overview',
+			'/admin/events': 'events.manage',
 			'/admin/shoots': 'shoots.manage',
 			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
@@ -99,7 +100,7 @@ describe('coordinator destinations and view tabs', () => {
 			'Sundays',
 			'Draft rota',
 			'Worship documents',
-			'Shoots',
+			'Events',
 			'Meetings'
 		]);
 		expect(tabs('people')).toEqual(['Everyone', 'New people', 'Roster', 'Enquiries', 'Roles']);
@@ -148,8 +149,10 @@ describe('coordinator destinations and view tabs', () => {
 			Academy: ['/admin/paths', '/admin/courses', '/admin/wiki', '/admin/checklists'],
 			Content: ['/admin/content', '/admin/pages', '/admin/media', '/admin/news']
 		});
-		// A worship leader also leads a team: People opens on Your team (the destination's door).
+		// A worship leader also leads a team: People opens on Your team (the destination's door),
+		// and Schedule on Events (the worship team's events).
 		expect(shape(['guest', 'worshipLead'])).toEqual({
+			Schedule: ['/admin/events'],
 			People: [],
 			Academy: ['/admin/wiki'],
 			Content: ['/admin/content', '/admin/news']
