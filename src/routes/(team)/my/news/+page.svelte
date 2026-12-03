@@ -1,7 +1,8 @@
 <script lang="ts">
-	// Team news: short updates from the coordinators, pinned first then newest. One card each:
-	// the title, the day it went out, "New" and "Pinned" in words, then the update itself.
-	import { Button, PageHeader } from '#lib/components/ui/index.js';
+	// Team news: short updates from the leaders, pinned first then newest. One card each: the
+	// title, "New" and "Pinned" in words, the update (clamped, Read more) and a footer line with
+	// the day and who it is for. "Write team news" is in the header menu (by capability).
+	import { PageHeader } from '#lib/components/ui/index.js';
 	import NewsList from '#lib/components/team/NewsList.svelte';
 	import type { PageProps } from './$types';
 
@@ -14,13 +15,10 @@
 	<PageHeader
 		title="Team news"
 		lede="Short updates from the leaders. The newest is at the top, after anything pinned."
-	>
-		{#snippet actions()}
-			{#if data.canEdit}
-				<Button href="/admin/news" variant="secondary" icon="edit">Write team news</Button>
-			{/if}
-		{/snippet}
-	</PageHeader>
+		menu={data.canEdit
+			? [{ label: 'Write team news', href: '/admin/news', icon: 'edit' }]
+			: undefined}
+	/>
 
 	<NewsList
 		items={data.items}

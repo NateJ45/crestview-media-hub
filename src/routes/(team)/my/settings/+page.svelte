@@ -55,12 +55,13 @@
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
 
-	<!-- Two balanced columns from 1024px: this phone, how it looks, the calendar and Get set up on
-	     the left; notifications, devices and tours on the right. One column on a phone, same
-	     order as the left then the right. One quiet panel per topic, a row per setting. -->
+	<!-- Two balanced columns from 52rem: this phone, how it looks, the calendar and Get set up on
+	     the left; notifications, devices and tours on the right. On a phone the columns dissolve
+	     (display: contents) and the groups take the phone order below, so Notifications comes
+	     right after How the hub looks. One quiet panel per topic, a row per setting. -->
 	<div class="split-wrap">
 		<div class="split">
-			<div class="stack" style="gap: var(--s-6)">
+			<div class="col">
 				<SettingsGroup
 					id="phone"
 					title="This phone"
@@ -163,7 +164,7 @@
 					</SettingRow>
 				</SettingsGroup>
 			</div>
-			<div class="stack" style="gap: var(--s-6)">
+			<div class="col">
 				<SettingsGroup
 					id="notifications"
 					title="Notifications"
@@ -228,3 +229,47 @@
 		</div>
 	</div>
 </div>
+
+<style>
+	/* Each column is a stack; the groups carry their phone order (the gaps match the stack). */
+	.col {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-6);
+		min-width: 0;
+	}
+	/* Below the split: one column, the phone order of the brief (This phone, How the hub looks,
+	   What the menu shows, Notifications, Your calendar, Get set up, Signed in on, Tours). */
+	@container split (max-width: 51.999rem) {
+		.split-wrap :global(.split) {
+			row-gap: var(--s-6);
+		}
+		.col {
+			display: contents;
+		}
+	}
+	.col > :global(#phone) {
+		order: 1;
+	}
+	.col > :global(#look) {
+		order: 2;
+	}
+	.col > :global(#menu-focus) {
+		order: 3;
+	}
+	.col > :global(#notifications) {
+		order: 4;
+	}
+	.col > :global(#calendar) {
+		order: 5;
+	}
+	.col > :global(#get-set-up) {
+		order: 6;
+	}
+	.col > :global(#devices) {
+		order: 7;
+	}
+	.col > :global(#tours-group) {
+		order: 8;
+	}
+</style>
