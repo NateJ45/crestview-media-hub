@@ -43,6 +43,7 @@
 		JOB_ICON,
 		JOB_NAMES,
 		KIND_ICON,
+		itemIcon,
 		columnsFromTops,
 		indexFromHash,
 		inspectorJobs,
@@ -56,7 +57,7 @@
 		type StepKey
 	} from '#lib/cue-grid.js';
 	import type { UsageKey } from '#lib/order-use.js';
-	import { prefersReducedMotion, rise } from '#lib/motion.js';
+	import { glideMark, prefersReducedMotion, rise } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
 	import { receivedLabel } from '#lib/worship.js';
 	import { sem } from '#lib/semantics.js';
@@ -175,6 +176,8 @@
 	const nextAt = $derived(onService ? nextIndex(run!.current, run!.standby, items.length) : -1);
 	const liveJobs = $derived(lr.state.mine.length ? lr.state.mine : [job]);
 	const browsing = $derived(!!run && !run.youAreCaller && (!onService || !follow));
+	// Which item is on now, as the key for the gliding marker (DESIGN.md "Live marker glides").
+	const nowKey = $derived(onService ? `${run!.id}-${run!.current}` : null);
 	const markOf = (i: number) =>
 		onService && i === run!.current
 			? ('now' as const)
@@ -660,6 +663,7 @@
 							class="runlist zone"
 							aria-label="Run list"
 							bind:this={railEl}
+							use:glideMark={{ key: nowKey, selector: '.rl-row.now' }}
 							style:--rl-n={items.length}
 							style:--rl-heads={chips.length}
 						>
@@ -734,7 +738,12 @@
 								</span>
 								A cue for {JOB_NAMES[job]} on this item
 							</p>
-							<div class="grid-scroll" bind:clientWidth={gridW} bind:clientHeight={gridH}>
+							<div
+								class="grid-scroll"
+								bind:clientWidth={gridW}
+								bind:clientHeight={gridH}
+								use:glideMark={{ key: nowKey, selector: '.tile.now', outset: 3 }}
+							>
 								<ul
 									class="cells"
 									class:compact={fit.compact}
@@ -750,6 +759,7 @@
 												as="button"
 												color="var(--k-{i.kind})"
 												icon={KIND_ICON[i.kind]}
+												picture={itemIcon(i.title, i.kind)}
 												label={kindLabel(i.kind)}
 												dense={fit.compact}
 												num={i.n}
@@ -1932,7 +1942,8 @@
 		--sweep-c: var(--k);
 		transition:
 			background-color var(--dur-2) var(--ease-out),
-			border-color var(--dur-2) var(--ease-out);
+			border-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
 	}
 	.rl-row:hover {
 		background: var(--sf2);
@@ -1952,6 +1963,11 @@
 		border-left-color: var(--k);
 		color: var(--btnink);
 		font-weight: 700;
+	}
+	/* While the live marker glides in (glideMark), the row waits plain, then fills. */
+	.rl-row.now:global([data-gliding]) {
+		background: transparent;
+		color: var(--ink);
 	}
 	.rl-row.now .rl-num {
 		color: inherit;

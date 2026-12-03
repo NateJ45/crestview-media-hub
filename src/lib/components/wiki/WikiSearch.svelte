@@ -342,7 +342,7 @@
 					<button type="button" class="again" onclick={() => loadEntries(true)}>Try again</button>
 				</div>
 			{:else if !query}
-				<Results groups={suggestGroup} onchoose={choose} />
+				<Results groups={suggestGroup} onchoose={choose} stagger />
 				{#if suggest.asks.length}
 					<section aria-labelledby="s-asks" class="asks">
 						<h2 id="s-asks" class="group">{sem('find-ask').label}</h2>
@@ -375,7 +375,7 @@
 				{#if searchState.status === 'loading' && !start.length}
 					<p class="note-plain">Loading...</p>
 				{:else}
-					<Results groups={start} onchoose={choose} />
+					<Results groups={start} onchoose={choose} stagger />
 					{#if !start.length && !recent.length && searchState.status === 'ready'}
 						<p class="note-plain">Type a word or two. Everything is searched as you type.</p>
 					{/if}
@@ -403,6 +403,7 @@
 				{/if}
 				<Results
 					{groups}
+					stagger
 					answer={live?.answer}
 					structured={live?.structured}
 					onchoose={choose}
@@ -725,6 +726,28 @@
 			border-radius: var(--r-lg);
 			box-shadow: var(--e-3);
 			overflow: hidden;
+			/* The panel opens with a short scale and blur-in from just above its place; it leaves
+			   faster, with no blur (DESIGN.md "Menus and the palette open"). */
+			transform-origin: 50% 0;
+			filter: blur(0);
+			transition:
+				opacity var(--dur-2) var(--ease-out),
+				transform var(--dur-2) var(--ease-out),
+				filter var(--dur-2) var(--ease-out),
+				display var(--dur-2) allow-discrete,
+				overlay var(--dur-2) allow-discrete;
+		}
+		.search:not([open]) {
+			transform: scale(0.98);
+			transition-duration: var(--dur-1);
+			transition-timing-function: var(--ease-exit);
+		}
+		@starting-style {
+			.search[open] {
+				opacity: 0;
+				transform: translateY(-6px) scale(0.96);
+				filter: blur(6px);
+			}
 		}
 		.in {
 			max-height: min(82dvh, 760px);

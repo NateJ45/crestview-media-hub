@@ -44,6 +44,8 @@
 	let list = $state<HTMLElement>();
 	let open = $state(false);
 	let pos = $state({ top: 0, left: 0, minWidth: 0 });
+	// The corner the list springs from: the trigger's edge it lines up with, above or below.
+	let origin = $state('top right');
 
 	function place() {
 		if (!btn) return;
@@ -55,6 +57,7 @@
 		const below = r.bottom + 6;
 		const top = below + h > window.innerHeight && r.top - 6 - h > 0 ? r.top - 6 - h : below;
 		pos = { top, left, minWidth: w };
+		origin = `${top < r.top ? 'bottom' : 'top'} ${align === 'start' ? 'left' : 'right'}`;
 	}
 
 	function toggle() {
@@ -159,6 +162,7 @@
 	style:top="{pos.top}px"
 	style:left="{pos.left}px"
 	style:min-width="{pos.minWidth}px"
+	style:transform-origin={origin}
 	onkeydown={onListKey}
 	ontoggle={(e) => {
 		open = (e as ToggleEvent).newState === 'open';
@@ -272,20 +276,24 @@
 		max-width: calc(100vw - 16px);
 		overflow: auto;
 		opacity: 1;
+		/* Springs open from the trigger's corner (DESIGN.md "Menus and the palette open"):
+		   --ease-spring on the scale, a quicker plain fade, a faster exit with no bounce. */
 		transition:
 			opacity var(--dur-1) var(--ease-out),
-			transform var(--dur-1) var(--ease-out),
-			display var(--dur-1) allow-discrete,
-			overlay var(--dur-1) allow-discrete;
+			transform var(--dur-2) var(--ease-spring),
+			display var(--dur-2) allow-discrete,
+			overlay var(--dur-2) allow-discrete;
 	}
 	.list:not(:popover-open) {
 		opacity: 0;
-		transform: translateY(-4px);
+		transform: scale(0.96);
+		transition-duration: var(--dur-1);
+		transition-timing-function: var(--ease-exit);
 	}
 	@starting-style {
 		.list:popover-open {
 			opacity: 0;
-			transform: translateY(-4px);
+			transform: scale(0.9);
 		}
 	}
 	.it {
@@ -335,6 +343,11 @@
 		.list:not(:popover-open),
 		.chev {
 			transform: none;
+		}
+		@starting-style {
+			.list:popover-open {
+				transform: none;
+			}
 		}
 	}
 </style>

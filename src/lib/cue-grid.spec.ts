@@ -5,6 +5,7 @@ import {
 	indexFromHash,
 	inspectorJobs,
 	isSectionStart,
+	itemIcon,
 	keyToStep,
 	pickColumns,
 	fitGrid,
@@ -169,5 +170,27 @@ describe('pickColumns', () => {
 	});
 	it('copes with no items', () => {
 		expect(pickColumns(0, 700, 400)).toBe(5);
+	});
+});
+
+describe('itemIcon', () => {
+	it('reads a spoken item by its title', () => {
+		expect(itemIcon('Welcome video', 'talk')).toBe('screen');
+		expect(itemIcon('Holy communion', 'talk')).toBe('cup');
+		expect(itemIcon("The Lord's prayer", 'talk')).toBe('pray');
+		expect(itemIcon('Prayer of reflection', 'talk')).toBe('pray');
+		expect(itemIcon('Blessing', 'talk')).toBe('hand');
+		expect(itemIcon('Benediction', 'talk')).toBe('hand');
+		expect(itemIcon('Prayers and offering', 'talk')).toBe('gift');
+		expect(itemIcon('Welcome and announcements', 'talk')).toBe('megaphone');
+		expect(itemIcon('Countdown', 'talk')).toBe('clock');
+	});
+	it('keeps music, readings and the sermon to their kind', () => {
+		expect(itemIcon('Sermon meditation', 'song')).toBe('music');
+		expect(itemIcon('Opening scripture & prayer', 'read')).toBe('book');
+		expect(itemIcon('Sermon', 'word')).toBe('lectern');
+	});
+	it('falls back to the kind icon for a title it does not know', () => {
+		expect(itemIcon('Affirmation of faith', 'talk')).toBe('chat');
 	});
 });

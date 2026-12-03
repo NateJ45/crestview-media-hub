@@ -1,7 +1,11 @@
 <script lang="ts">
 	// "On this page": the h2 and h3 headings of the guide as links, the current one marked
 	// with a bar and bold. Shown as a sticky rail from 1280px and as a button-and-list below.
+	// One bar (the slideThumb thumb) glides from entry to entry as the reader moves through the
+	// page (DESIGN.md "Contents rail follows your reading"); without script the link's own
+	// border marks it. The current heading comes from heading-spy.ts via wikiUi.
 	import type { DocHeading } from '#lib/editor/types.js';
+	import { slideThumb } from '#lib/motion.js';
 	import { wikiUi } from './wiki-ui.svelte.js';
 
 	let { headings, onpick }: { headings: DocHeading[]; onpick?: () => void } = $props();
@@ -9,7 +13,11 @@
 </script>
 
 {#if shown.length}
-	<nav aria-label="On this page">
+	<nav
+		aria-label="On this page"
+		use:slideThumb={{ value: wikiUi.activeHeading, selected: 'a[aria-current]' }}
+	>
+		<span class="bar" data-thumb aria-hidden="true"></span>
 		<ul>
 			{#each shown as h (h.id)}
 				{@const on = wikiUi.activeHeading === h.id}
@@ -24,6 +32,25 @@
 {/if}
 
 <style>
+	nav {
+		position: relative;
+	}
+	.bar {
+		position: absolute;
+		top: 0;
+		left: 0;
+		z-index: 1;
+		opacity: 0;
+		pointer-events: none;
+		transform-origin: 0 0;
+	}
+	.bar::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 4px;
+		background: var(--sky);
+	}
 	ul {
 		list-style: none;
 		margin: 0;
@@ -55,8 +82,10 @@
 		color: var(--acc);
 		background: var(--sf2);
 	}
-	a.on {
+	nav:not([data-thumbed]) a.on {
 		border-left-color: var(--sky);
+	}
+	a.on {
 		color: var(--ink);
 		font-weight: 700;
 	}
