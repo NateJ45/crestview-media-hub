@@ -258,30 +258,28 @@ describe('mayManageTeamMember', () => {
 	const lead = (t: string) => leadTeamsOf([`${t}:lead`, `${t}:member`]);
 	it('lets admins manage any team and level, but never an AV lead', () => {
 		for (const team of ['av', 'creative', 'youth', 'worship'] as const)
-			expect(mayManageTeamMember(['admin'], [], team, 'member')).toBe(true);
+			expect(mayManageTeamMember(true, [], team, 'member')).toBe(true);
 		for (const team of ['creative', 'youth', 'worship'] as const)
-			expect(mayManageTeamMember(['admin'], [], team, 'lead')).toBe(true);
-		expect(mayManageTeamMember(['admin'], [], 'av', 'lead')).toBe(false);
+			expect(mayManageTeamMember(true, [], team, 'lead')).toBe(true);
+		expect(mayManageTeamMember(true, [], 'av', 'lead')).toBe(false);
 	});
 	it('lets a lead manage members of their own team only, never leads', () => {
 		for (const team of ['creative', 'youth', 'worship'] as const) {
-			expect(mayManageTeamMember(['volunteer'], lead(team), team, 'member')).toBe(true);
-			expect(mayManageTeamMember(['volunteer'], lead(team), team, 'lead')).toBe(false);
+			expect(mayManageTeamMember(false, lead(team), team, 'member')).toBe(true);
+			expect(mayManageTeamMember(false, lead(team), team, 'lead')).toBe(false);
 		}
-		expect(mayManageTeamMember(['volunteer'], lead('creative'), 'youth', 'member')).toBe(false);
-		expect(mayManageTeamMember(['volunteer'], lead('creative'), 'worship', 'member')).toBe(false);
+		expect(mayManageTeamMember(false, lead('creative'), 'youth', 'member')).toBe(false);
+		expect(mayManageTeamMember(false, lead('creative'), 'worship', 'member')).toBe(false);
 	});
 	it('gives nobody else any power, coordinators included (AV comes from the Sheet)', () => {
-		expect(mayManageTeamMember(['coordinator'], [], 'av', 'member')).toBe(false);
-		expect(mayManageTeamMember(['coordinator'], [], 'creative', 'member')).toBe(false);
-		expect(mayManageTeamMember(['volunteer'], [], 'youth', 'member')).toBe(false);
-		expect(mayManageTeamMember(['volunteer', 'creative:member'], [], 'creative', 'member')).toBe(
-			false
-		);
+		expect(mayManageTeamMember(false, [], 'av', 'member')).toBe(false);
+		expect(mayManageTeamMember(false, [], 'creative', 'member')).toBe(false);
+		expect(mayManageTeamMember(false, [], 'youth', 'member')).toBe(false);
+		expect(mayManageTeamMember(false, [], 'creative', 'member')).toBe(false);
 	});
 	it('lets a youth member be added only by the youth lead or an admin', () => {
-		expect(mayManageTeamMember(['volunteer'], lead('creative'), 'youth', 'member')).toBe(false);
-		expect(mayManageTeamMember(['volunteer'], lead('youth'), 'youth', 'member')).toBe(true);
-		expect(mayManageTeamMember(['admin'], [], 'youth', 'member')).toBe(true);
+		expect(mayManageTeamMember(false, lead('creative'), 'youth', 'member')).toBe(false);
+		expect(mayManageTeamMember(false, lead('youth'), 'youth', 'member')).toBe(true);
+		expect(mayManageTeamMember(true, [], 'youth', 'member')).toBe(true);
 	});
 });

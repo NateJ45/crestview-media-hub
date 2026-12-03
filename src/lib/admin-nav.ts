@@ -158,9 +158,19 @@ export const adminPages: AdminPage[] = [
 		href: '/admin/setup',
 		cap: 'rota.read',
 		icon: 'clock',
-		label: 'Setup',
-		title: 'Setup',
+		label: 'Rota setup',
+		title: 'Rota setup',
 		lede: 'Service times, the next swap date and special services, from the Setup tab.'
+	},
+	{
+		// The hub's own switches, split from Rota setup (2026-12-02). Same people as before:
+		// coordinators see where things stand and reindex; only admins change the switches.
+		href: '/admin/switches',
+		cap: 'search.manage',
+		icon: 'list',
+		label: 'Switches',
+		title: 'Switches',
+		lede: 'What is switched on in the hub, and the switches themselves: search, phone notices and the booth code.'
 	},
 	{
 		href: '/admin/draft',
@@ -220,6 +230,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The free videos and courses people are pointed to, in lists you can add to and put in order.'
 	},
 	{
+		href: '/admin/content/terms',
+		cap: 'glossary.edit',
+		icon: 'list',
+		label: 'Glossary terms',
+		title: 'Glossary terms',
+		lede: 'Words that get a dotted underline in guides and lessons. A tap shows what they mean.'
+	},
+	{
 		href: '/admin/content/social',
 		cap: 'social.manage',
 		icon: 'list',
@@ -265,7 +283,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'chart',
 		label: 'Search',
 		title: 'Search',
-		lede: 'What people looked for and did not find, and the words that mean the same thing.'
+		lede: 'What people looked for and did not find, answers that did not help, and the words that mean the same thing.'
 	},
 	{
 		href: '/admin/report',
@@ -307,7 +325,7 @@ export const adminPages: AdminPage[] = [
 		title: 'Emails',
 		lede: 'The new, shorter emails: change their words and see them with real rota data. Nothing is sent from here.'
 	},
-	// Gear, faults and panic cards (README): all three live under Setup.
+	// Gear, faults and panic cards (README): all three live under Setup. Logs is under Insights.
 	{
 		href: '/admin/gear',
 		cap: 'gear.manage',
@@ -346,7 +364,15 @@ export const adminPages: AdminPage[] = [
 		icon: 'team',
 		label: 'Roles',
 		title: 'Roles',
-		lede: 'Who may write guides and pages, and who from the church may read the report.'
+		lede: 'Who may write guides and pages, who from the church may read the report, and who is on which team.'
+	},
+	{
+		href: '/admin/people/team',
+		cap: 'teams.lead',
+		icon: 'team',
+		label: 'Your team',
+		title: 'Your team',
+		lede: 'The people on your team. You can add a member or take one off.'
 	}
 ];
 
@@ -390,6 +416,12 @@ interface GroupDef {
 	 * destination holds five tabs at most): they are reached by a link from a page of the group.
 	 */
 	also?: string[];
+	/**
+	 * An `also` page that opens the destination for someone who may open none of its tabs (a team
+	 * lead has no People tab but has Your team). Without a door, a destination with no openable
+	 * tab is not drawn.
+	 */
+	door?: string;
 }
 
 const GROUPS: GroupDef[] = [
@@ -433,8 +465,10 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/enquiries' },
 			{ href: '/admin/people/roles' }
 		],
-		// Reached from New people and All content, not a sixth tab (Nathan, 2026-12-01).
-		also: ['/admin/first-sunday']
+		// Reached from New people and All content, not a sixth tab (Nathan, 2026-12-01). Your team
+		// is the team lead's way in: a lead has no People tab, so it is the destination's door.
+		also: ['/admin/first-sunday', '/admin/people/team'],
+		door: '/admin/people/team'
 	},
 	{
 		key: 'academy',
@@ -465,6 +499,7 @@ const GROUPS: GroupDef[] = [
 		also: [
 			'/admin/content/settings',
 			'/admin/content/links',
+			'/admin/content/terms',
 			'/admin/content/social',
 			'/admin/content/social/clips',
 			'/admin/content/order',
@@ -480,7 +515,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/report' },
 			{ href: '/admin/health' },
 			{ href: '/admin/feedback' },
-			{ href: '/admin/search' }
+			{ href: '/admin/search' },
+			// Logs moved here from Setup (2026-12-02): it is a record of what happened.
+			{ href: '/admin/logs' }
 		]
 	},
 	{
@@ -490,10 +527,10 @@ const GROUPS: GroupDef[] = [
 		section: 'manage',
 		tabs: [
 			{ href: '/admin/setup' },
+			{ href: '/admin/switches' },
 			{ href: '/admin/gear' },
 			{ href: '/admin/faults' },
-			{ href: '/admin/panic' },
-			{ href: '/admin/logs' }
+			{ href: '/admin/panic' }
 		]
 	}
 ];
@@ -517,6 +554,8 @@ export interface AdminGroup {
 	tabs: AdminTab[];
 	/** Pages of this destination that are not tabs (see GroupDef.also). */
 	also: string[];
+	/** See GroupDef.door. */
+	door?: string;
 }
 
 const pageByHref = new Map(adminPages.map((p) => [p.href, p]));
@@ -538,20 +577,29 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 		section: g.section,
 		href: tabs[0].href,
 		tabs,
-		also
+		also,
+		door: g.door
 	};
 });
 
 /** The destinations someone with these roles may open, each with only the tabs they may open. */
 export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
-	return adminGroupsAll
-		.map((g) => {
-			const tabs = g.tabs.filter(
-				(t) => can(roles, t.cap) && !(t.hideFrom && can(roles, t.hideFrom))
-			);
-			return { ...g, tabs, href: tabs[0]?.href ?? g.href };
-		})
-		.filter((g) => g.tabs.length > 0);
+	return (
+		adminGroupsAll
+			.map((g) => {
+				const tabs = g.tabs.filter(
+					(t) => can(roles, t.cap) && !(t.hideFrom && can(roles, t.hideFrom))
+				);
+				// No tab to open: the group's door page, when this person may open it.
+				const door =
+					!tabs.length && g.door && can(roles, pageByHref.get(g.door)!.cap) ? g.door : null;
+				return { ...g, tabs, href: tabs[0]?.href ?? door ?? g.href, door: door ?? undefined };
+			})
+			.filter((g) => g.tabs.length > 0 || g.door)
+			// A destination that is only a door (a team lead's People) goes last, so the workspace
+			// still opens on the page the person's role is mostly for (a worship leader's guides).
+			.sort((a, b) => Number(!!a.door) - Number(!!b.door))
+	);
 }
 
 /** The destination a coordinator page belongs to. */

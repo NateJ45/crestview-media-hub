@@ -623,9 +623,15 @@
 		overflow: hidden;
 	}
 	.bar span {
+		transition: width var(--dur-2) var(--ease-out);
 		display: block;
 		height: 100%;
 		background: var(--acc);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bar span {
+			transition: none;
+		}
 	}
 	.note {
 		margin: 0;

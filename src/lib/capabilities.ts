@@ -146,6 +146,8 @@ export const CAPABILITIES = {
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],
+	/** Write the glossary: the words with a dotted underline and their short meanings. */
+	'glossary.edit': ['coordinator', 'admin', 'editor'],
 	/**
 	 * Check course questions and their answers (/admin/courses/review). Worship leaders may do it
 	 * for worship-team courses only; every load and action also checks the course itself.
@@ -233,7 +235,7 @@ export const CAPABILITIES = {
 		'youthApprover',
 		'youth:lead'
 	],
-	/** Turn notifications to phones off, to a test phone or on, and send a test (/admin/setup). */
+	/** Turn notifications to phones off, to a test phone or on, and send a test (/admin/switches). */
 	'push.manage': ['admin'],
 	/** Post, change and archive team meetings and rehearsals (/admin/meetings). */
 	'meetings.edit': ['coordinator', 'admin'],
@@ -323,7 +325,22 @@ export const CAPABILITIES = {
 	],
 	/** How many people finished or skipped each tour (counts only, never who). */
 	'tours.counts': ['coordinator', 'admin'],
-	'roles.manage': ['admin']
+	'roles.manage': ['admin'],
+	/**
+	 * A team lead adds and removes MEMBERS of their own team (/admin/people/team; docs/TEAMS-PLAN.md
+	 * answer 2). Which team, and never a lead, is re-checked on the server with
+	 * `mayManageTeamMember` in every action: this row only opens the page. No AV lead exists:
+	 * coordinators lead AV, whose members come from the Sheet. Each old lead grant sits beside its team role, one for one, until step 6.
+	 */
+	'teams.lead': [
+		'creativeLead',
+		'creative:lead',
+		'youthApprover',
+		'youth:lead',
+		'worshipLead',
+		'worship:lead',
+		'admin'
+	]
 } as const satisfies Record<string, readonly AnyRole[]>;
 
 export type Capability = keyof typeof CAPABILITIES;

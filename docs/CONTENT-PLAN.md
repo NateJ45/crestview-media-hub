@@ -25,7 +25,8 @@ links, files, times, flags); **structure** stays in code (screens, rules, how th
 ## Already editable (no work)
 
 Public pages, guides, checklists, learning paths, courses, email words, team news, panic cards,
-the First Sunday pack, the document library, pictures, meetings, gear. Service times, swap date
+the First Sunday pack, the document library, pictures, meetings, gear, glossary terms (2026-12-02,
+`/admin/content/terms`). Service times, swap date
 and specials are in the Sheet's Setup tab, which coordinators already edit.
 
 ## Rules for everything below

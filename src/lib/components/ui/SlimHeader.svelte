@@ -3,7 +3,9 @@
 	// title and one status line on a single row, then whatever the page puts beside them
 	// (`children`, inline) and on the right (`end`, controls or actions). The long lede lives in
 	// the page's inspector or a disclosure, never in a paragraph that pushes the content down.
-	// The tour strip is a row of its own under the header. One h1 per page. docs/DESIGN.md "Cue grid and station tiles".
+	// The tour strip is a row of its own under the header. `stackEnd` puts `end` on a row of its own
+	// at every width, for controls whose width changes with what is picked (a set of options that
+	// grows or shrinks): they must never hop between the title row and the next. One h1 per page. docs/DESIGN.md "Cue grid and station tiles".
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
@@ -16,13 +18,15 @@
 		status,
 		back,
 		children,
-		end
+		end,
+		stackEnd = false
 	}: {
 		title: string;
 		status?: string;
 		back?: { href: string; label: string };
 		children?: Snippet;
 		end?: Snippet;
+		stackEnd?: boolean;
 	} = $props();
 	const tile = $derived(semKeyForPath(page.url.pathname));
 </script>
@@ -42,7 +46,7 @@
 		{#if status}<p class="status">{status}</p>{/if}
 		{#if children}{@render children()}{/if}
 	</div>
-	{#if end}<div class="r">{@render end()}</div>{/if}
+	{#if end}<div class="r" class:stack={stackEnd}>{@render end()}</div>{/if}
 </header>
 <TourSlot part="strip" />
 
@@ -68,6 +72,9 @@
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
 		min-width: 0;
+	}
+	.r.stack {
+		flex: 1 1 100%;
 	}
 	.back {
 		display: inline-flex;

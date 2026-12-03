@@ -46,7 +46,6 @@ async function myProfile(locals: App.Locals, people: Awaited<ReturnType<typeof l
 	return {
 		rota: key,
 		displayName: p.displayName,
-		pronouns: p.pronouns,
 		bio: p.bio,
 		does: p.does,
 		fact: p.fact,
@@ -142,7 +141,6 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const check = checkText({
 			displayName: f.get('displayName'),
-			pronouns: f.get('pronouns'),
 			bio: f.get('bio'),
 			does: f.get('does'),
 			fact: f.get('fact')
@@ -183,7 +181,6 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const check = checkText({
 			displayName: f.get('displayName'),
-			pronouns: f.get('pronouns'),
 			bio: f.get('bio'),
 			does: f.get('does'),
 			fact: f.get('fact')

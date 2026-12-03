@@ -13,7 +13,7 @@
 	<PageHeader
 		title="Booth check-in code"
 		lede="Print it and put it up in the booth. Scanning opens the I'm here page; the person still has to be signed in and tap the button."
-		back={{ href: '/admin/setup', label: 'Setup' }}
+		back={{ href: '/admin/switches#booth', label: 'Switches' }}
 	/>
 </div>
 <BoothCode size={data.size} path={data.path} address={data.address} />
