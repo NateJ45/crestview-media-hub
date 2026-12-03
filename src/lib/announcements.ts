@@ -117,6 +117,14 @@ export function sortNews<T extends Pick<NewsItem, 'pinned' | 'publishedAt' | 'sl
 export function newSlug(): string {
 	const a = 'abcdefghjkmnpqrstuvwxyz';
 	const b = `${a}23456789`;
-	const bytes = crypto.getRandomValues(new Uint8Array(8));
-	return a[bytes[0] % a.length] + Array.from(bytes.slice(1), (x) => b[x % b.length]).join('');
+	// Rejection sampling: a byte is used only below the largest multiple of the alphabet size,
+	// so every character is equally likely (no modulo bias).
+	const pick = (alphabet: string) => {
+		const limit = 256 - (256 % alphabet.length);
+		let x: number;
+		do x = crypto.getRandomValues(new Uint8Array(1))[0];
+		while (x >= limit);
+		return alphabet[x % alphabet.length];
+	};
+	return pick(a) + Array.from({ length: 7 }, () => pick(b)).join('');
 }
