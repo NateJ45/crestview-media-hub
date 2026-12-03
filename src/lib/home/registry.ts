@@ -1,0 +1,25 @@
+// The module registry: every module the home can draw, by id. Order and who gets what live in
+// persona.ts; each file decides for itself whether it has anything to say. To add a module
+// (3 resume, 4 note and 8 invite in steps 4b and 4c): write `src/lib/home/<name>.ts` exporting a
+// `ModuleDef`, add it here, add its view type to `ModuleView` (types.ts) and a block to
+// `HomeModules.svelte`. Its id is already in `MODULE_IDS` and in the persona orders.
+import { greeting } from './greeting.js';
+import { help } from './help.js';
+import { newSince } from './new-since.js';
+import { nextSunday } from './next-sunday.js';
+import { setUp } from './set-up.js';
+import { teamWeek } from './team-week.js';
+import { together } from './together.js';
+import type { ModuleDef, ModuleId } from './types.js';
+
+export const REGISTRY: readonly ModuleDef[] = [
+	greeting,
+	nextSunday,
+	newSince,
+	teamWeek,
+	together,
+	help,
+	setUp
+];
+
+export const defOf = (id: ModuleId): ModuleDef | undefined => REGISTRY.find((m) => m.id === id);

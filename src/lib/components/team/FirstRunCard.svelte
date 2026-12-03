@@ -149,13 +149,20 @@
 	{#if inline}
 		{@render list()}
 	{:else}
-		<Card sem="get-set-up" title="Get set up" figure="{count} of {steps.length}" pad="flush">
+		<Card
+			sem="get-set-up"
+			title="Get set up"
+			figure={count === 0 ? `${steps.length} steps` : `${count} of ${steps.length}`}
+			pad="flush"
+		>
 			{#snippet action()}
 				<Button size="sm" variant="quiet" onclick={notNow}>Not now</Button>
 			{/snippet}
-			<div class="meter">
-				<SegMeter value={count} max={steps.length} label="Steps done" unit="done" thin />
-			</div>
+			{#if count > 0}
+				<div class="meter">
+					<SegMeter value={count} max={steps.length} label="Steps done" unit="done" thin />
+				</div>
+			{/if}
 			<ul class="rows">
 				{#each steps as s (s.id)}
 					{@const ok = done.includes(s.id)}

@@ -267,6 +267,12 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.
 - Offline checklist ticks are tested in Playwright only (the Chrome extension cannot go offline).
 
+## Home base (built 2026-12-02, behind hub setting teamFocus)
+
+- README "Home base", DESIGN.md "Home modules", `docs/TEAMS-PLAN.md`. `/my` draws `src/lib/home` modules only while `teamFocus` is on; off is today's page. Each module is a pure file that returns null when it has nothing to say; new ones go in `registry.ts`, `ModuleView`, `layout.ts` (`cellsFor`, rows filled to 12, DOM order = visual order, no dense grid) and `HomeModules.svelte`. The greeting is the page header with one true line (never "Nothing on" when a job is ahead); the month band needs two or more counts, worded as phrases.
+- Never cross: first names only; new people only from the directory and not hidden; pictures only `isPublicReady`; posts show no maker; counts only, no ranking; nothing red, no zero tile. A live run shows modules 1, 2 and 9 only.
+- `home_marks` (migration 0121) moves forward only, by POST `/my/home/mark` from the page, never a GET; the person is `personKey(locals)`.
+
 ## Tours and tips (built 2026-11-29)
 
 README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to add a tour).

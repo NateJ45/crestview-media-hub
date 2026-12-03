@@ -2144,6 +2144,18 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Stream pictures** (`stream/StreamScene`): one horizon (the floor at 62 of 90), one line weight (`--sc-line`), the scene tokens at the top of the component, a soft camera vignette and safe-frame corners on every view; wide, pulpit, choir and font are distinct enough to choose between.
 - **Don't:** add a trainer to `academyTabs`, show more than one lead trainer card, use `Segmented` or a button for a trainer mode, or word the chip or the practice note any other way.
 
+## Home modules (2026-12-02, TEAMS-PLAN step 4a)
+
+With `teamFocus` on, `/my` is a page header and a `.dash` grid of headed `Card`s from `src/lib/home` (`HomeModules.svelte`). References opened and used: Midday and Shopify (the greeting as a title with one sentence, not a card), Apple Fitness (title plus a date-style subline, two-up cards on a phone), Ultrahuman (calm text states such as "All caught up" inside a card, one lead card above the rest) and Monzo (a slim strip for help, a clear list card for activity).
+
+- **Header, not a card.** The hello and ONE true line sit above the grid. The line is "You're on Sound on Sun, Dec 6, 9:30 am" within a week, "Next: Stream, Thursday, December 24, 11:00 pm" further off, and "Nothing on the rota for you right now" only when nothing is ahead. Times use non-breaking spaces.
+- **Rows are planned, not dense.** `cellsFor` (`src/lib/home/layout.ts`) fills rows of 12 columns in module order, so DOM order is visual order (never `grid-auto-flow: dense`). Cards keep their own height (`align-items: start`): no hollow box beside a taller one. At 1280: ticket 7 and later Sundays 5; cover asks and open jobs a row of their own (open jobs two across so each button sits by its words); New since 5 and Your team this week 7; then slim full-width strips: help, the month band, Get set up. From 640 to 1279px New since and Team week sit 6 and 6, the rest 12; phones one column. Team week is one column until a block has 16rem, shows two blocks on a phone, and leaves out a joiner New since already lists.
+- **Month band.** A slim full-width strip, drawn only with two or more non-zero counts, each a whole phrase ("1 lesson finished", "1 post went out", "4 Sundays covered"); never a lone count, never a zero.
+- **Pictures.** A cleared picture is a bounded 4:3 tile (alt text on the image, never a visible caption); if it fails to load the drawn `PhotoPlaceholder` panel stands in, never a blank tile. **Get set up** reads "5 steps" until one is done, with no empty meter.
+- **Phone.** The page keeps bottom padding so the last card clears the fixed tab bar.
+
+A module with nothing to say is not drawn; "All caught up" is one quiet `pad="line"` card, said once. Nothing red, no maker on posts, pictures only when cleared. Icons and hues come from `semantics.ts`. Steps 4b to 4d add resume, note, invite and Sunday mode: a `cellsFor` case and a block in `HomeModules.svelte`.
+
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 
 One engine, no dependency. A step points at an element by `data-tour="<key>"` (space-separated when one element serves two), never by class or text.

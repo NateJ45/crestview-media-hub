@@ -1,0 +1,19 @@
+// "I left home": moves the person's `visit` mark forward (src/lib/server/home-marks.ts). A POST
+// from the home page when it is put away, never a GET, so a prefetch or a link scanner cannot
+// clear what is new. The person is always the viewer's key, never a field of the request.
+import { env } from 'cloudflare:workers';
+import { error, json } from '@sveltejs/kit';
+import { requireRole } from '#lib/server/guards.js';
+import { markVisit } from '#lib/server/home-marks.js';
+import { personKey } from '#lib/server/person-key.js';
+import type { RequestHandler } from './$types';
+
+export const POST: RequestHandler = async ({ locals, request, url }) => {
+	requireRole(locals, 'volunteer', url);
+	const person = personKey(locals);
+	if (!person) error(400, 'Nothing to record.');
+	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+	if (!body) error(400, 'Nothing to record.');
+	await markVisit(env.DB, person, body.quiet === true);
+	return json({ ok: true });
+};

@@ -502,7 +502,7 @@ Each session works on its own files. S is under half a day, M about a day, L two
    keeps the keys.
 4. **Home base (L, three sessions in order).** All behind `teamFocus`, beside step 3
    (different files).
-   - 4a **Home frame and team modules (M).** `src/lib/home/` (`modulesFor`, one file per
+   - 4a **Home frame and team modules (M). Built 2026-12-02.** `src/lib/home/` (`modulesFor`, one file per
      module), `/my` rebuilt from modules 1, 2, 5, 6, 7, 9, 10 using existing reads, plus the
      `home_marks` migration (`visit` only). Files: `src/routes/(team)/my/+page.*`,
      `src/lib/home/*`, `src/lib/server/home-marks.ts`.
