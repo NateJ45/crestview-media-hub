@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { listEnquiries, saveEnquiry } from './enquiries';
-import { notifyCoordinators } from './enquiry-notify';
+import { RETRY_TRIES, notifyCoordinators, retryEnquiryEmails } from './enquiry-notify';
 import { callAction, type SheetEnv } from './sheet';
 import type { Action, ActionResult } from '../rota-types';
 
@@ -127,5 +127,90 @@ describe('notifyCoordinators', () => {
 		expect(await notifyCoordinators(db, { SHEET_SECRET: 'x' }, saved, call)).toBe('skipped');
 		expect(call).not.toHaveBeenCalled();
 		expect((await listEnquiries(db))[0].notify).toBeNull();
+	});
+});
+
+describe('retryEnquiryEmails', () => {
+	const later = (min: number) => new Date(NOW.getTime() + min * 60_000);
+	const row = (id: number) =>
+		db.raw.prepare(`SELECT notify, notify_tries FROM enquiries WHERE id = ?`).get(id) as {
+			notify: string | null;
+			notify_tries: number;
+		};
+	const failing = async (_e: SheetEnv, _a: Action): Promise<ActionResult> => ({
+		ok: false,
+		reason: 'busy'
+	});
+
+	it('tries a failed row again from the pull, and stops once it goes', async () => {
+		const saved = await store();
+		await notifyCoordinators(db, LIVE, saved, failing, NOW);
+		expect(row(saved.id)).toEqual({ notify: 'failed', notify_tries: 0 });
+		const seen: Action[] = [];
+		const ok = async (_e: SheetEnv, a: Action): Promise<ActionResult> => {
+			seen.push(a);
+			return { ok: true, version: 'v1' };
+		};
+		// Too soon after the last try: nothing.
+		expect(await retryEnquiryEmails(db, LIVE, later(5), ok)).toBe(0);
+		expect(await retryEnquiryEmails(db, LIVE, later(20), ok)).toBe(1);
+		expect(row(saved.id)).toEqual({ notify: 'sent', notify_tries: 1 });
+		expect(seen).toHaveLength(1);
+		// Sent rows are never emailed again.
+		expect(await retryEnquiryEmails(db, LIVE, later(120), ok)).toBe(0);
+		expect(seen).toHaveLength(1);
+	});
+
+	it('gives up after three retries, and leaves "Email not sent" for a coordinator', async () => {
+		const saved = await store();
+		await notifyCoordinators(db, LIVE, saved, failing, NOW);
+		let tries = 0;
+		const count = async (_e: SheetEnv, _a: Action): Promise<ActionResult> => {
+			tries++;
+			return { ok: false, reason: 'busy' };
+		};
+		for (let i = 1; i <= 6; i++) await retryEnquiryEmails(db, LIVE, later(i * 20), count);
+		expect(tries).toBe(RETRY_TRIES);
+		expect(row(saved.id)).toEqual({ notify: 'failed', notify_tries: RETRY_TRIES });
+	});
+
+	it('never touches a row that was never tried, or an old one', async () => {
+		const fresh = await store();
+		const old = await store({ ...sam, contact: 'old@example.com' }, 'h9', later(-3 * 24 * 60));
+		await notifyCoordinators(db, LIVE, old, failing, later(-3 * 24 * 60));
+		let tries = 0;
+		const count = async (): Promise<ActionResult> => {
+			tries++;
+			return { ok: true, version: 'v1' };
+		};
+		expect(await retryEnquiryEmails(db, LIVE, later(30), count)).toBe(0);
+		expect(tries).toBe(0);
+		expect(row(fresh.id).notify).toBeNull();
+	});
+
+	it('two pulls at once email once (the claim names the count it read)', async () => {
+		const saved = await store();
+		await notifyCoordinators(db, LIVE, saved, failing, NOW);
+		let tries = 0;
+		const slow = async (): Promise<ActionResult> => {
+			tries++;
+			await new Promise((r) => setTimeout(r, 5));
+			return { ok: true, version: 'v1' };
+		};
+		await Promise.all([
+			retryEnquiryEmails(db, LIVE, later(20), slow),
+			retryEnquiryEmails(db, LIVE, later(20), slow)
+		]);
+		expect(tries).toBe(1);
+	});
+
+	it('does nothing in fixture mode and never throws', async () => {
+		expect(await retryEnquiryEmails(db, { SHEET_SECRET: '', SHEET_URL: '' }, NOW)).toBe(0);
+		const broken = {
+			prepare: () => {
+				throw new Error('down');
+			}
+		} as unknown as D1Database;
+		expect(await retryEnquiryEmails(broken, LIVE, NOW)).toBe(0);
 	});
 });

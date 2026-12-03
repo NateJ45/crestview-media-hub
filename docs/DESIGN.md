@@ -2501,6 +2501,15 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 - **Lessons and quizzes**: "Up next" (`courses/UpNext`) under a lesson; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
 - **Speed**: `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).
 
+## Ask in turn (2026-12-03)
+
+`components/admin/InTurn.svelte` is the one view of a running "Ask in turn" inside a cover list
+(`GapCover`; the overview row `GapAsk` shows the same in one line). It says who is asked now
+and the time left ("5 hours left", never a countdown), who came before in words ("Sam (said no),
+Jordan (no answer)"), who started it, and one "Stop asking" button. Calm: the clock icon in blue
+(`need-inturn`), nothing red, nothing pulses. The under-18 line uses the `supervision` icon and
+the words "Check supervision", like the Schedule's card. With the setting off, none of it draws.
+
 ## Filling a gap, Needs you and the long lists (2026-11-29, journey audit fixes)
 
 - **Cover list** (`admin/GapCover.svelte`): who could cover one open job, best first, with the reason for each name (trained or still learning, free that day or standby, last served, offered lately) and what it would mean ("Pat would then be on 3 Sundays this month"). "Ask" is the in-app request; "Put in" is `fillNow` (`fillOpenSlot`, setSlot with expected ''). Both actions come from `gap-actions.ts`, used by `/admin` and `/admin/schedule`, so there is one write path. It shows in a Needs-you gap row (opens in place) and under a Needed job in the Schedule's week editor.

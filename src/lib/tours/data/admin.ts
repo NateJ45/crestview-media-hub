@@ -42,7 +42,7 @@ export const adminTours: Tour[] = [
 			at(
 				'cover-gaps',
 				'Asking someone',
-				'Ask sends a question in the hub, with no email. Their yes is what puts them on.',
+				'Ask sends a question in the hub, with no email. Ask in turn, if shown, asks the list one at a time until Stop.',
 				'top'
 			),
 			at(

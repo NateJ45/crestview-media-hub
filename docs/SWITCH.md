@@ -234,6 +234,22 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
   grants, the OK to post list and term reviews stay in the database, unused.
 - **Local testing:** the dev seed turns it on in the local database only.
 
+## Ask in turn (default off)
+
+- **Where:** `/admin/content/settings`, the group "Ask in turn" (hub setting `coverCascade`, and
+  "Hours each person gets", `coverCascadeHours`, 1 to 48, default 24). Only someone with
+  `rota.edit` (coordinators, admins) can change it; saving writes an audit row
+  (`coverCascadeSetting`) as well as the settings history. Default **off**.
+- **What it does** (README "Finding cover"): adds "Ask in turn" beside Ask on an open job. The hub
+  asks the cover list one at a time in the hub (no email, no text), moving on after a no or when
+  a turn runs out. Phones hear about it only through the existing `ask` push, which stays under
+  the Notifications switch.
+- **Before turning it on:** nothing to set up. Try it on a job far ahead, watch Needs you, then
+  press Stop. Never test with a real "I can't make it".
+- **Off again:** untick it and save. Running cascades end at the next pull ("Ask in turn was
+  switched off"); the ask already open stays an ordinary ask and runs out by itself, or take it
+  back on `/admin`. Nothing else changes: the screens are exactly as before.
+
 ## Team focus (default off)
 
 - **Where:** `/admin/content/settings`, the yes/no control "Team focus" (hub setting `teamFocus`,

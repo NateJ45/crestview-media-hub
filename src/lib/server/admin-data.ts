@@ -24,6 +24,9 @@ import {
 	servicesInRange
 } from './db.js';
 import { fillCandidates, lastServedFrom, type CoverHistory, type FillSlot } from './admin-fill.js';
+import { cascadesFor } from './cover-cascade-view.js';
+import { cascadeOn } from './hub-settings.js';
+import type { CascadeView } from '#lib/cover-cascade.js';
 import { progressFor, trainingProfiles } from './training-paths.js';
 import {
 	declinesFor,
@@ -59,6 +62,8 @@ export interface GapSlot extends FillSlot {
 	request: SlotRequest | null;
 	/** People who said no or did not answer for this slot. */
 	declined: string[];
+	/** The latest "Ask in turn" for this slot (running or ended), or null. rota.read pages only. */
+	cascade: CascadeView | null;
 }
 
 export interface WeekGroup {
@@ -125,12 +130,13 @@ async function gapSlotsFor(
 	serviceIds: string[],
 	now: string
 ): Promise<GapSlot[]> {
-	const [declines, requests] = await Promise.all([
+	const [declines, requests, cascades] = await Promise.all([
 		declinesFor(db, serviceIds),
 		(async () => {
 			await expireRequests(db, now);
 			return requestsFor(db, serviceIds);
-		})()
+		})(),
+		cascadesFor(db, serviceIds)
 	]);
 	const info = gapInfo(declines, requests);
 	return all.map((s) => {
@@ -141,7 +147,8 @@ async function gapSlotsFor(
 			candidates: s.candidates.slice(0, 4),
 			decline: g?.decline ?? null,
 			request: latest && latest.status !== 'yes' ? latest : null,
-			declined: g?.declined ?? []
+			declined: g?.declined ?? [],
+			cascade: cascades.get(`${s.id}:${s.slot}`) ?? null
 		};
 	});
 }
@@ -315,7 +322,7 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 	const dayDate = services.find((s) => s.date.slice(0, 10) >= from)?.date ?? null;
 	const day = services.filter((s) => s.date === dayDate);
 	const ids = services.map((s) => s.id);
-	const [confs, swaps, declines, requests] = await Promise.all([
+	const [confs, swaps, declines, requests, cascades, inTurn] = await Promise.all([
 		confirmationsFor(
 			db,
 			day.map((s) => s.id)
@@ -325,7 +332,9 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 		(async () => {
 			await expireRequests(db, now);
 			return requestsFor(db, ids);
-		})()
+		})(),
+		cascadesFor(db, ids),
+		cascadeOn(db)
 	]);
 	const info = gapInfo(declines, requests);
 	const open: GapSlot[] = allOpen.map((s) => {
@@ -336,7 +345,8 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 			candidates: s.candidates.slice(0, 4),
 			decline: g?.decline ?? null,
 			request: latest && latest.status !== 'yes' ? latest : null,
-			declined: g?.declined ?? []
+			declined: g?.declined ?? [],
+			cascade: cascades.get(`${s.id}:${s.slot}`) ?? null
 		};
 	});
 	const dc = dayConfirmation(day, confs, swaps);
@@ -361,7 +371,9 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 		trainStats: trainStats(training),
 		trainedCount: trainedPeople(training),
 		changes,
-		syncedAt: meta?.syncedAt ?? ''
+		syncedAt: meta?.syncedAt ?? '',
+		/** "Ask in turn" is switched on (hub setting): the cover list offers it beside Ask. */
+		inTurn
 	};
 }
 

@@ -13,6 +13,8 @@ import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { queuePush } from '#lib/server/push-run.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
+import { runCascades } from '#lib/server/cover-cascade.js';
+import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
@@ -34,6 +36,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Monday morning only: yesterday's Sunday recap, once (never throws).
 		waitUntil(maybeGenerateRecap(env.DB));
 		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
+		// A failed enquiry email to the coordinators, tried again a few times (never throws).
+		waitUntil(retryEnquiryEmails(env.DB, env));
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();
@@ -42,6 +46,10 @@ export const POST: RequestHandler = async ({ request }) => {
 		const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };
 		const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'cron';
 		const result = await syncFromSheet(env, { force: body.force === true, who });
+		// "Ask in turn" moves on after the fresh copy, so a job just filled in the Sheet ends its
+		// cascade instead of asking someone else. Never throws; off unless the hub setting is on.
+		// The new asks reach phones through record()'s queuePush below.
+		await runCascades(env.DB);
 		record();
 		// The search index follows the new copy (and the day) here; never throws.
 		await indexAfterPull(env);

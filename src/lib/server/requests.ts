@@ -43,6 +43,8 @@ export interface SlotRequest {
 	status: RequestStatus;
 	answeredAt: string | null;
 	outcome: string;
+	/** The "Ask in turn" cascade that made this ask (cover-cascade.ts), or null for a plain ask. */
+	cascadeId: string | null;
 }
 
 export interface Decline {
@@ -64,6 +66,7 @@ interface RequestRow {
 	status: string;
 	answered_at: string | null;
 	outcome: string;
+	cascade_id?: string | null;
 }
 
 const toRequest = (r: RequestRow): SlotRequest => ({
@@ -76,7 +79,8 @@ const toRequest = (r: RequestRow): SlotRequest => ({
 	expiresAt: r.expires_at,
 	status: r.status as RequestStatus,
 	answeredAt: r.answered_at,
-	outcome: r.outcome
+	outcome: r.outcome,
+	cascadeId: r.cascade_id ?? null
 });
 
 const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
@@ -183,7 +187,8 @@ export async function expireRequests(db: D1Database, now = new Date().toISOStrin
 		db
 			.prepare(
 				`UPDATE slot_requests SET status = 'expired', answered_at = ?1,
-				 outcome = 'No answer in ${REQUEST_HOURS} hours'
+				 outcome = CASE WHEN cascade_id IS NULL
+				   THEN 'No answer in ${REQUEST_HOURS} hours' ELSE 'No answer in time' END
 				 WHERE status = 'open' AND expires_at <= ?1`
 			)
 			.bind(now),
@@ -236,13 +241,25 @@ export interface AskInput {
 	candidates: string[];
 }
 
-/** A coordinator asks one person to take one open slot. One open ask per slot. */
+/** An ask made by "Ask in turn": which cascade and step, and when this person's turn ends. */
+export interface CascadeAsk {
+	cascadeId: string;
+	step: number;
+	expiresAt: string;
+}
+
+/**
+ * A coordinator asks one person to take one open slot. One open ask per slot. The cascade
+ * (cover-cascade.ts) asks through here too, as the coordinator who started it, so there is
+ * one ask and one way to a yes.
+ */
 export async function askToCover(
 	db: D1Database,
 	by: string,
 	input: AskInput,
 	today: string,
-	now = new Date().toISOString()
+	now = new Date().toISOString(),
+	cascade?: CascadeAsk
 ): Promise<AskOutcome> {
 	const { serviceId, slot, asked } = input;
 	if (!isSlot(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
@@ -272,18 +289,30 @@ export async function askToCover(
 		asked,
 		askedBy: by,
 		askedAt: now,
-		expiresAt: addHours(now, REQUEST_HOURS),
+		expiresAt: cascade?.expiresAt ?? addHours(now, REQUEST_HOURS),
 		status: 'open',
 		answeredAt: null,
-		outcome: ''
+		outcome: '',
+		cascadeId: cascade?.cascadeId ?? null
 	};
 	try {
 		await db
 			.prepare(
-				`INSERT INTO slot_requests (id, service_id, slot, asked, asked_by, asked_at, expires_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?)`
+				`INSERT INTO slot_requests
+				 (id, service_id, slot, asked, asked_by, asked_at, expires_at, cascade_id, cascade_step)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
 			)
-			.bind(request.id, serviceId, slot, asked, by, now, request.expiresAt)
+			.bind(
+				request.id,
+				serviceId,
+				slot,
+				asked,
+				by,
+				now,
+				request.expiresAt,
+				cascade?.cascadeId ?? null,
+				cascade?.step ?? null
+			)
 			.run();
 	} catch (e) {
 		// Two coordinators at once: the unique index lets only the first in.
@@ -296,7 +325,13 @@ export async function askToCover(
 		}
 		throw e;
 	}
-	await audit(db, by, 'askToCover', { id: request.id, serviceId, slot, asked });
+	await audit(db, by, 'askToCover', {
+		id: request.id,
+		serviceId,
+		slot,
+		asked,
+		...(cascade ? { cascade: cascade.cascadeId, step: cascade.step } : {})
+	});
 	return {
 		ok: true,
 		message: `Asked ${asked}. They will see it on My Sundays. Nobody is emailed.`,

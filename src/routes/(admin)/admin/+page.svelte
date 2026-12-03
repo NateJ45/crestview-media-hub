@@ -179,7 +179,14 @@
      confirmations lamp opens who has confirmed), the rest of the to-do work beside the slim
      first-week widget and recent changes, then the numbers under their own heading. -->
 <div class="dash today">
-	<NeedsYou class="s-12" items={queue} weeks={data.weeks} canEdit={data.canEdit} {now} />
+	<NeedsYou
+		class="s-12"
+		items={queue}
+		weeks={data.weeks}
+		canEdit={data.canEdit}
+		inTurn={data.inTurn}
+		{now}
+	/>
 	<SystemsStrip
 		class="s-12"
 		{lamps}
@@ -256,7 +263,7 @@
 											</Button>
 										</div>
 										{#each w.slots as s (`${s.id}:${s.slot}`)}
-											<GapAsk {s} canEdit={data.canEdit} {now} lead={false} />
+											<GapAsk {s} canEdit={data.canEdit} inTurn={data.inTurn} {now} lead={false} />
 										{/each}
 									</div>
 								</li>
