@@ -18,7 +18,10 @@ export type PreviewIcon =
 	| 'live'
 	| 'team'
 	| 'lock'
-	| 'bulb';
+	| 'bulb'
+	| 'slides'
+	| 'video'
+	| 'calendar';
 
 export type PathStepState = 'done' | 'now' | 'next';
 
@@ -30,8 +33,25 @@ export const previewFixture = {
 		path: 'Your path',
 		lesson: 'A lesson',
 		badges: 'Badges',
-		thisSunday: 'This Sunday'
+		thisSunday: 'This Sunday',
+		sundays: 'Your Sundays',
+		cover: "Can't make it",
+		live: 'Live Sunday',
+		help: "Something's wrong",
+		practice: 'Practice'
 	},
+	/** The icon beside each screen's name in the explorer list. */
+	icons: {
+		path: 'route',
+		lesson: 'book',
+		badges: 'medal',
+		thisSunday: 'clipboard',
+		sundays: 'calendar',
+		cover: 'user-check',
+		live: 'live',
+		help: 'help',
+		practice: 'target'
+	} as const,
 	/** What each screen shows, in words, for people who cannot see it. */
 	describe: {
 		path: 'A phone screen titled Your path: Sound. Five steps down a trail: two are done, the third is marked Now, and two are marked Next.',
@@ -40,7 +60,15 @@ export const previewFixture = {
 		badges:
 			'A phone screen showing Level 3 with a progress bar and nine badges. Five are earned and four are marked Not yet.',
 		thisSunday:
-			'A phone screen titled This Sunday. It shows the job, Sound, arrive at 9:00, who is beside you, Pat, and a checklist of four items with two ticked.'
+			'A phone screen titled This Sunday. It shows the job, Sound, arrive at 9:00, who is beside you, Pat, and a checklist of four items with two ticked.',
+		sundays:
+			"A phone screen titled Your Sundays. Four dates with a job each. The first says You'll be there, the next three have an I'll be there button and the words Not yet, then Add them to your calendar.",
+		cover:
+			"A phone screen titled Can't make it, for Sunday 14 December. Under Who could cover are Pat, Jordan and Sam, all Trained. Then What happens next: the coordinators hear straight away, one of them asks, and they say yes in the app.",
+		live: 'A phone screen showing a Live lamp and the order of service, following Pat. Four items are done, the sermon is marked Now, and the next hymn and the blessing are marked Next.',
+		help: 'A phone screen with a quick card for No sound from the stage mics: four numbered checks to try, then who to grab if it is still stuck, the sound lead.',
+		practice:
+			"A phone screen with practice drill 3 of 5. A drawn row of six faders with the third picked out, the question The pastor is too quiet, which fader, and the answer That's the one, with why."
 	},
 	path: {
 		title: 'Your path: Sound',
@@ -101,6 +129,87 @@ export const previewFixture = {
 			{ text: 'Set the starting levels', ticked: false },
 			{ text: 'Sound check with the band', ticked: false }
 		]
+	},
+	sundays: {
+		title: 'Your Sundays',
+		sub: 'Next 4 on the rota',
+		items: [
+			{ date: 'Sun 7 Dec', service: '9:30', job: 'Sound', icon: 'mic' as PreviewIcon, yes: true },
+			{
+				date: 'Sun 21 Dec',
+				service: '11:00',
+				job: 'Slides',
+				icon: 'slides' as PreviewIcon,
+				yes: false
+			},
+			{ date: 'Sun 4 Jan', service: '9:30', job: 'Sound', icon: 'mic' as PreviewIcon, yes: false },
+			{
+				date: 'Sun 18 Jan',
+				service: '11:00',
+				job: 'Stream',
+				icon: 'video' as PreviewIcon,
+				yes: false
+			}
+		],
+		calendar: 'Add them to your calendar',
+		yesWord: "You'll be there",
+		notYet: 'Not yet',
+		button: "I'll be there",
+		cant: "I can't make it"
+	},
+	cover: {
+		title: "Can't make it",
+		sub: 'Sun 14 Dec · Sound',
+		heading: 'Who could cover',
+		people: [
+			{ name: 'Pat', state: 'Trained' },
+			{ name: 'Jordan', state: 'Trained' },
+			{ name: 'Sam', state: 'Trained' }
+		],
+		nextHeading: 'What happens next',
+		next: [
+			'The coordinators hear straight away',
+			'One of them asks who could cover',
+			'They say yes in the app'
+		],
+		foot: 'You never have to ring round.'
+	},
+	live: {
+		lamp: 'Live',
+		title: '9:30 service',
+		following: 'Following Pat',
+		items: [
+			{ title: 'Welcome', state: 'done' as PathStepState },
+			{ title: 'Hymn 1', state: 'done' as PathStepState },
+			{ title: 'Prayer', state: 'done' as PathStepState },
+			{ title: 'Reading', state: 'done' as PathStepState },
+			{ title: 'Sermon', state: 'now' as PathStepState },
+			{ title: 'Hymn 2', state: 'next' as PathStepState },
+			{ title: 'Blessing', state: 'next' as PathStepState }
+		],
+		stateWords: { done: 'Done', now: 'Now', next: 'Next' }
+	},
+	help: {
+		eyebrow: 'Quick card',
+		title: 'No sound from the stage mics',
+		steps: [
+			'Is the mic switched on?',
+			'Is its channel unmuted?',
+			'Is the master fader up?',
+			'Is the cable in at the stage box?'
+		],
+		grabLabel: 'Still stuck? Grab',
+		grab: 'The sound lead'
+	},
+	practice: {
+		eyebrow: 'Find the control',
+		round: 'Drill 3 of 5',
+		question: 'The pastor is too quiet. Which fader?',
+		faders: [62, 48, 30, 70, 55, 40],
+		picked: 2,
+		labels: ['1', '2', '3', '4', '5', '6'],
+		answer: "That's the one",
+		why: 'Each strip is one mic, and the pulpit mic is on 3. Push it up a little at a time.'
 	}
 };
 
