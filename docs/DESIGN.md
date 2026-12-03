@@ -1100,6 +1100,10 @@ One tile anatomy for both console pages, `ui/CueTile.svelte`, identical on every
 
 `CueTile` has three states from the run position: **done** (`past`: the washes go, the word "Done" with a check), **now** (`mark="now"`: the "Now" lamp word, a 3px accent outline, `--elev-lifted` and a 2px rise, never pulsing: the run is live only while it is on) and **upcoming** (normal; next keeps its dashed outline and "Next"). Outside a live run no tile is done or now. The kind footer is a quiet tint of the kind colour with a line of it on top, the icon carries the hue and the kind word stays in plain ink (contrast holds). Titles never auto-hyphenate (`hyphens: manual`). The cue badge shows only when the chosen job has a cue on that item, and a one-line key above the grid says what it means. "Show cues for" is a `ui/Segmented`, not a native select.
 
+### Item pictures (2026-12-02)
+
+Each order tile carries a large faded picture of what the item is (`CueTile` `picture`), cropped by the bottom right corner of the face under the title, so a glance tells the welcome video from communion. The picture comes from `itemIcon(title, kind)` in `src/lib/cue-grid.ts`: music is always notes, a reading a book, the sermon a lectern; a spoken item goes by words in its title (video: a screen, communion: a cup, prayer: praying hands, offering: a gift, blessing or benediction: a raised hand, welcome or announcements: a megaphone, baptism: a drop, countdown: a clock), else the kind's own icon. New words go in `ITEM_RULES` with a case in `cue-grid.spec.ts`. It is decoration (`aria-hidden`): the title and the bar's word always say it. Opacity 0.16, 0.24 on hover or selected, 0.08 when done; a dense tile draws it smaller at the top. Never a job icon (mic, slides, camera, live), which would read as a cue.
+
 ## Checklist
 
 `/my/checklist`: progress is a `SegMeter`, one segment per step in the job's colour (sky when
