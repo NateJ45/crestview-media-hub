@@ -129,7 +129,7 @@
 					{/snippet}
 					{#snippet trailing()}
 						{#if can.length === 1}
-							<span class="pair">
+							<span class="cluster tight">
 								<form method="POST" action="?/take&id={e.id}" use:enhance={takeFromRow(e)}>
 									<Hidden fields={{ role: can[0].id }} />
 									<Button
@@ -197,12 +197,3 @@
 		/>
 	{/if}
 </Sheet>
-
-<style>
-	/* The one-tap button, then the quiet way into the sheet. */
-	.pair {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-1);
-	}
-</style>

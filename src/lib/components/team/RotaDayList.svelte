@@ -546,6 +546,8 @@
 
 	/* The strip: one chip a Sunday, month word over the first of each month. */
 	.strip {
+		/* Positioned, so the hidden words in each chip are clipped with it, not laid out on the page. */
+		position: relative;
 		display: flex;
 		gap: var(--s-1h);
 		min-width: 0;
