@@ -185,7 +185,7 @@ describe('focusNav with focus on', () => {
 		expect(worshipWorkspace.some((i) => i.teams)).toBe(false); // the Worship workspace is untouched
 	});
 
-	it('coordinator and admin: "Show everything" is on by default, so the frame is today\'s', () => {
+	it('leader and admin: "Show everything" is on by default, so the frame is today\'s', () => {
 		for (const r of [coordinator, admin]) {
 			const n = on(r);
 			expect(n.focused).toBe(false);
@@ -193,7 +193,7 @@ describe('focusNav with focus on', () => {
 		}
 	});
 
-	it('a coordinator who turns "Show everything" off is focused on their teams', () => {
+	it('a leader who turns "Show everything" off is focused on their teams', () => {
 		const n = on(coordinator, { showEverything: false });
 		expect(n.focused).toBe(true);
 		expect(hrefs(n.other)).toContain('/my/social');
@@ -286,7 +286,7 @@ describe('helpers', () => {
 		expect(teamsOfRoles(undefined)).toEqual([]);
 	});
 
-	it('showEverything defaults to on for coordinators and admins only', () => {
+	it('showEverything defaults to on for leaders and admins only', () => {
 		expect(showEverythingDefault(coordinator)).toBe(true);
 		expect(showEverythingDefault(admin)).toBe(true);
 		expect(showEverythingDefault(av)).toBe(false);

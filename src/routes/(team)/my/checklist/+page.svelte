@@ -300,8 +300,7 @@
 				{:else}
 					<Card pad="lg" label="No checklist">
 						<EmptyState title="No checklist for this job yet" icon="list">
-							The coordinators haven't added steps for it yet. Ask them if you're not sure what to
-							do.
+							The leaders haven't added steps for it yet. Ask them if you're not sure what to do.
 						</EmptyState>
 					</Card>
 				{/each}

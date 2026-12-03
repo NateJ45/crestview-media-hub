@@ -211,7 +211,7 @@
 				id="pc-grab"
 				name="grab"
 				maxlength={PANIC_LIMITS.grab}
-				hint="A role, never a name: the coordinator on duty, the sound operator."
+				hint="A role, never a name: the leader on duty, the sound operator."
 				error={problems.grab}
 				bind:value={grab}
 			/>

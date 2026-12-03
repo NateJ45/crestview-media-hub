@@ -69,7 +69,7 @@ export async function addMember(
 	const { team, level } = input;
 	if (!isTeamId(team)) return { ok: false, status: 400, message: 'Choose a team.' };
 	if (team === 'av' && level === 'lead') {
-		return { ok: false, status: 400, message: 'AV has no lead level: the coordinators lead AV.' };
+		return { ok: false, status: 400, message: 'AV has no lead level: the leaders lead AV.' };
 	}
 	if (!isTeamLevel(level) || !isValidMembership(team, level)) {
 		return { ok: false, status: 400, message: 'Choose Member or Lead.' };
@@ -160,7 +160,7 @@ export async function setLevel(
 		return { ok: false, status: 404, message: 'They are already off that team. Reload the page.' };
 	}
 	if (!isValidMembership(row.team, level)) {
-		return { ok: false, status: 400, message: 'AV has no lead level: the coordinators lead AV.' };
+		return { ok: false, status: 400, message: 'AV has no lead level: the leaders lead AV.' };
 	}
 	// Both the level it has and the level it will have must be this person's to give.
 	if (!mayChange(actor, row.team, row.level) || !mayChange(actor, row.team, level)) return REFUSED;

@@ -276,7 +276,7 @@
 			? `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
 			: page.data.settings.checked.order
 				? undefined
-				: 'Still being checked by the coordinators'
+				: 'Still being checked by the leaders'
 	);
 
 	function peopleOn(j: JobTone): string {

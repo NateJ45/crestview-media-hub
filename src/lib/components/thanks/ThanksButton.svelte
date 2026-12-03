@@ -72,7 +72,7 @@
 
 <Sheet bind:open title={heading}>
 	<form id="thanks-{uid}" onsubmit={send} class="thanks">
-		<p class="who">{who} Only they and the coordinators see it. Nothing is emailed.</p>
+		<p class="who">{who} Only they and the leaders see it. Nothing is emailed.</p>
 		<fieldset>
 			<legend>What for?</legend>
 			<div class="tiles">

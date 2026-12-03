@@ -121,7 +121,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		does: 'Sends power up the cable to microphones that need it, such as many condenser mics.',
 		sunday: 'Hardly ever: it is set once for each channel and saved with the scene.',
 		leave:
-			'Leave it alone unless a coordinator says a mic needs it, and pull that fader down first or the speakers thump.',
+			'Leave it alone unless a leader says a mic needs it, and pull that fader down first or the speakers thump.',
 		step: 'mic',
 		area: 'strip',
 		view: 'closeup-channel-strip-section'
@@ -143,7 +143,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		does: 'Closes the channel when its sound drops below the threshold, so a quiet mic adds no hiss or spill.',
 		sunday: 'Rarely: it is set up once and saved with the scene.',
 		leave:
-			'Leave it alone unless a coordinator asks: set too high, it chops off the start of quiet words.',
+			'Leave it alone unless a leader asks: set too high, it chops off the start of quiet words.',
 		step: 'eq',
 		area: 'strip',
 		view: 'closeup-channel-strip-section'
@@ -154,8 +154,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		name: 'Compressor',
 		does: 'Turns down the loudest moments of a voice or instrument so it sits more evenly in the mix.',
 		sunday: 'Rarely: the threshold knob sets how loud a sound must get before it is turned down.',
-		leave:
-			'Leave it alone unless a coordinator asks: too much makes a voice sound squashed and flat.',
+		leave: 'Leave it alone unless a leader asks: too much makes a voice sound squashed and flat.',
 		step: 'eq',
 		area: 'strip',
 		view: 'closeup-channel-strip-section'
@@ -165,7 +164,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		ids: ['strip_eq_band_low', 'strip_eq_band_lomid', 'strip_eq_band_himid', 'strip_eq_band_high'],
 		name: 'EQ band buttons',
 		does: 'Choose which of the four tone bands, low, low mid, high mid or high, the EQ knobs change.',
-		sunday: 'When you adjust the tone of a voice, once a coordinator has shown you how.',
+		sunday: 'When you adjust the tone of a voice, once a leader has shown you how.',
 		step: 'eq',
 		area: 'strip',
 		view: 'closeup-channel-strip-section'
@@ -321,7 +320,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		ids: idRange('mute_group_', 1, 6),
 		name: 'Mute groups',
 		does: 'Six buttons that each mute a whole set of channels at once, like all the band mics.',
-		sunday: 'Only if a coordinator has set them up, for example to mute the band between songs.',
+		sunday: 'Only if a leader has set them up, for example to mute the band between songs.',
 		step: 'fader',
 		area: 'right',
 		view: 'top-down'
@@ -363,7 +362,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		ids: idRange('screen_enc_', 1, 6),
 		name: 'Screen knobs',
 		does: 'The six knobs under the screen change whatever setting is shown just above each one.',
-		sunday: 'Rarely, unless a coordinator is walking you through a page.',
+		sunday: 'Rarely, unless a leader is walking you through a page.',
 		leave:
 			'Leave them alone unless you know which page is open: they can change settings you cannot see anywhere else.',
 		step: null,
@@ -375,7 +374,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		ids: ['scene_view', 'scene_undo', 'scene_prev', 'scene_next', 'scene_go'],
 		name: 'Scenes',
 		does: 'Save and load the whole setup of the desk, every level, name and setting, as a scene.',
-		sunday: 'Only to load the Sunday scene before the service, if a coordinator asks you to.',
+		sunday: 'Only to load the Sunday scene before the service, if a leader asks you to.',
 		leave:
 			'Never press Go during a service unless you are told to: loading a scene changes every channel at once.',
 		step: null,
@@ -391,7 +390,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		does: 'Thirty-two microphone sockets; the routing decides which channel each reaches, so trust the name screen, not the number.',
 		sunday: 'Usually nothing: if a mic is silent, check its cable is pushed in until it clicks.',
 		leave:
-			'Leave the cables where they are unless a coordinator asks: moving one can put that voice on the wrong channel.',
+			'Leave the cables where they are unless a leader asks: moving one can put that voice on the wrong channel.',
 		step: 'mic',
 		area: 'rear',
 		view: 'rear-panel'
@@ -414,7 +413,7 @@ export const DESK_CONTROLS: readonly DeskControl[] = [
 		name: 'Outputs',
 		does: 'Sixteen sockets that send sound out of the desk, to the speakers and anywhere else that needs a feed.',
 		sunday: 'Nothing: they are set up once and left alone.',
-		leave: 'Leave them alone unless a coordinator asks: unplugging one can silence a speaker.',
+		leave: 'Leave them alone unless a leader asks: unplugging one can silence a speaker.',
 		step: 'room',
 		area: 'rear',
 		view: 'rear-panel'

@@ -17,7 +17,7 @@ const WORDS = {
 export const POST: RequestHandler = async ({ request, locals }) => {
 	// 'worship.guides' holds everyone who has 'media.upload' plus the worship leader.
 	if (!locals.user || !can(locals.roles, 'worship.guides'))
-		return json({ ok: false, message: 'Only coordinators can add pictures.' }, { status: 403 });
+		return json({ ok: false, message: 'Only leaders can add pictures.' }, { status: 403 });
 
 	let file: File | null = null;
 	try {

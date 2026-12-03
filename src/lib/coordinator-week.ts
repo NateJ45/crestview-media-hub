@@ -17,7 +17,7 @@ export const WEEK_ITEMS: readonly WeekItem[] = [
 	{
 		id: 'tour',
 		title: 'Take the welcome tour',
-		note: 'Thirty seconds round the coordinator area.',
+		note: 'Thirty seconds round the leaders area.',
 		action: 'Start the tour',
 		tour: 'welcome-admin'
 	},

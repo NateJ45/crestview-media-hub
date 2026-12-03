@@ -66,7 +66,7 @@ export async function sendFeedback(
 		.run();
 	if (!(r.meta?.changes ?? 0))
 		return no(429, 'You have sent a lot today. Please try again tomorrow.');
-	return { ok: true, message: 'Thank you. The coordinators will see it in the hub.' };
+	return { ok: true, message: 'Thank you. The leaders will see it in the hub.' };
 }
 
 export interface Feedback {

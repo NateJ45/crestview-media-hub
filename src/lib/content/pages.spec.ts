@@ -39,7 +39,7 @@ describe('joining', () => {
 		expect(toggleOpen(-1, 0)).toBe(0);
 	});
 
-	it('lists coordinators in plain English', () => {
+	it('lists leaders in plain English', () => {
 		expect(coordinatorList(['Nathan', 'Josh', 'Leslie'])).toBe('Nathan, Josh or Leslie');
 		expect(coordinatorList(['Nathan'])).toBe('Nathan');
 	});

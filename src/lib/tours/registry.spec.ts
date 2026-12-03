@@ -66,7 +66,7 @@ describe('tour registry', () => {
 		for (const t of tips) expect(CAPABILITY_NAMES, t.id).toContain(t.cap);
 	});
 
-	it('gives every coordinator tour five to seven steps, with its own titles', () => {
+	it('gives every leader tour five to seven steps, with its own titles', () => {
 		for (const t of adminTours) {
 			expect(t.steps.length, t.id).toBeGreaterThanOrEqual(5);
 			expect(t.steps.length, t.id).toBeLessThanOrEqual(7);

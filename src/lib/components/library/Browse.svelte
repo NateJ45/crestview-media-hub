@@ -221,7 +221,7 @@
 		<EmptyState title={data.docs.length ? 'Nothing matches' : 'No documents yet'} icon="search">
 			{data.docs.length
 				? 'Try fewer words, or take a filter off.'
-				: 'When a coordinator adds a document or a manual, it shows here.'}
+				: 'When a leader adds a document or a manual, it shows here.'}
 			{#snippet action()}
 				{#if data.docs.length}
 					<Button variant="secondary" href="/wiki/library">Show everything</Button>

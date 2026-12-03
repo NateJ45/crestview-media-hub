@@ -66,7 +66,7 @@ export const previewFixture = {
 		sundays:
 			"A phone screen titled Your Sundays. Four dates with a job each. The first says You'll be there, the next three have an I'll be there button and the words Not yet, then Add them to your calendar.",
 		cover:
-			"A phone screen titled Can't make it, for Sunday 14 December. Under Who could cover are Pat, Jordan and Sam, all Trained. Then What happens next: the coordinators hear straight away, one of them asks, and they say yes in the app.",
+			"A phone screen titled Can't make it, for Sunday 14 December. Under Who could cover are Pat, Jordan and Sam, all Trained. Then What happens next: the leaders hear straight away, one of them asks, and they say yes in the app.",
 		live: 'A phone screen showing a Live lamp and the order of service, following Pat. Four items are done, the sermon is marked Now, and the next hymn and the blessing are marked Next.',
 		help: 'A phone screen with a quick card for No sound from the stage mics: four numbered checks to try, then who to grab if it is still stuck, the sound lead.',
 		practice:
@@ -172,7 +172,7 @@ export const previewFixture = {
 		],
 		nextHeading: 'What happens next',
 		next: [
-			'The coordinators hear straight away',
+			'The leaders hear straight away',
 			'One of them asks who could cover',
 			'They say yes in the app'
 		],

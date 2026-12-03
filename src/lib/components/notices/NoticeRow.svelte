@@ -48,7 +48,7 @@
 						{PRIORITY_WORDS.answer}
 					</span>{/if}
 				{#if item.unread}<span class="new">New</span>{/if}
-				{#if m.coordinator}<span>Coordinators</span>{/if}
+				{#if m.coordinator}<span>Leaders</span>{/if}
 				{#if when && !(detail && item.when)}<span>{when}</span>{/if}
 			</span>
 		</span>

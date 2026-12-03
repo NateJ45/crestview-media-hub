@@ -18,7 +18,7 @@
 <div class="fresh">
 	{#if checkedAt}<p class="line">Checked {datedWords(checkedAt.slice(0, 10))}</p>{/if}
 	{#if sent}
-		<p class="line">You flagged this as out of date. The coordinators will check it.</p>
+		<p class="line">You flagged this as out of date. The leaders will check it.</p>
 	{:else if asking}
 		<form
 			method="POST"

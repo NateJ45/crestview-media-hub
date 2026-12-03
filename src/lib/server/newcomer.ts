@@ -207,7 +207,7 @@ export async function answerHow(
 		)
 		.run();
 	if (!(r.meta?.changes ?? 0)) return no(409, 'There is nothing to answer just now.');
-	return { ok: true, message: 'Thank you. Only the coordinators see your answer.' };
+	return { ok: true, message: 'Thank you. Only the leaders see your answer.' };
 }
 
 // ---------- who is new ----------

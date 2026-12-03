@@ -72,7 +72,7 @@ export const FLAG_BANK: readonly PickData[] = [
 		'warning',
 		'The projector shows a lamp warning, but the picture is still bright.',
 		AFTER,
-		'It still works today. Write it down so a coordinator can sort it before it becomes a problem.'
+		'It still works today. Write it down so a leader can sort it before it becomes a problem.'
 	),
 	q(
 		'file-request',

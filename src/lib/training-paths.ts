@@ -41,14 +41,14 @@ export const STEP_INFO: Record<
 	shadow: {
 		label: 'Shadow someone on a Sunday',
 		who: 'coordinator',
-		hint: 'A coordinator signs it off.'
+		hint: 'A leader signs it off.'
 	},
 	beside: {
 		label: 'Do it with someone beside you',
 		who: 'coordinator',
-		hint: 'A coordinator signs it off.'
+		hint: 'A leader signs it off.'
 	},
-	alone: { label: 'Do it on your own', who: 'coordinator', hint: 'A coordinator signs it off.' }
+	alone: { label: 'Do it on your own', who: 'coordinator', hint: 'A leader signs it off.' }
 };
 
 export const isStepKind = (v: unknown): v is StepKind =>
@@ -144,7 +144,7 @@ export function starterSteps(job: TrainingJob): PathStep[] {
 			{ id: 'course', kind: 'course', title: c.courseTitle, ref: c.course },
 			{ id: 'guide-1', kind: 'guide', title: c.guides[0].title, ref: c.guides[0].ref },
 			{ id: 'guide-2', kind: 'guide', title: c.guides[1].title, ref: c.guides[1].ref },
-			{ id: 'beside', kind: 'beside', title: `Shoot ${w} with a coordinator beside you`, ref: '' }
+			{ id: 'beside', kind: 'beside', title: `Shoot ${w} with a leader beside you`, ref: '' }
 		];
 	}
 	return [

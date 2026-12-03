@@ -230,7 +230,7 @@ describe('the two roles', () => {
 		expect(await redirectOf(call(adminHome.load, { locals: lead() }))).toBe('/worship');
 	});
 
-	it('a volunteer or coordinator with a worship grant gets the workspace too', () => {
+	it('a volunteer or leader with a worship grant gets the workspace too', () => {
 		const v = as('volunteer', ['worship']);
 		expect(can(v.roles, 'worship.enter')).toBe(true);
 		expect(can(v.roles, 'team.enter')).toBe(true);
@@ -290,7 +290,7 @@ describe('/worship', () => {
 });
 
 describe('worship news', () => {
-	it('fitsReader: worship readers and coordinators see worship items, AV volunteers do not', async () => {
+	it('fitsReader: worship readers and leaders see worship items, AV volunteers do not', async () => {
 		const slug = await postNews('worship', 'Choir night');
 		const all = await postNews('all', 'Everyone');
 		const sound = await postNews('Sound', 'Sound only');
@@ -417,7 +417,7 @@ describe('worship news', () => {
 		).toBe(403);
 	});
 
-	it('a coordinator is unchanged: any audience, any item', async () => {
+	it('a leader is unchanged: any audience, any item', async () => {
 		const slug = await startNews(coordinator(), 'Anything');
 		expect(await status(saveNews(coordinator(), slug, { audience: 'Sound' }))).toBe('ok');
 		expect(await status(saveNews(coordinator(), slug, { audience: 'worship' }))).toBe('ok');

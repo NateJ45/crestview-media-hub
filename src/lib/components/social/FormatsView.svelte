@@ -129,7 +129,7 @@
 			{#if editLists}
 				Add one in <a href={editLists}>the social lists</a>.
 			{:else}
-				A coordinator can add formats to the library.
+				A leader can add formats to the library.
 			{/if}
 		</EmptyState>
 	{/if}

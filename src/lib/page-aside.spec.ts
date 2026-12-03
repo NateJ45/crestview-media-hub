@@ -48,16 +48,14 @@ describe('pathNeeds', () => {
 	});
 	it('lists the linked courses once and says who signs off', () => {
 		expect(n.courses).toEqual(['sound-101']);
-		expect(n.signOff).toBe(
-			'A coordinator signs off the 2 Sunday steps when you have done it each.'
-		);
+		expect(n.signOff).toBe('A leader signs off the 2 Sunday steps when you have done it each.');
 	});
 	it('says nothing about sign-off when no Sunday step is left', () => {
 		expect(pathNeeds([{ id: 'a', kind: 'guide', title: 'G', ref: 'x', mark: {} }]).signOff).toBe(
 			''
 		);
 		expect(pathNeeds([{ id: 'a', kind: 'shadow', title: 'S', ref: '' }]).signOff).toBe(
-			'A coordinator signs off the Sunday step when you have done it.'
+			'A leader signs off the Sunday step when you have done it.'
 		);
 	});
 	it('words the steps left', () => {

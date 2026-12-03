@@ -180,7 +180,7 @@
 
 			<FormLayout
 				wide
-				lede="Plain words: a blank line starts a new paragraph, a line starting with ## is a heading, and lines starting with - make a list. {'{coordinators}'} becomes the coordinators' names."
+				lede="Plain words: a blank line starts a new paragraph, a line starting with ## is a heading, and lines starting with - make a list. {'{coordinators}'} becomes the leaders' names."
 			>
 				<Field
 					label="Heading"

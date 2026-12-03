@@ -82,7 +82,7 @@ describe('suggestionsFor', () => {
 		expect(keys(s)).toEqual(['action:confirm-next', 'action:swap']);
 	});
 
-	it('coordinators also get open jobs and the schedule', () => {
+	it('leaders also get open jobs and the schedule', () => {
 		const list = [...team, item('action:gaps', 'action'), item('action:schedule', 'action')];
 		const s = suggestionsFor(list, { audience: 'team', coordinator: true, next: null }, TODAY);
 		expect(keys(s)).toEqual(['action:my-next', 'action:swap', 'action:gaps', 'action:schedule']);

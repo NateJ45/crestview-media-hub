@@ -37,13 +37,13 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 	);
 	if (!r.ok)
 		return json(
-			{ message: 'That did not log. Tell a coordinator in person.' },
+			{ message: 'That did not log. Tell a leader in person.' },
 			{ status: r.reason === 'limited' ? 429 : 400 }
 		);
 	if (!fixed && body.stopping === true) queuePush();
 	return json({
 		message: fixed
 			? 'Good. It is noted, so we can see what keeps happening.'
-			: `Logged for the coordinators. Nobody is emailed, so now grab ${card.grab.charAt(0).toLowerCase()}${card.grab.slice(1)}.`
+			: `Logged for the leaders. Nobody is emailed, so now grab ${card.grab.charAt(0).toLowerCase()}${card.grab.slice(1)}.`
 	});
 };

@@ -21,7 +21,7 @@ export function requireRole(locals: App.Locals, needed: Role, url: URL) {
 	const g = guard({ role: locals.role }, needed, url);
 	if (!g.ok) {
 		if (g.status === 303) redirect(303, g.location);
-		error(403, 'This part is for coordinators.');
+		error(403, 'This part is for leaders.');
 	}
 	return who(locals);
 }

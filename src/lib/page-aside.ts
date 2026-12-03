@@ -62,7 +62,7 @@ export function pathNeeds(steps: readonly (PathStep & { mark?: unknown })[]): Pa
 		next: open[0] ?? null,
 		courses: [...new Set(steps.filter((s) => s.kind === 'course' && s.ref).map((s) => s.ref))],
 		signOff: coordinator
-			? `A coordinator signs off the ${coordinator === 1 ? 'Sunday step' : `${coordinator} Sunday steps`} when you have done it${coordinator === 1 ? '' : ' each'}.`
+			? `A leader signs off the ${coordinator === 1 ? 'Sunday step' : `${coordinator} Sunday steps`} when you have done it${coordinator === 1 ? '' : ' each'}.`
 			: ''
 	};
 }

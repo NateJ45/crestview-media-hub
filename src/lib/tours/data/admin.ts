@@ -193,7 +193,7 @@ export const adminTours: Tour[] = [
 				'Jobs and training at a glance. Open a name for their page.',
 				'top'
 			),
-			at('chip-row', 'Under 18s', 'Their own list. Only coordinators can see it.'),
+			at('chip-row', 'Under 18s', 'Their own list. Only leaders can see it.'),
 			at('page-actions', 'Invite someone', 'The join link lets a newcomer ask to try a Sunday.'),
 			at('page-tabs', 'The other views', 'New people, the Roster, enquiries and roles.')
 		]
@@ -206,12 +206,7 @@ export const adminTours: Tour[] = [
 			'rota.read',
 			['/admin/people/[name]'],
 			[
-				at(
-					'person-contact',
-					'How to reach them',
-					'Email and phone, for coordinators only.',
-					'right'
-				),
+				at('person-contact', 'How to reach them', 'Email and phone, for leaders only.', 'right'),
 				at('person-wishes', 'What they would like', 'How often, and what suits them.', 'right'),
 				at(
 					'person-tabs',
@@ -225,7 +220,7 @@ export const adminTours: Tour[] = [
 					'Sign off a Sunday step only when it happened. It moves their training up.',
 					'bottom'
 				),
-				at('person-thanks', 'Thanks', 'Say thank you. Only they and coordinators see it.', 'left')
+				at('person-thanks', 'Thanks', 'Say thank you. Only they and leaders see it.', 'left')
 			]
 		),
 		version: 2
@@ -244,7 +239,7 @@ export const adminTours: Tour[] = [
 				'top'
 			),
 			at(null, 'A buddy helps', 'Plan a first Sunday from their person page.'),
-			at(null, 'How was it?', 'Their answer shows here. Only coordinators read it.'),
+			at(null, 'How was it?', 'Their answer shows here. Only leaders read it.'),
 			at('page-tabs', 'Related views', 'Enquiries and the Roster are next door.')
 		]
 	),
@@ -364,7 +359,7 @@ export const adminTours: Tour[] = [
 			at(
 				null,
 				'Sign-off steps',
-				'Sunday steps are signed off by a coordinator, on the person page or the board.'
+				'Sunday steps are signed off by a leader, on the person page or the board.'
 			),
 			at('page-tabs', 'Next door', 'Courses, guides and checklists.')
 		]
@@ -377,11 +372,7 @@ export const adminTours: Tour[] = [
 		[
 			at('path-intro', 'The introduction', 'A few lines on what the job is.', 'right'),
 			at('path-edit-steps', 'The steps', 'Videos, guides, courses and Sundays, in order.', 'top'),
-			at(
-				null,
-				'Sign-off steps',
-				'Mark a step for sign-off when a coordinator should see it happen.'
-			),
+			at(null, 'Sign-off steps', 'Mark a step for sign-off when a leader should see it happen.'),
 			at(null, 'Ticks are kept', 'Changing words keeps what people have already ticked.'),
 			at(null, 'Publishing', 'Volunteers see nothing new until you publish.')
 		]
@@ -503,13 +494,13 @@ export const adminTours: Tour[] = [
 		['/admin/wiki/library', '/admin/wiki/library/add'],
 		[
 			at('page-actions', 'Add a document', 'It works from a phone too: add a link or a file.'),
-			at('library-views', 'Which documents', 'All, needs typing, coordinators only or archived.'),
+			at('library-views', 'Which documents', 'All, needs typing, leaders only or archived.'),
 			at(
 				null,
 				'Current or Superseded',
 				'Mark the old one Superseded so nobody follows it by mistake.'
 			),
-			at(null, 'Coordinators only', 'Choose it for anything volunteers should not see.'),
+			at(null, 'Leaders only', 'Choose it for anything volunteers should not see.'),
 			at(
 				'library-docs',
 				'Change or archive',
@@ -790,7 +781,7 @@ export const adminTours: Tour[] = [
 				at('setup-swap', 'Next swap date', 'When the services change over.', 'left'),
 				at(
 					'setup-coordinators',
-					'Coordinators',
+					'Leaders',
 					'Only these people can change the Schedule from the hub.',
 					'right'
 				),
@@ -828,7 +819,7 @@ export const adminTours: Tour[] = [
 				'Off until switched on',
 				'The new emails, phone notifications and AI search all start off.'
 			),
-			at(null, 'Only admins switch', 'Coordinators see where things stand and can reindex.'),
+			at(null, 'Only admins switch', 'Leaders see where things stand and can reindex.'),
 			at('page-tabs', 'Also in Setup', 'Rota setup, gear, faults and help cards.')
 		]
 	),

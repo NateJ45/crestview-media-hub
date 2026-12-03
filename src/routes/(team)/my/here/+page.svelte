@@ -14,15 +14,12 @@
 <svelte:head><title>I'm here · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap page-col narrow">
-	<PageHeader
-		title="I'm here"
-		lede="Tap once when you get to the booth so the coordinators know."
-	/>
+	<PageHeader title="I'm here" lede="Tap once when you get to the booth so the leaders know." />
 	<div class="measure">
 		<Card pad="lg" label="Booth check-in">
 			{#if !here}
 				<EmptyState title="You're not on today's rota" icon="calendar">
-					There is nothing to check in to. If that looks wrong, tell a coordinator.
+					There is nothing to check in to. If that looks wrong, tell a leader.
 				</EmptyState>
 			{:else if waiting}
 				<EmptyState title="Check-in opens at {here.opensWords}" icon="clock">

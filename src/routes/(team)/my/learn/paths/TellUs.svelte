@@ -34,12 +34,10 @@
 <Sheet bind:open title="Already know a job? Tell us">
 	{#if form?.trainingSent}
 		<EmptyState title="Thank you, that's saved" icon="check">
-			The coordinators will see your answers on the Training tab.
+			The leaders will see your answers on the Training tab.
 		</EmptyState>
 	{:else}
-		<p class="hint">
-			Where are you with each job? The coordinators use it to plan who shadows whom.
-		</p>
+		<p class="hint">Where are you with each job? The leaders use it to plan who shadows whom.</p>
 		<form
 			method="POST"
 			action="?/training"

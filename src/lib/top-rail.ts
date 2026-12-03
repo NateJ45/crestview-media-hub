@@ -205,7 +205,7 @@ export function switchOptions(
 			? [
 					{
 						href: adminHref ?? '/admin',
-						label: can(roles, 'rota.read') ? 'Switch to Coordinators' : 'Switch to editing',
+						label: can(roles, 'rota.read') ? 'Switch to Leaders' : 'Switch to editing',
 						icon: 'jobs' as const
 					}
 				]

@@ -18,7 +18,7 @@ const view = (p: ReturnType<typeof previewFor>, id: string) => p.views.find((v) 
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
 describe('previewFor: the personas', () => {
-	it('a volunteer: the team frame only, three places in the phone bar, no coordinator area', () => {
+	it('a volunteer: the team frame only, three places in the phone bar, no leaders area', () => {
 		const p = previewFor(['volunteer'], on);
 		expect(ids(p)).toEqual(['team']);
 		const team = view(p, 'team');
@@ -35,11 +35,11 @@ describe('previewFor: the personas', () => {
 		expect(words).not.toContain('roles.manage');
 	});
 
-	it('a coordinator: the team, worship and coordinator frames, the phone bar led by Today', () => {
+	it('a leader: the team, worship and leader frames, the phone bar led by Today', () => {
 		const p = previewFor(['coordinator'], on);
 		expect(ids(p)).toEqual(['team', 'worship', 'admin']);
 		const admin = view(p, 'admin');
-		expect(admin.title).toBe('Coordinators');
+		expect(admin.title).toBe('Leaders');
 		expect(labels(admin.bar)).toEqual(['Today', 'Schedule', 'People']);
 		expect(admin.sections.map((s) => s.label)).toEqual(['Run the team', 'Manage']);
 		// People says its tabs as a quiet line, and Roles is not among them for a coordinator.
@@ -48,7 +48,7 @@ describe('previewFor: the personas', () => {
 		expect(people.detail).not.toContain('Roles');
 	});
 
-	it('an admin: everything a coordinator has, plus Roles under People', () => {
+	it('an admin: everything a leader has, plus Roles under People', () => {
 		const p = previewFor(['admin'], on);
 		expect(ids(p)).toEqual(['team', 'worship', 'admin']);
 		const people = view(p, 'admin').sections[0].items.find((i) => i.label === 'People')!;

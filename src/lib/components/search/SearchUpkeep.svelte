@@ -71,7 +71,7 @@
 		[
 			g.unanswered ? `No answer ${times(g.unanswered, 'time')}` : '',
 			g.unhelpful ? `Not helpful ${times(g.unhelpful, 'time')}` : '',
-			g.told ? `Told the coordinators ${times(g.told, 'time')}` : '',
+			g.told ? `Told the leaders ${times(g.told, 'time')}` : '',
 			g.devices ? `on ${times(g.devices, 'device')}` : '',
 			g.helped ? `helped ${times(g.helped, 'time')}` : ''
 		]

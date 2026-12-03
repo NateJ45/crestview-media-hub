@@ -16,7 +16,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url, params }) => {
 	requireCan(locals, 'gear.read', url);
 	const item = await getGear(env.DB, params.id);
-	if (!item) error(404, 'That item is not on the list any more. Ask a coordinator.');
+	if (!item) error(404, 'That item is not on the list any more. Ask a leader.');
 	const [faults, pages, deck] = await Promise.all([
 		openFaultsFor(env.DB, item.id),
 		listPages(env.DB),
@@ -74,10 +74,10 @@ export const actions: Actions = {
 			stopping: field('stopping')
 		});
 		if (r.ok && field('stopping') === 'yes') queuePush();
-		if (r.ok) return { message: "Reported. It is on the coordinators' list." };
+		if (r.ok) return { message: "Reported. It is on the leaders' list." };
 		if (r.reason === 'limited')
 			return fail(429, {
-				message: 'That is a lot of reports in a short time. Tell a coordinator in person.'
+				message: 'That is a lot of reports in a short time. Tell a leader in person.'
 			});
 		return fail(400, { problems: r.problems });
 	}

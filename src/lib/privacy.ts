@@ -28,15 +28,15 @@ export const DEFAULT_PRIVACY: PrivacyWords = {
 - Your email and your sign-in. You sign in with your email and a code we send you. The hub remembers that you are signed in, along with the browser you used and its network address, which helps us spot anything odd.
 - What you do in the hub: saying you will be there, ticking a checklist, lessons and quizzes, faults you report, and a profile if you fill one in. Your phone number and email show to the rest of the team only if you switch that on.
 - Pictures of the team, used only once the person in them has agreed, and for anyone under 18, once a parent or guardian has agreed too. Location details are taken out of every picture when it is added.
-- A short record of changes coordinators make, so a mistake can be put right. It does not keep email addresses.
+- A short record of changes leaders make, so a mistake can be put right. It does not keep email addresses.
 
 ## Under 18s
 
-Some of our volunteers are under 18. For them the hub keeps the month they turn 18, never a date of birth. A parent or guardian's name and contact details are kept so we can reach them, and only the coordinators can see them. Other volunteers are not told who is under 18, and a young person's full name never appears on a public page or in a caption.
+Some of our volunteers are under 18. For them the hub keeps the month they turn 18, never a date of birth. A parent or guardian's name and contact details are kept so we can reach them, and only the leaders can see them. Other volunteers are not told who is under 18, and a young person's full name never appears on a public page or in a caption.
 
 ## If you ask to try a Sunday
 
-The form on this site asks for your name, an email or phone number, and the job you are curious about. The coordinators see it in the hub and get an email so they can reply. To stop the form being misused, the hub keeps a scrambled code made from your network address, never the address itself.
+The form on this site asks for your name, an email or phone number, and the job you are curious about. The leaders see it in the hub and get an email so they can reply. To stop the form being misused, the hub keeps a scrambled code made from your network address, never the address itself.
 
 ## What we do not do
 

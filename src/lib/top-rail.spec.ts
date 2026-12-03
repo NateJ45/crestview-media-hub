@@ -78,7 +78,7 @@ describe('what each role sees in the rail', () => {
 		const p = railPlan(['volunteer'], 'team', none);
 		expect(p).toMatchObject({ chip: 'none', bell: true, quick: null });
 	});
-	it('gives a coordinator "Needs you" and the sync state, not "I can\'t make it"', () => {
+	it('gives a leader "Needs you" and the sync state, not "I can\'t make it"', () => {
 		const p = railPlan(['coordinator'], 'admin', { sunday, needs: 3 });
 		expect(p).toMatchObject({ chip: 'sunday', bell: true, quick: null, sync: true });
 		const team = railPlan(['coordinator'], 'team', { sunday, needs: 3 });
@@ -112,10 +112,7 @@ describe('the workspace switch in the profile menu', () => {
 			r: Parameters<typeof switchOptions>[0],
 			w: Parameters<typeof switchOptions>[1]
 		) => switchOptions(r, w, '/admin/schedule').map((o) => o.label);
-		expect(labels(['coordinator'], 'team')).toEqual([
-			'Switch to Worship',
-			'Switch to Coordinators'
-		]);
+		expect(labels(['coordinator'], 'team')).toEqual(['Switch to Worship', 'Switch to Leaders']);
 		expect(labels(['coordinator'], 'admin')).toEqual(['Switch to My Sundays', 'Switch to Worship']);
 		expect(labels(['volunteer'], 'team')).toEqual([]);
 		expect(labels(['guest', 'worshipLead'], 'worship')).toEqual(['Switch to editing']);

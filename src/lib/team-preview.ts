@@ -243,7 +243,7 @@ export function framesFor(
 				}));
 			views.push({
 				id: 'admin',
-				title: can(roles, 'rota.read') ? 'Coordinators' : 'Editing',
+				title: can(roles, 'rota.read') ? 'Leaders' : 'Editing',
 				sections: [
 					{ label: 'Run the team', items: g(groups.filter((x) => x.section === 'run')) },
 					{ label: 'Manage', items: g(groups.filter((x) => x.section === 'manage')) }

@@ -111,7 +111,7 @@ describe('thanks', () => {
 		expect(await thanksFor(db, b)).toHaveLength(1);
 		expect(await thanksFor(db, a)).toHaveLength(0);
 	});
-	it('limits a coordinator per day, and archiving does not free it', async () => {
+	it('limits a leader per day, and archiving does not free it', async () => {
 		const all = await names();
 		const [by, to] = all;
 		for (let i = 0; i < THANKS_PER_DAY; i++)
@@ -216,7 +216,7 @@ describe('the Sunday recap', () => {
 		const date = await servedDay();
 		expect(await generateRecap(db, date, 'Pat', new Date('2000-01-01T12:00:00Z'))).toBeNull();
 	});
-	it("keeps the coordinator's words when the facts are gathered again", async () => {
+	it("keeps the leader's words when the facts are gathered again", async () => {
 		const date = await servedDay();
 		await generateRecap(db, date, 'Pat', after(date));
 		expect(await saveRecap(db, date, { words: 'Ours.', viewers: 'many' }, 'Pat')).toMatchObject({

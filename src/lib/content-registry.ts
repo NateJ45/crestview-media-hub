@@ -189,7 +189,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 	},
 	{
 		id: 'note',
-		name: 'Coordinators note',
+		name: 'Leaders note',
 		hint: "One short note on everyone's home. It opens once for each person, then folds to one line.",
 		group: 'team',
 		href: '/admin/content/note',

@@ -191,7 +191,7 @@ export async function offerSlot(
 	return {
 		ok: true,
 		id,
-		message: 'Thank you. The coordinators will see your offer and put you in. Nobody is emailed.'
+		message: 'Thank you. The leaders will see your offer and put you in. Nobody is emailed.'
 	};
 }
 

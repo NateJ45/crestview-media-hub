@@ -58,7 +58,7 @@ export function setupCards(f: SetupFacts): SetupCardData[] {
 				},
 				{
 					title: 'Turn it on for everyone',
-					how: 'Ask the coordinators about under-18 volunteers first.',
+					how: 'Ask the leaders about under-18 volunteers first.',
 					label: 'Open the switch',
 					href: '#push-card',
 					done: f.pushKeys && f.pushMode === 'on'

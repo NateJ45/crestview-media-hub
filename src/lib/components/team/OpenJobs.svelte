@@ -46,8 +46,7 @@
 				if (r.type !== 'success') return;
 				toast.show({
 					message:
-						message ||
-						(offering ? 'Offer sent. A coordinator will put you in.' : 'Offer taken back.'),
+						message || (offering ? 'Offer sent. A leader will put you in.' : 'Offer taken back.'),
 					tone: 'ok',
 					// Undo an offer = take it back; the offer's id is only known after the reload.
 					undo: offering
@@ -70,7 +69,7 @@
 		figure={offered ? `${jobs.length} open, ${offered} offered` : `${jobs.length} open`}
 		pad="flush"
 	>
-		<p class="lede">Offering is not a yes: a coordinator puts you in.</p>
+		<p class="lede">Offering is not a yes: a leader puts you in.</p>
 		<ul class="ui-list">
 			{#each shown as j (keyOf(j))}
 				{@const key = keyOf(j)}

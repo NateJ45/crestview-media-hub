@@ -132,7 +132,7 @@ describe('invitations: never', () => {
 		expect(cards(person([team('youth', false)]), short)).toEqual([]);
 	});
 
-	it('to coordinators, or to people with no team', () => {
+	it('to leaders, or to people with no team', () => {
 		expect(cards(person([], ['coordinator']), short)).toEqual([]);
 		expect(cards(person([]), short)).toEqual([]);
 	});
@@ -210,7 +210,7 @@ describe('invitation words', () => {
 	});
 });
 
-describe('the coordinators note', () => {
+describe('the leaders note', () => {
 	const note = {
 		title: 'Advent',
 		body: 'Rehearsal moves to Thursday.',
@@ -233,7 +233,7 @@ describe('the coordinators note', () => {
 		expect(view(av, { note: null })).toBeUndefined();
 	});
 
-	it('shows to everyone with a team, and coordinators, not to people with none', () => {
+	it('shows to everyone with a team, and leaders, not to people with none', () => {
 		expect(view(person([team('creative', false)]), { note })).toBeDefined();
 		expect(view(person([team('youth', false)]), { note })).toBeDefined();
 		expect(view(person([], ['coordinator']), { note })).toBeDefined();

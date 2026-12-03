@@ -42,7 +42,7 @@ export function readySteps(
 		{
 			key: 'confirm',
 			title: "Say you'll be there",
-			sub: confirmed ? "You've said you'll be there" : 'One tap, so the coordinators know',
+			sub: confirmed ? "You've said you'll be there" : 'One tap, so the leaders know',
 			done: confirmed
 		},
 		{

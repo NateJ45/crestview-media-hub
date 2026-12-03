@@ -111,7 +111,7 @@ describe('resolveViewer', () => {
 		expect(await resolveViewer(auth, db, new Headers(), '')).toBeNull();
 	});
 
-	it('gives volunteers, coordinators and admins their roles from data', async () => {
+	it('gives volunteers, leaders and admins their roles from data', async () => {
 		const lee = await signIn('lee@example.com');
 		expect(await resolveViewer(auth, db, lee, '')).toMatchObject({
 			rota: 'Lee',

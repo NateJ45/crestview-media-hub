@@ -37,8 +37,8 @@
 	{#snippet after()}
 		<p>
 			<strong>Nothing after ten minutes?</strong> Check your junk or spam folder. If it is not
-			there, ask a coordinator ({coordinatorList(page.data.coordinators)}). They can check which
-			email the rota has for you.
+			there, ask a leader ({coordinatorList(page.data.coordinators)}). They can check which email
+			the rota has for you.
 		</p>
 	{/snippet}
 </SignInStage>

@@ -161,7 +161,7 @@ describe('retryEnquiryEmails', () => {
 		expect(seen).toHaveLength(1);
 	});
 
-	it('gives up after three retries, and leaves "Email not sent" for a coordinator', async () => {
+	it('gives up after three retries, and leaves "Email not sent" for a leader', async () => {
 		const saved = await store();
 		await notifyCoordinators(db, LIVE, saved, failing, NOW);
 		let tries = 0;

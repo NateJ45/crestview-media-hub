@@ -153,7 +153,7 @@ describe('saving, hub first', () => {
 		expect(row).toMatchObject({ sheet: 'refused', sheetReason: 'locked' });
 	});
 
-	it('a coordinator\'s "Mark away" is hub first too, with who set it', async () => {
+	it('a leader\'s "Mark away" is hub first too, with who set it', async () => {
 		const s = fakeSheet();
 		const f = new FormData();
 		f.set('id', '2026-12-13');

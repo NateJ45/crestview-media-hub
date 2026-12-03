@@ -125,7 +125,7 @@
 	<div class={availability ? undefined : 'head-col by-profile'} style:--head-m="46rem">
 		<PageHeader
 			title="My details"
-			lede="Your profile for the team, and when you can serve. The coordinators plan from your wishes and away days."
+			lede="Your profile for the team, and when you can serve. The leaders plan from your wishes and away days."
 			status={awayCount ? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}` : undefined}
 		>
 			{#snippet tabs()}
@@ -162,7 +162,7 @@
 						tour="away-dates"
 						sem="away"
 						title="Sundays I'm away"
-						help="Mark the days you can't serve. On a day you already have a job, use &quot;I can't make it&quot; so the coordinators find cover."
+						help="Mark the days you can't serve. On a day you already have a job, use &quot;I can't make it&quot; so the leaders find cover."
 						state={awayCount ? `${awayCount} away` : 'None marked'}
 						pad="flush"
 					>
@@ -238,7 +238,7 @@
 					>
 						{#if !data.wishes}
 							<EmptyState title="We couldn't find you on the Roster" icon="user">
-								Ask a coordinator to check your name is there, then come back.
+								Ask a leader to check your name is there, then come back.
 							</EmptyState>
 						{:else}
 							<form
@@ -310,7 +310,7 @@
 											name="notWith"
 											list="rota-names"
 											autocomplete="off"
-											hint="Only the coordinators see this"
+											hint="Only the leaders see this"
 											bind:value={notWith}
 										/>
 									</div>
@@ -412,8 +412,7 @@
 		<div class="stack">
 			<p class="ask-date">{longDate(a.date)}</p>
 			<p class="hint">
-				The coordinators will see you're away and won't put you on. You can change it back here any
-				time.
+				The leaders will see you're away and won't put you on. You can change it back here any time.
 			</p>
 			<form method="POST" action="?/away" class="stack" use:busyEnhance={awayEnhance(a, true)}>
 				<input type="hidden" name="id" value={a.id} />

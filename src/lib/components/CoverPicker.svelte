@@ -40,8 +40,7 @@
 					Has one of them already said yes?
 				</legend>
 				<p class="hint-p">
-					Free that day and trained for {j.role}. You don't have to ask anyone: the coordinators
-					will.
+					Free that day and trained for {j.role}. You don't have to ask anyone: the leaders will.
 				</p>
 				<div class="chips">
 					<ChoiceChip
@@ -69,7 +68,7 @@
 		{#each noCover as j (j.slot)}
 			<p class="hint-p">
 				{#if jobs.length > 1}<Badge tone={j.tone}>{j.role}</Badge>{/if}
-				Nobody else is free and trained for {j.role} that day. The coordinators will find someone.
+				Nobody else is free and trained for {j.role} that day. The leaders will find someone.
 			</p>
 		{/each}
 	</section>

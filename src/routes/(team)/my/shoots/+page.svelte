@@ -149,7 +149,7 @@
 		>
 			{data.tab === 'mine'
 				? 'When you take a spot on a shoot, it shows here until your pictures are up.'
-				: 'When a coordinator posts a shoot, you will see it here and in For you.'}
+				: 'When a leader posts a shoot, you will see it here and in For you.'}
 		</EmptyState>
 	{/if}
 </div>

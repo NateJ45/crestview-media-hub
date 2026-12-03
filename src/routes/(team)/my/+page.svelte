@@ -241,7 +241,7 @@
 	{:else if c.empty && !bare}
 		<Card label="Your next Sunday">
 			<EmptyState title="No Sundays for you just yet" icon="calendar">
-				When the coordinators put you on the rota, it shows here straight away.
+				When the leaders put you on the rota, it shows here straight away.
 				{#snippet action()}
 					<Button variant="secondary" href="/my/this-sunday">See who's on this Sunday</Button>
 				{/snippet}
@@ -345,8 +345,8 @@
 		{/if}
 		<p class="more-link" data-tour="my-more">
 			Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
-			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the coordinator area</a>.{/if}
-			Questions? Ask {s.coordinators || 'the coordinators'}.
+			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the leaders area</a>.{/if}
+			Questions? Ask {s.coordinators || 'the leaders'}.
 		</p>
 	</div>
 {:else}
@@ -385,7 +385,7 @@
 					{:else if !bare}
 						<Card label="Your next Sunday">
 							<EmptyState title="No Sundays for you just yet" icon="calendar">
-								When the coordinators put you on the rota, it shows here straight away.
+								When the leaders put you on the rota, it shows here straight away.
 								{#snippet action()}
 									<Button variant="secondary" href="/my/this-sunday">
 										See who's on this Sunday
@@ -486,8 +486,8 @@
 
 		<p class="more-link" data-tour="my-more">
 			Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
-			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the coordinator area</a>.{/if}
-			Questions? Ask {s.coordinators || 'the coordinators'}.
+			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the leaders area</a>.{/if}
+			Questions? Ask {s.coordinators || 'the leaders'}.
 		</p>
 	</div>
 {/if}

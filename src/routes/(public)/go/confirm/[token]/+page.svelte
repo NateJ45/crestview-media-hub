@@ -50,7 +50,7 @@
 				{:else}
 					<h1>Will you be there on {longDate(c.date)}?</h1>
 					<p class="sub">
-						{undone ? "No problem, that's taken back. " : ''}One tap lets the coordinators know.
+						{undone ? "No problem, that's taken back. " : ''}One tap lets the leaders know.
 					</p>
 				{/if}
 

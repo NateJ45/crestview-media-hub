@@ -24,6 +24,6 @@
 	<NewsList
 		items={data.items}
 		emptyTitle="No worship news yet"
-		emptyText="When the worship leader or a media coordinator posts an update, you will find it here."
+		emptyText="When the worship leader or a media leader posts an update, you will find it here."
 	/>
 </div>

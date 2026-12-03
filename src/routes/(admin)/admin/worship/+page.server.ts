@@ -61,7 +61,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	};
 };
 
-const by = (w: ReturnType<typeof requireCan>) => w.rota || w.user.name || 'Coordinator';
+const by = (w: ReturnType<typeof requireCan>) => w.rota || w.user.name || 'Leader';
 const idOf = (f: FormData) => String(f.get('id') ?? '').slice(0, 64);
 
 export const actions: Actions = {

@@ -334,7 +334,7 @@ describe('mayManageTeamMember', () => {
 		expect(mayManageTeamMember(false, lead('creative'), 'youth', 'member')).toBe(false);
 		expect(mayManageTeamMember(false, lead('creative'), 'worship', 'member')).toBe(false);
 	});
-	it('gives nobody else any power, coordinators included (AV comes from the Sheet)', () => {
+	it('gives nobody else any power, leaders included (AV comes from the Sheet)', () => {
 		expect(mayManageTeamMember(false, [], 'av', 'member')).toBe(false);
 		expect(mayManageTeamMember(false, [], 'creative', 'member')).toBe(false);
 		expect(mayManageTeamMember(false, [], 'youth', 'member')).toBe(false);

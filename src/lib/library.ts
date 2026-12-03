@@ -38,7 +38,7 @@ export const LIBRARY_VISIBILITIES = ['team', 'coordinators'] as const;
 export type LibraryVisibility = (typeof LIBRARY_VISIBILITIES)[number];
 export const LIBRARY_VISIBILITY_WORDS: Record<LibraryVisibility, string> = {
 	team: 'Whole team',
-	coordinators: 'Coordinators only'
+	coordinators: 'Leaders only'
 };
 
 export const LIBRARY_ROOMS = ['Main Sanctuary', 'Middle Sanctuary'] as const;
