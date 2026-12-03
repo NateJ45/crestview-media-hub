@@ -175,3 +175,6 @@ errors" (Workers Invocations, `scriptName` = `crestview-media-hub`, `httpRespons
 - Start every read the moment what it needs is known: chain a dependent read onto its own
   promise (`aP.then((a) => read(a))`) inside one `Promise.all`, never `await a` and then
   start the rest. Check with `D1_SIM_MS` (above).
+- A page load that reads D1 calls its own guard (`requireRole`, `requireCan`) first: SvelteKit
+  runs the layout's guard beside the page load, not before it, so an unguarded load still made
+  every read for a signed-out visit (`/my` made 47 before its redirect; `route-guards.spec.ts`).

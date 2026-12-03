@@ -167,3 +167,18 @@ describe('/wiki/<slug> for a course lesson', () => {
 		expect(await read(volunteer(), 'learn/draft-course/one')).toBe(404);
 	});
 });
+
+// Performance round two: a layout's guard runs beside the page's load, not before it, so a page
+// load that reads D1 guards itself (docs/PERFORMANCE.md).
+describe('page loads guard themselves', () => {
+	it('/my sends a signed-out visit to sign in before any D1 read', async () => {
+		env.DB = memoryD1();
+		const prepare = vi.spyOn(env.DB, 'prepare');
+		const home = await import('../../routes/(team)/my/+page.server.js');
+		const load = home.load as unknown as (e: unknown) => Promise<unknown>;
+		const url = new URL('https://hub.test/my');
+		const err = await load({ locals: nobody(), url, depends() {} }).catch((e: unknown) => e);
+		expect(isRedirect(err)).toBe(true);
+		expect(prepare).not.toHaveBeenCalled();
+	});
+});

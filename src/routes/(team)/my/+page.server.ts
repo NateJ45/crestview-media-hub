@@ -47,6 +47,9 @@ import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, depends, url }) => {
+	// The layout's guard runs beside this load, not before it: without this, a signed-out visit
+	// still started every read below (docs/PERFORMANCE.md).
+	requireRole(locals, 'volunteer', url);
 	depends('rota:data', 'live:data');
 	// "Show this home as of" (src/lib/home/preview.ts): a coordinator's `?at=` moves the clock for
 	// this load only. Read only: the hook refuses every write sent from the page, and nothing

@@ -92,6 +92,22 @@ describe('request timing', () => {
 		).toBe('db;dur=8;desc="4 queries, 2 shared, 12ms summed", total;dur=50');
 	});
 
+	it('counts calls still running when the header is written', () => {
+		const t = {
+			start: 1000,
+			queries: 1,
+			dbMs: 0,
+			dbWait: 0,
+			open: 1,
+			openedAt: performance.now() - 40,
+			shared: 0,
+			reads: new Map(),
+			once: new Map()
+		};
+		const dur = Number(/db;dur=(\d+)/.exec(serverTiming(t, 1050))![1]);
+		expect(dur).toBeGreaterThanOrEqual(40);
+	});
+
 	it('waits once for calls that overlap', async () => {
 		const slow = (ms: number) => new Promise((r) => setTimeout(r, ms));
 		const t = await withTiming(async (t) => {
