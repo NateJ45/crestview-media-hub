@@ -1158,7 +1158,9 @@ and it never goes left of the panel. Pages without a measure keep the text filli
 beside the aside. Guides do the same inside their column, so a guide reads tree left, text
 centred on the screen where there is room, aside right. A block that only makes sense
 beside the page takes `class="pa-beside-only"`; the same action in the page header takes
-`pa-folded-only` (so an action is on screen once, never twice). An aside with nothing left while
+`pa-folded-only` (so an action is on screen once, never twice). When shown, a beside-only
+block is `display: revert` (plain block), so its own grid or flex gap does not apply: space its
+children with margins (This Sunday's `.blk.pa-beside-only`). An aside with nothing left while
 folded drops its landmark. At most three cards in one aside (2026-12-01): actions share one card, and a share link is a button that opens the share `Sheet`, never a raw URL. Cards never shrink to fit (`.in > *` is `flex: 0 0 auto`): when the aside is taller than the window the column scrolls as a whole, so no card clips its own content. Words and numbers come from `src/lib/page-aside.ts` (contents from
 the parsed headings, path needs, checklist ring, lesson progress), tested in `page-aside.spec.ts`.
 Used on: guides (actions, "On this page" once the tree has stopped listing it, "Did this guide
