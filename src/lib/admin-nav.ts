@@ -230,6 +230,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The free videos and courses people are pointed to, in lists you can add to and put in order.'
 	},
 	{
+		href: '/admin/content/terms',
+		cap: 'glossary.edit',
+		icon: 'list',
+		label: 'Glossary terms',
+		title: 'Glossary terms',
+		lede: 'Words that get a dotted underline in guides and lessons. A tap shows what they mean.'
+	},
+	{
 		href: '/admin/content/social',
 		cap: 'social.manage',
 		icon: 'list',
@@ -475,6 +483,7 @@ const GROUPS: GroupDef[] = [
 		also: [
 			'/admin/content/settings',
 			'/admin/content/links',
+			'/admin/content/terms',
 			'/admin/content/social',
 			'/admin/content/social/clips',
 			'/admin/content/order',
