@@ -107,11 +107,13 @@
 				{/each}
 			</ul>
 		{/if}
-		<p class="act">
-			<a class="link" href={block.button.href}>
-				{block.button.label}<Icon name="arrow-right" size={18} />
-			</a>
-		</p>
+		{#if block.button}
+			<p class="act">
+				<a class="link" href={block.button.href}>
+					{block.button.label}<Icon name="arrow-right" size={18} />
+				</a>
+			</p>
+		{/if}
 	</div>
 </section>
 

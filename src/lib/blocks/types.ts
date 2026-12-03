@@ -405,7 +405,8 @@ export type BenchBlock = Base & {
 	wantedText: string;
 	/** The word beside every other job ("Room for more"). */
 	roomText: string;
-	button: Link;
+	/** Optional link under the list (home leaves it out). */
+	button: Link | null;
 };
 
 /** The next Sundays a newcomer could shadow (live, dates and times only). Tiles open TryDialog. */
