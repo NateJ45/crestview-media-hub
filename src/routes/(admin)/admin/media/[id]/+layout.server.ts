@@ -5,19 +5,28 @@
 // this checks 'media.upload' itself.
 import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
-import { isPublicReady, isVideo, listMedia, mediaImage } from '#lib/server/media.js';
+import { todayIso } from '#lib/server/db.js';
+import { inUploadBatch, isPublicReady, isVideo, listMedia, mediaImage } from '#lib/server/media.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'media.upload', url);
 	const items = await listMedia(env.DB);
+	// The upload batch (server/media.ts): what this person added today. Carried as a tag so "Save and
+	// next" can stay inside it when the address says ?batch=today.
+	const me = locals.rota ?? locals.user?.name ?? 'Unknown';
+	const today = todayIso();
 	return {
 		pane: items.map((m) => {
 			const video = isVideo(m);
 			const needs = !m.alt.trim();
 			const ready = isPublicReady(m);
 			return {
-				tags: [needs ? 'needs' : '', ready ? '' : 'private'].filter(Boolean),
+				tags: [
+					needs ? 'needs' : '',
+					ready ? '' : 'private',
+					inUploadBatch(m, me, today) ? 'batch' : ''
+				].filter(Boolean),
 				key: m.id,
 				href: `/admin/media/${m.id}`,
 				title: m.caption.trim() || m.alt.trim() || (video ? 'A video' : 'A picture'),

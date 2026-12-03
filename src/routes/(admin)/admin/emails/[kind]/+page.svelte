@@ -8,7 +8,7 @@
 	import { deserialize, enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Card, Field, FormLayout } from '#lib/components/ui/index.js';
+	import { Card, Field, FormLayout, Menu, StatusChip } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -16,6 +16,7 @@
 	import { SaveSheet, useUnsavedGuard } from '#lib/editor/index.js';
 	import { barActions, docState } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { tokenWord, withToken } from '#lib/email-token-words.js';
 	import { fmtAgo } from '../../format.js';
 	import type { PageProps } from './$types';
 
@@ -71,6 +72,20 @@
 		]
 			.filter(Boolean)
 			.join('. ')
+	);
+	// "Insert" beside the opening and closing: the same fill-in words the server accepts in
+	// every field (checkEmailCopy), added at the end of what is typed.
+	const insertItems = (put: (token: string) => void) =>
+		data.tokens.map((t) => ({ label: tokenWord(t.token), onselect: () => put(t.token) }));
+	const insertIntro = $derived(
+		insertItems((t) => {
+			intro = withToken(intro, t);
+		})
+	);
+	const insertClosing = $derived(
+		insertItems((t) => {
+			closing = withToken(closing, t);
+		})
 	);
 	const menu = $derived(data.revisions.length ? [{ label: 'History', href: '#history' }] : []);
 	let previewEl = $state<HTMLElement>();
@@ -228,6 +243,7 @@
 					placeholder="Optional. A line or two before the live parts."
 					error={fieldError('intro')}
 				/>
+				<div class="ins"><Menu label="Insert" items={insertIntro} align="start" /></div>
 				<Card tone="tint" label="Filled in for each person, always there">
 					<p>
 						<strong><Icon name="info" size={18} /> Filled in for each person, always there</strong>
@@ -249,13 +265,16 @@
 					hint="Leave a blank line to start a new paragraph."
 					error={fieldError('closing')}
 				/>
+				<div class="ins"><Menu label="Insert" items={insertClosing} align="start" /></div>
 				<div>
 					<p><strong>These fill themselves in</strong></p>
-					<ul>
-						{#each data.tokens as t (t.token)}
-							<li><code>{t.token}</code> {t.means}</li>
-						{/each}
-					</ul>
+					<TokenList
+						items={data.tokens.map((t) => ({
+							key: t.token,
+							word: tokenWord(t.token),
+							means: t.means
+						}))}
+					/>
 				</div>
 			</FormLayout>
 
@@ -315,3 +334,10 @@
 		restorable={(r) => r.action !== 'create'}
 	/>
 </ContentEditor>
+
+<style>
+	.ins {
+		display: flex;
+		margin-top: calc(var(--s-2) * -1);
+	}
+</style>

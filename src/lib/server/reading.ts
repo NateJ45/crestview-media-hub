@@ -36,7 +36,9 @@ export async function mayTrack(
 	course: string | null
 ): Promise<boolean> {
 	const page = await db
-		.prepare(`SELECT slug, area FROM wiki_pages WHERE id = ? AND archived_at IS NULL`)
+		.prepare(
+			`SELECT slug, area FROM wiki_pages WHERE id = ? AND archived_at IS NULL AND unpublished = 0`
+		)
 		.bind(pageId)
 		.first<{ slug: string; area: string }>();
 	if (!page) return false;

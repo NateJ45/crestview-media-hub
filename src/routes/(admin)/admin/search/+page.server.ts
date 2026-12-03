@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		listWordGroups(env.DB),
 		unconfirmedReads(env.DB),
 		env.DB.prepare(
-			`SELECT slug, title FROM wiki_pages WHERE archived_at IS NULL AND area <> 'course' ORDER BY title`
+			`SELECT slug, title FROM wiki_pages WHERE archived_at IS NULL AND unpublished = 0 AND area <> 'course' ORDER BY title`
 		).all<{ slug: string; title: string }>()
 	]);
 	return { misses, gaps, words, reads, guides: guides.results };
@@ -56,7 +56,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const slug = field(f, 'guide');
 		const guide = await env.DB.prepare(
-			`SELECT title FROM wiki_pages WHERE slug = ?1 AND archived_at IS NULL`
+			`SELECT title FROM wiki_pages WHERE slug = ?1 AND archived_at IS NULL AND unpublished = 0`
 		)
 			.bind(slug)
 			.first<{ title: string }>();

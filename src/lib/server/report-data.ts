@@ -141,7 +141,9 @@ export async function reportData(db: D1Database, today: string): Promise<ReportD
 			listUsage(db, shiftDay(today, -366)),
 			listHelpful(db, shiftDay(today, -366)),
 			db
-				.prepare(`SELECT id, title, slug FROM wiki_pages WHERE archived_at IS NULL`)
+				.prepare(
+					`SELECT id, title, slug FROM wiki_pages WHERE archived_at IS NULL AND unpublished = 0`
+				)
 				.all<GuideRef>()
 				.then((r) => r.results),
 			requestStats(db, `${shiftDay(today, -90)}T00:00:00.000Z`, new Date().toISOString()),

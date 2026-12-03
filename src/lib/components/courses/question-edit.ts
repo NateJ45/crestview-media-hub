@@ -1,7 +1,12 @@
 // The course editor's own copy of a question, and the conversions to and from the stored
 // shape. Pure, so the "is it dirty?" check compares like with like: a course nobody touched
 // opens clean whether its questions are old (no type, no checked) or new.
-import { MAX_CHOICES, QUESTION_TYPES, type QuestionType } from '#lib/courses.js';
+import {
+	MAX_CHOICES,
+	QUESTION_TYPES,
+	type QuestionReview,
+	type QuestionType
+} from '#lib/courses.js';
 
 export interface EditQuestion {
 	id: string;
@@ -12,6 +17,11 @@ export interface EditQuestion {
 	answer?: number | number[];
 	why: string;
 	checked: boolean;
+	/** Exam questions: the lesson id this one comes from ('' or absent = none). */
+	lesson?: string;
+	/** A reviewer's "Needs a change" note, carried through a save untouched (the server drops it
+	 *  once the question's words change or it is checked). */
+	review?: QuestionReview;
 }
 
 export const TYPE_OPTIONS: { value: QuestionType; label: string }[] = [
@@ -33,7 +43,9 @@ export function toEditQuestion(raw: unknown): EditQuestion {
 		prompt: String(q.prompt ?? ''),
 		choices,
 		why: String(q.why ?? ''),
-		checked: q.checked === true
+		checked: q.checked === true,
+		...(typeof q.lesson === 'string' && q.lesson ? { lesson: q.lesson } : {}),
+		...(q.review && typeof q.review === 'object' ? { review: q.review as QuestionReview } : {})
 	};
 	if (type === 'order') return base;
 	if (type === 'many') {
@@ -56,7 +68,9 @@ export function fromEditQuestion(q: EditQuestion) {
 		choices: q.choices,
 		...(q.type === 'order' ? {} : { answer: q.answer }),
 		why: q.why,
-		checked: q.checked
+		checked: q.checked,
+		...(q.lesson ? { lesson: q.lesson } : {}),
+		...(q.review ? { review: q.review } : {})
 	};
 }
 

@@ -15,6 +15,7 @@ import {
 	type PosterInput,
 	type UploadFile
 } from '#lib/server/media.js';
+import { videoOverWords } from '#lib/media-over.js';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
@@ -43,7 +44,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const video = form.get('video');
 	if (video instanceof File) {
 		if (video.size > MEDIA_LIMITS.videoBytes)
-			return json({ ok: false, message: MEDIA_PROBLEM_WORDS['video-too-big'] }, { status: 413 });
+			return json(
+				{ ok: false, message: videoOverWords(video.size, MEDIA_LIMITS.videoBytes) },
+				{ status: 413 }
+			);
 		const still = form.get('poster');
 		const posterId = text('posterId').trim();
 		const poster: PosterInput =

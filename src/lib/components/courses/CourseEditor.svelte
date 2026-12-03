@@ -137,6 +137,14 @@
 			.map((l) => ({ value: l.guide, label: `${l.guide} (not found)` }))
 	]);
 
+	/** Where an exam question may say it comes from: the lessons, by their permanent ids. */
+	const lessonChoices = $derived(
+		lessons.map((l, i) => ({
+			value: l.id,
+			label: l.guide ? `Lesson ${i + 1}: ${guideTitle(l.guide)}` : `Lesson ${i + 1}`
+		}))
+	);
+
 	function swap<T>(list: T[], i: number, by: -1 | 1) {
 		const j = i + by;
 		if (j < 0 || j >= list.length) return;
@@ -492,6 +500,7 @@
 				max={MAX_QUESTIONS}
 				scope="exam"
 				{newId}
+				lessons={lessonChoices}
 				addLabel="Add a question"
 			/>
 		</Card>

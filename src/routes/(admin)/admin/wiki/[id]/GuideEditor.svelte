@@ -3,7 +3,9 @@
 	// screen: the admin layout drops its sidebar, header and tab bar here. A slim sticky bar
 	// (back, title, save state, Preview, Save, a quiet menu), then the writing column with the
 	// title and summary, Page details in a drawer, and the body editor with its sticky toolbar.
-	// Save asks "What did you change?" in a small sheet (one tap answers or your own words).
+	// Save draft keeps the words for the team to review later (readers keep the published guide);
+	// Publish asks "What did you change?" in a small sheet (one tap answers or your own words)
+	// and makes the words live. A new guide is created as a draft.
 	// Drafts autosave to this browser every 3 seconds; leaving with unsaved changes asks
 	// first; a save that lost a race keeps the person's text. Ctrl or Cmd+S saves.
 	import { onMount, tick, untrack } from 'svelte';
@@ -97,6 +99,12 @@
 	let parentId = $state(start.parentId);
 	let note = $state(start.note);
 	let base = $state(untrack(() => data.page?.updatedAt ?? ''));
+	/** Which action the form posts: Save draft or Publish (the create action is for new guides). */
+	let intent = $state<'save' | 'publish'>('save');
+	let hasDraftNow = $state(untrack(() => !!data.page?.hasDraft));
+	let neverPubNow = $state(untrack(() => !!data.page?.neverPublished));
+	let justPublished = $state(false);
+	let copied = $state(false);
 
 	const fields = (): DraftFields => ({
 		title,
@@ -114,7 +122,9 @@
 
 	/** The guides a person can link to from the editor. */
 	const links = $derived(
-		data.choices.map((c) => ({ id: c.id, title: c.title, href: `/wiki/${c.slug}`, depth: c.depth }))
+		data.choices
+			.filter((c) => c.published)
+			.map((c) => ({ id: c.id, title: c.title, href: `/wiki/${c.slug}`, depth: c.depth }))
 	);
 	const parentSlug = $derived(data.choices.find((c) => c.id === parentId)?.slug ?? '');
 	// The web address follows the title until the person edits it.
@@ -200,8 +210,18 @@
 		return async ({ result, update }) => {
 			submitting = false;
 			if (result.type === 'success') {
-				const d = result.data as { updatedAt?: string } | undefined;
+				const d = result.data as
+					{ updatedAt?: string; published?: boolean; neverPublished?: boolean } | undefined;
 				if (d?.updatedAt) base = d.updatedAt;
+				if (d?.published) {
+					hasDraftNow = false;
+					neverPubNow = false;
+					justPublished = true;
+				} else {
+					hasDraftNow = !d?.neverPublished;
+					neverPubNow = !!d?.neverPublished;
+					justPublished = false;
+				}
 				saved = fields();
 				note = '';
 				savedAt = Date.now();
@@ -242,14 +262,20 @@
 			? { label: 'Not created yet', tone: 'neutral' as const }
 			: data.page!.archivedAt
 				? { label: 'Archived', tone: 'neutral' as const }
-				: { label: 'Live', tone: 'ok' as const }
+				: neverPubNow
+					? { label: 'Draft', tone: 'neutral' as const }
+					: hasDraftNow || dirty
+						? { label: 'Live, with unpublished changes', tone: 'warn' as const }
+						: { label: 'Live', tone: 'ok' as const }
 	);
 	const seen = $derived(
 		isNew
-			? 'Once created, everyone on the team who signs in can read it.'
+			? 'A new guide starts as a draft. The team sees it once you publish it.'
 			: data.page!.archivedAt
 				? 'Nobody on the team sees it while it is archived.'
-				: `Everyone on the team who signs in can read it${areaLabel(area) ? `, under ${areaLabel(area)}` : ''}.`
+				: neverPubNow
+					? 'Nobody on the team can read it until you publish it.'
+					: `Everyone on the team who signs in can read it${areaLabel(area) ? `,under ${areaLabel(area)}` : ''}${hasDraftNow || dirty ? ', as last published. Saved changes wait until you publish' : ''}.`
 	);
 	const stateMore = $derived(
 		ss === 'unsaved' && draftKept ? 'A copy is kept on this computer.' : ''
@@ -259,38 +285,58 @@
 		if (detailErrors) detailsOpen = true;
 	});
 	$effect(() => {
-		if (errors.note) saveOpen = true;
+		if (errors.note) {
+			intent = 'publish';
+			saveOpen = true;
+		}
 	});
 
-	async function askSave() {
+	/** Save draft (or create the guide as a draft): no question asked. */
+	async function saveDraftNow() {
 		menuOpen = false;
-		if (submitting) return;
-		if (isNew) {
-			formEl?.requestSubmit();
-			return;
-		}
-		if (!dirty) return;
+		if (submitting || (!isNew && !dirty)) return;
+		saveOpen = false;
+		intent = 'save';
+		await tick();
+		formEl?.requestSubmit();
+	}
+	/** Publish asks "What did you change?" first. */
+	async function askPublish() {
+		menuOpen = false;
+		if (submitting || isNew) return;
+		intent = 'publish';
 		saveOpen = true;
 		await tick();
 		document.getElementById('g-note')?.focus();
 	}
-	function saveNow() {
+	function publishNow() {
+		intent = 'publish';
 		formEl?.requestSubmit();
+	}
+	const canPublish = $derived(!isNew && (dirty || hasDraftNow || neverPubNow));
+	const guideUrl = $derived(data.page ? `${page.url.origin}/wiki/${data.page.slug}` : '');
+	async function copyLink() {
+		try {
+			await navigator.clipboard.writeText(guideUrl);
+			copied = true;
+			setTimeout(() => (copied = false), 3000);
+		} catch {
+			/* the link is also in the Sharing panel */
+		}
 	}
 
 	function globalKeys(e: KeyboardEvent) {
 		if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
 			e.preventDefault();
-			if (saveOpen && note.trim()) saveNow();
-			else void askSave();
+			if (saveOpen && note.trim()) publishNow();
+			else void saveDraftNow();
 		}
 		if (e.key === 'Escape' && menuOpen) {
 			menuOpen = false;
 			menuWrap?.querySelector<HTMLButtonElement>('.fx-more')?.focus();
 		}
 	}
-	// Enter in a one-line field never sends the form by surprise (it would save without a
-	// note); in the save sheet it does save.
+	// Enter in a one-line field never sends the form by surprise; in the publish sheet it does publish.
 	function formKeys(e: KeyboardEvent) {
 		const t = e.target as HTMLElement;
 		if (e.key === 'Enter' && t.tagName === 'INPUT' && !t.closest('.save-sheet')) e.preventDefault();
@@ -311,6 +357,10 @@
 			: { href: '/admin/wiki', words: 'All guides' }
 	);
 	const pageTitle = $derived(title.trim() || (isNew ? 'New guide' : data.page!.title));
+	// Typing again clears the "Published" line.
+	$effect(() => {
+		if (dirty) justPublished = false;
+	});
 	const details = $derived(detailsLine({ area, jobs, ask }));
 </script>
 
@@ -321,7 +371,7 @@
 <form
 	bind:this={formEl}
 	method="POST"
-	action={isNew ? '?/create' : '?/save'}
+	action={isNew ? '?/create' : `?/${intent}`}
 	use:enhance={submit}
 	class="fx"
 	onkeydown={formKeys}
@@ -362,19 +412,27 @@
 		</button>
 		<button
 			type="button"
-			class="fx-btn fx-save"
+			class="fx-btn fx-draft"
 			data-tour="guide-save"
-			class:quiet={ss === 'saved'}
 			disabled={submitting || (!isNew && !dirty)}
-			data-tip="Save ({shortcut('s', apple)})"
-			onclick={askSave}
+			data-tip="Save draft ({shortcut('s', apple)})"
+			onclick={saveDraftNow}
 		>
-			{#if ss === 'saving'}Saving{:else if isNew}Create<span class="fx-w">
-					the guide
-				</span>{:else if ss === 'saved'}<span class="fx-saved-mark">
-					<Icon name="check" size={20} />Saved
-				</span><span class="fx-save-word">Save</span>{:else}Save{/if}
+			{#if submitting && intent === 'save'}Saving{:else if isNew}Create<span class="fx-w">
+					the draft
+				</span>{:else}Save<span class="fx-w"> draft</span>{/if}
 		</button>
+		{#if !isNew}
+			<button
+				type="button"
+				class="fx-btn fx-save"
+				data-tour="guide-publish"
+				disabled={submitting || !canPublish}
+				onclick={askPublish}
+			>
+				{#if submitting && intent === 'publish'}Publishing{:else}Publish{/if}
+			</button>
+		{/if}
 		<TourSlot part="help" />
 		<div class="fx-menu" bind:this={menuWrap}>
 			<button
@@ -401,9 +459,11 @@
 						<Icon name="bulb" size={20} />How to write a guide
 					</button>
 					{#if !isNew}
-						<a role="menuitem" href="/wiki/{data.page!.slug}">
-							<Icon name="book" size={20} />View as the team sees it
-						</a>
+						{#if !neverPubNow}
+							<a role="menuitem" href="/wiki/{data.page!.slug}">
+								<Icon name="book" size={20} />View as the team sees it
+							</a>
+						{/if}
 						<a role="menuitem" href="/admin/wiki/{data.page!.id}/history">
 							<Icon name="clock" size={20} />History
 						</a>
@@ -441,7 +501,9 @@
 	>
 		{#snippet sharing()}
 			{#if isNew}
-				<p>Create the guide to get a link to share.</p>
+				<p>Create the draft, then publish it, to get a link to share.</p>
+			{:else if neverPubNow}
+				<p>Publish the guide to get a link to share.</p>
 			{:else}
 				<SharePanel url="{page.url.origin}/wiki/{data.page!.slug}" name={title || 'this guide'} />
 			{/if}
@@ -480,6 +542,19 @@
 								<Button type="button" onclick={keepDraft}>Keep them</Button>
 								<Button type="button" variant="secondary" onclick={dropDraft}>
 									Throw them away
+								</Button>
+							</div>
+						</div>
+					{/if}
+					{#if justPublished && !isNew}
+						<div class="banner" role="status">
+							<p>Published. The team now sees this version.</p>
+							<div class="row">
+								<Button type="button" variant="secondary" onclick={copyLink}>
+									{copied ? 'Link copied' : 'Copy link'}
+								</Button>
+								<Button href={`/wiki/${data.page!.slug}`} variant="secondary">
+									Back to the guide
 								</Button>
 							</div>
 						</div>
@@ -626,7 +701,8 @@
 			{submitting}
 			error={errors.note}
 			id="g-note"
-			submitLabel="Save the guide"
+			intro="A few words for the history, so the team can see what is new. Publishing makes the guide live for everyone."
+			submitLabel="Publish the guide"
 			kind="guide"
 		/>
 	{/if}
@@ -636,7 +712,7 @@
 	<p>
 		{isNew
 			? 'Everything you have written on this page will be cleared.'
-			: 'Your words go back to how they were when you opened this page. The saved guide is not touched.'}
+			: 'Your words go back to how they were when you opened this page. Anything already saved or published is not touched.'}
 	</p>
 	{#snippet footer()}
 		<Button type="button" variant="danger" onclick={discard}>Yes, throw them away</Button>
@@ -652,7 +728,7 @@
 		this guide again.
 	</p>
 	{#snippet footer()}
-		<Button type="button" onclick={() => ((guard.confirmLeave = false), void askSave())}>
+		<Button type="button" onclick={() => ((guard.confirmLeave = false), void saveDraftNow())}>
 			Save first
 		</Button>
 		<Button type="button" variant="secondary" onclick={() => (guard.confirmLeave = false)}>
@@ -796,18 +872,7 @@
 		cursor: default;
 		opacity: 0.55;
 	}
-	.fx-save.quiet:disabled {
-		opacity: 1;
-		background: transparent;
-		border-color: var(--ln2);
-		color: var(--ink2);
-	}
-	/* Wide screens: the bar's state already says Saved, so the button stays a quiet "Save". */
-	.fx-saved-mark {
-		display: none;
-		align-items: center;
-		gap: var(--s-2);
-	}
+
 	.fx-more {
 		padding: 0;
 		border-color: transparent;
@@ -873,7 +938,7 @@
 			padding-left: 0;
 		}
 	}
-	/* Phones: the Save button says Saved itself, so the bar keeps to what fits. */
+	/* Phones: the bar keeps to what fits. */
 	@media (max-width: 639.98px) {
 		.fx {
 			--fx-top: 60px;
@@ -894,16 +959,10 @@
 		.fx-save {
 			padding: 0 var(--s-4);
 		}
-		.fx-saved-mark {
-			display: inline-flex;
-		}
-		.fx-save-word {
-			display: none;
-		}
 	}
 	@media (max-width: 479.98px) {
 		.fx-preview .fx-w,
-		.fx-save .fx-w {
+		.fx-draft .fx-w {
 			display: none;
 		}
 		.fx-state.dirty {

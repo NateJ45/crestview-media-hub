@@ -302,3 +302,5 @@ Sources: [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platf
 [Vectorize pricing](https://developers.cloudflare.com/vectorize/platform/pricing/),
 [D1 SQL](https://developers.cloudflare.com/d1/sql-api/sql-statements/),
 [D1 import and export](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
+
+Guides (2026-12-03): a guide that has never been published (`wiki_pages.unpublished = 1`) and any saved draft are not indexed; the guide indexer reads the live columns only.

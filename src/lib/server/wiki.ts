@@ -2,6 +2,15 @@
 // (migrations/0008_wiki.sql). App-owned: the rota sync never touches these tables.
 // Reading needs the team role; every write must re-check the coordinator role in its action
 // before calling in here (this module does not know who is asking, only their display name).
+//
+// Save draft and Publish (migration 0134): the LIVE columns (title, summary, area, jobs,
+// symptoms, ask, body, updated_at, updated_by) are what readers, search and the Academy see.
+// A saved change to a published guide goes to `draft` (JSON) beside them and touches none of
+// them; Publish copies it over and writes the revision. A guide never published has
+// `unpublished = 1`: its first words sit in the live columns but every reader query adds
+// `unpublished = 0`, and saves before its first Publish update those columns directly.
+// The editor's stale token is COALESCE(draft_at, updated_at), exposed as `updatedAt` by
+// getPageById (the editing view); `getPageById(..., { live: true })` is the published view.
 import { buildEntries } from '#lib/wiki/search.js';
 import { imageSize, type ImageSize } from '#lib/editor/image-size.js';
 import { versionStamp } from '#lib/when-words.js';
@@ -99,9 +108,17 @@ interface PageRow {
 	created_at: string;
 	updated_at: string;
 	updated_by: string;
+	unpublished?: number;
+	has_draft?: number;
+	draft?: string | null;
+	draft_at?: string | null;
+	draft_by?: string | null;
 }
 
-const SUMMARY_COLS = `id, slug, parent_id, position, title, summary, area, jobs, symptoms, ask, archived_at, created_at, updated_at, updated_by`;
+const SUMMARY_COLS = `id, slug, parent_id, position, title, summary, area, jobs, symptoms, ask, archived_at, created_at, updated_at, updated_by, unpublished, (draft IS NOT NULL) AS has_draft`;
+const EDIT_COLS = `${SUMMARY_COLS}, body, draft, draft_at, draft_by`;
+/** Every reader query adds this: a never-published guide is not there for them. */
+const PUBLISHED = `unpublished = 0`;
 
 function list(json: string): string[] {
 	try {
@@ -126,10 +143,53 @@ const toSummary = (r: PageRow): WikiPageSummary => ({
 	archivedAt: r.archived_at,
 	createdAt: r.created_at,
 	updatedAt: r.updated_at,
-	updatedBy: r.updated_by
+	updatedBy: r.updated_by,
+	hasDraft: !!r.has_draft,
+	neverPublished: r.unpublished === 1
 });
 
-const toPage = (r: PageRow): WikiPage => ({ ...toSummary(r), body: r.body ?? '' });
+/** The published view: live columns only. */
+const toPage = (r: PageRow): WikiPage => ({
+	...toSummary(r),
+	body: r.body ?? '',
+	liveUpdatedAt: r.updated_at
+});
+
+/** The draft's fields if the row holds a readable one. */
+function readDraft(r: PageRow): WikiPageFields | null {
+	if (!r.draft) return null;
+	try {
+		const d = JSON.parse(r.draft) as Partial<WikiPageFields>;
+		const v = validatePageInput({
+			title: typeof d.title === 'string' ? d.title : '',
+			summary: d.summary,
+			area: d.area,
+			jobs: d.jobs,
+			symptoms: d.symptoms,
+			ask: d.ask,
+			body: d.body
+		});
+		return v.ok ? v.value : null;
+	} catch {
+		return null;
+	}
+}
+
+/** The editing view: the draft's words when there is one, with its stamp as `updatedAt`. */
+function toEditPage(r: PageRow): WikiPage {
+	const live = toPage(r);
+	const d = readDraft(r);
+	if (!d) return live;
+	return {
+		...live,
+		...d,
+		hasDraft: true,
+		updatedAt: r.draft_at ?? r.updated_at,
+		updatedBy: r.draft_by ?? r.updated_by
+	};
+}
+
+const editToken = (r: PageRow) => r.draft_at ?? r.updated_at;
 
 const META_SQL = `json_object('area', area, 'jobs', json(jobs), 'symptoms', json(symptoms), 'ask', ask, 'parentId', parent_id, 'position', position)`;
 
@@ -156,12 +216,18 @@ function nextStamp(now: Date, after?: string): string {
 
 // ---- Reading ----
 
-/** Live pages by default; `{ archived: true }` lists only the archived ones. No bodies. */
+/**
+ * Published, unarchived pages by default (what readers may see); `{ archived: true }` lists only
+ * the archived ones; `{ includeUnpublished: true }` adds the never-published guides, for the
+ * guides tree and editor only. Always the live columns, no bodies.
+ */
 export async function listPages(
 	db: D1Database,
-	opts: { archived?: boolean } = {}
+	opts: { archived?: boolean; includeUnpublished?: boolean } = {}
 ): Promise<WikiPageSummary[]> {
-	const where = opts.archived ? 'archived_at IS NOT NULL' : 'archived_at IS NULL';
+	const where = opts.archived
+		? 'archived_at IS NOT NULL'
+		: `archived_at IS NULL${opts.includeUnpublished ? '' : ` AND ${PUBLISHED}`}`;
 	const { results } = await db
 		.prepare(`SELECT ${SUMMARY_COLS} FROM wiki_pages WHERE ${where} ORDER BY position, title`)
 		.all<PageRow>();
@@ -196,22 +262,35 @@ export async function getPageBySlug(
 		.bind(slug)
 		.first<PageRow>();
 	if (!r || (r.archived_at && !opts.includeArchived)) return null;
+	// Readers get the live copy only; a guide never published is not there.
+	if (r.unpublished === 1) return null;
 	return toPage(r);
 }
 
-/** By id, archived or not (the editor opens archived pages too). */
-export async function getPageById(db: D1Database, id: string): Promise<WikiPage | null> {
+/**
+ * By id, archived, unpublished or not (the editor opens them all). The EDITING view by default:
+ * a saved draft's words and stamp come back as the page's own. `{ live: true }` is the
+ * published copy. Never use this for a reader.
+ */
+export async function getPageById(
+	db: D1Database,
+	id: string,
+	opts: { live?: boolean } = {}
+): Promise<WikiPage | null> {
 	const r = await db
-		.prepare(`SELECT ${SUMMARY_COLS}, body FROM wiki_pages WHERE id = ?`)
+		.prepare(`SELECT ${EDIT_COLS} FROM wiki_pages WHERE id = ?`)
 		.bind(id)
 		.first<PageRow>();
-	return r ? toPage(r) : null;
+	if (!r) return null;
+	return opts.live ? toPage(r) : toEditPage(r);
 }
 
 /** The search entries for every live page (the guides part of /search.json, src/lib/server/search-sources.ts). */
 export async function searchEntriesFor(db: D1Database): Promise<SearchEntry[]> {
 	const { results } = await db
-		.prepare(`SELECT ${SUMMARY_COLS}, body FROM wiki_pages WHERE archived_at IS NULL`)
+		.prepare(
+			`SELECT ${SUMMARY_COLS}, body FROM wiki_pages WHERE archived_at IS NULL AND ${PUBLISHED}`
+		)
 		.all<PageRow>();
 	return buildEntries(results.map(toPage));
 }
@@ -234,11 +313,17 @@ export function slugSegment(title: string): string {
 	);
 }
 
+/**
+ * Make a guide. `draft: true` (what the editor passes) starts it never published: hidden from
+ * readers, search and the Academy until the first publishPage. The default is live, for seeds
+ * and scripts.
+ */
 export async function createPage(
 	db: D1Database,
 	input: WikiCreateInput,
 	by: string,
-	now = new Date()
+	now = new Date(),
+	opts: { draft?: boolean } = {}
 ): Promise<PageResult> {
 	const v = validatePageInput(input);
 	if (!v.ok) return { ok: false, reason: 'invalid', errors: v.errors };
@@ -276,8 +361,8 @@ export async function createPage(
 		await db.batch([
 			db
 				.prepare(
-					`INSERT INTO wiki_pages (id, slug, parent_id, position, title, summary, area, jobs, symptoms, ask, body, created_at, updated_at, updated_by)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+					`INSERT INTO wiki_pages (id, slug, parent_id, position, title, summary, area, jobs, symptoms, ask, body, created_at, updated_at, updated_by, unpublished)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 				)
 				.bind(
 					id,
@@ -293,7 +378,8 @@ export async function createPage(
 					f.body,
 					at,
 					at,
-					name
+					name,
+					opts.draft ? 1 : 0
 				),
 			revisionFromPage(db, id, at, name, 'Created')
 		]);
@@ -313,22 +399,37 @@ interface WriteOpts {
 	now?: Date;
 }
 
-/** Update the content fields if the page still has `base` as its timestamp; add a revision. */
-async function writeContent(
+const CONTENT_JSON = (f: WikiPageFields) =>
+	JSON.stringify({
+		title: f.title,
+		summary: f.summary,
+		area: f.area,
+		jobs: f.jobs,
+		symptoms: f.symptoms,
+		ask: f.ask,
+		body: f.body
+	});
+
+/**
+ * Replace the LIVE copy if the page's edit token still equals `base`, drop any pending draft
+ * and add a revision. `publish` also lifts "never published" (a restore leaves it as it was).
+ */
+async function writeLive(
 	db: D1Database,
 	id: string,
 	f: WikiPageFields,
 	by: string,
 	base: string,
-	opts: WriteOpts
+	opts: WriteOpts & { publish?: boolean }
 ): Promise<PageResult> {
 	const name = who(by);
 	const at = nextStamp(opts.now ?? new Date(), base);
 	const out = await db.batch([
 		db
 			.prepare(
-				`UPDATE wiki_pages SET title = ?, summary = ?, area = ?, jobs = ?, symptoms = ?, ask = ?, body = ?, updated_at = ?, updated_by = ?
-				 WHERE id = ? AND updated_at = ?`
+				`UPDATE wiki_pages SET title = ?, summary = ?, area = ?, jobs = ?, symptoms = ?, ask = ?, body = ?, updated_at = ?, updated_by = ?,
+				 draft = NULL, draft_at = NULL, draft_by = NULL${opts.publish ? ', unpublished = 0' : ''}
+				 WHERE id = ? AND COALESCE(draft_at, updated_at) = ?`
 			)
 			.bind(
 				f.title,
@@ -350,12 +451,71 @@ async function writeContent(
 	return page ? { ok: true, page } : { ok: false, reason: 'not-found' };
 }
 
+async function editRow(db: D1Database, id: string): Promise<PageRow | null> {
+	return db.prepare(`SELECT ${EDIT_COLS} FROM wiki_pages WHERE id = ?`).bind(id).first<PageRow>();
+}
+
 /**
- * Save the editor's content. `baseUpdatedAt` is the page's `updatedAt` when the editor opened:
- * if someone saved since, nothing is written and the reason is 'stale'. The slug, parent and
- * position never change here. Every successful save adds a revision of the new state.
+ * Save the editor's content as a DRAFT. `baseUpdatedAt` is the editing view's `updatedAt` when
+ * the editor opened: if anyone saved or published since, nothing is written and the reason is
+ * 'stale'. A published guide keeps its live copy untouched (the words wait in `draft`); a
+ * guide never published has nothing live yet, so its own columns take the words. No revision
+ * is written: versions are what was published. The slug, parent and position never change here.
  */
-export async function savePage(
+export async function saveDraft(
+	db: D1Database,
+	id: string,
+	input: WikiPageInput,
+	by: string,
+	baseUpdatedAt: string,
+	opts: { now?: Date } = {}
+): Promise<PageResult> {
+	const v = validatePageInput(input);
+	if (!v.ok) return { ok: false, reason: 'invalid', errors: v.errors };
+	const row = await editRow(db, id);
+	if (!row) return { ok: false, reason: 'not-found' };
+	if (editToken(row) !== baseUpdatedAt) return { ok: false, reason: 'stale' };
+	const f = v.value;
+	const name = who(by);
+	const at = nextStamp(opts.now ?? new Date(), baseUpdatedAt);
+	const stmt =
+		row.unpublished === 1
+			? db
+					.prepare(
+						`UPDATE wiki_pages SET title = ?, summary = ?, area = ?, jobs = ?, symptoms = ?, ask = ?, body = ?, updated_at = ?, updated_by = ?
+						 WHERE id = ? AND COALESCE(draft_at, updated_at) = ?`
+					)
+					.bind(
+						f.title,
+						f.summary,
+						f.area,
+						JSON.stringify(f.jobs),
+						JSON.stringify(f.symptoms),
+						f.ask,
+						f.body,
+						at,
+						name,
+						id,
+						baseUpdatedAt
+					)
+			: db
+					.prepare(
+						`UPDATE wiki_pages SET draft = ?, draft_at = ?, draft_by = ?
+						 WHERE id = ? AND COALESCE(draft_at, updated_at) = ?`
+					)
+					.bind(CONTENT_JSON(f), at, name, id, baseUpdatedAt);
+	const out = await db.batch([stmt]);
+	if (!out[0]?.meta?.changes) return { ok: false, reason: 'stale' };
+	const page = await getPageById(db, id);
+	return page ? { ok: true, page } : { ok: false, reason: 'not-found' };
+}
+
+/**
+ * Publish: the editor's content replaces the live copy, any pending draft goes, the guide is
+ * published if it never was, and a revision of the new live state is written with the note
+ * ("What did you change?"). Stale like saveDraft.
+ */
+export async function publishPage(
 	db: D1Database,
 	id: string,
 	input: WikiPageInput,
@@ -368,7 +528,7 @@ export async function savePage(
 	const current = await getPageById(db, id);
 	if (!current) return { ok: false, reason: 'not-found' };
 	if (current.updatedAt !== baseUpdatedAt) return { ok: false, reason: 'stale' };
-	return writeContent(db, id, v.value, by, baseUpdatedAt, opts);
+	return writeLive(db, id, v.value, by, baseUpdatedAt, { ...opts, publish: true });
 }
 
 // ---- Tree moves, archive ----
@@ -578,8 +738,10 @@ export async function getRevision(
 }
 
 /**
- * Copy an old revision's words onto the page (title, summary, body, area, jobs, symptoms,
- * ask; not where it sits in the tree) and add a new revision "Restored from <date>".
+ * Copy an old revision's words onto the LIVE page (title, summary, body, area, jobs, symptoms,
+ * ask; not where it sits in the tree) and add a new revision "Brought back ...". Like a
+ * publish it goes live at once (revisions are published versions) and drops any pending
+ * draft; a guide that was never published stays unpublished.
  */
 export async function restoreRevision(
 	db: D1Database,
@@ -599,7 +761,7 @@ export async function restoreRevision(
 		symptoms: rev.meta.symptoms,
 		ask: rev.meta.ask
 	};
-	return writeContent(db, pageId, fields, by, page.updatedAt, {
+	return writeLive(db, pageId, fields, by, page.updatedAt, {
 		note: `Brought back the version from ${versionStamp(rev.editedAt, now)}`,
 		now
 	});

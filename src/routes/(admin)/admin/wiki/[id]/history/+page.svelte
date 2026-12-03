@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A guide's saved versions, newest first, on the editor template. Opening a row shows that
 	// version as the team would read it and a line diff against the current words; "Restore
-	// this version" makes it current again by adding a new version (the old ones stay).
+	// this version" makes it current again, live at once, by adding a new version (the old ones stay).
 	import { enhance } from '$app/forms';
 	import { Button, Card, DataTable, Sheet } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
@@ -136,6 +136,14 @@
 				Nothing is lost. The words it has now stay in this list as a version, so you can go back
 				again.
 			</p>
+			{#if data.page.hasDraft}
+				<p>
+					This replaces the changes you saved but have not published, and the restored words go live
+					at once.
+				</p>
+			{:else if !data.page.neverPublished}
+				<p>The restored words go live at once.</p>
+			{/if}
 		</form>
 	{/if}
 	{#snippet footer()}

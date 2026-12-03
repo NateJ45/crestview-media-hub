@@ -153,3 +153,23 @@ export function pruneDrafts(store: DraftStore, pageId: string, keepKey = ''): vo
  * "Changes not saved yet" straight after the save.
  */
 export const editorKey = (page: { id: string } | null | undefined): string => page?.id ?? 'new';
+
+/**
+ * The ids of guides that have a draft in this browser (any base version), for the guides tree's
+ * "Unsaved draft on this device" chip. A new guide not created yet ('new') is not a row.
+ */
+export function pageIdsWithDrafts(store: DraftStore): Set<string> {
+	const out = new Set<string>();
+	try {
+		for (let i = 0; i < store.length; i++) {
+			const k = store.key(i);
+			if (!k || !k.startsWith(PREFIX)) continue;
+			// `wiki-draft:<id>:<ISO stamp>`: ids have no colon, the stamp does.
+			const id = k.slice(PREFIX.length).split(':')[0];
+			if (id && id !== 'new' && parseDraft(store.getItem(k))) out.add(id);
+		}
+	} catch {
+		/* a blocked store just means no chips */
+	}
+	return out;
+}

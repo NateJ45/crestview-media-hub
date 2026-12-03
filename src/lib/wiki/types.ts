@@ -68,10 +68,16 @@ export interface WikiPageSummary {
 	createdAt: string;
 	updatedAt: string;
 	updatedBy: string;
+	/** Saved changes waiting to be published (guides editor and tree only; readers never see them). */
+	hasDraft?: boolean;
+	/** Never published: hidden from every reader until the first Publish. */
+	neverPublished?: boolean;
 }
 
 export interface WikiPage extends WikiPageSummary {
 	body: string;
+	/** When the live copy was last published (the editor's `updatedAt` is its draft's stamp). */
+	liveUpdatedAt?: string;
 }
 
 export interface WikiTreeNode extends WikiPageSummary {

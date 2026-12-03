@@ -7,7 +7,8 @@
 	import { invalidateAll } from '$app/navigation';
 	import { Button, Sheet } from '#lib/components/ui/index.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
-	import { pictureForm } from '#lib/media-upload.js';
+	import { pictureForm, VIDEO_BYTES } from '#lib/media-upload.js';
+	import { videoOverWords } from '#lib/media-over.js';
 	import {
 		makeQueue,
 		queueBusy,
@@ -34,7 +35,12 @@
 	function add(list: FileList | File[] | null) {
 		const picked = Array.from(list ?? []);
 		if (!picked.length) return;
-		const lines = makeQueue(picked, nextKey);
+		// A video over the limit says how far over ("Too big: 4.3 MB over the 20 MB limit").
+		const lines = makeQueue(picked, nextKey).map((l, i) =>
+			l.state === 'failed' && picked[i].type === 'video/mp4' && picked[i].size > VIDEO_BYTES
+				? { ...l, message: videoOverWords(picked[i].size, VIDEO_BYTES, true) }
+				: l
+		);
 		lines.forEach((l, i) => {
 			if (l.state === 'waiting') files.set(l.key, picked[i]);
 		});

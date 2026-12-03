@@ -4,6 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
 import { CONTENT_GROUPS, contentFor } from '#lib/content-registry.js';
+import { rowState } from '#lib/content-list.js';
 import { loadContentStatus } from '#lib/server/content-status.js';
 import type { PageServerLoad } from './$types';
 
@@ -24,7 +25,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				href: i.href,
 				by: status[i.id]?.by ?? null,
 				at: status[i.id]?.at ?? null,
-				unpublished: status[i.id]?.unpublished ?? false
+				unpublished: status[i.id]?.unpublished ?? false,
+				// The editors' own state word, and a plan on the public pages.
+				rowState: rowState(status[i.id]?.state ?? null, status[i.id]?.scheduled ?? false)
 			}))
 	})).filter((g) => g.rows.length > 0);
 	return { groups, total: items.length };

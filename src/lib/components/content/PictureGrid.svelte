@@ -4,6 +4,12 @@
 	// toolbar as the other lists (ContentList `grid`). A video tile shows its poster and plays
 	// a silent preview on hover or focus, with a play button for touch (VideoPreview); its link
 	// is stretched over the tile so the button can sit beside it, not inside it.
+	//
+	// `selectable` (docs/DESIGN.md "Bulk selection", same shape as DataTable): each tile gets a
+	// tick box beside its link. From 720px the box shows on tile hover and on focus (and stays
+	// while ticked); on a phone it shows only in select mode (`selecting`, started by the page's
+	// "Select" button), where a tap on a tile ticks it instead of opening it. Space ticks a focused
+	// tile (Shift for a range); nothing needs a drag. The page owns the bar (`BulkBar`).
 	import type { Snippet } from 'svelte';
 	import VideoPreview from './VideoPreview.svelte';
 
@@ -20,20 +26,98 @@
 	let {
 		items,
 		chip,
-		facts
+		facts,
+		selectable = false,
+		selected = $bindable([]),
+		selecting = $bindable(false)
 	}: {
 		items: Item[];
 		/** The release chip, drawn under the description. */
 		chip?: Snippet<[Item]>;
 		/** Plain lines at the foot of the tile. */
 		facts?: Snippet<[Item]>;
+		/** Tick boxes on the tiles (`bind:selected`, tile ids). */
+		selectable?: boolean;
+		selected?: string[];
+		/** A phone's select mode: boxes show and a tap ticks (the page's "Select" button sets it). */
+		selecting?: boolean;
 	} = $props();
+
+	let phone = $state(false);
+	let anchor: string | null = null;
+	let hadSel = false;
+	const sel = $derived(new Set(selected));
+	$effect(() => {
+		const mq = matchMedia('(max-width: 719.98px)');
+		const sync = () => (phone = mq.matches);
+		sync();
+		mq.addEventListener('change', sync);
+		return () => mq.removeEventListener('change', sync);
+	});
+	// Select mode ends when the selection empties after having had something (BulkBar's "Done").
+	$effect(() => {
+		const n = selected.length;
+		if (hadSel && n === 0) selecting = false;
+		hadSel = n > 0;
+	});
+
+	function tick(id: string, shift: boolean) {
+		const on = !sel.has(id);
+		let ids = [id];
+		const keys = items.map((i) => i.id);
+		if (shift && anchor !== null && keys.includes(anchor)) {
+			const a = keys.indexOf(anchor);
+			const b = keys.indexOf(id);
+			ids = keys.slice(Math.min(a, b), Math.max(a, b) + 1);
+		}
+		const next = new Set(selected);
+		for (const k of ids) {
+			if (on) next.add(k);
+			else next.delete(k);
+		}
+		selected = [...next];
+		anchor = id;
+	}
+	/** On a phone in select mode a tap on a tile ticks it instead of opening it. */
+	function press(e: MouseEvent, id: string) {
+		if (selectable && phone && selecting) {
+			e.preventDefault();
+			tick(id, false);
+		}
+	}
+	function key(e: KeyboardEvent, id: string) {
+		if (!selectable || e.key !== ' ') return;
+		const t = e.target as HTMLElement;
+		if (!(t.classList.contains('tile') || t.classList.contains('stretch'))) return;
+		e.preventDefault();
+		tick(id, e.shiftKey);
+	}
 </script>
 
-<ul class="grid" data-tour="picture-grid">
+{#snippet box(m: Item)}
+	{#if selectable}
+		<label class="pick">
+			<input
+				type="checkbox"
+				class="selbox"
+				aria-label="Select {m.image.alt}"
+				checked={sel.has(m.id)}
+				onchange={(e) => {
+					e.stopPropagation();
+					tick(m.id, false);
+				}}
+			/>
+		</label>
+	{/if}
+{/snippet}
+
+<ul class="grid" class:selecting data-tour="picture-grid">
 	{#each items as m (m.id)}
 		{#if m.video}
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions (keys and hover bubble from the tile link inside) -->
 			<li
+				class:picked={sel.has(m.id)}
+				onkeydown={(e) => key(e, m.id)}
 				onpointerenter={() => (hot = m.id)}
 				onpointerleave={() => hot === m.id && (hot = null)}
 				onfocusin={() => (hot = m.id)}
@@ -46,16 +130,18 @@
 						label={m.image.alt}
 						active={hot === m.id}
 					/>
-					<a class="words stretch" href={m.href}>
+					<a class="words stretch" href={m.href} onclick={(e) => press(e, m.id)}>
 						<span class="alt">{m.image.alt}</span>
 						{#if chip}<span class="chip">{@render chip(m)}</span>{/if}
 						{#if facts}<span class="facts">{@render facts(m)}</span>{/if}
 					</a>
 				</div>
+				{@render box(m)}
 			</li>
 		{:else}
-			<li>
-				<a class="tile" href={m.href}>
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions (keys and hover bubble from the tile link inside) -->
+			<li class:picked={sel.has(m.id)} onkeydown={(e) => key(e, m.id)}>
+				<a class="tile" href={m.href} onclick={(e) => press(e, m.id)}>
 					<img
 						src={m.image.src}
 						alt=""
@@ -70,6 +156,7 @@
 						{#if facts}<span class="facts">{@render facts(m)}</span>{/if}
 					</span>
 				</a>
+				{@render box(m)}
 			</li>
 		{/if}
 	{/each}
@@ -83,6 +170,9 @@
 		display: grid;
 		gap: var(--gutter);
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+	}
+	li {
+		position: relative;
 	}
 	.tile {
 		display: grid;
@@ -114,6 +204,61 @@
 	}
 	.vt {
 		position: relative;
+	}
+	/* Ticked: tinted and ringed, so the state is not colour alone (the box is ticked too). */
+	li.picked .tile {
+		border-color: var(--acc);
+		background: var(--accbg);
+		box-shadow: var(--ring-acc);
+	}
+	.pick {
+		position: absolute;
+		top: var(--s-2);
+		left: var(--s-2);
+		z-index: 2;
+		display: none;
+		place-items: center;
+		min-width: var(--btn-h);
+		min-height: var(--btn-h);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		box-shadow: var(--e-1);
+		cursor: pointer;
+	}
+	.selbox {
+		inline-size: var(--s-5);
+		block-size: var(--s-5);
+		margin: 0;
+		accent-color: var(--acc);
+		cursor: pointer;
+	}
+	.selbox:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	/* Phone: boxes only in select mode. */
+	.selecting .pick {
+		display: grid;
+	}
+	/* From 720px: on hover and on focus anywhere in the tile, and while ticked. */
+	@media (min-width: 720px) {
+		.pick {
+			display: grid;
+			opacity: 0;
+			transition: opacity var(--dur-1) var(--ease-out);
+		}
+		li:hover .pick,
+		li:focus-within .pick,
+		li.picked .pick,
+		.selecting .pick {
+			opacity: 1;
+		}
+	}
+	@media (pointer: coarse) {
+		.pick {
+			min-width: var(--tap);
+			min-height: var(--tap);
+		}
 	}
 	.stretch {
 		color: inherit;
@@ -158,7 +303,8 @@
 	@media (prefers-reduced-motion: reduce) {
 		.tile,
 		.tile:hover,
-		.tile:active {
+		.tile:active,
+		.pick {
 			transition: none;
 			transform: none;
 		}

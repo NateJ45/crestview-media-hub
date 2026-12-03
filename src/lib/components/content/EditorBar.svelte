@@ -6,6 +6,11 @@
 	// aria-disabled (still focusable, click does nothing) and ONE visible line under the bar says
 	// why, which the button also reads aloud. Archived: the Publish slot becomes the way back.
 	// State words and what each button can do come from `docState` and `barActions`.
+	// `publishMenu` (additive, only the public page editor passes it) makes Publish one split
+	// control: the main part publishes now, the chevron menu offers "On a day..." which hands off
+	// to the screen's own Publish later card. While a plan exists (`planned`) the main part says
+	// "Publish now instead of <day>" and the badge says "Scheduled". Built here from the kit's
+	// Button and Menu: the kit has no split button.
 	import { Badge, Button, Menu } from '#lib/components/ui/index.js';
 	import type { BarActions, DocState } from '#lib/editor/doc-state.js';
 
@@ -22,7 +27,8 @@
 		saveLabel = 'Save draft',
 		archived,
 		menu = [],
-		busy = false
+		busy = false,
+		publishMenu
 	}: {
 		/** From `docState()`: the badge word and tone. */
 		state: DocState;
@@ -42,12 +48,27 @@
 		menu?: Item[];
 		/** A save or publish is running: both buttons show a spinner and wait. */
 		busy?: boolean;
+		/** Splits Publish: "On a day..." runs `onSchedule`; `planned` is the short day of a plan. */
+		publishMenu?: { onSchedule: () => void; planned?: string };
 	} = $props();
 
 	const uid = $props.id();
 	const reasonId = `${uid}-why`;
 
 	const showArchived = $derived(state.key === 'archived' && !!archived);
+
+	// A plan only changes the words while the state is not archived or holding unsaved words.
+	const planned = $derived(
+		publishMenu?.planned && state.key !== 'archived' && state.key !== 'unsaved'
+			? publishMenu.planned
+			: ''
+	);
+	const badge = $derived(
+		planned
+			? { label: 'Scheduled', tone: 'info' as const }
+			: { label: state.label, tone: state.tone }
+	);
+	const mainLabel = $derived(planned ? `Publish now instead of ${planned}` : publishLabel);
 
 	// The one visible reason: Publish first (what people came to do), then Save, then Preview.
 	const slots = $derived([
@@ -73,10 +94,21 @@
 	}
 </script>
 
+{#snippet publishButton()}
+	<Button
+		busy={busy && actions.publish.enabled}
+		aria-disabled={actions.publish.enabled ? undefined : 'true'}
+		aria-describedby={describe('publish', actions.publish.enabled)}
+		onclick={guard(actions.publish.enabled, onPublish)}
+	>
+		{mainLabel}
+	</Button>
+{/snippet}
+
 <div class="bar" data-tour="editor-bar" data-state={state.key}>
 	<div class="row">
 		<div class="left">
-			<Badge tone={state.tone}>{state.label}</Badge>
+			<Badge tone={badge.tone}>{badge.label}</Badge>
 			{#if saved}<span class="saved" title={saved}>{saved}</span>{/if}
 		</div>
 		{#if menu.length}<div class="more"><Menu items={menu} label="More" /></div>{/if}
@@ -110,14 +142,18 @@
 				{#if showArchived && archived}
 					<Button {busy} onclick={guard(true, archived.onclick)}>{archived.label}</Button>
 				{:else}
-					<Button
-						busy={busy && actions.publish.enabled}
-						aria-disabled={actions.publish.enabled ? undefined : 'true'}
-						aria-describedby={describe('publish', actions.publish.enabled)}
-						onclick={guard(actions.publish.enabled, onPublish)}
-					>
-						{publishLabel}
-					</Button>
+					{#if publishMenu}
+						<span class="split">
+							{@render publishButton()}
+							<Menu
+								icon="chevron"
+								label="More ways to publish"
+								items={[{ label: 'On a day...', onselect: publishMenu.onSchedule }]}
+							/>
+						</span>
+					{:else}
+						{@render publishButton()}
+					{/if}
 				{/if}
 			</span>
 		</div>
@@ -128,7 +164,7 @@
 			<span class="visually-hidden" id="{uid}-{s.id}-why">{s.act.reason}</span>
 		{/if}
 	{/each}
-	<p class="visually-hidden" aria-live="polite">{state.label}</p>
+	<p class="visually-hidden" aria-live="polite">{badge.label}</p>
 </div>
 
 <style>
@@ -200,6 +236,12 @@
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
+	.split {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-width: 0;
+	}
 	/* One line of why, always the same height, so the page below never jumps. */
 	.why {
 		margin: 0;
@@ -226,6 +268,10 @@
 		}
 		.slot {
 			display: flex;
+			min-width: 0;
+		}
+		.split {
+			flex: 1 1 auto;
 			min-width: 0;
 		}
 		.slot :global(.btn) {

@@ -8,6 +8,7 @@
 	import { rise } from '#lib/motion.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { pictureForm, VIDEO_BYTES } from '#lib/media-upload.js';
+	import { videoOverWords } from '#lib/media-over.js';
 
 	let {
 		onDone,
@@ -18,7 +19,6 @@
 		posterChoices?: { id: string; alt: string; src: string }[];
 	} = $props();
 
-	const TOO_LONG = 'That video is over 20 MB. Trim it or export it smaller, then try again.';
 	let file = $state<File | null>(null);
 	let preview = $state('');
 	let alt = $state('');
@@ -50,7 +50,8 @@
 		preview = f ? URL.createObjectURL(f) : '';
 		if (f && f.type.startsWith('video/') && f.type !== 'video/mp4')
 			problem = 'Use an MP4 video (H.264).';
-		else if (f?.type === 'video/mp4' && f.size > VIDEO_BYTES) problem = TOO_LONG;
+		else if (f?.type === 'video/mp4' && f.size > VIDEO_BYTES)
+			problem = videoOverWords(f.size, VIDEO_BYTES);
 	}
 
 	/** A JPEG of the frame on show in the preview (about a second in when it has not moved). */
@@ -86,7 +87,8 @@
 	async function send(e: SubmitEvent) {
 		e.preventDefault();
 		if (!file) return (problem = 'Pick a picture or video first.');
-		if (isVideo && file.size > VIDEO_BYTES) return (problem = TOO_LONG);
+		if (isVideo && file.size > VIDEO_BYTES)
+			return (problem = videoOverWords(file.size, VIDEO_BYTES));
 		if (!alt.trim()) return (problem = 'Describe it for people who cannot see it.');
 		if (release && !releaseBy.trim()) return (problem = 'Say who approved the photo release.');
 		busy = true;

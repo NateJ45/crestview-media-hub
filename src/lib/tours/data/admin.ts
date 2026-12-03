@@ -16,7 +16,13 @@ const VERSIONS: Record<string, number> = {
 	'admin-schedule': 2,
 	'admin-draft': 2,
 	'admin-roster': 2,
-	'admin-roles': 2
+	'admin-roles': 2,
+	'admin-courses': 2,
+	'admin-guides': 2,
+	'admin-pages': 2,
+	'admin-media': 2,
+	'admin-emails': 2,
+	'guide-editor': 2
 };
 
 function tour(
@@ -453,7 +459,8 @@ export const adminTours: Tour[] = [
 			at('editor-body', 'Write here', 'What you see is close to what the team reads.', 'top'),
 			at('guide-state', 'Saved or not', 'This tells you if your changes are safe yet.'),
 			at('guide-preview', 'Preview', 'See the page as it will look.'),
-			at('guide-save', 'Save', 'Keeps your changes. Older versions are kept too.'),
+			at('guide-save', 'Save draft', 'Keeps your changes without showing them to the team yet.'),
+			at('guide-publish', 'Publish', 'Puts your changes live. Older versions are kept too.'),
 			at(
 				'guide-more',
 				'History and archive',

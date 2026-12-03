@@ -3,10 +3,11 @@
 	// worded "More" menu for view, move, add under and archive. Move and archive open a sheet
 	// that says what will happen first. Archived guides can be brought back.
 	import { onMount } from 'svelte';
+	import { pageIdsWithDrafts } from '#lib/wiki/drafts.js';
 	import { enhance } from '$app/forms';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Button, EmptyState, Field, Menu, Sheet } from '#lib/components/ui/index.js';
+	import { Button, EmptyState, Field, Menu, Sheet, StatusChip } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -31,6 +32,8 @@
 		depth: number;
 		area: string;
 		edited: string;
+		/** Never published, or published with saved changes waiting. */
+		draft?: 'never' | 'changes';
 		flat?: FlatRow;
 	};
 
@@ -52,6 +55,7 @@
 					depth: r.depth,
 					area: r.page.area ?? '',
 					edited: `${inSentence(fmtAgo(r.page.updatedAt))} by ${r.page.updatedBy}`,
+					draft: r.page.neverPublished ? 'never' : r.page.hasDraft ? 'changes' : undefined,
 					flat: r
 				}))
 	);
@@ -103,7 +107,14 @@
 
 	// The editor's menu links here with ?move=<id> or ?archive=<id>: open that sheet, then
 	// tidy the address so a reload does not open it again.
+	// Guides with words kept in this browser (the editor's autosave) and not saved yet.
+	let onDevice = $state<Set<string>>(new Set());
 	onMount(() => {
+		try {
+			onDevice = pageIdsWithDrafts(window.localStorage);
+		} catch {
+			/* no store, no chips */
+		}
 		const q = page.url.searchParams;
 		const id = q.get('move') ?? q.get('archive');
 		const row = id ? data.rows.find((r) => r.page.id === id) : undefined;
@@ -166,7 +177,16 @@
 		{#if result?.message}<Notice bad={!result.ok}>{result.message}</Notice>{/if}
 	{/snippet}
 	{#snippet cell(r)}
-		<span style:padding-inline-start="calc({r.depth} * 24px)">{r.title}</span>
+		<span class="g-row" style:padding-inline-start="calc({r.depth} * 24px)">
+			<span>{r.title}</span>
+			{#if r.draft === 'never'}<StatusChip
+					state="state-draft"
+				/>{:else if r.draft === 'changes'}<StatusChip state="state-unpublished" />{/if}
+			{#if onDevice.has(r.id)}<StatusChip
+					label="Unsaved draft on this device"
+					tone="neutral"
+				/>{/if}
+		</span>
 	{/snippet}
 	{#snippet actions(r)}
 		{#if r.flat}
@@ -266,3 +286,12 @@
 		<Button type="button" variant="secondary" onclick={() => (archiveOpen = false)}>Keep it</Button>
 	{/snippet}
 </Sheet>
+
+<style>
+	.g-row {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+	}
+</style>

@@ -3,11 +3,18 @@
 	// questions are grouped by lesson check and final exam, with the right answer laid out so
 	// it can be read at a glance. "Mark checked" works one question at a time or a whole course.
 	import { enhance } from '$app/forms';
-	import { Button, Card, EmptyState } from '#lib/components/ui/index.js';
+	import { Button, Card, EmptyState, Field, StatusChip } from '#lib/components/ui/index.js';
 	type Data = import('../../../routes/(admin)/admin/courses/review/$types.js').PageData;
 	type Form = import('../../../routes/(admin)/admin/courses/review/$types.js').ActionData;
 	let { data, form }: { data: Data; form?: Form } = $props();
 	let busy = $state('');
+	/** The question whose "Needs a change" note box is open, and what is typed in it. */
+	let noting = $state('');
+	let noteText = $state('');
+	const openNote = (id: string, current: string) => {
+		noting = id;
+		noteText = current;
+	};
 
 	const kind = (t: string) =>
 		t === 'many' ? 'Choose all that apply' : t === 'order' ? 'Put in order' : 'Pick one';
@@ -61,9 +68,15 @@
 					<h3 class="group">{g.label}</h3>
 					<ol class="qs">
 						{#each g.questions as q, i (q.id)}
-							<li class="q">
+							<li class="q" id={`q-${q.id}`}>
 								<div class="body">
 									<p class="kind">{kind(q.type)}</p>
+									{#if q.sent}
+										<p class="sent">
+											<StatusChip label="Needs a change" tone="neutral" icon="edit" />
+											Sent to the author{q.sent.by ? ` by ${q.sent.by}` : ''}: {q.sent.note}
+										</p>
+									{/if}
 									<p class="prompt">{q.prompt}</p>
 									<ul class="lines">
 										{#each q.lines as l, n (n)}
@@ -79,25 +92,75 @@
 									</ul>
 									{#if q.why}<p class="why">Why: {q.why}</p>{/if}
 								</div>
-								<form
-									method="POST"
-									action="?/check"
-									use:enhance={() => {
-										busy = q.id;
-										return async ({ update }) => {
-											await update();
-											busy = '';
-										};
-									}}
-								>
-									<input type="hidden" name="slug" value={c.slug} />
-									<input type="hidden" name="id" value={q.id} />
-									<Button type="submit" icon="check" disabled={busy !== ''}>
-										Mark checked<span class="visually-hidden">
+								<div class="acts">
+									<form
+										method="POST"
+										action="?/check"
+										use:enhance={() => {
+											busy = q.id;
+											return async ({ update }) => {
+												await update();
+												busy = '';
+											};
+										}}
+									>
+										<input type="hidden" name="slug" value={c.slug} />
+										<input type="hidden" name="id" value={q.id} />
+										<Button type="submit" icon="check" disabled={busy !== ''}>
+											Mark checked<span class="visually-hidden">
+												({g.label}, question {i + 1}: {q.prompt})
+											</span>
+										</Button>
+									</form>
+									<Button
+										type="button"
+										variant="secondary"
+										icon="edit"
+										aria-expanded={noting === q.id}
+										onclick={() =>
+											noting === q.id ? (noting = '') : openNote(q.id, q.sent?.note ?? '')}
+									>
+										Needs a change<span class="visually-hidden">
 											({g.label}, question {i + 1}: {q.prompt})
 										</span>
 									</Button>
-								</form>
+								</div>
+								{#if noting === q.id}
+									<form
+										class="note-form"
+										method="POST"
+										action="?/change"
+										use:enhance={() => {
+											busy = q.id;
+											return async ({ update, result }) => {
+												await update();
+												busy = '';
+												if (result.type === 'success') noting = '';
+											};
+										}}
+									>
+										<input type="hidden" name="slug" value={c.slug} />
+										<input type="hidden" name="id" value={q.id} />
+										<Field
+											type="textarea"
+											rows={3}
+											id={`note-${q.id}`}
+											name="note"
+											label="What should change?"
+											bind:value={noteText}
+											maxlength={300}
+											hint="Only the people who edit courses see this, in the course editor. The question stays waiting for a check."
+										/>
+										<div class="note-acts">
+											<Button type="button" variant="secondary" onclick={() => (noting = '')}>
+												Cancel
+											</Button>
+											<Button type="submit" disabled={busy !== '' || !noteText.trim()}>
+												Send to the author
+											</Button>
+										</div>
+									</form>
+								{/if}
 							</li>
 						{/each}
 					</ol>
@@ -135,6 +198,34 @@
 		padding: var(--s-4);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
+	}
+	.q {
+		scroll-margin-top: calc(var(--sticky-top) + var(--s-4));
+	}
+	.q:target {
+		border-color: var(--acc);
+	}
+	.acts {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.sent {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		align-items: center;
+		color: var(--ink2);
+	}
+	.note-form {
+		grid-column: 1 / -1;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.note-acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		justify-content: flex-end;
 	}
 	.body > p {
 		margin: 0;

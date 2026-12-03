@@ -6,6 +6,7 @@
 	// action; Archive and History are in More. Archive, never delete.
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { toast } from '#lib/toast.svelte.js';
 	import { Badge, Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
@@ -53,11 +54,16 @@
 	// Save keeps the page's own "Saved" note; archive, bring back and restore confirm with a toast.
 	// "Save and next": the next picture after this one still waiting for its details (from the
 	// list pane's rows), so a bulk upload is one press per picture. Only after a good save.
+	// With ?batch=today it stays inside what this person added today, and keeps the address.
+	const batch = $derived(page.url.searchParams.get('batch') === 'today');
 	const nextNeed = $derived.by(() => {
-		const rows = data.pane ?? [];
+		const rows = (data.pane ?? []).filter(
+			(r) => !batch || r.tags?.includes('batch') || r.key === m.id
+		);
 		const at = rows.findIndex((r) => r.key === m.id);
 		const after = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))];
-		return after.find((r) => r.key !== m.id && r.badge?.label === 'Needs details') ?? null;
+		const hit = after.find((r) => r.key !== m.id && r.badge?.label === 'Needs details');
+		return hit ? { ...hit, href: batch ? `${hit.href}?batch=today` : hit.href } : null;
 	});
 	const save = ({ submitter }: { submitter: HTMLElement | null }) => {
 		busy = true;
@@ -142,6 +148,12 @@
 	{primary}
 	{menu}
 >
+	{#if batch}
+		<Notice>
+			Showing what you added today.
+			<a href="/admin/media">Back to everything</a>
+		</Notice>
+	{/if}
 	{#if form?.problem}<Notice bad>{form.problem}</Notice>{/if}
 	{#if form?.saved}<Notice>{form.saved}</Notice>{/if}
 
