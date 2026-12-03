@@ -270,7 +270,7 @@
 							{#snippet leading()}
 								<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
 							{/snippet}
-							{#snippet trailing()}
+							{#snippet status()}
 								<JobChips jobs={p.jobs} compact />
 							{/snippet}
 						</ListRow>
