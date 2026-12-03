@@ -760,7 +760,7 @@
 					<p class="ptitle">{previewTitle || 'Untitled guide'}</p>
 					{#if previewSummary}<p class="plede">{previewSummary}</p>{/if}
 					{#if doc.blocks.length}
-						<BlockBody {doc} interactive={false} />
+						<BlockBody {doc} interactive={false} places={false} />
 					{:else}
 						<p class="empty">Nothing to show yet. Start writing and it appears here.</p>
 					{/if}

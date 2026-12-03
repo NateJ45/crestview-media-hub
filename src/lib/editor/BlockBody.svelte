@@ -6,11 +6,16 @@
 	//  - interactive: false (the editor preview) keeps ticks in memory and never saves them.
 	//  - glossary: marks the first use of each glossary term (page.data.terms, root layout) with
 	//    the shared Term card (DESIGN.md "Glossary terms"). On by default where interactive.
+	//  - places: links the first mention of a hub place the reader can open ("the sound desk
+	//    trainer") to it (#lib/hub-places.js, DESIGN.md "Links to hub places"). On by default;
+	//    off in editor previews and history. A place link wins over a term on the same words.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import Term from '#lib/components/ui/Term.svelte';
-	import { markDoc, termMatcher, type GlossaryTerm, type TermPiece } from '#lib/glossary.js';
+	import { termMatcher, type GlossaryTerm } from '#lib/glossary.js';
+	import { markLinks, placeMatcher, placesFor, type LinkPiece } from '#lib/hub-places.js';
+	import type { AnyRole } from '#lib/capabilities.js';
 	import { CALLOUT_LABELS, calloutTitle, layoutBlocks } from '#lib/editor/layout.js';
 	import type { Block, CalloutVariant, Inline, ParsedDoc } from '#lib/editor/types.js';
 
@@ -20,6 +25,7 @@
 		tickPrefix = 'cv-ticks',
 		interactive = true,
 		glossary = interactive,
+		places = true,
 		sizes = {}
 	}: {
 		doc: ParsedDoc;
@@ -29,14 +35,26 @@
 		interactive?: boolean;
 		/** Mark glossary terms (first use only). Off in editor previews and history. */
 		glossary?: boolean;
+		/** Link the first mention of each hub place the reader can open. Off in editor previews. */
+		places?: boolean;
 		/** Width and height per picture address, so a picture keeps its space while it loads. */
 		sizes?: Record<string, { width: number; height: number }>;
 	} = $props();
 
-	// Glossary: the text nodes holding a term's first use on this page, split into pieces.
+	// Glossary terms and hub places: the text nodes holding a first use on this page, split into
+	// pieces. Places come only from the reader's own roles, minus the page they are on.
 	const terms = $derived(glossary ? ((page.data as { terms?: GlossaryTerm[] }).terms ?? []) : []);
+	const myPlaces = $derived(
+		places ? placesFor((page.data as { myRoles?: AnyRole[] }).myRoles, page.url.pathname) : []
+	);
 	const termMarks = $derived(
-		terms.length ? markDoc(doc, termMatcher(terms)) : new Map<Inline, TermPiece[]>()
+		terms.length || myPlaces.length
+			? markLinks(
+					doc,
+					myPlaces.length ? placeMatcher(myPlaces) : null,
+					terms.length ? termMatcher(terms) : null
+				)
+			: new Map<Inline, LinkPiece[]>()
 	);
 
 	// The first gallery near the top is on the first screen: load it straight away. Everything
@@ -146,10 +164,12 @@
 	const alignOf = (a: 'left' | 'center' | 'right' | null) => a ?? undefined;
 </script>
 
-{#snippet termPieces(pieces: TermPiece[])}{#each pieces as p, i (i)}{#if p.term}<Term
-				term={p.term}
-				text={p.text}
-			/>{:else}{p.text}{/if}{/each}{/snippet}
+{#snippet termPieces(pieces: LinkPiece[])}{#each pieces as p, i (i)}{#if p.place}<a
+				href={p.place.path}
+				class="place"
+			>
+				{p.text}
+			</a>{:else if p.term}<Term term={p.term} text={p.text} />{:else}{p.text}{/if}{/each}{/snippet}
 
 {#snippet inlines(list: Inline[])}
 	{#each list as n, i (i)}

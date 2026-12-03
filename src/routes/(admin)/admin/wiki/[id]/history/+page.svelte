@@ -94,7 +94,7 @@
 				<h3>{v.revision.title}</h3>
 				{#if v.revision.summary}<p>{v.revision.summary}</p>{/if}
 				<div class="measure">
-					<BlockBody doc={v.doc} interactive={false} />
+					<BlockBody doc={v.doc} interactive={false} places={false} />
 				</div>
 			</Card>
 		</section>
