@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HUB_SCREENS } from '#lib/blocks/types.js';
+import { HUB_SCREENS, JOB_KEYS } from '#lib/blocks/types.js';
 import { PREVIEW_NAMES, previewFixture } from './preview-fixture.js';
 
 function strings(v: unknown, out: string[] = []): string[] {
@@ -41,6 +41,15 @@ describe('hub glimpse placeholder fixture', () => {
 	it('names only placeholders among who could cover', () => {
 		for (const p of previewFixture.cover.people)
 			expect((PREVIEW_NAMES as readonly string[]).includes(p.name)).toBe(true);
+	});
+
+	it('has a This Sunday checklist for every job', () => {
+		for (const key of JOB_KEYS) {
+			const j = previewFixture.jobs[key];
+			expect(j, key).toBeTruthy();
+			expect(j.arrive, key).toBeTruthy();
+			expect(j.checklist.length, key).toBe(4);
+		}
 	});
 
 	it('names, describes and gives an icon to every hub screen', () => {

@@ -41,6 +41,10 @@ export interface LibraryItem {
 	jobs: TrainingJob[];
 	/** A short status ("Passed", "In progress"), or ''. */
 	state: string;
+	/** A course's level (Beginner, Intermediate, Advanced), for the shelf's order. */
+	level?: string;
+	/** A guide in the Troubleshooting section: the shelf's "Fix it" list, not "Learn". */
+	fix?: boolean;
 }
 
 /** The guide sections of each job (slugs are permanent; `creative` is Photo and Video). */
@@ -133,6 +137,7 @@ export function libraryItems(input: {
 		title: string;
 		summary: string;
 		job: string | null;
+		level?: string;
 		progress: { state: string; passed?: boolean };
 	}[];
 	guides: readonly {
@@ -153,6 +158,7 @@ export function libraryItems(input: {
 		summary: c.summary,
 		href: `/my/learn/c/${c.slug}`,
 		jobs: isTrainingJob(c.job) ? [c.job] : [],
+		level: c.level,
 		state: c.progress.passed ? 'Passed' : (COURSE_STATE[c.progress.state] ?? '')
 	}));
 	const practice: LibraryItem[] = input.practice
@@ -184,6 +190,7 @@ export function libraryItems(input: {
 		summary: g.summary,
 		href: `/wiki/${g.slug}`,
 		jobs: guideJobs(g),
+		fix: g.slug.split('/')[0] === FIX_SECTION,
 		state: guideState(g.id ? input.reading?.get(g.id) : undefined)
 	}));
 	const churchfront: LibraryItem = {
@@ -198,3 +205,86 @@ export function libraryItems(input: {
 	};
 	return [...courses, ...practice, ...guides, churchfront];
 }
+
+/** The guide section whose pages are fixes ("Something is wrong"), not lessons. */
+const FIX_SECTION = 'troubleshooting';
+const LEVEL_ORDER = ['Beginner', 'Intermediate', 'Advanced'];
+
+export type ShelfId = TrainingJob | 'everyone';
+export interface Shelf {
+	id: ShelfId;
+	label: string;
+	/** Courses, easiest first; practice; guides to learn from; guides that fix things. */
+	courses: LibraryItem[];
+	practice: LibraryItem[];
+	learn: LibraryItem[];
+	fix: LibraryItem[];
+	count: number;
+	/** One of the person's own jobs (learning, trained or a step ticked). */
+	mine: boolean;
+}
+
+/**
+ * The shelves an item sits on: one or two jobs put it on those jobs' shelves; none, or three
+ * and more (an overview every job reads), put it on "For everyone".
+ */
+export const shelfJobs = (i: Pick<LibraryItem, 'jobs'>): TrainingJob[] =>
+	i.jobs.length > 0 && i.jobs.length < 3 ? [...i.jobs] : [];
+
+/**
+ * The Library's shelves: one per job and one for everyone, each split by kind. The person's
+ * own jobs come first, then "For everyone", then the other jobs in the usual order. An empty
+ * shelf is left out. Pure: the page and the spec share it.
+ */
+export function libraryShelves(
+	items: readonly LibraryItem[],
+	mine: readonly TrainingJob[] = []
+): Shelf[] {
+	const rank = (i: LibraryItem) => {
+		const l = LEVEL_ORDER.indexOf(i.level ?? '');
+		return l < 0 ? LEVEL_ORDER.length : l;
+	};
+	const make = (id: ShelfId): Shelf => {
+		const on = items.filter((i) => {
+			const js = shelfJobs(i);
+			return id === 'everyone' ? js.length === 0 : js.includes(id);
+		});
+		const courses = on
+			.filter((i) => i.kind === 'course')
+			.map((i, n) => ({ i, n }))
+			.sort((a, b) => rank(a.i) - rank(b.i) || a.n - b.n)
+			.map((x) => x.i);
+		return {
+			id,
+			label: id === 'everyone' ? 'For everyone' : TRAINING_INFO[id].job,
+			courses,
+			practice: on.filter((i) => i.kind === 'practice'),
+			learn: on.filter((i) => (i.kind === 'guide' && !i.fix) || i.kind === 'churchfront'),
+			fix: on.filter((i) => i.kind === 'guide' && i.fix),
+			count: on.length,
+			mine: id !== 'everyone' && mine.includes(id)
+		};
+	};
+	const order: ShelfId[] = [
+		...TRAINING_JOBS.filter((j) => mine.includes(j)),
+		'everyone',
+		...TRAINING_JOBS.filter((j) => !mine.includes(j))
+	];
+	return order.map(make).filter((s) => s.count > 0);
+}
+
+/**
+ * How the Library draws a filter: shelves to browse (nothing typed, all kinds or courses), the
+ * Churchfront words, or a sortable table once you search or pick guides or practice.
+ */
+export function libraryView(f: {
+	kind: LibraryKindFilter;
+	q: string;
+}): 'shelves' | 'table' | 'churchfront' {
+	if (f.kind === 'churchfront') return 'churchfront';
+	if (f.q.trim() || f.kind === 'guide' || f.kind === 'practice') return 'table';
+	return 'shelves';
+}
+
+/** The word for a kind, for the table's Kind column. */
+export const kindWord = (k: LibraryKind): string => KIND_WORD[k];
