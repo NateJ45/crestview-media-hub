@@ -103,7 +103,7 @@ One switch, `BIBLE_API_KEY`, a Hub Worker secret holding an API.Bible Starter ke
 
 To turn it on:
 
-1. Check migration `0128` is applied on the live database (it goes live with the deploy).
+1. Check migration `0129` is applied on the live database (it goes live with the deploy).
 2. Copy the key from the API.Bible dashboard and run `npx wrangler secret put BIBLE_API_KEY` in the hub repo, pasting it at the prompt (never into a file or a chat). No deploy is needed.
 3. Wait for the top of the next hour (the pull fetches in its first five minutes), then open `/my`: the verse should read "..., NIV" with API.Bible's notice and "Text from API.Bible." under it.
 
