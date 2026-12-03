@@ -68,3 +68,12 @@ describe('textToListHtml', () => {
 		expect(textToListHtml('- <b>not bold</b>')).toContain('&lt;b&gt;');
 	});
 });
+
+describe('entity decoding in pasted list text', () => {
+	it('does not decode an escaped ampersand twice', () => {
+		const html = `<p>• Type &amp;lt;b&amp;gt; for bold</p>`;
+		const out = squash(listsFromParagraphs(html));
+		expect(out).toContain('&amp;lt;b&amp;gt;');
+		expect(out).not.toContain('<b>');
+	});
+});
