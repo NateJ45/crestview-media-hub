@@ -3,6 +3,8 @@
 	"name": "crestview-media-hub",
 	"compatibility_date": "2026-11-21",
 	"compatibility_flags": ["nodejs_als"],
+	// Workers Logs: the slow-request and error lines from hooks.server.ts (docs/PERFORMANCE.md).
+	"observability": { "enabled": true },
 	"main": ".svelte-kit/cloudflare/_worker.js",
 	"assets": {
 		"binding": "ASSETS",

@@ -23,7 +23,7 @@ export const jobDetails: JobDetail[] = [
 		text: 'You look after what everyone hears: the pastor’s mic, the singers and the band. You keep it clear and steady, and you’re the one who sorts out a mic that dies.',
 		when: 'Arrive early for a sound check, then stay at the desk until the last song.',
 		need: 'Nothing to start. You sit beside someone who knows the desk for a few Sundays first.',
-		cta: 'Try Sound with someone beside you'
+		cta: 'Try Sound'
 	},
 	{
 		key: 'pp',
@@ -33,7 +33,7 @@ export const jobDetails: JobDetail[] = [
 		text: 'You put the words on the screens: songs, readings and sermon slides, each one at the moment it’s needed. If you can follow along in a hymn book, you can do this.',
 		when: 'The slides are built during the week. On Sunday you follow the service and click through them.',
 		need: 'Nothing to start. The checklist and a friendly hand get you through your first Sundays.',
-		cta: 'Try ProPresenter with someone beside you'
+		cta: 'Try ProPresenter'
 	},
 	{
 		key: 'stream',
@@ -43,7 +43,7 @@ export const jobDetails: JobDetail[] = [
 		text: 'You send the 11:00 service out to everyone watching from home, and keep an eye on how it looks and sounds for them.',
 		when: 'The Traditional service at 11:00, from the booth in the Main Sanctuary.',
 		need: 'Nothing to start. The checklist walks you through going live and finishing.',
-		cta: 'Try Stream with someone beside you'
+		cta: 'Try Stream'
 	},
 	{
 		key: 'cam',
@@ -52,7 +52,7 @@ export const jobDetails: JobDetail[] = [
 		text: 'You choose what people at home see: the pulpit, the choir, the font at a baptism. Slow, steady moves are the whole skill.',
 		when: 'The Traditional service at 11:00, working with whoever is on Stream.',
 		need: 'Nothing to start. A steady hand and a good eye help more than any experience.',
-		cta: 'Try Camera with someone beside you'
+		cta: 'Try Camera'
 	},
 	{
 		key: 'photo',
@@ -61,7 +61,7 @@ export const jobDetails: JobDetail[] = [
 		text: 'You take the pictures of Sundays and events, and pick your best 20 for the team to use.',
 		when: 'A Sunday service or an event. A few dozen good frames beat a few hundred rushed ones.',
 		need: 'Nothing to start. A phone camera is fine. We show you where to stand and what to look for.',
-		cta: 'Try Photo with someone beside you'
+		cta: 'Try Photo'
 	},
 	{
 		key: 'video',
@@ -70,7 +70,7 @@ export const jobDetails: JobDetail[] = [
 		text: 'You film short clips of the room, the details and the people, for recaps and Reels.',
 		when: 'A Sunday service or an event: a wide of the room, a close-up of hands, a few seconds of someone laughing.',
 		need: 'Nothing to start. A phone and a steady hand help more than gear.',
-		cta: 'Try Video with someone beside you'
+		cta: 'Try Video'
 	}
 ];
 
@@ -106,10 +106,8 @@ export const jobTime: Record<JobKey, string> = {
 	pp: 'One service, plus a little time in the week for slides',
 	stream: 'The 11:00 service, ready from 10:45',
 	cam: 'The 11:00 service, ready from 10:45',
-	photo:
-		'About an hour on a Sunday, plus a short upload after. Events are longer, and you choose which.',
-	video:
-		'About an hour on a Sunday, plus a short upload after. Events are longer, and you choose which.'
+	photo: 'About an hour on a Sunday, plus a short upload after',
+	video: 'About an hour of filming, then send your clips in'
 };
 
 /** An icon for each job (decorative; the job name always sits beside it). */
