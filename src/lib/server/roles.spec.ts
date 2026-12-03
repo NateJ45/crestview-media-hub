@@ -247,7 +247,7 @@ describe('can', () => {
 		expect(roleLabel(['coordinator', 'editor'])).toBe('AV leader');
 		expect(roleLabel(['admin'])).toBe('Admin');
 		expect(roleLabel(['guest', 'youth:member'])).toBe('Youth social member');
-		expect(roleLabel(['guest', 'youth:member', 'youth:lead'])).toBe('Youth social lead');
+		expect(roleLabel(['guest', 'youth:member', 'youth:lead'])).toBe('Youth social leader');
 	});
 	it('the youth grants open nothing beyond the youth board, the youth list editor, For you and tours', () => {
 		for (const role of ['youth:member', 'youth:lead'] as AnyRole[])

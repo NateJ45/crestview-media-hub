@@ -22,7 +22,11 @@ async function sendLink(email: string, url: string, code?: string): Promise<void
 	}
 	// One email with both. A script from before contract v1.4 ignores `code` and sends the link.
 	const res = await callAction(env, { action: 'sendSignIn', by: 'app', email, url, code });
-	if (!res.ok && res.reason !== 'not_found') {
+	if (!res.ok && res.reason === 'not_found') {
+		// Contract 1.10 scripts send to any address the hub admitted, so this is unexpected: an
+		// older script still checks the Roster. No address in the log.
+		console.warn('[sign-in] sendSignIn answered not_found for an admitted address (old script?)');
+	} else if (!res.ok) {
 		console.error(`[sign-in] sendSignIn failed: ${res.reason} ${res.message ?? ''}`);
 	}
 }

@@ -221,7 +221,9 @@ describe('forYou', () => {
 		const me = snap.people.find((p) => p.rota === 'Pat')!;
 		me.best = '';
 		snap.training = snap.training.map((t) =>
-			t.name === me.full ? { ...t, camera: '', sound: '', pro: '', stream: '' } : t
+			t.name === me.full
+				? { ...t, camera: '', sound: '', pro: '', stream: '', photo: '', video: '' }
+				: t
 		);
 		await upsertSnapshot(db, snap);
 		expect(await kindsOf(pat())).not.toContain('checkin');
@@ -238,6 +240,28 @@ describe('forYou', () => {
 		const inApp = (await forYou(db, on)).items;
 		expect(inApp.find((i) => i.kind === 'checkin')!.href).toBe('/my/check-in');
 		expect(inApp.find((i) => i.kind === 'training')!.href).toBe('/my/learn/paths?tell=1');
+	});
+
+	it('does not ask a Creative-only person what they can do once Photo or Video has a mark', async () => {
+		const snap = structuredClone(fixture) as Snapshot;
+		const me = snap.people.find((p) => p.rota === 'Pat')!;
+		const blank = { camera: '', sound: '', pro: '', stream: '', photo: '', video: '' };
+		snap.training = snap.training.map((t) =>
+			t.name === me.full ? { ...t, ...blank, photo: 'Trained' } : t
+		);
+		await upsertSnapshot(db, snap);
+		const on = viewer('Pat', ['volunteer'], undefined, { forms: formLinks(true) });
+		expect((await forYou(db, on)).items.map((i) => i.kind)).not.toContain('training');
+
+		snap.training = snap.training.map((t) =>
+			t.name === me.full ? { ...t, ...blank, video: 'Training' } : t
+		);
+		await upsertSnapshot(db, snap);
+		expect((await forYou(db, on)).items.map((i) => i.kind)).not.toContain('training');
+
+		snap.training = snap.training.map((t) => (t.name === me.full ? { ...t, ...blank } : t));
+		await upsertSnapshot(db, snap);
+		expect((await forYou(db, on)).items.map((i) => i.kind)).toContain('training');
 	});
 
 	it('shows a sign-off someone else gave, never one they ticked or one taken back', async () => {

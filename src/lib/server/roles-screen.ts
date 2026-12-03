@@ -126,7 +126,7 @@ export const ROLE_SAID = {
 	viewer: 'church staff',
 	worship: 'on the Worship team',
 	worshipLead: 'the worship leader',
-	creativeLead: 'the Creative lead',
+	creativeLead: 'the Creative leader',
 	youthCreator: 'a youth creator',
 	youthApprover: 'a youth approver'
 } as const;

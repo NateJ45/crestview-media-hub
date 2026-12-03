@@ -51,23 +51,91 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	// "Show this home as of" (src/lib/home/preview.ts): a coordinator's `?at=` moves the clock for
 	// this load only. Read only: the hook refuses every write sent from the page, and nothing
 	// below writes. Anyone without rota.read gets their real home.
-	const focus = await teamFocusOnFor(env.DB);
-	const at = focus ? previewFor(locals.roles, url.searchParams.get('at')) : null;
+	// Only a `?at=` preview needs the switch before anything else (it moves the clock); without
+	// one, the switch is read beside everything below (docs/PERFORMANCE.md: start every read that
+	// does not need another's answer at once).
+	const focusP = teamFocusOnFor(env.DB);
+	const asked = url.searchParams.get('at');
+	const at = asked && (await focusP) ? previewFor(locals.roles, asked) : null;
 	const now = at ?? new Date();
 	const today = todayIso(now);
 	const rota = locals.rota!;
 	// Once today's services are over, asks, open jobs and the team card start from tomorrow.
-	const from = await currentTeamDay(env.DB, today, now);
-	const [sundays, team, requests, cover, openJobs] = await Promise.all([
-		loadMySundays(env.DB, rota, today, now),
-		loadThisSunday(env.DB, rota, from),
-		myRequests(env.DB, rota, from),
-		coverForPerson(env.DB, rota, from),
-		openJobsFor(env.DB, rota, from)
+	const rotaP = currentTeamDay(env.DB, today, now).then((from) =>
+		Promise.all([
+			loadMySundays(env.DB, rota, today, now),
+			loadThisSunday(env.DB, rota, from),
+			myRequests(env.DB, rota, from),
+			coverForPerson(env.DB, rota, from),
+			openJobsFor(env.DB, rota, from)
+		])
+	);
+	const orderInP = rotaP.then(([sundays]) => orderArrived(env.DB, sundays.next?.date ?? null));
+	// The home base's own inputs, started once the switch answers (homeFor waits for them). Off,
+	// none of them run; on, they still finish inside the Sunday chain below.
+	const early = {
+		teams: focusP
+			.then((on) =>
+				on
+					? homeTeams(env.DB, { rota, email: locals.user?.email ?? '', roles: locals.roles }, today)
+					: null
+			)
+			.catch(() => null),
+		run: at
+			? Promise.resolve(null)
+			: focusP.then((on) => (on ? currentRun(env.DB, now) : null)).catch(() => null),
+		phase: null as Promise<HomePhase> | null
+	};
+	early.phase = url.searchParams.has('week')
+		? Promise.resolve('none')
+		: early.run.then((run) => homePhaseFor(env.DB, rota, now, run));
+	early.phase.catch(() => {}); // a failure surfaces inside homeFor, which falls back to no home
+	// The daily verse beside the greeting: the church's date picks it, the same for everyone.
+	// With BIBLE_API_KEY set, the pull keeps its NIV words cached; a view reports one count.
+	const verseP = getVerses(env.DB).then((all) => {
+		const listed = verseFor(all, today);
+		return env.BIBLE_API_KEY
+			? withFetchedWords(env.DB, listed)
+			: { verse: listed, fums: '' as string };
+	});
+	const [
+		focus,
+		[sundays, team, requests, cover, openJobs],
+		orderIn,
+		eventRows,
+		path,
+		calendar,
+		firstRun,
+		newcomer,
+		here,
+		{ verse, fums }
+	] = await Promise.all([
+		focusP,
+		rotaP,
+		orderInP,
+		// Your places on events off the Sunday grid (README "Events rota"): your own roles only.
+		myUpcomingEvents(env.DB, rota, today).catch(() => []),
+		// The job path you are on, for the ring beside the ticket (your own row only).
+		nextLearningStep(env.DB, rota).catch(() => null),
+		// The personal calendar feed (null while LINK_SECRET is unset): calendar-feed.ts.
+		feedLinks(env, env.DB, rota, url).catch(() => null),
+		// "Get set up": remembered per person in D1 (first-run.ts).
+		firstRunFor(env.DB, rota).catch((): FirstRunState => ({
+			done: [],
+			dismissed: true
+		})),
+		// The newcomer path (newcomer.ts): the welcome, your first day, showing someone.
+		newcomerFor(env.DB, rota, today).catch(() => ({
+			welcome: null,
+			plan: null,
+			showing: [],
+			howAsk: null
+		})),
+		// "I'm here" (ARRIVALS = on only): today's window and your own check-in, read only.
+		arrivalsOn(env) ? hereState(env.DB, rota, now).catch(() => null) : null,
+		verseP
 	]);
-	const orderIn = await orderArrived(env.DB, sundays.next?.date ?? null);
-	// Your places on events off the Sunday grid (README "Events rota"): your own roles only.
-	const events = (await myUpcomingEvents(env.DB, rota, today).catch(() => [])).map((m) => ({
+	const events = eventRows.map((m) => ({
 		id: m.event.id,
 		title: m.event.title,
 		date: m.event.date,
@@ -75,29 +143,11 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		place: m.event.place,
 		roles: m.roles
 	}));
-	// The job path you are on, for the ring beside the ticket (your own row only).
-	const path = await nextLearningStep(env.DB, rota).catch(() => null);
-	// The personal calendar feed (null while LINK_SECRET is unset): calendar-feed.ts.
-	const calendar = await feedLinks(env, env.DB, rota, url).catch(() => null);
-	// "Get set up": remembered per person in D1 (first-run.ts).
-	const firstRun: FirstRunState = await firstRunFor(env.DB, rota).catch(() => ({
-		done: [],
-		dismissed: true
-	}));
-	// The newcomer path (newcomer.ts): the welcome, your first day, showing someone.
-	const newcomer = await newcomerFor(env.DB, rota, today).catch(() => ({
-		welcome: null,
-		plan: null,
-		showing: [],
-		howAsk: null
-	}));
-	// "I'm here" (ARRIVALS = on only): today's window and your own check-in, read only.
-	const here = arrivalsOn(env) ? await hereState(env.DB, rota, now).catch(() => null) : null;
 	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
 	// Home base (docs/TEAMS-PLAN.md): only while the hub setting teamFocus is on. Off, none of
 	// this runs and /my is exactly what it was.
 	const home = focus
-		? await homeFor(locals, {
+		? await homeFor(locals, early, {
 				rota,
 				today,
 				now,
@@ -119,12 +169,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		home?.phase === 'during' && !at && can(locals.roles, 'live.follow')
 			? await liveState(env.DB, { rota, roles: locals.roles }, now).catch(() => null)
 			: null;
-	// The daily verse beside the greeting: the church's date picks it, the same for everyone.
-	// With BIBLE_API_KEY set, the pull keeps its NIV words cached; a view reports one count.
-	const listed = verseFor(await getVerses(env.DB), today);
-	const { verse, fums } = env.BIBLE_API_KEY
-		? await withFetchedWords(env.DB, listed)
-		: { verse: listed, fums: '' };
 	if (fums && !at) waitUntil(reportVerseView(fums));
 	return {
 		home,
@@ -157,6 +201,11 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 /** The home base's modules for this person (teamFocus on). Never throws: home falls back to []. */
 async function homeFor(
 	locals: App.Locals,
+	early: {
+		teams: Promise<Awaited<ReturnType<typeof homeTeams>> | null>;
+		run: Promise<Awaited<ReturnType<typeof currentRun>>>;
+		phase: Promise<HomePhase> | null;
+	},
 	i: {
 		rota: string;
 		today: string;
@@ -174,18 +223,27 @@ async function homeFor(
 ): Promise<{ modules: HomeModule[]; installHint: boolean; phase: HomePhase } | null> {
 	try {
 		const now = i.now;
-		const teams = await homeTeams(
-			env.DB,
-			{ rota: i.rota, email: locals.user?.email ?? '', roles: locals.roles },
-			i.today
-		);
+		// Started by the load before the rest of the page (a failed team read fails the home, as before).
 		// A preview has no live run: the clock alone says what the home looks like then.
-		const run = i.preview ? null : await currentRun(env.DB, now).catch(() => null);
-		const phase = i.week ? 'none' : await homePhaseFor(env.DB, i.rota, now, run);
-		const sunday =
+		const [teamsOrNull, run, phase] = await Promise.all([
+			early.teams,
+			early.run,
+			early.phase ?? Promise.resolve<HomePhase>('none')
+		]);
+		if (!teamsOrNull) throw new Error('home teams not read');
+		const teams = teamsOrNull;
+		const setUp = i.welcome
+			? null
+			: showFirstRun(i.firstRun, i.calendar)
+				? 'card'
+				: !i.firstRun.done.some((s) => s === 'home-screen' || s === 'install-hint')
+					? 'install'
+					: null;
+		// The Sunday block and the week's modules need nothing from each other: read together.
+		const [sunday, data] = await Promise.all([
 			phase === 'none'
 				? null
-				: await loadSundayData(env.DB, {
+				: loadSundayData(env.DB, {
 						rota: i.rota,
 						roles: locals.roles,
 						phase,
@@ -195,27 +253,21 @@ async function homeFor(
 						team: i.team,
 						run: run?.state === 'live' ? { service: run.service } : null,
 						arrivals: arrivalsOn(env)
-					});
-		const setUp = i.welcome
-			? null
-			: showFirstRun(i.firstRun, i.calendar)
-				? 'card'
-				: !i.firstRun.done.some((s) => s === 'home-screen' || s === 'install-hint')
-					? 'install'
-					: null;
-		const data = await loadHomeData(env.DB, {
-			rota: i.rota,
-			key: personKey(locals),
-			roles: locals.roles,
-			teams,
-			today: i.today,
-			now,
-			live: run?.state === 'live',
-			next: homeNext(i.sundays, i.plan, i.today),
-			welcome: i.welcome,
-			setUp,
-			path: i.path
-		});
+					}),
+			loadHomeData(env.DB, {
+				rota: i.rota,
+				key: personKey(locals),
+				roles: locals.roles,
+				teams,
+				today: i.today,
+				now,
+				live: run?.state === 'live',
+				next: homeNext(i.sundays, i.plan, i.today),
+				welcome: i.welcome,
+				setUp,
+				path: i.path
+			})
+		]);
 		const modules = modulesFor({
 			person: { rota: i.rota, roles: locals.roles, teams },
 			now,

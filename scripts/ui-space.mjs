@@ -45,6 +45,9 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
 
+// PW_TRACE_DIR=<folder>: keep a Playwright trace per browser context there (CI uploads it on failure).
+const traceDir = process.env.PW_TRACE_DIR;
+
 function playwright() {
 	try {
 		return createRequire(import.meta.url)('playwright');
@@ -760,8 +763,11 @@ async function overlapChecks({ touch }) {
 				if (a.tagName === 'SUMMARY' && b.tagName === 'SUMMARY') continue;
 				const x = a.getBoundingClientRect();
 				const y = b.getBoundingClientRect();
-				const dx = Math.max(x.left - y.right, y.left - x.right);
-				const dy = Math.max(x.top - y.bottom, y.top - x.bottom);
+				// in layout pixels, like the size check: a panel still settling in at 96% scale
+				// draws an 8px gap as 7.7px (seen in CI, 2026-12-03)
+				const scale = x.width / (a.offsetWidth || x.width) || 1;
+				const dx = Math.max(x.left - y.right, y.left - x.right) / scale;
+				const dy = Math.max(x.top - y.bottom, y.top - x.bottom) / scale;
 				if (Math.max(dx, dy) >= 0 && Math.max(dx, dy) < 7.5 && Math.min(dx, dy) < 0) {
 					const key = name(a) + ' / ' + name(b);
 					if (!near.has(key))
@@ -794,6 +800,7 @@ for (const { w, h, large } of runs) {
 			reducedMotion: mode === 'layout' ? 'reduce' : 'no-preference'
 		});
 		if (large) await ctx.addCookies([{ name: 'text', value: 'large', url: base + '/' }]);
+		if (traceDir) await ctx.tracing.start({ screenshots: true, snapshots: true });
 		const page = await ctx.newPage();
 		for (const route of ROUTES) {
 			await page.goto(base + route, { waitUntil: 'networkidle' });
@@ -804,6 +811,10 @@ for (const { w, h, large } of runs) {
 					: await page.evaluate(overlapChecks, { touch });
 			for (const f of found) report.push({ route, width: large ? `${w}L` : w, ...f });
 		}
+		if (traceDir)
+			await ctx.tracing.stop({
+				path: join(traceDir, `ui-space-${w}${large ? 'L' : ''}-${mode}.zip`)
+			});
 		await ctx.close();
 	}
 }

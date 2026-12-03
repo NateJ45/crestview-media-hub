@@ -29,7 +29,8 @@ const first = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 export const SOURCE_WORDS: Record<DerivedSource, string> = {
 	training: 'From the Training tab',
 	schedule: 'From the schedule',
-	roster: 'On the AV rota'
+	roster: 'From the Roster (Creative rota)',
+	avRota: 'On the AV rota'
 };
 
 export interface TeamChip {
@@ -154,15 +155,18 @@ export function teamsScreen(i: TeamsScreenInput): TeamPersonRow[] {
 	// Roster people: derived membership only for people who are On rota, stored rows for anyone.
 	for (const p of i.people) {
 		const key = `rota:${norm(p.rota)}`;
-		const derived = isEligible(p)
-			? derivedFrom({
-					rota: p.rota,
-					stored: [],
-					training: trainingOf.get(norm(p.rota)) ?? null,
-					services: i.services,
-					today: i.today
-				})
-			: new Map<TeamId, DerivedSource[]>();
+		const derived =
+			isEligible(p) || p.creativeRota
+				? derivedFrom({
+						rota: p.rota,
+						stored: [],
+						// Only an AV Roster person is read for Training and Sundays.
+						training: isEligible(p) ? (trainingOf.get(norm(p.rota)) ?? null) : null,
+						services: isEligible(p) ? i.services : [],
+						today: i.today,
+						creativeRota: p.creativeRota
+					})
+				: new Map<TeamId, DerivedSource[]>();
 		put(key, p.rota, '', true, chipsOf(derived, stored.get(key) ?? []));
 		stored.delete(key);
 	}

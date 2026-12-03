@@ -13,7 +13,7 @@ import { repeatedGaps } from './search/ask-feedback.js';
 import type { RailData, RailLive, RailSunday } from '#lib/top-rail.js';
 import { currentRun } from './live.js';
 import { bellItems } from '#lib/notices.js';
-import { confirmationsFor, isConfirmed } from './confirmations.js';
+import { confirmationsOfFrom, isConfirmed } from './confirmations.js';
 import { finishedToday } from '#lib/service-day.js';
 import { getMeta, sundaysFor, todayIso } from './db.js';
 import { forYou, formLinks } from './for-you.js';
@@ -60,10 +60,11 @@ export async function railSunday(
 	rota: string,
 	today: string
 ): Promise<RailSunday | null> {
-	const [meta, rows, plan] = await Promise.all([
+	const [meta, rows, plan, confirmations] = await Promise.all([
 		getMeta(db),
 		sundaysFor(db, rota, today, 8),
-		planFor(db, rota).catch(() => null)
+		planFor(db, rota).catch(() => null),
+		confirmationsOfFrom(db, rota, today)
 	]);
 	const now = new Date();
 	const row = rows.find(
@@ -82,7 +83,7 @@ export async function railSunday(
 		};
 	}
 	if (!row) return null;
-	const mine = (await confirmationsFor(db, [row.service.id])).find((c) => c.person === rota);
+	const mine = confirmations.find((c) => c.serviceId === row.service.id && c.person === rota);
 	const card = toCard(
 		row.service,
 		rota,

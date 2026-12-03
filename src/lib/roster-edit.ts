@@ -4,7 +4,14 @@
 // Sheet.
 import type { SetupKey } from './rota-types.js';
 
-export const ROSTER_FIELDS = ['status', 'until', 'email', 'services', 'maxPerMonth'] as const;
+export const ROSTER_FIELDS = [
+	'status',
+	'until',
+	'email',
+	'services',
+	'maxPerMonth',
+	'creativeRota'
+] as const;
 export type RosterField = (typeof ROSTER_FIELDS)[number];
 
 export const ROSTER_FIELD_WORDS: Record<RosterField, string> = {
@@ -12,8 +19,12 @@ export const ROSTER_FIELD_WORDS: Record<RosterField, string> = {
 	until: 'Last Sunday on the rota',
 	email: 'Email',
 	services: 'Services',
-	maxPerMonth: 'Most a month'
+	maxPerMonth: 'Most a month',
+	creativeRota: 'Creative rota (Photo and Video)'
 };
+
+/** Roster S "Creative rota" (contract 1.10): the Sheet holds 'Yes' or blank. */
+export const CREATIVE_ROTA_YES = 'Yes';
 
 export const ROSTER_STATUSES = ['On rota', 'Not on rota'] as const;
 

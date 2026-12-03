@@ -76,10 +76,57 @@ describe('request timing', () => {
 	it('writes counts and times only', () => {
 		expect(
 			serverTiming(
-				{ start: 1000, queries: 4, dbMs: 12.4, shared: 2, reads: new Map(), once: new Map() },
+				{
+					start: 1000,
+					queries: 4,
+					dbMs: 12.4,
+					dbWait: 7.6,
+					open: 0,
+					openedAt: 0,
+					shared: 2,
+					reads: new Map(),
+					once: new Map()
+				},
 				1050
 			)
-		).toBe('db;dur=12;desc="4 queries, 2 shared", total;dur=50');
+		).toBe('db;dur=8;desc="4 queries, 2 shared, 12ms summed", total;dur=50');
+	});
+
+	it('waits once for calls that overlap', async () => {
+		const slow = (ms: number) => new Promise((r) => setTimeout(r, ms));
+		const t = await withTiming(async (t) => {
+			await Promise.all([
+				db.prepare('SELECT p1').all(),
+				db.prepare('SELECT p2').all(),
+				db.prepare('SELECT p3').all()
+			]);
+			await slow(30); // not D1: not waiting
+			return t;
+		});
+		expect(t.queries).toBe(3);
+		expect(t.dbWait).toBeLessThanOrEqual(t.dbMs + 0.5);
+		expect(t.dbWait).toBeLessThan(25);
+		expect(t.open).toBe(0);
+	});
+
+	it('simulated latency adds a pause per call, only when set', async () => {
+		const { simulateD1Latency } = await import('./timing');
+		simulateD1Latency(20);
+		try {
+			const t = await withTiming(async (t) => {
+				await db.prepare('SELECT s1').all();
+				await db.prepare('SELECT s2').all();
+				return t;
+			});
+			expect(t.dbWait).toBeGreaterThanOrEqual(38);
+		} finally {
+			simulateD1Latency(0);
+		}
+		const t = await withTiming(async (t) => {
+			await db.prepare('SELECT s3').all();
+			return t;
+		});
+		expect(t.dbWait).toBeLessThan(15);
 	});
 });
 

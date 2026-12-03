@@ -16,7 +16,6 @@ import { personKey } from '#lib/server/person-key.js';
 import { loadFaces } from '#lib/server/profiles.js';
 import { loadRail } from '#lib/server/rail.js';
 import { loadTourState } from '#lib/server/tours.js';
-import { loadXp, railSlice } from '#lib/server/xp.js';
 import { thanksFor } from '#lib/server/thanks.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { nextLearningStep } from '#lib/server/my-dashboard.js';
@@ -33,12 +32,14 @@ async function loadFocus(
 	locals: App.Locals,
 	rota: string | null | undefined
 ): Promise<{ on: boolean; showEverything: boolean; creativeSundays: boolean } | null> {
-	if (!(await teamFocusOnFor(env.DB))) return null;
+	// The switch and the person's own choice are read together (one round trip, not two).
+	const [on, stored] = await Promise.all([
+		teamFocusOnFor(env.DB),
+		getShowEverything(env.DB, personKey(locals)).catch(() => null)
+	]);
+	if (!on) return null;
 	try {
-		const showEverything = showEverythingFor(
-			locals.roles,
-			await getShowEverything(env.DB, personKey(locals))
-		);
+		const showEverything = showEverythingFor(locals.roles, stored);
 		let creativeSundays = false;
 		if (!showEverything && rota && locals.roles.includes('creative:member')) {
 			const today = todayIso();
@@ -93,7 +94,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 				p.startsWith('/my/learn/c/'));
 		// And their own notifications (only the kinds their capabilities allow).
 		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');
-		// The Creative lead off the rota also gets the shoot board (shoots.read; each page and
+		// The Creative leader off the rota also gets the shoot board (shoots.read; each page and
 		// action checks it again).
 		const shoots = can(locals.roles, 'shoots.read') && p === '/my/shoots';
 		const social =
@@ -129,62 +130,57 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
 	depends('hub:notices'); // the bell: re-read on focus, navigation and after an answer
 	depends('live:data'); // the rail's clock follows a live run
-	const meta = await getMeta(env.DB);
-	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
-	// Google Form links point at them instead (the Google Form stays as a quiet fallback).
-	// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
-	// bell count is also the number beside For you in the sidebar and More.
-	const rail = await loadRail(
-		locals,
-		env.DB,
-		{ rota: who.rota, key: personKey(locals), roles: locals.roles },
-		{ formsInApp: formsInApp(env) }
-	);
-	const forYou = rail.forYou;
-	// The game layer: the level and ring for the rail, and any level or badge not yet celebrated.
-	// Own numbers only; a failure here never breaks the page.
-	const xpRail = await loadXp(locals, env.DB, {
-		person: personKey(locals),
-		rota: locals.rota ?? null,
-		roles: locals.roles,
-		today: todayIso()
-	})
-		.then((p) => ({ ...railSlice(p), moment: p.moment }))
-		.catch((e) => {
-			console.error('[xp] layout load failed', (e as Error).message);
-			return undefined;
-		});
-	// Thanks not yet shown, for the one gentle moment. The person's own only.
-	const newThanks =
-		can(locals.roles, 'thanks.receive') && locals.rota
-			? await thanksFor(env.DB, locals.rota, 10)
-					.then((t) => t.filter((x) => !x.seenAt))
-					.catch(() => [])
-			: [];
-	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
-	const faces = can(locals.roles, 'team.directory')
-		? await loadFaces(env.DB).catch(() => ({}))
-		: {};
-	// Is there a course this person can open? The Academy hides its Courses tab until there is.
-	const hasCourses = await liveCourses(env.DB)
-		.then((all) => all.some((c) => courseVisibleTo(locals.roles, c)))
-		.catch(() => true);
-	// Team focus (docs/TEAMS-PLAN.md step 3): only read while the hub setting is on. `focus` is null
-	// when it is off, and the frame is exactly as before.
-	const focus = await loadFocus(locals, who.rota);
+	// Everything below is independent, so it is read together (docs/PERFORMANCE.md): the page
+	// waits for the slowest read, not for the sum of them.
+	const [meta, rail, newThanks, faces, hasCourses, focus, youthOn, tours, sideCard] =
+		await Promise.all([
+			getMeta(env.DB),
+			// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
+			// bell count is also the number beside For you in the sidebar and More.
+			// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
+			// Google Form links point at them instead (the Google Form stays as a quiet fallback).
+			loadRail(
+				locals,
+				env.DB,
+				{ rota: who.rota, key: personKey(locals), roles: locals.roles },
+				{ formsInApp: formsInApp(env) }
+			),
+			// Thanks not yet shown, for the one gentle moment. The person's own only.
+			can(locals.roles, 'thanks.receive') && locals.rota
+				? thanksFor(env.DB, locals.rota, 10)
+						.then((t) => t.filter((x) => !x.seenAt))
+						.catch(() => [])
+				: [],
+			// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
+			can(locals.roles, 'team.directory')
+				? loadFaces(env.DB).catch(() => ({}))
+				: ({} as Awaited<ReturnType<typeof loadFaces>>),
+			// Is there a course this person can open? The Academy hides its Courses tab until there is.
+			liveCourses(env.DB)
+				.then((all) => all.some((c) => courseVisibleTo(locals.roles, c)))
+				.catch(() => true),
+			// Team focus (docs/TEAMS-PLAN.md step 3): only read while the hub setting is on. `focus` is
+			// null when it is off, and the frame is exactly as before.
+			loadFocus(locals, who.rota),
+			youthAccountOn(env.DB),
+			loadTourState(env.DB, personKey(locals)),
+			loadSideCard(locals)
+		]);
 	return {
 		...who,
 		focus,
-		youthOn: await youthAccountOn(env.DB),
+		youthOn,
 		hasCourses,
-		xpRail,
+		// The game layer's ring and moment are NOT read here (about 15 reads on every page): the
+		// frame fetches them after the page is drawn (`xpRailStore`, GET /my/learn/xp).
+		xpLazy: true as const,
 		newThanks,
 		version: meta?.version ?? null,
 		formsInApp: formsInApp(env),
-		forYou,
+		forYou: rail.forYou,
 		rail,
-		tours: await loadTourState(env.DB, personKey(locals)),
-		sideCard: await loadSideCard(locals),
+		tours,
+		sideCard,
 		faces
 	};
 };

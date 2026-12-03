@@ -43,6 +43,21 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
+	// These need nothing from the list below, so they start with it (docs/PERFORMANCE.md).
+	// The Sunday just served (or today's), for "Thank the team" and its recap.
+	const servedP = Promise.resolve(
+		can(locals.roles, 'thanks.give') ? recapDays(env.DB, today, 1) : []
+	).then(async ([servedDay]) =>
+		servedDay ? { date: servedDay, team: await sundayTeam(env.DB, servedDay) } : null
+	);
+	// "Here at the booth" (ARRIVALS = on, and today a service day): names, rota.read only.
+	const arrivalsP = arrivalsOn(env) ? arrivalBoard(env.DB, today).catch(() => null) : null;
+	// "Your first week as a coordinator" (null once done or put away).
+	const weekP = coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null);
+	// Away dates the hub and the Sheet disagree on (AWAY_HUB on): a count from the nightly check.
+	const awayP = awayForQueue(env.DB);
+	// If the list below fails first, these are still awaited nowhere: keep that quiet.
+	for (const p of [servedP, awayP]) p.catch(() => {});
 	const [
 		overview,
 		waiting,
@@ -105,25 +120,25 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Did the email to the three coordinators go? null = it was never tried.
 		emailed: e.notify
 	}));
-	// The Sunday just served (or today's), for "Thank the team" and its recap.
-	const [servedDay] = can(locals.roles, 'thanks.give') ? await recapDays(env.DB, today, 1) : [];
-	const served = servedDay ? { date: servedDay, team: await sundayTeam(env.DB, servedDay) } : null;
-	// "Here at the booth" (ARRIVALS = on, and today a service day): names, rota.read only.
-	const arrivals = arrivalsOn(env) ? await arrivalBoard(env.DB, today).catch(() => null) : null;
 	// "Ask in turn": the calm "Check supervision" prompt when the person being asked is under 18
 	// (minors.read only; the cascade skips nobody).
-	const weeks = can(locals.roles, 'minors.read')
-		? await Promise.all(
-				overview.weeks.map(async (w) => ({
-					...w,
-					slots: await withSupervision(env.DB, w.slots, today)
-				}))
-			)
-		: overview.weeks;
+	const [weeks, served, arrivals, week, away] = await Promise.all([
+		can(locals.roles, 'minors.read')
+			? Promise.all(
+					overview.weeks.map(async (w) => ({
+						...w,
+						slots: await withSupervision(env.DB, w.slots, today)
+					}))
+				)
+			: overview.weeks,
+		servedP,
+		arrivalsP,
+		weekP,
+		awayP
+	]);
 	return {
 		arrivals,
-		// "Your first week as a coordinator" (null once done or put away).
-		week: await coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null),
+		week,
 		served,
 		...overview,
 		weeks,
@@ -141,8 +156,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		clips,
 		interests,
 		events,
-		// Away dates the hub and the Sheet disagree on (AWAY_HUB on): a count from the nightly check.
-		away: await awayForQueue(env.DB),
+		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.
 		youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted },
