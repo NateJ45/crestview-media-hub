@@ -2,7 +2,11 @@
 // through setTraining (never down); taking one back keeps the history. Every action re-checks.
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
-import { listPeople, listTraining, todayIso } from '#lib/server/db.js';
+import { listPeople, listTraining, servicesInRange, todayIso } from '#lib/server/db.js';
+import { youthAccountOn } from '#lib/server/hub-settings.js';
+import { listTeamMembers } from '#lib/server/team-members.js';
+import { previewByEmail, teamsOfPerson } from '#lib/server/teams-screen.js';
+import { derivedSince } from '#lib/teams.js';
 import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { cancelPlan, planDays, planFor, setPlan } from '#lib/server/newcomer.js';
@@ -67,8 +71,30 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 				today
 			}
 		: null;
+	// Teams and "What they see", read only (docs/TEAMS-PLAN.md, the Roles screen): the same
+	// derived and stored teams the Roles screen lists, and the frame this address would get from
+	// the real access rule. No contact detail is drawn from either.
+	const [allPeople, trainingRows, schedule, stored, youthOn] = await Promise.all([
+		listPeople(env.DB),
+		listTraining(env.DB),
+		servicesInRange(env.DB, derivedSince(today), '9999-12-31'),
+		listTeamMembers(env.DB),
+		youthAccountOn(env.DB)
+	]);
+	const teams = teamsOfPerson(
+		{ people: allPeople, training: trainingRows, services: schedule, stored, today, youthOn },
+		profile.person.rota
+	).map((c) => ({ team: c.team, level: c.level, from: c.derivedFrom }));
+	const view = await previewByEmail(
+		env.DB,
+		profile.person.rota,
+		profile.person.email,
+		env.ADMIN_EMAILS
+	);
 	return {
 		...profile,
+		teams,
+		view,
 		under18,
 		game,
 		firstSunday,
