@@ -60,6 +60,12 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - The switch (prepared 2026-11-21, nothing on): `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
 - One address setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`.
 
+## Roster and Setup from the hub (built 2026-12-02, contract 1.8)
+
+- Coordinators change the Roster and a few Setup cells without opening the Sheet: `/admin/roster` ("Add someone", and Edit per person: On rota status, last Sunday, email, services, most a month) and `/admin/setup` (service names and times, the swap date, "Add a special service"). Capabilities `roster.edit` and `setup.edit` (coordinators and admins, never editors, church staff or worship roles). README "Roster and Setup edits".
+- It is the Sheet's script that writes (`setRosterField`, `addRosterPerson`, `setSetupValue`, `addSpecialService`, `server/roster-setup.ts`), each with `expected`, never D1. **Never send** a phone, the Roster notes, Setup C9, C10 (coordinators: who may sign in) or C12 (extra recipients: who gets coordinator emails): those stay Sheet-only, and the script refuses them too. The person is always `locals.rota`.
+- Nothing writes on a keystroke: one Save per sheet, only changed fields are sent, a stale or refused answer shows beside its field and "Save again" expects what the Sheet holds now. The audit log never keeps an email address or a full name. Tests use placeholder names only.
+
 ## Rota sync (built 2026-11-21)
 
 - Contract: `docs/sheet-contract.md` (copy in `AV Rota/SHEET-CONTRACT.md`; change both and bump `contract`). README "Rota sync" has the flow.
@@ -203,7 +209,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 
 ## Newcomer path and Feedback (built 2026-11-29)
 
-- README "Newcomer path" and "Feedback". Tables `newcomer_welcome`, `shadow_plans`, `feedback` are app-owned: nothing goes to the Sheet, nothing is emailed, nothing is deleted. The hub never writes the Roster.
+- README "Newcomer path" and "Feedback". Tables `newcomer_welcome`, `shadow_plans`, `feedback` are app-owned: nothing goes to the Sheet, nothing is emailed, nothing is deleted. The hub writes the Roster only through the contract 1.8 actions (see "Roster and Setup from the hub").
 - The newcomer, buddy and sender are always `locals.rota` (or the person key), never a form field. Volunteers see buddy and coordinator by first name only; "How was it?" is for coordinators (`newcomers.manage`).
 - Enquiry-to-Roster matching stays on the server (`enquiryTodos`) and returns only the Roster name; it needs `enquiries.read` and `rota.read`. Never show it to anyone else.
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.

@@ -73,6 +73,10 @@ One switch, `ARRIVALS`, a Hub Worker secret that is either exactly `on` or absen
 
 To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/switches` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
 
+## Roster and Setup edits (built 2026-12-02, contract 1.8)
+
+No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons to coordinators and admins (`roster.edit`, `setup.edit`). They work once the Sheet's script has the new actions: until then every save says "The rota Sheet's script has not been updated for this yet" and changes nothing. To turn it on: push the script (`modules/site.gs`, rota repo, `clasp push`, then pull back and compare), deploy a new web app version, and try one harmless change on a test row (add a person as Not on rota, then check the Roster row, the Change Log "(app)" line and that no phone cell moved). Way back: redeploy the previous web app version; the buttons then say the script is not updated.
+
 ## Availability picker and swaps (rota tools)
 
 - **Before deploying:** apply migration `0060` (`npm run db:migrate`).
