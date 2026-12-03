@@ -102,7 +102,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Inputs on pages with a submit-time re-render use `bind:value`, not `value=` (Svelte reset the typed email to the old value).
 - A local `.dev.vars` adds its keys to `wrangler types` output: move it aside before `npm run gen` or `types:check`.
 - Test sign-in emails go to Nathan's own Roster email only, never to volunteers.
-- `vite.config.ts` keeps `@sveltejs/kit` out of the SSR dep optimizer (otherwise `fail()` 500s in dev).
+- `vite.config.ts` keeps `@sveltejs/kit` out of the SSR dep optimizer (otherwise `fail()` 500s in dev) and lists the server deps it would otherwise find late in `ssr.optimizeDeps.include` (a late find reloads mid-request: 500s and a second Svelte copy, seen as HeroBlock `state_read_outside_render`). A new server dep that logs "optimized dependencies changed" on a cold start goes in that list.
 
 ## Checklists (built 2026-11-22)
 
