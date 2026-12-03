@@ -132,11 +132,21 @@
 							<div class="resume">
 								<div class="top">
 									<div class="who">
-										<p class="rk">{r.where}</p>
+										<p class="rk">
+											{r.kind === 'lesson' || r.kind === 'exam' ? `Course: ${r.where}` : r.where}
+										</p>
 										<h3 class="rt">{r.title}</h3>
 									</div>
 									<div class="go">
-										<Button full iconEnd="arrow-right" href={r.href}>Continue</Button>
+										<!-- With the ticket's "I'll be there" on screen, Continue is the quiet-weight outline. -->
+										<Button
+											full
+											variant={nextView && !nextView.empty ? 'secondary' : 'primary'}
+											iconEnd="arrow-right"
+											href={r.href}
+										>
+											Continue
+										</Button>
 										<Button
 											size="sm"
 											variant="quiet"
@@ -361,7 +371,7 @@
 		display: grid;
 		gap: var(--s-3);
 		min-width: 0;
-		padding: var(--s-3) var(--card-pad) var(--s-4);
+		padding: var(--s-3) var(--card-pad) var(--s-3);
 		container-type: inline-size;
 	}
 	.top {
@@ -389,11 +399,30 @@
 	}
 	.rk {
 		margin: 0 0 var(--s-1);
-		font-size: var(--t-xs);
-		font-weight: 650;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
+		font-size: var(--t-sm);
+		font-weight: 600;
 		color: var(--ink2);
+	}
+	/* "Not now" is the same quiet small button as on Get set up, with a real touch target and,
+	   stacked on a phone, its text on the card's left edge. */
+	.go :global(.btn.quiet) {
+		min-height: 40px;
+		justify-self: start;
+		margin-inline-start: calc(var(--s-3) * -1);
+	}
+	@media (pointer: coarse) {
+		.go :global(.btn.quiet) {
+			min-height: 44px;
+		}
+	}
+	@container (min-width: 26rem) {
+		.go :global(.btn.quiet) {
+			margin-inline-start: 0;
+		}
+	}
+	/* A little air between the label row and the bar at Large text. */
+	:global([data-text='large']) .resume :global(.pb) {
+		gap: var(--s-3);
 	}
 	.rt {
 		margin: 0;
