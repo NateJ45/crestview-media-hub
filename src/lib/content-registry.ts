@@ -53,6 +53,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'page' }
 	},
 	{
+		id: 'privacy',
+		name: 'Privacy page',
+		hint: 'What the hub keeps about people and why. Not public until an admin publishes it.',
+		group: 'public',
+		href: '/admin/content/privacy',
+		cap: 'pages.edit',
+		status: { from: 'documents', kind: 'privacy' }
+	},
+	{
 		id: 'media',
 		name: 'Pictures',
 		hint: 'Photos and clips, with their releases and who approved them.',

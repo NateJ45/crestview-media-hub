@@ -89,6 +89,8 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	/** Publish the home page (the front door): admins only. */
 	'pages.publish.home': ['admin'],
+	/** Added 2026-12-03 (the privacy page): no old grant ever reached it. */
+	'privacy.publish': ['admin'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],
