@@ -904,7 +904,13 @@ the one navigation) and never moves an action that exists nowhere else on the pa
 page width (a container query, so a guide beside its tree folds sooner; `compact` is 54rem and
 17rem wide) it is a 20rem column under the rail (`--rail-top`), scrolling by itself when taller
 than the window; narrower it is a plain block after the page (`first` puts it before) and nothing
-is hidden. `measure="46rem"` keeps the page text to a reading line. A block that only makes sense
+is hidden. `measure="46rem"` keeps the page text to a reading line and makes it a document page
+(2026-12-02, Nathan: "it should feel like using Confluence or Notion or Obsidian"): the text column
+is centred in the panel and the aside is pinned to the panel's right edge, with equal side tracks
+whose right one never drops under the aside's width, so on a tighter panel the text slides left
+before anything squeezes. Pages without a measure keep the text filling the width beside the
+aside. Guides do the same inside their column, so a guide reads tree left, text centred, aside
+right. A block that only makes sense
 beside the page takes `class="pa-beside-only"`; the same action in the page header takes
 `pa-folded-only` (so an action is on screen once, never twice). An aside with nothing left while
 folded drops its landmark. At most three cards in one aside (2026-12-01): actions share one card, and a share link is a button that opens the share `Sheet`, never a raw URL. Cards never shrink to fit (`.in > *` is `flex: 0 0 auto`): when the aside is taller than the window the column scrolls as a whole, so no card clips its own content. Words and numbers come from `src/lib/page-aside.ts` (contents from
