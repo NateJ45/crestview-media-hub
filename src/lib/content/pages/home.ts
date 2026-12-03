@@ -185,17 +185,35 @@ export function homePage(): PageMeta {
 					step({
 						title: 'Before',
 						text: 'Send the form. A coordinator replies, and you pick a Sunday that suits you.',
+						points: [
+							'A coordinator writes back to you',
+							'You choose the Sunday and the job to watch',
+							'You get a short welcome: when to arrive and who meets you'
+						],
+						screen: 'welcome',
 						photo: mediaRef(photos.visitor)
 					}),
 					step({
 						title: 'On the day',
 						text: 'Sit beside the person doing the job. Watch, ask anything, and try one small thing.',
+						points: [
+							'Someone meets you and shows you the booth',
+							'You see their checklist on their phone as they work',
+							'Nobody hands you the desk on day one'
+						],
+						screen: 'thisSunday',
 						time: '{streamTimes}',
 						photo: mediaRef(photos.hero)
 					}),
 					step({
 						title: 'After',
 						text: 'No pressure. If you liked it, you get your own sign-in and your path.',
+						points: [
+							'Not for you? That is fine, nobody chases you',
+							'If you want more, your path starts with short lessons',
+							'Shadow again whenever it suits you'
+						],
+						screen: 'path',
 						photo: mediaRef(photos.christmasEve)
 					})
 				],

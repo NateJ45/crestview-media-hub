@@ -7,12 +7,27 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { previewFixture } from '#lib/content/preview-fixture.js';
 
-	let { kind }: { kind: 'sundays' | 'cover' | 'live' | 'help' | 'practice' } = $props();
+	let { kind }: { kind: 'sundays' | 'cover' | 'live' | 'help' | 'practice' | 'welcome' } = $props();
 	const f = previewFixture;
 </script>
 
 <div class="s">
-	{#if kind === 'sundays'}
+	{#if kind === 'welcome'}
+		<header>
+			<p class="eyebrow"><Icon name="heart" size={13} />{f.welcome.eyebrow}</p>
+			<h3>{f.welcome.title}</h3>
+			<p class="sub">{f.welcome.sub}</p>
+		</header>
+		<ul class="rows">
+			{#each f.welcome.rows as r (r.text)}
+				<li class="tile numbered">
+					<span class="n"><Icon name={r.icon} size={12} /></span>{r.text}
+				</li>
+			{/each}
+		</ul>
+		<p><span class="btn">{f.welcome.button}</span></p>
+		<p class="note">{f.welcome.foot}</p>
+	{:else if kind === 'sundays'}
 		<header>
 			<h3>{f.sundays.title}</h3>
 			<p class="sub">{f.sundays.sub}</p>

@@ -301,6 +301,33 @@ describe('public redesign, second schema stage', () => {
 		expect(ok({ ...statement, photos: [{ photo: '/x.jpg' }] })).toBe(false);
 	});
 
+	it('accepts stack steps with what-happens lines and a drawn screen', () => {
+		const item = {
+			title: 'Before',
+			text: 'Send the form.',
+			meta: '',
+			icon: '',
+			tags: [],
+			photo: null,
+			link: null
+		};
+		const stack = {
+			id: 'sunday',
+			type: 'steps',
+			variant: 'stack',
+			items: [{ ...item, points: ['One', 'Two'], screen: 'welcome' }],
+			asideTitle: '',
+			asideText: '',
+			endText: '',
+			note: '',
+			ask: ''
+		};
+		expect(ok(stack)).toBe(true);
+		expect(ok({ ...stack, items: [item] })).toBe(true);
+		expect(ok({ ...stack, items: [{ ...item, points: ['1', '2', '3', '4', '5'] }] })).toBe(false);
+		expect(ok({ ...stack, items: [{ ...item, screen: 'inbox' }] })).toBe(false);
+	});
+
 	it('accepts the hub preview and rejects bad fields', () => {
 		const hub = {
 			id: 'hp',
