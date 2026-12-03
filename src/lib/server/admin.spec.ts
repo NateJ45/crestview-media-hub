@@ -111,7 +111,7 @@ describe('loads', () => {
 		// Pat signed in this month, Jordan last month.
 		expect(d.signedIn).toBe(2);
 		expect(d.signedInThisMonth).toBe(1);
-		expect(d.changes).toEqual(snap.logs.changes.slice(0, 6));
+		expect(d.changes).toEqual((snap.logs.changes ?? []).slice(0, 6));
 	});
 
 	it('sign-ins accept epoch seconds too', async () => {

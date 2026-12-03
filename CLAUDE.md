@@ -264,6 +264,8 @@ README "Live Sunday mode", DESIGN.md "Live Sunday".
 - A swap changes nothing until a coordinator approves; approval is two `setSlot` with `expected` the current holders, undone if the second fails (`writeBoth`, keep its tests). The person is always `locals.rota`.
 - Away dates live in the Sheet only. The picker saves through `checkIn` behind `FORMS_IN_APP`; never add a D1 store of away dates.
 - The draft helper is a preview. Its rules live in `src/lib/rota-draft.ts` (pure, deterministic); accepting is `fillOpenSlot`, one job at a time.
+- The Sheet's Draft Rota (contract 1.9, README "Draft rota helper"): a cell edit is `setDraftCell` with `expected` (edit kind `draft`); "Make a new draft" and "Copy into the Schedule" are the named actions `fillDraft` and `applyDraft` (`draft-run.ts`, `rota.draft` plus `rota.edit`). Never add an action that runs a script function by name.
+- The full rota (`/my/rota`, `team.enter`) is cut down only in `src/lib/full-rota.ts`: never add away dates, contacts, training or under-18 detail to it.
 - "Up to date" means a recent successful check (`pull_checks`), never just a live screen or a recent change.
 - Never test any of this against a real Sheet.
 

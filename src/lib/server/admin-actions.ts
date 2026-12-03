@@ -1,12 +1,27 @@
 // Write side of the coordinator area. Every change goes to the Sheet as a contract
 // action (docs/sheet-contract.md) with `expected` where the contract has it; D1 is
 // only refreshed afterwards from the Sheet, never written directly.
-import { SLOT_KEYS, type Action, type SlotKey } from '#lib/rota-types.js';
+import {
+	DRAFT_CELLS,
+	SLOT_KEYS,
+	type Action,
+	type DraftCell,
+	type SlotKey
+} from '#lib/rota-types.js';
 import { cellKey, isSheetTrainingJob, shown } from '#lib/admin-info.js';
 import { audit, getMeta } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
-export const EDIT_KINDS = ['slot', 'note', 'standby', 'learning', 'away', 'training'] as const;
+// 'draft' is one Draft Rota cell (contract 1.9 setDraftCell): never the Schedule.
+export const EDIT_KINDS = [
+	'slot',
+	'note',
+	'standby',
+	'learning',
+	'away',
+	'training',
+	'draft'
+] as const;
 export type EditKind = (typeof EDIT_KINDS)[number];
 
 export interface EditDeps {
@@ -43,7 +58,7 @@ function refusal(
 	fallback: string | undefined,
 	kind: EditKind
 ): string {
-	const now = kind === 'slot' ? shown(current ?? '') : current || 'blank';
+	const now = kind === 'slot' || kind === 'draft' ? shown(current ?? '') : current || 'blank';
 	switch (reason) {
 		case 'stale':
 			return `Someone changed this while you were choosing. It now says "${now}". Your choice is still showing: save it again to replace theirs, or use theirs.`;
@@ -103,6 +118,18 @@ export function parseEdit(
 	}
 
 	if (!id) return bad('That row is missing its date.', kind);
+	if (kind === 'draft') {
+		const slot = text(f, 'slot');
+		const key = cellKey.draft(id, slot);
+		if (!(DRAFT_CELLS as readonly string[]).includes(slot)) {
+			return bad('That is not a cell the Draft Rota has.', key);
+		}
+		return {
+			action: { action: 'setDraftCell', by, id, slot: slot as DraftCell, value, expected },
+			key,
+			value
+		};
+	}
 	if (kind === 'slot') {
 		const slot = text(f, 'slot');
 		const key = cellKey.slot(id, slot);

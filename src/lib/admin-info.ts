@@ -68,7 +68,9 @@ export const cellKey = {
 	standby: (id: string) => `standby:${id}`,
 	learning: (id: string) => `learning:${id}`,
 	away: (id: string, person: string) => `away:${id}:${person}`,
-	training: (name: string, job: string) => `training:${name}:${job}`
+	training: (name: string, job: string) => `training:${name}:${job}`,
+	/** A Draft Rota cell (contract 1.9): a service job, standby or learning. */
+	draft: (id: string, cell: string) => `draft:${id}:${cell}`
 };
 
 /** How a Schedule value reads to people: '' is still needed, '—' is not needed. */

@@ -1,0 +1,128 @@
+// The full rota for the signed-in team (/my/rota): every service from the church's today on,
+// with the whole team, read only. It is cut down here, the one place: rota names, jobs,
+// standby, learning and the service note, and nothing else. Never away dates (the Schedule's
+// Away column), contacts, training, under-18 detail or anything a coordinator sees.
+import { SLOT_INFO } from '#lib/admin-info.js';
+import {
+	NOT_NEEDED,
+	SERVICE_SLOT_KEYS,
+	type CreativeSlotKey,
+	type Service,
+	type SlotKey
+} from '#lib/rota-types.js';
+
+export interface RotaJob {
+	key: SlotKey;
+	job: string;
+	service: string;
+	tone: string;
+	/** The rota name, '' = still needed, '—' = not needed (Photo and Video: '' = nobody). */
+	name: string;
+	mine: boolean;
+}
+
+export interface RotaDay {
+	id: string;
+	date: string;
+	special: boolean;
+	note: string;
+	jobs: RotaJob[];
+	standby: string;
+	learning: string;
+	/** Service jobs still needed (Photo and Video never count). */
+	open: number;
+	mine: boolean;
+}
+
+export interface RotaMonth {
+	key: string;
+	days: RotaDay[];
+}
+
+export interface RotaPerson {
+	name: string;
+	mine: boolean;
+	days: { id: string; date: string; special: boolean; note: string; jobs: string[] }[];
+}
+
+export interface FullRota {
+	months: RotaMonth[];
+	people: RotaPerson[];
+}
+
+/** Cut one service down to what any team member may see. */
+export function rotaDay(s: Service, me: string, creative: readonly CreativeSlotKey[]): RotaDay {
+	const keys: SlotKey[] = [...SERVICE_SLOT_KEYS, ...creative];
+	const jobs = keys
+		.filter((k) => s.slots[k] !== undefined)
+		.map((k): RotaJob => {
+			const name = String(s.slots[k] ?? '').trim();
+			return {
+				key: k,
+				job: SLOT_INFO[k].job,
+				service: SLOT_INFO[k].service,
+				tone: SLOT_INFO[k].tone,
+				name,
+				mine: !!me && name === me
+			};
+		});
+	const standby = (s.standby ?? '').trim();
+	const learning = (s.learning ?? '').trim();
+	return {
+		id: s.id,
+		date: s.date,
+		special: !!s.special,
+		note: (s.note ?? '').trim(),
+		jobs,
+		standby: standby === NOT_NEEDED ? '' : standby,
+		learning: learning === NOT_NEEDED ? '' : learning,
+		open: SERVICE_SLOT_KEYS.filter((k) => (s.slots[k] ?? '') === '').length,
+		mine: !!me && (jobs.some((j) => j.mine) || standby === me || learning === me)
+	};
+}
+
+const isName = (n: string) => n !== '' && n !== NOT_NEEDED;
+
+/** Every service by month, and every person's services (named people only, by first service). */
+export function fullRota(
+	services: readonly Service[],
+	me: string,
+	creative: readonly CreativeSlotKey[] = []
+): FullRota {
+	const days = services.map((s) => rotaDay(s, me, creative));
+	const months: RotaMonth[] = [];
+	for (const d of days) {
+		const key = d.date.slice(0, 7);
+		const last = months.at(-1);
+		if (last?.key === key) last.days.push(d);
+		else months.push({ key, days: [d] });
+	}
+	const people = new Map<string, RotaPerson>();
+	const add = (name: string, d: RotaDay, what: string) => {
+		if (!isName(name)) return;
+		let p = people.get(name);
+		if (!p) {
+			p = { name, mine: name === me, days: [] };
+			people.set(name, p);
+		}
+		let day = p.days.find((x) => x.id === d.id);
+		if (!day) {
+			day = { id: d.id, date: d.date, special: d.special, note: d.note, jobs: [] };
+			p.days.push(day);
+		}
+		day.jobs.push(what);
+	};
+	for (const d of days) {
+		for (const j of d.jobs) {
+			const where = j.service === 'Both services' ? '' : `${j.service} `;
+			add(j.name, d, `${where}${j.job}`);
+		}
+		add(d.standby, d, 'Standby');
+		add(d.learning, d, 'Learning');
+	}
+	// The viewer first, then by name.
+	const list = [...people.values()].sort((a, b) =>
+		a.mine !== b.mine ? (a.mine ? -1 : 1) : a.name.localeCompare(b.name)
+	);
+	return { months, people: list };
+}
