@@ -263,6 +263,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The verses beside the greeting on My Sundays, one a day, in this order.'
 	},
 	{
+		href: '/admin/content/staff',
+		cap: 'staff.edit',
+		icon: 'list',
+		label: 'Church staff',
+		title: 'Church staff',
+		lede: 'The church staff in the team directory: name, job title and work email.'
+	},
+	{
 		href: '/admin/content/social',
 		cap: 'social.manage',
 		icon: 'list',
@@ -546,6 +554,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/links',
 			'/admin/content/terms',
 			'/admin/content/verses',
+			'/admin/content/staff',
 			'/admin/content/social',
 			'/admin/content/social/clips',
 			'/admin/content/order',

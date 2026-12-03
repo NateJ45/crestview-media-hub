@@ -129,6 +129,8 @@ export const CAPABILITIES = {
 	'glossary.edit': ['coordinator', 'admin', 'editor'],
 	/** Choose the daily verses beside the greeting on My Sundays. */
 	'verses.edit': ['coordinator', 'admin', 'editor'],
+	/** The Church staff list (name, job title, work email) shown only in the team directory. */
+	'staff.edit': ['coordinator', 'admin'],
 	/**
 	 * Check course questions and their answers (/admin/courses/review). Worship leaders may do it
 	 * for worship-team courses only; every load and action also checks the course itself.

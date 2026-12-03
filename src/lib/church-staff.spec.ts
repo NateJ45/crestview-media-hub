@@ -1,0 +1,66 @@
+// Church staff list rules: an empty default, the field checks and what the directory gets.
+// Placeholder names and example.com addresses only.
+import { describe, expect, it } from 'vitest';
+import {
+	defaultStaffItems,
+	filterStaff,
+	isEmail,
+	resolveStaff,
+	toStaff,
+	validateStaffItems
+} from './church-staff';
+
+const sam = { id: 'a', name: 'Sam Example', title: 'Office manager', email: 'sam@example.com' };
+const pat = { id: 'b', name: 'Pat Example', title: 'Director of Music', email: '' };
+
+describe('church staff list', () => {
+	it('starts empty, so the directory shows no section', () => {
+		expect(defaultStaffItems()).toEqual([]);
+		expect(resolveStaff(undefined)).toEqual([]);
+		expect(resolveStaff(null)).toEqual([]);
+		expect(resolveStaff({ items: 'nope' })).toEqual([]);
+	});
+
+	it('accepts an empty list and a valid one', () => {
+		expect(validateStaffItems([]).ok).toBe(true);
+		const r = validateStaffItems([sam, pat]);
+		expect(r.ok && r.items.map((i) => i.name)).toEqual(['Sam Example', 'Pat Example']);
+	});
+
+	it('refuses a missing name and a bad email, beside the field', () => {
+		const r = validateStaffItems([{ id: 'x', name: '', title: 'Pastor', email: 'not an email' }]);
+		expect(r.ok).toBe(false);
+		if (!r.ok) {
+			expect(r.problems.x.name).toBeTruthy();
+			expect(r.problems.x.email).toBe('Check the email address.');
+		}
+		expect(validateStaffItems('nope').ok).toBe(false);
+	});
+
+	it('checks emails plainly', () => {
+		expect(isEmail('sam@example.com')).toBe(true);
+		for (const bad of ['sam', 'sam@', '@example.com', 'sam @example.com', 'a@b', '<a@b.c>'])
+			expect(isEmail(bad)).toBe(false);
+	});
+
+	it('gives the directory live people with a name, in the list order, and drops unknown keys', () => {
+		const out = toStaff([
+			{ ...sam, phone: '555' } as never,
+			{ ...pat, archived: true },
+			{ id: 'c', name: 'Jordan Example', title: '', email: '' }
+		]);
+		expect(out).toEqual([
+			{ id: 'a', name: 'Sam Example', title: 'Office manager', email: 'sam@example.com' },
+			{ id: 'c', name: 'Jordan Example', title: '', email: '' }
+		]);
+		expect(resolveStaff({ items: [{ id: 'z', name: '', email: 'bad' }] })).toEqual([]);
+	});
+
+	it('filters by name or job title', () => {
+		const staff = toStaff([sam, pat]);
+		expect(filterStaff(staff, '').length).toBe(2);
+		expect(filterStaff(staff, 'music').map((s) => s.id)).toEqual(['b']);
+		expect(filterStaff(staff, 'SAM').map((s) => s.id)).toEqual(['a']);
+		expect(filterStaff(staff, 'nobody')).toEqual([]);
+	});
+});

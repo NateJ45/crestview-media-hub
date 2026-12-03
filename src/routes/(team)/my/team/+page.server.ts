@@ -1,11 +1,13 @@
 // The team directory (/my/team, capability team.directory): who everyone is and what they do.
 // Signed-in team members only; the worship team and church staff do not have it. Contact
 // details are in the data only where the person switched them on (loadDirectory), never away
-// dates. Coordinators (profiles.moderate) may hide or show again a picture or words.
+// dates. The Church staff list (staff.edit, published only) sits under the team. Coordinators
+// (profiles.moderate) may hide or show again a picture or words.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
+import { readStaff } from '#lib/server/church-staff.js';
 import { personKey } from '#lib/server/person-key.js';
 import { getProfile, isEmptyProfile, loadDirectory, setHidden } from '#lib/server/profiles.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -14,12 +16,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'team.directory', url);
 	depends('rota:data');
 	const me = personKey(locals);
-	const [people, mine] = await Promise.all([
+	const [people, mine, staff] = await Promise.all([
 		loadDirectory(env.DB, { person: me, moderate: can(locals.roles, 'profiles.moderate') }),
-		getProfile(env.DB, me)
+		getProfile(env.DB, me),
+		// The published Church staff list only, never the working copy.
+		readStaff(env.DB)
 	]);
 	return {
 		people,
+		staff,
 		mineEmpty: isEmptyProfile(mine),
 		// Coordinators already see contact details on the person's page in the coordinator area.
 		peopleLink: can(locals.roles, 'rota.read'),

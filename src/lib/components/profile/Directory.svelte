@@ -7,6 +7,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import ProfilePanel from './ProfilePanel.svelte';
+	import StaffList from './StaffList.svelte';
+	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
 	import {
 		Avatar,
 		Badge,
@@ -32,6 +34,8 @@
 	}: {
 		data: {
 			people: DirectoryPerson[];
+			/** The published Church staff list (README "Profiles and team directory"), or []. */
+			staff?: StaffMember[];
 			mineEmpty: boolean;
 			moderate: boolean;
 			peopleLink: boolean;
@@ -56,6 +60,9 @@
 		];
 	});
 	const shown = $derived(filterPeople(data.people, filter, query));
+	// Staff hold no jobs and are not coordinators, so a job or Coordinators filter hides them;
+	// the name box finds them by name or job title.
+	const staffShown = $derived(filter === 'all' ? filterStaff(data.staff ?? [], query) : []);
 
 	const who = $derived(faceKey(page.url.searchParams.get('who') ?? ''));
 	const selected = $derived(data.people.find((p) => faceKey(p.rota) === who) ?? null);
@@ -235,6 +242,8 @@
 				</li>
 			{/each}
 		</ul>
+	{:else if staffShown.length}
+		<!-- Only staff match the name box: no empty state above them. -->
 	{:else if data.people.length}
 		<EmptyState title="Nobody matches that" icon="search">
 			Try another job, or clear the name box.
@@ -243,6 +252,12 @@
 		<EmptyState title="Nobody is listed yet" icon="team">
 			People show here once they are on the Roster.
 		</EmptyState>
+	{/if}
+
+	{#if staffShown.length}
+		<div transition:rise>
+			<StaffList staff={staffShown} />
+		</div>
 	{/if}
 </div>
 
