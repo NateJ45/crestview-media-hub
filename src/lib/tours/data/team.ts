@@ -396,7 +396,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'for-you',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'For you',
 		cap: 'notices.read',
@@ -411,7 +411,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'notice-list',
 				title: 'New and waiting',
-				body: 'Anything waiting on you is at the top.',
+				body: 'Anything waiting on you is at the top. "More" on a new line marks it read.',
 				place: 'top'
 			},
 			{

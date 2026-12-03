@@ -191,6 +191,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - The viewer is `locals` (`noticeViewer`), never a form field. Rota-based kinds need `team.enter`; off the rota the key is `guest:<id>` and the typed name never reads the rota.
 - A volunteer never sees another volunteer's schedule changes, contact details or away dates. This Sunday gives them a count only ("2 away this week"): `loadThisSunday` leaves the names out unless the page passes `awayNames` for a `rota.read` reader. Diff rows (`schedule-notices.ts`) are written only by the pull, never throw, and name only the reader's own jobs.
 - Meetings (`documents` kind `meeting`, `meetings.edit`) and answers stay in D1. "Also email me" is stored and read by nothing: sending anything needs SWITCH.md and Nathan's yes. Emails the script sends do not carry "View in the hub" yet.
+- Cover, settled (2026-12-03): kinds `covered` and `ask-closed` are in the hub only (never `push: true`, never emailed), name only the reader's own job or ask and never who took it. In the inbox, Undo is offered ONLY for "I'll be there" (`send.ts`): a yes to a cover ask or a swap writes the Sheet and gets none.
 
 ## Install and push (built 2026-11-29, push on for everyone since 2026-12-03)
 

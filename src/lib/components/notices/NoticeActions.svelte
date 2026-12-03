@@ -5,13 +5,22 @@
 	import type { NoticeAction } from '#lib/notices.js';
 	import { runAction } from './send.js';
 
-	let { action, title }: { action: NoticeAction; title: string } = $props();
+	let {
+		action,
+		title,
+		onanswered
+	}: {
+		action: NoticeAction;
+		title: string;
+		/** The answer went through: the words to show on the row for a moment. */
+		onanswered?: (words: string) => void;
+	} = $props();
 	let busy = $state<'' | 'yes' | 'no'>('');
 
 	async function go(answer: 'yes' | 'no') {
 		busy = answer;
 		try {
-			await runAction(action, answer);
+			await runAction(action, answer, onanswered);
 		} finally {
 			busy = '';
 		}

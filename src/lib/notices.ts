@@ -5,6 +5,10 @@
 export type ForYouKind =
 	| 'ask'
 	| 'offer'
+	// Cover, settled: a job you said you can't do is filled; an ask to you was filled by
+	// someone else. In the hub only, never pushed or emailed.
+	| 'covered'
+	| 'ask-closed'
 	| 'confirm'
 	| 'sunday'
 	| 'service'
@@ -101,6 +105,9 @@ export interface KindMeta {
 export const KIND_META: Record<ForYouKind, KindMeta> = {
 	ask: meta('requests', 'answer', 'team', 'warn', 'Cover', true),
 	offer: meta('requests', 'heads', 'check', 'acc', 'Your offer'),
+	// Good news with nothing to do: FYI, so neither is ever in the badge, and never pushed.
+	covered: meta('schedule', 'fyi', 'check', 'acc', 'Covered'),
+	'ask-closed': meta('requests', 'fyi', 'check', 'acc', 'Cover'),
 	confirm: meta('schedule', 'answer', 'calendar', 'acc', 'Your Sunday', true),
 	sunday: meta('schedule', 'heads', 'calendar', 'pp', 'Change', true),
 	service: meta('schedule', 'fyi', 'plus', 'pp', 'New Sundays'),

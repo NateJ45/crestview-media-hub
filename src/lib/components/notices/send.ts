@@ -29,18 +29,43 @@ export async function postQuietly(url: string, fields: Record<string, string | s
 	return deserialize(await res.text());
 }
 
-/** Do the one-tap action, say what happened, and reload. */
-export async function runAction(a: NoticeAction, answer: 'yes' | 'no' = 'yes'): Promise<void> {
+/** What the row shows for a few seconds after a one-tap answer went through. */
+export function answeredWords(a: NoticeAction, answer: 'yes' | 'no'): string {
+	if (a.type === 'confirm') return "You said you'll be there";
+	return answer === 'yes' ? 'You said yes' : 'You said no';
+}
+
+/**
+ * Do the one-tap action, say what happened, and reload. `onanswered` runs after the answer
+ * went through and before the reload, so a list can hold the row in place for a moment.
+ * Only "I'll be there" offers Undo (it is a D1 row, nothing else heard about it): a yes to a
+ * cover ask or a swap writes the Sheet, so it never does.
+ */
+export async function runAction(
+	a: NoticeAction,
+	answer: 'yes' | 'no' = 'yes',
+	onanswered?: (words: string) => void
+): Promise<void> {
 	const { url, fields } = actionRequest(a, answer);
 	try {
 		const result = await postQuietly(url, fields);
 		const data = (result.type === 'success' || result.type === 'failure' ? result.data : null) as {
 			message?: string;
 		} | null;
+		const ok = result.type === 'success';
 		toast.show({
-			message: data?.message ?? (result.type === 'success' ? 'Saved.' : 'That did not save.'),
-			tone: result.type === 'success' ? 'ok' : 'error'
+			message: data?.message ?? (ok ? 'Saved.' : 'That did not save.'),
+			tone: ok ? 'ok' : 'error',
+			undo:
+				ok && a.type === 'confirm'
+					? async () => {
+							const back = await postQuietly('/my?/unconfirm', { id: a.serviceId });
+							if (back.type !== 'success') throw new Error('That could not be undone.');
+							await invalidateAll();
+						}
+					: undefined
 		});
+		if (ok) onanswered?.(answeredWords(a, answer));
 		await invalidateAll();
 	} catch {
 		toast.show({ message: NETWORK_WORDS, tone: 'error' });
