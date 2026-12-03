@@ -24,8 +24,9 @@ describe('copyPreview', () => {
 	it('fills empty jobs up to the date given and leaves later Sundays alone', () => {
 		expect(copyPreview(draft, schedule, '2026-12-07')).toEqual({
 			filled: 3,
-			open: 0,
-			reasons: ''
+			// The three jobs the draft leaves blank stay open.
+			open: 3,
+			reasons: '3 with no name in the draft'
 		});
 		expect(copyPreview(draft, schedule, '2026-12-14').filled).toBe(5);
 	});

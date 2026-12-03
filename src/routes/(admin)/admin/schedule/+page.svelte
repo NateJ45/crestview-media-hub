@@ -126,7 +126,8 @@
 	function nameOption(s: Svc, slot: SlotKey, v: string, label: string) {
 		if (v === NOT_NEEDED || !data.facts[v]) return { value: v, label };
 		const w = warnings(s, slot, v);
-		if (w.length) return { value: v, label: `${label}, ${WARNING_SHORT[w[0]]}`, group: OTHERS };
+		if (w.length)
+			return { value: v, label: `${label}, ${WARNING_SHORT[w[0]]}`, group: OTHERS, plain: label };
 		const trained = data.facts[v].levels[SLOT_TRAINING[slot]] === 'Trained';
 		return { value: v, label, group: trained ? FREE : OTHERS };
 	}
@@ -523,7 +524,10 @@
 							action="?/slot"
 							label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}, {day}"
 							fields={{ id: sel.id, slot: k }}
-							options={options[k]}
+							options={options[k].map((o) =>
+								// The chosen name reads plainly: its reason is the chip underneath.
+								o.value === pick && 'plain' in o ? { ...o, label: o.plain } : o
+							)}
 							needed={!isCreativeSlot(k)}
 							shownValue={isCreativeSlot(k) ? (v) => v || 'Nobody' : shown}
 							onsaved={(wrote, was) => savedSlot(sel, k, wrote, was)}
