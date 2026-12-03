@@ -59,6 +59,7 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/live': 'live.call',
 			'/admin/recap': 'recap.manage',
 			'/admin/setup': 'rota.read',
+			'/admin/switches': 'search.manage',
 			'/admin/logs': 'rota.read',
 			'/admin/new-people': 'newcomers.manage',
 			'/admin/first-sunday': 'firstSunday.edit',
@@ -106,8 +107,8 @@ describe('coordinator destinations and view tabs', () => {
 			'Team news',
 			'Email words'
 		]);
-		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Feedback', 'Search']);
-		expect(tabs('setup')).toEqual(['Setup', 'Gear', 'Faults', 'Help cards', 'Logs']);
+		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Feedback', 'Search', 'Logs']);
+		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Gear', 'Faults', 'Help cards']);
 		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});
 
@@ -177,7 +178,9 @@ describe('coordinator destinations and view tabs', () => {
 		expect(adminGroupOf('/admin/content/settings')).toBe('content');
 		expect(adminGroupOf('/admin/content/jobs/sound')).toBe('content');
 		expect(adminGroupOf('/admin/content')).toBe('content');
-		expect(adminGroupOf('/admin/logs/')).toBe('setup');
+		expect(adminGroupOf('/admin/logs/')).toBe('insights');
+		expect(adminGroupOf('/admin/switches')).toBe('setup');
+		expect(adminGroupOf('/admin/setup/booth-code')).toBe('setup');
 	});
 
 	it('keeps non-tab pages out of the tab rows', () => {

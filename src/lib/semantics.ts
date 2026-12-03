@@ -119,6 +119,7 @@ export const SEMANTICS = {
 	health: s('heart', 'pink', 'Rota health'),
 	'live-runs': s('history', 'pink', 'Live runs'),
 	logs: s('history', 'slate', 'Logs'),
+	switches: s('sliders', 'indigo', 'Switches'),
 	// Pages the feature branches added (wave one)
 	directory: s('user', 'indigo', 'Team directory'),
 	gear: s('layers', 'cyan', 'Gear'),
@@ -356,6 +357,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/live': 'live-runs',
 	'/admin/recap': 'recap',
 	'/admin/setup': 'setup',
+	'/admin/switches': 'switches',
 	'/admin/logs': 'logs'
 };
 

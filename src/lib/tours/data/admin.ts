@@ -742,38 +742,63 @@ export const adminTours: Tour[] = [
 		]
 	),
 
-	// Setup.
+	// Setup. Version 2 (2026-12-02): the switches moved to their own tab, Logs to Insights.
+	{
+		...tour(
+			'admin-setup',
+			'Rota setup',
+			'rota.read',
+			['/admin/setup'],
+			[
+				at(
+					'setup-services',
+					'Service times',
+					'Read from the Setup tab of the Sheet. Change them there.',
+					'right'
+				),
+				at('setup-swap', 'Next swap date', 'When the services change over.', 'left'),
+				at(
+					'setup-coordinators',
+					'Coordinators',
+					'Only these people can change the Schedule from the hub.',
+					'right'
+				),
+				at(
+					'setup-specials',
+					'Special services',
+					'Christmas Eve, Easter and the like, from the same tab.',
+					'left'
+				),
+				at('page-tabs', 'Also in Setup', 'Switches, gear, faults and help cards.')
+			]
+		),
+		version: 2
+	},
 	tour(
-		'admin-setup',
-		'Setup',
-		'rota.read',
-		['/admin/setup'],
+		'admin-switches',
+		'Switches',
+		'search.manage',
+		['/admin/switches'],
 		[
 			at(
-				'setup-services',
-				'Service times',
-				'Read from the Setup tab of the Sheet. Change them there.',
-				'right'
-			),
-			at('setup-swap', 'Next swap date', 'When the services change over.', 'left'),
-			at(
-				'setup-coordinators',
-				'Coordinators',
-				'Only these people can change the Schedule from the hub.',
+				'switches-summary',
+				"What's switched on",
+				'Every switch in words. Each row goes to the place that changes it.',
 				'right'
 			),
 			at(
-				'setup-more',
+				'switches-groups',
 				'Search and phones',
-				'Search upkeep and phone notifications are switched here.',
-				'top'
+				'Search upkeep and phone notifications live here.',
+				'left'
 			),
 			at(
 				null,
 				'Off until switched on',
 				'The new emails, phone notifications and AI search all start off.'
 			),
-			at('page-tabs', 'Also in Setup', 'Gear, faults, help cards and logs.')
+			at(null, 'Only admins switch', 'Coordinators see where things stand and can reindex.'),
+			at('page-tabs', 'Also in Setup', 'Rota setup, gear, faults and help cards.')
 		]
 	),
 	tour(
@@ -832,19 +857,27 @@ export const adminTours: Tour[] = [
 			at(null, 'Save it', 'Saving marks the card as checked by you.')
 		]
 	),
-	tour(
-		'admin-logs',
-		'Logs',
-		'rota.read',
-		['/admin/logs'],
-		[
-			at(null, 'What has happened', 'Problem reports, join requests, swaps and Schedule changes.'),
-			at('list-tools', 'Pick a log', 'Switch between them here.'),
-			at('data-table', 'Newest first', 'The latest entries, to check what changed.', 'top'),
-			at(null, 'Read only', 'Nothing here changes the rota.'),
-			at('page-tabs', 'Also in Setup', 'Gear, faults and help cards.')
-		]
-	),
+	// Version 2 (2026-12-02): Logs moved from Setup to Insights.
+	{
+		...tour(
+			'admin-logs',
+			'Logs',
+			'rota.read',
+			['/admin/logs'],
+			[
+				at(
+					null,
+					'What has happened',
+					'Problem reports, join requests, swaps and Schedule changes.'
+				),
+				at('list-tools', 'Pick a log', 'Switch between them here.'),
+				at('data-table', 'Newest first', 'The latest entries, to check what changed.', 'top'),
+				at(null, 'Read only', 'Nothing here changes the rota.'),
+				at('page-tabs', 'Also in Insights', 'Report, rota health, feedback and search.')
+			]
+		),
+		version: 2
+	},
 	tour(
 		'admin-live',
 		'Live runs',

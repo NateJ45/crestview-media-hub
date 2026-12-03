@@ -233,7 +233,7 @@ export const CAPABILITIES = {
 		'youthApprover',
 		'youth:lead'
 	],
-	/** Turn notifications to phones off, to a test phone or on, and send a test (/admin/setup). */
+	/** Turn notifications to phones off, to a test phone or on, and send a test (/admin/switches). */
 	'push.manage': ['admin'],
 	/** Post, change and archive team meetings and rehearsals (/admin/meetings). */
 	'meetings.edit': ['coordinator', 'admin'],
