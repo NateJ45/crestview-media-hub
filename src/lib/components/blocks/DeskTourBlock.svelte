@@ -3,7 +3,7 @@
 	import type { DeskTourBlock } from '#lib/blocks/types.js';
 	import DeskTour from '#lib/components/public/DeskTour.svelte';
 	import FoldRow from './parts/FoldRow.svelte';
-	import { SectionHeader } from '#lib/components/ui/index.js';
+	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
 	import { reveal } from '#lib/motion.js';
 
 	let { block }: { block: DeskTourBlock } = $props();

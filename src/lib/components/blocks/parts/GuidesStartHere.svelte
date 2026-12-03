@@ -5,7 +5,7 @@
 	import { nearestTile } from '#lib/blocks/gallery.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import GuideCard from '#lib/components/public/GuideCard.svelte';
-	import { SectionHeader } from '#lib/components/ui/index.js';
+	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
 	import { jobsByTeam } from '#lib/content/hub.js';
 	import { startHere } from '#lib/content/learn.js';
 	import { page } from '$app/state';

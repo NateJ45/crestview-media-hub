@@ -3,7 +3,7 @@
 	// the church clock (src/lib/service-status.ts); it cannot see the stream itself, so the
 	// words say "should be on air".
 	import { onMount } from 'svelte';
-	import { StatusLamp } from '#lib/components/ui/index.js';
+	import StatusLamp from '#lib/components/ui/StatusLamp.svelte';
 	import type { Service } from '#lib/content/hub.js';
 	import { withAmPm } from '#lib/team.js';
 	import {

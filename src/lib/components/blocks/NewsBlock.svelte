@@ -2,7 +2,8 @@
 	// What the team is up to: short dated items, each with an optional link.
 	import type { NewsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Badge, Card } from '#lib/components/ui/index.js';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
 
 	let { block }: { block: NewsBlock } = $props();
 </script>

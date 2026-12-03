@@ -15,7 +15,7 @@
 	import { version } from '$app/env';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
-	import { Button } from '../ui/index.js';
+	import Button from '../ui/Button.svelte';
 	import { isPublicRoute } from '../site/helpers.js';
 	import { rise } from '#lib/motion.js';
 

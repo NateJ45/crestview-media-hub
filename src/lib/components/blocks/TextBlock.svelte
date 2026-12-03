@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One paragraph on a soft tinted card; links and bold come from the inline Markdown.
 	import type { TextBlock } from '#lib/blocks/types.js';
-	import { Card } from '#lib/components/ui/index.js';
+	import Card from '#lib/components/ui/Card.svelte';
 	import InlineText from './InlineText.svelte';
 
 	let { block }: { block: TextBlock } = $props();

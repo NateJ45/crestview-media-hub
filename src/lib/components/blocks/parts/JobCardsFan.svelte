@@ -10,7 +10,9 @@
 	import type { JobCardsBlock, JobItem } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { Button, SectionHeader, Sheet } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
+	import Sheet from '#lib/components/ui/Sheet.svelte';
 	import { jobIcon } from '#lib/content/jobs.js';
 
 	let { block }: { block: JobCardsBlock } = $props();

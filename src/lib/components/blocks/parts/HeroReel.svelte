@@ -23,7 +23,8 @@
 	import type { HeroBlock } from '#lib/blocks/types.js';
 	import { pickVideo } from '#lib/blocks/videos.js';
 	import { loadMotion } from '#lib/components/public/gsap.js';
-	import { Button, IconButton } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import ReelJobs from './ReelJobs.svelte';
 

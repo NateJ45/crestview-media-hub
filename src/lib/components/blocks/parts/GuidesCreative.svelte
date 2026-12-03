@@ -2,7 +2,7 @@
 	// Learn: free photo and video lessons from other churches and makers, as plain links in
 	// groups (links only, never copied). `/learn#creative` lands here. DESIGN.md "Learn page".
 	import type { GuidesBlock } from '#lib/blocks/types.js';
-	import { SectionHeader } from '#lib/components/ui/index.js';
+	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
 	import { reveal } from '#lib/motion.js';
 	import { page } from '$app/state';
 	import EditThis from '#lib/components/content/EditThis.svelte';

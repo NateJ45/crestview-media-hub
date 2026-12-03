@@ -17,7 +17,7 @@
 	import type { GalleryBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { SectionHeader } from '#lib/components/ui/index.js';
+	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import { reveal } from '#lib/motion.js';
 

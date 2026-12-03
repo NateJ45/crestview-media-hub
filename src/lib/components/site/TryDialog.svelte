@@ -9,7 +9,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import TryForm from '#lib/components/public/TryForm.svelte';
 	import Sheet from '#lib/components/ui/Sheet.svelte';
-	import { Button } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
 	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
 	import { coordinatorList } from '#lib/content/involved.js';
 	import type { TryJob } from './helpers.js';

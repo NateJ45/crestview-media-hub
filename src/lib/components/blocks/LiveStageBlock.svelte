@@ -9,7 +9,8 @@
 	import { page } from '$app/state';
 	import type { LiveStageBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Button, StatusLamp } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import StatusLamp from '#lib/components/ui/StatusLamp.svelte';
 	import { liveEmbedUrl, thisSunday } from '#lib/content/hub.js';
 	import { inWords, serviceMinutes, serviceStatus } from '#lib/service-status.js';
 	import { withAmPm } from '#lib/team.js';

@@ -5,7 +5,7 @@
 	// (lines rise), the facts as numbered columns and one clear next step. `primary` false
 	// makes the button an outline on a page whose own primary action sits higher up. An
 	// optional `marquee` drifts a short phrase across the top of the band.
-	import { Button } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
 	import { coordinatorList, joinFacts, tryHref } from '#lib/content/involved.js';
 	import { lineReveal } from './page-motion.js';
 	import { panelSettle } from './panel-settle.js';

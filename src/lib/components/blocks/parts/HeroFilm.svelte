@@ -21,7 +21,8 @@
 	import { pickVideo } from '#lib/blocks/videos.js';
 	import { loadMotion } from '#lib/components/public/gsap.js';
 	import { LINE_RISE, LINE_SPLIT } from '#lib/components/public/scroll-reveal.js';
-	import { Button, IconButton } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 
 	const OPEN_KEY = 'hub-film-open';

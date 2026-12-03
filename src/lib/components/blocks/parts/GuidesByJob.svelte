@@ -2,7 +2,7 @@
 	// Learn: the next-step guides for each job; the job chips filter them.
 	import type { GuidesBlock } from '#lib/blocks/types.js';
 	import GuideCard from '#lib/components/public/GuideCard.svelte';
-	import { SectionHeader } from '#lib/components/ui/index.js';
+	import SectionHeader from '#lib/components/ui/SectionHeader.svelte';
 	import { jobsByTeam, type JobKey } from '#lib/content/hub.js';
 	import { guidesFor } from '#lib/content/learn.js';
 	import { reveal } from '#lib/motion.js';

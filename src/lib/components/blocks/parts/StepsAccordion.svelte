@@ -6,7 +6,8 @@
 	import type { StepsBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { Button, Card } from '#lib/components/ui/index.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
 	import { toggleOpen, tryHref } from '#lib/content/involved.js';
 	import InlineText from '../InlineText.svelte';
 
