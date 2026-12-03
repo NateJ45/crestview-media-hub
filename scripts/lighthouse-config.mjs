@@ -1,0 +1,31 @@
+// Writes the Wrangler config the Lighthouse workflow previews with (.github/workflows/lighthouse.yml):
+// wrangler.jsonc without its remote-only bindings, so `wrangler dev` starts in CI with no Cloudflare
+// login. The Workers AI binding always runs remotely and would need a token; the public pages never
+// call it. Everything else stays local (an empty D1, so public pages draw their code defaults).
+// Paths become absolute because the copy lives in .lighthouseci/, not beside wrangler.jsonc.
+//
+// Usage: node scripts/lighthouse-config.mjs   (prints the path it wrote)
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import ts from 'typescript';
+
+const root = process.cwd();
+const { config, error } = ts.parseConfigFileTextToJson(
+	'wrangler.jsonc',
+	readFileSync(resolve(root, 'wrangler.jsonc'), 'utf8')
+);
+if (error || !config) throw new Error('wrangler.jsonc did not parse');
+
+delete config.ai;
+delete config.$schema;
+config.main = resolve(root, config.main);
+if (config.assets?.directory) config.assets.directory = resolve(root, config.assets.directory);
+for (const db of config.d1_databases ?? []) {
+	if (db.migrations_dir) db.migrations_dir = resolve(root, db.migrations_dir);
+}
+
+const dir = resolve(root, '.lighthouseci');
+mkdirSync(dir, { recursive: true });
+const out = resolve(dir, 'wrangler.json');
+writeFileSync(out, JSON.stringify(config, null, '\t'));
+console.log(out);

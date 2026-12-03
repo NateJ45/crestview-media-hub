@@ -108,7 +108,13 @@ What does work without Enterprise:
    `EXTRA_ORIGINS` names the old one; the server accepts a token only from a hostname in
    `PUBLIC_ORIGIN` or `EXTRA_ORIGINS`. If the church domain turns out different, add it to the
    widget (Cloudflare dashboard, Turnstile, the widget, Hostname Management) BEFORE step 3.
-8. Emails load the Media Team logo from `<address>/email/media-team-logo.png`. Emails sent
+8. Web Analytics: in the Cloudflare dashboard (Analytics, Web analytics, Add a site) add
+   `media.<church-domain>` as its own site and copy its token into `ANALYTICS_SITES` in
+   `src/lib/server/web-analytics.ts` beside the `workers.dev` line (a host not listed gets no
+   beacon). If the church's zone is on this Cloudflare account, turn its automatic setup OFF: the
+   app adds the beacon itself, public pages only. Deploy, then check home's source has the
+   `cloudflareinsights` script and `/my` does not. Drop the old line when the old address retires.
+9. Emails load the Media Team logo from `<address>/email/media-team-logo.png`. Emails sent
    before the move keep asking the old address for it, so check the old address still serves
    that file before retiring it, and point the Sheet's script at the new address.
 

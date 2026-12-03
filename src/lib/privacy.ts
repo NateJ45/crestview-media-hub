@@ -42,13 +42,13 @@ The form on this site asks for your name, an email or phone number, and the job 
 
 ## What we do not do
 
-- No adverts, and no tracking or analytics companies watching what you do here.
+- No adverts, and nothing that follows you from one website to another.
 - We never sell your details or pass them on. The hub counts how often its features are used, never who used them.
 - The only cookies are the ones the hub needs: keeping you signed in, and remembering the look and text size you chose.
 
 ## Where it is kept
 
-The hub runs on Cloudflare. Its emails are sent from the church's Google account that looks after the rota spreadsheet. The lettering on the pages comes from Google Fonts, so your browser fetches it from Google, as it does on many websites. If you turn on notifications, your phone or browser delivers them through its own notification service.
+The hub runs on Cloudflare. On the public pages (not once you sign in), Cloudflare Web Analytics counts page views and how quickly pages load. It sets no cookies and does not record who you are. Its emails are sent from the church's Google account that looks after the rota spreadsheet. The lettering on the pages comes from Google Fonts, so your browser fetches it from Google, as it does on many websites. If you turn on notifications, your phone or browser delivers them through its own notification service.
 
 ## Seeing or changing your details
 

@@ -81,6 +81,18 @@ One switch, `ARRIVALS`, a Hub Worker secret that is either exactly `on` or absen
 
 To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and enter `on`. Print the code from `/admin/switches` ("Booth check-in code") and put it up in the booth. Nothing else is needed: the Sheet is never written and nobody is emailed. Way back: delete the secret; the `arrivals` rows stay, unseen.
 
+## Web analytics (`WEB_ANALYTICS`, built 2026-12-03, off)
+
+One switch, `WEB_ANALYTICS`, a Hub Worker secret that is either exactly `on` or absent (read by `analyticsOn`, `src/lib/server/web-analytics.ts`; not in `wrangler.jsonc`). Absent: no beacon anywhere. On: the Cloudflare Web Analytics beacon on the five public pages and `/privacy` only (README "Web analytics"); numbers in the Cloudflare dashboard, Analytics, Web analytics.
+
+Order, because the published privacy page must say so first:
+
+1. On `/admin/content/privacy` the working copy needs the analytics wording (the built-in words have it since PR 317: "No adverts, and nothing that follows you from one website to another." and, under "Where it is kept", "On the public pages (not once you sign in), Cloudflare Web Analytics counts page views and how quickly pages load. It sets no cookies and does not record who you are."). A person publishes it.
+2. `wrangler secret put WEB_ANALYTICS` and enter `on`. No deploy needed.
+3. Check: home's page source has `static.cloudflareinsights.com/beacon.min.js`; `/my` does not.
+
+Way back: delete the secret (`wrangler secret delete WEB_ANALYTICS`), then put the privacy wording back if it should no longer mention analytics.
+
 ## Away dates in the hub (`AWAY_HUB` on since 2026-12-03)
 
 One switch, `AWAY_HUB`, a Hub Worker secret that is either exactly `on` or absent (`awayHubOn`, `src/lib/away-dates.ts`; not in `wrangler.jsonc`). Absent: away dates live in the Sheet only, exactly as before; `away_dates` is never read, `/admin/away` is a 404 and the picker's hub saves (`?/days`, `?/stretch`, `?/end`, `?/weeks`) are 404s. README "Away dates in the hub" has what it does.

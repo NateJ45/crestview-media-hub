@@ -59,6 +59,8 @@ declare global {
 			ARRIVALS?: string;
 			/** Away dates saved in the hub first, then sent to the Sheet. On only when exactly "on". */
 			AWAY_HUB?: string;
+			/** "on" puts the Cloudflare Web Analytics beacon on the public pages (web-analytics.ts). Unset = off. */
+			WEB_ANALYTICS?: string;
 			/** Turnstile on /try and /sign-in (turnstile.ts, 1Password "Crestview Media hub - Turnstile keys"). Either unset = off. */
 			TURNSTILE_SITE_KEY?: string;
 			TURNSTILE_SECRET?: string;

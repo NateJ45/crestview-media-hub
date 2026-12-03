@@ -15,11 +15,12 @@ import {
 	type ListProblems
 } from '#lib/components/content/list-editor.js';
 import type { Block, Inline, ParsedDoc } from '#lib/editor/types.js';
+import { GLOSSARY_ROWS } from '#lib/content/glossary-terms.js';
 
 export const GLOSSARY_KIND = 'glossary';
 export const GLOSSARY_SLUG = 'terms';
 export const GLOSSARY_TITLE = 'Glossary terms';
-export const MAX_TERMS = 200;
+export const MAX_TERMS = 400;
 /** Where the A to Z list lives (each term at `#t-<id>`). */
 export const TERMS_PAGE = '/my/learn/terms';
 
@@ -100,64 +101,16 @@ export const TERM_FIELDS: ListField[] = [
 	}
 ];
 
-/** The starting list: generic words every new volunteer meets. Placeholder-safe. */
-const DEFAULT_ITEMS: TermItem[] = [
-	{
-		id: 'gain',
-		term: 'Gain',
-		aliases: '',
-		short: 'How much a channel boosts the signal coming in, before the fader.',
-		more: 'Set gain first so a voice is strong but never touches the red. Then use the fader for how loud it is in the room.',
-		href: '',
-		hrefLabel: ''
-	},
-	{
-		id: 'fader',
-		term: 'Fader',
-		aliases: 'faders',
-		short: 'The slider on a desk channel that sets how loud it is in the mix.',
-		more: '',
-		href: '',
-		hrefLabel: ''
-	},
-	{
-		id: 'feedback',
-		term: 'Feedback',
-		aliases: '',
-		short: 'The loud squeal when a microphone picks up its own sound from a speaker.',
-		more: 'Pull the fader of the mic that is squealing down first, then find out why. Moving the mic away from the speaker usually fixes it.',
-		href: '',
-		hrefLabel: ''
-	},
-	{
-		id: 'lower-third',
-		term: 'Lower third',
-		aliases: 'lower thirds',
-		short: 'Words shown across the bottom of the screen, like a name or a song title.',
-		more: '',
-		href: '',
-		hrefLabel: ''
-	},
-	{
-		id: 'mute-group',
-		term: 'Mute group',
-		aliases: 'mute groups',
-		short: 'One button that mutes a set of channels together.',
-		more: '',
-		href: '',
-		hrefLabel: ''
-	},
-	{
-		id: 'dca',
-		term: 'DCA',
-		aliases: 'DCAs',
-		short:
-			'One fader that turns a group of channels up or down together, without mixing them into one.',
-		more: '',
-		href: '',
-		hrefLabel: ''
-	}
-];
+/** The starting list: generic words every new volunteer meets (`content/glossary-terms.ts`). */
+const DEFAULT_ITEMS: TermItem[] = GLOSSARY_ROWS.map(([id, term, aliases, short, more = '']) => ({
+	id,
+	term,
+	aliases,
+	short,
+	more,
+	href: '',
+	hrefLabel: ''
+}));
 
 export function defaultTermItems(): TermItem[] {
 	return DEFAULT_ITEMS.map((i) => ({ ...i }));

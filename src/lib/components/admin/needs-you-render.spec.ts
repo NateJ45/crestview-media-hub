@@ -33,7 +33,7 @@ describe('Needs you cover rows', () => {
 
 	it('draws each of them as an expanding button, not a link', () => {
 		for (const key of ['open', 'cant', 'offers']) {
-			const li = new RegExp(`data-cover-row="${key}"[^>]*>\s*<button[^>]*aria-expanded="false"`);
+			const li = new RegExp(`data-cover-row="${key}"[^>]*>\\s*<button[^>]*aria-expanded="false"`);
 			expect(body, key).toMatch(li);
 		}
 		// Other rows stay links to where they are settled.

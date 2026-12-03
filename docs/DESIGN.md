@@ -547,7 +547,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   should be able to watch one before giving a name.
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
   Right: "Try a Sunday" (from 480px; hidden on `/try`, on home, where the hero and the Dock's Join carry it, and on `/creative`, whose hero carries it) and, always, **"Team sign in"** to
-  `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width.
+  `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width (over the film it is filled with `--chrome` at 72%, so white words keep 4.5:1 over any frame).
   It never hides on scroll and nothing replaces it. From 30 minutes before a service until it
   ends, `StatusLamp` to `/watch` joins the corner (`watchPill`); under 480px it sits under the
   wordmark (a light page starts lower to make room; on a dark hero it drops one more row, clear of

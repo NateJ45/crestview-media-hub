@@ -14,11 +14,12 @@ const NUMBER = /^\(?(\d{1,3}|[a-zA-Z]|[ivxlcIVXLC]{1,5})[.)]\s+/;
 const decode = (s: string) =>
 	s
 		.replace(/&nbsp;|&#160;/gi, ' ')
-		.replace(/&amp;/gi, '&')
 		.replace(/&lt;/gi, '<')
 		.replace(/&gt;/gi, '>')
 		.replace(/&quot;/gi, '"')
-		.replace(/&#39;/gi, "'");
+		.replace(/&#39;/gi, "'")
+		// Last, so "&amp;lt;" stays the text "&lt;" and is not decoded twice.
+		.replace(/&amp;/gi, '&');
 
 const textOf = (html: string) => decode(html.replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ');
 

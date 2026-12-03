@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_TERMS,
+	MAX_TERMS,
+	defaultTermItems,
 	markDoc,
 	markTexts,
 	resolveTerms,
@@ -149,6 +151,28 @@ describe('reading', () => {
 		expect(resolveTerms(undefined)).toEqual(DEFAULT_TERMS);
 		expect(resolveTerms({ items: 'nope' })).toEqual(DEFAULT_TERMS);
 		expect(DEFAULT_TERMS.length).toBeGreaterThan(0);
+	});
+
+	it('ships a built-in list that passes its own checks, with room to add more', () => {
+		const items = defaultTermItems();
+		const check = validateTermItems(items);
+		expect(check.ok ? 'ok' : check.problems).toBe('ok');
+		expect(DEFAULT_TERMS).toHaveLength(items.length);
+		expect(items.length).toBeGreaterThan(100);
+		expect(items.length).toBeLessThanOrEqual(MAX_TERMS - 100);
+		for (const i of items) expect(`${i.short} ${i.more}`, i.id).not.toMatch(/—/);
+	});
+
+	it('marks the first use of a term in a long body quickly, with the full built-in list', () => {
+		const dm = termMatcher(DEFAULT_TERMS);
+		const body =
+			'Turn the gain up on the pulpit mic, then check the stream mix and the lower third. '.repeat(
+				400
+			);
+		const t0 = performance.now();
+		const pieces = splitTerms(body, dm, new Set());
+		expect(performance.now() - t0).toBeLessThan(250);
+		expect(marked(pieces)).toEqual(['gain', 'stream mix', 'lower third']);
 	});
 
 	it('keeps live terms only, sorted A to Z, aliases split', () => {
