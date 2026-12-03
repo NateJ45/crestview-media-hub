@@ -13,15 +13,23 @@
 		name,
 		size = 40,
 		label,
-		face
-	}: { name: string; size?: 24 | 32 | 40 | 56 | 96; label?: string; face?: Face | null } = $props();
+		face,
+		photoSrc = avatarSrc
+	}: {
+		name: string;
+		size?: 24 | 32 | 40 | 56 | 96;
+		label?: string;
+		face?: Face | null;
+		/** Where a photo face loads from (default: team avatars; church staff pass their own). */
+		photoSrc?: (id: string, size: number) => string;
+	} = $props();
 
 	const shown = $derived(face === undefined ? faceFor(name) : face);
 	const tone = $derived(shown && shown.kind !== 'photo' ? shown.tone : '');
 	// A picture that will not load (just removed or hidden) falls back to the initial.
 	let broken = $state('');
 	const photo = $derived(
-		shown?.kind === 'photo' && broken !== shown.id ? avatarSrc(shown.id, size) : null
+		shown?.kind === 'photo' && broken !== shown.id ? photoSrc(shown.id, size) : null
 	);
 </script>
 
