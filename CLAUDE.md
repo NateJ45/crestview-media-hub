@@ -262,7 +262,7 @@ README "Live Sunday mode", DESIGN.md "Live Sunday".
 
 - README "Date boundaries", "Swaps", "Availability", "Draft rota helper". "Over" is decided only by `src/lib/service-day.ts`; never compare a service time anywhere else.
 - A swap changes nothing until a coordinator approves; approval is two `setSlot` with `expected` the current holders, undone if the second fails (`writeBoth`, keep its tests). The person is always `locals.rota`.
-- Away dates live in the Sheet only. The picker saves through `checkIn` behind `FORMS_IN_APP`; never add a D1 store of away dates.
+- Away dates (Nathan, 2026-12-03): with the Worker secret `AWAY_HUB` on they are hub first, in `away_dates` only through `server/away-store.ts`, then sent to the Sheet with `setAway`/`setMyWishes` and the answer kept on the row; off, they live in the Sheet only. Ended, never deleted; never overwrite either side on its own (the Away check lists differences, a coordinator settles). A stretch never covers a row the person holds a job on. README "Away dates in the hub".
 - The draft helper is a preview. Its rules live in `src/lib/rota-draft.ts` (pure, deterministic); accepting is `fillOpenSlot`, one job at a time.
 - The Sheet's Draft Rota (contract 1.9, README "Draft rota helper"): a cell edit is `setDraftCell` with `expected` (edit kind `draft`); "Make a new draft" and "Copy into the Schedule" are the named actions `fillDraft` and `applyDraft` (`draft-run.ts`, `rota.draft` plus `rota.edit`). Never add an action that runs a script function by name.
 - The full rota (`/my/rota`, `team.enter`) is cut down only in `src/lib/full-rota.ts`: never add away dates, contacts, training or under-18 detail to it.
