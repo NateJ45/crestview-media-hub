@@ -47,6 +47,7 @@ import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swap
 import { thanksFor } from './thanks.js';
 import { myRecaps } from './recap.js';
 import { loadOrderAlerts } from './worship-watch.js';
+import { youthQueueFor } from './social-youth.js';
 import { alertKey } from '#lib/worship-watch.js';
 import { reasonInfo } from '#lib/thanks.js';
 import { signOffsWaiting, trainingRow } from './training-paths.js';
@@ -880,6 +881,44 @@ const orderWatch: ForYouSource = {
 	}
 };
 
+/**
+ * Youth approvers: each youth post waiting for a check, and one line when a posted youth post
+ * picks someone no longer on the OK-to-post list. First names only, never pushed or emailed,
+ * nothing while the youth switch is off (youthQueueFor checks it and the capability).
+ */
+const youthChecks: ForYouSource = {
+	kind: 'youth-check',
+	cap: 'social.youth.approve',
+	async load(db, v) {
+		const q = await youthQueueFor(db, v.roles);
+		return [
+			...q.waiting.map((w) => ({
+				kind: 'youth-check' as const,
+				key: `youth-check:${w.id}:${w.askedAt}`,
+				at: w.askedAt,
+				title: `${w.from} asked for a check`,
+				detail: `Youth post: ${w.title}`,
+				href: `/my/social/${w.id}`
+			})),
+			...(q.endedPosted
+				? [
+						{
+							kind: 'youth-check' as const,
+							key: `youth-ended:${q.endedPosted}`,
+							at: '',
+							title:
+								q.endedPosted === 1
+									? 'A posted youth post shows someone no longer on the OK to post list'
+									: `${q.endedPosted} posted youth posts show someone no longer on the OK to post list`,
+							detail: 'Look at it, and take it down in the app if it should come down.',
+							href: '/my/social?account=youth'
+						}
+					]
+				: [])
+		];
+	}
+};
+
 export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
 	confirmNext,
@@ -908,7 +947,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	swapNews,
 	swapApprove,
 	faultsStopping,
-	orderWatch
+	orderWatch,
+	youthChecks
 ];
 
 // ---------- read state and settings ----------

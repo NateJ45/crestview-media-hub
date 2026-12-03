@@ -16,6 +16,8 @@ export type QueueKey =
 	| 'feedback'
 	| 'flags'
 	| 'clips'
+	| 'youth'
+	| 'youth-ended'
 	| 'misses'
 	| 'gaps'
 	| 'sync';
@@ -45,6 +47,8 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
+	youth: { kind: 'Youth post', when: 'later' },
+	'youth-ended': { kind: 'Youth post', when: 'later' },
 	misses: { kind: 'Search', when: 'later' },
 	gaps: { kind: 'Guide', when: 'later' }
 };
@@ -102,6 +106,11 @@ export interface QueueInput {
 	 * first name, the Roster name for the link (null off the Roster), the job or team in words.
 	 */
 	interests?: { person: string; rota: string | null; job: string }[];
+	/**
+	 * Youth posts waiting on an approver (social.youth.approve, youth switch on): the maker's
+	 * first name per waiting post, and how many posted ones pick someone who left the OK list.
+	 */
+	youth?: { waiting: string[]; endedPosted: number };
 }
 
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -289,6 +298,33 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'clock'
 		});
 	}
+	if (q.youth?.waiting.length) {
+		const names = [...new Set(q.youth.waiting)];
+		const shown = names.slice(0, 3).join(', ');
+		out.push({
+			key: 'youth',
+			title: n(
+				q.youth.waiting.length,
+				'youth post waiting for a check',
+				'youth posts waiting for a check'
+			),
+			detail: `From ${shown}${names.length > 3 ? ' and others' : ''}. Check it on the Youth board.`,
+			href: '/my/social?account=youth',
+			icon: 'clock'
+		});
+	}
+	if (q.youth?.endedPosted) {
+		out.push({
+			key: 'youth-ended',
+			title:
+				q.youth.endedPosted === 1
+					? 'A posted youth post shows someone no longer on the OK to post list'
+					: `${q.youth.endedPosted} posted youth posts show someone no longer on the OK to post list`,
+			detail: 'Look at it, and take it down in the app if it should come down.',
+			href: '/my/social?account=youth',
+			icon: 'user'
+		});
+	}
 	if (q.misses?.length) {
 		const [first] = q.misses;
 		out.push({
@@ -362,6 +398,8 @@ export interface QueueSource {
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `rota.read`. */
 	interests?: { person: string; rota: string | null; job: string }[];
+	/** Only read for people with `social.youth.approve` while the youth switch is on. */
+	youth?: { waiting: string[]; endedPosted: number };
 }
 
 /**
@@ -411,6 +449,7 @@ export function queueInputFrom(
 		noGuardian: d.noGuardian ?? [],
 		swaps: d.swaps ?? [],
 		orderAlerts: d.orderAlerts ?? [],
-		interests: d.interests ?? []
+		interests: d.interests ?? [],
+		youth: d.youth ?? { waiting: [], endedPosted: 0 }
 	};
 }

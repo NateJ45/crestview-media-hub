@@ -84,6 +84,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
 	'social.youth.make': ['youth:member', 'youth:lead', 'coordinator', 'admin'],
 	'social.youth.approve': ['youth:lead', 'admin'],
+	'social.youth.oversee': ['youth:lead', 'coordinator', 'admin'],
 	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	'profiles.moderate': ['coordinator', 'admin'],
@@ -241,7 +242,10 @@ describe('can', () => {
 					cap === 'notices.read' ||
 					cap === 'tours.use' ||
 					(role === 'youth:lead' &&
-						(cap === 'social.youth.approve' || cap === 'admin.enter' || cap === 'teams.lead'));
+						(cap === 'social.youth.approve' ||
+							cap === 'social.youth.oversee' ||
+							cap === 'admin.enter' ||
+							cap === 'teams.lead'));
 				expect(can([role], cap), `${role} ${cap}`).toBe(allowed);
 			}
 	});

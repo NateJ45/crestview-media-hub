@@ -179,6 +179,11 @@ export const CAPABILITIES = {
 	'social.youth.make': ['youth:member', 'youth:lead', 'coordinator', 'admin'],
 	/** Approve (Ready to post), "Needs a change", Posted, Taken down, carry, archive, edit the youth lists. */
 	'social.youth.approve': ['youth:lead', 'admin'],
+	/**
+	 * See the youth OK-to-post list and write the end-of-term review (/my/social/ok-list,
+	 * /my/social/term). Changing the list is social.youth.approve. Never a youth creator.
+	 */
+	'social.youth.oversee': ['youth:lead', 'coordinator', 'admin'],
 	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
 	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */

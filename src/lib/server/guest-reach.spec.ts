@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
+import type { CourseMeta } from '#lib/courses.js';
 import {
 	CAPABILITY_NAMES,
 	can,
@@ -150,6 +151,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'admin.enter',
 			'social.youth.approve',
 			'social.youth.make',
+			'social.youth.oversee',
 			'teams.lead'
 		],
 		'worship:member': [
@@ -307,6 +309,23 @@ describe('courses for people off the rota', () => {
 		await youthOn();
 		for (const who of [youthMember(), youthLead()])
 			expect(slugs(await call(libraryPage.load, { locals: who }))).toEqual(['youth-social-basics']);
+	});
+
+	it('a teen may also open Social media 101 and the photo rules, never a tech course', () => {
+		const c = (slug: string, job: string | null = null) => ({
+			slug,
+			meta: { job, lessons: [], questions: [] } as unknown as CourseMeta
+		});
+		for (const who of [youthMember(), youthLead()]) {
+			expect(courseVisibleTo(who.roles, c('social-101'))).toBe(true);
+			expect(courseVisibleTo(who.roles, c('church-photo-rules'))).toBe(true);
+			expect(courseVisibleTo(who.roles, c('youth-social-approver'))).toBe(true);
+			expect(courseVisibleTo(who.roles, c('social-201'))).toBe(false);
+			expect(courseVisibleTo(who.roles, c('sound-101', 'sound'))).toBe(false);
+			expect(courseVisibleTo(who.roles, c('photo-101', 'photo'))).toBe(false);
+		}
+		// Worship-only readers do not get them.
+		expect(courseVisibleTo(guest(['worship'], []).roles, c('church-photo-rules'))).toBe(false);
 	});
 
 	it('worship-only readers still see only the worship course; the team sees every one', async () => {

@@ -15,6 +15,7 @@ import {
 	takeDown,
 	type YouthWrite
 } from './social-youth.js';
+import { setPostPeople } from './youth-ok.js';
 import { CHANGE_NOTE_MAX } from '#lib/social-youth.js';
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '');
@@ -26,7 +27,8 @@ const WORDS: Record<string, string> = {
 	'not-posted': 'Only a posted post can be marked as taken down.',
 	stale: 'That is already marked.',
 	note: `Add a short note (one line, up to ${CHANGE_NOTE_MAX} letters) on what to change.`,
-	reason: 'Pick why it came down.'
+	reason: 'Pick why it came down.',
+	ended: 'Someone picked is no longer on the OK to post list. Reload and pick again.'
 };
 const bad = (r: Extract<YouthWrite, { ok: false }>) =>
 	fail(400, { message: WORDS[r.problem] ?? 'That did not save. Try again.' });
@@ -58,6 +60,13 @@ export const youthActions = {
 		const { rota } = requireCan(locals, 'social.youth.approve', url);
 		const r = await setPeopleChecked(env.DB, id, f.get('on') === 'on', rota);
 		return r.ok ? { peopleChecked: true } : bad(r);
+	},
+	/** Who can be recognised, from the OK-to-post list: approvers. */
+	okPeople: async (locals: App.Locals, url: URL, id: string, f: FormData) => {
+		await requireYouthOn(env.DB);
+		const { rota } = requireCan(locals, 'social.youth.approve', url);
+		const r = await setPostPeople(env.DB, id, f.getAll('ok').map(String), rota);
+		return r.ok ? { peopleSaved: true } : fail(400, { message: WORDS[r.problem] });
 	},
 	/** "Taken down": approvers, Posted cards only. */
 	takeDown: async (locals: App.Locals, url: URL, id: string, f: FormData) => {

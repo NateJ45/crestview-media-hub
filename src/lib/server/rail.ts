@@ -7,6 +7,7 @@ import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import { loadOrderAlerts } from './worship-watch.js';
 import { openFlagCount } from './library-flags.js';
 import { countClipsWaiting } from './social-clips.js';
+import { youthQueueFor } from './social-youth.js';
 import { repeatedMisses } from './search/loop.js';
 import { repeatedGaps } from './search/ask-feedback.js';
 import type { RailData, RailLive, RailSunday } from '#lib/top-rail.js';
@@ -164,7 +165,8 @@ async function countNeeds(
 		flags,
 		clips,
 		orderAlerts,
-		interests
+		interests,
+		youthQ
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -179,7 +181,8 @@ async function countNeeds(
 		can(roles, 'library.manage') ? openFlagCount(db) : 0,
 		can(roles, 'clips.approve') ? countClipsWaiting(db) : 0,
 		can(roles, 'worship.manage') ? loadOrderAlerts(db) : [],
-		can(roles, 'rota.read') ? interestsForQueue(db) : []
+		can(roles, 'rota.read') ? interestsForQueue(db) : [],
+		youthQueueFor(db, roles)
 	]);
 	return adminQueue(
 		queueInputFrom(
@@ -196,7 +199,8 @@ async function countNeeds(
 				flags,
 				clips,
 				orderAlerts,
-				interests
+				interests,
+				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.
 			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }
