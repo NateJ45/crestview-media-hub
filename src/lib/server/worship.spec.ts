@@ -170,6 +170,8 @@ describe('the two roles', () => {
 				'team.enter',
 				'rota.read',
 				'rota.edit',
+				'roster.edit',
+				'setup.edit',
 				'enquiries.read',
 				'health.read',
 				'staff.overview',

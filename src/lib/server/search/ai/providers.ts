@@ -23,7 +23,7 @@ export function workersEmbedder(ai: NonNullable<AiEnv['AI']>): Embedder {
 }
 
 export async function providersFor(env: AiEnv, opts: { dev?: boolean } = {}): Promise<Providers> {
-	if (opts.dev && env.SEARCH_AI_FAKE === 'on') return fakeProviders();
+	if (opts.dev && env.SEARCH_AI_FAKE === 'on') return fakeProviders({ pause: 40 });
 	const out: Providers = { ...NO_PROVIDERS };
 	if (env.AI) out.embed = workersEmbedder(env.AI);
 	if (env.ANTHROPIC_API_KEY) {

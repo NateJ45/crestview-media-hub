@@ -6,21 +6,23 @@ import { fail, redirect } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { todayIso } from '#lib/server/db.js';
 import { handleMiss, missList } from '#lib/server/search/loop.js';
+import { guideGaps } from '#lib/server/search/ask-feedback.js';
 import { archiveWordGroup, listWordGroups, saveWordGroup } from '#lib/server/search/words.js';
 import { settleRead, unconfirmedReads } from '#lib/server/search/ai/ocr.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'search.manage', url);
-	const [misses, words, reads, guides] = await Promise.all([
+	const [misses, gaps, words, reads, guides] = await Promise.all([
 		missList(env.DB, todayIso()),
+		guideGaps(env.DB, todayIso()),
 		listWordGroups(env.DB),
 		unconfirmedReads(env.DB),
 		env.DB.prepare(
 			`SELECT slug, title FROM wiki_pages WHERE archived_at IS NULL AND area <> 'course' ORDER BY title`
 		).all<{ slug: string; title: string }>()
 	]);
-	return { misses, words, reads, guides: guides.results };
+	return { misses, gaps, words, reads, guides: guides.results };
 };
 
 const field = (f: FormData, k: string) => String(f.get(k) ?? '').trim();

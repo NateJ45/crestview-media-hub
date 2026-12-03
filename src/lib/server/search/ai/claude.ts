@@ -3,7 +3,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 import {
 	ANSWER_RULES,
+	STREAM_RULES,
+	historyBlock,
 	passageBlock,
+	sentencesFrom,
 	type Answerer,
 	type Drafted,
 	type Reader
@@ -40,7 +43,7 @@ const SCHEMA = {
 export function claudeAnswerer(apiKey: string): Answerer {
 	return {
 		model: CLAUDE_MODEL,
-		async answer(question, passages): Promise<Drafted> {
+		async answer(question, passages, history): Promise<Drafted> {
 			const res = await client(apiKey).messages.create({
 				model: CLAUDE_MODEL,
 				max_tokens: 4000,
@@ -49,12 +52,36 @@ export function claudeAnswerer(apiKey: string): Answerer {
 				messages: [
 					{
 						role: 'user',
-						content: `Passages:\n\n${passageBlock(passages)}\n\nQuestion: ${question}`
+						content: `${historyBlock(history)}Passages:\n\n${passageBlock(passages)}\n\nQuestion: ${question}`
 					}
 				]
 			});
 			if (res.stop_reason !== 'end_turn') return { found: false, sentences: [] };
 			return JSON.parse(textOf(res.content)) as Drafted;
+		},
+		stream(question, passages, history) {
+			// Plain lines, not JSON, so each sentence can be shown once it is finished. A line
+			// whose numbers do not check out is dropped in ask.ts, never shown.
+			const stream = client(apiKey).messages.stream({
+				model: CLAUDE_MODEL,
+				max_tokens: 4000,
+				system: STREAM_RULES,
+				output_config: { effort: 'low' },
+				messages: [
+					{
+						role: 'user',
+						content: `${historyBlock(history)}Passages:\n\n${passageBlock(passages)}\n\nQuestion: ${question}`
+					}
+				]
+			});
+			async function* pieces() {
+				for await (const event of stream) {
+					if (event.type === 'content_block_delta' && event.delta.type === 'text_delta')
+						yield event.delta.text;
+				}
+				// A refusal or a cut-off ends the answer where it is: nothing more is shown.
+			}
+			return sentencesFrom(pieces());
 		}
 	};
 }

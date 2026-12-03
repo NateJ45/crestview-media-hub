@@ -1,0 +1,259 @@
+// Write side of the Roster and Setup pages (contract 1.8). Every change goes to the Sheet as a
+// signed action (docs/sheet-contract.md "Roster and Setup actions"); D1 is only refreshed from
+// the Sheet afterwards, never written here. Phones, the Roster notes, the coordinators and the
+// extra recipients are never sent: the Sheet script refuses them too.
+import type { Action, SetupKey } from '#lib/rota-types.js';
+import {
+	ROSTER_FIELDS,
+	ROSTER_FIELD_WORDS,
+	ROSTER_STATUSES,
+	SETUP_KEYS,
+	SETUP_WORDS,
+	type RosterField
+} from '#lib/roster-edit.js';
+import { audit } from './db.js';
+import { callAction, type SheetEnv } from './sheet.js';
+
+export interface RosterDeps {
+	env: SheetEnv;
+	db: D1Database;
+	fetcher?: typeof fetch;
+	/** Ask for a fresh copy of the Sheet after a write (queued in the realtime room). */
+	refresh?: () => Promise<unknown>;
+}
+
+export type RosterOutcome =
+	| { ok: true; message: string; rota?: string }
+	| {
+			ok: false;
+			status: number;
+			message: string;
+			/** The field or key that was refused, so the page can show it beside that field. */
+			field?: string;
+			/** What the Sheet holds now, when it refused because someone else changed it. */
+			current?: string;
+	  };
+
+const STATUS: Record<string, number> = {
+	stale: 409,
+	invalid: 400,
+	full: 409,
+	forbidden: 403,
+	not_found: 404
+};
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+const bad = (message: string, field?: string): RosterOutcome => ({
+	ok: false,
+	status: 400,
+	message,
+	field
+});
+
+/** The coordinator-facing words for a refusal. `label` names the field that was refused. */
+function refusal(
+	reason: string,
+	label: string,
+	current: string | undefined,
+	message: string | undefined
+): string {
+	const fixture = message?.includes('fixture');
+	switch (reason) {
+		case 'stale':
+			return `Someone changed ${label} while you were editing. It now says "${current || 'blank'}". Your choice is still showing: save again to replace theirs.`;
+		case 'invalid':
+			return `${label}: ${message && !message.includes('"by"') ? message : 'the Sheet does not allow that value'}.`;
+		case 'full':
+			return `${message ?? 'There is no free row'}. Ask an admin to make room in the Sheet.`;
+		case 'forbidden':
+			return fixture
+				? 'No rota Sheet is connected here, so nothing can be saved.'
+				: 'The rota Sheet says you cannot change this. Only coordinators named in Setup can.';
+		case 'not_found':
+			return 'That person or row is no longer in the Sheet. The page now shows the latest copy.';
+		case 'unknown_action':
+			return 'The rota Sheet’s script has not been updated for this yet, so nothing was changed.';
+		case 'locked':
+			return 'The Sheet is busy with another change. Please try again in a moment.';
+		default:
+			return 'Could not reach the rota Sheet, so nothing was changed. Please try again.';
+	}
+}
+
+async function refreshQuietly(deps: RosterDeps) {
+	try {
+		await deps.refresh?.();
+	} catch (e) {
+		// The Sheet's own "changed" ping will bring D1 up to date shortly anyway.
+		console.error('[roster] refresh after write failed', (e as Error).message);
+	}
+}
+
+/** Send one action; audit it (never an email address or a full name); describe a refusal. */
+async function send(
+	deps: RosterDeps,
+	by: string,
+	action: Action,
+	detail: Record<string, unknown>,
+	label: string,
+	field?: string
+): Promise<{ ok: true; rota?: string } | Extract<RosterOutcome, { ok: false }>> {
+	const res = await callAction(deps.env, action, deps.fetcher);
+	if (res.ok) {
+		await audit(deps.db, by, action.action, detail);
+		return { ok: true, rota: res.rota };
+	}
+	const current =
+		res.current === undefined || res.current === null ? undefined : String(res.current);
+	await audit(deps.db, by, `${action.action}:refused`, { ...detail, reason: res.reason });
+	return {
+		ok: false,
+		status: STATUS[res.reason] ?? 503,
+		message: refusal(res.reason, label, current, res.message),
+		field,
+		current
+	};
+}
+
+/**
+ * One person's edit sheet: the fields that differ from what the page showed (`expected_<field>`)
+ * go to the Sheet one at a time, each with its own `expected`. Stops at the first refusal and says
+ * which field, so nothing after it is sent.
+ */
+export async function runPersonEdit(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const name = text(form, 'name');
+	if (!name) return bad('Pick a person first.');
+	const sent: string[] = [];
+	for (const field of ROSTER_FIELDS) {
+		if (!form.has(field)) continue;
+		const value = String(form.get(field) ?? '').trim();
+		const expected = String(form.get(`expected_${field}`) ?? '').trim();
+		if (value === expected) continue;
+		if (value.length > 200) return bad('That is too long for one cell.', field);
+		if (field === 'status' && !(ROSTER_STATUSES as readonly string[]).includes(value)) {
+			return bad('Status is On rota or Not on rota.', field);
+		}
+		const label = ROSTER_FIELD_WORDS[field as RosterField];
+		const r = await send(
+			deps,
+			by,
+			{ action: 'setRosterField', by, name, field, value, expected },
+			// An email address is never copied into the audit log.
+			field === 'email' ? { name, field } : { name, field, value },
+			label,
+			field
+		);
+		if (!r.ok) {
+			if (sent.length) await refreshQuietly(deps);
+			return r;
+		}
+		sent.push(label);
+	}
+	if (!sent.length) return { ok: true, message: `Nothing changed for ${name}.` };
+	await refreshQuietly(deps);
+	return { ok: true, message: `Saved to the Sheet for ${name}: ${sent.join(', ').toLowerCase()}.` };
+}
+
+/** "Add someone": a full name, an email, services; Not on rota unless `onRota` is ticked. */
+export async function runAddPerson(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const name = text(form, 'name');
+	const email = text(form, 'email');
+	const services = text(form, 'services');
+	if (name.length < 2) return bad('Add their full name.', 'name');
+	if (!email) return bad('Add their email address.', 'email');
+	if (name.length > 80 || email.length > 200) return bad('That is too long.', 'name');
+	const onRota = form.has('onRota');
+	const r = await send(
+		deps,
+		by,
+		{
+			action: 'addRosterPerson',
+			by,
+			name,
+			email,
+			...(services ? { services } : {}),
+			status: onRota ? 'On rota' : 'Not on rota'
+		},
+		// No full name or address in the audit log: the rota name the Sheet chose is enough.
+		{ services: services || 'Both', status: onRota ? 'On rota' : 'Not on rota' },
+		'Name',
+		'name'
+	);
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	const shown = r.rota ?? name;
+	return {
+		ok: true,
+		rota: shown,
+		message: onRota
+			? `${shown} is on the Roster and on the rota. Their Training row is ready.`
+			: `${shown} is on the Roster, not on the rota yet. Open Edit to put them on it.`
+	};
+}
+
+/** Setup: the services' names and times and the swap date. Only changed values are sent. */
+export async function runSetupEdit(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const sent: string[] = [];
+	for (const key of SETUP_KEYS) {
+		if (!form.has(key)) continue;
+		const value = String(form.get(key) ?? '').trim();
+		const expected = String(form.get(`expected_${key}`) ?? '').trim();
+		if (value === expected) continue;
+		if (value.length > 60) return bad('That is too long.', key);
+		const label = SETUP_WORDS[key as SetupKey];
+		const r = await send(
+			deps,
+			by,
+			{ action: 'setSetupValue', by, key: key as SetupKey, value, expected },
+			{ key, value },
+			label,
+			key
+		);
+		if (!r.ok) {
+			if (sent.length) await refreshQuietly(deps);
+			return r;
+		}
+		sent.push(label);
+	}
+	if (!sent.length) return { ok: true, message: 'Nothing changed.' };
+	await refreshQuietly(deps);
+	return { ok: true, message: `Saved to the Sheet: ${sent.join(', ').toLowerCase()}.` };
+}
+
+/** "Add a special service": a day, a name, times; `service` is 0 or 1 (whose room). */
+export async function runAddSpecial(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const date = text(form, 'date');
+	const name = text(form, 'name');
+	const times = text(form, 'times');
+	const service = text(form, 'service') === '1' ? 1 : 0;
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('Pick the day.', 'date');
+	if (name.length < 2) return bad('Add a name for the service.', 'name');
+	if (name.length > 40 || times.length > 80) return bad('That is too long.', 'name');
+	const r = await send(
+		deps,
+		by,
+		{ action: 'addSpecialService', by, date, name, ...(times ? { times } : {}), service },
+		{ date, name, times, service },
+		'Special service',
+		'name'
+	);
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	return { ok: true, message: `${name} is on the Schedule for ${date}.` };
+}
