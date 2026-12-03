@@ -28,7 +28,7 @@
 </script>
 
 <svelte:head>
-	<title>{current.title} · Coordinators · Crestview Media Team</title>
+	<title>{current.title} · Leaders · Crestview Media Team</title>
 </svelte:head>
 
 <PageHeader title={title ?? current.title} lede={lede ?? current.lede} {status} actions={primary}>

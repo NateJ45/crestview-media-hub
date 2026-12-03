@@ -257,8 +257,8 @@ export async function offerSwap(
 	await audit(db, rota, 'swap:offer', { id: row.id, slot, asked: asked || 'anyone trained' });
 	return yes(
 		asked
-			? `Asked ${asked}. Nothing changes until they accept and a coordinator approves.`
-			: 'Posted to everyone trained. Nothing changes until someone accepts and a coordinator approves.'
+			? `Asked ${asked}. Nothing changes until they accept and a leader approves.`
+			: 'Posted to everyone trained. Nothing changes until someone accepts and a leader approves.'
 	);
 }
 
@@ -378,7 +378,7 @@ export async function acceptSwap(
 	}
 	if (!changed) return no(GONE);
 	await audit(db, rota, 'swap:accept', { swap: id });
-	return yes('Agreed. A coordinator approves it before the rota changes.');
+	return yes('Agreed. A leader approves it before the rota changes.');
 }
 
 /** "Contemporary Sound", or just "Photo" for a job that covers both services. */
@@ -455,15 +455,7 @@ export async function refuseSwap(
 	id: string,
 	now = new Date()
 ): Promise<Outcome> {
-	const ok = await close(
-		db,
-		id,
-		'agreed',
-		'refused',
-		by,
-		'A coordinator kept the rota as it was.',
-		now
-	);
+	const ok = await close(db, id, 'agreed', 'refused', by, 'A leader kept the rota as it was.', now);
 	if (!ok) return no(GONE);
 	await audit(db, by, 'swap:refuse', { swap: id });
 	return yes('Left as it was. Both of them can see that.');

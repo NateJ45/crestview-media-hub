@@ -59,7 +59,7 @@
 					{
 						id: 'admin',
 						href: groups[0]?.href ?? '/admin',
-						label: can(roles, 'rota.read') ? 'Coordinators' : 'Editing'
+						label: can(roles, 'rota.read') ? 'Leaders' : 'Editing'
 					}
 				]
 			: [])
@@ -263,11 +263,7 @@
 	{/if}
 
 	<nav
-		aria-label={workspace === 'admin'
-			? 'Coordinators'
-			: workspace === 'worship'
-				? 'Worship'
-				: 'Team'}
+		aria-label={workspace === 'admin' ? 'Leaders' : workspace === 'worship' ? 'Worship' : 'Team'}
 		class="groups"
 		class:fade-up={more.up}
 		class:fade-down={more.down}

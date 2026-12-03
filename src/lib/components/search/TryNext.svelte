@@ -34,7 +34,7 @@
 		<li>
 			<a class="row" href={formUrl} target="_blank" rel="noopener">
 				<Icon name={sem('feedback').icon} size={20} /><span>
-					Tell the coordinators what is missing
+					Tell the leaders what is missing
 				</span>
 			</a>
 		</li>

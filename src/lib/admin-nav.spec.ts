@@ -15,7 +15,7 @@ const notTabs = (hrefs: string[]) => hrefs.filter((h) => !alsoHrefs.includes(h))
 const tabHrefs = (roles: AnyRole[]) =>
 	adminGroupsFor(roles).flatMap((g) => g.tabs.map((t) => t.href));
 
-describe('coordinator destinations and view tabs', () => {
+describe('leader destinations and view tabs', () => {
 	it('puts every old admin page in exactly one destination, with the same capability', () => {
 		const all = adminGroupsAll.flatMap((g) => g.tabs);
 		const also = adminGroupsAll.flatMap((g) => g.also);
@@ -120,7 +120,7 @@ describe('coordinator destinations and view tabs', () => {
 		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});
 
-	it('shows a coordinator every page and opens each destination on its first tab', () => {
+	it('shows a leader every page and opens each destination on its first tab', () => {
 		const roles: AnyRole[] = ['volunteer', 'coordinator'];
 		// Every page but the church overview: a coordinator reaches that by link or search.
 		expect(tabHrefs(roles).sort()).toEqual(
@@ -220,7 +220,7 @@ describe('coordinator destinations and view tabs', () => {
 		for (const g of adminGroupsAll) for (const h of g.also) expect(tabHrefsAll).not.toContain(h);
 	});
 
-	it('knows what is inside the coordinator area', () => {
+	it('knows what is inside the leaders area', () => {
 		expect(inAdmin('/admin')).toBe(true);
 		expect(inAdmin('/admin/setup')).toBe(true);
 		expect(inAdmin('/administrators')).toBe(false);

@@ -334,7 +334,7 @@ const saveConsentFor = (person: string, website: string) =>
 	saveConsent(db, person, { team: '', website, social: '', sharing: '' }, 'Pat', NOW);
 
 describe('supervision from the rota and the buddy plans', () => {
-	it('flags a pairing a coordinator sets', async () => {
+	it('flags a pairing a leader sets', async () => {
 		await mark();
 		const date = (fixture as unknown as Snapshot).services.find((s) => s.date > TODAY)!.date;
 		const set = await setPlan(
@@ -397,7 +397,7 @@ async function refused(p: Promise<unknown>) {
 	}
 }
 
-describe('only coordinators and admins see or change under-18 records', () => {
+describe('only leaders and admins see or change under-18 records', () => {
 	beforeEach(async () => {
 		await mark();
 		await saveGuardian(db, 'Jordan', GUARDIAN, 'Pat', NOW);
@@ -422,7 +422,7 @@ describe('only coordinators and admins see or change under-18 records', () => {
 		expect((await getMinor(db, 'Jordan', TODAY))?.guardian?.name).toBe(GUARDIAN.name);
 	});
 
-	it('shows a coordinator the record and the list', async () => {
+	it('shows a leader the record and the list', async () => {
 		const who = locals(['volunteer', 'coordinator'], 'Pat');
 		const page = await call(personPage.load, { locals: who });
 		expect(page.under18.record.guardian.name).toBe(GUARDIAN.name);

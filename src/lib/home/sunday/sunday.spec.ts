@@ -166,7 +166,7 @@ describe('blocks per persona per phase', () => {
 			'stream'
 		]);
 	});
-	it('arrive, coordinator: the team block, then their own job when they have one', () => {
+	it('arrive, leader: the team block, then their own job when they have one', () => {
 		expect(types(input(COORD, 'arrive', sunday()), 'sunday-arrive')).toEqual(['coordinator']);
 		expect(types(input(COORD, 'arrive', duty), 'sunday-arrive')).toEqual([
 			'coordinator',
@@ -207,7 +207,7 @@ describe('blocks per persona per phase', () => {
 			ids({ ...i, phase: undefined, sunday: undefined }).some((id) => id.startsWith('sunday-'))
 		).toBe(false);
 	});
-	it('sundayBlocks never gives a coordinator count more than the day holds', () => {
+	it('sundayBlocks never gives a leader count more than the day holds', () => {
 		const [b] = sundayBlocks(
 			'coordinator',
 			'arrive',
@@ -302,7 +302,7 @@ describe('show this home as of (read only)', () => {
 		expect(previewWords('2026-12-06T09:30')).toBe('Sunday 6 December, 9:30 am');
 		expect(previewWords('2026-12-06T13:05')).toBe('Sunday 6 December, 1:05 pm');
 	});
-	it('is for coordinators only: ignored for a volunteer, the worship team and church staff', () => {
+	it('is for leaders only: ignored for a volunteer, the worship team and church staff', () => {
 		const at = '2026-12-06T09:30';
 		expect(previewFor(['coordinator'], at)).not.toBeNull();
 		expect(previewFor(['admin'], at)).not.toBeNull();

@@ -47,7 +47,7 @@
 			<dt>Last moved by</dt>
 			<dd>{movedBy}</dd>
 		{/if}
-		<dt>Email to coordinators</dt>
+		<dt>Email to leaders</dt>
 		<dd>{emailed === 'sent' ? 'Sent' : emailed === 'failed' ? 'Not sent' : 'Not tried'}</dd>
 	</dl>
 	{#if todo}<EnquiryTodo {todo} links />{/if}

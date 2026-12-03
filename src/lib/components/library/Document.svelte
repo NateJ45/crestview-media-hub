@@ -74,7 +74,7 @@
 		<div>
 			<strong>
 				{doc.archivedAt
-					? 'Archived. Only coordinators can open this.'
+					? 'Archived. Only leaders can open this.'
 					: doc.status === 'superseded'
 						? 'Superseded. These are not today’s instructions.'
 						: 'Historical record. These are not today’s instructions.'}
@@ -116,7 +116,7 @@
 					<dd>
 						{#if doc.file}
 							<a href="#our-copy">{doc.file.name}</a>
-						{:else}None stored. If the link stops working, a coordinator can add one.{/if}
+						{:else}None stored. If the link stops working, a leader can add one.{/if}
 					</dd>
 				</div>
 			</dl>
@@ -172,7 +172,7 @@
 			<p class="none">
 				<strong>Not searchable inside yet.</strong>
 				{doc.file
-					? 'This is a scan, a photo or a drawing. A coordinator can type what it says.'
+					? 'This is a scan, a photo or a drawing. A leader can type what it says.'
 					: 'Nothing has been typed in for it.'}
 			</p>
 		{/if}

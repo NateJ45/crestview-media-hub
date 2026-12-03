@@ -68,7 +68,7 @@ function refusal(
 		case 'forbidden':
 			return fixture
 				? 'No rota Sheet is connected here, so nothing can be saved.'
-				: 'The rota Sheet says you cannot change this. Only coordinators named in Setup can.';
+				: 'The rota Sheet says you cannot change this. Only leaders named in Setup can.';
 		case 'not_found':
 			return 'That person or row is no longer in the Sheet. The page now shows the latest copy.';
 		case 'unknown_action':

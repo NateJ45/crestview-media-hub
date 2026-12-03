@@ -287,7 +287,7 @@ export async function undoCheckIn(
 		return { ok: true, message: 'Undone. Tap "I\'m here" again when you arrive.' };
 	}
 	if (await liveArrival(db, person, date)) {
-		return { ok: false, message: 'That was a while ago. Tell a coordinator if it is wrong.' };
+		return { ok: false, message: 'That was a while ago. Tell a leader if it is wrong.' };
 	}
 	return { ok: true, message: 'You were not checked in.' };
 }

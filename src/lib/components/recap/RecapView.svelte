@@ -249,7 +249,7 @@
 								Publish as team news
 							</Button>
 						</div>
-						<p class="muted">Until you do, only coordinators see these words.</p>
+						<p class="muted">Until you do, only leaders see these words.</p>
 					</form>
 				{/if}
 				<form

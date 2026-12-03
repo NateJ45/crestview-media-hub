@@ -694,13 +694,13 @@ const screens: Indexer = {
 					NAV_SECTIONS.find((x) => x.id === t.section)!.label
 				)
 			),
-			...adminPages.map((p) => screen(p.href, p.label, p.lede, p.cap, 'Coordinator area', p.title)),
+			...adminPages.map((p) => screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title)),
 			screen('/wiki', 'Guides', '', 'guides.read', 'Academy', 'wiki help how to'),
 			// Pages that sit inside another destination (an `also` of My Sundays or the Academy).
 			screen(
 				'/my/swap',
 				'Swap a Sunday',
-				'Trade a job with someone. The rota changes only when a coordinator approves.',
+				'Trade a job with someone. The rota changes only when a leader approves.',
 				'swaps.use',
 				'Schedule',
 				'swap trade exchange give away cover'

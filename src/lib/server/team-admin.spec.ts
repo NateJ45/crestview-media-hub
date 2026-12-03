@@ -199,7 +199,7 @@ describe('what a lead may not do', () => {
 		).toBe(false);
 	});
 
-	it('nobody without a lead role: members, coordinators, editors, church staff', async () => {
+	it('nobody without a lead role: members, leaders, editors, church staff', async () => {
 		for (const r of [
 			rolesOf('volunteer', [], ['creative:member']),
 			rolesOf('coordinator'),

@@ -50,7 +50,7 @@ export const actions: Actions = {
 			rota
 		);
 		return r.ok
-			? { ok: true, message: 'Saved. Only coordinators see it.' }
+			? { ok: true, message: 'Saved. Only leaders see it.' }
 			: fail(400, { message: r.message });
 	},
 	publish: async ({ locals, url, request }) => {

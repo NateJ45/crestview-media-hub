@@ -41,14 +41,14 @@
 <div class="page-wrap page-col narrow">
 	<PageHeader
 		title="Report a problem"
-		lede="Something went wrong on a Sunday? Tell the coordinators. It helps us fix it."
+		lede="Something went wrong on a Sunday? Tell the leaders. It helps us fix it."
 		back={{ href: '/my/learn', label: 'Academy' }}
 	/>
 	<div class="measure">
 		<Card pad="lg" label="Report a problem">
 			{#if sent}
 				<EmptyState title="Thank you, we've got it" icon="check">
-					The coordinators have been told.
+					The leaders have been told.
 					{#snippet action()}
 						<Button variant="secondary" href="/my/learn">Back to the Academy</Button>
 					{/snippet}
@@ -121,7 +121,7 @@
 							/>
 						{/if}
 						{#snippet actions()}
-							<Button type="submit" size="lg" {busy}>Send to the coordinators</Button>
+							<Button type="submit" size="lg" {busy}>Send to the leaders</Button>
 							<Button
 								variant="quiet"
 								href={page.data.settings.problemFormUrl}

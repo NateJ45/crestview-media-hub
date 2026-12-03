@@ -22,7 +22,7 @@ const facts = (f: Partial<XpFacts>): XpFacts => ({ ...emptyFacts(), ...f });
 const total = (f: Partial<XpFacts>) => xpTotals(xpEvents(facts(f))).total;
 
 describe('step points', () => {
-	it('pays more for a coordinator sign-off than a tick, and nothing twice for a course step', () => {
+	it('pays more for a leader sign-off than a tick, and nothing twice for a course step', () => {
 		expect(stepPoints('guide')).toBe(10);
 		expect(stepPoints('video')).toBe(10);
 		expect(stepPoints('shadow')).toBe(30);

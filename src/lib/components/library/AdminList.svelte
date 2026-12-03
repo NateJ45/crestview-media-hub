@@ -25,7 +25,7 @@
 	const VIEWS = [
 		{ id: '', label: 'All' },
 		{ id: 'typing', label: 'Needs typing' },
-		{ id: 'private', label: 'Coordinators only' },
+		{ id: 'private', label: 'Leaders only' },
 		{ id: 'archived', label: 'Archived' }
 	];
 	const view = $derived(page.url.searchParams.get('view') ?? '');
@@ -44,7 +44,7 @@
 			d.room,
 			datedWords(d.dated),
 			d.status === 'current' ? '' : LIBRARY_STATUS_WORDS[d.status],
-			d.visibility === 'coordinators' ? 'Coordinators only' : '',
+			d.visibility === 'coordinators' ? 'Leaders only' : '',
 			d.file && !d.hasText ? 'Needs typing' : ''
 		]
 			.filter(Boolean)

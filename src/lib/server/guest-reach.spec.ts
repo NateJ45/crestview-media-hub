@@ -397,7 +397,7 @@ describe('the shoot board for the Creative lead', () => {
 		return r.shoot;
 	};
 
-	it('a Creative lead reads the board and is offered the coordinator link; an AV-only volunteer, a teen and the worship team are refused', async () => {
+	it('a Creative lead reads the board and is offered the leader link; an AV-only volunteer, a teen and the worship team are refused', async () => {
 		await make();
 		const r = await call(shootsPage.load, { locals: creativeLead(), url: url('/my/shoots') });
 		expect(r.canManage).toBe(true);

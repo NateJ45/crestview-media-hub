@@ -86,9 +86,9 @@ export const PANIC_DRAFTS: readonly PanicDraft[] = [
 			plain('Check the speakers and amplifiers have their power lights on.'),
 			plain('Load the usual Sunday scene again, if your desk has one.')
 		],
-		grab: 'The sound operator or the coordinator on duty',
+		grab: 'The sound operator or the leader on duty',
 		gear: [],
-		fallback: 'Ask the speaker to project without a microphone and tell a coordinator after.'
+		fallback: 'Ask the speaker to project without a microphone and tell a leader after.'
 	},
 	{
 		slug: 'mic-silent',
@@ -100,7 +100,7 @@ export const PANIC_DRAFTS: readonly PanicDraft[] = [
 			plain('Check you are on the right channel and it is not muted.'),
 			plain('Hand them the spare microphone and unmute its channel.')
 		],
-		grab: 'The sound operator or the coordinator on duty',
+		grab: 'The sound operator or the leader on duty',
 		gear: [],
 		fallback: 'Hand over any working microphone and carry on. Sort the broken one after.'
 	},
@@ -129,9 +129,9 @@ export const PANIC_DRAFTS: readonly PanicDraft[] = [
 			plain('Push the audio cable in firmly at both ends.'),
 			plain('Restart the audio input in the stream software.')
 		],
-		grab: 'The sound operator, then the coordinator on duty',
+		grab: 'The sound operator, then the leader on duty',
 		gear: [],
-		fallback: 'Carry on with the stream as it is and tell a coordinator after.'
+		fallback: 'Carry on with the stream as it is and tell a leader after.'
 	},
 	{
 		slug: 'stream-stopped',
@@ -144,10 +144,9 @@ export const PANIC_DRAFTS: readonly PanicDraft[] = [
 			plain('Check the event on the streaming page is still the one for today.'),
 			plain('Close and reopen the stream software, then start again.')
 		],
-		grab: 'The coordinator on duty',
+		grab: 'The leader on duty',
 		gear: [],
-		fallback:
-			'Carry on without the stream, keep recording if you can, and tell a coordinator after.'
+		fallback: 'Carry on without the stream, keep recording if you can, and tell a leader after.'
 	},
 	{
 		slug: 'slides-frozen',
@@ -160,7 +159,7 @@ export const PANIC_DRAFTS: readonly PanicDraft[] = [
 			plain('Quit the slides program and open it again.'),
 			plain('Restart the computer. Tell the person leading first.')
 		],
-		grab: 'The coordinator on duty',
+		grab: 'The leader on duty',
 		gear: [],
 		fallback: 'Leave the screens blank and let the service carry on from the printed order.'
 	},
@@ -174,7 +173,7 @@ export const PANIC_DRAFTS: readonly PanicDraft[] = [
 			plain('Push the video cables in firmly.'),
 			plain('Check each screen is on the right input.')
 		],
-		grab: 'The coordinator on duty',
+		grab: 'The leader on duty',
 		gear: [],
 		fallback: 'Carry on without the screens. Someone at the front can read the words aloud.'
 	},
@@ -189,7 +188,7 @@ export const PANIC_DRAFTS: readonly PanicDraft[] = [
 			plain('Push the video cable in firmly at both ends.'),
 			plain('Turn the camera off, wait ten seconds and turn it on again.')
 		],
-		grab: 'The camera operator or the coordinator on duty',
+		grab: 'The camera operator or the leader on duty',
 		gear: [],
 		fallback: 'Switch to another camera or a still picture and keep going.'
 	},
@@ -217,9 +216,9 @@ export const PANIC_DRAFTS: readonly PanicDraft[] = [
 			plain('Quit the program that is stuck and open it again.'),
 			plain('Restart the computer. Tell the person leading first.')
 		],
-		grab: 'The coordinator on duty',
+		grab: 'The leader on duty',
 		gear: [],
-		fallback: 'Carry on without that computer and tell a coordinator after.'
+		fallback: 'Carry on without that computer and tell a leader after.'
 	}
 ];
 

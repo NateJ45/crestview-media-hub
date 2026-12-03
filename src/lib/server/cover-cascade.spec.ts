@@ -149,7 +149,7 @@ describe('off by default', () => {
 describe('asking in turn', () => {
 	beforeEach(() => switchOn());
 
-	it('asks the best person first, as the coordinator who started it, with the setting wait', async () => {
+	it('asks the best person first, as the leader who started it, with the setting wait', async () => {
 		const names = await list();
 		expect(names.length).toBeGreaterThan(1);
 		const r = await start();
@@ -333,7 +333,7 @@ describe('asking in turn', () => {
 		expect(await myRequests(db, names[0], TODAY, at(1).toISOString())).toEqual([]);
 	});
 
-	it('shows the coordinator who has been asked, and prompts about supervision without skipping', async () => {
+	it('shows the leader who has been asked, and prompts about supervision without skipping', async () => {
 		const names = await list();
 		await start();
 		db.raw

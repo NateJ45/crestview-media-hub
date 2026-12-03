@@ -234,7 +234,7 @@
 				<Badge>Archived</Badge>
 			{:else if m.held && m.releaseOnFile}
 				<Badge tone="warn">Held</Badge>
-				Public pages cannot use it yet: a coordinator needs to settle a permission or change its words.
+				Public pages cannot use it yet: a leader needs to settle a permission or change its words.
 			{:else if data.ready}
 				<Badge tone="ok">Release on file</Badge>
 				Approved by {m.releaseBy}{m.releaseAt ? `, ${fmtStamp(m.releaseAt)}` : ''}

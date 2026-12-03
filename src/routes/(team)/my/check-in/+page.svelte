@@ -48,14 +48,14 @@
 <div class="page-wrap page-col narrow">
 	<PageHeader
 		title="Check in"
-		lede="A few quick answers so the coordinators can plan the rota around you."
+		lede="A few quick answers so the leaders can plan the rota around you."
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
 	<div class="measure">
 		<Card pad="lg" label="Check in">
 			{#if sent}
 				<EmptyState title="Thank you, that's saved" icon="check">
-					The coordinators will see your answers on the Roster.
+					The leaders will see your answers on the Roster.
 					{#snippet action()}
 						<Button variant="secondary" href="/my">Back to My Sundays</Button>
 					{/snippet}

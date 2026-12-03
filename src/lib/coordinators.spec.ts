@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { splitCoordinators } from './coordinators';
 
 describe('splitCoordinators', () => {
-	it('gives one name per coordinator, the last one after "and" included', () => {
+	it('gives one name per leader, the last one after "and" included', () => {
 		expect(splitCoordinators('Nathan, Josh and Leslie')).toEqual(['Nathan', 'Josh', 'Leslie']);
 	});
 	it('reads "&", semicolons, new lines and an Oxford comma', () => {

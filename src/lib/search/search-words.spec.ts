@@ -146,7 +146,7 @@ describe('ranking weights', () => {
 
 	it('says why', () => {
 		const why = score(row, { ...signals, pinned: true }, ctx).why.map((w) => w.reason);
-		expect(why).toContain('pinned by a coordinator');
+		expect(why).toContain('pinned by a leader');
 	});
 });
 

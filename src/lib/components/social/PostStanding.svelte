@@ -65,7 +65,7 @@
 				{/each}
 			</ul>
 			{#if !canLibrary}
-				<p class="quiet">A coordinator clears pictures in the media library.</p>
+				<p class="quiet">A leader clears pictures in the media library.</p>
 			{/if}
 		</div>
 	{/if}

@@ -30,7 +30,7 @@
 	type Tone = 'info' | 'ok' | 'warn' | 'neutral';
 	const STATUS: Record<SwapStatus, [string, Tone]> = {
 		open: ['Waiting for an answer', 'info'],
-		agreed: ['Waiting for a coordinator', 'info'],
+		agreed: ['Waiting for a leader', 'info'],
 		approving: ['Being approved', 'info'],
 		done: ['Swapped', 'ok'],
 		declined: ['Not this time', 'neutral'],
@@ -38,7 +38,7 @@
 		refused: ['Rota kept as it was', 'neutral'],
 		expired: ['Lapsed', 'neutral'],
 		stale: ['Rota had changed', 'warn'],
-		half: ['Ask a coordinator', 'warn']
+		half: ['Ask a leader', 'warn']
 	};
 	const day = $derived(data.days.find((d) => d.id === data.id));
 </script>
@@ -48,7 +48,7 @@
 <div class="page-wrap">
 	<PageHeader
 		title="Swap a Sunday"
-		lede="Trade a job with someone. The rota changes only when a coordinator approves."
+		lede="Trade a job with someone. The rota changes only when a leader approves."
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
 

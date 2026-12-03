@@ -174,7 +174,7 @@ describe('one caller at a time', () => {
 		expect(results.map((a) => a.action)).toContain('live.takeover');
 	});
 
-	it('lets any coordinator end it', async () => {
+	it('lets any leader end it', async () => {
 		expect((await endRun(db, 'Pat', id, at(1))).ok).toBe(true);
 		const r = await run();
 		expect([r.endReason, r.endedBy]).toEqual(['ended', 'Pat']);

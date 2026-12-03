@@ -75,7 +75,7 @@ describe('accessFor (the one sign-in rule)', () => {
 	const drew = { rota: 'Drew', email: 'drew@example.com', status: 'Paused' };
 	const sam = { rota: 'Sam', email: 'sam@example.com', status: 'Paused' };
 
-	it('lets in On rota volunteers and Setup C10 coordinators whatever their status', () => {
+	it('lets in On rota volunteers and Setup C10 leaders whatever their status', () => {
 		expect(accessFor({ ...base, email: pat.email, person: pat })).toMatchObject({
 			name: 'Pat',
 			role: 'coordinator',
@@ -107,15 +107,15 @@ describe('accessFor (the one sign-in rule)', () => {
 		expect(accessFor({ ...base, email: '', person: null, grants: ['viewer'] })).toBeNull();
 	});
 
-	it('sends church staff to the overview, editors to the coordinator area, the team to /my', () => {
+	it('sends church staff to the overview, editors to the leaders area, the team to /my', () => {
 		expect(landingFor({ role: 'guest', roles: ['guest', 'viewer'] })).toBe('/admin/staff');
 		expect(landingFor({ role: 'guest', roles: ['guest', 'editor'] })).toBe('/admin');
 		expect(landingFor({ role: 'volunteer', roles: ['volunteer', 'viewer'] })).toBe('/my');
 	});
 });
 
-describe('a coordinator named in Setup C10 but not On rota (a staff coordinator such as Leslie)', () => {
-	it('gets the email, signs in as coordinator and reaches /admin', async () => {
+describe('a leader named in Setup C10 but not On rota (a staff leader such as Leslie)', () => {
+	it('gets the email, signs in as leader and reaches /admin', async () => {
 		const h = await signIn('drew@example.com');
 		const v = await viewer(h);
 		expect(v).toMatchObject({ rota: 'Drew', role: 'coordinator', onRota: false });
@@ -123,7 +123,7 @@ describe('a coordinator named in Setup C10 but not On rota (a staff coordinator 
 		expect(can(v!.roles, 'admin.enter')).toBe(true);
 	});
 
-	it('is listed as Coordinator on the Roles screen', async () => {
+	it('is listed as Leader on the Roles screen', async () => {
 		const screen = rolesScreen(await listPeople(db), 'Pat, Drew and Quinn', ADMINS, []);
 		expect(screen.people.find((p) => p.rota === 'Drew')).toEqual({
 			rota: 'Drew',
@@ -133,14 +133,14 @@ describe('a coordinator named in Setup C10 but not On rota (a staff coordinator 
 		});
 	});
 
-	it('says exactly what to fix when a coordinator cannot sign in', async () => {
+	it('says exactly what to fix when a leader cannot sign in', async () => {
 		await seed((s) => {
 			s.people.find((p) => p.rota === 'Drew')!.email = '';
 		});
 		const screen = rolesScreen(await listPeople(db), 'Pat, Drew and Quinn', ADMINS, []);
 		expect(screen.problems).toEqual([
-			expect.stringContaining('Drew is a coordinator but has no email on the Roster tab'),
-			expect.stringContaining('Quinn is named as a coordinator in Setup, but nobody')
+			expect.stringContaining('Drew is a leader but has no email on the Roster tab'),
+			expect.stringContaining('Quinn is named as a leader in Setup, but nobody')
 		]);
 	});
 });

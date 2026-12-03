@@ -117,7 +117,7 @@ describe('offers', () => {
 });
 
 describe('put them in', () => {
-	it('shows the offer to coordinators, fills through setSlot with expected blank, marks it accepted', async () => {
+	it('shows the offer to leaders, fills through setSlot with expected blank, marks it accepted', async () => {
 		const a = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
 		if (!a.ok) throw new Error(a.message);
 		const list = await offersForAdmin(db, TODAY, T0);

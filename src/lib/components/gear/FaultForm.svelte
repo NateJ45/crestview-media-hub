@@ -114,8 +114,8 @@
 		</fieldset>
 		{#if message}<p class="err" role="alert">{message}</p>{/if}
 		<p class="note">
-			This goes on the coordinators' fault list. Nobody is emailed, so if you need someone now, go
-			and find them.
+			This goes on the leaders' fault list. Nobody is emailed, so if you need someone now, go and
+			find them.
 		</p>
 		<Button type="submit" size="lg" full {busy}>Send report</Button>
 	</form>

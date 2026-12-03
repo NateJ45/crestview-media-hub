@@ -185,7 +185,7 @@ describe('modulesFor, per persona (the plan table)', () => {
 		expect(v?.kind === 'new-since' && v.items.map((i) => i.kind)).toEqual(['news']);
 	});
 
-	it('coordinator: greeting, next Sunday only when on the rota, then the team', () => {
+	it('leader: greeting, next Sunday only when on the rota, then the team', () => {
 		const p = person([], ['coordinator']);
 		const off = ids(run(p, data({ ...fullDay(), next: null })));
 		expect(off).not.toContain('next');
@@ -370,7 +370,7 @@ describe('what each module says', () => {
 		expect(got).toEqual(['greeting', 'next', 'help']);
 	});
 
-	it('shows the help row only to AV people and coordinators, and counts cards in words', () => {
+	it('shows the help row only to AV people and leaders, and counts cards in words', () => {
 		expect(ids(run(person([team('creative', true)]), data(fullDay())))).not.toContain('help');
 		expect(view(run(person([team('av', true)]), data({ helpCards: 4 })), 'help')).toEqual({
 			kind: 'help',

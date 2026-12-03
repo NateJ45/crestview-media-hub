@@ -243,7 +243,7 @@ describe('on the team pages', () => {
 		expect(pat?.confirmed).toBe(true);
 	});
 
-	it('stops counting after a coordinator moves them', async () => {
+	it('stops counting after a leader moves them', async () => {
 		await confirm(db, 'Pat', '2026-11-22', TODAY);
 		db.raw
 			.prepare(`UPDATE services SET trad_sound = '', trad_camera = 'Pat' WHERE id = '2026-11-22'`)

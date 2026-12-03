@@ -171,7 +171,7 @@ describe('claiming', () => {
 });
 
 describe('uploading', () => {
-	it('stamps only the claimant, with a note, and keeps a coordinator link', async () => {
+	it('stamps only the claimant, with a note, and keeps a leader link', async () => {
 		const s = await post();
 		await claimShoot(db, s.id, 'Sam', 'photo', TODAY);
 		expect(await markUploaded(db, s.id, 'Pat', '', '')).toEqual({ ok: false, reason: 'no-claim' });

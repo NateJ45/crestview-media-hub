@@ -30,7 +30,7 @@
 				<span class="tick" aria-hidden="true"><Icon name="check" size={44} stroke={2.6} /></span>
 				<h1>Thanks for telling us</h1>
 				<p class="sub">
-					{coords || 'The coordinators'}
+					{coords || 'The leaders'}
 					{coords.includes(' and ') ? 'have' : 'has'} it, with who could cover{suggested
 						? ' and who said yes'
 						: ''}. Your job that day now shows as needed.
@@ -103,7 +103,7 @@
 						{/snippet}
 					</Field>
 					<Button type="submit" size="lg" full busy={sending}>
-						Tell the coordinators I can't make it
+						Tell the leaders I can't make it
 					</Button>
 				</form>
 				{#if data.backHref}

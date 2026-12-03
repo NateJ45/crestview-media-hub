@@ -19,7 +19,7 @@ describe('guided fixes', () => {
 		expect(startWalk(3, Number.NaN)).toEqual({ step: 0, end: null });
 	});
 
-	it('walks the steps in order, then ends at "Grab a coordinator"', () => {
+	it('walks the steps in order, then ends at "Grab a leader"', () => {
 		let w: Walk = startWalk(3);
 		const seen: number[] = [w.step];
 		while (!w.end) {
@@ -54,7 +54,7 @@ describe('guided fixes', () => {
 		expect(backStep({ step: 0, end: null })).toBeNull();
 	});
 
-	it('tells the coordinators only from an ending, with the step reached (1-based)', () => {
+	it('tells the leaders only from an ending, with the step reached (1-based)', () => {
 		expect(walkOutcome('mic-silent', { step: 0, end: null })).toBeNull();
 		expect(walkOutcome('mic-silent', { step: 1, end: 'fixed' })).toEqual({
 			card: 'mic-silent',

@@ -81,7 +81,7 @@
 
 <ContentHeader
 	status={data.canEdit
-		? 'Service times and the swap date can be changed here. The coordinators are changed in the Setup tab of the Sheet.'
+		? 'Service times and the swap date can be changed here. The leaders are changed in the Setup tab of the Sheet.'
 		: 'Read only. Change these in the Setup tab of the Sheet.'}
 />
 
@@ -278,7 +278,7 @@
 			class="s-6 m-12"
 			sem="coordinators"
 			tour="setup-coordinators"
-			title="Coordinators"
+			title="AV leaders"
 			level={3}
 			figure={coordinators.length}
 		>
@@ -287,7 +287,7 @@
 				columns={whoCols}
 				rows={coordinators}
 				rowKey={(c) => c.name}
-				caption="Coordinators"
+				caption="AV leaders"
 			>
 				{#snippet empty()}<p>None named in Setup.</p>{/snippet}
 			</DataTable>

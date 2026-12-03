@@ -123,7 +123,7 @@ describe('picture text', () => {
 			return all(db, `SELECT cap FROM search_units WHERE uid = 'read:library:doc1'`);
 		};
 		expect(await cap()).toEqual([{ cap: 'library.read' }]);
-		db.raw.exec(`UPDATE library_items SET visibility = 'coordinators', updated_at = '2'`);
+		db.raw.exec(`UPDATE library_items SET visibility = 'leaders', updated_at = '2'`);
 		expect(await cap()).toEqual([{ cap: 'library.manage' }]);
 		db.raw.exec(`UPDATE library_items SET archived_at = '3', updated_at = '3'`);
 		expect(await cap()).toEqual([]);

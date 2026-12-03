@@ -365,7 +365,7 @@ describe('editActions (the route actions)', () => {
 			body: form({ id: '2026-11-29', slot: 'tradSound', value: 'Pat', expected: 'Jordan' })
 		});
 
-	it('a coordinator saves, and the `by` is their own rota name', async () => {
+	it('a leader saves, and the `by` is their own rota name', async () => {
 		const { sent, fetcher } = sheet({ ok: true, version: 'v2' });
 		const actions = editActions(['slot'], () => ({ env: SHEET, db, fetcher }));
 		const out = await actions.slot({ request: request(), locals: locals('coordinator'), url });

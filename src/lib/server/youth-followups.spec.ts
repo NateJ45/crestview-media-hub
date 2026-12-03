@@ -169,13 +169,13 @@ describe('the OK to post list', () => {
 		for (const who of [admin, coordinator, approver, creator]) expect(await okLoad(who)).toBe(404);
 	});
 
-	it('opens for youth approvers, coordinators and admins only', async () => {
+	it('opens for youth approvers, leaders and admins only', async () => {
 		await switchOn();
 		for (const who of [approver, coordinator, admin]) expect(await okLoad(who)).toBe('ok');
 		for (const who of [creator, volunteer, lead]) expect(await okLoad(who)).toBe(403);
 	});
 
-	it('only approvers and admins change it; coordinators and creators get a 403', async () => {
+	it('only approvers and admins change it; leaders and creators get a 403', async () => {
 		await switchOn();
 		for (const who of [coordinator, creator, volunteer])
 			expect(await status(() => okAct('add', who, { firstName: 'Rowan', confirm: 'on' }))).toBe(
@@ -390,7 +390,7 @@ describe('the end-of-term review', () => {
 			ev({ locals: who, url: urlOf('/my/social/term'), request: form(o) })
 		);
 
-	it('404s while off and opens for approvers, coordinators and admins only', async () => {
+	it('404s while off and opens for approvers, leaders and admins only', async () => {
 		expect(await status(() => termLoad(admin))).toBe(404);
 		await switchOn();
 		for (const who of [approver, coordinator, admin])

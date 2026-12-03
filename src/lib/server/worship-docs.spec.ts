@@ -147,7 +147,7 @@ describe('checkImport and safeFileName', () => {
 	});
 });
 
-describe('the week and coordinator changes', () => {
+describe('the week and leader changes', () => {
 	async function load() {
 		const o = await importDoc(
 			db,
@@ -466,7 +466,7 @@ describe('the full words of a file', () => {
 	});
 });
 
-describe('a coordinator adds a file by hand', () => {
+describe('a leader adds a file by hand', () => {
 	const NOW = new Date('2026-11-19T15:00:00Z');
 
 	it('goes through the same import: checked, read, stored, and replaced on a second go', async () => {
@@ -505,7 +505,7 @@ describe('a coordinator adds a file by hand', () => {
 		expect(await docsSince(db, '2026-01-01')).toHaveLength(1);
 	});
 
-	it("takes the coordinator's own Sunday, service and kind over what the file suggests", async () => {
+	it("takes the leader's own Sunday, service and kind over what the file suggests", async () => {
 		const r = await uploadWorshipDoc(
 			db,
 			r2,

@@ -71,7 +71,7 @@
 					<Icon name="alert" size={20} />
 					<span>
 						Saving from this page isn't switched on yet, so it only shows what the rota has. Use the
-						check-in form the coordinators send, or mark a single Sunday in
+						check-in form the leaders send, or mark a single Sunday in
 						<a href="/my/details#away">My details</a>.
 					</span>
 				</p>

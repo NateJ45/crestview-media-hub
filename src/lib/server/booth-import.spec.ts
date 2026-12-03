@@ -148,7 +148,7 @@ describe('SQL against the real schema', () => {
 		expect(c?.grab).toBe('The booth lead');
 	});
 
-	it('never overwrites a coordinator edit or an archive, and quotes apostrophes', async () => {
+	it('never overwrites a leader edit or an archive, and quotes apostrophes', async () => {
 		const db = memoryD1();
 		run(db, at1, [gear({ name: "Pat's mixer" })]);
 		db.raw.exec(

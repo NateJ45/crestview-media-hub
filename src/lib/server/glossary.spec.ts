@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 describe('glossary editor', () => {
-	it('is closed to a volunteer and a worship leader, open to a coordinator and an editor', async () => {
+	it('is closed to a volunteer and a worship leader, open to a leader and an editor', async () => {
 		for (const roles of [['volunteer'], ['guest', 'worshipLead']] as AnyRole[][])
 			await expect(load(roles)).rejects.toSatisfy((e) => isHttpError(e) && e.status === 403);
 		expect((await load(COORD)).items).toHaveLength(defaultTermItems().length);

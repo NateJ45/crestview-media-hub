@@ -75,7 +75,7 @@ describe('interests', () => {
 		expect(await myInterests(db, SAM)).toHaveLength(1);
 	});
 
-	it('gives the Needs you row, by first name, until a coordinator is in touch', async () => {
+	it('gives the Needs you row, by first name, until a leader is in touch', async () => {
 		await expressInterest(db, SAM, 'photo', NOW);
 		await expressInterest(db, 'guest:abc', 'social', NOW);
 		const rows = await interestsForQueue(db);
@@ -235,7 +235,7 @@ async function wording(key: Parameters<typeof saveJobWording>[1]) {
 	return defaultJobWording(key);
 }
 
-describe('the coordinators note, stored', () => {
+describe('the leaders note, stored', () => {
 	it('is live at once on save, a new version each time, and archived when taken down', async () => {
 		expect(await liveNote(db)).toBeNull();
 		const a = await saveNote(

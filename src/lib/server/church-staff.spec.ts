@@ -66,7 +66,7 @@ beforeEach(() => {
 });
 
 describe('church staff editor', () => {
-	it('is open to a coordinator and an admin, closed to an editor, a volunteer and a worship leader', async () => {
+	it('is open to a leader and an admin, closed to an editor, a volunteer and a worship leader', async () => {
 		for (const roles of [
 			['volunteer'],
 			['volunteer', 'editor'],
@@ -130,7 +130,7 @@ describe('church staff editor', () => {
 		);
 	});
 
-	it('stores a checked photo (coordinators only) under staff/<id>/<size>', async () => {
+	it('stores a checked photo (leaders only) under staff/<id>/<size>', async () => {
 		const { files, bucket } = memoryBucket();
 		env.MEDIA = bucket;
 		const pic = (side: number, bytes: Uint8Array) =>

@@ -94,7 +94,7 @@
 		title="Full rota"
 		lede={past
 			? 'Who was on over the past year, newest first. Open a day for its order of service.'
-			: 'Who is on every Sunday from now on. Read only: a coordinator changes it.'}
+			: 'Who is on every Sunday from now on. Read only: a leader changes it.'}
 	>
 		{#snippet actions()}
 			<span class="cluster">

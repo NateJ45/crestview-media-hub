@@ -149,7 +149,7 @@ describe('the pieces', () => {
 });
 
 describe('forYou', () => {
-	it('gives a volunteer their own ask, offers, Sunday and news, never coordinator kinds', async () => {
+	it('gives a volunteer their own ask, offers, Sunday and news, never leader kinds', async () => {
 		await ask('r1', 'Pat', '2026-11-20T12:00:00.000Z');
 		await ask('r2', 'Jordan', '2026-11-20T13:00:00.000Z', '2026-12-06', 'tradPro');
 		await offer('o1', 'accepted', new Date().toISOString());
@@ -182,7 +182,7 @@ describe('forYou', () => {
 		expect(after.action).toBeUndefined();
 	});
 
-	it('gives a coordinator enquiries (no name or contact), failed emails, offers and asks', async () => {
+	it('gives a leader enquiries (no name or contact), failed emails, offers and asks', async () => {
 		await ask('r2', 'Jordan', '2026-11-20T13:00:00.000Z', '2026-12-06', 'tradPro');
 		await offer('o2', 'open', null);
 		await enquiry();

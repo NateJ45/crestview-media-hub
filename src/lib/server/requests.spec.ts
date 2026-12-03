@@ -134,7 +134,7 @@ describe('asking someone to cover', () => {
 		expect(mine[0]).toMatchObject({ date: '2026-11-29', job: 'Camera', askedBy: 'Nathan' });
 	});
 
-	it('lets only one of two coordinators asking at once in', async () => {
+	it('lets only one of two leaders asking at once in', async () => {
 		const [a, b] = await askable();
 		const candidates = await askable();
 		const both = await Promise.all([
@@ -207,7 +207,7 @@ describe('asking someone to cover', () => {
 });
 
 describe('answering', () => {
-	it('a yes fills the slot through setSlot as the coordinator who asked, with expected blank', async () => {
+	it('a yes fills the slot through setSlot as the leader who asked, with expected blank', async () => {
 		const [a] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
@@ -315,7 +315,7 @@ describe('answering', () => {
 		expect(status(r.request.id).status).toBe('open');
 	});
 
-	it('a no hands it back: the coordinator sees who said no and can ask again', async () => {
+	it('a no hands it back: the leader sees who said no and can ask again', async () => {
 		const [a, b] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);

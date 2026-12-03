@@ -73,7 +73,7 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 	},
 	'clips.approve': { area: 'Creative and social', words: "Give the preacher's OK on sermon clips" },
 
-	'admin.enter': { area: 'Running the rota', words: 'Open the coordinator area' },
+	'admin.enter': { area: 'Running the rota', words: 'Open the leaders area' },
 	'rota.read': { area: 'Running the rota', words: 'See the rota, roster, training and setup' },
 	'rota.edit': { area: 'Running the rota', words: 'Change the rota and sign off training' },
 	'roster.edit': {

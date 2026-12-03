@@ -71,7 +71,7 @@ describe('who may manage and read', () => {
 	const creativeLead: AnyRole[] = ['volunteer', 'creative:lead', 'creative:member'];
 	const avMember: AnyRole[] = ['volunteer', 'av:member'];
 
-	it('coordinators manage every team, a lead only their own, AV only coordinators', () => {
+	it('leaders manage every team, a lead only their own, AV only leaders', () => {
 		expect(mayManageEvent(coord, 'av')).toBe(true);
 		expect(mayManageEvent(coord, 'worship')).toBe(true);
 		expect(mayManageEvent(creativeLead, 'creative')).toBe(true);

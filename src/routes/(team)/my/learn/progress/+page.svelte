@@ -165,12 +165,7 @@
 
 		{#if data.thanks?.length}
 			<div class="s-12" id="thanks">
-				<Card
-					title="Thanks from your coordinators"
-					sem="helped"
-					pad="md"
-					figure={data.thanks.length}
-				>
+				<Card title="Thanks from your leaders" sem="helped" pad="md" figure={data.thanks.length}>
 					<ThanksList thanks={data.thanks} />
 				</Card>
 			</div>

@@ -289,7 +289,7 @@ describe('guards on the routes', () => {
 		expect(isHttpError(bad) && bad.status).toBe(404);
 	});
 
-	it('refuses every coordinator load and action to a volunteer', async () => {
+	it('refuses every leader load and action to a volunteer', async () => {
 		const pages = {
 			gear: await import('../../routes/(admin)/admin/gear/+page.server'),
 			stickers: await import('../../routes/(admin)/admin/gear/stickers/+page.server'),

@@ -6,7 +6,7 @@ export const TOKENS = {
 	streamTimes:
 		'Both services and their times, e.g. "Contemporary at 9:00 and Traditional at 11:00"',
 	liveTime: 'The time of the streamed service',
-	coordinators: 'The coordinators, e.g. "Nathan, Josh or Leslie" (names come from the Sheet)',
+	coordinators: 'The leaders, e.g. "Nathan, Josh or Leslie" (names come from the Sheet)',
 	job: 'A job name: the one that needs the most help, or the open tab'
 } as const;
 

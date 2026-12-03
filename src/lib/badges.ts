@@ -188,7 +188,7 @@ export const BADGES: readonly Badge[] = [
 	{
 		id: 'first-signoff',
 		name: 'Signed off',
-		how: 'Have a coordinator sign off a Sunday step.',
+		how: 'Have a leader sign off a Sunday step.',
 		tier: 'bronze',
 		group: 'firsts',
 		glyph: 'clipboard',
@@ -403,7 +403,7 @@ export const BADGES: readonly Badge[] = [
 	{
 		id: 'thanks-first',
 		name: 'Thanked',
-		how: 'Be thanked by a coordinator.',
+		how: 'Be thanked by a leader.',
 		tier: 'bronze',
 		group: 'thanks',
 		glyph: 'medal',

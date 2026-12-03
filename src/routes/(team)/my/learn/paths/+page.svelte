@@ -83,7 +83,7 @@
 <div class="page-wrap page-col">
 	<AcademyHeader
 		current="/my/learn/paths"
-		lede="Each job's path, practice, guides and what to do when something goes wrong. Tick the guides and videos as you go; a coordinator signs off the Sundays."
+		lede="Each job's path, practice, guides and what to do when something goes wrong. Tick the guides and videos as you go; a leader signs off the Sundays."
 	>
 		{#snippet actions()}
 			{#if data.tell}
