@@ -29,6 +29,19 @@
 							c.remove('hero-open');
 						}, 4000);
 					}
+					// Dashboards build in once a session (motion.ts BUILD_PAGES, BUILD_MS: keep equal).
+					var path = location.pathname.replace(/\/+$/, '') || '/';
+					if (['/admin', '/my', '/admin/report', '/admin/health'].indexOf(path) > -1) {
+						var r = document.documentElement;
+						var seen = sessionStorage.getItem('hub-built:' + path);
+						sessionStorage.setItem('hub-built:' + path, '1');
+						r.dataset.buildKey = path;
+						r.dataset.build = seen || calm || (nav && nav.type === 'back_forward') ? 'still' : 'in';
+						if (r.dataset.build === 'in')
+							setTimeout(function () {
+								if (r.dataset.buildKey === path) r.dataset.build = 'still';
+							}, 1800);
+					}
 				} catch (e) {}
 			})();
 		</script>

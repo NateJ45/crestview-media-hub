@@ -265,6 +265,7 @@ export function countUp(node: HTMLElement) {
 	};
 	hold(shown);
 	let raf = 0;
+	let timer: ReturnType<typeof setTimeout> | undefined;
 	let started = false;
 	let target = shown;
 	const mo = new MutationObserver(() => {
@@ -273,6 +274,7 @@ export function countUp(node: HTMLElement) {
 		const from = parse(shown);
 		target = next;
 		cancelAnimationFrame(raf);
+		clearTimeout(timer);
 		const to = parse(next);
 		if (!from || !to) return void (shown = next);
 		hold(next);
@@ -301,8 +303,14 @@ export function countUp(node: HTMLElement) {
 		if (started || !entries.some((e) => e.isIntersecting)) return;
 		started = true;
 		io.disconnect();
-		if (Number(parse(target)![1]) >= 3) run(0, target);
 		mo.observe(text, { characterData: true });
+		// On a dashboard: count with the build (once its card has started to rise), and not at
+		// all once the page has been seen this session.
+		const b = buildState();
+		if (b === 'still' || Number(parse(target)![1]) < 3) return;
+		if (b !== 'in') return run(0, target);
+		write(`0${parse(target)![2]}`);
+		timer = setTimeout(() => run(0, target), buildDelay(node) + BUILD_DATA_AT);
 	});
 	io.observe(node);
 	return {
@@ -310,6 +318,7 @@ export function countUp(node: HTMLElement) {
 			io.disconnect();
 			mo.disconnect();
 			cancelAnimationFrame(raf);
+			clearTimeout(timer);
 			if (text.nodeValue !== target) text.nodeValue = target;
 		}
 	};
@@ -362,4 +371,88 @@ export function morphsTo(fromPath: string, href: URL | null, origin: string): bo
 	if (!href || href.origin !== origin) return false;
 	const to = href.pathname.replace(/\/+$/, '') || '/';
 	return to !== fromPath && publicVt(fromPath, to) === 'frame';
+}
+
+/**
+ * Dashboards that build in on the first visit of a session (DESIGN.md "Dashboards build in"):
+ * the headed cards rise in turn, lines draw, bars grow, rings fill and numbers count. app.html
+ * holds the same list for a full page load (motion.spec.ts keeps them equal).
+ */
+export const BUILD_PAGES = ['/admin', '/my', '/admin/report', '/admin/health'] as const;
+/** How long the build may run before the page settles to `still` (app.html uses the same). */
+export const BUILD_MS = 1800;
+/** When the data inside a card starts moving, after the card begins to rise (app.css
+ *  `--build-data`, kept equal by motion.spec.ts). */
+export const BUILD_DATA_AT = 160;
+/** The sessionStorage key prefix that marks a dashboard as built this session. */
+export const BUILD_SEEN = 'hub-built:';
+
+/** `in`: first visit, build in. `still`: seen before (or a tab change, or reduced motion): draw
+ *  at once, no entrance at all. `null`: not a dashboard, components keep their own motion. */
+export type BuildState = 'in' | 'still' | null;
+
+export function buildPath(path: string): string | null {
+	const p = path.replace(/\/+$/, '') || '/';
+	return (BUILD_PAGES as readonly string[]).includes(p) ? p : null;
+}
+
+/** The pure decision: a dashboard builds in only on its first visit this session, never on a
+ *  view-tab change and never under reduced motion. */
+export function buildFor(
+	path: string,
+	{ seen, reduced, tab }: { seen: boolean; reduced: boolean; tab: boolean }
+): BuildState {
+	if (!buildPath(path)) return null;
+	return seen || reduced || tab ? 'still' : 'in';
+}
+
+/**
+ * Called by a dashboard page while it starts (before its cards render): puts `data-build` on
+ * `<html>` for the CSS in app.css and the chart components, marks the page seen for the
+ * session, and settles to `still` after `BUILD_MS`. On a full page load app.html has already
+ * decided before first paint, so this keeps that. Returns the clean-up for leaving the page.
+ */
+export function startBuild(path: string): () => void {
+	if (typeof document === 'undefined') return () => {};
+	const root = document.documentElement;
+	const key = buildPath(path);
+	if (!key) return () => {};
+	if (root.dataset.buildKey !== key) {
+		let seen = true;
+		try {
+			seen = !!sessionStorage.getItem(BUILD_SEEN + key);
+			sessionStorage.setItem(BUILD_SEEN + key, '1');
+		} catch {
+			/* storage refused: treat as seen, nothing animates */
+		}
+		const state = buildFor(key, {
+			seen,
+			reduced: prefersReducedMotion(),
+			tab: root.dataset.nav === 'tab'
+		});
+		root.dataset.build = state!;
+		root.dataset.buildKey = key;
+		if (state === 'in')
+			setTimeout(() => {
+				if (root.dataset.buildKey === key) root.dataset.build = 'still';
+			}, BUILD_MS);
+	}
+	return () => {
+		if (root.dataset.buildKey !== key) return;
+		delete root.dataset.build;
+		delete root.dataset.buildKey;
+	};
+}
+
+/** The page's build state right now (for script motion such as `countUp`). */
+export function buildState(): BuildState {
+	if (typeof document === 'undefined') return null;
+	const b = document.documentElement.dataset.build;
+	return b === 'in' || b === 'still' ? b : null;
+}
+
+/** The build delay a node inherits from its card (`--bd`, set in app.css), in ms. */
+export function buildDelay(node: Element): number {
+	const v = getComputedStyle(node).getPropertyValue('--bd').trim();
+	return v.endsWith('ms') ? parseFloat(v) || 0 : 0;
 }
