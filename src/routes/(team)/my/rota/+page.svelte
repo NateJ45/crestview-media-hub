@@ -122,7 +122,7 @@
 			: 'Who is on every Sunday from now on. Read only: a leader changes it.'}
 	>
 		{#snippet tabs()}
-			<div class="rota-phone">
+			<div class="below-wide">
 				<ChipRow kind="views" label="Which Sundays">
 					<Chip href={whenHref('ahead')} label="Coming up" selected={!past} replace />
 					<Chip href={whenHref('past')} label="Earlier" selected={past} replace />
@@ -130,7 +130,7 @@
 			</div>
 		{/snippet}
 		{#snippet actions()}
-			<span class="cluster rota-wide">
+			<span class="cluster from-wide">
 				<Segmented
 					name="rota-when"
 					legend="Which Sundays"
@@ -155,7 +155,7 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if nextLine}<p class="fine rota-wide">{nextLine}</p>{/if}
+	{#if nextLine}<p class="fine from-wide">{nextLine}</p>{/if}
 	{#if services === 0}
 		{#if past}
 			<EmptyState title="No earlier Sundays in the rota copy" icon="calendar">
@@ -167,7 +167,7 @@
 			</EmptyState>
 		{/if}
 	{:else}
-		<div class="rota-phone">
+		<div class="below-wide">
 			<RotaDayList
 				months={data.months}
 				people={data.people}
@@ -182,7 +182,7 @@
 	{#if services === 0}
 		<!-- the empty states above stand for every width -->
 	{:else if view === 'person'}
-		<div class="rota-wide">
+		<div class="from-wide">
 			<p class="fine">
 				{plural(data.people.length, 'person', 'people')} across {plural(services, 'service')}
 				{past ? 'over the past year' : 'from now on'}.
@@ -196,7 +196,7 @@
 			/>
 		</div>
 	{:else}
-		<div class="rota-wide rota-cards">
+		<div class="from-wide as-contents">
 			{#each data.months as m (m.key)}
 				<SectionHeader title={month(m.key)} />
 				<AutoGrid min="19.5rem" label={month(m.key)}>
@@ -261,28 +261,3 @@
 		</div>
 	{/if}
 </div>
-
-<style>
-	/* One Sunday at a time below 1024px, the cards and the grid from there. */
-	.rota-wide {
-		display: none;
-	}
-	.rota-cards {
-		flex-direction: column;
-		gap: inherit;
-	}
-	@media (min-width: 1024px) {
-		.rota-phone {
-			display: none;
-		}
-		.rota-wide {
-			display: revert;
-		}
-		.rota-cards {
-			display: contents;
-		}
-		span.rota-wide {
-			display: inline-flex;
-		}
-	}
-</style>

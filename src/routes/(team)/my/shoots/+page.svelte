@@ -166,7 +166,7 @@
 					{/snippet}
 					{#snippet trailing()}
 						{#if free(s) && s.kind !== 'both'}
-							<span class="pair">
+							<span class="cluster tight">
 								<form method="POST" action="?/claim&id={s.id}" use:enhance={takeFromRow(s)}>
 									<Hidden fields={{ job: jobsFor(s.kind)[0] }} />
 									<Button
@@ -248,7 +248,7 @@
 				</ul>
 			{/if}
 
-			<h3 class="crew">
+			<h3 class="cluster">
 				Who has a spot
 				<StatusChip label={closed ? 'Closed' : spotsWords(selected)} />
 			</h3>
@@ -301,7 +301,7 @@
 			{/if}
 
 			{#if m && !closed}
-				<p class="receipt">
+				<p class="cluster receipt">
 					<span>It is in your calendar feed, if you subscribed.</span>
 					<Button
 						href="/my/shoots/shoot.ics?id={encodeURIComponent(selected.id)}"
@@ -363,22 +363,6 @@
 	.detail p,
 	.detail ul {
 		margin: 0;
-	}
-	.crew,
-	.receipt {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-2) var(--s-3);
-	}
-	.receipt {
-		justify-content: space-between;
-		color: var(--ink2);
-	}
-	.pair {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-1);
 	}
 	.shots,
 	.who {

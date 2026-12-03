@@ -51,10 +51,10 @@
 				<Card title="Subscribe">
 					<CalendarSubscribe links={data.links} manage={false} copy={false} docked />
 				</Card>
-				<div class="cal-wide">
+				<div class="from-wide">
 					<Card title="In each app">{@render appSteps()}</Card>
 				</div>
-				<ul class="ui-list cal-phone">
+				<ul class="ui-list below-wide">
 					<ListRow title="How to add it in other apps" onclick={() => (steps = true)} />
 				</ul>
 			</div>
@@ -108,17 +108,3 @@
 		</Card>
 	{/if}
 </div>
-
-<style>
-	.cal-wide {
-		display: none;
-	}
-	@media (min-width: 1024px) {
-		.cal-wide {
-			display: block;
-		}
-		.cal-phone {
-			display: none;
-		}
-	}
-</style>
