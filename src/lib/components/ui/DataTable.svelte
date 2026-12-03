@@ -644,9 +644,12 @@
 		}
 		td.primary {
 			order: 0;
-			flex: 1 1 0;
+			/* A real basis: when a chip and actions beside the title would leave it less than this,
+			   they wrap under it (a zero basis left it one word a line beside them). */
+			flex: 1 1 10rem;
 			min-width: 0;
 			font-weight: 650;
+			overflow-wrap: break-word;
 		}
 		td.status {
 			order: 1;

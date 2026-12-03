@@ -26,6 +26,9 @@ import { listPanicRecords } from '../panic-cards.js';
 import { listGear } from '../gear.js';
 import { listFaults } from '../faults.js';
 import { listShoots } from '../shoots.js';
+import { listEvents } from '../events.js';
+import { eventTimeWords, openWords } from '#lib/events.js';
+import { TEAM_LABELS } from '#lib/teams.js';
 import { listDocuments } from '../documents.js';
 import { ANNOUNCEMENT_KIND, readAnnouncementMeta, audienceWords } from '#lib/announcements.js';
 import { liveMeetings } from '../meetings.js';
@@ -482,6 +485,40 @@ const shoots: Indexer = {
 	}
 };
 
+/**
+ * Events off the Sunday grid (README "Events rota"): open ones still ahead, one unit each, seen
+ * only by readers of that event's team (`events.read` plus the `event:<team>` token, which the
+ * viewer holds for `readableTeams`). The title, day, time, room, notes, team and the role names
+ * with how many are open: never who holds a place.
+ */
+const events: Indexer = {
+	source: 'events',
+	topics: ['events'],
+	daily: true,
+	async build(db, { today }) {
+		const list = await listEvents(db, { from: today });
+		return list.map((e) => ({
+			uid: `event:${e.id}`,
+			kind: 'event' as const,
+			ref: `event:${e.id}`,
+			title: e.title,
+			body: [
+				`${shortDay(e.date)}, ${eventTimeWords(e)}${e.place ? `, ${e.place}` : ''}. ${TEAM_LABELS[e.team]}. ${openWords(e)}.`,
+				e.roles.length ? `Crew: ${e.roles.map((r) => r.name).join(', ')}.` : '',
+				e.notes
+			]
+				.filter(Boolean)
+				.join(' '),
+			keywords: `event events crew ${TEAM_LABELS[e.team].toLowerCase()} ${dateWords(e.date).join(' ')}`,
+			href: `/my/events?open=${e.id}`,
+			cap: 'events.read' as const,
+			aud: [`event:${e.team}`],
+			date: e.date,
+			until: e.date
+		}));
+	}
+};
+
 const paths: Indexer = {
 	source: 'paths',
 	topics: ['doc:path'],
@@ -788,6 +825,7 @@ export const INDEXERS: Indexer[] = [
 	news,
 	meetings,
 	shoots,
+	events,
 	paths,
 	sundays,
 	videos,

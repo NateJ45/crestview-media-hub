@@ -8,6 +8,8 @@ import { courseTeam } from '#lib/courses.js';
 import { newsFor, readerFor } from '#lib/server/announcements.js';
 import { liveCourses } from '#lib/server/courses.js';
 import { todayIso } from '#lib/server/db.js';
+import { myUpcomingEvents } from '#lib/server/events.js';
+import { eventTimeWords } from '#lib/events.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
@@ -23,7 +25,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	const today = todayIso();
 	const sunday = await loadWorshipSunday(env.DB, today);
-	const [worship, reader, pages, courses] = await Promise.all([
+	const [worship, reader, pages, courses, mine] = await Promise.all([
 		// The documents are Sunday's even while a special service (a concert) comes first.
 		sunday.date
 			? orderDay(env.DB, today).then((day) =>
@@ -32,7 +34,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			: Promise.resolve(null),
 		readerFor(env.DB, locals.rota, locals.roles, today),
 		listPages(env.DB),
-		liveCourses(env.DB)
+		liveCourses(env.DB),
+		// The person's own places on events (personKey: a band member off the rota is guest:<id>).
+		myUpcomingEvents(env.DB, personKey(locals), today)
 	]);
 	const news = await newsFor(env.DB, reader, personKey(locals), today);
 	const guides = flattenTree(buildTree(pages.filter((p) => p.area === WORSHIP_AREA)));
@@ -65,6 +69,17 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				summary: c.meta.summary,
 				lessons: c.meta.lessons.length
 			})),
+		// Own events only: title, day, time, room and the role names, never who else is on.
+		myEvents: mine.slice(0, 4).map(({ event, roles }) => ({
+			id: event.id,
+			title: event.title,
+			date: event.date,
+			time: eventTimeWords(event),
+			place: event.place,
+			roles
+		})),
+		// Off the rota there is no /my/events to open, so the rows do not link.
+		eventsLink: can(locals.roles, 'events.read'),
 		canWriteNews: can(locals.roles, 'worship.news'),
 		canEditGuides: can(locals.roles, 'worship.guides')
 	};

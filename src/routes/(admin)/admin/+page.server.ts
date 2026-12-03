@@ -27,6 +27,7 @@ import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
+import { eventsForQueue } from '#lib/server/events.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -58,7 +59,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		clips,
 		orderAlerts,
 		interests,
-		youthQ
+		youthQ,
+		events
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -90,7 +92,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// People who pressed "I'm interested" on an invitation (rota.read, checked above).
 		interestsForQueue(env.DB),
 		// Youth posts waiting for an approver (social.youth.approve, youth switch on).
-		youthQueueFor(env.DB, locals.roles)
+		youthQueueFor(env.DB, locals.roles),
+		// Events in the next two weeks still short of crew, own teams only (events.manage).
+		eventsForQueue(env.DB, locals.roles, today)
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -136,6 +140,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		flags,
 		clips,
 		interests,
+		events,
 		// Away dates the hub and the Sheet disagree on (AWAY_HUB on): a count from the nightly check.
 		away: await awayForQueue(env.DB),
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),

@@ -15,6 +15,7 @@ import { publish, saveDraft } from './documents';
 import { claimShoot, createShoot } from './shoots';
 import { loadXp, markXpSeen } from './xp';
 import { answerMeeting, createMeeting } from './meetings';
+import { assignPlace, placesGivenTo, saveEvent } from './events';
 import {
 	FOR_YOU_SOURCES,
 	forYou,
@@ -403,5 +404,72 @@ describe('the game layer items', () => {
 		await seeGame('Pat');
 		const other = await forYou(db, viewer('Sam', ['volunteer']));
 		expect(JSON.stringify(other.items)).not.toContain('Pat');
+	});
+});
+
+describe('events', () => {
+	async function event(team: 'av' | 'creative' | 'worship', title: string, by = 'Jordan') {
+		const r = await saveEvent(
+			db,
+			null,
+			{
+				team,
+				title,
+				date: '2026-12-05',
+				start: '18:00',
+				endTime: null,
+				place: 'Hall',
+				notes: '',
+				roles: [{ id: '', name: 'Keys', needs: 2, jobKey: null }]
+			},
+			by
+		);
+		if (!r.ok) throw new Error(r.problem);
+		return r.event;
+	}
+	const creative = () => viewer('Pat', ['volunteer', 'creative:member']);
+
+	it('tells a team member about a new event of their team with a place open', async () => {
+		await event('creative', 'Craft fair');
+		await event('worship', 'Band night');
+		const items = (await forYou(db, creative())).items.filter((i) => i.kind === 'event');
+		expect(items.map((i) => i.title)).toEqual(['New event: Craft fair']);
+		expect(items[0].detail).toContain('2 places open');
+		expect(items[0].href).toMatch(/^\/my\/events\?open=/);
+		expect(items[0].detail).not.toContain('Jordan');
+	});
+
+	it('says nothing about an event they made or already hold a place on', async () => {
+		const ev = await event('creative', 'Craft fair', 'Pat');
+		expect(await kindsOf(creative())).not.toContain('event');
+		await event('creative', 'Second fair');
+		const other = await event('creative', 'Third fair');
+		await assignPlace(db, other.id, other.roles[0].id, 'Pat', 'Pat', TODAY);
+		const titles = (await forYou(db, creative())).items
+			.filter((i) => i.kind === 'event')
+			.map((i) => i.title);
+		expect(titles).toEqual(['New event: Second fair']);
+		expect(ev.id).toBeTruthy();
+	});
+
+	it('tells a worship band member off the rota they were put on, by their key', async () => {
+		const ev = await event('worship', 'Band night');
+		await assignPlace(db, ev.id, ev.roles[0].id, 'guest:u1', 'Jordan', TODAY);
+		const guest = viewer('Pat Typed', ['guest', 'worship:member'], undefined, { key: 'guest:u1' });
+		const items = (await forYou(db, guest)).items.filter((i) => i.kind === 'event');
+		expect(items.map((i) => [i.title, i.href])).toEqual([["You're on: Band night", '/worship']]);
+		// The typed name never matches the place.
+		expect(await placesGivenTo(db, 'Pat Typed', TODAY)).toEqual([]);
+	});
+
+	it('tells a lead about their own events short of crew, never another team', async () => {
+		await event('creative', 'Craft fair');
+		await event('worship', 'Band night');
+		const lead = viewer('Pat', ['volunteer', 'creative:lead', 'creative:member']);
+		const crew = (await forYou(db, lead)).items.filter((i) => i.kind === 'event-crew');
+		expect(crew.map((i) => i.title)).toEqual(['Craft fair needs 2 more']);
+		expect(crew[0].href).toMatch(/^\/admin\/events\?crew=/);
+		expect(await kindsOf(pat())).not.toContain('event-crew');
+		expect(FOR_YOU_SOURCES.find((x) => x.kind === 'event-crew')?.cap).toBe('events.manage');
 	});
 });

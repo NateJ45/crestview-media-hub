@@ -6,7 +6,8 @@
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
-import { todayIso } from '#lib/server/db.js';
+import { listPeople, todayIso } from '#lib/server/db.js';
+import { placeName, worshipGuests } from '#lib/server/event-guests.js';
 import { requireCan } from '#lib/server/guards.js';
 import { youthAccountOn } from '#lib/server/hub-settings.js';
 import {
@@ -36,6 +37,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		trainedJobs(env.DB, rota)
 	]);
 	const v = eventViews(all, rota, today);
+	// A worship band member off the rota holds a place by key; shown by first name only.
+	const anyGuest = all.some((e) =>
+		e.roles.some((r) => r.places.some((p) => p.person.startsWith('guest:')))
+	);
+	const guests = anyGuest ? await worshipGuests(env.DB, await listPeople(env.DB)) : [];
 	// First names only for the people who hold a place; the full rota name stays on the server.
 	const view = (e: HubEvent) => ({
 		id: e.id,
@@ -53,7 +59,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			name: r.name,
 			needs: r.needs,
 			jobKey: r.jobKey,
-			places: r.places.map((p) => ({ who: first(p.person), mine: !!rota && p.person === rota }))
+			places: r.places.map((p) => ({
+				who: placeName(p.person, guests, first),
+				mine: !!rota && p.person === rota
+			}))
 		}))
 	});
 	const asked = url.searchParams.get('tab');

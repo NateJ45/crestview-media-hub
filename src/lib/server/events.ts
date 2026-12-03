@@ -8,7 +8,9 @@
 // Taking a place is one guarded INSERT (event open and not past, role live, fewer live places
 // than `needs`), so two people racing for the last place cannot both get it. Audit rows carry
 // ids only: never a full name or an email.
-import { audit } from './db.js';
+import { addDays, audit } from './db.js';
+import { youthAccountOn } from './hub-settings.js';
+import { can } from '#lib/capabilities.js';
 import type {
 	EventInput,
 	EventJobKey,
@@ -17,7 +19,10 @@ import type {
 	EventStatus,
 	HubEvent
 } from '#lib/events.js';
+import { manageableTeams, placesOpen } from '#lib/events.js';
+import type { AnyRole } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
+import { guestMayJoin, isGuestKey } from '#lib/worship-access.js';
 
 interface EventRow {
 	id: string;
@@ -280,7 +285,8 @@ export async function setEventStatus(
 
 // ---------- getting on an event ----------
 
-export type PlaceReason = 'missing' | 'closed' | 'past' | 'full' | 'already' | 'trained' | 'role';
+export type PlaceReason =
+	'missing' | 'closed' | 'past' | 'full' | 'already' | 'trained' | 'role' | 'guest';
 export type PlaceOutcome = { ok: true; event: HubEvent } | { ok: false; reason: PlaceReason };
 
 export const PLACE_WORDS: Record<PlaceReason, string> = {
@@ -291,7 +297,8 @@ export const PLACE_WORDS: Record<PlaceReason, string> = {
 	already: 'That person already has a place on this event.',
 	trained:
 		'This role is for someone trained in the job. Ask your lead if you would like to learn it.',
-	role: 'Pick a role from the event.'
+	role: 'Pick a role from the event.',
+	guest: 'Someone off the rota can go on a Worship event only, in a role not tied to a Sunday job.'
 };
 
 /** The person's Training tab word for a job ('Trained', 'Training', 'Not trained' or ''). */
@@ -379,6 +386,8 @@ export async function takePlace(
 	now = new Date()
 ): Promise<PlaceOutcome> {
 	if (!person.trim()) return { ok: false, reason: 'missing' };
+	// Only people on the rota take a place themselves; a guest key is put on by a manager.
+	if (isGuestKey(person)) return { ok: false, reason: 'guest' };
 	const pre = await preflight(db, eventId, roleId, today);
 	if ('reason' in pre) return { ok: false, reason: pre.reason };
 	if (pre.event.roles.some((r) => r.places.some((p) => p.person === person)))
@@ -433,6 +442,9 @@ export async function assignPlace(
 ): Promise<PlaceOutcome> {
 	const pre = await preflight(db, eventId, roleId, today);
 	if ('reason' in pre) return { ok: false, reason: pre.reason };
+	// A worship band member off the rota: Worship events only, never a job role (worship-access.ts).
+	if (isGuestKey(person) && !guestMayJoin(pre.event.team, pre.role.jobKey))
+		return { ok: false, reason: 'guest' };
 	if (pre.role.places.some((p) => p.person === person)) return { ok: false, reason: 'already' };
 	if (pre.role.places.length >= pre.role.needs) return { ok: false, reason: 'full' };
 	if (!(await guardedInsert(db, eventId, roleId, person, 'assigned', by, today, now))) {
@@ -493,4 +505,97 @@ export async function myUpcomingEvents(
 			event,
 			roles: event.roles.filter((r) => r.places.some((p) => p.person === person)).map((r) => r.name)
 		}));
+}
+
+/** How far ahead "Needs you" and the managers' notice look for events still short of crew. */
+export const SHORT_DAYS = 14;
+
+export interface ShortEvent {
+	id: string;
+	title: string;
+	date: string;
+	team: TeamId;
+	/** Places still open. */
+	open: number;
+}
+
+/**
+ * Open events in the next SHORT_DAYS days with places still open, for teams these roles may
+ * manage (`manageableTeams`): the "Needs you" row and the managers' For you item. Never throws.
+ */
+export async function shortEvents(
+	db: D1Database,
+	roles: readonly AnyRole[],
+	youthOn: boolean,
+	today: string,
+	to: string
+): Promise<ShortEvent[]> {
+	const teams = manageableTeams(roles, youthOn);
+	if (!teams.length) return [];
+	const list = await listEvents(db, { teams, from: today }).catch(() => [] as HubEvent[]);
+	return list
+		.filter((e) => e.date <= to && placesOpen(e) > 0)
+		.map((e) => ({ id: e.id, title: e.title, date: e.date, team: e.team, open: placesOpen(e) }));
+}
+
+/** Who holds a place on each open event from `from` to `to`: the supervision prompts. */
+export async function crewsBetween(
+	db: D1Database,
+	from: string,
+	to: string
+): Promise<{ id: string; title: string; date: string; people: string[] }[]> {
+	const list = await listEvents(db, { from }).catch(() => [] as HubEvent[]);
+	return list
+		.filter((e) => e.date <= to)
+		.map((e) => ({
+			id: e.id,
+			title: e.title,
+			date: e.date,
+			people: [...new Set(e.roles.flatMap((r) => r.places.map((p) => p.person)))]
+		}))
+		.filter((e) => e.people.length > 0);
+}
+
+/**
+ * Places a manager gave this person (not ones they took), on open events still to come: the
+ * "You're on" notice. `person` is the personKey, so a worship band member off the rota is told too.
+ */
+export async function placesGivenTo(
+	db: D1Database,
+	person: string,
+	today: string
+): Promise<{ placeId: string; at: string; event: HubEvent; role: string }[]> {
+	if (!person.trim()) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT a.id AS id, a.event_id AS event_id, a.role_id AS role_id, a.at AS at
+			 FROM event_assignments a JOIN events e ON e.id = a.event_id
+			 WHERE a.person = ? AND a.archived_at IS NULL AND a.source = 'assigned' AND a.added_by <> ?
+			   AND e.status = 'open' AND e.date >= ? ORDER BY a.at DESC LIMIT 20`
+		)
+		.bind(person, person, today)
+		.all<{ id: string; event_id: string; role_id: string; at: string }>()
+		.catch(() => ({
+			results: [] as { id: string; event_id: string; role_id: string; at: string }[]
+		}));
+	const out = [];
+	for (const r of results) {
+		const event = await getEvent(db, r.event_id);
+		const role = event?.roles.find((x) => x.id === r.role_id);
+		if (event && role) out.push({ placeId: r.id, at: r.at, event, role: role.name });
+	}
+	return out;
+}
+
+/** The "Needs you" rows' input: events.manage only, the next SHORT_DAYS days. Never throws. */
+export async function eventsForQueue(
+	db: D1Database,
+	roles: readonly AnyRole[],
+	today: string
+): Promise<{ id: string; title: string; date: string; open: number }[]> {
+	if (!can(roles, 'events.manage')) return [];
+	const youthOn = await youthAccountOn(db).catch(() => false);
+	return (await shortEvents(db, roles, youthOn, today, addDays(today, SHORT_DAYS))).map(
+		({ id, title, date, open }) => ({ id, title, date, open })
+	);
 }

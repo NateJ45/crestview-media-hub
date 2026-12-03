@@ -54,6 +54,7 @@ describe('what is in the index', () => {
 			'news',
 			'meeting',
 			'shoot',
+			'event',
 			'course',
 			'path',
 			'sunday',
@@ -393,5 +394,30 @@ describe('speed', () => {
 		times.sort((a, b) => a - b);
 		console.info(`search timings over ${rows().length} rows (ms):`, times.join(', '));
 		expect(times[times.length - 1]).toBeLessThan(150);
+	});
+});
+
+describe('events', () => {
+	it('a team member finds their own team events, never another team', async () => {
+		expect(await refs('creative', 'craft fair')).toContain('event:e1');
+		expect(await refs('creative', 'band night')).not.toContain('event:e2');
+	});
+
+	it('an AV-only volunteer, church staff and the worship-only team find none', async () => {
+		for (const who of ['volunteer', 'staff', 'worship', 'nobody'] as const) {
+			expect(await refs(who, 'craft fair'), who).not.toContain('event:e1');
+			expect(await refs(who, 'band night'), who).not.toContain('event:e2');
+		}
+	});
+
+	it('coordinators find events of every team', async () => {
+		expect(await refs('coordinator', 'craft fair')).toContain('event:e1');
+		expect(await refs('coordinator', 'band night')).toContain('event:e2');
+	});
+
+	it('never holds who is on an event', () => {
+		const ev = rows().filter((r) => r.kind === 'event');
+		expect(ev.length).toBe(2);
+		expect(text(ev)).not.toContain('SECRET-HOLDER');
 	});
 });

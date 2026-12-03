@@ -100,3 +100,43 @@ describe('the overview queue', () => {
 		expect(items[1].href).toBe('/admin/training?view=board');
 	});
 });
+
+describe('events short of crew', () => {
+	const ev = (id: string, date: string, open: number) => ({
+		id,
+		title: `Event ${id}`,
+		date,
+		day: date,
+		open
+	});
+
+	it('one event: its title, the day and a link that opens its crew', () => {
+		const [row] = adminQueue({ ...quiet, events: [ev('a', '2026-12-10', 2)] });
+		expect(row).toMatchObject({
+			key: 'events',
+			kind: 'Event',
+			when: 'later',
+			title: 'Event a needs 2 more people',
+			detail: '2026-12-10. Put someone in, or ask the team.',
+			href: '/admin/events?crew=a'
+		});
+	});
+
+	it('several: a count, the soonest named, the events list; this Sunday when on or before it', () => {
+		const [row] = adminQueue({
+			...quiet,
+			nextDate: '2026-12-06',
+			events: [ev('a', '2026-12-05', 1), ev('b', '2026-12-12', 3)]
+		});
+		expect(row).toMatchObject({
+			title: '2 events still need crew',
+			detail: 'Soonest: Event a, 2026-12-05.',
+			href: '/admin/events',
+			when: 'sunday'
+		});
+	});
+
+	it('says nothing when there are none', () => {
+		expect(adminQueue({ ...quiet, events: [] })).toEqual([]);
+	});
+});

@@ -16,6 +16,7 @@ export const UNIT_KINDS = [
 	'news',
 	'meeting',
 	'shoot',
+	'event',
 	'course',
 	'path',
 	'person',

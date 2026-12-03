@@ -7,6 +7,8 @@ import { listPeople, listTraining, sundaysFor } from '../db.js';
 import { readerFor } from '../announcements.js';
 import { personalReader } from '../meetings.js';
 import { jobKey } from './indexers.js';
+import { readableTeams } from '#lib/events.js';
+import { youthAccountOn } from '../hub-settings.js';
 
 export interface QueryViewer {
 	roles: readonly AnyRole[];
@@ -49,6 +51,11 @@ export async function scopeFor(db: D1Database, v: QueryViewer): Promise<Scope> {
 		if (meetingReader && (can(v.roles, 'meetings.edit') || fitsReader(a.value, meetingReader)))
 			auds.push(`meeting:${a.value}`);
 	}
+
+	// Events: one token per team whose events this person reads (src/lib/events.ts).
+	if (can(v.roles, 'events.read'))
+		for (const t of readableTeams(v.roles, await youthAccountOn(db).catch(() => false)))
+			auds.push(`event:${t}`);
 
 	const jobs = new Set<string>();
 	const nextJobs: string[] = [];

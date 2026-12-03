@@ -43,6 +43,10 @@ import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
+import { listEvents, placesGivenTo, shortEvents, SHORT_DAYS } from './events.js';
+import { youthAccountOn } from './hub-settings.js';
+import { eventTimeWords, openWords, rolesOf } from '#lib/events.js';
+import { parseTeamRole, type TeamId } from '#lib/teams.js';
 import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swaps.js';
 import { thanksFor } from './thanks.js';
 import { myRecaps } from './recap.js';
@@ -301,6 +305,79 @@ const newShoots: ForYouSource = {
 				detail: `${day(s.date)}, ${KIND_WORDS[s.kind]}. ${spotsWords(s)}.`,
 				href: '/my/shoots'
 			}));
+	}
+};
+
+// ---------- the events rota ----------
+
+/**
+ * Events (README "Events rota"): a place a lead or coordinator gave you, keyed by personKey so a
+ * worship band member off the rota hears too; and, for people on the rota, a new open event on a
+ * team they are on that still has a place, unless they hold one or made the event. Words are the
+ * event's title, day, time and room only: never who else is on it.
+ */
+const newEvents: ForYouSource = {
+	kind: 'event',
+	cap: 'notices.read',
+	async load(db, v) {
+		const given = (await placesGivenTo(db, v.key ?? v.rota, v.today)).map((g) => ({
+			kind: 'event' as const,
+			key: `event-on:${g.placeId}`,
+			at: g.at,
+			title: `You're on: ${g.event.title}`,
+			detail: `${day(g.event.date)}, ${eventTimeWords(g.event)}. ${g.role}.`,
+			href: can(v.roles, 'events.read') ? `/my/events?open=${g.event.id}` : '/worship'
+		}));
+		if (!can(v.roles, 'events.read') || !can(v.roles, 'team.enter') || !v.rota) return given;
+		// The teams the person is ON (team roles), not every team a coordinator may read.
+		const youthOn = await youthAccountOn(db);
+		const teams = [
+			...new Set(v.roles.map((r) => parseTeamRole(r)?.team).filter(Boolean) as TeamId[])
+		].filter((t) => youthOn || t !== 'youth');
+		if (!teams.length) return given;
+		const since = daysAgo(v.now, RECENT_DAYS);
+		const fresh = (await listEvents(db, { teams, from: v.today }))
+			.filter(
+				(e) =>
+					e.createdAt >= since &&
+					e.createdBy !== v.rota &&
+					rolesOf(e, v.rota).length === 0 &&
+					e.roles.some((r) => r.places.length < r.needs)
+			)
+			.map((e) => ({
+				kind: 'event' as const,
+				key: `event:${e.id}`,
+				at: e.createdAt,
+				priority: 'fyi' as const,
+				title: `New event: ${e.title}`,
+				detail: `${day(e.date)}, ${eventTimeWords(e)}${e.place ? `, ${e.place}` : ''}. ${openWords(e)}.`,
+				href: `/my/events?open=${e.id}`
+			}));
+		return [...given, ...fresh];
+	}
+};
+
+/** A manager's events in the next two weeks still short of crew (their own teams only). */
+const eventCrew: ForYouSource = {
+	kind: 'event-crew',
+	cap: 'events.manage',
+	async load(db, v) {
+		const short = await shortEvents(
+			db,
+			v.roles,
+			await youthAccountOn(db),
+			v.today,
+			addDays(v.today, SHORT_DAYS)
+		);
+		return short.map((e) => ({
+			kind: 'event-crew' as const,
+			// Keyed by the count, so a place filled and lost again is news again.
+			key: `event-crew:${e.id}:${e.open}`,
+			at: '',
+			title: `${e.title} needs ${e.open} more`,
+			detail: `${day(e.date)}. Put someone in, or ask the team.`,
+			href: `/admin/events?crew=${e.id}`
+		}));
 	}
 };
 
@@ -926,6 +1003,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	sundayChanged,
 	newSundays,
 	newShoots,
+	newEvents,
+	eventCrew,
 	xpMoments,
 	checkInDue,
 	trainingAsked,

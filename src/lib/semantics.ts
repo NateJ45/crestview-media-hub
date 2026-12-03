@@ -280,6 +280,7 @@ export const SEMANTICS = {
 	'find-news': s('megaphone', 'orange', 'News'),
 	'find-meeting': s('clock', 'blue', 'Meetings'),
 	'find-shoot': s('camera', 'photo', 'Shoots'),
+	'find-event': s('calendar', 'indigo', 'Events'),
 	'find-course': s('medal', 'purple', 'Courses'),
 	'find-path': s('route', 'purple', 'Job paths'),
 	'find-person': s('user', 'indigo', 'People'),
