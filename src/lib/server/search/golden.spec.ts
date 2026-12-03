@@ -11,7 +11,7 @@ beforeAll(async () => {
 	db = await seedSearch();
 });
 
-type Who = 'v' | 'c';
+type Who = 'v' | 'c' | 'm';
 /** [what is typed, a pattern the ref or heading must match in the top 3, who asks] */
 export const GOLDEN: [string, RegExp, Who?][] = [
 	// symptoms
@@ -55,7 +55,7 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['amplifier rack', /^gear:amp001/],
 	['balcony camera', /^gear:cam001/],
 	['carol rehearsal', /^news:carol-rehearsal/],
-	['christmas market', /^shoot:s1/],
+	['christmas market', /^shoot:s1/, 'm'],
 	['december meeting', /^meeting:december-team/],
 	['booth basics', /^course:booth-basics|lesson:booth-basics/],
 	['setting lapel mics checklist', /checklist:traditional-sound|checklist:.*sound/],
@@ -84,7 +84,8 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 ];
 
 const top3 = async (q: string, who: Who) => {
-	const r = await runSearch(db, who === 'c' ? AS.coordinator : AS.volunteer, q, { perGroup: 3 });
+	const viewer = who === 'c' ? AS.coordinator : who === 'm' ? AS.creative : AS.volunteer;
+	const r = await runSearch(db, viewer, q, { perGroup: 3 });
 	return r.groups
 		.flatMap((g) => g.hits)
 		.slice(0, 3)

@@ -50,8 +50,14 @@ function accessWith(base: 'guest' | 'volunteer' | 'coordinator' | 'admin', grant
 		youthOn: true
 	})!;
 }
+// Step 7 (docs/TEAMS-PLAN.md) narrowed these rows on purpose: a plain volunteer no longer holds
+// them (Creative members, the Creative lead, coordinators and admins do). The frozen copy stays
+// as it was; for these capabilities the "before" simply drops the bare volunteer base.
+const NARROWED_BY_STEP7: readonly string[] = ['shoots.read'];
 const frozenCan = (roles: readonly string[], cap: string) =>
-	roles.some((r) => FROZEN_CAPABILITIES[cap].includes(r));
+	(NARROWED_BY_STEP7.includes(cap) ? roles.filter((r) => r !== 'volunteer') : roles).some((r) =>
+		FROZEN_CAPABILITIES[cap].includes(r)
+	);
 
 describe('old grants and their team roles (no loss, no surprise gain)', () => {
 	it('no old grant string is in any CAPABILITIES row any more', () => {
@@ -105,9 +111,13 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 			for (const cap of CAPABILITY_NAMES) {
 				expect(can([...base, 'av:member'], cap), `${base} av:member ${cap}`).toBe(can(base, cap));
 				// creative:member (teams plan step 5): the Academy, its courses, For you and tours.
-				const added = ['academy.guest', 'courses.creative', 'notices.read', 'tours.use'].includes(
-					cap
-				);
+				const added = [
+					'academy.guest',
+					'courses.creative',
+					'notices.read',
+					'tours.use',
+					'shoots.read'
+				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(
 					can(base, cap) || added
 				);

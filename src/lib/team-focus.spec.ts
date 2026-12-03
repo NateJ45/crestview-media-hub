@@ -107,11 +107,12 @@ describe('focusNav with focus on', () => {
 	const on = (r: AnyRole[], extra: Partial<Parameters<typeof focusNav>[0]> = {}) =>
 		focusNav({ roles: r, focusOn: true, ...extra });
 
-	it('AV-only: same phone bar; Social and Shoots go to Other teams; This Sunday and Gear stay', () => {
+	it('AV-only: same phone bar; Social goes to Other teams, Shoots is not theirs at all (step 7); This Sunday and Gear stay', () => {
 		const n = on(av);
 		expect(n.focused).toBe(true);
 		expect(hrefs(n.bar)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
-		expect(hrefs(n.other)).toEqual(['/my/shoots', '/my/social']);
+		expect(hrefs(n.other)).toEqual(['/my/social']);
+		expect(everything(n)).not.toContain('/my/shoots');
 		expect(sidebar(n)).toContain('/my/this-sunday');
 		expect(sidebar(n)).toContain('/my/gear');
 		expect(sidebar(n)).not.toContain('/my/social');

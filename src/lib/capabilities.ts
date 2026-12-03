@@ -164,7 +164,7 @@ export const CAPABILITIES = {
 	/** Change the words of the short emails and see their send history (/admin/emails). */
 	'emails.edit': ['coordinator', 'admin'],
 	/** The Creative team's shoot board (/my/shoots): see shoots, claim a spot, say you uploaded. */
-	'shoots.read': ['volunteer', 'coordinator', 'admin', 'creative:lead'],
+	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
 	// The social desk (README "Social desk"). Never the worship-only roles; church staff only

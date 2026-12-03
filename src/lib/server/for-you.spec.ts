@@ -336,6 +336,8 @@ describe('settings', () => {
 });
 
 describe('new shoots', () => {
+	// shoots.read is the Creative team's (step 7): a volunteer with only AV jobs gets no shoot item.
+	const member = (now?: string) => viewer('Pat', ['volunteer', 'creative:member'], now);
 	async function shoot(title: string, date: string, needs = 2) {
 		const r = await createShoot(
 			db,
@@ -350,20 +352,25 @@ describe('new shoots', () => {
 	it('tells a team member about an open shoot with a spot, until they take one', async () => {
 		const s = await shoot('Advent concert', '2026-12-06');
 		await shoot('Old shoot', '2026-11-01');
-		const list = await forYou(db, pat());
+		const list = await forYou(db, member());
 		const item = list.items.find((i) => i.kind === 'shoot')!;
 		expect(item.title).toBe('New shoot: Advent concert');
 		expect(item.detail).toContain('2 spots left');
 		expect(item.href).toBe('/my/shoots');
 		expect(list.items.filter((i) => i.kind === 'shoot')).toHaveLength(1);
 		await claimShoot(db, s.id, 'Pat', null, TODAY);
+		expect(await kindsOf(member())).not.toContain('shoot');
+	});
+
+	it('tells an AV-only volunteer nothing about shoots', async () => {
+		await shoot('Advent concert', '2026-12-06');
 		expect(await kindsOf(pat())).not.toContain('shoot');
 	});
 
 	it('stops listing a full shoot, and never to someone without the capability', async () => {
 		const s = await shoot('Choir day', '2026-12-13', 1);
 		await claimShoot(db, s.id, 'Sam', null, TODAY);
-		expect(await kindsOf(pat())).not.toContain('shoot');
+		expect(await kindsOf(member())).not.toContain('shoot');
 		await shoot('Another', '2026-12-20');
 		expect(await kindsOf(viewer('Pat', ['viewer']))).not.toContain('shoot');
 		expect(FOR_YOU_SOURCES.find((x) => x.kind === 'shoot')?.cap).toBe('shoots.read');

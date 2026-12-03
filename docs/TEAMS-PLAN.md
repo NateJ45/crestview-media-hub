@@ -149,7 +149,7 @@ the off-rota Creative lead (through `creative:lead`). The stricter ones are step
 | `social.manage`                  | coordinators, admins, Creative lead                                    | `creative:lead`, coordinators, admins                    | Same people on day one (Creative lead migrates to `creative:lead`).                                  |
 | `social.youth.make`              | youth grants, coordinators, admins                                     | `youth:member`, `youth:lead`, coordinators, admins       | One for one.                                                                                         |
 | `social.youth.approve`           | `youthApprover`, admins                                                | `youth:lead`, admins                                     | One for one.                                                                                         |
-| `shoots.read`                    | every volunteer, coordinators, admins, `creative:lead` (built, step 5) | `creative:member`, `creative:lead`, coordinators, admins | Stricter for AV-only volunteers (step 7); the off-rota Creative lead already has it.                 |
+| `shoots.read`                    | every volunteer, coordinators, admins, `creative:lead` (built, step 5) | `creative:member`, `creative:lead`, coordinators, admins | Stricter for AV-only volunteers. Built 2026-12-02 (step 7); the Creative lead keeps it.              |
 | `shoots.manage`                  | coordinators, admins, `creative:lead` (built, step 5)                  | add `creative:lead`                                      | Answer 3: the Creative lead posts shoots directly. Done.                                             |
 | `worship.news`, `worship.guides` | `worshipLead`, coordinators, admins, editors                           | `worship:lead`, coordinators, admins, editors            | One for one. The item checks in `worship-access.ts` stay.                                            |
 | `notices.read`, `tours.use`      | Creative and youth roles added (built, step 5)                         | add `creative:member`, `youth:member` and the leads      | A guest with a team gets their own bell and tours. Each notice kind still checks its own capability. |
@@ -557,6 +557,12 @@ Each session works on its own files. S is under half a day, M about a day, L two
    Creative member becomes a stored `creative:member` (source `seed`), listed on the Roles screen for Nathan to check before step 7.
 7. **Stricter rows (S each).** `social.read`, `shoots.read`, `social.manage` and the youth rows
    swapped to team roles, one PR each, each with its spec rows. Only after the seed is checked.
+   - `shoots.read` **Built 2026-12-02** (branch `claude/teams-step7-shoots`): `creative:member`,
+     `creative:lead`, coordinators, admins. The Shoots nav item carries `cap: 'shoots.read'` (sidebar, phone
+     More, Other teams, search screens and index); the home reads, For you and search source were already
+     gated. XP for uploaded shoots now keys on `team.enter` (rota name), not `shoots.read`, so narrowing
+     the board never lowers XP already earned. A Creative member off the rota can now read the board
+     (never claim: `canClaim` needs `team.enter`).
 
 Steps 3 and 4 can run in parallel; 2 and 5 can run in parallel after 1; 4b, 4c and 4d each need
 4a merged (they share `home_marks` and `src/lib/home/`). Tours: the My Sundays tour

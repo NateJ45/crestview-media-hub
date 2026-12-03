@@ -107,9 +107,11 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 	const readingRead = can(who.roles, 'guides.read')
 		? guidesRead(db, who.person).catch(() => [])
 		: null;
-	// Shoots covered and uploaded (README "Shoot board"): claims are keyed by the rota name.
+	// Shoots covered and uploaded (README "Shoot board"): claims are keyed by the rota name, so only
+	// people on the rota (team.enter, never a typed guest name). Not shoots.read: narrowing who sees
+	// the board must never lower XP already earned.
 	const shootsRead =
-		who.rota && can(who.roles, 'shoots.read') ? shootsUploaded(db, who.rota).catch(() => []) : null;
+		who.rota && can(who.roles, 'team.enter') ? shootsUploaded(db, who.rota).catch(() => []) : null;
 	const [course, rotaData, practiceData, thanks, reads, shoots] = await Promise.all([
 		loadCourses(db, who.roles, who.person),
 		rotaReads,

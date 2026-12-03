@@ -217,6 +217,8 @@ export async function seedSearch() {
 export const AS = {
 	coordinator: { roles: ['coordinator'] as AnyRole[], rota: 'Sam', today: TODAY },
 	volunteer: { roles: ['volunteer'] as AnyRole[], rota: 'Jordan', today: TODAY },
+	// A volunteer who is also a Creative member: the one kind of volunteer who can read shoots.
+	creative: { roles: ['volunteer', 'creative:member'] as AnyRole[], rota: 'Jordan', today: TODAY },
 	worship: { roles: ['guest', 'worship'] as AnyRole[], rota: null, today: TODAY },
 	staff: { roles: ['guest', 'viewer'] as AnyRole[], rota: null, today: TODAY },
 	nobody: { roles: [] as AnyRole[], rota: null, today: TODAY }

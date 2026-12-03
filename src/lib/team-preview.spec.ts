@@ -25,7 +25,8 @@ describe('previewFor: the personas', () => {
 		expect(team.title).toBe('My Sundays');
 		expect(team.sections.map((s) => s.label)).toEqual(['Schedule', 'Academy', 'Team']);
 		expect(labels(team.bar)).toEqual(['My Sundays', 'This Sunday', 'Academy']);
-		expect(labels(team.more)).toContain('Shoots');
+		// Shoots is the Creative team's (shoots.read, step 7): not in an AV-only volunteer's frame.
+		expect(labels(team.more)).not.toContain('Shoots');
 		expect(labels(team.more)).toContain('Social');
 		expect(p.who).toEqual(['Media Team']);
 		const words = p.can.flatMap((g) => g.items.map((i) => i.key));
