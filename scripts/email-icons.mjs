@@ -3,7 +3,8 @@
 // emails use these instead. Job badges use the job colours from src/app.css (light theme); the
 // link badges are navy on pale blue. Run again after changing an icon or a job colour:
 //   node scripts/email-icons.mjs <path to a node_modules that has playwright>
-// It uses the installed Chrome (channel "chrome"), so no browser download is needed.
+// It uses the installed Chrome (channel "chrome"), so no browser download is needed. It also
+// draws the email logo (media-team-logo.png) on a clear background: see the end of the file.
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -70,5 +71,19 @@ for (const [file] of all) {
 		await page.locator(`#${file}`).screenshot({ omitBackground: true })
 	);
 }
+
+// The Media Team logo for the email header, on a CLEAR background (2026-12-03): Gmail's dark mode
+// darkens the email but never a picture, so a white-backed logo showed as a white box. The mark and
+// "CRESTVIEW" keep the brand blue; "MEDIA TEAM" (currentColor in the SVG) gets one slate that reads
+// on white (3.8:1) and on Gmail's dark greys (4.2:1 or more). 560px wide, shown at 180px.
+const LOGO_WORDS = '#6B8794';
+const logoSvg = readFileSync(path.join(root, 'src/lib/assets/media-team-logo-mark.svg'), 'utf8');
+await page.setContent(
+	`<body style="margin:0;background:transparent"><div id="logo" style="display:inline-block;width:280px;color:${LOGO_WORDS};line-height:0">${logoSvg.replace('<svg', '<svg style="width:280px;height:auto;display:block"')}</div></body>`
+);
+writeFileSync(
+	path.join(out, 'media-team-logo.png'),
+	await page.locator('#logo').screenshot({ omitBackground: true })
+);
 await browser.close();
-console.log(`wrote ${all.length} icons to static/email/`);
+console.log(`wrote ${all.length} icons and the logo to static/email/`);
