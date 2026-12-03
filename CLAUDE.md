@@ -20,7 +20,9 @@ npm run ui:space -- --url http://127.0.0.1:5393   # public spacing, after public
 Sidecar: `npm run check:realtime` and `npm run types:check:realtime`.
 
 Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
-`npx wrangler deploy`, then open the live URL and check it yourself.
+`npm run build` from the current `main`, then `npx wrangler deploy`, then open the live URL and
+check it yourself. `wrangler deploy` does not build: it ships whatever `.svelte-kit` holds, so a
+build made before merging `main` would roll back other people's work.
 
 ## Hard rules
 
@@ -235,7 +237,7 @@ Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
 - Capabilities `gear.read`, `faults.report`, `gear.manage`, `faults.manage`, `panic.edit`; never the worship-only roles. Private notes are read only by `listGearPrivate`.
 - A fault never touches the Sheet or sends an email; the person is `locals.rota`; keep the per-person limits. Archive, never delete.
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
-- Gear is a Team nav item (`/my/gear`, `/my/help` under it), not an Academy tab. The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four tabs, Home, My jobs, Library, Progress; `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
+- Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row pinned to the sidebar foot with My details and Settings (`foot` items, the one card in `side-card.ts`, the church-time clock in `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates; DESIGN.md "Sidebar foot"). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four tabs, Home, My jobs, Library, Progress; `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
 ## Live Sunday mode (built 2026-11-29)
 
@@ -297,7 +299,7 @@ README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to 
 
 - XP, levels, badges, quests and moments in the Academy (`src/lib/xp.ts`, `badges.ts`, `rewards.ts`, `src/lib/server/xp.ts`, `components/game/`; DESIGN.md "Game layer"). XP is DERIVED from existing tables, never stored; the only stored thing is `xp_seen` (level and badges already celebrated, reward choice; only raised, never lowered).
 - **Never cross:** a volunteer sees only their own numbers (no leaderboard, ranking, comparison or feed of who earned what; do not build an opt-in board unasked). Nothing red for what a person has not done, nothing that expires, shames or counts down, no "you lost XP" (a failed quiz earns nothing and shows no loss). XP never touches the Sheet, the Training tab or who is on the rota: `signedOff` stays the only thing that moves training. Quizzes stay marked on the server.
-- Key people with `personKey` (worship-only `guest:<id>` get XP from worship courses only, no rota data). A new XP source or badge needs a row in `XP_SOURCES` or `BADGES` and a spec. Colours are the `--game-*` tokens beside an icon and a word; red and green stay status. Motion: transform, opacity and stroke only, fades under reduced motion, no GSAP.
+- Key people with `personKey` (worship-only `guest:<id>` get XP from worship courses and guides read, no rota data; shoots pay through the shoot board's uploaded claims). A new XP source or badge needs a row in `XP_SOURCES` or `BADGES` and a spec. Colours are the `--game-*` tokens beside an icon and a word; red and green stay status. Motion: transform, opacity and stroke only, fades under reduced motion, no GSAP.
 
 ## Document library
 

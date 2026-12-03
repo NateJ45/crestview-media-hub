@@ -181,7 +181,7 @@
 				</div>
 			{/if}
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-			<ul class="rows" bind:this={list} onkeydown={keys}>
+			<ul class="rows" bind:this={list} onkeydown={keys} data-vt-cards>
 				{#each shown as i (i.key)}
 					<li>
 						{#if layout === 'grid'}

@@ -346,7 +346,7 @@ export const BADGES: readonly Badge[] = [
 	// Levels
 	{
 		id: 'level-5',
-		name: 'Senior Operator',
+		name: 'Mainstay',
 		how: 'Reach level 5.',
 		tier: 'silver',
 		group: 'levels',
@@ -355,7 +355,7 @@ export const BADGES: readonly Badge[] = [
 	},
 	{
 		id: 'level-10',
-		name: 'Head of Production',
+		name: 'Pillar',
 		how: 'Reach level 10.',
 		tier: 'crown',
 		group: 'levels',

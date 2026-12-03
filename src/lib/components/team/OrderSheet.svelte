@@ -28,6 +28,7 @@
 		Card,
 		CueTile,
 		JobCell,
+		PersonPeek,
 		Segmented,
 		Sheet,
 		SlimHeader
@@ -38,11 +39,13 @@
 	import DocTable from './DocTable.svelte';
 	import ItemWords from './ItemWords.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
+	import { can } from '#lib/capabilities.js';
 	import { firstJob, firstService, kindLabel, numbered } from '#lib/content/order.js';
 	import {
 		JOB_ICON,
 		JOB_NAMES,
 		KIND_ICON,
+		itemIcon,
 		columnsFromTops,
 		indexFromHash,
 		inspectorJobs,
@@ -236,9 +239,17 @@
 	const jobOptions = $derived(
 		order.jobs.map((j) => ({
 			value: j,
-			label: `${JOB_NAMES[j]}${!worship && data.mine.includes(j) ? ' (your job)' : ''}`
+			label: JOB_NAMES[j]
 		}))
 	);
+	/** Who is on each job this Sunday, for the avatars beside its name in "Show cues for". */
+	function peopleFor(j: JobTone) {
+		return (team ?? [])
+			.filter((m) => m.tone === j)
+			.map((m) => ({ name: m.name, needed: m.needed, you: m.you && !worship }));
+	}
+	// The directory is the team's (team.directory); the worship page never links into it.
+	const directory = $derived(!worship && can(page.data.myRoles, 'team.directory'));
 	/** Columns for the tiles: balanced so the last row is not an orphan (see pickColumns). */
 	const fit = $derived.by(() => {
 		if (gridW <= 0) return { cols: 0, compact: false };
@@ -501,7 +512,15 @@
 				job = v as typeof job;
 				count('order.job');
 			}}
-		/>
+		>
+			{#snippet after(v)}
+				<PersonPeek
+					people={peopleFor(v as JobTone)}
+					role={JOB_NAMES[v as JobTone]}
+					link={directory}
+				/>
+			{/snippet}
+		</Segmented>
 	</div>
 {/snippet}
 
@@ -758,6 +777,7 @@
 												as="button"
 												color="var(--k-{i.kind})"
 												icon={KIND_ICON[i.kind]}
+												picture={itemIcon(i.title, i.kind)}
 												label={kindLabel(i.kind)}
 												dense={fit.compact}
 												num={i.n}

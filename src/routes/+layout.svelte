@@ -4,7 +4,15 @@
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
-	import { morphsTo, navKind, prefersReducedMotion, publicVt } from '#lib/motion.js';
+	import {
+		CARD_VT,
+		cardOf,
+		cardOpens,
+		morphsTo,
+		navKind,
+		prefersReducedMotion,
+		publicVt
+	} from '#lib/motion.js';
 	import { startImageFade } from '#lib/image-fade.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
@@ -69,6 +77,21 @@
 		return onScreen(h) ? h : null;
 	}
 
+	// Signed-in areas (DESIGN.md "Card opens into its page"): a tapped card in a `[data-vt-cards]`
+	// list grows into the next page's header (`[data-vt-detail]`, else its h1), and going back
+	// (Back, or the page's back link) shrinks the header into the same card. One name,
+	// `hub-card`, on one element at a time, for that one transition only.
+	let lastCard: { from: string; to: string; href: string; index: number } | null = null;
+	function cardLinks(href: string): HTMLAnchorElement[] {
+		return [...document.querySelectorAll<HTMLAnchorElement>('main a[href]')].filter(
+			(a) => a.href === href && !!cardOf(a)
+		);
+	}
+	function detailHead(): HTMLElement | null {
+		const h = document.querySelector('main [data-vt-detail]') ?? document.querySelector('main h1');
+		return onScreen(h) ? h : null;
+	}
+
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || prefersReducedMotion()) return;
 		const target = 'event' in navigation ? (navigation.event?.target as Element | null) : null;
@@ -121,6 +144,34 @@
 			lastMorph = null;
 		} else if (pub !== 'frame' || kind !== 'back') lastMorph = null;
 
+		// Signed-in: the card grows into the next page's header, or shrinks back into it.
+		let cardArrive: (() => void) | null = null;
+		if (!pub && kind !== 'tab') {
+			const card = link ? cardOf(link) : null;
+			if (
+				link &&
+				card &&
+				kind === 'forward' &&
+				cardOpens(from, navigation.to?.url ?? null, location.origin) &&
+				onScreen(card)
+			) {
+				nameIt(card, CARD_VT);
+				const inMain = cardLinks(link.href);
+				lastCard = { from, to, href: link.href, index: Math.max(0, inMain.indexOf(link)) };
+				cardArrive = () => nameIt(detailHead(), CARD_VT);
+			} else if (lastCard && lastCard.to === from && lastCard.from === to) {
+				const back = lastCard;
+				if (nameIt(detailHead(), CARD_VT)) {
+					cardArrive = () => {
+						const l = cardLinks(back.href)[back.index];
+						const c = l ? cardOf(l) : null;
+						if (onScreen(c)) nameIt(c, CARD_VT);
+					};
+				}
+				lastCard = null;
+			} else lastCard = null;
+		}
+
 		const clear = () => {
 			for (const el of named) el.style.viewTransitionName = '';
 		};
@@ -135,7 +186,8 @@
 				// h1, and the browser aborts a transition with a name used twice.
 				clear();
 				named.length = 0;
-				if (landOn) {
+				if (cardArrive) cardArrive();
+				else if (landOn) {
 					const back = linksTo(landOn.href)[landOn.index];
 					if (back && onScreen(back)) {
 						nameIt(back, TITLE);

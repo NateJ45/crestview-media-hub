@@ -17,23 +17,25 @@
 <svelte:head><title>First Sunday · Crestview Media Team</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader title={data.pack.title} back={{ href: '/my', label: 'My Sundays' }}>
-		{#snippet tabs()}
-			<Tabs
-				label="Which team"
-				current={`/my/first-sunday?team=${data.pack.team}`}
-				items={data.teams.map((t) => ({
-					href: `/my/first-sunday?team=${t}`,
-					label: TEAM_WORDS[t]
-				}))}
-			/>
-		{/snippet}
-		{#snippet actions()}
-			{#if can(page.data.myRoles, 'firstSunday.edit')}
-				<EditThis href="/admin/first-sunday?team={data.pack.team}" />
-			{/if}
-		{/snippet}
-	</PageHeader>
+	<div class="head-col by-aside" style:--head-m="52rem">
+		<PageHeader title={data.pack.title} back={{ href: '/my', label: 'My Sundays' }}>
+			{#snippet tabs()}
+				<Tabs
+					label="Which team"
+					current={`/my/first-sunday?team=${data.pack.team}`}
+					items={data.teams.map((t) => ({
+						href: `/my/first-sunday?team=${t}`,
+						label: TEAM_WORDS[t]
+					}))}
+				/>
+			{/snippet}
+			{#snippet actions()}
+				{#if can(page.data.myRoles, 'firstSunday.edit')}
+					<EditThis href="/admin/first-sunday?team={data.pack.team}" />
+				{/if}
+			{/snippet}
+		</PageHeader>
+	</div>
 
 	<PageAside label="Your first Sunday" first measure="52rem">
 		<PackParts parts={data.pack.parts} body={data.pack.body} />
