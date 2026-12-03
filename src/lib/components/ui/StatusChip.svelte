@@ -1,0 +1,143 @@
+<script lang="ts">
+	// One status chip: a small glyph and a word, for "Confirmed", "Not yet", "Saved", "Draft".
+	// The glyph, hue and default word come from `semantics.ts` (`state-*` keys); a word with no
+	// key takes a `label` and a `tone`. The word always carries the meaning: the glyph is
+	// decoration (aria-hidden) and the colour is extra. Red only for `state-cant`.
+	import type { ComponentProps, Snippet } from 'svelte';
+	import Icon from '../Icon.svelte';
+	import { changed } from '#lib/motion.js';
+	import { sem, type Hue } from '#lib/semantics.js';
+
+	type IconName = ComponentProps<typeof Icon>['name'];
+	type Tone = 'neutral' | 'info' | 'ok' | 'warn';
+
+	let {
+		state,
+		label,
+		tone = 'neutral',
+		icon,
+		variant = 'chip',
+		detail,
+		children
+	}: {
+		/** A `state-*` key from `semantics.ts`. */
+		state?: string;
+		/** Overrides the key's default word; may stand alone with a `tone`. */
+		label?: string;
+		/** For words with no key. A key's own hue wins. */
+		tone?: Tone;
+		/** Glyph override. */
+		icon?: IconName;
+		/** `chip` (pill), `text` (no pill, the quiet cell form), `dashed` (dashed outline, no fill). */
+		variant?: 'chip' | 'text' | 'dashed';
+		/** A second small line under the word. */
+		detail?: string;
+		/** Words as markup; wins over `label` and the key's word. */
+		children?: Snippet;
+	} = $props();
+
+	const TONE_HUE: Record<Tone, Hue> = { neutral: 'neutral', info: 'blue', ok: 'ok', warn: 'warn' };
+
+	const s = $derived(state ? sem(state) : undefined);
+	const hue = $derived(s ? s.hue : TONE_HUE[tone]);
+	const glyph = $derived((icon ?? s?.icon) as IconName | undefined);
+	const word = $derived(label ?? s?.label ?? '');
+	const bad = $derived(s?.bad === true);
+	const outline = $derived(s?.outline === true);
+</script>
+
+<span
+	class="sc {variant}"
+	class:bad
+	class:outline
+	class:detailed={!!detail}
+	data-hue={hue}
+	data-state={state}
+	use:changed
+>
+	{#if glyph}<span class="gl" aria-hidden="true">
+			<Icon name={glyph} size={variant === 'text' ? 18 : 16} stroke={2.4} />
+		</span>{/if}
+	<span class="words">
+		<span class="w">
+			{#if children}{@render children()}{:else}{word}{/if}
+		</span>{#if detail}<span class="detail">{detail}</span>{/if}
+	</span>
+</span>
+
+<style>
+	.sc {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1h);
+		min-width: 0;
+		max-width: 100%;
+		vertical-align: middle;
+		color: var(--hue);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
+		transition:
+			background-color var(--dur-swap) var(--press),
+			color var(--dur-swap) var(--press);
+	}
+	/* 24px tall (28 in Large): `--chip-status`. */
+	.chip,
+	.dashed {
+		min-height: var(--chip-status);
+		padding: 0 var(--s-2h);
+		border-radius: var(--r-pill);
+	}
+	.chip {
+		background: var(--huebg);
+	}
+	.chip.outline {
+		background: none;
+		box-shadow: var(--ring-firm);
+		color: var(--ink2);
+	}
+	.dashed {
+		background: none;
+		border: 1px dashed var(--ln2); /* raw-ok: a one pixel dashed edge, no border-width token */
+	}
+	.chip.bad {
+		background: var(--badbg);
+		color: var(--badink);
+	}
+	.text {
+		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
+	}
+	.text.outline {
+		color: var(--ink2);
+	}
+	.text.bad,
+	.dashed.bad {
+		color: var(--badink);
+	}
+	.detailed {
+		align-items: flex-start;
+	}
+	.detailed.chip,
+	.detailed.dashed {
+		border-radius: var(--r-lg);
+	}
+	.gl {
+		display: inline-flex;
+		flex: none;
+	}
+	.words {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.w {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.detail {
+		color: var(--ink2);
+		font-weight: var(--w-medium);
+		overflow-wrap: anywhere;
+	}
+</style>

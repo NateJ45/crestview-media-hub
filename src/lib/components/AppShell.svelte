@@ -92,6 +92,8 @@
 		outline: none;
 		/* Page banners follow the rounded corners; clip (not hidden) keeps sticky working. */
 		overflow: clip;
+		/* A docked ActionBar or BulkBar (fixed on a phone) never covers the last row. */
+		padding-bottom: var(--action-clear);
 	}
 	.panel > :global(.page-wrap) {
 		width: 100%;
@@ -110,14 +112,15 @@
 	   plus its padding, never under 56px. */
 	:global(html:has([data-app-shell])) {
 		--rail-top: max(56px, calc(var(--tap) + 2 * var(--s-2)));
+		/* The tab bar without the safe area, until HubNav has measured the real one. */
+		--tabbar-h: 57px;
 		scroll-padding-top: calc(var(--rail-top) + var(--s-3));
-		scroll-padding-bottom: calc(
-			var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + var(--strip-clear, 0px) + var(--s-3)
-		);
+		scroll-padding-bottom: calc(var(--above-bar) + var(--s-3));
 	}
 	@media (min-width: 1024px) {
 		:global(html:has([data-app-shell])) {
 			--rail-top: var(--rail-h);
+			--tabbar-h: 0px;
 			scroll-padding-top: calc(var(--rail-h) + var(--s-3));
 			scroll-padding-bottom: calc(var(--strip-clear, 0px) + var(--s-3));
 		}

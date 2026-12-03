@@ -7,6 +7,7 @@
 	// column or a one-line card that keeps its structure visible.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import Button from './Button.svelte';
 	import { SEMANTICS, type Hue } from '#lib/semantics.js';
 
 	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
@@ -16,31 +17,57 @@
 		icon = 'calendar',
 		compact = false,
 		hue,
+		kind = 'first',
+		variant = 'card',
+		onclear,
 		children,
 		action
 	}: {
-		title: string;
+		/** Optional for `kind="filtered"`, which has the default "Nothing matches these filters". */
+		title?: string;
 		icon?: IconName;
 		compact?: boolean;
 		/** The ring's hue. Default: the first entry in #lib/semantics.ts that uses this icon. */
 		hue?: Hue;
+		/** `first` (default): never had any. `filtered`: a "Clear filters" button calls `onclear`.
+		 * `done` and `nobody`: nothing can be done, so never a button. */
+		kind?: 'first' | 'filtered' | 'done' | 'nobody';
+		/** `card` (default): the icon, title and action. `line`: one grey line, no icon.
+		 * `end`: a quiet centred closing line for the end of a finished list. */
+		variant?: 'card' | 'line' | 'end';
+		/** `filtered`: what the "Clear filters" button does. */
+		onclear?: () => void;
 		children?: Snippet;
 		action?: Snippet;
 	} = $props();
+
+	const words = $derived(title ?? (kind === 'filtered' ? 'Nothing matches these filters' : ''));
 
 	const tone = $derived(
 		hue ?? Object.values(SEMANTICS).find((e) => e.icon === icon)?.hue ?? 'blue'
 	);
 </script>
 
-<div class="empty" class:compact>
-	<span class="ring" data-hue={tone} aria-hidden="true">
-		<Icon name={icon} size={compact ? 18 : 22} />
-	</span>
-	<p class="title">{title}</p>
-	{#if children}<div class="body">{@render children()}</div>{/if}
-	{#if action}<div class="action">{@render action()}</div>{/if}
-</div>
+{#if variant === 'line' || variant === 'end'}
+	<p class="plain" class:end={variant === 'end'}>
+		{words}{#if children}{' '}{@render children()}{/if}
+	</p>
+{:else}
+	<div class="empty" class:compact>
+		<span class="ring" data-hue={tone} aria-hidden="true">
+			<Icon name={icon} size={compact ? 18 : 22} />
+		</span>
+		<p class="title">{words}</p>
+		{#if children}<div class="body">{@render children()}</div>{/if}
+		{#if kind === 'filtered'}
+			<div class="action">
+				<Button variant="secondary" size="sm" onclick={() => onclear?.()}>Clear filters</Button>
+			</div>
+		{:else if action && kind === 'first'}
+			<div class="action">{@render action()}</div>
+		{/if}
+	</div>
+{/if}
 
 <style>
 	.empty {
@@ -51,6 +78,17 @@
 		gap: var(--s-2);
 		padding: var(--s-6) var(--s-4);
 		/* Nothing here yet is a calm state on the surface it sits on: no well, no frame. */
+	}
+	.plain {
+		margin: 0;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		line-height: var(--lh-body);
+		text-wrap: pretty;
+	}
+	.plain.end {
+		text-align: center;
+		padding: var(--s-5) var(--s-4);
 	}
 	.ring {
 		width: 48px;

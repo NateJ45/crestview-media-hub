@@ -19,6 +19,7 @@
 		icon,
 		iconEnd,
 		busy = false,
+		busyLabel,
 		disabled,
 		children,
 		...rest
@@ -31,10 +32,22 @@
 		iconEnd?: IconName;
 		/** The action is running: spinner, disabled, aria-busy, same width. */
 		busy?: boolean;
+		/** After 300ms of `busy` the label becomes this short verb ("Saving"); width stays fixed. */
+		busyLabel?: string;
 		children: Snippet;
 		/** With `href`: save the link's file instead of opening it (a calendar file). */
 		download?: HTMLAnchorAttributes['download'];
 	} & HTMLButtonAttributes = $props();
+
+	let showBusy = $state(false);
+	$effect(() => {
+		if (!busy || !busyLabel) {
+			showBusy = false;
+			return;
+		}
+		const t = setTimeout(() => (showBusy = true), 300);
+		return () => clearTimeout(t);
+	});
 
 	const external = $derived(!!href && /^https?:\/\//.test(href));
 </script>
@@ -42,7 +55,16 @@
 {#snippet inner()}
 	{#if busy}<span class="spin" class:pad={!icon} aria-hidden="true"></span>
 	{:else if icon}<Icon name={icon} size={18} stroke={2.2} />{/if}
-	<span>{@render children()}</span>
+	{#if showBusy && busyLabel}
+		<!-- The real label stays in the layout, unseen, so the width never changes. -->
+		<span class="swap">
+			<span class="keep" aria-hidden="true">{@render children()}</span><span class="verb">
+				{busyLabel}
+			</span>
+		</span>
+	{:else}
+		<span>{@render children()}</span>
+	{/if}
 	{#if iconEnd}<span class="end"><Icon name={iconEnd} size={18} stroke={2.2} /></span>{/if}
 {/snippet}
 
@@ -197,6 +219,16 @@
 			border: 0;
 			background: radial-gradient(circle, currentColor 0 30%, transparent 33%);
 		}
+	}
+	.swap {
+		display: inline-grid;
+		justify-items: center;
+	}
+	.swap > * {
+		grid-area: 1 / 1;
+	}
+	.keep {
+		visibility: hidden;
 	}
 	.btn.busy:disabled {
 		opacity: 0.8;

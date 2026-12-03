@@ -16,6 +16,8 @@
 		href?: string;
 		/** A key in #lib/semantics.ts: an icon tile beside the label. */
 		sem?: string;
+		/** Not available yet: a dash that says so, never a bare 0. */
+		pending?: boolean;
 	};
 
 	let {
@@ -32,7 +34,13 @@
 			{@const d = kpiDot(k.tone)}
 			<li style:--k={Math.min(i, 6)}>
 				<svelte:element this={k.href ? 'a' : 'div'} href={k.href} class="kpi" class:link={!!k.href}>
-					<span class="value readout" use:countUp>{k.value}</span>
+					{#if k.pending}
+						<span class="value readout pending" role="img" aria-label="Not available yet">
+							&ndash;
+						</span>
+					{:else}
+						<span class="value readout" use:countUp>{k.value}</span>
+					{/if}
 					<span class="label">
 						{#if k.sem}<IconTile sem={k.sem} size="sm" />{/if}
 						{#if d}<span class="dot" style:background={d} aria-hidden="true"></span>{/if}
@@ -122,6 +130,9 @@
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-head);
 		font-variant-numeric: tabular-nums;
+	}
+	.pending {
+		color: var(--ink3);
 	}
 	.label {
 		display: flex;

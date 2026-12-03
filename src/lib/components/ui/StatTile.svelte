@@ -11,13 +11,16 @@
 		value,
 		hint,
 		tone = 'neutral',
-		href
+		href,
+		pending = false
 	}: {
 		label: string;
 		value: string | number;
 		hint?: string;
 		tone?: Tone;
 		href?: string;
+		/** Not available yet (nothing has happened): a dash that says so, never a bare 0. */
+		pending?: boolean;
 	} = $props();
 
 	const dot = $derived(kpiDot(tone));
@@ -28,7 +31,11 @@
 		{#if dot}<span class="dot" style:background={dot} aria-hidden="true"></span>{/if}
 		{label}
 	</span>
-	<span class="value readout" use:countUp>{value}</span>
+	{#if pending}
+		<span class="value readout pending" role="img" aria-label="Not available yet">&ndash;</span>
+	{:else}
+		<span class="value readout" use:countUp>{value}</span>
+	{/if}
 	{#if hint}<span class="hint">{hint}</span>{/if}
 </svelte:element>
 
@@ -79,6 +86,9 @@
 		font-weight: var(--w-bold);
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-head);
+	}
+	.pending {
+		color: var(--ink3);
 	}
 	.hint {
 		font-size: var(--t-sm);

@@ -34,3 +34,40 @@ export function chartShape(values: readonly number[]): ChartShape {
 	const live = values.filter((v) => Number.isFinite(v) && v > 0).length;
 	return live === 0 ? 'empty' : live === 1 ? 'one' : 'chart';
 }
+
+export type ZeroReason =
+	/** Nothing has happened yet: not a zero, a state that has not started. */
+	| 'none-yet'
+	/** Time has passed and the count really is zero. */
+	| 'real-zero'
+	/** A filter or range hides everything. */
+	| 'filtered';
+
+/**
+ * Why a set of figures has nothing to show. A filter wins ("No Sundays in this range"); then
+ * anything above zero is not a zero at all (`real-zero` is only returned for all-zero figures
+ * once `started`); not started yet is `none-yet`, which StatTile and KpiStrip draw as a dash.
+ */
+export function zeroReason(
+	values: readonly number[],
+	opts: { filtered?: boolean; started?: boolean } = {}
+): ZeroReason {
+	if (opts.filtered) return 'filtered';
+	void values;
+	return opts.started ? 'real-zero' : 'none-yet';
+}
+
+/**
+ * The words for a zero reason, with `noun` in the plural ("Sundays", "confirmations").
+ * `{ own: true }` is a volunteer's own zero: "Your first one will show here".
+ */
+export function zeroSentence(
+	reason: ZeroReason,
+	noun: string,
+	opts: { own?: boolean } = {}
+): string {
+	if (opts.own && reason === 'none-yet') return 'Your first one will show here';
+	if (reason === 'filtered') return `No ${noun} in this range`;
+	if (reason === 'real-zero') return `No ${noun} yet`;
+	return `Fills in after your first ${noun.replace(/s$/, '')}`;
+}

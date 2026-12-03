@@ -12,7 +12,14 @@
 	// Below 720px each row is a compact phone row in the ListRow shape: the `primary` cell as
 	// the title (with the link and a chevron), one `status` chip beside it, a muted line of
 	// `secondary` and `meta` cells joined by dots, then any `detail` lines. Blank cells are
-	// dropped, so a card is never "Preferences: None".
+	// dropped, so a card is never "Preferences: None". `phoneFacts` (default 2) caps the muted
+	// line: it takes `secondary` then `meta` cells until it holds that many.
+	//
+	// `selectable` (`bind:selected`, row keys): from 720px a checkbox column (Shift-click ticks
+	// a range, Space on a focused row ticks it, Esc clears); on a phone a worded "Select" button
+	// in the toolbar area turns on a 44px checkbox in each row and row taps toggle. Pair it with
+	// `BulkBar`. A column's `withheld(row)` prints "Not shared with you" in its place.
+	// docs/DESIGN.md "Bulk selection".
 	//
 	// A whole row is one link (`href`) or one button (`onrowclick`): the primary cell holds the
 	// real <a> or <button>, stretched over the row, so keyboard and screen readers get a single
@@ -23,6 +30,8 @@
 	import { onMount, type Snippet } from 'svelte';
 	import Avatar from './Avatar.svelte';
 	import Badge from './Badge.svelte';
+	import Button from './Button.svelte';
+	import Withheld from './Withheld.svelte';
 	import Icon from '../Icon.svelte';
 	import JobCell from './JobCell.svelte';
 	import MoreColumns from './MoreColumns.svelte';
@@ -33,6 +42,7 @@
 		cellText,
 		isBlank,
 		nextSort,
+		phoneOverflow,
 		phoneRole,
 		primaryKey,
 		sortRows,
@@ -54,7 +64,10 @@
 		cell,
 		actions,
 		rowActions,
-		toolbar
+		toolbar,
+		phoneFacts = 2,
+		selectable = false,
+		selected = $bindable([])
 	}: {
 		columns: Column<T>[];
 		rows: readonly T[];
@@ -83,6 +96,12 @@
 		rowActions?: Snippet<[T]>;
 		/** One row of controls (a `Toolbar`) at the top of the table's card. */
 		toolbar?: Snippet;
+		/** How many facts the phone row's muted line holds (`secondary` first, then `meta`). */
+		phoneFacts?: number;
+		/** Rows can be ticked: a checkbox column from 720px, a "Select" button on a phone. */
+		selectable?: boolean;
+		/** The keys (`rowKey`) of the ticked rows. */
+		selected?: (string | number)[];
 	} = $props();
 
 	const sorted = $derived(
@@ -100,6 +119,73 @@
 	const roled = $derived(columns.some((c) => c.role));
 	const roles = $derived(columns.map((c) => phoneRole(c, roled)));
 	const avatarLead = $derived(columns.find((c) => c.key === primary)?.type === 'person');
+
+	// Selecting. `phone` is under 720px; `selecting` is the phone's Select mode (desktop always
+	// shows the boxes). Leaving it follows the selection going empty (BulkBar's "Done").
+	let phone = $state(false);
+	let selecting = $state(false);
+	const sel = $derived(new Set(selected));
+	const allKeys = $derived(sorted.map((r) => rowKey(r)));
+	const nSel = $derived(allKeys.filter((k) => sel.has(k)).length);
+	const primaryCol = $derived(columns.find((c) => c.key === primary));
+	let anchor: string | number | null = null;
+	let hadSel = false;
+	$effect(() => {
+		const n = selected.length;
+		if (hadSel && n === 0) selecting = false;
+		hadSel = n > 0;
+	});
+	const rowName = (row: T) => (primaryCol && cellText(row, primaryCol).trim()) || 'this row';
+	function tick(key: string | number, shift: boolean) {
+		const on = !sel.has(key);
+		let keys: (string | number)[] = [key];
+		if (shift && anchor !== null && allKeys.includes(anchor)) {
+			const a = allKeys.indexOf(anchor);
+			const b = allKeys.indexOf(key);
+			keys = allKeys.slice(Math.min(a, b), Math.max(a, b) + 1);
+		}
+		const next = new Set(selected);
+		for (const k of keys) {
+			if (on) next.add(k);
+			else next.delete(k);
+		}
+		selected = [...next];
+		anchor = key;
+	}
+	function tickAll() {
+		const next = new Set(selected);
+		const all = nSel === allKeys.length && allKeys.length > 0;
+		for (const k of allKeys) {
+			if (all) next.delete(k);
+			else next.add(k);
+		}
+		selected = [...next];
+	}
+	const picking = () => selectable && phone && selecting;
+	const OWN = 'td.act, .rowact, .selhit';
+	function rowClick(e: MouseEvent, row: T, link: string | null | undefined) {
+		if (picking() && !(e.target as HTMLElement).closest(OWN)) {
+			e.preventDefault();
+			tick(rowKey(row), false);
+			return;
+		}
+		if (link || onrowclick) rowPress(e, row, link);
+	}
+	function rowKeydown(e: KeyboardEvent, row: T) {
+		if (!selectable || e.key !== ' ' || (phone && !selecting)) return;
+		const t = e.target as HTMLElement;
+		if (!(t.tagName === 'TR' || t.classList.contains('rowlink'))) return;
+		e.preventDefault();
+		tick(rowKey(row), e.shiftKey);
+	}
+	function rowKeyup(e: KeyboardEvent) {
+		// A button row would otherwise open on the key's release.
+		if (selectable && e.key === ' ' && (e.target as HTMLElement).classList.contains('rowlink'))
+			e.preventDefault();
+	}
+	function boxKeydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && nSel > 0) selected = [];
+	}
 
 	function ariaSort(col: Column<T>): 'ascending' | 'descending' | 'none' | undefined {
 		if (!col.sortable) return undefined;
@@ -138,6 +224,13 @@
 	}
 
 	onMount(() => {
+		const mq = matchMedia('(max-width: 719.98px)');
+		const syncPhone = () => {
+			phone = mq.matches;
+			if (!phone) selecting = false;
+		};
+		syncPhone();
+		mq.addEventListener('change', syncPhone);
 		measure();
 		const ro = new ResizeObserver(measure);
 		if (box) {
@@ -145,12 +238,17 @@
 			const t = box.querySelector('table');
 			if (t) ro.observe(t);
 		}
-		return () => ro.disconnect();
+		return () => {
+			ro.disconnect();
+			mq.removeEventListener('change', syncPhone);
+		};
 	});
 </script>
 
 {#snippet body(row: T, col: Column<T>)}
-	{#if col.type === 'person'}
+	{#if col.withheld?.(row)}
+		<Withheld dd={false} />
+	{:else if col.type === 'person'}
 		<span class="who">
 			<Avatar name={cellText(row, col)} size={32} />
 			<span class="whotext">
@@ -173,15 +271,30 @@
 	{/if}
 {/snippet}
 
+<!-- Esc clears the ticks: a pointer-free shortcut, the checkboxes stay the real controls. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	class="dt"
 	class:over
 	class:moved
+	class:selectable
 	class:has-tools={!!toolbar}
 	data-tour="data-table"
 	style:--first-min={columns[0]?.minWidth}
+	onkeydown={selectable ? boxKeydown : undefined}
 >
-	{#if toolbar}<div class="tools">{@render toolbar()}</div>{/if}
+	{#if toolbar || selectable}
+		<div class="tools" class:solo={!toolbar}>
+			{#if toolbar}{@render toolbar()}{/if}
+			{#if selectable}
+				<div class="selrow">
+					<Button variant="secondary" size="sm" onclick={() => (selecting = !selecting)}>
+						{selecting ? 'Done' : 'Select'}
+					</Button>
+				</div>
+			{/if}
+		</div>
+	{/if}
 	<div class="frame">
 		<!-- A labelled region that takes focus only matters while it scrolls; it is harmless when it does not. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -198,11 +311,26 @@
 				class:roled
 				class:flat={!sticky}
 				class:avlead={avatarLead}
+				class:selecting
 				data-vt-cards={href ? '' : undefined}
 			>
 				<caption class:visually-hidden={captionHidden}>{caption}</caption>
 				<thead hidden={sorted.length === 0 && !!empty}>
 					<tr>
+						{#if selectable}
+							<th scope="col" class="sel">
+								<span class="selhit">
+									<input
+										type="checkbox"
+										class="selbox"
+										aria-label="Select all"
+										checked={nSel > 0 && nSel === allKeys.length}
+										indeterminate={nSel > 0 && nSel < allKeys.length}
+										onchange={tickAll}
+									/>
+								</span>
+							</th>
+						{/if}
 						{#each columns as col (col.key)}
 							<th
 								scope="col"
@@ -242,14 +370,39 @@
 				<tbody>
 					{#each sorted as row (rowKey(row))}
 						{@const link = href?.(row)}
+						{@const over = phoneOverflow(row, columns, roles, primary, phoneFacts)}
+						{@const key = rowKey(row)}
 						<!-- The row press is a pointer shortcut; the first cell's link or button is the real control. -->
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 						<tr
 							class:clickable={!!link || !!onrowclick}
 							class:linked={!!link}
-							onclick={link || onrowclick ? (e) => rowPress(e, row, link) : undefined}
+							class:picked={selectable && sel.has(key)}
+							onclick={link || onrowclick || selectable ? (e) => rowClick(e, row, link) : undefined}
+							onkeydown={selectable ? (e) => rowKeydown(e, row) : undefined}
+							onkeyup={selectable ? rowKeyup : undefined}
 							animate:listFlip
 						>
+							{#if selectable}
+								<td class="sel">
+									<!-- The span widens the target; a press on it ticks (Shift keeps its range). -->
+									<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+									<span
+										class="selhit"
+										onclick={(e) => {
+											if (e.target === e.currentTarget) tick(key, e.shiftKey);
+										}}
+									>
+										<input
+											type="checkbox"
+											class="selbox"
+											aria-label="Select {rowName(row)}"
+											checked={sel.has(key)}
+											onclick={(e) => tick(key, e.shiftKey)}
+										/>
+									</span>
+								</td>
+							{/if}
 							{#each columns as col, ci (col.key)}
 								{@const isPrimary = col.key === primary}
 								{@const blank = !isPrimary && isBlank(row, col)}
@@ -265,14 +418,22 @@
 									class:meta={!isPrimary && roles[ci] === 'meta' && col.type !== 'actions'}
 									class:detail={!isPrimary && roles[ci] === 'detail'}
 									class:tile={!isPrimary && roles[ci] === 'tile'}
-									class:phone-hide={roles[ci] === 'hide' || !!col.phoneHide?.(row)}
+									class:phone-hide={roles[ci] === 'hide' ||
+										!!col.phoneHide?.(row) ||
+										over.has(col.key)}
 								>
 									{#if isPrimary && link}
 										<a class="rowlink" href={link}>
 											{@render body(row, col)}
 										</a>
 									{:else if isPrimary && onrowclick}
-										<button type="button" class="rowlink" onclick={() => onrowclick(row)}>
+										<button
+											type="button"
+											class="rowlink"
+											onclick={() => {
+												if (!picking()) onrowclick(row);
+											}}
+										>
 											{@render body(row, col)}
 										</button>
 									{:else if !blank}
@@ -297,6 +458,7 @@
 
 <style>
 	.dt {
+		--sel-w: calc(var(--btn-h) + var(--s-2));
 		min-width: 0;
 		background: var(--sf);
 		border-radius: var(--r-lg);
@@ -513,6 +675,54 @@
 			opacity: 1;
 		}
 	}
+	/* Selecting: the checkbox column (desktop) and the phone's leading box. */
+	th.sel,
+	td.sel {
+		width: var(--sel-w);
+		min-width: var(--sel-w);
+		padding: 0 var(--s-2);
+		text-align: center;
+	}
+	.selhit {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		min-width: var(--btn-h);
+		min-height: var(--btn-h);
+		cursor: pointer;
+	}
+	.selbox {
+		inline-size: var(--s-5);
+		block-size: var(--s-5);
+		margin: 0;
+		accent-color: var(--acc);
+		cursor: pointer;
+	}
+	.selbox:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	tr.picked td {
+		background: var(--accbg);
+	}
+	/* A phone row is one block: tint the row, not each fact. */
+	@media (max-width: 719.98px) {
+		tr.picked {
+			background: var(--accbg);
+		}
+		tr.picked td {
+			background: transparent;
+		}
+	}
+	.selrow {
+		display: flex;
+		justify-content: flex-end;
+		padding-top: var(--s-2);
+	}
+	.tools.solo .selrow {
+		padding-top: 0;
+	}
 	.empty {
 		padding: var(--s-8) var(--s-5);
 		border-top: 1px solid var(--ln);
@@ -520,6 +730,46 @@
 
 	/* From 720px, a table wider than its panel scrolls in its own box (measured: `over`). */
 	@media (min-width: 720px) {
+		.selrow,
+		.tools.solo {
+			display: none;
+		}
+		/* With a checkbox column the first two columns stay put: the box, then the name. */
+		.over.selectable th.sel:first-child,
+		.over.selectable td.sel:first-child {
+			width: var(--sel-w);
+			min-width: var(--sel-w);
+		}
+		.over.selectable th.sel + th,
+		.over.selectable td.sel + td {
+			position: sticky;
+			left: var(--sel-w);
+			z-index: 1;
+			background: var(--sf);
+			white-space: nowrap;
+			min-width: var(--first-min, 9rem);
+		}
+		.over.selectable th.sel + th {
+			z-index: 3;
+			background: var(--sf2);
+		}
+		.over.selectable tr.picked td.sel,
+		.over.selectable tr.picked td.sel + td {
+			background: var(--accbg);
+		}
+		.over.moved.selectable th.sel:first-child,
+		.over.moved.selectable td.sel:first-child {
+			box-shadow: none;
+		}
+		.over.moved.selectable th.sel + th,
+		.over.moved.selectable td.sel + td {
+			box-shadow: inset -1px 0 0 var(--ln2);
+		}
+		@media (hover: hover) {
+			.over.selectable tr.clickable:not(.picked):hover td.sel + td {
+				background: var(--sf2);
+			}
+		}
 		.over .box {
 			overflow-x: auto;
 			overflow-y: auto;
@@ -751,6 +1001,35 @@
 		tbody tr:last-child td:first-child,
 		tbody tr:last-child td:last-child {
 			border-radius: 0;
+		}
+		/* The select column: off until Select is pressed, then a 44px box hung in the leading slot. */
+		table:not(.selecting) td.sel:not(.primary):not(.act) {
+			display: none;
+		}
+		table.selecting td.sel:not(.primary):not(.act) {
+			display: grid;
+			position: absolute;
+			top: 50%;
+			left: var(--s-1);
+			width: var(--tap);
+			min-width: 0;
+			height: var(--tap);
+			padding: 0;
+			transform: translateY(-50%);
+			z-index: 2;
+		}
+		td.sel::before {
+			content: none !important; /* raw-ok: beats the label-and-value card's ::before */
+		}
+		table.selecting tr {
+			padding-left: calc(var(--tap) + var(--s-2));
+		}
+		table.selecting.avlead tr {
+			padding-left: calc(var(--tap) + var(--s-2) + var(--s-8) + var(--s-3));
+		}
+		.selhit {
+			min-width: var(--tap);
+			min-height: var(--tap);
 		}
 		.empty {
 			border-radius: var(--r-lg);

@@ -1,11 +1,12 @@
 // Toasts: the short "Saved" / "Moved to Contacted. Undo" notes at the foot of the screen
 // (docs/DESIGN.md "Feedback"). One store for the whole app; `Toast.svelte` in the root layout
-// draws it. A toast stays 5 s (pauses while hovered or focused), at most 3 show at once (the
-// oldest goes), and an `undo` gives it an Undo button. An undo that throws turns into an error
+// draws it. A toast stays 5 s, or 8 s when it has an Undo (a phone has no Ctrl Z); it pauses
+// while hovered or focused, at most 3 show at once (the oldest goes), and an `undo` gives it
+// an Undo button. An undo that throws turns into an error
 // toast with the thrown words, so nothing fails silently.
 // Keyboards (WCAG 2.2.1): the Undo button sits at the end of the tab order, so Ctrl+Z (Cmd+Z
 // on a Mac) runs the newest Undo while one is showing and focus is not in a text field, and an
-// undo toast raised from the keyboard stays 8 s instead of 5 and says "Ctrl Z" beside Undo.
+// undo toast raised from the keyboard says "Ctrl Z" beside Undo.
 
 export type ToastTone = 'info' | 'ok' | 'error';
 
@@ -36,6 +37,8 @@ export interface ToastItem {
 export const TOAST_DURATION = 5000;
 /** An undo toast raised from the keyboard: longer, as Undo is a reach by Tab. */
 export const TOAST_KEYBOARD_DURATION = 8000;
+/** Any toast with Undo stays this long on every input: a phone has no Ctrl Z (WCAG 2.2.1). */
+export const TOAST_UNDO_DURATION = 8000;
 export const TOAST_MAX = 3;
 export const UNDO_FAILED = 'That could not be undone. Please try again.';
 
@@ -88,7 +91,7 @@ export class Toasts {
 			tone: input.tone ?? 'info',
 			undo: input.undo,
 			undoLabel: input.undoLabel ?? 'Undo',
-			duration: keyboard && duration > 0 ? Math.max(duration, TOAST_KEYBOARD_DURATION) : duration,
+			duration: input.undo && duration > 0 ? Math.max(duration, TOAST_UNDO_DURATION) : duration,
 			busy: false,
 			keyboard
 		};

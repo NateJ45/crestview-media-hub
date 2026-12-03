@@ -40,4 +40,24 @@ describe('semantics', () => {
 	it('keeps "Not yet" neutral, never a state colour', () => {
 		expect(SEMANTICS['state-not-yet'].hue).toBe('neutral');
 	});
+
+	it('keeps red for the no only, and every waiting-like state calm', () => {
+		const states = Object.entries(SEMANTICS).filter(([k]) => k.startsWith('state-'));
+		for (const [k, e] of states) {
+			const bad = 'bad' in e && e.bad === true;
+			expect(bad, k).toBe(k === 'state-cant');
+		}
+		for (const k of [
+			'state-not-yet',
+			'state-waiting',
+			'state-needs-details',
+			'state-needs-release'
+		]) {
+			expect(SEMANTICS[k as keyof typeof SEMANTICS].hue, k).toBe('neutral');
+		}
+		expect(SEMANTICS['state-not-yet'].icon).toBe('circle');
+		expect(SEMANTICS['state-on-phone'].label).toBe('Saved on this phone');
+		expect(SEMANTICS['state-unpublished'].label).toBe('Changes not published');
+		expect(SEMANTICS['state-owner-only'].label).toBe('Only you can change this');
+	});
 });

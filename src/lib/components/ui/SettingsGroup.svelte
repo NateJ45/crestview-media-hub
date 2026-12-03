@@ -5,6 +5,7 @@
 	// hairlines, or padded free content with `pad="body"`. One panel per topic, never a boxed card
 	// per setting.
 	import type { Snippet } from 'svelte';
+	import { setContext } from 'svelte';
 	import Badge from './Badge.svelte';
 	import IconTile from './IconTile.svelte';
 
@@ -17,6 +18,7 @@
 		tone = 'neutral',
 		tour,
 		pad = 'rows',
+		dim = false,
 		action,
 		children
 	}: {
@@ -35,9 +37,19 @@
 		 * free content (a table, a form). */
 		pad?: 'rows' | 'body';
 		/** A link or quiet button on the heading's line. */
+		/** A master switch: every row after the first is drawn quieter and made `inert`, with a hint
+		 * under the first row. Rows never disappear. */
+		dim?: boolean;
 		action?: Snippet;
 		children: Snippet;
 	} = $props();
+
+	// Rows ask for their place in order: with `dim`, every row after the first is quiet and inert.
+	let seen = 0;
+	setContext('settings-group', {
+		isDimmed: () => dim,
+		place: () => seen++
+	});
 </script>
 
 <section class="sg" {id} aria-labelledby={id ? `${id}-h` : undefined} data-tour={tour}>
@@ -54,7 +66,10 @@
 			</div>
 		{/if}
 	</header>
-	<div class="panel" class:body={pad === 'body'}>{@render children()}</div>
+	<div class="panel" class:body={pad === 'body'} class:dim>
+		{@render children()}
+		{#if dim}<p class="dimhint">Turn this on to change these</p>{/if}
+	</div>
 </section>
 
 <style>
@@ -114,6 +129,29 @@
 	/* A hairline between rows (and between a list and the row after it). */
 	.panel:not(.body) > :global(* + *) {
 		border-top: 1px solid var(--ln);
+	}
+	/* Master switch off: the rows after the first are quieter and inert (never removed). The hint
+	   is drawn right under the first row. */
+	.panel.dim {
+		display: flex;
+		flex-direction: column;
+	}
+	.dimhint {
+		order: 1;
+		margin: 0;
+		padding: var(--s-2) var(--card-pad);
+		font-size: var(--t-sm);
+		color: var(--ink3);
+	}
+	.panel.dim > :global(:first-child) {
+		order: 0;
+	}
+	.panel.dim > :global(:nth-child(n + 2)) {
+		order: 2;
+	}
+	.panel.dim > .dimhint {
+		order: 1;
+		padding-top: 0;
 	}
 	/* Padded free content: several fields or blocks stack with room between them. */
 	.panel.body {

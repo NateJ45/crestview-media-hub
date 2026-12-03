@@ -103,12 +103,13 @@ Wave 2 looks for these by eye and by script:
 
 ## Status
 
-| Wave | Piece                                       | Baseline at start | Now | PR  | State   |
-| ---- | ------------------------------------------- | ----------------: | --: | --- | ------- |
-| 0    | Foundation: tokens, gate, rulebook          |                 - |   - |     | Done    |
-| 1    | Kit and shell (`kit.json`)                  |               746 | 746 |     | Waiting |
-| 1    | Public (`public.json`)                      |               829 | 829 |     | Waiting |
-| 1    | Team (`team.json`)                          |               623 | 623 |     | Waiting |
-| 1    | Admin (`admin.json`)                        |               388 | 388 |     | Waiting |
-| 1    | Academy (`academy.json`)                    |               648 | 648 |     | Waiting |
-| 2    | Rendered consistency and best-practice pass |                 - |   - |     | Waiting |
+| Wave | Piece                                       | Baseline at start | Now | PR   | State   |
+| ---- | ------------------------------------------- | ----------------: | --: | ---- | ------- |
+| 0    | Foundation: tokens, gate, rulebook          |                 - |   - |      | Done    |
+| 1    | Kit and shell (`kit.json`)                  |               746 | 746 |      | Waiting |
+| 1    | Public (`public.json`)                      |               829 | 829 |      | Waiting |
+| 1    | Team (`team.json`)                          |               623 | 623 |      | Waiting |
+| 1    | Admin (`admin.json`)                        |               388 | 388 |      | Waiting |
+| 1    | Academy (`academy.json`)                    |               648 | 648 |      | Waiting |
+| 2.0  | Phone kit (DESIGN.md "Phone kit")           |                 - |   - | #345 | Done    |
+| 2    | Rendered consistency and best-practice pass |                 - |   - |      | Waiting |

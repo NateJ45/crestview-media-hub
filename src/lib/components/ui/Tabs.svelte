@@ -7,17 +7,24 @@
 	// and the active tab is brought into view. Every tab is a link, so nothing is swipe-only.
 	// A chevron button sits on each edge that has more (a pointer and touch aid: the tabs
 	// themselves are the keyboard route, so Tab skips the chevrons).
+	// `phone="chips"`: below 1024px the same items show as a `ChipRow kind="views"` instead of
+	// the underline row. Opt in, page by page (DESIGN.md "Phone kit", "Chips and views").
 	import { onMount } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { sem as lookup, semKeyForPath } from '#lib/semantics.js';
+	import Chip from './Chip.svelte';
+	import ChipRow from './ChipRow.svelte';
 
 	let {
 		items,
 		current,
 		label = 'Views',
 		tour,
-		stay = false
+		stay = false,
+		phone = 'underline'
 	}: {
+		/** Below 1024px: the underline row (default) or a row of view chips. */
+		phone?: 'underline' | 'chips';
 		/** Views of one page (?mode=): keep the scroll place and replace the history entry. */
 		stay?: boolean;
 		/** A `data-tour` key for the whole row; an item may carry its own `tour`. */
@@ -85,9 +92,25 @@
 	});
 </script>
 
+{#if phone === 'chips'}
+	<div class="as-chips">
+		<ChipRow kind="views" {label} {tour}>
+			{#each items as item (item.href)}
+				<Chip
+					href={item.href}
+					label={item.label}
+					selected={item.href === current}
+					replace={stay}
+					tour={item.tour}
+				/>
+			{/each}
+		</ChipRow>
+	</div>
+{/if}
 <nav
 	aria-label={label}
 	class="tabs"
+	class:wide-only={phone === 'chips'}
 	class:more-left={more.left}
 	class:more-right={more.right}
 	data-tour={tour}
@@ -140,6 +163,20 @@
 </nav>
 
 <style>
+	/* phone="chips": chips below 1024px, the underline row from there. */
+	.as-chips {
+		min-width: 0;
+	}
+	@media (min-width: 1024px) {
+		.as-chips {
+			display: none;
+		}
+	}
+	@media (max-width: 1023.98px) {
+		.tabs.wide-only {
+			display: none;
+		}
+	}
 	.tabs {
 		position: relative;
 		min-width: 0;

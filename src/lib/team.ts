@@ -44,6 +44,11 @@ export interface NavItem {
 	label: string;
 	/** A shorter label for the phone tab bar. */
 	short?: string;
+	/**
+	 * One line on what the place is for, under its name in the phone More sheet (the sidebar
+	 * ignores it). Usually left out: `NAV_BLURBS` holds the words once per page.
+	 */
+	blurb?: string;
 	icon:
 		| 'home'
 		| 'calendar'
@@ -399,6 +404,38 @@ export function hasAcademy(roles: readonly AnyRole[] | undefined): boolean {
 }
 
 /** Is `href` the current page of the team workspace? "/my" covers the pages no item owns. */
+/**
+ * The More sheet's one line per place, written once per page (the same page sits in several
+ * nav lists). No entry, no second line. Plain words, what you find there.
+ */
+export const NAV_BLURBS: Readonly<Record<string, string>> = {
+	'/my': 'When you are on, and your answer',
+	'/my/this-sunday': 'Who is on, the order and the checklist',
+	'/my/rota': "Everyone's Sundays, week by week",
+	'/my/events': 'Services and events off the Sunday rota',
+	'/my/for-you': 'Things waiting for you',
+	'/my/learn': 'Courses, your jobs and practice',
+	'/my/team': 'Who is on the team',
+	'/my/news': 'What the team needs to know',
+	'/my/shoots': 'Photo and video jobs to pick up',
+	'/my/social': "This week's posts",
+	'/my/social?account=youth': 'Posts for the youth account',
+	'/my/gear': 'What is in the booth and what is broken',
+	'/my/help': 'Something wrong? Start here',
+	'/my/details': 'Your name, picture and contact choices',
+	'/my/settings': 'Text size, alerts and this phone',
+	'/wiki': 'How to do each job, step by step',
+	'/worship': 'This Sunday for the band',
+	'/worship/order': 'The run of the service',
+	'/worship/news': 'What the band needs to know',
+	'/admin': 'What needs a leader today'
+};
+
+/** An item's More sheet line: its own `blurb`, else the page's entry in `NAV_BLURBS`. */
+export function navBlurb(item: { href: string; blurb?: string }): string | undefined {
+	return item.blurb ?? NAV_BLURBS[item.href];
+}
+
 export function workspaceCurrent(pathname: string, href: string): boolean {
 	const path = trimmed(pathname);
 	const item = teamWorkspace.find((i) => i.href === href);

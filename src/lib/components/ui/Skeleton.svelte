@@ -18,7 +18,8 @@
 		children
 	}: {
 		loading?: boolean;
-		variant?: 'lines' | 'block' | 'dash' | 'profile';
+		variant?: 'lines' | 'block' | 'dash' | 'profile' | 'rows';
+		/** Lines of text; for `rows`, the number of rows. */
 		lines?: number;
 		height?: number;
 		delay?: number;
@@ -62,6 +63,16 @@
 		<span class="visually-hidden">{label}</span>
 		{#if variant === 'lines'}
 			{@render text(lines)}
+		{:else if variant === 'rows'}
+			{#each { length: lines } as _, i (i)}
+				<div class="srow">
+					<span class="sk dot"></span>
+					<div class="bars">
+						<span class="sk line" style:width="{widths[i % widths.length]}%"></span>
+						<span class="sk line" style:width="{widths[(i + 2) % widths.length] * 0.6}%"></span>
+					</div>
+				</div>
+			{/each}
 		{:else if variant === 'block'}
 			<span class="sk" style:height="{height}px"></span>
 			{@render text(2)}
@@ -109,6 +120,24 @@
 	.title {
 		width: 40%;
 		height: 1.25em;
+	}
+	.srow {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: calc(var(--row-list) + var(--s-2));
+	}
+	.dot {
+		width: 32px;
+		height: 32px;
+		flex: none;
+		border-radius: var(--r-pill);
+	}
+	.bars {
+		display: grid;
+		gap: var(--s-2);
+		flex: 1;
+		min-width: 0;
 	}
 	.band {
 		height: 96px;

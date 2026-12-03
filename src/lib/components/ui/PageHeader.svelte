@@ -9,8 +9,15 @@
 	//
 	// The help "?" always sits right after the title. `status` (state: "12 people on the rota")
 	// leads the meta line; a `lede` (what the page is for) follows it on the same line, muted,
-	// and ends in an ellipsis on a wide screen rather than wrapping. On a phone the actions drop
-	// under the meta line. One h1 per page. Signed-in pages (/my, /admin, /wiki, /welcome, /worship) set
+	// and ends in an ellipsis on a wide screen rather than wrapping. One h1 per page.
+	// Phone first (DESIGN.md "Phone kit", "Phone page header"): `primary` is the page's one job.
+	// Below 640px it is not in the header at all: it docks in an `ActionBar` by the thumb; from
+	// 640px it is the one filled button at the right of the title row. `menu` is everything
+	// else, behind one round "More" button on a phone and a worded "More" from 640px. On a
+	// phone the back row is a round chevron and the parent's name, the title holds two lines,
+	// and the meta line is the status or, with none, the lede: never both. The `actions`
+	// snippet is for wide screens and older pages: it still drops under the meta line on a phone.
+	// One h1 per page. Signed-in pages (/my, /admin, /wiki, /welcome, /worship) set
 	// the title in Figtree; public pages keep Newsreader (override with `serif`).
 	// The title row tucks into the top rail as the page scrolls (`tuck`, DESIGN.md "Title tucks
 	// into the rail"); `data-vt-detail` is where a tapped card lands ("Card opens into its page").
@@ -19,6 +26,10 @@
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
 	import IconTile from './IconTile.svelte';
+	import ActionBar from './ActionBar.svelte';
+	import ActionButton from './ActionButton.svelte';
+	import Menu from './Menu.svelte';
+	import type { Action, MenuItem } from './action.js';
 	import TourSlot from '../tours/TourSlot.svelte';
 	import { semKeyForPath } from '#lib/semantics.js';
 	import { tuck } from '#lib/page-title.svelte.js';
@@ -31,6 +42,8 @@
 		status,
 		meta,
 		actions,
+		primary,
+		menu,
 		tabs,
 		below,
 		serif,
@@ -46,7 +59,12 @@
 		status?: string;
 		/** Badges or the date beside the status, on the meta line. */
 		meta?: Snippet;
+		/** Wide screens and older pages. New pages use `primary` and `menu`. */
 		actions?: Snippet;
+		/** The page's one job: docked by the thumb on a phone, filled at the right from 640px. */
+		primary?: Action;
+		/** Everything else, behind one "More". Anything that removes goes last, marked `danger`. */
+		menu?: MenuItem[];
 		tabs?: Snippet;
 		/** A quiet line that belongs to the header, under it and above the tour strip (the daily verse). */
 		below?: Snippet;
@@ -69,10 +87,34 @@
 	const hasMeta = $derived(!!(status || meta || lede));
 	// The whole meta line, for the tooltip when the wide screen cuts it short.
 	const metaWords = $derived([status, lede].filter(Boolean).join('. '));
+	// Anything that removes or gives up sits last in the menu.
+	const menuItems = $derived(
+		menu?.length ? [...menu.filter((m) => !m.danger), ...menu.filter((m) => m.danger)] : []
+	);
+	// The parent a phone's back row names: `back`, else the nearest breadcrumb.
+	const up = $derived(back ?? breadcrumb?.at(-1));
+	// A phone keeps two badges on the meta line; the rest are a "+n".
+	let badges = $state<HTMLSpanElement>();
+	let extra = $state(0);
+	$effect(() => {
+		const el = badges;
+		if (!el) return;
+		const count = () =>
+			(extra = Math.max(0, el.querySelectorAll(':scope > :not(.plus)').length - 2));
+		const mo = new MutationObserver(count);
+		mo.observe(el, { childList: true });
+		count();
+		return () => mo.disconnect();
+	});
 </script>
 
 <header class="ph" class:compact={signedIn} class:has-tile={!!tile}>
 	{#if breadcrumb?.length}
+		{#if up}
+			<a class="back up" href={up.href}>
+				<span class="flip"><Icon name="chevron" size={20} /></span>{up.label}
+			</a>
+		{/if}
 		<nav class="crumbs" aria-label="Breadcrumb">
 			<ol>
 				{#each breadcrumb as c (c.href)}
@@ -85,7 +127,7 @@
 		</nav>
 	{:else if back}
 		<a class="back" href={back.href}>
-			<span class="flip"><Icon name="arrow-right" size={20} /></span>{back.label}
+			<span class="flip"><Icon name="chevron" size={20} /></span>{back.label}
 		</a>
 	{/if}
 	<div class="grid" data-tour="page-head" data-vt-detail>
@@ -93,20 +135,38 @@
 		<div class="title" data-tuck use:tuck={title}>
 			<h1 class:serif={useSerif}>{title}</h1>
 			<TourSlot part="help" />
+			{#if menuItems.length}
+				<span class="more-phone"><Menu icon="more" label="More" items={menuItems} /></span>
+			{/if}
 		</div>
 		{#if hasMeta}
 			<div class="meta" title={signedIn && metaWords ? metaWords : undefined}>
 				{#if status}<span class="status">{status}</span>{/if}
-				{#if meta}<span class="badges">{@render meta()}</span>{/if}
+				{#if meta}
+					<span class="badges" bind:this={badges}>
+						{@render meta()}{#if extra > 0}<span class="plus" aria-label="{extra} more">
+								+{extra}
+							</span>{/if}
+					</span>
+				{/if}
 				{#if lede}<span class="lede">{lede}</span>{/if}
 			</div>
 		{/if}
-		{#if actions}<div class="actions" data-tour="page-actions">{@render actions()}</div>{/if}
+		{#if actions || primary || menuItems.length}
+			<div class="actions" class:only-wide={!actions} data-tour="page-actions">
+				{#if actions}{@render actions()}{/if}
+				{#if menuItems.length}
+					<span class="wide-only"><Menu label="More" items={menuItems} /></span>
+				{/if}
+				{#if primary}<span class="wide-only"><ActionButton action={primary} /></span>{/if}
+			</div>
+		{/if}
 	</div>
 	{#if tabs}<div class="tabs">{@render tabs()}</div>{/if}
 	{#if below}<div class="below">{@render below()}</div>{/if}
 </header>
 <TourSlot part="strip" />
+{#if primary}<div class="dock"><ActionBar {primary} desktop="hide" /></div>{/if}
 
 <style>
 	.ph {
@@ -176,15 +236,85 @@
 			'actions actions';
 	}
 
+	/* The phone's own pieces: the round "More", the "+n" after two badges, the docked primary.
+	   From 640px the header carries the same things itself. */
+	.more-phone {
+		margin-left: auto;
+		flex: none;
+	}
+	.wide-only,
+	.plus {
+		display: none;
+	}
+	.plus {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+	}
+	@media (min-width: 640px) {
+		.more-phone,
+		.dock,
+		.back.up {
+			display: none;
+		}
+		.wide-only {
+			display: contents;
+		}
+	}
 	@media (max-width: 639.98px) {
-		/* On a phone the line may wrap: the lede starts its own line, so no dot leads it. */
-		.status + .lede,
+		/* ONE meta line on a phone: the status, or with none the lede, never both. It may take
+		   two lines, then ends in an ellipsis. */
+		.status ~ .lede {
+			display: none;
+		}
 		.badges + .lede {
 			flex-basis: 100%;
 		}
-		.meta .status + .lede::before,
 		.meta .badges + .lede::before {
 			display: none;
+		}
+		.compact .status,
+		.compact .lede {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			overflow: hidden;
+		}
+		.compact .status ~ .lede {
+			display: none;
+		}
+		/* Two badges, then "+n". */
+		.badges > :global(:nth-child(n + 3):not(.plus)) {
+			display: none;
+		}
+		.plus {
+			display: inline;
+		}
+		/* The title holds two lines, then an ellipsis. */
+		.compact h1 {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			overflow: hidden;
+		}
+		/* Only `primary` and `menu`: nothing under the meta line (they are docked or behind More). */
+		.actions.only-wide {
+			display: none;
+		}
+		/* The back row: a round chevron and the parent's name; a breadcrumb shows its last entry. */
+		.crumbs {
+			display: none;
+		}
+		.back .flip {
+			width: var(--btn-h);
+			height: var(--btn-h);
+			align-items: center;
+			justify-content: center;
+			border-radius: var(--r-pill);
+			background: var(--sf2);
+			color: var(--ink);
 		}
 	}
 	@media (max-width: 479.98px) {

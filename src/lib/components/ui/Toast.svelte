@@ -109,9 +109,7 @@
 		position: fixed;
 		z-index: var(--z-toast);
 		left: 50%;
-		bottom: calc(
-			var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + var(--s-2) + var(--strip-clear, 0px)
-		);
+		bottom: calc(var(--above-bar) + var(--s-2));
 		transform: translateX(-50%);
 		width: min(440px, calc(100vw - 24px));
 		display: flex;
