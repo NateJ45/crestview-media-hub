@@ -16,6 +16,7 @@ import {
 	checkSeed,
 	submitCheck
 } from '#lib/server/courses.js';
+import { readingOf } from '#lib/server/reading.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -32,6 +33,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		(await getPageBySlug(env.DB, lesson.guide)) ??
 		(await getPageBySlug(env.DB, lessonSlug(course.slug, lesson.id)));
 	if (!page) error(404, 'The text for this lesson is missing. Tell a coordinator.');
+	const reading = await readingOf(env.DB, rota, page.id).catch(() => null);
 	const marks = (await lessonMarks(env.DB, rota)).filter((m) => m.course === course.slug);
 	const done = new Set(marks.map((m) => m.lessonId));
 	const next = course.meta.lessons[i + 1];
@@ -64,6 +66,8 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 			done: done.has(lesson.id)
 		},
 		doc: parseWiki(page.body),
+		// Your own reading of this lesson: the percent and "Pick up where you left off".
+		reading,
 		// One "Open the ... trainer" link beside a lesson about a trainer's screen (never in its text).
 		trainer: mayOpenTrainers(locals.roles)
 			? lessonTrainer(course.meta.job ?? null, page.title, page.body)
