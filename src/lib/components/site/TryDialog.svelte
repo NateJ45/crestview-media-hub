@@ -16,6 +16,7 @@
 	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
 	import { coordinatorList } from '#lib/content/involved.js';
 	import { tryReceipt, type ReceiptRow, type TryJob } from './helpers.js';
+	import Receipt from './Receipt.svelte';
 
 	let {
 		open = $bindable(false),
@@ -107,14 +108,7 @@
 					If Sunday comes first, find one of them after any service and say hello.
 				</p>
 				{#if receipt}
-					<dl class="receipt">
-						{#each receipt as row (row.label)}
-							<div>
-								<dt>{row.label}</dt>
-								<dd>{row.value}</dd>
-							</div>
-						{/each}
-					</dl>
+					<Receipt rows={receipt} />
 				{/if}
 			</div>
 		{:else}
@@ -165,29 +159,6 @@
 		order: 1;
 		line-height: var(--lh-body);
 		color: var(--ink2);
-	}
-	/* What was asked for: two labelled rows, the label quiet and the answer in ink. */
-	.receipt {
-		justify-self: stretch;
-		display: grid;
-		margin: 0;
-		border-top: 1px solid var(--ln);
-	}
-	.receipt div {
-		display: flex;
-		justify-content: space-between;
-		gap: var(--s-4);
-		padding-block: var(--s-3);
-		border-bottom: 1px solid var(--ln);
-	}
-	.receipt dt {
-		color: var(--ink2);
-	}
-	.receipt dd {
-		margin: 0;
-		font-weight: var(--w-semi);
-		text-align: right;
-		overflow-wrap: anywhere;
 	}
 	/* The docked footer: the reassurance over the full-width Send; Close keeps to the right
 	   on a wide dialog. */

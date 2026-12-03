@@ -808,10 +808,10 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
   form by its id, `trydlg-form`, and `onbusy` keeps its spinner in step), so it stays above the
   keyboard; from 720px it stays at the end of the form. The thanks is a receipt: two labelled
   rows, Job and Sunday ("Any Sunday" when none was picked), from `tryReceipt` in
-  `site/helpers.ts`, never the visitor's name or contact, with Close in the footer. The sheet
+  `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
   never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
   action adds to its redirect and the page checks again; with neither it draws as before.
-- **Error pages** (`src/routes/+error.svelte`, wave 2.7): every error keeps the public shell and
+- **Error pages** (`src/routes/+error.svelte` is the shell, `site/ErrorBody.svelte` the words, buttons and places; wave 2.7): every error keeps the public shell and
   the `--pub-*` scale (no `--gutter`, no `Card`). A `pub-display-2` heading that takes focus on
   arrival, one line, then the buttons (full width under 720px). A 404 signed out says "We cannot
   find that page" and lists the places that exist as ruled 48px rows, built from `dockItems` and
