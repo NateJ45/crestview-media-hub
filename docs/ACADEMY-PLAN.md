@@ -39,12 +39,12 @@ one is good. Together they read as a catalogue of features, not a place to learn
 
 ### Academy: four tabs instead of five
 
-| Tab      | What it holds                                                                                                                                    | Replaces                                        |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| Home     | One lead card, "Your next step" (one step, one Start button), then a row of your job tiles, then quiet links to the Library                      | the bento                                       |
-| My jobs  | One page per job (below)                                                                                                                         | Paths, the trainer pages' place, `/my/training` |
-| Library  | Courses, guides, practice drills and Churchfront in one list with filter chips (All, Courses, Guides, Practice) and job chips; search at the top | Courses tab, Guides tab                         |
-| Progress | Level, badges, XP, your year: the only place numbers live                                                                                        | Progress, course Milestones, Your year on `/my` |
+| Tab      | What it holds                                                                                                                                     | Replaces                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Home     | One lead card, "Your next step" (one step, one Start button), then a row of your job tiles, then quiet links to the Library                       | the bento                                       |
+| My jobs  | One page per job (below)                                                                                                                          | Paths, the trainer pages' place, `/my/training` |
+| Library  | Shelves by job (2026-12-03): courses as cards, then practice, guides and fixes; a search or the Guides and Practice chips give one sortable table | Courses tab, Guides tab                         |
+| Progress | Level, badges, XP, your year: the only place numbers live                                                                                         | Progress, course Milestones, Your year on `/my` |
 
 ### A job page (`/my/learn/paths?job=sound` grows into this)
 
