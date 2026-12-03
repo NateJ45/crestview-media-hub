@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SHARE_CARDS, shareCardFor, shareCardForUrl } from './share-cards';
+import { SHARE_CARDS, shareCardFor, shareCardForPage, shareCardForUrl } from './share-cards';
 import { SHARE_FILES } from './share-cards.files';
 
 const keyFor = (path: string) => shareCardFor(path).key;
@@ -80,5 +80,34 @@ describe('shareCardForUrl', () => {
 
 	it('uses next only on the sign-in page', () => {
 		expect(keyForUrl('/watch?next=/my')).toBe('watch');
+	});
+});
+
+describe('shareCardForPage', () => {
+	const creative = SHARE_CARDS.creative;
+
+	it('uses the library picture card only while the picture is public-ready', () => {
+		const ready = { 'creative-hero-kickball': { src: '/media/creative-hero-kickball/1200.jpg' } };
+		expect(shareCardForPage(creative, ready).key).toBe('creative');
+		// Held back (null), not in the library, or no library data at all: the plain card.
+		expect(shareCardForPage(creative, { 'creative-hero-kickball': null }).key).toBe(
+			'creative-plain'
+		);
+		expect(shareCardForPage(creative, {}).key).toBe('creative-plain');
+		expect(shareCardForPage(creative, undefined).key).toBe('creative-plain');
+	});
+
+	it('leaves cards without a library picture alone', () => {
+		expect(shareCardForPage(SHARE_CARDS.watch, undefined).key).toBe('watch');
+		expect(shareCardForPage(SHARE_CARDS.academy, {}).key).toBe('academy');
+	});
+
+	it('falls back only to a card drawn without the library', () => {
+		for (const c of Object.values(SHARE_CARDS) as { media?: string; fallback?: string }[]) {
+			if (!c.media) continue;
+			const back = (SHARE_CARDS as Record<string, { media?: string }>)[c.fallback ?? ''];
+			expect(back).toBeDefined();
+			expect(back.media).toBeUndefined();
+		}
 	});
 });

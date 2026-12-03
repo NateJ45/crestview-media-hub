@@ -9,7 +9,7 @@
 	// picture (public-pages.ts resolves it only when the media library says it is ready); without
 	// one a public page shows its designed card. DESIGN.md "Share cards".
 	import { page } from '$app/state';
-	import { shareCardForUrl } from '#lib/share-cards.js';
+	import { shareCardForPage, shareCardForUrl } from '#lib/share-cards.js';
 	import { SHARE_FILES } from '#lib/share-cards.files.js';
 
 	let {
@@ -27,7 +27,7 @@
 	const SITE = 'Crestview Media Team';
 	const full = $derived(title === SITE ? SITE : `${title} · ${SITE}`);
 	const origin = $derived(page.data.origin ?? '');
-	const card = $derived(shareCardForUrl(page.url));
+	const card = $derived(shareCardForPage(shareCardForUrl(page.url), page.data.libraryPhotos));
 	// Query strings and trailing slashes do not make a different page.
 	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
 	const url = $derived(origin ? `${origin}${path === '/' ? '/' : path}` : '');
