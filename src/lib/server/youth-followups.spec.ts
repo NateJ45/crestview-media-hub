@@ -97,8 +97,8 @@ const locals = (roles: AnyRole[], rota = 'Sam Placeholder'): App.Locals => ({
 	shared: false,
 	onRota: roles[0] === 'volunteer'
 });
-const creator = locals(['guest', 'youthCreator'], 'Jordan');
-const approver = locals(['guest', 'youthApprover'], 'Pat');
+const creator = locals(['guest', 'youth:member'], 'Jordan');
+const approver = locals(['guest', 'youth:lead'], 'Pat');
 const lead = locals(['volunteer', 'creativeLead'], 'Lee');
 const volunteer = locals(['volunteer'], 'Sam');
 const coordinator = locals(['coordinator', 'coordinator'], 'Alex');

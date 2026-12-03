@@ -316,7 +316,7 @@ describe('courses for people off the rota', () => {
 			slug,
 			meta: { job, lessons: [], questions: [] } as unknown as CourseMeta
 		});
-		for (const who of [youthMember(), youthLead(), guest(['youthCreator'], [])]) {
+		for (const who of [youthMember(), youthLead()]) {
 			expect(courseVisibleTo(who.roles, c('social-101'))).toBe(true);
 			expect(courseVisibleTo(who.roles, c('church-photo-rules'))).toBe(true);
 			expect(courseVisibleTo(who.roles, c('youth-social-approver'))).toBe(true);
