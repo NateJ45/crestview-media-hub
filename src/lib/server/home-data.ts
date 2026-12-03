@@ -21,6 +21,7 @@ import { getMedia, isPublicReady, listMedia, mediaUrl, type Media } from './medi
 import { loadDirectory } from './profiles.js';
 import { loadPanicDeck, viewerJobs } from './panic-cards.js';
 import { lastVisit } from './home-marks.js';
+import { loadResume } from './home-resume.js';
 import { teamInputsFor } from './team-members.js';
 import type { MySundaysData } from './team-sundays.js';
 
@@ -104,6 +105,8 @@ export interface HomeCtx {
 	next: HomeData['next'];
 	welcome: boolean;
 	setUp: HomeData['setUp'];
+	/** The job path step the page already read (`nextLearningStep`), or null. */
+	path?: { title: string; label: string; job: string } | null;
 }
 
 export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData> {
@@ -291,6 +294,10 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 				return (await loadPanicDeck(db, { jobs })).cards.length;
 			})
 		]);
+	// Module 3: the unfinished thing and the offers (never throws; hidden during a live run).
+	const pick = c.live
+		? { resume: null, nexts: [] }
+		: await loadResume(db, { person: c.key, roles, path: c.path ?? null });
 
 	return {
 		today,
@@ -311,6 +318,8 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		recap: recaps.recap,
 		together,
 		helpCards,
-		setUp: c.setUp
+		setUp: c.setUp,
+		resume: pick.resume,
+		nexts: pick.nexts
 	};
 }
