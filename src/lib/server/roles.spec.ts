@@ -295,6 +295,7 @@ describe('the coordinator area sub-navigation', () => {
 			shared: false,
 			onRota: true
 		});
+		const url = new URL('https://hub.example/admin/content');
 		const need = {
 			'/admin/content/note': 'news.edit',
 			'/admin/content/invites': 'pages.edit'
