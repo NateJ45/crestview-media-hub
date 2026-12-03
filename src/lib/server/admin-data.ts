@@ -6,6 +6,7 @@ import {
 	SERVICE_SLOT_KEYS,
 	SLOT_COLUMNS,
 	type Choices,
+	type DraftMeta,
 	type LogKind,
 	type Person,
 	type Service,
@@ -506,8 +507,39 @@ export async function listDraft(db: D1Database): Promise<Service[]> {
 	});
 }
 
+/** Contract 1.9: the Draft Rota's side facts, or null when the Sheet has not sent them. */
+export async function getDraftMeta(db: D1Database): Promise<DraftMeta | null> {
+	const row = await db
+		.prepare(`SELECT value FROM meta WHERE key = 'draftMeta'`)
+		.first<{ value: string }>();
+	if (!row?.value) return null;
+	try {
+		const m = JSON.parse(row.value) as DraftMeta | null;
+		if (!m || typeof m !== 'object') return null;
+		return {
+			filledAt: typeof m.filledAt === 'string' ? m.filledAt : null,
+			until: typeof m.until === 'string' ? m.until : null,
+			open: Array.isArray(m.open) ? m.open : []
+		};
+	} catch {
+		return null;
+	}
+}
+
 export async function draftData(db: D1Database) {
-	return { draft: await listDraft(db) };
+	const [draft, meta, draftMeta, people] = await Promise.all([
+		listDraft(db),
+		getMeta(db),
+		getDraftMeta(db),
+		listPeople(db)
+	]);
+	return {
+		draft,
+		draftMeta,
+		// The same pick lists as the Schedule (the Sheet checks them again on save).
+		choices: meta?.choices ?? EMPTY_CHOICES,
+		names: onRota(people)
+	};
 }
 
 /** One log, newest first, at most `limit` entries. */

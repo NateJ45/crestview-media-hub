@@ -1,7 +1,9 @@
 // Teams model (docs/TEAMS-PLAN.md step 1): the "no loss, no surprise gain" proof for the old
 // grants, and the pure rules for who is on which team.
 import { describe, expect, it } from 'vitest';
+import { FROZEN_CAPABILITIES } from './capabilities.frozen.testutil';
 import {
+	CAPABILITIES,
 	CAPABILITY_NAMES,
 	GRANT_ROLES,
 	can,
@@ -26,8 +28,42 @@ import {
 } from './teams';
 
 const BASES: AnyRole[][] = [['guest'], ['volunteer'], ['coordinator'], ['admin']];
+const OLD_GRANT_STRINGS = [
+	'worship',
+	'worshipLead',
+	'creativeLead',
+	'youthCreator',
+	'youthApprover'
+];
+
+// The access a person gets through accessFor for one base role and one old grant: the grant is
+// translated to its team role (the fallback that stays one release). `guest` is someone off the
+// Roster, in by the grant alone.
+function accessWith(base: 'guest' | 'volunteer' | 'coordinator' | 'admin', grant: GrantRole) {
+	const email = 'sam@example.com';
+	return accessFor({
+		email,
+		person: base === 'guest' ? null : { rota: 'Sam', email, status: 'On rota' },
+		coordinatorsText: base === 'coordinator' ? 'Sam' : '',
+		adminEmailsText: base === 'admin' ? email : '',
+		grants: [grant],
+		youthOn: true
+	})!;
+}
+const frozenCan = (roles: readonly string[], cap: string) =>
+	roles.some((r) => FROZEN_CAPABILITIES[cap].includes(r));
 
 describe('old grants and their team roles (no loss, no surprise gain)', () => {
+	it('no old grant string is in any CAPABILITIES row any more', () => {
+		for (const cap of CAPABILITY_NAMES)
+			for (const old of OLD_GRANT_STRINGS)
+				expect((CAPABILITIES[cap] as readonly string[]).includes(old), `${cap} ${old}`).toBe(false);
+	});
+
+	it('the frozen copy of the old rows still names every capability the map has', () => {
+		expect(Object.keys(FROZEN_CAPABILITIES).sort()).toEqual([...CAPABILITY_NAMES].sort());
+	});
+
 	for (const grant of GRANT_ROLES) {
 		const team = teamRoleOf(grant);
 		if (!team) {
@@ -36,17 +72,33 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 			});
 			continue;
 		}
-		it(`${grant} and ${team} open exactly the same capabilities, alone and with every base`, () => {
-			for (const base of BASES)
-				for (const cap of CAPABILITY_NAMES) {
-					const before = can([...base, grant], cap);
-					const after = can([...base, team], cap);
-					const both = can([...base, grant, team], cap);
-					expect(after, `${base} + ${team} ${cap}`).toBe(before);
-					expect(both, `${base} + both ${cap}`).toBe(before);
-				}
+		it(`${grant} reaches, through accessFor, exactly what the old rows gave it, with every base`, () => {
+			for (const base of ['guest', 'volunteer', 'coordinator', 'admin'] as const) {
+				const access = accessWith(base, grant);
+				expect(access.roles, `${base} ${grant}`).toContain(team);
+				// The "before": the old string beside the base, against the frozen old rows.
+				const beforeRoles = [...(base === 'guest' ? ['guest'] : [base]), grant];
+				for (const cap of CAPABILITY_NAMES)
+					expect(can(access.roles, cap), `${base} + ${grant} ${cap}`).toBe(
+						frozenCan(beforeRoles, cap)
+					);
+			}
 		});
 	}
+
+	it('the youth grants open nothing while the Youth account setting is off (team roles are dropped)', () => {
+		for (const grant of ['youthCreator', 'youthApprover'] as const) {
+			const off = accessFor({
+				email: 'sam@example.com',
+				person: null,
+				coordinatorsText: '',
+				adminEmailsText: '',
+				grants: [grant],
+				youthOn: false
+			})!;
+			expect(can(off.roles, 'social.youth.make'), grant).toBe(false);
+		}
+	});
 
 	it('derived av:member opens nothing, creative:member opens exactly the guest-reach rows', () => {
 		for (const base of BASES)
@@ -197,7 +249,7 @@ describe('accessFor with teams', () => {
 		grants: [] as GrantRole[]
 	};
 
-	it('hands out the team role beside each old grant and keeps the old string', () => {
+	it('hands out the team role for each old grant, and no longer the old string', () => {
 		const pairs: [GrantRole, string][] = [
 			['worship', 'worship:member'],
 			['worshipLead', 'worship:lead'],
@@ -207,16 +259,16 @@ describe('accessFor with teams', () => {
 		];
 		for (const [g, t] of pairs) {
 			const a = accessFor({ ...base, grants: [g], youthOn: true })!;
-			expect(a.roles, g).toContain(g);
+			expect(a.roles, g).not.toContain(g);
 			expect(a.roles, g).toContain(t);
 		}
 		// A lead is also a member.
 		expect(accessFor({ ...base, grants: ['worshipLead'] })!.roles).toContain('worship:member');
 	});
 
-	it('drops youth team roles while the Youth account setting is off, keeps the old grant string', () => {
+	it('drops youth team roles while the Youth account setting is off (the old youth grant strings are not handed out)', () => {
 		const off = accessFor({ ...base, grants: ['youthCreator', 'youthApprover'], youthOn: false })!;
-		expect(off.roles).toContain('youthCreator');
+		expect(off.roles).not.toContain('youthCreator');
 		expect(off.roles.filter((r) => String(r).startsWith('youth:'))).toEqual([]);
 		const stored = accessFor({ ...base, teamRows: [{ team: 'youth', level: 'lead' }] })!;
 		expect(stored.roles.filter((r) => String(r).startsWith('youth:'))).toEqual([]);

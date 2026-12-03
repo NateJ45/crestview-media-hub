@@ -88,7 +88,8 @@ export interface NavItem {
  * The team workspace in the sidebar and the phone bar, in three areas: Schedule, Academy,
  * Team. The checklist has no item: it is reached from This Sunday and from the Academy, and
  * `also` keeps This Sunday lit on it. The Academy's views (courses, job paths, guides,
- * Churchfront) are tabs inside its pages (`academyTabs`), never more items. The phone bar is
+ * Churchfront) are `academyTabs`: tabs inside its pages on phones, sub-rows under this one item in the
+ * wide sidebar (Sidebar.svelte expands it), never more items here. The phone bar is
  * My Sundays, This Sunday and Academy: This Sunday is the page used in the booth on the
  * morning itself (team, order of service, checklist).
  */
@@ -110,6 +111,16 @@ export const teamWorkspace: readonly NavItem[] = [
 		bar: true,
 		also: ['/my/checklist'],
 		teams: ['av']
+	},
+	// Everyone's Sundays, read only (the Sheet's Schedule, This Sunday and By Person tabs).
+	{
+		href: '/my/rota',
+		label: 'Full rota',
+		icon: 'list',
+		section: 'schedule',
+		bar: false,
+		cap: 'team.enter',
+		teams: ['av', 'creative']
 	},
 	// Carries the unread count (layout data `forYou`); first in the phone "More" sheet.
 	{ href: '/my/for-you', label: 'For you', icon: 'inbox', section: 'schedule', bar: false },
@@ -336,7 +347,8 @@ const TRAINER_JOBS: Record<string, { job: string; label: string }> = {
  * Where an Academy page sits (DESIGN.md "Trainers", navigation state): which Academy tab is lit
  * and the breadcrumb above its h1. Practice and the three trainers are practice for a job, so
  * they light Paths and read "Academy > Job paths" (a trainer adds "> Practice"). The sidebar
- * and the phone bar light the one Academy item on every Academy page (`workspaceCurrent`).
+ * and the phone bar light the one Academy item on every Academy page (`workspaceCurrent`); the
+ * wide sidebar's Academy sub-rows light the row for `tab`.
  */
 export function academyPlace(pathname: string): {
 	tab: string;

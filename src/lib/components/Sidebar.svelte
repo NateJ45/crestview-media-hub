@@ -16,6 +16,8 @@
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import {
 		NAV_SECTIONS,
+		academyPlace,
+		academyTabs,
 		inWorship,
 		workspaceCurrent,
 		worshipCurrent,
@@ -100,6 +102,18 @@
 	const otherTeams = $derived(worshipNow ? [] : focus.other);
 	const current = $derived(worshipNow ? worshipCurrent : workspaceCurrent);
 	const entryFor = (href: string) => sem(semKeyForPath(href) ?? 'fallback');
+	// The Academy is a whole area: while you are in it, its other places (the same list as its
+	// tabs, `academyTabs`) open as sub-rows under its item, lit from `academyPlace` (a trainer
+	// lights My jobs, a guide lights Library), and AcademyHeader hides its tab strip. Anywhere
+	// else the Academy is one row, so the list stays short.
+	const ACADEMY = '/my/learn';
+	const inAcademy = $derived(
+		areas.some((a) => a.items.some((i) => i.href === ACADEMY)) && current(path, ACADEMY)
+	);
+	const academyRows = $derived(academyTabs(roles).filter((t) => t.href !== ACADEMY));
+	const academyTab = $derived(academyPlace(path).tab);
+	const isOn = (href: string) =>
+		inAcademy && href === ACADEMY ? academyTab === ACADEMY : current(path, href);
 
 	// Workspace menu.
 	let menuOpen = $state(false);
@@ -193,7 +207,11 @@
 	});
 </script>
 
-<aside class="side" data-tour-chrome>
+<aside
+	class="side"
+	data-tour-chrome
+	data-academy-rows={workspace !== 'admin' && inAcademy ? '' : undefined}
+>
 	<a href={hubHome(roles, path)} class="brand" aria-label="Media Team, hub home">
 		<img src={logo} alt="Crestview Presbyterian Church" width="200" height="48" />
 		<span class="team">Media Team</span>
@@ -293,7 +311,7 @@
 					<p class="group-label" id="g-{s.id}">{s.label}</p>
 					<ul aria-labelledby="g-{s.id}">
 						{#each s.items as item (item.href)}
-							{@const on = current(path, item.href)}
+							{@const on = isOn(item.href)}
 							{@const e = entryFor(item.href)}
 							<li>
 								<a
@@ -314,6 +332,24 @@
 											{forYou}<span class="visually-hidden"> new</span>
 										</span>{/if}
 								</a>
+								{#if item.href === ACADEMY && inAcademy}
+									<ul class="sub" aria-label="Academy">
+										{#each academyRows as row (row.href)}
+											{@const subOn = academyTab === row.href}
+											<li>
+												<a
+													href={row.href}
+													class="link sub-link"
+													class:on={subOn}
+													aria-current={subOn ? 'page' : undefined}
+													data-tour={row.href === '/my/learn/progress' ? 'academy-tabs' : undefined}
+												>
+													{#if subOn}<span class="mark" aria-hidden="true"></span>{/if}{row.label}
+												</a>
+											</li>
+										{/each}
+									</ul>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -692,6 +728,40 @@
 	.link.on {
 		color: var(--side-ink-strong);
 		font-weight: 700;
+	}
+	/* The Academy's places while you are in it: indented under its item on a hairline, text
+	   lined up with the item's label, no icon tiles (one level down, not a fourth area). */
+	.sub {
+		margin: 2px 0 2px calc(var(--s-3) + 0.875rem);
+		padding-left: calc(0.875rem + var(--s-3) - 1px);
+		border-left: 1px solid var(--side-line);
+		animation: sub-in var(--dur-1) var(--press);
+	}
+	.sub-link {
+		min-height: var(--btn-h);
+		padding-left: var(--s-3);
+		font-size: var(--t-sm);
+	}
+	@keyframes sub-in {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+	@media (pointer: coarse) {
+		.sub-link {
+			min-height: var(--tap);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sub {
+			animation-name: sub-fade;
+		}
+		@keyframes sub-fade {
+			from {
+				opacity: 0;
+			}
+		}
 	}
 	/* The active marker: a lighter fill with a short sky bar at the left edge (shape, not
 	   only colour). It is one named element, so it glides to the new item on page change. */

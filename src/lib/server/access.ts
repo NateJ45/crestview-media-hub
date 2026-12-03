@@ -5,6 +5,7 @@ import type { Person } from '#lib/rota-types.js';
 import { splitCoordinators } from '#lib/coordinators.js';
 import {
 	teamRolesFor,
+	teamRoleOf,
 	teamRolesFromGrants,
 	teamsFor,
 	type StoredTeam,
@@ -101,7 +102,13 @@ function nameFromEmail(email: string): string {
 	return local.charAt(0).toUpperCase() + local.slice(1);
 }
 
-/** Team roles for someone: old grants translated, stored rows, and derived AV and Creative. */
+/**
+ * Team roles for someone: stored rows, derived AV and Creative, and old grants translated.
+ * The grant translation (`teamRolesFromGrants`) is the fallback for the five old grants
+ * (worship, worshipLead, creativeLead, youthCreator, youthApprover) while their role_grants rows
+ * are still live. It goes after the release that carries scripts/teams-migrate.mjs, once the
+ * rows are copied into team_members and archived (docs/TEAMS-PLAN.md step 6).
+ */
 function teamRolesOf(i: AccessInput, rota: string, grants: readonly GrantRole[]) {
 	const memberships = teamsFor({
 		rota,
@@ -112,6 +119,16 @@ function teamRolesOf(i: AccessInput, rota: string, grants: readonly GrantRole[])
 	});
 	return teamRolesFor(memberships, { youthOn: !!i.youthOn });
 }
+
+/**
+ * The grants that stay in `roles`: editor and viewer. The five old team grants are handed out as
+ * their team role instead (`teamRolesOf`), so the youth ones respect the Youth account setting.
+ * Stricter than before step 6, on purpose: an old `youthCreator` or `youthApprover` grant used
+ * to reach `social.youth.make`, `teams.lead`, `notices.read` and tours even while the switch was
+ * off (the raw string sat in the rows). Now it holds no role at all until the switch is on. Nobody
+ * holds one today (spec: social-youth.spec.ts).
+ */
+const keep = (grants: readonly GrantRole[]) => grants.filter((g) => !teamRoleOf(g));
 
 /**
  * The one rule for who may sign in, decided again on every request. In: Roster people who
@@ -139,7 +156,7 @@ export function accessFor(i: AccessInput): Access | null {
 		return {
 			name: p.rota,
 			role,
-			roles: rolesOf(role, grants, teamRolesOf(i, p.rota, grants)),
+			roles: rolesOf(role, keep(grants), teamRolesOf(i, p.rota, grants)),
 			onRota
 		};
 	}
@@ -147,7 +164,12 @@ export function accessFor(i: AccessInput): Access | null {
 	if (!role) return null;
 	const name = i.grantName?.trim() || nameFromEmail(email);
 	// Off the Roster nothing is derived: only stored rows and translated grants count.
-	return { name, role, roles: rolesOf(role, grants, teamRolesOf(i, '', grants)), onRota: false };
+	return {
+		name,
+		role,
+		roles: rolesOf(role, keep(grants), teamRolesOf(i, '', grants)),
+		onRota: false
+	};
 }
 
 /** Where someone lands after signing in, when no "next" page was asked for. */
@@ -164,7 +186,9 @@ export function landingFor(access: Pick<Access, 'role' | 'roles'>): string {
 	// A Creative member off the rota (no desk of their own yet): the Academy.
 	if (can(access.roles, 'academy.guest')) return '/my/learn';
 	if (can(access.roles, 'admin.enter')) return '/admin';
-	return '/wiki';
+	if (can(access.roles, 'guides.read')) return '/wiki';
+	// Nothing opens for them (an old youth grant while the switch is off): the welcome page.
+	return '/welcome';
 }
 
 /** Normalise what someone typed into the email box; null if it is not an email. */

@@ -9,6 +9,7 @@
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { isGrantRole } from '#lib/server/access.js';
+import { isGivableGrant } from '#lib/capabilities.js';
 import { getMeta, listPeople, listTraining, servicesInRange, todayIso } from '#lib/server/db.js';
 import { grantRole, listGrants, revokeGrant } from '#lib/server/role-grants.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -110,7 +111,9 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const person = String(form.get('person') ?? '').trim();
 		const role = form.get('role');
-		if (!isGrantRole(role)) return fail(400, { message: 'Choose a role.' });
+		// Only Editor and Church staff are given here; the team roles go through Teams (teamAdd).
+		if (!isGrantRole(role) || !isGivableGrant(role))
+			return fail(400, { message: 'Choose a role.' });
 		// Anyone on the list: On rota, or named as a coordinator or admin, whatever their status.
 		const [people, meta] = await Promise.all([listPeople(env.DB), getMeta(env.DB)]);
 		const screen = rolesScreen(people, meta?.setup?.coordinators, env.ADMIN_EMAILS, []);
@@ -134,6 +137,8 @@ export const actions: Actions = {
 	add: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'roles.manage', url);
 		const form = await request.formData();
+		if (!isGivableGrant(form.get('role')))
+			return fail(400, { add: true, message: 'Choose a role.' });
 		const r = await addPerson(
 			env.DB,
 			{ name: form.get('name'), email: form.get('email'), role: form.get('role') },
