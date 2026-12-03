@@ -251,7 +251,7 @@
 		gap: var(--s-2);
 		min-height: max(48px, var(--tap));
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--bg);
 		box-shadow: 0 0 0 1px var(--ln);
 		color: var(--ink2);

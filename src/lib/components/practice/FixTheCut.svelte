@@ -220,7 +220,7 @@
 		min-height: 44px;
 		padding: var(--s-1);
 		border: 2px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		text-align: left;
 		transition:
@@ -313,7 +313,7 @@
 		min-height: 44px;
 		padding: var(--s-2) var(--s-3);
 		border: 2px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		font-size: var(--t-sm);
 		text-align: left;

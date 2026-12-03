@@ -240,7 +240,7 @@
 		min-height: 52px;
 		padding: 6px var(--s-3);
 		border: 0;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: rgba(255, 255, 255, 0.07);
 		box-shadow: inset 0 0 0 1px var(--side-line);
 		color: #ffffff;

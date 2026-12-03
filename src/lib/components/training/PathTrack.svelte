@@ -90,7 +90,7 @@
 		color: var(--ink2);
 		font: inherit;
 		cursor: pointer;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.dot {
 		width: 44px;

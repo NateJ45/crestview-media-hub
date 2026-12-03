@@ -59,6 +59,214 @@ Nobody gets a lesser version:
 
 ## Tokens
 
+Every font size, weight, line height, tracking, space, radius, shadow, duration, layer and colour
+in the hub comes from a custom property in `src/app.css`. This section is the one rulebook for
+them: the scales, when to use each step, and what a raw value becomes. `npm run ui:tokens` holds
+the line (see "The gate and the escape hatch"). Older sections further down still quote raw
+numbers in places (a 650 weight, a 768px or 1100px layout change): they describe the code as it
+was written, and where they differ from this section, this section wins.
+
+### The scales at a glance
+
+| Scale       | Tokens                                                                                                                                                                |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Font size   | `--t-xs` 13, `--t-sm` 14, `--t-base` 16, `--t-md` 18, `--t-lg` 20, `--t-xl` 26, `--t-2xl` 28 to 32, `--t-display`; public pages `--pub-*` and `--ps-*` ("Type" below) |
+| Weight      | `--w-regular` 400, `--w-medium` 500, `--w-semi` 600, `--w-bold` 700, `--w-heavy` 800                                                                                  |
+| Line height | `--lh-none` 1, `--lh-tight` 1.1, `--lh-head` 1.2, `--lh-snug` 1.3, `--lh-body` 1.45, `--lh-read` 1.6                                                                  |
+| Tracking    | `--track-tight` -0.02em, `--track-head` -0.01em, `--track-caps` 0.04em; none is `normal`                                                                              |
+| Space       | `--s-h` 2, `--s-1` 4, `--s-1h` 6, `--s-2` 8, `--s-2h` 10, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-8` 32, `--s-10` 40, `--s-12` 48, `--s-16` 64           |
+| Radius      | `--r-hair` 3, `--r-xs` 6, `--r-sm` 10, `--r-btn` 12, `--r-lg` 14, `--r-panel` 16, `--r-xl` 28, `--r-pill`                                                             |
+| Rings       | `--ring`, `--ring-firm`, `--ring-2`, `--ring-acc`, `--ring-warn`, `--ring-gap`                                                                                        |
+| Elevation   | `--elev-flat`, `--elev-raised` (`--e-1`), `--elev-lifted` (`--e-2`), `--e-3` ("Depth and surfaces")                                                                   |
+| Motion      | `--dur-1` 120ms, `--dur-swap` 160ms, `--dur-2` 200ms, `--dur-move` and `--dur-sweep` 220ms, `--dur-3` 280ms, `--dur-count` 520ms, `--ease-*` ("Motion")               |
+| Layers      | `--z-sticky` 10 up to `--z-drag` 110 ("Layers" below)                                                                                                                 |
+| Colour      | the tables under "Colour", plus `--white` and `--black`                                                                                                               |
+
+All of these are the same in light, dark and booth dim, and in Compact, Standard and Large, except
+the font sizes and `--lh-body` (density tokens, see "Text size").
+
+**When to use each step**
+
+- **Weight.** `--w-regular` body and meta. `--w-medium` public headlines and a value that should
+  stand a little above its label. `--w-semi` labels, card and form-group titles, buttons, row
+  names, chips. `--w-bold` page titles, headings, big numbers. `--w-heavy` public display type
+  only, never in the signed-in areas. One clear step between a thing and the thing it sits over;
+  no in-between weights.
+- **Line height.** `--lh-none` one-line labels, numerals, icon rows. `--lh-tight` display type and
+  big numbers. `--lh-head` headings and titles. `--lh-snug` two-line labels, card text, captions.
+  `--lh-body` running text (it follows the text size: 1.5 Large, 1.4 Compact). `--lh-read` long
+  reading (guides, lessons).
+- **Tracking.** `--track-tight` display and large headings (`--t-2xl` and up). `--track-head`
+  headings. `--track-caps` uppercase labels. Everything else is `normal`.
+- **Space.** The 4px scale for padding, margins and gaps; the half steps (`--s-h`, `--s-1h`,
+  `--s-2h`) only for tight insets inside a control or chip (icon to word, chip padding), never
+  between cards or sections. `--gutter` and `--card-pad` stay the page and card gaps; public
+  pages use only `--pub-*` spacing. `0`, a `1px` hairline nudge, percentages and `em` are legal
+  as written.
+- **Radius.** `--r-hair` bars, tracks, focus marks. `--r-xs` chips, tags, small insets, `kbd`.
+  `--r-sm` inputs and small controls. `--r-btn` buttons. `--r-lg` cards. `--r-panel` the page
+  panel. `--r-xl` hero media. `--r-pill` badges and fully round ends. A circle is `50%`.
+- **Rings** (a hairline drawn as a box-shadow, so it takes no layout space). `--ring` a quiet
+  edge (1px `--ln`). `--ring-firm` a control's edge (1px `--ln2`). `--ring-2` a chosen or pressed
+  neutral thing (2px `--ln2`). `--ring-acc` the selected one (2px `--acc`). `--ring-warn` needs a
+  look (2px `--warn`). `--ring-gap` the cut-out around an avatar or dot on a card (2px `--sf`,
+  outside). A stripe along one edge in a token colour (`inset 3px 0 0 var(--sky)`) is legal as
+  written, because its colour is the job or state it marks. Real shadows are the elevation
+  tokens only.
+- **White and black.** `--white` and `--black` are the same in every theme: text and marks ON a
+  colour or on a picture. For a veil or tint write
+  `color-mix(in srgb, var(--black) 40%, transparent)`. Text on a button is `--btnink`, on a
+  console tile `--faceink`, on a kind bar `--kink`, on a lamp `--liveink` or `--nextink`: those
+  change with the theme, so use them where they fit and `--white` only where the colour under
+  it never changes. A drawn simulator (desk, stream, slides, practice art) may keep its own
+  fixed palette, as named custom properties at the top of its component (`--knob: #c8102e`),
+  never as a literal inside a rule.
+
+### Raw value to token
+
+The table the sweep works from, and the answer when a design hands you a number.
+
+| Kind        | Raw value                                    | Token                                                                                                          |
+| ----------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Weight      | 400, `normal`                                | `--w-regular`                                                                                                  |
+|             | 500                                          | `--w-medium`                                                                                                   |
+|             | 560, 600, 650                                | `--w-semi` (a heading at 650 takes `--w-bold`)                                                                 |
+|             | 700, 750, `bold`                             | `--w-bold`                                                                                                     |
+|             | 800, 900                                     | `--w-heavy` (public display type; in the signed-in areas `--w-bold`)                                           |
+| Line height | 1                                            | `--lh-none`                                                                                                    |
+|             | 1.04 to 1.15                                 | `--lh-tight`                                                                                                   |
+|             | 1.2, 1.25                                    | `--lh-head`                                                                                                    |
+|             | 1.3, 1.35                                    | `--lh-snug`                                                                                                    |
+|             | 1.4 to 1.5                                   | `--lh-body`                                                                                                    |
+|             | 1.55 and up                                  | `--lh-read`                                                                                                    |
+| Tracking    | -0.015em and tighter                         | `--track-tight`                                                                                                |
+|             | -0.005em to -0.01em                          | `--track-head`                                                                                                 |
+|             | 0.01em to 0.08em on uppercase                | `--track-caps` (on mixed case: `normal`)                                                                       |
+| Font size   | 12, 13px                                     | `--t-xs`                                                                                                       |
+|             | 14, 15px                                     | `--t-sm`                                                                                                       |
+|             | 16, 17px                                     | `--t-base`                                                                                                     |
+|             | 18, 19px                                     | `--t-md`                                                                                                       |
+|             | 20 to 22px                                   | `--t-lg`                                                                                                       |
+|             | 24 to 28px                                   | `--t-xl`                                                                                                       |
+|             | a `clamp()` of its own                       | `--t-2xl`, `--t-display`, or on public pages the nearest `--pub-*` / `--ps-*` step                             |
+| Space       | 2px                                          | `--s-h`                                                                                                        |
+|             | 3px                                          | `--s-h` or `--s-1`                                                                                             |
+|             | 4px                                          | `--s-1`                                                                                                        |
+|             | 5px                                          | `--s-1` or `--s-1h`                                                                                            |
+|             | 6px                                          | `--s-1h`                                                                                                       |
+|             | 7px                                          | `--s-1h` or `--s-2`                                                                                            |
+|             | 8px                                          | `--s-2`                                                                                                        |
+|             | 10px                                         | `--s-2h`                                                                                                       |
+|             | 11, 12px                                     | `--s-3`                                                                                                        |
+|             | 14px                                         | `--s-3` or `--s-4`                                                                                             |
+|             | 16px                                         | `--s-4`                                                                                                        |
+|             | 18px                                         | `--s-4` or `--s-5`                                                                                             |
+|             | 20px                                         | `--s-5`                                                                                                        |
+|             | 22, 24px                                     | `--s-6`                                                                                                        |
+|             | 32, 40, 48, 64px                             | `--s-8`, `--s-10`, `--s-12`, `--s-16`                                                                          |
+| Radius      | 2 to 4px                                     | `--r-hair`                                                                                                     |
+|             | 6px                                          | `--r-xs`                                                                                                       |
+|             | 8px                                          | `--r-xs` (a chip or inset) or `--r-sm` (a control)                                                             |
+|             | 10px                                         | `--r-sm`                                                                                                       |
+|             | 12px                                         | `--r-btn`                                                                                                      |
+|             | 14px                                         | `--r-lg`                                                                                                       |
+|             | 16px                                         | `--r-panel`                                                                                                    |
+|             | 18 to 40px                                   | `--r-xl`                                                                                                       |
+|             | 99px, 999px, 9999px                          | `--r-pill`                                                                                                     |
+| Shadow      | `inset 0 0 0 1px var(--ln)`                  | `--ring`                                                                                                       |
+|             | `inset 0 0 0 1px` or `1.5px var(--ln2)`      | `--ring-firm`                                                                                                  |
+|             | `inset 0 0 0 2px var(--ln2)` or `var(--ln)`  | `--ring-2`                                                                                                     |
+|             | `inset 0 0 0 2px` or `3px var(--acc)`        | `--ring-acc`                                                                                                   |
+|             | `inset 0 0 0 2px var(--warn)`                | `--ring-warn`                                                                                                  |
+|             | `0 0 0 2px var(--sf)`                        | `--ring-gap`                                                                                                   |
+|             | `0 0 0 1px var(--edge)` or `var(--ln)`       | `--elev-flat`                                                                                                  |
+|             | a drop shadow of its own                     | `--elev-raised`, `--elev-lifted` or `--e-3`                                                                    |
+| Duration    | 90 to 140ms                                  | `--dur-1`                                                                                                      |
+|             | 150 to 180ms                                 | `--dur-swap`                                                                                                   |
+|             | 200 to 240ms                                 | `--dur-2` (a thumb or indicator sliding: `--dur-move`)                                                         |
+|             | 250 to 350ms                                 | `--dur-3`                                                                                                      |
+|             | 400 to 700ms                                 | `--dur-count` if it is a number counting, else `--dur-3`                                                       |
+| Colour      | `#fff`, `white`                              | `--white`, or the theme ink that fits (`--btnink`, `--faceink`, `--kink`)                                      |
+|             | `#000`, `black`                              | `--black`                                                                                                      |
+|             | `rgba(255, 255, 255, a)`, `rgba(0, 0, 0, a)` | `color-mix(in srgb, var(--white) a%, transparent)`, the same with `--black`; a veil over the page is `--scrim` |
+|             | `#032868` and other brand or state hexes     | the token that holds it (`--chrome`, `--acc`, `--ok`...)                                                       |
+| Layer       | 4 and 5 on something that is not sticky      | renumber inside the component, -1 to 3                                                                         |
+|             | everything else from 4 up                    | the `--z-*` name for what it is ("Layers")                                                                     |
+
+Where a snap changes a rendered size (3px to 4px, 14px to 16px, 650 to 600), look at the page at
+375 and 1280 wide, in both themes and in Large text, before moving on.
+
+### Breakpoints
+
+Custom properties cannot be used in `@media`, so the set is fixed here and checked by the gate.
+
+| min-width | What changes                                              | max-width form |
+| --------- | --------------------------------------------------------- | -------------- |
+| 480px     | large phones: two-up tiles                                | 479.98px       |
+| 640px     | small tablets: rows gain their second column              | 639.98px       |
+| 720px     | tablets: side-by-side forms and reading layouts           | 719.98px       |
+| 1024px    | desktop: the sidebar, the page panel, dashboards          | 1023.98px      |
+| 1280px    | wide desktop: a third column, pictures beside their words | 1279.98px      |
+
+- Write mobile first with `min-width`. A `max-width` query is only ever one of the five values
+  minus 0.02px, so the two never both match at a whole pixel. `(width >= 1024px)` and
+  `(width < 1024px)` are the same thing and also fine.
+- Old values map: 768 to 720; 900 and 1100 to 1024; 479, 480 (max), 639, 640 (max), 719 and 1023
+  to the .98 form of 480, 640, 720 and 1024. If a layout truly breaks at the nearest set value,
+  keep its own number with a `raw-ok` comment saying what breaks.
+- A component that should respond to its own width uses a container query (`@container`); those
+  are not breakpoints and take whatever width the component needs. Height queries are free too.
+
+### Layers
+
+Inside a component, stack with raw `z-index` from -1 to 3. Anything that must sit over other
+components takes a name, in this order (each above the one before):
+
+| Token         | Value | What sits there                                                                      |
+| ------------- | ----- | ------------------------------------------------------------------------------------ |
+| `--z-sticky`  | 10    | a sticky bar inside the page: editor tool bars, jump tabs                            |
+| `--z-menu`    | 20    | a menu or tooltip hanging from such a bar                                            |
+| `--z-bar`     | 30    | the frame's own bars: top rail, phone tab bar                                        |
+| `--z-dock`    | 40    | docks and floating buttons over the frame: live dock, reading track, the public Dock |
+| `--z-top`     | 50    | the public page's fixed corners (`TopLine`) and the preview bar                      |
+| `--z-popover` | 60    | a floating menu that is not in the browser's top layer                               |
+| `--z-overlay` | 70    | moments, tip pointers, pull to refresh                                               |
+| `--z-skip`    | 80    | the skip link                                                                        |
+| `--z-toast`   | 90    | toasts and the update notice                                                         |
+| `--z-tour`    | 100   | the tour spotlight and the navigation progress bar                                   |
+| `--z-drag`    | 110   | a thing being dragged                                                                |
+
+Sheets, dialogs and popovers opened with `showModal()` or the `popover` attribute are in the
+browser's top layer, above all of these, and take no `z-index`. The sidebar is in normal flow.
+Two things in one layer that must be ordered use `calc(var(--z-top) + 1)`. The scale keeps the
+order the raw numbers had on 2026-12-03 (4 to 100).
+
+### The gate and the escape hatch
+
+`npm run ui:tokens` (`scripts/ui-tokens.mjs`, rules in `scripts/ui-tokens-lib.mjs`, in CI's
+`test` job) reads every `<style>` block and `.css` file under `src` and counts, per file and per
+kind (weight, lineHeight, tracking, fontSize, space, radius, shadow, duration, zIndex, color,
+breakpoint), the declarations that use a raw value where this section wants a token.
+
+- **It is a ratchet.** The counts for each file live in `scripts/ui-tokens/` (`kit.json`,
+  `public.json`, `team.json`, `admin.json`, `academy.json`; the folder list for each is
+  `AREA_RULES` in the lib). A file's count for a kind may never rise, and a file that is not in a
+  baseline must be at zero, so new components are born clean. After removing raw values run
+  `npm run ui:tokens -- --update`, which only ever lowers, and commit the baseline.
+- **Finding them.** `npm run ui:tokens -- --file src/lib/components/ui/Card.svelte` lists each
+  raw value with its line; `-- --report` prints the per-area table and the commonest raw
+  values; `-- --report --area team` adds that area's worst files.
+- **Not counted:** custom property definitions (the tokens in `src/app.css`, a component's own
+  `--pad`, a simulator's named palette), `@media print`, `@font-face`, `@container` widths,
+  widths and heights, `0`, `1px`, `%` and `em` spacing, `50%` radii, an animation that loops
+  for a second or more (ambient motion), and one-edge stripes in a token colour.
+- **The escape hatch.** A value that truly has no token takes a comment on its own line:
+  `inset: 0 0 0 37px; /* raw-ok: lines up with the drawn fader slot */`. It needs a reason a
+  reviewer can check. It is counted apart and listed by `--report`, so the list stays short
+  and visible. Never use it to keep an off-grid number that simply looked right.
+- A new token is a change to this section and to `src/app.css` in the same commit, and only when
+  the scale has a real gap that several components share.
+
 ### Colour
 
 | Token                   | Light                     | Dark                      | Use                                                         |
@@ -181,14 +389,17 @@ sizes are rem, so browser font settings still scale.
 | `--t-xs`      | 12px       | 13px       | 14px       | Table meta, chips, timestamps only    |
 | `--tab-label` | 12px       | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
 
-Hierarchy is weight and colour, one clear step each: page title 700 `--ink` at `--t-2xl`; card
-and form-group titles and labels 650; body 400 `--ink` at `--t-base`; meta (dates, counts, status
-lines, hints) 400 to 500 `--ink3` at `--t-sm` or `--t-xs`. Line height `--lh-body` 1.45 (1.5
-Large, 1.4 Compact), `--lh-head` 1.2. Tabular numerals everywhere.
+Hierarchy is weight and colour, one clear step each: page title `--w-bold` `--ink` at `--t-2xl`;
+card and form-group titles and labels `--w-semi`; body `--w-regular` `--ink` at `--t-base`; meta
+(dates, counts, status lines, hints) `--w-regular` or `--w-medium` `--ink3` at `--t-sm` or
+`--t-xs`. Line height `--lh-body` 1.45 (1.5 Large, 1.4 Compact), `--lh-head` 1.2; the full
+weight, line-height and tracking scales are in "The scales at a glance". Tabular numerals
+everywhere.
 
 ### Spacing, radius, elevation, density
 
-- Spacing on a 4px base: `--s-1` 4 ... `--s-16` 64. `--card-pad` is 16px (20px from 1024px; a
+- Spacing on a 4px base: `--s-1` 4 ... `--s-16` 64, with the half steps `--s-h` 2, `--s-1h` 6 and
+  `--s-2h` 10 for tight insets ("The scales at a glance"). `--card-pad` is 16px (20px from 1024px; a
   headed card's header is 52px tall). `--gutter` (`clamp(12px, 1.25vw, 20px)`) is the one gap
   around the page inside the panel, between cards and grid rows. No page max width.
 - **Controls** (`--btn-h-sm` 32, `--btn-h` 40, `--btn-h-lg` 44, `--input-h` 40, `--icon-btn` 32):
@@ -198,8 +409,9 @@ Large, 1.4 Compact), `--lh-head` 1.2. Tabular numerals everywhere.
   `--row-list` 48px (56 Large, 40 Compact), sidebar `--side-row` 36px (44 touch, 48 Large, 30
   Compact), `--side-w` 240px (272 Large, 216 Compact), `--top-h` 64px (76 Large, 56 Compact),
   phone tab bar 56px.
-- Radius: `--r-sm` 10 (inputs; `--r-md` is the same, kept for old pages), `--r-btn` 12, `--r-lg` 14
-  (cards), `--r-panel` 16 (the page panel), `--r-xl` 28 (hero media), `--r-pill` (badges, chips).
+- Radius: `--r-hair` 3 (bars, tracks), `--r-xs` 6 (chips, tags, `kbd`), `--r-sm` 10 (inputs),
+  `--r-btn` 12, `--r-lg` 14 (cards), `--r-panel` 16 (the page panel), `--r-xl` 28 (hero media),
+  `--r-pill` (badges). `--r-md` was retired on 2026-12-03: it was a second name for `--r-sm`.
 - Dark mode steps: navy chrome around neutral cool greys: page `--bg`, card `--sf`, inset `--sf2`
   (1.11 and 1.14:1), hairline 1.5:1 on the card. The one lead card (`Card tone="sky"`) sits on
   `--lead`, a sky-tinted grey. Never put `--sf` on `--sf`.
@@ -2242,6 +2454,9 @@ Do:
   `IconButton` for row actions, `Field` for inputs, `DataTable` for lists. `npm run ui:budget`
   fails if page-local CSS or raw controls in `src/routes` go up; lower `scripts/ui-budget.json`
   when a page adopts the kit.
+- Take every size, weight, space, radius, shadow, duration, layer and colour from a token
+  ("Tokens"). `npm run ui:tokens` fails if a file gains a raw value. **Don't** write a pixel
+  value, a hex colour, a numeric weight or a new breakpoint in a component.
 - Design phone first: check every screen at 320 to 400px (no sideways scroll), 1024px and 1440px, in
   light and dark, and in Standard and Large text.
 - Give every icon-only control a `label`, every hover action a keyboard and touch route, every

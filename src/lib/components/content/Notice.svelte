@@ -15,7 +15,7 @@
 	.notice {
 		margin: 0;
 		padding: var(--s-4) var(--s-5);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		border-left: 4px solid var(--ok);
 		background: var(--okbg);
 		color: var(--ink);

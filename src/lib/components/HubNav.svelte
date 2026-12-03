@@ -357,7 +357,7 @@
 		min-height: var(--btn-h-lg);
 		padding: 0 var(--s-3);
 		border: 0;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: transparent;
 		color: var(--ink);
 		font: inherit;

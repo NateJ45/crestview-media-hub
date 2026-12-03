@@ -32,7 +32,7 @@
 	.clip {
 		overflow: hidden;
 		border: 1px solid var(--ln2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: #fff;
 		transition:
 			width var(--dur-2) var(--ease-out),

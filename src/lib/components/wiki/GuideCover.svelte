@@ -21,7 +21,7 @@
 		min-height: 52px;
 		margin: var(--s-2) 0 var(--s-5);
 		padding: 0 var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--tone);
 		color: var(--kink);
 		font-weight: 700;

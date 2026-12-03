@@ -66,7 +66,7 @@
 	}
 	.diff {
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		overflow: hidden;
 		font-size: var(--t-sm);
 	}

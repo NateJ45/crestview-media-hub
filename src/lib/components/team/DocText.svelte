@@ -100,7 +100,7 @@
 		gap: var(--s-1);
 		margin-bottom: var(--s-4);
 		padding: var(--s-4) var(--s-5);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		border-left: 3px solid var(--acc);
 	}

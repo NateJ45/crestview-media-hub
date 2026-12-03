@@ -133,7 +133,7 @@
 		gap: var(--s-3);
 		align-items: center;
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		box-shadow: inset 0 0 0 1px var(--ln);
 		min-width: 0;

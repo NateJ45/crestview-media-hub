@@ -458,7 +458,7 @@
 			min-height: var(--btn-h);
 			padding: 0 var(--s-3);
 			border: 0;
-			border-radius: var(--r-md);
+			border-radius: var(--r-sm);
 			background: var(--sf);
 			box-shadow: inset 0 0 0 1px var(--ln2);
 			color: var(--ink2);
@@ -475,7 +475,7 @@
 			width: var(--btn-h);
 			height: var(--btn-h);
 			color: var(--ink2);
-			border-radius: var(--r-md);
+			border-radius: var(--r-sm);
 		}
 		.rb :global(.ib:hover) {
 			background: var(--sf2);

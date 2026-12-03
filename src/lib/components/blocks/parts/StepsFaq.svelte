@@ -175,7 +175,7 @@
 	summary:focus-visible {
 		outline: 3px solid var(--focus, var(--acc));
 		outline-offset: 2px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	/* Big questions: a step under the section heading, well over the answer size. */
 	.q {

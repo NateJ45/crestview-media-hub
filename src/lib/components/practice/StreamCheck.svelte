@@ -238,7 +238,7 @@
 		gap: var(--s-2);
 		padding: var(--s-2) var(--s-3);
 		border: 2px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 	}
 	.order li.ok {

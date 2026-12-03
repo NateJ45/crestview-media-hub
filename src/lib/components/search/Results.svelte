@@ -203,7 +203,7 @@
 		gap: var(--s-3);
 		align-items: flex-start;
 		padding: var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hue, var(--acc)) 45%, transparent);
 	}
@@ -339,7 +339,7 @@
 		gap: var(--s-3);
 		min-height: 56px;
 		padding: var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		color: var(--ink);
 		text-decoration: none;
 		transition: background-color var(--dur-1) var(--press);

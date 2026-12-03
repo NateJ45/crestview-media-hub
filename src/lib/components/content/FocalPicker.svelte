@@ -85,7 +85,7 @@
 		padding: 0;
 		border: 0;
 		background: var(--sf2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		overflow: hidden;
 		cursor: crosshair;
 	}

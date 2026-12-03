@@ -242,7 +242,7 @@
 		align-items: start;
 		padding: var(--s-2) var(--s-3);
 		margin-inline: calc(-1 * var(--s-3));
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		min-height: max(var(--btn-h), var(--tap, 44px));
 		transition: background-color var(--dur-1) var(--press);
 	}

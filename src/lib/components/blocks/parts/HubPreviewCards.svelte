@@ -402,7 +402,7 @@
 		place-items: center;
 		width: 32px;
 		height: 32px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: color-mix(in srgb, var(--pub-on-stage) 9%, transparent);
 	}
 	.tab.on .ti {

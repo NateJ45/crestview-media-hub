@@ -190,7 +190,7 @@
 		min-height: var(--tap);
 		padding: var(--s-2) var(--s-3);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		cursor: pointer;
 		transition:
 			background-color var(--dur-1) var(--press),
@@ -221,7 +221,7 @@
 		min-height: var(--tap);
 		padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 	}
 	.pos {

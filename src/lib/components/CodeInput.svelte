@@ -84,7 +84,7 @@
 		min-height: 72px;
 		padding: 0 var(--s-4);
 		border: 2px solid var(--ln2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
@@ -129,7 +129,7 @@
 		place-items: center;
 		height: 72px;
 		border: 2px solid var(--ln2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink);
 		font-size: var(--t-xl);

@@ -152,7 +152,7 @@
 		gap: var(--s-2);
 		min-width: 0;
 		padding: var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow:
 			inset 0 0 0 1px var(--ln),
@@ -189,7 +189,7 @@
 	.whole:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: -3px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.prog {
 		display: flex;

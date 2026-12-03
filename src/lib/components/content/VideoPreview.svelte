@@ -74,7 +74,7 @@
 		position: absolute;
 		right: var(--s-2);
 		bottom: var(--s-2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-2);
 	}

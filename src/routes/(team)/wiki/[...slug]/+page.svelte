@@ -382,7 +382,7 @@
 		padding: var(--s-2);
 		display: flex;
 		flex-direction: column;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-3);
 	}
@@ -420,7 +420,7 @@
 		align-items: flex-start;
 		margin: var(--s-3) 0 0;
 		padding: var(--s-4) var(--s-5);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--warnbg);
 		box-shadow: inset 4px 0 0 var(--warn);
 		color: var(--ink);
@@ -490,7 +490,7 @@
 		flex-direction: column;
 		gap: var(--s-4);
 		padding: var(--s-5);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--skybg);
 	}
 	.who {

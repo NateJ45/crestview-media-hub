@@ -329,7 +329,7 @@
 		gap: var(--s-3);
 		align-items: flex-start;
 		padding: var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.box p {

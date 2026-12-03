@@ -108,7 +108,7 @@
 	.rest:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	@media (min-width: 640px) {
 		.rest {

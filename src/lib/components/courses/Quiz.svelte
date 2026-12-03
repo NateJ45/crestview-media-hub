@@ -288,7 +288,7 @@
 	.calm {
 		margin: 0;
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		color: var(--ink);
 	}

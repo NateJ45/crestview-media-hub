@@ -119,7 +119,7 @@
 		display: block;
 		width: 100%;
 		height: auto;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.lab {

@@ -332,7 +332,7 @@
 	}
 	.rich :global(.rx-doc pre) {
 		padding: var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2, var(--sf));
 		white-space: pre-wrap;
 	}
@@ -433,7 +433,7 @@
 		--tint: var(--skybg);
 		--lab: var(--acc);
 		padding: var(--s-3) var(--s-4) var(--s-4) var(--s-5);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--tint);
 		box-shadow: inset 4px 0 0 var(--edge);
 	}
@@ -455,7 +455,7 @@
 	.rich :global(.rx-details) {
 		padding: var(--s-3) var(--s-4) var(--s-4);
 		border: 1px solid var(--ln2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.rich :global(.rx-head) {
 		display: flex;
@@ -524,7 +524,7 @@
 		display: block;
 		max-width: 100%;
 		max-height: 420px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 	}
 	.rich :global(.rx-figure figcaption) {
@@ -612,7 +612,7 @@
 		min-height: 48px;
 		padding: 0 var(--s-3);
 		border: 0;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: transparent;
 		color: var(--ink);
 		font: inherit;

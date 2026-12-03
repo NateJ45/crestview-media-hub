@@ -274,7 +274,7 @@
 		flex-wrap: wrap;
 		gap: 2px;
 		padding: 2px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.seg-btn {

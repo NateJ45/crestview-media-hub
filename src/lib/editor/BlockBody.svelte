@@ -538,7 +538,7 @@
 		align-items: start;
 		min-height: var(--btn-h);
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-1);
 		cursor: pointer;
@@ -642,7 +642,7 @@
 		flex-direction: column;
 		gap: var(--s-2);
 		padding: var(--s-4) var(--s-5);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--tint);
 		box-shadow: inset 4px 0 0 var(--edge);
 	}
@@ -680,7 +680,7 @@
 
 	/* Expanders */
 	.dt {
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-1);
 		overflow: hidden;
@@ -751,7 +751,7 @@
 		padding: 0;
 		border: 0;
 		background: var(--sf2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		cursor: zoom-in;
 		overflow: hidden;
 		box-shadow: var(--e-1);
@@ -928,7 +928,7 @@
 	/* Tables scroll inside their own box */
 	.tbl {
 		overflow-x: auto;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		box-shadow: var(--e-1);
 		background: var(--sf);
 	}
@@ -962,7 +962,7 @@
 		margin: 0;
 		padding: var(--s-4);
 		overflow-x: auto;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		box-shadow: inset 0 0 0 1px var(--ln);
 		font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;

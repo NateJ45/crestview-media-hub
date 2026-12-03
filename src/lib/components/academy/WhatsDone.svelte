@@ -78,7 +78,7 @@
 		gap: var(--s-2);
 		min-height: 44px;
 		padding-inline: var(--s-2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		color: var(--ink);
 		text-decoration: none;
 		transition: background var(--dur-2) var(--ease-out);

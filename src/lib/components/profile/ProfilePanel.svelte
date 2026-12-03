@@ -165,7 +165,7 @@
 		min-height: var(--tap);
 		padding: var(--s-2) var(--s-4);
 		border: 1.5px solid var(--ln2);
-		border-radius: var(--r-md, 12px);
+		border-radius: var(--r-sm);
 		overflow-wrap: anywhere;
 		transition: background-color var(--dur-1) var(--ease-out);
 	}

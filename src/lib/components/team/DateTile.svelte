@@ -27,7 +27,7 @@
 		justify-content: center;
 		width: 56px;
 		height: 60px;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		color: var(--ink);
 		box-shadow: inset 0 0 0 1px var(--ln);

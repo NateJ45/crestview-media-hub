@@ -477,7 +477,7 @@
 		gap: var(--s-1) var(--s-3);
 		margin: 0;
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
@@ -495,7 +495,7 @@
 		gap: var(--s-1) var(--s-2);
 		margin: 0;
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		box-shadow: inset 4px 0 0 var(--svcT);
 		color: var(--ink2);

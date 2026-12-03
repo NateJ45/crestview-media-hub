@@ -179,7 +179,7 @@
 		min-height: calc(var(--btn-h-lg) + var(--s-4));
 		padding: var(--s-3) var(--s-4);
 		border: 0;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: inset 0 0 0 2px var(--ln2);
 		color: var(--ink);
@@ -255,7 +255,7 @@
 		align-items: flex-start;
 		gap: var(--s-3);
 		padding: var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		font-size: var(--t-md);
 		line-height: 1.4;
 	}
@@ -293,7 +293,7 @@
 		gap: var(--s-3);
 		min-height: var(--tap);
 		padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		color: var(--ink);
 		text-decoration: none;

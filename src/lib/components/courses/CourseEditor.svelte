@@ -545,7 +545,7 @@
 		gap: var(--s-2);
 		padding: var(--s-3);
 		background: var(--sf2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 	}
 	.add {
 		margin-top: var(--s-4);

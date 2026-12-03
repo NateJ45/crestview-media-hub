@@ -396,7 +396,7 @@
 		gap: var(--s-3);
 		margin-top: var(--s-4);
 		padding: var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--warnbg);
 		color: var(--ink);
 	}
@@ -420,7 +420,7 @@
 		gap: var(--s-2);
 	}
 	.spots li {
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		padding: var(--s-2) var(--s-3) var(--s-3);
 		transition: background var(--dur-2) var(--ease-out);
 	}

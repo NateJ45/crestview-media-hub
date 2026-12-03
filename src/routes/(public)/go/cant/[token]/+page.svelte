@@ -133,7 +133,7 @@
 	}
 	.bad {
 		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--badbg);
 		color: var(--bad);
 		font-weight: 600;
@@ -154,7 +154,7 @@
 	}
 	.box {
 		margin: 0;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		padding: var(--s-2) var(--s-4);
 	}

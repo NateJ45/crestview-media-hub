@@ -27,7 +27,7 @@
 		list-style: none;
 		border: 1px solid var(--ln);
 		border-left: 3px solid var(--acc);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		color: var(--ink2);
 	}

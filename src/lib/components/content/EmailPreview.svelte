@@ -55,7 +55,7 @@
 		height: 720px;
 		margin: 0 auto;
 		border: 1px solid var(--ln2);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: #ffffff;
 		transition: opacity var(--dur-2) var(--ease-out);
 	}
@@ -76,7 +76,7 @@
 		padding: var(--s-4);
 		background: var(--sf2);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		font: inherit;
 		font-size: var(--t-sm);
 		white-space: pre-wrap;

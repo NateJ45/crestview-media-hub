@@ -1165,7 +1165,7 @@
 		width: min(26rem, calc(100vw - 2 * var(--gutter)));
 		margin: 0;
 		padding: var(--s-4);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-3);
 		color: var(--ink2);

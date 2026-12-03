@@ -139,7 +139,7 @@
 		min-height: var(--row-list);
 		padding: var(--s-2) var(--s-3);
 		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		color: var(--ink);
 		text-decoration: none;
 		background: var(--sf);
@@ -161,7 +161,7 @@
 		width: 40px;
 		height: 40px;
 		flex: none;
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 		color: var(--ink2);
 	}

@@ -556,7 +556,7 @@
 	.cuebox {
 		margin-top: var(--s-1);
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-md);
+		border-radius: var(--r-sm);
 		border-left: 6px solid var(--jc);
 		background: color-mix(in srgb, var(--jc) 11%, var(--sf));
 	}
