@@ -22,6 +22,7 @@ import {
 import { isTrainingJob, signOff, undoSignOff } from '#lib/server/training-paths.js';
 import { listPages } from '#lib/server/wiki.js';
 import { thanksFor } from '#lib/server/thanks.js';
+import { interestName, interestsOf, markInterestHandled } from '#lib/server/interests.js';
 import { buildProfile, loadXpFacts } from '#lib/server/xp.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -71,6 +72,12 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		...profile,
 		under18,
 		game,
+		interests: (await interestsOf(env.DB, profile.person.rota)).map((i) => ({
+			id: i.id,
+			name: interestName(i.key),
+			at: i.at,
+			handled: !!i.handledAt
+		})),
 		firstSunday,
 		thanks: can(locals.roles, 'thanks.give')
 			? await thanksFor(env.DB, profile.person.rota, 20)
@@ -184,6 +191,17 @@ export const actions: Actions = {
 		);
 		if (!r.ok) return fail(r.status, { message: r.message });
 		return { ok: true, message: r.message };
+	},
+	// "I'm interested" on an invitation: a coordinator has been in touch, so it leaves "Needs you".
+	// The row must be this person's own (the id alone is never trusted). Nothing is emailed.
+	interestHandled: async ({ locals, url, params, request }) => {
+		const { rota } = requireCan(locals, 'rota.read', url);
+		const person = await who(env.DB, params.name);
+		const id = Number((await request.formData()).get('id'));
+		const mine = await interestsOf(env.DB, person.rota);
+		if (!mine.some((i) => i.id === id)) return fail(404, { message: 'That is not theirs.' });
+		await markInterestHandled(env.DB, id, rota);
+		return { ok: true, message: 'Marked as in touch.' };
 	},
 	undo: async ({ locals, url, params, request }) => {
 		const { rota } = requireCan(locals, 'rota.edit', url);

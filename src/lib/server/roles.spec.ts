@@ -271,7 +271,9 @@ describe('the coordinator area sub-navigation', () => {
 			'/admin/content/links',
 			'/admin/content/settings',
 			'/admin/content/order',
-			'/admin/content/jobs'
+			'/admin/content/jobs',
+			'/admin/content/note',
+			'/admin/content/invites'
 		]);
 	});
 	it('shows church staff only the church overview, the worship documents, the clip approvals and the report', () => {

@@ -5,7 +5,9 @@
 // `HomeModules.svelte`. Its id is already in `MODULE_IDS` and in the persona orders.
 import { greeting } from './greeting.js';
 import { help } from './help.js';
+import { invite } from './invite.js';
 import { newSince } from './new-since.js';
+import { note } from './note.js';
 import { nextSunday } from './next-sunday.js';
 import { setUp } from './set-up.js';
 import { teamWeek } from './team-week.js';
@@ -16,6 +18,8 @@ export const REGISTRY: readonly ModuleDef[] = [
 	greeting,
 	nextSunday,
 	newSince,
+	note,
+	invite,
 	teamWeek,
 	together,
 	help,

@@ -10,7 +10,9 @@
 	import type { Snippet } from 'svelte';
 	import { onMount } from 'svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { Card, ListRow } from '#lib/components/ui/index.js';
+	import { invalidateAll } from '$app/navigation';
+	import Icon from '#lib/components/Icon.svelte';
+	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
 	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
 	import { shortDate } from '#lib/team.js';
 
@@ -57,6 +59,8 @@
 	const teamWeek = $derived(find('team-week'));
 	const together = $derived(find('together'));
 	const help = $derived(find('help'));
+	const noteView = $derived(find('note'));
+	const inviteView = $derived(find('invite'));
 	const setUpView = $derived(find('set-up'));
 	const cells = $derived(cellsFor(modules, { hasLater, hasNeeds }));
 
@@ -84,6 +88,42 @@
 			leave();
 		};
 	});
+
+	// The coordinators' note: open on its own once per version, then folded to one line. The
+	// mark is written (a POST) the moment it first shows open, so the next visit folds it.
+	// A folded note opens again from "Read the note again" and never unfolds on its own.
+	let noteOpen = $state<boolean | null>(null);
+	const noteIsOpen = $derived(noteOpen ?? noteView?.open ?? false);
+	let markedVersion = '';
+	$effect(() => {
+		const n = noteView;
+		if (!n?.open || markedVersion === n.version) return;
+		markedVersion = n.version;
+		// Stays open for this visit even after a reload of the page data folds it for the next.
+		if (noteOpen === null) noteOpen = true;
+		fetch('/my/home/mark', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ note: n.version })
+		}).catch(() => {});
+	});
+
+	// Invitations: "I'm interested", "Take it back" and "Not now" are POSTs; the page then reloads
+	// its data, so the card shows its thanks, or goes.
+	let inviteBusy = $state('');
+	async function inviteAct(key: string, action: 'interested' | 'withdraw' | 'notnow') {
+		inviteBusy = `${action}:${key}`;
+		try {
+			await fetch('/my/home/invite', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ key, action })
+			});
+			await invalidateAll();
+		} finally {
+			inviteBusy = '';
+		}
+	}
 
 	// A cleared picture that fails to load shows the drawn panel, never a blank tile.
 	let broken = $state<Set<string>>(new Set());
@@ -203,6 +243,79 @@
 								{/if}
 							{/each}
 						</div>
+					</Card>
+				{:else if c.key === 'note' && noteView}
+					{#if noteIsOpen}
+						<!-- A notice card on the page, never a modal (Monzo's notice, Notion's announcement). -->
+						<Card sem="news" title={noteView.title} pad="md" tour="home-note">
+							<div class="note">
+								<p class="note-body">{noteView.body}</p>
+								<div class="note-actions">
+									<Button variant="quiet" size="sm" onclick={() => (noteOpen = false)}>
+										Fold the note
+									</Button>
+								</div>
+							</div>
+						</Card>
+					{:else}
+						<button
+							type="button"
+							class="fold"
+							data-tour="home-note"
+							onclick={() => (noteOpen = true)}
+						>
+							<Icon name="megaphone" size={18} />
+							<span class="fold-t">Read the note again</span>
+							<span class="fold-s">{noteView.title}</span>
+							<Icon name="chevron" size={16} />
+						</button>
+					{/if}
+				{:else if c.key === 'invite' && inviteView}
+					<Card sem="try-new" title="Try something new" pad="md" tour="home-invite">
+						<ul class="invites">
+							{#each inviteView.cards as k (k.key)}
+								<li class="invite">
+									<h3 class="inv-name">{k.state === 'thanks' ? k.name : `Try ${k.name}`}</h3>
+									{#if k.state === 'thanks'}
+										<p class="inv-text">Thanks, a coordinator will be in touch.</p>
+										<div class="inv-acts">
+											<Button
+												variant="quiet"
+												size="sm"
+												busy={inviteBusy === `withdraw:${k.key}`}
+												onclick={() => inviteAct(k.key, 'withdraw')}
+											>
+												Take it back
+											</Button>
+										</div>
+									{:else}
+										<p class="inv-text">{k.text}</p>
+										<ul class="inv-facts">
+											{#if k.time}<li>{k.time}</li>{/if}
+											{#if k.need}<li>{k.need}</li>{/if}
+											{#if k.openLine}<li>{k.openLine}</li>{/if}
+										</ul>
+										<div class="inv-acts">
+											<Button
+												size="sm"
+												busy={inviteBusy === `interested:${k.key}`}
+												onclick={() => inviteAct(k.key, 'interested')}
+											>
+												I'm interested
+											</Button>
+											<Button
+												variant="quiet"
+												size="sm"
+												busy={inviteBusy === `notnow:${k.key}`}
+												onclick={() => inviteAct(k.key, 'notnow')}
+											>
+												Not now<span class="visually-hidden">: {k.name}</span>
+											</Button>
+										</div>
+									{/if}
+								</li>
+							{/each}
+						</ul>
 					</Card>
 				{:else if c.key === 'together' && together}
 					<Card label="This month, together" pad="md">
@@ -416,5 +529,98 @@
 	}
 	.setup {
 		min-width: 0;
+	}
+	.note {
+		display: grid;
+		gap: var(--s-3);
+		max-width: 64ch;
+	}
+	.note-actions {
+		/* The quiet button's own padding would indent its word from the text above. */
+		margin-inline-start: calc(var(--s-3) * -1);
+	}
+	.note-body {
+		margin: 0;
+		color: var(--ink);
+		white-space: pre-line;
+	}
+	/* The folded note: one quiet row, the whole row is the button. */
+	.fold {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: var(--ctl, 44px);
+		padding: var(--s-2) var(--s-4);
+		border: 1px solid var(--edge);
+		border-radius: var(--r-md);
+		background: var(--surface, transparent);
+		color: var(--ink);
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+	}
+	.fold:hover {
+		background: var(--hover, var(--edge));
+	}
+	.fold-t {
+		font-weight: 600;
+	}
+	.fold-s {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--ink2);
+	}
+	.invites {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-5);
+	}
+	@media (min-width: 640px) {
+		.invites {
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		}
+	}
+	/* One invitation on a phone. */
+	@media (max-width: 639.98px) {
+		.invites > :nth-child(n + 2) {
+			display: none;
+		}
+	}
+	.invite {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		min-width: 0;
+	}
+	.inv-name {
+		margin: 0;
+		font-size: var(--t-md, 1.05rem);
+		font-weight: 650;
+		color: var(--ink);
+	}
+	.inv-text {
+		margin: 0;
+		color: var(--ink);
+	}
+	.inv-facts {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.inv-acts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
 	}
 </style>

@@ -24,6 +24,7 @@ import { stoppingFaults } from './faults.js';
 import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
+import { interestsForQueue } from './interests.js';
 import { toCard } from './team-sundays.js';
 import { shortCached } from './short-cache.js';
 import { planFor } from './newcomer.js';
@@ -125,7 +126,8 @@ const NEEDS_CAPS: Capability[] = [
 	'swaps.approve',
 	'library.manage',
 	'clips.approve',
-	'worship.manage'
+	'worship.manage',
+	'rota.read'
 ];
 
 /** How many lines the coordinators' "Needs you" queue has right now. */
@@ -159,7 +161,8 @@ async function countNeeds(
 		swaps,
 		flags,
 		clips,
-		orderAlerts
+		orderAlerts,
+		interests
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -172,7 +175,8 @@ async function countNeeds(
 		can(roles, 'swaps.approve') ? swapsForAdmin(db, today) : [],
 		can(roles, 'library.manage') ? openFlagCount(db) : 0,
 		can(roles, 'clips.approve') ? countClipsWaiting(db) : 0,
-		can(roles, 'worship.manage') ? loadOrderAlerts(db) : []
+		can(roles, 'worship.manage') ? loadOrderAlerts(db) : [],
+		can(roles, 'rota.read') ? interestsForQueue(db) : []
 	]);
 	return adminQueue(
 		queueInputFrom(
@@ -187,7 +191,8 @@ async function countNeeds(
 				swaps,
 				flags,
 				clips,
-				orderAlerts
+				orderAlerts,
+				interests
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.
 			{ enquiries: waiting.length, day: (iso) => iso, sync: 'ok' }

@@ -2156,6 +2156,13 @@ With `teamFocus` on, `/my` is a page header and a `.dash` grid of headed `Card`s
 
 A module with nothing to say is not drawn; "All caught up" is one quiet `pad="line"` card, said once. Nothing red, no maker on posts, pictures only when cleared. Icons and hues come from `semantics.ts`. Steps 4b to 4d add resume, note, invite and Sunday mode: a `cellsFor` case and a block in `HomeModules.svelte`.
 
+### Note and invitations (TEAMS-PLAN step 4c)
+
+References opened: Monzo (a notice banner above the cards, one line with a button) and Notion (an announcement card with a heading, two lines and one action) for the note; Apple Health's "Get More From Health" cards (a title, a short body, one pill button, a small dismiss) and Gentler Streak's daily suggestion (calm, one thing, plain sentence) for invitations. Patterns only.
+
+- **Note.** A headed `Card` (`news` semantics) with the coordinators' heading and a few lines, "Fold the note" as a quiet button. Folded, it is ONE row (icon, "Read the note again", the heading in grey, a chevron) that is the whole button, 44px tall, never a modal, never red. An unread note rises under the greeting and next Sunday; reading it moves it back to its place.
+- **Invitations.** One `Card` titled "Try something new" (`try-new` semantics) holding one or two cards side by side from 640px (one on a phone). Each: "Try Photo", what it is, then a short list of facts in the secondary size (the time it asks, the confidence line, the open-Sundays line), a primary "I'm interested" and a quiet "Not now". After the press: "Thanks, a coordinator will be in touch." and a quiet "Take it back". No countdown, no count of how many others, no red, no badge.
+
 ## Tours and tips (`src/lib/tours/`, `components/tours/`)
 
 One engine, no dependency. A step points at an element by `data-tour="<key>"` (space-separated when one element serves two), never by class or text.

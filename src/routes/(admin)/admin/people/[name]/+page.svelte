@@ -236,6 +236,37 @@
 			</Card>
 		</div>
 		<div class="stack">
+			{#if data.interests.length}
+				<!-- "I'm interested" on an invitation on their home. Nothing was emailed: it waits here
+				     and in Needs you until someone has been in touch. -->
+				<div id="interests">
+					<Card sem="wishes" title="Would like to try">
+						<ul class="ui-list">
+							{#each data.interests as it (it.id)}
+								<ListRow
+									title={it.name}
+									meta={it.handled ? `Asked ${fmtAgo(it.at)}, in touch` : `Asked ${fmtAgo(it.at)}`}
+								>
+									{#snippet trailing()}
+										{#if !it.handled && can(page.data.myRoles, 'rota.read')}
+											<form
+												method="POST"
+												action="?/interestHandled"
+												use:enhance={() => done(`i${it.id}`)}
+											>
+												<input type="hidden" name="id" value={it.id} />
+												<Button type="submit" variant="quiet" size="sm" busy={busy === `i${it.id}`}>
+													Mark as in touch
+												</Button>
+											</form>
+										{/if}
+									{/snippet}
+								</ListRow>
+							{/each}
+						</ul>
+					</Card>
+				</div>
+			{/if}
 			<Card sem="on-hub" title="On the hub">
 				<dl class="facts">
 					<dt>Last signed in</dt>

@@ -72,7 +72,9 @@ describe('coordinator destinations and view tabs', () => {
 			'/admin/content/links': 'training.edit',
 			'/admin/content/social': 'social.manage',
 			'/admin/content/social/clips': 'clips.approve',
-			'/admin/content/jobs': 'pages.edit'
+			'/admin/content/jobs': 'pages.edit',
+			'/admin/content/note': 'news.edit',
+			'/admin/content/invites': 'pages.edit'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});

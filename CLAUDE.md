@@ -273,6 +273,8 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Never cross: first names only; new people only from the directory and not hidden; pictures only `isPublicReady`; posts show no maker; counts only, no ranking; nothing red, no zero tile. A live run shows modules 1, 2 and 9 only.
 - `home_marks` (migration 0121) moves forward only, by POST `/my/home/mark` from the page, never a GET; the person is `personKey(locals)`.
 
+- Note and invitations (step 4c, migration 0123): the coordinators' note is `documents` kind `note` (`news.edit`, read once per version, `home_marks` `note`); invitations (`src/lib/home/invite.ts`) only where short, never a job the person does, youth, worship (not a key), a live run, a newcomer's first two weeks, tours off, or 12 weeks after "Not now"; "I'm interested" is the `interests` table (one live row, withdrawn not deleted, no email, "Needs you" row for `rota.read`). README "Home base".
+
 ## Tours and tips (built 2026-11-29)
 
 README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to add a tour).

@@ -3,12 +3,20 @@
 // a form field. Reading never throws (home must draw without it); writing moves a mark forward
 // (`visit`) or replaces it for the same key (later steps), never backwards.
 
-/** The keys this table holds. 4a uses `visit`; 4b to 4c add `resume`, `note` and `invite:<key>`. */
-export const HOME_MARK_KEYS = ['visit'] as const;
-export type HomeMarkKey = (typeof HOME_MARK_KEYS)[number];
+import { isInviteKey, type InviteKey } from '#lib/invites.js';
+
+/**
+ * The keys this table holds: `visit` (4a), `note` (the version of the coordinators' note the
+ * person has read, 4c) and `invite:<key>` ("Not now" on an invitation, 4c). Step 4b adds `resume`.
+ */
+export const HOME_MARK_KEYS = ['visit', 'note'] as const;
+export type HomeMarkKey = (typeof HOME_MARK_KEYS)[number] | `invite:${InviteKey}`;
 
 export const isHomeMarkKey = (v: unknown): v is HomeMarkKey =>
-	HOME_MARK_KEYS.includes(v as HomeMarkKey);
+	HOME_MARK_KEYS.includes(v as (typeof HOME_MARK_KEYS)[number]) ||
+	(typeof v === 'string' && v.startsWith('invite:') && isInviteKey(v.slice(7)));
+
+export const inviteMarkKey = (key: InviteKey): HomeMarkKey => `invite:${key}`;
 
 export interface HomeMark {
 	value: string;

@@ -510,7 +510,7 @@ Each session works on its own files. S is under half a day, M about a day, L two
      mark call in the lesson, check, exam, drill and trainer pages, module 3 and its tests.
      Files: `src/lib/home/resume.ts`, `src/routes/(team)/my/learn/mark/*`, one `onMount` line
      in each Academy page.
-   - 4c **Note and invitations (M).** `documents` kinds `note` and `invite` in the content
+   - 4c **Note and invitations (M). Built 2026-12-02.** `documents` kinds `note` and `invite` in the content
      registry with editors and code defaults, the `interests` migration and
      `src/lib/server/interests.ts`, the "Needs you" row in `admin-queue.ts`, modules 4 and 8.
      Files: `src/lib/home/note.ts`, `src/lib/home/invite.ts`, `content-registry.ts`,

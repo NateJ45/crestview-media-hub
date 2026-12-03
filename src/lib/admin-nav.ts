@@ -260,6 +260,22 @@ export const adminPages: AdminPage[] = [
 		lede: 'What each job says on the public site: what it is, when, what you need and the button.'
 	},
 	{
+		href: '/admin/content/note',
+		cap: 'news.edit',
+		icon: 'list',
+		label: 'Coordinators note',
+		title: 'A note from the coordinators',
+		lede: "One short note that shows on everyone's home. It opens once for each person, then folds to one line."
+	},
+	{
+		href: '/admin/content/invites',
+		cap: 'pages.edit',
+		icon: 'list',
+		label: 'Invitations',
+		title: 'Invitations',
+		lede: 'The "Try something new" cards on home: which job or team is looking for people, and what Social says.'
+	},
+	{
 		href: '/admin/search',
 		cap: 'search.manage',
 		icon: 'chart',
@@ -468,7 +484,9 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/social',
 			'/admin/content/social/clips',
 			'/admin/content/order',
-			'/admin/content/jobs'
+			'/admin/content/jobs',
+			'/admin/content/note',
+			'/admin/content/invites'
 		]
 	},
 	{

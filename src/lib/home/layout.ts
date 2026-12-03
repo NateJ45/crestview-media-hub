@@ -67,6 +67,14 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 			case 'team-week':
 				cells.push({ key: 'team-week', want: 7, tablet: 6 });
 				break;
+			case 'note':
+				// A banner or a one-line fold: across the page, never a half card.
+				cells.push({ key: 'note', want: 12, tablet: 12 });
+				break;
+			case 'invite':
+				// One or two invitations side by side inside one cell.
+				cells.push({ key: 'invite', want: 12, tablet: 12 });
+				break;
 			case 'together':
 				cells.push({ key: 'together', want: 12, tablet: 12 });
 				break;
@@ -78,7 +86,7 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 				cells.push({ key: 'set-up', want: 12, tablet: 12 });
 				break;
 			default:
-				break; // greeting is the header; later modules add a case here
+				break; // greeting is the header; resume (4b) adds a case here
 		}
 	}
 	const d = fit(cells, (c) => c.want);
