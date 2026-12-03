@@ -264,3 +264,42 @@ describe('pictures, bars and shortcuts (2026-12-03)', () => {
 		for (const p of all()) expect(new TextEncoder().encode(p.html).length).toBeLessThan(90_000);
 	});
 });
+
+describe('tap targets (2026-12-03)', () => {
+	it('makes every button a block link, so the whole surface opens it', () => {
+		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
+		const anchors = p.html.match(/<a href="[^"]*" style="display:block;padding[^"]*"/g) ?? [];
+		expect(anchors.length).toBe(2);
+		expect(p.html).not.toContain('display:inline-block');
+	});
+	it("shows I can't make it as an outlined button, not a small link", () => {
+		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
+		expect(p.html).toMatch(
+			/border:2px solid #274755[^>]*><a href="https:\/\/hub\.example\.test\/go\/cant\/abc"/
+		);
+	});
+	it('puts job details one to a line', () => {
+		const p = buildFriday({
+			name: 'Sam',
+			row,
+			jobs: [job],
+			links,
+			origin: 'https://hub.example.test'
+		})!;
+		expect(p.html).toContain('>Traditional, 9:30 am</div>');
+		expect(p.html).toContain('>Arrive by 8:45 am</div>');
+		expect(p.html).toContain('>Main Sanctuary</div>');
+	});
+	it('makes each Jump to shortcut one tappable card', () => {
+		const p = buildFriday({
+			name: 'Sam',
+			row,
+			jobs: [job],
+			links,
+			origin: 'https://hub.example.test'
+		})!;
+		expect(p.html).toMatch(
+			/<a href="https:\/\/hub\.example\.test\/my\/help" style="display:block;text-decoration:none;/
+		);
+	});
+});
