@@ -2013,7 +2013,8 @@ stay status). Job badges use the job's own colour token. No hard-coded hues in c
 
 **Rewards** (`src/lib/rewards.ts`): cosmetic and in-app only. The avatar ring (`AvatarRing`: ten
 segments, one lit per level; or a plain or double ring; or none) in the rail menu and on the
-Progress page; a console accent from the existing palette (seven, unlocked from level 1 to 7); the
+Progress page, around the person's chosen face (picture, emblem or coloured initial, via
+`face-for.ts` like `Avatar`), else their initial; a console accent from the existing palette (seven, unlocked from level 1 to 7); the
 level title under the name. The choice is stored per person in `xp_seen` and a locked or unknown
 one folds back to the default. No money, prizes or anything a coordinator hands out.
 
