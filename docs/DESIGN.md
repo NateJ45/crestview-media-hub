@@ -288,9 +288,16 @@ page, never a second menu.
   - **Three areas** (2026-11-28): the team and worship sidebars are grouped **Schedule**,
     **Academy**, **Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`,
     `src/lib/team.ts`). An item's `also` lists the pages it stands for, so one item is always
-    lit. The Academy is one sidebar item; its views are tabs (see "Academy").
+    lit. The Academy is a whole area (2026-12-02): from 1024px, while you are on an Academy
+    page, its other places (My jobs, Library, Progress: `academyTabs`) open as sub-rows under the
+    Academy item in `Sidebar.svelte`: indented on a hairline, 14px text, no icon tiles, lit by
+    `academyPlace`. `AcademyHeader` then hides its tab strip (the aside carries
+    `data-academy-rows`). Outside the Academy it is one row, so the list stays short. Phones keep
+    one Academy place in the bar and the tabs in the page. Other areas stay one row per
+    destination; views of one thing stay tabs.
   - **Team workspace** (`/my`, `/wiki`, `/welcome`): Schedule: My Sundays, This Sunday, For you.
-    Academy: Academy home (also lit on `/wiki`, `/my/training`, `/my/problem`). Team: Team
+    Academy: Academy home, with My jobs, Library, Progress under it on Academy pages (the home also lit on `/my/training`
+    and `/my/problem`; a guide on `/wiki` lights Library, a trainer lights My jobs). Team: Team
     directory, News, Shoots, Social, Gear. Pinned to the foot: Something's wrong?, My details,
     Settings (see "Sidebar foot"). The checklist has no item: it is reached from This Sunday (which
     stays lit), the next-Sunday ticket and the Academy. Church staff off the rota see only Guides
@@ -2395,7 +2402,7 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 
 - **Page anatomy.** `AcademyHeader` with the trainer's title, a one-sentence lede that ends "then check yourself", and the status chip "Being checked against the booth" (`CHECKING_CHIP`) in the header while the flag is false. Then `trainers/TrainerModes`, then the mode. A practice version of a real app says "Practice version, not the real app" once, in the top bar of its practice screen (slides and stream; the desk is a picture of the real desk and has no note).
 - **One mode switch.** `TrainerModes` is `ui/Tabs` (with `stay`: no scroll jump, history replaced): Explore, Try it, Check yourself, in that order, in `?mode=` (`try`, `check`; Explore has none), keeping the page's own parameters (the stream's `s`) and dropping a mode's own (`c`, `part`). Pages read the mode from the address (`modeFrom`), never from local state. Rotate in 3D is a button inside the desk's Explore, never a fourth tab. Check yourself is the desk's in-page drill; for slides and stream it is `trainers/TrainerCheck` (what the drill asks, one button to its Practice page).
-- **Navigation state.** `academyPlace` (`src/lib/team.ts`) is the one answer: Practice and the three trainers light the **Paths** tab, the breadcrumb reads Academy > Job paths (a trainer adds > Practice), the h1 is the page's own title, and the sidebar and phone bar light the one Academy item (as on every Academy view). `AcademyHeader` reads it; pages no longer pass `current`.
+- **Navigation state.** `academyPlace` (`src/lib/team.ts`) is the one answer: Practice and the three trainers light the **Paths** tab, the breadcrumb reads Academy > Job paths (a trainer adds > Practice), the h1 is the page's own title, the phone bar lights the one Academy item, and the wide sidebar lights the Academy row for the same tab (My jobs for a trainer). `AcademyHeader` reads it; pages no longer pass `current`.
 - **Academy home.** `trainerCardsFor` gives at most ONE lead `trainers/TrainerCard`, for a job the person is learning or trained on (the next path step's job wins), under the bento; every other trainer is a row in ONE compact "Practice screens" card (`trainers/PracticeScreens`) under "Something's wrong?". Someone on no relevant job gets no lead, only the compact card. Pictures: the desk render for the desk lead (read only then), otherwise `trainers/TrainerThumb`, our own small drawing of the practice screen (never a vendor screenshot).
 - **Job paths.** Sound, ProPresenter, Stream and Camera start with `trainers/TrainerPathLead` above the steps: the trainer's "start here" title, its line, the chip, and a row per mode (Camera's Try it opens the shots part).
 - **Guides and lessons.** `guideTrainer` and `lessonTrainer` pick at most one trainer for a guide or lesson of its area or job that mentions its screen; `trainers/TrainerAsideLink` is the one aside card. Page chrome only, never the guide text.
