@@ -731,6 +731,13 @@ html {
 	background: var(--chrome);
 	-webkit-text-size-adjust: 100%;
 }
+/* In-page jumps glide (a #link, a skip link, a field taking focus). Page changes jump: the root
+   layout sets data-navigating while SvelteKit resets the scroll (DESIGN.md "Motion"). */
+@media (prefers-reduced-motion: no-preference) {
+	html:not([data-navigating]) {
+		scroll-behavior: smooth;
+	}
+}
 
 body {
 	margin: 0;
@@ -789,7 +796,10 @@ summary,
 		transform var(--dur-1) var(--press),
 		background-color var(--dur-1) var(--press),
 		color var(--dur-1) var(--press),
-		box-shadow var(--dur-2) var(--press);
+		border-color var(--dur-1) var(--press),
+		box-shadow var(--dur-2) var(--press),
+		opacity var(--dur-1) var(--press),
+		outline-offset var(--dur-1) var(--press);
 	-webkit-tap-highlight-color: transparent;
 }
 .tap:active,
@@ -800,7 +810,53 @@ summary:active,
 	transform: scale(0.97);
 }
 a {
-	transition: color var(--dur-1) var(--press);
+	transition:
+		color var(--dur-1) var(--press),
+		background-color var(--dur-1) var(--press),
+		border-color var(--dur-1) var(--press),
+		text-decoration-color var(--dur-1) var(--press),
+		box-shadow var(--dur-2) var(--press),
+		outline-offset var(--dur-1) var(--press);
+}
+
+/* Every other state eases too (DESIGN.md "Motion", "Every state eases"): fields settle into
+   focus, the focus ring tightens in, rows and options tint. Zero specificity, so a component's
+   own transition always wins. Only colour, shadow and offset: nothing that moves layout. */
+:where(input, select, textarea, .input, .field-input) {
+	transition:
+		border-color var(--dur-1) var(--press),
+		background-color var(--dur-1) var(--press),
+		color var(--dur-1) var(--press),
+		box-shadow var(--dur-2) var(--press),
+		outline-offset var(--dur-1) var(--press);
+}
+:where(label, [role='option'], [role='menuitem'], [role='row'], tr) {
+	transition:
+		background-color var(--dur-1) var(--press),
+		color var(--dur-1) var(--press);
+}
+:where(svg) {
+	transition:
+		color var(--dur-1) var(--press),
+		transform var(--dur-2) var(--ease-out);
+}
+/* A chevron or caret turns, never flips, when what it belongs to opens. */
+:where([aria-expanded], details > summary) :where(.chev, .chevron, [data-chev]) {
+	transition: transform var(--dur-2) var(--ease-out);
+}
+/* Closed dialogs and popovers that have no motion of their own fade their backdrop. */
+@media (prefers-reduced-motion: no-preference) {
+	:where(dialog)::backdrop {
+		transition:
+			opacity var(--dur-swap) var(--ease-out),
+			display var(--dur-swap) allow-discrete,
+			overlay var(--dur-swap) allow-discrete;
+	}
+	@starting-style {
+		:where(dialog[open])::backdrop {
+			opacity: 0;
+		}
+	}
 }
 
 /* Scroll reveal (use:reveal from #lib/motion.ts): set only on elements below the fold. */
@@ -1053,6 +1109,13 @@ a {
 }
 
 /* A view tab on the same page (?tab=): the panel cross-fades, nothing slides. */
+/* A whole-page repaint (theme, text size: softSwap in #lib/motion.ts) cross-fades in place. */
+:root[data-nav='swap']::view-transition-old(root) {
+	animation: vt-fade-out var(--dur-swap) var(--ease-exit) both;
+}
+:root[data-nav='swap']::view-transition-new(root) {
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) both;
+}
 :root[data-nav='tab']::view-transition-old(root) {
 	animation: vt-fade-out var(--dur-page-out) var(--ease-exit) both;
 }

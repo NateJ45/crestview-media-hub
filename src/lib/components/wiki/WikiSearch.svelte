@@ -9,6 +9,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
+	import { softSwap } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
 	import { isTypingTarget, shortcutFor } from '#lib/shortcuts.js';
 	import { viewGroups, type ViewGroup, type ViewHit } from '#lib/search/view.js';
@@ -206,8 +207,8 @@
 		if (h?.run) {
 			e.preventDefault();
 			if (h.run === 'theme-dark' || h.run === 'theme-light')
-				setTheme(h.run === 'theme-dark' ? 'dark' : 'light');
-			else setTextSize(h.run === 'text-large' ? 'large' : 'standard');
+				softSwap(() => setTheme(h.run === 'theme-dark' ? 'dark' : 'light'));
+			else softSwap(() => setTextSize(h.run === 'text-large' ? 'large' : 'standard'));
 			toast.show({ message: `${h.title}: done.`, tone: 'ok' });
 		}
 		settle(h);
