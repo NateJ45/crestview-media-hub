@@ -175,6 +175,16 @@ export const JOB_ICONS = {
 	video: 'video'
 } as const;
 
+/** The short word for a job where the row is tight (the phone directory). */
+export const JOB_SHORT: Record<keyof typeof JOB_ICONS, string> = {
+	camera: 'Camera',
+	sound: 'Sound',
+	pro: 'PP',
+	stream: 'Stream',
+	photo: 'Photo',
+	video: 'Video'
+};
+
 export interface DirectoryJob {
 	job: keyof typeof JOB_ICONS;
 	label: string;
