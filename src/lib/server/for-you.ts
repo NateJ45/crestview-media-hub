@@ -149,7 +149,7 @@ const confirmNext: ForYouSource = {
 				priority: yes ? 'fyi' : 'answer',
 				read: yes,
 				action: yes ? undefined : { type: 'confirm', serviceId: id },
-				lines: ["A tap on I'll be there tells the coordinators. Nothing is emailed."]
+				lines: ["A tap on I'll be there tells the leaders. Nothing is emailed."]
 			}
 		];
 	}
@@ -241,7 +241,7 @@ const asksForMe: ForYouSource = {
 				detail: `${r.asked_by} asked you.`,
 				href: '/my',
 				action: { type: 'cover', requestId: r.id },
-				lines: ['Yes puts you on the rota. No hands it back to the coordinators.']
+				lines: ['Yes puts you on the rota. No hands it back to the leaders.']
 			});
 		}
 		return out;
@@ -271,7 +271,7 @@ const myOffers: ForYouSource = {
 						: `${jobWords(r.slot as SlotKey)} on ${day(r.service_id)} was filled another way`,
 				detail:
 					r.status === 'accepted'
-						? 'A coordinator took your offer. Thank you.'
+						? 'A leader took your offer. Thank you.'
 						: 'Thanks for offering. Nothing more to do.',
 				href: '/my'
 			}));
@@ -843,7 +843,7 @@ const swapAsked: ForYouSource = {
 				detail: `You would take ${jobName(s.slot)} on ${day(s.serviceId)}; ${s.person} takes your ${jobName(s.wantSlot || s.slot)} on ${day(s.wantServiceId)}.`,
 				href: '/my/swap',
 				action: { type: 'swap' as const, swapId: s.id },
-				lines: ['Nothing changes until a coordinator approves it.']
+				lines: ['Nothing changes until a leader approves it.']
 			}));
 	}
 };
@@ -868,15 +868,15 @@ const swapOpen: ForYouSource = {
 
 /** What happened to a swap you are part of, said calmly to both people. */
 const SWAP_NEWS: Record<string, string> = {
-	agreed: 'Agreed. Waiting for a coordinator',
-	approving: 'Agreed. Waiting for a coordinator',
+	agreed: 'Agreed. Waiting for a leader',
+	approving: 'Agreed. Waiting for a leader',
 	done: 'Swapped. The rota is updated',
 	declined: 'Not this time',
-	refused: 'A coordinator kept the rota as it was',
+	refused: 'A leader kept the rota as it was',
 	withdrawn: 'Taken back',
 	expired: 'The offer lapsed',
 	stale: 'Not swapped: the rota had changed',
-	half: 'Ask a coordinator: check this swap'
+	half: 'Ask a leader: check this swap'
 };
 
 const swapNews: ForYouSource = {

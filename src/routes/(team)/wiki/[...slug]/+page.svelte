@@ -84,8 +84,8 @@
 	{:else}
 		<div class="stuck" role="status">
 			<p class="help-p">
-				{#if p.ask}Ask {p.ask}: they will know what to do.{:else}Ask a coordinator: they will know
-					what to do.{/if}
+				{#if p.ask}Ask {p.ask}: they will know what to do.{:else}Ask a leader: they will know what
+					to do.{/if}
 				Meanwhile, try the fixes for what you can see or hear.
 			</p>
 			<div class="help-acts">
@@ -166,7 +166,7 @@
 				<Icon name="info" size={22} />
 				<span>
 					<strong>This guide is archived.</strong> The team cannot see it. You can bring it back from
-					the Guides page in the coordinator area.
+					the Guides page in the leaders area.
 				</span>
 			</p>
 		{/if}

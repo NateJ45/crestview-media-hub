@@ -10,7 +10,7 @@
 	const canSwap = $derived(!!data.card && (data.card.jobs.length > 0 || !!form));
 	const steps = [
 		'Your job that day is marked as needed, and you are marked away.',
-		'The coordinators get an email, and the hub shows them who could cover and who said yes.',
+		'The leaders get an email, and the hub shows them who could cover and who said yes.',
 		'When someone takes it, the rota and this app show the change.'
 	];
 </script>
@@ -24,7 +24,7 @@
 	<div class="split-wrap">
 		<div class="split form-aside">
 			<div>
-				<Card pad="lg" label={canSwap ? 'Tell the coordinators' : undefined}>
+				<Card pad="lg" label={canSwap ? 'Tell the leaders' : undefined}>
 					{#if data.card && canSwap}
 						<CantMakeItForm
 							card={data.card}
@@ -35,7 +35,7 @@
 					{:else}
 						<EmptyState title="No Sunday to miss" icon="calendar">
 							{data.card
-								? "You're not on a job that day any more, so there is nothing to tell the coordinators."
+								? "You're not on a job that day any more, so there is nothing to tell the leaders."
 								: 'You have no job coming up, or that Sunday has already happened.'}
 							{#snippet action()}
 								<Button variant="secondary" href="/my">Back to My Sundays</Button>

@@ -21,7 +21,7 @@
 		/** Whose frame this is, for the headings. */
 		name: string;
 		preview: Preview;
-		/** Their teams, as words ("Creative lead, from the schedule"), when the page has them. */
+		/** Their teams, as words ("Creative leader, from the schedule"), when the page has them. */
 		teams?: { team: keyof typeof TEAM_LABELS; level: keyof typeof LEVEL_LABELS; from: string[] }[];
 	} = $props();
 
@@ -32,7 +32,7 @@
 	// Focus changes nothing for some people (no team, or Show everything): say so, no switch.
 	const differs = $derived(JSON.stringify(preview.views) !== JSON.stringify(preview.focus));
 	const PERSONA_WORDS: Record<string, string> = {
-		coordinator: 'a coordinator home',
+		coordinator: 'a leader home',
 		avCreative: 'an AV and Creative home',
 		av: 'an AV home',
 		creative: 'a Creative home with Sundays',

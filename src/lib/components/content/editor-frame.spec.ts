@@ -58,7 +58,7 @@ describe('the editor frame', () => {
 			props: {
 				state: { label: 'Draft', tone: 'info' as const },
 				by: 'Sam',
-				visibility: 'Only coordinators.',
+				visibility: 'Only leaders.',
 				children: text('x')
 			}
 		});

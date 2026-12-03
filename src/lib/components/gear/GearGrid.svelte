@@ -157,7 +157,7 @@
 		<EmptyState title={items.length ? 'Nothing matches' : 'No gear listed yet'} icon="list">
 			{items.length
 				? 'Try another name, job or room.'
-				: 'A coordinator adds the equipment under Setup, then it shows here.'}
+				: 'A leader adds the equipment under Setup, then it shows here.'}
 		</EmptyState>
 	</Card>
 {:else}

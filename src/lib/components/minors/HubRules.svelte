@@ -22,7 +22,7 @@
 			words cannot name them.
 		</li>
 		<li>No team-area photo of them where "team area" is not agreed.</li>
-		<li>Guardian details are shown to coordinators and admins only.</li>
+		<li>Guardian details are shown to leaders and admins only.</li>
 		<li>The marker ends the month after they turn 18. The record is kept, not deleted.</li>
 	</ul>
 	<h3>Only prompted, for a person to decide</h3>

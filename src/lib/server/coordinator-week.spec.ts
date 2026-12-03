@@ -12,7 +12,7 @@ beforeEach(() => {
 
 const week = () => coordinatorWeek(db, 'Sam', 'Sam');
 
-describe("coordinator's first week", () => {
+describe("leader's first week", () => {
 	it('starts with nothing done', async () => {
 		expect(await week()).toEqual({ done: [] });
 	});

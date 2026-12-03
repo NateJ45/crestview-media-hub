@@ -34,7 +34,7 @@ function refusal(reason: string, message: string | undefined): string {
 		case 'forbidden':
 			return message?.includes('fixture')
 				? 'No rota Sheet is connected here, so nothing can run.'
-				: 'The rota Sheet says you cannot do this. Only coordinators named in Setup can.';
+				: 'The rota Sheet says you cannot do this. Only leaders named in Setup can.';
 		case 'not_found':
 			return 'The Sheet has no Draft Rota tab yet. Make a new draft first.';
 		case 'unknown_action':

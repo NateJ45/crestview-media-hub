@@ -12,7 +12,7 @@
 	const ask = $derived(
 		view.coordinators.length
 			? new Intl.ListFormat('en-US', { type: 'disjunction' }).format(view.coordinators)
-			: 'a coordinator'
+			: 'a leader'
 	);
 </script>
 

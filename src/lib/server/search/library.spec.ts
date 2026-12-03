@@ -27,13 +27,13 @@ describe('the library adapter', () => {
 		expect(rows(db)).toEqual([]);
 	});
 
-	it('gives each page its own unit, keeps coordinator documents apart, and follows changes', async () => {
+	it('gives each page its own unit, keeps leader documents apart, and follows changes', async () => {
 		const db = memoryD1();
 		db.raw.exec('DROP TABLE IF EXISTS library_items');
 		db.raw.exec(TABLE);
 		db.raw.exec(`INSERT INTO library_items (id, title, kind, body, updated_at, visibility) VALUES
 			('doc1', 'Desk manual', 'manual', 'Intro words.' || char(12) || 'Phantom power button.', '1', 'team'),
-			('doc2', 'Install quote notes', 'paperwork', 'Cabinet wiring.', '1', 'coordinators')`);
+			('doc2', 'Install quote notes', 'paperwork', 'Cabinet wiring.', '1', 'leaders')`);
 		const run = () => refreshIndex(db, { today: AS.volunteer.today, indexers: only });
 		await run();
 		expect(rows(db)).toEqual([

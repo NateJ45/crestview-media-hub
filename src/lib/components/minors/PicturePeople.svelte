@@ -119,7 +119,7 @@
 	</form>
 	<p class="hint">
 		Add anyone on the team you can recognise. If they are under 18, public pages wait for their
-		website consent. Coordinators and admins only.
+		website consent. Leaders and admins only.
 	</p>
 </Card>
 

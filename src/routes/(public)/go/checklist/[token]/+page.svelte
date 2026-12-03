@@ -71,8 +71,7 @@
 		{:else}
 			<Card pad="lg" label="No checklist">
 				<p class="meta">
-					The coordinators haven't added steps for this job yet. Ask them if you're not sure what to
-					do.
+					The leaders haven't added steps for this job yet. Ask them if you're not sure what to do.
 				</p>
 			</Card>
 		{/each}

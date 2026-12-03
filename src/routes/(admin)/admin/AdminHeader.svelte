@@ -42,8 +42,7 @@
 
 <svelte:head>
 	<title
-		>{current.href === '/admin' ? current.title : `${current.title} · Coordinators`} · Crestview Media
-		Team</title
+		>{current.href === '/admin' ? current.title : `${current.title} · Leaders`} · Crestview Media Team</title
 	>
 </svelte:head>
 

@@ -19,10 +19,12 @@ npm run ui:space -- --url http://127.0.0.1:5393   # public spacing, after public
 
 Sidecar: `npm run check:realtime` and `npm run types:check:realtime`.
 
-Deploy: `npm run deploy:realtime` (when `workers/realtime` changed), then
-`npm run build` from the current `main`, then `npx wrangler deploy`, then open the live URL and
-check it yourself. `wrangler deploy` does not build: it ships whatever `.svelte-kit` holds, so a
-build made before merging `main` would roll back other people's work.
+Deploy: merging to `main` deploys (`.github/workflows/deploy.yml`: pending D1 migrations, the
+sidecar when `workers/realtime` changed, build, `wrangler deploy`, smoke check). Do not deploy by
+hand; watch the run (`gh run watch`) and open the live URL yourself. Fallback only when Actions
+is down (README "Deploy"): `npm run db:migrate`, `npm run deploy:realtime` if needed, then
+`npm run build` from the current `main` and `npx wrangler deploy` (it ships whatever
+`.svelte-kit` holds, so a stale build rolls back other people's work).
 
 ## Hard rules
 
@@ -40,6 +42,7 @@ build made before merging `main` would roll back other people's work.
 - **One overlay at a time** (2026-11-30, `src/lib/overlay-rules.ts`): a toast, a tour step, a tour invitation and a moment (level, badge, thanks) are never on screen together; new overlays claim a place in `overlays` (`overlays.svelte.ts`) instead of checking the others, and a moment draws only inside `MomentDock`. Card headers keep title, figure and action on one line. DESIGN.md "One overlay at a time".
 - **Page aside** (2026-11-29): reading pages put page-only info and actions in `ui/PageAside` (never navigation, never an action twice: header copies take `pa-folded-only`); dashboards use the width and get no aside. Charts show a number and a word beside colour, have a text version and keyboard focus, and a volunteer sees only their own numbers. DESIGN.md "Page aside and interactive charts".
 - **Content is editable in the hub** (2026-12-01, `docs/CONTENT-PLAN.md`): words, lists, links, files and flags live in `documents`, structure in code. A new editable thing gets a line in `src/lib/content-registry.ts` (All content, `EditThis`), keeps a code default, and lists use `ListEditor`; DESIGN.md "How to add a new editable thing". Training links (Learn guides, Creative lessons, Brush up, Churchfront picks) are `links` documents (`training.edit`, `src/lib/training-links.ts`, readers use `linksOf(page.data)`; the code lists in `content/learn.ts`, `brush-up.ts` and `churchfront.ts` are only defaults, so never read them directly in a screen). Form links and "Being checked" marks are Hub settings (`page.data.settings`), coordinator names come from Setup C10 (`page.data.coordinators`, `{coordinators}` token): never a constant or a name in copy.
+- **Say "leader", never "coordinator", in anything people see** (Nathan, 2026-12-03): the `/admin` workspace is "Leaders", a Setup C10 person's badge is "AV leader", and copy says "a leader" / "the leaders". Code names stay (`coordinator` role, capabilities, `{coordinators}` token, URLs, CSS), so this rule is about words, not identifiers. Docs below still say coordinator for that role.
 - **Job wording** (2026-12-01): job words (what it is, time, when, need, button, why, learn) are `documents` kind `job` (slug = job key, `/admin/content/jobs`, `pages.edit`) and win over the same job's text in page blocks (`withJobWording` in `loadPage`); key, name, colour, icon, team and photo stay in code; `content/jobs.ts` text is the default.
 - **No placeholders live**: a slot with no approved photo gets `PhotoPlaceholder`'s drawn panel (job colour, icon, no text). Never "photo to come" wording.
 - **Sign-up form** (`/try`, `TryForm`): stores an enquiry in D1 (`enquiries`), limited per sender and per day, with a trap field; coordinators read it on `/admin` and move it across the `/admin/enquiries` board (`stage`: new, contacted, tried, joined, closed; any to any, `moveEnquiry`, `enquiries.read`, audited; a move emails nobody, nothing is deleted). Then, in the background (`waitUntil`, `src/lib/server/enquiry-notify.ts`), the Sheet's script emails the three coordinators (contract action `notifyEnquiry`); the row records `sent` or `failed` (a `failed` row is retried from the pull, never a `sent` one) and `/admin` says "Coordinators emailed" or "Email not sent". The visitor never waits on it, and only a newly stored row can cause an email. Never put real enquiries in fixtures or tests. To test the email live, set the Script property `SITE_ENQUIRY_TEST` = `yes` first (it then goes to Nathan only) and delete it after: never send Josh or Leslie a test (and never email Jess about the rota at all: she is Media head, not a coordinator, since 2026-12-01).
@@ -146,7 +149,7 @@ build made before merging `main` would roll back other people's work.
 
 - Team news is `documents` kind `announcement` (`src/lib/announcements.ts`, `src/lib/server/announcements.ts`). Who sees an item is `readerFor` + `fitsReader`, never a role-name check; `news_seen` only moves forward. Nothing is emailed or pushed by it.
 - Email words are `documents` kind `email` (`src/lib/email-templates.ts`): only subject, opening and closing are editable; the live parts stay fixed in `email-previews.ts`. `POST /api/emails` (contract 1.6) builds emails for the script and never sends; `email_sends` holds counts only, never who. The script side (`slim_rendered_`) is committed, not pushed: SWITCH.md.
-- Shoot board: D1 only (`shoots`, `shoot_claims`; `src/lib/shoots.ts`, `src/lib/server/shoots.ts`), nothing to the Sheet, no email. `shoots.manage` (coordinators, admins, Creative lead) posts, edits and archives; `shoots.read` (Creative members and leads, coordinators, admins; not an AV-only volunteer, step 7 of `docs/TEAMS-PLAN.md`) reads the board; claiming, giving back and marking uploaded also need `team.enter`. README "Shoot board". The claimant is always `locals.rota`, never a form field. A claim is one guarded INSERT (open, not past, fewer live claims than `needs`); keep it and the one-live-claim index. Unclaim archives the row; nothing is deleted. Volunteers see first names only. Never put real shoots, names or albums in fixtures or tests.
+- Shoot board: D1 only (`shoots`, `shoot_claims`; `src/lib/shoots.ts`, `src/lib/server/shoots.ts`), nothing to the Sheet, no email. `shoots.manage` (coordinators, admins, Creative leader) posts, edits and archives; `shoots.read` (Creative members and leads, coordinators, admins; not an AV-only volunteer, step 7 of `docs/TEAMS-PLAN.md`) reads the board; claiming, giving back and marking uploaded also need `team.enter`. README "Shoot board". The claimant is always `locals.rota`, never a form field. A claim is one guarded INSERT (open, not past, fewer live claims than `needs`); keep it and the one-live-claim index. Unclaim archives the row; nothing is deleted. Volunteers see first names only. Never put real shoots, names or albums in fixtures or tests.
 
 ## Events rota (built 2026-12-03)
 
@@ -285,7 +288,7 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Photo and Video are live on the Sheet since 2026-11-23 (columns added, script pushed with the pull-back check, web app Version 5, `setupCreativeColumns` run; the same push carried the 1.6 slim-email previews, which only change what the preview functions show). Creative people still need Roster rows (On rota) to appear in the Schedule dropdowns.
 - A failed enquiry email is tried again from the pull (`retryEnquiryEmails`: 'failed' rows only, up to 3 retries, 15 minutes apart, within 2 days, claimed per try); after that the row keeps "Email not sent" on `/admin` for a coordinator.
 - The public "This Sunday" card reads the next Sunday from D1 (`src/lib/server/public-sunday.ts`, root `+layout.server.ts`; times from Setup and the swap date). `thisSunday` in `hub.ts` is only the fallback when the mirror is empty.
-- Phones reach `/admin` from My Sundays, "Open the coordinator area", or from More ("Switch to Coordinators"); the team tab bar has no Admin tab.
+- Phones reach `/admin` from My Sundays, "Open the leaders area", or from More ("Switch to Leaders"); the team tab bar has no Admin tab.
 - Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.
 - Offline checklist ticks are tested in Playwright only (the Chrome extension cannot go offline).
 

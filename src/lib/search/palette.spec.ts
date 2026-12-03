@@ -126,7 +126,7 @@ describe('startGroups', () => {
 });
 
 describe('recent pages', () => {
-	it('keeps team and coordinator pages, newest first, no repeats', () => {
+	it('keeps team and leader pages, newest first, no repeats', () => {
 		let list = pushRecent([], { href: '/my', title: 'My Sundays' });
 		list = pushRecent(list, { href: '/wiki/sound', title: 'Sound' });
 		list = pushRecent(list, { href: '/my', title: 'My Sundays' });

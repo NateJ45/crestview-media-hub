@@ -213,7 +213,7 @@
 				{#if !t.date}
 					<Card pad="lg" label="No services">
 						<EmptyState title="Nothing on the rota yet" icon="calendar">
-							When the coordinators add the next Sundays, the team shows here.
+							When the leaders add the next Sundays, the team shows here.
 							{#snippet action()}
 								<Button variant="secondary" href="/my">Back to My Sundays</Button>
 							{/snippet}
@@ -433,7 +433,7 @@
 						</section>
 					{/if}
 
-					<p class="foot">Can't come? The coordinators sort it out.</p>
+					<p class="foot">Can't come? The leaders sort it out.</p>
 					<div class="fade" aria-hidden="true"></div>
 				</div>
 			{/if}

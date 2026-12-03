@@ -129,7 +129,7 @@ describe('keeping in step', () => {
 });
 
 describe('volunteers', () => {
-	it('never get the Roster pages, faults, other people’s Sundays or coordinator screens', async () => {
+	it('never get the Roster pages, faults, other people’s Sundays or leader screens', async () => {
 		expect(await refs('volunteer', 'flickers')).toEqual([]);
 		expect(await refs('coordinator', 'flickers')).toEqual(['fault:f1']);
 		for (const q of ['SECRET-FAULT', 'enquiries', 'draft rota', 'Morgan', 'Casey', 'rota sound']) {
@@ -265,7 +265,7 @@ describe('direct answers', () => {
 		expect(await value('staff', 'my next sunday')).toBeNull();
 	});
 
-	it('shows any day to a coordinator, only the coming Sunday to others, first names only', async () => {
+	it('shows any day to a leader, only the coming Sunday to others, first names only', async () => {
 		const c = await value('coordinator', "who's on sound dec 6");
 		expect(c?.lines.map((l) => l.value)).toEqual(['Morgan', 'Lee']);
 		const v = await value('volunteer', "who's on sound dec 6");
@@ -278,7 +278,7 @@ describe('direct answers', () => {
 		expect(await value('nobody', "who's on sound dec 6")).toBeNull();
 	});
 
-	it('answers meetings, training and (coordinators only) open faults', async () => {
+	it('answers meetings, training and (leaders only) open faults', async () => {
 		expect((await value('volunteer', 'when is the next meeting'))?.title).toBe(
 			'December team meeting'
 		);
@@ -410,7 +410,7 @@ describe('events', () => {
 		}
 	});
 
-	it('coordinators find events of every team', async () => {
+	it('leaders find events of every team', async () => {
 		expect(await refs('coordinator', 'craft fair')).toContain('event:e1');
 		expect(await refs('coordinator', 'band night')).toContain('event:e2');
 	});

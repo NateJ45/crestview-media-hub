@@ -50,7 +50,7 @@
 						</div>
 					{/if}
 				{:else}
-					<p>No day picked yet. A coordinator will agree one with you.</p>
+					<p>No day picked yet. A leader will agree one with you.</p>
 				{/if}
 				{#if data.coordinators.length}
 					<p>

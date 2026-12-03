@@ -32,7 +32,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 	const page =
 		(await getPageBySlug(env.DB, lesson.guide)) ??
 		(await getPageBySlug(env.DB, lessonSlug(course.slug, lesson.id)));
-	if (!page) error(404, 'The text for this lesson is missing. Tell a coordinator.');
+	if (!page) error(404, 'The text for this lesson is missing. Tell a leader.');
 	const reading = await readingOf(env.DB, rota, page.id).catch(() => null);
 	const marks = (await lessonMarks(env.DB, rota)).filter((m) => m.course === course.slug);
 	const done = new Set(marks.map((m) => m.lessonId));

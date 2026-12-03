@@ -215,7 +215,7 @@ export async function tickSelf(
 	if (step.kind === 'course')
 		return { ok: false, status: 400, message: 'This step ticks itself when you pass the course.' };
 	if (!selfTicked(step.kind)) {
-		return { ok: false, status: 403, message: 'A coordinator signs off the Sunday steps.' };
+		return { ok: false, status: 403, message: 'A leader signs off the Sunday steps.' };
 	}
 	const have = await current(db, person, job, stepId);
 	const at = now.toISOString();

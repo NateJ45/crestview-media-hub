@@ -63,7 +63,7 @@
 
 <Sheet bind:open={feedback.open} title="Feedback">
 	<form class="fb" onsubmit={send} novalidate>
-		<p class="intro">About the hub. The coordinators read it here; no email is sent.</p>
+		<p class="intro">About the hub. The leaders read it here; no email is sent.</p>
 		<fieldset>
 			<legend>What kind?</legend>
 			<div class="kinds">

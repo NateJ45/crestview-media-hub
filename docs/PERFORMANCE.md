@@ -24,7 +24,7 @@ Open DevTools, Network, pick the document or its `__data.json`, Timing tab. Or f
 
 Counts and times only: no SQL, values, person or query string is ever in the header or the log.
 
-## Logs
+## Logs and traces
 
 Workers Logs is on (`observability` in `wrangler.jsonc`). The hook logs two kinds of line:
 
@@ -32,6 +32,18 @@ Workers Logs is on (`observability` in `wrangler.jsonc`). The hook logs two kind
 - `{"error": "<route id>", "status", "message"}` for a crash or a 500 and up.
 
 Read them in the Cloudflare dashboard: Workers, `crestview-media-hub`, Logs.
+
+Automatic traces are on for both Workers (`observability.traces`, since 2026-12-03): every
+request gets a trace with a span per D1 query, R2 call, service binding and `fetch`, in the
+dashboard under Workers, the Worker, Traces. Use it to see which calls in a slow request ran one
+after another. Sampling is 100% (`head_sampling_rate: 1`). Traces and logs share the paid
+plan's included observability allowance (50 GB ingested a billing cycle, then $0.25 a GB);
+the two hub Workers made about 34,000 requests a week in December 2026, a few GB a month at
+most. If traffic grows a lot, lower `head_sampling_rate` before it nears the allowance.
+
+Source maps go up with every deploy (`upload_source_maps: true` in both `wrangler.jsonc`
+files). The Worker's map chains through the SvelteKit server build, so a stack line in Logs or
+a trace names the real file (`src/lib/...`, `src/routes/...`), not `_worker.js`.
 
 ## The per-request read cache
 
@@ -143,9 +155,16 @@ locally.
 `SELECT 1`, no data, never cached) and 503 when it cannot. `.github/workflows/health.yml`
 calls `/` and `/api/health` every 15 minutes on Sunday morning (12:00 to 18:59 UTC, which covers
 both services in summer and winter time) and every 3 hours otherwise, three tries each, and fails
-when either does not answer 200. GitHub emails the repo owner about a failed run. It reads the
+when either does not answer 200. A failed run opens an issue labelled `health` with the failing
+URL and status (or comments on the open one), and GitHub emails the repo owner; the next passing
+run closes the issue. Test the issue path with the "Pretend /api/health failed" box on a manual run. It reads the
 address from `PUBLIC_ORIGIN` in `wrangler.jsonc`, so the domain move needs no change here. Run
 it by hand from the Actions tab (`workflow_dispatch`). It is not a required check.
+
+Cloudflare also watches from the inside: an Observability monitor, "Crestview Media hub: Worker 5xx
+errors" (Workers Invocations, `scriptName` = `crestview-media-hub`, `httpResponseStatus` >= 500,
+5 or more averaged over 5 minutes, repeats at most hourly), emails the maintainer. Set up
+2026-12-03 in the dashboard (Observability, Monitors); it is not in the repo.
 
 ## Budgets
 

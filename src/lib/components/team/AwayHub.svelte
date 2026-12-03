@@ -184,7 +184,7 @@
 				{/each}
 			</ChoiceGroup>
 			<div class="save-row">
-				<p class="fine">Coordinators put you on these weeks only when nobody else can.</p>
+				<p class="fine">Leaders put you on these weeks only when nobody else can.</p>
 				<Button type="submit" icon="check" busy={busyWeeks}>Save weeks</Button>
 			</div>
 		</form>

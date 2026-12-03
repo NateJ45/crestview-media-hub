@@ -28,8 +28,8 @@ export async function flagOutOfDate(
 	return {
 		ok: true,
 		message: added
-			? "Thanks. It is on the coordinators' list."
-			: "You already flagged this one. It is on the coordinators' list."
+			? "Thanks. It is on the leaders' list."
+			: "You already flagged this one. It is on the leaders' list."
 	};
 }
 

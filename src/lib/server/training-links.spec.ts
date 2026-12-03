@@ -54,7 +54,7 @@ beforeEach(() => {
 });
 
 describe('training links editor', () => {
-	it('is closed to a volunteer, open to a coordinator and an editor', async () => {
+	it('is closed to a volunteer, open to a leader and an editor', async () => {
 		for (const roles of [['volunteer'], ['guest', 'worshipLead']] as AnyRole[][]) {
 			await expect(load(roles)).rejects.toSatisfy((e) => isHttpError(e) && e.status === 403);
 			await expect(index.load({ locals: locals(roles), url } as never)).rejects.toSatisfy(

@@ -196,7 +196,7 @@
 						options={audienceOptions}
 						hint="{reach === 1
 							? '1 person'
-							: `${reach} people`} will see this. Coordinators and editors always see everything."
+							: `${reach} people`} will see this. Leaders and editors always see everything."
 						error={f?.field === 'audience' ? f.message : null}
 					/>
 					<div>

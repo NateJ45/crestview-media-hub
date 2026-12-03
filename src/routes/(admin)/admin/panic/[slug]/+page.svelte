@@ -9,7 +9,7 @@
 	const heading = $derived(data.slug === 'new' ? 'New help card' : data.card.title);
 </script>
 
-<svelte:head><title>{heading} · Coordinators · Crestview Media Team</title></svelte:head>
+<svelte:head><title>{heading} · Leaders · Crestview Media Team</title></svelte:head>
 
 <PageHeader title={heading} back={{ href: '/admin/panic', label: 'Help cards' }} />
 

@@ -87,7 +87,7 @@
 			</p>
 			<p class="small">
 				{marked.passed
-					? 'Course finished. It is on your milestones now, and the coordinators can see it.'
+					? 'Course finished. It is on your milestones now, and the leaders can see it.'
 					: 'Read the answers below, have another look at the lessons if you like, and go again. A new try may ask different questions.'}
 			</p>
 			<div class="row">

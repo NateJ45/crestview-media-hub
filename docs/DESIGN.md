@@ -308,7 +308,7 @@ page, never a second menu.
   the sync state are not here: they are in the top rail (see "Top rail"). The page is an inset
   panel with the rail across its top.
   - **Workspace switcher** (one row since 2026-12-01): the workspaces someone can enter are "My
-    Sundays" (`team.enter`), "Worship" (`worship.enter`) and "Coordinators" (`admin.enter`;
+    Sundays" (`team.enter`), "Worship" (`worship.enter`) and "Leaders" (`admin.enter`;
     "Editing" for the worship leader, who has no rota pages). Shown at two or more, as ONE row
     under the brand: the current workspace's icon tile, its name and a chevron. Pressing it opens
     a small navy menu of links over the nav (the current one has a fill, a tick and "Current" for

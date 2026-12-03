@@ -171,7 +171,7 @@ export const teamTours: Tour[] = [
 			},
 			{
 				title: 'Take over',
-				body: 'If the caller has to step away, another coordinator can take over.'
+				body: 'If the caller has to step away, another leader can take over.'
 			},
 			{
 				title: 'End',
@@ -249,7 +249,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'path-steps',
 				title: 'Tick as you go',
-				body: 'Do a step, then tick it. Some Sunday steps are signed off by a coordinator.',
+				body: 'Do a step, then tick it. Some Sunday steps are signed off by a leader.',
 				place: 'top'
 			},
 			{
@@ -599,7 +599,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'swap-mine',
 				title: 'Your swaps',
-				body: 'Nothing changes on the rota until a coordinator says yes.',
+				body: 'Nothing changes on the rota until a leader says yes.',
 				place: 'left'
 			}
 		]

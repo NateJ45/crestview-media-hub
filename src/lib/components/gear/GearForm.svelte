@@ -181,13 +181,13 @@
 		</div>
 
 		<Field
-			label="Coordinator notes"
+			label="Leader notes"
 			id="gear-notes"
 			name="notes"
 			type="textarea"
 			rows={3}
 			maxlength={GEAR_LIMITS.notes}
-			hint="Only coordinators see these."
+			hint="Only leaders see these."
 			error={problems.notes}
 			bind:value={notes}
 		/>

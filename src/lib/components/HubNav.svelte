@@ -141,7 +141,7 @@
 			? [
 					{
 						href: groups[0]?.href ?? '/admin',
-						label: can(roles, 'rota.read') ? 'Switch to Coordinators' : 'Switch to editing',
+						label: can(roles, 'rota.read') ? 'Switch to Leaders' : 'Switch to editing',
 						icon: 'jobs' as const
 					}
 				]
@@ -174,7 +174,7 @@
 	});
 </script>
 
-<nav aria-label={admin ? 'Coordinators' : worship ? 'Worship' : 'Team'} class="bar">
+<nav aria-label={admin ? 'Leaders' : worship ? 'Worship' : 'Team'} class="bar">
 	<div class="inner" data-tour={admin ? 'admin-run' : undefined}>
 		{#each bar as item (item.href)}
 			{@const e = look(item.href, item.icon)}

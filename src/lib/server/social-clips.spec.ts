@@ -407,7 +407,7 @@ describe('who may do what with clips', () => {
 		).toEqual({ ok: true });
 	});
 
-	it('gives the OK only to clips.approve (staff, coordinators, the Creative lead), not to a volunteer', async () => {
+	it('gives the OK only to clips.approve (staff, leaders, the Creative leader), not to a volunteer', async () => {
 		const c = await mark();
 		expect(
 			await status(() =>

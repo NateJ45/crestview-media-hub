@@ -124,6 +124,6 @@ export function score(row: RankRow, s: Signals, c: RankContext): Scored {
 	if (s.via === 'typo') add('spelling corrected', WEIGHTS.typo);
 	if (s.via === 'synonym') add('another word for it', WEIGHTS.synonym);
 	add('close in meaning', (s.meaning ?? 0) * WEIGHTS.meaning);
-	if (s.pinned) add('pinned by a coordinator', WEIGHTS.pinned);
+	if (s.pinned) add('pinned by a leader', WEIGHTS.pinned);
 	return { score: why.reduce((n, w) => n + w.points, 0), why };
 }

@@ -3,8 +3,14 @@
 	"name": "crestview-media-hub",
 	"compatibility_date": "2026-11-21",
 	"compatibility_flags": ["nodejs_als"],
-	// Workers Logs: the slow-request and error lines from hooks.server.ts (docs/PERFORMANCE.md).
-	"observability": { "enabled": true },
+	// Workers Logs: the slow-request and error lines from hooks.server.ts; traces: every
+	// request's D1, R2 and fetch spans (docs/PERFORMANCE.md "Logs and traces").
+	"observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 1 } },
+	// Source maps go up with each deploy so Logs and traces stack lines name src/ files.
+	"upload_source_maps": true,
+	// Smart Placement: run the Worker near D1 when that is faster (measured 2026-12-03,
+	// docs/PERFORMANCE.md "Smart Placement").
+	"placement": { "mode": "smart" },
 	"main": ".svelte-kit/cloudflare/_worker.js",
 	"assets": {
 		"binding": "ASSETS",

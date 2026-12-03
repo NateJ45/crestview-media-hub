@@ -257,7 +257,7 @@
 	<EmptyState title="The Draft Rota tab is empty" icon="slides">
 		{data.canRun
 			? 'Make a new draft above. Nothing goes on the Schedule until you copy it in.'
-			: 'A coordinator makes the draft. Nothing goes on the Schedule until it is copied in.'}
+			: 'A leader makes the draft. Nothing goes on the Schedule until it is copied in.'}
 	</EmptyState>
 {:else}
 	<DataTable

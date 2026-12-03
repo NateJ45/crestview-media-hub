@@ -26,7 +26,7 @@
 			id: 'contacted',
 			label: 'Contacted',
 			sem: 'stage-contacted',
-			hint: 'A coordinator has replied'
+			hint: 'A leader has replied'
 		},
 		{
 			id: 'tried',

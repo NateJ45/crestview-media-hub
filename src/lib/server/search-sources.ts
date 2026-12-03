@@ -557,7 +557,7 @@ const screensSource: SearchSource = {
 				key: `screen:${p.href}`,
 				href: p.href,
 				title: p.label,
-				where: 'Coordinator area',
+				where: 'Leaders area',
 				text: p.lede,
 				keywords: [p.title]
 			});
@@ -590,7 +590,7 @@ const actionsSource: SearchSource = {
 					key: 'action:gaps',
 					href: '/admin',
 					title: 'Find cover for an open job',
-					where: 'Coordinator overview',
+					where: 'Leader overview',
 					text: 'Gaps in the next eight weeks and who could fill them.',
 					keywords: ['gap', 'cover', 'replacement', 'open']
 				}
@@ -621,7 +621,7 @@ const actionsSource: SearchSource = {
 			key: 'action:problem',
 			href: settings.problemFormUrl,
 			title: 'Report a problem with the gear',
-			where: 'Tells the coordinators',
+			where: 'Tells the leaders',
 			text: 'Something broke or did not work on Sunday.',
 			keywords: ['problem', 'broken', 'fault', 'report']
 		});
@@ -678,7 +678,7 @@ const myActionsSource: SearchSource = {
 				href: '/my/swap',
 				title: 'Swap a Sunday',
 				where: 'Trade with someone trained for the job',
-				text: 'Ask to swap one of your Sundays. A coordinator approves it.',
+				text: 'Ask to swap one of your Sundays. A leader approves it.',
 				keywords: ['swap', 'trade', 'switch', 'exchange', 'cover']
 			});
 		if (next) {

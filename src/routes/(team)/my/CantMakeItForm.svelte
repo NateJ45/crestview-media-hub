@@ -62,7 +62,7 @@
 					.filter((v, i, a) => a.indexOf(v) === i)
 					.join('; ')
 	);
-	const who = $derived(coordinators || 'The coordinators');
+	const who = $derived(coordinators || 'The leaders');
 	const has = $derived(coordinators.includes(' and ') ? 'have' : 'has');
 </script>
 
@@ -153,7 +153,7 @@
 
 			{#snippet actions()}
 				<Button type="submit" size="lg" {busy} disabled={!card.jobs.length}>
-					Tell the coordinators
+					Tell the leaders
 				</Button>
 				{#if onclose}
 					<Button variant="quiet" onclick={onclose}>I can make it after all</Button>

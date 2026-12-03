@@ -49,12 +49,12 @@
 				<p>{GEAR_KIND_WORDS[item.kind]} · {jobWords(item.job)} · {item.room || 'No room set'}</p>
 			</div>
 		</div>
-		<p class="purpose">{item.purpose || 'A coordinator has not written this yet.'}</p>
+		<p class="purpose">{item.purpose || 'A leader has not written this yet.'}</p>
 		{#if item.state !== 'working'}
 			<p class="warn">
 				<Icon name="alert" size={20} />
 				{item.state === 'out'
-					? 'Do not rely on this today. Ask a coordinator what to use instead.'
+					? 'Do not rely on this today. Ask a leader what to use instead.'
 					: 'Check this one carefully before the service.'}
 			</p>
 		{/if}

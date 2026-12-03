@@ -188,7 +188,7 @@
 
 	{#if hidden}
 		<p class="note-bad" role="status">
-			A coordinator has hidden your picture, so others see your initial. Ask them about it.
+			A leader has hidden your picture, so others see your initial. Ask them about it.
 		</p>
 	{/if}
 	{#if problem}<p class="note-bad" role="alert">{problem}</p>{/if}

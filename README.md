@@ -1,8 +1,71 @@
-# Crestview Media hub
+<a href="https://crestview-media-hub.nathanjnixon86.workers.dev"><img src="https://raw.githubusercontent.com/NateJ45/NateJ45/main/assets/cards/crestview-media-hub.png" alt="Crestview Media Hub, a volunteer project by Nixon Creative Studio" width="100%"></a>
+
+<p align="center"><a href="https://crestview-media-hub.nathanjnixon86.workers.dev">Visit the hub</a> · <a href="https://nixoncreativestudio.com/journal/church-av-rota-that-fills-its-own-gaps/">How the rota came about</a></p>
+
+# Crestview Media Hub
+
+The app a church's AV and creative team runs its Sundays on: a public page that recruits new volunteers, and a signed-in app where each person sees their Sundays, swaps, checklists and training, and coordinators run the rota.
+
+[![CI](https://github.com/NateJ45/crestview-media-hub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NateJ45/crestview-media-hub/actions/workflows/ci.yml)
+[![Live hub](https://img.shields.io/badge/live-the%20hub-1c2a4a)](https://crestview-media-hub.nathanjnixon86.workers.dev)
+![SvelteKit](https://img.shields.io/badge/SvelteKit-FF3E00?logo=svelte&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-F6821F?logo=cloudflare&logoColor=white)
+![D1 and R2](https://img.shields.io/badge/D1%20%2B%20R2-F38020?logo=cloudflare&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
+
+![The public home page at desktop width: a stained-glass reel behind the words "Help Sunday happen"](docs/screenshots/home-desktop.webp)
+
+<p>
+  <img src="docs/screenshots/home-mobile.webp" alt="The public home page at phone width" width="240">
+  <img src="docs/screenshots/my-mobile.webp" alt="My Sundays at phone width: the next Sunday, the job, I'll be there and I can't make it" width="240">
+  <img src="docs/screenshots/learn-mobile.webp" alt="The Academy at phone width: the next lesson and each job's progress" width="240">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/my-desktop.webp" alt="My Sundays at desktop width"><br><b>My Sundays.</b> The next Sunday, the job and the time to arrive, with one tap to confirm, swap or ask for cover.</td>
+    <td width="50%"><img src="docs/screenshots/sunday-desktop.webp" alt="This Sunday's team at desktop width"><br><b>This Sunday.</b> Both services as station tiles, who has confirmed, and the order of service as cues.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin-desktop.webp" alt="The coordinators' Today page at desktop width"><br><b>Coordinators.</b> What needs a person first, then sync, coverage, confirmations and backups at a glance.</td>
+    <td width="50%"><img src="docs/screenshots/learn-desktop.webp" alt="The Academy home at desktop width"><br><b>Academy.</b> The next lesson, every job's path, and a library of courses, guides and practice.</td>
+  </tr>
+</table>
+
+## What it is
+
+I run the Media Team at Crestview Presbyterian Church, a volunteer crew of teens and adults who run sound, slides, cameras and the livestream every Sunday. The rota lived in a Google Sheet and a stream of emails. This hub keeps the Sheet as the master and puts everything around it in one place that works on a phone: who is on, what to do when you get there, how to learn the next job, and what to do when something goes wrong mid-service.
+
+The screenshots of the signed-in areas use the app's fixture data, so every name in them is a placeholder.
+
+## Highlights
+
+- **The Sheet stays the master.** A two-way, HMAC-signed contract with the Sheet's Apps Script. D1 is a mirror rebuilt on every sync, and every write goes back through a guarded action that names the value it expects to replace, so two coordinators can never overwrite each other. If the hub is down, Sundays still run from the Sheet and its emails.
+- **Live updates.** A Durable Object sidecar tells every open screen when the rota changes, with a five-minute pull as the fallback.
+- **Finding cover.** "I can't make it" lists who is trained and free first, a coordinator asks one person, and a yes fills the slot through the same guarded write. Swaps, availability and a draft rota helper work the same way.
+- **Live Sunday mode.** A coordinator calls the service item by item from the order of worship, and the booth follows along on their phones, with pre-flight checks and an "I have a problem" button.
+- **An academy, not a manual.** Learning paths per job, courses with server-marked checks and exams, a wiki with a formatted editor that saves Markdown byte for byte, and hands-on trainers for the sound desk (with a 3D view), slides and the stream.
+- **Content editable in the hub.** Public pages are built from typed blocks with an editor, preview, history and scheduled publishing. Words, links, checklists and photos all live in the database with code defaults behind them.
+- **Search that respects privacy.** One FTS5 index with a visibility check on every read, golden-query ranking tests and privacy tests for each kind of result.
+- **Installable, phone first.** A PWA with offline checklists, a calendar feed, opt-in push with quiet hours, light and dark themes and a Large text mode.
+- **Built for a young team.** Accessible to WCAG 2.2 AA, a broadcast-console look of station lamps and readouts, and a game layer of XP and badges where people only ever see their own numbers.
+- **Careful with people.** Roles map to one capability table checked on every load and action. Contact details, away dates and anything about under-18s stay with the coordinators who need them.
+
+## Stack
+
+SvelteKit and Svelte 5, TypeScript, Cloudflare Workers, D1, R2 and Durable Objects, Better Auth (email link, code and passkeys), ProseMirror, GSAP on the public pages only, three.js loaded on demand, Vitest, and Google Apps Script on the Sheet side.
+
+Built by [Nixon Creative Studio](https://nixoncreativestudio.com) as a volunteer project.
+
+---
+
+## Developing
 
 **What:** the Crestview Media Team's phone app and public hub. Anyone can look around (this Sunday, the jobs, what a Sunday is like, free training on the Learn page, how to try a Sunday); team members sign in to see their own Sundays, checklists and swaps, and coordinators run the rota from `/admin`.
 **Status:** active, all six plan phases live (2026-11-21, end-to-end check passed). The public side (one landing page plus Creative, Watch and Learn) has real photos in six slots and drawn panels in the rest (camera, team, gear), and a "Try a Sunday" sign-up form at `/try`; the team area (`/my`) and the coordinator area (`/admin`) read the live rota and write back to the Sheet.
 **Record:** roadmap in `crestview-church/AV Rota/TEAM-SITE-PLAN.md`; decisions in the vault note `crestview-church`.
+**Screenshots:** the pictures at the top live in `docs/screenshots/`. The signed-in ones come from fixture mode (`npm run dev:session` and `npm run dev:seed`, placeholder names only, never a real Sheet) and the public ones from the live home page. Retake them when a pictured screen changes a lot; the social card at the very top is drawn by the `NateJ45/NateJ45` profile repo.
 
 ## Stack
 
@@ -21,11 +84,33 @@ npm run check      # svelte-check, then the service worker's own tsc
 npm test           # unit tests (Vitest)
 npm run lint       # Prettier check
 npm run build      # production build into .svelte-kit/cloudflare
-npx wrangler deploy  # deploy to Cloudflare Workers
-npm run deploy:realtime  # deploy the sidecar Worker
+npx wrangler deploy  # deploy by hand (fallback only: merging to main deploys, see Deploy)
+npm run deploy:realtime  # deploy the sidecar Worker by hand (fallback only)
 npm run check:realtime   # type-check the sidecar
 npm run db:migrate       # apply D1 migrations (remote)
 ```
+
+## Deploy
+
+Merging to `main` deploys. `.github/workflows/deploy.yml` runs on every push to `main` (and by hand
+from the Actions tab, with a box to force the sidecar), one run at a time (a newer push waits,
+nothing is cancelled halfway). It never runs for pull requests, so forks never reach its secrets.
+In order:
+
+1. Prints a D1 Time Travel bookmark, the undo point for this run
+   (`npx wrangler d1 time-travel restore crestview-media-hub --bookmark=<bookmark>`, docs/BACKUPS.md).
+2. `wrangler d1 migrations apply crestview-media-hub --remote`: pending migrations only.
+3. `npm run deploy:realtime`, only when `workers/realtime/` changed in the push.
+4. `npm run build` of that exact commit, then `npx wrangler deploy`.
+5. Checks `/` and `/api/health` on `PUBLIC_ORIGIN` answer 200, then lists the deployments.
+
+It uses the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the token, its scope
+and how to rotate it: docs/OWNERSHIP.md "Deploy token"). A red deploy run leaves the last good
+version live unless it failed after `wrangler deploy`; GitHub emails the owner. `npx wrangler
+rollback` puts the previous version back.
+
+By hand, only when Actions is down: `npm run db:migrate`, `npm run deploy:realtime` (if the
+sidecar changed), then `npm run build` from the current `main` and `npx wrangler deploy`.
 
 ## Layout
 
@@ -96,7 +181,7 @@ Better Auth 1.7 on the D1 binding `DB` (tables in `migrations/0002_auth.sql` plu
 4. Sessions last 180 days and slide forward daily. `src/hooks.server.ts` serves `/api/auth/*`, then puts `user`, `rota`, `role`, `roles` and `onRota` on `locals`, checking the data again on every request (pausing someone, or taking away the last grant of someone off the rota, signs them out at their next request). It also keeps a readable `cv_team=1` cookie, so the public header pill and sidebar link go to `/my` when signed in.
 5. Roles come from data (`src/lib/server/access.ts`): `admin` = email in the `ADMIN_EMAILS` secret, `coordinator` = rota name listed in Setup C10, `volunteer` = On rota, else `guest` (signed in only because of a grant: no Sundays, every capability from the grant). `(team)` needs volunteer or above; a guest may open only `/wiki` and `/welcome` there and is sent to their landing page (`landingFor`: church staff to `/admin/staff`, editors to `/admin`) from anything else, including every `requireRole(locals, 'volunteer')`. Admins can also grant two roles in the app on `/admin/people/roles` (table `role_grants`, `src/lib/server/role-grants.ts`): **Editor** (writes and publishes guides, checklists and public pages, uploads pictures; no rota, no roster) and **Church staff** (`viewer`: the Church overview, the report and the guides; never contact details, never an edit). Grants add to the Sheet's roles and never remove one; taking one away keeps the row with who and when. Someone off the rota (the pastors) is added by name and email under "Add someone who is not on the rota" (an `email` grant; migration 0017 keeps the typed name in `role_grants.name`; the audit keeps the name, never the address). An address already on the Roster gets the grant on that Roster row instead, and a name the Roster already uses is refused. Off the Roster, grants match by email only. The screen lists every Setup C10 coordinator, On rota or not, and says exactly which Roster cell to fix when one cannot sign in (no Roster row by that name, or no email).
 6. Who may do what is one map, `CAPABILITIES` in `src/lib/capabilities.ts` (`can(roles, 'guides.edit')`), shared by server guards and components. Every admin load, form action and endpoint calls `requireCan(locals, capability, url)` (`guards.ts`); `(admin)` itself needs `admin.enter`, and the sidebar destinations and view tabs show only pages whose `cap` (in `src/lib/admin-nav.ts`, re-exported by `(admin)/admin/nav.ts`) the person has. Editors landing on `/admin` go to Guides, church staff to the Church overview (`/admin/staff`). The `team.enter` capability (My Sundays) is what hides the team links from church staff in the sidebar and tab bar. `locals.roles` / layout data `myRoles` hold the base role plus grants.
-   Guest reach (teams plan step 5): people off the rota with a Creative or Youth team role (or the old `creativeLead`, `youthCreator`, `youthApprover` grants) reach more of the team area through the allow list in `(team)/+layout.server.ts`, always by capability: the Academy (`academy.guest` for worship and Creative roles; a teen through `social.youth.make`, only while the youth switch is on), For you and tours (`notices.read`, `tours.use`), and the Creative lead the shoot board (`shoots.read`, plus `shoots.manage` for `/admin/shoots`). The Academy course pages call `requireAcademy`, and `courseVisibleTo` (`server/courses.ts`) keeps each team to its own courses: Creative guests see photo, video and social courses (`courses.creative`), teens only the youth social ones, the worship team only worship ones; the Library shows no guide titles to someone without `guides.read`. No team role reaches `minors.*`, `rota.read`, `team.directory`, contacts, away dates, enquiries or health (`guest-reach.spec.ts` lists every team role's capabilities by hand). A Creative member off the rota lands on `/my/learn`.
+   Guest reach (teams plan step 5): people off the rota with a Creative or Youth team role (or the old `creativeLead`, `youthCreator`, `youthApprover` grants) reach more of the team area through the allow list in `(team)/+layout.server.ts`, always by capability: the Academy (`academy.guest` for worship and Creative roles; a teen through `social.youth.make`, only while the youth switch is on), For you and tours (`notices.read`, `tours.use`), and the Creative leader the shoot board (`shoots.read`, plus `shoots.manage` for `/admin/shoots`). The Academy course pages call `requireAcademy`, and `courseVisibleTo` (`server/courses.ts`) keeps each team to its own courses: Creative guests see photo, video and social courses (`courses.creative`), teens only the youth social ones, the worship team only worship ones; the Library shows no guide titles to someone without `guides.read`. No team role reaches `minors.*`, `rota.read`, `team.directory`, contacts, away dates, enquiries or health (`guest-reach.spec.ts` lists every team role's capabilities by hand). A Creative member off the rota lands on `/my/learn`.
 
 Editable content of any kind is stored in `documents` + `document_revisions` (migration 0013, `src/lib/server/documents.ts`: draft, publish, revisions with restore, archive). DESIGN.md "How to add a new editable thing" is the recipe.
 
@@ -468,8 +553,8 @@ The worship leader, band and singers sign in and see the AV side read only, plus
 
 The Creative team's Photo and Video work. App-owned in D1 (migration 0032: `shoots`, `shoot_claims`); nothing goes to the Sheet and nobody is emailed. Pure words, form checks and the tab split are in `src/lib/shoots.ts`; D1 in `src/lib/server/shoots.ts` (`shoots.spec.ts`).
 
-- **Coordinators** (`shoots.manage`: coordinators, admins and the Creative lead, also off the rota) post, edit, mark done and archive shoots on `/admin/shoots` (under Schedule, reached from the Events tab since 2026-12-03: one list with day, shoot, kind, spots, who has a spot, album state). A shoot has a day, a start and optional end, a place, a kind (photo, video or both), how many people it needs, a plain-text shot list (one line per shot) and an optional album link. Archive never deletes.
-- **Creative people** (`shoots.read`: Creative members, the Creative lead, coordinators and admins, whom the team layout lets reach `/my/shoots` even off the rota; a volunteer with only AV jobs and teens do not get it, so no Shoots item, notice, search result or home row, and a 403 on the page, TEAMS-PLAN step 7; only people on the rota can claim) see Upcoming, Mine and Past as `ui/Tabs` on `/my/shoots`. A row is a date block, the title, a photo or video chip beside its word, and "2 spots left"; Details opens a sheet with the shot list, first names of who has a spot, and Claim, "I can't now" or "I've uploaded" (a short note, plus an album link if the shoot has none yet).
+- **Coordinators** (`shoots.manage`: coordinators, admins and the Creative leader, also off the rota) post, edit, mark done and archive shoots on `/admin/shoots` (under Schedule, reached from the Events tab since 2026-12-03: one list with day, shoot, kind, spots, who has a spot, album state). A shoot has a day, a start and optional end, a place, a kind (photo, video or both), how many people it needs, a plain-text shot list (one line per shot) and an optional album link. Archive never deletes.
+- **Creative people** (`shoots.read`: Creative members, the Creative leader, coordinators and admins, whom the team layout lets reach `/my/shoots` even off the rota; a volunteer with only AV jobs and teens do not get it, so no Shoots item, notice, search result or home row, and a 403 on the page, TEAMS-PLAN step 7; only people on the rota can claim) see Upcoming, Mine and Past as `ui/Tabs` on `/my/shoots`. A row is a date block, the title, a photo or video chip beside its word, and "2 spots left"; Details opens a sheet with the shot list, first names of who has a spot, and Claim, "I can't now" or "I've uploaded" (a short note, plus an album link if the shoot has none yet).
 - **Claims** go through `claimShoot`: the person is always `locals.rota`, the shoot must be open and not past, and one guarded `INSERT` takes the spot only while fewer live claims than `needs` exist, so two people racing for the last spot cannot both get it. One live claim per person per shoot (partial unique index). "I can't now" archives the claim row (`archived_at`); it is not offered once the person has marked their upload. "Full", "Closed" and "You have a spot" are calm words, never red.
 - **Wire-ups:** For you shows "New shoot: ..." to everyone with `shoots.read` while an open shoot still has a spot and they hold none (the Training tab does not track Photo or Video, so we cannot tell who is trained); search finds upcoming shoots (title, day, place, shot list, never who holds a spot) and gives coordinators "Post a shoot"; the calendar feed adds the person's own claimed shoots, nobody else's. The sidebar and More list "Shoots".
 
@@ -492,8 +577,8 @@ A rota for what the Sunday grid cannot hold: any day and time, any crew shape, o
 
 Part 1 of `docs/SOCIAL-PLAN.md`: a week planner for the Creative team's Instagram and Facebook posts. The hub plans, drafts, checks and records; the poster publishes in Meta's own apps. No Meta connection, no AI captions, nothing emailed or pushed, nothing to the Sheet. App-owned in D1 (migration 0112: `social_posts`); pure rules in `src/lib/social.ts` (`social.spec.ts`), D1 in `src/lib/server/social.ts` (`server/social.spec.ts`).
 
-- **Who:** `social.read` (Creative members, the Creative lead, coordinators, admins; a volunteer with only Sundays on the AV jobs has none, so no Social item, no home count, no search result and a 403 on the routes, TEAMS-PLAN step 7) sees the board, adds ideas, says "I'll make it", writes captions, picks pictures, ticks checklists and moves cards between Idea, Being made and Ready to post. `social.manage` (coordinators, admins, Creative lead) also marks Posted (and takes it back), moves a card to next week and takes it off the board (archive). `clips.approve` (coordinators, admins, Creative lead, church staff) gives or takes back the preacher's OK on a sermon clip. Never the worship-only roles.
-- **Creative lead** is the team role `creative:lead`, given in the Teams card (since step 6; it was the `creativeLead` grant, migration 0112, which `accessFor` still translates until it is archived). It adds `social.manage`, plus `admin.enter` and `content.list` so the lead can edit the social lists; it never takes anything away. It also adds `guides.read`, so a lead who is off the rota signs in as a guest who lands on `/my/social` and can read the guides, like church staff.
+- **Who:** `social.read` (Creative members, the Creative leader, coordinators, admins; a volunteer with only Sundays on the AV jobs has none, so no Social item, no home count, no search result and a 403 on the routes, TEAMS-PLAN step 7) sees the board, adds ideas, says "I'll make it", writes captions, picks pictures, ticks checklists and moves cards between Idea, Being made and Ready to post. `social.manage` (coordinators, admins, Creative leader) also marks Posted (and takes it back), moves a card to next week and takes it off the board (archive). `clips.approve` (coordinators, admins, Creative leader, church staff) gives or takes back the preacher's OK on a sermon clip. Never the worship-only roles.
+- **Creative leader** is the team role `creative:lead`, given in the Teams card (since step 6; it was the `creativeLead` grant, migration 0112, which `accessFor` still translates until it is archived). It adds `social.manage`, plus `admin.enter` and `content.list` so the lead can edit the social lists; it never takes anything away. It also adds `guides.read`, so a lead who is off the rota signs in as a guest who lands on `/my/social` and can read the guides, like church staff.
 - **The board** (`/my/social?week=yyyy-mm-dd`, Monday to Sunday): `StageBoard` columns Idea, Being made, Ready to post, Posted, moved by each card's Move menu (or a drag). One step at a time (`moveCheck`). Above it, "Posted this week: yes" or "not yet" (`postedLine`, neutral, never red) and the week's mix beside a usual week (a sermon quote, three vertical clips, a carousel, a photo dump, a spotlight, an event post). No streaks, no countdowns, no counts of who made what.
 - **A post card** (`/my/social/<id>`): name, kind, day, platform, caption (with the hook bank and caption formulas to start from and the reminder never to name a child), next step, the pictures and clips in order (picked from the media library: cleared items show a thumbnail and their description; anything else shows a drawn panel and its id, since the files of uncleared items are not served to the team), the format's checklist, and where it stands. Saves are guarded by `updated_at`. The maker is always `locals.rota`; volunteers see first names only.
 - **Safe to post** (`safetyOf`): a card cannot reach Ready to post (or Posted) while any of its items fails `isPublicReady` with the under-18 hold read for the website AND the social consent (`mediaHolds(db, media, 'social')`). The card lists each item and why in plain words ("has no photo release ticked yet", "is on hold until a coordinator checks the people in it"), never who is in it, with a library link for people who can clear it. Adding an uncleared item to a Ready card drops it back to Being made.

@@ -38,7 +38,7 @@
 		viewer: 'Church staff',
 		worship: 'Worship team',
 		worshipLead: 'Worship leader',
-		creativeLead: 'Creative lead',
+		creativeLead: 'Creative leader',
 		youthCreator: 'Youth creator',
 		youthApprover: 'Youth approver'
 	} as const;
@@ -275,7 +275,7 @@
 		{#snippet cell(r)}{@render roleCell(r)}{/snippet}
 		{#snippet empty()}
 			<EmptyState title="Nobody with a role has signed in yet" icon="team">
-				Coordinators come from the Setup tab of the Sheet.
+				Leaders come from the Setup tab of the Sheet.
 			</EmptyState>
 		{/snippet}
 	</DataTable>
@@ -291,9 +291,9 @@
 		</DataTable>
 	{/if}
 	<p class="adm-muted measure-wide">
-		Admin and Coordinator come from the Sheet (Setup tab) and the hub's settings, so change them
-		there. A role given here only adds; it never takes away what the Sheet gives. Someone off the
-		rota whose last role is taken away is signed out straight away.
+		Admin and Leader come from the Sheet (Setup tab) and the hub's settings, so change them there. A
+		role given here only adds; it never takes away what the Sheet gives. Someone off the rota whose
+		last role is taken away is signed out straight away.
 	</p>
 
 	<section class="stack" aria-labelledby="teams-h">
@@ -302,7 +302,7 @@
 			fill
 			title="Teams"
 			count={data.teamRows.length}
-			lede="AV and Creative come from the Sheet: a Training mark, or a job on the schedule in the last 26 weeks. Those carry a Sheet mark and change in the Sheet. Add someone here to put them on a team before the Sheet does, or to make them a lead. AV has no Lead: the coordinators are AV's leads."
+			lede="AV and Creative come from the Sheet: a Training mark, or a job on the schedule in the last 26 weeks. Those carry a Sheet mark and change in the Sheet. Add someone here to put them on a team before the Sheet does, or to make them a lead. AV has no Lead: the leaders are AV's leads."
 		/>
 		<TeamsMatrix
 			rows={data.teamRows}
@@ -420,7 +420,7 @@
 						<p class="adm-muted" role="status">
 							{seen.name} cannot sign in right now{seen.reason === 'no-email'
 								? ': their Roster row has no email address.'
-								: ': they are not On rota, a coordinator or an admin, and have no role or team that lets them in.'}
+								: ': they are not On rota, a leader or an admin, and have no role or team that lets them in.'}
 						</p>
 					{/if}
 				</Card>
@@ -484,7 +484,7 @@
 				{/if}
 				<RolePicker options={roleOptions} bind:value={role} />
 				<p class="adm-muted">
-					The Worship team, Worship leader, Creative lead and youth roles are given in the Teams
+					The Worship team, Worship leader, Creative leader and youth roles are given in the Teams
 					card below.
 				</p>
 				{#if form?.message && !form.teams && !form.view}

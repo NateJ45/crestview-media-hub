@@ -75,11 +75,11 @@ export function creativePage(): PageMeta {
 					}),
 					step({
 						title: 'Shoot beside someone',
-						text: 'Your first time, a coordinator or an experienced volunteer is next to you. They show you where to stand and what to look for.'
+						text: 'Your first time, a leader or an experienced volunteer is next to you. They show you where to stand and what to look for.'
 					}),
 					step({
 						title: 'Hand in your best 20',
-						text: 'Put them in the shared album. A coordinator picks what gets posted, so you never post anything yourself.'
+						text: 'Put them in the shared album. A leader picks what gets posted, so you never post anything yourself.'
 					}),
 					step({
 						title: 'On the screens before the service',
@@ -135,7 +135,7 @@ export function creativePage(): PageMeta {
 				type: 'tryForm',
 				variant: 'closing',
 				title: 'Come and try a Sunday',
-				lede: 'Nobody starts knowing how. Tell us photo or video, and a coordinator writes back to find a Sunday or an event that suits you.',
+				lede: 'Nobody starts knowing how. Tell us photo or video, and a leader writes back to find a Sunday or an event that suits you.',
 				items: [
 					{
 						title: 'What it is',

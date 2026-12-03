@@ -54,7 +54,7 @@ describe('a moment is never quick', () => {
 	});
 });
 
-describe('the coordinators note is page content, not an overlay', () => {
+describe('the leaders note is page content, not an overlay', () => {
 	it('has no overlay kind, so it never queues against a moment, a toast or a tour', () => {
 		expect(OVERLAY_PRIORITY).not.toContain('note');
 		// A moment is the only thing shown when nothing else wants the screen, and it sits in the

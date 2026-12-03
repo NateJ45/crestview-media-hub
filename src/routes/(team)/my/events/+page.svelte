@@ -118,7 +118,7 @@
 		>
 			{data.tab === 'mine'
 				? 'When you take a place on an event, or a lead puts you in, it shows here and with your Sundays.'
-				: 'When a lead or coordinator adds an event for your team, you will see it here.'}
+				: 'When a lead or leader adds an event for your team, you will see it here.'}
 		</EmptyState>
 	{/if}
 </div>

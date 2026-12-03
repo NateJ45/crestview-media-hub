@@ -269,7 +269,7 @@
 					<SettingsGroup
 						id="hs-marks"
 						title="Checked at the booth"
-						help={'Tick one once a coordinator has checked its words against the real booth. The "Being checked" label goes away.'}
+						help={'Tick one once a leader has checked its words against the real booth. The "Being checked" label goes away.'}
 						sem="booth-checks"
 						state={`${checkedCount} of 4 checked`}
 						tone={checkedCount === 4 ? 'ok' : 'neutral'}
@@ -364,7 +364,7 @@
 								id="hs-cover-cascade-on"
 								checked={cascade}
 								disabled
-								hint="Only a coordinator can change this one."
+								hint="Only a leader can change this one."
 							/>
 							<Hidden
 								fields={{

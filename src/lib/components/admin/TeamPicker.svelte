@@ -58,7 +58,7 @@
 		<input type="hidden" name={levelName} value={offered[0] ?? level} />
 	{/if}
 	{#if avNote}
-		<p class="note">AV has no Lead. The coordinators are AV's leads.</p>
+		<p class="note">AV has no Lead. The leaders are AV's leads.</p>
 	{/if}
 </div>
 

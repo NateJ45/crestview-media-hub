@@ -8,7 +8,7 @@
 	import { privacyBlocks } from '#lib/privacy.js';
 
 	let { body }: { body: string } = $props();
-	const names = $derived(coordinatorList(page.data.coordinators) || 'a coordinator');
+	const names = $derived(coordinatorList(page.data.coordinators) || 'a leader');
 	const blocks = $derived(privacyBlocks(fillTokens(body, { coordinators: names })));
 </script>
 

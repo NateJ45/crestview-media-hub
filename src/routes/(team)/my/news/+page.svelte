@@ -13,7 +13,7 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Team news"
-		lede="Short updates from the coordinators. The newest is at the top, after anything pinned."
+		lede="Short updates from the leaders. The newest is at the top, after anything pinned."
 	>
 		{#snippet actions()}
 			{#if data.canEdit}
@@ -25,6 +25,6 @@
 	<NewsList
 		items={data.items}
 		emptyTitle="No team news yet"
-		emptyText="When a coordinator posts an update, you will find it here and on My Sundays."
+		emptyText="When a leader posts an update, you will find it here and on My Sundays."
 	/>
 </div>

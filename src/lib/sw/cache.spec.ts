@@ -89,7 +89,7 @@ const PAGES_SEEN = [
 ];
 
 describe('what is saved', () => {
-	it('is a short list: no directory, profile, settings, inbox, calendar or coordinator page', () => {
+	it('is a short list: no directory, profile, settings, inbox, calendar or leader page', () => {
 		for (const p of PAGES_SEEN) expect(isSavedPath(p)).toBe(true);
 		for (const p of [
 			'/my/team',

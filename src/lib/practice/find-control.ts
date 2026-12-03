@@ -126,13 +126,13 @@ export const FIND_PROMPTS: readonly FindPrompt[] = [
 	),
 	p(
 		'gate-spill',
-		'A drum mic adds hiss and spill whenever nobody is playing, and a coordinator asks you to tidy it up.',
+		'A drum mic adds hiss and spill whenever nobody is playing, and a leader asks you to tidy it up.',
 		['gate'],
 		'A gate closes the channel when its sound drops below the threshold, so it stays quiet between hits.'
 	),
 	p(
 		'comp-uneven',
-		'A singer swings from very quiet to very loud, and a coordinator asks you to even them out.',
+		'A singer swings from very quiet to very loud, and a leader asks you to even them out.',
 		['compressor'],
 		'A compressor turns down the loudest moments, so the voice sits more evenly in the mix.'
 	),
@@ -156,13 +156,13 @@ export const FIND_PROMPTS: readonly FindPrompt[] = [
 	),
 	p(
 		'pan-side',
-		'A coordinator asks you to move a guitar slightly to one side of the main mix.',
+		'A leader asks you to move a guitar slightly to one side of the main mix.',
 		['pan'],
 		'Pan places the selected channel to the left or right in the main stereo mix.'
 	),
 	p(
 		'phantom-condenser',
-		'A coordinator tells you a new condenser mic needs power sent up its cable.',
+		'A leader tells you a new condenser mic needs power sent up its cable.',
 		['phantom'],
 		'The 48V button sends phantom power up the cable; pull that fader down first so the speakers do not thump.'
 	),
@@ -170,13 +170,13 @@ export const FIND_PROMPTS: readonly FindPrompt[] = [
 	// The right-hand side.
 	p(
 		'dca-singers',
-		'All the singers need to come down a little together, and a coordinator has set them up as one group.',
+		'All the singers need to come down a little together, and a leader has set them up as one group.',
 		['bus-dca'],
 		'A DCA fader moves a whole group of channels up or down together.'
 	),
 	p(
 		'mute-groups-band',
-		'The band has finished, and every band mic needs switching off at once, the way the coordinator set it up.',
+		'The band has finished, and every band mic needs switching off at once, the way the leader set it up.',
 		['mute-groups'],
 		'A mute group button mutes a whole set of channels with one press.'
 	),
@@ -194,7 +194,7 @@ export const FIND_PROMPTS: readonly FindPrompt[] = [
 	),
 	p(
 		'scenes-sunday',
-		'Before the service, a coordinator asks you to load the Sunday setup for the whole desk.',
+		'Before the service, a leader asks you to load the Sunday setup for the whole desk.',
 		['scenes'],
 		'A scene holds the whole setup of the desk, which is why it is loaded before a service and never during one.'
 	),
@@ -214,7 +214,7 @@ export const FIND_PROMPTS: readonly FindPrompt[] = [
 	),
 	p(
 		'network-tablet',
-		'The tablet that was mixing from the back of the room has dropped off the desk, and a coordinator asks you to check the socket on the desk.',
+		'The tablet that was mixing from the back of the room has dropped off the desk, and a leader asks you to check the socket on the desk.',
 		['network'],
 		'A tablet or laptop controls the desk through the network port, so that cable must stay plugged in.'
 	)

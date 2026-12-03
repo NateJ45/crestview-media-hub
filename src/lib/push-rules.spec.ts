@@ -95,7 +95,7 @@ describe('the words', () => {
 		expect(m.url).toBe('/my/for-you?item=ask%3A1');
 	});
 
-	it('never repeats a name from a coordinator item', () => {
+	it('never repeats a name from a leader item', () => {
 		const cant = messageFor(
 			[item('cant', { key: 'cant:2026-12-06:Jordan', title: "Jordan can't make Sun, Dec 6" })],
 			1

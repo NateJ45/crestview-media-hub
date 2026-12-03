@@ -63,7 +63,7 @@ const personas: { name: string; roles: AnyRole[]; youthOn?: boolean; sundays?: b
 	{ name: 'AV-only volunteer', roles: av },
 	{ name: 'Creative photo', roles: photo, sundays: true },
 	{ name: 'social poster on rota', roles: poster, sundays: false },
-	{ name: 'social poster off rota (Creative lead)', roles: creativeLeadOff },
+	{ name: 'social poster off rota (Creative leader)', roles: creativeLeadOff },
 	{ name: 'AV plus Creative', roles: avCreative, sundays: true },
 	{ name: 'teen youth creator', roles: teen, youthOn: true },
 	{ name: 'worship band member', roles: worship },
@@ -137,7 +137,7 @@ describe('focusNav with focus on', () => {
 		expect(sidebar(n)).toContain('/my');
 	});
 
-	it('Creative lead off the rota: Social, Shoots, Academy, For you; nothing dropped', () => {
+	it('Creative leader off the rota: Social, Shoots, Academy, For you; nothing dropped', () => {
 		const n = on(creativeLeadOff);
 		expect(hrefs(n.bar)).toEqual(['/my/social', '/my/shoots', '/my/learn']);
 		expect(sidebar(n)).toContain('/my/for-you');
@@ -185,7 +185,7 @@ describe('focusNav with focus on', () => {
 		expect(worshipWorkspace.some((i) => i.teams)).toBe(false); // the Worship workspace is untouched
 	});
 
-	it('coordinator and admin: "Show everything" is on by default, so the frame is today\'s', () => {
+	it('leader and admin: "Show everything" is on by default, so the frame is today\'s', () => {
 		for (const r of [coordinator, admin]) {
 			const n = on(r);
 			expect(n.focused).toBe(false);
@@ -193,7 +193,7 @@ describe('focusNav with focus on', () => {
 		}
 	});
 
-	it('a coordinator who turns "Show everything" off is focused on their teams', () => {
+	it('a leader who turns "Show everything" off is focused on their teams', () => {
 		const n = on(coordinator, { showEverything: false });
 		expect(n.focused).toBe(true);
 		expect(hrefs(n.other)).toContain('/my/social');
@@ -286,7 +286,7 @@ describe('helpers', () => {
 		expect(teamsOfRoles(undefined)).toEqual([]);
 	});
 
-	it('showEverything defaults to on for coordinators and admins only', () => {
+	it('showEverything defaults to on for leaders and admins only', () => {
 		expect(showEverythingDefault(coordinator)).toBe(true);
 		expect(showEverythingDefault(admin)).toBe(true);
 		expect(showEverythingDefault(av)).toBe(false);

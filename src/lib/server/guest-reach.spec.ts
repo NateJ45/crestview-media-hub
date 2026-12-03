@@ -258,7 +258,7 @@ describe('the team layout allow list for people off the rota', () => {
 		for (const p of CLOSED) expect(await open(creativeMember(), p), p).toBe('redirect');
 	});
 
-	it('a Creative lead also gets the shoot board and the social desk', async () => {
+	it('a Creative leader also gets the shoot board and the social desk', async () => {
 		for (const p of [...ACADEMY, '/my/shoots', '/my/social'])
 			expect(await open(creativeLead(), p), p).toBe('ok');
 		for (const p of CLOSED) expect(await open(creativeLead(), p), p).toBe('redirect');
@@ -380,7 +380,7 @@ describe('courses for people off the rota', () => {
 	});
 });
 
-describe('the shoot board for the Creative lead', () => {
+describe('the shoot board for the Creative leader', () => {
 	const make = async () => {
 		const r = await createShoot(
 			env.DB,
@@ -397,7 +397,7 @@ describe('the shoot board for the Creative lead', () => {
 		return r.shoot;
 	};
 
-	it('a Creative lead reads the board and is offered the coordinator link; an AV-only volunteer, a teen and the worship team are refused', async () => {
+	it('a Creative leader reads the board and is offered the leader link; an AV-only volunteer, a teen and the worship team are refused', async () => {
 		await make();
 		const r = await call(shootsPage.load, { locals: creativeLead(), url: url('/my/shoots') });
 		expect(r.canManage).toBe(true);
@@ -421,7 +421,7 @@ describe('the shoot board for the Creative lead', () => {
 			);
 	});
 
-	it('a guest Creative lead sees shoots but never holds a spot under a typed name', async () => {
+	it('a guest Creative leader sees shoots but never holds a spot under a typed name', async () => {
 		await make();
 		const r = await call(shootsPage.load, { locals: creativeLead(), url: url('/my/shoots') });
 		expect(r.canClaim).toBe(false);
@@ -440,7 +440,7 @@ describe('the shoot board for the Creative lead', () => {
 			).not.toBe('ok');
 	});
 
-	it('only the Creative lead of the team roles may post shoots', () => {
+	it('only the Creative leader of the team roles may post shoots', () => {
 		for (const role of TEAM_ROLES)
 			expect(can([role], 'shoots.manage'), role).toBe(role === 'creative:lead');
 	});
@@ -453,7 +453,7 @@ describe('For you for people off the rota', () => {
 			const r = await call(forYouPage.load, { locals: who, url: url('/my/for-you') });
 			return new Set(r.items.map((i: { kind: string }) => i.kind));
 		};
-		// A Creative lead and a Creative member see the new shoot; a teen sees no shoot. None of them
+		// A Creative leader and a Creative member see the new shoot; a teen sees no shoot. None of them
 		// sees a rota kind or anything about Sundays.
 		expect((await feed(creativeLead())).has('shoot')).toBe(true);
 		expect((await feed(creativeMember())).has('shoot')).toBe(true);

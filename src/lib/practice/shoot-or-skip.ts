@@ -110,7 +110,7 @@ export const SHOOT_BANK: readonly PickData[] = [
 			{ text: 'Crop it a little and upload it' }
 		],
 		answer: 0,
-		why: 'A great picture is not worth breaking trust. Leave it out; if the family say yes later, a coordinator can add it.',
+		why: 'A great picture is not worth breaking trust. Leave it out; if the family say yes later, a leader can add it.',
 		shot: { size: 'close', subject: 'child', alt: 'A close-up of a small drawn face.' }
 	},
 	{

@@ -63,7 +63,7 @@ describe('checking a meeting', () => {
 		expect(clockWords('18:30')).toBe('6:30 pm');
 	});
 
-	it('is posted by coordinators and admins only', () => {
+	it('is posted by leaders and admins only', () => {
 		expect(can(['coordinator'], 'meetings.edit')).toBe(true);
 		for (const r of ['volunteer', 'editor', 'viewer', 'worshipLead'] as const) {
 			expect(can([r], 'meetings.edit'), r).toBe(false);
@@ -85,7 +85,7 @@ describe('checking a meeting', () => {
 });
 
 describe('who sees one', () => {
-	it("goes by the person's own jobs, even for a coordinator", async () => {
+	it("goes by the person's own jobs, even for a leader", async () => {
 		await post('For everyone');
 		await post('For the band', 'worship');
 		const titles = async (rota: string, roles: Parameters<typeof personalReader>[2]) =>

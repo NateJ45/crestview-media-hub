@@ -68,13 +68,13 @@
 		<p class="sub">
 			{person.you
 				? 'You are not sharing your email or phone with teammates.'
-				: `${person.name} has not shared contact details. Ask a coordinator to pass a message on.`}
+				: `${person.name} has not shared contact details. Ask a leader to pass a message on.`}
 		</p>
 	{/if}
 	{#if peopleLink && !person.you}
 		<p>
 			<a href="/admin/people/{encodeURIComponent(person.rota)}">
-				Roster details, in the coordinator area
+				Roster details, in the leaders area
 			</a>
 		</p>
 	{/if}
@@ -86,7 +86,7 @@
 
 {#if moderate && person.has && person.hidden && !person.you}
 	<section class="mod">
-		<h3>Coordinators</h3>
+		<h3>Leaders</h3>
 		{#each rows as r (r.what)}
 			{#if person.has[r.what] || person.hidden[r.what]}
 				{@const hidden = person.hidden[r.what]}

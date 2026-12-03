@@ -72,7 +72,7 @@ export interface PreviewHomeModule {
 }
 
 export interface Preview {
-	/** Short role words, strongest first: "AV leader", "Creative lead", "AV member". */
+	/** Short role words, strongest first: "AV leader", "Creative leader", "AV member". */
 	who: string[];
 	/** The frame, whoever's teams: every workspace this person may enter. */
 	views: PreviewView[];
@@ -103,7 +103,7 @@ const BASE_WORDS: Partial<Record<AnyRole, string>> = {
 	viewer: 'Church staff',
 	worship: 'Worship team',
 	worshipLead: 'Worship leader',
-	creativeLead: 'Creative lead',
+	creativeLead: 'Creative leader',
 	youthCreator: 'Youth creator',
 	youthApprover: 'Youth approver'
 };
@@ -130,7 +130,7 @@ export function whoWords(roles: readonly AnyRole[]): string[] {
 		if (l)
 			out.push(
 				l === 'lead'
-					? `${TEAM_LABELS[t]} lead`
+					? `${TEAM_LABELS[t]} leader`
 					: `${TEAM_LABELS[t]} ${LEVEL_LABELS[l].toLowerCase()}`
 			);
 	}
@@ -243,7 +243,7 @@ export function framesFor(
 				}));
 			views.push({
 				id: 'admin',
-				title: can(roles, 'rota.read') ? 'Coordinators' : 'Editing',
+				title: can(roles, 'rota.read') ? 'Leaders' : 'Editing',
 				sections: [
 					{ label: 'Run the team', items: g(groups.filter((x) => x.section === 'run')) },
 					{ label: 'Manage', items: g(groups.filter((x) => x.section === 'manage')) }

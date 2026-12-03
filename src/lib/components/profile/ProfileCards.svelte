@@ -97,7 +97,7 @@
 				</div>
 			</div>
 			{#if profile.textHidden}
-				<p class="pv-sub">A coordinator has hidden your words, so others see only your name.</p>
+				<p class="pv-sub">A leader has hidden your words, so others see only your name.</p>
 			{:else}
 				{#if does.trim()}
 					<p class="pv-line"><span class="pv-k">What I do</span>{does.trim()}</p>
@@ -118,7 +118,7 @@
 					{#if shownEmail}<span class="pv-contact">Email: {shownEmail}</span>{/if}
 					{#if shownPhone}<span class="pv-contact">Phone: {shownPhone}</span>{/if}
 				{:else}
-					Only coordinators can reach you
+					Only leaders can reach you
 				{/if}
 			</div>
 		</div>
@@ -132,8 +132,8 @@
 			{#if profile.nudge}
 				<div class="nudge" transition:rise>
 					<p>
-						<strong>New people need a way to reach a coordinator.</strong> Think about turning on your
-						email or phone under "What teammates can see".
+						<strong>New people need a way to reach a leader.</strong> Think about turning on your email
+						or phone under "What teammates can see".
 					</p>
 					<form
 						method="POST"
@@ -175,7 +175,7 @@
 					<div class="fields">
 						{#if profile.textHidden}
 							<p class="note-bad" role="status">
-								A coordinator has hidden your words, so others see only your name and jobs. Ask them
+								A leader has hidden your words, so others see only your name and jobs. Ask them
 								about it.
 							</p>
 						{/if}
@@ -223,7 +223,7 @@
 				<SettingsSection
 					id="sharing"
 					title="What teammates can see"
-					help="Whatever you switch on is shown to signed-in Media Team members on the team directory. Coordinators can already see the Roster."
+					help="Whatever you switch on is shown to signed-in Media Team members on the team directory. Leaders can already see the Roster."
 					sem="roles"
 				>
 					<div class="fields">
@@ -231,8 +231,8 @@
 							<p class="locked">
 								<Icon name="shield" size={20} />
 								<span>
-									<strong>Locked off.</strong> Teammates cannot see your email or phone. A coordinator
-									can turn this on.
+									<strong>Locked off.</strong> Teammates cannot see your email or phone. A leader can
+									turn this on.
 								</span>
 							</p>
 						{/if}

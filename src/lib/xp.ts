@@ -131,7 +131,7 @@ export const XP_SOURCES: Record<
 		points: 10,
 		icon: 'medal',
 		hue: 'orchid',
-		how: '10 to 20, from a coordinator'
+		how: '10 to 20, from a leader'
 	}
 };
 
