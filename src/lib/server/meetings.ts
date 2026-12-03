@@ -3,7 +3,7 @@
 // `documents` rows (kind `meeting`), so drafts, revisions, restore and archive come from
 // documents.ts. Callers check the capability first. README "Notifications".
 import { fitsReader, newSlug, type Reader } from '#lib/announcements.js';
-import { can, type AnyRole } from '#lib/capabilities.js';
+import { can, withTeamRoles, type AnyRole } from '#lib/capabilities.js';
 import {
 	isAnswer,
 	MEETING_KIND,
@@ -33,7 +33,9 @@ export async function personalReader(
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<Reader> {
-	const worship = roles.includes('worship') || roles.includes('worshipLead');
+	// The worship team by its team roles (accessFor also hands those out for an old grant).
+	const held = withTeamRoles(roles);
+	const worship = held.includes('worship:member') || held.includes('worship:lead');
 	const own =
 		rota && can(roles, 'team.enter')
 			? await readerFor(db, rota, [], today)

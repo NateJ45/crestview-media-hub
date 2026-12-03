@@ -1,7 +1,7 @@
 // Who may do what: the one capability map. Shared by server guards (#lib/server/guards.ts)
 // and components (navigation, edit buttons), so a button never shows for a 403.
 
-import { isTeamRole, teamRoleLabel, type TeamRole } from '#lib/teams.js';
+import { isTeamRole, teamRoleLabel, teamRoleOf, type TeamRole } from '#lib/teams.js';
 
 /** Base roles: from the Roster (volunteer), Setup C10 (coordinator), ADMIN_EMAILS (admin).
  *  guest = signed in only because of a grant (church staff or an editor off the rota): no
@@ -13,22 +13,15 @@ export type Role = 'guest' | 'volunteer' | 'coordinator' | 'admin';
 // editor (writes and publishes content, no rota) and viewer (church staff: reads the report
 // and the guides). Grants only ever add; they never take away what the Sheet gives.
 
-// Two more are for the worship team (README "Worship team"): worship (band and singers: read
-// the AV side, the worship news, the Band and booth guides and course) and worshipLead (the
-// same, plus posts worship news and edits the worship guides).
-
-// One more is for the Creative team (README "Social desk"): creativeLead, the person who posts
-// to Instagram and Facebook (marks Posted, moves weeks, edits the social lists). They need not
-// be a coordinator; the grant opens the coordinator frame only for the social lists.
-
 // Teams (docs/TEAMS-PLAN.md, src/lib/teams.ts): seven team roles of the form team:level ride beside
-// the base and grant roles. Each old grant string in a row below has its team role next to it
-// (worship to worship:member, creativeLead to creative:lead and so on); derived av:member and
-// creative:member appear in no row yet. The old strings leave the map once the rows have moved.
-
-// Two more are for the youth account on the social desk (README "Social desk", youth account):
-// youthCreator (students: make posts, ask for a check) and youthApprover (adults: approve,
-// mark Posted, take down). They exist only while the hub setting "Youth account" is on.
+// the base and grant roles, and CAPABILITIES names only them (worship:member and :lead for the band
+// and the worship leader, creative:lead for the person who posts to Instagram and Facebook,
+// youth:member and youth:lead for the youth account, which exists only while the hub setting
+// "Youth account" is on). The five old grant strings (worship, worshipLead, creativeLead,
+// youthCreator, youthApprover) are no longer in any row: they stay valid GrantRole values only so
+// that old role_grants rows still read, and accessFor translates them to team roles (GRANT_TEAM_ROLE)
+// for one release as a fallback. Both go once scripts/teams-migrate.mjs has moved and archived the
+// rows. New people are given these roles through Teams, never as grants.
 
 export type GrantRole =
 	| 'editor'
@@ -49,6 +42,11 @@ export const GRANT_ROLES: readonly GrantRole[] = [
 	'youthApprover'
 ];
 
+/** The only grants an admin can still give on the Roles screen; the rest are given through Teams. */
+export const GIVABLE_GRANT_ROLES: readonly GrantRole[] = ['editor', 'viewer'];
+export const isGivableGrant = (v: unknown): v is GrantRole =>
+	GIVABLE_GRANT_ROLES.includes(v as GrantRole);
+
 /** The grant roles that exist only while the youth account switch is on. */
 export const YOUTH_GRANT_ROLES: readonly GrantRole[] = ['youthCreator', 'youthApprover'];
 export const isYouthGrantRole = (v: unknown): boolean => YOUTH_GRANT_ROLES.includes(v as GrantRole);
@@ -67,38 +65,20 @@ export const CAPABILITIES = {
 		'admin',
 		'editor',
 		'viewer',
-		'worshipLead',
 		'worship:lead',
-		'creativeLead',
 		'creative:lead',
-		'youthApprover',
 		'youth:lead'
 	],
 	/** The Worship workspace (/worship): the worship team, plus coordinators and admins. */
-	'worship.enter': [
-		'worship',
-		'worship:member',
-		'worshipLead',
-		'worship:lead',
-		'coordinator',
-		'admin'
-	],
+	'worship.enter': ['worship:member', 'worship:lead', 'coordinator', 'admin'],
 	/**
 	 * The Academy for people off the rota (the team layout's allow list): the worship team and the
 	 * Creative team. The youth roles are not here: a teen's Academy opens through social.youth.make
 	 * and only while the youth switch is on, and only the youth social courses (courseVisibleTo).
 	 */
-	'academy.guest': [
-		'worship',
-		'worship:member',
-		'worshipLead',
-		'worship:lead',
-		'creativeLead',
-		'creative:member',
-		'creative:lead'
-	],
+	'academy.guest': ['worship:member', 'worship:lead', 'creative:member', 'creative:lead'],
 	/** The Creative team's courses (photo, video, social) for someone off the rota. Not youth social. */
-	'courses.creative': ['creativeLead', 'creative:member', 'creative:lead'],
+	'courses.creative': ['creative:member', 'creative:lead'],
 	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
 	'rota.read': ['coordinator', 'admin'],
 	/** Anything written to the Sheet. */
@@ -116,11 +96,8 @@ export const CAPABILITIES = {
 		'admin',
 		'editor',
 		'viewer',
-		'worship',
 		'worship:member',
-		'worshipLead',
 		'worship:lead',
-		'creativeLead',
 		'creative:lead'
 	],
 	'guides.edit': ['coordinator', 'admin', 'editor'],
@@ -128,18 +105,10 @@ export const CAPABILITIES = {
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
 	'settings.edit': ['coordinator', 'admin', 'editor'],
 	/** The usual order of service (kind order, /admin/content/order): coordinators, editors and the worship leader. */
-	'order.edit': ['coordinator', 'admin', 'editor', 'worshipLead', 'worship:lead'],
+	'order.edit': ['coordinator', 'admin', 'editor', 'worship:lead'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	/** The All content list (/admin/content): each row shows only what the reader may edit. */
-	'content.list': [
-		'coordinator',
-		'admin',
-		'editor',
-		'worshipLead',
-		'worship:lead',
-		'creativeLead',
-		'creative:lead'
-	],
+	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	/** Publish the home page (the front door): admins only. */
 	'pages.publish.home': ['admin'],
@@ -152,7 +121,7 @@ export const CAPABILITIES = {
 	 * Check course questions and their answers (/admin/courses/review). Worship leaders may do it
 	 * for worship-team courses only; every load and action also checks the course itself.
 	 */
-	'courses.review': ['coordinator', 'admin', 'editor', 'worshipLead', 'worship:lead'],
+	'courses.review': ['coordinator', 'admin', 'editor', 'worship:lead'],
 	/** This week's worship documents (orders of worship, blocking chart): the team and church staff. */
 	'worship.read': [
 		'volunteer',
@@ -160,9 +129,7 @@ export const CAPABILITIES = {
 		'admin',
 		'editor',
 		'viewer',
-		'worship',
 		'worship:member',
-		'worshipLead',
 		'worship:lead'
 	],
 	/**
@@ -174,12 +141,12 @@ export const CAPABILITIES = {
 	 * Post, edit and archive news for the worship audience only. The wider news.edit holders
 	 * (editors too) pass the route check as well. Every action also checks the item itself.
 	 */
-	'worship.news': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
+	'worship.news': ['worship:lead', 'coordinator', 'admin', 'editor'],
 	/**
 	 * Create, edit, publish, move and archive guides in the `worship` area only. The wider
 	 * guides.edit holders pass the route check too. Every action also checks the guide itself.
 	 */
-	'worship.guides': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
+	'worship.guides': ['worship:lead', 'coordinator', 'admin', 'editor'],
 	/** Archive, move or read again a worship document that came in wrong. */
 	'worship.manage': ['coordinator', 'admin'],
 	/** Post, change and archive Team news (/admin/news). */
@@ -187,30 +154,23 @@ export const CAPABILITIES = {
 	/** Change the words of the short emails and see their send history (/admin/emails). */
 	'emails.edit': ['coordinator', 'admin'],
 	/** The Creative team's shoot board (/my/shoots): see shoots, claim a spot, say you uploaded. */
-	'shoots.read': ['volunteer', 'coordinator', 'admin', 'creativeLead', 'creative:lead'],
+	'shoots.read': ['volunteer', 'coordinator', 'admin', 'creative:lead'],
 	/** Post, edit and archive shoots (/admin/shoots). */
-	'shoots.manage': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
+	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
 	// The social desk (README "Social desk"). Never the worship-only roles; church staff only
 	// for the preacher's OK on a sermon clip (a later piece of docs/SOCIAL-PLAN.md).
 	/** The week planner (/my/social): see the board, add ideas, make posts, tick checklists. */
-	'social.read': ['volunteer', 'coordinator', 'admin', 'creativeLead', 'creative:lead'],
+	'social.read': ['volunteer', 'coordinator', 'admin', 'creative:lead'],
 	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
-	'social.manage': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
+	'social.manage': ['coordinator', 'admin', 'creative:lead'],
 	// The youth account (README "Social desk"): only while the hub setting is on, and never
 	// the worship-only roles or church staff. The youth grants open nothing else.
 	/** The Youth board: add ideas, "I'll make it", captions, checklists, "Ask for a check". */
-	'social.youth.make': [
-		'youthCreator',
-		'youth:member',
-		'youthApprover',
-		'youth:lead',
-		'coordinator',
-		'admin'
-	],
+	'social.youth.make': ['youth:member', 'youth:lead', 'coordinator', 'admin'],
 	/** Approve (Ready to post), "Needs a change", Posted, Taken down, carry, archive, edit the youth lists. */
-	'social.youth.approve': ['youthApprover', 'youth:lead', 'admin'],
+	'social.youth.approve': ['youth:lead', 'admin'],
 	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
-	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'creative:lead', 'viewer'],
+	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	/** Hide a member's picture or words (archive style, audited), or show them again. */
@@ -223,16 +183,11 @@ export const CAPABILITIES = {
 		'volunteer',
 		'coordinator',
 		'admin',
-		'worship',
 		'worship:member',
-		'worshipLead',
 		'worship:lead',
-		'creativeLead',
 		'creative:member',
 		'creative:lead',
-		'youthCreator',
 		'youth:member',
-		'youthApprover',
 		'youth:lead'
 	],
 	/** Turn notifications to phones off, to a test phone or on, and send a test (/admin/switches). */
@@ -269,15 +224,7 @@ export const CAPABILITIES = {
 	'search.ai': ['admin'],
 	// Live Sunday mode (README). Following is the team and the worship team; only coordinators
 	// and admins call: start, standby, go, back, jump, take over, end, and the show report.
-	'live.follow': [
-		'volunteer',
-		'coordinator',
-		'admin',
-		'worship',
-		'worship:member',
-		'worshipLead',
-		'worship:lead'
-	],
+	'live.follow': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
 	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
@@ -311,16 +258,11 @@ export const CAPABILITIES = {
 		'admin',
 		'editor',
 		'viewer',
-		'worship',
 		'worship:member',
-		'worshipLead',
 		'worship:lead',
-		'creativeLead',
 		'creative:member',
 		'creative:lead',
-		'youthCreator',
 		'youth:member',
-		'youthApprover',
 		'youth:lead'
 	],
 	/** How many people finished or skipped each tour (counts only, never who). */
@@ -330,17 +272,9 @@ export const CAPABILITIES = {
 	 * A team lead adds and removes MEMBERS of their own team (/admin/people/team; docs/TEAMS-PLAN.md
 	 * answer 2). Which team, and never a lead, is re-checked on the server with
 	 * `mayManageTeamMember` in every action: this row only opens the page. No AV lead exists:
-	 * coordinators lead AV, whose members come from the Sheet. Each old lead grant sits beside its team role, one for one, until step 6.
+	 * coordinators lead AV, whose members come from the Sheet.
 	 */
-	'teams.lead': [
-		'creativeLead',
-		'creative:lead',
-		'youthApprover',
-		'youth:lead',
-		'worshipLead',
-		'worship:lead',
-		'admin'
-	]
+	'teams.lead': ['creative:lead', 'youth:lead', 'worship:lead', 'admin']
 } as const satisfies Record<string, readonly AnyRole[]>;
 
 export type Capability = keyof typeof CAPABILITIES;
@@ -358,28 +292,55 @@ export function rolesOf(
 	];
 }
 
+/**
+ * The roles with the team role of any old grant string added (worship to worship:member and so
+ * on). No CAPABILITIES row names the old strings any more, so `can` looks through this: a role
+ * list that still carries one (an old session, a test) reaches exactly what its team role does.
+ * Part of the one-release fallback with `accessFor`'s translation; both go together. Real role
+ * lists from `accessFor` no longer carry the old strings (it hands out the team role, and drops
+ * the youth ones while the Youth account setting is off).
+ */
+export function withTeamRoles(roles: readonly AnyRole[]): AnyRole[] {
+	return [
+		...new Set<AnyRole>([
+			...roles,
+			...roles.flatMap((r) => (isGrantRole(r) ? (teamRoleOf(r) ?? []) : []))
+		])
+	];
+}
+
 export function can(
 	roles: readonly AnyRole[] | AnyRole | null | undefined,
 	capability: Capability
 ): boolean {
 	if (!roles) return false;
-	const list: readonly AnyRole[] = typeof roles === 'string' ? [roles] : roles;
+	const list = withTeamRoles(typeof roles === 'string' ? [roles] : roles);
 	const allowed: readonly AnyRole[] = CAPABILITIES[capability];
 	return list.some((r) => allowed.includes(r));
 }
 
-/** The words shown beside someone's name for their roles. */
+/** Team roles in the order their words win in roleLabel (leads first, the worship team first). */
+const LABEL_ORDER: readonly TeamRole[] = [
+	'worship:lead',
+	'worship:member',
+	'creative:lead',
+	'youth:lead',
+	'youth:member',
+	'creative:member'
+];
+
+/** The words shown beside someone's name for their roles (an old grant reads as its team role). */
 export function roleLabel(roles: readonly AnyRole[]): string {
 	if (roles.includes('admin')) return 'Admin';
 	if (roles.includes('coordinator')) return 'Coordinator';
 	if (roles.includes('editor')) return 'Editor';
 	if (roles.includes('viewer')) return 'Church staff';
-	if (roles.includes('worshipLead')) return 'Worship leader';
-	if (roles.includes('worship')) return 'Worship team';
-	if (roles.includes('creativeLead')) return 'Creative lead';
-	if (roles.includes('youthApprover')) return 'Youth approver';
-	if (roles.includes('youthCreator')) return 'Youth creator';
-	const team = roles.find((r): r is TeamRole => isTeamRole(r) && r !== 'av:member');
+	const teams = new Set<TeamRole>();
+	for (const r of roles) {
+		const t = isTeamRole(r) ? r : isGrantRole(r) ? teamRoleOf(r) : null;
+		if (t) teams.add(t);
+	}
+	const team = LABEL_ORDER.find((t) => teams.has(t));
 	if (team) return teamRoleLabel(team);
 	return 'Media Team';
 }

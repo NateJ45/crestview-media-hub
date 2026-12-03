@@ -194,7 +194,7 @@ describe('the two roles', () => {
 		expect(r.ok).toBe(true);
 		const a = await accessByEmail(env.DB, 'wendy@example.org', undefined);
 		expect(a?.role).toBe('guest');
-		expect(a?.roles).toEqual(['guest', 'worshipLead', 'worship:lead', 'worship:member']);
+		expect(a?.roles).toEqual(['guest', 'worship:lead', 'worship:member']);
 		expect(landingFor(a!)).toBe('/worship');
 		const bad = await grantRole(
 			env.DB,
