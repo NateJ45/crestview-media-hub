@@ -4,6 +4,13 @@
 	// avatar; `trailing` holds badges or a button (not with `href`: one target per row).
 	// `status` is a chip under the detail, for a state that belongs to the row itself
 	// (sent, failed) when the right-hand side already holds the row's one action.
+	// The phone row (DESIGN.md "Phone kit", "Phone list row"): name first, ONE muted line of at
+	// most two facts, one status or one action at the right, then the chevron. 56px on a phone
+	// (`size="dense"` 48px for short and choosing lists); the muted line keeps to one line
+	// (`metaLines={2}` where the second line is the reason the row exists).
+	// `onclick` (or `as="button"`) makes the row one button instead of a link.
+	// `variant="sentence"`: a history row. The title is a plain sentence that may take two
+	// lines, and `trailing` (the time) sits at the top right.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import IconTile from './IconTile.svelte';
@@ -12,7 +19,14 @@
 	let {
 		title,
 		meta,
+		facts,
 		href,
+		onclick,
+		as,
+		size = 'default',
+		metaLines = 1,
+		variant = 'default',
+		selected = false,
 		current = false,
 		sem,
 		leading,
@@ -21,7 +35,21 @@
 	}: {
 		title: string;
 		meta?: string;
+		/** The muted line as separate facts, joined by a dot: a phone shows the first two. */
+		facts?: (string | null | undefined | false)[];
 		href?: string;
+		/** The row is one button (opens a sheet, picks a person). Not with `href`. */
+		onclick?: (e: MouseEvent) => void;
+		/** The element the row is. Default: a link with `href`, a button with `onclick`. */
+		as?: 'a' | 'button';
+		/** Phone height: 56px, or `dense` 48px (short lists, lists for choosing). */
+		size?: 'default' | 'dense';
+		/** Lines the muted line may take on a phone. */
+		metaLines?: 1 | 2;
+		/** `sentence`: a history row (plain two-line title, time at the top right). */
+		variant?: 'default' | 'sentence';
+		/** The record open beside the list (a desktop pane): tinted, `aria-current`. */
+		selected?: boolean;
 		/** Highlights the row (the signed-in person, the next Sunday). */
 		current?: boolean;
 		/** A key in #lib/semantics.ts: an icon tile for this kind of row (unless `leading`). */
@@ -32,26 +60,40 @@
 	} = $props();
 
 	const external = $derived(!!href && /^https?:\/\//.test(href));
+	const tag = $derived(as ?? (href ? 'a' : onclick ? 'button' : 'div'));
+	const shownFacts = $derived((facts ?? []).filter((f): f is string => !!f));
 </script>
 
-<li class="li" class:current in:appear out:leave>
+<li class="li {size} {variant}" class:current class:selected in:appear out:leave>
+	<!-- svelte-ignore a11y_no_static_element_interactions (a link or a button whenever it has onclick) -->
 	<svelte:element
-		this={href ? 'a' : 'div'}
-		{href}
+		this={tag}
+		href={tag === 'a' ? href : undefined}
+		type={tag === 'button' ? 'button' : undefined}
 		target={external ? '_blank' : undefined}
 		rel={external ? 'noopener' : undefined}
+		aria-current={selected ? 'true' : undefined}
 		class="row"
-		class:link={!!href}
+		class:link={tag !== 'div'}
+		class:two={metaLines === 2}
+		{onclick}
 	>
 		{#if leading}<span class="lead">{@render leading()}</span>
 		{:else if sem}<span class="lead"><IconTile {sem} /></span>{/if}
 		<span class="text">
 			<span class="title">{title}</span>
 			{#if meta}<span class="meta">{meta}</span>{/if}
+			{#if shownFacts.length}
+				<span class="meta facts">
+					{#each shownFacts as f, i (i)}<span class="fact">{f}</span>{/each}
+				</span>
+			{/if}
 			{#if status}<span class="status">{@render status()}</span>{/if}
 		</span>
 		{#if trailing}<span class="trail">{@render trailing()}</span>{/if}
-		{#if href}<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>{/if}
+		{#if tag !== 'div'}
+			<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+		{/if}
 	</svelte:element>
 </li>
 
@@ -65,8 +107,27 @@
 		color: var(--ink);
 		text-decoration: none;
 	}
+	button.row {
+		width: 100%;
+		border: 0;
+		background: transparent;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.row:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: -3px; /* raw-ok: the ring sits inside the row */
+	}
 	.link {
 		transition: background-color var(--dur-1) var(--press);
+	}
+	/* The record open beside the list. */
+	.selected .row {
+		background: var(--accbg);
+	}
+	.selected .title {
+		color: var(--acc);
 	}
 	.link:hover {
 		background: var(--sf2);
@@ -103,6 +164,67 @@
 	.meta {
 		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+	/* Facts: a drawn dot between them, so a screen reader hears the words only. */
+	.fact + .fact::before {
+		content: '';
+		display: inline-block;
+		width: var(--s-h);
+		height: var(--s-h);
+		margin: 0 var(--s-2);
+		border-radius: 50%;
+		background: currentColor;
+		vertical-align: middle;
+		opacity: 0.7;
+	}
+	/* A history row: a plain sentence, the time at the top right. */
+	.sentence .row {
+		align-items: flex-start;
+	}
+	.sentence .title {
+		font-weight: var(--w-regular);
+		line-height: var(--lh-body);
+	}
+	.sentence .trail {
+		color: var(--ink3);
+		font-size: var(--t-xs);
+		white-space: nowrap;
+	}
+	.sentence .row:has(.trail) {
+		flex-wrap: nowrap;
+	}
+	/* The phone row: 56px (48px dense), the title up to two lines, the muted line one line of
+	   at most two facts. */
+	@media (max-width: 719.98px) {
+		.row {
+			min-height: var(--row-phone);
+			gap: var(--s-3);
+		}
+		.dense .row {
+			min-height: var(--row-list);
+		}
+		.title {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			overflow: hidden;
+		}
+		.meta {
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+		}
+		.two .meta {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			white-space: normal;
+		}
+		.fact:nth-child(n + 3) {
+			display: none;
+		}
 	}
 	.status {
 		display: flex;
@@ -153,6 +275,11 @@
 		.row:has(.trail) .trail {
 			flex-basis: 100%;
 			justify-content: flex-start;
+			order: 2;
+		}
+		/* The chevron stays beside the name; the dropped chips go under both. */
+		.row:has(.trail) .chev {
+			order: 1;
 		}
 		/* With a leading tile, the control lines up under the text, not under the tile. */
 		.row:has(.lead):has(.trail):not(:has(.chev)) {

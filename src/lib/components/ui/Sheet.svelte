@@ -1,38 +1,72 @@
 <script lang="ts">
-	// A native <dialog>: a bottom sheet on phones, a centred dialog from 1024px. It slides
-	// up (phones) or rises and fades (wide) and the backdrop fades. On phones the handle can
-	// be dragged down to close, but there is always a Close button and Esc works: never
-	// swipe-only. showModal keeps focus inside and puts it in the top layer, so no
-	// view-transition-name or z-index on the page can hide it.
-	// side="right": from 1024px a full-height drawer that slides in from the right (Page
-	// details in the guide editor); phones still get the bottom sheet.
+	// The one sheet, dialog and drawer (DESIGN.md "Phone kit", "One bottom sheet"). A native
+	// <dialog>: a bottom sheet below 1024px, a centred dialog from 1024px. It slides up (phones)
+	// or rises and fades (wide) and the backdrop fades. On phones the handle can be dragged down
+	// to close, but there is always a Close button and Esc works: never swipe-only. showModal
+	// keeps focus inside and puts it in the top layer, so no view-transition-name or z-index on
+	// the page can hide it.
+	// side="right": from 1024px a full-height drawer that slides in from the right (a record
+	// beside its list, page details, filters); phones still get the bottom sheet. veil="light"
+	// keeps the page behind a drawer readable.
 	// `from`: the row or card that opened it. The sheet then grows out of it and shrinks back
 	// into it on close (Esc, Close, the backdrop or a drag) as one View Transition (`morphOpen`,
 	// DESIGN.md "Card opens into its page"); its own slide is off for that one change.
+	// `dirty`: the form inside has unsaved changes. The backdrop, a drag, Esc and Close then ask
+	// first, in the footer itself ("Discard changes?"), never in a second overlay. Setting
+	// `open = false` from the page (after a save) still closes at once.
 	import { untrack, type Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import Button from './Button.svelte';
 	import { morphOpen } from '#lib/motion.js';
 
 	let {
 		open = $bindable(false),
 		title,
+		subtitle,
 		children,
 		footer,
+		chips,
 		side = 'center',
+		size = 'auto',
+		width = 'default',
+		veil = 'dim',
+		dirty = false,
+		ondiscard,
+		closeLabel,
 		from = null
 	}: {
 		open?: boolean;
 		title: string;
+		/** One quiet line under the title. Title, subtitle and body may change while it is open. */
+		subtitle?: string;
 		children: Snippet;
+		/** Pinned at the foot under a hairline: one button full width, two side by side. */
 		footer?: Snippet;
+		/** Pinned under the title, above the scrolling body (a `ChipRow`). */
+		chips?: Snippet;
 		side?: 'center' | 'right';
+		/** Phones: `auto` grows with its content up to 92dvh; `tall` is always 92dvh (long forms). */
+		size?: 'auto' | 'tall';
+		/** The centred dialog from 1024px: 36rem, or `narrow` 26rem (a confirm). */
+		width?: 'default' | 'narrow';
+		/** `light`: the page stays readable behind a right drawer. */
+		veil?: 'dim' | 'light';
+		/** Unsaved changes: closing asks "Discard changes?" in the footer first. */
+		dirty?: boolean;
+		/** Called when the person chooses Discard (reset the form here). */
+		ondiscard?: () => void;
+		/** A worded close button ("Close", "Done") instead of the round one. */
+		closeLabel?: string;
 		/** The element it opened from: it grows out of it and shrinks back into it. */
 		from?: HTMLElement | null;
 	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
+	let keep = $state<HTMLDivElement>();
 	let dragY = $state(0);
 	let startY: number | null = null;
+	/** The "Discard changes?" prompt is showing in the footer. */
+	let asking = $state(false);
 	const id = `sheet-${Math.random().toString(36).slice(2, 8)}`;
 
 	$effect(() => {
@@ -40,6 +74,7 @@
 		if (!d) return;
 		if (open && !d.open) untrack(() => morph(d, () => d.showModal(), false));
 		if (!open && d.open) untrack(() => morph(d, () => d.close(), true));
+		if (!open) asking = false;
 	});
 	function morph(d: HTMLDialogElement, change: () => void, closing: boolean) {
 		if (!from?.isConnected || dragY > 0) return change();
@@ -47,6 +82,28 @@
 		d.dataset.morph = '';
 		void morphOpen(from, change, () => d, closing).finally(() => delete d.dataset.morph);
 	}
+
+	/** Every way out a person has (Close, Esc, the backdrop, a drag) comes through here. */
+	function leave() {
+		if (dirty) {
+			asking = true;
+			return;
+		}
+		open = false;
+	}
+	function discard() {
+		asking = false;
+		ondiscard?.();
+		open = false;
+	}
+	// The prompt takes focus on its safe answer, so Enter keeps the work.
+	$effect(() => {
+		if (asking) keep?.querySelector<HTMLElement>('button')?.focus();
+	});
+	// Nothing left to lose (saved while the prompt was up): the prompt goes.
+	$effect(() => {
+		if (!dirty) asking = false;
+	});
 
 	function down(e: PointerEvent) {
 		startY = e.clientY;
@@ -58,27 +115,56 @@
 	function up() {
 		if (startY === null) return;
 		startY = null;
-		if (dragY > 90) open = false;
+		const far = dragY > 90;
 		dragY = 0;
+		if (far) leave();
 	}
+
+	// While open: the footer stays above the on-screen keyboard (the dialog is lifted by the
+	// part of the window the keyboard covers), and the page behind is put back where it was
+	// on close, because a focused field can scroll it.
+	$effect(() => {
+		const d = dialog;
+		if (!open || !d) return;
+		const y = window.scrollY;
+		const vv = window.visualViewport;
+		const fit = () => {
+			const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+			d.style.setProperty('--kb', `${Math.round(kb)}px`);
+		};
+		fit();
+		vv?.addEventListener('resize', fit);
+		vv?.addEventListener('scroll', fit);
+		return () => {
+			vv?.removeEventListener('resize', fit);
+			vv?.removeEventListener('scroll', fit);
+			d.style.removeProperty('--kb');
+			if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: 'instant' });
+		};
+	});
 </script>
 
 <dialog
 	bind:this={dialog}
 	class="sheet"
 	class:right={side === 'right'}
+	class:tall={size === 'tall'}
+	class:narrow={width === 'narrow'}
+	class:light={veil === 'light'}
 	class:dragging={dragY > 0}
 	aria-labelledby="{id}-h"
+	aria-describedby={subtitle ? `${id}-s` : undefined}
 	style:--drag="{dragY}px"
 	onclose={() => (open = false)}
 	oncancel={(e) => {
-		// Esc closes through `open`, so a sheet with `from` shrinks back into it.
-		if (!from) return;
+		// Esc closes through `open`, so a sheet with `from` shrinks back into it, and a dirty
+		// one asks first.
+		if (!from && !dirty) return;
 		e.preventDefault();
-		open = false;
+		leave();
 	}}
 	onclick={(e) => {
-		if (e.target === dialog) open = false;
+		if (e.target === dialog) leave();
 	}}
 >
 	<div class="in">
@@ -93,23 +179,39 @@
 			<span aria-hidden="true"></span>
 		</div>
 		<header class="head">
-			<h2 id="{id}-h">{title}</h2>
-			<button class="x" type="button" onclick={() => (open = false)}>
-				<span class="visually-hidden">Close</span>
-				<Icon name="plus" size={22} />
-			</button>
+			<div class="titles">
+				<h2 id="{id}-h">{title}</h2>
+				{#if subtitle}<p class="sub" id="{id}-s">{subtitle}</p>{/if}
+			</div>
+			{#if closeLabel}
+				<Button variant="quiet" icon="close" onclick={leave}>{closeLabel}</Button>
+			{:else}
+				<button class="x" type="button" title="Close" onclick={leave}>
+					<span class="visually-hidden">Close</span>
+					<Icon name="plus" size={22} />
+				</button>
+			{/if}
 		</header>
+		{#if chips}<div class="chips">{@render chips()}</div>{/if}
 		<div class="body">{@render children()}</div>
-		{#if footer}<div class="foot">{@render footer()}</div>{/if}
+		{#if asking}
+			<div class="foot ask" role="alertdialog" aria-labelledby="{id}-q" bind:this={keep}>
+				<p class="q" id="{id}-q">Discard changes?</p>
+				<Button variant="secondary" size="lg" onclick={() => (asking = false)}>Keep editing</Button>
+				<Button variant="danger" size="lg" onclick={discard}>Discard</Button>
+			</div>
+		{:else if footer}
+			<div class="foot">{@render footer()}</div>
+		{/if}
 	</div>
 </dialog>
 
 <style>
 	.sheet {
-		margin: auto auto 0;
+		margin: auto auto var(--kb, 0px);
 		width: 100%;
 		max-width: 100%;
-		max-height: 92dvh;
+		max-height: calc(92dvh - var(--kb, 0px));
 		padding: 0;
 		border: 0;
 		border-radius: var(--r-xl) var(--r-xl) 0 0;
@@ -121,6 +223,9 @@
 			transform var(--dur-3) var(--ease-out),
 			display var(--dur-3) allow-discrete,
 			overlay var(--dur-3) allow-discrete;
+	}
+	.sheet.tall {
+		height: calc(92dvh - var(--kb, 0px));
 	}
 	.sheet.dragging,
 	/* Set from script during a morph (`from`): global, so Svelte keeps the selector. */
@@ -155,7 +260,8 @@
 	.in {
 		display: flex;
 		flex-direction: column;
-		max-height: 92dvh;
+		height: 100%;
+		max-height: calc(92dvh - var(--kb, 0px));
 		padding-bottom: env(safe-area-inset-bottom);
 	}
 	.grab {
@@ -166,8 +272,8 @@
 		touch-action: none;
 	}
 	.grab span {
-		width: 44px;
-		height: 5px;
+		width: var(--tap);
+		height: var(--s-1);
 		border-radius: var(--r-pill);
 		background: var(--ln2);
 	}
@@ -178,10 +284,19 @@
 		gap: var(--s-3);
 		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-5);
 	}
+	.titles {
+		min-width: 0;
+	}
 	h2 {
 		font-size: var(--t-lg);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
+	}
+	.sub {
+		margin: var(--s-h) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
 	}
 	.x {
 		width: var(--tap);
@@ -198,24 +313,72 @@
 	.x :global(svg) {
 		transform: rotate(45deg);
 	}
+	.chips {
+		flex: none;
+		padding: 0 var(--s-5) var(--s-2);
+		min-width: 0;
+	}
 	.body {
+		flex: 1 1 auto;
+		min-height: 0;
 		overflow-y: auto;
+		overscroll-behavior: contain;
 		padding: var(--s-2) var(--s-5) var(--s-5);
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-4);
 	}
 	.foot {
-		padding: var(--s-4) var(--s-5);
+		flex: none;
+		padding: var(--s-3) var(--s-5);
 		border-top: 1px solid var(--ln);
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-3);
+		gap: var(--s-2) var(--s-3);
+	}
+	/* Phones: one button fills the width, two share it equally; when both labels cannot sit on
+	   one line they stack, and the last one (the primary) ends at the bottom, by the thumb. */
+	@media (max-width: 1023.98px) {
+		.foot > :global(.btn),
+		.foot > :global(form) {
+			flex: 1 1 0;
+			min-width: max-content;
+		}
+		.foot > :global(form) > :global(.btn) {
+			width: 100%;
+		}
+	}
+	.ask {
+		align-items: center;
+	}
+	.q {
+		flex: 1 0 100%;
+		margin: 0;
+		font-weight: var(--w-semi);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sheet:not([open]) {
+			transform: none;
+			opacity: 0;
+		}
+		@starting-style {
+			.sheet[open] {
+				transform: none;
+				opacity: 0;
+			}
+		}
+		.sheet {
+			transition:
+				opacity var(--dur-2) linear,
+				display var(--dur-2) allow-discrete,
+				overlay var(--dur-2) allow-discrete;
+		}
 	}
 	@media (min-width: 1024px) {
 		.sheet {
 			margin: auto;
-			width: min(36rem, calc(100% - 48px));
+			width: min(36rem, calc(100% - var(--s-12)));
+			max-height: 92dvh;
 			border-radius: var(--r-lg);
 			transform: none;
 			opacity: 1;
@@ -225,13 +388,22 @@
 				display var(--dur-3) allow-discrete,
 				overlay var(--dur-3) allow-discrete;
 		}
+		.sheet.tall {
+			height: auto;
+		}
+		.sheet.narrow {
+			width: min(26rem, calc(100% - var(--s-12)));
+		}
+		.in {
+			max-height: 92dvh;
+		}
 		.sheet:not([open]) {
-			transform: translateY(8px) scale(0.98);
+			transform: translateY(var(--s-2)) scale(0.98);
 			opacity: 0;
 		}
 		@starting-style {
 			.sheet[open] {
-				transform: translateY(8px) scale(0.98);
+				transform: translateY(var(--s-2)) scale(0.98);
 				opacity: 0;
 			}
 		}
@@ -240,6 +412,12 @@
 		}
 		.head {
 			padding-top: var(--s-4);
+		}
+		.foot {
+			justify-content: flex-end;
+		}
+		.q {
+			flex: 1 1 auto;
 		}
 		.sheet.right {
 			margin: 0 0 0 auto;
@@ -252,8 +430,11 @@
 			height: 100%;
 			max-height: 100dvh;
 		}
-		.sheet.right .body {
-			flex: 1;
+		.sheet.right .foot {
+			justify-content: flex-start;
+		}
+		.sheet.right.light::backdrop {
+			background: color-mix(in srgb, var(--scrim) 35%, transparent);
 		}
 		.sheet.right:not([open]) {
 			transform: translateX(100%);
@@ -267,11 +448,13 @@
 		}
 	}
 	@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+		.sheet:not([open]),
 		.sheet.right:not([open]) {
 			transform: none;
 			opacity: 0;
 		}
 		@starting-style {
+			.sheet[open],
 			.sheet.right[open] {
 				transform: none;
 				opacity: 0;

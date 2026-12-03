@@ -63,6 +63,16 @@ export const EXTRA_ICONS = {
 		'M12 3c3 3 3 15 0 18c-3-3-3-15 0-18z'
 	],
 	minus: ['M5 12h14'],
+	// Status glyphs (ui/StatusChip): an outline circle, a half-filled one and a filled dot.
+	circle: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z'],
+	'circle-half': [
+		'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z',
+		'M12 3v18',
+		'M12 5a7 7 0 0 1 0 14',
+		'M12 8a4 4 0 0 1 0 8',
+		'M12 11a1 1 0 0 1 0 2'
+	],
+	dot: ['M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6z', 'M12 11a1 1 0 1 0 0 2a1 1 0 0 0 0-2z'],
 	sync: ['M4 11a8 8 0 0 1 14-5l2 2', 'M20 3v5h-5', 'M20 13a8 8 0 0 1-14 5l-2-2', 'M4 21v-5h5'],
 	shield: ['M12 3l8 3v5c0 5-3.5 8.5-8 10c-4.5-1.5-8-5-8-10V6z', 'M9 12l2 2 4-4'],
 	sliders: [

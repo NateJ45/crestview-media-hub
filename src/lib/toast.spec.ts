@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	TOAST_DURATION,
 	TOAST_KEYBOARD_DURATION,
+	TOAST_UNDO_DURATION,
 	TOAST_MAX,
 	Toasts,
 	UNDO_FAILED,
@@ -82,7 +83,7 @@ describe('toast store', () => {
 		expect(t.items.at(-1)?.message).toBe(UNDO_FAILED);
 	});
 
-	it('an undo toast from the keyboard stays 8 s and is marked; a plain one is not', () => {
+	it('an undo toast stays 8 s on any input; from the keyboard it is marked; a plain one is 5 s', () => {
 		t.lastInput = 'keyboard';
 		t.show({ message: 'Saved' });
 		t.show({ message: 'Confirmed', undo: () => {} });
@@ -94,7 +95,7 @@ describe('toast store', () => {
 		expect(t.items.map((i) => i.message)).toEqual(['Confirmed']);
 		t.lastInput = 'pointer';
 		t.show({ message: 'Tapped', undo: () => {} });
-		expect(t.items.at(-1)).toMatchObject({ keyboard: false, duration: TOAST_DURATION });
+		expect(t.items.at(-1)).toMatchObject({ keyboard: false, duration: TOAST_UNDO_DURATION });
 	});
 
 	it('undoNewest runs the newest undo, and says false with none showing', async () => {

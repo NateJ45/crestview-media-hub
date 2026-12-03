@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { chartShape, isZero, zeroWords } from './zero';
+import { chartShape, isZero, zeroReason, zeroSentence, zeroWords } from './zero';
+
+describe('zeroReason and zeroSentence', () => {
+	it('a filter wins, then started decides between a real zero and none yet', () => {
+		expect(zeroReason([0, 0], { filtered: true, started: true })).toBe('filtered');
+		expect(zeroReason([0, 0], { started: true })).toBe('real-zero');
+		expect(zeroReason([0, 0], {})).toBe('none-yet');
+		expect(zeroReason([], { started: false })).toBe('none-yet');
+	});
+	it('words each reason, and a volunteer own zero', () => {
+		expect(zeroSentence('none-yet', 'Sundays')).toBe('Fills in after your first Sunday');
+		expect(zeroSentence('real-zero', 'confirmations')).toBe('No confirmations yet');
+		expect(zeroSentence('filtered', 'Sundays')).toBe('No Sundays in this range');
+		expect(zeroSentence('none-yet', 'Sundays', { own: true })).toBe(
+			'Your first one will show here'
+		);
+		expect(zeroSentence('real-zero', 'Sundays', { own: true })).toBe('No Sundays yet');
+	});
+});
 
 describe('the zero rule', () => {
 	it('treats no value, or nothing to count, as zero', () => {

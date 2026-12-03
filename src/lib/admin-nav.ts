@@ -455,6 +455,8 @@ type GroupIcon = AdminIcon | 'wrench';
 interface GroupDef {
 	key: AdminGroupKey;
 	label: string;
+	/** One line on what the destination is for, under its name in the phone More sheet. */
+	blurb?: string;
 	icon: GroupIcon;
 	/** Sidebar section: the weekly running of the team, or looking after the hub. */
 	section: 'run' | 'manage';
@@ -478,6 +480,7 @@ const GROUPS: GroupDef[] = [
 	{
 		key: 'today',
 		label: 'Today',
+		blurb: 'What needs you, and Sunday as it runs',
 		icon: 'home',
 		section: 'run',
 		// Church overview is a tab only for people who cannot read the rota (church staff): for
@@ -492,6 +495,7 @@ const GROUPS: GroupDef[] = [
 	{
 		key: 'schedule',
 		label: 'Schedule',
+		blurb: 'Sundays, the draft and away dates',
 		icon: 'calendar',
 		section: 'run',
 		tabs: [
@@ -509,6 +513,7 @@ const GROUPS: GroupDef[] = [
 	{
 		key: 'people',
 		label: 'People',
+		blurb: 'The roster, new people and roles',
 		icon: 'team',
 		section: 'run',
 		tabs: [
@@ -526,6 +531,7 @@ const GROUPS: GroupDef[] = [
 	{
 		key: 'academy',
 		label: 'Academy',
+		blurb: 'Training, paths and courses',
 		icon: 'route',
 		section: 'run',
 		tabs: [
@@ -540,6 +546,7 @@ const GROUPS: GroupDef[] = [
 	{
 		key: 'content',
 		label: 'Content',
+		blurb: 'Pages, news, pictures and guides',
 		icon: 'slides',
 		section: 'manage',
 		tabs: [
@@ -566,6 +573,7 @@ const GROUPS: GroupDef[] = [
 	{
 		key: 'insights',
 		label: 'Insights',
+		blurb: 'Reports, rota health and feedback',
 		icon: 'chart',
 		section: 'manage',
 		tabs: [
@@ -580,6 +588,7 @@ const GROUPS: GroupDef[] = [
 	{
 		key: 'setup',
 		label: 'Setup',
+		blurb: 'Rota setup, switches and gear',
 		icon: 'wrench',
 		section: 'manage',
 		tabs: [
@@ -603,6 +612,7 @@ export interface AdminTab {
 export interface AdminGroup {
 	key: AdminGroupKey;
 	label: string;
+	blurb?: string;
 	icon: GroupIcon;
 	section: 'run' | 'manage';
 	/** Where the destination opens: its first tab this person may open. */

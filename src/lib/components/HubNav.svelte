@@ -1,18 +1,23 @@
 <script lang="ts">
 	// Phone tab bar of the signed-in areas: three places and "More". In the team workspace My
 	// Sundays, This Sunday, Checklist; in the coordinator workspace Overview, Sundays, People.
-	// "More" opens a sheet with the rest (compact rows), the other workspace, the public site
-	// and Sign out. The public pages have the Dock instead. See docs/DESIGN.md "Frame".
+	// "More" opens a sheet: the other workspace first, then the rest in their areas (each row a
+	// name and one line on what it is for), Help, Appearance and Sign out last. The public pages
+	// have the Dock instead. See docs/DESIGN.md "Frame" and "Phone kit", "The More sheet".
+	// It measures itself into `--tabbar-h` (without the safe area), which every fixed thing at
+	// the bottom of a phone stands on (`--above-bar`, app.css).
 	import { page } from '$app/state';
 	import {
 		NAV_SECTIONS,
 		inWorship,
+		navBlurb,
 		type NavItem,
 		workspaceCurrent,
 		worshipCurrent,
 		worshipWorkspace
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
+	import { device } from '#lib/install.svelte.js';
 	import { focusNav, OTHER_TEAMS } from '#lib/team-focus.js';
 	import Icon from './Icon.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
@@ -55,7 +60,21 @@
 		short?: string;
 		bar?: boolean;
 		section?: string;
+		/** One line on what the place is for (the More sheet only). */
+		blurb?: string;
+		/** A leaders destination's key ("today"), for its count. */
+		key?: string;
 	}
+
+	let {
+		counts
+	}: {
+		/**
+		 * Quiet counts on bar items. `today`: things waiting on a leader, on the Today item.
+		 * Left out, it is read from layout data `navCounts`.
+		 */
+		counts?: { today?: number };
+	} = $props();
 
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
@@ -71,7 +90,9 @@
 			href: g.href,
 			label: g.label,
 			icon: g.icon as IconName,
-			on: g.key === groupNow
+			on: g.key === groupNow,
+			key: g.key,
+			blurb: g.blurb
 		}))
 	);
 	// Team workspace. Church staff off the rota: Overview and the guides. With the hub setting
@@ -87,7 +108,7 @@
 		})
 	);
 	const lit = (items: readonly NavItem[]): Item[] =>
-		items.map((i) => ({ ...i, on: workspaceCurrent(path, i.href) }));
+		items.map((i) => ({ ...i, blurb: navBlurb(i), on: workspaceCurrent(path, i.href) }));
 	const overview: Item[] = $derived(
 		canAdmin && !canTeam
 			? [{ href: '/admin', label: 'Overview', icon: 'home' as const, on: false }]
@@ -108,7 +129,11 @@
 	// Rows at the top of More that belong to a second team: drawn without an area heading.
 	const lead = $derived(canTeam && !admin && !worship ? focus.lead : 0);
 	const worshipItems = $derived<Item[]>(
-		worshipWorkspace.map((i) => ({ ...i, on: worshipCurrent(path, i.href) }))
+		worshipWorkspace.map((i) => ({
+			...i,
+			blurb: navBlurb(i),
+			on: worshipCurrent(path, i.href)
+		}))
 	);
 	const bar = $derived<Item[]>(
 		admin
@@ -128,7 +153,8 @@
 					? lit(focus.more)
 					: [...staffRest, ...lit(focus.more)]
 	);
-	// The other workspaces this person can open, for the foot of More. The editors' workspace
+	// The other workspaces this person can open, first in More (people who switch do it often).
+	// The editors' workspace
 	// opens at its first page: a worship leader has no rota overview.
 	const switches = $derived<{ href: string; label: string; icon: IconName }[]>([
 		...(canTeam && (admin || worship)
@@ -155,6 +181,19 @@
 	const forYou = $derived(!admin ? Number((page.data as { forYou?: number }).forYou ?? 0) : 0);
 	// The count sits on For you where it is a place in the bar; More shows it only when For you is inside.
 	const moreDot = $derived(forYou > 0 && !bar.some((b) => b.href === '/my/for-you'));
+	// Things waiting on a leader: a quiet number on the Today item, never red.
+	const today = $derived(
+		admin
+			? Math.max(
+					0,
+					Number(
+						counts?.today ?? (page.data as { navCounts?: { today?: number } }).navCounts?.today ?? 0
+					)
+				)
+			: 0
+	);
+	const countOf = (item: Item) =>
+		item.href === '/my/for-you' ? forYou : item.key === 'today' ? today : 0;
 
 	// The rail's quick action sits in the header from 700px; below that it is the first row here.
 	const rail = $derived((page.data as { rail?: RailData }).rail);
@@ -166,6 +205,30 @@
 		return key ? sem(key) : { icon, hue: 'slate' as const };
 	};
 
+	// "Install the app": only while this browser offers it and the hub is not installed.
+	const canInstall = $derived(device.ready && device.install === 'prompt');
+
+	// The bar's real height, without the safe area under it: 0 when it is not drawn (from 1024px).
+	let nav = $state<HTMLElement>();
+	$effect(() => {
+		const el = nav;
+		if (!el) return;
+		const root = document.documentElement;
+		const fit = () => {
+			const h = el.offsetHeight;
+			// The bar's bottom padding is the safe area (never under 2px).
+			const pad = parseFloat(getComputedStyle(el).paddingBottom) || 0;
+			root.style.setProperty('--tabbar-h', h ? `${Math.round(h - (pad > 2 ? pad : 0))}px` : '0px');
+		};
+		const ro = new ResizeObserver(fit);
+		ro.observe(el);
+		fit();
+		return () => {
+			ro.disconnect();
+			root.style.removeProperty('--tabbar-h');
+		};
+	});
+
 	let more = $state(false);
 	// A link in the sheet navigates inside the app, so close it then.
 	$effect(() => {
@@ -174,7 +237,7 @@
 	});
 </script>
 
-<nav aria-label={admin ? 'Leaders' : worship ? 'Worship' : 'Team'} class="bar">
+<nav aria-label={admin ? 'Leaders' : worship ? 'Worship' : 'Team'} class="bar" bind:this={nav}>
 	<div class="inner" data-tour={admin ? 'admin-run' : undefined}>
 		{#each bar as item (item.href)}
 			{@const e = look(item.href, item.icon)}
@@ -188,14 +251,14 @@
 				<span class="icon" data-hue={e.hue}>
 					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
 					<Icon name={e.icon} />
-					{#if item.href === '/my/for-you' && forYou > 0}<span class="dot" aria-hidden="true"
-						></span>{/if}
+					{#if item.key === 'today' && today > 0}
+						<span class="num" aria-hidden="true">{today > 99 ? '99+' : today}</span>
+					{:else if countOf(item) > 0}<span class="dot" aria-hidden="true"></span>{/if}
 				</span>
 				<span class="lbl">
-					{item.short ?? item.label}{#if item.href === '/my/for-you' && forYou > 0}<span
-							class="visually-hidden"
-						>
-							, {forYou} new
+					{item.short ?? item.label}{#if countOf(item) > 0}<span class="visually-hidden">
+							, {countOf(item)}
+							{item.key === 'today' ? 'waiting' : 'new'}
 						</span>{/if}
 				</span>
 			</a>
@@ -223,56 +286,61 @@
 	</div>
 </nav>
 
+{#snippet navRow(item: Item)}
+	{@const e = look(item.href, item.icon)}
+	<li>
+		<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
+			<span class="hi" data-hue={e.hue}><Icon name={e.icon} size={20} /></span>
+			<span class="txt">
+				<span class="name">{item.label}</span>
+				{#if item.blurb}<span class="blurb">{item.blurb}</span>{/if}
+			</span>
+			{#if countOf(item) > 0}
+				<span class="count">
+					{countOf(item)}<span class="visually-hidden">
+						{item.key === 'today' ? ' waiting' : ' new'}
+					</span>
+				</span>
+			{/if}
+			<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+		</a>
+	</li>
+{/snippet}
+
 <Sheet bind:open={more} title="More">
 	<ul class="more-list">
 		{#if quick === 'cant' && rail?.sunday}
 			<li class="narrow-only">
 				<a href={cantHref(rail.sunday.id)} class="row">
-					<span class="hi" data-hue="orange"><Icon name="user-x" size={20} /></span>I can't make it
+					<span class="hi" data-hue="orange"><Icon name="user-x" size={20} /></span>
+					<span class="txt"><span class="name">I can't make it</span></span>
+					<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 				</a>
 			</li>
 		{/if}
+		{#each switches as s (s.href)}
+			<li>
+				<a href={s.href} class="row switch">
+					<span class="hi" data-hue="indigo"><Icon name={s.icon} size={20} /></span>
+					<span class="txt"><span class="name">{s.label}</span></span>
+					<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+				</a>
+			</li>
+		{/each}
 		{#each rest as item, i (item.href)}
-			{@const e = look(item.href, item.icon)}
 			{#if i === 0 && lead > 0 && focus.leadLabel}
 				<li class="area">{focus.leadLabel}</li>
 			{/if}
 			{#if item.section && i >= lead && (i === lead || item.section !== rest[i - 1]?.section)}
 				<li class="area">{areaName(item.section)}</li>
 			{/if}
-			<li>
-				<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
-					<span class="hi" data-hue={e.hue}>
-						<Icon name={e.icon} size={20} />
-					</span>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span class="count">
-							{forYou}<span class="visually-hidden"> new</span>
-						</span>{/if}
-				</a>
-			</li>
+			{@render navRow(item)}
 		{/each}
 		{#if otherTeams.length}
 			<li class="area">{OTHER_TEAMS}</li>
-			{#each otherTeams as item (item.href)}
-				{@const e = look(item.href, item.icon)}
-				<li>
-					<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
-						<span class="hi" data-hue={e.hue}>
-							<Icon name={e.icon} size={20} />
-						</span>{item.label}
-					</a>
-				</li>
-			{/each}
+			{#each otherTeams as item (item.href)}{@render navRow(item)}{/each}
 		{/if}
-		{#if rest.length || otherTeams.length}
-			<li class="rule" role="separator"></li>
-		{/if}
-		{#each switches as s (s.href)}
-			<li>
-				<a href={s.href} class="row switch">
-					<span class="hi" data-hue="indigo"><Icon name={s.icon} size={20} /></span>{s.label}
-				</a>
-			</li>
-		{/each}
+		<li class="area">Help</li>
 		{#if page.data.tours}
 			<li>
 				<button
@@ -283,7 +351,8 @@
 						tourStore.helpOpen = true;
 					}}
 				>
-					<span class="hi" data-hue="orange"><Icon name="help" size={20} /></span>Tours and help
+					<span class="hi" data-hue="orange"><Icon name="help" size={20} /></span>
+					<span class="txt"><span class="name">Tours and help</span></span>
 				</button>
 			</li>
 		{/if}
@@ -297,23 +366,46 @@
 						openFeedback();
 					}}
 				>
-					<Icon name="mail" size={22} />Feedback
+					<span class="hi" data-hue="blue"><Icon name="mail" size={20} /></span>
+					<span class="txt"><span class="name">Feedback</span></span>
+				</button>
+			</li>
+		{/if}
+		{#if canInstall}
+			<li>
+				<button
+					type="button"
+					class="row quiet"
+					onclick={() => {
+						more = false;
+						void device.promptInstall();
+					}}
+				>
+					<span class="hi" data-hue="slate"><Icon name="smartphone" size={20} /></span>
+					<span class="txt">
+						<span class="name">Install the app</span>
+						<span class="blurb">Opens from your home screen</span>
+					</span>
 				</button>
 			</li>
 		{/if}
 		<li>
 			<a href="/" class="row quiet">
-				<span class="hi" data-hue="cyan"><Icon name="globe" size={20} /></span>Public site
+				<span class="hi" data-hue="cyan"><Icon name="globe" size={20} /></span>
+				<span class="txt"><span class="name">Public site</span></span>
+				<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 			</a>
 		</li>
-		<li class="rule" role="separator"></li>
+		<li class="area">Appearance</li>
 		<li class="theme-row"><ThemeChoice /></li>
 		<li class="theme-row"><TextSizeChoice /></li>
 		{#if page.data.rota}
+			<li class="rule" role="separator"></li>
 			<li>
 				<form method="POST" action="/sign-out">
 					<button type="submit" class="row quiet">
-						<span class="hi" data-hue="slate"><Icon name="arrow-right" size={20} /></span>Sign out
+						<span class="hi" data-hue="slate"><Icon name="arrow-right" size={20} /></span>
+						<span class="txt"><span class="name">Sign out</span></span>
 					</button>
 				</form>
 			</li>
@@ -354,8 +446,8 @@
 		align-items: center;
 		gap: var(--s-3);
 		width: 100%;
-		min-height: var(--btn-h-lg);
-		padding: 0 var(--s-3);
+		min-height: var(--row-phone);
+		padding: var(--s-1h) var(--s-3);
 		border: 0;
 		border-radius: var(--r-sm);
 		background: transparent;
@@ -383,8 +475,33 @@
 		font-weight: var(--w-bold);
 	}
 	.row.switch {
-		margin-top: var(--s-2);
+		margin-bottom: var(--s-1);
 		box-shadow: var(--ring);
+	}
+	/* The name, and under it one line on what the place is for. */
+	.txt {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: var(--s-h);
+	}
+	.name {
+		line-height: var(--lh-snug);
+	}
+	.blurb {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-regular);
+		line-height: var(--lh-snug);
+	}
+	.chev {
+		flex: none;
+		display: grid;
+		color: var(--ink3);
+	}
+	.row[aria-current='page'] .blurb,
+	.row[aria-current='page'] .chev {
+		color: inherit;
 	}
 	.row.quiet {
 		color: var(--ink2);
@@ -398,8 +515,8 @@
 	}
 	/* Unread For you items: a number at the row's end, a dot on More (its label says how many). */
 	.count {
-		margin-left: auto;
-		min-width: 24px;
+		flex: none;
+		min-width: var(--s-6);
 		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
 		background: var(--acc);
@@ -417,6 +534,22 @@
 		height: 10px;
 		border-radius: 50%;
 		background: var(--acc);
+		box-shadow: 0 0 0 2px var(--bar); /* raw-ok: ring in the --bar colour */
+	}
+	/* Things waiting on a leader, on the Today item: a quiet number, never red. */
+	.num {
+		position: absolute;
+		top: 0;
+		right: var(--s-1);
+		min-width: var(--s-5);
+		padding: 0 var(--s-1);
+		border-radius: var(--r-pill);
+		background: var(--acc);
+		color: var(--sf);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		line-height: var(--s-5);
+		text-align: center;
 		box-shadow: 0 0 0 2px var(--bar); /* raw-ok: ring in the --bar colour */
 	}
 	.more {

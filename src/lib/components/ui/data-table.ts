@@ -51,6 +51,11 @@ export type Column<T> = {
 	 * all the card is label and value lines. Blank cells are always left out of the phone row.
 	 */
 	role?: Role;
+	/**
+	 * This person may not see this value: the cell prints the grey words "Not shared with you"
+	 * (never a blank, never a lock) at the height of a value, on the phone row too.
+	 */
+	withheld?: (row: T) => boolean;
 	/** Leave this cell out of the phone card when it says nothing (the table keeps it). */
 	phoneHide?: (row: T) => boolean;
 	/**
@@ -76,8 +81,34 @@ export function phoneRole<T>(col: Column<T>, roled: boolean): Role {
  */
 export function isBlank<T>(row: T, col: Column<T>): boolean {
 	if (col.type === 'actions' || col.type === 'custom') return false;
+	if (col.withheld?.(row)) return false;
 	if (col.type === 'job') return !col.job?.(row);
 	return cellText(row, col).trim() === '';
+}
+
+/**
+ * The keys of the cells the phone row's muted line drops: it takes `secondary` cells then
+ * `meta` cells, each in column order, until it holds `limit` facts. Blank, phone-hidden and
+ * actions cells never count. Desktop is untouched.
+ */
+export function phoneOverflow<T>(
+	row: T,
+	columns: readonly Column<T>[],
+	roles: readonly Role[],
+	primary: string | undefined,
+	limit: number
+): Set<string> {
+	const facts = (want: Role) =>
+		columns.filter(
+			(c, i) =>
+				roles[i] === want &&
+				c.key !== primary &&
+				c.type !== 'actions' &&
+				!isBlank(row, c) &&
+				!c.phoneHide?.(row)
+		);
+	const all = [...facts('secondary'), ...facts('meta')];
+	return new Set(all.slice(Math.max(0, limit)).map((c) => c.key));
 }
 
 /** The column that carries the row's link: the marked one, else the first non-actions column. */

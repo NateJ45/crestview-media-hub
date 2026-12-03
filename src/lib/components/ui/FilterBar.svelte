@@ -7,7 +7,11 @@
 	// every filter as a group of chips (n = filters in force). Search has no heading of
 	// its own: the placeholder and the accessible label carry it, Enter searches and the only
 	// button is an icon. With `action` it is a GET form (the library, searched on the server);
-	// without, it filters as you type. docs/DESIGN.md "One-row toolbar".
+	// without, it filters as you type. `applied` draws removable chips of what is in force under
+	// the row (each a button "Remove filter: <label>"), with a "Clear" link (`onclear`) and the
+	// result `count` ("24 people", read out politely). `trigger="chip"` makes the phone's trigger
+	// the last chip of the row, "Filters, 2", instead of the "Filter (n)" button; it opens the
+	// same Sheet. docs/DESIGN.md "One-row toolbar".
 	import { onMount, type Snippet } from 'svelte';
 	import Chip from './Chip.svelte';
 	import ChipRow from './ChipRow.svelte';
@@ -44,6 +48,10 @@
 		name = 'q',
 		hidden = {},
 		clearHref,
+		applied = [],
+		onclear,
+		count,
+		trigger = 'button',
 		tour,
 		qTour,
 		filtersTour
@@ -67,6 +75,14 @@
 		hidden?: Record<string, string>;
 		/** Where "Clear" goes; shown only when given (something is in force). */
 		clearHref?: string;
+		/** What is in force, as removable chips under the row. */
+		applied?: { key: string; label: string; onremove: () => void }[];
+		/** Called by the "Clear" link beside the applied chips. */
+		onclear?: () => void;
+		/** The result count in words ("24 people"); `aria-live="polite"`. */
+		count?: string;
+		/** Phone trigger: today's "Filter (n)" button, or the last chip of the row. */
+		trigger?: 'button' | 'chip';
 	} = $props();
 
 	const uid = $props.id();
@@ -108,12 +124,18 @@
 			<button
 				type="button"
 				class="fbtn"
+				class:asChip={trigger === 'chip'}
+				class:on={trigger === 'chip' && inForce > 0}
 				aria-haspopup="dialog"
 				aria-label={inForce ? `Filters, ${inForce} in force` : 'Filters'}
 				onclick={() => (sheetOpen = true)}
 			>
-				<Icon name="list" size={18} stroke={2.2} />
-				<span>Filter{inForce ? ` (${inForce})` : ''}</span>
+				{#if trigger === 'chip'}
+					<span>Filters{inForce ? `, ${inForce}` : ''}</span>
+				{:else}
+					<Icon name="list" size={18} stroke={2.2} />
+					<span>Filter{inForce ? ` (${inForce})` : ''}</span>
+				{/if}
 			</button>
 		{/if}
 		{#if searchLabel}
@@ -162,6 +184,34 @@
 			</div>
 		{/if}
 	</div>
+	{#if applied.length || count}
+		<div class="app">
+			{#if applied.length}
+				<ul class="chips" aria-label="Applied filters">
+					{#each applied as a (a.key)}
+						<li>
+							<button
+								type="button"
+								class="ap"
+								aria-label="Remove filter: {a.label}"
+								onclick={a.onremove}
+							>
+								<span>{a.label}</span>
+								<Icon name="close" size={16} stroke={2.4} />
+							</button>
+						</li>
+					{/each}
+				</ul>
+				{#if onclear}
+					<button type="button" class="clear" onclick={onclear}>Clear</button>
+				{/if}
+			{/if}
+			{#if count}<p class="cnt" aria-live="polite">{count}</p>{:else}<p
+					class="cnt"
+					aria-live="polite"
+				></p>{/if}
+		</div>
+	{/if}
 </div>
 
 {#if narrow && (filters.length || clearHref)}
@@ -292,6 +342,58 @@
 		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
+	.app {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		margin-top: var(--s-2);
+		min-width: 0;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		min-width: 0;
+	}
+	.ap {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1h);
+		min-height: var(--btn-h-sm);
+		max-width: 100%;
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--accbg);
+		color: var(--acc);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.ap:hover {
+		box-shadow: var(--ring-acc);
+	}
+	.ap:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	button.clear {
+		border: 0;
+		background: transparent;
+		font: inherit;
+		font-weight: var(--w-bold);
+		cursor: pointer;
+	}
+	.cnt {
+		margin: 0 0 0 auto;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
 	.sheetbody {
 		display: flex;
 		flex-direction: column;
@@ -313,6 +415,17 @@
 			display: inline-flex;
 			order: 2;
 			margin-left: auto;
+		}
+		/* As the last chip of the row: a pill beside the lead's chips, tinted when filters are in force. */
+		.fbtn.asChip {
+			margin-left: 0;
+			border-radius: var(--r-pill);
+			padding: 0 var(--s-3);
+			font-size: var(--t-sm);
+			font-weight: var(--w-semi);
+		}
+		.fbtn.asChip.on {
+			background: var(--accbg);
 		}
 		.lead {
 			order: 1;

@@ -61,3 +61,14 @@ export { default as SetupSteps } from './SetupSteps.svelte';
 export { default as Chip } from './Chip.svelte';
 export { default as ChipRow } from './ChipRow.svelte';
 export { default as FilterBar } from './FilterBar.svelte';
+// The phone kit (docs/DESIGN.md "Phone kit").
+export { default as ActionBar } from './ActionBar.svelte';
+export { default as ActionButton } from './ActionButton.svelte';
+export { default as BulkBar } from './BulkBar.svelte';
+export { default as ConfirmSheet } from './ConfirmSheet.svelte';
+export { default as StatusChip } from './StatusChip.svelte';
+export { default as Withheld } from './Withheld.svelte';
+export { default as SettingsGroup } from './SettingsGroup.svelte';
+export { default as SettingRow } from './SettingRow.svelte';
+export type { Action, MenuItem } from './action.js';
+export { bulk } from './bulk.svelte.js';

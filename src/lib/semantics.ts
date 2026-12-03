@@ -66,9 +66,18 @@ export interface Semantic {
 	icon: SemIcon;
 	hue: Hue;
 	label: string;
+	/** A real no from a person (red ink): only `state-cant`. */
+	bad?: boolean;
+	/** Drawn as an outline, never a fill ("Not yet", "Off"). */
+	outline?: boolean;
 }
 
-const s = (icon: SemIcon, hue: Hue, label: string): Semantic => ({ icon, hue, label });
+const s = (
+	icon: SemIcon,
+	hue: Hue,
+	label: string,
+	look?: { bad?: boolean; outline?: boolean }
+): Semantic => ({ icon, hue, label, ...look });
 
 export const SEMANTICS = {
 	// Destinations
@@ -255,8 +264,27 @@ export const SEMANTICS = {
 	'lamp-coverage': s('jobs', 'blue', 'Coverage'),
 	'lamp-confirm': s('user-check', 'indigo', 'Confirmations'),
 	'state-confirmed': s('check', 'ok', 'Confirmed'),
-	'state-not-yet': s('clock', 'neutral', 'Not yet'),
+	'state-done': s('check', 'ok', 'Done'),
+	'state-not-yet': s('circle', 'neutral', 'Not yet', { outline: true }),
+	'state-waiting': s('circle-half', 'neutral', 'Waiting'),
 	'state-needed': s('alert', 'warn', 'Needed'),
+	'state-cant': s('user-x', 'neutral', "Can't make it", { bad: true }),
+	'state-on': s('dot', 'ok', 'On'),
+	'state-off': s('minus', 'neutral', 'Off', { outline: true }),
+	'state-saved': s('check', 'ok', 'Saved'),
+	'state-saving': s('sync', 'neutral', 'Saving'),
+	'state-on-phone': s('smartphone', 'neutral', 'Saved on this phone'),
+	'state-not-synced': s('sync', 'neutral', 'Not synced yet'),
+	'state-next': s('arrow-right', 'blue', 'Next'),
+	'state-signed-off': s('user-check', 'ok', 'Signed off'),
+	'state-being-checked': s('search', 'neutral', 'Being checked'),
+	'state-live': s('live', 'ok', 'Live'),
+	'state-draft': s('edit', 'neutral', 'Draft'),
+	'state-scheduled': s('calendar', 'blue', 'Scheduled'),
+	'state-unpublished': s('alert', 'warn', 'Changes not published'),
+	'state-needs-details': s('info', 'neutral', 'Needs details'),
+	'state-needs-release': s('note', 'neutral', 'Needs a release'),
+	'state-owner-only': s('shield', 'neutral', 'Only you can change this'),
 	'kpi-open': s('calendar', 'warn', 'Open slots'),
 	'kpi-people': s('team', 'indigo', 'People on the rota'),
 	'kpi-signed-in': s('key', 'cyan', 'Signed in this month'),
