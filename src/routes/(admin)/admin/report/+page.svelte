@@ -645,7 +645,7 @@
 	h3 {
 		margin: var(--s-3) 0 0;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.stackcharts {
@@ -677,7 +677,7 @@
 	.sw {
 		width: 14px;
 		height: 14px;
-		border-radius: 3px;
+		border-radius: var(--r-hair);
 		display: inline-block;
 	}
 	.sw.hatch {

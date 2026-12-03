@@ -123,7 +123,7 @@
 		margin: 0;
 		margin-right: auto;
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	p,
 	.facts {

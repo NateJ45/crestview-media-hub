@@ -11,7 +11,7 @@
 	.tp {
 		display: contents;
 	}
-	@media (max-width: 1023px) {
+	@media (max-width: 1023.98px) {
 		.tp.off {
 			display: none;
 		}

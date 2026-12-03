@@ -418,7 +418,7 @@
 		display: flex;
 		align-items: center;
 		min-height: var(--btn-h);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 		cursor: pointer;
 	}
@@ -462,7 +462,7 @@
 	legend {
 		margin-bottom: var(--s-2);
 		padding: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.chips,
 	.pickers {
@@ -479,9 +479,9 @@
 		min-height: var(--btn-h-lg);
 		padding: 0 var(--s-4);
 		border-radius: var(--r-btn);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
 	}
 	.pickbtn input {
@@ -506,7 +506,7 @@
 	}
 	.err {
 		color: var(--badink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.linked {
 		margin: 0;

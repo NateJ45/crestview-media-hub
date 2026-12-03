@@ -94,10 +94,10 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.t:not(.root) {
-		margin: 2px 0 var(--s-2) 30px;
+		margin: var(--s-h) 0 var(--s-2) var(--s-8);
 		padding-left: var(--s-1);
 		border-left: 1px solid var(--ln);
 	}
@@ -150,15 +150,15 @@
 		align-items: center;
 		gap: var(--s-3);
 		min-height: var(--tap);
-		padding: 6px var(--s-3) 6px 2px;
+		padding: var(--s-1h) var(--s-3) var(--s-1h) var(--s-h);
 		color: var(--ink);
-		font-size: 17px;
-		line-height: 1.3;
-		font-weight: 500;
+		font-size: var(--t-base);
+		line-height: var(--lh-snug);
+		font-weight: var(--w-medium);
 		text-decoration: none;
 	}
 	.top .a {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	/* Two lines at most; the full title is in the tooltip and read out in full. */
 	.txt {
@@ -172,7 +172,7 @@
 	}
 	.on .a {
 		color: var(--acc);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.a:focus-visible,
 	.tog:focus-visible,
@@ -184,7 +184,7 @@
 	/* The current guide's headings, under its row (wide screens without the rail). */
 	.tree-toc {
 		list-style: none;
-		margin: 2px 0 var(--s-2) 32px;
+		margin: var(--s-h) 0 var(--s-2) var(--s-8);
 		padding: 0;
 		display: flex;
 		flex-direction: column;
@@ -193,12 +193,12 @@
 		display: flex;
 		align-items: center;
 		min-height: var(--tap);
-		padding: 4px var(--s-3);
+		padding: var(--s-1) var(--s-3);
 		border-left: 3px solid var(--ln);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		line-height: 1.35;
-		font-weight: 500;
+		line-height: var(--lh-snug);
+		font-weight: var(--w-medium);
 		text-decoration: none;
 		transition:
 			color var(--dur-1) var(--press),
@@ -210,7 +210,7 @@
 	.tree-toc a.here {
 		border-left-color: var(--sky);
 		color: var(--ink);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.chev,

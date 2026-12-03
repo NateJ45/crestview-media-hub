@@ -38,7 +38,7 @@
 		align-items: start;
 	}
 	.watch :global(svg) {
-		margin-top: 3px;
+		margin-top: var(--s-1);
 		color: var(--acc);
 	}
 	.watch strong {

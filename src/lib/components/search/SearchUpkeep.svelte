@@ -301,7 +301,7 @@
 	}
 	.term {
 		margin: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		overflow-wrap: anywhere;
 	}
 	.meta {
@@ -321,7 +321,7 @@
 		grid-row: 1;
 	}
 	.line .term {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.acts,
 	.form {

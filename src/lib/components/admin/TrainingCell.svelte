@@ -89,7 +89,7 @@
 	.chipbtn {
 		display: inline-flex;
 		align-items: center;
-		gap: 2px;
+		gap: var(--s-h);
 		min-height: 40px;
 		padding: 0 var(--s-2);
 		border: 0;

@@ -45,7 +45,7 @@
 	.roles legend {
 		padding: 0;
 		margin-bottom: var(--s-2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.role-list {
@@ -75,7 +75,7 @@
 	}
 	.role-card.on {
 		border-color: var(--acc);
-		box-shadow: inset 0 0 0 1px var(--acc);
+		box-shadow: var(--ring-acc);
 	}
 	.role-card:focus-within {
 		outline: 2px solid var(--acc);

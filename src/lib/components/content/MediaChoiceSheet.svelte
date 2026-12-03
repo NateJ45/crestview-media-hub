@@ -90,7 +90,7 @@
 	.choice[aria-pressed='true'] {
 		border-color: var(--acc);
 		background: var(--accbg);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.choice:focus-visible {
 		outline: 3px solid var(--acc);
@@ -115,7 +115,7 @@
 	.meta {
 		color: var(--ink2);
 		font-size: var(--t-xs);
-		font-weight: 400;
+		font-weight: var(--w-regular);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.choice {

@@ -62,7 +62,7 @@
 	}
 	.facts dt {
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.facts dd {
 		margin: 0;

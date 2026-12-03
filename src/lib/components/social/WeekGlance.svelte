@@ -74,7 +74,7 @@
 	}
 	.posted {
 		margin: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.mix {
 		display: flex;

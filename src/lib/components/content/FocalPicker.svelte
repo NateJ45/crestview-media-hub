@@ -100,17 +100,17 @@
 	}
 	.trim {
 		position: absolute;
-		box-shadow: 0 0 0 100vmax color-mix(in srgb, #000 45%, transparent);
+		box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--black) 45%, transparent); /* raw-ok: 100vmax veil outside the crop box, not an elevation */
 		pointer-events: none;
 	}
 	.dot {
 		position: absolute;
 		width: 28px;
 		height: 28px;
-		margin: -14px 0 0 -14px;
+		margin: calc(var(--s-3) * -1) 0 0 calc(var(--s-3) * -1); /* raw-ok: half the 28px dot centres it on the point; 14px has no step */
 		border-radius: 50%;
-		border: 3px solid #fff;
-		box-shadow: 0 0 0 2px rgb(0 0 0 / 0.55);
+		border: 3px solid var(--white);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--black) 55%, transparent); /* raw-ok: dark edge so the white dot reads on any picture */
 		pointer-events: none;
 		transition:
 			left var(--dur-1) var(--ease-out),

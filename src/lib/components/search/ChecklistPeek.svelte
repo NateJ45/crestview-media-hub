@@ -21,7 +21,7 @@
 <style>
 	ol {
 		margin: var(--s-2) 0;
-		padding-left: 1.5rem;
+		padding-left: var(--s-6);
 		columns: 2 18rem;
 		column-gap: var(--s-6);
 	}

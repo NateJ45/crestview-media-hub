@@ -509,11 +509,11 @@
 		padding: 0 var(--s-4);
 		border-radius: var(--r-pill);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 		color: var(--ink2);
 	}
 	.field:focus-within {
-		box-shadow: inset 0 0 0 3px var(--sky);
+		box-shadow: inset 0 0 0 3px var(--sky); /* raw-ok: 3px focus ring in the sky hue, no token */
 	}
 	input {
 		flex: 1;
@@ -558,11 +558,11 @@
 		border: 0;
 		border-radius: var(--r-pill);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln2);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: left;
 		cursor: pointer;
 		transition:
@@ -599,9 +599,9 @@
 		background: transparent;
 		color: var(--acc);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		cursor: pointer;
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		box-shadow: var(--ring-2);
 	}
 	.results {
 		flex: 1;
@@ -619,7 +619,7 @@
 	.group {
 		padding: var(--s-3) var(--s-3) var(--s-1);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.list {
@@ -651,8 +651,8 @@
 	.all {
 		justify-content: center;
 		color: var(--acc);
-		font-weight: 700;
-		box-shadow: inset 0 0 0 2px var(--ln2);
+		font-weight: var(--w-bold);
+		box-shadow: var(--ring-2);
 	}
 	.r-icon {
 		flex-shrink: 0;
@@ -679,11 +679,11 @@
 		background: var(--warnbg);
 		color: var(--ink);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.r-title {
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 		overflow-wrap: anywhere;
 	}
 	.note {
@@ -696,7 +696,7 @@
 	}
 	.n-title {
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 		overflow-wrap: anywhere;
 	}
@@ -715,7 +715,7 @@
 		background: var(--accbg);
 		color: var(--acc);
 		font: inherit;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		cursor: pointer;
 	}

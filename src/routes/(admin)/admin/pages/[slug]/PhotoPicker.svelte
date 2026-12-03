@@ -73,7 +73,7 @@
 		margin: 0;
 	}
 	.pp-l {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.pp-now {
 		display: flex;
@@ -88,6 +88,6 @@
 	.err {
 		margin: 0;
 		color: var(--badink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>
