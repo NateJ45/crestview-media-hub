@@ -26,7 +26,7 @@ import {
 import { contactLocked, minorKey, teamPhotoAllowed } from '#lib/minors.js';
 import type { Person } from '#lib/rota-types.js';
 import { parseCoordinators } from './access.js';
-import { audit, getMeta, listPeople, listTraining, todayIso } from './db.js';
+import { audit, getMeta, listPeople, listTraining, servicesInRange, todayIso } from './db.js';
 import {
 	resolveStaff,
 	STAFF_KIND,
@@ -37,7 +37,14 @@ import {
 import { minorsNow, sharingIsLocked, type MinorSummary } from './minors.js';
 import { listGrants } from './role-grants.js';
 import { listTeamMembers } from './team-members.js';
-import { parseTeamRole, teamRoleOf, teamsFor, type StoredTeam, type TeamId } from '#lib/teams.js';
+import {
+	derivedSince,
+	parseTeamRole,
+	teamRoleOf,
+	teamsFor,
+	type StoredTeam,
+	type TeamId
+} from '#lib/teams.js';
 import { trainingRow } from './training-paths.js';
 
 export interface Profile extends ProfileText {
@@ -477,14 +484,16 @@ export async function loadDirectory(
 	viewer: { person: string; moderate: boolean },
 	today = todayIso()
 ): Promise<DirectoryPerson[]> {
-	const [people, training, meta, profiles, grants, minors, teamRows] = await Promise.all([
+	const [people, training, meta, profiles, grants, minors, teamRows, services] = await Promise.all([
 		listPeople(db),
 		listTraining(db),
 		getMeta(db),
 		listProfiles(db),
 		listGrants(db),
 		minorsNow(db, today),
-		listTeamMembers(db)
+		listTeamMembers(db),
+		// The schedule rows teamsFor derives from, so a Photo or Video slot holder is Creative.
+		servicesInRange(db, derivedSince(today), '9999-12-31')
 	]);
 	const coordinators = parseCoordinators(meta?.setup?.coordinators);
 	const byPerson = new Map(profiles.map((p) => [faceKey(p.person), p]));
@@ -511,7 +520,7 @@ export async function loadDirectory(
 				rota: p.rota,
 				stored,
 				training: row ?? null,
-				services: [],
+				services,
 				today,
 				creativeRota: p.creativeRota
 			});

@@ -37,6 +37,13 @@ order of moves at the bottom.
 | Custom domain                                    | Planned address on a church domain                                                                                                                                | Not set up yet; plan in `docs/DOMAIN.md`                                                                         |
 | Monitor "Crestview Media hub: Worker 5xx errors" | Emails the maintainer when the hub Worker answers 5 or more 5xx in 5 minutes                                                                                      | Same account, Observability, Monitors (dashboard only); recipient is the maintainer's email: change it on a move |
 
+Turnstile widget "Crestview Media hub forms" (same account, Turnstile in the dashboard): the bot
+check on "Try a Sunday" and the sign-in email form, managed mode, drawn only when a visitor must
+press something. Hostnames: the `workers.dev` address, `media.<church-domain>` and `localhost`.
+Its two keys are the `TURNSTILE_*` secrets below and the password manager item "Crestview Media
+hub - Turnstile keys". A widget does not move between accounts: after a move, make a new one with
+the same hostnames and replace both secrets.
+
 Backups: the same R2 bucket as the media (`crestview-media-hub-media`), under `backups/<date>/`,
 written daily by the hub Worker (`docs/BACKUPS.md`). They hold real contact details and move with
 the account: after a move, download the latest first (`scripts/restore-backup.mjs --download-only`).
@@ -63,6 +70,8 @@ manager item that two church people can open):
 | `VAPID_PUBLIC_KEY`   | Hub (not set today) | `VAPID_PRIVATE_KEY` (one pair). Web push, `docs/SWITCH.md`                                            |
 | `VAPID_PRIVATE_KEY`  | Hub (not set today) | The public key. No copy is kept; a new pair means phones are switched on again                        |
 | `VAPID_SUBJECT`      | Hub (optional)      | Nothing; a `mailto:` the push services can reach. The hub address when unset                          |
+| `TURNSTILE_SITE_KEY` | Hub                 | The Turnstile widget "Crestview Media hub forms" (its public key, sent to the browser)                |
+| `TURNSTILE_SECRET`   | Hub                 | That widget's secret. Either one unset switches the bot check off (README "Bot check (Turnstile)")    |
 
 Moving to a church Cloudflare account. A Worker does not transfer between accounts: it is
 re-deployed into the new one. Membership is the easy route and the better first step.

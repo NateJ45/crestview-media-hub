@@ -6,6 +6,7 @@ import {
 	currentCopy,
 	diffSnapshot,
 	getMeta,
+	MIRROR_SHAPE,
 	getService,
 	listChecklists,
 	openSlots,
@@ -270,6 +271,15 @@ describe('hook and sync', () => {
 			notified: true
 		});
 		expect(e.notify).toHaveBeenCalledTimes(2);
+	});
+
+	it('rewrites an unchanged version once when the mirror shape has moved on', async () => {
+		const e = env();
+		expect((await syncFromSheet(e)).changed).toBe(true);
+		await e.DB.prepare(`UPDATE meta SET value = '1' WHERE key = 'mirrorShape'`).run();
+		expect((await syncFromSheet(e)).changed).toBe(true);
+		expect((await getMeta(e.DB))?.mirrorShape).toBe(MIRROR_SHAPE);
+		expect((await syncFromSheet(e)).changed).toBe(false);
 	});
 
 	it('keeps the last good copy when the Sheet speaks an unknown contract', async () => {

@@ -63,6 +63,7 @@
 			problem={form?.problem ?? null}
 			job={job as Choice}
 			sunday={shadowSunday}
+			eagerCheck
 		/>
 	</section>
 </div>

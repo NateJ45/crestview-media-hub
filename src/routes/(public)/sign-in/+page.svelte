@@ -2,7 +2,8 @@
 	// Sign in, step one (round 2: the public display style, SignInStage). The rules are the same
 	// as before: one email field (bound, so a re-render keeps what was typed), the shared-computer
 	// tick, the passkey button where passkeys work, and the next screen is always the code screen
-	// whatever the address, so the page never says who is on the Roster.
+	// whatever the address, so the page never says who is on the Roster. The Turnstile check
+	// (README "Bot check (Turnstile)") starts on load and holds the post until it has a token.
 	import { page } from '$app/state';
 	import Seo from '#lib/components/Seo.svelte';
 	import { onMount } from 'svelte';
@@ -14,12 +15,20 @@
 	import { authClient, passkeysWork } from '#lib/auth-client.js';
 	import { rise } from '#lib/motion.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
+	import Turnstile from '#lib/components/public/Turnstile.svelte';
+	import { waitForCheck } from '#lib/components/public/turnstile-script.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	let canPasskey = $state(false);
 	let sending = $state(false);
+	let checking = $state(false);
+	let check: Turnstile | undefined = $state();
+	const beforeSend = waitForCheck(
+		() => check,
+		(b) => (checking = b)
+	);
 	// Bound, so the field keeps what was typed when the page re-renders on submit.
 	let email = $state('');
 	let shared = $state(false);
@@ -54,7 +63,16 @@
 	title="Team sign in"
 	lede="For people on the Media Team rota. No password: we email you a code."
 >
-	<form method="POST" class="form" use:busyEnhance={{ busy: (b) => (sending = b), reset: false }}>
+	<form
+		method="POST"
+		class="form"
+		use:busyEnhance={{
+			busy: (b) => (sending = b),
+			reset: false,
+			before: beforeSend,
+			after: () => check?.reset()
+		}}
+	>
 		<input type="hidden" name="next" value={data.next} />
 		{#if data.linkProblem}
 			<p class="si-note" role="alert" transition:rise>
@@ -63,9 +81,10 @@
 		{/if}
 		<EmailField bind:value={email} problem={form?.problem ?? null} />
 		<SharedTick bind:checked={shared} />
+		<Turnstile bind:this={check} action="signin" eager />
 		<div class="si-actions">
-			<Button type="submit" size="lg" iconEnd="arrow-right" busy={sending}>
-				{sending ? 'Sending…' : 'Email me a code'}
+			<Button type="submit" size="lg" iconEnd="arrow-right" busy={sending || checking}>
+				{sending || checking ? 'Sending…' : 'Email me a code'}
 			</Button>
 			{#if canPasskey}
 				<Button variant="secondary" size="lg" icon="user" onclick={withPasskey}>
