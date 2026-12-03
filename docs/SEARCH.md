@@ -148,6 +148,9 @@ still leaves with an answer. When "Ask the hub" is on:
   `/search` and in the palette. A search that found nothing is answered the same way.
 - A help card stays first: for a symptom the answer sits directly under it (the `lead` of
   `Results`), before the groups, so it stays above the fold.
+- The help card leads with "Walk me through it" (2026-12-02): the card one step at a time at
+  `/my/help/walk/<slug>` (README "Gear, faults and panic cards", DESIGN.md "Guided fixes"). The
+  steps are the card's own, never written by the model.
 - With results on screen, "no answer" or a failure is one quiet line ("No short answer for
   this one"), never a card at the top saying no. Checked live 2026-12-02: a far-down answer
   and a top-spot "I could not find that" were the two things that got in the way.

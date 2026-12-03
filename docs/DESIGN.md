@@ -1257,6 +1257,7 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 
 - `deck: PanicDeck` is `{ jobs, cards }` (`#lib/panic.js`). Cards arrive ordered: these jobs, then "any job", then the rest. A caller may pass other jobs, for example the job on duty now.
 - `start?: string` opens one card. `onselect?(slug | null)` says which is open.
+- `walkHref?(slug)` adds "Walk me through it" to the open card (`/my/help` passes it; the live sheet does not). See "Guided fixes".
 - `reportUrl` (default `/my/help/report`, needs `faults.report`) receives `PanicOutcome` as JSON: `{ card, step, fixed, stopping }`. `report?(outcome)` replaces the send and returns `{ ok, message }`.
 - It lays out by its own width (container query at 52rem): narrower shows the list or one card, wider shows both. It reads neither the page nor the address.
 
@@ -1268,6 +1269,18 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 - **Wide screens never show the empty pane** (2026-12-01): from 1024px, with no `?card=`, the page opens the first card of the viewer's own job (else the first card) by passing it as `start`; decided after mount with `matchMedia`, never on a phone. Rows no longer repeat "Draft to check": one calm line above the list says "Some cards are drafts still being checked." and the open card keeps its own "Draft to check" badge.
 - Readers without `gear.read` (the worship team, church staff) have no help page: they keep the troubleshooting guides.
 - Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run.
+
+## Guided fixes (2026-12-02)
+
+For someone mid-service with a phone in one hand: a help card worked through one step at a time (`components/panic/GuidedFix.svelte` at `/my/help/walk/<card>`, logic in `src/lib/guided-fix.ts`, README "Gear, faults and panic cards").
+
+- **Way in:** "Walk me through it", a solid button on the search help card (palette and `/search`, straight under its title so a phone shows it without scrolling) and on an open card at `/my/help` (`PanicCards` `walkHref`; the live sheet passes none, so it has no button). A page, not an overlay, so it never competes with a toast, tour or moment ("One overlay at a time") and the palette simply closes on the way.
+- **One step:** the card title small with its job edge and badge, a row of pips (done, now in the accent, ahead), "Step 2 of 5", then the step itself as the heading in `--t-2xl` (Large text grows it through the tokens), and its guide link when it has one. Under it, "Fixed it" (primary, tick) and "Still broken, next step" (secondary, arrow; "Still broken" on the last step). Side by side from 34rem, stacked below, full width, 44px and up. Never red: still broken is not a fault of the person.
+- **Endings:** "Fixed it" gives a tick on the accent tint, "Glad that worked", which step did it, "Done" and an optional "Tell the coordinators what happened". Running out gives "Grab a coordinator" with the card's role in the sentence (never a name), "If all else fails" in a quiet box, the "Something's wrong?" door (`/my/help`) and "Log it for the coordinators". The reply shows as a status line in place of the button.
+- **Back is always there:** "Previous step", "Back to the last step" from an ending, and "See the whole card" from the first step.
+- **Focus and motion:** each change moves focus to the new heading (no live region, so it is read once). A new step rises 10px over `DUR.move`; reduced motion gets a fade only. Pips change colour on `--dur-swap`.
+- **Never invented:** the steps are the card's `tries` in their order, nothing else. Counts only (`walk.fixed`, `walk.grab` in `usage_counts`), never who.
+- References (patterns only): a troubleshooting screen with a large headline and its actions together under the steps, one recipe step at a time in large type with the rest dimmed (cooking modes), and numbered help steps that end in "if these do not help, contact support".
 
 ## Live Sunday
 
@@ -2099,6 +2112,7 @@ Words a new volunteer may not know ("gain", "DCA", "lower third") get a dotted u
 - The palette is a full-height sheet under 1024px (it follows the visual viewport, so the keyboard never covers results) and a panel as tall as its content above. Rows 56px or more.
 - One list component (`search/Results.svelte`): direct answer, answer card, then groups with a count, each row an `IconTile` from `find-<kind>` in `semantics.ts`, the hit words in `<mark>` by offset, job chips in the job colour with icon and word. One row per group is in the Tab order; arrows move through all.
 - `/search`: filters are `ui/Chip` in `ui/ChipRow`, groups side by side on wide screens.
+- A help card leads with "Walk me through it" (solid) under its title: see "Guided fixes".
 - A followed result is scrolled to and lit (`.cv-landed`, `search/Landed.svelte`); no animation under reduced motion. Docs: `docs/SEARCH.md`.
 - **Answer** (`search/AnswerCard.svelte`, 2026-12-02): one card, "Answer" with the search icon over an accent left edge, then the sentences with round numbered citations and the numbered source list, then "Written by a computer from those pages". Waiting is a plain line ("Reading the guides for ..."), never a shimmer. It leads the page for a question and sits directly under the help card for a symptom (`Results` `lead`). With results on screen, no answer is one quiet line with no card chrome. `compact` is the palette version. Nothing found pairs the empty state with `search/TryNext.svelte` rows (icons from `semantics.ts`), never a dead end.
 - **Before typing** (2026-12-02, `docs/SEARCH.md` "Suggestions before typing"): the suggested rows lead as one `Results` group headed "For today" or "Suggested", then "Try asking" (`find-ask`): pill buttons with the question icon that fill the box (buttons, not filter chips: they do something, so no pressed state), then Recent pages and the other start groups. Patterns from Perplexity's suggested questions under its box, a dark command palette's recent queries (UI catalogue) and Pinterest's empty search (Mobbin); none copied.

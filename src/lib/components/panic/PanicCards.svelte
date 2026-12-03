@@ -17,7 +17,8 @@
 		start = null,
 		reportUrl = '/my/help/report',
 		report,
-		onselect
+		onselect,
+		walkHref
 	}: {
 		deck: PanicDeck;
 		/** The slug of a card to open straight away. */
@@ -28,6 +29,8 @@
 		report?: (outcome: PanicOutcome) => Promise<{ ok: boolean; message: string }>;
 		/** Told which card is open, or null for the list. */
 		onselect?: (slug: string | null) => void;
+		/** Where "Walk me through it" goes for a card; left out (the live sheet), no button. */
+		walkHref?: (slug: string) => string;
 	} = $props();
 
 	let picked = $state<string | null>(null);
@@ -157,6 +160,12 @@
 									All problems
 								</Button>
 							</div>
+							{#if walkHref}
+								<!-- Guided fixes: the same card one step at a time (DESIGN.md "Guided fixes"). -->
+								<div class="walk">
+									<Button href={walkHref(card.slug)} icon="bulb">Walk me through it</Button>
+								</div>
+							{/if}
 							<PanicCard {card} tried={tried[card.slug] ?? []} ontry={toggle} />
 
 							<section class="end" aria-label="How did it go?">
