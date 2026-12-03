@@ -200,3 +200,53 @@ describe('loadEmailPreview', () => {
 		expect(d.preview?.text).toContain('https://hub.example.test/my');
 	});
 });
+
+describe('pictures, bars and shortcuts (2026-12-03)', () => {
+	const origin = 'https://hub.example.test';
+	const stats = { fillRate: 82, open: 5, onRota: 14, trained: 11 };
+	const all = () => [
+		buildWednesday({ row, jobs: [job], open: 1, filled: { filled: 5, total: 6 }, links, origin }),
+		buildFriday({ name: 'Sam', row, jobs: [job], links, origin })!,
+		buildMonthly({
+			name: 'Sam',
+			month: 'November',
+			stats,
+			sundays: [{ date: row.date, jobs: [job] }],
+			myUrl: `${origin}/my`,
+			origin
+		})
+	];
+
+	it('draws job badges and shortcuts from the hub, as PNG, never SVG', () => {
+		for (const p of all()) {
+			expect(p.html).toContain(`${origin}/email/job-sound.png`);
+			expect(p.html).toContain('Jump to');
+			expect(p.html).not.toMatch(/<svg|\.svg/i);
+		}
+		const fri = all()[1];
+		expect(fri.html).toContain(`href="${origin}/my/this-sunday/order"`);
+		expect(fri.html).toContain(`href="${origin}/my/help"`);
+		expect(fri.text).toContain(`Order of service: ${origin}/my/this-sunday/order`);
+	});
+
+	it('leaves pictures and shortcuts out without an address', () => {
+		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
+		expect(p.html).not.toContain('<img src="/email');
+		expect(p.html).not.toContain('/email/job-');
+		expect(p.html).not.toContain('Jump to');
+	});
+
+	it('says the filled count in words beside the bar', () => {
+		const p = all()[0];
+		expect(p.html).toContain('5 of 6 jobs filled');
+		expect(p.text).toContain('This Sunday: 5 of 6 jobs filled');
+		expect(
+			buildWednesday({ row, jobs: [], open: 0, filled: { filled: 6, total: 6 }, links, origin })
+				.html
+		).toContain('all 6 jobs filled');
+	});
+
+	it('stays well under the size Gmail clips (102 KB)', () => {
+		for (const p of all()) expect(new TextEncoder().encode(p.html).length).toBeLessThan(90_000);
+	});
+});
