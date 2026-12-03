@@ -65,7 +65,7 @@ Nobody gets a lesser version:
 | ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
 | `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
 | `--bg`                  | #f7f6f3                   | #0c0e12                   | Public pages (inside `.app` it is remapped to `--page`)     |
-| `--page`                | #efece6                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
+| `--page`                | #f2f1ee                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
 | `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
 | `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
 | `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
@@ -220,8 +220,8 @@ The signed-in areas (`/my`, `/admin`, `/worship`, `/wiki`) are layered so a card
 a panel, not as white on white. One token pass, applied in `ui/Card` and every component that
 already used `--e-1`; no page sets its own shadow.
 
-- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #efece6 against the card
-  `--sf` #ffffff (8 points of lightness, same warm hue). Dark and the booth dim already had the
+- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #f2f1ee against the card
+  `--sf` #ffffff (one flat step, same warm hue; the card's `--edge` hairline does the rest). Dark and the booth dim already had the
   step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
 - **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
   shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
@@ -254,14 +254,14 @@ already used `--e-1`; no page sets its own shadow.
   dark; `--ink3` 5.0:1 light (pink), 4.5:1 dark (cyan); links 8.9:1 light, 5.8:1 dark. Body glow:
   `--ink3` 6.9:1 light, 6.2:1 dark; links 12.2 and 7.9. At the band's right end the `--sf2` figures
   hold: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light, 8.7 dark.
-- **Page and card surface (2026-12-03).** The page panel (`AppShell`) paints `--page-art` over
-  `--page`, four layers from the top: film grain (`--page-grain`, a 160px tile of SVG fractal noise,
-  dark specks at 9% in light, light specks at 7% in dark), a fine dot graticule (`--acc` at 13%, 18px
-  pitch, the console's monitor grid), a wide soft light of `--a-indigo` at 10% from the top right
-  corner, and a wash of `--acc` at 12% that fades out over the first 30rem. Cards paint
-  `--card-sheen`, `--sf` that settles 7% toward the page at its foot. All but the grain are mixed from
-  theme tokens; the grain has a light and a dark tile. Page titles sit over the texture, which is
-  too faint to move their contrast. Public pages keep plain `--bg`.
+- **Page and card surface (flattened 2026-12-03).** The page panel (`AppShell`) is plain `--page`
+  and cards are plain `--sf` (`--card-sheen` is now a flat fill, kept as a token so the headed
+  card's hue glow can layer over it). The same-day texture (film grain, dot grid, an indigo light top
+  right and an `--acc` wash down the first screen) was removed: the wash read as a dark shadow under
+  the top rail and the layers greyed the whole panel. Linear, Airtable and Shopify all keep one flat
+  page colour behind data, white cards with a hairline, and the header split by a 1px line (a shadow
+  only once scrolled, which the rail already does). **Don't** put a wash, gradient, noise or pattern
+  behind signed-in pages. Public pages keep plain `--bg`.
 - **No faceplate.** The hatched header lines (`--plate`) were removed on 2026-12-01: on pages of eight
   cards they read as texture for its own sake (UI audit). No image, noise, blur or glow on a band;
   texture belongs to the page, not the cards.
