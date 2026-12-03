@@ -14,6 +14,7 @@
 	import UpNext from '#lib/components/courses/UpNext.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
+	import ReadingTrack from '#lib/components/wiki/ReadingTrack.svelte';
 	import TrainerAsideLink from '#lib/components/trainers/TrainerAsideLink.svelte';
 	import {
 		Button,
@@ -64,12 +65,14 @@
 		{/if}
 
 		<article>
-			<GuideBody
-				doc={data.doc}
-				pageKey={l.pageId}
-				tickPrefix="cv-lesson-ticks"
-				sizes={data.sizes}
-			/>
+			<ReadingTrack page={l.pageId} course={data.course.slug} reading={data.reading}>
+				<GuideBody
+					doc={data.doc}
+					pageKey={l.pageId}
+					tickPrefix="cv-lesson-ticks"
+					sizes={data.sizes}
+				/>
+			</ReadingTrack>
 		</article>
 
 		{#if l.links.length}<ChurchfrontLinks links={l.links} />{/if}
