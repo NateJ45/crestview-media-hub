@@ -44,7 +44,8 @@ table: `wrangler d1 export` refuses the database (`docs/OWNERSHIP.md`).
 One row is a **unit**: a guide heading section, a lesson section, a checklist step, a help
 card and each of its steps, a gear item, a fault, a person, a news item, a meeting, a
 shoot, a course, a path step, a Sunday, a screen, a video, a public page, a page of a
-library document.
+library document, a glossary term (`term`, `team.enter`, opening `/my/learn/terms#t-<id>`;
+added 2026-12-02 with `INDEX_VERSION` 4).
 
 | Column                                 | Meaning                                                                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------- |

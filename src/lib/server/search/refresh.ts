@@ -7,7 +7,7 @@ import { INDEXERS, type Indexer } from './indexers.js';
 import { replaceStatements } from './units.js';
 
 /** Bump when an indexer's rows change shape or visibility, so a deploy rebuilds them all. */
-export const INDEX_VERSION = '3';
+export const INDEX_VERSION = '4';
 
 export interface RefreshResult {
 	rebuilt: string[];

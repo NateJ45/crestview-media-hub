@@ -186,7 +186,7 @@
 	{:else if !data.ask.on && data.ask.canTurnOn && data.q}
 		<p class="said">
 			Answers from the guides are off. They can be turned on under
-			<a href="/admin/setup#search">Setup, Search</a>.
+			<a href="/admin/switches#search">Switches, Search</a>.
 		</p>
 	{/if}
 </div>

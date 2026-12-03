@@ -147,6 +147,11 @@
 							href="/wiki/library"
 						/>
 					{/if}
+					<ListRow
+						title="Glossary"
+						meta="Words we use, and what they mean"
+						href="/my/learn/terms"
+					/>
 				</ul>
 			</Card>
 		</div>
