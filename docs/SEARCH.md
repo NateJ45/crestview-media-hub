@@ -76,7 +76,7 @@ date, a private gear note, who reported a fault, or a quiz answer.
   **loses its rows** until it works: stale rows could show something its audience lost.
 - This is deliberately not "each write function updates its own rows": that is some thirty
   call sites, and one forgotten one leaks or hides content.
-- Deploy day: apply migrations 0045 and 0046, deploy, then Setup, Search, "Reindex
+- Deploy day: apply migrations 0045 and 0046, deploy, then Switches, Search, "Reindex
   everything" (the first pull or search would build it anyway). Bump `INDEX_VERSION`
   (`refresh.ts`) when an indexer's rows change shape or visibility.
 - Backups: `search_units`, `search_vocab`, `search_changes`, `search_built` and
@@ -164,6 +164,46 @@ The same guard rails apply (retrieval with the asker's own capabilities, a sourc
 sentence, 100 questions a day for the team). Asking on its own is the one thing that spends,
 so `isQuestion` leans towards short, plain rules; `question.spec.ts` holds the examples.
 
+## Suggestions before typing
+
+Built 2026-12-02 because most people will not think to type a full question, and in the
+booth hands are often full. With nothing typed the palette offers what is likely needed now
+(`suggestionsFor`, `src/lib/search/palette.ts`, tests in `suggest.spec.ts`):
+
+- **Serving today** (the person's own next Sunday with a job is the church's today): "For
+  today" with their checklist, up to three help cards for their own jobs (`job` on the
+  card's row), "Who's on with me?" and, while it waits, "Confirm my next Sunday".
+- **Other days, team**: "Suggested" with "Confirm my next Sunday" while it waits (else "My next
+  Sunday") and "Swap a Sunday"; coordinators also "Find cover for an open job" and this Sunday's schedule.
+- **Worship-only readers**: this Sunday's order, worship news, the Worship home. **Church
+  staff**: their overview and the guides.
+- **Try asking**: up to four chips that put a real question in the box (generic words, never
+  a name; on a serving day the first is about the person's own job). The search then runs as
+  typed, so "Answer first" answers it.
+
+Rows come only from the person's own `/search.json` list, so nothing is suggested that
+search would not show them. The list carries `now` (`searchNow` in `search-sources.ts`):
+who the reader is (team, worship, staff), whether they see the whole rota, and their own next
+Sunday's date and job keys counted from the service day that matters now
+(`serviceDayFor`). Never anyone else's jobs. The palette compares that date with the
+church's date when it opens (`churchClock`), so a copy saved yesterday never says "For
+today". Recent pages and the old start groups (troubleshooting pages, then actions) follow,
+without the rows already suggested; an older saved copy with no `now` shows only those.
+
+## Speak a search
+
+A mic button in the palette box and on `/search` (`components/search/VoiceButton.svelte`),
+off until an admin switches it on (Switches, Search; `search.ai`; the word `voice` = `on` in
+`search_settings`, read by `src/lib/server/search/voice.ts`, audited as `search-voice`). It
+shows only where the browser has the Web Speech API (Chrome, Edge, Safari). The browser's own
+speech service turns speech into words: in Chrome the sound goes to Google, in Edge to
+Microsoft, in Safari to Apple. The hub never records or stores the sound or the words; they
+fill the box as they come and the search runs as if typed (on `/search` it searches once the
+browser is done). Listening shows the word "Listening" beside the mic with a ring (no ring
+under reduced motion), and says so to a screen reader; Esc or a second press stops it and
+keeps the palette open. A blocked microphone or silence is one calm line under the box
+(`voiceProblem`). The switch's words are `VOICE_WORDS` (`src/lib/search/voice.ts`).
+
 ## Learning from misses
 
 `search_misses` (words, a count and a device count) and `search_stats` / `search_opens`
@@ -176,7 +216,7 @@ Three or more devices puts a row on "Needs you".
 
 ## AI features (switches in Setup)
 
-Each needs an admin's switch (Setup, Search; `search.ai`) **and** its binding or key
+Each needs an admin's switch (Switches, Search; `search.ai`) **and** its binding or key
 (`docs/SWITCH.md`). Without both, the screens say "Not switched on". The Workers AI binding
 has been in `wrangler.jsonc` since 2026-12-02 for the worship-order reader (README "Worship
 documents"); the Claude key is a Worker secret. They sit behind the

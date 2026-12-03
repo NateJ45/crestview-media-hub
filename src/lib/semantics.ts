@@ -272,6 +272,9 @@ export const SEMANTICS = {
 	'find-term': s('info', 'indigo', 'Glossary'),
 	'find-page': s('globe', 'cyan', 'Public pages'),
 	'find-screen': s('home', 'slate', 'Screens'),
+	// The empty palette: "Try asking" questions, and the "Speak a search" mic.
+	'find-ask': s('question', 'indigo', 'Try asking'),
+	'search-voice': s('mic', 'slate', 'Speak a search'),
 	// The sound desk trainer's Try it cards: sound things take the Sound job hue.
 	'desk-gain': s('mic', 'sound', 'Gain'),
 	'desk-eq': s('sliders', 'sound', 'EQ'),

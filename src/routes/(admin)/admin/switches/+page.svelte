@@ -108,6 +108,7 @@
 				units={data.search.units}
 				built={data.search.builtAt ? fmtAgo(data.search.builtAt, Date.now()).toLowerCase() : ''}
 				ai={data.search.ai}
+				voice={data.search.voice}
 				canReindex={data.search.canReindex}
 				canSwitch={data.search.canSwitch}
 				message={form?.message ?? null}
