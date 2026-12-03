@@ -2158,7 +2158,9 @@ textarea.input {
 	}
 }
 
-.my .hint {
+/* The home modules layout draws laterCards outside .my, so those hints carry their own class. */
+.my .hint,
+.later-hint {
 	margin: 0;
 	padding: var(--s-3) var(--s-5);
 	color: var(--ink3);
