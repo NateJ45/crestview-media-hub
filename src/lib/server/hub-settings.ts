@@ -47,6 +47,15 @@ export async function youthAccountOn(db: D1Database): Promise<boolean> {
 	}
 }
 
+/** Is "Ask in turn" on (cover-cascade.ts)? Never throws: any error reads as off. */
+export async function cascadeOn(db: D1Database): Promise<boolean> {
+	try {
+		return (await getHubSettings(db)).coverCascade === true;
+	} catch {
+		return false;
+	}
+}
+
 /** Is team focus on? Never throws: any error reads as off (everyone sees the hub as today). */
 export async function teamFocusOnFor(db: D1Database): Promise<boolean> {
 	try {

@@ -42,7 +42,9 @@
 		stream: s.checked.stream,
 		order: s.checked.order,
 		youth: s.youthAccount,
-		focus: s.teamFocus
+		focus: s.teamFocus,
+		cascade: s.coverCascade,
+		cascadeHours: String(s.coverCascadeHours)
 	});
 	const first = untrack(() => snap(data.settings));
 	let saved = $state(first);
@@ -57,6 +59,10 @@
 	let order = $state(start?.checked.order ?? first.order);
 	let youth = $state(start?.youthAccount ?? first.youth);
 	let focus = $state(start?.teamFocus ?? first.focus);
+	let cascade = $state(start?.coverCascade ?? first.cascade);
+	let cascadeHours = $state(
+		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
+	);
 	let note = $state('');
 	let base = $state(untrack(() => data.doc?.updatedAt ?? ''));
 	let saveOpen = $state(false);
@@ -72,7 +78,9 @@
 			stream !== saved.stream ||
 			order !== saved.order ||
 			youth !== saved.youth ||
-			focus !== saved.focus
+			focus !== saved.focus ||
+			cascade !== saved.cascade ||
+			cascadeHours !== saved.cascadeHours
 	);
 	const guard = useUnsavedGuard(() => dirty);
 
@@ -125,6 +133,8 @@
 					order = s.order;
 					youth = s.youth;
 					focus = s.focus;
+					cascade = s.cascade;
+					cascadeHours = s.cascadeHours;
 				}
 				saved = {
 					join,
@@ -136,7 +146,9 @@
 					stream,
 					order,
 					youth,
-					focus
+					focus,
+					cascade,
+					cascadeHours
 				};
 				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
 				await update({ reset: false, invalidateAll: false });
@@ -335,6 +347,51 @@
 							error={problem('teamFocus')}
 							hint="Off shows everyone the hub as it is today. One tap turns it back off."
 						/>
+					</SettingsGroup>
+					<SettingsGroup
+						id="hs-cover-cascade"
+						title="Ask in turn"
+						help="Adds Ask in turn beside Ask on an open job: the hub asks the people who could cover one at a time, moving on after a no or when their time runs out. Asks show in the hub only. Nobody is emailed."
+						sem="booth-checks"
+						state={cascade ? 'On' : 'Off'}
+						tone={cascade ? 'ok' : 'neutral'}
+						pad="body"
+					>
+						{#if !data.canCascade}
+							<Field
+								type="checkbox"
+								label="Ask in turn"
+								id="hs-cover-cascade-on"
+								checked={cascade}
+								disabled
+								hint="Only a coordinator can change this one."
+							/>
+							<Hidden
+								fields={{
+									...(cascade ? { coverCascade: 'on' } : {}),
+									coverCascadeHours: cascadeHours
+								}}
+							/>
+						{:else}
+							<Field
+								type="checkbox"
+								label="Ask in turn"
+								id="hs-cover-cascade-on"
+								name="coverCascade"
+								bind:checked={cascade}
+								error={problem('coverCascade')}
+								hint="Off stops any that are running; their open ask runs out as usual."
+							/>
+							<Field
+								label="Hours each person gets"
+								id="hs-cover-cascade-hours"
+								name="coverCascadeHours"
+								inputmode="numeric"
+								bind:value={cascadeHours}
+								error={problem('coverCascadeHours')}
+								hint="1 to 48. Under 4 days to the Sunday it drops to 6 hours, under 2 days to 2. Nobody is asked between 9pm and 8am."
+							/>
+						{/if}
 					</SettingsGroup>
 				</div>
 			</div>

@@ -4,13 +4,16 @@
 	// right: "Ask Taylor" for the best candidate (or "Put Jordan in" for a name the volunteer
 	// said has already agreed, or "Take back the ask" while one is open). The other people sit
 	// in a Menu, "Other people". An ask lands on that person's My Sundays (nobody is emailed);
-	// one open ask per slot. Answers come back as a toast.
+	// one open ask per slot. Answers come back as a toast. With the hub setting on, the Menu also
+	// has "Ask in turn" (the hub asks them one at a time); while it runs the row says who is
+	// being asked and the action is "Stop asking".
 	import { tick } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { Badge, Button, Menu } from '#lib/components/ui/index.js';
+	import { Badge, Button, Hidden, Menu } from '#lib/components/ui/index.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
 	import type { GapSlot } from '#lib/server/admin-data.js';
 	import { fmtAgo } from './format.js';
+	import { currentStep, leftWords } from '#lib/cover-cascade.js';
 
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam';
 
@@ -18,14 +21,18 @@
 		s,
 		canEdit,
 		now,
-		lead = false
-	}: { s: GapSlot; canEdit: boolean; now: number; lead?: boolean } = $props();
+		lead = false,
+		inTurn = false
+	}: { s: GapSlot; canEdit: boolean; now: number; lead?: boolean; inTurn?: boolean } = $props();
 
 	const key = $derived(`${s.id}:${s.slot}`);
 	const info = $derived(SLOT_INFO[s.slot]);
 	let busy = $state(false);
 	let askForm = $state<HTMLFormElement>();
 	let askPerson = $state('');
+	let turnForm = $state<HTMLFormElement>();
+	const running = $derived(s.cascade?.status === 'running' ? s.cascade : null);
+	const turnNow = $derived(running ? currentStep(running) : null);
 
 	const open = $derived(
 		s.request && (s.request.status === 'open' || s.request.status === 'answering')
@@ -69,7 +76,15 @@
 				{info.service}
 			</Badge>
 		</span>
-		{#if open}
+		{#if running}
+			<p class="line">
+				{#if turnNow}
+					Asking in turn: <strong>{turnNow.name}</strong> now, {leftWords(turnNow.expiresAt, now)}
+				{:else}
+					Asking in turn: the next person is asked in the morning
+				{/if}
+			</p>
+		{:else if open}
 			<p class="line">
 				Asked <strong>{open.asked}</strong>
 				{fmtAgo(open.askedAt, now)}{open.askedBy ? ` (${open.askedBy})` : ''}, {hoursLeft(
@@ -94,7 +109,14 @@
 
 	{#if canEdit}
 		<div class="act">
-			{#if open}
+			{#if running}
+				<form method="POST" action="?/stopInTurn" use:busyEnhance={enhanceOpts}>
+					<Hidden fields={{ cascade: running.id, key }} />
+					<Button type="submit" size="sm" variant="secondary" {busy}>
+						Stop asking<span class="visually-hidden"> in turn, {info.job}</span>
+					</Button>
+				</form>
+			{:else if open}
 				<form method="POST" action="?/withdraw" use:busyEnhance={enhanceOpts}>
 					<input type="hidden" name="request" value={open.id} />
 					<input type="hidden" name="key" value={key} />
@@ -138,13 +160,28 @@
 						</Button>
 					{/if}
 				</form>
-				{#if others.length}
+				{#if inTurn && s.candidates.length}
+					<form
+						method="POST"
+						action="?/askInTurn"
+						bind:this={turnForm}
+						use:busyEnhance={enhanceOpts}
+					>
+						<Hidden fields={{ id: s.id, slot: s.slot }} />
+					</form>
+				{/if}
+				{#if others.length || (inTurn && s.candidates.length)}
 					<Menu
-						label="Other people"
-						items={others.map((c) => ({
-							label: `Ask ${c.name}${why(c) ? ` (${why(c)})` : ''}`,
-							onselect: () => ask(c.name)
-						}))}
+						label={inTurn && s.candidates.length ? 'More ways to ask' : 'Other people'}
+						items={[
+							...(inTurn && s.candidates.length
+								? [{ label: 'Ask in turn, best first', onselect: () => turnForm?.requestSubmit() }]
+								: []),
+							...others.map((c) => ({
+								label: `Ask ${c.name}${why(c) ? ` (${why(c)})` : ''}`,
+								onselect: () => ask(c.name)
+							}))
+						]}
 					/>
 				{/if}
 			{/if}

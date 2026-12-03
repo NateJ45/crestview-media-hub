@@ -412,7 +412,14 @@
 							shownValue={isCreativeSlot(k) ? (v) => v || 'Nobody' : shown}
 						/>
 						{#if gap && !(sel.slots[k] ?? '')}
-							<GapCover {gap} canEdit={data.canEdit} showJob={false} {now} lead />
+							<GapCover
+								{gap}
+								canEdit={data.canEdit}
+								inTurn={data.inTurn}
+								showJob={false}
+								{now}
+								lead
+							/>
 						{/if}
 					</div>
 				{/each}

@@ -7,6 +7,8 @@ import { requestPull } from '#lib/server/sync.js';
 import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { supervisionFor } from '#lib/server/minors.js';
+import { withSupervision } from '#lib/server/cover-cascade-view.js';
+import { cascadeOn } from '#lib/server/hub-settings.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
@@ -18,7 +20,23 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// "Check supervision" prompts (minors.read only).
 		can(locals.roles, 'minors.read') ? supervisionFor(env.DB, today) : []
 	]);
-	return { ...schedule, supervision, canEdit: can(locals.roles, 'rota.edit') };
+	// "Ask in turn": the setting, and the calm supervision prompt on a cascade's open ask
+	// (minors.read only; the cascade skips nobody).
+	const [inTurn, gaps] = await Promise.all([
+		cascadeOn(env.DB),
+		can(locals.roles, 'minors.read')
+			? withSupervision(env.DB, Object.values(schedule.gaps), today).then((list) =>
+					Object.fromEntries(list.map((g) => [`${g.id}:${g.slot}`, g]))
+				)
+			: schedule.gaps
+	]);
+	return {
+		...schedule,
+		gaps,
+		supervision,
+		inTurn,
+		canEdit: can(locals.roles, 'rota.edit')
+	};
 };
 
 const deps = (rota: string) => ({

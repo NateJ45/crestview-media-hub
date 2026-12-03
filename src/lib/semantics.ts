@@ -204,6 +204,8 @@ export const SEMANTICS = {
 	'need-cant': s('user-x', 'orange', "Can't make it"),
 	'need-offers': s('hand', 'cyan', 'Offers to cover'),
 	'need-open': s('calendar', 'warn', 'Open jobs'),
+	'need-inturn': s('clock', 'blue', 'Asking in turn'),
+	'need-inturn-out': s('user-x', 'orange', 'Nobody left to ask'),
 	'need-enquiries': s('user-plus', 'pink', 'New enquiries'),
 	'need-signoffs': s('medal', 'purple', 'Sign-offs'),
 	'need-sync': s('sync', 'warn', 'Rota sync'),

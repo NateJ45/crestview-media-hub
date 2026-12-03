@@ -203,7 +203,7 @@
 	];
 	const coverItems = $derived([
 		{ label: 'Said no', value: data.cover.saidNo },
-		{ label: 'No answer in 48 hours', value: data.cover.noAnswer },
+		{ label: 'No answer in time', value: data.cover.noAnswer },
 		{
 			label: 'Typical time to fill',
 			value:
