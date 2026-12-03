@@ -112,6 +112,53 @@ What does work without Enterprise:
    before the move keep asking the old address for it, so check the old address still serves
    that file before retiring it, and point the Sheet's script at the new address.
 
+### After the switch: edge protection
+
+Written for the Cloudflare for SaaS route (Case B, option 1) with the zone
+`nixoncreativestudio.com` and the custom hostname `media.crestviewchurch.com`. All of it is
+free-plan dashboard work in that zone; nothing here changes the app. Do it once the new
+address is live and signed in on, not before.
+
+1. **One rate limiting rule.** The Free plan has one rule. Security, WAF, Rate limiting rules,
+   Create:
+   - Match (Edit expression):
+
+     ```text
+     http.host eq "media.crestviewchurch.com" and http.request.method eq "POST"
+     and (starts_with(http.request.uri.path, "/sign-in") or http.request.uri.path eq "/try")
+     ```
+
+   - Count by IP, a short period (10 seconds is the Free choice), a threshold well above a
+     person typing (for example 10), action Block for the period.
+   - This sits in front of the app's own limits (`signin-limits.ts`, the `/try` per-sender and
+     daily caps), which stay. Check after: sign in once with a code and send one test
+     enquiry with `SITE_ENQUIRY_TEST` on (README "Sign-up form"); both must still work.
+2. **Cloudflare Free Managed Ruleset.** Security, WAF, Managed rules: make sure the free
+   managed ruleset is deployed for the zone (it is on by default on new zones). It covers the
+   custom hostname because the traffic comes through this zone.
+3. **Leave Bot Fight Mode and JavaScript Detections OFF.** Bot Fight Mode cannot be skipped
+   per path, so it would challenge the Sheet's signed calls (`/api/hook`, `/api/links`,
+   `/api/emails`, `/api/worship-docs`) and phones' service worker fetches. JavaScript
+   Detections is a separate switch that stays on after Bot Fight Mode is turned off and
+   injects a script into every HTML page (which a Content-Security-Policy would also block).
+   Check both after any change in Security, Settings; the dashboard on Free only shows the
+   first, so read the zone's `bot_management` object and confirm `enable_js` is `false`. The
+   vault gotcha `gotchas/cloudflare-js-detections-outlives-bot-fight-mode.md` has the call.
+   Bots on the forms are handled by the app (the trap field, the limits, and Turnstile once it
+   is on), not the edge.
+4. **Close the old address after a settling period** (the same few weeks as step 6, once
+   `EXTRA_ORIGINS` is empty and nobody uses the old address). The edge rules above only run
+   on the custom hostname: the `workers.dev` address and preview URLs reach the Worker
+   without them. In `wrangler.jsonc` set `"workers_dev": false` and `"preview_urls": false`,
+   delete `.svelte-kit`, run `npm run gen`, run the gates and merge (the deploy workflow
+   ships it). Before that, check the old address is no longer needed for anything:
+   `EXTRA_ORIGINS` is empty, `SITE_HOOK_URL` and the email logo point at the new address
+   (steps 5 and 7), and `REALTIME_URL` is unaffected (it is the sidecar's own address, and
+   the sidecar reaches the hub through its service binding `APP`, not the old address).
+   After deploying, open the old address: it should answer with Cloudflare's "not found",
+   and the new address should sign in as before. Rollback: set both back to `true` and
+   merge again.
+
 ## What people will notice
 
 - **Passkeys.** A passkey is tied to the hostname it was created on (the app sets the

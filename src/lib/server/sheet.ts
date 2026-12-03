@@ -171,6 +171,11 @@ export function checkContract(snap: unknown): Snapshot {
 		: [];
 	if (jobs.length) out.trainingJobs = jobs as SheetTrainingJobKey[];
 	else delete out.trainingJobs;
+	// Contract 1.10 (optional): Roster S "Creative rota". An older script sends none: false.
+	for (const p of out.people) {
+		if (p.creativeRota === true) continue;
+		delete p.creativeRota;
+	}
 	return out;
 }
 

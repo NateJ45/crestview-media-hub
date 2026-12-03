@@ -18,40 +18,50 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const { rota } = requireCan(locals, 'live.follow', url);
 	depends('rota:data', 'live:data');
 	const today = todayIso();
+	const viewer = { rota, roles: locals.roles };
+	// Each read starts as soon as what it needs is known (docs/PERFORMANCE.md); the only true
+	// chain is the day, then its team, then the day's boards.
+	// Your own checklist progress for the aside's ring (only when this is your next Sunday).
+	const mineP = loadMySundays(env.DB, locals.rota!, today);
+	// The usual order (published copy over the code order) for the schedule strip.
+	const usualP = getUsualOrders(env.DB);
+	const hereP = arrivalsOn(env) ? hereState(env.DB, rota).catch(() => null) : null;
 	// Once every service today is over (packed down) the page moves on to the next Sunday.
-	const day = await liveTeamDay(env.DB, today);
+	const dayP = liveTeamDay(env.DB, today);
 	// A special service (a Saturday concert) comes first: "Go to Sunday's team" opens the usual
 	// Sunday after it with ?day=sunday, and that view keeps a way back.
-	const ahead = await regularDayAfter(env.DB, day);
+	const aheadP = dayP.then((day) => regularDayAfter(env.DB, day));
+	const [day, ahead] = await Promise.all([dayP, aheadP]);
 	const toSunday = !!ahead && url.searchParams.get('day') === 'sunday';
 	const from = toSunday ? ahead.regular : day;
-	const [team, mine] = await Promise.all([
-		loadThisSunday(env.DB, locals.rota!, from),
-		// Your own checklist progress for the aside's ring (only when this is your next Sunday).
-		loadMySundays(env.DB, locals.rota!, today)
+	const teamP = loadThisSunday(env.DB, locals.rota!, from);
+	// The documents are Sunday's even while a special service (a concert) comes first.
+	const docDayP = orderDay(env.DB, from, today);
+	// The day's boards load once and serve the page and the "Call the service" buttons.
+	const daysP = teamP.then((team) => loadServiceDays(env.DB, team));
+	const [team, mine, days, docDay, usual, here] = await Promise.all([
+		teamP,
+		mineP,
+		daysP,
+		docDayP,
+		usualP,
+		hereP
 	]);
 	const yours = !!mine.next && mine.next.date === team.date;
-	const viewer = { rota, roles: locals.roles };
-	// The day's boards load once and serve the page and the "Call the service" buttons.
-	const days = await loadServiceDays(env.DB, team);
-	// The documents are Sunday's even while a special service (a concert) comes first.
-	const docDay = team.date ? await orderDay(env.DB, from, today) : null;
-	const sunday = docDay && docDay !== from ? docDay : null;
-	const [live, worship, usual] = await Promise.all([
+	const sunday = team.date && docDay && docDay !== from ? docDay : null;
+	const [live, worship, help] = await Promise.all([
 		loadLivePage(env.DB, viewer, new Date(), { team, days }),
 		team.date ? worshipWeek(env.DB, sunday ?? team.date) : Promise.resolve(null),
-		// The usual order (published copy over the code order) for the schedule strip.
-		getUsualOrders(env.DB)
+		// "Help for this job": only for the viewer's own job on this Sunday.
+		yours
+			? helpFor(
+					env.DB,
+					mine.next!.jobs.map((j) => j.tone)
+				)
+			: []
 	]);
-	// "Help for this job": only for the viewer's own job on this Sunday.
-	const help = yours
-		? await helpFor(
-				env.DB,
-				mine.next!.jobs.map((j) => j.tone)
-			)
-		: [];
 	return {
-		here: arrivalsOn(env) ? await hereState(env.DB, rota).catch(() => null) : null,
+		here,
 		help,
 		team,
 		day: days.day,

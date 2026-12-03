@@ -20,19 +20,23 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('hub:notices');
 	depends('live:data'); // the rail's clock follows a live run
 	const who = requireCan(locals, 'admin.enter', url);
-	const meta = await getMeta(env.DB);
-	const rail = await loadRail(
-		locals,
-		env.DB,
-		{ rota: who.rota, key: personKey(locals), roles: locals.roles },
-		{ formsInApp: formsInApp(env) }
-	);
-	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
-	const faces = can(locals.roles, 'team.directory')
-		? await loadFaces(env.DB).catch(() => ({}))
-		: {};
-	// Checked and changed are two different times (#lib/sync-words.js).
-	const checkedAt = await lastChecked(env.DB);
+	// Independent reads, read together (docs/PERFORMANCE.md).
+	const [meta, rail, faces, checkedAt, tours] = await Promise.all([
+		getMeta(env.DB),
+		loadRail(
+			locals,
+			env.DB,
+			{ rota: who.rota, key: personKey(locals), roles: locals.roles },
+			{ formsInApp: formsInApp(env) }
+		),
+		// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
+		can(locals.roles, 'team.directory')
+			? loadFaces(env.DB).catch(() => ({}))
+			: ({} as Awaited<ReturnType<typeof loadFaces>>),
+		// Checked and changed are two different times (#lib/sync-words.js).
+		lastChecked(env.DB),
+		loadTourState(env.DB, personKey(locals))
+	]);
 	return {
 		...who,
 		version: meta?.version ?? null,
@@ -40,7 +44,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		checkedAt,
 		loadedAt: Date.now(),
 		rail,
-		tours: await loadTourState(env.DB, personKey(locals)),
+		tours,
 		faces
 	};
 };

@@ -75,6 +75,9 @@ describe('form input', () => {
 		expect(safeNext('https://evil.example')).toBe('/my');
 		expect(safeNext('//evil.example')).toBe('/my');
 		expect(safeNext('/\\evil.example')).toBe('/my');
+		expect(safeNext('/\t/evil.example')).toBe('/my');
+		expect(safeNext('/\n/evil.example')).toBe('/my');
+		expect(safeNext('/my/\\evil')).toBe('/my');
 		expect(safeNext('/api/auth/sign-out')).toBe('/my');
 		expect(safeNext(null)).toBe('/my');
 	});
