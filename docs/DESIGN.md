@@ -1161,13 +1161,13 @@ parts listed as "Filled in for each person, always there". Both use the content 
 ## Team directory and profiles
 
 `/my/team` fills the width: `repeat(auto-fit, minmax(min(100%, 250px), 1fr))` with equal-height
-cards. A card is one link: 56px avatar, name, pronouns, role badges (`info`), job chips and the
+cards. A card is one link: 56px avatar, name, role badges (`info`), job chips and the
 "what I do" line. A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and
 "Trained" (filled) or "Training" (dashed outline), so it never rests on colour. The toolbar is the same one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, Coordinators, a job);
 cards glide with `listFlip`.
 
 The profile panel is `ui/Sheet side="right"`: a bottom sheet on phones, a side panel from 1024px,
-open state in the address (`?who=`). Order: 96px avatar with pronouns and roles, jobs, what I do,
+open state in the address (`?who=`). Order: 96px avatar with roles, jobs, what I do,
 about, fun fact, "Get in touch" (large tap-to-email and tap-to-call rows, only for switched-on
 fields, else one plain sentence), then the coordinator hide buttons under a hairline. Words are
 plain text (`white-space: pre-line` for the bio), never linked.

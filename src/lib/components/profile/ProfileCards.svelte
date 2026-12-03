@@ -42,7 +42,6 @@
 	} = $props();
 
 	let displayName = $state('');
-	let pronouns = $state('');
 	let bio = $state('');
 	let does = $state('');
 	let fact = $state('');
@@ -54,7 +53,6 @@
 		const p = profile;
 		const key = JSON.stringify([
 			p.displayName,
-			p.pronouns,
 			p.bio,
 			p.does,
 			p.fact,
@@ -64,7 +62,7 @@
 		]);
 		if (key === loadedFrom) return;
 		loadedFrom = key;
-		({ displayName, pronouns, bio, does, fact, phone, showEmail, showPhone } = p);
+		({ displayName, bio, does, fact, phone, showEmail, showPhone } = p);
 	});
 
 	let saving = $state(false);
@@ -73,7 +71,6 @@
 	// Typed values against the loaded ones: a neutral "Unsaved changes", never red.
 	const dirty = $derived(
 		displayName !== profile.displayName ||
-			pronouns !== profile.pronouns ||
 			bio !== profile.bio ||
 			does !== profile.does ||
 			fact !== profile.fact ||
@@ -97,7 +94,6 @@
 				<Avatar name={shownName} face={profile.face} size={56} />
 				<div class="pv-id">
 					<p class="pv-name">{shownName}</p>
-					{#if !profile.textHidden && pronouns.trim()}<p class="pv-sub">{pronouns.trim()}</p>{/if}
 				</div>
 			</div>
 			{#if profile.textHidden}
@@ -183,26 +179,16 @@
 								about it.
 							</p>
 						{/if}
-						<div class="two">
-							<Field
-								label="What to call you"
-								id="p-name"
-								name="displayName"
-								maxlength={PROFILE_LIMITS.displayName}
-								placeholder={profile.rota}
-								hint="Leave empty to use {profile.rota}, as on the rota"
-								error={errors.displayName}
-								bind:value={displayName}
-							/>
-							<Field
-								label="Pronouns (optional)"
-								id="p-pronouns"
-								name="pronouns"
-								maxlength={PROFILE_LIMITS.pronouns}
-								error={errors.pronouns}
-								bind:value={pronouns}
-							/>
-						</div>
+						<Field
+							label="What to call you"
+							id="p-name"
+							name="displayName"
+							maxlength={PROFILE_LIMITS.displayName}
+							placeholder={profile.rota}
+							hint="Leave empty to use {profile.rota}, as on the rota"
+							error={errors.displayName}
+							bind:value={displayName}
+						/>
 						<Field
 							label="What I do on the team"
 							id="p-does"
@@ -357,16 +343,6 @@
 		display: grid;
 		gap: var(--s-5);
 		min-width: 0;
-	}
-	.two {
-		display: grid;
-		gap: var(--s-5);
-		grid-template-columns: minmax(0, 1fr);
-	}
-	@container settings (min-width: 34rem) {
-		.two {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
 	}
 	.locked {
 		display: flex;
