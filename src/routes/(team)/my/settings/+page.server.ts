@@ -2,7 +2,7 @@
 // the calendar feed, the devices this person is signed in on with "Sign out other devices", and
 // "Show Get set up again". Gated like the team area (team.enter); the person is always
 // locals.rota and locals.user, never a form field.
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
@@ -11,6 +11,8 @@ import { listDevices } from '#lib/server/devices.js';
 import { firstRunFor, resetFirstRun } from '#lib/server/first-run.js';
 import { noticePrefs, saveNoticePrefs } from '#lib/server/for-you.js';
 import { personKey } from '#lib/server/person-key.js';
+import { teamFocusOnFor } from '#lib/server/hub-settings.js';
+import { setShowEverything } from '#lib/server/nav-prefs.js';
 import { devicesFor, pushStatus, removeOtherSessions } from '#lib/server/push.js';
 import { defaultPrefs, groupCanPush, GROUPS } from '#lib/notices.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -76,6 +78,20 @@ export const actions: Actions = {
 			};
 		await saveNoticePrefs(env.DB, personKey(locals), prefs);
 		return { message: 'Notification settings saved.' };
+	},
+	// "Show everything" (docs/TEAMS-PLAN.md step 3): per person in D1, read only while the hub
+	// setting teamFocus is on (a plain 404 while it is off). The person is personKey(locals).
+	navFocus: async ({ locals, url, request }) => {
+		requireCan(locals, 'team.enter', url);
+		if (!(await teamFocusOnFor(env.DB))) error(404, 'Not found');
+		const f = await request.formData();
+		const everything = f.get('menu') === 'everything';
+		await setShowEverything(env.DB, personKey(locals), everything);
+		return {
+			message: everything
+				? 'The menu shows everything you may open.'
+				: 'The menu now leads with your teams.'
+		};
 	},
 	resetSetup: async ({ locals, url }) => {
 		const { rota } = requireCan(locals, 'team.enter', url);

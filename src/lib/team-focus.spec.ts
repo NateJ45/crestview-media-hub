@@ -1,0 +1,304 @@
+// focusNav for every persona in docs/TEAMS-PLAN.md "Personas, before and after", focus on and
+// off. Off must equal today's frame (items with a bar flag in the bar, the rest in More, three
+// areas in the sidebar), and nothing a person may open is ever removed: it is somewhere.
+import { describe, expect, it } from 'vitest';
+import { can, rolesOf, type AnyRole, type GrantRole } from './capabilities';
+import { guestWorkspace, NAV_SECTIONS, teamWorkspace, worshipWorkspace } from './team';
+import type { TeamRole } from './teams';
+import {
+	creativeHasSundays,
+	focusNav,
+	OTHER_TEAMS,
+	showEverythingDefault,
+	showEverythingFor,
+	teamsOfRoles,
+	type FocusNav
+} from './team-focus';
+
+type Base = 'volunteer' | 'guest' | 'coordinator' | 'admin';
+const roles = (base: Base, grants: GrantRole[] = [], teams: TeamRole[] = []) =>
+	rolesOf(base, grants, teams);
+
+const hrefs = (items: readonly { href: string }[]) => items.map((i) => i.href);
+const sidebar = (n: FocusNav) => n.sections.flatMap((s) => hrefs(s.items));
+const everything = (n: FocusNav) => [...sidebar(n), ...hrefs(n.other)].sort();
+
+/** Today's frame for a roles list, written out from the workspace lists (the pre-focus code). */
+function today(r: AnyRole[], youthOn = false) {
+	const canTeam = can(r, 'team.enter');
+	const items = (canTeam ? teamWorkspace : guestWorkspace).filter(
+		(i) => (!i.cap || can(r, i.cap)) && (!i.youth || youthOn) && !i.focusOnly
+	);
+	return {
+		sections: NAV_SECTIONS.map((s) => ({
+			id: s.id,
+			label: canTeam ? s.label : 'Read',
+			items: hrefs(items.filter((i) => i.section === s.id))
+		})).filter((s) => s.items.length),
+		bar: hrefs(items.filter((i) => i.bar)),
+		more: hrefs(items.filter((i) => !i.bar))
+	};
+}
+/** Every item a person may open with focus on (Show everything), the reference for "nothing removed". */
+const all = (r: AnyRole[], youthOn = false) =>
+	focusNav({ roles: r, focusOn: true, showEverything: true, youthOn });
+const shape = (n: FocusNav) => ({
+	sections: n.sections.map((s) => ({ id: s.id, label: s.label, items: hrefs(s.items) })),
+	bar: hrefs(n.bar),
+	more: hrefs(n.more)
+});
+
+const av = roles('volunteer', [], ['av:member']);
+const photo = roles('volunteer', [], ['creative:member']);
+const poster = roles('volunteer', [], ['creative:member']);
+const creativeLeadOff = roles('guest', ['creativeLead'], ['creative:lead', 'creative:member']);
+const avCreative = roles('volunteer', [], ['av:member', 'creative:member']);
+const teen = roles('guest', ['youthCreator'], ['youth:member']);
+const worship = roles('guest', ['worship'], ['worship:member']);
+const staff = roles('guest', ['viewer']);
+const coordinator = roles('coordinator', [], ['av:member']);
+const admin = roles('admin');
+
+const personas: { name: string; roles: AnyRole[]; youthOn?: boolean; sundays?: boolean }[] = [
+	{ name: 'AV-only volunteer', roles: av },
+	{ name: 'Creative photo', roles: photo, sundays: true },
+	{ name: 'social poster on rota', roles: poster, sundays: false },
+	{ name: 'social poster off rota (Creative lead)', roles: creativeLeadOff },
+	{ name: 'AV plus Creative', roles: avCreative, sundays: true },
+	{ name: 'teen youth creator', roles: teen, youthOn: true },
+	{ name: 'worship band member', roles: worship },
+	{ name: 'church staff', roles: staff },
+	{ name: 'coordinator', roles: coordinator },
+	{ name: 'admin', roles: admin }
+];
+
+describe('focusNav with focus off (today exactly)', () => {
+	for (const p of personas) {
+		it(`${p.name}: the frame is unchanged`, () => {
+			const n = focusNav({
+				roles: p.roles,
+				focusOn: false,
+				youthOn: p.youthOn,
+				creativeSundays: p.sundays
+			});
+			expect(n.focused).toBe(false);
+			expect(n.other).toEqual([]);
+			expect(shape(n)).toEqual(today(p.roles, p.youthOn));
+		});
+	}
+
+	it('ignores a stored "Show everything" choice while focus is off', () => {
+		for (const stored of [true, false, null]) {
+			const n = focusNav({ roles: av, focusOn: false, showEverything: stored });
+			expect(shape(n)).toEqual(today(av));
+		}
+	});
+
+	it('keeps the three places of the team phone bar as before', () => {
+		expect(hrefs(focusNav({ roles: av, focusOn: false }).bar)).toEqual([
+			'/my',
+			'/my/this-sunday',
+			'/my/learn'
+		]);
+	});
+});
+
+describe('focusNav with focus on', () => {
+	const on = (r: AnyRole[], extra: Partial<Parameters<typeof focusNav>[0]> = {}) =>
+		focusNav({ roles: r, focusOn: true, ...extra });
+
+	it('AV-only: same phone bar; Social and Shoots go to Other teams; This Sunday and Gear stay', () => {
+		const n = on(av);
+		expect(n.focused).toBe(true);
+		expect(hrefs(n.bar)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
+		expect(hrefs(n.other)).toEqual(['/my/shoots', '/my/social']);
+		expect(sidebar(n)).toContain('/my/this-sunday');
+		expect(sidebar(n)).toContain('/my/gear');
+		expect(sidebar(n)).not.toContain('/my/social');
+		expect(sidebar(n)).not.toContain('/my/shoots');
+		// Nothing removed: sidebar plus Other teams is every item they may open.
+		expect(everything(n)).toEqual(everything(all(av)));
+	});
+
+	it('Creative with Sundays: My Sundays, Shoots, Academy; Gear and This Sunday in Other teams', () => {
+		const n = on(photo, { creativeSundays: true });
+		expect(hrefs(n.bar)).toEqual(['/my', '/my/shoots', '/my/learn']);
+		expect(hrefs(n.other)).toEqual(['/my/this-sunday', '/my/gear']);
+		expect(sidebar(n)).toContain('/my/social');
+	});
+
+	it('Creative with no Sundays (a social poster): Social, Shoots, Academy', () => {
+		const n = on(poster, { creativeSundays: false });
+		expect(hrefs(n.bar)).toEqual(['/my/social', '/my/shoots', '/my/learn']);
+		expect(hrefs(n.other)).toEqual(['/my/this-sunday', '/my/gear']);
+		// My Sundays is still in the sidebar: it is theirs (creative) and never removed.
+		expect(sidebar(n)).toContain('/my');
+	});
+
+	it('Creative lead off the rota: Social, Shoots, Academy, For you; nothing dropped', () => {
+		const n = on(creativeLeadOff);
+		expect(hrefs(n.bar)).toEqual(['/my/social', '/my/shoots', '/my/learn']);
+		expect(sidebar(n)).toContain('/my/for-you');
+		expect(n.other).toEqual([]);
+		expect(everything(n)).toEqual(everything(all(creativeLeadOff)));
+		// With focus off a guest sees exactly what they did before step 5.
+		expect(hrefs(focusNav({ roles: creativeLeadOff, focusOn: false }).bar)).not.toContain(
+			'/my/learn'
+		);
+	});
+
+	it('AV plus Creative: AV bar, Shoots at the top of More, nothing in Other teams', () => {
+		const n = on(avCreative, { creativeSundays: true });
+		expect(hrefs(n.bar)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
+		expect(hrefs(n.more)[0]).toBe('/my/shoots');
+		expect(n.other).toEqual([]);
+	});
+
+	it('teen youth creator (switch on): Youth social, Academy, For you; no AV, no adult desk', () => {
+		const n = on(teen, { youthOn: true });
+		expect(hrefs(n.bar)).toEqual(['/my/social?account=youth', '/my/learn', '/my/for-you']);
+		expect(sidebar(n).sort()).toEqual(
+			['/my/for-you', '/my/learn', '/my/social?account=youth'].sort()
+		);
+		expect(n.other).toEqual([]); // no social.read: the adult desk is not theirs to open
+		expect(sidebar(n)).not.toContain('/my');
+	});
+
+	it('teen youth creator with the switch off has no youth team and no youth item', () => {
+		const offRoles = roles('guest', ['youthCreator'], []); // the youth role drops with the switch
+		const n = on(offRoles, { youthOn: false });
+		expect(n.focused).toBe(false);
+		// No youth item and no youth Academy while the switch is off; the bell still opens.
+		expect(everything(n)).toEqual(['/my/for-you']);
+	});
+
+	it('worship-only and church staff are not focused (no frame team)', () => {
+		for (const r of [worship, staff]) {
+			const n = on(r);
+			expect(n.focused).toBe(false);
+		}
+		// Church staff keep their frame; the worship team lives in the Worship workspace, not this list.
+		expect(shape(on(staff))).toEqual(today(staff));
+		expect(worshipWorkspace.some((i) => i.teams)).toBe(false); // the Worship workspace is untouched
+	});
+
+	it('coordinator and admin: "Show everything" is on by default, so the frame is today\'s', () => {
+		for (const r of [coordinator, admin]) {
+			const n = on(r);
+			expect(n.focused).toBe(false);
+			expect(shape(n)).toEqual(today(r));
+		}
+	});
+
+	it('a coordinator who turns "Show everything" off is focused on their teams', () => {
+		const n = on(coordinator, { showEverything: false });
+		expect(n.focused).toBe(true);
+		expect(hrefs(n.other)).toContain('/my/social');
+	});
+
+	it('a volunteer who turns "Show everything" on gets today\'s frame', () => {
+		const n = on(av, { showEverything: true });
+		expect(n.focused).toBe(false);
+		expect(shape(n)).toEqual(today(av));
+	});
+
+	it('a volunteer with no team yet is not focused: everything stays in view', () => {
+		const n = on(roles('volunteer'));
+		expect(n.focused).toBe(false);
+		expect(shape(n)).toEqual(today(roles('volunteer')));
+	});
+
+	it('every item stays reachable for every persona (sidebar or Other teams)', () => {
+		for (const p of personas) {
+			const off = focusNav({ roles: p.roles, focusOn: false, youthOn: p.youthOn });
+			const n = focusNav({
+				roles: p.roles,
+				focusOn: true,
+				youthOn: p.youthOn,
+				creativeSundays: p.sundays
+			});
+			expect(everything(n), p.name).toEqual(everything(all(p.roles, p.youthOn)));
+			// The bar never exceeds three places, and bar plus More plus Other is the whole list.
+			expect(n.bar.length, p.name).toBeLessThanOrEqual(Math.max(3, off.bar.length));
+			expect([...hrefs(n.bar), ...hrefs(n.more), ...hrefs(n.other)].sort(), p.name).toEqual(
+				everything(all(p.roles, p.youthOn))
+			);
+		}
+	});
+
+	it('/my/this-sunday and /my/gear (with /my/help) never leave the sidebar for anyone on AV', () => {
+		for (const r of [av, avCreative]) {
+			const n = on(r, { creativeSundays: true });
+			expect(sidebar(n)).toEqual(expect.arrayContaining(['/my/this-sunday', '/my/gear']));
+		}
+		const gear = teamWorkspace.find((i) => i.href === '/my/gear');
+		expect(gear?.also).toContain('/my/help');
+	});
+
+	it('a focused guest reads one list: the team first, then Academy, then For you', () => {
+		const lead = on(creativeLeadOff);
+		expect(lead.sections).toHaveLength(1);
+		expect(hrefs(lead.sections[0].items)).toEqual(
+			['/my/social', '/my/shoots', '/my/learn', '/wiki', '/my/for-you'].filter((h) =>
+				sidebar(lead).includes(h)
+			)
+		);
+		const t = on(teen, { youthOn: true });
+		expect(t.sections).toHaveLength(1);
+		expect(hrefs(t.sections[0].items)).toEqual([
+			'/my/social?account=youth',
+			'/my/learn',
+			'/my/for-you'
+		]);
+	});
+
+	it("More lists the areas in their one order and names a second team's rows", () => {
+		const n = on(creativeLeadOff);
+		const areas = n.more.map((i) => NAV_SECTIONS.findIndex((x) => x.id === i.section));
+		expect(areas).toEqual([...areas].sort((x, y) => x - y));
+		const both = on(avCreative, { creativeSundays: true });
+		expect(both.lead).toBeGreaterThan(0);
+		expect(both.leadLabel).toBe('Creative');
+		expect(on(av).leadLabel).toBe('');
+	});
+
+	it('For you is a bar place for a teen, so the count belongs on the bar', () => {
+		expect(hrefs(on(teen, { youthOn: true }).bar)).toContain('/my/for-you');
+		expect(hrefs(on(av).bar)).not.toContain('/my/for-you');
+	});
+
+	it('names the group "Other teams"', () => {
+		expect(OTHER_TEAMS).toBe('Other teams');
+	});
+});
+
+describe('helpers', () => {
+	it('teamsOfRoles reads the team roles and ignores worship', () => {
+		expect(teamsOfRoles(avCreative)).toEqual(['av', 'creative']);
+		expect(teamsOfRoles(worship)).toEqual([]);
+		expect(teamsOfRoles(undefined)).toEqual([]);
+	});
+
+	it('showEverything defaults to on for coordinators and admins only', () => {
+		expect(showEverythingDefault(coordinator)).toBe(true);
+		expect(showEverythingDefault(admin)).toBe(true);
+		expect(showEverythingDefault(av)).toBe(false);
+		expect(showEverythingFor(av, null)).toBe(false);
+		expect(showEverythingFor(av, true)).toBe(true);
+		expect(showEverythingFor(coordinator, false)).toBe(false);
+	});
+
+	it('creativeHasSundays: a Photo slot or Training mark says yes; a stored row alone says no', () => {
+		const base = { rota: 'Sam', today: '2026-12-02', services: [], training: null };
+		expect(creativeHasSundays({ ...base, stored: [{ team: 'creative', level: 'member' }] })).toBe(
+			false
+		);
+		expect(
+			creativeHasSundays({
+				...base,
+				stored: [],
+				training: { sound: '', pro: '', stream: '', camera: '', photo: 'Trained', video: '' }
+			})
+		).toBe(true);
+	});
+});
