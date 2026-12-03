@@ -20,7 +20,7 @@
 		background: var(--okbg);
 		color: var(--ink);
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		animation: notice-in var(--dur-2, 180ms) var(--ease-out, ease-out);
 	}
 	.bad {

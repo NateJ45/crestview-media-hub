@@ -69,7 +69,7 @@
 	.txt {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: var(--s-h);
 		flex: 1 1 14rem;
 		min-width: 0;
 	}

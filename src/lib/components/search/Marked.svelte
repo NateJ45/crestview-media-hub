@@ -13,9 +13,9 @@
 	mark {
 		background: var(--warnbg);
 		color: var(--ink);
-		font-weight: 700;
-		border-radius: 3px;
-		box-shadow: 0 1px 0 var(--warn);
+		font-weight: var(--w-bold);
+		border-radius: var(--r-hair);
+		box-shadow: 0 1px 0 var(--warn); /* raw-ok: one-edge underline mark, no ring token draws a single edge */
 		padding: 0 1px;
 	}
 </style>

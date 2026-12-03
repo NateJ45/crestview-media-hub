@@ -116,7 +116,7 @@
 		border: 1px solid var(--ln2);
 		border-radius: var(--r-sm);
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.none {
@@ -147,7 +147,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.lvl:focus-visible {
 		outline: 3px solid var(--acc);

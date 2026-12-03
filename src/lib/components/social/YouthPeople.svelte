@@ -117,12 +117,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 2px var(--s-2);
+		gap: var(--s-h) var(--s-2);
 		min-width: 0;
 	}
 	.ref {
 		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.04em;
+		letter-spacing: var(--track-caps);
 		font-size: var(--t-xs);
 		color: var(--ink2);
 	}

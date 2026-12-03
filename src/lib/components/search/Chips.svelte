@@ -38,14 +38,14 @@
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--s-1);
 		padding: 1px var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--huebg);
 		color: var(--ink);
 		font-size: var(--t-xs);
-		font-weight: 700;
-		line-height: 1.6;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-read);
 	}
 	.chip :global(svg) {
 		color: var(--hue);

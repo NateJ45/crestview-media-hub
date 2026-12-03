@@ -39,7 +39,7 @@
 	.sm {
 		width: 28px;
 		height: 28px;
-		border-radius: 8px;
+		border-radius: var(--r-xs);
 	}
 	.md {
 		width: 44px;
@@ -49,6 +49,6 @@
 		width: 64px;
 		height: 64px;
 		border-radius: var(--r-sm);
-		box-shadow: 0 0 0 4px var(--bg);
+		box-shadow: 0 0 0 4px var(--bg); /* raw-ok: 4px cut-out in the page colour; --ring-gap is 2px --sf */
 	}
 </style>

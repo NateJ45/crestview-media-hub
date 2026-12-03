@@ -114,7 +114,7 @@
 	.who,
 	.need {
 		margin: 0;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 	.who {
 		color: var(--ink2);
@@ -128,7 +128,7 @@
 	}
 	.voice li {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 	}
 	.example {
 		color: var(--ink2);
@@ -138,6 +138,6 @@
 		margin: 0 0 var(--s-3);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 </style>

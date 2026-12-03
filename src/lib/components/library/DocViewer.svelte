@@ -112,7 +112,7 @@
 		margin: 0;
 		padding: var(--card-pad);
 	}
-	@media (max-width: 699px) {
+	@media (max-width: 719.98px) {
 		.frame {
 			display: none;
 		}

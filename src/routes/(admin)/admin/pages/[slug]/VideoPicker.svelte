@@ -116,7 +116,7 @@
 	}
 	.vp-l {
 		margin: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.vp-m {
 		margin: 0;
@@ -137,6 +137,6 @@
 	}
 	.err {
 		color: var(--badink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

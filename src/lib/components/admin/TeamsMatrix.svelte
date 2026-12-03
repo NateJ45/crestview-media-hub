@@ -86,7 +86,7 @@
 	// text, not a second way in.
 	let phone = $state(false);
 	onMount(() => {
-		const q = matchMedia('(max-width: 719px)');
+		const q = matchMedia('(max-width: 719.98px)');
 		const set = () => (phone = q.matches);
 		set();
 		q.addEventListener('change', set);
@@ -234,7 +234,7 @@
 	.manage {
 		margin-left: auto;
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 	}
 	.src {
@@ -242,10 +242,10 @@
 		border: 1px solid var(--ln2);
 		border-radius: var(--r-sm);
 		font-size: var(--t-xs);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
-	@media (max-width: 719px) {
+	@media (max-width: 719.98px) {
 		.wide {
 			display: none;
 		}

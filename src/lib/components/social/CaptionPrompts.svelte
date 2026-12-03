@@ -32,7 +32,7 @@
 	}
 	.prompts :global(svg) {
 		flex: none;
-		margin-top: 2px;
+		margin-top: var(--s-h);
 		color: var(--acc);
 	}
 </style>

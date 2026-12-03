@@ -363,7 +363,7 @@
 	.field > label,
 	.field > .label,
 	legend {
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.field > .label {
 		margin: 0;
@@ -372,7 +372,7 @@
 		min-width: 0;
 	}
 	.sub > span {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.hint {
@@ -383,7 +383,7 @@
 	.err {
 		margin: 0;
 		color: var(--badink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.input {
 		font-size: var(--t-base);
@@ -439,7 +439,7 @@
 	}
 	.item-h {
 		margin: 0;
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.tools {
@@ -458,7 +458,7 @@
 		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		align-self: flex-start;
 		transition:

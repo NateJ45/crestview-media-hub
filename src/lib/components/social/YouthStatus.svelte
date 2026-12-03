@@ -35,6 +35,6 @@
 		min-width: 0;
 		color: var(--ink);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

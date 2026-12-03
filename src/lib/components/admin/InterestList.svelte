@@ -43,8 +43,8 @@
 		min-width: 0;
 	}
 	.name {
-		font-weight: 700;
-		line-height: 1.3;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
 		color: var(--ink);
 	}
 	.meta {

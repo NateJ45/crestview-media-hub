@@ -89,13 +89,13 @@
 	}
 	.big {
 		font-size: var(--t-xl);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
 	}
 	.pace {
 		flex-basis: 100%;
 		color: var(--ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

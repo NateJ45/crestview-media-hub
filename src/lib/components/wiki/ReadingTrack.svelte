@@ -105,7 +105,7 @@
 		position: sticky;
 		/* Under the top rail (from 1024px) and the guide's phone bar (--read-top), if any. */
 		top: calc(var(--rail-top, 0px) + var(--read-top, 0px));
-		z-index: 15;
+		z-index: var(--z-sticky);
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
@@ -118,7 +118,7 @@
 		height: 6px;
 		border-radius: var(--r-pill);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 		overflow: hidden;
 	}
 	.fill {
