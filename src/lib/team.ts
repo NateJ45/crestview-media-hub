@@ -68,6 +68,12 @@ export interface NavItem {
 	anyCap?: readonly Capability[];
 	/** Exists only while the hub setting teamFocus is on (guest items step 5 made reachable). */
 	focusOnly?: boolean;
+	/**
+	 * Pinned to the foot of the wide sidebar (Sidebar.svelte), apart from the three areas: the
+	 * person's own utilities (help, details, settings), never a destination of an area. The phone
+	 * More sheet lists them like any other item. DESIGN.md "Sidebar foot".
+	 */
+	foot?: boolean;
 	/** Shown only while the youth account switch is on (layout data `youthOn`). */
 	youth?: boolean;
 	/**
@@ -82,7 +88,8 @@ export interface NavItem {
  * The team workspace in the sidebar and the phone bar, in three areas: Schedule, Academy,
  * Team. The checklist has no item: it is reached from This Sunday and from the Academy, and
  * `also` keeps This Sunday lit on it. The Academy's views (courses, job paths, guides,
- * Churchfront) are tabs inside its pages (`academyTabs`), never more items. The phone bar is
+ * Churchfront) are `academyTabs`: tabs inside its pages on phones, sub-rows under this one item in the
+ * wide sidebar (Sidebar.svelte expands it), never more items here. The phone bar is
  * My Sundays, This Sunday and Academy: This Sunday is the page used in the booth on the
  * morning itself (team, order of service, checklist).
  */
@@ -155,11 +162,36 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'layers',
 		section: 'team',
 		bar: false,
-		also: ['/my/help'],
 		teams: ['av']
 	},
-	{ href: '/my/details', label: 'My details', icon: 'user', section: 'team', bar: false },
-	{ href: '/my/settings', label: 'Settings', icon: 'wrench', section: 'team', bar: false }
+	// The person's own utilities, pinned to the sidebar's foot (`foot`). "Something's wrong?" is
+	// the one help door (/my/help, gear.read), for every team, so it carries no `teams`.
+	{
+		href: '/my/help',
+		label: "Something's wrong?",
+		short: 'Help',
+		icon: 'wrench',
+		section: 'team',
+		bar: false,
+		cap: 'gear.read',
+		foot: true
+	},
+	{
+		href: '/my/details',
+		label: 'My details',
+		icon: 'user',
+		section: 'team',
+		bar: false,
+		foot: true
+	},
+	{
+		href: '/my/settings',
+		label: 'Settings',
+		icon: 'wrench',
+		section: 'team',
+		bar: false,
+		foot: true
+	}
 ];
 
 /** Church staff and editors off the rota have no Sundays and no Academy: only the guides. */
@@ -315,7 +347,8 @@ const TRAINER_JOBS: Record<string, { job: string; label: string }> = {
  * Where an Academy page sits (DESIGN.md "Trainers", navigation state): which Academy tab is lit
  * and the breadcrumb above its h1. Practice and the three trainers are practice for a job, so
  * they light Paths and read "Academy > Job paths" (a trainer adds "> Practice"). The sidebar
- * and the phone bar light the one Academy item on every Academy page (`workspaceCurrent`).
+ * and the phone bar light the one Academy item on every Academy page (`workspaceCurrent`); the
+ * wide sidebar's Academy sub-rows light the row for `tab`.
  */
 export function academyPlace(pathname: string): {
 	tab: string;

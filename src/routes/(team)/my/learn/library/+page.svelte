@@ -114,7 +114,7 @@
 							<h2 id="lib-{g.id}" class="visually-hidden">{g.label}</h2>
 						{/if}
 						<Card pad="flush" label={g.label}>
-							<ul class="ui-list">
+							<ul class="ui-list" data-vt-cards>
 								{#each g.items as i (i.id)}
 									<ListRow
 										title={i.title}
@@ -136,7 +136,7 @@
 				pad="flush"
 				link={{ href: '/wiki', label: 'Guides home' }}
 			>
-				<ul class="ui-list">
+				<ul class="ui-list" data-vt-cards>
 					{#each data.sections as s (s.slug)}
 						<ListRow title={s.title} href="/wiki/{s.slug}" />
 					{/each}

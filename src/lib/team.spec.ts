@@ -104,6 +104,13 @@ describe('the three areas', () => {
 			'/my/shoots',
 			'/my/social',
 			'/my/gear',
+			'/my/help',
+			'/my/details',
+			'/my/settings'
+		]);
+		// The person's own utilities sit at the sidebar's foot, apart from the areas.
+		expect(teamWorkspace.filter((i) => i.foot).map((i) => i.href)).toEqual([
+			'/my/help',
 			'/my/details',
 			'/my/settings'
 		]);

@@ -136,9 +136,15 @@
 		position: sticky;
 		top: var(--rail-top, 0px);
 		z-index: 7;
-		padding: var(--s-2) var(--gutter) 0;
+		padding: var(--s-2) var(--bar-pad, var(--gutter)) 0;
 		background: var(--sf);
 		border-bottom: 1px solid var(--ln);
+	}
+	/* The strip runs edge to edge; with a measure from ContentEditor (`--bar-m`) its contents
+	   line up with the centred form under it. */
+	.bar > :global(*) {
+		max-width: var(--bar-m, none);
+		margin-inline: auto;
 	}
 	.row {
 		display: flex;

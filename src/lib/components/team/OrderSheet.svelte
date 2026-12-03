@@ -28,21 +28,24 @@
 		Card,
 		CueTile,
 		JobCell,
+		PersonPeek,
 		Segmented,
 		Sheet,
-		SlimHeader,
-		Table
+		SlimHeader
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import PlannerDocs from './PlannerDocs.svelte';
+	import DocTable from './DocTable.svelte';
 	import ItemWords from './ItemWords.svelte';
 	import { editLinkFor } from '#lib/content-registry.js';
+	import { can } from '#lib/capabilities.js';
 	import { firstJob, firstService, kindLabel, numbered } from '#lib/content/order.js';
 	import {
 		JOB_ICON,
 		JOB_NAMES,
 		KIND_ICON,
+		itemIcon,
 		columnsFromTops,
 		indexFromHash,
 		inspectorJobs,
@@ -236,9 +239,17 @@
 	const jobOptions = $derived(
 		order.jobs.map((j) => ({
 			value: j,
-			label: `${JOB_NAMES[j]}${!worship && data.mine.includes(j) ? ' (your job)' : ''}`
+			label: JOB_NAMES[j]
 		}))
 	);
+	/** Who is on each job this Sunday, for the avatars beside its name in "Show cues for". */
+	function peopleFor(j: JobTone) {
+		return (team ?? [])
+			.filter((m) => m.tone === j)
+			.map((m) => ({ name: m.name, needed: m.needed, you: m.you && !worship }));
+	}
+	// The directory is the team's (team.directory); the worship page never links into it.
+	const directory = $derived(!worship && can(page.data.myRoles, 'team.directory'));
 	/** Columns for the tiles: balanced so the last row is not an orphan (see pickColumns). */
 	const fit = $derived.by(() => {
 		if (gridW <= 0) return { cols: 0, compact: false };
@@ -501,7 +512,15 @@
 				job = v as typeof job;
 				count('order.job');
 			}}
-		/>
+		>
+			{#snippet after(v)}
+				<PersonPeek
+					people={peopleFor(v as JobTone)}
+					role={JOB_NAMES[v as JobTone]}
+					link={directory}
+				/>
+			{/snippet}
+		</Segmented>
 	</div>
 {/snippet}
 
@@ -758,6 +777,7 @@
 												as="button"
 												color="var(--k-{i.kind})"
 												icon={KIND_ICON[i.kind]}
+												picture={itemIcon(i.title, i.kind)}
 												label={kindLabel(i.kind)}
 												dense={fit.compact}
 												num={i.n}
@@ -1009,26 +1029,12 @@
 					.map((h, i) => ({ h, i }))
 					.filter(({ i }) => chart.rows.some((r) => r[i]))}
 				<Card title="Blocking chart" figure="Received {receivedLabel(data.blocking.receivedAt)}">
-					<Table caption="Blocking chart" captionHidden stack>
-						<thead>
-							<tr>
-								{#each cols as c (c.i)}<th scope="col">{c.h}</th>{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each chart.rows as r, ri (ri)}
-								<tr>
-									{#each cols as c (c.i)}
-										{#if c.i === 0}
-											<th scope="row">{r[c.i]}</th>
-										{:else}
-											<td data-label={c.h}>{r[c.i]}</td>
-										{/if}
-									{/each}
-								</tr>
-							{/each}
-						</tbody>
-					</Table>
+					<DocTable
+						label="Blocking chart"
+						head={cols.map((c) => c.h)}
+						rows={chart.rows.map((r) => cols.map((c) => r[c.i] ?? ''))}
+						kinds
+					/>
 					<p class="meta">
 						<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
 					</p>

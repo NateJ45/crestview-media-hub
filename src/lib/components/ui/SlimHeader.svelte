@@ -12,6 +12,7 @@
 	import IconTile from './IconTile.svelte';
 	import TourSlot from '../tours/TourSlot.svelte';
 	import { semKeyForPath } from '#lib/semantics.js';
+	import { tuck } from '#lib/page-title.svelte.js';
 
 	let {
 		title,
@@ -32,14 +33,14 @@
 </script>
 
 <header class="sh">
-	<div class="l">
+	<div class="l" data-vt-detail>
 		{#if back}
 			<a class="back" href={back.href}>
 				<span class="flip"><Icon name="arrow-right" size={18} stroke={2.4} /></span>{back.label}
 			</a>
 		{/if}
 		{#if tile}<IconTile sem={tile} size="md" />{/if}
-		<span class="t">
+		<span class="t" data-tuck use:tuck={title}>
 			<h1>{title}</h1>
 			<TourSlot part="help" />
 		</span>

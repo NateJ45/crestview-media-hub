@@ -5,14 +5,19 @@
 	// links over the nav (Esc, outside click, arrows and navigation close it).
 	// Search, the person's menu and the sync state live in the top rail (TopRail). One navigation,
 	// not two: the coordinator pages' views are tabs inside the page (ui/Tabs). See docs/DESIGN.md
-	// "Frame" and "Top rail".
+	// "Frame" and "Top rail". The person's own utilities (`foot` items: help, details, settings)
+	// and one progress card (side-card.ts) are pinned to the foot, under the scrolling links, with
+	// the church-time wall clock (SidebarClock) in every workspace: DESIGN.md "Sidebar foot".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import SidebarClock from './SidebarClock.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { can } from '#lib/capabilities.js';
 	import logo from '#lib/assets/crestview-logo-ondark.svg';
 	import {
 		NAV_SECTIONS,
+		academyPlace,
+		academyTabs,
 		inWorship,
 		workspaceCurrent,
 		worshipCurrent,
@@ -22,6 +27,7 @@
 	import { hubHome } from '#lib/hub-home.js';
 	import { focusNav, OTHER_TEAMS } from '#lib/team-focus.js';
 	import { GROUP_SEM, sem, semKeyForPath } from '#lib/semantics.js';
+	import { sideCardHidden, type SideCard } from '#lib/side-card.js';
 
 	const path = $derived(page.url.pathname);
 	const roles = $derived(page.data.myRoles);
@@ -73,7 +79,7 @@
 			creativeSundays: page.data.focus?.creativeSundays
 		})
 	);
-	const areas = $derived.by(() => {
+	const allAreas = $derived.by(() => {
 		if (!worshipNow) return focus.sections;
 		return NAV_SECTIONS.map((s) => ({
 			id: s.id,
@@ -81,9 +87,33 @@
 			items: worshipWorkspace.filter((i) => i.section === s.id)
 		})).filter((s) => s.items.length);
 	});
+	// `foot` items leave their area for the pinned foot; an area left empty is dropped.
+	const areas = $derived(
+		allAreas
+			.map((s) => ({ ...s, items: s.items.filter((i) => !i.foot) }))
+			.filter((s) => s.items.length)
+	);
+	const footItems = $derived(allAreas.flatMap((s) => s.items.filter((i) => i.foot)));
+	// The one card (team layout data `sideCard`), away from the page that already shows it.
+	const card = $derived.by(() => {
+		const c = (page.data as { sideCard?: SideCard | null }).sideCard ?? null;
+		return c && !sideCardHidden(c, path) ? c : null;
+	});
 	const otherTeams = $derived(worshipNow ? [] : focus.other);
 	const current = $derived(worshipNow ? worshipCurrent : workspaceCurrent);
 	const entryFor = (href: string) => sem(semKeyForPath(href) ?? 'fallback');
+	// The Academy is a whole area: while you are in it, its other places (the same list as its
+	// tabs, `academyTabs`) open as sub-rows under its item, lit from `academyPlace` (a trainer
+	// lights My jobs, a guide lights Library), and AcademyHeader hides its tab strip. Anywhere
+	// else the Academy is one row, so the list stays short.
+	const ACADEMY = '/my/learn';
+	const inAcademy = $derived(
+		areas.some((a) => a.items.some((i) => i.href === ACADEMY)) && current(path, ACADEMY)
+	);
+	const academyRows = $derived(academyTabs(roles).filter((t) => t.href !== ACADEMY));
+	const academyTab = $derived(academyPlace(path).tab);
+	const isOn = (href: string) =>
+		inAcademy && href === ACADEMY ? academyTab === ACADEMY : current(path, href);
 
 	// Workspace menu.
 	let menuOpen = $state(false);
@@ -143,10 +173,31 @@
 	// A fade at the edge with more links behind it, as Tabs does: a visible hint that it scrolls.
 	let scroller = $state<HTMLElement>();
 	let more = $state({ up: false, down: false });
+	// The card only takes room the links do not need: it steps aside when they would scroll and
+	// comes back once there is space for it again (its last height plus a margin, so it never
+	// flickers between the two). The clock and the utilities always stay.
+	let cardEl = $state<HTMLElement>();
+	let cardRoom = $state(true);
+	let cardHeight = 0;
+	function fitCard() {
+		if (!scroller) return;
+		const kids = scroller.children;
+		if (!kids.length) return;
+		const content =
+			kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top;
+		const spare = scroller.clientHeight - content - 6;
+		if (cardRoom && spare < 0 && cardEl) {
+			cardHeight = cardEl.offsetHeight;
+			cardRoom = false;
+		} else if (!cardRoom && spare > cardHeight + 16) {
+			cardRoom = true;
+		}
+	}
 	function measure() {
 		if (!scroller) return;
 		const max = scroller.scrollHeight - scroller.clientHeight;
 		more = { up: scroller.scrollTop > 2, down: scroller.scrollTop < max - 2 };
+		fitCard();
 	}
 	$effect(() => {
 		if (!scroller) return;
@@ -156,7 +207,11 @@
 	});
 </script>
 
-<aside class="side" data-tour-chrome>
+<aside
+	class="side"
+	data-tour-chrome
+	data-academy-rows={workspace !== 'admin' && inAcademy ? '' : undefined}
+>
 	<a href={hubHome(roles, path)} class="brand" aria-label="Media Team, hub home">
 		<img src={logo} alt="Crestview Presbyterian Church" width="200" height="48" />
 		<span class="team">Media Team</span>
@@ -256,7 +311,7 @@
 					<p class="group-label" id="g-{s.id}">{s.label}</p>
 					<ul aria-labelledby="g-{s.id}">
 						{#each s.items as item (item.href)}
-							{@const on = current(path, item.href)}
+							{@const on = isOn(item.href)}
 							{@const e = entryFor(item.href)}
 							<li>
 								<a
@@ -277,6 +332,24 @@
 											{forYou}<span class="visually-hidden"> new</span>
 										</span>{/if}
 								</a>
+								{#if item.href === ACADEMY && inAcademy}
+									<ul class="sub" aria-label="Academy">
+										{#each academyRows as row (row.href)}
+											{@const subOn = academyTab === row.href}
+											<li>
+												<a
+													href={row.href}
+													class="link sub-link"
+													class:on={subOn}
+													aria-current={subOn ? 'page' : undefined}
+													data-tour={row.href === '/my/learn/progress' ? 'academy-tabs' : undefined}
+												>
+													{#if subOn}<span class="mark" aria-hidden="true"></span>{/if}{row.label}
+												</a>
+											</li>
+										{/each}
+									</ul>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -320,6 +393,56 @@
 			{/if}
 		{/if}
 	</nav>
+
+	<div class="foot">
+		<SidebarClock />
+		{#if workspace !== 'admin'}
+			{#if card && cardRoom}
+				{@const e = sem(card.kind === 'setup' ? 'get-set-up' : 'path')}
+				<a href={card.href} class="card" data-hue={e.hue} bind:this={cardEl}>
+					<span class="c-head">
+						<span class="ni"><Icon name={e.icon} size={18} /></span>
+						<span class="c-title">
+							{card.kind === 'setup' ? 'Get set up' : `${card.label} path`}
+						</span>
+						<span class="c-fig">{card.done} of {card.total}</span>
+					</span>
+					<span class="c-meta">
+						{card.kind === 'setup' ? 'Your first steps in the hub' : `Next: ${card.title}`}
+					</span>
+					<span class="c-bar" aria-hidden="true">
+						<span class="c-fill" style="--p: {card.done / card.total}"></span>
+					</span>
+				</a>
+			{/if}
+			{#if footItems.length}
+				<nav aria-label="Help and settings">
+					<ul>
+						{#each footItems as item (item.href)}
+							{@const on = current(path, item.href)}
+							{@const e = entryFor(item.href)}
+							<li>
+								<a
+									href={item.href}
+									class="link"
+									class:on
+									aria-current={on ? 'page' : undefined}
+									data-tour={navTour(item.href)}
+								>
+									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
+										class="ni"
+										data-hue={e.hue}
+									>
+										<Icon name={e.icon} size={18} />
+									</span>{item.label}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</nav>
+			{/if}
+		{/if}
+	</div>
 </aside>
 
 <style>
@@ -606,6 +729,40 @@
 		color: var(--side-ink-strong);
 		font-weight: 700;
 	}
+	/* The Academy's places while you are in it: indented under its item on a hairline, text
+	   lined up with the item's label, no icon tiles (one level down, not a fourth area). */
+	.sub {
+		margin: 2px 0 2px calc(var(--s-3) + 0.875rem);
+		padding-left: calc(0.875rem + var(--s-3) - 1px);
+		border-left: 1px solid var(--side-line);
+		animation: sub-in var(--dur-1) var(--press);
+	}
+	.sub-link {
+		min-height: var(--btn-h);
+		padding-left: var(--s-3);
+		font-size: var(--t-sm);
+	}
+	@keyframes sub-in {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+	@media (pointer: coarse) {
+		.sub-link {
+			min-height: var(--tap);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.sub {
+			animation-name: sub-fade;
+		}
+		@keyframes sub-fade {
+			from {
+				opacity: 0;
+			}
+		}
+	}
 	/* The active marker: a lighter fill with a short sky bar at the left edge (shape, not
 	   only colour). It is one named element, so it glides to the new item on page change. */
 	.mark {
@@ -633,6 +790,98 @@
 	}
 	.link:focus-visible {
 		outline-offset: -3px;
+	}
+	/* The pinned foot: the person's own utilities and one card, under a hairline, never
+	   scrolling away. The links above take the spare height and scroll instead. */
+	.foot {
+		flex: none;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--side-line);
+	}
+	/* One progress card: own numbers, a word and a figure beside the bar, never red. */
+	.card {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		box-shadow: inset 0 0 0 1px var(--side-line);
+		color: var(--side-ink);
+		text-decoration: none;
+		transition: background-color var(--dur-1) var(--press);
+	}
+	.card:hover {
+		background: var(--side-hover);
+	}
+	.card:focus-visible {
+		outline-offset: -3px;
+	}
+	.c-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.c-title {
+		flex: 1;
+		min-width: 0;
+		color: var(--side-ink-strong);
+		font-size: var(--t-base);
+		font-weight: 700;
+		line-height: 1.2;
+	}
+	.c-fig {
+		flex: none;
+		font-size: var(--t-xs);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--side-ink);
+	}
+	.c-meta {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		font-size: var(--t-sm);
+		line-height: 1.35;
+	}
+	.c-bar {
+		display: block;
+		height: 6px;
+		border-radius: var(--r-pill);
+		background: var(--side-line);
+		overflow: hidden;
+	}
+	.c-fill {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: var(--huenav);
+		transform: scaleX(var(--p));
+		transform-origin: left;
+		transition: transform var(--dur-3) var(--press);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.c-fill {
+			transition: none;
+		}
+	}
+	/* Very short windows: the links keep the room, the card steps aside (also before scripts run;
+	   with scripts, fitCard decides at any height). */
+	@media (max-height: 760px) {
+		.card {
+			display: none;
+		}
+	}
+	/* A 768px laptop: the foot closes up so the links above still fit without scrolling. */
+	@media (max-height: 860px) {
+		.foot {
+			gap: var(--s-2);
+			padding-top: var(--s-2);
+		}
 	}
 	/* Short windows (a 900px laptop): tighter rows, 36px rows, so nothing scrolls. */
 	@media (max-height: 960px) {

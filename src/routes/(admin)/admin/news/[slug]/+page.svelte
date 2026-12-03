@@ -142,6 +142,7 @@
 <svelte:window onbeforeunload={guard.onUnload} />
 
 <ContentEditor
+	measure="960px"
 	title={saved.title || 'Team news'}
 	back={backLink(page.url, { href: '/admin/news', label: 'All team news' }, 'Back to the news')}
 	bar={{
