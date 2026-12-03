@@ -13,7 +13,9 @@ import {
 import type { Snapshot } from '#lib/rota-types.js';
 import { fakeJpeg, fakeWebp, memoryBucket } from './avatar.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';
+import { saveStaff, publishStaff } from './church-staff';
 import { listPeople, upsertSnapshot } from './db';
+import { addTeamMember } from './team-members';
 import {
 	checkAvatarFile,
 	dismissNudge,
@@ -57,7 +59,7 @@ describe('the team directory', () => {
 		expect(all.map((p) => p.rota)).not.toContain('Drew'); // Paused
 		expect(all.every((p) => p.email === '' && p.phone === '')).toBe(true);
 		expect(JSON.stringify(all)).not.toMatch(/@example\.com/);
-		expect(all[0]).toMatchObject({ rota: 'Pat', coordinator: true, tags: ['Coordinator'] });
+		expect(all[0]).toMatchObject({ rota: 'Pat', coordinator: true, tags: ['AV leader'] });
 		const firstOther = all.findIndex((p) => !p.coordinator);
 		expect(all.slice(firstOther).some((p) => p.coordinator)).toBe(false);
 		expect(all.find((p) => p.rota === 'Sam')!.you).toBe(true);
@@ -68,6 +70,24 @@ describe('the team directory', () => {
 		expect(all.every((p) => p.hidden === null && p.has === null)).toBe(true);
 		// Never away dates.
 		expect(JSON.stringify(all)).not.toMatch(/away|2026-/i);
+	});
+
+	it('groups people by team, and lists a team lead who is off the AV rota', async () => {
+		// Drew is Paused on the Roster: not listed until a team holds them.
+		expect((await directory()).map((p) => p.rota)).not.toContain('Drew');
+		await addTeamMember(
+			db,
+			{ subject: 'Drew', kind: 'rota', team: 'creative', level: 'lead' },
+			'Pat'
+		);
+		const all = await directory();
+		const drew = all.find((p) => p.rota === 'Drew')!;
+		expect(drew).toMatchObject({ teams: ['creative'], leads: ['creative'] });
+		expect(drew.tags).toContain('Creative lead');
+		// The AV leader is on the AV team and leads it; an On rota volunteer is on AV.
+		expect(all.find((p) => p.rota === 'Pat')).toMatchObject({ leads: ['av'] });
+		expect(all.find((p) => p.rota === 'Pat')!.teams).toContain('av');
+		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
 	});
 
 	it('shows only the contact field a person switched on', async () => {
@@ -82,7 +102,7 @@ describe('the team directory', () => {
 
 	it('uses the display name and keeps the rota name', async () => {
 		await saveText(db, 'Pat', { ...EMPTY_TEXT, displayName: 'Patty', bio: 'Hello' });
-		expect(await card('Pat')).toMatchObject({ name: 'Patty', rota: 'Pat', bio: 'Hello' });
+		expect(await card('Pat')).toMatchObject({ name: 'Patty Example', rota: 'Pat', bio: 'Hello' });
 		const people = await listPeople(db);
 		expect(nameTaken(people, 'Pat', 'sam')).toBe(true);
 		expect(nameTaken(people, 'Pat', 'Pat')).toBe(false);
@@ -157,6 +177,51 @@ describe('avatars', () => {
 	});
 });
 
+describe('surnames and church staff photos', () => {
+	const PHOTO = 'a'.repeat(32);
+	const staff = async (name: string, photo = PHOTO) => {
+		const s = await saveStaff(
+			db,
+			[{ id: 'one', name, title: 'Placeholder', email: '', photo }],
+			'',
+			'Sam'
+		);
+		if (!s.ok) throw new Error(s.problem);
+		const p = await publishStaff(db, 'Sam', '');
+		if (!p.ok) throw new Error(p.problem);
+	};
+
+	it('shows the Roster surname after the name people go by', async () => {
+		expect((await card('Pat')).name).toBe('Pat Example');
+		await saveText(db, 'Pat', { ...EMPTY_TEXT, displayName: 'Patty' });
+		expect((await card('Pat')).name).toBe('Patty Example');
+	});
+
+	it('gives a person with no picture their published staff photo, and only them', async () => {
+		await staff('Pastor Pat Example');
+		const faces = await loadFaces(db);
+		expect(faces.pat).toEqual({ kind: 'staff', id: PHOTO });
+		expect(Object.values(faces).filter((f) => f.kind === 'staff')).toHaveLength(1);
+	});
+
+	it('never puts the staff photo over their own picture or a hidden one', async () => {
+		await staff('Pat Example');
+		const { bucket } = memoryBucket();
+		const a = await savePhoto(db, bucket, 'Pat', photo());
+		if (!a.ok) throw new Error(a.problem);
+		expect((await loadFaces(db)).pat).toEqual({ kind: 'photo', id: a.id });
+		expect(await setHidden(db, 'Sam', 'Pat', 'picture', true)).toBe(true);
+		expect((await loadFaces(db)).pat).toBeUndefined();
+	});
+
+	it('matches nobody on a different surname or first name', async () => {
+		await staff('Pat Other');
+		expect((await loadFaces(db)).pat).toBeUndefined();
+		await staff('Robin Example');
+		expect((await loadFaces(db)).pat).toBeUndefined();
+	});
+});
+
 describe('a coordinator hide', () => {
 	it('hides the picture and words from everyone, deletes nothing and is audited', async () => {
 		const { files, bucket } = memoryBucket();
@@ -167,7 +232,7 @@ describe('a coordinator hide', () => {
 		expect(await setHidden(db, 'Sam', 'Pat', 'text', true)).toBe(true);
 		expect((await loadFaces(db)).pat).toBeUndefined();
 		expect(await visiblePhoto(db, a.id)).toBeNull();
-		expect(await card('Pat')).toMatchObject({ name: 'Pat', bio: '', hidden: null });
+		expect(await card('Pat')).toMatchObject({ name: 'Pat Example', bio: '', hidden: null });
 		expect(await card('Pat', true)).toMatchObject({
 			bio: '',
 			hidden: { picture: true, text: true }

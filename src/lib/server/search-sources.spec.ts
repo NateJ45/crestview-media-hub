@@ -103,7 +103,7 @@ describe('buildSearchIndex', () => {
 		});
 		const { items } = await index(['volunteer'], 'Sam');
 		const pat = items.find((i) => i.key === 'member:Pat')!;
-		expect(pat.title).toBe('Patty');
+		expect(pat.title).toBe('Patty Example');
 		expect(everything(items)).not.toMatch(/555|@example\.com/);
 		// The worship team has no directory at all.
 		const worship = (await index(['guest', 'worship'], 'Robin')).items;

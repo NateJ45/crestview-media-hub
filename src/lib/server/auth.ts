@@ -180,7 +180,13 @@ export function buildAuth(deps: AuthDeps) {
 			}
 		},
 		rateLimit: { enabled: true, storage: 'database', window: 60, max: 30 },
-		advanced: deps.background ? { backgroundTasks: { handler: deps.background } } : undefined,
+		advanced: {
+			// The schema is ours: migrations/ (scripts/auth-schema.mjs) create the auth tables. Better
+			// Auth's own check read every table's columns and indexes, about 150 D1 calls, on each
+			// fresh Worker's first sign-in lookup (docs/PERFORMANCE.md).
+			database: { validateSchema: false },
+			...(deps.background ? { backgroundTasks: { handler: deps.background } } : {})
+		},
 		databaseHooks: {
 			user: {
 				create: {

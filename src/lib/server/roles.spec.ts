@@ -235,7 +235,7 @@ describe('can', () => {
 		expect(roleLabel(['volunteer'])).toBe('Media Team');
 		expect(roleLabel(['volunteer', 'viewer'])).toBe('Church staff');
 		expect(roleLabel(['volunteer', 'editor', 'viewer'])).toBe('Editor');
-		expect(roleLabel(['coordinator', 'editor'])).toBe('Coordinator');
+		expect(roleLabel(['coordinator', 'editor'])).toBe('AV leader');
 		expect(roleLabel(['admin'])).toBe('Admin');
 		expect(roleLabel(['guest', 'youth:member'])).toBe('Youth social member');
 		expect(roleLabel(['guest', 'youth:member', 'youth:lead'])).toBe('Youth social lead');

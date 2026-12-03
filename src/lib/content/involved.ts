@@ -23,7 +23,7 @@ export function toggleOpen(open: number, tapped: number): number {
 export const joinFacts: { label: string; text: string }[] = [
 	{
 		label: 'What it is',
-		text: 'Six jobs on two teams, AV and Creative, with friendly people beside you.'
+		text: 'Six jobs on two teams, AV and Creative. No experience needed.'
 	},
 	{
 		label: 'Time it asks',

@@ -438,6 +438,37 @@ export async function getMedia(db: D1Database, id: string): Promise<Media | null
 	return r ? (await withHolds(db, [r]))[0] : null;
 }
 
+/** D1 allows 100 bound values a statement; stay under it. */
+const IN_CHUNK = 90;
+
+/**
+ * Many library items at once, by id: one query per 90 ids plus one holds check for them all,
+ * where a getMedia per id costs two or more round trips each (docs/PERFORMANCE.md). Ids that
+ * are not valid or not in the library are simply absent from the map.
+ */
+export async function getMediaMany(
+	db: D1Database,
+	ids: Iterable<string>
+): Promise<Map<string, Media>> {
+	const want = [...new Set(ids)].filter(isMediaId);
+	const out = new Map<string, Media>();
+	if (!want.length) return out;
+	const chunks: string[][] = [];
+	for (let i = 0; i < want.length; i += IN_CHUNK) chunks.push(want.slice(i, i + IN_CHUNK));
+	const rows = (
+		await Promise.all(
+			chunks.map((c) =>
+				db
+					.prepare(`SELECT * FROM media WHERE id IN (${c.map(() => '?').join(', ')})`)
+					.bind(...c)
+					.all<Row>()
+			)
+		)
+	).flatMap((r) => r.results);
+	for (const m of await withHolds(db, rows)) out.set(m.id, m);
+	return out;
+}
+
 /**
  * A video's poster, the still shown before it plays: a picture already in the library (by id),
  * a JPEG sent with the video (stored at media/<id>/poster.jpg), or none.
@@ -586,11 +617,11 @@ export type PosterImage = { src: string; width: number; height: number };
 export async function videoPoster(
 	db: D1Database,
 	m: Pick<Media, 'id' | 'poster' | 'width' | 'height'>,
-	opts: { publicOnly?: boolean } = {}
+	opts: { publicOnly?: boolean; known?: Map<string, Media> } = {}
 ): Promise<PosterImage | null> {
 	if (!m.poster) return null;
 	if (m.poster === OWN_POSTER) return { src: posterUrl(m.id), width: m.width, height: m.height };
-	const p = await getMedia(db, m.poster);
+	const p = opts.known ? (opts.known.get(m.poster) ?? null) : await getMedia(db, m.poster);
 	if (!p || isVideo(p) || p.status !== 'active') return null;
 	if (opts.publicOnly && !isPublicReady(p)) return null;
 	const w = p.sizes.length ? p.sizes[p.sizes.length - 1] : p.width;
@@ -613,16 +644,21 @@ export interface PublicVideo {
  * A `media:<id>` ref as a video a public page may show, or null: not a ref, not in the
  * library, not a video, or not isPublicReady (release ticked plus who approved it). Callers
  * fall back to their approved stills on null. Never throws.
+ *
+ * known (from getMediaMany, posters included) answers instead of D1: an id it lacks is not
+ * in the library.
  */
 export async function resolveVideo(
 	db: D1Database,
-	ref: string | null | undefined
+	ref: string | null | undefined,
+	known?: Map<string, Media>
 ): Promise<PublicVideo | null> {
 	if (!ref || !/^media:[a-z0-9][a-z0-9-]{0,63}$/.test(ref)) return null;
 	try {
-		const m = await getMedia(db, ref.slice('media:'.length));
+		const id = ref.slice('media:'.length);
+		const m = known ? (known.get(id) ?? null) : await getMedia(db, id);
 		if (!m || !isVideo(m) || !isPublicReady(m)) return null;
-		const poster = await videoPoster(db, m, { publicOnly: true });
+		const poster = await videoPoster(db, m, { publicOnly: true, known });
 		return {
 			id: m.id,
 			src: videoUrl(m.id),

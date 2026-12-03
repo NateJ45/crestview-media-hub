@@ -368,7 +368,7 @@ const LABEL_ORDER: readonly TeamRole[] = [
 /** The words shown beside someone's name for their roles (an old grant reads as its team role). */
 export function roleLabel(roles: readonly AnyRole[]): string {
 	if (roles.includes('admin')) return 'Admin';
-	if (roles.includes('coordinator')) return 'Coordinator';
+	if (roles.includes('coordinator')) return 'AV leader';
 	if (roles.includes('editor')) return 'Editor';
 	if (roles.includes('viewer')) return 'Church staff';
 	const teams = new Set<TeamRole>();
