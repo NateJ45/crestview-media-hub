@@ -5,6 +5,7 @@ import { error } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
 import { canEditGuideIn } from '#lib/worship-access.js';
 import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
+import { liveCourseFor } from '#lib/server/courses.js';
 import { libraryForGuide, seesPrivate } from '#lib/server/library.js';
 import { personKey } from '#lib/server/person-key.js';
 import { readingOf } from '#lib/server/reading.js';
@@ -12,6 +13,11 @@ import { parseWiki } from '#lib/editor/markdown.js';
 import { guideTrainer, mayOpenTrainers } from '#lib/trainers.js';
 import { breadcrumb, findNode, prevNext } from '#lib/wiki/reader.js';
 import type { PageServerLoad } from './$types';
+
+async function courseOpen(roles: App.Locals['roles'], slug: string): Promise<boolean> {
+	const m = /^learn\/([^/]+)\//.exec(slug);
+	return !!m && !!(await liveCourseFor(env.DB, roles, m[1]));
+}
 
 export const load: PageServerLoad = async ({ params, parent, locals }) => {
 	const { tree } = await parent();
@@ -21,6 +27,12 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 	if (!full) error(404, 'We could not find that guide. It may have moved.');
 	const canEdit = canEditGuideIn(locals.roles, full.area);
 	if (full.archivedAt && !canEdit) error(404, 'We could not find that guide. It may have moved.');
+	// A course lesson (learn/<course>/<lesson>) opens here only for someone its course is open to
+	// (courseVisibleTo, the same rule as /my/learn), and only while the course is live. Guide
+	// editors keep reaching it to edit.
+	if (full.area === 'course' && !mayEdit && !(await courseOpen(locals.roles, full.slug))) {
+		error(404, 'We could not find that guide. It may have moved.');
+	}
 
 	const { body, ...page } = full;
 	const node = findNode(tree, page.id);

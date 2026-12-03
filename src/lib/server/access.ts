@@ -209,9 +209,11 @@ export function cleanEmail(raw: unknown): string | null {
 
 /** Only same-site paths may be a "next" target after sign-in (no open redirects). */
 export function safeNext(raw: string | null | undefined, fallback = '/my'): string {
-	if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
+	if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
 		return fallback;
 	}
+	// Browsers drop tabs and newlines from a URL, so "/<tab>/host" would leave the site.
+	if (/[\u0000-\u001f\u007f]/.test(raw)) return fallback;
 	if (raw.startsWith('/api/') || raw.startsWith('/sign-in')) return fallback;
 	return raw;
 }
