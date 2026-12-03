@@ -278,7 +278,7 @@
 			{#if later.length}
 				<SundayList sundays={shown} {answers} oncant={(c2) => (sheetFor = c2)} />
 				{#if later.length > FIRST}
-					<p class="hint">
+					<p class="hint later-hint">
 						<Button
 							size="sm"
 							variant="secondary"
@@ -290,7 +290,7 @@
 					</p>
 				{/if}
 			{:else}
-				<p class="hint">Nothing else on the rota for you yet.</p>
+				<p class="hint later-hint">Nothing else on the rota for you yet.</p>
 			{/if}
 		</Card>
 	{/if}

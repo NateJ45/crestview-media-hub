@@ -123,9 +123,10 @@
 	}
 	// In the scrolling box the first column is sticky, which keeps the row link's overlay to
 	// that cell; a press anywhere else on the row (not on a control) follows the same link.
+	// It runs at any width, not only when scrolling: a press that goes down on the overlay and
+	// comes up on a cell's content is a click on the row itself, and must still open it.
 	// Mouse and touch only: the link in the first cell stays the one keyboard stop.
 	function rowPress(e: MouseEvent, row: T, link: string | null | undefined) {
-		if (!over) return;
 		const t = e.target as HTMLElement;
 		if (t.closest('a, button, input, select, textarea, label, summary')) return;
 		// Click the row's own link (not goto), so the page change knows which row opened it and
@@ -442,6 +443,12 @@
 		text-align: inherit;
 		text-decoration: none;
 		cursor: pointer;
+	}
+	/* No press shrink here (app.css scales every pressed button): a transform makes the button
+	   the box its ::after fills, so the row-wide overlay would collapse to the first cell
+	   mid-press and the release would miss it. */
+	button.rowlink:active {
+		transform: none;
 	}
 	.rowlink::after {
 		content: '';

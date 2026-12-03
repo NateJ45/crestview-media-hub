@@ -1,14 +1,15 @@
 <script lang="ts">
 	// The full rota, read only: every service from today on with the whole team, by Sunday (cards
-	// in a grid that fills the width, a month heading between) or by person (each name with their
-	// services). Your own jobs carry "You". Only names, jobs, standby, learning and the service
+	// in a grid that fills the width, a month heading between) or by person (RotaGrid: a row per
+	// person, a column per service day, job chips in the cells). Your own jobs carry "You". Only names, jobs, standby, learning and the service
 	// note reach this page (src/lib/full-rota.ts); away dates and contacts never do.
 	// Coming up, or Earlier (?when=past, newest first). Where the viewer may open them (`links`),
 	// names go to the person's profile beside their avatar, jobs to the job's page in the Academy,
 	// and each day to its order of service (`/my/this-sunday/order?date=`).
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { dayDate, longDate } from '#lib/team.js';
+	import { dayDate } from '#lib/team.js';
+	import RotaGrid from '#lib/components/team/RotaGrid.svelte';
 	import { plural } from '#lib/format.js';
 	import {
 		AutoGrid,
@@ -133,32 +134,10 @@
 		{/if}
 	{:else if view === 'person'}
 		<p class="fine">
-			{plural(data.people.length, 'person', 'people')} on the rota {past
-				? 'over the past year'
-				: 'from now on'}.
+			{plural(data.people.length, 'person', 'people')} across {plural(services, 'service')}
+			{past ? 'over the past year' : 'from now on'}.
 		</p>
-		<AutoGrid min="17rem" label="Everyone's Sundays">
-			{#each data.people as p (p.name)}
-				<Card title={p.name} figure={plural(p.days.length, 'service')} level={2}>
-					{#snippet action()}{#if p.mine}<StatusMark tone="neutral">You</StatusMark>{/if}{/snippet}
-					<div>{@render who(p.name, p.mine)}</div>
-					<ul class="pa-list">
-						{#each p.days as d (d.id)}
-							<li>
-								{#if data.links.order}
-									<a href={orderHref(d.date)}>
-										<strong>{longDate(d.date)}{d.note ? `, ${d.note}` : ''}</strong>
-									</a>
-								{:else}
-									<strong>{longDate(d.date)}{d.note ? `, ${d.note}` : ''}</strong>
-								{/if}
-								<span class="fine">{d.jobs.join(', ')}</span>
-							</li>
-						{/each}
-					</ul>
-				</Card>
-			{/each}
-		</AutoGrid>
+		<RotaGrid months={data.months} people={data.people} profiles={data.links.profiles} {past} />
 	{:else}
 		{#each data.months as m (m.key)}
 			<SectionHeader title={month(m.key)} />
