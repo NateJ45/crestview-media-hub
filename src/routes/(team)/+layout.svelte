@@ -7,6 +7,7 @@
 	import { Skeleton } from '#lib/components/ui/index.js';
 	import Moment from '#lib/components/game/Moment.svelte';
 	import ThanksMoment from '#lib/components/thanks/ThanksMoment.svelte';
+	import { isPreviewing } from '#lib/home/preview.js';
 	import { LiveRota } from '#lib/live.svelte.js';
 	import { setLiveSocket } from '#lib/live-run-client.svelte.js';
 	import type { LayoutProps } from './$types';
@@ -25,8 +26,12 @@
 
 	// A level or badge you have not been shown yet appears once, anywhere but the pages used in
 	// the booth on Sunday morning (they stay uncluttered; it shows on the next page you open).
+	// A coordinator's previewed home shows no moments: marking them seen would be a write.
+	const previewing = $derived(isPreviewing(page.url, page.data.myRoles ?? []));
 	const booth = $derived(
-		page.url.pathname.startsWith('/my/this-sunday') || page.url.pathname.startsWith('/my/checklist')
+		previewing ||
+			page.url.pathname.startsWith('/my/this-sunday') ||
+			page.url.pathname.startsWith('/my/checklist')
 	);
 
 	// Pages that read a lot show a Skeleton of their shape while they load (after 300ms, so a

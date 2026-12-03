@@ -1,4 +1,4 @@
-// "I'm interested" (table interests, migrations/0124; docs/TEAMS-PLAN.md "Try something new").
+// "I'm interested" (table interests, migrations/0125; docs/TEAMS-PLAN.md "Try something new").
 // App-owned. One LIVE row per person and key (a unique index): pressing twice is a no-op,
 // taking it back sets `withdrawn_at` (the row stays), a coordinator being in touch sets
 // `handled_at`. Nothing is deleted, emailed or sent to the Sheet. The person is always

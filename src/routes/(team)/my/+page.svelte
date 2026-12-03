@@ -14,8 +14,12 @@
 	// "Something's wrong?" instead of the answer buttons), and once your last service that day
 	// has ended a calm "Thanks for serving today" over the NEXT Sunday's ticket.
 	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
+	import AsOfForm from '#lib/components/home/AsOfForm.svelte';
+	import PreviewBar from '#lib/components/home/PreviewBar.svelte';
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { serviceState } from '#lib/service-day.js';
+	import { jobWords } from '#lib/team.js';
 	import { inWords, serviceStatus } from '#lib/service-status.js';
 	import { arriveBy, servingToday } from '#lib/team-morning.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
@@ -105,7 +109,17 @@
 		const h = now.getHours();
 		hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 		const tick = setInterval(() => (now = new Date()), 30_000);
-		return () => clearInterval(tick);
+		// Sunday mode follows the clock: on a service day the home asks again every two minutes,
+		// so arriving becomes "on now" without a reload (never in a preview).
+		const phase = setInterval(() => {
+			// Not once the day is done ('after'), and not while the tab is hidden.
+			if (data.home && data.home.phase !== 'none' && data.home.phase !== 'after' && !data.preview)
+				if (document.visibilityState === 'visible') void invalidate('rota:data');
+		}, 120_000);
+		return () => {
+			clearInterval(tick);
+			clearInterval(phase);
+		};
 	});
 	// A refused confirm (the row changed under them) says why, under the button. A confirm or a
 	// taken-back answer that went through says nothing here: the toast (with Undo) is enough, and
@@ -195,7 +209,14 @@
      parts: the ticket (beside the greeting), what needs you (cover asks and open jobs, under the
      greeting) and the later Sundays. Step 4b replaces the path row with "Pick up". -->
 {#snippet ticketCard(c: { empty: boolean })}
-	{#if shadow}
+	{#if data.preview}
+		<!-- Read only by construction: a previewed home draws no confirm, cover or swap controls. -->
+		<Card label="Your next Sunday" title="Your next Sunday" pad="md">
+			<p class="hint">
+				{next && next.jobs.length ? jobWords(next.jobs) : 'Nothing on the rota for you.'}
+			</p>
+		</Card>
+	{:else if shadow}
 		<ShadowHero plan={shadow} daysTo={shadowDays} />
 	{:else if next}
 		<NextShift
@@ -228,19 +249,21 @@
 {/snippet}
 
 {#snippet needsCards()}
-	<div id="requests">
-		<CoverAsks
-			requests={data.requests}
-			result={form && 'request' in form
-				? (form as { request?: string; filled?: boolean; message?: string })
-				: null}
-		/>
-	</div>
-	<div id="open-jobs"><OpenJobs jobs={data.openJobs} result={offerResult} /></div>
+	{#if !data.preview}
+		<div id="requests">
+			<CoverAsks
+				requests={data.requests}
+				result={form && 'request' in form
+					? (form as { request?: string; filled?: boolean; message?: string })
+					: null}
+			/>
+		</div>
+		<div id="open-jobs"><OpenJobs jobs={data.openJobs} result={offerResult} /></div>
+	{/if}
 {/snippet}
 
 {#snippet laterCards()}
-	{#if !bare}
+	{#if !bare && !data.preview}
 		<Card
 			tour="next-sundays"
 			sem="next-sundays"
@@ -271,15 +294,21 @@
 			{/if}
 		</Card>
 	{/if}
-	<FirstSundayNotes view={notesView} today={data.today} />
+	{#if !data.preview}<FirstSundayNotes view={notesView} today={data.today} />{/if}
 {/snippet}
 
 {#snippet welcomeCard()}
-	{#if welcome}<WelcomePanel {welcome} plan={data.newcomer.plan} firstRun={data.firstRun} />{/if}
+	{#if welcome && !data.preview}<WelcomePanel
+			{welcome}
+			plan={data.newcomer.plan}
+			firstRun={data.firstRun}
+		/>{/if}
 {/snippet}
 
 {#snippet setUpCard(card: 'card' | 'install')}
-	{#if card === 'card'}
+	{#if data.preview}
+		<!-- Nothing to set up in a preview. -->
+	{:else if card === 'card'}
 		<FirstRunCard state={data.firstRun} calendar={data.calendar} />
 	{:else}
 		<InstallHint />
@@ -288,6 +317,11 @@
 
 {#if data.home}
 	<div class="page-wrap page-col">
+		{#if data.preview}
+			<!-- "Show this home as of" (coordinators): read only by construction. A previewed home
+			     draws no forms and no write buttons, and the server refuses a write sent from it. -->
+			<PreviewBar value={data.preview.value} refused={data.preview.refused} />
+		{/if}
 		<HomeModules
 			modules={data.home.modules}
 			hasLater={!bare}
@@ -297,7 +331,14 @@
 			later={laterCards}
 			welcome={welcomeCard}
 			setUp={setUpCard}
+			here={data.here}
+			live={data.live}
+			preview={!!data.preview}
 		/>
+		{#if can(data.myRoles, 'rota.read')}
+			<!-- Coordinators: open the home as it looks at another moment, before a real Sunday. -->
+			<AsOfForm value={data.preview?.value} />
+		{/if}
 		<p class="more-link" data-tour="my-more">
 			Away dates and your calendar are in <a href="/my/details?view=availability">My details</a>.
 			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the coordinator area</a>.{/if}

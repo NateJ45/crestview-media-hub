@@ -16,6 +16,10 @@
 	import { Button, Card, ListRow, ProgressBar } from '#lib/components/ui/index.js';
 	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
 	import { shortDate } from '#lib/team.js';
+	import SundayMode from '#lib/components/home/SundayMode.svelte';
+	import type { HereState } from '#lib/arrivals.js';
+	import type { LiveState } from '#lib/live-run.js';
+	import type { SundayView } from '#lib/home/sunday/types.js';
 
 	let {
 		modules,
@@ -25,7 +29,10 @@
 		needs,
 		later,
 		welcome,
-		setUp
+		setUp,
+		here = null,
+		live = null,
+		preview = false
 	}: {
 		modules: HomeModule[];
 		/** The later Sundays, notes or path row have something to draw (else they ride in the ticket cell). */
@@ -42,12 +49,18 @@
 		welcome: Snippet;
 		/** "Get set up" or the phone hint. */
 		setUp: Snippet<[card: 'card' | 'install']>;
+		/** The viewer's own "I'm here" state for Sunday mode's station. */
+		here?: HereState | null;
+		/** The live run's state while a service is being called (Sunday mode, during). */
+		live?: LiveState | null;
+		/** "Show this home as of": read only, and no "left home" mark is sent. */
+		preview?: boolean;
 	} = $props();
 
 	// The hello follows the clock on this device, as My Sundays did.
 	let hello = $state<string | null>(null);
 	onMount(() => {
-		hello = helloFor(new Date());
+		if (!preview) hello = helloFor(new Date());
 	});
 
 	const find = <K extends HomeModule['view']['kind']>(kind: K) =>
@@ -64,12 +77,18 @@
 	const noteView = $derived(find('note'));
 	const inviteView = $derived(find('invite'));
 	const setUpView = $derived(find('set-up'));
+	const sundayView = $derived(find('sunday') as SundayView | undefined);
 	const cells = $derived(cellsFor(modules, { hasLater, hasNeeds }));
+	const teamFirst = $derived(
+		sundayView?.who === 'coordinator' && sundayView.phase === 'during' && !greeting?.welcome
+	);
 
 	// "New since your last visit" moves forward when someone leaves home (a POST, once), never
 	// on a GET a prefetch could fire. Quiet = that visit had nothing new.
 	const quiet = $derived(!newSince || newSince.caughtUp);
 	onMount(() => {
+		// A preview moves nothing: no mark is sent, and the server would refuse it anyway.
+		if (preview) return;
 		let sent = false;
 		const leave = () => {
 			if (sent) return;
@@ -133,7 +152,7 @@
 		n > 0 ? `${n} ${n === 1 ? 'spot' : 'spots'} open` : 'Spots filled';
 </script>
 
-<div class="home-wrap" data-tour="home">
+{#snippet head()}
 	{#if greeting}
 		<header class="home-head" data-tour="home-greeting">
 			<h1 class="hello">
@@ -145,11 +164,19 @@
 		</header>
 		{#if greeting.welcome}{@render welcome()}{/if}
 	{/if}
+{/snippet}
+
+<div class="home-wrap" data-tour="home">
+	<!-- A coordinator while a service is on leads with the team card; the greeting goes under it. -->
+	{#if !teamFirst}{@render head()}{/if}
 
 	<div class="dash home">
 		{#each cells as c (c.key)}
 			<div class="dash-col cell" style="--d:{c.d}; --t:{c.t}">
-				{#if c.key === 'ticket'}
+				{#if c.key === 'sunday' && sundayView}
+					<SundayMode view={sundayView} {here} {live} {preview} />
+					{#if teamFirst}{@render head()}{/if}
+				{:else if c.key === 'ticket'}
 					{@render ticket({ empty: nextView?.empty ?? false })}
 					{#if !hasLater}{@render later()}{/if}
 				{:else if c.key === 'later'}

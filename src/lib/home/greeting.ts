@@ -55,6 +55,10 @@ export function greetingLine(i: HomeInput, persona: Persona): string {
 		if (data.deskPosts > 0) return `${plural(data.deskPosts, 'post')} on the desk this week.`;
 		return 'The desk is quiet this week.';
 	}
+	// A coordinator on a service day is coordinating it, whatever the rota says about them.
+	if (persona === 'coordinator' && (i.phase === 'arrive' || i.phase === 'during')) {
+		return "You're coordinating today.";
+	}
 	return 'Nothing on the rota for you right now.';
 }
 
