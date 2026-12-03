@@ -123,6 +123,10 @@ function teamRolesOf(i: AccessInput, rota: string, grants: readonly GrantRole[])
 /**
  * The grants that stay in `roles`: editor and viewer. The five old team grants are handed out as
  * their team role instead (`teamRolesOf`), so the youth ones respect the Youth account setting.
+ * Stricter than before step 6, on purpose: an old `youthCreator` or `youthApprover` grant used
+ * to reach `social.youth.make`, `teams.lead`, `notices.read` and tours even while the switch was
+ * off (the raw string sat in the rows). Now it holds no role at all until the switch is on. Nobody
+ * holds one today (spec: social-youth.spec.ts).
  */
 const keep = (grants: readonly GrantRole[]) => grants.filter((g) => !teamRoleOf(g));
 
@@ -182,7 +186,9 @@ export function landingFor(access: Pick<Access, 'role' | 'roles'>): string {
 	// A Creative member off the rota (no desk of their own yet): the Academy.
 	if (can(access.roles, 'academy.guest')) return '/my/learn';
 	if (can(access.roles, 'admin.enter')) return '/admin';
-	return '/wiki';
+	if (can(access.roles, 'guides.read')) return '/wiki';
+	// Nothing opens for them (an old youth grant while the switch is off): the welcome page.
+	return '/welcome';
 }
 
 /** Normalise what someone typed into the email box; null if it is not an email. */

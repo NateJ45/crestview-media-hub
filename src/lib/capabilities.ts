@@ -1,7 +1,13 @@
 // Who may do what: the one capability map. Shared by server guards (#lib/server/guards.ts)
 // and components (navigation, edit buttons), so a button never shows for a 403.
 
-import { isTeamRole, teamRoleLabel, teamRoleOf, type TeamRole } from '#lib/teams.js';
+import {
+	isTeamRole,
+	isYouthTeamRole,
+	teamRoleLabel,
+	teamRoleOf,
+	type TeamRole
+} from '#lib/teams.js';
 
 /** Base roles: from the Roster (volunteer), Setup C10 (coordinator), ADMIN_EMAILS (admin).
  *  guest = signed in only because of a grant (church staff or an editor off the rota): no
@@ -308,7 +314,11 @@ export function withTeamRoles(roles: readonly AnyRole[]): AnyRole[] {
 	return [
 		...new Set<AnyRole>([
 			...roles,
-			...roles.flatMap((r) => (isGrantRole(r) ? (teamRoleOf(r) ?? []) : []))
+			...roles.flatMap((r) => {
+				const t = isGrantRole(r) ? teamRoleOf(r) : null;
+				// Never youth:*: the Youth account setting drops those in accessFor, and a raw string must not bring them back.
+				return t && !isYouthTeamRole(t) ? [t] : [];
+			})
 		])
 	];
 }

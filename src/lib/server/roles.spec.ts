@@ -8,6 +8,7 @@ import {
 	can,
 	guardCan,
 	isGivableGrant,
+	withTeamRoles,
 	roleLabel,
 	rolesOf,
 	type AnyRole,
@@ -179,8 +180,15 @@ describe('can', () => {
 		for (const [old, team] of pairs)
 			for (const cap of CAPABILITY_NAMES) {
 				expect(CAPABILITIES[cap] as readonly string[], `${cap} lists ${old}`).not.toContain(old);
-				expect(can([old], cap), `${old} ${cap}`).toBe(can([team], cap));
+				// A raw youth string never brings the youth team role back (the Youth setting drops it).
+				const youth = team.startsWith('youth:');
+				expect(can([old], cap), `${old} ${cap}`).toBe(youth ? false : can([team], cap));
 			}
+	});
+	it('withTeamRoles adds worship and Creative team roles for old strings, never youth ones', () => {
+		const out = withTeamRoles(['guest', 'youthCreator', 'youthApprover', 'worshipLead']);
+		expect(out).toContain('worship:lead');
+		expect(out.filter((r) => String(r).startsWith('youth:'))).toEqual([]);
 	});
 	it('only Editor and Church staff can still be given as grants', () => {
 		expect(

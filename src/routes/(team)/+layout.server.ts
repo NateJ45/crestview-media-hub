@@ -122,7 +122,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 				? requireCan(locals, 'guides.read', url)
 				: can(locals.roles, 'academy.guest')
 					? requireCan(locals, 'academy.guest', url)
-					: requireCan(locals, 'social.youth.make', url)
+					: can(locals.roles, 'social.youth.make') || url.pathname !== '/welcome'
+						? requireCan(locals, 'social.youth.make', url)
+						: requireRole(locals, 'guest', url) // the welcome page is open to anyone signed in
 			: requireRole(locals, 'volunteer', url);
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
 	depends('hub:notices'); // the bell: re-read on focus, navigation and after an answer

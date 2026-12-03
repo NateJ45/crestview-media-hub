@@ -10,7 +10,7 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { DEFAULT_SOCIAL_LISTS } from '#lib/social-lists.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
-import { landingFor } from './access';
+import { accessFor, can, landingFor } from './access';
 import { saveHubSettings } from './hub-settings';
 import { createMedia } from './media';
 import { linkPerson, markMinor, saveConsent } from './minors';
@@ -104,8 +104,8 @@ const locals = (roles: AnyRole[], rota = 'Sam Placeholder'): App.Locals => ({
 	shared: false,
 	onRota: roles[0] === 'volunteer'
 });
-const creator = locals(['guest', 'youthCreator'], 'Jordan');
-const approver = locals(['guest', 'youthApprover'], 'Pat');
+const creator = locals(['guest', 'youth:member'], 'Jordan');
+const approver = locals(['guest', 'youth:lead'], 'Pat');
 const lead = locals(['volunteer', 'creativeLead'], 'Lee');
 const volunteer = locals(['volunteer'], 'Sam');
 const coordinator = locals(['coordinator', 'coordinator'], 'Alex');
@@ -268,12 +268,61 @@ describe('the switch is off', () => {
 		expect(await grantsFor(db, { rota: 'Jordan', email: '' })).toContain('youthCreator');
 	});
 
+	it('an old youth grant with the switch off holds no role, and the layout sends it on without an error', async () => {
+		// Stricter than before step 6, on purpose: the raw youthCreator string used to reach
+		// social.youth.make, notices and tours even with the switch off. Now it reaches nothing.
+		const a = accessFor({
+			email: 'jordan@example.com',
+			person: null,
+			coordinatorsText: '',
+			adminEmailsText: '',
+			grants: ['youthCreator', 'youthApprover'],
+			youthOn: false
+		})!;
+		expect(a.roles).toEqual(['guest']);
+		for (const cap of [
+			'social.youth.make',
+			'social.youth.approve',
+			'teams.lead',
+			'notices.read'
+		] as const)
+			expect(can(a.roles, cap), cap).toBe(false);
+		// A raw youth string in a role list brings no youth team role back either.
+		expect(can(['guest', 'youthCreator'], 'social.youth.make')).toBe(false);
+		const l = locals(a.roles as AnyRole[], 'Jordan');
+		let to = '';
+		let threw = '';
+		try {
+			await (teamLayout.load as Any)(
+				ev({ locals: l, url: urlOf('/my/social'), setHeaders() {}, depends() {} })
+			);
+		} catch (e) {
+			to = (e as { location?: string }).location ?? '';
+			threw = isHttpError(e) ? `http ${e.status}` : '';
+		}
+		// A redirect (303), never an http error or an unexpected throw.
+		expect(threw).toBe('');
+		expect(to).toBe('/welcome');
+		// And the welcome page itself opens for them: no loop, no 403.
+		let again = '';
+		try {
+			await (teamLayout.load as Any)(
+				ev({ locals: l, url: urlOf('/welcome'), setHeaders() {}, depends() {} })
+			);
+		} catch (e) {
+			again = isHttpError(e)
+				? `http ${e.status}`
+				: `thrown ${(e as { location?: string }).location}`;
+		}
+		expect(again).toBe('');
+	});
+
 	it('sends a youth guest to /welcome, not back to a page they cannot open', async () => {
-		expect(landingFor({ role: 'guest', roles: ['guest', 'youthCreator'] })).toBe(
+		expect(landingFor({ role: 'guest', roles: ['guest', 'youth:member'] })).toBe(
 			'/my/social?account=youth'
 		);
-		expect(landingFor({ role: 'volunteer', roles: ['volunteer', 'youthCreator'] })).toBe('/my');
-		expect(landingFor({ role: 'guest', roles: ['guest', 'creativeLead'] })).toBe('/my/social');
+		expect(landingFor({ role: 'volunteer', roles: ['volunteer', 'youth:member'] })).toBe('/my');
+		expect(landingFor({ role: 'guest', roles: ['guest', 'creative:lead'] })).toBe('/my/social');
 		const run = (u: string) =>
 			status(() =>
 				(teamLayout.load as Any)(

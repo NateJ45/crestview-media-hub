@@ -160,6 +160,11 @@ describe('grants', () => {
 		expect(
 			all<{ action: string }>(`SELECT action FROM audit`).filter((a) => a.action === 'role.revoke')
 		).toHaveLength(5);
+		// Archiving the same ids again logs nothing: the audit row only fires for a live grant.
+		run(archiveSql(plan.grantIds, NOW));
+		expect(
+			all<{ action: string }>(`SELECT action FROM audit`).filter((a) => a.action === 'role.revoke')
+		).toHaveLength(5);
 	});
 
 	it('hands out the same roles after the move as the grants did before (grants archived, rows stored)', async () => {

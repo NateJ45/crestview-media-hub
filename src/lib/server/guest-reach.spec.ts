@@ -205,12 +205,11 @@ describe('what each team role holds on its own (the whole list, written out)', (
 	});
 
 	it('the old grants that the team roles replace hold the same new rows', () => {
-		const pairs: [GrantRole, TeamRole][] = [
-			['creativeLead', 'creative:lead'],
-			['youthCreator', 'youth:member'],
-			['youthApprover', 'youth:lead']
-		];
+		const pairs: [GrantRole, TeamRole][] = [['creativeLead', 'creative:lead']];
 		for (const [grant, team] of pairs) expect(held(grant), grant).toEqual(held(team));
+		// The raw youth grants hold nothing on their own (the Youth switch decides, through accessFor).
+		expect(held('youthCreator')).toEqual([]);
+		expect(held('youthApprover')).toEqual([]);
 	});
 });
 
@@ -268,8 +267,8 @@ describe('the team layout allow list for people off the rota', () => {
 		for (const p of ['/my/shoots', '/my/learn', '/my/for-you'])
 			expect(await open(guest(['creativeLead'], []), p), p).toBe('ok');
 		for (const p of ['/my/learn', '/my/for-you', '/my/social'])
-			expect(await open(guest(['youthCreator'], []), p), p).toBe('ok');
-		expect(await open(guest(['youthCreator'], []), '/my/shoots')).toBe('redirect');
+			expect(await open(guest([], ['youth:member']), p), p).toBe('ok');
+		expect(await open(guest([], ['youth:member']), '/my/shoots')).toBe('redirect');
 	});
 
 	it('the worship team, church staff and a volunteer are unchanged', async () => {

@@ -20,7 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -90,7 +90,12 @@ const query = (sql) => {
 	const out = wrangler(['d1', 'execute', DB, where, '--json', '--command', sql]);
 	return JSON.parse(out.slice(out.indexOf('[')))[0].results;
 };
-/** Run statements in one file, so they land together. */
+/**
+ * Run statements in one file. No BEGIN/COMMIT around them: D1 refuses SQL transactions
+ * ("use state.storage.transaction()", checked with wrangler d1 execute --file --local), so the
+ * guards are in the SQL itself: every insert is NOT EXISTS, every update has a WHERE, the audit
+ * insert only fires for a row still live, and a re-run after a partial failure finishes the job.
+ */
 const write = (statements) => {
 	if (!statements.length) return;
 	const file = join(tmpdir(), `teams-migrate-${Date.now()}.sql`);
@@ -102,12 +107,35 @@ const write = (statements) => {
 	}
 };
 
+// --list holds names: it must be an absolute path outside the repo, and never another flag.
+const listPath = value('--list');
+if (flag('--list')) {
+	const rel = listPath && isAbsolute(listPath) ? relative(ROOT, resolve(listPath)) : null;
+	const inside = rel !== null && (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel)));
+	const bad =
+		!listPath || listPath.startsWith('--')
+			? '--list needs a file path.'
+			: !isAbsolute(listPath)
+				? '--list must be an absolute path outside the repo.'
+				: inside
+					? '--list is inside the repo; names must stay out of it. Pick a path outside.'
+					: null;
+	if (bad) {
+		console.error(bad);
+		process.exit(1);
+	}
+}
+
 const today = value('--today') ?? lib.todayChurch();
 const now = new Date().toISOString();
 const target = where === '--local' ? 'local' : 'LIVE';
 console.log(
 	`${command} on the ${target} database, ${apply ? 'WRITING' : command === 'check' ? 'read only' : 'dry run'}.`
 );
+if (command === 'check' && !value('--admins'))
+	console.log(
+		'WARNING: --admins is missing. Admins keep every capability and are not counted, so the lists below may be short. Pass --admins "a@example.com,b@example.com".'
+	);
 
 if (command === 'grants') {
 	const grants = query(lib.GRANTS_QUERY);
@@ -155,10 +183,9 @@ if (command === 'grants') {
 		`Since ${since}: to seed ${plan.add.length}, already Creative ${plan.covered.length}, coordinators ${plan.coordinators.length}, not on the Roster ${plan.unmatched.length}.`
 	);
 	for (const r of plan.add) console.log(`  + ${r.name} (${r.why})`);
-	const list = value('--list');
-	if (list) {
-		writeFileSync(list, lib.seedMarkdown(plan, { today, since }));
-		console.log(`List written to ${list} (keep it out of the repo).`);
+	if (listPath) {
+		writeFileSync(listPath, lib.seedMarkdown(plan, { today, since }));
+		console.log(`List written to ${listPath} (outside the repo).`);
 	}
 	if (apply) {
 		write(lib.seedSql(plan, now));
@@ -209,6 +236,4 @@ if (command === 'grants') {
 		);
 		for (const u of report.usedAndLost) console.log(`  ${u.name} (${u.uses} actions)`);
 	} else console.log('Nobody who used it in the last 26 weeks would lose it.');
-	if (!value('--admins'))
-		console.log('Admins not named with --admins are not counted (they keep every capability).');
 }

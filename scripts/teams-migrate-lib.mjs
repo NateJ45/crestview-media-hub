@@ -146,9 +146,10 @@ export function unverifiedGrants(grants, members) {
 
 /** Archive style: the grant rows stay, marked with who ended them and when. Audited like revokeGrant. */
 export function archiveSql(grantIds, now) {
+	// The audit row goes first and only for a grant still live, so a re-run over an archived row logs nothing.
 	return grantIds.flatMap((id) => [
-		`UPDATE role_grants SET revoked_by = ${sqlString(MIGRATOR)}, revoked_at = ${sqlString(now)} WHERE id = ${Number(id)} AND revoked_at IS NULL;`,
-		auditSql(now, MIGRATOR, 'role.revoke', { id: Number(id) })
+		`INSERT INTO audit (at, who, action, detail) SELECT ${sqlString(now)}, ${sqlString(MIGRATOR)}, 'role.revoke', ${sqlString(JSON.stringify({ id: Number(id) }))} WHERE EXISTS (SELECT 1 FROM role_grants WHERE id = ${Number(id)} AND revoked_at IS NULL);`,
+		`UPDATE role_grants SET revoked_by = ${sqlString(MIGRATOR)}, revoked_at = ${sqlString(now)} WHERE id = ${Number(id)} AND revoked_at IS NULL;`
 	]);
 }
 
