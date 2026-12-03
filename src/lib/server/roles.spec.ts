@@ -3,9 +3,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import {
+	CAPABILITIES,
 	CAPABILITY_NAMES,
 	can,
 	guardCan,
+	isGivableGrant,
+	withTeamRoles,
 	roleLabel,
 	rolesOf,
 	type AnyRole,
@@ -24,11 +27,11 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 		'admin',
 		'editor',
 		'viewer',
-		'worshipLead',
-		'creativeLead',
-		'youthApprover'
+		'worship:lead',
+		'creative:lead',
+		'youth:lead'
 	],
-	'worship.enter': ['worship', 'worshipLead', 'coordinator', 'admin'],
+	'worship.enter': ['worship:member', 'worship:lead', 'coordinator', 'admin'],
 	'rota.read': ['coordinator', 'admin'],
 	'rota.edit': ['coordinator', 'admin'],
 	'roster.edit': ['coordinator', 'admin'],
@@ -43,56 +46,56 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 		'admin',
 		'editor',
 		'viewer',
-		'worship',
-		'worshipLead',
-		'creativeLead'
+		'worship:member',
+		'worship:lead',
+		'creative:lead'
 	],
 	'guides.edit': ['coordinator', 'admin', 'editor'],
 	'guides.publish': ['coordinator', 'admin', 'editor'],
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
 	'settings.edit': ['coordinator', 'admin', 'editor'],
-	'order.edit': ['coordinator', 'admin', 'editor', 'worshipLead'],
+	'order.edit': ['coordinator', 'admin', 'editor', 'worship:lead'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],
 	'pages.publish.home': ['admin'],
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	'training.edit': ['coordinator', 'admin', 'editor'],
 	'glossary.edit': ['coordinator', 'admin', 'editor'],
-	'courses.review': ['coordinator', 'admin', 'editor', 'worshipLead'],
+	'courses.review': ['coordinator', 'admin', 'editor', 'worship:lead'],
 	'worship.read': [
 		'volunteer',
 		'coordinator',
 		'admin',
 		'editor',
 		'viewer',
-		'worship',
-		'worshipLead'
+		'worship:member',
+		'worship:lead'
 	],
-	'worship.news': ['worshipLead', 'coordinator', 'admin', 'editor'],
-	'worship.guides': ['worshipLead', 'coordinator', 'admin', 'editor'],
+	'worship.news': ['worship:lead', 'coordinator', 'admin', 'editor'],
+	'worship.guides': ['worship:lead', 'coordinator', 'admin', 'editor'],
 	'worship.manage': ['coordinator', 'admin'],
 	'worship.ai': ['admin'],
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	'emails.edit': ['coordinator', 'admin'],
-	'content.list': ['coordinator', 'admin', 'editor', 'worshipLead', 'creativeLead'],
-	'shoots.read': ['volunteer', 'coordinator', 'admin', 'creativeLead'],
-	'shoots.manage': ['coordinator', 'admin', 'creativeLead'],
-	'social.read': ['volunteer', 'coordinator', 'admin', 'creativeLead'],
-	'social.manage': ['coordinator', 'admin', 'creativeLead'],
-	'social.youth.make': ['youthCreator', 'youthApprover', 'coordinator', 'admin'],
-	'social.youth.approve': ['youthApprover', 'admin'],
-	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'viewer'],
+	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
+	'shoots.read': ['volunteer', 'coordinator', 'admin', 'creative:lead'],
+	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	'social.read': ['volunteer', 'coordinator', 'admin', 'creative:lead'],
+	'social.manage': ['coordinator', 'admin', 'creative:lead'],
+	'social.youth.make': ['youth:member', 'youth:lead', 'coordinator', 'admin'],
+	'social.youth.approve': ['youth:lead', 'admin'],
+	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	'profiles.moderate': ['coordinator', 'admin'],
 	'notices.read': [
 		'volunteer',
 		'coordinator',
 		'admin',
-		'worship',
-		'worshipLead',
-		'creativeLead',
-		'youthCreator',
-		'youthApprover'
+		'worship:member',
+		'worship:lead',
+		'creative:lead',
+		'youth:member',
+		'youth:lead'
 	],
 	'push.manage': ['admin'],
 	'meetings.edit': ['coordinator', 'admin'],
@@ -109,7 +112,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'library.manage': ['coordinator', 'admin'],
 	'search.manage': ['coordinator', 'admin'],
 	'search.ai': ['admin'],
-	'live.follow': ['volunteer', 'coordinator', 'admin', 'worship', 'worshipLead'],
+	'live.follow': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
 	'minors.read': ['coordinator', 'admin'],
 	'minors.manage': ['coordinator', 'admin'],
@@ -127,21 +130,21 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 		'admin',
 		'editor',
 		'viewer',
-		'worship',
-		'worshipLead',
-		'creativeLead',
-		'youthCreator',
-		'youthApprover'
+		'worship:member',
+		'worship:lead',
+		'creative:lead',
+		'youth:member',
+		'youth:lead'
 	],
-	'academy.guest': ['worship', 'worshipLead', 'creativeLead'],
-	'courses.creative': ['creativeLead'],
+	'academy.guest': ['worship:member', 'worship:lead', 'creative:lead'],
+	'courses.creative': ['creative:lead'],
 	'tours.counts': ['coordinator', 'admin'],
 	'roles.manage': ['admin'],
 	// teams.lead (docs/TEAMS-PLAN.md answer 2): the three leads, because each can add and remove
 	// members of their OWN team only (the team and the member level are re-checked on the server
 	// by mayManageTeamMember), plus admins, who manage every team on the Roles screen. Never
 	// coordinators (AV membership comes from the Sheet), editors, church staff or any member.
-	'teams.lead': ['admin', 'creativeLead', 'youthApprover', 'worshipLead']
+	'teams.lead': ['admin', 'creative:lead', 'youth:lead', 'worship:lead']
 };
 const ALL: AnyRole[] = [
 	'volunteer',
@@ -149,11 +152,11 @@ const ALL: AnyRole[] = [
 	'admin',
 	'editor',
 	'viewer',
-	'worship',
-	'worshipLead',
-	'creativeLead',
-	'youthCreator',
-	'youthApprover'
+	'worship:member',
+	'worship:lead',
+	'creative:lead',
+	'youth:member',
+	'youth:lead'
 ];
 
 describe('can', () => {
@@ -166,6 +169,41 @@ describe('can', () => {
 				expect(can([role], cap), `${role} ${cap}`).toBe(EXPECTED[cap].includes(role));
 		});
 	}
+	it('the old team grants are in no row: a list that still carries one reaches what its team role does', () => {
+		const pairs = [
+			['worship', 'worship:member'],
+			['worshipLead', 'worship:lead'],
+			['creativeLead', 'creative:lead'],
+			['youthCreator', 'youth:member'],
+			['youthApprover', 'youth:lead']
+		] as const;
+		for (const [old, team] of pairs)
+			for (const cap of CAPABILITY_NAMES) {
+				expect(CAPABILITIES[cap] as readonly string[], `${cap} lists ${old}`).not.toContain(old);
+				// A raw youth string never brings the youth team role back (the Youth setting drops it).
+				const youth = team.startsWith('youth:');
+				expect(can([old], cap), `${old} ${cap}`).toBe(youth ? false : can([team], cap));
+			}
+	});
+	it('withTeamRoles adds worship and Creative team roles for old strings, never youth ones', () => {
+		const out = withTeamRoles(['guest', 'youthCreator', 'youthApprover', 'worshipLead']);
+		expect(out).toContain('worship:lead');
+		expect(out.filter((r) => String(r).startsWith('youth:'))).toEqual([]);
+	});
+	it('only Editor and Church staff can still be given as grants', () => {
+		expect(
+			[
+				'editor',
+				'viewer',
+				'worship',
+				'worshipLead',
+				'creativeLead',
+				'youthCreator',
+				'youthApprover',
+				'boss'
+			].filter(isGivableGrant)
+		).toEqual(['editor', 'viewer']);
+	});
 	it('a volunteer who is also an editor gets both', () => {
 		const roles = rolesOf('volunteer', ['editor']);
 		expect(can(roles, 'guides.edit')).toBe(true);
@@ -192,30 +230,30 @@ describe('can', () => {
 		expect(roleLabel(['volunteer', 'editor', 'viewer'])).toBe('Editor');
 		expect(roleLabel(['coordinator', 'editor'])).toBe('Coordinator');
 		expect(roleLabel(['admin'])).toBe('Admin');
-		expect(roleLabel(['guest', 'youthCreator'])).toBe('Youth creator');
-		expect(roleLabel(['guest', 'youthCreator', 'youthApprover'])).toBe('Youth approver');
+		expect(roleLabel(['guest', 'youth:member'])).toBe('Youth social member');
+		expect(roleLabel(['guest', 'youth:member', 'youth:lead'])).toBe('Youth social lead');
 	});
 	it('the youth grants open nothing beyond the youth board, the youth list editor, For you and tours', () => {
-		for (const role of ['youthCreator', 'youthApprover'] as AnyRole[])
+		for (const role of ['youth:member', 'youth:lead'] as AnyRole[])
 			for (const cap of CAPABILITY_NAMES) {
 				const allowed =
 					cap === 'social.youth.make' ||
 					cap === 'notices.read' ||
 					cap === 'tours.use' ||
-					(role === 'youthApprover' &&
+					(role === 'youth:lead' &&
 						(cap === 'social.youth.approve' || cap === 'admin.enter' || cap === 'teams.lead'));
 				expect(can([role], cap), `${role} ${cap}`).toBe(allowed);
 			}
 	});
 	it('the youth capability matrix: who makes, who approves', () => {
 		const rows: [AnyRole[], boolean, boolean][] = [
-			[['guest', 'youthCreator'], true, false],
-			[['guest', 'youthApprover'], true, true],
-			[['volunteer', 'creativeLead'], false, false],
+			[['guest', 'youth:member'], true, false],
+			[['guest', 'youth:lead'], true, true],
+			[['volunteer', 'creative:lead'], false, false],
 			[['volunteer'], false, false],
 			[['coordinator'], true, false],
 			[['admin'], true, true],
-			[['guest', 'worship'], false, false],
+			[['guest', 'worship:member'], false, false],
 			[['guest', 'viewer'], false, false]
 		];
 		for (const [roles, make, approve] of rows) {

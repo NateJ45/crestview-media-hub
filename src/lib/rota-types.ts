@@ -127,8 +127,33 @@ export interface Checklist {
 	doc?: { slug: string; by: string; at: string };
 }
 
-export type LogKind = 'problems' | 'joins' | 'swaps' | 'changes';
-export const LOG_KINDS: LogKind[] = ['problems', 'joins', 'swaps', 'changes'];
+/** The Sheet's log tabs in the snapshot. checkins, trainings and availability are contract 1.9
+ *  (an older Sheet sends none); the Check-in Log's phone is never sent. */
+export type LogKind =
+	'problems' | 'joins' | 'swaps' | 'changes' | 'checkins' | 'trainings' | 'availability';
+export const LOG_KINDS: LogKind[] = [
+	'problems',
+	'joins',
+	'swaps',
+	'changes',
+	'checkins',
+	'trainings',
+	'availability'
+];
+
+/** Contract 1.9: the Draft Rota tab's side facts (when it was made, "Apply until", "Still open"). */
+export interface DraftMeta {
+	/** ISO time of the last fillDraftRota, or null. */
+	filledAt: string | null;
+	/** Draft N36 "Apply until" as yyyy-MM-dd, or null (= copy the whole draft). */
+	until: string | null;
+	/** The "Still open after this draft" list, as the Sheet words it. */
+	open: { day: string; service: string; job: string; why: string }[];
+}
+
+/** The cells of a Draft Rota row the app may change (contract 1.9 setDraftCell). */
+export const DRAFT_CELLS = [...SERVICE_SLOT_KEYS, 'standby', 'learning'] as const;
+export type DraftCell = (typeof DRAFT_CELLS)[number];
 
 export interface Choices {
 	services: string[];
@@ -148,8 +173,10 @@ export interface Snapshot {
 	training: Training[];
 	checklists: Checklist[];
 	draft: Service[];
-	logs: Record<LogKind, Record<string, string>[]>;
+	logs: Partial<Record<LogKind, Record<string, string>[]>>;
 	choices: Choices;
+	/** Contract 1.9, optional: the Draft Rota's side facts. */
+	draftMeta?: DraftMeta;
 	/** Contract 1.7, optional: the whole-Sunday slots the Sheet has columns for. Absent = none. */
 	creativeSlots?: CreativeSlotKey[];
 	/** Contract 1.7, optional: the Training jobs the Training tab has columns for. Absent = the four. */
@@ -219,6 +246,27 @@ export type Action =
 			name: string;
 			times?: string;
 			service?: 0 | 1;
+	  }
+	| {
+			/** Contract 1.9: one Draft Rota cell (a service job, standby or learning). */
+			action: 'setDraftCell';
+			by: string;
+			id: string;
+			slot: DraftCell;
+			value: string;
+			expected?: string;
+	  }
+	| {
+			/** Contract 1.9: the Sheet's fillDraftRota (weeks 1 to 80, absent = to the end of next year). */
+			action: 'fillDraft';
+			by: string;
+			weeks?: number;
+	  }
+	| {
+			/** Contract 1.9: the Sheet's applyDraftRota into blank Schedule cells, up to until (or N36). */
+			action: 'applyDraft';
+			by: string;
+			until?: string;
 	  }
 	| { action: 'sendSignIn'; by: 'app'; email: string; url: string; code?: string }
 	| {

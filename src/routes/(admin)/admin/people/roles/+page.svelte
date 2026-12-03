@@ -60,15 +60,14 @@
 		youthApprover:
 			'An adult on the youth account. Everything a youth creator does, plus approves a post, asks for a change, marks it posted, takes it down and edits the youth lists. Sees nothing else.'
 	};
-	// The two youth roles are offered only while the Youth account switch is on.
-	const roleKeys = $derived(
-		(Object.keys(ROLE_WORDS) as RoleKey[]).filter(
-			(k) => data.youthOn || (k !== 'youthCreator' && k !== 'youthApprover')
-		)
-	);
-	const roleOptions = $derived(
-		roleKeys.map((k) => ({ value: k, label: ROLE_WORDS[k], help: ROLE_HELP[k] }))
-	);
+	// Only Editor and Church staff are given here. The worship, Creative and youth roles are
+	// given through Teams (below); old rows of them still show in the table until archived.
+	const roleKeys: RoleKey[] = ['editor', 'viewer'];
+	const roleOptions = roleKeys.map((k) => ({
+		value: k,
+		label: ROLE_WORDS[k],
+		help: ROLE_HELP[k]
+	}));
 
 	type Grant = (typeof data.grants)[number];
 	type Row = {
@@ -484,6 +483,10 @@
 					</div>
 				{/if}
 				<RolePicker options={roleOptions} bind:value={role} />
+				<p class="adm-muted">
+					The Worship team, Worship leader, Creative lead and youth roles are given in the Teams
+					card below.
+				</p>
 				{#if form?.message && !form.teams && !form.view}
 					<p
 						class={form.ok ? 'adm-saved' : 'adm-problem'}

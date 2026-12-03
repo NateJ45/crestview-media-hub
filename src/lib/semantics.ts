@@ -311,6 +311,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my': 'my-sundays',
 	'/my/this-sunday': 'this-sunday',
 	'/my/this-sunday/order': 'this-sunday',
+	'/my/rota': 'schedule',
 	'/my/for-you': 'for-you',
 	'/my/news': 'news',
 	'/my/shoots': 'shoots',

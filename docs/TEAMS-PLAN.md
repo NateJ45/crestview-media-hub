@@ -541,7 +541,15 @@ Each session works on its own files. S is under half a day, M about a day, L two
    `shoots.read` and `shoots.manage` gained `creative:lead` (and `creativeLead`, so the grant
    equivalence holds). `guest-reach.spec.ts` holds a hand-written table of what every team role
    holds. Permission only, so none of it sits behind `teamFocus`.
-6. **Grant migration (S).** Data migration copying live `worship`, `worshipLead`,
+6. **Grant migration (S). Built 2026-12-02 (code); the data run is the lead session's.** The five old strings
+   are out of every `CAPABILITIES` row (team roles stay); `teams.spec.ts` keeps a frozen copy of the old
+   rows (`capabilities.frozen.testutil.ts`) and proves each old grant reaches the same set through
+   `accessFor`; the Roles screen offers only Editor and Church staff and points at the Teams card;
+   `accessFor` keeps the grant translation for one release (remove it, `GRANT_TEAM_ROLE` and the old
+   `GrantRole` strings in the release after the grants are archived). `scripts/teams-migrate.mjs`
+   (`grants`, `seed`, `check`; dry run by default, `--apply` writes, `--archive` only after a
+   verify) with its pure logic in `scripts/teams-migrate-lib.mjs`, tested in
+   `src/lib/server/teams-migrate.spec.ts`. Plan as written: data migration copying live `worship`, `worshipLead`,
    `creativeLead`, `youthCreator`, `youthApprover` grants into `team_members` (source
    `migrated`), old rows archived, the grant picker drops them, the `accessFor` translation
    stays one release as a fallback, then goes. Creative seed: everyone who made, checked or
