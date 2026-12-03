@@ -16,6 +16,20 @@ export const KEEP_DAYS = 90;
 /** The team-wide "person" of a new-Sundays row. */
 export const EVERYONE = '*';
 
+/**
+ * The new special service line, per team (TEAM-AUDIENCES-PLAN slice 2). Stored with the AV
+ * words (open-job offers are AV only); `noticeDetailFor` swaps them for a Creative-only reader
+ * when For you reads the row.
+ */
+export const NEW_SERVICE_AV = 'It is on the rota now. Open jobs show on My Sundays.';
+export const NEW_SERVICE_CREATIVE =
+	'It is on the rota now. If you are on Photo or Video, it shows on My Sundays.';
+
+/** A team-wide row's detail in the reader's team's words. Only the AV open-jobs line changes. */
+export function noticeDetailFor(detail: string, team: 'av' | 'creative'): string {
+	return team === 'creative' && detail === NEW_SERVICE_AV ? NEW_SERVICE_CREATIVE : detail;
+}
+
 export interface NoticeRow {
 	person: string;
 	kind: 'sunday' | 'service';
@@ -77,7 +91,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 			date: s.date,
 			ref: s.id,
 			title: `New special service: ${shortDay(s.date)}`,
-			detail: 'It is on the rota now. Open jobs show on My Sundays.',
+			detail: NEW_SERVICE_AV,
 			change: 'special'
 		});
 	}

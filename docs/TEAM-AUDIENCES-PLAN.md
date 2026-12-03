@@ -190,7 +190,13 @@ content is AV-only (Friday standby and learning). Each place uses one helper,
    `usage_counts`. Needs a clasp push and a new web app version (Nathan deploys). Test with
    Nathan's own address only.
 2. **Hub fixes that need no Sheet change:** training nag (finding 2), directory slots and the
-   Training name match (finding 3), monthly tiles, new-Sunday wording.
+   Training name match (finding 3), monthly tiles, new-Sunday wording. **Built 2026-12-03:**
+   `trainingAsked` counts Photo and Video; `loadDirectory` passes the schedule to `teamsFor`;
+   one Training-row rule (`src/lib/training-row.ts`, full name then rota name, trimmed, any
+   case) used by `teamInputsFor` and `training-paths.ts`; the monthly update gives a
+   Creative-only reader a Photo and Video line instead of the AV tiles (`emailTeamOf`,
+   `creativeCover`); the new special service notice has Creative words (`noticeDetailFor`).
+   The Wednesday email's "jobs filled" line is still AV numbers (a follow-up).
 3. **Roster S "Creative rota".** **LIVE 2026-12-03** (script commit `272ced1`, contract 1.10, web app Version 14; hub: mirror column 0131, `teamsFor`, volunteer base role, `/admin/roster` control). Column S was set up in the live Sheet through the connector after a backup, so no `setupAll` step. Photo/Video pick lists = On rota, Creative rota, or a Training mark for that job; the swap, availability and check-in forms list either rota. Script: a one-off `setupCreativeRotaColumn` (Nathan runs it),
    `readData_` reads it, contract bump to mirror it, `setRosterField` may write it. Hub: mirror
    column, `teamsFor` derives Creative from it, Photo/Video pick lists use it, `/admin/people`
