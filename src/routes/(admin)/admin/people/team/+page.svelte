@@ -72,6 +72,7 @@
 	{:else}
 		<SectionHeader
 			id="lead-team-h"
+			fill
 			title={names}
 			count={data.teamRows.length}
 			lede="Members marked Sheet come from the Training tab or the schedule, so they change in the Sheet. Everyone else you can take off."
@@ -80,6 +81,7 @@
 			rows={data.teamRows}
 			teams={data.teams}
 			removable={(c) => c.level === 'member'}
+			tagOffRoster={false}
 			emptyWords="Nobody is on your team yet. Add the first person below."
 		/>
 		{#if form?.message}

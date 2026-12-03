@@ -299,6 +299,7 @@
 	<section class="stack" aria-labelledby="teams-h">
 		<SectionHeader
 			id="teams-h"
+			fill
 			title="Teams"
 			count={data.teamRows.length}
 			lede="AV and Creative come from the Sheet: a Training mark, or a job on the schedule in the last 26 weeks. Those carry a Sheet mark and change in the Sheet. Add someone here to put them on a team before the Sheet does, or to make them a lead. AV has no Lead: the coordinators are AV's leads."

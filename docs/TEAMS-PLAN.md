@@ -379,6 +379,13 @@ details, away dates, or whether anyone is under 18, beyond what the hub already 
 see. Youth social stays adults-approve: only the Youth social lead (an adult) or an admin adds
 youth creators. Derived members (from the Training tab) show read only, as on the Roles screen.
 
+By design, a lead's add picker lists people On rota as first name and last initial with no
+under-18 marker: the lead's screens never say who is under 18, and the picker is no exception.
+An off-Roster member with no stored name shows as "Team member", never an address, and a lead's
+rows carry no "Not on the Roster" tag. Admin power in `mayManageTeamMember` is the capability
+`roles.manage`; `leadTeamsOf` is the one helper that reads lead teams from team roles (data, not a
+role-name permission check).
+
 ## Inventory: routes and nav items
 
 Key: **Lock** = a capability gate (permission). **Focus** = hidden from a person's sidebar when

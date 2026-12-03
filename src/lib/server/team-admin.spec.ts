@@ -295,11 +295,22 @@ describe('the pages: load and actions re-check', () => {
 			team: 'creative',
 			level: 'member'
 		});
+		// An off-Roster row with no stored name: the page says "Team member", never the address.
+		db.raw
+			.prepare(
+				`INSERT INTO team_members (subject, kind, team, level, granted_by, granted_at, name)
+				 VALUES ('nameless.person@example.org', 'email', 'creative', 'member', 'pat', '2026-12-01', NULL)`
+			)
+			.run();
 		const data = (await call(lead.load, {
 			locals: locals(creativeLead),
 			url,
 			depends: () => {}
-		})) as { teamPeople: { value: string; label: string; onTeams: string[] }[] };
+		})) as {
+			teamPeople: { value: string; label: string; onTeams: string[] }[];
+			teamRows: { name: string }[];
+		};
+		expect(data.teamRows.map((r) => r.name)).toContain('Team member');
 		const json = JSON.stringify(data);
 		for (const hidden of [
 			'Riley Stone',

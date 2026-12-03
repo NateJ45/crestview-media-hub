@@ -84,11 +84,13 @@
 					</Button>
 				</form>
 			{:else}
-				<IconButton
-					icon="close"
-					label={`Remove ${who} from ${teamLabel}`}
-					onclick={() => (asking = true)}
-				/>
+				<span class="rm">
+					<IconButton
+						icon="close"
+						label={`Remove ${who} from ${teamLabel}`}
+						onclick={() => (asking = true)}
+					/>
+				</span>
 			{/if}
 		{/if}
 	</span>
@@ -131,8 +133,13 @@
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
+	/* The close button is a 40px target here (44px under a coarse pointer through --btn-h). */
+	.rm {
+		--icon-btn: var(--btn-h);
+		display: inline-flex;
+	}
 	.lvl {
-		min-height: var(--btn-h-sm);
+		min-height: var(--btn-h);
 		padding: 0 var(--s-2);
 		border: 1px solid var(--ln2);
 		border-radius: var(--r-sm);

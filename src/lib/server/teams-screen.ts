@@ -141,7 +141,8 @@ export function teamsScreen(i: TeamsScreenInput): TeamPersonRow[] {
 		rows.set(key, {
 			// A lead's keys carry no address or name: an off-Roster key is the email itself.
 			key: lead ? `person-${rows.size + 1}` : key,
-			name: lead ? first(name) : name,
+			// An address is never a name: an off-Roster row with no stored name is "Team member".
+			name: lead ? (name.includes('@') || !name.trim() ? 'Team member' : first(name)) : name,
 			sub: lead ? '' : sub,
 			onRoster,
 			you,

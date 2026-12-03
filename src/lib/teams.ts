@@ -218,7 +218,12 @@ export function teamRolesFromGrants(grants: readonly GrantRole[]): StoredTeam[] 
 
 // ---------- who may change a team's members (used by later steps) ----------
 
-/** The teams whose lead the person is, from their team roles. */
+/**
+ * The teams whose lead the person is, from their team roles. The ONE helper that reads lead
+ * teams out of a role list. A team role (`creative:lead`) is data the hub stores and derives,
+ * not a role name a permission is decided on: whether a lead may open the page is
+ * `can(roles, 'teams.lead')`, and what they may change is `mayManageTeamMember` below.
+ */
 export function leadTeamsOf(roles: readonly string[]): TeamId[] {
 	return TEAM_IDS.filter((t) => roles.includes(`${t}:lead`));
 }
@@ -231,12 +236,13 @@ export function leadTeamsOf(roles: readonly string[]): TeamId[] {
  * derived from the Sheet).
  */
 export function mayManageTeamMember(
-	actorRoles: readonly string[],
+	/** `can(roles, 'roles.manage')`: the admin power is a capability result, never a role name. */
+	canManageRoles: boolean,
 	actorLeadTeams: readonly TeamId[],
 	team: TeamId,
 	level: TeamLevel
 ): boolean {
 	if (!isValidMembership(team, level)) return false;
-	if (actorRoles.includes('admin')) return true;
+	if (canManageRoles) return true;
 	return level === 'member' && team !== 'av' && actorLeadTeams.includes(team);
 }

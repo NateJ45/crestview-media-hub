@@ -89,6 +89,10 @@ export const CAPABILITY_WORDS: Record<Capability, { area: CapabilityArea; words:
 	'pages.publish.home': { area: 'Content and pages', words: 'Publish the home page' },
 	'content.list': { area: 'Content and pages', words: 'Open All content, for what they may edit' },
 	'media.upload': { area: 'Content and pages', words: 'Add pictures and videos' },
+	'glossary.edit': {
+		area: 'Content and pages',
+		words: 'Write the glossary: the underlined words and what they mean'
+	},
 	'news.edit': { area: 'Content and pages', words: 'Post team news' },
 	'emails.edit': { area: 'Content and pages', words: 'Change the words of the short emails' },
 	'firstSunday.edit': { area: 'Content and pages', words: 'Write the First Sunday pack' },

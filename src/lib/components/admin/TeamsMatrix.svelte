@@ -23,6 +23,7 @@
 		levelPicker = false,
 		removable = () => true,
 		onpreview,
+		tagOffRoster = true,
 		caption = 'Who is on which team',
 		emptyWords = 'Nobody is on a team yet.'
 	}: {
@@ -35,6 +36,8 @@
 		removable?: (chip: TeamChip) => boolean;
 		/** Adds a Preview action to every row (admins): fills "What this person sees". */
 		onpreview?: (key: string) => void;
+		/** Say "Not on the Roster" on rows of people who are not (admins only; a lead never sees it). */
+		tagOffRoster?: boolean;
 		caption?: string;
 		emptyWords?: string;
 	} = $props();
@@ -43,6 +46,10 @@
 	const shown = $derived(
 		filter === 'all' ? rows : rows.filter((r) => r.teams.some((c) => c.team === filter))
 	);
+	// A phone row says "Manage" when its Sheet has something to change (a stored team to take off,
+	// or a Preview), since the whole row is the way in and the Sheet is where Remove lives.
+	const manageable = (r: TeamPersonRow) =>
+		!!onpreview || r.teams.some((c) => c.stored && removable(c));
 	const chipOf = (r: TeamPersonRow, t: TeamId) => r.teams.find((c) => c.team === t);
 
 	const columns = $derived<Column<TeamPersonRow>[]>([
@@ -96,8 +103,9 @@
 		<span class="who">
 			<strong>{r.name}</strong>
 			{#if r.you}<Badge tone="info">You</Badge>{/if}
-			{#if !r.onRoster}<Badge>Not on the Roster</Badge>{/if}
+			{#if tagOffRoster && !r.onRoster}<Badge>Not on the Roster</Badge>{/if}
 			{#if r.sub}<span class="sub">{r.sub}</span>{/if}
+			{#if manageable(r)}<span class="phone manage" aria-hidden="true">Manage</span>{/if}
 		</span>
 	{:else}
 		{@const t = col.key as TeamId}
@@ -117,6 +125,11 @@
 					{TEAM_LABELS[t]}
 					{chip.levelLabel.toLowerCase()}
 				</Badge>
+				{#if chip.derivedFrom.length}
+					<span class="src">
+						Sheet<span class="visually-hidden">: {chip.derivedFrom.join(' and ')}</span>
+					</span>
+				{/if}
 			</span>
 		{/if}
 	{/if}
@@ -163,7 +176,7 @@
 		<div class="sheet">
 			<p class="tags">
 				{#if active.you}<Badge tone="info">You</Badge>{/if}
-				{#if !active.onRoster}<Badge>Not on the Roster</Badge>{/if}
+				{#if tagOffRoster && !active.onRoster}<Badge>Not on the Roster</Badge>{/if}
 				{#if active.sub}<span class="sub">{active.sub}</span>{/if}
 			</p>
 			<ul class="lines">
@@ -217,6 +230,20 @@
 	}
 	.phone {
 		display: none;
+	}
+	.manage {
+		margin-left: auto;
+		font-size: var(--t-sm);
+		font-weight: 700;
+		color: var(--acc);
+	}
+	.src {
+		padding: 0 var(--s-2);
+		border: 1px solid var(--ln2);
+		border-radius: var(--r-sm);
+		font-size: var(--t-xs);
+		font-weight: 600;
+		color: var(--ink2);
 	}
 	@media (max-width: 719px) {
 		.wide {

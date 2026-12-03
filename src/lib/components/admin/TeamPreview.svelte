@@ -214,9 +214,9 @@
 		gap: var(--s-5);
 		min-width: 0;
 	}
-	@media (min-width: 1100px) {
-		.body {
-			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	@media (min-width: 900px) {
+		.side-col {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 			align-items: start;
 		}
 	}
@@ -235,16 +235,23 @@
 		font-weight: 700;
 		color: var(--ink2);
 	}
+	/* The sidebar and the phone side by side at reading size, using the card's width; stacked
+	   full width on a phone. Labels are never cut: a bar place wraps to a second line. */
 	.frames {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-start;
+		display: grid;
+		grid-template-columns: 1fr;
+		align-items: start;
 		gap: var(--s-4);
+	}
+	@media (min-width: 720px) {
+		.frames {
+			grid-template-columns: minmax(15rem, 20rem) minmax(0, 28rem);
+			justify-content: start;
+			gap: var(--s-6, var(--s-5));
+		}
 	}
 	/* The miniature sidebar: the real sidebar's colours at reading size. */
 	.side {
-		flex: 1 1 12rem;
-		max-width: 16rem;
 		min-width: 0;
 		padding: var(--s-3);
 		border-radius: var(--r-md);
@@ -281,13 +288,12 @@
 		color: var(--side-ink);
 	}
 	.phonebox {
-		flex: 0 1 11rem;
 		min-width: 0;
 	}
 	.phone {
 		display: grid;
 		grid-template-rows: 1fr auto;
-		min-height: 11rem;
+		min-height: 14rem;
 		border: 2px solid var(--ln2);
 		border-radius: var(--r-lg);
 		background: var(--bg, var(--sf2));
@@ -319,14 +325,15 @@
 		list-style: none;
 	}
 	.bar li {
-		padding: var(--s-1) 2px;
-		overflow: hidden;
+		display: grid;
+		place-items: center;
+		padding: var(--s-2) 2px;
 		border-radius: var(--r-sm);
 		font-size: var(--t-xs);
 		font-weight: 600;
+		line-height: 1.25;
 		text-align: center;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
 		color: var(--ink);
 	}
 	.bar .more {

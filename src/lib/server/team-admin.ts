@@ -52,7 +52,7 @@ export const YOUTH_OFF = 'The youth account is switched off, so its team is hidd
 function mayChange(actor: Actor, team: TeamId, level: TeamLevel): boolean {
 	return (
 		can(actor.roles, 'teams.lead') &&
-		mayManageTeamMember(actor.roles, leadTeamsOf(actor.roles), team, level)
+		mayManageTeamMember(can(actor.roles, 'roles.manage'), leadTeamsOf(actor.roles), team, level)
 	);
 }
 
