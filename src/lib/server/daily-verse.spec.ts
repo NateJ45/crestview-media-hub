@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
-import { DEFAULT_VERSES, defaultVerseItems } from '#lib/daily-verse.js';
+import { DEFAULT_VERSES, NIV_CREDIT, defaultVerseItems } from '#lib/daily-verse.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { getVerses, getVersesDoc } from './daily-verse';
 
@@ -74,6 +74,23 @@ describe('daily verse editor', () => {
 		await act('publish', COORD, form({ items: withVerse('Placeholder 1:1'), note: 'Live' }));
 		const live = await getVerses(env.DB);
 		expect(live.at(-1)).toMatchObject({ ref: 'Placeholder 1:1' });
+	});
+
+	it('keeps the translation and credit with the list, and refuses the NIV without its credit', async () => {
+		const items = withVerse('Placeholder 1:1');
+		const bare = await act(
+			'publish',
+			COORD,
+			form({ items, version: 'NIV', credit: '', note: 'Switched' })
+		);
+		expect(bare.status).toBe(400);
+		expect(bare.data.settingsProblem.field).toBe('credit');
+		expect(await getVersesDoc(env.DB)).toBeNull();
+
+		await act('publish', COORD, form({ items, version: 'NIV', credit: NIV_CREDIT, note: 'NIV' }));
+		const live = await getVerses(env.DB);
+		expect(live[0]).toMatchObject({ version: 'NIV', credit: NIV_CREDIT });
+		expect((await load(COORD)).settings).toEqual({ version: 'NIV', credit: NIV_CREDIT });
 	});
 
 	it('refuses a verse with no words, and a missing note', async () => {

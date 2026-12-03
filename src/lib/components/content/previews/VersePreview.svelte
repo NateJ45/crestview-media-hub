@@ -2,7 +2,7 @@
 	// The daily verse editor's preview: today's verse as the greeting shows it, then the order
 	// the rest come in, one a day.
 	import DailyVerse from '#lib/components/home/DailyVerse.svelte';
-	import { verseFor, type Verse } from '#lib/daily-verse.js';
+	import { verseCaption, verseFor, type Verse } from '#lib/daily-verse.js';
 	import { CHURCH_TZ } from '#lib/service-status.js';
 
 	let { verses }: { verses: Verse[] } = $props();
@@ -17,7 +17,7 @@
 		<p class="pv-lede">Then one a day, in this order ({verses.length}):</p>
 		<ol class="pv-list">
 			{#each verses as v (v.id)}
-				<li class:now={v.id === shown.id}>{v.ref}</li>
+				<li class:now={v.id === shown.id}>{verseCaption(v)}</li>
 			{/each}
 		</ol>
 	{:else}

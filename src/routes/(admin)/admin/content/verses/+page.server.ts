@@ -9,12 +9,20 @@ import {
 	archiveVerses,
 	getVersesDoc,
 	versesEditorItems,
+	versesEditorSettings,
 	publishVerses,
 	restoreVerses,
 	saveVerses,
 	unarchiveVerses
 } from '#lib/server/daily-verse.js';
-import { defaultVerseItems, readVerseItems, validateVerseItems } from '#lib/daily-verse.js';
+import {
+	DEFAULT_SETTINGS,
+	defaultVerseItems,
+	readVerseItems,
+	readVerseSettings,
+	validateVerseItems,
+	validateVerseSettings
+} from '#lib/daily-verse.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -22,9 +30,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const doc = await getVersesDoc(env.DB);
 	return {
 		items: versesEditorItems(doc),
+		settings: versesEditorSettings(doc),
 		builtIn: defaultVerseItems(),
+		builtInSettings: DEFAULT_SETTINGS,
 		/** The published list readers see, or null before a publish. */
 		live: (doc?.published && readVerseItems(doc.published.meta)) || null,
+		liveSettings: doc?.published ? readVerseSettings(doc.published.meta) : null,
 		doc: doc
 			? {
 					status: doc.status,
@@ -67,11 +78,21 @@ async function checkAndSave(f: FormData, rota: string) {
 	const checked = validateVerseItems(parse(f));
 	if (!checked.ok)
 		return { failed: fail(400, { message: checked.message, problems: checked.problems }) };
+	const set = validateVerseSettings({ version: text(f, 'version'), credit: text(f, 'credit') });
+	if (!set.ok)
+		return {
+			failed: fail(400, {
+				message: set.message,
+				settingsProblem: { field: set.field, message: set.message },
+				items: checked.items
+			})
+		};
 	if (!note)
 		return { failed: fail(400, { message: NO_NOTE, noteProblem: true, items: checked.items }) };
 	const r = await saveVerses(
 		env.DB,
 		checked.items,
+		set.settings,
 		note,
 		rota,
 		text(f, 'baseUpdatedAt') || undefined

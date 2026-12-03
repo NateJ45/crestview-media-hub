@@ -6,15 +6,18 @@
 //
 // These helpers do not check who is asking: routes call requireCan(locals, 'verses.edit').
 import {
+	DEFAULT_SETTINGS,
 	DEFAULT_VERSES,
 	VERSES_KIND,
 	VERSES_SLUG,
 	VERSES_TITLE,
 	defaultVerseItems,
 	readVerseItems,
+	readVerseSettings,
 	resolveVerses,
 	type Verse,
-	type VerseItem
+	type VerseItem,
+	type VerseSettings
 } from '#lib/daily-verse.js';
 import {
 	BUILT_IN_NOTE,
@@ -57,10 +60,16 @@ export function versesEditorItems(doc: Doc | null): VerseItem[] {
 	return (doc && readVerseItems(doc.meta)) || defaultVerseItems();
 }
 
+/** The translation and credit the editor opens with: the working copy's, else the BSB's. */
+export function versesEditorSettings(doc: Doc | null): VerseSettings {
+	return doc && readVerseItems(doc.meta) ? readVerseSettings(doc.meta) : DEFAULT_SETTINGS;
+}
+
 /** Saves the working copy (creates the document on the first save). Does not publish. */
 export async function saveVerses(
 	db: D1Database,
 	items: VerseItem[],
+	settings: VerseSettings,
 	note: string,
 	by: string,
 	expectedUpdatedAt?: string
@@ -73,7 +82,7 @@ export async function saveVerses(
 				kind: VERSES_KIND,
 				slug: VERSES_SLUG,
 				title: VERSES_TITLE,
-				meta: { items: defaultVerseItems() }
+				meta: { items: defaultVerseItems(), ...DEFAULT_SETTINGS }
 			},
 			by,
 			new Date(),
@@ -86,7 +95,7 @@ export async function saveVerses(
 	return saveDraft(
 		db,
 		doc.id,
-		{ title: VERSES_TITLE, meta: { items }, note, expectedUpdatedAt },
+		{ title: VERSES_TITLE, meta: { items, ...settings }, note, expectedUpdatedAt },
 		by
 	);
 }
