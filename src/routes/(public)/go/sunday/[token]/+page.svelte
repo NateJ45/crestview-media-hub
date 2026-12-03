@@ -83,8 +83,8 @@
 	h1 {
 		font-family: var(--serif);
 		font-size: var(--t-2xl);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 	}
 	.meta {
 		display: flex;
@@ -101,7 +101,7 @@
 	}
 	.h2 {
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.svc-meta {
 		color: var(--ink2);

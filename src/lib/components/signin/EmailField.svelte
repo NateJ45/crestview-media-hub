@@ -37,7 +37,7 @@
 		gap: var(--s-2);
 	}
 	.big-field label {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-on-stage);
 	}
 	.big-field input {
@@ -50,9 +50,9 @@
 		background: transparent;
 		color: var(--pub-on-stage);
 		font: inherit;
-		font-size: clamp(1.5rem, 4.4vw, 2.75rem);
-		font-weight: 500;
-		letter-spacing: -0.02em;
+		font-size: var(--pub-statement);
+		font-weight: var(--w-medium);
+		letter-spacing: var(--track-tight);
 		caret-color: var(--pub-accent);
 		transition:
 			border-color var(--dur-2) var(--ease-out),
@@ -69,7 +69,7 @@
 	.big-field input:focus-visible {
 		outline: none;
 		border-bottom-color: var(--pub-on-stage);
-		box-shadow: 0 2px 0 0 var(--pub-on-stage);
+		box-shadow: 0 2px 0 0 var(--pub-on-stage); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.big-field input[aria-invalid='true'] {
 		border-bottom-color: var(--badbg);

@@ -60,8 +60,8 @@
 	}
 	h1 {
 		font-size: var(--pub-display-2);
-		line-height: 1.05;
-		letter-spacing: -0.02em;
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 	}
 	.inset h1 {

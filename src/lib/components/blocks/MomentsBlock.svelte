@@ -299,7 +299,7 @@
 	.mo {
 		scroll-margin-top: var(--pub-anchor);
 		background: var(--chrome);
-		color: #ffffff;
+		color: var(--white);
 		padding: var(--pub-section) var(--pub-gutter);
 	}
 	.in {
@@ -312,11 +312,11 @@
 		margin: 0;
 		max-width: 20ch;
 		font-family: var(--serif);
-		font-weight: 600;
-		font-size: clamp(2rem, 5vw, 3.5rem);
-		line-height: 1.08;
-		letter-spacing: -0.015em;
-		color: #ffffff;
+		font-weight: var(--w-semi);
+		font-size: var(--t-display);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
+		color: var(--white);
 		text-wrap: balance;
 	}
 	.board {
@@ -329,7 +329,7 @@
 		margin: 0;
 		overflow: hidden;
 		border-radius: var(--r-xl);
-		background: rgba(255, 255, 255, 0.08);
+		background: color-mix(in srgb, var(--white) 8%, transparent);
 	}
 	.lead {
 		grid-column: 1 / -1;
@@ -347,7 +347,7 @@
 		object-fit: cover;
 		border-radius: 0;
 	}
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		.board {
 			grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
 			grid-template-rows: repeat(2, minmax(0, 1fr));
@@ -428,10 +428,10 @@
 		place-items: center;
 		width: var(--tap);
 		height: var(--tap);
-		border: 1px solid rgba(255, 255, 255, 0.5);
-		border-radius: 999px;
+		border: 1px solid color-mix(in srgb, var(--white) 50%, transparent);
+		border-radius: var(--r-pill);
 		background: var(--chrome);
-		color: #ffffff;
+		color: var(--white);
 		cursor: pointer;
 		transition: transform var(--dur-1) var(--ease-out);
 	}
@@ -460,7 +460,7 @@
 		width: var(--tap);
 		height: var(--tap);
 		border: 1px solid var(--ln);
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		background: var(--sf);
 		color: var(--ink);
 		cursor: pointer;

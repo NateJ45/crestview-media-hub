@@ -308,7 +308,7 @@
 	figcaption {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	.pager {
 		display: flex;
@@ -332,11 +332,11 @@
 		width: var(--tap);
 		height: var(--tap);
 		border: 1px solid var(--ln);
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		background: var(--sf);
 		color: var(--ink);
 		cursor: pointer;
-		transition: transform 100ms var(--ease-out);
+		transition: transform var(--dur-1) var(--ease-out);
 	}
 	.pbtn:active:not(:disabled) {
 		transform: scale(0.96);
@@ -381,7 +381,7 @@
 			border-radius: var(--r-xl);
 		}
 		.frame img {
-			transition: transform 700ms var(--ease-out);
+			transition: transform var(--dur-3) var(--ease-out);
 		}
 		.tile:hover .frame img,
 		.tile:focus-within .frame img {
@@ -400,7 +400,7 @@
 			);
 			color: var(--pub-on-stage);
 			font-size: var(--t-sm);
-			letter-spacing: -0.005em;
+			letter-spacing: var(--track-head);
 			opacity: 0;
 			transform: translateY(6px);
 			transition:
@@ -429,13 +429,14 @@
 		}
 		:global(html.js:not(.calm)) .row .tile {
 			transition:
-				opacity 700ms var(--ease-out) var(--d, 0ms),
-				transform 700ms var(--ease-out) var(--d, 0ms);
+				opacity var(--dur-3) var(--ease-out) var(--d, 0ms),
+				transform var(--dur-3) var(--ease-out) var(--d, 0ms);
 		}
 	}
 
 	/* ---------- Bigger view ---------- */
 	.lightbox {
+		--lb-ink: #0c1018; /* the lightbox backdrop: always near-black, in both themes */
 		position: fixed;
 		inset: 0;
 		width: 100%;
@@ -445,16 +446,16 @@
 		margin: 0;
 		padding: 0;
 		border: 0;
-		background: #0c1018;
-		color: #fff;
+		background: var(--lb-ink);
+		color: var(--white);
 		overflow: hidden;
 		opacity: 1;
 		transform: translateY(0);
 		transition:
-			opacity 200ms var(--ease-out),
-			transform 200ms var(--ease-out),
-			display 200ms allow-discrete,
-			overlay 200ms allow-discrete;
+			opacity var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out),
+			display var(--dur-2) allow-discrete,
+			overlay var(--dur-2) allow-discrete;
 	}
 	.lightbox:not([open]) {
 		opacity: 0;
@@ -474,7 +475,7 @@
 		display: grid;
 		place-items: center;
 		min-height: 0;
-		padding: 64px 12px 8px;
+		padding: var(--s-16) var(--s-3) var(--s-2);
 		touch-action: pan-y;
 	}
 	.big {
@@ -487,14 +488,14 @@
 	}
 	.cap {
 		margin: 0;
-		padding: 4px 72px 12px;
+		padding: var(--s-1) 72px var(--s-3); /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 		text-align: center;
 		font-size: var(--t-sm);
-		color: rgba(255, 255, 255, 0.86);
+		color: color-mix(in srgb, var(--white) 86%, transparent);
 	}
 	.cap-n {
 		margin-right: var(--s-2);
-		color: rgba(255, 255, 255, 0.62);
+		color: color-mix(in srgb, var(--white) 62%, transparent);
 		font-variant-numeric: tabular-nums;
 	}
 	.lb {
@@ -503,34 +504,34 @@
 		place-items: center;
 		width: var(--tap);
 		height: var(--tap);
-		border: 1px solid rgba(255, 255, 255, 0.3);
-		border-radius: 999px;
-		background: rgba(12, 16, 24, 0.7);
-		color: #fff;
+		border: 1px solid color-mix(in srgb, var(--white) 30%, transparent);
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--lb-ink) 70%, transparent);
+		color: var(--white);
 		cursor: pointer;
-		transition: transform 100ms ease-out;
+		transition: transform var(--dur-1) ease-out;
 	}
 	.lb:active {
 		transform: scale(0.96);
 	}
 	.lb:focus-visible,
 	.thumb:focus-visible {
-		outline: 3px solid #fff;
+		outline: 3px solid var(--white);
 		outline-offset: 2px;
 	}
 	.close {
-		top: 10px;
-		right: 10px;
+		top: var(--s-2h);
+		right: var(--s-2h);
 	}
 	.prev,
 	.next {
-		bottom: 18px;
+		bottom: var(--s-5);
 	}
 	.prev {
-		left: 10px;
+		left: var(--s-2h);
 	}
 	.next {
-		right: 10px;
+		right: var(--s-2h);
 	}
 	.strip {
 		display: none;
@@ -540,16 +541,16 @@
 		.next {
 			top: 50%;
 			bottom: auto;
-			margin-top: -22px;
+			margin-top: calc(-1 * var(--s-6));
 		}
 		.prev {
-			left: 20px;
+			left: var(--s-5);
 		}
 		.next {
-			right: 20px;
+			right: var(--s-5);
 		}
 		.stage {
-			padding: 64px 96px 8px;
+			padding: var(--s-16) 96px var(--s-2); /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 		}
 		.big {
 			max-height: calc(100dvh - 240px);
@@ -557,10 +558,10 @@
 		.strip {
 			list-style: none;
 			margin: 0;
-			padding: 0 16px 16px;
+			padding: 0 var(--s-4) var(--s-4);
 			display: flex;
 			justify-content: center;
-			gap: 8px;
+			gap: var(--s-2);
 			overflow-x: auto;
 		}
 		.thumb {
@@ -574,14 +575,14 @@
 			background: none;
 			cursor: pointer;
 			opacity: 0.6;
-			transition: opacity 180ms;
+			transition: opacity var(--dur-swap);
 		}
 		.thumb.on,
 		.thumb:hover {
 			opacity: 1;
 		}
 		.thumb.on {
-			border-color: #fff;
+			border-color: var(--white);
 		}
 		.thumb img {
 			width: 100%;

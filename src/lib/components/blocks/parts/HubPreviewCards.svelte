@@ -214,7 +214,7 @@
 		margin: 0;
 		max-width: 30em;
 		font-size: var(--pub-lede);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet-on-stage);
 		text-wrap: pretty;
 	}
@@ -231,9 +231,9 @@
 		align-content: start;
 		gap: var(--s-2);
 		padding: var(--s-2) var(--s-2) var(--pub-card-pad);
-		border-radius: calc(var(--r-xl) + 8px);
+		border-radius: calc(var(--r-xl) + var(--r-xs));
 		background: color-mix(in srgb, var(--pub-on-stage) 6%, var(--pub-stage));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 12%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 12%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		min-width: 0;
 	}
 	.card > :not(.pic) {
@@ -286,7 +286,7 @@
 	.num {
 		margin: 0;
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 		color: var(--pub-quiet-on-stage);
 	}
@@ -296,7 +296,7 @@
 	}
 	.text {
 		margin: 0;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet-on-stage);
 		text-wrap: pretty;
 	}
@@ -315,7 +315,7 @@
 		gap: var(--s-2);
 		padding-block: var(--s-2);
 		font-size: var(--t-sm);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--pub-on-stage);
 		border-bottom: 1px solid color-mix(in srgb, var(--pub-on-stage) 14%, transparent);
 	}
@@ -350,9 +350,9 @@
 		display: grid;
 		gap: var(--pub-grid-gap);
 		padding: var(--s-3);
-		border-radius: calc(var(--r-xl) + 8px);
+		border-radius: calc(var(--r-xl) + var(--r-xs));
 		background: color-mix(in srgb, var(--pub-on-stage) 6%, var(--pub-stage));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 12%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 12%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		min-width: 0;
 	}
 	/* Two short names a row where they fit whole, else one (320px, or Large text). */
@@ -407,12 +407,12 @@
 	}
 	.tab.on .ti {
 		background: var(--pub-accent);
-		color: #fff;
+		color: var(--white);
 	}
 	.tt {
 		font-size: var(--t-base, 1rem);
-		font-weight: 650;
-		line-height: 1.25;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		overflow-wrap: break-word;
 		hyphens: manual;
 	}
@@ -453,7 +453,7 @@
 		margin: 0;
 		max-width: 30em;
 		font-size: var(--t-base, 1rem);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		text-align: center;
 		color: var(--pub-quiet-on-stage);
 		text-wrap: pretty;
@@ -485,12 +485,12 @@
 			transform: none;
 			animation: none;
 			transition:
-				opacity 700ms var(--ease-out) calc(var(--i) * 90ms),
-				transform 700ms var(--ease-out) calc(var(--i) * 90ms);
+				opacity var(--dur-3) var(--ease-out) calc(var(--i) * var(--dur-1)),
+				transform var(--dur-3) var(--ease-out) calc(var(--i) * var(--dur-1));
 		}
 		:global(html.js:not(.calm)) .shown .phone {
 			transform: translateX(-50%);
-			transition: transform 900ms var(--ease-out) calc(200ms + var(--i) * 90ms);
+			transition: transform 900ms var(--ease-out) calc(var(--dur-2) + var(--i) * var(--dur-1)); /* raw-ok: long staged reveal, past --dur-3 */
 		}
 	}
 	@keyframes hp-failsafe {
@@ -545,7 +545,7 @@
 			grid-template-columns: auto minmax(0, 1fr);
 			grid-template-rows: auto auto;
 			align-items: start;
-			row-gap: 2px;
+			row-gap: var(--s-h);
 			padding: var(--s-3) var(--s-4);
 		}
 		.ti {
@@ -560,7 +560,7 @@
 			display: block;
 			grid-column: 2;
 			font-size: var(--t-base, 1rem);
-			line-height: 1.45;
+			line-height: var(--lh-body);
 			color: var(--pub-quiet-on-stage);
 		}
 		.tab.on .tx {

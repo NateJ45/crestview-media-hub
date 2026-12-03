@@ -101,7 +101,7 @@
 		width: 100%;
 		height: 100%;
 		border-radius: 0;
-		transition: transform 700ms var(--ease-out);
+		transition: transform var(--dur-3) var(--ease-out);
 	}
 	@media (hover: hover) {
 		.job:hover .media :global(.photo) {
@@ -125,10 +125,10 @@
 		gap: var(--s-3);
 		margin: 0;
 		font-family: var(--sans);
-		font-weight: 500;
-		font-size: clamp(1.75rem, 3.2vw, 2.5rem);
-		line-height: 1.05;
-		letter-spacing: -0.03em;
+		font-weight: var(--w-medium);
+		font-size: var(--t-2xl);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		color: var(--pub-on-stage);
 	}
 	.job-ic {
@@ -153,14 +153,14 @@
 	}
 	dt {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-quiet);
 	}
 	dd {
 		margin: 0;
 		font-size: var(--t-md);
-		line-height: 1.45;
-		letter-spacing: -0.01em;
+		line-height: var(--lh-body);
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
 		color: var(--pub-ink);
 	}

@@ -113,20 +113,20 @@
 		padding: var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--sf);
-		box-shadow: 0 0 0 1px var(--ln);
+		box-shadow: 0 0 0 1px var(--ln); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.big {
 		font-family: var(--serif);
-		font-weight: 600;
-		font-size: clamp(2.5rem, 7vw, 4.5rem);
-		line-height: 1;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-semi);
+		font-size: var(--pub-display-2);
+		line-height: var(--lh-none);
+		letter-spacing: var(--track-tight);
 		color: var(--acc);
 	}
 	.say {
 		font-size: var(--t-sm);
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		color: var(--ink2);
 	}
 	@media (min-width: 640px) {
@@ -163,7 +163,7 @@
 		font: inherit;
 		color: var(--ink);
 		background: var(--sf);
-		box-shadow:
+		box-shadow: /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 			0 0 0 1px var(--ln),
 			var(--e-1, none);
 		cursor: pointer;
@@ -202,24 +202,24 @@
 	.nm {
 		font-family: var(--serif);
 		font-size: var(--t-lg);
-		font-weight: 600;
-		line-height: 1.15;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-tight);
 	}
 	.ln {
 		color: var(--ink2);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 	.tm {
 		display: flex;
 		align-items: flex-start;
 		gap: var(--s-2);
 		font-size: var(--t-sm);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.tm :global(svg) {
 		flex: none;
-		margin-top: 2px;
+		margin-top: var(--s-h);
 		color: var(--ink3);
 	}
 	.more {
@@ -227,13 +227,13 @@
 		align-items: center;
 		gap: var(--s-1);
 		margin-top: var(--s-1);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 	}
 	@media (hover: hover) {
 		.card:hover {
 			transform: translateY(-3px);
-			box-shadow:
+			box-shadow: /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 				0 0 0 1px var(--ln),
 				var(--e-3);
 		}
@@ -257,7 +257,7 @@
 	.look {
 		display: grid;
 		gap: var(--s-3);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 	.look p {
 		margin: 0;
@@ -269,7 +269,7 @@
 	}
 	.time :global(svg) {
 		flex: none;
-		margin-top: 3px;
+		margin-top: var(--s-h);
 		color: var(--ink3);
 	}
 </style>

@@ -34,14 +34,14 @@
 		padding: var(--pub-card-pad);
 	}
 	.news p {
-		line-height: 1.5;
+		line-height: var(--lh-body);
 	}
 	.news-link {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
 		min-height: var(--tap);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 	}
 	.news-link :global(svg) {

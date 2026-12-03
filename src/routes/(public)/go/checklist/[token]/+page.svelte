@@ -91,8 +91,8 @@
 	h1 {
 		font-family: var(--serif);
 		font-size: var(--t-2xl);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 	}
 	.meta {
 		display: flex;
@@ -105,7 +105,7 @@
 		border-radius: var(--r-sm);
 		background: var(--badbg);
 		color: var(--bad);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.list-h {
 		display: flex;
@@ -113,12 +113,12 @@
 		gap: var(--s-3);
 		padding: var(--s-5) var(--s-5) var(--s-3);
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		border-bottom: 1px solid var(--ln);
 	}
 	.list-h span {
 		color: var(--ink2);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.steps {
 		list-style: none;
@@ -140,7 +140,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-base);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		text-align: left;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
@@ -165,7 +165,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		box-shadow: inset 0 0 0 2.5px var(--ink3);
+		box-shadow: inset 0 0 0 2.5px var(--ink3); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		background: var(--sf);
 		color: var(--sf);
 		transition:
@@ -188,6 +188,6 @@
 		background: var(--okbg);
 		font-family: var(--serif);
 		font-size: var(--t-lg);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 </style>

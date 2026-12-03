@@ -92,7 +92,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		cursor: pointer;
 	}
 	@media (hover: hover) {
@@ -110,7 +110,7 @@
 		height: 12px;
 		border-radius: var(--r-pill);
 		background: var(--chipc, var(--ink3));
-		box-shadow: 0 0 0 2px var(--sf);
+		box-shadow: 0 0 0 2px var(--sf); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.dot.big {
 		width: 14px;
@@ -127,13 +127,13 @@
 		align-items: center;
 		gap: var(--s-3);
 		font-size: var(--t-md);
-		font-weight: 500;
-		letter-spacing: -0.015em;
+		font-weight: var(--w-medium);
+		letter-spacing: var(--track-tight);
 		color: var(--ink);
 	}
 	.count {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink3);
 	}
 	.cell {

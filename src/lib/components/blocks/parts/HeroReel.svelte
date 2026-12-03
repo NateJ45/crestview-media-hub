@@ -426,6 +426,7 @@
 <style>
 	/* Two screens tall: the stage sticks for one screen of scroll while the letters zoom. */
 	.reel {
+		--reel-navy: #02163c; /* the film's navy veil: fixed, in both themes */
 		--screen: max(100svh, 360px);
 		position: relative;
 		height: calc(var(--screen) * 2);
@@ -485,8 +486,8 @@
 		transform: scale(1.06);
 		pointer-events: none;
 		transition:
-			opacity 450ms var(--ease-out, ease-out),
-			transform 450ms var(--ease-out, ease-out);
+			opacity var(--dur-3) var(--ease-out, ease-out),
+			transform var(--dur-3) var(--ease-out, ease-out);
 	}
 	.knock.ready {
 		opacity: 1;
@@ -497,9 +498,9 @@
 	}
 	.word {
 		font-family: var(--sans);
-		font-weight: 900;
-		letter-spacing: -0.02em;
-		fill: #000;
+		font-weight: var(--w-heavy);
+		letter-spacing: var(--track-tight);
+		fill: var(--black);
 		dominant-baseline: alphabetic;
 	}
 
@@ -512,13 +513,17 @@
 		inset: 0;
 		pointer-events: none;
 		background:
-			linear-gradient(180deg, rgba(2, 22, 60, 0.6) 0%, rgba(2, 22, 60, 0) 120px),
+			linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--reel-navy) 60%, transparent) 0%,
+				color-mix(in srgb, var(--reel-navy) 0%, transparent) 120px
+			),
 			linear-gradient(
 				0deg,
-				rgba(2, 22, 60, 0.95) 0,
-				rgba(2, 22, 60, 0.88) var(--words, 55%),
-				rgba(2, 22, 60, 0.4) calc(var(--words, 55%) + 24px),
-				rgba(2, 22, 60, 0) calc(var(--words, 55%) + 72px)
+				color-mix(in srgb, var(--reel-navy) 95%, transparent) 0,
+				color-mix(in srgb, var(--reel-navy) 88%, transparent) var(--words, 55%),
+				color-mix(in srgb, var(--reel-navy) 40%, transparent) calc(var(--words, 55%) + 24px),
+				color-mix(in srgb, var(--reel-navy) 0%, transparent) calc(var(--words, 55%) + 72px)
 			);
 	}
 	.content {
@@ -529,7 +534,7 @@
 		flex-direction: column;
 		justify-content: flex-end;
 		/* Clear of the floating nav pill at the bottom centre. */
-		padding: 0 var(--pub-gutter) calc(var(--dock-h, 64px) + 40px);
+		padding: 0 var(--pub-gutter) calc(var(--dock-h, var(--s-16)) + var(--s-10));
 		pointer-events: none;
 	}
 	.body {
@@ -545,19 +550,23 @@
 	h1 {
 		margin: 0;
 		font-family: var(--serif);
-		font-weight: 600;
-		font-size: clamp(1.75rem, min(8.4vw, 5.4svh), 2.75rem);
-		line-height: 1.08;
-		letter-spacing: -0.015em;
-		color: #fff;
+		font-weight: var(--w-semi);
+		font-size: clamp(
+			1.75rem,
+			min(8.4vw, 5.4svh),
+			2.75rem
+		); /* raw-ok: clamp tied to viewport height or container width, no --pub step (reported) */
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
+		color: var(--white);
 		text-wrap: balance;
 	}
 	.lede {
 		margin: 0;
 		max-width: 40rem;
-		font-size: clamp(1.125rem, 1.7vw, 1.5rem);
-		line-height: 1.45;
-		color: #fff;
+		font-size: var(--pub-lede);
+		line-height: var(--lh-body);
+		color: var(--white);
 	}
 	/* Clear space above the buttons: they never share a line with another control. */
 	.actions {
@@ -568,24 +577,24 @@
 		margin-top: var(--s-3);
 	}
 	.actions :global(.btn.primary) {
-		background: #ffffff;
-		color: #032868;
+		background: var(--white);
+		color: var(--chrome);
 	}
 	.actions :global(.btn:focus-visible) {
-		outline-color: #fff;
+		outline-color: var(--white);
 	}
 	.plain {
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--tap);
-		color: #fff;
-		font-weight: 700;
+		color: var(--white);
+		font-weight: var(--w-bold);
 		text-decoration: underline;
 		text-underline-offset: 4px;
 		text-decoration-thickness: 2px;
 	}
 	.plain:focus-visible {
-		outline-color: #fff;
+		outline-color: var(--white);
 	}
 	/* Small screens: the first sentence only; the rest is still read out. */
 	@media (max-width: 719.98px), (max-height: 620px) {
@@ -606,10 +615,10 @@
 		display: inline-flex;
 		align-items: center;
 		right: var(--pub-gutter);
-		top: 76px;
-		border-radius: 999px;
-		background: rgba(2, 22, 60, 0.85);
-		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+		top: 76px; /* raw-ok: offset or padding tied to this element's own geometry, no space step */
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--reel-navy) 85%, transparent);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--white) 45%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.skip {
 		display: inline-flex;
@@ -617,25 +626,25 @@
 		justify-content: center;
 		min-height: var(--tap);
 		padding: 0 var(--s-4);
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		font-size: var(--t-sm, 14px);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: none;
-		color: #fff;
+		color: var(--white);
 	}
 	.skip:hover {
-		color: #fff;
-		background: rgb(2, 22, 60);
+		color: var(--white);
+		background: var(--reel-navy);
 	}
 	.skip:focus-visible {
-		outline: 3px solid #fff;
+		outline: 3px solid var(--white);
 		outline-offset: 3px;
 	}
 	.sep {
 		width: 1px;
 		align-self: stretch;
 		margin-block: var(--s-2);
-		background: rgba(255, 255, 255, 0.35);
+		background: color-mix(in srgb, var(--white) 35%, transparent);
 	}
 	@media (pointer: coarse) {
 		.skip {
@@ -647,16 +656,16 @@
 		display: inline-flex;
 	}
 	.pause :global(.ib) {
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		background: transparent;
-		color: #fff;
+		color: var(--white);
 	}
 	.pause :global(.ib:hover) {
-		background: rgb(2, 22, 60);
-		color: #fff;
+		background: var(--reel-navy);
+		color: var(--white);
 	}
 	.pause :global(.ib:focus-visible) {
-		outline-color: #fff;
+		outline-color: var(--white);
 	}
 
 	.after:focus {
@@ -665,7 +674,11 @@
 
 	@media (min-width: 1024px) {
 		h1 {
-			font-size: clamp(2.25rem, min(4.2vw, 7svh), 4rem);
+			font-size: clamp(
+				2.25rem,
+				min(4.2vw, 7svh),
+				4rem
+			); /* raw-ok: clamp tied to viewport height or container width, no --pub step (reported) */
 		}
 	}
 	/* A phone on its side: the words on the left, the letters beside them. */
@@ -673,9 +686,9 @@
 		.scrim {
 			background: linear-gradient(
 				90deg,
-				rgba(2, 22, 60, 0.92) 0%,
-				rgba(2, 22, 60, 0.85) 55%,
-				rgba(2, 22, 60, 0) 66%
+				color-mix(in srgb, var(--reel-navy) 92%, transparent) 0%,
+				color-mix(in srgb, var(--reel-navy) 85%, transparent) 55%,
+				color-mix(in srgb, var(--reel-navy) 0%, transparent) 66%
 			);
 		}
 		.body {
@@ -684,7 +697,7 @@
 			gap: var(--s-2);
 		}
 		h1 {
-			font-size: 1.75rem;
+			font-size: var(--t-xl);
 		}
 	}
 	/* ---------- Reduced motion, or GSAP gone: a plain one-screen hero, nothing moving ---------- */

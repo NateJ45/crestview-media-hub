@@ -82,16 +82,16 @@
 	}
 	h1 {
 		font-family: var(--serif);
-		font-weight: 600;
-		font-size: clamp(2.75rem, 8vw, 6rem);
-		line-height: 1.06;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-semi);
+		font-size: var(--pub-display-1);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		overflow-wrap: break-word;
 	}
 	.lede {
 		max-width: 34rem;
-		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
-		line-height: 1.5;
+		font-size: var(--pub-lede);
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.next {
@@ -115,12 +115,12 @@
 		border-radius: var(--r-pill);
 		background: var(--acc);
 		color: var(--sf);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	.words {
 		display: grid;
-		gap: 2px;
-		line-height: 1.45;
+		gap: var(--s-h);
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.words strong {
@@ -146,7 +146,7 @@
 	}
 	h2 {
 		font-size: var(--t-lg);
-		line-height: 1.2;
+		line-height: var(--lh-head);
 	}
 	@media (min-width: 1024px) {
 		.try {

@@ -115,9 +115,9 @@
 	.mark::after {
 		content: '';
 		position: absolute;
-		inset: 8px 0 auto;
+		inset: var(--s-2) 0 auto;
 		height: 2px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 		background: var(--pub-ink);
 	}
 	.mark::after {

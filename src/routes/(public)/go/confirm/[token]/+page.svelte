@@ -119,8 +119,8 @@
 	h1 {
 		font-family: var(--serif);
 		font-size: var(--t-2xl);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 	}
 	.sub {
 		font-size: var(--t-md);
@@ -131,7 +131,7 @@
 		border-radius: var(--r-sm);
 		background: var(--badbg);
 		color: var(--bad);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.tick {
 		width: 88px;
@@ -164,7 +164,7 @@
 	}
 	dd {
 		margin: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-align: right;
 	}
 	.jobs {

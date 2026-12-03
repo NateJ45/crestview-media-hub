@@ -149,7 +149,7 @@
 	}
 	.bar-line {
 		color: var(--pub-quiet);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	.player {
 		position: relative;
@@ -180,13 +180,13 @@
 		color: var(--pub-on-stage);
 		min-width: 0;
 	}
-	@media (max-width: 1280px) {
+	@media (max-width: 1279.98px) {
 		.off,
 		.player {
 			margin-inline: calc(var(--pub-panel-inset) - var(--pub-gutter));
 		}
 	}
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		.off {
 			min-height: min(46vw, 34rem);
 		}
@@ -194,9 +194,9 @@
 	.off-title {
 		margin: 0;
 		font-size: var(--pub-display-2);
-		font-weight: 700;
-		line-height: 1.05;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 	}
 	.next {
 		display: grid;
@@ -206,13 +206,13 @@
 	}
 	.next-label {
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-quiet-on-stage);
 	}
 	.next-when {
 		font-size: var(--pub-lede);
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 	}
 	.times {
 		list-style: none;
@@ -225,12 +225,12 @@
 	}
 	.times strong {
 		color: var(--pub-on-stage);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.off-text {
 		margin: 0;
 		max-width: 34em;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet-on-stage);
 	}
 	.off-act {
@@ -242,14 +242,14 @@
 	}
 	/* White on the navy stage (as JoinPrompt), the others outlined, in both themes. */
 	.off-act :global(.btn.primary) {
-		background: #ffffff;
-		color: #032868;
+		background: var(--white);
+		color: var(--chrome);
 		box-shadow: none;
 	}
 	.off-act :global(.btn.secondary) {
 		background: transparent;
 		color: var(--pub-on-stage);
-		box-shadow: inset 0 0 0 2px var(--pub-on-stage);
+		box-shadow: inset 0 0 0 2px var(--pub-on-stage); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.off-act :global(.btn:focus-visible) {
 		outline-color: var(--pub-on-stage);
@@ -264,7 +264,7 @@
 		background: none;
 		color: var(--pub-on-stage);
 		font: inherit;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		cursor: pointer;

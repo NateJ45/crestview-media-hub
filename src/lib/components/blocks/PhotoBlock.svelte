@@ -62,14 +62,14 @@
 	}
 	.story-h {
 		font-family: var(--sans);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		font-size: var(--t-2xl);
-		line-height: 1.15;
+		line-height: var(--lh-tight);
 		text-wrap: balance;
 	}
 	.story-text {
 		font-size: var(--t-md);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.story-rows {
@@ -94,14 +94,14 @@
 		gap: var(--s-5);
 	}
 	.big .story-h {
-		font-size: clamp(2.5rem, 6vw, 4.5rem);
-		line-height: 1.06;
-		letter-spacing: -0.02em;
+		font-size: var(--pub-display-2);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		overflow-wrap: break-word;
 	}
 	.big .story-text {
-		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
-		line-height: 1.5;
+		font-size: var(--pub-lede);
+		line-height: var(--lh-body);
 	}
 
 	@media (min-width: 1024px) {

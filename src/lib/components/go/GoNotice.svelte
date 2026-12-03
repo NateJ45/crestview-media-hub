@@ -24,7 +24,7 @@
 	.now {
 		display: block;
 		margin-top: var(--s-3);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 </style>

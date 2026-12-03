@@ -82,12 +82,12 @@
 		margin: 0;
 		max-width: 34em;
 		font-size: var(--pub-lede);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet);
 	}
 	.lede :global(strong) {
 		color: var(--pub-ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	/* Phone: one strip that runs to the screen edge (out through the page gutter), tiles about
 	   2.4 to a screen so the third peeks in, snapping to the gutter line. */
@@ -112,7 +112,7 @@
 		scroll-snap-align: start;
 		min-width: 0;
 	}
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		.tiles {
 			margin: 0;
 			padding: 0;
@@ -132,7 +132,7 @@
 		padding: var(--pub-card-pad);
 		border-radius: var(--r-lg);
 		background: var(--pub-paper);
-		box-shadow: inset 0 0 0 1px var(--pub-rule);
+		box-shadow: var(--ring);
 		color: var(--pub-ink);
 		text-decoration: none;
 		transition:
@@ -140,7 +140,7 @@
 			transform var(--dur-2) var(--ease-out);
 	}
 	.tile:hover {
-		box-shadow: inset 0 0 0 2px var(--pub-accent);
+		box-shadow: inset 0 0 0 2px var(--pub-accent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 		.tile:hover {
@@ -157,14 +157,14 @@
 	/* The nearest Sunday leads, like the picked day in a date strip: filled in the accent. */
 	.tiles li:first-child .tile {
 		background: color-mix(in srgb, var(--pub-accent) 14%, var(--pub-paper));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-accent) 45%, var(--pub-rule));
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-accent) 45%, var(--pub-rule)); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.next {
 		justify-self: start;
-		padding: 2px var(--s-2);
+		padding: var(--s-h) var(--s-2);
 		border-radius: var(--r-pill);
 		font-size: var(--t-xs);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--pub-ink);
 		background: color-mix(in srgb, var(--pub-accent) 30%, transparent);
 	}
@@ -175,22 +175,22 @@
 		justify-content: space-between;
 		gap: var(--s-1);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-quiet);
 	}
 	.day {
-		font-size: clamp(2.75rem, 6vw, 4rem);
-		font-weight: 700;
-		line-height: 1;
-		letter-spacing: -0.03em;
+		font-size: var(--pub-display-2);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-none);
+		letter-spacing: var(--track-tight);
 		font-variant-numeric: tabular-nums;
 	}
 	.dow {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.times {
 		font-size: var(--t-sm);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet);
 	}
 	.pick {
@@ -199,14 +199,14 @@
 		gap: var(--s-1);
 		margin-top: var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 	}
 	/* A phone tile is narrow: "Pick" alone, so the arrow stays on its line. */
 	.long {
 		display: none;
 	}
-	@media (min-width: 768px) {
+	@media (min-width: 720px) {
 		.long {
 			display: inline;
 		}
@@ -222,7 +222,7 @@
 		align-items: center;
 		gap: var(--s-1);
 		min-height: var(--tap);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 		text-underline-offset: 3px;
 	}

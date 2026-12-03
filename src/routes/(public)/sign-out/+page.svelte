@@ -41,11 +41,11 @@
 <style>
 	.card-h {
 		font-family: var(--serif);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-lg);
 	}
 	.help {
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.acts {

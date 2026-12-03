@@ -151,12 +151,12 @@
 		margin: 0;
 		max-width: 34em;
 		font-size: var(--pub-lede);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet);
 	}
 	.lede :global(strong) {
 		color: var(--pub-ink);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.list-wrap {
 		container-type: inline-size;
@@ -235,7 +235,7 @@
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
-		box-shadow: inset 0 0 0 2px var(--tone);
+		box-shadow: inset 0 0 0 2px var(--tone); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	/* The stage: one photo per job stacked in one cell, only the row in hand shown. */
 	.stage {
@@ -267,7 +267,7 @@
 			transform-origin: 50% 100%;
 			transition:
 				opacity var(--dur-3) var(--ease-out),
-				transform 520ms var(--ease-out);
+				transform var(--dur-3) var(--ease-out);
 			pointer-events: none;
 		}
 		.frame.on {
@@ -285,7 +285,7 @@
 			align-items: center;
 			gap: var(--s-2);
 			font-size: var(--t-sm);
-			font-weight: 600;
+			font-weight: var(--w-semi);
 			color: var(--pub-quiet);
 		}
 	}
@@ -298,19 +298,23 @@
 	.name {
 		grid-area: name;
 		/* Sized by the list's own width, so "ProPresenter" stays on one line beside the word. */
-		font-size: clamp(1.375rem, 6.5cqi, 3rem);
-		font-weight: 700;
-		line-height: 1.05;
-		letter-spacing: -0.02em;
+		font-size: clamp(
+			1.375rem,
+			6.5cqi,
+			3rem
+		); /* raw-ok: clamp tied to viewport height or container width, no --pub step (reported) */
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		overflow-wrap: break-word;
 	}
 	.count {
 		grid-area: count;
 		font-size: var(--t-md);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 	}
 	.count strong {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	.learning {
 		margin-left: var(--s-1);
@@ -324,13 +328,13 @@
 		padding: var(--s-1) var(--s-3);
 		border-radius: var(--r-pill);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--pub-ink);
-		box-shadow: inset 0 0 0 1px var(--pub-rule);
+		box-shadow: var(--ring);
 		white-space: nowrap;
 	}
 	.wanted .word {
-		box-shadow: inset 0 0 0 2px var(--tone);
+		box-shadow: inset 0 0 0 2px var(--tone); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.dot {
 		width: 10px;
@@ -356,7 +360,7 @@
 		align-items: center;
 		gap: var(--s-1);
 		min-height: var(--tap);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--acc);
 		text-underline-offset: 3px;
 	}

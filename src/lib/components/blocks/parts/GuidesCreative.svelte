@@ -57,8 +57,8 @@
 	h3 {
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-md);
-		font-weight: 500;
-		letter-spacing: -0.015em;
+		font-weight: var(--w-medium);
+		letter-spacing: var(--track-tight);
 		color: var(--ink);
 	}
 	ul {
@@ -69,7 +69,7 @@
 	}
 	li {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		padding-block: var(--s-3);
 		border-top: 1px solid var(--ln);
 	}
@@ -78,7 +78,7 @@
 		align-items: center;
 		min-height: var(--tap);
 		color: var(--acc);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		text-underline-offset: 3px;
 	}
 	.note {

@@ -157,19 +157,19 @@
 	.jump {
 		position: sticky;
 		top: var(--sticky-top);
-		z-index: 5;
+		z-index: var(--z-sticky);
 		display: grid;
 		grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
 		gap: var(--s-1);
 		padding: var(--s-1);
-		margin-bottom: calc(clamp(var(--s-12), 8vw, 7rem) * -0.55);
+		margin-bottom: calc(
+			clamp(var(--s-12), 8vw, 7rem) * -0.55
+		); /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--sf) 95%, transparent);
 		-webkit-backdrop-filter: blur(14px);
 		backdrop-filter: blur(14px);
-		box-shadow:
-			var(--e-2),
-			inset 0 0 0 1px var(--ln);
+		box-shadow: var(--e-2), var(--ring);
 	}
 	/* Six jobs do not fit one row on a phone or tablet: three by two. */
 	.jump[data-many='true'] {
@@ -185,7 +185,7 @@
 		padding: 0 var(--s-2);
 		border-radius: var(--r-pill);
 		color: var(--ink2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 		transition:
 			background-color var(--dur-2) var(--press),
@@ -211,12 +211,12 @@
 		height: 12px;
 		border-radius: var(--r-pill);
 		background: var(--dot);
-		box-shadow: 0 0 0 2px var(--sf);
+		box-shadow: 0 0 0 2px var(--sf); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		flex: none;
 	}
-	@media (max-width: 479px) {
+	@media (max-width: 479.98px) {
 		.jump-link {
-			padding: 0 2px;
+			padding: 0 var(--s-h);
 			font-size: var(--t-sm);
 		}
 	}
@@ -228,21 +228,27 @@
 
 	.jobs {
 		display: grid;
-		gap: clamp(var(--s-12), 9vw, 8rem);
+		gap: clamp(
+			var(--s-12),
+			9vw,
+			8rem
+		); /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 	}
 	.team {
 		margin: 0;
 		padding-top: var(--s-5);
 		border-top: 1px solid var(--ln);
 		font-size: var(--t-md);
-		font-weight: 700;
-		letter-spacing: 0.04em;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 		color: var(--ink2);
 		scroll-margin-top: calc(var(--sticky-top) + 72px);
 	}
 	.team + .job {
-		margin-top: calc(clamp(var(--s-12), 9vw, 8rem) * -0.5);
+		margin-top: calc(
+			clamp(var(--s-12), 9vw, 8rem) * -0.5
+		); /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 	}
 	.job {
 		display: grid;
@@ -275,22 +281,22 @@
 	.num {
 		font-family: var(--serif);
 		font-size: var(--t-xl);
-		font-weight: 600;
-		line-height: 1;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-none);
 		color: var(--ct);
 	}
 	.name {
 		font-family: var(--serif);
-		font-weight: 600;
-		font-size: clamp(2.75rem, 8vw, 5.5rem);
-		line-height: 1.04;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-semi);
+		font-size: var(--pub-display-1);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		overflow-wrap: break-word;
 	}
 	.text {
 		max-width: 36rem;
-		font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
-		line-height: 1.5;
+		font-size: var(--pub-lede);
+		line-height: var(--lh-body);
 		color: var(--ink);
 	}
 	dl {
@@ -307,15 +313,15 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	dt :global(svg) {
 		color: var(--ct);
 	}
 	dd {
-		margin: var(--s-1) 0 0 28px;
-		line-height: 1.5;
+		margin: var(--s-1) 0 0 28px; /* raw-ok: offset or padding tied to this element's own geometry, no space step */
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.learn {

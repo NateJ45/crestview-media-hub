@@ -197,7 +197,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		overflow: hidden;
-		border-radius: calc(var(--r-xl) + 8px);
+		border-radius: calc(var(--r-xl) + var(--r-xs));
 		background: var(--pub-paper);
 		color: var(--pub-ink);
 		transform-origin: 50% 100%;
@@ -262,7 +262,7 @@
 		align-items: start;
 		gap: var(--s-3);
 		padding-block: var(--s-3);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		border-bottom: 1px solid var(--pub-rule);
 	}
 	.tick {
@@ -280,9 +280,13 @@
 		inset: 0;
 		display: grid;
 		place-items: center;
-		font-size: clamp(5rem, 14vw, 11rem);
-		font-weight: 500;
-		letter-spacing: -0.04em;
+		font-size: clamp(
+			5rem,
+			14vw,
+			11rem
+		); /* raw-ok: clamp tied to viewport height or container width, no --pub step (reported) */
+		font-weight: var(--w-medium);
+		letter-spacing: var(--track-tight);
 		color: var(--pub-quiet);
 	}
 	.words {
@@ -295,23 +299,23 @@
 	}
 	.num {
 		margin: 0;
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-variant-numeric: tabular-nums;
 		color: var(--pub-quiet);
 	}
 	h3 {
 		margin: 0;
-		font-size: clamp(1.75rem, 3.6vw, 3rem);
-		font-weight: 500;
-		line-height: 1.05;
-		letter-spacing: -0.025em;
+		font-size: var(--pub-statement);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 	}
 	.text {
 		margin: 0;
 		max-width: 30em;
 		font-size: var(--pub-lede);
-		line-height: 1.45;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 		text-wrap: pretty;
 	}
@@ -320,11 +324,11 @@
 		align-items: center;
 		gap: var(--s-2);
 		min-height: 36px;
-		padding: 6px 14px;
-		border-radius: 999px;
+		padding: var(--s-1h) var(--s-4);
+		border-radius: var(--r-pill);
 		background: var(--pub-tint);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 
 	@media (min-width: 1024px) {
@@ -338,7 +342,7 @@
 		}
 		.words {
 			align-content: center;
-			padding: clamp(2rem, 4vw, 4rem);
+			padding: clamp(var(--s-8), 4vw, var(--s-16));
 		}
 		/* Stacked: each panel sticks under the corners and the next slides over it. */
 		:global(html.js:not(.calm)) .shell {

@@ -173,7 +173,7 @@
 		top: 0;
 		bottom: 0;
 		width: 2px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 	}
 	ol::before {
 		background: var(--pub-rule);
@@ -196,8 +196,8 @@
 	li::before {
 		content: '';
 		position: absolute;
-		left: calc(-1 * var(--s-6) - 4px);
-		top: 6px;
+		left: calc(-1 * var(--s-6) - var(--s-1));
+		top: var(--s-1h);
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
@@ -222,9 +222,9 @@
 	}
 	.num {
 		font-size: var(--pub-display-2);
-		font-weight: 500;
-		line-height: 1;
-		letter-spacing: -0.03em;
+		font-weight: var(--w-medium);
+		line-height: var(--lh-none);
+		letter-spacing: var(--track-tight);
 		color: inherit;
 		font-variant-numeric: tabular-nums;
 	}
@@ -235,10 +235,10 @@
 	p {
 		margin: 0;
 		max-width: 28em;
-		letter-spacing: -0.01em;
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
 		color: inherit;
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		overflow-wrap: break-word;
 	}
 	.pill {
@@ -249,10 +249,10 @@
 		margin-top: var(--s-2);
 		padding: var(--s-1) var(--s-3);
 		border: 1px solid var(--pub-rule);
-		border-radius: 999px;
+		border-radius: var(--r-pill);
 		color: var(--pub-ink);
 		font-size: var(--t-sm);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 	}
 	/* The step the line has reached (or you point at) stays in full ink; the others are a little
 	   quieter. --pub-quiet is the lightest text allowed (AA). Phone line too. */
@@ -286,7 +286,7 @@
 		}
 		li::before {
 			left: 0;
-			top: calc(-1 * var(--s-8) - 4px);
+			top: calc(-1 * var(--s-8) - var(--s-1));
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

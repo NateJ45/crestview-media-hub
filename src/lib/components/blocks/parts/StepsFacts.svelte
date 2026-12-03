@@ -33,19 +33,19 @@
 	}
 	.n {
 		font-family: var(--sans);
-		font-size: clamp(2.5rem, 5vw, 4rem);
-		font-weight: 400;
-		line-height: 1;
-		letter-spacing: -0.04em;
+		font-size: var(--pub-display-2);
+		font-weight: var(--w-regular);
+		line-height: var(--lh-none);
+		letter-spacing: var(--track-tight);
 		font-variant-numeric: tabular-nums;
 		color: var(--pub-quiet);
 	}
 	dd {
 		margin: 0;
-		letter-spacing: -0.01em;
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
 		font-size: var(--t-md);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet);
 	}
 

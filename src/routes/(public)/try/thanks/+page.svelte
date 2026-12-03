@@ -47,14 +47,14 @@
 	}
 	h1 {
 		font-family: var(--serif);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-display);
-		line-height: 1.08;
-		letter-spacing: -0.01em;
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-head);
 	}
 	.lede {
 		font-size: var(--t-md);
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	.act {

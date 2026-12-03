@@ -66,7 +66,7 @@
 		align-items: center;
 		min-height: calc(100svh - 2 * var(--pub-panel-inset));
 		padding-block: var(--pub-section) max(var(--pub-section), var(--dock-clear));
-		border-radius: 24px;
+		border-radius: var(--r-xl);
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 		transition: background-color var(--dur-2) var(--press);
@@ -105,7 +105,7 @@
 	.lede {
 		max-width: 32rem;
 		font-size: var(--pub-lede);
-		line-height: 1.4;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet-on-stage);
 	}
 	.form {
@@ -113,7 +113,7 @@
 	}
 	@media (min-width: 640px) {
 		.panel {
-			border-radius: 36px;
+			border-radius: var(--r-xl);
 		}
 	}
 	@media (min-width: 1024px) {

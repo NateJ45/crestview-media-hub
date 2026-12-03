@@ -109,11 +109,11 @@
 	}
 	h3 {
 		font-family: var(--serif);
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		font-size: var(--t-xl);
 	}
 	p {
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 </style>

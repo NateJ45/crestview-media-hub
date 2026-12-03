@@ -380,20 +380,20 @@
 <style>
 	.dock {
 		position: fixed;
-		z-index: 25;
+		z-index: var(--z-dock);
 		left: 0;
 		right: 0;
-		bottom: max(12px, env(safe-area-inset-bottom));
+		bottom: max(var(--s-3), env(safe-area-inset-bottom));
 		margin-inline: auto;
 		width: fit-content;
 		max-width: calc(100% - 16px);
-		padding: 4px;
+		padding: var(--s-1);
 		border-radius: var(--r-pill);
 		/* Prefixed line first: the build's CSS minifier keeps only the last of the pair. */
 		-webkit-backdrop-filter: blur(16px) saturate(1.2);
 		backdrop-filter: blur(16px) saturate(1.2);
 		background: color-mix(in srgb, var(--chrome) 90%, transparent);
-		box-shadow: 0 8px 22px -12px rgba(2, 16, 40, 0.5);
+		box-shadow: 0 8px 22px -12px rgba(2, 16, 40, 0.5); /* raw-ok: one-off drop shadow tuned to this surface, no matching --elev step */
 		/* Named on the blurred element itself, never a wrapper (DESIGN.md "Page transitions"). */
 		view-transition-name: dock;
 	}
@@ -425,39 +425,39 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 3.5rem;
 		min-height: 48px;
-		padding: 4px 6px;
+		padding: var(--s-1) var(--s-1h);
 		border: 0;
 		border-radius: var(--r-pill);
 		background: transparent;
 		color: var(--side-ink);
 		font: inherit;
 		font-size: var(--tab-label);
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 		text-decoration: none;
 		cursor: pointer;
 	}
 	.item[aria-current] {
-		color: #ffffff;
-		font-weight: 700;
+		color: var(--white);
+		font-weight: var(--w-bold);
 	}
 	.item:focus-visible {
-		outline: 3px solid #ffffff;
+		outline: 3px solid var(--white);
 		outline-offset: -3px;
 	}
 	/* The call to action: a white pill with navy text, at every width. It stands a little apart
 	   from the other items so it reads as a button, not as the item you are on. */
 	.item.fill,
 	.item.fill[aria-current] {
-		background: #ffffff;
+		background: var(--white);
 		color: var(--chrome);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 	}
 	/* Not under 400px: there the gap would take the item under 44px. */
-	@media (min-width: 400px) {
+	@media (min-width: 480px) {
 		.item.fill {
 			margin-inline: var(--s-2);
 		}
@@ -501,19 +501,19 @@
 		inset: 0;
 		z-index: -1;
 		border-radius: inherit;
-		background: rgba(255, 255, 255, 0.18);
+		background: color-mix(in srgb, var(--white) 18%, transparent);
 		view-transition-name: dock-indicator;
 	}
 
 	/* Phones: one steady width, five equal places. */
-	@media (max-width: 719px) {
+	@media (max-width: 719.98px) {
 		.dock {
 			width: calc(100% - 16px);
 			max-width: 26rem;
 		}
 		.item {
 			min-width: 0;
-			padding-inline: 2px;
+			padding-inline: var(--s-h);
 		}
 	}
 
@@ -547,23 +547,23 @@
 			border-radius: inherit;
 			pointer-events: none;
 			transform: translateY(101%);
-			transition: transform 320ms var(--ease-out);
+			transition: transform var(--dur-3) var(--ease-out);
 		}
 		.s1 {
 			background: var(--sky);
 		}
 		.s2 {
-			background: #ffffff;
+			background: var(--white);
 			transition-delay: 70ms;
 		}
 		.t2 {
 			display: block;
-			color: #032868;
+			color: var(--chrome);
 			transform: translateY(110%);
 		}
 		.t,
 		.t2 {
-			transition: transform 380ms var(--ease-out);
+			transition: transform var(--dur-3) var(--ease-out);
 		}
 		.item:hover .sw,
 		.item:focus-visible .sw {
@@ -596,7 +596,7 @@
 		padding: 0;
 		border: 0;
 		background: transparent;
-		color: #ffffff;
+		color: var(--white);
 		overflow: hidden;
 	}
 	/* The page behind dims and blurs a little; a click on it closes the menu. */
@@ -609,7 +609,7 @@
 		position: fixed;
 		left: 0;
 		right: 0;
-		bottom: max(12px, env(safe-area-inset-bottom));
+		bottom: max(var(--s-3), env(safe-area-inset-bottom));
 		margin-inline: auto;
 		/* Phones: the pill's own width, so the row sits exactly where the pill was. */
 		width: calc(100% - 16px);
@@ -617,11 +617,11 @@
 		display: flex;
 		flex-direction: column;
 		max-height: calc(100dvh - var(--topline-h) - 24px);
-		border-radius: 28px;
+		border-radius: var(--r-xl);
 		-webkit-backdrop-filter: blur(16px) saturate(1.2);
 		backdrop-filter: blur(16px) saturate(1.2);
 		background: color-mix(in srgb, var(--chrome) 94%, transparent);
-		box-shadow: 0 18px 44px -16px rgba(2, 16, 40, 0.6);
+		box-shadow: 0 18px 44px -16px rgba(2, 16, 40, 0.6); /* raw-ok: one-off drop shadow tuned to this surface, no matching --elev step */
 	}
 	@media (min-width: 720px) {
 		.panel {
@@ -631,7 +631,7 @@
 	}
 	.row {
 		flex: none;
-		padding: 4px;
+		padding: var(--s-1);
 	}
 	.row ul {
 		justify-content: center;
@@ -657,7 +657,7 @@
 		gap: var(--s-4);
 		min-height: var(--tap);
 		padding: var(--s-2) 0;
-		color: #ffffff;
+		color: var(--white);
 		text-decoration: none;
 	}
 	@media (min-width: 720px) {
@@ -692,14 +692,14 @@
 	}
 	.bt {
 		display: block;
-		font-weight: 500;
-		font-size: clamp(1.75rem, 6vw, 2.5rem);
-		line-height: 1.1;
-		letter-spacing: -0.03em;
+		font-weight: var(--w-medium);
+		font-size: var(--t-2xl);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 	}
 	.bd {
 		display: block;
-		margin-top: 2px;
+		margin-top: var(--s-h);
 		font-size: var(--t-sm);
 		color: var(--side-ink);
 	}
@@ -709,7 +709,7 @@
 	.big:focus-visible,
 	.signin:focus-visible,
 	.try:focus-visible {
-		outline: 3px solid #ffffff;
+		outline: 3px solid var(--white);
 		outline-offset: 2px;
 		border-radius: var(--r-sm);
 	}
@@ -737,16 +737,16 @@
 		padding: 0 var(--s-5);
 		border-radius: var(--r-pill);
 		font-size: var(--t-sm);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		text-decoration: none;
 	}
 	.signin {
-		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--side-ink-strong) 45%, transparent);
+		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--side-ink-strong) 45%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 		color: var(--side-ink-strong);
 	}
 	.try {
-		background: #ffffff;
-		color: #032868;
+		background: var(--white);
+		color: var(--chrome);
 	}
 	.choices {
 		display: flex;
@@ -771,7 +771,7 @@
 	}
 	@media (hover: hover) {
 		.item.closer:hover {
-			background: rgba(255, 255, 255, 0.14);
+			background: color-mix(in srgb, var(--white) 14%, transparent);
 		}
 	}
 	.panel .pill {
@@ -780,11 +780,11 @@
 	/* The links rise in 35ms apart, alongside the 320ms morph. */
 	@media (prefers-reduced-motion: no-preference) {
 		.menu[open] .rise {
-			animation: rise 200ms var(--ease-out) backwards;
+			animation: rise var(--dur-2) var(--ease-out) backwards;
 			animation-delay: calc(40ms + var(--i, 0) * 35ms);
 		}
 		.menu[open]::backdrop {
-			animation: scrim 240ms var(--ease-out);
+			animation: scrim var(--dur-2) var(--ease-out);
 		}
 	}
 	@keyframes rise {
@@ -808,7 +808,7 @@
 			display: block !important;
 		}
 		.item:hover {
-			background: rgba(255, 255, 255, 0.14);
+			background: color-mix(in srgb, var(--white) 14%, transparent);
 		}
 	}
 </style>

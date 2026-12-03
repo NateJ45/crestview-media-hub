@@ -124,8 +124,8 @@
 		margin: 0;
 		max-width: 26rem;
 		font-size: var(--pub-lede);
-		line-height: 1.45;
-		letter-spacing: -0.01em;
+		line-height: var(--lh-body);
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
 		color: var(--pub-quiet);
 	}
@@ -180,10 +180,10 @@
 	/* Big questions: a step under the section heading, well over the answer size. */
 	.q {
 		min-width: 0;
-		font-size: clamp(1.25rem, 2.2vw, 2rem);
-		font-weight: 500;
-		line-height: 1.15;
-		letter-spacing: -0.02em;
+		font-size: var(--t-2xl);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 		overflow-wrap: break-word;
 		transition: transform var(--dur-3) var(--ease-out);
@@ -204,9 +204,9 @@
 	.mark::after {
 		content: '';
 		position: absolute;
-		inset: 19px 12px auto;
+		inset: 19px var(--s-3) auto; /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 		height: 2px;
-		border-radius: 2px;
+		border-radius: var(--r-hair);
 		background: var(--pub-ink);
 	}
 	.mark::after {
@@ -221,8 +221,8 @@
 		padding: 0 var(--s-8) var(--s-6) 0;
 		max-width: 40rem;
 		font-size: var(--t-md);
-		line-height: 1.55;
-		letter-spacing: -0.01em;
+		line-height: var(--lh-read);
+		letter-spacing: var(--track-head);
 		text-wrap: pretty;
 		color: var(--pub-quiet);
 	}

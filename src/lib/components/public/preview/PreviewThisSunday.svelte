@@ -45,8 +45,8 @@
 	h3 {
 		margin: 0;
 		font-size: var(--ps-title);
-		font-weight: 800;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-heavy);
+		letter-spacing: var(--track-tight);
 	}
 	.tile {
 		overflow: hidden;
@@ -60,10 +60,10 @@
 		margin: 0;
 		padding: 2.2cqw 3.4cqw;
 		font-size: var(--ps-small);
-		font-weight: 800;
+		font-weight: var(--w-heavy);
 		/* The job colour on navy, always with its icon and its word. */
 		background: color-mix(in srgb, var(--n-cyan) 30%, var(--ps-bg));
-		box-shadow: inset 0 -0.7cqw 0 var(--n-cyan);
+		box-shadow: inset 0 -0.7cqw 0 var(--n-cyan); /* raw-ok: ring or stripe sized in the preview card's own width (cqw), no token */
 		color: var(--ps-ink);
 	}
 	.face {
@@ -80,8 +80,8 @@
 	}
 	.time {
 		font-size: calc(var(--ps-title) * 0.95);
-		font-weight: 800;
-		letter-spacing: -0.02em;
+		font-weight: var(--w-heavy);
+		letter-spacing: var(--track-tight);
 	}
 	.with {
 		font-size: var(--ps-text);
@@ -94,7 +94,7 @@
 	h4 {
 		margin: 0;
 		font-size: var(--ps-small);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ps-quiet);
 	}
 	ul {
@@ -128,6 +128,6 @@
 	.ticked .box {
 		border-color: var(--pub-accent);
 		background: var(--pub-accent);
-		color: #fff;
+		color: var(--white);
 	}
 </style>

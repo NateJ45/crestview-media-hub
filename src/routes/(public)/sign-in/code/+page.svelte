@@ -104,14 +104,14 @@
 		gap: var(--s-2);
 	}
 	.code-l {
-		font-size: clamp(1.375rem, 2.6vw, 1.875rem);
-		font-weight: 500;
-		line-height: 1.2;
-		letter-spacing: -0.015em;
+		font-size: var(--t-2xl);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-head);
+		letter-spacing: var(--track-tight);
 		color: var(--pub-on-stage);
 	}
 	.help {
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--pub-quiet-on-stage);
 	}
 	.shared {

@@ -108,20 +108,20 @@
 		box-shadow: var(--e-2);
 	}
 	li :global(.lamp) {
-		margin-top: 2px;
+		margin-top: var(--s-h);
 	}
 	.what {
 		display: grid;
-		gap: 2px;
+		gap: var(--s-h);
 		min-width: 0;
 	}
 	strong {
 		font-size: var(--t-md);
-		font-weight: 700;
+		font-weight: var(--w-bold);
 		color: var(--ink);
 	}
 	.time {
-		font-weight: 600;
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.line {

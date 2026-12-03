@@ -30,7 +30,7 @@
 		padding: var(--s-5);
 		border-radius: var(--r-lg);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 1px var(--ln);
+		box-shadow: var(--ring);
 	}
 	.words {
 		display: grid;
@@ -40,10 +40,10 @@
 	}
 	h2 {
 		font-size: var(--t-md);
-		line-height: 1.25;
+		line-height: var(--lh-head);
 	}
 	p {
-		line-height: 1.5;
+		line-height: var(--lh-body);
 		color: var(--ink2);
 	}
 	@media (min-width: 1024px) {

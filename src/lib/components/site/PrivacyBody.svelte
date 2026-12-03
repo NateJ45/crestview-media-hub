@@ -30,7 +30,7 @@
 	.privacy-body {
 		max-width: 40rem;
 		font-size: var(--t-base);
-		line-height: 1.6;
+		line-height: var(--lh-read);
 	}
 	.privacy-body > :global(*) {
 		margin: 0;
@@ -40,9 +40,9 @@
 	}
 	h2 {
 		font-size: var(--t-xl);
-		font-weight: 600;
-		line-height: 1.2;
-		letter-spacing: -0.01em;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
+		letter-spacing: var(--track-head);
 		text-wrap: balance;
 	}
 	.privacy-body > :global(* + h2) {
