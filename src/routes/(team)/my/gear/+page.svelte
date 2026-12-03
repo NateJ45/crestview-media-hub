@@ -14,7 +14,7 @@
 	<PageHeader
 		title="Gear"
 		status="{data.items.length} {data.items.length === 1 ? 'item' : 'items'}"
-		lede="What we use, what each thing is for and how it is doing. Scan a sticker to jump straight to one."
+		lede="Everything in the booths, by room and job. Scan a sticker to jump to one."
 	>
 		{#snippet actions()}
 			<Button data-tour="gear-wrong" href="/my/help" icon="alert">Something's wrong</Button>
