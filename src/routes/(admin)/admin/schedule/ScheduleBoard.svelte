@@ -8,7 +8,14 @@
 	import { SERVICE_SLOT_KEYS, NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import type { CellEdits } from '#lib/admin-cells.svelte.js';
-	import { Avatar, Badge, Button, JobCell, StatusMark } from '#lib/components/ui/index.js';
+	import {
+		Avatar,
+		Badge,
+		Button,
+		JobCell,
+		StatusChip,
+		StatusMark
+	} from '#lib/components/ui/index.js';
 	import { fmtDay } from '../format.js';
 	import { boardColumns } from './board-cols.js';
 
@@ -31,8 +38,11 @@
 		creative = [],
 		edits,
 		onopen,
+		warn = () => [],
 		today = ''
 	}: {
+		/** The words worth a second look for a name on a job (slot-warnings.ts); none by default. */
+		warn?: (id: string, k: SlotKey, person: string) => string[];
 		/** The next Sunday's row id: the board opens there, with earlier ones behind "Earlier". */
 		today?: string;
 		services: Svc[];
@@ -40,7 +50,7 @@
 		/** Photo and Video, when the Sheet has those columns (shown as a third group). */
 		creative?: SlotKey[];
 		edits: CellEdits;
-		onopen: (id: string) => void;
+		onopen: (id: string, slot?: SlotKey) => void;
 	} = $props();
 
 	let width = $state(0);
@@ -132,7 +142,7 @@
 								type="button"
 								class="card"
 								class:gap={v === '' && !isCreativeSlot(k)}
-								onclick={() => onopen(s.id)}
+								onclick={() => onopen(s.id, k)}
 							>
 								<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
 								{#if v === ''}
@@ -149,6 +159,9 @@
 									{:else if st?.status === 'cant'}
 										<StatusMark tone="bad">{st.who} can't make it</StatusMark>
 									{/if}
+									{#each warn(s.id, k, v) as word (word)}
+										<StatusChip label={word} state="state-check" />
+									{/each}
 								{/if}
 							</button>
 						{/each}

@@ -80,10 +80,6 @@
 	{/if}
 </section>
 
-{#if person.you}
-	<div><Button href="/my/details#profile" icon="edit">Edit my profile</Button></div>
-{/if}
-
 {#if moderate && person.has && person.hidden && !person.you}
 	<section class="mod">
 		<h3>Leaders</h3>

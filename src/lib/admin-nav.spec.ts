@@ -81,6 +81,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/social/clips': 'clips.approve',
 			'/admin/content/jobs': 'pages.edit',
 			'/admin/content/note': 'news.edit',
+			'/admin/content/minor-words': 'minors.manage',
 			'/admin/content/invites': 'pages.edit'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);

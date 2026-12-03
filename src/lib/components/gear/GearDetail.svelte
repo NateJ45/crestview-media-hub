@@ -7,10 +7,9 @@
 	import { slide } from 'svelte/transition';
 	import { Card, EmptyState, ListRow } from '#lib/components/ui/index.js';
 	import { faultWhen, FAULT_STATE_WORDS, type FaultState } from '#lib/faults.js';
-	import { GEAR_KIND_WORDS, jobWords, type GearItem } from '#lib/gear.js';
+	import { GEAR_KIND_WORDS, gearPath, jobWords, type GearItem } from '#lib/gear.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
-	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
 	import DocRows from '../library/DocRows.svelte';
 	import type { LibraryCard } from '#lib/library.js';
@@ -45,7 +44,6 @@
 		<div class="top">
 			<GearTile kind={item.kind} job={item.job} size={72} />
 			<div class="facts">
-				<GearState state={item.state} />
 				<p>{GEAR_KIND_WORDS[item.kind]} · {jobWords(item.job)} · {item.room || 'No room set'}</p>
 			</div>
 		</div>
@@ -58,6 +56,8 @@
 					: 'Check this one carefully before the service.'}
 			</p>
 		{/if}
+		<!-- The printed code beside the scannable one: typed when a scan fails. -->
+		<p class="code">Sticker code: <strong>{gearPath(item.id).slice(1)}</strong></p>
 	</Card>
 
 	<Card
@@ -165,8 +165,17 @@
 	}
 	.facts p,
 	.purpose,
-	.warn {
+	.warn,
+	.code {
 		margin: 0;
+	}
+	.code {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.code strong {
+		color: var(--ink);
+		font-weight: var(--w-semi);
 	}
 	.purpose {
 		font-size: var(--t-md);
