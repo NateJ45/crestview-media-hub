@@ -325,6 +325,8 @@ export const USAGE_OF = {
  * Who could open `capability` today and who could under `after` (a full list of roles: the
  * proposed row), over the Roster and everyone with a live grant or team row by email, and who
  * actually used it lately. `usage` is name -> count, or null when that capability leaves no trace.
+ * `now` is the row that applies today (the live map by default); a spec passes the row as it stood
+ * before a step 7 change, since the live map has already moved.
  */
 export function checkReport({
 	capability,
@@ -338,9 +340,10 @@ export function checkReport({
 	adminEmails,
 	today,
 	usage,
-	youthOn = true
+	youthOn = true,
+	now
 }) {
-	const before = CAPABILITIES[capability];
+	const before = now ?? CAPABILITIES[capability];
 	if (!before) throw new Error(`Unknown capability: ${capability}`);
 	const trainingBy = new Map(training.map((t) => [norm(t.name), t]));
 	const mineOf = (rows, p) =>

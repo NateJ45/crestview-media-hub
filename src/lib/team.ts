@@ -153,6 +153,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'megaphone',
 		section: 'team',
 		bar: false,
+		cap: 'social.read',
 		also: ['/my/social/formats', '/my/social/playbook', '/my/social/look-back'],
 		teams: ['creative']
 	},

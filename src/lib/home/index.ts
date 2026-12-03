@@ -32,7 +32,23 @@ export function modulesFor(input: HomeInput): HomeModule[] {
 			return [{ id, view: { ...view, fold: 'ticket' as const } }];
 		return [{ id, view }];
 	});
-	return withoutRepeats(resumeUp(built));
+	return withoutRepeats(noteRises(resumeUp(built)));
+}
+
+/**
+ * A note nobody has read yet rises to sit under the greeting and the next Sunday, where a notice
+ * banner belongs (Monzo, Notion); once read it folds to one line and sits in its own place in the
+ * persona's order. The rest keep their order.
+ */
+function noteRises(modules: HomeModule[]): HomeModule[] {
+	const i = modules.findIndex((m) => m.view.kind === 'note' && m.view.open);
+	if (i < 0) return modules;
+	const rest = modules.filter((_, k) => k !== i);
+	const after = Math.max(
+		rest.findIndex((m) => m.id === 'next'),
+		rest.findIndex((m) => m.id === 'greeting')
+	);
+	return [...rest.slice(0, after + 1), modules[i], ...rest.slice(after + 1)];
 }
 
 /**

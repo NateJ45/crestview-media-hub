@@ -109,6 +109,8 @@ export function checkReport(input: {
 	today: string;
 	usage: Map<string, number> | null;
 	youthOn?: boolean;
+	/** The row that applies today; defaults to the live map (a spec passes a row from before a step 7 change). */
+	now?: readonly string[];
 }): CheckReport;
 export function parseCoordinators(text: string | null | undefined): string[];
 export function derivedSince(today: string): string;

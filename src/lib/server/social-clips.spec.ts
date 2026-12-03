@@ -364,7 +364,7 @@ describe('who may do what with clips', () => {
 	});
 
 	it('lets a volunteer set the sermon, mark a clip, make a post and remove their own mark only', async () => {
-		const vol = locals(['volunteer'], 'Jordan Placeholder');
+		const vol = locals(['volunteer', 'creative:member'], 'Jordan Placeholder');
 		expect(
 			await boardPage.actions.setSermon(
 				ev({ locals: vol, url, request: form({ link: LINK, week: WEEK }) })
@@ -412,14 +412,14 @@ describe('who may do what with clips', () => {
 		expect(
 			await status(() =>
 				boardPage.actions.giveOk(
-					ev({ locals: locals(['volunteer']), url, request: form({ id: c.id }) })
+					ev({ locals: locals(['volunteer', 'creative:member']), url, request: form({ id: c.id }) })
 				)
 			)
 		).toBe(403);
 		expect(
 			await status(() =>
 				boardPage.actions.takeBackOk(
-					ev({ locals: locals(['volunteer']), url, request: form({ id: c.id }) })
+					ev({ locals: locals(['volunteer', 'creative:member']), url, request: form({ id: c.id }) })
 				)
 			)
 		).toBe(403);
@@ -441,7 +441,7 @@ describe('who may do what with clips', () => {
 		await setSermon(db, WEEK, { link: LINK }, 'Pat Placeholder');
 		const data = await loadBoard(
 			ev({
-				locals: locals(['volunteer'], 'Jordan Placeholder'),
+				locals: locals(['volunteer', 'creative:member'], 'Jordan Placeholder'),
 				url: new URL(`https://hub.example/my/social?week=${WEEK}`),
 				depends() {}
 			})
@@ -457,10 +457,14 @@ describe('who may do what with clips', () => {
 		const c = await mark();
 		await clipToPost(db, c.id, 'Sam');
 		const week = new URL(`https://hub.example/my/social?week=${WEEK}`);
-		const before = await loadBoard(ev({ locals: locals(['volunteer']), url: week, depends() {} }));
+		const before = await loadBoard(
+			ev({ locals: locals(['volunteer', 'creative:member']), url: week, depends() {} })
+		);
 		expect(before.posts[0].clipWaiting).toBe(true);
 		await giveOk(db, c.id, 'Pastor');
-		const after = await loadBoard(ev({ locals: locals(['volunteer']), url: week, depends() {} }));
+		const after = await loadBoard(
+			ev({ locals: locals(['volunteer', 'creative:member']), url: week, depends() {} })
+		);
 		expect(after.posts[0].clipWaiting).toBe(false);
 	});
 
@@ -477,7 +481,7 @@ describe('who may do what with clips', () => {
 			needs: '1',
 			brief: 'Brief'
 		};
-		for (const roles of [['volunteer'], ...NOT_ON_THE_DESK] as AnyRole[][]) {
+		for (const roles of [['volunteer', 'creative:member'], ...NOT_ON_THE_DESK] as AnyRole[][]) {
 			expect(
 				await status(() =>
 					postPage.actions.shoot(
@@ -508,7 +512,7 @@ describe('who may do what with clips', () => {
 		if (!made.ok) throw new Error(made.problem);
 		const card = await loadPost(
 			ev({
-				locals: locals(['volunteer'], 'Jordan Placeholder'),
+				locals: locals(['volunteer', 'creative:member'], 'Jordan Placeholder'),
 				url,
 				params: { id: made.postId },
 				depends() {}
@@ -536,8 +540,14 @@ describe('who may do what with clips', () => {
 		if (!made.ok) throw new Error(made.problem);
 		const args = (l: App.Locals) =>
 			ev({ locals: l, url, params: { id: made.postId }, request: form({}) });
-		expect(await status(() => postPage.actions.giveOk(args(locals(['volunteer']))))).toBe(403);
-		expect(await status(() => postPage.actions.takeBackOk(args(locals(['volunteer']))))).toBe(403);
+		expect(
+			await status(() => postPage.actions.giveOk(args(locals(['volunteer', 'creative:member']))))
+		).toBe(403);
+		expect(
+			await status(() =>
+				postPage.actions.takeBackOk(args(locals(['volunteer', 'creative:member'])))
+			)
+		).toBe(403);
 		expect(await postPage.actions.giveOk(args(locals(['volunteer', 'creativeLead'])))).toEqual({
 			okGiven: true
 		});
@@ -558,7 +568,11 @@ describe('the approve screen (/admin/content/social/clips)', () => {
 			const data = await loadClips(ev({ locals: locals(roles), url, depends() {} }));
 			expect(data.waiting, roles.join()).toHaveLength(1);
 		}
-		for (const roles of [['volunteer'], ['guest', 'worship'], ['guest', 'editor']] as AnyRole[][]) {
+		for (const roles of [
+			['volunteer', 'creative:member'],
+			['guest', 'worship'],
+			['guest', 'editor']
+		] as AnyRole[][]) {
 			expect(
 				await status(() => loadClips(ev({ locals: locals(roles), url, depends() {} }))),
 				roles.join()

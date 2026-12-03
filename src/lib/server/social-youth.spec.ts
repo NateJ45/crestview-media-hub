@@ -107,7 +107,7 @@ const locals = (roles: AnyRole[], rota = 'Sam Placeholder'): App.Locals => ({
 const creator = locals(['guest', 'youth:member'], 'Jordan');
 const approver = locals(['guest', 'youth:lead'], 'Pat');
 const lead = locals(['volunteer', 'creativeLead'], 'Lee');
-const volunteer = locals(['volunteer'], 'Sam');
+const volunteer = locals(['volunteer', 'creative:member'], 'Sam');
 const coordinator = locals(['coordinator', 'coordinator'], 'Alex');
 const admin = locals(['admin'], 'Admin');
 

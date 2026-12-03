@@ -25,9 +25,9 @@ describe('previewFor: the personas', () => {
 		expect(team.title).toBe('My Sundays');
 		expect(team.sections.map((s) => s.label)).toEqual(['Schedule', 'Academy', 'Team']);
 		expect(labels(team.bar)).toEqual(['My Sundays', 'This Sunday', 'Academy']);
-		// Shoots is the Creative team's (shoots.read, step 7): not in an AV-only volunteer's frame.
+		// Social and Shoots are the Creative team's (social.read, shoots.read, step 7): not in an AV-only volunteer's frame.
 		expect(labels(team.more)).not.toContain('Shoots');
-		expect(labels(team.more)).toContain('Social');
+		expect(labels(team.more)).not.toContain('Social');
 		expect(p.who).toEqual(['Media Team']);
 		const words = p.can.flatMap((g) => g.items.map((i) => i.key));
 		expect(words).toContain('team.enter');
@@ -100,7 +100,9 @@ describe('previewFor: the personas', () => {
 
 	it('shows Social only to the roles that can open it, and leaves the youth item out when off', () => {
 		const vol = previewFor(['volunteer'], off);
-		expect(labels(view(vol, 'team').more)).toContain('Social');
+		expect(labels(view(vol, 'team').more)).not.toContain('Social');
+		const member = previewFor(['volunteer', 'creative:member'], off);
+		expect(labels(view(member, 'team').more)).toContain('Social');
 		expect(previewFor(rolesOf('guest', ['youthCreator'], ['youth:member']), off).views).toEqual([]);
 	});
 });
@@ -186,12 +188,12 @@ describe('previewFor: Team focus and the home', () => {
 		expect(g.other).toEqual([]);
 	});
 
-	it('the Other teams group holds what is not theirs, and the live flag follows the hub setting', () => {
+	it('an AV-only volunteer has nothing in Other teams after step 7, and the live flag follows the hub setting', () => {
 		const av = previewFor(['volunteer', 'av:member'], { youthOn: true, teamFocusOn: true });
 		expect(av.live).toBe(true);
 		const team = av.focus.find((v) => v.id === 'team')!;
 		expect(team.focused).toBe(true);
-		expect(team.other.length).toBeGreaterThan(0);
+		expect(team.other).toEqual([]);
 		expect(av.views.find((v) => v.id === 'team')!.other).toEqual([]);
 	});
 

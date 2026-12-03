@@ -53,7 +53,7 @@ function accessWith(base: 'guest' | 'volunteer' | 'coordinator' | 'admin', grant
 // Step 7 (docs/TEAMS-PLAN.md) narrowed these rows on purpose: a plain volunteer no longer holds
 // them (Creative members, the Creative lead, coordinators and admins do). The frozen copy stays
 // as it was; for these capabilities the "before" simply drops the bare volunteer base.
-const NARROWED_BY_STEP7: readonly string[] = ['shoots.read'];
+const NARROWED_BY_STEP7: readonly string[] = ['social.read', 'shoots.read'];
 const frozenCan = (roles: readonly string[], cap: string) =>
 	(NARROWED_BY_STEP7.includes(cap) ? roles.filter((r) => r !== 'volunteer') : roles).some((r) =>
 		FROZEN_CAPABILITIES[cap].includes(r)
@@ -116,6 +116,7 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'courses.creative',
 					'notices.read',
 					'tours.use',
+					'social.read',
 					'shoots.read'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(

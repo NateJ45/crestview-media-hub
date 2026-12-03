@@ -75,6 +75,7 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 		'greeting',
 		'next',
 		'new-since',
+		'note',
 		'team-week',
 		'together',
 		'resume',

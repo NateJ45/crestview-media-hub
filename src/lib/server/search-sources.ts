@@ -398,6 +398,7 @@ const screensSource: SearchSource = {
 			// are written out below with their own words.
 			for (const t of teamWorkspace) {
 				if (['/my/learn', '/my/shoots', '/my/gear', '/my/help'].includes(t.href)) continue;
+				if (t.cap && !can(viewer.roles, t.cap)) continue;
 				out.push({
 					kind: 'screen',
 					key: `screen:${t.href}`,
