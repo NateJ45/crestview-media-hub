@@ -149,7 +149,7 @@
 		if (key === loadedFrom) return;
 		loadedFrom = key;
 		style = face?.kind === 'emblem' ? face.emblem : 'initial';
-		tone = face && face.kind !== 'photo' ? face.tone : '';
+		tone = face && 'tone' in face ? face.tone : '';
 	});
 	const preview = $derived<Face>(
 		style === 'initial' ? { kind: 'initial', tone } : { kind: 'emblem', emblem: style, tone }
