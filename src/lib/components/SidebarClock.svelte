@@ -80,6 +80,7 @@
 		line-height: 18px; /* raw-ok: line box equals the 18px zone pill height */
 	}
 	.face {
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 		line-height: var(--lh-tight);
 		white-space: nowrap;

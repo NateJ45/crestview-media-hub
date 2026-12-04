@@ -112,6 +112,7 @@
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
 		text-align: center;
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	@media (hover: hover) {

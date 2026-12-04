@@ -292,6 +292,7 @@
 		line-height: var(--lh-tight);
 	}
 	.big {
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}

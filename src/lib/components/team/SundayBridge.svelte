@@ -268,7 +268,7 @@
 	);
 </script>
 
-<div class="page-wrap page-col ts">
+<div class="page-wrap page-col ts num-mono">
 	<PageAside label="Your part of this Sunday">
 		<div class="frame" class:live={!!run} use:fitFrame={!!run}>
 			<div class="fscroll">

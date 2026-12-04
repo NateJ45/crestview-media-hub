@@ -134,7 +134,7 @@
 </script>
 
 <div
-	class="dock"
+	class="dock num-mono"
 	data-strip
 	bind:this={dockEl}
 	class:caller={run.youAreCaller}

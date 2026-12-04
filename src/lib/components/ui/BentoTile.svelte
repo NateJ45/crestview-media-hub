@@ -185,6 +185,7 @@
 	.n {
 		font-size: calc(var(--t-2xl) * 1.45);
 		font-weight: var(--w-bold);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	.u {

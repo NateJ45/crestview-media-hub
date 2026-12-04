@@ -313,6 +313,7 @@
 	.n {
 		color: var(--ink3);
 		font-weight: var(--w-semi);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	.sl {

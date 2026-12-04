@@ -576,6 +576,7 @@
 		color: var(--ink);
 	}
 	td.num {
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	/* A blank cell in the table: a faint dash, not read aloud. */

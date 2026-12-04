@@ -40,7 +40,7 @@
 
 <dialog
 	bind:this={dialog}
-	class="big"
+	class="big num-mono"
 	aria-label="Big cue for {jobWord}"
 	onclose={() => (open = false)}
 	style:--jc="var(--{jobs[0] ?? 'sound'})"

@@ -29,15 +29,14 @@ export function safeNext(raw: string | null | undefined): string {
 	return raw;
 }
 
-const LIGHT_BAR = '#032868';
-const DARK_BAR = '#0d1d3d';
+import { BAR, type Look } from './look';
 
 /**
  * Puts the choice into the server-rendered page: `%theme.attr%` in src/app.html becomes
  * ` data-theme="dark"` (or nothing), and a forced theme swaps the two media-conditioned
- * theme-color metas for the one that matches.
+ * theme-color metas for the one that matches, in the look's colours (src/lib/look.ts).
  */
-export function applyThemeToHtml(html: string, theme: Theme | null): string {
+export function applyThemeToHtml(html: string, theme: Theme | null, look: Look = 'public'): string {
 	let out = html.replace('%theme.attr%', theme ? ` data-theme="${theme}"` : '');
 	if (theme) {
 		out = out.replace(
@@ -46,7 +45,7 @@ export function applyThemeToHtml(html: string, theme: Theme | null): string {
 		);
 		out = out.replace(
 			'<link rel="manifest"',
-			`<meta name="theme-color" content="${theme === 'dark' ? DARK_BAR : LIGHT_BAR}" />\n\t\t<link rel="manifest"`
+			`<meta name="theme-color" content="${BAR[look][theme]}" />\n\t\t<link rel="manifest"`
 		);
 	}
 	return out;

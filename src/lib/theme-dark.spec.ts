@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { darkBlocks, syncDark } from '../../scripts/theme-dark.mjs';
+import { APP, darkBlocks, syncDark } from '../../scripts/theme-dark.mjs';
 import { setTheme } from './theme';
 
 const css = readFileSync(join(process.cwd(), 'src/app.css'), 'utf8');
@@ -12,6 +12,12 @@ describe('dark tokens in app.css', () => {
 		expect(attr.length).toBeGreaterThan(40);
 		expect(attr.some((l) => l.startsWith('--bg:'))).toBe(true);
 		expect(system).toEqual(attr);
+	});
+	it('the hub look keeps its own identical pair, after the base pair', () => {
+		const { attr, system } = darkBlocks(css, APP);
+		expect(attr.some((l) => l.startsWith('--acc:'))).toBe(true);
+		expect(system).toEqual(attr);
+		expect(css.indexOf(APP.start)).toBeGreaterThan(css.indexOf('/* theme:dark-end */'));
 	});
 	it('has the media rule excluding an explicit light choice, and the attribute rule', () => {
 		expect(css).toMatch(
@@ -42,6 +48,7 @@ describe.skipIf(!built)('built client CSS', () => {
 			/@media \(prefers-color-scheme:\s*dark\)\{:root:not\(\[data-theme=["']?light["']?\]\)\{/
 		);
 		expect(c.match(/--bg:#0c0e12/g)?.length).toBe(2);
+		expect(c.match(/--bg:#121211/g)?.length).toBe(2);
 	});
 });
 

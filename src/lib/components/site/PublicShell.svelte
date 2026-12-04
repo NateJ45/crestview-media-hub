@@ -55,7 +55,7 @@
 <svelte:window onclickcapture={onclick} />
 
 <a href="#main" class="skip">Skip to the page</a>
-<div class="shell">
+<div class="shell" data-frame="public">
 	<TopLine {onDark} {back} />
 	<main id="main" tabindex="-1" class:home={onDark}>
 		{@render children()}

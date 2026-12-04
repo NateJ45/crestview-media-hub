@@ -96,6 +96,7 @@
 	.xp {
 		font-size: var(--t-xl);
 		line-height: var(--lh-none);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	.to {

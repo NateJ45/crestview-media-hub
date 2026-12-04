@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync('src/app.css', 'utf8').replace(/\r\n/g, '\n');
-const block = /:root\[data-booth='dim'\] \{\n([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+// The live pages wear the hub look, so booth dim is scoped to it and sits after its dark rules.
+const block =
+	/:root\[data-look='app'\]\[data-booth='dim'\] \{\n([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
 const token = (name: string) => {
 	const m = new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`).exec(block);
 	if (!m) throw new Error(`no --${name} in booth dim`);
@@ -36,6 +38,12 @@ describe('booth dim tokens', () => {
 	it('keeps the label bars readable', () => {
 		for (const bar of ['k-song', 'k-read', 'k-word', 'k-talk'])
 			expect(contrast(token('kink'), token(bar)), bar).toBeGreaterThanOrEqual(4.5);
+	});
+
+	it('comes after the hub look, so its dark rules never outrank it', () => {
+		expect(css.indexOf(":root[data-look='app'][data-booth='dim']")).toBeGreaterThan(
+			css.indexOf('/* theme:app-dark-end */')
+		);
 	});
 
 	it('is never a red theme', () => {

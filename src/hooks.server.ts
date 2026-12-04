@@ -27,6 +27,7 @@ import { clearShortCache } from '#lib/server/short-cache.js';
 import { HINT_COOKIE } from '#lib/team-hint.js';
 import { TEXT_COOKIE, applyTextSizeToHtml, parseTextSize } from '#lib/text-size.js';
 import { THEME_COOKIE, applyThemeToHtml, parseTheme } from '#lib/theme.js';
+import { applyLookToHtml, lookFor } from '#lib/look.js';
 import { analyticsOn, analyticsTag, applyAnalyticsToHtml } from '#lib/server/web-analytics.js';
 
 type Event = Parameters<Handle>[0]['event'];
@@ -162,9 +163,14 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	if (writes) clearShortCache();
 	// Web Analytics: switch on, public pages only, by host and path (README "Web analytics").
 	const beacon = analyticsTag(event.url, analyticsOn(env));
+	// The hub look on the signed-in app, the warmer look on public pages (src/lib/look.ts).
+	const look = lookFor(event.route.id);
 	const res = await resolve(event, {
 		transformPageChunk: ({ html }) =>
-			applyAnalyticsToHtml(applyTextSizeToHtml(applyThemeToHtml(html, theme), text), beacon)
+			applyAnalyticsToHtml(
+				applyTextSizeToHtml(applyThemeToHtml(applyLookToHtml(html, look), theme, look), text),
+				beacon
+			)
 	});
 	if (writes) clearShortCache();
 	if (isGo) goHeaders(res.headers);

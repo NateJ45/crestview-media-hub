@@ -556,7 +556,7 @@
 	}
 	.ws-btn:focus-visible,
 	.ws-opt:focus-visible {
-		outline: 3px solid var(--white);
+		outline: 3px solid var(--side-focus);
 		outline-offset: -3px;
 	}
 	/* The destination's icon on a tile of its own hue, bright enough for the navy. */
@@ -580,8 +580,8 @@
 		min-width: 24px;
 		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
-		background: var(--white);
-		color: var(--chrome);
+		background: var(--side-count);
+		color: var(--side-count-ink);
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
 		line-height: 22px; /* raw-ok: line box equals the 22px count badge height */
@@ -592,7 +592,7 @@
 		top: 0;
 		height: 100dvh;
 		background: var(--chrome);
-		color: var(--white);
+		color: var(--side-ink-strong);
 		display: flex;
 		flex-direction: column;
 		padding: var(--s-5) var(--s-3) var(--s-4);
@@ -604,7 +604,7 @@
 		flex-direction: column;
 		gap: var(--s-1h);
 		padding: var(--s-1) var(--s-3);
-		color: var(--white);
+		color: var(--side-ink-strong);
 		text-decoration: none;
 	}
 	.brand img {
@@ -778,7 +778,7 @@
 		background: var(--side-mark);
 	}
 	a:focus-visible {
-		outline: 3px solid var(--white);
+		outline: 3px solid var(--side-focus);
 		outline-offset: 3px;
 	}
 	.link:focus-visible {
@@ -829,6 +829,7 @@
 		flex: none;
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 		color: var(--side-ink);
 	}

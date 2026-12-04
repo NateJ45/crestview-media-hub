@@ -116,6 +116,7 @@
 		font-weight: var(--w-bold);
 		font-size: calc(var(--size) * 0.28);
 		color: var(--ink);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	.of {
