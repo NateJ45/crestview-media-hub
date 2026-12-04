@@ -335,16 +335,14 @@
 	.thanks {
 		color: var(--ink2);
 	}
-	/* The pass: a solid panel on the washed card, arrive by and the job side by side from 720px,
-	   split by a dashed line like a ticket stub. */
+	/* The pass: rows on the card itself between two hairlines (one surface, 2026-12-03 layout
+	   pass), arrive by and the job side by side from 600px of card. */
 	.facts {
 		display: grid;
 		gap: var(--s-4);
 		margin: 0;
-		padding: var(--s-4);
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		box-shadow: var(--ring);
+		padding-block: var(--s-4);
+		border-block: var(--ring-w-1) solid var(--ln);
 	}
 	.fact dt {
 		color: var(--ink3);
@@ -362,17 +360,14 @@
 		display: grid;
 		gap: var(--s-2);
 	}
-	/* The job is a link: what the job involves, a tap away. It reads as a control: its own
-	   border, the job colour, and a chevron in a round button. */
+	/* The job is a link: what the job involves, a tap away. A plain row: the job's colour lives in
+	   its chip, the chevron says it opens. */
 	.job {
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		min-height: 56px;
-		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+		min-height: 48px;
 		border-radius: var(--r-sm);
-		background: var(--jb);
-		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--jc) 30%, transparent);
 		color: inherit;
 		text-decoration: none;
 		transition:
@@ -419,8 +414,8 @@
 		transition: transform var(--dur-1) var(--press);
 	}
 	@media (hover: hover) {
-		.job:hover {
-			box-shadow: inset 0 0 0 var(--ring-w-2) color-mix(in srgb, var(--jc) 60%, transparent);
+		.job:hover .more-words {
+			text-decoration: underline;
 		}
 		.job:hover .more :global(svg) {
 			transform: translateX(2px);
@@ -507,7 +502,7 @@
 		.arrive {
 			align-self: stretch;
 			padding-inline-end: var(--s-5);
-			border-inline-end: 2px dashed var(--ln2);
+			border-inline-end: var(--ring-w-1) solid var(--ln);
 		}
 		/* No arrival time: the job strip is the whole row. */
 		.facts.solo {
@@ -525,7 +520,7 @@
 			font-size: var(--t-xl);
 		}
 		.facts {
-			padding: var(--s-3);
+			padding-block: var(--s-3);
 			gap: var(--s-3);
 		}
 		.job-dt,
@@ -547,13 +542,10 @@
 			flex-wrap: wrap;
 			gap: 0 var(--s-3);
 			padding-block-end: var(--s-3);
-			border-block-end: 2px dashed var(--ln2);
+			border-block-end: var(--ring-w-1) solid var(--ln);
 		}
 		.big {
 			font-size: var(--t-xl);
-		}
-		.job {
-			padding-inline-start: var(--s-3);
 		}
 	}
 </style>

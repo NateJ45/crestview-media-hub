@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The foot of the next-Sunday ticket: the ways into the day (checklist, team, order, swap) as
-	// tiles, each with its own edge, icon chip and words, so they read as things to press and not
-	// as a line of loose text. Always there, also in the evening after today's services end, when
+	// quiet links on the card itself (no tile of their own since the 2026-12-03 layout pass: the
+	// ticket is the one surface), each an accent icon and words, 48px tall. Always there, also in the evening after today's services end, when
 	// they point at the next Sunday.
 	import type { ComponentProps } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -54,11 +54,11 @@
 </nav>
 
 <style>
-	/* Two by two on a phone, one row of four from 720px (they wrap rather than squeeze). */
+	/* Two by two on a phone, one row of four from 600px of card (they wrap rather than squeeze). */
 	ul {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--s-2);
+		gap: 0 var(--s-3);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -72,24 +72,20 @@
 		align-content: flex-start;
 		gap: var(--s-3);
 		block-size: 100%;
-		min-height: 56px;
-		padding: var(--s-2) var(--s-3);
+		min-height: 48px;
+		padding-block: var(--s-1);
 		border-radius: var(--r-sm);
-		background: var(--sf);
-		box-shadow: var(--ring-firm);
 		color: var(--ink);
 		font-weight: var(--w-semi);
 		text-decoration: none;
-		transition:
-			box-shadow var(--dur-1) var(--press),
-			transform var(--dur-1) var(--press);
+		transition: transform var(--dur-1) var(--press);
 	}
 	.way:active {
 		transform: scale(0.98);
 	}
 	@media (hover: hover) {
-		.way:hover {
-			box-shadow: var(--ring-acc);
+		.way:hover .w {
+			text-decoration: underline;
 		}
 	}
 	.way:focus-visible {
@@ -100,10 +96,8 @@
 		display: grid;
 		place-items: center;
 		flex: none;
-		inline-size: 36px;
-		block-size: 36px;
-		border-radius: var(--r-pill);
-		background: var(--accbg);
+		inline-size: 24px;
+		block-size: 24px;
 		color: var(--acc);
 	}
 	.words {
@@ -124,14 +118,14 @@
 	/* `ticket` is the NextShift card's own width. */
 	@container ticket (min-width: 600px) {
 		ul {
-			grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
 		}
 		/* Four across: the icon over the words, so "Order of service" keeps one line. */
 		.way {
 			flex-direction: column;
 			align-items: flex-start;
-			gap: var(--s-2);
-			padding: var(--s-3);
+			gap: var(--s-1);
+			padding-block: var(--s-2);
 		}
 		.words {
 			flex: none;

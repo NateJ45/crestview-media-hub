@@ -57,7 +57,7 @@
 									value: data.resume.done,
 									max: data.resume.total,
 									label: 'Lessons done',
-									count: `${data.resume.done} of ${data.resume.total} lessons done`
+									count: `${data.resume.done} of ${data.resume.total}`
 								}
 							: null,
 						href: data.resume.href,

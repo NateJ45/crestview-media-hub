@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnyRole } from '#lib/capabilities.js';
 import type { Membership, TeamId, TeamLevel } from '#lib/teams.js';
+import { greetingLine } from './greeting.js';
 import { helloFor, modulesFor, personaOf } from './index.js';
 import { ORDERS } from './persona.js';
 import { REGISTRY } from './registry.js';
@@ -238,19 +239,27 @@ describe('what each module says', () => {
 	});
 
 	it('names the job, the day and the time when there is one this week', () => {
+		const line = greetingLine(run(person([team('av', true)]), data({ next: SUNDAY })), 'av');
+		expect(line).toBe("You're on Sound on Sun, Dec 6, 9:30\u00a0am.");
+	});
+
+	it('the hello stands alone when the ticket under it says the same Sunday', () => {
 		const g = view(run(person([team('av', true)]), data({ next: SUNDAY })), 'greeting');
-		expect(g?.kind === 'greeting' && g.line).toBe("You're on Sound on Sun, Dec 6, 9:30\u00a0am.");
+		expect(g?.kind === 'greeting' && g.line).toBe('');
+		const n = view(run(person([team('av', true)]), data({ next: SUNDAY })), 'next');
+		expect(n?.kind === 'next' && !n.empty && !n.fold).toBe(true);
 	});
 
 	it('says "Next:" with the full date when the job is more than a week off', () => {
 		const far = { ...SUNDAY!, date: '2026-12-24', roles: ['Stream'] };
-		const g = view(run(person([team('av', true)]), data({ next: far })), 'greeting');
-		expect(g?.kind === 'greeting' && g.line).toBe(
+		const p = person([team('av', true)]);
+		expect(greetingLine(run(p, data({ next: far })), 'av')).toBe(
 			'Next: Stream, Thursday, December 24, 9:30\u00a0am.'
 		);
 		const watch = { ...far, roles: ['Sound'], shadow: true, time: null };
-		const w = view(run(person([team('av', true)]), data({ next: watch })), 'greeting');
-		expect(w?.kind === 'greeting' && w.line).toBe('Next: watching Sound, Thursday, December 24.');
+		expect(greetingLine(run(p, data({ next: watch })), 'av')).toBe(
+			'Next: watching Sound, Thursday, December 24.'
+		);
 	});
 
 	it('never says nothing is on when a job is ahead, however far', () => {

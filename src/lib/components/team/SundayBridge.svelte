@@ -661,15 +661,14 @@
 			flex: 1 1 auto;
 		}
 	}
+	/* The run of service sits on the page itself, not a card of its own (2026-12-03 layout pass):
+	   the service boards under it are the screen's surfaces. */
 	.run {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2) var(--s-5);
-		padding: var(--s-2) var(--s-4);
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		box-shadow: var(--e-1);
+		padding: var(--s-1) 0;
 	}
 	.run-h {
 		display: inline-flex;
@@ -732,6 +731,16 @@
 	}
 	.blk + .blk {
 		border-top: 1px solid var(--ln);
+	}
+	/* Folded, a first block that only shows beside is hidden: the next one opens the surface and
+	   takes no hairline above it. Beside, the hairline is back. */
+	.blk.pa-beside-only:first-child + .blk {
+		border-top: 0;
+	}
+	@container pa (min-width: 62rem) {
+		:global(.pa:not(.compact)) .blk.pa-beside-only:first-child + .blk {
+			border-top: 1px solid var(--ln);
+		}
 	}
 	.blk h2 {
 		display: flex;

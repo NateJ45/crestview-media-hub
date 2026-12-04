@@ -2,6 +2,8 @@
 	// A section that is one tidy bar on a phone and the whole thing from 900px. The bar names
 	// it and says in a few words what is inside; a tap opens it in place. On a wide screen the
 	// bar is gone and the content shows as usual, so nothing is hidden where there is room.
+	// The bar is a quiet row on the page between two hairlines, not a card of its own (2026-12-03
+	// layout pass): a few folds in a column read as one list of what else there is.
 	// Hidden content is display:none, so the tours skip a step that points inside a closed fold.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
@@ -53,21 +55,26 @@
 		align-items: center;
 		gap: var(--s-3);
 		width: 100%;
-		min-height: 56px;
-		padding: var(--s-2) var(--s-4);
+		min-height: 52px;
+		padding: var(--s-2) var(--s-1);
 		border: 0;
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		box-shadow: var(--e-1);
+		border-block: var(--ring-w-1) solid var(--ln);
+		border-radius: 0;
+		background: transparent;
 		color: var(--ink);
 		font: inherit;
-		font-weight: var(--w-bold);
+		font-weight: var(--w-semi);
 		text-align: left;
 		cursor: pointer;
 		transition: background-color var(--dur-1) var(--press);
 	}
 	.bar:active {
 		background: var(--sf2);
+	}
+	@media (hover: hover) {
+		.bar:hover .t {
+			text-decoration: underline;
+		}
 	}
 	.bar:focus-visible {
 		outline: 3px solid var(--acc);

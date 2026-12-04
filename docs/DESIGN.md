@@ -581,6 +581,32 @@ applied in `ui/Card` and every component that reads `--e-1`; no page sets its ow
   lifted, plus the 2px translate) and sinks back on press (rest shadow, scale 0.985). Transform and
   shadow only, 120 to 200ms, no layout shift; `prefers-reduced-motion` removes the transitions.
 
+### Layout pass: one hero, two surfaces (2026-12-03)
+
+Five phone screens were redrawn phone first (`/my`, This Sunday, `/admin` Today, Academy home,
+the full rota), then desktop followed. The rules it set, each applied in a kit component so every
+screen that uses it follows:
+
+- **One hero per screen**, everything else quieter: the ticket on `/my`, the service boards on This
+  Sunday, "Needs you" on `/admin`, the lead tile in the Academy, the picked Sunday on the rota.
+- **Two levels of surface at most.** Inside a card, group with hairlines and spacing, never a
+  panel. The ticket's facts sit between two hairlines on the card (`NextShift`), its job is a plain
+  row with the colour in its chip, and its ways in are quiet links (`TicketLinks`), not tiles. A
+  tinted `Card` (`tone="sky"`, `tone="tint"`) takes `--card-head: transparent` in the hub look, so
+  its header is the card's own fill, never a white band over a tinted body.
+- **A one-line section is a row, not a card.** The admin `Fold` bar is a row on the page between
+  two hairlines (semi-bold, the figure and a chevron), so "Served", "Recent changes" and "How the
+  team is doing" read as one list of what else there is.
+- **Say a thing once.** The greeting has no line when the ticket under it says the same Sunday
+  (`oneLine` in `src/lib/home/index.ts`); a rota row shows the date in its tile only (the words
+  stay for screen readers); the Academy bar reads "Lessons done, 1 of 2".
+- **Things that support the hero sit on the page.** This Sunday's run of service has no card of its
+  own; the schedule strip keeps its heading full width and scrolls only its tiles on a phone.
+
+References (patterns only): Partiful and Runna for the ticket's facts as rows, Jobber for quiet
+secondary rows, Google Calendar and Deputy for the rota's agenda, Remote and Docusign for the
+admin "what else" list, Quizlet and Coursera for the Academy lead.
+
 ## Frame
 
 `AppShell` wraps the signed-in areas (with `who`): two workspaces, the team's pages and the

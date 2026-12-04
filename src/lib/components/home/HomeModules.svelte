@@ -166,7 +166,7 @@
 						? `, ${greeting.name}`
 						: ''}
 				</h1>
-				<p class="line">{greeting.line}</p>
+				{#if greeting.line}<p class="line">{greeting.line}</p>{/if}
 			</div>
 			{#if verse}<DailyVerse {verse} />{/if}
 		</header>
