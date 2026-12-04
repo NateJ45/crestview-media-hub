@@ -214,7 +214,7 @@
 	.tab.on {
 		background: var(--jbg);
 		color: var(--j);
-		box-shadow: inset 0 0 0 2px var(--j); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--j);
 	}
 	.sq {
 		width: 10px;
@@ -410,7 +410,7 @@
 		background: var(--acc);
 		color: var(--btnink);
 		font-weight: var(--w-bold);
-		box-shadow: 0 0 0 3px var(--warn); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-3) var(--warn);
 	}
 	.spots {
 		list-style: none;
@@ -453,7 +453,7 @@
 		font-weight: var(--w-bold);
 	}
 	.num.key {
-		box-shadow: 0 0 0 2px var(--warn); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--warn);
 	}
 	.txt {
 		padding-left: calc(var(--s-8) + var(--s-3));

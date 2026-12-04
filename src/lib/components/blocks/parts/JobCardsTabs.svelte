@@ -211,7 +211,7 @@
 		height: 12px;
 		border-radius: var(--r-pill);
 		background: var(--dot);
-		box-shadow: 0 0 0 2px var(--sf); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--sf);
 		flex: none;
 	}
 	@media (max-width: 479.98px) {

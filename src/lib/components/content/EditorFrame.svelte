@@ -188,8 +188,18 @@
 		}
 	}
 	@media (min-width: 1024px) {
+		/* The form keeps at least --measure-form-min beside the inspector; with less room the
+		   inspector wraps under it (M25), never a squeezed form column. */
 		.frame:not(.wide) {
-			grid-template-columns: minmax(0, 1fr) var(--side-w);
+			display: flex;
+			flex-wrap: wrap;
+		}
+		.frame:not(.wide) .main {
+			flex: 999 1 0;
+			min-width: min(var(--measure-form-min), 100%);
+		}
+		.frame:not(.wide) .side {
+			flex: 1 1 var(--side-w);
 		}
 		.frame:not(.wide) .side {
 			position: sticky;
@@ -200,7 +210,15 @@
 	}
 	@media (min-width: 1536px) /* raw-ok: third column needs this much width beside the preview; 1280 is too tight */ {
 		.frame.wide {
-			grid-template-columns: minmax(0, 1fr) var(--side-w);
+			display: flex;
+			flex-wrap: wrap;
+		}
+		.frame.wide .main {
+			flex: 999 1 0;
+			min-width: min(var(--measure-form-min), 100%);
+		}
+		.frame.wide .side {
+			flex: 1 1 var(--side-w);
 		}
 		.frame.wide .side {
 			position: sticky;

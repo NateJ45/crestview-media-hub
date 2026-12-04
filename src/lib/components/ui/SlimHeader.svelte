@@ -8,7 +8,7 @@
 	// grows or shrinks): they must never hop between the title row and the next. One h1 per page. docs/DESIGN.md "Cue grid and station tiles".
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import Icon from '../Icon.svelte';
+	import BackLink from './BackLink.svelte';
 	import IconTile from './IconTile.svelte';
 	import TourSlot from '../tours/TourSlot.svelte';
 	import { semKeyForPath } from '#lib/semantics.js';
@@ -35,9 +35,7 @@
 <header class="sh">
 	<div class="l" data-vt-detail>
 		{#if back}
-			<a class="back" href={back.href}>
-				<span class="flip"><Icon name="chevron" size={20} /></span>{back.label}
-			</a>
+			<BackLink href={back.href} label={back.label} />
 		{/if}
 		{#if tile}<IconTile sem={tile} size="md" />{/if}
 		<span class="t" data-tuck use:tuck={title}>
@@ -76,28 +74,6 @@
 	}
 	.r.stack {
 		flex: 1 1 100%;
-	}
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--tap);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		text-decoration: none;
-		color: var(--ink2);
-	}
-	.back:hover {
-		color: var(--acc);
-	}
-	.back:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
-		border-radius: var(--r-sm);
-	}
-	.flip {
-		display: inline-flex;
-		transform: scaleX(-1);
 	}
 	h1 {
 		font-family: var(--sans);

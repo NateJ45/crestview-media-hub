@@ -126,7 +126,7 @@
 	}
 	.card.on {
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--pub-ink); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--pub-ink);
 	}
 	.card.on .n {
 		color: var(--pub-accent);

@@ -316,7 +316,7 @@
 					</dd>
 					<dt>Next on</dt>
 					<dd>
-						{#if data.upcoming[0]}<a href={hrefFor('sundays')} data-sveltekit-noscroll>
+						{#if data.upcoming[0]}<a href={hrefFor('sundays')} data-sveltekit-reset="false">
 								{longDate(data.upcoming[0].date)}
 							</a>{:else}Nothing on the rota yet{/if}
 					</dd>

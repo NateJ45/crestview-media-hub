@@ -182,7 +182,7 @@
 	}
 	.sw.ahead {
 		background: repeating-linear-gradient(135deg, var(--ink3) 0 2px, transparent 2px 5px);
-		box-shadow: inset 0 0 0 1px var(--ink3); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--ink3);
 	}
 	.pace {
 		display: flex;

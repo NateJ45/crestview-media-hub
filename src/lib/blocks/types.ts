@@ -44,7 +44,7 @@ export type JobItem = {
 	why?: string;
 	/** story variant: what you learn, in a sentence or two. */
 	learn?: string;
-	/** story variant: a short clip, `media:<id>` (missing = the picture shows). */
+	/** A short clip that plays over the picture, `media:<id>` (missing = the picture shows). */
 	clip?: string;
 };
 

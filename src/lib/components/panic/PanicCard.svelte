@@ -6,6 +6,7 @@
 	import { can, type AnyRole } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
+	import StatusChip from '#lib/components/ui/StatusChip.svelte';
 	import TermText from '#lib/components/ui/TermText.svelte';
 	import { termMatcher, type GlossaryTerm } from '#lib/glossary.js';
 	import { markLinkTexts, placeMatcher, placesFor } from '#lib/hub-places.js';
@@ -50,7 +51,7 @@
 	<header>
 		<span class="tags">
 			<Badge tone={card.job || 'neutral'} dot>{jobWords(card.job)}</Badge>
-			{#if card.draft}<Badge tone="warn">Draft to check</Badge>{/if}
+			{#if card.draft}<StatusChip state="state-draft-to-check" />{/if}
 			<!-- Only on the card people read (not the editor's live preview, which has no ontry). -->
 			{#if ontry && can(page.data.myRoles, 'panic.edit')}
 				<EditThis href="/admin/panic/{card.slug}" />

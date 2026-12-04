@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CONTENT_STATE } from '#lib/semantics.js';
 	import MeetingCell from '#lib/components/admin/MeetingCell.svelte';
 	// Meetings on the list template: Coming up, Past or Archived, one row each (day and times,
 	// place, who it is for, answers) opening its editor. A row leads with a large day number and
@@ -20,10 +21,10 @@
 	});
 
 	const stateWords = {
-		live: { label: 'Live', tone: 'ok' },
-		changes: { label: 'Unpublished changes', tone: 'warn' },
-		draft: { label: 'Draft, not live yet', tone: 'neutral' },
-		archived: { label: 'Archived', tone: 'neutral' }
+		live: { label: 'Live' },
+		changes: { label: 'Unpublished changes' },
+		draft: { label: 'Draft, not live yet' },
+		archived: { label: 'Archived' }
 	} as const;
 
 	type Row = (typeof data.upcoming)[number];
@@ -57,7 +58,7 @@
 			label: 'State',
 			type: 'chip',
 			value: (m) => stateWords[m.state].label,
-			tone: (m) => stateWords[m.state].tone
+			state: (m) => CONTENT_STATE[m.state]
 		},
 		{ key: 'audience', label: 'Who it is for' },
 		{

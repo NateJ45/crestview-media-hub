@@ -28,7 +28,7 @@
 		border-radius: var(--r-sm);
 		background: var(--huebg);
 		color: var(--hue);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 22%, transparent); /* raw-ok: ring in a mixed colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--hue) 22%, transparent);
 	}
 	.sm {
 		width: 1.625rem;

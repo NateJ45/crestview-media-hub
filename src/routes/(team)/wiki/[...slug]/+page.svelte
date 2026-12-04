@@ -1,12 +1,13 @@
 <script lang="ts">
 	// One guide (2026-11-22 polish; phone first since wave 2.8): the answer on the first screen.
 	// Under 1280px the layout's guide bar carries back, progress, Contents and Search, so here
-	// it is title, summary, body. The breadcrumb row with its tools shows from 1280px, the
+	// it is title, summary, body. The back link row with its tools shows from 1280px, the
 	// section's cover band and the edited line in the header from 1024px. The end of a guide, in
 	// order: "Did this guide help?", "Suggest a fix", the edited line (phones), source
 	// documents, the guides under it, previous and next, then "Back to search".
 	import GuideCover from '#lib/components/wiki/GuideCover.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import BackLink from '#lib/components/ui/BackLink.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import {
 		backToSearch,
@@ -23,7 +24,6 @@
 	import { editedLine } from '#lib/wiki/reader.js';
 	import { isJobSection, sectionOf } from '#lib/wiki/sections.js';
 	import { JOBS, areaLabel } from '#lib/wiki/types.js';
-	import { hasAcademy } from '#lib/team.js';
 	import SourceDocs from '#lib/components/library/SourceDocs.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
 	import { page as route } from '$app/state';
@@ -32,6 +32,11 @@
 	let { data }: PageProps = $props();
 	const p = $derived(data.page);
 	const look = $derived(sectionOf(p));
+	// The one way back (M20): the nearest parent guide, else Guides. Never a slash trail.
+	const up = $derived.by(() => {
+		const c = data.crumbs.at(-1);
+		return c ? { href: `/wiki/${c.slug}`, label: c.title } : { href: '/wiki', label: 'Guides' };
+	});
 	const section = $derived(data.crumbs[0]?.title ?? areaLabel(p.area));
 	// Job pills only when they add something the section does not already say.
 	const jobs = $derived(JOBS.filter((j) => p.jobs.includes(j.id) && j.tone !== look.tone));
@@ -115,17 +120,7 @@
 <PageAside compact measure="50rem" label="About this guide">
 	<header class="gh">
 		<div class="bar">
-			<nav class="crumbs" aria-label="Where you are">
-				<ol>
-					{#if hasAcademy(data.myRoles)}
-						<li><a href="/my/learn">Academy</a></li>
-					{/if}
-					<li><a href="/wiki">Guides</a></li>
-					{#each data.crumbs as c (c.id)}
-						<li><a href="/wiki/{c.slug}">{c.title}</a></li>
-					{/each}
-				</ol>
-			</nav>
+			<BackLink href={up.href} label={up.label} />
 
 			<!-- With the aside beside the guide the same actions are there: no second copy here. -->
 			<div class="tools pa-folded-only">
@@ -302,7 +297,7 @@
 		flex-direction: column;
 		min-width: 0;
 	}
-	/* The breadcrumb row and its tools: from 1280px, where the guide bar (the layout's) has
+	/* The back link row and its tools: from 1280px, where the guide bar (the layout's) has
 	   gone. Under that the bar has the way back and the Contents sheet has the tools. */
 	.bar {
 		display: none;
@@ -316,38 +311,6 @@
 		.bar {
 			display: flex;
 		}
-	}
-	.crumbs {
-		min-width: 0;
-	}
-	.crumbs ol {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0 var(--s-1);
-		font-size: var(--t-sm);
-	}
-	.crumbs li {
-		display: flex;
-		align-items: center;
-		min-width: 0;
-	}
-	.crumbs li + li::before {
-		content: '/';
-		color: var(--ink3);
-		padding-right: var(--s-1);
-	}
-	.crumbs a {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap);
-		color: var(--acc);
-		font-weight: var(--w-semi);
-		text-decoration: underline;
-		text-underline-offset: 3px;
 	}
 	.tools {
 		flex-shrink: 0;

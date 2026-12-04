@@ -269,7 +269,7 @@
 		min-height: var(--tap);
 		padding: 0 var(--s-4);
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 40%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--pub-on-stage) 40%, transparent);
 		color: var(--pub-on-stage);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);

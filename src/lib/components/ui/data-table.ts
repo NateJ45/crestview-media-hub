@@ -30,8 +30,12 @@ export type Column<T> = {
 	value?: (row: T) => CellValue;
 	/** A person's second line (their jobs, a role). */
 	sub?: (row: T) => string | null | undefined;
-	/** A chip's tone. */
+	/** A chip's tone. A status tone (ok, warn, info, bad) draws a `StatusChip` with its glyph;
+	 *  a neutral or category tone (a job, a service, a kind) draws a plain `Badge`. */
 	tone?: (row: T) => ChipTone;
+	/** A chip that is a state: its `state-*` key in `semantics.ts`. Wins over `tone`, so the
+	 *  same state draws the same glyph, hue and word in every table (M24). */
+	state?: (row: T) => string | null | undefined;
 	/** A job cell's job colour. */
 	job?: (row: T) => JobKey | null | undefined;
 	/** Click the header to sort by this column. */

@@ -15,6 +15,11 @@ const libraryJobPhotos: Partial<Record<string, string>> = {
 	video: 'media:life-vbs-23'
 };
 
+/** A short library clip that plays over a job's photo (cards and carousel; missing = the photo). */
+const libraryJobClips: Partial<Record<string, string>> = {
+	video: 'media:life-clip-kids-dancing'
+};
+
 /** The job cards of the given teams (AV only by default), in the jobs list's order. */
 export const jobItems = (teams: TeamKey[] = ['av']): JobItem[] =>
 	jobDetails
@@ -27,7 +32,8 @@ export const jobItems = (teams: TeamKey[] = ['av']): JobItem[] =>
 			when: j.when,
 			need: j.need,
 			cta: j.cta,
-			photo: mediaRef(j.photo) ?? libraryJobPhotos[j.key] ?? null
+			photo: mediaRef(j.photo) ?? libraryJobPhotos[j.key] ?? null,
+			...(libraryJobClips[j.key] ? { clip: libraryJobClips[j.key] } : {})
 		}));
 
 /** All six jobs, AV then Creative, with the story variant's "why" and "learn" words. */
