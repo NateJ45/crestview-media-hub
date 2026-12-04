@@ -184,7 +184,8 @@ export function creativePage(): PageMeta {
 						text: 'The whole church: the sanctuary screens before services, the social pages, the website and sometimes print.'
 					})
 				],
-				...stepsExtras
+				...stepsExtras,
+				note: 'Something else on your mind? Find {creativeLeads} after any service, or [ask in the form](#join).'
 			},
 			{
 				id: 'join',

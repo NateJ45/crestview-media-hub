@@ -14,7 +14,8 @@
 	import Sheet from '#lib/components/ui/Sheet.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
-	import { coordinatorList } from '#lib/content/involved.js';
+	import { coordinatorList, creativeLeads } from '#lib/content/involved.js';
+
 	import { tryReceipt, type ReceiptRow, type TryJob } from './helpers.js';
 	import Receipt from './Receipt.svelte';
 
@@ -23,6 +24,17 @@
 		job = 'any',
 		sunday = null
 	}: { open?: boolean; job?: TryJob; sunday?: string | null } = $props();
+
+	// From the Creative page (or for a photo or video try) the thanks names the Creative team's
+	// leads (Hub settings); anywhere else, the coordinators (Setup C10).
+	const creative = $derived(
+		page.url.pathname === '/creative' || job === 'photo' || job === 'video'
+	);
+	const who = $derived(
+		coordinatorList(
+			creative ? (page.data.settings?.creativeLeads ?? creativeLeads) : page.data.coordinators
+		)
+	);
 
 	type Answer = {
 		values?: { name?: string; contact?: string; job?: string };
@@ -104,8 +116,8 @@
 				<span class="tick" aria-hidden="true"><Icon name="check" size={32} stroke={2.6} /></span>
 				<h3>Thank you, we've got it</h3>
 				<p class="who">
-					{coordinatorList(page.data.coordinators)} will get in touch to find a Sunday that suits you.
-					If Sunday comes first, find one of them after any service and say hello.
+					{who} will get in touch to find a Sunday that suits you. If Sunday comes first, find one of
+					them after any service and say hello.
 				</p>
 				{#if receipt}
 					<Receipt rows={receipt} />

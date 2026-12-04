@@ -2,6 +2,7 @@
 // `documents` row (kind `settings`, slug `hub`), meta only. The code constants stay as the
 // defaults, so an unsaved, missing or invalid document never empties a screen.
 // Pure: the server reads and saves (`server/hub-settings.ts`), this decides what is valid.
+import { creativeLeads as creativeLeadsDefault } from '#lib/content/involved.js';
 import { orderChecked } from '#lib/content/order.js';
 import { liveEmbedUrl as LIVE_EMBED_URL, subsplash } from '#lib/content/hub.js';
 import { JOIN_FORM_URL, PROBLEM_FORM_URL, TRAINING_FORM_URL } from '#lib/team.js';
@@ -11,6 +12,22 @@ import { CASCADE_HOURS_DEFAULT, isCascadeHours } from '#lib/cover-cascade.js';
 export const SETTINGS_KIND = 'settings';
 export const SETTINGS_SLUG = 'hub';
 export const SETTINGS_TITLE = 'Hub settings';
+
+/** Who leads the Creative team (photo and video), first names only: the /creative page names
+ * them where other pages name the coordinators ({creativeLeads}). Not on the Sheet's Setup tab. */
+export const CREATIVE_LEADS_DEFAULT = creativeLeadsDefault;
+export const CREATIVE_LEADS_MAX = 4;
+/** A first name a person typed: letters, spaces, hyphens and apostrophes, up to 30 characters. */
+export const isFirstName = (v: unknown): v is string =>
+	typeof v === 'string' && /^[\p{L}][\p{L} '’-]{0,29}$/u.test(v.trim());
+/** "Jess, Nathan" (or "Jess and Nathan") as a clean list of names; [] if any is not a name. */
+export function parseLeads(text: string): string[] {
+	const names = text
+		.split(/,|\band\b|&/i)
+		.map((n) => n.trim())
+		.filter(Boolean);
+	return names.every(isFirstName) ? names : [];
+}
 
 /** The longest a link may be. */
 export const LINK_MAX = 500;
@@ -41,6 +58,8 @@ export interface HubSettings {
 	coverCascade: boolean;
 	/** Hours each person gets to answer in turn (shorter when the Sunday is close). */
 	coverCascadeHours: number;
+	/** The Creative team's leads, first names (CREATIVE_LEADS_DEFAULT until someone saves). */
+	creativeLeads: string[];
 }
 
 export const HUB_SETTINGS_DEFAULTS: HubSettings = {
@@ -57,7 +76,8 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	youthAccount: false,
 	teamFocus: false,
 	coverCascade: false,
-	coverCascadeHours: CASCADE_HOURS_DEFAULT
+	coverCascadeHours: CASCADE_HOURS_DEFAULT,
+	creativeLeads: CREATIVE_LEADS_DEFAULT
 };
 
 /** Plain names for the screen and its messages. */
@@ -90,6 +110,9 @@ export function isWebLink(v: unknown): v is string {
 const obj = (v: unknown): Record<string, unknown> =>
 	v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
+const goodLeads = (v: unknown): v is string[] =>
+	Array.isArray(v) && v.length > 0 && v.length <= CREATIVE_LEADS_MAX && v.every(isFirstName);
+
 /** The saved meta over the defaults; anything unknown or invalid falls back field by field. */
 export function mergeHubSettings(meta: unknown): HubSettings {
 	const m = obj(meta);
@@ -113,7 +136,10 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		coverCascade: typeof m.coverCascade === 'boolean' ? m.coverCascade : false,
 		coverCascadeHours: isCascadeHours(m.coverCascadeHours)
 			? m.coverCascadeHours
-			: CASCADE_HOURS_DEFAULT
+			: CASCADE_HOURS_DEFAULT,
+		creativeLeads: goodLeads(m.creativeLeads)
+			? m.creativeLeads.map((n) => n.trim())
+			: d.creativeLeads
 	};
 }
 
@@ -157,6 +183,11 @@ export function validateHubSettings(
 			field: 'coverCascadeHours',
 			message: 'Give a whole number of hours from 1 to 48.'
 		});
+	if (!goodLeads(m.creativeLeads))
+		problems.push({
+			field: 'creativeLeads',
+			message: `Type 1 to ${CREATIVE_LEADS_MAX} first names with commas between, like "Jess, Nathan".`
+		});
 	if (problems.length) return { ok: false, problems };
 	return {
 		ok: true,
@@ -169,7 +200,8 @@ export function validateHubSettings(
 			youthAccount: m.youthAccount as boolean,
 			teamFocus: m.teamFocus as boolean,
 			coverCascade: m.coverCascade as boolean,
-			coverCascadeHours: m.coverCascadeHours as number
+			coverCascadeHours: m.coverCascadeHours as number,
+			creativeLeads: (m.creativeLeads as string[]).map((n) => n.trim())
 		}
 	};
 }

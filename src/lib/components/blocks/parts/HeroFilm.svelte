@@ -24,6 +24,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
+	import '../../public/round-edge.css';
 
 	const OPEN_KEY = 'hub-film-open';
 	// The window the film is first seen through: about 16% of the screen tall, a little above centre.
@@ -319,6 +320,20 @@
 		position: relative;
 		z-index: 1;
 		margin-top: calc(-1 * 40svh);
+	}
+	/* A plain section after the film (the Creative gallery, not home's own dark "why" band) has no
+	   band of its own, so it would slide over the film with see-through gaps and dark words on the
+	   picture. It rises as a page-coloured sheet instead, top corners rounded like the other
+	   hand-offs (round-edge.css keyframes; square where view timelines are unsupported). */
+	:global(html.js:not(.calm)) .film-wrap + :global(.page-wrap[data-rhythm='sections']) {
+		background: var(--pub-paper);
+	}
+	@supports (animation-timeline: view()) {
+		:global(html.js:not(.calm)) .film-wrap + :global(.page-wrap[data-rhythm='sections']) {
+			animation: edge-top 1ms linear both;
+			animation-timeline: view();
+			animation-range: cover 0px cover 100svh;
+		}
 	}
 	.dim {
 		position: absolute;
