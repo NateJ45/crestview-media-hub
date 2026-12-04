@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { installState, platformOf, pushSupport } from './install';
+import { BAR } from './look';
 
 const IPHONE =
 	'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1';
@@ -69,11 +70,13 @@ describe('the manifest and the offline page', () => {
 		}
 	});
 
-	it('uses the brand navy of the tokens, with the dark bar colour in the page head', () => {
-		expect(manifest.theme_color).toBe(token('acc'));
-		expect(manifest.background_color).toBe(token('acc'));
-		expect(html).toContain(`content="${token('acc')}" media="(prefers-color-scheme: light)"`);
-		expect(html).toMatch(/content="#0d1d3d" media="\(prefers-color-scheme: dark\)"/);
+	it('uses the hub look chrome (the installed app opens on /my), in the manifest and the page head', () => {
+		expect(manifest.theme_color).toBe(BAR.app.light);
+		expect(manifest.background_color).toBe(BAR.app.light);
+		expect(html).toContain(`content="${BAR.app.light}" media="(prefers-color-scheme: light)"`);
+		expect(html).toContain(`content="${BAR.app.dark}" media="(prefers-color-scheme: dark)"`);
+		expect(css).toContain(`--chrome: ${BAR.app.light};`);
+		expect(css).toContain(`--chrome: ${BAR.app.dark};`);
 	});
 
 	it('draws the offline page from the same tokens in both themes, with no outside files', () => {

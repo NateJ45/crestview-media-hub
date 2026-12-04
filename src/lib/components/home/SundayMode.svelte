@@ -392,6 +392,7 @@
 		display: block;
 		font-size: var(--t-xl);
 		font-weight: var(--w-bold);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 		line-height: var(--lh-tight);
 	}

@@ -551,7 +551,7 @@
 {/snippet}
 
 <div
-	class="page-wrap page-col oc"
+	class="page-wrap page-col oc num-mono"
 	class:gridmode={view === 'grid'}
 	class:islive={!!run}
 	class:ownjob={!!run && (run.youAreCaller || lr.state.mine.length > 0)}

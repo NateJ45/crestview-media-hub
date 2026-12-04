@@ -74,7 +74,7 @@ was written, and where they differ from this section, this section wins.
 | Font size   | `--t-xs` 13, `--t-sm` 14, `--t-base` 16, `--t-md` 18, `--t-lg` 20, `--t-xl` 26, `--t-2xl` 28 to 32, `--t-display`; public pages `--pub-*` and `--ps-*` ("Type" below) |
 | Weight      | `--w-regular` 400, `--w-medium` 500, `--w-semi` 600, `--w-bold` 700, `--w-heavy` 800                                                                                  |
 | Line height | `--lh-none` 1, `--lh-tight` 1.1, `--lh-head` 1.2, `--lh-snug` 1.3, `--lh-body` 1.45, `--lh-read` 1.6                                                                  |
-| Tracking    | `--track-tight` -0.02em, `--track-head` -0.01em, `--track-caps` 0.04em; none is `normal`                                                                              |
+| Tracking    | `--track-tight` -0.02em, `--track-head` -0.01em, `--track-caps` 0.04em; none is `normal`. The hub look: -0.035em and -0.02em                                          |
 | Space       | `--s-h` 2, `--s-1` 4, `--s-1h` 6, `--s-2` 8, `--s-2h` 10, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-8` 32, `--s-10` 40, `--s-12` 48, `--s-16` 64           |
 | Radius      | `--r-hair` 3, `--r-xs` 6, `--r-sm` 10 (controls; `--r-btn` is the same step), `--r-lg` 14 (surfaces), `--r-xl` 28, `--r-pill`                                         |
 | Rings       | `--ring`, `--ring-firm`, `--ring-2`, `--ring-acc`, `--ring-warn`, `--ring-gap`                                                                                        |
@@ -84,7 +84,8 @@ was written, and where they differ from this section, this section wins.
 | Colour      | the tables under "Colour", plus `--white` and `--black`                                                                                                               |
 
 All of these are the same in light, dark and booth dim, and in Compact, Standard and Large, except
-the font sizes and `--lh-body` (density tokens, see "Text size").
+the font sizes and `--lh-body` (density tokens, see "Text size"). The hub look ("Theme") changes
+only colours, shadows, the faces and the two heading trackings, never a size or a space.
 
 **When to use each step**
 
@@ -271,22 +272,44 @@ breakpoint), the declarations that use a raw value where this section wants a to
 
 ### Colour
 
-| Token                   | Light                     | Dark                      | Use                                                         |
-| ----------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
-| `--chrome`              | #032868                   | #0d1d3d (navy)            | Sidebar, phone header, frame around the page                |
-| `--bg`                  | #f7f6f3                   | #0c0e12                   | Public pages (inside `.app` it is remapped to `--page`)     |
-| `--page`                | #f2f1ee                   | #0c0e12 (= `--bg`)        | Signed-in page panel: a step darker than the cards          |
-| `--sf`                  | #ffffff                   | #171a21                   | Cards                                                       |
-| `--sf2`                 | #f2f0ec                   | #21252f                   | Inset areas, table heads, quiet fills                       |
-| `--ln` / `--ln2`        | #e5e1da / #d6d0c7         | #343a47 / #525a6b         | Hairlines / input borders                                   |
-| `--ink`                 | #1d1a18                   | #f3f4f7                   | Main text (16:1)                                            |
-| `--ink2`                | #3f3935                   | #d3d7df                   | Secondary text                                              |
-| `--ink3`                | #57514c                   | #a7aebb                   | Lightest text allowed (7.2:1 light, 6.5:1 dark on `--lead`) |
-| `--acc` / `--accbg`     | #032868 / #e7edf7         | #8ccbf5 / sky 14%         | Links, primary button, focus ring                           |
-| `--sky` / `--skybg`     | #2c7cc4 / #e3f0fb         | #8ccbf5                   | Progress, active marker, "next up"                          |
-| `--ok` `--warn` `--bad` | #1a6b3c, #8a5200, #b3261e | #86dda8, #f6cd7e, #ff8a80 | State, each with a `bg` pair                                |
-| `--live` / `--liveink`  | #c4281c / #ffffff         | #d93526 / #ffffff         | Status lamp "Live" (5.7:1, dark 4.7:1)                      |
-| `--next` / `--nextink`  | #1a7340 / #ffffff         | #3ddc84 / #062412         | Status lamp "Next" (5.9:1, dark 9.3:1)                      |
+The signed-in app wears the hub look ("Theme"): cool neutral greys in light, warm near-blacks in
+dark, one blue for everything you can press, and a neutral dark chrome. These are its values; the
+figures after a colour are its contrast, light then dark.
+
+| Token                         | Light                     | Dark                         | Use                                                                       |
+| ----------------------------- | ------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
+| `--chrome`                    | #111318                   | #0c0c0b                      | Sidebar, phone header, frame around the page                              |
+| `--page`                      | #f6f7f9                   | #121211                      | The page panel                                                            |
+| `--sf`                        | #ffffff                   | #1c1c1a                      | Cards                                                                     |
+| `--sf2`                       | #f0f2f5                   | #282826                      | Inset areas, table heads, quiet fills, tracks                             |
+| `--ln` / `--ln2`              | #e4e7ec / #d0d5dd         | white 10% / 18% (warm white) | Hairlines / stronger lines                                                |
+| `--edge`                      | #e2e5ea                   | warm white 10%               | A card's outer hairline                                                   |
+| `--ctl`                       | #6b7280                   | #7d7d77                      | A control's edge at rest (4.3:1 and up / 3.6:1 and up)                    |
+| `--ink`                       | #0f1115                   | #f5f5f3                      | Main text (16.8:1 and up / 13.5:1 and up)                                 |
+| `--ink2`                      | #343a46                   | #d4d4cf                      | Secondary text (10.2 / 9.9 and up)                                        |
+| `--ink3`                      | #5b6372                   | #a6a6a0                      | Lightest text allowed (5.4 / 6.0 and up, the lead card included)          |
+| `--acc` / `--accbg`           | #0b5fe8 / blue 13%        | #6aa6ff / blue 13%           | Links, active marks, focus ring (4.9 / 6.0 and up; 4.5 / 5.6 on its chip) |
+| `--btn` / `--btnink`          | #0b5fe8 / #ffffff         | #1a66f0 / #ffffff            | The primary button (5.5 / 5.0)                                            |
+| `--sky` / `--skybg`           | = `--acc`                 | = `--acc`                    | Progress, active marker, "next up": the same blue                         |
+| `--lead`                      | blue 5% over the card     | blue 8% over the card        | The one lead card                                                         |
+| `--ok` `--warn` `--bad`       | #13703f, #9a4f00, #c62828 | #3ddc97, #ffa334, #ff8085    | State, each with a `bg` pair (10 to 11% light, 15% dark)                  |
+| `--live` / `--liveink`        | #c4281c / #ffffff         | #d93526 / #ffffff            | Status lamp "Live" (5.7:1, dark 4.7:1)                                    |
+| `--next` / `--nextink`        | #1a7340 / #ffffff         | #3ddc84 / #062412            | Status lamp "Next" (5.9:1, dark 9.3:1)                                    |
+| `--side-ink` / `--side-label` | #b2b8c4 / #8e96a4         | #a6a6a0 / #8a8a84            | Sidebar text and section labels (9.3 and 6.2 / 8.0 and 5.6)               |
+
+Job tints are the job's solid colour at 14% and accent tints 12% (light) or 14% (dark), so a chip
+reads as a tint and never as a block. The public pages keep the base values: navy chrome #032868
+(dark #0d1d3d), warm paper `--bg` #f7f6f3, tan hairlines, navy `--acc` and sky `--sky`, Figtree.
+All of them are in the first `:root` block of `src/app.css`; the hub look's are in the
+`:root[data-look='app']` blocks after them.
+
+**How contrast is checked.** Every pair above, plus every job, accent and status colour on its own
+tint (composited over the card), job text on the page, job fills on the card, the focus rings, the
+control edges and the sidebar inks, was measured by script on 2026-12-03: about 57 pairs per theme,
+0 below AA (4.5:1 text, 3:1 boundaries and fills). Closest: in light `--acc` on its chip 4.54 and
+`--bad` on its chip 4.81; in dark the button label 5.0 and the button fill on the card 3.4.
+Booth dim is held by `booth-dim.spec.ts`. A new colour pair in the hub look gets measured the same
+way before it ships.
 
 **Section and game tokens** (wave one): the cue grid's six section colours are `--sec-1` to `--sec-6` and the game layer's are `--game-slate`, `--game-bronze`, `--game-sky`, `--game-iris`, `--game-orchid`, `--game-gold` (on their own branches they were `--g1` to `--g6` and `--g-*`). The accents from the motion pass are `--a-*` and `--n-*`. Pick by meaning: sections for the cue grid only, game for XP, levels and badges only, accents for icon tiles and cards.
 
@@ -335,7 +358,10 @@ colours keep their meaning; red and green stay status only. Contrast, light then
 | slate  | #47546b / #bac5d9 | 6.5 / 7.2   | 7.6 / 10.0  | 7.1 / 11.1  | 8.0                   |
 
 All figures are ":1". `--ink` on any tint is 11.4:1 or better, and a `--n-` icon on its own 18%
-tile on the navy is 5.1:1 or better. Card headers and board column heads take the tint.
+tile on the navy is 5.1:1 or better. Card headers and board column heads take the tint. These
+figures are the base tokens; in the hub look the tints are lighter (12% light, 14% dark) and each
+accent on its tint is 5.4:1 or better light, 6.8:1 or better dark, and the `--n-` hues sit on a
+darker chrome than the navy, so they only gain.
 
 ### Theme
 
@@ -354,6 +380,41 @@ Light, Dark or System (the default: follow the device), as the `data-theme` attr
 - **Rule:** a new dark style reads the tokens, or sits under the shared switch
   (`:root[data-theme='dark'] .x` plus the same in the media query), never a bare
   `prefers-color-scheme`. Theme colour transitions: under 200ms, off for reduced motion.
+
+**The hub look (2026-12-03).** The signed-in app and the public pages wear two looks over one set
+of token names. Nathan found the warm, navy-framed app "meh" beside his studio dashboard; three
+token-only skins were compared and he chose the blend: the cool, bright light theme and the
+near-black dark theme, sharing one blue and one face.
+
+- **Where.** `html[data-look='app']` on the routes `src/lib/look.ts` names: `(admin)`, `(team)`
+  (`/my`, the Academy, `/wiki`, search, `/welcome`), `/worship` and `/live`. Everything else (home,
+  `/creative`, `/watch`, `/learn`, `/try`, sign in, `/go`, previews, the root error page) has no
+  attribute and keeps the base tokens. `hooks.server.ts` writes it into the first paint
+  (`%look.attr%`, with the look's `theme-color` and a preload of the face); the root layout keeps it
+  right on every client navigation (`setLook`). Never test a look by path in a component: read the
+  tokens.
+- **Light.** Cool neutral greys: page #f6f7f9, white cards with a #e2e5ea hairline and no bevel,
+  inset #f0f2f5. One blue, `--acc` #0b5fe8, marks everything pressable, active or focused (links,
+  the primary button, focus rings, the active nav mark, progress); `--sky` is the same blue.
+- **Dark.** Warm near-blacks with translucent hairlines: page #121211, card #1c1c1a, inset #282826,
+  hairlines warm white at 10% (18% for the stronger line). The blue family carries over: `--acc`
+  #6aa6ff for text and marks, the button #1a66f0 with a white label.
+- **Chrome.** A neutral dark grey (#111318, dark #0c0c0b), not navy. Crestview navy stays only in
+  the logo art, which reads on both greys. `Sidebar` and `TopRail` draw every mark from the
+  `--side-*` tokens (`--side-ink-strong`, `--side-focus`, `--side-count`, `--side-count-ink`,
+  `--side-edge`, `--side-on`), never `--white`, so a theme can change the chrome without touching
+  them.
+- **Kept.** Job and status hues keep their meaning and their names (tints around 12 to 16%), red
+  and green are status only, "Not yet" is never red. Large and Compact are untouched: the look sets
+  no size.
+- **How.** The values are in `src/app.css` after the base dark pair: `:root[data-look='app']`
+  (light, with the face and tracking), then a dark pair between the `theme:app-dark-start` and
+  `theme:app-dark-end` markers (edit `:root[data-look='app'][data-theme='dark']`, then
+  `npm run theme:sync`, which writes both pairs), then booth dim. Order matters: each rule has the
+  same or higher specificity than the one before it and comes later.
+- **Booth dim** is `:root[data-look='app'][data-booth='dim']`, after the hub look's dark rules, in
+  neutral near-blacks (#050506 page, #0d0d0f card) with a muted blue `--acc` #7299d6 and a dark
+  button label. Still never a red theme; `booth-dim.spec.ts` reads it.
 
 ### Text size
 
@@ -375,18 +436,33 @@ working, so read the tokens, never hard-code a size.
 
 ### Type
 
-Figtree (variable, 400 to 700) for everything you read and press, including page titles in
-/my, /admin, /wiki (700). Public pages set everything in Figtree too (headlines 500 to 600, tight tracking); Newsreader is kept only for real quotations there (volunteer quotes, the verse). All
-sizes are rem, so browser font settings still scale.
+Geist (variable, self-hosted) for everything you read and press on the signed-in screens,
+including page titles in /my, /admin, /wiki (700), with tabular figures and the hub look's
+tighter heading tracking (`--track-head` -0.02em, `--track-tight` -0.035em). Public pages set
+everything in Figtree (headlines 500 to 600, tight tracking); Newsreader is kept only for real
+quotations there (volunteer quotes, the verse). All sizes are rem, so browser font settings
+still scale. The 16px Standard body stays: the hub look changes the face, never the size.
 
-**The type rule (Nathan, 2026-12-03, wave 2.8): Figtree on every signed-in screen; Newsreader
-only on public pages, for quotations.** A guide's title and the headings in its body, the
-glossary's letters and the date tile are Figtree bold like every other signed-in heading. Never
-set `font-family: var(--serif)` in a signed-in component, and never pass `serif` to a
-signed-in `PageHeader`. This replaces the older "serif for reading pages only" rule (2026-12-01).
-Why: small type in a dim booth reads better in the sans, This Sunday's order already matched,
-and signed-in phones skip a font. Long reading is marked by its size, not its face: `--t-read`
-with `--lh-read` ("Reading size").
+**The type rule (Nathan, 2026-12-03): Geist on every signed-in screen; Newsreader only on public
+pages, for quotations.** A guide's title and the headings in its body, the glossary's letters
+and the date tile are Geist bold like every other signed-in heading. Never set
+`font-family: var(--serif)` in a signed-in component, and never pass `serif` to a signed-in
+`PageHeader`. Long reading is marked by its size, not its face: `--t-read` with `--lh-read`
+("Reading size"). Code reads the face through `--sans`; never name a family in a component.
+
+**Figures.** `--font-num` is the figure face (`.readout`, `Card` figures, `KpiStrip`, `DateTile`,
+`CueTile` and about twenty kit spots); it is `--sans` everywhere except inside `.num-mono`, which
+the live run and This Sunday wear (`LiveNow`, `LiveDock`, `BigCue`, `SundayBridge`,
+`OrderSheet`): there times and counts are JetBrains Mono (`--mono`), as a booth readout. Never
+use `--mono` directly and never add `.num-mono` to a reading or settings page.
+
+**Faces and no reflow.** Geist and JetBrains Mono are self-hosted in `static/fonts` (one variable
+woff2 each, latin for the mono) under the SIL Open Font License, with the licence files beside
+them. Each has a fallback face in `app.css` built from a system font with matched metrics
+(`Geist Fallback`: Arial at 105.85% with ascent 94.95% and descent 27.87%, measured from the
+font's own tables; `JetBrains Mono Fallback`: Courier New at 100%), so a line keeps its length
+when the real face arrives. The app's pages preload Geist (`applyLookToHtml`); public pages do
+not load it at all unless a person moves into the app.
 
 | Token         | Compact    | Standard   | Large      | Use                                   |
 | ------------- | ---------- | ---------- | ---------- | ------------------------------------- |
@@ -424,9 +500,9 @@ everywhere.
   `--r-btn` (buttons: the same 10px; a pill on the public pages), `--r-lg` 14 (cards, sheets, the
   page panel), `--r-xl` 28 (hero media), `--r-pill` (badges). Two visible steps since 2026-12-03:
   buttons were 12px and the panel 16px (`--r-panel`, retired). `--r-md` was retired on 2026-12-03: it was a second name for `--r-sm`.
-- Dark mode steps: navy chrome around neutral cool greys: page `--bg`, card `--sf`, inset `--sf2`
-  (1.11 and 1.14:1), hairline 1.5:1 on the card. The one lead card (`Card tone="sky"`) sits on
-  `--lead`, a sky-tinted grey. Never put `--sf` on `--sf`.
+- Surface steps: page `--page`, card `--sf`, inset `--sf2`, each one flat step apart in both
+  themes, with a hairline on the card. The one lead card (`Card tone="sky"`) sits on `--lead`, a
+  blue-tinted card. Never put `--sf` on `--sf`.
 - Elevation: see "Depth and surfaces" below (`--e-1` raised cards, `--e-2` lifted, `--e-3`
   overlays and sheets). Motion tokens: see "Motion".
 
@@ -450,66 +526,52 @@ An empty form must not look switched off.
   (`--ink2`). The whole row is the target (at least the control height, 44px on coarse pointers), the
   row tints on hover and shows the focus ring on keyboard focus.
 
-### Depth and surfaces (2026-11-30)
+### Depth and surfaces (2026-11-30, flat since 2026-12-03)
 
-The signed-in areas (`/my`, `/admin`, `/worship`, `/wiki`) are layered so a card reads as a sheet on
-a panel, not as white on white. One token pass, applied in `ui/Card` and every component that
-already used `--e-1`; no page sets its own shadow.
+The signed-in areas are flat: a card is a white (dark: #1c1c1a) sheet with one hairline on a
+plain page, and depth comes from the order of things, not from bevels or glows. One token pass,
+applied in `ui/Card` and every component that reads `--e-1`; no page sets its own shadow.
 
-- **Page step.** Inside `.app`, `--bg` is remapped to `--page`: light #f2f1ee against the card
-  `--sf` #ffffff (one flat step, same warm hue; the card's `--edge` hairline does the rest). Dark and the booth dim already had the
-  step (page darkest, card, then inset), so `--page` there is `--bg`. Public pages keep `--bg`.
-- **Card edge.** Two parts: a hairline ring in `--edge` (a touch firmer than `--ln`) and a soft low
-  shadow, plus a 1px lighter inner top edge `--hi`. All live in `--e-1`.
-- **Sunken wells.** `--well` (light #ece9e2, dark #0f1217, booth dim #070a0d) with `--well-shadow` (a faint
-  inner top shadow) is only for controls set INTO a card (the desk trainer's sliders). Since
-  2026-12-01 (UI audit pass 1) nothing that reads as empty sits in a well: `ProgressBar`, `SegMeter`
-  and `Ring` tracks are a flat `--sf2` with a hairline, `BarChart` and `AreaChart` plots sit on the
-  card with `--grid` gridlines (a 14% ink mix), and `EmptyState` sits straight on its card or panel.
-  A well is never a card and never holds a card. Input fields are not wells (see "Fields, placeholders and check rows"); their border at rest is `--ctl`.
-- **Lead-card tint.** A lifted `Card` takes a wash of a job or hue background from the existing tokens:
-  `wash="cam"` (a job, `--cambg`) or a hue (`--a-orangebg`); a headed lifted card with no `wash` takes
-  its header's hue (Needs you is orange, the Academy lead its own). Only lifted cards take hue: a normal
-  card's header band is neutral (below). `NextShift` and `ShadowHero` pass the
-  person's job. `--wash-k` is the strength (60% light, 100% dark, where the backgrounds are 8 to 15%
-  alphas). Never green, red, amber or grey (status), and the job's name still sits beside its colour.
-  Worst measured pair: `--ink3` on the wash is 6.6:1 light and 4.6:1 dark (a cyan hue on the lead sky;
-  job tones are higher), `--ink2` 9.6 and 7.1, links 11.7 and 5.9. Since 2026-12-03 the wash runs
-  diagonally, full strength at the top left easing to half at the far corner, so it never exceeds the
-  measured pair.
-- **Header bands (2026-11-30; hue fade since 2026-12-03).** The flat neutral bands of 2026-12-01
-  made every screen read as samey grey (Nathan, 2026-12-03). A headed `Card` band on a signed-in page
-  now fades from its hue (`--hue` mixed into `--sf2` at `--band-k`: 20% light, 18% dark) behind the
-  icon tile to plain `--sf2` by 80% of the width, with a 3px line of `--hue` at 75% along the card's
-  top edge and its hairline tinted with the hue. The hue carries into the body as a light from the top
-  left corner (`--glow-k`: 8% light, 11% dark; `Card` sets `data-hue` on a headed default-tone card
-  for this). Colour per card, never a solid coloured band. Status and neutral hues (`ok`, `warn`,
-  `neutral`) set both strengths to 0: their icon tile keeps the colour, the surface stays neutral. The
-  lifted lead card tints its whole band with the hue. Dark's 18% is the limit: `--ink3` on a cyan band
-  is 4.5:1 there. Worst measured across the seven accents, band left end: `--ink` 11:1 light, 9.2:1
-  dark; `--ink3` 5.0:1 light (pink), 4.5:1 dark (cyan); links 8.9:1 light, 5.8:1 dark. Body glow:
-  `--ink3` 6.9:1 light, 6.2:1 dark; links 12.2 and 7.9. At the band's right end the `--sf2` figures
-  hold: 15+ and 6.9:1 light, 6.9:1 dark (6.6 dim); links 12.2 light, 8.7 dark.
-- **Page and card surface (flattened 2026-12-03).** The page panel (`AppShell`) is plain `--page`
-  and cards are plain `--sf` (`--card-sheen` is now a flat fill, kept as a token so the headed
-  card's hue glow can layer over it). The same-day texture (film grain, dot grid, an indigo light top
-  right and an `--acc` wash down the first screen) was removed: the wash read as a dark shadow under
-  the top rail and the layers greyed the whole panel. Linear, Airtable and Shopify all keep one flat
-  page colour behind data, white cards with a hairline, and the header split by a 1px line (a shadow
-  only once scrolled, which the rail already does). **Don't** put a wash, gradient, noise or pattern
-  behind signed-in pages. Public pages keep plain `--bg`.
-- **No faceplate.** The hatched header lines (`--plate`) were removed on 2026-12-01: on pages of eight
-  cards they read as texture for its own sake (UI audit). No image, noise, blur or glow on a band;
-  texture belongs to the page, not the cards.
-- **Do.** Put a card on the page, a field or track IN a card, and one lifted element per screen. Take
-  every shadow, edge and well from the tokens. **Don't.** Add a `box-shadow` of your own, put a card
-  on a card, use a well as a button, tint with green, red or amber, or lift two things on one screen.
-- **Three elevation levels**, named tokens: `--elev-flat` (hairline only: wells, table bodies, quiet
-  `tone="tint"` cards), `--elev-raised` (a normal card; `--e-1` is its older name) and `--elev-lifted`
-  (the one lead element on a screen; `--e-2`). `--e-3` stays for overlays and sheets. `Card` takes
-  `elevation="flat|raised|lifted"`; lifted is set on the next-shift hero (`NextShift`, `ShadowHero`),
-  the Academy lead tile (`academy/AcademyBento`), "Needs you" on `/admin` and the live caller bar (`LiveNow`, same token).
-  One lifted element per screen; if two compete, one is not the lead.
+- **Page step.** Inside `.app`, `--bg` is remapped to `--page`. In the hub look the page is
+  #f6f7f9 under #ffffff cards (dark #121211 under #1c1c1a, inset #282826): one flat step, and the
+  card's `--edge` hairline does the rest. Public pages keep their own `--bg`.
+- **Card edge.** A hairline ring in `--edge` and nothing else for a normal card
+  (`--elev-raised` = `--elev-flat` in the hub look). No inner highlight: `--hi` is transparent.
+- **Wells.** `--well` is `--sf2` and `--well-shadow` is `none` in the hub look: a control set into
+  a card (the desk trainer's sliders) sits on a flat inset. Nothing that reads as empty sits in a
+  well: `ProgressBar`, `SegMeter` and `Ring` tracks are flat `--sf2`, chart plots sit on the card
+  with `--grid` gridlines, `EmptyState` sits straight on its card. A well never holds a card.
+  Input fields are not wells ("Fields, placeholders and check rows").
+- **Header bands.** A headed `Card`'s header is the card's own fill (`--card-head` = `--sf` in the
+  hub look) with no hue stripe (`--card-stripe` 0px) and no band or corner glow (`--band-k` and
+  `--glow-k` 0%). The hue lives in the icon tile beside the title, which keeps its colour and its
+  word. The base tokens (public pages and any older surface) keep the 2026-12-03 hue fade: a band
+  from `--hue` at 20% (dark 18%) into `--sf2`, a 3px line of `--hue` along the top and a faint
+  light in the body's top left corner; `Card` reads all of it through these tokens, so a look
+  turns it on or off without touching the component.
+- **Lead-card tint.** A lifted `Card` takes a wash of a job or hue background: `wash="cam"` (a job,
+  `--cambg`) or a hue (`--a-orangebg`); a headed lifted card with no `wash` takes its header's hue.
+  `--wash-k` is the strength: 30% light and 45% dark in the hub look (60% and 100% in the base).
+  `--lead`, the sky lead card's fill, is the blue at 5% (dark 8%) over the card. Never green, red,
+  amber or grey (status), and the job's name still sits beside its colour. `--ink3` on the lead is
+  5.6:1 light, 6.2:1 dark.
+- **No texture.** No wash, gradient, grain, dot grid, faceplate hatching, blur or glow behind or on
+  a signed-in surface (removed 2026-12-01 and 2026-12-03; Linear, Airtable and Shopify all keep
+  one flat page colour behind data, white cards with a hairline, and the header split by a 1px
+  line, a shadow only once scrolled).
+- **Do.** Put a card on the page, a field or track IN a card, and one lifted element per screen.
+  Group inside a card with spacing, headings and hairlines. Take every shadow, edge and well from
+  the tokens. **Don't.** Add a `box-shadow` of your own, put a card on a card (two levels of surface
+  at most), use a well as a button, tint with green, red or amber, or lift two things on one
+  screen.
+- **Three elevation levels**, named tokens: `--elev-flat` (hairline only), `--elev-raised` (a
+  normal card; `--e-1` is its older name; in the hub look also a hairline only) and
+  `--elev-lifted` (the one lead element on a screen, `--e-2`: the hairline plus a soft drop,
+  `0 10px 24px -14px` at 20% in light, a stronger line and a deep drop in dark). `--e-3` stays for
+  overlays and sheets. `Card` takes `elevation="flat|raised|lifted"`; lifted is set on the
+  next-shift hero (`NextShift`, `ShadowHero`), the Academy lead tile (`academy/AcademyBento`),
+  "Needs you" on `/admin` and the live caller bar (`LiveNow`). One lifted element per screen; if
+  two compete, one is not the lead.
 - **Hover and press.** A card with an `href` rises one level on hover (flat to raised, raised to
   lifted, plus the 2px translate) and sinks back on press (rest shadow, scale 0.985). Transform and
   shadow only, 120 to 200ms, no layout shift; `prefers-reduced-motion` removes the transitions.
@@ -526,7 +588,7 @@ page, never a second menu.
   a floating `Dock` at the bottom that grows into the menu panel (its Menu button), and the
   quiet `Closing` footer. Heroes and bands are full bleed; `.page-wrap` keeps reading content to
   ``--pub-max`(1280px) with`--pub-gutter`. Details in "Public shell".
-- **Signed-in areas from 1024px:** navy `Sidebar` (`--side-w` 240px, sticky): brand, a workspace
+- **Signed-in areas from 1024px:** dark grey `Sidebar` (`--side-w` 240px, sticky): brand, a workspace
   switcher and the workspace's destinations in sentence-case groups (36px rows; the active item
   has a lighter fill plus a sky bar). Links scroll with an edge fade. Search, the person's menu and
   the sync state are not here: they are in the top rail (see "Top rail"). The page is an inset
@@ -535,7 +597,7 @@ page, never a second menu.
     Sundays" (`team.enter`), "Worship" (`worship.enter`) and "Leaders" (`admin.enter`;
     "Editing" for the worship leader, who has no rota pages). Shown at two or more, as ONE row
     under the brand: the current workspace's icon tile, its name and a chevron. Pressing it opens
-    a small navy menu of links over the nav (the current one has a fill, a tick and "Current" for
+    a small dark menu of links over the nav (the current one has a fill, a tick and "Current" for
     screen readers); Esc, an outside click, Tab and navigation close it, arrows move. It is lighter
     than the destinations under it, as in Plain's sidebar header. `/admin/**` is
     Coordinators and `/worship/**` is Worship; someone with only a worship role has no Sundays,
@@ -576,7 +638,7 @@ page, never a second menu.
   scrolled into view). The focused editors keep their frameless screen. A page's own view
   switch and filters go on the row under the tabs, never in the header.
 
-- **Signed-in, below 1024px (phone first):** the top rail as the navy header (56px; see "Top rail"), the page panel with rounded top corners, and
+- **Signed-in, below 1024px (phone first):** the top rail as the dark header (56px; see "Top rail"), the page panel with rounded top corners, and
   the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
   Three places and "More": My Sundays, This Sunday, Academy (team; This Sunday earns the third
   place because it is the page used in the booth on the morning); Today, Schedule, People
@@ -664,7 +726,7 @@ away. The clock is in every workspace; the utilities and the card are team and w
 The signed-in areas' utility bar: **status and quick actions, never destinations**. The sidebar and
 the phone bar stay the one navigation, so the rail never links to Schedule, Academy or Team. From
 1024px a slim sticky bar (`--rail-h`, 56px, 64px in Large text) across the top of the page panel,
-to the right of the sidebar, with the panel's top corners; below 1024px it is the navy header,
+to the right of the sidebar, with the panel's top corners; below 1024px it is the dark header,
 sticky too since 2026-12-02 (`--rail-top` is its height, the tap target plus padding, at least 56px, so
 sticky page parts sit under it), and the bottom tab bar is unchanged. As the page title scrolls under
 it, the title appears in its middle ("Title tucks into the rail"). Focused editors (guides, public pages) have no shell, so no rail.
@@ -1021,7 +1083,7 @@ scroll, is the web version of it.
 - **The words** reach the rail through `tuck` (`#lib/page-title.svelte.ts`), the action on the
   title row: the last header mounted owns them. The rail's copy is `aria-hidden` (the `h1` is the
   title) and ignores the pointer; it hides when its gap is under 80px (a 320px phone with the chip).
-- **Phones:** the navy header is sticky now, so the tucked title stays in sight; `--rail-top` is its
+- **Phones:** the dark header is sticky now, so the tucked title stays in sight; `--rail-top` is its
   height below 1024px too, so sticky page parts and jumps stop under it.
 - **Flat elsewhere:** without `animation-timeline` and `timeline-scope` (Firefox today), the title
   just scrolls away and the rail stays as it was; reduced motion stops the animation, so the title
@@ -1719,7 +1781,7 @@ phones keep the one-column order by `order`), Today fills its row (`s-7` coverag
 The signed-in team area should feel live, like a broadcast control room: stations with lamps, a
 clock that runs, numbers that settle, a press that answers. It must stay calm and legible for
 volunteers aged 14 to 50 on a phone during a service. **It is an original look, built from the
-hub's own navy, job colours, type and motion. It is not a copy of any film or TV interface** (no
+hub's own dark chrome, job colours, type and motion. It is not a copy of any film or TV interface** (no
 borrowed shapes, colours, typography or sounds, and nothing named after one); if a pattern starts to
 look like someone else's design, change it.
 
@@ -1836,7 +1898,7 @@ When the coming day's order has not come in or needs a look (`#lib/worship-watch
 
 ## Cue grid and station tiles (2026-11-29)
 
-One tile anatomy for both console pages, `ui/CueTile.svelte`, identical on every tile: a navy **face** (`--face`, washed 20% by the bar colour) with a stripe of the section's colour (`--sec-1` to `--sec-6`) along its top, a fixed 24px **corner row** (selected tick or "Yours" tag on the left; a cue marker or a lamp on the right), the title or person centred under it, and a **label bar** of one fixed 32px height with an icon, the number and the word on a single line (ink `--kink`). Item titles wrap to three lines at 18px, step down to 16px when long (never lower) and only clamp with an ellipsis beyond three lines; the full title is the tile's accessible name and sits in the inspector. A tile fills its cell. Selected or own: a 3px accent outline outside plus a two-band ring inside (same weight in both themes); focus is a separate outline further out. Icons: `KIND_ICON`, `JOB_ICON`, `sectionIcon` in `src/lib/cue-grid.ts`; colour, icon and word always together. A scripted check keeps every bar the same height and the same distance from its tile's bottom.
+One tile anatomy for both console pages, `ui/CueTile.svelte`, identical on every tile: a dark **face** (`--face`, washed 20% by the bar colour) with a stripe of the section's colour (`--sec-1` to `--sec-6`) along its top, a fixed 24px **corner row** (selected tick or "Yours" tag on the left; a cue marker or a lamp on the right), the title or person centred under it, and a **label bar** of one fixed 32px height with an icon, the number and the word on a single line (ink `--kink`). Item titles wrap to three lines at 18px, step down to 16px when long (never lower) and only clamp with an ellipsis beyond three lines; the full title is the tile's accessible name and sits in the inspector. A tile fills its cell. Selected or own: a 3px accent outline outside plus a two-band ring inside (same weight in both themes); focus is a separate outline further out. Icons: `KIND_ICON`, `JOB_ICON`, `sectionIcon` in `src/lib/cue-grid.ts`; colour, icon and word always together. A scripted check keeps every bar the same height and the same distance from its tile's bottom.
 
 - **Order page** (`OrderSheet.svelte`, desktop from 1024px): zones that fill the window height, so a normal service needs no page scroll at 1280x800 or 1440x900. Group strip over the cue grid on the left, the inspector on the right; the **run list** joins on its left only from 1536px (below that it would repeat the grid), its titles wrapping to two lines and the list scrolling inside with a fade edge. The grid picks its column count (`pickColumns`: the most columns that keep a tile at least 120px wide, then the count that leaves the fewest empty cells while the rows still fit the height), so the last row is not a lone orphan. When the usual rows (120px) do not fit a short window, `fitGrid` takes over on the desktop console: tiles may narrow to 120px and it takes the fewest rows that fit, and only when those rows end up under 120px are the tiles drawn compact (88px rows: the label bar and a two-line 16px title, the detail line left to the inspector; `CueTile` `dense` moves the corner marks onto the right of the label bar and leaves the bar's word to screen readers, so the face is all title). The grid scrolls inside itself only when even compact rows do not fit. A lone section chip is hidden on the console (nothing to jump between), giving its row to the tiles. The run list and the cue panel are built to scroll as little as the grid: run list rows are one line (the full title is on the tile, in the inspector and in the tooltip) and share the column's height through a container query, from the usual control height down to four fifths of it (32px, 42px in Large text; touch keeps the full height) before the list scrolls, and the list follows the selected item. In the cue panel a job with no cue on the item does not get a row: those jobs share one "Nothing new for" line of job tags (your own job always keeps its row). When the blocking chart follows the console (the Traditional service with a chart), the console still takes the whole first window (`.console.hasbelow`, sized from the measured `--oc-above`) and the chart is one page scroll below; it never squeezes the console to its minimum. The run list shows only from 1536px wide and 800px tall: a shorter window gives its width to the grid, so more tiles fit across and nothing scrolls. The inspector shows number, kind, title, detail, who, where, then every job's cue with the job icon and colour (your job first and marked "Your job", never on `/worship/order`). The lede lives in an "About this order" disclosure. Tiles are buttons with roving tabindex (arrows, Home, End), `aria-pressed` and a hidden "Selected"; Previous and Next buttons and "3 of 17" are visible; `#item-N` selects item N. The cue marker (a circle with the job's icon, top right) means the chosen job has a cue there, and the same circle sits beside "Show cues for". Grid or List is remembered per device (`cv-order-view`). Phone: the strip scrolls sideways, two tile columns (one in Large text under 380px), and the inspector is a docked panel above the tab bar. There is no time data, so nothing follows the service.
 - **This Sunday** (`SundayBridge`, `ServiceBoard`, `ScheduleStrip`, `SlimHeader`): a board has `boardColumns` = ceil(stations / 2) columns, so two stations stack in one column and four sit two by two, every board is two tile rows and every tile on the page is the same height; board widths are in proportion to their columns (`--bc`, 1fr 2fr) and they end level. Every board header has the same three rows (service and time, room, "Confirmed" gauge) aligned to the tile edges. Your tile is outlined and tagged "Yours"; its checklist and "Open my checklist" live in the inspector. The run strip is fixed two-line cells (label over time) with "Now" as the marker on the bar. The schedule strip shows as many of the usual order's first tiles as fit one row (read-only links to `#item-N`); when this week's order has come in it says so and leaves the items to the order page. Both pages fit above the fold at 1280x800 (This Sunday: the schedule strip included).

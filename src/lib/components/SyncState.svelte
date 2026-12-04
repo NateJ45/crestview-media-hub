@@ -66,6 +66,7 @@
 		color: var(--side-ink-strong);
 	}
 	.when {
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	.dot {

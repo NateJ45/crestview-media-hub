@@ -363,6 +363,7 @@
 	}
 	.gn {
 		color: var(--ink3);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	section + section {
@@ -377,6 +378,7 @@
 		min-width: 2.5ch;
 		font-size: var(--t-xs);
 		color: var(--ink3);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 		text-align: right;
 	}

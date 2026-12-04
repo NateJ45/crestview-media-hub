@@ -4,6 +4,44 @@
    sit next to their names. Older token names (--btn, --card, --team...) are kept so
    existing pages keep working; new work uses the semantic names in the first block. */
 
+/* The hub look's faces, self-hosted (static/fonts, SIL Open Font License, the licence files sit
+   beside them). Each has a fallback face from a system font with matched metrics, so the page
+   does not reflow when the real face arrives (DESIGN.md "Type"). Geist: everything on the
+   signed-in screens. JetBrains Mono: only times and counts on the live run and This Sunday. */
+@font-face {
+	font-family: Geist;
+	src: url('/fonts/geist-variable.woff2') format('woff2');
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Geist Fallback';
+	src: local('Arial'), local('Helvetica'), local('Liberation Sans');
+	size-adjust: 105.85%;
+	ascent-override: 94.95%;
+	descent-override: 27.87%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'JetBrains Mono';
+	src: url('/fonts/jetbrains-mono-latin-variable.woff2') format('woff2');
+	font-weight: 100 800;
+	font-style: normal;
+	font-display: swap;
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+		U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: 'JetBrains Mono Fallback';
+	src: local('Courier New'), local('Courier'), local('Liberation Mono');
+	size-adjust: 100%;
+	ascent-override: 102%;
+	descent-override: 30%;
+	line-gap-override: 0%;
+}
+
 :root {
 	color-scheme: light;
 
@@ -58,6 +96,12 @@
 	--side-on: rgba(255, 255, 255, 0.14);
 	--side-line: rgba(255, 255, 255, 0.12);
 	--side-mark: #8ccbf5;
+	/* Every mark on the chrome reads these (Sidebar, TopRail), never --white, so a theme may change
+	   the chrome without touching the components. */
+	--side-focus: var(--side-ink-strong); /* focus rings on the chrome */
+	--side-count: var(--side-ink-strong); /* the unread count pill */
+	--side-count-ink: var(--chrome); /* its number */
+	--side-edge: rgba(255, 255, 255, 0.45); /* an outlined control on the chrome */
 
 	/* Type: Figtree for everything you read and press, Newsreader for page titles and
 	   story headings only. Standard size (2026-11-22): 16px body, 14px secondary, 13px for
@@ -66,6 +110,9 @@
 	   (data-text="compact") is the opt-in dense set for big desktop screens. */
 	--sans: Figtree, system-ui, sans-serif;
 	--serif: Newsreader, Georgia, serif;
+	--font-num: var(--sans); /* figures: readouts, counts, card figures (.readout and the kit) */
+	--mono:
+		'JetBrains Mono', 'JetBrains Mono Fallback', ui-monospace, monospace; /* only through .num-mono */
 	--t-xs: 0.8125rem; /* 13px */
 	--t-sm: 0.875rem; /* 14px */
 	--t-base: 1rem; /* 16px */
@@ -168,6 +215,8 @@
 	--band-k: 20%; /* a card band's hue at its left end (dark: 18%, the contrast limit there) */
 	--glow-k: 8%; /* the hue's light in the card body's top left corner (dark: 11%) */
 	--card-sheen: linear-gradient(var(--sf), var(--sf));
+	--card-head: var(--sf2); /* a headed card's header fill under its band (Card .ch.tinted) */
+	--card-stripe: 3px; /* the line of the card's hue along a header's top edge; 0px for none */
 	--e-3: 0 0 0 1px var(--ln), 0 24px 48px -16px rgba(2, 16, 40, 0.35);
 
 	/* Targets */
@@ -807,38 +856,348 @@
 }
 /* theme:dark-end */
 
+/* ---------- The hub look (2026-12-03, DESIGN.md "Theme") ----------
+   The signed-in app (/my, /admin, the Academy, worship, the live pages) wears its own look over
+   the tokens above: cool neutral greys, flat white cards with a hairline and no bevel, one blue
+   (--acc) for everything pressable, active or focused, Geist with tabular figures, and a
+   neutral dark grey chrome (Crestview navy stays in the logo art). The public pages keep the
+   warmer look above. html[data-look='app'] is set from the route (src/lib/look.ts): in
+   hooks.server.ts for the first paint and by the root layout on every navigation.
+   Dark uses near-black warm neutrals with translucent hairlines and the same blue family.
+   Like the base dark tokens, the dark values are written twice: edit the attribute rule, then
+   `npm run theme:sync`. Every text pair is AA (DESIGN.md "Colour" has the table). */
+:root[data-look='app'] {
+	--sans: Geist, 'Geist Fallback', system-ui, sans-serif;
+	--font-num: var(--sans);
+	--track-head: -0.02em;
+	--track-tight: -0.035em;
+	color-scheme: light;
+	--chrome: #111318;
+	--bar: #ffffff;
+	--bg: #f6f7f9;
+	--page: #f6f7f9;
+	--sf: #ffffff;
+	--sf2: #f0f2f5;
+	--lead: rgba(11, 95, 232, 0.05);
+	--ln: #e4e7ec;
+	--ln2: #d0d5dd;
+	--edge: #e2e5ea;
+	--hi: transparent;
+	--well: #f0f2f5;
+	--well-shadow: none;
+	--ctl: #6b7280;
+	--field: #ffffff;
+	--card: #ffffff;
+	--card-sheen: linear-gradient(#ffffff, #ffffff);
+	--avatar: #f0f2f5;
+	--ph: #f0f2f5;
+	--phln: #d0d5dd;
+	--ink: #0f1115;
+	--ink2: #343a46;
+	--ink3: #5b6372;
+	--acc: #0b5fe8;
+	--accbg: rgba(11, 95, 232, 0.13);
+	--sky: #0b5fe8;
+	--skybg: rgba(11, 95, 232, 0.13);
+	--btn: #0b5fe8;
+	--btnink: #ffffff;
+	--team: #0b5fe8;
+	--teambg: rgba(11, 95, 232, 0.13);
+	--teamink: #0b5fe8;
+	--youbg: rgba(11, 95, 232, 0.06);
+	--route: #f6f7f9;
+	--ok: #13703f;
+	--okbg: rgba(19, 112, 63, 0.11);
+	--warn: #9a4f00;
+	--warnbg: rgba(154, 79, 0, 0.11);
+	--bad: #c62828;
+	--badbg: rgba(198, 40, 40, 0.1);
+	--badink: #8e1c1c;
+	--side-ink: #b2b8c4;
+	--side-ink-strong: #ffffff;
+	--side-label: #8e96a4;
+	--side-hover: rgba(255, 255, 255, 0.06);
+	--side-on: rgba(255, 255, 255, 0.1);
+	--side-line: rgba(255, 255, 255, 0.08);
+	--side-mark: #7fb0ff;
+	--face: #151820;
+	--faceink: #f2f4f7;
+	--elev-flat: 0 0 0 1px var(--edge);
+	--elev-raised: 0 0 0 1px var(--edge);
+	--elev-lifted:
+		0 0 0 1px var(--edge), 0 1px 2px rgba(16, 24, 40, 0.05), 0 10px 24px -14px rgba(16, 24, 40, 0.2);
+	--e-3: 0 0 0 1px var(--ln), 0 24px 48px -18px rgba(16, 24, 40, 0.35);
+	--scrim: rgba(10, 12, 16, 0.42);
+	--band-k: 0%;
+	--glow-k: 0%;
+	--wash-k: 30%;
+	--card-head: #ffffff;
+	--card-stripe: 0px;
+	--sound: #0a6478;
+	--soundsolid: #0e7590;
+	--soundbg: rgba(14, 117, 144, 0.14);
+	--pp: #1a5e9c;
+	--ppsolid: #1f6cb0;
+	--ppbg: rgba(31, 108, 176, 0.14);
+	--stream: #8c2f79;
+	--streamsolid: #a03a8c;
+	--streambg: rgba(160, 58, 140, 0.14);
+	--cam: #5b42a3;
+	--camsolid: #6248b5;
+	--cambg: rgba(98, 72, 181, 0.14);
+	--photo: #6e5a00;
+	--photosolid: #a68a00;
+	--photobg: rgba(166, 138, 0, 0.14);
+	--video: #a8431c;
+	--videosolid: #c4532a;
+	--videobg: rgba(196, 83, 42, 0.14);
+	--a-blue: #0a5ca8;
+	--a-bluebg: rgba(10, 92, 168, 0.12);
+	--a-indigo: #4338ca;
+	--a-indigobg: rgba(67, 56, 202, 0.12);
+	--a-purple: #7b2cbf;
+	--a-purplebg: rgba(123, 44, 191, 0.12);
+	--a-pink: #a8235f;
+	--a-pinkbg: rgba(168, 35, 95, 0.12);
+	--a-orange: #9a4300;
+	--a-orangebg: rgba(154, 67, 0, 0.12);
+	--a-cyan: #00687a;
+	--a-cyanbg: rgba(0, 104, 122, 0.12);
+	--a-slate: #47546b;
+	--a-slatebg: rgba(71, 84, 107, 0.12);
+}
+/* theme:app-dark-start */
+:root[data-look='app'][data-theme='dark'] {
+	color-scheme: dark;
+	--chrome: #0c0c0b;
+	--bar: #0c0c0b;
+	--bg: #121211;
+	--page: #121211;
+	--sf: #1c1c1a;
+	--sf2: #282826;
+	--lead: rgba(106, 166, 255, 0.08);
+	--ln: rgba(245, 245, 243, 0.1);
+	--ln2: rgba(245, 245, 243, 0.18);
+	--edge: rgba(245, 245, 243, 0.1);
+	--hi: transparent;
+	--well: #282826;
+	--well-shadow: none;
+	--ctl: #7d7d77;
+	--field: #222220;
+	--card: #1c1c1a;
+	--card-sheen: linear-gradient(#1c1c1a, #1c1c1a);
+	--avatar: #282826;
+	--ph: #282826;
+	--phln: rgba(245, 245, 243, 0.18);
+	--ink: #f5f5f3;
+	--ink2: #d4d4cf;
+	--ink3: #a6a6a0;
+	--acc: #6aa6ff;
+	--accbg: rgba(106, 166, 255, 0.13);
+	--sky: #6aa6ff;
+	--skybg: rgba(106, 166, 255, 0.13);
+	--btn: #1a66f0;
+	--btnink: #ffffff;
+	--team: #1a66f0;
+	--teambg: rgba(106, 166, 255, 0.13);
+	--teamink: #6aa6ff;
+	--youbg: rgba(106, 166, 255, 0.06);
+	--route: #6aa6ff;
+	--ok: #3ddc97;
+	--okbg: rgba(61, 220, 151, 0.15);
+	--warn: #ffa334;
+	--warnbg: rgba(255, 163, 52, 0.15);
+	--bad: #ff8085;
+	--badbg: rgba(255, 128, 133, 0.15);
+	--badink: #ffb3b6;
+	--side-ink: #a6a6a0;
+	--side-ink-strong: #f5f5f3;
+	--side-label: #8a8a84;
+	--side-hover: rgba(255, 255, 255, 0.06);
+	--side-on: rgba(255, 255, 255, 0.1);
+	--side-line: rgba(255, 255, 255, 0.08);
+	--side-mark: #6aa6ff;
+	--face: #222220;
+	--faceink: #f5f5f3;
+	--elev-flat: 0 0 0 1px var(--edge);
+	--elev-raised: 0 0 0 1px var(--edge);
+	--elev-lifted: 0 0 0 1px var(--ln2), 0 16px 32px -16px rgba(0, 0, 0, 0.8);
+	--e-3: 0 0 0 1px var(--ln2), 0 26px 44px -22px rgba(0, 0, 0, 0.75);
+	--scrim: rgba(0, 0, 0, 0.6);
+	--band-k: 0%;
+	--glow-k: 0%;
+	--wash-k: 45%;
+	--card-head: #1c1c1a;
+	--card-stripe: 0px;
+	--sound: #62d6d9;
+	--soundsolid: #3fb9bd;
+	--soundbg: rgba(63, 185, 189, 0.14);
+	--pp: #9fd3f7;
+	--ppsolid: #5b9be6;
+	--ppbg: rgba(91, 155, 230, 0.14);
+	--stream: #f29ad6;
+	--streamsolid: #d36fb8;
+	--streambg: rgba(211, 111, 184, 0.14);
+	--cam: #cdbdf7;
+	--camsolid: #9a82e6;
+	--cambg: rgba(154, 130, 230, 0.14);
+	--photo: #e6c84f;
+	--photosolid: #c9a82e;
+	--photobg: rgba(201, 168, 46, 0.14);
+	--video: #ffb08a;
+	--videosolid: #ee8157;
+	--videobg: rgba(238, 129, 87, 0.14);
+	--a-blue: #85c2ff;
+	--a-bluebg: rgba(133, 194, 255, 0.14);
+	--a-indigo: #b0b8ff;
+	--a-indigobg: rgba(176, 184, 255, 0.14);
+	--a-purple: #d6abff;
+	--a-purplebg: rgba(214, 171, 255, 0.14);
+	--a-pink: #ff9fc6;
+	--a-pinkbg: rgba(255, 159, 198, 0.14);
+	--a-orange: #ffb170;
+	--a-orangebg: rgba(255, 177, 112, 0.14);
+	--a-cyan: #5ed7e5;
+	--a-cyanbg: rgba(94, 215, 229, 0.14);
+	--a-slate: #bac5d9;
+	--a-slatebg: rgba(186, 197, 217, 0.14);
+	--drop: 0 16px 32px -14px rgba(0, 0, 0, 0.85);
+}
+/* theme:app-dark-system */
+@media (prefers-color-scheme: dark) {
+	:root[data-look='app']:not([data-theme='light']) {
+		color-scheme: dark;
+		--chrome: #0c0c0b;
+		--bar: #0c0c0b;
+		--bg: #121211;
+		--page: #121211;
+		--sf: #1c1c1a;
+		--sf2: #282826;
+		--lead: rgba(106, 166, 255, 0.08);
+		--ln: rgba(245, 245, 243, 0.1);
+		--ln2: rgba(245, 245, 243, 0.18);
+		--edge: rgba(245, 245, 243, 0.1);
+		--hi: transparent;
+		--well: #282826;
+		--well-shadow: none;
+		--ctl: #7d7d77;
+		--field: #222220;
+		--card: #1c1c1a;
+		--card-sheen: linear-gradient(#1c1c1a, #1c1c1a);
+		--avatar: #282826;
+		--ph: #282826;
+		--phln: rgba(245, 245, 243, 0.18);
+		--ink: #f5f5f3;
+		--ink2: #d4d4cf;
+		--ink3: #a6a6a0;
+		--acc: #6aa6ff;
+		--accbg: rgba(106, 166, 255, 0.13);
+		--sky: #6aa6ff;
+		--skybg: rgba(106, 166, 255, 0.13);
+		--btn: #1a66f0;
+		--btnink: #ffffff;
+		--team: #1a66f0;
+		--teambg: rgba(106, 166, 255, 0.13);
+		--teamink: #6aa6ff;
+		--youbg: rgba(106, 166, 255, 0.06);
+		--route: #6aa6ff;
+		--ok: #3ddc97;
+		--okbg: rgba(61, 220, 151, 0.15);
+		--warn: #ffa334;
+		--warnbg: rgba(255, 163, 52, 0.15);
+		--bad: #ff8085;
+		--badbg: rgba(255, 128, 133, 0.15);
+		--badink: #ffb3b6;
+		--side-ink: #a6a6a0;
+		--side-ink-strong: #f5f5f3;
+		--side-label: #8a8a84;
+		--side-hover: rgba(255, 255, 255, 0.06);
+		--side-on: rgba(255, 255, 255, 0.1);
+		--side-line: rgba(255, 255, 255, 0.08);
+		--side-mark: #6aa6ff;
+		--face: #222220;
+		--faceink: #f5f5f3;
+		--elev-flat: 0 0 0 1px var(--edge);
+		--elev-raised: 0 0 0 1px var(--edge);
+		--elev-lifted: 0 0 0 1px var(--ln2), 0 16px 32px -16px rgba(0, 0, 0, 0.8);
+		--e-3: 0 0 0 1px var(--ln2), 0 26px 44px -22px rgba(0, 0, 0, 0.75);
+		--scrim: rgba(0, 0, 0, 0.6);
+		--band-k: 0%;
+		--glow-k: 0%;
+		--wash-k: 45%;
+		--card-head: #1c1c1a;
+		--card-stripe: 0px;
+		--sound: #62d6d9;
+		--soundsolid: #3fb9bd;
+		--soundbg: rgba(63, 185, 189, 0.14);
+		--pp: #9fd3f7;
+		--ppsolid: #5b9be6;
+		--ppbg: rgba(91, 155, 230, 0.14);
+		--stream: #f29ad6;
+		--streamsolid: #d36fb8;
+		--streambg: rgba(211, 111, 184, 0.14);
+		--cam: #cdbdf7;
+		--camsolid: #9a82e6;
+		--cambg: rgba(154, 130, 230, 0.14);
+		--photo: #e6c84f;
+		--photosolid: #c9a82e;
+		--photobg: rgba(201, 168, 46, 0.14);
+		--video: #ffb08a;
+		--videosolid: #ee8157;
+		--videobg: rgba(238, 129, 87, 0.14);
+		--a-blue: #85c2ff;
+		--a-bluebg: rgba(133, 194, 255, 0.14);
+		--a-indigo: #b0b8ff;
+		--a-indigobg: rgba(176, 184, 255, 0.14);
+		--a-purple: #d6abff;
+		--a-purplebg: rgba(214, 171, 255, 0.14);
+		--a-pink: #ff9fc6;
+		--a-pinkbg: rgba(255, 159, 198, 0.14);
+		--a-orange: #ffb170;
+		--a-orangebg: rgba(255, 177, 112, 0.14);
+		--a-cyan: #5ed7e5;
+		--a-cyanbg: rgba(94, 215, 229, 0.14);
+		--a-slate: #bac5d9;
+		--a-slatebg: rgba(186, 197, 217, 0.14);
+		--drop: 0 16px 32px -14px rgba(0, 0, 0, 0.85);
+	}
+}
+/* theme:app-dark-end */
+
 /* ---------- Booth dim (docs/DESIGN.md "Live Sunday") ----------
    On top of the dark theme, on the live pages only: near-black surfaces and softer ink so a
    screen does not light the booth up. Never a red theme. Every text pair keeps AA
-   (booth-dim.spec.ts reads these values). */
-:root[data-booth='dim'] {
-	--chrome: #060a14;
-	--bar: #060a14;
-	--bg: #040507;
-	--sf: #0b0d11;
-	--sf2: #12151b;
-	--card: #0b0d11;
-	--ln: #222732;
-	--ln2: #3a4250;
-	--edge: #1c212b;
-	--well: #070a0d;
-	--ctl: #58606f;
+   (booth-dim.spec.ts reads these values). After the hub look, so it wins over its dark rules. */
+:root[data-look='app'][data-booth='dim'] {
+	--chrome: #070708;
+	--bar: #070708;
+	--bg: #050506;
+	--page: #050506;
+	--sf: #0d0d0f;
+	--sf2: #151517;
+	--card: #0d0d0f;
+	--ln: #26262a;
+	--ln2: #3d3d42;
+	--edge: #1e1e22;
+	--well: #08080a;
+	--ctl: #5e5e66;
 	--field: var(--well); /* booth dim: fields stay dark so nothing glares */
-	--ink: #bfc5d0;
-	--ink2: #a9b0bd;
-	--ink3: #949ba9;
-	--acc: #6c9dbd;
+	--ink: #c2c2be;
+	--ink2: #acaca8;
+	--ink3: #96968f;
+	--acc: #7299d6;
+	--btn: #7299d6;
 	--btnink: #020611;
-	--face: #0b1426;
-	--faceink: #c8ceda;
+	--face: #111114;
+	--faceink: #c8c8c4;
 	--kink: #04102a;
 	--k-song: #7b93d0;
 	--k-read: #bd9a4e;
 	--k-word: #7ea6c2;
 	--k-talk: #bd819f;
-	--side-ink: #93a0b8;
-	--side-label: #808da6;
-	--side-ink-strong: #c8ceda;
+	--side-ink: #9a9a96;
+	--side-label: #85857f;
+	--side-ink-strong: #c8c8c4;
 }
 
 /* ---------- Base ---------- */
@@ -1460,9 +1819,16 @@ a {
 
 /* ---------- Console feel (docs/DESIGN.md "Console feel") ---------- */
 
-/* The readout numeral: times, counts and percentages in the hub's own sans with tabular figures,
-   so digits never jiggle as they change. Original to the hub: no borrowed typeface. */
+/* The live run and This Sunday (LiveNow, LiveDock, BigCue, SundayBridge, OrderSheet) draw their
+   times and counts in JetBrains Mono, in the hub look only: a booth readout earns a mono face;
+   everywhere else figures stay in Geist with tabular figures. */
+:root[data-look='app'] .num-mono {
+	--font-num: var(--mono);
+}
+/* The readout numeral: times, counts and percentages in --font-num with tabular figures, so
+   digits never jiggle as they change. */
 .readout {
+	font-family: var(--font-num);
 	font-variant-numeric: tabular-nums lining-nums;
 	font-feature-settings: 'tnum' 1;
 	font-weight: var(--w-bold);

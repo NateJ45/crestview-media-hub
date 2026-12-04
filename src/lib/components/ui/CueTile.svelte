@@ -532,6 +532,7 @@
 		color: color-mix(in srgb, var(--bar) 55%, var(--faceink));
 	}
 	.n {
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums lining-nums;
 	}
 	.word {

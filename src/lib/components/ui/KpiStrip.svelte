@@ -129,6 +129,7 @@
 		font-weight: var(--w-bold);
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-head);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	.pending {

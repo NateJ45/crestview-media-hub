@@ -262,12 +262,12 @@
 		background:
 			linear-gradient(
 				90deg,
-				color-mix(in srgb, var(--hue) var(--band-k), var(--sf2)) 0,
-				color-mix(in srgb, var(--hue) calc(var(--band-k) * 0.35), var(--sf2)) 45%,
-				var(--sf2) 80%
+				color-mix(in srgb, var(--hue) var(--band-k), var(--card-head)) 0,
+				color-mix(in srgb, var(--hue) calc(var(--band-k) * 0.35), var(--card-head)) 45%,
+				var(--card-head) 80%
 			),
-			var(--sf2);
-		box-shadow: inset 0 3px 0 color-mix(in srgb, var(--hue) 75%, transparent); /* raw-ok: stripe in a mixed colour */
+			var(--card-head);
+		box-shadow: inset 0 var(--card-stripe) 0 color-mix(in srgb, var(--hue) 75%, transparent); /* raw-ok: stripe in a mixed colour */
 		border-bottom-color: color-mix(in srgb, var(--hue) calc(var(--band-k) * 1.5), var(--ln));
 	}
 	/* The hue carries on into the body as a faint light from the top left corner. */
@@ -327,6 +327,7 @@
 		font-size: var(--t-base);
 		font-weight: var(--w-medium);
 		color: var(--ink3);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	.fig-ok {

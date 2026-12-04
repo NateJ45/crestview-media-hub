@@ -88,7 +88,7 @@
 	}
 </script>
 
-<section class="live" aria-label="Live service" data-tour="live-now" data-tour-quiet>
+<section class="live num-mono" aria-label="Live service" data-tour="live-now" data-tour-quiet>
 	<div class="bar">
 		<div class="top">
 			<StatusLamp state="live" />

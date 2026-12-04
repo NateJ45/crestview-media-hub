@@ -1,16 +1,34 @@
-// Keeps the two dark token blocks in src/app.css identical. The dark values are checked in
+// Keeps each pair of dark token blocks in src/app.css identical. The dark values are checked in
 // twice, because plain CSS cannot share one declaration list between a media query and an
 // attribute selector without a build step (the old Vite plugin broke on CRLF checkouts):
 //   :root[data-theme='dark'] { ... }                                  <- the one you edit
 //   @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { ... } }  <- generated
-// Edit the first, then run `npm run theme:sync`. `npm run theme:check` (and a unit test)
-// fails when they differ. Both blocks sit between the markers below.
+// There are two pairs: the base tokens (public pages) and the hub look (html[data-look='app'],
+// the signed-in app). Edit the attribute rules, then run `npm run theme:sync`.
+// `npm run theme:check` (and a unit test) fails when a pair differs. Each pair sits between its
+// markers below.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const START = '/* theme:dark-start */';
-export const MID = '/* theme:dark-system */';
-export const END = '/* theme:dark-end */';
+/** @typedef {{ start: string, mid: string, end: string, attr: string, system: string }} Pair */
+
+/** @type {Pair} */
+export const BASE = {
+	start: '/* theme:dark-start */',
+	mid: '/* theme:dark-system */',
+	end: '/* theme:dark-end */',
+	attr: `:root[data-theme='dark']`,
+	system: `:root:not([data-theme='light'])`
+};
+/** @type {Pair} */
+export const APP = {
+	start: '/* theme:app-dark-start */',
+	mid: '/* theme:app-dark-system */',
+	end: '/* theme:app-dark-end */',
+	attr: `:root[data-look='app'][data-theme='dark']`,
+	system: `:root[data-look='app']:not([data-theme='light'])`
+};
+export const PAIRS = [BASE, APP];
 
 /** @param {string} s */
 const lines = (s) =>
@@ -22,15 +40,16 @@ const lines = (s) =>
 
 /**
  * @param {string} css
+ * @param {Pair} [pair]
  * @returns {{ attr: string[], system: string[] }}
  * The declaration lines of the attribute rule and of the media rule, indentation ignored. */
-export function darkBlocks(css) {
-	const a = css.indexOf(START);
-	const m = css.indexOf(MID);
-	const e = css.indexOf(END);
-	if (a < 0 || m < a || e < m) throw new Error('theme:dark markers missing or out of order');
-	const attr = css.slice(a + START.length, m);
-	const sys = css.slice(m + MID.length, e);
+export function darkBlocks(css, pair = BASE) {
+	const a = css.indexOf(pair.start);
+	const m = css.indexOf(pair.mid);
+	const e = css.indexOf(pair.end);
+	if (a < 0 || m < a || e < m) throw new Error(`${pair.start} markers missing or out of order`);
+	const attr = css.slice(a + pair.start.length, m);
+	const sys = css.slice(m + pair.mid.length, e);
 	/** @param {string} s @param {string} open */
 	const body = (s, open) => {
 		const i = s.indexOf(open);
@@ -39,29 +58,32 @@ export function darkBlocks(css) {
 		const to = s.lastIndexOf('}', s.length);
 		return s.slice(from, to);
 	};
-	const attrBody = body(attr, `:root[data-theme='dark']`);
+	const attrBody = body(attr, `${pair.attr} {`);
 	// the media rule: @media {  :root:not(...) { decls } }
 	if (!sys.includes('@media')) return { attr: lines(attrBody), system: [] };
 	const sysInner = body(sys, '@media (prefers-color-scheme: dark)');
-	const sysBody = body(sysInner, `:root:not([data-theme='light'])`);
+	const sysBody = body(sysInner, `${pair.system} {`);
 	return { attr: lines(attrBody), system: lines(sysBody) };
 }
 
 /**
- * Rewrites the system block from the attribute block.
+ * Rewrites every pair's system block from its attribute block.
  * @param {string} css
  * @returns {string}
  */
 export function syncDark(css) {
 	const nl = css.includes('\r\n') ? '\r\n' : '\n';
-	const { attr } = darkBlocks(css);
-	const m = css.indexOf(MID);
-	const e = css.indexOf(END);
-	const block =
-		`${MID}${nl}@media (prefers-color-scheme: dark) {${nl}\t:root:not([data-theme='light']) {${nl}` +
-		attr.map((l) => `\t\t${l}`).join(nl) +
-		`${nl}\t}${nl}}${nl}`;
-	return css.slice(0, m) + block + css.slice(e);
+	for (const pair of PAIRS) {
+		const { attr } = darkBlocks(css, pair);
+		const m = css.indexOf(pair.mid);
+		const e = css.indexOf(pair.end);
+		const block =
+			`${pair.mid}${nl}@media (prefers-color-scheme: dark) {${nl}\t${pair.system} {${nl}` +
+			attr.map((l) => `\t\t${l}`).join(nl) +
+			`${nl}\t}${nl}}${nl}`;
+		css = css.slice(0, m) + block + css.slice(e);
+	}
+	return css;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -69,13 +91,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const css = readFileSync(file, 'utf8');
 	if (process.argv.includes('--write')) {
 		writeFileSync(file, syncDark(css));
-		console.log('theme-dark: system block rewritten from the attribute block');
+		console.log('theme-dark: system blocks rewritten from the attribute blocks');
 	} else {
-		const { attr, system } = darkBlocks(css);
-		if (JSON.stringify(attr) !== JSON.stringify(system)) {
-			console.error('theme-dark: the two dark blocks differ; run `npm run theme:sync`');
-			process.exit(1);
+		let bad = false;
+		for (const pair of PAIRS) {
+			const { attr, system } = darkBlocks(css, pair);
+			if (JSON.stringify(attr) !== JSON.stringify(system)) {
+				console.error(`theme-dark: the ${pair.attr} blocks differ; run \`npm run theme:sync\``);
+				bad = true;
+			} else console.log(`theme-dark: ${pair.attr} blocks match (${attr.length} lines)`);
 		}
-		console.log(`theme-dark: both blocks match (${attr.length} lines)`);
+		if (bad) process.exit(1);
 	}
 }

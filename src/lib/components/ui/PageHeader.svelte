@@ -18,7 +18,7 @@
 	// and the meta line is the status or, with none, the lede: never both. The `actions`
 	// snippet is for wide screens and older pages: it still drops under the meta line on a phone.
 	// One h1 per page. Signed-in pages (/my, /admin, /wiki, /welcome, /worship) set
-	// the title in Figtree, and so do public pages (`serif` is an opt-in no page uses).
+	// the title in the hub sans (Geist in the app, Figtree on public pages) (`serif` is an opt-in no page uses).
 	// The title row tucks into the top rail as the page scrolls (`tuck`, DESIGN.md "Title tucks
 	// into the rail"); `data-vt-detail` is where a tapped card lands ("Card opens into its page").
 	// docs/DESIGN.md "Page header".

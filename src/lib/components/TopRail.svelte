@@ -148,11 +148,11 @@
 	/* Phone: the navy header, as before. Ink and fills are set here so the same markup draws on
 	   navy (below 1024px) and on the page surface (from 1024px). */
 	.toprail {
-		--r-ink: #ffffff;
+		--r-ink: var(--side-ink-strong);
 		--r-ink2: var(--side-ink);
-		--r-fill: rgba(255, 255, 255, 0.14);
-		--r-line: rgba(255, 255, 255, 0.45);
-		--r-focus: #ffffff;
+		--r-fill: var(--side-on);
+		--r-line: var(--side-edge);
+		--r-focus: var(--side-focus);
 		min-height: 56px;
 		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
 		display: flex;
@@ -219,7 +219,7 @@
 		display: flex;
 		align-items: center;
 		min-height: var(--tap);
-		color: var(--white);
+		color: var(--r-ink);
 		text-decoration: none;
 	}
 	.logo img {
@@ -303,11 +303,11 @@
 	.rb :global(.ib) {
 		width: var(--tap);
 		height: var(--tap);
-		color: var(--white);
+		color: var(--r-ink);
 	}
 	.rb :global(.ib:hover) {
 		background: var(--r-fill);
-		color: var(--white);
+		color: var(--r-ink);
 	}
 	.rb :global(.ib:focus-visible) {
 		outline-color: var(--r-focus);

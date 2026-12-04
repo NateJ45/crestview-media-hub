@@ -17,6 +17,8 @@
 	import { startImageFade } from '#lib/image-fade.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
+	import { lookFor, setLook } from '#lib/look.js';
+	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -26,6 +28,9 @@
 		syncThemeFromCookie();
 		syncTextSizeFromCookie();
 	});
+
+	// The hub look on the signed-in app, the public look elsewhere (src/lib/look.ts).
+	$effect(() => setLook(lookFor(page.route.id, !!page.error)));
 
 	// Pictures fade in as they finish loading (#lib/image-fade.ts, app.css).
 	$effect(() => startImageFade());

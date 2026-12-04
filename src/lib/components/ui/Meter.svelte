@@ -100,6 +100,7 @@
 		align-items: center;
 		justify-content: center;
 		line-height: var(--lh-tight);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	strong {

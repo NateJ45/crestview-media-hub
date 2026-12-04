@@ -307,6 +307,7 @@
 		font-size: var(--t-lg);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-tight);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 		color: var(--ink);
 	}

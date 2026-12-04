@@ -112,6 +112,7 @@
 	}
 	.n {
 		font-weight: var(--w-bold);
+		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
 	.w {
