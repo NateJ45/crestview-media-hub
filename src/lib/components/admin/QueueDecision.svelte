@@ -6,6 +6,8 @@
 		job: string;
 		when: string;
 		emailed: string | null;
+		/** "Anything you'd like to ask?", as typed; null when they left it empty. */
+		question?: string | null;
 	}
 	export interface QueueFault {
 		id: string;
@@ -162,6 +164,12 @@
 				<dt>Reach them</dt>
 				<dd>{enquiry.contact}</dd>
 			</div>
+			{#if enquiry.question}
+				<div>
+					<dt>Their question</dt>
+					<dd class="q">{enquiry.question}</dd>
+				</div>
+			{/if}
 			{#if enquiry.when}
 				<div>
 					<dt>Asked</dt>
@@ -200,6 +208,10 @@
 	}
 	p {
 		margin: 0;
+	}
+	/* Their question, as typed: line breaks kept. */
+	.q {
+		white-space: pre-line;
 	}
 	.sub {
 		font-size: var(--t-sm);

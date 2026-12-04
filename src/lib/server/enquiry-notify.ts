@@ -114,7 +114,9 @@ export async function retryEnquiryEmails(
 				name: r.name,
 				contact: r.contact,
 				job: r.job as EnquiryJob,
-				sunday: r.sunday
+				sunday: r.sunday,
+				// The email never carries the question (leaders read it in the hub).
+				question: null
 			};
 			if ((await notifyCoordinators(db, env, saved, call, now)) === 'sent') sent++;
 		}

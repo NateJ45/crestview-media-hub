@@ -156,6 +156,7 @@
 		id={String(selected.id)}
 		name={selected.name}
 		contact={selected.contact}
+		question={selected.question}
 		job={selected.job}
 		asked={fmtStamp(selected.when)}
 		stage={stageWord(selected.stage)}

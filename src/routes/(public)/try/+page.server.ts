@@ -50,7 +50,13 @@ export const actions: Actions = {
 		// The trap: a person never fills it. Answer as if it worked and store nothing.
 		if (text('website').trim()) redirect(303, '/try/thanks');
 
-		const values = { name: text('name'), contact: text('contact'), job: text('job') };
+		const values = {
+			name: text('name'),
+			contact: text('contact'),
+			job: text('job'),
+			// Longer than the other fields: validateEnquiry says so above QUESTION_MAX.
+			question: String(form.get('question') ?? '').slice(0, 2000)
+		};
 		const sunday = text('sunday');
 		const checked = validateEnquiry({ ...values, sunday });
 		if (!checked.ok) return fail(400, { values, errors: checked.errors });

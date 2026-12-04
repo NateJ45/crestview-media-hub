@@ -33,8 +33,8 @@
 		onbusy,
 		onresult
 	}: {
-		values?: { name?: string; contact?: string; job?: string };
-		errors?: { name?: string; contact?: string; job?: string };
+		values?: { name?: string; contact?: string; job?: string; question?: string };
+		errors?: { name?: string; contact?: string; job?: string; question?: string };
 		problem?: string | null;
 		/** The job to tick first (from a link like /try?job=sound). */
 		job?: Choice;
@@ -76,6 +76,8 @@
 	let contact = $state(values.contact ?? '');
 	// svelte-ignore state_referenced_locally
 	let picked = $state<string>(values.job ?? job);
+	// svelte-ignore state_referenced_locally
+	let question = $state(values.question ?? '');
 	let sending = $state(false);
 	let checking = $state(false);
 	let check: Turnstile | undefined = $state();
@@ -169,6 +171,18 @@
 					error={errors.contact}
 				/>
 			</div>
+			<Field
+				label="Anything you'd like to ask?"
+				id="{idPrefix}-question"
+				name="question"
+				type="textarea"
+				rows={3}
+				max={500}
+				optional
+				hint="A leader answers it when they get in touch."
+				bind:value={question}
+				error={errors.question}
+			/>
 		</fieldset>
 
 		<div class="trap" aria-hidden="true">
@@ -249,6 +263,19 @@
 			{/each}
 			{#if errors.job}<p class="err" id="{idPrefix}-job-err">{errors.job}</p>{/if}
 		</fieldset>
+
+		<Field
+			label="Anything you'd like to ask?"
+			id="{idPrefix}-question"
+			name="question"
+			type="textarea"
+			rows={3}
+			max={500}
+			optional
+			hint="A leader answers it when they get in touch."
+			bind:value={question}
+			error={errors.question}
+		/>
 
 		<div class="trap" aria-hidden="true">
 			<label>

@@ -14,6 +14,7 @@
 		stage,
 		movedBy,
 		emailed,
+		question = null,
 		todo = null
 	}: {
 		todo?: Todo | null;
@@ -29,6 +30,8 @@
 		/** "Alex, Nov 22, 9:10 AM" or empty. */
 		movedBy: string;
 		emailed: 'sent' | 'failed' | null;
+		/** "Anything you'd like to ask?", as typed; null when they left it empty. */
+		question?: string | null;
 	} = $props();
 
 	const href = $derived(
@@ -42,6 +45,10 @@
 		<dd><a {href}>{contact}</a></dd>
 		<dt>Interested in</dt>
 		<dd>{job}</dd>
+		{#if question}
+			<dt>Their question</dt>
+			<dd class="q">{question}</dd>
+		{/if}
 		<dt>Asked</dt>
 		<dd>{asked}</dd>
 		<dt>Stage</dt>
@@ -66,6 +73,9 @@
 	.facts dt {
 		color: var(--ink2);
 		font-weight: var(--w-semi);
+	}
+	.facts .q {
+		white-space: pre-line;
 	}
 	.facts dd {
 		margin: 0;
