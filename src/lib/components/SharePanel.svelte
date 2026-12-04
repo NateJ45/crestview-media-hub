@@ -15,6 +15,7 @@
 		qrUrl,
 		secret = false,
 		onused,
+		copyDocked = false,
 		children
 	}: {
 		/** The full address to share. */
@@ -27,6 +28,8 @@
 		secret?: boolean;
 		/** Called after the link is copied. */
 		onused?: () => void;
+		/** The page's docked ActionBar already holds Copy link below 1024px: hide this one there. */
+		copyDocked?: boolean;
 		/** Extra actions beside the buttons (Reset the link). */
 		children?: Snippet;
 	} = $props();
@@ -63,7 +66,9 @@
 		<p class="addr" data-share-url>{url}</p>
 	{/if}
 	<div class="btns">
-		<Button variant="secondary" icon="link" onclick={copy}>Copy link</Button>
+		<span class="cp" class:docked={copyDocked}>
+			<Button variant="secondary" icon="link" onclick={copy}>Copy link</Button>
+		</span>
 		{#if code}
 			<Button
 				variant="secondary"
@@ -117,6 +122,14 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2);
+	}
+	.cp {
+		display: contents;
+	}
+	@media (max-width: 1023.98px) {
+		.cp.docked {
+			display: none;
+		}
 	}
 	figure {
 		margin: 0;

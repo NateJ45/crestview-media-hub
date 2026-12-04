@@ -252,7 +252,7 @@
 					{#if prev}
 						<a class="stp" href={prev.href} rel="prev">
 							<Icon name="chevron" size={18} />
-							<span>
+							<span class="stw">
 								<span class="visually-hidden">{`Previous ${noun}: `}</span><span class="stn">
 									{prev.title}
 								</span>
@@ -262,7 +262,7 @@
 					<span class="pos">{at + 1} of {order.length}</span>
 					{#if next}
 						<a class="stp nx" href={next.href} rel="next">
-							<span>
+							<span class="stw">
 								<span class="visually-hidden">{`Next ${noun}: `}</span><span class="stn">
 									{next.title}
 								</span>
@@ -320,6 +320,11 @@
 	}
 	.stp.nx :global(svg) {
 		transform: none;
+	}
+	.stw {
+		min-width: 0;
+		flex: 0 1 auto;
+		overflow: hidden;
 	}
 	.stn {
 		display: block;
