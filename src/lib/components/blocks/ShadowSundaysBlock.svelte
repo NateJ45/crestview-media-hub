@@ -32,7 +32,9 @@
 					<!-- Named by its own words, so "Pick this one" works for voice control (WCAG 2.5.3). -->
 					<a class="tile" href="/try?sunday={s.isoDate}">
 						<span class="month">
-							{s.month}{#if i === 0}<span class="next">Next</span>{/if}
+							{s.month}{#if i === 0}<span class="visually-hidden">, </span><span class="next">
+									Next
+								</span><span class="visually-hidden">,</span>{/if}
 						</span>
 						<span class="day">{s.day}</span>
 						<span class="dow">Sunday</span>
