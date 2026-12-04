@@ -76,9 +76,20 @@ describe('public page defaults', () => {
 		]);
 	});
 
-	it('leads Creative with pictures: hero, the gallery, jobs, one process, questions, the closing form', () => {
+	it('leads Creative with pictures: hero, the gallery, jobs, a year of pictures, one process, questions, the closing form', () => {
 		const blocks = defaultPage('creative').blocks;
-		expect(blocks.map((b) => b.id)).toEqual(['top', 'gallery', 'jobs', 'how', 'faq', 'join']);
+		expect(blocks.map((b) => b.id)).toEqual([
+			'top',
+			'gallery',
+			'jobs',
+			'year',
+			'how',
+			'faq',
+			'join'
+		]);
+		const year = blocks.find((b) => b.id === 'year');
+		expect(year?.type === 'moments' && year.layout).toBe('strip');
+		expect(year?.type === 'moments' && year.items.length).toBe(24);
 		const how = blocks.find((b) => b.id === 'how');
 		expect(how?.type === 'steps' && how.variant).toBe('process');
 		const join = blocks.find((b) => b.id === 'join');
@@ -123,9 +134,10 @@ describe('public page defaults', () => {
 		const refs = words(defaultPage(slug))
 			.split('\n')
 			.filter((s) => s.startsWith('media:') && !videos.has(s));
-		// The Creative team's pictures live in the library only (scripts/creative-media-import.mjs).
+		// The Creative team's pictures and the 2026-12-03 `life-*` set live in the library only
+		// (scripts/creative-media-import.mjs).
 		const known = (ref: string) =>
-			resolvePhoto(ref) !== undefined || ref.startsWith('media:creative-');
+			resolvePhoto(ref) !== undefined || /^media:(creative|life)-/.test(ref);
 		expect(refs.every(known)).toBe(true);
 	});
 

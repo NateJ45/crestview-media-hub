@@ -486,6 +486,8 @@
 		border-radius: var(--r-xl);
 		background: var(--sf2);
 		touch-action: pan-y;
+		/* The phone sits bottom right, so the photo's own bottom-right plate stays off. */
+		--osd-br: none;
 	}
 	.media :global(.photo),
 	.media :global(.ph),

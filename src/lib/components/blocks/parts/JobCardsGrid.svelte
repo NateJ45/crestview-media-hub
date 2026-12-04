@@ -93,6 +93,8 @@
 		border-radius: var(--r-xl);
 		background: var(--pub-stage);
 		isolation: isolate;
+		/* The job's name sits bottom left, so the photo's own bottom-left plate stays off. */
+		--osd-bl: none;
 	}
 	.media :global(.photo),
 	.media :global(.ph) {

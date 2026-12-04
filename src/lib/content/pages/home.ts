@@ -10,20 +10,52 @@ import { photos } from '../photos';
 import { facts, step, stepsExtras, storyJobItems } from './shared';
 
 /**
- * The moments showcase's items: all 24 photos and 10 clips as uploaded to the live library,
- * a clip as every third item for the first 30, then the last four photos. Captions stay empty on purpose:
+ * The moments showcase's items, in the library (`life-*` since 2026-12-03, the two `moment-*`
+ * from the first set): a year of Crestview, not one weekend. Twenty photos from eight services
+ * and events with a clip as every third item: 30 tiles, all the gallery layout shows (GALLERY_MAX). Captions stay empty on purpose:
  * the renderer falls back to the library's own alt text.
  */
+const MOMENT_PHOTOS = [
+	'life-easter-04',
+	'life-vbs-02',
+	'life-ash-01',
+	'life-shoebox-05',
+	'moment-04',
+	'life-vbs-23',
+	'life-maundy-03',
+	'life-fair-03',
+	'life-souper-03',
+	'life-vbs-19',
+	'life-ash-06',
+	'life-easter-03',
+	'life-vbs-16',
+	'life-shoebox-02',
+	'life-sunday-01',
+	'life-vbs-31',
+	'moment-08',
+	'life-souper-01',
+	'life-fair-05',
+	'life-vbs-33'
+];
+const MOMENT_CLIPS = [
+	'sponge-relay',
+	'violin',
+	'noodle-pass',
+	'choir-row',
+	'tree-star',
+	'kids-dancing',
+	'advent-wreath',
+	'shoebox-car',
+	'percussion',
+	'steeple'
+];
 function momentItems() {
-	const pad = (n: number) => String(n).padStart(2, '0');
 	const items: { media: string; caption: string }[] = [];
-	let photo = 1;
-	for (let clip = 1; clip <= 10; clip++) {
-		items.push({ media: `media:moment-${pad(photo++)}`, caption: '' });
-		items.push({ media: `media:moment-${pad(photo++)}`, caption: '' });
-		items.push({ media: `media:moment-clip-${pad(clip)}`, caption: '' });
-	}
-	while (photo <= 24) items.push({ media: `media:moment-${pad(photo++)}`, caption: '' });
+	MOMENT_PHOTOS.forEach((id, i) => {
+		items.push({ media: `media:${id}`, caption: '' });
+		if (i % 2 === 1 && MOMENT_CLIPS[(i - 1) / 2])
+			items.push({ media: `media:life-clip-${MOMENT_CLIPS[(i - 1) / 2]}`, caption: '' });
+	});
 	return items;
 }
 
@@ -47,9 +79,10 @@ export function homePage(): PageMeta {
 				badges: [],
 				sunday: 'show',
 				knockout: 'Make Sunday happen',
-				// In the live library; in fixture mode they resolve to null and the stills play.
-				video: 'media:hub-hero-16x9',
-				videoTall: 'media:hub-hero-9x16',
+				// In the live library (recut 2026-12-03, new ids because media files are cached for a year);
+				// in fixture mode they resolve to null and the stills play.
+				video: 'media:hub-hero-16x9-v2',
+				videoTall: 'media:hub-hero-9x16-v2',
 				stills: [
 					photos.hero,
 					photos.sound,
@@ -189,7 +222,7 @@ export function homePage(): PageMeta {
 							'You get a short welcome: when to arrive and who meets you'
 						],
 						screen: 'welcome',
-						photo: mediaRef(photos.visitor)
+						photo: 'media:life-easter-05'
 					}),
 					step({
 						title: 'On the day',
@@ -201,7 +234,7 @@ export function homePage(): PageMeta {
 						],
 						time: '{streamTimes}',
 						place: '{rooms}',
-						photo: mediaRef(photos.hero)
+						photo: 'media:life-ash-02'
 					}),
 					step({
 						title: 'After',
@@ -211,7 +244,7 @@ export function homePage(): PageMeta {
 							'If you want more, your path starts with short lessons',
 							'Shadow again whenever it suits you'
 						],
-						photo: mediaRef(photos.christmasEve)
+						photo: 'media:life-easter-07'
 					})
 				],
 				...stepsExtras

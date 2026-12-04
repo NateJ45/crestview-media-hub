@@ -39,6 +39,7 @@ import {
 	litTile,
 	planMoments,
 	resolveMoments,
+	GALLERY_MAX,
 	STRIP_MAX,
 	stepIndex,
 	stripDrift,
@@ -199,7 +200,7 @@ describe('moments block', () => {
 		expect(planMoments([]).mode).toBe('none');
 	});
 
-	it('strip: tiles with a still or a clip, at most 12, in order; drift capped at 12% of overflow', () => {
+	it('strip: tiles with a still or a clip, at most 24, in order; drift capped at 12% of overflow', () => {
 		const m = (id: string, still: boolean, video: boolean) => ({
 			id,
 			kind: video ? ('video' as const) : ('photo' as const),
@@ -208,9 +209,9 @@ describe('moments block', () => {
 			still: still ? { src: id, position: '50% 50%' } : null,
 			...(video ? { video: { src: id, poster: null, position: '50% 50%' } } : {})
 		});
-		const many = Array.from({ length: 15 }, (_, i) => m(`m${i}`, true, false));
+		const many = Array.from({ length: 30 }, (_, i) => m(`m${i}`, true, false));
 		expect(stripMoments(many)).toHaveLength(STRIP_MAX);
-		expect(STRIP_MAX).toBe(12);
+		expect(STRIP_MAX).toBe(24);
 		const out = stripMoments([m('a', false, false), m('b', false, true), m('c', true, false)]);
 		expect(out.map((x) => x.id)).toEqual(['b', 'c']);
 		expect(stripDrift(1000)).toBeCloseTo(120);
@@ -274,7 +275,15 @@ describe('moments block', () => {
 		const blocks = defaultPage('home').blocks;
 		expect(blocks.filter((b) => b.type === 'moments')).toHaveLength(1);
 		const m = blocks.find((b) => b.type === 'moments');
-		expect(m?.type === 'moments' && m.items.length).toBe(34);
+		// Exactly what the gallery layout shows: nothing is stored that never appears.
+		expect(m?.type === 'moments' && m.items.length).toBe(GALLERY_MAX);
+		// A year, not one weekend: at least eight different services and events.
+		const events = new Set(
+			m?.type === 'moments'
+				? m.items.map((i) => i.media.match(/^media:life-([a-z]+)-\d/)?.[1]).filter(Boolean)
+				: []
+		);
+		expect(events.size).toBeGreaterThanOrEqual(8);
 		expect(m?.type === 'moments' && m.items.filter((i) => i.media.includes('clip')).length).toBe(
 			10
 		);

@@ -137,7 +137,10 @@ describe('the home default', () => {
 		const h = home.blocks.find((b) => b.type === 'hero');
 		const j = home.blocks.find((b) => b.type === 'jobCards');
 		expect(h).toMatchObject({ variant: 'film', title: 'Help Sunday happen' });
-		expect(h).toMatchObject({ video: 'media:hub-hero-16x9', videoTall: 'media:hub-hero-9x16' });
+		expect(h).toMatchObject({
+			video: 'media:hub-hero-16x9-v2',
+			videoTall: 'media:hub-hero-9x16-v2'
+		});
 		expect(j).toMatchObject({ variant: 'carousel' });
 		expect(validatePageMeta(home).ok).toBe(true);
 	});

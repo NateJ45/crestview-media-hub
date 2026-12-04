@@ -49,7 +49,7 @@ media library), at 390x844 and 1440x900, into the git-ignored
   seats before a service, Christmas Eve from the balcony. All six show worship, none shows the
   team or the booth.
 - **Ids the code defaults reference (served from the live library, not checked here):**
-  `hub-hero-16x9` and `hub-hero-9x16` (the hero film), `moment-01` to `moment-24` (photos),
+  `hub-hero-16x9-v2` and `hub-hero-9x16-v2` (the hero film), `moment-01` to `moment-24` (photos),
   `moment-clip-01` to `moment-clip-10` (clips), `creative-hero-kickball`,
   `creative-worship-from-back`, `creative-action-kickball-run`, `creative-candid-welcome` and the
   rest of the `creative-*` gallery set.
@@ -170,7 +170,7 @@ addresses land on them. Each section has one lead element.
 - **Says:** "Help Sunday happen." One line under it: the team runs the sound, the screens, the
   stream and the cameras, and you learn it one Sunday at a time with someone beside you.
 - **Lead element:** the film, edge to edge, one screen tall.
-- **Media:** the approved hero film (`hub-hero-16x9`, `hub-hero-9x16`), poster first. Ideally
+- **Media:** the approved hero film (`hub-hero-16x9-v2`, `hub-hero-9x16-v2`), poster first. Ideally
   recut so the first five seconds show people on the team (see the shot list).
 - **Layout:** headline bottom left, very large; one filled button "Try a Sunday" and one text
   link "See the jobs". The wordmark and "Team sign in" stay in the corners. Pause sits beside the

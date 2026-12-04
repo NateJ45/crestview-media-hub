@@ -9,6 +9,7 @@
 //
 //   node scripts/creative-media-import.mjs <manifest.json>            # local D1 and R2 (wrangler dev)
 //   node scripts/creative-media-import.mjs <manifest.json> --remote   # the live library
+//   ... --release-by Nathan --release-at 2026-12-03                   # a batch with its own approver
 //
 // Needs Node 23.6+ (reads the TypeScript size readers directly). Run it locally first.
 import { execFileSync } from 'node:child_process';
@@ -27,7 +28,19 @@ if (!manifestPath || manifestPath.startsWith('--')) {
 const where = process.argv.includes('--remote') ? '--remote' : '--local';
 const BUCKET = 'crestview-media-hub-media';
 const DB = 'crestview-media-hub';
-const RELEASE = { by: 'Jess', at: '2026-11-23T12:00:00.000Z' };
+// Who said the releases are in hand, and when. The first Creative batch was Jess's; a later
+// batch names its own approver: --release-by Nathan --release-at 2026-12-03
+const flag = (name) => {
+	const i = process.argv.indexOf(name);
+	return i > 0 ? process.argv[i + 1] : undefined;
+};
+const releaseAt = flag('--release-at');
+if (releaseAt && !/^\d{4}-\d{2}-\d{2}$/.test(releaseAt))
+	throw new Error('--release-at should be a date like 2026-12-03.');
+const RELEASE = {
+	by: flag('--release-by') ?? 'Jess',
+	at: `${releaseAt ?? '2026-11-23'}T12:00:00.000Z`
+};
 const now = new Date().toISOString();
 // Paths on G: have spaces and the shell joins arguments, so quote any that need it.
 const quote = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
