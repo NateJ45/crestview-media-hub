@@ -46,9 +46,15 @@ export function tryReceipt(
 	job: string | null | undefined,
 	sunday: string | null | undefined
 ): ReceiptRow[] | null {
-	if (!job || !(TRY_JOBS as readonly string[]).includes(job)) return null;
+	// One key or several, comma separated ("sound,cam"): known ones only, in form order.
+	const asked = new Set((job ?? '').split(','));
+	const jobs = TRY_JOBS.filter((j) => asked.has(j));
+	if (!jobs.length) return null;
+	const names = jobs.map((j) => TRY_JOB_NAMES[j]);
+	const words =
+		names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 	return [
-		{ label: 'Job', value: TRY_JOB_NAMES[job as TryJob] },
+		{ label: jobs.length > 1 ? 'Jobs' : 'Job', value: words },
 		{ label: 'Sunday', value: sunday && isSunday(sunday) ? sundayWords(sunday) : 'Any Sunday' }
 	];
 }

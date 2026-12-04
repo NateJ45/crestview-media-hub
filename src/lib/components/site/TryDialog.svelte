@@ -37,8 +37,8 @@
 	);
 
 	type Answer = {
-		values?: { name?: string; contact?: string; job?: string };
-		errors?: { name?: string; contact?: string; job?: string };
+		values?: { name?: string; contact?: string; jobs?: string[]; question?: string };
+		errors?: { name?: string; contact?: string; job?: string; question?: string };
 		problem?: string | null;
 	};
 	let answer = $state<Answer>({});

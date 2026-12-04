@@ -53,12 +53,16 @@ export const actions: Actions = {
 		const values = {
 			name: text('name'),
 			contact: text('contact'),
-			job: text('job'),
+			// Every ticked job (checkboxes share the name); at most one of each is kept.
+			jobs: form
+				.getAll('job')
+				.slice(0, 10)
+				.map((j) => String(j).slice(0, 20)),
 			// Longer than the other fields: validateEnquiry says so above QUESTION_MAX.
 			question: String(form.get('question') ?? '').slice(0, 2000)
 		};
 		const sunday = text('sunday');
-		const checked = validateEnquiry({ ...values, sunday });
+		const checked = validateEnquiry({ ...values, job: '', sunday });
 		if (!checked.ok) return fail(400, { values, errors: checked.errors });
 
 		let ip = 'unknown';
@@ -96,7 +100,7 @@ export const actions: Actions = {
 		}
 		// The thank-you repeats the choice (job key and Sunday: neither is personal data). Both were
 		// checked above, so the page can trust them only as far as it checks them again itself.
-		const asked = new URLSearchParams({ job: checked.value.job });
+		const asked = new URLSearchParams({ job: checked.value.jobs.join(',') });
 		if (checked.value.sunday) asked.set('sunday', checked.value.sunday);
 		redirect(303, `/try/thanks?${asked}`);
 	}

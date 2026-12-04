@@ -33,10 +33,10 @@
 		onbusy,
 		onresult
 	}: {
-		values?: { name?: string; contact?: string; job?: string; question?: string };
+		values?: { name?: string; contact?: string; jobs?: string[]; question?: string };
 		errors?: { name?: string; contact?: string; job?: string; question?: string };
 		problem?: string | null;
-		/** The job to tick first (from a link like /try?job=sound). */
+		/** The job to tick first (from a link like /try?job=sound); more can be ticked. */
 		job?: Choice;
 		/** Unique per page when two forms could share one. */
 		idPrefix?: string;
@@ -51,7 +51,8 @@
 		/** Told while the post or the bot check is running, for a Send button drawn elsewhere. */
 		onbusy?: (on: boolean) => void;
 		/** In a dialog: the caller draws the answer itself (no navigation) and hears every result,
-		 *  with what was asked for (the job key and the picked Sunday, never the name or contact). */
+		 *  with what was asked for (the job keys, comma separated, and the picked Sunday; never the
+		 *  name or contact). */
 		onresult?: (result: ActionResult, asked: { job: string; sunday: string | null }) => void;
 	} = $props();
 
@@ -75,7 +76,14 @@
 	// svelte-ignore state_referenced_locally
 	let contact = $state(values.contact ?? '');
 	// svelte-ignore state_referenced_locally
-	let picked = $state<string>(values.job ?? job);
+	let picked = $state<string[]>(values.jobs?.length ? values.jobs : [job]);
+	// Tick as many as you like; "Not sure yet" stands alone, so ticking it clears the rest and
+	// ticking a job clears it. The server applies the same rule (pickJobs).
+	function toggle(key: string, on: boolean) {
+		if (!on) picked = picked.filter((k) => k !== key);
+		else if (key === 'any') picked = ['any'];
+		else picked = [...picked.filter((k) => k !== 'any' && k !== key), key];
+	}
 	// svelte-ignore state_referenced_locally
 	let question = $state(values.question ?? '');
 	let sending = $state(false);
@@ -107,7 +115,7 @@
 		after: (r) => {
 			// A token is used once: a form still on screen needs a fresh one for another go.
 			check?.reset();
-			onresult?.(r, { job: picked, sunday: chosen });
+			onresult?.(r, { job: picked.join(','), sunday: chosen });
 		}
 	}}
 >
@@ -125,11 +133,20 @@
 		{/if}
 
 		<fieldset class="step" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
-			<legend><span class="num" aria-hidden="true">1</span>Which sounds like you?</legend>
+			<legend>
+				<span class="num" aria-hidden="true">1</span>Which sounds like you?
+				<span class="many">Pick as many as you like.</span>
+			</legend>
 			<div class="tiles">
 				{#each choices as c (c.key)}
 					<label class="tile" class:any={c.key === 'any'}>
-						<input type="radio" name="job" value={c.key} bind:group={picked} />
+						<input
+							type="checkbox"
+							name="job"
+							value={c.key}
+							checked={picked.includes(c.key)}
+							onchange={(e) => toggle(c.key, e.currentTarget.checked)}
+						/>
 						<span class="tic" aria-hidden="true">
 							<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={24} />
 						</span>
@@ -232,7 +249,9 @@
 		/>
 
 		<fieldset class="jobs" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
-			<legend>Which job would you like to try?</legend>
+			<legend>
+				Which jobs would you like to try? <span class="many">Pick as many as you like.</span>
+			</legend>
 			{#each groups as g (g.id)}
 				<div
 					class="grp"
@@ -243,7 +262,13 @@
 					<div class="opts">
 						{#each g.items as c (c.key)}
 							<label class="opt" class:any={c.key === 'any'}>
-								<input type="radio" name="job" value={c.key} bind:group={picked} />
+								<input
+									type="checkbox"
+									name="job"
+									value={c.key}
+									checked={picked.includes(c.key)}
+									onchange={(e) => toggle(c.key, e.currentTarget.checked)}
+								/>
 								<span
 									class="ic"
 									style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
@@ -362,6 +387,12 @@
 		border: 0;
 		min-width: 0;
 	}
+	/* "Pick as many as you like.": quieter, on its own line under the question. */
+	.many {
+		display: block;
+		font-weight: var(--w-regular);
+		font-size: var(--t-sm);
+	}
 	legend {
 		padding: 0;
 		margin-bottom: var(--s-2);
@@ -417,8 +448,8 @@
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
-	/* The radio itself is the whole chip; the tick on the right shows the choice. */
-	input[type='radio'] {
+	/* The checkbox itself is the whole chip; the tick on the right shows the choice. */
+	input[type='checkbox'] {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -601,7 +632,7 @@
 		outline: 3px solid var(--pub-on-stage);
 		outline-offset: 3px;
 	}
-	.tile input[type='radio'] {
+	.tile input[type='checkbox'] {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -658,7 +689,8 @@
 	.closing .step :global(.label) {
 		color: var(--pub-on-stage);
 	}
-	.closing .step :global(.hint) {
+	.closing .step :global(.hint),
+	.closing .step :global(.label .opt) {
 		color: var(--pub-quiet-on-stage);
 	}
 	/* The "0 of 80" counter: quiet on the band; near or over the limit it brightens (its words
