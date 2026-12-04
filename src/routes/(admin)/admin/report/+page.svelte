@@ -14,7 +14,6 @@
 		KpiStrip,
 		Segmented,
 		Table,
-		Toolbar,
 		type Column
 	} from '#lib/components/ui/index.js';
 	import {
@@ -35,6 +34,7 @@
 	import { reportTiles } from '#lib/report-tiles.js';
 	import { helpfulSummary } from '#lib/wiki/helpful.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
+	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
 	import ReachCard from '#lib/components/pwa/ReachCard.svelte';
 	import { dateParts, fmtDay } from '../format.js';
 	import { goto } from '$app/navigation';
@@ -256,8 +256,12 @@
 </div>
 
 <div class="stack screen-only">
-	<Toolbar label="Report view and period">
-		{#snippet start()}
+	<PhoneToolbar
+		label="Report view and period"
+		sheetTitle="Show"
+		active={(viewValue !== 'trends' ? 1 : 0) + (periodValue !== '90' ? 1 : 0)}
+	>
+		{#snippet controls()}
 			<Segmented
 				name="report-view"
 				tour="report-view"
@@ -272,7 +276,7 @@
 				onchange={goView}
 			/>
 		{/snippet}
-		{#snippet trail()}
+		{#snippet extra()}
 			<Segmented
 				options={periodOptions}
 				bind:value={periodValue}
@@ -281,7 +285,7 @@
 				legend="Period"
 			/>
 		{/snippet}
-	</Toolbar>
+	</PhoneToolbar>
 
 	<div class="dash">
 		<KpiStrip tour="team-report" label="Headline numbers, {period.words}" items={tiles} />

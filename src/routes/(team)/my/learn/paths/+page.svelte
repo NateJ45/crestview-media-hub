@@ -36,6 +36,7 @@
 	import PathPicker from '#lib/components/academy/PathPicker.svelte';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import { STEP_INFO, leaderNextNote, leaderWords } from '#lib/training-paths.js';
+	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -154,14 +155,23 @@
 			</p>
 		{/if}
 
+		<!-- The Academy tabs are a phone's one row of chips: the path's sections sit behind "Filter". -->
 		<div class="job-tabs" data-tour="job-sections">
-			<Tabs
-				stay
-				phone="chips"
+			<PhoneToolbar
 				label="{path.label} sections"
-				items={VIEWS.map((v) => ({ href: viewHref(v.id), label: v.label, sem: v.sem }))}
-				current={viewHref(view)}
-			/>
+				sheetTitle="Sections"
+				active={view === 'path' ? 0 : 1}
+			>
+				{#snippet controls()}
+					<Tabs
+						stay
+						phone="chips"
+						label="{path.label} sections"
+						items={VIEWS.map((v) => ({ href: viewHref(v.id), label: v.label, sem: v.sem }))}
+						current={viewHref(view)}
+					/>
+				{/snippet}
+			</PhoneToolbar>
 		</div>
 
 		<section class="job-sec stack" class:on={view === 'path'} aria-label="Path">

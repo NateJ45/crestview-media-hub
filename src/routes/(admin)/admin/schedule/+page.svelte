@@ -37,10 +37,10 @@
 		MoreColumns,
 		Segmented,
 		StatusChip,
-		StatusMark,
-		Toolbar
+		StatusMark
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
+	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '../EditCell.svelte';
 	import GapCover from '#lib/components/admin/GapCover.svelte';
@@ -308,8 +308,12 @@
 	</Card>
 {:else}
 	<div class="sched">
-		<Toolbar label="Schedule view">
-			{#snippet start()}
+		<PhoneToolbar
+			label="Schedule view"
+			sheetTitle="Show"
+			active={(filter !== 'all' ? 1 : 0) + (layout !== 'grid' ? 1 : 0) + (showEarlier ? 1 : 0)}
+		>
+			{#snippet controls()}
 				<Segmented
 					name="sched-view"
 					tour="schedule-view"
@@ -342,7 +346,7 @@
 					</Button>
 				{/if}
 			{/snippet}
-			{#snippet trail()}
+			{#snippet extra()}
 				{#if layout === 'grid'}
 					<!-- A phone row has no job columns to narrow (global .phone-hide). -->
 					<span class="phone-hide">
@@ -360,7 +364,7 @@
 					</span>
 				{/if}
 			{/snippet}
-		</Toolbar>
+		</PhoneToolbar>
 		<p class="adm-meta" data-tour="schedule-legend">
 			Open a Sunday to change it.{' '}<span class="kbd-only">Enter saves, Esc puts it back.</span>
 			<StatusMark>Confirmed</StatusMark> means they said "I'll be there"; a name alone is not yet.

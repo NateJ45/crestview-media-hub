@@ -169,14 +169,23 @@ export function resolveStaff(meta: unknown): StaffMember[] {
  * The photo of the ONE published staff member who is this Roster person: same surname as the
  * full name, and a first word that is their rota name or the full name's first word ("Jess Sams"
  * is rota Jess, full "Jessica Sams"). A title word ("Pastor") is skipped. None, or two matches,
- * gives ''.
+ * gives ''. With no usable full name, a rota name of two or more words ("Sara Jane") matches
+ * the one staff member whose name holds all of them ("Pastor Sara Jane Example").
  */
 export function staffPhotoFor(
 	person: { rota: string; full: string },
 	staff: readonly StaffMember[]
 ): string {
 	const full = nameWords(person.full);
-	if (full.length < 2) return '';
+	if (full.length < 2) {
+		const rota = nameWords(person.rota);
+		if (rota.length < 2) return '';
+		const byRota = staff.filter((s) => {
+			const w = nameWords(s.name);
+			return s.photo && w.length > rota.length && rota.every((x) => w.includes(x));
+		});
+		return byRota.length === 1 ? byRota[0].photo : '';
+	}
 	const surname = full[full.length - 1];
 	const firsts = new Set([full[0], ...nameWords(person.rota)]);
 	const hits = staff.filter((s) => {

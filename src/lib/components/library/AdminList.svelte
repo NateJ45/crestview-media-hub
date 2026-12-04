@@ -51,21 +51,23 @@
 			.join(' · ');
 </script>
 
-<LibrarySwitch current="documents" admin />
+<LibrarySwitch current="documents" admin active={view === '' ? 0 : 1}>
+	{#snippet extra()}
+		<div class="views" data-tour="library-views">
+			<ChipRow label="Which documents">
+				{#each VIEWS as v (v.id)}
+					<Chip
+						label={v.label}
+						href={v.id ? `/admin/wiki/library?view=${v.id}` : '/admin/wiki/library'}
+						selected={view === v.id}
+					/>
+				{/each}
+			</ChipRow>
+		</div>
+	{/snippet}
+</LibrarySwitch>
 
 {#if message}<Notice>{message}</Notice>{/if}
-
-<div class="views" data-tour="library-views">
-	<ChipRow label="Which documents">
-		{#each VIEWS as v (v.id)}
-			<Chip
-				label={v.label}
-				href={v.id ? `/admin/wiki/library?view=${v.id}` : '/admin/wiki/library'}
-				selected={view === v.id}
-			/>
-		{/each}
-	</ChipRow>
-</div>
 
 <Card
 	tour="library-docs"
@@ -105,9 +107,6 @@
 </Card>
 
 <style>
-	.views {
-		margin-bottom: var(--s-4);
-	}
 	@media (min-width: 1024px) {
 		.rows {
 			display: grid;
