@@ -152,9 +152,9 @@
 		pointer-events: none;
 		color: var(--white);
 		font-size: var(--t-xs);
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		line-height: 1.25;
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
+		line-height: var(--lh-snug);
 	}
 	/* Small cards keep the picture clear: only the corner tag stays. */
 	@container (max-width: 260px) {
@@ -204,7 +204,7 @@
 		padding: var(--s-2) var(--s-3);
 		border-radius: 0;
 		border-left: 3px solid var(--osd);
-		font-weight: 500;
+		font-weight: var(--w-medium);
 		letter-spacing: 0;
 	}
 	.third strong {
@@ -213,7 +213,7 @@
 	/* Level bars, and Sound's fader beside them. */
 	.strip {
 		align-items: stretch;
-		gap: 3px;
+		gap: var(--s-1);
 		height: 38%;
 		min-height: 56px;
 		padding: var(--s-1h);
@@ -291,7 +291,7 @@
 		height: 44px;
 		border: 2px solid var(--osd);
 		border-radius: var(--r-xs);
-		box-shadow: 0 0 0 1px var(--osd-bg);
+		box-shadow: 0 0 0 1px var(--osd-bg); /* raw-ok: a one pixel ring in the plate colour */
 	}
 	/* Video: rule-of-thirds guides. */
 	.thirds {
