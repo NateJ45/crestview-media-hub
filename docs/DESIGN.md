@@ -54,8 +54,9 @@ Nobody gets a lesser version:
   a live page, Cmd+K as the only way to search.
 - Younger volunteers want clear roles and time asks, visible impact, serving with others
   ([Red Cross](https://www.redcross.org/red-cross-youth/news/2025/the-gen-z-volunteer-blueprint--how-nonprofits-can-recruit-and-in.html), [VolunteerHub](https://volunteerhub.com/blog/recruit-young-adults)).
-- The whole-hub UI audit of 2026-12-01 (findings by shared component and the ranked design
-  passes that follow from it) is `docs/UI-AUDIT.md`. Read it before starting a design pass.
+- The rendered audit of the whole hub (2026-12-03, wave 2.9: every screen, six kinds of visitor,
+  what was fixed and what was left) is `docs/UI-AUDIT.md`. Read its "Left" rows before starting a
+  design pass; the 2026-12-01 audit it replaced is in that file's git history.
 
 ## Tokens
 
@@ -1956,7 +1957,7 @@ whole card is the link, the state is a word badge (Not started, In progress, Qui
 Passed), the job badge sits beside the job colour, and the bar is "Lessons done" with the best
 quiz score as its status. A course page (2026-12-01) leads with the current lesson as a big card (`CourseProgressCard`: "Up next", "Start here", "Quiz next" or "Passed" as a word badge, the lesson title and line, minutes, the one "N of M lessons done" bar and the one lead button: Start the course, Carry on, Take the quiz, Read it again), then "All lessons" as numbered lesson rows (a
 check in an ok circle when done, "Up next" on the next) ending in the quiz row; from 1024px a narrow column holds "About this course" (`CourseFacts`: level, lessons, reading time, job, quiz rule, best so far), with no second button. A lesson is a
-reading page (serif h1, a measure of about 70ch) (`page-col narrow`) with the guide body, a sky "Watch on Churchfront" card, and a
+reading page (a measure of about 70ch) (`page-col narrow`) with the guide body, a sky "Watch on Churchfront" card, and a
 footer whose lead button marks it done and moves on. The quiz shows every question as a
 fieldset of 44px radio rows with a sticky "n of m answered" bar; results show the score in
 words, the right answer in an ok row with a check and "Right answer", your own wrong pick
@@ -2923,7 +2924,7 @@ One row of controls under the page tabs, never a stack of rows (library audit it
 
 ## Lists and tables (2026-12-01, UI pass 5)
 
-Every list of records is a `DataTable`; `docs/UI-AUDIT.md` pass 5.
+Every list of records is a `DataTable`; the 2026-12-01 audit, pass 5 (in the git history of `docs/UI-AUDIT.md`).
 
 - **Phone rows (under 720px) are the `ListRow` shape**, one card holding the rows with hairlines between them: the `primary` cell as the title (a `person` column hangs its avatar to the left and every line starts under the name), one `status` chip at the right, a chevron when the row is a link; under it ONE muted line of the `secondary` cell, then the `meta` cells joined by dots (a number keeps its label: "Most a month 2"); then `detail` lines ("Preferences Pair with: Lee") and `tile`s (label over value, two to a line: a person's job levels). `hide` leaves a cell out. In a table with any role, a column with none is `meta`; with no roles at all the card is label and value lines (the Setup tables).
 - **The title keeps its width.** The `primary` cell asks for 10rem before the chip and the actions beside it; when they would leave it less, they wrap to their own line under the title (2026-12-03: a zero basis squeezed long titles to one word a line beside three action buttons).
@@ -2969,18 +2970,7 @@ Library audit 3, items 2, 7, 8, 9 (coordinator half), 15 and 16.
 
 A control strip at the bottom of a live page (`LiveDock`, tagged `data-strip`) is the LAST ROW of a frame, not an overlay. The page's content sits in a scroller above it inside `.frame` (This Sunday, `SundayBridge`) or `.oframe` (the order page in the list view and on a phone), whose height is what is left of the window under its top edge and above the tab bar (`fitFrame`, `src/lib/fit-frame.ts`). Off the air the wrappers are `display: contents`, so the page flows as before. The order page's desktop grid is its own console and already ends with the strip as a row. Nothing scrolls under the strip, so no tile's label bar is ever hidden behind it; `ui:align` checks it (`data-strip` against `data-bar`). Anything else fixed to the bottom (toasts, moments) stays above the strip through `--strip-clear`, which `LiveDock` sets from its own height.
 
-- **From 1024px only** (2026-12-03, wave 2.3). Below that the grid and the By Sunday cards are not drawn (see the next section). An open job is the dashed `StatusChip` "Needed" (`state-needed`, `variant="dashed"`), never an amber fill; a past open job is a dashed neutral "Nobody". One line under the title says the reader's next two Sundays ("You're next on Dec 7 (Sound, Traditional) and Dec 21 (Camera)."). `?who=<rota name>` (only a name on the page; anything else is ignored on the server) brings that person's row into view with a ring.
-
-### Full rota on a phone (2026-12-03, wave 2.3)
-
-Below 1024px `/my/rota` is `team/RotaDayList` (a screen part, not in the kit): one Sunday on screen, never the year and never a sideways grid. Judgement, not evidence: no shipped rota product shows a team grid on a phone, so the day strip is borrowed from class booking and fixture apps (ClassPass, the NFL week strip), the date gutter from Google Calendar's Schedule view.
-
-- **Header**: "Coming up" and "Earlier" are a `ChipRow kind="views"` (`?when=past`); the two `Segmented`s show from 1024px only.
-- **Your next Sundays** (Coming up, only when the reader has any): a quiet `--youbg` panel of up to three rows (`DateTile`, the jobs in words, the day), each picking that Sunday below; "and 4 more" picks the fourth.
-- **Sunday strip**: one two-line chip a service day (small weekday over the day number, the month word over the first of each month, "You" or "Special" as a word under it). It is page-local because the kit's `Chip` is one line. The picked chip is filled; the strip scrolls inside itself with `edgeFade`, brings the picked chip into view, and arrow keys, Home and End move along it. The pick is `?date=`, read on the client from data already loaded, so changing it asks the server nothing.
-- **The picked Sunday**: the day's name between "Previous Sunday" and "Next Sunday" icon buttons, the note, one status ("All filled", or dashed "2 needed"), then a "You" block (`--youbg`) with the reader's own jobs, then Traditional, Contemporary and Both services as 56px rows (`JobCell`, then the person as a `PersonLink` or the dashed "Needed"; the reader's own slot says a quiet "You" so the list stays complete), Standby and Learning as rows, and "Order of service" as the `FootLink`. The day swaps with a 160ms slide in the direction of travel, a fade under reduced motion.
-- **See one person's Sundays**: a quiet button under the strip opens a `Sheet` "Whose Sundays?" (a search box over dense rows, the reader first). A pick shows that person's agenda in place of the day (`?view=person&who=`): date tile, the jobs in words, and the Sundays they are not on folded into one grey line ("Not on Dec 14 to Jan 4"). `?view=person` with nobody named starts on the reader. Nothing else about the person appears: `full-rota.ts` is still the one cut.
-  The phone tab bar (`HubNav`) is sticky in the flow AFTER the page, not fixed over it, so a page's last item always ends above it (2026-12-01, checked at 390px in both themes and Large text). `AppShell` also sets `scroll-padding` on the document: a field or link that takes focus, or a `#target`, stops above the bar, the safe area and any live strip on a phone, and below the sticky rail from 1024px (WCAG 2.2, 2.4.11).
+The phone tab bar (`HubNav`) is sticky in the flow AFTER the page, not fixed over it, so a page's last item always ends above it (2026-12-01, checked at 390px in both themes and Large text). `AppShell` also sets `scroll-padding` on the document: a field or link that takes focus, or a `#target`, stops above the bar, the safe area and any live strip on a phone, and below the sticky rail from 1024px (WCAG 2.2, 2.4.11).
 
 ## Short pages fill the panel (2026-11-29)
 
