@@ -135,13 +135,15 @@
 <div class="dash">
 	{#if data.clipsWaiting}
 		<Card class="s-12" pad="flush" title="Waiting for you" sem="social">
-			<ListRow
-				title="{data.clipsWaiting} sermon {data.clipsWaiting === 1
-					? 'clip is'
-					: 'clips are'} waiting for the preacher's OK"
-				meta="The Creative team marked them. Open the list to give the OK."
-				href="/admin/content/social/clips"
-			/>
+			<ul class="ui-list">
+				<ListRow
+					title="{data.clipsWaiting} sermon {data.clipsWaiting === 1
+						? 'clip is'
+						: 'clips are'} waiting for the preacher's OK"
+					meta="The Creative team marked them. Open the list to give the OK."
+					href="/admin/content/social/clips"
+				/>
+			</ul>
 		</Card>
 	{/if}
 	<Card class="s-12" pad="lg" title={s.date ? `This Sunday, ${fmtDay(s.date)}` : 'This Sunday'}>
@@ -268,13 +270,15 @@
 
 	{#if data.decisions.length}
 		<Card class="s-6 m-12" pad="flush" title="Decisions">
-			{#each data.decisions as d (d.id)}
-				<ListRow title={d.title} meta={d.by ? `By ${fmtDay(d.by)}` : undefined}>
-					{#snippet trailing()}
-						<Badge tone={DECISION[d.status].tone}>{DECISION[d.status].words}</Badge>
-					{/snippet}
-				</ListRow>
-			{/each}
+			<ul class="ui-list">
+				{#each data.decisions as d (d.id)}
+					<ListRow title={d.title} meta={d.by ? `By ${fmtDay(d.by)}` : undefined}>
+						{#snippet trailing()}
+							<Badge tone={DECISION[d.status].tone}>{DECISION[d.status].words}</Badge>
+						{/snippet}
+					</ListRow>
+				{/each}
+			</ul>
 		</Card>
 	{/if}
 

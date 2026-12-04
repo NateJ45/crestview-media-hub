@@ -127,7 +127,7 @@
 				class:asChip={trigger === 'chip'}
 				class:on={trigger === 'chip' && inForce > 0}
 				aria-haspopup="dialog"
-				aria-label={inForce ? `Filters, ${inForce} in force` : 'Filters'}
+				aria-label={`${trigger === 'chip' ? 'Filters' : 'Filter'}${inForce ? `, ${inForce} in force` : ''}`}
 				onclick={() => (sheetOpen = true)}
 			>
 				{#if trigger === 'chip'}

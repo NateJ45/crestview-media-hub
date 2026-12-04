@@ -912,7 +912,7 @@
 	--ink: #0f1115;
 	--ink2: #343a46;
 	--ink3: #5b6372;
-	--acc: #0b5fe8;
+	--acc: #0a54d0; /* 2026-12-04: was #0b5fe8, 4.25:1 on its own chip over the page (ui:a11y) */
 	--accbg: rgba(11, 95, 232, 0.13);
 	--sky: #0b5fe8;
 	--skybg: rgba(11, 95, 232, 0.13);

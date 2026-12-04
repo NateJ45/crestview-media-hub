@@ -12,6 +12,7 @@
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { join } from 'node:path';
+import { SIGNED_IN_ROUTES } from './ui-routes.mjs';
 
 // PW_TRACE_DIR=<folder>: keep a Playwright trace per browser context there (CI uploads it on failure).
 const traceDir = process.env.PW_TRACE_DIR;
@@ -38,76 +39,7 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base) || !cookies.coord) 
 	process.exit(64);
 }
 
-const ROUTES = {
-	volunteer: [
-		'/my',
-		'/my/for-you',
-		'/my/news',
-		'/my/shoots',
-		'/my/details',
-		'/my/settings',
-		'/my/team',
-		'/my/gear',
-		'/my/this-sunday',
-		'/my/this-sunday/order',
-		'/my/learn',
-		'/my/learn/progress',
-		'/wiki/library',
-		'/wiki/library/record',
-		'/my/learn/practice',
-		'/my/learn/practice/signal-path',
-		'/my/learn/practice/on-cue',
-		'/my/learn/practice/frame-it',
-		'/my/learn/practice/find-the-fault',
-		'/my/learn/practice/which-first',
-		'/my/learn/desk',
-		'/my/learn/desk?mode=try',
-		'/my/learn/desk?mode=check',
-		'/my/learn/slides',
-		'/my/learn/slides?mode=try',
-		'/my/learn/slides?mode=check',
-		'/my/learn/stream',
-		'/my/learn/stream?mode=try',
-		'/my/learn/stream?mode=check',
-		'/my/learn/practice/screens-on-cue',
-		'/my/learn/practice/stream-check',
-		'/my/recap/2026-11-22',
-		'/my/swap',
-		'/my/availability',
-		'/search?q=microphone'
-	],
-	coord: [
-		'/my/for-you',
-		'/my/this-sunday',
-		'/my/this-sunday/order',
-		'/worship',
-		'/admin',
-		'/admin/schedule',
-		'/admin/people',
-		'/admin/people/Pat',
-		'/admin/roster',
-		'/admin/enquiries',
-		'/admin/training',
-		'/admin/news',
-		'/admin/setup',
-		'/admin/logs',
-		'/admin/report',
-		'/admin/health',
-		'/admin/faults',
-		'/admin/gear',
-		'/admin/meetings',
-		'/admin/feedback',
-		'/admin/wiki/library',
-		'/admin/wiki/library/add',
-		'/admin/live',
-		'/admin/recap',
-		'/admin/draft',
-		'/admin/staff',
-		'/admin/search',
-		'/admin/people/under-18',
-		'/admin/emails'
-	]
-};
+const ROUTES = SIGNED_IN_ROUTES;
 const TRAILING = ['.jc', '.chev', '.go', '.lv', '.jobs', '[data-align]'];
 
 function measure(selectors) {

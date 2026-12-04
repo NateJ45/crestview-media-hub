@@ -1,6 +1,6 @@
 name: E2E
 
-# The browser checks (README "Browser checks"): ui:space, ui:align and pwa-check against a
+# The browser checks (README "Browser checks"): ui:space, ui:align, ui:a11y and pwa-check against a
 # local build under `wrangler dev`, in fixture mode (no SHEET_URL), with a local D1 that has
 # the migrations, the fixture sync and the dev seed. Placeholder people only (Sam, Pat).
 #
@@ -24,6 +24,8 @@ env:
   # Playwright is not a dependency of the app (the scripts take the project's copy, else the
   # global one), so CI installs this version without saving it. Raise it here on purpose.
   PLAYWRIGHT_VERSION: 1.65.1
+  # axe-core for the WCAG 2.2 scan (ui:a11y), installed the same way.
+  AXE_VERSION: 4.14.1
   PORT: 4391
   # The three scripts keep a Playwright trace per browser context here (uploaded on failure).
   PW_TRACE_DIR: ${{ github.workspace }}/e2e-output/traces
@@ -43,7 +45,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [space, align-pwa]
+        # a11y (2026-12-04) is the WCAG 2.2 AA scan, public and signed in. Like the rest of e2e it
+        # is a report, never a merge block (Nathan: "don't make them required").
+        shard: [space, align-pwa, a11y]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -52,7 +56,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - name: Playwright (not saved to package.json)
-        run: npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION}
+        run: npm install --no-save --no-audit --no-fund playwright@${PLAYWRIGHT_VERSION} axe-core@${AXE_VERSION}
 
       - name: Cache the browser
         id: browsers
@@ -124,6 +128,15 @@ jobs:
         run: |
           npm run ui:align -- --url "http://127.0.0.1:$PORT" \
             --coord "$COOKIE_PAT" --volunteer "$COOKIE_SAM" | tee e2e-output/ui-align.txt
+
+      - name: WCAG 2.2 AA (ui:a11y)
+        id: a11y
+        if: ${{ matrix.shard == 'a11y' && !cancelled() && env.COOKIE_SAM != '' }}
+        env:
+          A11Y_OUT: e2e-output/ui-a11y.json
+        run: |
+          npm run ui:a11y -- --url "http://127.0.0.1:$PORT" \
+            --coord "$COOKIE_PAT" --volunteer "$COOKIE_SAM" | tee e2e-output/ui-a11y.txt
 
       - name: Install and offline (pwa-check)
         id: pwa

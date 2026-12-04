@@ -20,18 +20,19 @@
 <ol class="strip" style:--n={cells.length} aria-label="Jobs filled on each of the next Sundays">
 	{#each cells as c, i (c.date)}
 		<li style:--i={i}>
-			<a
-				class="cell {c.state}"
-				href="/admin/schedule#week-{c.date}"
-				aria-label="{day(c.date)}: {coverageWords(c)}. Open this Sunday on the Schedule."
-				title={coverageWords(c)}
-			>
-				<span class="d">{day(c.date)}</span>
+			<!-- Named by the words on it plus hidden joins, never an aria-label, so what a voice
+			     user sees is in its name (WCAG 2.5.3): "Dec 6: 5/6 jobs filled, 1 open. ..." -->
+			<a class="cell {c.state}" href="/admin/schedule#week-{c.date}" title={coverageWords(c)}>
+				<span class="d">{day(c.date)}</span><span class="visually-hidden">: </span>
 				<span class="bar" aria-hidden="true">
 					<span class="fill" style:height="{Math.round(c.fraction * 100)}%"></span>
 				</span>
-				<span class="n" aria-hidden="true">{c.filled}/{c.needed}</span>
-				<span class="w" aria-hidden="true">{word(c)}</span>
+				<span class="n">{c.filled}/{c.needed}</span><span class="visually-hidden">
+					jobs filled,
+				</span>
+				<span class="w">{word(c)}</span><span class="visually-hidden">
+					. Open this Sunday on the Schedule.
+				</span>
 			</a>
 		</li>
 	{/each}

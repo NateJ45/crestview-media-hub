@@ -60,7 +60,7 @@
 					type="button"
 					class="fbtn"
 					aria-haspopup="dialog"
-					aria-label={active ? `${sheetTitle}, ${active} in force` : sheetTitle}
+					aria-label={`Filter${active ? `, ${active} in force` : ''}`}
 					onclick={() => (open = true)}
 				>
 					<Icon name="list" size={18} stroke={2.2} />

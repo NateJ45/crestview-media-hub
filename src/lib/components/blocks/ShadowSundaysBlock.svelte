@@ -29,7 +29,8 @@
 		<ul class="tiles" role="list" aria-label="Sundays you could shadow">
 			{#each shown as s, i (s.isoDate)}
 				<li>
-					<a class="tile" href="/try?sunday={s.isoDate}" aria-label="Shadow on Sunday, {s.date}">
+					<!-- Named by its own words, so "Pick this one" works for voice control (WCAG 2.5.3). -->
+					<a class="tile" href="/try?sunday={s.isoDate}">
 						<span class="month">
 							{s.month}{#if i === 0}<span class="next">Next</span>{/if}
 						</span>

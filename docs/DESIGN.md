@@ -281,26 +281,26 @@ The signed-in app wears the hub look ("Theme"): cool neutral greys in light, war
 dark, one blue for everything you can press, and a neutral dark chrome. These are its values; the
 figures after a colour are its contrast, light then dark.
 
-| Token                         | Light                     | Dark                         | Use                                                                       |
-| ----------------------------- | ------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
-| `--chrome`                    | #111318                   | #0c0c0b                      | Sidebar, phone header, frame around the page                              |
-| `--page`                      | #f6f7f9                   | #121211                      | The page panel                                                            |
-| `--sf`                        | #ffffff                   | #1c1c1a                      | Cards                                                                     |
-| `--sf2`                       | #f0f2f5                   | #282826                      | Inset areas, table heads, quiet fills, tracks                             |
-| `--ln` / `--ln2`              | #e4e7ec / #d0d5dd         | white 10% / 18% (warm white) | Hairlines / stronger lines                                                |
-| `--edge`                      | #e2e5ea                   | warm white 10%               | A card's outer hairline                                                   |
-| `--ctl`                       | #6b7280                   | #7d7d77                      | A control's edge at rest (4.3:1 and up / 3.6:1 and up)                    |
-| `--ink`                       | #0f1115                   | #f5f5f3                      | Main text (16.8:1 and up / 13.5:1 and up)                                 |
-| `--ink2`                      | #343a46                   | #d4d4cf                      | Secondary text (10.2 / 9.9 and up)                                        |
-| `--ink3`                      | #5b6372                   | #a6a6a0                      | Lightest text allowed (5.4 / 6.0 and up, the lead card included)          |
-| `--acc` / `--accbg`           | #0b5fe8 / blue 13%        | #6aa6ff / blue 13%           | Links, active marks, focus ring (4.9 / 6.0 and up; 4.5 / 5.6 on its chip) |
-| `--btn` / `--btnink`          | #0b5fe8 / #ffffff         | #1a66f0 / #ffffff            | The primary button (5.5 / 5.0)                                            |
-| `--sky` / `--skybg`           | = `--acc`                 | = `--acc`                    | Progress, active marker, "next up": the same blue                         |
-| `--lead`                      | blue 5% over the card     | blue 8% over the card        | The one lead card                                                         |
-| `--ok` `--warn` `--bad`       | #13703f, #9a4f00, #c62828 | #3ddc97, #ffa334, #ff8085    | State, each with a `bg` pair (10 to 11% light, 15% dark)                  |
-| `--live` / `--liveink`        | #c4281c / #ffffff         | #d93526 / #ffffff            | Status lamp "Live" (5.7:1, dark 4.7:1)                                    |
-| `--next` / `--nextink`        | #1a7340 / #ffffff         | #3ddc84 / #062412            | Status lamp "Next" (5.9:1, dark 9.3:1)                                    |
-| `--side-ink` / `--side-label` | #b2b8c4 / #8e96a4         | #a6a6a0 / #8a8a84            | Sidebar text and section labels (9.3 and 6.2 / 8.0 and 5.6)               |
+| Token                         | Light                     | Dark                         | Use                                                              |
+| ----------------------------- | ------------------------- | ---------------------------- | ---------------------------------------------------------------- |
+| `--chrome`                    | #111318                   | #0c0c0b                      | Sidebar, phone header, frame around the page                     |
+| `--page`                      | #f6f7f9                   | #121211                      | The page panel                                                   |
+| `--sf`                        | #ffffff                   | #1c1c1a                      | Cards                                                            |
+| `--sf2`                       | #f0f2f5                   | #282826                      | Inset areas, table heads, quiet fills, tracks                    |
+| `--ln` / `--ln2`              | #e4e7ec / #d0d5dd         | white 10% / 18% (warm white) | Hairlines / stronger lines                                       |
+| `--edge`                      | #e2e5ea                   | warm white 10%               | A card's outer hairline                                          |
+| `--ctl`                       | #6b7280                   | #7d7d77                      | A control's edge at rest (4.3:1 and up / 3.6:1 and up)           |
+| `--ink`                       | #0f1115                   | #f5f5f3                      | Main text (16.8:1 and up / 13.5:1 and up)                        |
+| `--ink2`                      | #343a46                   | #d4d4cf                      | Secondary text (10.2 / 9.9 and up)                               |
+| `--ink3`                      | #5b6372                   | #a6a6a0                      | Lightest text allowed (5.4 / 6.0 and up, the lead card included) |
+| `--acc` / `--accbg`           | #0a54d0 / blue 13%        | #6aa6ff / blue 13%           | Links, active marks (6.5 / 6.0 and up; 5.0 / 5.6 on its chip)    |
+| `--btn` / `--btnink`          | #0b5fe8 / #ffffff         | #1a66f0 / #ffffff            | The primary button (5.5 / 5.0)                                   |
+| `--sky` / `--skybg`           | = `--acc`                 | = `--acc`                    | Progress, active marker, "next up": the same blue                |
+| `--lead`                      | blue 5% over the card     | blue 8% over the card        | The one lead card                                                |
+| `--ok` `--warn` `--bad`       | #13703f, #9a4f00, #c62828 | #3ddc97, #ffa334, #ff8085    | State, each with a `bg` pair (10 to 11% light, 15% dark)         |
+| `--live` / `--liveink`        | #c4281c / #ffffff         | #d93526 / #ffffff            | Status lamp "Live" (5.7:1, dark 4.7:1)                           |
+| `--next` / `--nextink`        | #1a7340 / #ffffff         | #3ddc84 / #062412            | Status lamp "Next" (5.9:1, dark 9.3:1)                           |
+| `--side-ink` / `--side-label` | #b2b8c4 / #8e96a4         | #a6a6a0 / #8a8a84            | Sidebar text and section labels (9.3 and 6.2 / 8.0 and 5.6)      |
 
 Job tints are the job's solid colour at 14% and accent tints 12% (light) or 14% (dark), so a chip
 reads as a tint and never as a block. The public pages keep the base values: navy chrome #032868
@@ -399,7 +399,7 @@ near-black dark theme, sharing one blue and one face.
   right on every client navigation (`setLook`). Never test a look by path in a component: read the
   tokens.
 - **Light.** Cool neutral greys: page #f6f7f9, white cards with a #e2e5ea hairline and no bevel,
-  inset #f0f2f5. One blue, `--acc` #0b5fe8, marks everything pressable, active or focused (links,
+  inset #f0f2f5. One blue, `--acc` #0a54d0 (the focus ring stays `--sky` #0b5fe8), marks everything pressable, active or focused (links,
   the primary button, focus rings, the active nav mark, progress); `--sky` is the same blue.
 - **Dark.** Warm near-blacks with translucent hairlines: page #121211, card #1c1c1a, inset #282826,
   hairlines warm white at 10% (18% for the stronger line). The blue family carries over: `--acc`
@@ -2923,6 +2923,43 @@ guide tree marks "Draft", "Changes not published" and "Unsaved draft on this dev
 **One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a centred column (max 40rem)
 on the public frame: one lead card with at most one primary action, then one calm secondary prompt.
 A link that has run out is a `GoNotice` in words with a sign-in button, never an error page.
+
+## Accessibility: WCAG 2.2 AA (2026-12-04)
+
+The hub aims at WCAG 2.2 AA on public and signed-in pages alike. Two machines check it, and
+neither is a required check (Nathan, 2026-12-04: a red run is a list to act on, never a merge
+block):
+
+- **Lighthouse** (`lighthouse.yml`): the five public pages, accessibility at 0.98 or more.
+- **`ui:a11y`** (`scripts/ui-a11y.mjs`, the `e2e (a11y)` shard; README "Browser checks"):
+  axe-core's WCAG 2.0, 2.1 and 2.2 A and AA rules on the public pages, `/sign-in` and every
+  signed-in page in `scripts/ui-routes.mjs`, as a volunteer and as a leader, at 375 light, 1280
+  dark and 375 Large text. A false alarm goes in `scripts/ui-a11y-allow.json` with its reason.
+
+axe judges contrast, names, roles, structure and target size (2.5.8). The new 2.2 rules it cannot
+judge are met by design, and a change must keep them:
+
+- **2.4.11 Focus not obscured.** Fixed strips never cover content ("Fixed strips never cover
+  content"): `AppShell` sets `scroll-padding` so a focused field stops clear of the phone bar,
+  the live strip and the sticky rail; anchored public sections carry `scroll-margin-top` clear
+  of the corners. `ui:align` checks that no bottom strip covers a tile's label bar.
+- **2.5.7 Dragging movements.** Nothing needs a drag: lists move with Move up and Move down
+  buttons (`ListEditor`, "Put in order"), sliders and knobs take arrows, a tap on the track
+  and minus and plus buttons (`DeskSlider`), the picture crop has sliders (`PictureEditor`),
+  the framing drill has a button pad, the 3D view has buttons, and carousels and galleries
+  have Previous and Next.
+- **2.5.8 Target size.** Controls are 40px (44px under `pointer: coarse`) from the density
+  tokens; inline words such as `ui/Term` use the inline exception.
+- **3.2.6 Consistent help** (A). Help sits in one place: `/my/help`, pinned to the sidebar foot,
+  and "Something's wrong?" on a phone; public pages name the leaders in the same block each time.
+- **3.3.7 Redundant entry** (A). Nothing asks who you are twice: the person is always
+  `locals.rota` (never a form field), and the Try form, the only public form, is one step.
+- **3.3.8 Accessible authentication.** Sign-in is an emailed link or a six-digit code, never a
+  password to recall: the code box takes paste and phone autofill (`autocomplete="one-time-code"`),
+  passkeys work too, and the Turnstile check asks no puzzle.
+
+A new screen that adds a drag, a fixed strip, a second help place or a step that asks again
+for something already known must meet the matching line above.
 
 ## Do and don't
 
