@@ -9,6 +9,7 @@
 	import { tick } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
+	import EmptyState from '../ui/EmptyState.svelte';
 	import Field from '../ui/Field.svelte';
 	import IconButton from '../ui/IconButton.svelte';
 	import { listFlip, rise } from '#lib/motion.js';
@@ -205,7 +206,7 @@
 				{/if}
 			</li>
 		{:else}
-			<li class="none">Nothing here yet.</li>
+			<li class="none"><EmptyState variant="line" title="Nothing here yet." /></li>
 		{/each}
 	</ol>
 

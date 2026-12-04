@@ -18,8 +18,11 @@
 		gap: var(--gutter);
 		min-width: 0;
 	}
+	/* The table never runs on under the panel beside it (T4): it stays in its own column. */
 	.roles-left {
 		min-width: 0;
+		overflow-x: clip;
+		overflow-clip-margin: var(--s-2);
 	}
 	.roles-give {
 		display: none;

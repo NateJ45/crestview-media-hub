@@ -4,7 +4,7 @@
 	// or not set up, each row linking to the group that changes it; then Search, Notifications to
 	// phones and the booth code, and under them the "Switching it on" cards for admins.
 	import { Button, SectionHeader, SetupSteps } from '#lib/components/ui/index.js';
-	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
+	import RowsCard from '#lib/components/ui/RowsCard.svelte';
 	import SettingRow from '#lib/components/ui/SettingRow.svelte';
 	import SwitchState, { type Look } from '#lib/components/admin/SwitchState.svelte';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
@@ -75,13 +75,12 @@
 <div class="split-wrap">
 	<div class="split">
 		<div class="stack" style="gap: var(--s-6)">
-			<SettingsGroup
-				id="summary"
+			<RowsCard
+				tour="switches-summary"
 				title="What's switched on"
 				sem="confirm"
-				state="{onCount} of {switched.length} on"
+				figure="{onCount} of {switched.length} on"
 				help="Each row goes to the place that changes it."
-				tour="switches-summary"
 			>
 				{#each switched as r (r.key)}
 					<SettingRow
@@ -93,19 +92,21 @@
 						<SwitchState look={r.look} word={r.word} href={r.href} name={r.name} />
 					</SettingRow>
 				{/each}
-			</SettingsGroup>
+			</RowsCard>
 
 			{#if data.arrivals}
-				<SettingsGroup id="booth" title="Booth check-in code" sem="confirm">
-					<SettingRow
-						label="Printable code"
-						hint="Put it up in the booth. Scanning it opens the I'm here page; the person still signs in and taps the button."
-					>
-						<Button variant="secondary" size="sm" icon="print" href="/admin/setup/booth-code">
-							Open the code
-						</Button>
-					</SettingRow>
-				</SettingsGroup>
+				<div id="booth">
+					<RowsCard title="Booth check-in code" sem="confirm">
+						<SettingRow
+							label="Printable code"
+							hint="Put it up in the booth. Scanning it opens the I'm here page; the person still signs in and taps the button."
+						>
+							<Button variant="secondary" size="sm" icon="print" href="/admin/setup/booth-code">
+								Open the code
+							</Button>
+						</SettingRow>
+					</RowsCard>
+				</div>
 			{/if}
 		</div>
 

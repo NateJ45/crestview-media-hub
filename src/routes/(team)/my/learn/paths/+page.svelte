@@ -1,7 +1,7 @@
 <script lang="ts">
 	// My jobs (docs/ACADEMY-PLAN.md phase 4, DESIGN.md "Job pages"): one job at a time, in four
 	// sections: Path (the steps, the next one lifted; you tick guides and videos, Sunday steps
-	// are signed off), Practise (the job's trainer, drills and courses), Guides (the job's guide
+	// are signed off), Practice (the job's trainer, drills and courses), Guides (the job's guide
 	// section) and If something goes wrong (its cards, opening on the one help page). From 720px
 	// all four stack; on a phone section chips (?view=) show one at a time. Under 720px the job
 	// picker is one button that opens a sheet; under 1024px the docked ActionBar carries the next
@@ -105,7 +105,7 @@
 	// The four sections; a phone shows the one in the address (?view=), Path by default.
 	const VIEWS = [
 		{ id: 'path', label: 'Path', sem: 'paths' },
-		{ id: 'practise', label: 'Practise', sem: 'practice' },
+		{ id: 'practise', label: 'Practice', sem: 'practice' },
 		{ id: 'guides', label: 'Guides', sem: 'guides' },
 		{ id: 'wrong', label: 'If it goes wrong', sem: 'act-report' }
 	] as const;
@@ -257,10 +257,10 @@
 			{/if}
 		</section>
 
-		<!-- Practise: the job's trainer (behind its own capability), drills and courses. Photo and
+		<!-- Practice: the job's trainer (behind its own capability), drills and courses. Photo and
 		     Video have no trainer, so their courses lead here. -->
 		<section class="job-sec stack" class:on={view === 'practise'} aria-labelledby="sec-practise">
-			<h2 id="sec-practise" class="band">Practise</h2>
+			<h2 id="sec-practise" class="band">Practice</h2>
 			{#if trainer}
 				{#key path.job}<TrainerPathLead {trainer} job={path.job} />{/key}
 			{/if}

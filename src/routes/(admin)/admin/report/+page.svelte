@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { dashBuild } from '#lib/dash-build.js';
 	// Report template (docs/DESIGN.md "Report"): five headline numbers each with the change
 	// since the period start, one chart per question with a sentence under the title, a period
@@ -369,7 +370,7 @@
 				<Card class="s-12" sem="confirm" title="Who confirmed, Sunday by Sunday">
 					<p class="reading">For each Sunday, the last count taken on or before that day.</p>
 					{#if sundayBars.length === 0}
-						<p class="calm">No Sunday has been counted yet.</p>
+						<EmptyState variant="line" title="No Sunday has been counted yet." />
 					{:else}
 						<BarChart
 							data={sundayBars}

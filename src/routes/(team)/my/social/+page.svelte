@@ -13,10 +13,12 @@
 		EmptyState,
 		Field,
 		Hidden,
+		Menu,
 		PageHeader,
 		Segmented,
 		Sheet,
-		StageBoard
+		StageBoard,
+		Toolbar
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import SermonPanel from '#lib/components/social/SermonPanel.svelte';
@@ -105,8 +107,13 @@
 		{#snippet actions()}
 			{#if youth && data.youthLists}<YouthWorry lines={data.youthLists.worry} />{/if}
 			{#if youth && data.canYouthOversee}
-				<Button href="/my/social/ok-list" variant="secondary" icon="user">OK to post list</Button>
-				<Button href="/my/social/term" variant="secondary" icon="calendar">Term review</Button>
+				<Menu
+					label="More"
+					items={[
+						{ label: 'OK to post list', href: '/my/social/ok-list' },
+						{ label: 'Term review', href: '/my/social/term' }
+					]}
+				/>
 			{/if}
 			<Button icon="plus" onclick={() => (adding = true)} variant="primary">Add an idea</Button>
 		{/snippet}
@@ -146,15 +153,20 @@
 		/>
 	{/if}
 
-	<Segmented
-		name="social-view"
-		legend="How to group the posts"
-		options={[
-			{ value: 'stage', label: 'By stage' },
-			{ value: 'day', label: 'By day' }
-		]}
-		bind:value={view}
-	/>
+	<!-- One row of chips on a phone (SocialTabs): the view switch sits behind "Filter" there. -->
+	<Toolbar label="How to group the posts" sheetTitle="View" active={view === 'day' ? 1 : 0}>
+		{#snippet end()}
+			<Segmented
+				name="social-view"
+				legend="How to group the posts"
+				options={[
+					{ value: 'stage', label: 'By stage' },
+					{ value: 'day', label: 'By day' }
+				]}
+				bind:value={view}
+			/>
+		{/snippet}
+	</Toolbar>
 
 	{#if view === 'day'}
 		<DayBoard

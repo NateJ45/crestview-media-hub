@@ -8,6 +8,9 @@
 	import { Button, Card, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
 
+	/** `admin`: drawn inside the leaders' frame (the layout brings the page width). */
+	let { admin = false }: { admin?: boolean } = $props();
+
 	const likely = [
 		{ title: 'My Sundays', meta: 'Your jobs and checklist', href: '/my' },
 		{ title: 'This Sunday', meta: "Who's on and the order", href: '/my/this-sunday' },
@@ -16,11 +19,19 @@
 
 	const words = $derived(
 		page.status === 403
-			? {
-					title: 'For leaders only',
-					lede: 'This part of the Media hub is for the rota leaders.',
-					body: `If you think you should have it, ask ${coordinatorList(page.data.coordinators)}.`
-				}
+			? page.error?.adminOnly
+				? {
+						title: "For the hub's admins",
+						lede: "This part of the Media hub is for the hub's admins.",
+						body: `If you think you should have it, ask ${coordinatorList(page.data.coordinators)}.`
+					}
+				: {
+						title: admin ? 'Not open to you' : 'For leaders only',
+						lede: admin
+							? 'This part of the Media hub is not open to your role.'
+							: 'This part of the Media hub is for the rota leaders.',
+						body: `If you think you should have it, ask ${coordinatorList(page.data.coordinators)}.`
+					}
 			: page.status === 404
 				? {
 						title: 'Page not found',
@@ -37,7 +48,7 @@
 
 <svelte:head><title>{words.title} · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap page-col">
+<div class={admin ? '' : 'page-wrap page-col'}>
 	<PageHeader title={words.title} lede={words.lede} />
 	<div class="grid-main">
 		<Card pad="lg" label="What now">
@@ -47,8 +58,9 @@
 					<Button icon="search" size="lg" full onclick={() => openSearch()}>Search the hub</Button>
 				{/if}
 				<Button href="/my" variant={page.status === 404 ? 'secondary' : 'primary'} size="lg" full>
-					Back to My Sundays
+					{admin ? 'Back to your Sundays' : 'Back to My Sundays'}
 				</Button>
+				{#if admin}<Button href="/" variant="secondary" size="lg" full>Back to home</Button>{/if}
 			</div>
 		</Card>
 		{#if page.status === 404}

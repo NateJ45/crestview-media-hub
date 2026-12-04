@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	// The "Crew" sheet body on /admin/events: per role a small heading ("1 of 2" and the job
 	// badge), the people on it as ListRows ("Took it themselves" or "Put in", a neutral "Learning"
 	// badge, never red) with "Take off", and "Put someone in" while places are open. The pick
@@ -61,7 +62,7 @@
 	</p>
 	{#if problem}<Notice bad>{problem}</Notice>{/if}
 	{#if !event.roles.length}
-		<p class="quiet">No roles yet. Edit the event to say what crew it needs.</p>
+		<EmptyState variant="line" title="No roles yet. Edit the event to say what crew it needs." />
 	{/if}
 	{#each event.roles as r (r.id)}
 		<section class="stack">

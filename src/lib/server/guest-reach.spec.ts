@@ -298,8 +298,11 @@ describe('the team layout allow list for people off the rota', () => {
 	});
 
 	it('the worship team, church staff and a volunteer are unchanged', async () => {
-		for (const p of ['/my/learn', '/my/for-you'])
+		for (const p of ['/my/learn', '/my/for-you', '/my/learn/terms'])
 			expect(await open(guest(['worship'], []), p), p).toBe('ok');
+		// The glossary is the only new place (M17): the rest of the Academy that stays closed does.
+		for (const p of ['/my/learn/paths', '/my/learn/practice', '/my/learn/terms/x'])
+			expect(await open(guest(['worship'], []), p), p).toBe('redirect');
 		expect(await open(guest(['worship'], []), '/my/shoots')).toBe('redirect');
 		expect(await open(guest(['viewer'], []), '/my/learn')).toBe('redirect');
 		expect(await open(guest(['viewer'], []), '/my/for-you')).toBe('redirect');

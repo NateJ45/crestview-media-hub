@@ -5,7 +5,7 @@
 	// coordinators see how it stands.
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
-	import SettingsGroup from '../ui/SettingsGroup.svelte';
+	import RowsCard from '../ui/RowsCard.svelte';
 	import SettingRow from '../ui/SettingRow.svelte';
 	import ConfirmSheet from '../ui/ConfirmSheet.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
@@ -45,55 +45,56 @@
 	);
 </script>
 
-<SettingsGroup
-	id="push-card"
-	title="Notifications to phones"
-	sem="phone-push"
-	state={word}
-	tone={word === 'On' ? 'ok' : word === 'Testing' ? 'warn' : 'neutral'}
-	{help}
->
-	{#if !push.keys}
-		<SettingRow
-			label="Not set up yet"
-			hint="The keys are not set on the server. The steps are in the switch checklist."
-			inline
-		>
-			{#if stepsHref}<a class="steps" href={stepsHref}>See the steps</a>{/if}
-		</SettingRow>
-	{:else if push.canManage}
-		{#each CHOICES as c (c.mode)}
-			<SettingRow label={c.label} hint={c.how}>
-				{#if push.mode === c.mode}
-					<span class="chosen"><Icon name="check" size={16} stroke={3} />Chosen</span>
-				{:else}
-					<Button
-						type="button"
-						size="sm"
-						variant="secondary"
-						disabled={saving}
-						aria-label="Choose: {c.label}"
-						onclick={() => {
-							pending = c.mode;
-							asking = true;
-						}}
-					>
-						Choose
-					</Button>
-				{/if}
+<div id="push-card">
+	<RowsCard
+		title="Notifications to phones"
+		sem="phone-push"
+		figure={word}
+		figureTone={word === 'On' ? 'ok' : 'default'}
+		{help}
+	>
+		{#if !push.keys}
+			<SettingRow
+				label="Not set up yet"
+				hint="The keys are not set on the server. The steps are in the switch checklist."
+				inline
+			>
+				{#if stepsHref}<a class="steps" href={stepsHref}>See the steps</a>{/if}
 			</SettingRow>
-		{/each}
-		{#if live}
-			<SettingRow label="Send me a test" hint="A notice to your own devices, to see it arrive.">
-				<form method="POST" action="?/pushTest" use:busyEnhance={{ toast: true }}>
-					<Button type="submit" size="sm" variant="secondary" icon="bell">Send me a test</Button>
-				</form>
-			</SettingRow>
+		{:else if push.canManage}
+			{#each CHOICES as c (c.mode)}
+				<SettingRow label={c.label} hint={c.how}>
+					{#if push.mode === c.mode}
+						<span class="chosen"><Icon name="check" size={16} stroke={3} />Chosen</span>
+					{:else}
+						<Button
+							type="button"
+							size="sm"
+							variant="secondary"
+							disabled={saving}
+							aria-label="Choose: {c.label}"
+							onclick={() => {
+								pending = c.mode;
+								asking = true;
+							}}
+						>
+							Choose
+						</Button>
+					{/if}
+				</SettingRow>
+			{/each}
+			{#if live}
+				<SettingRow label="Send me a test" hint="A notice to your own devices, to see it arrive.">
+					<form method="POST" action="?/pushTest" use:busyEnhance={{ toast: true }}>
+						<Button type="submit" size="sm" variant="secondary" icon="bell">Send me a test</Button>
+					</form>
+				</SettingRow>
+			{/if}
+		{:else}
+			<SettingRow label="Who changes it" hint="An admin turns this on or off.">{''}</SettingRow>
 		{/if}
-	{:else}
-		<SettingRow label="Who changes it" hint="An admin turns this on or off.">{''}</SettingRow>
-	{/if}
-</SettingsGroup>
+	</RowsCard>
+</div>
 
 <form
 	bind:this={form}
