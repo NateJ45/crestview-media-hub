@@ -689,7 +689,8 @@
 	.closing .step :global(.label) {
 		color: var(--pub-on-stage);
 	}
-	.closing .step :global(.hint) {
+	.closing .step :global(.hint),
+	.closing .step :global(.label .opt) {
 		color: var(--pub-quiet-on-stage);
 	}
 	/* The "0 of 80" counter: quiet on the band; near or over the limit it brightens (its words
