@@ -261,10 +261,22 @@
 		.left {
 			flex: 1 1 0;
 		}
+		/* Whole buttons wrap onto a second row in Large text; a label never wraps inside one. */
 		.acts {
 			flex: 1 1 100%;
-			display: grid;
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			display: flex;
+			flex-wrap: wrap;
+		}
+		.acts > .slot {
+			flex: 1 1 auto;
+		}
+		.slot :global(.btn) {
+			white-space: nowrap;
+		}
+		/* The saved time wraps rather than being cut. */
+		.saved {
+			white-space: normal;
+			overflow: visible;
 		}
 		.slot {
 			display: flex;

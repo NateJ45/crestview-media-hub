@@ -97,7 +97,7 @@
 			{#if data.flags.length}
 				<SupervisionList flags={data.flags} />
 			{:else}
-				Nothing to look at in the next eight weeks.
+				<EmptyState variant="line" title="Nothing to look at in the next eight weeks." />
 			{/if}
 		</Card>
 

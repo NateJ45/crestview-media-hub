@@ -2,7 +2,11 @@
 // for information about these interfaces
 declare global {
 	namespace App {
-		// interface Error {}
+		/** `adminOnly`: the page is for the hub's admins (a refusal to a leader says so). */
+		interface Error {
+			message: string;
+			adminOnly?: boolean;
+		}
 		interface Locals {
 			/** Set by hooks.server.ts; null when nobody (eligible) is signed in. */
 			user: { id: string; email: string; name: string } | null;

@@ -34,11 +34,17 @@
 
 	const words = $derived(
 		page.status === 403
-			? {
-					title: 'For leaders only',
-					lede: 'This part of the Media hub is for the rota leaders.',
-					body: `If you think you should have it, ask ${who}.`
-				}
+			? page.error?.adminOnly
+				? {
+						title: "For the hub's admins",
+						lede: "This part of the Media hub is for the hub's admins.",
+						body: `If you think you should have it, ask ${who}.`
+					}
+				: {
+						title: 'For leaders only',
+						lede: 'This part of the Media hub is for the rota leaders.',
+						body: `If you think you should have it, ask ${who}.`
+					}
 			: page.status === 404
 				? {
 						title: 'We cannot find that page',

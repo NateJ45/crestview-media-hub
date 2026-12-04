@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { countLabel } from '#lib/components/ui/zero.js';
 	// Events: the things off the Sunday grid for the teams you are on. Upcoming, Mine and Past
 	// are views (chips below 1024px, tabs from there; never columns). Each row is a date tile, the
 	// event, when and where, its team as a word and the places open. With exactly one open role
@@ -36,9 +37,13 @@
 	const shown = $derived(data[data.tab] as Row[]);
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
-		{ href: '/my/events', label: `Upcoming ${data.upcoming.length}`, sem: 'next-sundays' },
-		{ href: '/my/events?tab=mine', label: `Mine ${data.mine.length}`, sem: 'details' },
-		{ href: '/my/events?tab=past', label: `Past ${data.past.length}`, sem: 'logs' }
+		{
+			href: '/my/events',
+			label: countLabel('Upcoming', data.upcoming.length),
+			sem: 'next-sundays'
+		},
+		{ href: '/my/events?tab=mine', label: countLabel('Mine', data.mine.length), sem: 'details' },
+		{ href: '/my/events?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' }
 	]);
 	const currentHref = $derived(
 		data.tab === 'upcoming' ? '/my/events' : `/my/events?tab=${data.tab}`

@@ -189,7 +189,7 @@
 						{/each}
 					</ul>
 				{:else}
-					No faults on any item yet.
+					<EmptyState variant="line" title="No faults on any item yet." />
 				{/if}
 			</Card>
 		</Fold>
