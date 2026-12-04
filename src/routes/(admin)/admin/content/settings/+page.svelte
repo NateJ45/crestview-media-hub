@@ -44,7 +44,8 @@
 		youth: s.youthAccount,
 		focus: s.teamFocus,
 		cascade: s.coverCascade,
-		cascadeHours: String(s.coverCascadeHours)
+		cascadeHours: String(s.coverCascadeHours),
+		leads: s.creativeLeads.join(', ')
 	});
 	const first = untrack(() => snap(data.settings));
 	let saved = $state(first);
@@ -63,6 +64,7 @@
 	let cascadeHours = $state(
 		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
 	);
+	let leads = $state(start?.creativeLeads?.join(', ') ?? first.leads);
 	let note = $state('');
 	let base = $state(untrack(() => data.doc?.updatedAt ?? ''));
 	let saveOpen = $state(false);
@@ -80,7 +82,8 @@
 			youth !== saved.youth ||
 			focus !== saved.focus ||
 			cascade !== saved.cascade ||
-			cascadeHours !== saved.cascadeHours
+			cascadeHours !== saved.cascadeHours ||
+			leads !== saved.leads
 	);
 	const guard = useUnsavedGuard(() => dirty);
 
@@ -135,6 +138,7 @@
 					focus = s.focus;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
+					leads = s.leads;
 				}
 				saved = {
 					join,
@@ -148,7 +152,8 @@
 					youth,
 					focus,
 					cascade,
-					cascadeHours
+					cascadeHours,
+					leads
 				};
 				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
 				await update({ reset: false, invalidateAll: false });
@@ -262,6 +267,23 @@
 								bind:value={player}
 								error={problem('liveEmbedUrl')}
 								hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
+							/>
+						</SettingsGroup>
+						<SettingsGroup
+							id="hs-creative"
+							title="Creative team leads"
+							sem="coordinators"
+							state={leads.trim() ? 'Set' : 'Not set'}
+							tone={leads.trim() ? 'ok' : 'neutral'}
+							pad="body"
+						>
+							<Field
+								label="First names"
+								id="hs-leads"
+								name="creativeLeads"
+								bind:value={leads}
+								error={problem('creativeLeads')}
+								hint="Who the Creative page tells people to find, with commas between. First names only."
 							/>
 						</SettingsGroup>
 					</div>

@@ -9,6 +9,7 @@ import {
 	SETTINGS_KIND,
 	SETTINGS_SLUG,
 	mergeHubSettings,
+	parseLeads,
 	validateHubSettings
 } from '#lib/hub-settings.js';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -36,7 +37,8 @@ const mine = {
 	youthAccount: false,
 	teamFocus: false,
 	coverCascade: false,
-	coverCascadeHours: 24
+	coverCascadeHours: 24,
+	creativeLeads: ['Sam', 'Pat']
 };
 
 const locals = (roles: AnyRole[]): App.Locals => ({
@@ -133,6 +135,21 @@ describe('validateHubSettings', () => {
 			true
 		);
 	});
+	it('names the Creative leads by first name, Jess and Nathan until saved', () => {
+		expect(HUB_SETTINGS_DEFAULTS.creativeLeads).toEqual(['Jess', 'Nathan']);
+		expect(mergeHubSettings({ creativeLeads: [' Sam ', 'Pat'] }).creativeLeads).toEqual([
+			'Sam',
+			'Pat'
+		]);
+		for (const bad of [[], 'Sam', ['Sam', 3], ['sam@example.com'], ['A', 'B', 'C', 'D', 'E']])
+			expect(mergeHubSettings({ creativeLeads: bad }).creativeLeads).toEqual(['Jess', 'Nathan']);
+		const r = validateHubSettings({ ...mine, creativeLeads: ['555 0100'] });
+		expect(!r.ok && r.problems.map((p) => p.field)).toEqual(['creativeLeads']);
+		expect(parseLeads('Sam, Pat')).toEqual(['Sam', 'Pat']);
+		expect(parseLeads('Sam and Mary-Jo')).toEqual(['Sam', 'Mary-Jo']);
+		expect(parseLeads('Sam, https://x.example')).toEqual([]);
+		expect(parseLeads('')).toEqual([]);
+	});
 });
 
 describe('getHubSettings and saveHubSettings', () => {
@@ -222,6 +239,7 @@ describe('/admin/content/settings', () => {
 			liveEmbedUrl: mine.liveEmbedUrl,
 			checked_desk: 'on',
 			checked_order: 'on',
+			creativeLeads: 'Sam, Pat',
 			note: 'Checked the desk',
 			...extra
 		});

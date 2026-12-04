@@ -7,6 +7,7 @@ import { fail } from '@sveltejs/kit';
 import {
 	CHECKED_KEYS,
 	HUB_SETTINGS_DEFAULTS,
+	parseLeads,
 	validateHubSettings,
 	type CheckedKey
 } from '#lib/hub-settings.js';
@@ -69,11 +70,13 @@ export const actions: Actions = {
 			teamFocus: f.has('teamFocus'),
 			coverCascade: f.has('coverCascade'),
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
+			creativeLeads: parseLeads(text(f, 'creativeLeads')),
 			note: text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note)
 		};
 		// "Ask in turn" is for someone who may edit the rota; anyone else keeps what is saved.
 		const before = settingsOfDoc(await getHubSettingsDoc(env.DB));
 		if (!f.has('coverCascadeHours')) values.coverCascadeHours = before.coverCascadeHours;
+		if (!f.has('creativeLeads')) values.creativeLeads = before.creativeLeads;
 		if (!can(locals.roles, 'rota.edit')) {
 			values.coverCascade = before.coverCascade;
 			values.coverCascadeHours = before.coverCascadeHours;

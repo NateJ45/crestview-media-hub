@@ -8,6 +8,9 @@ export const joinFormUrl = JOIN_FORM_URL;
 
 export const coordinators = ['Nathan', 'Josh', 'Leslie'];
 
+/** The Creative team's leads until Hub settings says otherwise ({creativeLeads}, /creative). */
+export const creativeLeads = ['Jess', 'Nathan'];
+
 /** "Nathan, Josh or Leslie" */
 export function coordinatorList(names: string[] = coordinators): string {
 	if (names.length <= 1) return names.join('');

@@ -5,7 +5,12 @@
 	import { benchPhotoRefs } from '#lib/blocks/bench.js';
 	import { faqLines } from '#lib/blocks/faq-line.js';
 	import { fillPageTokens } from '#lib/blocks/tokens.js';
-	import { coordinatorList, coordinators as fallbackNames } from '#lib/content/involved.js';
+	import {
+		coordinatorList,
+		coordinators as fallbackNames,
+		creativeLeads
+	} from '#lib/content/involved.js';
+
 	import type { Block, LiveData } from '#lib/blocks/types.js';
 	import { scrollReveal } from '#lib/components/public/scroll-reveal.js';
 	import BenchBlock from './BenchBlock.svelte';
@@ -37,10 +42,12 @@
 	import VoicesBlock from './VoicesBlock.svelte';
 
 	let { blocks: authored, live = {} }: { blocks: Block[]; live?: LiveData } = $props();
-	// {coordinators} fills from Setup C10 (root layout data), so copy never freezes the names.
+	// {coordinators} fills from Setup C10 and {creativeLeads} from Hub settings (root layout
+	// data), so copy never freezes the names.
 	const blocks = $derived(
 		fillPageTokens(authored, {
-			coordinators: coordinatorList(page.data.coordinators ?? fallbackNames)
+			coordinators: coordinatorList(page.data.coordinators ?? fallbackNames),
+			creativeLeads: coordinatorList(page.data.settings?.creativeLeads ?? creativeLeads)
 		})
 	);
 
