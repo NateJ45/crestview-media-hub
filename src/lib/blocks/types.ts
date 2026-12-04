@@ -13,6 +13,9 @@ export type PhotoRef = string | null;
 /** Where a block sits on the home dashboard grid (`.dash`): the s-/m- span classes. */
 export const SPANS = ['s-3 m-6', 's-4 m-6', 's-5 m-12', 's-7 m-12', 's-12 m-12'] as const;
 export type Span = (typeof SPANS)[number];
+/** Whose faces a questions block shows: the AV leaders or the Creative team's leads. */
+export const LEADER_GROUPS = ['coordinators', 'creativeLeads'] as const;
+export type LeaderGroup = (typeof LEADER_GROUPS)[number];
 
 export const JOB_KEYS = [
 	'sound',
@@ -195,6 +198,9 @@ export type StepsBlock = Base & {
 	ask: string;
 	/** faq: the picture beside the heading (optional; none draws no picture). */
 	photo?: PhotoRef;
+	/** faq: "Who to look for" under the note, a face and first name per leader: the AV leaders
+	 * (Setup C10) or the Creative leads (Hub settings). Absent draws no faces. */
+	faces?: LeaderGroup;
 	span?: Span;
 };
 

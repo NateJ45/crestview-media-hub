@@ -8,6 +8,7 @@ import { hubHome } from '#lib/hub-home.js';
 import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { todayIso } from '#lib/server/db.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
+import { leaderFaces } from '#lib/server/leader-faces.js';
 import { getTrainingLinks } from '#lib/server/training-links.js';
 import { getGlossary } from '#lib/server/glossary.js';
 import { publicOrigin } from '#lib/server/origin.js';
@@ -23,6 +24,8 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		getTrainingLinks(env.DB),
 		locals.user ? getGlossary(env.DB) : Promise.resolve([])
 	]);
+	// Reads the library only once a leader photo has been chosen in Hub settings.
+	const faces = await leaderFaces(env.DB, settings.leaderPhotos);
 	return {
 		/** The hub address from PUBLIC_ORIGIN, for canonical and Open Graph tags. */
 		origin: publicOrigin(env, url),
@@ -33,6 +36,8 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		coordinators,
 		/** Hub settings: the published `settings`/`hub` document over the code defaults. */
 		settings,
+		/** Public-ready faces for the leaders' names, from Hub settings (`leader-faces.ts`). */
+		leaderFaces: faces,
 		/** Training links: the published lists over the code defaults. */
 		links,
 		/** Glossary terms (published over the code default) for anyone signed in; BlockBody marks them. */

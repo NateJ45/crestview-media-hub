@@ -38,7 +38,8 @@ const mine = {
 	teamFocus: false,
 	coverCascade: false,
 	coverCascadeHours: 24,
-	creativeLeads: ['Sam', 'Pat']
+	creativeLeads: ['Sam', 'Pat'],
+	leaderPhotos: { Sam: 'media:sam-face' } as Record<string, string>
 };
 
 const locals = (roles: AnyRole[]): App.Locals => ({
@@ -150,6 +151,20 @@ describe('validateHubSettings', () => {
 		expect(parseLeads('Sam, https://x.example')).toEqual([]);
 		expect(parseLeads('')).toEqual([]);
 	});
+	it('keeps leader photos as first name to a library picture, the four headshots by default', () => {
+		expect(HUB_SETTINGS_DEFAULTS.leaderPhotos.Jess).toBe('media:leader-jess');
+		expect(
+			mergeHubSettings({
+				leaderPhotos: { Sam: 'media:sam-face', Pat: 'https://x.example/p.jpg', '5': 'media:x' }
+			}).leaderPhotos
+		).toEqual({ Sam: 'media:sam-face' });
+		expect(mergeHubSettings({ leaderPhotos: 'media:x' }).leaderPhotos).toEqual(
+			HUB_SETTINGS_DEFAULTS.leaderPhotos
+		);
+		const r = validateHubSettings({ ...mine, leaderPhotos: { Sam: '/photos/sam.jpg' } });
+		expect(!r.ok && r.problems.map((p) => p.field)).toEqual(['leaderPhotos']);
+		expect(validateHubSettings({ ...mine, leaderPhotos: {} }).ok).toBe(true);
+	});
 });
 
 describe('getHubSettings and saveHubSettings', () => {
@@ -240,6 +255,8 @@ describe('/admin/content/settings', () => {
 			checked_desk: 'on',
 			checked_order: 'on',
 			creativeLeads: 'Sam, Pat',
+			leaderPhoto_Sam: 'media:sam-face',
+			leaderPhoto_Pat: '',
 			note: 'Checked the desk',
 			...extra
 		});

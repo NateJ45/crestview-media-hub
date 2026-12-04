@@ -8,6 +8,7 @@ import {
 	GUIDE_FOLDS,
 	HUB_SCREENS,
 	JOB_KEYS,
+	LEADER_GROUPS,
 	NEWS_TONES,
 	SPANS,
 	type BlockType
@@ -313,6 +314,14 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			inline('note', 'Note (open-one-at-a-time: under the list; questions: under the heading)'),
 			t('ask', 'Said in a step with no button (open-one-at-a-time style only)'),
 			later(photo('photo', 'Picture beside the heading (questions style only)')),
+			later(
+				sel(
+					'faces',
+					'Who to look for: leaders’ faces under the note (questions style only)',
+					LEADER_GROUPS,
+					true
+				)
+			),
 			span
 		]
 	},

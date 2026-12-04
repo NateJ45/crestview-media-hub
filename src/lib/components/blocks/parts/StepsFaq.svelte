@@ -8,13 +8,15 @@
 	// plus. Reduced motion: the answer just appears. The photo is the block's `photo`
 	// (media library via resolvePhoto); a ref with no ready picture draws the panel, no ref draws
 	// nothing. The roles line (an openRoles "line" block placed right after this one) is handed
-	// in by PageBlocks and drawn under the note.
+	// in by PageBlocks and drawn under the note. With `faces`, "Who to look for" (LeaderFaces) sits
+	// between the note and the roles line: a face, first name and role per leader.
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { LiveData, OpenRolesBlock as RolesBlock, StepsBlock } from '#lib/blocks/types.js';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import InlineText from '../InlineText.svelte';
 	import OpenRolesBlock from '../OpenRolesBlock.svelte';
+	import LeaderFaces from './LeaderFaces.svelte';
 
 	let {
 		block,
@@ -34,6 +36,9 @@
 	<div class="lead">
 		<h2 id={headId} class="pub-display-2">{block.title ?? 'Questions'}</h2>
 		{#if block.note}<p class="note"><InlineText text={block.note} /></p>{/if}
+		{#if block.faces}
+			<div class="faces"><LeaderFaces group={block.faces} id={block.id} /></div>
+		{/if}
 		{#if line}
 			<div class="line">
 				<OpenRolesBlock
@@ -113,6 +118,7 @@
 		grid-template-areas:
 			'head photo'
 			'note note'
+			'faces faces'
 			'line line';
 		column-gap: var(--s-4);
 		row-gap: var(--pub-stack-1);
@@ -128,6 +134,10 @@
 		letter-spacing: var(--track-head);
 		text-wrap: pretty;
 		color: var(--pub-quiet);
+	}
+	.faces {
+		grid-area: faces;
+		min-width: 0;
 	}
 	.line {
 		grid-area: line;
@@ -267,7 +277,7 @@
 			position: sticky;
 			top: calc(var(--sticky-top, 0px) + var(--s-8));
 			grid-template-columns: minmax(0, 1fr);
-			grid-template-areas: 'head' 'note' 'line' 'photo';
+			grid-template-areas: 'head' 'note' 'faces' 'line' 'photo';
 			align-items: start;
 		}
 		.photo {
