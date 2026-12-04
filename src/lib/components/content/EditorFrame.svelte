@@ -143,6 +143,13 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	/* A phone: the time and names wrap instead of being cut (Large text). */
+	@media (max-width: 639.98px) {
+		dd.short {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+	}
 	dt.full,
 	dd.full {
 		grid-column: 1 / -1;

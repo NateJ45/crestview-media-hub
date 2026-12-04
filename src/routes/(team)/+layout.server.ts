@@ -91,6 +91,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 				p === '/my/learn/churchfront' ||
 				p === '/my/learn/progress' ||
 				p === '/my/learn/xp' ||
+				p === '/my/learn/terms' ||
 				p.startsWith('/my/learn/c/'));
 		// And their own notifications (only the kinds their capabilities allow).
 		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');

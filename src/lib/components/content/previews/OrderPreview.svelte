@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	// The usual order as the team's cue grid draws it: the same CueTile, kind icon and word,
 	// section colour and number, with the cue tag for the first job. Built from the rows being
 	// edited; a row with no title yet or an archived row is left out, as readers never see it.
@@ -47,7 +48,7 @@
 </script>
 
 {#if !items.length}
-	<p class="none">Nothing to show yet. Give an item a title.</p>
+	<EmptyState variant="line" title="Nothing to show yet. Give an item a title." />
 {:else}
 	<ul class="cells" role="list">
 		{#each items.slice(0, limit) as i, idx (i.id)}
@@ -102,7 +103,6 @@
 	.t-title.long {
 		font-size: var(--t-base);
 	}
-	.none,
 	.more {
 		margin: 0;
 		color: var(--ink2);

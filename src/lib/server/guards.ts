@@ -1,7 +1,7 @@
 // The server guards every layout, load and action runs. They throw SvelteKit's redirect or error.
 // Layout loads do not cover form actions or +server.ts files, so those call a guard too.
 import { error, redirect } from '@sveltejs/kit';
-import { guard, guardCan, landingFor, type Capability, type Role } from './access.js';
+import { CAPABILITIES, guard, guardCan, landingFor, type Capability, type Role } from './access.js';
 
 function who(locals: App.Locals) {
 	return {
@@ -31,6 +31,10 @@ export function requireCan(locals: App.Locals, capability: Capability, url: URL)
 	const g = guardCan({ role: locals.role, roles: locals.roles }, capability, url);
 	if (!g.ok) {
 		if (g.status === 303) redirect(303, g.location);
+		// A capability only admins hold: the refusal says so, and the error pages word it for the
+		// hub's admins instead of "leaders only" (docs/DESIGN.md "Error pages").
+		const only = CAPABILITIES[capability].every((r) => r === 'admin');
+		if (only) error(403, { message: "This part is for the hub's admins.", adminOnly: true });
 		error(403, 'This part is not open to you. Ask an admin if you think it should be.');
 	}
 	return who(locals);

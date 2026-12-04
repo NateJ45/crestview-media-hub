@@ -6,6 +6,11 @@
 /** Units that count a person's own steps: at zero they have "Not started"; anything else has "None yet". */
 const STEP_UNITS = new Set(['done', 'steps', 'step', 'lessons', 'lesson', 'ticked']);
 
+/** A chip or tab label with its count, the count left off at zero ("Upcoming 3", "Mine"). */
+export function countLabel(word: string, n: number): string {
+	return n > 0 ? `${word} ${n}` : word;
+}
+
 /** True when a progress reading has nothing to show: no value, or nothing to count against. */
 export function isZero(value: number, max: number): boolean {
 	return !(max > 0) || !(value > 0);

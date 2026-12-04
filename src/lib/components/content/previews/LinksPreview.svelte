@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	// A list of training links as readers see it, from the items being edited (or the live or
 	// built-in copy): the guide cards on Learn, the creative lessons on Learn, the "Brush up"
 	// card beside a checklist, and the Churchfront picks. Each is the reader's own component.
@@ -41,7 +42,10 @@
 
 <div class="lp">
 	{#if !rows.length}
-		<p class="none">Nothing to show yet. Add a link with a title and a web address.</p>
+		<EmptyState
+			variant="line"
+			title="Nothing to show yet. Add a link with a title and a web address."
+		/>
 	{:else if listKey === 'guides'}
 		<div class="guides">
 			{#each guides.slice(0, SHOWN) as g (g.href)}
@@ -83,7 +87,6 @@
 		gap: var(--s-4);
 		grid-template-columns: minmax(0, 1fr);
 	}
-	.none,
 	.more {
 		margin: 0;
 		color: var(--ink2);

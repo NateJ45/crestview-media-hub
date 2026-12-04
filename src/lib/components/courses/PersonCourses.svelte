@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	// A person's Courses card: each live course and where they are, in words.
 	import { Badge, Card } from '#lib/components/ui/index.js';
 
@@ -25,7 +26,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="adm-muted">No courses are published yet.</p>
+		<EmptyState variant="line" title="No courses are published yet." />
 	{/if}
 </Card>
 

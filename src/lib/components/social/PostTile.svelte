@@ -113,6 +113,7 @@
 		align-items: flex-start;
 		gap: var(--s-1);
 		min-width: 0;
+		height: 100%;
 	}
 	.name {
 		display: inline-flex;
@@ -146,7 +147,9 @@
 		flex-wrap: wrap;
 		gap: var(--s-1) var(--s-2);
 	}
+	/* Actions sit at the foot of the tile, so they line up from card to card in a row. */
 	.acts {
-		margin-top: var(--s-1);
+		margin-top: auto;
+		padding-top: var(--s-1);
 	}
 </style>

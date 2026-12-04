@@ -17,7 +17,7 @@
 	}: {
 		jobs: AcademyJob[];
 		others?: AcademyJob[];
-		/** Show each job's "Practise" link to its trainer (only for people who may open them). */
+		/** Show each job's "Practice" link to its trainer (only for people who may open them). */
 		practice?: boolean;
 	} = $props();
 	const trainerOf = (j: AcademyJob) => (practice ? trainerForJob(j.job) : null);
@@ -27,7 +27,7 @@
 		j.level === 'Trained' ? 'Trained' : j.level === 'Training' ? 'Learning' : '';
 </script>
 
-<!-- A phone: one compact row per job; the Practise, Guides and Course links live on the job's page. -->
+<!-- A phone: one compact row per job; the Practice, Guides and Course links live on the job's page. -->
 <ul class="ui-list narrow">
 	{#each jobs as j (j.job)}
 		<ListRow
@@ -82,7 +82,7 @@
 						<p class="links">
 							{#if trainer}
 								<a href={trainer.href}>
-									Practise<span class="visually-hidden">, {trainer.title}</span>
+									Practice<span class="visually-hidden">, {trainer.title}</span>
 								</a>
 							{/if}
 							{#if j.guideHref}

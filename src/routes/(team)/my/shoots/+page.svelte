@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { countLabel } from '#lib/components/ui/zero.js';
 	// Shoots: the Creative team's board. Upcoming, Mine and Past are views (chips below 1024px,
 	// tabs from there; never columns, so nothing scrolls sideways on a phone). Each row is a date
 	// tile, the shoot, a photo or video chip beside its word, and the spots left. A one-kind shoot
@@ -50,9 +51,13 @@
 	const shown = $derived(data[data.tab] as Row[]);
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
-		{ href: '/my/shoots', label: `Upcoming ${data.upcoming.length}`, sem: 'next-sundays' },
-		{ href: '/my/shoots?tab=mine', label: `Mine ${data.mine.length}`, sem: 'details' },
-		{ href: '/my/shoots?tab=past', label: `Past ${data.past.length}`, sem: 'logs' }
+		{
+			href: '/my/shoots',
+			label: countLabel('Upcoming', data.upcoming.length),
+			sem: 'next-sundays'
+		},
+		{ href: '/my/shoots?tab=mine', label: countLabel('Mine', data.mine.length), sem: 'details' },
+		{ href: '/my/shoots?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' }
 	]);
 	const currentHref = $derived(
 		data.tab === 'upcoming' ? '/my/shoots' : `/my/shoots?tab=${data.tab}`
@@ -165,8 +170,9 @@
 						{/if}
 					{/snippet}
 					{#snippet trailing()}
-						{#if free(s) && s.kind !== 'both'}
-							<span class="cluster tight">
+						<!-- Every row ends with the same chevron, so the buttons line up row to row. -->
+						<span class="cluster tight">
+							{#if free(s) && s.kind !== 'both'}
 								<form method="POST" action="?/claim&id={s.id}" use:enhance={takeFromRow(s)}>
 									<Hidden fields={{ job: jobsFor(s.kind)[0] }} />
 									<Button
@@ -178,19 +184,18 @@
 										Take a spot
 									</Button>
 								</form>
-								<IconButton icon="chevron" label="Details for {s.title}" onclick={() => show(s)} />
-							</span>
-						{:else}
-							<Button
-								type="button"
-								variant={free(s) ? 'primary' : 'secondary'}
-								size="sm"
-								aria-label="{free(s) ? 'Take a spot on' : 'Details for'} {s.title}"
-								onclick={() => show(s)}
-							>
-								{free(s) ? 'Take a spot' : 'Details'}
-							</Button>
-						{/if}
+							{:else if free(s)}
+								<Button
+									type="button"
+									size="sm"
+									aria-label="Take a spot on {s.title}"
+									onclick={() => show(s)}
+								>
+									Take a spot
+								</Button>
+							{/if}
+							<IconButton icon="chevron" label="Details for {s.title}" onclick={() => show(s)} />
+						</span>
 					{/snippet}
 				</ListRow>
 			{/snippet}

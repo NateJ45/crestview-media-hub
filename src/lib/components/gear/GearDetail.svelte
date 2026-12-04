@@ -112,7 +112,7 @@
 				{/each}
 			</ul>
 		{:else}
-			No guide linked yet.
+			<EmptyState variant="line" title="No guide linked yet." />
 		{/if}
 	</Card>
 

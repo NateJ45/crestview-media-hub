@@ -424,13 +424,24 @@
 			table-layout: fixed;
 		}
 		.table :global(tr > :nth-child(1)) {
-			width: 22%;
+			width: 26%;
 		}
 		.table :global(tr > :nth-child(2)) {
-			width: 36%;
+			width: 44%;
 		}
 		.table :global(tr > :nth-child(3)) {
-			width: 24%;
+			width: 11%;
+		}
+		/* One height for every row: the chips and role badges keep to one line, the note is cut
+		   with an ellipsis (its full words are on the profile). */
+		.table .jchips,
+		.table .tags {
+			flex-wrap: nowrap;
+		}
+		.table :global(tr > :nth-child(4)) {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 		.rows {
 			display: none;
