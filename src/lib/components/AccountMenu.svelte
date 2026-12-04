@@ -242,7 +242,7 @@
 		border: 0;
 		border-radius: var(--r-sm);
 		background: color-mix(in srgb, var(--white) 7%, transparent);
-		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--side-line);
 		color: var(--white);
 		font: inherit;
 		text-align: left;
@@ -268,7 +268,7 @@
 		flex-shrink: 0;
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--white) 14%, transparent);
-		box-shadow: inset 0 0 0 2px var(--side-mark); /* raw-ok: ring in the --side-mark colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--side-mark);
 		display: flex;
 		align-items: center;
 		justify-content: center;

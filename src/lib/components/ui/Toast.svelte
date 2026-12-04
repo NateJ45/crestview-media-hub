@@ -223,7 +223,7 @@
 	kbd {
 		padding: 1px var(--s-1h);
 		border-radius: var(--r-sm, 4px);
-		box-shadow: inset 0 0 0 1px currentColor; /* raw-ok: ring in the current text colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) currentColor;
 		font: inherit;
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);

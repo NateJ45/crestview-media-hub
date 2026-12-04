@@ -411,6 +411,6 @@
 		display: grid;
 		place-items: center;
 		background: var(--sf);
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--art) 30%, transparent); /* raw-ok: ring in a mixed colour */
+		box-shadow: 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--art) 30%, transparent);
 	}
 </style>

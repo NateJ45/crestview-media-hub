@@ -144,7 +144,7 @@
 		/* The rail and the panel read as one inset panel: the rail has the top corners. */
 		.panel {
 			border-radius: 0 0 var(--r-lg) var(--r-lg);
-			box-shadow: 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
+			box-shadow: 0 0 0 var(--ring-w-1) var(--side-line);
 		}
 	}
 </style>

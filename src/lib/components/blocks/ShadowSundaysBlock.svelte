@@ -140,7 +140,7 @@
 			transform var(--dur-2) var(--ease-out);
 	}
 	.tile:hover {
-		box-shadow: inset 0 0 0 2px var(--pub-accent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--pub-accent);
 	}
 	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 		.tile:hover {
@@ -157,7 +157,8 @@
 	/* The nearest Sunday leads, like the picked day in a date strip: filled in the accent. */
 	.tiles li:first-child .tile {
 		background: color-mix(in srgb, var(--pub-accent) 14%, var(--pub-paper));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-accent) 45%, var(--pub-rule)); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-1)
+			color-mix(in srgb, var(--pub-accent) 45%, var(--pub-rule));
 	}
 	.next {
 		justify-self: start;

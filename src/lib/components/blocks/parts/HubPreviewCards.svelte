@@ -237,7 +237,7 @@
 		padding: var(--s-2) var(--s-2) var(--pub-card-pad);
 		border-radius: calc(var(--r-xl) + var(--r-xs));
 		background: color-mix(in srgb, var(--pub-on-stage) 6%, var(--pub-stage));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 12%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--pub-on-stage) 12%, transparent);
 		min-width: 0;
 	}
 	.card > :not(.pic) {
@@ -368,7 +368,7 @@
 		padding: var(--s-3);
 		border-radius: calc(var(--r-xl) + var(--r-xs));
 		background: color-mix(in srgb, var(--pub-on-stage) 6%, var(--pub-stage));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pub-on-stage) 12%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--pub-on-stage) 12%, transparent);
 		min-width: 0;
 	}
 	/* Two short names a row where they fit whole, else one (320px, or Large text). */

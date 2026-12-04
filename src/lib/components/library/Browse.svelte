@@ -37,6 +37,7 @@
 		type LibraryHit
 	} from '#lib/library.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
+	import { phoneWidth } from '#lib/phone-width.svelte.js';
 
 	let {
 		data
@@ -76,6 +77,11 @@
 		const s = p.toString();
 		return s ? `/wiki/library?${s}` : '/wiki/library';
 	}
+
+	// The Academy tabs are a phone's one row of chips: the Guides | Documents switch and the
+	// search suggestions leave the row and sit in the "Filter" Sheet as two more groups.
+	const width = phoneWidth();
+	const here = $derived(href('kind', filters.kind));
 
 	const groups = $derived([
 		{
@@ -154,6 +160,37 @@
 		}
 	});
 
+	const phoneGroups = $derived(
+		width.narrow
+			? [
+					{
+						key: 'view',
+						label: 'Show',
+						any: 'Documents',
+						value: '',
+						anyHref: here,
+						options: [{ value: 'guides', label: 'Guides', href: '/wiki' }]
+					},
+					...(searching
+						? []
+						: [
+								{
+									key: 'try',
+									label: 'Try searching for',
+									any: 'Nothing yet',
+									value: '',
+									anyHref: here,
+									options: [...recent, ...SUGGESTED].map((t) => ({
+										value: t,
+										label: t,
+										href: `/wiki/library?q=${encodeURIComponent(t)}`
+									}))
+								}
+							])
+				]
+			: []
+	);
+
 	let q = $state('');
 	$effect(() => {
 		q = data.q;
@@ -177,6 +214,8 @@
 	{actions}
 />
 
+{#snippet switchRow()}<LibrarySwitch current="documents" inline />{/snippet}
+
 <FilterBar
 	label="Search and filter the documents"
 	tour="library-tools"
@@ -185,14 +224,13 @@
 	action="/wiki/library"
 	hidden={{ ...filters }}
 	bind:q
-	filters={groups}
+	filters={[...phoneGroups, ...groups]}
 	trigger="chip"
 	clearHref={data.q || on ? '/wiki/library' : undefined}
->
-	{#snippet lead()}<LibrarySwitch current="documents" inline />{/snippet}
-</FilterBar>
+	lead={width.narrow ? undefined : switchRow}
+/>
 
-{#if !searching}
+{#if !searching && !width.narrow}
 	<ChipRow label="Search suggestions" tour="library-suggest">
 		{#each recent as r (r)}
 			<Chip label={r} icon="clock" href="/wiki/library?q={encodeURIComponent(r)}" />

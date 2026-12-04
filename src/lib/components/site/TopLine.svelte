@@ -152,7 +152,7 @@
 		backdrop-filter: blur(14px) saturate(1.2);
 		background: color-mix(in srgb, var(--chrome) 88%, transparent);
 		color: var(--white);
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--white) 14%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--white) 14%, transparent);
 	}
 	/* The brand pill: room inside the rounded ends so the logo doesn't touch them. */
 	[data-corners='pills'] .left,
@@ -206,7 +206,7 @@
 	/* An outlined pill at the top of the page, so it reads as a control; inside its frosted
 	   pill once scrolled the outline is not needed. */
 	.signin {
-		box-shadow: inset 0 0 0 1.5px currentColor; /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-1h) currentColor;
 	}
 	/* Dense enough that white words keep 4.5:1 over the lightest frame of the film behind it. */
 	.dark[data-corners='top'] .signin {

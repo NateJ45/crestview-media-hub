@@ -534,7 +534,7 @@
 		height: 10px;
 		border-radius: 50%;
 		background: var(--acc);
-		box-shadow: 0 0 0 2px var(--bar); /* raw-ok: ring in the --bar colour */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--bar);
 	}
 	/* Things waiting on a leader, on the Today item: a quiet number, never red. */
 	.num {
@@ -550,7 +550,7 @@
 		font-weight: var(--w-bold);
 		line-height: var(--s-5);
 		text-align: center;
-		box-shadow: 0 0 0 2px var(--bar); /* raw-ok: ring in the --bar colour */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--bar);
 	}
 	.more {
 		border: 0;

@@ -104,6 +104,10 @@
 	.right {
 		margin-left: auto;
 	}
+	/* Alone in the row (a phone row holding only "Filter"), it starts at the left like a lead. */
+	.right:first-child {
+		margin-left: 0;
+	}
 	.fbtn {
 		display: none;
 		align-items: center;

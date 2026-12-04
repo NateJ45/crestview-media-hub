@@ -110,7 +110,7 @@
 		margin: calc(var(--s-3) * -1) 0 0 calc(var(--s-3) * -1); /* raw-ok: half the 28px dot centres it on the point; 14px has no step */
 		border-radius: 50%;
 		border: 3px solid var(--white);
-		box-shadow: 0 0 0 2px color-mix(in srgb, var(--black) 55%, transparent); /* raw-ok: dark edge so the white dot reads on any picture */
+		box-shadow: 0 0 0 var(--ring-w-2) color-mix(in srgb, var(--black) 55%, transparent);
 		pointer-events: none;
 		transition:
 			left var(--dur-1) var(--ease-out),

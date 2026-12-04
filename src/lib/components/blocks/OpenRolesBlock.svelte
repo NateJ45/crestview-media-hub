@@ -253,14 +253,14 @@
 		padding: var(--s-2) var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--bg);
-		box-shadow: 0 0 0 1px var(--ln); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-1) var(--ln);
 		color: var(--ink2);
 		text-decoration: none;
 		line-height: var(--lh-head);
 		transition: box-shadow var(--dur-1) var(--press);
 	}
 	.shadow a:hover {
-		box-shadow: 0 0 0 2px var(--tone); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--tone);
 	}
 	.shadow a:focus-visible {
 		outline: 3px solid var(--acc);

@@ -113,7 +113,7 @@
 		padding: var(--s-4);
 		border-radius: var(--r-lg);
 		background: var(--sf);
-		box-shadow: 0 0 0 1px var(--ln); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-1) var(--ln);
 	}
 	.big {
 		font-family: var(--sans);

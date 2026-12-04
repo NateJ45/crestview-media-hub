@@ -637,7 +637,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px var(--ink3); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--ink3);
 	}
 	.stations li.on .dot {
 		background: var(--ok);
@@ -645,7 +645,7 @@
 	}
 	.stations li.on {
 		background: var(--okbg);
-		box-shadow: inset 0 0 0 1px var(--ok); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--ok);
 	}
 	.stations .st {
 		font-weight: var(--w-bold);

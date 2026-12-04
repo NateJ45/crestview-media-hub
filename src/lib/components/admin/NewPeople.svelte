@@ -2,7 +2,7 @@
 	// The coordinators' New people cards: the stage in a word and an icon, the first Sunday and
 	// buddy, how far along their job paths, and their "How was it?". Cards fill the width.
 	import Icon from '../Icon.svelte';
-	import { Avatar, Badge, Button, Card, EmptyState, ProgressBar } from '../ui/index.js';
+	import { Avatar, Button, Card, EmptyState, ProgressBar, StatusChip } from '../ui/index.js';
 	import { feelWords } from '#lib/first-sunday.js';
 	import { reveal } from '#lib/motion.js';
 	import { longDate } from '#lib/team.js';
@@ -11,11 +11,12 @@
 	let { people }: { people: NewPerson[] } = $props();
 
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
-	const STAGES: Record<NewStage, { words: string; tone: 'warn' | 'info' | 'ok' }> = {
-		'no-date': { words: 'Needs a day', tone: 'warn' },
-		'no-buddy': { words: 'Needs a buddy', tone: 'warn' },
-		planned: { words: 'Day set', tone: 'info' },
-		served: { words: 'Been along', tone: 'ok' }
+	// Stage words, glyphs and hues come from semantics.ts: waiting stages are neutral (M23).
+	const STAGES: Record<NewStage, string> = {
+		'no-date': 'state-needs-day',
+		'no-buddy': 'state-needs-buddy',
+		planned: 'state-day-set',
+		served: 'state-been-along'
 	};
 	const href = (name: string) => `/admin/people/${encodeURIComponent(name)}#first-sunday`;
 </script>
@@ -34,7 +35,7 @@
 					<div class="top">
 						<Avatar name={p.rota} size={40} />
 						<h2>{p.rota}</h2>
-						<Badge tone={STAGES[p.stage].tone} dot>{STAGES[p.stage].words}</Badge>
+						<StatusChip state={STAGES[p.stage]} />
 					</div>
 					<ul class="facts">
 						<li>
