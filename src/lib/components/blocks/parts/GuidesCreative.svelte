@@ -16,7 +16,7 @@
 	const linksEdit = $derived(editLinkFor('links', page.data.myRoles));
 </script>
 
-<section class="block" id="creative" aria-labelledby={headId} use:reveal>
+<section class="block" aria-labelledby={headId} use:reveal>
 	<SectionHeader
 		display
 		id={headId}

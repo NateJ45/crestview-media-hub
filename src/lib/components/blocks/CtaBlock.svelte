@@ -8,6 +8,7 @@
 
 <!-- `spacing: 'extra'` once added a margin here; the page rhythm now spaces every closing panel. -->
 <JoinPrompt
+	anchor={block.id}
 	id="{block.id}-h"
 	title={block.title}
 	lede={block.lede}

@@ -89,6 +89,86 @@ export const dockItems = [
 	{ href: '/#join', label: 'Join', icon: 'plus', section: 'join' }
 ] as const;
 
+export interface DockItem {
+	href: string;
+	label: string;
+	icon:
+		| (typeof dockItems)[number]['icon']
+		| 'image'
+		| 'camera'
+		| 'book'
+		| 'list'
+		| 'layers'
+		| 'live'
+		| 'play';
+	/** The block id on THIS page the item marks while it is in view ('' = never marked by scroll). */
+	section: string;
+}
+
+/**
+ * One page's Dock: its items (links to its own sections), the section ids to watch in page
+ * order (no hero: the top marks nothing), and the sections with no item of their own, each
+ * given to a neighbour so at most one item is marked ('' = none).
+ */
+export interface PageDock {
+	items: readonly DockItem[];
+	sections: readonly string[];
+	owner: Readonly<Record<string, string>>;
+}
+
+/**
+ * The Dock follows the page it is on (2026-12-03): home gets home's sections, each inner page
+ * its own, every one ending in that page's Join section. Pages not listed (sign in, privacy,
+ * errors) get home's items, linking back to home, with nothing marked.
+ */
+export const pageDocks: Readonly<Record<string, PageDock>> = {
+	'/': {
+		items: dockItems,
+		sections: ['why', 'jobs', 'path', 'sunday', 'moments', 'team', 'questions', 'roles', 'join'],
+		owner: { why: '', moments: 'sunday', team: 'sunday', questions: 'join', roles: 'join' }
+	},
+	'/creative': {
+		items: [
+			{ href: '#gallery', label: 'Pictures', icon: 'image', section: 'gallery' },
+			{ href: '#jobs', label: 'Jobs', icon: 'camera', section: 'jobs' },
+			{ href: '#how', label: 'How', icon: 'route', section: 'how' },
+			{ href: '#join', label: 'Join', icon: 'plus', section: 'join' }
+		],
+		sections: ['gallery', 'jobs', 'year', 'how', 'faq', 'join'],
+		owner: { year: 'jobs', faq: 'join' }
+	},
+	'/learn': {
+		items: [
+			{ href: '#desk', label: 'Desk', icon: 'layers', section: 'desk' },
+			{ href: '#start', label: 'Start', icon: 'play', section: 'start' },
+			{ href: '#deep', label: 'Deeper', icon: 'book', section: 'deep' },
+			{ href: '#join', label: 'Join', icon: 'plus', section: 'join' }
+		],
+		sections: ['desk', 'start', 'deep', 'creative', 'room', 'credit', 'join'],
+		owner: { creative: 'deep', room: 'deep', credit: 'deep' }
+	},
+	'/watch': {
+		items: [
+			{ href: '#player', label: 'Live', icon: 'live', section: 'player' },
+			{ href: '#join', label: 'Join', icon: 'plus', section: 'join' }
+		],
+		sections: ['player', 'join'],
+		owner: {}
+	}
+};
+
+/** The Dock for a path (no trailing slash): its own, else home's items with nothing to watch. */
+export function dockFor(path: string): PageDock {
+	return pageDocks[path] ?? { items: dockItems, sections: [], owner: {} };
+}
+
+/** Home, first in the Menu on every other page (there the Dock holds that page's sections). */
+export const homePage = {
+	href: '/',
+	label: 'Home',
+	blurb: 'The jobs, the path, this Sunday'
+} as const;
+
 /** The few pages beyond home, listed in the Menu. */
 export const morePages = [
 	{ href: '/creative', label: 'Creative team', blurb: 'Photo and video' },
