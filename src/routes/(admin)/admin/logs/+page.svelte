@@ -3,7 +3,8 @@
 	// every field. Read only: new entries show up as soon as the Sheet has them.
 	import type { LogKind } from '#lib/rota-types.js';
 	import { page } from '$app/state';
-	import { changeSentence, LOGS_NOT_HERE, systemChips } from '#lib/history-words.js';
+	import { changeSentence, LOGS_NOT_HERE, sundayWords, systemChips } from '#lib/history-words.js';
+	import { versionStamp } from '#lib/when-words.js';
 	import { syncCheck } from '#lib/sync-words.js';
 	import NotHereLine from '#lib/components/admin/NotHereLine.svelte';
 	import LogsSystem from '#lib/components/admin/LogsSystem.svelte';
@@ -101,6 +102,13 @@
 			]
 		}
 	];
+	// The Sheet sends stamps (2026-11-15T12:10:00.000Z) and plain days (2026-11-15): say them in church time.
+	const said = (v: string) =>
+		/^\d{4}-\d{2}-\d{2}T/.test(v)
+			? versionStamp(v) || v
+			: /^\d{4}-\d{2}-\d{2}$/.test(v)
+				? sundayWords(v)
+				: v;
 	let open = $state<string>('problems');
 	const current = $derived(LOGS.find((l) => l.kind === open) ?? LOGS[0]);
 	type Row = Record<string, string> & { n: string };
@@ -116,12 +124,12 @@
 		current.kind === 'changes'
 			? [
 					{ key: 'what', label: 'What happened', value: (r: Row) => changeSentence(r) },
-					{ key: 'when', label: 'When', value: (r: Row) => r.when || 'No date' }
+					{ key: 'when', label: 'When', value: (r: Row) => said(r.when || '') || 'No date' }
 				]
 			: current.fields.map(([key, label]) => ({
 					key,
 					label,
-					value: (r: Row) => r[key] || (key === current.fields[0][0] ? 'No date' : '')
+					value: (r: Row) => said(r[key] || '') || (key === current.fields[0][0] ? 'No date' : '')
 				}))
 	);
 	const chips = $derived.by(() => {

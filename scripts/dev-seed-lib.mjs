@@ -124,9 +124,9 @@ const EXAM_POOL = [
 		id: 'who-to-ask',
 		type: 'one',
 		prompt: 'Something looks wrong. What now?',
-		choices: ['Ignore it', 'Ask a coordinator', 'Unplug everything'],
+		choices: ['Ignore it', 'Ask a leader', 'Unplug everything'],
 		answer: 1,
-		why: 'Coordinators would rather hear early.',
+		why: 'Leaders would rather hear early.',
 		checked: true
 	},
 	{
@@ -150,9 +150,9 @@ const EXAM_POOL = [
 		id: 'exam-one-a',
 		type: 'one',
 		prompt: 'Who can answer a question about the rota?',
-		choices: ['A coordinator', 'Nobody', 'The projector'],
+		choices: ['A leader', 'Nobody', 'The projector'],
 		answer: 0,
-		why: 'Coordinators run the rota.',
+		why: 'Leaders run the rota.',
 		checked: false
 	},
 	{
@@ -347,9 +347,9 @@ export function seedSql(now = new Date()) {
 
 	// Gear and a fault.
 	out.push(
-		`INSERT INTO gear (id, name, kind, job, room, purpose, guides, state, notes, created_by, created_at, updated_by, updated_at) VALUES ('seed-gear-desk', 'Main desk (placeholder)', 'desk', 'sound', 'Main Sanctuary', 'Placeholder purpose: mixes the room.', ${j(['seed-sound-basics'])}, 'working', '', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`,
-		`INSERT INTO gear (id, name, kind, job, room, purpose, guides, state, notes, created_by, created_at, updated_by, updated_at) VALUES ('seed-gear-mic', 'Pulpit microphone (placeholder)', 'mic', 'sound', 'Main Sanctuary', 'Placeholder purpose.', '[]', 'watch', '', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`,
-		`INSERT INTO faults (id, gear_id, card, step, what, happened_at, service, stopping, person, state, created_at, updated_at, updated_by) VALUES ('seed-fault-mic', 'seed-gear-mic', '', NULL, 'Placeholder fault: crackles when moved.', ${at}, 'Traditional', 0, ${q(SEED_PERSON)}, 'new', ${at}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (id) DO NOTHING;`
+		`INSERT INTO gear (id, name, kind, job, room, purpose, guides, state, notes, created_by, created_at, updated_by, updated_at) VALUES ('d3sk42', 'Main desk (placeholder)', 'desk', 'sound', 'Main Sanctuary', 'Placeholder purpose: mixes the room.', ${j(['seed-sound-basics'])}, 'working', '', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO gear (id, name, kind, job, room, purpose, guides, state, notes, created_by, created_at, updated_by, updated_at) VALUES ('m9c4k2', 'Pulpit microphone (placeholder)', 'mic', 'sound', 'Main Sanctuary', 'Placeholder purpose.', '[]', 'watch', '', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO faults (id, gear_id, card, step, what, happened_at, service, stopping, person, state, created_at, updated_at, updated_by) VALUES ('seed-fault-mic', 'm9c4k2', '', NULL, 'Placeholder fault: crackles when moved.', ${at}, 'Traditional', 0, ${q(SEED_PERSON)}, 'new', ${at}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (id) DO NOTHING;`
 	);
 
 	// Shoots: one open with Pat claimed, one open and free.

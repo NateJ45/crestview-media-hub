@@ -147,7 +147,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'book',
 		section: 'academy',
 		bar: true,
-		also: ['/wiki', '/my/training', '/my/problem']
+		also: ['/wiki', '/my/training']
 	},
 	// Who everyone is (README "Profiles and team directory"), capability team.directory.
 	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
@@ -193,7 +193,8 @@ export const teamWorkspace: readonly NavItem[] = [
 		section: 'team',
 		bar: false,
 		cap: 'gear.read',
-		foot: true
+		foot: true,
+		also: ['/my/problem']
 	},
 	{
 		href: '/my/details',

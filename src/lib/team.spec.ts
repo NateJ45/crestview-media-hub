@@ -152,11 +152,11 @@ describe('the three areas', () => {
 			'/my/learn/library',
 			'/my/learn/c/booth-basics',
 			'/my/training',
-			'/my/problem',
 			'/wiki',
 			'/wiki/troubleshooting/feedback'
 		])
 			expect(lit(p), p).toEqual(['/my/learn']);
+		expect(lit('/my/problem'), '/my/problem').toEqual(['/my/help']);
 		expect(lit('/my/details/')).toEqual(['/my/details']);
 		expect(lit('/admin')).toEqual([]);
 	});
