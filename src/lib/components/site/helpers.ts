@@ -1,6 +1,8 @@
 // Pure helpers for the public shell (docs/DESIGN.md "Public shell"): which clicks open the
 // Try a Sunday dialog, how the top corners react to scrolling, which Menu link is current and
-// which home section the Dock marks.
+// which section of the page the Dock marks.
+
+import { pageDocks } from '#lib/content/hub.js';
 
 /** The jobs a /try?job= link may name (the same keys as the form's radios). */
 export const TRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
@@ -125,19 +127,15 @@ export function currentSection(sections: { id: string; top: number }[], viewport
 }
 
 /**
- * Home's sections that have no Dock item of their own belong to a neighbour, so at most one
- * Dock item is ever marked: "why it matters" belongs to none (the pill appears at Jobs), the
- * pictures and the voices belong to "Sunday", the questions and the open roles lead into
- * "Join". There is no Home item, so nothing is marked at the top of the page.
+ * A page's sections that have no Dock item of their own belong to a neighbour, so at most one
+ * Dock item is ever marked (each page's map is in hub.ts `pageDocks`). On home "why it matters"
+ * belongs to none (the pill appears at Jobs), the pictures and the voices belong to "Sunday",
+ * the questions and the open roles lead into "Join". Nothing is marked at the top of a page.
  */
-const OWNER: Record<string, string> = {
-	why: '',
-	moments: 'sunday',
-	team: 'sunday',
-	questions: 'join',
-	roles: 'join'
-};
-export const dockOwner = (section: string): string => OWNER[section] ?? section;
+export const dockOwner = (
+	section: string,
+	owner: Readonly<Record<string, string>> = pageDocks['/'].owner
+): string => owner[section] ?? section;
 
 /** The public page for a path, for the signed-in editor's "Edit this page" (PAGE_INFO's paths). */
 const PAGE_SLUG_BY_PATH: Record<string, string> = {

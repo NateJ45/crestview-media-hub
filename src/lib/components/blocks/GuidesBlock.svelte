@@ -31,10 +31,13 @@
 	{/if}
 {/snippet}
 
-{#if block.fold === 'browse' && ['byJob', 'creative', 'general'].includes(block.variant)}
-	<GuidesBrowse {block}>{@render body()}</GuidesBrowse>
-{:else if block.fold === 'folded' && ['byJob', 'creative', 'general'].includes(block.variant)}
-	<FoldRow title={block.title}>{@render body()}</FoldRow>
-{:else}
-	{@render body()}
-{/if}
+<!-- The block id on one wrapper whatever the variant, so the Dock and #links reach it. -->
+<div id={block.id}>
+	{#if block.fold === 'browse' && ['byJob', 'creative', 'general'].includes(block.variant)}
+		<GuidesBrowse {block}>{@render body()}</GuidesBrowse>
+	{:else if block.fold === 'folded' && ['byJob', 'creative', 'general'].includes(block.variant)}
+		<FoldRow title={block.title}>{@render body()}</FoldRow>
+	{:else}
+		{@render body()}
+	{/if}
+</div>

@@ -1,14 +1,15 @@
 <script lang="ts">
 	// The public navigation, at every width: one quiet frosted navy bar floating at the bottom
 	// of the screen (the tick-mark ruler and its caption strip were dropped 2026-11-29). It holds
-	// the sections of the one landing page (hub.ts `dockItems`) and "Menu", which holds the
-	// other pages, so the two never repeat (no Home item: the wordmark goes home). On a phone, items have an icon over a short label.
-	// On home at most ONE item is marked (none at the very top or in 'why it matters'): the section in view (a section with no item of its own
+	// the sections of the page it is on (hub.ts `pageDocks`, 2026-12-03: home's on home, Creative's
+	// on /creative and so on, each ending in that page's Join) and "Menu", which holds the other
+	// pages (Home first when away from home; the wordmark also goes home). On a phone, items have an icon over a short label.
+	// At most ONE item is marked (none at the very top): the section in view (a section with no item of its own
 	// belongs to a neighbour, `dockOwner`), and the lighter pill glides between items (a named
 	// view transition element, like the team tab bar). On a mouse, a link swipes: two panels
 	// rise behind it and the label rolls over. "Join" is the one filled item (white pill, navy
-	// text): on home once the visitor is past the hero and until the Join section is on screen, on
-	// other pages always (never on /try, which is the form). On a touch screen the Dock steps aside while a field in the closing form has focus, so it never sits over what is being typed. See docs/DESIGN.md "Public shell".
+	// text): once the visitor is past the hero and until the page's Join section is on screen; on
+	// pages with no Dock of their own always (never on /try, which is the form). On a touch screen the Dock steps aside while a field in the closing form has focus, so it never sits over what is being typed. See docs/DESIGN.md "Public shell".
 	//
 	// The Menu (2026-11-30): the pill GROWS into a rounded panel instead of a full-screen takeover.
 	// The panel is a native modal <dialog> (Esc, focus trap, focus back to Menu) holding the other
@@ -21,7 +22,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
-	import { dockItems, morePages } from '#lib/content/hub.js';
+	import { dockFor, homePage, morePages } from '#lib/content/hub.js';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import { tryHref } from '#lib/content/involved.js';
@@ -161,6 +162,7 @@
 	// navy panel instead. Decorative (alt ""): the name says where the link goes, and the job
 	// photos show worship, never the team at work, so they are never captioned.
 	const MENU_PHOTO: Record<string, string> = {
+		'/': photos.hero.stem,
 		'/creative': photos.christmasEve.stem,
 		'/watch': photos.stream.stem,
 		'/learn': photos.sound.stem
@@ -169,16 +171,21 @@
 		MENU_PHOTO[href]
 			? resolvePhoto(`media:${MENU_PHOTO[href]}`, page.data.libraryPhotos)
 			: undefined;
-	// Every home block id, in page order; '' = above the first (the top).
-	const IDS = ['why', 'jobs', 'path', 'sunday', 'moments', 'team', 'questions', 'roles', 'join'];
+	// This page's Dock (hub.ts `pageDocks`): its items, and its block ids in page order to watch.
+	const dock = $derived(dockFor(path));
 	let here = $state('');
-	// Home only: scrolled past the hero (some section is in view), and the Join section not yet.
+	// Scrolled past the hero (some section is in view), and the page's Join section not yet.
 	let pastHero = $state(false);
 	let joinInView = $state(false);
-	/** Join is the filled call to action: always off home (except on /try), on home between the two. */
+	/**
+	 * Join is the filled call to action: on a page with sections between the hero and its own
+	 * Join section; on the others always (never on /try, which is the form).
+	 */
 	const joinFilled = $derived(
-		path === '/' ? pastHero && !joinInView : path !== '/try' && !path.startsWith('/try/')
+		dock.sections.length ? pastHero && !joinInView : path !== '/try' && !path.startsWith('/try/')
 	);
+	/** Menu: home first when away from home (the Dock no longer leads there), then the other pages. */
+	const menuPages = $derived(path === '/' ? morePages : [homePage, ...morePages]);
 
 	// Touch screens: out of the way while a closing-form field has focus (the on-screen keyboard
 	// and the Dock would otherwise cover the field). Back on blur.
@@ -198,12 +205,12 @@
 	let frame = 0;
 	function measure() {
 		frame = 0;
-		const tops = IDS.flatMap((id) => {
+		const tops = dock.sections.flatMap((id) => {
 			const el = document.getElementById(id);
 			return el ? [{ id, top: el.getBoundingClientRect().top }] : [];
 		});
 		const section = currentSection(tops, innerHeight);
-		const owner = dockOwner(section);
+		const owner = dockOwner(section, dock.owner);
 		if (owner !== here) {
 			const old = navEl?.querySelector('.pill');
 			lastPill = old ? { rect: old.getBoundingClientRect(), at: performance.now() } : null;
@@ -243,8 +250,8 @@
 
 {#snippet row(inPanel: boolean)}
 	<ul>
-		{#each dockItems as item (item.href)}
-			{@const on = path === '/' && here === item.section}
+		{#each dock.items as item (item.href)}
+			{@const on = !!item.section && here === item.section}
 			<li>
 				<a
 					href={item.href}
@@ -326,7 +333,7 @@
 		<div class="scroll">
 			<nav aria-label="More pages">
 				<ul class="places">
-					{#each morePages as p, i (p.href)}
+					{#each menuPages as p, i (p.href)}
 						{@const pic = menuPhoto(p.href)}
 						<li class="rise" style:--i={i}>
 							<a
@@ -356,7 +363,7 @@
 					{/each}
 				</ul>
 			</nav>
-			<div class="more rise" style:--i={morePages.length}>
+			<div class="more rise" style:--i={menuPages.length}>
 				<div class="acts">
 					<a href={back ?? '/sign-in'} class="signin">
 						<Icon name={back ? 'arrow-left' : 'user'} size={20} />
