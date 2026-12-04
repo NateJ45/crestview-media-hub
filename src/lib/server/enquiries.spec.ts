@@ -11,7 +11,9 @@ import {
 	pickSunday,
 	countNewEnquiries,
 	hashSender,
+	jobListWords,
 	listEnquiries,
+	pickJobs,
 	QUESTION_MAX,
 	setEnquiryStatus,
 	validateEnquiry
@@ -38,6 +40,7 @@ describe('validateEnquiry', () => {
 				name: 'Sam Placeholder',
 				contact: '555 010 0199',
 				job: 'any',
+				jobs: ['any'],
 				sunday: null,
 				question: null
 			}
@@ -186,5 +189,38 @@ describe('the optional question', () => {
 		await addEnquiry(db, { ...sam, contact: 'pat@example.com' }, 'h2', NOW);
 		const rows = await listEnquiries(db);
 		expect(rows.map((e) => e.question).sort()).toEqual(['Placeholder question?', null]);
+	});
+});
+
+describe('several jobs', () => {
+	it('keeps known jobs once, in form order, with "Not sure yet" only on its own', () => {
+		expect(pickJobs(['cam', 'sound', 'cam', 'drums'])).toEqual(['sound', 'cam']);
+		expect(pickJobs(['any', 'video'])).toEqual(['video']);
+		expect(pickJobs(['any'])).toEqual(['any']);
+		expect(pickJobs([])).toEqual([]);
+		expect(jobListWords(['sound', 'cam', 'photo'])).toBe('Sound, Camera and Photos');
+	});
+
+	it('validates the ticked list and makes the first the main job', () => {
+		const r = validateEnquiry({ ...sam, job: '', jobs: ['video', 'pp'] }, NOW);
+		expect(r.ok && r.value).toMatchObject({ job: 'pp', jobs: ['pp', 'video'] });
+		const none = validateEnquiry({ ...sam, job: '', jobs: ['drums'] }, NOW);
+		expect(none.ok).toBe(false);
+		if (!none.ok) expect(none.errors.job).toMatch(/at least one/);
+	});
+
+	it('stores them all and reads them back; an older row reads as its one job', async () => {
+		await addEnquiry(
+			db,
+			{ ...sam, job: 'pp', jobs: ['pp', 'video'], sunday: '2026-11-29' },
+			'h1',
+			NOW
+		);
+		await addEnquiry(db, { ...sam, contact: 'pat@example.com' }, 'h2', NOW);
+		const rows = await listEnquiries(db);
+		const many = rows.find((e) => e.job === 'pp')!;
+		expect(many.jobs).toEqual(['pp', 'video']);
+		expect(enquiryJobLine(many)).toBe('ProPresenter and Video, to shadow Sunday, November 29');
+		expect(rows.find((e) => e.job === 'sound')!.jobs).toEqual(['sound']);
 	});
 });

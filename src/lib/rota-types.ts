@@ -307,8 +307,15 @@ export type Action =
 			by: 'app';
 			name: string;
 			contact: string;
-			/** The form's words: Not sure yet, Sound, ProPresenter, Stream, Camera. */
+			/** The first pick in the form's words: Not sure yet, Sound, ProPresenter, Stream, Camera,
+			 *  Photos, Video. */
 			job: string;
+			/** Contract 1.11: every pick, in the same words (job is the first). */
+			jobs?: string[];
+			/** Contract 1.11: the Sunday they would like to shadow, in words ("Sunday, December 13"). */
+			shadow?: string;
+			/** Contract 1.11: "Anything you'd like to ask?", as typed (up to 500 characters). */
+			question?: string;
 			when?: string;
 			note?: string;
 	  };

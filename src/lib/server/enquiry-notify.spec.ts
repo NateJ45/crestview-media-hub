@@ -58,12 +58,43 @@ describe('notifyCoordinators', () => {
 				name: 'Sam',
 				contact: 'sam@example.com',
 				job: 'ProPresenter',
+				jobs: ['ProPresenter'],
+				shadow: '',
+				question: '',
 				when: NOW.toISOString()
 			}
 		]);
 		const row = (await listEnquiries(db))[0];
 		expect(row.notify).toBe('sent');
 		expect(row.notifyAt).toMatch(/^\d{4}-\d\d-\d\dT/);
+	});
+
+	it('sends every ticked job, the Sunday in words and the question (contract 1.11)', async () => {
+		const saved = (
+			await saveEnquiry(
+				db,
+				{
+					...sam,
+					job: 'sound',
+					jobs: ['sound', 'photo'],
+					sunday: '2026-11-29',
+					question: 'Placeholder question?'
+				},
+				'h1',
+				NOW
+			)
+		).saved!;
+		const seen: Action[] = [];
+		await notifyCoordinators(db, LIVE, saved, async (_e, action) => {
+			seen.push(action);
+			return { ok: true, version: 'v1' };
+		});
+		expect(seen[0]).toMatchObject({
+			job: 'Sound',
+			jobs: ['Sound', 'Photos'],
+			shadow: 'Sunday, November 29',
+			question: 'Placeholder question?'
+		});
 	});
 
 	it('records "failed" when the Sheet refuses (the hourly limit, a busy rota)', async () => {

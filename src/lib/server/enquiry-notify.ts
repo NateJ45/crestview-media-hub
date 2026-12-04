@@ -4,7 +4,9 @@
 // after the row is stored; whatever happens, the enquiry stays on /admin.
 
 import {
-	enquiryJobLine,
+	ENQUIRY_JOB_WORDS,
+	pickJobs,
+	sundayWords,
 	setEnquiryNotify,
 	type EnquiryJob,
 	type SavedEnquiry
@@ -44,7 +46,12 @@ export async function notifyCoordinators(
 			by: 'app',
 			name: saved.name,
 			contact: saved.contact,
-			job: enquiryJobLine(saved),
+			// Contract 1.11: `job` is the first pick in words (what an older script checks),
+			// `jobs` all of them, `shadow` the picked Sunday in words, `question` as typed.
+			job: ENQUIRY_JOB_WORDS[saved.job],
+			jobs: (saved.jobs.length ? saved.jobs : [saved.job]).map((j) => ENQUIRY_JOB_WORDS[j]),
+			shadow: saved.sunday ? sundayWords(saved.sunday) : '',
+			question: saved.question ?? '',
 			when: saved.createdAt
 		});
 		if (res.ok) outcome = 'sent';
@@ -79,7 +86,7 @@ export async function retryEnquiryEmails(
 	try {
 		const { results } = await db
 			.prepare(
-				`SELECT id, created_at, name, contact, job, sunday, notify_tries FROM enquiries
+				`SELECT id, created_at, name, contact, job, jobs, sunday, question, notify_tries FROM enquiries
 				 WHERE notify = 'failed' AND notify_tries < ? AND created_at >= ? AND notify_at <= ?
 				 ORDER BY created_at LIMIT ?`
 			)
@@ -95,7 +102,9 @@ export async function retryEnquiryEmails(
 				name: string;
 				contact: string;
 				job: string;
+				jobs: string | null;
 				sunday: string | null;
+				question: string | null;
 				notify_tries: number;
 			}>();
 		for (const r of results) {
@@ -114,9 +123,9 @@ export async function retryEnquiryEmails(
 				name: r.name,
 				contact: r.contact,
 				job: r.job as EnquiryJob,
+				jobs: pickJobs((r.jobs ?? r.job).split(',')),
 				sunday: r.sunday,
-				// The email never carries the question (leaders read it in the hub).
-				question: null
+				question: r.question
 			};
 			if ((await notifyCoordinators(db, env, saved, call, now)) === 'sent') sent++;
 		}

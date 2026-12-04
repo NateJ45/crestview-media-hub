@@ -509,7 +509,7 @@ export type LiveData = {
 	}[];
 	/** The /try form's last submission and the job picked from the link. */
 	form?: {
-		values?: Record<string, string>;
+		values?: { name?: string; contact?: string; jobs?: string[]; question?: string };
 		errors?: Record<string, string>;
 		problem?: string | null;
 	} | null;

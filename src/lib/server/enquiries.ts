@@ -47,6 +47,8 @@ export interface Enquiry {
 	name: string;
 	contact: string;
 	job: EnquiryJob;
+	/** Every job they ticked, in form order; `job` is the first (migration 0137). */
+	jobs: EnquiryJob[];
 	status: EnquiryStatus;
 	stage: EnquiryStage;
 	stageChangedAt: string | null;
@@ -65,6 +67,8 @@ export interface EnquiryInput {
 	name: string;
 	contact: string;
 	job: string;
+	/** Every ticked job (the form's checkboxes); when given, `job` is ignored. */
+	jobs?: string[];
 	/** From a shadow-a-Sunday link: kept only if it is a Sunday from yesterday to 120 days ahead. */
 	sunday?: string;
 	/** "Anything you'd like to ask?": optional, up to QUESTION_MAX characters. */
@@ -97,9 +101,32 @@ export function sundayWords(iso: string): string {
 	});
 }
 
-/** The job in words, with the Sunday they picked: "Sound, to shadow Sunday, December 13". */
-export function enquiryJobLine(e: { job: EnquiryJob | string; sunday?: string | null }): string {
-	const words = ENQUIRY_JOB_WORDS[e.job as EnquiryJob] ?? e.job;
+/** "Sound", "Sound and Camera", "Sound, Camera and Photos". */
+export function jobListWords(jobs: readonly string[]): string {
+	const w = jobs.map((j) => ENQUIRY_JOB_WORDS[j as EnquiryJob] ?? j);
+	return w.length < 2 ? (w[0] ?? '') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`;
+}
+
+/** Ticked jobs, cleaned: known keys only, each once, in form order; "Not sure yet" only alone. */
+export function pickJobs(input: readonly unknown[]): EnquiryJob[] {
+	const set = new Set(input.filter((j): j is string => typeof j === 'string'));
+	const jobs = ENQUIRY_JOBS.filter((j) => set.has(j));
+	return jobs.length > 1 ? jobs.filter((j) => j !== 'any') : jobs;
+}
+
+/** Stored as a comma list (migration 0137); an older row has only `job`. */
+function readJobs(stored: string | null, job: string): EnquiryJob[] {
+	const jobs = stored ? pickJobs(stored.split(',')) : [];
+	return jobs.length ? jobs : [job as EnquiryJob];
+}
+
+/** The jobs in words, with the Sunday they picked: "Sound and Camera, to shadow Sunday, December 13". */
+export function enquiryJobLine(e: {
+	job: EnquiryJob | string;
+	jobs?: readonly string[];
+	sunday?: string | null;
+}): string {
+	const words = jobListWords(e.jobs?.length ? e.jobs : [e.job]);
 	return e.sunday ? `${words}, to shadow ${sundayWords(e.sunday)}` : words;
 }
 
@@ -130,6 +157,7 @@ export function validateEnquiry(
 				name: string;
 				contact: string;
 				job: EnquiryJob;
+				jobs: EnquiryJob[];
 				sunday: string | null;
 				question: string | null;
 			};
@@ -143,10 +171,9 @@ export function validateEnquiry(
 	if (!contact) errors.contact = 'Please add an email address or a phone number.';
 	else if (contact.length > 120 || !contactKind(contact))
 		errors.contact = 'That does not look like an email address or a phone number.';
-	const job = (ENQUIRY_JOBS as readonly string[]).includes(input.job)
-		? (input.job as EnquiryJob)
-		: null;
-	if (!job) errors.job = 'Please pick a job, or "Not sure yet".';
+	const jobs = pickJobs(input.jobs ?? [input.job]);
+	const job = jobs[0] ?? null;
+	if (!job) errors.job = 'Please pick at least one job, or "Not sure yet".';
 	// Line breaks kept, other runs of spaces folded; empty means no question.
 	const question = (input.question ?? '')
 		.replace(/\r\n?/g, '\n')
@@ -158,7 +185,14 @@ export function validateEnquiry(
 	if (Object.keys(errors).length || !job) return { ok: false, errors };
 	return {
 		ok: true,
-		value: { name, contact, job, sunday: pickSunday(input.sunday, now), question: question || null }
+		value: {
+			name,
+			contact,
+			job,
+			jobs,
+			sunday: pickSunday(input.sunday, now),
+			question: question || null
+		}
 	};
 }
 
@@ -182,6 +216,7 @@ export interface SavedEnquiry {
 	name: string;
 	contact: string;
 	job: EnquiryJob;
+	jobs: EnquiryJob[];
 	sunday: string | null;
 	question: string | null;
 }
@@ -193,6 +228,7 @@ export async function addEnquiry(
 		name: string;
 		contact: string;
 		job: EnquiryJob;
+		jobs?: EnquiryJob[];
 		sunday?: string | null;
 		question?: string | null;
 	},
@@ -213,6 +249,7 @@ export async function saveEnquiry(
 		name: string;
 		contact: string;
 		job: EnquiryJob;
+		jobs?: EnquiryJob[];
 		sunday?: string | null;
 		question?: string | null;
 	},
@@ -236,13 +273,14 @@ export async function saveEnquiry(
 	const createdAt = now.toISOString();
 	const row = await db
 		.prepare(
-			`INSERT INTO enquiries (created_at, name, contact, job, ip_hash, sunday, question) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`
+			`INSERT INTO enquiries (created_at, name, contact, job, jobs, ip_hash, sunday, question) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
 		)
 		.bind(
 			createdAt,
 			value.name,
 			value.contact,
 			value.job,
+			(value.jobs?.length ? value.jobs : [value.job]).join(','),
 			ipHash,
 			value.sunday ?? null,
 			value.question ?? null
@@ -255,6 +293,7 @@ export async function saveEnquiry(
 			id: row.id,
 			createdAt,
 			...value,
+			jobs: value.jobs?.length ? value.jobs : [value.job],
 			sunday: value.sunday ?? null,
 			question: value.question ?? null
 		}
@@ -280,6 +319,7 @@ interface Row {
 	name: string;
 	contact: string;
 	job: string;
+	jobs: string | null;
 	status: string;
 	stage: string;
 	stage_changed_at: string | null;
@@ -298,6 +338,7 @@ const toEnquiry = (r: Row): Enquiry => ({
 	name: r.name,
 	contact: r.contact,
 	job: r.job as EnquiryJob,
+	jobs: readJobs(r.jobs, r.job),
 	status: r.status as EnquiryStatus,
 	stage: isEnquiryStage(r.stage) ? r.stage : 'new',
 	stageChangedAt: r.stage_changed_at,
@@ -318,7 +359,7 @@ export async function listEnquiries(
 	opts: { status?: EnquiryStatus; limit?: number } = {}
 ): Promise<Enquiry[]> {
 	const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
-	const cols = `id, created_at, name, contact, job, status, stage, stage_changed_at, stage_changed_by, handled_by, handled_at, notify, notify_at, sunday, question`;
+	const cols = `id, created_at, name, contact, job, jobs, status, stage, stage_changed_at, stage_changed_by, handled_by, handled_at, notify, notify_at, sunday, question`;
 	const stmt = opts.status
 		? db
 				.prepare(

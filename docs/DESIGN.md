@@ -966,6 +966,7 @@ Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
   entry), `min-height: 100svh` (90vh from 1024px), padding `--pub-section`, bottom padding
   clear of the Dock. `block.title` is an `h2.pub-display-1` (rises by lines), `block.lede` at
   `--pub-lede` in `--pub-quiet-on-stage`; `items` are not drawn. From 1024px words 5fr, form 7fr.
+- **Several jobs** (2026-12-04): the job tiles and chips are tick boxes ("Pick as many as you like." under the question); ticking "Not sure yet" clears the others and ticking a job clears it. The thanks receipt says "Jobs" and lists them ("Sound and Camera").
 - **The question box** (2026-12-04): both layouts end the details with an optional `Field` textarea, "Anything you'd like to ask?" (500, counted), so the FAQ notes' "ask in the form" has somewhere to go. It is the last field before Send, never required, and keeps its words on an error.
 - **`TryForm` `layout` prop** (`'card'` default, `'closing'`): `card` is the white form as
   before (home card, `/try`, `TryDialog`). `closing` is no card, two numbered steps: "1. Which
