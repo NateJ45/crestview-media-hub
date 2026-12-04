@@ -169,7 +169,7 @@
 	.danger {
 		background: var(--badbg);
 		color: var(--badink);
-		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bad) 40%, transparent); /* raw-ok: ring in a mixed colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) color-mix(in srgb, var(--bad) 40%, transparent);
 	}
 	/* Busy: an 18px ring where the icon goes, or a smaller one centred in the left padding. */
 	.btn {

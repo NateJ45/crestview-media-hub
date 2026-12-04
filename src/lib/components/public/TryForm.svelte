@@ -302,7 +302,7 @@
 		margin: 0;
 		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
 		border-radius: var(--r-sm);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, currentColor 30%, transparent);
 		line-height: var(--lh-body);
 	}
 	.picked :global(svg) {

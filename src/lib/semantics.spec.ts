@@ -64,3 +64,26 @@ describe('semantics', () => {
 		expect(SEMANTICS['state-owner-only'].label).toBe('Only you can change this');
 	});
 });
+
+describe('waiting is never amber (M23)', () => {
+	it('draws the waiting states neutral, and keeps them out of the warning hue', () => {
+		for (const key of [
+			'state-draft-to-check',
+			'state-needs-release',
+			'state-needs-day',
+			'state-needs-buddy',
+			'state-needs-details',
+			'state-not-yet',
+			'state-waiting'
+		]) {
+			expect(sem(key).hue, key).toBe('neutral');
+		}
+	});
+
+	it('maps every content state to a key with a glyph (M24)', async () => {
+		const { CONTENT_STATE } = await import('./semantics.js');
+		for (const key of Object.values(CONTENT_STATE)) {
+			expect(SEMANTICS[key], key).toBeDefined();
+		}
+	});
+});

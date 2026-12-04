@@ -157,7 +157,7 @@
 	}
 	.box.now {
 		border-color: var(--acc);
-		box-shadow: 0 0 0 3px var(--accbg); /* raw-ok: ring in the --accbg colour */
+		box-shadow: 0 0 0 var(--ring-w-3) var(--accbg);
 	}
 	.bad .box {
 		border-color: var(--bad);

@@ -748,7 +748,8 @@
 		text-decoration: none;
 	}
 	.signin {
-		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--side-ink-strong) 45%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-1h)
+			color-mix(in srgb, var(--side-ink-strong) 45%, transparent);
 		color: var(--side-ink-strong);
 	}
 	.try {

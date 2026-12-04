@@ -638,7 +638,7 @@
 		border-radius: 50%;
 		color: var(--pub-ink);
 		background: var(--sf);
-		box-shadow: 0 0 0 1px var(--pub-rule); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-1) var(--pub-rule);
 		cursor: pointer;
 	}
 	.step:disabled {

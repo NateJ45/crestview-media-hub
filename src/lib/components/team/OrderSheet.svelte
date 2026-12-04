@@ -124,7 +124,7 @@
 		mq.addEventListener('change', set);
 		return () => mq.removeEventListener('change', set);
 	});
-	// A phone keeps two rows of controls above the first item (the service, the sections): the view
+	// A phone keeps ONE row of chips above the first item (the sections): the service, the view
 	// and "show cues for" sit behind one "Options" button and a Sheet. From 640px they stay inline.
 	let phone = $state(false);
 	let optionsOpen = $state(false);
@@ -489,6 +489,16 @@
 	{/if}
 {/snippet}
 
+{#snippet serviceSwitch()}
+	<Segmented
+		name="order-service"
+		legend="Service"
+		value={service}
+		options={SERVICES.map((s) => ({ value: s, label: s }))}
+		onchange={pickService}
+	/>
+{/snippet}
+
 {#snippet viewAndJob()}
 	<Segmented
 		name="order-view"
@@ -571,7 +581,7 @@
 				{#if phone}
 					<span class="optbtn">
 						<Button variant="quiet" icon="list" onclick={() => (optionsOpen = true)}>
-							Options
+							Options: {service}
 						</Button>
 					</span>
 				{/if}
@@ -580,14 +590,8 @@
 					     nothing here may move because a neighbour grew or shrank. Live buttons come
 					     and go, so they sit last, pushed to the far end. -->
 					<div class="controls" role="group" aria-label="Order options">
-						<Segmented
-							name="order-service"
-							legend="Service"
-							value={service}
-							options={SERVICES.map((s) => ({ value: s, label: s }))}
-							onchange={pickService}
-						/>
 						{#if !phone}
+							{@render serviceSwitch()}
 							{@render viewAndJob()}
 						{/if}
 						<span class="livebtns">
@@ -600,7 +604,10 @@
 
 			{#if phone}
 				<Sheet bind:open={optionsOpen} title="Order options">
-					<div class="optsheet">{@render viewAndJob()}</div>
+					<div class="optsheet">
+						{@render serviceSwitch()}
+						{@render viewAndJob()}
+					</div>
 				</Sheet>
 			{/if}
 

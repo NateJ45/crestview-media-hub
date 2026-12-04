@@ -107,12 +107,12 @@
 		font-size: var(--t-sm);
 	}
 	li.reached {
-		box-shadow: inset 0 0 0 1px var(--c); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--c);
 		color: var(--ink);
 	}
 	li.here {
 		background: var(--sf);
-		box-shadow: inset 0 0 0 2px var(--c); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--c);
 		color: var(--ink);
 	}
 	.dot {

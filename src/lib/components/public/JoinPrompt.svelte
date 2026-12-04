@@ -156,7 +156,7 @@
 	.ghost :global(.btn) {
 		background: transparent;
 		color: var(--side-ink-strong);
-		box-shadow: inset 0 0 0 2px var(--side-ink-strong); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--side-ink-strong);
 	}
 	.act :global(.btn:focus-visible) {
 		outline-color: var(--side-ink-strong);

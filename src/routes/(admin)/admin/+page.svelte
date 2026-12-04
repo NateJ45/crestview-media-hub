@@ -9,7 +9,7 @@
 	// first screen. One open job is one row on this page, in the queue or under Later Sundays,
 	// never both.
 	import { onMount } from 'svelte';
-	import { invalidate } from '$app/navigation';
+	import { invalidate, snapshot } from '$app/navigation';
 	import { syncCheck, syncWords } from '#lib/sync-words.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
 	import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
@@ -42,7 +42,7 @@
 	import AdminHeader from './AdminHeader.svelte';
 	import GapAsk from './GapAsk.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
-	import type { PageProps, Snapshot } from './$types';
+	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
@@ -104,10 +104,10 @@
 	// Back from the Schedule or a board: the filter and the open row are as they were.
 	let needs = $state<ReturnType<typeof NeedsYou>>();
 	type Kept = ReturnType<NonNullable<typeof needs>['capture']>;
-	export const snapshot: Snapshot<Kept | undefined> = {
+	snapshot<Kept | undefined>({
 		capture: () => needs?.capture(),
 		restore: (s) => needs?.restore(s)
-	};
+	});
 
 	// The next service day at a glance.
 	const next = $derived(data.weekStats.find((w) => w.date === data.confirmCard.date) ?? null);

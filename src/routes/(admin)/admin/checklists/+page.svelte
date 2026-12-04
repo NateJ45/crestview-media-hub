@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CONTENT_STATE } from '#lib/semantics.js';
 	// Checklists as a list template: one row per service and job, with where it stands (live,
 	// unpublished changes, draft, or still the Sheet's copy), its steps and who changed it last.
 	// The row opens the editor. The one-time "Bring them in from the Sheet" is the page's action
@@ -16,10 +17,10 @@
 
 	const jobs = { Sound: 'sound', ProPresenter: 'pp', Stream: 'stream', Camera: 'cam' } as const;
 	const stateWords = {
-		live: { label: 'Live', tone: 'ok' },
-		changes: { label: 'Unpublished changes', tone: 'warn' },
-		draft: { label: 'Draft, not live yet', tone: 'neutral' },
-		sheet: { label: 'From the Sheet', tone: 'neutral' }
+		live: { label: 'Live' },
+		changes: { label: 'Unpublished changes' },
+		draft: { label: 'Draft, not live yet' },
+		sheet: { label: 'From the Sheet' }
 	} as const;
 
 	type Row = (typeof data.slots)[number];
@@ -33,7 +34,7 @@
 			label: 'State',
 			type: 'chip',
 			value: (c) => stateWords[c.state].label,
-			tone: (c) => stateWords[c.state].tone
+			state: (c) => CONTENT_STATE[c.state]
 		},
 		{
 			key: 'steps',

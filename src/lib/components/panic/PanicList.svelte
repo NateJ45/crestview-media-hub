@@ -5,7 +5,14 @@
 	import { enhance } from '$app/forms';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import { Badge, Button, Card, EmptyState, Segmented } from '#lib/components/ui/index.js';
+	import {
+		Badge,
+		Button,
+		Card,
+		EmptyState,
+		Segmented,
+		StatusChip
+	} from '#lib/components/ui/index.js';
 	import { jobWords, type GearJob } from '#lib/gear.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
 
@@ -61,7 +68,7 @@
 						<Badge tone={c.job || 'neutral'} dot>{jobWords(c.job)}</Badge>
 						<span>{c.steps} {c.steps === 1 ? 'step' : 'steps'}</span>
 						{#if c.draft}
-							<Badge tone="warn">Draft to check</Badge>
+							<StatusChip state="state-draft-to-check" />
 						{:else if c.updatedBy}
 							<span>Checked by {c.updatedBy}</span>
 						{/if}

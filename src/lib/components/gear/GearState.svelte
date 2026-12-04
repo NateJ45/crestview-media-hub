@@ -48,7 +48,7 @@
 	.working {
 		background: var(--accbg);
 		color: var(--acc);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 30%, transparent); /* raw-ok: tinted ring, no token */
+		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--acc) 30%, transparent);
 	}
 	.watch {
 		background: var(--warnbg);

@@ -116,13 +116,13 @@
 	}
 	@media (hover: hover) {
 		.chip:hover {
-			box-shadow: inset 0 0 0 1.5px var(--c); /* raw-ok: ring in the --c colour */
+			box-shadow: inset 0 0 0 var(--ring-w-1h) var(--c);
 		}
 	}
 	.chip[aria-pressed='true'],
 	.chip[aria-current='true'] {
 		background: var(--bg);
-		box-shadow: inset 0 0 0 2px var(--c); /* raw-ok: ring in the --c colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--c);
 	}
 	.chip[aria-pressed='true'] .n,
 	.chip[aria-current='true'] .n {
