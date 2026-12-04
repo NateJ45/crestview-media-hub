@@ -420,6 +420,12 @@
 	.tone-tint {
 		background: var(--sf2);
 	}
+	/* In the hub look a tinted card is one surface: its header takes the card's own fill, never a
+	   white band over a tinted body (2026-12-03 layout pass). */
+	:global(:root[data-look='app']) .tone-tint,
+	:global(:root[data-look='app']) .tone-sky {
+		--card-head: transparent;
+	}
 	.tone-sky {
 		background: var(--lead);
 		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */

@@ -290,7 +290,7 @@
 								<DateTile date={d.date} tone={partTone(d)} />
 								<span class="atext">
 									<span class="awords">{partWords(d)}</span>
-									<span class="ameta">{dayDate(d.date)}</span>
+									<span class="visually-hidden">{dayDate(d.date)}</span>
 								</span>
 							</a>
 						</li>
@@ -490,12 +490,13 @@
 		min-width: 0;
 	}
 
-	/* Your next Sundays. */
+	/* Your next Sundays: a plain card, the job colour in each date tile (2026-12-03 layout pass:
+	   no tinted panel, the date said once by the tile). */
 	.next {
 		padding: var(--s-3) var(--s-4);
 		border-radius: var(--r-lg);
-		background: var(--youbg);
-		box-shadow: var(--ring);
+		background: var(--sf);
+		box-shadow: var(--e-1);
 	}
 	.ntitle,
 	.yh,

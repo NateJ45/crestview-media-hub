@@ -122,35 +122,18 @@
 	/* On a phone the tiles are one compact row that scrolls sideways (the whole order is one tap
 	   away in the header's button). */
 	@container pa (max-width: 40rem) {
-		/* The whole strip is ONE row that scrolls sideways: the heading first, then the tiles. */
+		/* The heading keeps the full width (title, service and the button on one row where they
+		   fit); only the tiles scroll sideways under it (2026-12-03 layout pass). */
 		.strip {
-			flex-direction: row;
-			align-items: stretch;
+			padding: var(--s-3);
+		}
+		.tiles {
+			display: flex;
 			gap: var(--s-2);
 			overflow-x: auto;
 			scrollbar-width: none;
 			overscroll-behavior-x: contain;
-			padding: var(--s-3);
 			mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-		}
-		.sh {
-			flex: none;
-			width: 12.5rem;
-			flex-direction: column;
-			align-items: flex-start;
-			justify-content: space-between;
-		}
-		.go {
-			margin-left: 0;
-		}
-		.note {
-			flex: none;
-			width: 14rem;
-		}
-		.tiles {
-			display: flex;
-			flex: none;
-			gap: var(--s-2);
 		}
 		.cell {
 			flex: none;

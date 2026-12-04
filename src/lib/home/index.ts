@@ -32,7 +32,21 @@ export function modulesFor(input: HomeInput): HomeModule[] {
 			return [{ id, view: { ...view, fold: 'ticket' as const } }];
 		return [{ id, view }];
 	});
-	return withoutRepeats(noteRises(resumeUp(built)));
+	return oneLine(withoutRepeats(noteRises(resumeUp(built))), live);
+}
+
+/**
+ * The greeting's line never says what the ticket right under it says: when the next Sunday's
+ * ticket is drawn in full, the hello stands alone (2026-12-03 layout pass). With no ticket, a
+ * folded one or a service on, the line stays.
+ */
+function oneLine(modules: HomeModule[], live: unknown): HomeModule[] {
+	if (live) return modules;
+	const ticket = modules.some((m) => m.view.kind === 'next' && !m.view.empty && !m.view.fold);
+	if (!ticket) return modules;
+	return modules.map((m) =>
+		m.view.kind === 'greeting' && !m.view.welcome ? { ...m, view: { ...m.view, line: '' } } : m
+	);
 }
 
 /**
