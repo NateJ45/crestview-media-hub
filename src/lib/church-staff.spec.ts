@@ -40,6 +40,12 @@ describe('staffPhotoFor', () => {
 		expect(staffPhotoFor({ rota: 'Sam', full: 'Sam Example' }, [s('Sam Example', '')])).toBe('');
 		expect(staffPhotoFor({ rota: 'Sam', full: 'Sam' }, [s('Sam Example')])).toBe('');
 	});
+	it('with no full name, matches a two-word rota name inside one staff name', () => {
+		const one = [s('Pastor Sam Jo Example')];
+		expect(staffPhotoFor({ rota: 'Sam Jo', full: '' }, one)).toBe('b'.repeat(32));
+		expect(staffPhotoFor({ rota: 'Sam Jo', full: '' }, [...one, s('Sam Jo Other')])).toBe('');
+		expect(staffPhotoFor({ rota: 'Sam Jo', full: '' }, [s('Sam Jo')])).toBe('');
+	});
 });
 
 describe('church staff list', () => {
