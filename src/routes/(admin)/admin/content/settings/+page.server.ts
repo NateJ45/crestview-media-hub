@@ -12,6 +12,8 @@ import {
 	type CheckedKey
 } from '#lib/hub-settings.js';
 import { requireCan } from '#lib/server/guards.js';
+import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
+import { isPublicReady, listMedia, mediaImage } from '#lib/server/media.js';
 import { can } from '#lib/server/access.js';
 import { audit } from '#lib/server/db.js';
 import { DOC_LIMITS, DOC_PROBLEM_WORDS, listRevisions } from '#lib/server/documents.js';
@@ -26,8 +28,19 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'settings.edit', url);
 	const doc = await getHubSettingsDoc(env.DB);
+	const settings = settingsOfDoc(doc);
+	const [coordinators, ready] = await Promise.all([
+		getCoordinatorNames(env.DB),
+		listMedia(env.DB, { filter: 'ready', kind: 'image' })
+	]);
 	return {
-		settings: settingsOfDoc(doc),
+		settings,
+		// "Who to look for": every name the public pages show, each with a library picture or none.
+		leaderNames: [...new Set([...coordinators, ...settings.creativeLeads])],
+		photos: ready.filter(isPublicReady).map((m) => {
+			const img = mediaImage(m);
+			return { ref: `media:${m.id}`, src: img.src, alt: m.alt };
+		}),
 		// "Ask in turn" changes how the rota is covered: only someone who may edit the rota turns it.
 		canCascade: can(locals.roles, 'rota.edit'),
 		builtIn: HUB_SETTINGS_DEFAULTS,
@@ -71,12 +84,20 @@ export const actions: Actions = {
 			coverCascade: f.has('coverCascade'),
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
 			creativeLeads: parseLeads(text(f, 'creativeLeads')),
+			// One hidden field per leader (`leaderPhoto_<name>`); an empty one means no picture.
+			leaderPhotos: Object.fromEntries(
+				[...f.entries()]
+					.filter(([k, v]) => k.startsWith('leaderPhoto_') && typeof v === 'string' && v)
+					.map(([k, v]) => [k.slice('leaderPhoto_'.length), String(v)])
+			),
 			note: text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note)
 		};
 		// "Ask in turn" is for someone who may edit the rota; anyone else keeps what is saved.
 		const before = settingsOfDoc(await getHubSettingsDoc(env.DB));
 		if (!f.has('coverCascadeHours')) values.coverCascadeHours = before.coverCascadeHours;
 		if (!f.has('creativeLeads')) values.creativeLeads = before.creativeLeads;
+		if (![...f.keys()].some((k) => k.startsWith('leaderPhoto_')))
+			values.leaderPhotos = before.leaderPhotos;
 		if (!can(locals.roles, 'rota.edit')) {
 			values.coverCascade = before.coverCascade;
 			values.coverCascadeHours = before.coverCascadeHours;

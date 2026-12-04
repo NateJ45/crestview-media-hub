@@ -185,7 +185,8 @@ export function creativePage(): PageMeta {
 					})
 				],
 				...stepsExtras,
-				note: 'Something else on your mind? Find {creativeLeads} after any service, or [ask in the form](#join).'
+				note: 'Something else on your mind? Find {creativeLeads} after any service, or [ask in the form](#join).',
+				faces: 'creativeLeads'
 			},
 			{
 				id: 'join',

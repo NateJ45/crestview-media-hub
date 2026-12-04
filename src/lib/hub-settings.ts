@@ -17,6 +17,11 @@ export const SETTINGS_TITLE = 'Hub settings';
  * them where other pages name the coordinators ({creativeLeads}). Not on the Sheet's Setup tab. */
 export const CREATIVE_LEADS_DEFAULT = creativeLeadsDefault;
 export const CREATIVE_LEADS_MAX = 4;
+/** The most leader photos kept (every coordinator and Creative lead fits easily). */
+export const LEADER_PHOTOS_MAX = 12;
+/** A library picture reference, `media:<id>` (the media library's id shape). */
+export const isLeaderPhotoRef = (v: unknown): v is string =>
+	typeof v === 'string' && /^media:[a-z0-9][a-z0-9-]{0,63}$/.test(v);
 /** A first name a person typed: letters, spaces, hyphens and apostrophes, up to 30 characters. */
 export const isFirstName = (v: unknown): v is string =>
 	typeof v === 'string' && /^[\p{L}][\p{L} '’-]{0,29}$/u.test(v.trim());
@@ -60,6 +65,9 @@ export interface HubSettings {
 	coverCascadeHours: number;
 	/** The Creative team's leads, first names (CREATIVE_LEADS_DEFAULT until someone saves). */
 	creativeLeads: string[];
+	/** A face beside each leader's name on the public pages ("Who to look for"): first name to a
+	 * library picture (`media:<id>`). A name with none draws the panel. Shown only when public ready. */
+	leaderPhotos: Record<string, string>;
 }
 
 export const HUB_SETTINGS_DEFAULTS: HubSettings = {
@@ -77,7 +85,14 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	teamFocus: false,
 	coverCascade: false,
 	coverCascadeHours: CASCADE_HOURS_DEFAULT,
-	creativeLeads: CREATIVE_LEADS_DEFAULT
+	creativeLeads: CREATIVE_LEADS_DEFAULT,
+	// The leaders' headshots, cropped to faces and imported 2026-12-04 (release: Nathan).
+	leaderPhotos: {
+		Jess: 'media:leader-jess',
+		Josh: 'media:leader-josh',
+		Leslie: 'media:leader-leslie',
+		Nathan: 'media:leader-nathan'
+	}
 };
 
 /** Plain names for the screen and its messages. */
@@ -139,8 +154,24 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 			: CASCADE_HOURS_DEFAULT,
 		creativeLeads: goodLeads(m.creativeLeads)
 			? m.creativeLeads.map((n) => n.trim())
-			: d.creativeLeads
+			: d.creativeLeads,
+		leaderPhotos: cleanLeaderPhotos(m.leaderPhotos) ?? d.leaderPhotos
 	};
+}
+
+/**
+ * Leader photos as saved: first name to `media:<id>`. Keeps the good pairs (a stored copy with
+ * one bad pair still shows the rest); null when it is not a list of pairs at all.
+ */
+function cleanLeaderPhotos(v: unknown): Record<string, string> | null {
+	if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+	const out: Record<string, string> = {};
+	for (const [name, ref] of Object.entries(v as Record<string, unknown>).slice(
+		0,
+		LEADER_PHOTOS_MAX
+	))
+		if (isFirstName(name) && isLeaderPhotoRef(ref)) out[name.trim()] = ref;
+	return out;
 }
 
 /** One problem, beside its field (`field` is the form field name; '' = about the whole form). */
@@ -188,6 +219,9 @@ export function validateHubSettings(
 			field: 'creativeLeads',
 			message: `Type 1 to ${CREATIVE_LEADS_MAX} first names with commas between, like "Jess, Nathan".`
 		});
+	const leaderPhotos = cleanLeaderPhotos(m.leaderPhotos ?? {});
+	if (!leaderPhotos || Object.keys(leaderPhotos).length !== Object.keys(obj(m.leaderPhotos)).length)
+		problems.push({ field: 'leaderPhotos', message: 'Choose each picture from the library.' });
 	if (problems.length) return { ok: false, problems };
 	return {
 		ok: true,
@@ -201,7 +235,8 @@ export function validateHubSettings(
 			teamFocus: m.teamFocus as boolean,
 			coverCascade: m.coverCascade as boolean,
 			coverCascadeHours: m.coverCascadeHours as number,
-			creativeLeads: (m.creativeLeads as string[]).map((n) => n.trim())
+			creativeLeads: (m.creativeLeads as string[]).map((n) => n.trim()),
+			leaderPhotos: leaderPhotos ?? {}
 		}
 	};
 }
