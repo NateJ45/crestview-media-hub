@@ -6,6 +6,10 @@
 	// The Camera job's photo is drawn as a programme monitor: the worship the camera sends out,
 	// with a camera tag, a lower third and level bars over it (decoration, in the job's colour,
 	// never the red and green that mean Live and Next).
+	// A job may also have a short clip (`clip`): it plays over the photo and under the job's
+	// screen, so the screen's marks stay on top. This component only draws the video (muted,
+	// looped, never autoplaying): the card that owns it decides when it plays and offers Pause,
+	// finding it by `data-clip`. No poster: until it plays the photo shows through.
 	import type { JobKey } from '#lib/content/hub.js';
 	import { photoSrc, photoSrcset, type Photo } from '#lib/content/photos.js';
 	import Icon from './Icon.svelte';
@@ -17,6 +21,8 @@
 		icon = 'camera',
 		height,
 		photo,
+		clip = null,
+		clipKey,
 		sizes = '(min-width: 1024px) 50vw, 100vw',
 		loading = 'lazy'
 	}: {
@@ -26,6 +32,10 @@
 		icon?: IconName;
 		height?: string;
 		photo?: Photo;
+		/** A ready library clip for this job; drawn only over a photo. */
+		clip?: { src: string } | null;
+		/** The `data-clip` value the owning card looks the video up by. */
+		clipKey?: string;
 		sizes?: string;
 		/** Lazy loading never fires inside the get-involved accordion's clipped panels. */
 		loading?: 'lazy' | 'eager';
@@ -46,6 +56,20 @@
 			decoding="async"
 			style:object-position={photo.position}
 		/>
+		{#if clip}
+			<video
+				class="photo clip"
+				data-clip={clipKey}
+				muted
+				playsinline
+				loop
+				preload="none"
+				aria-hidden="true"
+				tabindex="-1"
+			>
+				<source src={clip.src} type="video/mp4" />
+			</video>
+		{/if}
 		<span class="osd" aria-hidden="true">
 			{#if tone === 'sound'}
 				<span class="plate tl"><span class="dot"></span>CH 3</span>
@@ -127,6 +151,11 @@
 		object-fit: cover;
 		border-radius: var(--r-xl);
 		background: var(--ph);
+	}
+	.clip {
+		position: absolute;
+		inset: 0;
+		background: none;
 	}
 	/* A job's photo wears that job's screen: a channel strip for Sound, the slide row for
 	   ProPresenter, a player for Stream, a programme monitor for Camera, a viewfinder for Photo

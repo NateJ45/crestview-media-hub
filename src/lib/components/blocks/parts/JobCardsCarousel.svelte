@@ -249,21 +249,11 @@
 						tone={job.key}
 						icon={jobIcon[job.key]}
 						photo={resolvePhoto(job.photo, page.data.libraryPhotos)}
+						{clip}
+						clipKey={job.key}
 						sizes="(min-width: 1024px) 56vw, 92vw"
 					/>
-					{#if clip}
-						<video
-							data-clip={job.key}
-							muted
-							playsinline
-							loop
-							preload="none"
-							poster={clip.poster}
-							aria-hidden="true"
-							tabindex="-1"
-						>
-							<source src={clip.src} type="video/mp4" />
-						</video>
+					{#if clip && resolvePhoto(job.photo, page.data.libraryPhotos)}
 						<button
 							type="button"
 							class="pp"
@@ -492,7 +482,7 @@
 	.media :global(.photo),
 	.media :global(.ph),
 	.media :global(img),
-	.media video {
+	.media :global(video) {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -521,11 +511,12 @@
 		width: clamp(104px, 28%, 220px);
 		pointer-events: none;
 	}
+	/* Bottom left: the job's screen keeps the top corners, the phone the bottom right. */
 	.pp {
 		position: absolute;
 		z-index: 2;
-		top: var(--s-3);
-		right: var(--s-3);
+		bottom: var(--s-3);
+		left: var(--s-3);
 		display: grid;
 		place-items: center;
 		width: 44px;
