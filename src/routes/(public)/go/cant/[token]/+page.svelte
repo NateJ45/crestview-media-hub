@@ -133,9 +133,9 @@
 		gap: var(--s-5);
 	}
 	h1 {
-		font-family: var(--serif);
+		font-family: var(--sans);
 		font-size: var(--t-2xl);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
 	}
 	.sub {

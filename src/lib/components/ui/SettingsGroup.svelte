@@ -103,6 +103,15 @@
 		gap: var(--s-2) var(--s-3);
 		flex: none;
 	}
+	/* A plain link in the header (Help and reset): the touch target grows, the look stays. */
+	.end > :global(a) {
+		position: relative;
+	}
+	.end > :global(a)::after {
+		content: '';
+		position: absolute;
+		inset: calc(-1 * var(--s-3)) calc(-1 * var(--s-2));
+	}
 	h2 {
 		margin: 0;
 		font-size: var(--t-lg);

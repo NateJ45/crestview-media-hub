@@ -63,7 +63,6 @@
 <div class="page-wrap page-col">
 	<PageAside measure="40rem" label="Your progress in this course">
 		<PageHeader
-			serif
 			title={l.title}
 			lede={l.summary || undefined}
 			back={{ href: base, label: data.course.title }}

@@ -57,10 +57,8 @@
 		padding-bottom: var(--pub-panel-inset);
 		scroll-margin-top: var(--pub-anchor);
 	}
-	/* /try: the panel is the page, so it starts under the corner controls (they sit over it). */
-	.band:first-child {
-		padding-top: var(--pub-panel-inset);
-	}
+	/* /try: the panel is the page and starts below the corner controls (PublicShell sets the
+	   first block's top padding). */
 	.panel {
 		display: flex;
 		align-items: center;
@@ -70,9 +68,6 @@
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 		transition: background-color var(--dur-2) var(--press);
-	}
-	.band:first-child .panel {
-		padding-top: max(var(--pub-section), calc(var(--topline-h) + var(--s-8)));
 	}
 	/* A touch lighter while a pointer is over it or a field inside has focus. */
 	@media (hover: hover) {

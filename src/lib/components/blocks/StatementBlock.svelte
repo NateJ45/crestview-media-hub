@@ -344,7 +344,7 @@
 			height: auto;
 			aspect-ratio: 4 / 3;
 			object-fit: cover;
-			border-radius: var(--r-3, 12px);
+			border-radius: var(--r-lg);
 			opacity: 0.12;
 			transform: translate(-50%, -50%);
 			pointer-events: none;

@@ -40,6 +40,15 @@
 		border-radius: var(--r-sm);
 		transition: opacity var(--dur-2) var(--ease-out);
 	}
+	/* A 40px cell: the touch target reaches 44px and more without moving the row. */
+	.jc.link {
+		position: relative;
+	}
+	.jc.link::after {
+		content: '';
+		position: absolute;
+		inset: calc(-1 * var(--s-1)) 0;
+	}
 	.jc.link:hover {
 		opacity: 0.8;
 	}
