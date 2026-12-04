@@ -653,7 +653,10 @@
 		font-size: var(--t-base);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
-		overflow-wrap: break-word;
+		/* A long name ("ProPresenter") wraps inside a narrow tile even with wider letter spacing
+		   (WCAG 1.4.12), rather than running past its edge. */
+		overflow-wrap: anywhere;
+		hyphens: auto;
 	}
 	/* The chosen state is the white tile, plus a tick and the word "Chosen" (never colour alone). */
 	.ttick {
@@ -680,6 +683,13 @@
 	.tile:has(input:checked) .ttick {
 		opacity: 1;
 		transform: none;
+	}
+	/* The wide "Not sure yet" row keeps the badge in the row, after the words, so wider text
+	   spacing can never push the name under it (WCAG 1.4.12). Its place is held while hidden. */
+	.tile.any .ttick {
+		position: static;
+		flex: none;
+		margin-left: auto;
 	}
 	.pair {
 		display: grid;
