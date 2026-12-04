@@ -56,6 +56,11 @@ describe('ui tokens: which values are raw', () => {
 		expect(kinds('box-shadow', 'inset 0 0 0 1px var(--ln)')).toEqual(['shadow']);
 		expect(kinds('box-shadow', 'var(--ring)')).toEqual([]);
 		expect(kinds('box-shadow', 'var(--ring-acc), var(--e-2)')).toEqual([]);
+		expect(kinds('box-shadow', 'inset 0 0 0 var(--ring-w-2) var(--c)')).toEqual([]);
+		expect(
+			kinds('box-shadow', '0 0 0 var(--ring-w-1) color-mix(in srgb, var(--c) 30%, transparent)')
+		).toEqual([]);
+		expect(kinds('box-shadow', '0 0 0 var(--ring-w-1) rgba(0, 0, 0, 0.2)')).toEqual(['shadow']);
 		expect(kinds('box-shadow', 'none')).toEqual([]);
 		expect(kinds('box-shadow', 'inset 3px 0 0 var(--sky)')).toEqual([]);
 		expect(kinds('box-shadow', '0 2px 8px rgba(0, 0, 0, 0.2)')).toEqual(['shadow']);

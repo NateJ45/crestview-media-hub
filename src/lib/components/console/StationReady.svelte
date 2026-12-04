@@ -28,7 +28,7 @@
 		font-size: var(--t-sm);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-body);
-		box-shadow: inset 0 0 0 2px var(--ok); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--ok);
 		white-space: nowrap;
 	}
 	.settle {

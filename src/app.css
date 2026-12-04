@@ -140,6 +140,13 @@
 	--ring-acc: inset 0 0 0 2px var(--acc); /* the selected one */
 	--ring-warn: inset 0 0 0 2px var(--warn); /* needs a look */
 	--ring-gap: 0 0 0 2px var(--sf); /* the cut-out around an avatar or dot on a card */
+	/* Ring widths, for a ring in any colour: box-shadow: [inset] 0 0 0 var(--ring-w-2) <colour>. */
+	--ring-w-1: 1px;
+	--ring-w-1h: 1.5px;
+	--ring-w-2: 2px;
+	--ring-w-3: 3px;
+	--ring-w-4: 4px;
+	--ring-w-6: 6px;
 
 	/* Layers (DESIGN.md "Tokens", "Layers"). Inside a component use raw -1 to 3; anything that
 	   must sit over other components takes one of these. Sheets, dialogs and popovers opened
@@ -2621,7 +2628,7 @@ html.js .nojs {
 :is(.shell, .pub-btns) .btn.btn.secondary {
 	background: transparent;
 	color: var(--pub-ink);
-	box-shadow: inset 0 0 0 1.5px var(--pub-ink); /* raw-ok: ring in the --pub-ink colour */
+	box-shadow: inset 0 0 0 var(--ring-w-1h) var(--pub-ink);
 }
 .pub-on-stage .btn.btn.btn.primary {
 	background: var(--pub-on-stage);
@@ -2631,7 +2638,7 @@ html.js .nojs {
 .pub-on-stage .btn.btn.btn.secondary {
 	background: transparent;
 	color: var(--pub-on-stage);
-	box-shadow: inset 0 0 0 1.5px var(--pub-on-stage); /* raw-ok: ring in the --pub-on-stage colour */
+	box-shadow: inset 0 0 0 var(--ring-w-1h) var(--pub-on-stage);
 }
 .pub-on-stage .btn.btn.btn.quiet {
 	color: var(--pub-on-stage);

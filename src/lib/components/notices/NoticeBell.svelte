@@ -207,7 +207,7 @@
 		border-radius: var(--r-pill);
 		background: var(--white);
 		color: var(--chrome);
-		box-shadow: 0 0 0 2px var(--chrome); /* raw-ok: cut-out in the rail colour */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--chrome);
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
 		line-height: 18px; /* raw-ok: one line centred in the 18px badge */
@@ -219,7 +219,7 @@
 		.badge {
 			background: var(--btn);
 			color: var(--btnink);
-			box-shadow: 0 0 0 2px var(--bg); /* raw-ok: cut-out in the page colour, not the card colour */
+			box-shadow: 0 0 0 var(--ring-w-2) var(--bg);
 		}
 	}
 	.pop {

@@ -77,7 +77,7 @@ was written, and where they differ from this section, this section wins.
 | Tracking    | `--track-tight` -0.02em, `--track-head` -0.01em, `--track-caps` 0.04em; none is `normal`                                                                              |
 | Space       | `--s-h` 2, `--s-1` 4, `--s-1h` 6, `--s-2` 8, `--s-2h` 10, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-8` 32, `--s-10` 40, `--s-12` 48, `--s-16` 64           |
 | Radius      | `--r-hair` 3, `--r-xs` 6, `--r-sm` 10 (controls; `--r-btn` is the same step), `--r-lg` 14 (surfaces), `--r-xl` 28, `--r-pill`                                         |
-| Rings       | `--ring`, `--ring-firm`, `--ring-2`, `--ring-acc`, `--ring-warn`, `--ring-gap`                                                                                        |
+| Rings       | `--ring`, `--ring-firm`, `--ring-2`, `--ring-acc`, `--ring-warn`, `--ring-gap`, ring widths `--ring-w-1`, `-1h`, `-2`, `-3`, `-4`, `-6`                               |
 | Elevation   | `--elev-flat`, `--elev-raised` (`--e-1`), `--elev-lifted` (`--e-2`), `--e-3` ("Depth and surfaces")                                                                   |
 | Motion      | `--dur-1` 120ms, `--dur-swap` 160ms, `--dur-2` 200ms, `--dur-move` and `--dur-sweep` 220ms, `--dur-3` 280ms, `--dur-count` 520ms, `--ease-*` ("Motion")               |
 | Layers      | `--z-sticky` 10 up to `--z-drag` 110 ("Layers" below)                                                                                                                 |
@@ -114,7 +114,11 @@ the font sizes and `--lh-body` (density tokens, see "Text size").
   look (2px `--warn`). `--ring-gap` the cut-out around an avatar or dot on a card (2px `--sf`,
   outside). A stripe along one edge in a token colour (`inset 3px 0 0 var(--sky)`) is legal as
   written, because its colour is the job or state it marks. Real shadows are the elevation
-  tokens only.
+  tokens only. **A ring in any other colour** (2026-12-03, audit L12) is a width token plus the
+  colour: `box-shadow: [inset] 0 0 0 var(--ring-w-2) <colour>` (a token, `currentColor` or a
+  `color-mix`). Widths: `--ring-w-1` 1px, `--ring-w-1h` 1.5px, `--ring-w-2` 2px, `--ring-w-3` 3px,
+  `--ring-w-4` 4px, `--ring-w-6` 6px (a page-colour cut-out). `ui:tokens` accepts that shape; a
+  ring in a width of its own (`cqw`, 2.5px, 8px) keeps `raw-ok`.
 - **White and black.** `--white` and `--black` are the same in every theme: text and marks ON a
   colour or on a picture. For a veil or tint write
   `color-mix(in srgb, var(--black) 40%, transparent)`. Text on a button is `--btnink`, on a
@@ -181,6 +185,7 @@ The table the sweep works from, and the answer when a design hands you a number.
 |             | `inset 0 0 0 2px` or `3px var(--acc)`        | `--ring-acc`                                                                                                   |
 |             | `inset 0 0 0 2px var(--warn)`                | `--ring-warn`                                                                                                  |
 |             | `0 0 0 2px var(--sf)`                        | `--ring-gap`                                                                                                   |
+|             | `[inset] 0 0 0 Npx <any colour>`             | `[inset] 0 0 0 var(--ring-w-N) <colour>` (1, 1h, 2, 3, 4, 6)                                                   |
 |             | `0 0 0 1px var(--edge)` or `var(--ln)`       | `--elev-flat`                                                                                                  |
 |             | a drop shadow of its own                     | `--elev-raised`, `--elev-lifted` or `--e-3`                                                                    |
 | Duration    | 90 to 140ms                                  | `--dur-1`                                                                                                      |
