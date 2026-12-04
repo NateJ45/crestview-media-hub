@@ -110,9 +110,13 @@
 	<section class="gallery" id={block.id} aria-labelledby={headId} use:reveal>
 		<SectionHeader display id={headId} title={block.title} lede={block.lede} />
 
+		<!-- On a phone the row scrolls sideways and the pictures take no focus, so the row itself
+		     is a tab stop: arrow keys scroll it (WCAG 2.1.1, axe scrollable-region-focusable). -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<ul
 			class="row"
 			class:entered
+			tabindex="0"
 			bind:this={row}
 			onscroll={onScroll}
 			aria-label="{block.title}, pictures"

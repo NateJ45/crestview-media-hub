@@ -201,8 +201,8 @@
 		padding: 0 var(--s-5);
 		border: 0;
 		border-radius: var(--r-btn);
-		background: var(--acc);
-		color: var(--white);
+		background: var(--btn);
+		color: var(--btnink);
 		font: inherit;
 		font-weight: var(--w-bold);
 		cursor: pointer;

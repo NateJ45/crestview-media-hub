@@ -81,9 +81,11 @@
 			class="chip"
 			data-tour="next-sunday"
 			class:wide-only={adminSide}
-			aria-label="{chip.label}. {bethere.text}."
 			aria-current={path === CHIP_HREF ? 'page' : undefined}
 		>
+			<!-- Named by its own words plus a hidden lead-in, never an aria-label, so the words on
+			     the chip are in its name for voice control (WCAG 2.5.3). -->
+			<span class="visually-hidden">{chip.label.slice(0, chip.label.indexOf(':') + 1)}</span>
 			<span class="when">
 				<span class="long">{chip.text}</span>
 				<span class="brief">{chip.short}</span>

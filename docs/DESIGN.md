@@ -281,26 +281,26 @@ The signed-in app wears the hub look ("Theme"): cool neutral greys in light, war
 dark, one blue for everything you can press, and a neutral dark chrome. These are its values; the
 figures after a colour are its contrast, light then dark.
 
-| Token                         | Light                     | Dark                         | Use                                                                       |
-| ----------------------------- | ------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
-| `--chrome`                    | #111318                   | #0c0c0b                      | Sidebar, phone header, frame around the page                              |
-| `--page`                      | #f6f7f9                   | #121211                      | The page panel                                                            |
-| `--sf`                        | #ffffff                   | #1c1c1a                      | Cards                                                                     |
-| `--sf2`                       | #f0f2f5                   | #282826                      | Inset areas, table heads, quiet fills, tracks                             |
-| `--ln` / `--ln2`              | #e4e7ec / #d0d5dd         | white 10% / 18% (warm white) | Hairlines / stronger lines                                                |
-| `--edge`                      | #e2e5ea                   | warm white 10%               | A card's outer hairline                                                   |
-| `--ctl`                       | #6b7280                   | #7d7d77                      | A control's edge at rest (4.3:1 and up / 3.6:1 and up)                    |
-| `--ink`                       | #0f1115                   | #f5f5f3                      | Main text (16.8:1 and up / 13.5:1 and up)                                 |
-| `--ink2`                      | #343a46                   | #d4d4cf                      | Secondary text (10.2 / 9.9 and up)                                        |
-| `--ink3`                      | #5b6372                   | #a6a6a0                      | Lightest text allowed (5.4 / 6.0 and up, the lead card included)          |
-| `--acc` / `--accbg`           | #0b5fe8 / blue 13%        | #6aa6ff / blue 13%           | Links, active marks, focus ring (4.9 / 6.0 and up; 4.5 / 5.6 on its chip) |
-| `--btn` / `--btnink`          | #0b5fe8 / #ffffff         | #1a66f0 / #ffffff            | The primary button (5.5 / 5.0)                                            |
-| `--sky` / `--skybg`           | = `--acc`                 | = `--acc`                    | Progress, active marker, "next up": the same blue                         |
-| `--lead`                      | blue 5% over the card     | blue 8% over the card        | The one lead card                                                         |
-| `--ok` `--warn` `--bad`       | #13703f, #9a4f00, #c62828 | #3ddc97, #ffa334, #ff8085    | State, each with a `bg` pair (10 to 11% light, 15% dark)                  |
-| `--live` / `--liveink`        | #c4281c / #ffffff         | #d93526 / #ffffff            | Status lamp "Live" (5.7:1, dark 4.7:1)                                    |
-| `--next` / `--nextink`        | #1a7340 / #ffffff         | #3ddc84 / #062412            | Status lamp "Next" (5.9:1, dark 9.3:1)                                    |
-| `--side-ink` / `--side-label` | #b2b8c4 / #8e96a4         | #a6a6a0 / #8a8a84            | Sidebar text and section labels (9.3 and 6.2 / 8.0 and 5.6)               |
+| Token                         | Light                     | Dark                         | Use                                                              |
+| ----------------------------- | ------------------------- | ---------------------------- | ---------------------------------------------------------------- |
+| `--chrome`                    | #111318                   | #0c0c0b                      | Sidebar, phone header, frame around the page                     |
+| `--page`                      | #f6f7f9                   | #121211                      | The page panel                                                   |
+| `--sf`                        | #ffffff                   | #1c1c1a                      | Cards                                                            |
+| `--sf2`                       | #f0f2f5                   | #282826                      | Inset areas, table heads, quiet fills, tracks                    |
+| `--ln` / `--ln2`              | #e4e7ec / #d0d5dd         | white 10% / 18% (warm white) | Hairlines / stronger lines                                       |
+| `--edge`                      | #e2e5ea                   | warm white 10%               | A card's outer hairline                                          |
+| `--ctl`                       | #6b7280                   | #7d7d77                      | A control's edge at rest (4.3:1 and up / 3.6:1 and up)           |
+| `--ink`                       | #0f1115                   | #f5f5f3                      | Main text (16.8:1 and up / 13.5:1 and up)                        |
+| `--ink2`                      | #343a46                   | #d4d4cf                      | Secondary text (10.2 / 9.9 and up)                               |
+| `--ink3`                      | #5b6372                   | #a6a6a0                      | Lightest text allowed (5.4 / 6.0 and up, the lead card included) |
+| `--acc` / `--accbg`           | #0a54d0 / blue 13%        | #6aa6ff / blue 13%           | Links, active marks (6.5 / 6.0 and up; 5.0 / 5.6 on its chip)    |
+| `--btn` / `--btnink`          | #0b5fe8 / #ffffff         | #1a66f0 / #ffffff            | The primary button (5.5 / 5.0)                                   |
+| `--sky` / `--skybg`           | = `--acc`                 | = `--acc`                    | Progress, active marker, "next up": the same blue                |
+| `--lead`                      | blue 5% over the card     | blue 8% over the card        | The one lead card                                                |
+| `--ok` `--warn` `--bad`       | #13703f, #9a4f00, #c62828 | #3ddc97, #ffa334, #ff8085    | State, each with a `bg` pair (10 to 11% light, 15% dark)         |
+| `--live` / `--liveink`        | #c4281c / #ffffff         | #d93526 / #ffffff            | Status lamp "Live" (5.7:1, dark 4.7:1)                           |
+| `--next` / `--nextink`        | #1a7340 / #ffffff         | #3ddc84 / #062412            | Status lamp "Next" (5.9:1, dark 9.3:1)                           |
+| `--side-ink` / `--side-label` | #b2b8c4 / #8e96a4         | #a6a6a0 / #8a8a84            | Sidebar text and section labels (9.3 and 6.2 / 8.0 and 5.6)      |
 
 Job tints are the job's solid colour at 14% and accent tints 12% (light) or 14% (dark), so a chip
 reads as a tint and never as a block. The public pages keep the base values: navy chrome #032868
@@ -399,7 +399,7 @@ near-black dark theme, sharing one blue and one face.
   right on every client navigation (`setLook`). Never test a look by path in a component: read the
   tokens.
 - **Light.** Cool neutral greys: page #f6f7f9, white cards with a #e2e5ea hairline and no bevel,
-  inset #f0f2f5. One blue, `--acc` #0b5fe8, marks everything pressable, active or focused (links,
+  inset #f0f2f5. One blue, `--acc` #0a54d0 (the focus ring stays `--sky` #0b5fe8), marks everything pressable, active or focused (links,
   the primary button, focus rings, the active nav mark, progress); `--sky` is the same blue.
 - **Dark.** Warm near-blacks with translucent hairlines: page #121211, card #1c1c1a, inset #282826,
   hairlines warm white at 10% (18% for the stronger line). The blue family carries over: `--acc`
