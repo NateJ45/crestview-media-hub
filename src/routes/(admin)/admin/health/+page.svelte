@@ -9,7 +9,7 @@
 	import { navigating, page } from '$app/state';
 	import { Card, EmptyState, KpiStrip, Segmented, Skeleton } from '#lib/components/ui/index.js';
 	import Fold from '#lib/components/admin/Fold.svelte';
-	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
+	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import BenchBody from '#lib/components/health/BenchBody.svelte';
 	import Decisions from '#lib/components/health/Decisions.svelte';
 	import GoalBody from '#lib/components/health/GoalBody.svelte';

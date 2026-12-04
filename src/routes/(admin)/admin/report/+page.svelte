@@ -34,7 +34,7 @@
 	import { reportTiles } from '#lib/report-tiles.js';
 	import { helpfulSummary } from '#lib/wiki/helpful.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
-	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
+	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import ReachCard from '#lib/components/pwa/ReachCard.svelte';
 	import { dateParts, fmtDay } from '../format.js';
 	import { goto } from '$app/navigation';

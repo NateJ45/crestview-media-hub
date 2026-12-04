@@ -36,7 +36,7 @@
 	import PathPicker from '#lib/components/academy/PathPicker.svelte';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import { STEP_INFO, leaderNextNote, leaderWords } from '#lib/training-paths.js';
-	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
+	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();

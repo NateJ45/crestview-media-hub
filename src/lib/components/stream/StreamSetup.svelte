@@ -4,7 +4,7 @@
 	import Icon from '../Icon.svelte';
 	import type { Snippet } from 'svelte';
 	import Segmented from '../ui/Segmented.svelte';
-	import PhoneToolbar from '../PhoneToolbar.svelte';
+	import PhoneToolbar from '../ui/PhoneToolbar.svelte';
 	import { SETUPS, type SetupId } from '#lib/content/stream-trainer.js';
 
 	// `extra`: the page's other switch (Try it's part), in the same Sheet on a phone. `active`

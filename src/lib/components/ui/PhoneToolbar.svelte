@@ -5,7 +5,7 @@
 	// but behind the one "Filter (n)" button and its Sheet below 640px, never beside the tabs.
 	// `active` is how many of the folded picks are not the default.
 	import type { Snippet } from 'svelte';
-	import Toolbar from '#lib/components/ui/Toolbar.svelte';
+	import Toolbar from './Toolbar.svelte';
 	import { phoneWidth } from '#lib/phone-width.svelte.js';
 
 	let {

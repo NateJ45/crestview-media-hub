@@ -7,7 +7,7 @@
 	// the page's "Filter" button from 640px down (PhoneToolbar).
 	import type { Snippet } from 'svelte';
 	import { Chip, ChipRow } from '#lib/components/ui/index.js';
-	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
+	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 
 	let {
 		current,

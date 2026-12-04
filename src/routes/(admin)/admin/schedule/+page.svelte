@@ -40,7 +40,7 @@
 		StatusMark
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
-	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
+	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '../EditCell.svelte';
 	import GapCover from '#lib/components/admin/GapCover.svelte';

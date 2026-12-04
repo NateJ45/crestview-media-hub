@@ -8,7 +8,7 @@
 	import Icon from '../Icon.svelte';
 	import { Button, Segmented } from '#lib/components/ui/index.js';
 	import SlidesScreen from './SlidesScreen.svelte';
-	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
+	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import { FOLLOW_PARTS, MOMENT_HINTS, type FollowPart } from '#lib/content/slides-trainer.js';
 	import {
 		act,
