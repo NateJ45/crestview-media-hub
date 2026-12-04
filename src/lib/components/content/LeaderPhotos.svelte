@@ -120,7 +120,7 @@
 		color: var(--badink);
 		font-weight: var(--w-semi);
 	}
-	@media (max-width: 479px) {
+	@media (max-width: 479.98px) {
 		li {
 			grid-template-columns: auto minmax(0, 1fr);
 		}
