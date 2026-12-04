@@ -34,7 +34,7 @@ const MOMENT_PHOTOS = [
 	'life-vbs-31',
 	'moment-08',
 	'life-souper-01',
-	'life-fair-02',
+	'life-fair-05',
 	'life-vbs-33'
 ];
 const MOMENT_CLIPS = [
