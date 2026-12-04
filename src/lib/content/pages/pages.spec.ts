@@ -87,6 +87,15 @@ describe('public page defaults', () => {
 			'faq',
 			'join'
 		]);
+		// The film hero (2026-12-03): library-only videos with the still as poster and fallback.
+		const top = blocks.find((b) => b.id === 'top');
+		expect(top).toMatchObject({
+			type: 'hero',
+			variant: 'film',
+			photo: 'media:creative-hero-kickball',
+			video: 'media:creative-hero-16x9',
+			videoTall: 'media:creative-hero-9x16'
+		});
 		const year = blocks.find((b) => b.id === 'year');
 		expect(year?.type === 'moments' && year.layout).toBe('strip');
 		expect(year?.type === 'moments' && year.items.length).toBe(24);

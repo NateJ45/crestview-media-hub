@@ -78,10 +78,15 @@ export function creativePage(): PageMeta {
 			{
 				id: 'top',
 				type: 'hero',
-				variant: 'photo',
+				variant: 'film',
 				title: 'Help people see what happens at Crestview',
 				lede: 'The Creative team takes the photos and films the short clips that show our church to the people who could not be there, and to the people who have not come yet. No camera needed, no experience needed, and your phone is fine. Anyone from 14 up.',
 				photo: 'media:creative-hero-kickball',
+				// A fast cut of the year, VBS first (2026-12-03), in the live library only: a recut always
+				// gets new ids, because media files are cached for a year. In fixture mode they resolve
+				// to null and the still is the hero; it is also the poster and the reduced-motion view.
+				video: 'media:creative-hero-16x9',
+				videoTall: 'media:creative-hero-9x16',
 				buttons: [
 					{ label: 'Try a Sunday', href: tryHref },
 					{ label: 'See the two jobs', href: '#jobs' }
