@@ -2924,6 +2924,43 @@ guide tree marks "Draft", "Changes not published" and "Unsaved draft on this dev
 on the public frame: one lead card with at most one primary action, then one calm secondary prompt.
 A link that has run out is a `GoNotice` in words with a sign-in button, never an error page.
 
+## Accessibility: WCAG 2.2 AA (2026-12-04)
+
+The hub aims at WCAG 2.2 AA on public and signed-in pages alike. Two machines check it, and
+neither is a required check (Nathan, 2026-12-04: a red run is a list to act on, never a merge
+block):
+
+- **Lighthouse** (`lighthouse.yml`): the five public pages, accessibility at 0.98 or more.
+- **`ui:a11y`** (`scripts/ui-a11y.mjs`, the `e2e (a11y)` shard; README "Browser checks"):
+  axe-core's WCAG 2.0, 2.1 and 2.2 A and AA rules on the public pages, `/sign-in` and every
+  signed-in page in `scripts/ui-routes.mjs`, as a volunteer and as a leader, at 375 light, 1280
+  dark and 375 Large text. A false alarm goes in `scripts/ui-a11y-allow.json` with its reason.
+
+axe judges contrast, names, roles, structure and target size (2.5.8). The new 2.2 rules it cannot
+judge are met by design, and a change must keep them:
+
+- **2.4.11 Focus not obscured.** Fixed strips never cover content ("Fixed strips never cover
+  content"): `AppShell` sets `scroll-padding` so a focused field stops clear of the phone bar,
+  the live strip and the sticky rail; anchored public sections carry `scroll-margin-top` clear
+  of the corners. `ui:align` checks that no bottom strip covers a tile's label bar.
+- **2.5.7 Dragging movements.** Nothing needs a drag: lists move with Move up and Move down
+  buttons (`ListEditor`, "Put in order"), sliders and knobs take arrows, a tap on the track
+  and minus and plus buttons (`DeskSlider`), the picture crop has sliders (`PictureEditor`),
+  the framing drill has a button pad, the 3D view has buttons, and carousels and galleries
+  have Previous and Next.
+- **2.5.8 Target size.** Controls are 40px (44px under `pointer: coarse`) from the density
+  tokens; inline words such as `ui/Term` use the inline exception.
+- **3.2.6 Consistent help** (A). Help sits in one place: `/my/help`, pinned to the sidebar foot,
+  and "Something's wrong?" on a phone; public pages name the leaders in the same block each time.
+- **3.3.7 Redundant entry** (A). Nothing asks who you are twice: the person is always
+  `locals.rota` (never a form field), and the Try form, the only public form, is one step.
+- **3.3.8 Accessible authentication.** Sign-in is an emailed link or a six-digit code, never a
+  password to recall: the code box takes paste and phone autofill (`autocomplete="one-time-code"`),
+  passkeys work too, and the Turnstile check asks no puzzle.
+
+A new screen that adds a drag, a fixed strip, a second help place or a step that asks again
+for something already known must meet the matching line above.
+
 ## Do and don't
 
 Do:

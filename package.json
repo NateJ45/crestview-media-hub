@@ -32,7 +32,8 @@
 		"ui:budget": "node scripts/ui-budget.mjs",
 		"ui:tokens": "node scripts/ui-tokens.mjs",
 		"ui:align": "node scripts/ui-align.mjs",
-		"ui:space": "node scripts/ui-space.mjs"
+		"ui:space": "node scripts/ui-space.mjs",
+		"ui:a11y": "node scripts/ui-a11y.mjs"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-cloudflare": "^9.0.1",
