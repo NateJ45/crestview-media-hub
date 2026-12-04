@@ -1,9 +1,13 @@
 <script lang="ts">
 	// A worded button ("More") that opens a list of actions, or with `icon` a 32px icon button
 	// (the "more" dots) that must still carry its `label` (aria-label and tooltip). Arrow keys,
-	// Home and End move, Esc closes and returns focus to the button, Tab leaves. The list is a
-	// popover (top layer), so no card or panel can clip it.
+	// Home and End move, Esc closes and returns focus to the button, Tab leaves. With a mouse
+	// the list is a popover (top layer), so no card or panel can clip it. On touch (`pointer:
+	// coarse`) or under 640px it opens as the one `Sheet` instead, items as 48px rows, the
+	// danger item last as always (DESIGN.md "Phone kit", M21).
+	import { onMount } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import Sheet from './Sheet.svelte';
 	import Tooltip from './Tooltip.svelte';
 
 	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
@@ -46,6 +50,23 @@
 	let pos = $state({ top: 0, left: 0, minWidth: 0 });
 	// The corner the list springs from: the trigger's edge it lines up with, above or below.
 	let origin = $state('top right');
+	/** Touch or a narrow window: the list opens as a Sheet. */
+	let asSheet = $state(false);
+	let sheetOpen = $state(false);
+	let sheetList = $state<HTMLElement>();
+	const root = () => (asSheet ? sheetList : list);
+
+	onMount(() => {
+		const mq = window.matchMedia('(pointer: coarse), (max-width: 639px)');
+		const set = () => (asSheet = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
+	// A list that picks a value keeps a tick column; a list of actions has none.
+	const picks = $derived(items.some((i) => i.selected !== undefined));
+	// The danger item always closes the list, whatever order a page passes.
+	const ordered = $derived([...items.filter((i) => !i.danger), ...items.filter((i) => i.danger)]);
 
 	function place() {
 		if (!btn) return;
@@ -61,6 +82,10 @@
 	}
 
 	function toggle() {
+		if (asSheet) {
+			sheetOpen = !sheetOpen;
+			return;
+		}
 		if (!list) return;
 		if (open) list.hidePopover();
 		else {
@@ -70,13 +95,13 @@
 	}
 
 	function focusItem(i: number) {
-		const els = list?.querySelectorAll<HTMLElement>('[role^="menuitem"]');
+		const els = root()?.querySelectorAll<HTMLElement>('[role^="menuitem"]');
 		if (!els?.length) return;
 		els[(i + els.length) % els.length].focus();
 	}
 
 	function current(): number {
-		const els = Array.from(list?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []);
+		const els = Array.from(root()?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []);
 		return els.indexOf(document.activeElement as HTMLElement);
 	}
 
@@ -93,7 +118,7 @@
 		} else if (e.key === 'End') {
 			e.preventDefault();
 			focusItem(-1);
-		} else if (e.key === 'Tab') {
+		} else if (e.key === 'Tab' && !asSheet) {
 			list?.hidePopover();
 		}
 	}
@@ -108,6 +133,7 @@
 
 	function pick(it: Item) {
 		list?.hidePopover();
+		sheetOpen = false;
 		it.onselect?.();
 	}
 </script>
@@ -115,9 +141,11 @@
 <svelte:window onresize={() => open && list?.hidePopover()} />
 
 {#snippet body(it: Item)}
-	<span class="tick" aria-hidden="true">
-		{#if it.selected}<Icon name="check" size={16} stroke={2.6} />{/if}
-	</span>
+	{#if picks}
+		<span class="tick" aria-hidden="true">
+			{#if it.selected}<Icon name="check" size={16} stroke={2.6} />{/if}
+		</span>
+	{/if}
 	<span class="txt">{it.label}</span>
 	{#if it.selected}<span class="visually-hidden">, chosen</span>{/if}
 	{#if it.meta !== undefined}<span class="meta">{it.meta}</span>{/if}
@@ -131,7 +159,7 @@
 		class:on={!!value}
 		aria-label={icon ? label : undefined}
 		aria-haspopup="menu"
-		aria-expanded={open}
+		aria-expanded={open || sheetOpen}
 		aria-controls="menu-{uid}"
 		onclick={toggle}
 		onkeydown={onBtnKey}
@@ -151,25 +179,8 @@
 	{@render trigger()}
 {/if}
 
-<div
-	bind:this={list}
-	id="menu-{uid}"
-	class="list"
-	role="menu"
-	aria-label={label}
-	tabindex="-1"
-	popover="auto"
-	style:top="{pos.top}px"
-	style:left="{pos.left}px"
-	style:min-width="{pos.minWidth}px"
-	style:transform-origin={origin}
-	onkeydown={onListKey}
-	ontoggle={(e) => {
-		open = (e as ToggleEvent).newState === 'open';
-		if (open) queueMicrotask(() => focusItem(0));
-	}}
->
-	{#each items as it (it.label)}
+{#snippet rows(close: () => void)}
+	{#each ordered as it (it.label)}
 		{#if it.href}
 			<a
 				role="menuitem"
@@ -179,7 +190,7 @@
 				aria-current={it.selected ? 'true' : undefined}
 				data-sveltekit-replacestate
 				data-sveltekit-reset="false"
-				onclick={() => list?.hidePopover()}
+				onclick={close}
 			>
 				{@render body(it)}
 			</a>
@@ -196,6 +207,43 @@
 			</button>
 		{/if}
 	{/each}
+{/snippet}
+
+{#if asSheet}
+	<Sheet bind:open={sheetOpen} title={label}>
+		<div
+			bind:this={sheetList}
+			class="sheet-list"
+			role="menu"
+			aria-label={label}
+			tabindex="-1"
+			onkeydown={onListKey}
+		>
+			{@render rows(() => (sheetOpen = false))}
+		</div>
+	</Sheet>
+{/if}
+
+<div
+	bind:this={list}
+	hidden={asSheet || undefined}
+	id="menu-{uid}"
+	class="list"
+	role="menu"
+	aria-label={label}
+	tabindex="-1"
+	popover="auto"
+	style:top="{pos.top}px"
+	style:left="{pos.left}px"
+	style:min-width="{pos.minWidth}px"
+	style:transform-origin={origin}
+	onkeydown={onListKey}
+	ontoggle={(e) => {
+		open = (e as ToggleEvent).newState === 'open';
+		if (open) queueMicrotask(() => focusItem(0));
+	}}
+>
+	{@render rows(() => list?.hidePopover())}
 </div>
 
 <style>
@@ -295,6 +343,10 @@
 			opacity: 0;
 			transform: scale(0.9);
 		}
+	}
+	.sheet-list {
+		display: grid;
+		gap: var(--s-1);
 	}
 	.it {
 		display: flex;

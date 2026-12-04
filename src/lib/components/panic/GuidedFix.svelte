@@ -8,7 +8,7 @@
 	import { fade } from 'svelte/transition';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
-	import { Badge, Button } from '#lib/components/ui/index.js';
+	import { Badge, Button, StatusChip } from '#lib/components/ui/index.js';
 	import { jobWords } from '#lib/gear.js';
 	import {
 		backStep,
@@ -117,7 +117,7 @@
 		<h1 class="title">{card.title}</h1>
 		<span class="tags">
 			<Badge tone={card.job || 'neutral'} dot>{jobWords(card.job)}</Badge>
-			{#if card.draft}<Badge tone="warn">Draft to check</Badge>{/if}
+			{#if card.draft}<StatusChip state="state-draft-to-check" />{/if}
 		</span>
 	</header>
 

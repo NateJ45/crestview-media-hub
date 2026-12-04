@@ -31,7 +31,7 @@
 
 <AdminHeader status="{data.rows.filter((r) => r.looking).length} looking for people" />
 
-<div class="stack" style="gap: var(--gutter)">
+<div class="stack measure" style="gap: var(--gutter)">
 	<p style="margin: 0; color: var(--ink3); max-width: 72ch">
 		These are the "Try something new" cards on home. A card shows to someone who is not already
 		doing that job, when Sundays are open in the next eight weeks, or when you tick "Looking for

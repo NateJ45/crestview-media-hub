@@ -1212,7 +1212,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `FootLink`          | `href`, `label`, `icon?`                                                                                                                                                                                                                                                                                 | One onward link pinned to a card's foot, level across a row ("Order of service").                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `TrainingChip`      | `level: trained\|learning\|none`, `words?`                                                                                                                                                                                                                                                               | Training status in a table cell, one fixed style: Trained solid green with a check, Learning an amber outline with a half circle, else muted words ("Not trained"). Never the job colour (that is the column header).                                                                                                                                                                                                                                                                      |
 | `YearStrip`         | `days: {date, state}[]`, `label`, `today?`                                                                                                                                                                                                                                                               | One block per service day of the year ("Your year" on `/my`): served solid sky, ahead outlined, away hatched, not on quiet; shape differs as well as colour, a key in words, each block's words for screen readers, the next one ringed. Wraps; never scrolls sideways. Blocks rise in 6ms apart, still under reduced motion.                                                                                                                                                              |
-| `Menu`              | `label? "More"`, `icon?`, `items: {label, href?, onselect?, danger?}[]`                                                                                                                                                                                                                                  | Extra actions behind a worded button, or with `icon="more"` behind a 32px icon trigger (its `label` is the aria-label and tooltip). Arrows and Esc.                                                                                                                                                                                                                                                                                                                                        |
+| `Menu`              | `label? "More"`, `icon?`, `items: {label, href?, onselect?, danger?}[]` (a `Sheet` on touch)                                                                                                                                                                                                             | Extra actions behind a worded button, or with `icon="more"` behind a 32px icon trigger (its `label` is the aria-label and tooltip). Arrows and Esc.                                                                                                                                                                                                                                                                                                                                        |
 | `DetailPanel`       | `bind:open`, `title`, `footer?`, `closeLabel?`                                                                                                                                                                                                                                                           | A record beside its list: right panel from 1024px; below, a bottom sheet with a drag handle and a worded Close button (drag is an extra).                                                                                                                                                                                                                                                                                                                                                  |
 | `ListPane`          | `label`, `items` (`key`, `href`, `title`, `meta?`, `badge?`, `thumb?`, `face?`, `job?`, `strip?`, `tags?`), `current?`, `all?`, `search?`, `filters?`, `layout?`, `noun?`                                                                                                                                | A record's siblings beside it, wrapping the record page (DESIGN.md "List pane"): from 60rem of content width a sticky column; narrower, the record with a Previous / Next bar. J and K step.                                                                                                                                                                                                                                                                                               |
 | `FormLayout`        | `wide?`, `title?`, `lede?`, `actions?`                                                                                                                                                                                                                                                                   | A form page in a 720px (960 `wide`) column, centred in whatever holds it; `.form-row` for two fields across. Inside your own `<form>`.                                                                                                                                                                                                                                                                                                                                                     |
@@ -1232,8 +1232,15 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `Skeleton`          | `variant` lines, block, dash, profile, rows                                                                                                                                                                                                                                                              |
 | `Tooltip`           | `text`, children                                                                                                                                                                                                                                                                                         | A name for a control on mouse hover and keyboard focus; Esc dismisses; never the only place information lives (touch never shows it).                                                                                                                                                                                                                                                                                                                                                      |
 
-Global helpers in `app.css`: `.measure` (720px) and `.measure-wide` (960px) for forms, detail and
-reading pages only, `.page-wrap`, `.dash` (the 12-column dashboard grid, below), `.dash-col`, `.stack`,
+**Measures** (M25, 2026-12-03): `--measure-form` (720px), `--measure-wide` (960px) and
+`--measure-form-min` (30rem). Every form and editor page gets a measure: `FormLayout` (720px, or
+960px with `wide`) or `.measure`; tables, grids and dashboards stay edge to edge and never take one.
+Beside an inspector (`EditorFrame`) a form column never gets narrower than `--measure-form-min`:
+with less room the inspector wraps under the form instead of squeezing it. A list of small forms
+(Invitations) sits in `.measure` too.
+
+Global helpers in `app.css`: `.measure` (`--measure-form`) and `.measure-wide` (`--measure-wide`) for
+forms, detail and reading pages only, `.page-wrap`, `.dash` (the 12-column dashboard grid, below), `.dash-col`, `.stack`,
 `.grid-2`, `.grid-3`, `.grid-main` (2fr/1fr, side column from 1280px), `.grid-auto`, `.grid-stats`,
 `.ui-list`, `.input`, `.tap`, `.visually-hidden`. Older page classes (`.acct-*`, `.btn-main`,
 `.btn-quiet`, `.field-input`, `.note-*`, `admin.css`) still work, restyled to the tokens.
@@ -1394,8 +1401,8 @@ hand-written `56px`.
   `ActionBar`. From 640px it is the filled button at the right of the title.
 - `menu?: MenuItem[]` (`label`, `href?` or `onselect?`, `icon?`, `danger?`): everything else. A
   round "More" button on a phone, a worded "More" from 640px; danger items are always last.
-- On a phone: a round back chevron with the parent's name (a `breadcrumb` shows its last entry),
-  the title clamps to two lines, a `status` replaces the lede, and `meta` shows two badges then
+- One back affordance (M20): `back`, or a `breadcrumb`'s last entry, drawn as `ui/BackLink`
+  ("‹ Parent") at every width; a round chevron tile under 640px. On a phone the title clamps to two lines, a `status` replaces the lede, and `meta` shows two badges then
   "+n".
 - `actions` (the old snippet) still works; new pages use `primary` and `menu`. Never both a
   header button and a docked bar for the same action: `primary` does that for you.
@@ -1419,7 +1426,17 @@ hand-written `56px`.
   `rows?: {label, value}[]` (four at most: what will change), `confirmLabel` (a verb, never
   "OK"), `cancelLabel?`, `tone? default|danger`, `busy?`, `busyLabel?`, `onconfirm`,
   `oncancel?`, children. Focus starts on Cancel. Narrow (26rem) on desktop.
-- `Menu` stays a popover on touch too (not built as a sheet in 2.0).
+- `Menu` opens as this `Sheet` on touch (`pointer: coarse`) or under 640px (M21, 2026-12-03): the
+  trigger's label is the sheet's title, items are 48px rows, a danger item always last. With a
+  mouse it stays a popover. A list that picks a value keeps its tick column; a list of actions has
+  none.
+
+### Back link (`ui/BackLink`, M20, 2026-12-03)
+
+Every sub-page has exactly one way back: a chevron and the parent's name ("‹ All jobs"), the shape
+the phone header always had (under 640px the chevron sits in a round tile). `PageHeader` (`back` or
+a `breadcrumb`'s nearest entry), `SlimHeader` and a guide's header draw it. Never a trail of
+chevrons ending in a chevron, never a slash path, and never a page's own back link beside it.
 
 ### Phone list row (`ListRow`, `DataTable`)
 
@@ -1541,6 +1558,14 @@ entries. An icon and its hue always sit beside a word. `state-check` ("To check"
   `semantics.spec.ts` fails on a missing drawing, hue or page. An unmapped key shows a plain
   slate "info" tile.
 - **Don't** pick a hue or an icon in a page; don't use `ok` or `warn` for decoration.
+- **Waiting is neutral** (M23, 2026-12-03): a thing that is only waiting on a person ("Draft to
+  check", "Needs a release", "Needs a day", "Needs a buddy", "Needs details", "Not yet") is a
+  neutral `state-*` key with its own glyph, never amber. Amber is for a real risk: "Unsaved
+  changes" (`docState`), "Changes not published", a gap on a Sunday (`state-needed`, open slots).
+  `semantics.spec.ts` holds the waiting keys to neutral.
+- **One state, one drawing** (M24): a state is a `StatusChip` (glyph and word) everywhere, never a
+  `Badge` with a dot or a bare chip. Content documents map through `CONTENT_STATE` (live, changes,
+  draft, archived, sheet).
 
 ## Dashboard grid and card header
 
@@ -2931,6 +2956,10 @@ Every list of records is a `DataTable`; the 2026-12-01 audit, pass 5 (in the git
 - **Blank is dropped, never printed.** A text, date, number, chip or job cell with nothing in it is left out of the phone row and is a faint dash in the table (not read aloud). Pages pass `''`, never "Not set" or "None". A `custom` cell is never blank by itself: give its column `phoneHide(row)` to drop it from the phone row (the table keeps it).
 - **Wide tables.** From 720px a table that fits fills the width with a sticky head (not inside a `Card`: the card clips its overflow, so a sticky head would be pushed down over the first rows; there the head stays put, unless the table scrolls sideways in its own box). When its columns need more room (measured, so a resize changes it) it scrolls sideways in its own box: the first column stays put (a hairline once the rest has moved; width from its `minWidth`, 9rem by default), the head sticks inside the box, the right edge fades and a worded "More columns" button in the head row scrolls on by a screen. The box is then a labelled region that takes focus, so arrow keys scroll it. Give a name or date column a `minWidth` so it never squeezes onto three lines.
 - **One toolbar row in the table's card.** Pass the `Toolbar` as DataTable's `toolbar` snippet and it sits at the top of the same card (search, one `Segmented`, filters), as on the Roster. Search fields in a toolbar hide their label (`hideLabel`; the placeholder and accessible name carry it), and a select with a hidden label says what it filters in each option ("Camera, trained or learning", People). The count goes in the header's `status`, never in `end` (which folds behind "Filter" on a phone). Under 640px the `start` switches keep one line and scroll sideways with a faded edge, never wrap to two.
+- **A state column passes `state`** (M24, 2026-12-03): a `chip` column with `state: (row) =>
+'state-*'` draws a `StatusChip` from `semantics.ts`; a status tone with no key (ok, warn, info)
+  still gets a glyph (check, alert, info). Neutral and category tones (a job, a service, a kind)
+  stay a plain `Badge`, because they name a thing, not a state.
 - **A link or button inside a cell** stays pressable above the row's own link (the Roster's email address).
 - **A row button never shrinks on press** (2026-12-03): the row's `button.rowlink` opts out of the global press scale, because a transform would shrink its row-wide overlay to the first cell mid-press and a click on any other column would miss. The row's own press handler also catches any press that ends on a cell, at every width.
 - **Don't:** print every column on a phone, stack a chip row and a labelled search over a table, or rely on the edge fade alone for a table that clips.

@@ -5,14 +5,14 @@
 	// Save button, never a write on a keystroke; a stale or refused answer shows beside its field.
 	import { enhance } from '$app/forms';
 	import {
-		Badge,
 		Button,
 		DataTable,
 		EmptyState,
 		Field,
 		FilterBar,
 		Hidden,
-		Sheet
+		Sheet,
+		StatusChip
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -230,7 +230,10 @@
 		{/snippet}
 		{#snippet cell(p, col)}
 			{#if col.key === 'status'}
-				<Badge tone={p.status === 'On rota' ? 'ok' : 'neutral'} dot>{p.status}</Badge>
+				<StatusChip
+					state={p.status === 'On rota' ? 'state-on-rota' : 'state-off-rota'}
+					label={p.status}
+				/>
 				{#if p.until}<span class="until adm-meta">until {fmtDay(p.until)}</span>{/if}
 			{:else if col.key === 'best'}
 				{p.best}

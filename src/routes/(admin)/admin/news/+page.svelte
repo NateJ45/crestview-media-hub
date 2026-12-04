@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CONTENT_STATE } from '#lib/semantics.js';
 	// Team news as a list template: search, Published or Archived, one row per item (state,
 	// who it is for, last edited) opening its editor. "Write news" asks for a title in a sheet,
 	// starts a draft and opens the editor.
@@ -18,10 +19,10 @@
 	});
 
 	const stateWords = {
-		live: { label: 'Live', tone: 'ok' },
-		changes: { label: 'Unpublished changes', tone: 'warn' },
-		draft: { label: 'Draft, not live yet', tone: 'neutral' },
-		archived: { label: 'Archived', tone: 'neutral' }
+		live: { label: 'Live' },
+		changes: { label: 'Unpublished changes' },
+		draft: { label: 'Draft, not live yet' },
+		archived: { label: 'Archived' }
 	} as const;
 
 	type Row = (typeof data.items)[number];
@@ -34,7 +35,7 @@
 			label: 'State',
 			type: 'chip',
 			value: (n) => stateWords[n.state].label,
-			tone: (n) => stateWords[n.state].tone
+			state: (n) => CONTENT_STATE[n.state]
 		},
 		{
 			key: 'audience',

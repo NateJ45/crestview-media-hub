@@ -8,7 +8,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from '#lib/toast.svelte.js';
-	import { Badge, Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
+	import { Button, Card, Field, FormLayout, StatusChip } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import FocalPicker from '#lib/components/content/FocalPicker.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -243,15 +243,15 @@
 	<Card title="Where it is used">
 		<p>
 			{#if archived}
-				<Badge>Archived</Badge>
+				<StatusChip state="state-archived" />
 			{:else if m.held && m.releaseOnFile}
-				<Badge tone="warn">Held</Badge>
+				<StatusChip state="state-held" />
 				Public pages cannot use it yet: a leader needs to settle a permission or change its words.
 			{:else if data.ready}
-				<Badge tone="ok">Release on file</Badge>
+				<StatusChip state="state-release-on-file" />
 				Approved by {m.releaseBy}{m.releaseAt ? `, ${fmtStamp(m.releaseAt)}` : ''}
 			{:else}
-				<Badge tone="warn">Needs a release</Badge>
+				<StatusChip state="state-needs-release" />
 				Public pages cannot use it yet.
 			{/if}
 		</p>

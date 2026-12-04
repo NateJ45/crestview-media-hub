@@ -30,6 +30,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import Avatar from './Avatar.svelte';
 	import Badge from './Badge.svelte';
+	import StatusChip from './StatusChip.svelte';
 	import Button from './Button.svelte';
 	import Withheld from './Withheld.svelte';
 	import Icon from '../Icon.svelte';
@@ -49,6 +50,9 @@
 		type Column,
 		type SortState
 	} from './data-table.js';
+
+	// A status tone with no `state` key still draws a glyph, so no state chip is bare (M24).
+	const STATUS_GLYPH = { ok: 'check', warn: 'alert', info: 'info' } as const;
 
 	let {
 		columns,
@@ -258,7 +262,15 @@
 		</span>
 	{:else if col.type === 'chip'}
 		{#if cellText(row, col)}
-			<Badge tone={col.tone?.(row) ?? 'neutral'}>{cellText(row, col)}</Badge>
+			{@const key = col.state?.(row)}
+			{@const tone = col.tone?.(row) ?? 'neutral'}
+			{#if key}
+				<StatusChip state={key} label={cellText(row, col)} />
+			{:else if tone === 'ok' || tone === 'warn' || tone === 'info'}
+				<StatusChip label={cellText(row, col)} {tone} icon={STATUS_GLYPH[tone]} />
+			{:else}
+				<Badge {tone}>{cellText(row, col)}</Badge>
+			{/if}
 		{/if}
 	{:else if col.type === 'job'}
 		{#if col.job?.(row)}<JobCell job={col.job(row)!} name={cellText(row, col) || undefined} />{/if}

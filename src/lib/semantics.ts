@@ -289,6 +289,19 @@ export const SEMANTICS = {
 	// Worth a second look (a rota pick that is away, already on, over a limit or not trained).
 	'state-check': s('info', 'neutral', 'To check'),
 	'state-needs-release': s('note', 'neutral', 'Needs a release'),
+	// Waiting on a person, not wrong (M23, 2026-12-03): neutral, never amber. Only a real risk
+	// of losing work ("Unsaved changes", `docState`) or a gap on a Sunday is amber.
+	'state-archived': s('archive', 'neutral', 'Archived', { outline: true }),
+	'state-held': s('shield', 'warn', 'Held'),
+	'state-release-on-file': s('check', 'ok', 'Release on file'),
+	'state-from-sheet': s('layers', 'neutral', 'From the Sheet'),
+	'state-on-rota': s('user-check', 'ok', 'On rota'),
+	'state-off-rota': s('minus', 'neutral', 'Off rota', { outline: true }),
+	'state-draft-to-check': s('edit', 'neutral', 'Draft to check'),
+	'state-needs-day': s('calendar', 'neutral', 'Needs a day'),
+	'state-needs-buddy': s('team', 'neutral', 'Needs a buddy'),
+	'state-day-set': s('calendar', 'blue', 'Day set'),
+	'state-been-along': s('check', 'ok', 'Been along'),
 	'state-owner-only': s('shield', 'neutral', 'Only you can change this'),
 	'kpi-open': s('calendar', 'warn', 'Open slots'),
 	'kpi-people': s('team', 'indigo', 'People on the rota'),
@@ -338,6 +351,16 @@ export const SEMANTICS = {
 } as const satisfies Record<string, Semantic>;
 
 export type SemKey = keyof typeof SEMANTICS;
+
+/** A content document's state (a checklist, meeting, news item...) to its `state-*` key, so
+ *  every content table draws Live, Draft and Archived the same way (M24). */
+export const CONTENT_STATE = {
+	live: 'state-live',
+	changes: 'state-unpublished',
+	draft: 'state-draft',
+	archived: 'state-archived',
+	sheet: 'state-from-sheet'
+} as const;
 
 /** Look a key up. A key nobody has mapped yet gets the plain fallback. */
 export function sem(key: string): Semantic {
