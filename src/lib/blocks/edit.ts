@@ -253,7 +253,9 @@ export const CHOICE_WORDS: Record<string, string> = {
 	's-4 m-6': 'A third of the width',
 	's-5 m-12': 'Just under half',
 	's-7 m-12': 'Just over half',
-	's-12 m-12': 'The whole width'
+	's-12 m-12': 'The whole width',
+	coordinators: 'The AV leaders',
+	creativeLeads: 'The Creative team leads'
 };
 
 /** A job key that is also a Style word (photo): the job reads "Photo" everywhere but in a Style select. */

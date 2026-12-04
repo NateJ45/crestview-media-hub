@@ -332,6 +332,7 @@ export function homePage(): PageMeta {
 				],
 				...stepsExtras,
 				note: 'Something else on your mind? Find {coordinators} after any service, or [ask in the form](#join).',
+				faces: 'coordinators',
 				photo: mediaRef(photos.christmasEve)
 			},
 			{

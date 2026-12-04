@@ -7,6 +7,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { Field, Hidden } from '#lib/components/ui/index.js';
 	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
+	import LeaderPhotos from '#lib/components/content/LeaderPhotos.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -45,7 +46,8 @@
 		focus: s.teamFocus,
 		cascade: s.coverCascade,
 		cascadeHours: String(s.coverCascadeHours),
-		leads: s.creativeLeads.join(', ')
+		leads: s.creativeLeads.join(', '),
+		faces: JSON.stringify(s.leaderPhotos)
 	});
 	const first = untrack(() => snap(data.settings));
 	let saved = $state(first);
@@ -65,6 +67,10 @@
 		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
 	);
 	let leads = $state(start?.creativeLeads?.join(', ') ?? first.leads);
+	let faces = $state<Record<string, string>>(
+		untrack(() => start?.leaderPhotos ?? data.settings.leaderPhotos)
+	);
+	const facesSet = $derived(data.leaderNames.filter((n) => faces[n]).length);
 	let note = $state('');
 	let base = $state(untrack(() => data.doc?.updatedAt ?? ''));
 	let saveOpen = $state(false);
@@ -83,7 +89,8 @@
 			focus !== saved.focus ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
-			leads !== saved.leads
+			leads !== saved.leads ||
+			JSON.stringify(faces) !== saved.faces
 	);
 	const guard = useUnsavedGuard(() => dirty);
 
@@ -139,6 +146,7 @@
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
 					leads = s.leads;
+					faces = JSON.parse(s.faces);
 				}
 				saved = {
 					join,
@@ -153,7 +161,8 @@
 					focus,
 					cascade,
 					cascadeHours,
-					leads
+					leads,
+					faces: JSON.stringify(faces)
 				};
 				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
 				await update({ reset: false, invalidateAll: false });
@@ -284,6 +293,22 @@
 								bind:value={leads}
 								error={problem('creativeLeads')}
 								hint="Who the Creative page tells people to find, with commas between. First names only."
+							/>
+						</SettingsGroup>
+						<SettingsGroup
+							id="hs-faces"
+							title="Who to look for"
+							help="A face beside each leader's name on the home and Creative pages, so visitors know who to find after a service. Add the headshot in Pictures first, with its release ticked."
+							sem="coordinators"
+							state={`${facesSet} of ${data.leaderNames.length} set`}
+							tone={facesSet === data.leaderNames.length ? 'ok' : 'neutral'}
+							pad="body"
+						>
+							<LeaderPhotos
+								names={data.leaderNames}
+								photos={data.photos}
+								error={problem('leaderPhotos')}
+								bind:value={faces}
 							/>
 						</SettingsGroup>
 					</div>
