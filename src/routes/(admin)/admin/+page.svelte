@@ -9,6 +9,7 @@
 	// first screen. One open job is one row on this page, in the queue or under Later Sundays,
 	// never both.
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { invalidate, snapshot } from '$app/navigation';
 	import { syncCheck, syncWords } from '#lib/sync-words.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
@@ -35,7 +36,7 @@
 	import Fold from '#lib/components/admin/Fold.svelte';
 	import SystemsStrip from '#lib/components/admin/SystemsStrip.svelte';
 	import { systemLamps } from '#lib/console-systems.js';
-	import JoinLink from '#lib/components/admin/JoinLink.svelte';
+	import JoinLink, { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
 	import CoordinatorWeekCard from '#lib/components/tours/CoordinatorWeekCard.svelte';
 	import SignInCard from '#lib/components/admin/SignInCard.svelte';
@@ -172,10 +173,17 @@
 	const weeks = $derived(allWeeks || !moreWeeks ? laterWeeks : laterWeeks.slice(0, WEEKS_SHOWN));
 </script>
 
-<AdminHeader title="{hello}, {data.rota}">
+<!-- On a phone the hero comes first: no lede, and "Copy join link" sits behind the title row's
+     More (PageHeader `phoneMenu`), never on a row of its own. -->
+<AdminHeader
+	title="{hello}, {data.rota}"
+	phoneLede={false}
+	phoneMenu={[
+		{ label: 'Copy join link', onselect: () => copyJoinLink(page.data.settings.joinFormUrl) }
+	]}
+>
 	{#snippet actions()}
-		<span class="join-wide"><JoinLink /></span>
-		<span class="join-narrow"><JoinLink menu /></span>
+		<JoinLink />
 	{/snippet}
 </AdminHeader>
 
@@ -479,21 +487,6 @@
 </Sheet>
 
 <style>
-	/* The header keeps the worded button from 720px; below it the link is in a More menu. */
-	.join-narrow {
-		display: contents;
-	}
-	.join-wide {
-		display: none;
-	}
-	@media (min-width: 720px) {
-		.join-narrow {
-			display: none;
-		}
-		.join-wide {
-			display: contents;
-		}
-	}
 	.jobs {
 		margin-inline: calc(var(--card-pad) * -1);
 	}

@@ -147,6 +147,7 @@
 		class:line={pad === 'line'}
 		class:job={!!job}
 		class:washed={!!washBg}
+		class:hue-wash={!!washBg && !wash}
 		style:--washbg={washBg}
 		style:--jobc={job ? `var(--${job}solid)` : undefined}
 		aria-labelledby={hid}
@@ -280,9 +281,11 @@
 			),
 			var(--card-sheen);
 	}
+	/* The lifted lead card's band: its hue background at --lift-band-k (0% in the hub look, where a
+	   header is neutral and colour lives in chips). */
 	.elev-lifted .ch.tinted {
-		background: color-mix(in srgb, var(--huebg) 70%, transparent);
-		border-bottom-color: color-mix(in srgb, var(--hue) 28%, var(--ln));
+		background: color-mix(in srgb, var(--huebg) var(--lift-band-k), var(--card-head));
+		border-bottom-color: color-mix(in srgb, var(--hue) calc(var(--lift-band-k) * 0.4), var(--ln));
 	}
 	.ch-tile {
 		display: inline-flex;
@@ -345,6 +348,29 @@
 	.fig-sky {
 		color: var(--acc);
 		font-weight: var(--w-bold);
+	}
+	/* In the hub look a toned figure is a small chip on its own tint: colour carries meaning only
+	   as a chip beside the words, never as a band (2026-12-03). */
+	:global(:root[data-look='app']) .ch-fig:is(.fig-ok, .fig-warn, .fig-bad, .fig-sky) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 24px;
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	:global(:root[data-look='app']) .fig-ok {
+		background: var(--okbg);
+	}
+	:global(:root[data-look='app']) .fig-warn {
+		background: var(--warnbg);
+	}
+	:global(:root[data-look='app']) .fig-bad {
+		background: var(--badbg);
+	}
+	:global(:root[data-look='app']) .fig-sky {
+		background: var(--accbg);
 	}
 	.ch-link {
 		flex-shrink: 0;
@@ -439,6 +465,10 @@
 	   light enough that ink and --ink3 keep AA (measured in DESIGN.md "Depth and surfaces"). */
 	/* The wash is full strength at the top left and eases to half by the far corner, so the lead card
 	   has light and direction rather than a flat fill (never stronger than the measured full wash). */
+	/* A wash read from the header's hue (no `wash` asked for) follows --hue-wash-k. */
+	.elev-lifted.washed.hue-wash {
+		--wash-k: var(--hue-wash-k);
+	}
 	.elev-lifted.washed {
 		background:
 			linear-gradient(

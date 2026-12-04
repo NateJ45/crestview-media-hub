@@ -45,6 +45,8 @@
 		actions,
 		primary,
 		menu,
+		phoneMenu,
+		phoneLede = true,
 		tabs,
 		below,
 		serif,
@@ -66,6 +68,11 @@
 		primary?: Action;
 		/** Everything else, behind one "More". Anything that removes goes last, marked `danger`. */
 		menu?: MenuItem[];
+		/** What the wide header shows as buttons in `actions`: on a phone these join the title row's
+		 *  "More" instead, and the actions row is not drawn there. */
+		phoneMenu?: MenuItem[];
+		/** false: a phone leaves the lede out, so the page's hero comes first (the overview). */
+		phoneLede?: boolean;
 		tabs?: Snippet;
 		/** A quiet line that belongs to the header, under it and above the tour strip (the daily verse). */
 		below?: Snippet;
@@ -92,6 +99,8 @@
 	const menuItems = $derived(
 		menu?.length ? [...menu.filter((m) => !m.danger), ...menu.filter((m) => m.danger)] : []
 	);
+	// A phone's title-row "More": the wide-only buttons first, then the menu.
+	const phoneItems = $derived([...(phoneMenu ?? []), ...menuItems]);
 	// The parent a phone's back row names: `back`, else the nearest breadcrumb.
 	const up = $derived(back ?? breadcrumb?.at(-1));
 	// A phone keeps two badges on the meta line; the rest are a "+n".
@@ -123,8 +132,8 @@
 		<div class="title" data-tuck use:tuck={title}>
 			<h1 class:serif={useSerif}>{title}</h1>
 			<TourSlot part="help" />
-			{#if menuItems.length}
-				<span class="more-phone"><Menu icon="more" label="More" items={menuItems} /></span>
+			{#if phoneItems.length}
+				<span class="more-phone"><Menu icon="more" label="More" items={phoneItems} /></span>
 			{/if}
 		</div>
 		{#if hasMeta}
@@ -137,11 +146,15 @@
 							</span>{/if}
 					</span>
 				{/if}
-				{#if lede}<span class="lede">{lede}</span>{/if}
+				{#if lede}<span class="lede" class:wide-lede={!phoneLede}>{lede}</span>{/if}
 			</div>
 		{/if}
 		{#if actions || primary || menuItems.length}
-			<div class="actions" class:only-wide={!actions} data-tour="page-actions">
+			<div
+				class="actions"
+				class:only-wide={!actions || !!phoneMenu?.length}
+				data-tour="page-actions"
+			>
 				{#if actions}{@render actions()}{/if}
 				{#if menuItems.length}
 					<span class="wide-only"><Menu label="More" items={menuItems} /></span>
@@ -285,6 +298,11 @@
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
 			overflow: hidden;
+		}
+		/* The overview's hero comes first on a phone: no lede under the title. */
+		.lede.wide-lede,
+		.meta:has(> .wide-lede:only-child) {
+			display: none;
 		}
 		/* Only `primary` and `menu`: nothing under the meta line (they are docked or behind More). */
 		.actions.only-wide {

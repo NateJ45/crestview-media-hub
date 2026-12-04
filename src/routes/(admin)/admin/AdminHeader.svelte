@@ -18,7 +18,9 @@
 		meta: metaExtra,
 		actions,
 		primary,
-		menu
+		menu,
+		phoneMenu,
+		phoneLede = true
 	}: {
 		/** One short line of state under the title. */
 		status?: string;
@@ -37,6 +39,10 @@
 		primary?: Action;
 		/** Everything else, behind "More" (PageHeader). */
 		menu?: MenuItem[];
+		/** PageHeader: the wide buttons, behind the phone's title-row "More". */
+		phoneMenu?: MenuItem[];
+		/** PageHeader: false leaves the lede off a phone. */
+		phoneLede?: boolean;
 	} = $props();
 
 	const current = $derived(currentAdminPage(page.url.pathname));
@@ -61,6 +67,8 @@
 	{actions}
 	{primary}
 	{menu}
+	{phoneMenu}
+	{phoneLede}
 	meta={metaExtra}
 />
 {#if tabs.length > 1 && !hideTabs}
