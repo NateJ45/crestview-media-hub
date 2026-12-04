@@ -36,8 +36,9 @@ audit (see "Earlier audits" at the end).
 - **Focus**: a 3px ring on the first tab stop of the public, team and leaders' frames.
 - **Console**: a second pass loaded every URL one at a time and found no uncaught error on any
   page (one harmless ResizeObserver notice on a quiz). Three development warnings are listed as L13.
-- **Empty slots stay empty**: `/privacy` is a 404 until a person publishes it, the "How to find
-  us" line has no default and draws nothing, and nothing invented stands in for either.
+- **Empty slots stay empty**: `/privacy` is a 404 until a person publishes it (it is published on the
+  live hub; the local copy had none), the "How to find us" line has no default and draws nothing,
+  and nothing invented stands in for either.
 
 ## Findings
 
@@ -122,7 +123,7 @@ the slips are these.
 
 - A long header line ending in an ellipsis from 640px is the design (one meta line; the whole
   line is in the tooltip).
-- `/privacy` 404 (not published), `/my/social` 403 for a volunteer outside the Creative team,
+- `/privacy` 404 in the local copy (nothing published there), `/my/social` 403 for a volunteer outside the Creative team,
   an unmatched signed-in URL showing the public 404 with "Back to the hub".
 - In the walk only: "Connecting" in the leaders' top rail and broken pictures in email
   previews (the walk blocked the live address), editors caught on "Opening the editor...",
@@ -137,8 +138,8 @@ Calls only the owner can make. None blocks the app.
 2. **Under-18 consent sentences** are still the built-in drafts, and the card says "Placeholder
    wording, to be replaced with the church's own policy." They want the church's words
    (`/admin/content/minor-words`).
-3. **Privacy page** and the **"How to find us"** line are empty and unpublished. Nothing is
-   shown in their place.
+3. **"How to find us"** on the home page is still empty, so nothing is drawn. It wants one sentence
+   of directions. The privacy page shows only what a person published.
 4. **`Menu` on touch** is still a popover (M21). Say if it should become a sheet.
 5. **The keyboard-aware sheet and the docked Send on `/try`** have only been seen in emulation,
    never on a real phone with a real keyboard.
