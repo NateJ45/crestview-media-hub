@@ -47,7 +47,7 @@
 	.current {
 		background: var(--accbg);
 		color: var(--acc);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 30%, transparent); /* raw-ok: tinted ring, the rings are fixed colours */
+		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--acc) 30%, transparent);
 	}
 	.superseded {
 		background: var(--warnbg);

@@ -207,6 +207,9 @@ const COLOR_LITERAL =
 const STRIPE =
 	/^inset (?:-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em)|0) (?:-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em)|0) 0 (?:VAR|currentcolor)$/i;
 
+// A ring: a width token and any colour, `[inset] 0 0 0 var(--ring-w-N) <colour>` (DESIGN.md "Rings").
+const RING = /^(?:inset )?0 0 0 VAR (?:VAR|currentcolor|color-mix\(.*\))$/i;
+
 /** Raw px and rem lengths in a value, as numbers of the unit they were written in. */
 function lengths(value) {
 	return [...stripVars(value).matchAll(LENGTH)].map((m) => ({
@@ -242,7 +245,7 @@ export function rawValues(prop, value) {
 		if (value !== 'none') {
 			const ok = splitTop(value).every((part) => {
 				const p = stripVars(part);
-				return p === 'VAR' || STRIPE.test(p);
+				return p === 'VAR' || STRIPE.test(p) || RING.test(p);
 			});
 			if (!ok) one('shadow');
 		}

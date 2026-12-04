@@ -134,7 +134,7 @@
 				aria-label={item.name}
 				data-vt-tab
 				data-tour={item.tour}
-				data-sveltekit-noscroll={stay ? '' : undefined}
+				data-sveltekit-reset={stay ? 'false' : undefined}
 				data-sveltekit-replacestate={stay ? '' : undefined}
 			>
 				{#if k}<span class="ti" data-hue={lookup(k).hue} aria-hidden="true">

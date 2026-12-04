@@ -405,7 +405,7 @@
 		min-height: var(--tap);
 		padding: 0 var(--s-4);
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 1px var(--pub-rule); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--pub-rule);
 		color: var(--pub-ink);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);

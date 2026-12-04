@@ -618,7 +618,7 @@
 		top: 76px; /* raw-ok: offset or padding tied to this element's own geometry, no space step */
 		border-radius: var(--r-pill);
 		background: color-mix(in srgb, var(--reel-navy) 85%, transparent);
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--white) 45%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--white) 45%, transparent);
 	}
 	.skip {
 		display: inline-flex;

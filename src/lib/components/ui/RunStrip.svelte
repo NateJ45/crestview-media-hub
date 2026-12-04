@@ -73,7 +73,7 @@
 			var(--sky) 0 2px,
 			color-mix(in srgb, var(--sky) 30%, var(--sf)) 2px 4px
 		);
-		box-shadow: inset 0 0 0 1px var(--sky); /* raw-ok: ring in the --sky colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--sky);
 	}
 	.key {
 		display: flex;

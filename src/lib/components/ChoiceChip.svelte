@@ -75,7 +75,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		box-shadow: inset 0 0 0 2px var(--ink3); /* raw-ok: ring in the --ink3 colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--ink3);
 		color: transparent;
 		transition:
 			background-color var(--dur-2) var(--ease-out),
@@ -100,7 +100,7 @@
 	}
 	@media (hover: hover) {
 		.chk:hover {
-			box-shadow: inset 0 0 0 2px var(--ink3); /* raw-ok: ring in the --ink3 colour */
+			box-shadow: inset 0 0 0 var(--ring-w-2) var(--ink3);
 		}
 		.chk:has(input:checked):hover {
 			box-shadow: var(--ring-acc);

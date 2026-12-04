@@ -140,7 +140,7 @@
 		border-radius: var(--r-pill);
 		background: var(--c);
 		color: var(--sf);
-		box-shadow: 0 0 0 6px var(--bg); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-6) var(--bg);
 		transition: transform var(--dur-2) var(--ease-spring);
 	}
 	@media (hover: hover) {

@@ -434,7 +434,7 @@
 		border-radius: var(--r-pill);
 		background: transparent;
 		color: var(--pub-on-stage);
-		box-shadow: 0 0 0 1px var(--pub-quiet-on-stage); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: 0 0 0 var(--ring-w-1) var(--pub-quiet-on-stage);
 	}
 	.pause :global(.ib:hover) {
 		background: color-mix(in srgb, var(--pub-stage) 70%, transparent);
