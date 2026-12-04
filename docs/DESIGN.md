@@ -2950,13 +2950,22 @@ judge are met by design, and a change must keep them:
   have Previous and Next.
 - **2.5.8 Target size.** Controls are 40px (44px under `pointer: coarse`) from the density
   tokens; inline words such as `ui/Term` use the inline exception.
-- **3.2.6 Consistent help** (A). Help sits in one place: `/my/help`, pinned to the sidebar foot,
-  and "Something's wrong?" on a phone; public pages name the leaders in the same block each time.
+- **3.2.6 Consistent help** (A). Help sits in one place per area: in the team area `/my/help`,
+  pinned to the sidebar foot (in More on a phone); in the Leaders area the "Tours and help"
+  sheet; public pages name the leaders in the same block each time.
 - **3.3.7 Redundant entry** (A). Nothing asks who you are twice: the person is always
   `locals.rota` (never a form field), and the Try form, the only public form, is one step.
 - **3.3.8 Accessible authentication.** Sign-in is an emailed link or a six-digit code, never a
   password to recall: the code box takes paste and phone autofill (`autocomplete="one-time-code"`),
   passkeys work too, and the Turnstile check asks no puzzle.
+
+Checked by hand in Chrome on 2026-12-04 (the manual half of the scan): a focus walk of every
+page at 375 and 1280 (each control shows a ring and is never fully hidden), reflow at 320 (no
+page scrolls sideways), and text spacing (1.4.12: line height 1.5, letter spacing 0.12em, word
+spacing 0.16em). Text spacing found the Try form's job tiles: a long name now wraps anywhere
+(`overflow-wrap: anywhere`) and the "Not sure yet" row keeps its "Chosen" badge in the row, so
+no name runs past a tile or under a badge. Keep long words wrapping and badges out of the way
+of text when spacing grows.
 
 A new screen that adds a drag, a fixed strip, a second help place or a step that asks again
 for something already known must meet the matching line above.
