@@ -871,13 +871,19 @@ The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw 
   "Try a Sunday" is left out (the Dock's Join does it). The scroll logic is
   `nextCorners` in `site/helpers.ts`.
 - **`Dock`:** the public navigation at every width, one quiet frosted navy bar fixed bottom-centre
-  (`bottom: max(12px, safe-area)`, a soft shadow, no ring). It holds home's own sections
-  (`dockItems` in `hub.ts`: Jobs, Path, Sunday, Join; no Home, the wordmark goes home) and "Menu". Below 720px it has one steady width
+  (`bottom: max(12px, safe-area)`, a soft shadow, no ring). It holds **the sections of the page it is on**
+  (2026-12-03, `pageDocks` in `hub.ts`, read through `dockFor(path)`: home has Jobs, Path, Sunday, Join;
+  `/creative` Pictures, Jobs, How, Join; `/learn` Desk, Start, Deeper, Join; `/watch` Live, Join;
+  each entry also lists the block ids to watch and which item owns the sections with none of their own)
+  and "Menu". Pages with no entry (sign in, `/try`, privacy) get home's items, linking to home, with nothing
+  marked. A Dock item links to a block id, so every block renderer puts `id={block.id}` on its root
+  (Gallery, Guides and the cta band gained it with this change); `hub.spec.ts` checks every item
+  against its page's default blocks. Below 720px it has one steady width
   with five equal places, an icon over a short label (48px tall); from 720px every item is a text
   link. **At most one item is marked** (2026-11-29, redone 2026-11-30): the lighter pill follows the
   section in view (`currentSection`, then `dockOwner`: "why it matters" belongs to no item, so
   nothing is marked at the top or until Jobs; Path lights Path; the pictures and the voices belong
-  to Sunday; the questions and "Where we need people" to Join, so Sunday is never lit at the form) and glides between items: on a page change it is a view transition element (`dock-indicator`, springy); while scrolling home, `use:glide` slides the new pill from the old one's box (a FLIP, 240ms, `--ease-spring`; the old box is read in `measure` just before the section changes; nothing to slide from, it fades in; reduced motion, it just appears); on other pages nothing is marked. Join is the one filled item (white pill, navy text, set a `--s-2` margin apart from 400px from the other items so it reads as a button rather than the item you are on, 2026-12-02) while the call to action is due: on home from the moment the first section after the hero is in view until the Join section is 25% on screen; on every other page except `/try`. See "Closing form, roles line and filled Join (2026-11-30)".
+  to Sunday; the questions and "Where we need people" to Join, so Sunday is never lit at the form) and glides between items: on a page change it is a view transition element (`dock-indicator`, springy); while scrolling home, `use:glide` slides the new pill from the old one's box (a FLIP, 240ms, `--ease-spring`; the old box is read in `measure` just before the section changes; nothing to slide from, it fades in; reduced motion, it just appears); the same on every page with its own Dock. Join is the one filled item (white pill, navy text, set a `--s-2` margin apart from 400px from the other items so it reads as a button rather than the item you are on, 2026-12-02) while the call to action is due: on a page with its own Dock from the moment the first section after the hero is in view until that page's Join section is 25% on screen; on the other pages always, except `/try`. See "Closing form, roles line and filled Join (2026-11-30)".
   On a mouse (`hover: hover` and `pointer: fine`, also on keyboard focus) a link swipes: a sky
   panel then a white one rise behind it and the label rolls to a navy copy, about 450ms. Reduced
   motion: a plain fill, no movement. `view-transition-name: dock` sits on the blurred element
@@ -886,7 +892,7 @@ The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw 
   `PublicShell` sets `scroll-padding-bottom: var(--dock-clear)` on the page, so an anchor or a
   focused field scrolls to above the Dock, never under it. On a touch screen the Dock also steps
   aside (opacity 0, `inert`) while a field in the closing form has focus and returns on blur.
-- **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds only what the Dock does not: Creative team, Watch live, Learn the jobs (`morePages`), each a row with a small 4:3 picture beside its name and blurb (Round 2, after the UI catalogue's `kinfolk` full-screen menu: `MENU_PHOTO` in `Dock.svelte`, approved photos only through `resolvePhoto`, `alt=""` and never captioned, a tinted panel when the photo is not public-ready; 72px wide on a phone, 96px from 720px; it zooms 8% on hover or focus, not under reduced motion), then "Team sign in" (or "Back to the hub"), "Try a Sunday", Appearance and Text size. Any link closes it.
+- **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds the pages: Creative team, Watch live, Learn the jobs (`morePages`), with Home (`homePage`) first on every page but home, since there the Dock holds that page's sections, each a row with a small 4:3 picture beside its name and blurb (Round 2, after the UI catalogue's `kinfolk` full-screen menu: `MENU_PHOTO` in `Dock.svelte`, approved photos only through `resolvePhoto`, `alt=""` and never captioned, a tinted panel when the photo is not public-ready; 72px wide on a phone, 96px from 720px; it zooms 8% on hover or focus, not under reduced motion), then "Team sign in" (or "Back to the hub"), "Try a Sunday", Appearance and Text size. Any link closes it.
 - **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right; its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
 - **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
   the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
@@ -937,7 +943,7 @@ Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
   with a job-colour dot (accent dot when every job is covered), 16px weight 600, no card, chips or
   button, keeping `id`. It sits on the page colour as the eyebrow of the band after it. No variant
   or `card` is today's card.
-- **Dock Join:** `joinFilled` in `Dock.svelte`. On home it is true once some home section is in
+- **Dock Join:** `joinFilled` in `Dock.svelte`. On a page with its own Dock (`pageDocks`) it is true once some section is in
   view (the hero is behind, `currentSection` is not '') and until `#join` has risen above 75% of
   the viewport height; on other pages always, except `/try`. No transition for reduced motion. The
   one-marked-item rule is unchanged: the indicator keeps following the section in view.

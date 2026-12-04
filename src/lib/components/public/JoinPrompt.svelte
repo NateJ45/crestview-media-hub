@@ -16,6 +16,7 @@
 		lede = 'Nobody starts knowing how. You sit beside someone who does, and see if you like it.',
 		primary = true,
 		id = 'join-h',
+		anchor = undefined,
 		facts = joinFacts.map((f) => ({ title: f.label, text: f.text })),
 		button = { label: 'Try a Sunday', href: tryHref },
 		ask = `Questions first? Find ${coordinatorList(page.data.coordinators)} after any service.`,
@@ -25,6 +26,8 @@
 		lede?: string;
 		primary?: boolean;
 		id?: string;
+		/** The band's own id (a cta block's id), so the Dock and #links can reach it. */
+		anchor?: string;
 		/** The three facts; a cta block passes its own (default: joinFacts). */
 		facts?: { title: string; text: string }[];
 		button?: { label: string; href: string };
@@ -34,7 +37,7 @@
 	} = $props();
 </script>
 
-<section class="band" aria-labelledby={id}>
+<section class="band" id={anchor} aria-labelledby={id}>
 	<div class="panel" use:panelSettle>
 		{#if marquee}<Marquee text={marquee} />{/if}
 		<div class="in">

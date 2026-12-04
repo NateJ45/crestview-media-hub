@@ -107,7 +107,7 @@
 </script>
 
 {#if tiles.length}
-	<section class="gallery" aria-labelledby={headId} use:reveal>
+	<section class="gallery" id={block.id} aria-labelledby={headId} use:reveal>
 		<SectionHeader display id={headId} title={block.title} lede={block.lede} />
 
 		<ul
