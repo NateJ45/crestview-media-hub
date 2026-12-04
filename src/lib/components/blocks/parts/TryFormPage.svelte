@@ -81,8 +81,8 @@
 		min-width: 0;
 	}
 	h1 {
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
 		font-size: var(--pub-display-1);
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-tight);

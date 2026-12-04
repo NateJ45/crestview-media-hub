@@ -311,8 +311,8 @@
 	.mo h2 {
 		margin: 0;
 		max-width: 20ch;
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
 		font-size: var(--t-display);
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-tight);

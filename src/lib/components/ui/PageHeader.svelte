@@ -18,7 +18,7 @@
 	// and the meta line is the status or, with none, the lede: never both. The `actions`
 	// snippet is for wide screens and older pages: it still drops under the meta line on a phone.
 	// One h1 per page. Signed-in pages (/my, /admin, /wiki, /welcome, /worship) set
-	// the title in Figtree; public pages keep Newsreader (override with `serif`).
+	// the title in Figtree, and so do public pages (`serif` is an opt-in no page uses).
 	// The title row tucks into the top rail as the page scrolls (`tuck`, DESIGN.md "Title tucks
 	// into the rail"); `data-vt-detail` is where a tapped card lands ("Card opens into its page").
 	// docs/DESIGN.md "Page header".
@@ -68,7 +68,7 @@
 		tabs?: Snippet;
 		/** A quiet line that belongs to the header, under it and above the tour strip (the daily verse). */
 		below?: Snippet;
-		/** Newsreader title. Default: on for public pages, off in the signed-in areas. */
+		/** Newsreader title. Off everywhere by default: Newsreader is for quotations only (DESIGN.md "Type"). */
 		serif?: boolean;
 		/** A key in #lib/semantics.ts for the tile beside the title. Default: this page's own,
 		 *  in the signed-in areas. */
@@ -76,7 +76,7 @@
 	} = $props();
 
 	const signedIn = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
-	const useSerif = $derived(serif ?? !signedIn);
+	const useSerif = $derived(serif ?? false);
 	// The Academy and This Sunday draw their own headers.
 	const tile = $derived(
 		sem ??
@@ -96,11 +96,15 @@
 	// A phone keeps two badges on the meta line; the rest are a "+n".
 	let badges = $state<HTMLSpanElement>();
 	let extra = $state(0);
+	let noBadges = $state(false);
 	$effect(() => {
 		const el = badges;
 		if (!el) return;
-		const count = () =>
-			(extra = Math.max(0, el.querySelectorAll(':scope > :not(.plus)').length - 2));
+		const count = () => {
+			const n = el.querySelectorAll(':scope > :not(.plus)').length;
+			noBadges = n === 0;
+			extra = Math.max(0, n - 2);
+		};
 		const mo = new MutationObserver(count);
 		mo.observe(el, { childList: true });
 		count();
@@ -143,7 +147,7 @@
 			<div class="meta" title={signedIn && metaWords ? metaWords : undefined}>
 				{#if status}<span class="status">{status}</span>{/if}
 				{#if meta}
-					<span class="badges" bind:this={badges}>
+					<span class="badges" class:none={noBadges} bind:this={badges}>
 						{@render meta()}{#if extra > 0}<span class="plus" aria-label="{extra} more">
 								+{extra}
 							</span>{/if}
@@ -360,13 +364,16 @@
 			justify-content: flex-end;
 		}
 		/* ONE meta line on a wide screen: what does not fit ends in an ellipsis (the whole line
-		   is in the tooltip). The status and badges never shrink; the lede gives way. */
+		   is in the tooltip). The lede gives way first, then the status; the badges never shrink. */
 		.compact .meta {
 			flex-wrap: nowrap;
 			white-space: nowrap;
 		}
 		.compact .status {
-			flex: none;
+			flex: 0 1 auto;
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 		/* The badges keep one line while they fit; when the actions leave too little room (a
 		   profile with many job chips beside a narrow column) they wrap onto a second line
@@ -405,6 +412,9 @@
 	.status {
 		font-weight: var(--w-semi);
 		color: var(--ink2);
+	}
+	.badges.none {
+		display: none;
 	}
 	.badges {
 		display: inline-flex;

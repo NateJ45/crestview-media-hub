@@ -41,8 +41,15 @@
 		max-width: 40rem;
 		margin: 0 auto;
 		min-width: 0;
-		/* A page's docked ActionBar is fixed to the bottom edge on a phone: stay clear of it. */
-		padding: var(--s-6) var(--gutter) calc(var(--s-12) + var(--action-clear));
+		/* Clear the fixed corners at the top (as a public page's first block does), and a page's
+		   docked ActionBar on the bottom edge: the Dock is not drawn on /go. */
+		padding: calc(var(--topline-h) + var(--pub-section-tight)) var(--gutter)
+			calc(var(--s-12) + var(--action-clear));
+	}
+	@media (max-width: 479.98px) {
+		:global(.shell:has(header.top:not(.dark) :is(a.watch, a.edit))) .go {
+			padding-top: calc(var(--topline-h) + var(--tap) + var(--pub-section-tight));
+		}
 	}
 	.foot {
 		display: flex;

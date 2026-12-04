@@ -29,9 +29,9 @@
 	let tryJob = $state<TryJob>('any');
 	let trySunday = $state<string | null>(null);
 
-	// The home and Creative heroes and the /try closing band are dark and run under the corners,
-	// so they are white there.
-	const onDark = $derived(['/', '/creative', '/try'].includes(page.url.pathname));
+	// The home and Creative heroes are dark and run under the corners, so they are white there.
+	// /try's navy panel starts below the corners like any other first block (wave 2.9).
+	const onDark = $derived(['/', '/creative'].includes(page.url.pathname));
 
 	// Any plain click on a link to /try opens the dialog instead. One listener for the whole
 	// public shell, so a block, the Menu and the footer all work without knowing about it.
@@ -58,7 +58,8 @@
 	</main>
 	<Closing {back} />
 </div>
-<Dock bind:menuOpen {back} />
+<!-- A one-tap /go page is one task, with its own docked bar on the bottom edge: no Dock over it. -->
+{#if !page.url.pathname.startsWith('/go/')}<Dock bind:menuOpen {back} />{/if}
 <TryDialog bind:open={tryOpen} job={tryJob} sunday={trySunday} />
 <ShortcutHelp />
 
@@ -125,12 +126,19 @@
 		gap: 0;
 		padding-block: 0;
 	}
-	main > :global(.page-wrap:first-child) {
+	main > :global(.page-wrap:first-child),
+	main > :global(.pub-closing-band:first-child) {
 		padding-top: calc(var(--topline-h) + var(--pub-section-tight));
 	}
-	/* Phones: while the Watch lamp sits under the brand, a light page starts below it. */
+	/* Phones: while the Watch lamp or an editor's "Edit this page" sits under the brand, a light
+	   page starts below it. */
 	@media (max-width: 479.98px) {
-		.shell:has(:global(header.top:not(.dark) a.watch)) > main > :global(.page-wrap:first-child) {
+		.shell:has(:global(header.top:not(.dark) :is(a.watch, a.edit)))
+			> main
+			> :global(.page-wrap:first-child),
+		.shell:has(:global(header.top:not(.dark) :is(a.watch, a.edit)))
+			> main
+			> :global(.pub-closing-band:first-child) {
 			padding-top: calc(var(--topline-h) + var(--tap) + var(--pub-section-tight));
 		}
 	}

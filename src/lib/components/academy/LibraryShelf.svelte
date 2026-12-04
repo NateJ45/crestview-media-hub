@@ -168,9 +168,16 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.all {
+		position: relative;
 		margin-inline-start: auto;
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
+	}
+	/* The link is one text line: its touch target grows to 44px without moving anything. */
+	.all::after {
+		content: '';
+		position: absolute;
+		inset: calc(-1 * var(--s-3)) calc(-1 * var(--s-2));
 	}
 	/* auto-fit: a shelf with three courses fills a wide screen instead of leaving a blank band. */
 	.courses {

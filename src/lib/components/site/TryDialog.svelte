@@ -151,8 +151,8 @@
 		color: var(--ok);
 	}
 	h3 {
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
 		font-size: var(--t-xl);
 	}
 	.who {

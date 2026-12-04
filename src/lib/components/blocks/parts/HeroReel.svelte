@@ -549,8 +549,8 @@
 	}
 	h1 {
 		margin: 0;
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
 		font-size: clamp(
 			1.75rem,
 			min(8.4vw, 5.4svh),

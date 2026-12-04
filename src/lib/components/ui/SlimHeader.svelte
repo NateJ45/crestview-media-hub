@@ -36,7 +36,7 @@
 	<div class="l" data-vt-detail>
 		{#if back}
 			<a class="back" href={back.href}>
-				<span class="flip"><Icon name="arrow-right" size={18} stroke={2.4} /></span>{back.label}
+				<span class="flip"><Icon name="chevron" size={20} /></span>{back.label}
 			</a>
 		{/if}
 		{#if tile}<IconTile sem={tile} size="md" />{/if}

@@ -170,7 +170,9 @@
 	.col {
 		max-width: 14em;
 		margin-inline: auto;
-		font-family: var(--serif);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-tight);
 		font-size: var(--pub-statement);
 		line-height: var(--lh-tight);
 		text-align: center;

@@ -993,7 +993,7 @@
 			text-align: left;
 		}
 		td.primary .rowlink {
-			min-height: 2.25rem;
+			min-height: var(--tap);
 		}
 		.rowact {
 			opacity: 1;

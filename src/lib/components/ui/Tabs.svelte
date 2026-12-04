@@ -81,8 +81,15 @@
 
 	onMount(() => {
 		reveal();
+		// The row's own box does not change when its tabs grow (web fonts arriving, a label
+		// changing), so watch the tabs too and measure again once fonts are in: otherwise a row
+		// measured too early never shows that it scrolls.
 		const ro = new ResizeObserver(measure);
-		if (scroller) ro.observe(scroller);
+		if (scroller) {
+			ro.observe(scroller);
+			for (const t of scroller.children) ro.observe(t);
+		}
+		void document.fonts?.ready.then(reveal);
 		return () => ro.disconnect();
 	});
 
