@@ -8,6 +8,7 @@
 	import Icon from '../Icon.svelte';
 	import { Button, Segmented } from '#lib/components/ui/index.js';
 	import SlidesScreen from './SlidesScreen.svelte';
+	import PhoneToolbar from '#lib/components/PhoneToolbar.svelte';
 	import { FOLLOW_PARTS, MOMENT_HINTS, type FollowPart } from '#lib/content/slides-trainer.js';
 	import {
 		act,
@@ -180,22 +181,29 @@
 <svelte:window onkeydown={key} />
 
 <div class="follow">
-	<div class="controls">
-		<Segmented
-			name="follow-part"
-			legend="Which part of the service"
-			options={PARTS}
-			bind:value={partId}
-			onchange={reset}
-		/>
-		<Segmented
-			name="follow-speed"
-			legend="How fast the leader goes"
-			options={SPEEDS}
-			bind:value={speed}
-			onchange={reset}
-		/>
-	</div>
+	<!-- The mode tabs are a phone's one row of chips: the part and the speed sit behind "Filter". -->
+	<PhoneToolbar
+		label="Part and speed"
+		sheetTitle="Part and speed"
+		active={(partId !== FOLLOW_PARTS[0].id ? 1 : 0) + (speed !== 'normal' ? 1 : 0)}
+	>
+		{#snippet controls()}
+			<Segmented
+				name="follow-part"
+				legend="Which part of the service"
+				options={PARTS}
+				bind:value={partId}
+				onchange={reset}
+			/>
+			<Segmented
+				name="follow-speed"
+				legend="How fast the leader goes"
+				options={SPEEDS}
+				bind:value={speed}
+				onchange={reset}
+			/>
+		{/snippet}
+	</PhoneToolbar>
 	<p class="what">{part.what}</p>
 
 	<section class="cue" aria-label="The leader">
@@ -295,11 +303,6 @@
 	.follow {
 		display: grid;
 		gap: var(--s-3);
-	}
-	.controls {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2) var(--s-4);
 	}
 	.what,
 	.rule,

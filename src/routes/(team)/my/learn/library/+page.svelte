@@ -33,6 +33,7 @@
 		libraryView,
 		type LibraryItem
 	} from '#lib/academy-library.js';
+	import { phoneWidth } from '#lib/phone-width.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -54,6 +55,19 @@
 	const kinds = $derived(
 		LIBRARY_KINDS.filter((k) => k.id === 'all' || data.items.some((i) => i.kind === k.id))
 	);
+	// The Academy tabs are a phone's one row of chips: the Kind chips become a group in the
+	// "Filter" Sheet under 640px and stay the row's lead from there up.
+	const phone = phoneWidth();
+	const kindGroup = $derived({
+		key: 'kind',
+		label: 'Kind',
+		any: 'All',
+		value: f.kind === 'all' ? '' : f.kind,
+		anyHref: libraryHref({ job: f.job }),
+		options: kinds
+			.filter((k) => k.id !== 'all')
+			.map((k) => ({ value: k.id, label: k.label, href: libraryHref({ kind: k.id, job: f.job }) }))
+	});
 	const jobFilter = $derived(
 		data.jobChips
 			? [
@@ -97,27 +111,28 @@
 <div class="page-wrap page-col">
 	<AcademyHeader current="/my/learn/library" lede="Courses, guides, practice and Churchfront." />
 
+	{#snippet kindRow()}
+		<ChipRow label="Kind">
+			{#each kinds as k (k.id)}
+				<Chip
+					label={k.label}
+					href={libraryHref({ kind: k.id, job: f.job })}
+					selected={f.kind === k.id}
+				/>
+			{/each}
+		</ChipRow>
+	{/snippet}
+
 	<FilterBar
 		label="Search and filter the library"
 		bind:q
 		searchLabel="Search the library"
 		placeholder="Search the library"
-		filters={jobFilter}
+		filters={phone.narrow ? [kindGroup, ...jobFilter] : jobFilter}
 		clearHref={f.kind !== 'all' || f.job ? libraryHref({}) : undefined}
 		tour="library-filters"
-	>
-		{#snippet lead()}
-			<ChipRow label="Kind">
-				{#each kinds as k (k.id)}
-					<Chip
-						label={k.label}
-						href={libraryHref({ kind: k.id, job: f.job })}
-						selected={f.kind === k.id}
-					/>
-				{/each}
-			</ChipRow>
-		{/snippet}
-	</FilterBar>
+		lead={phone.narrow ? undefined : kindRow}
+	/>
 
 	<div class="stack">
 		{#if data.resume && (f.kind === 'all' || f.kind === 'course') && !q}
