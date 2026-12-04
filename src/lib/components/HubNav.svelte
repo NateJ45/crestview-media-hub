@@ -90,12 +90,16 @@
 			href: g.href,
 			label: g.label,
 			icon: g.icon as IconName,
-			on: g.key === groupNow,
+			on: admin && g.key === groupNow,
 			key: g.key,
 			blurb: g.blurb
 		}))
 	);
-	// Team workspace. Church staff off the rota: Overview and the guides. With the hub setting
+	// Church staff (and editors) off the rota have no Sundays: they get ONE phone bar everywhere,
+	// the leaders' destinations they may open (Today, Schedule, Insights...), on the guides and
+	// welcome pages as well as on /admin/staff; the guides sit in More (M22, DESIGN.md "Frame").
+	const staffOnly = $derived(canAdmin && !canTeam && !can(roles, 'worship.enter'));
+	// Team workspace. With the hub setting
 	// teamFocus on (docs/TEAMS-PLAN.md) the three places and More come from the person's teams, and
 	// what is not theirs sits under "Other teams"; off, or "Show everything", it is today's bar.
 	const focus = $derived(
@@ -109,16 +113,6 @@
 	);
 	const lit = (items: readonly NavItem[]): Item[] =>
 		items.map((i) => ({ ...i, blurb: navBlurb(i), on: workspaceCurrent(path, i.href) }));
-	const overview: Item[] = $derived(
-		canAdmin && !canTeam
-			? [{ href: '/admin', label: 'Overview', icon: 'home' as const, on: false }]
-			: []
-	);
-	// A focused guest keeps the bar to the three places the teams rank; Overview (the editors' entry)
-	// leads More instead of taking a place.
-	const staffAll = $derived<Item[]>([...overview, ...lit(focus.bar)]);
-	const staffBar = $derived<Item[]>(focus.focused ? lit(focus.bar) : staffAll);
-	const staffRest = $derived<Item[]>(focus.focused ? overview : []);
 	const mine = $derived<Item[]>(lit(focus.bar));
 
 	// Worship workspace: Overview, Order of service and the Academy in the bar, News in More.
@@ -136,22 +130,16 @@
 		}))
 	);
 	const bar = $derived<Item[]>(
-		admin
-			? groups.slice(0, 3)
-			: worship
-				? worshipItems.filter((i) => i.bar)
-				: canTeam
-					? mine
-					: staffBar
+		admin || staffOnly ? groups.slice(0, 3) : worship ? worshipItems.filter((i) => i.bar) : mine
 	);
 	const rest = $derived<Item[]>(
-		admin
-			? groups.slice(3)
-			: worship
-				? worshipItems.filter((i) => !i.bar)
-				: canTeam
-					? lit(focus.more)
-					: [...staffRest, ...lit(focus.more)]
+		staffOnly
+			? [...groups.slice(3), ...lit(focus.bar), ...lit(focus.more)]
+			: admin
+				? groups.slice(3)
+				: worship
+					? worshipItems.filter((i) => !i.bar)
+					: lit(focus.more)
 	);
 	// The other workspaces this person can open, first in More (people who switch do it often).
 	// The editors' workspace
@@ -534,7 +522,7 @@
 		height: 10px;
 		border-radius: 50%;
 		background: var(--acc);
-		box-shadow: 0 0 0 2px var(--bar); /* raw-ok: ring in the --bar colour */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--bar);
 	}
 	/* Things waiting on a leader, on the Today item: a quiet number, never red. */
 	.num {
@@ -550,7 +538,7 @@
 		font-weight: var(--w-bold);
 		line-height: var(--s-5);
 		text-align: center;
-		box-shadow: 0 0 0 2px var(--bar); /* raw-ok: ring in the --bar colour */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--bar);
 	}
 	.more {
 		border: 0;

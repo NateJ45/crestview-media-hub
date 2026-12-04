@@ -76,7 +76,7 @@
 		user-select: none;
 	}
 	.toned {
-		box-shadow: inset 0 0 0 1.5px var(--avink); /* raw-ok: ring in the --avink colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1h) var(--avink);
 	}
 	.ini {
 		grid-area: 1 / 1;

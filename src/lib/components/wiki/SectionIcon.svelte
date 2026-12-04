@@ -49,6 +49,6 @@
 		width: 64px;
 		height: 64px;
 		border-radius: var(--r-sm);
-		box-shadow: 0 0 0 4px var(--bg); /* raw-ok: 4px cut-out in the page colour; --ring-gap is 2px --sf */
+		box-shadow: 0 0 0 var(--ring-w-4) var(--bg);
 	}
 </style>

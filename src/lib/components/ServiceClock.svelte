@@ -147,7 +147,7 @@
 	[data-phase='pack'] .mark {
 		border-radius: 50%;
 		background: none;
-		box-shadow: inset 0 0 0 2px var(--mark); /* raw-ok: ring in the --mark colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--mark);
 	}
 	/* Wide rail: the lamp colours (state, each beside its word). The phone rail is navy, where
 	   the lamp stays white and the shape and words carry the state. */

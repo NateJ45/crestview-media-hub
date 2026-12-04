@@ -205,7 +205,7 @@
 		inline-size: var(--s-4);
 		block-size: var(--s-4);
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 2px currentColor; /* raw-ok: the glyph's ring weight */
+		box-shadow: inset 0 0 0 var(--ring-w-2) currentColor;
 	}
 	.out {
 		display: inline-flex;

@@ -569,7 +569,7 @@
 		color: var(--ink2);
 	}
 	.field:focus-within {
-		box-shadow: inset 0 0 0 3px var(--sky); /* raw-ok: 3px focus ring in the sky hue, no token */
+		box-shadow: inset 0 0 0 var(--ring-w-3) var(--sky);
 	}
 	input {
 		flex: 1;

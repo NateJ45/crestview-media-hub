@@ -99,7 +99,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px currentColor; /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-2) currentColor;
 		transition: background-color var(--dur-2) var(--ease-out);
 	}
 	.dots li[aria-current='step'] {

@@ -1,6 +1,8 @@
 // The shared UI kit. docs/DESIGN.md "Components" says when to use each one.
 // import { Button, Card } from '#lib/components/ui/index.js';
+export { default as BackLink } from './BackLink.svelte';
 export { default as Badge } from './Badge.svelte';
+export { default as PhoneToolbar } from './PhoneToolbar.svelte';
 export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
 export { default as EmptyState } from './EmptyState.svelte';

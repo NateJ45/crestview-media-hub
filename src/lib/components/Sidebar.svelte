@@ -475,7 +475,7 @@
 	}
 	.ws-btn {
 		min-height: var(--side-row);
-		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--side-line);
 	}
 	.ws-btn:hover,
 	.ws-btn.open,
@@ -801,7 +801,7 @@
 		gap: var(--s-1h);
 		padding: var(--s-3);
 		border-radius: var(--r-sm);
-		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--side-line);
 		color: var(--side-ink);
 		text-decoration: none;
 		transition: background-color var(--dur-1) var(--press);

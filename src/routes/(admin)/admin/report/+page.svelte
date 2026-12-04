@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { dashBuild } from '#lib/dash-build.js';
 	// Report template (docs/DESIGN.md "Report"): five headline numbers each with the change
 	// since the period start, one chart per question with a sentence under the title, a period
@@ -14,7 +15,6 @@
 		KpiStrip,
 		Segmented,
 		Table,
-		Toolbar,
 		type Column
 	} from '#lib/components/ui/index.js';
 	import {
@@ -35,6 +35,7 @@
 	import { reportTiles } from '#lib/report-tiles.js';
 	import { helpfulSummary } from '#lib/wiki/helpful.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
+	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import ReachCard from '#lib/components/pwa/ReachCard.svelte';
 	import { dateParts, fmtDay } from '../format.js';
 	import { goto } from '$app/navigation';
@@ -256,8 +257,12 @@
 </div>
 
 <div class="stack screen-only">
-	<Toolbar label="Report view and period">
-		{#snippet start()}
+	<PhoneToolbar
+		label="Report view and period"
+		sheetTitle="Show"
+		active={(viewValue !== 'trends' ? 1 : 0) + (periodValue !== '90' ? 1 : 0)}
+	>
+		{#snippet controls()}
 			<Segmented
 				name="report-view"
 				tour="report-view"
@@ -272,7 +277,7 @@
 				onchange={goView}
 			/>
 		{/snippet}
-		{#snippet trail()}
+		{#snippet extra()}
 			<Segmented
 				options={periodOptions}
 				bind:value={periodValue}
@@ -281,7 +286,7 @@
 				legend="Period"
 			/>
 		{/snippet}
-	</Toolbar>
+	</PhoneToolbar>
 
 	<div class="dash">
 		<KpiStrip tour="team-report" label="Headline numbers, {period.words}" items={tiles} />
@@ -365,7 +370,7 @@
 				<Card class="s-12" sem="confirm" title="Who confirmed, Sunday by Sunday">
 					<p class="reading">For each Sunday, the last count taken on or before that day.</p>
 					{#if sundayBars.length === 0}
-						<p class="calm">No Sunday has been counted yet.</p>
+						<EmptyState variant="line" title="No Sunday has been counted yet." />
 					{:else}
 						<BarChart
 							data={sundayBars}

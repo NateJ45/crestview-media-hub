@@ -207,7 +207,7 @@
 		cursor: default;
 		overflow: hidden;
 		isolation: isolate;
-		box-shadow: inset 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--side-line);
 		transition:
 			transform var(--dur-1) var(--ease-out),
 			box-shadow var(--dur-2) var(--ease-out),
@@ -290,7 +290,7 @@
 		color: var(--face);
 	}
 	.onmark.next {
-		box-shadow: inset 0 0 0 2px var(--faceink); /* raw-ok: ring in the --faceink colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--faceink);
 		color: var(--faceink);
 	}
 	.ring {
@@ -480,7 +480,7 @@
 		height: 10px;
 		border-radius: var(--r-hair);
 		flex: none;
-		box-shadow: inset 0 0 0 2px var(--ink3); /* raw-ok: ring in the --ink3 colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--ink3);
 	}
 	.lamp[data-state='confirmed'] {
 		color: var(--ok);
@@ -565,7 +565,7 @@
 	}
 	@keyframes glow {
 		35% {
-			box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 30%, transparent); /* raw-ok: ring in a mixed colour */
+			box-shadow: 0 0 0 var(--ring-w-6) color-mix(in srgb, currentColor 30%, transparent);
 		}
 	}
 </style>

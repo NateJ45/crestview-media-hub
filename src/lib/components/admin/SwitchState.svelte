@@ -40,7 +40,7 @@
 	}
 	.state:hover,
 	.state:focus-visible {
-		box-shadow: inset 0 0 0 1px var(--hue); /* raw-ok: ring in the state hue, the rings are fixed colours */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--hue);
 	}
 	.state :global(svg) {
 		color: var(--hue);

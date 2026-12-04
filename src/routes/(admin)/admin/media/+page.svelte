@@ -10,13 +10,13 @@
 	import { deserialize } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import {
-		Badge,
 		BulkBar,
 		Button,
 		ConfirmSheet,
 		EmptyState,
 		Field,
-		Sheet
+		Sheet,
+		StatusChip
 	} from '#lib/components/ui/index.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
@@ -236,15 +236,15 @@
 				{#snippet chip(t)}
 					{@const m = byId.get(t.id)!}
 					{#if m.archived}
-						<Badge>Archived</Badge>
+						<StatusChip state="state-archived" />
 					{:else if m.held}
-						<Badge tone="warn">Held</Badge>
+						<StatusChip state="state-held" />
 					{:else if m.ready}
-						<Badge tone="ok">Release on file</Badge>
+						<StatusChip state="state-release-on-file" />
 					{:else if m.noAlt}
-						<Badge tone="warn">Needs details</Badge>
+						<StatusChip state="state-needs-details" />
 					{:else}
-						<Badge tone="warn">Needs a release</Badge>
+						<StatusChip state="state-needs-release" />
 					{/if}
 				{/snippet}
 				{#snippet facts(t)}

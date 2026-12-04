@@ -63,7 +63,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		box-shadow: inset 0 0 0 2px currentColor; /* raw-ok: ring in the current text colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) currentColor;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.live .mark {

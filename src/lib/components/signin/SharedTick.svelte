@@ -41,7 +41,7 @@
 		width: 28px;
 		height: 28px;
 		border-radius: var(--r-sm);
-		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pub-on-stage) 70%, transparent); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-2) color-mix(in srgb, var(--pub-on-stage) 70%, transparent);
 		color: transparent;
 		transition:
 			background-color var(--dur-2) var(--ease-out),

@@ -372,7 +372,7 @@
 		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
 		border-radius: var(--r-sm);
 		background: var(--jb);
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jc) 30%, transparent); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--jc) 30%, transparent);
 		color: inherit;
 		text-decoration: none;
 		transition:
@@ -420,7 +420,7 @@
 	}
 	@media (hover: hover) {
 		.job:hover {
-			box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--jc) 60%, transparent); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
+			box-shadow: inset 0 0 0 var(--ring-w-2) color-mix(in srgb, var(--jc) 60%, transparent);
 		}
 		.job:hover .more :global(svg) {
 			transform: translateX(2px);

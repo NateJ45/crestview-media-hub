@@ -1,9 +1,14 @@
 <script lang="ts">
 	// The jobs as cards (Creative page): the home job look. A tall picture with the job's name on
 	// a scrim, a quiet fact list, and one button that opens "Try a Sunday" with that job picked.
+	// A job with a clip (`job.clip`, a ready library video) plays it over its photo while the
+	// card is half on screen, muted and looped, with a Pause button; reduced motion and Save-Data
+	// start paused, and with no clip, no script or no ready video the photo simply shows.
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { JobCardsBlock } from '#lib/blocks/types.js';
+	import { pickVideo } from '#lib/blocks/videos.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import JobEdit from './JobEdit.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
@@ -15,9 +20,42 @@
 	let { block }: { block: JobCardsBlock } = $props();
 	const firstSentence = (t: string) => t.split(/(?<=\.)\s/)[0];
 	const headId = $derived(`${block.id}-h`);
+	const video = (ref: string | undefined) => pickVideo(ref, page.data.libraryVideos);
+
+	let root = $state<HTMLElement>();
+	let held = $state(false);
+	let choice = $state<Record<string, boolean>>({});
+	const seen: Record<string, boolean> = {};
+	const isPaused = (key: string) => choice[key] ?? held;
+
+	function syncClips() {
+		root?.querySelectorAll<HTMLVideoElement>('video[data-clip]').forEach((v) => {
+			const key = v.dataset.clip ?? '';
+			if (seen[key] && !isPaused(key)) v.play().catch(() => {});
+			else v.pause();
+		});
+	}
+	function toggle(key: string) {
+		choice[key] = !isPaused(key);
+		syncClips();
+	}
+	onMount(() => {
+		const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+		held = matchMedia('(prefers-reduced-motion: reduce)').matches || !!nav.connection?.saveData;
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const e of entries)
+					seen[(e.target as HTMLVideoElement).dataset.clip ?? ''] = e.isIntersecting;
+				syncClips();
+			},
+			{ threshold: 0.5 }
+		);
+		root?.querySelectorAll('video[data-clip]').forEach((v) => io.observe(v));
+		return () => io.disconnect();
+	});
 </script>
 
-<section class="jobs-block" id={block.id} aria-labelledby={headId}>
+<section class="jobs-block" id={block.id} aria-labelledby={headId} bind:this={root}>
 	<SectionHeader
 		display
 		id={headId}
@@ -27,16 +65,32 @@
 	/>
 	<ul class="jobs" role="list">
 		{#each block.jobs as job, i (job.key)}
+			{@const photo = resolvePhoto(job.photo, page.data.libraryPhotos)}
+			{@const clip = photo ? video(job.clip) : null}
 			<li use:reveal={{ index: i }}>
 				<article class="job" style:--job="var(--{job.key})">
 					<div class="media" style:view-transition-name={vtName('job', job.key)}>
 						<PhotoPlaceholder
 							tone={job.key}
 							icon={jobIcon[job.key]}
-							photo={resolvePhoto(job.photo, page.data.libraryPhotos)}
+							{photo}
+							{clip}
+							clipKey={job.key}
 							sizes="(min-width: 640px) 45vw, 100vw"
 						/>
 						<div class="scrim" aria-hidden="true"></div>
+						{#if clip}
+							<button
+								type="button"
+								class="pp"
+								aria-label={isPaused(job.key)
+									? `Play the ${job.name} clip`
+									: `Pause the ${job.name} clip`}
+								onclick={() => toggle(job.key)}
+							>
+								<Icon name={isPaused(job.key) ? 'play' : 'pause'} size={18} />
+							</button>
+						{/if}
 						<h3 class="job-name">
 							<span class="job-ic" aria-hidden="true">
 								<Icon name={jobIcon[job.key]} size={20} />
@@ -109,6 +163,23 @@
 		.job:hover .media :global(.photo) {
 			transform: scale(1.03);
 		}
+	}
+	/* Bottom right: the job's screen keeps the top corners, the name the bottom left. */
+	.pp {
+		position: absolute;
+		z-index: 2;
+		right: var(--s-3);
+		bottom: var(--s-3);
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		color: var(--white);
+		background: color-mix(in srgb, var(--black) 60%, transparent);
+		cursor: pointer;
 	}
 	.scrim {
 		position: absolute;

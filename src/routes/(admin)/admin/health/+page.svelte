@@ -9,6 +9,7 @@
 	import { navigating, page } from '$app/state';
 	import { Card, EmptyState, KpiStrip, Segmented, Skeleton } from '#lib/components/ui/index.js';
 	import Fold from '#lib/components/admin/Fold.svelte';
+	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import BenchBody from '#lib/components/health/BenchBody.svelte';
 	import Decisions from '#lib/components/health/Decisions.svelte';
 	import GoalBody from '#lib/components/health/GoalBody.svelte';
@@ -93,32 +94,39 @@
 	status={hasRows
 		? `${report.year}: ${plural(team.serviceDays, 'service day', 'service days')}, ${plural(team.people, 'person', 'people')} serving.`
 		: undefined}
->
-	{#snippet actions()}
-		{#if yearOptions.length > 1}
-			<Segmented
-				options={yearOptions}
-				value={String(report.year)}
-				name="health-year"
-				legend="Year"
-				onchange={pickYear}
-			/>
-		{/if}
-	{/snippet}
-</AdminHeader>
+/>
 
 <div class="adm-viewpick">
-	<Segmented
-		name="health-view"
-		tour="health-view"
-		legend="What to show"
-		options={[
-			{ value: 'load', label: 'Load' },
-			{ value: 'planning', label: 'Planning' }
-		]}
-		bind:value={viewValue}
-		onchange={pickView}
-	/>
+	<PhoneToolbar
+		label="What to show"
+		sheetTitle="Show"
+		active={(viewValue !== 'load' ? 1 : 0) + (report.year !== Math.max(...report.years) ? 1 : 0)}
+	>
+		{#snippet controls()}
+			<Segmented
+				name="health-view"
+				tour="health-view"
+				legend="What to show"
+				options={[
+					{ value: 'load', label: 'Load' },
+					{ value: 'planning', label: 'Planning' }
+				]}
+				bind:value={viewValue}
+				onchange={pickView}
+			/>
+		{/snippet}
+		{#snippet extra()}
+			{#if yearOptions.length > 1}
+				<Segmented
+					options={yearOptions}
+					value={String(report.year)}
+					name="health-year"
+					legend="Year"
+					onchange={pickYear}
+				/>
+			{/if}
+		{/snippet}
+	</PhoneToolbar>
 </div>
 
 <Skeleton loading={switching} variant="dash" label="Loading that year">

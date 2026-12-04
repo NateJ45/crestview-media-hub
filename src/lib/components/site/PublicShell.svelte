@@ -31,7 +31,11 @@
 
 	// The home and Creative heroes are dark and run under the corners, so they are white there.
 	// /try's navy panel starts below the corners like any other first block (wave 2.9).
-	const onDark = $derived(['/', '/creative'].includes(page.url.pathname));
+	// The leaders' preview of those two pages (`/preview/home`, `/preview/creative`, with the preview
+	// strip up) draws the same hero, so its corners take the same on-photo colours.
+	const onDark = $derived(
+		['/', '/creative', '/preview/home', '/preview/creative'].includes(page.url.pathname)
+	);
 
 	// Any plain click on a link to /try opens the dialog instead. One listener for the whole
 	// public shell, so a block, the Menu and the footer all work without knowing about it.

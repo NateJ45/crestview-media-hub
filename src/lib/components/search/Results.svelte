@@ -205,7 +205,8 @@
 		padding: var(--s-4);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
-		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hue, var(--acc)) 45%, transparent); /* raw-ok: tinted ring in the kind hue, the rings are fixed colours */
+		box-shadow: inset 0 0 0 var(--ring-w-2)
+			color-mix(in srgb, var(--hue, var(--acc)) 45%, transparent);
 	}
 	.direct {
 		--hue: var(--acc);

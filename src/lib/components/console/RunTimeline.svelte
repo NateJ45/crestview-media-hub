@@ -111,7 +111,7 @@
 		margin-left: calc(var(--s-h) * -1);
 		border-radius: var(--r-hair);
 		background: var(--ink);
-		box-shadow: 0 0 0 2px var(--bg); /* raw-ok: cut-out in the page colour, not the card colour */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--bg);
 		transition: left var(--dur-3) var(--ease-out);
 	}
 	.stages {

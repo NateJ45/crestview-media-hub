@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	// One public page in the page editor (docs/DESIGN.md "Page editor"), on the editor
 	// template's focused bar: back, the page's name, the save state in grey words, and the one
 	// action (Publish for people who may, Save for the rest) with the rest in More. The page's
@@ -378,12 +379,7 @@
 
 		<TwoColumns>
 			{#snippet left()}
-				<Card
-					tour="page-sections"
-					pad="flush"
-					title="Sections"
-					figure="{meta.blocks.length} on this page"
-				>
+				<Card tour="page-sections" pad="flush" title="Sections" figure={meta.blocks.length}>
 					{#snippet action()}
 						<Button
 							data-tour="page-add"
@@ -410,7 +406,7 @@
 							<Menu label="More" items={rowMenu(r)} />
 						{/snippet}
 						{#snippet empty()}
-							<p>No sections yet. Add one to start.</p>
+							<EmptyState variant="line" title="No sections yet. Add one to start." />
 						{/snippet}
 					</DataTable>
 				</Card>

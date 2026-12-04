@@ -226,7 +226,7 @@
 		justify-self: start;
 		margin: 0;
 		background: transparent;
-		box-shadow: inset 0 0 0 2px var(--ink); /* raw-ok: ring in the per-instance colour; no ring token takes a variable colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--ink);
 		color: var(--ink);
 	}
 	.nt {

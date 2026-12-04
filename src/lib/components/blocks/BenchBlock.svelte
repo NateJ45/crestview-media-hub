@@ -235,7 +235,7 @@
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
-		box-shadow: inset 0 0 0 2px var(--tone); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--tone);
 	}
 	/* The stage: one photo per job stacked in one cell, only the row in hand shown. */
 	.stage {
@@ -334,7 +334,7 @@
 		white-space: nowrap;
 	}
 	.wanted .word {
-		box-shadow: inset 0 0 0 2px var(--tone); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--tone);
 	}
 	.dot {
 		width: 10px;

@@ -189,7 +189,7 @@
 								href={i.href}
 								class="tile"
 								aria-current={i.key === current ? 'page' : undefined}
-								data-sveltekit-noscroll
+								data-sveltekit-reset="false"
 							>
 								<span class="pic">
 									{#if i.thumb}<img src={i.thumb} alt="" loading="lazy" />{:else}<span
@@ -210,7 +210,7 @@
 								href={i.href}
 								class="row"
 								aria-current={i.key === current ? 'page' : undefined}
-								data-sveltekit-noscroll
+								data-sveltekit-reset="false"
 							>
 								{#if i.face}<Avatar name={i.face} size={32} />
 								{:else if i.job}<IconTile sem="job-{i.job}" size="sm" />
@@ -437,7 +437,7 @@
 		box-shadow: inset 3px 0 0 var(--sky);
 	}
 	.tile[aria-current='page'] {
-		box-shadow: 0 0 0 2px var(--sky); /* raw-ok: ring in the --sky colour */
+		box-shadow: 0 0 0 var(--ring-w-2) var(--sky);
 	}
 	.tile {
 		display: flex;
@@ -522,7 +522,7 @@
 		width: 14px;
 		height: 6px;
 		border-radius: var(--r-hair);
-		box-shadow: inset 0 0 0 1px var(--segc); /* raw-ok: ring in the --segc colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--segc);
 	}
 	.seg.lv-trained {
 		background: var(--segc);
@@ -531,7 +531,7 @@
 		background: linear-gradient(90deg, var(--segc) 50%, transparent 50%);
 	}
 	.seg.lv-none {
-		box-shadow: inset 0 0 0 1px var(--ctl); /* raw-ok: ring in the --ctl colour */
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--ctl);
 		opacity: 0.55;
 	}
 	.under {

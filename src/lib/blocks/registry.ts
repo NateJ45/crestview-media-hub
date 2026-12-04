@@ -192,7 +192,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 					later(
 						media(
 							'clip',
-							'Short clip (story style)',
+							'Short clip over the picture',
 							'media:<id> of a ready library video. Leave out to show the picture.'
 						)
 					)

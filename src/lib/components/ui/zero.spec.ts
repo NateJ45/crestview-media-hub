@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartShape, isZero, zeroReason, zeroSentence, zeroWords } from './zero';
+import { chartShape, countLabel, isZero, zeroReason, zeroSentence, zeroWords } from './zero';
 
 describe('zeroReason and zeroSentence', () => {
 	it('a filter wins, then started decides between a real zero and none yet', () => {
@@ -53,5 +53,12 @@ describe('the zero rule', () => {
 		expect(chartShape([0, 0, 3, 0])).toBe('one');
 		expect(chartShape([0, 1, 0, 2])).toBe('chart');
 		expect(chartShape([Number.NaN, 4])).toBe('one');
+	});
+});
+
+describe('countLabel', () => {
+	it('leaves a zero count off a chip', () => {
+		expect(countLabel('Upcoming', 0)).toBe('Upcoming');
+		expect(countLabel('Mine', 3)).toBe('Mine 3');
 	});
 });

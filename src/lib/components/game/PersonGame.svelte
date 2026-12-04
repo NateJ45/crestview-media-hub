@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	// A coordinator's read-only view of one person's level and badges. One person at a time;
 	// there is no list of people by XP anywhere.
 	import BadgeEmblem from './BadgeEmblem.svelte';
@@ -20,7 +21,7 @@
 		{/each}
 	</ul>
 {:else}
-	<p class="gn">No badges yet.</p>
+	<EmptyState variant="line" title="No badges yet." />
 {/if}
 
 <style>
@@ -29,8 +30,7 @@
 		align-items: center;
 		gap: var(--s-3);
 	}
-	.gl p,
-	.gn {
+	.gl p {
 		margin: 0;
 	}
 	.gb {

@@ -319,7 +319,7 @@
 		min-height: var(--btn-h);
 		padding: 0 var(--s-3);
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 2px var(--r-line); /* raw-ok: ring in the --r-line colour */
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--r-line);
 		color: var(--r-ink);
 		font-size: var(--t-sm);
 		font-weight: var(--w-bold);
@@ -394,7 +394,7 @@
 			background: var(--bg);
 			border-bottom: 1px solid var(--ln);
 			border-radius: var(--r-lg) var(--r-lg) 0 0;
-			box-shadow: 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
+			box-shadow: 0 0 0 var(--ring-w-1) var(--side-line);
 		}
 		/* Once the page scrolls under it, a soft shadow lifts the bar off the content, growing
 		   over the first 48px of scroll (scroll-driven, no script; flat where unsupported). */
@@ -408,7 +408,7 @@
 	}
 	@keyframes rail-lift {
 		from {
-			box-shadow: 0 0 0 1px var(--side-line); /* raw-ok: ring in the --side-line colour */
+			box-shadow: 0 0 0 var(--ring-w-1) var(--side-line);
 		}
 		to {
 			box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */

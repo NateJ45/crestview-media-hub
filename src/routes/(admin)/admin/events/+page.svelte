@@ -12,7 +12,16 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
-	import { Button, EmptyState, Field, Menu, Sheet, StatusChip } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		Card,
+		EmptyState,
+		Field,
+		ListRow,
+		Menu,
+		Sheet,
+		StatusChip
+	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -37,7 +46,6 @@
 	type Ev = (typeof data.events)[number];
 	type Row =
 		| { kind: 'event'; key: string; date: string; start: string; ev: Ev }
-		| { kind: 'shoot'; key: string; date: string; start: string; s: (typeof data.shoots)[number] }
 		| {
 				kind: 'special';
 				key: string;
@@ -58,9 +66,6 @@
 	const groups = $derived({
 		upcoming: [
 			...data.events.filter((e) => e.status === 'open' && !isPast(e, data.today)).map(evRow),
-			...data.shoots
-				.filter((s) => !isPast(s, data.today))
-				.map((s): Row => ({ kind: 'shoot', key: `s:${s.id}`, date: s.date, start: s.start, s })),
 			...data.specials.map((sp): Row => ({
 				kind: 'special',
 				key: `p:${sp.id}`,
@@ -75,6 +80,9 @@
 			.sort((a, b) => byDate(b, a)),
 		archived: data.events.filter((e) => e.status === 'archived').map(evRow)
 	});
+	// The shoot board's shoots sit under their own heading below the table (read only, they open
+	// the board), never mixed into the events' rows or counted as events.
+	const shootRows = $derived(data.shoots.filter((s) => !isPast(s, data.today)));
 	const rows = $derived(groups[view as keyof typeof groups] ?? []);
 
 	const openEvents = $derived(
@@ -87,7 +95,7 @@
 		openEvents.filter((e) => e.roles.some((r) => r.places.length < r.needs)).length
 	);
 	const status = $derived(
-		`${openEvents.length} coming up, ${short} still looking for crew${drafts ? `, ${drafts} not shown to the team yet` : ''}. Nothing here goes to the Sheet or emails anyone.`
+		`${openEvents.length ? `${openEvents.length} coming up, ${short} still looking for crew` : 'No events coming up'}${drafts ? `, ${drafts} not shown to the team yet` : ''}. Nothing here goes to the Sheet or emails anyone.`
 	);
 
 	const title = (r: Row) =>
@@ -95,11 +103,7 @@
 			? r.ev.place
 				? `${r.ev.title}, ${r.ev.place}`
 				: r.ev.title
-			: r.kind === 'shoot'
-				? r.s.place
-					? `${r.s.title}, ${r.s.place}`
-					: r.s.title
-				: r.sp.note || 'Special service';
+			: r.sp.note || 'Special service';
 	const columns: Column<Row>[] = [
 		{
 			key: 'when',
@@ -107,11 +111,7 @@
 			type: 'text',
 			role: 'secondary',
 			value: (r) =>
-				r.kind === 'event'
-					? `${fmtDay(r.date)}, ${eventTimeWords(r.ev)}`
-					: r.kind === 'shoot'
-						? `${fmtDay(r.date)}, ${timeWords(r.s)}`
-						: fmtDay(r.date)
+				r.kind === 'event' ? `${fmtDay(r.date)}, ${eventTimeWords(r.ev)}` : fmtDay(r.date)
 		},
 		{ key: 'title', label: 'Event', type: 'text', role: 'primary', value: title },
 		{
@@ -119,12 +119,7 @@
 			label: 'Team',
 			type: 'text',
 			role: 'meta',
-			value: (r) =>
-				r.kind === 'event'
-					? TEAM_LABELS[r.ev.team]
-					: r.kind === 'shoot'
-						? 'Shoot board'
-						: 'From the Sheet'
+			value: (r) => (r.kind === 'event' ? TEAM_LABELS[r.ev.team] : 'From the Sheet')
 		},
 		{
 			key: 'crew',
@@ -132,13 +127,7 @@
 			type: 'custom',
 			role: 'status',
 			value: (r) =>
-				r.kind === 'event'
-					? r.ev.draft
-						? 'Draft'
-						: crewWords(r.ev)
-					: r.kind === 'shoot'
-						? spotsWords({ needs: r.s.needs, claims: Array(r.s.taken) })
-						: 'The Sunday jobs'
+				r.kind === 'event' ? (r.ev.draft ? 'Draft' : crewWords(r.ev)) : 'The Sunday jobs'
 		},
 		{ key: 'act', label: 'Actions', type: 'actions' }
 	];
@@ -268,8 +257,6 @@
 				label={r.ev.roles.length ? crewWords(r.ev) : 'Needs crew'}
 				tone={r.ev.roles.length && placesOpen(r.ev) === 0 ? 'ok' : 'neutral'}
 			/>
-		{:else if r.kind === 'shoot'}
-			<StatusChip label={spotsWords({ needs: r.s.needs, claims: Array(r.s.taken) })} />
 		{:else}
 			<StatusChip label="The Sunday jobs" />
 		{/if}
@@ -322,10 +309,6 @@
 				</Button>
 			</form>
 			<Menu label="More" items={[{ label: 'Copy this event', onselect: () => openCopy(r.ev) }]} />
-		{:else if r.kind === 'shoot'}
-			<Button href="/admin/shoots" variant="quiet" size="sm" aria-label="Open the shoot board">
-				Shoot board
-			</Button>
 		{:else}
 			<Button href="/admin/schedule" variant="quiet" size="sm" aria-label="Open Sundays">
 				Sundays
@@ -338,13 +321,32 @@
 				? 'Nothing is archived'
 				: view === 'past'
 					? 'No past events yet'
-					: 'Nothing coming up off the Sunday rota'}
+					: 'No events coming up'}
 			icon="calendar"
 		>
 			{view === 'archived'
 				? 'An archived event waits here until you bring it back.'
 				: 'Add an event with the crew it needs. Your team sees it on their Events page and can take a place.'}
 		</EmptyState>
+	{/snippet}
+	{#snippet after()}
+		{#if view === 'upcoming' && shootRows.length}
+			<Card title="On the shoot board" pad="flush">
+				<ul class="ui-list">
+					{#each shootRows as s (s.id)}
+						<ListRow
+							title={s.place ? `${s.title}, ${s.place}` : s.title}
+							meta={`${fmtDay(s.date)}, ${timeWords(s)}`}
+							href="/admin/shoots"
+						>
+							{#snippet trailing()}
+								<StatusChip label={spotsWords({ needs: s.needs, claims: Array(s.taken) })} />
+							{/snippet}
+						</ListRow>
+					{/each}
+				</ul>
+			</Card>
+		{/if}
 	{/snippet}
 </ContentList>
 

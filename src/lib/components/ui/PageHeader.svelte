@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The top of every page, drawn on a fixed grid so nothing wraps raggedly:
 	//
-	//   crumbs or back link                                  (optional)
+	//   "‹ Parent" back link (`back`, or a breadcrumb's last entry)  (optional)
 	//   [tile]  Title (?)                         [actions]  the title row
 	//           one meta line: status, badges, lede          ONE line, never two
 	//   tabs                                                  (optional)
@@ -14,7 +14,8 @@
 	// Below 640px it is not in the header at all: it docks in an `ActionBar` by the thumb; from
 	// 640px it is the one filled button at the right of the title row. `menu` is everything
 	// else, behind one round "More" button on a phone and a worded "More" from 640px. On a
-	// phone the back row is a round chevron and the parent's name, the title holds two lines,
+	// phone the back row is a round chevron and the parent's name (wider, a plain chevron), the
+	// title holds two lines,
 	// and the meta line is the status or, with none, the lede: never both. The `actions`
 	// snippet is for wide screens and older pages: it still drops under the meta line on a phone.
 	// One h1 per page. Signed-in pages (/my, /admin, /wiki, /welcome, /worship) set
@@ -24,8 +25,8 @@
 	// docs/DESIGN.md "Page header".
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import Icon from '../Icon.svelte';
 	import IconTile from './IconTile.svelte';
+	import BackLink from './BackLink.svelte';
 	import ActionBar from './ActionBar.svelte';
 	import ActionButton from './ActionButton.svelte';
 	import Menu from './Menu.svelte';
@@ -53,7 +54,7 @@
 		/** What the page is for, in one short sentence. Shares the meta line with `status`. */
 		lede?: string;
 		back?: { href: string; label: string };
-		/** Parent pages, nearest last: [{ href: '/admin', label: 'Admin' }]. */
+		/** Parent pages, nearest last. Only the nearest is drawn, as the one "‹ Parent" link. */
 		breadcrumb?: { href: string; label: string }[];
 		/** One short line of state under the title ("12 volunteers, 2 away"). */
 		status?: string;
@@ -113,26 +114,9 @@
 </script>
 
 <header class="ph" class:compact={signedIn} class:has-tile={!!tile}>
-	{#if breadcrumb?.length}
-		{#if up}
-			<a class="back up" href={up.href}>
-				<span class="flip"><Icon name="chevron" size={20} /></span>{up.label}
-			</a>
-		{/if}
-		<nav class="crumbs" aria-label="Breadcrumb">
-			<ol>
-				{#each breadcrumb as c (c.href)}
-					<li>
-						<a href={c.href}>{c.label}</a>
-						<span class="sep" aria-hidden="true"><Icon name="chevron" size={16} /></span>
-					</li>
-				{/each}
-			</ol>
-		</nav>
-	{:else if back}
-		<a class="back" href={back.href}>
-			<span class="flip"><Icon name="chevron" size={20} /></span>{back.label}
-		</a>
+	{#if up}
+		<!-- One back affordance on every sub-page (M20): "‹ Parent", never a trail. -->
+		<BackLink href={up.href} label={up.label} />
 	{/if}
 	<div class="grid" data-tour="page-head" data-vt-detail>
 		{#if tile}<span class="tile"><IconTile sem={tile} size={signedIn ? 'md' : 'lg'} /></span>{/if}
@@ -257,8 +241,7 @@
 	}
 	@media (min-width: 640px) {
 		.more-phone,
-		.dock,
-		.back.up {
+		.dock {
 			display: none;
 		}
 		.wide-only {
@@ -306,19 +289,6 @@
 		/* Only `primary` and `menu`: nothing under the meta line (they are docked or behind More). */
 		.actions.only-wide {
 			display: none;
-		}
-		/* The back row: a round chevron and the parent's name; a breadcrumb shows its last entry. */
-		.crumbs {
-			display: none;
-		}
-		.back .flip {
-			width: var(--btn-h);
-			height: var(--btn-h);
-			align-items: center;
-			justify-content: center;
-			border-radius: var(--r-pill);
-			background: var(--sf2);
-			color: var(--ink);
 		}
 	}
 	@media (max-width: 479.98px) {
@@ -445,47 +415,7 @@
 	.ph:not(.compact) .status + .lede::before {
 		display: none;
 	}
-
-	.back,
-	.crumbs a {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--tap);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		text-decoration: none;
-		color: var(--ink2);
-	}
-	.back {
-		align-self: flex-start;
-	}
-	.back:hover,
-	.crumbs a:hover {
-		color: var(--acc);
-	}
-	.flip {
-		display: inline-flex;
-		transform: scaleX(-1);
-	}
-	.crumbs ol {
-		display: flex;
-		flex-wrap: wrap;
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.crumbs li {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-1);
-	}
-	.sep {
-		display: inline-flex;
-		color: var(--ink3);
-	}
-	.crumbs + .grid,
-	.back + .grid {
+	.ph > :global(.back + .grid) {
 		margin-top: calc(-1 * var(--s-2));
 	}
 	.tabs {
