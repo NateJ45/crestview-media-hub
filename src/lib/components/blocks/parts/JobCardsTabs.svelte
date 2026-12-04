@@ -279,15 +279,15 @@
 		background: var(--c);
 	}
 	.num {
-		font-family: var(--serif);
+		font-family: var(--sans);
 		font-size: var(--t-xl);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		line-height: var(--lh-none);
 		color: var(--ct);
 	}
 	.name {
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
 		font-size: var(--pub-display-1);
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-tight);

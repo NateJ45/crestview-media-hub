@@ -56,11 +56,11 @@
 		animation: pop var(--dur-3) var(--ease-spring) both;
 	}
 	h1 {
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
 		font-size: var(--t-display);
 		line-height: var(--lh-tight);
-		letter-spacing: var(--track-head);
+		letter-spacing: var(--track-tight);
 	}
 	.lede {
 		font-size: var(--t-md);

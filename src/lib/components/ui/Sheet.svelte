@@ -214,7 +214,7 @@
 		max-height: calc(92dvh - var(--kb, 0px));
 		padding: 0;
 		border: 0;
-		border-radius: var(--r-xl) var(--r-xl) 0 0;
+		border-radius: var(--r-lg) var(--r-lg) 0 0;
 		background: var(--sf);
 		color: var(--ink);
 		box-shadow: var(--e-3);

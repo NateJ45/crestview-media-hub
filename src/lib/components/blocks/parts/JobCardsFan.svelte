@@ -116,8 +116,8 @@
 		box-shadow: 0 0 0 1px var(--ln); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
 	}
 	.big {
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
 		font-size: var(--pub-display-2);
 		line-height: var(--lh-none);
 		letter-spacing: var(--track-tight);
@@ -200,9 +200,9 @@
 		padding: var(--s-4) var(--s-4) var(--s-5);
 	}
 	.nm {
-		font-family: var(--serif);
+		font-family: var(--sans);
 		font-size: var(--t-lg);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		line-height: var(--lh-tight);
 	}
 	.ln {

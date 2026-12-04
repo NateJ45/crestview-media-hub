@@ -52,11 +52,11 @@
 		min-width: 0;
 	}
 	.join h2 {
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
 		font-size: var(--t-display);
 		line-height: var(--lh-tight);
-		letter-spacing: var(--track-head);
+		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 	}
 	.join-lede {

@@ -46,8 +46,18 @@
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
+	/* The touch target is 44px at least, without growing the row (the 24px avatar variant too). */
+	a.pl {
+		position: relative;
+	}
+	a.pl::after {
+		content: '';
+		position: absolute;
+		inset: calc(-1 * var(--s-2)) 0;
+	}
 	@media (pointer: coarse) {
-		a.pl {
+		a.pl,
+		a.pl.s24 {
 			min-height: 44px;
 		}
 	}

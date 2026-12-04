@@ -398,7 +398,7 @@
 		max-height: calc(100dvh - 140px);
 		width: auto;
 		height: auto;
-		border-radius: var(--r-panel);
+		border-radius: var(--r-lg);
 		object-fit: contain;
 		background: var(--black);
 	}

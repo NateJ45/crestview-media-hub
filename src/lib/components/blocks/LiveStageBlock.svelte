@@ -113,7 +113,7 @@
 				</ul>
 			{/if}
 			<p class="off-text">{block.offText}</p>
-			<div class="off-act">
+			<div class="off-act pub-on-stage">
 				{#if main}
 					<Button href={main.href} icon="play">{main.label}</Button>
 				{/if}
@@ -245,20 +245,7 @@
 		gap: var(--s-3);
 		padding-top: var(--s-2);
 	}
-	/* White on the navy stage (as JoinPrompt), the others outlined, in both themes. */
-	.off-act :global(.btn.primary) {
-		background: var(--white);
-		color: var(--chrome);
-		box-shadow: none;
-	}
-	.off-act :global(.btn.secondary) {
-		background: transparent;
-		color: var(--pub-on-stage);
-		box-shadow: inset 0 0 0 2px var(--pub-on-stage); /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
-	}
-	.off-act :global(.btn:focus-visible) {
-		outline-color: var(--pub-on-stage);
-	}
+	/* The navy stage's button colours come from .pub-on-stage (app.css), in both themes. */
 	.anyway {
 		display: inline-flex;
 		align-items: center;

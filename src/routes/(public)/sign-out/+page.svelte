@@ -40,8 +40,8 @@
 
 <style>
 	.card-h {
-		font-family: var(--serif);
-		font-weight: var(--w-semi);
+		font-family: var(--sans);
+		font-weight: var(--w-bold);
 		font-size: var(--t-lg);
 	}
 	.help {

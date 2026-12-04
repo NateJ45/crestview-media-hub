@@ -38,8 +38,9 @@
 	}
 	.phrase {
 		flex: none;
-		font-family: var(--serif);
-		font-style: italic;
+		font-family: var(--sans);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-tight);
 		font-size: var(--pub-display-2);
 		line-height: var(--lh-tight);
 		white-space: nowrap;

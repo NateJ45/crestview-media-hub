@@ -96,9 +96,9 @@
 		gap: var(--s-4);
 	}
 	h1 {
-		font-family: var(--serif);
+		font-family: var(--sans);
 		font-size: var(--t-2xl);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
 	}
 	.meta {
@@ -194,8 +194,8 @@
 		padding: var(--s-5);
 		border-radius: var(--r-lg);
 		background: var(--okbg);
-		font-family: var(--serif);
+		font-family: var(--sans);
 		font-size: var(--t-lg);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 	}
 </style>

@@ -291,7 +291,8 @@
 	.ch-title {
 		display: flex;
 		align-items: baseline;
-		flex-wrap: nowrap;
+		/* A phone: the figure drops under the title rather than squeezing it into a broken word. */
+		flex-wrap: wrap;
 		gap: 0 var(--s-3);
 		flex: 1 1 auto;
 		min-width: 0;
@@ -307,11 +308,14 @@
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		overflow: hidden;
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
 	}
 	/* Wider than a phone, the title is one line (an ellipsis if it must), so side-by-side cards keep
 	   equal header heights. */
 	@media (min-width: 720px) {
+		.ch-title {
+			flex-wrap: nowrap;
+		}
 		.ch-text {
 			display: block;
 			white-space: nowrap;
