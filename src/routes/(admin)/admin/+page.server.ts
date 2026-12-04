@@ -120,6 +120,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		name: e.name,
 		contact: e.contact,
 		job: enquiryJobLine(e),
+		// Their optional question, as typed (leaders only, like the contact).
+		question: e.question,
 		when: e.createdAt,
 		// Did the email to the three coordinators go? null = it was never tried.
 		emailed: e.notify

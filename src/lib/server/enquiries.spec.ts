@@ -12,6 +12,7 @@ import {
 	countNewEnquiries,
 	hashSender,
 	listEnquiries,
+	QUESTION_MAX,
 	setEnquiryStatus,
 	validateEnquiry
 } from './enquiries';
@@ -33,7 +34,13 @@ describe('validateEnquiry', () => {
 		});
 		expect(r).toEqual({
 			ok: true,
-			value: { name: 'Sam Placeholder', contact: '555 010 0199', job: 'any', sunday: null }
+			value: {
+				name: 'Sam Placeholder',
+				contact: '555 010 0199',
+				job: 'any',
+				sunday: null,
+				question: null
+			}
 		});
 		expect(contactKind('pat@example.com')).toBe('email');
 		expect(contactKind('(555) 010-0199')).toBe('phone');
@@ -156,5 +163,28 @@ describe('a picked Sunday', () => {
 		expect(row.sunday).toBe('2026-11-29');
 		expect(enquiryJobLine(row)).toBe('Sound, to shadow Sunday, November 29');
 		expect(enquiryJobLine({ job: 'any', sunday: null })).toBe(ENQUIRY_JOB_WORDS.any);
+	});
+});
+
+describe('the optional question', () => {
+	it('keeps line breaks, folds spaces and treats an empty box as no question', () => {
+		const r = validateEnquiry({ ...sam, question: '  Is   there\r\n\r\n\r\nparking?  ' }, NOW);
+		expect(r.ok && r.value.question).toBe('Is there\n\nparking?');
+		const empty = validateEnquiry({ ...sam, question: '   \n ' }, NOW);
+		expect(empty.ok && empty.value.question).toBeNull();
+	});
+
+	it('refuses one over the limit with a calm word', () => {
+		const r = validateEnquiry({ ...sam, question: 'a'.repeat(QUESTION_MAX + 1) }, NOW);
+		expect(r.ok).toBe(false);
+		if (!r.ok) expect(r.errors.question).toMatch(/under 500/);
+		expect(validateEnquiry({ ...sam, question: 'a'.repeat(QUESTION_MAX) }, NOW).ok).toBe(true);
+	});
+
+	it('is stored with the enquiry and read back for the leaders', async () => {
+		await addEnquiry(db, { ...sam, question: 'Placeholder question?' }, 'h1', NOW);
+		await addEnquiry(db, { ...sam, contact: 'pat@example.com' }, 'h2', NOW);
+		const rows = await listEnquiries(db);
+		expect(rows.map((e) => e.question).sort()).toEqual(['Placeholder question?', null]);
 	});
 });

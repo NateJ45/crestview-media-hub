@@ -57,6 +57,8 @@ export interface Enquiry {
 	/** The Sunday they would like to shadow (yyyy-mm-dd), or null for any. Migration 0111. */
 	sunday: string | null;
 	notifyAt: string | null;
+	/** What they wanted to ask, as typed (optional, migration 0136). Coordinators only. */
+	question: string | null;
 }
 
 export interface EnquiryInput {
@@ -65,7 +67,12 @@ export interface EnquiryInput {
 	job: string;
 	/** From a shadow-a-Sunday link: kept only if it is a Sunday from yesterday to 120 days ahead. */
 	sunday?: string;
+	/** "Anything you'd like to ask?": optional, up to QUESTION_MAX characters. */
+	question?: string;
 }
+
+/** The longest question the form takes. */
+export const QUESTION_MAX = 500;
 
 /** How far ahead a picked Sunday may be. */
 export const SUNDAY_AHEAD_DAYS = 120;
@@ -96,7 +103,7 @@ export function enquiryJobLine(e: { job: EnquiryJob | string; sunday?: string | 
 	return e.sunday ? `${words}, to shadow ${sundayWords(e.sunday)}` : words;
 }
 
-export type EnquiryErrors = Partial<Record<'name' | 'contact' | 'job', string>>;
+export type EnquiryErrors = Partial<Record<'name' | 'contact' | 'job' | 'question', string>>;
 
 /** One sender may post this many times an hour; the whole form this many times a day. */
 export const PER_SENDER_PER_HOUR = 3;
@@ -117,7 +124,16 @@ export function validateEnquiry(
 	input: EnquiryInput,
 	now = new Date()
 ):
-	| { ok: true; value: { name: string; contact: string; job: EnquiryJob; sunday: string | null } }
+	| {
+			ok: true;
+			value: {
+				name: string;
+				contact: string;
+				job: EnquiryJob;
+				sunday: string | null;
+				question: string | null;
+			};
+	  }
 	| { ok: false; errors: EnquiryErrors } {
 	const name = input.name.replace(/\s+/g, ' ').trim();
 	const contact = input.contact.trim();
@@ -131,8 +147,19 @@ export function validateEnquiry(
 		? (input.job as EnquiryJob)
 		: null;
 	if (!job) errors.job = 'Please pick a job, or "Not sure yet".';
+	// Line breaks kept, other runs of spaces folded; empty means no question.
+	const question = (input.question ?? '')
+		.replace(/\r\n?/g, '\n')
+		.replace(/[^\S\n]+/g, ' ')
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+	if (question.length > QUESTION_MAX)
+		errors.question = `Please keep it under ${QUESTION_MAX} characters. A leader can answer the rest in person.`;
 	if (Object.keys(errors).length || !job) return { ok: false, errors };
-	return { ok: true, value: { name, contact, job, sunday: pickSunday(input.sunday, now) } };
+	return {
+		ok: true,
+		value: { name, contact, job, sunday: pickSunday(input.sunday, now), question: question || null }
+	};
 }
 
 /** A salted hash of the sender's address: enough to rate limit, not enough to identify. */
@@ -156,12 +183,19 @@ export interface SavedEnquiry {
 	contact: string;
 	job: EnquiryJob;
 	sunday: string | null;
+	question: string | null;
 }
 
 /** As saveEnquiry, for callers that only need to know what happened. */
 export async function addEnquiry(
 	db: D1Database,
-	value: { name: string; contact: string; job: EnquiryJob; sunday?: string | null },
+	value: {
+		name: string;
+		contact: string;
+		job: EnquiryJob;
+		sunday?: string | null;
+		question?: string | null;
+	},
 	ipHash: string,
 	now = new Date()
 ): Promise<AddResult> {
@@ -175,7 +209,13 @@ export async function addEnquiry(
  */
 export async function saveEnquiry(
 	db: D1Database,
-	value: { name: string; contact: string; job: EnquiryJob; sunday?: string | null },
+	value: {
+		name: string;
+		contact: string;
+		job: EnquiryJob;
+		sunday?: string | null;
+		question?: string | null;
+	},
 	ipHash: string,
 	now = new Date()
 ): Promise<{ result: AddResult; saved?: SavedEnquiry }> {
@@ -196,14 +236,28 @@ export async function saveEnquiry(
 	const createdAt = now.toISOString();
 	const row = await db
 		.prepare(
-			`INSERT INTO enquiries (created_at, name, contact, job, ip_hash, sunday) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`
+			`INSERT INTO enquiries (created_at, name, contact, job, ip_hash, sunday, question) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`
 		)
-		.bind(createdAt, value.name, value.contact, value.job, ipHash, value.sunday ?? null)
+		.bind(
+			createdAt,
+			value.name,
+			value.contact,
+			value.job,
+			ipHash,
+			value.sunday ?? null,
+			value.question ?? null
+		)
 		.first<{ id: number }>();
 	if (!row) return { result: 'saved' };
 	return {
 		result: 'saved',
-		saved: { id: row.id, createdAt, ...value, sunday: value.sunday ?? null }
+		saved: {
+			id: row.id,
+			createdAt,
+			...value,
+			sunday: value.sunday ?? null,
+			question: value.question ?? null
+		}
 	};
 }
 
@@ -235,6 +289,7 @@ interface Row {
 	notify: string | null;
 	notify_at: string | null;
 	sunday: string | null;
+	question: string | null;
 }
 
 const toEnquiry = (r: Row): Enquiry => ({
@@ -253,7 +308,8 @@ const toEnquiry = (r: Row): Enquiry => ({
 		? (r.notify as EnquiryNotify)
 		: null,
 	notifyAt: r.notify_at,
-	sunday: r.sunday ?? null
+	sunday: r.sunday ?? null,
+	question: r.question ?? null
 });
 
 /** Newest first. For coordinator pages only: these are real people's contact details. */
@@ -262,7 +318,7 @@ export async function listEnquiries(
 	opts: { status?: EnquiryStatus; limit?: number } = {}
 ): Promise<Enquiry[]> {
 	const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
-	const cols = `id, created_at, name, contact, job, status, stage, stage_changed_at, stage_changed_by, handled_by, handled_at, notify, notify_at, sunday`;
+	const cols = `id, created_at, name, contact, job, status, stage, stage_changed_at, stage_changed_by, handled_by, handled_at, notify, notify_at, sunday, question`;
 	const stmt = opts.status
 		? db
 				.prepare(

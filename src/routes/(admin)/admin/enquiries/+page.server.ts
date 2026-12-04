@@ -28,6 +28,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			name: e.name,
 			// Shown only inside the detail panel.
 			contact: e.contact,
+			// Their optional question, as typed: also only inside the detail panel.
+			question: e.question,
 			job: enquiryJobLine(e),
 			when: e.createdAt,
 			// Did the email to the three coordinators go? null = it was never tried.
