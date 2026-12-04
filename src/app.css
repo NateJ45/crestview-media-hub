@@ -61,6 +61,10 @@
 	--ctl: #7d776e; /* control boundary at rest: 4.4:1 on a card, 3.7:1 on a well (WCAG 1.4.11 asks 3:1) */
 	--field: #ffffff; /* the fill of a text field: white with the --ctl hairline, so an empty form reads as ready (wells are for tracks and plots) */
 	--wash-k: 60%; /* how much of a job or hue background washes a lifted lead card (Card wash) */
+	--lift-band-k: 70%; /* how much of its hue background a lifted headed card's header band takes (0% = the card's own head) */
+	--hue-wash-k: var(
+		--wash-k
+	); /* the wash a lifted headed card with no `wash` takes from its header's hue (0% = neutral) */
 	--grid: color-mix(in srgb, var(--ink) 14%, transparent); /* chart gridlines on the card surface */
 
 	/* Text: every pair passes WCAG AA on --bg and --sf; --ink and --ink2 pass AAA */
@@ -944,6 +948,8 @@
 	--band-k: 0%;
 	--glow-k: 0%;
 	--wash-k: 30%;
+	--lift-band-k: 0%; /* colour is for meaning, as chips: a lifted card's header is neutral */
+	--hue-wash-k: 0%;
 	--card-head: #ffffff;
 	--card-stripe: 0px;
 	--sound: #0a6478;

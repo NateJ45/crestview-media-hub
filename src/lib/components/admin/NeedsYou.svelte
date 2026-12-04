@@ -222,7 +222,7 @@
 	title="Needs you"
 	titleId="queue"
 	figure={items.length ? thing(items.length) : undefined}
-	figureTone="warn"
+	figureTone="sky"
 	pad="flush"
 >
 	{#if items.length === 0}

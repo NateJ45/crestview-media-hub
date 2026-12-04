@@ -207,13 +207,31 @@
 		gap: var(--s-1);
 		margin-left: auto;
 	}
-	@media (max-width: 479.98px) {
+	/* A phone: one compact line that never pushes the page's hero below the fold (2026-12-03):
+	   no tint or edge, "New here?" and the two buttons, the longer sentence kept for screen
+	   readers only. */
+	@media (max-width: 639.98px) {
 		.offer.strip {
-			padding-block: var(--s-2);
+			flex-wrap: nowrap;
+			min-height: var(--tap);
+			padding: 0;
+			margin: 0 0 var(--s-1);
+			background: transparent;
+			box-shadow: none;
 		}
-		.offer.strip .acts {
-			flex-basis: 100%;
-			justify-content: flex-end;
+		.offer.strip::before {
+			display: none;
+		}
+		.offer.strip .sub {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.offer.strip .words {
+			white-space: nowrap;
 		}
 	}
 </style>

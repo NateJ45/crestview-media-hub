@@ -1,9 +1,25 @@
+<script lang="ts" module>
+	import { toast as toastModule } from '#lib/toast.svelte.js';
+
+	/** Copy the join form link, with the same toast or fallback prompt as the button. */
+	export async function copyJoinLink(url: string) {
+		try {
+			await navigator.clipboard.writeText(url);
+			toastModule.show({
+				message: 'Join form link copied. Paste it into your email or text.',
+				tone: 'ok'
+			});
+		} catch {
+			window.prompt('Copy the join form link', url);
+		}
+	}
+</script>
+
 <script lang="ts">
 	// "Copy join link": the real joining step is the Google Form, and coordinators paste its
 	// link into their own email or text. Nothing is sent from here.
 	import { Button, Menu } from '#lib/components/ui/index.js';
 	import { page } from '$app/state';
-	import { toast } from '#lib/toast.svelte.js';
 
 	let {
 		variant = 'secondary',
@@ -14,17 +30,7 @@
 		menu?: boolean;
 	} = $props();
 
-	async function copy() {
-		try {
-			await navigator.clipboard.writeText(page.data.settings.joinFormUrl);
-			toast.show({
-				message: 'Join form link copied. Paste it into your email or text.',
-				tone: 'ok'
-			});
-		} catch {
-			window.prompt('Copy the join form link', page.data.settings.joinFormUrl);
-		}
-	}
+	const copy = () => copyJoinLink(page.data.settings.joinFormUrl);
 </script>
 
 {#if menu}
