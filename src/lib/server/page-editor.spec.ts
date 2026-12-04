@@ -95,6 +95,15 @@ beforeEach(async () => {
 		)
 			.bind(id, id, mime, now, now, now)
 			.run();
+	// The home default also names the `life-*` library set (photos and clips, 2026-12-03).
+	const life = new Set(JSON.stringify(defaultPage('home')).match(/life-[a-z0-9-]+/g) ?? []);
+	for (const id of life)
+		await env.DB.prepare(
+			`INSERT INTO media (id, name, alt, mime, width, height, sizes, bytes, release_on_file, release_by, release_at, created_at, created_by, updated_at, updated_by)
+			 VALUES (?, ?, 'A moment', ?, 1920, 1080, '[]', 1000, 1, 'Sam', ?, ?, 'Import', ?, 'Import')`
+		)
+			.bind(id, id, id.includes('-clip-') ? 'video/mp4' : 'image/jpeg', now, now, now)
+			.run();
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 

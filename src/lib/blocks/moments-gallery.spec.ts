@@ -20,7 +20,7 @@ const m = (i: number, still = true): Moment => ({
 
 describe('moments gallery', () => {
 	it('keeps only items with a still, up to the cap', () => {
-		const list = Array.from({ length: 30 }, (_, i) => m(i, i !== 2));
+		const list = Array.from({ length: 40 }, (_, i) => m(i, i !== 2));
 		const g = galleryMoments(list);
 		expect(g).toHaveLength(GALLERY_MAX);
 		expect(g.some((x) => x.id === 'm2')).toBe(false);

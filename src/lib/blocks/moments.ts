@@ -189,7 +189,7 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
 export const ARRIVE_EASE = cubicBezier(0.8, 0, 0.1, 1);
 
 /** The strip layout shows at most this many tiles. */
-export const STRIP_MAX = 12;
+export const STRIP_MAX = 24;
 /** The strip's sideways drift with the page scroll never exceeds this share of the row's overflow. */
 export const STRIP_DRIFT = 0.12;
 
@@ -223,8 +223,8 @@ export function litTile(centres: readonly number[], at: number): number {
 	return best;
 }
 
-/** The gallery layout shows at most this many tiles (three rows of six). */
-export const GALLERY_MAX = 18;
+/** The gallery layout shows at most this many tiles (three rows of ten; 18 until 2026-12-03). */
+export const GALLERY_MAX = 30;
 /** The gallery's rows. */
 export const GALLERY_ROWS = 3;
 /** Tile shapes (width / height), fixed by index so nothing is random. */

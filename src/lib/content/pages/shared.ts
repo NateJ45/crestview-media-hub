@@ -7,10 +7,12 @@ import { jobDetails, jobLearn, jobTime, jobWhy } from '../jobs';
 
 export const facts = (): Fact[] => joinFacts.map((f) => ({ title: f.label, text: f.text }));
 
-// The Creative jobs have no built-in photo: theirs come from the library only.
+// Camera and the Creative jobs have no built-in photo: theirs come from the library only.
+// Camera's is the room the camera sends out (PhotoPlaceholder draws its monitor over it).
 const libraryJobPhotos: Partial<Record<string, string>> = {
-	photo: 'media:creative-action-kickball-run',
-	video: 'media:creative-worship-from-back'
+	cam: 'media:life-sunday-03',
+	photo: 'media:life-vbs-19',
+	video: 'media:life-vbs-23'
 };
 
 /** The job cards of the given teams (AV only by default), in the jobs list's order. */

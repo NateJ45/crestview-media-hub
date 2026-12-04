@@ -12,16 +12,59 @@ const pic = (id: string, caption: string, size: GalleryItem['size'] = 'normal'):
 });
 
 export const creativeGallery: GalleryItem[] = [
-	pic('creative-action-vbs-hoop', 'Events are loud. Your pictures can be too.'),
-	pic('creative-detail-candle-hand', 'Look for the small thing.'),
-	pic('creative-worship-side-profile', 'From the side, you stay out of the way.'),
-	pic('creative-lowlight-band', 'Dim rooms are fine once you know the trick.'),
-	pic('creative-detail-bible-hands', 'Hands tell a story without a face.'),
-	pic('creative-hero-easter-sanctuary', 'From the back, the whole room fits in one frame.'),
-	pic('creative-detail-coffee-table', 'Details tell the fellowship story.'),
-	pic('creative-action-kickball-catch', 'A fast shutter holds the catch.'),
-	pic('creative-wide-vbs-sanctuary', 'Wide shots show the day. Close ones show the people.')
+	pic('life-vbs-15', 'Events are loud. Your pictures can be too.'),
+	pic('life-ash-04', 'Look for the small thing.'),
+	pic('life-maundy-02', 'From the side, you stay out of the way.'),
+	pic('life-ash-02', 'Dim rooms are fine once you know the trick.'),
+	pic('life-shoebox-03', 'Hands tell a story without a face.'),
+	pic('life-sunday-03', 'From the back, the whole room fits in one frame.'),
+	pic('life-souper-05', 'Details tell the fellowship story.'),
+	pic('life-vbs-27', 'A fast shutter holds the moment.'),
+	pic('life-vbs-34', 'Wide shots show the day. Close ones show the people.')
 ];
+
+/**
+ * "A year of things to shoot": the strip under the jobs, 24 photos and clips (STRIP_MAX, all it shows)
+ * from across the year, the first Creative set (`creative-*`) mixed with the 2026-12-03 one
+ * (`life-*`). A clip is every third item. Captions stay empty: the library's alt text is read.
+ */
+const YEAR_PHOTOS = [
+	'creative-action-kickball-catch',
+	'life-fair-01',
+	'life-souper-02',
+	'creative-detail-candle-hand',
+	'life-vbs-08',
+	'life-maundy-01',
+	'creative-action-vbs-hoop',
+	'life-shoebox-01',
+	'life-ash-07',
+	'creative-hero-easter-sanctuary',
+	'life-fair-04',
+	'life-vbs-18',
+	'creative-detail-coffee-table',
+	'life-easter-07',
+	'life-vbs-22',
+	'life-sunday-02'
+];
+const YEAR_CLIPS = [
+	'life-clip-helper-laugh',
+	'creative-clip-stained-glass',
+	'life-clip-craft-marker',
+	'life-clip-church-sign',
+	'life-clip-water-cooler',
+	'life-clip-winter-hats',
+	'life-clip-tree-lights',
+	'life-clip-organ'
+];
+export function yearItems() {
+	const items: { media: string; caption: string }[] = [];
+	YEAR_PHOTOS.forEach((id, i) => {
+		items.push({ media: `media:${id}`, caption: '' });
+		if (i % 2 === 1 && YEAR_CLIPS[(i - 1) / 2])
+			items.push({ media: `media:${YEAR_CLIPS[(i - 1) / 2]}`, caption: '' });
+	});
+	return items;
+}
 
 export function creativePage(): PageMeta {
 	return {
@@ -62,6 +105,14 @@ export function creativePage(): PageMeta {
 				link: { label: 'The AV jobs', href: '/#jobs' },
 				timeNote: '',
 				jobs: jobItems(['creative'])
+			},
+			{
+				id: 'year',
+				type: 'moments',
+				title: 'A year of things to shoot',
+				items: yearItems(),
+				featured: 8,
+				layout: 'strip'
 			},
 			{
 				id: 'how',
