@@ -114,6 +114,31 @@ for (const view of views) {
 					}),
 				TAGS
 			);
+			// axe sees the page at one scroll position, so a target that happens to sit under a
+			// sticky bar (the phone tab bar, a docked action bar) reads as "partially obscured".
+			// A person scrolls it clear, so each such target is scrolled to the middle of the
+			// screen and checked again; it counts only if it still fails there.
+			const size = result.violations.find((v) => v.id === 'target-size');
+			if (size) {
+				size.nodes = await page.evaluate(async (nodes) => {
+					const still = [];
+					for (const node of nodes) {
+						const el = node.target.length === 1 ? document.querySelector(node.target[0]) : null;
+						if (!el || !/obscured/.test(node.failureSummary ?? '')) {
+							still.push(node);
+							continue;
+						}
+						el.scrollIntoView({ block: 'center', behavior: 'instant' });
+						const again = await window.axe.run(el, {
+							runOnly: { type: 'rule', values: ['target-size'] },
+							resultTypes: ['violations']
+						});
+						if (again.violations.length) still.push(node);
+					}
+					window.scrollTo({ top: 0, behavior: 'instant' });
+					return still;
+				}, size.nodes);
+			}
 			checked++;
 			for (const v of result.violations) {
 				for (const node of v.nodes) {

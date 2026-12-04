@@ -63,15 +63,17 @@
 	</div>
 {:else}
 	<span class="rest">
-		<button
-			bind:this={chip}
-			type="button"
-			class="chipbtn"
-			aria-label="{label}: {level === 'none' ? 'Not trained' : value}. Change"
-			aria-haspopup="listbox"
-			onclick={show}
-		>
-			<TrainingChip {level} words={level === 'none' ? '–' : undefined} />
+		<button bind:this={chip} type="button" class="chipbtn" aria-haspopup="listbox" onclick={show}>
+			<!-- Named by the chip's own word plus hidden words, so the word a voice user sees
+			     ("Learning") is in the name (WCAG 2.5.3). -->
+			<span class="visually-hidden">{label}: </span>
+			{#if level === 'none'}
+				<span class="visually-hidden">Not trained</span>
+				<span aria-hidden="true"><TrainingChip {level} words="–" /></span>
+			{:else}
+				<TrainingChip {level} />
+			{/if}
+			<span class="visually-hidden">. Change</span>
 			<span class="chev" aria-hidden="true"><Icon name="chevron" size={14} stroke={2.4} /></span>
 		</button>
 		{#if edits.saved[key]}<span class="adm-saved" role="status">Saved to the Sheet</span>{/if}

@@ -796,20 +796,16 @@
 												tagIcon={cue ? JOB_ICON[job] : undefined}
 												tagColor="var(--{job})"
 												tagCompact
-												ariaLabel="{markOf(idx) === 'now'
-													? 'On now. '
-													: markOf(idx) === 'next'
-														? 'Next. '
-														: ''}{i.n}. {i.title}, {kindLabel(i.kind)}, {i.section}{cue
-													? `, cue for ${JOB_NAMES[job]}`
-													: ''}"
 												tabindex={at === idx ? 0 : -1}
 												onclick={() => select(idx)}
 												onkeydown={(e) => onTileKey(e, idx)}
 												dataIndex={idx}
 											>
+												<!-- Named by what the tile shows (Now or Next, title, number, kind) plus the
+												     section, never an aria-label, so voice control can say it (WCAG 2.5.3). -->
 												<span class="t-title" class:long={i.title.length > 22}>{i.title}</span>
 												{#if i.detail}<span class="t-detail">{i.detail}</span>{/if}
+												<span class="visually-hidden">, {i.section}.</span>
 											</CueTile>
 										</li>
 									{/each}

@@ -78,7 +78,7 @@
 		background: var(--sf);
 		outline: 2px solid transparent;
 		min-width: 0;
-		transition: opacity var(--dur-2) var(--ease-out);
+		transition: filter var(--dur-2) var(--ease-out);
 	}
 	.in {
 		display: grid;
@@ -113,8 +113,9 @@
 		outline-color: var(--game-gold);
 		outline-offset: 2px;
 	}
+	/* Steps back by colour only, so its words keep their contrast (WCAG 1.4.3, ui:a11y). */
 	.dim {
-		opacity: 0.5;
+		filter: saturate(0.2);
 	}
 	.head {
 		display: flex;

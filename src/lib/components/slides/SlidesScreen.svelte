@@ -136,12 +136,12 @@
 							type="button"
 							class="tile"
 							class:is-live={isLive(screen.view, j)}
-							aria-label="{sl.group}: {sl.lines.join(' ')}{isLive(screen.view, j)
-								? ' (live)'
-								: ''}{isNext(screen.view, j) ? ' (next up)' : ''}"
 							onclick={() => run({ type: 'pick', item: screen.view, slide: j })}
 						>
+							<!-- Named by what the tile shows (number, words, group, Live or Next), never an
+							     aria-label, so voice control can say what it sees (WCAG 2.5.3). -->
 							<span class="num">{j + 1}</span>
+							<span class="visually-hidden">{sl.lines.join(' ')},</span>
 							{@render face(screen.view, j, 'slide')}
 							<span class="group" class:on={on('group')}>
 								{sl.group}
@@ -335,11 +335,13 @@
 	.region {
 		border-radius: var(--r-sm);
 		transition:
-			opacity var(--dur-2) var(--ease-out),
+			filter var(--dur-2) var(--ease-out),
 			box-shadow var(--dur-2) var(--ease-out);
 	}
+	/* The parts not being explained step back by colour only: fading them made their words
+	   fail contrast (WCAG 1.4.3, ui:a11y 2026-12-04). The lit part keeps its ring. */
 	.region.dim {
-		opacity: 0.35;
+		filter: saturate(0.2);
 	}
 	.region.on {
 		--own-shadow: 0 0 0 2px var(--sf2), 0 0 0 5px var(--acc);

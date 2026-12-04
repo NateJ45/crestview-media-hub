@@ -250,7 +250,7 @@
 		background: color-mix(in srgb, var(--white) 5%, transparent);
 		outline: 2px solid transparent;
 		transition:
-			opacity var(--dur-2) var(--ease-out),
+			filter var(--dur-2) var(--ease-out),
 			outline-color var(--dur-2) var(--ease-out);
 	}
 	.exploring .region {
@@ -259,8 +259,9 @@
 	.exploring .region :global(button) {
 		pointer-events: none;
 	}
+	/* Steps back by colour only, so its words keep their contrast (WCAG 1.4.3, ui:a11y). */
 	.region.dim {
-		opacity: 0.6;
+		filter: saturate(0.2);
 	}
 	.region.lit {
 		outline-color: var(--game-gold);
@@ -305,7 +306,6 @@
 	.hint {
 		font-size: var(--t-xs);
 		font-weight: var(--w-medium);
-		opacity: 0.85;
 	}
 	.scenes {
 		display: flex;
