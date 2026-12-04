@@ -232,7 +232,7 @@
 	{:else}
 		{#if live.length >= 2}
 			<div class="filter">
-				<ChipRow label="Show" wrap>
+				<ChipRow label="Show">
 					<Chip
 						label="All"
 						count={items.length}

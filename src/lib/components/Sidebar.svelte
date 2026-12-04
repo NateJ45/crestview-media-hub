@@ -302,53 +302,57 @@
 			{/each}
 		{:else}
 			{#each areas as s (s.id)}
-				<div class="group">
-					<p class="group-label" id="g-{s.id}">{s.label}</p>
-					<ul aria-labelledby="g-{s.id}">
-						{#each s.items as item (item.href)}
-							{@const on = isOn(item.href)}
-							{@const e = entryFor(item.href)}
-							<li>
-								<a
-									href={item.href}
-									class="link"
-									class:on
-									aria-current={on ? 'page' : undefined}
-									data-tour={navTour(item.href)}
-								>
-									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
-										class="ni"
-										data-hue={e.hue}
+				{#if s.items.length}
+					<div class="group">
+						<p class="group-label" id="g-{s.id}">{s.label}</p>
+						<ul aria-labelledby="g-{s.id}">
+							{#each s.items as item (item.href)}
+								{@const on = isOn(item.href)}
+								{@const e = entryFor(item.href)}
+								<li>
+									<a
+										href={item.href}
+										class="link"
+										class:on
+										aria-current={on ? 'page' : undefined}
+										data-tour={navTour(item.href)}
 									>
-										<Icon name={e.icon} size={18} />
-									</span>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span
-											class="count"
+										{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
+											class="ni"
+											data-hue={e.hue}
 										>
-											{forYou}<span class="visually-hidden"> new</span>
-										</span>{/if}
-								</a>
-								{#if item.href === ACADEMY && inAcademy}
-									<ul class="sub" aria-label="Academy">
-										{#each academyRows as row (row.href)}
-											{@const subOn = academyTab === row.href}
-											<li>
-												<a
-													href={row.href}
-													class="link sub-link"
-													class:on={subOn}
-													aria-current={subOn ? 'page' : undefined}
-													data-tour={row.href === '/my/learn/progress' ? 'academy-tabs' : undefined}
-												>
-													{#if subOn}<span class="mark" aria-hidden="true"></span>{/if}{row.label}
-												</a>
-											</li>
-										{/each}
-									</ul>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-				</div>
+											<Icon name={e.icon} size={18} />
+										</span>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span
+												class="count"
+											>
+												{forYou}<span class="visually-hidden"> new</span>
+											</span>{/if}
+									</a>
+									{#if item.href === ACADEMY && inAcademy}
+										<ul class="sub" aria-label="Academy">
+											{#each academyRows as row (row.href)}
+												{@const subOn = academyTab === row.href}
+												<li>
+													<a
+														href={row.href}
+														class="link sub-link"
+														class:on={subOn}
+														aria-current={subOn ? 'page' : undefined}
+														data-tour={row.href === '/my/learn/progress'
+															? 'academy-tabs'
+															: undefined}
+													>
+														{#if subOn}<span class="mark" aria-hidden="true"></span>{/if}{row.label}
+													</a>
+												</li>
+											{/each}
+										</ul>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
 			{/each}
 			{#if otherTeams.length}
 				<!-- Pages this person may open that belong to none of their teams: never removed, only

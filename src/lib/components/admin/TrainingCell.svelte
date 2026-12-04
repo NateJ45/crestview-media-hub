@@ -100,6 +100,20 @@
 		cursor: pointer;
 		transition: background-color var(--dur-1) var(--press);
 	}
+	/* A level word never breaks inside itself: the column grows, or the table scrolls. */
+	.chipbtn :global(.sc) {
+		flex: none;
+		max-width: none;
+		white-space: nowrap;
+	}
+	.chipbtn :global(.sc .words),
+	.chipbtn :global(.sc .w) {
+		overflow-wrap: normal;
+		white-space: nowrap;
+	}
+	.chipbtn {
+		flex: none;
+	}
 	.chev {
 		display: inline-flex;
 		transform: rotate(90deg);

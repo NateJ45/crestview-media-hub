@@ -167,6 +167,7 @@
 
 <style>
 	.tv {
+		container: tv / inline-size;
 		display: grid;
 		gap: var(--s-4);
 		min-width: 0;
@@ -214,7 +215,7 @@
 		gap: var(--s-5);
 		min-width: 0;
 	}
-	@media (min-width: 1024px) {
+	@container tv (min-width: 40rem) {
 		.side-col {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			align-items: start;
@@ -243,7 +244,7 @@
 		align-items: start;
 		gap: var(--s-4);
 	}
-	@media (min-width: 720px) {
+	@container tv (min-width: 40rem) {
 		.frames {
 			grid-template-columns: minmax(15rem, 20rem) minmax(0, 28rem);
 			justify-content: start;

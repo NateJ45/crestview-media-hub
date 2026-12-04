@@ -59,7 +59,13 @@
 				</ul>
 			</div>
 			<Card class="p-6" title="Your link">
-				<SharePanel url={data.links.https} qrUrl={data.links.webcal} name="your calendar" secret>
+				<SharePanel
+					url={data.links.https}
+					qrUrl={data.links.webcal}
+					name="your calendar"
+					secret
+					copyDocked
+				>
 					<form method="POST" action="?/reset" use:enhance bind:this={resetForm}>
 						<Button variant="quiet" icon="close" onclick={() => (asking = true)}>
 							Reset the link
