@@ -302,6 +302,8 @@
 		gap: var(--s-1);
 		min-height: 40px;
 		min-width: 0;
+		/* An inline-flex link would size to its words: keep it inside its grid column. */
+		max-width: 100%;
 		color: var(--ink2);
 		text-decoration: none;
 		border-radius: var(--r-sm);
