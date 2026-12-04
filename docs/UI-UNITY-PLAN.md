@@ -103,13 +103,28 @@ Wave 2 looks for these by eye and by script:
 
 ## Status
 
-| Wave | Piece                                       | Baseline at start | Now | PR   | State   |
-| ---- | ------------------------------------------- | ----------------: | --: | ---- | ------- |
-| 0    | Foundation: tokens, gate, rulebook          |                 - |   - |      | Done    |
-| 1    | Kit and shell (`kit.json`)                  |               746 | 746 |      | Waiting |
-| 1    | Public (`public.json`)                      |               829 | 829 |      | Waiting |
-| 1    | Team (`team.json`)                          |               623 | 623 |      | Waiting |
-| 1    | Admin (`admin.json`)                        |               388 | 388 |      | Waiting |
-| 1    | Academy (`academy.json`)                    |               648 | 648 |      | Waiting |
-| 2.0  | Phone kit (DESIGN.md "Phone kit")           |                 - |   - | #345 | Done    |
-| 2    | Rendered consistency and best-practice pass |                 - |   - |      | Waiting |
+Finished 2026-12-03. All five baselines are at zero and stay there (`npm run ui:tokens`). The
+rendered audit that closed the plan, with what it fixed and what it left, is `docs/UI-AUDIT.md`;
+the wave 2 plan, the decisions and the nine briefs are in `docs/ui-unity/`.
+
+| Wave | Piece                                                | Baseline at start | Now | PR               | State |
+| ---- | ---------------------------------------------------- | ----------------: | --: | ---------------- | ----- |
+| 0    | Foundation: tokens, gate, rulebook                   |                 - |   - | #336             | Done  |
+| 1    | Kit and shell (`kit.json`)                           |               746 |   0 | #342             | Done  |
+| 1    | Public (`public.json`)                               |               829 |   0 | #344             | Done  |
+| 1    | Team (`team.json`)                                   |               623 |   0 | #340             | Done  |
+| 1    | Admin (`admin.json`)                                 |               388 |   0 | #338             | Done  |
+| 1    | Academy (`academy.json`)                             |               648 |   0 | #339             | Done  |
+| 1    | Three fixes found live after the sweeps              |                 - |   - | #341             | Done  |
+| 2.0  | Phone kit (DESIGN.md "Phone kit")                    |                 - |   - | #345             | Done  |
+| 2.1  | My Sundays, can't make it, Get set up, swaps         |                 - |   - | #354             | Done  |
+| 2.2  | Sunday itself: booth, checklist, the live run        |                 - |   - | #350             | Done  |
+| 2.3  | Schedule, Team and Me on a phone                     |                 - |   - | #347, #348, #353 | Done  |
+| 2.4  | The Academy on a phone                               |                 - |   - | #355             | Done  |
+| 2.5  | The leader's queue: Today and Needs you              |                 - |   - | #346, #352       | Done  |
+| 2.6  | Leaders' desk work: Schedule, People, Content, Setup |                 - |   - | #351, #357, #358 | Done  |
+| 2.7  | Public pages and sign-in, phone first                |                 - |   - | #356             | Done  |
+| 2.8  | Reading and finding: guides, library, search         |                 - |   - | #349             | Done  |
+| 2.9  | Rendered audit of the whole app, fixes, close-out    |                 - |   - | #359, #360, #362 | Done  |
+
+What the audit left open is listed in `docs/UI-AUDIT.md` under "Left" and "For Nathan".
