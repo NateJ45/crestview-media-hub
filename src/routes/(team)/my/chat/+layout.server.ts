@@ -80,8 +80,8 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		),
 		chatDirectory: can(locals.roles, 'team.directory'),
 		chatMe: {
-			pid: (locals.rota && people.get(locals.rota)?.pid) || '',
-			chip: (locals.rota && people.get(locals.rota)?.chip) || '',
+			pid: people.get(viewer.key)?.pid || '',
+			chip: people.get(viewer.key)?.chip || '',
 			invisible
 		},
 		// How many people each area of the phone's places strip has (counts only, never who): each

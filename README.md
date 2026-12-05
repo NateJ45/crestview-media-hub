@@ -35,26 +35,81 @@ The app a church's AV and creative team runs its Sundays on: a public page that 
 
 ## What it is
 
-I run the Media Team at Crestview Presbyterian Church, a volunteer crew of teens and adults who run sound, slides, cameras and the livestream every Sunday. The rota lived in a Google Sheet and a stream of emails. This hub keeps the Sheet as the master and puts everything around it in one place that works on a phone: who is on, what to do when you get there, how to learn the next job, and what to do when something goes wrong mid-service.
+I run the Media Team at Crestview Presbyterian Church, a volunteer crew of teens and adults who run sound, slides, cameras and the livestream every Sunday, with a creative team beside them that takes the photos, cuts the videos and looks after the church's social posts. The rota lived in a Google Sheet and a stream of emails, and most of the rest lived in people's heads.
+
+The hub started as a phone-friendly view of that rota. It has grown into the place the whole team works from: who is on, what to do when you get there, how to learn the next job, what to do when something goes wrong mid-service, and the work that happens between Sundays. The Sheet is still the master for the rota, so Sundays run from it and its emails even if the hub is down.
 
 The screenshots of the signed-in areas use the app's fixture data, so every name in them is a placeholder.
 
-## Highlights
+## What it does
 
-- **The Sheet stays the master.** A two-way, HMAC-signed contract with the Sheet's Apps Script. D1 is a mirror rebuilt on every sync, and every write goes back through a guarded action that names the value it expects to replace, so two coordinators can never overwrite each other. If the hub is down, Sundays still run from the Sheet and its emails.
+**For someone thinking about joining**
+
+- One public landing page: the jobs, what a Sunday is like, this Sunday's times, and a "Try a Sunday" form that lands on the coordinators' board.
+- Creative, Watch and Learn pages, with free training anyone can read before they sign up.
+
+**For a volunteer**
+
+- My Sundays: the next Sunday, the job and the time to arrive, with "I'll be there", "I can't make it", swaps, availability and a personal calendar feed.
+- An events rota for what the Sunday grid cannot hold, such as Christmas Eve, a wedding or a shoot day.
+- A checklist for each job and service that works offline, and an "I'm here" tap at the booth.
+- Notifications, team news, a team directory, to-dos for the small jobs between Sundays, and thanks from the coordinators.
+
+**On the day**
+
+- Live Sunday mode: a coordinator calls the service item by item from that week's order of worship and the booth follows on their phones, with pre-flight checks and an "I have a problem" button.
+- A wall page for the booth screen showing what is on now, what is next and who is on.
+- A read-only link to OBS, ProPresenter and the sound desk, so the hub can show booth status without ever changing anything.
+- A gear list with a QR sticker for each item, a fault log, and "Something's wrong" cards for when a thing breaks mid-service.
+
+**For learning**
+
+- The Academy: a path for each job, courses with checks and final exams marked on the server, a wiki of guides and a library of documents and manuals.
+- Hands-on trainers for the sound desk (with a 3D view), the slides computer and the stream, plus short practice drills.
+- Reading progress, learning a leader can assign, and a game layer of XP, badges and serving milestones where people only ever see their own numbers.
+
+**For the creative team**
+
+- A shoot board to claim photo and video jobs, pocket field cards for someone new to the camera, and room maps of where to stand.
+- A social desk that plans the week's posts by stage or by day, and video review with comments pinned to a moment.
+- A brand kit, shared galleries, and a media library that only lets a picture go public once its release is ticked.
+- Media requests from church staff on a board, sermon series and slide prep, an announcement loop, and a song and licence log.
+
+**For coordinators**
+
+- A Today page that leads with what needs a person, then sync, coverage and confirmations.
+- Finding cover: the hub lists who is trained and free, a coordinator asks one person, and a yes fills the slot.
+- Roster and setup edits, a draft rota helper, rota health, a Sunday recap and a stream report.
+- A newcomer path from first enquiry to first Sunday, training sign-offs, and care for under-18s (supervision prompts, guardian details kept to coordinators, safeguarding training dates).
+- Every word, link, checklist and public page editable in the hub, with preview, history and scheduled publishing.
+
+Some things are built and waiting for a yes before they are switched on: live captions, team chat, Planning Center and Subsplash feeds, and one-tap links in the rota emails. [docs/SWITCH.md](docs/SWITCH.md) lists each switch and what turning it on involves.
+
+## How it is built
+
+- **The Sheet stays the master.** A two-way, HMAC-signed contract with the Sheet's Apps Script ([docs/sheet-contract.md](docs/sheet-contract.md)). D1 is a mirror rebuilt on every sync, and every write goes back through a guarded action that names the value it expects to replace, so two coordinators can never overwrite each other.
 - **Live updates.** A Durable Object sidecar tells every open screen when the rota changes, with a five-minute pull as the fallback.
-- **Finding cover.** "I can't make it" lists who is trained and free first, a coordinator asks one person, and a yes fills the slot through the same guarded write. Swaps, availability and a draft rota helper work the same way.
-- **Live Sunday mode.** A coordinator calls the service item by item from the order of worship, and the booth follows along on their phones, with pre-flight checks and an "I have a problem" button.
-- **An academy, not a manual.** Learning paths per job, courses with server-marked checks and exams, a wiki with a formatted editor that saves Markdown byte for byte, and hands-on trainers for the sound desk (with a 3D view), slides and the stream.
-- **Content editable in the hub.** Public pages are built from typed blocks with an editor, preview, history and scheduled publishing. Words, links, checklists and photos all live in the database with code defaults behind them.
-- **Search that respects privacy.** One FTS5 index with a visibility check on every read, golden-query ranking tests and privacy tests for each kind of result.
-- **Installable, phone first.** A PWA with offline checklists, a calendar feed, opt-in push with quiet hours, light and dark themes and a Large text mode.
-- **Built for a young team.** Accessible to WCAG 2.2 AA, a broadcast-console look of station lamps and readouts, and a game layer of XP and badges where people only ever see their own numbers.
-- **Careful with people.** Roles map to one capability table checked on every load and action. Contact details, away dates and anything about under-18s stay with the coordinators who need them.
+- **One capability table.** Roles map to capabilities in a single file, checked on every load, action and endpoint. Contact details, away dates and anything about under-18s stay with the coordinators who need them.
+- **Content as data.** Public pages are typed blocks, and words, links and checklists are documents in the database with code defaults behind them. The wiki editor formats as you type and still saves untouched Markdown byte for byte.
+- **Search that respects privacy.** One FTS5 index with a visibility check on every read, golden-query ranking tests and a privacy test for each kind of result ([docs/SEARCH.md](docs/SEARCH.md)).
+- **Installable, phone first.** A PWA with offline checklists, opt-in push with quiet hours, light and dark themes and a Large text mode.
+- **Accessible and checked.** Built to WCAG 2.2 AA. CI walks every page at seven widths and runs an axe scan in five views, as two signed-in placeholder people.
+- **A design system of its own.** A broadcast-console look of station lamps and readouts for the team, and a quieter landing page for the public ([docs/DESIGN.md](docs/DESIGN.md)).
+- **Nothing is deleted.** Records are archived, changes are audited, and backups and restore are written down ([docs/BACKUPS.md](docs/BACKUPS.md)).
+
+As of December 2026 that is about 200 screens, 110 database migrations and 440 test files.
 
 ## Stack
 
-SvelteKit and Svelte 5, TypeScript, Cloudflare Workers, D1, R2 and Durable Objects, Better Auth (email link, code and passkeys), ProseMirror, GSAP on the public pages only, three.js loaded on demand, Vitest, and Google Apps Script on the Sheet side.
+SvelteKit and Svelte 5, TypeScript, Cloudflare Workers, D1, R2 and Durable Objects, Better Auth (email link, code and passkeys), ProseMirror, GSAP on the public pages only, three.js loaded on demand, Vitest, Playwright and axe-core in CI, and Google Apps Script on the Sheet side.
+
+## Reading the code
+
+- **It runs without the church's data.** With no Sheet configured the app uses `fixtures/snapshot.json`, where every person is a placeholder (Sam, Pat, Jordan). The repo and its tests hold no volunteer's name, contact details, photos or documents.
+- **Where to look.** `src/routes` has the public pages, the team area (`/my`) and the coordinator area (`/admin`). `src/lib/capabilities.ts` is who may do what, `src/lib/server` is the data layer, `migrations` is the schema, and `workers/realtime` is the sidecar.
+- **The rest of this file is the working reference**, one section per feature, written for the people (and the AI sessions) who build the hub. It is long and detailed on purpose.
+- **Licence.** The code is public to read and learn from under the [PolyForm Strict licence](LICENSE), which allows noncommercial use but not changes or redistribution.
+- **Security.** Please report a problem privately: [SECURITY.md](SECURITY.md).
 
 Built by [Nixon Creative Studio](https://nixoncreativestudio.com) as a volunteer project.
 
@@ -1652,6 +1707,7 @@ Plan: `docs/CHAT-PLAN.md`. Step 1 is the foundation plus "Talk about this" threa
 - **Tables** (migration 0144, app-owned, so backups pick them up): `chat_rooms`, `chat_messages`, `chat_reactions`, `chat_reads`, `chat_reports`, `chat_emoji`, `chat_gifs`. Step 1 uses rooms (kind `thread`, id `thread:<shoot|event>:<id>`, made by the first post), messages and reads. The rest wait for later steps.
 - **Code:** `src/lib/chat.ts` (pure: limits, `cleanBody`, `segments`, `viewMessage`, who may read a thread) and `src/lib/server/chat.ts` (the only module that touches the chat tables; a spec checks). The JSON door is `/my/chat/<kind>/<id>` (GET messages and a socket ticket, POST `post`, `takedown`, `hide`, `unhide`, `read`). The component is `src/lib/components/chat/ChatThread.svelte`, opened from "Talk about this" on `/my/shoots` and `/my/events`.
 - **Who can open a thread:** the thing's own check, never a second list. A shoot: `shoots.read`. An event: `mayReadEventThread` (a manager of its team, else a reader of that team's events once it is not a draft). Plus `chat.read`. An archived shoot or event is read only.
+- **Worship leads are chat leaders** (2026-12-05): the Worship leader (`worship:lead`, old grant `worshipLead`) has `chat.read`, `post`, `react`, `voice`, `moderate` and `oversee`, the same as a Setup C10 coordinator, so they read and post in chat and the Leaders room, answer "Ask the leaders", hide messages, settle reports and use `/admin/chat`. A worship member (not lead) has no chat. In chat "leader" is a coordinator OR anyone whose roles give `chat.oversee` (`isLeader` in `chat-people.ts`, asked of `can`, never a role name): the Leader chip and the Leaders group follow it. A Worship leader off the Roster is base `guest`, keyed `guest:<sign-in id>`, with no directory entry, so `src/lib/server/chat-leaders.ts` finds them from live team rows and email grants and gives them a chat person only (first name and last initial, no face, card or contact; never on `/my/team`). They must sign in once before they exist in chat. The team layout opens `/my/chat` to a guest with `chat.read`, and the Worship frame draws a Chat item only with `chat.read` and chat on (`worshipItemsFor`). They have no direct messages, and no leader reads one. Under-18 rules are unchanged. Tests: `src/lib/server/chat-worship-lead.spec.ts`.
 - **Posting:** plain text, 1000 characters, at most 8 messages a minute per person across all rooms (one guarded insert), links only `http(s)` and only through `safeHref`. Names shown are first names; the author key never leaves the server.
 - **Nothing is deleted:** the writer's "Take down" (gone for the team, kept for leaders with "Taken down by the writer") and a leader's "Hide" (`chat.moderate`); leaders (`chat.oversee`) keep the words, marked. Audit rows carry message and room ids only.
 - **Socket:** the sidecar's `GET /chat?ticket=` and `POST /chat` (Bearer `NOTIFY_SECRET`). The frame is `{type:'chat', room, rev}` and nothing else. The ticket is the hub's short signed pass (`workers/realtime/src/chat.ts`, HMAC with `NOTIFY_SECRET` under the domain `chat1.`, names a room and a 2 minute expiry, no person). A screen that hears the counter asks the hub again; it also polls every 20 seconds while open.
