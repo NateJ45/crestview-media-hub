@@ -11,18 +11,16 @@
 </script>
 
 <script lang="ts">
-	// "This phone" in Settings: the home screen, and notifications for this one device. The
-	// browser is asked for permission only after the person taps a button that says what they
-	// will get. Everything says its state in words beside a mark, never colour alone.
+	// Phone alerts in Settings, as rows of the Notifications group (DESIGN.md "Personal
+	// settings"): this device first, then any other device of theirs with alerts on. The browser
+	// is asked for permission only after the person presses a button that says what they will
+	// get. Each row says its state in words beside a mark, never colour alone.
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
-	import Icon from '../Icon.svelte';
-	import Badge from '../ui/Badge.svelte';
 	import Button from '../ui/Button.svelte';
-	import InstallSteps from './InstallSteps.svelte';
+	import SettingRow from '../ui/SettingRow.svelte';
 	import { device, thisDeviceId, turnPushOff, turnPushOn } from '#lib/install.svelte.js';
 	import { NOT_ON_WORDS } from '#lib/push-rules.js';
-	import { rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import type { PushStatus, Device } from '#lib/server/push.js';
 
@@ -69,7 +67,7 @@
 		run(async () => {
 			mine = await turnPushOn(push.publicKey!);
 			toast.show({
-				message: 'This phone: notifications on.',
+				message: 'Alerts are on for this device.',
 				tone: 'ok',
 				link: { label: 'Choose which', onclick: () => goTo('notifications') }
 			});
@@ -78,154 +76,62 @@
 		run(async () => {
 			await turnPushOff(id);
 			mine = '';
-			toast.show({ message: 'Notifications are off on this phone.', tone: 'ok' });
+			toast.show({ message: 'Alerts are off on this device.', tone: 'ok' });
 		});
+	const view = $derived.by(() => {
+		if (!push.on) return { state: 'Not switched on', hint: NOT_ON_WORDS };
+		if (shared)
+			return { state: 'Off', hint: 'This is a shared computer, so alerts stay off here.' };
+		if (!device.ready || !looked) return { state: 'Checking', hint: 'Looking at this device.' };
+		if (on)
+			return {
+				state: 'On',
+				hint: 'Only things that need you. Quiet from 9pm to 8am, except Sunday morning.',
+				act: 'off' as const
+			};
+		if (device.support === 'needs-install')
+			return {
+				state: 'Off',
+				hint: 'Put the hub on your home screen first, then open it from the icon. iOS 16.4 or later.',
+				act: 'install' as const
+			};
+		if (device.support === 'unsupported')
+			return { state: 'Off', hint: 'This browser cannot receive alerts.' };
+		if (device.support === 'blocked')
+			return {
+				state: 'Blocked',
+				hint: "Alerts are blocked for the hub on this device. Allow them in the browser's settings, then come back."
+			};
+		return {
+			state: 'Off',
+			hint: 'A buzz only when something needs you: a cover ask, your Sunday changing, a meeting wanting an answer. Quiet from 9pm to 8am.',
+			act: 'on' as const
+		};
+	});
 </script>
 
-<div class="parts">
-	<section aria-labelledby="home-screen-h">
-		<h3 id="home-screen-h">Home screen</h3>
-		<InstallSteps />
-	</section>
-
-	<section aria-labelledby="push-h">
-		<div class="line">
-			<h3 id="push-h">Alerts on this phone</h3>
-			{#if push.on && looked}
-				<Badge tone={on ? 'ok' : 'neutral'}>
-					<Icon name={on ? 'check' : 'bell'} size={14} stroke={2.6} />
-					{on ? 'This phone: on' : 'This phone: off'}
-				</Badge>
-			{:else if !push.on}
-				<Badge><Icon name="info" size={14} stroke={2.6} /> Not switched on</Badge>
-			{/if}
-		</div>
-
-		{#if !push.on}
-			<p>{NOT_ON_WORDS}</p>
-		{:else if shared}
-			<p>This is a shared computer, so notifications stay off here.</p>
-		{:else if !device.ready || !looked}
-			<p class="quiet">Checking this device…</p>
-		{:else}
-			<div class="act" in:rise>
-				{#if on}
-					<p>Only things that need you, never between 9pm and 8am except Sunday morning.</p>
-					<Button variant="secondary" {busy} onclick={() => turnOff(mine)}>Turn off here</Button>
-				{:else if device.support === 'needs-install'}
-					<p>
-						<a
-							href="#home-screen-h"
-							onclick={(e) => {
-								e.preventDefault();
-								goTo('home-screen');
-							}}
-						>
-							Put it on your home screen
-						</a>
-						first, then open the hub from the icon. iOS 16.4 or later.
-					</p>
-				{:else if device.support === 'unsupported'}
-					<p>This browser cannot receive notifications.</p>
-				{:else if device.support === 'blocked'}
-					<p>
-						Notifications are blocked for the hub on this device. Allow them in the browser's
-						settings, then come back.
-					</p>
-				{:else}
-					<p>
-						You get a buzz only when something needs you: someone asks you to cover, your Sunday
-						changes, or a meeting wants an answer. Quiet from 9pm to 8am.
-					</p>
-					<Button icon="bell" {busy} onclick={turnOn}>Turn on notifications</Button>
-				{/if}
-			</div>
-		{/if}
-
-		{#if push.on && others.length}
-			<ul class="others" aria-label="Your other devices with notifications">
-				{#each others as d (d.id)}
-					<li>
-						<span><Icon name="smartphone" size={18} /> {d.label}</span>
-						<Button size="sm" variant="quiet" {busy} onclick={() => run(() => remove(d.id))}>
-							Turn off
-						</Button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
-</div>
-
-<style>
-	.parts {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-4);
-	}
-	section {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--s-3);
-		min-width: 0;
-	}
-	section + section {
-		border-top: 1px solid var(--ln);
-		padding-top: var(--s-4);
-	}
-	h3 {
-		margin: 0;
-		font-size: var(--t-base);
-		font-weight: var(--w-semi);
-	}
-	p {
-		margin: 0;
-	}
-	h3:focus {
-		outline: none;
-	}
-	p a {
-		color: var(--acc);
-		font-weight: var(--w-semi);
-		text-decoration: underline;
-	}
-	.line {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2);
-		width: 100%;
-	}
-	.act {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--s-3);
-	}
-	.quiet {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.others {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		width: 100%;
-	}
-	.others li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2);
-		min-height: var(--btn-h);
-		border-top: 1px solid var(--ln);
-	}
-	.others span {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-width: 0;
-	}
-</style>
+<SettingRow
+	label="Alerts on this device"
+	tag={push.on ? 'Sends to this device' : undefined}
+	reach
+	hint={view.hint}
+	state={view.state}
+	stateTone={view.state === 'On' ? 'on' : view.state === 'Blocked' ? 'wait' : 'off'}
+>
+	{#if view.act === 'off'}
+		<Button size="sm" variant="secondary" {busy} onclick={() => turnOff(mine)}>Turn off</Button>
+	{:else if view.act === 'on'}
+		<Button size="sm" icon="bell" {busy} onclick={turnOn}>Turn on</Button>
+	{:else if view.act === 'install'}
+		<Button size="sm" variant="secondary" onclick={() => goTo('phone')}>Show me how</Button>
+	{/if}
+</SettingRow>
+{#if push.on}
+	{#each others as d (d.id)}
+		<SettingRow label={d.label} hint="Another of your devices." state="On" stateTone="on">
+			<Button size="sm" variant="secondary" {busy} onclick={() => run(() => remove(d.id))}>
+				Turn off
+			</Button>
+		</SettingRow>
+	{/each}
+{/if}

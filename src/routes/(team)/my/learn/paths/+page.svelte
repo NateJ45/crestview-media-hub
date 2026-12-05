@@ -129,7 +129,7 @@
 <div class="page-wrap page-col">
 	<AcademyHeader
 		current="/my/learn/paths"
-		lede="Each job's path, practice, guides and what to do when something goes wrong. Tick the guides and videos as you go; a leader signs off the Sundays."
+		lede="One job at a time: its path, practice, guides and what to do when something goes wrong."
 	>
 		{#snippet actions()}
 			{#if data.tell}
@@ -266,7 +266,7 @@
 			{/if}
 			{#if drills.length || needs.courses.length}
 				<Card pad="flush" label="Drills and courses for {path.label}">
-					<ul class="ui-list" data-vt-cards>
+					<ul class="ui-list two-up" data-vt-cards>
 						{#each needs.courses as c (c)}
 							<ListRow
 								title={data.courses.find((x) => x.slug === c)?.title ?? 'The course'}
@@ -292,45 +292,50 @@
 			{/if}
 		</section>
 
-		<section class="job-sec stack" class:on={view === 'guides'} aria-labelledby="sec-guides">
-			<h2 id="sec-guides" class="band">Guides</h2>
-			{#if jobGuides.length}
-				<Card
-					pad="flush"
-					label="{path.label} guides"
-					link={{ href: `/my/learn/library?kind=guide&job=${path.job}`, label: 'All of them' }}
-				>
-					<ul class="ui-list" data-vt-cards>
-						{#each jobGuides as g (g.slug)}
-							<ListRow title={g.title} href="/wiki/{g.slug}" sem="guides" />
-						{/each}
-					</ul>
-				</Card>
-			{:else}
-				<p class="more-link">No guides for this job yet. <a href="/wiki">Browse every guide</a>.</p>
-			{/if}
-		</section>
+		<!-- From 1280px the two short lists sit side by side; on a phone each is its own view. -->
+		<div class="dash">
+			<section class="job-sec stack s-6" class:on={view === 'guides'} aria-labelledby="sec-guides">
+				<h2 id="sec-guides" class="band">Guides</h2>
+				{#if jobGuides.length}
+					<Card
+						pad="flush"
+						label="{path.label} guides"
+						link={{ href: `/my/learn/library?kind=guide&job=${path.job}`, label: 'All of them' }}
+					>
+						<ul class="ui-list" data-vt-cards>
+							{#each jobGuides as g (g.slug)}
+								<ListRow title={g.title} href="/wiki/{g.slug}" sem="guides" />
+							{/each}
+						</ul>
+					</Card>
+				{:else}
+					<p class="more-link">
+						No guides for this job yet. <a href="/wiki">Browse every guide</a>.
+					</p>
+				{/if}
+			</section>
 
-		<section class="job-sec stack" class:on={view === 'wrong'} aria-labelledby="sec-wrong">
-			<h2 id="sec-wrong" class="band">If something goes wrong</h2>
-			<Card pad="flush" label="{path.label}: if something goes wrong">
-				<ul class="ui-list" data-vt-cards>
-					{#each cards as c (c.slug)}
+			<section class="job-sec stack s-6" class:on={view === 'wrong'} aria-labelledby="sec-wrong">
+				<h2 id="sec-wrong" class="band">If something goes wrong</h2>
+				<Card pad="flush" label="{path.label}: if something goes wrong">
+					<ul class="ui-list" data-vt-cards>
+						{#each cards as c (c.slug)}
+							<ListRow
+								title={c.title}
+								href="/my/help?card={encodeURIComponent(c.slug)}"
+								sem="act-report"
+							/>
+						{/each}
 						<ListRow
-							title={c.title}
-							href="/my/help?card={encodeURIComponent(c.slug)}"
+							title="Get help now"
+							meta="Every quick card, the guides and the problem form"
+							href="/my/help"
 							sem="act-report"
 						/>
-					{/each}
-					<ListRow
-						title="Get help now"
-						meta="Every quick card, the guides and the problem form"
-						href="/my/help"
-						sem="act-report"
-					/>
-				</ul>
-			</Card>
-		</section>
+					</ul>
+				</Card>
+			</section>
+		</div>
 
 		{#snippet aside()}
 			<Card title={path.title} job={path.tone as Tone}>

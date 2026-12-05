@@ -1,6 +1,6 @@
 // Settings (/my/settings): appearance and text size (the shared ThemeChoice and TextSizeChoice),
 // the calendar feed, the devices this person is signed in on with "Sign out other devices", and
-// "Show Get set up again". Gated like the team area (team.enter); the person is always
+// "Show Get set up again", the passkey row. Gated like the team area (team.enter); the person is always
 // locals.rota and locals.user, never a form field.
 import { error, fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
@@ -38,7 +38,17 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 	]);
 	const devices = userId ? await listDevices(env.DB, userId, current).catch(() => []) : [];
 	const person = personKey(locals);
+	// Ids only: the row says how many there are and can remove them. None on a shared computer.
+	const passkeys =
+		userId && !locals.shared
+			? await env.DB.prepare(`SELECT id FROM passkey WHERE userId = ?`)
+					.bind(userId)
+					.all<{ id: string }>()
+					.then((r) => r.results.map((x) => x.id))
+					.catch(() => [])
+			: [];
 	return {
+		passkeys,
 		links,
 		devices,
 		notices: await noticePrefs(env.DB, person),

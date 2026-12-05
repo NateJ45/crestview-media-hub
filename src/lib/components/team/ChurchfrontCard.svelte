@@ -7,7 +7,7 @@
 	let busy = $state(false);
 </script>
 
-<Card tone="sky" title="Join Churchfront, our video training library" level={2}>
+<Card sem="find-video" title="Join Churchfront, our video training library" level={2}>
 	<div class="cf">
 		<p>
 			Crestview has a Churchfront account with dozens of short videos on sound, cameras and
@@ -15,7 +15,7 @@
 			here.
 		</p>
 		<div class="actions">
-			<Button href="/my/learn/library?kind=churchfront" iconEnd="arrow-right">
+			<Button href="/my/learn/library?kind=churchfront" variant="secondary" iconEnd="arrow-right">
 				How to join and use it
 			</Button>
 			<form
@@ -34,12 +34,16 @@
 <style>
 	.cf {
 		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3) var(--s-6);
 	}
 	.cf p {
 		margin: 0;
+		flex: 1 1 28rem;
 		max-width: 62ch;
+		color: var(--ink2);
 	}
 	.actions {
 		display: flex;
