@@ -1,8 +1,10 @@
 <script lang="ts">
-	// "Your month" / "Your year": your own served days as a few sentences and a row of figures
-	// (DESIGN.md "Your story"). Own numbers only, no ranking, no streak, nothing red, and an empty
-	// month is said kindly. The month and year are two views of one page (`ui/Tabs`).
-	import { Bento, BentoTile, Card, PageHeader, Tabs } from '#lib/components/ui/index.js';
+	// "Your month" / "Your year": your own served days as a few sentences beside the figures they
+	// come from (DESIGN.md "Your story"). Own numbers only, no ranking, no streak, nothing red,
+	// and an empty month is said kindly. The first sentence is the lead; the figures are rows (a
+	// word, a number), one a job served, and a row with nothing to count is left out. The month
+	// and year are two views of one page (`ui/Tabs`).
+	import { Card, FootLink, JobCell, PageHeader, Tabs } from '#lib/components/ui/index.js';
 	import { pluralWord } from '#lib/format.js';
 	import type { Story } from '#lib/story.js';
 
@@ -12,52 +14,76 @@
 		{ href: '/my/story?range=year', label: 'This year' }
 	];
 	const current = $derived(story.range === 'year' ? tabs[1].href : tabs[0].href);
+	const lead = $derived(story.lines[0]);
+	const rest = $derived(story.lines.slice(1));
+	const figures = $derived(
+		[
+			{ word: 'Served', n: story.served, unit: pluralWord(story.served, 'Sunday') },
+			{ word: 'Still ahead', n: story.ahead, unit: pluralWord(story.ahead, 'Sunday') }
+		].filter((f) => f.n > 0)
+	);
+	const numbers = $derived(figures.length > 0 || story.jobs.length > 0 || !!story.busiest);
 </script>
 
-<PageHeader title="Your {story.range}" lede="Only your own Sundays. Nobody else sees this." />
-<Tabs items={tabs} {current} label="Month or year" stay />
+<div class="page-wrap page-col">
+	<PageHeader
+		title="Your {story.range}"
+		lede="Only your own Sundays. Nobody else sees this."
+		back={{ href: '/my', label: 'My Sundays' }}
+	/>
+	<Tabs items={tabs} {current} label="Month or year" stay />
 
-<div class="story">
-	<Card sem="year" title={story.label}>
-		<ul class="lines">
-			{#each story.lines as l (l)}<li>{l}</li>{/each}
-		</ul>
-	</Card>
-	{#if story.served || story.ahead}
-		<Bento layout="year-3" label="Your {story.range} in numbers">
-			<BentoTile
-				area="a"
-				surface="inset"
-				label="Served"
-				value={story.served}
-				unit={pluralWord(story.served, 'Sunday')}
-			/>
-			<BentoTile
-				area="b"
-				surface="inset"
-				label="Still ahead"
-				value={story.ahead}
-				unit={pluralWord(story.ahead, 'Sunday')}
-			/>
-			<BentoTile
-				area="c"
-				surface="inset"
-				label="Jobs"
-				value={story.jobs.length}
-				unit={pluralWord(story.jobs.length, 'job')}
-				hint={story.jobs.map((j) => j.word).join(', ')}
-			/>
-		</Bento>
-	{/if}
-	<p class="back"><a href="/my/learn/progress">Your level and badges</a></p>
+	<div class="dash">
+		<Card class={numbers ? 's-7 m-12' : 's-12 m-12'} sem="year" title={story.label}>
+			<div class="words">
+				{#if lead}<p class="lead">{lead}</p>{/if}
+				{#if rest.length}
+					<ul class="lines">
+						{#each rest as l (l)}<li>{l}</li>{/each}
+					</ul>
+				{/if}
+			</div>
+			<FootLink href="/my/learn/progress" label="Your level and badges" />
+		</Card>
+		{#if numbers}
+			<Card class="s-5 m-12" sem="year" title="In numbers" pad="flush">
+				<dl class="figures">
+					{#each figures as f (f.word)}
+						<div class="row">
+							<dt>{f.word}</dt>
+							<dd><strong>{f.n}</strong> {f.unit}</dd>
+						</div>
+					{/each}
+					{#each story.jobs as j (j.job)}
+						<div class="row">
+							<dt><JobCell job={j.job} name={j.word} /></dt>
+							<dd><strong>{j.count}</strong> {pluralWord(j.count, 'Sunday')}</dd>
+						</div>
+					{/each}
+					{#if story.busiest}
+						<div class="row">
+							<dt>Fullest month</dt>
+							<dd><strong>{story.busiest.name}</strong> ({story.busiest.count})</dd>
+						</div>
+					{/if}
+				</dl>
+			</Card>
+		{/if}
+	</div>
 </div>
 
 <style>
-	.story {
+	.words {
 		display: grid;
-		gap: var(--s-4);
-		min-width: 0;
-		max-width: 48rem;
+		gap: var(--s-3);
+		max-width: 40rem;
+	}
+	.lead {
+		margin: 0;
+		font-size: var(--t-xl);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
+		text-wrap: balance;
 	}
 	.lines {
 		display: grid;
@@ -65,21 +91,37 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+		color: var(--ink2);
 		font-size: var(--t-read);
 		line-height: var(--lh-read);
 		text-wrap: pretty;
 	}
-	.back {
+	.figures {
+		display: grid;
 		margin: 0;
-		font-size: var(--t-sm);
 	}
-	.back a {
-		display: inline-flex;
+	.row {
+		display: flex;
 		align-items: center;
-		min-height: 40px;
-		color: var(--ink);
-		font-weight: var(--w-semi);
-		text-decoration: underline;
-		text-underline-offset: 3px;
+		justify-content: space-between;
+		gap: var(--s-4);
+		min-height: var(--row-table);
+		padding: var(--s-2) var(--card-pad);
+		border-bottom: 1px solid var(--ln);
+	}
+	.row:last-child {
+		border-bottom: 0;
+	}
+	dt {
+		color: var(--ink2);
+	}
+	dd {
+		margin: 0;
+		text-align: end;
+		font-variant-numeric: tabular-nums;
+	}
+	dd strong {
+		font-family: var(--font-num);
+		font-size: var(--t-md);
 	}
 </style>

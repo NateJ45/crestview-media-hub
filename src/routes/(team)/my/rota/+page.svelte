@@ -11,27 +11,20 @@
 	// on the server and switched by CSS, so nothing flashes.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { dayDate, shortDate } from '#lib/team.js';
+	import { shortDate } from '#lib/team.js';
 	import RotaDayList from '#lib/components/team/RotaDayList.svelte';
 	import RotaGrid from '#lib/components/team/RotaGrid.svelte';
 	import { plural } from '#lib/format.js';
+	import EndSquareGrid from '#lib/components/team/EndSquareGrid.svelte';
+	import RotaDayCard from '#lib/components/team/RotaDayCard.svelte';
 	import {
-		AutoGrid,
-		Badge,
-		Card,
 		Chip,
 		ChipRow,
 		EmptyState,
-		FootLink,
-		JobCell,
 		PageHeader,
-		PersonLink,
 		SectionHeader,
-		Segmented,
-		StatusChip,
-		StatusMark
+		Segmented
 	} from '#lib/components/ui/index.js';
-	import type { RotaDay } from '#lib/full-rota.js';
 	import type { PageProps } from './$types';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
@@ -91,28 +84,9 @@
 		return `You're next on ${mine.map(one).join(' and ')}.`;
 	});
 	const services = $derived(data.months.reduce((n, m) => n + m.days.length, 0));
-
-	// The jobs of one service day, grouped Traditional, Contemporary, then both services.
-	const groups = (d: RotaDay) =>
-		['Traditional', 'Contemporary', 'Both services']
-			.map((service) => ({ service, jobs: d.jobs.filter((j) => j.service === service) }))
-			.filter(
-				(g) =>
-					g.jobs.length &&
-					!g.jobs.every((j) => j.name === '—' || (g.service === 'Both services' && !j.name))
-			);
 </script>
 
 <svelte:head><title>Full rota · Crestview Media Team</title></svelte:head>
-
-{#snippet who(name: string, mine: boolean, small = false)}
-	<PersonLink
-		{name}
-		you={mine}
-		size={small ? 24 : 32}
-		href={data.links.profiles ? profileHref(name, mine) : undefined}
-	/>
-{/snippet}
 
 <div class="page-wrap">
 	<PageHeader
@@ -199,64 +173,18 @@
 		<div class="from-wide as-contents">
 			{#each data.months as m (m.key)}
 				<SectionHeader title={month(m.key)} />
-				<AutoGrid min="19.5rem" label={month(m.key)}>
+				<EndSquareGrid label={month(m.key)}>
 					{#each m.days as d (d.id)}
-						<Card title={dayDate(d.date)} level={3}>
-							{#snippet action()}
-								<span class="cluster">
-									{#if d.mine}<StatusMark tone="neutral">
-											{past ? 'You were on' : "You're on"}
-										</StatusMark>{/if}
-									{#if d.special}<Badge tone="info">Special</Badge>{/if}
-									{#if d.open && !past}
-										<StatusChip state="state-needed" variant="dashed" label="{d.open} needed" />
-									{/if}
-								</span>
-							{/snippet}
-							{#if d.note}<p class="fine">{d.note}</p>{/if}
-							{#each groups(d) as g (g.service)}
-								<h4 class="fine">{g.service}</h4>
-								<ul class="pa-list rows">
-									{#each g.jobs as j (j.key)}
-										{#if j.name !== '—' && !(g.service === 'Both services' && !j.name)}
-											<li>
-												<JobCell
-													job={j.tone as Job}
-													name={j.job}
-													href={data.links.jobs ? jobHref(j.tone) : undefined}
-												/>
-												{#if j.name}
-													{@render who(j.name, j.mine)}
-												{:else}
-													<span>
-														{#if past}
-															<StatusChip label="Nobody" variant="dashed" />
-														{:else}
-															<StatusChip state="state-needed" variant="dashed" />
-														{/if}
-													</span>
-												{/if}
-											</li>
-										{/if}
-									{/each}
-								</ul>
-							{/each}
-							{#if d.standby || d.learning}
-								<p class="cluster fine">
-									{#if d.standby}<span class="cluster">
-											Standby: {@render who(d.standby, d.standby === data.me, true)}
-										</span>{/if}
-									{#if d.learning}<span class="cluster">
-											Learning: {@render who(d.learning, d.learning === data.me, true)}
-										</span>{/if}
-								</p>
-							{/if}
-							{#if data.links.order}
-								<FootLink href={orderHref(d.date)} label="Order of service" />
-							{/if}
-						</Card>
+						<RotaDayCard
+							day={d}
+							me={data.me}
+							{past}
+							profileHref={data.links.profiles ? profileHref : undefined}
+							jobHref={data.links.jobs ? jobHref : undefined}
+							orderHref={data.links.order ? orderHref(d.date) : undefined}
+						/>
 					{/each}
-				</AutoGrid>
+				</EndSquareGrid>
 			{/each}
 		</div>
 	{/if}
