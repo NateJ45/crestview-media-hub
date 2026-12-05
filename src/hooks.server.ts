@@ -19,7 +19,7 @@ import { isPreviewWrite, previewBack } from '#lib/home/preview.js';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { ownerMark } from '#lib/server/owner-mark.js';
-import { OWNER_HEADER } from '#lib/sw/cache.js';
+import { viewerHeaders } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
 import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
 import { clearShortCache } from '#lib/server/short-cache.js';
@@ -177,7 +177,10 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	if (writes) clearShortCache();
 	if (isGo) goHeaders(res.headers);
 	// Whose page this is, for the service worker: it never shows one person's saved pages to
-	// another (src/lib/sw/cache.ts). An opaque mark, not an id, name or email.
-	if (viewer) res.headers.set(OWNER_HEADER, await ownerMark(viewer.user.id));
+	// another (src/lib/sw/cache.ts). An opaque mark, not an id, name or email. On a shared
+	// computer it also says so, and the worker then keeps nothing.
+	if (viewer)
+		for (const [k, v] of viewerHeaders(await ownerMark(viewer.user.id), viewer.shared))
+			res.headers.set(k, v);
 	return res;
 }

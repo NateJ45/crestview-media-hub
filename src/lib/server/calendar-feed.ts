@@ -21,6 +21,7 @@ import { planEvents } from './newcomer.js';
 import { myUpcomingEvents, type MyEvent } from './events.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
 import { toCard } from './team-sundays.js';
+import { icsText } from '#lib/ics.js';
 
 export interface FeedEnv extends OriginEnv {
 	LINK_SECRET?: string;
@@ -222,15 +223,14 @@ export function shootEvent(s: Shoot, rota: string, stamp: string): string | null
 		const total = Math.min(h * 60 + m + add, 23 * 60 + 59);
 		return `${ymd}T${String(Math.floor(total / 60)).padStart(2, '0')}${String(total % 60).padStart(2, '0')}00`;
 	};
-	const esc = (v: string) => v.replace(/([,;\\])/g, '\\$1');
 	return [
 		'BEGIN:VEVENT',
 		`UID:shoot-${s.id}-${mine.job}@crestview-media-hub`,
 		`DTSTAMP:${stamp}`,
 		`DTSTART;TZID=America/New_York:${hm(s.start)}`,
 		`DTEND;TZID=America/New_York:${s.endTime ? hm(s.endTime) : hm(s.start, 120)}`,
-		`SUMMARY:${esc(`Crestview Media: Shoot (${mine.job}), ${s.title}`)}`,
-		...(s.place ? [`LOCATION:${esc(s.place)}`] : []),
+		`SUMMARY:${icsText(`Crestview Media: Shoot (${mine.job}), ${s.title}`)}`,
+		...(s.place ? [`LOCATION:${icsText(s.place)}`] : []),
 		'END:VEVENT'
 	].join('\r\n');
 }
@@ -248,7 +248,6 @@ export function myEventEvent(m: MyEvent, stamp: string): string {
 		const total = Math.min(h * 60 + min + add, 23 * 60 + 59);
 		return `${ymd}T${String(Math.floor(total / 60)).padStart(2, '0')}${String(total % 60).padStart(2, '0')}00`;
 	};
-	const esc = (v: string) => v.replace(/([,;\\])/g, '\\$1');
 	const roles = m.roles.length ? ` (${m.roles.join(', ')})` : '';
 	return [
 		'BEGIN:VEVENT',
@@ -256,8 +255,8 @@ export function myEventEvent(m: MyEvent, stamp: string): string {
 		`DTSTAMP:${stamp}`,
 		`DTSTART;TZID=America/New_York:${hm(e.start)}`,
 		`DTEND;TZID=America/New_York:${e.endTime ? hm(e.endTime) : hm(e.start, 120)}`,
-		`SUMMARY:${esc(`Crestview Media: ${e.title}${roles}`)}`,
-		...(e.place ? [`LOCATION:${esc(e.place)}`] : []),
+		`SUMMARY:${icsText(`Crestview Media: ${e.title}${roles}`)}`,
+		...(e.place ? [`LOCATION:${icsText(e.place)}`] : []),
 		'END:VEVENT'
 	].join('\r\n');
 }
@@ -265,7 +264,6 @@ export function myEventEvent(m: MyEvent, stamp: string): string {
 /** One VEVENT for a team meeting or rehearsal: its title, times, place and note. */
 export function meetingEvent(m: Meeting, stamp: string): string {
 	const at = (t: string) => `${m.date.replaceAll('-', '')}T${t.replace(':', '')}00`;
-	const esc = (v: string) => v.replace(/([,;\\])/g, '\\$1');
 	const note = plainNote(m.note);
 	return [
 		'BEGIN:VEVENT',
@@ -273,9 +271,9 @@ export function meetingEvent(m: Meeting, stamp: string): string {
 		`DTSTAMP:${stamp}`,
 		`DTSTART;TZID=America/New_York:${at(m.start)}`,
 		`DTEND;TZID=America/New_York:${at(m.end)}`,
-		`SUMMARY:${esc(`Crestview Media: ${m.title}`)}`,
-		...(m.place ? [`LOCATION:${esc(m.place)}`] : []),
-		...(note ? [`DESCRIPTION:${esc(note)}`] : []),
+		`SUMMARY:${icsText(`Crestview Media: ${m.title}`)}`,
+		...(m.place ? [`LOCATION:${icsText(m.place)}`] : []),
+		...(note ? [`DESCRIPTION:${icsText(note)}`] : []),
 		'END:VEVENT'
 	].join('\r\n');
 }
