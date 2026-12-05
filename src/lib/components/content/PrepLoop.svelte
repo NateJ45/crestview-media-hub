@@ -3,7 +3,8 @@
 	// whether it is on the loop today. Moving a slide is a pair of buttons (no drag). A slide past
 	// its end date drops off the player by itself and waits under "Ended". Nothing is deleted.
 	import { enhance } from '$app/forms';
-	import { Button, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
+	import { Button, Card, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import MediaChoiceSheet from '#lib/components/content/MediaChoiceSheet.svelte';
@@ -93,7 +94,16 @@
 	}
 	const picked = $derived(data.choices.find((c) => c.ref === `media:${media}`));
 	const canMove = $derived(view === 'live');
+	// The player has no frame, so it opens beside the hub (Button passes these to its link).
+	const newTab = { target: '_blank', rel: 'noopener' };
 </script>
+
+{#snippet tools()}
+	<Button href="/loop" {...newTab} variant="secondary" size="sm" icon="play">
+		Open the player
+	</Button>
+	<Button href="/admin/prep/loop/zip" download variant="quiet" size="sm">Download as a ZIP</Button>
+{/snippet}
 
 <ContentList
 	{status}
@@ -116,11 +126,44 @@
 		<Button type="button" icon="plus" onclick={openNew}>Add a slide</Button>
 	{/snippet}
 	{#snippet before()}
-		<p class="links">
-			<a href="/loop" target="_blank" rel="noopener">Open the loop player</a>
-			<a href="/admin/prep/loop/zip" download>Download as a ZIP in order</a>
-			<a href="/admin/prep">Back to Sunday prep</a>
-		</p>
+		<!-- The loop as the booth sees it: today's slides in order as a filmstrip, then the table
+		     to change them. A slide's picture shows only to people who may open the library. -->
+		<Card title="On the loop today" figure={groups.live.length || undefined} pad="md">
+			{#snippet action()}
+				<span class="tools head">{@render tools()}</span>
+			{/snippet}
+			{#if groups.live.length}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex (a scroll box must be keyboard reachable) -->
+				<ol class="strip" aria-label="Slides on the loop today, in order" tabindex="0">
+					{#each groups.live as sl, i (sl.id)}
+						{@const pic = data.choices.find((c) => c.ref === `media:${sl.media}`)?.src}
+						<li class="frame">
+							<span class="pic">
+								{#if pic}
+									<img src={pic} alt="" loading="lazy" />
+								{:else}
+									<Icon name={sl.kind === 'slide' ? 'image' : 'video'} size={24} />
+								{/if}
+								<span class="n">{i + 1}</span>
+								<span class="secs">{sl.seconds}s</span>
+							</span>
+							<span class="ft">{sl.title}</span>
+							<span class="fm">
+								{SLIDE_KINDS.find((k) => k.key === sl.kind)?.label ?? ''}{sl.endsOn
+									? ` · to ${dayWords(sl.endsOn)}`
+									: ''}
+							</span>
+						</li>
+					{/each}
+				</ol>
+			{:else}
+				<EmptyState
+					variant="line"
+					title="Nothing is on the loop today. Add a slide that starts today."
+				/>
+			{/if}
+			<p class="tools foot">{@render tools()}</p>
+		</Card>
 		{#if form?.message && !open}<Notice bad>{form.message}</Notice>{/if}
 	{/snippet}
 	{#snippet actions(s: Slide)}
@@ -247,12 +290,95 @@
 />
 
 <style>
-	.links {
-		display: flex;
+	/* The two links ride in the card header from 640px and under the strip on a phone, where
+	   the header keeps its title and count on one line. */
+	.tools.foot {
+		display: none;
+		justify-content: flex-start;
+		margin: var(--s-3) 0 0;
+	}
+	@media (max-width: 639.98px) {
+		.tools.head {
+			display: none;
+		}
+		.tools.foot {
+			display: flex;
+		}
+	}
+	.tools {
+		display: inline-flex;
 		flex-wrap: wrap;
-		gap: var(--s-2) var(--s-4);
-		margin-block: 0 var(--s-3);
+		justify-content: flex-end;
+		gap: var(--s-2);
+	}
+	/* The filmstrip: 16:9 frames in loop order, scrolling sideways inside the card. */
+	.strip {
+		display: flex;
+		gap: var(--s-3);
+		margin: 0;
+		padding: var(--s-1);
+		list-style: none;
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+	}
+	.strip:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+		border-radius: var(--r-sm);
+	}
+	.frame {
+		flex: 0 0 clamp(9rem, 22%, 14rem);
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
+		scroll-snap-align: start;
+	}
+	.pic {
+		position: relative;
+		display: grid;
+		place-items: center;
+		aspect-ratio: 16 / 9;
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		box-shadow: var(--ring);
+		color: var(--ink3);
+		overflow: hidden;
+	}
+	.pic img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.n,
+	.secs {
+		position: absolute;
+		top: var(--s-1);
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		color: var(--ink);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		font-variant-numeric: tabular-nums;
+	}
+	.n {
+		inset-inline-start: var(--s-1);
+	}
+	.secs {
+		inset-inline-end: var(--s-1);
+		font-weight: var(--w-semi);
+	}
+	.ft {
 		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.fm {
+		color: var(--ink2);
+		font-size: var(--t-xs);
 	}
 	.art {
 		display: flex;

@@ -276,7 +276,14 @@ export interface PrepChoice {
 export interface PrepNeedsData {
 	today: string;
 	now: string;
-	sundays: { date: string; series: string; services: string[]; needs: Need[] }[];
+	sundays: {
+		date: string;
+		series: string;
+		/** Who preaches that series, first names only; '' when no series is set. */
+		preaching?: string;
+		services: string[];
+		needs: Need[];
+	}[];
 }
 
 export interface PrepSeriesData {

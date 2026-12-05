@@ -29,6 +29,7 @@
 		answer: string;
 		files: { id: string; name: string }[];
 		createdAt: string;
+		asked: string;
 		event: string;
 		due: string;
 		canWithdraw: boolean;
@@ -68,44 +69,62 @@
 {#if !showList}
 	<!-- the board page lists the requests -->
 {:else if mine.length}
-	<ul class="list" aria-label="Your requests">
-		{#each mine as r (r.id)}
-			<li>
-				<Card as="div" pad="md">
-					<div class="head">
+	<Card as="div" pad="flush">
+		<ul class="list" aria-label="Your requests">
+			{#each mine as r (r.id)}
+				<li class="row">
+					<div class="main">
 						<h3>{r.title}</h3>
-						<StatusChip label={STAGE_WORDS[r.stage]} tone={tone(r.stage)} />
-					</div>
-					<p class="meta">
-						{KIND_WORDS[r.kind]}{r.event ? `. Event: ${r.event}` : ''}{r.due ? `. ${r.due}` : ''}
-					</p>
-					<p class="stage">{STAGE_REQUESTER_WORDS[r.stage]}</p>
-					{#if r.answer}<p class="answer">{r.answer}</p>{/if}
-					{#if r.details}<p class="details">{r.details}</p>{/if}
-					{#if r.files.length}
-						<p class="files">
-							{#each r.files as f (f.id)}
-								<a href="/requests-file/{f.id}" target="_blank" rel="noopener">{f.name}</a>
-							{/each}
+						<p class="meta">
+							{[KIND_WORDS[r.kind], r.event ? `Event: ${r.event}` : '', r.due, `Asked ${r.asked}`]
+								.filter(Boolean)
+								.join(' · ')}
 						</p>
-					{/if}
-					{#if r.canWithdraw}
-						<form method="POST" action="?/withdraw" use:enhance>
-							<input type="hidden" name="id" value={r.id} />
-							<Button type="submit" variant="quiet" size="sm" aria-label="Take back {r.title}">
-								Take it back
-							</Button>
-						</form>
-					{/if}
-				</Card>
-			</li>
-		{/each}
-	</ul>
+						<p class="stage">{STAGE_REQUESTER_WORDS[r.stage]}</p>
+						{#if r.answer}
+							<p class="answer"><span class="lbl">From a leader</span>{r.answer}</p>
+						{/if}
+						{#if r.details}<p class="details">{r.details}</p>{/if}
+						{#if r.files.length}
+							<p class="files">
+								{#each r.files as f (f.id)}
+									<a href="/requests-file/{f.id}" target="_blank" rel="noopener">{f.name}</a>
+								{/each}
+							</p>
+						{/if}
+					</div>
+					<div class="side">
+						<StatusChip label={STAGE_WORDS[r.stage]} tone={tone(r.stage)} />
+						{#if r.canWithdraw}
+							<form method="POST" action="?/withdraw" use:enhance>
+								<input type="hidden" name="id" value={r.id} />
+								<Button
+									type="submit"
+									variant="quiet"
+									size="sm"
+									aria-label="Take it back: {r.title}"
+								>
+									Take it back
+								</Button>
+							</form>
+						{/if}
+					</div>
+				</li>
+			{/each}
+		</ul>
+	</Card>
 {:else}
-	<EmptyState title="No requests yet" icon="mail">
-		Ask the Media Team for a graphic, a slide, a video, photos or AV for an event. You will see each
-		request's stage here.
-	</EmptyState>
+	<div class="empty">
+		<EmptyState title="No requests yet" icon="mail">
+			Ask the Media Team for a graphic, a slide, a video, photos or AV for an event. You will see
+			each request's stage here.
+			{#snippet action()}
+				<Button icon="plus" variant="secondary" onclick={() => (open = true)}>
+					Ask for something
+				</Button>
+			{/snippet}
+		</EmptyState>
+	</div>
 {/if}
 
 <Sheet bind:open title="Ask the Media Team">
@@ -225,19 +244,37 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
-		gap: var(--s-5);
 	}
-	.head {
+	/* One row a request: the words on the left at a reading measure, the stage and the one
+	   action on the right. Under 640px the stage sits above the words. */
+	.row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--s-2) var(--s-5);
+		align-items: start;
+		padding: var(--s-4) var(--card-pad);
+		border-top: 1px solid var(--ln);
+	}
+	.row:first-child {
+		border-top: 0;
+	}
+	.main {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
+		max-width: 72ch;
+	}
+	.side {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-4);
+		flex-direction: column;
+		align-items: flex-end;
+		gap: var(--s-2);
 	}
 	h3 {
 		margin: 0;
-		font-size: var(--t-lg);
+		font-size: var(--t-base);
 		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 	}
 	.next {
 		margin: 0;
@@ -249,22 +286,54 @@
 	.details,
 	.answer,
 	.files {
-		margin: var(--s-3) 0 0;
+		margin: 0;
 	}
-	.meta {
+	.meta,
+	.details {
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
 	.answer {
-		padding-inline-start: var(--s-4);
-		border-inline-start: var(--s-2) solid var(--ok);
+		margin-top: var(--s-1);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+	}
+	.lbl {
+		display: block;
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
 	}
 	.details {
 		white-space: pre-line;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 	}
 	.files {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-4);
+		font-size: var(--t-sm);
+	}
+	/* The empty state takes the panel, not a strip at its top (DESIGN.md "Short pages"). */
+	.empty {
+		display: grid;
+		place-items: center;
+		min-height: 50dvh;
+	}
+	@media (max-width: 639.98px) {
+		.row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.side {
+			order: -1;
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+		}
 	}
 </style>

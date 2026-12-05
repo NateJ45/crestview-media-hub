@@ -43,8 +43,14 @@
 		nothingYet,
 		filter,
 		onshown,
-		tour
+		tour,
+		fit = false
 	}: {
+		/** A board that is the whole page (media requests): from 1024px the columns share the
+		 *  width, never scrolling sideways while they fit, and a folded stage is a slim rail;
+		 *  below 1024px one stage shows at a time (a tablet in portrait gets the phone's strip,
+		 *  not half a board). */
+		fit?: boolean;
 		/** A `data-tour` key (#lib/tours). */
 		tour?: string;
 		stages: Stage[];
@@ -93,7 +99,7 @@
 	let narrow = $state(false);
 
 	onMount(() => {
-		const mq = window.matchMedia('(max-width: 719.98px)');
+		const mq = window.matchMedia(fit ? '(max-width: 1023.98px)' : '(max-width: 719.98px)');
 		const set = () => (narrow = mq.matches);
 		set();
 		mq.addEventListener('change', set);
@@ -284,9 +290,11 @@
 	// a tab stop so arrow keys can scroll it.
 	const cols = $derived(
 		stages
-			.map((s) =>
-				s.collapsed && !open[s.id] && !narrow ? 'minmax(200px, 0.85fr)' : 'minmax(216px, 1fr)'
-			)
+			.map((s) => {
+				const folded = s.collapsed && !open[s.id] && !narrow;
+				if (fit) return folded ? 'var(--sb-rail)' : 'minmax(var(--sb-col), 1fr)';
+				return folded ? 'minmax(200px, 0.85fr)' : 'minmax(216px, 1fr)';
+			})
 			.join(' ')
 	);
 	const [send, receive] = cardCrossfade();
@@ -310,7 +318,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="sb" class:dragging={!!drag} data-tour={tour}>
+<div class="sb" class:fit class:dragging={!!drag} data-tour={tour}>
 	<p class="visually-hidden" role="status" aria-live="polite">{said}</p>
 	{#if error}
 		<p class="err" role="alert">{error}</p>
@@ -346,66 +354,83 @@
 				class:cur={s.id === currentStage}
 				class:over={!!drag && over === s.id && targetIds.includes(s.id)}
 				class:nodrop={!!drag && !targetIds.includes(s.id)}
+				class:rail={fit && folded}
 				data-stage={s.id}
 				aria-labelledby="{uid}-{s.id}"
 			>
-				<header class="head tinted" data-hue={lookup(s.sem ?? 'stage-closed').hue}>
-					<IconTile sem={s.sem ?? 'stage-closed'} size="sm" />
-					<h3 id="{uid}-{s.id}">{s.label}</h3>
-					<span class="count" aria-label="{list.length} {list.length === 1 ? 'card' : 'cards'}">
-						{list.length}
-					</span>
-				</header>
-				{#if s.collapsed && !narrow}
+				{#if fit && folded}
+					<!-- A folded stage on a page-wide board: a slim rail, one button, still a drop target. -->
 					<button
 						type="button"
-						class="fold"
-						aria-expanded={!folded}
-						onclick={() => (open[s.id] = !open[s.id])}
+						class="railbtn"
+						aria-expanded="false"
+						onclick={() => (open[s.id] = true)}
 					>
-						{folded ? 'Show' : 'Hide'}<span class="visually-hidden"> {s.label}</span>
+						<IconTile sem={s.sem ?? 'stage-closed'} size="sm" />
+						<span class="count">{list.length}</span>
+						<span class="raillabel" id="{uid}-{s.id}">
+							{s.label}<span class="visually-hidden">, show</span>
+						</span>
 					</button>
-				{/if}
-				{#if s.hint}<p class="hint">{s.hint}</p>{/if}
-				{#if !folded}
-					<ul class="cards">
-						{#each list as c (c.id)}
-							{@const targets = targetsFor(c, stages, canMove)}
-							<li
-								class="bc"
-								in:receive={{ key: c.id }}
-								out:send={{ key: c.id }}
-								animate:listFlip
-								class:lifted={drag?.id === c.id}
-								class:landed={landed === c.id}
-								data-card={c.id}
-								onpointerdown={(e) => down(e, c)}
-								oncontextmenu={(e) => pending?.touch && e.preventDefault()}
-							>
-								<div class="bc-body">{@render card(c)}</div>
-								{#if targets.length}
-									<div class="bc-foot">
-										<Menu
-											icon="more"
-											label="Move {cardLabel(c)} to another stage"
-											items={targets.map((t) => ({
-												label: `Move to ${t.label}`,
-												onselect: () => void move(c, t.id)
-											}))}
-										/>
-									</div>
-								{/if}
-							</li>
-						{:else}
-							{#if nothingYet && !drag && !cards.length && s.id === stages[0]?.id}
-								<li class="first">{@render nothingYet()}</li>
+				{:else}
+					<header class="head tinted" data-hue={lookup(s.sem ?? 'stage-closed').hue}>
+						<IconTile sem={s.sem ?? 'stage-closed'} size="sm" />
+						<h3 id="{uid}-{s.id}">{s.label}</h3>
+						<span class="count" aria-label="{list.length} {list.length === 1 ? 'card' : 'cards'}">
+							{list.length}
+						</span>
+					</header>
+					{#if s.collapsed && !narrow}
+						<button
+							type="button"
+							class="fold"
+							aria-expanded={!folded}
+							onclick={() => (open[s.id] = !open[s.id])}
+						>
+							{folded ? 'Show' : 'Hide'}<span class="visually-hidden"> {s.label}</span>
+						</button>
+					{/if}
+					{#if s.hint}<p class="hint">{s.hint}</p>{/if}
+					{#if !folded}
+						<ul class="cards">
+							{#each list as c (c.id)}
+								{@const targets = targetsFor(c, stages, canMove)}
+								<li
+									class="bc"
+									in:receive={{ key: c.id }}
+									out:send={{ key: c.id }}
+									animate:listFlip
+									class:lifted={drag?.id === c.id}
+									class:landed={landed === c.id}
+									data-card={c.id}
+									onpointerdown={(e) => down(e, c)}
+									oncontextmenu={(e) => pending?.touch && e.preventDefault()}
+								>
+									<div class="bc-body">{@render card(c)}</div>
+									{#if targets.length}
+										<div class="bc-foot">
+											<Menu
+												icon="more"
+												label="Move {cardLabel(c)} to another stage"
+												items={targets.map((t) => ({
+													label: `Move to ${t.label}`,
+													onselect: () => void move(c, t.id)
+												}))}
+											/>
+										</div>
+									{/if}
+								</li>
 							{:else}
-								<li class="none">{drag && targetIds.includes(s.id) ? 'Drop here' : empty}</li>
-							{/if}
-						{/each}
-					</ul>
-				{:else if drag && targetIds.includes(s.id)}
-					<p class="none">Drop here</p>
+								{#if nothingYet && !drag && !cards.length && s.id === stages[0]?.id}
+									<li class="first">{@render nothingYet()}</li>
+								{:else}
+									<li class="none">{drag && targetIds.includes(s.id) ? 'Drop here' : empty}</li>
+								{/if}
+							{/each}
+						</ul>
+					{:else if drag && targetIds.includes(s.id)}
+						<p class="none">Drop here</p>
+					{/if}
 				{/if}
 			</section>
 		{/each}
@@ -683,6 +708,145 @@
 	}
 	.dragging {
 		cursor: grabbing;
+	}
+
+	/* `fit`: the board is the page. Columns share the width (they only scroll when even the
+	   narrowest column cannot fit), sit a little tighter, and run to the foot of the panel when
+	   the page gives the board the height. */
+	.sb.fit {
+		--sb-col: 9.5rem;
+		--sb-rail: 3.5rem;
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 auto;
+	}
+	.sb.fit .board {
+		flex: 1 1 auto;
+		gap: var(--s-3);
+	}
+	.sb.fit .col {
+		padding: var(--s-2);
+	}
+	/* Narrow lanes: the head keeps name and count on one line (the tile waits for 1280px), and
+	   the card's Move menu sits in its bottom corner so the title has the card's full width.
+	   The card's last line leaves room for it. */
+	.sb.fit .head {
+		flex-wrap: nowrap;
+	}
+	.sb.fit .head h3 {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.sb.fit .head :global(.tile) {
+		display: none;
+	}
+	.sb.fit .bc {
+		padding: var(--s-2) var(--s-3);
+	}
+	.sb.fit .bc-foot {
+		position: absolute;
+		inset-inline-end: var(--s-1);
+		bottom: var(--s-1);
+		margin: 0;
+	}
+	.col.rail {
+		padding: var(--s-1);
+	}
+	.railbtn {
+		flex: 1 1 auto;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: 44px;
+		padding: var(--s-2) 0;
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		cursor: pointer;
+	}
+	.railbtn:hover {
+		background: var(--sf);
+	}
+	.railbtn:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 1px;
+	}
+	.raillabel {
+		writing-mode: vertical-rl;
+		white-space: nowrap;
+	}
+	@media (min-width: 1280px) {
+		.sb.fit {
+			--sb-col: 11rem;
+		}
+		.sb.fit .board {
+			gap: var(--gutter);
+		}
+		.sb.fit .col {
+			padding: var(--s-3);
+		}
+		.sb.fit .head :global(.tile) {
+			display: grid;
+		}
+		.sb.fit .bc {
+			padding: var(--s-3);
+		}
+	}
+	/* A `fit` board shows one stage at a time up to 1024px (the rules of the phone block below). */
+	@media (max-width: 1023.98px) {
+		.sb.fit .strip {
+			display: block;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		.sb.fit .strip::-webkit-scrollbar {
+			display: none;
+		}
+		.sb.fit .strip :global(.seg) {
+			flex-wrap: nowrap;
+			width: max-content;
+		}
+		.sb.fit .strip :global(.opt span) {
+			padding: 0 var(--s-3);
+			white-space: nowrap;
+		}
+		.sb.fit .board {
+			display: block;
+			overflow: visible;
+		}
+		.sb.fit .col:not(.cur) {
+			display: none;
+		}
+		.sb.fit .col {
+			background: transparent;
+			box-shadow: none;
+			padding: 0;
+		}
+		.sb.fit .head {
+			display: none;
+		}
+		.sb.fit .bc {
+			cursor: default;
+			padding: var(--s-3);
+		}
+	}
+	/* Two cards across on a tablet: the one stage on screen uses the width. */
+	@media (min-width: 720px) and (max-width: 1023.98px) {
+		.sb.fit .cards {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: start;
+		}
+		.sb.fit .cards > .first,
+		.sb.fit .cards > .none {
+			grid-column: 1 / -1;
+		}
 	}
 
 	@media (max-width: 719.98px) {

@@ -1,12 +1,16 @@
 <script lang="ts">
-	// What we need for each Sunday: one card per Sunday (the next six), a row per thing with its
-	// due time and a status the leader taps: Waiting, In or Not needed. Nothing is emailed or
+	// What we need for each Sunday: ONE dated table of the next six Sundays, never a card each.
+	// A Sunday is a head row (the day, its series and who preaches, what is still waiting, and
+	// its two adds) over a row per thing with a status the leader taps: Waiting, In or Not needed.
+	// A Sunday with nothing asked for is that one quiet head row. From 1280px the rows are true
+	// columns (what, from, service, due); below that a row is the thing over one line of facts;
+	// on a phone the Sundays are a list of weeks with the nearest open. Nothing is emailed or
 	// pushed to the preacher; this is the leaders' own list. "Waiting" is neutral, never red.
-	// With nothing on the list at all the page is ONE empty state (never the same empty card six
-	// times); once anything is listed, a Sunday with nothing yet is one quiet line in its card.
+	// With nothing on the list at all the page is ONE empty state that fills the panel.
 	// "Add what we need" in the header opens the sheet for any coming Sunday.
 	import { enhance } from '$app/forms';
-	import { Button, Card, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
+	import { Button, Card, EmptyState, Field, Sheet, StatusChip } from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
@@ -47,6 +51,22 @@
 		data.sundays.map((x) => ({ value: x.date, label: dayWords(x.date) }))
 	);
 	const next = $derived(data.sundays[0]);
+	type Sunday = PrepNeedsData['sundays'][number];
+	/** "2 waiting, 1 in" for a Sunday's head row; '' when nothing is asked for. */
+	function summary(s: Sunday): string {
+		const w = s.needs.filter((n) => n.status === 'waiting').length;
+		const i = s.needs.filter((n) => n.status === 'in').length;
+		const parts = [w ? `${w} waiting` : '', i ? `${i} in` : ''].filter(Boolean);
+		return parts.length ? parts.join(', ') : s.needs.length ? 'Nothing waiting' : '';
+	}
+	const about = (s: Sunday) =>
+		[s.series || 'No series set', s.preaching ? `Preaching: ${s.preaching}` : '']
+			.filter(Boolean)
+			.join(' · ');
+	// Phone: the weeks fold, the nearest open. From 640px every week is open (CSS), so this
+	// state only matters on a phone.
+	let shut = $state<Record<string, boolean>>({});
+	const isShut = (date: string, i: number) => shut[date] ?? i > 0;
 
 	function openNew(date: string) {
 		id = '';
@@ -89,90 +109,162 @@
 {/if}
 
 {#if !total}
-	<EmptyState title="Nothing asked for yet" icon="list">
-		List what each Sunday needs and when it is due: slides, scripture, a video, announcements.
-		{#snippet action()}
-			{#if next}
-				<form method="POST" action="?/usual" use:enhance>
-					<input type="hidden" name="sunday" value={next.date} />
-					<Button type="submit" variant="secondary">
-						Add the usual four for {dayWords(next.date)}
-					</Button>
-				</form>
-			{/if}
-		{/snippet}
-	</EmptyState>
-{:else}
-	<div class="sundays">
-		{#each data.sundays as s (s.date)}
-			<Card title={dayWords(s.date)} figure={s.series} pad="md">
-				{#if s.needs.length}
-					<ul class="needs">
-						{#each s.needs as n (n.id)}
-							<li class="need" class:muted={n.status === 'not-needed'}>
-								<div class="what">
-									<strong>{n.what}</strong>
-									<span class="meta">
-										{n.from ? `From ${n.from}` : 'From anyone'}{n.service ? `, ${n.service}` : ''},
-										due {dueWords(n.dueAt)}{#if needsAttention(n, now)}, due within a day{/if}
-									</span>
-								</div>
-								<div class="seg" role="group" aria-label="Status of {n.what}">
-									{#each NEED_STATUSES as st (st.key)}
-										<form method="POST" action="?/status&id={n.id}&to={st.key}" use:enhance>
-											<button
-												type="submit"
-												class="pick"
-												aria-pressed={n.status === st.key}
-												aria-label="{st.label}: {n.what}"
-											>
-												{st.label}
-											</button>
-										</form>
-									{/each}
-								</div>
-								<div class="acts">
-									<Button
-										type="button"
-										variant="secondary"
-										size="sm"
-										aria-label="Edit {n.what}"
-										onclick={() => openEdit(n)}
-									>
-										Edit
-									</Button>
-									<form
-										method="POST"
-										action="?/archive&id={n.id}"
-										use:enhance
-										style="display: inline"
-									>
-										<Button type="submit" variant="quiet" size="sm" aria-label="Remove {n.what}">
-											Remove
-										</Button>
-									</form>
-								</div>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<EmptyState variant="line" title="Nothing asked for yet." />
-				{/if}
-				<div class="foot">
+	<div class="empty">
+		<EmptyState title="Nothing asked for yet" icon="list">
+			List what each Sunday needs and when it is due: slides, scripture, a video, announcements.
+			Start with the usual four, then change them.
+			{#snippet action()}
+				{#if next}
 					<form method="POST" action="?/usual" use:enhance>
-						<input type="hidden" name="sunday" value={s.date} />
-						<Button type="submit" variant="secondary" size="sm">Add the usual four</Button>
+						<input type="hidden" name="sunday" value={next.date} />
+						<Button type="submit" variant="secondary">
+							Add the usual four for {dayWords(next.date)}
+						</Button>
 					</form>
-					<Button type="button" size="sm" icon="plus" onclick={() => openNew(s.date)}>
-						Add one
-					</Button>
-				</div>
-			</Card>
-		{/each}
+				{/if}
+			{/snippet}
+		</EmptyState>
 	</div>
+{:else}
+	<Card as="div" pad="flush">
+		<div class="tbl">
+			<div class="cols" aria-hidden="true">
+				<span>What we need</span><span>From</span><span>Service</span><span>Due</span>
+				<span>Status</span><span></span>
+			</div>
+			{#each data.sundays as s, i (s.date)}
+				{@const sum = summary(s)}
+				{@const closed = isShut(s.date, i)}
+				<section
+					class="week"
+					class:closed
+					class:none={!s.needs.length}
+					aria-label={dayWords(s.date)}
+				>
+					<div class="whead">
+						<!-- Phone: the head is the fold's button. From 640px it is plain words. -->
+						<button
+							type="button"
+							class="wbtn phone"
+							aria-expanded={!closed}
+							onclick={() => (shut[s.date] = !closed)}
+						>
+							<span class="day">{dayWords(s.date)}</span>
+							<span class="about">{about(s)}</span>
+							<span class="sum">{sum || 'Nothing asked for yet'}</span>
+							<span class="chev"><Icon name="chevron" size={18} /></span>
+						</button>
+						<div class="wwords wide">
+							<h3 class="day">{dayWords(s.date)}</h3>
+							<span class="about">{about(s)}</span>
+							<span class="sum">{sum || 'Nothing asked for yet'}</span>
+						</div>
+						<div class="wacts wide">
+							<form method="POST" action="?/usual" use:enhance>
+								<input type="hidden" name="sunday" value={s.date} />
+								<Button
+									type="submit"
+									variant="quiet"
+									size="sm"
+									aria-label="Add the usual four for {dayWords(s.date)}"
+								>
+									Add the usual four
+								</Button>
+							</form>
+							<Button
+								type="button"
+								variant="secondary"
+								size="sm"
+								icon="plus"
+								aria-label="Add one for {dayWords(s.date)}"
+								onclick={() => openNew(s.date)}
+							>
+								Add one
+							</Button>
+						</div>
+					</div>
+					<div class="wbody">
+						<div class="winner">
+							{#if s.needs.length}
+								<ul class="needs">
+									{#each s.needs as n (n.id)}
+										{@const soon = needsAttention(n, now)}
+										<li class="need" class:muted={n.status === 'not-needed'}>
+											<div class="what">
+												<strong>{n.what}</strong>
+												<span class="meta">
+													{n.from ? `From ${n.from}` : 'From anyone'}{n.service
+														? `, ${n.service}`
+														: ''}, due {dueWords(n.dueAt)}{#if soon}, due within a day{/if}
+												</span>
+											</div>
+											<span class="cell">{n.from || 'Anyone'}</span>
+											<span class="cell">{n.service || 'Every service'}</span>
+											<span class="cell due">
+												{dueWords(n.dueAt)}
+												{#if soon}<StatusChip
+														label="Within a day"
+														tone="neutral"
+														icon="clock"
+													/>{/if}
+											</span>
+											<div class="seg" role="group" aria-label="Status of {n.what}">
+												{#each NEED_STATUSES as st (st.key)}
+													<form method="POST" action="?/status&id={n.id}&to={st.key}" use:enhance>
+														<button
+															type="submit"
+															class="pick"
+															aria-pressed={n.status === st.key}
+															aria-label="{st.label}: {n.what}"
+														>
+															{st.label}
+														</button>
+													</form>
+												{/each}
+											</div>
+											<div class="acts">
+												<Button
+													type="button"
+													variant="secondary"
+													size="sm"
+													aria-label="Edit {n.what}"
+													onclick={() => openEdit(n)}
+												>
+													Edit
+												</Button>
+												<form method="POST" action="?/archive&id={n.id}" use:enhance>
+													<Button
+														type="submit"
+														variant="quiet"
+														size="sm"
+														aria-label="Remove {n.what}"
+													>
+														Remove
+													</Button>
+												</form>
+											</div>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+							<div class="wacts phone">
+								<form method="POST" action="?/usual" use:enhance>
+									<input type="hidden" name="sunday" value={s.date} />
+									<Button type="submit" variant="secondary" size="sm">Add the usual four</Button>
+								</form>
+								<Button type="button" size="sm" icon="plus" onclick={() => openNew(s.date)}>
+									Add one
+								</Button>
+							</div>
+						</div>
+					</div>
+				</section>
+			{/each}
+		</div>
+	</Card>
 {/if}
 
-<Sheet bind:open title={id ? 'Edit what we need' : 'Add what we need'}>
+<Sheet bind:open title={id ? 'Edit what we need' : 'Add what we need'} side="right" size="tall">
 	<form
 		id="need-form"
 		method="POST"
@@ -249,29 +341,101 @@
 </Sheet>
 
 <style>
-	.sundays {
+	.empty {
 		display: grid;
-		gap: var(--gutter);
+		place-items: center;
+		min-height: 50dvh;
+	}
+	/* One grid for the whole table, so every Sunday's rows share the same columns (subgrid).
+	   Up to 1280px a row is three parts: the thing over its facts, the status, the actions. */
+	.tbl {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		column-gap: var(--s-4);
+	}
+	.cols,
+	.week,
+	.whead,
+	.wbody,
+	.winner,
+	.needs,
+	.need {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: subgrid;
+	}
+	.cols {
+		display: none;
+		padding: var(--s-2) var(--card-pad);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	.week {
+		border-top: 1px solid var(--ln);
+	}
+	.week:first-of-type {
+		border-top: 0;
+	}
+	.whead {
+		align-items: center;
+		min-height: var(--row-h, 48px);
+		padding: var(--s-2) var(--card-pad);
+		background: var(--sf2);
+	}
+	.wwords {
+		grid-column: 1 / 2;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-3);
+		min-width: 0;
+	}
+	.day {
+		margin: 0;
+		font-size: var(--t-base);
+		font-weight: var(--w-bold);
+		white-space: nowrap;
+	}
+	.about,
+	.sum {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.sum {
+		font-weight: var(--w-semi);
+	}
+	/* A Sunday with nothing asked for is one quiet row. */
+	.week.none .whead {
+		background: transparent;
+	}
+	.week.none .day {
+		font-weight: var(--w-semi);
+	}
+	.week.none .sum {
+		color: var(--ink3);
+		font-weight: var(--w-regular);
+	}
+	.wacts {
+		grid-column: 2 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--s-2);
 	}
 	.needs {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
 	}
 	.need {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
-		gap: var(--s-2) var(--s-4);
 		align-items: center;
-		min-height: var(--row-h, 44px);
-		padding-block: var(--s-2);
-		border-top: 1px solid var(--edge);
+		min-height: var(--row-h, 48px);
+		padding: var(--s-2) var(--card-pad);
+		border-top: 1px solid var(--ln);
 	}
-	.need:first-child {
-		border-top: 0;
-	}
-	.need.muted .what {
+	.need.muted .what,
+	.need.muted .cell {
 		opacity: 0.7;
 	}
 	.what {
@@ -280,7 +444,10 @@
 	}
 	.meta {
 		font-size: var(--t-sm);
-		color: var(--ink3);
+		color: var(--ink2);
+	}
+	.cell {
+		display: none;
 	}
 	.seg {
 		display: inline-flex;
@@ -298,6 +465,11 @@
 		border: 0;
 		border-left: 1px solid var(--edge);
 		cursor: pointer;
+		white-space: nowrap;
+	}
+	.pick:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
 	}
 	.seg form:first-child .pick {
 		border-left: 0;
@@ -309,17 +481,139 @@
 	}
 	.acts {
 		display: inline-flex;
+		justify-content: flex-end;
 		gap: var(--s-1);
 	}
-	.foot {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-		margin-top: var(--s-3);
+	.phone {
+		display: none;
 	}
+
+	/* True columns once there is room for them: the facts leave the line under the thing. */
+	@media (min-width: 1280px) {
+		.tbl {
+			grid-template-columns:
+				minmax(12rem, 2fr) minmax(6rem, 1fr) minmax(6rem, 1fr) minmax(8rem, 1.2fr)
+				auto auto;
+		}
+		.cols {
+			display: grid;
+		}
+		.meta {
+			display: none;
+		}
+		.cell {
+			display: block;
+			min-width: 0;
+			font-size: var(--t-sm);
+		}
+		.cell.due {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--s-1) var(--s-2);
+		}
+		.wwords {
+			grid-column: 1 / 5;
+		}
+		.wacts {
+			grid-column: 5 / -1;
+		}
+	}
+
+	/* A phone: a list of weeks, the nearest open; a row stacks. */
 	@media (max-width: 639.98px) {
+		.tbl,
+		.cols,
+		.week,
+		.whead,
+		.winner,
+		.needs,
 		.need {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		.wide {
+			display: none;
+		}
+		.phone {
+			display: flex;
+		}
+		.whead {
+			padding: 0;
+		}
+		.wbtn {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 0 var(--s-3);
+			align-items: center;
+			width: 100%;
+			min-height: 56px;
+			padding: var(--s-2) var(--card-pad);
+			border: 0;
+			background: transparent;
+			color: inherit;
+			font: inherit;
+			text-align: start;
+			cursor: pointer;
+		}
+		.wbtn:focus-visible {
+			outline: 3px solid var(--acc);
+			outline-offset: -3px;
+		}
+		.wbtn .about,
+		.wbtn .sum {
+			grid-column: 1;
+		}
+		.chev {
+			grid-column: 2;
+			grid-row: 1 / span 3;
+			display: grid;
+			color: var(--ink3);
+			transition: rotate var(--dur-2) var(--ease-out);
+			rotate: 90deg;
+		}
+		.week.closed .chev {
+			rotate: 0deg;
+		}
+		/* The fold: the body's one row goes from 1fr to 0fr, so it glides shut (nothing snaps). */
+		.wbody {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: 1fr;
+			transition: grid-template-rows var(--dur-2) var(--ease-out);
+		}
+		.week.closed .wbody {
+			grid-template-rows: 0fr;
+		}
+		.winner {
+			min-height: 0;
+			overflow: hidden;
+			visibility: visible;
+			transition: visibility 0s;
+		}
+		.week.closed .winner {
+			visibility: hidden;
+			transition: visibility 0s var(--dur-2);
+		}
+		.need {
+			gap: var(--s-2);
+		}
+		.seg {
+			justify-self: start;
+		}
+		.acts {
+			justify-content: flex-start;
+		}
+		.wacts.phone {
+			grid-column: 1;
+			justify-content: flex-start;
+			padding: var(--s-3) var(--card-pad);
+			border-top: 1px solid var(--ln);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.wbody,
+		.chev,
+		.week.closed .winner {
+			transition: none;
 		}
 	}
 </style>
