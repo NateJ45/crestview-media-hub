@@ -9,7 +9,7 @@
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { safeHref } from '#lib/blocks/inline.js';
 import { mayManageEvent, readableTeams } from '#lib/events.js';
-import type { TeamId } from '#lib/teams.js';
+import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 
 // ---------- limits ----------
 
@@ -23,9 +23,234 @@ export const PAGE_SIZE = 60;
 
 // ---------- rooms ----------
 
-/** What a room is. Step 1 makes only `thread`; the rest are the plan's later kinds. */
-export const ROOM_KINDS = ['thread', 'team', 'custom', 'sunday'] as const;
+/**
+ * What a room is. `thread` (step 1) hangs on a shoot or event; `team` is made from a Team
+ * (`team:av`); `leaders` is the coordinators' and admins' room; `custom` is a room a team lead
+ * makes inside their team, or a leader makes for everyone (team null). `sunday` is step 3.
+ */
+export const ROOM_KINDS = ['thread', 'team', 'custom', 'sunday', 'leaders'] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
+
+/** The teams that get a room of their own, in sidebar order. Youth only while its setting is on. */
+export const ROOM_TEAMS = [
+	'av',
+	'creative',
+	'worship',
+	'youth'
+] as const satisfies readonly TeamId[];
+export const teamRoomId = (team: TeamId) => `team:${team}`;
+export const LEADERS_ROOM = 'leaders';
+
+/** A room id as the pages and the JSON door pass it. Anything else is refused before D1. */
+export const isRoomId = (v: unknown): v is string =>
+	typeof v === 'string' &&
+	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|thread:(shoot|event):[A-Za-z0-9_-]{1,64})$/.test(
+		v
+	);
+
+/** The teams whose rooms this person is in: their team roles (stored rows plus derived AV and Creative). */
+export function chatTeamsOf(roles: readonly AnyRole[], youthOn: boolean): TeamId[] {
+	const r = roles as readonly string[];
+	return ROOM_TEAMS.filter(
+		(t) => (r.includes(`${t}:member`) || r.includes(`${t}:lead`)) && (t !== 'youth' || youthOn)
+	);
+}
+
+/** A team's room (or a custom room inside a team): its members, and leaders who oversee every room. */
+export function mayReadTeamRoom(
+	roles: readonly AnyRole[],
+	team: TeamId,
+	youthOn: boolean
+): boolean {
+	if (team === 'youth' && !youthOn) return false;
+	return chatTeamsOf(roles, youthOn).includes(team) || can(roles, 'chat.oversee');
+}
+
+/**
+ * May this person make, pin in or archive rooms of `team` (null: an Everyone room)? Leaders
+ * anywhere; a team lead only inside their own team. Never an Everyone room for a team lead.
+ */
+export function mayManageRoom(roles: readonly AnyRole[], team: TeamId | null): boolean {
+	if (!can(roles, 'chat.rooms.manage')) return false;
+	if (can(roles, 'chat.oversee')) return true;
+	return team !== null && (roles as readonly string[]).includes(`${team}:lead`);
+}
+
+/** The longest name a custom room may have. */
+export const MAX_ROOM_TITLE = 40;
+/** Custom rooms one team (or Everyone) may hold at once. */
+export const MAX_CUSTOM_ROOMS = 12;
+/** Pins one room may hold. */
+export const MAX_PINS = 10;
+
+export function cleanRoomTitle(raw: unknown): string | null {
+	const t = (typeof raw === 'string' ? raw : '')
+		// eslint-disable-next-line no-control-regex
+		.replace(/[\u0000-\u001f\u007f]/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+	if ([...t].length < 2 || [...t].length > MAX_ROOM_TITLE) return null;
+	return t;
+}
+
+/** What a room is called in the sidebar and its header. */
+export function roomLabel(r: { kind: string; team: TeamId | null; title: string }): string {
+	if (r.kind === 'team' && r.team) return TEAM_LABELS[r.team];
+	if (r.kind === 'leaders') return 'Leaders';
+	if (r.kind === 'thread') return r.title.startsWith('shoot:') ? 'A shoot' : 'An event';
+	return r.title || 'Room';
+}
+
+/**
+ * Where a mention happened, in words a phone may show: from the room's kind and team only,
+ * never a typed room name (a custom title could name someone). "in AV", "in a Creative room".
+ */
+export function placeWords(r: { kind: string; team: TeamId | null; title?: string }): string {
+	if (r.kind === 'team' && r.team) return `in ${TEAM_LABELS[r.team]}`;
+	if (r.kind === 'leaders') return 'in Leaders';
+	if (r.kind === 'custom') return r.team ? `in a ${TEAM_LABELS[r.team]} room` : 'in a team room';
+	if (r.kind === 'thread')
+		return (r.title ?? '').startsWith('event:') ? 'on an event' : 'on a shoot';
+	return 'in the hub';
+}
+
+/** Who can read a room, in plain words, for its header and its welcome card. */
+export function seenByWords(r: { kind: string; team: TeamId | null }): string {
+	if (r.kind === 'leaders') return 'Only leaders can read this room.';
+	if (r.kind === 'team' && r.team)
+		return `Everyone on the ${TEAM_LABELS[r.team]} team can read this room. Leaders can read this room.`;
+	if (r.kind === 'custom' && r.team)
+		return `The ${TEAM_LABELS[r.team]} team can read this room. Leaders can read this room.`;
+	if (r.kind === 'custom')
+		return 'Everyone on the team can read this room. Leaders can read this room.';
+	return LEADERS_READ_WORDS;
+}
+
+/** Three things to say first, for an empty room. Examples only: nothing is sent for the person. */
+export function welcomePrompts(r: { kind: string; team: TeamId | null }): string[] {
+	if (r.kind === 'leaders')
+		return [
+			'Share what is coming up this month',
+			'Ask who can follow up a new enquiry',
+			'Note a gap on the rota'
+		];
+	switch (r.team) {
+		case 'av':
+			return ['Ask who has the spare HDMI', 'Share a tip from Sunday', 'Say thanks to the crew'];
+		case 'creative':
+			return [
+				'Share a favourite shot from Sunday',
+				'Ask who is free for a shoot',
+				'Swap an editing tip'
+			];
+		case 'worship':
+			return ['Share the set list', 'Ask about a cue for Sunday', 'Say what went well'];
+		case 'youth':
+			return ['Share an idea for a post', 'Ask what to film next', 'Say hello'];
+		default:
+			return ['Say hello', 'Share what this room is for', 'Ask a quick question'];
+	}
+}
+
+// ---------- mentions ----------
+
+/** People one message may mention (more are ignored, so a message cannot ping everyone). */
+export const MAX_MENTIONS = 5;
+const MENTION_RE = /(^|[^\w@])@([A-Za-z][A-Za-z'-]{0,30})/g;
+
+/** The first names a message mentions with @First, lower case, once each, at most MAX_MENTIONS. */
+export function mentionNames(body: string): string[] {
+	const out: string[] = [];
+	for (const m of body.matchAll(MENTION_RE)) {
+		const n = m[2].replace(/['-]+$/, '').toLowerCase();
+		if (n && !out.includes(n)) out.push(n);
+		if (out.length >= MAX_MENTIONS) break;
+	}
+	return out;
+}
+
+// ---------- reactions and emoji ----------
+
+/** A team emoji's code, without the colons: lower case letters, digits and underscores. */
+export const isEmojiCode = (v: unknown): v is string =>
+	typeof v === 'string' && /^[a-z0-9_]{2,24}$/.test(v);
+
+const PICTO = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+const EMOJI_ONLY =
+	/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|[‍️⃣#*0-9])+$/u;
+
+/** A reaction is one Unicode emoji (a short sequence) or a team emoji written `:code:`. */
+export function isReaction(v: unknown): v is string {
+	if (typeof v !== 'string' || !v || v.length > 16) return false;
+	const team = /^:([a-z0-9_]{2,24}):$/.exec(v);
+	if (team) return true;
+	return EMOJI_ONLY.test(v) && PICTO.test(v);
+}
+
+/** Different reactions one message may carry, and one person may add to one message. */
+export const MAX_REACTIONS = 20;
+export const MAX_MY_REACTIONS = 8;
+/** The quick row under a message's React button, before the full picker. */
+export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🙌', '🙏', '🎉'] as const;
+/** Recent emoji kept per person. */
+export const MAX_RECENT = 24;
+
+export interface Reaction {
+	emoji: string;
+	count: number;
+	mine: boolean;
+	/** First names, for the label on focus and long press. Up to 12. */
+	names: string[];
+}
+
+/** One "Mentions and replies" row. */
+export interface MentionItem {
+	kind: 'mention' | 'reply';
+	room: string;
+	roomLabel: string;
+	who: string;
+	body: string;
+	at: string;
+	id: number;
+	/** The root of the thread the message sits in; null when it is in the room itself. */
+	root: number | null;
+}
+
+// ---------- the team emoji and GIF shelf ----------
+
+/** Largest team emoji file and largest shelf GIF, in bytes. */
+export const MAX_EMOJI_BYTES = 256 * 1024;
+export const MAX_GIF_BYTES = 4 * 1024 * 1024;
+/** Team emoji and shelf GIFs at once (archived ones do not count). */
+export const MAX_EMOJI = 60;
+export const MAX_GIFS = 120;
+/** A shelf GIF plays this many loops, then rests on a still (never past MAX_PLAY_MS). */
+export const GIF_LOOPS = 3;
+export const MAX_PLAY_MS = 12_000;
+
+export interface TeamEmoji {
+	code: string;
+	label: string;
+	url: string;
+}
+
+export interface ShelfGif {
+	id: string;
+	title: string;
+	url: string;
+	width: number;
+	height: number;
+	loopMs: number;
+}
+
+/** How long a GIF plays before resting: a few loops, never longer than MAX_PLAY_MS. */
+export const playMs = (loopMs: number): number =>
+	Math.min(MAX_PLAY_MS, Math.max(1, loopMs || 2000) * GIF_LOOPS);
+
+/** A shelf GIF in a message: the composer writes this token, the reader draws the GIF. */
+export const gifToken = (id: string) => `[gif:${id}]`;
+export const isFileId = (v: unknown): v is string =>
+	typeof v === 'string' && /^[eg]_[a-z0-9]{6,24}$/.test(v);
 
 /** The things a "Talk about this" thread may hang on. More arrive later (faults, posts, guides). */
 export const THREAD_KINDS = ['shoot', 'event'] as const;
@@ -102,7 +327,7 @@ const URL_RE = /https?:\/\/[^\s<>"']+/gi;
  * `https://` and `http://` addresses become links, and only when `safeHref` agrees; trailing
  * punctuation stays outside the link. Anything else is text, shown as typed.
  */
-export function segments(body: string): Segment[] {
+export function segments(body: string): Token[] {
 	const out: Segment[] = [];
 	let at = 0;
 	for (const m of body.matchAll(URL_RE)) {
@@ -116,8 +341,46 @@ export function segments(body: string): Segment[] {
 		at = start + url.length;
 	}
 	if (at < body.length) out.push({ t: 'text', v: body.slice(at) });
+	return out.flatMap((s) => (s.t === 'text' ? tokens(s.v) : [s]));
+}
+
+/** The words of a message as tokens: text, links, `:code:` team emoji, @mentions and shelf GIFs. */
+export type Token =
+	| Segment
+	| { t: 'emoji'; v: string; code: string }
+	| { t: 'mention'; v: string }
+	| { t: 'gif'; v: string; id: string };
+
+const TOKEN_RE =
+	/\[gif:(g_[a-z0-9]{6,24})\]|:([a-z0-9_]{2,24}):|(^|[^\w@])(@[A-Za-z][A-Za-z'-]{0,30})/g;
+
+/**
+ * Cut plain text into tokens. Each token keeps the exact characters typed in `v`, so a reader
+ * that does not know a team emoji or a GIF simply shows the words. Used inside `segments`.
+ */
+function tokens(text: string): Token[] {
+	const out: Token[] = [];
+	let at = 0;
+	const push = (t: Token) => {
+		const last = out.at(-1);
+		if (t.t === 'text' && last?.t === 'text') last.v += t.v;
+		else if (t.v) out.push(t);
+	};
+	for (const m of text.matchAll(TOKEN_RE)) {
+		let start = m.index ?? 0;
+		if (m[4]) start += m[3].length;
+		if (start > at) push({ t: 'text', v: text.slice(at, start) });
+		if (m[1]) push({ t: 'gif', v: m[0], id: m[1] });
+		else if (m[2]) push({ t: 'emoji', v: m[0], code: m[2] });
+		else push({ t: 'mention', v: m[4] });
+		at = start + (m[1] || m[2] ? m[0].length : m[4].length);
+	}
+	if (at < text.length) push({ t: 'text', v: text.slice(at) });
 	return out;
 }
+
+/** Tokens of a whole body: what the room and thread screens draw. */
+export const tokensOf = (body: string): Token[] => segments(body) as Token[];
 
 // ---------- what a reader is shown ----------
 
@@ -133,6 +396,8 @@ export interface MessageRow {
 	at: string;
 	taken_down_at: string | null;
 	hidden_at: string | null;
+	reply_to?: number | null;
+	pinned_at?: string | null;
 }
 
 /** One message as a screen gets it. First names only; the author key never leaves the server. */
@@ -146,6 +411,12 @@ export interface ChatMessage {
 	body: string;
 	/** Leaders only: the words of a taken-down or hidden message, marked, never shown to the team. */
 	record: boolean;
+	/** Rooms only (steps 2+): the thread root this replies to, replies under it, reactions, pin. */
+	root?: number | null;
+	replies?: number;
+	lastReplyAt?: string | null;
+	reactions?: Reaction[];
+	pinned?: boolean;
 }
 
 export function messageState(m: Pick<MessageRow, 'taken_down_at' | 'hidden_at'>): MessageState {
@@ -172,7 +443,9 @@ export function viewMessage(
 		at: m.at,
 		state,
 		body: keep ? m.body : '',
-		record: state !== 'shown' && viewer.oversee
+		record: state !== 'shown' && viewer.oversee,
+		root: m.reply_to ?? null,
+		pinned: !!m.pinned_at && state === 'shown'
 	};
 }
 

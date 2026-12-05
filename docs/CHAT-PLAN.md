@@ -1,6 +1,6 @@
 # Chat plan: team rooms and threads in the hub
 
-Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Steps 2 to 6 not built. The questions at the end still come first.
+Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Steps 3 to 6 not built. The questions at the end still come first.
 
 ## Why
 
@@ -167,6 +167,16 @@ Standard, Large and Compact text all work.
 6. GIF search, only if the church says yes.
 
 Each step ships behind `teamChat` and gets a tour for leaders and volunteers.
+
+## Step 2 choices (2026-12-04, made overnight without asking; change any by saying so)
+
+- Leaders (`chat.oversee`) can read and post in every team room; rooms they are not on sit under "Other teams" in the rail.
+- The Leaders room keeps anyone under 18 out even when `chatMinors` is on.
+- Team emoji and the GIF shelf are kept by `chat.moderate` (coordinators and admins), not a new capability. Team emoji are still pictures (PNG, JPEG, WebP) so nothing moves under reduced motion; shelf GIFs stop after three loops.
+- Pins: leaders anywhere, a team lead in their own team; at most 10 a room. Custom rooms: at most 12 per team.
+- Mentions match Roster first names; two people with the same first name who can both read the room are both told. Only the place reaches a phone ("You were mentioned in AV"), never a custom room name.
+- Room unread counts only the room's own messages; replies to you show in "Mentions and replies".
+- No replies to replies. No skin tones in the picker. Worship-only people and church staff off the rota still have no chat (question 5).
 
 ## Questions for Nathan
 

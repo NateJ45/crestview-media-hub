@@ -308,6 +308,12 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - "Your reports" on `/my/help` reads only through `myReports` (`server/my-faults.ts`): the person is `locals.rota`, own reports only, no names. `PanicCards` `foldOthers` and `dockOutcome` are for `/my/help` only, never the live sheet.
 - Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row pinned to the sidebar foot with My details and Settings (`foot` items, the one card in `side-card.ts`, the church-time clock in `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates; DESIGN.md "Sidebar foot"). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four places, Home, My jobs, Library, Progress (sidebar sub-rows on desktop, tabs on phones); `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
+## Live captions (built 2026-12-04, off)
+
+- `docs/CAPTIONS-PLAN.md`, README "Live captions", SWITCH.md. Audio goes browser to `POST /captions/chunk` to the existing Workers AI binding (Whisper) and is dropped: never stored, never logged, no other model, no key, no new binding without Nathan. Words go to `caption_lines` (a buffer, trimmed, emptied when the run ends); only a leader's "Keep the transcript" copies them to `caption_transcripts` (leaders only, `captions.transcripts`, archive never delete, never search, notices or any model).
+- Captions never go over the sidecar `/ws` (no sign-in). Viewers read `/captions/feed` signed in with `live.follow` or with a `cap1.` link token (`makeLink`/`verifyLink`, salt reset by `resetLinks`); the feed and views 404 while off. Keep the one-live-run index, the guarded limit UPDATEs (`ingestChunk`), the per-day and per-run caps and their tests.
+- Every view says "Captions are automatic and may be wrong." "Paused" is calm, never red. Audit rows are ids and counts. Tests use generated audio and a fake AI only.
+
 ## Live Sunday mode (built 2026-11-29)
 
 README "Live Sunday mode", DESIGN.md "Live Sunday".
@@ -370,13 +376,14 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 
 - Note and invitations (step 4c, migration 0125): the coordinators' note is `documents` kind `note` (`news.edit`, read once per version, `home_marks` `note`); invitations (`src/lib/home/invite.ts`) only where short, never a job the person does, youth, worship (not a key), a live run, a newcomer's first two weeks, tours off, or 12 weeks after "Not now"; "I'm interested" is the `interests` table (one live row, withdrawn not deleted, no email, "Needs you" row for `rota.read`). README "Home base".
 
-## Team chat (built 2026-12-04, step 1 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
+## Team chat (built 2026-12-04, steps 1 and 2 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
 
 README "Team chat", DESIGN.md "Chat", SWITCH.md.
 
 - `src/lib/server/chat.ts` is the ONLY module that touches `chat_*` tables (a spec checks). The person is always `viewerOf(locals)` (`personKey`), never a form field. Every load, action and the JSON door `/my/chat/<kind>/<id>` re-derive access (`threadRoomAccess` / `accessForRoom`): switch on, `chat.read`, an under-18 refused while `chatMinors` is off (ask `minors.ts`, never read `minors`), then the subject's own check (`shoots.read`, `mayReadEventThread`). Never a second list of who may read a thread; every refusal is the same 404. A new room kind adds a resolver and one case in `accessForRoom`.
 - Plain text, `cleanBody`, links only via `segments`/`safeHref`, drawn as Svelte elements, never `{@html}`. First names only. The 8-a-minute limit is ONE guarded insert: keep it and its test. Nothing is deleted: take-down (writer) and hide (`chat.moderate`) keep the words for `chat.oversee`; audit rows ids only.
 - The socket carries `{type:'chat', room, rev}` and nothing else, and only with a short signed ticket (`workers/realtime/src/chat.ts`, `NOTIFY_SECRET`, domain `chat1.`, no person in it). Never put names or words on the wire. No 1:1 messages, no email, no AI, no new dependency, not saved offline.
+- Rooms (step 2): `team:<team>` from team roles (Youth only while its setting is on), `leaders` (`chat.oversee`, never a minor), `room:<id>` custom (a team lead in their own team, leaders anywhere; Everyone is leaders only). Every list, mention and notice goes through `accessForRoom`; a mention is stored only for someone that door lets in. Push words for `chat-mention` come from `placeWords` (kind and team, never a typed room name or a person). Recent emoji live in D1, never localStorage. Team emoji and shelf GIFs (`chat.moderate`) go through `stripLocation`, size limits and R2 `chat/`; GIFs stop after a few loops and start still under reduced motion. No GIF search.
 
 ## Tours and tips (built 2026-11-29)
 

@@ -2323,6 +2323,16 @@ For someone mid-service with a phone in one hand: a help card worked through one
 - **Never invented:** the steps are the card's `tries` in their order, nothing else. Counts only (`walk.fixed`, `walk.grab` in `usage_counts`), never who.
 - References (patterns only): a troubleshooting screen with a large headline and its actions together under the steps, one recipe step at a time in large type with the rest dimmed (cooking modes), and numbered help steps that end in "if these do not help, contact support".
 
+## Live captions (2026-12-04)
+
+Views in `src/lib/components/captions/CaptionView.svelte`; booth page `/my/captions`. `watch` is always
+black with white text for a room screen or phone: the newest line large (type tokens times a factor, so
+Large text enlarges it), older lines dimmer, nothing animates. `obs` is a transparent bottom strip with a
+dark outline on white text. Both carry the line "Captions are automatic and may be wrong." and a calm
+"paused" word when the model is out of reach or a limit is met (never red, no countdown). The raw black
+and white have `raw-ok` reasons. The booth page uses the standard cards, a native `meter` for the input
+level, and the honest line at the top.
+
 ## Live Sunday
 
 Components in `src/lib/components/live/`. Used on the order page, This Sunday and `/worship/order`; with no run live those pages look as they did.
@@ -3702,4 +3712,16 @@ person, give or take away a role. Nothing here gets a phone-only layout.
 - **States:** empty (a welcome card: a chat badge, "Start the conversation", who can see the room, and three example prompts for a shoot or an event; the composer repeats who sees it in one quiet line, "Seen by this shoot's people and the leaders"; `TalkButton` is the one entry point on a shoot or event), sending (the message shows at once, dimmed, "Sending"), not sent (dashed edge, "Not sent", Try again and Edit; the words are never lost), a fixable refusal (too long, going quickly) puts the words back in the field with the reason beneath, taken down or hidden (dashed, transparent, one quiet line, no words; leaders see the words marked), closed (the messages stay, the field goes), not available.
 - **Calm states:** nothing red. A refusal is plain words under the field (`role="alert"`). "Leaders can read this conversation." sits at the top of every thread. A closed thread says so and keeps its messages.
 - **Touch and text:** actions are `Button` `quiet` `sm` (44px under `pointer: coarse`), the field is `--input-h`, Standard, Large and Compact follow the density tokens, both themes come from the shared tokens, reduced motion drops the rise.
-- **Not yet:** reactions, emoji picker, team GIF shelf, pins, unread counts in the nav, report button (later steps).
+- **Not yet:** report button, Sunday rooms, search (later steps).
+
+### Team rooms (2026-12-04, step 2)
+
+- **References used** (Mobbin; the local catalogue had no chat screens beyond sign-up): Slack for the sectioned room rail with a flat active pill, the header (name plus one quiet line) and the welcome card with example prompts; Expensify for the neutral count badge, the hover action pill, the "3 replies · 2:14pm" link and the quick switcher with recent rooms; Fresha for the thread as a right-hand column in a dashboard; WhatsApp for the pins button in the header, the quick-reaction row on long press and the GIF sheet's two-column grid; Dropbox Dash and Expensify for the emoji picker (search, category row, Recent first, sticky headings); incident.io for the switcher's keyboard hint footer. Patterns from several, a copy of none.
+- **The place** (`ChatFrame`, `RoomRail`): from 1024px the room rail (about 16rem, hairline right edge) and the room fill the page panel's height; only the columns scroll. The rail: "Jump to" with a `Ctrl K` chip, "Mentions and replies", rooms grouped by team (team room first, then its custom rooms), Leaders, Everyone, and a closed "Other teams" disclosure (leaders reading rooms they are not on). Unread rooms are bold with a neutral count pill (never red, "unread" for screen readers); the open room is a flat tinted pill. Below 1024px `/my/chat` is the room list and a room takes the whole screen with a back button.
+- **A room** (`ChatRoom`, `MessageList`): the step 1 bubbles and runs, plus an action pill on hover and focus (React, Reply in thread, Pin, Take down, Hide); on touch the pill hides and a More button in the run's foot or a long press opens the actions in a sheet, quick reactions first. Reactions sit under the bubble as pill chips (emoji and count; yours tinted with `--accbg` and an `--acc` edge, `aria-pressed`, first names in the label and a tooltip on focus), with a trailing add chip. "N replies" in accent text opens the thread: a right column from 1024px, a tall sheet on phones, `?thread=<id>` in the address. Pins open a right sheet.
+- **Empty room** (`WelcomeCard`): a chat badge, "Welcome to AV", who can read it ("Leaders can read this room." wherever it applies; "Only leaders can read this room." in Leaders), and three example prompts as quiet chips that fill the field, never send.
+- **Composer** (`Composer`): the step 1 well with Emoji and GIF tools on the left and Send on the right. Enter sends with a mouse, Shift Enter is a new line; on touch Enter is a new line. Typing `@` opens a listbox of first names already in the room (arrows, Enter or Tab, Esc).
+- **Emoji picker** (`EmojiPicker`): a popover above its button from 1024px, a sheet on phones; search, a category row (Recent, Team, then the Unicode groups), an 8-column grid of `--icon-btn` cells with roving arrow keys. No skin tones. Recent comes from D1.
+- **GIFs** (`GifShelf`, `ChatGif`): the shelf is a sheet with a two-column grid of stills. In a message a GIF keeps its box from the stored size (no layout shift), plays three loops (at most 12 seconds), then rests on a still drawn from the loaded picture; under reduced motion it starts still. Play and Pause sit in a corner. Team emoji draw inline at about one line high.
+- **Mentions** draw in accent ink on `--accbg`; your own name a little stronger.
+- **Jump to** (`JumpTo`): a narrow centred sheet with a filter field and a listbox of rooms, with "↑↓ to move · Enter to open · Esc to close" under it.

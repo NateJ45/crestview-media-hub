@@ -62,7 +62,8 @@ export interface NavItem {
 		| 'camera'
 		| 'wrench'
 		| 'layers'
-		| 'megaphone';
+		| 'megaphone'
+		| 'chat';
 	section: NavSection;
 	/** One of the three places in the phone tab bar beside "More". */
 	bar: boolean;
@@ -82,6 +83,8 @@ export interface NavItem {
 	foot?: boolean;
 	/** Shown only while the youth account switch is on (layout data `youthOn`). */
 	youth?: boolean;
+	/** Shown only while the hub setting teamChat is on and chat is open to the person (layout data `chatOn`). */
+	chat?: boolean;
 	/**
 	 * The teams this page is for (docs/TEAMS-PLAN.md, src/lib/team-focus.ts). Focus, never a lock:
 	 * `cap` decides if the item exists, `teams` only whether it sits in the sidebar and phone bar or
@@ -115,7 +118,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'team',
 		section: 'schedule',
 		bar: true,
-		also: ['/my/checklist'],
+		also: ['/my/checklist', '/my/captions'],
 		// The booth's boards: the AV team (and coordinators); a Creative-only person has no This Sunday.
 		cap: 'live.follow',
 		teams: ['av']
@@ -161,6 +164,17 @@ export const teamWorkspace: readonly NavItem[] = [
 		section: 'team',
 		bar: false,
 		cap: 'prep.read'
+	},
+	// Team chat (README "Team chat"): rooms made from Teams. Only while teamChat is on; carries the
+	// neutral unread count (layout data `chatUnread`). Phones reach it from More.
+	{
+		href: '/my/chat',
+		label: 'Chat',
+		icon: 'chat',
+		section: 'team',
+		bar: false,
+		cap: 'chat.read',
+		chat: true
 	},
 	// Ask the Media Team for work and follow your requests (README "Media requests").
 	{
@@ -470,6 +484,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/learn': 'Courses, your jobs and practice',
 	'/my/team': 'Who is on the team',
 	'/my/news': 'What the team needs to know',
+	'/my/chat': 'Rooms for your teams',
 	'/my/requests': 'Ask the Media Team for work',
 	'/my/shoots': 'Photo and video jobs to pick up',
 	'/my/series': 'What we are preaching and when',

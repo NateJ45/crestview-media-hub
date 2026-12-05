@@ -29,6 +29,8 @@ export interface FocusInput {
 	showEverything?: boolean | null;
 	/** The youth account switch (the youth items exist only while it is on). */
 	youthOn?: boolean;
+	/** Team chat is on and open to this person (the Chat item exists only then). */
+	chatOn?: boolean;
 	/** Creative members only: do they have Sundays (a Photo or Video slot or a Training mark)? */
 	creativeSundays?: boolean;
 }
@@ -105,6 +107,7 @@ export function focusNav(input: FocusInput): FocusNav {
 			(!i.anyCap ||
 				i.anyCap.some((c) => can(roles ?? [], c) && (c !== 'social.youth.make' || youthOn))) &&
 			(!i.youth || youthOn) &&
+			(!i.chat || !!input.chatOn) &&
 			(!i.focusOnly || input.focusOn)
 	);
 	const teams = teamsOfRoles(roles, youthOn);

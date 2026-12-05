@@ -104,6 +104,19 @@ function words(item: NoticeItem): PushMessage {
 			return { title: 'An enquiry email did not send', body: 'Nobody has been told yet.', url };
 		case 'fault':
 			return { title: 'A fault is stopping someone', body: 'Open the fault list.', url };
+		case 'chat-mention': {
+			// The key is "chat-mention:<message id>:<where>": only the place (from the room's kind
+			// and team, never a typed room name, `placeWords`) leaves the hub. Never who wrote it
+			// or what they said.
+			const where = item.key.split(':').slice(2).join(':');
+			return {
+				title: /^(in|on) [A-Za-z ]{2,30}$/.test(where)
+					? `You were mentioned ${where}`
+					: 'You were mentioned in chat',
+				body: 'Open the hub to read it.',
+				url
+			};
+		}
 		default:
 			// A kind with no words of its own says nothing about itself.
 			return { title: 'Something in the hub needs you', body: 'Open it to see.', url };
