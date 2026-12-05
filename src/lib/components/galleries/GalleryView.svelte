@@ -12,27 +12,29 @@
 
 <svelte:head><title>{data.gallery.title}</title></svelte:head>
 
-<PageHeader
-	title={data.gallery.title}
-	back={{ href: '/my/galleries', label: 'Galleries' }}
-	lede={data.gallery.note || undefined}
-	status={data.downloads === null
-		? undefined
-		: `${data.downloads} ${data.downloads === 1 ? 'download' : 'downloads'}`}
-	primary={data.pics.length
-		? { label: `Download all (${data.pics.length})`, href: base }
-		: undefined}
-	menu={data.mayManage
-		? [{ label: 'Edit this gallery', href: `/my/galleries/${data.gallery.id}/edit` }]
-		: undefined}
-/>
+<div class="page-wrap page-col">
+	<PageHeader
+		title={data.gallery.title}
+		back={{ href: '/my/galleries', label: 'Galleries' }}
+		lede={data.gallery.note || undefined}
+		status={data.downloads === null
+			? undefined
+			: `${data.downloads} ${data.downloads === 1 ? 'download' : 'downloads'}`}
+		primary={data.pics.length
+			? { label: `Download all (${data.pics.length})`, href: base }
+			: undefined}
+		menu={data.mayManage
+			? [{ label: 'Edit this gallery', href: `/my/galleries/${data.gallery.id}/edit` }]
+			: undefined}
+	/>
 
-{#if data.pics.length}
-	<Card label="Pictures" pad="md">
-		<GalleryGrid pics={data.pics} downloadBase={base} />
-	</Card>
-{:else}
-	<EmptyState title="No pictures in here yet">
-		{data.mayManage ? 'Pick some from the library under Edit.' : 'A leader is still adding them.'}
-	</EmptyState>
-{/if}
+	{#if data.pics.length}
+		<Card label="Pictures" pad="md">
+			<GalleryGrid pics={data.pics} downloadBase={base} />
+		</Card>
+	{:else}
+		<EmptyState title="No pictures in here yet">
+			{data.mayManage ? 'Pick some from the library under Edit.' : 'A leader is still adding them.'}
+		</EmptyState>
+	{/if}
+</div>

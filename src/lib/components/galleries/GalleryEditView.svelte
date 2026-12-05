@@ -69,155 +69,157 @@
 
 <svelte:head><title>Edit {data.gallery.title}</title></svelte:head>
 
-<PageHeader
-	title="Edit gallery"
-	back={{ href: `/my/galleries/${data.gallery.id}`, label: data.gallery.title }}
-	status={`Shared with: ${data.gallery.audience}`}
-/>
+<div class="page-wrap page-col">
+	<PageHeader
+		title="Edit gallery"
+		back={{ href: `/my/galleries/${data.gallery.id}`, label: data.gallery.title }}
+		status={`Shared with: ${data.gallery.audience}`}
+	/>
 
-<div class="stack">
-	<Card title="Details and who sees it" level={2} sem="galleries">
-		<form method="POST" action="?/save" use:enhance={submit} class="form">
-			<Field id="g-title" name="title" label="Name" bind:value={title} max={80} required />
-			<Field
-				id="g-note"
-				name="note"
-				label="Note"
-				type="textarea"
-				rows={3}
-				bind:value={note}
-				max={300}
-				optional
-				hint="One or two lines on what this is for. Never a person's name."
-			/>
-			<fieldset>
-				<legend>Who can open it</legend>
-				<p class="muted">Leaders can always open every gallery.</p>
+	<div class="stack">
+		<Card title="Details and who sees it" level={2} sem="galleries">
+			<form method="POST" action="?/save" use:enhance={submit} class="form">
+				<Field id="g-title" name="title" label="Name" bind:value={title} max={80} required />
 				<Field
-					id="g-staff"
-					type="checkbox"
-					name="shareStaff"
-					label="Church staff"
-					bind:checked={staff}
-				/>
-				{#each GALLERY_TEAMS as t (t)}
-					<Field
-						id={`g-team-${t}`}
-						type="checkbox"
-						name="teams"
-						value={t}
-						label={`${TEAM_LABELS[t]} team`}
-						bind:checked={teams[t]}
-					/>
-				{/each}
-			</fieldset>
-			<div><Button type="submit" disabled={busy || archived}>Save details</Button></div>
-		</form>
-	</Card>
-
-	<Card title="Pictures" level={2} figure={`${picked.length} in this gallery`}>
-		<form method="GET" class="search" role="search">
-			<Field id="g-q" label="Search the library" type="search" name="q" value={data.q} />
-			<Button type="submit" variant="secondary">Search</Button>
-		</form>
-		{#if data.pickable.length}
-			<ul class="picker" aria-label="Library pictures cleared for use">
-				{#each data.pickable as p (p.id)}
-					<li>
-						<button
-							type="button"
-							class="pick"
-							aria-pressed={pickedSet.has(p.id)}
-							aria-label={`${pickedSet.has(p.id) ? 'Remove' : 'Add'}: ${p.alt}`}
-							onclick={() => toggle(p.id)}
-						>
-							<img src={p.thumb} alt="" loading="lazy" width={p.width} height={p.height} />
-							<span class="mark">{pickedSet.has(p.id) ? 'In gallery' : 'Add'}</span>
-						</button>
-					</li>
-				{/each}
-			</ul>
-		{:else}
-			<EmptyState title="No cleared pictures found" kind={data.q ? 'filtered' : 'first'}>
-				Only pictures with a release on file, who approved it and a description show here.
-			</EmptyState>
-		{/if}
-		<form method="POST" action="?/pictures" use:enhance={submit} class="save">
-			<Hidden fields={{ ids: JSON.stringify(picked) }} />
-			<Button type="submit" disabled={busy || archived}>Save pictures</Button>
-		</form>
-	</Card>
-
-	<Card title="Link for someone outside the hub" level={2}>
-		{#if !data.linksOn}
-			<p class="muted">Links are not switched on yet.</p>
-		{:else}
-			<p class="muted">
-				Anyone with the link can look at the pictures and download them, until it expires or you
-				turn it off. It cannot change anything.
-			</p>
-			<form method="POST" action="?/makeLink" use:enhance={submit} class="form">
-				<Field
-					id="l-label"
-					name="label"
-					label="Who is it for?"
-					bind:value={label}
-					max={60}
+					id="g-note"
+					name="note"
+					label="Note"
+					type="textarea"
+					rows={3}
+					bind:value={note}
+					max={300}
 					optional
-					hint="Only you see this."
+					hint="One or two lines on what this is for. Never a person's name."
 				/>
-				<Field
-					id="l-days"
-					label="Lasts"
-					type="select"
-					bind:value={days}
-					name="days"
-					options={data.linkDays.map((d) => ({ value: String(d), label: `${d} days` }))}
-				/>
-				<div><Button type="submit" disabled={busy || archived}>Make a link</Button></div>
+				<fieldset>
+					<legend>Who can open it</legend>
+					<p class="muted">Leaders can always open every gallery.</p>
+					<Field
+						id="g-staff"
+						type="checkbox"
+						name="shareStaff"
+						label="Church staff"
+						bind:checked={staff}
+					/>
+					{#each GALLERY_TEAMS as t (t)}
+						<Field
+							id={`g-team-${t}`}
+							type="checkbox"
+							name="teams"
+							value={t}
+							label={`${TEAM_LABELS[t]} team`}
+							bind:checked={teams[t]}
+						/>
+					{/each}
+				</fieldset>
+				<div><Button type="submit" disabled={busy || archived}>Save details</Button></div>
 			</form>
-			{#if f?.link}
-				<div class="fresh" role="status">
-					<code>{f.link}</code>
-					<Button variant="secondary" size="sm" onclick={() => copy(f!.link!)}>Copy link</Button>
-				</div>
-			{/if}
-			{#if data.links.length}
-				<ul class="plain">
-					{#each data.links as l (l.id)}
+		</Card>
+
+		<Card title="Pictures" level={2} figure={`${picked.length} in this gallery`}>
+			<form method="GET" class="search" role="search">
+				<Field id="g-q" label="Search the library" type="search" name="q" value={data.q} />
+				<Button type="submit" variant="secondary">Search</Button>
+			</form>
+			{#if data.pickable.length}
+				<ul class="picker" aria-label="Library pictures cleared for use">
+					{#each data.pickable as p (p.id)}
 						<li>
-							<span>
-								{l.label || 'Link'}
-								<span class="muted">
-									· made {fmtAgo(l.createdAt)} ·
-									{l.revokedAt ? 'turned off' : l.live ? `until ${day(l.expiresAt)}` : 'expired'}
-								</span>
-							</span>
-							{#if l.live}
-								<form method="POST" action="?/revokeLink" use:enhance={submit}>
-									<input type="hidden" name="link" value={l.id} />
-									<Button type="submit" variant="quiet" size="sm">Turn off</Button>
-								</form>
-							{/if}
+							<button
+								type="button"
+								class="pick"
+								aria-pressed={pickedSet.has(p.id)}
+								aria-label={`${pickedSet.has(p.id) ? 'Remove' : 'Add'}: ${p.alt}`}
+								onclick={() => toggle(p.id)}
+							>
+								<img src={p.thumb} alt="" loading="lazy" width={p.width} height={p.height} />
+								<span class="mark">{pickedSet.has(p.id) ? 'In gallery' : 'Add'}</span>
+							</button>
 						</li>
 					{/each}
 				</ul>
+			{:else}
+				<EmptyState title="No cleared pictures found" kind={data.q ? 'filtered' : 'first'}>
+					Only pictures with a release on file, who approved it and a description show here.
+				</EmptyState>
 			{/if}
-		{/if}
-	</Card>
+			<form method="POST" action="?/pictures" use:enhance={submit} class="save">
+				<Hidden fields={{ ids: JSON.stringify(picked) }} />
+				<Button type="submit" disabled={busy || archived}>Save pictures</Button>
+			</form>
+		</Card>
 
-	<Card title={archived ? 'Put away' : 'Put this gallery away'} level={2}>
-		<p class="muted">
-			{archived
-				? 'This gallery is put away: only leaders can see it.'
-				: 'It disappears for everyone but leaders and its links turn off. Nothing is deleted.'}
-		</p>
-		<form method="POST" action={archived ? '?/unarchive' : '?/archive'} use:enhance={submit}>
-			<Button type="submit" variant="secondary" disabled={busy}>
-				{archived ? 'Bring it back' : 'Put it away'}
-			</Button>
-		</form>
-	</Card>
+		<Card title="Link for someone outside the hub" level={2}>
+			{#if !data.linksOn}
+				<p class="muted">Links are not switched on yet.</p>
+			{:else}
+				<p class="muted">
+					Anyone with the link can look at the pictures and download them, until it expires or you
+					turn it off. It cannot change anything.
+				</p>
+				<form method="POST" action="?/makeLink" use:enhance={submit} class="form">
+					<Field
+						id="l-label"
+						name="label"
+						label="Who is it for?"
+						bind:value={label}
+						max={60}
+						optional
+						hint="Only you see this."
+					/>
+					<Field
+						id="l-days"
+						label="Lasts"
+						type="select"
+						bind:value={days}
+						name="days"
+						options={data.linkDays.map((d) => ({ value: String(d), label: `${d} days` }))}
+					/>
+					<div><Button type="submit" disabled={busy || archived}>Make a link</Button></div>
+				</form>
+				{#if f?.link}
+					<div class="fresh" role="status">
+						<code>{f.link}</code>
+						<Button variant="secondary" size="sm" onclick={() => copy(f!.link!)}>Copy link</Button>
+					</div>
+				{/if}
+				{#if data.links.length}
+					<ul class="plain">
+						{#each data.links as l (l.id)}
+							<li>
+								<span>
+									{l.label || 'Link'}
+									<span class="muted">
+										· made {fmtAgo(l.createdAt)} ·
+										{l.revokedAt ? 'turned off' : l.live ? `until ${day(l.expiresAt)}` : 'expired'}
+									</span>
+								</span>
+								{#if l.live}
+									<form method="POST" action="?/revokeLink" use:enhance={submit}>
+										<input type="hidden" name="link" value={l.id} />
+										<Button type="submit" variant="quiet" size="sm">Turn off</Button>
+									</form>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			{/if}
+		</Card>
+
+		<Card title={archived ? 'Put away' : 'Put this gallery away'} level={2}>
+			<p class="muted">
+				{archived
+					? 'This gallery is put away: only leaders can see it.'
+					: 'It disappears for everyone but leaders and its links turn off. Nothing is deleted.'}
+			</p>
+			<form method="POST" action={archived ? '?/unarchive' : '?/archive'} use:enhance={submit}>
+				<Button type="submit" variant="secondary" disabled={busy}>
+					{archived ? 'Bring it back' : 'Put it away'}
+				</Button>
+			</form>
+		</Card>
+	</div>
 </div>
 
 <style>

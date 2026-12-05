@@ -22,45 +22,53 @@
 
 <svelte:head><title>Galleries</title></svelte:head>
 
-<PageHeader title="Galleries" lede="Pictures the church has cleared for you to use." />
+<div class="page-wrap page-col">
+	<PageHeader title="Galleries" lede="Pictures the church has cleared for you to use." />
 
-{#if data.mayManage}
-	<Card title="New gallery" level={2} sem="galleries">
-		<form method="POST" action="?/create" use:enhance class="new">
-			<div class="grow">
-				<Field id="g-new" name="title" label="Name" bind:value={title} max={80} required />
-			</div>
-			<Button type="submit">Make gallery</Button>
-		</form>
-		{#if form?.message}<p class="bad" role="alert">{form.message}</p>{/if}
-	</Card>
-{/if}
+	{#if data.mayManage}
+		<Card title="New gallery" level={2} sem="galleries">
+			<form method="POST" action="?/create" use:enhance class="new">
+				<div class="grow">
+					<Field id="g-new" name="title" label="Name" bind:value={title} max={80} required />
+				</div>
+				<Button type="submit">Make gallery</Button>
+			</form>
+			{#if form?.message}<p class="bad" role="alert">{form.message}</p>{/if}
+		</Card>
+	{/if}
 
-{#if data.galleries.length}
-	<AutoGrid min="15rem" label="Galleries">
-		{#each data.galleries as g (g.id)}
-			<a class="card" href="/my/galleries/{g.id}">
-				<span class="cover">
-					{#if g.cover}
-						<img src={g.cover.thumb} srcset={g.cover.srcset} sizes="15rem" alt="" loading="lazy" />
-					{/if}
-				</span>
-				<span class="body">
-					<strong>{g.title}</strong>
-					<span class="muted">
-						{g.pictures}
-						{g.pictures === 1 ? 'picture' : 'pictures'}{g.archived ? ' · Put away' : ''}
+	{#if data.galleries.length}
+		<AutoGrid min="15rem" label="Galleries">
+			{#each data.galleries as g (g.id)}
+				<a class="card" href="/my/galleries/{g.id}">
+					<span class="cover">
+						{#if g.cover}
+							<img
+								src={g.cover.thumb}
+								srcset={g.cover.srcset}
+								sizes="15rem"
+								alt=""
+								loading="lazy"
+							/>
+						{/if}
 					</span>
-					{#if g.audience}<span class="muted">Shared with: {g.audience}</span>{/if}
-				</span>
-			</a>
-		{/each}
-	</AutoGrid>
-{:else}
-	<EmptyState title="Nothing shared yet">
-		When a leader shares a gallery with you, it shows up here.
-	</EmptyState>
-{/if}
+					<span class="body">
+						<strong>{g.title}</strong>
+						<span class="muted">
+							{g.pictures}
+							{g.pictures === 1 ? 'picture' : 'pictures'}{g.archived ? ' · Put away' : ''}
+						</span>
+						{#if g.audience}<span class="muted">Shared with: {g.audience}</span>{/if}
+					</span>
+				</a>
+			{/each}
+		</AutoGrid>
+	{:else}
+		<EmptyState title="Nothing shared yet">
+			When a leader shares a gallery with you, it shows up here.
+		</EmptyState>
+	{/if}
+</div>
 
 <style>
 	.new {

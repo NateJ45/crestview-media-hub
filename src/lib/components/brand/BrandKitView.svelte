@@ -34,143 +34,149 @@
 
 <svelte:head><title>Brand kit</title></svelte:head>
 
-<PageHeader
-	title="Brand kit"
-	lede="Logos, colours, fonts and templates for anything you make."
-	menu={data.mayEdit ? [{ label: 'Edit the kit', href: '/admin/content/brand/logos' }] : undefined}
-/>
+<div class="page-wrap page-col">
+	<PageHeader
+		title="Brand kit"
+		lede="Logos, colours, fonts and templates for anything you make."
+		menu={data.mayEdit
+			? [{ label: 'Edit the kit', href: '/admin/content/brand/logos' }]
+			: undefined}
+	/>
 
-<div class="kit">
-	<Card title="Logos" sem="brand" level={2}>
-		{#if logos.length}
-			<AutoGrid min="14rem">
-				{#each logos as l (l.id)}
-					{@const f = file(l)}
-					<figure class="logo" data-on={l.variant}>
-						<div class="stage" data-on={l.variant}>
-							{#if isPicture(f.mime)}
-								<img src={brandFileHref(fileIdOf(l))} alt={String(l.name)} loading="lazy" />
-							{:else}
-								<span class="nofig">{f.name}</span>
-							{/if}
+	<div class="kit">
+		<Card title="Logos" sem="brand" level={2}>
+			{#if logos.length}
+				<AutoGrid min="14rem">
+					{#each logos as l (l.id)}
+						{@const f = file(l)}
+						<figure class="logo" data-on={l.variant}>
+							<div class="stage" data-on={l.variant}>
+								{#if isPicture(f.mime)}
+									<img src={brandFileHref(fileIdOf(l))} alt={String(l.name)} loading="lazy" />
+								{:else}
+									<span class="nofig">{f.name}</span>
+								{/if}
+							</div>
+							<figcaption>
+								<strong>{l.name}</strong>
+								<span>{variantWord(l.variant)}</span>
+								{#if l.note}<span>{l.note}</span>{/if}
+								<Button
+									variant="secondary"
+									size="sm"
+									href={brandFileHref(fileIdOf(l), true)}
+									download={f.name}
+								>
+									Download · {size(f.bytes)}
+								</Button>
+							</figcaption>
+						</figure>
+					{/each}
+				</AutoGrid>
+			{:else}
+				<EmptyState title="No logos yet">A leader adds the church logo files here.</EmptyState>
+			{/if}
+		</Card>
+
+		<Card title="Colours" sem="brand" level={2} figure={data.kit.colours.length}>
+			<AutoGrid min="12rem">
+				{#each data.kit.colours as c (c.id)}
+					<div class="swatch">
+						<div class="chip" style:background={String(c.hex)} style:color={inkOn(String(c.hex))}>
+							<span>{c.name}</span>
 						</div>
-						<figcaption>
-							<strong>{l.name}</strong>
-							<span>{variantWord(l.variant)}</span>
-							{#if l.note}<span>{l.note}</span>{/if}
-							<Button
-								variant="secondary"
-								size="sm"
-								href={brandFileHref(fileIdOf(l), true)}
-								download={f.name}
-							>
-								Download · {size(f.bytes)}
+						<div class="meta">
+							<code>{c.hex}</code>
+							{#if c.use}<span>{c.use}</span>{/if}
+							<Button variant="secondary" size="sm" onclick={() => copy(String(c.hex))}>
+								Copy {c.hex}
 							</Button>
-						</figcaption>
-					</figure>
+						</div>
+					</div>
 				{/each}
 			</AutoGrid>
-		{:else}
-			<EmptyState title="No logos yet">A leader adds the church logo files here.</EmptyState>
-		{/if}
-	</Card>
+		</Card>
 
-	<Card title="Colours" sem="brand" level={2} figure={data.kit.colours.length}>
-		<AutoGrid min="12rem">
-			{#each data.kit.colours as c (c.id)}
-				<div class="swatch">
-					<div class="chip" style:background={String(c.hex)} style:color={inkOn(String(c.hex))}>
-						<span>{c.name}</span>
-					</div>
-					<div class="meta">
-						<code>{c.hex}</code>
-						{#if c.use}<span>{c.use}</span>{/if}
-						<Button variant="secondary" size="sm" onclick={() => copy(String(c.hex))}>
-							Copy {c.hex}
-						</Button>
-					</div>
-				</div>
-			{/each}
-		</AutoGrid>
-	</Card>
-
-	<Card title="Fonts" sem="brand" level={2}>
-		<ul class="plain">
-			{#each data.kit.fonts as f (f.id)}
-				<li>
-					<div>
-						<strong>{f.name}</strong>
-						{#if f.role}<span class="muted"> · {f.role}</span>{/if}
-						{#if f.note}<p class="muted">{f.note}</p>{/if}
-					</div>
-					<Button variant="secondary" size="sm" href={String(f.url)}>Get the font</Button>
-				</li>
-			{/each}
-		</ul>
-	</Card>
-
-	<Card title="Templates" sem="brand" level={2}>
-		{#if templates.length}
+		<Card title="Fonts" sem="brand" level={2}>
 			<ul class="plain">
-				{#each templates as t (t.id)}
-					{@const f = file(t)}
+				{#each data.kit.fonts as f (f.id)}
 					<li>
 						<div>
-							<strong>{t.name}</strong>
-							{#if t.note}<p class="muted">{t.note}</p>{/if}
+							<strong>{f.name}</strong>
+							{#if f.role}<span class="muted"> · {f.role}</span>{/if}
+							{#if f.note}<p class="muted">{f.note}</p>{/if}
 						</div>
-						{#if f}
-							<Button
-								variant="secondary"
-								size="sm"
-								href={brandFileHref(fileIdOf(t), true)}
-								download={f.name}
-							>
-								Download · {size(f.bytes)}
-							</Button>
-						{:else}
-							<Button variant="secondary" size="sm" href={String(t.link)}>Open the template</Button>
-						{/if}
+						<Button variant="secondary" size="sm" href={String(f.url)}>Get the font</Button>
 					</li>
 				{/each}
 			</ul>
-		{:else}
-			<EmptyState title="No templates yet">A leader adds starting files here.</EmptyState>
-		{/if}
-	</Card>
+		</Card>
 
-	<Card title="Do and don’t" sem="brand" level={2}>
-		<AutoGrid min="16rem">
-			{#each [{ word: 'Do', items: dos }, { word: 'Don’t', items: donts }] as col (col.word)}
-				<section class="eg" aria-label={col.word}>
-					<h3>{col.word}</h3>
-					<ul class="plain">
-						{#each col.items as e (e.id)}
-							{@const f = file(e)}
-							<li class="stack">
-								{#if f && isPicture(f.mime)}
-									<img class="eg-pic" src={brandFileHref(fileIdOf(e))} alt="" loading="lazy" />
-								{/if}
-								<strong>{e.title}</strong>
-								{#if e.text}<p class="muted">{e.text}</p>{/if}
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/each}
-		</AutoGrid>
-	</Card>
+		<Card title="Templates" sem="brand" level={2}>
+			{#if templates.length}
+				<ul class="plain">
+					{#each templates as t (t.id)}
+						{@const f = file(t)}
+						<li>
+							<div>
+								<strong>{t.name}</strong>
+								{#if t.note}<p class="muted">{t.note}</p>{/if}
+							</div>
+							{#if f}
+								<Button
+									variant="secondary"
+									size="sm"
+									href={brandFileHref(fileIdOf(t), true)}
+									download={f.name}
+								>
+									Download · {size(f.bytes)}
+								</Button>
+							{:else}
+								<Button variant="secondary" size="sm" href={String(t.link)}>
+									Open the template
+								</Button>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<EmptyState title="No templates yet">A leader adds starting files here.</EmptyState>
+			{/if}
+		</Card>
 
-	<Card title="Voice" sem="brand" level={2}>
-		<ul class="plain">
-			{#each data.kit.voice as v (v.id)}
-				<li class="stack">
-					<strong>{v.title}</strong>
-					{#if v.text}<p class="muted">{v.text}</p>{/if}
-				</li>
-			{/each}
-		</ul>
-	</Card>
+		<Card title="Do and don’t" sem="brand" level={2}>
+			<AutoGrid min="16rem">
+				{#each [{ word: 'Do', items: dos }, { word: 'Don’t', items: donts }] as col (col.word)}
+					<section class="eg" aria-label={col.word}>
+						<h3>{col.word}</h3>
+						<ul class="plain">
+							{#each col.items as e (e.id)}
+								{@const f = file(e)}
+								<li class="stack">
+									{#if f && isPicture(f.mime)}
+										<img class="eg-pic" src={brandFileHref(fileIdOf(e))} alt="" loading="lazy" />
+									{/if}
+									<strong>{e.title}</strong>
+									{#if e.text}<p class="muted">{e.text}</p>{/if}
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+			</AutoGrid>
+		</Card>
+
+		<Card title="Voice" sem="brand" level={2}>
+			<ul class="plain">
+				{#each data.kit.voice as v (v.id)}
+					<li class="stack">
+						<strong>{v.title}</strong>
+						{#if v.text}<p class="muted">{v.text}</p>{/if}
+					</li>
+				{/each}
+			</ul>
+		</Card>
+	</div>
 </div>
 
 <style>
@@ -241,6 +247,7 @@
 	}
 	.swatch {
 		display: grid;
+		grid-template-rows: auto 1fr;
 		gap: var(--s-2);
 	}
 	.chip {
@@ -253,10 +260,14 @@
 		font-weight: var(--w-semi);
 	}
 	.meta {
-		display: grid;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
 		gap: var(--s-1);
-		justify-items: start;
 		font-size: var(--t-sm);
+	}
+	.meta > :last-child {
+		margin-top: auto;
 	}
 	.meta span {
 		color: var(--ink2);
