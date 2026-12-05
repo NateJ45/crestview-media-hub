@@ -87,6 +87,40 @@ export function keepsNative(p: CtxProbe): boolean {
 	return p.media && !p.ownsMedia;
 }
 
+/** What the hub-wide link rule knows about a right-click that no row took. */
+export interface LinkProbe {
+	shift: boolean;
+	/** A touch screen: a long press on a plain link stays the phone's own. */
+	coarse: boolean;
+	/** The link goes to a page of the hub (same origin, a path), not a file or another site. */
+	inApp: boolean;
+	/** It downloads, or opens in a new tab on purpose (a file, a PDF, a calendar feed). */
+	leaves: boolean;
+	editable: boolean;
+	onSelection: boolean;
+	/** The click landed on a picture or video inside the link. */
+	media: boolean;
+	/** The link sits in a sentence (words beside it in the same element): reading, not a row. */
+	inSentence: boolean;
+	/** It is inside a place that takes no menu (`data-no-ctx`: a live run, the checklist). */
+	optedOut: boolean;
+}
+
+/** True: this link gets the hub's link menu (open, new tab, copy link). Anything else keeps
+ *  the browser's. Every nav item, tab, row, card and name that is a link passes; a link in a
+ *  paragraph, a download and a picture do not. */
+export function takesLinkMenu(p: LinkProbe): boolean {
+	if (p.shift || p.coarse || p.optedOut || p.editable || p.onSelection) return false;
+	return p.inApp && !p.leaves && !p.media && !p.inSentence;
+}
+
+/** A link's name for its menu: its label or its words, on one line, never long. */
+export function linkLabel(aria: string | null, text: string | null): string {
+	const words = (aria || text || '').replace(/\s+/g, ' ').trim();
+	if (!words) return 'This link';
+	return words.length > 60 ? `${words.slice(0, 57).trimEnd()}...` : words; // raw-ok: characters, not a style
+}
+
 // ---------- where it opens ----------
 
 export interface Box {
