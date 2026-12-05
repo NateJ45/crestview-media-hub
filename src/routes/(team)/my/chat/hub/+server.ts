@@ -6,7 +6,7 @@
 //   POST  {op, room, ...}: command (text: a slash command; the answer goes to the asker only
 //         unless it is meant to post, like /poll), welcome (I've read this), tag (id, tag) and
 //         answered (id, on) on #help-desk, bookmark (label, href) / unbookmark (id) / movebookmark
-//         (id, dir), rules (slow, leadersOnly, frozen), edit (id, body), history (id: the old
+//         (id, dir), canvas (title, body, rev: the pinned page, chat.moderate) / uncanvas, rules (slow, leadersOnly, frozen), edit (id, body), history (id: the old
 //         words, chat.oversee only), forward (id, to, note), schedule (body, at) / unschedule
 //         (id), reminderdone (id), handoff (crew rooms: the pack-down note), leavequiet, meet (on).
 // The person is always `locals`. Every call re-derives access through `accessForRoom`; every
@@ -18,12 +18,14 @@ import { hubDef } from '#lib/chat-hub.js';
 import { accessForRoom, notifyChat, viewerOf } from '#lib/server/chat.js';
 import {
 	addBookmark,
+	archiveCanvas,
 	cancelScheduled,
 	doneReminder,
 	dueReminders,
 	editHistory,
 	editMessage,
 	forwardMessage,
+	getCanvas,
 	leaveQuietRooms,
 	listBookmarks,
 	markWelcome,
@@ -33,6 +35,7 @@ import {
 	postHandoff,
 	removeBookmark,
 	runCommand,
+	saveCanvas,
 	scheduleMessage,
 	setAnswered,
 	setForumTag,
@@ -60,12 +63,13 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	const { viewer, access } = await gate(locals, url.searchParams.get('room'), url);
 	const made = access.made ?? null;
 	const def = access.kind === 'hub' ? hubDef(access.roomId) : null;
-	const [seen, bookmarks, reminders, scheduled, meet] = await Promise.all([
+	const [seen, bookmarks, reminders, scheduled, meet, canvas] = await Promise.all([
 		made && made.rules.length ? welcomeSeen(env.DB, viewer, access.roomId) : Promise.resolve(true),
 		listBookmarks(env.DB, access.roomId),
 		dueReminders(env.DB, viewer, access.roomId),
 		access.oversee ? myScheduled(env.DB, viewer, access.roomId) : Promise.resolve([]),
-		meetChoice(env.DB, viewer)
+		meetChoice(env.DB, viewer),
+		getCanvas(env.DB, access.roomId)
 	]);
 	return json(
 		{
@@ -78,6 +82,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 			reminders,
 			scheduled,
 			meet,
+			// The room's pinned canvas (read through this same door) and who may write it.
+			canvas,
+			canvasEdit: access.moderate && !['dm', 'ask', 'first'].includes(access.kind),
 			pin: access.pin,
 			oversee: access.oversee,
 			crew: !!access.crew && access.mayPost
@@ -115,6 +122,12 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 		case 'welcome':
 			await markWelcome(env.DB, viewer, access);
 			return ok();
+		case 'canvas':
+			return change(
+				await saveCanvas(env.DB, viewer, access, { title: b.title, body: b.body, rev: b.rev })
+			);
+		case 'uncanvas':
+			return change(await archiveCanvas(env.DB, viewer, access));
 		case 'tag':
 			return change(await setForumTag(env.DB, viewer, access, Number(b.id), b.tag));
 		case 'answered':

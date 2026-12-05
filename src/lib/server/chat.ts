@@ -116,6 +116,7 @@ import { stripLocation, walkGif } from './strip-location.js';
 import { signChatTicket } from '../../../workers/realtime/src/chat.js';
 import { guestLeaders } from './chat-leaders.js';
 import { crewFacts, crewFactsMany, crewRoomsNow, type CrewFacts } from './chat-crew.js';
+import { churchTimeToUtc } from '#lib/service-status.js';
 import type { CrewPhase } from '#lib/service-day.js';
 import {
 	DAILY_FILE_BYTES,
@@ -1035,7 +1036,7 @@ export async function readMessages(
 	v: ChatViewer,
 	a: OkAccess,
 	afterId = 0,
-	opts: { root?: number; people?: ReadonlyMap<string, MessagePerson> } = {}
+	opts: { root?: number; people?: ReadonlyMap<string, MessagePerson>; fromDay?: string } = {}
 ): Promise<ThreadView> {
 	const room = await db
 		.prepare(`SELECT rev FROM chat_rooms WHERE id = ?`)
@@ -1048,14 +1049,22 @@ export async function readMessages(
 		: a.kind === 'thread'
 			? `room_id = ?1 AND ?4 = 0`
 			: `room_id = ?1 AND reply_to IS NULL AND ?4 = 0`;
+	// "Jump to date" (build E): the first page of messages from the start of a church day, oldest
+	// first, instead of the latest page. Same room, same door; the day is a checked calendar day.
+	const from = opts.fromDay && !root ? churchTimeToUtc(opts.fromDay, '00:00') : null;
 	const { results } = await db
 		.prepare(
-			`SELECT ${ROW_COLS} FROM (
-			   SELECT ${ROW_COLS} FROM chat_messages
-			   WHERE ${where} AND id > ?2 ORDER BY id DESC LIMIT ?3
-			 ) ORDER BY id`
+			from
+				? `SELECT ${ROW_COLS} FROM (
+				   SELECT ${ROW_COLS} FROM chat_messages
+				   WHERE ${where} AND id > ?2 AND at >= ?5 ORDER BY id ASC LIMIT ?3
+				 ) ORDER BY id`
+				: `SELECT ${ROW_COLS} FROM (
+				   SELECT ${ROW_COLS} FROM chat_messages
+				   WHERE ${where} AND id > ?2 AND ?5 = '' ORDER BY id DESC LIMIT ?3
+				 ) ORDER BY id`
 		)
-		.bind(a.roomId, afterId, PAGE_SIZE, root)
+		.bind(a.roomId, afterId, PAGE_SIZE, root, from ? from.toISOString() : '')
 		.all<MessageRow>();
 	const read = await db
 		.prepare(`SELECT last_id FROM chat_reads WHERE room_id = ? AND person = ?`)
@@ -4282,6 +4291,86 @@ export async function chatIndexRows(db: D1Database): Promise<ChatIndexRow[]> {
 			body: m.body,
 			at: m.at,
 			href: messageHref(m.room_id, m.id, m.reply_to)
+		};
+	});
+}
+
+export interface ChatFileIndexRow {
+	/** The file's own id: the unit is `chat:<message>:<file>`. */
+	id: string;
+	message: number;
+	room: string;
+	title: string;
+	place: string;
+	/** The file's name as stored (already cleaned of any path). */
+	name: string;
+	kind: string;
+	at: string;
+	href: string;
+}
+
+/**
+ * Every file name on a message the team can still see (build E, docs/SEARCH.md "Chat messages"):
+ * never an archived file, a file on a taken-down or hidden message, one not yet sent, a voice
+ * message (its name is made up) or anything in #prayer; never the uploader. The name only: file
+ * contents and a voice transcript are never indexed. Nothing while teamChat is off.
+ */
+export async function chatFileIndexRows(db: D1Database): Promise<ChatFileIndexRow[]> {
+	if (!(await getHubSettings(db)).teamChat) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT f.id, f.name, f.kind, f.created_at, m.id AS message_id, m.room_id, m.reply_to,
+			        r.kind AS room_kind, r.team, r.title, r.subject_kind, r.subject_id, r.archived_at, r.created_by
+			 FROM chat_files f
+			 JOIN chat_messages m ON m.id = f.message_id
+			 JOIN chat_rooms r ON r.id = m.room_id
+			 WHERE f.archived_at IS NULL AND f.kind != 'voice' AND f.name != ''
+			   AND m.taken_down_at IS NULL AND m.hidden_at IS NULL AND m.room_id != 'hub:prayer'
+			 ORDER BY f.created_at DESC LIMIT ?`
+		)
+		.bind(INDEX_MAX)
+		.all<{
+			id: string;
+			name: string;
+			kind: string;
+			created_at: string;
+			message_id: number;
+			room_id: string;
+			reply_to: number | null;
+			room_kind: string;
+			team: string | null;
+			title: string;
+			subject_kind: string | null;
+			subject_id: string | null;
+			archived_at: string | null;
+			created_by: string;
+		}>();
+	const rooms = new Map<string, KnownRoom>();
+	for (const f of results)
+		if (!rooms.has(f.room_id))
+			rooms.set(f.room_id, {
+				id: f.room_id,
+				kind: f.room_kind,
+				team: f.team,
+				title: f.title,
+				subject_kind: f.subject_kind,
+				subject_id: f.subject_id,
+				archived_at: f.archived_at,
+				created_by: f.created_by
+			});
+	const titles = await subjectTitles(db, [...rooms.values()]);
+	return results.map((f) => {
+		const r = rooms.get(f.room_id)!;
+		return {
+			id: f.id,
+			message: f.message_id,
+			room: f.room_id,
+			title: roomTitleOf(r, titles.get(`${r.subject_kind}:${r.subject_id}`)),
+			place: placeOf(r),
+			name: f.name,
+			kind: f.kind,
+			at: f.created_at,
+			href: messageHref(f.room_id, f.message_id, f.reply_to)
 		};
 	});
 }

@@ -31,7 +31,8 @@ import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { liveRunFor, type LiveRunSource } from './recap-live.js';
 import { sundayTeam, thanksOn } from './thanks.js';
 import { streamEvents } from './booth.js';
-import { streamSummary } from '#lib/booth.js';
+import { streamLine, streamSummary } from '#lib/booth.js';
+import { recapLine, streamDayLine } from './chat-lines.js';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -205,6 +206,10 @@ export async function generateRecap(
 		)
 		.bind(date, JSON.stringify(data), now.toISOString(), by)
 		.run();
+	// Build E: one calm line each in the Sunday's crew rooms (once per date, never what the recap
+	// says, never any thanks), and how the stream ran, counts only. Never throws.
+	await recapLine(db, date, now);
+	if (data.stream) await streamDayLine(db, date, streamLine(data.stream), now);
 	return getRecap(db, date);
 }
 

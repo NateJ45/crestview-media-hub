@@ -121,6 +121,24 @@ export function crewTicket(
 	return { service, date, dateWords: dayDate(date), time, room: ROOMS[service], phase };
 }
 
+/**
+ * The Sunday status line under the ticket (build E): one calm sentence for where the Sunday is,
+ * from the room's phase (`crewRoomPhase`) and the service's own state (`serviceState`), both from
+ * service-day.ts: nothing here compares a time. Never red, never a countdown, no names.
+ */
+export function sundayStatus(
+	phase: CrewPhase,
+	state: 'upcoming' | 'on' | 'over',
+	service: ServiceName
+): string {
+	if (phase === 'archived') return 'This Sunday is done and the room is archived.';
+	if (phase === 'early') return `Setting up for ${service}: the room opens a few days before.`;
+	if (phase === 'over' || state === 'over')
+		return `The ${service} service is over. Pack down, then this room goes read only.`;
+	if (state === 'on') return `The ${service} service is on.`;
+	return `Getting ready for ${service}: check your station and tell the room what you need.`;
+}
+
 /** The room's name in the rail and its header: "Traditional, Dec 6". */
 export const crewTitle = (service: ServiceName, date: string) => `${service}, ${shortDate(date)}`;
 

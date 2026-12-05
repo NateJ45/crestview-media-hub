@@ -364,7 +364,7 @@ describe('only server/chat.ts, chat-notify.ts and chat-hub.ts touch the chat tab
 					/\.(ts|svelte)$/.test(n) &&
 					!n.endsWith('.spec.ts') &&
 					!/src\/lib\/server\/chat(-notify|-hub)?\.ts$/.test(p.replace(/\\/g, '/')) &&
-					/\bchat_(rooms|messages|reactions|reads|reports|emoji|gifs|mentions|emoji_recent|pictures|files|previews|message_previews|polls|poll_options|poll_votes|cards|card_answers|transcript_days|hub_lines|line_kinds|welcome_seen|forum|room_rules|bookmarks|hooks|hook_uses|workflows|scheduled|reminders|edits|meet|meet_pairs)\b/.test(
+					/\bchat_(rooms|messages|reactions|reads|reports|emoji|gifs|mentions|emoji_recent|pictures|files|previews|message_previews|polls|poll_options|poll_votes|cards|card_answers|transcript_days|hub_lines|line_kinds|welcome_seen|forum|room_rules|bookmarks|hooks|hook_uses|workflows|scheduled|reminders|edits|meet|meet_pairs|canvases|canvas_revisions)\b/.test(
 						readFileSync(p, 'utf8')
 					)
 				)

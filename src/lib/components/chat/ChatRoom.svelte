@@ -39,6 +39,7 @@
 	import WelcomeCard from './WelcomeCard.svelte';
 	import CoverLines from './CoverLines.svelte';
 	import CrewTicket from './CrewTicket.svelte';
+	import CrewStatus from './CrewStatus.svelte';
 	import HubStrip from './HubStrip.svelte';
 	import ChatAiPanel from './ChatAiPanel.svelte';
 	import VoiceJoin from './VoiceJoin.svelte';
@@ -84,6 +85,9 @@
 
 	type Crew = {
 		ticket: CrewTicketInfo;
+		/** The Sunday status line (build E) and the OBS stream lamp for people who see the booth. */
+		status: string;
+		stream: ComponentProps<typeof CrewStatus>['stream'];
 		lines: ComponentProps<typeof CoverLines>['lines'];
 		findCover: boolean;
 	};
@@ -579,6 +583,7 @@
 				{#if sunday && !embedded}
 					<div class="crew">
 						<CrewTicket ticket={sunday.ticket} />
+						<CrewStatus status={sunday.status} stream={sunday.stream} />
 						<CoverLines lines={sunday.lines} findCover={sunday.findCover} />
 					</div>
 				{/if}

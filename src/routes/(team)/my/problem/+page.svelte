@@ -23,7 +23,7 @@
 	const typed = untrack(() => (form && 'values' in form ? form.values : null));
 	let day = $state(untrack(() => typed?.day ?? data.day));
 	let service = $state(typed?.service ?? '');
-	let what = $state(typed?.what ?? '');
+	let what = $state(typed?.what ?? untrack(() => data.prefill));
 	let stream = $state(typed?.stream ?? '');
 	let anonymous = $state(typed?.anonymous ?? false);
 	let busy = $state(false);
