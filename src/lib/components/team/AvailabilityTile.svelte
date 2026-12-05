@@ -73,9 +73,10 @@
 	<span class="date">
 		<small>{d.month}</small>
 		<strong>{d.day}</strong>
+		<span class="tick" aria-hidden="true"><Icon name="check" size={14} stroke={3} /></span>
 	</span>
 	<span class="what">
-		<span class="note">{tile.note || d.weekday}</span>
+		<span class="note" class:plain={!tile.note}>{tile.note || d.weekday}</span>
 		<span class="state">
 			{#if tile.state === 'on'}
 				<Icon name="calendar" size={18} /> You're on
@@ -109,7 +110,8 @@
 		flex-direction: column;
 		gap: var(--s-2);
 		width: 100%;
-		min-height: 9rem;
+		height: 100%;
+		min-height: 8rem;
 		padding: var(--s-3);
 		border: 2px solid var(--ln);
 		border-radius: var(--r-lg);
@@ -158,6 +160,50 @@
 		align-items: baseline;
 		gap: var(--s-2);
 		font-variant-numeric: tabular-nums;
+	}
+	/* The corner mark that says "this one is in your save": shown on a tile picked and not
+	   saved yet, so a pick reads at a glance across the calendar. */
+	.tick {
+		display: none;
+		place-items: center;
+		width: var(--s-5);
+		height: var(--s-5);
+		margin-inline-start: auto;
+		align-self: center;
+		border-radius: var(--r-pill);
+		background: var(--ink);
+		color: var(--sf);
+	}
+	.tile:has(input:checked) .tick {
+		display: grid;
+	}
+	/* On a phone a Sunday is a row: the date, then the words, the tick at the right edge. */
+	@media (max-width: 639.98px) {
+		.tile {
+			flex-direction: row;
+			align-items: center;
+			gap: var(--s-3);
+			min-height: calc(var(--tap) + var(--s-4));
+			padding: var(--s-2) var(--s-3);
+		}
+		.date {
+			flex: none;
+			flex-direction: column;
+			align-items: center;
+			gap: 0;
+			width: var(--s-10);
+		}
+		.what {
+			flex: 1;
+			order: 1;
+		}
+		.tick {
+			order: 2;
+		}
+		/* "Sunday" says nothing the list has not: only a special day keeps its words. */
+		.plain {
+			display: none;
+		}
 	}
 	.date small {
 		font-size: var(--t-sm);

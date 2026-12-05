@@ -21,6 +21,7 @@
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import AvailabilityTile from '#lib/components/team/AvailabilityTile.svelte';
+	import MonthRows from '#lib/components/team/MonthRows.svelte';
 
 	type Tile = {
 		date: string;
@@ -106,11 +107,11 @@
 			? `Never: ${data.never.map((w) => `${w} Sundays`).join(', ')}`
 			: 'No weeks ruled out'
 	);
-	const dayCount = $derived(
-		picked.length
-			? `Save ${picked.length} ${picked.length === 1 ? 'day' : 'days'}`
-			: 'Save these days'
-	);
+	// Marked and taken back both count: the button says how many tiles the save will change.
+	const dayCount = $derived.by(() => {
+		const n = picked.length + backs.length;
+		return n ? `Save ${n} ${n === 1 ? 'day' : 'days'}` : 'Save these days';
+	});
 	const showOften = $derived(view === 'often' && data.on);
 	const serviceWords = (v: string) =>
 		v === 'Both'
@@ -129,23 +130,21 @@
 			action="?/days"
 			use:busyEnhance={{ busy: (b) => (busyDays = b), toast: true, after: afterDays }}
 		>
-			<AutoGrid as="ul" min="9.5rem" label="The next Sundays" tour="away-tiles">
-				{#each data.tiles as t (t.date)}
-					<li>
-						<AvailabilityTile
-							tile={t}
-							on
-							hub
-							marked={picked.includes(t.date)}
-							back={backs.includes(t.date)}
-							sent={false}
-							never={!!t.week && data.never.includes(t.week)}
-							ontoggle={() => (picked = toggle(picked, t.date))}
-							onback={() => (backs = toggle(backs, t.date))}
-						/>
-					</li>
-				{/each}
-			</AutoGrid>
+			<MonthRows items={data.tiles} label="The next Sundays" tour="away-tiles">
+				{#snippet item(t)}
+					<AvailabilityTile
+						tile={t}
+						on
+						hub
+						marked={picked.includes(t.date)}
+						back={backs.includes(t.date)}
+						sent={false}
+						never={!!t.week && data.never.includes(t.week)}
+						ontoggle={() => (picked = toggle(picked, t.date))}
+						onback={() => (backs = toggle(backs, t.date))}
+					/>
+				{/snippet}
+			</MonthRows>
 			<p class="fine">Tap a Sunday to mark it, tap an away one to take it back.</p>
 			<!-- Without scripts there is no docked bar: the form keeps its own button. -->
 			<p class="nojs"><Button type="submit" icon="check">Save these days</Button></p>
@@ -293,6 +292,7 @@
 	<form
 		id="away-often"
 		method="POST"
+		action="?/often"
 		use:busyEnhance={{ busy: (b) => (busy = b), reset: false, toast: true }}
 	>
 		<Card title="How often I'd like to serve" sem="dates">
@@ -300,9 +300,11 @@
 				<ChoiceGroup
 					legend="How often"
 					hint={data.maxPerMonth ? `The rota says up to ${data.maxPerMonth} a month.` : ''}
+					cols={data.often.length % 2 ? data.often.length : 4}
 				>
 					{#each data.often as o (o.value)}
 						<ChoiceChip
+							shape="tile"
 							type="radio"
 							name="often"
 							value={String(o.value)}
