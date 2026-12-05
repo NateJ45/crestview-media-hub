@@ -1,38 +1,43 @@
 <script lang="ts">
-	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	// One public page in the page editor (docs/DESIGN.md "Page editor"), on the editor
-	// template's focused bar: back, the page's name, the save state in grey words, and the one
-	// action (Publish for people who may, Save for the rest) with the rest in More. The page's
-	// sections are one row each (name, state, ONE "Edit" and a worded "More" for move, hide and
-	// remove); the chosen section's fields sit beside the list from 1024px and under it on
-	// phones. Save keeps a working copy (with a note for the history); the preview shows that
-	// saved copy inside the public layout; Publish (now or at a planned time) makes it what
-	// visitors see. Home can only be published by an admin.
+	// template's focused bar: back, the page's name and the one action bar (Preview, Save draft,
+	// Publish). Under it a workbench: a rail on the left holding ONE panel at a time (the
+	// sections list, the fields of the section being edited, or one of the whole-page panels:
+	// search and sharing, publish later, history, about) and the preview filling the rest. On a
+	// phone the rail and the preview take turns (Edit / Preview). Save keeps a working copy (with
+	// a note for the history); the preview shows that saved copy inside the public layout;
+	// Publish (now or at a planned time) makes it what visitors see. Home can only be published
+	// by an admin.
 	import { tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import {
+		Badge,
 		Button,
-		Card,
-		DataTable,
+		ConfirmSheet,
+		EmptyState,
 		Field,
-		Menu,
-		Segmented,
+		FieldRow,
+		IconButton,
+		ListRow,
 		Sheet
 	} from '#lib/components/ui/index.js';
-	import type { Column } from '#lib/components/ui/index.js';
-	import ChoiceList from '#lib/components/content/ChoiceList.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
-	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
+	import HistoryList from '#lib/components/content/HistoryList.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import PreviewFrame from '#lib/components/content/PreviewFrame.svelte';
-	import TwoColumns from '#lib/components/content/TwoColumns.svelte';
+	import BlockPicker from '#lib/components/content/pages/BlockPicker.svelte';
+	import DetailRows from '#lib/components/content/pages/DetailRows.svelte';
+	import PageWorkbench from '#lib/components/content/pages/PageWorkbench.svelte';
+	import PreviewStage from '#lib/components/content/pages/PreviewStage.svelte';
+	import RailPanel from '#lib/components/content/pages/RailPanel.svelte';
+	import SectionList from '#lib/components/content/pages/SectionList.svelte';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
 	import { barActions, docState } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { shortDay } from '#lib/plan-words.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
-	import { BLOCKS, BLOCK_TYPES } from '#lib/blocks/registry.js';
+	import { BLOCKS } from '#lib/blocks/registry.js';
 	import type { BlockType, PageMeta } from '#lib/blocks/types.js';
 	import {
 		emptyBlock,
@@ -43,13 +48,13 @@
 	} from '#lib/blocks/edit.js';
 	import FieldForm from './FieldForm.svelte';
 	import PhotoPicker from './PhotoPicker.svelte';
-	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
 	import { page as route } from '$app/state';
 	import { fmtAgo, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
 
 	type Then = 'save' | 'preview' | 'publish';
+	type Panel = 'list' | 'section' | 'seo' | 'later' | 'history' | 'about';
 	type Reply = {
 		message?: string;
 		field?: string;
@@ -70,6 +75,9 @@
 	const dirty = $derived(json !== savedJson);
 	const guard = useUnsavedGuard(() => dirty);
 
+	let panel = $state<Panel>('list');
+	let view = $state<'edit' | 'preview'>('edit');
+	let railEl = $state<HTMLElement>();
 	let selected = $state<number | null>(null);
 	let note = $state('');
 	let then = $state<Then>('save');
@@ -83,9 +91,12 @@
 	let removeOpen = $state(false);
 	let publishForm = $state<HTMLFormElement>();
 	let device = $state('desktop');
+	// A narrow window starts on the phone picture: the wide page drawn 390px across is unreadable.
+	// It reads no state, so it runs once, in the browser.
+	$effect(() => {
+		if (window.matchMedia('(max-width: 719px)').matches) device = 'phone';
+	});
 	let previewKey = $state(0);
-	let fieldsEl = $state<HTMLElement>();
-	let previewEl = $state<HTMLElement>();
 
 	const label = $derived(data.info.label);
 	// Opened from "Edit this page" on the live site: the back link returns there.
@@ -121,32 +132,43 @@
 	const pageProblems = $derived(problems.filter((p) => p.block === null && !p.field));
 
 	const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	async function edit(i: number) {
-		selected = i;
+	/** Show one panel in the rail and put the keyboard on its heading (or its first field). */
+	async function show(next: Panel, first = false) {
+		panel = next;
+		view = 'edit';
 		await tick();
-		if (window.matchMedia('(max-width: 1023px)').matches)
-			fieldsEl?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
-		fieldsEl?.querySelector<HTMLElement>('input, textarea, select, button')?.focus({
-			preventScroll: true
-		});
+		railEl?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest' });
+		const field = first
+			? railEl?.querySelector<HTMLElement>('.body input, .body textarea, .body select')
+			: null;
+		(field ?? railEl?.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
 	}
-
-	/** Close the fields; on phones go back to the section's row in the list. */
+	function edit(i: number) {
+		selected = i;
+		void show('section');
+	}
+	/** Back to the sections list, with the keyboard on the row that was open. */
 	async function done() {
 		const i = selected;
 		selected = null;
+		panel = 'list';
 		await tick();
-		if (i === null) return;
-		const btn = document.getElementById(`edit-${i}`);
-		if (window.matchMedia('(max-width: 1023px)').matches)
-			btn?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
-		btn?.focus({ preventScroll: true });
+		const btn = i === null ? null : document.getElementById(`edit-${i}`);
+		btn?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest' });
+		(btn ?? railEl?.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
 	}
 
 	function moveBlock(i: number, by: -1 | 1) {
 		meta.blocks = moved(meta.blocks, i, by);
 		if (selected === i) selected = i + by;
 		else if (selected === i + by) selected = i;
+		problems = [];
+	}
+	function reorder(from: number, to: number) {
+		const next = [...meta.blocks];
+		const [b] = next.splice(from, 1);
+		next.splice(to, 0, b);
+		meta.blocks = next;
 		problems = [];
 	}
 	function toggleHidden(i: number) {
@@ -156,11 +178,17 @@
 	}
 	function removeBlock(i: number) {
 		meta.blocks = meta.blocks.filter((_, j) => j !== i);
-		if (selected === i) selected = null;
-		else if (selected !== null && selected > i) selected--;
+		if (selected === i) {
+			selected = null;
+			panel = 'list';
+		} else if (selected !== null && selected > i) selected--;
 		removeAsk = null;
 		removeOpen = false;
 		problems = [];
+	}
+	function askRemove(i: number) {
+		removeAsk = i;
+		removeOpen = true;
 	}
 	function openAdd() {
 		addAfterStr = String(selected ?? meta.blocks.length - 1);
@@ -175,7 +203,7 @@
 		meta.blocks = insertedAfter(meta.blocks, after, b);
 		addOpen = false;
 		problems = [];
-		void edit(Math.min(after + 1, meta.blocks.length - 1));
+		edit(Math.min(after + 1, meta.blocks.length - 1));
 	}
 
 	function ask(next: Then) {
@@ -202,22 +230,26 @@
 				problems = [];
 				await invalidateAll();
 				// A restore replaces the page; a save keeps what is on screen.
-				if (d?.restored) meta = copy(data.meta);
+				if (d?.restored) {
+					meta = copy(data.meta);
+					selected = null;
+					panel = 'list';
+				}
 				savedJson = d?.restored ? JSON.stringify(data.meta) : json;
 				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
 				flash = null;
 				toast.show({ message: d?.message ?? 'Done.', tone: 'ok' });
-				if (d?.preview) {
-					previewKey++;
-					await tick();
-					previewEl?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
-				}
+				// Every save changes what the preview would show.
+				previewKey++;
+				if (d?.preview) view = 'preview';
 			} else if (result.type === 'failure') {
 				problems = d?.problems ?? [];
 				if (d?.field !== 'note') saveOpen = false;
 				flash = { text: d?.message ?? 'That did not work. Try again.', bad: true };
 				const first = problems.find((p) => p.block !== null);
-				if (first && first.block !== null) selected = first.block;
+				if (first && first.block !== null) edit(first.block);
+				else if (problems.some((p) => p.block === null && p.field)) void show('seo');
+				else if (d?.field === 'when') void show('later');
 			} else if (result.type === 'error') {
 				flash = {
 					text:
@@ -251,64 +283,58 @@
 	);
 
 	// ---- The sections: one row each ----
-	type Row = { i: number; id: string; name: string; words: string; state: string; hidden: boolean };
-	const rows = $derived<Row[]>(
+	const rows = $derived(
 		meta.blocks.map((b, i) => ({
 			i,
 			id: b.id,
-			name: `${i + 1}. ${BLOCKS[b.type].label}`,
+			type: b.type,
+			label: BLOCKS[b.type].label,
 			words: firstWords(b),
-			state: blockProblems(i).length ? 'Needs fixing' : b.hidden ? 'Hidden' : '',
-			hidden: !!b.hidden
+			hidden: !!b.hidden,
+			problem: blockProblems(i).length > 0
 		}))
 	);
-	const columns: Column<Row>[] = [
-		{ key: 'name', label: 'Section' },
-		{ key: 'words', label: 'Starts with' },
+	const hiddenCount = $derived(meta.blocks.filter((b) => b.hidden).length);
+	const current = $derived(selected !== null ? (meta.blocks[selected] ?? null) : null);
+	// The preview scrolls to the section being edited (every block keeps its id on the page).
+	const previewSrc = $derived(
+		`/preview/${data.slug}?v=${previewKey}${current ? `#${current.id}` : ''}`
+	);
+	const whoSees = $derived(
+		live
+			? 'Everyone who visits the site sees the published copy. Saved changes stay here until you publish.'
+			: 'Visitors see the words built into the hub until a copy is published.'
+	);
+	const about = $derived([
+		{ label: 'Status', value: dstate.label, tone: dstate.tone },
 		{
-			key: 'state',
-			label: 'State',
-			type: 'chip',
-			tone: (r) => (r.state === 'Needs fixing' ? 'bad' : 'neutral')
+			label: 'Last saved',
+			value: data.doc ? savedWords.replace(/^(last )?saved\s+/i, '') : 'Nothing saved yet'
 		},
-		{ key: 'act', label: 'Edit or change', type: 'actions' }
-	];
-	const rowMenu = (r: Row) => [
-		...(r.i > 0 ? [{ label: 'Move up', onselect: () => moveBlock(r.i, -1) }] : []),
-		...(r.i < meta.blocks.length - 1
-			? [{ label: 'Move down', onselect: () => moveBlock(r.i, 1) }]
+		...(data.doc?.updatedBy ? [{ label: 'Edited by', value: data.doc.updatedBy }] : []),
+		...(data.doc?.published
+			? [
+					{ label: 'Published', value: fmtAgo(data.doc.published.at) },
+					{ label: 'Published by', value: data.doc.published.by }
+				]
 			: []),
-		{
-			label: r.hidden ? 'Show on the page' : 'Hide from the page',
-			onselect: () => toggleHidden(r.i)
-		},
-		{
-			label: 'Remove',
-			danger: true,
-			onselect: () => {
-				removeAsk = r.i;
-				removeOpen = true;
-			}
-		}
-	];
+		{ label: 'Who sees it', value: whoSees, wide: true }
+	]);
 
 	// Secondary only: Save, Publish and Preview are the bar's buttons.
 	const menu = $derived([
-		...(data.revisions.length ? [{ label: 'History', href: '#history' }] : []),
-		{ label: 'View the live page', href: data.info.path }
+		{ label: 'View the live page', href: data.info.path },
+		{ label: 'About this page', onselect: () => void show('about') },
+		...(data.revisions.length ? [{ label: 'History', onselect: () => void show('history') }] : [])
 	]);
-	// "On a day..." in the Publish menu: the one Publish later card, scrolled to and focused.
+	// "On a day..." in the Publish menu: the Publish later panel, with the keyboard on the day.
 	function planForADay() {
-		const card = document.getElementById('publish-later');
-		card?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
-		void tick().then(() => document.getElementById('pl-date')?.focus({ preventScroll: true }));
+		void show('later', true);
 	}
 	function showPreview() {
 		if (dirty) return ask('preview');
 		previewKey++;
-		void tick().then(() =>
-			previewEl?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' })
-		);
+		view = 'preview';
 	}
 	const addOptions = $derived([
 		{ value: '-1', label: 'The very top' },
@@ -317,6 +343,7 @@
 			label: `${i + 1}. ${BLOCKS[b.type].label}${firstWords(b, 30) ? `: ${firstWords(b, 30)}` : ''}`
 		}))
 	]);
+	const backToList = { label: 'Sections', onclick: () => void done() };
 </script>
 
 <svelte:window onbeforeunload={guard.onUnload} />
@@ -346,241 +373,277 @@
 		busy: submitting
 	}}
 >
-	<EditorFrame
-		state={dstate}
-		saved={data.doc ? savedWords : 'Nothing saved yet'}
-		by={data.doc?.updatedBy ?? ''}
-		published={data.doc?.published
-			? { by: data.doc.published.by, when: fmtAgo(data.doc.published.at) }
-			: null}
-		visibility={live
-			? 'Everyone who visits the site sees the published copy. Saved changes stay here until you publish.'
-			: 'Visitors see the words built into the hub until a copy is published.'}
-		label="About this page"
-	>
-		{#snippet sharing()}
-			<SharePanel url="{route.url.origin}{data.info.path}" name={label} />
-		{/snippet}
-		{#if data.brokenCopy}
-			<Notice bad>
-				The saved copy of this page did not pass the checks, so the editor opened today's page
-				instead. Saving replaces the broken copy.
-			</Notice>
-		{/if}
-		{#if flash}<Notice bad={flash.bad}>{flash.text}</Notice>{/if}
-		{#each pageProblems as p, i (i)}<Notice bad>{p.message}</Notice>{/each}
-		{#if !data.canPublish}
-			<p class="measure">
-				{isHome
-					? 'Only an admin can publish Home. Save your changes and an admin can publish them.'
-					: 'Save your changes and someone who can publish pages will make them live.'}
-			</p>
-		{/if}
+	<PageWorkbench bind:view>
+		{#snippet rail()}
+			<div class="stack" bind:this={railEl} style="min-height: 0; flex: 1">
+				{#if data.brokenCopy}
+					<Notice bad>
+						The saved copy of this page did not pass the checks, so the editor opened today's page
+						instead. Saving replaces the broken copy.
+					</Notice>
+				{/if}
+				{#if flash}<Notice bad={flash.bad}>{flash.text}</Notice>{/if}
+				{#each pageProblems as p, i (i)}<Notice bad>{p.message}</Notice>{/each}
 
-		<TwoColumns>
-			{#snippet left()}
-				<Card tour="page-sections" pad="flush" title="Sections" figure={meta.blocks.length}>
-					{#snippet action()}
-						<Button
-							data-tour="page-add"
-							type="button"
-							variant="quiet"
-							icon="plus"
-							onclick={openAdd}
-						>
-							Add a section
-						</Button>
-					{/snippet}
-					<DataTable
-						{columns}
-						{rows}
-						rowKey={(r) => r.id}
-						caption="Sections of {label}"
-						rowmenu={(r) => [
-							[{ label: 'Edit', icon: 'edit', onselect: () => edit(r.i) }],
-							rowMenu(r)
-						]}
-					>
-						{#snippet actions(r)}
-							<Button
-								type="button"
-								variant="secondary"
-								id="edit-{r.i}"
-								aria-pressed={selected === r.i}
-								aria-label="Edit section {r.name}"
-								onclick={() => edit(r.i)}
-							>
-								Edit
-							</Button>
-							<Menu label="More" items={rowMenu(r)} />
-						{/snippet}
-						{#snippet empty()}
-							<EmptyState variant="line" title="No sections yet. Add one to start." />
-						{/snippet}
-					</DataTable>
-				</Card>
-
-				<Card pad="lg" title="Search and sharing">
-					<Field
-						label="Page title"
-						id="seo-title"
-						bind:value={meta.seo.title}
-						hint="Shown on the browser tab and in search results."
-						error={seoProblems.get('seo.title') ?? null}
-					/>
-					<Field
-						type="textarea"
-						label="Description"
-						id="seo-desc"
-						rows={3}
-						bind:value={meta.seo.description}
-						hint={descHint}
-					/>
-					<PhotoPicker
-						label="Share picture"
-						id="seo-image"
-						photos={data.photos}
-						value={meta.seo.image}
-						error={seoProblems.get('seo.image') ?? null}
-						none="No picture: the hub's usual share card shows."
-						onpick={(ref) => (meta.seo.image = ref)}
-					/>
-				</Card>
-			{/snippet}
-
-			{#snippet right()}
-				<div bind:this={fieldsEl} tabindex="-1">
-					<Card
-						pad="lg"
-						title={selected !== null && meta.blocks[selected]
-							? `Section ${selected + 1}: ${BLOCKS[meta.blocks[selected].type].label}`
-							: 'Change the words'}
+				{#if panel === 'section' && current && selected !== null}
+					<RailPanel
+						title="{selected + 1}. {BLOCKS[current.type].label}"
+						sub={BLOCKS[current.type].help}
+						back={backToList}
 					>
 						{#snippet action()}
-							{#if selected !== null}
-								<Button type="button" variant="quiet" onclick={done}>Done</Button>
-							{/if}
-						{/snippet}
-						{#if selected !== null && meta.blocks[selected]}
-							{@const b = meta.blocks[selected]}
-							<p>{BLOCKS[b.type].help}</p>
-							{#key b.id}
-								<FieldForm
-									obj={b as unknown as Record<string, unknown>}
-									fields={BLOCKS[b.type].fields}
-									idBase="b-{b.id}"
-									problems={selProblems}
-									photos={data.photos}
-									videos={data.videos}
-								/>
-							{/key}
-						{:else}
-							<p>
-								Pick Edit on a section to change its words, links and pictures. Nothing goes live
-								until you publish.
-							</p>
-						{/if}
-					</Card>
-				</div>
-
-				<div bind:this={previewEl}>
-					<Card tour="page-preview" pad="lg" title="Preview">
-						{#snippet action()}
-							<Segmented
-								options={[
-									{ value: 'phone', label: 'Phone' },
-									{ value: 'desktop', label: 'Desktop' }
-								]}
-								bind:value={device}
-								name="pe-device"
-								legend="Preview size"
+							<IconButton
+								icon="arrow-up"
+								label="Edit the section above"
+								disabled={selected === 0}
+								onclick={() => selected !== null && edit(selected - 1)}
+							/>
+							<IconButton
+								icon="arrow-down"
+								label="Edit the section below"
+								disabled={selected === meta.blocks.length - 1}
+								onclick={() => selected !== null && edit(selected + 1)}
 							/>
 						{/snippet}
-						<p>
-							{dirty
-								? 'The preview shows the last saved copy. Save and preview to see your changes.'
-								: 'The saved copy, exactly as visitors would see it once published.'}
-						</p>
-						{#key previewKey}
-							<PreviewFrame
-								src="/preview/{data.slug}?v={previewKey}"
-								title="Preview of {label}"
-								device={device === 'phone' ? 'phone' : 'desktop'}
+						{#if current.hidden}
+							<Notice>
+								This section is hidden, so visitors do not see it.
+								<Button
+									type="button"
+									variant="quiet"
+									size="sm"
+									onclick={() => selected !== null && toggleHidden(selected)}
+								>
+									Show it on the page
+								</Button>
+							</Notice>
+						{/if}
+						{#key current.id}
+							<FieldForm
+								obj={current as unknown as Record<string, unknown>}
+								fields={BLOCKS[current.type].fields}
+								idBase="b-{current.id}"
+								problems={selProblems}
+								photos={data.photos}
+								videos={data.videos}
 							/>
 						{/key}
-						<div class="form-row">
-							<Button
-								type="button"
-								variant="secondary"
-								onclick={() => ask('preview')}
-								disabled={submitting || !dirty}
-							>
-								Save and preview
-							</Button>
-							<Button type="button" variant="quiet" onclick={() => previewKey++}>
-								Reload the preview
-							</Button>
-						</div>
-					</Card>
-				</div>
-
-				{#if data.canPublish}
-					<div id="publish-later" data-tour="page-later">
-						<Card pad="lg" title="Publish later">
-							{#if data.schedule}
-								<p>
-									<strong>Goes live on {data.schedule.when}.</strong>
-									Planned by {data.schedule.by}. Changes saved after it was planned wait for the
-									next publish.
-								</p>
-								<form method="POST" action="?/cancelSchedule" use:enhance={submit}>
-									<Button type="submit" variant="secondary" disabled={submitting}>
-										Cancel the plan
-									</Button>
-								</form>
-							{/if}
-							{#if data.lastProblem && !data.schedule}
-								<Notice bad>
-									The publish planned for {data.lastProblem.when} did not happen. {data.lastProblem
-										.problem}
-								</Notice>
-							{/if}
-							<form method="POST" action="?/schedule" use:enhance={submit}>
-								<p>
-									{data.schedule ? 'Pick a new time to replace the plan. ' : ''}The saved copy goes
-									live by itself at the time you pick, on the church's clock (Eastern time).
-								</p>
-								<div class="form-row">
-									<Field label="Day" id="pl-date" name="date" type="date" required />
-									<Field label="Time" id="pl-time" name="time" type="time" required />
-								</div>
-								{#if dirty}<p>Save your changes first: the plan takes the saved copy.</p>{/if}
-								<Button
-									type="submit"
-									variant="secondary"
-									disabled={submitting || dirty || !data.doc}
-								>
-									Publish at that time
+						{#if !BLOCKS[current.type].fields.length}
+							<p style="margin: 0; color: var(--ink2)">
+								Nothing to type here: this section fills itself in.
+							</p>
+						{/if}
+						{#snippet foot()}
+							<Button type="button" variant="secondary" onclick={done}>Done</Button>
+						{/snippet}
+					</RailPanel>
+				{:else if panel === 'seo'}
+					<RailPanel
+						title="Search and sharing"
+						sub="What Google and a shared link show for this page."
+						back={backToList}
+					>
+						<Field
+							label="Page title"
+							id="seo-title"
+							bind:value={meta.seo.title}
+							hint="Shown on the browser tab and in search results."
+							error={seoProblems.get('seo.title') ?? null}
+						/>
+						<Field
+							type="textarea"
+							label="Description"
+							id="seo-desc"
+							rows={4}
+							bind:value={meta.seo.description}
+							hint={descHint}
+						/>
+						<PhotoPicker
+							label="Share picture"
+							id="seo-image"
+							photos={data.photos}
+							value={meta.seo.image}
+							error={seoProblems.get('seo.image') ?? null}
+							none="No picture: the hub's usual share card shows."
+							onpick={(ref) => (meta.seo.image = ref)}
+						/>
+						{#snippet foot()}
+							<Button type="button" variant="secondary" onclick={done}>Done</Button>
+						{/snippet}
+					</RailPanel>
+				{:else if panel === 'later' && data.canPublish}
+					<RailPanel
+						title="Publish later"
+						sub="The saved copy goes live by itself at the time you pick."
+						back={backToList}
+					>
+						{#if data.schedule}
+							<Notice>
+								<strong>Goes live on {data.schedule.when}.</strong>
+								Planned by {data.schedule.by}. Changes saved after it was planned wait for the next
+								publish.
+							</Notice>
+							<form method="POST" action="?/cancelSchedule" use:enhance={submit}>
+								<Button type="submit" variant="secondary" disabled={submitting}>
+									Cancel the plan
 								</Button>
 							</form>
-						</Card>
-					</div>
+						{/if}
+						{#if data.lastProblem && !data.schedule}
+							<Notice bad>
+								The publish planned for {data.lastProblem.when} did not happen. {data.lastProblem
+									.problem}
+							</Notice>
+						{/if}
+						<form method="POST" action="?/schedule" class="stack" use:enhance={submit}>
+							<FieldRow>
+								<Field label="Day" id="pl-date" name="date" type="date" required />
+								<Field label="Time" id="pl-time" name="time" type="time" required />
+							</FieldRow>
+							<p style="margin: 0; font-size: var(--t-sm); color: var(--ink3)">
+								{data.schedule ? 'A new time replaces the plan. ' : ''}Times are on the church's
+								clock (Eastern time).
+								{dirty ? 'Save your changes first: the plan takes the saved copy.' : ''}
+								{!data.doc ? 'Save the page once before planning it.' : ''}
+							</p>
+							<div>
+								<Button type="submit" disabled={submitting || dirty || !data.doc} busy={submitting}>
+									Publish at that time
+								</Button>
+							</div>
+						</form>
+					</RailPanel>
+				{:else if panel === 'history'}
+					<RailPanel
+						flush
+						title="History"
+						sub={dirty
+							? 'Save your changes before bringing back an older version.'
+							: 'Bringing one back fills the editor. Nothing goes live until you publish.'}
+						back={backToList}
+					>
+						<HistoryList
+							revisions={data.revisions}
+							words={actionWords}
+							thing={label}
+							{submit}
+							busy={submitting || dirty}
+						/>
+					</RailPanel>
+				{:else if panel === 'about'}
+					<RailPanel title="About this page" back={backToList}>
+						<DetailRows rows={about} />
+						<SharePanel url="{route.url.origin}{data.info.path}" name={label} />
+					</RailPanel>
+				{:else}
+					<RailPanel
+						flush
+						tour="page-sections"
+						title="Sections"
+						sub="{meta.blocks.length} on this page, top to bottom{hiddenCount
+							? `, ${hiddenCount} hidden`
+							: ''}"
+					>
+						{#snippet action()}
+							<Button
+								data-tour="page-add"
+								type="button"
+								variant="secondary"
+								size="sm"
+								icon="plus"
+								onclick={openAdd}
+							>
+								Add
+							</Button>
+						{/snippet}
+						{#if !data.canPublish}
+							<p
+								style="margin: 0; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--ln); font-size: var(--t-sm); color: var(--ink2)"
+							>
+								<Icon name="lock" size={14} />
+								{isHome
+									? 'Only an admin can publish Home. Save your changes and an admin can publish them.'
+									: 'Save your changes and someone who can publish pages will make them live.'}
+							</p>
+						{/if}
+						{#if rows.length}
+							<SectionList
+								{rows}
+								{selected}
+								page={label}
+								onedit={edit}
+								onmove={moveBlock}
+								onreorder={reorder}
+								ontoggle={toggleHidden}
+								onremove={askRemove}
+							/>
+						{:else}
+							<EmptyState variant="line" title="No sections yet. Add one to start." />
+						{/if}
+						<p
+							style="margin: 0; padding: var(--s-4) var(--s-4) var(--s-1); font-size: var(--t-sm); font-weight: var(--w-semi); color: var(--ink3)"
+						>
+							The whole page
+						</p>
+						<ListRow
+							as="button"
+							title="Search and sharing"
+							meta={meta.seo.title || 'No page title yet'}
+							onclick={() => void show('seo')}
+						>
+							{#snippet status()}
+								{#if seoProblems.size}<Badge tone="warn">Needs fixing</Badge>{/if}
+							{/snippet}
+						</ListRow>
+						{#if data.canPublish}
+							<div data-tour="page-later">
+								<ListRow
+									as="button"
+									title="Publish later"
+									meta={data.schedule ? `Goes live ${data.schedule.when}` : 'Nothing planned'}
+									onclick={() => void show('later')}
+								/>
+							</div>
+						{/if}
+						{#if data.revisions.length}
+							<div data-tour="history">
+								<ListRow
+									as="button"
+									title="History"
+									meta="{data.revisions.length} change{data.revisions.length === 1
+										? ''
+										: 's'} kept. Any one can be brought back."
+									onclick={() => void show('history')}
+								/>
+							</div>
+						{/if}
+						<ListRow
+							as="button"
+							title="About this page"
+							meta={data.doc ? `${dstate.label}. ${savedWords}` : 'Nothing saved yet'}
+							onclick={() => void show('about')}
+						/>
+					</RailPanel>
 				{/if}
+			</div>
+		{/snippet}
 
-				<HistoryTable
-					revisions={data.revisions}
-					words={actionWords}
-					{submit}
-					busy={submitting || dirty}
-				/>
-				{#if dirty && data.revisions.length}
-					<p>Save your changes before bringing back an older version.</p>
-				{/if}
-			{/snippet}
-		</TwoColumns>
-	</EditorFrame>
+		{#snippet stage()}
+			<PreviewStage
+				src={previewSrc}
+				title="Preview of {label}"
+				bind:device
+				{dirty}
+				busy={submitting}
+				never={!data.doc}
+				onsave={() => ask('preview')}
+				onreload={() => previewKey++}
+			/>
+		{/snippet}
+	</PageWorkbench>
 
-	<form method="POST" action="?/save" use:enhance={submit}>
+	<!-- Out of the flow: it holds only hidden fields and the sheet, so it must add no row. -->
+	<form method="POST" action="?/save" style="position: absolute" use:enhance={submit}>
 		<input type="hidden" name="meta" value={json} />
 		<input type="hidden" name="baseUpdatedAt" value={base} />
 		<input type="hidden" name="then" value={then} />
@@ -602,38 +665,35 @@
 
 <form method="POST" action="?/publish" use:enhance={submit} bind:this={publishForm} hidden></form>
 
-<Sheet bind:open={addOpen} title="Add a section">
-	<Field
-		type="select"
-		label="Put it after"
-		id="add-after"
-		bind:value={addAfterStr}
-		options={addOptions}
-	/>
-	<ChoiceList
-		choices={BLOCK_TYPES.map((t) => ({ id: t, label: BLOCKS[t].label, help: BLOCKS[t].help }))}
-		onpick={(id) => addBlock(id as BlockType)}
-	/>
+<Sheet
+	bind:open={addOpen}
+	title="Add a section"
+	subtitle="Pick what it looks like. You fill in its words next."
+	size="tall"
+>
+	<div class="stack">
+		<Field
+			type="select"
+			label="Put it after"
+			id="add-after"
+			bind:value={addAfterStr}
+			options={addOptions}
+		/>
+		<BlockPicker onpick={addBlock} />
+	</div>
 </Sheet>
 
-<Sheet bind:open={removeOpen} title="Remove this section?">
-	{#if removeAsk !== null && meta.blocks[removeAsk]}
-		<p>
-			Section {removeAsk + 1}, {BLOCKS[meta.blocks[removeAsk].type].label}, comes off the page when
-			you save. It stays in the history, so an earlier version can bring it back.
-		</p>
-	{/if}
-	{#snippet footer()}
-		<Button
-			type="button"
-			variant="danger"
-			onclick={() => removeAsk !== null && removeBlock(removeAsk)}
-		>
-			Remove it
-		</Button>
-		<Button type="button" variant="secondary" onclick={() => (removeOpen = false)}>Keep it</Button>
-	{/snippet}
-</Sheet>
+<ConfirmSheet
+	bind:open={removeOpen}
+	title="Remove this section?"
+	body={removeAsk !== null && meta.blocks[removeAsk]
+		? `Section ${removeAsk + 1}, ${BLOCKS[meta.blocks[removeAsk].type].label}, comes off the page when you save. It stays in the history, so an earlier version can bring it back.`
+		: ''}
+	confirmLabel="Remove it"
+	cancelLabel="Keep it"
+	tone="danger"
+	onconfirm={() => removeAsk !== null && removeBlock(removeAsk)}
+/>
 
 <Sheet bind:open={guard.confirmLeave} title="Leave without saving?">
 	<p>Your changes to {label} are not saved yet. If you leave now they are lost.</p>

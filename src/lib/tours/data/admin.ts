@@ -22,6 +22,7 @@ const VERSIONS: Record<string, number> = {
 	'course-editor': 2,
 	'admin-guides': 3,
 	'admin-pages': 2,
+	'page-editor': 2,
 	'admin-media': 3,
 	'admin-emails': 2,
 	'guide-editor': 3,
@@ -585,11 +586,16 @@ export const adminTours: Tour[] = [
 			at(
 				'page-sections',
 				'Sections',
-				'A page is a stack of blocks. Edit, move or remove them here.',
+				'A page is a stack of sections. Press one to edit it; drag, or use the arrows, to move it.',
 				'right'
 			),
-			at('page-add', 'Add a section', 'Pick a kind of block and fill in its words.'),
-			at('page-preview', 'Preview', 'See it as a visitor would, before anyone else does.', 'left'),
+			at('page-add', 'Add a section', 'Pick one by its picture, then fill in its words.'),
+			at(
+				'page-preview',
+				'Preview',
+				'The saved copy, as a visitor would see it. It jumps to the section you are editing.',
+				'left'
+			),
 			at(
 				'editor-actions',
 				'Save and publish',
@@ -602,7 +608,7 @@ export const adminTours: Tour[] = [
 				'top'
 			),
 			at(null, 'Who can publish Home', 'Only an admin can publish the home page.'),
-			at('history', 'History', 'Every published version can be brought back.', 'top')
+			at('history', 'History', 'Every saved version is kept and can be brought back.', 'top')
 		]
 	),
 	tour(

@@ -8,18 +8,26 @@ import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { audit } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
-import { listPages, seedPages } from '#lib/server/public-pages.js';
+import { listPages, loadPage, seedPages } from '#lib/server/public-pages.js';
 import { churchMoment } from '#lib/service-status.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'pages.edit', url);
 	const pages = await listPages(env.DB);
+	// Each card draws the page's outline: the kinds of section visitors see, top to bottom.
+	// Five fixed pages, read together (the same reader the public pages use).
+	const outlines = await Promise.all(
+		pages.map(async (p) =>
+			(await loadPage(env.DB, p.slug)).meta.blocks.filter((b) => !b.hidden).map((b) => b.type)
+		)
+	);
 	const missing = pages.filter((p) => p.status === 'missing');
 	const toCopy = pages.filter((p) => p.status === 'missing' || p.stale);
 	return {
-		pages: pages.map((p) => ({
+		pages: pages.map((p, i) => ({
 			...p,
+			outline: outlines[i],
 			scheduledWhen: p.scheduledAt ? churchMoment(p.scheduledAt) : null
 		})),
 		allHere: missing.length === 0,
