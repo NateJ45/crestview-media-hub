@@ -1,0 +1,121 @@
+# Booth map plan (drafted 2026-12-04; slice 1 built 2026-12-04)
+
+A drawn picture of the booth inside Gear: the boxes in the rack and on the desk, and the
+cables between them, so someone can follow the signal path when something stops working.
+It extends Gear; it is not a second equipment list.
+
+## What it is
+
+- **Maps, not one map.** A map per room or rack (`Main Sanctuary booth`, `Stream rack`).
+  Each map has boxes and lines.
+- **A box is a gear item** (`gear.id`), or a plain label for something not worth a gear
+  card (a wall plate, "Stage left"). A gear box shows the kind icon on its job tint, the
+  name, and the `GearState` lamp when it is not Working. Tapping it opens the gear item
+  (sheet on a phone, the side panel from 1024px).
+- **A line is a signal**, from a box to a box, with a type (audio, video, network, power,
+  other) and a short label ("Ch 1-16", "HDMI"). Types are told apart by word and dash
+  pattern, never by colour alone.
+- **Trace.** Pick a box and "Show the path": everything upstream and downstream of it
+  lights, the rest dims. This is the reason the feature exists: "no sound on the stream"
+  becomes "follow the line from the desk to the stream PC".
+- **Faults show on the map.** An item that is Watch it or Out, or has an open fault, wears
+  its lamp on the map. Never red or green.
+- **Links outward.** A panic card's linked gear can open the map with that box picked
+  (`/my/gear/map/<map>?pick=<gear id>`). The gear item page gets "Show on the map" when the
+  item is on one.
+
+## Who
+
+- Read: `gear.read` (the AV team, leaders, admins), same as Gear.
+- Edit: `gear.manage` (leaders, admins). New capability words only if a new capability is
+  added; the plan is to reuse these two.
+
+## Screens
+
+- `/my/gear/map` lists maps (one map goes straight to it). A `Gear` tab pair: List, Map,
+  via `ui/Tabs`, never a second menu.
+- `/my/gear/map/<id>`: the viewer. Fills the window on desktop (pan, zoom, fit, minimap
+  only if a map is big), a list version below it ("Text version": each box and what it
+  connects to, the chart rule).
+- **Phone (the audience):** no free canvas panning as the main way in. The phone gets the
+  picture fitted to width with pinch zoom, plus the text version as a `ListRow` list:
+  tap a box row, see "Gets signal from" and "Sends signal to" as rows you can follow.
+  Trace works from the list too.
+- `/admin/gear/map/<id>`: the editor (focused screen, `Editor action bar`). Add a box from
+  the gear list or as a label, drag to place on a snap grid, draw a line from a box's
+  edge handle to another box. Every drag has a button or menu alternative (WCAG 2.5.7):
+  arrow keys move a picked box one grid step, "Connect to..." opens a picker. Save once;
+  nothing writes on a keystroke.
+
+## Data (one migration)
+
+- `gear_maps` (id, name, room, width, height, created/updated/archived by and at).
+- `gear_map_boxes` (id, map_id, gear_id or empty, label, x, y, w, h, archived_at).
+- `gear_map_lines` (id, map_id, from_box, to_box, kind, label, archived_at).
+- App-owned, so they survive the sync and back up automatically. Archive, never delete.
+  Saves are audited with ids only.
+- No new fields for serials, passwords, IP addresses or prices (the Gear rule). Labels are
+  short plain text, never `{@html}`. The real booth is typed into the hub, never into
+  code, fixtures or tests (placeholders: "Desk", "Stagebox", "Stream PC").
+
+## Build
+
+- Draw it in SVG inside Svelte, no diagram library (ask Nathan before adding one).
+  Lines are simple orthogonal paths between box edges. Motion from `src/lib/motion.ts`
+  only: trace fades, picked box lifts; reduced motion gets fades or nothing. No GSAP.
+- Tokens only (`npm run ui:tokens` must not rise). Geist, console look: dark face boxes,
+  station-style labels, consistent with `CueTile` without copying it.
+- Search: maps are indexed by name only (kind `gear-map`, `gear.read`), with a golden
+  query and a privacy case.
+- Offline: add the viewer to `isSavedPath` with a test, so the map opens in the booth with
+  no signal. That covers the ad's "No WiFi needed".
+
+## Slices
+
+1. **Done.** Tables, server module (`server/gear-maps.ts`) with guarded saves and specs, the
+   read-only viewer and text version, seeded only through the editor. Gear photos
+   (column, `/admin/gear` picker, gear card and item page).
+2. The editor with keyboard and menu alternatives, Save, Undo.
+3. Trace, fault lamps and photos on the map, links from gear items and panic cards,
+   "Suggest a change" and the editor's suggestions list.
+4. Offline saving, search kind, a tour step for the viewer, docs.
+
+Each slice: lint, check, test, build, `ui:budget`, `ui:tokens`, a 320px sweep, both themes,
+Standard and Large text. README "Gear, faults and panic cards" and DESIGN.md "Gear and
+panic cards" grow a "Booth map" part in the same PRs.
+
+## Design references (2026-12-04)
+
+Mobbin has no AV patch or rack apps, so these are patterns from neighbours, not a product
+to clone:
+
+- Node canvas editors (OpenAI Platform agent builder, Plain workflows, WRITER blueprints):
+  boxes with a small type icon and a name, thin connectors, a floating zoom and fit bar,
+  a minimap for big canvases, a right-hand panel for the picked node. Take the bar, the
+  panel and the quiet connectors; leave the infinite canvas and the run controls.
+- Indoor and store maps (Fly Delta terminal map, Woolworths store map): a fixed plan with
+  one picked item and a bottom sheet with its details and one action. This is the phone
+  viewer: fixed picture, tap a box, sheet with "Open gear card" and "Show the path".
+- Local UI library: "Dark Mode Logistics Node Flow Canvas" and "Cloud Infrastructure
+  Topology and Monitoring Flow" for showing state on nodes in a dark UI.
+
+## Decided (Nathan, 2026-12-04)
+
+- **One map per room.** `gear_maps.room` is unique among live maps; the list page shows
+  one map per room, and a room's rack and stream gear sit on that room's map. "Maps, not
+  one map" above means one per room, nothing finer.
+- **Volunteers suggest changes.** The viewer has "Suggest a change" (`faults.report`
+  people, so the AV team): pick a box or line, or none, and write a short note ("this
+  cable moved to input 4"). It is a Feedback item (`feedback.send`, its daily limit,
+  person `locals.rota`) carrying the map id and the box or line id, so nothing new to
+  triage: leaders see it in Insights, Feedback, and the map editor lists open
+  suggestions for that map beside the canvas, each with "Show it" (picks the box) and
+  "Done". A suggestion never changes the map; only a leader's save does. No email, no
+  push. Slice 3.
+- **Gear gets photos.** One photo per gear item, chosen from or uploaded into the media
+  library (`gear.photo` holds a `media:<id>`, migration with slice 1; location stripped
+  as on every upload path). Signed-in only, never on a public page, so it needs no
+  release, but a gear photo shows equipment, never people. Shown on the gear card, the
+  gear item page and as a thumbnail in the map's picked-box sheet; a gear item with no
+  photo keeps its kind icon (no placeholder words). Edit on `/admin/gear` (`gear.manage`).
+  Slice 1 adds the column and the gear page photo; the map uses it from slice 3.

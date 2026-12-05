@@ -101,7 +101,11 @@ export function checkGearRow(row) {
 		problems.push(`state: "${state}" is not working, watch or out.`);
 	if (id && !GEAR_ID_RE.test(id)) problems.push('id: must be 6 sticker-safe characters.');
 	if (problems.length) return { problems, dropped };
-	return { value: { id, name, kind, job, room, purpose, guides, state, notes }, dropped };
+	// photo is never imported (a leader picks it from the library): the column keeps its default.
+	return {
+		value: { id, name, kind, job, room, purpose, guides, photo: '', state, notes },
+		dropped
+	};
 }
 
 /** Checks one panic card. Returns { value } or { problems }, plus `dropped` keys. */
