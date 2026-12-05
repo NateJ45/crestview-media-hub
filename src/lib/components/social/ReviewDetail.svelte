@@ -1,11 +1,26 @@
 <script lang="ts">
-	// One video review (README "Video review", DESIGN.md "Video review"). Wide screens: the player
-	// beside the comments. Phone: the player, then the comments under it. Comments are plain text.
+	// One video review (README "Video review", DESIGN.md "Video review"). A strip under the header
+	// holds the versions and where the one on screen stands (with the leaders' buttons). From
+	// 1024px the player sits left and the comments are a rail on the right that stays in view:
+	// the thread scrolls and the composer is at its foot. Below that the comments follow the
+	// player, and the composer is a sheet opened from the page's one docked bar ("Comment at
+	// 0:12"). A comment's time is a chip that jumps the video there. Comments are plain text.
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import ReviewPlayer from '#lib/components/social/ReviewPlayer.svelte';
 	import SocialTabs from '#lib/components/social/SocialTabs.svelte';
-	import { Badge, BackLink, Button, Card, Field, PageHeader } from '#lib/components/ui/index.js';
+	import {
+		ActionBar,
+		Button,
+		Chip,
+		ChipRow,
+		EmptyState,
+		Field,
+		PageHeader,
+		Sheet,
+		StatusChip
+	} from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
 	import { shortDay } from '#lib/search/dates.js';
 	import {
@@ -31,8 +46,22 @@
 	let reply = $state('');
 	let composer = $state<HTMLTextAreaElement>();
 	let showFilter = $state<'all' | 'open'>('all');
+	// From 1024px the composer lives in the rail; below it, in a sheet.
+	let wide = $state(false);
+	let composing = $state(false);
+	let adding = $state(false);
+	let archiveForm = $state<HTMLFormElement>();
+
+	onMount(() => {
+		const mq = window.matchMedia('(min-width: 1024px)');
+		const set = () => (wide = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
 
 	const threads = $derived(threadsOf(data.comments));
+	const openCount = $derived(threads.filter((t) => !t.top.resolved).length);
 	const shown = $derived(showFilter === 'open' ? threads.filter((t) => !t.top.resolved) : threads);
 	const now = $derived(currentThread(threads, currentMs));
 	const marks = $derived(data.comments.filter((c) => !c.parentId));
@@ -43,59 +72,186 @@
 			(endText.trim() !== '' && (endMs === null || atMs === null || endMs <= atMs))
 	);
 	const message = $derived(form && 'message' in form ? form.message : null);
+	const status = $derived(
+		[
+			`Version ${data.version.n} of ${data.review.versions.length}`,
+			`added ${shortDay(data.version.createdAt.slice(0, 10))}`,
+			data.version.decidedBy ? `marked by ${data.version.decidedBy}` : ''
+		]
+			.filter(Boolean)
+			.join(' · ')
+	);
 
 	function commentHere() {
 		player?.pause();
 		atText = timecode(currentMs);
-		composer?.focus();
-		composer?.scrollIntoView({ block: 'nearest' });
+		if (wide) {
+			composer?.focus();
+			composer?.scrollIntoView({ block: 'nearest' });
+		} else composing = true;
 	}
 	function seekTo(id: string, ms: number | null) {
 		activeId = id;
 		if (ms !== null) player?.seek(ms);
 	}
+	type Update = { update: (o?: { reset?: boolean }) => Promise<void> };
 	const run =
 		() =>
-		async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+		async ({ update }: Update) => {
 			await update({ reset: false });
+			adding = false;
 		};
 	const posted =
 		() =>
-		async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
+		async ({ update }: Update) => {
 			await update({ reset: false });
 			body = '';
 			endText = '';
 			reply = '';
 			replyTo = null;
+			composing = false;
 		};
 </script>
 
 <svelte:head><title>{data.review.title} · Reviews · Crestview Media Team</title></svelte:head>
 
+{#snippet composerForm()}
+	<form method="POST" action="?/comment" use:enhance={posted} class="composer">
+		<input type="hidden" name="version" value={data.version.id} />
+		<input type="hidden" name="at" value={atMs ?? ''} />
+		<input type="hidden" name="end" value={endMs ?? ''} />
+		<Field label="Add a comment" id="rc-body" max={1000}>
+			{#snippet children(a)}
+				<textarea
+					class="input"
+					name="body"
+					rows={wide ? 2 : 4}
+					maxlength="1000"
+					bind:value={body}
+					bind:this={composer}
+					{...a}></textarea>
+			{/snippet}
+		</Field>
+		<div class="pin" role="group" aria-label="Where this comment goes">
+			<span class="chip" class:whole={atMs === null}>
+				{atMs === null
+					? 'Whole video'
+					: endMs === null
+						? timecode(atMs)
+						: `${timecode(atMs)} to ${timecode(endMs)}`}
+			</span>
+			<Button variant="quiet" size="sm" onclick={() => (atText = timecode(currentMs))}>
+				Pin to {timecode(currentMs)}
+			</Button>
+			{#if atMs !== null}
+				<Button variant="quiet" size="sm" onclick={() => (endText = timecode(currentMs))}>
+					End here
+				</Button>
+				<Button
+					variant="quiet"
+					size="sm"
+					onclick={() => {
+						atText = '';
+						endText = '';
+					}}
+				>
+					Whole video
+				</Button>
+			{/if}
+		</div>
+		<details class="typed">
+			<summary>Type the time</summary>
+			<div class="times">
+				<Field label="At (m:ss)" id="rc-at" bind:value={atText} hint="Blank for the whole video." />
+				<Field label="To (optional)" id="rc-end" bind:value={endText} />
+			</div>
+		</details>
+		{#if timeBad}
+			<p class="quiet" role="status">Check the times: m:ss, with the end after the start.</p>
+		{/if}
+		<div class="send">
+			<Button type="submit" disabled={timeBad || body.trim() === ''}>Post comment</Button>
+		</div>
+	</form>
+{/snippet}
+
 <div class="page-wrap">
 	<PageHeader
 		title={data.review.title}
 		lede={data.review.note || 'Watch it through, and comment on the moment you mean.'}
+		{status}
 		back={{ href: '/my/social/reviews', label: 'All reviews' }}
-	/>
+		menu={[
+			{ label: 'Add another version', icon: 'plus', onselect: () => (adding = true) },
+			...(data.canApprove
+				? [
+						{
+							label: 'Put this review away',
+							danger: true,
+							onselect: () => archiveForm?.requestSubmit()
+						}
+					]
+				: [])
+		]}
+	>
+		{#snippet meta()}
+			<StatusChip
+				label={DECISION_WORDS[data.version.decision]}
+				tone={tone[data.version.decision]}
+			/>
+		{/snippet}
+	</PageHeader>
 
 	<SocialTabs current="/my/social/reviews" canManage={data.canApprove} />
 
 	{#if message}<Notice>{message}</Notice>{/if}
 
-	<nav class="versions" aria-label="Versions">
-		{#each data.review.versions as v (v.id)}
-			<a
-				href="?v={v.n}"
-				class="v"
-				class:current={v.id === data.version.id}
-				aria-current={v.id === data.version.id ? 'page' : undefined}
-			>
-				Version {v.n}
-				<Badge tone={tone[v.decision]}>{DECISION_CHIP[v.decision]}</Badge>
-			</a>
-		{/each}
-	</nav>
+	<div class="strip">
+		<nav aria-label="Versions">
+			<ChipRow kind="views" label="Versions">
+				{#each data.review.versions as v (v.id)}
+					<Chip
+						href="?v={v.n}"
+						label={`Version ${v.n} · ${DECISION_CHIP[v.decision]}`}
+						selected={v.id === data.version.id}
+						replace
+					/>
+				{/each}
+			</ChipRow>
+		</nav>
+		{#if data.canApprove && data.isLatest}
+			<form method="POST" action="?/decide" use:enhance={run} class="decide">
+				<input type="hidden" name="version" value={data.version.id} />
+				{#if data.version.decision !== 'pending'}
+					<Button type="submit" name="to" value="pending" variant="quiet" size="sm">
+						Take it back
+					</Button>
+				{/if}
+				<Button
+					type="submit"
+					name="to"
+					value="changes"
+					variant="secondary"
+					size="sm"
+					disabled={data.version.decision === 'changes'}
+				>
+					Needs changes
+				</Button>
+				<Button
+					type="submit"
+					name="to"
+					value="approved"
+					size="sm"
+					icon="check"
+					disabled={data.version.decision === 'approved'}
+				>
+					Approve
+				</Button>
+			</form>
+		{:else if data.canApprove}
+			<p class="quiet">Only the newest version can be marked.</p>
+		{/if}
+	</div>
 
 	<div class="layout">
 		<div class="watch">
@@ -109,143 +265,47 @@
 					{activeId}
 					onmark={(id) => (activeId = id)}
 					oncomment={commentHere}
+					commentButton={wide}
 				/>
 			{:else}
 				<Notice>This version's video is no longer in the library.</Notice>
 			{/if}
-
-			<Card title="Where it stands" level={2} sem="social-reviews">
-				<p class="stand">
-					<strong>{DECISION_WORDS[data.version.decision]}</strong>
-					{#if data.version.decidedBy}
-						<span class="quiet">Marked by {data.version.decidedBy}</span>
-					{/if}
-				</p>
-				<p class="quiet">
-					Added {shortDay(data.version.createdAt.slice(0, 10))}{data.version.note
-						? `: ${data.version.note}`
-						: ''}
-				</p>
-				{#if data.canApprove && data.isLatest}
-					<div class="acts">
-						<form method="POST" action="?/decide" use:enhance={run}>
-							<input type="hidden" name="version" value={data.version.id} />
-							<Button
-								type="submit"
-								name="to"
-								value="approved"
-								disabled={data.version.decision === 'approved'}
-							>
-								Approve
-							</Button>
-							<Button
-								type="submit"
-								name="to"
-								value="changes"
-								variant="secondary"
-								disabled={data.version.decision === 'changes'}
-							>
-								Needs changes
-							</Button>
-							{#if data.version.decision !== 'pending'}
-								<Button type="submit" name="to" value="pending" variant="quiet">
-									Take it back
-								</Button>
-							{/if}
-						</form>
-					</div>
-				{:else if data.canApprove}
-					<p class="quiet">Only the newest version can be marked.</p>
-				{/if}
-			</Card>
+			{#if data.version.note}
+				<p class="vnote"><strong>What changed</strong> {data.version.note}</p>
+			{/if}
 		</div>
 
-		<div class="talk">
-			<Card title="Comments" level={2} sem="social-reviews">
-				<form method="POST" action="?/comment" use:enhance={posted} class="composer">
-					<input type="hidden" name="version" value={data.version.id} />
-					<input type="hidden" name="at" value={atMs ?? ''} />
-					<input type="hidden" name="end" value={endMs ?? ''} />
-					<Field label="Add a comment" id="rc-body" max={1000}>
-						{#snippet children(a)}
-							<textarea
-								class="input"
-								name="body"
-								rows="3"
-								maxlength="1000"
-								bind:value={body}
-								bind:this={composer}
-								{...a}></textarea>
-						{/snippet}
-					</Field>
-					<div class="pin" role="group" aria-label="Where this comment goes">
-						<span class="chip" class:whole={atMs === null}>
-							{atMs === null
-								? 'Whole video'
-								: endMs === null
-									? timecode(atMs)
-									: `${timecode(atMs)} to ${timecode(endMs)}`}
-						</span>
-						<button type="button" class="link" onclick={() => (atText = timecode(currentMs))}>
-							Pin to {timecode(currentMs)}
-						</button>
-						{#if atMs !== null}
-							<button type="button" class="link" onclick={() => (endText = timecode(currentMs))}>
-								End here
-							</button>
-							<button
-								type="button"
-								class="link"
-								onclick={() => {
-									atText = '';
-									endText = '';
-								}}
-							>
-								Whole video
-							</button>
-						{/if}
-					</div>
-					<details class="typed">
-						<summary>Type the time</summary>
-						<div class="times">
-							<Field
-								label="At (m:ss)"
-								id="rc-at"
-								bind:value={atText}
-								hint="Blank for the whole video."
-							/>
-							<Field label="To (optional)" id="rc-end" bind:value={endText} />
-						</div>
-					</details>
-					{#if timeBad}<p class="quiet" role="status">
-							Check the times: m:ss, with the end after the start.
-						</p>{/if}
-					<Button type="submit" disabled={timeBad || body.trim() === ''}>Post comment</Button>
-				</form>
-
-				<div class="filter" role="group" aria-label="Which comments">
-					<button
-						type="button"
-						aria-pressed={showFilter === 'all'}
+		<section class="rail" aria-labelledby="rv-comments">
+			<header class="rhead">
+				<h2 id="rv-comments">Comments</h2>
+				<ChipRow kind="views" label="Which comments">
+					<Chip
+						label="All"
+						count={threads.length}
+						selected={showFilter === 'all'}
 						onclick={() => (showFilter = 'all')}
-					>
-						All ({threads.length})
-					</button>
-					<button
-						type="button"
-						aria-pressed={showFilter === 'open'}
+					/>
+					<Chip
+						label="Open"
+						count={openCount}
+						selected={showFilter === 'open'}
 						onclick={() => (showFilter = 'open')}
-					>
-						Open ({threads.filter((t) => !t.top.resolved).length})
-					</button>
-				</div>
+					/>
+				</ChipRow>
+			</header>
 
+			<div class="scroll">
 				{#if shown.length === 0}
-					<p class="quiet">
+					<EmptyState
+						title={threads.length === 0 ? 'No comments yet' : 'Everything is resolved'}
+						icon={threads.length === 0 ? 'chat' : 'check'}
+						kind={threads.length === 0 ? 'first' : 'done'}
+						compact
+					>
 						{threads.length === 0
-							? 'No comments yet. Press C to comment at the playhead.'
-							: 'Everything is resolved.'}
-					</p>
+							? 'Play the video, stop on the moment you mean and press Comment here (or the C key).'
+							: 'Nothing is waiting on this version.'}
+					</EmptyState>
 				{/if}
 				<ul class="threads">
 					{#each shown as t (t.top.id)}
@@ -258,7 +318,12 @@
 						>
 							<div class="head">
 								{#if t.top.atMs !== null}
-									<button type="button" class="tc" onclick={() => seekTo(t.top.id, t.top.atMs)}>
+									<button
+										type="button"
+										class="tc"
+										aria-label={`Go to ${timecode(t.top.atMs)}`}
+										onclick={() => seekTo(t.top.id, t.top.atMs)}
+									>
 										{timecode(t.top.atMs)}{t.top.endMs !== null
 											? ` to ${timecode(t.top.endMs)}`
 											: ''}
@@ -267,7 +332,7 @@
 									<span class="tc plain">Whole video</span>
 								{/if}
 								<strong>{t.top.who}</strong>
-								{#if t.top.resolved}<Badge tone="ok">Resolved</Badge>{/if}
+								{#if t.top.resolved}<StatusChip label="Resolved" tone="ok" variant="text" />{/if}
 							</div>
 							<p class="body">{t.top.body}</p>
 							{#each t.replies as r (r.id)}
@@ -277,7 +342,7 @@
 									{#if r.mine || data.canApprove}
 										<form method="POST" action="?/retract" use:enhance={run}>
 											<input type="hidden" name="comment" value={r.id} />
-											<button class="link" type="submit">Take back</button>
+											<Button type="submit" variant="quiet" size="sm">Take back</Button>
 										</form>
 									{/if}
 								</div>
@@ -286,21 +351,21 @@
 								<form method="POST" action="?/resolve" use:enhance={run}>
 									<input type="hidden" name="comment" value={t.top.id} />
 									<input type="hidden" name="to" value={t.top.resolved ? 'open' : 'resolved'} />
-									<button class="link" type="submit">
+									<Button type="submit" variant="quiet" size="sm">
 										{t.top.resolved ? 'Reopen' : 'Resolve'}
-									</button>
+									</Button>
 								</form>
-								<button
-									class="link"
-									type="button"
+								<Button
+									variant="quiet"
+									size="sm"
 									onclick={() => (replyTo = replyTo === t.top.id ? null : t.top.id)}
 								>
 									Reply
-								</button>
+								</Button>
 								{#if t.top.mine || data.canApprove}
 									<form method="POST" action="?/retract" use:enhance={run}>
 										<input type="hidden" name="comment" value={t.top.id} />
-										<button class="link" type="submit">Take back</button>
+										<Button type="submit" variant="quiet" size="sm">Take back</Button>
 									</form>
 								{/if}
 							</div>
@@ -317,103 +382,163 @@
 										max={1000}
 										rows={2}
 									/>
-									<Button type="submit" size="sm" disabled={reply.trim() === ''}>Reply</Button>
+									<div>
+										<Button type="submit" size="sm" disabled={reply.trim() === ''}>Reply</Button>
+									</div>
 								</form>
 							{/if}
 						</li>
 					{/each}
 				</ul>
-			</Card>
+			</div>
 
-			<Card title="Another version" level={2} sem="social-reviews">
-				<form
-					method="POST"
-					action="?/version"
-					enctype="multipart/form-data"
-					use:enhance={run}
-					class="newv"
-				>
-					<Field label="New cut (MP4, up to 20 MB)" id="rv-new">
-						{#snippet children(a)}
-							<input class="input" type="file" name="video" accept="video/mp4" required {...a} />
-						{/snippet}
-					</Field>
-					<Field label="What changed?" id="rv-new-note" name="note" max={300} optional />
-					<Button type="submit" variant="secondary">
-						Add version {data.review.versions.length + 1}
-					</Button>
-				</form>
-				{#if data.canApprove}
-					<form method="POST" action="?/archive" use:enhance={run}>
-						<Button type="submit" variant="quiet">Put this review away</Button>
-					</form>
-				{/if}
-			</Card>
-		</div>
+			{#if wide}
+				<div class="foot">{@render composerForm()}</div>
+			{/if}
+		</section>
 	</div>
 </div>
 
+{#if !wide}
+	<Sheet bind:open={composing} title="Add a comment" subtitle={data.review.title}>
+		{@render composerForm()}
+	</Sheet>
+	<ActionBar
+		desktop="hide"
+		primary={{ label: `Comment at ${timecode(currentMs)}`, icon: 'plus', onclick: commentHere }}
+	/>
+{/if}
+
+<Sheet
+	bind:open={adding}
+	title={`Add version ${data.review.versions.length + 1}`}
+	subtitle="A new cut of the same video. The comments on older versions stay with them."
+	width="narrow"
+>
+	<form
+		method="POST"
+		action="?/version"
+		enctype="multipart/form-data"
+		use:enhance={run}
+		class="newv"
+	>
+		<Field label="New cut (MP4, up to 20 MB)" id="rv-new">
+			{#snippet children(a)}
+				<input class="input" type="file" name="video" accept="video/mp4" required {...a} />
+			{/snippet}
+		</Field>
+		<Field label="What changed?" id="rv-new-note" name="note" max={300} optional />
+		<div>
+			<Button type="submit">Add version {data.review.versions.length + 1}</Button>
+		</div>
+	</form>
+</Sheet>
+
+{#if data.canApprove}
+	<form method="POST" action="?/archive" use:enhance={run} bind:this={archiveForm} hidden></form>
+{/if}
+
 <style>
-	.versions {
+	.strip {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
 		margin-bottom: var(--s-3);
 	}
-	.v {
-		display: inline-flex;
+	.strip nav {
+		min-width: 0;
+	}
+	.decide {
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: var(--ctl);
-		padding: 0 var(--s-3);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-pill);
-		color: var(--ink);
-		text-decoration: none;
-		background: var(--sf);
-	}
-	.v.current {
-		border-color: var(--acc);
-		background: var(--accbg);
+		margin: 0;
 	}
 	.layout {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--gutter);
 		align-items: start;
 	}
-	@media (min-width: 1024px) {
-		.layout {
-			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-		}
-	}
-	.watch,
-	.talk {
+	.watch {
 		display: grid;
-		gap: var(--gutter);
+		gap: var(--s-3);
 		min-width: 0;
 	}
-	.stand {
-		margin: 0 0 var(--s-2);
-		display: grid;
-		gap: var(--s-h);
-	}
-	.quiet {
-		margin: 0 0 var(--s-2);
+	.vnote {
+		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	.acts form {
+	.vnote strong {
+		color: var(--ink);
+		margin-right: var(--s-2);
+	}
+	.rail {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		overflow: hidden;
+	}
+	.rhead {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-3);
+		padding: var(--s-3) var(--card-pad);
+		border-bottom: var(--ring-w-1) solid var(--ln);
+	}
+	.rhead h2 {
 		margin: 0;
+		font-size: var(--t-md);
+		font-weight: var(--w-semi);
+	}
+	.scroll {
+		padding: var(--s-2) var(--s-2);
+		min-height: 0;
+	}
+	.foot {
+		padding: var(--s-3) var(--card-pad) var(--card-pad);
+		border-top: var(--ring-w-1) solid var(--ln);
+		background: var(--sf);
+	}
+	/* From 1024px: the player takes the width and the comments are a rail that stays in view,
+	   the thread scrolling inside it and the composer at its foot. */
+	@media (min-width: 1024px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+		}
+		.rail {
+			position: sticky;
+			top: calc(var(--rail-top) + var(--s-3));
+			max-height: calc(100dvh - var(--rail-top) - var(--s-6));
+		}
+		.scroll {
+			flex: 1 1 auto;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+		}
+	}
+	.quiet {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.composer,
 	.replyform,
 	.newv {
 		display: grid;
 		gap: var(--s-3);
-		margin-bottom: var(--s-3);
+	}
+	.replyform {
+		margin-top: var(--s-2);
 	}
 	.times {
 		display: grid;
@@ -424,16 +549,16 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-1) var(--s-3);
+		gap: var(--s-1) var(--s-2);
 	}
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		min-height: var(--ctl);
-		padding: 0 var(--s-3);
+		padding: var(--s-1) var(--s-3);
 		border-radius: var(--r-pill);
 		background: var(--accbg);
 		color: var(--acc);
+		font-family: var(--mono);
 		font-size: var(--t-sm);
 		font-variant-numeric: tabular-nums;
 		font-weight: var(--w-semi);
@@ -441,6 +566,7 @@
 	.chip.whole {
 		background: var(--sf2);
 		color: var(--ink2);
+		font-family: inherit;
 	}
 	.typed {
 		font-size: var(--t-sm);
@@ -448,48 +574,35 @@
 	}
 	.typed summary {
 		cursor: pointer;
-		min-height: var(--ctl);
+		min-height: var(--tap);
 		display: flex;
 		align-items: center;
 	}
 	.typed .times {
 		margin-top: var(--s-2);
 	}
-	.filter {
+	.send {
 		display: flex;
-		gap: var(--s-2);
-		margin: var(--s-3) 0;
-	}
-	.filter button {
-		min-height: var(--ctl);
-		padding: 0 var(--s-3);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-pill);
-		background: var(--sf);
-		color: var(--ink);
-		font: inherit;
-		font-size: var(--t-sm);
-		cursor: pointer;
-	}
-	.filter button[aria-pressed='true'] {
-		border-color: var(--acc);
-		background: var(--accbg);
+		justify-content: flex-end;
 	}
 	.threads {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-3);
 	}
+	/* Rows with a hairline between them, not boxes in a box. The one the playhead is on gets a
+	   bar at its left edge. */
 	.thread {
 		padding: var(--s-3);
-		border: 1px solid var(--ln);
 		border-radius: var(--r-sm);
-		background: var(--sf);
+		border-inline-start: var(--ring-w-2) solid transparent;
+	}
+	.thread + .thread {
+		border-top: var(--ring-w-1) solid var(--ln);
 	}
 	.thread.now {
-		border-color: var(--acc);
+		border-inline-start-color: var(--acc);
 	}
 	.thread.on {
 		background: var(--accbg);
@@ -504,23 +617,37 @@
 		gap: var(--s-2);
 		margin: 0;
 	}
+	/* The time chip: pressing it takes the video to that moment. */
 	.tc {
-		min-height: var(--ctl);
-		padding: 0 var(--s-2);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-xs);
-		background: var(--sf2);
-		color: var(--ink);
-		font: inherit;
-		font-size: var(--t-sm);
-		font-variant-numeric: tabular-nums;
-		cursor: pointer;
-	}
-	.tc.plain {
 		display: inline-flex;
 		align-items: center;
+		min-height: var(--tap);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--accbg);
+		color: var(--acc);
+		font-family: var(--mono);
+		font-size: var(--t-sm);
+		font-variant-numeric: tabular-nums;
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.tc:hover {
+		box-shadow: var(--ring-acc);
+	}
+	.tc:focus-visible {
+		outline: var(--ring-w-2) solid var(--ring);
+		outline-offset: var(--ring-w-2);
+	}
+	.tc.plain {
+		min-height: 0;
+		padding: var(--s-h) var(--s-3);
+		background: var(--sf2);
+		color: var(--ink2);
+		font-family: inherit;
 		cursor: default;
-		border-style: dashed;
+		box-shadow: none;
 	}
 	.body {
 		margin: var(--s-2) 0;
@@ -530,26 +657,16 @@
 	.reply {
 		margin: var(--s-2) 0 0 var(--s-3);
 		padding-left: var(--s-3);
-		border-left: 2px solid var(--ln);
+		border-left: var(--ring-w-2) solid var(--ln);
 	}
 	.acts-row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-3);
+		gap: var(--s-1);
+		margin-left: calc(var(--s-2) * -1);
 	}
 	.acts-row form,
 	.reply form {
 		margin: 0;
-	}
-	.link {
-		min-height: var(--ctl);
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--acc);
-		font: inherit;
-		font-size: var(--t-sm);
-		text-decoration: underline;
-		cursor: pointer;
 	}
 </style>

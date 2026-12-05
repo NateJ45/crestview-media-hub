@@ -491,6 +491,16 @@ export function seedSql(now = new Date()) {
 		`INSERT INTO shoot_claims (shoot_id, person, job, claimed_at) SELECT 'seed-shoot-picnic', 'Pat', 'photo', ${at} WHERE NOT EXISTS (SELECT 1 FROM shoot_claims WHERE shoot_id = 'seed-shoot-picnic' AND person = 'Pat');`
 	);
 
+	// Two shoots already done, so the Pipeline view has rows: one with pictures uploaded (one
+	// released, one still waiting on its release), one with nothing uploaded yet.
+	out.push(
+		`INSERT INTO shoots (id, date, start, end_time, title, place, kind, needs, brief, status, created_by, created_at, updated_at) VALUES ('seed-shoot-carols', ${q(day(now, -6))}, '17:00', '18:30', 'Carol evening (placeholder)', 'Main Sanctuary', 'photo', 1, 'Placeholder brief.', 'open', ${q(SEED_NAME)}, ${at}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO shoots (id, date, start, end_time, title, place, kind, needs, brief, status, created_by, created_at, updated_at) VALUES ('seed-shoot-lunch', ${q(day(now, -13))}, '12:00', '13:30', 'Harvest lunch (placeholder)', 'The hall', 'photo', 1, 'Placeholder brief.', 'open', ${q(SEED_NAME)}, ${at}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO shoot_claims (shoot_id, person, job, claimed_at, uploaded_at) SELECT 'seed-shoot-carols', 'Sam', 'photo', ${at}, ${at} WHERE NOT EXISTS (SELECT 1 FROM shoot_claims WHERE shoot_id = 'seed-shoot-carols' AND person = 'Sam');`,
+		`INSERT INTO shoot_claims (shoot_id, person, job, claimed_at) SELECT 'seed-shoot-lunch', 'Jordan', 'photo', ${at} WHERE NOT EXISTS (SELECT 1 FROM shoot_claims WHERE shoot_id = 'seed-shoot-lunch' AND person = 'Jordan');`,
+		`UPDATE media SET shoot_id = 'seed-shoot-carols' WHERE id IN ('seed-picture-hall', 'seed-picture-booth') AND shoot_id IS NULL;`
+	);
+
 	// The social desk: a sample week (this week's board). One idea, one being made by Sam, one
 	// ready (a released picture), one posted, and one waiting on a picture not yet released.
 	const wk = mondayOf(now);

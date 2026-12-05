@@ -5,7 +5,10 @@
 	// area is a hatched block that says "Keep clear" and why (never colour alone). Every box is a
 	// button; in the editor it also drags and moves with the arrow keys, and the page owns what
 	// that does. A lit set (a shoot's spots, or "Spots for...") dims the rest.
-	import { Button } from '#lib/components/ui/index.js';
+	// The room is drawn as large as its frame allows (width and height), and the zoom buttons sit
+	// on the picture's corner. A box's words are HTML inside the SVG, so a long name wraps to two
+	// lines and the whole name stays in the page for a screen reader and voice control.
+	import { IconButton } from '#lib/components/ui/index.js';
 	import { SPOT_JOB_WORDS, defaultSpot, type SpotDetails, type SpotJob } from '#lib/shot-spots.js';
 	import type { SamplePhoto } from '#lib/server/shot-spots.js';
 
@@ -43,8 +46,14 @@
 
 	let svg = $state<SVGSVGElement>();
 	let viewport = $state(0);
+	let viewportH = $state(0);
 	let zoom = $state(1);
-	const fit = $derived(viewport ? Math.min(1, viewport / map.width) : 1);
+	// As large as fits the frame both ways, up to half as big again as drawn.
+	const fit = $derived(
+		viewport
+			? Math.min(1.5, viewport / map.width, viewportH ? viewportH / map.height : Infinity)
+			: 1
+	);
 	const scale = $derived(fit * zoom);
 	const step = (f: number) => (zoom = Math.min(4, Math.max(0.5, Math.round(zoom * f * 100) / 100)));
 
@@ -74,8 +83,6 @@
 		both: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 		keep: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8'
 	};
-	const ellipsis = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
-	const chars = (b: Box, room: number) => Math.max(5, Math.floor((b.w - room) / 13));
 	const thumb = (b: Box) => {
 		const s = spotOf(b);
 		return s.type === 'spot' ? s.samples.map((x) => photos[x]).find(Boolean) : undefined;
@@ -83,7 +90,7 @@
 	const named = (b: Box) => {
 		const s = spotOf(b);
 		return s.type === 'keep-clear'
-			? `Keep clear: ${b.label}. ${s.note}`
+			? `Keep clear ${b.label}. ${s.note}`
 			: `${b.label}, ${SPOT_JOB_WORDS[s.job]}${s.samples.length ? ', with sample pictures' : ''}`;
 	};
 	const dim = (id: string) => !!lit && !lit.has(id) && picked !== id;
@@ -91,15 +98,26 @@
 
 <div class="shot-canvas">
 	<div class="zoom" role="group" aria-label="Zoom">
-		<Button variant="secondary" size="sm" onclick={() => step(1 / 1.25)} disabled={zoom <= 0.5}>
-			Zoom out
-		</Button>
-		<Button variant="secondary" size="sm" onclick={() => step(1.25)} disabled={zoom >= 4}>
-			Zoom in
-		</Button>
-		<Button variant="quiet" size="sm" onclick={() => (zoom = 1)} disabled={zoom === 1}>Fit</Button>
+		<IconButton
+			icon="minus"
+			label="Zoom out"
+			onclick={() => step(1 / 1.25)}
+			disabled={zoom <= 0.5}
+		/>
+		<IconButton icon="plus" label="Zoom in" onclick={() => step(1.25)} disabled={zoom >= 4} />
+		<IconButton
+			icon="fit"
+			label="Fit the room in view"
+			onclick={() => (zoom = 1)}
+			disabled={zoom === 1}
+		/>
 	</div>
-	<div class="frame" bind:clientWidth={viewport}>
+	<div
+		class="frame"
+		bind:clientWidth={viewport}
+		bind:clientHeight={viewportH}
+		style:aspect-ratio="{map.width} / {map.height}"
+	>
 		<svg
 			bind:this={svg}
 			viewBox="0 0 {map.width} {map.height}"
@@ -162,9 +180,16 @@
 						<g transform="translate(16 16)">
 							<rect class="keep-tag" width={Math.min(b.w - 32, 176)} height="40" rx="20" />
 							<path d={ICON.keep} transform="translate(10 7) scale(1.1)" class="ico" />
-							<text x="46" y="27" class="keep-word">Keep clear</text>
+							<text x="46" y="27" class="keep-word">{'Keep clear '}</text>
 						</g>
-						<text x="18" y={b.h - 22} class="name">{ellipsis(b.label, chars(b, 36))}</text>
+						<foreignObject
+							x="18"
+							y="60"
+							width={Math.max(0, b.w - 36)}
+							height={Math.max(0, b.h - 72)}
+						>
+							<div class="words end"><span class="name">{b.label}</span></div>
+						</foreignObject>
 					{:else}
 						<rect class="card" width={b.w} height={b.h} rx="16" />
 						{#if t}
@@ -184,12 +209,18 @@
 								<path d={ICON[s.job]} transform="translate(12 12) scale(1.5)" class="ico on-pin" />
 							</g>
 						{/if}
-						<text x={t ? 102 : 90} y={b.h / 2 - 4} class="name">
-							{ellipsis(b.label, chars(b, t ? 116 : 104))}
-						</text>
-						<text x={t ? 102 : 90} y={b.h / 2 + 22} class="job">{SPOT_JOB_WORDS[s.job]}</text>
+						<foreignObject
+							x={t ? 98 : 86}
+							y="6"
+							width={Math.max(0, b.w - (t ? 110 : 98))}
+							height={Math.max(0, b.h - 12)}
+						>
+							<div class="words">
+								<span class="name">{b.label}</span>
+								<span class="job">{SPOT_JOB_WORDS[s.job]}</span>
+							</div>
+						</foreignObject>
 					{/if}
-					<title>{named(b)}</title>
 				</g>
 			{/each}
 		</svg>
@@ -198,15 +229,29 @@
 
 <style>
 	.shot-canvas {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
+		position: relative;
 		min-width: 0;
 	}
+	/* A row above the room on a phone (a corner there would hide a spot); from 640px on the
+	   picture's corner, as a map's own controls sit. */
 	.zoom {
 		display: flex;
-		gap: var(--s-1);
 		justify-content: flex-end;
+		gap: var(--s-h);
+		margin-bottom: var(--s-1);
+	}
+	@media (min-width: 640px) {
+		.zoom {
+			position: absolute;
+			right: var(--s-2);
+			bottom: var(--s-2);
+			z-index: 1;
+			margin: 0;
+			padding: var(--s-h);
+			border-radius: var(--r-pill);
+			background: var(--sf);
+			box-shadow: var(--elev-raised);
+		}
 	}
 	.frame {
 		overflow: auto;
@@ -218,6 +263,7 @@
 	}
 	svg {
 		display: block;
+		margin-inline: auto;
 		touch-action: pan-x pan-y;
 	}
 	/* Before the frame is measured (first paint): fill the width, so nothing jumps. */
@@ -286,14 +332,35 @@
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
+	foreignObject {
+		pointer-events: none;
+	}
+	.words {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		height: 100%;
+	}
+	.words.end {
+		justify-content: flex-end;
+	}
 	.name {
-		fill: var(--ink);
-		font-size: 24px; /* raw-ok: SVG map units, scaled with the picture */
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		color: var(--ink);
+		font-size: 22px; /* raw-ok: SVG map units, scaled with the picture */
 		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
 	}
 	.job {
-		fill: var(--tone);
-		font-size: 19px; /* raw-ok: SVG map units, scaled with the picture */
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		color: var(--tone);
+		font-size: 18px; /* raw-ok: SVG map units, scaled with the picture */
 		font-weight: var(--w-semi);
 	}
 	.keep-fill {

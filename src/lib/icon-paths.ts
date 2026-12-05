@@ -113,7 +113,11 @@ export const EXTRA_ICONS = {
 		'M19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7 7 0 0 1-1.7 1l-.3 2h-4l-.3-2a7 7 0 0 1-1.7-1l-1.9.7-2-3.4 1.6-1.2a7 7 0 0 1 0-3L3 9.3l2-3.4 1.9.7a7 7 0 0 1 1.7-1l.3-2h4l.3 2a7 7 0 0 1 1.7 1l1.9-.7 2 3.4-1.6 1.2a7 7 0 0 1 0 3z'
 	],
 	thread: ['M4 5h12v8H9l-3 3v-3H4z', 'M18 9h2v8h-2v3l-3-3h-4v-2'],
-	copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1']
+	copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
+	// Creative tools (2026-12-05): take a file, a type specimen, bring the whole map into view.
+	download: ['M12 4v11', 'M7 11l5 5 5-5', 'M5 20h14'],
+	type: ['M5 7V5h14v2', 'M12 5v14', 'M9 19h6'],
+	fit: ['M4 9V4h5', 'M20 9V4h-5', 'M4 15v5h5', 'M20 15v5h-5']
 } as const satisfies Record<string, readonly string[]>;
 
 export type ExtraIcon = keyof typeof EXTRA_ICONS;

@@ -1,139 +1,231 @@
 <script lang="ts">
-	// Video review, the list (README "Video review"): reviews as rows with where each stands (an
-	// icon-free word chip, never colour alone), and one card to start a new one from an MP4.
+	// Video review, the list (README "Video review"): one row per review across the panel, with
+	// its version, open comments, last change and where it stands (a word chip, never colour
+	// alone). "Add a video" is the page's one job: it opens a sheet with the upload form.
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
+	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import SocialTabs from '#lib/components/social/SocialTabs.svelte';
-	import { Badge, Button, Card, EmptyState, Field, PageHeader } from '#lib/components/ui/index.js';
-	import { DECISION_CHIP } from '#lib/video-review.js';
+	import {
+		Button,
+		EmptyState,
+		Field,
+		PageHeader,
+		Sheet,
+		StatusChip
+	} from '#lib/components/ui/index.js';
+	import { DECISION_WORDS } from '#lib/video-review.js';
 	import { shortDay } from '#lib/search/dates.js';
 	import type { ActionData, PageData } from '../../../routes/(team)/my/social/reviews/$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	let title = $state('');
 	let busy = $state(false);
+	// A refused upload comes back with a message: keep the sheet open so it is read.
+	let adding = $state(untrack(() => !!form?.message));
 	const tone = { pending: 'neutral', approved: 'ok', changes: 'warn' } as const;
+	const n = $derived(data.reviews.length);
+	const waiting = $derived(data.reviews.filter((r) => r.standing === 'pending').length);
+	const status = $derived(
+		n
+			? `${n} ${n === 1 ? 'video' : 'videos'} in review${waiting ? ` · ${waiting} waiting for a look` : ''}`
+			: undefined
+	);
 </script>
 
 <svelte:head><title>Reviews · Social · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap">
+<div class="page-wrap page-col fill col">
 	<PageHeader
 		title="Reviews"
+		{status}
 		lede="Watch an edited video before it is posted. Comment on the exact moment, and a leader says when it is good to go."
+		primary={{ label: 'Add a video', icon: 'plus', onclick: () => (adding = true) }}
 	/>
 
 	<SocialTabs current="/my/social/reviews" canManage={data.canManage} />
 
-	<div class="cols">
-		<Card title="Videos in review" sem="social-reviews" level={2}>
-			{#if data.reviews.length === 0}
-				<EmptyState title="Nothing in review" icon="video" compact>
-					Add a video and the team can watch it and leave comments.
-				</EmptyState>
-			{:else}
-				<ul class="rows">
-					{#each data.reviews as r (r.id)}
-						<li>
-							<a class="row" href="/my/social/reviews/{r.id}">
-								<span class="name">{r.title}</span>
-								<span class="meta">
-									Version {r.versions}
-									{#if r.open > 0}
-										· {r.open === 1 ? '1 open comment' : `${r.open} open comments`}
-									{/if}
-									· {shortDay(r.updatedAt.slice(0, 10))}
-								</span>
-								<Badge tone={tone[r.standing]}>{DECISION_CHIP[r.standing]}</Badge>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</Card>
-
-		<Card title="Add a video" sem="social-reviews" level={2}>
-			{#if form?.message}<Notice>{form.message}</Notice>{/if}
-			<form
-				method="POST"
-				action="?/start"
-				enctype="multipart/form-data"
-				use:enhance={() => {
-					busy = true;
-					return async ({ update }) => {
-						await update({ reset: false });
-						busy = false;
-					};
-				}}
-			>
-				<Field label="Title" id="rv-title" bind:value={title} name="title" max={120} />
-				<Field
-					label="What should people look for?"
-					id="rv-note"
-					type="textarea"
-					name="note"
-					max={600}
-					optional
-				/>
-				<Field
-					label="Video (MP4, up to 20 MB)"
-					id="rv-video"
-					hint="Only the Creative team can watch it. It is never shown on a public page."
-				>
-					{#snippet children(a)}
-						<input class="input" type="file" name="video" accept="video/mp4" required {...a} />
-					{/snippet}
-				</Field>
-				<Button type="submit" {busy} busyLabel="Adding">Start review</Button>
-			</form>
-		</Card>
-	</div>
+	{#if n === 0}
+		<div class="empty">
+			<EmptyState title="Nothing in review" icon="video" kind="first">
+				Add an edited video and the team can watch it and comment on the exact moment.
+				{#snippet action()}
+					<Button icon="plus" onclick={() => (adding = true)}>Add a video</Button>
+				{/snippet}
+			</EmptyState>
+		</div>
+	{:else}
+		<ul class="rows" aria-label="Videos in review">
+			{#each data.reviews as r (r.id)}
+				<li>
+					<a class="row" href="/my/social/reviews/{r.id}">
+						<span class="tile" aria-hidden="true"><Icon name="video" size={20} /></span>
+						<span class="name">{r.title}</span>
+						<span class="meta ver">Version {r.versions}</span>
+						<span class="meta open">
+							{r.open === 0
+								? 'No open comments'
+								: r.open === 1
+									? '1 open comment'
+									: `${r.open} open comments`}
+						</span>
+						<span class="meta day">{shortDay(r.updatedAt.slice(0, 10))}</span>
+						<span class="state">
+							<StatusChip label={DECISION_WORDS[r.standing]} tone={tone[r.standing]} />
+						</span>
+						<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 </div>
 
+<Sheet
+	bind:open={adding}
+	title="Add a video"
+	subtitle="Only the Creative team can watch it. It is never shown on a public page."
+	width="narrow"
+>
+	{#if form?.message}<Notice>{form.message}</Notice>{/if}
+	<form
+		method="POST"
+		action="?/start"
+		enctype="multipart/form-data"
+		class="form"
+		use:enhance={() => {
+			busy = true;
+			return async ({ update }) => {
+				await update({ reset: false });
+				busy = false;
+			};
+		}}
+	>
+		<Field label="Title" id="rv-title" bind:value={title} name="title" max={120} />
+		<Field
+			label="What should people look for?"
+			id="rv-note"
+			type="textarea"
+			name="note"
+			max={600}
+			optional
+		/>
+		<Field label="Video (MP4, up to 20 MB)" id="rv-video">
+			{#snippet children(a)}
+				<input class="input" type="file" name="video" accept="video/mp4" required {...a} />
+			{/snippet}
+		</Field>
+		<div><Button type="submit" {busy} busyLabel="Adding">Start review</Button></div>
+	</form>
+</Sheet>
+
 <style>
-	.cols {
-		display: grid;
-		gap: var(--gutter);
-		align-items: start;
+	.col {
+		display: flex;
+		flex-direction: column;
 	}
-	@media (min-width: 1024px) {
-		.cols {
-			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-		}
+	.empty {
+		flex: 1 1 auto;
+		display: grid;
+		place-items: center;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		padding: var(--s-8) var(--s-4);
 	}
 	.rows {
 		list-style: none;
 		margin: 0;
 		padding: 0;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		overflow: hidden;
 	}
+	.rows > li + li {
+		border-top: var(--ring-w-1) solid var(--ln);
+	}
+	/* A phone: the title, a line of facts, the state under them. From 720px one line of columns. */
 	.row {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: var(--s-h) var(--s-3);
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-areas:
+			'tile name go'
+			'tile ver go'
+			'tile open go'
+			'tile state go';
 		align-items: center;
-		min-height: var(--row-list);
-		padding: var(--s-2) 0;
-		border-bottom: 1px solid var(--ln);
+		gap: var(--s-h) var(--s-3);
+		min-height: var(--row-phone);
+		padding: var(--s-3) var(--card-pad);
 		color: inherit;
 		text-decoration: none;
 	}
+	.row:hover {
+		background: var(--sf2);
+	}
+	.row:focus-visible {
+		outline: var(--ring-w-2) solid var(--ring);
+		outline-offset: calc(var(--ring-w-2) * -1);
+	}
+	.tile {
+		grid-area: tile;
+		align-self: start;
+		display: grid;
+		place-items: center;
+		width: var(--s-10);
+		height: var(--s-10);
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		color: var(--ink2);
+	}
 	.name {
+		grid-area: name;
 		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
 	}
 	.meta {
-		grid-column: 1;
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	.row :global(.badge) {
-		grid-column: 2;
-		grid-row: 1 / span 2;
+	.ver {
+		grid-area: ver;
 	}
-	.row:hover .name {
-		text-decoration: underline;
+	.open {
+		grid-area: open;
 	}
-	form {
+	.day {
+		display: none;
+		font-variant-numeric: tabular-nums;
+	}
+	.state {
+		grid-area: state;
+		margin-top: var(--s-1);
+	}
+	.go {
+		grid-area: go;
+		color: var(--ink3);
+	}
+	@media (min-width: 720px) {
+		.row {
+			grid-template-columns:
+				auto minmax(0, 2fr) minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 0.6fr)
+				minmax(0, 1.1fr) auto;
+			grid-template-areas: 'tile name ver open day state go';
+		}
+		.tile {
+			align-self: center;
+		}
+		.day {
+			display: block;
+			grid-area: day;
+		}
+		.state {
+			margin-top: 0;
+		}
+	}
+	.form {
 		display: grid;
 		gap: var(--s-3);
 	}

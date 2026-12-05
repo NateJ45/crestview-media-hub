@@ -17,16 +17,8 @@
 <svelte:head><title>{data.title} · Leaders · Crestview Media Team</title></svelte:head>
 
 <div class="adm-col">
-	<PageHeader
-		title={data.title}
-		lede="Pin where to stand for photos and video, and mark the areas to keep clear. Places only: never a person's name."
-		back={{ href: '/admin/shoots', label: 'Shoots' }}
-		sem="shoots"
-		menu={data.map.id
-			? [{ label: 'See it as the team does', href: spotMapHref(data.map.id), icon: 'external' }]
-			: [{ label: 'All spot maps', href: spotsListHref, icon: 'list' }]}
-	/>
-	<!-- Keyed so a first save (new to its id) starts the editor on the stored copy. -->
+	<!-- Keyed so a first save (new to its id) starts the editor on the stored copy. The editor
+	     draws the header so Save is the header's one job (docked on a phone). -->
 	{#key data.map.id}
 		<ShotEditor
 			map={data.map}
@@ -36,6 +28,25 @@
 			problem={f?.message ?? null}
 			mapProblems={f?.problems ?? {}}
 			spotProblems={f?.spotProblems ?? {}}
-		/>
+		>
+			{#snippet header(save)}
+				<PageHeader
+					title={data.title}
+					lede="Pin where to stand for photos and video, and mark the areas to keep clear. Places only: never a person's name."
+					back={{ href: '/admin/shoots', label: 'Shoots' }}
+					sem="shoots"
+					primary={save}
+					menu={data.map.id
+						? [
+								{
+									label: 'See it as the team does',
+									href: spotMapHref(data.map.id),
+									icon: 'external'
+								}
+							]
+						: [{ label: 'All spot maps', href: spotsListHref, icon: 'list' }]}
+				/>
+			{/snippet}
+		</ShotEditor>
 	{/key}
 </div>
