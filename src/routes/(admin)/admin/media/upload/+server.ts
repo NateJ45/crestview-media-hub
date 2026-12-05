@@ -40,6 +40,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	// Bulk queue (BulkUpload.svelte): details come later, so a blank description is allowed.
 	// The release stays unticked, so nothing is public until a coordinator fills it in.
 	const draft = form.get('draft') === 'on';
+	// "From which shoot?" (the shoot pipeline): linked only to a shoot that exists, not archived.
+	const shootId = text('shootId').trim().slice(0, 64) || null;
 
 	// A video: the MP4 as picked (never re-encoded in the browser) and an optional poster.
 	const video = form.get('video');
@@ -66,6 +68,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				poster,
 				draft,
 				minorsRead,
+				shootId,
 				fields: fields()
 			},
 			by
@@ -90,7 +93,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const r = await createMedia(
 		env.DB,
 		env.MEDIA,
-		{ name: text('name'), files, draft, minorsRead, fields: fields() },
+		{ name: text('name'), files, draft, minorsRead, shootId, fields: fields() },
 		by
 	);
 	if (!r.ok) return json({ ok: false, message: MEDIA_PROBLEM_WORDS[r.problem] }, { status: 400 });

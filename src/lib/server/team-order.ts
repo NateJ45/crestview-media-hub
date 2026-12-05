@@ -2,6 +2,8 @@
 // `order` document, else the code order: getUsualOrders in order-docs.ts), beside who is on each job this Sunday (from the rota mirror). When the
 // planner's order of worship for that Sunday has come in (worship-docs.ts), its items replace
 // the template for that service, with the template's cues matched per item (#lib/worship.ts).
+// A Planning Center plan for that Sunday and service (planning-center.ts, only while switched
+// on) wins over the planner's document; the document stays the fallback and is still shown.
 import type { JobTone, ServiceName } from '#lib/team.js';
 import { loadThisSunday, type ThisSundayData, type TeamMember } from './team-sundays.js';
 import { docsForSunday, pageDocs, weekDocs, type PageDoc } from './worship-docs.js';
@@ -10,6 +12,8 @@ import type { ServiceOrder } from '#lib/content/order.js';
 import type { UsualOrders } from '#lib/order-doc.js';
 import { getUsualOrders } from './order-docs.js';
 import { addDays, servicesInRange } from './db.js';
+import { pcoPlansFor } from './planning-center.js';
+import { planToOrder } from '#lib/planning-center.js';
 
 export interface OrderPageData {
 	/** The next service day, or null when the rota has nothing coming. */
@@ -34,6 +38,8 @@ export interface OrderPageData {
 				unplaced: number;
 				/** The AI fallback picked these items out (worship-ai.ts): the page says "check it". */
 				byAi: boolean;
+				/** Where the items came from: the planner's document, or a Planning Center plan. */
+				from: 'document' | 'planning-center';
 			}
 		>
 	>;
@@ -112,12 +118,26 @@ export async function loadOrder(
 	const unread: ServiceName[] = [];
 	const docs: OrderPageData['docs'] = { Traditional: [], Contemporary: [] };
 	if (t.date) {
-		const w = weekDocs(await docsForSunday(db, t.date));
+		const [all, plans] = await Promise.all([docsForSunday(db, t.date), pcoPlansFor(db, t.date)]);
+		const w = weekDocs(all);
 		for (const s of ['Traditional', 'Contemporary'] as const) docs[s] = pageDocs(w, s);
 		const chart = w.blocking?.parsed?.type === 'blocking' ? w.blocking.parsed : null;
 		if (chart && w.blocking)
 			blocking = { chart, receivedAt: w.blocking.receivedAt, id: w.blocking.id };
 		for (const s of ['Traditional', 'Contemporary'] as const) {
+			const plan = plans[s];
+			const fromPlan = plan ? planToOrder(plan) : null;
+			if (plan && fromPlan) {
+				week[s] = {
+					order: weekOrder(s, fromPlan, s === 'Traditional' ? chart : null, usual[s]),
+					receivedAt: plan.planUpdatedAt,
+					header: fromPlan.header,
+					unplaced: 0,
+					byAi: false,
+					from: 'planning-center'
+				};
+				continue;
+			}
 			const d = w.order[s];
 			if (d?.parsed?.type !== 'order') {
 				if (w.files[s].some((f) => f.kind === 'order')) unread.push(s);
@@ -129,7 +149,8 @@ export async function loadOrder(
 				receivedAt: d.receivedAt,
 				header: parsed.header,
 				unplaced: parsed.unplaced ?? 0,
-				byAi: parsed.readBy === 'ai'
+				byAi: parsed.readBy === 'ai',
+				from: 'document'
 			};
 		}
 	}
