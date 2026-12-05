@@ -221,8 +221,7 @@
 	// What the Subsplash switch can do right now: keys, then the last read (docs/REFERENCE.md "Subsplash feed").
 	const subsplashLine = $derived.by(() => {
 		const s = data.subsplash;
-		if (!s.keys)
-			return 'Waiting for the Subsplash keys (docs/SWITCH.md, "Subsplash feed"). Until they are set, this changes nothing.';
+		if (!s.keys) return 'Needs setting up by an admin first. Until then, this changes nothing.';
 		if (s.problem === 'reader-not-built')
 			return "The keys are set, but the hub's Subsplash reader is still to be written from Subsplash's API documents.";
 		if (s.problem && s.triedAt)

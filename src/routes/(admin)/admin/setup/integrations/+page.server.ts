@@ -5,12 +5,17 @@
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { isBoothProduct } from '#lib/booth-protocol.js';
-import { isServiceKey } from '#lib/hub-services.js';
+import { HUB_SERVICES, isServiceKey, SERVICE_STATE, serviceState } from '#lib/hub-services.js';
 import { listServices, setService } from '#lib/server/hub-services.js';
 import { requireCan } from '#lib/server/guards.js';
 import { listIntegrations, setIntegration } from '#lib/server/booth.js';
 import { boothLamps } from '#lib/booth.js';
 import type { Actions, PageServerLoad } from './$types';
+
+// Is a Worker setting present, by name. Only ever a yes or no: a value never leaves the server.
+const has = (name: string) =>
+	String((env as unknown as Record<string, unknown>)[name] ?? '').trim() !== '';
+const heardFrom = (rows: { heardAt: string | null }[]) => rows.some((r) => !!r.heardAt);
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'integrations.manage', url);
@@ -34,13 +39,18 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})),
 		// The lamps the team would see now, so an admin can check before a Sunday.
 		lamps: boothLamps(rows, now),
-		services: (await listServices(env.DB)).map((x) => ({
-			key: x.key,
-			name: x.name,
-			what: x.what,
-			secrets: x.secrets,
-			enabled: x.enabled
-		}))
+		services: (await listServices(env.DB)).map((x) => {
+			const st = serviceState(x, x.enabled, has, heardFrom(rows));
+			return {
+				key: x.key,
+				name: x.name,
+				what: x.what,
+				secrets: x.secrets,
+				enabled: x.enabled,
+				state: SERVICE_STATE[st.state],
+				canSwitchOn: st.canSwitchOn
+			};
+		})
 	};
 };
 
@@ -62,6 +72,12 @@ export const actions: Actions = {
 		const key = f.get('key');
 		if (!isServiceKey(key)) return fail(400, { message: 'No such service.' });
 		const on = f.get('on') === 'yes';
+		if (on) {
+			// The page disables this switch; a stale page or a hand-made post gets the same answer.
+			const service = HUB_SERVICES.find((s) => s.key === key)!;
+			const st = serviceState(service, false, has, heardFrom(await listIntegrations(env.DB)));
+			if (!st.canSwitchOn) return fail(400, { message: `${SERVICE_STATE[st.state]}.` });
+		}
 		await setService(env.DB, key, on, rota);
 		return { message: on ? 'Switched on.' : 'Switched off.' };
 	}

@@ -11,6 +11,8 @@
 	import SettingRow from '#lib/components/ui/SettingRow.svelte';
 	import Switch from '#lib/components/ui/Switch.svelte';
 	import StatusChip from '#lib/components/ui/StatusChip.svelte';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import { agoWords, PRODUCT_WORDS } from '#lib/booth.js';
 	import type { BoothLinksData } from '#lib/booth.js';
@@ -20,6 +22,9 @@
 	const now = $derived(new Date(data.now));
 	const heardWords = (iso: string | null) =>
 		iso ? `Last heard from ${agoWords(iso, now)}.` : 'Not heard from yet.';
+	// The settings' names are for the person who sets them: admins only, behind a fold.
+	const showSetup = $derived(can(page.data.myRoles, 'integrations.manage'));
+	const withSetup = $derived(services.filter((s) => s.secrets.length > 0));
 	const onCount = $derived(data.links.filter((l) => l.enabled).length);
 	const lampOf = (product: keyof typeof PRODUCT_WORDS) =>
 		data.lamps?.find((x) => x.key === PRODUCT_WORDS[product].key) ?? null;
@@ -73,19 +78,43 @@
 		<RowsCard title="Outside services" sem="systems">
 			<SettingRow
 				label="All off until you switch them on"
-				hint="Each one also needs the Worker secrets named under it, which are set outside the hub. They run only on the 5-minute check, never when someone opens a page, and each only adds a short line for the chat to show later."
+				hint="Some need setting up by an admin first; each row says where it stands. They run only on the 5-minute check, never when someone opens a page, and each only adds a short line for the chat to show later."
 			/>
 			{#each services as sv (sv.key)}
 				<SettingRow
 					label={sv.name}
-					hint="{sv.what}{sv.secrets.length ? ` Needs: ${sv.secrets.join(', ')}.` : ''}"
+					hint={sv.what}
+					consequence={sv.enabled ? undefined : `${sv.state}.`}
 				>
 					<form method="post" action="?/service" use:enhance>
 						<input type="hidden" name="key" value={sv.key} />
-						<Switch checked={sv.enabled} label={sv.name} />
+						<Switch
+							checked={sv.enabled}
+							label={sv.enabled || sv.canSwitchOn ? sv.name : `${sv.name}: ${sv.state}`}
+							disabled={!sv.enabled && !sv.canSwitchOn}
+						/>
 					</form>
 				</SettingRow>
 			{/each}
+			{#if showSetup && withSetup.length}
+				<details class="setup">
+					<summary>Setup details</summary>
+					<p>
+						For the admin who looks after the hub's Worker. These are set outside the hub
+						(docs/SWITCH.md, "Outside services"); their values are never shown here.
+					</p>
+					<dl>
+						{#each withSetup as sv (sv.key)}
+							<div>
+								<dt>{sv.name}</dt>
+								<dd>
+									{#each sv.secrets as name (name)}<code>{name}</code>{/each}
+								</dd>
+							</div>
+						{/each}
+					</dl>
+				</details>
+			{/if}
 		</RowsCard>
 	</div>
 
@@ -98,7 +127,7 @@
 			/>
 			<SettingRow
 				label="Setting it up"
-				hint="Install it to start with Windows on the booth PC (bridge/README.md in the hub's code), give it the bridge secret, then switch each link on here."
+				hint="An admin installs it on the booth PC once, so it starts with Windows, then each link is switched on here. Nothing to do on a Sunday."
 			/>
 			<SettingRow
 				label="Booth TV"
@@ -170,6 +199,50 @@
 		margin: 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+	.setup {
+		padding: var(--s-3) var(--card-pad) var(--s-4);
+		border-top: 1px solid var(--line);
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.setup summary {
+		padding: var(--s-3) 0;
+		font-weight: var(--w-semi);
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.setup p {
+		margin: 0 0 var(--s-3);
+		max-width: 62ch;
+	}
+	.setup dl {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+	}
+	.setup dl > div {
+		display: grid;
+		gap: var(--s-1);
+	}
+	@media (min-width: 640px) {
+		.setup dl > div {
+			grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+			gap: var(--s-3);
+		}
+	}
+	.setup dt {
+		color: var(--ink);
+	}
+	.setup dd {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-2);
+		margin: 0;
+	}
+	.setup code {
+		font-size: var(--t-xs);
+		overflow-wrap: anywhere;
 	}
 	.foot {
 		display: flex;

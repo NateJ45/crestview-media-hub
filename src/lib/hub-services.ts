@@ -60,6 +60,41 @@ export const HUB_SERVICES = [
 	}
 ] as const;
 
+/** Where a service stands before its switch: the words a leader reads, never a secret's name. */
+export const SERVICE_STATE = {
+	on: 'On',
+	ready: 'Ready to switch on',
+	setup: 'Needs setting up by an admin first',
+	bridge: 'Needs the booth PC connected first'
+} as const;
+export type ServiceState = keyof typeof SERVICE_STATE;
+
+/** The Worker settings a service cannot run without: its `secrets` minus the optional ones and
+ * the ones kept on the sidecar (the hub cannot see those; the booth PC being heard stands in). */
+export function requiredSecrets(secrets: readonly string[]): string[] {
+	return secrets.filter((s) => !s.includes('('));
+}
+
+/**
+ * What a service's row says and whether its switch may go on. `has` answers "is this Worker
+ * setting present" by name; `bridgeHeard` is whether the booth PC has ever connected (the stage
+ * message has nothing to send to otherwise). A service that is on can always be switched off.
+ */
+export function serviceState(
+	service: { key: string; secrets: readonly string[] },
+	enabled: boolean,
+	has: (name: string) => boolean,
+	bridgeHeard: boolean
+): { state: ServiceState; canSwitchOn: boolean } {
+	const missing = requiredSecrets(service.secrets).some((n) => !has(n));
+	const needsBridge = service.key === 'stageMessage' && !bridgeHeard;
+	const canSwitchOn = !missing && !needsBridge;
+	if (enabled) return { state: 'on', canSwitchOn };
+	if (missing) return { state: 'setup', canSwitchOn };
+	if (needsBridge) return { state: 'bridge', canSwitchOn };
+	return { state: 'ready', canSwitchOn };
+}
+
 export type ServiceKey = (typeof HUB_SERVICES)[number]['key'];
 export const SERVICE_KEYS: readonly ServiceKey[] = HUB_SERVICES.map((s) => s.key);
 export const isServiceKey = (v: unknown): v is ServiceKey => SERVICE_KEYS.includes(v as ServiceKey);
