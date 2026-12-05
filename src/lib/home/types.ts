@@ -21,6 +21,7 @@ export const MODULE_IDS = [
 	'invite', // 8 (step 4c)
 	'help', // 9
 	'set-up', // 10
+	'chat', // 11 (chat build B)
 	// Sunday mode (step 4d): one per phase of a service day, each drawn only in its own phase.
 	'sunday-eve',
 	'sunday-arrive',
@@ -112,6 +113,24 @@ export interface HomeData {
 	invite?: InviteFacts;
 	/** The tours off switch is on: no invitations, and the note stays folded. */
 	toursOff?: boolean;
+	/** Module 11: what is waiting in Chat, counts and one announcement (null: nothing to say). */
+	chat?: ChatHomeFacts | null;
+}
+
+/** Chat's own numbers for the home card (`chatHomeFor`): counts, one announcement, one link. */
+export interface ChatHomeFacts {
+	mentions: number;
+	replies: number;
+	dms: number;
+	announcement: {
+		who: string;
+		words: string;
+		place: string;
+		at: string;
+		href: string;
+		unread: boolean;
+	} | null;
+	href: string;
 }
 
 /** What `invite.ts` decides from (built in src/lib/server/invites.ts). */
@@ -192,7 +211,14 @@ export type ModuleView =
 	| { kind: 'team-week'; blocks: TeamWeekBlock[] }
 	| { kind: 'together'; tiles: { label: string; value: number; word: string }[] }
 	| { kind: 'help'; cards: number }
-	| { kind: 'set-up'; card: 'card' | 'install' };
+	| { kind: 'set-up'; card: 'card' | 'install' }
+	| {
+			kind: 'chat';
+			/** Phrases like "2 mentions", "1 reply", "3 direct messages": a count, a word, never a zero. */
+			phrases: string[];
+			announcement: ChatHomeFacts['announcement'];
+			href: string;
+	  };
 
 export type TeamWeekBlock =
 	| { type: 'recap'; date: string; served: number; own: boolean; team: TeamId | 'all' }

@@ -79,6 +79,7 @@
 	const teamWeek = $derived(find('team-week'));
 	const together = $derived(find('together'));
 	const help = $derived(find('help'));
+	const chatView = $derived(find('chat'));
 	const noteView = $derived(find('note'));
 	const inviteView = $derived(find('invite'));
 	const setUpView = $derived(find('set-up'));
@@ -423,6 +424,27 @@
 								{/each}
 							</ul>
 						</div>
+					</Card>
+				{:else if c.key === 'chat' && chatView}
+					<Card sem="chat-mentions" title="Chat" pad="flush">
+						<ul class="ui-list">
+							{#if chatView.phrases.length}
+								<ListRow
+									sem="chat-mentions"
+									title={chatView.phrases.join(', ')}
+									meta="Waiting for you"
+									href={chatView.href}
+								/>
+							{/if}
+							{#if chatView.announcement}
+								<ListRow
+									sem="news"
+									title={`Announcement from ${chatView.announcement.who}`}
+									meta={`${chatView.announcement.place}: ${chatView.announcement.words}`}
+									href={chatView.announcement.href}
+								/>
+							{/if}
+						</ul>
 					</Card>
 				{:else if c.key === 'help' && help}
 					<Card sem="fixes" title="Something's wrong?" pad="flush">

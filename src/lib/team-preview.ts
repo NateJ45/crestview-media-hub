@@ -150,6 +150,7 @@ const MODULE_TITLES: Record<ModuleId, string> = {
 	invite: 'Invite someone',
 	help: "Something's wrong?",
 	'set-up': 'Get set up',
+	chat: 'Chat: what is waiting for you',
 	'sunday-eve': 'Tomorrow (the evening before a service)',
 	'sunday-arrive': 'Today (arriving)',
 	'sunday-during': 'On now (during a service)',

@@ -13,6 +13,7 @@
 	import { LiveRota } from '#lib/live.svelte.js';
 	import { setLiveSocket } from '#lib/live-run-client.svelte.js';
 	import PresenceBeat from '#lib/components/chat/PresenceBeat.svelte';
+	import ChatToaster from '#lib/components/chat/ChatToaster.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -64,5 +65,5 @@
 		<ThanksMoment thanks={data.newThanks} />
 	{/if}
 	<!-- Presence (docs/REFERENCE.md "Team chat"): a heartbeat while chat is open to this person. -->
-	{#if data.chatOn && !previewing}<PresenceBeat />{/if}
+	{#if data.chatOn && !previewing}<PresenceBeat /><ChatToaster unread={data.chatUnread} />{/if}
 </AppShell>

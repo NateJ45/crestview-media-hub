@@ -1030,6 +1030,7 @@ One list per person of what needs them or has changed, shown in two places: the 
 - **Settings** (`/my/settings`, "Notifications"): one grid, a row per group and columns "In the hub" (never hides what needs an answer), "This phone" and "Email" (stored only; nothing reads it).
 - **Freshness**: a rota change reloads it through the live connection; it is also re-read on window focus and navigation (at most every 15 seconds).
 - Tables (migration `0037`, all app-owned): `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`.
+- Chat kinds (build B): `chat-reply`, `chat-dm`, `chat-room`, `chat-announcement`, `chat-digest`, `chat-report` beside `chat-mention`, all through each person's room level and mutes (see "Team chat" build B).
 - Tests: `for-you.spec.ts`, `schedule-notices.spec.ts`, `meetings.spec.ts`.
 
 ## Install and push
@@ -1584,7 +1585,7 @@ A leader (`learning.assign`, coordinators and admins) gives a course, a guide, a
 - **Enquiries**: "What happens when someone signs up" is a read-only Sheet (`admin/SignupSteps`); the email step shows as on only when the Sheet is connected.
 - No migration.
 
-## Team chat (steps 1 to 5 built 2026-12-04 and 05, behind `teamChat`, off)
+## Team chat (steps 1 to 6 built 2026-12-04 and 05, behind `teamChat`, on since 2026-12-05)
 
 Plan: `docs/CHAT-PLAN.md`. Step 1 is the foundation plus "Talk about this" threads on shoots and events.
 
@@ -1682,3 +1683,18 @@ Plan: `docs/CHAT-PLAN.md`. Step 1 is the foundation plus "Talk about this" threa
 - **The picker** (`ChatPicker`): Emoji (team emoji, Frequently used, categories with a jump strip), GIFs (`GifTab`: category tiles when nothing is typed, Favourites, Trending and six words; a star on any GIF; Giphy only through `/my/chat/gifs`, `rating=g`, the token format and allowlist unchanged) and Shelf (`ShelfTab`), each with its own search box. `GifShelf` and `GifSearch` are gone.
 - **Pictures:** an alt text field (plain words, `cleanAlt`, 300 characters, never AI) and "Hide behind Tap to show" (`spoiler`); a spoiler picture or `||text||` starts covered (`Spoiler`, `PictureTile`).
 - **Tests:** `src/lib/chat-prefs.spec.ts` (parsing, mutes, choices), `src/lib/server/chat-settings.spec.ts` (choices, room levels, drafts, favourites, inline replies, alt and spoiler, room order, "Only leaders").
+
+### Build B: notifications, profiles and people (2026-12-05, migration `0164`)
+
+- **Delivery** (`src/lib/server/chat-notify.ts`, the second module allowed to touch `chat_*` tables; the guard spec in `chat.spec.ts` names both). `chatUnread` is the one reader: per unread message it works out its reach (mention, reply, announcement, pinned, plain) and asks `levelPasses` (`chat-prefs.ts`) with the person's room level or default, the room mute, and muted people. Levels are All, Highlights (mentions, replies, announcements, pins), Mentions and replies, Nothing. Direct messages and Ask rooms count a plain message as a DM or reply. Leaders still see everything and reports are unchanged.
+- **For you kinds** (`notices.ts`, `for-you.ts`): `chat-mention`, `chat-reply`, `chat-dm`, `chat-room`, `chat-announcement` (answer priority, push on), `chat-digest` (fyi, hub only), `chat-report` (`chat.moderate`, hub only). Replies, DMs and room traffic make one item per room; mentions and announcements one per message. Item keys are `<kind>:<id>:<place>|<room>`: only the place leaves the hub (`push-rules.ts`: "In AV", never a typed room name, person or words; a DM is the fixed "New direct message").
+- **Push** rides the existing `sendPush` (daily cap, quiet hours, claim). `narrowChatPush` adds two chat rules: during a live run only a mention in a Sunday crew room passes, and a room pushes at most once per five minutes. Nothing else changed in `push.ts`.
+- **In-hub toast** (`ChatToaster`, mounted in the team frame): polls `GET /my/chat/me?toasts=<after id>` every 45 seconds while the tab is visible, shows the sender's first name and first words through the one toast store (so never beside a tour step or a moment), and stays quiet on chat, live, booth and checklist pages. `after=-1` is the baseline probe: it toasts nothing. A two-note chime plays only when the person turned Sound on (`chat_prefs.sounds`, off by default). The tab title carries the unread count (`chat-tab-title.ts`); the chat nav badge and app badge read the same totals, skipping muted rooms and rooms set to Nothing.
+- **Announcements**: a leader (`a.pin` in that room) chooses "Mark as announcement" on a message (`announceMessage`): it stamps `chat_messages.announced_at`, copies into a custom room titled "announcements" when one exists, raises the For you item and the home card. Five a day per leader, refused in DMs, Ask rooms and threads, audited with ids.
+- **Home card** (module 11, `src/lib/home/chat.ts`, `chatHomeFor`): counts as phrases ("2 mentions, 1 reply") and the newest announcement from the last seven days; null when there is nothing, never a zero, not drawn during a live run, folded on duty mornings.
+- **Profiles** (`chat-roles.ts`, `chat-people.ts`, `chat-game.ts`): chips are the leader tags, the team, jobs from the Training tab (Trained filled, Learning outlined and worded "learning") and "New" for four weeks after a first visit (`newcomer_welcome`). Youth is never a chip. The name takes the top role's token (never red or green). Level, XP and earned badges are the Academy's own derivation (`loadXp`), kept ten minutes in the Worker, fetched lazily (`GET /my/chat/people?cards=pid,pid`, at most 12) for people chat may already draw; member cards show up to three badges, the profile card all of them. Nathan decided on 2026-12-05 that chat profiles show these for everyone; never a ranking, never sorted by XP, never a "not yet" badge on someone else.
+- **Reading**: the room header's bell sets the level and mute for that room; an unread bar says "N new messages since you were last here" with "Jump to first unread" and "Mark all as read" (`POST /my/chat/me` op `readall`); the divider reads "New messages".
+- **Saved messages** (`chat_saved`, `/my/chat/saved`): the person's own list, re-checked by `accessForRoom` on every read, capped at 200, removed never deleted.
+- **Custom status** (`chat-status.ts`, `chat_prefs.status`): sixty characters in the person's own words, no links and no dates (away dates stay on the Away page). **Mute a person** (`chat_person_mutes`): their messages fold shut for you and never notify you.
+- **Monday digest** (`digestFor`, kind `chat-digest`): Monday to Wednesday, counts per followed room and pins, no model, hub only.
+- **Tests:** `chat-notify.spec.ts` (levels, mutes, reach, announcements and their cap, saved, status, digest, live-run push narrowing), `chat-roles.spec.ts`, `home/chat.spec.ts`, `push-rules.spec.ts`.
