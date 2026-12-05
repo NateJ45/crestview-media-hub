@@ -2,6 +2,7 @@
 // server in fixture mode, signed in as the seeded volunteer:
 //
 //   node scripts/context-menu-check.mjs --url http://127.0.0.1:4391 --volunteer <cookie>
+// With `--coord <cookie>` (the seeded leader) it also checks a Roster row and a sidebar item.
 //
 // (the cookie is what `npm run dev:session` prints; run `npm run dev:seed` first so chat has a
 // room and messages). It proves, in Chromium:
@@ -212,6 +213,50 @@ try {
 	);
 	ok(new URL(small.url()).pathname === '/my/chat', 'the long press did not follow the link');
 	await phone.close();
+
+	// ---------- the leaders' side: a table row with its own link, and a nav item ----------
+	const coord = arg('coord');
+	if (coord) {
+		const lead = await browser.newContext({
+			viewport: { width: 1440, height: 900 },
+			reducedMotion: 'reduce'
+		});
+		await lead.addCookies([
+			{ name: 'better-auth.session_token', value: decodeURIComponent(coord), url: base }
+		]);
+		const page = await lead.newPage();
+		await page.goto(`${base}/admin/roster`, { waitUntil: 'load' });
+		const tr = page.locator('tbody tr[data-ctx]').first();
+		await tr.waitFor({ timeout: 10000 });
+		await tr.scrollIntoViewIfNeeded();
+		await page.waitForTimeout(400);
+		const labels = async () =>
+			(await page.locator(`${MENU} [role^="menuitem"]`).allTextContents()).map((l) => l.trim());
+
+		// On the row's own name link: ours, with the link kept as "Open in new tab" and "Copy link".
+		await tr.locator('a[href^="/admin/people/"]').first().click({ button: 'right' });
+		await page
+			.locator(MENU)
+			.waitFor({ timeout: 3000 })
+			.catch(() => {});
+		const onRow = await labels();
+		ok(onRow.includes('Edit'), 'a Roster row opens the menu with its Edit');
+		ok(
+			onRow.includes('Open in new tab') && onRow.some((l) => l.startsWith('Copy link')),
+			'a linked table row keeps "Open in new tab" and "Copy link"'
+		);
+		await page.keyboard.press('Escape');
+
+		const nav = page.locator('nav a.link[data-ctx]').first();
+		await nav.click({ button: 'right' });
+		await page
+			.locator(MENU)
+			.waitFor({ timeout: 3000 })
+			.catch(() => {});
+		ok((await labels()).includes('Open in new tab'), 'a sidebar item opens the menu');
+		await page.keyboard.press('Escape');
+		await lead.close();
+	}
 } finally {
 	await browser.close();
 }

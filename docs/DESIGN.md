@@ -929,7 +929,14 @@ The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw 
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
   Right: "Try a Sunday" (from 480px; hidden on `/try`, on home, where the hero and the Dock's Join carry it, and on `/creative`, whose hero carries it) and, always, **"Team sign in"** to
   `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width (over the film it is filled with `--chrome` at 72%, so white words keep 4.5:1 over any frame).
-  It never hides on scroll and nothing replaces it. From 30 minutes before a service until it
+  It never hides on scroll and nothing replaces it. **Scrolled state** (2026-12-05): while
+  someone reads down the page (`data-corners='hidden'`) it folds to its icon, a round `--tap`
+  button in its pill, so it no longer lies over headings and the controls at a section's right
+  edge. The words stay inside the link (`.w`, its name for a screen reader, never `display:
+none`) and come back on hover, on keyboard focus and, from 720px, with the other corners on
+  the way up; a phone keeps the round button on the way up too and gets the words back at the
+  top of the page. Only `gap`, `max-width` and opacity move, with no transition under reduced
+  motion. From 30 minutes before a service until it
   ends, `StatusLamp` to `/watch` joins the corner (`watchPill`); under 480px it sits under the
   wordmark (a light page starts lower to make room; on a dark hero it drops one more row, clear of
   the Pause and Skip pill). White text on the home hero (`onDark`), ink
@@ -1533,7 +1540,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 960px with `wide`) or `.measure`; tables, grids and dashboards stay edge to edge and never take one.
 Beside an inspector (`EditorFrame`) a form column never gets narrower than `--measure-form-min`:
 with less room the inspector wraps under the form instead of squeezing it. A list of small forms
-(Invitations) sits in `.measure` too. The prayer reader has its own `--measure-read` (38rem), with
+(Invitations) sits in `.measure` too. The prayer reader has its own `--measure-read` (38rem, 42rem from 1280px), with
 `--read-gutter` and `--read-rail` beside it ("Prayer reader").
 
 Global helpers in `app.css`: `.measure` (`--measure-form`) and `.measure-wide` (`--measure-wide`) for
@@ -3587,6 +3594,9 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 
 **How to add one.**
 
+0. A row of a `DataTable` or a card of a `StageBoard` takes `rowmenu` or `cardmenu` instead:
+   groups of the row's own actions, and the component does the rest. Share one list between the
+   row's "More" `Menu` and its context menu (`guideMenu`, `fileMenu`, `menuItems`).
 1. On the row's root element: `use:contextMenu={() => rowMenu(r)}` (or
    `{ items, links: true }` when the row's own link sits inside it, a table row; `media: true`
    for a tile that is a picture). The builder gets the element, for an action that needs an anchor.
@@ -3596,13 +3606,38 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 4. Run `node scripts/context-menu-check.mjs` (REFERENCE.md "Browser checks") and add the surface
    to the list below.
 
-**Where it is** (2026-12-05): the chat rail (a room, a person under Direct messages and the pinned
-places: open, new tab, copy link, mute a room you are not in), a chat message (reply, reply in
-thread, add a reaction, the ••• list, report, hide and take down set apart), a person's name or
-picture in a thread and their row in the member list (view profile, mention, message).
-Not offered there because the hub has no such action: mark one room read or unread from the rail
-(the server marks read up to a message of the open room), a link to one message, leaving a
-conversation from the rail (its confirm lives in the open room's header menu).
+**Where it is** (2026-12-05).
+
+- Chat: the rail (a room, a person under Direct messages and the pinned places: open, new tab,
+  copy link, mute a room you are not in), a message (reply, reply in thread, add a reaction, the
+  ••• list, report, hide and take down set apart), a person's name or picture in a thread and
+  their row in the member list (view profile, mention, message).
+- The sidebar's items, in every workspace: open, new tab, copy link.
+- Tables, through `DataTable`'s `rowmenu` (`ContentList` passes it on): the page gives the
+  row's own actions and the table puts a linked row's link first. Roster (Edit), Guides (the
+  "More" list), Events (Crew, Edit, Copy this event), to-dos (Take it and the "More" list), gear
+  in the leaders' list (Edit, Open the card), worship documents (Move and the "More" list), a
+  public page's sections (Edit, move up and down, hide, Remove). Only the row's own link is ours:
+  any other link in the row keeps the browser's menu (`links: '<the row's href>'`).
+- Boards, through `StageBoard`'s `cardmenu`: the page gives "Open" and the board adds its
+  "Move to ..." list (Try a Sunday enquiries, media requests, the Training board, the social
+  desk and its phone day list). Touch keeps the board's own long press, which drags.
+- A notification in the inbox: open, new tab, copy link, Mark as read while it is unread.
+- A picture or video tile in the media library (`PictureGrid`, `media: true`): open, new tab,
+  copy link, Select. Shift keeps "Save image as".
+- A fault on the leaders' board, when its "More" list holds more than Archive.
+
+**Looked at and left alone, and why** (2026-12-05): People, Under 18s, Paths, Staff, the
+directory, the gear inventory and the other tables whose rows are one link (one action); "Needs
+you" rows (one action each: open or decide); Schedule and full rota cells (one press, which opens
+the cell's editor, and the editor is where its choices live); booth map boxes (the editor has its
+own selection, keys and Undo, and the viewer's box has one action); shoot and event cards on the
+team pages (a card has one deliberate press at a time, taking or giving back a place, kept a button,
+never a menu item); bulk selection (the `BulkBar` already holds its actions in view); the live
+run, the checklist, `/go`, sign-in and public pages (never). In chat, not offered because the
+hub has no such action: mark one room read or unread from the rail (the server marks read up to a
+message of the open room), a link to one message, leaving a conversation from the rail (its
+confirm lives in the open room's header menu).
 
 ## Do and don't
 
@@ -3881,13 +3916,13 @@ Public-domain reading and prayer, picked by the date, on home and two reading pa
 
 ## Prayer reader (2026-12-05)
 
-The Daily Office and `/my/faith` are set like a well-made prayer book, in Geist only (never a serif). References: Headway's reader (quiet bar, one measure, the source at the foot), Co-Star (a tracked-caps eyebrow over a large light headline), Muse (a signature colophon), Grammarly and Microsoft Loop (an outline rail beside the text), YouTube's transcript chapters, Apple Books and Fable in the local catalogue, and the old prayer-book habits: rubrics in colour, indented second half-verses, speakers in the margin.
+The Daily Office and `/my/faith` are set like a well-made prayer book, in Geist only (never a serif). References: Headway's reader (quiet bar, one measure, the source at the foot), Co-Star (a tracked-caps eyebrow over a large light headline), Muse (a signature colophon), Grammarly and Microsoft Loop (an outline rail beside the text), YouTube's transcript chapters, Apple Books and Fable in the local catalogue, and the old prayer-book habits: rubrics in colour, indented second half-verses, speakers in the margin. The bolder second pass (2026-12-05) took its atmosphere from meditation apps on Mobbin: a full-width colour wash behind a centred session title (Headspace), a time-of-day tint under a large light title (5 Minute Journal's morning session), a date eyebrow over a dark, warm evening gradient (Open), and a short side note of what the session holds (stoic.'s "How to" panel). Patterns only, never one product's look.
 
 - **Never change a word.** `src/lib/faith/liturgy.ts` sorts each line of a stored text at render time (pure, tested in `liturgy.spec.ts` with placeholder words): `rubric`, `speaker` (Officiant / People, V. / R.; the response is marked), `label`, `psalm` (number and Latin incipit), `section` (Hebrew letters, "Part I"), `title`, `cite`, `verse` (split at the `*`) and `para`. PDF hard wraps are joined only where a line clearly carries on (`continues`); short lines set on purpose stay lines. Anything it cannot place is a plain `para`, never dropped; `blockWords` gives the words back so the spec proves nothing is lost. Nothing is stored twice. `plainBlocks` is the prose version (prayers, Spurgeon, answers, creeds).
-- **`LiturgyText`** draws the blocks: speaker names in tracked small caps (above the line on phones, hanging in a `--read-gutter` margin from 720px), responses semibold, "Amen." semibold, rubrics `--t-sm` in `--season-ink` with a short `--season-mark` dash in the margin, verses as a hanging first half and a deeper-indented second half with a quiet `*` (`aria-hidden`), psalm heads as a "Psalm" eyebrow, the number at `--t-2xl` and the incipit in tracked caps, citations small beside their text. Reading text is `--t-read`/`--lh-read`, so Standard, Large and Compact all follow.
-- **Tokens**: `--measure-read` (38rem, the reading column), `--read-gutter` (7.5rem, the speaker margin), `--read-rail` (13rem, the contents rail), `--season-ink`, `--season-mark`.
-- **Office** (`OfficeReader`): the bar's tabs carry a `--season-mark` underline that scales in; under 640px they show the first word only ("Morning", "Noonday"). A masthead: a tracked eyebrow ("Daily Office · Advent") and the office name at `--t-display`, regular weight. The psalms, lessons and collect open under ruled tracked heads in `--season-ink`; a short season rule and the source close the sheet. From 1024px a sticky **`ReadingRail`** ("In this office") sits left of the centred column; the part in view (measured on scroll, the last landmark above the upper third) gets a `--season-mark` edge and `aria-current="location"`. Its links are 32px (desktop only), 44px under `pointer: coarse`.
-- **`/my/faith`** (`FaithPage`): the season named beside a short mark under the header, each piece a section under a ruled eyebrow in `--season-ink`, catechism questions as "Question N" over the question at `--t-xl`, one `--measure-read` column, and from 1280px an "On this page" rail on the right.
+- **`LiturgyText`** draws the blocks: speaker names in tracked small caps (above the line on phones, hanging in a `--read-gutter` margin from 720px), responses semibold, "Amen." semibold, rubrics at `--t-rubric` (`--t-sm`, `--t-base` from 1280px), medium weight in `--ink2` (AA in both themes) beside a 2px `--season-mark` rule, verses as a hanging first half and a deeper-indented second half with the `*` in `--season-mark` (`aria-hidden`), psalm heads as a "Psalm" eyebrow, the number at `--t-2xl` and the incipit in tracked caps, citations small beside their text. The prayer is `--t-prayer`/`--lh-prayer`: `--t-read` on phones, 1.08 times it from 1024px and 1.2 times it from 1280px with 0.1 more line height, so Large and Compact scale it further. Blocks are `--prayer-gap` apart, verses and speaker lines `--prayer-gap-tight` (both step up at 1280px).
+- **Tokens**: `--measure-read` (38rem, 42rem from 1280px), `--read-gutter` (7.5rem, the speaker margin), `--read-rail` (13rem, the rail and the Today column), `--t-prayer`, `--lh-prayer`, `--t-rubric`, `--prayer-gap`, `--prayer-gap-tight`, `--t-prayer-title` (the band title, up to 4.75rem from 1280px), `--season-ink`, `--season-mark`, `--season-tint` (the season's `--a-*bg`, `--sf2` in ordinary time), and `--hour-wash` with `--reader-band` set by `data-hour`: Morning a warm wash, Noonday clear, Evening dusk rose, Compline (Night) darker and warmer. Tints only: words on them keep `--ink`.
+- **Office** (`OfficeReader`): the bar's tabs carry a `--season-mark` underline that scales in; under 640px they are one row of short names (Morning, Noon, Evening, Night) with an icon Close (`IconButton`, labelled). The office opens under a full-width band (`.hour-band`, `--reader-band` fading into `--bg`): a tracked eyebrow ("Daily Office · Advent"), the office name at `--t-prayer-title`, regular weight, and the hour it is offered ("Midday, noon to 4 p.m.", from `officeAt`) with the day's label; from 1024px the band uses the page's columns so the title sits over the text. The psalms, lessons and collect open under tracked heads in `--season-ink` with a `--season-mark` rule; a short season rule and the source close the sheet. From 1024px a sticky **`ReadingRail`** ("In this office") sits left of the column; the part in view (measured on scroll) gets a `--season-mark` edge and `aria-current="location"`, links 32px (desktop only), 44px under `pointer: coarse`. From 1280px a sticky **Today** column on the right lists season (swatch and word), the day, the hour, the psalms appointed (read from the blocks), the lessons' references and the collect's title as a link: facts from the day's data, never new words.
+- **`/my/faith`** (`FaithPage`): under the header a rounded band in `--reader-band` (the suggested office's hour, else Noonday): the date as a tracked eyebrow, the church-year line at `--t-prayer-title`, and the season with its swatch when it differs from that line. Each piece is a section under a ruled eyebrow in `--season-ink`, catechism questions as "Question N" over the question at `--t-xl`, one `--measure-read` column, and from 1280px a side column (up to 18rem) with a Today note (season, day, date, "Pray <office>" for people who opted in) over the "On this page" rail.
 - **Motion**: the sheet rises `--s-2` and fades in over `--dur-3` when an office opens; anchor jumps glide. Reduced motion gets a fade and plain jumps; nothing shifts layout. No GSAP.
 - **Season**: a quiet accent only, always beside the season's name as a word, never red or green and never a state.
 

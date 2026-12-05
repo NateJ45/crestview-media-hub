@@ -128,6 +128,7 @@
 	cards={data.enquiries}
 	undo
 	cardLabel={(c: Card) => c.name}
+	cardmenu={(c: Card) => [[{ label: 'Open', icon: 'arrow-right', onselect: () => open(c) }]]}
 	onmove={save}
 	onshown={(all: Card[]) => (shown = all)}
 	filter={who === 'mine' ? isMine : undefined}

@@ -304,6 +304,14 @@
 	--measure-read: 38rem;
 	--read-gutter: 7.5rem;
 	--read-rail: 13rem;
+	/* Its type: the reading size steps up on wide screens (from --t-read, so Large and Compact
+	   follow), with more line height; rubrics grow with it. Set again at 1024 and 1280px. */
+	--t-prayer: var(--t-read);
+	--lh-prayer: var(--lh-read);
+	--t-rubric: var(--t-sm);
+	--prayer-gap: var(--s-4); /* between blocks */
+	--prayer-gap-tight: var(--s-3); /* between verses and speaker lines */
+	--t-prayer-title: var(--t-display); /* the office name in its band */
 	--frame: 10px; /* gap between chrome and the page panel from 1024px */
 	--rail-h: 3.5rem; /* the signed-in top rail, 56px (64px in Large text) */
 	--rail-top: 0px; /* how far down sticky page parts sit: the rail's height from 1024px */
@@ -3191,26 +3199,69 @@ html.js:not(.calm) .page-wrap h2.pub-display-2:not([data-lr]):not([data-no-revea
 	}
 }
 
-/* Seasonal look: set by data-season on a card (SEASON_LOOK, church-year.ts). Ordinary time keeps no edge. */
+/* The prayer reader on wide screens (DESIGN.md "Prayer reader"). */
+@media (min-width: 1024px) {
+	:root {
+		--t-prayer: calc(var(--t-read) * 1.08);
+		--lh-prayer: calc(var(--lh-read) + 0.05);
+	}
+}
+@media (min-width: 1280px) {
+	:root {
+		--t-prayer: calc(var(--t-read) * 1.2);
+		--lh-prayer: calc(var(--lh-read) + 0.1);
+		--t-rubric: var(--t-base);
+		--prayer-gap: var(--s-5);
+		--prayer-gap-tight: var(--s-4);
+		--measure-read: 42rem;
+		--t-prayer-title: clamp(3.25rem, 4.6vw, 4.75rem);
+	}
+}
+
+/* Seasonal look: set by data-season on a card (SEASON_LOOK, church-year.ts). Ordinary time keeps no edge.
+   --season-tint is the soft fill behind the prayer reader's title band. */
+:root {
+	--season-tint: var(--sf2);
+}
 [data-season='advent'] {
 	--season-edge: var(--a-indigo);
 	--season-ink: var(--a-indigo);
 	--season-mark: var(--a-indigo);
+	--season-tint: var(--a-indigobg);
 }
 [data-season='christmas'] {
 	--season-edge: var(--a-cyan);
 	--season-ink: var(--a-cyan);
 	--season-mark: var(--a-cyan);
+	--season-tint: var(--a-cyanbg);
 }
 [data-season='lent'] {
 	--season-edge: var(--a-purple);
 	--season-ink: var(--a-purple);
 	--season-mark: var(--a-purple);
+	--season-tint: var(--a-purplebg);
 }
 [data-season='easter'] {
 	--season-edge: var(--a-orange);
 	--season-ink: var(--a-orange);
 	--season-mark: var(--a-orange);
+	--season-tint: var(--a-orangebg);
+}
+/* The hour of an office (data-hour on the prayer reader): a calm wash over the season's tint
+   in its title band. Morning warm and light, Noonday clear, Evening dusk rose, Compline (Night)
+   darker and warmer. Tints only: the words on it keep --ink, AA in both themes. */
+[data-hour] {
+	--hour-wash: transparent;
+	--reader-band: linear-gradient(165deg, var(--hour-wash) 0%, transparent 75%), var(--season-tint);
+}
+[data-hour='morning'] {
+	--hour-wash: color-mix(in srgb, var(--a-orangebg) 85%, transparent);
+}
+[data-hour='evening'] {
+	--hour-wash: color-mix(in srgb, var(--a-pinkbg) 90%, transparent);
+}
+[data-hour='compline'] {
+	--hour-wash: color-mix(in srgb, var(--a-orange) 9%, rgb(18 14 40 / 0.16));
 }
 
 /* AdminHeader: a destination with no tabs draws nothing in .adm-tabs, so its margins must not leave a blank band under the header (Training links). */
