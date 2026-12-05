@@ -1,6 +1,6 @@
 // The brand kit (docs/REFERENCE.md "Brand kit"): everything someone making a graphic needs, read-only.
 // Logos, colours with a copy button, fonts (links only), templates, do and don't, a voice note.
-// Lists are `brand-list` documents over placeholder defaults (src/lib/brand.ts); files come from
+// Lists are `brand-list` documents over the code defaults (src/lib/brand.ts); files come from
 // the brand shelf (`brand_files`) and are served by /brand-file/<id> for `brand.read` only.
 // Nothing here writes: editing is /admin/content/brand (`brand.edit`).
 import { env } from 'cloudflare:workers';
