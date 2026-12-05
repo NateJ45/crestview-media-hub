@@ -47,6 +47,13 @@ export const LINK_KEYS = [
 ] as const;
 export type LinkKey = (typeof LINK_KEYS)[number];
 
+/** Voice minutes a month (participant-minutes): far under the SFU's free egress for audio. */
+export const VOICE_CAP_DEFAULT = 20000;
+export const VOICE_CAP_MIN = 0;
+export const VOICE_CAP_MAX = 200000;
+export const isVoiceCap = (v: unknown): v is number =>
+	typeof v === 'number' && Number.isInteger(v) && v >= VOICE_CAP_MIN && v <= VOICE_CAP_MAX;
+
 export interface HubSettings {
 	joinFormUrl: string;
 	trainingFormUrl: string;
@@ -69,6 +76,10 @@ export interface HubSettings {
 	gifSearch: boolean;
 	/** Direct messages between adults in chat (docs/CHAT-PLAN.md "DMs and presence choices"). Leaders cannot read them; under-18s are never in them. Needs teamChat. Off by default; off is a 404. */
 	chatDirect: boolean;
+	/** Voice rooms in chat (Cloudflare Realtime SFU, server/chat-voice.ts). Needs teamChat and both REALTIME_SFU_* secrets. Off by default; off is a 404. */
+	chatVoice: boolean;
+	/** Participant-minutes of voice a calendar month before voice rests until the 1st. */
+	voiceMinutesCap: number;
 	/** Hours each person gets to answer in turn (shorter when the Sunday is close). */
 	coverCascadeHours: number;
 	/** Subsplash sermons and live times on /watch (subsplash.ts). Also needs the Worker secrets. Off by default. */
@@ -98,6 +109,8 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	chatMinors: false,
 	gifSearch: false,
 	chatDirect: false,
+	chatVoice: false,
+	voiceMinutesCap: VOICE_CAP_DEFAULT,
 	coverCascadeHours: CASCADE_HOURS_DEFAULT,
 	subsplashFeed: false,
 	creativeLeads: CREATIVE_LEADS_DEFAULT,
@@ -168,6 +181,8 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		chatMinors: typeof m.chatMinors === 'boolean' ? m.chatMinors : false,
 		gifSearch: typeof m.gifSearch === 'boolean' ? m.gifSearch : false,
 		chatDirect: typeof m.chatDirect === 'boolean' ? m.chatDirect : false,
+		chatVoice: typeof m.chatVoice === 'boolean' ? m.chatVoice : false,
+		voiceMinutesCap: isVoiceCap(m.voiceMinutesCap) ? m.voiceMinutesCap : VOICE_CAP_DEFAULT,
 		coverCascadeHours: isCascadeHours(m.coverCascadeHours)
 			? m.coverCascadeHours
 			: CASCADE_HOURS_DEFAULT,
@@ -239,6 +254,13 @@ export function validateHubSettings(
 		problems.push({ field: 'chatDirect', message: 'Choose yes or no.' });
 	if (typeof m.subsplashFeed !== 'boolean')
 		problems.push({ field: 'subsplashFeed', message: 'Choose yes or no.' });
+	if (typeof m.chatVoice !== 'boolean')
+		problems.push({ field: 'chatVoice', message: 'Choose yes or no.' });
+	if (!isVoiceCap(m.voiceMinutesCap))
+		problems.push({
+			field: 'voiceMinutesCap',
+			message: `Give a whole number of minutes from ${VOICE_CAP_MIN} to ${VOICE_CAP_MAX}.`
+		});
 	if (!isCascadeHours(m.coverCascadeHours))
 		problems.push({
 			field: 'coverCascadeHours',
@@ -268,6 +290,8 @@ export function validateHubSettings(
 			chatMinors: m.chatMinors as boolean,
 			gifSearch: m.gifSearch as boolean,
 			chatDirect: m.chatDirect as boolean,
+			chatVoice: m.chatVoice as boolean,
+			voiceMinutesCap: m.voiceMinutesCap as number,
 			coverCascadeHours: m.coverCascadeHours as number,
 			subsplashFeed: m.subsplashFeed as boolean,
 			creativeLeads: (m.creativeLeads as string[]).map((n) => n.trim()),
@@ -289,6 +313,11 @@ export const gifSearchOn = (
 export const chatDirectOn = (
 	s: Pick<HubSettings, 'teamChat' | 'chatDirect'> | null | undefined
 ): boolean => s?.teamChat === true && s?.chatDirect === true;
+
+/** Voice rooms need chat on AND their own switch (the Realtime secrets are checked where they are used). */
+export const chatVoiceOn = (
+	s: Pick<HubSettings, 'teamChat' | 'chatVoice'> | null | undefined
+): boolean => s?.teamChat === true && s?.chatVoice === true;
 
 export const teamChatOn = (s: Pick<HubSettings, 'teamChat'> | null | undefined): boolean =>
 	s?.teamChat === true;

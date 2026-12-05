@@ -15,7 +15,8 @@ export const PERMISSIONS_POLICY = [
 	'gyroscope=()',
 	'hid=()',
 	'magnetometer=()',
-	'microphone=()',
+	// The hub's own pages only (voice rooms, live captions, voice search), never a framed player.
+	'microphone=(self)',
 	'midi=()',
 	'payment=()',
 	'serial=()',

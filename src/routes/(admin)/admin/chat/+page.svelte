@@ -37,7 +37,22 @@
 			tone: data.totals.reports ? ('warn' as const) : ('neutral' as const)
 		},
 		{ label: 'Taken down', value: data.totals.down, hint: 'By the writer' },
-		{ label: 'Hidden', value: data.totals.hidden, hint: 'By a leader' }
+		{ label: 'Hidden', value: data.totals.hidden, hint: 'By a leader' },
+		// Voice minutes this month (participant-minutes), shown while voice rooms are switched on.
+		...(data.voice
+			? [
+					{
+						label: 'Voice minutes this month',
+						value: data.voice.minutes,
+						hint: !data.voice.keys
+							? 'The Realtime keys are not set'
+							: data.voice.minutes >= data.voice.cap
+								? 'Resting until the 1st'
+								: `Of ${data.voice.cap.toLocaleString('en-US')}, ${n(data.voice.joins, 'join', 'joins')}`,
+						tone: 'neutral' as const
+					}
+				]
+			: [])
 	]);
 
 	const columns: Column<Room>[] = [

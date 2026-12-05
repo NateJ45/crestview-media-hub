@@ -117,6 +117,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	'chat.moderate': ['coordinator', 'admin'],
 	'chat.oversee': ['coordinator', 'admin'],
+	'chat.voice': ['volunteer', 'coordinator', 'admin'],
 	'events.read': ['volunteer', 'coordinator', 'admin'],
 	'events.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	'events.all': ['coordinator', 'admin'],
