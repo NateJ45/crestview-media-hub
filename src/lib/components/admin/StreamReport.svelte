@@ -14,9 +14,9 @@
 		Card,
 		EmptyState,
 		Field,
-		FormLayout,
+		FieldGroup,
+		FieldRow,
 		KpiStrip,
-		Segmented,
 		Sheet,
 		Table
 	} from '#lib/components/ui/index.js';
@@ -27,6 +27,7 @@
 		trendWords,
 		watchWords
 	} from '#lib/stream.js';
+	import Facts from './Facts.svelte';
 	import { fmtDay } from '../../../routes/(admin)/admin/format.js';
 	import type { PageProps } from '../../../routes/(admin)/admin/stream/$types.js';
 
@@ -83,9 +84,20 @@
 
 	const pickDay = (d: string) => goto(`?date=${d}`, { reset: false });
 	const days = $derived([...new Set(data.rows.map((r) => r.date))].sort().reverse());
-	const dayOptions = $derived(days.slice(0, 4).map((d) => ({ value: d, label: fmtDay(d) })));
-	const sourceWords = (s: { platform: string; on: boolean }) =>
-		`${s.platform}: ${s.on ? 'filling in numbers by itself' : 'off, type the numbers in'}`;
+	// Every Sunday that has numbers, newest first: a select, so a year of Sundays still fits.
+	const dayOptions = $derived(
+		days.map((d, i) => ({ value: d, label: i === 0 ? `${fmtDay(d)} (latest)` : fmtDay(d) }))
+	);
+	let dayValue = $state('');
+	$effect.pre(() => {
+		dayValue = data.date;
+	});
+	const sourceFacts = $derived(
+		data.sources.map((s) => ({
+			label: s.platform,
+			value: s.on ? 'Fills in by itself' : 'Typed in by hand'
+		}))
+	);
 
 	let busy = $state('');
 	const submit = (kind: string) => () => {
@@ -111,6 +123,8 @@
 	let v24 = $state('');
 	let v7 = $state('');
 	let watch = $state('');
+	// Save wakes up once a number is typed.
+	const typed = $derived(!!(peak || v24 || v7 || watch));
 	$effect.pre(() => {
 		if (!formDate) formDate = data.date || data.today;
 	});
@@ -134,13 +148,17 @@
 	<div class="dash">
 		<div class="s-12 top">
 			{#if dayOptions.length > 1}
-				<Segmented
-					name="st-day"
-					legend="Sunday"
-					options={dayOptions}
-					value={data.date}
-					onchange={(v: string) => pickDay(v)}
-				/>
+				<div class="pick">
+					<Field
+						label="Which Sunday"
+						hideLabel
+						id="st-day"
+						type="select"
+						options={dayOptions}
+						bind:value={dayValue}
+						onchange={() => pickDay(dayValue)}
+					/>
+				</div>
 			{/if}
 			<KpiStrip label="The stream on {fmtDay(data.date)}" items={kpis} />
 		</div>
@@ -153,7 +171,7 @@
 			{#if sayTrend}<p class="say">{sayTrend}</p>{/if}
 			<AreaChart
 				data={points}
-				height={140}
+				height={220}
 				caption="The most people watching at once on each Sunday, oldest first."
 				max={peakMax}
 				format={(v) => `${v} watching`}
@@ -161,7 +179,13 @@
 			/>
 		</Card>
 		{@render sources('s-4 m-12')}
-		<Card sem="trend" title="The rows" pad="flush" class={data.health.length ? 's-8 m-12' : 's-12'}>
+		<Card
+			sem="trend"
+			title="Service by service"
+			figure={fmtDay(data.date)}
+			pad="flush"
+			class={data.health.length ? 's-8 m-12' : 's-12'}
+		>
 			<Table caption="Stream numbers for {fmtDay(data.date)}" captionHidden stack>
 				<thead>
 					<tr>
@@ -199,7 +223,7 @@
 										use:enhance={submit('archive')}
 									>
 										<Button type="submit" variant="quiet" size="sm" busy={busy === 'archive'}>
-											Take off
+											Remove
 										</Button>
 									</form>
 								</td>
@@ -221,21 +245,27 @@
 {/if}
 
 {#snippet sources(span: string)}
-	<Card sem="trend" title="Which sources are on" class={span}>
-		<ul class="plain">
-			{#each data.sources as s (s.platform)}<li>{sourceWords(s)}</li>{/each}
-		</ul>
+	<Card sem="trend" title="Where the numbers come from" class={span}>
 		<p class="say">
 			A number you type always stands: a source only fills what is empty and only raises the busiest
 			moment. Counts only, nothing about who watched.
 		</p>
+		<Facts label="Where each platform's numbers come from" items={sourceFacts} />
 	</Card>
 {/snippet}
 
 {#if data.canEdit}
-	<Sheet bind:open={typing} title="Type in a Sunday" side="right" size="tall">
+	<Sheet
+		bind:open={typing}
+		title="Type in a Sunday"
+		subtitle="Counts only. Saved in the hub, nobody is emailed."
+		side="right"
+		size="tall"
+		dirty={typed}
+		note={typed ? 'A number you type replaces the one there.' : 'Fill in at least one number.'}
+	>
 		<form id="st-form" method="POST" action="?/save" use:enhance={submit('save')}>
-			<FormLayout>
+			<FieldGroup label="Which stream">
 				<Field
 					label="Sunday"
 					id="st-date"
@@ -260,53 +290,63 @@
 					hint="Like 9:30 am. Leave empty for the whole Sunday."
 					bind:value={service}
 				/>
-				<Field
-					label="Busiest moment"
-					id="st-peak"
-					name="peak"
-					inputmode="numeric"
-					optional
-					bind:value={peak}
-				/>
-				<Field
-					label="Views after a day"
-					id="st-24"
-					name="views24h"
-					inputmode="numeric"
-					optional
-					bind:value={v24}
-				/>
-				<Field
-					label="Views after a week"
-					id="st-7"
-					name="views7d"
-					inputmode="numeric"
-					optional
-					bind:value={v7}
-				/>
-				<Field
-					label="Average watch time"
-					id="st-watch"
-					name="watch"
-					optional
-					hint="Minutes (12 or 12.5) or minutes:seconds (12:30)."
-					bind:value={watch}
-				/>
+			</FieldGroup>
+			<FieldGroup label="The numbers" hint="Leave a box empty when you do not have it yet.">
+				<FieldRow>
+					<Field
+						label="Busiest moment"
+						id="st-peak"
+						name="peak"
+						inputmode="numeric"
+						optional
+						bind:value={peak}
+					/>
+					<Field
+						label="Average watch time"
+						id="st-watch"
+						name="watch"
+						optional
+						bind:value={watch}
+					/>
+				</FieldRow>
+				<p class="say">
+					Busiest moment is the most people watching at once. Watch time is minutes (12 or 12.5) or
+					minutes:seconds (12:30).
+				</p>
+				<FieldRow>
+					<Field
+						label="Views after a day"
+						id="st-24"
+						name="views24h"
+						inputmode="numeric"
+						optional
+						bind:value={v24}
+					/>
+					<Field
+						label="Views after a week"
+						id="st-7"
+						name="views7d"
+						inputmode="numeric"
+						optional
+						bind:value={v7}
+					/>
+				</FieldRow>
 				{#if form?.message}
 					<p role="status" class:ok={form && 'ok' in form}>{form.message}</p>
 				{/if}
-			</FormLayout>
+			</FieldGroup>
 		</form>
 		{#snippet footer()}
+			<Button type="button" variant="secondary" onclick={() => (typing = false)}>Cancel</Button>
 			<Button
 				type="submit"
 				form="st-form"
-				full
+				disabled={!typed}
 				busy={busy === 'save'}
 				busyLabel="Saving"
 				icon="check"
 			>
-				Save
+				Save numbers
 			</Button>
 		{/snippet}
 	</Sheet>
@@ -318,6 +358,9 @@
 		flex-direction: column;
 		gap: var(--s-3);
 		min-width: 0;
+	}
+	.pick {
+		width: min(100%, 16rem);
 	}
 	.say {
 		margin: 0 0 var(--s-3);
