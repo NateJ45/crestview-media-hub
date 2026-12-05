@@ -102,7 +102,7 @@
 					<h2 id="set-h" class="pane-title">{shown.label}</h2>
 					<p class="lede">{shown.lede}</p>
 				</div>
-				<a class="close wide-only" href={back} aria-label="Close chat settings">
+				<a class="close wide-only" href={back} aria-label="Close chat settings, Esc">
 					<Icon name="close" size={18} stroke={2.4} />
 					<kbd aria-hidden="true">Esc</kbd>
 				</a>
