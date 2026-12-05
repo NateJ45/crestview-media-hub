@@ -33,6 +33,7 @@
 	import { presence } from '#lib/chat-presence.svelte.js';
 	import type { DmItem } from '#lib/chat-ui.js';
 	import { saveRoomPref } from '#lib/chat-me.js';
+	import { LEVELS, LEVEL_WORDS, type Level } from '#lib/chat-prefs.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 
@@ -100,10 +101,27 @@
 			)
 		);
 	}
+	// What this room tells you about: the four levels of the room's own bell, by the same save.
+	function notify(id: string, label: string, level: Level) {
+		const words = LEVEL_WORDS[level].toLowerCase();
+		void saveRoomPref(id, { level }).then((ok) =>
+			toast.show(
+				ok
+					? { message: `${label} now tells you about: ${words}.`, tone: 'ok' }
+					: { message: 'That could not be saved. Please try again.', tone: 'error' }
+			)
+		);
+	}
 	const roomMenu = (id: string, label: string) =>
 		linkMenu(
 			label,
 			roomHref(id),
+			!current(id) &&
+				LEVELS.map((l) => ({
+					label: `Tell me about: ${LEVEL_WORDS[l].toLowerCase()}`,
+					icon: 'bell' as const,
+					onselect: () => notify(id, label, l)
+				})),
 			!current(id) && [
 				{ label: 'Mute for 8 hours', icon: 'bell', onselect: () => mute(id, label, '8h') },
 				{

@@ -1477,6 +1477,45 @@ any add or edit of one record from a table.
 Finishing check: no console errors, `npm run ui:tokens` still at its baseline, and the page
 works with the keyboard alone (visible 3px focus ring, logical order, Escape closes overlays).
 
+### Insights pages (2026-12-05)
+
+Report, Rota health, Stream, Logs, Feedback and Search are read-mostly pages, so they are
+dashboards, logs and a triage inbox, never forms. Patterns taken from several products (a query
+history and two activity logs for the log toolbar; three analytics dashboards for charts that keep
+their frame when empty; a feedback inbox, an incident board and an expenses inbox for triage),
+none copied.
+
+- **Header.** `AdminHeader` on all six. `status` is one true line about what is shown ("Compared
+  with September 21.", "Showing Sun, Nov 29.", "42 entries across the seven logs."). One primary
+  at most ("Print this report", "Type in a Sunday"), one secondary beside it ("Download CSV"),
+  both in `phoneMenu` on a phone. A sibling page is never a header button: it is a tab.
+- **Dashboard rows end on one line.** A `.dash` row is a wide card and a narrow one (`s-7` with
+  `s-5`); the narrow card is filled with something worth reading (the report's "In words", the
+  stream's "Where the numbers come from"), never left short. A `Fold` in a row takes `fill` so its
+  card stretches to the row. A card with a chart and a table puts them side by side from 1024px
+  (`BenchBody`).
+- **A card with nothing to chart yet** keeps its frame and says when it will fill, with
+  `EmptyState kind="nobody"` ("Trends start tomorrow"); a chart key hides with its chart.
+- **Facts** (`admin/Facts.svelte`): a label and value list with hairline rows and right-aligned
+  figures, for three to six facts inside a card. Never a `KpiStrip` inside a card: the strip is
+  the page's headline only.
+- **Log page** (`/admin/logs`): one `DataTable`, one toolbar row. The toolbar's `lead` is a select
+  that names the log and its count ("Changes (12)"), then the find field; never a second row of
+  chips. The first column is when, the `primary` column is what happened, long words get a
+  `minWidth` so a cell never breaks mid-word. An empty log says "No swaps yet" (`nobody`); a find
+  with no match offers Clear.
+- **Triage inbox** (`admin/FeedbackList`): `Segmented` views with counts (Archived has none), one
+  flush `Card` of hairline rows. A row leads with the person's own words, then one quiet meta line
+  (kind chip, who and when, the page as a link). Each row has ONE button, the next step ("Mark
+  noted", then "Mark done"), and a `Menu` for the rest (back a step, Archive). Every move toasts
+  and the row leaves with the list's motion. Each view has its own empty words ("Nothing new",
+  "Nothing archived").
+- **One number sheet** (`StreamReport`): the record form template. `subtitle` says where it is
+  saved and that nobody is emailed, two `FieldGroup`s ("Which stream", "The numbers"), short
+  numbers pair up in a `FieldRow`, Save stays dimmed with "Fill in at least one number." until a
+  number is typed. Picking another Sunday is a select, not a strip of dates.
+- **A share of Sundays is never red**: the what-if pace uses `--warn` at worst.
+
 ## Components (`src/lib/components/ui/`)
 
 Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
@@ -2381,6 +2420,7 @@ One thing on one page (a person, a job path, the roles screen) is a record, not 
 - **Job path editor** (`/admin/paths/<job>`): the steps are a list of two-line rows (kind, "Signed off by a coordinator" when it is, where it points; then what to do) with ONE step open at a time for its fields and Move up, Move down, Remove, Done. A new step opens itself with focus on "What to do". Title, the introduction (folded behind "Add a few words before the steps" while empty) and History sit in the right column; the save form only carries hidden fields and the save sheet, so History's restore forms are not nested in it.
 - **Roles** (`/admin/people/roles`): a setup problem is a calm "Before everyone can sign in" card (info icon, ink text, no alert role), never red. ONE "Give someone a role" form: a `Segmented` for "On the Roster" or "Not on the rota" (the button posts to `?/grant` or `?/add`), then the four roles as radio cards with what each can see. Taken-away roles fold into "Roles taken away (N)".
 - Patterns (never looks) from: Contra and Base44 profile pages on Mobbin (header with facts, tabs under it), Aboard's employee dialog in the local catalogue (one sectioned form in a dialog), Notion's setup checklist in the local catalogue (a step list with one line per step). No catalogue or Mobbin screen loaded for permission screens: the radio-card role picker is the hub's own.
+- **Polish pass (2026-12-05):** the person Overview packs its cards down the columns (`AutoGrid pack`: contact, wishes, On the hub, Jobs, Next Sundays, Thanks), so the whole record is one screen with no hole beside a tall card. "What they see" is its own fifth tab (`?tab=sees`): the preview is wide and long, and in a column of the Overview it pushed Jobs and Next Sundays three screens down. On Roles the setup notices sit in the list column beside the tall "Give someone a role" form, never as a full-width band above both, and a role keeps its "Take away" on its own line. Table columns that hold an email, a services phrase or a state chip carry a `minWidth`, so a row is one line and no address breaks mid-word (Roster, Church overview).
 
 ## Serving milestones and safeguarding dates (2026-12-04)
 
@@ -3656,22 +3696,26 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 **Where it is** (2026-12-05).
 
 - Chat: the rail (a room, a person under Direct messages and the pinned places: open, new tab,
-  copy link, mute a room you are not in), a message (reply, reply in thread, add a reaction, the
+  copy link, and for a room you are not in its four "Tell me about" levels and mute), a message (reply, reply in thread, add a reaction, the
   ••• list, report, hide and take down set apart), a person's name or picture in a thread and
   their row in the member list (view profile, mention, message).
 - The sidebar's items, in every workspace: open, new tab, copy link.
 - Tables, through `DataTable`'s `rowmenu` (`ContentList` passes it on): the page gives the
   row's own actions and the table puts a linked row's link first. Roster (Edit), Guides (the
-  "More" list), Events (Crew, Edit, Copy this event), to-dos (Take it and the "More" list), gear
+  "More" list), Events (Crew, Edit, Copy this event), to-dos (Mark done, Take it and the "More" list), gear
   in the leaders' list (Edit, Open the card), worship documents (Move and the "More" list), a
   public page's sections (Edit, move up and down, hide, Remove). Only the row's own link is ours:
   any other link in the row keeps the browser's menu (`links: '<the row's href>'`).
 - Boards, through `StageBoard`'s `cardmenu`: the page gives "Open" and the board adds its
   "Move to ..." list (Try a Sunday enquiries, media requests, the Training board, the social
   desk and its phone day list). Touch keeps the board's own long press, which drags.
-- A notification in the inbox: open, new tab, copy link, Mark as read while it is unread.
+- A notification in the inbox: open, new tab, copy link, its own answer buttons ("I'll be
+  there", "Yes, I can" and "No", through the same `runAction`), Mark as read while it is unread.
 - A picture or video tile in the media library (`PictureGrid`, `media: true`): open, new tab,
-  copy link, Select. Shift keeps "Save image as".
+  copy link, Select, and through `tilemenu` the bulk bar's two actions for that one picture
+  ("Archive this picture", "Set release and approver": the tile becomes the selection and the
+  same confirm or release sheet opens, so the release rules are the bulk bar's). Shift keeps
+  "Save image as".
 - A fault on the leaders' board, when its "More" list holds more than Archive.
 - Every other link in the signed-in hub, through the hub-wide link rule: the leader tabs and
   Academy tabs, the top rail, home modules, People, Under 18s, Paths, Staff, the directory, the
@@ -3687,7 +3731,11 @@ headings and empty space (copy, search and Inspect stay the browser's); the live
 checklist (`data-no-ctx`); `/go` and sign-in; public pages for visitors. In chat, not offered
 because the hub has no such action: mark one room read or unread from the rail (the server marks
 read up to a message of the open room), a link to one message, leaving a conversation from the
-rail (its confirm lives in the open room's header menu).
+rail (its confirm lives in the open room's header menu). A person outside chat (Roster,
+People, the directory): "Message" needs chat's own opaque person id, which those pages do not
+carry, and "Say thanks" is a sheet on the person's page, one press away. A Schedule cell: it is
+a field (the browser keeps its menu there), clearing it is the blank choice in its own list, and
+asking for cover lives on "Needs you".
 
 ## Do and don't
 
@@ -4233,7 +4281,7 @@ the words "Check supervision", like the Schedule's card. With the setting off, n
 ## Coordinator pages, second pass (2026-11-29, round two)
 
 - **Needs you** (`NeedsYou.svelte`): a row is one line, 56px on a phone (icon, title of two lines at most, kind word, chevron), and from 640px the detail sits under the title. Each group shows its first three rows and "Show n more". From 1100px the three groups are lanes side by side under the three count tiles (every row edge lines up, rows in a lane share a height, an empty lane says "Nothing here"); on a phone they stack and an empty one is left out. The tiles are raised buttons across the card, the one in use is filled and a line says "Showing Today only" with "Show everything". A gap row opens its cover list in its own lane.
-- **Fold** (`admin/Fold.svelte`): a 56px bar on a phone (title and a few words of what is inside) that opens the content in place; from 900px the bar is gone and the content shows as before. Used on /admin (last Sunday, who has confirmed, recent changes, the team numbers) and /admin/health (every question but the first). Content in a closed fold is `display: none`, so a tour step that points inside it is skipped, not shown wrongly; the team numbers carry their tour key on the fold itself.
+- **Fold** (`admin/Fold.svelte`): a 56px bar on a phone (title and a few words of what is inside) that opens the content in place; from 900px the bar is gone and the content shows as before. Used on /admin (last Sunday, who has confirmed, recent changes, the team numbers) and /admin/health (every question but the first). Content in a closed fold is `display: none`, so a tour step that points inside it is skipped, not shown wrongly; the team numbers carry their tour key on the fold itself. `fill` (opt in) stretches the fold and its card to the height of its grid row from 1024px, for a row of two cards that should end on one line.
 - **People** on a phone (`PeopleList.svelte`): a 60px row per person (face, name, "Trained on 2, learning 1"), the whole row a link; the table takes over from 640px.
 - **Schedule** on a phone: one row per Sunday (date and how it stands), four shown, "Show n more Sundays"; the jobs are in the panel a row opens. The grid is unchanged from 720px.
 - **Rail speed**: the "Needs you" count, the overview it reads and the bell's list are remembered for 20 seconds per isolate (`server/short-cache.ts`). `hooks.server.ts` clears the memory before and after any request that is not a GET or HEAD, so whoever just changed something sees it at once. `/admin` itself asks for a fresh overview. The live run is never remembered.

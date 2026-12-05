@@ -14,7 +14,8 @@
 	const away = $derived(awayRate > 0 ? awayRate : 0.05);
 	const share = $derived(whatIfShare(size, need, away));
 	const pace = $derived(paceOf(share));
-	const tone = { info: 'var(--sky)', warn: 'var(--warn)', bad: 'var(--bad)' };
+	// Never red for a share of Sundays: the word says the pace, as in the load chart above.
+	const tone = { info: 'var(--sky)', warn: 'var(--warn)', bad: 'var(--warn)' };
 </script>
 
 <p class="hl-reading">
