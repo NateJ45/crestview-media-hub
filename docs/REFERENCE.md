@@ -743,8 +743,9 @@ hex and a copy button, fonts (links to where to get them: never a font file here
 uploaded file or a link), do and don't, a short voice note. Each section is a `documents` kind
 `brand-list` (`src/lib/brand.ts`, `src/lib/server/brand.ts`) edited at `/admin/content/brand/<list>`
 (`brand.edit`) with `ListEditor`, Save draft and Publish like the other lists; the code default is
-PLACEHOLDER content (made-up colours, Google Fonts links, generic rules) and logos and templates
-start empty, so real brand content is typed and uploaded in the hub, never committed. Files (logos,
+the church's own colours and fonts (the brand kit may live in this public repo, Nathan 2026-12-05)
+with general do and don't and voice words, and logos and templates start empty because they are
+files uploaded in the hub. Files (logos,
 templates, example pictures) go on the Files shelf (`/admin/content/brand/files`, table
 `brand_files`, R2 `brand/<id>/<name>`): type and size are checked from the bytes (PNG, JPG, WebP,
 SVG, PDF, ZIP, Word, PowerPoint, Excel; 20 MB), pictures lose their location first, and a list item
@@ -1039,6 +1040,12 @@ until the two VAPID secrets exist **and** an admin switches it on (`docs/SWITCH.
 
 ### The installed app
 
+- Launch screen (2026-12-05, DESIGN.md "Launch screen"): on a cold start of the installed app on
+  a signed-in page, `#launch` in `src/app.html` carries the phone's splash into the page: a meter
+  moved by `window.cvLaunch.step` and a hand-off to the header logo on `cvLaunch.done()` (root
+  layout). Inline, no network, never in a browser tab or on a public page, gone after 8 seconds
+  whatever happens, and light or dark with the theme. iPhone startup pictures (light and dark): `static/splash`, `node scripts/render-startup-images.mjs`
+  (it prints the `<link>` tags for `app.html`). Preview with `?launch=1` or `?launch=hold`.
 - `static/manifest.webmanifest`: standalone, starts at `/my`, brand navy (the dark bar colour is
   in `src/app.html`), the icons in `static/icons`, shortcuts to My Sundays, This Sunday and the order,
   each with its own icon (`static/icons/shortcut-*.png`: the sidebar's icon for that place, white on

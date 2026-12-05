@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { onMount } from 'svelte';
 	import { beforeNavigate, onNavigate } from '$app/navigation';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
@@ -22,6 +23,16 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Launch screen (app.html, DESIGN.md "Launch screen"): the app's code is running, so the meter
+	// moves on; once the page is hydrated and drawn the mark is handed to the header logo.
+	if (typeof window !== 'undefined') window.cvLaunch?.step(0.85);
+	onMount(() => {
+		// A frame first, so the page is drawn under the field; the timer covers a tab with no frames.
+		const go = () => window.cvLaunch?.done();
+		requestAnimationFrame(go);
+		setTimeout(go, 300);
+	});
 
 	// A page served from the offline cache may carry an old data-theme; the cookie is the truth.
 	$effect(() => {
