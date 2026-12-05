@@ -6,6 +6,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { Field, Hidden } from '#lib/components/ui/index.js';
+	import SectionIndex, { type IndexSection } from '#lib/components/admin/SectionIndex.svelte';
 	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import LeaderPhotos from '#lib/components/content/LeaderPhotos.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
@@ -116,10 +117,82 @@
 			JSON.stringify(faces) !== saved.faces
 	);
 	const guard = useUnsavedGuard(() => dirty);
-
-	// The state chips on the group headings, from what is typed now, so the page reads at a glance.
+	const bad = (...fields: string[]) => fields.some((x) => !!problem(x));
+	const onOff = (...v: boolean[]) => `${v.filter(Boolean).length} of ${v.length} on`;
+	// The index: five sections, each says where it stands and whether it has unsaved changes.
+	let current = $state('forms');
 	const linksSet = $derived([join, training, problemUrl].filter((u) => u.trim()).length);
 	const checkedCount = $derived([desk, slides, stream, order].filter(Boolean).length);
+	const sections = $derived<IndexSection[]>([
+		{
+			id: 'forms',
+			label: 'Forms and Watch page',
+			summary: `${linksSet} of 3 links, player ${player.trim() ? 'set' : 'not set'}`,
+			changed:
+				join !== saved.join ||
+				training !== saved.training ||
+				problemUrl !== saved.problem ||
+				player !== saved.player ||
+				feed !== saved.feed,
+			problem: bad(
+				'joinFormUrl',
+				'trainingFormUrl',
+				'problemFormUrl',
+				'liveEmbedUrl',
+				'subsplashFeed'
+			)
+		},
+		{
+			id: 'people',
+			label: 'Leaders and faces',
+			summary: `${facesSet} of ${data.leaderNames.length} faces set`,
+			changed: leads !== saved.leads || JSON.stringify(faces) !== saved.faces,
+			problem: bad('creativeLeads', 'leaderPhotos')
+		},
+		{
+			id: 'chat',
+			label: 'Chat',
+			summary: chat ? 'On' : 'Off',
+			changed:
+				chat !== saved.chat ||
+				chatMinors !== saved.chatMinors ||
+				gifSearch !== saved.gifSearch ||
+				chatDirect !== saved.chatDirect ||
+				voice !== saved.voice ||
+				voiceCap !== saved.voiceCap,
+			problem: bad(
+				'teamChat',
+				'chatMinors',
+				'gifSearch',
+				'chatDirect',
+				'chatVoice',
+				'voiceMinutesCap'
+			)
+		},
+		{
+			id: 'teams',
+			label: 'Teams and cover',
+			summary: onOff(youth, focus, cascade),
+			changed:
+				youth !== saved.youth ||
+				focus !== saved.focus ||
+				cascade !== saved.cascade ||
+				cascadeHours !== saved.cascadeHours,
+			problem: bad('youthAccount', 'teamFocus', 'coverCascade', 'coverCascadeHours')
+		},
+		{
+			id: 'marks',
+			label: 'Checked at the booth',
+			summary: `${checkedCount} of 4 checked`,
+			changed:
+				desk !== saved.desk ||
+				slides !== saved.slides ||
+				stream !== saved.stream ||
+				order !== saved.order
+		}
+	]);
+
+	// The state chips on the group headings, from what is typed now, so the page reads at a glance.
 	// What the Subsplash switch can do right now: keys, then the last read (README "Subsplash feed").
 	const subsplashLine = $derived.by(() => {
 		const s = data.subsplash;
@@ -267,378 +340,385 @@
 				Where the Google Forms and the Watch page player are, and which pages still say they are
 				being checked. Both change what volunteers see the moment you save.
 			</p>
-			<!-- Two balanced columns from 52rem (the shared .split, as My settings): the links and the
-			     player on the left, the booth checks on the right. One column below. -->
-			<div class="split-wrap">
-				<div class="split">
-					<div class="stack" style="gap: var(--s-6)">
-						<SettingsGroup
-							id="hs-forms"
-							title="Form links"
-							help="The Google Forms people use when the in-hub versions are off."
-							sem="form-links"
-							state={`${linksSet} of 3 set`}
-							tone={linksSet === 3 ? 'ok' : 'neutral'}
-							pad="body"
-						>
-							<Field
-								type="url"
-								label="Join the team form"
-								id="hs-join"
-								name="joinFormUrl"
-								bind:value={join}
-								error={problem('joinFormUrl')}
-								hint={'Where "Fill in the join form" and "Copy join link" go.'}
-							/>
-							<Field
-								type="url"
-								label="What can you do? (training) form"
-								id="hs-training"
-								name="trainingFormUrl"
-								bind:value={training}
-								error={problem('trainingFormUrl')}
-								hint="The form people use to say what they are trained to do, when the in-app one is off."
-							/>
-							<Field
-								type="url"
-								label="Something went wrong on Sunday form"
-								id="hs-problem"
-								name="problemFormUrl"
-								bind:value={problemUrl}
-								error={problem('problemFormUrl')}
-								hint={'Where "Something\'s wrong?" goes, when the in-app one is off.'}
-							/>
-						</SettingsGroup>
-						<SettingsGroup
-							id="hs-watch"
-							title="Watch page player"
-							sem="watch-player"
-							state={player.trim() ? 'Set' : 'Not set'}
-							tone={player.trim() ? 'ok' : 'neutral'}
-							pad="body"
-						>
-							<Field
-								type="url"
-								label="Embed address"
-								id="hs-player"
-								name="liveEmbedUrl"
-								bind:value={player}
-								error={problem('liveEmbedUrl')}
-								hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
-							/>
-						</SettingsGroup>
-						<SettingsGroup
-							id="hs-creative"
-							title="Creative team leads"
-							sem="coordinators"
-							state={leads.trim() ? 'Set' : 'Not set'}
-							tone={leads.trim() ? 'ok' : 'neutral'}
-							pad="body"
-						>
-							<Field
-								label="First names"
-								id="hs-leads"
-								name="creativeLeads"
-								bind:value={leads}
-								error={problem('creativeLeads')}
-								hint="Who the Creative page tells people to find, with commas between. First names only."
-							/>
-						</SettingsGroup>
-						<SettingsGroup
-							id="hs-faces"
-							title="Who to look for"
-							help="A face beside each leader's name on the home and Creative pages, so visitors know who to find after a service. Add the headshot in Pictures first, with its release ticked."
-							sem="coordinators"
-							state={`${facesSet} of ${data.leaderNames.length} set`}
-							tone={facesSet === data.leaderNames.length ? 'ok' : 'neutral'}
-							pad="body"
-						>
-							<LeaderPhotos
-								names={data.leaderNames}
-								photos={data.photos}
-								error={problem('leaderPhotos')}
-								bind:value={faces}
-							/>
-						</SettingsGroup>
-					</div>
-
-					<SettingsGroup
-						id="hs-marks"
-						title="Checked at the booth"
-						help={'Tick one once a leader has checked its words against the real booth. The "Being checked" label goes away.'}
-						sem="booth-checks"
-						state={`${checkedCount} of 4 checked`}
-						tone={checkedCount === 4 ? 'ok' : 'neutral'}
-						pad="body"
-					>
-						<div class="stack">
-							<Field
-								type="checkbox"
-								label="Sound desk trainer"
-								id="hs-desk"
-								name="checked_desk"
-								bind:checked={desk}
-								hint="The desk's controls and what they do."
-							/>
-							<Field
-								type="checkbox"
-								label="Slides trainer"
-								id="hs-slides"
-								name="checked_slides"
-								bind:checked={slides}
-								hint="The slides screen and the steps for a Sunday."
-							/>
-							<Field
-								type="checkbox"
-								label="Stream trainer"
-								id="hs-stream"
-								name="checked_stream"
-								bind:checked={stream}
-								hint="The stream screen and what to watch for."
-							/>
-							<Field
-								type="checkbox"
-								label="The usual order of service"
-								id="hs-order"
-								name="checked_order"
-								bind:checked={order}
-								hint="How each service usually runs, with what each job does."
-							/>
+			<SectionIndex {sections} bind:current titled={false} label="Settings sections">
+				{#snippet section(sec)}
+					{#if sec.id === 'forms'}
+						<div class="stack" style="gap: var(--s-6)">
+							<SettingsGroup
+								id="hs-forms"
+								title="Form links"
+								help="The Google Forms people use when the in-hub versions are off."
+								sem="form-links"
+								state={`${linksSet} of 3 set`}
+								tone={linksSet === 3 ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								<Field
+									type="url"
+									label="Join the team form"
+									id="hs-join"
+									name="joinFormUrl"
+									bind:value={join}
+									error={problem('joinFormUrl')}
+									hint={'Where "Fill in the join form" and "Copy join link" go.'}
+								/>
+								<Field
+									type="url"
+									label="What can you do? (training) form"
+									id="hs-training"
+									name="trainingFormUrl"
+									bind:value={training}
+									error={problem('trainingFormUrl')}
+									hint="The form people use to say what they are trained to do, when the in-app one is off."
+								/>
+								<Field
+									type="url"
+									label="Something went wrong on Sunday form"
+									id="hs-problem"
+									name="problemFormUrl"
+									bind:value={problemUrl}
+									error={problem('problemFormUrl')}
+									hint={'Where "Something\'s wrong?" goes, when the in-app one is off.'}
+								/>
+							</SettingsGroup>
+							<SettingsGroup
+								id="hs-watch"
+								title="Watch page player"
+								sem="watch-player"
+								state={player.trim() ? 'Set' : 'Not set'}
+								tone={player.trim() ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								<Field
+									type="url"
+									label="Embed address"
+									id="hs-player"
+									name="liveEmbedUrl"
+									bind:value={player}
+									error={problem('liveEmbedUrl')}
+									hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
+								/>
+							</SettingsGroup>
+							<SettingsGroup
+								id="hs-subsplash"
+								title="Subsplash feed"
+								help="Shows the latest sermons and the next live stream from Subsplash on the Watch page. The hub reads Subsplash every 15 minutes; nothing is sent to it. Off, the Watch page stays as it is."
+								sem="booth-checks"
+								state={feed && data.subsplash.keys ? 'On' : 'Off'}
+								tone={feed && data.subsplash.keys ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								<Field
+									type="checkbox"
+									label="Subsplash feed"
+									id="hs-subsplash-on"
+									name="subsplashFeed"
+									bind:checked={feed}
+									error={problem('subsplashFeed')}
+									hint={subsplashLine}
+								/>
+							</SettingsGroup>
 						</div>
-					</SettingsGroup>
-					<SettingsGroup
-						id="hs-youth"
-						title="Youth account"
-						help="Turn on only after church leadership has approved the youth Instagram and TikTok account. Off hides every youth option."
-						sem="booth-checks"
-						state={youth ? 'On' : 'Off'}
-						tone={youth ? 'ok' : 'neutral'}
-						pad="body"
-					>
-						{#if data.canSafeguard}
-							<Field
-								type="checkbox"
-								label="Youth account"
-								id="hs-youth-on"
-								name="youthAccount"
-								bind:checked={youth}
-								error={problem('youthAccount')}
-								hint="Shows the Youth board on the social desk and the youth roles on the Roles screen."
-							/>
-						{:else}
-							<Field
-								type="checkbox"
-								label="Youth account"
-								id="hs-youth-on"
-								checked={youth}
-								disabled
-								hint="Only a leader can change this one."
-							/>
-						{/if}
-					</SettingsGroup>
-					<SettingsGroup
-						id="hs-team-focus"
-						title="Team focus"
-						help="Each person sees their own teams first: the sidebar, the phone bar and the home. Pages they may open stay under More, Other teams. Check people with What this person sees on the Roles screen before turning it on."
-						sem="booth-checks"
-						state={focus ? 'On' : 'Off'}
-						tone={focus ? 'ok' : 'neutral'}
-						pad="body"
-					>
-						{#if data.canSafeguard}
-							<Field
-								type="checkbox"
-								label="Team focus"
-								id="hs-team-focus-on"
-								name="teamFocus"
-								bind:checked={focus}
-								error={problem('teamFocus')}
-								hint="Off shows everyone the hub as it is today. One tap turns it back off."
-							/>
-						{:else}
-							<Field
-								type="checkbox"
-								label="Team focus"
-								id="hs-team-focus-on"
-								checked={focus}
-								disabled
-								hint="Only a leader can change this one."
-							/>
-						{/if}
-					</SettingsGroup>
-					<SettingsGroup
-						id="hs-team-chat"
-						title="Team chat"
-						help="Adds Talk about this to shoots and events: a short conversation beside the thing it is about, for the people who can already see it. Leaders can read every conversation. Nothing is emailed."
-						sem="booth-checks"
-						state={chat ? 'On' : 'Off'}
-						tone={chat ? 'ok' : 'neutral'}
-						pad="body"
-					>
-						{#if data.canSafeguard}
-							<Field
-								type="checkbox"
-								label="Team chat"
-								id="hs-team-chat-on"
-								name="teamChat"
-								bind:checked={chat}
-								error={problem('teamChat')}
-								hint="Off hides chat everywhere. One tap turns it back off."
-							/>
-							<Field
-								type="checkbox"
-								label="Include under-18s"
-								id="hs-chat-minors-on"
-								name="chatMinors"
-								bind:checked={chatMinors}
-								error={problem('chatMinors')}
-								hint="Leave off until the church has agreed. While off, young people are in no conversation."
-							/>
-							<Field
-								type="checkbox"
-								label="GIF search"
-								id="hs-gif-search-on"
-								name="gifSearch"
-								bind:checked={gifSearch}
-								error={problem('gifSearch')}
-								hint="Lets people search Giphy for a GIF in chat. The words they type go to Giphy, and results are locked to the G rating. Needs the Giphy key set on the Worker. The team shelf works either way."
-							/>
-							<Field
-								type="checkbox"
-								label="Direct messages"
-								id="hs-chat-direct-on"
-								name="chatDirect"
-								bind:checked={chatDirect}
-								error={problem('chatDirect')}
-								hint="Private messages between adults. Leaders cannot read them; a reported message is shown to leaders. Under-18s are never in them."
-							/>
-							<Field
-								type="checkbox"
-								label="Voice rooms"
-								id="hs-chat-voice-on"
-								name="chatVoice"
-								bind:checked={voice}
-								error={problem('chatVoice')}
-								hint="Adds Join voice to the team rooms, Leaders and each Sunday crew room. Audio only, nothing is recorded. Needs the Realtime keys set on the Worker."
-							/>
-							<Field
-								label="Voice minutes a month"
-								id="hs-voice-cap"
-								name="voiceMinutesCap"
-								inputmode="numeric"
-								bind:value={voiceCap}
-								error={problem('voiceMinutesCap')}
-								hint="Minutes per person in a call, added up. When the month reaches this, voice rests until the 1st. 20000 is far inside the free allowance."
-							/>
-						{:else}
-							<Field
-								type="checkbox"
-								label="Team chat"
-								id="hs-team-chat-on"
-								checked={chat}
-								disabled
-								hint="Only a leader can change this one."
-							/>
-							<Field
-								type="checkbox"
-								label="Include under-18s"
-								id="hs-chat-minors-on"
-								checked={chatMinors}
-								disabled
-								hint="Only a leader can change this one."
-							/>
-							<Field
-								type="checkbox"
-								label="GIF search"
-								id="hs-gif-search-on"
-								checked={gifSearch}
-								disabled
-								hint="Only a leader can change this one."
-							/>
-							<Field
-								type="checkbox"
-								label="Direct messages"
-								id="hs-chat-direct-on"
-								checked={chatDirect}
-								disabled
-								hint="Only a leader can change this one."
-							/>
-							<Field
-								type="checkbox"
-								label="Voice rooms"
-								id="hs-chat-voice-on"
-								checked={voice}
-								disabled
-								hint="Only a leader can change this one."
-							/>
-						{/if}
-					</SettingsGroup>
-					<SettingsGroup
-						id="hs-cover-cascade"
-						title="Ask in turn"
-						help="Adds Ask in turn beside Ask on an open job: the hub asks the people who could cover one at a time, moving on after a no or when their time runs out. Asks show in the hub only. Nobody is emailed."
-						sem="booth-checks"
-						state={cascade ? 'On' : 'Off'}
-						tone={cascade ? 'ok' : 'neutral'}
-						pad="body"
-					>
-						{#if !data.canCascade}
-							<Field
-								type="checkbox"
-								label="Ask in turn"
-								id="hs-cover-cascade-on"
-								checked={cascade}
-								disabled
-								hint="Only a leader can change this one."
-							/>
-							<Hidden
-								fields={{
-									...(cascade ? { coverCascade: 'on' } : {}),
-									coverCascadeHours: cascadeHours
-								}}
-							/>
-						{:else}
-							<Field
-								type="checkbox"
-								label="Ask in turn"
-								id="hs-cover-cascade-on"
-								name="coverCascade"
-								bind:checked={cascade}
-								error={problem('coverCascade')}
-								hint="Off stops any that are running; their open ask runs out as usual."
-							/>
-							<Field
-								label="Hours each person gets"
-								id="hs-cover-cascade-hours"
-								name="coverCascadeHours"
-								inputmode="numeric"
-								bind:value={cascadeHours}
-								error={problem('coverCascadeHours')}
-								hint="1 to 48. Under 4 days to the Sunday it drops to 6 hours, under 2 days to 2. Nobody is asked between 9pm and 8am."
-							/>
-						{/if}
-					</SettingsGroup>
-					<SettingsGroup
-						id="hs-subsplash"
-						title="Subsplash feed"
-						help="Shows the latest sermons and the next live stream from Subsplash on the Watch page. The hub reads Subsplash every 15 minutes; nothing is sent to it. Off, the Watch page stays as it is."
-						sem="booth-checks"
-						state={feed && data.subsplash.keys ? 'On' : 'Off'}
-						tone={feed && data.subsplash.keys ? 'ok' : 'neutral'}
-						pad="body"
-					>
-						<Field
-							type="checkbox"
-							label="Subsplash feed"
-							id="hs-subsplash-on"
-							name="subsplashFeed"
-							bind:checked={feed}
-							error={problem('subsplashFeed')}
-							hint={subsplashLine}
-						/>
-					</SettingsGroup>
-				</div>
-			</div>
+					{:else if sec.id === 'people'}
+						<div class="stack" style="gap: var(--s-6)">
+							<SettingsGroup
+								id="hs-creative"
+								title="Creative team leads"
+								sem="coordinators"
+								state={leads.trim() ? 'Set' : 'Not set'}
+								tone={leads.trim() ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								<Field
+									label="First names"
+									id="hs-leads"
+									name="creativeLeads"
+									bind:value={leads}
+									error={problem('creativeLeads')}
+									hint="Who the Creative page tells people to find, with commas between. First names only."
+								/>
+							</SettingsGroup>
+							<SettingsGroup
+								id="hs-faces"
+								title="Who to look for"
+								help="A face beside each leader's name on the home and Creative pages, so visitors know who to find after a service. Add the headshot in Pictures first, with its release ticked."
+								sem="coordinators"
+								state={`${facesSet} of ${data.leaderNames.length} set`}
+								tone={facesSet === data.leaderNames.length ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								<LeaderPhotos
+									names={data.leaderNames}
+									photos={data.photos}
+									error={problem('leaderPhotos')}
+									bind:value={faces}
+								/>
+							</SettingsGroup>
+						</div>
+					{:else if sec.id === 'chat'}
+						<SettingsGroup
+							id="hs-team-chat"
+							title="Team chat"
+							help="Adds Talk about this to shoots and events: a short conversation beside the thing it is about, for the people who can already see it. Leaders can read every conversation. Nothing is emailed."
+							sem="booth-checks"
+							state={chat ? 'On' : 'Off'}
+							tone={chat ? 'ok' : 'neutral'}
+							pad="body"
+						>
+							{#if data.canSafeguard}
+								<Field
+									type="checkbox"
+									label="Team chat"
+									id="hs-team-chat-on"
+									name="teamChat"
+									bind:checked={chat}
+									error={problem('teamChat')}
+									hint="Off hides chat everywhere. One tap turns it back off."
+								/>
+								<Field
+									type="checkbox"
+									label="Include under-18s"
+									id="hs-chat-minors-on"
+									name="chatMinors"
+									bind:checked={chatMinors}
+									error={problem('chatMinors')}
+									hint="Leave off until the church has agreed. While off, young people are in no conversation."
+								/>
+								<Field
+									type="checkbox"
+									label="GIF search"
+									id="hs-gif-search-on"
+									name="gifSearch"
+									bind:checked={gifSearch}
+									error={problem('gifSearch')}
+									hint="Lets people search Giphy for a GIF in chat. The words they type go to Giphy, and results are locked to the G rating. Needs the Giphy key set on the Worker. The team shelf works either way."
+								/>
+								<Field
+									type="checkbox"
+									label="Direct messages"
+									id="hs-chat-direct-on"
+									name="chatDirect"
+									bind:checked={chatDirect}
+									error={problem('chatDirect')}
+									hint="Private messages between adults. Leaders cannot read them; a reported message is shown to leaders. Under-18s are never in them."
+								/>
+								<Field
+									type="checkbox"
+									label="Voice rooms"
+									id="hs-chat-voice-on"
+									name="chatVoice"
+									bind:checked={voice}
+									error={problem('chatVoice')}
+									hint="Adds Join voice to the team rooms, Leaders and each Sunday crew room. Audio only, nothing is recorded. Needs the Realtime keys set on the Worker."
+								/>
+								<Field
+									label="Voice minutes a month"
+									id="hs-voice-cap"
+									name="voiceMinutesCap"
+									inputmode="numeric"
+									bind:value={voiceCap}
+									error={problem('voiceMinutesCap')}
+									hint="Minutes per person in a call, added up. When the month reaches this, voice rests until the 1st. 20000 is far inside the free allowance."
+								/>
+							{:else}
+								<Field
+									type="checkbox"
+									label="Team chat"
+									id="hs-team-chat-on"
+									checked={chat}
+									disabled
+									hint="Only a leader can change this one."
+								/>
+								<Field
+									type="checkbox"
+									label="Include under-18s"
+									id="hs-chat-minors-on"
+									checked={chatMinors}
+									disabled
+									hint="Only a leader can change this one."
+								/>
+								<Field
+									type="checkbox"
+									label="GIF search"
+									id="hs-gif-search-on"
+									checked={gifSearch}
+									disabled
+									hint="Only a leader can change this one."
+								/>
+								<Field
+									type="checkbox"
+									label="Direct messages"
+									id="hs-chat-direct-on"
+									checked={chatDirect}
+									disabled
+									hint="Only a leader can change this one."
+								/>
+								<Field
+									type="checkbox"
+									label="Voice rooms"
+									id="hs-chat-voice-on"
+									checked={voice}
+									disabled
+									hint="Only a leader can change this one."
+								/>
+							{/if}
+						</SettingsGroup>
+					{:else if sec.id === 'teams'}
+						<div class="stack" style="gap: var(--s-6)">
+							<SettingsGroup
+								id="hs-youth"
+								title="Youth account"
+								help="Turn on only after church leadership has approved the youth Instagram and TikTok account. Off hides every youth option."
+								sem="booth-checks"
+								state={youth ? 'On' : 'Off'}
+								tone={youth ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								{#if data.canSafeguard}
+									<Field
+										type="checkbox"
+										label="Youth account"
+										id="hs-youth-on"
+										name="youthAccount"
+										bind:checked={youth}
+										error={problem('youthAccount')}
+										hint="Shows the Youth board on the social desk and the youth roles on the Roles screen."
+									/>
+								{:else}
+									<Field
+										type="checkbox"
+										label="Youth account"
+										id="hs-youth-on"
+										checked={youth}
+										disabled
+										hint="Only a leader can change this one."
+									/>
+								{/if}
+							</SettingsGroup>
+							<SettingsGroup
+								id="hs-team-focus"
+								title="Team focus"
+								help="Each person sees their own teams first: the sidebar, the phone bar and the home. Pages they may open stay under More, Other teams. Check people with What this person sees on the Roles screen before turning it on."
+								sem="booth-checks"
+								state={focus ? 'On' : 'Off'}
+								tone={focus ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								{#if data.canSafeguard}
+									<Field
+										type="checkbox"
+										label="Team focus"
+										id="hs-team-focus-on"
+										name="teamFocus"
+										bind:checked={focus}
+										error={problem('teamFocus')}
+										hint="Off shows everyone the hub as it is today. One tap turns it back off."
+									/>
+								{:else}
+									<Field
+										type="checkbox"
+										label="Team focus"
+										id="hs-team-focus-on"
+										checked={focus}
+										disabled
+										hint="Only a leader can change this one."
+									/>
+								{/if}
+							</SettingsGroup>
+							<SettingsGroup
+								id="hs-cover-cascade"
+								title="Ask in turn"
+								help="Adds Ask in turn beside Ask on an open job: the hub asks the people who could cover one at a time, moving on after a no or when their time runs out. Asks show in the hub only. Nobody is emailed."
+								sem="booth-checks"
+								state={cascade ? 'On' : 'Off'}
+								tone={cascade ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								{#if !data.canCascade}
+									<Field
+										type="checkbox"
+										label="Ask in turn"
+										id="hs-cover-cascade-on"
+										checked={cascade}
+										disabled
+										hint="Only a leader can change this one."
+									/>
+									<Hidden
+										fields={{
+											...(cascade ? { coverCascade: 'on' } : {}),
+											coverCascadeHours: cascadeHours
+										}}
+									/>
+								{:else}
+									<Field
+										type="checkbox"
+										label="Ask in turn"
+										id="hs-cover-cascade-on"
+										name="coverCascade"
+										bind:checked={cascade}
+										error={problem('coverCascade')}
+										hint="Off stops any that are running; their open ask runs out as usual."
+									/>
+									<Field
+										label="Hours each person gets"
+										id="hs-cover-cascade-hours"
+										name="coverCascadeHours"
+										inputmode="numeric"
+										bind:value={cascadeHours}
+										error={problem('coverCascadeHours')}
+										hint="1 to 48. Under 4 days to the Sunday it drops to 6 hours, under 2 days to 2. Nobody is asked between 9pm and 8am."
+									/>
+								{/if}
+							</SettingsGroup>
+						</div>
+					{:else}
+						<SettingsGroup
+							id="hs-marks"
+							title="Checked at the booth"
+							help={'Tick one once a leader has checked its words against the real booth. The "Being checked" label goes away.'}
+							sem="booth-checks"
+							state={`${checkedCount} of 4 checked`}
+							tone={checkedCount === 4 ? 'ok' : 'neutral'}
+							pad="body"
+						>
+							<div class="stack">
+								<Field
+									type="checkbox"
+									label="Sound desk trainer"
+									id="hs-desk"
+									name="checked_desk"
+									bind:checked={desk}
+									hint="The desk's controls and what they do."
+								/>
+								<Field
+									type="checkbox"
+									label="Slides trainer"
+									id="hs-slides"
+									name="checked_slides"
+									bind:checked={slides}
+									hint="The slides screen and the steps for a Sunday."
+								/>
+								<Field
+									type="checkbox"
+									label="Stream trainer"
+									id="hs-stream"
+									name="checked_stream"
+									bind:checked={stream}
+									hint="The stream screen and what to watch for."
+								/>
+								<Field
+									type="checkbox"
+									label="The usual order of service"
+									id="hs-order"
+									name="checked_order"
+									bind:checked={order}
+									hint="How each service usually runs, with what each job does."
+								/>
+							</div>
+						</SettingsGroup>
+					{/if}
+				{/snippet}
+			</SectionIndex>
 
 			<SaveSheet
 				bind:open={saveOpen}

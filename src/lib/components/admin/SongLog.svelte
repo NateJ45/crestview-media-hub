@@ -10,12 +10,15 @@
 	import {
 		Button,
 		Card,
+		Chip,
+		ChipRow,
 		DataTable,
 		EmptyState,
 		Field,
 		SectionHeader,
 		Sheet,
 		StatusChip,
+		Toolbar,
 		type Column
 	} from '#lib/components/ui/index.js';
 	import {
@@ -32,6 +35,7 @@
 		type SongSource,
 		type SongUse
 	} from '#lib/licensing.js';
+	import { fitFrame } from '#lib/fit-frame.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 
 	type Use = SongUse & { title: string };
@@ -149,15 +153,32 @@
 		},
 		{ key: 'ccli', label: 'CCLI number', value: (l) => l.song.ccli, role: 'secondary' },
 		{ key: 'times', label: 'Times sung', type: 'number', sortable: true, role: 'status' },
-		{ key: 'streamed', label: 'Streamed', type: 'number' },
-		{ key: 'recorded', label: 'Recorded', type: 'number' },
-		{ key: 'last', label: 'Last sung', type: 'date', role: 'meta' },
-		{ key: 'cover', label: 'Streaming cover', type: 'custom', role: 'meta', minWidth: '10rem' },
+		{
+			key: 'shared',
+			label: 'Shared',
+			value: (l) => sharedWords(l),
+			role: 'meta'
+		},
+		{ key: 'last', label: 'Last sung', type: 'date', role: 'meta', minWidth: '8rem' },
+		{ key: 'cover', label: 'Streaming cover', type: 'custom', role: 'meta', minWidth: '11rem' },
 		{ key: 'act', label: 'Edit', type: 'actions', role: 'hide' }
 	];
 
+	/** Streamed and recorded counts as one cell: "3 streamed, 1 recorded". */
+	const sharedWords = (l: SongLine) =>
+		[l.streamed ? `${l.streamed} streamed` : '', l.recorded ? `${l.recorded} recorded` : '']
+			.filter(Boolean)
+			.join(', ');
+
 	const useColumns: Column<Use>[] = [
-		{ key: 'date', label: 'Date', type: 'date', sortable: true, role: 'secondary' },
+		{
+			key: 'date',
+			label: 'Date',
+			type: 'date',
+			sortable: true,
+			role: 'secondary',
+			minWidth: '8rem'
+		},
 		{ key: 'service', label: 'Service', role: 'meta' },
 		{ key: 'title', label: 'Song', role: 'primary', minWidth: '12rem' },
 		{
@@ -193,6 +214,9 @@
 		{ label: 'Last 12 months', from: monthsAgo(12), to: today },
 		{ label: 'This year', from: `${today.slice(0, 4)}-01-01`, to: today }
 	]);
+	const onPreset = (p: { from: string; to: string }) => p.from === from && p.to === to;
+	const isCustom = $derived(!presets.some(onPreset));
+	let customOpen = $state(false);
 	const csvHref = $derived(`/admin/songs/csv?from=${from}&to=${to}`);
 </script>
 
@@ -207,28 +231,9 @@
 
 {#if saved || message}<Notice>{saved || message}</Notice>{/if}
 
-<form class="range" method="get">
-	<Field label="From" id="songs-from" name="from" type="date" value={from} />
-	<Field label="To" id="songs-to" name="to" type="date" value={to} />
-	<Button type="submit" variant="secondary">Show this range</Button>
-	<a class="lics" href="/admin/licences">Licences and renewals</a>
-</form>
-<nav class="presets" aria-label="Quick ranges">
-	{#each presets as p (p.label)}
-		<a
-			class="preset"
-			class:on={p.from === from && p.to === to}
-			aria-current={p.from === from && p.to === to ? 'true' : undefined}
-			href="?from={p.from}&to={p.to}"
-		>
-			{p.label}
-		</a>
-	{/each}
-</nav>
-
 {#if report.unchecked.length}
 	<p class="flag" in:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
-		<StatusChip label="Not checked" tone="info" />
+		<StatusChip label="Not checked" />
 		<span>
 			{report.unchecked.length === 1 ? 'One song was' : `${report.unchecked.length} songs were`}
 			streamed or recorded without its streaming cover being checked: {report.unchecked
@@ -277,35 +282,69 @@
 	</Card>
 {/if}
 
-<Card label="Songs in this range">
-	<DataTable
-		columns={lineColumns}
-		rows={report.lines}
-		rowKey={(l) => l.song.id}
-		caption="Songs sung between {from} and {to}"
-		sticky={false}
-	>
-		{#snippet cell(l, col)}
-			{#if col.key === 'cover'}
-				<StatusChip
-					label={coveredWords(l.song.covered)}
-					tone={l.song.covered === 'yes' ? 'ok' : l.song.covered === 'no' ? 'warn' : 'info'}
-				/>
-			{/if}
-		{/snippet}
-		{#snippet actions(l)}
-			<Button type="button" size="sm" variant="quiet" icon="edit" onclick={() => edit(l.song)}>
-				Edit {l.song.title}
-			</Button>
-		{/snippet}
-		{#snippet empty()}
+<DataTable
+	columns={lineColumns}
+	rows={report.lines}
+	rowKey={(l) => l.song.id}
+	caption="Songs sung between {from} and {to}"
+	onrowclick={(l) => edit(l.song)}
+>
+	{#snippet toolbar()}
+		<Toolbar label="Choose the dates">
+			{#snippet start()}
+				<ChipRow label="Quick ranges">
+					{#each presets as p (p.label)}
+						<Chip label={p.label} selected={onPreset(p)} href="?from={p.from}&to={p.to}" replace />
+					{/each}
+					<Chip
+						label="Custom range"
+						selected={isCustom}
+						onclick={() => (customOpen = !customOpen)}
+					/>
+				</ChipRow>
+			{/snippet}
+			{#snippet trail()}
+				{#if customOpen || isCustom}
+					<form class="range" method="get">
+						<Field label="From" id="songs-from" name="from" type="date" hideLabel value={from} />
+						<Field label="To" id="songs-to" name="to" type="date" hideLabel value={to} />
+						<Button type="submit" variant="secondary">Show</Button>
+					</form>
+				{/if}
+			{/snippet}
+		</Toolbar>
+	{/snippet}
+	{#snippet cell(l, col)}
+		{#if col.key === 'cover'}
+			<StatusChip
+				label={coveredWords(l.song.covered)}
+				tone={l.song.covered === 'yes' ? 'ok' : l.song.covered === 'no' ? 'warn' : 'neutral'}
+			/>
+		{/if}
+	{/snippet}
+	{#snippet actions(l)}
+		<Button
+			type="button"
+			size="sm"
+			variant="secondary"
+			icon="edit"
+			aria-label="Edit {l.song.title}"
+			onclick={() => edit(l.song)}
+		>
+			Edit
+		</Button>
+	{/snippet}
+	{#snippet empty()}
+		<div class="fill" use:fitFrame>
 			<EmptyState icon="list" title="No songs in this range">
-				Log a song, or add one from the orders of worship above. The CCLI file is made from what is
-				here.
+				Log a song, or add one from the orders of worship. The CCLI file is made from what is here.
+				{#snippet action()}
+					<Button type="button" icon="plus" onclick={openLog}>Log a song</Button>
+				{/snippet}
 			</EmptyState>
-		{/snippet}
-	</DataTable>
-</Card>
+		</div>
+	{/snippet}
+</DataTable>
 
 {#if uses.length}
 	<Card label="Every use in this range">
@@ -528,34 +567,19 @@
 <style>
 	.range {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: var(--s-3);
-	}
-	.presets {
-		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
+		align-items: center;
 		gap: var(--s-2);
 	}
-	.preset {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--btn-h-sm);
-		padding: 0 var(--s-4);
-		border-radius: var(--r-pill);
-		background: var(--sf2);
-		color: var(--ink);
-		font-size: var(--t-sm);
-		text-decoration: none;
+	.fill {
+		display: grid;
+		place-content: center;
+		padding: var(--s-6) var(--s-4);
 	}
-	.preset.on {
-		background: var(--accbg);
-		color: var(--acc);
-		font-weight: var(--w-semi);
-	}
-	.lics {
-		align-self: center;
-		font-size: var(--t-sm);
+	@media (min-width: 1024px) {
+		.fill {
+			min-height: var(--fit-h, auto);
+		}
 	}
 	.flag {
 		display: flex;
