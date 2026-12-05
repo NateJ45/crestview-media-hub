@@ -1,4 +1,4 @@
-// Gear upkeep and the wishlist (D1, migration 0148). App-owned: nothing goes to the Sheet and
+// Gear upkeep and the wishlist (D1, migration 0155). App-owned: nothing goes to the Sheet and
 // nobody is emailed. Routes check `gear.read` (everything the team does) or `gear.manage`
 // (changing the schedule, a wish's status, archiving) and pass the rota name as `by`. Archive,
 // never delete; every change is audited with ids only (never a note or a name of a wish).
