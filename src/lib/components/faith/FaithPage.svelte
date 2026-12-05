@@ -1,9 +1,10 @@
 <script lang="ts">
 	// Today's reading in full (DESIGN.md "Prayer reader"). Everything here is public domain, picked
 	// by the date and the same for everyone; Scripture is the NIV through API.Bible. Each piece is a
-	// reading section under a small ruled eyebrow in the season's colour, set at the long-reading
-	// size on one measure, under a band in the season's tint that names the day, with a "Today"
-	// note and an "On this page" rail beside it from 1280px. Words are drawn as
+	// reading card under a small ruled eyebrow in the season's colour, set at the long-reading
+	// size on one measure, under a band on the identity colour of the office the church clock is in
+	// (its smaller drawn scene, the Advent variant in Advent) that names the day; the prayer sits on
+	// that colour too. A "Today" note and an "On this page" rail sit beside it from 1280px. Words are drawn as
 	// written (`plainBlocks` keeps every line). Opt-ins are plain switches with no streak and no
 	// count: nothing records that anyone read anything.
 	import { enhance } from '$app/forms';
@@ -11,6 +12,7 @@
 	import Passages from '#lib/components/faith/Passages.svelte';
 	import LiturgyText from '#lib/components/faith/LiturgyText.svelte';
 	import ReadingRail from '#lib/components/faith/ReadingRail.svelte';
+	import OfficeScene, { sceneKey } from '#lib/components/faith/OfficeScene.svelte';
 	import { plainBlocks } from '#lib/faith/liturgy.js';
 	import { SEASON_LOOK, SEASON_NAME, type Season } from '#lib/church-year.js';
 	import type { PageData } from '../../../routes/(team)/my/faith/$types';
@@ -19,6 +21,7 @@
 	const f = $derived(data.faith);
 	const season = $derived(f.year.season as Season);
 	const seasonWord = $derived(SEASON_NAME[season] ?? '');
+	const scene = $derived(sceneKey(f.hour, SEASON_LOOK[season]));
 	const dateWords = $derived(
 		new Date(`${f.today}T12:00:00Z`).toLocaleDateString('en-US', {
 			weekday: 'long',
@@ -65,27 +68,26 @@
 	]);
 </script>
 
-<div
-	class="page-wrap faith"
-	data-season={SEASON_LOOK[season]}
-	data-hour={f.office?.id ?? 'noonday'}
->
+<div class="page-wrap faith" data-season={SEASON_LOOK[season]} data-scene={scene}>
 	<PageHeader title="Today’s reading" back={{ href: '/my', label: 'Home' }} />
 	<header class="hour-band">
-		<p class="season-line">
-			<span class="mark" aria-hidden="true"></span>
-			<span>{dateWords}</span>
-		</p>
-		<p class="day">{f.year.label}</p>
-		{#if seasonWord && seasonWord !== f.year.label}
-			<p class="date"><span class="swatch" aria-hidden="true"></span>{seasonWord}</p>
-		{/if}
+		<OfficeScene {scene} small />
+		<div class="band-words">
+			<p class="season-line">
+				<span class="mark" aria-hidden="true"></span>
+				<span>{dateWords}</span>
+			</p>
+			<p class="day">{f.year.label}</p>
+			{#if seasonWord && seasonWord !== f.year.label}
+				<p class="date"><span class="chip-swatch" aria-hidden="true"></span>{seasonWord}</p>
+			{/if}
+		</div>
 	</header>
 
 	<div class="reading">
 		<div class="column">
 			{#if f.prayer}
-				<section class="piece" id="prayer" aria-labelledby="h-prayer">
+				<section class="piece panel" id="prayer" aria-labelledby="h-prayer">
 					<h2 class="eyebrow" id="h-prayer">
 						{f.prayer.from === 'collect' ? 'Prayer for the week' : 'Prayer for the crew'}
 					</h2>
@@ -100,7 +102,7 @@
 
 			{#each devotions as d (d.id)}
 				{#if d.s}
-					<section class="piece" id={d.id} aria-labelledby="h-{d.id}">
+					<section class="piece card" id={d.id} aria-labelledby="h-{d.id}">
 						<h2 class="eyebrow" id="h-{d.id}">{d.n} with Spurgeon</h2>
 						{#if d.s.ref}<p class="ref">{d.s.ref}</p>{/if}
 						<LiturgyText blocks={plainBlocks(d.s.text)} flush />
@@ -110,20 +112,20 @@
 			{/each}
 
 			{#if f.sunday}
-				<section class="piece" id="sunday" aria-labelledby="h-sunday">
+				<section class="piece card" id="sunday" aria-labelledby="h-sunday">
 					<h2 class="eyebrow" id="h-sunday">This Sunday’s readings</h2>
 					<Passages passages={f.sunday.passages} read />
 				</section>
 			{/if}
 			{#if f.plan}
-				<section class="piece" id="plan" aria-labelledby="h-plan">
+				<section class="piece card" id="plan" aria-labelledby="h-plan">
 					<h2 class="eyebrow" id="h-plan">Reading together, M’Cheyne’s plan</h2>
 					<Passages passages={f.plan} read />
 				</section>
 			{/if}
 
 			{#if f.catechism}
-				<section class="piece" id="catechism" aria-labelledby="h-catechism">
+				<section class="piece card" id="catechism" aria-labelledby="h-catechism">
 					<h2 class="eyebrow" id="h-catechism">Shorter Catechism</h2>
 					<div class="qa">
 						<p class="qn">Question {f.catechism.n}</p>
@@ -139,7 +141,7 @@
 			{/if}
 
 			{#if f.heidelberg}
-				<section class="piece" id="heidelberg" aria-labelledby="h-heidelberg">
+				<section class="piece card" id="heidelberg" aria-labelledby="h-heidelberg">
 					<h2 class="eyebrow" id="h-heidelberg">
 						Heidelberg Catechism, Lord’s Day {f.heidelberg.day}
 					</h2>
@@ -156,7 +158,7 @@
 			{/if}
 
 			{#if f.creed}
-				<section class="piece" id="creed" aria-labelledby="h-creed">
+				<section class="piece card" id="creed" aria-labelledby="h-creed">
 					<h2 class="eyebrow" id="h-creed">Creed of the month</h2>
 					<p class="title">{f.creed.name}</p>
 					<LiturgyText blocks={plainBlocks(f.creed.text)} flush />
@@ -220,16 +222,20 @@
 	.faith {
 		min-width: 0;
 	}
-	/* The band: the season's tint washed by the hour, naming the day large and light. */
+	/* The band: the clock's office scene over its identity colour, naming the day large and light. */
 	.hour-band {
 		margin: 0 0 var(--s-10);
-		padding: var(--s-8) var(--s-5);
-		border-radius: var(--r-lg);
-		background: var(--reader-band);
+		overflow: hidden;
+		border-radius: var(--r-xl);
+		background: var(--office-bg, var(--sf2));
+		color: var(--office-ink);
+	}
+	.band-words {
+		padding: var(--s-2) var(--s-5) var(--s-8);
 	}
 	@media (min-width: 720px) {
-		.hour-band {
-			padding: var(--s-12) var(--s-10);
+		.band-words {
+			padding: var(--s-4) var(--s-10) var(--s-10);
 		}
 	}
 	.day {
@@ -245,15 +251,21 @@
 		align-items: center;
 		gap: var(--s-2);
 		margin: var(--s-3) 0 0;
-		color: var(--ink2);
+		color: var(--office-ink2);
 		font-size: var(--t-base);
+	}
+	.chip-swatch {
+		width: var(--s-3);
+		height: var(--s-3);
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--season-mark) 45%, var(--office-ink));
 	}
 	.season-line {
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
 		margin: 0;
-		color: var(--season-ink);
+		color: var(--office-ink2);
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
 		letter-spacing: var(--track-caps);
@@ -261,7 +273,7 @@
 	}
 	.mark {
 		width: var(--s-6);
-		border-top: 2px solid var(--season-mark); /* raw-ok: a hairline rule, no width token */
+		border-top: 2px solid var(--office-ink2); /* raw-ok: a hairline rule, no width token */
 	}
 
 	/* One reading measure; from 1280px an "On this page" rail sits beside it. */
@@ -345,6 +357,33 @@
 	.piece {
 		min-width: 0;
 		scroll-margin-top: calc(var(--rail-top) + var(--s-6));
+	}
+	/* Readings in rounded cards; the prayer on the identity colour, its words keeping their own
+	   colours through the local --ink. */
+	.card,
+	.panel {
+		padding: var(--s-6) var(--s-5);
+		border-radius: var(--r-xl);
+	}
+	.card {
+		border: 1px solid var(--ln);
+		background: var(--sf);
+	}
+	.panel {
+		--ink: var(--office-ink);
+		--ink2: var(--office-ink2);
+		--ink3: var(--office-ink2);
+		--season-ink: var(--office-ink2);
+		--season-mark: var(--office-ink2);
+		--ln: var(--office-ink2);
+		background: var(--office-bg, var(--sf2));
+		color: var(--office-ink);
+	}
+	@media (min-width: 720px) {
+		.card,
+		.panel {
+			padding: var(--s-8);
+		}
 	}
 	.eyebrow {
 		display: flex;

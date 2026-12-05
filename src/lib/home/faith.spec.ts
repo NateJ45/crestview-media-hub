@@ -18,6 +18,7 @@ const faith: FaithHome = {
 	creed: null,
 	prayer: null,
 	office: null,
+	hour: 'noonday',
 	reformation: false
 };
 

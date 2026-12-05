@@ -53,6 +53,8 @@ export interface FaithHome {
 	prayer: CrewPrayer | null;
 	/** The office the clock suggests, when it is imported and the person opted in. */
 	office: { id: OfficeId; name: string } | null;
+	/** The office the church clock is in now (officeAt), for the page's scene, whether or not it is on file. */
+	hour: OfficeId;
 	/** Which text sets are on file at all: the card says nothing about a missing set. */
 	reformation: boolean;
 }
