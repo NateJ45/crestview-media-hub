@@ -3874,7 +3874,10 @@ carry, and "Say thanks" is a sheet on the person's page, one press away. A Sched
 a field (the browser keeps its menu there), clearing it is the blank choice in its own list, and
 asking for cover lives on "Needs you".
 
-**The chat rail's own choices** (2026-12-05, Nathan asked for them; migration 0175). The one
+**The chat rail's own choices** (2026-12-05, Nathan asked for them; migration 0175). The menu
+is one component, `chat/RoomActions` (its `menu(row, label, dm)`), worn by the rail's rows and
+by the Messages list (`DmHome`: every conversation row and the recent people), so a
+conversation offers the same choices wherever its row is drawn. The one
 place a menu has actions the row does not show as buttons, because a rail row has no room for
 them: the menu opens from a right-click, a long press and the keyboard's menu key, so each is
 still within reach of a finger and a key, and Pin, Hide and Leave are in the open room's
