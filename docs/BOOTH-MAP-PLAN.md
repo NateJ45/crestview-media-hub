@@ -152,3 +152,9 @@ Nathan approved these after slice 1 merged. The schema parts landed in migration
 - A planned box with no gear item becomes a gear item of kind other with the box name, so a leader can then correct its kind and job on the gear card.
 - A dropped plan archives its planned parts and returns retiring parts to installed; an installed or dropped plan can be archived off the list.
 - Plans are read in the viewer by anyone with `gear.read` (names only); the plan pages are leaders only.
+
+## Decisions made overnight (slice 6)
+
+- The sheet is a normal page printed by the browser (`@page` Letter landscape), not a generated PDF: no dependency, and Save as PDF is in the print window.
+- A check shows "Checked" or "Not yet" and never who ticked it, because the sheet is handed round a meeting.
+- Parts lists only boxes tied to this plan that are not yet installed, with how each connects.

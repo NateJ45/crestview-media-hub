@@ -385,6 +385,14 @@
 </div>
 
 <style>
+	@media print {
+		.zoom {
+			display: none;
+		}
+		.frame {
+			overflow: visible;
+		}
+	}
 	.bar {
 		display: flex;
 		flex-wrap: wrap;
