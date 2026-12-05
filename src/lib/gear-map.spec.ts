@@ -6,6 +6,7 @@ import {
 	LINE_KIND_INFO,
 	LINE_KINDS,
 	linePath,
+	parseMapJson,
 	textVersion,
 	type MapBox,
 	type MapInput,
@@ -19,7 +20,8 @@ const box = (id: string, x: number, y: number, label = id): MapBox => ({
 	x,
 	y,
 	w: 160,
-	h: 60
+	h: 60,
+	status: 'installed'
 });
 const base = (): MapInput => ({
 	name: 'Main room',
@@ -27,7 +29,19 @@ const base = (): MapInput => ({
 	width: 1200,
 	height: 800,
 	boxes: [box('deskaa', 40, 40, 'Desk'), box('stagebx', 400, 40, 'Stagebox')],
-	lines: [{ id: 'linea1', from: 'deskaa', to: 'stagebx', kind: 'audio', label: 'Ch 1-16' }]
+	lines: [
+		{
+			id: 'linea1',
+			from: 'deskaa',
+			to: 'stagebx',
+			kind: 'audio',
+			label: 'Ch 1-16',
+			status: 'installed',
+			fromPort: '',
+			toPort: '',
+			tag: ''
+		}
+	]
 });
 
 describe('cleanMapInput', () => {
@@ -124,5 +138,22 @@ describe('textVersion', () => {
 		expect(t[0].to.map((n) => n.name)).toEqual(['Stagebox']);
 		expect(t[0].from).toEqual([]);
 		expect(t[1].from.map((n) => `${n.name}/${n.kind}/${n.label}`)).toEqual(['Desk/audio/Ch 1-16']);
+	});
+});
+
+describe('parseMapJson', () => {
+	it('reads a well-formed map and refuses junk', () => {
+		const ok = JSON.stringify({
+			name: 'N',
+			room: 'R',
+			width: 400,
+			height: 300,
+			boxes: [{ id: 'bxa', gearId: '', label: 'A', x: 0, y: 0, w: 160, h: 60 }],
+			lines: []
+		});
+		expect(parseMapJson(ok)?.boxes).toHaveLength(1);
+		expect(parseMapJson('not json')).toBeNull();
+		expect(parseMapJson('{"name":1}')).toBeNull();
+		expect(parseMapJson('[]')).toBeNull();
 	});
 });

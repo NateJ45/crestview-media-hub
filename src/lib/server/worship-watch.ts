@@ -9,6 +9,8 @@ import { orderAlerts, type OrderAlert, type WatchDoc } from '#lib/worship-watch.
 import { addDays, audit, getMeta, servicesInRange, todayIso } from './db.js';
 import { orderDay } from './team-order.js';
 import { currentTeamDay } from './team-sundays.js';
+import { pcoPlansFor } from './planning-center.js';
+import { planToOrder } from '#lib/planning-center.js';
 
 type Row = {
 	id: string;
@@ -59,7 +61,7 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 		const day = soon[0]?.date.slice(0, 10) ?? null;
 		if (!day) return [];
 		const services = servicesOn(soon, meta?.setup, day).map((s) => s.name as ServiceName);
-		const [docs, last] = await Promise.all([
+		const [docs, last, plans] = await Promise.all([
 			db
 				.prepare(
 					`SELECT id, service, received_at, parsed, checked_at FROM worship_docs
@@ -71,15 +73,24 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 				.prepare(
 					`SELECT MAX(imported_at) AS at FROM worship_docs WHERE message_id NOT LIKE 'upload-%'`
 				)
-				.first<{ at: string | null }>()
+				.first<{ at: string | null }>(),
+			pcoPlansFor(db, day)
 		]);
+		// A service with a Planning Center plan (switched on) takes its order from the plan, so
+		// nothing about its documents needs a leader.
+		const planned = new Set(
+			(Object.keys(plans) as ServiceName[]).filter((s) => {
+				const p = plans[s];
+				return p && planToOrder(p);
+			})
+		);
 		return orderAlerts({
 			now,
 			day,
 			services,
 			docs: docs.results.map(watchDoc),
 			lastImport: last?.at ?? null
-		});
+		}).filter((a) => !planned.has(a.service));
 	} catch {
 		return [];
 	}

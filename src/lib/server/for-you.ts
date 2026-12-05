@@ -1121,6 +1121,35 @@ const myFaultFixed: ForYouSource = {
 	}
 };
 
+/**
+ * "The Camera 2 was due back Tue 9 Dec": the borrower's own open loan, from the day after its due
+ * day. Matched on the stored person (`gear_loans.person`, the rota name) to the signed-in person.
+ * Neutral words, nobody named, never red, hub only (`push` stays off in KIND_META).
+ */
+const myKitDue: ForYouSource = {
+	kind: 'kit-due',
+	cap: 'shoots.read',
+	async load(db, v) {
+		const { results } = await db
+			.prepare(
+				`SELECT l.id AS id, l.due_on AS due, g.name AS gear FROM gear_loans l
+				 JOIN gear g ON g.id = l.gear_id
+				 WHERE l.person = ? AND l.returned_at IS NULL AND l.archived_at IS NULL AND l.due_on < ?
+				 ORDER BY l.due_on LIMIT 10`
+			)
+			.bind(v.rota, v.today)
+			.all<{ id: string; due: string; gear: string }>();
+		return results.map((r) => ({
+			kind: 'kit-due' as const,
+			key: `kit-due:${r.id}`,
+			at: `${r.due}T12:00:00.000Z`,
+			title: `The ${r.gear} was due back ${shortDay(r.due)}`,
+			detail: 'Bring it back when you can, or take it again if you still need it.',
+			href: '/my/shoots'
+		}));
+	}
+};
+
 /** Every kind, each with the capability it needs. */
 /**
  * The coming day's order of worship has not come in, or did not read well: the overview's
@@ -1214,6 +1243,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	swapApprove,
 	faultsStopping,
 	myFaultFixed,
+	myKitDue,
 	orderWatch,
 	youthChecks
 ];

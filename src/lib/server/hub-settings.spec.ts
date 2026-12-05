@@ -37,7 +37,10 @@ const mine = {
 	youthAccount: false,
 	teamFocus: false,
 	coverCascade: false,
+	teamChat: false,
+	chatMinors: false,
 	coverCascadeHours: 24,
+	subsplashFeed: false,
 	creativeLeads: ['Sam', 'Pat'],
 	leaderPhotos: { Sam: 'media:sam-face' } as Record<string, string>
 };
@@ -135,6 +138,13 @@ describe('validateHubSettings', () => {
 		expect(validateHubSettings({ ...mine, coverCascade: true, coverCascadeHours: 6 }).ok).toBe(
 			true
 		);
+	});
+	it('keeps the Subsplash feed off by default and takes only yes or no', () => {
+		expect(HUB_SETTINGS_DEFAULTS.subsplashFeed).toBe(false);
+		expect(mergeHubSettings({ subsplashFeed: 'yes' }).subsplashFeed).toBe(false);
+		expect(mergeHubSettings({ subsplashFeed: true }).subsplashFeed).toBe(true);
+		expect(validateHubSettings({ ...mine, subsplashFeed: 'on' }).ok).toBe(false);
+		expect(validateHubSettings({ ...mine, subsplashFeed: true }).ok).toBe(true);
 	});
 	it('names the Creative leads by first name, Jess and Nathan until saved', () => {
 		expect(HUB_SETTINGS_DEFAULTS.creativeLeads).toEqual(['Jess', 'Nathan']);

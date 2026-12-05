@@ -29,7 +29,8 @@ const box = (id: string, x: number, label = id, gearId = ''): MapBox => ({
 	x,
 	y: 40,
 	w: 160,
-	h: 60
+	h: 60,
+	status: 'installed'
 });
 const input = (over: Partial<MapInput> = {}): MapInput => ({
 	name: 'Main room',
@@ -37,7 +38,19 @@ const input = (over: Partial<MapInput> = {}): MapInput => ({
 	width: 1200,
 	height: 800,
 	boxes: [box('boxaaa', 40, 'Desk'), box('boxbbb', 400, 'Stagebox')],
-	lines: [{ id: 'lineaaa', from: 'boxaaa', to: 'boxbbb', kind: 'audio', label: 'Ch 1-16' }],
+	lines: [
+		{
+			id: 'lineaaa',
+			from: 'boxaaa',
+			to: 'boxbbb',
+			kind: 'audio',
+			label: 'Ch 1-16',
+			status: 'installed',
+			fromPort: '',
+			toPort: '',
+			tag: ''
+		}
+	],
 	...over
 });
 

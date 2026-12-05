@@ -7,7 +7,7 @@
 
 export type Look = 'app' | 'public';
 
-const APP_ROUTES = ['/(admin)', '/(team)', '/worship', '/live'];
+const APP_ROUTES = ['/(admin)', '/(team)', '/worship', '/live', '/booth'];
 
 /**
  * From a SvelteKit route id (`page.route.id`, `event.route.id`); null = not found = public. An

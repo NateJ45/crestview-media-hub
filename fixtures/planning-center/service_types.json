@@ -1,0 +1,21 @@
+{
+	"links": { "self": "https://api.planningcenteronline.com/services/v2/service_types" },
+	"data": [
+		{
+			"type": "ServiceType",
+			"id": "1001",
+			"attributes": { "name": "Traditional 9:30", "sequence": 0, "frequency": "Weekly" }
+		},
+		{
+			"type": "ServiceType",
+			"id": "1002",
+			"attributes": { "name": "Contemporary 11:00", "sequence": 1, "frequency": "Weekly" }
+		},
+		{
+			"type": "ServiceType",
+			"id": "1003",
+			"attributes": { "name": "Youth night", "sequence": 2, "frequency": "Weekly" }
+		}
+	],
+	"meta": { "total_count": 3, "count": 3 }
+}

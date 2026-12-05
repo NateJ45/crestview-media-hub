@@ -94,6 +94,17 @@
 				{/each}
 			</RowsCard>
 
+			{#if data.booth}
+				<RowsCard title="Booth links" sem="booth">
+					<SettingRow
+						label="OBS, ProPresenter and the desk"
+						hint="Read only, through the bridge on the booth PC. Each is off until switched on."
+					>
+						<Button variant="secondary" size="sm" href="/admin/setup/integrations">Open</Button>
+					</SettingRow>
+				</RowsCard>
+			{/if}
+
 			{#if data.arrivals}
 				<div id="booth">
 					<RowsCard title="Booth check-in code" sem="confirm">
