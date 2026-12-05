@@ -1,0 +1,108 @@
+// The JSON door for team rooms (docs/CHAT-PLAN.md step 2, README "Team chat"):
+//   GET   ?room=<id>[&thread=<root id>][&pins=1]  the room's messages (or one reply thread, or its
+//         pins), first names only, what this person may do, and a short signed socket ticket.
+//   POST  {op, room, ...}: post (body, replyTo), takedown, hide, unhide, read, react (id, emoji,
+//         on), pin (id, on), emoji (a picker use, for the Recent row).
+// The person is always `locals`. Every call re-derives access from the room id through
+// `accessForRoom` (src/lib/server/chat.ts); every refusal is the same plain 404.
+import { error, json } from '@sveltejs/kit';
+import { env, waitUntil } from 'cloudflare:workers';
+import { BODY_WORDS, POST_WORDS, isRoomId } from '#lib/chat.js';
+import {
+	accessForRoom,
+	chatTicket,
+	listPins,
+	markRead,
+	notifyChat,
+	postMessage,
+	react,
+	readMessages,
+	setHidden,
+	setPinned,
+	takeDown,
+	useEmoji,
+	viewerOf
+} from '#lib/server/chat.js';
+import type { RequestHandler } from './$types';
+
+export const prerender = false;
+
+const noStore = { 'cache-control': 'private, no-store' };
+
+async function gate(locals: App.Locals, room: unknown) {
+	if (!locals.role || !isRoomId(room)) error(404, 'Not found');
+	const viewer = viewerOf(locals);
+	const access = await accessForRoom(env.DB, viewer, room);
+	if (!access.ok) error(404, 'Not found');
+	return { viewer, access };
+}
+
+export const GET: RequestHandler = async ({ locals, url }) => {
+	const { viewer, access } = await gate(locals, url.searchParams.get('room'));
+	if (url.searchParams.get('pins') === '1')
+		return json({ pins: await listPins(env.DB, viewer, access) }, { headers: noStore });
+	const root = Number(url.searchParams.get('thread') ?? 0);
+	const view = await readMessages(env.DB, viewer, access, 0, {
+		root: Number.isSafeInteger(root) && root > 0 ? root : undefined
+	});
+	return json(
+		{
+			...view,
+			room: access.roomId,
+			mayPost: access.mayPost,
+			react: access.react,
+			moderate: access.moderate,
+			oversee: access.oversee,
+			pin: access.pin,
+			ticket: await chatTicket(env, access.roomId)
+		},
+		{ headers: noStore }
+	);
+};
+
+export const POST: RequestHandler = async ({ locals, request }) => {
+	if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))
+		error(415, 'JSON only');
+	const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+	const { viewer, access } = await gate(locals, b?.room);
+	const bad = (message: string, status = 400) => json({ message }, { status, headers: noStore });
+	const change = (r: { ok: boolean; roomId?: string; rev?: number }) => {
+		if (!r.ok || !r.roomId) return bad(POST_WORDS.gone, 400);
+		waitUntil(notifyChat(env, r.roomId, r.rev ?? 0));
+		return json({ ok: true }, { headers: noStore });
+	};
+	switch (b?.op) {
+		case 'post': {
+			const r = await postMessage(env.DB, viewer, access, b.body, new Date(), {
+				replyTo: b.replyTo ?? undefined,
+				adminEmails: env.ADMIN_EMAILS
+			});
+			if (!r.ok)
+				return bad(
+					r.reason === 'rate' || r.reason === 'closed' || r.reason === 'gone'
+						? POST_WORDS[r.reason]
+						: BODY_WORDS[r.reason],
+					r.reason === 'rate' ? 429 : 400
+				);
+			waitUntil(notifyChat(env, access.roomId, r.rev));
+			return json({ ok: true, id: r.id }, { headers: noStore });
+		}
+		case 'takedown':
+			return change(await takeDown(env.DB, viewer, Number(b.id)));
+		case 'hide':
+		case 'unhide':
+			return change(await setHidden(env.DB, viewer, Number(b.id), b.op === 'hide'));
+		case 'react':
+			return change(await react(env.DB, viewer, Number(b.id), b.emoji, b.on !== false));
+		case 'pin':
+			return change(await setPinned(env.DB, viewer, Number(b.id), b.on !== false));
+		case 'read':
+			await markRead(env.DB, viewer, access, Number(b.last));
+			return json({ ok: true }, { headers: noStore });
+		case 'emoji':
+			await useEmoji(env.DB, viewer, b.emoji);
+			return json({ ok: true }, { headers: noStore });
+		default:
+			return bad('Unknown request');
+	}
+};

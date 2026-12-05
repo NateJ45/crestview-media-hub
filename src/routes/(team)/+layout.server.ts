@@ -20,6 +20,7 @@ import { thanksFor } from '#lib/server/thanks.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { nextLearningStep } from '#lib/server/my-dashboard.js';
 import { sideCardFrom, type SideCard } from '#lib/side-card.js';
+import { chatUnreadTotal, viewerOf } from '#lib/server/chat.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -98,6 +99,10 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// The Creative leader off the rota also gets the shoot board (shoots.read; each page and
 		// action checks it again).
 		const shoots = can(locals.roles, 'shoots.read') && p === '/my/shoots';
+		const brand = can(locals.roles, 'brand.read') && p === '/my/brand';
+		const galleries =
+			can(locals.roles, 'galleries.read') &&
+			(p === '/my/galleries' || p.startsWith('/my/galleries/'));
 		const social =
 			(can(locals.roles, 'social.read') || youth) &&
 			(p === '/my/social' || p.startsWith('/my/social/'));
@@ -109,7 +114,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			p === '/search' ||
 			learn ||
 			notices ||
-			shoots;
+			shoots ||
+			brand ||
+			galleries;
 		if (!open) {
 			const to = landingFor({ role: locals.role, roles: locals.roles });
 			// No redirect loop: a landing page this person is not let into goes to /welcome.
@@ -133,7 +140,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('live:data'); // the rail's clock follows a live run
 	// Everything below is independent, so it is read together (docs/PERFORMANCE.md): the page
 	// waits for the slowest read, not for the sum of them.
-	const [meta, rail, newThanks, faces, hasCourses, focus, youthOn, tours, sideCard] =
+	const [meta, rail, newThanks, faces, hasCourses, focus, youthOn, tours, sideCard, chatUnread] =
 		await Promise.all([
 			getMeta(env.DB),
 			// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
@@ -165,12 +172,17 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			loadFocus(locals, who.rota),
 			youthAccountOn(env.DB),
 			loadTourState(env.DB, personKey(locals)),
-			loadSideCard(locals)
+			loadSideCard(locals),
+			// Team chat (README "Team chat"): null while the switch is off or chat is not open to them,
+			// so the Chat item is not drawn. Else the neutral unread count.
+			can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null
 		]);
 	return {
 		...who,
 		focus,
 		youthOn,
+		chatOn: chatUnread !== null,
+		chatUnread: chatUnread ?? 0,
 		hasCourses,
 		// The game layer's ring and moment are NOT read here (about 15 reads on every page): the
 		// frame fetches them after the page is drawn (`xpRailStore`, GET /my/learn/xp).

@@ -30,7 +30,10 @@ export const EPHEMERAL_TABLES = [
 	'rateLimit',
 	'signin_limits',
 	// The NIV daily verse cache: API.Bible allows no copy older than 30 days (bible-api.ts).
-	'verse_cache'
+	'verse_cache',
+	// The Subsplash sermons and live times on /watch: Subsplash holds the originals (subsplash.ts).
+	'subsplash_items',
+	'subsplash_state'
 ] as const;
 
 /**

@@ -98,6 +98,10 @@ export const CAPABILITIES = {
 	'report.read': ['coordinator', 'admin', 'viewer'],
 	/** Rota health (/admin/health): each person's load, the goal and decisions. Not church staff. */
 	'health.read': ['coordinator', 'admin'],
+	/** How the livestream did, as counts (/admin/stream, the recap's stream line). Leaders only. */
+	'stream.read': ['coordinator', 'admin'],
+	/** Type or correct a service's stream numbers. */
+	'stream.edit': ['coordinator', 'admin'],
 	/** The church-staff overview (/admin/staff): this Sunday, gaps, training, counts. Read only. */
 	'staff.overview': ['coordinator', 'admin', 'viewer'],
 	'guides.read': [
@@ -136,6 +140,8 @@ export const CAPABILITIES = {
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],
+	/** Give a course, guide, job path or link to people (Assigned learning). Leaders only. */
+	'learning.assign': ['coordinator', 'admin'],
 	/** Write the glossary: the words with a dotted underline and their short meanings. */
 	'glossary.edit': ['coordinator', 'admin', 'editor'],
 	/** Choose the daily verses beside the greeting on My Sundays. */
@@ -162,6 +168,11 @@ export const CAPABILITIES = {
 	 * Its own switch: nothing to do with the search AI features (search.ai).
 	 */
 	'worship.ai': ['admin'],
+	/**
+	 * Switch reading Planning Center Services plans on or off and pick which service type is
+	 * which service (/admin/worship; server/planning-center.ts). The token itself is a Worker secret.
+	 */
+	'worship.planning': ['admin'],
 	/**
 	 * Post, edit and archive news for the worship audience only. The wider news.edit holders
 	 * (editors too) pass the route check as well. Every action also checks the item itself.
@@ -192,6 +203,45 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** The brand kit (/my/brand): logos, colours, fonts, templates, do and don't, voice. */
+	'brand.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'editor', 'viewer'],
+	/** Edit the brand kit lists and upload its files (/admin/content/brand). */
+	'brand.edit': ['coordinator', 'admin', 'creative:lead'],
+	/** Open the galleries shared with you (/my/galleries); mayViewGallery picks which ones. */
+	'galleries.read': [
+		'av:member',
+		'creative:member',
+		'creative:lead',
+		'worship:member',
+		'worship:lead',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer'
+	],
+	/** Make galleries, pick their pictures, choose who sees them and make or turn off links. */
+	'galleries.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Ask the Media Team for work (media requests) and follow your own requests. */
+	/** Run the media requests board (/admin/requests): accept, assign, deliver, decline. */
+	'requests.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'creative:lead'],
+	'requests.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Edit the Photo and Video field cards (/admin/content/field-cards; read with shoots.read). */
+	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
+	// Team chat (README "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
+	// person may be in. Which room is the room's own check (the thing a thread is about); these only
+	// say who may use chat at all. Behind the hub setting teamChat (off: 404). Never the guest roles.
+	/** Chat: read. */
+	'chat.read': ['volunteer', 'coordinator', 'admin'],
+	/** Chat: post. */
+	'chat.post': ['volunteer', 'coordinator', 'admin'],
+	/** Chat: react. */
+	'chat.react': ['volunteer', 'coordinator', 'admin'],
+	/** Chat: rooms.manage. */
+	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
+	/** Chat: moderate. */
+	'chat.moderate': ['coordinator', 'admin'],
+	/** Chat: oversee. */
+	'chat.oversee': ['coordinator', 'admin'],
 	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).
@@ -209,6 +259,11 @@ export const CAPABILITIES = {
 	'social.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
+	// Video review (README "Video review"): watch a video before it is posted, comment on a moment.
+	/** Open the reviews (/my/social/reviews), upload a video, comment, reply and resolve. */
+	'reviews.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
+	/** Mark the newest version Approved or Needs changes, and put a review away. */
+	'reviews.approve': ['coordinator', 'admin', 'creative:lead'],
 	// The youth account (README "Social desk"): only while the hub setting is on, and never
 	// the worship-only roles or church staff. The youth grants open nothing else.
 	/** The Youth board: add ideas, "I'll make it", captions, checklists, "Ask for a check". */
@@ -264,8 +319,17 @@ export const CAPABILITIES = {
 	'gear.manage': ['coordinator', 'admin'],
 	/** The fault list: who reported what, states and archive (/admin/faults). */
 	'faults.manage': ['coordinator', 'admin'],
+	/** The team's to-dos (/my/todos): add one, take an open one, tick your own, give one back. */
+	'todos.read': ['volunteer', 'coordinator', 'admin'],
+	/** Hand a to-do to a person, edit or archive any, and run routines (the Routines tab). */
+	'todos.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	// Licensing (README "Licensing"). Leaders only: the song log and the licence list.
+	/** The song use log, its report and the CCLI file (/admin/songs). */
+	'songs.manage': ['coordinator', 'admin'],
+	/** The list of the team's licences and when they renew (/admin/licences). */
+	'licences.manage': ['coordinator', 'admin'],
 	// The document library (README "Document library"). Never the worship-only roles.
 	/** Browse, open and search the team's documents and manuals (/wiki/library). */
 	'library.read': ['volunteer', 'coordinator', 'admin'],
@@ -280,6 +344,18 @@ export const CAPABILITIES = {
 	// back, jump, take over, end, and the show report.
 	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
+	// Booth links (README "Booth bridge"): read-only lamps from OBS, ProPresenter and the desk.
+	/** See "Is the booth ready?" lamps on This Sunday and the order page. */
+	'booth.status': ['av:member', 'coordinator', 'admin'],
+	/** Switch each booth link on or off and see when the bridge was last heard from. */
+	'integrations.manage': ['admin'],
+	// Live captions (README "Live captions", docs/CAPTIONS-PLAN.md). Watching uses live.follow.
+	/** Start and stop captions from the booth, keep a transcript, make the watch and OBS links. */
+	'captions.run': ['coordinator', 'admin'],
+	/** Switch live captions on or off (they use the Workers AI allowance). */
+	'captions.switch': ['admin'],
+	/** Read the transcripts a leader chose to keep: prayers and children's names may be in them. */
+	'captions.transcripts': ['coordinator', 'admin'],
 	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */

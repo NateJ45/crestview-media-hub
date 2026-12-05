@@ -107,9 +107,14 @@ describe('the three areas', () => {
 		expect(area('team')).toEqual([
 			'/my/team',
 			'/my/news',
+			'/my/chat',
+			'/my/requests',
 			'/my/shoots',
+			'/my/brand',
+			'/my/galleries',
 			'/my/social',
 			'/my/gear',
+			'/my/todos',
 			'/my/help',
 			'/my/details',
 			'/my/settings'
@@ -134,6 +139,7 @@ describe('the three areas', () => {
 		for (const p of [
 			'/my/social',
 			'/my/social/formats',
+			'/my/social/reviews',
 			'/my/social/playbook',
 			'/my/social/look-back'
 		])

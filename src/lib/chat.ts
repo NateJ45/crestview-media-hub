@@ -1,0 +1,530 @@
+// Team chat, pure parts shared by the server module, the components and the tests: limits, how
+// a message is cleaned and cut into text and links, who may be in a thread, and what a reader is
+// shown. No bindings, no clock. Server side (D1, the only code that touches chat tables):
+// src/lib/server/chat.ts. Plan: docs/CHAT-PLAN.md. README "Team chat".
+//
+// Never here: names or emails on the wire, `{@html}`, a second list of who may read a thread.
+// A thread is readable by whoever can read the thing it is about, decided by that thing's own
+// check (`shoots.read`, `readableTeams`, `mayManageEvent`).
+import { can, type AnyRole } from '#lib/capabilities.js';
+import { safeHref } from '#lib/blocks/inline.js';
+import { mayManageEvent, readableTeams } from '#lib/events.js';
+import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+
+// ---------- limits ----------
+
+/** The longest message, in characters. */
+export const MAX_BODY = 1000;
+/** Messages one person may post in any 60 seconds, across every room. */
+export const RATE_PER_MINUTE = 8;
+export const RATE_WINDOW_MS = 60_000;
+/** Messages a screen asks for at once. */
+export const PAGE_SIZE = 60;
+
+// ---------- rooms ----------
+
+/**
+ * What a room is. `thread` (step 1) hangs on a shoot or event; `team` is made from a Team
+ * (`team:av`); `leaders` is the coordinators' and admins' room; `custom` is a room a team lead
+ * makes inside their team, or a leader makes for everyone (team null). `sunday` is step 3.
+ */
+export const ROOM_KINDS = ['thread', 'team', 'custom', 'sunday', 'leaders'] as const;
+export type RoomKind = (typeof ROOM_KINDS)[number];
+
+/** The teams that get a room of their own, in sidebar order. Youth only while its setting is on. */
+export const ROOM_TEAMS = [
+	'av',
+	'creative',
+	'worship',
+	'youth'
+] as const satisfies readonly TeamId[];
+export const teamRoomId = (team: TeamId) => `team:${team}`;
+export const LEADERS_ROOM = 'leaders';
+
+/** A room id as the pages and the JSON door pass it. Anything else is refused before D1. */
+export const isRoomId = (v: unknown): v is string =>
+	typeof v === 'string' &&
+	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|thread:(shoot|event):[A-Za-z0-9_-]{1,64})$/.test(
+		v
+	);
+
+/** The teams whose rooms this person is in: their team roles (stored rows plus derived AV and Creative). */
+export function chatTeamsOf(roles: readonly AnyRole[], youthOn: boolean): TeamId[] {
+	const r = roles as readonly string[];
+	return ROOM_TEAMS.filter(
+		(t) => (r.includes(`${t}:member`) || r.includes(`${t}:lead`)) && (t !== 'youth' || youthOn)
+	);
+}
+
+/** A team's room (or a custom room inside a team): its members, and leaders who oversee every room. */
+export function mayReadTeamRoom(
+	roles: readonly AnyRole[],
+	team: TeamId,
+	youthOn: boolean
+): boolean {
+	if (team === 'youth' && !youthOn) return false;
+	return chatTeamsOf(roles, youthOn).includes(team) || can(roles, 'chat.oversee');
+}
+
+/**
+ * May this person make, pin in or archive rooms of `team` (null: an Everyone room)? Leaders
+ * anywhere; a team lead only inside their own team. Never an Everyone room for a team lead.
+ */
+export function mayManageRoom(roles: readonly AnyRole[], team: TeamId | null): boolean {
+	if (!can(roles, 'chat.rooms.manage')) return false;
+	if (can(roles, 'chat.oversee')) return true;
+	return team !== null && (roles as readonly string[]).includes(`${team}:lead`);
+}
+
+/** The longest name a custom room may have. */
+export const MAX_ROOM_TITLE = 40;
+/** Custom rooms one team (or Everyone) may hold at once. */
+export const MAX_CUSTOM_ROOMS = 12;
+/** Pins one room may hold. */
+export const MAX_PINS = 10;
+
+export function cleanRoomTitle(raw: unknown): string | null {
+	const t = (typeof raw === 'string' ? raw : '')
+		// eslint-disable-next-line no-control-regex
+		.replace(/[\u0000-\u001f\u007f]/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+	if ([...t].length < 2 || [...t].length > MAX_ROOM_TITLE) return null;
+	return t;
+}
+
+/** What a room is called in the sidebar and its header. */
+export function roomLabel(r: { kind: string; team: TeamId | null; title: string }): string {
+	if (r.kind === 'team' && r.team) return TEAM_LABELS[r.team];
+	if (r.kind === 'leaders') return 'Leaders';
+	if (r.kind === 'thread') return r.title.startsWith('shoot:') ? 'A shoot' : 'An event';
+	return r.title || 'Room';
+}
+
+/**
+ * Where a mention happened, in words a phone may show: from the room's kind and team only,
+ * never a typed room name (a custom title could name someone). "in AV", "in a Creative room".
+ */
+export function placeWords(r: { kind: string; team: TeamId | null; title?: string }): string {
+	if (r.kind === 'team' && r.team) return `in ${TEAM_LABELS[r.team]}`;
+	if (r.kind === 'leaders') return 'in Leaders';
+	if (r.kind === 'custom') return r.team ? `in a ${TEAM_LABELS[r.team]} room` : 'in a team room';
+	if (r.kind === 'thread')
+		return (r.title ?? '').startsWith('event:') ? 'on an event' : 'on a shoot';
+	return 'in the hub';
+}
+
+/** Who can read a room, in plain words, for its header and its welcome card. */
+export function seenByWords(r: { kind: string; team: TeamId | null }): string {
+	if (r.kind === 'leaders') return 'Only leaders can read this room.';
+	if (r.kind === 'team' && r.team)
+		return `Everyone on the ${TEAM_LABELS[r.team]} team can read this room. Leaders can read this room.`;
+	if (r.kind === 'custom' && r.team)
+		return `The ${TEAM_LABELS[r.team]} team can read this room. Leaders can read this room.`;
+	if (r.kind === 'custom')
+		return 'Everyone on the team can read this room. Leaders can read this room.';
+	return LEADERS_READ_WORDS;
+}
+
+/** Three things to say first, for an empty room. Examples only: nothing is sent for the person. */
+export function welcomePrompts(r: { kind: string; team: TeamId | null }): string[] {
+	if (r.kind === 'leaders')
+		return [
+			'Share what is coming up this month',
+			'Ask who can follow up a new enquiry',
+			'Note a gap on the rota'
+		];
+	switch (r.team) {
+		case 'av':
+			return ['Ask who has the spare HDMI', 'Share a tip from Sunday', 'Say thanks to the crew'];
+		case 'creative':
+			return [
+				'Share a favourite shot from Sunday',
+				'Ask who is free for a shoot',
+				'Swap an editing tip'
+			];
+		case 'worship':
+			return ['Share the set list', 'Ask about a cue for Sunday', 'Say what went well'];
+		case 'youth':
+			return ['Share an idea for a post', 'Ask what to film next', 'Say hello'];
+		default:
+			return ['Say hello', 'Share what this room is for', 'Ask a quick question'];
+	}
+}
+
+// ---------- mentions ----------
+
+/** People one message may mention (more are ignored, so a message cannot ping everyone). */
+export const MAX_MENTIONS = 5;
+const MENTION_RE = /(^|[^\w@])@([A-Za-z][A-Za-z'-]{0,30})/g;
+
+/** The first names a message mentions with @First, lower case, once each, at most MAX_MENTIONS. */
+export function mentionNames(body: string): string[] {
+	const out: string[] = [];
+	for (const m of body.matchAll(MENTION_RE)) {
+		const n = m[2].replace(/['-]+$/, '').toLowerCase();
+		if (n && !out.includes(n)) out.push(n);
+		if (out.length >= MAX_MENTIONS) break;
+	}
+	return out;
+}
+
+// ---------- reactions and emoji ----------
+
+/** A team emoji's code, without the colons: lower case letters, digits and underscores. */
+export const isEmojiCode = (v: unknown): v is string =>
+	typeof v === 'string' && /^[a-z0-9_]{2,24}$/.test(v);
+
+const PICTO = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+const EMOJI_ONLY =
+	/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|[‍️⃣#*0-9])+$/u;
+
+/** A reaction is one Unicode emoji (a short sequence) or a team emoji written `:code:`. */
+export function isReaction(v: unknown): v is string {
+	if (typeof v !== 'string' || !v || v.length > 16) return false;
+	const team = /^:([a-z0-9_]{2,24}):$/.exec(v);
+	if (team) return true;
+	return EMOJI_ONLY.test(v) && PICTO.test(v);
+}
+
+/** Different reactions one message may carry, and one person may add to one message. */
+export const MAX_REACTIONS = 20;
+export const MAX_MY_REACTIONS = 8;
+/** The quick row under a message's React button, before the full picker. */
+export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🙌', '🙏', '🎉'] as const;
+/** Recent emoji kept per person. */
+export const MAX_RECENT = 24;
+
+export interface Reaction {
+	emoji: string;
+	count: number;
+	mine: boolean;
+	/** First names, for the label on focus and long press. Up to 12. */
+	names: string[];
+}
+
+/** One "Mentions and replies" row. */
+export interface MentionItem {
+	kind: 'mention' | 'reply';
+	room: string;
+	roomLabel: string;
+	who: string;
+	body: string;
+	at: string;
+	id: number;
+	/** The root of the thread the message sits in; null when it is in the room itself. */
+	root: number | null;
+}
+
+// ---------- the team emoji and GIF shelf ----------
+
+/** Largest team emoji file and largest shelf GIF, in bytes. */
+export const MAX_EMOJI_BYTES = 256 * 1024;
+export const MAX_GIF_BYTES = 4 * 1024 * 1024;
+/** Team emoji and shelf GIFs at once (archived ones do not count). */
+export const MAX_EMOJI = 60;
+export const MAX_GIFS = 120;
+/** A shelf GIF plays this many loops, then rests on a still (never past MAX_PLAY_MS). */
+export const GIF_LOOPS = 3;
+export const MAX_PLAY_MS = 12_000;
+
+export interface TeamEmoji {
+	code: string;
+	label: string;
+	url: string;
+}
+
+export interface ShelfGif {
+	id: string;
+	title: string;
+	url: string;
+	width: number;
+	height: number;
+	loopMs: number;
+}
+
+/** How long a GIF plays before resting: a few loops, never longer than MAX_PLAY_MS. */
+export const playMs = (loopMs: number): number =>
+	Math.min(MAX_PLAY_MS, Math.max(1, loopMs || 2000) * GIF_LOOPS);
+
+/** A shelf GIF in a message: the composer writes this token, the reader draws the GIF. */
+export const gifToken = (id: string) => `[gif:${id}]`;
+export const isFileId = (v: unknown): v is string =>
+	typeof v === 'string' && /^[eg]_[a-z0-9]{6,24}$/.test(v);
+
+/** The things a "Talk about this" thread may hang on. More arrive later (faults, posts, guides). */
+export const THREAD_KINDS = ['shoot', 'event'] as const;
+export type ThreadKind = (typeof THREAD_KINDS)[number];
+export const isThreadKind = (v: unknown): v is ThreadKind =>
+	(THREAD_KINDS as readonly unknown[]).includes(v);
+
+/** A thing's id as the pages know it: the shoot and event ids the app makes. */
+export const isSubjectId = (v: unknown): v is string =>
+	typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+
+/** The room id of a thread: fixed by its subject, so the first post makes it and nobody races. */
+export const threadRoomId = (kind: ThreadKind, id: string) => `thread:${kind}:${id}`;
+
+// ---------- who may be in a thread ----------
+
+export interface SubjectView {
+	/** The thing is gone for good or archived: read only. */
+	readOnly: boolean;
+}
+
+/** A shoot's thread: whoever may read the shoot board. */
+export function mayReadShootThread(roles: readonly AnyRole[]): boolean {
+	return can(roles, 'shoots.read');
+}
+
+/**
+ * An event's thread: a manager of the event's team (any team for coordinators), else a reader of
+ * that team's events once it is not a draft. The same rule as the Events page.
+ */
+export function mayReadEventThread(
+	roles: readonly AnyRole[],
+	event: { team: TeamId; draft: boolean },
+	youthOn: boolean
+): boolean {
+	if (mayManageEvent(roles, event.team)) return true;
+	return !event.draft && readableTeams(roles, youthOn).includes(event.team);
+}
+
+// ---------- what a message says ----------
+
+export type BodyProblem = 'empty' | 'long';
+
+export const BODY_WORDS: Record<BodyProblem, string> = {
+	empty: 'Write something first.',
+	long: `That is a bit long. Keep it under ${MAX_BODY} characters.`
+};
+
+/**
+ * Clean what a person typed: plain text only. Line breaks stay (at most one blank line in a
+ * row), control characters and zero-width tricks go, edges are trimmed.
+ */
+export function cleanBody(
+	raw: unknown
+): { ok: true; body: string } | { ok: false; problem: BodyProblem } {
+	const text = (typeof raw === 'string' ? raw : '')
+		.replace(/\r\n?/g, '\n')
+		// eslint-disable-next-line no-control-regex
+		.replace(/[\u0000-\u0009\u000b-\u001f\u007f​-‏‪-‮⁠﻿]/g, '')
+		.replace(/[ \t]+\n/g, '\n')
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+	if (!text) return { ok: false, problem: 'empty' };
+	if ([...text].length > MAX_BODY) return { ok: false, problem: 'long' };
+	return { ok: true, body: text };
+}
+
+export type Segment = { t: 'text'; v: string } | { t: 'link'; v: string; href: string };
+
+const URL_RE = /https?:\/\/[^\s<>"']+/gi;
+
+/**
+ * Cut a body into text and links for drawing as Svelte elements (never `{@html}`). Only
+ * `https://` and `http://` addresses become links, and only when `safeHref` agrees; trailing
+ * punctuation stays outside the link. Anything else is text, shown as typed.
+ */
+export function segments(body: string): Token[] {
+	const out: Segment[] = [];
+	let at = 0;
+	for (const m of body.matchAll(URL_RE)) {
+		const start = m.index ?? 0;
+		let url = m[0];
+		const tail = /[.,;:!?)\]]+$/.exec(url);
+		if (tail) url = url.slice(0, url.length - tail[0].length);
+		if (!url || !safeHref(url)) continue;
+		if (start > at) out.push({ t: 'text', v: body.slice(at, start) });
+		out.push({ t: 'link', v: url, href: url });
+		at = start + url.length;
+	}
+	if (at < body.length) out.push({ t: 'text', v: body.slice(at) });
+	return out.flatMap((s) => (s.t === 'text' ? tokens(s.v) : [s]));
+}
+
+/** The words of a message as tokens: text, links, `:code:` team emoji, @mentions and shelf GIFs. */
+export type Token =
+	| Segment
+	| { t: 'emoji'; v: string; code: string }
+	| { t: 'mention'; v: string }
+	| { t: 'gif'; v: string; id: string };
+
+const TOKEN_RE =
+	/\[gif:(g_[a-z0-9]{6,24})\]|:([a-z0-9_]{2,24}):|(^|[^\w@])(@[A-Za-z][A-Za-z'-]{0,30})/g;
+
+/**
+ * Cut plain text into tokens. Each token keeps the exact characters typed in `v`, so a reader
+ * that does not know a team emoji or a GIF simply shows the words. Used inside `segments`.
+ */
+function tokens(text: string): Token[] {
+	const out: Token[] = [];
+	let at = 0;
+	const push = (t: Token) => {
+		const last = out.at(-1);
+		if (t.t === 'text' && last?.t === 'text') last.v += t.v;
+		else if (t.v) out.push(t);
+	};
+	for (const m of text.matchAll(TOKEN_RE)) {
+		let start = m.index ?? 0;
+		if (m[4]) start += m[3].length;
+		if (start > at) push({ t: 'text', v: text.slice(at, start) });
+		if (m[1]) push({ t: 'gif', v: m[0], id: m[1] });
+		else if (m[2]) push({ t: 'emoji', v: m[0], code: m[2] });
+		else push({ t: 'mention', v: m[4] });
+		at = start + (m[1] || m[2] ? m[0].length : m[4].length);
+	}
+	if (at < text.length) push({ t: 'text', v: text.slice(at) });
+	return out;
+}
+
+/** Tokens of a whole body: what the room and thread screens draw. */
+export const tokensOf = (body: string): Token[] => segments(body) as Token[];
+
+// ---------- what a reader is shown ----------
+
+/** The first name of a rota name; a person with no name reads as "Someone". */
+export const firstNameOf = (name: string): string => name.trim().split(/\s+/)[0] || 'Someone';
+
+export type MessageState = 'shown' | 'down' | 'hidden';
+
+export interface MessageRow {
+	id: number;
+	author: string;
+	body: string;
+	at: string;
+	taken_down_at: string | null;
+	hidden_at: string | null;
+	reply_to?: number | null;
+	pinned_at?: string | null;
+}
+
+/** One message as a screen gets it. First names only; the author key never leaves the server. */
+export interface ChatMessage {
+	id: number;
+	who: string;
+	mine: boolean;
+	at: string;
+	state: MessageState;
+	/** Empty for a team reader when the message is taken down or hidden. */
+	body: string;
+	/** Leaders only: the words of a taken-down or hidden message, marked, never shown to the team. */
+	record: boolean;
+	/** Rooms only (steps 2+): the thread root this replies to, replies under it, reactions, pin. */
+	root?: number | null;
+	replies?: number;
+	lastReplyAt?: string | null;
+	reactions?: Reaction[];
+	pinned?: boolean;
+}
+
+export function messageState(m: Pick<MessageRow, 'taken_down_at' | 'hidden_at'>): MessageState {
+	if (m.hidden_at) return 'hidden';
+	if (m.taken_down_at) return 'down';
+	return 'shown';
+}
+
+/**
+ * What one person sees of one message. The team sees a taken-down or hidden message as a quiet
+ * line with no words; leaders (`chat.oversee`) keep the words, marked as the record.
+ */
+export function viewMessage(
+	m: MessageRow,
+	viewer: { key: string; oversee: boolean },
+	nameOf: (author: string) => string = firstNameOf
+): ChatMessage {
+	const state = messageState(m);
+	const keep = state === 'shown' || viewer.oversee;
+	return {
+		id: m.id,
+		who: nameOf(m.author),
+		mine: m.author === viewer.key,
+		at: m.at,
+		state,
+		body: keep ? m.body : '',
+		record: state !== 'shown' && viewer.oversee,
+		root: m.reply_to ?? null,
+		pinned: !!m.pinned_at && state === 'shown'
+	};
+}
+
+export const STATE_WORDS: Record<Exclude<MessageState, 'shown'>, string> = {
+	down: 'Taken down by the writer',
+	hidden: 'Hidden by a leader'
+};
+
+/** The line every thread shows at the top: safeguarding in plain words, never church policy. */
+export const LEADERS_READ_WORDS = 'Leaders can read this conversation.';
+
+/** The words a refused post or action may show. Reasons a person should not learn stay vague. */
+export const POST_WORDS = {
+	rate: 'You are going quickly. Give it a minute and try again.',
+	closed: 'This conversation is closed.',
+	gone: 'That is not available now.'
+} as const;
+
+// ---------- how a thread is laid out ----------
+
+const CHURCH_TZ = 'America/New_York';
+/** Messages by the same person this close together read as one run (no repeated name). */
+export const RUN_MS = 5 * 60_000;
+
+/** The church-time calendar day of a moment, as YYYY-MM-DD. */
+export const dayKey = (iso: string): string =>
+	new Intl.DateTimeFormat('en-CA', {
+		timeZone: CHURCH_TZ,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit'
+	}).format(new Date(iso));
+
+/** "Today", "Yesterday" or "Mon, Dec 8" for the line between days. */
+export function dayWords(iso: string, nowIso: string): string {
+	const d = dayKey(iso);
+	const now = dayKey(nowIso);
+	if (d === now) return 'Today';
+	const yesterday = dayKey(new Date(new Date(nowIso).getTime() - 86_400_000).toISOString());
+	if (d === yesterday) return 'Yesterday';
+	return new Date(iso).toLocaleDateString('en-US', {
+		timeZone: CHURCH_TZ,
+		weekday: 'short',
+		month: 'short',
+		day: 'numeric'
+	});
+}
+
+/** What sits before each message: a day line, the "New" line, and whether it starts a run. */
+export interface Placed {
+	m: ChatMessage;
+	day: string | null;
+	isNew: boolean;
+	startsRun: boolean;
+	endsRun: boolean;
+}
+
+export function place(
+	messages: readonly ChatMessage[],
+	readUpTo: number,
+	nowIso: string
+): Placed[] {
+	let newShown = false;
+	const out: Placed[] = messages.map((m, i) => {
+		const prev = messages[i - 1];
+		const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
+		const isNew = !newShown && !m.mine && m.id > readUpTo && m.state === 'shown';
+		if (isNew) newShown = true;
+		const startsRun =
+			newDay ||
+			isNew ||
+			!prev ||
+			prev.who !== m.who ||
+			prev.mine !== m.mine ||
+			new Date(m.at).getTime() - new Date(prev.at).getTime() > RUN_MS ||
+			prev.state !== 'shown' ||
+			m.state !== 'shown';
+		return { m, day: newDay ? dayWords(m.at, nowIso) : null, isNew, startsRun, endsRun: false };
+	});
+	for (let i = 0; i < out.length; i++) out[i].endsRun = !out[i + 1] || out[i + 1].startsRun;
+	return out;
+}

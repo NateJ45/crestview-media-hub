@@ -70,7 +70,10 @@ describe('previewFor: the personas', () => {
 		const p = previewFor(rolesOf('guest', ['creativeLead'], ['creative:lead']), on);
 		expect(ids(p)).toEqual(['guest', 'admin']);
 		expect(labels(view(p, 'guest').bar)).toEqual(['Overview', 'Guides', 'Social']);
-		expect(view(p, 'guest').more).toEqual([]);
+		expect(view(p, 'guest').more).toEqual([
+			{ href: '/my/brand', label: 'Brand kit' },
+			{ href: '/my/galleries', label: 'Galleries' }
+		]);
 		const people = view(p, 'admin')
 			.sections.flatMap((s) => s.items)
 			.find((i) => i.label === 'People')!;

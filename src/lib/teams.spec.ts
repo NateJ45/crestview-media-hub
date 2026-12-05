@@ -62,14 +62,60 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'checklists.use': ['volunteer', 'coordinator', 'admin'],
 	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['coordinator', 'admin', 'editor'],
+	'learning.assign': ['coordinator', 'admin'],
 	'settings.safeguarding': ['coordinator', 'admin'],
+	// The brand kit and galleries (2026-12-04): nothing opened them before.
+	'brand.read': ['coordinator', 'admin', 'editor', 'viewer'],
+	'brand.edit': ['coordinator', 'admin'],
+	'galleries.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'galleries.manage': ['coordinator', 'admin'],
+	// Video review (2026-12-04): the shoots.read set watches and comments, the social.manage set decides.
+	'reviews.read': ['creativeLead', 'creative:member', 'creative:lead', 'coordinator', 'admin'],
+	'reviews.approve': ['creativeLead', 'creative:lead', 'coordinator', 'admin'],
+	// Stream report (2026-12-04): leaders only, new, nothing opened it before.
+	'stream.read': ['coordinator', 'admin'],
+	'stream.edit': ['coordinator', 'admin'],
+	'todos.read': ['volunteer', 'coordinator', 'admin'],
+	'todos.manage': ['coordinator', 'admin'],
+	// Booth links (2026-12-04): new, nothing opened them before; the AV team's lamps follow the
+	// gear list's shape (the base volunteer then, av:member now), the switches are admins'.
+	'booth.status': ['volunteer', 'coordinator', 'admin'],
+	'integrations.manage': ['admin'],
+	// The field cards (2026-12-04): the leaders and the Creative lead edit them, as they post shoots.
+	'fieldcards.edit': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
+	// Team chat (docs/CHAT-PLAN.md) is new: nothing opened it before.
+	'chat.read': ['volunteer', 'coordinator', 'admin'],
+	'chat.post': ['volunteer', 'coordinator', 'admin'],
+	'chat.react': ['volunteer', 'coordinator', 'admin'],
+	'chat.rooms.manage': [
+		'coordinator',
+		'admin',
+		'creative:lead',
+		'worship:lead',
+		'creativeLead',
+		'worshipLead'
+	],
+	'chat.moderate': ['coordinator', 'admin'],
+	'chat.oversee': ['coordinator', 'admin'],
+	// Planning Center (2026-12-04): admins only, no old grant reached anything like it.
+	'worship.planning': ['admin'],
+	// Licensing (2026-12-04): leaders only, no old grant reached anything like it.
+	'songs.manage': ['coordinator', 'admin'],
+	'licences.manage': ['coordinator', 'admin'],
+	'captions.run': ['coordinator', 'admin'],
+	'captions.switch': ['admin'],
+	'captions.transcripts': ['coordinator', 'admin'],
 	// Safeguarding training dates: a new capability, leaders and admins only.
 	'safeguarding.manage': ['coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
 	'news.write': ['creativeLead'],
-	'creative.news': ['creativeLead']
+	'creative.news': ['creativeLead'],
+	'brand.read': ['creativeLead'],
+	'brand.edit': ['creativeLead'],
+	'galleries.manage': ['creativeLead'],
+	'galleries.read': ['creativeLead', 'worship', 'worshipLead']
 };
 const frozenCan = (roles: readonly string[], cap: string) =>
 	(NARROWED_BY_STEP7.includes(cap) ? roles.filter((r) => r !== 'volunteer') : roles).some(
@@ -83,7 +129,8 @@ const AV_TEAM_CAPS: readonly string[] = [
 	'faults.report',
 	'live.follow',
 	'swaps.use',
-	'checklists.use'
+	'checklists.use',
+	'booth.status'
 ];
 
 describe('old grants and their team roles (no loss, no surprise gain)', () => {
@@ -140,7 +187,7 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 			for (const cap of CAPABILITY_NAMES) {
 				// av:member (slice 5): gear, help cards, This Sunday and the live run, swaps, checklists.
 				expect(can([...base, 'av:member'], cap), `${base} av:member ${cap}`).toBe(
-					can(base, cap) || AV_TEAM_CAPS.includes(cap)
+					can(base, cap) || AV_TEAM_CAPS.includes(cap) || cap === 'galleries.read'
 				);
 				// creative:member (teams plan step 5): the Academy, its courses, For you and tours.
 				const added = [
@@ -150,7 +197,10 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'tours.use',
 					'social.read',
 					'shoots.read',
-					'guides.read'
+					'guides.read',
+					'brand.read',
+					'galleries.read',
+					'reviews.read'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(
 					can(base, cap) || added

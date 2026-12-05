@@ -3,6 +3,7 @@
 // with a fixed id or slug and ON CONFLICT DO NOTHING (revisions are guarded too), so a re-run
 // adds nothing and a row a person has edited is never touched.
 import { deflateSync } from 'node:zlib';
+import { bumpSql } from './data-version-lib.mjs';
 
 export const SEED_NAME = 'Dev seed';
 /** The fixture volunteer (fixtures/snapshot.json) whose progress is seeded. */
@@ -413,7 +414,7 @@ export function seedSql(now = new Date()) {
 			'hub',
 			'Hub settings',
 			'',
-			{ youthAccount: true, teamFocus: true },
+			{ youthAccount: true, teamFocus: true, teamChat: true },
 			now
 		),
 		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'jordan@example.com', 'email', 'youthCreator', ${q(SEED_NAME)}, ${at}, 'Jordan' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'jordan@example.com' AND role = 'youthCreator' AND revoked_at IS NULL);`,
@@ -554,5 +555,6 @@ export function seedSql(now = new Date()) {
 		`INSERT INTO practice_weeks (person, week, rounds) VALUES (${p}, ${q(mondayOf(now))}, 4) ON CONFLICT (person, week) DO NOTHING;`
 	);
 
-	return out;
+	// Documents are kept by the Workers between requests (data-version-lib.mjs).
+	return [...out, ...bumpSql('documents')];
 }

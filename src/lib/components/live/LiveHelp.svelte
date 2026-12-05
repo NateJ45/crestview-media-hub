@@ -78,7 +78,7 @@
 					<Chip label="Show every card" selected={every} onclick={() => (every = !every)} />
 				</div>
 			{/if}
-			<PanicCards deck={shown} />
+			<PanicCards deck={shown} mapInNewTab />
 		{:else if failed}
 			<p role="alert">The help cards did not load. Check the connection and open this again.</p>
 		{:else}

@@ -522,6 +522,76 @@ export const teamTours: Tour[] = [
 		]
 	},
 	{
+		id: 'gear-map',
+		version: 1,
+		kind: 'page',
+		name: 'Booth map',
+		cap: 'gear.read',
+		routes: ['/my/gear/map/[id]'],
+		steps: [
+			{
+				target: 'map-picture',
+				title: 'The booth, drawn',
+				body: 'Each box is a thing in the room and each line is a cable. Tap a box to see what feeds it.',
+				place: 'bottom'
+			},
+			{
+				target: 'map-text',
+				title: 'Prefer words?',
+				body: 'The text version lists every box with what goes in and what comes out.',
+				place: 'top'
+			}
+		]
+	},
+	{
+		id: 'kit-out',
+		version: 1,
+		kind: 'page',
+		name: 'Kit out',
+		cap: 'shoots.read',
+		routes: ['/my/gear'],
+		steps: [
+			{
+				target: 'kit-out',
+				title: 'Who has the camera?',
+				body: 'The photo and video kit that is out, and the day it is due back.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
+		id: 'kit-item',
+		version: 1,
+		kind: 'page',
+		name: 'Taking kit',
+		cap: 'shoots.read',
+		routes: ['/my/gear/[id]'],
+		steps: [
+			{
+				target: 'kit-panel',
+				title: 'Take it, bring it back',
+				body: 'Pick a day it is due back and tap once. Tap again when it is home.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
+		id: 'kit-have',
+		version: 1,
+		kind: 'page',
+		name: 'What I have',
+		cap: 'shoots.read',
+		routes: ['/my/shoots'],
+		steps: [
+			{
+				target: 'kit-have',
+				title: 'Your kit',
+				body: 'What you have out, with a Bring back button. Take kit picks several things for a shoot.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
 		id: 'help-cards',
 		version: 2,
 		kind: 'page',
@@ -631,6 +701,87 @@ export const teamTours: Tour[] = [
 				title: 'A post card',
 				body: 'Open it to write the caption, add pictures and tick its checklist. A post is ready only once its pictures are cleared.',
 				place: 'top'
+			}
+		]
+	},
+	{
+		id: 'field-card',
+		version: 1,
+		kind: 'page',
+		name: 'Field card',
+		cap: 'shoots.read',
+		routes: ['/my/shoots/card/[job]'],
+		steps: [
+			{
+				target: 'fieldcard-lead',
+				title: 'Your recipe card',
+				body: 'Everything you need with the camera in your hand. It works with no signal once you have opened it.',
+				place: 'bottom'
+			},
+			{
+				target: 'fieldcard-setup',
+				title: 'Set it once',
+				body: 'Copy these onto the camera before the service. The words match the buttons on the church camera.',
+				place: 'bottom'
+			},
+			{
+				target: 'fieldcard-fix',
+				title: 'Fix it',
+				body: 'If a picture looks wrong, find what you see on the left and do what it says on the right.',
+				place: 'left'
+			}
+		]
+	},
+	{
+		// The shoot board's Pipeline view (docs/CREATIVE-TOOLS-PLAN.md part 2). Steps on any other
+		// view have no target there, so they are left out.
+		id: 'shoot-pipeline',
+		version: 1,
+		kind: 'page',
+		name: 'The shoot pipeline',
+		cap: 'shoots.read',
+		routes: ['/my/shoots'],
+		steps: [
+			{
+				target: 'shoot-pipeline',
+				title: 'Where a shoot has got to',
+				body: 'One row for each recent shoot. The word on the right says what it is waiting on, if anything.',
+				place: 'bottom'
+			},
+			{
+				target: 'shoot-pipeline-steps',
+				title: 'Six steps',
+				body: 'From shot to posted, each with a count. A tick is done, a half circle part way, an empty circle not yet.',
+				place: 'top'
+			}
+		]
+	},
+	{
+		// Shot spots (docs/CREATIVE-TOOLS-PLAN.md parts 2 and 3, README 'Shot spots').
+		id: 'shot-spots',
+		version: 1,
+		kind: 'page',
+		name: 'Shot spots',
+		cap: 'shoots.read',
+		routes: ['/my/shoots/spots/[id]'],
+		steps: [
+			{
+				target: 'spots-map',
+				title: 'Where to stand',
+				body: 'Each card is a good place to shoot from. Tap one for a sample picture, the lens and the light.',
+				place: 'bottom'
+			},
+			{
+				target: 'spots-for',
+				title: 'Spots for the day',
+				body: 'Pick what is on, a baptism or a concert, and the spots that suit it stay bright.',
+				place: 'bottom'
+			},
+			{
+				target: 'spots-list',
+				title: 'The same, as a list',
+				body: 'Every spot by name, for when the map is hard to read on a small screen.',
+				place: 'left'
 			}
 		]
 	}

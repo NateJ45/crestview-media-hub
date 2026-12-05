@@ -192,7 +192,7 @@
 							{#if m.video}
 								<video
 									src={m.video.src}
-									poster={m.video.poster ?? m.still?.src}
+									data-poster={m.video.poster ?? m.still?.src}
 									muted
 									loop
 									playsinline

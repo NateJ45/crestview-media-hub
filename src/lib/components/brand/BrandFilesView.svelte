@@ -1,0 +1,142 @@
+<script lang="ts">
+	// The brand kit's files: upload a logo, template or example picture, then pick it from a
+	// list's File field. Putting a file away never deletes it. Uploaded pictures lose their
+	// location first; nothing here is a photo of the team (logos and templates only).
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
+	import { BRAND_ACCEPT, brandFileHref } from '#lib/brand.js';
+	import { toast } from '#lib/toast.svelte.js';
+
+	type Props = {
+		data: import('../../../routes/(admin)/admin/content/brand/files/$types.js').PageData;
+	};
+	let { data }: Props = $props();
+	let busy = $state(false);
+	let picker = $state<HTMLInputElement | null>(null);
+
+	const size = (n: number) =>
+		n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
+
+	const submit: SubmitFunction = () => {
+		busy = true;
+		return async ({ result, update }) => {
+			busy = false;
+			if (result.type === 'success') {
+				toast.show({ message: String(result.data?.message ?? 'Done.'), tone: 'ok' });
+				if (picker) picker.value = '';
+				await invalidateAll();
+			} else if (result.type === 'failure') {
+				toast.show({
+					message: String(result.data?.message ?? 'That did not work.'),
+					tone: 'error'
+				});
+			} else await update();
+		};
+	};
+</script>
+
+<svelte:head><title>Brand kit files</title></svelte:head>
+
+<PageHeader
+	title="Brand kit files"
+	back={{ href: '/admin/content/brand/logos', label: 'Brand kit' }}
+	lede="Upload logos, templates and example pictures, then pick them in the lists."
+/>
+
+<div class="stack">
+	<Card title="Add a file" level={2} sem="brand">
+		<form
+			method="POST"
+			action="?/upload"
+			enctype="multipart/form-data"
+			use:enhance={submit}
+			class="row"
+		>
+			<label class="grow">
+				<span class="lbl">
+					File (PNG, JPG, WebP, SVG, PDF, ZIP, Word, PowerPoint or Excel, up to 20 MB)
+				</span>
+				<input bind:this={picker} type="file" name="file" accept={BRAND_ACCEPT} required />
+			</label>
+			<Button type="submit" disabled={busy}>{busy ? 'Adding' : 'Add file'}</Button>
+		</form>
+	</Card>
+
+	<Card title="Files" level={2} figure={data.files.length}>
+		{#if data.files.length}
+			<ul class="plain">
+				{#each data.files as f (f.id)}
+					<li>
+						<div>
+							<a href={brandFileHref(f.id)}>{f.name}</a>
+							<span class="muted"> · {size(f.bytes)}</span>
+						</div>
+						<form method="POST" action="?/archive" use:enhance={submit}>
+							<input type="hidden" name="id" value={f.id} />
+							<Button type="submit" variant="quiet" size="sm">Put away</Button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="muted">Nothing uploaded yet.</p>
+		{/if}
+	</Card>
+
+	{#if data.archived.length}
+		<Card title="Put away" level={2} figure={data.archived.length}>
+			<ul class="plain">
+				{#each data.archived as f (f.id)}
+					<li>
+						<span>{f.name}</span>
+						<form method="POST" action="?/unarchive" use:enhance={submit}>
+							<input type="hidden" name="id" value={f.id} />
+							<Button type="submit" variant="quiet" size="sm">Bring back</Button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		</Card>
+	{/if}
+</div>
+
+<style>
+	.stack {
+		display: grid;
+		gap: var(--gutter);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--s-3);
+	}
+	.grow {
+		flex: 1 1 18rem;
+		display: grid;
+		gap: var(--s-1);
+	}
+	.lbl {
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	.plain {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+	.plain li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: 44px;
+	}
+	.muted {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+</style>

@@ -1,0 +1,199 @@
+# Chat plan: team rooms and threads in the hub
+
+Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Steps 3 to 6 not built. The questions at the end still come first.
+
+## Why
+
+The team has no group chat today. Leaders reach people by email and the odd text, one at a time,
+so a quick "who has the spare HDMI?" or "great job Sunday" has nowhere to go, and nobody sees the
+answer except the person asked. The hub already knows who is on which team, who is on this
+Sunday, and what is coming up, so a chat inside it can do things a general app cannot: open a room
+for this Sunday's crew by itself, put a conversation next to the shoot or fault it is about, and
+keep leaders able to see every room a young person is in.
+
+Because there is no chat to move people off, this fills a gap rather than competing with one. It
+still has to be pleasant enough to open without being told: quick, phone first, and fun (emoji,
+reactions and GIFs are part of the first build, not an extra).
+
+## What it is not
+
+- **No private messages in the first builds.** Not between volunteers, not between a leader and a
+  volunteer. See "Safeguarding" for why and what stands in for them.
+- **Not email or text.** Nothing in a room is emailed. Push only for things that need the person
+  (a mention, a cover ask posted in a room), under the existing push rules.
+- **Not voice or video.** Possible on Cloudflare, not worth it for this team.
+- **No AI.** Messages are never sent to a model, never summarised, never searched by meaning.
+- **Not a second rota.** A room can show a cover ask, but filling a slot still goes through the
+  existing paths (`askToCover`, `fillOpenSlot`, `setSlot` with `expected`).
+
+## Safeguarding (decide before anything is built)
+
+Some team members are under 18. Most church safeguarding policies say an adult should not message
+a young person one to one where nobody else can see. The plan follows that whether or not the
+church's written policy mentions apps, and the church should confirm it (question 1).
+
+- **No 1:1 messages.** The one exception later is "Ask the leaders": a young person (or anyone)
+  writes to the leaders as a group, and every leader sees the thread. That covers "I can't make
+  it and I'm worried about telling someone".
+- **Every room a minor can be in is readable by leaders** (`chat.oversee`, coordinators and
+  admins). The room says so in plain words at the top: "Leaders can read this room."
+- **Nothing is deleted.** A person can take their own message down (it disappears for the team,
+  stays for leaders with "Taken down by the writer"). Leaders hide messages the same way. Archive,
+  never delete, audited (ids only in the audit row).
+- **Report.** Every message has "Report to the leaders"; the report is a "Needs you" row for
+  `chat.moderate`, never shows the reporter to anyone but leaders.
+- **Under-18 rules carry over.** `contactLocked` and `teamPhotoAllowed` apply to avatars and
+  pictures in rooms. A volunteer never learns who is under 18 from anything in chat.
+- **Quiet hours.** No push between the existing quiet hours, for anyone. Posting at night is fine;
+  it waits.
+- **Keeping messages.** A retention rule set with the church (question 4), for example archived
+  for the team after two years, kept for leaders as the record.
+
+## The pieces
+
+One message model, two kinds of room. Everything below is one table set and one component, so a
+thread on a shoot behaves exactly like a team room.
+
+### 1. Threads on things (the lead piece)
+
+A "Talk about this" thread on records that already exist: a Sunday, a shoot, an event, a fault, a
+social post card, a guide. Who can read the thread is whoever can read the thing, decided by the
+thing's own check (`readableTeams`, `mayManageEvent`, `shoots.read` and so on), never a second
+list. The thread opens in a `Sheet` on phones and in `PageAside` or `ListPane` on desktop.
+
+This is the most useful first step: the conversation sits next to what it is about, so "which
+Sunday?" never comes up, and it needs no new navigation.
+
+### 2. Team rooms
+
+Rooms made from Teams, not by hand: AV, Creative, Worship, Youth social (only while that setting
+is on), and Leaders (coordinators and admins only, never a minor). Members come from `team_members`
+and the derived AV and Creative membership, so joining the rota puts you in the room and nobody
+manages lists. A team lead can make extra rooms inside their own team ("Camera crew"), and leaders
+can make an "Everyone" room.
+
+- Replies in threads, so the room does not turn into one long scroll.
+- Mentions by first name (`@Sam`), which land in For you as a new kind (`chat-mention`).
+- Pinned messages per room (a panic card, the parking note, this month's dates).
+- Unread counts on a "Chat" item in the sidebar and phone bar "More", never a red dot for
+  "not yet read"; a neutral count only.
+- Search: messages go into the search index with the room as the audience (`visibleUnit`), a new
+  kind with its golden query and privacy case. Never contacts, never a model.
+
+### 3. Emoji, reactions and GIFs (in the first room build)
+
+- **Reactions:** tap to add an emoji under a message, with a count and who reacted (first names)
+  on long press or focus. Keyboard reachable, labelled for screen readers.
+- **Emoji in messages:** the phone's own emoji keyboard works already; on desktop an emoji picker
+  in the composer. A picker is either a small component built from the Unicode list or a library
+  (ask Nathan before adding the dependency, per the repo rule).
+- **Team emoji:** leaders upload a few custom ones (a booth lamp, the church logo, a "Go" button)
+  through the media library rules (location stripped, R2), shown as `:lamp:`. This is the cheap
+  Discord touch that makes it feel like the team's own place.
+- **GIFs, two options:**
+  - _Team GIF shelf (recommended first):_ a curated set that leaders add to, stored in R2 and
+    picked from a grid. No outside service, nothing to filter, nothing sent anywhere, fine for
+    under-18s.
+  - _GIF search:_ a GIF service (Giphy or similar) behind a hub switch. It needs an API key, new
+    lines in the CSP (`src/lib/csp.ts`) for the images, sends what people type to that company,
+    and must be locked to its strictest family-safe rating. Needs Nathan's yes and the church's.
+- Motion: GIFs and animated emoji pause under `prefers-reduced-motion` with a Play button, and
+  autoplay stops after a few loops.
+
+### 4. Sunday rooms (the part only the hub can do)
+
+- **This Sunday's crew:** a room per service made from the rota, open from the Wednesday before,
+  members are the people on that Sunday's slots plus leaders. After pack-down (`service-day.ts`
+  decides) it goes read only, then archives. "Running ten minutes late" goes to exactly the right
+  people.
+- **Cover asks in the room:** when someone taps "I can't make it", the crew room gets a calm line
+  ("A camera spot is open on Sunday") with the existing "I can do this" button. The yes still goes
+  through the existing cover path. Never names who dropped out to the team.
+- **Live back-channel:** during a live run, crew can open the room in a sheet from `LiveNow`
+  without leaving the cue screen. It follows "one overlay at a time" and never pulses for a
+  message.
+
+### 5. Pictures and files (later)
+
+Pictures from the phone into a room, through `strip-location.ts`, a size limit, and R2 under
+`chat/`. Never public, never in the media library unless a leader moves one there (then the normal
+release rules apply). Files stay out at first: link to the document library instead.
+
+### 6. "Ask the leaders" (later)
+
+A group thread to the leaders from anyone on the team, as described under Safeguarding. It is the
+only thing that looks like a private message, and it never reaches one leader alone.
+
+## How it works underneath
+
+- **D1 is the truth.** Tables (all made in migration 0144, so later steps add no schema clash): `chat_rooms` (kind `team`,
+  `custom`, `sunday`, `thread`; for threads a `subject_kind` and `subject_id`), `chat_messages`
+  (room, author `personKey`, body as plain text, `reply_to`, `edited_at`, `hidden_at`,
+  `hidden_by`), `chat_reactions`, `chat_reads` (last read per person per room, only moves
+  forward), `chat_reports`, `chat_emoji`, `chat_gifs`. App-owned, so backups pick them up.
+- **The socket is a nudge, not the message.** Like Live Sunday, the realtime sidecar only says
+  "room 42 has something new (rev 118)"; the page then asks the hub for the messages, and the hub
+  runs every read check. Names and words never cross the socket. The sidecar gets a room per chat
+  room (a Durable Object each) and a short signed ticket from the hub to subscribe, so a stranger
+  cannot even watch the activity counter.
+- **Posting** is a form action: person from `locals`, room access re-checked, a per-person rate
+  limit, length limit, `safeHref` for links, rendered as text (never `{@html}`), no link previews
+  that fetch outside pages.
+- **Offline:** the service worker does not save chat at first (it is people's words; adding it
+  means a line in `isSavedPath` and a test, and a decision).
+- **Capabilities:** `chat.read`, `chat.post`, `chat.react`, `chat.rooms.manage` (team leads in
+  their own team, leaders anywhere), `chat.moderate`, `chat.oversee`, each with words in
+  `capability-words.ts` and rows in `roles.spec.ts`. Church staff off the rota and worship-only
+  people: only the rooms of teams they belong to (question 5).
+- **Switch:** hub setting `teamChat`, off. Off means no nav item and 404s, like the other switches.
+
+## Design
+
+Before designing: search the UI reference library (`ui-catalogue/data/*.jsonl` for chat,
+messaging, comments, reactions), then Mobbin and Details for team chat, comment threads in work
+tools and group chat apps. Take patterns from several, copy none. The look follows the hub (Geist,
+tokens only, console feel for lamps and state), with messages arriving `in:rise` and nothing
+snapping. Composer docked like `ActionBar` on phones; 44px targets under `pointer: coarse`;
+Standard, Large and Compact text all work.
+
+## Build order
+
+1. Tables, capabilities, the switch, the signed socket ticket, and threads on shoots and events
+   (smallest real use, proves the model and the read checks).
+2. Team rooms with mentions, pins, unread counts, reactions, emoji picker and the team GIF shelf.
+3. Sunday crew rooms and cover asks in the room.
+4. Search, reports and the leaders' oversight view.
+5. Pictures, "Ask the leaders", the live back-channel.
+6. GIF search, only if the church says yes.
+
+Each step ships behind `teamChat` and gets a tour for leaders and volunteers.
+
+## Step 2 choices (2026-12-04, made overnight without asking; change any by saying so)
+
+- Leaders (`chat.oversee`) can read and post in every team room; rooms they are not on sit under "Other teams" in the rail.
+- The Leaders room keeps anyone under 18 out even when `chatMinors` is on.
+- Team emoji and the GIF shelf are kept by `chat.moderate` (coordinators and admins), not a new capability. Team emoji are still pictures (PNG, JPEG, WebP) so nothing moves under reduced motion; shelf GIFs stop after three loops.
+- Pins: leaders anywhere, a team lead in their own team; at most 10 a room. Custom rooms: at most 12 per team.
+- Mentions match Roster first names; two people with the same first name who can both read the room are both told. Only the place reaches a phone ("You were mentioned in AV"), never a custom room name.
+- Room unread counts only the room's own messages; replies to you show in "Mentions and replies".
+- No replies to replies. No skin tones in the picker. Worship-only people and church staff off the rota still have no chat (question 5).
+
+## Questions for Nathan
+
+Default until answered (chosen 2026-12-04 so the build could start; change any of them by answering):
+
+- Everything is behind hub setting `teamChat`, off (404s and no nav while off).
+- A second setting, `chatMinors`, off, keeps under-18s out of every room and thread until the church agrees (questions 1 and 2).
+- No 1:1 messages, ever.
+- GIF search is not built: the team GIF shelf only, in a later step (question 3).
+- No new npm dependency without asking Nathan; nothing emailed; no AI.
+- Moderation is `chat.moderate` (coordinators and admins); reading everything is `chat.oversee` (question 6).
+- Church staff off the rota and worship-only people have no chat in step 1 (question 5).
+
+1. Does the church have a safeguarding policy for messaging young people, and who should read this
+   plan's Safeguarding section before step 1 (pastor, safeguarding lead)?
+2. Should under-18s get chat at all in the first release, or adults only until the church agrees?
+3. GIFs: team shelf only, or also GIF search behind a switch?
+4. How long should messages stay visible to the team, and how long kept for leaders?
+5. Should the worship band and church staff have rooms too, or AV and Creative only at first?
+6. Who moderates day to day: all leaders, or one named person per team?

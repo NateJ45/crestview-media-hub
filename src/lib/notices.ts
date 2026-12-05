@@ -13,6 +13,8 @@ export type ForYouKind =
 	| 'sunday'
 	| 'service'
 	| 'shoot'
+	// Video review: comments on, or a leader's answer to, a version you added. Hub only, never pushed.
+	| 'review'
 	// The events rota: a new event on your team with a place open, or a place a lead gave you.
 	| 'event'
 	// Managers (events.manage): an event of theirs in the next two weeks still short of crew.
@@ -28,6 +30,8 @@ export type ForYouKind =
 	| 'badge'
 	// A coordinator's thanks, and your own part of last Sunday.
 	| 'thanks'
+	// Something a leader gave you to learn (Assigned learning). Hub only, never pushed.
+	| 'assigned'
 	| 'recap'
 	// Coordinators only.
 	| 'cant'
@@ -45,10 +49,17 @@ export type ForYouKind =
 	| 'fault'
 	// The reporter's own fault was marked Fixed: a heads-up, in the hub only, never pushed.
 	| 'fault-fixed'
+	// A media request you sent was delivered: hub only, never pushed.
+	| 'request-delivered'
+	// Borrowed kit is past its due day: a calm heads-up to the borrower, hub only, never pushed.
+	| 'kit-due'
 	| 'worship-order'
 	// Youth approvers (social.youth.approve, youth switch on): a youth post waiting for a check,
 	// or a posted one that picks someone no longer on the OK-to-post list. Never pushed.
-	| 'youth-check';
+	| 'youth-check'
+	// Team chat: someone wrote @your-first-name in a room you can read. Pushed with fixed words
+	// that name nobody ("You were mentioned in AV", push-rules.ts).
+	| 'chat-mention';
 
 export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
 /** Needs an answer / heads up / FYI. */
@@ -83,7 +94,8 @@ export type NoticeIcon =
 	| 'medal'
 	| 'book'
 	| 'user'
-	| 'alert';
+	| 'alert'
+	| 'chat';
 
 export interface KindMeta {
 	group: NoticeGroup;
@@ -114,6 +126,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	sunday: meta('schedule', 'heads', 'calendar', 'pp', 'Change', true),
 	service: meta('schedule', 'fyi', 'plus', 'pp', 'New Sundays'),
 	shoot: meta('requests', 'heads', 'camera', 'photo', 'Shoot'),
+	review: meta('updates', 'heads', 'camera', 'video', 'Video review'),
 	event: meta('schedule', 'heads', 'calendar', 'acc', 'Event'),
 	// Not a coordinator mark: team leads manage events too. In the hub only, never pushed.
 	'event-crew': meta('requests', 'heads', 'team', 'warn', 'Event crew'),
@@ -126,6 +139,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	level: meta('updates', 'fyi', 'medal', 'acc', 'Level up'),
 	badge: meta('updates', 'fyi', 'medal', 'acc', 'New badge'),
 	thanks: meta('updates', 'heads', 'medal', 'video', 'Thanks'),
+	assigned: meta('updates', 'heads', 'route', 'video', 'Given to you'),
 	recap: meta('updates', 'fyi', 'calendar', 'acc', 'Your Sunday'),
 	cant: coord('requests', 'answer', 'user', 'warn', 'Needs cover', true),
 	'open-jobs': coord('schedule', 'heads', 'calendar', 'warn', 'Open jobs'),
@@ -140,11 +154,15 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	'swap-approve': coord('requests', 'answer', 'team', 'pp', 'Swap to approve'),
 	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true),
 	'fault-fixed': meta('updates', 'heads', 'check', 'acc', 'Fault fixed'),
+	'request-delivered': meta('updates', 'heads', 'check', 'acc', 'Request done'),
+	'kit-due': meta('updates', 'heads', 'clock', 'acc', 'Kit due back'),
 	// The coming day's order has not come in or did not read well (worship-watch.ts): a
 	// heads-up, in the hub only, never pushed.
 	'worship-order': coord('requests', 'heads', 'book', 'pp', 'Order of worship'),
 	// Not a coordinator mark: most youth approvers are not coordinators. In the hub only.
-	'youth-check': meta('requests', 'answer', 'check', 'photo', 'Youth check')
+	'youth-check': meta('requests', 'answer', 'check', 'photo', 'Youth check'),
+	// Someone asked for you by name: it needs the person, so it may go to a phone (fixed words).
+	'chat-mention': meta('requests', 'answer', 'chat', 'acc', 'Mention', true)
 };
 
 function meta(

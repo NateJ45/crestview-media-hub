@@ -10,6 +10,7 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { Button, Card, IconButton, ListRow } from '#lib/components/ui/index.js';
 	import { page } from '$app/state';
+	import AssignedList from '#lib/components/learning/AssignedList.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
 	import { mayOpenTrainers } from '#lib/trainers.js';
@@ -122,6 +123,14 @@
 				courses={{ total: 0, passed: 0 }}
 			/>
 		</div>
+
+		{#if data.assigned.length}
+			<div class="s-12" id="assigned">
+				<Card title="Assigned to you" pad="flush">
+					<AssignedList items={data.assigned} />
+				</Card>
+			</div>
+		{/if}
 
 		{#if data.jobs.length}
 			<div class="s-8 m-12">

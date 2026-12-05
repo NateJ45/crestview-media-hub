@@ -20,6 +20,7 @@ export type QueueKey =
 	| 'inturn'
 	| 'inturn-out'
 	| 'events'
+	| 'requests'
 	| 'enquiries'
 	| 'signoffs'
 	| 'interests'
@@ -27,6 +28,8 @@ export type QueueKey =
 	| 'feedback'
 	| 'flags'
 	| 'clips'
+	| 'licences'
+	| 'shoots'
 	| 'youth'
 	| 'youth-ended'
 	| 'milestones'
@@ -58,6 +61,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	inturn: { kind: 'In turn', when: 'sunday' },
 	'inturn-out': { kind: 'Cover', when: 'sunday' },
 	events: { kind: 'Event', when: 'later' },
+	requests: { kind: 'Request', when: 'later' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	interests: { kind: 'Interest', when: 'later' },
@@ -65,6 +69,8 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
+	licences: { kind: 'Licence', when: 'later' },
+	shoots: { kind: 'Shoot', when: 'later' },
 	youth: { kind: 'Youth post', when: 'later' },
 	'youth-ended': { kind: 'Youth post', when: 'later' },
 	milestones: { kind: 'Milestone', when: 'sunday' },
@@ -151,6 +157,8 @@ export interface QueueInput {
 	 * teams this person manages (events.manage, `shortEvents`): title, the day in words, places open.
 	 */
 	events?: { id: string; title: string; date: string; day: string; open: number }[];
+	/** New media requests nobody has looked at (requests.manage only), oldest first. */
+	requests?: { id: string; title: string; kind: string }[];
 	/** Sundays with open jobs, soonest first (every open job, whatever row stands for it). */
 	weeks: { date: string; day: string; open: number }[];
 	/**
@@ -177,6 +185,11 @@ export interface QueueInput {
 	flags?: number;
 	/** Sermon clips waiting for the preacher's OK (0 for anyone who cannot give it). */
 	clips?: number;
+	/**
+	 * Shoots whose pictures have sat on one pipeline step for more than seven days after the
+	 * shoot (shoots.manage, `shootsForQueue`): title and what waits, as counts. One row each.
+	 */
+	shoots?: { id: string; title: string; waiting: string }[];
 	/** The next service day, so gap rows and cover asks on it count as "this Sunday". */
 	nextDate?: string;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
@@ -186,6 +199,11 @@ export interface QueueInput {
 	 * `id` each is a row of its own, decided in place (`from` is the reporter's first name).
 	 */
 	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
+	/**
+	 * Licences renewing within 30 days or past their date (licences.manage): the licence's name and
+	 * the days to its renewal (negative once passed). Never a price, account or login.
+	 */
+	licences?: { name: string; days: number }[];
 	/** Searches several people made and found nothing for (search.manage). */
 	misses?: { words: string; devices: number }[];
 	/** Questions the answer card did not help with, on three or more devices (search.manage). */
@@ -519,6 +537,19 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'calendar'
 		});
 	}
+	if (q.requests?.length) {
+		const [first] = q.requests;
+		const one = q.requests.length === 1;
+		out.push({
+			key: 'requests',
+			title: one ? `New request: ${first.title}` : `${q.requests.length} new media requests`,
+			detail: one
+				? 'Someone has asked the Media Team for help. Accept it, or say why not.'
+				: `Oldest: ${first.title}. Accept each one, or say why not.`,
+			href: '/admin/requests',
+			icon: 'mail'
+		});
+	}
 	if (typeof q.enquiries === 'number') {
 		if (q.enquiries)
 			out.push({
@@ -580,6 +611,27 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'plus'
 		});
 	}
+	if (q.licences?.length) {
+		const [first] = [...q.licences].sort((a, b) => a.days - b.days);
+		const one = q.licences.length === 1;
+		const when =
+			first.days < 0
+				? 'is past its renewal date'
+				: first.days === 0
+					? 'renews today'
+					: first.days === 1
+						? 'renews tomorrow'
+						: `renews in ${first.days} days`;
+		out.push({
+			key: 'licences',
+			title: one ? `${first.name} ${when}` : `${q.licences.length} licences are due for renewal`,
+			detail: one
+				? 'Whoever looks after it can renew it, then change the date on the list.'
+				: `Starting with ${first.name}, which ${when}. Open the list.`,
+			href: '/admin/licences',
+			icon: 'clock'
+		});
+	}
 	if (q.away) {
 		out.push({
 			key: 'away',
@@ -617,6 +669,16 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			),
 			detail: 'The Creative team marked them. A post from a clip cannot be ready without the OK.',
 			href: '/admin/content/social/clips',
+			icon: 'clock'
+		});
+	}
+	for (const s of q.shoots ?? []) {
+		out.push({
+			key: 'shoots',
+			ref: s.id,
+			title: `${s.title} pictures: ${s.waiting}`,
+			detail: 'Nothing has moved for over a week. See where it is on the Pipeline.',
+			href: `/my/shoots?tab=pipeline#pipe-${encodeURIComponent(s.id)}`,
 			icon: 'clock'
 		});
 	}
@@ -800,6 +862,10 @@ export interface QueueSource {
 	flags?: number;
 	/** Only read for people with `clips.approve`. */
 	clips?: number;
+	/** Only read for people with `licences.manage`. */
+	licences?: { name: string; days: number }[];
+	/** Only read for people with `shoots.manage`: shoots stuck on one pipeline step. */
+	shoots?: { id: string; title: string; waiting: string }[];
 	/** Only read for people with `faults.manage`. */
 	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
 	/** Only read for people with `search.manage`. */
@@ -814,6 +880,8 @@ export interface QueueSource {
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `events.manage`: their teams' events still short of crew. */
 	events?: { id: string; title: string; date: string; open: number }[];
+	/** Only read for people with `requests.manage`: new media requests. */
+	requests?: { id: string; title: string; kind: string }[];
 	/** Only read for people with `rota.read`. */
 	interests?: { person: string; rota: string | null; job: string }[];
 	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
@@ -927,9 +995,12 @@ export function queueInputFrom(
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
+		requests: d.requests ?? [],
 		feedback: d.feedback ?? 0,
 		flags: d.flags ?? 0,
 		clips: d.clips ?? 0,
+		licences: d.licences ?? [],
+		shoots: d.shoots ?? [],
 		nextDate: d.confirmCard.date ?? undefined,
 		sync: o.sync,
 		faults: d.faults ?? [],

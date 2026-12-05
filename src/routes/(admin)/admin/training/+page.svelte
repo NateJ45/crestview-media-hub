@@ -7,6 +7,7 @@
 	// up only, each move asks first, and it is a Sunday sign-off that writes the Training tab
 	// (server/training-board.ts), never a second write path.
 	import { goto } from '$app/navigation';
+	import { can } from '#lib/capabilities.js';
 	import {
 		TRAINING_INFO,
 		SHEET_TRAINING_JOBS,
@@ -148,6 +149,11 @@
 		{#if edits.unsaved > 0}<Badge tone="warn" dot>{edits.unsaved} not saved yet</Badge>{/if}
 	{/snippet}
 	{#snippet actions()}
+		{#if can(data.myRoles, 'learning.assign')}
+			<Button variant="secondary" icon="route" href="/admin/training/assigned">
+				Assigned learning
+			</Button>
+		{/if}
 		{#if data.view === 'table' && data.training.length}
 			<Button data-tour="sign-off" icon="check" href="?view=board&job={jobPick}">
 				Sign off a Sunday

@@ -3,6 +3,8 @@
 // then go; every screen follows. No bindings; tested in live-run.spec.ts.
 import type { ServiceOrder, OrderItem } from './content/order.js';
 import type { JobTone, ServiceName } from './team.js';
+import type { LiveOffer } from './booth.js';
+import type { SystemLamp } from './console-systems.js';
 
 /** The caller's phone says "I'm here" this often while it holds the call. */
 export const HEARTBEAT_MS = 8_000;
@@ -87,6 +89,13 @@ export interface LiveState {
 	mine: JobTone[];
 	/** The jobs on the service and who is following, for a caller only (else empty). */
 	stations: LiveStation[];
+	/**
+	 * "Is the booth ready?" (#lib/booth.ts): one lamp per booth link that is switched on, for
+	 * `booth.status`; null when none is on or the viewer may not see them.
+	 */
+	booth: SystemLamp[] | null;
+	/** "Go to <item>?" from ProPresenter, for the caller only; never moves anything by itself. */
+	offer: LiveOffer | null;
 }
 
 export const emptyLiveState = (canCall = false): LiveState => ({
@@ -95,7 +104,9 @@ export const emptyLiveState = (canCall = false): LiveState => ({
 	flags: [],
 	canCall,
 	mine: [],
-	stations: []
+	stations: [],
+	booth: null,
+	offer: null
 });
 
 /**

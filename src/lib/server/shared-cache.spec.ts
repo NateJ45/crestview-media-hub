@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import {
 	instrumentD1,
+	MAX_TOTAL_CHARS,
+	sharedCacheSize,
 	sharedReadTables,
 	withTiming,
 	writtenSharedTables,
@@ -104,6 +106,25 @@ describe('shared read cache across requests', () => {
 		expect(out).toEqual(['one', 'now']);
 	});
 
+	it('keeps a big result, and drops the oldest when the total passes its budget', async () => {
+		const { a } = setup();
+		const big = 'x'.repeat(Math.floor(MAX_TOTAL_CHARS / 4) + 1000); // four of these do not fit
+		for (const k of ['a', 'b', 'c', 'd'])
+			await a.prepare(`INSERT INTO meta (key, value) VALUES (?, ?)`).bind(k, big).run();
+		const read = (k: string) =>
+			req(() => a.prepare(`SELECT value FROM meta WHERE key = ?`).bind(k).first());
+		await read('a');
+		expect((await read('a')).t.cached).toBe(1); // a big result is kept
+		await read('b');
+		await read('c');
+		await read('d');
+		const size = sharedCacheSize(a);
+		expect(size.chars).toBeLessThanOrEqual(MAX_TOTAL_CHARS);
+		expect(size.entries).toBe(3);
+		expect((await read('a')).t.cached).toBe(0); // the oldest went
+		expect((await read('d')).t.cached).toBe(1);
+	});
+
 	it('never keeps a table that is not shared', async () => {
 		const { a } = setup();
 		const read = () => a.prepare(`SELECT COUNT(*) AS n FROM audit`).first();
@@ -125,6 +146,24 @@ describe('which statements the cache looks at', () => {
 		expect(sharedReadTables('SELECT * FROM people, audit')).toBe(null);
 		expect(sharedReadTables('SELECT 1')).toBe(null);
 		expect(sharedReadTables('SELECT * FROM role_grants')).toBe(null);
+	});
+
+	it('treats json_each(?) as part of the key, not a table', () => {
+		expect(
+			sharedReadTables(
+				'SELECT service_id, person FROM away WHERE service_id IN (SELECT value FROM json_each(?))'
+			)
+		).toEqual(['away']);
+		expect(
+			sharedReadTables(
+				'SELECT * FROM services WHERE id IN (SELECT service_id FROM away WHERE person = ?1) OR id IN (SELECT value FROM json_each(?4))'
+			)
+		).toEqual(['away', 'services']);
+		// A table that happens to be named like one is still a table.
+		expect(sharedReadTables('SELECT * FROM json_each')).toBe(null);
+		expect(
+			sharedReadTables('SELECT * FROM away WHERE x IN (SELECT value FROM json_each(?) JOIN audit)')
+		).toBe(null);
 	});
 
 	it('finds the shared tables a write touches', () => {
