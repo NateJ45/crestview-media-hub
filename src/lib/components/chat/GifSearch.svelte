@@ -140,7 +140,7 @@
 							width={h.width}
 							height={h.height}
 							alt={h.title}
-							still
+							loop
 							controls={false}
 							fill
 						/>
