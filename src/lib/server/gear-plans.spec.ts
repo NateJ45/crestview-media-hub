@@ -146,12 +146,14 @@ describe('plans', () => {
 		const { mapId, planId } = await setup();
 		const plan = (await getPlan(db, planId))!;
 		const edit = { name: 'Add a stream PC', stage: 'ordered', notes: 'n', sheetUrl: '' };
-		const first = await savePlan(db, 'Sam', {
-			id: planId,
-			mapId,
-			input: edit,
-			expected: plan.updatedAt
-		});
+		// A later clock tick than the plan's own stamp: in the same millisecond the two stamps are
+		// equal and the second save would not look stale (seen in CI, 2026-12-05).
+		const first = await savePlan(
+			db,
+			'Sam',
+			{ id: planId, mapId, input: edit, expected: plan.updatedAt },
+			new Date(Date.parse(plan.updatedAt) + 1000)
+		);
 		expect(first.ok).toBe(true);
 		const stale = await savePlan(db, 'Sam', {
 			id: planId,
