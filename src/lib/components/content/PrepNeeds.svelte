@@ -7,7 +7,9 @@
 	// on a phone the Sundays are a list of weeks with the nearest open. Nothing is emailed or
 	// pushed to the preacher; this is the leaders' own list. "Waiting" is neutral, never red.
 	// With nothing on the list at all the page is ONE empty state that fills the panel.
-	// "Add what we need" in the header opens the sheet for any coming Sunday.
+	// "Add what we need" in the header opens the sheet for any coming Sunday. "Add the usual
+	// four" is offered while a Sunday has fewer than four things, so a full week keeps one add.
+	// On a phone a thing's status and Edit share one line, and Remove waits in the sheet.
 	import { enhance } from '$app/forms';
 	import { Button, Card, EmptyState, Field, Sheet, StatusChip } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -51,6 +53,8 @@
 		data.sundays.map((x) => ({ value: x.date, label: dayWords(x.date) }))
 	);
 	const next = $derived(data.sundays[0]);
+	/** The usual list is four things: a Sunday that already has that many keeps one add. */
+	const USUAL = 4;
 	type Sunday = PrepNeedsData['sundays'][number];
 	/** "2 waiting, 1 in" for a Sunday's head row; '' when nothing is asked for. */
 	function summary(s: Sunday): string {
@@ -160,17 +164,19 @@
 							<span class="sum">{sum || 'Nothing asked for yet'}</span>
 						</div>
 						<div class="wacts wide">
-							<form method="POST" action="?/usual" use:enhance>
-								<input type="hidden" name="sunday" value={s.date} />
-								<Button
-									type="submit"
-									variant="quiet"
-									size="sm"
-									aria-label="Add the usual four for {dayWords(s.date)}"
-								>
-									Add the usual four
-								</Button>
-							</form>
+							{#if s.needs.length < USUAL}
+								<form method="POST" action="?/usual" use:enhance>
+									<input type="hidden" name="sunday" value={s.date} />
+									<Button
+										type="submit"
+										variant="quiet"
+										size="sm"
+										aria-label="Add the usual four for {dayWords(s.date)}"
+									>
+										Add the usual four
+									</Button>
+								</form>
+							{/if}
 							<Button
 								type="button"
 								variant="secondary"
@@ -195,7 +201,12 @@
 												<span class="meta">
 													{n.from ? `From ${n.from}` : 'From anyone'}{n.service
 														? `, ${n.service}`
-														: ''}, due {dueWords(n.dueAt)}{#if soon}, due within a day{/if}
+														: ''}, due {dueWords(n.dueAt)}
+													{#if soon}<StatusChip
+															label="Within a day"
+															tone="neutral"
+															icon="clock"
+														/>{/if}
 												</span>
 											</div>
 											<span class="cell">{n.from || 'Anyone'}</span>
@@ -248,10 +259,12 @@
 								</ul>
 							{/if}
 							<div class="wacts phone">
-								<form method="POST" action="?/usual" use:enhance>
-									<input type="hidden" name="sunday" value={s.date} />
-									<Button type="submit" variant="secondary" size="sm">Add the usual four</Button>
-								</form>
+								{#if s.needs.length < USUAL}
+									<form method="POST" action="?/usual" use:enhance>
+										<input type="hidden" name="sunday" value={s.date} />
+										<Button type="submit" variant="secondary" size="sm">Add the usual four</Button>
+									</form>
+								{/if}
 								<Button type="button" size="sm" icon="plus" onclick={() => openNew(s.date)}>
 									Add one
 								</Button>
@@ -323,17 +336,26 @@
 		{:else}
 			<input type="hidden" name="service" value={service} />
 		{/if}
-		<div class="form-row">
-			<Field
-				label="Due day"
-				id="need-due-date"
-				type="date"
-				bind:value={dueDate}
-				hint="Thursday by default"
-			/>
+		<div class="pair">
+			<Field label="Due day" id="need-due-date" type="date" bind:value={dueDate} />
 			<Field label="Due time" id="need-due-time" type="time" bind:value={dueTime} />
 		</div>
+		<p class="adm-meta under">The Thursday before at 5:00 PM, unless you change it.</p>
 	</form>
+	{#if id}
+		<form
+			method="POST"
+			action="?/archive&id={id}"
+			class="put-away"
+			use:enhance={() =>
+				async ({ update }) => {
+					open = false;
+					await update({ reset: false });
+				}}
+		>
+			<Button type="submit" variant="quiet">Remove this from the list</Button>
+		</form>
+	{/if}
 	{#snippet footer()}
 		<Button type="submit" form="need-form" disabled={busy}>{busy ? 'Saving...' : 'Save'}</Button>
 		<Button type="button" variant="secondary" onclick={() => (open = false)}>Cancel</Button>
@@ -487,6 +509,14 @@
 	.phone {
 		display: none;
 	}
+	.under {
+		margin: calc(var(--s-2) * -1) 0 0;
+	}
+	.put-away {
+		margin-top: var(--s-4);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--ln);
+	}
 
 	/* True columns once there is room for them: the facts leave the line under the thing. */
 	@media (min-width: 1280px) {
@@ -593,14 +623,22 @@
 			visibility: hidden;
 			transition: visibility 0s var(--dur-2);
 		}
+		/* A thing over one line: its status, then its two buttons at the end. */
 		.need {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
 			gap: var(--s-2);
 		}
-		.seg {
-			justify-self: start;
+		.what {
+			flex: 1 1 100%;
 		}
 		.acts {
-			justify-content: flex-start;
+			margin-inline-start: auto;
+		}
+		/* Remove waits in the sheet on a phone, so the status and Edit fit one line. */
+		.acts form {
+			display: none;
 		}
 		.wacts.phone {
 			grid-column: 1;
@@ -615,5 +653,12 @@
 		.week.closed .winner {
 			transition: none;
 		}
+	}
+	/* Two short fields side by side, their boxes on one line (neither carries a hint). */
+	.pair {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--s-3);
+		align-items: start;
 	}
 </style>

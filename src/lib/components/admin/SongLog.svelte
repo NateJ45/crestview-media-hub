@@ -2,7 +2,8 @@
 	// The song use log and its report (docs/REFERENCE.md "Licensing"): a range, the counts per song, a CSV
 	// for the CCLI reporting site, songs the orders of worship name that are not logged yet, and
 	// the uses themselves. A streamed song whose streaming cover is "not checked" gets a calm
-	// note, never a warning colour. Nothing here holds lyrics.
+	// note, never a warning colour, with a button per song that opens it. A use can be removed
+	// on a phone too. Nothing here holds lyrics.
 	import { fade } from 'svelte/transition';
 	import { enhance } from '$app/forms';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
@@ -70,9 +71,9 @@
 	} = $props();
 
 	const day = (iso: string) =>
-		new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
-			day: 'numeric',
+		new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
 			month: 'short',
+			day: 'numeric',
 			year: 'numeric',
 			timeZone: 'UTC'
 		});
@@ -195,7 +196,7 @@
 			value: (u) => sourceWords(u.source),
 			role: 'hide'
 		},
-		{ key: 'act', label: 'Remove', type: 'actions', role: 'hide' }
+		{ key: 'act', label: 'Remove', type: 'actions' }
 	];
 
 	const status = $derived(
@@ -234,11 +235,16 @@
 {#if report.unchecked.length}
 	<p class="flag" in:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
 		<StatusChip label="Not checked" />
-		<span>
+		<span class="words">
 			{report.unchecked.length === 1 ? 'One song was' : `${report.unchecked.length} songs were`}
-			streamed or recorded without its streaming cover being checked: {report.unchecked
-				.map((s) => s.title)
-				.join(', ')}. Open each song and say yes or no.
+			streamed or recorded without its streaming cover being checked. Open each and say yes or no.
+		</span>
+		<span class="todo">
+			{#each report.unchecked as u (u.id)}
+				<Button type="button" size="sm" variant="secondary" icon="edit" onclick={() => edit(u)}>
+					{u.title}
+				</Button>
+			{/each}
 		</span>
 	</p>
 {/if}
@@ -362,7 +368,14 @@
 			{#snippet actions(u)}
 				<form method="post" action="?/removeUse" use:enhance>
 					<input type="hidden" name="id" value={u.id} />
-					<Button type="submit" size="sm" variant="quiet">Remove</Button>
+					<Button
+						type="submit"
+						size="sm"
+						variant="quiet"
+						aria-label="Remove {u.title} on {day(u.date)}"
+					>
+						Remove
+					</Button>
 				</form>
 			{/snippet}
 		</DataTable>
@@ -594,9 +607,14 @@
 		font-size: var(--t-base);
 		overflow-wrap: anywhere;
 	}
-	.flag span:last-child {
+	.flag .words {
 		flex: 1 1 18rem;
 		min-width: 0;
+	}
+	.todo {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 	}
 	.sugg {
 		display: flex;
