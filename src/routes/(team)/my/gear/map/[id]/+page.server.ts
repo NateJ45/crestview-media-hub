@@ -1,13 +1,18 @@
 // One booth map: the picture and its text version (docs/BOOTH-MAP-PLAN.md). Read-only here;
-// leaders edit in `/admin/gear/map/<id>`. `?pick=<box id>` opens with that box picked (a panic
-// card's linked gear and the gear item page link to it).
+// leaders edit in `/admin/gear/map/<id>`. `?pick=<box id>` opens with that box picked and
+// `?trace=<box id>` opens with the path through it lit (a panic card's linked gear, the gear item
+// page and guides link to them). "Suggest a change" is a Feedback item that names the map and the
+// box or line: it never changes the map, and nothing is emailed or pushed.
 import { env } from 'cloudflare:workers';
-import { error } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
+import { isMapPartId } from '#lib/gear-map.js';
 import { requireCan } from '#lib/server/guards.js';
+import { sendFeedback } from '#lib/server/feedback.js';
 import { gearPhotos } from '#lib/server/gear.js';
-import { getViewMap } from '#lib/server/gear-maps.js';
-import type { PageServerLoad } from './$types';
+import { personKey } from '#lib/server/person-key.js';
+import { getMap, getViewMap } from '#lib/server/gear-maps.js';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
 	requireCan(locals, 'gear.read', url);
@@ -20,6 +25,38 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			map.boxes.map((b) => ({ photo: b.gear?.photo ?? '' }))
 		),
 		pick: url.searchParams.get('pick') ?? '',
-		canEdit: can(locals.roles, 'gear.manage')
+		trace: url.searchParams.get('trace') ?? '',
+		canEdit: can(locals.roles, 'gear.manage'),
+		canSuggest: can(locals.roles, 'feedback.send')
 	};
+};
+
+export const actions: Actions = {
+	suggest: async ({ request, locals, url, params }) => {
+		const { rota } = requireCan(locals, 'feedback.send', url);
+		requireCan(locals, 'gear.read', url);
+		const f = await request.formData();
+		const part = String(f.get('part') ?? '');
+		const map = await getMap(env.DB, params.id);
+		if (!map) return fail(404, { suggest: 'That map is not here any more.' });
+		// The part is a box or line of this map, or empty for the map as a whole.
+		if (
+			part &&
+			(!isMapPartId(part) ||
+				![...map.boxes.map((b) => b.id), ...map.lines.map((l) => l.id)].includes(part))
+		)
+			return fail(400, { suggest: 'Pick a box or line from the list.' });
+		const r = await sendFeedback(
+			env.DB,
+			{ person: personKey(locals), name: rota },
+			{
+				kind: 'idea',
+				doing: 'Booth map suggestion',
+				message: f.get('message'),
+				path: `/my/gear/map/${map.id}`,
+				map: { id: map.id, part }
+			}
+		);
+		return r.ok ? { suggested: true } : fail(r.status, { suggest: r.message });
+	}
 };

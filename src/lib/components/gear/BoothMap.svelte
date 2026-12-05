@@ -2,224 +2,142 @@
 	// The booth map viewer (docs/BOOTH-MAP-PLAN.md): the picture, a zoom bar, the line key and the
 	// text version below it. The picture is plain SVG; a box is a button (tap or Enter opens its
 	// sheet). The text version lists every box and what it connects to, so a phone never needs the
-	// picture: tap a row, then follow "Gets signal from" and "Sends signal to".
+	// picture: tap a row, then follow "Gets signal from" and "Sends signal to". "Show the path"
+	// lights everything upstream and downstream of the picked box. "Today / With plans" shows what is
+	// installed, or also what is planned and retiring.
 	import { untrack } from 'svelte';
 	import { Button, Card, ListRow, Sheet } from '#lib/components/ui/index.js';
 	import {
 		boxName,
-		LINE_KIND_INFO,
-		LINE_KINDS,
+		cableWords,
 		lineWords,
-		linePath,
+		STATUS_WORD,
 		textVersion,
+		traceOf,
+		viewAs,
+		type Neighbour,
 		type ViewBox,
 		type ViewMap
 	} from '#lib/gear-map.js';
-	import { GEAR_ICON_PATHS } from '#lib/gear-icons.js';
 	import { GEAR_KIND_WORDS, gearHref, jobWords } from '#lib/gear.js';
 	import type { GearPhoto } from '#lib/server/gear.js';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
+	import MapCanvas from './MapCanvas.svelte';
+	import SuggestChange from './SuggestChange.svelte';
 
 	let {
 		map,
 		photos = {},
-		pick = ''
+		pick = '',
+		trace = '',
+		canSuggest = false,
+		suggestProblem = null
 	}: {
 		map: ViewMap;
 		/** Library photos by the `media:<id>` a gear item holds. */
 		photos?: Record<string, GearPhoto>;
 		/** A box to open when the page loads (`?pick=`). */
 		pick?: string;
+		/** A box to trace when the page loads (`?trace=`). */
+		trace?: string;
+		canSuggest?: boolean;
+		suggestProblem?: string | null;
 	} = $props();
 
-	let picked = $state<string | null>(
-		untrack(() => (map.boxes.some((b) => b.id === pick) ? pick : null))
+	const hasPlans = $derived(
+		map.boxes.some((b) => b.status !== 'installed') ||
+			map.lines.some((l) => l.status !== 'installed')
 	);
-	let sheetOpen = $state(untrack(() => !!picked));
-	let viewport = $state(0);
-	let zoom = $state(1);
+	let mode = $state<'today' | 'plans'>('today');
+	const shown = $derived(viewAs(map, mode));
 
-	// The picture starts fitted to the width of its box (a phone sees the whole thing at once).
-	const fit = $derived(viewport ? Math.min(1, viewport / map.width) : 1);
-	const scale = $derived(fit * zoom);
+	const first = untrack(() => (trace && map.boxes.some((b) => b.id === trace) ? trace : ''));
+	let picked = $state<string | null>(
+		untrack(() => first || (map.boxes.some((b) => b.id === pick) ? pick : null) || null)
+	);
+	let tracing = $state<string | null>(first || null);
+	let sheetOpen = $state(untrack(() => !!picked && !first));
+	let suggestOpen = $state(false);
+	let suggestPart = $state('');
 
-	const byId = $derived(new Map(map.boxes.map((b) => [b.id, b])));
-	const rows = $derived(textVersion(map));
+	const byId = $derived(new Map(shown.boxes.map((b) => [b.id, b])));
+	const rows = $derived(textVersion(shown));
 	const current = $derived(picked ? (byId.get(picked) ?? null) : null);
 	const currentRow = $derived(rows.find((r) => r.box.id === picked) ?? null);
-	const used = $derived(LINE_KINDS.filter((k) => map.lines.some((l) => l.kind === k)));
+	const lit = $derived(tracing && byId.has(tracing) ? traceOf(shown, tracing) : null);
+	const tracedBox = $derived(tracing ? (byId.get(tracing) ?? null) : null);
 
 	function choose(id: string) {
 		picked = id;
 		sheetOpen = true;
 	}
-	const step = (f: number) => (zoom = Math.min(4, Math.max(0.5, Math.round(zoom * f * 100) / 100)));
+	function showPath(id: string) {
+		tracing = id;
+		sheetOpen = false;
+	}
+	function suggestAbout(part: string) {
+		suggestPart = part;
+		sheetOpen = false;
+		suggestOpen = true;
+	}
 
-	const ellipsis = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 	const kindWords = (b: ViewBox) => (b.gear ? GEAR_KIND_WORDS[b.gear.kind] : 'Label');
-	const summary = (b: ViewBox) =>
+	const lampWords = (b: ViewBox) =>
+		b.gear && b.gear.state !== 'working'
+			? b.gear.state === 'out'
+				? 'Out of action'
+				: 'Watch it'
+			: null;
+	const faultWords = (b: ViewBox) =>
+		b.faults ? `${b.faults} open ${b.faults === 1 ? 'fault' : 'faults'}` : null;
+	/** "Audio, Ch 1-16 · Out 2 to In 3 · white tag" */
+	const cable = (n: Neighbour) =>
 		[
-			b.gone ? 'Retired item' : kindWords(b),
-			b.gear && b.gear.state !== 'working'
-				? b.gear.state === 'out'
-					? 'Out of action'
-					: 'Watch it'
-				: null
+			STATUS_WORD[n.status] || null,
+			lineWords(n.kind, n.label),
+			n.port || n.otherPort ? [n.port, n.otherPort].filter(Boolean).join(' to ') : null,
+			n.tag || null
 		]
 			.filter(Boolean)
-			.join(', ');
-	const tint = (b: ViewBox) => (b.gear?.job ? `var(--${b.gear.job})` : 'var(--ink2)');
-	const maxChars = (b: ViewBox) => Math.max(6, Math.floor((b.w - 62) / 9));
-	const uid = $props.id();
+			.join(' · ');
+	void cableWords;
 </script>
 
 <div class="viewer">
-	<div class="bar">
-		<div class="zoom" role="group" aria-label="Zoom">
-			<Button variant="secondary" size="sm" onclick={() => step(1 / 1.25)} disabled={zoom <= 0.5}>
-				Zoom out
-			</Button>
-			<Button variant="secondary" size="sm" onclick={() => step(1.25)} disabled={zoom >= 4}>
-				Zoom in
-			</Button>
-			<Button variant="quiet" size="sm" onclick={() => (zoom = 1)} disabled={zoom === 1}>
-				Fit
-			</Button>
-		</div>
-		{#if used.length}
-			<ul class="key" aria-label="Line key">
-				{#each used as k (k)}
-					<li>
-						<svg width="36" height="10" viewBox="0 0 36 10" aria-hidden="true">
-							<line
-								x1="1"
-								y1="5"
-								x2="35"
-								y2="5"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-dasharray={LINE_KIND_INFO[k].dash}
-							/>
-						</svg>
-						{LINE_KIND_INFO[k].word}
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</div>
-
-	<!-- A scrollable region is keyboard reachable (arrow keys pan it). -->
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div
-		class="frame"
-		bind:clientWidth={viewport}
-		tabindex="0"
-		role="region"
-		aria-label="Map of {map.room}"
-	>
-		<svg
-			width={map.width * scale}
-			height={map.height * scale}
-			viewBox="0 0 {map.width} {map.height}"
-			role="group"
-			aria-label="{map.name}. The text version below lists every box and what it connects to."
-		>
-			<defs>
-				<marker
-					id="arrow-{uid}"
-					viewBox="0 0 10 10"
-					refX="9"
-					refY="5"
-					markerWidth="9"
-					markerHeight="9"
-					orient="auto-start-reverse"
-				>
-					<path d="M0 0L10 5L0 10z" class="arrow" />
-				</marker>
-			</defs>
-
-			{#each map.lines as l (l.id)}
-				{@const a = byId.get(l.from)}
-				{@const b = byId.get(l.to)}
-				{#if a && b}
-					{@const p = linePath(a, b)}
-					<g class="line">
-						<title>{boxName(a)} to {boxName(b)}: {lineWords(l.kind, l.label)}</title>
-						<path
-							d={p.d}
-							fill="none"
-							stroke-width="2.5"
-							stroke-dasharray={LINE_KIND_INFO[l.kind].dash}
-							marker-end="url(#arrow-{uid})"
-						/>
-						{#if l.label}
-							<text x={p.mid.x} y={p.mid.y - 6} text-anchor="middle" class="line-label">
-								{l.label}
-							</text>
-						{/if}
-					</g>
-				{/if}
-			{/each}
-
-			{#each map.boxes as b (b.id)}
-				<g
-					class="box"
-					class:picked={picked === b.id}
-					class:plain={!b.gear}
-					transform="translate({b.x} {b.y})"
-					role="button"
-					tabindex="0"
-					aria-label="{boxName(b)}. {summary(b)}. Open details."
-					aria-pressed={picked === b.id}
-					onclick={() => choose(b.id)}
-					onkeydown={(e) => {
-						if (e.key === 'Enter' || e.key === ' ') {
-							e.preventDefault();
-							choose(b.id);
-						}
-					}}
-				>
-					<rect
-						class="face"
-						width={b.w}
-						height={b.h}
-						rx="8"
-						stroke-dasharray={b.gone ? '5 4' : ''}
-					/>
-					{#if b.gear}
-						<rect class="tint" width="6" height={b.h} rx="3" style:fill={tint(b)} />
-						<g class="icon" transform="translate(16 {(b.h - 24) / 2})" style:color={tint(b)}>
-							<path d={GEAR_ICON_PATHS[b.gear.kind]} />
-						</g>
-					{/if}
-					<text
-						class="name"
-						x={b.gear ? 50 : b.w / 2}
-						y={b.gear && b.gear.state !== 'working' ? b.h / 2 - 4 : b.h / 2}
-						text-anchor={b.gear ? 'start' : 'middle'}
-						dominant-baseline="central"
+	{#if hasPlans || tracedBox}
+		<div class="tools">
+			{#if hasPlans}
+				<div class="seg" role="group" aria-label="Which map to show">
+					<Button
+						variant={mode === 'today' ? 'primary' : 'secondary'}
+						size="sm"
+						aria-pressed={mode === 'today'}
+						onclick={() => (mode = 'today')}
 					>
-						{ellipsis(boxName(b), maxChars(b))}
-					</text>
-					{#if b.gear && b.gear.state !== 'working'}
-						<g class="lamp {b.gear.state}" transform="translate(50 {b.h / 2 + 8})">
-							{#if b.gear.state === 'watch'}
-								<path d="M7 1L13 12H1zM7 5.200v3M7 10v.1" />
-							{:else}
-								<path d="M2 2l10 10M12 2L2 12" />
-							{/if}
-							<text x="20" y="7" dominant-baseline="central">
-								{b.gear.state === 'out' ? 'Out of action' : 'Watch it'}
-							</text>
-						</g>
-					{/if}
-				</g>
-			{/each}
-		</svg>
-	</div>
+						Today
+					</Button>
+					<Button
+						variant={mode === 'plans' ? 'primary' : 'secondary'}
+						size="sm"
+						aria-pressed={mode === 'plans'}
+						onclick={() => (mode = 'plans')}
+					>
+						With plans
+					</Button>
+				</div>
+			{/if}
+			{#if tracedBox}
+				<p class="tracing" role="status">
+					Path through <strong>{boxName(tracedBox)}</strong>
+					<Button variant="quiet" size="sm" onclick={() => (tracing = null)}>Clear the path</Button>
+				</p>
+			{/if}
+		</div>
+	{/if}
+	<MapCanvas map={shown} {picked} {lit} {photos} onpick={choose} />
 
-	<Card title="Text version" figure={map.boxes.length} pad="flush">
+	<Card title="Text version" tour="map-text" figure={shown.boxes.length} pad="flush">
 		{#if rows.length}
 			<ul class="ui-list">
 				{#each rows as r (r.box.id)}
@@ -227,11 +145,9 @@
 						title={boxName(r.box)}
 						facts={[
 							r.box.gone ? 'Retired item' : kindWords(r.box),
-							r.box.gear && r.box.gear.state !== 'working'
-								? r.box.gear.state === 'out'
-									? 'Out of action'
-									: 'Watch it'
-								: null,
+							STATUS_WORD[r.box.status] || null,
+							lampWords(r.box),
+							faultWords(r.box),
 							`${r.from.length} in, ${r.to.length} out`
 						]}
 						selected={picked === r.box.id}
@@ -254,6 +170,12 @@
 			<p class="none">Nothing is on this map yet.</p>
 		{/if}
 	</Card>
+
+	{#if canSuggest}
+		<p class="suggest">
+			<Button variant="quiet" onclick={() => suggestAbout('')}>Suggest a change</Button>
+		</p>
+	{/if}
 </div>
 
 <Sheet
@@ -262,7 +184,8 @@
 	subtitle={current
 		? [
 				current.gone ? 'Retired item' : kindWords(current),
-				current.gear ? jobWords(current.gear.job) : null
+				current.gear ? jobWords(current.gear.job) : null,
+				STATUS_WORD[current.status] || null
 			]
 				.filter(Boolean)
 				.join(' · ')
@@ -279,16 +202,24 @@
 					size={72}
 					photo={photos[current.gear.photo] ?? null}
 				/>
-				<GearState state={current.gear.state} />
+				<div class="states">
+					<GearState state={current.gear.state} />
+					{#if faultWords(current)}<span class="fault">{faultWords(current)}</span>{/if}
+				</div>
 			{/if}
 		</div>
-		{#if current.gearId && !current.gone}
-			<p class="actions">
+		<p class="actions">
+			<Button onclick={() => showPath(current.id)} icon="route">Show the path</Button>
+			{#if current.gearId && !current.gone}
 				<Button href={gearHref(current.gearId)} variant="secondary" icon="arrow-right">
 					Open gear card
 				</Button>
-			</p>
-		{:else if current.gone}
+			{/if}
+			{#if canSuggest}
+				<Button variant="quiet" onclick={() => suggestAbout(current.id)}>Suggest a change</Button>
+			{/if}
+		</p>
+		{#if current.gone}
 			<p class="note">This item has been retired from the gear list. Ask a leader.</p>
 		{/if}
 
@@ -296,12 +227,7 @@
 		{#if currentRow.from.length}
 			<ul class="ui-list">
 				{#each currentRow.from as n (n.lineId)}
-					<ListRow
-						title={n.name}
-						meta={lineWords(n.kind, n.label)}
-						size="dense"
-						onclick={() => choose(n.boxId)}
-					/>
+					<ListRow title={n.name} meta={cable(n)} size="dense" onclick={() => choose(n.boxId)} />
 				{/each}
 			</ul>
 		{:else}
@@ -312,12 +238,7 @@
 		{#if currentRow.to.length}
 			<ul class="ui-list">
 				{#each currentRow.to as n (n.lineId)}
-					<ListRow
-						title={n.name}
-						meta={lineWords(n.kind, n.label)}
-						size="dense"
-						onclick={() => choose(n.boxId)}
-					/>
+					<ListRow title={n.name} meta={cable(n)} size="dense" onclick={() => choose(n.boxId)} />
 				{/each}
 			</ul>
 		{:else}
@@ -326,6 +247,14 @@
 	{/if}
 </Sheet>
 
+<SuggestChange
+	bind:open={suggestOpen}
+	bind:part={suggestPart}
+	boxes={map.boxes}
+	lines={map.lines}
+	problem={suggestProblem}
+/>
+
 <style>
 	.viewer {
 		display: flex;
@@ -333,115 +262,50 @@
 		gap: var(--s-4);
 		min-width: 0;
 	}
-	.bar {
+	.tools {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--s-3) var(--s-5);
 	}
-	.zoom {
+	.seg {
 		display: flex;
 		gap: var(--s-2);
 	}
-	.key {
+	.tracing {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2) var(--s-4);
+		align-items: center;
+		gap: var(--s-3);
 		margin: 0;
-		padding: 0;
-		list-style: none;
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	.key li {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-	}
-	.frame {
-		overflow: auto;
-		max-height: min(70dvh, 46rem);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
-		background: var(--sf2);
-	}
-	svg {
-		display: block;
-	}
-	.line path {
-		stroke: var(--ink2);
-	}
-	.arrow {
-		fill: var(--ink2);
-	}
-	.line-label {
-		fill: var(--ink2);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		paint-order: stroke;
-		stroke: var(--sf2);
-		stroke-width: 5;
-		stroke-linejoin: round;
-	}
-	.box {
-		cursor: pointer;
-		outline: none;
-		transition:
-			transform var(--dur-2) var(--ease-out),
-			opacity var(--dur-2) var(--ease-out);
-	}
-	.face {
-		fill: var(--sf);
-		stroke: var(--ln);
-		stroke-width: 2;
-		transition: stroke var(--dur-2) var(--ease-out);
-	}
-	.plain .face {
-		fill: var(--sf2);
-	}
-	.box:hover .face {
-		stroke: var(--ink2);
-	}
-	.box:focus-visible .face {
-		stroke: var(--acc);
-		stroke-width: 4;
-	}
-	.box.picked .face {
-		stroke: var(--ink);
-		stroke-width: 3;
-	}
-	.icon path,
-	.lamp path {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-	.name {
-		fill: var(--ink);
-		font-size: var(--t-md);
-		font-weight: var(--w-semi);
-	}
-	.lamp {
-		color: var(--warn);
-	}
-	.lamp.out {
+	.tracing strong {
 		color: var(--ink);
-	}
-	.lamp text {
-		fill: currentColor;
-		font-size: var(--t-sm);
-		font-weight: var(--w-bold);
 	}
 	.head {
 		display: flex;
 		align-items: center;
 		gap: var(--s-4);
 	}
+	.states {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
+	.fault {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
 	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 		margin: var(--s-4) 0;
+	}
+	.suggest {
+		margin: 0;
 	}
 	h3 {
 		margin: var(--s-5) 0 var(--s-2);
@@ -457,11 +321,5 @@
 	}
 	.none {
 		padding: var(--s-4) var(--card-pad);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.box,
-		.face {
-			transition: none;
-		}
 	}
 </style>

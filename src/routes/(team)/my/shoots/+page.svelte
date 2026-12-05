@@ -35,10 +35,15 @@
 		type ShootKind
 	} from '#lib/shoots.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import FieldCardLink from '#lib/components/creative/FieldCardLink.svelte';
+	import ChatThread from '#lib/components/chat/ChatThread.svelte';
+	import TalkButton from '#lib/components/chat/TalkButton.svelte';
+	import WhatIHave from '#lib/components/gear/WhatIHave.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import DateTile from '#lib/components/team/DateTile.svelte';
 	import DayGroups from '#lib/components/team/DayGroups.svelte';
 	import Facts from '#lib/components/events/Facts.svelte';
+	import ShootPipeline from '#lib/components/team/ShootPipeline.svelte';
 	import { toast } from '#lib/toast.svelte.js';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
 	import { afterNavigate } from '$app/navigation';
@@ -48,7 +53,7 @@
 	let { data, form }: PageProps = $props();
 
 	type Row = (typeof data.upcoming)[number];
-	const shown = $derived(data[data.tab] as Row[]);
+	const shown = $derived(data.tab === 'pipeline' ? [] : (data[data.tab] as Row[]));
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
 		{
@@ -57,7 +62,9 @@
 			sem: 'next-sundays'
 		},
 		{ href: '/my/shoots?tab=mine', label: countLabel('Mine', data.mine.length), sem: 'details' },
-		{ href: '/my/shoots?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' }
+		{ href: '/my/shoots?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' },
+		// Where each recent shoot's pictures have got to (read only, counts only).
+		{ href: '/my/shoots?tab=pipeline', label: 'Pipeline', sem: 'social-ready' }
 	]);
 	const currentHref = $derived(
 		data.tab === 'upcoming' ? '/my/shoots' : `/my/shoots?tab=${data.tab}`
@@ -85,6 +92,8 @@
 		albumUrl = '';
 		open = true;
 	}
+
+	let chatOpen = $state(false);
 
 	const tone = (k: ShootKind) => (k === 'video' ? 'video' : 'photo');
 	const mine = (s: Row) => s.claims.find((c) => c.mine);
@@ -138,14 +147,35 @@
 	<PageHeader
 		title="Shoots"
 		lede="Photo and video shoots for the Creative team. Take a spot, and say when your pictures are up."
-		menu={data.canManage
-			? [{ label: 'Post a shoot', href: '/admin/shoots', icon: 'edit' }]
-			: undefined}
+		menu={[
+			{ label: 'Photo field card', href: '/my/shoots/card/photo', icon: 'camera' },
+			{ label: 'Video field card', href: '/my/shoots/card/video', icon: 'video' },
+			...(data.canManage
+				? [{ label: 'Post a shoot', href: '/admin/shoots', icon: 'edit' as const }]
+				: [])
+		]}
+	/>
+
+	<WhatIHave
+		kit={data.kit}
+		shoots={data.mine.filter((s) => s.date >= data.today)}
+		today={data.today}
+		canTake={data.canClaim}
+		leader={data.kitLeader}
 	/>
 
 	<Tabs items={tabs} current={currentHref} label="Shoot views" phone="chips" />
 
-	{#if shown.length}
+	{#if data.tab === 'pipeline'}
+		{#if data.pipelines.length}
+			<ShootPipeline rows={data.pipelines} />
+		{:else}
+			<EmptyState title="No recent shoots yet" icon="camera">
+				When a shoot has happened, this shows how far its pictures have got: uploaded, details,
+				released, on the social desk and posted.
+			</EmptyState>
+		{/if}
+	{:else if shown.length}
 		<DayGroups items={shown} today={data.today} label="Shoots, by day">
 			{#snippet row(s)}
 				{@const m = mine(s)}
@@ -253,6 +283,8 @@
 				</ul>
 			{/if}
 
+			{#if m}<FieldCardLink job={m.job} shoot={selected.id} />{/if}
+
 			<h3 class="cluster">
 				Who has a spot
 				<StatusChip label={closed ? 'Closed' : spotsWords(selected)} />
@@ -356,9 +388,21 @@
 					Thank you. You said your pictures are up{m.uploadNote ? `: ${m.uploadNote}` : '.'}
 				</p>
 			{/if}
+
+			{#if data.chat}
+				<div class="talk">
+					<Button variant="secondary" icon="chat" onclick={() => (chatOpen = true)}>
+						Talk about this
+					</Button>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </Sheet>
+
+{#if selected && data.chat}
+	<ChatThread kind="shoot" id={selected.id} bind:open={chatOpen} subtitle={selected.title} />
+{/if}
 
 <style>
 	.detail h3 {

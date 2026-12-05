@@ -167,6 +167,11 @@ export const CAPABILITIES = {
 	 */
 	'worship.ai': ['admin'],
 	/**
+	 * Switch reading Planning Center Services plans on or off and pick which service type is
+	 * which service (/admin/worship; server/planning-center.ts). The token itself is a Worker secret.
+	 */
+	'worship.planning': ['admin'],
+	/**
 	 * Post, edit and archive news for the worship audience only. The wider news.edit holders
 	 * (editors too) pass the route check as well. Every action also checks the item itself.
 	 */
@@ -196,6 +201,23 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Edit the Photo and Video field cards (/admin/content/field-cards; read with shoots.read). */
+	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
+	// Team chat (README "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
+	// person may be in. Which room is the room's own check (the thing a thread is about); these only
+	// say who may use chat at all. Behind the hub setting teamChat (off: 404). Never the guest roles.
+	/** Chat: read. */
+	'chat.read': ['volunteer', 'coordinator', 'admin'],
+	/** Chat: post. */
+	'chat.post': ['volunteer', 'coordinator', 'admin'],
+	/** Chat: react. */
+	'chat.react': ['volunteer', 'coordinator', 'admin'],
+	/** Chat: rooms.manage. */
+	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
+	/** Chat: moderate. */
+	'chat.moderate': ['coordinator', 'admin'],
+	/** Chat: oversee. */
+	'chat.oversee': ['coordinator', 'admin'],
 	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).
@@ -284,6 +306,11 @@ export const CAPABILITIES = {
 	// back, jump, take over, end, and the show report.
 	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
+	// Booth links (README "Booth bridge"): read-only lamps from OBS, ProPresenter and the desk.
+	/** See "Is the booth ready?" lamps on This Sunday and the order page. */
+	'booth.status': ['av:member', 'coordinator', 'admin'],
+	/** Switch each booth link on or off and see when the bridge was last heard from. */
+	'integrations.manage': ['admin'],
 	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */

@@ -10,7 +10,7 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'gear.read', url);
-	const maps = await listMaps(env.DB);
+	const maps = await listMaps(env.DB, { kind: 'signal' });
 	if (maps.length === 1) redirect(303, mapHref(maps[0].id));
 	return { maps, canEdit: can(locals.roles, 'gear.manage') };
 };

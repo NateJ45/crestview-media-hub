@@ -5,7 +5,8 @@
 // public page whose planned time has come (page-schedule.ts), makes the Sunday recap on Monday
 // morning (recap.ts), and takes the day's backup once
 // after 03:00 (backup.ts).
-import { env, waitUntil } from 'cloudflare:workers';
+import { cache, env, waitUntil } from 'cloudflare:workers';
+import { purgePublic } from '#lib/server/edge-cache.js';
 import { json } from '@sveltejs/kit';
 import { maybeBackup } from '#lib/server/backup.js';
 import { maybeSweepAdults } from '#lib/server/minors.js';
@@ -18,12 +19,14 @@ import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
 import { refreshVerseCache } from '#lib/server/bible-api.js';
+import { refreshPlanningCenter } from '#lib/server/planning-center.js';
 import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
 import { todayIso } from '#lib/server/db.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybePullStream } from '#lib/server/stream-report.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
+import { refreshSubsplash } from '#lib/server/subsplash.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
 
@@ -53,7 +56,12 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(maybeGenerateRecap(env.DB));
 		// Stream numbers from any source whose secrets are set; off otherwise (never throws).
 		waitUntil(maybePullStream(env.DB, env));
-		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
+		// A planned publish clears the edge copy of the public pages (edge-cache.ts).
+		waitUntil(
+			runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS).then((r) =>
+				r.published > 0 ? purgePublic(cache) : false
+			)
+		);
 		// A failed enquiry email to the coordinators, tried again a few times (never throws).
 		waitUntil(retryEnquiryEmails(env.DB, env));
 		// Away dates, hub first (AWAY_HUB on): once a day, count where the hub and the Sheet
@@ -62,14 +70,22 @@ export const POST: RequestHandler = async ({ request }) => {
 		// The daily verse in the NIV (BIBLE_API_KEY set only): today's and tomorrow's, at most
 		// once an hour. Never throws; unset key = no request.
 		if (env.BIBLE_API_KEY) waitUntil(refreshTodaysVerses());
+		// Planning Center plans into the worship order (off unless switched on and both PCO_*
+		// secrets are set): at most every 10 minutes. Never throws; unset token = no request.
+		if (env.PCO_APP_ID && env.PCO_SECRET) waitUntil(refreshPlanningCenter(env.DB, env));
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();
+		// Subsplash sermons and live times for /watch (keys and Hub setting both on): at most
+		// every 15 minutes. Never throws; off makes no request.
+		waitUntil(refreshSubsplash(env.DB, env));
 	};
 	try {
 		const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };
 		const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'cron';
 		const result = await syncFromSheet(env, { force: body.force === true, who });
+		// A new rota copy may move the public "This Sunday" card: clear the edge copy.
+		if (result.changed) waitUntil(purgePublic(cache));
 		// "Ask in turn" moves on after the fresh copy, so a job just filled in the Sheet ends its
 		// cascade instead of asking someone else. Never throws; off unless the hub setting is on.
 		// The new asks reach phones through record()'s queuePush below.

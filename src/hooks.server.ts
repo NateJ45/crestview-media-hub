@@ -2,7 +2,7 @@
 // browser security headers (src/lib/security-headers.ts). Only files served by Workers assets
 // (static/ and the build's /_app files) never reach this.
 import { building } from '$app/env';
-import { env } from 'cloudflare:workers';
+import { cache, env, waitUntil } from 'cloudflare:workers';
 import { awayHubOn } from '#lib/away-dates.js';
 import { hubAway } from '#lib/server/away-store.js';
 import { isAuthPath } from 'better-auth/svelte-kit';
@@ -23,7 +23,11 @@ import { ownerMark } from '#lib/server/owner-mark.js';
 import { viewerHeaders } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
 import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
-import { clearShortCache } from '#lib/server/short-cache.js';
+import { edgeCacheHeaders, purgePublic, purgesEdge } from '#lib/server/edge-cache.js';
+import { clearShortCache, deferAfter, setBackground } from '#lib/server/short-cache.js';
+
+// The rail's short cache answers a just-expired entry at once and rebuilds it after the response.
+setBackground((p) => waitUntil(p));
 
 import { HINT_COOKIE } from '#lib/team-hint.js';
 import { TEXT_COOKIE, applyTextSizeToHtml, parseTextSize } from '#lib/text-size.js';
@@ -39,7 +43,10 @@ type Resolve = Parameters<Handle>[0]['resolve'];
 // with counts only.
 export const handle: Handle = ({ event, resolve }) =>
 	withTiming(async (timing) => {
-		let res = await handleRequest(event, resolve);
+		const done = await deferAfter(() => handleRequest(event, resolve));
+		let res = done.value;
+		// Rebuilds of the rail's short cache start now, after the response is built (short-cache.ts).
+		if (done.jobs.length) waitUntil(Promise.allSettled(done.jobs.map((job) => job())));
 		if (building) return res;
 		try {
 			const value = timingFor(timing, !!event.locals.user);
@@ -51,6 +58,20 @@ export const handle: Handle = ({ event, resolve }) =>
 		}
 		// Only where a route has not set its own (file routes, the guide SVG sandbox, /go, /cal).
 		securityHeaders(res.headers, event.url);
+		// The edge cache (src/lib/server/edge-cache.ts): kept only for signed-out public pages and
+		// public files, everything else private; a leaders' write clears what the edge keeps.
+		const edge = {
+			method: event.request.method,
+			routeId: event.route.id,
+			signedIn: !!event.locals.user
+		};
+		edgeCacheHeaders(res.headers, res.status, {
+			...edge,
+			cookie: event.request.headers.get('cookie'),
+			authorization: event.request.headers.get('authorization'),
+			isData: event.isDataRequest
+		});
+		if (purgesEdge(edge, res.status)) waitUntil(purgePublic(cache));
 		const ms = Date.now() - timing.start;
 		if (ms > SLOW_MS)
 			console.log(

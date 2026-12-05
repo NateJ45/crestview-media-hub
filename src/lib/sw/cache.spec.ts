@@ -89,6 +89,10 @@ const PAGES_SEEN = [
 	'/my/__data.json',
 	'/my/checklist',
 	'/my/this-sunday/order',
+	'/my/gear/map',
+	'/my/gear/map/__data.json',
+	'/my/shoots/card/photo',
+	'/my/shoots/card/video/__data.json',
 	'/wiki/sound-desk',
 	'/search.json'
 ];
@@ -105,8 +109,13 @@ describe('what is saved', () => {
 			'/my/calendar',
 			'/my/calendar.ics',
 			'/my/checklist/ticks',
+			'/my/gear',
+			'/admin/gear/map',
 			'/my/learn',
+			'/my/shoots',
+			'/my/shoots/card/other',
 			'/admin',
+			'/admin/content/field-cards',
 			'/admin/roster',
 			'/worship',
 			'/'
@@ -256,5 +265,81 @@ describe('navigation preload', () => {
 	it('is never used for page data', async () => {
 		const a = answer(deps(), req('/my/__data.json', 'cors'), early('should not be used'));
 		expect(await (await a.respond!).text()).toBe('/my/__data.json for Sam');
+	});
+});
+
+describe('instant revisits of saved pages (stale, then fresh)', () => {
+	const dataReq = (path: string, fresh = false) =>
+		({
+			url: ORIGIN + path,
+			method: 'GET',
+			mode: 'cors',
+			headers: new Headers(fresh ? { 'x-cv-fresh': '1' } : {})
+		}) as Request;
+	const notes: string[] = [];
+	const withNotify = (): SwDeps => ({
+		...deps(),
+		notify: async (p) => {
+			notes.push(p);
+		}
+	});
+	const go = async (path: string, fresh = false) => {
+		const a = answer(withNotify(), dataReq(path, fresh));
+		const res = await a.respond!;
+		const out = { text: await res.text(), stale: res.headers.get('x-cv-stale') };
+		await a.wait;
+		return out;
+	};
+	beforeEach(() => {
+		notes.length = 0;
+	});
+
+	it('answers a guide from its saved copy at once, marked stale, and tells the page when the fresh copy differs', async () => {
+		const q = '/wiki/sound-desk/__data.json?x-sveltekit-invalidated=01';
+		expect(await go(q)).toEqual({ text: '/wiki/sound-desk/__data.json for Sam', stale: null });
+		signedIn = 'Sam';
+		const real = server;
+		// the server's copy changes: same person, new words
+		const changed = async (r: Request) =>
+			online ? new Response('new words', { headers: { [OWNER_HEADER]: 'mark-Sam' } }) : real(r);
+		const a = answer({ ...withNotify(), fetch: changed }, dataReq(q));
+		const res = await a.respond!;
+		expect(res.headers.get('x-cv-stale')).toBe('1');
+		expect(await res.text()).toBe('/wiki/sound-desk/__data.json for Sam');
+		await a.wait;
+		expect(notes).toEqual(['/wiki/sound-desk']);
+		// next time the saved copy is the new one, and an identical fresh copy says nothing
+		notes.length = 0;
+		const b = answer({ ...withNotify(), fetch: changed }, dataReq(q));
+		expect(await (await b.respond!).text()).toBe('new words');
+		await b.wait;
+		expect(notes).toEqual([]);
+	});
+
+	it("goes to the network (and saves) for the page's own refresh", async () => {
+		const q = '/my/help/__data.json?x-sveltekit-invalidated=11';
+		await go(q);
+		expect((await go(q, true)).stale).toBeNull();
+	});
+
+	it('is never used for My Sundays, This Sunday, the checklist or a page that is not saved', async () => {
+		for (const p of [
+			'/my/__data.json',
+			'/my/this-sunday/__data.json',
+			'/my/checklist/__data.json',
+			'/my/team/__data.json'
+		]) {
+			await go(p);
+			await go(p);
+			expect((await go(p)).stale, p).toBeNull();
+		}
+	});
+
+	it('shows nothing of a person after a sign out', async () => {
+		const q = '/wiki/sound-desk/__data.json?x-sveltekit-invalidated=01';
+		await go(q);
+		await visit('/sign-out');
+		online = false;
+		await expect(go(q)).rejects.toThrow();
 	});
 });

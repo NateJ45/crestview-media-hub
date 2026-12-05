@@ -73,6 +73,25 @@ declare global {
 			TURNSTILE_SECRET?: string;
 			/** API.Bible key: set, the daily verse shows in the NIV (bible-api.ts). Unset = the list. */
 			BIBLE_API_KEY?: string;
+			/** Subsplash API credentials from the church's Subsplash account manager (subsplash.ts,
+			 * docs/SWITCH.md "Subsplash feed"). Both set AND the Hub setting on = /watch shows the
+			 * latest sermons. Unset = off. The names follow the API reference once it is read. */
+			SUBSPLASH_CLIENT_ID?: string;
+			SUBSPLASH_CLIENT_SECRET?: string;
+			/** The Subsplash webhook's signing secret (subsplash-webhook.ts). Unset = /api/subsplash is a 404. */
+			SUBSPLASH_WEBHOOK_SECRET?: string;
+			/**
+			 * Planning Center Services personal access token (planning-center.ts, README "Planning
+			 * Center", docs/OWNERSHIP.md). Both set and the admin switch on = plans are read. Unset = off.
+			 */
+			PCO_APP_ID?: string;
+			PCO_SECRET?: string;
+			/** The Planning Center webhook subscription's authenticity secret. Unset = /api/pco is a 404. */
+			PCO_WEBHOOK_SECRET?: string;
+			/** Bearer token for the desktop companion feed (/api/companion). Unset = the feed is a 401. */
+			COMPANION_TOKEN?: string;
+			/** The rota name the companion feed answers for (a secret: names stay out of the repo). */
+			COMPANION_MEMBER?: string;
 			// AI (docs/SWITCH.md). The Workers AI binding `AI` is in wrangler.jsonc since 2026-12-02
 			// for the worship order reader (worship-ai.ts), so its type is in the generated
 			// worker-configuration.d.ts. Every AI feature also needs its own admin switch, all off by

@@ -11,16 +11,20 @@ import {
 	type GearMap,
 	type LineKind,
 	type MapInput,
+	type MapKind,
+	type PartStatus,
 	type MapProblems,
 	type MapSummary,
 	type ViewMap
 } from '#lib/gear-map.js';
 import { audit } from './db.js';
+import { openFaultCounts } from './faults.js';
 
 interface MapRow {
 	id: string;
 	name: string;
 	room: string;
+	kind: string;
 	width: number;
 	height: number;
 	updated_at: string;
@@ -34,6 +38,7 @@ interface BoxRow {
 	y: number;
 	w: number;
 	h: number;
+	status: string;
 }
 interface LineRow {
 	id: string;
@@ -41,27 +46,40 @@ interface LineRow {
 	to_box: string;
 	kind: string;
 	label: string;
+	status: string;
+	from_port: string;
+	to_port: string;
+	tag: string;
 }
 
-const MAP_COLS = 'id, name, room, width, height, updated_at, updated_by';
+const MAP_COLS = 'id, name, room, kind, width, height, updated_at, updated_by';
 const newMapId = () => {
 	const alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
 	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => alphabet[b % 31]).join('');
 };
 
-/** Live maps, one per room, for the list page. */
-export async function listMaps(db: D1Database): Promise<MapSummary[]> {
+/**
+ * Live maps for the list page (one per room and kind), grouped by room; `archived` for the archive
+ * view. `kind` limits it to one kind (the team's Map tab asks for 'signal').
+ */
+export async function listMaps(
+	db: D1Database,
+	opts: { archived?: boolean; kind?: MapKind } = {}
+): Promise<MapSummary[]> {
 	const { results } = await db
 		.prepare(
-			`SELECT m.id, m.name, m.room, m.updated_at,
+			`SELECT m.id, m.name, m.room, m.kind, m.updated_at,
 			   (SELECT COUNT(*) FROM gear_map_boxes b WHERE b.map_id = m.id AND b.archived_at IS NULL) AS boxes,
 			   (SELECT COUNT(*) FROM gear_map_lines l WHERE l.map_id = m.id AND l.archived_at IS NULL) AS lines
-			 FROM gear_maps m WHERE m.archived_at IS NULL ORDER BY m.room COLLATE NOCASE, m.name COLLATE NOCASE`
+			 FROM gear_maps m WHERE m.archived_at IS ${opts.archived ? 'NOT NULL' : 'NULL'}${opts.kind ? ' AND m.kind = ?' : ''}
+				 ORDER BY m.room COLLATE NOCASE, m.kind, m.name COLLATE NOCASE`
 		)
+		.bind(...(opts.kind ? [opts.kind] : []))
 		.all<{
 			id: string;
 			name: string;
 			room: string;
+			kind: string;
 			updated_at: string;
 			boxes: number;
 			lines: number;
@@ -70,6 +88,7 @@ export async function listMaps(db: D1Database): Promise<MapSummary[]> {
 		id: r.id,
 		name: r.name,
 		room: r.room,
+		kind: r.kind as MapKind,
 		boxes: r.boxes,
 		lines: r.lines,
 		updatedAt: r.updated_at
@@ -87,14 +106,14 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 	const [boxes, lines] = await Promise.all([
 		db
 			.prepare(
-				`SELECT id, gear_id, label, x, y, w, h FROM gear_map_boxes
+				`SELECT id, gear_id, label, x, y, w, h, status FROM gear_map_boxes
 				 WHERE map_id = ? AND archived_at IS NULL ORDER BY rowid`
 			)
 			.bind(id)
 			.all<BoxRow>(),
 		db
 			.prepare(
-				`SELECT id, from_box, to_box, kind, label FROM gear_map_lines
+				`SELECT id, from_box, to_box, kind, label, status, from_port, to_port, tag FROM gear_map_lines
 				 WHERE map_id = ? AND archived_at IS NULL ORDER BY rowid`
 			)
 			.bind(id)
@@ -104,6 +123,7 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 		id: m.id,
 		name: m.name,
 		room: m.room,
+		kind: m.kind as MapKind,
 		width: m.width,
 		height: m.height,
 		updatedAt: m.updated_at,
@@ -115,14 +135,19 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 			x: b.x,
 			y: b.y,
 			w: b.w,
-			h: b.h
+			h: b.h,
+			status: b.status as PartStatus
 		})),
 		lines: lines.results.map((l) => ({
 			id: l.id,
 			from: l.from_box,
 			to: l.to_box,
 			kind: l.kind as LineKind,
-			label: l.label
+			label: l.label,
+			status: l.status as PartStatus,
+			fromPort: l.from_port,
+			toPort: l.to_port,
+			tag: l.tag
 		}))
 	};
 }
@@ -131,6 +156,7 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 export async function getViewMap(db: D1Database, id: string): Promise<ViewMap | null> {
 	const map = await getMap(db, id);
 	if (!map) return null;
+	const faults = await openFaultCounts(db);
 	const gearIds = [...new Set(map.boxes.map((b) => b.gearId).filter(Boolean))];
 	const facts = new Map<
 		string,
@@ -158,7 +184,8 @@ export async function getViewMap(db: D1Database, id: string): Promise<ViewMap | 
 		boxes: map.boxes.map((b) => ({
 			...b,
 			gear: b.gearId ? (facts.get(b.gearId) ?? null) : null,
-			gone: !!b.gearId && !facts.has(b.gearId)
+			gone: !!b.gearId && !facts.has(b.gearId),
+			faults: b.gearId ? (faults[b.gearId] ?? 0) : 0
 		}))
 	};
 }
@@ -178,6 +205,27 @@ export async function mapsForGear(
 		.bind(gearId)
 		.all<{ id: string; name: string; box_id: string }>();
 	return results.map((r) => ({ id: r.id, name: r.name, boxId: r.box_id }));
+}
+
+/** For each gear item that is on a live signal map, the map and box (one query). The first map wins. */
+export async function mapLinksFor(
+	db: D1Database,
+	gearIds: string[]
+): Promise<Record<string, { map: string; box: string }>> {
+	const ids = [...new Set(gearIds.filter(Boolean))];
+	const out: Record<string, { map: string; box: string }> = {};
+	if (!ids.length) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT b.gear_id, m.id AS map_id, b.id AS box_id FROM gear_map_boxes b
+			 JOIN gear_maps m ON m.id = b.map_id
+			 WHERE b.gear_id IN (${ids.map(() => '?').join(',')}) AND b.archived_at IS NULL
+			   AND m.archived_at IS NULL AND m.kind = 'signal' ORDER BY m.name COLLATE NOCASE`
+		)
+		.bind(...ids)
+		.all<{ gear_id: string; map_id: string; box_id: string }>();
+	for (const r of results) out[r.gear_id] ??= { map: r.map_id, box: r.box_id };
+	return out;
 }
 
 export type MapWrite =
@@ -216,18 +264,23 @@ export async function saveMap(
 	}
 
 	let mapId = id;
+	// An existing map keeps its kind whatever the editor sent.
+	let kind: MapKind = v.kind ?? 'signal';
 	if (id) {
 		if (!MAP_ID_RE.test(id)) return { ok: false, missing: true };
 		const exists = await db
-			.prepare(`SELECT id FROM gear_maps WHERE id = ? AND archived_at IS NULL`)
+			.prepare(`SELECT id, kind FROM gear_maps WHERE id = ? AND archived_at IS NULL`)
 			.bind(id)
-			.first();
+			.first<{ id: string; kind: string }>();
 		if (!exists) return { ok: false, missing: true };
+		kind = exists.kind as MapKind;
 	}
-	// A room has one live map.
+	// A room has one live map of each kind.
 	const sameRoom = await db
-		.prepare(`SELECT id FROM gear_maps WHERE room = ? AND archived_at IS NULL AND id <> ?`)
-		.bind(v.room, id)
+		.prepare(
+			`SELECT id FROM gear_maps WHERE room = ? AND kind = ? AND archived_at IS NULL AND id <> ?`
+		)
+		.bind(v.room, kind, id)
 		.first();
 	if (sameRoom) return { ok: false, problems: { room: 'That room already has a map.' } };
 
@@ -251,9 +304,9 @@ export async function saveMap(
 		const done = await db
 			.prepare(
 				`UPDATE gear_maps SET name = ?, room = ?, width = ?, height = ?, updated_by = ?, updated_at = ?
-				 WHERE id = ? AND updated_at = ? AND archived_at IS NULL`
+				 WHERE id = ? AND updated_at = ? AND archived_at IS NULL AND kind = ?`
 			)
-			.bind(v.name, v.room, v.width, v.height, by, at, id, expected)
+			.bind(v.name, v.room, v.width, v.height, by, at, id, expected, kind)
 			.run();
 		if (!done.meta?.changes) return { ok: false, stale: true };
 	} else {
@@ -263,10 +316,10 @@ export async function saveMap(
 		try {
 			await db
 				.prepare(
-					`INSERT INTO gear_maps (id, name, room, width, height, created_by, created_at, updated_by, updated_at)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+					`INSERT INTO gear_maps (id, name, room, kind, width, height, created_by, created_at, updated_by, updated_at)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 				)
-				.bind(mapId, v.name, v.room, v.width, v.height, by, at, by, at)
+				.bind(mapId, v.name, v.room, kind, v.width, v.height, by, at, by, at)
 				.run();
 		} catch {
 			// The unique index on live rooms: someone else added one at the same moment.
@@ -279,23 +332,23 @@ export async function saveMap(
 		stmts.push(
 			db
 				.prepare(
-					`INSERT INTO gear_map_boxes (id, map_id, gear_id, label, x, y, w, h) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+					`INSERT INTO gear_map_boxes (id, map_id, gear_id, label, x, y, w, h, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 					 ON CONFLICT (id) DO UPDATE SET gear_id = excluded.gear_id, label = excluded.label,
-					   x = excluded.x, y = excluded.y, w = excluded.w, h = excluded.h, archived_at = NULL
+					   x = excluded.x, y = excluded.y, w = excluded.w, h = excluded.h, status = excluded.status, archived_at = NULL
 					 WHERE map_id = excluded.map_id`
 				)
-				.bind(b.id, mapId, b.gearId, b.label, b.x, b.y, b.w, b.h)
+				.bind(b.id, mapId, b.gearId, b.label, b.x, b.y, b.w, b.h, b.status)
 		);
 	for (const l of v.lines)
 		stmts.push(
 			db
 				.prepare(
-					`INSERT INTO gear_map_lines (id, map_id, from_box, to_box, kind, label) VALUES (?, ?, ?, ?, ?, ?)
+					`INSERT INTO gear_map_lines (id, map_id, from_box, to_box, kind, label, status, from_port, to_port, tag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 					 ON CONFLICT (id) DO UPDATE SET from_box = excluded.from_box, to_box = excluded.to_box,
-					   kind = excluded.kind, label = excluded.label, archived_at = NULL
+					   kind = excluded.kind, label = excluded.label, status = excluded.status, from_port = excluded.from_port, to_port = excluded.to_port, tag = excluded.tag, archived_at = NULL
 					 WHERE map_id = excluded.map_id`
 				)
-				.bind(l.id, mapId, l.from, l.to, l.kind, l.label)
+				.bind(l.id, mapId, l.from, l.to, l.kind, l.label, l.status, l.fromPort, l.toPort, l.tag)
 		);
 	for (const [table, keep] of [
 		['gear_map_boxes', v.boxes.map((b) => b.id)],
