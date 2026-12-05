@@ -166,12 +166,14 @@
 		{#if limit}
 			<p
 				class="count"
+				class:short={type !== 'textarea' && type !== 'select' && !leadIcon && limit <= 60}
+				style:--ml={limit}
 				class:near={count.level === 'near' || count.level === 'full'}
 				class:over={count.level === 'over'}
 				id="{id}-count"
 				aria-live={count.level === 'ok' ? 'off' : 'polite'}
 			>
-				{count.text}
+				<span>{count.text}</span>
 			</p>
 		{/if}
 		{#if error}<p class="err" id="{id}-err" in:rise={{ duration: 160, y: 4 }}>{error}</p>{/if}
@@ -215,6 +217,17 @@
 		font-size: var(--t-xs);
 		color: var(--ink2);
 		font-variant-numeric: tabular-nums;
+	}
+	/* Under a short input the counter ends at the input's right edge, not the column's. */
+	.count.short {
+		/* ch is measured in the input's own size; the words inside stay small. */
+		font-size: var(--t-base);
+		align-self: stretch;
+		text-align: right;
+		max-width: min(100%, calc(var(--ml) * 1ch + 8ch));
+	}
+	.count > span {
+		font-size: var(--t-xs);
 	}
 	.count.near {
 		color: var(--warn);
