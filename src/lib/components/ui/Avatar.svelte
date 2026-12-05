@@ -50,6 +50,8 @@
 		<img
 			src={photo}
 			alt=""
+			data-ctx-face
+			draggable="false"
 			width={size}
 			height={size}
 			decoding="async"

@@ -206,17 +206,64 @@ try {
 	const at = { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
 	const cdp = await phone.newCDPSession(small);
 	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
-	await small.waitForTimeout(750);
+	// A real phone cancels the pointer part way through (it is thinking about a drag or a
+	// scroll) while the finger stays down: the press must still count.
+	await small.waitForTimeout(200);
+	await touchRow.evaluate((el) =>
+		el.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch' }))
+	);
+	await small.waitForTimeout(550);
 	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	const sheet = small.locator('dialog[open] [role="menu"]');
 	await sheet.waitFor({ timeout: 3000 }).catch(() => {});
 	ok(await sheet.isVisible(), 'a long press at 390px opens the list as a sheet');
+	// A phone's own link drag would take the press away before our time is up.
+	ok(
+		(await touchRow.evaluate((el) => el.draggable)) === false,
+		'the pressed row is not draggable under a finger'
+	);
 	const sheetLabels = await sheet.locator('[role^="menuitem"]').allTextContents();
 	ok(
 		sheetLabels.some((l) => l.trim().startsWith('Copy link')),
 		'the sheet holds the same actions'
 	);
 	ok(new URL(small.url()).pathname === '/my/chat', 'the long press did not follow the link');
+
+	// A person's avatar in a room: a face is a picture, but it stands for the person, so a long
+	// press on it opens their menu, not the browser's "Save image". The fixture has no faces, so
+	// one is drawn over the avatar the way `ui/Avatar` marks its own.
+	await small.goto(`${base}${href}`, { waitUntil: 'load' });
+	const gutter = small.locator('.gutter[data-ctx]:visible').first();
+	await gutter.waitFor({ timeout: 15000 }).catch(() => {});
+	if (await gutter.count()) {
+		await small.waitForTimeout(500);
+		await gutter.scrollIntoViewIfNeeded();
+		await gutter.evaluate((el) => {
+			const img = document.createElement('img');
+			img.setAttribute('data-ctx-face', '');
+			img.alt = '';
+			img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+			img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+			el.style.position = 'relative';
+			el.append(img);
+		});
+		const g = await gutter.boundingBox();
+		const on = { x: Math.round(g.x + g.width / 2), y: Math.round(g.y + g.height / 2) };
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [on] });
+		await small.waitForTimeout(750);
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		const person = small.locator('dialog[open] [role="menu"]');
+		await person.waitFor({ timeout: 3000 }).catch(() => {});
+		const personLabels = (await person.isVisible())
+			? await person.locator('[role^="menuitem"]').allTextContents()
+			: [];
+		ok(
+			personLabels.some((l) => l.trim().startsWith('View profile')),
+			"a long press on a person's face opens their menu"
+		);
+	} else {
+		console.log('skip the avatar press: no message in the seeded room');
+	}
 	await phone.close();
 
 	// ---------- the leaders' side: a table row with its own link, and a nav item ----------
