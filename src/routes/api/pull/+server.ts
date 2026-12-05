@@ -23,6 +23,7 @@ import { verseFor } from '#lib/daily-verse.js';
 import { todayIso } from '#lib/server/db.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
+import { refreshSubsplash } from '#lib/server/subsplash.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
 
@@ -62,6 +63,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();
+		// Subsplash sermons and live times for /watch (keys and Hub setting both on): at most
+		// every 15 minutes. Never throws; off makes no request.
+		waitUntil(refreshSubsplash(env.DB, env));
 	};
 	try {
 		const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };

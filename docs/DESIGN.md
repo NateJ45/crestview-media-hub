@@ -2671,6 +2671,10 @@ Picks (Mobbin): OpenAI's roles row and Lex's group card for the job card (name, 
 - **When and Where** (`steps` `stack`): a step with `place` draws two labelled pills, When (clock, the step's `time`) and Where (pin, the rooms), stacked on a phone and side by side from 1024px, then a quiet "Add to calendar" link to the existing `/this-sunday.ics`. `place` takes the token `{rooms}`: the distinct rooms of the Sunday's services, from Setup; no rooms, no Where pill. `find` ("How to find us", 160 characters) is one sentence of directions under the pills and draws nothing while empty: it is empty in the code default and stays so until someone types it in the page editor. A text field may now carry `max` (the most characters), checked by `validatePageMeta`.
 - **Watch** (`liveStage`): the off-air stage's action row ends with the same "Add to calendar" link while a next service is known. It is never drawn while the player shows.
 
+#### Latest sermons block (2026-12-04, dark until the Subsplash feed is on)
+
+`sermons` (`SermonsBlock.svelte`, `/watch` after the player; README "Subsplash feed"): a heading and lede, then "Next live stream" (calendar icon, the title and the church-clock time) when Subsplash lists one, then up to `count` (1 to 6, default 3) sermon cards and an optional link under them. A card is one link to the sermon on Subsplash: a 16:9 picture (lazy, `object-fit: cover`) or, with none, a navy panel with a play icon (no words), then the day ("Sunday, November 30", quiet, `--t-sm`) and the title (semi-bold). One column on a phone, two from 640px, three from 1024px; the shadow tiles' hover (accent ring, 2px rise only with hover and full motion) and focus ring. Spacing is `--pub-*` only. It is live data, never stored words: with the feed off or nothing read, `PageBlocks` leaves the block out so no gap shows.
+
 ### How to add a block
 
 1. **Type**: a `<Name>Block` in `src/lib/blocks/types.ts`, added to the `Block` union. Plain data only; a `variant` or `span` from a fixed list if it needs one.

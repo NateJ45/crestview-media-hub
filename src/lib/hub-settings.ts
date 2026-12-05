@@ -63,6 +63,8 @@ export interface HubSettings {
 	coverCascade: boolean;
 	/** Hours each person gets to answer in turn (shorter when the Sunday is close). */
 	coverCascadeHours: number;
+	/** Subsplash sermons and live times on /watch (subsplash.ts). Also needs the Worker secrets. Off by default. */
+	subsplashFeed: boolean;
 	/** The Creative team's leads, first names (CREATIVE_LEADS_DEFAULT until someone saves). */
 	creativeLeads: string[];
 	/** A face beside each leader's name on the public pages ("Who to look for"): first name to a
@@ -85,6 +87,7 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	teamFocus: false,
 	coverCascade: false,
 	coverCascadeHours: CASCADE_HOURS_DEFAULT,
+	subsplashFeed: false,
 	creativeLeads: CREATIVE_LEADS_DEFAULT,
 	// The leaders' headshots, cropped to faces and imported 2026-12-04 (release: Nathan).
 	leaderPhotos: {
@@ -152,6 +155,7 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		coverCascadeHours: isCascadeHours(m.coverCascadeHours)
 			? m.coverCascadeHours
 			: CASCADE_HOURS_DEFAULT,
+		subsplashFeed: typeof m.subsplashFeed === 'boolean' ? m.subsplashFeed : false,
 		creativeLeads: goodLeads(m.creativeLeads)
 			? m.creativeLeads.map((n) => n.trim())
 			: d.creativeLeads,
@@ -209,6 +213,8 @@ export function validateHubSettings(
 		problems.push({ field: 'teamFocus', message: 'Choose yes or no.' });
 	if (typeof m.coverCascade !== 'boolean')
 		problems.push({ field: 'coverCascade', message: 'Choose yes or no.' });
+	if (typeof m.subsplashFeed !== 'boolean')
+		problems.push({ field: 'subsplashFeed', message: 'Choose yes or no.' });
 	if (!isCascadeHours(m.coverCascadeHours))
 		problems.push({
 			field: 'coverCascadeHours',
@@ -235,6 +241,7 @@ export function validateHubSettings(
 			teamFocus: m.teamFocus as boolean,
 			coverCascade: m.coverCascade as boolean,
 			coverCascadeHours: m.coverCascadeHours as number,
+			subsplashFeed: m.subsplashFeed as boolean,
 			creativeLeads: (m.creativeLeads as string[]).map((n) => n.trim()),
 			leaderPhotos: leaderPhotos ?? {}
 		}
