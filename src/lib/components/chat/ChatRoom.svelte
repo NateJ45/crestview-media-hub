@@ -385,7 +385,7 @@
 						{#if pins.length}<span class="n" aria-hidden="true">{pins.length}</span>{/if}
 					</span>
 				{/if}
-				<span class="people">
+				<span class="pplbtn">
 					<IconButton
 						icon="team"
 						label={membersOpen && wide ? 'Hide people' : 'Show people'}
@@ -764,7 +764,7 @@
 		gap: var(--s-h);
 		margin-inline-start: auto;
 	}
-	.people {
+	.pplbtn {
 		display: inline-flex;
 	}
 	.pinbtn {
@@ -929,7 +929,7 @@
 		.bar,
 		.topic,
 		.pinbtn,
-		.people {
+		.pplbtn {
 			display: none;
 		}
 	}
