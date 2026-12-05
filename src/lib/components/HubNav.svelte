@@ -19,7 +19,14 @@
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { device } from '#lib/install.svelte.js';
-	import { focusNav, OTHER_TEAMS } from '#lib/team-focus.js';
+	import {
+		currentTeam,
+		focusNav,
+		OTHER_TEAMS,
+		WORKSPACE_LABELS,
+		workspaceTeams,
+		type WorkspaceTeam
+	} from '#lib/team-focus.js';
 	import Icon from './Icon.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
@@ -107,6 +114,11 @@
 	// Team workspace. With the hub setting
 	// teamFocus on (docs/TEAMS-PLAN.md) the three places and More come from the person's teams, and
 	// what is not theirs sits under "Other teams"; off, or "Show everything", it is today's bar.
+	// Team workspaces (team-focus.ts): AV Team and Creative. With both, the frame shows one team's
+	// places at a time: the one this page belongs to, else the person's stored choice (`navTeam`).
+	const navData = $derived(page.data as { navTeam?: string | null; creativeSundays?: boolean });
+	const teamSpaces = $derived(workspaceTeams(roles));
+	const team = $derived(currentTeam(path, teamSpaces, navData.navTeam));
 	const focus = $derived(
 		focusNav({
 			roles,
@@ -114,7 +126,8 @@
 			showEverything: page.data.focus?.showEverything,
 			youthOn,
 			chatOn: (page.data as { chatOn?: boolean }).chatOn === true,
-			creativeSundays: page.data.focus?.creativeSundays
+			creativeSundays: navData.creativeSundays ?? page.data.focus?.creativeSundays,
+			team
 		})
 	);
 	const lit = (items: readonly NavItem[]): Item[] =>
@@ -186,10 +199,27 @@
 	// The other workspaces this person can open, first in More (people who switch do it often).
 	// The editors' workspace
 	// opens at its first page: a worship leader has no rota overview.
-	const switches = $derived<{ href: string; label: string; icon: IconName }[]>([
-		...(canTeam && (admin || worship)
-			? [{ href: '/my', label: 'Switch to My Sundays', icon: 'calendar' as const }]
-			: []),
+	// A team workspace (AV Team, Creative) is switched with a form POST, which stores the choice.
+	const teamSwitch = (t: WorkspaceTeam) => ({
+		href: `team:${t}`,
+		label: `Switch to ${WORKSPACE_LABELS[t]}`,
+		icon: t === 'creative' ? ('camera' as const) : ('calendar' as const),
+		team: t
+	});
+	const switches = $derived<
+		{ href: string; label: string; icon: IconName; team?: WorkspaceTeam }[]
+	>([
+		...(teamSpaces.length > 1
+			? teamSpaces.filter((t) => admin || worship || t !== team).map(teamSwitch)
+			: canTeam && (admin || worship)
+				? [
+						{
+							href: '/my',
+							label: `Switch to ${WORKSPACE_LABELS[teamSpaces[0] ?? 'av']}`,
+							icon: 'calendar' as const
+						}
+					]
+				: []),
 		...(canWorship && !worship
 			? [{ href: '/worship', label: 'Switch to Worship', icon: 'mic' as const }]
 			: []),
@@ -386,11 +416,19 @@
 		{/if}
 		{#each switches as s (s.href)}
 			<li>
-				<a href={s.href} class="row switch">
+				{#snippet inside()}
 					<span class="hi" data-hue="indigo"><Icon name={s.icon} size={20} /></span>
 					<span class="txt"><span class="name">{s.label}</span></span>
 					<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
-				</a>
+				{/snippet}
+				{#if s.team}
+					<form method="POST" action="/my/nav/team" class="switch-form">
+						<input type="hidden" name="team" value={s.team} />
+						<button type="submit" class="row switch">{@render inside()}</button>
+					</form>
+				{:else}
+					<a href={s.href} class="row switch">{@render inside()}</a>
+				{/if}
 			</li>
 		{/each}
 		{#each shownRest as item, i (item.href)}
@@ -562,6 +600,9 @@
 		background: var(--accbg);
 		color: var(--acc);
 		font-weight: var(--w-bold);
+	}
+	.switch-form {
+		display: contents;
 	}
 	.row.switch {
 		margin-bottom: var(--s-1);

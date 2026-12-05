@@ -25,6 +25,16 @@ export const AUDIENCES: { value: Audience; label: string }[] = [
 	{ value: 'Contemporary', label: 'The Contemporary service' }
 ];
 
+/**
+ * The team workspace an audience belongs to (src/lib/team-focus.ts): Creative for the Creative
+ * team and its two jobs, AV for the booth jobs and the two services, none for everyone and for
+ * the Worship team (those read the same in every workspace).
+ */
+export function audienceTeam(a: Audience): 'av' | 'creative' | null {
+	if (a === 'all' || a === 'worship') return null;
+	return a === 'creative' || a === 'Photo' || a === 'Video' ? 'creative' : 'av';
+}
+
 export const isAudience = (v: unknown): v is Audience => AUDIENCES.some((a) => a.value === v);
 
 /** "For everyone", "For Sound", "For the Traditional service". */
