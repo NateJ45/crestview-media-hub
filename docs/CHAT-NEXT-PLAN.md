@@ -34,6 +34,37 @@ Each step ships as one PR, behind a hub setting where it adds something new, wit
   - Favourites: a star on any GIF, stored per person in D1.
   - On phones the popover becomes a sheet.
 
+### 1b. Notifications (Nathan, 2026-12-05: "all kinds of phone and desktop notifications", hooked into
+
+the hub's notifications and home)
+
+Part of step 1, through the existing model only (`FOR_YOU_SOURCES`, `KIND_META`, `push-rules.ts`,
+`sendPush`, `app-badge.ts`, the one-overlay rule). Quiet hours, the daily push cap and their tests stay.
+
+- **Levels per room and per DM**: All messages, Mentions and replies (the default for team rooms),
+  or Nothing; Mute for 1 hour, 8 hours, until tomorrow or until I turn it back on. DMs default to
+  every message. Stored in D1 per person (`chat_prefs`), set from the room header and from Settings,
+  Notifications.
+- **What counts**: @first-name mentions (built), replies to your message, new DM messages, a leader's
+  announcement, and for leaders: reports and Ask the leaders. No @everyone for volunteers; leaders'
+  announcements are the only "everyone" line, capped per day.
+- **Phone and desktop push**: the same web push (installed app on phones, the browser on desktop).
+  The words name the place only ("New message in AV", "New direct message", "Announcement in
+  #announcements"), never the sender or the message text, per `push-rules.ts`. One push per room
+  per few minutes (grouped), never during a live run unless it is a mention in that Sunday's crew room.
+- **In the hub**: an in-app toast with the sender's first name and the first words when a message for
+  you lands while you are elsewhere in the hub (claims a place in `overlays`, never over a moment or
+  tour), the Chat nav badge, the tab title count and the app icon badge. Sounds stay off by default
+  (a switch in Settings).
+- **Bell and For you**: kinds `chat-mention` (built), `chat-reply`, `chat-dm`, `chat-announcement`;
+  leaders also `chat-report`. Read in chat clears them.
+- **Home**: a Chat module (`src/lib/home`) with unread mentions, replies and DMs as counts and links,
+  and the latest pinned announcement; it returns null when there is nothing. Leaders' Needs you rows
+  for reports and Ask the leaders. A leader's "Mark as announcement" on a message adds it to
+  `#announcements`, the home card and For you for everyone who can read that room.
+- **Never**: message text in a push, a person's DMs visible to anyone else, an under-18 in a DM,
+  or a notice for a room the person can no longer open (`accessForRoom` re-checked when shown).
+
 ## 2. Rooms that make themselves
 
 Rooms come from what the hub already knows, never from lists kept by hand. Each has a resolver and
