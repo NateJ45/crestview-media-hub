@@ -3569,9 +3569,27 @@ the "Conversation with ..." heading of Quo's row menu, Canva's order (open first
 middle, removal last behind a hairline), Fabric's off item that says why, and the hub's own
 `Menu` for the look. No copy of any one of them.
 
-**When a row gets one.** It has two or more actions a person can already reach on the page (its
-own link, its "more" button, its buttons). A row with one action, anything in a live run, the
-checklist, public pages, `/go` and sign-in get none, and the browser's menu stays.
+**Where a menu opens** (widened 2026-12-05, Nathan: "in all the ways that make sense across
+the entire hub"). Two layers:
+
+- **Every link to a hub page**, anywhere signed in: nav items, tabs, table rows, cards, tiles,
+  people's names, list rows. With no wiring at all it gets open, open in new tab and copy link
+  (`linkFallback`, called by the host after every row has had its turn; the rule is
+  `takesLinkMenu`). The browser keeps a link in a sentence (reading, not a row), a download or
+  a link that opens a new tab on purpose, a link to another site, a picture, and every link on a
+  touch screen.
+- **A row with actions of its own** wears `use:contextMenu` (or `rowmenu`, `cardmenu`) and
+  adds them after its link.
+
+Plain words, headings and empty space keep the browser's menu. Anything inside `data-no-ctx`
+takes no menu at all: the live run (`LiveNow`, `LiveDock`) and the checklist. `/go` and
+sign-in have no host, so nothing opens there.
+
+**Public pages** get one menu, for editors only: with `canEditPages`, on the five editable
+pages, a right-click on the page (not on a link, a picture or selected words) offers the
+corner's own "Edit this page" and "Copy link to this section" (the Dock's link to the block
+under the pointer). `PublicShell` mounts the host with `links={false}`, so a visitor, and
+anyone who may not edit pages, keeps the browser's menu everywhere on the public side.
 
 **The item rules** (keep all of them):
 
@@ -3643,18 +3661,21 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 - A picture or video tile in the media library (`PictureGrid`, `media: true`): open, new tab,
   copy link, Select. Shift keeps "Save image as".
 - A fault on the leaders' board, when its "More" list holds more than Archive.
+- Every other link in the signed-in hub, through the hub-wide link rule: the leader tabs and
+  Academy tabs, the top rail, home modules, People, Under 18s, Paths, Staff, the directory, the
+  gear inventory, "Needs you" rows that are links, shoot and event cards, guides and courses.
+- Public pages, editors only: "Edit this page" and "Copy link to this section".
 
-**Looked at and left alone, and why** (2026-12-05): People, Under 18s, Paths, Staff, the
-directory, the gear inventory and the other tables whose rows are one link (one action); "Needs
-you" rows (one action each: open or decide); Schedule and full rota cells (one press, which opens
-the cell's editor, and the editor is where its choices live); booth map boxes (the editor has its
-own selection, keys and Undo, and the viewer's box has one action); shoot and event cards on the
-team pages (a card has one deliberate press at a time, taking or giving back a place, kept a button,
-never a menu item); bulk selection (the `BulkBar` already holds its actions in view); the live
-run, the checklist, `/go`, sign-in and public pages (never). In chat, not offered because the
-hub has no such action: mark one room read or unread from the rail (the server marks read up to a
-message of the open room), a link to one message, leaving a conversation from the rail (its
-confirm lives in the open room's header menu).
+**Looked at and left alone, and why** (2026-12-05): "Needs you" rows that decide in place
+and Schedule and full rota cells (a button with one press, which opens the place its choices
+live; a menu of one item helps nobody); booth map boxes (the editor has its own selection, keys
+and Undo); the buttons on shoot and event cards that take or give back a place (one deliberate
+press, kept a button); bulk selection (the `BulkBar` already holds its actions in view); words,
+headings and empty space (copy, search and Inspect stay the browser's); the live run and the
+checklist (`data-no-ctx`); `/go` and sign-in; public pages for visitors. In chat, not offered
+because the hub has no such action: mark one room read or unread from the rail (the server marks
+read up to a message of the open room), a link to one message, leaving a conversation from the
+rail (its confirm lives in the open room's header menu).
 
 ## Do and don't
 
@@ -4179,6 +4200,8 @@ the words "Check supervision", like the Schedule's card. With the setting off, n
 
 - **Cover list** (`admin/GapCover.svelte`): who could cover one open job, best first, with the reason for each name (trained or still learning, free that day or standby, last served, offered lately) and what it would mean ("Pat would then be on 3 Sundays this month"). People who offered ("I can do this") come first in an "Offered" block with "Put Pat in" (`acceptOffer`, so the offer is marked accepted); then one line says what Ask does ("Ask sends a request in the hub. They have 48 hours to answer. Nobody is emailed."), the first four people, and "Show n more" (up to 12). "Ask" is the in-app request, and its toast has Undo (takes the ask back); "Put in" is `fillNow` (`fillOpenSlot`, setSlot with expected ''). While one form is out every button in the list waits. A refusal stays in the sheet under the list. As a decision (`sheet`) its foot actions ("Ask in turn" when the hub setting is on, "Open in the Schedule") go to the sheet's footer through `actions`. All actions come from `gap-actions.ts`, used by `/admin` and `/admin/schedule`, so there is one write path.
 - **Needs you** (`admin/NeedsYou.svelte`, rebuilt 2026-12-03, wave 2.5): one `ListRow` per piece of work, grouped Today, This Sunday, Later (`QueueItem.when`; dated rows go by their own date, so an offer for a later Sunday sits under Later), two lines of text, a kind chip and a short age ("2h") on the right. `QueueItem.decide` (gap, swap, fault, enquiry) marks a row that is settled in place: on a phone it opens ONE `Sheet` (`QueueDecision`: `GapCover`, `SwapDecision`, `gear/FaultState`, or the enquiry's "Answered"), with the main button in the sheet's footer; every other row is one link to its page. From 1024px the list sits beside a decision pane: the first row is open, Up and Down move through the list, Enter moves into the pane, and every row opens there ("Go to it" for a page row). A settled row leaves the list and focus goes to the row that took its place. Filter chips (`ChipRow`: All, Today, This Sunday, Later, each with a count) show only with two or more groups; a group over eight rows shows eight and "Show n more". On a phone "Catch up, 5 things" is the docked `ActionBar` and walks the list in that same sheet ("1 of 5", Skip), ending on "Nothing waiting"; nothing is dismissed by it and there is no snooze. One open job is one row on the page: a job someone gave up is the "can't make it" row, one being asked in turn is that row, one with an offer is the offer's row, a plain one on the next Sunday is its own row, and the rest are counted in one "N more open jobs on later Sundays" row that jumps to **Later Sundays**, where each is a plain row (`GapAsk`) opening the same cover list in a `Sheet side="right"`. The page keeps the filter and the open row across Back (`snapshot`). The phone bar's Today count (`navCounts.today`, admin layout) and the rail's count come from the same queue. A flagged library document is a row too (kind Document).
+- **Needs you as an inbox** (polish pass, 2026-12-05; patterns from incident.io's task rows, folk's grouped tasks and Expensify's pinned-action panel on Mobbin). A row is its kind's own icon tile (`need-<key>` in `semantics.ts`: every `QueueKey` has an entry, never the grey fallback), the title on at most two lines, then ONE muted line that starts with the kind as a word ("Gap · Nobody free and trained yet."); the kind chip and, from 1024px, the chevron are gone, and the open row carries the accent edge. From 1024px the filter chips sit in the card's header (no band of their own), the list scrolls inside the card (`--cap`, so the card never runs past the window) and the pane beside it is a steady frame: tile, "KIND · WHEN", the title, the body, then a foot that always holds the buttons in the same place with "3 of 11" at its right. A page row's button names its page ("Open Sunday prep", `OPENS` in `QueueDecision`), never "Go to it" when the page is known. A decision's facts are a two-column record (label, answer, hairline) from 640px. A row must link to a page that answers a GET: the milestones row opens People, where thanks are given.
+- **Recap and the leaders' index** (same pass). `/admin/recap` leads with its own subject: the Sunday chips, then that Sunday's recap; "This week" and "Worth a look" follow it. "Worth a look" never repeats a line word for word: people with the same month, count and reason share one counted row ("2 people are down for 3 in December", `heavyRows`, still never a name). "Watching online" is a short optional number field, and "Share it" is as tall as its own words and stays in view beside a long recap. `/admin/all` packs its cards down the columns (`AutoGrid pack`: CSS columns, for cards of very different heights), so a short group leaves no hole under it.
 - **Swap decision** (`admin/SwapDecision.svelte`): the two moves, "Agreed 2 days ago. Lapses Sun, Dec 13.", the note that approving changes both Sundays in the Sheet and emails nobody, then Approve and "Keep as it is" in the footer. "Keep as it is" toasts "Left as it was. Both of them can see that." with **Bring it back** (two minutes, the same leader, `reopenSwap`). A half-written swap links to both Sundays in the Schedule instead.
 - **Fault and enquiry rows**: a stopping fault opens its words, who reported it (first name) and the three-state control (`gear/FaultState`: New, Looking into it, Fixed, an icon and a word each, Undo in the toast; never red or green). A new enquiry opens what they want to try, how to reach them and "Answered" (moves it to Contacted, Undo puts it back).
 - **Schedule**: each Sunday carries its counts (needed, confirmed, not yet) and an unfilled job is a "Needed" chip. Phones already show one card per Sunday, no sideways scroll.

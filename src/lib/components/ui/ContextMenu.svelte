@@ -12,7 +12,11 @@
 	import { TYPEAHEAD_MS, placeAt, stepIndex, typeahead, type CtxItem } from '#lib/context-menu.js';
 	import Icon from '../Icon.svelte';
 	import Sheet from './Sheet.svelte';
-	import { ctx } from './context-menu.svelte.js';
+	import { ctx, linkFallback } from './context-menu.svelte.js';
+
+	/** false: no hub-wide link menu here (public pages, where a visitor's links stay the
+	 *  browser's and only an editor's page menu opens). */
+	let { links = true }: { links?: boolean } = $props();
 
 	let list = $state<HTMLElement>();
 	let sheetList = $state<HTMLElement>();
@@ -119,6 +123,7 @@
 	onblur={() => menu && !menu.sheet && ctx.close()}
 	onscrollcapture={scrolled}
 	oncontextmenucapture={away}
+	oncontextmenu={(e) => links && linkFallback(e)}
 	onpointerdowncapture={away}
 	onkeydowncapture={(e) => {
 		// Esc closes it wherever focus has gone, and closes nothing else with it.

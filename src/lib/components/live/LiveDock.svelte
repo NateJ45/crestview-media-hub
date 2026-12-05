@@ -135,6 +135,7 @@
 
 <div
 	class="dock num-mono"
+	data-no-ctx
 	data-strip
 	bind:this={dockEl}
 	class:caller={run.youAreCaller}

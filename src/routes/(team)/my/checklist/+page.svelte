@@ -206,7 +206,7 @@
 
 <svelte:head><title>My checklist · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap page-col">
+<div class="page-wrap page-col" data-no-ctx>
 	<PageHeader
 		title={c.card ? `${roles || 'Your'} checklist` : 'My checklist'}
 		lede={c.card
