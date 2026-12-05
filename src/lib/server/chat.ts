@@ -157,6 +157,22 @@ import { claimShoot, getShoot, listShoots } from './shoots.js';
 import { transcribe } from './captions.js';
 import type { AiBinding } from './worship-ai.js';
 import { fetchPreview } from './chat-link-fetch.js';
+import {
+	FORUM_TAGS,
+	HUB_AUTHOR,
+	HUB_ROOMS,
+	JOB_ROOMS,
+	NO_RULES,
+	hubDef,
+	hubRoomId,
+	inJobRoom,
+	jobDef,
+	jobRoomId,
+	type JobRoomKey,
+	slowWords,
+	type RoomRules
+} from '#lib/chat-hub.js';
+import { firstRooms, jobWordsOf, upcomingEvents, type FirstFacts } from './chat-made.js';
 
 /** Who is asking, cut down from `locals` by the route (`viewerOf`). */
 export interface ChatViewer {
@@ -210,6 +226,10 @@ export type RoomAccess =
 			 * they are), whether it is a group, and whether someone has named it.
 			 */
 			dm?: { members: string[]; others: string[]; group: boolean; named: boolean };
+			/** Build C: a room that makes itself (hub, job, First Sunday): its category and card. */
+			made?: { category: string; forum: boolean; rules: string[]; sem: string };
+			/** Build C: slow mode, leaders-only posting and freeze, as this room has them. */
+			rules?: RoomRules;
 	  }
 	| { ok: false; reason: Refusal };
 export type OkAccess = Extract<RoomAccess, { ok: true }>;
@@ -221,6 +241,8 @@ interface Gate {
 	minor: boolean;
 	/** chatDirect is on (and teamChat): direct messages exist at all. */
 	direct: boolean;
+	/** chatHubRooms is on (and teamChat): build C's made rooms exist at all. */
+	hub: boolean;
 }
 
 /** The gates every room shares: the switch, the capability, and young people while chatMinors is off. */
@@ -230,7 +252,7 @@ async function entry(db: D1Database, v: ChatViewer): Promise<Refusal | Gate> {
 	if (!v.key || !can(v.roles, 'chat.read')) return 'forbidden';
 	const minor = !!v.rota && (await isMinorNow(db, v.rota));
 	if (!s.chatMinors && minor) return 'minor';
-	return { youthOn: s.youthAccount, minor, direct: !!s.chatDirect };
+	return { youthOn: s.youthAccount, minor, direct: !!s.chatDirect, hub: !!s.chatHubRooms };
 }
 
 /** May this viewer have direct messages at all? An adult on the Roster, chatDirect on. Never a minor, whatever chatMinors says. */
@@ -436,6 +458,111 @@ function dmRoom(
 	};
 }
 
+/**
+ * A hub room (`hub:<slug>`, build C): readers are anyone in chat holding one of the room's
+ * capabilities (none listed: everyone in chat), plus leaders. Posting is everyone who reads, or only
+ * leaders where the room says so. Exists only while chatHubRooms is on.
+ */
+function hubRoom(v: ChatViewer, roomId: string, gate: Gate): RoomAccess {
+	const def = hubDef(roomId);
+	if (!def || !gate.hub) return no('missing');
+	const leader = can(v.roles, 'chat.oversee');
+	if (!leader && def.read.length && !def.read.some((c) => can(v.roles, c))) return no('forbidden');
+	const a = grant(
+		v,
+		{ id: roomId, kind: 'hub', title: def.label, pin: mayManageRoom(v.roles, null) },
+		true
+	);
+	return {
+		...a,
+		mayPost: a.mayPost && (def.post === 'all' || leader),
+		made: { category: def.category, forum: !!def.forum, rules: def.rules, sem: def.sem }
+	};
+}
+
+/**
+ * A job sub-room (`job:camera`, build C): the people whose Training tab says Trained or Training
+ * for that job, read from their own row on every check, plus leaders.
+ */
+function jobRoom(
+	v: ChatViewer,
+	roomId: string,
+	gate: Gate,
+	words: Partial<Record<JobRoomKey, string>>
+): RoomAccess {
+	const def = jobDef(roomId);
+	if (!def || !gate.hub) return no('missing');
+	if (!can(v.roles, 'chat.oversee') && !inJobRoom(words[def.key])) return no('forbidden');
+	const a = grant(
+		v,
+		{ id: roomId, kind: 'job', title: def.label, pin: mayManageRoom(v.roles, null) },
+		true
+	);
+	return {
+		...a,
+		made: {
+			category: 'jobs',
+			forum: false,
+			rules: [
+				`For everyone trained or learning ${def.job}. Share tips and ask questions.`,
+				'The hub adds a line when this job\u2019s checklist changes.'
+			],
+			sem: 'chat-room-job'
+		}
+	};
+}
+
+/**
+ * A First Sunday room (`first:<hash>`, build C): the newcomer, their buddy and leaders, open for two
+ * weeks after their first Sunday, then read only for them for two more, then leaders only.
+ */
+function firstRoom(v: ChatViewer, f: FirstFacts | null, gate: Gate): RoomAccess {
+	if (!f || !gate.hub) return no('missing');
+	const leader = can(v.roles, 'chat.oversee');
+	const theirs = !!v.rota && (v.rota === f.person || v.rota === f.buddy);
+	if (!leader && (!theirs || f.phase === 'gone')) return no('forbidden');
+	const a = grant(
+		v,
+		{ id: f.roomId, kind: 'first', title: 'first-sunday', pin: mayManageRoom(v.roles, null) },
+		f.phase === 'open'
+	);
+	return {
+		...a,
+		made: {
+			category: 'newcomers',
+			forum: false,
+			rules: [
+				'A small room for a new person, their buddy and the leaders. Ask anything before and after your first Sunday.',
+				'It stays open for two weeks after the first Sunday.'
+			],
+			sem: 'chat-room-first'
+		}
+	};
+}
+
+/** A First Sunday room's facts by id, or null. */
+async function firstFacts(db: D1Database, roomId: string, now: Date): Promise<FirstFacts | null> {
+	return (await firstRooms(db, todayIso(now))).find((f) => f.roomId === roomId) ?? null;
+}
+
+/** A room's own rules (slow mode, leaders only, frozen), or none. */
+async function rulesOf(db: D1Database, roomId: string): Promise<RoomRules> {
+	const r = await db
+		.prepare(`SELECT slow, leaders_only, frozen_at FROM chat_room_rules WHERE room_id = ?`)
+		.bind(roomId)
+		.first<{ slow: number; leaders_only: number; frozen_at: string | null }>()
+		.catch(() => null);
+	return r ? { slow: r.slow, leadersOnly: !!r.leaders_only, frozen: !!r.frozen_at } : NO_RULES;
+}
+
+/** Apply a room's rules to what the viewer may do: frozen closes it, leaders only keeps leaders. */
+function withRules(a: OkAccess, r: RoomRules): OkAccess {
+	if (a.kind === 'dm' || a.kind === 'ask') return a;
+	const leader = a.oversee || a.pin;
+	const mayPost = a.mayPost && !r.frozen && (!r.leadersOnly || leader);
+	return { ...a, mayPost, rules: r };
+}
+
 /** The live members of some direct messages, in one query. */
 async function dmMembers(
 	db: D1Database,
@@ -479,6 +606,11 @@ export async function accessForRoom(
 		else if (roomId === LEADERS_ROOM) a = leadersRoom(v, gate);
 		else if (roomId.startsWith('sunday:')) a = sundayRoom(v, await crewFacts(db, roomId, now));
 		else if (roomId.startsWith('ask:')) a = askRoom(v, roomId, row);
+		else if (roomId.startsWith('hub:')) a = hubRoom(v, roomId, gate);
+		else if (roomId.startsWith('job:'))
+			a = jobRoom(v, roomId, gate, gate.hub ? await jobWordsOf(db, v.rota) : {});
+		else if (roomId.startsWith('first:'))
+			a = firstRoom(v, gate.hub ? await firstFacts(db, roomId, now) : null, gate);
 		else if (isDmRoomId(roomId)) {
 			if (!dmViewer(v, gate)) return no('forbidden');
 			const members = (await dmMembers(db, [roomId])).get(roomId) ?? [];
@@ -489,6 +621,7 @@ export async function accessForRoom(
 		else return no('missing');
 	}
 	if (a.ok && row?.topic && a.kind !== 'dm') a = { ...a, topic: row.topic };
+	if (a.ok) a = withRules(a, await rulesOf(db, roomId));
 	return a.ok && row?.archived_at ? { ...a, mayPost: false, pin: false } : a;
 }
 
@@ -508,6 +641,8 @@ export interface RoomSummary {
 	sunday?: { service: string; date: string; time: string | null; phase: CrewPhase };
 	/** An "Ask the leaders" thread: the viewer's own, or (for leaders) one still waiting on a reply. */
 	ask?: { mine: boolean; waiting: boolean; who: string };
+	/** Build C: the rail category of a room that makes itself (info, projects, jobs...). */
+	category?: string;
 }
 
 export interface RoomList {
@@ -627,6 +762,33 @@ export async function listRooms(
 		if (a.ok) shown.push(a);
 	}
 	shown.unshift(...crews);
+	const labels = new Map<string, string>();
+	if (gate.hub) {
+		for (const d of HUB_ROOMS) {
+			const a = hubRoom(v, hubRoomId(d.slug), gate);
+			if (a.ok) shown.push(a);
+		}
+		const words = await jobWordsOf(db, v.rota);
+		for (const j of JOB_ROOMS) {
+			const a = jobRoom(v, jobRoomId(j.key), gate, words);
+			if (a.ok) shown.push(a);
+		}
+		for (const f of await firstRooms(db, todayIso(now))) {
+			const a = firstRoom(v, f, gate);
+			if (a.ok) shown.push(a);
+		}
+		// One room per published event the person may read (its thread), never a draft.
+		for (const e of await upcomingEvents(db, todayIso(now))) {
+			const team = e.team as Parameters<typeof mayReadEventThread>[1]['team'];
+			if (!mayReadEventThread(v.roles, { team, draft: false }, gate.youthOn)) continue;
+			const id = threadRoomId('event', e.id);
+			labels.set(id, e.title.slice(0, 40));
+			shown.push({
+				...grant(v, { id, kind: 'thread', subject: { kind: 'event', id: e.id } }, true),
+				made: { category: 'projects', forum: false, rules: [], sem: 'chat-room-event' }
+			});
+		}
+	}
 	// Ask the leaders: a leader sees every ask (waiting ones first); anyone else only their own.
 	const asks = await askRooms(db, v);
 	const waiting = new Map(asks.map((r) => [r.id, r.waiting]));
@@ -656,8 +818,9 @@ export async function listRooms(
 			id: a.roomId,
 			kind: a.kind,
 			team: a.team,
-			label: roomLabel(a),
+			label: labels.get(a.roomId) ?? roomLabel(a),
 			unread: counts.get(a.roomId)?.n ?? 0,
+			...(a.made ? { category: a.made.category } : {}),
 			lastAt: counts.get(a.roomId)?.last ?? null,
 			overseen: !!a.team && !mine.has(a.team),
 			...(a.crew
@@ -843,7 +1006,7 @@ export interface ThreadView {
 	readUpTo: number;
 }
 
-const ROW_COLS = `id, author, body, at, taken_down_at, hidden_at, reply_to, pinned_at, ref_id`;
+const ROW_COLS = `id, author, body, at, taken_down_at, hidden_at, reply_to, pinned_at, ref_id, edited_at`;
 
 /** What a message may carry about its writer: an opaque id and a chip (chat-people.ts makes them). */
 export interface MessagePerson {
@@ -907,6 +1070,8 @@ export async function readMessages(
 	await withPictures(db, messages, a.oversee);
 	await withExtras(db, v, a, messages);
 	await withRefs(db, a, results, messages);
+	await withHubLines(db, messages);
+	if (a.made?.forum) await withForum(db, v, a, results, messages);
 	return {
 		messages,
 		rev: room.rev,
@@ -962,6 +1127,53 @@ async function decorate(
 			m.replies = replies.get(m.id)?.n ?? 0;
 			m.lastReplyAt = replies.get(m.id)?.last ?? null;
 		}
+	}
+}
+
+/** A hub line's link and kind (build C), from `chat_hub_lines`. One query. */
+async function withHubLines(db: D1Database, messages: ChatMessage[]): Promise<void> {
+	const ids = messages.filter((m) => m.bot).map((m) => m.id);
+	if (!ids.length) return;
+	const { results } = await db
+		.prepare(
+			`SELECT message_id, href, kind FROM chat_hub_lines
+			 WHERE message_id IN (SELECT value FROM json_each(?))`
+		)
+		.bind(JSON.stringify(ids))
+		.all<{ message_id: number; href: string; kind: string }>();
+	const by = new Map(results.map((r) => [r.message_id, r]));
+	for (const m of messages)
+		if (m.bot) m.bot = { href: by.get(m.id)?.href ?? '', kind: by.get(m.id)?.kind ?? '' };
+}
+
+/** help-desk (build C): each root question's tag and Answered mark. The asker or a leader marks it. */
+async function withForum(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	rows: MessageRow[],
+	messages: ChatMessage[]
+): Promise<void> {
+	const roots = rows.filter((r) => !r.reply_to && r.author !== HUB_AUTHOR);
+	if (!roots.length) return;
+	const { results } = await db
+		.prepare(
+			`SELECT message_id, tag, answered_at FROM chat_forum
+			 WHERE message_id IN (SELECT value FROM json_each(?))`
+		)
+		.bind(JSON.stringify(roots.map((r) => r.id)))
+		.all<{ message_id: number; tag: string; answered_at: string | null }>();
+	const by = new Map(results.map((r) => [r.message_id, r]));
+	const leader = a.oversee || a.moderate;
+	for (const m of messages) {
+		const row = roots.find((r) => r.id === m.id);
+		if (!row || m.state !== 'shown') continue;
+		const f = by.get(m.id);
+		m.forum = {
+			tag: f && FORUM_TAGS.includes(f.tag) ? f.tag : '',
+			answered: !!f?.answered_at,
+			mayMark: leader || row.author === v.key
+		};
 	}
 }
 
@@ -1109,6 +1321,7 @@ export type PostOutcome =
 			previewUrl?: string;
 	  }
 	| { ok: false; reason: BodyProblem | 'rate' | 'closed' | 'gone' }
+	| { ok: false; reason: 'slow'; seconds: number }
 	| { ok: false; reason: 'picture'; problem: PictureProblem }
 	| { ok: false; reason: 'files'; problem: FileProblem }
 	| { ok: false; reason: 'poll'; problem: PollProblem }
@@ -1125,6 +1338,8 @@ export function postRefusalWords(r: Extract<PostOutcome, { ok: false }>): string
 			return POLL_WORDS[r.problem];
 		case 'card':
 			return CARD_WORDS.missing;
+		case 'slow':
+			return `Slow mode is on here: one message every ${slowWords(r.seconds)}.`;
 		case 'rate':
 		case 'closed':
 		case 'gone':
@@ -1266,6 +1481,17 @@ export async function postMessage(
 	}
 	const at = now.toISOString();
 	const since = new Date(now.getTime() - RATE_WINDOW_MS).toISOString();
+	// Slow mode (build C): one message per person per window; leaders and room managers are exempt.
+	const slow = a.rules?.slow ?? 0;
+	if (slow > 0 && !a.oversee && !a.pin && !replyTo) {
+		const recent = await db
+			.prepare(
+				`SELECT 1 AS x FROM chat_messages WHERE room_id = ? AND author = ? AND at > ? AND reply_to IS NULL LIMIT 1`
+			)
+			.bind(a.roomId, v.key, new Date(now.getTime() - slow * 1000).toISOString())
+			.first<{ x: number }>();
+		if (recent) return { ok: false, reason: 'slow', seconds: slow };
+	}
 	// A picture goes to R2 first under an id nobody can guess; its row joins the message in the
 	// same batch (one transaction), so a reader never sees the message without its picture.
 	const picId = pic ? `p_${hex(8)}` : null;
@@ -3826,6 +4052,12 @@ async function readableAmong(
 			.filter(isSubjectId);
 	const shootIds = subjects('shoot');
 	const eventIds = subjects('event');
+	const anyJob = gate.hub && rooms.some((r) => r.id.startsWith('job:'));
+	const anyFirst = gate.hub && rooms.some((r) => r.id.startsWith('first:'));
+	const [jobWords, firsts] = await Promise.all([
+		anyJob ? jobWordsOf(db, v.rota) : Promise.resolve({}),
+		anyFirst ? firstRooms(db, todayIso(now)) : Promise.resolve([] as FirstFacts[])
+	]);
 	const [facts, shoots, events] = await Promise.all([
 		sundays.length ? crewFactsMany(db, sundays, now) : new Map<string, CrewFacts>(),
 		shootIds.length
@@ -3871,6 +4103,10 @@ async function readableAmong(
 		else if (r.id === LEADERS_ROOM) a = leadersRoom(v, gate);
 		else if (r.id.startsWith('sunday:')) a = sundayRoom(v, facts.get(r.id) ?? null);
 		else if (r.id.startsWith('ask:')) a = askRoom(v, r.id, r);
+		else if (r.id.startsWith('hub:')) a = hubRoom(v, r.id, gate);
+		else if (r.id.startsWith('job:')) a = jobRoom(v, r.id, gate, jobWords);
+		else if (r.id.startsWith('first:'))
+			a = firstRoom(v, firsts.find((f) => f.roomId === r.id) ?? null, gate);
 		else if (isDmRoomId(r.id)) {
 			if (!dmIds.includes(r.id)) continue;
 			const members = dmLive.get(r.id) ?? [];
@@ -4004,7 +4240,7 @@ export async function chatIndexRows(db: D1Database): Promise<ChatIndexRow[]> {
 			`SELECT m.id, m.room_id, m.body, m.at, m.reply_to,
 			        r.kind, r.team, r.title, r.subject_kind, r.subject_id, r.archived_at, r.created_by
 			 FROM chat_messages m JOIN chat_rooms r ON r.id = m.room_id
-			 WHERE m.taken_down_at IS NULL AND m.hidden_at IS NULL AND m.body != ''
+			 WHERE m.taken_down_at IS NULL AND m.hidden_at IS NULL AND m.body != '' AND m.room_id != 'hub:prayer'
 			 ORDER BY m.id DESC LIMIT ?`
 		)
 		.bind(INDEX_MAX)

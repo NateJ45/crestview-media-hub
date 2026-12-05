@@ -63,8 +63,18 @@
 	// The places strip: Messages (chatDirect), You, then each area the rail would draw.
 	const grouped = $derived(groupRooms(rooms));
 	const sum = (list: { unread: number }[]) => list.reduce((n, r) => n + r.unread, 0);
+	const MADE_SEM: Record<string, string> = {
+		'made-info': 'chat-room-info',
+		'made-projects': 'chat-room-event',
+		'made-jobs': 'chat-room-job',
+		'made-learning': 'chat-room-learn',
+		'made-kit': 'chat-room-kit',
+		'made-faith': 'chat-room-faith',
+		'made-newcomers': 'chat-room-first'
+	};
 	const areaSem = (key: string) =>
-		key === 'sunday'
+		MADE_SEM[key] ??
+		(key === 'sunday'
 			? 'chat-room-crew'
 			: key === 'asks'
 				? 'chat-room-ask'
@@ -73,7 +83,7 @@
 					: roomSem({
 							kind: key === 'leaders' ? 'leaders' : 'team',
 							team: key === 'everyone' || key === 'leaders' ? null : (key as TeamId)
-						});
+						}));
 	const areas = $derived<(PlaceTile & { count: number })[]>([
 		...grouped.groups.map((g) => ({
 			key: g.key,

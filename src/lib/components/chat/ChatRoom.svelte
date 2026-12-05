@@ -39,6 +39,7 @@
 	import WelcomeCard from './WelcomeCard.svelte';
 	import CoverLines from './CoverLines.svelte';
 	import CrewTicket from './CrewTicket.svelte';
+	import HubStrip from './HubStrip.svelte';
 	import VoiceJoin from './VoiceJoin.svelte';
 	import VoiceBar from './VoiceBar.svelte';
 	import { voice } from '#lib/voice-client.svelte.js';
@@ -113,6 +114,13 @@
 	const highlight = $derived(idFrom(/^#m(\d+)$/.exec(page.url.hash)?.[1] ?? null));
 
 	let composer = $state<ReturnType<typeof Composer>>();
+	let hub = $state<ReturnType<typeof HubStrip>>();
+	/** Build C: words starting with "/" are a Hub command, answered to this person only. */
+	async function sendOrCommand(body: string, ref: number | null) {
+		if (body.trim().startsWith('/') && hub && (await hub.command(body)))
+			return { ok: true as const };
+		return feed.send(body, null, ref);
+	}
 	let pinsOpen = $state(false);
 	let pins = $state<ChatMessage[]>([]);
 
@@ -546,6 +554,14 @@
 						<CoverLines lines={sunday.lines} findCover={sunday.findCover} />
 					</div>
 				{/if}
+				{#if !embedded}
+					<HubStrip
+						bind:this={hub}
+						room={room.id}
+						label={room.label}
+						onchange={() => void feed.load()}
+					/>
+				{/if}
 				{#if waiting > 0 && !barDone && !embedded}
 					<div class="unreadbar" role="status">
 						<span class="uw">
@@ -566,11 +582,12 @@
 					moveToLibrary={room.moveToLibrary}
 					onedit={(body) => composer?.fill(body)}
 					onperson={embedded ? undefined : openCard}
+					more={hub ? (m) => hub?.actionsFor(m) ?? [] : undefined}
 				>
 					{#snippet empty()}
 						<WelcomeCard
 							label={heading}
-							sem={roomSem({ kind: room.kind ?? 'custom', team: room.team ?? null })}
+							sem={roomSem({ id: room.id, kind: room.kind ?? 'custom', team: room.team ?? null })}
 							seenBy={room.seenBy}
 							prompts={room.prompts}
 							onprompt={mayPostFirst ? (words) => composer?.fill(words) : undefined}
@@ -587,7 +604,7 @@
 						{/snippet}
 						<Composer
 							bind:this={composer}
-							onsend={(body, ref) => feed.send(body, null, ref)}
+							onsend={sendOrCommand}
 							onpicture={room.pictures
 								? (pic, caption, ref) => feed.sendPicture(pic, caption, null, ref)
 								: undefined}

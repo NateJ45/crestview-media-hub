@@ -47,6 +47,7 @@ import {
 
 export type { WorshipFile, WorshipStatus, WorshipWeek };
 import type { ServiceName } from '#lib/team.js';
+import { worshipOrderLine } from './chat-lines.js';
 
 export const WORSHIP_LIMITS = {
 	/** One attachment after base64 decoding. The planner's files are well under 1 MB. */
@@ -390,6 +391,8 @@ export async function importDoc(
 			)
 			.run();
 	}
+	if (c.kind === 'order')
+		await worshipOrderLine(db, { id, date: c.sunday, service: c.service, version: sha }, now);
 	return { ok: true, id, ...c, replaced: !!existing, parsed: !!parsed, text: !!text };
 }
 

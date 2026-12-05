@@ -42,6 +42,7 @@ const mine = {
 	gifSearch: false,
 	chatDirect: false,
 	chatVoice: false,
+	chatHubRooms: false,
 	voiceMinutesCap: 20000,
 	coverCascadeHours: 24,
 	subsplashFeed: false,

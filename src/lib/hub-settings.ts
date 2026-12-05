@@ -78,6 +78,8 @@ export interface HubSettings {
 	chatDirect: boolean;
 	/** Voice rooms in chat (Cloudflare Realtime SFU, server/chat-voice.ts). Needs teamChat and both REALTIME_SFU_* secrets. Off by default; off is a 404. */
 	chatVoice: boolean;
+	/** Chat build C: rooms that make themselves, hub lines, the Hub bot and the Slack-style tools (docs/CHAT-NEXT-PLAN.md sections 2, 2b, 2c, 4, 7). Needs teamChat. Off by default. */
+	chatHubRooms: boolean;
 	/** Participant-minutes of voice a calendar month before voice rests until the 1st. */
 	voiceMinutesCap: number;
 	/** Hours each person gets to answer in turn (shorter when the Sunday is close). */
@@ -110,6 +112,7 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	gifSearch: false,
 	chatDirect: false,
 	chatVoice: false,
+	chatHubRooms: false,
 	voiceMinutesCap: VOICE_CAP_DEFAULT,
 	coverCascadeHours: CASCADE_HOURS_DEFAULT,
 	subsplashFeed: false,
@@ -182,6 +185,7 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		gifSearch: typeof m.gifSearch === 'boolean' ? m.gifSearch : false,
 		chatDirect: typeof m.chatDirect === 'boolean' ? m.chatDirect : false,
 		chatVoice: typeof m.chatVoice === 'boolean' ? m.chatVoice : false,
+		chatHubRooms: typeof m.chatHubRooms === 'boolean' ? m.chatHubRooms : false,
 		voiceMinutesCap: isVoiceCap(m.voiceMinutesCap) ? m.voiceMinutesCap : VOICE_CAP_DEFAULT,
 		coverCascadeHours: isCascadeHours(m.coverCascadeHours)
 			? m.coverCascadeHours
@@ -256,6 +260,8 @@ export function validateHubSettings(
 		problems.push({ field: 'subsplashFeed', message: 'Choose yes or no.' });
 	if (typeof m.chatVoice !== 'boolean')
 		problems.push({ field: 'chatVoice', message: 'Choose yes or no.' });
+	if (typeof m.chatHubRooms !== 'boolean')
+		problems.push({ field: 'chatHubRooms', message: 'Choose yes or no.' });
 	if (!isVoiceCap(m.voiceMinutesCap))
 		problems.push({
 			field: 'voiceMinutesCap',
@@ -291,6 +297,7 @@ export function validateHubSettings(
 			gifSearch: m.gifSearch as boolean,
 			chatDirect: m.chatDirect as boolean,
 			chatVoice: m.chatVoice as boolean,
+			chatHubRooms: m.chatHubRooms as boolean,
 			voiceMinutesCap: m.voiceMinutesCap as number,
 			coverCascadeHours: m.coverCascadeHours as number,
 			subsplashFeed: m.subsplashFeed as boolean,
@@ -318,6 +325,11 @@ export const chatDirectOn = (
 export const chatVoiceOn = (
 	s: Pick<HubSettings, 'teamChat' | 'chatVoice'> | null | undefined
 ): boolean => s?.teamChat === true && s?.chatVoice === true;
+
+/** Build C's made rooms, hub lines and tools: the switch with teamChat. */
+export const chatHubOn = (
+	s: Pick<HubSettings, 'teamChat' | 'chatHubRooms'> | null | undefined
+): boolean => s?.teamChat === true && s?.chatHubRooms === true;
 
 export const teamChatOn = (s: Pick<HubSettings, 'teamChat'> | null | undefined): boolean =>
 	s?.teamChat === true;

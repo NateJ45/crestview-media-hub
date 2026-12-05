@@ -423,6 +423,8 @@ docs/REFERENCE.md "Team chat", DESIGN.md "Chat", SWITCH.md.
 - Voice rooms (2026-12-05, hub setting `chatVoice`, off; docs/REFERENCE.md "Team chat" "Voice rooms", SWITCH.md): `/my/chat/voice` is the page's only door and `server/chat-voice.ts` the only caller of the Realtime SFU (secrets `REALTIME_SFU_APP_ID`, `REALTIME_SFU_TOKEN`: never to a browser, log or error). Every op re-runs `voiceAccess` (switch, secrets, `chat.voice`, `accessForRoom`, kinds team, leaders, sunday, an open room). Audio only (one `mic` track), plain WebRTC, no SDK; nothing recorded; `voice_usage` holds counts only and `voiceMinutesCap` rests voice until the 1st.
 - Who is in a call lives only in the sidecar's `ChatRoom` (`workers/realtime/src/voice.ts`) while they are in it; the socket carries `{type:'voice', room, rev}` only, and SFU session ids never reach the page (opaque ids and first names). Tests mock fetch and never call the Realtime API.
 
+- Build C (2026-12-06, hub setting `chatHubRooms`, off; docs/REFERENCE.md "Build C"): made rooms (`hub:`, `job:`, `first:`, event rooms) open only through `accessForRoom` and follow their subject's capability. Hub lines only through `postHubLine` (once per key per room, author `hub`, never pushed or a For you item, never naming anyone), called from `server/chat-lines.ts` by the module that does the work or the pull, never a page GET. Webhook tokens are shown once and checked before any write. #prayer is never indexed, forwarded, pushed with words or sent to a model.
+
 ## Tours and tips (built 2026-11-29)
 
 docs/REFERENCE.md "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to add a tour).

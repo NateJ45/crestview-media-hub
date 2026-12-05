@@ -37,7 +37,17 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 	depends('chat:crew');
 	const viewer = viewerOf(locals);
 	const a = await accessForRoom(env.DB, viewer, params.room);
-	if (!a.ok || a.kind === 'thread') error(404, 'Not found');
+	// An event's room (build C) opens here too; other threads stay inside their subject's page.
+	if (!a.ok || (a.kind === 'thread' && !a.roomId.startsWith('thread:event:')))
+		error(404, 'Not found');
+	const eventTitle = a.roomId.startsWith('thread:event:')
+		? ((
+				await env.DB.prepare(`SELECT title FROM events WHERE id = ? AND draft = 0`)
+					.bind(a.roomId.slice('thread:event:'.length))
+					.first<{ title: string }>()
+					.catch(() => null)
+			)?.title ?? null)
+		: null;
 	let crewRoom = null;
 	if (a.crew) {
 		const f = a.crew;
@@ -68,8 +78,11 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 			id: a.roomId,
 			kind: a.kind,
 			team: a.team,
-			label: roomLabel(a),
+			label: eventTitle ?? roomLabel(a),
 			seenBy: seenByWords(a),
+			// Build C: a room that makes itself (category, forum, rules card) and its room rules.
+			made: a.made ?? null,
+			rules: a.rules ?? null,
 			prompts: welcomePrompts(a),
 			mayPost: a.mayPost,
 			pin: a.pin,

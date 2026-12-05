@@ -45,8 +45,11 @@
 		empty,
 		label = 'Messages',
 		moveToLibrary = false,
-		onperson
+		onperson,
+		more
 	}: {
+		/** Build C: extra items for a message's More menu (edit, forward, shortcuts, Answered). */
+		more?: (m: ChatMessage) => { label: string; onselect: () => void }[];
 		/** A writer's name was pressed: their profile card (first name only). */
 		onperson?: (name: string, anchor: HTMLElement, pid?: string) => void;
 		/** Leaders who also upload to the library: the viewer offers "Move to the media library". */
@@ -238,6 +241,7 @@
 				onselect: () =>
 					void announce(m.id).then((why) => (note = why ?? 'Marked as an announcement.'))
 			});
+		if (more) items.push(...more(m));
 		if (canReport(m)) items.push({ label: 'Report to the leaders', onselect: () => openReport(m) });
 		if (feed.moderate)
 			items.push({ label: 'Hide', onselect: () => void run(feed.act('hide', m.id)), danger: true });
@@ -363,6 +367,12 @@
 									</span>
 								{/if}
 								{#if m.chip}<span class="chip">{m.chip}</span>{/if}
+								{#if m.bot}<span class="chip">Hub line</span>{/if}
+								{#if m.forum}
+									<span class="chip">
+										{m.forum.tag || 'Question'}{m.forum.answered ? ' · Answered' : ''}
+									</span>
+								{/if}
 								<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
 							</p>
 						{/if}
@@ -389,6 +399,8 @@
 										<span class="pinned"><Icon name="pushpin" size={12} /> Pinned</span>
 									{/if}
 									{#if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
+									{#if m.edited}<span class="edited">(edited)</span>{/if}
+									{#if m.bot?.href}<a class="botlink" href={m.bot.href}>Open</a>{/if}
 									{#if m.picture}
 										{@const pic = m.picture}
 										<PictureTile picture={pic} onopen={(el) => viewer?.open(pic.id, el)} />
@@ -1305,5 +1317,16 @@
 		.dot {
 			animation: none;
 		}
+	}
+	/* Build C: the "edited" mark and a Hub line's link, quiet beside the words. */
+	.edited {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+	}
+	.botlink {
+		display: inline-block;
+		margin-top: var(--s-1);
+		color: var(--acc);
+		font-size: var(--t-sm);
 	}
 </style>

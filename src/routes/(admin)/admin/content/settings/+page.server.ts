@@ -98,6 +98,7 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 					'gifSearch',
 					'chatDirect',
 					'chatVoice',
+					'chatHubRooms',
 					'voiceMinutesCap'
 				] as const)),
 		...(can(locals.roles, 'rota.edit') ? [] : (['coverCascade', 'coverCascadeHours'] as const))
@@ -127,6 +128,7 @@ export const actions: Actions = {
 			gifSearch: f.has('gifSearch'),
 			chatDirect: f.has('chatDirect'),
 			chatVoice: f.has('chatVoice'),
+			chatHubRooms: f.has('chatHubRooms'),
 			voiceMinutesCap: Number(text(f, 'voiceMinutesCap') || NaN),
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
 			subsplashFeed: f.has('subsplashFeed'),
@@ -154,6 +156,7 @@ export const actions: Actions = {
 			values.gifSearch = before.gifSearch;
 			values.chatDirect = before.chatDirect;
 			values.chatVoice = before.chatVoice;
+			values.chatHubRooms = before.chatHubRooms;
 			values.voiceMinutesCap = before.voiceMinutesCap;
 		}
 		if (!can(locals.roles, 'rota.edit')) {
@@ -196,6 +199,7 @@ export const actions: Actions = {
 			before.gifSearch !== checked.settings.gifSearch ||
 			before.chatDirect !== checked.settings.chatDirect ||
 			before.chatVoice !== checked.settings.chatVoice ||
+			before.chatHubRooms !== checked.settings.chatHubRooms ||
 			before.voiceMinutesCap !== checked.settings.voiceMinutesCap
 		)
 			await audit(env.DB, rota, 'chatSetting', {
@@ -204,6 +208,7 @@ export const actions: Actions = {
 				gifs: checked.settings.gifSearch,
 				direct: checked.settings.chatDirect,
 				voice: checked.settings.chatVoice,
+				hubRooms: checked.settings.chatHubRooms,
 				voiceCap: checked.settings.voiceMinutesCap
 			});
 		if (

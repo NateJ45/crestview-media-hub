@@ -352,7 +352,7 @@ describe('the socket carries a counter and a ticket, never words or names', () =
 	});
 });
 
-describe('only server/chat.ts touches the chat tables', () => {
+describe('only server/chat.ts, chat-notify.ts and chat-hub.ts touch the chat tables', () => {
 	it('keeps every other source file away from them', () => {
 		const hits: string[] = [];
 		const walk = (dir: string) => {
@@ -363,8 +363,8 @@ describe('only server/chat.ts touches the chat tables', () => {
 				} else if (
 					/\.(ts|svelte)$/.test(n) &&
 					!n.endsWith('.spec.ts') &&
-					!/src\/lib\/server\/chat(-notify)?\.ts$/.test(p.replace(/\\/g, '/')) &&
-					/\bchat_(rooms|messages|reactions|reads|reports|emoji|gifs|mentions|emoji_recent|pictures|files|previews|message_previews|polls|poll_options|poll_votes|cards|card_answers|transcript_days)\b/.test(
+					!/src\/lib\/server\/chat(-notify|-hub)?\.ts$/.test(p.replace(/\\/g, '/')) &&
+					/\bchat_(rooms|messages|reactions|reads|reports|emoji|gifs|mentions|emoji_recent|pictures|files|previews|message_previews|polls|poll_options|poll_votes|cards|card_answers|transcript_days|hub_lines|line_kinds|welcome_seen|forum|room_rules|bookmarks|hooks|hook_uses|workflows|scheduled|reminders|edits|meet|meet_pairs)\b/.test(
 						readFileSync(p, 'utf8')
 					)
 				)

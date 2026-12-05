@@ -8,6 +8,7 @@
 	import Icon from '../../Icon.svelte';
 	import MySettings from './MySettings.svelte';
 	import LeaderSettings from './LeaderSettings.svelte';
+	import HubTools from './HubTools.svelte';
 	import type { ComponentProps } from 'svelte';
 
 	type Leader = ComponentProps<typeof LeaderSettings>;
@@ -23,8 +24,9 @@
 			managed: Leader['managed'];
 			moderation: Leader['moderation'];
 			voiceCap: Leader['voiceCap'];
+			hubTools?: ComponentProps<typeof HubTools>['tools'] | null;
 		};
-		form?: Leader['form'];
+		form?: (Leader['form'] & { hookUrl?: string }) | null;
 	} = $props();
 
 	// The list alone is the phone's first screen; wide, an empty address shows My profile.
@@ -114,6 +116,8 @@
 				{#key shown.key}
 					{#if shown.group === 'you'}
 						<MySettings section={shown.key} roomPrefs={data.roomPrefs} />
+					{:else if shown.key === 'hub' && data.hubTools}
+						<HubTools tools={data.hubTools} {form} />
 					{:else}
 						<LeaderSettings
 							section={shown.key}
