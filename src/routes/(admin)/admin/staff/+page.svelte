@@ -40,14 +40,21 @@
 
 	type Slot = (typeof s.slots)[number];
 	const slotCols: Column<Slot>[] = [
-		{ key: 'service', label: 'Service', value: (x) => `${x.service} service`, role: 'meta' },
+		{ key: 'service', label: 'Service', value: (x) => x.service, role: 'meta' },
 		{ key: 'job', label: 'Job', type: 'job', job: (x) => x.tone as Job, role: 'primary' },
-		{ key: 'who', label: 'Who', value: (x) => x.who ?? 'Nobody yet', role: 'secondary' },
+		{
+			key: 'who',
+			label: 'Who',
+			value: (x) => x.who ?? 'Nobody yet',
+			role: 'secondary',
+			minWidth: '7rem'
+		},
 		{
 			key: 'status',
 			label: 'State',
 			type: 'chip',
 			role: 'status',
+			minWidth: '10rem',
 			value: (x) => STATUS[x.status].words,
 			tone: (x) => STATUS[x.status].tone
 		}
@@ -56,7 +63,7 @@
 	const gaps = $derived(o.weeks.filter((w) => w.open > 0));
 	type Week = (typeof gaps)[number];
 	const weekCols: Column<Week>[] = [
-		{ key: 'date', label: 'Sunday', type: 'date', role: 'primary' },
+		{ key: 'date', label: 'Sunday', type: 'date', role: 'primary', minWidth: '7rem' },
 		{
 			key: 'open',
 			label: 'Jobs open',
