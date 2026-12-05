@@ -348,6 +348,7 @@
 								scope="col"
 								class:end={isEnd(col)}
 								class:act={col.type === 'actions'}
+								class:wide-only={col.wideOnly}
 								aria-sort={ariaSort(col)}
 								style:min-width={col.minWidth}
 							>
@@ -430,6 +431,7 @@
 									class:meta={!isPrimary && roles[ci] === 'meta' && col.type !== 'actions'}
 									class:detail={!isPrimary && roles[ci] === 'detail'}
 									class:tile={!isPrimary && roles[ci] === 'tile'}
+									class:wide-only={col.wideOnly}
 									class:phone-hide={roles[ci] === 'hide' ||
 										!!col.phoneHide?.(row) ||
 										over.has(col.key)}
@@ -820,6 +822,13 @@
 			.over tr.clickable:hover td:first-child {
 				background: var(--sf2);
 			}
+		}
+	}
+
+	/* A `wideOnly` column is the table's from 1280px (the phone row follows `role`). */
+	@media (min-width: 720px) and (max-width: 1279.98px) {
+		.wide-only {
+			display: none;
 		}
 	}
 

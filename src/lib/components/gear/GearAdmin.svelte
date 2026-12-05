@@ -1,14 +1,23 @@
 <script lang="ts">
-	// The coordinators' equipment list: a card per item that fills the width, each with its
-	// state, open faults, Edit and Archive. Archived items sit in their own view and can come
-	// back; nothing is deleted.
-	import { fade } from 'svelte/transition';
+	// The leaders' equipment list (docs/DESIGN.md "Gear list"): the same inventory table the team
+	// reads, with the leaders' controls. A row opens the edit form; its trailing actions open the
+	// item's card and archive it. In use and Archived are two views of one table; archived items
+	// can come back and nothing is deleted. The pages beside this one (stickers, maps, plans) are
+	// one quiet row over the table, so the header holds the one action, Add gear.
 	import { enhance } from '$app/forms';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import { Button, Card, EmptyState, Field, Segmented } from '#lib/components/ui/index.js';
-	import { gearHref, jobWords, type GearItemPrivate } from '#lib/gear.js';
-	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
+	import {
+		Button,
+		Chip,
+		ChipRow,
+		DataTable,
+		EmptyState,
+		FilterBar,
+		IconButton
+	} from '#lib/components/ui/index.js';
+	import type { Column } from '#lib/components/ui/data-table.js';
+	import { gearHref, jobWords, type GearItemPrivate, type GearState as State } from '#lib/gear.js';
 	import GearForm from './GearForm.svelte';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
@@ -32,23 +41,76 @@
 		message?: string | null;
 	} = $props();
 
-	let view = $state('live');
+	type View = 'live' | 'attention' | 'archived';
+	let view = $state<View>('live');
 	let query = $state('');
 	let open = $state(false);
 	let editing = $state<GearItemPrivate | null>(null);
 	let saved = $state('');
 
-	const pool = $derived(view === 'live' ? items : archived);
+	const wrong = (i: GearItemPrivate) => i.state !== 'working' || !!faults[i.id];
+	const live = $derived(view !== 'archived');
+	const pool = $derived(
+		view === 'archived' ? archived : view === 'attention' ? items.filter(wrong) : items
+	);
 	const shown = $derived.by(() => {
 		const q = query.trim().toLowerCase();
-		return q
+		const rows = q
 			? pool.filter((i) => `${i.name} ${i.room} ${jobWords(i.job)}`.toLowerCase().includes(q))
-			: pool;
+			: [...pool];
+		return rows.sort((a, b) => a.name.localeCompare(b.name));
 	});
-	const watching = $derived(items.filter((i) => i.state !== 'working').length);
+	const needing = $derived(items.filter(wrong).length);
 	const status = $derived(
-		`${items.length} ${items.length === 1 ? 'item' : 'items'}, ${watching} to watch or out of action.`
+		`${items.length} ${items.length === 1 ? 'item' : 'items'}, ${needing} needing attention`
 	);
+
+	const SEVERITY: Record<State, number> = { out: 0, watch: 1, working: 2 };
+	const columns: Column<GearItemPrivate>[] = [
+		{
+			key: 'name',
+			label: 'Name',
+			type: 'custom',
+			role: 'primary',
+			sortable: true,
+			minWidth: '14rem',
+			value: (i) => i.name
+		},
+		{
+			key: 'room',
+			label: 'Room',
+			sortable: true,
+			role: 'hide',
+			minWidth: '10.5rem',
+			wideOnly: true
+		},
+		{
+			key: 'job',
+			label: 'Job',
+			type: 'chip',
+			sortable: true,
+			role: 'hide',
+			wideOnly: true,
+			value: (i) => jobWords(i.job),
+			tone: (i) => i.job || 'neutral'
+		},
+		{
+			key: 'state',
+			label: 'State',
+			type: 'custom',
+			role: 'hide',
+			sortable: true,
+			value: (i) => SEVERITY[i.state]
+		},
+		{
+			key: 'faults',
+			label: 'Open faults',
+			type: 'custom',
+			role: 'hide',
+			minWidth: '7.5rem',
+			value: (i) => faults[i.id] || 0
+		}
+	];
 
 	function edit(item: GearItemPrivate | null) {
 		editing = item;
@@ -60,174 +122,215 @@
 <ContentHeader {status}>
 	{#snippet primary()}
 		<Button type="button" icon="plus" onclick={() => edit(null)}>Add gear</Button>
-		<Button href="/admin/gear/stickers" variant="secondary" icon="print">Print stickers</Button>
-		<Button href="/admin/gear/map" variant="secondary" icon="layers">Booth maps</Button>
-		<Button href="/admin/gear/plans" variant="secondary" icon="layers">Plans</Button>
 	{/snippet}
 </ContentHeader>
 
 {#if saved || message}<Notice>{saved || message}</Notice>{/if}
 
-<div class="bar">
-	<div class="find">
-		<Field
-			label="Search gear"
-			id="gear-search"
-			type="search"
-			icon="search"
-			placeholder="Name, room or job"
-			autocomplete="off"
-			bind:value={query}
-		/>
-	</div>
-	<Segmented
-		options={[
-			{ value: 'live', label: 'In use' },
-			{ value: 'archived', label: 'Archived' }
-		]}
-		bind:value={view}
-		name="gear-view"
-		legend="Which gear"
-	/>
-</div>
+<nav class="beside" aria-label="More for gear">
+	<Button href="/admin/gear/stickers" variant="quiet" size="sm" icon="print">Print stickers</Button>
+	<Button href="/admin/gear/map" variant="quiet" size="sm" icon="layers">Booth maps</Button>
+	<Button href="/admin/gear/plans" variant="quiet" size="sm" icon="edit">Plans</Button>
+</nav>
 
-{#if shown.length === 0}
-	<Card>
-		<EmptyState
-			icon="list"
-			title={pool.length
-				? 'Nothing matches'
-				: view === 'live'
-					? 'No gear yet'
-					: 'Nothing is archived'}
-		>
-			{view === 'live' && !pool.length
-				? 'Add the first item, then print its sticker.'
-				: 'Archived items are kept, never deleted.'}
-		</EmptyState>
-	</Card>
-{:else}
-	<ul class="grid" data-tour="gear-admin-list">
-		{#each shown as item (item.id)}
-			<li animate:listFlip in:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
-				<Card as="article" label={item.name}>
-					<div class="head">
-						<GearTile kind={item.kind} job={item.job} photo={photos[item.photo] ?? null} />
-						<div class="text">
-							{#if view === 'live'}
-								<a class="name" href={gearHref(item.id)}>{item.name}</a>
-							{:else}
-								<span class="name">{item.name}</span>
-							{/if}
-							<span class="meta">{item.room || 'No room set'} · {jobWords(item.job)}</span>
-						</div>
-					</div>
-					<div class="lamps">
-						<GearState state={item.state} />
-						{#if faults[item.id]}
-							<a class="open" href="/admin/faults?item={item.id}">
-								{faults[item.id]} open {faults[item.id] === 1 ? 'fault' : 'faults'}
-							</a>
-						{/if}
-					</div>
-					{#if item.notes}<p class="notes">{item.notes}</p>{/if}
-					<div class="acts">
-						{#if view === 'live'}
-							<Button
-								type="button"
-								size="sm"
-								variant="secondary"
-								icon="edit"
-								onclick={() => edit(item)}
-							>
-								Edit
-							</Button>
-							<form method="post" action="?/archive" use:enhance>
-								<input type="hidden" name="id" value={item.id} />
-								<Button type="submit" size="sm" variant="quiet">Archive</Button>
-							</form>
-						{:else}
-							<form method="post" action="?/unarchive" use:enhance>
-								<input type="hidden" name="id" value={item.id} />
-								<Button type="submit" size="sm" variant="secondary">Bring back</Button>
-							</form>
-						{/if}
-					</div>
-				</Card>
-			</li>
-		{/each}
-	</ul>
-{/if}
+<div class="table" data-tour="gear-admin-list">
+	<DataTable
+		{columns}
+		rows={shown}
+		rowKey={(i) => i.id}
+		caption={live ? 'Gear in use' : 'Archived gear'}
+		onrowclick={live ? (i) => edit(i) : undefined}
+	>
+		{#snippet toolbar()}
+			<FilterBar
+				label="Search and filter the gear"
+				searchLabel="Search gear"
+				placeholder="Name, room or job"
+				bind:q={query}
+				count={query.trim() ? `${shown.length} of ${pool.length}` : undefined}
+			>
+				{#snippet lead()}
+					<ChipRow label="Which gear to show">
+						<Chip
+							label="In use"
+							count={items.length}
+							selected={view === 'live'}
+							onclick={() => (view = 'live')}
+						/>
+						<Chip
+							label="Needs attention"
+							icon="alert"
+							count={needing}
+							selected={view === 'attention'}
+							onclick={() => (view = view === 'attention' ? 'live' : 'attention')}
+						/>
+						<Chip
+							label="Archived"
+							count={archived.length}
+							selected={view === 'archived'}
+							onclick={() => (view = view === 'archived' ? 'live' : 'archived')}
+						/>
+					</ChipRow>
+				{/snippet}
+			</FilterBar>
+		{/snippet}
+		{#snippet cell(item, col)}
+			{#if col.key === 'name'}
+				<span class="item">
+					<GearTile kind={item.kind} job={item.job} size={36} photo={photos[item.photo] ?? null} />
+					<span class="words">
+						<span class="name">{item.name}</span>
+						<span class="sub">
+							{[item.room || 'No room set', jobWords(item.job)].join(' · ')}
+						</span>
+						<span class="line">
+							<GearState state={item.state} />
+							<span class="facts">
+								<span>{item.room || 'No room set'}</span>
+								{#if faults[item.id]}
+									<span>{faults[item.id]} open {faults[item.id] === 1 ? 'fault' : 'faults'}</span>
+								{/if}
+							</span>
+						</span>
+					</span>
+				</span>
+			{:else if col.key === 'state'}
+				<GearState state={item.state} />
+			{:else if col.key === 'faults'}
+				{#if faults[item.id]}
+					<a class="open" href="/admin/faults?item={item.id}">
+						{faults[item.id]} open
+					</a>
+				{:else}
+					<span class="none" aria-label="None">–</span>
+				{/if}
+			{/if}
+		{/snippet}
+		{#snippet rowActions(item)}
+			{#if live}
+				<!-- A phone row keeps one action beside the name; the card is a tap away in the form. -->
+				<span class="wide-act">
+					<IconButton
+						icon="external"
+						label="Open the card for {item.name}"
+						href={gearHref(item.id)}
+					/>
+				</span>
+				<form method="post" action="?/archive" use:enhance>
+					<input type="hidden" name="id" value={item.id} />
+					<IconButton type="submit" icon="archive" label="Archive {item.name}" />
+				</form>
+			{:else}
+				<form method="post" action="?/unarchive" use:enhance>
+					<input type="hidden" name="id" value={item.id} />
+					<Button type="submit" size="sm" variant="secondary" aria-label="Bring back {item.name}">
+						Bring back
+					</Button>
+				</form>
+			{/if}
+		{/snippet}
+		{#snippet empty()}
+			{#if query.trim()}
+				<EmptyState kind="filtered" onclear={() => (query = '')}>
+					Try another name, room or job.
+				</EmptyState>
+			{:else if view === 'attention'}
+				<EmptyState kind="done" title="Everything is working">
+					Nothing is out of action, on watch or waiting on a fault.
+				</EmptyState>
+			{:else if view === 'archived'}
+				<EmptyState kind="nobody" title="Nothing is archived" icon="archive">
+					An item you archive waits here and can come back. Nothing is deleted.
+				</EmptyState>
+			{:else}
+				<EmptyState kind="first" title="No gear yet" icon="layers">
+					Add the first item, then print its sticker so the team can scan it in the booth.
+					{#snippet action()}
+						<Button type="button" icon="plus" onclick={() => edit(null)}>Add gear</Button>
+					{/snippet}
+				</EmptyState>
+			{/if}
+		{/snippet}
+	</DataTable>
+</div>
 
 <GearForm bind:open item={editing} {guides} {library} onsaved={(m) => (saved = m)} />
 
 <style>
-	.bar {
+	.beside {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: var(--s-3);
-	}
-	.find {
-		flex: 1 1 14rem;
-		max-width: 24rem;
+		gap: var(--s-1) var(--s-2);
 		min-width: 0;
 	}
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-		gap: var(--gutter);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	li {
-		display: grid;
+	.table {
 		min-width: 0;
 	}
-	.head {
+	.item {
 		display: flex;
 		align-items: center;
-		gap: var(--s-4);
+		gap: var(--s-3);
 		min-width: 0;
 	}
-	.text {
+	.words {
 		display: flex;
 		flex-direction: column;
+		gap: var(--s-1);
 		min-width: 0;
-		overflow-wrap: anywhere;
 	}
 	.name {
-		font-size: var(--t-md);
-		font-weight: var(--w-bold);
-		line-height: var(--lh-head);
-	}
-	.meta,
-	.notes {
-		font-size: var(--t-sm);
-		color: var(--ink2);
-	}
-	.notes {
-		margin: 0;
+		min-width: 0;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		overflow-wrap: anywhere;
 	}
-	.lamps,
-	.acts {
-		display: flex;
+	.sub {
+		display: none;
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
+		color: var(--ink2);
+	}
+	@media (min-width: 720px) and (max-width: 1279.98px) {
+		.sub {
+			display: block;
+		}
+	}
+	.line {
+		display: none;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-2) var(--s-3);
+		gap: var(--s-1) var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
+		color: var(--ink2);
+	}
+	.facts {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0 var(--s-2);
+	}
+	.facts span + span::before {
+		content: '·';
+		content: '·' / '';
+		margin-right: var(--s-2);
+		color: var(--ink3);
+	}
+	@media (max-width: 719.98px) {
+		.wide-act {
+			display: none;
+		}
+		.item {
+			padding: var(--s-1) 0;
+		}
+		.line {
+			display: flex;
+		}
 	}
 	.open {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap);
-		font-size: var(--t-sm);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-semi);
 		color: var(--warn);
 	}
-	.acts {
-		margin-top: auto;
+	.none {
+		color: var(--ink3);
 	}
 </style>

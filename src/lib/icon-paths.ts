@@ -113,7 +113,9 @@ export const EXTRA_ICONS = {
 		'M19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7 7 0 0 1-1.7 1l-.3 2h-4l-.3-2a7 7 0 0 1-1.7-1l-1.9.7-2-3.4 1.6-1.2a7 7 0 0 1 0-3L3 9.3l2-3.4 1.9.7a7 7 0 0 1 1.7-1l.3-2h4l.3 2a7 7 0 0 1 1.7 1l1.9-.7 2 3.4-1.6 1.2a7 7 0 0 1 0 3z'
 	],
 	thread: ['M4 5h12v8H9l-3 3v-3H4z', 'M18 9h2v8h-2v3l-3-3h-4v-2'],
-	copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1']
+	copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
+	// The booth map: fit the whole picture (beside minus and Icon's plus).
+	fit: ['M4 9V4h5', 'M15 4h5v5', 'M20 15v5h-5', 'M9 20H4v-5']
 } as const satisfies Record<string, readonly string[]>;
 
 export type ExtraIcon = keyof typeof EXTRA_ICONS;

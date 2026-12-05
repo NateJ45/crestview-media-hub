@@ -14,6 +14,7 @@ function at(target: string | null, title: string, body: string, place: Place = '
 // written as `{ ...tour(), version }` keeps its own number.
 const VERSIONS: Record<string, number> = {
 	'admin-schedule': 2,
+	'admin-gear': 2,
 	'admin-draft': 2,
 	'admin-roster': 2,
 	'admin-roles': 2,
@@ -952,8 +953,17 @@ export const adminTours: Tour[] = [
 		'gear.manage',
 		['/admin/gear'],
 		[
-			at('page-actions', 'Add or print', 'Add gear, or print stickers to scan.'),
-			at('gear-admin-list', 'The list', 'What each thing is for and how it is doing.', 'top'),
+			at(
+				'page-actions',
+				'Add gear',
+				'Stickers, booth maps and plans are in the row under the tabs.'
+			),
+			at(
+				'gear-admin-list',
+				'The list',
+				'Pick a row to edit it. Its state and open faults sit beside it.',
+				'top'
+			),
 			at(null, 'Never on a card', 'No serial numbers, passwords, network details or prices.'),
 			at(null, 'Stickers last', "A sticker's address never changes, so print once."),
 			at(null, 'Archive, never delete', 'Old gear is put away, not erased.')
