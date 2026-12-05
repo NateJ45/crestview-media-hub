@@ -66,6 +66,9 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	// Video review (2026-12-04): the shoots.read set watches and comments, the social.manage set decides.
 	'reviews.read': ['creativeLead', 'creative:member', 'creative:lead', 'coordinator', 'admin'],
 	'reviews.approve': ['creativeLead', 'creative:lead', 'coordinator', 'admin'],
+	// Stream report (2026-12-04): leaders only, new, nothing opened it before.
+	'stream.read': ['coordinator', 'admin'],
+	'stream.edit': ['coordinator', 'admin'],
 	'todos.read': ['volunteer', 'coordinator', 'admin'],
 	'todos.manage': ['coordinator', 'admin'],
 	// Booth links (2026-12-04): new, nothing opened them before; the AV team's lamps follow the
@@ -89,7 +92,10 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'chat.moderate': ['coordinator', 'admin'],
 	'chat.oversee': ['coordinator', 'admin'],
 	// Planning Center (2026-12-04): admins only, no old grant reached anything like it.
-	'worship.planning': ['admin']
+	'worship.planning': ['admin'],
+	// Licensing (2026-12-04): leaders only, no old grant reached anything like it.
+	'songs.manage': ['coordinator', 'admin'],
+	'licences.manage': ['coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {

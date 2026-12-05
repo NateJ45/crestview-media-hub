@@ -1,0 +1,282 @@
+<script lang="ts">
+	// "Your requests": ask the Media Team for work and follow each request's stage in words.
+	// Used by /my/requests (team) and /admin/requests (leaders and church staff), so the form is
+	// written once. A new request can be taken back until a leader has looked at it; after that
+	// the stage and the leader's note are all there is. States are calm: nothing here is red, and
+	// nothing emails anyone (a delivered request shows in For you).
+	import { enhance } from '$app/forms';
+	import { Button, Card, EmptyState, Field, Sheet, StatusChip } from '#lib/components/ui/index.js';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import {
+		FILE_BYTES,
+		KIND_HINTS,
+		KIND_WORDS,
+		MAX_FILES,
+		REQUEST_KINDS,
+		STAGE_REQUESTER_WORDS,
+		STAGE_WORDS,
+		type RequestKind,
+		type RequestStage
+	} from '#lib/media-requests.js';
+	import { toast } from '#lib/toast.svelte.js';
+
+	type Mine = {
+		id: string;
+		kind: RequestKind;
+		title: string;
+		details: string;
+		stage: RequestStage;
+		answer: string;
+		files: { id: string; name: string }[];
+		createdAt: string;
+		event: string;
+		due: string;
+		canWithdraw: boolean;
+	};
+	let {
+		mine,
+		form,
+		open = $bindable(false),
+		showList = true,
+		showAsk = true
+	}: {
+		/** The board page draws its own "Ask" button and has no list here. */
+		showList?: boolean;
+		showAsk?: boolean;
+		mine: Mine[];
+		form?: { message?: string; values?: Record<string, string> } | null;
+		open?: boolean;
+	} = $props();
+
+	let busy = $state(false);
+	let kind = $state<string>('graphic');
+	let title = $state('');
+	let details = $state('');
+	let due = $state('');
+	let eventDate = $state('');
+	let eventTime = $state('');
+	let room = $state('');
+	const isEvent = $derived(kind === 'photos' || kind === 'av');
+	const kinds = REQUEST_KINDS.map((k) => ({ value: k, label: KIND_WORDS[k] }));
+	const tone = (s: RequestStage) =>
+		s === 'delivered' ? 'ok' : s === 'declined' ? 'neutral' : s === 'new' ? 'neutral' : 'info';
+	const reset = () => {
+		kind = 'graphic';
+		title = details = due = eventDate = eventTime = room = '';
+	};
+</script>
+
+{#if showAsk}
+	<div class="top">
+		<Button type="button" icon="plus" onclick={() => (open = true)}>Ask for something</Button>
+	</div>
+{/if}
+
+{#if !showList}
+	<!-- the board page lists the requests -->
+{:else if mine.length}
+	<ul class="list" aria-label="Your requests">
+		{#each mine as r (r.id)}
+			<li>
+				<Card as="div" pad="md">
+					<div class="head">
+						<h3>{r.title}</h3>
+						<StatusChip label={STAGE_WORDS[r.stage]} tone={tone(r.stage)} />
+					</div>
+					<p class="meta">
+						{KIND_WORDS[r.kind]}{r.event ? `. Event: ${r.event}` : ''}{r.due ? `. ${r.due}` : ''}
+					</p>
+					<p class="stage">{STAGE_REQUESTER_WORDS[r.stage]}</p>
+					{#if r.answer}<p class="answer">{r.answer}</p>{/if}
+					{#if r.details}<p class="details">{r.details}</p>{/if}
+					{#if r.files.length}
+						<p class="files">
+							{#each r.files as f (f.id)}
+								<a href="/requests-file/{f.id}" target="_blank" rel="noopener">{f.name}</a>
+							{/each}
+						</p>
+					{/if}
+					{#if r.canWithdraw}
+						<form method="POST" action="?/withdraw" use:enhance>
+							<input type="hidden" name="id" value={r.id} />
+							<Button type="submit" variant="quiet" size="sm" aria-label="Take back {r.title}">
+								Take it back
+							</Button>
+						</form>
+					{/if}
+				</Card>
+			</li>
+		{/each}
+	</ul>
+{:else}
+	<EmptyState title="No requests yet" icon="mail">
+		Ask the Media Team for a graphic, a slide, a video, photos or AV for an event. You will see each
+		request's stage here.
+	</EmptyState>
+{/if}
+
+<Sheet bind:open title="Ask the Media Team">
+	<form
+		id="request-form"
+		method="POST"
+		action="?/send"
+		enctype="multipart/form-data"
+		class="stack"
+		use:enhance={() => {
+			busy = true;
+			return async ({ update, result }) => {
+				await update({ reset: false });
+				if (result.type === 'success') {
+					open = false;
+					reset();
+					toast.show({ message: 'Sent. A leader will look at it.', tone: 'ok' });
+				}
+				busy = false;
+			};
+		}}
+	>
+		{#if form?.message}<Notice bad>{form.message}</Notice>{/if}
+		<p class="next">
+			A leader sees it on the Media Team's board. You follow its stage on this page, and you can
+			take it back until a leader opens it. Nothing is emailed.
+		</p>
+		<Field
+			label="What do you need?"
+			id="req-kind"
+			name="kind"
+			type="select"
+			options={kinds}
+			bind:value={kind}
+			hint={KIND_HINTS[kind as RequestKind]}
+		/>
+		<Field
+			label="Title"
+			id="req-title"
+			name="title"
+			bind:value={title}
+			max={120}
+			hint="Like: Youth night poster"
+		/>
+		<Field
+			label="Details"
+			id="req-details"
+			name="details"
+			type="textarea"
+			rows={5}
+			max={2000}
+			bind:value={details}
+			hint="What it is for, who will see it, words to include."
+			optional
+		/>
+		<Field label="Needed by" id="req-due" name="due" type="date" bind:value={due} optional />
+		{#if isEvent}
+			<div class="form-row">
+				<Field
+					label="Event day"
+					id="req-event"
+					name="eventDate"
+					type="date"
+					bind:value={eventDate}
+				/>
+				<Field
+					label="Starts"
+					id="req-time"
+					name="eventTime"
+					type="time"
+					bind:value={eventTime}
+					optional
+				/>
+			</div>
+			<Field label="Room" id="req-room" name="room" bind:value={room} optional />
+		{:else}
+			<Field
+				label="Event day"
+				id="req-event"
+				name="eventDate"
+				type="date"
+				bind:value={eventDate}
+				hint="If it is for an event."
+				optional
+			/>
+		{/if}
+		<Field
+			label="Pictures"
+			id="req-files"
+			hint="Up to {MAX_FILES} pictures, {Math.round(
+				FILE_BYTES / 1_000_000
+			)} MB each (JPEG, PNG or WebP). Location is removed."
+			optional
+		>
+			{#snippet children(a)}
+				<input
+					class="input"
+					type="file"
+					name="files"
+					accept="image/jpeg,image/png,image/webp"
+					multiple
+					{...a}
+				/>
+			{/snippet}
+		</Field>
+	</form>
+	{#snippet footer()}
+		<Button type="submit" form="request-form" disabled={busy}>
+			{busy ? 'Sending...' : 'Send the request'}
+		</Button>
+		<Button type="button" variant="secondary" onclick={() => (open = false)}>Cancel</Button>
+	{/snippet}
+</Sheet>
+
+<style>
+	.top {
+		display: flex;
+		justify-content: flex-end;
+		margin-block-end: var(--s-5);
+	}
+	.list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-5);
+	}
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+	}
+	h3 {
+		margin: 0;
+		font-size: var(--t-lg);
+		font-weight: var(--w-semi);
+	}
+	.next {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.meta,
+	.stage,
+	.details,
+	.answer,
+	.files {
+		margin: var(--s-3) 0 0;
+	}
+	.meta {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.answer {
+		padding-inline-start: var(--s-4);
+		border-inline-start: var(--s-2) solid var(--ok);
+	}
+	.details {
+		white-space: pre-line;
+	}
+	.files {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-4);
+	}
+</style>

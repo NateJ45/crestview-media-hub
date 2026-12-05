@@ -50,12 +50,44 @@ const byOrder = (a: LiveCourse, b: LiveCourse) =>
 /** Published courses as readers see them, in course order. A course whose meta no longer
  *  checks out is left off rather than shown broken. */
 export async function liveCourses(db: D1Database): Promise<LiveCourse[]> {
-	const docs = await listDocuments(db, COURSE_KIND);
-	return docs
-		.filter((d) => d.status === 'published' && d.published)
-		.map((d) => toLive(d.slug, d.published!.title, d.published!.meta))
+	// Only the published columns: the course rows are about a megabyte each way (working copy and
+	// published copy), and readers never need the working copy (docs/PERFORMANCE.md).
+	const { results } = await db
+		.prepare(
+			`SELECT slug, published_title AS title, published_meta AS meta FROM documents
+			 WHERE kind = ? AND status = 'published' AND published_at IS NOT NULL`
+		)
+		.bind(COURSE_KIND)
+		.all<{ slug: string; title: string | null; meta: string | null }>();
+	return results
+		.map((r) => toLive(r.slug, r.title ?? '', parseMeta(r.meta)))
 		.filter((c): c is LiveCourse => c !== null)
 		.sort(byOrder);
+}
+
+/** As documents.ts reads meta: anything but a JSON object is `{}` (which then fails the check). */
+function parseMeta(raw: string | null): unknown {
+	if (!raw) return {};
+	try {
+		const v = JSON.parse(raw);
+		return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+	} catch {
+		return {};
+	}
+}
+
+/** Published courses as "what's new" needs them: slug, title and when, no meta. */
+export async function publishedCourseStamps(
+	db: D1Database
+): Promise<{ slug: string; title: string; at: string }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT slug, published_title AS title, published_at AS at FROM documents
+			 WHERE kind = ? AND status = 'published' AND published_at IS NOT NULL`
+		)
+		.bind(COURSE_KIND)
+		.all<{ slug: string; title: string | null; at: string }>();
+	return results.map((r) => ({ slug: r.slug, title: r.title ?? '', at: r.at }));
 }
 
 /**
