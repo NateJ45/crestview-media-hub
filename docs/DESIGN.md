@@ -3220,7 +3220,9 @@ Added 2026-11-29. Training is gamified with XP, levels, badges, rewards, quests 
 "moments", all in the Academy and the rail. It is a way to see your own progress, not a contest:
 **a volunteer sees only their own numbers. No leaderboard, no comparing people, no public feed of
 who earned what** (the data is shaped per person, so an opt-in board could be added later; do not
-build it unasked).
+build it unasked). One exception (Nathan, 2026-12-05): a person's level, XP and earned badges
+show on their chat profile and member card (`docs/CHAT-NEXT-PLAN.md` 1c), never as a list ranked
+by XP.
 
 **Derived, never stored.** `src/lib/xp.ts` (pure, `xp.spec.ts`) turns what a person has already
 done into events with points; `src/lib/server/xp.ts` reads the facts from existing tables

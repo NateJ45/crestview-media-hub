@@ -65,6 +65,24 @@ Part of step 1, through the existing model only (`FOR_YOU_SOURCES`, `KIND_META`,
 - **Never**: message text in a push, a person's DMs visible to anyone else, an under-18 in a DM,
   or a notice for a room the person can no longer open (`accessForRoom` re-checked when shown).
 
+### 1c. Roles, levels and badges on people (Nathan, 2026-12-05)
+
+Like Discord's profile and member list, from what the hub already knows (read live, never copied):
+
+- **Role chips**: team and leader ("AV leader", "Creative lead"), the jobs the person does from the
+  Training tab (Trained filled, Learning outlined with the word "Learning"), and "New" for a
+  newcomer's first weeks (`first-sunday` / newcomer path). Shown on the profile card and the member
+  list; a message line carries one chip (the top role).
+- **Name colour**: the top role's job or team colour token (never red or green; AA in both themes).
+  Order: leader, then first trained job in `SERVICE_SLOT_KEYS` order, then team.
+- **Academy**: level and XP (from `server/xp.ts`, derived, never stored), earned badges (all of
+  them, on the profile card; up to three on the member card, newest first). Nathan chose
+  "Everything, for everyone", which replaces the own-numbers-only rule for chat profiles only (see
+  CLAUDE.md "Game layer"). Still never: a leaderboard, sorting people by XP, a "not yet" badge on
+  someone else, lost XP, or red. Worship-only and guest people show what they have (worship courses).
+- Profile data goes through the existing directory cut (`teamPhotoAllowed`, hidden profiles), and only
+  for people the viewer already sees in a room (`accessForRoom`).
+
 ## 2. Rooms that make themselves
 
 Rooms come from what the hub already knows, never from lists kept by hand. Each has a resolver and
