@@ -140,6 +140,8 @@ export const CAPABILITIES = {
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],
+	/** Give a course, guide, job path or link to people (Assigned learning). Leaders only. */
+	'learning.assign': ['coordinator', 'admin'],
 	/** Write the glossary: the words with a dotted underline and their short meanings. */
 	'glossary.edit': ['coordinator', 'admin', 'editor'],
 	/** Choose the daily verses beside the greeting on My Sundays. */
@@ -201,6 +203,32 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Sunday prep (README "Sunday prep"): read the sermon series calendar (/my/series). */
+	'prep.read': ['volunteer', 'coordinator', 'admin', 'creative:member', 'creative:lead'],
+	/** Edit series, tick off what we need for a Sunday (/admin/prep). */
+	'prep.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Open the announcement loop on the projector machine (/loop). */
+	'loop.view': ['volunteer', 'coordinator', 'admin'],
+	/** Add, order and end announcement slides; download the ZIP (/admin/prep/loop). */
+	'loop.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** The brand kit (/my/brand): logos, colours, fonts, templates, do and don't, voice. */
+	'brand.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'editor', 'viewer'],
+	/** Edit the brand kit lists and upload its files (/admin/content/brand). */
+	'brand.edit': ['coordinator', 'admin', 'creative:lead'],
+	/** Open the galleries shared with you (/my/galleries); mayViewGallery picks which ones. */
+	'galleries.read': [
+		'av:member',
+		'creative:member',
+		'creative:lead',
+		'worship:member',
+		'worship:lead',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer'
+	],
+	/** Make galleries, pick their pictures, choose who sees them and make or turn off links. */
+	'galleries.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Ask the Media Team for work (media requests) and follow your own requests. */
 	/** Run the media requests board (/admin/requests): accept, assign, deliver, decline. */
 	'requests.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'creative:lead'],
@@ -342,6 +370,12 @@ export const CAPABILITIES = {
 	'minors.read': ['coordinator', 'admin'],
 	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
 	'minors.manage': ['coordinator', 'admin'],
+	/**
+	 * Safeguarding training dates (README "Safeguarding training dates"): per person only a
+	 * training name, the date done and the date it runs out. Read and written only with this;
+	 * never search, notices, exports, the directory or a volunteer page.
+	 */
+	'safeguarding.manage': ['coordinator', 'admin'],
 	// Rota tools (README "Swaps", "Availability", "Draft rota helper").
 	/** Offer one of your own AV jobs for a swap, and answer a swap asked of you (/my/swap). */
 	'swaps.use': ['av:member', 'coordinator', 'admin'],

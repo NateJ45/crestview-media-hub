@@ -28,11 +28,14 @@ import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { interestsForQueue } from './interests.js';
 import { licencesDue } from './licensing.js';
+import { peopleQueueExtras } from './people-queue.js';
 import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from './back-after-all.js';
 import { awayForQueue } from './away-dates.js';
 import { eventsForQueue } from './events.js';
+import { needsForQueue } from './prep.js';
 import { shootsForQueue } from './shoot-pipeline.js';
+import { upkeepForQueue } from './gear-upkeep.js';
 import { newRequestsForQueue } from './media-requests.js';
 import { toCard } from './team-sundays.js';
 import { shortCached } from './short-cache.js';
@@ -137,6 +140,7 @@ const NEEDS_CAPS: Capability[] = [
 	'library.manage',
 	'clips.approve',
 	'worship.manage',
+	'gear.manage',
 	'requests.manage',
 	'rota.read'
 ];
@@ -160,6 +164,9 @@ async function countNeeds(
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<number> {
+	// Serving milestones next Sunday (thanks.give) and training dates to renew
+	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
+	const peoplePromise = peopleQueueExtras(db, roles, today);
 	const [
 		overview,
 		waiting,
@@ -181,7 +188,9 @@ async function countNeeds(
 		requests,
 		back,
 		licences,
-		shoots
+		shoots,
+		upkeep,
+		prep
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -203,12 +212,17 @@ async function countNeeds(
 		can(roles, 'requests.manage') ? newRequestsForQueue(db).catch(() => []) : [],
 		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : [],
 		can(roles, 'licences.manage') ? licencesDue(db, today).catch(() => []) : [],
-		shootsForQueue(db, roles, today)
+		shootsForQueue(db, roles, today),
+		upkeepForQueue(db, roles, today),
+		can(roles, 'prep.manage') ? needsForQueue(db, new Date(), today) : []
 	]);
+	const people = await peoplePromise;
 	return adminQueue(
 		queueInputFrom(
 			{
 				...overview,
+				milestones: people.milestones,
+				safeguarding: people.safeguarding,
 				offers,
 				signOffs,
 				feedback,
@@ -227,6 +241,8 @@ async function countNeeds(
 				back,
 				licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
 				shoots,
+				upkeep,
+				prep,
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.

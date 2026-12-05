@@ -49,7 +49,9 @@ describe('leader destinations and view tabs', () => {
 			'/admin/enquiries': 'enquiries.read',
 			'/admin/people/roles': 'roles.manage',
 			'/admin/people/team': 'teams.lead',
+			'/admin/people/safeguarding': 'safeguarding.manage',
 			'/admin/training': 'rota.read',
+			'/admin/training/assigned': 'learning.assign',
 			'/admin/paths': 'training.edit',
 			'/admin/courses': 'training.edit',
 			'/admin/courses/review': 'courses.review',
@@ -85,10 +87,14 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/staff': 'staff.edit',
 			'/admin/content/social': 'social.manage',
 			'/admin/content/social/clips': 'clips.approve',
+			'/admin/content/brand': 'brand.edit',
 			'/admin/content/jobs': 'pages.edit',
 			'/admin/content/note': 'news.edit',
 			'/admin/content/minor-words': 'minors.manage',
-			'/admin/content/invites': 'pages.edit'
+			'/admin/content/invites': 'pages.edit',
+			'/admin/prep': 'prep.manage',
+			'/admin/prep/series': 'prep.manage',
+			'/admin/prep/loop': 'loop.manage'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});

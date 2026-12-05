@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Under 18s: the list, the supervision prompts and what the hub does. Coordinators and
 	// admins only (the load checks). The words about policy are placeholders on purpose.
-	import { Badge, Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
+	import { Badge, Button, Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import HubRules from '#lib/components/minors/HubRules.svelte';
@@ -55,6 +55,11 @@
 
 <div class="stack">
 	<PeopleChips on="under-18" count={data.minors.length} />
+	<div>
+		<Button href="/admin/people/safeguarding" variant="secondary" icon="shield">
+			Safeguarding dates
+		</Button>
+	</div>
 
 	<DataTable
 		{columns}

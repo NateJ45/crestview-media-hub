@@ -76,6 +76,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Who can do each job. Changes go to the Training tab.'
 	},
 	{
+		href: '/admin/training/assigned',
+		cap: 'learning.assign',
+		icon: 'route',
+		label: 'Assigned learning',
+		title: 'Assigned learning',
+		lede: 'Give a course, guide, path or link to people. They see it in the Academy; nothing on the Training tab changes.'
+	},
+	{
 		href: '/admin/people',
 		cap: 'rota.read',
 		icon: 'team',
@@ -163,6 +171,30 @@ export const adminPages: AdminPage[] = [
 		label: 'Shoots',
 		title: 'Shoots',
 		lede: 'Photo and video shoots for the Creative team: post one, see who has a spot and who has uploaded.'
+	},
+	{
+		href: '/admin/prep',
+		cap: 'prep.manage',
+		icon: 'list',
+		label: 'Prep',
+		title: 'Sunday prep',
+		lede: 'What we need for each Sunday from the preacher and others, and when it is due.'
+	},
+	{
+		href: '/admin/prep/series',
+		cap: 'prep.manage',
+		icon: 'calendar',
+		label: 'Sermon series',
+		title: 'Sermon series',
+		lede: 'Each series with its Sundays, who preaches, when the art is due and the finished artwork.'
+	},
+	{
+		href: '/admin/prep/loop',
+		cap: 'loop.manage',
+		icon: 'slides',
+		label: 'Announcement loop',
+		title: 'Announcement loop',
+		lede: 'The countdown and announcement slides the booth shows before the service, in order, with their dates.'
 	},
 	{
 		href: '/admin/meetings',
@@ -303,6 +335,14 @@ export const adminPages: AdminPage[] = [
 		label: 'Social lists',
 		title: 'Social lists',
 		lede: 'The checklists, hooks, caption formulas and posting rules the social desk uses.'
+	},
+	{
+		href: '/admin/content/brand',
+		cap: 'brand.edit',
+		icon: 'list',
+		label: 'Brand kit',
+		title: 'Brand kit',
+		lede: 'The logos, colours, fonts, templates and voice notes everyone who makes graphics opens.'
 	},
 	{
 		href: '/admin/content/social/clips',
@@ -476,6 +516,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Who may write guides and pages, who from the church may read the report, and who is on which team.'
 	},
 	{
+		href: '/admin/people/safeguarding',
+		cap: 'safeguarding.manage',
+		icon: 'team',
+		label: 'Safeguarding dates',
+		title: 'Safeguarding dates',
+		lede: 'When each person did a training and when it runs out. The hub only keeps dates.'
+	},
+	{
 		href: '/admin/people/team',
 		cap: 'teams.lead',
 		icon: 'team',
@@ -551,7 +599,11 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/live' },
 			{ href: '/admin/recap', label: 'Recap' },
 			{ href: '/admin/requests', label: 'Requests' }
-		]
+		],
+		// Today holds five tabs already (the most a group may have), so Sunday prep lights Today
+		// without being a tab: it is reached from its Needs you row and search. Series and the
+		// loop are linked from the Prep page's header.
+		also: ['/admin/prep', '/admin/prep/series', '/admin/prep/loop']
 	},
 	{
 		key: 'schedule',
@@ -586,7 +638,7 @@ const GROUPS: GroupDef[] = [
 		],
 		// Reached from New people and All content, not a sixth tab (Nathan, 2026-12-01). Your team
 		// is the team lead's way in: a lead has no People tab, so it is the destination's door.
-		also: ['/admin/first-sunday', '/admin/people/team'],
+		also: ['/admin/first-sunday', '/admin/people/team', '/admin/people/safeguarding'],
 		door: '/admin/people/team'
 	},
 	{
@@ -602,7 +654,7 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/wiki' },
 			{ href: '/admin/checklists' }
 		],
-		also: ['/admin/courses/review']
+		also: ['/admin/courses/review', '/admin/training/assigned']
 	},
 	{
 		key: 'content',
@@ -626,6 +678,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/staff',
 			'/admin/content/social',
 			'/admin/content/social/clips',
+			'/admin/content/brand',
 			'/admin/content/order',
 			'/admin/content/jobs',
 			'/admin/content/note',

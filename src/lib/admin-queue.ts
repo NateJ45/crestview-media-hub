@@ -20,6 +20,8 @@ export type QueueKey =
 	| 'inturn'
 	| 'inturn-out'
 	| 'events'
+	| 'prep'
+	| 'upkeep'
 	| 'requests'
 	| 'enquiries'
 	| 'signoffs'
@@ -32,6 +34,8 @@ export type QueueKey =
 	| 'shoots'
 	| 'youth'
 	| 'youth-ended'
+	| 'milestones'
+	| 'safeguarding'
 	| 'misses'
 	| 'gaps'
 	| 'sync';
@@ -59,6 +63,8 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	inturn: { kind: 'In turn', when: 'sunday' },
 	'inturn-out': { kind: 'Cover', when: 'sunday' },
 	events: { kind: 'Event', when: 'later' },
+	prep: { kind: 'Prep', when: 'sunday' },
+	upkeep: { kind: 'Upkeep', when: 'later' },
 	requests: { kind: 'Request', when: 'later' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
@@ -71,6 +77,8 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	shoots: { kind: 'Shoot', when: 'later' },
 	youth: { kind: 'Youth post', when: 'later' },
 	'youth-ended': { kind: 'Youth post', when: 'later' },
+	milestones: { kind: 'Milestone', when: 'sunday' },
+	safeguarding: { kind: 'Training', when: 'later' },
 	misses: { kind: 'Search', when: 'later' },
 	gaps: { kind: 'Guide', when: 'later' }
 };
@@ -153,6 +161,16 @@ export interface QueueInput {
 	 * teams this person manages (events.manage, `shortEvents`): title, the day in words, places open.
 	 */
 	events?: { id: string; title: string; date: string; day: string; open: number }[];
+	/**
+	 * Things we need for a Sunday (Sunday prep) still waiting and due within a day, soonest first
+	 * (`prep.manage`). Hub only: nobody is emailed or pushed about them.
+	 */
+	prep?: { id: string; what: string; from: string; sunday: string; day: string }[];
+	/**
+	 * Gear upkeep jobs due today or past (gear.manage): what and where, soonest first. One quiet
+	 * row for all of them; never red, "Overdue" is the strongest word.
+	 */
+	upkeep?: { what: string; where: string; overdue: boolean }[];
 	/** New media requests nobody has looked at (requests.manage only), oldest first. */
 	requests?: { id: string; title: string; kind: string }[];
 	/** Sundays with open jobs, soonest first (every open job, whatever row stands for it). */
@@ -230,6 +248,16 @@ export interface QueueInput {
 	 * first name per waiting post, and how many posted ones pick someone who left the OK list.
 	 */
 	youth?: { waiting: string[]; endedPosted: number };
+	/**
+	 * Serving milestones landing on the next service day (`thanks.give` only): first name and
+	 * the words ("1 year on the team"), so a leader can say thanks. Never shown to a volunteer.
+	 */
+	milestones?: { first: string; words: string }[];
+	/**
+	 * Safeguarding training dates running out soon or already run out (`safeguarding.manage`
+	 * only): first names, nothing else. The hub only keeps dates; the policy is the church's.
+	 */
+	safeguarding?: { soon: string[]; lapsed: string[] };
 	/** The clock for the ages on rows (ms). Default: now. */
 	now?: number;
 }
@@ -328,6 +356,40 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one ? 'Marked under 18. Add who to call.' : 'Add who to call for each.',
 			href: one ? `/admin/people/${encodeURIComponent(first)}#under-18` : '/admin/people/under-18',
 			icon: 'user'
+		});
+	}
+	if (q.milestones?.length) {
+		const [first] = q.milestones;
+		const one = q.milestones.length === 1;
+		out.push({
+			key: 'milestones',
+			title: one
+				? `${first.first}: ${first.words} next Sunday`
+				: `${q.milestones.length} serving milestones next Sunday`,
+			detail: one
+				? 'A good moment to say thanks.'
+				: q.milestones
+						.slice(0, 3)
+						.map((m) => `${m.first}: ${m.words}`)
+						.join('. ') + (q.milestones.length > 3 ? ' and others.' : '.'),
+			href: '/admin/thanks',
+			icon: 'calendar'
+		});
+	}
+	const sg = q.safeguarding;
+	if (sg && (sg.soon.length || sg.lapsed.length)) {
+		const all = [...new Set([...sg.lapsed, ...sg.soon])];
+		const one = all.length === 1;
+		out.push({
+			key: 'safeguarding',
+			title: one
+				? `${all[0]} has a training date to renew`
+				: `${all.length} people have a training date to renew`,
+			detail: sg.lapsed.length
+				? `${n(sg.lapsed.length, 'date has', 'dates have')} run out, ${sg.soon.length} running out soon.`
+				: `${n(sg.soon.length, 'date runs', 'dates run')} out in the next 60 days.`,
+			href: '/admin/people/safeguarding',
+			icon: 'clock'
 		});
 	}
 	if (q.orderAlerts?.length) {
@@ -487,6 +549,36 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			href: one ? `/admin/events?crew=${encodeURIComponent(first.id)}` : '/admin/events',
 			date: first.date,
 			icon: 'calendar'
+		});
+	}
+	if (q.prep?.length) {
+		const [first] = q.prep;
+		const one = q.prep.length === 1;
+		out.push({
+			key: 'prep',
+			title: one
+				? `${first.what} for ${first.day} is still waiting`
+				: `${q.prep.length} things for Sunday are still waiting`,
+			detail: one
+				? `${first.from ? `From ${first.from}. ` : ''}Due within a day. Tick it when it is in.`
+				: `Soonest: ${first.what}, ${first.day}. Each is due within a day.`,
+			href: '/admin/prep',
+			date: first.sunday,
+			icon: 'clock'
+		});
+	}
+	if (q.upkeep?.length) {
+		const [first] = q.upkeep;
+		const one = q.upkeep.length === 1;
+		const late = q.upkeep.filter((u) => u.overdue).length;
+		out.push({
+			key: 'upkeep',
+			title: one ? `${first.what} is due` : `${q.upkeep.length} gear jobs are due`,
+			detail: one
+				? `${first.where}. Anyone on the team can mark it done.`
+				: `Soonest: ${first.what}, ${first.where}.${late ? ` ${late} overdue.` : ''}`,
+			href: '/my/gear/upkeep',
+			icon: 'clock'
 		});
 	}
 	if (q.requests?.length) {
@@ -694,7 +786,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		});
 	}
 	// A dated row is this Sunday's up to the next service day, and waits after it.
-	const DATED: QueueKey[] = ['cant', 'offers', 'open', 'inturn', 'inturn-out', 'events'];
+	const DATED: QueueKey[] = ['cant', 'offers', 'open', 'inturn', 'inturn-out', 'events', 'prep'];
 	const seen = new Map<string, number>();
 	return out.map((i) => {
 		const base = KIND[i.key];
@@ -832,6 +924,10 @@ export interface QueueSource {
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `events.manage`: their teams' events still short of crew. */
 	events?: { id: string; title: string; date: string; open: number }[];
+	/** Only read for people with `prep.manage`: Sunday prep things waiting and due within a day. */
+	prep?: { id: string; what: string; from: string; sunday: string }[];
+	/** Only read for people with `gear.manage`: upkeep jobs due today or past. */
+	upkeep?: { what: string; where: string; overdue: boolean }[];
 	/** Only read for people with `requests.manage`: new media requests. */
 	requests?: { id: string; title: string; kind: string }[];
 	/** Only read for people with `rota.read`. */
@@ -842,6 +938,10 @@ export interface QueueSource {
 	back?: { person: string; date: string; job: string }[];
 	/** Only read for people with `social.youth.approve` while the youth switch is on. */
 	youth?: { waiting: string[]; endedPosted: number };
+	/** Only read for people with `thanks.give`. */
+	milestones?: { first: string; words: string }[];
+	/** Only read for people with `safeguarding.manage`. */
+	safeguarding?: { soon: string[]; lapsed: string[] };
 }
 
 /**
@@ -941,6 +1041,8 @@ export function queueInputFrom(
 			})),
 		laterOpen: plain.filter((g) => g.date !== next).length,
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
+		prep: (d.prep ?? []).map((p) => ({ ...p, day: o.day(p.sunday) })),
+		upkeep: d.upkeep ?? [],
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
 		requests: d.requests ?? [],
@@ -966,6 +1068,8 @@ export function queueInputFrom(
 		away: d.away ?? 0,
 		back: (d.back ?? []).map((b) => ({ ...b, day: o.day(b.date) })),
 		youth: d.youth ?? { waiting: [], endedPosted: 0 },
+		milestones: d.milestones ?? [],
+		safeguarding: d.safeguarding ?? { soon: [], lapsed: [] },
 		now
 	};
 }

@@ -9,6 +9,7 @@ import { getUsualOrders } from '#lib/server/order-docs.js';
 import { helpFor } from '#lib/server/help-links.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { hereState } from '#lib/server/arrivals.js';
+import { dueUpkeep } from '#lib/server/gear-upkeep.js';
 import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { loadServiceDays } from '#lib/server/live-board.js';
@@ -67,10 +68,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		// The crew rooms of the day on screen (team chat step 3): empty while teamChat is off.
 		crewLinksFor(env.DB, viewerOf(locals))
 	]);
+	// Gear upkeep that has come round: a count for the pre-flight's quiet link (gear.read only).
+	const upkeepDue = can(locals.roles, 'gear.read') ? (await dueUpkeep(env.DB, today)).length : 0;
 	return {
 		here,
 		help,
 		crew: crew.filter((c) => c.date === team.date?.slice(0, 10)),
+		upkeepDue,
 		team,
 		day: days.day,
 		...live,

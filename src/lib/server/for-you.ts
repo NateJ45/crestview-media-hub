@@ -51,6 +51,7 @@ import { eventTimeWords, openWords, rolesOf } from '#lib/events.js';
 import { parseTeamRole, type TeamId } from '#lib/teams.js';
 import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swaps.js';
 import { thanksFor } from './thanks.js';
+import { openAssigned } from './learning-assign.js';
 import { myRecaps } from './recap.js';
 import { loadOrderAlerts } from './worship-watch.js';
 import { youthQueueFor } from './social-youth.js';
@@ -544,6 +545,23 @@ const myThanks: ForYouSource = {
 				detail: t.note || `${t.from} sent you thanks.`,
 				href: '/my/learn/progress#thanks'
 			}));
+	}
+};
+
+/** Something a leader gave this person to learn, until it is done. Their own only. */
+const myAssigned: ForYouSource = {
+	kind: 'assigned',
+	cap: 'team.enter',
+	async load(db, v) {
+		return (await openAssigned(db, v.key ?? v.rota)).slice(0, 10).map((a) => ({
+			kind: 'assigned' as const,
+			key: `assigned:${a.id}`,
+			at: a.createdAt,
+			title: `Given to you: ${a.title}`,
+			detail:
+				[a.note, a.dueWords].filter(Boolean).join(' · ') || 'A leader gave you this to learn.',
+			href: '/my/learn#assigned'
+		}));
 	}
 };
 
@@ -1276,6 +1294,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	signedOff,
 	newCourses,
 	myThanks,
+	myAssigned,
 	myRecapNotice,
 	cantMakeIt,
 	openJobs,

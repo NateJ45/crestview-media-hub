@@ -99,6 +99,10 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// The Creative leader off the rota also gets the shoot board (shoots.read; each page and
 		// action checks it again).
 		const shoots = can(locals.roles, 'shoots.read') && p === '/my/shoots';
+		const brand = can(locals.roles, 'brand.read') && p === '/my/brand';
+		const galleries =
+			can(locals.roles, 'galleries.read') &&
+			(p === '/my/galleries' || p.startsWith('/my/galleries/'));
 		const social =
 			(can(locals.roles, 'social.read') || youth) &&
 			(p === '/my/social' || p.startsWith('/my/social/'));
@@ -110,7 +114,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			p === '/search' ||
 			learn ||
 			notices ||
-			shoots;
+			shoots ||
+			brand ||
+			galleries;
 		if (!open) {
 			const to = landingFor({ role: locals.role, roles: locals.roles });
 			// No redirect loop: a landing page this person is not let into goes to /welcome.

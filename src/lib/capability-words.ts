@@ -29,7 +29,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'recap.own': { area: 'Sundays and the team', words: 'Read their own part of the Sunday recap' },
 	'thanks.receive': { area: 'Sundays and the team', words: 'See thanks sent to them' },
 	'live.follow': { area: 'Sundays and the team', words: 'Follow the live Sunday run' },
-	'gear.read': { area: 'Sundays and the team', words: 'See the equipment list and help cards' },
+	'gear.read': {
+		area: 'Sundays and the team',
+		words: 'See the equipment list and help cards, mark upkeep done, and vote on the wishlist'
+	},
 	'faults.report': { area: 'Sundays and the team', words: 'Report a fault' },
 	'todos.read': { area: 'Sundays and the team', words: 'Use the team to-do list' },
 	'todos.manage': { area: 'Sundays and the team', words: 'Hand out to-dos and set up routines' },
@@ -50,6 +53,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'guides.publish': { area: 'Academy and guides', words: 'Publish guides' },
 	'library.manage': { area: 'Academy and guides', words: 'Add and archive library documents' },
 	'training.edit': { area: 'Academy and guides', words: 'Write learning paths and courses' },
+	'learning.assign': { area: 'Academy and guides', words: 'Give learning to people' },
 	'courses.review': { area: 'Academy and guides', words: 'Check course questions' },
 	'checklists.edit': { area: 'Academy and guides', words: 'Edit the checklists' },
 	'checklists.use': { area: 'Sundays and the team', words: 'Tick their own AV checklists' },
@@ -65,6 +69,29 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
+	'prep.read': { area: 'Creative and social', words: 'See the sermon series calendar' },
+	'prep.manage': {
+		area: 'Creative and social',
+		words: 'Plan sermon series and tick off what we need for a Sunday'
+	},
+	'loop.view': {
+		area: 'Creative and social',
+		words: 'Open the announcement loop on the projector'
+	},
+	'loop.manage': { area: 'Creative and social', words: 'Add, order and end announcement slides' },
+	'brand.read': {
+		area: 'Creative and social',
+		words: 'Open the brand kit: logos, colours, fonts and templates'
+	},
+	'brand.edit': { area: 'Creative and social', words: 'Edit the brand kit and upload its files' },
+	'galleries.read': {
+		area: 'Creative and social',
+		words: 'Open the picture galleries shared with you'
+	},
+	'galleries.manage': {
+		area: 'Creative and social',
+		words: 'Make picture galleries, choose who sees them and share a link'
+	},
 	'requests.send': { area: 'Creative and social', words: 'Ask the Media Team for work' },
 	'requests.manage': { area: 'Creative and social', words: 'Run the media requests board' },
 	'fieldcards.edit': {
@@ -134,7 +161,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'recap.manage': { area: 'Running the rota', words: 'Make and publish the Sunday recap' },
 	'thanks.give': { area: 'Running the rota', words: 'Send thanks to volunteers' },
 	'meetings.edit': { area: 'Running the rota', words: 'Post team meetings and rehearsals' },
-	'gear.manage': { area: 'Running the rota', words: 'Manage the equipment list' },
+	'gear.manage': {
+		area: 'Running the rota',
+		words: 'Manage the equipment list, the upkeep schedule and the wishlist status'
+	},
 	'faults.manage': { area: 'Running the rota', words: 'Manage reported faults' },
 	'panic.edit': { area: 'Running the rota', words: 'Write the help cards' },
 	'songs.manage': { area: 'Running the rota', words: 'Keep the song log for CCLI reporting' },
@@ -182,6 +212,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		words: 'See the under-18 records and guardian details'
 	},
 	'minors.manage': { area: 'People and privacy', words: 'Change the under-18 records' },
+	'safeguarding.manage': {
+		area: 'People and privacy',
+		words: 'Keep training dates for people who serve with under-18s'
+	},
 	'profiles.moderate': { area: 'People and privacy', words: 'Hide a member picture or words' },
 	'feedback.triage': { area: 'People and privacy', words: 'Read and sort feedback' },
 	'roles.manage': { area: 'People and privacy', words: 'Give roles and set teams' },
@@ -245,6 +279,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'privacy.publish': { sees: ['publishing the privacy page'], group: 'content' },
 	'media.upload': { sees: ['the media library'], group: 'content' },
 	'training.edit': { sees: ['learning paths'], group: 'academy' },
+	'learning.assign': { sees: ['giving learning to people'], group: 'academy' },
 	'glossary.edit': { sees: ['the glossary'], group: 'content' },
 	'verses.edit': { sees: ['the daily verses'], group: 'content' },
 	'staff.edit': { sees: ['the church staff list'], group: 'content' },
@@ -261,6 +296,14 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
+	'prep.read': { sees: ['the sermon series calendar'], group: 'team' },
+	'prep.manage': { sees: ['Sunday prep'], group: 'schedule' },
+	'loop.view': { sees: ['the announcement loop'], group: 'team' },
+	'loop.manage': { sees: ['the announcement slides'], group: 'content' },
+	'brand.read': { sees: ['the brand kit'], group: 'team' },
+	'brand.edit': { sees: ['editing the brand kit'], group: 'content' },
+	'galleries.read': { sees: ['shared galleries'], group: 'team' },
+	'galleries.manage': { sees: ['making galleries'], group: 'content' },
 	'requests.send': { sees: ['asking the Media Team for work'], group: 'team' },
 	'requests.manage': { sees: ['the media requests board'], group: 'today' },
 	'fieldcards.edit': { sees: ['the field cards'], group: 'content' },
@@ -321,6 +364,12 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 		group: 'people',
 		private: true,
 		cannot: ['under-18 records']
+	},
+	'safeguarding.manage': {
+		sees: ['safeguarding training dates'],
+		group: 'people',
+		private: true,
+		cannot: ['safeguarding training dates']
 	},
 	'swaps.use': { sees: ['swaps'], group: 'team' },
 	'swaps.approve': { sees: ['approving swaps'], group: 'schedule' },

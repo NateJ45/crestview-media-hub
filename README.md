@@ -229,7 +229,7 @@ The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revisi
 
 A pull writes D1 only when the Sheet's version hash moves, so a migration that makes the mirror keep a field it did not store before must raise `MIRROR_SHAPE` (`src/lib/server/db.ts`) in the same change: the next pull then rewrites the mirror once, and the new column fills without anyone editing the Sheet (learned 2026-12-03, `creative_rota` stayed 0 after its deploy).
 
-App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `arrivals` ("I'm here", migration 0105), `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `push_subscriptions`, `push_items`, `push_sends`, `push_settings` and `app_installs` ("Install and push"), `xp_seen` (the game layer: level and badges already celebrated, reward choice), `pull_checks`, `swaps` and `swap_passes` (migration 0060), `away_dates` and `away_checks` ("Away dates in the hub", migration 0126), `profiles` (member profiles, migration 0036), `library_items` ("Document library", migration 0041), `live_runs`, `live_visits`, `live_preflight` and `live_flags` ("Live Sunday mode", migration 0050), `practice_results` and `practice_weeks` (0065), `reading_progress` ("Reading progress", 0123), `course_progress`, `course_attempts` and `course_draws` (courses, 0030 and 0110), `tour_marks` ("Tours and tips", migration 0075), `thanks` (0066), `sunday_recaps` (0067), the app-owned search tables `search_synonyms`, `search_stats`, `search_opens`, `search_miss_done`, `search_settings`, `search_ai_counts` and `search_reads` (0045 and 0046; the index itself, `search_units`, `search_vocab`, `search_changes`, `search_built`, `search_vectors` and the `library_fts` and `search_fts` virtual tables, is rebuilt and left out of the backup), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*`, `social_posts`, `social_sermons`, `social_clips`, `social_months` and `social_highlights` ("Social desk", migrations 0112, 0114, 0115 and 0117), `worship_ai_settings` and `worship_ai_reads` (the AI reader for worship orders, migration 0116: a switch and counts), `gear_loans` ("Kit bag", migration 0143), `self_limits` ("Daily caps", migration 0138: hashed, two days kept), `songs`, `song_uses` and `licences` ("Licensing", migration 0148) and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
+App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `arrivals` ("I'm here", migration 0105), `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below; plus `gear_upkeep`, `gear_upkeep_done`, `gear_wishes` and `gear_wish_votes`, migration 0155), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `push_subscriptions`, `push_items`, `push_sends`, `push_settings` and `app_installs` ("Install and push"), `xp_seen` (the game layer: level and badges already celebrated, reward choice), `pull_checks`, `swaps` and `swap_passes` (migration 0060), `away_dates` and `away_checks` ("Away dates in the hub", migration 0126), `profiles` (member profiles, migration 0036), `library_items` ("Document library", migration 0041), `live_runs`, `live_visits`, `live_preflight` and `live_flags` ("Live Sunday mode", migration 0050), `practice_results` and `practice_weeks` (0065), `reading_progress` ("Reading progress", 0123), `course_progress`, `course_attempts` and `course_draws` (courses, 0030 and 0110), `tour_marks` ("Tours and tips", migration 0075), `thanks` (0066), `learning_assigned` ("Assigned learning", 0152), `sunday_recaps` (0067), the app-owned search tables `search_synonyms`, `search_stats`, `search_opens`, `search_miss_done`, `search_settings`, `search_ai_counts` and `search_reads` (0045 and 0046; the index itself, `search_units`, `search_vocab`, `search_changes`, `search_built`, `search_vectors` and the `library_fts` and `search_fts` virtual tables, is rebuilt and left out of the backup), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `safeguarding_trainings` and `safeguarding_dates` ("Safeguarding training dates", migration 0156), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*`, `social_posts`, `social_sermons`, `social_clips`, `social_months` and `social_highlights` ("Social desk", migrations 0112, 0114, 0115 and 0117), `worship_ai_settings` and `worship_ai_reads` (the AI reader for worship orders, migration 0116: a switch and counts), `gear_loans` ("Kit bag", migration 0143), `self_limits` ("Daily caps", migration 0138: hashed, two days kept), `songs`, `song_uses` and `licences` ("Licensing", migration 0148) and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
 
 The later switch to "the hub is the front door" (short emails with one-tap links, hub forms instead of Google Forms) is prepared but off: `docs/SWITCH.md` lists every switch, the order to turn them on and the way back. `docs/OWNERSHIP.md` lists every account and secret by name and how each moves to church-owned accounts; `docs/ROTA-MASTER-PLAN.md` is the plan (no code) for the hub owning the rota one day. `docs/SECURITY-REVIEW-2026-12.md` records the security review after the repository went public: what was fixed and the open low items with their plan.
 
@@ -705,6 +705,39 @@ The Creative team's Photo and Video work. App-owned in D1 (migration 0032: `shoo
 - **Pipeline** (2026-12-04, migration 0142, `docs/CREATIVE-TOOLS-PLAN.md` part 2): where a shoot's pictures have got to, read only, worked out from rows that already exist. A library item may name the shoot it came from (`media.shoot_id`, optional): "Add many at once" asks "From which shoot?" (recent shoots, defaulting to the one the person claimed most recently; fixed per file when picked) and the media edit form sets or clears it (`setMediaShoot`, audited with ids only, not part of the words' history). `?tab=pipeline` on `/my/shoots` (`shoots.read`) shows each shoot from the last 60 days with six steps from the pure `pipelineOf` (`src/lib/shoot-pipeline.ts`, `shoot-pipeline.spec.ts`): Shot (the day has passed with live claims), Uploaded (linked items, else the claims' "uploaded" marks), Details added (a description), Released (`isPublicReady`; a held picture is a neutral "held" count, never why or who), On the desk (social posts with that `shoot_id`, by state) and Posted. `loadPipelines` (`src/lib/server/shoot-pipeline.ts`) reads the shoots, then ONE query per table with `IN (...)` (claims, media via `mediaForShoots`, posts), never a query per shoot. Counts only: no who-did-what, no ranking, nothing red. **Needs you** (key `shoots`, chip "Shoot", `shootsForQueue`, `shoots.manage` only): one row per shoot more than 7 days past whose pipeline waits on uploads, details, releases or desk posts and has not moved for 7 days ("Harvest supper pictures: 30 waiting for a release"), linking to its row on the Pipeline; never pushed or emailed. Tour `shoot-pipeline`. Not yet: picking a shoot on a social post card (only "Ask for a shoot" links one today).
 - **Wire-ups:** For you shows "New shoot: ..." to everyone with `shoots.read` while an open shoot still has a spot and they hold none (the Training tab does not track Photo or Video, so we cannot tell who is trained); search finds upcoming shoots (title, day, place, shot list, never who holds a spot) and gives coordinators "Post a shoot"; the calendar feed adds the person's own claimed shoots, nobody else's. The sidebar and More list "Shoots".
 
+## Sunday prep (`/admin/prep`, `/my/series`, `/loop`, 2026-12-04)
+
+Three linked pieces, all app-owned in D1 (migration 0154: `prep_series`, `prep_needs`,
+`prep_slides`). Nothing goes to the Sheet and nobody is emailed or pushed; archive, never delete;
+audit rows hold ids and counts only. `src/lib/prep.ts` (rules, cleaning, dates) and
+`src/lib/server/prep.ts` (D1); plan in `docs/PREP-PLAN.md`.
+
+- **Sermon series** (`/admin/prep/series`, `prep.manage`): title, first and last Sunday, preachers
+  by first name (letters only, four at most, never an email or number), art due date, art status
+  (Not started, In progress, Done) and the finished artwork as a library picture. A strip shows the
+  next twelve Sundays and their series. The team reads it at `/my/series` (`prep.read`): running or
+  coming up, the artwork once it is Done, never the art due date or status (leaders' working notes).
+- **What we need for this Sunday** (`/admin/prep`, in Today; `prep.manage`): for each of the next
+  six Sundays, things to get from the preacher and others, each with a due time (Thursday 5pm by
+  default, on the church clock), a status (Waiting, In, Not needed) and who it is from (a role or
+  first name). "Add the usual four" adds slides, scripture, a video and announcements once. A
+  waiting thing due within a day (or already past) is one "Needs you" row (`prep`, `needsForQueue`,
+  also in the rail count). "Waiting" is neutral: never red. No link to the Planning Center plan yet:
+  add one when that read lands, never depend on it.
+- **Announcement loop** (`/admin/prep/loop`, `loop.manage`; player `/loop`, `loop.view`): slides and
+  clips from the library, each with a start and end date, an order (Earlier and Later buttons, no
+  drag) and seconds on screen; a countdown always plays first. A slide past its end date drops off
+  by itself (`loopFor` filters by today and re-checks the picture); leaders see "3 slides end this
+  week". The player is full screen with no chrome, asks again every five minutes, honours reduced
+  motion (a cut, not a fade), and takes F (full screen), Space (pause) and the arrows. "Download as a
+  ZIP in order" (`/admin/prep/loop/zip`, store-only `src/lib/zip.ts`, 60 MB limit) numbers the files
+  for ProPresenter.
+- **Pictures with people** follow `isPublicReady`: art and slides need a release on file, or a leader
+  ticks "Nobody is in this picture" (announcement graphics). A held picture (under-18) is refused
+  always, and a slide whose picture loses its release or is held drops off the loop. The media route
+  serves such a picture to signed-in `prep.read` and `loop.view` people only while a live series or
+  slide uses it (`isPrepMedia`).
+
 ## Field cards (`/my/shoots/card/photo`, `/video`, 2026-12-04)
 
 A pocket cheat sheet for someone who has never held the camera: settings to copy, what to do on every shot, an "if this, do that" fix list, then the Sunday shots, habits, room rules and a before and after list. Plan: `docs/CREATIVE-TOOLS-PLAN.md` part 4; first words: `docs/FIELD-CARDS.md`.
@@ -754,6 +787,49 @@ A rota for what the Sunday grid cannot hold: any day and time, any crew shape, o
 - **Worship band off the rota** (`src/lib/server/event-guests.ts`, rules in `worship-access.ts`: `isGuestKey`, `guestMayJoin`): worship team rows and old worship grants for people not On rota who have signed in at least once (`team_members` or `role_grants` email rows joined to the sign-in table) appear under the Worship team's "Put someone in" as "Pat (off the rota)", behind the same opaque key hash. Their place is stored under `guest:<sign-in id>` (`personKey`), never a typed name. `assignPlace` refuses a guest key on any team but Worship and on a role tied to a Training tab job; `takePlace` refuses a guest key outright (they cannot take or give back a place themselves: the worship leader does). Others see them by first name only (`placeName`, "Worship team" when nobody typed a name; never an address). They see their own events on `/worship` ("Your events": title, day, time, room, their role names) and the "You're on" notice.
 - **Not yet** (later slices): crew templates and "copy an event", folding the shoot board in, a guest giving a place back themselves, and events in the calendar feed for people off the rota.
 
+## Brand kit and galleries (`/my/brand`, `/my/galleries`, 2026-12-04)
+
+Two sharing pieces for everyone who makes graphics: Creative, leaders and church staff.
+
+**Brand kit** (`/my/brand`, `brand.read`). One page of sections: logos (light, dark, mark), colours with
+hex and a copy button, fonts (links to where to get them: never a font file here), templates (an
+uploaded file or a link), do and don't, a short voice note. Each section is a `documents` kind
+`brand-list` (`src/lib/brand.ts`, `src/lib/server/brand.ts`) edited at `/admin/content/brand/<list>`
+(`brand.edit`) with `ListEditor`, Save draft and Publish like the other lists; the code default is
+PLACEHOLDER content (made-up colours, Google Fonts links, generic rules) and logos and templates
+start empty, so real brand content is typed and uploaded in the hub, never committed. Files (logos,
+templates, example pictures) go on the Files shelf (`/admin/content/brand/files`, table
+`brand_files`, R2 `brand/<id>/<name>`): type and size are checked from the bytes (PNG, JPG, WebP,
+SVG, PDF, ZIP, Word, PowerPoint, Excel; 20 MB), pictures lose their location first, and a list item
+points at a file by id (the editor refuses an id that was never uploaded). Files are served only by
+`/brand-file/<id>` for `brand.read`, outside `/my` so the service worker never keeps them, SVG
+under a sandbox CSP. A file is put away, never deleted.
+
+**Galleries** (`/my/galleries`, `galleries.read`; leaders `galleries.manage`). A leader makes a named
+gallery ("Easter 2026"), picks library pictures into it and chooses who sees it: church staff and
+any of the AV, Creative and Worship teams (youth is not offered; the youth roles open the youth
+board only). Who sees a gallery is one function, `mayViewGallery` (`src/lib/galleries.ts`). Pictures
+are picked only from library items that are `isPublicReady` (release, approver, description, not
+held for an under-18) and are read live on every view, so one later held or withdrawn drops out
+by itself; videos are never in a gallery. Viewers get a grid with a lightbox, Download one and
+Download all. "All" is a streamed store-only ZIP built one picture at a time (`zip-stream.ts`), the
+biggest stored size, with location already stripped at upload; names come from the gallery's title
+and a number, never a picture's words. Captions are the library's own caption or description, which
+never name a person. Each signed-in download adds 1 to `galleries.downloads`: a number, never who.
+
+**Links for someone outside the hub** (leader, on the gallery's Edit page): view and download only,
+no sign-in. `/gs/<token>` with token = base64url(`[1, linkId, expiry]`) + `.` + HMAC-SHA256 under
+`LINK_SECRET` over `"gal1." + body + "." + salt`; the salt is per link in `gallery_links` and never
+in the address, which is shown once and never stored. 7, 14, 30 or 90 days. The route 404s unless
+the link is valid, unexpired and not turned off, the gallery active and `LINK_SECRET` set; it never
+writes (so downloads through a link are not counted). "Turn off" sets `revoked_at`; putting a
+gallery away turns off all its links. The `gal1.` domain keeps it apart from `/go` and `/cal` tokens.
+
+App-owned tables `brand_files`, `galleries`, `gallery_items`, `gallery_links` (migration 0153)
+come back in backups automatically. Nothing goes to the Sheet and nobody is emailed. Audit rows
+hold ids and counts only. Specs: `brand.spec.ts`, `galleries.spec.ts` (rules), and under
+`src/lib/server/` `brand.spec.ts`, `galleries.spec.ts`, `zip-stream.spec.ts`.
+
 ## Video review (`/my/social/reviews`, migration 0150, 2026-12-04)
 
 Frame.io-style review of an edited video before it is posted. A review is a title (and what to look for) with versions v1, v2..., each a library video; reviewers watch in the hub and comment on a moment. App-owned (`video_reviews`, `video_versions`, `video_comments`): nothing goes to the Sheet and nobody is emailed or pushed; archive, never delete; audit rows hold ids only.
@@ -795,8 +871,6 @@ words), `src/lib/server/media-requests.ts`, the shared route helpers in
   no draft state, so it is posted open for one photographer; needs `shoots.manage`). Each link is a
   guarded UPDATE where the column is still empty, and a loser is archived. Nothing here fills a slot
   or a claim.
-
-> > > > > > > origin/main
 
 ## Social desk (`/my/social`, 2026-12-02)
 
@@ -858,6 +932,7 @@ The team's equipment list, a QR sticker for each item, a quiet fault log, and th
 | `/g/<id>`                                        | `gear.read`                                                  | The short path on a sticker. Signed out goes to sign-in and back. It only redirects: no database read or write                                                                                                                     |
 | `/my/help` (and Ctrl+K)                          | `gear.read`; "fixed" and "still broken" need `faults.report` | The one help door: the panic cards (your next Sunday's job first), "Look it up" (your jobs' troubleshooting guides) and "Report it" (the problem form). Every "Something's wrong?" in the hub links here. `?card=<slug>` opens one |
 | `/my/help/walk/<card>`                           | `gear.read`; telling the coordinators needs `faults.report`  | A guided fix: the card one step at a time, "Fixed it" or "Still broken, next step", ending calmly or at "Grab a coordinator". From "Walk me through it" on the search help card and an open card                                   |
+| `/my/gear/upkeep`, `/my/gear/wishlist`           | `gear.read`; schedule and status need `gear.manage`          | Upkeep schedule with Done, and the wishlist with votes (see below)                                                                                                                                                                 |
 | `/admin/gear`, `/admin/gear/stickers` (Switches) | `gear.manage`                                                | Add, edit, archive, private notes, print stickers                                                                                                                                                                                  |
 | `/admin/faults` (Switches)                       | `faults.manage`                                              | New, looking into it, fixed, archive; count per item; "Mark item Watch it"                                                                                                                                                         |
 | `/admin/panic` (Switches)                        | `panic.edit`                                                 | Check and edit the cards                                                                                                                                                                                                           |
@@ -872,6 +947,10 @@ When a leader marks a fault Fixed, the person who reported it gets a For you ite
 **Slice 7, Impact** (reads only, `src/lib/gear-impact.ts`, `src/lib/server/gear-impact.ts`): `downstreamOf` over today's map gives the line "If this is out, X and Y lose signal" under "Show on the map" on an item page and beside each open fault on `/admin/faults`. "Worth replacing?" (map editor, `gear.manage`, signal maps) lists boxes with open reports, reports in the last year or an install year five or more years back, each with its reasons in words and a "Start a plan" link that prefills the Plans page (`?map=&name=`). No prices, no people, nothing red.
 **Slice 4** (migration 0144): the viewer and its list are saved for offline (`isSavedPath`: `/my/gear/map` and `/my/gear/map/<id>`, one person at a time like the other saved pages), search finds a map by name and room only (kind `gear-map`, `gear.read`, never a box name; golden query `signal path` and a privacy case for worship and staff), and the Booth map tour (`gear-map`) points at the picture and the text version.
 **Slice 3** (migration 0143): the viewer has "Show the path" (every box and cable upstream and downstream of a box, drawn along the path; `?trace=<box>`), fault lamps and gear photos on boxes, a "Today / With plans" switch for parts marked planned or retiring, port and tag words on cables, and "Suggest a change" (a Feedback item with `map_id`/`map_part`; leaders see them in the editor with Show it and Done). `gear_maps.kind` (signal or shots) and `gear.installed_year` exist; only signal maps are built. Panic cards link "Show on the map" (`mapLinksFor`, `traceHref`).
+
+**Upkeep schedule** (2026-12-04, migration 0155): recurring jobs on a gear item or a room (replace mic batteries, firmware check, clean mics, projector lamp hours, quarterly cable check). `/my/gear/upkeep` (`gear.read`) groups them Due now, Coming up (14 days) and Later; each says what, where, how often (weeks or months), who usually does it (a role in words), last done (first name only), a short how-to and an optional guide link. Anyone with `gear.read` taps Done with an optional note (200 characters): `markUpkeepDone` (`src/lib/server/gear-upkeep.ts`) is one guarded UPDATE on the due date the person saw, so a second tap or another person's tap after the roll changes nothing ("Someone just marked that one done"), and rolls the next date from TODAY (months clamp at month end, `rollDate`). `gear.manage` adds, edits (a new gap re-rolls from the last Done) and archives (`?/save`, `?/archive`). Tables `gear_upkeep` and `gear_upkeep_done` (the log), app-owned; audit rows carry ids only. Due is neutral ("Due in 5 days", "Due today"); "Overdue by 3 weeks" (after a 14-day grace) is the strongest word and is amber, never red (`upkeepState`, `src/lib/gear-upkeep.ts`). Where it shows up: one quiet "Needs you" row for `gear.manage` ("N gear jobs are due", `upkeepForQueue`, key `upkeep`) and a quiet "N gear jobs due" link in the This Sunday header during pre-flight (`data.upkeepDue`, `gear.read`; never a lamp). Marking a fault Fixed stays its own flow. No new capability: marking done and voting are `gear.read` (the AV team, leaders, admins), scheduling and status are `gear.manage`; worship-only roles hold neither.
+
+**Wishlist** (2026-12-04, migration 0155): `/my/gear/wishlist` (`gear.read`): things the team would like to get. Name, why, priority (now, soon, someday), an optional link (http or https only), status (Idea, Asked for, Got it, Not now). One vote each: `gear_wish_votes` keyed on `locals.rota`, a withdrawn vote is marked, never deleted; a reader sees the count and their own vote as "Yours", never who else voted (`listWishes`). Five suggestions per person per day. `gear.manage` sets the status and archives. **No prices, no serial numbers**: there is no column for either, and the spec checks. Tables `gear_wishes`, `gear_wish_votes`. Nothing goes to the Sheet and nobody is emailed.
 
 **Gear photos** (2026-12-04): one photo per gear item, `gear.photo` (`media:<id>`), chosen from the media library on `/admin/gear` (`gear.manage`; add the picture in Media first, which strips its location). Shown on the gear card, item page, list rows and the map's sheet; an item without one keeps its kind icon. Signed-in only: `/media/<id>/<width>.jpg` serves a gear photo that has no public release to `gear.read` people (`isGearPhoto`) and nobody else. A gear photo shows equipment, never people.
 
@@ -1315,6 +1394,22 @@ Once a day (the first 5-minute pull after 03:00 church time) the Worker writes e
 
 Readers are mostly 60 to 80: 18px body text, buttons at least 52px tall, plain words, no eyebrow labels, nothing that only works by swiping, full motion (page transitions, hover and press feedback, sheets) that stops completely when the phone asks for reduced motion. Each job has a colour (Sound teal, ProPresenter blue, Stream plum, Camera violet; red and green are kept for the Live and Next status lamps) and each service has one (Contemporary sky, Traditional navy), always next to the name. Figtree on every signed-in screen; Newsreader only on public pages, for quotations (2026-12-03). The full system (tokens, frame, motion, components, page templates) is in `docs/DESIGN.md`.
 
+## Serving milestones (2026-12-04)
+
+"1 year on the team", "25 Sundays", "50 Sundays" and "100 Sundays", worked out from what the hub already holds: the past service days a person held a job on (`sundaysServed`, the services mirror). Never a stored date, never a date of birth or a birthday. Rules are pure in `src/lib/milestones.ts` (`MILESTONES`, `milestonesOn`, `yearsOnTeam`).
+
+- **The person's own:** the badges `year-1` ("A year on the team") and `sundays-100` (beside the existing 25 and 50) in `src/lib/badges.ts`, so the game layer's moment (`MomentDock`, the one-overlay rule, the Celebrations switch) carries them. `badgeFacts(f, xp, today)` takes today for the year rule. A volunteer sees only their own.
+- **Leaders:** a "Needs you" row `milestones` ("Sam: 1 year on the team next Sunday", first names only, linking to `/admin/thanks`) for `thanks.give`, from `src/lib/server/milestones.ts` (`milestonesComing`) through `peopleQueueExtras` (shared by `/admin` and the top rail). Nothing is stored or emailed; there is no leaderboard and nobody else's milestone reaches a volunteer.
+
+## Safeguarding training dates (2026-12-04)
+
+For leaders and adults who serve with under-18s, the hub keeps ONLY, per person, a training name (from a leader-edited list), the date done and the date it runs out. No certificate numbers, check results, documents or notes. The words never say what the church requires: the policy is the church's, the hub only keeps dates. Supervision prompts ("Check supervision") are unchanged.
+
+- **Tables** (migration 0156, app-owned, in the backup): `safeguarding_trainings` (the list; ended, never deleted) and `safeguarding_dates` (ended, never deleted; a newer date for the same training clears the older one from "Needs you").
+- **Who:** the new capability `safeguarding.manage` (coordinators and admins, marked `private`) on every load and action of `/admin/people/safeguarding` (reached from People and the Under 18s page). Only `src/lib/server/safeguarding.ts` reads the tables; a spec scans the source to keep it so. Never in search, notices, exports, the directory, a volunteer page or an audit row beyond ids.
+- **States:** `src/lib/safeguarding.ts`: "due soon" is 60 days ahead (`DUE_SOON_DAYS`); words are calm ("Runs out in 20 days", "Ran out 3 days ago"), amber at most, never red. The "Needs you" row `safeguarding` shows first names and counts for `safeguarding.manage` only.
+- Nothing goes to the Sheet and nothing is emailed.
+
 ## Game layer (XP, levels, badges, 2026-11-29)
 
 Training is gamified for each person's own progress; see docs/DESIGN.md "Game layer" for the XP
@@ -1498,6 +1593,15 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 - One endpoint, `/admin/thanks`: 60 people per coordinator per day (archived ones still count; the rows go in one batch, each guarded by the day's count, so two sends at once cannot pass it), no self-thanks, no repeat of the same thanks on the same day, archive never delete, audited. Nothing is emailed. Table `thanks` (migration 0066).
 - To add the button anywhere else (the live show report), mount `ThanksButton` with `team` and `sunday`.
 
+## Assigned learning (2026-12-04)
+
+A leader (`learning.assign`, coordinators and admins) gives a course, a guide, a job path or a link to one or more Roster people, with an optional gentle "By" date and a note of up to 200 characters. Page: `/admin/training/assigned` (the Academy destination's `also` list, reached from a button on Training; the tab row stays at five). Code: `src/lib/learning-assign.ts` (pure states and words), `src/lib/server/learning-assign.ts` (table `learning_assigned`, migration 0152, app-owned), the Academy home card "Assigned to you" (`/my/learn#assigned`) and the For you kind `assigned`.
+
+- Progress is read, never stored twice: a course from `course_progress` and `course_attempts` (done when passed), a guide from `reading_progress` (done when read to the end), a path from `training_progress` plus passed course steps. A link is the only thing with a tick of its own (`link_done_at`), made by the person, and a link can only be one already in the training links documents.
+- States are Not started, Started and Done. The board gives each person one calm place: Nothing assigned, Assigned, Started, All done, or Past the date (a plain fact, never red, never "overdue"). A volunteer sees only their own list.
+- Giving is one batch of guarded inserts (`INSERT OR IGNORE` on a unique live index per person, kind and ref), so a repeat is a no-op. "Take off" ends the row (`ended_at`), never deletes, and frees the slot. The giver is `locals.rota`, the person always the Roster name, never a form field. Audit rows carry ids and counts only.
+- It changes nothing on the Training tab, the rota or the Sheet, and emails and pushes nobody (the For you item is hub only, `push` off). If a course or guide is unpublished the assignment drops out of sight until it returns.
+
 ## Sunday recap (2026-11-29)
 
 `/admin/recap` (Today, `recap.manage`). One row per Sunday in `sunday_recaps` (migration 0067).
@@ -1510,7 +1614,7 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 
 ## Stream report (2026-12-04)
 
-`/admin/stream` (Insights, reached from the Report page and the recap; `stream.read`, typing and taking off a row `stream.edit`, coordinators and admins). How the livestream did, as counts: the busiest moment (most watching at once), views after a day and after a week, average watch time when someone has it, and the platform. Table `stream_stats` (one row per Sunday, service label and platform; archive, never delete) (migration 0147, app-owned: the Sheet and the rota sync never touch them, nothing is emailed).
+`/admin/stream` (Insights, reached from the Report page and the recap; `stream.read`, typing and taking off a row `stream.edit`, coordinators and admins). How the livestream did, as counts: the busiest moment (most watching at once), views after a day and after a week, average watch time when someone has it, and the platform. Table `stream_stats` (one row per Sunday, service label and platform; archive, never delete) (migration 0152, app-owned: the Sheet and the rota sync never touch them, nothing is emailed).
 
 - **A leader typing it is the path that always works** (`saveStreamRow`). A typed number stands: a source only fills an empty field and only raises the peak (`mergeSample`).
 - **Sources are off until their Worker secrets are set** (`src/lib/server/stream-sources.ts`, steps in `docs/SWITCH.md` "Stream report"). YouTube reads the channel's uploads with a plain API key: counts only, and the busiest moment is the highest `concurrentViewers` the 5-minute pull saw while live (the Data API has no peak or watch time; those need the Analytics API behind OAuth, so watch time stays typed). Subsplash is a seam: `subsplashSource` is off until the `/watch` read has merged and its client can be called. Tests use a fake `fetch`.
