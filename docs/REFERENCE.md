@@ -743,8 +743,9 @@ hex and a copy button, fonts (links to where to get them: never a font file here
 uploaded file or a link), do and don't, a short voice note. Each section is a `documents` kind
 `brand-list` (`src/lib/brand.ts`, `src/lib/server/brand.ts`) edited at `/admin/content/brand/<list>`
 (`brand.edit`) with `ListEditor`, Save draft and Publish like the other lists; the code default is
-PLACEHOLDER content (made-up colours, Google Fonts links, generic rules) and logos and templates
-start empty, so real brand content is typed and uploaded in the hub, never committed. Files (logos,
+the church's own colours and fonts (the brand kit may live in this public repo, Nathan 2026-12-05)
+with general do and don't and voice words, and logos and templates start empty because they are
+files uploaded in the hub. Files (logos,
 templates, example pictures) go on the Files shelf (`/admin/content/brand/files`, table
 `brand_files`, R2 `brand/<id>/<name>`): type and size are checked from the bytes (PNG, JPG, WebP,
 SVG, PDF, ZIP, Word, PowerPoint, Excel; 20 MB), pictures lose their location first, and a list item
@@ -980,6 +981,20 @@ The hub can read OBS, ProPresenter and the X32 desk in the booth, read only. Eve
 
 **Secrets.** `BRIDGE_SECRET` on the sidecar (`npx wrangler secret put BRIDGE_SECRET --config workers/realtime/wrangler.jsonc`) and the same value in the bridge's config or `BOOTH_BRIDGE_SECRET`. Unset means `/bridge` answers 401 to everyone.
 
+## Hub integrations (2026-12-05, all off)
+
+The non-chat half of `docs/CHAT-NEXT-PLAN.md` section 7. Outside services and the booth produce small calm facts; a later chat build turns them into hub lines with `postHubLine`. Nothing here posts to chat, emails, pushes or touches the Sheet. Migration 0170.
+
+**Switches.** One per service (`service_switches`, `src/lib/hub-services.ts`, `src/lib/server/hub-services.ts`), all off, switched at Setup, "Outside services" on `/admin/setup/integrations` (`integrations.manage`, audited by key). Most also need a Worker secret by name (SWITCH.md "Outside services").
+
+**Outbox.** Producers (`Producer = (ctx) => HubEvent[]`, `src/lib/hub-events.ts`, `src/lib/server/hub-events.ts`) run only from the 5-minute pull (`runHubEvents` in `hub-run.ts`, which lists them in `PRODUCERS`), never from a page. Each makes no request unless its switch and secrets are on, uses `ctx.fetch` (a fake in tests), never throws, and gives each event a stable `key`. `storeHubEvents` keeps a key once (`hub_events`, `INSERT OR IGNORE`). The chat build drains it with `takeHubEvents` and stamps `markHubEventsTaken` after posting. An event has a `room`: `crew` (Sunday crew rooms), `leaders`, `recap` (counts for the written recap) or `event` (with `subject` = the hub event id). Text is one calm plain line (280 characters); `href` only a path inside the hub. Never a person's name, slide words, lyrics, a secret or a booth address. `hub_state` is the producers' small memory (last look, a peak, whether a site was down).
+
+**Producers.** `ppChecks` (`pp-checks.ts`, `pp-playlist.ts`): "playlist loaded" and the playlist's presentation titles against the week's order of worship (`loadOrder`; only a read week order is compared, songs only, by title; never slide words); `pcoExtras` (`pco-extras.ts`): plan times, a Planning Center decline as a Leaders line naming only the position and date (the cover flow stays the leaders' and nothing fills a slot), Calendar room bookings for hub events, Check-ins counts for the recap; `subsplashEvents`: "sermon up" and "live now" from what the Subsplash feed already stored (no new Subsplash request: the API documents stay gated); `youtubeEvents`: live, peak and replay from `youtubeSource`; `weather`: Open-Meteo (no key; `WEATHER_LAT`, `WEATHER_LON`) the day before an event whose place or title says outdoors; `monitor`: the church website and the stream page, "down" only after two failed checks in a row, with "back up"; `songSummary`: counts from `song_uses` on the 1st. Not producers: `bibleRefs(text)` and `bibleCardsFor` (`bible-refs.ts`, `bible-cards.ts`: references typed in a message, the NIV card through `bible-api.ts`'s cache and FUMS rules; the caller reports the view with `reportVerseView`; gated by `BIBLE_API_KEY` and the `bibleCards` switch, checked with `serviceOn`). Canva thumbnails are not built: Canva offers none without a key or app.
+
+**ProPresenter playlist.** New upstream message `pp.playlist` (connected, playlist name, up to 40 presentation titles; titles only). The bridge reads `/v1/playlist/active` then `/v1/playlist/<id>` every 30 seconds (read only; confirm the field names against the booth's ProPresenter version). The hub keeps it in `booth_playlist` while the link is on (`loadedPlaylist`).
+
+**Stage message (the bridge's one write; Nathan, 2026-12-05).** `stage.send` (the live run's callers: coordinators and admins). Needs its own switch (`stageMessage`) AND the ProPresenter link on. `POST /live/stage` (and a GET for state) from the live bar's "Stage message" chip (`LiveStage.svelte` in `LiveNow`): plain text 1 to 120 printable characters, one send every 3 seconds, a Clear button. Hub to sidecar `POST /booth/command` (Bearer `NOTIFY_SECRET`, op `stage` or `stage-clear`), which signs it with `BRIDGE_SECRET` (HMAC-SHA256 over `cmd|op|id|at|text`, `signCommand`) and sends it down the bridge socket. The bridge (`bridge/src/commands.mjs`) checks the signature, that it is under a minute old and not seen before, then does `PUT`/`DELETE /v1/stage/message` only if `propresenter.allowStageMessage` is `true` in the PC's own `config.json` (default false). Audited by id and length (never the words); the hub remembers only the current line (`hub_state`) while a bridge took it. Nothing else on the booth is ever commanded. Tested against fakes only (`hub-integrations.spec.ts`, `bridge/test`).
+
 ## Booth TV (2026-12-04)
 
 `/booth` is a full-screen wall page for the screen in the booth (DESIGN.md "Booth TV"). Open it on that screen, signed in, and leave it; Setup, "Booth links" has a link to it. It needs `booth.status` and `live.follow` (the AV team, leaders, admins) and is never indexed or cached.
@@ -1040,6 +1055,12 @@ until the two VAPID secrets exist **and** an admin switches it on (`docs/SWITCH.
 
 ### The installed app
 
+- Launch screen (2026-12-05, DESIGN.md "Launch screen"): on a cold start of the installed app on
+  a signed-in page, `#launch` in `src/app.html` carries the phone's splash into the page: a meter
+  moved by `window.cvLaunch.step` and a hand-off to the header logo on `cvLaunch.done()` (root
+  layout). Inline, no network, never in a browser tab or on a public page, gone after 8 seconds
+  whatever happens, and light or dark with the theme. iPhone startup pictures (light and dark): `static/splash`, `node scripts/render-startup-images.mjs`
+  (it prints the `<link>` tags for `app.html`). Preview with `?launch=1` or `?launch=hold`.
 - `static/manifest.webmanifest`: standalone, starts at `/my`, brand navy (the dark bar colour is
   in `src/app.html`), the icons in `static/icons`, shortcuts to My Sundays, This Sunday and the order,
   each with its own icon (`static/icons/shortcut-*.png`: the sidebar's icon for that place, white on

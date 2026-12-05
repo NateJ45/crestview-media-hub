@@ -354,6 +354,8 @@ export const CAPABILITIES = {
 	// back, jump, take over, end, and the show report.
 	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
+	// Stage message (docs/CHAT-NEXT-PLAN.md section 7): the booth bridge's one write, a short line on ProPresenter's stage display. The live run's callers.
+	'stage.send': ['coordinator', 'admin'],
 	// Booth links (docs/REFERENCE.md "Booth bridge"): read-only lamps from OBS, ProPresenter and the desk.
 	/** See "Is the booth ready?" lamps on This Sunday and the order page. */
 	'booth.status': ['av:member', 'coordinator', 'admin'],

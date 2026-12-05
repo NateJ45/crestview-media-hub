@@ -2,9 +2,10 @@
 // `brand-list`, edited at /admin/content/brand/<list> with ListEditor and read by everyone who
 // makes graphics at /my/brand (`brand.read`). Pure: no server imports.
 //
-// The code defaults are PLACEHOLDER brand content (public repo): a made-up colour set and
-// generic fonts and rules, so the page is never empty before the church types its own into the
-// hub. Real logos, colours and templates are typed and uploaded there, never committed.
+// The code defaults are the church's own colours and fonts (Nathan, 2026-12-05: the brand kit
+// may live in this public repo), so the page is right before anyone edits it in the hub. The
+// do and don't and voice lists are still general starting words. Logos and templates are files:
+// they are uploaded in the hub and start empty here.
 //
 // Files (logos, templates, example pictures) are uploaded to the brand files shelf
 // (`brand_files`, src/lib/server/brand-files.ts) and an item points at one by id. Fonts are
@@ -222,35 +223,32 @@ export function fieldsWithFiles(def: BrandListDef, files: readonly BrandFileOpti
 	);
 }
 
-// ---- placeholder defaults (public repo: made up, replaced in the hub) ----
+// ---- defaults: the church's colours and fonts; a published list in the hub wins ----
 
 const DEFAULTS: Record<BrandListKey, readonly (readonly string[])[]> = {
 	logos: [],
 	colours: [
-		['colour-main', 'Main blue', '#1F4E79', 'Headings, buttons and the main shape of a graphic.'],
-		['colour-warm', 'Warm sand', '#E8D9B5', 'Soft backgrounds behind text.'],
-		[
-			'colour-accent',
-			'Accent coral',
-			'#D96C4A',
-			'One small highlight, such as a date or a button.'
-		],
-		['colour-ink', 'Ink', '#1D2430', 'Body text on light backgrounds.']
+		['colour-navy', 'CPC Navy', '#032868', 'Headlines, panels and the logo on light backgrounds.'],
+		['colour-light-blue', 'CPC Light Blue', '#1A95D3', 'Rings, stickers and other accents.'],
+		['colour-web-blue', 'CPC Web Blue', '#1B7EAC', 'The blue for links and buttons on screens.'],
+		['colour-cream', 'CPC Cream', '#FDF4ED', 'Soft backgrounds behind text.'],
+		['colour-orange', 'CPC Orange', '#B35E28', 'The action bar only: one call to act per piece.'],
+		['colour-white', 'White', '#FFFFFF', 'Text on navy or over a photo, and clear space.']
 	],
 	fonts: [
 		[
 			'font-heading',
-			'Source Serif 4',
-			'Headings',
-			'https://fonts.google.com/specimen/Source+Serif+4',
-			'Free, from Google Fonts.'
+			'Merriweather',
+			'Headlines and lines about people',
+			'https://fonts.google.com/specimen/Merriweather',
+			'Free, from Google Fonts. Italic for emphasis.'
 		],
 		[
 			'font-body',
-			'Inter',
-			'Body text',
-			'https://fonts.google.com/specimen/Inter',
-			'Free, from Google Fonts.'
+			'Figtree',
+			'Places, times, details and body text',
+			'https://fonts.google.com/specimen/Figtree',
+			'Free, from Google Fonts. No third typeface.'
 		]
 	],
 	templates: [],

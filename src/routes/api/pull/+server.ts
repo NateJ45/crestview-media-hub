@@ -16,6 +16,7 @@ import { arrivalsOn } from '#lib/arrivals.js';
 import { awayHubOn } from '#lib/away-dates.js';
 import { maybeCheckAway } from '#lib/server/away-dates.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
+import { runHubEvents } from '#lib/server/hub-run.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
 import { refreshVerseCache } from '#lib/server/bible-api.js';
@@ -76,6 +77,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Planning Center plans into the worship order (off unless switched on and both PCO_*
 		// secrets are set): at most every 10 minutes. Never throws; unset token = no request.
 		if (env.PCO_APP_ID && env.PCO_SECRET) waitUntil(refreshPlanningCenter(env.DB, env));
+		// Outside services (Setup, "Outside services"; each off until switched on and its secrets
+		// set): their producers store short events for the chat to turn into lines. Never throws.
+		waitUntil(runHubEvents(env.DB, env as unknown as Record<string, unknown>));
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();

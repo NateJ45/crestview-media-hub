@@ -94,6 +94,7 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	// gear list's shape (the base volunteer then, av:member now), the switches are admins'.
 	'booth.status': ['volunteer', 'coordinator', 'admin'],
 	'integrations.manage': ['admin'],
+	'stage.send': ['coordinator', 'admin'],
 	// The field cards (2026-12-04): the leaders and the Creative lead edit them, as they post shoots.
 	'fieldcards.edit': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	// Team chat (docs/CHAT-PLAN.md) is new: nothing opened it before.

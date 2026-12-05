@@ -75,6 +75,15 @@ export class HubLink {
 			this.onopen?.();
 		};
 		ws.onmessage = (e) => {
+			if (typeof e.data === 'string' && e.data.startsWith('{"type":"cmd"')) {
+				// The hub's one command (a stage message); the bridge checks its signature itself.
+				try {
+					this.oncommand?.(JSON.parse(e.data));
+				} catch {
+					// Not JSON: ignored.
+				}
+				return;
+			}
 			if (typeof e.data === 'string' && e.data.includes('"refused"')) {
 				this.refused++;
 				this.log('The hub refused a message (it did not match the allowed shapes)');

@@ -67,7 +67,7 @@
 </script>
 
 <header class="toprail" data-workspace={workspace} data-tour-inset="top">
-	<a href={hubHome(roles, path)} class="logo" aria-label="Media Team, hub home">
+	<a href={hubHome(roles, path)} class="logo" aria-label="Media Team, hub home" data-launch-target>
 		<img src={logo} alt="Crestview Media Team" width="133" height="32" />
 	</a>
 
