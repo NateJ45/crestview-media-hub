@@ -59,7 +59,7 @@
 
 <ContentHeader status="{onCount} of {total} on. Changes apply to the whole hub." />
 
-<SettingsPage {sections} label="Switches" tour="switches-groups">
+<SettingsPage {sections} label="On this page" tour="switches-groups">
 	<div data-tour="switches-summary">
 		<PushAdminCard
 			push={data.push}

@@ -904,6 +904,7 @@ export const adminTours: Tour[] = [
 	),
 
 	// Setup. Version 2 (2026-12-02): the switches moved to their own tab, Logs to Insights.
+	// Version 3 (2026-12-05): the page is settings rows that say what the Sheet holds.
 	{
 		...tour(
 			'admin-setup',
@@ -914,15 +915,15 @@ export const adminTours: Tour[] = [
 				at(
 					'setup-services',
 					'Service times',
-					'Read from the Setup tab of the Sheet. Change them there.',
+					'The names and times every Sunday uses, as the Sheet holds them now.',
 					'right'
 				),
-				at('setup-swap', 'Next swap date', 'When the services change over.', 'left'),
+				at('setup-swap', 'Swap date', 'The Sunday the two services trade times.', 'right'),
 				at(
 					'setup-coordinators',
 					'Leaders',
-					'Only these people can change the Schedule from the hub.',
-					'right'
+					'Only these people can change the Schedule from the hub. Changed in the Sheet.',
+					'left'
 				),
 				at(
 					'setup-specials',
@@ -933,7 +934,7 @@ export const adminTours: Tour[] = [
 				at('page-tabs', 'Also in Setup', 'Switches, gear, faults and help cards.')
 			]
 		),
-		version: 2
+		version: 3
 	},
 	tour(
 		'admin-switches',
