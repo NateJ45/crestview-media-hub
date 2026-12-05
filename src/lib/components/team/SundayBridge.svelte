@@ -77,6 +77,12 @@
 	const beside = $derived(
 		mine.flatMap((g) => g.members.filter((m) => !m.you && !m.needed).map((m) => ({ ...m, g })))
 	);
+	// A Photo or Video slot gets its field card beside the checklist (README "Field cards").
+	const cardJob = $derived(
+		mine
+			.flatMap((g) => g.members.filter((m) => m.you))
+			.find((m) => m.tone === 'photo' || m.tone === 'video')?.tone ?? null
+	);
 	const ring = $derived(checklistRing(data.ready));
 	const checklistHref = $derived(
 		data.mineId ? `/my/checklist?id=${encodeURIComponent(data.mineId)}` : '/my/checklist'
@@ -450,6 +456,16 @@
 								<Button variant="secondary" full icon="check" href={checklistHref}>
 									Open my checklist
 								</Button>
+								{#if cardJob}
+									<Button
+										variant="secondary"
+										full
+										icon={cardJob === 'video' ? 'video' : 'camera'}
+										href="/my/shoots/card/{cardJob}"
+									>
+										My field card
+									</Button>
+								{/if}
 								<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
 									{orderLabel}
 								</Button>

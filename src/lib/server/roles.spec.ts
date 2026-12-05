@@ -90,6 +90,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	'chat.read': ['volunteer', 'coordinator', 'admin'],
 	'chat.post': ['volunteer', 'coordinator', 'admin'],
 	'chat.react': ['volunteer', 'coordinator', 'admin'],

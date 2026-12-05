@@ -197,6 +197,8 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Edit the Photo and Video field cards (/admin/content/field-cards; read with shoots.read). */
+	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	// Team chat (README "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
 	// person may be in. Which room is the room's own check (the thing a thread is about); these only
 	// say who may use chat at all. Behind the hub setting teamChat (off: 404). Never the guest roles.

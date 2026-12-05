@@ -77,6 +77,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/links': 'training.edit',
 			'/admin/content/terms': 'glossary.edit',
 			'/admin/content/verses': 'verses.edit',
+			'/admin/content/field-cards': 'fieldcards.edit',
 			'/admin/content/staff': 'staff.edit',
 			'/admin/content/social': 'social.manage',
 			'/admin/content/social/clips': 'clips.approve',
