@@ -77,6 +77,8 @@ export function cspDirectives(realtimeUrl?: string): Record<string, Source[]> {
 			'https://*.subsplash.com',
 			'https://www.youtube-nocookie.com',
 			'https://www.youtube.com',
+			// Vimeo videos play inline in chat link previews (build A2, playerUrl in chat-preview.ts).
+			'https://player.vimeo.com',
 			TURNSTILE
 		],
 		'worker-src': ['self'],

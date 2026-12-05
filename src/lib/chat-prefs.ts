@@ -215,10 +215,10 @@ export const KEYBINDS: readonly { keys: string[]; does: string }[] = [
 ];
 
 /**
- * Build A2 turns these on (polls and files from the + sheet). Off, their buttons are not drawn at
- * all: never a "Coming soon" button.
+ * Polls and files from the + sheet, on since build A2 (2026-12-05). Off, their buttons are not
+ * drawn at all: never a "Coming soon" button.
  */
-export const A2_FEATURES = { poll: false, files: false } as const;
+export const A2_FEATURES = { poll: true, files: true } as const;
 
 // ---------- formatting inside a message ----------
 

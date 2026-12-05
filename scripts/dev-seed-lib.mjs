@@ -26,6 +26,16 @@ export const SEED_PLAN = 'seedplan2';
 export const SEED_REVIEW = 'rv5eed00000001';
 export const SEED_ROOM = 'room:seedplanning2';
 export const SEED_MEDIA_WIDTH = 640;
+/** Chat build A2: four pictures (the mosaic), a PDF and a voice message in local R2. */
+export const SEED_CHAT_FILES = [
+	'f_5eed000000000001',
+	'f_5eed000000000002',
+	'f_5eed000000000003',
+	'f_5eed000000000004'
+];
+export const SEED_CHAT_PDF = 'f_5eed000000000005';
+export const SEED_CHAT_VOICE = 'f_5eed000000000006';
+export const SEED_CHAT_PREVIEW = 'lp_5eed000000000001';
 export const SEED_MEDIA_HEIGHT = 400;
 
 const q = (v) =>
@@ -180,6 +190,26 @@ export function seedFiles() {
 			type: 'video/mp4',
 			body: placeholderMp4()
 		})),
+		...SEED_CHAT_FILES.map((id, i) => ({
+			key: `chat/files/${id}`,
+			type: 'image/png',
+			body: placeholderPng(SEED_MEDIA_WIDTH, SEED_MEDIA_HEIGHT, colours[i])
+		})),
+		{
+			key: `chat/files/${SEED_CHAT_PDF}`,
+			type: 'application/pdf',
+			body: Buffer.from('%PDF-1.4\n% placeholder\n%%EOF\n')
+		},
+		{
+			key: `chat/files/${SEED_CHAT_VOICE}`,
+			type: 'audio/webm',
+			body: Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0])
+		},
+		{
+			key: `chat/previews/${SEED_CHAT_PREVIEW}`,
+			type: 'image/png',
+			body: placeholderPng(SEED_MEDIA_WIDTH, 336, [96, 112, 136])
+		},
 		{
 			key: `brand/${SEED_BRAND_FILE}/${BRAND_LOGO_NAME}`,
 			type: 'image/png',
@@ -839,6 +869,118 @@ function featureSql(now) {
 			'chat_reads',
 			{ room_id: 'team:av', person: 'Pat', last_id: M + 6, at },
 			has('chat_rooms', 'team:av')
+		)
+	);
+
+	// Chat build A2 in the planning room: four pictures (the mosaic), a PDF with words, a poll,
+	// a link with its preview card, a voice message and a card for the picnic shoot.
+	[
+		[13, 'Pat', 'Placeholder: the stage from last year, for ideas.', 60],
+		[14, 'Jordan', 'Placeholder: the running order so far.', 55],
+		[15, 'Pat', 'Which rehearsal night suits you? (placeholder)', 50],
+		[16, 'Sam', 'Placeholder: carols we could use https://example.com/carols', 40],
+		[17, 'Jordan', '', 35],
+		[18, 'Pat', 'Placeholder: photos at the picnic, who is in?', 30]
+	].forEach(([n, author, body, mins]) =>
+		out.push(
+			ins(
+				'chat_messages',
+				{ id: M + n, room_id: SEED_ROOM, author, body, reply_to: null, at: ago(mins) },
+				has('chat_rooms', SEED_ROOM)
+			)
+		)
+	);
+	const file = (id, n, position, row) =>
+		out.push(
+			ins(
+				'chat_files',
+				{
+					id,
+					room_id: SEED_ROOM,
+					message_id: M + n,
+					position,
+					width: 0,
+					height: 0,
+					duration_ms: 0,
+					r2_key: `chat/files/${id}`,
+					created_at: ago(60),
+					...row
+				},
+				said(n)
+			)
+		);
+	SEED_CHAT_FILES.forEach((id, i) =>
+		file(id, 13, i, {
+			kind: 'picture',
+			mime: 'image/png',
+			name: `stage-${i + 1}.png`,
+			bytes: 4096,
+			width: SEED_MEDIA_WIDTH,
+			height: SEED_MEDIA_HEIGHT,
+			created_by: 'Pat'
+		})
+	);
+	file(SEED_CHAT_PDF, 14, 0, {
+		kind: 'document',
+		mime: 'application/pdf',
+		name: 'running-order.pdf',
+		bytes: 182_000,
+		created_by: 'Jordan'
+	});
+	file(SEED_CHAT_VOICE, 17, 0, {
+		kind: 'voice',
+		mime: 'audio/webm',
+		name: 'voice.webm',
+		bytes: 24_000,
+		duration_ms: 14_000,
+		created_by: 'Jordan'
+	});
+	out.push(
+		ins(
+			'chat_polls',
+			{
+				message_id: M + 15,
+				room_id: SEED_ROOM,
+				closes_at: new Date(now.getTime() + 2 * 86_400_000).toISOString(),
+				hide_results: 0,
+				suggest: 1,
+				created_by: 'Pat',
+				created_at: ago(50)
+			},
+			said(15)
+		)
+	);
+	['Tuesday (placeholder)', 'Wednesday (placeholder)', 'Thursday (placeholder)'].forEach(
+		(label, i) =>
+			out.push(
+				`INSERT INTO chat_poll_options (message_id, label, added_by, added_at) SELECT ${M + 15}, ${q(label)}, 'Pat', ${q(ago(50))} WHERE ${said(15)} AND NOT EXISTS (SELECT 1 FROM chat_poll_options WHERE message_id = ${M + 15} AND label = ${q(label)});`
+			)
+	);
+	[
+		['Sam', 0],
+		['Jordan', 1],
+		['Pat', 0]
+	].forEach(([person, i]) =>
+		out.push(
+			`INSERT OR IGNORE INTO chat_poll_votes (message_id, option_id, person, at) SELECT ${M + 15}, o.id, ${q(person)}, ${q(ago(45))} FROM chat_poll_options o WHERE o.message_id = ${M + 15} ORDER BY o.id LIMIT 1 OFFSET ${i};`
+		)
+	);
+	out.push(
+		`INSERT INTO chat_previews (id, url, ok, site, title, description, thumb_key, thumb_mime, fetched_at) VALUES (${q(SEED_CHAT_PREVIEW)}, 'https://example.com/carols', 1, 'example.com', 'Carols for a candlelit service (placeholder)', 'Placeholder words: a short description of the page, as its own card says.', ${q('chat/previews/' + SEED_CHAT_PREVIEW)}, 'image/png', ${q(ago(40))}) ON CONFLICT (url) DO NOTHING;`,
+		ins(
+			'chat_message_previews',
+			{ message_id: M + 16, kind: 'web', url: 'https://example.com/carols' },
+			said(16)
+		),
+		ins(
+			'chat_cards',
+			{ message_id: M + 18, kind: 'shoot', subject_id: 'seed-shoot-picnic' },
+			said(18)
+		),
+		ins(
+			'chat_card_answers',
+			{ message_id: M + 18, person: 'Jordan', answer: 'maybe', at: ago(25) },
+			said(18)
 		)
 	);
 

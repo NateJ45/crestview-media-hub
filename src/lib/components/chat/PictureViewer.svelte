@@ -72,7 +72,7 @@
 				<span>{clock(current.at)}</span>
 				{#if pics.length > 1}<span aria-live="polite">· {at + 1} of {pics.length}</span>{/if}
 			</p>
-			{#if onmove}
+			{#if onmove && !current?.file}
 				{#if current.moved}
 					<span class="done"><Icon name="check" size={16} /> In the library</span>
 				{:else}

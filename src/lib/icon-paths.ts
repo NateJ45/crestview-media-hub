@@ -167,7 +167,9 @@ export const EXTRA_ICONS = {
 	paperclip: [
 		'M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1L13 4.4a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.3a1.7 1.7 0 0 1-2.4-2.4L14.6 7'
 	],
-	grid: ['M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z']
+	grid: ['M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],
+	stop: ['M7 7h10v10H7z'],
+	trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13']
 } as const satisfies Record<string, readonly string[]>;
 
 export type ExtraIcon = keyof typeof EXTRA_ICONS;

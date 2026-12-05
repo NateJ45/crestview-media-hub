@@ -85,6 +85,8 @@ Like Discord's profile and member list, from what the hub already knows (read li
 
 ### 1d. Files and link previews (Nathan, 2026-12-05)
 
+Built in build A2 (2026-12-06) with polls, event cards and voice messages (REFERENCE.md "Files, link previews, polls, event cards and voice messages"). Not done: file names in search, and the Permissions-Policy fullscreen list (the players get fullscreen through `allow`; a list would take it from the Watch page).
+
 - **Files**: up to 10 attachments a message (pictures as a mosaic), from the + sheet, drag and drop or
   paste. Documents (PDF, Word, Excel, PowerPoint, text, CSV), audio (MP3, M4A, WAV), video (MP4,
   MOV), pictures (JPEG, PNG, WebP, HEIC turned into JPEG) and ZIP; 50 MB a file, a daily total per

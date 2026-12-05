@@ -3,12 +3,13 @@
 	// from 1024px, the one bottom sheet (with its drag handle) below. Recent pictures the person may
 	// post come first: their own chat uploads and public-ready library pictures (never anyone else's
 	// chat pictures). On a phone a Camera tile leads (`<input capture>`, asked only on that press).
-	// Then one row of actions: Picture, Thread, and (when build A2 turns them on, `A2_FEATURES`)
-	// Poll and Files. A picked picture goes back to the bar through the same path as one from the
+	// Then one row of actions: Picture, Poll, Thread, Files and Event (build A2; `A2_FEATURES` can
+	// still take Poll and Files out). A picked picture goes back to the bar through the same path as one from the
 	// device, so its location is stripped on the server like any other.
 	import { onMount, tick } from 'svelte';
 	import { PICTURE_MIMES } from '#lib/chat.js';
 	import { A2_FEATURES } from '#lib/chat-prefs.js';
+	import { ACCEPT_FILES } from '#lib/chat-attach.js';
 	import { recentPictures, type PlusPicture } from '#lib/chat-me.js';
 	import Icon from '../Icon.svelte';
 	import Sheet from '../ui/Sheet.svelte';
@@ -17,7 +18,10 @@
 		open = $bindable(false),
 		anchor = null,
 		onpicture,
-		onthread
+		onthread,
+		onfiles,
+		onpoll,
+		oncard
 	}: {
 		open?: boolean;
 		/** The + button (wide screens): the popover sits above it. */
@@ -26,6 +30,12 @@
 		onpicture?: (file: Blob, alt?: string) => void;
 		/** Start a thread from what is typed (rooms only). */
 		onthread?: () => void;
+		/** Files to attach (build A2): up to ten at once, checked again on upload. */
+		onfiles?: (files: File[]) => void;
+		/** Open the poll maker (build A2). */
+		onpoll?: () => void;
+		/** Open the event and shoot picker (build A2). */
+		oncard?: () => void;
 	} = $props();
 
 	let wide = $state(false);
@@ -33,6 +43,7 @@
 	let pop = $state<HTMLElement>();
 	let device = $state<HTMLInputElement>();
 	let camera = $state<HTMLInputElement>();
+	let filesInput = $state<HTMLInputElement>();
 	let pos = $state({ left: 8, bottom: 80 });
 	let pics = $state<{ mine: PlusPicture[]; library: PlusPicture[] } | null>(null);
 	let busy = $state<string | null>(null);
@@ -90,6 +101,18 @@
 		close();
 	}
 
+	function fromFiles() {
+		const list = [...(filesInput?.files ?? [])];
+		if (filesInput) filesInput.value = '';
+		if (!list.length) return;
+		onfiles?.(list);
+		close();
+	}
+	function then(fn?: () => void) {
+		close();
+		fn?.();
+	}
+
 	const all = $derived(pics ? [...pics.mine, ...pics.library] : []);
 </script>
 
@@ -133,8 +156,8 @@
 					<span>Picture</span>
 				</button>
 			{/if}
-			{#if A2_FEATURES.poll}
-				<button type="button" class="act" disabled>
+			{#if A2_FEATURES.poll && onpoll}
+				<button type="button" class="act" onclick={() => then(onpoll)}>
 					<span class="ic"><Icon name="poll" size={22} /></span>
 					<span>Poll</span>
 				</button>
@@ -152,10 +175,16 @@
 					<span>Thread</span>
 				</button>
 			{/if}
-			{#if A2_FEATURES.files}
-				<button type="button" class="act" disabled>
+			{#if A2_FEATURES.files && onfiles}
+				<button type="button" class="act" onclick={() => filesInput?.click()}>
 					<span class="ic"><Icon name="paperclip" size={22} /></span>
 					<span>Files</span>
+				</button>
+			{/if}
+			{#if oncard}
+				<button type="button" class="act" onclick={() => then(oncard)}>
+					<span class="ic"><Icon name="calendar" size={22} /></span>
+					<span>Event</span>
 				</button>
 			{/if}
 		</div>
@@ -167,6 +196,16 @@
 			tabindex="-1"
 			aria-hidden="true"
 			onchange={() => fromInput(device)}
+		/>
+		<input
+			bind:this={filesInput}
+			class="visually-hidden"
+			type="file"
+			multiple
+			accept={ACCEPT_FILES}
+			tabindex="-1"
+			aria-hidden="true"
+			onchange={fromFiles}
 		/>
 		<input
 			bind:this={camera}

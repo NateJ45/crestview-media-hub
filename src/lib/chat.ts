@@ -8,6 +8,9 @@
 // check (`shoots.read`, `readableTeams`, `mayManageEvent`).
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { safeHref } from '#lib/blocks/inline.js';
+import type { ChatFileView } from '#lib/chat-attach.js';
+import type { CardView, PollView } from '#lib/chat-poll.js';
+import type { PreviewView } from '#lib/chat-preview.js';
 import { mayManageEvent, readableTeams } from '#lib/events.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import type { RefView } from './chat-prefs.js';
@@ -611,6 +614,14 @@ export interface ChatMessage {
 	chip?: string;
 	/** An inline reply (build A1): who and what it answers, first name and first words only. */
 	ref?: RefView;
+	/** Build A2: up to ten files (pictures draw as a mosaic), in their order. Same rule as pictures. */
+	files?: ChatFileView[];
+	/** Build A2: the card for the first link, from the hub's stored copy (never fetched on a read). */
+	preview?: PreviewView;
+	/** Build A2: a poll; the words are its question. */
+	poll?: PollView;
+	/** Build A2: an event or shoot card with Yes, Maybe and No. */
+	card?: CardView;
 }
 
 export function messageState(m: Pick<MessageRow, 'taken_down_at' | 'hidden_at'>): MessageState {

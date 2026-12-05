@@ -2,11 +2,13 @@
 	// Chat settings, the leaders' sections (build A1, DESIGN.md "Chat settings"): Overview (a room's
 	// name and topic, through the room's own `rename` and `topic` actions), Rooms, Emoji and GIF
 	// shelf (the shared actions in server/chat-manage.ts, drawn by `ChatManage`), Moderation (open
-	// reports, hidden messages with Show again, a link to oversight) and Voice cap (the month's
+	// reports, hidden messages with Show again, a link to oversight, and the storage chat files and
+	// pictures take, build A2) and Voice cap (the month's
 	// minutes against the cap, changed in Hub settings). Every action is checked again on the server.
 	import { enhance } from '$app/forms';
 	import type { ShelfGif } from '#lib/chat.js';
 	import { clock } from '#lib/chat-ui.js';
+	import { sizeWords } from '#lib/chat-attach.js';
 	import type { TeamId } from '#lib/teams.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
 	import Button from '../../ui/Button.svelte';
@@ -38,6 +40,7 @@
 		moderation?: {
 			reports: number;
 			hidden: { id: number; room: string; who: string; at: string; words: string }[];
+			storage?: { files: number; fileBytes: number; pictures: number; pictureBytes: number };
 		} | null;
 		voiceCap?: { on: boolean; cap: number; minutes: number; joins: number } | null;
 		oversee?: boolean;
@@ -120,6 +123,21 @@
 			/>
 		{/if}
 	</SettingsGroup>
+	{#if moderation.storage}
+		{@const st = moderation.storage}
+		<SettingsGroup
+			title="Storage"
+			state={sizeWords(st.fileBytes + st.pictureBytes)}
+			help="What chat keeps in the hub's storage. Nothing is deleted: archived files stop counting."
+		>
+			<SettingRow label="Files" hint="Documents, audio, video, ZIP files and voice messages">
+				<span class="amount">{st.files} · {sizeWords(st.fileBytes)}</span>
+			</SettingRow>
+			<SettingRow label="Pictures" hint="Pictures posted one at a time">
+				<span class="amount">{st.pictures} · {sizeWords(st.pictureBytes)}</span>
+			</SettingRow>
+		</SettingsGroup>
+	{/if}
 	<SettingsGroup
 		title="Hidden messages"
 		help="The newest 20. Nothing is deleted: Show again puts a message back as it was."
@@ -181,6 +199,12 @@
 {/if}
 
 <style>
+	.amount {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
 	.acts {
 		display: flex;
 		flex-wrap: wrap;

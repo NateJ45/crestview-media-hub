@@ -27,6 +27,7 @@
 	import Reactions from './Reactions.svelte';
 	import ReportSheet from './ReportSheet.svelte';
 	import PictureTile from './PictureTile.svelte';
+	import MessageExtras from './MessageExtras.svelte';
 	import PictureViewer from './PictureViewer.svelte';
 	import { viewerPics } from '#lib/chat-ui.js';
 
@@ -331,6 +332,7 @@
 										{@const pic = m.picture}
 										<PictureTile picture={pic} onopen={(el) => viewer?.open(pic.id, el)} />
 									{/if}
+									<MessageExtras {m} {feed} onopen={(id, el) => viewer?.open(id, el)} />
 								{/if}
 							</div>
 							{#if canAct(m)}
@@ -427,6 +429,7 @@
 									picture={{ url: p.picture.preview, alt: 'Your picture', width: 0, height: 0 }}
 								/>
 							{/if}
+							{#if p.extraWords}<p class="extra-words">{p.extraWords}</p>{/if}
 						</div>
 						<div class="state" role="status">
 							{#if p.failed}
@@ -930,6 +933,11 @@
 		padding: var(--s-1) var(--s-2);
 		border: 1px dashed var(--ink2); /* raw-ok: a hairline dash: sent nowhere yet */
 		border-radius: var(--r-sm);
+	}
+	.extra-words {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.gone {
 		margin: 0;

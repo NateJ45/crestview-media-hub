@@ -168,6 +168,11 @@
 			: [{ key: 'here', label: 'In this room', people: people.map((name) => ({ name })) }]
 	);
 	// Direct messages: on while chatDirect is on and this person may have them (the layout says).
+	// A room with a voice call keeps Join voice in the bar's voice slot; any other room records
+	// voice messages there instead (build A2).
+	const voiceRoom = $derived(
+		!!(page.data.voice as { rooms?: string[] } | null | undefined)?.rooms?.includes(room.id)
+	);
 	const dmOn = $derived(Array.isArray((page.data.chatRooms as { dms?: unknown } | undefined)?.dms));
 	let dmProblem = $state('');
 	async function message(pid: string) {
@@ -485,7 +490,9 @@
 										? `Message ${room.label}`
 										: `Message #${room.label}`}
 							{names}
-							voice={embedded ? undefined : composerVoice}
+							voice={embedded || !voiceRoom ? undefined : composerVoice}
+							voiceNotes={!voiceRoom}
+							onextra={(body, extra, words, ref) => feed.sendWith(body, extra, words, ref)}
 						/>
 					{:else if feed.loaded && sunday && sunday.ticket.phase !== 'open'}
 						<p class="closed">

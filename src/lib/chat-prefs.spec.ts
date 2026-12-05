@@ -142,7 +142,7 @@ describe('the settings menu', () => {
 		}
 		for (const k of KEYBINDS) expect(k.does).not.toMatch(/—/);
 	});
-	it('keeps polls and files off until build A2', () => {
-		expect(A2_FEATURES).toEqual({ poll: false, files: false });
+	it('has polls and files on since build A2', () => {
+		expect(A2_FEATURES).toEqual({ poll: true, files: true });
 	});
 });
