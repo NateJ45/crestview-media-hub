@@ -25,13 +25,13 @@ const HOST_TO_CODE = Object.fromEntries(Object.entries(HOST_CODES).map(([c, h]) 
 export const isGiphyId = (v: unknown): v is string =>
 	typeof v === 'string' && /^[A-Za-z0-9]{5,40}$/.test(v);
 
-const PATH_SHAPE = /^(?:[A-Za-z0-9._=~-]{1,80}\/){0,3}[A-Za-z0-9._=~-]{1,80}\.(?:webp|gif)$/;
+const PATH_SHAPE = /^(?:[A-Za-z0-9._=~-]{1,160}\/){0,3}[A-Za-z0-9._=~-]{1,160}\.(?:webp|gif)$/;
 /** A media path of plain segments: no "." or ".." to climb out of /media/. */
 const goodPath = (p: string) =>
 	PATH_SHAPE.test(p) && !p.split('/').some((x) => x === '.' || x === '..');
 
 /** The part of a token between `[giphy:` and `]`, as the reader's regex accepts it. */
-export const GIPHY_REF_RE = /^([m0-4])\/([A-Za-z0-9._=~/-]{3,200})@(\d{1,4})x(\d{1,4})$/;
+export const GIPHY_REF_RE = /^([m0-4])\/([A-Za-z0-9._=~/-]{3,300})@(\d{1,4})x(\d{1,4})$/;
 
 /** True for an https Giphy media URL: allowed host, no credentials, no port. */
 export function isGiphyMediaUrl(value: unknown): value is string {

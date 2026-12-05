@@ -464,7 +464,7 @@ export type Token =
 	| { t: 'giphy'; v: string; ref: string };
 
 const TOKEN_RE =
-	/\[gif:(g_[a-z0-9]{6,24})\]|:([a-z0-9_]{2,24}):|(^|[^\w@])(@[A-Za-z][A-Za-z'-]{0,30})|\[giphy:([m0-4]\/[A-Za-z0-9._=~/-]{3,200}@\d{1,4}x\d{1,4})\]/g;
+	/\[gif:(g_[a-z0-9]{6,24})\]|:([a-z0-9_]{2,24}):|(^|[^\w@])(@[A-Za-z][A-Za-z'-]{0,30})|\[giphy:([m0-4]\/[A-Za-z0-9._=~/-]{3,300}@\d{1,4}x\d{1,4})\]/g;
 
 /**
  * Cut plain text into tokens. Each token keeps the exact characters typed in `v`, so a reader
