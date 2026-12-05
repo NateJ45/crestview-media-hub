@@ -1,5 +1,5 @@
 // The working parts of scripts/library-import.mjs, apart from wrangler: check a manifest,
-// work out what would be added, and write the SQL. README "Document library". Tested in
+// work out what would be added, and write the SQL. docs/REFERENCE.md "Document library". Tested in
 // src/lib/server/library-import.spec.ts with placeholder files.
 import { createHash } from 'node:crypto';
 import { cleanBody, cleanLibraryInput } from '../src/lib/library.ts';

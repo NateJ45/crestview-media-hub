@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A room's shot spots (README "Shot spots", DESIGN.md "Shot spots"): the drawn room with its
+	// A room's shot spots (docs/REFERENCE.md "Shot spots", DESIGN.md "Shot spots"): the drawn room with its
 	// spots and keep-clear areas, "Spots for..." chips that light only the spots for a kind of
 	// service, and the spots as cards with a sample picture (the text version, and the phone's
 	// main way in): a rail beside the room from 1024px, a grid under it below. A spot opens its

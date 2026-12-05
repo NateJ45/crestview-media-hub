@@ -1,4 +1,4 @@
-// The slides trainer's words (DESIGN.md "Slides trainer", README "Slides trainer"): an ORIGINAL,
+// The slides trainer's words (DESIGN.md "Slides trainer", docs/REFERENCE.md "Slides trainer"): an ORIGINAL,
 // simplified practice version of the slides computer, never a copy of the real app's screens,
 // icons or wording. Facts about how the real app behaves were checked against the maker's public
 // help pages (listed in the PR) and written in our own words. The service, songs and readings

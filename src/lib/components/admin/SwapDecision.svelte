@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One agreed swap as a decision (README "Swaps"): what approving writes, how long it has
+	// One agreed swap as a decision (docs/REFERENCE.md "Swaps"): what approving writes, how long it has
 	// waited and when it lapses, then Approve and "Keep as it is" in the foot (`actions`, drawn by
 	// the sheet's footer on a phone and the pane's foot on a desktop). Approving writes both jobs
 	// to the Sheet, or neither; "Keep as it is" changes nothing and can be brought back for two

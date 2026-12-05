@@ -3,7 +3,7 @@
 // in the root layout, which also clears it on any page with nobody signed in (so a sign-out,
 // or a session that ran out, takes it off). Not from the service worker: calling the badge there
 // during a navigation crashed Chromium (2026-12-03). Browsers without
-// the Badging API, or a hub that is not installed, simply show nothing. README "Install and push".
+// the Badging API, or a hub that is not installed, simply show nothing. docs/REFERENCE.md "Install and push".
 
 /** What the page data says the icon should show: a number, "clear", or "leave it alone". */
 export function badgeFor(data: {

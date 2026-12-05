@@ -1,4 +1,4 @@
-// The JSON door for one "Talk about this" thread (docs/CHAT-PLAN.md, README "Team chat"):
+// The JSON door for one "Talk about this" thread (docs/CHAT-PLAN.md, docs/REFERENCE.md "Team chat"):
 //   GET   the messages (first names only), the room's counter, what this person may do and a short
 //         signed ticket to watch the room's counter on the socket. ?after=<id> asks for newer ones.
 //   POST  {op:'post'|'takedown'|'hide'|'unhide'|'read'|'report', ...} (report: id, reason, to the

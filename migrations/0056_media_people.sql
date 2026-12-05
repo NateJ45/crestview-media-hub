@@ -1,4 +1,4 @@
--- Who is in a library picture or video (README "Under 18s"). App-owned. `person` is the rota
+-- Who is in a library picture or video (docs/REFERENCE.md "Under 18s"). App-owned. `person` is the rota
 -- name. A link is never deleted, only removed (removed_at). A picture with a linked person who
 -- was under 18 when it was added is held from public pages until their website consent is
 -- yes, or (once they are 18) a coordinator records that they agreed themselves (adult_ok_*).

@@ -1,4 +1,4 @@
-// Feedback about the hub (table feedback, migration 0039; README "Feedback"). App-owned D1
+// Feedback about the hub (table feedback, migration 0039; docs/REFERENCE.md "Feedback"). App-owned D1
 // only: nothing is emailed, nothing leaves the hub, rows are archived and never deleted.
 // Routes check the capability; the sender is always the signed-in person.
 import {

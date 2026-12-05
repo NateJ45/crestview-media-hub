@@ -1,6 +1,6 @@
 # Social plan: a Creative desk for Instagram and Facebook
 
-Status: approved by Nathan with the defaults (2026-12-02); steps 1, 2 and 3 built 2026-12-02 (README "Social desk").
+Status: approved by Nathan with the defaults (2026-12-02); steps 1, 2 and 3 built 2026-12-02 (docs/REFERENCE.md "Social desk").
 
 Answers: (1) any Creative volunteer adds ideas and makes posts, the Creative lead marks Posted;
 (2) the preacher's OK on a sermon clip can be given by church staff (pastors sign in as church
@@ -97,9 +97,9 @@ Built 2026-12-02 behind the hub setting "Youth account" (default off; migration 
 youth Instagram and TikTok account on the same desk: creators (students) and approvers (adults)
 by grant, a youth board and card with a check-and-approve flow (Ask for a check, People checked,
 Ready to post, Needs a change, Posted, Taken down), three youth lists (checklist, hooks and
-"Something worrying?") and a local sample in the dev seed. README "Youth account" has the detail.
+"Something worrying?") and a local sample in the dev seed. docs/REFERENCE.md "Youth account" has the detail.
 
-Follow-ups **built 2026-12-02** (migration 0124; README "Youth account"):
+Follow-ups **built 2026-12-02** (migration 0124; docs/REFERENCE.md "Youth account"):
 
 1. The Youth OK-to-post list (`/my/social/ok-list`): first name and a hub reference per young
    person who is not a hub user, guardian permission on file, ended never deleted; approvers pick

@@ -1,4 +1,4 @@
-// Browser security headers for every response the Worker sends (README "Security headers").
+// Browser security headers for every response the Worker sends (docs/REFERENCE.md "Security headers").
 // Set once in hooks.server.ts, and only where a route has not set its own: the file routes'
 // nosniff, the guide SVG sandbox CSP, /go's same-origin referrer and /cal's no-referrer win.
 
@@ -15,7 +15,8 @@ export const PERMISSIONS_POLICY = [
 	'gyroscope=()',
 	'hid=()',
 	'magnetometer=()',
-	'microphone=()',
+	// The hub's own pages only (voice rooms, live captions, voice search), never a framed player.
+	'microphone=(self)',
 	'midi=()',
 	'payment=()',
 	'serial=()',

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Ask the leaders" before the first message (README "Team chat"): the screen is `AskStart`.
+	// "Ask the leaders" before the first message (docs/REFERENCE.md "Team chat"): the screen is `AskStart`.
 	import AskStart from '#lib/components/chat/AskStart.svelte';
 	import type { PageProps } from './$types';
 

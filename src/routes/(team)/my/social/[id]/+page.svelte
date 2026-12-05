@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One post card (README "Social desk"). The page: what it is, the caption (with the hook
+	// One post card (docs/REFERENCE.md "Social desk"). The page: what it is, the caption (with the hook
 	// bank and caption formulas to start from, and the calm reminder never to name a child),
 	// the next step and the pictures or clips it carries. The aside: where it stands, the one
 	// button that moves it on, what still stops it from being posted (each item, why, and a

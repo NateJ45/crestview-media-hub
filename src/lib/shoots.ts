@@ -1,6 +1,6 @@
 // The Creative team's shoot board, pure parts shared by the server module, the pages and the
 // tests: kinds, words, form checking and the Upcoming / Mine / Past split. No bindings.
-// Server side (D1): src/lib/server/shoots.ts. README "Shoot board".
+// Server side (D1): src/lib/server/shoots.ts. docs/REFERENCE.md "Shoot board".
 
 export type ShootKind = 'photo' | 'video' | 'both';
 export type ShootJob = 'photo' | 'video';

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Sign in: "This is a shared computer" (session.shared, README "Accounts"), drawn for the
+	// Sign in: "This is a shared computer" (session.shared, docs/REFERENCE.md "Accounts"), drawn for the
 	// navy stage: a 28px box in a 44px row, white when ticked.
 	import Icon from '#lib/components/Icon.svelte';
 

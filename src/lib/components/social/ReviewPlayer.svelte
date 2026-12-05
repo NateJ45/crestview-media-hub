@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The review player (README "Video review", DESIGN.md "Video review"): a video with our own
+	// The review player (docs/REFERENCE.md "Video review", DESIGN.md "Video review"): a video with our own
 	// control bar so comment markers can sit on the scrub bar. Every action has a button or key
 	// beside the scrub bar (no drag-only control, WCAG 2.5.7): play, back and forward 5 seconds,
 	// the scrub bar is a range input (arrow keys), each marker is a button that seeks to its comment.

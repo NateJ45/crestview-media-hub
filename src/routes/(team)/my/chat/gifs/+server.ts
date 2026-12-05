@@ -1,4 +1,4 @@
-// GIF search for chat (docs/CHAT-PLAN.md step 6, README "Team chat"):
+// GIF search for chat (docs/CHAT-PLAN.md step 6, docs/REFERENCE.md "Team chat"):
 //   GET ?q=<words>[&offset=<n>]   up to 24 hits from Giphy, rated G; no words = trending.
 // A 404 unless teamChat is on, gifSearch is on AND the GIPHY_API_KEY secret is set. Needs chat.post
 // and the same chat gates as a room (an under-18 is out while chatMinors is off). Limited per

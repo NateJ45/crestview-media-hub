@@ -1,5 +1,5 @@
 // Safeguarding training dates over D1 (tables `safeguarding_trainings` and `safeguarding_dates`,
-// migration 0156). README "Safeguarding training dates". Per person only a training name, the
+// migration 0156). docs/REFERENCE.md "Safeguarding training dates". Per person only a training name, the
 // date done and the date it runs out.
 //
 // These helpers do not check who is asking: every load and action calls

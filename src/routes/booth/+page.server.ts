@@ -1,4 +1,4 @@
-// The booth TV (README "Booth TV", DESIGN.md "Booth TV"): a full-screen, signed-in wall screen
+// The booth TV (docs/REFERENCE.md "Booth TV", DESIGN.md "Booth TV"): a full-screen, signed-in wall screen
 // for the booth. Outside the (team) frame on purpose: no sidebar, no tab bar, no buttons that
 // change anything. It needs `booth.status` (the AV team, leaders, admins) and `live.follow`
 // (it reads the same /live/state the live screens poll). The crew comes through `tvCrew`, which

@@ -116,6 +116,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Sundays and the team',
 		words: 'Read every chat room, including messages taken down'
 	},
+	'chat.voice': {
+		area: 'Sundays and the team',
+		words: 'Join voice calls in the chat rooms they can read'
+	},
 	'social.read': { area: 'Creative and social', words: 'Use the social desk: ideas and posts' },
 	'social.manage': {
 		area: 'Creative and social',
@@ -316,6 +320,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'chat.rooms.manage': { sees: ['tidying chat rooms'], group: 'schedule' },
 	'chat.moderate': { sees: ['hiding chat messages'], group: 'people' },
 	'chat.oversee': { sees: ['reading every chat room'], group: 'people' },
+	'chat.voice': { sees: ['voice calls in team chat'], group: 'team' },
 	'social.read': { sees: ['the social desk'], group: 'team' },
 	'social.manage': { sees: ['marking posts as posted'], group: 'content' },
 	'reviews.read': { sees: ['videos in review'], group: 'team' },

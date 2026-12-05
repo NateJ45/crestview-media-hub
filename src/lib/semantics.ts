@@ -169,7 +169,7 @@ export const SEMANTICS = {
 	songs: s('note', 'purple', 'Song log'),
 	licences: s('clock', 'slate', 'Licences'),
 	'help-cards': s('question', 'orange', 'Help cards'),
-	// The document library (README "Document library"): the section, then one per kind.
+	// The document library (docs/REFERENCE.md "Document library"): the section, then one per kind.
 	library: s('note', 'indigo', 'Documents and manuals'),
 	'lib-manual': s('book', 'indigo', 'Manual'),
 	'lib-wiring': s('route', 'cyan', 'Wiring and diagrams'),
@@ -403,7 +403,7 @@ export const SEMANTICS = {
 	'desk-gain': s('mic', 'sound', 'Gain'),
 	'desk-eq': s('sliders', 'sound', 'EQ'),
 	'desk-fader': s('sliders', 'sound', 'Fader'),
-	// The slides trainer's actions (README "Slides trainer"), in the ProPresenter job hue.
+	// The slides trainer's actions (docs/REFERENCE.md "Slides trainer"), in the ProPresenter job hue.
 	'slides-next': s('arrow-right', 'pp', 'Next'),
 	'slides-prev': s('arrow-left', 'pp', 'Previous'),
 	'slides-clear': s('close', 'pp', 'Clear'),

@@ -1,4 +1,4 @@
-// Edge cache for the public pages (README "Edge cache", docs/PERFORMANCE.md "Public pages,
+// Edge cache for the public pages (docs/REFERENCE.md "Edge cache", docs/PERFORMANCE.md "Public pages,
 // 2026-12-05"). Workers Caching is on (wrangler.jsonc `cache`): Cloudflare looks in its cache
 // BEFORE the Worker runs, and a 200 with no Cache-Control would be kept for two hours. So every
 // response leaves through `edgeCacheHeaders`, which decides one of three things:

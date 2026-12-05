@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One video review (README "Video review", DESIGN.md "Video review"). A strip under the header
+	// One video review (docs/REFERENCE.md "Video review", DESIGN.md "Video review"). A strip under the header
 	// holds the versions and where the one on screen stands (with the leaders' buttons). From
 	// 1024px the player sits left and the comments are a rail on the right that stays in view:
 	// the thread scrolls and the composer is at its foot. Below that the comments follow the

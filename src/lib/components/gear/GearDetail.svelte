@@ -1,15 +1,20 @@
 <script lang="ts">
-	// One item's page body: what it is for, its guides, its open faults and the help cards
-	// that mention it. Two columns from 900px so little scrolling is needed. On a phone the order
-	// is what someone in a hurry wants: what it is, its manual, the help card, the guides, and
-	// the faults last (unless there are some open). With no card or guide linked to the item, the
-	// ones for its job or room stand in, and say so.
+	// One item's page body (docs/DESIGN.md "Gear item"), in the order someone holding the thing
+	// needs it: how it is doing (the lead card: the state lamp large with one sentence, then open
+	// faults and the next upkeep as two readouts), what to do about it (Show on the map, with the
+	// "If this is out" line), then the details: what it is, its open faults, and one card of help
+	// cards, guides and manuals that only draws the groups it has. With no card or guide linked to
+	// the item, the ones for its job or room stand in, and say so.
+	import type { Snippet } from 'svelte';
 	import { slide } from 'svelte/transition';
-	import { Card, EmptyState, ListRow } from '#lib/components/ui/index.js';
+	import { Button, Card, EmptyState, ListRow } from '#lib/components/ui/index.js';
 	import { faultWhen, FAULT_STATE_WORDS, type FaultState } from '#lib/faults.js';
 	import { GEAR_KIND_WORDS, gearPath, jobWords, type GearItem } from '#lib/gear.js';
+	import { mapHref } from '#lib/gear-map.js';
+	import { everyWords, upkeepHref, upkeepWords, type UpkeepUnit } from '#lib/gear-upkeep.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
+	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
 	import type { GearPhoto } from '#lib/server/gear.js';
 	import DocRows from '../library/DocRows.svelte';
@@ -22,8 +27,15 @@
 		cards,
 		documents = [],
 		photo = null,
-		nearby = { cards: false, guides: false }
+		nearby = { cards: false, guides: false },
+		maps = [],
+		impact = [],
+		upkeep = [],
+		today,
+		actions
 	}: {
+		/** Drawn right under the lead card: the item's own action panel (the kit bag). */
+		actions?: Snippet;
 		/** Whether the cards or guides shown are for its job or room rather than linked to it. */
 		nearby?: { cards: boolean; guides: boolean };
 		item: GearItem;
@@ -40,32 +52,97 @@
 		documents?: LibraryCard[];
 		/** The item's library photo, when it has one. */
 		photo?: GearPhoto | null;
+		/** The booth maps this item is on. */
+		maps?: { id: string; name: string; boxId: string }[];
+		/** "If this is out": what loses signal, one line per map. */
+		impact?: { mapId: string; mapName: string; line: string }[];
+		/** Its upkeep jobs, soonest first. */
+		upkeep?: { id: string; what: string; everyN: number; everyUnit: UpkeepUnit; nextDue: string }[];
+		/** The church's today (yyyy-MM-dd). */
+		today: string;
 	} = $props();
+
+	const sentence = $derived(
+		item.state === 'out'
+			? 'Do not rely on this today. Ask a leader what to use instead.'
+			: item.state === 'watch'
+				? 'Check this one carefully before the service.'
+				: faults.length
+					? 'It works, with something reported on it. Read the open faults before you rely on it.'
+					: 'Nothing is reported on it.'
+	);
+	const next = $derived(upkeep[0]);
+	const help = $derived(cards.length + guides.length + documents.length);
 </script>
 
-<div class="dash" class:quiet={faults.length === 0}>
-	<Card class="s-7 m-12" title="What it is for">
-		<div class="top">
-			<GearTile kind={item.kind} job={item.job} size={photo ? 120 : 72} {photo} />
-			<div class="facts">
-				<p>{GEAR_KIND_WORDS[item.kind]} · {jobWords(item.job)} · {item.room || 'No room set'}</p>
+<div class="dash">
+	<Card class="s-12 state {item.state}" label="How it is doing" elevation="lifted">
+		<div class="lead">
+			<GearTile kind={item.kind} job={item.job} size={photo ? 96 : 64} {photo} />
+			<div class="now">
+				<GearState state={item.state} size="lg" />
+				<p class="sentence">{sentence}</p>
+				<p class="where">
+					{GEAR_KIND_WORDS[item.kind]} · {jobWords(item.job)} · {item.room || 'No room set'}
+				</p>
 			</div>
+			<dl class="readouts">
+				<div>
+					<dt>Open faults</dt>
+					<dd class:quiet={!faults.length}>{faults.length || 'None'}</dd>
+				</div>
+				<div>
+					<dt>Next upkeep</dt>
+					{#if next}
+						<dd>
+							<a href={upkeepHref}>{upkeepWords(next.nextDue, today)}</a>
+							<span class="sub">{next.what}</span>
+						</dd>
+					{:else}
+						<dd class="quiet">None set</dd>
+					{/if}
+				</div>
+			</dl>
 		</div>
+		{#if maps.length}
+			<div class="acts">
+				<p class="buttons">
+					{#each maps as m (m.id)}
+						<Button variant="secondary" icon="route" href="{mapHref(m.id)}?pick={m.boxId}">
+							Show on the map{maps.length > 1 ? `: ${m.name}` : ''}
+						</Button>
+					{/each}
+				</p>
+				{#each impact as i (i.mapId)}
+					<p class="impact">
+						{#if impact.length > 1}<strong>{i.mapName}.</strong>{/if}
+						{i.line}
+					</p>
+				{/each}
+			</div>
+		{/if}
+	</Card>
+
+	{#if actions}<div class="s-12">{@render actions()}</div>{/if}
+
+	<Card class="s-7 m-12" title="What it is for">
 		<p class="purpose">{item.purpose || 'A leader has not written this yet.'}</p>
-		{#if item.state !== 'working'}
-			<p class="warn">
-				<Icon name="alert" size={20} />
-				{item.state === 'out'
-					? 'Do not rely on this today. Ask a leader what to use instead.'
-					: 'Check this one carefully before the service.'}
-			</p>
+		{#if upkeep.length}
+			<ul class="upkeep">
+				{#each upkeep as u (u.id)}
+					<li>
+						<Icon name="wrench" size={16} />
+						<span>{u.what} <span class="every">· {everyWords(u.everyN, u.everyUnit)}</span></span>
+					</li>
+				{/each}
+			</ul>
 		{/if}
 		<!-- The printed code beside the scannable one: typed when a scan fails. -->
 		<p class="code">Sticker code: <strong>{gearPath(item.id).slice(1)}</strong></p>
 	</Card>
 
 	<Card
-		class="s-5 m-12 faults"
+		class="s-5 m-12"
 		title="Open faults"
 		figure={faults.length ? faults.length : undefined}
 		figureTone="warn"
@@ -91,87 +168,179 @@
 		{/if}
 	</Card>
 
-	<Card class="s-12" title="Manual and documents" pad={documents.length ? 'flush' : 'line'}>
-		{#if documents.length}
-			<DocRows docs={documents} />
-			<p class="record">
-				<a href="/wiki/library/record?gear={item.id}">Record of changes</a>
-			</p>
+	<Card class="s-12" title="Help, guides and manuals" pad={help ? 'flush' : 'line'}>
+		{#if help}
+			<div class="groups">
+				{#if cards.length}
+					<section>
+						<h3>{nearby.cards ? `${jobWords(item.job)} help cards` : 'If something is wrong'}</h3>
+						<ul class="ui-list">
+							{#each cards as c (c.slug)}
+								<ListRow title={c.title} href="/my/help?card={c.slug}">
+									{#snippet leading()}<Icon name="bulb" size={20} />{/snippet}
+								</ListRow>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+				{#if guides.length}
+					<section>
+						<h3>{nearby.guides ? `${jobWords(item.job)} guides` : 'Guides'}</h3>
+						<ul class="ui-list">
+							{#each guides as g (g.slug)}
+								<ListRow title={g.title} href="/wiki/{g.slug}">
+									{#snippet leading()}<Icon name="book" size={20} />{/snippet}
+								</ListRow>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+				{#if documents.length}
+					<section>
+						<h3>Manual and documents</h3>
+						<DocRows docs={documents} />
+						<p class="record">
+							<a href="/wiki/library/record?gear={item.id}">Record of changes</a>
+						</p>
+					</section>
+				{/if}
+			</div>
 		{:else}
-			Nothing in the library names this item yet.
-		{/if}
-	</Card>
-
-	<Card
-		class="s-7 m-12"
-		title={nearby.guides ? `${jobWords(item.job)} guides` : 'Guides'}
-		pad={guides.length ? 'flush' : 'line'}
-	>
-		{#if guides.length}
-			<ul class="ui-list">
-				{#each guides as g (g.slug)}
-					<ListRow title={g.title} href="/wiki/{g.slug}">
-						{#snippet leading()}<Icon name="book" size={20} />{/snippet}
-					</ListRow>
-				{/each}
-			</ul>
-		{:else}
-			<EmptyState variant="line" title="No guide linked yet." />
-		{/if}
-	</Card>
-
-	<Card
-		class="s-5 m-12"
-		title={nearby.cards ? `${jobWords(item.job)} help cards` : 'If something is wrong'}
-		pad={cards.length ? 'flush' : 'line'}
-	>
-		{#if cards.length}
-			<ul class="ui-list">
-				{#each cards as c (c.slug)}
-					<ListRow title={c.title} href="/my/help?card={c.slug}">
-						{#snippet leading()}<Icon name="bulb" size={20} />{/snippet}
-					</ListRow>
-				{/each}
-			</ul>
-		{:else}
-			No help card mentions this item.
+			No help card, guide or manual names this item yet. A leader links them under Setup.
 		{/if}
 	</Card>
 </div>
 
 <style>
-	/* Phones: the fault list waits at the foot while nothing is open. */
-	@media (max-width: 1023.98px) {
-		.quiet :global(.faults) {
-			order: 10;
-		}
-	}
-	.record {
-		margin: 0;
-		padding: var(--s-3) var(--card-pad);
-		border-top: 1px solid var(--ln);
-		font-size: var(--t-sm);
-	}
-	.top {
-		display: flex;
+	/* The lead card: tile, the state and its sentence, then two readouts at the right. */
+	.lead {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
-		gap: var(--s-4);
-		min-width: 0;
+		gap: var(--s-4) var(--s-5);
 	}
-	.facts {
+	.now {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: var(--s-2);
 		min-width: 0;
+	}
+	.sentence,
+	.where,
+	.purpose,
+	.code,
+	.impact,
+	.buttons,
+	.record {
+		margin: 0;
+	}
+	.sentence {
+		font-size: var(--t-md);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
+		max-width: 44ch;
+	}
+	.where {
+		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+	.readouts {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-3);
+		margin: 0;
+	}
+	.readouts > div {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-h);
+		min-width: 0;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sf2);
+	}
+	dt {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	dd {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		font-size: var(--t-md);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
+		overflow-wrap: anywhere;
+	}
+	dd.quiet {
+		font-weight: var(--w-semi);
+		color: var(--ink2);
+	}
+	dd .sub {
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
+		color: var(--ink2);
+	}
+	@media (min-width: 720px) {
+		.lead {
+			grid-template-columns: auto minmax(0, 1fr) minmax(0, 22rem);
+		}
+		.readouts {
+			grid-column: auto;
+		}
+	}
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+		margin-top: var(--s-4);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--ln);
+	}
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+	.impact {
+		flex: 1 1 18rem;
+		color: var(--ink2);
+		max-width: 60ch;
+	}
+	/* Out of action: the card takes the lamp's ink outline (never red). */
+	:global(.card.state.out) {
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--ink);
+	}
+
+	.purpose {
+		font-size: var(--t-md);
+		max-width: 60ch;
+		overflow-wrap: anywhere;
+	}
+	.upkeep {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
 		font-size: var(--t-sm);
 	}
-	.facts p,
-	.purpose,
-	.warn,
-	.code {
-		margin: 0;
+	.upkeep li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	.upkeep :global(svg) {
+		flex: none;
+		margin-top: var(--s-h);
+		color: var(--ink3);
+	}
+	.every {
+		color: var(--ink2);
 	}
 	.code {
 		color: var(--ink2);
@@ -180,24 +349,6 @@
 	.code strong {
 		color: var(--ink);
 		font-weight: var(--w-semi);
-	}
-	.purpose {
-		font-size: var(--t-md);
-		max-width: 60ch;
-		overflow-wrap: anywhere;
-	}
-	.warn {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-sm);
-		background: var(--warnbg);
-		font-weight: var(--w-semi);
-	}
-	.warn :global(svg) {
-		flex: none;
-		color: var(--warn);
 	}
 	.wrap {
 		display: flex;
@@ -212,5 +363,32 @@
 	.when {
 		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+
+	/* Help, guides and manuals: only the groups the item has, side by side when there is room. */
+	.groups {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+	}
+	.groups section {
+		min-width: 0;
+		border-top: 1px solid var(--ln);
+		margin-top: -1px;
+	}
+	.groups section + section {
+		border-left: 1px solid var(--ln);
+		margin-left: -1px;
+	}
+	h3 {
+		margin: 0;
+		padding: var(--s-3) var(--card-pad) var(--s-1);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		color: var(--ink2);
+	}
+	.record {
+		padding: var(--s-3) var(--card-pad);
+		border-top: 1px solid var(--ln);
+		font-size: var(--t-sm);
 	}
 </style>

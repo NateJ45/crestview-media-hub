@@ -11,7 +11,7 @@
 // R2), two gear items and a fault, two shoots, and progress for the fixture volunteer Sam
 // (a lesson, a quiz try, a path step, practice results). Since 2026-12-05 it also fills the
 // features of the 4 and 5 December build (docs/HUB-AUDIT-2026-12-05.md, H3; the list is in
-// README "Signed-in local dev"): chat, to-dos, media requests, galleries, the brand kit, Sunday
+// docs/REFERENCE.md "Signed-in local dev"): chat, to-dos, media requests, galleries, the brand kit, Sunday
 // prep and the loop, gear upkeep and the wishlist, the booth map and a plan, shot spots, a video
 // review, licensing, safeguarding dates, assigned learning, the stream report and field card
 // ticks. Run dev-session.mjs first or after; the order does not matter.

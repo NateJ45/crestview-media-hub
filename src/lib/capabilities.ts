@@ -203,7 +203,7 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
-	/** Sunday prep (README "Sunday prep"): read the sermon series calendar (/my/series). */
+	/** Sunday prep (docs/REFERENCE.md "Sunday prep"): read the sermon series calendar (/my/series). */
 	'prep.read': ['volunteer', 'coordinator', 'admin', 'creative:member', 'creative:lead'],
 	/** Edit series, tick off what we need for a Sunday (/admin/prep). */
 	'prep.manage': ['coordinator', 'admin', 'creative:lead'],
@@ -235,22 +235,24 @@ export const CAPABILITIES = {
 	'requests.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Edit the Photo and Video field cards (/admin/content/field-cards; read with shoots.read). */
 	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
-	// Team chat (README "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
+	// Team chat (docs/REFERENCE.md "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
 	// person may be in. Which room is the room's own check (the thing a thread is about); these only
-	// say who may use chat at all. Behind the hub setting teamChat (off: 404). Never the guest roles.
+	// say who may use chat at all. Behind the hub setting teamChat (off: 404). The Worship leader is a chat leader like a coordinator (2026-12-05); no other guest role has chat.
 	/** Chat: read. */
-	'chat.read': ['volunteer', 'coordinator', 'admin'],
+	'chat.read': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
 	/** Chat: post. */
-	'chat.post': ['volunteer', 'coordinator', 'admin'],
+	'chat.post': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
 	/** Chat: react. */
-	'chat.react': ['volunteer', 'coordinator', 'admin'],
+	'chat.react': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
 	/** Chat: rooms.manage. */
 	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	/** Chat: moderate. */
-	'chat.moderate': ['coordinator', 'admin'],
+	'chat.moderate': ['coordinator', 'admin', 'worship:lead'],
 	/** Chat: oversee. */
-	'chat.oversee': ['coordinator', 'admin'],
-	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
+	'chat.oversee': ['coordinator', 'admin', 'worship:lead'],
+	/** Chat: join a room's voice call (team rooms, Leaders, Sunday crew; behind chatVoice). */
+	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	// The events rota (docs/REFERENCE.md "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).
 	// The youth roles stay out (their fence is the test in roles.spec.ts): Youth social events are
@@ -261,18 +263,18 @@ export const CAPABILITIES = {
 	'events.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	/** Every team's events, AV's included (AV has no lead). */
 	'events.all': ['coordinator', 'admin'],
-	// The social desk (README "Social desk"). Never the worship-only roles; church staff only
+	// The social desk (docs/REFERENCE.md "Social desk"). Never the worship-only roles; church staff only
 	// for the preacher's OK on a sermon clip (a later piece of docs/SOCIAL-PLAN.md).
 	/** The week planner (/my/social): see the board, add ideas, make posts, tick checklists. */
 	'social.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
-	// Video review (README "Video review"): watch a video before it is posted, comment on a moment.
+	// Video review (docs/REFERENCE.md "Video review"): watch a video before it is posted, comment on a moment.
 	/** Open the reviews (/my/social/reviews), upload a video, comment, reply and resolve. */
 	'reviews.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Mark the newest version Approved or Needs changes, and put a review away. */
 	'reviews.approve': ['coordinator', 'admin', 'creative:lead'],
-	// The youth account (README "Social desk"): only while the hub setting is on, and never
+	// The youth account (docs/REFERENCE.md "Social desk"): only while the hub setting is on, and never
 	// the worship-only roles or church staff. The youth grants open nothing else.
 	/** The Youth board: add ideas, "I'll make it", captions, checklists, "Ask for a check". */
 	'social.youth.make': ['youth:member', 'youth:lead', 'coordinator', 'admin'],
@@ -316,7 +318,7 @@ export const CAPABILITIES = {
 	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
 	/** Read and sort feedback (/admin/feedback). */
 	'feedback.triage': ['coordinator', 'admin'],
-	// Gear, faults and panic cards (README). Never the worship-only roles. AV only (slice 5 of
+	// Gear, faults and panic cards (docs/REFERENCE.md). Never the worship-only roles. AV only (slice 5 of
 	// docs/TEAM-AUDIENCES-PLAN.md): the AV team, not the base volunteer, so a Creative-only person
 	// does not get the booth's kit.
 	/** The equipment list and the "Something's wrong" cards (/my/gear, /my/help, /g/<id>). */
@@ -333,12 +335,12 @@ export const CAPABILITIES = {
 	'todos.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
-	// Licensing (README "Licensing"). Leaders only: the song log and the licence list.
+	// Licensing (docs/REFERENCE.md "Licensing"). Leaders only: the song log and the licence list.
 	/** The song use log, its report and the CCLI file (/admin/songs). */
 	'songs.manage': ['coordinator', 'admin'],
 	/** The list of the team's licences and when they renew (/admin/licences). */
 	'licences.manage': ['coordinator', 'admin'],
-	// The document library (README "Document library"). Never the worship-only roles.
+	// The document library (docs/REFERENCE.md "Document library"). Never the worship-only roles.
 	/** Browse, open and search the team's documents and manuals (/wiki/library). */
 	'library.read': ['volunteer', 'coordinator', 'admin'],
 	/** Add, change and archive documents, and see the coordinator-only ones. */
@@ -347,43 +349,43 @@ export const CAPABILITIES = {
 	'search.manage': ['coordinator', 'admin'],
 	/** Turn the search's AI features on or off (they can cost money). */
 	'search.ai': ['admin'],
-	// Live Sunday mode (README). Following is the AV team and the worship team (This Sunday's
+	// Live Sunday mode (docs/REFERENCE.md). Following is the AV team and the worship team (This Sunday's
 	// boards and the run are the booth's); only coordinators and admins call: start, standby, go,
 	// back, jump, take over, end, and the show report.
 	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
-	// Booth links (README "Booth bridge"): read-only lamps from OBS, ProPresenter and the desk.
+	// Booth links (docs/REFERENCE.md "Booth bridge"): read-only lamps from OBS, ProPresenter and the desk.
 	/** See "Is the booth ready?" lamps on This Sunday and the order page. */
 	'booth.status': ['av:member', 'coordinator', 'admin'],
 	/** Switch each booth link on or off and see when the bridge was last heard from. */
 	'integrations.manage': ['admin'],
-	// Live captions (README "Live captions", docs/CAPTIONS-PLAN.md). Watching uses live.follow.
+	// Live captions (docs/REFERENCE.md "Live captions", docs/CAPTIONS-PLAN.md). Watching uses live.follow.
 	/** Start and stop captions from the booth, keep a transcript, make the watch and OBS links. */
 	'captions.run': ['coordinator', 'admin'],
 	/** Switch live captions on or off (they use the Workers AI allowance). */
 	'captions.switch': ['admin'],
 	/** Read the transcripts a leader chose to keep: prayers and children's names may be in them. */
 	'captions.transcripts': ['coordinator', 'admin'],
-	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
+	// Under 18s (docs/REFERENCE.md). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */
 	'minors.read': ['coordinator', 'admin'],
 	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
 	'minors.manage': ['coordinator', 'admin'],
 	/**
-	 * Safeguarding training dates (README "Safeguarding training dates"): per person only a
+	 * Safeguarding training dates (docs/REFERENCE.md "Safeguarding training dates"): per person only a
 	 * training name, the date done and the date it runs out. Read and written only with this;
 	 * never search, notices, exports, the directory or a volunteer page.
 	 */
 	'safeguarding.manage': ['coordinator', 'admin'],
-	// Rota tools (README "Swaps", "Availability", "Draft rota helper").
+	// Rota tools (docs/REFERENCE.md "Swaps", "Availability", "Draft rota helper").
 	/** Offer one of your own AV jobs for a swap, and answer a swap asked of you (/my/swap). */
 	'swaps.use': ['av:member', 'coordinator', 'admin'],
 	/** Approve or turn down an agreed swap: approving writes the Sheet. */
 	'swaps.approve': ['coordinator', 'admin'],
 	/** The draft rota helper's suggestions on /admin/draft (each acceptance is a rota.edit write). */
 	'rota.draft': ['coordinator', 'admin'],
-	// Practice drills, thanks and the Sunday recap (README). Never the worship-only roles.
+	// Practice drills, thanks and the Sunday recap (docs/REFERENCE.md). Never the worship-only roles.
 	/** Play the practice drills and keep your own results (/my/learn/practice). */
 	'practice.play': ['volunteer', 'coordinator', 'admin'],
 	/** See the thanks sent to yourself. */
@@ -394,7 +396,7 @@ export const CAPABILITIES = {
 	'recap.own': ['volunteer', 'coordinator', 'admin'],
 	/** Make, edit and publish the Sunday recap (/admin/recap). */
 	'recap.manage': ['coordinator', 'admin'],
-	// Tours and tips (README "Tours and tips").
+	// Tours and tips (docs/REFERENCE.md "Tours and tips").
 	/** Be shown tours and tips, and have what you did with them remembered. */
 	'tours.use': [
 		'volunteer',

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Video review, the list (README "Video review"): one row per review across the panel, with
+	// Video review, the list (docs/REFERENCE.md "Video review"): one row per review across the panel, with
 	// its version, open comments, last change and where it stands (a word chip, never colour
 	// alone). "Add a video" is the page's one job: it opens a sheet with the upload form.
 	import { untrack } from 'svelte';

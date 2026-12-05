@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Ask the leaders" before the first message (/my/chat/ask; README "Team chat", DESIGN.md "Chat").
+	// "Ask the leaders" before the first message (/my/chat/ask; docs/REFERENCE.md "Team chat", DESIGN.md "Chat").
 	// Who reads it is said first, in plain words; the chips only fill the field. Sending makes the
 	// thread and opens it. Nothing is emailed or pushed: leaders see it in the hub ("Needs you" and the rail).
 	import { enhance } from '$app/forms';

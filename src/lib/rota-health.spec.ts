@@ -1,4 +1,4 @@
-// Rota health definitions (README "Rota health"): shares, pace bands, runs, bench depth,
+// Rota health definitions (docs/REFERENCE.md "Rota health"): shares, pace bands, runs, bench depth,
 // the shortfall odds against the capacity memo's worked values, and the what-if formula.
 import { describe, expect, it } from 'vitest';
 import {

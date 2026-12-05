@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Assigned to you" rows on the Academy home (README "Assigned learning", DESIGN.md "Assigned
+	// "Assigned to you" rows on the Academy home (docs/REFERENCE.md "Assigned learning", DESIGN.md "Assigned
 	// learning"): the title is the link, one muted line of kind, state, progress and date, the
 	// leader's note under it. Only a link gets a button (Mark done / Not done after all).
 	// Words are neutral; nothing here is red.

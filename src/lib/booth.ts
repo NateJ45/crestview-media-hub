@@ -1,4 +1,4 @@
-// Booth links, the pure part (README "Booth bridge", DESIGN.md "Booth lamps"): the "Is the booth
+// Booth links, the pure part (docs/REFERENCE.md "Booth bridge", DESIGN.md "Booth lamps"): the "Is the booth
 // ready?" lamps, the live run's "Go to <item>?" offer from ProPresenter, and the stream's
 // counts for the Sunday recap. Tested in booth.spec.ts.
 // Lamps: words always, amber only for something worth a look (dropped frames), never red, and

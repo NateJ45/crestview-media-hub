@@ -1,4 +1,4 @@
-// The brand kit (README "Brand kit"): six short lists, each one `documents` row of kind
+// The brand kit (docs/REFERENCE.md "Brand kit"): six short lists, each one `documents` row of kind
 // `brand-list`, edited at /admin/content/brand/<list> with ListEditor and read by everyone who
 // makes graphics at /my/brand (`brand.read`). Pure: no server imports.
 //

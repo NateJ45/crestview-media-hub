@@ -44,11 +44,11 @@
 	<section class="pair" aria-label="The room before and after">
 		<figure>
 			<figcaption>Today</figcaption>
-			<MapCanvas map={before} />
+			<MapCanvas map={before} still />
 		</figure>
 		<figure>
 			<figcaption>With this plan</figcaption>
-			<MapCanvas map={after} />
+			<MapCanvas map={after} still />
 		</figure>
 	</section>
 

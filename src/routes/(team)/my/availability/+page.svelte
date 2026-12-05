@@ -2,7 +2,7 @@
 	// The availability picker: twelve Sundays as tiles filling the width; tap one to say you
 	// can't. A day you already have a job on points to "I can't make it" instead. With AWAY_HUB
 	// off it saves through the check-in (read only while that is switched off), never kept in the
-	// hub; with it on, AwayHub saves to the hub first (README "Away dates in the hub").
+	// hub; with it on, AwayHub saves to the hub first (docs/REFERENCE.md "Away dates in the hub").
 	import { untrack } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { page } from '$app/state';

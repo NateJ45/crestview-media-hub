@@ -1,7 +1,7 @@
 // Meetings on the server: what a person sees, their "I'll be there / Can't" (D1 only, nothing
 // goes to the Sheet and nobody is emailed) and starting a draft. The meetings themselves are
 // `documents` rows (kind `meeting`), so drafts, revisions, restore and archive come from
-// documents.ts. Callers check the capability first. README "Notifications".
+// documents.ts. Callers check the capability first. docs/REFERENCE.md "Notifications".
 import { fitsReader, newSlug, type Reader } from '#lib/announcements.js';
 import { can, withTeamRoles, type AnyRole } from '#lib/capabilities.js';
 import {

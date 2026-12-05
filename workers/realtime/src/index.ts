@@ -14,6 +14,11 @@
 //                 watch the room's counter. Sends {type:"hello"} then {type:"chat",room,rev}.
 //   POST /chat    {room, rev}, Bearer NOTIFY_SECRET. The hub says a room changed. A counter only:
 //                 no names and no words ever cross the socket (chat.ts).
+//   POST /voice   {op, room, ...}, Bearer NOTIFY_SECRET. Voice rooms (voice.ts): the room's ChatRoom
+//                 keeps who is in its call (person key, SFU session, mic mid) while they are in it,
+//                 and nudges the room's sockets with {type:"voice",room,rev}. Session ids go back
+//                 to the hub only; nothing about a call is kept after the last person leaves.
+//   POST /voice/list {rooms}, Bearer NOTIFY_SECRET. Who is in each of up to 20 rooms' calls.
 //   POST /pull    {force?, who?}, Bearer NOTIFY_SECRET. The hub app's hook asks for a pull.
 //   cron */5      Asks for a pull too, in case a Sheet hook was missed.
 //   GET  /bridge  The booth bridge's WebSocket (BoothRoom, ./booth.ts), Bearer BRIDGE_SECRET on
@@ -27,7 +32,16 @@
 import { DurableObject } from 'cloudflare:workers';
 import { admit, ipTag } from './limits';
 import { liveMessage } from './messages';
-import { chatNudge, verifyChatTicket } from './chat';
+import { chatNudge, isRoomId, verifyChatTicket } from './chat';
+import {
+	applyVoiceOp,
+	parseVoiceOp,
+	voiceNudge,
+	VOICE_STALE_MS,
+	type Members,
+	type VoiceOp,
+	type VoiceReply
+} from './voice';
 import { BoothRoom } from './booth';
 
 export { BoothRoom };
@@ -161,6 +175,40 @@ export class ChatRoom extends DurableObject<Env> {
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
+	/**
+	 * RPC: one voice op (voice.ts). Members live in this room's storage only while they are in the
+	 * call; an alarm drops anyone gone quiet, and the storage is cleared once the call is empty.
+	 * Returns the reply for the hub and the minutes that became due (the hub keeps the monthly count).
+	 */
+	async voice(op: VoiceOp): Promise<{ reply: VoiceReply; minutes: number }> {
+		const members = (await this.ctx.storage.get<Members>('voice')) ?? {};
+		const r = applyVoiceOp(members, op, Date.now());
+		const left = Object.keys(r.members).length;
+		const had = Object.keys(members).length;
+		if (left) {
+			await this.ctx.storage.put({ voice: r.members, vroom: op.room });
+			if ((await this.ctx.storage.getAlarm()) === null)
+				await this.ctx.storage.setAlarm(Date.now() + VOICE_STALE_MS);
+		} else if (had) {
+			await this.ctx.storage.delete(['voice', 'vroom']);
+		}
+		if (r.changed) {
+			const rev = ((await this.ctx.storage.get<number>('vrev')) ?? 0) + 1;
+			await this.ctx.storage.put('vrev', rev);
+			await this.nudge(voiceNudge(op.room, rev));
+		}
+		return { reply: r.reply, minutes: r.minutes };
+	}
+
+	/** Drop members gone quiet; while anyone is still in, look again later. */
+	async alarm(): Promise<void> {
+		const room = await this.ctx.storage.get<string>('vroom');
+		if (!room) return;
+		await this.voice({ op: 'list', room });
+		if (await this.ctx.storage.get<Members>('voice'))
+			await this.ctx.storage.setAlarm(Date.now() + VOICE_STALE_MS);
+	}
+
 	/** RPC from the Worker: send the nudge to every open screen of this room. */
 	async nudge(message: string): Promise<number> {
 		let sent = 0;
@@ -230,6 +278,29 @@ export default {
 			if (!message) return new Response('Bad request', { status: 400 });
 			const room = (body as { room: string }).room;
 			return Response.json({ sent: await env.CHAT.get(env.CHAT.idFromName(room)).nudge(message) });
+		}
+		if (url.pathname === '/voice' && request.method === 'POST') {
+			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
+				return new Response('Unauthorized', { status: 401 });
+			}
+			const op = parseVoiceOp(await request.json().catch(() => null));
+			if (!op) return new Response('Bad request', { status: 400 });
+			return Response.json(await env.CHAT.get(env.CHAT.idFromName(op.room)).voice(op));
+		}
+		if (url.pathname === '/voice/list' && request.method === 'POST') {
+			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
+				return new Response('Unauthorized', { status: 401 });
+			}
+			const body = (await request.json().catch(() => null)) as { rooms?: unknown } | null;
+			const rooms = Array.isArray(body?.rooms) ? body.rooms.filter(isRoomId).slice(0, 20) : [];
+			const out: Record<string, unknown> = {};
+			await Promise.all(
+				rooms.map(async (r) => {
+					const res = await env.CHAT.get(env.CHAT.idFromName(r)).voice({ op: 'list', room: r });
+					out[r] = res.reply;
+				})
+			);
+			return Response.json({ rooms: out });
 		}
 		if (url.pathname === '/notify' && request.method === 'POST') {
 			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {

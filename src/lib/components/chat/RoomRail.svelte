@@ -19,6 +19,8 @@
 	import IconButton from '../ui/IconButton.svelte';
 	import ChatAvatar from './ChatAvatar.svelte';
 	import CreateChannel from './CreateChannel.svelte';
+	import VoiceBar from './VoiceBar.svelte';
+	import VoicePeople from './VoicePeople.svelte';
 	import UserPanel from './UserPanel.svelte';
 	import DmStart from './DmStart.svelte';
 	import { presence } from '#lib/chat-presence.svelte.js';
@@ -111,6 +113,7 @@
 		{/if}
 		{#if r.unread > 0}{@render count(r.unread)}{/if}
 	</a>
+	{#if page.data.voice}<VoicePeople room={r.id} />{/if}
 {/snippet}
 
 {#snippet category(key: string, label: string, list: RoomItem[], note?: string)}
@@ -290,6 +293,7 @@
 		{/if}
 	</div>
 
+	{#if page.data.voice}<VoiceBar />{/if}
 	<UserPanel />
 </nav>
 

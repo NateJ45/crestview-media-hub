@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The body of the youth account's end-of-term review (`/my/social/term`; README "Youth
+	// The body of the youth account's end-of-term review (`/my/social/term`; docs/REFERENCE.md "Youth
 	// account", DESIGN.md "Social desk"). Term buttons, then counts on the left (posts made, how
 	// many people made them, anything taken down and why) and the written part on the right (what
 	// went well, what to change, a count of worries raised). No list of who made what, no ranking,

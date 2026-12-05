@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The sermon clip a post was made from (README "Social desk"): the time range, the line that
+	// The sermon clip a post was made from (docs/REFERENCE.md "Social desk"): the time range, the line that
 	// hooks, "Open at 12:34" on the sermon and the preacher's OK as a lamp with a word (neutral
 	// while waiting, never red). Whoever may give the OK also gets Give OK or Take back.
 	import { enhance, type SubmitFunction } from '$app/forms';

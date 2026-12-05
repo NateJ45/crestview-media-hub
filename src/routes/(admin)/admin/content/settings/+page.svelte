@@ -48,6 +48,8 @@
 		chatMinors: s.chatMinors,
 		gifSearch: s.gifSearch,
 		chatDirect: s.chatDirect,
+		voice: s.chatVoice,
+		voiceCap: String(s.voiceMinutesCap),
 		cascade: s.coverCascade,
 		cascadeHours: String(s.coverCascadeHours),
 		feed: s.subsplashFeed,
@@ -71,6 +73,10 @@
 	let chatMinors = $state(start?.chatMinors ?? first.chatMinors);
 	let gifSearch = $state(start?.gifSearch ?? first.gifSearch);
 	let chatDirect = $state(start?.chatDirect ?? first.chatDirect);
+	let voice = $state(start?.chatVoice ?? first.voice);
+	let voiceCap = $state(
+		start?.voiceMinutesCap !== undefined ? String(start.voiceMinutesCap) : first.voiceCap
+	);
 	let cascade = $state(start?.coverCascade ?? first.cascade);
 	let cascadeHours = $state(
 		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
@@ -101,6 +107,8 @@
 			chatMinors !== saved.chatMinors ||
 			gifSearch !== saved.gifSearch ||
 			chatDirect !== saved.chatDirect ||
+			voice !== saved.voice ||
+			voiceCap !== saved.voiceCap ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
 			feed !== saved.feed ||
@@ -112,7 +120,7 @@
 	// The state chips on the group headings, from what is typed now, so the page reads at a glance.
 	const linksSet = $derived([join, training, problemUrl].filter((u) => u.trim()).length);
 	const checkedCount = $derived([desk, slides, stream, order].filter(Boolean).length);
-	// What the Subsplash switch can do right now: keys, then the last read (README "Subsplash feed").
+	// What the Subsplash switch can do right now: keys, then the last read (docs/REFERENCE.md "Subsplash feed").
 	const subsplashLine = $derived.by(() => {
 		const s = data.subsplash;
 		if (!s.keys)
@@ -174,6 +182,8 @@
 					chatMinors = s.chatMinors;
 					gifSearch = s.gifSearch;
 					chatDirect = s.chatDirect;
+					voice = s.voice;
+					voiceCap = s.voiceCap;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
 					feed = s.feed;
@@ -195,6 +205,8 @@
 					chatMinors,
 					gifSearch,
 					chatDirect,
+					voice,
+					voiceCap,
 					cascade,
 					cascadeHours,
 					feed,
@@ -500,6 +512,24 @@
 								error={problem('chatDirect')}
 								hint="Private messages between adults. Leaders cannot read them; a reported message is shown to leaders. Under-18s are never in them."
 							/>
+							<Field
+								type="checkbox"
+								label="Voice rooms"
+								id="hs-chat-voice-on"
+								name="chatVoice"
+								bind:checked={voice}
+								error={problem('chatVoice')}
+								hint="Adds Join voice to the team rooms, Leaders and each Sunday crew room. Audio only, nothing is recorded. Needs the Realtime keys set on the Worker."
+							/>
+							<Field
+								label="Voice minutes a month"
+								id="hs-voice-cap"
+								name="voiceMinutesCap"
+								inputmode="numeric"
+								bind:value={voiceCap}
+								error={problem('voiceMinutesCap')}
+								hint="Minutes per person in a call, added up. When the month reaches this, voice rests until the 1st. 20000 is far inside the free allowance."
+							/>
 						{:else}
 							<Field
 								type="checkbox"
@@ -530,6 +560,14 @@
 								label="Direct messages"
 								id="hs-chat-direct-on"
 								checked={chatDirect}
+								disabled
+								hint="Only a leader can change this one."
+							/>
+							<Field
+								type="checkbox"
+								label="Voice rooms"
+								id="hs-chat-voice-on"
+								checked={voice}
 								disabled
 								hint="Only a leader can change this one."
 							/>

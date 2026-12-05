@@ -15,7 +15,7 @@
 		type NavItem,
 		workspaceCurrent,
 		worshipCurrent,
-		worshipWorkspace
+		worshipItemsFor
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { device } from '#lib/install.svelte.js';
@@ -129,7 +129,7 @@
 	// Rows at the top of More that belong to a second team: drawn without an area heading.
 	const lead = $derived(canTeam && !admin && !worship ? focus.lead : 0);
 	const worshipItems = $derived<Item[]>(
-		worshipWorkspace.map((i) => ({
+		worshipItemsFor(roles, (page.data as { chatOn?: boolean }).chatOn === true).map((i) => ({
 			...i,
 			blurb: navBlurb(i),
 			on: worshipCurrent(path, i.href)

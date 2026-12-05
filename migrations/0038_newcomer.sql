@@ -1,4 +1,4 @@
--- The newcomer path (src/lib/server/newcomer.ts, README "Newcomer path"). App-owned: the rota
+-- The newcomer path (src/lib/server/newcomer.ts, docs/REFERENCE.md "Newcomer path"). App-owned: the rota
 -- sync never touches these and nothing here goes to the Sheet. Nothing is deleted.
 -- Numbered 0038 in wave one (it was 0040 on its own branch).
 

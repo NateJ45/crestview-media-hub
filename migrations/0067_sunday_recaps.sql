@@ -1,4 +1,4 @@
--- The Sunday recap (README "Sunday recap"). App-owned, one row per Sunday. `data` is the facts
+-- The Sunday recap (docs/REFERENCE.md "Sunday recap"). App-owned, one row per Sunday. `data` is the facts
 -- gathered from the hub's own tables (JSON); the coordinator's words, the typed viewer number and
 -- the publishing mark survive a refresh. Never written by a public request, never deleted.
 CREATE TABLE sunday_recaps (

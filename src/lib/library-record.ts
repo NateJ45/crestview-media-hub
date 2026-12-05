@@ -1,5 +1,5 @@
 // "Record of changes": the dated list of documents, notes and faults about one room or one
-// piece of gear, newest first. Pure. README "Document library".
+// piece of gear, newest first. Pure. docs/REFERENCE.md "Document library".
 import { datedWords, libraryHref, LIBRARY_KIND_WORDS, LIBRARY_STATUS_WORDS } from './library.js';
 import type { LibraryCard } from './library.js';
 import { FAULT_STATE_WORDS, type FaultState } from './faults.js';

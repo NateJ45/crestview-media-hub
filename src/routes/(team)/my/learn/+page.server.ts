@@ -69,7 +69,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		live
 	);
 	const fresh = courses.list.find((c) => c.progress.state === 'not-started') ?? null;
-	// What leaders gave this person (README "Assigned learning"): their own list only, rota people
+	// What leaders gave this person (docs/REFERENCE.md "Assigned learning"): their own list only, rota people
 	// only, never a failure for the page.
 	const assigned = rota ? await assignedFor(env.DB, rota).catch(() => []) : [];
 	return {

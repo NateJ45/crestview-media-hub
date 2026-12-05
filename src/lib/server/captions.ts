@@ -1,4 +1,4 @@
-// Live captions, the server side (docs/CAPTIONS-PLAN.md, README "Live captions", docs/SWITCH.md).
+// Live captions, the server side (docs/CAPTIONS-PLAN.md, docs/REFERENCE.md "Live captions", docs/SWITCH.md).
 //
 // A leader starts a run on the booth page; the browser sends short WAV pieces; each is read by the
 // existing Workers AI binding (env.AI, a Whisper model) and the text goes into caption_lines, a

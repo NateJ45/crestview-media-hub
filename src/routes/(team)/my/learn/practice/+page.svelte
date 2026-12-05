@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Practice (README "Practice", DESIGN.md "Practice drills" and "Trainers"): the drill cards,
+	// Practice (docs/REFERENCE.md "Practice", DESIGN.md "Practice drills" and "Trainers"): the drill cards,
 	// then your rounds, the practice screens and how practice works.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import PracticeGrid from '#lib/components/practice/PracticeGrid.svelte';

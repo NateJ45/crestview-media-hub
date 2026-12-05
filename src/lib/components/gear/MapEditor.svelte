@@ -10,7 +10,6 @@
 	import {
 		ActionBar,
 		Button,
-		Card,
 		Field,
 		ListRow,
 		PageHeader,
@@ -58,6 +57,8 @@
 	} from '#lib/gear.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import MapCanvas from './MapCanvas.svelte';
+	import MapSection from './MapSection.svelte';
+	import MapShell from './MapShell.svelte';
 	import SuggestionDone from './SuggestionDone.svelte';
 
 	interface GearLite {
@@ -110,6 +111,7 @@
 	let pickedLine = $state<string | null>(null);
 	let busy = $state(false);
 	let canvas = $state<MapCanvas>();
+	let open = $state(true);
 
 	// The map's own fields are bound here and committed (one Undo step) when a field is left.
 	let meta = $state(untrack(() => ({ name: initial.name, room: initial.room })));
@@ -138,6 +140,19 @@
 	const byId = $derived(new Map(view.boxes.map((b) => [b.id, b])));
 	const current = $derived(picked ? (byId.get(picked) ?? null) : null);
 	const line = $derived(pickedLine ? (draft.lines.find((l) => l.id === pickedLine) ?? null) : null);
+	const detailTitle = $derived(current ? boxName(current) : line ? 'Line' : '');
+	const detailSubtitle = $derived.by(() => {
+		if (current)
+			return current.gear
+				? GEAR_KIND_WORDS[current.gear.kind]
+				: current.gone
+					? 'Retired item'
+					: 'Label';
+		if (!line) return '';
+		const a = byId.get(line.from);
+		const b = byId.get(line.to);
+		return `${a ? boxName(a) : '?'} to ${b ? boxName(b) : '?'}`;
+	});
 	const roomTaken = $derived(taken.some((r) => r.toLowerCase() === meta.room.trim().toLowerCase()));
 
 	function commit(next: Draft) {
@@ -324,29 +339,40 @@
 	<PageHeader
 		title={id ? draft.room || 'Booth map' : 'New booth map'}
 		back={{ href: '/admin/gear/map', label: 'Booth maps' }}
-		lede="Drag boxes into place, or pick one and use the buttons or arrow keys. Save once when you are done."
+		lede="Drag boxes into place, or pick one and use the buttons or arrow keys."
 	/>
 	{#if serverMessage}<Notice>{serverMessage}</Notice>{/if}
 	{#if problems.boxes || problems.lines || problems.size}
 		<Notice>{problems.boxes ?? problems.lines ?? problems.size}</Notice>
 	{/if}
 
-	<div class="cols">
-		<div class="canvas">
-			<div class="undo">
-				<Button variant="secondary" size="sm" onclick={doUndo} disabled={!history.past.length}>
-					Undo
-				</Button>
-				<span class="hint">
-					{draft.boxes.length} of {MAP_LIMITS.boxes} boxes, {draft.lines.length} lines
-				</span>
-			</div>
+	<MapShell
+		bind:open
+		picked={!!current || !!line}
+		label="Map editor"
+		homeTitle="This map"
+		{detailTitle}
+		{detailSubtitle}
+		narrow="inline"
+		reserve="5.5rem"
+		onclear={() => pickBox(null)}
+	>
+		{#snippet tools()}
+			<Button variant="secondary" size="sm" onclick={doUndo} disabled={!history.past.length}>
+				Undo
+			</Button>
+			<span class="hint">
+				{draft.boxes.length} of {MAP_LIMITS.boxes} boxes, {draft.lines.length} lines
+			</span>
+		{/snippet}
+		{#snippet stage(wide: boolean)}
 			<MapCanvas
 				bind:this={canvas}
 				map={view}
 				{picked}
 				{pickedLine}
 				editing
+				fill={wide}
 				{linking}
 				onpick={(b) => pickBox(b)}
 				onlinepick={(l) => pickLine(l)}
@@ -362,10 +388,10 @@
 				onboxkey={key}
 				onhandledown={handleDown}
 			/>
-		</div>
+		{/snippet}
 
-		<div class="side">
-			<Card title="This map">
+		{#snippet home()}
+			<MapSection title="Name, room and size">
 				<Field
 					label="Name"
 					id="map-name"
@@ -411,9 +437,8 @@
 						onchange={commitMeta}
 					/>
 				</div>
-			</Card>
-
-			<Card title="Add a box">
+			</MapSection>
+			<MapSection title="Add a box">
 				<Field
 					label="A gear item"
 					id="map-add-gear"
@@ -435,17 +460,55 @@
 					/>
 					<Button variant="secondary" onclick={addLabel} disabled={!labelText.trim()}>Add</Button>
 				</div>
-			</Card>
+			</MapSection>
+			{#if suggestions.length}
+				<MapSection title="Suggestions" figure={suggestions.length} flush>
+					<ul class="ui-list">
+						{#each suggestions as s (s.id)}
+							<ListRow
+								title={s.message}
+								meta="{s.who}{s.part ? ' · ' + partName(s.part) : ''}"
+								size="dense"
+							>
+								{#snippet trailing()}
+									<span class="row">
+										{#if s.part && partKnown(s.part)}
+											<Button variant="quiet" size="sm" onclick={() => showPart(s.part)}>
+												Show it
+											</Button>
+										{/if}
+										<SuggestionDone mapId={id} suggestionId={s.id} />
+									</span>
+								{/snippet}
+							</ListRow>
+						{/each}
+					</ul>
+				</MapSection>
+			{/if}
+			<MapSection title="Lines" figure={draft.lines.length} flush>
+				{#if draft.lines.length}
+					<ul class="ui-list">
+						{#each draft.lines as l (l.id)}
+							<ListRow
+								title="{byId.get(l.from) ? boxName(byId.get(l.from)!) : '?'} to {byId.get(l.to)
+									? boxName(byId.get(l.to)!)
+									: '?'}"
+								meta={lineWords(l.kind, l.label)}
+								size="dense"
+								selected={pickedLine === l.id}
+								onclick={() => pickLine(l.id)}
+							/>
+						{/each}
+					</ul>
+				{:else}
+					<p class="none">No lines yet. Pick a box and choose "Connect to...".</p>
+				{/if}
+			</MapSection>
+		{/snippet}
 
+		{#snippet detail()}
 			{#if current}
-				<Card title={boxName(current)} figure="Picked box">
-					<p class="meta">
-						{current.gear
-							? GEAR_KIND_WORDS[current.gear.kind]
-							: current.gone
-								? 'Retired item'
-								: 'Label'}
-					</p>
+				<div class="pane">
 					{#if !current.gearId}
 						<Field
 							label="Label"
@@ -511,12 +574,9 @@
 						{/if}
 						<Button variant="quiet" onclick={removePicked}>Take off the map</Button>
 					</div>
-				</Card>
+				</div>
 			{:else if line}
-				{@const a = byId.get(line.from)}
-				{@const b = byId.get(line.to)}
-				<Card title="Line" figure="Picked line">
-					<p class="meta">{a ? boxName(a) : '?'} to {b ? boxName(b) : '?'}</p>
+				<div class="pane">
 					<Field
 						label="Status"
 						id="line-status"
@@ -622,59 +682,10 @@
 							Remove line
 						</Button>
 					</div>
-				</Card>
-			{:else}
-				<Card title="Nothing picked" pad="line">
-					Pick a box on the picture, or a line from the list below, to change it.
-				</Card>
+				</div>
 			{/if}
-
-			{#if suggestions.length}
-				<Card title="Suggestions" figure={suggestions.length} pad="flush">
-					<ul class="ui-list">
-						{#each suggestions as s (s.id)}
-							<ListRow
-								title={s.message}
-								meta="{s.who}{s.part ? ' · ' + partName(s.part) : ''}"
-								size="dense"
-							>
-								{#snippet trailing()}
-									<span class="row">
-										{#if s.part && partKnown(s.part)}
-											<Button variant="quiet" size="sm" onclick={() => showPart(s.part)}>
-												Show it
-											</Button>
-										{/if}
-										<SuggestionDone mapId={id} suggestionId={s.id} />
-									</span>
-								{/snippet}
-							</ListRow>
-						{/each}
-					</ul>
-				</Card>
-			{/if}
-
-			<Card title="Lines" figure={draft.lines.length} pad="flush">
-				{#if draft.lines.length}
-					<ul class="ui-list">
-						{#each draft.lines as l (l.id)}
-							<ListRow
-								title="{byId.get(l.from) ? boxName(byId.get(l.from)!) : '?'} to {byId.get(l.to)
-									? boxName(byId.get(l.to)!)
-									: '?'}"
-								meta={lineWords(l.kind, l.label)}
-								size="dense"
-								selected={pickedLine === l.id}
-								onclick={() => pickLine(l.id)}
-							/>
-						{/each}
-					</ul>
-				{:else}
-					<p class="none">No lines yet. Pick a box and choose "Connect to...".</p>
-				{/if}
-			</Card>
-		</div>
-	</div>
+		{/snippet}
+	</MapShell>
 </div>
 
 <form
@@ -751,28 +762,11 @@
 </Sheet>
 
 <style>
-	.cols {
-		display: grid;
-		gap: var(--s-5);
-		grid-template-columns: minmax(0, 1fr);
-		align-items: start;
-	}
-	@media (min-width: 1024px) {
-		.cols {
-			grid-template-columns: minmax(0, 1fr) 22rem;
-		}
-	}
-	.canvas,
-	.side {
+	.pane {
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-4);
-		min-width: 0;
-	}
-	.undo {
-		display: flex;
-		align-items: center;
-		gap: var(--s-4);
+		gap: var(--s-3);
+		padding: var(--s-4);
 	}
 	.hint,
 	.meta,

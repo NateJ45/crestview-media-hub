@@ -203,7 +203,9 @@ describe('leader destinations and view tabs', () => {
 			Schedule: ['/admin/events'],
 			People: [],
 			Academy: ['/admin/wiki'],
-			Content: ['/admin/content', '/admin/news']
+			Content: ['/admin/content', '/admin/news'],
+			// Chat oversight: a Worship leader is a chat leader (2026-12-05).
+			Insights: ['/admin/chat']
 		});
 		expect(shape(['volunteer'])).toEqual({});
 		const roles: AnyRole[] = ['volunteer', 'editor'];

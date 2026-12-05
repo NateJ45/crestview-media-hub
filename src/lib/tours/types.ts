@@ -1,4 +1,4 @@
-// Tours and tips are plain data (README "Tours and tips", DESIGN.md "How to add a tour").
+// Tours and tips are plain data (docs/REFERENCE.md "Tours and tips", DESIGN.md "How to add a tour").
 // Nothing here touches the DOM: the engine is components/tours/TourHost.svelte.
 import type { Capability } from '#lib/capabilities.js';
 

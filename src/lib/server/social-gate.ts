@@ -1,4 +1,4 @@
-// Who may open which account of the social desk (README "Social desk", youth account). One place
+// Who may open which account of the social desk (docs/REFERENCE.md "Social desk", youth account). One place
 // for the rule, used by the board and the post card routes so it is never worded twice:
 //   - Main needs `social.read`, exactly as before (a youth creator gets a 403 on a Main card).
 //   - Youth needs the hub setting "Youth account" on (a plain 404 while it is off) and

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The social desk's week planner (README "Social desk"): one board per week, four columns,
+	// The social desk's week planner (docs/REFERENCE.md "Social desk"): one board per week, four columns,
 	// Idea, Being made, Ready to post and Posted. A card moves by its Move menu (or a drag), so
 	// nothing needs a drag (WCAG 2.2 2.5.7); under 720px one column shows at a time. Above it:
 	// whether anything went out this week (yes or not yet, never red) and the week's mix beside

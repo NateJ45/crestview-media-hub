@@ -35,7 +35,7 @@ export default defineConfig({
 			// phone before the first paint (docs/PERFORMANCE.md "Public pages, 2026-12-05").
 			// style-src already allows inline styles; bigger files stay cached files.
 			inlineStyleThreshold: 4096,
-			// Report-only Content Security Policy (src/lib/csp.ts, README "Security headers"): nonces for
+			// Report-only Content Security Policy (src/lib/csp.ts, docs/REFERENCE.md "Security headers"): nonces for
 			// SvelteKit's inline scripts and the two in app.html. The realtime socket's host comes from
 			// wrangler.jsonc, so a change of address needs no change here.
 			csp: {

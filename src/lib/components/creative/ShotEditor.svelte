@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The shots map editor (README "Shot spots", `shoots.manage`): add spots and keep-clear areas,
+	// The shots map editor (docs/REFERENCE.md "Shot spots", `shoots.manage`): add spots and keep-clear areas,
 	// drag them into place (or move them with the arrow keys and the Move buttons, WCAG 2.5.7),
 	// and fill in what makes each one useful. Save sends the whole map and every spot's details
 	// at once, guarded by the copy the page loaded. Sample pictures come from the library and only

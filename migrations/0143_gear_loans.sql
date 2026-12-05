@@ -1,4 +1,4 @@
--- Kit bag (docs/CREATIVE-TOOLS-PLAN.md part 3, README "Gear, faults and panic cards"). App-owned:
+-- Kit bag (docs/CREATIVE-TOOLS-PLAN.md part 3, docs/REFERENCE.md "Gear, faults and panic cards"). App-owned:
 -- the rota sync never touches it, nothing goes to the Sheet and no email or push is sent.
 -- Archive, never delete: a loan is closed with returned_at, and archived_at hides a mistake.
 -- Photo and video gear only (checked in code). One open loan per item (the partial index): taking

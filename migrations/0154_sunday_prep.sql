@@ -1,4 +1,4 @@
--- Sunday content prep (docs/PREP-PLAN.md, README "Sunday prep"). App-owned: the rota sync never
+-- Sunday content prep (docs/PREP-PLAN.md, docs/REFERENCE.md "Sunday prep"). App-owned: the rota sync never
 -- touches these, nothing goes to the Sheet and nobody is emailed or pushed. Archive, never delete.
 -- Preachers are first names only; there is on purpose no column for an email or a phone.
 

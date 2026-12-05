@@ -1,4 +1,4 @@
-// Home module 3, "Pick up where you left off" (docs/TEAMS-PLAN.md, README "Home base"): the
+// Home module 3, "Pick up where you left off" (docs/TEAMS-PLAN.md, docs/REFERENCE.md "Home base"): the
 // loader side. The Academy pages post where the person is (`POST /my/learn/mark`), this stores
 // it as the `resume` home mark and turns it back into a card ONLY while the thing is unfinished,
 // checked against course_progress, course_attempts, course_draws (unused), practice_results

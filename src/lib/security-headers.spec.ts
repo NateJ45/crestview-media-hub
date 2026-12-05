@@ -37,7 +37,7 @@ describe('securityHeaders', () => {
 		for (const used of ['fullscreen', 'clipboard', 'screen-wake-lock', 'publickey', 'web-share'])
 			expect(PERMISSIONS_POLICY).not.toContain(used);
 		expect(PERMISSIONS_POLICY).toContain('camera=()');
-		expect(PERMISSIONS_POLICY).toContain('microphone=()');
+		expect(PERMISSIONS_POLICY).toContain('microphone=(self)');
 		expect(PERMISSIONS_POLICY).toContain('geolocation=()');
 	});
 });

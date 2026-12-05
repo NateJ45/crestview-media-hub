@@ -1,4 +1,4 @@
-// The shot spot maps, one per room (README "Shot spots"). With one map this page goes straight
+// The shot spot maps, one per room (docs/REFERENCE.md "Shot spots"). With one map this page goes straight
 // to it. `?for=<shoot id>` carries a leader's "Choose spots" from the shoot board to the map.
 import { env } from 'cloudflare:workers';
 import { redirect } from '@sveltejs/kit';
