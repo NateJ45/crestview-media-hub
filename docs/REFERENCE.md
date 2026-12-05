@@ -1038,6 +1038,12 @@ until the two VAPID secrets exist **and** an admin switches it on (`docs/SWITCH.
 
 ### The installed app
 
+- Launch screen (2026-12-05, DESIGN.md "Launch screen"): on a cold start of the installed app on
+  a signed-in page, `#launch` in `src/app.html` carries the phone's splash into the page: a meter
+  moved by `window.cvLaunch.step` and a hand-off to the header logo on `cvLaunch.done()` (root
+  layout). Inline, no network, never in a browser tab or on a public page, gone after 8 seconds
+  whatever happens. iPhone startup pictures: `static/splash`, `node scripts/render-startup-images.mjs`
+  (it prints the `<link>` tags for `app.html`). Preview with `?launch=1` or `?launch=hold`.
 - `static/manifest.webmanifest`: standalone, starts at `/my`, brand navy (the dark bar colour is
   in `src/app.html`), the icons in `static/icons`, shortcuts to My Sundays, This Sunday and the order,
   each with its own icon (`static/icons/shortcut-*.png`: the sidebar's icon for that place, white on

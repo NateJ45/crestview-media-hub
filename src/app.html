@@ -29,6 +29,21 @@
 							c.remove('hero-open');
 						}, 4000);
 					}
+					// Launch screen (DESIGN.md "Launch screen"): a cold start of the installed app on a
+					// signed-in page, once per app session. "?launch=1" previews it in a browser tab and
+					// "?launch=hold" keeps it up until it is pressed.
+					var preview = /[?&]launch=(1|hold)(&|$)/.test(location.search);
+					if (
+						(preview ||
+							((matchMedia('(display-mode: standalone)').matches ||
+								navigator.standalone === true) &&
+								!(nav && nav.type === 'back_forward') &&
+								!sessionStorage.getItem('hub-launched'))) &&
+						/^\/(my|admin|worship|wiki|search)(\/|$)/.test(location.pathname)
+					) {
+						sessionStorage.setItem('hub-launched', '1');
+						c.add('launch');
+					}
 					// Dashboards build in once a session (motion.ts BUILD_PAGES, BUILD_MS: keep equal).
 					var path = location.pathname.replace(/\/+$/, '') || '/';
 					if (['/admin', '/my', '/admin/report', '/admin/health'].indexOf(path) > -1) {
@@ -63,6 +78,69 @@
 		</script>
 		<meta name="apple-mobile-web-app-title" content="Media Team" />
 		<meta name="mobile-web-app-capable" content="yes" />
+		<!-- iPhone: what the installed app shows while iOS opens it, the launch screen's own still
+		     (scripts/render-startup-images.mjs, DESIGN.md "Launch screen"). -->
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/320x568@2.png"
+			media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/375x667@2.png"
+			media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/414x736@3.png"
+			media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/375x812@3.png"
+			media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/414x896@2.png"
+			media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/414x896@3.png"
+			media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/390x844@3.png"
+			media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/428x926@3.png"
+			media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/393x852@3.png"
+			media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/430x932@3.png"
+			media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/402x874@3.png"
+			media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+		/>
+		<link
+			rel="apple-touch-startup-image"
+			href="/splash/440x956@3.png"
+			media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+		/>
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 		<!-- The public fonts' stylesheet does not hold up the first paint (it waited on a second
@@ -118,11 +196,270 @@
 				}
 			</style></noscript
 		>
+		<!-- Launch screen (DESIGN.md "Launch screen"): the installed app's first frame is the phone's
+		     own splash (manifest colour, the round icon), then it moves. Drawn only with html.launch,
+		     set by the script above on a cold start of the installed app. No network, no app CSS. -->
+		<style>
+			@property --ln-p {
+				syntax: '<number>';
+				inherits: true;
+				initial-value: 0;
+			}
+			#launch {
+				display: none;
+			}
+			html.launch #launch {
+				--ln-p: 0.12;
+				position: fixed;
+				inset: 0;
+				z-index: 2147483000;
+				display: grid;
+				place-items: center;
+				background: #111318;
+				transition: --ln-p 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+			}
+			.ln-stage {
+				position: relative;
+				width: 192px;
+				height: 192px;
+			}
+			.ln-disc {
+				position: absolute;
+				inset: 0;
+				display: block;
+				width: 100%;
+				height: 100%;
+			}
+			.ln-echo {
+				position: absolute;
+				inset: 0;
+				border: 1.5px solid #1a95d3;
+				border-radius: 50%;
+				opacity: 0;
+				animation: ln-echo 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) 0.15s infinite;
+			}
+			.ln-echo + .ln-echo {
+				animation-delay: 0.95s;
+			}
+			.ln-echo + .ln-echo + .ln-echo {
+				animation-delay: 1.75s;
+			}
+			.ln-ticks {
+				position: absolute;
+				inset: -24px;
+				border-radius: 50%;
+				background: repeating-conic-gradient(from -1.5deg, #2a3040 0 3deg, transparent 3deg 7.5deg);
+				-webkit-mask: radial-gradient(
+					closest-side,
+					transparent calc(100% - 10px),
+					#000 calc(100% - 9px)
+				);
+				mask: radial-gradient(closest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+				opacity: 0;
+				animation: ln-in 0.4s ease-out 0.12s forwards;
+			}
+			.ln-lit {
+				background: repeating-conic-gradient(from -1.5deg, #1a95d3 0 3deg, transparent 3deg 7.5deg);
+				-webkit-mask:
+					radial-gradient(closest-side, transparent calc(100% - 10px), #000 calc(100% - 9px)),
+					conic-gradient(#000 calc(var(--ln-p) * 1turn), transparent 0);
+				-webkit-mask-composite: source-in;
+				mask:
+					radial-gradient(closest-side, transparent calc(100% - 10px), #000 calc(100% - 9px)),
+					conic-gradient(#000 calc(var(--ln-p) * 1turn), transparent 0);
+				mask-composite: intersect;
+			}
+			.ln-arc {
+				animation: ln-sig 1.7s ease-in-out 0.2s infinite;
+			}
+			.ln-arc.ln-out {
+				animation-delay: 0.42s;
+			}
+			.ln-day {
+				position: absolute;
+				top: calc(50% + 148px);
+				right: 0;
+				left: 0;
+				margin: 0;
+				color: #8b93a7;
+				font:
+					600 12px/1 ui-monospace,
+					'JetBrains Mono',
+					Menlo,
+					Consolas,
+					monospace;
+				letter-spacing: 0.16em;
+				text-align: center;
+				text-transform: uppercase;
+				opacity: 0;
+				animation: ln-in 0.5s ease-out 0.35s forwards;
+			}
+			@keyframes ln-in {
+				to {
+					opacity: 1;
+				}
+			}
+			@keyframes ln-echo {
+				0% {
+					opacity: 0.55;
+					transform: scale(1);
+				}
+				100% {
+					opacity: 0;
+					transform: scale(1.95);
+				}
+			}
+			@keyframes ln-sig {
+				0%,
+				100% {
+					opacity: 1;
+				}
+				38% {
+					opacity: 0.38;
+				}
+			}
+			html.calm .ln-echo,
+			html.calm .ln-arc {
+				animation: none;
+			}
+			html.calm .ln-ticks,
+			html.calm .ln-day {
+				opacity: 1;
+				animation: none;
+			}
+		</style>
 		%sveltekit.head%
 		<!-- Cloudflare Web Analytics on the public pages only (src/lib/server/web-analytics.ts). -->
 		%analytics%
 	</head>
 	<body data-sveltekit-preload-data="hover">
+		<div id="launch" aria-hidden="true">
+			<div class="ln-stage">
+				<span class="ln-echo"></span><span class="ln-echo"></span><span class="ln-echo"></span>
+				<span class="ln-ticks"></span><span class="ln-ticks ln-lit"></span>
+				<svg class="ln-disc" viewBox="-20.75 -21.75 96.5 96.5" focusable="false">
+					<circle cx="27.5" cy="26.5" r="48.25" fill="#032868" />
+					<g fill="#1a95d3">
+						<path
+							d="M29.0697 33.1041C29.0697 39.2187 29.0697 45.3333 29.0824 51.4415C29.0824 51.9246 28.9998 52.1216 28.4595 52.0898C27.5759 52.039 26.686 52.0453 25.8025 52.0898C25.313 52.1089 25.1414 52.0008 25.1541 51.4669C25.1923 49.4203 25.1668 47.3799 25.1668 45.3333C25.1668 35.1508 25.1668 24.9683 25.1795 14.7858C25.1795 14.2137 25.0206 14.1057 24.4803 14.1057C20.6601 14.1311 16.8462 14.1057 13.0259 14.1311C12.5746 14.1311 12.4221 14.0294 12.4411 13.5591C12.4793 12.6374 12.4793 11.7094 12.4411 10.7814C12.4221 10.3238 12.5619 10.203 13.0196 10.203C16.8589 10.2221 20.6982 10.203 24.5312 10.2285C25.0842 10.2285 25.1795 10.0568 25.1732 9.55471C25.1541 6.56734 25.1732 3.57361 25.1541 0.586233C25.1541 0.147661 25.2368 -0.0175976 25.7135 0.00147076C26.6543 0.0396074 27.6014 0.0396074 28.5485 0.00147076C29.0062 -0.0175976 29.0824 0.147661 29.0761 0.560809C29.057 3.56725 29.0761 6.58005 29.057 9.58649C29.057 10.0759 29.146 10.2285 29.6736 10.2285C33.5129 10.203 37.3522 10.2285 41.1852 10.203C41.6683 10.203 41.8081 10.3365 41.7891 10.8132C41.7509 11.7349 41.7509 12.6629 41.7891 13.5908C41.8081 14.0358 41.6556 14.1311 41.2297 14.1311C37.3904 14.112 33.551 14.1311 29.7181 14.112C29.2032 14.112 29.0506 14.2201 29.0506 14.7604C29.0697 20.8749 29.0634 26.9895 29.0634 33.0978L29.0697 33.1041Z"
+						/>
+						<path
+							class="ln-arc"
+							d="M30.7042 44.863C30.7042 42.8037 30.7297 40.7379 30.6852 38.6785C30.6725 38.1256 30.8631 37.8967 31.359 37.7442C33.4185 37.0959 35.2491 36.0471 36.7111 34.4454C40.5695 30.2122 41.5421 25.3815 39.5715 19.9916C39.4317 19.6102 39.4381 19.3941 39.7432 19.1017C40.7284 18.1546 41.6946 17.1822 42.6417 16.197C42.9151 15.9173 43.0358 15.8792 43.2392 16.2669C45.1017 19.7373 45.8518 23.4239 45.3115 27.3202C44.466 33.4284 41.3386 38.0239 35.9992 41.1002C35.7004 41.2718 35.6242 41.4562 35.6305 41.7867C35.6496 44.6024 35.6305 47.4118 35.6559 50.2276C35.6559 50.6471 35.5288 50.8378 35.122 50.9522C33.8443 51.3272 32.5476 51.6132 31.2382 51.8421C30.8441 51.912 30.6979 51.823 30.6979 51.3844C30.7169 49.2043 30.7042 47.0305 30.7042 44.8503V44.863Z"
+						/>
+						<path
+							class="ln-arc"
+							d="M18.6069 46.0133C18.6069 44.5832 18.5942 43.1594 18.6196 41.7293C18.6196 41.4052 18.5052 41.2526 18.2445 41.1001C13.1085 38.1572 10.0065 33.7524 9.01492 27.9302C8.31571 23.8241 9.03399 19.9151 11.0172 16.2413C11.2016 15.8981 11.3096 15.8854 11.5766 16.165C12.5428 17.1629 13.5217 18.1481 14.5196 19.1143C14.7993 19.3876 14.8375 19.591 14.6849 19.9533C12.2059 26.0615 14.4815 32.996 20.0752 36.4855C21.016 37.0766 22.0584 37.4199 23.0882 37.8076C23.4378 37.9411 23.5522 38.1127 23.5459 38.475C23.5331 42.7781 23.5331 47.0748 23.5459 51.3779C23.5459 51.8038 23.4187 51.9118 23.0183 51.8419C21.6898 51.6131 20.374 51.3207 19.0772 50.933C18.7213 50.8249 18.5942 50.6533 18.6005 50.2846C18.6196 48.8609 18.6069 47.4308 18.6069 46.0006H18.6132L18.6069 46.0133Z"
+						/>
+						<path
+							class="ln-arc ln-out"
+							d="M37.1422 47.3736C37.1422 46.6236 37.1613 45.8672 37.1359 45.1172C37.1232 44.7485 37.2376 44.5388 37.5745 44.3481C43.6322 40.973 47.3698 35.8818 48.6729 29.0807C49.7154 23.6399 48.7683 18.4978 45.9269 13.7307C45.7044 13.3557 45.679 13.1459 46.0222 12.8281C47.0329 11.8747 48.0055 10.8832 48.9717 9.88526C49.2704 9.57381 49.4039 9.59924 49.6391 9.94882C52.2008 13.8197 53.7454 18.0465 54.1077 22.6801C54.7243 30.5045 52.4169 37.3691 47.2109 43.2294C44.5603 46.2168 41.3502 48.4478 37.6825 50.0241C37.174 50.2466 37.1168 50.0877 37.1359 49.63C37.1613 48.88 37.1422 48.1236 37.1422 47.3736Z"
+						/>
+						<path
+							class="ln-arc ln-out"
+							d="M17.075 50.1639C16.7063 50.1257 16.4202 49.9605 16.1278 49.8206C7.0762 45.5112 1.67319 38.4368 0.268402 28.4895C-0.672358 21.8347 0.884982 15.6692 4.54632 10.0313C4.85779 9.54828 5.0167 9.61184 5.36631 9.97414C6.30071 10.953 7.25419 11.9064 8.22673 12.8344C8.53184 13.1268 8.55727 13.3238 8.33479 13.6925C3.29409 22.0317 4.35563 32.7354 10.9409 39.9178C12.5809 41.7102 14.4815 43.1848 16.6237 44.3289C16.986 44.5196 17.1067 44.7357 17.1004 45.1298C17.0813 46.6362 17.094 48.1362 17.0877 49.6427C17.0877 49.8143 17.075 49.9795 17.0623 50.1639H17.075Z"
+						/>
+					</g>
+				</svg>
+			</div>
+			<p class="ln-day"></p>
+		</div>
+		<!-- The launch screen's meter and hand-off. `cvLaunch.step` moves the tick ring at real
+		     milestones; `cvLaunch.done` (root layout, once hydrated) sends the mark to the header
+		     logo and lifts the field. A stuck load lets go after 8 seconds. -->
+		<script nonce="%sveltekit.nonce%">
+			(function () {
+				var noop = function () {};
+				window.cvLaunch = { step: noop, done: noop };
+				try {
+					var root = document.documentElement;
+					var el = document.getElementById('launch');
+					if (!el || !root.classList.contains('launch')) return;
+					var over = false;
+					var end = function () {
+						el.remove();
+						root.classList.remove('launch');
+					};
+					var step = function (p) {
+						if (!over) el.style.setProperty('--ln-p', String(p));
+					};
+					var done = function () {
+						if (over) return;
+						over = true;
+						clearTimeout(timer);
+						el.style.transitionDuration = '0.18s';
+						el.style.setProperty('--ln-p', '1');
+						el.style.pointerEvents = 'none';
+						var stage = el.querySelector('.ln-stage');
+						if (root.classList.contains('calm') || !el.animate || !stage) {
+							el.style.transition = 'opacity 0.2s linear';
+							el.style.opacity = '0';
+							setTimeout(end, 220);
+							return;
+						}
+						// Let the ring close, then travel: the mark lands on the header's own logo.
+						setTimeout(function () {
+							var from = stage.getBoundingClientRect();
+							var to = null;
+							var marks = document.querySelectorAll('[data-launch-target]');
+							for (var i = 0; i < marks.length; i++) {
+								var r = marks[i].getBoundingClientRect();
+								if (r.width && r.height) {
+									to = r;
+									break;
+								}
+							}
+							var move = to
+								? 'translate(' +
+									(to.left + to.height / 2 - (from.left + from.width / 2)) +
+									'px,' +
+									(to.top + to.height / 2 - (from.top + from.height / 2)) +
+									'px) scale(' +
+									to.height / from.width +
+									')'
+								: 'scale(1.12)';
+							var extras = el.querySelectorAll('.ln-echo, .ln-ticks, .ln-day');
+							for (var j = 0; j < extras.length; j++)
+								extras[j].animate([{ opacity: 0 }], { duration: 160, fill: 'forwards' });
+							el.animate(
+								[{ backgroundColor: '#111318' }, { backgroundColor: 'rgba(17, 19, 24, 0)' }],
+								{ duration: 420, delay: 90, easing: 'ease-out', fill: 'forwards' }
+							);
+							stage.animate(
+								[
+									{ transform: 'none', opacity: 1 },
+									{ transform: move, opacity: 1, offset: 0.8 },
+									{ transform: move, opacity: 0 }
+								],
+								{ duration: 640, easing: 'cubic-bezier(0.3, 0.7, 0.1, 1)', fill: 'forwards' }
+							).onfinish = end;
+							// A page that is not being drawn runs no animation: let go anyway.
+							setTimeout(end, 900);
+						}, 200);
+					};
+					// "?launch=hold": stay up until pressed, to look at it.
+					var hold = /[?&]launch=hold(&|$)/.test(location.search);
+					var timer = hold ? 0 : setTimeout(done, 8000);
+					document.addEventListener('DOMContentLoaded', function () {
+						step(0.55);
+					});
+					window.cvLaunch = { step: step, done: hold ? noop : done };
+					if (hold) el.addEventListener('click', done);
+					// Sunday morning: the day and the time, from the clock only (nothing personal).
+					var now = new Date();
+					if (now.getDay() === 0 && now.getHours() < 13) {
+						var line = el.querySelector('.ln-day');
+						if (line)
+							line.textContent =
+								'Sunday \u00b7 ' +
+								now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+					}
+				} catch (e) {
+					var stuck = document.getElementById('launch');
+					if (stuck) stuck.remove();
+				}
+			})();
+		</script>
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>
