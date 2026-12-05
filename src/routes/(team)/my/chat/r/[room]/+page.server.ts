@@ -7,12 +7,22 @@
 // "I can do this" on a line is the existing D1 offer (`offerSlot`, slot-offers.ts): the service
 // and the job are re-derived from the room here, never taken from the form, and a leader still
 // puts the person in through `fillOpenSlot`. Nothing is emailed or pushed.
-import { error, fail } from '@sveltejs/kit';
-import { env } from 'cloudflare:workers';
+import { error, fail, redirect } from '@sveltejs/kit';
+import { env, waitUntil } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
-import { roomLabel, seenByWords, welcomePrompts } from '#lib/chat.js';
+import { mayManageRoom, roomLabel, seenByWords, welcomePrompts } from '#lib/chat.js';
 import { crewTicket, serviceJobs } from '#lib/chat-crew.js';
-import { accessForRoom, mayPostPictures, viewerOf } from '#lib/server/chat.js';
+import {
+	accessForRoom,
+	leaveDm,
+	mayPostPictures,
+	notifyChat,
+	renameDm,
+	renameRoom,
+	setRoomTopic,
+	viewerOf
+} from '#lib/server/chat.js';
+import { chatPeople } from '#lib/server/chat-people.js';
 import { requireCan } from '#lib/server/guards.js';
 import { crewCoverLines } from '#lib/server/chat-crew.js';
 import { todayIso } from '#lib/server/db.js';
@@ -68,13 +78,64 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 			pictures: a.mayPost && (await mayPostPictures(env.DB, viewer)),
 			moveToLibrary: a.moderate && can(locals.roles, 'media.upload'),
 			// "Ask the leaders": the asker's own thread, or (for leaders) whose ask it is.
-			ask: a.ask ?? null
+			ask: a.ask ?? null,
+			// The topic line (team, custom and Leaders rooms), and who may change it or the name.
+			topic: a.topic ?? '',
+			mayTopic:
+				['team', 'custom', 'leaders'].includes(a.kind) && mayManageRoom(locals.roles, a.team),
+			mayRename: a.kind === 'custom' && mayManageRoom(locals.roles, a.team),
+			// A direct message: the other people as opaque ids and first names (never Roster names).
+			dm: a.dm
+				? await (async () => {
+						const people = await chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '');
+						return {
+							group: a.dm!.group,
+							named: a.dm!.named,
+							people: a.dm!.others.flatMap((k) => {
+								const p = people.get(k);
+								return p ? [{ pid: p.pid, name: p.name, first: p.first, face: p.face }] : [];
+							})
+						};
+					})()
+				: null
 		},
 		crewRoom
 	};
 };
 
 export const actions: Actions = {
+	// Room settings: topic (team, custom, Leaders) and name (custom), for those who may manage it.
+	topic: async ({ locals, params, request, url }) => {
+		requireCan(locals, 'chat.read', url);
+		const r = await setRoomTopic(
+			env.DB,
+			viewerOf(locals),
+			params.room,
+			(await request.formData()).get('topic')
+		);
+		if (!r.ok) return fail(400, { message: r.message });
+		waitUntil(notifyChat(env, r.id, r.rev ?? 0));
+		return { message: 'Topic saved.' };
+	},
+	rename: async ({ locals, params, request, url }) => {
+		requireCan(locals, 'chat.read', url);
+		const v = viewerOf(locals);
+		const name = (await request.formData()).get('name');
+		const r = params.room.startsWith('dm:')
+			? await renameDm(env.DB, v, params.room, name)
+			: await renameRoom(env.DB, v, params.room, name);
+		if (!r.ok) return fail(400, { message: r.message });
+		waitUntil(notifyChat(env, r.id, r.rev ?? 0));
+		return { message: 'Name saved.' };
+	},
+	// Leave a direct message: it leaves your list; the words stay for the others.
+	leave: async ({ locals, params, url }) => {
+		requireCan(locals, 'chat.read', url);
+		const r = await leaveDm(env.DB, viewerOf(locals), params.room);
+		if (!r.ok) error(404, 'Not found');
+		waitUntil(notifyChat(env, r.roomId, r.rev));
+		redirect(303, '/my/chat/dm');
+	},
 	// "I can do this" from a crew room's cover line: the same D1 offer as on My Sundays.
 	offer: async ({ locals, params, request, url }) => {
 		requireCan(locals, 'chat.read', url);

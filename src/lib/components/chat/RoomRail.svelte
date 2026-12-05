@@ -11,7 +11,6 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
-	import { firstNameOf } from '#lib/chat.js';
 	import { ASK_HREF, MENTIONS_HREF, groupRooms, roomHref, type RoomItem } from '#lib/chat-ui.js';
 	import type { TeamId } from '#lib/teams.js';
 	import { expand } from '#lib/motion.js';
@@ -22,6 +21,10 @@
 	import CreateChannel from './CreateChannel.svelte';
 	import VoiceBar from './VoiceBar.svelte';
 	import VoicePeople from './VoicePeople.svelte';
+	import UserPanel from './UserPanel.svelte';
+	import DmStart from './DmStart.svelte';
+	import { presence } from '#lib/chat-presence.svelte.js';
+	import type { DmItem } from '#lib/chat-ui.js';
 
 	type Place = TeamId | 'everyone';
 
@@ -30,24 +33,32 @@
 		mayCreate,
 		mayAsk = false,
 		onjump,
-		dms
+		dms,
+		directs = null,
+		area = null
 	}: {
 		rooms: RoomItem[];
 		mayCreate: Place[];
 		/** Not a leader: show "Ask the leaders" (step 5). Leaders get the "Asks" group instead. */
 		mayAsk?: boolean;
 		onjump: () => void;
-		/** Direct messages (a later step) draw here, between the pinned rows and the categories. */
+		/** Another section (voice, later) draws here, between the pinned rows and the categories. */
 		dms?: Snippet;
+		/** Direct messages (chatDirect), newest first; null when this person has none at all. */
+		directs?: DmItem[] | null;
+		/** A phone's chosen place in the places strip: below 1024px only that area's rows show
+		 *  ('you' is Mentions, Ask the leaders and the tools). Wider, everything shows. */
+		area?: string | null;
 	} = $props();
+	const off = (key: string) => area !== null && key !== area;
+
+	const dmPath = '/my/chat/dm';
+	let startOpen = $state(false);
 
 	const grouped = $derived(groupRooms(rooms));
 	const manage = $derived(mayCreate.length > 0 || can(page.data.myRoles, 'chat.moderate'));
 	const path = $derived(page.url.pathname);
 	const current = (id: string) => page.params.room === id;
-	const me = $derived(
-		typeof page.data.rota === 'string' && page.data.rota ? firstNameOf(page.data.rota) : ''
-	);
 
 	// Categories start open; "Other teams" starts shut. Kept for this visit only.
 	let shut = $state<Record<string, boolean>>({ other: true });
@@ -108,7 +119,11 @@
 {#snippet category(key: string, label: string, list: RoomItem[], note?: string)}
 	{@const p = placeOf(key)}
 	{@const shown = visible(key, list)}
-	<section class="group" data-tour={key === 'asks' ? 'chat-asks' : undefined}>
+	<section
+		class="group"
+		class:ph-off={off(key)}
+		data-tour={key === 'asks' ? 'chat-asks' : undefined}
+	>
 		<div class="cat">
 			<button
 				type="button"
@@ -142,7 +157,7 @@
 
 <nav class="rail" aria-label="Chat rooms" data-tour="chat-rail">
 	<div class="scroll">
-		<div class="top">
+		<div class="top" class:ph-off={area !== null}>
 			<h1 class="title">Chat</h1>
 			<button type="button" class="jump" onclick={onjump}>
 				<Icon name="search" size={16} />
@@ -151,7 +166,7 @@
 			</button>
 		</div>
 
-		<ul class="fixed">
+		<ul class="fixed" class:ph-off={off('you')}>
 			<li>
 				<a
 					class="item"
@@ -186,6 +201,61 @@
 
 		{@render dms?.()}
 
+		{#if directs}
+			<section class="group" class:ph-off={area !== null} aria-labelledby="rg-dm-h">
+				<div class="cat">
+					<button
+						type="button"
+						class="disc"
+						aria-expanded={!shut.dm}
+						aria-controls="rg-dm"
+						onclick={() => toggle('dm')}
+					>
+						<span class="chev" class:open={!shut.dm}><Icon name="chevron" size={12} /></span>
+						<span class="dl" id="rg-dm-h">Direct messages</span>
+					</button>
+					<span class="add">
+						<IconButton icon="plus" label="New message" onclick={() => (startOpen = true)} />
+					</span>
+				</div>
+				<ul id="rg-dm">
+					<li>
+						<a class="item" href={dmPath} aria-current={path === dmPath ? 'page' : undefined}>
+							<span class="glyph" aria-hidden="true"><Icon name="chat" size={18} /></span>
+							<span class="name">All conversations</span>
+						</a>
+					</li>
+					{#each shut.dm ? directs.filter((d) => d.unread > 0 || current(d.id)) : directs as d (d.id)}
+						{@const one = !d.group ? d.people[0] : null}
+						<li transition:expand>
+							<a
+								class="item dm"
+								class:unread={d.unread > 0}
+								href={roomHref(d.id)}
+								aria-current={current(d.id) ? 'page' : undefined}
+							>
+								{#if one}
+									<ChatAvatar
+										name={one.first}
+										pid={one.pid}
+										size="sm"
+										presence={presence.of(one.pid)}
+									/>
+								{:else}
+									<span class="glyph grp" aria-hidden="true"><Icon name="team" size={18} /></span>
+								{/if}
+								<span class="name two">
+									<span class="svc">{d.label}</span>
+									{#if d.group}<span class="when">{d.people.length + 1} people</span>{/if}
+								</span>
+								{#if d.unread > 0}{@render count(d.unread)}{/if}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
 		{#each grouped.groups as g (g.key)}
 			{@render category(g.key, g.label, g.rooms)}
 		{/each}
@@ -198,7 +268,7 @@
 		{/if}
 
 		{#if manage || can(page.data.myRoles, 'chat.oversee')}
-			<ul class="tail">
+			<ul class="tail" class:ph-off={off('you')}>
 				{#if manage}
 					<li>
 						<a
@@ -224,16 +294,11 @@
 	</div>
 
 	{#if page.data.voice}<VoiceBar />{/if}
-	{#if me}
-		<div class="you">
-			<ChatAvatar name={me} />
-			<span class="me">{me}</span>
-			<IconButton icon="cog" label="Your settings" href="/my/settings" />
-		</div>
-	{/if}
+	<UserPanel />
 </nav>
 
 <CreateChannel bind:open={createOpen} bind:place={createPlace} {mayCreate} />
+{#if directs}<DmStart bind:open={startOpen} />{/if}
 
 <style>
 	.rail {
@@ -336,7 +401,7 @@
 		background: transparent;
 		color: var(--ink2);
 		font: inherit;
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
@@ -370,11 +435,11 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: var(--side-row);
+		min-height: var(--s-10);
 		padding: var(--s-1) var(--s-2);
 		border-radius: var(--r-sm);
 		color: var(--ink2);
-		font-size: var(--t-sm);
+		font-size: var(--t-base);
 		font-weight: var(--w-medium);
 		text-decoration: none;
 		transition:
@@ -432,6 +497,16 @@
 		display: grid;
 		white-space: normal;
 	}
+	/* A direct message row: the person's face (32px) or a group glyph, a little tighter. */
+	.item.dm {
+		padding-block: var(--s-h);
+	}
+	.glyph.grp {
+		width: var(--s-8);
+		height: var(--s-8);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+	}
 	.svc,
 	.when {
 		overflow: hidden;
@@ -475,24 +550,6 @@
 		margin-top: auto;
 		padding-top: var(--s-3);
 	}
-	/* The person's own panel at the foot of the rail. */
-	.you {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
-		border-top: 1px solid var(--ln); /* raw-ok: a hairline over the person's panel */
-		background: var(--sf);
-	}
-	.me {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
 	@media (pointer: coarse) {
 		.item,
 		.disc,
@@ -512,8 +569,8 @@
 		.item.unread::before {
 			inset-inline-start: calc(var(--s-3) * -1);
 		}
-		/* The hub's own header and tab bar carry the person on a phone. */
-		.you {
+		/* The places strip chose one area: the other rows wait behind their tiles. */
+		.ph-off {
 			display: none;
 		}
 	}

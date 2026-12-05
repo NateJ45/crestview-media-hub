@@ -45,23 +45,25 @@
 
 {#if here}
 	{#if variant === 'composer'}
-		{#if inThis && voice.ptt}
-			<VoiceTalk iconOnly />
-		{:else if inThis}
-			<button
-				type="button"
-				class="wave"
-				aria-pressed={voice.muted}
-				aria-label={voice.muted ? 'Muted, unmute' : 'Mute'}
-				onclick={() => voice.toggleMute()}
-			>
-				<Icon name={voice.muted ? 'mic-off' : 'waveform'} size={20} stroke={2.2} />
-			</button>
-		{:else if !resting}
-			<button type="button" class="wave" aria-label="Join voice" disabled={busy} onclick={start}>
-				<Icon name="waveform" size={20} stroke={2.2} />
-			</button>
-		{/if}
+		<span class="cmp">
+			{#if inThis && voice.ptt}
+				<VoiceTalk iconOnly />
+			{:else if inThis}
+				<button
+					type="button"
+					class="wave"
+					aria-pressed={voice.muted}
+					aria-label={voice.muted ? 'Muted, unmute' : 'Mute'}
+					onclick={() => voice.toggleMute()}
+				>
+					<Icon name={voice.muted ? 'mic-off' : 'waveform'} size={20} stroke={2.2} />
+				</button>
+			{:else if !resting}
+				<button type="button" class="wave" aria-label="Join voice" disabled={busy} onclick={start}>
+					<Icon name="waveform" size={20} stroke={2.2} />
+				</button>
+			{/if}
+		</span>
 	{:else if inThis}
 		<span class="hdr">
 			{#if !voice.stageOpen}
@@ -131,6 +133,15 @@
 	.wave:disabled {
 		opacity: 0.5; /* raw-ok: not ready while connecting */
 		cursor: default;
+	}
+	/* The composer's voice button is for phones; from 1024px the room header and the rail have it. */
+	.cmp {
+		display: contents;
+	}
+	@media (min-width: 1024px) {
+		.cmp {
+			display: none;
+		}
 	}
 	/* Below 1024px the composer's waveform and the bar over it join and leave instead. */
 	.hdr {

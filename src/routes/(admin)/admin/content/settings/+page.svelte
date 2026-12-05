@@ -47,6 +47,7 @@
 		chat: s.teamChat,
 		chatMinors: s.chatMinors,
 		gifSearch: s.gifSearch,
+		chatDirect: s.chatDirect,
 		voice: s.chatVoice,
 		voiceCap: String(s.voiceMinutesCap),
 		cascade: s.coverCascade,
@@ -71,6 +72,7 @@
 	let chat = $state(start?.teamChat ?? first.chat);
 	let chatMinors = $state(start?.chatMinors ?? first.chatMinors);
 	let gifSearch = $state(start?.gifSearch ?? first.gifSearch);
+	let chatDirect = $state(start?.chatDirect ?? first.chatDirect);
 	let voice = $state(start?.chatVoice ?? first.voice);
 	let voiceCap = $state(
 		start?.voiceMinutesCap !== undefined ? String(start.voiceMinutesCap) : first.voiceCap
@@ -104,6 +106,7 @@
 			chat !== saved.chat ||
 			chatMinors !== saved.chatMinors ||
 			gifSearch !== saved.gifSearch ||
+			chatDirect !== saved.chatDirect ||
 			voice !== saved.voice ||
 			voiceCap !== saved.voiceCap ||
 			cascade !== saved.cascade ||
@@ -178,6 +181,7 @@
 					chat = s.chat;
 					chatMinors = s.chatMinors;
 					gifSearch = s.gifSearch;
+					chatDirect = s.chatDirect;
 					voice = s.voice;
 					voiceCap = s.voiceCap;
 					cascade = s.cascade;
@@ -200,6 +204,7 @@
 					chat,
 					chatMinors,
 					gifSearch,
+					chatDirect,
 					voice,
 					voiceCap,
 					cascade,
@@ -500,6 +505,15 @@
 							/>
 							<Field
 								type="checkbox"
+								label="Direct messages"
+								id="hs-chat-direct-on"
+								name="chatDirect"
+								bind:checked={chatDirect}
+								error={problem('chatDirect')}
+								hint="Private messages between adults. Leaders cannot read them; a reported message is shown to leaders. Under-18s are never in them."
+							/>
+							<Field
+								type="checkbox"
 								label="Voice rooms"
 								id="hs-chat-voice-on"
 								name="chatVoice"
@@ -538,6 +552,14 @@
 								label="GIF search"
 								id="hs-gif-search-on"
 								checked={gifSearch}
+								disabled
+								hint="Only a leader can change this one."
+							/>
+							<Field
+								type="checkbox"
+								label="Direct messages"
+								id="hs-chat-direct-on"
+								checked={chatDirect}
 								disabled
 								hint="Only a leader can change this one."
 							/>

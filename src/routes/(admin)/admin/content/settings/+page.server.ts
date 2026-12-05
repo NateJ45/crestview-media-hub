@@ -96,6 +96,7 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 					'teamChat',
 					'chatMinors',
 					'gifSearch',
+					'chatDirect',
 					'chatVoice',
 					'voiceMinutesCap'
 				] as const)),
@@ -124,6 +125,7 @@ export const actions: Actions = {
 			teamChat: f.has('teamChat'),
 			chatMinors: f.has('chatMinors'),
 			gifSearch: f.has('gifSearch'),
+			chatDirect: f.has('chatDirect'),
 			chatVoice: f.has('chatVoice'),
 			voiceMinutesCap: Number(text(f, 'voiceMinutesCap') || NaN),
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
@@ -150,6 +152,7 @@ export const actions: Actions = {
 			values.teamChat = before.teamChat;
 			values.chatMinors = before.chatMinors;
 			values.gifSearch = before.gifSearch;
+			values.chatDirect = before.chatDirect;
 			values.chatVoice = before.chatVoice;
 			values.voiceMinutesCap = before.voiceMinutesCap;
 		}
@@ -191,6 +194,7 @@ export const actions: Actions = {
 			before.teamChat !== checked.settings.teamChat ||
 			before.chatMinors !== checked.settings.chatMinors ||
 			before.gifSearch !== checked.settings.gifSearch ||
+			before.chatDirect !== checked.settings.chatDirect ||
 			before.chatVoice !== checked.settings.chatVoice ||
 			before.voiceMinutesCap !== checked.settings.voiceMinutesCap
 		)
@@ -198,6 +202,7 @@ export const actions: Actions = {
 				on: checked.settings.teamChat,
 				minors: checked.settings.chatMinors,
 				gifs: checked.settings.gifSearch,
+				direct: checked.settings.chatDirect,
 				voice: checked.settings.chatVoice,
 				voiceCap: checked.settings.voiceMinutesCap
 			});

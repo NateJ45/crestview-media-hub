@@ -37,12 +37,11 @@
 		mine,
 		form,
 		open = $bindable(false),
-		showList = true,
-		showAsk = true
+		showList = true
 	}: {
-		/** The board page draws its own "Ask" button and has no list here. */
+		/** The page header's "Ask for something" opens the sheet (`open`); the board view has no
+		 *  list here. */
 		showList?: boolean;
-		showAsk?: boolean;
 		mine: Mine[];
 		form?: { message?: string; values?: Record<string, string> } | null;
 		open?: boolean;
@@ -65,12 +64,6 @@
 		title = details = due = eventDate = eventTime = room = '';
 	};
 </script>
-
-{#if showAsk}
-	<div class="top">
-		<Button type="button" icon="plus" onclick={() => (open = true)}>Ask for something</Button>
-	</div>
-{/if}
 
 {#if !showList}
 	<!-- the board page lists the requests -->
@@ -228,11 +221,6 @@
 </Sheet>
 
 <style>
-	.top {
-		display: flex;
-		justify-content: flex-end;
-		margin-block-end: var(--s-5);
-	}
 	.list {
 		list-style: none;
 		margin: 0;

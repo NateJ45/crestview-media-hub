@@ -4,11 +4,22 @@
 	// 1024px it is two screens: /my/chat is the room list alone, and any other chat route shows its
 	// own screen with the rail hidden. Ctrl or Cmd K inside Chat opens "Jump to" instead of the
 	// site search (this frame catches it first).
+	//
+	// The phone's chat home (DESIGN.md "Chat on a phone"): the places strip down the left (Messages,
+	// You, then one tile per area), and beside it the chosen area's panel: a band in the area's hue,
+	// its name and how many people, a search field (Jump to), Create room and Events, then its rooms.
+	// The chosen area is `?area=` on /my/chat, so Back and a shared link land on the same place.
 	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
-	import type { RoomItem } from '#lib/chat-ui.js';
+	import { groupRooms, type DmItem, type PlaceTile, type RoomItem } from '#lib/chat-ui.js';
+	import { roomSem } from '#lib/chat-ui.js';
+	import { sem as lookup } from '#lib/semantics.js';
 	import type { TeamId } from '#lib/teams.js';
+	import Icon from '../Icon.svelte';
+	import IconButton from '../ui/IconButton.svelte';
+	import CreateChannel from './CreateChannel.svelte';
 	import JumpTo from './JumpTo.svelte';
+	import PlacesStrip from './PlacesStrip.svelte';
 	import RoomRail from './RoomRail.svelte';
 	import VoiceBar from './VoiceBar.svelte';
 	import { voice } from '#lib/voice-client.svelte.js';
@@ -17,13 +28,16 @@
 		rooms,
 		mayCreate,
 		children,
-		mayAsk = false
+		mayAsk = false,
+		directs = null
 	}: {
 		rooms: RoomItem[];
 		mayCreate: (TeamId | 'everyone')[];
 		children: Snippet;
 		/** Not a leader: the rail offers "Ask the leaders". */
 		mayAsk?: boolean;
+		/** Direct messages (chatDirect on, adults only); null hides the section. */
+		directs?: DmItem[] | null;
 	} = $props();
 
 	// Voice (README "Team chat", "Voice"): this frame is a voice surface, so the call lives while
@@ -38,8 +52,84 @@
 	const ownBar = $derived(
 		!!voice.room && (page.data.room as { id?: string } | undefined)?.id === voice.room
 	);
-	const isIndex = $derived(page.url.pathname.replace(/\/$/, '') === '/my/chat');
+	const path = $derived(page.url.pathname.replace(/\/$/, ''));
+	const isIndex = $derived(path === '/my/chat');
+	const isDmHome = $derived(path === '/my/chat/dm');
 	let jumpOpen = $state(false);
+
+	// The places strip: Messages (chatDirect), You, then each area the rail would draw.
+	const grouped = $derived(groupRooms(rooms));
+	const sum = (list: { unread: number }[]) => list.reduce((n, r) => n + r.unread, 0);
+	const areaSem = (key: string) =>
+		key === 'sunday'
+			? 'chat-room-crew'
+			: key === 'asks'
+				? 'chat-room-ask'
+				: key === 'other'
+					? 'chat-oversight'
+					: roomSem({
+							kind: key === 'leaders' ? 'leaders' : 'team',
+							team: key === 'everyone' || key === 'leaders' ? null : (key as TeamId)
+						});
+	const areas = $derived<(PlaceTile & { count: number })[]>([
+		...grouped.groups.map((g) => ({
+			key: g.key,
+			label: g.label,
+			sem: areaSem(g.key),
+			href: `/my/chat?area=${g.key}`,
+			unread: sum(g.rooms),
+			count: g.rooms.length
+		})),
+		...(grouped.other.length
+			? [
+					{
+						key: 'other',
+						label: 'Other teams',
+						sem: 'chat-oversight',
+						href: '/my/chat?area=other',
+						unread: sum(grouped.other),
+						count: grouped.other.length
+					}
+				]
+			: [])
+	]);
+	const top = $derived<PlaceTile[]>([
+		...(directs
+			? [
+					{
+						key: 'dm',
+						label: 'Messages',
+						sem: 'chat-room-dm',
+						href: '/my/chat/dm',
+						unread: sum(directs)
+					}
+				]
+			: []),
+		{
+			key: 'you',
+			label: 'Mentions and asks',
+			sem: 'chat-mentions',
+			href: '/my/chat?area=you',
+			unread: grouped.ask?.unread ?? 0
+		}
+	]);
+	// The chosen area: the link's, else the first with something unread, else the first.
+	const area = $derived.by(() => {
+		if (isDmHome) return 'dm';
+		const asked = page.url.searchParams.get('area');
+		if (asked && (asked === 'you' || areas.some((a) => a.key === asked))) return asked;
+		return (areas.find((a) => a.unread > 0) ?? areas[0])?.key ?? 'you';
+	});
+	const chosen = $derived(areas.find((a) => a.key === area) ?? null);
+	const members = $derived(
+		(page.data.chatAreas as Record<string, number> | undefined)?.[area] ?? null
+	);
+	const createHere = $derived(
+		(mayCreate as string[]).includes(area) ? (area as TeamId | 'everyone') : null
+	);
+	let createOpen = $state(false);
+	let createPlace = $state<TeamId | 'everyone' | ''>('');
+	const eventsHref = (key: string) => (key === 'sunday' ? '/my/this-sunday' : '/my/events');
 
 	// Below 1024px the phone header scrolls with the page and its height changes with the text
 	// size, so the frame measures where it starts and fills the rest above the tab bar.
@@ -65,9 +155,62 @@
 <svelte:window onkeydowncapture={key} />
 <svelte:head><title>Chat</title></svelte:head>
 
-<div class="chat" class:index={isIndex} use:fill>
+<div class="chat" class:index={isIndex} class:home={isIndex || isDmHome} use:fill>
+	<div class="places">
+		<PlacesStrip {top} {areas} current={area} />
+	</div>
 	<aside class="side">
-		<RoomRail {rooms} {mayCreate} {mayAsk} onjump={() => (jumpOpen = true)} />
+		{#if area !== 'dm'}
+			{@const s = lookup(chosen ? chosen.sem : 'chat-mentions')}
+			<header class="area" aria-labelledby="chat-area-h">
+				<div class="band" data-hue={s.hue} aria-hidden="true">
+					<Icon name={s.icon} size={28} stroke={2} />
+				</div>
+				<h1 id="chat-area-h" class="an">
+					{chosen ? chosen.label : 'Mentions and asks'}
+				</h1>
+				<p class="am">
+					{#if chosen && members !== null}
+						{members} {members === 1 ? 'person' : 'people'}
+					{:else if chosen}
+						{chosen.count} {chosen.count === 1 ? 'room' : 'rooms'}
+					{:else}
+						What names you, and your tools
+					{/if}
+				</p>
+				<div class="acts">
+					<button type="button" class="find" onclick={() => (jumpOpen = true)}>
+						<Icon name="search" size={18} />
+						<span>Search rooms</span>
+					</button>
+					{#if createHere}
+						<IconButton
+							icon="plus"
+							label="Create a room in {chosen?.label ?? 'this area'}"
+							onclick={() => {
+								createPlace = createHere ?? '';
+								createOpen = true;
+							}}
+						/>
+					{/if}
+					{#if chosen}
+						<IconButton
+							icon="calendar"
+							label={area === 'sunday' ? 'This Sunday' : 'Events'}
+							href={eventsHref(area)}
+						/>
+					{/if}
+				</div>
+			</header>
+		{/if}
+		<RoomRail
+			{rooms}
+			{mayCreate}
+			{mayAsk}
+			{directs}
+			area={isIndex ? area : null}
+			onjump={() => (jumpOpen = true)}
+		/>
 	</aside>
 	<div class="main">
 		{#if voiceRooms && !ownBar}<div class="vphone"><VoiceBar compact /></div>{/if}
@@ -76,6 +219,7 @@
 </div>
 
 <JumpTo bind:open={jumpOpen} {rooms} />
+<CreateChannel bind:open={createOpen} bind:place={createPlace} {mayCreate} />
 
 <style>
 	.chat {
@@ -104,6 +248,74 @@
 	.chat:not(.index) .side {
 		display: none;
 	}
+	/* The places strip shows on a phone's chat home only (the room list and Messages). */
+	.places {
+		display: none;
+	}
+	.chat.home {
+		flex-direction: row;
+	}
+	.chat.home .places {
+		display: flex;
+	}
+	/* The area panel's head: a band in the area's hue, its name, how many, then search and tools. */
+	.area {
+		flex: none;
+		display: grid;
+		gap: var(--s-1);
+		padding: 0 var(--s-3) var(--s-3);
+		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the area's head */
+	}
+	.band {
+		display: grid;
+		place-items: center end;
+		height: var(--s-16);
+		margin: 0 calc(var(--s-3) * -1) var(--s-2);
+		padding-inline-end: var(--s-4);
+		background: var(--huebg);
+		color: var(--hue);
+		border-start-start-radius: var(--r-lg);
+	}
+	.an {
+		margin: 0;
+		font-size: var(--t-xl);
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-head);
+		line-height: var(--lh-head);
+	}
+	.am {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.acts {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+	.find {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
+		min-width: 0;
+		min-height: var(--tap);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-base);
+		cursor: pointer;
+	}
+	.find span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 	@media (min-width: 1024px) {
 		.vphone {
 			display: none;
@@ -116,6 +328,10 @@
 		.chat.index .main,
 		.chat:not(.index) .side {
 			display: flex;
+		}
+		.chat.home .places,
+		.area {
+			display: none;
 		}
 		.side {
 			border-inline-end: 1px solid var(--ln); /* raw-ok: a hairline between the rail and the room */

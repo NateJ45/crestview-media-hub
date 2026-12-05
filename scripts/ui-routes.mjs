@@ -1,13 +1,27 @@
 // The main signed-in pages, per placeholder person, that the browser checks open (ui:align,
 // ui:a11y). `volunteer` is Sam, `coord` is Pat (README "Browser checks"). A new main page
-// goes here once, so both checks see it.
+// goes here once, so every check sees it (ui:walk reads the same list). A feature with record
+// pages lists one seeded record too (a chat room, a gallery, a map, a review): the ids are the
+// fixed ones scripts/dev-seed-lib.mjs writes, so run `npm run dev:seed` first. List only pages
+// that open for that person with the seed in place: ui:walk fails on a status of 400 or more
+// and on a redirect (so `/my/gear/map`, which goes straight to the one map, is not here).
+import {
+	SEED_GALLERY,
+	SEED_PLAN,
+	SEED_REVIEW,
+	SEED_ROOM,
+	SEED_SHOTS_MAP,
+	SEED_SIGNAL_MAP
+} from './dev-seed-lib.mjs';
+
+/** @param {string} id */
+const room = (id) => `/my/chat/r/${encodeURIComponent(id)}`;
 
 export const SIGNED_IN_ROUTES = {
 	volunteer: [
 		'/my',
 		'/my/for-you',
 		'/my/news',
-		'/my/shoots',
 		'/my/details',
 		'/my/settings',
 		'/my/team',
@@ -35,10 +49,24 @@ export const SIGNED_IN_ROUTES = {
 		'/my/learn/stream?mode=check',
 		'/my/learn/practice/screens-on-cue',
 		'/my/learn/practice/stream-check',
-		'/my/recap/2026-11-22',
 		'/my/swap',
 		'/my/availability',
-		'/search?q=microphone'
+		'/search?q=microphone',
+		// The 4 and 5 December build (docs/HUB-AUDIT-2026-12-05.md, H1).
+		'/my/chat',
+		room('team:av'),
+		room(SEED_ROOM),
+		'/my/chat/mentions',
+		'/my/chat/ask',
+		'/my/todos',
+		'/my/requests',
+		'/my/series',
+		'/my/galleries',
+		`/my/galleries/${SEED_GALLERY}`,
+		`/my/gear/map/${SEED_SIGNAL_MAP}`,
+		'/my/gear/upkeep',
+		'/my/gear/wishlist',
+		'/loop'
 	],
 	coord: [
 		'/my/for-you',
@@ -46,6 +74,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/this-sunday/order',
 		'/worship',
 		'/admin',
+		'/admin/all',
 		'/admin/schedule',
 		'/admin/people',
 		'/admin/people/Pat',
@@ -70,6 +99,35 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/staff',
 		'/admin/search',
 		'/admin/people/under-18',
-		'/admin/emails'
+		'/admin/emails',
+		// The 4 and 5 December build. Sam is not on the Creative team, so Pat opens its pages.
+		room('leaders'),
+		'/my/chat/manage',
+		'/my/brand',
+		`/my/galleries/${SEED_GALLERY}/edit`,
+		'/my/shoots',
+		`/my/shoots/spots/${SEED_SHOTS_MAP}`,
+		'/my/shoots/card/photo?shoot=seed-shoot-picnic',
+		'/my/social/reviews',
+		`/my/social/reviews/${SEED_REVIEW}`,
+		'/admin/chat',
+		'/admin/requests',
+		'/admin/prep',
+		'/admin/prep/series',
+		'/admin/prep/loop',
+		'/admin/songs',
+		'/admin/licences',
+		'/admin/people/safeguarding',
+		'/admin/training/assigned',
+		'/admin/gear/map',
+		`/admin/gear/map/${SEED_SIGNAL_MAP}`,
+		'/admin/gear/plans',
+		`/admin/gear/plans/${SEED_PLAN}`,
+		`/admin/gear/plans/${SEED_PLAN}/sheet`,
+		`/admin/shoots/spots/${SEED_SHOTS_MAP}`,
+		'/admin/content/brand/logos',
+		'/admin/content/brand/files',
+		'/admin/content/field-cards',
+		'/admin/setup/integrations'
 	]
 };

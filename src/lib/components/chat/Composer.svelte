@@ -23,7 +23,7 @@
 		hint = '',
 		names = [],
 		onpicture,
-		extra
+		voice
 	}: {
 		onsend: (body: string) => Promise<SendResult>;
 		/**
@@ -38,8 +38,8 @@
 		hint?: string;
 		/** First names to suggest after @ (the authors and reactors already loaded). */
 		names?: string[];
-		/** One more button at the end of the tools, phones only (the room's voice button). */
-		extra?: Snippet;
+		/** A slot before Send for voice (push to talk), filled by the voice rooms work. */
+		voice?: Snippet;
 	} = $props();
 
 	const uid = $props.id();
@@ -251,7 +251,7 @@
 
 <form class="composer" onsubmit={send} data-tour="chat-composer">
 	<label class="visually-hidden" for="{uid}-f">Message</label>
-	<div class="well" class:filled={!!text.trim() || !!picture}>
+	<div class="well" class:filled={!!text.trim() || !!picture} class:held={!!picture}>
 		{#if picture || preparing}
 			<div class="attach" transition:expand>
 				{#if picture}
@@ -347,14 +347,14 @@
 				GIF
 			</button>
 			<IconButton icon="smile" label="Add an emoji" onclick={() => (emojiOpen = true)} />
-			{#if extra}<span class="extra">{@render extra()}</span>{/if}
 		</div>
 		<div class="go">
 			<span class="count" class:low={left < 100} aria-live="polite">
 				{left < 200 ? `${left} left` : ''}
 			</span>
+			{@render voice?.()}
 			<button type="submit" class="send" disabled={!text.trim() && !picture} aria-label="Send">
-				<Icon name="arrow-up" size={18} stroke={2.4} />
+				<Icon name="arrow-up" size={20} stroke={2.4} />
 			</button>
 		</div>
 	</div>
@@ -397,6 +397,17 @@
 		transition:
 			box-shadow var(--dur-1) var(--ease-out),
 			background var(--dur-1) var(--ease-out);
+	}
+	/* A phone: one large rounded pill (+ at the start, GIF, emoji and Send at the end); it squares
+	   off a little while a picture waits above the field. */
+	@media (max-width: 1023.98px) {
+		.well {
+			padding: var(--s-1) var(--s-1h);
+			border-radius: var(--r-pill);
+		}
+		.well.held {
+			border-radius: var(--r-lg);
+		}
 	}
 	.well:focus-within {
 		background: var(--card);
@@ -490,18 +501,6 @@
 		align-items: center;
 		gap: var(--s-h);
 	}
-	/* The room's voice button: phones only (from 1024px the rail's voice bar has it). */
-	.extra {
-		display: inline-flex;
-	}
-	.extra:empty {
-		display: none;
-	}
-	@media (min-width: 1024px) {
-		.extra {
-			display: none;
-		}
-	}
 	.gif {
 		min-width: var(--icon-btn);
 		min-height: var(--icon-btn);
@@ -531,17 +530,17 @@
 	textarea {
 		display: block;
 		width: 100%;
-		min-height: var(--icon-btn);
+		min-height: var(--s-12);
 		max-height: 10rem;
 		box-sizing: border-box;
-		padding: var(--s-1h) var(--s-2) var(--s-1);
+		padding: var(--s-3) var(--s-2) var(--s-2);
 		resize: none;
 		border: 0;
 		outline: 0;
 		background: transparent;
 		color: var(--ink);
 		font: inherit;
-		font-size: var(--t-base);
+		font-size: var(--t-md);
 		line-height: var(--lh-body);
 	}
 	textarea::placeholder {

@@ -40,6 +40,7 @@ const mine = {
 	teamChat: false,
 	chatMinors: false,
 	gifSearch: false,
+	chatDirect: false,
 	chatVoice: false,
 	voiceMinutesCap: 20000,
 	coverCascadeHours: 24,

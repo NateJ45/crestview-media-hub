@@ -74,6 +74,8 @@ export interface HubSettings {
 	chatMinors: boolean;
 	/** GIF search in chat: typed words go to Giphy, ratings locked to G (docs/CHAT-PLAN.md step 6). Needs teamChat and the GIPHY_API_KEY secret. Off by default. */
 	gifSearch: boolean;
+	/** Direct messages between adults in chat (docs/CHAT-PLAN.md "DMs and presence choices"). Leaders cannot read them; under-18s are never in them. Needs teamChat. Off by default; off is a 404. */
+	chatDirect: boolean;
 	/** Voice rooms in chat (Cloudflare Realtime SFU, server/chat-voice.ts). Needs teamChat and both REALTIME_SFU_* secrets. Off by default; off is a 404. */
 	chatVoice: boolean;
 	/** Participant-minutes of voice a calendar month before voice rests until the 1st. */
@@ -106,6 +108,7 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	teamChat: false,
 	chatMinors: false,
 	gifSearch: false,
+	chatDirect: false,
 	chatVoice: false,
 	voiceMinutesCap: VOICE_CAP_DEFAULT,
 	coverCascadeHours: CASCADE_HOURS_DEFAULT,
@@ -177,6 +180,7 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		teamChat: typeof m.teamChat === 'boolean' ? m.teamChat : false,
 		chatMinors: typeof m.chatMinors === 'boolean' ? m.chatMinors : false,
 		gifSearch: typeof m.gifSearch === 'boolean' ? m.gifSearch : false,
+		chatDirect: typeof m.chatDirect === 'boolean' ? m.chatDirect : false,
 		chatVoice: typeof m.chatVoice === 'boolean' ? m.chatVoice : false,
 		voiceMinutesCap: isVoiceCap(m.voiceMinutesCap) ? m.voiceMinutesCap : VOICE_CAP_DEFAULT,
 		coverCascadeHours: isCascadeHours(m.coverCascadeHours)
@@ -246,6 +250,8 @@ export function validateHubSettings(
 		problems.push({ field: 'chatMinors', message: 'Choose yes or no.' });
 	if (typeof m.gifSearch !== 'boolean')
 		problems.push({ field: 'gifSearch', message: 'Choose yes or no.' });
+	if (typeof m.chatDirect !== 'boolean')
+		problems.push({ field: 'chatDirect', message: 'Choose yes or no.' });
 	if (typeof m.subsplashFeed !== 'boolean')
 		problems.push({ field: 'subsplashFeed', message: 'Choose yes or no.' });
 	if (typeof m.chatVoice !== 'boolean')
@@ -283,6 +289,7 @@ export function validateHubSettings(
 			teamChat: m.teamChat as boolean,
 			chatMinors: m.chatMinors as boolean,
 			gifSearch: m.gifSearch as boolean,
+			chatDirect: m.chatDirect as boolean,
 			chatVoice: m.chatVoice as boolean,
 			voiceMinutesCap: m.voiceMinutesCap as number,
 			coverCascadeHours: m.coverCascadeHours as number,
@@ -302,6 +309,10 @@ export const youthOn = (s: Pick<HubSettings, 'youthAccount'> | null | undefined)
 export const gifSearchOn = (
 	s: Pick<HubSettings, 'teamChat' | 'gifSearch'> | null | undefined
 ): boolean => s?.teamChat === true && s?.gifSearch === true;
+
+export const chatDirectOn = (
+	s: Pick<HubSettings, 'teamChat' | 'chatDirect'> | null | undefined
+): boolean => s?.teamChat === true && s?.chatDirect === true;
 
 /** Voice rooms need chat on AND their own switch (the Realtime secrets are checked where they are used). */
 export const chatVoiceOn = (

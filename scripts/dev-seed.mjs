@@ -9,19 +9,17 @@
 // names only (Sam, Pat, Jordan). Adds: two guides, a course (two lessons, a lesson check, a pooled exam
 // drawing four of six), two news items, a meeting, a checklist, two library pictures (plain panels in local
 // R2), two gear items and a fault, two shoots, and progress for the fixture volunteer Sam
-// (a lesson, a quiz try, a path step, practice results). Run dev-session.mjs first or after;
-// the order does not matter.
+// (a lesson, a quiz try, a path step, practice results). Since 2026-12-05 it also fills the
+// features of the 4 and 5 December build (docs/HUB-AUDIT-2026-12-05.md, H3; the list is in
+// README "Signed-in local dev"): chat, to-dos, media requests, galleries, the brand kit, Sunday
+// prep and the loop, gear upkeep and the wishlist, the booth map and a plan, shot spots, a video
+// review, licensing, safeguarding dates, assigned learning, the stream report and field card
+// ticks. Run dev-session.mjs first or after; the order does not matter.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-	SEED_MEDIA_HEIGHT,
-	SEED_MEDIA_IDS,
-	SEED_MEDIA_WIDTH,
-	placeholderPng,
-	seedSql
-} from './dev-seed-lib.mjs';
+import { seedFiles, seedSql } from './dev-seed-lib.mjs';
 
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
@@ -50,21 +48,18 @@ try {
 	writeFileSync(sqlFile, seedSql(new Date()).join('\n') + '\n');
 	wrangler('d1', 'execute', 'crestview-media-hub', '--local', `--file=${sqlFile}`);
 
-	const colours = [
-		[88, 110, 140],
-		[140, 110, 88]
-	];
-	SEED_MEDIA_IDS.forEach((id, i) => {
-		const png = join(dir, `${id}.png`);
-		writeFileSync(png, placeholderPng(SEED_MEDIA_WIDTH, SEED_MEDIA_HEIGHT, colours[i]));
+	// Placeholder files (plain panels, two empty clips, a logo) into local R2.
+	seedFiles().forEach(({ key, type, body }, i) => {
+		const file = join(dir, `file-${i}`);
+		writeFileSync(file, body);
 		wrangler(
 			'r2',
 			'object',
 			'put',
-			`crestview-media-hub-media/media/${id}/${SEED_MEDIA_WIDTH}.jpg`,
+			`crestview-media-hub-media/${key}`,
 			'--local',
-			`--file=${png}`,
-			'--content-type=image/png'
+			`--file=${file}`,
+			`--content-type=${type}`
 		);
 	});
 	console.log('\nSeeded the local database (placeholder content, Sam is the volunteer).');

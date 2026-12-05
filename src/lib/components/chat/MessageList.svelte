@@ -41,7 +41,7 @@
 		onperson
 	}: {
 		/** A writer's name was pressed: their profile card (first name only). */
-		onperson?: (name: string, anchor: HTMLElement) => void;
+		onperson?: (name: string, anchor: HTMLElement, pid?: string) => void;
 		/** Leaders who also upload to the library: the viewer offers "Move to the media library". */
 		moveToLibrary?: boolean;
 		feed: Feed;
@@ -235,7 +235,7 @@
 					class:root={rootId === m.id}
 				>
 					{#if p.startsRun}
-						<span class="gutter"><ChatAvatar name={m.who} /></span>
+						<span class="gutter"><ChatAvatar name={m.who} pid={m.pid} /></span>
 					{:else}
 						<time class="gutter hover-time" datetime={m.at} title={fullTime(m.at)}>
 							{clock(m.at)}
@@ -249,13 +249,14 @@
 										type="button"
 										class="who"
 										data-hue={toneOf(m.who)}
-										onclick={(e) => onperson(m.who, e.currentTarget)}
+										onclick={(e) => onperson(m.who, e.currentTarget, m.pid)}
 									>
 										{m.who}
 									</button>
 								{:else}
 									<span class="who" data-hue={toneOf(m.who)}>{m.who}</span>
 								{/if}
+								{#if m.chip}<span class="chip">{m.chip}</span>{/if}
 								<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
 							</p>
 						{/if}
@@ -677,8 +678,8 @@
 		align-items: flex-start;
 		gap: var(--s-3);
 		max-width: 100%;
-		margin-top: var(--s-3);
-		padding: var(--s-h) var(--s-3);
+		margin-top: var(--s-5);
+		padding: var(--s-1) var(--s-3);
 		margin-inline: calc(var(--s-3) * -1);
 		transition: background var(--dur-1) var(--ease-out);
 	}
@@ -696,14 +697,14 @@
 		flex: none;
 		display: grid;
 		justify-items: center;
-		width: var(--s-10);
+		width: var(--s-12);
 		padding-top: var(--s-h);
 	}
 	/* After the first of a run: the time sits in the gutter, seen only on hover or focus. */
 	.hover-time {
 		padding-top: var(--s-1);
 		color: var(--ink2);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-variant-numeric: tabular-nums;
 		line-height: var(--lh-snug);
 		white-space: nowrap;
@@ -733,8 +734,18 @@
 		background: transparent;
 		color: var(--hue);
 		font: inherit;
-		font-size: var(--t-base);
+		font-size: var(--t-md);
 		font-weight: var(--w-semi);
+	}
+	/* "Leader" or the writer's team, beside the name (never Youth). */
+	.chip {
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-body);
 	}
 	button.who {
 		cursor: pointer;
@@ -750,7 +761,7 @@
 	}
 	.meta time {
 		color: var(--ink2);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-variant-numeric: tabular-nums;
 	}
 	.wrap {
@@ -760,6 +771,7 @@
 	/* The words: no bubble, plain ink on the page. */
 	.bubble {
 		color: var(--ink);
+		--chat-text: var(--t-md);
 		transition: opacity var(--dur-2) var(--ease-out);
 	}
 	.bubble.pic :global(.body) {
@@ -809,7 +821,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-h);
-		padding: var(--s-h);
+		padding: var(--s-1);
 		border-radius: var(--r-sm);
 		background: var(--card);
 		box-shadow: var(--ring), var(--e-2);
