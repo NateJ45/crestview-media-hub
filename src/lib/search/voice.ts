@@ -7,6 +7,9 @@
 export const VOICE_WORDS = {
 	title: 'Speak a search',
 	says: "Adds a microphone button to search. The browser's own speech service turns what is said into words: in Chrome the sound goes to Google, in Edge to Microsoft, in Safari to Apple. The hub never records or keeps the sound or the words; they only fill the search box. It costs nothing.",
+	/** The same facts in two sentences, for a settings row. */
+	short:
+		"Adds a microphone button to search. The browser's own speech service (Google, Microsoft or Apple) turns the sound into words; the hub keeps neither. It costs nothing.",
 	needs: 'a browser that can do it (Chrome, Edge, Safari); others show no button'
 } as const;
 

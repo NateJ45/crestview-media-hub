@@ -206,6 +206,18 @@
 	--ring-w-4: 4px;
 	--ring-w-6: 6px;
 
+	/* Controls (2026-12-05, DESIGN.md "Controls"): what a worded button weighs, the secondary
+	   button's ink and edge, the faint drop under a raised control, the light along a primary's
+	   top edge, and the select chevron. The public look keeps the values below; the hub look
+	   (data-look='app') sets the quieter, neutral ones. */
+	--btn-w: var(--w-bold);
+	--btn2-ink: var(--acc);
+	--btn2-ring: var(--ring-2);
+	--btn2-ring-hover: var(--ring-acc);
+	--ctl-drop: 0 0 0 0 transparent;
+	--btn-light: inset 0 0 0 0 transparent;
+	--chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%236b7280' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+
 	/* Layers (DESIGN.md "Tokens", "Layers"). Inside a component use raw -1 to 3; anything that
 	   must sit over other components takes one of these. Sheets, dialogs and popovers opened
 	   with showModal() or the popover attribute are in the browser's top layer: no z-index. */
@@ -929,6 +941,12 @@
 	--skybg: rgba(11, 95, 232, 0.13);
 	--btn: #0b5fe8;
 	--btnink: #ffffff;
+	--btn-w: var(--w-semi);
+	--btn2-ink: var(--ink);
+	--btn2-ring: inset 0 0 0 1px var(--ln2);
+	--btn2-ring-hover: inset 0 0 0 1px var(--ctl);
+	--ctl-drop: 0 1px 2px rgba(16, 24, 40, 0.06);
+	--btn-light: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 	--team: #0b5fe8;
 	--teambg: rgba(11, 95, 232, 0.13);
 	--teamink: #0b5fe8;
@@ -2347,7 +2365,19 @@ html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-
 	color: var(--ink);
 	font: inherit;
 	font-size: var(--t-base);
-	transition: border-color var(--dur-1) var(--press);
+	box-shadow: var(--ctl-drop);
+	transition:
+		border-color var(--dur-1) var(--press),
+		box-shadow var(--dur-1) var(--press);
+}
+/* A select draws the kit's own chevron, the same in every browser. */
+select.input:not([multiple]) {
+	appearance: none;
+	padding-right: var(--s-10);
+	background-image: var(--chev);
+	background-repeat: no-repeat;
+	background-position: right var(--s-3) center;
+	cursor: pointer;
 }
 /* A placeholder says what to type; --ink3 is the lightest text allowed (AA on the field). */
 .input::placeholder,
@@ -2361,8 +2391,9 @@ html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-
 }
 .input:focus-visible,
 .field-input:focus-visible {
-	outline: 3px solid var(--acc);
-	outline-offset: 2px;
+	/* The ring hugs the control: 1px of border and 2px of outline, 3px of accent in all. */
+	outline: 2px solid var(--acc);
+	outline-offset: 0;
 	border-color: var(--acc);
 }
 .input[aria-invalid='true'],
@@ -2376,6 +2407,7 @@ html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-
 .field-input[readonly] {
 	background: var(--sf2);
 	color: var(--ink2);
+	box-shadow: none;
 }
 /* A textarea grows with its text, from --rows lines (Field sets it), and scrolls past 24rem. */
 textarea.input {
@@ -3167,4 +3199,22 @@ html.js:not(.calm) .page-wrap h2.pub-display-2:not([data-lr]):not([data-no-revea
 /* AdminHeader: a destination with no tabs draws nothing in .adm-tabs, so its margins must not leave a blank band under the header (Training links). */
 .adm-tabs:empty {
 	display: none;
+}
+
+/* A table or list cell with two lines (DESIGN.md "Admin, edit and settings pages", record
+   form): the thing a leader uses, then one quiet line under it. */
+.cell-main {
+	display: block;
+	color: var(--ink);
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+a.cell-main:hover {
+	color: var(--acc);
+	text-decoration: underline;
+}
+.cell-sub {
+	display: block;
+	font-size: var(--t-sm);
+	color: var(--ink3);
 }
