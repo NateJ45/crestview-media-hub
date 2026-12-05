@@ -3710,7 +3710,7 @@ under it, focus on the first item. `role="menu"`; arrows wrap, Home and End jump
 goes to the item that starts with them, Tab and Esc close, and focus returns to where it was. A
 press or right-click elsewhere, a scroll of the row's own list, a resize, a blur and a change of
 page close it too. On touch (`pointer: coarse`) or under 640px the same list opens in the one
-`Sheet` from a long press (500ms; the finger lifting never follows the row's link). A row that
+`Sheet` from a long press (450ms, a little before the phone's own; the finger lifting never follows the row's link). The press is timed from the touch events, and under a finger the row's links and pictures are not draggable and its words are not selected: a phone starts a link drag or a selection on a long press and cancels the pointer, which used to stop ours (2026-12-05). A row that
 already has its own long press says `touch: false` (chat messages). One is open at a time, and it
 is the first kind in the overlay queue ("One overlay at a time"): an invitation and a moment wait
 behind it. Motion is `Menu`'s: a spring on the scale from the pointer's corner, a plain fade
