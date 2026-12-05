@@ -62,10 +62,10 @@ describe('aes128gcm for Web Push', () => {
 
 	it('refuses bad keys and a message that cannot fit', async () => {
 		const good = { p256dh: RFC.uaPublic, auth: RFC.auth };
-		expect(validKeys(good)).toBe(true);
-		expect(validKeys({ p256dh: 'AAAA', auth: RFC.auth })).toBe(false);
-		expect(validKeys({ p256dh: RFC.uaPublic, auth: 'AAAA' })).toBe(false);
-		expect(validKeys({ p256dh: '***', auth: RFC.auth })).toBe(false);
+		expect(await validKeys(good)).toBe(true);
+		expect(await validKeys({ p256dh: 'AAAA', auth: RFC.auth })).toBe(false);
+		expect(await validKeys({ p256dh: RFC.uaPublic, auth: 'AAAA' })).toBe(false);
+		expect(await validKeys({ p256dh: '***', auth: RFC.auth })).toBe(false);
 		await expect(encryptPayload(new Uint8Array(MAX_PLAINTEXT + 1), good)).rejects.toThrow();
 		// A 65-byte value that is not a point on the curve is refused on import.
 		const off = new Uint8Array(65).fill(7);

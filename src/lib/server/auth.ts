@@ -16,6 +16,7 @@ import { setSessionCookie } from 'better-auth/cookies';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { magicLink } from 'better-auth/plugins/magic-link';
 import { passkey } from '@better-auth/passkey';
+import { SHARED_HEADER } from '#lib/shared-computer.js';
 import { audit } from './db.js';
 import { accessByEmail } from './sign-in-access.js';
 import { LIMITS, hit, limitKey } from './signin-limits.js';
@@ -32,8 +33,9 @@ export const CODE_SECONDS = 60 * 10;
 export const CODE_TRIES = 5;
 /** "This is a shared computer": the session ends when the browser closes, or after 12 hours. */
 export const SHARED_SECONDS = 60 * 60 * 12;
-/** Set by the hub's own code form on its server-side call (the public route is switched off). */
-export const SHARED_HEADER = 'x-cv-shared-computer';
+/** Set by the hub's own code form on its server-side call (the public route is switched off) and
+ *  by the sign-in page on a passkey sign-in. */
+export { SHARED_HEADER };
 
 export type SendSignIn = (email: string, url: string, code?: string) => Promise<void>;
 
@@ -55,9 +57,11 @@ export interface AuthDeps {
 	adminEmails?: string;
 }
 
-/** The email OTP plugin's public routes. Nothing in the hub uses them; the sign-in form calls
- *  auth.api on the server, which these switches do not affect. */
+/** Public routes the hub never uses: the email OTP plugin's, and the magic link's send route. The
+ *  sign-in form calls auth.api on the server (after the bot check and the limits), which these
+ *  switches do not affect; a direct POST would skip both. */
 export const OFF_PATHS = [
+	'/sign-in/magic-link',
 	'/email-otp/send-verification-otp',
 	'/email-otp/check-verification-otp',
 	'/email-otp/verify-email',
@@ -74,10 +78,15 @@ export function isSharedSession(session: unknown): boolean {
 	return Boolean((session as { shared?: unknown } | null)?.shared);
 }
 
-/** Did this sign-in ask for a shared-computer session? The code form sets SHARED_HEADER; the
- *  emailed link carries shared=1 inside its callbackURL. */
-function wantsShared(ctx: { path?: string; headers?: Headers; query?: Record<string, unknown> }) {
-	if (ctx.path === '/sign-in/email-otp') return ctx.headers?.get(SHARED_HEADER) === '1';
+/** Did this sign-in ask for a shared-computer session? The code form and the passkey button set
+ *  SHARED_HEADER; the emailed link carries shared=1 inside its callbackURL. */
+export function wantsShared(ctx: {
+	path?: string;
+	headers?: Headers;
+	query?: Record<string, unknown>;
+}) {
+	if (ctx.path === '/sign-in/email-otp' || ctx.path === '/passkey/verify-authentication')
+		return ctx.headers?.get(SHARED_HEADER) === '1';
 	const back = typeof ctx.query?.callbackURL === 'string' ? ctx.query.callbackURL : '';
 	if (!back) return false;
 	try {
@@ -96,7 +105,7 @@ function dropSetCookie(headers: Headers | null | undefined, name: string) {
 	for (const c of keep) headers.append('set-cookie', c);
 }
 
-/** Shared computers: a new session from the code form or the link is cut to SHARED_SECONDS,
+/** Shared computers: a new session from the code form, the link or a passkey is cut to SHARED_SECONDS,
  *  marked shared, and its cookie has no expiry (Better Auth's "don't remember me", which also
  *  stops the session sliding forward). Passkey enrolment is refused on such a session. */
 function sharedComputer(): BetterAuthPlugin {
@@ -118,7 +127,10 @@ function sharedComputer(): BetterAuthPlugin {
 			],
 			after: [
 				{
-					matcher: (ctx) => ctx.path === '/sign-in/email-otp' || ctx.path === '/magic-link/verify',
+					matcher: (ctx) =>
+						ctx.path === '/sign-in/email-otp' ||
+						ctx.path === '/magic-link/verify' ||
+						ctx.path === '/passkey/verify-authentication',
 					handler: createAuthMiddleware(async (ctx) => {
 						const fresh = ctx.context.newSession;
 						if (!fresh || !wantsShared(ctx)) return;
@@ -164,6 +176,23 @@ export function buildAuth(deps: AuthDeps) {
 		const ctx = await self.$context;
 		await ctx.internalAdapter.deleteVerificationByIdentifier(`sign-in-otp-${email}`);
 		return self.api.createVerificationOTP({ body: { email, type: 'sign-in' } });
+	}
+
+	/** Roster check, the per-address limit, then the one email with the link and the code. */
+	async function sendSignIn(email: string, url: string) {
+		const person = await allowed(email);
+		if (!person) {
+			// Same answer to the browser either way; only the audit knows.
+			await audit(rotaDb, 'app', 'sign-in refused', { reason: 'not allowed' });
+			return;
+		}
+		const to = email.trim().toLowerCase();
+		if (!(await hit(rotaDb, await limitKey('send-email', to), LIMITS.sendPerEmail))) {
+			await audit(rotaDb, person.name, 'sign-in email limited');
+			return;
+		}
+		await deps.send(to, url, await newCode(to));
+		await audit(rotaDb, person.name, 'sign-in link sent');
 	}
 
 	const auth = betterAuth({
@@ -222,20 +251,12 @@ export function buildAuth(deps: AuthDeps) {
 				expiresIn: LINK_SECONDS,
 				storeToken: 'hashed',
 				rateLimit: { window: 60 * 10, max: 5 },
+				// The Roster check, the limit and the send run in the background when the Worker gives
+				// a waitUntil, so the answer comes back at once whether or not the address is known.
 				sendMagicLink: async ({ email, url }) => {
-					const person = await allowed(email);
-					if (!person) {
-						// Same answer to the browser either way; only the audit knows.
-						await audit(rotaDb, 'app', 'sign-in refused', { reason: 'not allowed' });
-						return;
-					}
-					const to = email.trim().toLowerCase();
-					if (!(await hit(rotaDb, await limitKey('send-email', to), LIMITS.sendPerEmail))) {
-						await audit(rotaDb, person.name, 'sign-in email limited');
-						return;
-					}
-					await deps.send(to, url, await newCode(to));
-					await audit(rotaDb, person.name, 'sign-in link sent');
+					const work = sendSignIn(email, url);
+					if (deps.background) deps.background(work.catch(() => {}));
+					else await work;
 				}
 			}),
 			emailOTP({
@@ -251,7 +272,7 @@ export function buildAuth(deps: AuthDeps) {
 				rpID: host,
 				rpName: 'Crestview Media Team',
 				origin: deps.origin,
-				authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' }
+				authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' }
 			}),
 			sharedComputer(),
 			// Must stay last (Better Auth warns otherwise).

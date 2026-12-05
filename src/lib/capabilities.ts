@@ -121,6 +121,8 @@ export const CAPABILITIES = {
 	 */
 	'checklists.use': ['av:member', 'coordinator', 'admin'],
 	'settings.edit': ['coordinator', 'admin', 'editor'],
+	// The Youth account and Team focus switches on Hub settings: leaders and admins only.
+	'settings.safeguarding': ['coordinator', 'admin'],
 	/** The usual order of service (kind order, /admin/content/order): coordinators, editors and the worship leader. */
 	'order.edit': ['coordinator', 'admin', 'editor', 'worship:lead'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],

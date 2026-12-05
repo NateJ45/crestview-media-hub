@@ -153,7 +153,7 @@ in once by email link.
 After the move, `docs/DOMAIN.md` "After the switch: edge protection" adds the free edge rules
 (one rate limiting rule on the sign-in and `/try` posts, the free managed ruleset, Bot Fight
 Mode and JavaScript Detections left off) and, after a settling period, turns off the old
-`workers.dev` address and preview URLs (`workers_dev` and `preview_urls` set to `false`) so nobody
+`workers.dev` address (`workers_dev` set to `false`; preview URLs are already off) so nobody
 can skip the rules by using the old address.
 
 ## Step 2: try the short emails on yourself

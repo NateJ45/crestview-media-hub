@@ -100,19 +100,34 @@ export async function giveThanks(
 		};
 	const note = cleanNote(v.note);
 	const at = now.toISOString();
-	let sent = 0;
-	for (const name of to) {
-		const r = await db
-			.prepare(
-				`INSERT OR IGNORE INTO thanks
-				 (id, to_person, from_person, reason, note, service_date, given_on, created_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-			)
-			.bind(crypto.randomUUID(), name, by, v.reason, note, sunday, today, at)
-			.run();
-		sent += r.meta.changes ? 1 : 0;
+	// One batch (one transaction), each row guarded by the day's count, so two sends at once
+	// can never go past the limit between the check above and the writes.
+	const rows = await db.batch(
+		to.map((name) =>
+			db
+				.prepare(
+					`INSERT OR IGNORE INTO thanks
+					 (id, to_person, from_person, reason, note, service_date, given_on, created_at)
+					 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+					 WHERE (SELECT COUNT(*) FROM thanks WHERE from_person = ?3 AND given_on = ?7) < ?9`
+				)
+				.bind(crypto.randomUUID(), name, by, v.reason, note, sunday, today, at, THANKS_PER_DAY)
+		)
+	);
+	const sent = rows.filter((r) => r.meta?.changes).length;
+	if (!sent) {
+		const usedNow = await db
+			.prepare(`SELECT COUNT(*) AS n FROM thanks WHERE from_person = ? AND given_on = ?`)
+			.bind(by, today)
+			.first<{ n: number }>();
+		return (usedNow?.n ?? 0) >= THANKS_PER_DAY
+			? {
+					ok: false,
+					status: 429,
+					message: `That is past ${THANKS_PER_DAY} thanks in one day. Try again tomorrow.`
+				}
+			: { ok: false, status: 409, message: 'You already sent that thanks today.' };
 	}
-	if (!sent) return { ok: false, status: 409, message: 'You already sent that thanks today.' };
 	await audit(db, by, 'thanks.give', { to, reason: v.reason, sunday });
 	return {
 		ok: true,

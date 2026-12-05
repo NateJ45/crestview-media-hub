@@ -57,6 +57,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	// AV only (docs/TEAM-AUDIENCES-PLAN.md slice 5): the AV team, never the base volunteer.
 	'checklists.use': ['av:member', 'coordinator', 'admin'],
 	'settings.edit': ['coordinator', 'admin', 'editor'],
+	'settings.safeguarding': ['coordinator', 'admin'],
 	'order.edit': ['coordinator', 'admin', 'editor', 'worship:lead'],
 	'pages.edit': ['coordinator', 'admin', 'editor'],
 	'pages.publish': ['coordinator', 'admin', 'editor'],

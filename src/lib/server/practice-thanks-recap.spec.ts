@@ -126,6 +126,25 @@ describe('thanks', () => {
 		const next = await giveThanks(db, { by, to: [to], reason: 'calm' }, later(86_400_000));
 		expect(next.ok).toBe(true);
 	});
+	it('keeps the daily limit when two sends arrive at once', async () => {
+		const [by, to, other] = await names();
+		for (let i = 0; i < THANKS_PER_DAY - 1; i++)
+			db.raw
+				.prepare(
+					`INSERT INTO thanks (id, to_person, from_person, reason, given_on, created_at, archived_at)
+					 VALUES (?, ?, ?, 'great', '2027-03-01', ?, ?)`
+				)
+				.run(`t${i}`, to, by, NOW.toISOString(), NOW.toISOString());
+		const results = await Promise.all([
+			giveThanks(db, { by, to: [to], reason: 'calm' }, NOW),
+			giveThanks(db, { by, to: [other], reason: 'calm' }, NOW)
+		]);
+		expect(results.filter((r) => r.ok)).toHaveLength(1);
+		const n = db.raw
+			.prepare(`SELECT COUNT(*) AS n FROM thanks WHERE from_person = ? AND given_on = ?`)
+			.get(by, '2027-03-01') as { n: number };
+		expect(n.n).toBe(THANKS_PER_DAY);
+	});
 	it('is archived, never deleted, and audited', async () => {
 		const [a, b] = await names();
 		await giveThanks(db, { by: a, to: [b], reason: 'taught', note: '  Kind   work ' }, NOW);

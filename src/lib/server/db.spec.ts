@@ -199,7 +199,7 @@ describe('hook and sync', () => {
 		const req = await hookRequest({ event: 'changed', reason: 'onEdit', version: 'v' }, 'wrong');
 		const res = await handleHook(e, req, (p) => deferred.push(p));
 		expect(res.status).toBe(401);
-		expect(await res.text()).toBe('bad_signature');
+		expect(await res.text()).toBe('Refused'); // the reason stays in the log only
 		await Promise.all(deferred);
 		expect(count(e.DB, 'services')).toBe(0);
 		expect(e.notify).not.toHaveBeenCalled();

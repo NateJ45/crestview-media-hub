@@ -64,9 +64,11 @@ export async function verifyCode(
 		return { ok: false, problem: 'limited' };
 	}
 	const wrongKey = await limitKey('wrong', p.email);
-	if ((await used(d.db, wrongKey, LIMITS.wrongPerEmail)) >= LIMITS.wrongPerEmail.max) {
-		return { ok: false, problem: 'locked' };
-	}
+	const hourKey = await limitKey('wrong-hour', p.email);
+	const lockedNow = async () =>
+		(await used(d.db, wrongKey, LIMITS.wrongPerEmail)) >= LIMITS.wrongPerEmail.max ||
+		(await used(d.db, hourKey, LIMITS.wrongPerEmailHour)) >= LIMITS.wrongPerEmailHour.max;
+	if (await lockedNow()) return { ok: false, problem: 'locked' };
 	const headers = new Headers(d.headers);
 	headers.delete(SHARED_HEADER);
 	if (p.shared) headers.set(SHARED_HEADER, '1');
@@ -79,8 +81,8 @@ export async function verifyCode(
 			// An expired or used-up code reads the same as a wrong one, so the answer never
 			// tells anyone whether an email is on the rota.
 			await hit(d.db, wrongKey, LIMITS.wrongPerEmail);
-			const n = await used(d.db, wrongKey, LIMITS.wrongPerEmail);
-			return { ok: false, problem: n >= LIMITS.wrongPerEmail.max ? 'locked' : 'wrong' };
+			await hit(d.db, hourKey, LIMITS.wrongPerEmailHour);
+			return { ok: false, problem: (await lockedNow()) ? 'locked' : 'wrong' };
 		}
 		console.error('[sign-in] code sign-in failed', reason || (e as Error).message);
 		return { ok: false, problem: 'failed' };

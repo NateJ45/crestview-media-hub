@@ -201,7 +201,7 @@ describe('did this help', () => {
 
 	it('keeps words and counts only, never a name or anything about who asked', async () => {
 		// "Casey" stands in for a Roster name (seedSearch puts it on the Roster).
-		await recordAskFeedback(db, { q: 'organ blower Casey', vote: 'down', first: true }, TODAY);
+		await recordAskFeedback(db, { q: 'organ blower Casey', vote: 'down' }, TODAY, 'p0');
 		const rows = all();
 		expect(rows.length).toBe(1);
 		expect(JSON.stringify(rows)).not.toMatch(/casey/i);
@@ -230,10 +230,10 @@ describe('did this help', () => {
 
 	it('lists gaps, puts one on "Needs you" at three devices, and a yes never counts a device', async () => {
 		for (let i = 0; i < 3; i++)
-			await recordAskFeedback(db, { q: 'hearing loop', vote: 'none', first: true }, TODAY);
+			await recordAskFeedback(db, { q: 'hearing loop', vote: 'none' }, TODAY, `p${i}`);
 		for (let i = 0; i < 5; i++)
-			await recordAskFeedback(db, { q: 'batteries', vote: 'up', first: true }, TODAY);
-		await recordAskFeedback(db, { q: 'stage lights', vote: 'tell', first: true }, TODAY);
+			await recordAskFeedback(db, { q: 'batteries', vote: 'up' }, TODAY, `p${i}`);
+		await recordAskFeedback(db, { q: 'stage lights', vote: 'tell' }, TODAY, 'p0');
 		const gaps = await guideGaps(db, TODAY);
 		expect(gaps.map((g) => g.words)).toEqual(['hearing loop', 'stage lights']);
 		expect(gaps[0]).toMatchObject({ unanswered: 3, devices: 3, guide: null });

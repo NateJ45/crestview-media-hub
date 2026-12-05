@@ -3,6 +3,7 @@
 // here sends email and nothing is written to the Sheet: enquiry-notify.ts asks the Sheet's
 // script to email the coordinators, and records here whether that worked.
 
+import { isBareEmail } from '#lib/contact-link.js';
 import { audit } from './db.js';
 
 export const ENQUIRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
@@ -136,12 +137,10 @@ export type EnquiryErrors = Partial<Record<'name' | 'contact' | 'job' | 'questio
 export const PER_SENDER_PER_HOUR = 3;
 export const PER_DAY = 40;
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-/** Is `contact` an email address or a phone number (seven or more digits)? */
+/** Is `contact` a bare email address (isBareEmail) or a phone number (seven or more digits)? */
 export function contactKind(contact: string): 'email' | 'phone' | null {
 	const c = contact.trim();
-	if (EMAIL.test(c)) return 'email';
+	if (isBareEmail(c)) return 'email';
 	if (/^[\d\s().+-]+$/.test(c) && c.replace(/\D/g, '').length >= 7) return 'phone';
 	return null;
 }

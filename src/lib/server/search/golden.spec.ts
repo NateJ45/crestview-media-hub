@@ -4,11 +4,26 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { memoryD1 } from '../d1-sqlite.testutil';
 import { runSearch } from './run';
-import { AS, seedSearch } from './seed.testutil';
+import { addDoc, addPage, AS, seedSearch } from './seed.testutil';
 
 let db: ReturnType<typeof memoryD1>;
 beforeAll(async () => {
 	db = await seedSearch();
+	// A worship-team course: only the team and the worship roles may open it (courseVisibleTo).
+	await addPage(db, {
+		slug: 'learn/band-basics/tuning',
+		title: 'Tuning before the band',
+		area: 'course',
+		body: 'Tune the keyboard before the band warms up.\n\n## Monitors\n\nAsk for the wedge mix.'
+	});
+	await addDoc(db, 'course', 'band-basics', 'Band basics', '', {
+		summary: 'Getting the worship band ready.',
+		level: 'Beginner',
+		order: 2,
+		team: 'worship',
+		lessons: [{ id: 'tuning', guide: 'learn/band-basics/tuning', minutes: 5, links: [] }],
+		quiz: { passMark: 80, questions: [] }
+	});
 });
 
 type Who = 'v' | 'c' | 'm';
@@ -104,5 +119,47 @@ describe('golden set', () => {
 			got.some((g) => want.test(g)),
 			got.join('\n')
 		).toBe(true);
+	});
+});
+
+// Who must NOT find what: one case per persona off the rota. A course or checklist row
+// reaches only the people who can open it.
+const refsFor = async (who: keyof typeof AS, q: string) =>
+	(await runSearch(db, AS[who], q, { perGroup: 20 })).groups.flatMap((g) =>
+		g.hits.map((h) => h.ref)
+	);
+
+describe('privacy by persona', () => {
+	const worshipCourse = /band-basics/;
+	const checklist = /^checklist:/;
+
+	it.each(['editor', 'staff', 'creativeOnly'] as const)(
+		'%s finds no worship-team course or lesson',
+		async (who) => {
+			for (const q of ['tune the keyboard', 'band basics', 'wedge mix'])
+				expect(
+					(await refsFor(who, q)).filter((r) => worshipCourse.test(r)),
+					q
+				).toEqual([]);
+		}
+	);
+
+	it.each(['worship', 'volunteer'] as const)('%s finds the worship-team course', async (who) => {
+		expect((await refsFor(who, 'tune the keyboard')).some((r) => worshipCourse.test(r))).toBe(true);
+	});
+
+	it.each(['staff', 'worship', 'creativeOnly'] as const)(
+		'%s finds no AV checklist step',
+		async (who) => {
+			for (const q of ['welcome slide', 'go live five minutes before'])
+				expect(
+					(await refsFor(who, q)).filter((r) => checklist.test(r)),
+					q
+				).toEqual([]);
+		}
+	);
+
+	it.each(['editor', 'volunteer'] as const)('%s still finds the checklist step', async (who) => {
+		expect((await refsFor(who, 'welcome slide')).some((r) => checklist.test(r))).toBe(true);
 	});
 });

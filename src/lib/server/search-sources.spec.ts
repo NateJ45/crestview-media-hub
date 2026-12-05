@@ -18,6 +18,7 @@ import {
 	SOURCES,
 	type SearchSource
 } from './search-sources';
+import { addDoc, addPage } from './search/seed.testutil';
 
 const TODAY = '2026-11-21';
 let db: ReturnType<typeof memoryD1>;
@@ -55,7 +56,7 @@ describe('buildSearchIndex', () => {
 	});
 
 	it('gives a volunteer guides, their own Sundays, checklists and screens, never the Roster', async () => {
-		const { items, today } = await index(['volunteer'], 'Pat');
+		const { items, today } = await index(['volunteer', 'av:member'], 'Pat');
 		expect(today).toBe(TODAY);
 		const k = kinds(items);
 		expect(k.has('fix')).toBe(true);
@@ -340,5 +341,79 @@ describe('dedupeByHref', () => {
 			item({ href: '', run: { kind: 'appearance' } })
 		]);
 		expect(out).toHaveLength(4);
+	});
+});
+
+describe('course lessons and checklists in /search.json', () => {
+	beforeEach(async () => {
+		await addPage(db, {
+			slug: 'learn/booth-basics/safety',
+			title: 'Booth safety',
+			area: 'course',
+			body: 'Tape down any cable that crosses a walkway.'
+		});
+		await addPage(db, {
+			slug: 'learn/band-basics/tuning',
+			title: 'Tuning before the band',
+			area: 'course',
+			body: 'Tune the keyboard before the band warms up.'
+		});
+		// A lesson whose course was never published: nobody reads it in search.
+		await addPage(db, {
+			slug: 'learn/draft-course/intro',
+			title: 'Draft lesson',
+			area: 'course',
+			body: 'Words of a course that is not live.'
+		});
+		const quiz = { passMark: 80, questions: [] };
+		await addDoc(db, 'course', 'booth-basics', 'Booth basics', '', {
+			summary: 'Booth things.',
+			level: 'Beginner',
+			order: 1,
+			lessons: [{ id: 'safety', guide: 'learn/booth-basics/safety', minutes: 5, links: [] }],
+			quiz
+		});
+		await addDoc(db, 'course', 'band-basics', 'Band basics', '', {
+			summary: 'Band things.',
+			level: 'Beginner',
+			order: 2,
+			team: 'worship',
+			lessons: [{ id: 'tuning', guide: 'learn/band-basics/tuning', minutes: 5, links: [] }],
+			quiz
+		});
+	});
+
+	const lessonHrefs = async (roles: AnyRole[], rota: string | null) =>
+		(await index(roles, rota)).items
+			.map((i) => i.href)
+			.filter((h) => h.startsWith('/wiki/learn/'))
+			.map((h) => h.split('#')[0]);
+
+	it('the team reads every live course, never a lesson of a course that is not live', async () => {
+		const got = new Set(await lessonHrefs(['volunteer', 'av:member'], 'Jordan'));
+		expect(got).toEqual(
+			new Set(['/wiki/learn/booth-basics/safety', '/wiki/learn/band-basics/tuning'])
+		);
+	});
+
+	it('the worship team reads only its own course', async () => {
+		expect(new Set(await lessonHrefs(['guest', 'worship'], null))).toEqual(
+			new Set(['/wiki/learn/band-basics/tuning'])
+		);
+	});
+
+	it('church staff and editors read no course lesson', async () => {
+		expect(await lessonHrefs(['guest', 'viewer'], null)).toEqual([]);
+		expect(await lessonHrefs(['guest', 'editor'], null)).toEqual([]);
+	});
+
+	it('checklists only for people who tick or edit them', async () => {
+		const has = async (roles: AnyRole[], rota: string | null) =>
+			(await index(roles, rota)).items.some((i) => i.kind === 'checklist');
+		expect(await has(['volunteer', 'av:member'], 'Jordan')).toBe(true);
+		expect(await has(['guest', 'editor'], null)).toBe(true);
+		expect(await has(['guest', 'viewer'], null)).toBe(false);
+		expect(await has(['guest', 'worship'], null)).toBe(false);
+		expect(await has(['guest', 'creative:member'], null)).toBe(false);
 	});
 });

@@ -139,7 +139,14 @@ describe('scanners and previewers', () => {
 			automatic: false,
 			why: null
 		});
-		expect(isAutomatic('GET', h({ 'user-agent': browser })).automatic).toBe(false);
+	});
+
+	it('a browser-looking request with no Sec-Fetch-Dest gets the button, not a recorded yes', () => {
+		// Every current browser sends it on a link click; a scanner faking a browser often does not.
+		expect(isAutomatic('GET', h({ 'user-agent': browser }))).toEqual({
+			automatic: true,
+			why: 'fetch-dest'
+		});
 	});
 
 	it.each([

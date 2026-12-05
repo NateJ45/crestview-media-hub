@@ -30,11 +30,21 @@
 
 	// The count is re-read when the window comes back and after moving around, at most every
 	// 15 seconds; a rota change already reloads it through the live connection.
+	// Re-reading it re-runs the whole frame's load (rail, faces, tours...), so after moving between
+	// pages it waits longer (a minute) and for an idle moment, so it never slows the next click
+	// (docs/PERFORMANCE.md "Moving between pages").
 	let last = 0;
-	function refresh() {
-		if (Date.now() - last < 15_000) return;
+	function refresh(gap = 15_000) {
+		if (Date.now() - last < gap) return;
 		last = Date.now();
 		void invalidate('hub:notices');
+	}
+	const NAV_GAP = 60_000;
+	function refreshWhenIdle() {
+		if (Date.now() - last < NAV_GAP) return;
+		if ('requestIdleCallback' in window)
+			requestIdleCallback(() => refresh(NAV_GAP), { timeout: 3000 });
+		else setTimeout(() => refresh(NAV_GAP), 1000);
 	}
 	onMount(() => {
 		last = Date.now();
@@ -48,7 +58,7 @@
 	});
 	afterNavigate((nav) => {
 		open = false;
-		if (nav.type !== 'enter') refresh();
+		if (nav.type !== 'enter') refreshWhenIdle();
 	});
 
 	$effect(() => {

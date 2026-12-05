@@ -4,6 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/capabilities.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { stationTap } from '#lib/server/arrivals.js';
 import { clearFlag, currentRun, raiseFlag } from '#lib/server/live.js';
@@ -36,6 +37,9 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			const run = await currentRun(env.DB);
 			if (!run || run.state !== 'live') return reply(false, 'The service is not being called.');
 			const jobs = await jobsOnService(env.DB, viewer, run.serviceId, run.service);
+			// Only someone with a job on this service, or a leader calling it.
+			if (!jobs.length && !can(locals.roles, 'live.call'))
+				return reply(false, 'You are not on this service.');
 			const r = await raiseFlag(env.DB, rota, jobs.map((j) => j.role).join(' and '));
 			if (r.ok) pushLive();
 			return reply(r.ok);

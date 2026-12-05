@@ -646,6 +646,23 @@ export async function adultAgreed(
  * Would these words name someone they must not? Someone linked to the picture is matched in any
  * case; anyone else currently under 18 only when written as a name.
  */
+/**
+ * The naming check for someone who may not know who is under 18 (no `minors.read`): any
+ * person on the Roster named in the words refuses, so the answer is the same for an adult and
+ * an under-18 and says nothing about either. Leaders get `wordsNameMinor` instead.
+ */
+export async function wordsNameAnyone(
+	db: D1Database,
+	mediaId: string | null,
+	words: { alt: string; caption: string; credit: string },
+	today = todayIso()
+): Promise<boolean> {
+	const [people, names] = await Promise.all([listPeople(db), namesByPerson(db)]);
+	const text = wordsOf(words);
+	if (people.some((p) => namesAny(text, names(p.rota)))) return true;
+	return wordsNameMinor(db, mediaId, words, today);
+}
+
 export async function wordsNameMinor(
 	db: D1Database,
 	mediaId: string | null,

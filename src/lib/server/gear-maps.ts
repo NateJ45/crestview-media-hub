@@ -1,4 +1,4 @@
-// Booth maps (D1 `gear_maps`, `gear_map_boxes`, `gear_map_lines`, migration 0138;
+// Booth maps (D1 `gear_maps`, `gear_map_boxes`, `gear_map_lines`, migration 0139;
 // docs/BOOTH-MAP-PLAN.md). App-owned: nothing goes to the Sheet and nobody is emailed. Routes
 // check `gear.read` / `gear.manage` first and pass the rota name as `by`. One live map per
 // room. A save is the whole map at once, guarded by the `updated_at` the editor loaded; a box or

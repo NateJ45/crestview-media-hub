@@ -13,6 +13,7 @@
 // getPageById (the editing view); `getPageById(..., { live: true })` is the published view.
 import { buildEntries } from '#lib/wiki/search.js';
 import { imageSize, type ImageSize } from '#lib/editor/image-size.js';
+import { stripLocation } from './strip-location.js';
 import { versionStamp } from '#lib/when-words.js';
 import {
 	ASSET_MIMES,
@@ -285,14 +286,23 @@ export async function getPageById(
 	return opts.live ? toPage(r) : toEditPage(r);
 }
 
-/** The search entries for every live page (the guides part of /search.json, src/lib/server/search-sources.ts). */
-export async function searchEntriesFor(db: D1Database): Promise<SearchEntry[]> {
+/**
+ * The search entries for every live page (the guides part of /search.json,
+ * src/lib/server/search-sources.ts). Course lesson pages (area `course`) are left out unless
+ * their slug is in `openLessons`: the lessons of live courses this reader may open
+ * (courseVisibleTo), which the caller works out. Left out by default.
+ */
+export async function searchEntriesFor(
+	db: D1Database,
+	opts: { openLessons?: ReadonlySet<string> } = {}
+): Promise<SearchEntry[]> {
 	const { results } = await db
 		.prepare(
 			`SELECT ${SUMMARY_COLS}, body FROM wiki_pages WHERE archived_at IS NULL AND ${PUBLISHED}`
 		)
 		.all<PageRow>();
-	return buildEntries(results.map(toPage));
+	const open = opts.openLessons ?? new Set<string>();
+	return buildEntries(results.filter((r) => r.area !== 'course' || open.has(r.slug)).map(toPage));
 }
 
 // ---- Writing pages ----
@@ -810,19 +820,23 @@ export async function assetId(bytes: Uint8Array): Promise<string> {
 		.slice(0, 24);
 }
 
-/** Store an image (png, jpeg, webp, gif or svg, up to 700 KB). The same bytes are stored once. */
+/**
+ * Store an image (png, jpeg, webp, gif or svg, up to 700 KB). The same bytes are stored once.
+ * Location is dropped first (strip-location.ts), whatever the browser did before sending it.
+ */
 export async function putAsset(
 	db: D1Database,
 	file: AssetFile,
 	by: string,
 	now = new Date()
 ): Promise<AssetResult> {
-	const bytes = toBytes(file.bytes);
+	let bytes = toBytes(file.bytes);
 	const mime = file.mime.split(';')[0].trim().toLowerCase() as AssetMime;
 	if (!bytes.length) return { ok: false, reason: 'empty' };
 	if (!ASSET_MIMES.includes(mime)) return { ok: false, reason: 'type' };
 	if (bytes.length > L.assetBytes) return { ok: false, reason: 'too-big' };
 	if (!looksLike(mime, bytes)) return { ok: false, reason: 'mismatch' };
+	bytes = stripLocation(mime, bytes).bytes;
 	const id = await assetId(bytes);
 	const dims = imageSize(mime, bytes);
 	await db
