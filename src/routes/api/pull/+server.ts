@@ -5,7 +5,8 @@
 // public page whose planned time has come (page-schedule.ts), makes the Sunday recap on Monday
 // morning (recap.ts), and takes the day's backup once
 // after 03:00 (backup.ts).
-import { env, waitUntil } from 'cloudflare:workers';
+import { cache, env, waitUntil } from 'cloudflare:workers';
+import { purgePublic } from '#lib/server/edge-cache.js';
 import { json } from '@sveltejs/kit';
 import { maybeBackup } from '#lib/server/backup.js';
 import { maybeSweepAdults } from '#lib/server/minors.js';
@@ -53,7 +54,12 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(maybeSweepAdults(env.DB));
 		// Monday morning only: yesterday's Sunday recap, once (never throws).
 		waitUntil(maybeGenerateRecap(env.DB));
-		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
+		// A planned publish clears the edge copy of the public pages (edge-cache.ts).
+		waitUntil(
+			runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS).then((r) =>
+				r.published > 0 ? purgePublic(cache) : false
+			)
+		);
 		// Routine to-dos that come due in the next few days (never throws, once per period).
 		waitUntil(runRoutines(env.DB, todayIso()));
 		// A failed enquiry email to the coordinators, tried again a few times (never throws).
@@ -78,6 +84,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };
 		const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'cron';
 		const result = await syncFromSheet(env, { force: body.force === true, who });
+		// A new rota copy may move the public "This Sunday" card: clear the edge copy.
+		if (result.changed) waitUntil(purgePublic(cache));
 		// "Ask in turn" moves on after the fresh copy, so a job just filled in the Sheet ends its
 		// cascade instead of asking someone else. Never throws; off unless the hub setting is on.
 		// The new asks reach phones through record()'s queuePush below.

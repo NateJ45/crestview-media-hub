@@ -144,7 +144,11 @@ const dbOf = new WeakMap<object, object>();
 export function sharedReadTables(sql: string): string[] | null {
 	if (/\bFROM\s+[\w."`[\]]+\s*,/i.test(sql) || /\bJOIN\s*\(/i.test(sql)) return null;
 	const names = new Set<string>();
-	for (const m of sql.matchAll(/\b(?:FROM|JOIN)\s+["`[]?(\w+)/gi)) names.add(m[1]);
+	for (const m of sql.matchAll(/\b(?:FROM|JOIN)\s+["`[]?(\w+)(\s*\()?/gi)) {
+		// json_each(?) and json_tree(?) read only the bound value, which is part of the key.
+		if (m[2] && /^json_(each|tree)$/i.test(m[1])) continue;
+		names.add(m[1]);
+	}
 	if (!names.size) return null;
 	for (const n of names) if (!SHARED_TABLES.has(n)) return null;
 	return [...names].sort();

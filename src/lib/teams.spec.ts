@@ -65,6 +65,8 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'settings.safeguarding': ['coordinator', 'admin'],
 	'todos.read': ['volunteer', 'coordinator', 'admin'],
 	'todos.manage': ['coordinator', 'admin'],
+	// The field cards (2026-12-04): the leaders and the Creative lead edit them, as they post shoots.
+	'fieldcards.edit': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	// Team chat (docs/CHAT-PLAN.md) is new: nothing opened it before.
 	'chat.read': ['volunteer', 'coordinator', 'admin'],
 	'chat.post': ['volunteer', 'coordinator', 'admin'],
