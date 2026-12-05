@@ -369,6 +369,7 @@ describe('the leaders area sub-navigation', () => {
 	const hrefs = (roles: AnyRole[]) => adminPagesFor(roles).map((p) => p.href);
 	it('shows an editor only learning paths, courses, checklists, team news, guides, pictures and public pages', () => {
 		expect(hrefs(['volunteer', 'editor'])).toEqual([
+			'/admin/all',
 			'/admin/first-sunday',
 			'/admin/paths',
 			'/admin/courses',
@@ -427,6 +428,7 @@ describe('the leaders area sub-navigation', () => {
 	});
 	it('shows church staff only the church overview, the worship documents, the clip approvals and the report', () => {
 		const staff = [
+			'/admin/all',
 			'/admin/staff',
 			'/admin/requests',
 			'/admin/worship',

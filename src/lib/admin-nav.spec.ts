@@ -4,6 +4,7 @@ import {
 	adminGroupOf,
 	adminGroupsAll,
 	adminGroupsFor,
+	adminViews,
 	adminPages,
 	adminPagesFor,
 	inAdmin
@@ -12,18 +13,25 @@ import {
 // Pages that light a destination without being a tab (First Sunday, Hub settings).
 const alsoHrefs = adminGroupsAll.flatMap((g) => g.also);
 const notTabs = (hrefs: string[]) => hrefs.filter((h) => !alsoHrefs.includes(h));
-const tabHrefs = (roles: AnyRole[]) =>
-	adminGroupsFor(roles).flatMap((g) => g.tabs.map((t) => t.href));
+// Every page a tab strip reaches: tabs, their views, and the ones behind "More".
+const reach = (g: { tabs: Tab[]; overflow: Tab[] }) =>
+	[...g.tabs, ...g.overflow].flatMap((t) => [t.href, ...(t.children ?? []).map((c) => c.href)]);
+type Tab = { href: string; children?: { href: string }[] };
+const tabHrefs = (roles: AnyRole[]) => [...new Set(adminGroupsFor(roles).flatMap((g) => reach(g)))];
 
 describe('leader destinations and view tabs', () => {
 	it('puts every old admin page in exactly one destination, with the same capability', () => {
-		const all = adminGroupsAll.flatMap((g) => g.tabs);
+		const all = adminGroupsAll.flatMap((g) => [...g.tabs, ...g.overflow]);
 		const also = adminGroupsAll.flatMap((g) => g.also);
-		expect([...all.map((t) => t.href), ...also].sort()).toEqual(
-			adminPages.map((p) => p.href).sort()
-		);
+		const hrefs = [...adminGroupsAll.flatMap((g) => reach(g)), ...also];
+		// A tab with views lists its own page twice (the tab and its first view).
+		const once = [...new Set(hrefs)];
+		expect(once.sort()).toEqual(adminPages.map((p) => p.href).sort());
+		expect(hrefs.length - once.length).toBe(all.filter((t) => t.children).length);
 		for (const t of all) {
 			expect(t.cap).toBe(adminPages.find((p) => p.href === t.href)?.cap);
+			for (const c of t.children ?? [])
+				expect(c.cap).toBe(adminPages.find((p) => p.href === c.href)?.cap);
 		}
 	});
 
@@ -33,6 +41,7 @@ describe('leader destinations and view tabs', () => {
 		const caps = Object.fromEntries(adminPages.map((p) => [p.href, p.cap]));
 		expect(caps).toEqual({
 			'/admin': 'rota.read',
+			'/admin/all': 'admin.enter',
 			'/admin/staff': 'staff.overview',
 			'/admin/stream': 'stream.read',
 			'/admin/schedule': 'rota.read',
@@ -50,6 +59,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/people/roles': 'roles.manage',
 			'/admin/people/team': 'teams.lead',
 			'/admin/people/safeguarding': 'safeguarding.manage',
+			'/admin/people/under-18': 'minors.read',
 			'/admin/training': 'rota.read',
 			'/admin/training/assigned': 'learning.assign',
 			'/admin/paths': 'training.edit',
@@ -117,7 +127,8 @@ describe('leader destinations and view tabs', () => {
 			'Church overview',
 			'Live runs',
 			'Recap',
-			'Requests'
+			'Requests',
+			'Prep'
 		]);
 		expect(tabs('schedule')).toEqual([
 			'Sundays',
@@ -126,7 +137,13 @@ describe('leader destinations and view tabs', () => {
 			'Events',
 			'Meetings'
 		]);
-		expect(tabs('people')).toEqual(['Everyone', 'New people', 'Roster', 'Enquiries', 'Roles']);
+		expect(tabs('people')).toEqual([
+			'Everyone',
+			'New people',
+			'Roster',
+			'Enquiries',
+			'Roles and teams'
+		]);
 		expect(tabs('academy')).toEqual(['Training', 'Job paths', 'Courses', 'Guides', 'Checklists']);
 		expect(tabs('content')).toEqual([
 			'All content',
@@ -135,9 +152,17 @@ describe('leader destinations and view tabs', () => {
 			'Team news',
 			'Email words'
 		]);
-		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Feedback', 'Search', 'Logs']);
+		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Stream', 'Chat', 'Logs']);
 		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Gear', 'Faults', 'Help cards']);
-		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
+		const more = (key: string) =>
+			adminGroupsAll.find((g) => g.key === key)?.overflow.map((t) => t.label);
+		expect(more('schedule')).toEqual(['Away check']);
+		expect(more('people')).toEqual(['Safeguarding']);
+		expect(more('insights')).toEqual(['Feedback', 'Search']);
+		expect(more('setup')).toEqual(['Licensing']);
+		// Church overview is hidden from anyone who can read the rota, so five show at most.
+		for (const g of adminGroupsAll)
+			expect(g.tabs.filter((t) => !t.hideFrom).length).toBeLessThanOrEqual(5);
 	});
 
 	it('shows a leader every page and opens each destination on its first tab', () => {
@@ -201,7 +226,6 @@ describe('leader destinations and view tabs', () => {
 		expect(adminGroupsFor(['admin']).find((g) => g.key === 'people')?.href).toBe('/admin/people');
 		// An editor can open First Sunday (an `also` page) but that is not a door.
 		expect(adminGroupsFor(['volunteer', 'editor']).find((g) => g.key === 'people')).toBeUndefined();
-		for (const g of adminGroupsAll) expect(g.tabs.length).toBeLessThanOrEqual(5);
 	});
 
 	it('shows Church overview as a tab only to people who cannot read the rota', () => {
@@ -245,5 +269,70 @@ describe('leader destinations and view tabs', () => {
 		expect(inAdmin('/admin/setup')).toBe(true);
 		expect(inAdmin('/administrators')).toBe(false);
 		expect(inAdmin('/my')).toBe(false);
+	});
+});
+
+describe('what a leader page shows over its content (audit H6)', () => {
+	const coord: AnyRole[] = ['volunteer', 'coordinator'];
+	const admin: AnyRole[] = ['volunteer', 'admin'];
+
+	it('never shows a tab strip with nothing lit: every page is a tab, a view or a sub-page', () => {
+		for (const roles of [coord, admin]) {
+			for (const p of adminPagesFor(roles)) {
+				const v = adminViews(roles, p.href);
+				if (v.current) {
+					expect(
+						[...v.tabs, ...v.overflow].map((t) => t.href),
+						p.href
+					).toContain(v.current);
+				} else {
+					// No strip: a sub-page, which names where it came from.
+					expect([...alsoHrefs, '/admin/staff'], p.href).toContain(p.href); // Church overview: a coordinator's link, back to Overview
+					expect(v.back, p.href).not.toBeNull();
+				}
+			}
+		}
+	});
+
+	it('lights Prep for Needed, Series and Loop and shows their views', () => {
+		for (const p of ['/admin/prep', '/admin/prep/series', '/admin/prep/loop']) {
+			const v = adminViews(coord, p);
+			expect(v.current).toBe('/admin/prep');
+			expect(v.children.map((c) => c.label)).toEqual(['Needed', 'Series', 'Loop']);
+			expect(v.childCurrent).toBe(p);
+		}
+	});
+
+	it('merges Licensing and Safeguarding and puts the rarely used views behind More', () => {
+		expect(adminViews(coord, '/admin/licences').current).toBe('/admin/songs');
+		expect(adminViews(coord, '/admin/licences').children.map((c) => c.label)).toEqual([
+			'Song log',
+			'Licences'
+		]);
+		expect(adminViews(coord, '/admin/people/under-18').current).toBe('/admin/people/safeguarding');
+		expect(adminViews(coord, '/admin/search').overflow.map((t) => t.label)).toEqual([
+			'Feedback',
+			'Search'
+		]);
+		expect(adminViews(coord, '/admin/search').current).toBe('/admin/search');
+	});
+
+	it('gives a sub-page a way back instead of a strip', () => {
+		const v = adminViews(coord, '/admin/content/links');
+		expect(v.current).toBe('');
+		expect(v.back).toEqual({ href: '/admin/content', label: 'All content' });
+		expect(adminViews(coord, '/admin/content/social/clips').back?.href).toBe(
+			'/admin/content/social'
+		);
+		expect(adminViews(coord, '/admin/first-sunday').back?.href).toBe('/admin/new-people');
+		expect(adminViews(coord, '/admin/courses/review').back?.href).toBe('/admin/courses');
+	});
+
+	it('hides a tab while its hub switch is off, and not for tests that pass no flags', () => {
+		const labels = (flags?: { chat?: boolean; away?: boolean }) =>
+			adminViews(coord, '/admin/report', flags).tabs.map((t) => t.label);
+		expect(labels()).toContain('Chat');
+		expect(labels({ chat: false })).not.toContain('Chat');
+		expect(adminViews(coord, '/admin/schedule', { away: false }).overflow).toEqual([]);
 	});
 });

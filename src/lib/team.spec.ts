@@ -10,6 +10,9 @@ import {
 	academyTabs,
 	hasAcademy,
 	teamWorkspace,
+	guestWorkspace,
+	NAV_GROUPS,
+	NAV_GROUP_IDS,
 	timeMinutes,
 	timeWords,
 	withAmPm,
@@ -184,6 +187,33 @@ describe('the three areas', () => {
 		expect(hrefs(['volunteer'])).toHaveLength(4);
 		expect(hasAcademy(['guest', 'worship'])).toBe(true);
 		expect(hasAcademy(['guest', 'viewer'])).toBe(false);
+	});
+});
+
+describe('the Team groups', () => {
+	const inGroup = (id: string) =>
+		teamWorkspace.filter((i) => i.group === id && !i.foot).map((i) => i.href);
+
+	it('puts every Team item in one headed group, and the foot utilities in none', () => {
+		const team = teamWorkspace.filter((i) => i.section === 'team');
+		for (const i of team) {
+			if (i.foot) expect(i.group, i.href).toBeUndefined();
+			else expect(NAV_GROUP_IDS, i.href).toContain(i.group);
+		}
+		// Only the Team area has groups.
+		expect(teamWorkspace.filter((i) => i.section !== 'team' && i.group)).toEqual([]);
+		expect(worshipWorkspace.some((i) => i.group)).toBe(false);
+	});
+
+	it('names the groups the audit asked for', () => {
+		expect(NAV_GROUPS.map((g) => g.label)).toEqual(['Talk', 'Work', 'Kit', 'People']);
+		expect(inGroup('talk').sort()).toEqual(['/my/chat', '/my/news']);
+		expect(inGroup('work').sort()).toEqual(
+			['/my/requests', '/my/shoots', '/my/social', '/my/todos'].sort()
+		);
+		expect(inGroup('kit').sort()).toEqual(['/my/brand', '/my/galleries', '/my/gear']);
+		expect(inGroup('people').sort()).toEqual(['/my/series', '/my/team']);
+		expect(guestWorkspace.find((i) => i.href === '/my/social?account=youth')?.group).toBe('work');
 	});
 });
 

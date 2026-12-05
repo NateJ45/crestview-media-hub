@@ -65,12 +65,6 @@
 
 <ContentHeader {status} />
 
-<p class="links">
-	<a href="/admin/prep/series">Sermon series</a>
-	<a href="/admin/prep/loop">Announcement loop</a>
-	<a href="/loop" target="_blank" rel="noopener">Open the loop player</a>
-</p>
-
 {#if form?.message && !open}<Notice bad>{form.message}</Notice>{/if}
 {#if form && 'added' in form}
 	<Notice>
@@ -213,13 +207,6 @@
 </Sheet>
 
 <style>
-	.links {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2) var(--s-4);
-		margin-block: var(--s-3);
-		font-size: var(--t-sm);
-	}
 	.sundays {
 		display: grid;
 		gap: var(--gutter);

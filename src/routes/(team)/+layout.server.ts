@@ -9,6 +9,7 @@ import { can } from '#lib/capabilities.js';
 import { formsInApp } from '#lib/server/forms.js';
 import { teamFocusOnFor, youthAccountOn } from '#lib/server/hub-settings.js';
 import { getShowEverything } from '#lib/server/nav-prefs.js';
+import { getNavGroups } from '#lib/server/nav-groups.js';
 import { teamInputsFor } from '#lib/server/team-members.js';
 import { creativeHasSundays, showEverythingFor } from '#lib/team-focus.js';
 import { courseVisibleTo, liveCourses } from '#lib/server/courses.js';
@@ -140,49 +141,63 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('live:data'); // the rail's clock follows a live run
 	// Everything below is independent, so it is read together (docs/PERFORMANCE.md): the page
 	// waits for the slowest read, not for the sum of them.
-	const [meta, rail, newThanks, faces, hasCourses, focus, youthOn, tours, sideCard, chatUnread] =
-		await Promise.all([
-			getMeta(env.DB),
-			// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
-			// bell count is also the number beside For you in the sidebar and More.
-			// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
-			// Google Form links point at them instead (the Google Form stays as a quiet fallback).
-			loadRail(
-				locals,
-				env.DB,
-				{ rota: who.rota, key: personKey(locals), roles: locals.roles },
-				{ formsInApp: formsInApp(env) }
-			),
-			// Thanks not yet shown, for the one gentle moment. The person's own only.
-			can(locals.roles, 'thanks.receive') && locals.rota
-				? thanksFor(env.DB, locals.rota, 10)
-						.then((t) => t.filter((x) => !x.seenAt))
-						.catch(() => [])
-				: [],
-			// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
-			can(locals.roles, 'team.directory')
-				? loadFaces(env.DB).catch(() => ({}))
-				: ({} as Awaited<ReturnType<typeof loadFaces>>),
-			// Is there a course this person can open? The Academy hides its Courses tab until there is.
-			liveCourses(env.DB)
-				.then((all) => all.some((c) => courseVisibleTo(locals.roles, c)))
-				.catch(() => true),
-			// Team focus (docs/TEAMS-PLAN.md step 3): only read while the hub setting is on. `focus` is
-			// null when it is off, and the frame is exactly as before.
-			loadFocus(locals, who.rota),
-			youthAccountOn(env.DB),
-			loadTourState(env.DB, personKey(locals)),
-			loadSideCard(locals),
-			// Team chat (README "Team chat"): null while the switch is off or chat is not open to them,
-			// so the Chat item is not drawn. Else the neutral unread count.
-			can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null
-		]);
+	const [
+		meta,
+		rail,
+		newThanks,
+		faces,
+		hasCourses,
+		focus,
+		youthOn,
+		tours,
+		sideCard,
+		chatUnread,
+		navGroups
+	] = await Promise.all([
+		getMeta(env.DB),
+		// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
+		// bell count is also the number beside For you in the sidebar and More.
+		// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
+		// Google Form links point at them instead (the Google Form stays as a quiet fallback).
+		loadRail(
+			locals,
+			env.DB,
+			{ rota: who.rota, key: personKey(locals), roles: locals.roles },
+			{ formsInApp: formsInApp(env) }
+		),
+		// Thanks not yet shown, for the one gentle moment. The person's own only.
+		can(locals.roles, 'thanks.receive') && locals.rota
+			? thanksFor(env.DB, locals.rota, 10)
+					.then((t) => t.filter((x) => !x.seenAt))
+					.catch(() => [])
+			: [],
+		// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
+		can(locals.roles, 'team.directory')
+			? loadFaces(env.DB).catch(() => ({}))
+			: ({} as Awaited<ReturnType<typeof loadFaces>>),
+		// Is there a course this person can open? The Academy hides its Courses tab until there is.
+		liveCourses(env.DB)
+			.then((all) => all.some((c) => courseVisibleTo(locals.roles, c)))
+			.catch(() => true),
+		// Team focus (docs/TEAMS-PLAN.md step 3): only read while the hub setting is on. `focus` is
+		// null when it is off, and the frame is exactly as before.
+		loadFocus(locals, who.rota),
+		youthAccountOn(env.DB),
+		loadTourState(env.DB, personKey(locals)),
+		loadSideCard(locals),
+		// Team chat (README "Team chat"): null while the switch is off or chat is not open to them,
+		// so the Chat item is not drawn. Else the neutral unread count.
+		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null,
+		// Which Team groups the person folded or opened by hand (README "Frame"); {} until they do.
+		getNavGroups(env.DB, personKey(locals))
+	]);
 	return {
 		...who,
 		focus,
 		youthOn,
 		chatOn: chatUnread !== null,
 		chatUnread: chatUnread ?? 0,
+		navGroups,
 		hasCourses,
 		// The game layer's ring and moment are NOT read here (about 15 reads on every page): the
 		// frame fetches them after the page is drawn (`xpRailStore`, GET /my/learn/xp).
