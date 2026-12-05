@@ -299,7 +299,17 @@ Part of the build in section 5, since both use the home dashboard.
 - **Reading together**: the M'Cheyne plan (public domain), today's chapters on home in the NIV,
   opt-in per person, no streaks, no "you missed a day".
 - **Crew prayer**: from Matthew Henry's _A Method for Prayer_ (1710, public domain, a Presbyterian
-  minister), rotating, on the Sunday Today card before the service and on the booth TV.
+  minister), alternating with the collect of the week from the Book of Common Prayer, on the Sunday
+  Today card before the service and on the booth TV.
+- **Daily Office from the Book of Common Prayer** (Nathan, 2026-12-05: Anglican prayer is welcome
+  too). The 1979 Episcopal BCP is not under copyright, so its texts can be shown in full: Morning
+  Prayer, Noonday Prayer, Evening Prayer and Compline (Rite Two), the Daily Devotions for
+  Individuals and Families, the collects and its own Psalter. Home offers the office for the time
+  of day by the church clock (Morning until noon, Noonday, Evening from late afternoon, Compline
+  late), opt-in and never a nag; a full-screen reading view with large type and the day's psalms and
+  Daily Office lectionary readings (Scripture in the NIV through API.Bible; the BCP Psalter for the
+  psalms). Imported once into `documents` by a script from a public-domain source kept outside the
+  repo. The seasons and the collect of the week follow the same church-year code.
 - **Reformed and Presbyterian** (Nathan, 2026-12-05: PC(USA) on paper, closer to ECO and EPC in
   doctrine and practice, so the Westminster Standards lead; every text below is public domain and
   sits in the PC(USA) Book of Confessions and the ECO and EPC standards alike):
