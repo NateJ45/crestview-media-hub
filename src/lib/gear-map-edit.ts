@@ -87,6 +87,11 @@ export function setBoxStatus(d: Draft, id: string, status: PartStatus): Draft {
 	return { ...d, boxes: d.boxes.map((b) => (b.id === id ? { ...b, status } : b)) };
 }
 
+/** Which plan a planned or retiring box belongs to ('' for none). */
+export function setBoxPlan(d: Draft, id: string, planId: string): Draft {
+	return { ...d, boxes: d.boxes.map((b) => (b.id === id ? { ...b, planId } : b)) };
+}
+
 /** Wider or narrower by one grid step, within the limits. */
 export function resizeBox(d: Draft, id: string, dw: number): Draft {
 	return {
@@ -140,7 +145,9 @@ export function addLine(
 export function updateLine(
 	d: Draft,
 	id: string,
-	patch: Partial<Pick<MapLine, 'kind' | 'label' | 'status' | 'fromPort' | 'toPort' | 'tag'>>
+	patch: Partial<
+		Pick<MapLine, 'kind' | 'label' | 'status' | 'fromPort' | 'toPort' | 'tag' | 'planId'>
+	>
 ): Draft {
 	return { ...d, lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) };
 }

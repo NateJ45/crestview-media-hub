@@ -25,6 +25,8 @@
 		photos={data.photos}
 		pick={data.pick}
 		trace={data.trace}
+		plans={data.plans}
+		plan={data.plan}
 		canSuggest={data.canSuggest}
 		suggestProblem={form && 'suggest' in form ? form.suggest : null}
 	/>

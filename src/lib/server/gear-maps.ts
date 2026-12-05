@@ -39,6 +39,7 @@ interface BoxRow {
 	w: number;
 	h: number;
 	status: string;
+	plan_id: string;
 }
 interface LineRow {
 	id: string;
@@ -50,6 +51,7 @@ interface LineRow {
 	from_port: string;
 	to_port: string;
 	tag: string;
+	plan_id: string;
 }
 
 const MAP_COLS = 'id, name, room, kind, width, height, updated_at, updated_by';
@@ -106,14 +108,14 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 	const [boxes, lines] = await Promise.all([
 		db
 			.prepare(
-				`SELECT id, gear_id, label, x, y, w, h, status FROM gear_map_boxes
+				`SELECT id, gear_id, label, x, y, w, h, status, plan_id FROM gear_map_boxes
 				 WHERE map_id = ? AND archived_at IS NULL ORDER BY rowid`
 			)
 			.bind(id)
 			.all<BoxRow>(),
 		db
 			.prepare(
-				`SELECT id, from_box, to_box, kind, label, status, from_port, to_port, tag FROM gear_map_lines
+				`SELECT id, from_box, to_box, kind, label, status, from_port, to_port, tag, plan_id FROM gear_map_lines
 				 WHERE map_id = ? AND archived_at IS NULL ORDER BY rowid`
 			)
 			.bind(id)
@@ -136,7 +138,8 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 			y: b.y,
 			w: b.w,
 			h: b.h,
-			status: b.status as PartStatus
+			status: b.status as PartStatus,
+			planId: b.plan_id
 		})),
 		lines: lines.results.map((l) => ({
 			id: l.id,
@@ -147,7 +150,8 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 			status: l.status as PartStatus,
 			fromPort: l.from_port,
 			toPort: l.to_port,
-			tag: l.tag
+			tag: l.tag,
+			planId: l.plan_id
 		}))
 	};
 }
@@ -332,23 +336,35 @@ export async function saveMap(
 		stmts.push(
 			db
 				.prepare(
-					`INSERT INTO gear_map_boxes (id, map_id, gear_id, label, x, y, w, h, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+					`INSERT INTO gear_map_boxes (id, map_id, gear_id, label, x, y, w, h, status, plan_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 					 ON CONFLICT (id) DO UPDATE SET gear_id = excluded.gear_id, label = excluded.label,
-					   x = excluded.x, y = excluded.y, w = excluded.w, h = excluded.h, status = excluded.status, archived_at = NULL
+					   x = excluded.x, y = excluded.y, w = excluded.w, h = excluded.h, status = excluded.status, plan_id = excluded.plan_id, archived_at = NULL
 					 WHERE map_id = excluded.map_id`
 				)
-				.bind(b.id, mapId, b.gearId, b.label, b.x, b.y, b.w, b.h, b.status)
+				.bind(b.id, mapId, b.gearId, b.label, b.x, b.y, b.w, b.h, b.status, b.planId ?? '')
 		);
 	for (const l of v.lines)
 		stmts.push(
 			db
 				.prepare(
-					`INSERT INTO gear_map_lines (id, map_id, from_box, to_box, kind, label, status, from_port, to_port, tag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+					`INSERT INTO gear_map_lines (id, map_id, from_box, to_box, kind, label, status, from_port, to_port, tag, plan_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 					 ON CONFLICT (id) DO UPDATE SET from_box = excluded.from_box, to_box = excluded.to_box,
-					   kind = excluded.kind, label = excluded.label, status = excluded.status, from_port = excluded.from_port, to_port = excluded.to_port, tag = excluded.tag, archived_at = NULL
+					   kind = excluded.kind, label = excluded.label, status = excluded.status, from_port = excluded.from_port, to_port = excluded.to_port, tag = excluded.tag, plan_id = excluded.plan_id, archived_at = NULL
 					 WHERE map_id = excluded.map_id`
 				)
-				.bind(l.id, mapId, l.from, l.to, l.kind, l.label, l.status, l.fromPort, l.toPort, l.tag)
+				.bind(
+					l.id,
+					mapId,
+					l.from,
+					l.to,
+					l.kind,
+					l.label,
+					l.status,
+					l.fromPort,
+					l.toPort,
+					l.tag,
+					l.planId ?? ''
+				)
 		);
 	for (const [table, keep] of [
 		['gear_map_boxes', v.boxes.map((b) => b.id)],
