@@ -88,7 +88,7 @@ declare global {
 			/** The Subsplash webhook's signing secret (subsplash-webhook.ts). Unset = /api/subsplash is a 404. */
 			SUBSPLASH_WEBHOOK_SECRET?: string;
 			/**
-			 * Planning Center Services personal access token (planning-center.ts, README "Planning
+			 * Planning Center Services personal access token (planning-center.ts, docs/REFERENCE.md "Planning
 			 * Center", docs/OWNERSHIP.md). Both set and the admin switch on = plans are read. Unset = off.
 			 */
 			PCO_APP_ID?: string;
@@ -107,7 +107,7 @@ declare global {
 			ANTHROPIC_API_KEY?: string;
 			/** "on" uses a fake provider, in local development only. */
 			SEARCH_AI_FAKE?: string;
-			/** Web push (README "Install and push"). Both unset = notifications to phones are off. */
+			/** Web push (docs/REFERENCE.md "Install and push"). Both unset = notifications to phones are off. */
 			VAPID_PUBLIC_KEY?: string;
 			VAPID_PRIVATE_KEY?: string;
 			/** Optional "mailto:..." for the push services; PUBLIC_ORIGIN when unset. */

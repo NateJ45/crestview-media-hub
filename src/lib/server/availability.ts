@@ -1,4 +1,4 @@
-// "When I can't serve" (README "Availability"): the next twelve Sundays and special services as
+// "When I can't serve" (docs/REFERENCE.md "Availability"): the next twelve Sundays and special services as
 // tiles, and what saving them sends. The Sheet owns away dates and wishes: nothing is stored
 // here. Saving goes through the same check-in action as /my/check-in (behind FORMS_IN_APP), and
 // "never on the Nth Sunday" through setMyWishes only when it changed.

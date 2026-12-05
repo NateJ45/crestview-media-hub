@@ -1,4 +1,4 @@
-// Loads Cloudflare's Turnstile script once, on demand (README "Bot check (Turnstile)"). Only the
+// Loads Cloudflare's Turnstile script once, on demand (docs/REFERENCE.md "Bot check (Turnstile)"). Only the
 // Turnstile component calls it, and only when one of the two protected forms is on screen and
 // in use, so no other page ever fetches it. Resolves null when it cannot load (blocked, offline):
 // the form still posts and the server answers with its calm "try again" words.

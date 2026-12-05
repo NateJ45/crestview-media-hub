@@ -1,4 +1,4 @@
-// Assigned learning, the leaders' side (README "Assigned learning"): give a course, a guide, a
+// Assigned learning, the leaders' side (docs/REFERENCE.md "Assigned learning"): give a course, a guide, a
 // job path or a link to people, and see each person's place in calm words. The giver is always
 // locals.rota; the people are Roster names checked on the server. Nothing here touches the
 // Training tab, the rota, email or push.

@@ -1,6 +1,6 @@
-// The equipment list for the team (README "Gear, faults and panic cards"). Never includes the
+// The equipment list for the team (docs/REFERENCE.md "Gear, faults and panic cards"). Never includes the
 // coordinators' private notes. A Creative-only reader gets the photo and video kit only (the kit
-// bag, README); who has what is first names, and the Kit out strip is for Creative items only.
+// bag, docs/REFERENCE.md); who has what is first names, and the Kit out strip is for Creative items only.
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { isKitJob } from '#lib/kit.js';

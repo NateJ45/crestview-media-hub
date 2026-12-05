@@ -1,7 +1,7 @@
 # Academy and team hub: job-first plan
 
 Status: built (2026-11-30), one PR per phase (133 to 137). The volunteer check below is still to run. When a phase ships, move its
-rules into DESIGN.md and README and mark the phase done here.
+rules into DESIGN.md and docs/REFERENCE.md and mark the phase done here.
 
 ## Why
 
@@ -103,7 +103,7 @@ Each phase is one PR, with its tours re-pointed (keep `data-tour` keys or raise 
 4. **Job pages.** (Built 2026-11-30; DESIGN.md "Job pages".) Grow `/my/learn/paths?job=` into the four-section page; move the trainers'
    breadcrumb to "Academy > My jobs > Sound"; fold `/my/training` in as a button and redirect.
 5. **Lighter `/my`.** (Built 2026-11-30; DESIGN.md "Page templates", `/my` board.) Trim the side column as above.
-6. **Reading progress.** (Built 2026-12-02; README and DESIGN.md "Reading progress".) A percent and "Pick up where
+6. **Reading progress.** (Built 2026-12-02; docs/REFERENCE.md and DESIGN.md "Reading progress".) A percent and "Pick up where
    you left off" on every guide and lesson, "Hop back in" on the home, "What you have done" on Progress, and a
    small capped XP for guides read.
 

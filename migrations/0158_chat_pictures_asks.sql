@@ -1,4 +1,4 @@
--- Team chat step 5 (docs/CHAT-PLAN.md, README "Team chat"): pictures in rooms and "Ask the leaders".
+-- Team chat step 5 (docs/CHAT-PLAN.md, docs/REFERENCE.md "Team chat"): pictures in rooms and "Ask the leaders".
 -- App-owned. Nothing is deleted: a picture goes with its message (taken down or hidden, it is
 -- served to leaders only). People are personKey values, never names or emails.
 

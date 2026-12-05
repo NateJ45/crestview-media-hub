@@ -1,4 +1,4 @@
-// BoothRoom: the booth bridge's one signed WebSocket (README "Booth bridge"). Kept apart from
+// BoothRoom: the booth bridge's one signed WebSocket (docs/REFERENCE.md "Booth bridge"). Kept apart from
 // RotaRoom and its public /ws counter: the Worker lets a socket in here only with the bridge's
 // own secret (BRIDGE_SECRET), and app screens never connect to it.
 //

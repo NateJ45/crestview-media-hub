@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		locals.rota ? loadMyYear(env.DB, locals.rota, today) : null,
 		// Weekly rhythm and milestones (moved here from the courses, ACADEMY-PLAN phase 2).
 		loadLearningProgress(env.DB, locals.roles, personKey(locals)).catch(() => null),
-		// How much of each kind of content you have done and what is left (README "Reading progress").
+		// How much of each kind of content you have done and what is left (docs/REFERENCE.md "Reading progress").
 		loadWhatsDone(env.DB, locals.roles, personKey(locals)).catch(() => null)
 	]);
 	return {

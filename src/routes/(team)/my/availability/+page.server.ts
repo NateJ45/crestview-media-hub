@@ -1,4 +1,4 @@
-// "When I can't serve" (README "Availability"). With AWAY_HUB off, the picker is read only
+// "When I can't serve" (docs/REFERENCE.md "Availability"). With AWAY_HUB off, the picker is read only
 // unless FORMS_IN_APP is "on", exactly like /my/check-in, whose Sheet action it uses. With
 // AWAY_HUB on, days, stretches and "never" weeks are saved in the hub first and then sent to
 // the Sheet (`?/days`, `?/stretch`, `?/end`, `?/weeks`); the check-in answers (how often,

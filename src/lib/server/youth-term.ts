@@ -1,4 +1,4 @@
-// The youth account's end-of-term review over D1 (README "Social desk", youth account). The
+// The youth account's end-of-term review over D1 (docs/REFERENCE.md "Social desk", youth account). The
 // written part is a `documents` row (kind `youth-term`, slug the term), saved and published in
 // one go with every revision kept; the numbers are counted from the youth cards each time and
 // never stored. Counts only: no list of who made what, no ranking of students, nothing red.

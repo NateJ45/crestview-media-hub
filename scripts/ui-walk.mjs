@@ -1,4 +1,4 @@
-// The width walk (README "Browser checks", docs/HUB-AUDIT-2026-12-05.md). Against a running
+// The width walk (docs/REFERENCE.md "Browser checks", docs/HUB-AUDIT-2026-12-05.md). Against a running
 // LOCAL fixture server:
 //
 //   npm run ui:walk -- --url http://127.0.0.1:4391 --coord <cookie> --volunteer <cookie>

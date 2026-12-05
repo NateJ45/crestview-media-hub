@@ -34,7 +34,7 @@ Sheet, nothing is emailed or pushed, archive never delete, audit rows hold ids o
 - Editing: `shoots.manage`. Volunteers get "Suggest a change" through Feedback, same as
   the Booth map ("this spot has a pillar in the way now").
 
-Built 2026-12-04 (slices 2 and 3), README "Shot spots", DESIGN.md "Shot spots". Spot details
+Built 2026-12-04 (slices 2 and 3), docs/REFERENCE.md "Shot spots", DESIGN.md "Shot spots". Spot details
 live in their own table (`shot_spots`) and the viewer and editor are their own components over
 the booth map model; walk lines and offline saving of spot maps are not built yet.
 
@@ -95,7 +95,7 @@ One card per job, Photo and Video: settings to copy, what to do on every shot, a
 do that" fix list, the Sunday shot list, the room rules and a before and after checklist.
 Instructions, never theory. Draft words: `docs/FIELD-CARDS.md`.
 
-Built 2026-12-04 (slice 1); README "Field cards", DESIGN.md "Field cards".
+Built 2026-12-04 (slice 1); docs/REFERENCE.md "Field cards", DESIGN.md "Field cards".
 
 - **Content:** `documents` kind `field-card`, slug `photo` or `video`, with the code default
   and every rule in `src/lib/field-cards.ts` (from the draft). Shape: settings rows
@@ -138,7 +138,7 @@ Built 2026-12-04 (slice 1); README "Field cards", DESIGN.md "Field cards".
 5. Kit bag loans, gear page actions, Kit out strip, My kit, the due-back For you item.
 
 Each slice: the repo gates, a 320px sweep, both themes, Standard and Large text, a tour
-step for each new view, README and DESIGN.md updated in the same PR, placeholder spots,
+step for each new view, docs/REFERENCE.md and DESIGN.md updated in the same PR, placeholder spots,
 shoots and kit in tests (never the real rooms, people or pictures).
 
 ## Design references

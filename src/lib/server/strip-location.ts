@@ -1,4 +1,4 @@
-// Take location out of a library file before it is stored (README "Media library", "Location
+// Take location out of a library file before it is stored (docs/REFERENCE.md "Media library", "Location
 // is taken out"). Phones write GPS into photos and videos; the library never keeps it. Pure and
 // dependency free, so it runs on Workers and is tested on its own (strip-location.spec.ts).
 //

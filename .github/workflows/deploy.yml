@@ -1,4 +1,4 @@
-# Deploys the hub on every push to main (README "Deploy"). Runs on main pushes and by hand
+# Deploys the hub on every push to main (docs/REFERENCE.md "Deploy"). Runs on main pushes and by hand
 # only, never on pull_request: the repo is public and forks must never reach the secrets.
 # Secrets: CLOUDFLARE_API_TOKEN (the "crestview-media-hub GitHub Actions deploy" token:
 # Workers Scripts Edit, D1 Edit, Account Settings Read, this account only) and

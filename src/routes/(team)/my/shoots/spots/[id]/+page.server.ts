@@ -1,4 +1,4 @@
-// One room's shot spots (README "Shot spots"). Read with `shoots.read`; leaders edit at
+// One room's shot spots (docs/REFERENCE.md "Shot spots"). Read with `shoots.read`; leaders edit at
 // `/admin/shoots/spots/<id>`. `?spots=a,b` lights those spots (a shoot's "Where to stand").
 // `?for=<shoot id>` lets a `shoots.manage` reader tick the spots for that shoot (`?/choose`).
 // "Suggest a change" is a Feedback item naming the map and the spot: it never changes the map,

@@ -1,4 +1,4 @@
-// Subsplash sermons and live times for /watch (README "Subsplash feed"). Only the 5-minute pull
+// Subsplash sermons and live times for /watch (docs/REFERENCE.md "Subsplash feed"). Only the 5-minute pull
 // (and a verified webhook) fetch, through `refreshSubsplash`; a public request only reads, through
 // `loadSubsplash`. Off unless the Worker secrets AND the Hub setting are on (subsplashOn).
 // Nothing here throws: any failure keeps the last good rows (or none) and records a one-word

@@ -1,4 +1,4 @@
-// One post card on the social desk (README "Social desk"): its words, its pictures and clips,
+// One post card on the social desk (docs/REFERENCE.md "Social desk"): its words, its pictures and clips,
 // its checklist and its state. Saving is guarded by updated_at (two people at once never
 // overwrite each other). Ready to post re-runs the safe-to-post check on the server
 // (`safetyOf`: isPublicReady plus the under-18 hold for the website and social consents).
@@ -76,7 +76,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		!youth && post.clipId ? getClip(env.DB, post.clipId, true) : null,
 		!youth && post.shootId ? getShoot(env.DB, post.shootId) : null
 	]);
-	// A review of one of this post's videos (README "Video review"): a note only, it never
+	// A review of one of this post's videos (docs/REFERENCE.md "Video review"): a note only, it never
 	// changes what `safetyOf` or the preacher's OK say.
 	const reviews =
 		!youth && can(locals.roles, 'reviews.read')

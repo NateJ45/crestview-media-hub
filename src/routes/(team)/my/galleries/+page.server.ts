@@ -1,4 +1,4 @@
-// Galleries shared with you (README "Galleries"): the ones church staff or your team may open,
+// Galleries shared with you (docs/REFERENCE.md "Galleries"): the ones church staff or your team may open,
 // each with its first picture. Leaders (`galleries.manage`) also see every gallery, an audience
 // line and "New gallery". Which ones a person sees is `mayViewGallery`, never a role compare.
 import { env } from 'cloudflare:workers';

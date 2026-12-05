@@ -1,4 +1,4 @@
-// Chat leaders who are not on the Roster (README "Team chat", "Worship leads are chat leaders",
+// Chat leaders who are not on the Roster (docs/REFERENCE.md "Team chat", "Worship leads are chat leaders",
 // 2026-12-05): a Worship leader off the Roster is base role `guest`, keyed `guest:<sign-in id>`
 // (`personKey`), and has no team directory entry. Whoever the capability map says may oversee chat
 // (`can(roles, 'chat.oversee')`, never a role name) still needs a chat person: this finds them from

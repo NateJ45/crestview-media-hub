@@ -1,5 +1,5 @@
 // Getting a picture ready in the browser before it goes into a chat room (team chat step 5,
-// README "Team chat"). No dependency: the browser's own decoder and a canvas. A big photo is
+// docs/REFERENCE.md "Team chat"). No dependency: the browser's own decoder and a canvas. A big photo is
 // shrunk to PICTURE_EDGE on its longest side and saved as a JPEG (which also turns it the right
 // way up and drops its camera details on the way); a small PNG or WebP goes as it is. The server
 // never trusts any of this: it reads the real type from the bytes, checks the size and strips

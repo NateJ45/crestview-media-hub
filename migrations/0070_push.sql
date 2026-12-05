@@ -1,4 +1,4 @@
--- Install and push (README "Install and push"). All app-owned: the rota sync never replaces
+-- Install and push (docs/REFERENCE.md "Install and push"). All app-owned: the rota sync never replaces
 -- these, nothing goes to the Sheet and nothing is emailed. Built switched off: push_settings
 -- starts empty, which means 'off'. `person` is the viewer's key (personKey).
 

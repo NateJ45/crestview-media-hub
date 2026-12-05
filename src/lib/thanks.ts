@@ -1,4 +1,4 @@
-// Coordinator thanks (README "Thanks"): the reasons, their small XP and the limits. Pure.
+// Coordinator thanks (docs/REFERENCE.md "Thanks"): the reasons, their small XP and the limits. Pure.
 export const THANKS_REASONS = [
 	{ id: 'stepped-in', label: 'Stepped in at short notice', icon: 'plus', xp: 20 },
 	{ id: 'calm', label: 'Calm under pressure', icon: 'target', xp: 15 },

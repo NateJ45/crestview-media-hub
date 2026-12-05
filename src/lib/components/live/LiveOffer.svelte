@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Go to <item>?" (DESIGN.md "Booth lamps", README "Booth bridge"): ProPresenter has moved to
+	// "Go to <item>?" (DESIGN.md "Booth lamps", docs/REFERENCE.md "Booth bridge"): ProPresenter has moved to
 	// a presentation that names the next item, so the caller is offered the move. An offer only:
 	// nothing moves until it is pressed, and the press is the same guarded Go as the big button
 	// (it names the item it saw, so a stale offer is refused, never a skip). "Not now" hides this

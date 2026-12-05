@@ -509,7 +509,7 @@ const shoots: Indexer = {
 };
 
 /**
- * Events off the Sunday grid (README "Events rota"): open ones still ahead, one unit each, seen
+ * Events off the Sunday grid (docs/REFERENCE.md "Events rota"): open ones still ahead, one unit each, seen
  * only by readers of that event's team (`events.read` plus the `event:<team>` token, which the
  * viewer holds for `readableTeams`). The title, day, time, room, notes, team and the role names
  * with how many are open: never who holds a place.

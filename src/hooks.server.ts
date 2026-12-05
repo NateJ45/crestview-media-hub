@@ -192,7 +192,7 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	// after, so the next page load (the form's own re-render included) reads fresh numbers.
 	const writes = event.request.method !== 'GET' && event.request.method !== 'HEAD';
 	if (writes) clearShortCache();
-	// Web Analytics: switch on, public pages only, by host and path (README "Web analytics").
+	// Web Analytics: switch on, public pages only, by host and path (docs/REFERENCE.md "Web analytics").
 	const beacon = analyticsTag(event.url, analyticsOn(env));
 	// The hub look on the signed-in app, the warmer look on public pages (src/lib/look.ts).
 	const look = lookFor(event.route.id);

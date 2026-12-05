@@ -93,7 +93,7 @@ export function canTouchSubtree<T extends { id: string; parentId: string | null;
 export const NEWS_ENTRY: Capability = 'news.write';
 export const GUIDES_ENTRY: Capability = 'worship.guides';
 
-// ---------- worship band members on events (README "Events rota") ----------
+// ---------- worship band members on events (docs/REFERENCE.md "Events rota") ----------
 
 /**
  * Someone off the Roster is keyed `guest:<sign-in id>` (personKey), never by a typed name, so

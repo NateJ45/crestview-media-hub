@@ -1,7 +1,7 @@
 // Put the sound desk's 3D model into R2 `MEDIA` for the trainer's "Rotate in 3D" view
 // (/my/learn/desk), beside the pictures of the same render set: desk/<version>/3d/model.glb.gz
 // (gzipped here; the browser unpacks it) and desk/<version>/3d/model.json (the sidecar).
-// The model stays OUTSIDE the repo (README "Sound desk trainer"); nothing here goes in git.
+// The model stays OUTSIDE the repo (docs/REFERENCE.md "Sound desk trainer"); nothing here goes in git.
 //
 //   node scripts/desk3d-import.mjs <folder> --version v5                    # dry run: checks only
 //   node scripts/desk3d-import.mjs <folder> --version v5 --local            # local R2 (wrangler dev)

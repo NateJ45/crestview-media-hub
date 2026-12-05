@@ -1,4 +1,4 @@
--- Tours and tips (README "Tours and tips"). App-owned: the rota sync never replaces it, nothing
+-- Tours and tips (docs/REFERENCE.md "Tours and tips"). App-owned: the rota sync never replaces it, nothing
 -- goes to the Sheet and nothing is emailed. Only ever added to. `person` is the viewer's key
 -- (personKey). Rows for a tour or tip say what happened to one version of it; rows with
 -- item 'switch' say the person turned tips and tours off or on (the newest one counts).

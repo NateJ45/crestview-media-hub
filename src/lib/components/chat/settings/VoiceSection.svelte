@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Voice settings, one self-contained section (README "Team chat", "Voice"; DESIGN.md "Chat"). The
+	// Voice settings, one self-contained section (docs/REFERENCE.md "Team chat", "Voice"; DESIGN.md "Chat"). The
 	// voice bar opens it in a sheet today; the chat settings menu can slot it in as its Voice page.
 	// Device-bound choices (microphone, speaker, talk key, sensitivity) stay in this browser
 	// (`cv-voice-device`); push to talk or open mic in crew rooms is the person's own choice, kept in

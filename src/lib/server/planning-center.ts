@@ -1,4 +1,4 @@
-// Planning Center Services plans into the worship order (README "Planning Center",
+// Planning Center Services plans into the worship order (docs/REFERENCE.md "Planning Center",
 // docs/SWITCH.md). Dark until switched on: nothing runs unless the Worker secrets PCO_APP_ID and
 // PCO_SECRET are both set AND an admin has switched it on (/admin/worship, worship.planning).
 //

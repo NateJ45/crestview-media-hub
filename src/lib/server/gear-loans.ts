@@ -1,4 +1,4 @@
-// The kit bag (D1 `gear_loans`, migration 0143; README "Gear, faults and panic cards"). Photo and
+// The kit bag (D1 `gear_loans`, migration 0143; docs/REFERENCE.md "Gear, faults and panic cards"). Photo and
 // video gear only. App-owned: nothing goes to the Sheet, nobody is emailed or pushed. The person
 // on a loan is ALWAYS the signed-in rota name passed in by the route, never a form field. Taking
 // is ONE guarded INSERT (the item is live Creative gear and the unique partial index allows one

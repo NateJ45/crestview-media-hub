@@ -1,4 +1,4 @@
--- The social desk, part 2 (docs/SOCIAL-PLAN.md step 2, README "Social desk"): the sermon clip
+-- The social desk, part 2 (docs/SOCIAL-PLAN.md step 2, docs/REFERENCE.md "Social desk"): the sermon clip
 -- picker and the link from a post to the shoot board. App-owned: the rota sync never touches
 -- these, nothing goes to the Sheet, nobody is emailed. Archive, never delete.
 --

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The call's own view in its room (README "Team chat", "Voice rooms"; DESIGN.md "Voice rooms"):
+	// The call's own view in its room (docs/REFERENCE.md "Team chat", "Voice rooms"; DESIGN.md "Voice rooms"):
 	// one tile per person, a calm face in their name's hue (`toneOf`, never red or green) with the
 	// avatar centred and the first name bottom left. Speaking is an outline that fades in while they
 	// speak plus the word "Speaking"; muted is the mic-off glyph and the word. Past `STAGE_TILES`

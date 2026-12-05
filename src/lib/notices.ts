@@ -41,7 +41,7 @@ export type ForYouKind =
 	| 'signoff'
 	| 'open-offer'
 	| 'open-ask'
-	// Swaps (README "Swaps"): asked of you, open to you, news of yours, waiting on a coordinator.
+	// Swaps (docs/REFERENCE.md "Swaps"): asked of you, open to you, news of yours, waiting on a coordinator.
 	| 'swap-ask'
 	| 'swap-open'
 	| 'swap-news'

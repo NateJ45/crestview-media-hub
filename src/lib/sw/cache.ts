@@ -1,6 +1,6 @@
 // What the service worker may keep, and how it answers. Plain functions over a given
 // `caches` and `fetch`, so the rules are unit tested (cache.spec.ts). src/service-worker
-// wires them to the real events. README "Install and push".
+// wires them to the real events. docs/REFERENCE.md "Install and push".
 //
 // Kept: the app's built files, a few brand files and the offline page; the two web fonts; and,
 // for booth Sundays with no signal, ONE signed-in person's own copy of the pages in
@@ -59,7 +59,7 @@ export function isSavedPath(pathname: string): boolean {
 	// The booth map: boxes and cables as the leaders drew them, no contact or private note.
 	if (p === '/my/gear/map' || p.startsWith('/my/gear/map/')) return true;
 	if (p === '/my/this-sunday' || p === '/my/this-sunday/order') return true;
-	// The Photo and Video field cards: camera words only, no contact details (README "Field cards").
+	// The Photo and Video field cards: camera words only, no contact details (docs/REFERENCE.md "Field cards").
 	if (p === '/my/shoots/card/photo' || p === '/my/shoots/card/video') return true;
 	return (
 		(p === '/my/checklist' || p.startsWith('/my/checklist/')) &&

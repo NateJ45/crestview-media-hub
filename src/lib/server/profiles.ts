@@ -1,5 +1,5 @@
 // Member profiles over D1 (table `profiles`, migration 0036) and avatar files in R2 (binding
-// MEDIA, prefix `avatars/`). README "Profiles and team directory".
+// MEDIA, prefix `avatars/`). docs/REFERENCE.md "Profiles and team directory".
 //
 // These helpers do not check who is asking: every load and action calls requireCan first.
 // `person` is always the viewer's own key (personKey(locals)), never a form field, except in

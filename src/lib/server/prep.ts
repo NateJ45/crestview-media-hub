@@ -4,7 +4,7 @@
 //
 // Pictures come from the media library (`media:<id>`). A picture may be shown here only when it
 // is ready for the public (release on file) or a leader ticks that nobody is in it, and never
-// when it is held for an under-18 (README "Under 18s"). The media route serves such a picture
+// when it is held for an under-18 (docs/REFERENCE.md "Under 18s"). The media route serves such a picture
 // to signed-in people through `isPrepMedia`.
 import { audit, addDays } from './db.js';
 import { getMedia, isPublicReady, isVideo, listMedia, mediaUrl } from './media.js';

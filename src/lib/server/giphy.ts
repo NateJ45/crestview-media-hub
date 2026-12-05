@@ -1,4 +1,4 @@
-// The Giphy proxy behind GIF search in chat (docs/CHAT-PLAN.md step 6, README "Team chat").
+// The Giphy proxy behind GIF search in chat (docs/CHAT-PLAN.md step 6, docs/REFERENCE.md "Team chat").
 // Giphy's public API: GET https://api.giphy.com/v1/gifs/search (api_key, q, limit, offset, rating)
 // and /v1/gifs/trending (api_key, limit, offset, rating); `rating` is always `g`, set here and
 // never taken from the client. The key is the Worker secret GIPHY_API_KEY. Nothing here logs a

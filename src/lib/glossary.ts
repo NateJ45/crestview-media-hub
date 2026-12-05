@@ -1,4 +1,4 @@
-// Glossary terms (DESIGN.md "Glossary terms", README "Glossary"). One `documents` row, kind
+// Glossary terms (DESIGN.md "Glossary terms", docs/REFERENCE.md "Glossary"). One `documents` row, kind
 // `glossary`, slug `terms`, the whole list in `meta.items`, edited at /admin/content/terms with
 // ListEditor. Readers get the published list over the code default below (never empty), and
 // the reader marks the FIRST use of each term in a body with a dotted underline that opens a

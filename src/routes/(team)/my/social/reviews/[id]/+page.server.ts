@@ -1,4 +1,4 @@
-// One video review (README "Video review"): the player, its versions, and the comments pinned to
+// One video review (docs/REFERENCE.md "Video review"): the player, its versions, and the comments pinned to
 // moments. reviews.read watches, uploads a version, comments, replies and resolves; reviews.approve
 // (leaders) marks the newest version Approved or Needs changes and puts a review away. Layout
 // guards do not cover form actions, so every action checks its capability again. The person is

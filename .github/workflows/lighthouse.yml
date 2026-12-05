@@ -1,6 +1,6 @@
 name: Lighthouse
 
-# Lighthouse on the public pages (lighthouserc.json, README "Lighthouse"). NOT a required check:
+# Lighthouse on the public pages (lighthouserc.json, docs/REFERENCE.md "Lighthouse"). NOT a required check:
 # `build` and `test` in ci.yml are the ones the ruleset needs. This job builds the app, runs the
 # built Worker under `wrangler dev` with no Cloudflare login (scripts/lighthouse-config.mjs drops
 # the remote-only AI binding) and an empty, migrated local D1, then checks performance,

@@ -1,7 +1,7 @@
 // Team chat, pure parts shared by the server module, the components and the tests: limits, how
 // a message is cleaned and cut into text and links, who may be in a thread, and what a reader is
 // shown. No bindings, no clock. Server side (D1, the only code that touches chat tables):
-// src/lib/server/chat.ts. Plan: docs/CHAT-PLAN.md. README "Team chat".
+// src/lib/server/chat.ts. Plan: docs/CHAT-PLAN.md. docs/REFERENCE.md "Team chat".
 //
 // Never here: names or emails on the wire, `{@html}`, a second list of who may read a thread.
 // A thread is readable by whoever can read the thing it is about, decided by that thing's own

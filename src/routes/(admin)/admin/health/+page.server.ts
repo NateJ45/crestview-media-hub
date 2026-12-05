@@ -1,5 +1,5 @@
 // Rota health: each person's load for a year against the year before, the bench per job,
-// the recruiting goal and the decisions list (README "Rota health"). Coordinators and admins
+// the recruiting goal and the decisions list (docs/REFERENCE.md "Rota health"). Coordinators and admins
 // only (`health.read`); church staff see the no-names numbers on /admin/staff.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';

@@ -1,4 +1,4 @@
-// Voice rooms in team chat (README "Team chat", "Voice"; docs/CHAT-PLAN.md "Voice choices").
+// Voice rooms in team chat (docs/REFERENCE.md "Team chat", "Voice"; docs/CHAT-PLAN.md "Voice choices").
 //
 // The browser talks only to the hub (/my/chat/voice). The hub talks to two things:
 //  - Cloudflare Realtime SFU (`rtc.live.cloudflare.com/v1/apps/<appId>`), with the bearer token.

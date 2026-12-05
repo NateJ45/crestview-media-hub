@@ -1,6 +1,6 @@
 // Media requests, the pure parts shared by the server module, the pages and the tests: kinds,
 // stages, words, form checking and the calm "due" wording. No bindings. Server side (D1, R2):
-// src/lib/server/media-requests.ts. README "Media requests".
+// src/lib/server/media-requests.ts. docs/REFERENCE.md "Media requests".
 
 export type RequestKind = 'graphic' | 'slide' | 'video' | 'photos' | 'av';
 export type RequestStage = 'new' | 'accepted' | 'doing' | 'delivered' | 'declined';

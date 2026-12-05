@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A room page while its call view is open (README "Team chat", "Voice rooms"; DESIGN.md "Voice
+	// A room page while its call view is open (docs/REFERENCE.md "Team chat", "Voice rooms"; DESIGN.md "Voice
 	// rooms"): the call's tiles and dock, with the room's messages beside them from 1024px (the
 	// room itself, embedded). On a phone the call fills the screen and "Messages" folds back to the
 	// room, whose bar over the composer brings the call back. Otherwise it is the room as always.

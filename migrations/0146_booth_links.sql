@@ -1,4 +1,4 @@
--- Booth links (2026-12-04, README "Booth bridge"). App-owned: the sync never touches them.
+-- Booth links (2026-12-04, docs/REFERENCE.md "Booth bridge"). App-owned: the sync never touches them.
 -- One row per booth product the bridge on the booth PC can read. Everything starts off; an
 -- admin switches each on at /admin/setup/integrations. `mode` is what the hub may do with it:
 -- 'read' only for now (control stays with Companion and the Stream Deck). `state` is the latest
