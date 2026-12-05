@@ -28,6 +28,7 @@
 	let credit = $state('');
 	let release = $state(false);
 	let releaseBy = $state('');
+	let shootId = $state('');
 	let fx = $state(0.5);
 	let fy = $state(0.5);
 	let trim = $state({ left: 0, top: 0, right: 0, bottom: 0 });
@@ -37,6 +38,7 @@
 		credit = m.credit;
 		release = m.releaseOnFile;
 		releaseBy = m.releaseBy;
+		shootId = m.shootId ?? '';
 		fx = m.focalX;
 		fy = m.focalY;
 		const c = m.crop;
@@ -230,6 +232,20 @@
 						label="Who approved it"
 						bind:value={releaseBy}
 						maxlength={80}
+					/>
+				{/if}
+				{#if data.shootOptions.length || shootId}
+					<Field
+						id="m-shoot"
+						name="shootId"
+						type="select"
+						label="From which shoot? (optional)"
+						hint="The shoot board's Pipeline counts it with that shoot."
+						options={[
+							{ value: '', label: 'Not from a shoot' },
+							...data.shootOptions.map((s) => ({ value: s.id, label: s.label }))
+						]}
+						bind:value={shootId}
 					/>
 				{/if}
 			</FormLayout>

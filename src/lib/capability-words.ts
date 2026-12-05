@@ -58,6 +58,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'worship.guides': { area: 'Worship', words: 'Edit the Band and booth guides' },
 	'worship.manage': { area: 'Worship', words: 'Move, archive or re-read worship documents' },
 	'worship.ai': { area: 'Worship', words: 'Switch the AI reader for orders on or off' },
+	'worship.planning': { area: 'Worship', words: 'Switch Planning Center plans on or off' },
 	'order.edit': { area: 'Worship', words: 'Edit the usual order of service' },
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
@@ -208,6 +209,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'courses.review': { sees: ['checking course questions'], group: 'academy' },
 	'worship.read': { sees: ['the worship documents'], group: 'team' },
 	'worship.ai': { sees: ['the worship AI switch'], group: 'setup' },
+	'worship.planning': { sees: ['the Planning Center switch'], group: 'setup' },
 	'worship.news': { sees: ['worship news'], group: 'content' },
 	'worship.guides': { sees: ['the Band and booth guides'], group: 'content' },
 	'worship.manage': { sees: ['moving worship documents'], group: 'schedule' },

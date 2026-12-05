@@ -16,6 +16,7 @@
 	import BenchBlock from './BenchBlock.svelte';
 	import CtaBlock from './CtaBlock.svelte';
 	import LiveStageBlock from './LiveStageBlock.svelte';
+	import SermonsBlock from './SermonsBlock.svelte';
 	import PerksBlock from './PerksBlock.svelte';
 	import ShadowSundaysBlock from './ShadowSundaysBlock.svelte';
 	import DeskTourBlock from './DeskTourBlock.svelte';
@@ -80,6 +81,8 @@
 		const out: Segment[] = [];
 		for (const b of blocks) {
 			if (b.hidden || (b.type === 'voices' && !b.items.some((v) => v.quote.trim()))) continue;
+			// Subsplash's sermons draw only while the feed is on and has read something: no gap otherwise.
+			if (b.type === 'sermons' && !live.subsplash) continue;
 			if (handedOver.has(b.id)) continue;
 			if (bleeds(b)) {
 				out.push({ kind: 'bleed', block: b });
@@ -152,6 +155,8 @@
 		<PerksBlock {block} />
 	{:else if block.type === 'liveStage'}
 		<LiveStageBlock {block} />
+	{:else if block.type === 'sermons' && live.subsplash}
+		<SermonsBlock {block} feed={live.subsplash} />
 	{/if}
 {/snippet}
 

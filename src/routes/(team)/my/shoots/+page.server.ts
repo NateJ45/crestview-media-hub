@@ -15,7 +15,10 @@ import {
 	markUploaded,
 	unclaimShoot
 } from '#lib/server/shoots.js';
-import { shootViews } from '#lib/shoots.js';
+import { kitBoard } from '#lib/server/gear-loans.js';
+import { isKitLeader } from '#lib/server/kit-access.js';
+import { shootViews, timeWords } from '#lib/shoots.js';
+import { loadPipelines } from '#lib/server/shoot-pipeline.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -25,7 +28,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const canClaim = can(locals.roles, 'team.enter');
 	const rota = canClaim ? name : '';
 	const today = todayIso();
-	const all = await listShoots(env.DB);
+	const [all, kit] = await Promise.all([
+		listShoots(env.DB),
+		kitBoard(env.DB, rota, isKitLeader(locals.roles))
+	]);
 	const v = shootViews(all, rota, today);
 	// Only first names of the people who hold a spot; the full rota name stays on the server.
 	const first = (n: string) => n.split(/\s+/)[0] ?? n;
@@ -40,14 +46,29 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		}))
 	});
 	const asked = url.searchParams.get('tab');
-	const tab: 'upcoming' | 'mine' | 'past' =
-		asked === 'mine' || asked === 'past' ? asked : 'upcoming';
+	const tab: 'upcoming' | 'mine' | 'past' | 'pipeline' =
+		asked === 'mine' || asked === 'past' || asked === 'pipeline' ? asked : 'upcoming';
+	// The Pipeline view (read only): recent shoots and how far their pictures have got. Counts
+	// only, never who; four queries for all of them, and only when the view is open.
+	const pipelines =
+		tab === 'pipeline'
+			? (await loadPipelines(env.DB, today)).map((r) => ({
+					id: r.id,
+					date: r.date,
+					title: r.title,
+					when: timeWords({ start: r.start, endTime: null }),
+					pipeline: r.pipeline
+				}))
+			: [];
 	return {
 		today,
 		tab,
 		upcoming: v.upcoming.map(view),
 		mine: v.mine.map(view),
 		past: v.past.map(view),
+		kit,
+		kitLeader: isKitLeader(locals.roles),
+		pipelines,
 		canManage: can(locals.roles, 'shoots.manage'),
 		canClaim
 	};
