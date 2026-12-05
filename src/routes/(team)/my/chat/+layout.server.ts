@@ -3,7 +3,9 @@
 // while chatMinors is off, and for anyone chat is not open to (`listRooms` says null).
 import { error } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
+import { gifSearchOn } from '#lib/hub-settings.js';
 import { requireCan } from '#lib/server/guards.js';
+import { getHubSettings } from '#lib/server/hub-settings.js';
 import { listRooms, listShelf, recentEmoji, viewerOf } from '#lib/server/chat.js';
 import type { LayoutServerLoad } from './$types';
 
@@ -14,5 +16,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	const list = await listRooms(env.DB, viewer);
 	if (!list) error(404, 'Not found');
 	const [shelf, recent] = await Promise.all([listShelf(env.DB), recentEmoji(env.DB, viewer)]);
-	return { chatRooms: list, shelf, recentEmoji: recent };
+	// GIF search shows only with the switch on AND the Giphy key set (the endpoint checks both too).
+	const gifSearch = !!env.GIPHY_API_KEY && gifSearchOn(await getHubSettings(env.DB));
+	return { chatRooms: list, shelf, recentEmoji: recent, gifSearch };
 };

@@ -158,6 +158,11 @@ async function entry(db: D1Database, v: ChatViewer): Promise<Refusal | Gate> {
 	return { youthOn: s.youthAccount, minor };
 }
 
+/** True when chat is open to this person (switch on, capability, not a young person while chatMinors is off). */
+export async function chatOpenFor(db: D1Database, v: ChatViewer): Promise<boolean> {
+	return typeof (await entry(db, v)) !== 'string';
+}
+
 /** The thing a thread is about: does it exist, may this viewer read it, is it still open? */
 async function threadAccess(
 	db: D1Database,
