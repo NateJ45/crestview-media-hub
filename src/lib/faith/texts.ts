@@ -172,7 +172,7 @@ export function readPsalms(meta: unknown): Record<string, { title: string; text:
 	const psalms = isRecord(meta) && isRecord(meta.psalms) ? meta.psalms : {};
 	for (const [k, v] of Object.entries(psalms))
 		if (isRecord(v) && str(v.text))
-			out[k] = { title: str(v.title, 200), text: str(v.text, 12_000) };
+			out[k] = { title: str(v.title, 200), text: str(v.text, 20_000) };
 	return out;
 }
 
@@ -197,6 +197,6 @@ export function readLectionary(meta: unknown): Record<string, LectionaryDay> {
 export function readPlanDays(meta: unknown): Record<string, string[]> {
 	const out: Record<string, string[]> = {};
 	const days = isRecord(meta) && isRecord(meta.days) ? meta.days : {};
-	for (const [k, v] of Object.entries(days)) out[k] = strList(v, 6);
+	for (const [k, v] of Object.entries(days)) out[k] = strList(v, 8);
 	return out;
 }

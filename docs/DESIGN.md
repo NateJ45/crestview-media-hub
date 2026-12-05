@@ -1415,7 +1415,9 @@ and Square list editors (one open record, Save draft and Publish in one steady b
   `Save draft` (secondary), `Publish` (the one primary). The buttons never move; one that cannot
   act is dimmed and the reason sits on the same line just before them ("Change something
   first."). On phones the reason has its own line under the buttons.
-- The record: `EditorFrame` (main column, then Details, then Preview and History). A list of
+- The record: `EditorFrame` (main column, then Details, then Preview and History). Details values wrap and
+  are never cut with an ellipsis, and a compact `PageHeader`'s status and lede may take two
+  lines before they clamp. A list of
   items is `ListEditor`: one panel, rows divided by a hairline, a find field with a count once
   there are 8 rows, a closed row showing its number, title and one quiet `itemMeta` line (where
   a link goes), row tools (move up, move down, archive) that wait for the row with a mouse and
@@ -3110,6 +3112,30 @@ Picks (Mobbin): OpenAI's roles row and Lex's group card for the job card (name, 
 - **Path cards** (`hubPreview` `cards`): a step may carry `when` ("When it happens", 40 characters at most), a few words beside the numeral: "At home, any time", "A few Sundays", "When you are ready". Words only: never a bar, a lock or anything that says the visitor is behind.
 - **When and Where** (`steps` `stack`): a step with `place` draws two labelled pills, When (clock, the step's `time`) and Where (pin, the rooms), stacked on a phone and side by side from 1024px, then a quiet "Add to calendar" link to the existing `/this-sunday.ics`. `place` takes the token `{rooms}`: the distinct rooms of the Sunday's services, from Setup; no rooms, no Where pill. `find` ("How to find us", 160 characters) is one sentence of directions under the pills and draws nothing while empty: it is empty in the code default and stays so until someone types it in the page editor. A text field may now carry `max` (the most characters), checked by `validatePageMeta`.
 - **Watch** (`liveStage`): the off-air stage's action row ends with the same "Add to calendar" link while a next service is known. It is never drawn while the player shows.
+
+#### Home, polish pass (2026-12-05)
+
+Looked at beside Vanta's and Dropbox's benefits sections, Canva's and Railway's "how it works" and
+the catalogue's roster picks (Mobbin; patterns only). What changed, and the rules that came out of it:
+
+- **No tilted pictures.** The roster's stage photo (`BenchBlock`) and the Questions photo
+  (`StepsFaq`) are the full width of their column, 3:2, square to the text above them. A picture
+  belongs to the grid; a rotated snapshot reads as decoration. A stage swap is a 12px rise and a fade.
+- **Only the word that matters wears a pill.** On the roster a job under three people keeps its
+  ringed "help wanted" pill; "Room for more" is a quiet word beside its dot, so four identical
+  pills no longer compete with the one that asks for something.
+- **What you get (`PerksBlock`) is one composition, not a bento.** The first item is the dark lead
+  panel with its title at `--pub-statement`; the rest are a ruled list beside it (two columns from
+  640px, stacked on phones), title `--t-xl`, one sentence `--t-md`. No boxes round the small items
+  and no swipe row on phones.
+- **Who to look for (`LeaderFaces`)** is one even row: face over first name and role, so three
+  leaders never break two and one.
+- **Phone photo wall (`MomentsGallery`, below 640px)** is the wide stage's three rows as three
+  swipe rows out to the screen edges (tiles 38vw, the middle row starting half a tile in), about
+  one screen tall instead of five. Every tile is still a button in reading order.
+- **Film hero on a phone:** with no second link, Pause sits at the end of the button's own row,
+  never alone on a line under it.
+- **Shadow tiles:** "Pick this one" is one run of words (the row's gap is not added to the space).
 
 #### Latest sermons block (2026-12-04, dark until the Subsplash feed is on)
 
