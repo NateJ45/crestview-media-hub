@@ -21,6 +21,45 @@ export const RATE_WINDOW_MS = 60_000;
 /** Messages a screen asks for at once. */
 export const PAGE_SIZE = 60;
 
+// ---------- reports (step 4) ----------
+
+/** Reports one person may send in a day (church time), across every room. */
+export const MAX_REPORTS_PER_DAY = 10;
+/** The longest reason, in characters. Optional. */
+export const MAX_REASON = 300;
+
+/** The optional reason, trimmed and cut; never a link or markup (drawn as plain text). */
+export function cleanReason(raw: unknown): string {
+	if (typeof raw !== 'string') return '';
+	return raw
+		.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '') // raw-ok: control characters, not a style
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, MAX_REASON);
+}
+
+export type ReportOutcome =
+	{ ok: true; already: boolean } | { ok: false; reason: 'gone' | 'own' | 'limit' };
+
+/** What the reporter is told. Calm words; never who else reported or what a leader decided. */
+export const REPORT_WORDS = {
+	sent: 'Sent to the leaders. Thank you for telling us.',
+	already: 'You have already reported this one. The leaders have it.',
+	gone: 'That message is not there any more.',
+	own: 'You cannot report your own message. You can take it down instead.',
+	limit: 'You have sent a lot of reports today. Tell a leader in person if it is urgent.'
+} as const;
+
+/** A short, plain cut of a message for a search result, a queue row or the oversight list. */
+export function snippetOf(body: string, max = 140): string {
+	const plain = body
+		.replace(/\[gif:[a-z0-9_]+\]/gi, ' GIF ')
+		.replace(/:(?=[a-z0-9_]*[a-z])[a-z0-9_]{2,24}:/gi, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+	return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
+}
+
 // ---------- rooms ----------
 
 /**

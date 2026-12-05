@@ -1,19 +1,21 @@
 // The JSON door for one "Talk about this" thread (docs/CHAT-PLAN.md, README "Team chat"):
 //   GET   the messages (first names only), the room's counter, what this person may do and a short
 //         signed ticket to watch the room's counter on the socket. ?after=<id> asks for newer ones.
-//   POST  {op:'post'|'takedown'|'hide'|'unhide'|'read', ...}. The person is always `locals`.
+//   POST  {op:'post'|'takedown'|'hide'|'unhide'|'read'|'report', ...} (report: id, reason, to the
+//         leaders only). The person is always `locals`.
 // Every refusal is the same plain 404: the switch off, an outsider, an under-18 while chatMinors is
 // off, a thing that does not exist. Access is re-derived from the thing the thread is about on
 // every call (src/lib/server/chat.ts); nothing here trusts the page.
 import { error, json } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
-import { POST_WORDS, BODY_WORDS } from '#lib/chat.js';
+import { POST_WORDS, BODY_WORDS, REPORT_WORDS } from '#lib/chat.js';
 import {
 	chatTicket,
 	markRead,
 	notifyChat,
 	postMessage,
 	readMessages,
+	reportMessage,
 	setHidden,
 	takeDown,
 	threadRoomAccess,
@@ -61,6 +63,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		body?: unknown;
 		id?: unknown;
 		last?: unknown;
+		reason?: unknown;
 	} | null;
 	const bad = (message: string, status = 400) => json({ message }, { status, headers: noStore });
 	const change = (r: { ok: boolean; roomId?: string; rev?: number }) => {
@@ -86,6 +89,15 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 		case 'hide':
 		case 'unhide':
 			return change(await setHidden(env.DB, viewer, Number(b.id), b.op === 'hide'));
+		case 'report': {
+			// Report to the leaders: nothing reaches the room, the writer or anyone's phone.
+			const r = await reportMessage(env.DB, viewer, Number(b.id), b.reason);
+			if (!r.ok) return bad(REPORT_WORDS[r.reason], r.reason === 'limit' ? 429 : 400);
+			return json(
+				{ ok: true, message: r.already ? REPORT_WORDS.already : REPORT_WORDS.sent },
+				{ headers: noStore }
+			);
+		}
 		case 'read':
 			await markRead(env.DB, viewer, access, Number(b.last));
 			return json({ ok: true }, { headers: noStore });

@@ -1,6 +1,6 @@
 # Chat plan: team rooms and threads in the hub
 
-Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Step 3 built 2026-12-04 (Sunday crew rooms and cover lines in them; the live back-channel stays in step 5; choices under "Step 3 choices"). Steps 4 to 6 not built. The questions at the end still come first.
+Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Step 3 built 2026-12-04 (Sunday crew rooms and cover lines in them; the live back-channel stays in step 5; choices under "Step 3 choices"). Step 4 built 2026-12-05 (search kind `chat`, "Report to the leaders" with Needs you rows, and the leaders' oversight page `/admin/chat`; choices under "Step 4 choices"). Steps 5 and 6 not built. The questions at the end still come first.
 
 ## Why
 
@@ -185,6 +185,15 @@ Each step ships behind `teamChat` and gets a tour for leaders and volunteers.
 - It opens on the Wednesday before, goes read only for everyone after that service's pack down, and archives on the Wednesday after (when the next one opens), after which only leaders can read it.
 - Cover lines are derived on every read (no stored system messages, nothing written from the pull): open jobs, and jobs someone handed back that are held again ("Camera is covered"). They sit under the room's ticket rather than in the message stream, and are never pushed.
 - "I can do this" shows only when the existing offer rule would offer that job to the person (Trained, not away, not serving that day). That rule means a crew member, already serving that day, rarely sees it; leaders get "Find cover" instead. Widening it (for example, letting a Contemporary person offer for a Traditional job) is a change to the offer rule for Nathan to decide.
+
+## Step 4 choices (2026-12-05, made overnight without asking; change any by saying so)
+
+- Search follows the room exactly: each message row carries `chat:<room>`, and a person's search gets a token for every room `accessForRoom` would open for them at that moment (so a Sunday crew room drops out of someone's search when the rota moves them off it). Messages never reach a model, and only the newest 5000 shown messages are indexed.
+- Reports: at most 10 per person in any 24 hours; a second report of the same message while one is open is a calm "already". Only leaders see who reported and why. A report changes nothing in the room and tells nobody.
+- One decision closes every open report on that message: Hide (the leaders' existing hide) or Keep. Reports are never deleted; each keeps its outcome.
+- The oversight page lives under Insights (not a tab: Insights already has five), linked from the chat rail for leaders. Its one write is Show again on a hidden message.
+- "May read" (under-18s): nothing while `chatMinors` is off; never the Leaders room; a Sunday room when an under-18 is in its crew; any other room whenever an under-18 is on record, because team membership is derived and a young person could be in any team. It never says who.
+- In a thread panel, Report sits in a run's foot next to Take down, so it covers the last message of a run; in rooms it is on every message.
 
 ## Questions for Nathan
 

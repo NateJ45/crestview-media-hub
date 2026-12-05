@@ -5,7 +5,7 @@ import type { Embedder } from './provider.js';
 import { visibleUnit, type Scope } from '../viewer.js';
 
 /** Never sent to a model: they are about named people. */
-export const NOT_SENT = ['person', 'sunday', 'fault'];
+export const NOT_SENT = ['person', 'sunday', 'fault', 'chat'];
 const SENT = `u.kind NOT IN (${NOT_SENT.map((k) => `'${k}'`).join(', ')})`;
 
 /** Unit vector, one signed byte per number, as base64. */

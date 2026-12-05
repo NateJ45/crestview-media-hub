@@ -9,6 +9,18 @@
 		/** "Anything you'd like to ask?", as typed; null when they left it empty. */
 		question?: string | null;
 	}
+	/** An open chat report (team chat step 4): leaders with chat.moderate only. */
+	export interface QueueChatReport {
+		id: string;
+		roomTitle: string;
+		place: string;
+		words: string;
+		state: 'shown' | 'down' | 'hidden';
+		reason: string;
+		from: string;
+		at: string;
+		href: string;
+	}
 	export interface QueueFault {
 		id: string;
 		title: string;
@@ -22,7 +34,8 @@
 	// One Needs you row, decided in place: the body of the sheet on a phone and of the pane on a
 	// desktop (DESIGN.md "Filling a gap, Needs you and the long lists"). `item.decide` picks the
 	// decision: a gap (GapCover: offers, who could cover, Ask and Put in), a swap (SwapDecision),
-	// a fault that is stopping someone (FaultState: the /admin/faults action) or a new enquiry
+	// a fault that is stopping someone (FaultState: the /admin/faults action), a chat report (Hide
+	// the message, Keep it, Open the room: team chat step 4) or a new enquiry
 	// ("Answered", with Undo). Anything else says what it is and where it is settled. The foot
 	// buttons are handed up through `actions`, first one the main one, so the sheet's footer or
 	// the pane's foot draws them; the forms they submit live here.
@@ -45,6 +58,7 @@
 		offers = [],
 		swaps = [],
 		faults = [],
+		chatReports = [],
 		enquiries = [],
 		canEdit = false,
 		canApprove = false,
@@ -58,6 +72,7 @@
 		offers?: AdminOffer[];
 		swaps?: AdminSwap[];
 		faults?: QueueFault[];
+		chatReports?: QueueChatReport[];
 		enquiries?: QueueEnquiry[];
 		canEdit?: boolean;
 		canApprove?: boolean;
@@ -83,12 +98,30 @@
 	const fault = $derived(
 		item.decide === 'fault' ? (faults.find((f) => f.id === item.ref) ?? null) : null
 	);
+	const report = $derived(
+		item.decide === 'report' ? (chatReports.find((r) => r.id === item.ref) ?? null) : null
+	);
 	const enquiry = $derived(
 		item.decide === 'enquiry' ? (enquiries.find((e) => e.id === item.ref) ?? null) : null
 	);
 
 	let busy = $state(false);
 	let problem = $state('');
+	let settling = $state<'hide' | 'keep' | null>(null);
+	const settled = {
+		busy: (b: boolean) => (busy = b),
+		after: (result: ActionResult) => {
+			settling = null;
+			if (result.type !== 'success') {
+				problem = toastFor(result)?.message ?? 'That did not go through. Please try again.';
+				return;
+			}
+			problem = '';
+			const words = (result.data as { message?: string } | undefined)?.message;
+			ondone?.();
+			if (words) toast.show({ message: words, tone: 'ok' });
+		}
+	};
 	const answered = {
 		busy: (b: boolean) => (busy = b),
 		after: (result: ActionResult) => {
@@ -112,6 +145,28 @@
 	$effect(() => {
 		if (gap || swap) return;
 		if (fault) actions = [{ label: 'Open the fault list', href: '/admin/faults' }];
+		else if (report)
+			actions = [
+				...(report.state === 'shown'
+					? [
+							{
+								label: 'Hide the message',
+								icon: 'minus-circle' as const,
+								type: 'submit' as const,
+								form: `${uid}-hide`,
+								busy: busy && settling === 'hide'
+							}
+						]
+					: []),
+				{
+					label: report.state === 'shown' ? 'Keep it' : 'Close the report',
+					icon: 'check',
+					type: 'submit',
+					form: `${uid}-keep`,
+					busy: busy && settling === 'keep'
+				},
+				{ label: 'Open the room', href: report.href }
+			];
 		else if (enquiry)
 			actions = [
 				{ label: 'Answered', icon: 'check', type: 'submit', form: `${uid}-answered`, busy },
@@ -152,6 +207,54 @@
 			<FaultState id={fault.id} state="new" />
 		{/key}
 		<p class="sub">Marking it Fixed tells the person who reported it, in the hub only.</p>
+	</div>
+{:else if report}
+	<div class="body">
+		<figure class="quote">
+			<figcaption>{report.roomTitle}</figcaption>
+			<blockquote>{report.words}</blockquote>
+		</figure>
+		<dl>
+			<div>
+				<dt>Reported by</dt>
+				<dd>{report.from}{report.at ? `, ${agoWords(report.at, now)}` : ''}</dd>
+			</div>
+			<div>
+				<dt>Reason</dt>
+				<dd class="q">{report.reason || 'None given'}</dd>
+			</div>
+			{#if report.state !== 'shown'}
+				<div>
+					<dt>Now</dt>
+					<dd>{report.state === 'hidden' ? 'Hidden by a leader' : 'Taken down by the writer'}</dd>
+				</div>
+			{/if}
+		</dl>
+		<p class="sub">
+			Only leaders see who reported it. Hiding keeps the words for leaders; nobody is told and
+			nothing is deleted.
+		</p>
+		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+		<form
+			id="{uid}-hide"
+			method="POST"
+			action="?/chatReport"
+			use:busyEnhance={settled}
+			onsubmit={() => (settling = 'hide')}
+		>
+			<input type="hidden" name="id" value={report.id} />
+			<input type="hidden" name="decision" value="hide" />
+		</form>
+		<form
+			id="{uid}-keep"
+			method="POST"
+			action="?/chatReport"
+			use:busyEnhance={settled}
+			onsubmit={() => (settling = 'keep')}
+		>
+			<input type="hidden" name="id" value={report.id} />
+			<input type="hidden" name="decision" value="keep" />
+		</form>
 	</div>
 {:else if enquiry}
 	<div class="body">
@@ -238,5 +341,22 @@
 	}
 	form {
 		display: none;
+	}
+	.quote {
+		margin: 0;
+		padding: var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		border-inline-start: var(--ring-w-3) solid var(--ln2);
+	}
+	.quote figcaption {
+		font-size: var(--t-sm);
+		color: var(--ink3);
+		margin-block-end: var(--s-1);
+	}
+	.quote blockquote {
+		margin: 0;
+		overflow-wrap: anywhere;
+		white-space: pre-line;
 	}
 </style>

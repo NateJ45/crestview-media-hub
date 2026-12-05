@@ -23,6 +23,7 @@ import { swapsForAdmin } from './swaps.js';
 import { enquiryJobLine, listEnquiries } from './enquiries.js';
 import { countNewFeedback } from './feedback.js';
 import { stoppingFaults } from './faults.js';
+import { reportsForQueue } from './chat.js';
 import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
@@ -134,6 +135,7 @@ const NEEDS_CAPS: Capability[] = [
 	'rota.edit',
 	'feedback.triage',
 	'faults.manage',
+	'chat.moderate',
 	'search.manage',
 	'minors.read',
 	'swaps.approve',
@@ -167,6 +169,12 @@ async function countNeeds(
 	// Serving milestones next Sunday (thanks.give) and training dates to renew
 	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
 	const peoplePromise = peopleQueueExtras(db, roles, today);
+	// Open chat reports (chat.moderate, teamChat on). Counted with the same viewer as the page.
+	// The rows depend only on capabilities (leaders read every room), like the rest of this count,
+	// so a stand-in key is enough to pass chat's door; the page itself uses the real person.
+	const chatPromise = can(roles, 'chat.moderate')
+		? reportsForQueue(db, { key: 'needs-count', rota: null, roles })
+		: Promise.resolve([]);
 	const [
 		overview,
 		waiting,
@@ -217,6 +225,7 @@ async function countNeeds(
 		can(roles, 'prep.manage') ? needsForQueue(db, new Date(), today) : []
 	]);
 	const people = await peoplePromise;
+	const chatReports = await chatPromise;
 	return adminQueue(
 		queueInputFrom(
 			{
@@ -227,6 +236,7 @@ async function countNeeds(
 				signOffs,
 				feedback,
 				faults,
+				chatReports,
 				misses,
 				gaps,
 				noGuardian,

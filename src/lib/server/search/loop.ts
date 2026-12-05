@@ -27,7 +27,9 @@ export async function recordSearch(
 			.prepare(`SELECT kind FROM search_units WHERE uid = ?1`)
 			.bind(input.opened)
 			.first<{ kind: string }>();
-		if (row) target = row.kind === 'person' || row.kind === 'sunday' ? '' : input.opened;
+		if (row)
+			target =
+				row.kind === 'person' || row.kind === 'sunday' || row.kind === 'chat' ? '' : input.opened;
 		else target = '';
 	}
 	const stmts = [

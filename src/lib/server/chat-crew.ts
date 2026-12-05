@@ -70,6 +70,34 @@ export async function crewFacts(
 }
 
 /**
+ * Many crew rooms' facts at once (search and the leaders' oversight view), from ONE read of the
+ * mirror over the dates the ids name. Ids that name no regular service row are left out.
+ */
+export async function crewFactsMany(
+	db: D1Database,
+	roomIds: readonly string[],
+	now = new Date()
+): Promise<Map<string, CrewFacts>> {
+	const out = new Map<string, CrewFacts>();
+	const parsed: { id: string; date: string; service: ServiceName }[] = [];
+	for (const id of roomIds) {
+		const p = parseCrewRoom(id);
+		if (p) parsed.push({ id, ...p });
+	}
+	if (!parsed.length) return out;
+	const dates = parsed.map((x) => x.date).sort();
+	const [rows, meta] = await Promise.all([
+		servicesInRange(db, dates[0], dates[dates.length - 1]),
+		getMeta(db)
+	]);
+	for (const x of parsed) {
+		const row = regular(rows, x.date);
+		if (row) out.set(x.id, factsFor(row, x.service, meta?.setup ?? null, now));
+	}
+	return out;
+}
+
+/**
  * Every crew room that is open or read only right now (from the Wednesday before to the
  * Wednesday after), soonest first. Archived and not-yet-open rooms are left out.
  */

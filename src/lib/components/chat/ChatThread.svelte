@@ -16,9 +16,11 @@
 		type ChatMessage,
 		type ThreadKind
 	} from '#lib/chat.js';
+	import { sendReport } from '#lib/chat-client.svelte.js';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import ReportSheet from './ReportSheet.svelte';
 
 	let {
 		kind,
@@ -213,6 +215,10 @@
 		const res = await post({ op, id: mid });
 		if (res.ok) await load();
 	}
+
+	// Report to the leaders (step 4): any shown message but the reader's own.
+	let reporting = $state<ChatMessage | null>(null);
+	let reportOpen = $state(false);
 </script>
 
 <Sheet bind:open {title} {subtitle} side="right" size="tall" closeLabel="Close">
@@ -292,6 +298,19 @@
 									{#if m.mine && m.state === 'shown'}
 										<button type="button" class="link" onclick={() => act('takedown', m.id)}>
 											Take down
+										</button>
+									{/if}
+									{#if !m.mine && m.state === 'shown'}
+										<button
+											type="button"
+											class="link"
+											aria-label="Report to the leaders"
+											onclick={() => {
+												reporting = m;
+												reportOpen = true;
+											}}
+										>
+											Report
 										</button>
 									{/if}
 									{#if moderate && m.state !== 'down'}
@@ -375,6 +394,12 @@
 		{/if}
 	{/snippet}
 </Sheet>
+
+<ReportSheet
+	bind:open={reportOpen}
+	message={reporting}
+	send={(mid, reason) => sendReport(post({ op: 'report', id: mid, reason }))}
+/>
 
 <style>
 	.aside {

@@ -1,10 +1,11 @@
 <script lang="ts">
 	// The messages of a room or a thread: runs by one writer, a day line, one "New" line, new ones
 	// rise in, mine on the right. Each message has a hover and focus action pill (React, Reply in
-	// thread, Pin, Take down, Hide); on a touch screen the pill is gone and a visible More button
-	// in the run's foot, or a long press on the bubble, opens the same actions in a Sheet with the
-	// quick reactions first. Reactions sit under the bubble, and a message with replies has an
-	// "N replies" link. Everything is text and elements from `MessageBody`, never {@html}.
+	// thread, Pin, Take down, Hide, Report to the leaders); on a touch screen the pill is gone and a
+	// visible More button in the run's foot, or a long press on the bubble, opens the same actions
+	// in a Sheet with the quick reactions first. Reactions sit under the bubble, and a message with
+	// replies has an "N replies" link. Everything is text and elements from `MessageBody`, never
+	// {@html}. Report is on every shown message but the reader's own (step 4, `ReportSheet`).
 	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import { rise } from '#lib/motion.js';
 	import { QUICK_REACTIONS, STATE_WORDS, place, type ChatMessage } from '#lib/chat.js';
@@ -18,6 +19,7 @@
 	import EmojiPicker from './EmojiPicker.svelte';
 	import MessageBody from './MessageBody.svelte';
 	import Reactions from './Reactions.svelte';
+	import ReportSheet from './ReportSheet.svelte';
 
 	let {
 		feed,
@@ -144,10 +146,18 @@
 		menuOpen = true;
 	}
 
-	// What can be done to one message.
+	let reporting = $state<ChatMessage | null>(null);
+	let reportOpen = $state(false);
+	function openReport(m: ChatMessage) {
+		reporting = m;
+		reportOpen = true;
+	}
+
+	// What can be done to one message. Anyone may report a shown message that is not their own.
+	const canReport = (m: ChatMessage) => m.state === 'shown' && !m.mine;
 	const canAct = (m: ChatMessage) =>
 		m.state === 'shown'
-			? feed.react || !!onreply || feed.pin || m.mine || feed.moderate
+			? feed.react || !!onreply || feed.pin || m.mine || feed.moderate || canReport(m)
 			: feed.moderate && m.state === 'hidden';
 	const canReply = (m: ChatMessage) => !!onreply && m.root == null && m.state === 'shown';
 </script>
@@ -244,6 +254,13 @@
 											onclick={() => run(feed.act('hide', m.id))}
 										/>
 									{/if}
+									{#if canReport(m)}
+										<IconButton
+											icon="flag"
+											label="Report to the leaders"
+											onclick={() => openReport(m)}
+										/>
+									{/if}
 								{:else}
 									<IconButton
 										icon="check"
@@ -327,6 +344,12 @@
 	onpick={(e) => pickerFor !== null && toggle(pickerFor, e)}
 />
 
+<ReportSheet
+	bind:open={reportOpen}
+	message={reporting}
+	send={(id, reason) => feed.report(id, reason)}
+/>
+
 <Sheet bind:open={menuOpen} title="Message" closeLabel="Close">
 	{#if menu}
 		{@const m = menu}
@@ -407,6 +430,18 @@
 						}}
 					>
 						Hide
+					</Button>
+				{/if}
+				{#if canReport(m)}
+					<Button
+						variant="quiet"
+						icon="flag"
+						onclick={() => {
+							menuOpen = false;
+							openReport(m);
+						}}
+					>
+						Report to the leaders
 					</Button>
 				{/if}
 			{:else if feed.moderate && m.state === 'hidden'}
