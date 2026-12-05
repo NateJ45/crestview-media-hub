@@ -49,15 +49,14 @@
 			<Card title={g.label} figure={String(g.rows.length)} pad="flush">
 				<ul class="ui-list">
 					{#each g.rows as r (r.href)}
-						<li>
-							<ListRow
-								href={r.href}
-								title={r.label}
-								meta={r.lede}
-								metaLines={2}
-								sem={semKeyForPath(r.href) ?? undefined}
-							/>
-						</li>
+						<!-- ListRow is the <li>: a second one here breaks the page when it wakes up. -->
+						<ListRow
+							href={r.href}
+							title={r.label}
+							meta={r.lede}
+							metaLines={2}
+							sem={semKeyForPath(r.href) ?? undefined}
+						/>
 					{/each}
 				</ul>
 			</Card>

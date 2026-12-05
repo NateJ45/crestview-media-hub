@@ -102,25 +102,21 @@
 			<Card title="What to look at" level={2} pad="flush">
 				<ul class="look" role="list">
 					{#each look as l (l.href)}
-						<li>
-							<ListRow
-								title="Read again: {l.title}"
-								meta={l.count === 1
-									? 'One question came from here'
-									: `${l.count} questions came from here`}
-								href={l.href}
-								sem="learning"
-							/>
-						</li>
+						<ListRow
+							title="Read again: {l.title}"
+							meta={l.count === 1
+								? 'One question came from here'
+								: `${l.count} questions came from here`}
+							href={l.href}
+							sem="learning"
+						/>
 					{:else}
-						<li>
-							<ListRow
-								title="Back to the lessons"
-								meta="Read any of them again, then come back"
-								href={base}
-								sem="learning"
-							/>
-						</li>
+						<ListRow
+							title="Back to the lessons"
+							meta="Read any of them again, then come back"
+							href={base}
+							sem="learning"
+						/>
 					{/each}
 				</ul>
 			</Card>
