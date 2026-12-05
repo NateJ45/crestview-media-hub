@@ -200,6 +200,72 @@ function documentSql(kind, slug, title, body, meta, now, { published = true } = 
 	];
 }
 
+// Faith texts (docs/CHAT-NEXT-PLAN.md section 6), PLACEHOLDER words only, so home's reading card, the
+// reading page and the Daily Office reader can be seen locally. The real public-domain texts come
+// from scripts/faith-import.mjs, never from here.
+function faithSeedSql(now) {
+	const out = [];
+	const add = (slug, title, meta) => out.push(...documentSql('faith', slug, title, '', meta, now));
+	const days = (word) =>
+		Object.fromEntries(
+			Array.from({ length: 31 }, (_, i) => [
+				String(i + 1).padStart(2, '0'),
+				{
+					ref: 'Psalm 23:1',
+					text: `Placeholder ${word} reading for the day. It stands in for the real text, which the import script brings in.`
+				}
+			])
+		);
+	for (let m = 1; m <= 12; m++) {
+		const mm = String(m).padStart(2, '0');
+		add(`spurgeon-morning-${mm}`, `Morning ${mm}`, { days: days('morning') });
+		add(`spurgeon-evening-${mm}`, `Evening ${mm}`, { days: days('evening') });
+	}
+	add('westminster-shorter-catechism', 'Shorter Catechism', {
+		items: [1, 2, 3].map((n) => ({
+			n,
+			q: `Placeholder question ${n}?`,
+			a: 'Placeholder answer that stands in for the real catechism text.',
+			proofs: ['Romans 11:36']
+		}))
+	});
+	add('creeds', 'Creeds', {
+		items: [
+			{ id: 'apostles', name: "The Apostles' Creed", text: 'Placeholder creed text.' },
+			{ id: 'nicene', name: 'The Nicene Creed', text: 'Placeholder creed text.' }
+		]
+	});
+	add('matthew-henry-prayer', 'A Method for Prayer', {
+		items: [{ title: 'Adoration', text: 'Placeholder prayer text for the crew.' }]
+	});
+	add('bcp-collects', 'Collects', {
+		items: Object.fromEntries(
+			['advent-1', 'advent-2', 'advent-3', 'advent-4', 'christmas-1', 'epiphany-1'].map((k) => [
+				k,
+				{ title: 'Placeholder collect', text: 'Placeholder collect words for the week.' }
+			])
+		)
+	});
+	add('bcp-office', 'Daily Office', {
+		offices: Object.fromEntries(
+			['morning', 'noonday', 'evening', 'compline'].map((id) => [
+				id,
+				{
+					name: id,
+					parts: [
+						{ heading: 'Opening', text: 'Placeholder opening words.' },
+						{ heading: 'The prayers', text: 'Placeholder prayer words.' }
+					]
+				}
+			])
+		)
+	});
+	add('bcp-psalter-1', 'Psalter 1', {
+		psalms: { 23: { title: 'Placeholder', text: 'Placeholder psalm text.' } }
+	});
+	return out;
+}
+
 function wikiSql(p, now) {
 	const at = q(now.toISOString());
 	const parent = p.parent ? `(SELECT id FROM wiki_pages WHERE slug = ${q(p.parent)})` : 'NULL';
@@ -1049,6 +1115,7 @@ function featureSql(now) {
 			created_at: at,
 			created_by: 'Pat'
 		}),
+		...faithSeedSql(now),
 		...documentSql(
 			'brand-list',
 			'brand-logos',

@@ -8,6 +8,7 @@ import type { TeamId, Membership } from '#lib/teams.js';
 import type { InviteKey, InviteWords } from '#lib/invites.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { SundayData, SundayView } from './sunday/types.js';
+import type { FaithHome } from '#lib/faith/view.js';
 
 /** The modules by number in the plan (1 greeting ... 10 get set up). */
 export const MODULE_IDS = [
@@ -18,6 +19,7 @@ export const MODULE_IDS = [
 	'new-since', // 5
 	'team-week', // 6
 	'together', // 7
+	'faith', // today's reading, prayer and catechism (docs/CHAT-NEXT-PLAN.md section 6)
 	'invite', // 8 (step 4c)
 	'help', // 9
 	'set-up', // 10
@@ -112,6 +114,8 @@ export interface HomeData {
 	invite?: InviteFacts;
 	/** The tours off switch is on: no invitations, and the note stays folded. */
 	toursOff?: boolean;
+	/** The day's faith: public-domain texts and the person's opt-ins (src/lib/server/faith.ts). */
+	faith?: FaithHome | null;
 }
 
 /** What `invite.ts` decides from (built in src/lib/server/invites.ts). */
@@ -191,6 +195,7 @@ export type ModuleView =
 	| { kind: 'new-since'; items: NewItem[]; caughtUp: boolean }
 	| { kind: 'team-week'; blocks: TeamWeekBlock[] }
 	| { kind: 'together'; tiles: { label: string; value: number; word: string }[] }
+	| { kind: 'faith'; faith: FaithHome; hour: number }
 	| { kind: 'help'; cards: number }
 	| { kind: 'set-up'; card: 'card' | 'install' };
 

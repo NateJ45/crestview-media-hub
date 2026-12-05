@@ -107,6 +107,7 @@ describe('dev seed', () => {
 			'brand-list',
 			'checklist',
 			'course',
+			'faith',
 			'meeting',
 			'settings'
 		]);

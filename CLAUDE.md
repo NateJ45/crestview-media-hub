@@ -384,6 +384,13 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Not yet run live on purpose (they email the coordinators): "I can't make it" and "Mark away". The first real use proves them.
 - Offline checklist ticks are tested in Playwright only (the Chrome extension cannot go offline).
 
+## Faith, automatically (built 2026-12-05, `docs/CHAT-NEXT-PLAN.md` section 6)
+
+- README "Faith on home", DESIGN.md "Faith on home". Nobody writes it and no AI writes it: public-domain texts picked by the date. Texts are `documents` kind `faith` (`src/lib/faith/texts.ts` has every slug and shape), imported by `scripts/faith-import.mjs` from files kept OUTSIDE the repo (`../crestview-church/Media/faith-sources/`); the repo, fixtures and tests carry placeholder words only. Public domain only: Spurgeon, M'Cheyne, Matthew Henry, Westminster, Heidelberg (Schaff), the 1979 BCP. Never ECO's or EPC's own documents, the PC(USA) Book of Common Worship or any song lyric.
+- Scripture is only ever the NIV from API.Bible's cache (`verse_cache`, pull only, 30 days, one FUMS view per passage drawn, Biblica notice): no fallback translation, a missing cache shows the reference and "Read it in your Bible". `bibleIdOf` also reads whole chapters (the chapters door, `MAX_CHAPTER`). The pull keeps at most 16 faith references a run (`faithRefsFor`).
+- Opt-ins (`faith_prefs`: M'Cheyne, Heidelberg, Daily Office) are per person switches, a row each, nothing that counts days: **no streak, no tally, no "you missed", never red, never a reminder or push.** The picks are pure (`src/lib/faith/select.ts`, `src/lib/church-year.ts`): the same date gives everyone the same reading.
+- Home's `faith` module and `/my/faith`, `/my/office` read only through `server/faith.ts`; the Daily Office reader is full screen over the frame in the long-reading size. #devotions is a hook only: `devotionsLine` (`server/faith-hooks.ts`) composes the line, the chat build posts it.
+
 ## Home base (built 2026-12-02, behind hub setting teamFocus)
 
 - docs/REFERENCE.md "Home base", DESIGN.md "Home modules", `docs/TEAMS-PLAN.md`. `/my` draws `src/lib/home` modules only while `teamFocus` is on; off is today's page. Each module is a pure file that returns null when it has nothing to say; new ones go in `registry.ts`, `ModuleView`, `layout.ts` (`cellsFor`, rows filled to 12, DOM order = visual order, no dense grid) and `HomeModules.svelte`. The greeting is the page header with one true line (never "Nothing on" when a job is ahead; none when the ticket under it says the same Sunday); the month band needs two or more counts, worded as phrases.
