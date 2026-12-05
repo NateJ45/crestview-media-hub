@@ -19,6 +19,12 @@ links").
 
 No names, no IP addresses, no passwords. Those stay in `config.json` on this PC.
 
+- ProPresenter also: the name of the loaded playlist and the titles of its presentations (every 30 seconds), never slide words.
+
+## The one thing the hub can send
+
+A short stage message for ProPresenter's stage display, and its clear (the hub's "Stage message" on the live screen). It arrives signed with the bridge secret, is checked for its signature, age (under a minute) and repeats, and is used only when `propresenter.allowStageMessage` is `true` in this PC's `config.json` (it is `false` unless you set it). It does `PUT` or `DELETE` on `/v1/stage/message` and nothing else. Nothing else is ever sent to OBS, ProPresenter or the desk.
+
 ## Install on the booth PC (Windows)
 
 1. Install Node.js 22.4 or newer (LTS from nodejs.org).

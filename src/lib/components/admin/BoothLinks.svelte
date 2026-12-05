@@ -16,6 +16,7 @@
 	import type { BoothLinksData } from '#lib/booth.js';
 
 	let { data, form }: { data: BoothLinksData; form: { message?: string } | null } = $props();
+	const services = $derived(data.services ?? []);
 	const now = $derived(new Date(data.now));
 	const heardWords = (iso: string | null) =>
 		iso ? `Last heard from ${agoWords(iso, now)}.` : 'Not heard from yet.';
@@ -25,7 +26,9 @@
 	const toneOf = (t: 'ok' | 'warn' | 'quiet') => (t === 'quiet' ? 'neutral' : t);
 </script>
 
-<ContentHeader status="Read only: the hub never changes OBS, ProPresenter or the desk." />
+<ContentHeader
+	status="Read only, with one exception: the stage message, when its service below is on."
+/>
 
 <div class="page">
 	<p class="sum">
@@ -65,6 +68,26 @@
 		{/each}
 	</ul>
 	{#if form?.message}<p class="msg" role="status">{form.message}</p>{/if}
+
+	<div class="measure">
+		<RowsCard title="Outside services" sem="systems">
+			<SettingRow
+				label="All off until you switch them on"
+				hint="Each one also needs the Worker secrets named under it, which are set outside the hub. They run only on the 5-minute check, never when someone opens a page, and each only adds a short line for the chat to show later."
+			/>
+			{#each services as sv (sv.key)}
+				<SettingRow
+					label={sv.name}
+					hint="{sv.what}{sv.secrets.length ? ` Needs: ${sv.secrets.join(', ')}.` : ''}"
+				>
+					<form method="post" action="?/service" use:enhance>
+						<input type="hidden" name="key" value={sv.key} />
+						<Switch checked={sv.enabled} label={sv.name} />
+					</form>
+				</SettingRow>
+			{/each}
+		</RowsCard>
+	</div>
 
 	<div class="measure">
 		<RowsCard title="How the bridge connects" sem="systems">

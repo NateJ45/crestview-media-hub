@@ -2504,6 +2504,8 @@ Components in `src/lib/components/live/`. Used on the order page, This Sunday an
 
 ## Booth lamps (2026-12-04)
 
+**Outside services and the stage message (2026-12-05).** Below the tiles, "Outside services" is a `RowsCard` of `SettingRow`s, one `Switch` each (all off), with the Worker secrets it needs named in the hint. On the live screen, the caller's bar gets a "Stage message" `Chip` (`live/LiveStage`) only while its switch and the ProPresenter link are on; it opens a `Sheet` with one plain field (the counter from `Field max`), Send and Clear, a line saying what is up now, and a status note. It is the one control that writes to the booth, so it says so in words and never auto-sends.
+
 **Booth links page (2026-12-05, `admin/BoothLinks`).** `/admin/setup/integrations` is a grid of status tiles, one per link (one column, two from 640px, three from 1024px): the link's icon and name, its state as a chip with a WORD (the lamp's own word while on, "Off" while off; never red, never pulsing, amber only for dropped frames), one line on what the hub reads, when it was last heard from, a "Read only" mark and the switch (the same form action as before). A line above the grid counts them ("0 of 3 on"). "How the bridge connects" is a capped-width card under the grid. The tiles carry the lamp words, so the separate strip is not drawn here.
 
 The booth links (docs/REFERENCE.md "Booth bridge") show in three places, all read only.

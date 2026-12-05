@@ -53,6 +53,14 @@ export interface BoothLinksData {
 		updatedAt: string | null;
 	}[];
 	lamps: SystemLamp[] | null;
+	/** The outside services and their switches (hub-services.ts). */
+	services?: {
+		key: string;
+		name: string;
+		what: string;
+		secrets: readonly string[];
+		enabled: boolean;
+	}[];
 }
 
 export interface BoothRow {
