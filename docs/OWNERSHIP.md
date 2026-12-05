@@ -57,21 +57,23 @@ Settings (not secret, plain `vars` in `wrangler.jsonc`): `PUBLIC_ORIGIN`, `EXTRA
 Secrets (Worker secrets, set with `wrangler secret put`; the values belong in a password
 manager item that two church people can open):
 
-| Secret name          | On which Worker     | Must match                                                                                            |
-| -------------------- | ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `SHEET_SECRET`       | Hub                 | Apps Script property `SITE_SECRET`                                                                    |
-| `SHEET_URL`          | Hub                 | The Apps Script web app `/exec` address (a setting, but kept as a secret)                             |
-| `NOTIFY_SECRET`      | Hub and sidecar     | Each other (same value on both)                                                                       |
-| `BETTER_AUTH_SECRET` | Hub                 | Nothing else; signs sessions and tokens                                                               |
-| `ADMIN_EMAILS`       | Hub                 | Nothing; comma list of people who get the admin role                                                  |
-| `LINK_SECRET`        | Hub                 | Nothing; signs the one-tap `/go` email links. Changing it voids every link already sent               |
-| `FORMS_IN_APP`       | Hub (not set today) | Nothing; `on` shows the in-app check-in, training and problem screens. A switch, see `docs/SWITCH.md` |
-| `BIBLE_API_KEY`      | Hub (not set today) | Nothing; the API.Bible Starter key (account at api.bible). Set, the daily verse shows in the NIV      |
-| `VAPID_PUBLIC_KEY`   | Hub (not set today) | `VAPID_PRIVATE_KEY` (one pair). Web push, `docs/SWITCH.md`                                            |
-| `VAPID_PRIVATE_KEY`  | Hub (not set today) | The public key. No copy is kept; a new pair means phones are switched on again                        |
-| `VAPID_SUBJECT`      | Hub (optional)      | Nothing; a `mailto:` the push services can reach. The hub address when unset                          |
-| `TURNSTILE_SITE_KEY` | Hub                 | The Turnstile widget "Crestview Media hub forms" (its public key, sent to the browser)                |
-| `TURNSTILE_SECRET`   | Hub                 | That widget's secret. Either one unset switches the bot check off (README "Bot check (Turnstile)")    |
+| Secret name          | On which Worker     | Must match                                                                                                     |
+| -------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `SHEET_SECRET`       | Hub                 | Apps Script property `SITE_SECRET`                                                                             |
+| `SHEET_URL`          | Hub                 | The Apps Script web app `/exec` address (a setting, but kept as a secret)                                      |
+| `NOTIFY_SECRET`      | Hub and sidecar     | Each other (same value on both)                                                                                |
+| `BETTER_AUTH_SECRET` | Hub                 | Nothing else; signs sessions and tokens                                                                        |
+| `ADMIN_EMAILS`       | Hub                 | Nothing; comma list of people who get the admin role                                                           |
+| `LINK_SECRET`        | Hub                 | Nothing; signs the one-tap `/go` email links. Changing it voids every link already sent                        |
+| `FORMS_IN_APP`       | Hub (not set today) | Nothing; `on` shows the in-app check-in, training and problem screens. A switch, see `docs/SWITCH.md`          |
+| `BIBLE_API_KEY`      | Hub (not set today) | Nothing; the API.Bible Starter key (account at api.bible). Set, the daily verse shows in the NIV               |
+| `VAPID_PUBLIC_KEY`   | Hub (not set today) | `VAPID_PRIVATE_KEY` (one pair). Web push, `docs/SWITCH.md`                                                     |
+| `VAPID_PRIVATE_KEY`  | Hub (not set today) | The public key. No copy is kept; a new pair means phones are switched on again                                 |
+| `VAPID_SUBJECT`      | Hub (optional)      | Nothing; a `mailto:` the push services can reach. The hub address when unset                                   |
+| `TURNSTILE_SITE_KEY` | Hub                 | The Turnstile widget "Crestview Media hub forms" (its public key, sent to the browser)                         |
+| `TURNSTILE_SECRET`   | Hub                 | That widget's secret. Either one unset switches the bot check off (README "Bot check (Turnstile)")             |
+| `COMPANION_TOKEN`    | Hub (optional)      | The desktop console's copy of the token. Unset = `/api/companion` is always a 401 (README "Desktop companion") |
+| `COMPANION_MEMBER`   | Hub (optional)      | The rota name the companion feed answers for                                                                   |
 
 Moving to a church Cloudflare account. A Worker does not transfer between accounts: it is
 re-deployed into the new one. Membership is the easy route and the better first step.
