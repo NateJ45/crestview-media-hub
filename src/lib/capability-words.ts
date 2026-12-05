@@ -29,7 +29,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'recap.own': { area: 'Sundays and the team', words: 'Read their own part of the Sunday recap' },
 	'thanks.receive': { area: 'Sundays and the team', words: 'See thanks sent to them' },
 	'live.follow': { area: 'Sundays and the team', words: 'Follow the live Sunday run' },
-	'gear.read': { area: 'Sundays and the team', words: 'See the equipment list and help cards' },
+	'gear.read': {
+		area: 'Sundays and the team',
+		words: 'See the equipment list and help cards, mark upkeep done, and vote on the wishlist'
+	},
 	'faults.report': { area: 'Sundays and the team', words: 'Report a fault' },
 	'todos.read': { area: 'Sundays and the team', words: 'Use the team to-do list' },
 	'todos.manage': { area: 'Sundays and the team', words: 'Hand out to-dos and set up routines' },
@@ -148,7 +151,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'recap.manage': { area: 'Running the rota', words: 'Make and publish the Sunday recap' },
 	'thanks.give': { area: 'Running the rota', words: 'Send thanks to volunteers' },
 	'meetings.edit': { area: 'Running the rota', words: 'Post team meetings and rehearsals' },
-	'gear.manage': { area: 'Running the rota', words: 'Manage the equipment list' },
+	'gear.manage': {
+		area: 'Running the rota',
+		words: 'Manage the equipment list, the upkeep schedule and the wishlist status'
+	},
 	'faults.manage': { area: 'Running the rota', words: 'Manage reported faults' },
 	'panic.edit': { area: 'Running the rota', words: 'Write the help cards' },
 	'songs.manage': { area: 'Running the rota', words: 'Keep the song log for CCLI reporting' },

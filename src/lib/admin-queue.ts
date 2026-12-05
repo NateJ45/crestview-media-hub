@@ -20,6 +20,7 @@ export type QueueKey =
 	| 'inturn'
 	| 'inturn-out'
 	| 'events'
+	| 'upkeep'
 	| 'requests'
 	| 'enquiries'
 	| 'signoffs'
@@ -59,6 +60,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	inturn: { kind: 'In turn', when: 'sunday' },
 	'inturn-out': { kind: 'Cover', when: 'sunday' },
 	events: { kind: 'Event', when: 'later' },
+	upkeep: { kind: 'Upkeep', when: 'later' },
 	requests: { kind: 'Request', when: 'later' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
@@ -153,6 +155,11 @@ export interface QueueInput {
 	 * teams this person manages (events.manage, `shortEvents`): title, the day in words, places open.
 	 */
 	events?: { id: string; title: string; date: string; day: string; open: number }[];
+	/**
+	 * Gear upkeep jobs due today or past (gear.manage): what and where, soonest first. One quiet
+	 * row for all of them; never red, "Overdue" is the strongest word.
+	 */
+	upkeep?: { what: string; where: string; overdue: boolean }[];
 	/** New media requests nobody has looked at (requests.manage only), oldest first. */
 	requests?: { id: string; title: string; kind: string }[];
 	/** Sundays with open jobs, soonest first (every open job, whatever row stands for it). */
@@ -487,6 +494,20 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			href: one ? `/admin/events?crew=${encodeURIComponent(first.id)}` : '/admin/events',
 			date: first.date,
 			icon: 'calendar'
+		});
+	}
+	if (q.upkeep?.length) {
+		const [first] = q.upkeep;
+		const one = q.upkeep.length === 1;
+		const late = q.upkeep.filter((u) => u.overdue).length;
+		out.push({
+			key: 'upkeep',
+			title: one ? `${first.what} is due` : `${q.upkeep.length} gear jobs are due`,
+			detail: one
+				? `${first.where}. Anyone on the team can mark it done.`
+				: `Soonest: ${first.what}, ${first.where}.${late ? ` ${late} overdue.` : ''}`,
+			href: '/my/gear/upkeep',
+			icon: 'clock'
 		});
 	}
 	if (q.requests?.length) {
@@ -832,6 +853,8 @@ export interface QueueSource {
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `events.manage`: their teams' events still short of crew. */
 	events?: { id: string; title: string; date: string; open: number }[];
+	/** Only read for people with `gear.manage`: upkeep jobs due today or past. */
+	upkeep?: { what: string; where: string; overdue: boolean }[];
 	/** Only read for people with `requests.manage`: new media requests. */
 	requests?: { id: string; title: string; kind: string }[];
 	/** Only read for people with `rota.read`. */
@@ -941,6 +964,7 @@ export function queueInputFrom(
 			})),
 		laterOpen: plain.filter((g) => g.date !== next).length,
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
+		upkeep: d.upkeep ?? [],
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
 		requests: d.requests ?? [],
