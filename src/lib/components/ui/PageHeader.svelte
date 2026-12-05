@@ -32,7 +32,7 @@
 	import Menu from './Menu.svelte';
 	import type { Action, MenuItem } from './action.js';
 	import TourSlot from '../tours/TourSlot.svelte';
-	import { semKeyForPath } from '#lib/semantics.js';
+	import { semKeyNear } from '#lib/semantics.js';
 	import { tuck } from '#lib/page-title.svelte.js';
 
 	let {
@@ -78,19 +78,22 @@
 		below?: Snippet;
 		/** Newsreader title. Off everywhere by default: Newsreader is for quotations only (DESIGN.md "Type"). */
 		serif?: boolean;
-		/** A key in #lib/semantics.ts for the tile beside the title. Default: this page's own,
-		 *  in the signed-in areas. */
-		sem?: string;
+		/** A key in #lib/semantics.ts for the tile beside the title. Default, in the signed-in
+		 *  areas: this page's own, else its nearest parent's, so every header there has a tile.
+		 *  `null`: no tile, only for a header that carries a person's avatar instead. */
+		sem?: string | null;
 	} = $props();
 
 	const signedIn = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
 	const useSerif = $derived(serif ?? false);
 	// The Academy and This Sunday draw their own headers.
 	const tile = $derived(
-		sem ??
-			(signedIn && !/^\/my\/(learn|this-sunday)/.test(page.url.pathname)
-				? semKeyForPath(page.url.pathname)
-				: null)
+		sem === null
+			? null
+			: (sem ??
+					(signedIn && !/^\/my\/(learn|this-sunday)/.test(page.url.pathname)
+						? semKeyNear(page.url.pathname)
+						: null))
 	);
 	const hasMeta = $derived(!!(status || meta || lede));
 	// The whole meta line, for the tooltip when the wide screen cuts it short.

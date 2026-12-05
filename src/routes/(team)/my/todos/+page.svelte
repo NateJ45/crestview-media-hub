@@ -263,7 +263,6 @@
 			t.status === 'done' ? 'Done' : dueWords(t.due, data.today),
 			t.who ? (t.mine ? 'You' : t.who) : 'Anyone can take it'
 		]}
-		onclick={() => show(t)}
 	>
 		{#snippet leading()}
 			{#if data.onRota && t.status === 'open' && (t.mine || (data.canManage && t.who))}

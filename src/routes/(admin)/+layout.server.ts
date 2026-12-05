@@ -10,6 +10,8 @@ import { loadFaces } from '#lib/server/profiles.js';
 import { can } from '#lib/capabilities.js';
 import { formsInApp } from '#lib/server/forms.js';
 import { personKey } from '#lib/server/person-key.js';
+import { awayHubOn } from '#lib/away-dates.js';
+import { getHubSettings } from '#lib/server/hub-settings.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -21,7 +23,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('live:data'); // the rail's clock follows a live run
 	const who = requireCan(locals, 'admin.enter', url);
 	// Independent reads, read together (docs/PERFORMANCE.md).
-	const [meta, rail, faces, checkedAt, tours] = await Promise.all([
+	const [meta, rail, faces, checkedAt, tours, settings] = await Promise.all([
 		getMeta(env.DB),
 		loadRail(
 			locals,
@@ -35,7 +37,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			: ({} as Awaited<ReturnType<typeof loadFaces>>),
 		// Checked and changed are two different times (#lib/sync-words.js).
 		lastChecked(env.DB),
-		loadTourState(env.DB, personKey(locals))
+		loadTourState(env.DB, personKey(locals)),
+		// Which hub switches decide whether a leader page exists, so its tab is not drawn while off.
+		getHubSettings(env.DB).catch(() => null)
 	]);
 	return {
 		...who,
@@ -47,6 +51,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// The phone bar's Today count: the same queue as the page (admin-queue.ts, via the rail).
 		navCounts: { today: rail.needs ?? 0 },
 		tours,
+		adminFlags: { chat: settings ? !!settings.teamChat : true, away: awayHubOn(env) },
 		faces
 	};
 };

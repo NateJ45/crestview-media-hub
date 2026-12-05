@@ -730,6 +730,14 @@ Behind the hub setting `teamFocus` (off: today's frame, tested in `team-focus.sp
 - Not focused (today's frame): focus off, no team yet, a worship-only person (own workspace), church staff, and anyone with "Show everything" on, which is the default for coordinators and admins. "Show everything" is a My teams / Everything choice on `/my/settings`, stored per person in D1 (`nav_prefs`), shown only while `teamFocus` is on.
 - Pattern picks: Height's sidebar create menu and team visibility dialog (a folded, personal group at the sidebar's foot), Notion's and Height's sidebars (personal ordering). No catalogue screen shows a focus switch; the segmented choice is the hub's own `ui/Segmented`.
 
+### Team groups (2026-12-05, audit H5, `docs/HUB-AUDIT-2026-12-05.md`)
+
+The Team area had grown from about seven items to fourteen and no longer fitted a 1280 by 800 sidebar. It is still one of the three areas, but its items now sit in four small headed groups (`NAV_GROUPS`, `group` on a `NavItem`, both in `src/lib/team.ts`, the one source of truth):
+
+- **Talk** (Chat, News), **Work** (To-dos, Requests, Shoots, Social, Youth social), **Kit** (Gear, Brand kit, Galleries), **People** (Team directory, Series). Items still carry `cap`, `teams`, `chat` and `youth`; `focusNav` filters first and `withGroups` (`team-focus.ts`) then splits what is left, so a group with nothing in it is never drawn. Only people with Sundays get groups: the guest "Read" list and the Worship workspace stay flat. My details and Settings (and Help) keep to the sidebar foot and the account menu; they are in no group (the phone More sheet lists them under a small "You" heading, since a phone has no foot).
+- Each group is a quiet fold under the area heading (a 36px `button`, `aria-expanded`, a chevron, `transition:expand`, reduced motion fades). Open by default: Talk and whichever group holds the page you are on, so the current page is never hidden; the rest start folded, which is what keeps every group in view at 1280 by 800 with the Academy open. A fold shows a neutral unread count while shut (Chat's, never red). A hand choice is stored per person in D1 (`nav_groups`, migration 0159, `src/lib/server/nav-groups.ts`, POST `/my/nav/group`, layout data `navGroups`), never in the browser; a toggle on the group you are standing in lasts for that page only.
+- Pattern picks (patterns only): Productboard, Slite, Luma and Tines sidebars (headed, foldable groups under a few top areas, quiet chevrons).
+
 ### Sidebar foot (built 2026-12-02)
 
 The wide sidebar's links scroll; under them, behind a hairline, a pinned foot that never scrolls
@@ -1298,7 +1306,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 
 | Component           | Props                                                                                                                                                                                                                                                                                                    | Use it for                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PageHeader`        | `title`, `lede?`, `breadcrumb?`, `back?`, `status?`, `meta?`, `primary?: Action`, `menu?: MenuItem[]`, `phoneMenu?`, `phoneLede?`, `actions?`, `tabs?`, `below?`, `serif?` ("Phone kit")                                                                                                                 | The top of every page, one h1. One `status` line, at most one primary button in `actions` (extras in a `Menu`), view tabs or a `Segmented` in `tabs`. Figtree everywhere (`serif` is an opt-in no page uses; wave 2.9).                                                                                                                                                                                                                                                                    |
+| `PageHeader`        | `title`, `lede?`, `breadcrumb?`, `back?`, `status?`, `meta?`, `primary?: Action`, `menu?: MenuItem[]`, `phoneMenu?`, `phoneLede?`, `actions?`, `tabs?`, `below?`, `serif?`, `sem?` ("Phone kit")                                                                                                         | The top of every page, one h1. One `status` line, at most one primary button in `actions` (extras in a `Menu`), view tabs or a `Segmented` in `tabs`. Figtree everywhere (`serif` is an opt-in no page uses; wave 2.9).                                                                                                                                                                                                                                                                    |
 | `SectionHeader`     | `title`, `level? 2\|3`, `count?`, `lede?`, `link?: {href,label}`, `action?` snippet, `id?`                                                                                                                                                                                                               | Above a group of cards, or as a card's own head (`level={3}`).                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `Card`              | `as?`, `href?`, `pad? md\|lg\|flush`, `tone? default\|tint\|sky\|warn`, `job?`, `label?`, `title?`, `level?`, `titleId?`, `figure?`, `figureTone?`, `link?`, `action?` snippet, `class?`                                                                                                                 | Every surface. `href` makes the whole card one link. `job` adds that job's colour edge (still name the job). `flush` for lists and tables inside. With `title` it is a dashboard card: see "Dashboard grid and card header". `class` takes grid spans (`"s-8 m-12"`).                                                                                                                                                                                                                      |
 | `KpiStrip`          | `items: {label, value, hint?, tone?, href?, pending?}[]`, `label`, `class?`                                                                                                                                                                                                                              | A dashboard's headline numbers as one band: one card split by hairlines, the value big over its label. One figure per row under 480px, two across to 900px, then one row. See "KPI strip".                                                                                                                                                                                                                                                                                                 |
@@ -1594,8 +1602,21 @@ Order, top to bottom: "I can't make it" where it applies, the workspace switches
 row 56px with one line saying what is there: `blurb` on a `NavItem`, `NAV_BLURBS` / `navBlurb` in
 `team.ts`, `blurb` on a group in `admin-nav.ts`), Other teams, Help (Tours and help, Feedback,
 "Install the app" when the browser offers it, Public site), Appearance, then Sign out alone under
-a rule. A new nav item gets a blurb. The leaders' Today tab shows a count from layout data
+a rule. A new nav item gets a blurb. In the team workspace the areas' rows read in the sidebar's order, and the Team area's rows come under the same small headings (Talk, Work, Kit, People; the foot utilities under "You"); the leaders' sheet adds "Find a page", a row to the index (`/admin/all`). Once the sheet lists twelve places or more (`SEARCH_AT`), a search field tops it: it filters by name and blurb, keeps the headings of what is left and says "Nothing here matches" when nothing is. Rover, Crumbl and Garmin Connect More tabs were the pattern picks (a long grouped list behind one tab, a find field on top). The leaders' Today tab shows a count from layout data
 `navCounts.today` (or the `counts` prop); pages do not draw their own badge on the bar.
+
+### Leader tabs and More (2026-12-05, audit H6)
+
+Every leader page is a tab, a view of a tab, a page behind "More", or a sub-page with a back link: a tab strip never shows with nothing lit. One function, `adminViews` (`src/lib/admin-nav.ts`), tells `AdminViewTabs` (the one component both `AdminHeader` and `ContentHeader` draw) what to show.
+
+- A destination shows five tabs at most. Views that do not fit go in its `overflow`, which `ui/Tabs` draws as one "More" menu closing the row (`overflow` prop: a `Menu`, so arrow keys, Esc and a Sheet of 48px rows on touch; lit and naming the page when you are on one of them, with the edge nudge kept clear of it). Search and Feedback sit there under Insights; so do Away check (Schedule, only while AWAY_HUB is on), Safeguarding (People) and Licensing (Setup).
+- A tab may hold `children`: sibling routes that are views of one page. The tab is lit for any of them and a quiet chip row (`ChipRow kind="views"`, every width) shows the views under the strip. Prep (Today: Needed, Series, Loop), Events (Events, Shoots), Roles and teams, Training (Training, Assigned learning), Switches (Switches, Booth links), Safeguarding (Training dates, Under 18s) and Licensing (Song log, Licences). A tab needs its own page's capability; the other views appear only for people who may open them. No URL moved: each view is still its own route and its own `requireCan`.
+- A sub-page (`also`, with `parents`) draws no strip and a `BackLink` to its parent: the 14 All content edit pages (back to All content; Clip approvals back to Social lists), First Sunday (to New people), Questions to check (to Courses) and the index (to Today). A tab for a page behind a hub switch (Chat oversight, Away check) is left out while the switch is off (`adminFlags` in layout data, `needs` in `admin-nav.ts`).
+- Prep took the Today slot, not Content: it is weekly running with due dates and its own Needs you row, not something edited now and then. The row of text links the page used to carry is gone; the loop player link lives on the Loop view.
+
+### Leaders' index (2026-12-05, `/admin/all`)
+
+The browsable version of the command palette: a search field, then every leader page the viewer may open, in the seven destinations, each with its one-line lede from `admin-nav.ts`. `adminIndex` builds it from the same list and `can` as the sidebar and the search index, so it can never offer a page the person cannot open; a page behind an off switch is left out. It is a sub-page of Today (back link, no tab strip), linked as "All pages" at the foot of the leaders' sidebar and as "All leader pages" in the phone More sheet, and it has a tour (`admin-all`) and a search unit (every `adminPages` entry has one). Cards fill the width in as many columns as fit (22rem minimum); rows are `ListRow` with the page's icon tile. Pattern picks (patterns only): Deel "All settings", Zoho CRM setup and Monarch settings (one grouped page of settings with a find field).
 
 ### One status chip (`ui/StatusChip`)
 
@@ -2154,7 +2175,7 @@ One thing on one page (a person, a job path, the roles screen) is a record, not 
 References: the local UI catalogue was searched for expiry, renewal, certificate and milestone screens; it only holds card-expiry forms and one learning-milestones list, so no tracker pattern was borrowed. The pattern used is the hub's own: a plain list of rows with one status word beside a date, and a single quiet moment through the existing game layer (milestones).
 
 - **Milestones** reuse the game layer whole: two `BADGES` rows (`year-1`, `sundays-100`), so the moment, the badge shelf, "close to earning" and the Celebrations switch need no new component. The leaders' side is one "Needs you" row (kind chip "Milestone", calendar icon, first name and words), never a list of everyone, never a count across people.
-- **Safeguarding dates** (`/admin/people/safeguarding`): three cards on the leaders' frame (Add a date, Dates kept, Trainings on the list), `Card sem="under-18"`. A row is name and training, the two dates, one `Badge` (`ok` Up to date, `info` Runs out in N days, `warn` Ran out N days ago) and a quiet "Take off" button. Never red, never "overdue" or "expired", never a policy sentence; the page lede says the hub only keeps dates. Rows wrap on a phone (flex-wrap, 44px rows); no horizontal scroll at 320px.
+- **Safeguarding dates** (`/admin/people/safeguarding`): two cards on the leaders' frame (Dates kept first, then Trainings on the list), `Card sem="under-18"`; "Add a date" is the header's one button and opens the four fields in a right-hand `Sheet` (2026-12-05: the form used to sit above the list with fields the width of the panel), and the "Add a training" field keeps to `.measure`. A row is name and training, the two dates, one `Badge` (`ok` Up to date, `info` Runs out in N days, `warn` Ran out N days ago) and a quiet "Take off" button. Never red, never "overdue" or "expired", never a policy sentence; the page lede says the hub only keeps dates. Rows wrap on a phone (flex-wrap, 44px rows); no horizontal scroll at 320px.
 
 ## Under 18s (`src/lib/components/minors/`)
 
@@ -2168,7 +2189,7 @@ References: the local UI catalogue was searched for expiry, renewal, certificate
 
 ## Sunday prep
 
-`/admin/prep` (what we need): one `Card` per Sunday, headed with the day and the series as its figure. A row is the thing in bold, one meta line ("From Preacher, due Thu 5:00 PM", plus "due within a day" in words when it applies), a three-way status control (Waiting, In, Not needed: a `role="group"` of one-press forms, `aria-pressed`, 40px, 44px on touch, selected in the sky tint), then Edit and Remove. Under 640px the row stacks. "Waiting" and "due within a day" are neutral, never red or amber. `/admin/prep/series` and `/admin/prep/loop` are the content list template (`ContentList`: search, three views, one primary, one sheet for add and edit); the series page has a strip of the next twelve Sundays above its table, and both pickers use `MediaChoiceSheet` (a picture with no release is listed with "no release: tick nobody is in it", and its thumbnail shows only to people who may open the library). Moving a slide is an Earlier and a Later button, never drag. `/my/series` is a read-only grid of `Card`s (artwork once Done, the Sundays, "Preaching: first names").
+`/admin/prep` (what we need): one `Card` per Sunday, headed with the day and the series as its figure. With nothing on the list at all the page is ONE `EmptyState` (its action adds the usual four for the next Sunday), never the same empty card for every Sunday; once anything is listed, a Sunday with nothing yet is one grey line in its card (2026-12-05). "Add what we need" in the header opens the sheet with a "Which Sunday" choice. A row is the thing in bold, one meta line ("From Preacher, due Thu 5:00 PM", plus "due within a day" in words when it applies), a three-way status control (Waiting, In, Not needed: a `role="group"` of one-press forms, `aria-pressed`, 40px, 44px on touch, selected in the sky tint), then Edit and Remove. Under 640px the row stacks. "Waiting" and "due within a day" are neutral, never red or amber. `/admin/prep/series` and `/admin/prep/loop` are the content list template (`ContentList`: search, three views, one primary, one sheet for add and edit); the series page has a strip of the next twelve Sundays above its table, and both pickers use `MediaChoiceSheet` (a picture with no release is listed with "no release: tick nobody is in it", and its thumbnail shows only to people who may open the library). Moving a slide is an Earlier and a Later button, never drag. `/my/series` is a read-only grid of `Card`s (artwork once Done, the Sundays, "Preaching: first names").
 
 The player `/loop` is the one signed-in page with no frame: black edge to edge (`raw-ok` on its two true-black and light-grey values), the picture `object-fit: contain`, a 400ms fade that is a plain cut under reduced motion, the pointer and the "Slide 2 of 6" line fading after four quiet seconds, F full screen, Space pause, arrows step. A clip plays to its end; with one slide it loops. It asks again every five minutes so an ended slide drops off.
 
@@ -2220,7 +2241,9 @@ Request intake and a triage board, one page two ways. Patterns (UI reference lib
 one product): Linear's inbox idea (new things wait in one place with a count, here the "Needs
 you" row), a support-ticket kanban card (kind, who asked, due, who has it, nothing else) and an
 Asana-style short form whose second field changes with the kind. Mobbin was not browsed for this
-piece. The board is the shared `StageBoard` (drag, press and hold, Move menu; Undo toast; one stage
+piece. "Ask for something" is the header's one button on both pages, and a leader's two views
+(Board, My requests) are `ui/Tabs` kept in the address (`?view=mine`), each with its icon
+(2026-12-05; they were a `Segmented` and a button on rows of their own). The board is the shared `StageBoard` (drag, press and hold, Move menu; Undo toast; one stage
 at a time under 720px) with the enquiries board's stage hues. The requester's list is
 `requests/MyRequests.svelte`: a card per request with a stage chip and one sentence in words
 ("Sent. A leader will look at it."), the leader's note under it, `Take it back` only while New.
@@ -2871,6 +2894,36 @@ Eight people built these pages, so the three things every page shares are single
   grid. The "New here?" tour invitation is NOT in the header: it is a slim strip of its own under
   it (`TourSlot part="strip"`). Signed-in means `/my`, `/admin`, `/wiki`, `/welcome` and
   `/worship`; public pages keep the big header (Figtree, wave 2.9) with the lede as a paragraph.
+  **One treatment, no plain headers** (hub audit, 2026-12-05): every signed-in `PageHeader` and
+  `SlimHeader` wears a tile. The key is the page's own entry in `PATHS` (`semantics.ts`), else the
+  nearest page above it (`semKeyNear`: a record page wears its list's tile, `/my/cant-make-it`
+  wears My Sundays'), so a new route needs no entry to get one; give it its own entry when it is
+  a view with a tab (Gear's Map, Upkeep and Wishlist, Calendar, Checklist, Swap, Availability).
+  The only headers without a tile: one that carries a person's avatar passes `sem={null}` (the
+  leaders' person page), the home greeting (`HomeModules`), and the Academy and This Sunday,
+  which draw their own. The page's one primary action is in the header row (`primary`, or one
+  button in `actions`), never on a row of its own under the header; an add form opens in a
+  `Sheet` from that button, with the list first on the page. Views of one page are `ui/Tabs`
+  (kept in the address, `stay`), never a `Segmented` floating above the content. Tabs carry an
+  icon on every tab or on none: views that share a path name a `sem` each (To-dos, Media
+  requests), views with their own path get a `PATHS` entry (Gear).
+- **Page wrapper** (hub audit, 2026-12-05): a signed-in page sits in exactly ONE `page-wrap`.
+  The `(admin)` layout already supplies it, so a leaders' page never adds its own: one that
+  wants a column of blocks a gutter apart uses `.adm-col` (`admin.css`). A `(team)` page has
+  no wrapper from its layout, so every `/my` page (or the component that is the page) starts
+  with `<div class="page-wrap page-col">`. Two wrappers double the gutter (32px at 1280 where
+  the neighbours sit at 16); none leaves the title on the screen edge.
+- **Card padding** (hub audit, 2026-12-05): a card is padded by a token, never a typed value.
+  Signed-in cards use `--card-pad` (16px, 20px from 1024px). `pad="lg"` (24px from 1024px) is the
+  kit's one larger step, for a page's single lead card or a short centred form (the next-shift
+  hero on `/my`, "I can't make it", the welcome card): at most one per page, never to tell two
+  ordinary cards apart. Public pages pad every card with `--pub-card-pad` (20 to 32px, about 28px
+  at 1280), set once in `app.css`. So a walk reads three numbers that are two tokens and one step.
+- **A row with its own buttons is not a button** (2026-12-05): a `ListRow` that holds a form, a
+  `TickButton` or a `Button` in `leading` or `trailing` takes no `onclick` or `href`. A button
+  inside a button is re-parented by the browser and the page fails to hydrate (it took down
+  To-dos for anyone with an open to-do of their own). Open the detail from an `IconButton` in
+  `trailing` instead.
 - **Chips** (`ui/Chip` in a `ui/ChipRow`): the only filter chip. An icon where the thing has one
   (jobs, kinds), the words, a count where useful, one selected state (tinted fill, solid ring, a tick
   in place of the icon). A button (`aria-pressed`) or a link (`aria-current`, for filters kept in

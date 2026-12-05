@@ -16,7 +16,7 @@
 
 <svelte:head><title>{data.title} · Leaders · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap page-col">
+<div class="adm-col">
 	<PageHeader
 		title={data.title}
 		lede="Pin where to stand for photos and video, and mark the areas to keep clear. Places only: never a person's name."

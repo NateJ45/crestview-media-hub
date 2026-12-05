@@ -30,7 +30,7 @@
 />
 
 {#if data.replacing}
-	<div class="page-wrap page-col">
+	<div class="adm-col">
 		<WorthReplacing mapId={data.map.id} rows={data.replacing} />
 	</div>
 {/if}

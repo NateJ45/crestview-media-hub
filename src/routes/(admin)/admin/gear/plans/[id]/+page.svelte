@@ -11,7 +11,7 @@
 	<title>{data.plan.name} · Plans · Gear · Leaders · Crestview Media Team</title>
 </svelte:head>
 
-<div class="page-wrap page-col">
+<div class="adm-col">
 	<PageHeader
 		title={data.plan.name}
 		back={{ href: '/admin/gear/plans', label: 'Plans' }}

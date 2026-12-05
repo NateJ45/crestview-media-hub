@@ -5,9 +5,10 @@
 	// sidebar foot and the phone header), not here.
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { PageHeader, Tabs } from '#lib/components/ui/index.js';
+	import { PageHeader } from '#lib/components/ui/index.js';
+	import AdminViewTabs from '#lib/components/AdminViewTabs.svelte';
 	import type { Action, MenuItem } from '#lib/components/ui/action.js';
-	import { adminGroupOf, adminGroupsFor, currentAdminPage } from './nav.js';
+	import { adminViews, currentAdminPage } from './nav.js';
 
 	let {
 		title,
@@ -20,7 +21,8 @@
 		primary,
 		menu,
 		phoneMenu,
-		phoneLede = true
+		phoneLede = true,
+		sem
 	}: {
 		/** One short line of state under the title. */
 		status?: string;
@@ -43,13 +45,18 @@
 		phoneMenu?: MenuItem[];
 		/** PageHeader: false leaves the lede off a phone. */
 		phoneLede?: boolean;
+		/** PageHeader: the tile's key; `null` when the header carries a person's avatar instead. */
+		sem?: string | null;
 	} = $props();
 
 	const current = $derived(currentAdminPage(page.url.pathname));
-	// The tabs of this page's destination that this person may open.
-	const tabs = $derived(
-		adminGroupsFor(page.data.myRoles).find((g) => g.key === adminGroupOf(page.url.pathname))
-			?.tabs ?? []
+	// A sub-page (a Content edit page) has no tab: it gets a way back instead.
+	const views = $derived(
+		adminViews(
+			page.data.myRoles,
+			page.url.pathname,
+			(page.data as { adminFlags?: { chat?: boolean; away?: boolean } }).adminFlags
+		)
 	);
 </script>
 
@@ -63,22 +70,18 @@
 	title={title ?? current.title}
 	lede={lede ?? current.lede}
 	{status}
-	{back}
+	back={back ?? views.back ?? undefined}
 	{actions}
 	{primary}
 	{menu}
 	{phoneMenu}
 	{phoneLede}
+	{sem}
 	meta={metaExtra}
 />
-{#if tabs.length > 1 && !hideTabs}
+{#if !hideTabs}
 	<div class="adm-tabs">
-		<Tabs
-			tour="page-tabs"
-			items={tabs.map((t) => ({ ...t, tour: t.href === '/admin/draft' ? 'tab-draft' : undefined }))}
-			current={current.href}
-			label="Views"
-		/>
+		<AdminViewTabs />
 	</div>
 {/if}
 

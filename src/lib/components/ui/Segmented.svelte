@@ -66,7 +66,7 @@
 		padding: var(--s-1);
 		border: 0;
 		min-width: 0;
-		border-radius: calc(var(--r-sm) + var(--r-hair));
+		border-radius: var(--r-lg); /* a surface step, never a 13px sum (2026-12-05) */
 		background: var(--sf2);
 		box-shadow: var(--ring);
 	}

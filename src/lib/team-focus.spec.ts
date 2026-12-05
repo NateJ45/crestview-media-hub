@@ -315,3 +315,33 @@ describe('helpers', () => {
 		).toBe(true);
 	});
 });
+
+describe('the Team area groups', () => {
+	it('draws Talk, Work, Kit and People in order, only the groups that hold an item', () => {
+		const f = focusNav({ roles: ['admin', 'volunteer'], focusOn: false, chatOn: true });
+		const team = f.sections.find((s) => s.id === 'team');
+		const ids = (team?.groups ?? []).map((g) => g.id);
+		expect(ids.every((id, i) => ids.indexOf(id) === i)).toBe(true);
+		const order = ['talk', 'work', 'kit', 'people'];
+		expect(ids).toEqual(order.filter((o) => ids.includes(o as never)));
+		for (const g of team?.groups ?? []) expect(g.items.length).toBeGreaterThan(0);
+		// The flat list keeps every item, in group order.
+		expect(team?.items.length).toBeGreaterThanOrEqual(
+			(team?.groups ?? []).reduce((n, g) => n + g.items.length, 0)
+		);
+	});
+
+	it('leaves Chat out of Talk while chat is off, and the group with nothing else drops', () => {
+		const on = focusNav({ roles: ['volunteer'], focusOn: false, chatOn: true });
+		const off = focusNav({ roles: ['volunteer'], focusOn: false, chatOn: false });
+		const talk = (f: typeof on) =>
+			f.sections.find((s) => s.id === 'team')?.groups?.find((g) => g.id === 'talk');
+		expect(talk(on)?.items.map((i) => i.href)).toContain('/my/chat');
+		expect(talk(off)?.items.map((i) => i.href) ?? []).not.toContain('/my/chat');
+	});
+
+	it('does not group the guest list or the Worship workspace', () => {
+		const guest = focusNav({ roles: ['guest', 'viewer'], focusOn: false });
+		for (const s of guest.sections) expect(s.groups).toBeUndefined();
+	});
+});

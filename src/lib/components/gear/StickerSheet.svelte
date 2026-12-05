@@ -171,7 +171,7 @@
 		font-size: var(--t-sm);
 	}
 	.code {
-		font-family: ui-monospace, monospace;
+		font-family: var(--mono);
 		font-size: var(--t-xs);
 	}
 

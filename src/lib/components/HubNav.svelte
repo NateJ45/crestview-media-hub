@@ -8,6 +8,7 @@
 	// the bottom of a phone stands on (`--above-bar`, app.css).
 	import { page } from '$app/state';
 	import {
+		NAV_GROUPS,
 		NAV_SECTIONS,
 		inWorship,
 		navBlurb,
@@ -24,6 +25,7 @@
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { sem, semKeyForPath } from '#lib/semantics.js';
 	import Sheet from './ui/Sheet.svelte';
+	import Field from './ui/Field.svelte';
 	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
@@ -61,6 +63,8 @@
 		short?: string;
 		bar?: boolean;
 		section?: string;
+		/** The Team area's headed group (`NAV_GROUPS`). */
+		group?: string;
 		/** One line on what the place is for (the More sheet only). */
 		blurb?: string;
 		/** A leaders destination's key ("today"), for its count. */
@@ -143,6 +147,42 @@
 					? worshipItems.filter((i) => !i.bar)
 					: lit(focus.more)
 	);
+	// The Team area's headed groups (Talk, Work, Kit, People) in the More sheet, as in the sidebar:
+	// the rows after the lead rows, in area then group order, a small heading where the group changes.
+	const rankOf = (i: Item) => {
+		const k = NAV_GROUPS.findIndex((g) => g.id === i.group);
+		return k < 0 ? NAV_GROUPS.length : k;
+	};
+	const areaRank = (i: Item) => {
+		const k = NAV_SECTIONS.findIndex((s) => s.id === i.section);
+		return k < 0 ? NAV_SECTIONS.length : k;
+	};
+	const grouped = $derived.by<Item[]>(() => {
+		if (admin || worship || staffOnly || !canTeam) return rest;
+		const head = rest.slice(0, lead);
+		const tail = rest
+			.slice(lead)
+			.map((it, n) => ({ it, n }))
+			.sort((a, b) => areaRank(a.it) - areaRank(b.it) || rankOf(a.it) - rankOf(b.it) || a.n - b.n)
+			.map((x) => x.it);
+		return [...head, ...tail];
+	});
+	const groupName = (id: string | undefined) => NAV_GROUPS.find((g) => g.id === id)?.label;
+	const allPages = $derived<Item>({
+		href: '/admin/all',
+		label: 'All leader pages',
+		icon: 'list',
+		on: path === '/admin/all',
+		blurb: 'Every page you can open, by destination'
+	});
+	// A search field tops the sheet once it lists 12 or more places (DESIGN.md "Phone More sheet").
+	let q = $state('');
+	const SEARCH_AT = 12;
+	const total = $derived(rest.length + otherTeams.length);
+	const needle = $derived(total >= SEARCH_AT ? q.trim().toLowerCase() : '');
+	const hit = (i: Item) => !needle || `${i.label} ${i.blurb ?? ''}`.toLowerCase().includes(needle);
+	const shownRest = $derived(needle ? grouped.filter(hit) : grouped);
+	const shownOther = $derived(needle ? otherTeams.filter(hit) : otherTeams);
 	// The other workspaces this person can open, first in More (people who switch do it often).
 	// The editors' workspace
 	// opens at its first page: a worship leader has no rota overview.
@@ -316,6 +356,24 @@
 {/snippet}
 
 <Sheet bind:open={more} title="More">
+	{#if total >= SEARCH_AT}
+		<div class="more-find">
+			<Field
+				label="Find a place"
+				id="more-find"
+				type="search"
+				icon="search"
+				hideLabel
+				bind:value={q}
+				maxlength={60}
+				autocomplete="off"
+				enterkeyhint="search"
+			/>
+			<p class="visually-hidden" role="status">
+				{#if needle}{shownRest.length + shownOther.length} places{/if}
+			</p>
+		</div>
+	{/if}
 	<ul class="more-list">
 		{#if quick === 'cant' && rail?.sunday}
 			<li class="narrow-only">
@@ -335,18 +393,29 @@
 				</a>
 			</li>
 		{/each}
-		{#each rest as item, i (item.href)}
-			{#if i === 0 && lead > 0 && focus.leadLabel}
+		{#each shownRest as item, i (item.href)}
+			{#if !needle && i === 0 && lead > 0 && focus.leadLabel}
 				<li class="area">{focus.leadLabel}</li>
 			{/if}
-			{#if item.section && i >= lead && (i === lead || item.section !== rest[i - 1]?.section)}
+			{#if item.section && (needle ? i === 0 || item.section !== shownRest[i - 1]?.section : i >= lead && (i === lead || item.section !== shownRest[i - 1]?.section))}
 				<li class="area">{areaName(item.section)}</li>
+			{/if}
+			{#if item.section === 'team' && canTeam && !admin && !worship && !staffOnly && (i === 0 || (item.group ?? 'you') !== (shownRest[i - 1]?.group ?? 'you') || shownRest[i - 1]?.section !== 'team') && (needle || i >= lead)}
+				<li class="area sub">{groupName(item.group) ?? 'You'}</li>
 			{/if}
 			{@render navRow(item)}
 		{/each}
-		{#if otherTeams.length}
+		{#if needle && !shownRest.length && !shownOther.length}
+			<li class="none">Nothing here matches "{q.trim()}".</li>
+		{/if}
+		{#if shownOther.length}
 			<li class="area">{OTHER_TEAMS}</li>
-			{#each otherTeams as item (item.href)}{@render navRow(item)}{/each}
+			{#each shownOther as item (item.href)}{@render navRow(item)}{/each}
+		{/if}
+		{#if (admin || staffOnly) && can(roles, 'admin.enter') && !needle}
+			<!-- The leaders' index: every leader page behind the seven destinations. -->
+			<li class="area">Find a page</li>
+			{@render navRow(allPages)}
 		{/if}
 		<li class="area">Help</li>
 		{#if page.data.tours}
@@ -440,6 +509,18 @@
 		color: var(--ink3);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
+	}
+	.area.sub {
+		padding-top: var(--s-2);
+		font-weight: var(--w-medium);
+	}
+	.more-find {
+		padding-bottom: var(--s-2);
+	}
+	.none {
+		padding: var(--s-3);
+		color: var(--ink3);
+		font-size: var(--t-sm);
 	}
 	/* A hairline that closes a group: nothing general sits under "Other teams". */
 	.rule {
