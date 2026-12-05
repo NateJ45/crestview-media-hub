@@ -6,13 +6,23 @@
 
 	let {
 		maps,
-		problems = {}
-	}: { maps: { id: string; room: string; name: string }[]; problems?: PlanProblems } = $props();
+		problems = {},
+		preset = { map: '', name: '' }
+	}: {
+		maps: { id: string; room: string; name: string }[];
+		problems?: PlanProblems;
+		/** From "Start a plan" on Worth replacing?: a map and a first name for the change. */
+		preset?: { map: string; name: string };
+	} = $props();
 
 	let mapId = $state('');
 	let name = $state('');
 	$effect(() => {
 		if (!mapId && maps.length === 1) mapId = maps[0].id;
+	});
+	$effect(() => {
+		if (preset.map && !mapId && maps.some((m) => m.id === preset.map)) mapId = preset.map;
+		if (preset.name && !name) name = preset.name;
 	});
 </script>
 

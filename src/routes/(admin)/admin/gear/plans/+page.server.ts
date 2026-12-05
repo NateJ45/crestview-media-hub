@@ -14,7 +14,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		listMaps(env.DB, { kind: 'signal' })
 	]);
 	const names = new Map(maps.map((m) => [m.id, m.room]));
+	// "Start a plan" on the map editor's Worth replacing? list opens this page with a map and a name.
+	const presetMap = url.searchParams.get('map') ?? '';
 	return {
+		preset: {
+			map: maps.some((m) => m.id === presetMap) ? presetMap : '',
+			name: (url.searchParams.get('name') ?? '').replace(/[\u0000-\u001f]/g, '').slice(0, 80)
+		},
 		maps: maps.map((m) => ({ id: m.id, room: m.room, name: m.name })),
 		plans: plans.map((p) => ({ ...p, room: names.get(p.mapId) ?? '' }))
 	};
