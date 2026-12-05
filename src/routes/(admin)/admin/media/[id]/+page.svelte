@@ -8,7 +8,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from '#lib/toast.svelte.js';
-	import { Button, Card, Field, FormLayout, StatusChip } from '#lib/components/ui/index.js';
+	import { Button, Card, Field, FieldGroup, StatusChip } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import FocalPicker from '#lib/components/content/FocalPicker.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -102,6 +102,28 @@
 	const archived = $derived(m.status === 'archived');
 	const video = $derived(data.video);
 	const noun = $derived(video ? 'video' : 'picture');
+	// The page is named by what the picture shows; one without words says so.
+	const name = $derived(
+		(
+			m.caption.trim() ||
+			m.alt.trim() ||
+			(video ? 'A video with no description yet' : 'A picture with no description yet')
+		).replace(/\.$/, '')
+	);
+	// The one line under the title: can public pages use it, and who touched it last.
+	const standing = $derived(
+		archived
+			? 'Archived.'
+			: m.held && m.releaseOnFile
+				? 'Held: public pages cannot use it yet.'
+				: data.ready
+					? 'Ready for public pages.'
+					: m.releaseOnFile && m.releaseBy
+						? 'Needs a description before a public page can use it.'
+						: !m.alt.trim()
+							? 'Needs a description and a release before a public page can use it.'
+							: 'Needs a release before a public page can use it.'
+	);
 	const ACTION_WORDS: Record<string, string> = {
 		create: 'Added',
 		save: 'Changed',
@@ -144,150 +166,176 @@
 {/snippet}
 
 <ContentEditor
-	title={video ? 'A video' : 'A picture'}
-	back={{ href: '/admin/media', label: 'The library' }}
-	status="{m.alt} Last changed {fmtAgo(m.updatedAt)} by {m.updatedBy}."
+	title={name}
+	back={{ href: batch ? '/admin/media?batch=today' : '/admin/media', label: 'The library' }}
+	status="{standing} Last changed {fmtAgo(m.updatedAt).toLowerCase()} by {m.updatedBy}."
 	{primary}
 	{menu}
 >
-	{#if batch}
-		<Notice>
-			Showing what you added today.
-			<a href="/admin/media">Back to everything</a>
-		</Notice>
-	{/if}
-	{#if form?.problem}<Notice bad>{form.problem}</Notice>{/if}
-	{#if form?.saved}<Notice>{form.saved}</Notice>{/if}
+	<div class="stack">
+		{#if batch}
+			<Notice>
+				Only what you added today.
+				<a href="/admin/media">Show everything</a>
+			</Notice>
+		{/if}
+		{#if form?.problem}<Notice bad>{form.problem}</Notice>{/if}
+		{#if form?.saved}<Notice>{form.saved}</Notice>{/if}
 
-	<div class="grid-2">
-		{#if video}
-			<VideoEditor
-				src={video.src}
-				poster={video.poster}
-				alt={m.alt}
-				width={m.width}
-				height={m.height}
-				duration={m.duration}
-				posterChoices={data.posterChoices}
-				bind:fx
-				bind:fy
-				submit={done}
-				disabled={busy || archived}
-			/>
-		{:else}
-			<Card title="The picture">
-				<FocalPicker
-					src={data.image.src}
-					srcset={data.image.srcset}
-					alt={m.alt}
-					width={m.width}
-					height={m.height}
-					bind:fx
-					bind:fy
-					{trim}
-				/>
+		<div class="grid-2">
+			<div class="stack">
+				{#if video}
+					<VideoEditor
+						src={video.src}
+						poster={video.poster}
+						alt={m.alt}
+						width={m.width}
+						height={m.height}
+						duration={m.duration}
+						posterChoices={data.posterChoices}
+						bind:fx
+						bind:fy
+						submit={done}
+						disabled={busy || archived}
+					/>
+				{:else}
+					<Card title="The picture">
+						<div class="stack">
+							<FocalPicker
+								src={data.image.src}
+								srcset={data.image.srcset}
+								alt={m.alt}
+								width={m.width}
+								height={m.height}
+								bind:fx
+								bind:fy
+								{trim}
+							/>
+							<TrimFields bind:trim form="pic-form" />
+						</div>
+					</Card>
+				{/if}
+				<Card title="Where it is used">
+					<p>
+						{data.usedOn.length
+							? data.usedOn.join(', ')
+							: archived
+								? 'Nowhere: it is archived.'
+								: 'Not on any page yet.'}
+					</p>
+				</Card>
+			</div>
+
+			<Card title="Details">
+				<form id="pic-form" method="POST" action="?/save" novalidate use:enhance={save}>
+					<input type="hidden" name="updatedAt" value={m.updatedAt} />
+					<input type="hidden" name="focalX" value={fx} />
+					<input type="hidden" name="focalY" value={fy} />
+					<FieldGroup label="What it shows">
+						<Field
+							id="m-alt"
+							name="alt"
+							label="Description"
+							hint="For people who cannot see it. Say what is in it."
+							bind:value={alt}
+							maxlength={300}
+						/>
+						<Field
+							id="m-caption"
+							name="caption"
+							label="Caption"
+							optional
+							bind:value={caption}
+							maxlength={400}
+						/>
+						<Field
+							id="m-credit"
+							name="credit"
+							label={video ? 'Filmed by' : 'Photo by'}
+							optional
+							bind:value={credit}
+							maxlength={120}
+						/>
+					</FieldGroup>
+					<FieldGroup
+						label="Permission"
+						hint="Public pages can only use a {noun} with a release on file."
+					>
+						<p>
+							{#if archived}
+								<StatusChip state="state-archived" />
+							{:else if m.held && m.releaseOnFile}
+								<StatusChip state="state-held" />
+								A leader needs to settle a permission or change its words first.
+							{:else if data.ready}
+								<StatusChip state="state-release-on-file" />
+								Approved by {m.releaseBy}{m.releaseAt ? ', ' + fmtStamp(m.releaseAt) : ''}.
+							{:else if m.releaseOnFile && m.releaseBy}
+								<StatusChip state="state-needs-details" />
+								Released. It still needs a description.
+							{:else}
+								<StatusChip state="state-needs-release" />
+								Tick below once it is on file.
+							{/if}
+						</p>
+						<Field
+							type="checkbox"
+							id="m-release"
+							name="release"
+							label="A photo release is on file for everyone who can be recognised"
+							bind:checked={release}
+						/>
+						{#if release}
+							<Field
+								id="m-by"
+								name="releaseBy"
+								label="Who approved it"
+								hint="The person who checked the releases."
+								bind:value={releaseBy}
+								maxlength={80}
+							/>
+						{/if}
+					</FieldGroup>
+					{#if data.shootOptions.length || shootId}
+						<FieldGroup label="Where it came from">
+							<Field
+								id="m-shoot"
+								name="shootId"
+								type="select"
+								label="Shoot"
+								optional
+								hint="The shoot board counts it with that shoot."
+								options={[
+									{ value: '', label: 'Not from a shoot' },
+									...data.shootOptions.map((s) => ({ value: s.id, label: s.label }))
+								]}
+								bind:value={shootId}
+							/>
+						</FieldGroup>
+					{/if}
+				</form>
 			</Card>
+		</div>
+
+		{#if data.under18}
+			<PicturePeople {noun} {...data.under18} submit={done} {busy} />
 		{/if}
 
-		<form id="pic-form" method="POST" action="?/save" use:enhance={save}>
-			<input type="hidden" name="updatedAt" value={m.updatedAt} />
-			<input type="hidden" name="focalX" value={fx} />
-			<input type="hidden" name="focalY" value={fy} />
-			<FormLayout title="About it">
-				<Field
-					id="m-alt"
-					name="alt"
-					label={video ? 'Describe the video' : 'Describe the picture'}
-					hint="For people who cannot see it."
-					bind:value={alt}
-					required
-					maxlength={300}
-				/>
-				<Field
-					id="m-caption"
-					name="caption"
-					label="Caption (optional)"
-					bind:value={caption}
-					maxlength={400}
-				/>
-				<Field
-					id="m-credit"
-					name="credit"
-					label={video ? 'Filmed by (optional)' : 'Photo by (optional)'}
-					bind:value={credit}
-					maxlength={120}
-				/>
-				{#if !video}<TrimFields bind:trim />{/if}
-				<Field
-					type="checkbox"
-					id="m-release"
-					name="release"
-					label="A photo release is on file for everyone who can be recognised"
-					bind:checked={release}
-				/>
-				{#if release}
-					<Field
-						id="m-by"
-						name="releaseBy"
-						label="Who approved it"
-						bind:value={releaseBy}
-						maxlength={80}
-					/>
-				{/if}
-				{#if data.shootOptions.length || shootId}
-					<Field
-						id="m-shoot"
-						name="shootId"
-						type="select"
-						label="From which shoot? (optional)"
-						hint="The shoot board's Pipeline counts it with that shoot."
-						options={[
-							{ value: '', label: 'Not from a shoot' },
-							...data.shootOptions.map((s) => ({ value: s.id, label: s.label }))
-						]}
-						bind:value={shootId}
-					/>
-				{/if}
-			</FormLayout>
-		</form>
+		<form
+			id="archive-form"
+			method="POST"
+			action={archived ? '?/unarchive' : '?/archive'}
+			use:enhance={done}
+			hidden
+		></form>
+
+		<HistoryTable
+			revisions={history}
+			words={ACTION_WORDS}
+			submit={done}
+			{busy}
+			restorable={(r) =>
+				r.id !== history[0]?.id && r.action !== 'archive' && r.action !== 'unarchive'}
+		/>
 	</div>
-
-	{#if data.under18}
-		<PicturePeople {noun} {...data.under18} submit={done} {busy} />
-	{/if}
-
-	<Card title="Where it is used">
-		<p>
-			{#if archived}
-				<StatusChip state="state-archived" />
-			{:else if m.held && m.releaseOnFile}
-				<StatusChip state="state-held" />
-				Public pages cannot use it yet: a leader needs to settle a permission or change its words.
-			{:else if data.ready}
-				<StatusChip state="state-release-on-file" />
-				Approved by {m.releaseBy}{m.releaseAt ? `, ${fmtStamp(m.releaseAt)}` : ''}
-			{:else}
-				<StatusChip state="state-needs-release" />
-				Public pages cannot use it yet.
-			{/if}
-		</p>
-		<p>{data.usedOn.length ? data.usedOn.join(', ') : 'Not used on any page yet.'}</p>
-	</Card>
-
-	<form
-		id="archive-form"
-		method="POST"
-		action={archived ? '?/unarchive' : '?/archive'}
-		use:enhance={done}
-		hidden
-	></form>
-
-	<HistoryTable
-		revisions={history}
-		words={ACTION_WORDS}
-		submit={done}
-		{busy}
-		restorable={(r) =>
-			r.id !== history[0]?.id && r.action !== 'archive' && r.action !== 'unarchive'}
-	/>
 </ContentEditor>

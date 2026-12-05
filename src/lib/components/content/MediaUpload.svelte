@@ -6,7 +6,8 @@
 	// (grabbed by the browser), a library picture, or none. POSTs to ./media/upload.
 	import { goto } from '$app/navigation';
 	import { rise } from '#lib/motion.js';
-	import { Button, Field } from '#lib/components/ui/index.js';
+	import { Button, Field, FieldGroup } from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { pictureForm, VIDEO_BYTES } from '#lib/media-upload.js';
 	import { videoOverWords } from '#lib/media-over.js';
 
@@ -29,9 +30,13 @@
 	let busy = $state(false);
 	let problem = $state('');
 	let videoEl = $state<HTMLVideoElement>();
+	let input = $state<HTMLInputElement>();
+	let over = $state(false);
+	// The field left empty on the last try: its own words sit under it.
+	let missing = $state<'' | 'alt' | 'by'>('');
 	let posterFrom = $state('frame');
 	const POSTER_FROM = $derived([
-		{ value: 'frame', label: 'The frame on show above (pause it where you like)' },
+		{ value: 'frame', label: 'The frame on show in the preview' },
 		...(posterChoices.length ? [{ value: 'library', label: 'A picture from the library' }] : []),
 		{ value: 'none', label: 'None' }
 	]);
@@ -42,8 +47,7 @@
 	let posterId = $state('');
 	const isVideo = $derived(file?.type === 'video/mp4');
 
-	function pick(e: Event) {
-		const f = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
+	function pick(f: File | null) {
 		problem = '';
 		if (preview) URL.revokeObjectURL(preview);
 		file = f;
@@ -89,10 +93,11 @@
 		if (!file) return (problem = 'Pick a picture or video first.');
 		if (isVideo && file.size > VIDEO_BYTES)
 			return (problem = videoOverWords(file.size, VIDEO_BYTES));
-		if (!alt.trim()) return (problem = 'Describe it for people who cannot see it.');
-		if (release && !releaseBy.trim()) return (problem = 'Say who approved the photo release.');
+		if (!alt.trim()) return (missing = 'alt');
+		if (release && !releaseBy.trim()) return (missing = 'by');
 		busy = true;
 		problem = '';
+		missing = '';
 		try {
 			const form = isVideo ? await videoForm(file) : await pictureForm(file);
 			form.append('name', file.name);
@@ -123,107 +128,172 @@
 	}
 </script>
 
-<form class="up" onsubmit={send}>
-	<label class="pick">
-		<span class="lab">Picture or video</span>
-		<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4" onchange={pick} />
-		<span class="adm-muted">Videos: MP4 (H.264), up to 20 MB. A few seconds is plenty.</span>
-	</label>
-	{#if preview && isVideo}
-		<!-- A silent check of the file just picked; pause it on the frame you want as the still. -->
-		<!-- svelte-ignore a11y_media_has_caption -->
-		<video bind:this={videoEl} class="pv" src={preview} controls muted playsinline></video>
-		<Field
-			type="select"
-			id="up-poster-from"
-			label="Still shown before it plays"
-			options={POSTER_FROM}
-			bind:value={posterFrom}
+<form class="up" novalidate onsubmit={send}>
+	<!-- svelte-ignore a11y_no_static_element_interactions (a drop target; the button is the keyboard way in) -->
+	<div
+		class="zone"
+		class:over
+		class:has={!!file}
+		ondragover={(e) => {
+			e.preventDefault();
+			over = true;
+		}}
+		ondragleave={() => (over = false)}
+		ondrop={(e) => {
+			e.preventDefault();
+			over = false;
+			pick(e.dataTransfer?.files?.[0] ?? null);
+		}}
+	>
+		{#if preview && isVideo}
+			<!-- A silent check of the file just picked; pause it on the frame you want as the still. -->
+			<!-- svelte-ignore a11y_media_has_caption -->
+			<video bind:this={videoEl} class="pv" src={preview} controls muted playsinline></video>
+		{:else if preview}
+			<img class="pv" src={preview} alt="" />
+		{:else}
+			<span class="zi" aria-hidden="true"><Icon name="image" size={24} /></span>
+		{/if}
+		{#if file}<p class="fn">{file.name}</p>{/if}
+		<Button variant="secondary" onclick={() => input?.click()}>
+			{file ? 'Choose another' : 'Choose a picture or video'}
+		</Button>
+		<input
+			bind:this={input}
+			class="visually-hidden"
+			type="file"
+			tabindex="-1"
+			aria-label="Choose a picture or video"
+			accept="image/jpeg,image/png,image/webp,video/mp4"
+			onchange={(e) => pick(e.currentTarget.files?.[0] ?? null)}
 		/>
-		{#if posterFrom === 'library'}
+		{#if !file}
+			<p class="zn">A JPEG, PNG or WebP picture, or an MP4 video (H.264) up to 20 MB.</p>
+		{/if}
+	</div>
+
+	{#if preview && isVideo}
+		<FieldGroup
+			label="The still"
+			hint="What shows before the video plays. Pause the preview on the frame you want."
+		>
 			<Field
 				type="select"
-				id="up-poster-id"
-				label="Which picture"
-				options={pictureOptions}
-				bind:value={posterId}
+				id="up-poster-from"
+				label="Use as the still"
+				options={POSTER_FROM}
+				bind:value={posterFrom}
+			/>
+			{#if posterFrom === 'library'}
+				<Field
+					type="select"
+					id="up-poster-id"
+					label="Which picture"
+					options={pictureOptions}
+					bind:value={posterId}
+				/>
+			{/if}
+		</FieldGroup>
+	{/if}
+
+	<FieldGroup label="What it shows">
+		<Field
+			id="up-alt"
+			label="Description"
+			hint="For people who cannot see it. Say what is in it, not that it is a photo or video."
+			error={missing === 'alt' && !alt.trim()
+				? 'Describe it, so people who cannot see it know what it shows.'
+				: null}
+			bind:value={alt}
+			required
+			maxlength={300}
+		/>
+		<Field id="up-caption" label="Caption" optional bind:value={caption} maxlength={400} />
+		<Field
+			id="up-credit"
+			label={isVideo ? 'Filmed by' : 'Photo by'}
+			optional
+			bind:value={credit}
+			maxlength={120}
+		/>
+	</FieldGroup>
+
+	<FieldGroup
+		label="Permission"
+		hint="Public pages can only use pictures and videos with a release on file."
+	>
+		<Field
+			type="checkbox"
+			id="up-release"
+			label="A photo release is on file for everyone who can be recognised"
+			bind:checked={release}
+		/>
+		{#if release}
+			<Field
+				id="up-by"
+				label="Who approved it"
+				hint="The person who checked the releases."
+				error={missing === 'by' && !releaseBy.trim() ? 'Say who approved the photo release.' : null}
+				bind:value={releaseBy}
+				maxlength={80}
 			/>
 		{/if}
-	{:else if preview}
-		<img class="pv" src={preview} alt="" />
-	{/if}
-	<Field
-		id="up-alt"
-		label={isVideo ? 'Describe the video' : 'Describe the picture'}
-		hint="For people who cannot see it. Say what is in it, not that it is a photo or video."
-		bind:value={alt}
-		required
-		maxlength={300}
-	/>
-	<Field id="up-caption" label="Caption (optional)" bind:value={caption} maxlength={400} />
-	<Field
-		id="up-credit"
-		label={isVideo ? 'Filmed by (optional)' : 'Photo by (optional)'}
-		bind:value={credit}
-		maxlength={120}
-	/>
-	<label class="tick">
-		<input type="checkbox" bind:checked={release} />
-		<span>A photo release is on file for everyone who can be recognised</span>
-	</label>
-	{#if release}
-		<Field id="up-by" label="Who approved it" bind:value={releaseBy} maxlength={80} />
-	{/if}
-	<p class="adm-muted note">
-		Public pages can only use pictures and videos with a release on file.
-	</p>
+	</FieldGroup>
+
 	{#if problem}<p class="adm-problem" role="alert" in:rise={{ duration: 160, y: 4 }}>
 			{problem}
 		</p>{/if}
-	<Button type="submit" disabled={busy}>
-		{busy ? (isVideo ? 'Adding the video…' : 'Adding the picture…') : 'Add to the library'}
+	<Button type="submit" full {busy} busyLabel={isVideo ? 'Adding the video' : 'Adding the picture'}>
+		Add to the library
 	</Button>
 </form>
 
 <style>
 	.up {
 		display: grid;
-		gap: var(--s-4);
+		gap: var(--s-5);
 	}
-	.pick {
+	.zone {
+		min-width: 0;
 		display: grid;
-		gap: var(--s-1h);
+		justify-items: center;
+		gap: var(--s-2);
+		padding: var(--s-5) var(--s-4);
+		border: var(--ring-w-2) dashed var(--ln2);
+		border-radius: var(--r-lg);
+		background: var(--sf2);
+		text-align: center;
 	}
-	.lab {
-		font-weight: var(--w-bold);
+	.zone.has {
+		border-style: solid;
+		border-width: var(--ring-w-1);
+		border-color: var(--ln);
 	}
-	.pick input {
-		min-height: var(--btn-h-lg);
-		font-size: var(--t-base);
+	.zone.over {
+		border-color: var(--acc);
+		background: var(--accbg);
+	}
+	.zi {
+		display: grid;
+		place-items: center;
+		inline-size: var(--tap);
+		block-size: var(--tap);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--acc);
+		box-shadow: var(--ring);
+	}
+	.zn,
+	.fn {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		overflow-wrap: anywhere;
 	}
 	.pv {
 		width: 100%;
-		max-height: 260px;
+		max-height: 40vh;
 		object-fit: contain;
 		border-radius: var(--r-sm);
-		background: var(--sf2);
-	}
-	.tick {
-		display: flex;
-		gap: var(--s-3);
-		align-items: flex-start;
-		min-height: 44px;
-		font-size: var(--t-base);
-		cursor: pointer;
-	}
-	.tick input {
-		width: 24px;
-		height: 24px;
-		margin-top: var(--s-h);
-		flex: none;
-		accent-color: var(--acc);
-	}
-	.note {
-		margin: 0;
 	}
 </style>
