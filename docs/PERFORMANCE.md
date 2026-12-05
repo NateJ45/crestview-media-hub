@@ -159,9 +159,9 @@ fresh data replaces it in place (rules: README "Install and push", "Instant revi
 What is kept where:
 
 - **In the tab, memory only** (`src/lib/instant.ts`, wired in `src/hooks.client.ts`): the
-  `__data.json` of read pages (`isInstantMemory`), up to 5 minutes old, 30 entries, 1 MB each.
+  `__data.json` of plain list and report pages (`isInstantMemory`; never an editor, detail or form page, so a refresh cannot re-seed fields while someone types), up to 5 minutes old, 30 entries, 1 MB each.
   Gone on reload; emptied by any write, any sign in or out, and a change of `x-cv-who`.
-  This covers read pages in `/admin` too, since nothing touches disk.
+  It includes a few `/admin` reports and lists, since nothing touches disk.
 - **In the service worker, on disk**: only `isInstantSaved` (guides, `/my/help`), which were
   already saved for offline. The saved copy answers first (`x-cv-stale`), the worker fetches the
   network copy behind it, saves it and posts `cv-fresh` only if it differs.

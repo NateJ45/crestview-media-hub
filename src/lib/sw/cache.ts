@@ -172,6 +172,9 @@ async function staleThenFresh(
 	url: URL
 ): Promise<{ respond: Response; wait: Promise<unknown> } | null> {
 	const key = dataKey(url);
+	// Safe to answer before knowing who is asking: PAGES holds one person's copies at most, and
+	// every way of changing person (sign in or out, a response with another x-cv-who or none)
+	// empties it first (answer() and reconcile()). The refresh below re-checks the mark.
 	const hit = await cached(deps, PAGES, deps.origin + key);
 	if (!hit) return null;
 	const stale = await hit.text();

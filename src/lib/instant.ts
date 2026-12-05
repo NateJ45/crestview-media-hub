@@ -24,6 +24,7 @@ export const dataPagePath = (pathname: string): string =>
  * anything a person is asked to act on. Not My Sundays, This Sunday or the checklist.
  */
 export function isInstantSaved(path: string): boolean {
+	if (path === '/wiki/library/record') return false; // a form
 	return path === '/wiki' || path.startsWith('/wiki/') || path === '/my/help';
 }
 
@@ -33,27 +34,31 @@ export function isInstantSaved(path: string): boolean {
  * always loaded fresh: /my (cover asks), This Sunday, the order, the checklist, "I'm here",
  * cover and swaps, availability, check-in, problems, details, settings, For you, quizzes and
  * exams, the live run, and in /admin the Today queue, Schedule, Roster, Setup, People,
- * Enquiries, Faults, Shoots, Events, Training, Away, Draft and Live.
+ * Enquiries, Faults, Shoots, Events, Training, Away, Draft and Live. Also fresh: every editor,
+ * detail or form page (admin media, staff, emails, the lesson and path pages, the guide record
+ * form, the detail level under a content area): only the plain lists and reports below.
  */
 export function isInstantMemory(path: string): boolean {
-	if (/\/(live|quiz|exam)(\/|$)/.test(path)) return false;
+	if (/\/(live|quiz|exam|record)(\/|$)/.test(path)) return false;
 	if (isInstantSaved(path)) return true;
-	if (
-		path === '/my/news' ||
-		path === '/my/rota' ||
-		path === '/my/team' ||
-		path === '/my/gear' ||
-		path.startsWith('/my/gear/') ||
-		path === '/my/shoots' ||
-		path === '/my/learn' ||
-		path.startsWith('/my/learn/') ||
-		path === '/search' ||
-		path === '/worship/news' ||
-		path === '/worship/order'
-	)
-		return true;
-	return /^\/admin\/(health|report|search|logs|recap|feedback|staff|content|media|wiki|news|meetings|pages|emails|paths|panic|gear|courses|checklists)(\/|$)/.test(
-		path
+	// Read-only lists and reports only: a page with a form, an editor or a detail view loads
+	// fresh, because a refresh behind a stale copy could re-seed fields while someone types.
+	return (
+		[
+			'/my/news',
+			'/my/rota',
+			'/my/team',
+			'/my/gear',
+			'/my/learn',
+			'/my/learn/library',
+			'/my/learn/progress',
+			'/my/learn/terms',
+			'/worship/news',
+			'/worship/order'
+		].includes(path) ||
+		/^\/admin\/(health|report|logs|content|wiki|pages|courses|checklists|news|meetings|paths|panic|gear)$/.test(
+			path
+		)
 	);
 }
 
