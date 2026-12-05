@@ -124,11 +124,10 @@
 			<div class="two">
 				<Field
 					label="What is wrong?"
-					hint="As the operator would say it."
 					id="pc-title"
 					name="title"
 					maxlength={PANIC_LIMITS.title}
-					placeholder="For example: Camera is black"
+					placeholder="As the operator would say it: Camera is black"
 					error={problems.title}
 					bind:value={title}
 				/>
@@ -147,28 +146,24 @@
 			</div>
 
 			<fieldset class="steps">
-				<legend>Things to try, in order ({PANIC_LIMITS.tries} at most, one short line each)</legend>
+				<legend>Things to try, in order</legend>
+				<p class="adm-meta lead">
+					One short line each, {PANIC_LIMITS.tries} at most. A step can open a guide.
+				</p>
 				{#if problems.tries}<p class="err" role="alert">{problems.tries}</p>{/if}
 				<ol>
 					{#each tries as t, i (t)}
 						<li transition:slide={{ duration: prefersReducedMotion() ? 0 : 160 }}>
+							<span class="n" aria-hidden="true">{i + 1}</span>
 							<div class="line">
 								<Field
 									label="Step {i + 1}"
+									hideLabel
 									id="pc-step-{i}"
 									name="step"
 									maxlength={PANIC_LIMITS.step}
+									placeholder={i === 0 ? 'The first thing to try' : 'The next thing to try'}
 									bind:value={t.text}
-								/>
-							</div>
-							<div class="guide">
-								<Field
-									label="Guide for step {i + 1}"
-									id="pc-guide-{i}"
-									name="guide"
-									type="select"
-									options={guideOptions}
-									bind:value={t.guide}
 								/>
 							</div>
 							<span class="moves">
@@ -191,6 +186,18 @@
 									onclick={() => (tries = tries.filter((_, at) => at !== i))}
 								/>
 							</span>
+							<div class="guide">
+								<label class="guide-l" for="pc-guide-{i}">Guide to open</label>
+								<Field
+									label="Guide for step {i + 1}"
+									hideLabel
+									id="pc-guide-{i}"
+									name="guide"
+									type="select"
+									options={guideOptions}
+									bind:value={t.guide}
+								/>
+							</div>
 						</li>
 					{/each}
 				</ol>
@@ -277,7 +284,7 @@
 		</form>
 	</Card>
 
-	<Card class="s-5 m-12" title="What the operator sees">
+	<Card class="s-5 m-12 pc-preview" title="What the operator sees">
 		<PanicCard card={preview} level={3} />
 	</Card>
 </div>
@@ -301,11 +308,12 @@
 		gap: var(--s-4);
 		min-width: 0;
 	}
+	/* What is wrong gets the width; the job is a short pick beside it. Both start on one line. */
 	.two {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 		gap: var(--s-3);
-		align-items: end;
+		align-items: start;
 	}
 	fieldset {
 		min-width: 0;
@@ -314,37 +322,87 @@
 		border: 0;
 	}
 	legend {
-		margin-bottom: var(--s-2);
+		padding: 0;
 		font-weight: var(--w-semi);
 	}
+	.lead {
+		margin: var(--s-1) 0 var(--s-3);
+	}
 	ol {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
+		display: grid;
+		gap: var(--s-2);
 		margin: 0 0 var(--s-3);
 		padding: 0;
 		list-style: none;
 	}
+	/* One step: its number, its line and the order buttons on a row; the guide tucked under
+	   the line, so five steps read as five rows, not ten boxes. */
 	ol li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: var(--s-2);
-		padding-bottom: var(--s-3);
-		border-bottom: 1px solid var(--ln);
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr) max-content;
+		gap: var(--s-1) var(--s-3);
+		align-items: start;
+		padding: var(--s-3);
+		border: var(--ring-w-1) solid var(--ln);
+		border-radius: var(--r-lg);
+	}
+	.n {
+		display: grid;
+		place-items: center;
+		inline-size: var(--s-8);
+		block-size: var(--input-h);
+		color: var(--ink2);
+		font-weight: var(--w-bold);
 	}
 	.line {
-		flex: 1 1 100%;
 		min-width: 0;
 	}
 	.guide {
-		flex: 1 1 10rem;
+		grid-column: 2;
+		display: grid;
+		grid-template-columns: max-content minmax(0, 20rem);
+		gap: var(--s-3);
+		align-items: center;
 		min-width: 0;
+	}
+	.guide-l {
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.moves {
 		display: inline-flex;
 		min-height: var(--input-h);
 		align-items: center;
+	}
+	@media (min-width: 1024px) {
+		/* The operator's view stays beside the form while it scrolls. */
+		.dash :global(.pc-preview) {
+			position: sticky;
+			top: calc(var(--sticky-top) + var(--s-4));
+		}
+	}
+	@media (max-width: 639.98px) {
+		.two {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		ol li {
+			grid-template-columns: max-content minmax(0, 1fr);
+		}
+		.line {
+			grid-column: 2;
+		}
+		.guide {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-1);
+		}
+		.moves {
+			grid-column: 1 / -1;
+			grid-row: 3;
+			justify-content: flex-end;
+			min-height: 0;
+		}
 	}
 	summary {
 		min-height: var(--btn-h);

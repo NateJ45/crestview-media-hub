@@ -1134,6 +1134,18 @@
 			display: inline;
 		}
 	}
+	/* Beside a details panel the row is narrower still: Help keeps its icon, tooltip and name,
+	   and gives up its word rather than drop to a row of its own. */
+	@container tools (min-width: 45rem) and (max-width: 56rem) /* raw-ok: the toolbar without Help's word */ {
+		.tb.help .short {
+			position: absolute;
+			inline-size: 1px; /* raw-ok: visually hidden, still the button's name */
+			block-size: 1px; /* raw-ok: visually hidden */
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+	}
 	.menu {
 		position: absolute;
 		top: calc(100% + var(--s-1h));

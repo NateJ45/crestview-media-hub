@@ -164,17 +164,18 @@
 			>
 				<div class="form-row">
 					<Field
-						label="Arrive how many minutes before the service?"
+						label="Minutes to arrive before the service"
+						optional
 						id="ck-minutes"
 						name="minutes"
 						inputmode="numeric"
 						bind:value={minutes}
 						error={f?.field === 'minutes' ? f.message : null}
-						hint="Leave it empty if there is no set time."
 					/>
 					<Field
 						type="select"
-						label="The guide this checklist goes with"
+						label="Guide it goes with"
+						optional
 						id="ck-guide"
 						name="guide"
 						bind:value={guide}
@@ -186,6 +187,14 @@
 					/>
 				</div>
 
+				<p class="adm-meta" aria-live="polite">
+					{parsed.steps.length} step{parsed.steps.length === 1 ? '' : 's'}{parsed.steps.some(
+						(s) => !s.text
+					)
+						? '. A step with no words of its own cannot be ticked: start each step with a sentence.'
+						: ''}
+				</p>
+
 				<BlockEditor
 					bind:value={body}
 					bind:tab
@@ -196,14 +205,6 @@
 					maxImageBytes={WIKI_LIMITS.assetBytes}
 					previewTitle="{name} checklist"
 				/>
-
-				<p aria-live="polite">
-					{parsed.steps.length} step{parsed.steps.length === 1 ? '' : 's'}{parsed.steps.some(
-						(s) => !s.text
-					)
-						? '. A step with no words of its own cannot be ticked: start each step with a sentence.'
-						: ''}
-				</p>
 			</FormLayout>
 
 			<SaveSheet
