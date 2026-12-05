@@ -417,7 +417,7 @@
 							</SettingsGroup>
 							<SettingsGroup
 								id="hs-watch"
-								title="Watch page player"
+								title="Watch page"
 								sem="watch-player"
 								state={player.trim() ? 'Set' : 'Not set'}
 								tone={player.trim() ? 'ok' : 'neutral'}
@@ -432,24 +432,16 @@
 									error={problem('liveEmbedUrl')}
 									hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
 								/>
-							</SettingsGroup>
-							<SettingsGroup
-								id="hs-subsplash"
-								title="Subsplash feed"
-								help="Shows the latest sermons and the next live stream from Subsplash on the Watch page. The hub reads Subsplash every 15 minutes; nothing is sent to it. Off, the Watch page stays as it is."
-								sem="booth-checks"
-								state={feed && data.subsplash.keys ? 'On' : 'Off'}
-								tone={feed && data.subsplash.keys ? 'ok' : 'neutral'}
-								pad="body"
-							>
-								<ToggleRow
-									label="Subsplash feed"
-									id="hs-subsplash-on"
-									name="subsplashFeed"
-									bind:checked={feed}
-									error={problem('subsplashFeed')}
-									hint={subsplashLine}
-								/>
+								<div id="hs-subsplash">
+									<ToggleRow
+										label="Subsplash feed"
+										id="hs-subsplash-on"
+										name="subsplashFeed"
+										bind:checked={feed}
+										error={problem('subsplashFeed')}
+										hint="Shows the latest sermons and the next live stream on the Watch page, read from Subsplash every 15 minutes. Nothing is sent to it. {subsplashLine}"
+									/>
+								</div>
 							</SettingsGroup>
 						</div>
 					{:else if sec.id === 'people'}
