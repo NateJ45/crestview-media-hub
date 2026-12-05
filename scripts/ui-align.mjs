@@ -1,9 +1,10 @@
 // Alignment check (docs/DESIGN.md "Alignment and rhythm"). Against a running LOCAL server:
 //
-//   npm run ui:align -- --url http://127.0.0.1:4391 --coord <cookie> --volunteer <cookie> [--only /admin/report]
+//   npm run ui:align -- --url http://127.0.0.1:4391 --coord <cookie> --volunteer <cookie>
+//                       [--only /admin/report] [--widths 768,1440]
 //
-// (the cookies are what `npm run dev:session` prints). On the main signed-in pages at 1280 and
-// 375 it asserts that
+// (the cookies are what `npm run dev:session` prints). On the main signed-in pages at 1280,
+// 375, 768 and 1440 wide (tablet and wide were added on 2026-12-05) it asserts that
 //   1. in every list, each repeated trailing element (job cell, chevron, level chip, anything
 //      marked data-align) starts on one vertical line, within 1px, and
 //   2. cards that sit side by side in a dashboard grid share their top, height and header height.
@@ -40,6 +41,9 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base) || !cookies.coord) 
 }
 
 const ROUTES = SIGNED_IN_ROUTES;
+const WIDTHS = [1280, 375, 768, 1440];
+const widths = arg('widths') ? arg('widths').split(',').map(Number) : WIDTHS;
+for (const w of widths) if (!WIDTHS.includes(w)) throw new Error(`unknown width ${w}`);
 const TRAILING = ['.jc', '.chev', '.go', '.lv', '.jobs', '[data-align]'];
 
 function measure(selectors) {
@@ -136,7 +140,7 @@ const { chromium } = playwright();
 const browser = await chromium.launch();
 let checked = 0;
 let failed = 0;
-for (const width of [1280, 375]) {
+for (const width of widths) {
 	for (const [role, routes] of Object.entries(ROUTES)) {
 		if (!cookies[role]) continue;
 		const ctx = await browser.newContext({
@@ -148,11 +152,13 @@ for (const width of [1280, 375]) {
 		const page = await ctx.newPage();
 		for (const route of routes) {
 			if (only.length && !only.some((o) => route.startsWith(o))) continue;
-			const res = await page.goto(base + route, { waitUntil: 'networkidle' });
+			const res = await page.goto(base + route, { waitUntil: 'load' });
 			if (!res || res.status() >= 400) {
 				console.log(`${width} ${role} ${route}: status ${res?.status()}, skipped`);
 				continue;
 			}
+			// A chat room keeps asking for news, so the network never goes quiet there.
+			await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
 			await page.evaluate(() => document.fonts.ready);
 			checked++;
 			for (const problem of await page.evaluate(measure, TRAILING)) {

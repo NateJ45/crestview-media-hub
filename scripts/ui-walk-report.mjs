@@ -1,5 +1,6 @@
-// Turns ui-walk.mjs measurements into the lists the audit reads:
-//   node scripts/ui-walk-report.mjs <out dir>
+// Turns the measurements of `npm run ui:walk -- ... --out <dir>` (walk.json) into the lists the
+// audit reads (docs/HUB-AUDIT-2026-12-05.md):
+//   node scripts/ui-walk-report.mjs <dir>
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 const dir = process.argv[2];

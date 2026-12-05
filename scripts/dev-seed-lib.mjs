@@ -8,7 +8,23 @@ import { bumpSql } from './data-version-lib.mjs';
 export const SEED_NAME = 'Dev seed';
 /** The fixture volunteer (fixtures/snapshot.json) whose progress is seeded. */
 export const SEED_PERSON = 'Sam';
-export const SEED_MEDIA_IDS = ['seed-picture-hall', 'seed-picture-booth'];
+export const SEED_MEDIA_IDS = [
+	'seed-picture-hall',
+	'seed-picture-booth',
+	'seed-picture-stage',
+	'seed-picture-singers'
+];
+/** Two placeholder clips for the video review (tiny files with no picture in them). */
+export const SEED_VIDEO_IDS = ['seed-video-cut-1', 'seed-video-cut-2'];
+/** The brand kit's placeholder logo file (32 hex characters, as the upload makes them). */
+export const SEED_BRAND_FILE = `5eed${'0'.repeat(27)}1`;
+/** Fixed ids of the seeded record pages (scripts/ui-routes.mjs opens them). */
+export const SEED_GALLERY = '5eed0000000a11e1';
+export const SEED_SIGNAL_MAP = 'sgnmap';
+export const SEED_SHOTS_MAP = 'shtmap';
+export const SEED_PLAN = 'seedplan2';
+export const SEED_REVIEW = 'rv5eed00000001';
+export const SEED_ROOM = 'room:seedplanning2';
 export const SEED_MEDIA_WIDTH = 640;
 export const SEED_MEDIA_HEIGHT = 400;
 
@@ -57,6 +73,119 @@ export function placeholderPng(width, height, [r, g, b]) {
 		chunk('IDAT', deflateSync(raw)),
 		chunk('IEND', Buffer.alloc(0))
 	]);
+}
+
+// One insert-only row: INSERT OR IGNORE, so a fixed id, or any other unique rule a hand-made
+// local row already holds, leaves what is there alone. `when` guards a child row whose parent
+// may have been skipped that way.
+const sqlv = (v) =>
+	v === null || v === undefined
+		? 'NULL'
+		: typeof v === 'number'
+			? String(v)
+			: typeof v === 'object'
+				? j(v)
+				: q(v);
+function ins(table, row, when) {
+	const cols = Object.keys(row);
+	return `INSERT OR IGNORE INTO ${table} (${cols.join(', ')}) SELECT ${cols
+		.map((c) => sqlv(row[c]))
+		.join(', ')}${when ? ` WHERE ${when}` : ''};`;
+}
+const has = (table, id) => `EXISTS (SELECT 1 FROM ${table} WHERE id = ${q(id)})`;
+const utcDay = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+/** The Sunday on or after today, plus whole weeks. */
+const sundayAhead = (now, weeks = 0) => {
+	const x = utcDay(now);
+	x.setUTCDate(x.getUTCDate() + ((7 - x.getUTCDay()) % 7) + 7 * weeks);
+	return x.toISOString().slice(0, 10);
+};
+/** The last Sunday before today (1), the one before that (2), and so on. */
+const sundayBack = (now, n = 1) => {
+	const x = utcDay(now);
+	x.setUTCDate(x.getUTCDate() - (x.getUTCDay() || 7) - 7 * (n - 1));
+	return x.toISOString().slice(0, 10);
+};
+// The same key src/lib/licensing.ts makes from a song title.
+const titleKey = (t) =>
+	t
+		.normalize('NFKD')
+		.replace(/[̀-ͯ]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, ' ')
+		.trim();
+
+/**
+ * A tiny placeholder MP4 (the boxes the media library reads and an empty mdat). It holds no
+ * picture and will not play: the review page gets a file to ask for, nothing more.
+ */
+export function placeholderMp4(width = 1280, height = 720, seconds = 8) {
+	const box = (type, ...parts) => {
+		const len = Buffer.alloc(4);
+		len.writeUInt32BE(8 + parts.reduce((n, p) => n + p.length, 0));
+		return Buffer.concat([len, Buffer.from(type), ...parts]);
+	};
+	const bytes = (n, write) => {
+		const b = Buffer.alloc(n);
+		write?.(b);
+		return b;
+	};
+	const ftyp = box(
+		'ftyp',
+		Buffer.from('isom'),
+		bytes(4, (b) => b.writeUInt32BE(512)),
+		Buffer.from('isomavc1')
+	);
+	const mvhd = bytes(100, (b) => {
+		b.writeUInt32BE(600, 12);
+		b.writeUInt32BE(seconds * 600, 16);
+	});
+	const tkhd = bytes(84, (b) => {
+		b.writeUInt32BE(width * 65536, 76);
+		b.writeUInt32BE(height * 65536, 80);
+	});
+	const hdlr = bytes(25, (b) => b.write('vide', 8));
+	const stsd = box(
+		'stsd',
+		bytes(8, (b) => b.writeUInt32BE(1, 4)),
+		box('avc1', Buffer.alloc(78))
+	);
+	const trak = box(
+		'trak',
+		box('tkhd', tkhd),
+		box('mdia', box('hdlr', hdlr), box('minf', box('stbl', stsd)))
+	);
+	return Buffer.concat([ftyp, box('moov', box('mvhd', mvhd), trak), box('mdat', Buffer.alloc(64))]);
+}
+
+const BRAND_LOGO_NAME = 'placeholder-logo.png';
+const brandLogoPng = () => placeholderPng(320, 120, [70, 96, 120]);
+
+/** Every file the seed puts in local R2 (bucket MEDIA): key, content type and bytes. */
+export function seedFiles() {
+	const colours = [
+		[88, 110, 140],
+		[140, 110, 88],
+		[96, 128, 104],
+		[128, 96, 124]
+	];
+	return [
+		...SEED_MEDIA_IDS.map((id, i) => ({
+			key: `media/${id}/${SEED_MEDIA_WIDTH}.jpg`,
+			type: 'image/png',
+			body: placeholderPng(SEED_MEDIA_WIDTH, SEED_MEDIA_HEIGHT, colours[i])
+		})),
+		...SEED_VIDEO_IDS.map((id) => ({
+			key: `media/${id}/video.mp4`,
+			type: 'video/mp4',
+			body: placeholderMp4()
+		})),
+		{
+			key: `brand/${SEED_BRAND_FILE}/${BRAND_LOGO_NAME}`,
+			type: 'image/png',
+			body: brandLogoPng()
+		}
+	];
 }
 
 function documentSql(kind, slug, title, body, meta, now, { published = true } = {}) {
@@ -338,7 +467,9 @@ export function seedSql(now = new Date()) {
 			'A plain coloured panel standing in for a photo.',
 			1
 		],
-		['seed-picture-booth', 'Booth (placeholder)', 'A second plain panel, not yet released.', 0]
+		['seed-picture-booth', 'Booth (placeholder)', 'A second plain panel, not yet released.', 0],
+		['seed-picture-stage', 'Stage (placeholder)', 'A third plain coloured panel.', 1],
+		['seed-picture-singers', 'Singers (placeholder)', 'A fourth plain coloured panel.', 1]
 	].forEach(([id, name, alt, released]) => {
 		out.push(
 			`INSERT INTO media (id, status, name, alt, caption, credit, mime, width, height, sizes, bytes, focal_x, focal_y, release_on_file, release_by, release_at, created_at, created_by, updated_at, updated_by) VALUES (${q(id)}, 'active', ${q(name)}, ${q(alt)}, '', '', 'image/png', ${SEED_MEDIA_WIDTH}, ${SEED_MEDIA_HEIGHT}, ${j([SEED_MEDIA_WIDTH])}, 0, 0.5, 0.5, ${released}, ${q(released ? 'Pat' : '')}, ${released ? at : 'NULL'}, ${at}, ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (id) DO NOTHING;`,
@@ -555,6 +686,1204 @@ export function seedSql(now = new Date()) {
 		`INSERT INTO practice_weeks (person, week, rounds) VALUES (${p}, ${q(mondayOf(now))}, 4) ON CONFLICT (person, week) DO NOTHING;`
 	);
 
+	out.push(...featureSql(now));
+
 	// Documents are kept by the Workers between requests (data-version-lib.mjs).
 	return [...out, ...bumpSql('documents')];
+}
+
+/**
+ * Placeholder content for the features added on 2026-12-04 and 05 (docs/HUB-AUDIT-2026-12-05.md,
+ * H3), so their pages are judged filled. Same rules as the rest: fixed ids, insert-only,
+ * placeholder words, the fixture people Sam, Pat and Jordan.
+ */
+function featureSql(now) {
+	const at = now.toISOString();
+	const ago = (minutes) => new Date(now.getTime() - minutes * 60_000).toISOString();
+	const by = { created_by: 'Pat', created_at: at, updated_by: 'Pat', updated_at: at };
+	const out = [];
+
+	// Two clips for the video review: library rows with no release (the file is a tiny
+	// placeholder in local R2; the poster is a seeded picture).
+	SEED_VIDEO_IDS.forEach((id, i) =>
+		out.push(
+			ins('media', {
+				id,
+				status: 'active',
+				name: `Picnic recap, cut ${i + 1} (placeholder)`,
+				alt: 'A placeholder clip with no picture in it.',
+				caption: '',
+				credit: '',
+				mime: 'video/mp4',
+				width: 1280,
+				height: 720,
+				sizes: [],
+				bytes: placeholderMp4().length,
+				focal_x: 0.5,
+				focal_y: 0.5,
+				release_on_file: 0,
+				release_by: '',
+				release_at: null,
+				duration: 8,
+				poster: 'seed-picture-hall',
+				created_at: at,
+				created_by: SEED_NAME,
+				updated_at: at,
+				updated_by: SEED_NAME
+			})
+		)
+	);
+
+	// Team chat: the AV room (a pinned note, a mention of Sam, a reply thread, two reactions),
+	// the leaders' room, a room a leader made, and the thread on the picnic shoot. Message ids
+	// are fixed and high so a re-run adds nothing and a hand-typed local message never collides.
+	const room = (id, kind, title, extra = {}) =>
+		out.push(
+			ins('chat_rooms', {
+				id,
+				kind,
+				subject_kind: null,
+				subject_id: null,
+				title,
+				team: null,
+				rev: 1,
+				created_by: 'Pat',
+				created_at: at,
+				...extra
+			})
+		);
+	room('team:av', 'team', 'AV', { team: 'av', created_by: '' });
+	room('leaders', 'leaders', 'Leaders', { created_by: '' });
+	room(SEED_ROOM, 'custom', 'Christmas planning (placeholder)', { team: 'av' });
+	room('thread:shoot:seed-shoot-picnic', 'thread', 'shoot:seed-shoot-picnic', {
+		subject_kind: 'shoot',
+		subject_id: 'seed-shoot-picnic',
+		created_by: ''
+	});
+	const M = 900_000;
+	[
+		[
+			1,
+			'team:av',
+			'Pat',
+			'Placeholder: doors open at nine this Sunday. Thank you all.',
+			300,
+			{ pinned_at: ago(290), pinned_by: 'Pat' }
+		],
+		[2, 'team:av', 'Jordan', 'Placeholder: I have the slides loaded and checked.', 240],
+		[
+			3,
+			'team:av',
+			'Pat',
+			'@Sam could you check the pulpit microphone before the service? (placeholder)',
+			180
+		],
+		[4, 'team:av', 'Sam', 'Placeholder: will do, I am in early.', 170, { reply_to: M + 3 }],
+		[
+			5,
+			'team:av',
+			'Jordan',
+			'Placeholder: spare batteries are in the top drawer.',
+			160,
+			{ reply_to: M + 3 }
+		],
+		[
+			6,
+			'team:av',
+			'Sam',
+			'Placeholder: all checked, it sounds clean now.',
+			45,
+			{ edited_at: ago(40) }
+		],
+		[7, 'leaders', 'Pat', 'Placeholder: two new people start next month.', 200],
+		[8, SEED_ROOM, 'Pat', 'Placeholder: who can help set up on the 23rd?', 120],
+		[9, SEED_ROOM, 'Sam', 'Placeholder: I can do the afternoon.', 100],
+		[10, SEED_ROOM, 'Jordan', 'Placeholder: I can bring the long cables.', 90],
+		[11, 'thread:shoot:seed-shoot-picnic', 'Pat', 'Placeholder: I will bring the long lens.', 80],
+		[12, 'thread:shoot:seed-shoot-picnic', 'Jordan', 'Placeholder: meet at the gate at twelve.', 70]
+	].forEach(([n, room_id, author, body, mins, extra = {}]) =>
+		out.push(
+			ins(
+				'chat_messages',
+				{ id: M + n, room_id, author, body, reply_to: null, at: ago(mins), ...extra },
+				has('chat_rooms', room_id)
+			)
+		)
+	);
+	const said = (n) => has('chat_messages', M + n).replace(`'${M + n}'`, String(M + n));
+	out.push(
+		ins(
+			'chat_mentions',
+			{ message_id: M + 3, person: 'Sam', room_id: 'team:av', at: ago(180) },
+			said(3)
+		),
+		ins('chat_reactions', { message_id: M + 1, person: 'Sam', emoji: '👍', at: ago(280) }, said(1)),
+		ins(
+			'chat_reactions',
+			{ message_id: M + 1, person: 'Jordan', emoji: '🙌', at: ago(270) },
+			said(1)
+		),
+		ins('chat_reactions', { message_id: M + 6, person: 'Pat', emoji: '🎉', at: ago(30) }, said(6)),
+		// Pat has read the AV room; Sam has not, so his list shows it as unread.
+		ins(
+			'chat_reads',
+			{ room_id: 'team:av', person: 'Pat', last_id: M + 6, at },
+			has('chat_rooms', 'team:av')
+		)
+	);
+
+	// Team to-dos: one for anyone, one each for Sam and Pat (Pat's date has passed), one done,
+	// and two routines; the weekly one has made this week's to-do.
+	const todo = (id, row) =>
+		out.push(
+			ins('todos', {
+				id,
+				note: '',
+				kind: 'other',
+				due: null,
+				assignee: null,
+				status: 'open',
+				created_by: 'Pat',
+				created_at: at,
+				updated_at: at,
+				...row
+			})
+		);
+	out.push(
+		ins('todo_routines', {
+			id: 'seed-routine-batteries',
+			title: 'Charge the camera batteries (placeholder)',
+			note: 'Placeholder: all four, in the booth charger.',
+			kind: 'gear',
+			every: 'week',
+			day: 0,
+			assignee: null,
+			created_by: 'Pat',
+			created_at: at
+		}),
+		ins('todo_routines', {
+			id: 'seed-routine-tidy',
+			title: 'Tidy the booth shelves (placeholder)',
+			note: '',
+			kind: 'booth',
+			every: 'month',
+			day: 1,
+			assignee: 'Sam',
+			created_by: 'Pat',
+			created_at: at
+		})
+	);
+	todo('seed-todo-labels', {
+		title: 'Relabel the stage box (placeholder)',
+		note: 'Placeholder: labels are in the booth drawer.',
+		kind: 'booth',
+		due: day(now, 6)
+	});
+	todo('seed-todo-cable', {
+		title: 'Replace the frayed cable (placeholder)',
+		kind: 'gear',
+		due: day(now, 2),
+		assignee: 'Sam'
+	});
+	todo('seed-todo-guide', {
+		title: 'Update the stream guide (placeholder)',
+		kind: 'training',
+		due: day(now, -3),
+		assignee: 'Pat'
+	});
+	todo('seed-todo-photos', { title: 'Sort last month’s photos (placeholder)', kind: 'creative' });
+	todo('seed-todo-done', {
+		title: 'Test the spare microphone (placeholder)',
+		kind: 'gear',
+		due: day(now, -1),
+		assignee: 'Sam',
+		status: 'done',
+		done_at: at,
+		done_by: 'Sam'
+	});
+	todo('seed-todo-batteries', {
+		title: 'Charge the camera batteries (placeholder)',
+		note: 'Placeholder: all four, in the booth charger.',
+		kind: 'gear',
+		due: sundayAhead(now),
+		routine_id: 'seed-routine-batteries',
+		period_key: sundayAhead(now)
+	});
+
+	// Media requests: one in each stage of the board, from Sam and Jordan.
+	[
+		[
+			'seed-request-flyer',
+			'graphic',
+			'Picnic flyer (placeholder)',
+			'Sam',
+			'new',
+			null,
+			'',
+			{ due: day(now, 10) }
+		],
+		[
+			'seed-request-slide',
+			'slide',
+			'Welcome slide for the new term (placeholder)',
+			'Jordan',
+			'accepted',
+			'Pat',
+			'',
+			{ due: day(now, 5) }
+		],
+		[
+			'seed-request-video',
+			'video',
+			'Short thank-you video (placeholder)',
+			'Sam',
+			'doing',
+			'Pat',
+			'',
+			{ due: day(now, 14) }
+		],
+		[
+			'seed-request-photos',
+			'photos',
+			'Photos of the harvest lunch (placeholder)',
+			'Jordan',
+			'delivered',
+			'Pat',
+			'Placeholder: they are in the gallery.',
+			{ event_date: day(now, -6), event_time: '12:30', room: 'Hall' }
+		],
+		[
+			'seed-request-av',
+			'av',
+			'Sound for the quiz night (placeholder)',
+			'Sam',
+			'declined',
+			null,
+			'Placeholder: the room has its own speaker.',
+			{ event_date: day(now, 20), event_time: '19:00', room: 'Hall' }
+		]
+	].forEach(([id, kind, title, who, stage, assignee, answer, extra]) =>
+		out.push(
+			ins('media_requests', {
+				id,
+				kind,
+				title,
+				details: 'Placeholder details: what it is for and who will use it.',
+				due: null,
+				event_date: null,
+				event_time: null,
+				room: '',
+				requester_key: who,
+				requester_name: who,
+				stage,
+				assignee,
+				answer,
+				stage_changed_by: stage === 'new' ? null : 'Pat',
+				stage_changed_at: stage === 'new' ? null : at,
+				created_at: at,
+				updated_at: at,
+				...extra
+			})
+		)
+	);
+
+	// Galleries: one shared with the AV team and church staff (three released pictures), one
+	// for the Creative team only.
+	[
+		[
+			SEED_GALLERY,
+			'Harvest lunch (placeholder)',
+			'Placeholder note: free to use in the newsletter.',
+			1,
+			['av', 'creative'],
+			['seed-picture-hall', 'seed-picture-stage', 'seed-picture-singers']
+		],
+		['5eed0000000a11e2', 'Autumn term (placeholder)', '', 0, ['creative'], ['seed-picture-stage']]
+	].forEach(([id, title, note, share_staff, teams, pictures]) => {
+		out.push(
+			ins('galleries', {
+				id,
+				title,
+				note,
+				status: 'active',
+				share_staff,
+				teams,
+				downloads: 3,
+				created_at: at,
+				created_by: 'Pat',
+				updated_at: at,
+				updated_by: 'Pat'
+			})
+		);
+		pictures.forEach((media_id, position) =>
+			out.push(
+				ins(
+					'gallery_items',
+					{ gallery_id: id, media_id, position, added_at: at },
+					has('galleries', id)
+				)
+			)
+		);
+	});
+
+	// Brand kit: a placeholder logo file on the Files shelf, a logos list that points at it and
+	// a templates list. Colours, fonts, examples and voice keep their code defaults.
+	out.push(
+		ins('brand_files', {
+			id: SEED_BRAND_FILE,
+			name: BRAND_LOGO_NAME,
+			mime: 'image/png',
+			bytes: brandLogoPng().length,
+			file_key: `brand/${SEED_BRAND_FILE}/${BRAND_LOGO_NAME}`,
+			status: 'active',
+			created_at: at,
+			created_by: 'Pat'
+		}),
+		...documentSql(
+			'brand-list',
+			'brand-logos',
+			'Logos',
+			'',
+			{
+				items: [
+					{
+						id: 'seed-logo-main',
+						name: 'Main logo (placeholder)',
+						variant: 'light',
+						file: SEED_BRAND_FILE,
+						note: 'Placeholder: use on light backgrounds.'
+					}
+				]
+			},
+			now
+		),
+		...documentSql(
+			'brand-list',
+			'brand-templates',
+			'Templates',
+			'',
+			{
+				items: [
+					{
+						id: 'seed-template-slide',
+						name: 'Announcement slide (placeholder)',
+						link: 'https://example.com/template',
+						note: 'Placeholder: copy it, then change the words.'
+					}
+				]
+			},
+			now
+		)
+	);
+
+	// Sunday prep: the series running now (art done) and the next one (art in progress); needs
+	// for the coming Sunday (one past its time, one due in two days, one in) and one further
+	// out; loop slides that are live, ended and still to come.
+	out.push(
+		ins('prep_series', {
+			id: 'seed-series-now',
+			title: 'Light in the dark (placeholder)',
+			first_sunday: sundayBack(now, 2),
+			last_sunday: sundayAhead(now, 2),
+			preachers: 'Pat, Jordan',
+			art_due: day(now, -20),
+			art_status: 'done',
+			art_media: 'seed-picture-stage',
+			art_no_people: 1,
+			...by
+		}),
+		ins('prep_series', {
+			id: 'seed-series-next',
+			title: 'A new start (placeholder)',
+			first_sunday: sundayAhead(now, 3),
+			last_sunday: sundayAhead(now, 6),
+			preachers: 'Pat',
+			art_due: day(now, 9),
+			art_status: 'in-progress',
+			art_media: '',
+			art_no_people: 0,
+			...by
+		})
+	);
+	[
+		[
+			'seed-need-slides',
+			0,
+			'Traditional',
+			'Sermon slides (placeholder)',
+			'Pat',
+			day(now, -1),
+			'waiting'
+		],
+		[
+			'seed-need-notices',
+			0,
+			'',
+			'Notices for the loop (placeholder)',
+			'Church office',
+			day(now, 2),
+			'waiting'
+		],
+		[
+			'seed-need-songs',
+			0,
+			'Contemporary',
+			'Song list (placeholder)',
+			'Worship leader',
+			day(now, -2),
+			'in'
+		],
+		[
+			'seed-need-video',
+			2,
+			'Traditional',
+			'Mission video (placeholder)',
+			'Jordan',
+			day(now, 11),
+			'waiting'
+		]
+	].forEach(([id, weeks, service, what, from_who, due, status]) =>
+		out.push(
+			ins('prep_needs', {
+				id,
+				sunday: sundayAhead(now, weeks),
+				service,
+				what,
+				from_who,
+				due_at: `${due}T17:00`,
+				status,
+				...by
+			})
+		)
+	);
+	[
+		[
+			'seed-slide-welcome',
+			'Welcome (placeholder)',
+			'slide',
+			'seed-picture-hall',
+			day(now, -10),
+			'',
+			0,
+			10
+		],
+		[
+			'seed-slide-lunch',
+			'Harvest lunch (placeholder)',
+			'slide',
+			'seed-picture-stage',
+			day(now, -3),
+			day(now, 8),
+			1,
+			12
+		],
+		[
+			'seed-slide-count',
+			'Starting soon (placeholder)',
+			'countdown',
+			'seed-picture-singers',
+			day(now, -3),
+			'',
+			2,
+			10
+		],
+		[
+			'seed-slide-old',
+			'Quiz night (placeholder)',
+			'slide',
+			'seed-picture-hall',
+			day(now, -30),
+			day(now, -2),
+			3,
+			10
+		],
+		[
+			'seed-slide-later',
+			'Carol service (placeholder)',
+			'slide',
+			'seed-picture-singers',
+			day(now, 12),
+			day(now, 21),
+			4,
+			10
+		]
+	].forEach(([id, title, kind, media, starts_on, ends_on, position, seconds]) =>
+		out.push(
+			ins('prep_slides', {
+				id,
+				title,
+				kind,
+				media,
+				no_people: 1,
+				starts_on,
+				ends_on,
+				position,
+				seconds,
+				...by
+			})
+		)
+	);
+
+	// Gear upkeep: jobs that are fine, coming up, just past their date and well past it; one
+	// has a history. Wishlist: four wishes with votes.
+	[
+		[
+			'seedup01',
+			'd3sk42',
+			'',
+			'Back up the desk scene (placeholder)',
+			3,
+			'months',
+			'Sound',
+			day(now, 60),
+			day(now, -30)
+		],
+		[
+			'seedup02',
+			'm9c4k2',
+			'',
+			'Change the microphone batteries (placeholder)',
+			2,
+			'weeks',
+			'Sound',
+			day(now, 6),
+			day(now, -8)
+		],
+		[
+			'seedup03',
+			'',
+			'Main Sanctuary',
+			'Dust the projector filter (placeholder)',
+			6,
+			'months',
+			'Slides',
+			day(now, -5),
+			null
+		],
+		[
+			'seedup04',
+			'',
+			'Booth',
+			'Test the spare cables (placeholder)',
+			12,
+			'months',
+			'Any',
+			day(now, -40),
+			null
+		]
+	].forEach(([id, gear_id, room_name, what, every_n, every_unit, role, next_due, last_done]) =>
+		out.push(
+			ins('gear_upkeep', {
+				id,
+				gear_id,
+				room: room_name,
+				what,
+				every_n,
+				every_unit,
+				role,
+				howto: 'Placeholder: a short note on how to do it.',
+				guide: gear_id === 'd3sk42' ? 'seed-sound-basics' : '',
+				last_done,
+				last_done_by: last_done ? 'Sam' : '',
+				next_due,
+				...by
+			})
+		)
+	);
+	out.push(
+		`INSERT INTO gear_upkeep_done (upkeep_id, done_on, person, note, created_at) SELECT 'seedup02', ${q(day(now, -8))}, 'Sam', 'Placeholder note.', ${q(at)} WHERE ${has('gear_upkeep', 'seedup02')} AND NOT EXISTS (SELECT 1 FROM gear_upkeep_done WHERE upkeep_id = 'seedup02');`
+	);
+	[
+		[
+			'seedwi01',
+			'A second wireless microphone (placeholder)',
+			'Placeholder: readers share one today.',
+			'now',
+			'asked',
+			['Sam', 'Pat', 'Jordan']
+		],
+		[
+			'seedwi02',
+			'A taller camera tripod (placeholder)',
+			'Placeholder: heads get in the shot.',
+			'soon',
+			'idea',
+			['Sam', 'Jordan']
+		],
+		['seedwi03', 'A talkback lamp (placeholder)', 'Placeholder reason.', 'someday', 'idea', []],
+		[
+			'seedwi04',
+			'A stage monitor (placeholder)',
+			'Placeholder: the band asked for one.',
+			'soon',
+			'got',
+			['Pat']
+		]
+	].forEach(([id, name, why, priority, status, votes]) => {
+		out.push(ins('gear_wishes', { id, name, why, priority, link: '', status, ...by }));
+		votes.forEach((person) =>
+			out.push(
+				ins('gear_wish_votes', { wish_id: id, person, created_at: at }, has('gear_wishes', id))
+			)
+		);
+	});
+
+	// Booth map (signal): two gear items and three labelled boxes, cables of three kinds, and a
+	// plan with a planned box, a planned cable and two checks.
+	const mapBy = { created_by: 'Pat', created_at: at, updated_by: 'Pat', updated_at: at };
+	out.push(
+		ins('gear_maps', {
+			id: SEED_SIGNAL_MAP,
+			name: 'Booth signal map (placeholder)',
+			room: 'Main Sanctuary',
+			width: 1200,
+			height: 800,
+			kind: 'signal',
+			...mapBy
+		}),
+		ins(
+			'gear_plans',
+			{
+				id: SEED_PLAN,
+				map_id: SEED_SIGNAL_MAP,
+				name: 'Add a recorder (placeholder)',
+				stage: 'agreed',
+				notes: 'Placeholder: record the desk mix for people who missed it.',
+				sheet_url: '',
+				...mapBy
+			},
+			has('gear_maps', SEED_SIGNAL_MAP)
+		),
+		ins(
+			'gear_plan_checks',
+			{
+				id: 'seed-check-space',
+				plan_id: SEED_PLAN,
+				text: 'Measure the shelf (placeholder)',
+				done_by: 'Pat',
+				done_at: at,
+				created_by: 'Pat',
+				created_at: at
+			},
+			has('gear_plans', SEED_PLAN)
+		),
+		ins(
+			'gear_plan_checks',
+			{
+				id: 'seed-check-cable',
+				plan_id: SEED_PLAN,
+				text: 'Find a spare cable (placeholder)',
+				done_by: null,
+				done_at: null,
+				created_by: 'Pat',
+				created_at: at
+			},
+			has('gear_plans', SEED_PLAN)
+		)
+	);
+	const onSignal = has('gear_maps', SEED_SIGNAL_MAP);
+	[
+		['seedbox01', 'm9c4k2', '', 80, 100, 200, 80, 'installed', ''],
+		['seedbox02', '', 'Stage box (placeholder)', 80, 320, 200, 80, 'installed', ''],
+		['seedbox03', 'd3sk42', '', 460, 200, 220, 100, 'installed', ''],
+		['seedbox04', '', 'Stream computer (placeholder)', 860, 100, 220, 80, 'installed', ''],
+		['seedbox05', '', 'Speakers (placeholder)', 860, 320, 220, 80, 'installed', ''],
+		['seedbox06', '', 'Recorder (placeholder)', 460, 480, 220, 80, 'planned', SEED_PLAN]
+	].forEach(([id, gear_id, label, x, y, w, h, status, plan_id]) =>
+		out.push(
+			ins(
+				'gear_map_boxes',
+				{ id, map_id: SEED_SIGNAL_MAP, gear_id, label, x, y, w, h, status, plan_id },
+				onSignal
+			)
+		)
+	);
+	[
+		[
+			'seedline01',
+			'seedbox01',
+			'seedbox02',
+			'audio',
+			'Channel 1',
+			'installed',
+			'',
+			'Out',
+			'In 1',
+			'A1'
+		],
+		[
+			'seedline02',
+			'seedbox02',
+			'seedbox03',
+			'audio',
+			'Multicore',
+			'installed',
+			'',
+			'Out',
+			'Inputs',
+			'A2'
+		],
+		[
+			'seedline03',
+			'seedbox03',
+			'seedbox05',
+			'audio',
+			'Main out',
+			'installed',
+			'',
+			'Main L/R',
+			'In',
+			''
+		],
+		[
+			'seedline04',
+			'seedbox03',
+			'seedbox04',
+			'network',
+			'Stream feed',
+			'installed',
+			'',
+			'Card',
+			'USB',
+			'N1'
+		],
+		[
+			'seedline05',
+			'seedbox03',
+			'seedbox06',
+			'audio',
+			'Record out',
+			'planned',
+			SEED_PLAN,
+			'Aux 5',
+			'In',
+			''
+		]
+	].forEach(([id, from_box, to_box, kind, label, status, plan_id, from_port, to_port, tag]) =>
+		out.push(
+			ins(
+				'gear_map_lines',
+				{
+					id,
+					map_id: SEED_SIGNAL_MAP,
+					from_box,
+					to_box,
+					kind,
+					label,
+					status,
+					plan_id,
+					from_port,
+					to_port,
+					tag
+				},
+				onSignal
+			)
+		)
+	);
+
+	// Shot spots: a second map of the same room with two places to stand and one to keep
+	// clear, and the picnic shoot picks the first spot.
+	out.push(
+		ins('gear_maps', {
+			id: SEED_SHOTS_MAP,
+			name: 'Where to stand (placeholder)',
+			room: 'Main Sanctuary',
+			width: 1200,
+			height: 800,
+			kind: 'shots',
+			...mapBy
+		})
+	);
+	const onShots = has('gear_maps', SEED_SHOTS_MAP);
+	[
+		[
+			'seedspot01',
+			'Balcony rail (placeholder)',
+			100,
+			80,
+			280,
+			100,
+			'spot',
+			'both',
+			'70 to 200mm',
+			'Even, from the windows on the left.',
+			'Placeholder: wide view of the whole room.',
+			['seed-picture-hall'],
+			'sunday,christmas-eve'
+		],
+		[
+			'seedspot02',
+			'Centre aisle, back (placeholder)',
+			460,
+			600,
+			280,
+			100,
+			'spot',
+			'photo',
+			'50mm',
+			'Mixed; the stage is brighter.',
+			'Placeholder: stay behind the last row.',
+			['seed-picture-stage'],
+			'sunday,baptism'
+		],
+		[
+			'seedspot03',
+			'Front pews (placeholder)',
+			440,
+			220,
+			300,
+			200,
+			'keep-clear',
+			'both',
+			'',
+			'',
+			'Placeholder: never stand here during prayers.',
+			[],
+			''
+		]
+	].forEach(([id, label, x, y, w, h, type, job, lens, light, note, samples, tags]) =>
+		out.push(
+			ins(
+				'gear_map_boxes',
+				{
+					id,
+					map_id: SEED_SHOTS_MAP,
+					gear_id: '',
+					label,
+					x,
+					y,
+					w,
+					h,
+					status: 'installed',
+					plan_id: ''
+				},
+				onShots
+			),
+			ins(
+				'shot_spots',
+				{
+					box_id: id,
+					map_id: SEED_SHOTS_MAP,
+					type,
+					job,
+					lens,
+					light,
+					note,
+					samples,
+					tags,
+					updated_by: 'Pat',
+					updated_at: at
+				},
+				onShots
+			)
+		)
+	);
+	out.push(
+		ins(
+			'shoot_spots',
+			{
+				id: 'seed-shoot-spot-1',
+				shoot_id: 'seed-shoot-picnic',
+				box_id: 'seedspot01',
+				added_by: 'Pat',
+				added_at: at
+			},
+			`${onShots} AND ${has('shoots', 'seed-shoot-picnic')}`
+		)
+	);
+
+	// Field card ticks: Pat holds the photo spot on the picnic shoot and has ticked two lines.
+	['p-before-battery', 'p-before-card'].forEach((item, i) =>
+		out.push(
+			ins(
+				'field_card_ticks',
+				{
+					id: `seed-tick-${i + 1}`,
+					person: 'Pat',
+					shoot_id: 'seed-shoot-picnic',
+					job: 'photo',
+					item,
+					ticked_at: at
+				},
+				has('shoots', 'seed-shoot-picnic')
+			)
+		)
+	);
+
+	// Video review: one review with two versions (the first sent back with timed comments, one
+	// resolved; the second waiting, with a comment and a reply) and one already approved.
+	const review = (id, title, note) =>
+		out.push(
+			ins('video_reviews', {
+				id,
+				title,
+				note,
+				created_by: 'Jordan',
+				created_at: at,
+				updated_at: at
+			})
+		);
+	const version = (id, review_id, n, media_id, note, decision) =>
+		out.push(
+			ins(
+				'video_versions',
+				{
+					id,
+					review_id,
+					n,
+					media_id,
+					note,
+					created_by: 'Jordan',
+					created_at: ago(decision === 'pending' ? 60 : 600),
+					decision,
+					decided_by: decision === 'pending' ? null : 'Pat',
+					decided_at: decision === 'pending' ? null : ago(300)
+				},
+				has('video_reviews', review_id)
+			)
+		);
+	const comment = (id, version_id, author, at_ms, end_ms, body, extra = {}) =>
+		out.push(
+			ins(
+				'video_comments',
+				{
+					id,
+					version_id,
+					parent_id: null,
+					author,
+					author_first: author,
+					at_ms,
+					end_ms,
+					body,
+					created_at: at,
+					...extra
+				},
+				has('video_versions', version_id)
+			)
+		);
+	review(
+		SEED_REVIEW,
+		'Picnic recap (placeholder)',
+		'Placeholder note: for the Sunday loop and the socials.'
+	);
+	version(
+		'vv5eed00000001',
+		SEED_REVIEW,
+		1,
+		'seed-video-cut-1',
+		'Placeholder: first cut.',
+		'changes'
+	);
+	version(
+		'vv5eed00000002',
+		SEED_REVIEW,
+		2,
+		'seed-video-cut-2',
+		'Placeholder: shorter start, quieter music.',
+		'pending'
+	);
+	comment(
+		'rc5eed00000001',
+		'vv5eed00000001',
+		'Pat',
+		1000,
+		null,
+		'Placeholder: start on the wide shot.',
+		{ resolved_at: at, resolved_by: 'Jordan' }
+	);
+	comment(
+		'rc5eed00000002',
+		'vv5eed00000001',
+		'Pat',
+		4500,
+		6000,
+		'Placeholder: the music is too loud here.'
+	);
+	comment(
+		'rc5eed00000003',
+		'vv5eed00000002',
+		'Pat',
+		3000,
+		null,
+		'Placeholder: could the title stay a second longer?'
+	);
+	comment(
+		'rc5eed00000004',
+		'vv5eed00000002',
+		'Jordan',
+		3000,
+		null,
+		'Placeholder: yes, I will hold it.',
+		{ parent_id: 'rc5eed00000003' }
+	);
+	comment(
+		'rc5eed00000005',
+		'vv5eed00000002',
+		'Pat',
+		null,
+		null,
+		'Placeholder: much better overall.'
+	);
+	review('rv5eed00000002', 'Welcome clip (placeholder)', '');
+	version('vv5eed00000003', 'rv5eed00000002', 1, 'seed-video-cut-1', '', 'approved');
+
+	// Licensing: three invented songs (one covered, one not, one unchecked), the last two
+	// Sundays' uses and two licences, one renewing soon.
+	[
+		['seedsng2', 'Morning Light (placeholder)', 'A. Writer', 'yes'],
+		['seedsng3', 'Quiet River (placeholder)', 'B. Writer and C. Writer', 'unchecked'],
+		['seedsng4', 'Open Door (placeholder)', '', 'no']
+	].forEach(([id, title, writers, covered]) =>
+		out.push(
+			ins('songs', {
+				id,
+				title,
+				title_key: titleKey(title),
+				writers,
+				ccli_number: '',
+				covered,
+				created_at: at,
+				created_by: 'Pat',
+				updated_at: at,
+				updated_by: 'Pat'
+			})
+		)
+	);
+	[
+		['seeduse2', 'seedsng2', 1, 'Traditional', 1, 1, 'leader'],
+		['seeduse3', 'seedsng3', 1, 'Contemporary', 1, 0, 'leader'],
+		['seeduse4', 'seedsng2', 2, 'Contemporary', 1, 1, 'order'],
+		['seeduse5', 'seedsng4', 2, 'Traditional', 0, 0, 'leader']
+	].forEach(([id, song_id, back, service, streamed, recorded, source]) =>
+		out.push(
+			ins(
+				'song_uses',
+				{
+					id,
+					song_id,
+					service_date: sundayBack(now, back),
+					service,
+					streamed,
+					recorded,
+					source,
+					created_at: at,
+					created_by: 'Pat',
+					updated_at: at,
+					updated_by: 'Pat'
+				},
+				has('songs', song_id)
+			)
+		)
+	);
+	out.push(
+		ins('licences', {
+			id: 'seedlic2',
+			name: 'Streaming licence (placeholder)',
+			covers: 'Placeholder: songs in the live stream.',
+			renews_on: day(now, 40),
+			kept_by: 'Church office',
+			link: 'https://example.com/licence',
+			created_at: at,
+			created_by: 'Pat',
+			updated_at: at,
+			updated_by: 'Pat'
+		}),
+		ins('licences', {
+			id: 'seedlic3',
+			name: 'Copying licence (placeholder)',
+			covers: 'Placeholder: words on the screens.',
+			renews_on: day(now, 220),
+			kept_by: 'Church office',
+			link: '',
+			created_at: at,
+			created_by: 'Pat',
+			updated_at: at,
+			updated_by: 'Pat'
+		})
+	);
+
+	// Safeguarding training dates: Sam's is valid, Pat's runs out within 60 days, Jordan's has
+	// run out. (Serving milestones are worked out from the Sheet mirror, so the seed cannot
+	// add one: fixtures/snapshot.json would need a longer past.)
+	out.push(
+		ins('safeguarding_trainings', {
+			id: 'seed-safeguarding-basics',
+			name: 'Safeguarding basics (placeholder)',
+			created_by: 'Pat',
+			created_at: at
+		})
+	);
+	[
+		['Sam', -200, 530],
+		['Pat', -700, 30],
+		['Jordan', -750, -20]
+	].forEach(([person, done, expires]) =>
+		out.push(
+			ins(
+				'safeguarding_dates',
+				{
+					id: `seed-safeguarding-${person.toLowerCase()}`,
+					person,
+					training_id: 'seed-safeguarding-basics',
+					done_on: day(now, done),
+					expires_on: day(now, expires),
+					created_by: 'Pat',
+					created_at: at
+				},
+				has('safeguarding_trainings', 'seed-safeguarding-basics')
+			)
+		)
+	);
+
+	// Assigned learning: Sam has a course (date ahead), a guide (date passed) and a job path;
+	// Jordan has the course.
+	[
+		[
+			'seed-assigned-1',
+			'course',
+			COURSE,
+			'Your first Sunday',
+			'Sam',
+			'Placeholder note: before your first Sunday on sound.',
+			day(now, 10)
+		],
+		['seed-assigned-2', 'guide', 'seed-sound-basics', 'Sound desk basics', 'Sam', '', day(now, -2)],
+		['seed-assigned-3', 'path', 'sound', 'Sound', 'Sam', '', ''],
+		['seed-assigned-4', 'course', COURSE, 'Your first Sunday', 'Jordan', '', day(now, 10)]
+	].forEach(([id, kind, ref, title, person, note, due_on]) =>
+		out.push(
+			ins('learning_assigned', {
+				id,
+				batch: 'seed-batch-1',
+				kind,
+				ref,
+				title,
+				person,
+				by_person: 'Pat',
+				note,
+				due_on,
+				created_at: at
+			})
+		)
+	);
+
+	// Stream report: typed numbers for the last three Sundays on two platforms. The rows are
+	// keyed by date, so they go in as one statement, and only while the seed has added none: a
+	// run in a later week does not add another Sunday.
+	const stream = [1, 2, 3].flatMap((back) =>
+		[
+			['youtube', 46 - back * 4, 180 - back * 10, 260 - back * 12, 1400 + back * 60],
+			['facebook', 12 + back, 60 + back * 5, null, null]
+		].map(
+			(numbers) =>
+				`(${[sundayBack(now, back), 'Traditional', ...numbers, 'manual', at, SEED_NAME]
+					.map(sqlv)
+					.join(', ')})`
+		)
+	);
+	out.push(
+		`INSERT OR IGNORE INTO stream_stats (date, service, platform, peak_viewers, views_24h, views_7d, avg_watch_seconds, source, updated_at, updated_by) SELECT * FROM (VALUES ${stream.join(', ')}) WHERE NOT EXISTS (SELECT 1 FROM stream_stats WHERE updated_by = ${q(SEED_NAME)});`
+	);
+
+	return out;
 }
