@@ -789,7 +789,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		// Team chat (docs/CHAT-PLAN.md, docs/REFERENCE.md 'Team chat'). Pointing only: no step asks for a
-		// press, since sending and asking both write.
+		// press, since sending and asking both write. 3: the + holds files, polls and events (build A2).
 		id: 'chat',
 		version: 3,
 		kind: 'page',
@@ -823,8 +823,8 @@ export const teamTours: Tour[] = [
 			},
 			{
 				target: 'chat-picture',
-				title: 'Add a picture',
-				body: 'Recent pictures, the camera or a new thread. Describe a picture for screen readers; its location is taken off.',
+				title: 'Add pictures, files and more',
+				body: 'Pictures, files, a poll, an event or a new thread. Describe a picture for screen readers; locations are taken off.',
 				place: 'top'
 			},
 			{

@@ -15,6 +15,7 @@ import {
 	notifyChat,
 	openAskRoom,
 	postMessage,
+	postRefusalWords,
 	viewerOf
 } from '#lib/server/chat.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -42,12 +43,7 @@ export const actions: Actions = {
 			adminEmails: env.ADMIN_EMAILS
 		});
 		if (!r.ok) {
-			const message =
-				r.reason === 'picture'
-					? POST_WORDS.gone
-					: r.reason === 'rate' || r.reason === 'closed' || r.reason === 'gone'
-						? POST_WORDS[r.reason]
-						: BODY_WORDS[r.reason];
+			const message = r.reason === 'picture' ? POST_WORDS.gone : postRefusalWords(r);
 			return fail(400, { body, message });
 		}
 		waitUntil(notifyChat(env, id, r.rev));

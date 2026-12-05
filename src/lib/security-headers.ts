@@ -4,7 +4,9 @@
 
 // Powerful features the hub never uses. Fullscreen, autoplay, clipboard, picture in picture,
 // wake lock, web share and passkeys are left out on purpose: their default (this page, plus
-// what an iframe's `allow` hands the Subsplash and YouTube players) is what the hub needs.
+// what an iframe's `allow` hands the Subsplash, YouTube and Vimeo players) is what the hub needs.
+// Fullscreen stays at that default on purpose: a list naming only the chat players would take it
+// from the Watch page's Subsplash player, whose host is a Hub setting.
 export const PERMISSIONS_POLICY = [
 	'accelerometer=()',
 	'bluetooth=()',

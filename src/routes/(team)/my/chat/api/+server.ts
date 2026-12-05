@@ -5,19 +5,37 @@
 //         on), pin (id, on), emoji (a picker use, for the Recent row), report (id, reason: to
 //         the leaders only; nothing reaches the room or the writer), move (id: a picture, to the
 //         media library as a draft; leaders only). Pictures post through /my/chat/pictures.
+//   Build A2: post also takes files (ids uploaded through /my/chat/attach), poll and card; then
+//         vote (id, option: null takes it back), suggest (id, label), closepoll (id), answer (id,
+//         answer: yes|maybe|no, choice: a role or job), unpreview (id: the writer's own message),
+//         transcript (file: a voice message's id; Whisper, "may be wrong", never in a DM).
+//         GET &polls=1 lists the room's polls; GET &cards=1 the events and shoots a card can show.
 // The person is always `locals`. Every call re-derives access from the room id through
 // `accessForRoom` (src/lib/server/chat.ts); every refusal is the same plain 404.
 import { error, json } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
-import { BODY_WORDS, PICTURE_WORDS, POST_WORDS, REPORT_WORDS, isRoomId } from '#lib/chat.js';
+import { POST_WORDS, REPORT_WORDS, isRoomId } from '#lib/chat.js';
+import { CARD_WORDS, POLL_WORDS } from '#lib/chat-poll.js';
+import { allowedOrigins, publicOrigin } from '#lib/server/origin.js';
+import type { AiBinding } from '#lib/server/worship-ai.js';
 import {
 	accessForRoom,
+	answerCard,
+	cardChoices,
 	chatTicket,
+	closePoll,
+	listPolls,
+	removePreview,
+	storePreview,
+	suggestOption,
+	transcribeVoice,
+	votePoll,
 	listPins,
 	markRead,
 	movePictureToLibrary,
 	notifyChat,
 	postMessage,
+	postRefusalWords,
 	react,
 	readMessages,
 	reportMessage,
@@ -50,6 +68,10 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	const people = messagePeople(
 		await chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(() => new Map())
 	);
+	if (url.searchParams.get('polls') === '1')
+		return json({ polls: await listPolls(env.DB, access) }, { headers: noStore });
+	if (url.searchParams.get('cards') === '1')
+		return json({ cards: await cardChoices(env.DB, viewer) }, { headers: noStore });
 	if (url.searchParams.get('pins') === '1')
 		return json({ pins: await listPins(env.DB, viewer, access, people) }, { headers: noStore });
 	const root = Number(url.searchParams.get('thread') ?? 0);
@@ -88,19 +110,71 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 			const r = await postMessage(env.DB, viewer, access, b.body, new Date(), {
 				replyTo: b.replyTo ?? undefined,
 				ref: b.ref ?? undefined,
-				adminEmails: env.ADMIN_EMAILS
+				adminEmails: env.ADMIN_EMAILS,
+				files: b.files ?? undefined,
+				poll: b.poll ?? undefined,
+				card: b.card ?? undefined,
+				hubOrigins: [...new Set([publicOrigin(env, url), ...allowedOrigins(env)])].filter(Boolean)
 			});
+			if (!r.ok) return bad(postRefusalWords(r), r.reason === 'rate' ? 429 : 400);
+			waitUntil(notifyChat(env, access.roomId, r.rev));
+			// The link's card is fetched once, after the answer, never on a page GET.
+			if (r.previewUrl) {
+				const link = r.previewUrl;
+				waitUntil(
+					storePreview(env.DB, env.MEDIA, access.roomId, link).then(async (rev) => {
+						if (rev) await notifyChat(env, access.roomId, rev);
+					})
+				);
+			}
+			return json({ ok: true, id: r.id }, { headers: noStore });
+		}
+		case 'vote': {
+			const option = b.option === null || b.option === undefined ? null : Number(b.option);
+			const r = await votePoll(env.DB, viewer, access, Number(b.id), option);
+			if (!r.ok) return bad(POLL_WORDS[r.reason]);
+			waitUntil(notifyChat(env, r.roomId, r.rev));
+			return json({ ok: true }, { headers: noStore });
+		}
+		case 'suggest': {
+			const r = await suggestOption(env.DB, viewer, access, Number(b.id), b.label);
+			if (!r.ok) return bad(POLL_WORDS[r.reason]);
+			waitUntil(notifyChat(env, r.roomId, r.rev));
+			return json({ ok: true }, { headers: noStore });
+		}
+		case 'closepoll': {
+			const r = await closePoll(env.DB, viewer, access, Number(b.id));
+			if (!r.ok) return bad(POLL_WORDS[r.reason]);
+			waitUntil(notifyChat(env, r.roomId, r.rev));
+			return json({ ok: true }, { headers: noStore });
+		}
+		case 'answer': {
+			const r = await answerCard(env.DB, viewer, access, Number(b.id), b.answer, b.choice);
+			if (!r.ok) return bad(CARD_WORDS[r.reason]);
+			waitUntil(notifyChat(env, r.roomId, r.rev));
+			return json({ ok: true }, { headers: noStore });
+		}
+		case 'unpreview':
+			return change(await removePreview(env.DB, viewer, Number(b.id)));
+		case 'transcript': {
+			const r = await transcribeVoice(
+				env.DB,
+				env.MEDIA,
+				env.AI as unknown as AiBinding | undefined,
+				viewer,
+				b.file
+			);
 			if (!r.ok)
 				return bad(
-					r.reason === 'picture'
-						? PICTURE_WORDS[r.problem]
-						: r.reason === 'rate' || r.reason === 'closed' || r.reason === 'gone'
-							? POST_WORDS[r.reason]
-							: BODY_WORDS[r.reason],
-					r.reason === 'rate' ? 429 : 400
+					r.reason === 'limit'
+						? 'Transcripts are resting for today. Try again tomorrow.'
+						: r.reason === 'dm'
+							? 'Direct messages have no transcripts.'
+							: r.reason === 'failed'
+								? 'The words could not be made out this time. Try again later.'
+								: 'Transcripts are not available now.'
 				);
-			waitUntil(notifyChat(env, access.roomId, r.rev));
-			return json({ ok: true, id: r.id }, { headers: noStore });
+			return json({ ok: true, text: r.text }, { headers: noStore });
 		}
 		case 'takedown':
 			return change(await takeDown(env.DB, viewer, Number(b.id)));

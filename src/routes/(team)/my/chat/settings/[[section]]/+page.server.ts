@@ -9,7 +9,7 @@ import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { sectionOf } from '#lib/chat-prefs.js';
 import { chatVoiceOn } from '#lib/hub-settings.js';
-import { moderationSummary, roomPrefsFor, viewerOf } from '#lib/server/chat.js';
+import { chatStorage, moderationSummary, roomPrefsFor, viewerOf } from '#lib/server/chat.js';
 import { manageActions, manageData, mayManageChat } from '#lib/server/chat-manage.js';
 import { monthUsage } from '#lib/server/chat-voice.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
@@ -38,7 +38,11 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const [roomPrefs, managed, moderation, voiceCap] = await Promise.all([
 		want === 'notifications' ? roomPrefsFor(env.DB, viewer) : null,
 		['overview', 'rooms', 'emoji', 'gifs'].includes(want) ? manageData(locals) : null,
-		want === 'moderation' ? moderationSummary(env.DB, viewer) : null,
+		want === 'moderation'
+			? Promise.all([moderationSummary(env.DB, viewer), chatStorage(env.DB)]).then(
+					([m, storage]) => (m ? { ...m, storage } : null)
+				)
+			: null,
 		want === 'voicecap'
 			? getHubSettings(env.DB).then(async (s) => ({
 					on: chatVoiceOn(s),

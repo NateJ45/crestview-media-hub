@@ -34,6 +34,23 @@ export interface Pending {
 	failed: boolean;
 	/** A picture on its way (step 5): the prepared file and a local preview of it. */
 	picture?: { blob: Blob; name: string; preview: string; alt?: string; spoiler?: boolean };
+	/** Build A2: files already uploaded, a poll or a card going with the words. */
+	extra?: Extra;
+	/** What the pending line says about the extra ("2 files", "Poll", "Event card"). */
+	extraWords?: string;
+}
+
+/** What a message may carry besides words (build A2). Files are uploaded first; these are ids. */
+export interface Extra {
+	files?: string[];
+	poll?: {
+		question: string;
+		options: string[];
+		hours: number;
+		hideResults: boolean;
+		suggest: boolean;
+	};
+	card?: { kind: 'event' | 'shoot'; id: string };
 }
 
 export type SendResult = { ok: true; id?: number } | { ok: false; message: string; keep: boolean };
@@ -232,6 +249,25 @@ export class Feed {
 		return this.deliver(this.pending[this.pending.length - 1]);
 	}
 
+	/** Send words with files, a poll or a card (build A2). Shown at once as a pending line. */
+	async sendWith(
+		body: string,
+		extra: Extra,
+		extraWords: string,
+		ref: number | null = null
+	): Promise<SendResult> {
+		this.pending.push({
+			key: this.nextKey++,
+			body,
+			replyTo: null,
+			ref,
+			failed: false,
+			extra,
+			extraWords
+		});
+		return this.deliver(this.pending[this.pending.length - 1]);
+	}
+
 	retry(key: number): Promise<SendResult> | null {
 		const p = this.pending.find((x) => x.key === key);
 		return p ? this.deliver(p) : null;
@@ -266,7 +302,8 @@ export class Feed {
 						op: 'post',
 						body: p.body,
 						...(p.replyTo ? { replyTo: p.replyTo } : {}),
-						...(p.ref ? { ref: p.ref } : {})
+						...(p.ref ? { ref: p.ref } : {}),
+						...(p.extra ?? {})
 					});
 			if (res.ok) {
 				const sent = (await res.json().catch(() => null)) as { id?: number } | null;
@@ -289,6 +326,56 @@ export class Feed {
 	}
 
 	// ---------- actions on a message ----------
+
+	/** One call on the JSON door that changes the room; the answer is null or calm words. */
+	private async change(body: Record<string, unknown>): Promise<string | null> {
+		try {
+			const res = await this.post(body);
+			if (res.ok) {
+				await this.load();
+				return null;
+			}
+			return (await messageOf(res)) ?? 'That did not work. Try again.';
+		} catch {
+			return 'That did not work. Check your connection and try again.';
+		}
+	}
+
+	/** Vote for an option on a poll, or take the vote back (`option` null). */
+	vote(id: number, option: number | null) {
+		return this.change({ op: 'vote', id, option });
+	}
+	suggest(id: number, label: string) {
+		return this.change({ op: 'suggest', id, label });
+	}
+	closePoll(id: number) {
+		return this.change({ op: 'closepoll', id });
+	}
+	/** Yes, Maybe or No on an event card; Yes takes a place through the board's own path. */
+	answer(id: number, answer: 'yes' | 'maybe' | 'no', choice?: string) {
+		return this.change({ op: 'answer', id, answer, ...(choice ? { choice } : {}) });
+	}
+	/** The writer takes the link card off their own message. */
+	unpreview(id: number) {
+		return this.change({ op: 'unpreview', id });
+	}
+
+	/** A voice message's words, on request. "May be wrong"; never in a DM. */
+	async transcript(
+		file: string
+	): Promise<{ ok: true; text: string } | { ok: false; message: string }> {
+		try {
+			const res = await this.post({ op: 'transcript', file });
+			const d = (await res.json().catch(() => null)) as { text?: string; message?: string } | null;
+			if (res.ok && typeof d?.text === 'string') {
+				void this.load();
+				return { ok: true, text: d.text };
+			}
+			return { ok: false, message: d?.message ?? 'The words are not available now.' };
+		} catch {
+			return { ok: false, message: 'That did not work. Check your connection and try again.' };
+		}
+	}
 
 	async act(op: 'takedown' | 'hide' | 'unhide', id: number): Promise<string | null> {
 		const res = await this.post({ op, id });

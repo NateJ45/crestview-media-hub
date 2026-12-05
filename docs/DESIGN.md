@@ -4043,3 +4043,14 @@ Nathan's Discord phone screenshots, the Slack attach sheet on Mobbin (camera til
 - **Toast**: first name, first words, an "Open" action; the tab title takes "(3) " in front; Sound is off by default and is two soft notes under 0.4 seconds.
 - **Home card**: a headed `Card` with up to two `ListRow`s (what is waiting, the latest announcement); nothing when empty.
 - **Saved messages** page uses the Mentions list's row shape with a Remove button at the row's end (44px under `pointer: coarse`).
+
+### Files, link previews, polls, event cards and voice messages (build A2, 2026-12-06)
+
+References: the Slack and WhatsApp attachment trays and poll cards on Mobbin, Discord's link embeds and the UI catalogue's file rows (patterns only, hub tokens throughout).
+
+- **Files in a message** (`ChatFiles`): pictures as a mosaic (one wide, two side by side, three as one tall and two, four as a square, "+N" on the fourth tile over more); each opens in the room's picture viewer. Other files are rows on `--card` with a kind tile (icon and word, never colour alone), the name, size or length, and Open (pictures, audio, video, PDF) and Download. Video and audio use the browser's own controls.
+- **The tray** (`Composer`): files waiting to go sit over the pill as one `--sf2` strip, a row each with its kind tile, name, "Sending, 40%" with a thin progress bar, then the size; Remove on each. Send waits until every file is up. Dragging files over the bar tints it and says "Drop files to add them".
+- **Link preview** (`LinkPreview`): a card with an accent rule at the start, site name, title, two lines of description and the thumbnail; a video shows a round Play over the thumbnail and turns into the player only on a press. The writer's round X removes it. A hub link is a slim card naming the place.
+- **Poll** (`PollCard`, `PollMaker`): options are full-width rows with the share as a soft bar behind the words, the count and a tick on your own choice; "Closes in 2 days" or "Closed"; hidden counts say "Results show when it closes". Suggest an option is a quiet field at the end.
+- **Event card** (`EventCard`): a kind tile, title, when and where, Going and Maybe by first name, places open, then Yes, Maybe and No as equal buttons (your answer pressed with a tick) and "Open the board".
+- **Voice message** (`VoiceNote`, `VoiceRecorder`): a round Play, a slider and the length; "Show the words" folds the transcript open. Recording shows a still accent dot, the time counting, Cancel and Stop: nothing pulses.

@@ -55,6 +55,8 @@ export interface ViewerPic {
 	width: number;
 	height: number;
 	moved?: boolean;
+	/** A picture among a message's files (build A2): no "Move to the media library". */
+	file?: boolean;
 }
 
 /** The pictures in a list of messages, oldest first, for the viewer's Previous and Next. */
@@ -70,9 +72,31 @@ export function viewerPics(
 			height: number;
 			moved?: boolean;
 		} | null;
+		files?: {
+			id: string;
+			kind: string;
+			url: string;
+			width: number | null;
+			height: number | null;
+		}[];
 	}[]
 ): ViewerPic[] {
-	return messages.flatMap((m) => (m.picture ? [{ ...m.picture, who: m.who, at: m.at }] : []));
+	return messages.flatMap((m) => [
+		...(m.picture ? [{ ...m.picture, who: m.who, at: m.at }] : []),
+		// Build A2: pictures among a message's files, in their order (never moved to the library).
+		...(m.files ?? [])
+			.filter((f) => f.kind === 'picture')
+			.map((f) => ({
+				id: f.id,
+				url: f.url,
+				alt: `Picture from ${m.who}`,
+				who: m.who,
+				at: m.at,
+				width: f.width ?? 0,
+				height: f.height ?? 0,
+				file: true
+			}))
+	]);
 }
 
 /** Where "Ask the leaders" starts (it sends someone with a thread already straight to it). */

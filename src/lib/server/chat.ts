@@ -71,6 +71,9 @@ import {
 	type MessageState,
 	type ReportOutcome,
 	ASK_LABEL,
+	BODY_WORDS,
+	PICTURE_WORDS,
+	POST_WORDS,
 	MAX_ASKS_LISTED,
 	MAX_PICTURE_BYTES,
 	PICTURE_MIMES,
@@ -105,8 +108,8 @@ import {
 import { minorKey, teamPhotoAllowed } from '#lib/minors.js';
 import { MEDIA_LIMITS, createMedia } from './media.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
-import { audit } from './db.js';
-import { getHubSettings } from './hub-settings.js';
+import { audit, todayIso } from './db.js';
+import { getHubSettings, youthAccountOn } from './hub-settings.js';
 import { isMinorNow, minorsNow } from './minors.js';
 import { accessByEmail } from './sign-in-access.js';
 import { stripLocation, walkGif } from './strip-location.js';
@@ -114,6 +117,46 @@ import { signChatTicket } from '../../../workers/realtime/src/chat.js';
 import { guestLeaders } from './chat-leaders.js';
 import { crewFacts, crewFactsMany, crewRoomsNow, type CrewFacts } from './chat-crew.js';
 import type { CrewPhase } from '#lib/service-day.js';
+import {
+	DAILY_FILE_BYTES,
+	FILE_WORDS,
+	MAX_FILES,
+	MAX_TRANSCRIPT,
+	MAX_TRANSCRIPTS_PER_DAY,
+	MAX_VOICE_MS,
+	attachUrl,
+	checkFile,
+	cleanFileName,
+	extOf,
+	isAttachId,
+	type FileKind,
+	type FileProblem
+} from '#lib/chat-attach.js';
+import {
+	CARD_WORDS,
+	MAX_OPTIONS,
+	POLL_WORDS,
+	cleanOption,
+	cleanPoll,
+	countsShown,
+	isCardAnswer,
+	isCardKind,
+	type CardAnswer,
+	type CardKind,
+	type CardView,
+	type PollProblem
+} from '#lib/chat-poll.js';
+import { firstLink, isPreviewId, previewThumbUrl, videoOf } from '#lib/chat-preview.js';
+import { placesFor } from '#lib/hub-places.js';
+import { readableTeams, eventTimeWords, type HubEvent } from '#lib/events.js';
+import { jobsFor, type Shoot } from '#lib/shoots.js';
+import { dayDate } from '#lib/team.js';
+import { isGuestKey } from '#lib/worship-access.js';
+import { getEvent, listEvents, takePlace } from './events.js';
+import { claimShoot, getShoot, listShoots } from './shoots.js';
+import { transcribe } from './captions.js';
+import type { AiBinding } from './worship-ai.js';
+import { fetchPreview } from './chat-link-fetch.js';
 
 /** Who is asking, cut down from `locals` by the route (`viewerOf`). */
 export interface ChatViewer {
@@ -862,6 +905,7 @@ export async function readMessages(
 	);
 	await decorate(db, v, messages, a.kind !== 'thread' && !root);
 	await withPictures(db, messages, a.oversee);
+	await withExtras(db, v, a, messages);
 	await withRefs(db, a, results, messages);
 	return {
 		messages,
@@ -961,6 +1005,7 @@ export async function listPins(
 		withPerson(viewMessage(m, { key: v.key, oversee: a.oversee }, firstNameOf), m.author, people)
 	);
 	await withPictures(db, pins, a.oversee);
+	await withExtras(db, v, a, pins);
 	return pins;
 }
 
@@ -1055,9 +1100,39 @@ async function withRefs(
 // ---------- writing ----------
 
 export type PostOutcome =
-	| { ok: true; id: number; rev: number; mentioned: number }
+	| {
+			ok: true;
+			id: number;
+			rev: number;
+			mentioned: number;
+			/** An https link to fetch a card for, after the answer (`storePreview` in waitUntil). */
+			previewUrl?: string;
+	  }
 	| { ok: false; reason: BodyProblem | 'rate' | 'closed' | 'gone' }
-	| { ok: false; reason: 'picture'; problem: PictureProblem };
+	| { ok: false; reason: 'picture'; problem: PictureProblem }
+	| { ok: false; reason: 'files'; problem: FileProblem }
+	| { ok: false; reason: 'poll'; problem: PollProblem }
+	| { ok: false; reason: 'card' };
+
+/** The calm words for a refused post, whichever part refused it. */
+export function postRefusalWords(r: Extract<PostOutcome, { ok: false }>): string {
+	switch (r.reason) {
+		case 'picture':
+			return PICTURE_WORDS[r.problem];
+		case 'files':
+			return FILE_WORDS[r.problem];
+		case 'poll':
+			return POLL_WORDS[r.problem];
+		case 'card':
+			return CARD_WORDS.missing;
+		case 'rate':
+		case 'closed':
+		case 'gone':
+			return POST_WORDS[r.reason];
+		default:
+			return BODY_WORDS[r.reason];
+	}
+}
 
 /** A picture on its way into a room: the bytes as sent, and where they go. */
 export interface PictureInput {
@@ -1113,11 +1188,42 @@ export async function postMessage(
 		picture?: PictureInput;
 		/** An inline reply (build A1): a shown room message in the same room this one answers. */
 		ref?: unknown;
+		/** Build A2: ids of files this person uploaded for this room and has not sent yet. */
+		files?: unknown;
+		/** Build A2: a poll (its question becomes the message's words). */
+		poll?: unknown;
+		/** Build A2: an event or shoot card. */
+		card?: unknown;
+		/** The hub's own addresses: a link to one of them previews from hub data, never fetched. */
+		hubOrigins?: readonly string[];
 	} = {}
 ): Promise<PostOutcome> {
 	if (!a.mayPost) return { ok: false, reason: 'closed' };
+	// Files, a poll or a card (build A2) are checked before anything is written.
+	let fileIds: string[] = [];
+	if (opts.files !== undefined && opts.files !== null) {
+		const f = await pendingFiles(db, v, a, opts.files);
+		if (f === 'many') return { ok: false, reason: 'files', problem: 'many' };
+		if (f === 'gone') return { ok: false, reason: 'files', problem: 'unread' };
+		fileIds = f;
+	}
+	let poll: ReturnType<typeof cleanPoll> | null = null;
+	if (opts.poll !== undefined && opts.poll !== null) {
+		poll = cleanPoll(opts.poll);
+		if (!poll.ok) return { ok: false, reason: 'poll', problem: poll.problem };
+		raw = poll.poll.question;
+	}
+	let card: { kind: CardKind; id: string } | null = null;
+	if (opts.card !== undefined && opts.card !== null) {
+		const c = opts.card as { kind?: unknown; id?: unknown };
+		if (!isCardKind(c.kind) || typeof c.id !== 'string') return { ok: false, reason: 'card' };
+		if (!(await cardSubject(db, v, c.kind, c.id))) return { ok: false, reason: 'card' };
+		card = { kind: c.kind, id: c.id };
+	}
 	// A picture's words are its caption and may be empty; a message without one needs words.
 	let cleaned = cleanBody(raw);
+	if ((fileIds.length || card) && !cleaned.ok && cleaned.problem === 'empty')
+		cleaned = { ok: true, body: '' };
 	let pic: { mime: string; width: number; height: number; bytes: Uint8Array } | null = null;
 	if (opts.picture) {
 		if (!(await mayPostPictures(db, v))) return { ok: false, reason: 'picture', problem: 'closed' };
@@ -1192,6 +1298,55 @@ export async function postMessage(
 						)
 				]
 			: [];
+	// Files, poll and card rows join the message in the same batch, found the same way as a
+	// picture's (this author, this room, this moment), so a reader never sees half a message.
+	const mine = `(SELECT id FROM chat_messages WHERE room_id = ?1 AND author = ?2 AND at = ?3 ORDER BY id DESC LIMIT 1)`;
+	const extraRows = [
+		...fileIds.map((fid, i) =>
+			db
+				.prepare(
+					`UPDATE chat_files SET message_id = ${mine}, position = ?5
+					 WHERE id = ?4 AND created_by = ?2 AND room_id = ?1 AND message_id IS NULL
+					   AND ${mine} IS NOT NULL`
+				)
+				.bind(a.roomId, v.key, at, fid, i)
+		),
+		...(poll?.ok
+			? [
+					db
+						.prepare(
+							`INSERT INTO chat_polls (message_id, room_id, closes_at, hide_results, suggest, created_by, created_at)
+							 SELECT ${mine}, ?1, ?4, ?5, ?6, ?2, ?3 WHERE ${mine} IS NOT NULL`
+						)
+						.bind(
+							a.roomId,
+							v.key,
+							at,
+							new Date(now.getTime() + poll.poll.hours * 3600_000).toISOString(),
+							poll.poll.hideResults ? 1 : 0,
+							poll.poll.suggest ? 1 : 0
+						),
+					...poll.poll.options.map((label) =>
+						db
+							.prepare(
+								`INSERT INTO chat_poll_options (message_id, label, added_by, added_at)
+								 SELECT ${mine}, ?4, ?2, ?3 WHERE ${mine} IS NOT NULL`
+							)
+							.bind(a.roomId, v.key, at, label)
+					)
+				]
+			: []),
+		...(card
+			? [
+					db
+						.prepare(
+							`INSERT INTO chat_cards (message_id, kind, subject_id)
+							 SELECT ${mine}, ?4, ?5 WHERE ${mine} IS NOT NULL`
+						)
+						.bind(a.roomId, v.key, at, card.kind, card.id)
+				]
+			: [])
+	];
 	const [, insert] = await db.batch([
 		db
 			.prepare(
@@ -1216,7 +1371,8 @@ export async function postMessage(
 				   AND (SELECT archived_at FROM chat_rooms WHERE id = ?1) IS NULL`
 			)
 			.bind(a.roomId, v.key, cleaned.body, at, since, RATE_PER_MINUTE, replyTo, refId),
-		...picRow
+		...picRow,
+		...extraRows
 	]);
 	if (!insert.meta?.changes) {
 		// The file was never linked to a message: take it away again (nothing anyone saw).
@@ -1232,11 +1388,27 @@ export async function postMessage(
 			.bind(at, v.key, a.roomId)
 			.run();
 	const mentioned = await storeMentions(db, v, a, id, cleaned.body, at, opts.adminEmails);
+	// The first link's card (build A2): a hub page is drawn from hub data, an https page is fetched
+	// once by the route after the answer (`storePreview`). A poll's question is never previewed.
+	const link = poll ? null : previewFor(cleaned.body, opts.hubOrigins ?? []);
+	if (link)
+		await db
+			.prepare(
+				`INSERT OR IGNORE INTO chat_message_previews (message_id, kind, url) VALUES (?, ?, ?)`
+			)
+			.bind(id, link.kind, link.url)
+			.run();
 	const room = await db
 		.prepare(`UPDATE chat_rooms SET rev = rev + 1 WHERE id = ? RETURNING rev`)
 		.bind(a.roomId)
 		.first<{ rev: number }>();
-	return { ok: true, id, rev: room?.rev ?? 0, mentioned };
+	return {
+		ok: true,
+		id,
+		rev: room?.rev ?? 0,
+		mentioned,
+		...(link?.kind === 'web' ? { previewUrl: link.url } : {})
+	};
 }
 
 /**
@@ -2176,6 +2348,941 @@ export async function movePictureToLibrary(
 }
 
 /** Bump a room's counter after a take-down or hide, so open screens refresh. */
+// ---------- files, voice messages, link previews, polls and event cards (build A2) ----------
+// docs/CHAT-NEXT-PLAN.md 1d and section 4, docs/REFERENCE.md "Team chat". Every read goes through the
+// message's room (`accessForRoom`), every write re-checks the room's posting rule, the person is
+// the viewer, nothing is deleted (files are archived, votes and answers taken back).
+
+interface FileRow {
+	id: string;
+	message_id: number | null;
+	room_id: string;
+	position: number;
+	kind: FileKind;
+	mime: string;
+	name: string;
+	bytes: number;
+	width: number;
+	height: number;
+	duration_ms: number;
+	r2_key: string;
+	created_by: string;
+	transcript: string | null;
+	archived_at: string | null;
+}
+
+export type UploadOutcome =
+	| { ok: true; id: string; kind: FileKind; name: string; bytes: number }
+	| { ok: false; problem: FileProblem };
+
+/**
+ * Store one file for a message about to be sent in `a`'s room. Its name and its bytes must agree
+ * (`checkFile`), programs never pass, pictures and videos follow the same under-18 picture rule as
+ * single pictures and lose their location before R2. The daily total is ONE guarded insert. The
+ * row has no message until the message is sent, and an unsent file is never served.
+ */
+export async function uploadAttachment(
+	db: D1Database,
+	bucket: R2Bucket,
+	v: ChatViewer,
+	a: OkAccess,
+	input: { name: unknown; bytes: Uint8Array; voice?: boolean; durationMs?: unknown },
+	now = new Date()
+): Promise<UploadOutcome> {
+	if (!a.mayPost || !v.key || !can(v.roles, 'chat.post')) return { ok: false, problem: 'closed' };
+	const voice = !!input.voice;
+	const name = voice
+		? `Voice message.${extOf(cleanFileName(input.name)) || 'webm'}`
+		: cleanFileName(input.name);
+	const check = checkFile(name, input.bytes, voice);
+	if (!check.ok) return check;
+	if ((check.kind === 'picture' || check.kind === 'video') && !(await mayPostPictures(db, v)))
+		return { ok: false, problem: 'closed' };
+	let bytes = input.bytes;
+	let width = 0;
+	let height = 0;
+	if (check.kind === 'picture') {
+		const size = imageSize(check.mime as (typeof PICTURE_MIMES)[number], bytes);
+		if (!size?.width || !size.height) return { ok: false, problem: 'unread' };
+		({ width, height } = size);
+		bytes = stripLocation(check.mime, bytes).bytes;
+	} else if (check.kind === 'video') {
+		// MOV is the same box format as MP4; both lose their location boxes the same way.
+		bytes = stripLocation('video/mp4', bytes).bytes;
+	}
+	const dur = Number(input.durationMs);
+	const durationMs = voice && Number.isFinite(dur) ? Math.max(0, Math.min(MAX_VOICE_MS, dur)) : 0;
+	const id = `f_${hex(8)}`;
+	const key = `chat/files/${id}`;
+	const at = now.toISOString();
+	const since = new Date(now.getTime() - 24 * 3600_000).toISOString();
+	const r = await db
+		.prepare(
+			`INSERT INTO chat_files (id, room_id, kind, mime, name, bytes, width, height, duration_ms, r2_key, created_by, created_at)
+			 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
+			 WHERE COALESCE((SELECT SUM(bytes) FROM chat_files WHERE created_by = ?11 AND created_at > ?13), 0) + ?6 <= ?14`
+		)
+		.bind(
+			id,
+			a.roomId,
+			check.kind,
+			check.mime,
+			name,
+			bytes.length,
+			width,
+			height,
+			Math.round(durationMs),
+			key,
+			v.key,
+			at,
+			since,
+			DAILY_FILE_BYTES
+		)
+		.run();
+	if (!r.meta?.changes) return { ok: false, problem: 'daily' };
+	try {
+		await bucket.put(key, bytes, { httpMetadata: { contentType: check.mime } });
+	} catch {
+		await db.prepare(`UPDATE chat_files SET archived_at = ? WHERE id = ?`).bind(at, id).run();
+		return { ok: false, problem: 'unread' };
+	}
+	return { ok: true, id, kind: check.kind, name, bytes: bytes.length };
+}
+
+/** The files a message is about to carry: the sender's own, for this room, not sent yet. */
+async function pendingFiles(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	raw: unknown
+): Promise<string[] | 'many' | 'gone'> {
+	if (!Array.isArray(raw)) return 'gone';
+	const ids = [...new Set(raw)];
+	if (ids.length > MAX_FILES) return 'many';
+	if (!ids.every(isAttachId)) return 'gone';
+	if (!ids.length) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT id FROM chat_files WHERE id IN (SELECT value FROM json_each(?1)) AND created_by = ?2
+			   AND room_id = ?3 AND message_id IS NULL AND archived_at IS NULL`
+		)
+		.bind(JSON.stringify(ids), v.key, a.roomId)
+		.all<{ id: string }>();
+	return results.length === ids.length ? (ids as string[]) : 'gone';
+}
+
+/** Is a reader allowed to see this file's message right now? The room's door, then its state. */
+async function readableFile(
+	db: D1Database,
+	v: ChatViewer,
+	id: unknown
+): Promise<{ row: FileRow; access: OkAccess } | null> {
+	if (!isAttachId(id)) return null;
+	const row = await db
+		.prepare(
+			`SELECT f.*, m.taken_down_at, m.hidden_at FROM chat_files f
+			 JOIN chat_messages m ON m.id = f.message_id
+			 WHERE f.id = ? AND f.archived_at IS NULL AND m.room_id = f.room_id`
+		)
+		.bind(id)
+		.first<FileRow & { taken_down_at: string | null; hidden_at: string | null }>();
+	if (!row) return null;
+	const access = await accessForRoom(db, v, row.room_id);
+	if (!access.ok) return null;
+	if ((row.taken_down_at || row.hidden_at) && !access.oversee) return null;
+	return { row, access };
+}
+
+/**
+ * One chat file for someone who may open its room right now. `range` is a byte range for audio
+ * and video players. Never public, never saved offline; the route serves every non-picture as a
+ * download, sandboxed.
+ */
+export async function chatAttachment(
+	db: D1Database,
+	bucket: R2Bucket,
+	v: ChatViewer,
+	id: unknown,
+	range?: { offset: number; length?: number }
+): Promise<{
+	body: ReadableStream;
+	mime: string;
+	name: string;
+	kind: FileKind;
+	size: number;
+	range: { offset: number; length: number } | null;
+} | null> {
+	const found = await readableFile(db, v, id);
+	if (!found) return null;
+	const { row } = found;
+	const want =
+		range && range.offset >= 0 && range.offset < row.bytes
+			? {
+					offset: range.offset,
+					length: Math.min(range.length ?? row.bytes - range.offset, row.bytes - range.offset)
+				}
+			: null;
+	const obj = await bucket.get(row.r2_key, want ? { range: want } : undefined);
+	if (!obj || !('body' in obj)) return null;
+	return {
+		body: obj.body,
+		mime: row.mime,
+		name: row.name,
+		kind: row.kind,
+		size: row.bytes,
+		range: want
+	};
+}
+
+export type TranscriptOutcome =
+	{ ok: true; text: string } | { ok: false; reason: 'gone' | 'dm' | 'off' | 'limit' | 'failed' };
+
+/**
+ * A voice message's words, on a reader's request: Whisper through the existing Workers AI binding
+ * (never another model), at most MAX_TRANSCRIPTS_PER_DAY a day, never in a DM. The audio is only
+ * read, never sent anywhere else and never kept apart from its message. Asked once, kept with the
+ * file for everyone who can open the room.
+ */
+export async function transcribeVoice(
+	db: D1Database,
+	bucket: R2Bucket,
+	ai: AiBinding | undefined,
+	v: ChatViewer,
+	id: unknown,
+	now = new Date()
+): Promise<TranscriptOutcome> {
+	const found = await readableFile(db, v, id);
+	if (!found || found.row.kind !== 'voice') return { ok: false, reason: 'gone' };
+	if (found.access.kind === 'dm') return { ok: false, reason: 'dm' };
+	if (found.row.transcript !== null) return { ok: true, text: found.row.transcript };
+	if (!ai) return { ok: false, reason: 'off' };
+	const day = todayIso(now);
+	const counted = await db
+		.prepare(
+			`INSERT INTO chat_transcript_days (day, calls) VALUES (?1, 1)
+			 ON CONFLICT (day) DO UPDATE SET calls = calls + 1 WHERE calls < ?2`
+		)
+		.bind(day, MAX_TRANSCRIPTS_PER_DAY)
+		.run();
+	if (!counted.meta?.changes) return { ok: false, reason: 'limit' };
+	const obj = await bucket.get(found.row.r2_key);
+	if (!obj) return { ok: false, reason: 'gone' };
+	const words = await transcribe(ai, new Uint8Array(await obj.arrayBuffer()), 25_000);
+	if (words === null) return { ok: false, reason: 'failed' };
+	const text = [...words.replace(/\s+/g, ' ').trim()].slice(0, MAX_TRANSCRIPT).join('');
+	await db
+		.prepare(
+			`UPDATE chat_files SET transcript = ?, transcript_at = ? WHERE id = ? AND transcript IS NULL`
+		)
+		.bind(text, now.toISOString(), found.row.id)
+		.run();
+	return { ok: true, text };
+}
+
+/** Leaders' settings: what chat's files take up (counts and bytes, never who). */
+export async function chatStorage(
+	db: D1Database
+): Promise<{ files: number; fileBytes: number; pictures: number; pictureBytes: number }> {
+	const [f, p] = await Promise.all([
+		db
+			.prepare(
+				`SELECT COUNT(*) AS n, COALESCE(SUM(bytes), 0) AS b FROM chat_files WHERE archived_at IS NULL`
+			)
+			.first<{ n: number; b: number }>(),
+		db
+			.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(bytes), 0) AS b FROM chat_pictures`)
+			.first<{ n: number; b: number }>()
+	]);
+	return {
+		files: Number(f?.n ?? 0),
+		fileBytes: Number(f?.b ?? 0),
+		pictures: Number(p?.n ?? 0),
+		pictureBytes: Number(p?.b ?? 0)
+	};
+}
+
+// ---------- link previews ----------
+
+/** Which link a new message previews: a hub page (from the hub's own data) or an https page. */
+function previewFor(
+	body: string,
+	hubOrigins: readonly string[]
+): { kind: 'web' | 'hub'; url: string } | null {
+	const link = firstLink(body);
+	if (!link) return null;
+	const u = new URL(link);
+	if (hubOrigins.includes(u.origin)) {
+		const path = u.pathname.replace(/\/+$/, '') || '/';
+		return path.startsWith('/my') || path.startsWith('/admin') ? { kind: 'hub', url: path } : null;
+	}
+	return { kind: 'web', url: link };
+}
+
+const sha16 = async (s: string) =>
+	[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
+		.slice(0, 8)
+		.map((b) => b.toString(16).padStart(2, '0'))
+		.join('');
+
+/** How long a fetched card is trusted before a new message fetches it again. */
+const PREVIEW_FRESH_MS = 7 * 24 * 3600_000;
+
+/**
+ * Fetch and keep the card for a sent message's link (run in `waitUntil` after the post, never on a
+ * page GET). Once per address; its picture is copied into R2 after `stripLocation`. Bumps the room
+ * so readers draw the card. Never throws.
+ */
+export async function storePreview(
+	db: D1Database,
+	bucket: R2Bucket,
+	roomId: string,
+	url: string,
+	now = new Date(),
+	fetcher?: (input: string, init?: RequestInit) => Promise<Response>
+): Promise<number | null> {
+	try {
+		const known = await db
+			.prepare(`SELECT id, fetched_at FROM chat_previews WHERE url = ?`)
+			.bind(url)
+			.first<{ id: string; fetched_at: string }>();
+		if (known && now.getTime() - Date.parse(known.fetched_at) < PREVIEW_FRESH_MS) return null;
+		const got = await fetchPreview(url, fetcher);
+		const id = known?.id ?? `lp_${await sha16(url)}`;
+		let thumbKey: string | null = null;
+		let thumbMime: string | null = null;
+		if (got?.thumb) {
+			thumbKey = `chat/previews/${id}`;
+			thumbMime = got.thumb.mime;
+			await bucket.put(thumbKey, stripLocation(got.thumb.mime, got.thumb.bytes).bytes, {
+				httpMetadata: { contentType: got.thumb.mime }
+			});
+		}
+		await db
+			.prepare(
+				`INSERT INTO chat_previews (id, url, ok, site, title, description, thumb_key, thumb_mime, fetched_at)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+				 ON CONFLICT (url) DO UPDATE SET ok = excluded.ok, site = excluded.site,
+				   title = excluded.title, description = excluded.description,
+				   thumb_key = excluded.thumb_key, thumb_mime = excluded.thumb_mime,
+				   fetched_at = excluded.fetched_at`
+			)
+			.bind(
+				id,
+				url,
+				got ? 1 : 0,
+				got?.meta.site ?? '',
+				got?.meta.title ?? '',
+				got?.meta.description ?? '',
+				thumbKey,
+				thumbMime,
+				now.toISOString()
+			)
+			.run();
+		return got ? await bump(db, roomId) : null;
+	} catch {
+		return null;
+	}
+}
+
+/** A preview's picture, for anyone who may read chat (the hub's copy of a public page's picture). */
+export async function previewThumb(
+	db: D1Database,
+	bucket: R2Bucket,
+	v: ChatViewer,
+	id: unknown
+): Promise<{ body: ReadableStream; mime: string } | null> {
+	if (!isPreviewId(id) || !can(v.roles, 'chat.read') || !(await chatAvailable(db, v))) return null;
+	const row = await db
+		.prepare(`SELECT thumb_key, thumb_mime FROM chat_previews WHERE id = ? AND ok = 1`)
+		.bind(id)
+		.first<{ thumb_key: string | null; thumb_mime: string | null }>();
+	if (!row?.thumb_key || !row.thumb_mime) return null;
+	const obj = await bucket.get(row.thumb_key);
+	return obj ? { body: obj.body, mime: row.thumb_mime } : null;
+}
+
+/** The writer takes the preview off their own message. Kept, marked removed. */
+export async function removePreview(
+	db: D1Database,
+	v: ChatViewer,
+	messageId: number
+): Promise<ChangeOutcome> {
+	if (!Number.isSafeInteger(messageId) || !v.key) return { ok: false };
+	const r = await db
+		.prepare(
+			`UPDATE chat_message_previews SET removed_at = ?1 WHERE message_id = ?2 AND removed_at IS NULL
+			   AND (SELECT author FROM chat_messages WHERE id = ?2) = ?3`
+		)
+		.bind(new Date().toISOString(), messageId, v.key)
+		.run();
+	if (!r.meta?.changes) return { ok: false };
+	const roomId = await roomOf(db, messageId);
+	if (!roomId) return { ok: false };
+	const access = await accessForRoom(db, v, roomId);
+	if (!access.ok) return { ok: false };
+	return { ok: true, roomId, rev: await bump(db, roomId) };
+}
+
+// ---------- polls ----------
+
+interface PollRow {
+	message_id: number;
+	room_id: string;
+	closes_at: string;
+	hide_results: number;
+	suggest: number;
+	created_by: string;
+	closed_at: string | null;
+}
+
+const pollClosed = (p: Pick<PollRow, 'closes_at' | 'closed_at'>, now: Date) =>
+	!!p.closed_at || Date.parse(p.closes_at) <= now.getTime();
+
+/** A poll in `a`'s room on a shown message, or null. */
+async function pollIn(db: D1Database, a: OkAccess, messageId: number): Promise<PollRow | null> {
+	if (!Number.isSafeInteger(messageId) || messageId <= 0) return null;
+	return db
+		.prepare(
+			`SELECT p.* FROM chat_polls p JOIN chat_messages m ON m.id = p.message_id
+			 WHERE p.message_id = ? AND p.room_id = ? AND m.taken_down_at IS NULL AND m.hidden_at IS NULL`
+		)
+		.bind(messageId, a.roomId)
+		.first<PollRow>();
+}
+
+export type PollOutcome =
+	| { ok: true; roomId: string; rev: number }
+	| { ok: false; reason: 'gone' | 'closed' | 'suggest' | 'full' | PollProblem };
+
+/** Vote for one option (replacing the person's vote) or take it back (`optionId` null). */
+export async function votePoll(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	messageId: number,
+	optionId: number | null,
+	now = new Date()
+): Promise<PollOutcome> {
+	if (!a.mayPost || !v.key) return { ok: false, reason: 'gone' };
+	const poll = await pollIn(db, a, messageId);
+	if (!poll) return { ok: false, reason: 'gone' };
+	if (pollClosed(poll, now)) return { ok: false, reason: 'closed' };
+	const at = now.toISOString();
+	const take = db
+		.prepare(
+			`UPDATE chat_poll_votes SET removed_at = ? WHERE message_id = ? AND person = ? AND removed_at IS NULL`
+		)
+		.bind(at, messageId, v.key);
+	if (optionId === null) {
+		await take.run();
+	} else {
+		if (!Number.isSafeInteger(optionId)) return { ok: false, reason: 'gone' };
+		const [, put] = await db.batch([
+			take,
+			db
+				.prepare(
+					`INSERT INTO chat_poll_votes (message_id, option_id, person, at)
+					 SELECT ?1, ?2, ?3, ?4 WHERE EXISTS
+					   (SELECT 1 FROM chat_poll_options WHERE id = ?2 AND message_id = ?1)`
+				)
+				.bind(messageId, optionId, v.key, at)
+		]);
+		if (!put.meta?.changes) return { ok: false, reason: 'gone' };
+	}
+	return { ok: true, roomId: a.roomId, rev: await bump(db, a.roomId) };
+}
+
+/** Suggest an option on a poll that allows it. ONE guarded insert holds the ten-option cap. */
+export async function suggestOption(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	messageId: number,
+	raw: unknown,
+	now = new Date()
+): Promise<PollOutcome> {
+	if (!a.mayPost || !v.key) return { ok: false, reason: 'gone' };
+	const poll = await pollIn(db, a, messageId);
+	if (!poll) return { ok: false, reason: 'gone' };
+	if (pollClosed(poll, now)) return { ok: false, reason: 'closed' };
+	if (!poll.suggest) return { ok: false, reason: 'suggest' };
+	const label = cleanOption(raw);
+	if (!label) return { ok: false, reason: 'option' };
+	const r = await db
+		.prepare(
+			`INSERT INTO chat_poll_options (message_id, label, added_by, added_at)
+			 SELECT ?1, ?2, ?3, ?4
+			 WHERE (SELECT COUNT(*) FROM chat_poll_options WHERE message_id = ?1) < ?5
+			   AND NOT EXISTS (SELECT 1 FROM chat_poll_options WHERE message_id = ?1 AND lower(label) = lower(?2))`
+		)
+		.bind(messageId, label, v.key, now.toISOString(), MAX_OPTIONS)
+		.run();
+	if (!r.meta?.changes) {
+		const n = await db
+			.prepare(`SELECT COUNT(*) AS n FROM chat_poll_options WHERE message_id = ?`)
+			.bind(messageId)
+			.first<{ n: number }>();
+		return { ok: false, reason: Number(n?.n ?? 0) >= MAX_OPTIONS ? 'full' : 'same' };
+	}
+	return { ok: true, roomId: a.roomId, rev: await bump(db, a.roomId) };
+}
+
+/** The maker or a room moderator closes a poll before its time. */
+export async function closePoll(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	messageId: number,
+	now = new Date()
+): Promise<PollOutcome> {
+	const poll = await pollIn(db, a, messageId);
+	if (!poll || !v.key || (poll.created_by !== v.key && !a.moderate))
+		return { ok: false, reason: 'gone' };
+	if (pollClosed(poll, now)) return { ok: false, reason: 'closed' };
+	await db
+		.prepare(`UPDATE chat_polls SET closed_at = ? WHERE message_id = ? AND closed_at IS NULL`)
+		.bind(now.toISOString(), messageId)
+		.run();
+	return { ok: true, roomId: a.roomId, rev: await bump(db, a.roomId) };
+}
+
+export interface PollListItem {
+	id: number;
+	question: string;
+	closed: boolean;
+	closesAt: string;
+	voters: number;
+	root: number | null;
+}
+
+/** The room's polls, newest first (the poll list in the room). Shown messages only. */
+export async function listPolls(
+	db: D1Database,
+	a: OkAccess,
+	now = new Date()
+): Promise<PollListItem[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT p.message_id, p.closes_at, p.closed_at, m.body, m.reply_to,
+			        (SELECT COUNT(*) FROM chat_poll_votes v WHERE v.message_id = p.message_id AND v.removed_at IS NULL) AS voters
+			 FROM chat_polls p JOIN chat_messages m ON m.id = p.message_id
+			 WHERE p.room_id = ? AND m.taken_down_at IS NULL AND m.hidden_at IS NULL
+			 ORDER BY p.message_id DESC LIMIT 40`
+		)
+		.bind(a.roomId)
+		.all<{
+			message_id: number;
+			closes_at: string;
+			closed_at: string | null;
+			body: string;
+			reply_to: number | null;
+			voters: number;
+		}>();
+	return results.map((r) => ({
+		id: r.message_id,
+		question: snippetOf(plainWords(r.body), 120),
+		closed: pollClosed(r, now),
+		closesAt: r.closes_at,
+		voters: Number(r.voters),
+		root: r.reply_to
+	}));
+}
+
+// ---------- event cards ----------
+
+/** May this reader see what a card points at? The board's own rule; drafts never. */
+async function cardSubject(
+	db: D1Database,
+	v: ChatViewer,
+	kind: CardKind,
+	id: string
+): Promise<{ kind: 'event'; event: HubEvent } | { kind: 'shoot'; shoot: Shoot } | null> {
+	if (!isSubjectId(id)) return null;
+	if (kind === 'event') {
+		if (!can(v.roles, 'events.read')) return null;
+		const event = await getEvent(db, id);
+		if (!event || event.draft) return null;
+		const youthOn = await youthAccountOn(db).catch(() => false);
+		return readableTeams(v.roles, youthOn).includes(event.team) ? { kind, event } : null;
+	}
+	if (!can(v.roles, 'shoots.read')) return null;
+	const shoot = await getShoot(db, id);
+	return shoot ? { kind, shoot } : null;
+}
+
+export interface CardPick {
+	kind: CardKind;
+	id: string;
+	title: string;
+	when: string;
+}
+
+/** What the + sheet's Event action offers: upcoming events and shoots this person can open. */
+export async function cardChoices(
+	db: D1Database,
+	v: ChatViewer,
+	now = new Date()
+): Promise<CardPick[]> {
+	const today = todayIso(now);
+	const out: CardPick[] = [];
+	if (can(v.roles, 'events.read')) {
+		const youthOn = await youthAccountOn(db).catch(() => false);
+		const teams = readableTeams(v.roles, youthOn);
+		for (const e of await listEvents(db, { from: today }))
+			if (!e.draft && e.status === 'open' && e.date >= today && teams.includes(e.team))
+				out.push({
+					kind: 'event',
+					id: e.id,
+					title: e.title,
+					when: `${dayDate(e.date)}, ${eventTimeWords(e)}`
+				});
+	}
+	if (can(v.roles, 'shoots.read'))
+		for (const s of await listShoots(db))
+			if (s.status === 'open' && s.date >= today)
+				out.push({
+					kind: 'shoot',
+					id: s.id,
+					title: s.title,
+					when: `${dayDate(s.date)}, ${eventTimeWords(s)}`
+				});
+	return out.sort((x, y) => x.when.localeCompare(y.when)).slice(0, 30);
+}
+
+export type CardOutcome =
+	{ ok: true; roomId: string; rev: number } | { ok: false; reason: keyof typeof CARD_WORDS };
+
+/**
+ * Yes, Maybe or No on a card. Yes takes a place ONLY through the board's own path (`takePlace` or
+ * `claimShoot`, which hold their guarded inserts and training rules), and only for someone on the
+ * rota with `team.enter`, as on the board. Maybe and No are the person's own answer.
+ */
+export async function answerCard(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	messageId: number,
+	answer: unknown,
+	choice: unknown,
+	now = new Date()
+): Promise<CardOutcome> {
+	if (!isCardAnswer(answer) || !Number.isSafeInteger(messageId) || !v.key)
+		return { ok: false, reason: 'cant' };
+	const card = await db
+		.prepare(
+			`SELECT c.kind, c.subject_id FROM chat_cards c JOIN chat_messages m ON m.id = c.message_id
+			 WHERE c.message_id = ? AND m.room_id = ? AND m.taken_down_at IS NULL AND m.hidden_at IS NULL`
+		)
+		.bind(messageId, a.roomId)
+		.first<{ kind: CardKind; subject_id: string }>();
+	if (!card) return { ok: false, reason: 'missing' };
+	const subject = await cardSubject(db, v, card.kind, card.subject_id);
+	if (!subject) return { ok: false, reason: 'missing' };
+	const today = todayIso(now);
+	const holds =
+		subject.kind === 'event'
+			? subject.event.roles.some((r) => r.places.some((p) => p.person === v.rota))
+			: subject.shoot.claims.some((c) => c.person === v.rota);
+	const at = now.toISOString();
+	const clear = db
+		.prepare(
+			`UPDATE chat_card_answers SET removed_at = ? WHERE message_id = ? AND person = ? AND removed_at IS NULL`
+		)
+		.bind(at, messageId, v.key);
+	if (answer === 'yes') {
+		if (!v.rota || !can(v.roles, 'team.enter')) return { ok: false, reason: 'notyou' };
+		if (holds) return { ok: false, reason: 'already' };
+		const pick = typeof choice === 'string' ? choice : '';
+		if (subject.kind === 'event') {
+			const open = subject.event.roles.filter((r) => r.places.length < r.needs);
+			const role = pick || (open.length === 1 ? open[0].id : '');
+			if (!role) return { ok: false, reason: open.length ? 'pick' : 'full' };
+			const r = await takePlace(db, subject.event.id, role, v.rota, today, now);
+			if (!r.ok)
+				return {
+					ok: false,
+					reason:
+						r.reason === 'full' ||
+						r.reason === 'already' ||
+						r.reason === 'trained' ||
+						r.reason === 'missing'
+							? r.reason
+							: r.reason === 'closed' || r.reason === 'past'
+								? 'closed'
+								: 'cant'
+				};
+		} else {
+			const jobs = jobsFor(subject.shoot.kind);
+			const job = jobs.length === 1 ? jobs[0] : pick;
+			if (!job) return { ok: false, reason: 'pick' };
+			const r = await claimShoot(db, subject.shoot.id, v.rota, job, today, now);
+			if (!r.ok)
+				return {
+					ok: false,
+					reason:
+						r.reason === 'full' || r.reason === 'already' || r.reason === 'missing'
+							? r.reason
+							: r.reason === 'closed' || r.reason === 'past'
+								? 'closed'
+								: 'cant'
+				};
+		}
+		await clear.run();
+	} else {
+		// A place is given back on its board ("I can't now"), never from a chat card.
+		if (holds) return { ok: false, reason: 'already' };
+		await db.batch([
+			clear,
+			db
+				.prepare(
+					`INSERT INTO chat_card_answers (message_id, person, answer, at) VALUES (?, ?, ?, ?)`
+				)
+				.bind(messageId, v.key, answer, at)
+		]);
+	}
+	return { ok: true, roomId: a.roomId, rev: await bump(db, a.roomId) };
+}
+
+function cardView(
+	subject: Awaited<ReturnType<typeof cardSubject>>,
+	kind: CardKind,
+	v: ChatViewer,
+	answers: { person: string; answer: string }[],
+	today: string
+): CardView {
+	if (!subject) return { kind, hidden: true };
+	const maybe = answers.filter((x) => x.answer === 'maybe');
+	const own = answers.find((x) => x.person === v.key)?.answer as CardAnswer | undefined;
+	const mayTake = !!v.rota && can(v.roles, 'team.enter');
+	if (subject.kind === 'event') {
+		const e = subject.event;
+		const people = e.roles.flatMap((r) => r.places.map((p) => p.person));
+		const open = e.roles.reduce((n, r) => n + Math.max(0, r.needs - r.places.length), 0);
+		const mine = v.rota && people.includes(v.rota) ? 'yes' : (own ?? null);
+		return {
+			kind,
+			id: e.id,
+			title: e.title,
+			when: `${dayDate(e.date)}, ${eventTimeWords(e)}`,
+			place: e.place,
+			going: people
+				.filter((p) => !isGuestKey(p))
+				.map(firstNameOf)
+				.slice(0, 12),
+			maybe: maybe.map((x) => firstNameOf(x.person)).slice(0, 12),
+			no: answers.filter((x) => x.answer === 'no').length,
+			open,
+			mine,
+			href: '/my/events',
+			choices: e.roles
+				.filter((r) => r.places.length < r.needs)
+				.map((r) => ({ id: r.id, label: r.name, open: r.needs - r.places.length })),
+			closed: e.status !== 'open' || e.date < today,
+			mayTake
+		};
+	}
+	const s = subject.shoot;
+	const people = s.claims.map((c) => c.person);
+	const open = Math.max(0, s.needs - s.claims.length);
+	const jobs = jobsFor(s.kind);
+	return {
+		kind,
+		id: s.id,
+		title: s.title,
+		when: `${dayDate(s.date)}, ${eventTimeWords(s)}`,
+		place: s.place,
+		going: people.map(firstNameOf).slice(0, 12),
+		maybe: maybe.map((x) => firstNameOf(x.person)).slice(0, 12),
+		no: answers.filter((x) => x.answer === 'no').length,
+		open,
+		mine: v.rota && people.includes(v.rota) ? 'yes' : (own ?? null),
+		href: '/my/shoots',
+		choices:
+			jobs.length > 1 && open > 0
+				? jobs.map((j) => ({ id: j, label: j === 'photo' ? 'Photos' : 'Video', open }))
+				: [],
+		closed: s.status !== 'open' || s.date < today,
+		mayTake
+	};
+}
+
+// ---------- drawing a page of messages ----------
+
+/**
+ * Files, previews, polls and cards for a page of messages, a few queries for the whole page. Like
+ * pictures: the team gets them only on a shown message; leaders (`chat.oversee`) keep a taken-down
+ * or hidden message's files as its record. Previews, polls and cards only on shown messages.
+ */
+async function withExtras(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	messages: ChatMessage[],
+	now = new Date()
+): Promise<void> {
+	const seen = messages.filter((m) => m.state === 'shown' || a.oversee).map((m) => m.id);
+	const shown = messages.filter((m) => m.state === 'shown').map((m) => m.id);
+	if (!seen.length) return;
+	const all = JSON.stringify(seen);
+	const live = JSON.stringify(shown);
+	const [files, previews, polls, cards] = await Promise.all([
+		db
+			.prepare(
+				`SELECT * FROM chat_files WHERE message_id IN (SELECT value FROM json_each(?))
+				   AND archived_at IS NULL ORDER BY message_id, position`
+			)
+			.bind(all)
+			.all<FileRow>(),
+		db
+			.prepare(
+				`SELECT mp.message_id, mp.kind, mp.url, p.id, p.ok, p.site, p.title, p.description, p.thumb_key
+				 FROM chat_message_previews mp LEFT JOIN chat_previews p ON p.url = mp.url
+				 WHERE mp.message_id IN (SELECT value FROM json_each(?)) AND mp.removed_at IS NULL`
+			)
+			.bind(live)
+			.all<{
+				message_id: number;
+				kind: 'web' | 'hub';
+				url: string;
+				id: string | null;
+				ok: number | null;
+				site: string | null;
+				title: string | null;
+				description: string | null;
+				thumb_key: string | null;
+			}>(),
+		db
+			.prepare(`SELECT * FROM chat_polls WHERE message_id IN (SELECT value FROM json_each(?))`)
+			.bind(live)
+			.all<PollRow>(),
+		db
+			.prepare(
+				`SELECT message_id, kind, subject_id FROM chat_cards WHERE message_id IN (SELECT value FROM json_each(?))`
+			)
+			.bind(live)
+			.all<{ message_id: number; kind: CardKind; subject_id: string }>()
+	]);
+	const byId = new Map(messages.map((m) => [m.id, m]));
+	for (const f of files.results) {
+		const m = byId.get(f.message_id ?? 0);
+		if (!m) continue;
+		(m.files ??= []).push({
+			id: f.id,
+			kind: f.kind,
+			name: f.name,
+			mime: f.mime,
+			bytes: f.bytes,
+			width: f.width,
+			height: f.height,
+			durationMs: f.duration_ms,
+			url: attachUrl(f.id),
+			download: attachUrl(f.id, true),
+			...(f.transcript !== null ? { transcript: f.transcript } : {}),
+			...(f.kind === 'voice' && f.transcript === null && a.kind !== 'dm'
+				? { mayTranscribe: true }
+				: {})
+		});
+	}
+	if (previews.results.length) {
+		const places = placesFor(v.roles);
+		for (const p of previews.results) {
+			const m = byId.get(p.message_id);
+			if (!m) continue;
+			if (p.kind === 'hub') {
+				const place = places
+					.filter((x) => p.url === x.path || p.url.startsWith(`${x.path}/`))
+					.sort((x, y) => y.path.length - x.path.length)[0];
+				if (place)
+					m.preview = { kind: 'hub', path: p.url, title: place.words[0], mayRemove: m.mine };
+			} else if (p.ok && p.id) {
+				m.preview = {
+					kind: 'web',
+					url: p.url,
+					site: p.site ?? '',
+					title: p.title ?? '',
+					description: p.description ?? '',
+					thumb: p.thumb_key ? previewThumbUrl(p.id) : null,
+					video: videoOf(p.url),
+					mayRemove: m.mine
+				};
+			}
+		}
+	}
+	if (polls.results.length) {
+		const ids = JSON.stringify(polls.results.map((p) => p.message_id));
+		const [opts, votes] = await Promise.all([
+			db
+				.prepare(
+					`SELECT id, message_id, label, added_by FROM chat_poll_options
+					 WHERE message_id IN (SELECT value FROM json_each(?)) ORDER BY id`
+				)
+				.bind(ids)
+				.all<{ id: number; message_id: number; label: string; added_by: string }>(),
+			db
+				.prepare(
+					`SELECT message_id, option_id, person FROM chat_poll_votes
+					 WHERE message_id IN (SELECT value FROM json_each(?)) AND removed_at IS NULL ORDER BY at`
+				)
+				.bind(ids)
+				.all<{ message_id: number; option_id: number; person: string }>()
+		]);
+		for (const p of polls.results) {
+			const m = byId.get(p.message_id);
+			if (!m) continue;
+			const closed = pollClosed(p, now);
+			const hideResults = !!p.hide_results;
+			const show = countsShown({ hideResults, closed });
+			const vs = votes.results.filter((x) => x.message_id === p.message_id);
+			m.poll = {
+				closesAt: p.closed_at ?? p.closes_at,
+				closed,
+				hideResults,
+				suggest: !!p.suggest,
+				voters: vs.length,
+				mayClose: !closed && (p.created_by === v.key || a.moderate),
+				mayVote: !closed && a.mayPost,
+				options: opts.results
+					.filter((o) => o.message_id === p.message_id)
+					.map((o) => {
+						const mine = vs.filter((x) => x.option_id === o.id);
+						return {
+							id: o.id,
+							label: o.label,
+							count: show ? mine.length : null,
+							names: show ? mine.map((x) => firstNameOf(x.person)).slice(0, 12) : null,
+							mine: mine.some((x) => x.person === v.key),
+							suggested: o.added_by !== p.created_by
+						};
+					})
+			};
+		}
+	}
+	if (cards.results.length) {
+		const today = todayIso(now);
+		const { results: answers } = await db
+			.prepare(
+				`SELECT message_id, person, answer FROM chat_card_answers
+				 WHERE message_id IN (SELECT value FROM json_each(?)) AND removed_at IS NULL ORDER BY at`
+			)
+			.bind(JSON.stringify(cards.results.map((c) => c.message_id)))
+			.all<{ message_id: number; person: string; answer: string }>();
+		const subjects = await Promise.all(
+			cards.results.map((c) => cardSubject(db, v, c.kind, c.subject_id).catch(() => null))
+		);
+		cards.results.forEach((c, i) => {
+			const m = byId.get(c.message_id);
+			if (!m) return;
+			m.card = cardView(
+				subjects[i],
+				c.kind,
+				v,
+				answers.filter((x) => x.message_id === c.message_id),
+				today
+			);
+		});
+	}
+}
+
 async function bump(db: D1Database, roomId: string): Promise<number> {
 	const r = await db
 		.prepare(`UPDATE chat_rooms SET rev = rev + 1 WHERE id = ? RETURNING rev`)

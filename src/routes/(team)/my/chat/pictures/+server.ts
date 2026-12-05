@@ -6,9 +6,15 @@
 // Answers JSON like /my/chat/api; every refusal of the room itself is the same plain 404.
 import { error, json } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
-import { BODY_WORDS, MAX_PICTURE_BYTES, PICTURE_WORDS, POST_WORDS, isRoomId } from '#lib/chat.js';
+import { MAX_PICTURE_BYTES, PICTURE_WORDS, isRoomId } from '#lib/chat.js';
 import { requireCan } from '#lib/server/guards.js';
-import { accessForRoom, notifyChat, postMessage, viewerOf } from '#lib/server/chat.js';
+import {
+	accessForRoom,
+	notifyChat,
+	postMessage,
+	postRefusalWords,
+	viewerOf
+} from '#lib/server/chat.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
@@ -48,12 +54,7 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 		}
 	});
 	if (!r.ok) {
-		const message =
-			r.reason === 'picture'
-				? PICTURE_WORDS[r.problem]
-				: r.reason === 'rate' || r.reason === 'closed' || r.reason === 'gone'
-					? POST_WORDS[r.reason]
-					: BODY_WORDS[r.reason];
+		const message = postRefusalWords(r);
 		return json({ message }, { status: r.reason === 'rate' ? 429 : 400, headers: noStore });
 	}
 	waitUntil(notifyChat(env, access.roomId, r.rev));

@@ -9,17 +9,33 @@
 	// (so they come back on another device) and cleared by the server when the message goes. A
 	// reply shows "Replying to Sam" over the pill until it is sent or cancelled (Esc). A refusal the
 	// person can fix puts their words back with the reason under the field, calmly (never red).
+	// Build A2: files (the + sheet, dropped on the bar or pasted) upload at once into a tray over the
+	// pill with their progress and go with the next Send; a poll and an event card come from the +
+	// sheet; in a room with no voice call the voice slot records a voice message.
 	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import { MAX_BODY, PICTURE_WORDS } from '#lib/chat.js';
 	import { MAX_ALT, MAX_DRAFT, wrapSelection, type RefView } from '#lib/chat-prefs.js';
 	import { saveDraft } from '#lib/chat-me.js';
 	import { preparePicture } from '#lib/chat-picture.js';
 	import { coarsePointer, toneOf } from '#lib/chat-ui.js';
-	import type { OutPicture, SendResult } from '#lib/chat-client.svelte.js';
+	import type { Extra, OutPicture, SendResult } from '#lib/chat-client.svelte.js';
+	import {
+		FILE_KIND_WORDS,
+		FILE_TYPES,
+		FILE_WORDS,
+		MAX_FILES,
+		extOf,
+		sizeWords
+	} from '#lib/chat-attach.js';
+	import { prepareFile, uploadFile, voiceName } from '#lib/chat-upload.js';
+	import type { PollInput } from '#lib/chat-poll.js';
 	import Icon from '../Icon.svelte';
 	import { expand, rise } from '#lib/motion.js';
 	import ChatPicker, { type PickerTab } from './ChatPicker.svelte';
 	import PlusSheet from './PlusSheet.svelte';
+	import PollMaker from './PollMaker.svelte';
+	import CardPicker from './CardPicker.svelte';
+	import VoiceRecorder from './VoiceRecorder.svelte';
 
 	type Reply = Pick<RefView, 'id' | 'who' | 'words' | 'picture'>;
 
@@ -33,7 +49,9 @@
 		onthread,
 		room = '',
 		draft = '',
-		voice
+		voice,
+		onextra,
+		voiceNotes = false
 	}: {
 		/** Send words, as a reply to `ref` when the person picked Reply on a message. */
 		onsend: (body: string, ref: number | null) => Promise<SendResult>;
@@ -55,8 +73,17 @@
 		room?: string;
 		/** The draft the page brought, put back into the field once. */
 		draft?: string;
-		/** A slot before Send for voice. */
+		/** A slot before Send for voice (the voice call in a voice room). */
 		voice?: Snippet;
+		/** Build A2: send words with files, a poll or a card (`feed.sendWith`). */
+		onextra?: (
+			body: string,
+			extra: Extra,
+			extraWords: string,
+			ref: number | null
+		) => Promise<SendResult>;
+		/** Record voice messages in the voice slot (rooms without a voice call). */
+		voiceNotes?: boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -75,7 +102,7 @@
 	let reply = $state<Reply | null>(null);
 
 	const left = $derived(MAX_BODY - [...text].length);
-	const hasPlus = $derived(!!onpicture || !!onthread);
+	const hasPlus = $derived(!!onpicture || !!onthread || (!!onextra && !!room));
 
 	// ---------- the draft ----------
 	// svelte-ignore state_referenced_locally
@@ -130,6 +157,13 @@
 
 	// A picture pasted into the field is attached the same way (the + sheet stays the main way).
 	function paste(e: ClipboardEvent) {
+		// Other files (a document copied in the file manager) go to the tray.
+		const other = [...(e.clipboardData?.files ?? [])].filter((f) => !f.type.startsWith('image/'));
+		if (other.length && canFiles) {
+			e.preventDefault();
+			void addFiles(other);
+			return;
+		}
 		if (!onpicture) return;
 		const item = [...(e.clipboardData?.items ?? [])].find(
 			(i) => i.kind === 'file' && i.type.startsWith('image/')
@@ -139,9 +173,112 @@
 		void takePicture(item.getAsFile());
 	}
 	onDestroy(() => {
+		tray = [];
 		clearPicture();
 		clearTimeout(timer);
 	});
+
+	// ---------- files (build A2) ----------
+	type TrayFile = {
+		key: number;
+		name: string;
+		bytes: number;
+		share: number;
+		id?: string;
+		problem?: string;
+	};
+	let tray = $state<TrayFile[]>([]);
+	let trayKey = 0;
+	let dragging = $state(false);
+	const uploading = $derived(tray.some((t) => !t.id && !t.problem));
+	const readyIds = $derived(tray.filter((t) => t.id).map((t) => t.id as string));
+	const canFiles = $derived(!!onextra && !!room);
+
+	function iconOf(name: string) {
+		return FILE_KIND_WORDS[FILE_TYPES[extOf(name)]?.kind ?? 'document'].icon;
+	}
+	function patch(key: number, p: Partial<TrayFile>) {
+		tray = tray.map((t) => (t.key === key ? { ...t, ...p } : t));
+	}
+	async function addFiles(list: File[]) {
+		if (!canFiles) return;
+		problem = '';
+		const room_ = room;
+		const room_free = MAX_FILES - tray.filter((t) => !t.problem).length;
+		if (list.length > room_free) problem = FILE_WORDS.many;
+		for (const file of list.slice(0, Math.max(0, room_free))) {
+			const key = ++trayKey;
+			tray = [...tray, { key, name: file.name || 'file', bytes: file.size, share: 0 }];
+			void (async () => {
+				const r = await prepareFile(file);
+				if (!r.ok) return patch(key, { problem: r.message });
+				patch(key, { name: r.name, bytes: r.blob.size });
+				const u = await uploadFile(room_, r.blob, r.name, {}, (share) => patch(key, { share }));
+				if (!tray.some((t) => t.key === key)) return; // removed while it went up
+				patch(key, u.ok ? { id: u.id, share: 1, bytes: u.bytes } : { problem: u.message });
+			})();
+		}
+		queueMicrotask(() => field?.focus());
+	}
+	function dropFile(key: number) {
+		tray = tray.filter((t) => t.key !== key);
+		if (!tray.length) problem = '';
+	}
+	function dragover(e: DragEvent) {
+		if (!canFiles || !e.dataTransfer?.types.includes('Files')) return;
+		e.preventDefault();
+		dragging = true;
+	}
+	function dropped(e: DragEvent) {
+		dragging = false;
+		if (!canFiles) return;
+		const list = [...(e.dataTransfer?.files ?? [])];
+		if (!list.length) return;
+		e.preventDefault();
+		void addFiles(list);
+	}
+
+	async function sendExtra(body: string, extra: Extra, words: string): Promise<string | null> {
+		if (!onextra) return 'This room cannot take that.';
+		const ref = reply?.id ?? null;
+		const r = await onextra(body, extra, words, ref);
+		if (!r.ok) return r.message;
+		reply = null;
+		return null;
+	}
+
+	// ---------- a voice message (build A2) ----------
+	let voiceBusy = $state(false);
+	async function sendVoice(blob: Blob, durationMs: number) {
+		if (!onextra || !room) return;
+		problem = '';
+		voiceBusy = true;
+		const u = await uploadFile(room, blob, voiceName(blob.type), { voice: true, durationMs });
+		voiceBusy = false;
+		if (!u.ok) {
+			problem = u.message;
+			return;
+		}
+		const r = await sendExtra('', { files: [u.id] }, 'Voice message');
+		if (r) problem = r;
+	}
+
+	// ---------- a poll and an event card (build A2) ----------
+	let pollOpen = $state(false);
+	let cardOpen = $state(false);
+	function makePoll(poll: PollInput) {
+		return sendExtra('', { poll }, 'Poll: ' + poll.question);
+	}
+	async function shareCard(p: { kind: 'event' | 'shoot'; id: string; title: string }) {
+		const body = text.trim();
+		const r = await sendExtra(body, { card: { kind: p.kind, id: p.id } }, p.title);
+		if (!r && body) {
+			text = '';
+			sentDraft();
+			resize();
+		}
+		return r;
+	}
 
 	// ---------- mentions ----------
 	const query = $derived.by(() => {
@@ -219,6 +356,34 @@
 			reply = null;
 			resize();
 			const r = await onpicture(pic, body, ref);
+			if (r.ok) sentDraft();
+			else {
+				problem = r.message;
+				if (!r.keep && !text) {
+					text = body;
+					queueMicrotask(resize);
+				}
+			}
+			return;
+		}
+		if (tray.length && restore && onextra) {
+			// Files go with the words once every one is up; a failed one stays to be removed.
+			if (uploading) {
+				problem = 'Wait for the files to finish, then send.';
+				return;
+			}
+			const ids = readyIds;
+			if (!ids.length) {
+				problem = 'Remove the files that could not go, then send.';
+				return;
+			}
+			tray = [];
+			problem = '';
+			text = '';
+			reply = null;
+			resize();
+			const words = ids.length === 1 ? 'A file' : `${ids.length} files`;
+			const r = await onextra(body, { files: ids }, words, ref);
 			if (r.ok) sentDraft();
 			else {
 				problem = r.message;
@@ -372,7 +537,15 @@
 	}
 </script>
 
-<form class="composer" onsubmit={send} data-tour="chat-composer">
+<form
+	class="composer"
+	class:dragging
+	onsubmit={send}
+	data-tour="chat-composer"
+	ondragover={dragover}
+	ondragleave={() => (dragging = false)}
+	ondrop={dropped}
+>
 	{#if reply}
 		<div class="reply" transition:expand>
 			<Icon name="reply" size={16} />
@@ -431,15 +604,48 @@
 			{/if}
 		</div>
 	{/if}
+	{#if tray.length}
+		<ul class="tray" transition:expand aria-label="Files to send">
+			{#each tray as t (t.key)}
+				<li class="tf" in:rise>
+					<span class="tf-ic" aria-hidden="true"><Icon name={iconOf(t.name)} size={18} /></span>
+					<span class="tf-words">
+						<span class="tf-name">{t.name}</span>
+						<span class="tf-meta">
+							{#if t.problem}{t.problem}{:else if t.id}{sizeWords(t.bytes)}{:else}Sending, {Math.round(
+									t.share * 100
+								)}%{/if}
+						</span>
+						{#if !t.id && !t.problem}
+							<progress max="1" value={t.share} aria-label="Sending {t.name}"></progress>
+						{/if}
+					</span>
+					<button
+						type="button"
+						class="x"
+						aria-label="Remove {t.name}"
+						onclick={() => dropFile(t.key)}
+					>
+						<Icon name="close" size={14} stroke={2.4} />
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if dragging}<p class="drop-here" aria-hidden="true">Drop files to add them</p>{/if}
 	<label class="visually-hidden" for="{uid}-f">Message</label>
-	<div class="pill" bind:this={pill} class:filled={!!text.trim() || !!picture}>
+	<div class="pill" bind:this={pill} class:filled={!!text.trim() || !!picture || !!tray.length}>
 		{#if hasPlus}
 			<button
 				type="button"
 				class="round plus"
 				class:on={plusOpen}
 				bind:this={plusBtn}
-				aria-label={plusOpen ? 'Close' : 'Add a picture or start a thread'}
+				aria-label={plusOpen
+					? 'Close'
+					: canFiles
+						? 'Add files, a poll or a picture'
+						: 'Add a picture or start a thread'}
 				aria-expanded={plusOpen}
 				aria-haspopup="dialog"
 				onclick={togglePlus}
@@ -508,8 +714,24 @@
 		>
 			<Icon name={pickOpen ? 'keyboard' : 'smile'} size={22} />
 		</button>
-		{@render voice?.()}
-		<button type="submit" class="send" disabled={!text.trim() && !picture} aria-label="Send">
+		{#if voice}
+			{@render voice()}
+		{:else if voiceNotes && onextra && room && !text.trim() && !tray.length && !picture}
+			{#if voiceBusy}
+				<span class="vbusy" role="status">Sending…</span>
+			{:else}
+				<VoiceRecorder
+					onrecorded={(b, ms) => void sendVoice(b, ms)}
+					onproblem={(w) => (problem = w)}
+				/>
+			{/if}
+		{/if}
+		<button
+			type="submit"
+			class="send"
+			disabled={(!text.trim() && !picture && !tray.length) || uploading}
+			aria-label="Send"
+		>
 			<Icon name="arrow-up" size={20} stroke={2.4} />
 		</button>
 	</div>
@@ -537,11 +759,19 @@
 		anchor={plusBtn}
 		onpicture={onpicture ? (file, words) => void takePicture(file, words) : undefined}
 		onthread={onthread ? () => void startThread() : undefined}
+		onfiles={canFiles ? (list) => void addFiles(list) : undefined}
+		onpoll={canFiles ? () => (pollOpen = true) : undefined}
+		oncard={canFiles ? () => (cardOpen = true) : undefined}
 	/>
+{/if}
+{#if canFiles}
+	<PollMaker bind:open={pollOpen} {room} onmake={makePoll} />
+	<CardPicker bind:open={cardOpen} {room} onpick={shareCard} />
 {/if}
 
 <style>
 	.composer {
+		position: relative;
 		container-type: inline-size;
 		display: grid;
 		gap: var(--s-1);
@@ -814,6 +1044,73 @@
 		height: var(--s-5);
 		margin: 0;
 		accent-color: var(--acc);
+	}
+	.tray {
+		display: grid;
+		gap: var(--s-1);
+		margin: 0;
+		padding: var(--s-1);
+		border-radius: var(--r-lg);
+		background: var(--sf2);
+		list-style: none;
+	}
+	.tf {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--input-h);
+		padding-inline-start: var(--s-1);
+	}
+	.tf-ic {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		border-radius: var(--r-sm);
+		background: var(--card);
+		color: var(--ink2);
+	}
+	.tf-words {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+	}
+	.tf-name {
+		overflow: hidden;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.tf-meta {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-variant-numeric: tabular-nums;
+	}
+	.tf progress {
+		width: 100%;
+		height: var(--s-1);
+		accent-color: var(--acc);
+	}
+	.drop-here {
+		margin: 0;
+		padding: var(--s-2);
+		border-radius: var(--r-lg);
+		background: var(--accbg);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		text-align: center;
+	}
+	.composer.dragging .pill {
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--acc);
+	}
+	.vbusy {
+		align-self: center;
+		padding-inline: var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.attach-words {
 		margin: 0;
