@@ -21,7 +21,13 @@
 		const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
 		const above = r.top - 36 > 0;
 		pos = { left, top: above ? r.top - 34 : r.bottom + 6 };
-		if (!tip.matches(':popover-open')) tip.showPopover();
+		// A menu closing hands focus back while its own popover is still mid-toggle: the browser
+		// refuses a second show then. The tip simply waits for the next hover or focus.
+		try {
+			if (!tip.matches(':popover-open')) tip.showPopover();
+		} catch {
+			/* another popover is being shown */
+		}
 	}
 	function hide() {
 		clearTimeout(timer);

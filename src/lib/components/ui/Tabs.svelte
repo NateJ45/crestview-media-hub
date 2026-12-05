@@ -45,6 +45,12 @@
 	} = $props();
 
 	const overflowOn = $derived(overflow.find((o) => o.href === current));
+	// Below 640px a row of more than three views cannot fit, and a scrolling row cuts a label in
+	// half. So it folds (CSS only, no flash): the current tab stays in the row and every other
+	// view sits in one "More" menu at its end. Views of one page (`stay`) are short and keep
+	// the row.
+	const foldable = $derived(!stay && items.length + (overflow.length ? 1 : 0) > 3);
+	const folded = $derived([...items, ...overflow].filter((i) => i.href !== current));
 	let scroller = $state<HTMLElement>();
 	let slot = $state<HTMLElement>();
 	let menuW = $state(0);
@@ -134,6 +140,7 @@
 	class:more-left={more.left}
 	class:more-right={more.right}
 	class:has-menu={overflow.length > 0}
+	class:foldable
 	data-tour={tour}
 	style:--menu-w="{menuW}px"
 >
@@ -161,7 +168,7 @@
 		{/each}
 	</div>
 	{#if overflow.length}
-		<div class="menu-slot" class:on={!!overflowOn} bind:this={slot}>
+		<div class="menu-slot wide" class:on={!!overflowOn} bind:this={slot}>
 			<Menu
 				label="More"
 				value={overflowOn?.label}
@@ -170,6 +177,16 @@
 					href: o.href,
 					selected: o.href === current
 				}))}
+			/>
+			{#if overflowOn}<span class="mark" aria-hidden="true"></span>{/if}
+		</div>
+	{/if}
+	{#if foldable}
+		<div class="menu-slot narrow" class:on={!!overflowOn}>
+			<Menu
+				label="More"
+				value={overflowOn?.label}
+				items={folded.map((o) => ({ label: o.label, href: o.href }))}
 			/>
 			{#if overflowOn}<span class="mark" aria-hidden="true"></span>{/if}
 		</div>
@@ -236,6 +253,30 @@
 	}
 	.menu-slot.on {
 		color: var(--acc);
+	}
+	/* The folded row (see `foldable`): one tab and the menu of the rest, below 640px only. */
+	.menu-slot.narrow {
+		display: none;
+	}
+	@media (max-width: 639.98px) {
+		.tabs.foldable {
+			display: flex;
+			align-items: stretch;
+			justify-content: space-between;
+		}
+		.tabs.foldable .row {
+			flex: 1 1 auto;
+			min-width: 0;
+			mask-image: none;
+		}
+		.tabs.foldable .tab:not(.on),
+		.tabs.foldable .menu-slot.wide,
+		.tabs.foldable .nudge {
+			display: none;
+		}
+		.tabs.foldable .menu-slot.narrow {
+			display: flex;
+		}
 	}
 	.row {
 		display: flex;
