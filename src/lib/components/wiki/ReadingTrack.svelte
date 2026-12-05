@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Reading progress around a guide's or lesson's body (README "Reading progress", DESIGN.md
+	// Reading progress around a guide's or lesson's body (docs/REFERENCE.md "Reading progress", DESIGN.md
 	// "Reading progress"): a slim line with the percent and a word under the header that stays
 	// at the top of the window while you read (sticky inside this wrapper, so it leaves when the
 	// body ends; --read-top clears a sticky bar above it), "Pick up where you left off" for a

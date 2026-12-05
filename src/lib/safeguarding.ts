@@ -1,4 +1,4 @@
-// Safeguarding training dates (README "Safeguarding training dates"). For leaders and adults who
+// Safeguarding training dates (docs/REFERENCE.md "Safeguarding training dates"). For leaders and adults who
 // serve with under-18s the hub keeps ONLY three things per person: a training name (from a
 // leader-edited list), the date it was done and the date it runs out. No certificate numbers,
 // check results, documents or notes, and the words never say what the church requires: the

@@ -1,4 +1,4 @@
--- Gear upkeep schedule and wishlist (README "Gear, faults and panic cards"). App-owned: the rota
+-- Gear upkeep schedule and wishlist (docs/REFERENCE.md "Gear, faults and panic cards"). App-owned: the rota
 -- sync never touches these, nothing goes to the Sheet and no email is sent. Archive, never
 -- delete. There are on purpose NO columns for prices, serial numbers, passwords or IP addresses.
 

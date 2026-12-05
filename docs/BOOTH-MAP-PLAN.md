@@ -81,7 +81,7 @@ It extends Gear; it is not a second equipment list.
 4. Offline saving, search kind, a tour step for the viewer, docs.
 
 Each slice: lint, check, test, build, `ui:budget`, `ui:tokens`, a 320px sweep, both themes,
-Standard and Large text. README "Gear, faults and panic cards" and DESIGN.md "Gear and
+Standard and Large text. docs/REFERENCE.md "Gear, faults and panic cards" and DESIGN.md "Gear and
 panic cards" grow a "Booth map" part in the same PRs.
 
 ## Design references (2026-12-04)

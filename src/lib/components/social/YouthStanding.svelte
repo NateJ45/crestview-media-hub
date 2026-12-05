@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A youth card's "Where it stands" (README "Social desk", youth account): the state and the
+	// A youth card's "Where it stands" (docs/REFERENCE.md "Social desk", youth account): the state and the
 	// calm word beside it, the note when it was sent back, what still stands between the card and
 	// Ready to post, and the buttons for what this person may do. The maker asks for a check; an
 	// approver ticks "People checked", approves, sends back with a short note, marks Posted and

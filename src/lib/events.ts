@@ -1,6 +1,6 @@
 // The events rota, pure parts shared by the server module, the pages and the tests: types,
 // form checking, who may manage which team's events, the Upcoming / Mine / Past split and the
-// words. No bindings, no clock. Server side (D1): src/lib/server/events.ts. README "Events rota".
+// words. No bindings, no clock. Server side (D1): src/lib/server/events.ts. docs/REFERENCE.md "Events rota".
 //
 // An event belongs to ONE team (AV, Creative, Youth social, Worship) and needs a crew: a list of
 // roles, each a name, how many, and optionally a Training tab job. People get on it by taking an

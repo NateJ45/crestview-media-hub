@@ -1,4 +1,4 @@
-// "Flag as out of date" on a library document (README "Document library"). D1 only: nothing
+// "Flag as out of date" on a library document (docs/REFERENCE.md "Document library"). D1 only: nothing
 // goes to the Sheet and nobody is emailed. One open flag per document and person. A
 // coordinator answers a document's flags together ("It is still right"), which also stamps the
 // document's "Checked" date. Nothing is deleted.

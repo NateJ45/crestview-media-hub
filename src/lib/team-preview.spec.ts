@@ -6,7 +6,7 @@ import { can, rolesOf, type AnyRole } from './capabilities';
 import { CAPABILITY_NAMES } from './capabilities';
 import { CAPABILITY_WORDS, canWords } from './capability-words';
 import { previewFor, whoWords } from './team-preview';
-import { worshipWorkspace } from './team';
+import { worshipItemsFor } from './team';
 import { focusNav } from './team-focus';
 import { ORDERS } from './home/persona';
 import { defOf } from './home/registry';
@@ -142,10 +142,14 @@ describe('previewFor: the same functions as the real frame', () => {
 			const w = p.views.find((x) => x.id === 'worship');
 			if (w) {
 				expect(w.bar.map((i) => i.href)).toEqual(
-					worshipWorkspace.filter((i) => i.bar).map((i) => i.href)
+					worshipItemsFor(roles, false)
+						.filter((i) => i.bar)
+						.map((i) => i.href)
 				);
 				expect(w.more.map((i) => i.href)).toEqual(
-					worshipWorkspace.filter((i) => !i.bar).map((i) => i.href)
+					worshipItemsFor(roles, false)
+						.filter((i) => !i.bar)
+						.map((i) => i.href)
 				);
 			}
 			const groups = adminGroupsFor(roles);

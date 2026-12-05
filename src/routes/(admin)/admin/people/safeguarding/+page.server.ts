@@ -1,5 +1,5 @@
 // Safeguarding training dates, for leaders (safeguarding.manage on every load and action). Per
-// person only a training name, the date done and the date it runs out. README "Safeguarding
+// person only a training name, the date done and the date it runs out. docs/REFERENCE.md "Safeguarding
 // training dates". Nothing here is emailed or sent to the Sheet; the person comes from the Roster.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';

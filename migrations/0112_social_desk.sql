@@ -1,4 +1,4 @@
--- The social desk, part 1 (docs/SOCIAL-PLAN.md, README "Social desk").
+-- The social desk, part 1 (docs/SOCIAL-PLAN.md, docs/REFERENCE.md "Social desk").
 --
 -- 1. One more role an admin can grant: `creativeLead` (the person who posts to Instagram and
 --    Facebook). SQLite cannot change a CHECK in place, so role_grants is rebuilt with the wider

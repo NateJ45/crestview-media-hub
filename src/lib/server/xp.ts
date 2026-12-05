@@ -103,11 +103,11 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 		: null;
 	const thanksRead =
 		who.rota && can(who.roles, 'thanks.receive') ? thanksFor(db, who.rota, 1000) : null;
-	// Guides read to the end (README "Reading progress"): the person's own rows only.
+	// Guides read to the end (docs/REFERENCE.md "Reading progress"): the person's own rows only.
 	const readingRead = can(who.roles, 'guides.read')
 		? guidesRead(db, who.person).catch(() => [])
 		: null;
-	// Shoots covered and uploaded (README "Shoot board"): claims are keyed by the rota name, so only
+	// Shoots covered and uploaded (docs/REFERENCE.md "Shoot board"): claims are keyed by the rota name, so only
 	// people on the rota (team.enter, never a typed guest name). Not shoots.read: narrowing who sees
 	// the board must never lower XP already earned.
 	const shootsRead =

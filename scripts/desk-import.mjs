@@ -1,7 +1,7 @@
 // Put a set of sound desk renders into R2 `MEDIA` for the trainer (/my/learn/desk), as ONE
 // versioned unit: desk/<version>/<view>.webp, desk/<version>/controls.json and set.json, then
 // desk/current.json points at the new version (moved last, so a half import never shows).
-// The renders stay OUTSIDE the repo (README "Sound desk trainer"); nothing here goes in git.
+// The renders stay OUTSIDE the repo (docs/REFERENCE.md "Sound desk trainer"); nothing here goes in git.
 //
 //   node scripts/desk-import.mjs <folder> --version v1                     # dry run: checks only
 //   node scripts/desk-import.mjs <folder> --version v1 --local             # local R2 (wrangler dev)

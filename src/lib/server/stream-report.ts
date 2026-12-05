@@ -1,4 +1,4 @@
-// The stream report on the server (README "Stream report", table `stream_stats`). Counts and
+// The stream report on the server (docs/REFERENCE.md "Stream report", table `stream_stats`). Counts and
 // words only: no viewer names, no comment text, nothing public. A leader types a row (the
 // always-works path) or a source fills it from the 5-minute pull; a typed number is never
 // overwritten. Routes check `stream.read` or `stream.edit`. Never emailed, nothing to the Sheet.

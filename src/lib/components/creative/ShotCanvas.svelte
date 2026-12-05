@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The picture of a shots map (README "Shot spots"), shared by the viewer and the editor. Plain
+	// The picture of a shots map (docs/REFERENCE.md "Shot spots"), shared by the viewer and the editor. Plain
 	// SVG over the booth map model, its own drawing so the booth map's canvas stays the signal
 	// path's. A spot is a pin card in its job's colour with the job's icon and word; a keep-clear
 	// area is a hatched block that says "Keep clear" and why (never colour alone). Every box is a

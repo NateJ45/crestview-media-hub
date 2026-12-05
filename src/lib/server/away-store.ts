@@ -1,4 +1,4 @@
-// The hub's own away dates in D1 (`away_dates`, migration 0126; README "Availability"). The
+// The hub's own away dates in D1 (`away_dates`, migration 0126; docs/REFERENCE.md "Availability"). The
 // only file that reads or writes the table. Rows are ended, never deleted. Nothing here talks
 // to the Sheet: callers save here first, send the existing Sheet action, then `markSheet`.
 //

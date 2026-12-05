@@ -1,4 +1,4 @@
-// Licensing (README "Licensing") over the real migrations (node:sqlite). Placeholder songs and
+// Licensing (docs/REFERENCE.md "Licensing") over the real migrations (node:sqlite). Placeholder songs and
 // licences only: invented titles, never a real song, price, account or login.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';

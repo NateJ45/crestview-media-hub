@@ -1,4 +1,4 @@
--- Brand kit files and shared galleries (README "Brand kit" and "Galleries").
+-- Brand kit files and shared galleries (docs/REFERENCE.md "Brand kit" and "Galleries").
 -- App-owned: nothing goes to the Sheet and nobody is emailed. Archive, never delete.
 -- No table here holds a person: `by` columns are Roster/person keys, never shown to viewers.
 

@@ -1,4 +1,4 @@
-// The draft rota helper's rules (README "Draft rota helper"): who could fill each open job over
+// The draft rota helper's rules (docs/REFERENCE.md "Draft rota helper"): who could fill each open job over
 // a range of Sundays, with the reasons and a runner-up. A preview only; nothing here writes.
 // Pure and deterministic: the same rota in gives the same plan out, whatever order the lists
 // arrive in. Tested in rota-draft.spec.ts.

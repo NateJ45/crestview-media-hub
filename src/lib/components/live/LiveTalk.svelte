@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Crew voice on the live cue screen (README "Team chat", "Voice"; DESIGN.md "Live Sunday" and
+	// Crew voice on the live cue screen (docs/REFERENCE.md "Team chat", "Voice"; DESIGN.md "Live Sunday" and
 	// "Chat"): for someone who may open this service's crew room while voice is on, a compact "Crew
 	// voice" button joins that room's call, then becomes Hold to talk (push to talk is the crew
 	// default) with Leave beside it. Drawn only when the hub says so (/my/chat/live finds the room and

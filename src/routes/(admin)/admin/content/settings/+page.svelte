@@ -193,7 +193,7 @@
 	]);
 
 	// The state chips on the group headings, from what is typed now, so the page reads at a glance.
-	// What the Subsplash switch can do right now: keys, then the last read (README "Subsplash feed").
+	// What the Subsplash switch can do right now: keys, then the last read (docs/REFERENCE.md "Subsplash feed").
 	const subsplashLine = $derived.by(() => {
 		const s = data.subsplash;
 		if (!s.keys)

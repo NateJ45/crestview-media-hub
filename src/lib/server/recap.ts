@@ -1,4 +1,4 @@
-// The Sunday recap on the server (README "Sunday recap", table `sunday_recaps`): gathered from
+// The Sunday recap on the server (docs/REFERENCE.md "Sunday recap", table `sunday_recaps`): gathered from
 // the hub's own tables, on demand by a coordinator or by the pull on Monday morning, never by a
 // public request. No outside API is called; the viewer number is typed in by a person. A
 // refresh replaces the gathered facts and keeps the coordinator's words. Routes check

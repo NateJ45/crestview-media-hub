@@ -1,4 +1,4 @@
-// Sunday crew rooms on the server (team chat step 3, README "Team chat"): what the rota mirror
+// Sunday crew rooms on the server (team chat step 3, docs/REFERENCE.md "Team chat"): what the rota mirror
 // says about one service's crew room, worked out on every read. Reads the mirror (services,
 // Setup) and the hand-backs (`declines`) only; never a chat table (src/lib/server/chat.ts is the
 // only module that touches those) and never writes. Phases come only from `crewRoomPhase`.

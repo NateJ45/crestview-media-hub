@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The Turnstile bot check for the two forms that can cause an email: "Try a Sunday" (action
-	// signup) and the sign-in email form (action signin). README "Bot check (Turnstile)".
+	// signup) and the sign-in email form (action signin). docs/REFERENCE.md "Bot check (Turnstile)".
 	// Managed mode, drawn only when Cloudflare needs the visitor to press something
 	// (appearance "interaction-only"), so almost everyone sees nothing and nothing moves. The
 	// widget puts its token in a hidden `cf-turnstile-response` field inside the form.

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The week's sermon and its clip marks (README "Social desk", docs/SOCIAL-PLAN.md step 2).
+	// The week's sermon and its clip marks (docs/REFERENCE.md "Social desk", docs/SOCIAL-PLAN.md step 2).
 	// The panel: the sermon link and title (set or change in a sheet), "Open the sermon", then
 	// one row per mark: the line that hooks, the time range, who marked it (first name), the OK
 	// lamp (a word, neutral while waiting, never red), "Make a post" (or "Open the post" once

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Where to stand" on a shoot (README "Shot spots"): the spots a leader chose for this shoot,
+	// "Where to stand" on a shoot (docs/REFERENCE.md "Shot spots"): the spots a leader chose for this shoot,
 	// by name and job, and a link that opens the room's map with them lit. Places only, never who.
 	// A leader with no spots chosen yet gets "Choose spots" instead.
 	import Icon from '../Icon.svelte';

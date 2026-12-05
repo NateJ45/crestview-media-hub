@@ -1,4 +1,4 @@
-// The sermon series calendar for the team (README "Sunday prep"), read only: the series that are
+// The sermon series calendar for the team (docs/REFERENCE.md "Sunday prep"), read only: the series that are
 // running or coming up, their Sundays, who preaches (first names) and the finished artwork.
 // Art due dates and statuses are leaders' working notes, so they are not sent here.
 import { env } from 'cloudflare:workers';

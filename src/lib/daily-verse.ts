@@ -1,4 +1,4 @@
-// The daily verse (DESIGN.md "Daily verse", README "Daily verse"): one short Bible verse about
+// The daily verse (DESIGN.md "Daily verse", docs/REFERENCE.md "Daily verse"): one short Bible verse about
 // serving, work, gifts and effort, beside the greeting on My Sundays. One `documents` row, kind
 // `verses`, slug `daily`, the whole list in `meta.items`, edited at /admin/content/verses with
 // ListEditor. Readers get the published list over the code default below (never empty); the

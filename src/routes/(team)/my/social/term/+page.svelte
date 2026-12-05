@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The youth account's end-of-term review (README "Social desk", youth account; DESIGN.md
+	// The youth account's end-of-term review (docs/REFERENCE.md "Social desk", youth account; DESIGN.md
 	// "Social desk"). Youth approvers, coordinators and admins. The body is `YouthTermReview`:
 	// counts, no list of who made what, no ranking, nothing red.
 	import SocialTabs from '#lib/components/social/SocialTabs.svelte';

@@ -1,4 +1,4 @@
-// Church staff (README "Profiles and team directory"). One `documents` row, kind `staff`, slug
+// Church staff (docs/REFERENCE.md "Profiles and team directory"). One `documents` row, kind `staff`, slug
 // `church-staff`, the whole list in `meta.items`, edited at /admin/content/staff with
 // ListEditor. The team directory (/my/team, team.directory) shows the PUBLISHED list under the
 // team table: name, job title and a work email. Nowhere else: never public, never the worship

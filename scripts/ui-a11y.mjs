@@ -1,4 +1,4 @@
-// WCAG 2.2 AA scan (axe-core) of the public pages and the main signed-in pages (README
+// WCAG 2.2 AA scan (axe-core) of the public pages and the main signed-in pages (docs/REFERENCE.md
 // "Browser checks", DESIGN.md "Accessibility: WCAG 2.2 AA"). Against a running LOCAL server:
 //
 //   npm run ui:a11y -- --url http://127.0.0.1:4391 --coord <cookie> --volunteer <cookie>

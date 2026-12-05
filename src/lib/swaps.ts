@@ -1,4 +1,4 @@
-// Volunteer swaps (README "Swaps"): the rules for trading one person's job for another's, and
+// Volunteer swaps (docs/REFERENCE.md "Swaps"): the rules for trading one person's job for another's, and
 // the words for them. Pure, no bindings, tested in swaps.spec.ts. A swap changes nothing on the
 // rota by itself: a coordinator approves it (src/lib/server/swaps.ts).
 import {

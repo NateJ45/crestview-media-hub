@@ -1,4 +1,4 @@
-// The announcement loop for leaders (README "Sunday prep"): slides and clips from the library with
+// The announcement loop for leaders (docs/REFERENCE.md "Sunday prep"): slides and clips from the library with
 // a start and end date and an order. A slide past its end date drops off the player by itself;
 // leaders see "3 slides end this week". App-owned; archive, never delete. Every action checks
 // 'loop.manage' again.

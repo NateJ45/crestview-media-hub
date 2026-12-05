@@ -1,4 +1,4 @@
-// Content Security Policy reports (README "Security headers"): one compact log line per
+// Content Security Policy reports (docs/REFERENCE.md "Security headers"): one compact log line per
 // report, directive and blocked origin only, rationed per sender and per minute. No D1, no
 // sign-in, always 204.
 import type { RequestHandler } from './$types';

@@ -37,7 +37,7 @@ instead of listing them, and the Checklists tab can then be left alone or hidden
 coordinators who change a checklist in the hub can copy the change into the tab by hand if they
 want the Friday email to match.
 
-**Asking someone to cover lives in the hub only** (2026-11-22, README "Finding cover"). A
+**Asking someone to cover lives in the hub only** (2026-11-22, docs/REFERENCE.md "Finding cover"). A
 coordinator's "Ask Jordan" on `/admin` shows on Jordan's My Sundays with Yes and No; nobody is
 emailed or texted, so it only reaches people who open the hub. When the short emails go on
 (step 3), the Wednesday email would carry it like this, built dormant first and tried on the
@@ -83,7 +83,7 @@ To turn it on: apply migration `0105`, then `wrangler secret put ARRIVALS` and e
 
 ## Web analytics (`WEB_ANALYTICS`, built 2026-12-03, off)
 
-One switch, `WEB_ANALYTICS`, a Hub Worker secret that is either exactly `on` or absent (read by `analyticsOn`, `src/lib/server/web-analytics.ts`; not in `wrangler.jsonc`). Absent: no beacon anywhere. On: the Cloudflare Web Analytics beacon on the five public pages and `/privacy` only (README "Web analytics"); numbers in the Cloudflare dashboard, Analytics, Web analytics.
+One switch, `WEB_ANALYTICS`, a Hub Worker secret that is either exactly `on` or absent (read by `analyticsOn`, `src/lib/server/web-analytics.ts`; not in `wrangler.jsonc`). Absent: no beacon anywhere. On: the Cloudflare Web Analytics beacon on the five public pages and `/privacy` only (docs/REFERENCE.md "Web analytics"); numbers in the Cloudflare dashboard, Analytics, Web analytics.
 
 Order, because the published privacy page must say so first:
 
@@ -95,7 +95,7 @@ Way back: delete the secret (`wrangler secret delete WEB_ANALYTICS`), then put t
 
 ## Away dates in the hub (`AWAY_HUB` on since 2026-12-03)
 
-One switch, `AWAY_HUB`, a Hub Worker secret that is either exactly `on` or absent (`awayHubOn`, `src/lib/away-dates.ts`; not in `wrangler.jsonc`). Absent: away dates live in the Sheet only, exactly as before; `away_dates` is never read, `/admin/away` is a 404 and the picker's hub saves (`?/days`, `?/stretch`, `?/end`, `?/weeks`) are 404s. README "Away dates in the hub" has what it does.
+One switch, `AWAY_HUB`, a Hub Worker secret that is either exactly `on` or absent (`awayHubOn`, `src/lib/away-dates.ts`; not in `wrangler.jsonc`). Absent: away dates live in the Sheet only, exactly as before; `away_dates` is never read, `/admin/away` is a 404 and the picker's hub saves (`?/days`, `?/stretch`, `?/end`, `?/weeks`) are 404s. docs/REFERENCE.md "Away dates in the hub" has what it does.
 
 To turn it on:
 
@@ -111,7 +111,7 @@ Way back: `npx wrangler secret delete AWAY_HUB`. Readers go back to the Sheet's 
 
 ## NIV daily verse (`BIBLE_API_KEY`, built 2026-12-03, off)
 
-One switch, `BIBLE_API_KEY`, a Hub Worker secret holding an API.Bible Starter key (free, non-commercial, 5,000 calls a month; the app on api.bible has the NIV added). Absent: no request to API.Bible is ever made and the daily verse shows the verse list as it is (the built-in BSB). README "Daily verse" has what it does.
+One switch, `BIBLE_API_KEY`, a Hub Worker secret holding an API.Bible Starter key (free, non-commercial, 5,000 calls a month; the app on api.bible has the NIV added). Absent: no request to API.Bible is ever made and the daily verse shows the verse list as it is (the built-in BSB). docs/REFERENCE.md "Daily verse" has what it does.
 
 To turn it on:
 
@@ -125,7 +125,7 @@ Way back: `npx wrangler secret delete BIBLE_API_KEY`. The page goes back to the 
 
 ## Booth links (`BRIDGE_SECRET` plus a switch per link, built 2026-12-04, off)
 
-README "Booth bridge" has what it does; `bridge/README.md` installs the bridge on the booth PC. Read only: the hub never changes OBS, ProPresenter or the desk.
+docs/REFERENCE.md "Booth bridge" has what it does; `bridge/README.md` installs the bridge on the booth PC. Read only: the hub never changes OBS, ProPresenter or the desk.
 
 To turn it on:
 
@@ -137,7 +137,7 @@ Way back: switch a link off (its last state is forgotten at once), or `npx wrang
 
 ## Subsplash feed (built 2026-12-04, off; waiting on Subsplash)
 
-Two halves: the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET`, and the Hub setting "Subsplash feed" (Hub settings, `/admin/content/settings`). Both on, the Watch page shows the latest sermons and the next live stream from Subsplash (README "Subsplash feed"). Either off: no request to Subsplash, and `/watch` is as it was. Who owns Subsplash and the stream schedule is on the Dec 8 planning meeting agenda.
+Two halves: the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET`, and the Hub setting "Subsplash feed" (Hub settings, `/admin/content/settings`). Both on, the Watch page shows the latest sermons and the next live stream from Subsplash (docs/REFERENCE.md "Subsplash feed"). Either off: no request to Subsplash, and `/watch` is as it was. Who owns Subsplash and the stream schedule is on the Dec 8 planning meeting agenda.
 
 1. **Jess asks Subsplash** (her Client Success Manager) for API access for the church, and someone with the church's say-so fills in the documents form at developer.subsplash.com/form. The form gives the API documents only; the credentials come from the account manager.
 2. **Finish the reader** (a session in this repo): read the documents, fill in `readFromSubsplash` and `WEBHOOK_SCHEME` in `src/lib/server/subsplash-api.ts` (its top note lists what), rename the secrets if Subsplash calls them something else (`src/app.d.ts`, `docs/OWNERSHIP.md`, this step), add any picture host that is not on `subsplash.com` to `img-src` in `src/lib/csp.ts`, and test with placeholder fixtures. Merge.
@@ -149,7 +149,7 @@ Way back: untick "Subsplash feed" (the block goes from `/watch` at once). To rem
 
 ## Planning Center (`PCO_APP_ID`, `PCO_SECRET`, built 2026-12-04, off)
 
-Reads Planning Center Services plans into this Sunday's order (README "Planning Center"). Two things must both be true: the token secrets are set and an admin has switched it on. Nothing is sent to Planning Center: the hub only reads plan and item titles, lengths and order.
+Reads Planning Center Services plans into this Sunday's order (docs/REFERENCE.md "Planning Center"). Two things must both be true: the token secrets are set and an admin has switched it on. Nothing is sent to Planning Center: the hub only reads plan and item titles, lengths and order.
 
 To turn it on, once the church has Planning Center Services:
 
@@ -247,7 +247,7 @@ Forms (Responses, stop accepting) rather than deleting it, and take its link out
 ## Notifications to phones (on for everyone since 2026-12-03)
 
 Web push is built and does nothing until both halves are on: the VAPID secrets on the Worker and
-the switch on `/admin/switches`. README "Install and push" says how it behaves.
+the switch on `/admin/switches`. docs/REFERENCE.md "Install and push" says how it behaves.
 
 Under-18 volunteers may get notifications like everyone else (Nathan, 2026-12-03). Before
 "On for everyone", try it on your own iPhone and Android phone.
@@ -327,7 +327,7 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
   "Hours each person gets", `coverCascadeHours`, 1 to 48, default 24). Only someone with
   `rota.edit` (coordinators, admins) can change it; saving writes an audit row
   (`coverCascadeSetting`) as well as the settings history. Default **off**.
-- **What it does** (README "Finding cover"): adds "Ask in turn" beside Ask on an open job. The hub
+- **What it does** (docs/REFERENCE.md "Finding cover"): adds "Ask in turn" beside Ask on an open job. The hub
   asks the cover list one at a time in the hub (no email, no text), moving on after a no or when
   a turn runs out. Phones hear about it only through the existing `ask` push, which stays under
   the Notifications switch.
@@ -364,7 +364,7 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
 
 Nathan's decision of 2026-12-02. When the code readers cannot pick the items out of an order
 of worship, a Workers AI model reads that document's stored words and names the items
-(README "Worship documents", `src/lib/server/worship-ai.ts`). The code readers always go
+(docs/REFERENCE.md "Worship documents", `src/lib/server/worship-ai.ts`). The code readers always go
 first, the reply is checked against the document, and the result is marked "Read by AI,
 check it".
 
@@ -393,7 +393,7 @@ and stay off.
 
 Nathan's decision of 2026-12-04: automatic captions for the sermon and service, read by a
 Whisper model on the existing Workers AI binding (`AI`, `@cf/openai/whisper-large-v3-turbo`).
-No other model, no key, no new binding. Plan: `docs/CAPTIONS-PLAN.md`; README "Live captions".
+No other model, no key, no new binding. Plan: `docs/CAPTIONS-PLAN.md`; docs/REFERENCE.md "Live captions".
 
 Two things must both be true: the binding (already in `wrangler.jsonc`) and the switch. An
 admin (`captions.switch`) opens `/my/captions` and presses "Switch on". It is stored in

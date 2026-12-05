@@ -1,4 +1,4 @@
-// The Chat place (README "Team chat", DESIGN.md "Chat"): the room list for the sidebar, the team
+// The Chat place (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): the room list for the sidebar, the team
 // emoji and GIF shelf, and the person's recent emoji. 404 while teamChat is off, for a young person
 // while chatMinors is off, and for anyone chat is not open to (`listRooms` says null).
 //
@@ -6,7 +6,7 @@
 // names and faces from the team directory (chat-people.ts), never Roster names. `dms` is null when
 // this person has no direct messages at all (the switch off, or someone under 18).
 //
-// Voice (README "Team chat", "Voice"): only while chatVoice is on, the Realtime secrets are set and
+// Voice (docs/REFERENCE.md "Team chat", "Voice"): only while chatVoice is on, the Realtime secrets are set and
 // this person has chat.voice; `voice.rooms` are the listed rooms with a call (team rooms, Leaders,
 // open Sunday crews). /my/chat/voice re-checks each room on every call.
 import { error } from '@sveltejs/kit';
@@ -80,8 +80,8 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		),
 		chatDirectory: can(locals.roles, 'team.directory'),
 		chatMe: {
-			pid: (locals.rota && people.get(locals.rota)?.pid) || '',
-			chip: (locals.rota && people.get(locals.rota)?.chip) || '',
+			pid: people.get(viewer.key)?.pid || '',
+			chip: people.get(viewer.key)?.chip || '',
 			invisible
 		},
 		// How many people each area of the phone's places strip has (counts only, never who): each

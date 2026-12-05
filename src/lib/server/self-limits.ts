@@ -1,4 +1,4 @@
-// Per-person daily caps (table self_limits, migration 0138; README "Daily caps"). Each take is
+// Per-person daily caps (table self_limits, migration 0138; docs/REFERENCE.md "Daily caps"). Each take is
 // ONE guarded upsert, so two requests at once can never both slip past the cap. The person is
 // stored only as a one-way hash, and rows older than yesterday go on the next write.
 import { addDays } from './db.js';

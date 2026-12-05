@@ -1,4 +1,4 @@
-// The youth account's end-of-term review (README "Social desk", youth account). For youth
+// The youth account's end-of-term review (docs/REFERENCE.md "Social desk", youth account). For youth
 // approvers, coordinators and admins (social.youth.oversee) while the hub setting "Youth
 // account" is on (404 otherwise); every load and action checks both. Counts from the youth
 // cards beside the written part, stored as a `documents` row (kind youth-term). No list of who

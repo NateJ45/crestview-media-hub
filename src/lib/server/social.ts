@@ -1,4 +1,4 @@
-// The social desk's week planner in D1 (social_posts, migration 0112; README "Social desk").
+// The social desk's week planner in D1 (social_posts, migration 0112; docs/REFERENCE.md "Social desk").
 // App-owned: nothing goes to the Sheet, nobody is emailed or pushed, nothing is deleted
 // (archive sets archived_at). The person on every write is the caller's rota name
 // (`locals.rota`), never a form field. Every write is audited.

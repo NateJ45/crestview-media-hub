@@ -1,4 +1,4 @@
-// Desktop companion feed (README "Desktop companion"): four numbers for one member's desktop
+// Desktop companion feed (docs/REFERENCE.md "Desktop companion"): four numbers for one member's desktop
 // console, behind `Authorization: Bearer <COMPANION_TOKEN>` (constant time). Counts and a time
 // only, never a name. Read only, never cached, no CORS (a desktop app, not a browser page).
 import { env } from 'cloudflare:workers';

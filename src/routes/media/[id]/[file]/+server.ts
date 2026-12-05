@@ -48,7 +48,7 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 			? await isGearPhoto(env.DB, m.id)
 			: false;
 	// Series art and loop slides were checked when a leader put them there (no release, but a
-	// leader ticked "nobody is in it"; never held). Signed-in team only (README "Sunday prep").
+	// leader ticked "nobody is in it"; never held). Signed-in team only (docs/REFERENCE.md "Sunday prep").
 	const mayPrep =
 		!open &&
 		!mayManage &&
@@ -56,7 +56,7 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 		!!locals.user &&
 		(can(locals.roles, 'prep.read') || can(locals.roles, 'loop.view')) &&
 		(await isPrepMedia(env.DB, m.id));
-	// A video under review needs no release either: signed-in review people only (README "Video
+	// A video under review needs no release either: signed-in review people only (docs/REFERENCE.md "Video
 	// review"). It never reaches a public page, because public pages need isPublicReady.
 	const mayReview =
 		!open &&

@@ -1,4 +1,4 @@
-// The youth account's end-of-term review, pure parts (README "Social desk", youth account;
+// The youth account's end-of-term review, pure parts (docs/REFERENCE.md "Social desk", youth account;
 // tested in youth-term.spec.ts). A term is spring (January to April), summer (May to August)
 // or fall (September to December). The review is a `documents` row, kind `youth-term`, slug
 // the term ("2026-fall"): what went well, what to change, and a count of worries raised (never

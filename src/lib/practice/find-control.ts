@@ -1,4 +1,4 @@
-// "Find the control" (README "Sound desk trainer", DESIGN.md "Sound desk trainer"): the desk
+// "Find the control" (docs/REFERENCE.md "Sound desk trainer", DESIGN.md "Sound desk trainer"): the desk
 // trainer's Check yourself mode. A prompt names a job to do in plain words, as a volunteer
 // meets it on a Sunday, and the learner finds the control on the picture or in the list.
 // Original situations in our own words, generic to a digital desk of the booth's type on its

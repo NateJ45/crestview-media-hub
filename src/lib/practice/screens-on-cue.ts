@@ -1,4 +1,4 @@
-// "Screens on cue": the slides trainer's Check yourself drill (README "Slides trainer"). A moment
+// "Screens on cue": the slides trainer's Check yourself drill (docs/REFERENCE.md "Slides trainer"). A moment
 // from a service and four things you could do; every choice says what the screens would show.
 // Questions are typed data in `content/slides-trainer.ts`; scoring is the "Which first?" rule.
 import { DRILL_QUESTIONS, type DrillQuestion } from '#lib/content/slides-trainer.js';

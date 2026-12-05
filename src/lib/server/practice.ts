@@ -1,4 +1,4 @@
-// Practice results (README "Practice"): one row per person and drill, only ever added to, and
+// Practice results (docs/REFERENCE.md "Practice"): one row per person and drill, only ever added to, and
 // a per-week round count so the small weekly XP can be capped. The person is always personKey,
 // never a form field. Drill scores are worked out in the browser: they feed only the person's
 // own small XP (capped), never a ranking, the rota or training, so they are clamped, not proved.

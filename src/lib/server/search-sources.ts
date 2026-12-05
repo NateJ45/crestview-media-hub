@@ -1,7 +1,7 @@
 // What the hub search (Ctrl+K) can find, for the person asking. GET /search.json builds the
 // list on request from the live tables, so nothing goes stale and no publish path has to
 // remember to update an index. Each source names the capability it needs; a source the
-// viewer lacks is never even read. README "Search" has the list.
+// viewer lacks is never even read. docs/REFERENCE.md "Search" has the list.
 //
 // Adding a kind (announcements, say): write a source below (or in your own module) and add
 // it to SOURCES. Never put an email, phone number or away date in an item.
@@ -807,7 +807,7 @@ const lookSource: SearchSource = {
 };
 
 /**
- * Gear and the "Something's wrong" cards (README "Gear, faults and panic cards"). A card is a
+ * Gear and the "Something's wrong" cards (docs/REFERENCE.md "Gear, faults and panic cards"). A card is a
  * "Fix it now" result that opens that card. Never an item's private notes or its faults.
  */
 const gearSource: SearchSource = {

@@ -757,7 +757,7 @@ export const teamTours: Tour[] = [
 		]
 	},
 	{
-		// Shot spots (docs/CREATIVE-TOOLS-PLAN.md parts 2 and 3, README 'Shot spots').
+		// Shot spots (docs/CREATIVE-TOOLS-PLAN.md parts 2 and 3, docs/REFERENCE.md 'Shot spots').
 		id: 'shot-spots',
 		version: 1,
 		kind: 'page',
@@ -786,7 +786,7 @@ export const teamTours: Tour[] = [
 		]
 	},
 	{
-		// Team chat (docs/CHAT-PLAN.md, README 'Team chat'). Pointing only: no step asks for a
+		// Team chat (docs/CHAT-PLAN.md, docs/REFERENCE.md 'Team chat'). Pointing only: no step asks for a
 		// press, since sending and asking both write.
 		id: 'chat',
 		version: 1,

@@ -1,4 +1,4 @@
-// Reading progress saves (README "Reading progress"): the reading tracker posts
+// Reading progress saves (docs/REFERENCE.md "Reading progress"): the reading tracker posts
 // `{ page, percent, block, course? }` as JSON. The person is always personKey(locals), never a
 // field; the page must be one the reader may open (saveReading checks). Own rows only.
 import { env } from 'cloudflare:workers';

@@ -1,4 +1,4 @@
-// The rota sync in words (README "Rota sync"). Two different times, never mixed up: when the hub
+// The rota sync in words (docs/REFERENCE.md "Rota sync"). Two different times, never mixed up: when the hub
 // last CHECKED the Sheet successfully (pull_checks, every 5-minute pull), and when the Sheet's
 // data last CHANGED (meta.syncedAt, only when something is different). Pure.
 import { CHURCH_TZ, churchClock } from './service-status.js';

@@ -1,4 +1,4 @@
--- The AI fallback reader for orders of worship (src/lib/server/worship-ai.ts, README "Worship
+-- The AI fallback reader for orders of worship (src/lib/server/worship-ai.ts, docs/REFERENCE.md "Worship
 -- documents", docs/SWITCH.md). Both tables are app-owned: nothing goes to the Sheet.
 -- Built switched off: worship_ai_settings starts empty, which means off.
 

@@ -1,4 +1,4 @@
--- Away dates, hub first (docs/ROTA-MASTER-PLAN.md stage 4, README "Availability"). One row per
+-- Away dates, hub first (docs/ROTA-MASTER-PLAN.md stage 4, docs/REFERENCE.md "Availability"). One row per
 -- thing a person said: a single day (`date`: from_date = to_date), a stretch (`range`, both
 -- ends), or "never the Nth Sunday" (`nth`, `week` 1 to 5; with no dates it is the standing wish,
 -- with dates it only counts inside them). `person` is the rota name; `set_by` is who saved it

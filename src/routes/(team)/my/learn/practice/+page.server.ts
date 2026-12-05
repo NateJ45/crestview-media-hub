@@ -1,4 +1,4 @@
-// Practice (README "Practice"): the drill cards with your own best and last. Warm-ups only.
+// Practice (docs/REFERENCE.md "Practice"): the drill cards with your own best and last. Warm-ups only.
 import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';

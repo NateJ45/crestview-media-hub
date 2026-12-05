@@ -1,5 +1,5 @@
 // The booth map editor (gear.manage): `/admin/gear/map/new` or one map. Save sends the whole
-// map once, guarded by the `updated_at` the page loaded (README "Gear, faults and panic cards");
+// map once, guarded by the `updated_at` the page loaded (docs/REFERENCE.md "Gear, faults and panic cards");
 // the server checks it again. The person is `locals.rota`. Nothing goes to the Sheet or emails.
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';

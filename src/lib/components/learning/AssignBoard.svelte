@@ -1,6 +1,6 @@
 <script lang="ts">
 	// "Who has what": one table of everything leaders have given, a row per person and item
-	// (README "Assigned learning"). Chips narrow it by where it is (All, Open, Done, Past the
+	// (docs/REFERENCE.md "Assigned learning"). Chips narrow it by where it is (All, Open, Done, Past the
 	// date), a search finds a person or a thing, a select narrows by kind. States are words
 	// beside the chip; nothing is red and "Past the date" is a plain fact (a done item is never
 	// past). "End" takes a row off a list and deletes nothing.

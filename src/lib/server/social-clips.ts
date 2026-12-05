@@ -1,4 +1,4 @@
-// The sermon clip picker in D1 (social_sermons and social_clips, migration 0114; README
+// The sermon clip picker in D1 (social_sermons and social_clips, migration 0114; docs/REFERENCE.md
 // "Social desk"). App-owned: nothing goes to the Sheet, nobody is emailed or pushed, nothing is
 // deleted (archive sets archived_at). The person on every write is the caller's rota name
 // (`locals.rota`), never a form field. Every write is audited. The preacher's OK

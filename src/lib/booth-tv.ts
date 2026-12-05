@@ -1,4 +1,4 @@
-// The booth TV (`/booth`, README "Booth TV", DESIGN.md "Booth TV"): the pure part. A wall
+// The booth TV (`/booth`, docs/REFERENCE.md "Booth TV", DESIGN.md "Booth TV"): the pure part. A wall
 // screen in the booth, signed in, that shows the run of service, the church clock, who is on
 // by first name and job, and the booth lamps. This file cuts the day's team down to what a TV
 // in a room may show: first names and jobs only, never contacts, away dates, confirmations,

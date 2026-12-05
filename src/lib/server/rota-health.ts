@@ -1,5 +1,5 @@
 // Rota health on the server: loads the mirror and runs the pure definitions in
-// #lib/rota-health, plus the two small things coordinators keep here (README "Rota health"):
+// #lib/rota-health, plus the two small things coordinators keep here (docs/REFERENCE.md "Rota health"):
 // the recruiting goal (one `documents` row, kind `rota-goal`) and the decisions list (kind
 // `decision`, one row each, archived never deleted). Both live in D1, never in the repo.
 import {

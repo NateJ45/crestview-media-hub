@@ -1,4 +1,4 @@
-// The one place that talks to Subsplash's API (README "Subsplash feed").
+// The one place that talks to Subsplash's API (docs/REFERENCE.md "Subsplash feed").
 //
 // NOT WRITTEN YET, on purpose (2026-12-04). Subsplash's REST API reference (auth, the media item
 // and events endpoints, field names) and its webhook signing details sit behind a sign-up form at

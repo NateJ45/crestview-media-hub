@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Who can be recognised" on a youth post card (README "Social desk", youth account): the
+	// "Who can be recognised" on a youth post card (docs/REFERENCE.md "Social desk", youth account): the
 	// approver picks people from the OK-to-post list, each a big checkbox row with the first name
 	// and the list's reference. Approvers only; a youth creator never sees who is or is not on the
 	// list. Someone picked whose entry has since ended shows a calm "No longer on the list" so

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// "Give something": what kind, which one, who, an optional gentle date and a word with it
-	// (README "Assigned learning"). The server re-checks everything; this only presents.
+	// (docs/REFERENCE.md "Assigned learning"). The server re-checks everything; this only presents.
 	import { enhance } from '$app/forms';
 	import { tick } from 'svelte';
 	import { Button, Chip, ChipRow, Field, Sheet } from '#lib/components/ui/index.js';

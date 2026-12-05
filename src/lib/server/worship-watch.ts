@@ -1,5 +1,5 @@
 // Early warning about the coming day's order of worship: the D1 side (rules in
-// #lib/worship-watch.ts, README "Worship documents"). Worked out when a coordinator's page
+// #lib/worship-watch.ts, docs/REFERENCE.md "Worship documents"). Worked out when a coordinator's page
 // loads (the overview, the rail's count, the bell, /admin/worship), from the rota mirror and
 // worship_docs. It writes nothing, sends nothing, and never throws: a problem reading it means
 // no warning, never a broken page. Callers check `worship.manage` first.

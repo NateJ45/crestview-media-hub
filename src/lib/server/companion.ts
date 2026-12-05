@@ -1,4 +1,4 @@
-// The desktop companion feed (`GET /api/companion`, README "Desktop companion"): four numbers
+// The desktop companion feed (`GET /api/companion`, docs/REFERENCE.md "Desktop companion"): four numbers
 // for one configured member's desktop console. Counts and a time only, never a name, email or
 // any other person's detail. Read only: nothing here writes to D1 (the swap sweep that expires
 // old swaps is left to the pages; expired rows are filtered by their `expires_at` instead).

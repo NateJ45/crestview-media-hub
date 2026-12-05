@@ -1,4 +1,4 @@
-// The people column for one room (README "Team chat", DESIGN.md "Chat"): GET ?room=<id>.
+// The people column for one room (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): GET ?room=<id>.
 // Re-derives access through `accessForRoom`; the same plain 404 for anything it refuses. People
 // come from the team directory (chat-people.ts): opaque ids, first name and last initial, chips,
 // and (with team.directory) faces and the card's words. Presence comes with it, never a time.

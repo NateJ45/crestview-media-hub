@@ -1,5 +1,5 @@
 // Team chat on the server: the ONLY module that reads or writes the chat tables (migrations 0144
-// and 0150). A spec checks that. Plan: docs/CHAT-PLAN.md; README "Team chat".
+// and 0150). A spec checks that. Plan: docs/CHAT-PLAN.md; docs/REFERENCE.md "Team chat".
 //
 // Rules it keeps (CLAUDE.md "Team chat"):
 //  - The person is always the viewer built from `locals` (`personKey`), never a form field.
@@ -97,6 +97,7 @@ import { isMinorNow, minorsNow } from './minors.js';
 import { accessByEmail } from './sign-in-access.js';
 import { stripLocation, walkGif } from './strip-location.js';
 import { signChatTicket } from '../../../workers/realtime/src/chat.js';
+import { guestLeaders } from './chat-leaders.js';
 import { crewFacts, crewFactsMany, crewRoomsNow, type CrewFacts } from './chat-crew.js';
 import type { CrewPhase } from '#lib/service-day.js';
 
@@ -1175,6 +1176,19 @@ async function storeMentions(
 						`INSERT OR IGNORE INTO chat_mentions (message_id, person, room_id, at) VALUES (?, ?, ?, ?)`
 					)
 					.bind(messageId, p.rota, a.roomId, at)
+					.run();
+				stored += r.meta?.changes ? 1 : 0;
+			}
+			// Chat leaders off the Roster (a Worship leader, keyed guest:<id>) are named by first name too.
+			for (const g of await guestLeaders(db, adminEmails)) {
+				if (g.key === v.key || firstNameOf(g.name).toLowerCase() !== name) continue;
+				const them: ChatViewer = { key: g.key, rota: null, roles: g.roles };
+				if (!(await accessForRoom(db, them, a.roomId)).ok) continue;
+				const r = await db
+					.prepare(
+						`INSERT OR IGNORE INTO chat_mentions (message_id, person, room_id, at) VALUES (?, ?, ?, ?)`
+					)
+					.bind(messageId, g.key, a.roomId, at)
 					.run();
 				stored += r.meta?.changes ? 1 : 0;
 			}

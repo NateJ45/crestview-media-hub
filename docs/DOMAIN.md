@@ -102,7 +102,7 @@ What does work without Enterprise:
    new address update.
 6. Leave `EXTRA_ORIGINS` for a few weeks. Remove it, redeploy, and the old address stops
    signing people in.
-7. Turnstile (README "Bot check (Turnstile)"): the widget "Crestview Media hub forms" already
+7. Turnstile (docs/REFERENCE.md "Bot check (Turnstile)"): the widget "Crestview Media hub forms" already
    lists `media.<church-domain>` beside the `workers.dev` address, so the sign-up and sign-in
    forms work on the new address from the first minute. Keep both hostnames on the widget while
    `EXTRA_ORIGINS` names the old one; the server accepts a token only from a hostname in
@@ -138,7 +138,7 @@ address is live and signed in on, not before.
      person typing (for example 10), action Block for the period.
    - This sits in front of the app's own limits (`signin-limits.ts`, the `/try` per-sender and
      daily caps), which stay. Check after: sign in once with a code and send one test
-     enquiry with `SITE_ENQUIRY_TEST` on (README "Sign-up form"); both must still work.
+     enquiry with `SITE_ENQUIRY_TEST` on (docs/REFERENCE.md "Sign-up form"); both must still work.
 2. **Cloudflare Free Managed Ruleset.** Security, WAF, Managed rules: make sure the free
    managed ruleset is deployed for the zone (it is on by default on new zones). It covers the
    custom hostname because the traffic comes through this zone.

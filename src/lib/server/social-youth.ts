@@ -1,4 +1,4 @@
-// The youth account's writes on the social desk (README "Social desk", youth account). Cards
+// The youth account's writes on the social desk (docs/REFERENCE.md "Social desk", youth account). Cards
 // live in social_posts with account = 'youth' (migration 0117). App-owned: nothing goes to the
 // Sheet, nobody is emailed or pushed, nothing is deleted. Every write is audited and is a
 // guarded UPDATE that names the state it is leaving, and every function here refuses a card

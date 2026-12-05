@@ -1,5 +1,5 @@
 // Rota health: how hard the rota leans on each person, worked out live from the mirrored
-// Schedule, Away, Training and Roster (README "Rota health"). Pure functions, no D1, so the
+// Schedule, Away, Training and Roster (docs/REFERENCE.md "Rota health"). Pure functions, no D1, so the
 // page, the staff card and the daily stats share one set of definitions:
 // - a service day is a date with at least one non-special row; specials are left out;
 // - a person serves a day when their name is in any job slot that day: the six service jobs or
