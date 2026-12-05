@@ -14,7 +14,7 @@ function at(target: string | null, title: string, body: string, place: Place = '
 // written as `{ ...tour(), version }` keeps its own number.
 const VERSIONS: Record<string, number> = {
 	'admin-schedule': 2,
-	'admin-gear': 2,
+	'admin-gear': 3,
 	'admin-draft': 2,
 	'admin-roster': 2,
 	'admin-roles': 2,
@@ -969,11 +969,7 @@ export const adminTours: Tour[] = [
 		'gear.manage',
 		['/admin/gear'],
 		[
-			at(
-				'page-actions',
-				'Add gear',
-				'Stickers, booth maps and plans are in the row under the tabs.'
-			),
+			at('page-actions', 'Add gear', 'Booth maps is beside it. Stickers and plans are under More.'),
 			at(
 				'gear-admin-list',
 				'The list',

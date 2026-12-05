@@ -337,7 +337,8 @@
 
 <div class="adm-col">
 	<PageHeader
-		title={id ? draft.room || 'Booth map' : 'New booth map'}
+		title={id ? draft.name || draft.room || 'Booth map' : 'New booth map'}
+		status={id && draft.name ? draft.room : undefined}
 		back={{ href: '/admin/gear/map', label: 'Booth maps' }}
 		lede="Drag boxes into place, or pick one and use the buttons or arrow keys."
 	/>
@@ -457,6 +458,13 @@
 						maxlength={MAP_LIMITS.label}
 						placeholder="For example: Wall plate"
 						bind:value={labelText}
+						onkeydown={(e: KeyboardEvent) => {
+							// Enter adds the label, as anyone typing a name expects.
+							if (e.key === 'Enter' && labelText.trim()) {
+								e.preventDefault();
+								addLabel();
+							}
+						}}
 					/>
 					<Button variant="secondary" onclick={addLabel} disabled={!labelText.trim()}>Add</Button>
 				</div>

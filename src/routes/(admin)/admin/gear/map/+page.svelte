@@ -1,5 +1,6 @@
 <script lang="ts">
-	// The leaders' list of booth maps: one for each room.
+	// The leaders' list of booth maps. A row leads with the map's own name (two maps of one room
+	// would otherwise read the same), then the room, what kind of map it is and how much is on it.
 	import MapArchiveButton from '#lib/components/gear/MapArchiveButton.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
@@ -23,15 +24,17 @@
 	{#if form && 'message' in form}<Notice>{form.message}</Notice>{/if}
 
 	{#if data.maps.length}
-		<Card title="Rooms" figure={data.maps.length} pad="flush">
+		<Card title="Maps" figure={data.maps.length} pad="flush">
 			<ul class="ui-list">
 				{#each data.maps as m (m.id)}
 					<ListRow
-						title={m.room}
+						title={m.name || m.room}
 						facts={[
-							m.kind === 'shots' ? 'Shot spots' : null,
-							m.name,
-							`${m.boxes} ${m.boxes === 1 ? 'box' : 'boxes'}`
+							m.name ? m.room : null,
+							m.kind === 'shots' ? 'Shot spots' : 'Signal map',
+							m.kind === 'shots'
+								? `${m.boxes} ${m.boxes === 1 ? 'spot' : 'spots'}`
+								: `${m.boxes} ${m.boxes === 1 ? 'box' : 'boxes'}`
 						]}
 						href={m.kind === 'shots' ? spotEditHref(m.id) : mapEditHref(m.id)}
 					>
@@ -57,7 +60,7 @@
 		<Card title="Archived" figure={data.archived.length} pad="flush">
 			<ul class="ui-list">
 				{#each data.archived as m (m.id)}
-					<ListRow title={m.room} facts={[m.name]}>
+					<ListRow title={m.name || m.room} facts={[m.name ? m.room : null]}>
 						{#snippet trailing()}
 							<MapArchiveButton id={m.id} action="unarchive" label="Bring back" />
 						{/snippet}
