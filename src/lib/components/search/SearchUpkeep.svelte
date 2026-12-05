@@ -108,7 +108,7 @@
 			options={rooms}
 			value={g.room}
 		/>
-		<Button type="submit" size="sm">Save</Button>
+		<Button type="submit">{g.id ? 'Save' : 'Add words'}</Button>
 	</form>
 {/snippet}
 
@@ -309,16 +309,15 @@
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
+	/* One line a row: the words, the job or room chip, then Change in a column of its own. */
 	.line {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		column-gap: var(--s-3);
+		gap: var(--s-1) var(--s-3);
 	}
-	/* The button keeps one column, whether or not a row has a job or room chip. */
 	.line :global(> button) {
-		grid-column: 2;
-		grid-row: 1;
+		margin-left: auto;
 	}
 	.line .term {
 		font-weight: var(--w-semi);

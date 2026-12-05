@@ -1,11 +1,13 @@
 <script lang="ts">
-	// Triage: a switch between New, Noted, Done and Archived, then one card per piece of
-	// feedback: the kind in an icon and a word, who and when, the words, the page it was about,
-	// and the buttons to move it on. Archived, never deleted.
+	// Triage inbox (docs/DESIGN.md "Triage inboxes"): a switch between New, Noted, Done and
+	// Archived, then ONE panel of rows divided by hairlines. A row leads with the words people
+	// sent, then a quiet line (the kind as an icon and a word, who, when, the page); on the right
+	// the one next step as a button ("Mark noted") and everything else behind "More". A move
+	// toasts and the row leaves the view. Archived, never deleted.
 	import { flip } from 'svelte/animate';
 	import Icon from '../Icon.svelte';
-	import { Badge, Button, Card, EmptyState, Segmented } from '../ui/index.js';
-	import { FEEDBACK_STATES, kindInfo } from '#lib/feedback.js';
+	import { Badge, Button, Card, EmptyState, Menu, Segmented } from '../ui/index.js';
+	import { FEEDBACK_STATES, kindInfo, type FeedbackState } from '#lib/feedback.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import type { Feedback } from '#lib/server/feedback.js';
@@ -18,7 +20,9 @@
 	const views = $derived(
 		[...FEEDBACK_STATES, { id: 'archived', label: 'Archived' }].map((s) => ({
 			value: s.id,
-			label: `${s.label} ${items.filter((i) => inView(i, s.id)).length}`
+			// Archived is a store, not a queue: it shows no count.
+			label:
+				s.id === 'archived' ? s.label : `${s.label} ${items.filter((i) => inView(i, s.id)).length}`
 		}))
 	);
 	const shown = $derived(items.filter((i) => inView(i, view)));
@@ -31,94 +35,176 @@
 		toast: true,
 		busy: (b: boolean) => (busy = b ? id : '')
 	});
+	// The one next step for a row: New is noted, Noted is done. Done and Archived have none.
+	const NEXT: Partial<Record<FeedbackState, FeedbackState>> = { new: 'noted', noted: 'done' };
+	const stateWord = (s: FeedbackState) =>
+		s === 'new'
+			? 'Back to new'
+			: `Mark ${FEEDBACK_STATES.find((x) => x.id === s)!.label.toLowerCase()}`;
+	// "More" posts the row's own forms, so the page still works without scripts through them.
+	const send = (id: string, name: 'state' | 'archive', value: string) => {
+		const f = document.getElementById(`fb-${name}-${id}`) as HTMLFormElement | null;
+		if (!f) return;
+		(f.elements.namedItem(name === 'state' ? 'state' : 'archived') as HTMLInputElement).value =
+			value;
+		f.requestSubmit();
+	};
+	const more = (f: Feedback) => [
+		...(f.archived
+			? []
+			: FEEDBACK_STATES.filter((s) => s.id !== f.state && s.id !== NEXT[f.state]).map((s) => ({
+					label: stateWord(s.id),
+					onselect: () => send(f.id, 'state', s.id)
+				}))),
+		{
+			label: f.archived ? 'Bring back' : 'Archive',
+			onselect: () => send(f.id, 'archive', f.archived ? '0' : '1')
+		}
+	];
+	const EMPTY: Record<string, { title: string; words: string }> = {
+		new: {
+			title: 'Nothing new',
+			words: 'Anyone signed in can send feedback from their name menu or from More.'
+		},
+		noted: {
+			title: 'Nothing noted',
+			words: 'Feedback you mark noted waits here until it is done.'
+		},
+		done: { title: 'Nothing done yet', words: 'Feedback you mark done is kept here.' },
+		archived: { title: 'Nothing archived', words: 'Archived feedback is kept here, never deleted.' }
+	};
 </script>
 
 <div class="stack">
-	<Segmented
-		tour="feedback-views"
-		name="fb-view"
-		legend="Which feedback"
-		bind:value={view}
-		options={views}
-	/>
+	<div class="views">
+		<Segmented
+			tour="feedback-views"
+			name="fb-view"
+			legend="Which feedback"
+			bind:value={view}
+			options={views}
+		/>
+	</div>
 
-	{#if shown.length === 0}
-		<Card>
-			<EmptyState title={view === 'new' ? 'Nothing new' : 'Nothing here'} icon="check">
-				Anyone signed in can send feedback from their name menu or from More.
+	<Card pad={shown.length ? 'flush' : 'md'}>
+		{#if shown.length === 0}
+			<EmptyState title={EMPTY[view].title} icon="check" kind={view === 'new' ? 'done' : 'nobody'}>
+				{EMPTY[view].words}
 			</EmptyState>
-		</Card>
-	{:else}
-		<ul class="grid">
-			{#each shown as f (f.id)}
-				<li
-					animate:flip={{ duration: prefersReducedMotion() ? 0 : 200 }}
-					in:rise={{ duration: 180 }}
-				>
-					<Card>
-						<div class="top">
-							<Badge tone={tone[f.kind]}>
-								<span class="kind">
-									<Icon name={kindInfo(f.kind).icon} size={14} />{kindInfo(f.kind).label}
-								</span>
-							</Badge>
-							{#if f.sunday}<Badge tone="warn" dot>Sunday's service</Badge>{/if}
-							<span class="meta">{f.name}, {when(f.createdAt)}</span>
+		{:else}
+			<ul class="rows">
+				{#each shown as f (f.id)}
+					{@const next = f.archived ? undefined : NEXT[f.state]}
+					<li
+						animate:flip={{ duration: prefersReducedMotion() ? 0 : 200 }}
+						in:rise={{ duration: 180 }}
+					>
+						<div class="body">
+							<p class="msg">{f.message}</p>
+							<p class="meta">
+								<Badge tone={tone[f.kind]}>
+									<span class="kind">
+										<Icon name={kindInfo(f.kind).icon} size={14} />{kindInfo(f.kind).label}
+									</span>
+								</Badge>
+								{#if f.sunday}<Badge tone="warn" dot>Sunday's service</Badge>{/if}
+								<span>{f.name}, {when(f.createdAt)}</span>
+								{#if f.path}<a href={f.path}>{f.path}</a>{/if}
+							</p>
+							{#if f.doing}<p class="meta">Was doing: {f.doing}</p>{/if}
 						</div>
-						<p class="msg">{f.message}</p>
-						{#if f.doing}<p class="meta">Was doing: {f.doing}</p>{/if}
-						{#if f.path}<p class="meta">Page: <code>{f.path}</code></p>{/if}
 						<div class="acts">
-							{#if !f.archived}
-								{#each FEEDBACK_STATES.filter((s) => s.id !== f.state) as s (s.id)}
-									<form method="POST" action="?/state" use:busyEnhance={opts(f.id)}>
-										<input type="hidden" name="id" value={f.id} />
-										<input type="hidden" name="state" value={s.id} />
-										<Button type="submit" size="sm" variant="secondary" disabled={busy === f.id}>
-											{s.id === 'new' ? 'Back to new' : `Mark ${s.label.toLowerCase()}`}
-										</Button>
-									</form>
-								{/each}
-							{/if}
-							<form method="POST" action="?/archive" use:busyEnhance={opts(f.id)}>
+							<form
+								id="fb-state-{f.id}"
+								method="POST"
+								action="?/state"
+								use:busyEnhance={opts(f.id)}
+							>
+								<input type="hidden" name="id" value={f.id} />
+								<input type="hidden" name="state" value={next ?? 'new'} />
+								{#if next}
+									<Button
+										type="submit"
+										size="sm"
+										variant="secondary"
+										icon="check"
+										busy={busy === f.id}
+									>
+										{stateWord(next)}
+									</Button>
+								{/if}
+							</form>
+							<form
+								id="fb-archive-{f.id}"
+								method="POST"
+								action="?/archive"
+								use:busyEnhance={opts(f.id)}
+							>
 								<input type="hidden" name="id" value={f.id} />
 								<input type="hidden" name="archived" value={f.archived ? '0' : '1'} />
-								<Button type="submit" size="sm" variant="quiet" disabled={busy === f.id}>
-									{f.archived ? 'Bring back' : 'Archive'}
-								</Button>
+								{#if !next}
+									<Button type="submit" size="sm" variant="secondary" busy={busy === f.id}>
+										{f.archived ? 'Bring back' : 'Archive'}
+									</Button>
+								{/if}
 							</form>
+							{#if next || !f.archived}
+								<Menu
+									icon="more"
+									label="More for this feedback"
+									items={next ? more(f) : more(f).slice(0, -1)}
+								/>
+							{/if}
 						</div>
-					</Card>
-				</li>
-			{/each}
-		</ul>
-	{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</Card>
 </div>
 
 <style>
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+	.stack {
+		display: flex;
+		flex-direction: column;
 		gap: var(--gutter);
-		align-items: stretch;
+		min-width: 0;
+		margin-bottom: var(--gutter);
+	}
+	.views {
+		display: flex;
+		min-width: 0;
+	}
+	.rows {
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	li {
 		display: flex;
-		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--s-3) var(--s-5);
+		padding: var(--s-4) var(--gutter);
 		min-width: 0;
 	}
-	li > :global(*) {
-		flex: 1;
+	li + li {
+		border-top: 1px solid var(--ln);
 	}
-	.top,
+	.body {
+		flex: 1 1 18rem;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+	}
 	.acts {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--s-2);
+		flex: none;
+	}
+	.acts form:not(:has(button)) {
+		display: none;
 	}
 	.kind {
 		display: inline-flex;
@@ -131,12 +217,26 @@
 	}
 	.msg {
 		white-space: pre-line;
+		max-width: 72ch;
+		color: var(--ink);
 	}
 	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	.acts {
-		margin-top: auto;
+	.meta a {
+		color: inherit;
+	}
+	@media (max-width: 639.98px) {
+		li {
+			flex-direction: column;
+		}
+		.body {
+			flex: none;
+		}
 	}
 </style>

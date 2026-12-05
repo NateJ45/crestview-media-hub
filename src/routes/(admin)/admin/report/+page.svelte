@@ -34,7 +34,8 @@
 	import { orderUse } from '#lib/order-use.js';
 	import { reportTiles } from '#lib/report-tiles.js';
 	import { helpfulSummary } from '#lib/wiki/helpful.js';
-	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
+	import AdminHeader from '../AdminHeader.svelte';
+	import Facts from '#lib/components/admin/Facts.svelte';
 	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import ReachCard from '#lib/components/pwa/ReachCard.svelte';
 	import { dateParts, fmtDay } from '../format.js';
@@ -242,21 +243,22 @@
 </script>
 
 <div class="screen-only">
-	<ContentHeader
+	<AdminHeader
 		status={base
-			? `Compared with ${dayWords(base.day)}, the earliest day in this period.`
+			? `Compared with ${dayWords(base.day)}.`
 			: `Counting since ${dayWordsYear(since)}.`}
+		phoneMenu={[
+			{ label: 'Print this report', icon: 'slides', onselect: () => window.print() },
+			{ label: 'Download the numbers (CSV)', icon: 'arrow-down', href: '/admin/report/csv' }
+		]}
 	>
-		{#snippet primary()}
-			{#if data.streamLink}
-				<Button variant="secondary" icon="chart" href="/admin/stream">Stream report</Button>
-			{/if}
+		{#snippet actions()}
 			<Button variant="secondary" icon="arrow-down" href="/admin/report/csv" download>
-				Download the numbers (CSV)
+				Download CSV
 			</Button>
 			<Button icon="slides" onclick={() => window.print()}>Print this report</Button>
 		{/snippet}
-	</ContentHeader>
+	</AdminHeader>
 </div>
 
 <div class="stack screen-only">
@@ -297,12 +299,14 @@
 		{#if view === 'trends'}
 			{#if !hasTrend}
 				<Card tour="report-trends" class="s-12" label="Trends">
-					<p class="calm">Trends appear here as the days add up.</p>
+					<EmptyState title="Trends start tomorrow" icon="chart" kind="nobody">
+						The hub counts once a day. From the second day, the charts draw here by themselves.
+					</EmptyState>
 				</Card>
 			{:else}
 				<Card
 					tour="report-trends"
-					class="s-6 m-12"
+					class="s-7 m-12"
 					sem="coverage"
 					title="Jobs filled over time"
 					figure={rateWords(data.current.weeks8.rate)}
@@ -318,12 +322,13 @@
 						data={fillPts}
 						caption="Share of the next eight weeks' jobs that have someone on them, by day"
 						max={100}
+						height={300}
 						current={fillPts.length - 1}
 						color="var(--sky)"
 					/>
 				</Card>
 
-				<Card class="s-6 m-12" sem="people" title="People on the rota and trained">
+				<Card class="s-5 m-12" sem="people" title="People on the rota and trained">
 					<p class="reading">
 						On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a
 						job:
@@ -353,7 +358,7 @@
 					</div>
 				</Card>
 
-				<Card class="s-12" sem="training-by-job" title="Trained on each job">
+				<Card class="s-7 m-12" sem="training-by-job" title="Trained on each job">
 					<p class="reading">People trained on each job today. Striped means still learning.</p>
 					<BarChart
 						data={jobBars}
@@ -363,11 +368,17 @@
 						height={190}
 					/>
 				</Card>
+
+				<Card class="s-5 m-12" sem="trend" title="In words" figure="Today">
+					{#each sentences as s (s)}<p class="reading">{s}</p>{/each}
+				</Card>
 			{/if}
 		{:else if view === 'cover'}
 			{#if !hasTrend}
 				<Card class="s-12" label="Cover and enquiries">
-					<p class="calm">Cover and enquiries appear here as the days add up.</p>
+					<EmptyState title="Cover and enquiries start tomorrow" icon="chart" kind="nobody">
+						The hub counts once a day. From the second day, the charts draw here by themselves.
+					</EmptyState>
 				</Card>
 			{:else}
 				<Card class="s-12" sem="confirm" title="Who confirmed, Sunday by Sunday">
@@ -390,15 +401,15 @@
 					{/if}
 				</Card>
 
-				<Card class="s-12" sem="cover" title="Finding cover" figure="Last 90 days">
+				<Card class="s-5 m-12" sem="cover" title="Finding cover" figure="Last 90 days">
 					<p class="reading">
 						"I can't make it" sent from the hub, and asks made from the gaps card on the overview.
 						Time to fill runs from the "can't make it" (or the first ask) to the yes.
 					</p>
-					<KpiStrip label="Finding cover, last 90 days" items={coverItems} />
+					<Facts label="Finding cover, last 90 days" items={coverItems} />
 				</Card>
 
-				<Card class="s-12" sem="enquiries" title="Enquiries and swaps each month">
+				<Card class="s-7 m-12" sem="enquiries" title="Enquiries and swaps each month">
 					<p class="reading">
 						Sign-ups from the Try a Sunday form, and swaps in the rota Sheet's Swap Log (which keeps
 						only its newest 50).
@@ -431,7 +442,9 @@
 		{:else if view === 'numbers'}
 			{#if !hasTrend}
 				<Card class="s-12" sem="trend" title="The numbers">
-					<p class="calm">The numbers appear here as the days add up.</p>
+					<EmptyState title="The table starts tomorrow" icon="chart" kind="nobody">
+						The hub counts once a day. Each day adds a row, and the CSV has every one.
+					</EmptyState>
 				</Card>
 			{:else}
 				<Card class="s-12" sem="trend" title="The numbers" figure="Sampled days" pad="flush">
@@ -489,7 +502,7 @@
 					solid
 					height={140}
 				/>
-				<p class="key">
+				<p class="key" hidden={use.views === 0}>
 					<span><i class="sw" style:background="var(--sky)"></i>Opened</span>
 					<span><i class="sw hatch" style:--c="var(--sky)"></i>Switched or jumped</span>
 				</p>

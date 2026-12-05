@@ -1477,6 +1477,45 @@ any add or edit of one record from a table.
 Finishing check: no console errors, `npm run ui:tokens` still at its baseline, and the page
 works with the keyboard alone (visible 3px focus ring, logical order, Escape closes overlays).
 
+### Insights pages (2026-12-05)
+
+Report, Rota health, Stream, Logs, Feedback and Search are read-mostly pages, so they are
+dashboards, logs and a triage inbox, never forms. Patterns taken from several products (a query
+history and two activity logs for the log toolbar; three analytics dashboards for charts that keep
+their frame when empty; a feedback inbox, an incident board and an expenses inbox for triage),
+none copied.
+
+- **Header.** `AdminHeader` on all six. `status` is one true line about what is shown ("Compared
+  with September 21.", "Showing Sun, Nov 29.", "42 entries across the seven logs."). One primary
+  at most ("Print this report", "Type in a Sunday"), one secondary beside it ("Download CSV"),
+  both in `phoneMenu` on a phone. A sibling page is never a header button: it is a tab.
+- **Dashboard rows end on one line.** A `.dash` row is a wide card and a narrow one (`s-7` with
+  `s-5`); the narrow card is filled with something worth reading (the report's "In words", the
+  stream's "Where the numbers come from"), never left short. A `Fold` in a row takes `fill` so its
+  card stretches to the row. A card with a chart and a table puts them side by side from 1024px
+  (`BenchBody`).
+- **A card with nothing to chart yet** keeps its frame and says when it will fill, with
+  `EmptyState kind="nobody"` ("Trends start tomorrow"); a chart key hides with its chart.
+- **Facts** (`admin/Facts.svelte`): a label and value list with hairline rows and right-aligned
+  figures, for three to six facts inside a card. Never a `KpiStrip` inside a card: the strip is
+  the page's headline only.
+- **Log page** (`/admin/logs`): one `DataTable`, one toolbar row. The toolbar's `lead` is a select
+  that names the log and its count ("Changes (12)"), then the find field; never a second row of
+  chips. The first column is when, the `primary` column is what happened, long words get a
+  `minWidth` so a cell never breaks mid-word. An empty log says "No swaps yet" (`nobody`); a find
+  with no match offers Clear.
+- **Triage inbox** (`admin/FeedbackList`): `Segmented` views with counts (Archived has none), one
+  flush `Card` of hairline rows. A row leads with the person's own words, then one quiet meta line
+  (kind chip, who and when, the page as a link). Each row has ONE button, the next step ("Mark
+  noted", then "Mark done"), and a `Menu` for the rest (back a step, Archive). Every move toasts
+  and the row leaves with the list's motion. Each view has its own empty words ("Nothing new",
+  "Nothing archived").
+- **One number sheet** (`StreamReport`): the record form template. `subtitle` says where it is
+  saved and that nobody is emailed, two `FieldGroup`s ("Which stream", "The numbers"), short
+  numbers pair up in a `FieldRow`, Save stays dimmed with "Fill in at least one number." until a
+  number is typed. Picking another Sunday is a select, not a strip of dates.
+- **A share of Sundays is never red**: the what-if pace uses `--warn` at worst.
+
 ## Components (`src/lib/components/ui/`)
 
 Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
@@ -4256,7 +4295,7 @@ the words "Check supervision", like the Schedule's card. With the setting off, n
 ## Coordinator pages, second pass (2026-11-29, round two)
 
 - **Needs you** (`NeedsYou.svelte`): a row is one line, 56px on a phone (icon, title of two lines at most, kind word, chevron), and from 640px the detail sits under the title. Each group shows its first three rows and "Show n more". From 1100px the three groups are lanes side by side under the three count tiles (every row edge lines up, rows in a lane share a height, an empty lane says "Nothing here"); on a phone they stack and an empty one is left out. The tiles are raised buttons across the card, the one in use is filled and a line says "Showing Today only" with "Show everything". A gap row opens its cover list in its own lane.
-- **Fold** (`admin/Fold.svelte`): a 56px bar on a phone (title and a few words of what is inside) that opens the content in place; from 900px the bar is gone and the content shows as before. Used on /admin (last Sunday, who has confirmed, recent changes, the team numbers) and /admin/health (every question but the first). Content in a closed fold is `display: none`, so a tour step that points inside it is skipped, not shown wrongly; the team numbers carry their tour key on the fold itself.
+- **Fold** (`admin/Fold.svelte`): a 56px bar on a phone (title and a few words of what is inside) that opens the content in place; from 900px the bar is gone and the content shows as before. Used on /admin (last Sunday, who has confirmed, recent changes, the team numbers) and /admin/health (every question but the first). Content in a closed fold is `display: none`, so a tour step that points inside it is skipped, not shown wrongly; the team numbers carry their tour key on the fold itself. `fill` (opt in) stretches the fold and its card to the height of its grid row from 1024px, for a row of two cards that should end on one line.
 - **People** on a phone (`PeopleList.svelte`): a 60px row per person (face, name, "Trained on 2, learning 1"), the whole row a link; the table takes over from 640px.
 - **Schedule** on a phone: one row per Sunday (date and how it stands), four shown, "Show n more Sundays"; the jobs are in the panel a row opens. The grid is unchanged from 720px.
 - **Rail speed**: the "Needs you" count, the overview it reads and the bell's list are remembered for 20 seconds per isolate (`server/short-cache.ts`). `hooks.server.ts` clears the memory before and after any request that is not a GET or HEAD, so whoever just changed something sees it at once. `/admin` itself asks for a fresh overview. The live run is never remembered.
