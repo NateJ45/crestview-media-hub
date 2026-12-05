@@ -386,6 +386,25 @@ The shared cache skipped any read with `json_each(?)` in it, because the parser 
 the cache key. A real table with one of those names still counts as a table. Locally, `/my`
 went from 44 queries and about 80 ms to 36 queries and about 40 ms (warm, whole request).
 
+## One round trip for reads started together, 2026-12-05
+
+Live, `/my` (with the home modules on, as the hub runs) made about 78 D1 calls for the page
+alone and took 470 to 670 ms: D1 answers one database's statements one at a time and every call
+from the Worker is a round trip of its own, about 6 ms each. The loads already start their reads
+together (`Promise.all`); they still queued for 78 trips.
+
+`timing.ts` now gathers plain reads (`all`, `first`) asked for within three microtasks of each
+other in one request and sends them as one `batch` (up to 50 statements): one round trip. Only
+reads inside a request; writes, `raw` and anything outside a request run on their own as before.
+A write sends the waiting reads first, so they still reach D1 before it. If a batch fails, each
+read runs again alone, so one broken query fails only its own caller. Server-Timing counts a
+batch as one query and adds "N batched". Switch: `setBatching` in `hooks.server.ts`, on
+everywhere, `D1_BATCH=off` in `.dev.vars` compares locally. Tests in `timing-batch.spec.ts`.
+
+Local built app with `D1_SIM_MS=6`, `/my` warm: 63 round trips before, 18 after. Locally the
+simulated pause runs calls side by side, so local time barely moves (about 170 to 155 ms); the
+live check is the one that counts.
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other
