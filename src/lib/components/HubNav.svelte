@@ -44,6 +44,7 @@
 		| 'wrench'
 		| 'layers'
 		| 'megaphone'
+		| 'chat'
 		| 'plus'
 		| 'slides'
 		| 'clock'
@@ -108,6 +109,7 @@
 			focusOn: page.data.focus?.on === true,
 			showEverything: page.data.focus?.showEverything,
 			youthOn,
+			chatOn: (page.data as { chatOn?: boolean }).chatOn === true,
 			creativeSundays: page.data.focus?.creativeSundays
 		})
 	);
@@ -167,8 +169,15 @@
 
 	// Unread 'For you' items (team layout data): on the More button and the For you row.
 	const forYou = $derived(!admin ? Number((page.data as { forYou?: number }).forYou ?? 0) : 0);
+	// Unread chat messages (team layout data `chatUnread`, only while teamChat is on): neutral.
+	const chatUnread = $derived(
+		!admin ? Number((page.data as { chatUnread?: number }).chatUnread ?? 0) : 0
+	);
 	// The count sits on For you where it is a place in the bar; More shows it only when For you is inside.
-	const moreDot = $derived(forYou > 0 && !bar.some((b) => b.href === '/my/for-you'));
+	const moreDot = $derived(
+		(forYou > 0 && !bar.some((b) => b.href === '/my/for-you')) ||
+			(chatUnread > 0 && !bar.some((b) => b.href === '/my/chat'))
+	);
 	// Things waiting on a leader: a quiet number on the Today item, never red.
 	const today = $derived(
 		admin
@@ -181,7 +190,13 @@
 			: 0
 	);
 	const countOf = (item: Item) =>
-		item.href === '/my/for-you' ? forYou : item.key === 'today' ? today : 0;
+		item.href === '/my/for-you'
+			? forYou
+			: item.href === '/my/chat'
+				? chatUnread
+				: item.key === 'today'
+					? today
+					: 0;
 
 	// The rail's quick action sits in the header from 700px; below that it is the first row here.
 	const rail = $derived((page.data as { rail?: RailData }).rail);

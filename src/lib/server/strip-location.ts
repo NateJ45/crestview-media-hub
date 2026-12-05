@@ -7,6 +7,7 @@
 //     cannot be read safely is dropped whole too.
 //   - PNG: eXIf and the text chunks (tEXt, zTXt, iTXt, where XMP lives) are dropped.
 //   - WebP: the EXIF and XMP chunks are dropped and the VP8X flags cleared.
+//   - GIF: comment blocks and application blocks other than the loop count (XMP) are dropped.
 //   - MP4: location boxes (©xyz, loci), metadata boxes (meta) and XMP uuid boxes inside the
 //     movie are turned into `free` boxes of the same size and zeroed, so no offset moves. Any
 //     track that is not picture or sound (GPS telemetry from action cameras and drones) is
@@ -353,6 +354,95 @@ export function stripMp4(b: Uint8Array): Stripped {
 		: { bytes: b, changed: false };
 }
 
+// ---------- GIF ----------
+
+/** What a GIF holds, read while walking its blocks. */
+export interface GifFacts {
+	width: number;
+	height: number;
+	frames: number;
+	/** One loop's length in ms (each frame's delay; under 20ms counts as 100ms, as browsers draw it). */
+	loopMs: number;
+}
+
+/** Application extensions a GIF keeps: the loop count blocks. Anything else (XMP) goes. */
+const GIF_KEEP_APP = new Set(['NETSCAPE2.0', 'ANIMEXTS1.0']);
+
+/**
+ * Walk a GIF's blocks. Comment extensions and application extensions other than the loop count
+ * (XMP lives in one, and can name a place) are dropped. Null when the file is not a GIF that
+ * can be read to its end.
+ */
+export function walkGif(
+	b: Uint8Array
+): { bytes: Uint8Array; changed: boolean; facts: GifFacts } | null {
+	if (b.length < 13 || !/^GIF8[79]a$/.test(ascii(b, 0, 6))) return null;
+	const width = b[6] | (b[7] << 8);
+	const height = b[8] | (b[9] << 8);
+	let at = 13;
+	if (b[10] & 0x80) at += 3 * (1 << ((b[10] & 0x07) + 1));
+	const parts: Uint8Array[] = [b.subarray(0, Math.min(at, b.length))];
+	let changed = false;
+	let frames = 0;
+	let loopMs = 0;
+	let delay = 0;
+	/** The end of a run of sub-blocks starting at `p`, or -1 past the end of the file. */
+	const subEnd = (p: number) => {
+		while (p < b.length) {
+			const n = b[p];
+			if (n === 0) return p + 1;
+			p += n + 1;
+		}
+		return -1;
+	};
+	while (at < b.length) {
+		const kind = b[at];
+		if (kind === 0x3b) {
+			parts.push(b.subarray(at, at + 1));
+			return {
+				bytes: changed ? concat(parts) : b,
+				changed,
+				facts: { width, height, frames, loopMs }
+			};
+		}
+		if (kind === 0x21) {
+			const label = b[at + 1];
+			const end = subEnd(at + 2);
+			if (end < 0) return null;
+			let keep = true;
+			if (label === 0xf9 && b[at + 2] >= 4) delay = (b[at + 4] | (b[at + 5] << 8)) * 10;
+			if (label === 0xfe) keep = false;
+			if (label === 0xff && !GIF_KEEP_APP.has(ascii(b, at + 3, Math.min(b[at + 2], 11))))
+				keep = false;
+			if (keep) parts.push(b.subarray(at, end));
+			else changed = true;
+			at = end;
+			continue;
+		}
+		if (kind === 0x2c) {
+			if (at + 10 > b.length) return null;
+			let p = at + 10;
+			if (b[at + 9] & 0x80) p += 3 * (1 << ((b[at + 9] & 0x07) + 1));
+			const end = subEnd(p + 1);
+			if (end < 0) return null;
+			parts.push(b.subarray(at, end));
+			frames++;
+			loopMs += delay < 20 ? 100 : delay;
+			delay = 0;
+			at = end;
+			continue;
+		}
+		return null;
+	}
+	return null;
+}
+
+/** Location (XMP, comments) out of a GIF. A GIF that cannot be read is left as it is. */
+export function stripGif(b: Uint8Array): Stripped {
+	const w = walkGif(b);
+	return w ? { bytes: w.bytes, changed: w.changed } : { bytes: b, changed: false };
+}
+
 // ---------- one door ----------
 
 /** Location out of a file of the given type (the type already sniffed from its bytes). */
@@ -364,6 +454,8 @@ export function stripLocation(mime: string, bytes: Uint8Array): Stripped {
 			return stripPng(bytes);
 		case 'image/webp':
 			return stripWebp(bytes);
+		case 'image/gif':
+			return stripGif(bytes);
 		case 'video/mp4':
 			return stripMp4(bytes);
 		default:

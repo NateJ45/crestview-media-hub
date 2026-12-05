@@ -73,7 +73,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			const r = await postMessage(env.DB, viewer, access, b.body);
 			if (!r.ok)
 				return bad(
-					r.reason === 'rate' || r.reason === 'closed'
+					r.reason === 'rate' || r.reason === 'closed' || r.reason === 'gone'
 						? POST_WORDS[r.reason]
 						: BODY_WORDS[r.reason],
 					r.reason === 'rate' ? 429 : 400

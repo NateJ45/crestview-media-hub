@@ -1,0 +1,128 @@
+<script lang="ts">
+	// The reactions under a message: one pill per emoji with its count (yours is tinted and
+	// `aria-pressed`), then a trailing add chip. Names are first names, shown in a tooltip on hover
+	// and focus and read out in each chip's label. Tapping a chip toggles yours.
+	import type { Reaction } from '#lib/chat.js';
+	import { namesWords } from '#lib/chat-ui.js';
+	import Icon from '../Icon.svelte';
+	import Tooltip from '../ui/Tooltip.svelte';
+	import EmojiGlyph from './EmojiGlyph.svelte';
+
+	let {
+		reactions,
+		canReact,
+		ontoggle,
+		onadd
+	}: {
+		reactions: Reaction[];
+		canReact: boolean;
+		ontoggle: (emoji: string) => void;
+		/** Opens the emoji picker, anchored at the chip. */
+		onadd: (anchor: HTMLElement) => void;
+	} = $props();
+
+	const nameOf = (r: Reaction) => {
+		const e = /^:([a-z0-9_]{2,24}):$/.exec(r.emoji);
+		return e ? `${e[1].replace(/_/g, ' ')} emoji` : r.emoji;
+	};
+</script>
+
+{#if reactions.length}
+	<ul class="chips" aria-label="Reactions">
+		{#each reactions as r (r.emoji)}
+			{@const who = namesWords(r.names, r.count)}
+			<li>
+				<Tooltip text={who}>
+					<button
+						type="button"
+						class="chip"
+						class:mine={r.mine}
+						aria-pressed={r.mine}
+						aria-label="{nameOf(r)}, {r.count}: {who}"
+						disabled={!canReact}
+						onclick={() => ontoggle(r.emoji)}
+					>
+						<EmojiGlyph value={r.emoji} />
+						<span class="n">{r.count}</span>
+					</button>
+				</Tooltip>
+			</li>
+		{/each}
+		{#if canReact}
+			<li>
+				<button
+					type="button"
+					class="chip add"
+					aria-label="Add a reaction"
+					onclick={(e) => onadd(e.currentTarget)}
+				>
+					<Icon name="smile" size={16} />
+				</button>
+			</li>
+		{/if}
+	</ul>
+{/if}
+
+<style>
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-1);
+		min-width: var(--chip-status);
+		height: var(--chip-status);
+		padding: 0 var(--s-2);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		box-shadow: var(--ring);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-xs);
+		font-weight: var(--w-medium);
+		cursor: pointer;
+		transition:
+			background var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+	.chip:hover:not(:disabled) {
+		box-shadow: var(--ring-firm);
+	}
+	.chip.mine {
+		background: var(--accbg);
+		box-shadow: var(--ring-acc);
+		color: var(--acc);
+	}
+	.chip:disabled {
+		cursor: default;
+	}
+	.chip:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
+	}
+	.add {
+		color: var(--ink2);
+	}
+	.n {
+		font-variant-numeric: tabular-nums;
+	}
+	@media (pointer: coarse) {
+		.chip {
+			min-width: var(--tap);
+			height: var(--tap);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chip {
+			transition: none;
+		}
+	}
+</style>
