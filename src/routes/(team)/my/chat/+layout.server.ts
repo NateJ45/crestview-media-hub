@@ -16,7 +16,16 @@ import { ROOM_TEAMS } from '#lib/chat.js';
 import { gifSearchOn } from '#lib/hub-settings.js';
 import { requireCan } from '#lib/server/guards.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
-import { isInvisible, listRooms, listShelf, recentEmoji, viewerOf } from '#lib/server/chat.js';
+import {
+	chatPrefsOf,
+	frequentEmoji,
+	gifFavs,
+	isInvisible,
+	listRooms,
+	listShelf,
+	recentEmoji,
+	viewerOf
+} from '#lib/server/chat.js';
 import { chatPeople } from '#lib/server/chat-people.js';
 import { RESTING_WORDS, isVoiceKind, voiceStatus } from '#lib/server/chat-voice.js';
 import type { LayoutServerLoad } from './$types';
@@ -34,14 +43,19 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	const viewer = viewerOf(locals);
 	const list = await listRooms(env.DB, viewer);
 	if (!list) error(404, 'Not found');
-	const [shelf, recent, settings, people, invisible, vs] = await Promise.all([
-		listShelf(env.DB),
-		recentEmoji(env.DB, viewer),
-		getHubSettings(env.DB),
-		chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(() => new Map()),
-		isInvisible(env.DB, viewer),
-		voiceStatus(env.DB, env, viewer)
-	]);
+	const [shelf, recent, settings, people, invisible, vs, prefs, favs, frequent] = await Promise.all(
+		[
+			listShelf(env.DB),
+			recentEmoji(env.DB, viewer),
+			getHubSettings(env.DB),
+			chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(() => new Map()),
+			isInvisible(env.DB, viewer),
+			voiceStatus(env.DB, env, viewer),
+			chatPrefsOf(env.DB, viewer.key),
+			gifFavs(env.DB, viewer),
+			frequentEmoji(env.DB, viewer)
+		]
+	);
 	// GIF search shows only with the switch on AND the Giphy key set (the endpoint checks both too).
 	const gifSearch = !!env.GIPHY_API_KEY && gifSearchOn(settings);
 	const voice = vs.on
@@ -82,8 +96,12 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		chatMe: {
 			pid: (locals.rota && people.get(locals.rota)?.pid) || '',
 			chip: (locals.rota && people.get(locals.rota)?.chip) || '',
-			invisible
+			invisible,
+			// Build A1: the person's own chat choices (D1, chat_prefs), never localStorage.
+			prefs
 		},
+		gifFavs: favs,
+		frequentEmoji: frequent,
 		// How many people each area of the phone's places strip has (counts only, never who): each
 		// team, the leaders, and everyone chat may draw.
 		chatAreas: areaCounts([...people.values()]),

@@ -1,7 +1,7 @@
 // The JSON door for team rooms (docs/CHAT-PLAN.md step 2, README "Team chat"):
 //   GET   ?room=<id>[&thread=<root id>][&pins=1]  the room's messages (or one reply thread, or its
 //         pins), first names only, what this person may do, and a short signed socket ticket.
-//   POST  {op, room, ...}: post (body, replyTo), takedown, hide, unhide, read, react (id, emoji,
+//   POST  {op, room, ...}: post (body, replyTo, ref: an inline reply), takedown, hide, unhide, read, react (id, emoji,
 //         on), pin (id, on), emoji (a picker use, for the Recent row), report (id, reason: to
 //         the leaders only; nothing reaches the room or the writer), move (id: a picture, to the
 //         media library as a draft; leaders only). Pictures post through /my/chat/pictures.
@@ -87,6 +87,7 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 		case 'post': {
 			const r = await postMessage(env.DB, viewer, access, b.body, new Date(), {
 				replyTo: b.replyTo ?? undefined,
+				ref: b.ref ?? undefined,
 				adminEmails: env.ADMIN_EMAILS
 			});
 			if (!r.ok)

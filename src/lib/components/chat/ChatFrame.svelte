@@ -23,6 +23,9 @@
 	import RoomRail from './RoomRail.svelte';
 	import VoiceBar from './VoiceBar.svelte';
 	import { voice } from '#lib/voice-client.svelte.js';
+	import { clockStyle } from '#lib/chat-ui.js';
+	import { DEFAULT_PREFS, type ChatPrefs } from '#lib/chat-prefs.js';
+	import KeysSheet from './KeysSheet.svelte';
 
 	let {
 		rooms,
@@ -143,11 +146,29 @@
 		return { destroy: () => window.removeEventListener('resize', set) };
 	}
 
+	// The person's own appearance choices (Settings; D1 chat_prefs) as data-* on the frame, so the
+	// message list and the bar read them in CSS. The 12 or 24 hour clock is set in the browser only.
+	const prefs = $derived(
+		(page.data.chatMe as { prefs?: ChatPrefs } | undefined)?.prefs ?? DEFAULT_PREFS
+	);
+	$effect(() => {
+		clockStyle.h24 = prefs.clock24;
+	});
+
+	let keysOpen = $state(false);
 	function key(e: KeyboardEvent) {
 		if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
 			e.preventDefault();
 			e.stopImmediatePropagation();
 			jumpOpen = true;
+			return;
+		}
+		// "?" outside a field shows the keys (Settings, Keybinds has the same list).
+		const t = e.target as HTMLElement | null;
+		const typing = !!t?.closest('input, textarea, select, [contenteditable="true"]');
+		if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+			e.preventDefault();
+			keysOpen = true;
 		}
 	}
 </script>
@@ -155,7 +176,15 @@
 <svelte:window onkeydowncapture={key} />
 <svelte:head><title>Chat</title></svelte:head>
 
-<div class="chat" class:index={isIndex} class:home={isIndex || isDmHome} use:fill>
+<div
+	class="chat"
+	class:index={isIndex}
+	class:home={isIndex || isDmHome}
+	data-chat-density={prefs.density}
+	data-chat-avatars={prefs.avatars ? 'on' : 'off'}
+	data-chat-spacing={prefs.spacing}
+	use:fill
+>
 	<div class="places">
 		<PlacesStrip {top} {areas} current={area} />
 	</div>
@@ -220,6 +249,7 @@
 
 <JumpTo bind:open={jumpOpen} {rooms} />
 <CreateChannel bind:open={createOpen} bind:place={createPlace} {mayCreate} />
+<KeysSheet bind:open={keysOpen} />
 
 <style>
 	.chat {

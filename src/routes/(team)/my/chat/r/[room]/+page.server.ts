@@ -14,6 +14,7 @@ import { mayManageRoom, roomLabel, seenByWords, welcomePrompts } from '#lib/chat
 import { crewTicket, serviceJobs } from '#lib/chat-crew.js';
 import {
 	accessForRoom,
+	draftFor,
 	leaveDm,
 	mayPostPictures,
 	notifyChat,
@@ -77,6 +78,8 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 			// the media library (leaders who also upload to it).
 			pictures: a.mayPost && (await mayPostPictures(env.DB, viewer)),
 			moveToLibrary: a.moderate && can(locals.roles, 'media.upload'),
+			// Build A1: the words this person had started here, from any device (D1, chat_drafts).
+			draft: a.mayPost ? await draftFor(env.DB, viewer, a) : '',
 			// "Ask the leaders": the asker's own thread, or (for leaders) whose ask it is.
 			ask: a.ask ?? null,
 			// The topic line (team, custom and Leaders rooms), and who may change it or the name.

@@ -273,8 +273,8 @@
 					<li>
 						<a
 							class="item"
-							href="/my/chat/manage"
-							aria-current={path.startsWith('/my/chat/manage') ? 'page' : undefined}
+							href="/my/chat/settings/rooms"
+							aria-current={path.startsWith('/my/chat/settings') ? 'page' : undefined}
 						>
 							<span class="glyph" aria-hidden="true"><Icon name="sliders" size={18} /></span>
 							<span class="name">Rooms and shelf</span>

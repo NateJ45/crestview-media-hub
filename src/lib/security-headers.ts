@@ -9,7 +9,8 @@ export const PERMISSIONS_POLICY = [
 	'accelerometer=()',
 	'bluetooth=()',
 	'browsing-topics=()',
-	'camera=()',
+	// The hub's own pages only: the chat + sheet's Camera tile (`<input capture>`, build A1).
+	'camera=(self)',
 	'display-capture=()',
 	'geolocation=()',
 	'gyroscope=()',

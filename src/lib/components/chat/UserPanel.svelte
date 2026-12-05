@@ -1,16 +1,14 @@
 <script lang="ts">
 	// The person's own panel at the foot of the chat rail (and of the phone's chat home): their
 	// face with their presence, first name and chip, the status word (Online, Idle, Invisible), a
-	// bell to Mentions and replies, and Chat settings. Tapping the name opens the settings too.
+	// bell to Mentions and replies, and Chat settings (build A1: the full-screen page at
+	// /my/chat/settings). Tapping the name opens the settings too.
 	import { page } from '$app/state';
 	import { firstNameOf, type Presence } from '#lib/chat.js';
 	import { MENTIONS_HREF } from '#lib/chat-ui.js';
 	import { presence } from '#lib/chat-presence.svelte.js';
 	import IconButton from '../ui/IconButton.svelte';
 	import ChatAvatar from './ChatAvatar.svelte';
-	import ChatSettings from './settings/ChatSettings.svelte';
-
-	let settingsOpen = $state(false);
 	const mine = $derived(
 		(page.data.chatMe as { pid?: string; chip?: string; invisible?: boolean } | undefined) ?? {}
 	);
@@ -25,7 +23,7 @@
 
 {#if me}
 	<div class="you">
-		<button type="button" class="who" onclick={() => (settingsOpen = true)}>
+		<a class="who" href="/my/chat/settings/profile">
 			<ChatAvatar name={me} pid={mine.pid} presence={status} />
 			<span class="me">
 				<span class="mn">
@@ -35,11 +33,15 @@
 				<span class="ms">{word}</span>
 			</span>
 			<span class="visually-hidden">, chat settings</span>
-		</button>
+		</a>
 		<IconButton icon="bell" label="Mentions and replies" href={MENTIONS_HREF} />
-		<IconButton icon="cog" label="Chat settings" onclick={() => (settingsOpen = true)} />
+		<IconButton
+			icon="cog"
+			label="Chat settings"
+			href="/my/chat/settings"
+			data-tour="chat-settings"
+		/>
 	</div>
-	<ChatSettings bind:open={settingsOpen} />
 {/if}
 
 <style>
@@ -66,6 +68,7 @@
 		color: inherit;
 		font: inherit;
 		text-align: start;
+		text-decoration: none;
 		cursor: pointer;
 	}
 	.who:hover {

@@ -10,6 +10,7 @@ import { can, type AnyRole } from '#lib/capabilities.js';
 import { safeHref } from '#lib/blocks/inline.js';
 import { mayManageEvent, readableTeams } from '#lib/events.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+import type { RefView } from './chat-prefs.js';
 
 // ---------- limits ----------
 
@@ -316,6 +317,8 @@ export interface ChatPicture {
 	alt: string;
 	/** Leaders only: it was moved to the media library (a draft there). */
 	moved?: boolean;
+	/** "Tap to show" (build A1): drawn covered until the reader taps it. */
+	spoiler?: boolean;
 }
 
 /** Alt text for a picture: the writer's words when there are any, else who sent it. */
@@ -579,6 +582,8 @@ export interface MessageRow {
 	hidden_at: string | null;
 	reply_to?: number | null;
 	pinned_at?: string | null;
+	/** An inline reply (build A1): the room message this answers. */
+	ref_id?: number | null;
 }
 
 /** One message as a screen gets it. First names only; the author key never leaves the server. */
@@ -604,6 +609,8 @@ export interface ChatMessage {
 	pid?: string;
 	/** A chip beside the name: "Leader" or the writer's first team. Never Youth. */
 	chip?: string;
+	/** An inline reply (build A1): who and what it answers, first name and first words only. */
+	ref?: RefView;
 }
 
 export function messageState(m: Pick<MessageRow, 'taken_down_at' | 'hidden_at'>): MessageState {

@@ -88,6 +88,18 @@ import {
 	type Presence
 } from '#lib/chat.js';
 import { imageSize } from '#lib/editor/image-size.js';
+import {
+	DEFAULT_PREFS,
+	MAX_DRAFT,
+	cleanAlt,
+	cleanPrefs,
+	isFavRef,
+	isLevel,
+	muteUntil,
+	plainWords,
+	type ChatPrefs,
+	type Level
+} from '#lib/chat-prefs.js';
 import { minorKey, teamPhotoAllowed } from '#lib/minors.js';
 import { MEDIA_LIMITS, createMedia } from './media.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
@@ -552,7 +564,7 @@ export async function listRooms(
 	const { results: custom } = await db
 		.prepare(
 			`SELECT id, kind, team, title, archived_at FROM chat_rooms
-			 WHERE kind = 'custom' AND archived_at IS NULL ORDER BY title COLLATE NOCASE`
+			 WHERE kind = 'custom' AND archived_at IS NULL ORDER BY sort, title COLLATE NOCASE`
 		)
 		.all<RoomRow & { id: string }>();
 	const ids = [...ROOM_TEAMS.map((t) => teamRoomId(t)), LEADERS_ROOM, ...custom.map((r) => r.id)];
@@ -778,7 +790,7 @@ export interface ThreadView {
 	readUpTo: number;
 }
 
-const ROW_COLS = `id, author, body, at, taken_down_at, hidden_at, reply_to, pinned_at`;
+const ROW_COLS = `id, author, body, at, taken_down_at, hidden_at, reply_to, pinned_at, ref_id`;
 
 /** What a message may carry about its writer: an opaque id and a chip (chat-people.ts makes them). */
 export interface MessagePerson {
@@ -840,6 +852,7 @@ export async function readMessages(
 	);
 	await decorate(db, v, messages, a.kind !== 'thread' && !root);
 	await withPictures(db, messages, a.oversee);
+	await withRefs(db, a, results, messages);
 	return {
 		messages,
 		rev: room.rev,
@@ -954,7 +967,7 @@ async function withPictures(
 	if (!ids.length) return;
 	const { results } = await db
 		.prepare(
-			`SELECT id, message_id, width, height, media_id FROM chat_pictures
+			`SELECT id, message_id, width, height, media_id, alt, spoiler FROM chat_pictures
 			 WHERE message_id IN (SELECT value FROM json_each(?))`
 		)
 		.bind(JSON.stringify(ids))
@@ -964,6 +977,8 @@ async function withPictures(
 			width: number;
 			height: number;
 			media_id: string | null;
+			alt: string;
+			spoiler: number;
 		}>();
 	const byMessage = new Map(results.map((r) => [r.message_id, r]));
 	for (const m of messages) {
@@ -975,10 +990,55 @@ async function withPictures(
 						url: pictureUrl(p.id),
 						width: p.width,
 						height: p.height,
-						alt: pictureAlt(m.body, m.who),
+						alt: p.alt || pictureAlt(m.body, m.who),
+						...(p.spoiler ? { spoiler: true } : {}),
 						...(oversee ? { moved: !!p.media_id } : {})
 					}
 				: null;
+	}
+}
+
+/**
+ * The reply line on inline replies (build A1): the answered message's first name and first words,
+ * or "Picture". Only a message in the same room; a taken-down or hidden one says so and shows no
+ * words to anyone (leaders read the record on the message itself). One query for the page.
+ */
+async function withRefs(
+	db: D1Database,
+	a: OkAccess,
+	rows: MessageRow[],
+	messages: ChatMessage[]
+): Promise<void> {
+	const refOf = new Map(rows.filter((r) => r.ref_id).map((r) => [r.id, Number(r.ref_id)]));
+	if (!refOf.size) return;
+	const { results } = await db
+		.prepare(
+			`SELECT m.id, m.author, m.body, m.taken_down_at, m.hidden_at,
+			        EXISTS (SELECT 1 FROM chat_pictures p WHERE p.message_id = m.id) AS pic
+			 FROM chat_messages m WHERE m.room_id = ? AND m.id IN (SELECT value FROM json_each(?))`
+		)
+		.bind(a.roomId, JSON.stringify([...new Set(refOf.values())]))
+		.all<{
+			id: number;
+			author: string;
+			body: string;
+			taken_down_at: string | null;
+			hidden_at: string | null;
+			pic: number;
+		}>();
+	const byId = new Map(results.map((r) => [r.id, r]));
+	for (const m of messages) {
+		const id = refOf.get(m.id);
+		const r = id ? byId.get(id) : undefined;
+		if (!id || !r || m.state !== 'shown') continue;
+		const gone = !!(r.taken_down_at || r.hidden_at);
+		m.ref = {
+			id,
+			who: firstNameOf(r.author),
+			words: gone ? '' : snippetOf(plainWords(r.body), 80),
+			picture: !gone && !!r.pic,
+			gone
+		};
 	}
 }
 
@@ -993,6 +1053,10 @@ export type PostOutcome =
 export interface PictureInput {
 	bytes: Uint8Array;
 	bucket: R2Bucket;
+	/** The writer's own alt text (plain words, never AI). */
+	alt?: unknown;
+	/** "Tap to show": the picture starts covered. */
+	spoiler?: boolean;
 }
 
 /**
@@ -1033,7 +1097,13 @@ export async function postMessage(
 	a: OkAccess,
 	raw: unknown,
 	now = new Date(),
-	opts: { replyTo?: unknown; adminEmails?: string; picture?: PictureInput } = {}
+	opts: {
+		replyTo?: unknown;
+		adminEmails?: string;
+		picture?: PictureInput;
+		/** An inline reply (build A1): a shown room message in the same room this one answers. */
+		ref?: unknown;
+	} = {}
 ): Promise<PostOutcome> {
 	if (!a.mayPost) return { ok: false, reason: 'closed' };
 	// A picture's words are its caption and may be empty; a message without one needs words.
@@ -1063,6 +1133,21 @@ export async function postMessage(
 		if (!root) return { ok: false, reason: 'gone' };
 		replyTo = r;
 	}
+	// An inline reply names a shown message in this same room; anything else just drops the line.
+	let refId: number | null = null;
+	if (opts.ref !== undefined && opts.ref !== null && opts.ref !== '' && !replyTo) {
+		const r = Number(opts.ref);
+		if (Number.isSafeInteger(r) && r > 0) {
+			const hit = await db
+				.prepare(
+					`SELECT id FROM chat_messages WHERE id = ? AND room_id = ?
+					   AND taken_down_at IS NULL AND hidden_at IS NULL`
+				)
+				.bind(r, a.roomId)
+				.first<{ id: number }>();
+			if (hit) refId = r;
+		}
+	}
 	const at = now.toISOString();
 	const since = new Date(now.getTime() - RATE_WINDOW_MS).toISOString();
 	// A picture goes to R2 first under an id nobody can guess; its row joins the message in the
@@ -1076,8 +1161,8 @@ export async function postMessage(
 			? [
 					db
 						.prepare(
-							`INSERT INTO chat_pictures (id, message_id, room_id, r2_key, mime, width, height, bytes, created_by, created_at)
-							 SELECT ?1, m.id, m.room_id, ?2, ?3, ?4, ?5, ?6, m.author, m.at FROM chat_messages m
+							`INSERT INTO chat_pictures (id, message_id, room_id, r2_key, mime, width, height, bytes, created_by, created_at, alt, spoiler)
+							 SELECT ?1, m.id, m.room_id, ?2, ?3, ?4, ?5, ?6, m.author, m.at, ?10, ?11 FROM chat_messages m
 							 WHERE m.room_id = ?7 AND m.author = ?8 AND m.at = ?9
 							   AND NOT EXISTS (SELECT 1 FROM chat_pictures p WHERE p.message_id = m.id)
 							 ORDER BY m.id DESC LIMIT 1`
@@ -1091,7 +1176,9 @@ export async function postMessage(
 							pic.bytes.length,
 							a.roomId,
 							v.key,
-							at
+							at,
+							cleanAlt(opts.picture?.alt),
+							opts.picture?.spoiler ? 1 : 0
 						)
 				]
 			: [];
@@ -1113,12 +1200,12 @@ export async function postMessage(
 			),
 		db
 			.prepare(
-				`INSERT INTO chat_messages (room_id, author, body, at, reply_to)
-				 SELECT ?1, ?2, ?3, ?4, ?7
+				`INSERT INTO chat_messages (room_id, author, body, at, reply_to, ref_id)
+				 SELECT ?1, ?2, ?3, ?4, ?7, ?8
 				 WHERE (SELECT COUNT(*) FROM chat_messages WHERE author = ?2 AND at > ?5) < ?6
 				   AND (SELECT archived_at FROM chat_rooms WHERE id = ?1) IS NULL`
 			)
-			.bind(a.roomId, v.key, cleaned.body, at, since, RATE_PER_MINUTE, replyTo),
+			.bind(a.roomId, v.key, cleaned.body, at, since, RATE_PER_MINUTE, replyTo, refId),
 		...picRow
 	]);
 	if (!insert.meta?.changes) {
@@ -1128,6 +1215,12 @@ export async function postMessage(
 		return { ok: false, reason: 'rate' };
 	}
 	const id = Number(insert.meta.last_row_id);
+	// A sent message clears this person's draft for the room (a thread reply leaves it alone).
+	if (!replyTo)
+		await db
+			.prepare(`UPDATE chat_drafts SET body = '', updated_at = ? WHERE person = ? AND room_id = ?`)
+			.bind(at, v.key, a.roomId)
+			.run();
 	const mentioned = await storeMentions(db, v, a, id, cleaned.body, at, opts.adminEmails);
 	const room = await db
 		.prepare(`UPDATE chat_rooms SET rev = rev + 1 WHERE id = ? RETURNING rev`)
@@ -1484,6 +1577,9 @@ export async function openDm(
 			.first<{ email: string }>();
 		const acc = p?.email ? await accessByEmail(db, p.email, adminEmails) : null;
 		if (!acc || acc.role === 'guest' || !can(acc.roles, 'chat.read'))
+			return { ok: false, message: DM_NO };
+		// Their own choice (Settings, Privacy and DMs): only leaders may start one with them.
+		if (!can(v.roles, 'chat.oversee') && (await chatPrefsOf(db, t)).dmFrom === 'leaders')
 			return { ok: false, message: DM_NO };
 	}
 	const at = now.toISOString();
@@ -2133,6 +2229,329 @@ export async function setHidden(
 	if (!r.meta?.changes) return { ok: false };
 	await audit(db, v.key, hide ? 'chat.hide' : 'chat.unhide', { message: messageId, room: roomId });
 	return { ok: true, roomId, rev: await bump(db, roomId) };
+}
+
+// ---------- settings, drafts, favourites (build A1) ----------
+//
+// A person's own chat choices live here, keyed by `personKey`, never localStorage (only the voice
+// device ids stay on a device). Nothing here is emailed, pushed or sent to the Sheet, and a
+// person only ever reads or writes their own rows.
+
+interface PrefsRow {
+	density: string;
+	avatars: number;
+	clock24: number;
+	gif_autoplay: number;
+	spacing: string;
+	dm_from: string;
+	room_level: string;
+	dm_level: string;
+}
+
+/** Anyone's chat choices, defaults when they never saved any. Server side only. */
+export async function chatPrefsOf(db: D1Database, person: string): Promise<ChatPrefs> {
+	if (!person) return { ...DEFAULT_PREFS };
+	const r = await db
+		.prepare(
+			`SELECT density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level
+			 FROM chat_prefs WHERE person = ?`
+		)
+		.bind(person)
+		.first<PrefsRow>();
+	if (!r) return { ...DEFAULT_PREFS };
+	return cleanPrefs({
+		density: r.density,
+		avatars: !!r.avatars,
+		clock24: !!r.clock24,
+		gifAutoplay: !!r.gif_autoplay,
+		spacing: r.spacing,
+		dmFrom: r.dm_from,
+		roomLevel: r.room_level,
+		dmLevel: r.dm_level
+	});
+}
+
+/** Save a change to the viewer's own choices; only known keys and values are taken. */
+export async function saveChatPrefs(
+	db: D1Database,
+	v: ChatViewer,
+	raw: Record<string, unknown>,
+	now = new Date()
+): Promise<ChatPrefs | null> {
+	if (!v.key || !(await chatAvailable(db, v))) return null;
+	const p = cleanPrefs(raw, await chatPrefsOf(db, v.key));
+	await db
+		.prepare(
+			`INSERT INTO chat_prefs (person, density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, updated_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+			 ON CONFLICT (person) DO UPDATE SET density = ?2, avatars = ?3, clock24 = ?4, gif_autoplay = ?5,
+			   spacing = ?6, dm_from = ?7, room_level = ?8, dm_level = ?9, updated_at = ?10`
+		)
+		.bind(
+			v.key,
+			p.density,
+			p.avatars ? 1 : 0,
+			p.clock24 ? 1 : 0,
+			p.gifAutoplay ? 1 : 0,
+			p.spacing,
+			p.dmFrom,
+			p.roomLevel,
+			p.dmLevel,
+			now.toISOString()
+		)
+		.run();
+	return p;
+}
+
+export interface RoomPref {
+	level: Level | null;
+	muteUntil: string | null;
+}
+
+/** The viewer's own per-room notification choices, by room id. */
+export async function roomPrefsFor(
+	db: D1Database,
+	v: ChatViewer
+): Promise<Record<string, RoomPref>> {
+	if (!v.key) return {};
+	const { results } = await db
+		.prepare(`SELECT room_id, level, mute_until FROM chat_room_prefs WHERE person = ?`)
+		.bind(v.key)
+		.all<{ room_id: string; level: string | null; mute_until: string | null }>();
+	return Object.fromEntries(
+		results.map((r) => [
+			r.room_id,
+			{ level: isLevel(r.level) ? r.level : null, muteUntil: r.mute_until }
+		])
+	);
+}
+
+/**
+ * Set one room's level or mute for the viewer. The room must open for them (`accessForRoom`).
+ * Stored now; build B reads it when it delivers notifications.
+ */
+export async function setRoomPref(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: unknown,
+	change: { level?: unknown; mute?: unknown },
+	now = new Date()
+): Promise<boolean> {
+	if (!isRoomId(roomId) || !(await accessForRoom(db, v, roomId, now)).ok) return false;
+	const level =
+		change.level === undefined ? undefined : isLevel(change.level) ? change.level : null;
+	const mute = change.mute === undefined ? undefined : muteUntil(change.mute, now);
+	if (level === undefined && mute === undefined) return false;
+	const before = (await roomPrefsFor(db, v))[roomId];
+	await db
+		.prepare(
+			`INSERT INTO chat_room_prefs (person, room_id, level, mute_until, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+			 ON CONFLICT (person, room_id) DO UPDATE SET level = ?3, mute_until = ?4, updated_at = ?5`
+		)
+		.bind(
+			v.key,
+			roomId,
+			level === undefined ? (before?.level ?? null) : level,
+			mute === undefined ? (before?.muteUntil ?? null) : mute,
+			now.toISOString()
+		)
+		.run();
+	return true;
+}
+
+/** The viewer's draft for one room ('' when none). Read only after the room's own door said yes. */
+export async function draftFor(db: D1Database, v: ChatViewer, a: OkAccess): Promise<string> {
+	if (!v.key) return '';
+	const r = await db
+		.prepare(`SELECT body FROM chat_drafts WHERE person = ? AND room_id = ?`)
+		.bind(v.key, a.roomId)
+		.first<{ body: string }>();
+	return r?.body ?? '';
+}
+
+/** Keep (or empty) the viewer's draft for a room they may post in. Never a message, never shown to anyone else. */
+export async function saveDraft(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: unknown,
+	raw: unknown,
+	now = new Date()
+): Promise<boolean> {
+	if (!isRoomId(roomId) || typeof raw !== 'string') return false;
+	const a = await accessForRoom(db, v, roomId, now);
+	if (!a.ok || !a.mayPost) return false;
+	const body = [...raw].slice(0, MAX_DRAFT).join('');
+	await db
+		.prepare(
+			`INSERT INTO chat_drafts (person, room_id, body, updated_at) VALUES (?1, ?2, ?3, ?4)
+			 ON CONFLICT (person, room_id) DO UPDATE SET body = ?3, updated_at = ?4`
+		)
+		.bind(v.key, a.roomId, body, now.toISOString())
+		.run();
+	return true;
+}
+
+/** The viewer's favourite GIFs, newest first. */
+export async function gifFavs(db: D1Database, v: ChatViewer): Promise<string[]> {
+	if (!v.key) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT ref FROM chat_gif_favs WHERE person = ? AND removed_at IS NULL ORDER BY added_at DESC LIMIT 60`
+		)
+		.bind(v.key)
+		.all<{ ref: string }>();
+	return results.map((r) => r.ref).filter(isFavRef);
+}
+
+/** Star or unstar a GIF. Taken back keeps its row (`removed_at`); starring again brings it back. */
+export async function setGifFav(
+	db: D1Database,
+	v: ChatViewer,
+	ref: unknown,
+	on: boolean,
+	now = new Date()
+): Promise<boolean> {
+	if (!v.key || !isFavRef(ref) || !(await chatAvailable(db, v))) return false;
+	const at = now.toISOString();
+	await db
+		.prepare(
+			on
+				? `INSERT INTO chat_gif_favs (person, ref, added_at) VALUES (?1, ?2, ?3)
+				   ON CONFLICT (person, ref) DO UPDATE SET added_at = ?3, removed_at = NULL`
+				: `UPDATE chat_gif_favs SET removed_at = ?3 WHERE person = ?1 AND ref = ?2 AND removed_at IS NULL`
+		)
+		.bind(v.key, ref, at)
+		.run();
+	return true;
+}
+
+/** The viewer's most used emoji (picker and reactions), most used first: "Frequently used". */
+export async function frequentEmoji(db: D1Database, v: ChatViewer): Promise<string[]> {
+	if (!v.key) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT emoji FROM chat_emoji_recent WHERE person = ? ORDER BY uses DESC, used_at DESC LIMIT ?`
+		)
+		.bind(v.key, MAX_RECENT)
+		.all<{ emoji: string }>();
+	return results.map((r) => r.emoji);
+}
+
+/** One of the viewer's own chat pictures for the + sheet: served by `chatPicture` like any other. */
+export interface RecentPicture {
+	id: string;
+	url: string;
+	width: number;
+	height: number;
+	alt: string;
+}
+
+/**
+ * The viewer's own recent chat pictures (shown messages only, rooms they can still open), newest
+ * first. Never anyone else's: the + sheet offers only what the person posted themselves.
+ */
+export async function myRecentPictures(
+	db: D1Database,
+	v: ChatViewer,
+	limit = 12
+): Promise<RecentPicture[]> {
+	if (!v.key || !(await chatAvailable(db, v))) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT p.id, p.room_id, p.width, p.height, p.alt FROM chat_pictures p
+			 JOIN chat_messages m ON m.id = p.message_id
+			 WHERE p.created_by = ? AND m.taken_down_at IS NULL AND m.hidden_at IS NULL
+			 ORDER BY p.created_at DESC LIMIT ?`
+		)
+		.bind(v.key, limit * 2)
+		.all<{ id: string; room_id: string; width: number; height: number; alt: string }>();
+	const open = new Map<string, boolean>();
+	const out: RecentPicture[] = [];
+	for (const r of results) {
+		if (!open.has(r.room_id)) open.set(r.room_id, (await accessForRoom(db, v, r.room_id)).ok);
+		if (!open.get(r.room_id)) continue;
+		out.push({ id: r.id, url: pictureUrl(r.id), width: r.width, height: r.height, alt: r.alt });
+		if (out.length >= limit) break;
+	}
+	return out;
+}
+
+/**
+ * Move a custom room up or down the rail (Settings, Rooms). Only someone who may manage that room;
+ * the order is shared, so it is audited. Every room keeps its place; two neighbours swap.
+ */
+export async function moveRoom(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: unknown,
+	dir: 'up' | 'down'
+): Promise<boolean> {
+	if (typeof roomId !== 'string' || !/^room:/.test(roomId) || !isRoomId(roomId)) return false;
+	const a = await accessForRoom(db, v, roomId);
+	if (!a.ok || !mayManageRoom(v.roles, a.team)) return false;
+	const { results } = await db
+		.prepare(
+			`SELECT id FROM chat_rooms WHERE kind = 'custom' AND archived_at IS NULL ORDER BY sort, title COLLATE NOCASE`
+		)
+		.all<{ id: string }>();
+	const ids = results.map((r) => r.id);
+	const i = ids.indexOf(roomId);
+	const j = dir === 'up' ? i - 1 : i + 1;
+	if (i < 0 || j < 0 || j >= ids.length) return false;
+	[ids[i], ids[j]] = [ids[j], ids[i]];
+	await db.batch(
+		ids.map((id, n) => db.prepare(`UPDATE chat_rooms SET sort = ? WHERE id = ?`).bind(n * 10, id))
+	);
+	await audit(db, v.key, 'chat.room.order', { room: roomId, dir });
+	return true;
+}
+
+/** A hidden message for Settings, Moderation: room, first name, when, a few words (`chat.oversee`). */
+export interface HiddenItem {
+	id: number;
+	room: string;
+	who: string;
+	at: string;
+	words: string;
+}
+
+/**
+ * The Moderation section's numbers: open reports (`chat.moderate`) and hidden messages. Words of a
+ * hidden message only for `chat.oversee`, as in the room; the oversight page has the full record.
+ */
+export async function moderationSummary(
+	db: D1Database,
+	v: ChatViewer
+): Promise<{ reports: number; hidden: HiddenItem[] } | null> {
+	if (!can(v.roles, 'chat.moderate') || !(await chatAvailable(db, v))) return null;
+	const reports = (await reportsForQueue(db, v)).length;
+	const { results } = await db
+		.prepare(
+			`SELECT m.id, m.author, m.body, m.hidden_at AS at, r.id AS rid, r.kind, r.team, r.title
+			 FROM chat_messages m JOIN chat_rooms r ON r.id = m.room_id
+			 WHERE m.hidden_at IS NOT NULL AND r.kind != 'dm' ORDER BY m.hidden_at DESC LIMIT 20`
+		)
+		.all<{
+			id: number;
+			author: string;
+			body: string;
+			at: string;
+			rid: string;
+			kind: string;
+			team: TeamId | null;
+			title: string;
+		}>();
+	const oversee = can(v.roles, 'chat.oversee');
+	return {
+		reports,
+		hidden: results.map((r) => ({
+			id: r.id,
+			room: roomLabel({ kind: r.kind, team: r.team, title: r.title }),
+			who: firstNameOf(r.author),
+			at: r.at,
+			words: oversee ? snippetOf(plainWords(r.body), 80) : ''
+		}))
+	};
 }
 
 // ---------- the socket ----------
