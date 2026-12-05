@@ -1,4 +1,4 @@
-// Team chat on the server: the ONLY module that reads or writes the chat tables (migration 0143).
+// Team chat on the server: the ONLY module that reads or writes the chat tables (migration 0144).
 // A spec checks that. Plan: docs/CHAT-PLAN.md; README "Team chat".
 //
 // Rules it keeps (CLAUDE.md "Team chat"):

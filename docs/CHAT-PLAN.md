@@ -126,7 +126,7 @@ only thing that looks like a private message, and it never reaches one leader al
 
 ## How it works underneath
 
-- **D1 is the truth.** Tables (all made in migration 0143, so later steps add no schema clash): `chat_rooms` (kind `team`,
+- **D1 is the truth.** Tables (all made in migration 0144, so later steps add no schema clash): `chat_rooms` (kind `team`,
   `custom`, `sunday`, `thread`; for threads a `subject_kind` and `subject_id`), `chat_messages`
   (room, author `personKey`, body as plain text, `reply_to`, `edited_at`, `hidden_at`,
   `hidden_by`), `chat_reactions`, `chat_reads` (last read per person per room, only moves

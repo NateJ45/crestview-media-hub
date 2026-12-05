@@ -129,7 +129,7 @@ Reads Planning Center Services plans into this Sunday's order (README "Planning 
 
 To turn it on, once the church has Planning Center Services:
 
-1. Check migration `0143` is applied on the live database (it goes live with the deploy).
+1. Check migration `0144` is applied on the live database (it goes live with the deploy).
 2. A church Planning Center admin signs in at api.planningcenteronline.com, makes a Personal Access Token, and puts it straight into the hub: `npx wrangler secret put PCO_APP_ID` then `npx wrangler secret put PCO_SECRET` (pasted at the prompt, never a file or a chat). Keep a copy in the church's password manager.
 3. Open `/admin/worship` as an admin and press "Switch on" on the Planning Center card. Within 10 minutes the card lists the service types and how many plans are coming; if a type was not worked out from its name, pick it there and Save.
 4. Open `/my/this-sunday/order`: a Sunday with a plan says "From this week's Planning Center plan".
