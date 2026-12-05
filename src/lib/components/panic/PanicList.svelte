@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The coordinators' list of help cards: one card each, the drafts marked, archived ones in
-	// their own view.
+	// The leaders' list of help cards: one toolbar (counted views, then a search over what is
+	// wrong) and one card each. A draft that came with the hub says so and leads with "Check
+	// and edit"; archived cards are a view, each with "Bring back".
 	import { fade } from 'svelte/transition';
 	import { enhance } from '$app/forms';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
@@ -9,9 +10,12 @@
 		Badge,
 		Button,
 		Card,
+		Chip,
+		ChipRow,
 		EmptyState,
-		Segmented,
-		StatusChip
+		Field,
+		StatusChip,
+		Toolbar
 	} from '#lib/components/ui/index.js';
 	import { jobWords, type GearJob } from '#lib/gear.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
@@ -28,36 +32,102 @@
 
 	let { cards, message = null }: { cards: Row[]; message?: string | null } = $props();
 
-	let view = $state('live');
-	const shown = $derived(cards.filter((c) => c.archived === (view === 'archived')));
+	type View = 'live' | 'drafts' | 'archived';
+	let view = $state<View>('live');
+	let query = $state('');
 	const live = $derived(cards.filter((c) => !c.archived));
-	const drafts = $derived(live.filter((c) => c.draft).length);
-	const status = $derived(
-		`${live.length} cards, ${drafts} still ${drafts === 1 ? 'a draft' : 'drafts'} to check.`
+	const counts = $derived({
+		live: live.length,
+		drafts: live.filter((c) => c.draft).length,
+		archived: cards.length - live.length
+	});
+	const q = $derived(query.trim().toLowerCase());
+	const shown = $derived(
+		(view === 'archived'
+			? cards.filter((c) => c.archived)
+			: view === 'drafts'
+				? live.filter((c) => c.draft)
+				: live
+		).filter((c) => !q || `${c.title} ${jobWords(c.job)}`.toLowerCase().includes(q))
 	);
+	const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+	const status = $derived(
+		`${plural(counts.live, 'card')}${
+			counts.drafts
+				? `: ${counts.drafts === counts.live ? 'all' : counts.drafts} still ${counts.drafts === 1 ? 'a draft' : 'drafts'} to check`
+				: ', all checked'
+		}.`
+	);
+	function clear() {
+		query = '';
+		view = 'live';
+	}
 </script>
 
 <ContentHeader {status}>
 	{#snippet primary()}
-		<Button href="/admin/panic/new" icon="plus">New card</Button>
 		<Button href="/my/help" variant="secondary" icon="external">See what operators see</Button>
+		<Button href="/admin/panic/new" icon="plus">New card</Button>
 	{/snippet}
 </ContentHeader>
 
 {#if message}<Notice>{message}</Notice>{/if}
 
-<Segmented
-	options={[
-		{ value: 'live', label: 'In use' },
-		{ value: 'archived', label: 'Archived' }
-	]}
-	bind:value={view}
-	name="panic-view"
-	legend="Which cards"
-/>
+<Toolbar label="Filter the help cards">
+	{#snippet start()}
+		<ChipRow label="Which cards">
+			<Chip
+				label="In use"
+				count={counts.live}
+				selected={view === 'live'}
+				onclick={() => (view = 'live')}
+			/>
+			{#if counts.drafts || view === 'drafts'}
+				<Chip
+					label="To check"
+					count={counts.drafts}
+					selected={view === 'drafts'}
+					onclick={() => (view = 'drafts')}
+				/>
+			{/if}
+			<Chip
+				label="Archived"
+				count={counts.archived}
+				selected={view === 'archived'}
+				onclick={() => (view = 'archived')}
+			/>
+		</ChipRow>
+	{/snippet}
+	{#snippet search()}
+		<Field
+			label="Search help cards"
+			hideLabel
+			id="pc-search"
+			type="search"
+			icon="search"
+			placeholder="Search by what is wrong or job"
+			autocomplete="off"
+			bind:value={query}
+		/>
+	{/snippet}
+</Toolbar>
 
 {#if shown.length === 0}
-	<Card><EmptyState icon="bulb" title="Nothing here" /></Card>
+	<Card>
+		{#if q || view === 'drafts'}
+			<EmptyState kind="filtered" title="No card matches" onclear={clear}>
+				Try fewer words, or look in another view.
+			</EmptyState>
+		{:else if view === 'archived'}
+			<EmptyState icon="bulb" title="Nothing is archived">
+				Archived cards wait here until you bring them back.
+			</EmptyState>
+		{:else}
+			<EmptyState icon="bulb" title="No help cards yet">
+				Start one with New card. Operators see it as soon as you save it.
+			</EmptyState>
+		{/if}
+	</Card>
 {:else}
 	<ul data-tour="panic-list">
 		{#each shown as c (c.slug)}
@@ -77,15 +147,21 @@
 						{#if c.archived}
 							<form method="post" action="?/unarchive" use:enhance>
 								<input type="hidden" name="slug" value={c.slug} />
-								<Button type="submit" size="sm" variant="secondary">Bring back</Button>
+								<Button type="submit" size="sm" variant="secondary">
+									Bring back<span class="visually-hidden">: {c.title}</span>
+								</Button>
 							</form>
 						{:else}
 							<Button href="/admin/panic/{c.slug}" size="sm" variant="secondary" icon="edit">
-								{c.draft ? 'Check and edit' : 'Edit'}
+								{c.draft ? 'Check and edit' : 'Edit'}<span class="visually-hidden">
+									: {c.title}
+								</span>
 							</Button>
 							<form method="post" action="?/archive" use:enhance>
 								<input type="hidden" name="slug" value={c.slug} />
-								<Button type="submit" size="sm" variant="quiet">Archive</Button>
+								<Button type="submit" size="sm" variant="quiet">
+									Archive<span class="visually-hidden">: {c.title}</span>
+								</Button>
 							</form>
 						{/if}
 					</div>
@@ -129,5 +205,6 @@
 	}
 	.acts {
 		margin-top: auto;
+		justify-content: space-between;
 	}
 </style>
