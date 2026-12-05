@@ -29,6 +29,7 @@ import { interestsForQueue } from '#lib/server/interests.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
+import { upkeepForQueue } from '#lib/server/gear-upkeep.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -77,7 +78,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		interests,
 		youthQ,
 		events,
-		back
+		back,
+		upkeep
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -113,7 +115,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Events in the next two weeks still short of crew, own teams only (events.manage).
 		eventsForQueue(env.DB, locals.roles, today),
 		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
-		backForQueue(env.DB, today).catch(() => [])
+		backForQueue(env.DB, today).catch(() => []),
+		// Gear upkeep jobs due today or past (gear.manage).
+		upkeepForQueue(env.DB, locals.roles, today)
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -163,6 +167,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		interests,
 		events,
 		back,
+		upkeep,
 		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.

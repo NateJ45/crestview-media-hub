@@ -285,6 +285,12 @@
 							<LiveStart {lr} services={data.starts} />
 							<LiveReport {lr} />
 							{#if preflight && !run}<BoothDim {lr} />{/if}
+							{#if preflight && !run && data.upkeepDue}
+								<!-- Quiet: a link, never a lamp. Gear upkeep that has come round (README "Gear"). -->
+								<Button variant="quiet" size="sm" href="/my/gear/upkeep" icon="clock">
+									{data.upkeepDue} gear {data.upkeepDue === 1 ? 'job' : 'jobs'} due
+								</Button>
+							{/if}
 							<!-- Beside the page the checklist is in the inspector: not twice. The order has its own
 						button on the schedule card below, so it is not repeated up here. -->
 							{#if t.date && !run}

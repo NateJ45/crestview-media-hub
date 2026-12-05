@@ -30,6 +30,7 @@ import { interestsForQueue } from './interests.js';
 import { backForQueue } from './back-after-all.js';
 import { awayForQueue } from './away-dates.js';
 import { eventsForQueue } from './events.js';
+import { upkeepForQueue } from './gear-upkeep.js';
 import { toCard } from './team-sundays.js';
 import { shortCached } from './short-cache.js';
 import { planFor } from './newcomer.js';
@@ -133,6 +134,7 @@ const NEEDS_CAPS: Capability[] = [
 	'library.manage',
 	'clips.approve',
 	'worship.manage',
+	'gear.manage',
 	'rota.read'
 ];
 
@@ -173,7 +175,8 @@ async function countNeeds(
 		youthQ,
 		away,
 		events,
-		back
+		back,
+		upkeep
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -192,7 +195,8 @@ async function countNeeds(
 		youthQueueFor(db, roles),
 		can(roles, 'rota.read') ? awayForQueue(db) : 0,
 		eventsForQueue(db, roles, today),
-		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : []
+		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : [],
+		upkeepForQueue(db, roles, today)
 	]);
 	return adminQueue(
 		queueInputFrom(
@@ -213,6 +217,7 @@ async function countNeeds(
 				away,
 				events,
 				back,
+				upkeep,
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.
