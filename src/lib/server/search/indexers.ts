@@ -162,7 +162,9 @@ const courses: Indexer = {
 		const [list, rows] = await Promise.all([liveCourses(db), wikiRows(db)]);
 		const bySlug = new Map(rows.map((r) => [r.slug, r]));
 		return list.flatMap((c) => {
-			const aud = c.meta.team === 'worship' ? [] : ['has:team.enter'];
+			// Worship-team courses: the team and the worship roles (courseVisibleTo); viewer.ts gives
+			// `course:worship` to exactly those. Every other course: the team.
+			const aud = c.meta.team === 'worship' ? ['course:worship'] : ['has:team.enter'];
 			const jobs = jobList(c.meta.job ? [c.meta.job] : []);
 			const units: SearchUnit[] = [
 				{
@@ -205,7 +207,10 @@ const courses: Indexer = {
 	}
 };
 
-/** One unit per step. Editors land on the editor, the team on the step in their checklist view. */
+/**
+ * One unit per step. Editors land on the editor, the AV team on the step in their checklist view.
+ * Nobody else finds the steps: the lists are AV only (`checklists.use`).
+ */
 const checklists: Indexer = {
 	source: 'checklists',
 	topics: ['rota', 'doc:checklist'],
@@ -244,13 +249,7 @@ const checklists: Indexer = {
 						...unit,
 						uid: `checklist:${slug}:${id}:team`,
 						href: `/my/checklist?show=${slug}#step-${encodeURIComponent(id)}`,
-						aud: ['lacks:checklists.edit', 'has:team.enter']
-					},
-					{
-						...unit,
-						uid: `checklist:${slug}:${id}:read`,
-						href: c.guide ? `/wiki/${c.guide}` : '/wiki',
-						aud: ['lacks:checklists.edit', 'lacks:team.enter']
+						aud: ['lacks:checklists.edit', 'has:checklists.use']
 					}
 				];
 			});

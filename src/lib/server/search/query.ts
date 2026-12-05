@@ -94,13 +94,23 @@ export async function synonymGroups(db: D1Database): Promise<SynonymGroup[]> {
 	return results.map((r) => ({ words: splitWords(r.words), room: r.room, job: r.job }));
 }
 
+/**
+ * The most spelling help one search may cost: unknown words looked at, the longest word that
+ * can still be a slip, and candidate words read per word (only those sharing the first letter,
+ * or the first two swapped, are read at all).
+ */
+export const TYPO_LIMITS = { words: 3, longest: 20, candidates: 500 } as const;
+
 /** Add near spellings to slots whose word starts nothing this person can read. */
 async function correct(db: D1Database, scope: Scope, slots: Slot[]): Promise<string[]> {
 	const fixed: string[] = [];
 	const [caps, auds, owner] = binds(scope);
+	let looked = 0;
 	for (const slot of slots) {
 		const w = slot.typed;
 		if (w.includes(' ') || w.length < 4 || /\d/.test(w) || slot.alts.length > 1) continue;
+		if (w.length > TYPO_LIMITS.longest) continue;
+		if (looked++ >= TYPO_LIMITS.words) break;
 		const known = await db
 			.prepare(
 				`SELECT 1 AS x FROM search_vocab v WHERE v.word >= ?1 AND v.word < ?1 || '{' AND ${visible('v')} LIMIT 1`
@@ -109,12 +119,15 @@ async function correct(db: D1Database, scope: Scope, slots: Slot[]): Promise<str
 			.first();
 		if (known) continue;
 		const max = w.length >= 8 ? 2 : 1;
+		// Two index ranges: words starting with its first letter, or its first two swapped.
 		const { results } = await db
 			.prepare(
 				`SELECT DISTINCT v.word AS word FROM search_vocab v
-				 WHERE length(v.word) BETWEEN ?1 AND ?5 AND ${visible('v')}`
+				 WHERE ((v.word >= ?6 AND v.word < ?6 || '{') OR (v.word >= ?7 AND v.word < ?7 || '{'))
+				   AND length(v.word) BETWEEN ?1 AND ?5 AND ${visible('v')}
+				 LIMIT ${TYPO_LIMITS.candidates}`
 			)
-			.bind(w.length - max, caps, auds, owner, w.length + max)
+			.bind(w.length - max, caps, auds, owner, w.length + max, w[0], w[1] + w[0])
 			.all<{ word: string }>();
 		const near = results
 			.map((r) => ({ word: r.word, d: editDistance(w, r.word) }))
