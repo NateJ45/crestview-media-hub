@@ -14,6 +14,7 @@ import {
 	SEED_SIGNAL_MAP
 } from './dev-seed-lib.mjs';
 
+/** @param {string} id */
 const room = (id) => `/my/chat/r/${encodeURIComponent(id)}`;
 
 export const SIGNED_IN_ROUTES = {

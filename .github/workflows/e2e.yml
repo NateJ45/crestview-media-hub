@@ -47,7 +47,7 @@ jobs:
       matrix:
         # a11y (2026-12-04) is the WCAG 2.2 AA scan, public and signed in. Like the rest of e2e it
         # is a report, never a merge block (Nathan: "don't make them required").
-        # 2026-12-05: scripts/ui-routes.mjs grew from 63 signed-in pages to 105, the width walk
+        # 2026-12-05: scripts/ui-routes.mjs grew from 65 signed-in pages to 105, the width walk
         # became a check, and ui:align and ui:a11y gained 768 and 1440. Measured locally, one page
         # view costs about 1 second in either script, so the work is cut to keep every shard near
         # the old longest one: `widths` is what ui:align checks in a shard, `views` what ui:a11y
