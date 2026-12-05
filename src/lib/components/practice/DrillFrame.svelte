@@ -111,7 +111,12 @@
 		/>
 	</div>
 	<div class="main">
-		<Card title={drill.title} sem="academy" pad="md">
+		<!-- The page title already names the drill: the card names what you are doing in it. -->
+		<Card
+			title={done ? 'Your round' : mode === 'learn' ? 'Learn it, no clock, no score' : 'One round'}
+			sem="practice"
+			pad="md"
+		>
 			{#snippet action()}
 				<span class="mode-card">
 					<Segmented
@@ -135,6 +140,16 @@
 						{resultWords(done.score, done.score === 100).title}
 					</h3>
 					<p>{resultWords(done.score, done.score === 100).line}</p>
+					{#if saved}
+						<!-- Your own numbers only: never anyone else's, never a loss. -->
+						<p class="mine">
+							{#if saved.plays > 1 && done.score >= saved.best}
+								<Icon name="medal" size={16} /> Your best so far.
+							{:else}
+								Your best is {saved.best}. Round {saved.plays}.
+							{/if}
+						</p>
+					{/if}
 					{#if done.notes.length}
 						<h4 class="look">Worth another look</h4>
 						<ul class="notes">
@@ -369,6 +384,18 @@
 	.score small {
 		font-size: var(--t-xs);
 		color: var(--ink3);
+	}
+	.result .mine {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		padding: var(--s-1) var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		font-variant-numeric: tabular-nums;
 	}
 	.notes {
 		margin: 0;

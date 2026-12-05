@@ -8,6 +8,7 @@ import { lessonTrainer, mayOpenTrainers } from '#lib/trainers.js';
 import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import {
+	attempts,
 	lessonMarks,
 	lessonTitles,
 	liveCourse,
@@ -38,18 +39,27 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 	const done = new Set(marks.map((m) => m.lessonId));
 	const next = course.meta.lessons[i + 1];
 	const prev = course.meta.lessons[i - 1];
-	// The next three lessons, with their titles, for the "Up next" list under the lesson.
-	const titles = await lessonTitles(env.DB);
-	const ahead = course.meta.lessons.slice(i + 1, i + 4);
+	// The whole course as an outline beside the text (wide screens): every lesson with your own
+	// tick, then the final exam with your own best. Your own numbers only.
+	const [titles, tries] = await Promise.all([lessonTitles(env.DB), attempts(env.DB, rota)]);
+	const myTries = tries.filter((a) => a.course === course.slug);
 	return {
-		upNext: {
-			lessons: ahead.map((x, k) => ({
+		outline: {
+			lessons: course.meta.lessons.map((x, k) => ({
 				id: x.id,
-				n: i + 2 + k,
-				title: titles.get(x.guide)?.title ?? 'Lesson',
-				minutes: x.minutes
+				n: k + 1,
+				title:
+					(titles.get(x.guide) ?? titles.get(lessonSlug(course.slug, x.id)))?.title ??
+					`Lesson ${k + 1}`,
+				minutes: x.minutes,
+				done: done.has(x.id)
 			})),
-			quiz: i + 4 >= course.meta.lessons.length
+			exam: {
+				passed: myTries.some((a) => a.passed),
+				best: myTries.length ? Math.max(...myTries.map((a) => a.score)) : null,
+				questions: course.meta.quiz.draw ?? course.meta.quiz.questions.length,
+				passMark: course.meta.quiz.passMark
+			}
 		},
 		course: { slug: course.slug, title: course.title },
 		check: publicCheck(lesson, checkSeed(rota, course.slug, lesson.id)),

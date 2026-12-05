@@ -9,10 +9,13 @@
 
 	let {
 		results,
-		drills = DRILLS
+		drills = DRILLS,
+		tour = true
 	}: {
 		results: { drill: string; best: number; last: number; plays: number }[];
 		drills?: readonly Drill[];
+		/** Carry the tour anchors (the first shelf only, so a key is on the page once). */
+		tour?: boolean;
 	} = $props();
 
 	const cards = $derived(drills.map(drillCard));
@@ -21,10 +24,15 @@
 </script>
 
 <div class="wrap">
-	<ul class="grid" style:--mid={cols.mid} style:--wide={cols.wide} data-tour="drills">
+	<ul
+		class="grid"
+		style:--mid={cols.mid}
+		style:--wide={cols.wide}
+		data-tour={tour ? 'drills' : undefined}
+	>
 		{#each cards as d, i (d.id)}
 			{@const r = of(d.id)}
-			<li use:reveal={{ index: i }} data-tour={i === 0 ? 'drill' : undefined}>
+			<li use:reveal={{ index: i }} data-tour={tour && i === 0 ? 'drill' : undefined}>
 				<a href={d.href} style:--c="var(--game-{d.hue})">
 					<span class="head">
 						<span class="tile"><Icon name={d.icon} size={22} /></span>

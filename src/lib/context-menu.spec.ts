@@ -190,10 +190,15 @@ describe('context menu: the hub-wide link rule', () => {
 		expect(takesLinkMenu({ ...nav, media: true })).toBe(false);
 	});
 
-	it('Shift, touch, a field, selected text and an opted-out place keep it too', () => {
-		for (const k of ['shift', 'coarse', 'editable', 'onSelection', 'optedOut'] as const) {
+	it('Shift, a field, selected text and an opted-out place keep it too', () => {
+		for (const k of ['shift', 'editable', 'onSelection', 'optedOut'] as const) {
 			expect(takesLinkMenu({ ...nav, [k]: true })).toBe(false);
 		}
+	});
+
+	it('a long press on a phone opens ours on a hub link too', () => {
+		expect(takesLinkMenu({ ...nav, coarse: true })).toBe(true);
+		expect(takesLinkMenu({ ...nav, coarse: true, inSentence: true })).toBe(false);
 	});
 
 	it('names the menu after the link, on one line and never long', () => {

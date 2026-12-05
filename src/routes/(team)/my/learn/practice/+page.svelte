@@ -1,9 +1,8 @@
 <script lang="ts">
-	// Practice (docs/REFERENCE.md "Practice", DESIGN.md "Practice drills" and "Trainers"): the drill cards,
-	// then your rounds, the practice screens and how practice works.
+	// Practice (docs/REFERENCE.md "Practice", DESIGN.md "Practice drills" and "Trainers"): the
+	// practice screens and the drills on one shelf per job, with your own rounds beside them.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
-	import PracticeGrid from '#lib/components/practice/PracticeGrid.svelte';
-	import PracticeRounds from '#lib/components/practice/PracticeRounds.svelte';
+	import PracticeHub from '#lib/components/practice/PracticeHub.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import type { PageProps } from './$types';
 
@@ -18,6 +17,5 @@
 		lede="Short warm-ups, whenever you like. Only you see your scores."
 		deep
 	/>
-	<PracticeGrid results={data.results} />
-	<PracticeRounds results={data.results} />
+	<PracticeHub results={data.results} />
 </div>

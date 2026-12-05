@@ -2371,6 +2371,36 @@ The volunteer's own forms (`/my/check-in`, `/my/problem`, `/my/cant-make-it`, `/
 - **Step 2, who and what in return** (`team/SwapPartner`): a row a person, avatar, first name and the level chip in a fixed 11rem column from 720px so every person's choices start on one line; their Sundays are tiles (short date over the job) in two columns, three when there are exactly three. Someone with nothing to give back keeps their row with one calm line.
 - The page header counts what is waiting ("1 waiting on you", "1 of yours waiting"). One docked bar says the swap in words before it is sent; the rota still changes only when a leader approves.
 
+## Rota, calendar, inbox, recap and story (2026-12-05, polish campaign)
+
+The volunteer's reading pages, redone so each uses the width and none ends on half a row.
+
+- **Full rota, by Sunday** (`team/RotaDayCard`, `team/EndSquareGrid`): from 1024px each month is
+  an `EndSquareGrid` of day cards (2 columns to 1279px, 3 from 1280px) whose last card takes the
+  columns left over, so a month never ends on a ragged row. A card's header carries the date and
+  one figure ("2 needed"); "Special" moved down beside the note. A day the reader is on opens with
+  an accent strip in their own words ("You're on Camera, Traditional"). Services sit side by side
+  when the card is wide enough and stack when it is not. Links on a card (a name, a job, Order of
+  service) get the hub's link menu by themselves; a card adds no menu of its own.
+- **Your calendar** (`/my/calendar`): a `.dash`, "Subscribe" (`s-7`) beside "Your link" (`s-5`).
+  Subscribe shows `team/CalendarPreview`: the reader's next Sunday drawn as the calendar event
+  they will get (date tile, jobs, time, arrive by, room), or a calm line when nothing is ahead.
+  From 1024px the three apps are three numbered cards (`StepHeading`) in one row; below, one row
+  opens them in a sheet. Copy link is offered once at each width (the link card on desktop, the
+  docked bar on a phone).
+- **For you rows** (`notices/NoticeRow`): the detail line wraps to two lines and then clamps,
+  never one cut line; from 720px the quick answers come before the "more" button so that button
+  makes a straight column down the list.
+- **Your recap** (`recap/RecapOwn`): "What went well" opens with a stub (date tile, "You served",
+  the jobs) and lists only what the stub has not already said; the columns are 7 and 5.
+- **Your story** (`team/StoryRecap`): the first sentence is the lead (`--t-xl`), the rest read
+  under it in the reading size; "In numbers" beside it is rows of a word and a figure (served,
+  still ahead, one row a job, fullest month). A row with nothing to count is left out, and with
+  no figures at all the words take the full width.
+- **Welcome** (`/welcome`): the form template with "Good to know" as its aside; the offer and
+  "Not now" are the same width, side by side when there is room and stacked on a phone.
+- **First Sunday pack** (`team/PackParts`): each part says where it comes in the day ("2 of 6").
+
 ## Academy
 
 The one place to learn (2026-11-28), job-first since 2026-11-30 (docs/ACADEMY-PLAN.md). Every view starts with `academy/AcademyHeader`: the view's own title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`): **Home**, **My jobs** (team only), **Library** and **Progress**. Four tabs, so the row fits a phone; five is the most. Which tab is lit and the breadcrumb come from `academyPlace`: the Library lights for `/my/learn/library`, course and lesson pages (`/my/learn/c/...`), Practice drills and the guides (`/wiki`, URLs unchanged, breadcrumb "Academy > Library"). Church staff off the rota have no Academy: they get the plain Guides header and no breadcrumb to it.
@@ -2463,7 +2493,7 @@ progress bar, one lead button) when a course is on the go, then the courses them
 whole card is the link, the state is a word badge (Not started, In progress, Quiz to take,
 Passed), the job badge sits beside the job colour, and the bar is "Lessons done" with the best
 quiz score as its status. A course page (2026-12-01) leads with the current lesson as a big card (`CourseProgressCard`: "Up next", "Start here", "Quiz next" or "Passed" as a word badge, the lesson title and line, minutes, the one "N of M lessons done" bar and the one lead button: Start the course, Carry on, Take the quiz, Read it again), then "All lessons" as numbered lesson rows (a
-check in an ok circle when done, "Up next" on the next) ending in the quiz row; from 1024px a narrow column holds "About this course" (`CourseFacts`: level, lessons, reading time, job, quiz rule, best so far), with no second button. A lesson is a
+check in an ok circle when done, "Up next" on the next) ending in the quiz row. Since the 2026-12-05 polish the course facts live inside that lead card (see "Course pages, polish 2026-12-05" below); there is no separate facts column. A lesson is a
 reading page (a measure of about 70ch) (`page-col narrow`) with the guide body, a sky "Watch on Churchfront" card, and a
 footer whose lead button marks it done and moves on. The quiz shows every question as a
 fieldset of 44px radio rows with a sticky "n of m answered" bar; results show the score in
@@ -2472,6 +2502,13 @@ dashed with "Your answer", and the "why" line. A miss is neutral ("Not quite yet
 Rewards without shame (2026-11-23): Progress (Courses until 2026-11-30) shows "Your learning" (six week marks, this week outlined, a count inside a filled one; quiet weeks get kind words) beside "Milestones" (earned medals filled in ok colour with the date, the next two as dashed outlines). The course page is a path: 40px stops joined by a line that turns ok as lessons are done, "Done" and "Up next" as word badges, the quiz as the last stop with a medal. "Mark done" lands on the next page with a "Lesson n done" card (ok tint, check pops in, `SegMeter` of the course, rises in about 240ms). The quiz is one question at a time: a segment strip on top (44px tall targets, answered segments filled, the current one ringed), the question sliding in, and Back / "Next question" / "Check my answers" in the docked bar (there is no "Skip for now": the strip jumps; "Academy on a phone" has the stepper); a pass gets a medal that pops in. Reduced motion drops every movement. References (2026-11-23): Duolingo and Khan path and lesson-complete patterns, Pixlpin certificate and chapter-step cards, Churchfront's course page ("Up next", "Pass mark", quiz as the last lesson); Mobbin's free tier blurs the flow screens, so those were partial. No product copied, no points or leaderboard.
 
 **Checks, the final exam and question types (2026-12-01).** Every question body is one shared component, so a lesson check and the final exam look the same. Pick one is a column of 44px radio rows; "Choose all that apply" says so under the prompt and uses 44px checkbox rows; "Put in order" is a numbered list where every row has Move up and Move down buttons (44px, named with the row's words, the new position read out in a live region; never drag only, WCAG 2.5.7). A lesson with a check ends with "Check what you learned": all its questions on one card and one "Check my answers"; a miss marks which ones were right and keeps your answers so you change only the others, with "Try again" right there; all right shows the whys and the lead button on to the next lesson. Such a lesson has no "Mark done". The final exam keeps the one-question-at-a-time stepper and its "Question n of N" counter, and its line says how many questions this try draws from the pool. Results show Right or "Not this time" as words (neutral, never red), the right answer in an ok row (for order, "Right order" beside "Your order") and the why. "Some questions are being checked" is one quiet neutral line on the course, the exam and a checked lesson. No timers, cooldowns or attempt limits anywhere.
+
+**Course pages, polish 2026-12-05.** References: Canva Design School and Magnific Academy course pages (one lead card, an outline path), a searchable checklist pattern for the outline rows, and the Rover, Brainly and Noom quiz screens for answer rows and the verdict.
+
+- **Course page:** the header is title, line and back only (no meta line, which wrapped badly on phones). Then one lead card (`CourseProgressCard`): a kicker with the job's icon tile and "Sound · Beginner course", the state word badge (Up next, Start here, Final exam next, Passed), the lesson as h2 with its line, the course `SegMeter` ("Not started, N lessons to go" at zero) and the one lead button (hidden under 1024px, where the `ActionBar` holds it). Beside it, from 1024px, a column of three facts: Reading time, Final exam (questions, pool, "N% passes, as often as you like") and Your best ("N tries, only you see this", or "Not taken yet"). Under 720px each fact is one row, label left, value right. Then the quiet "being checked" line, then "Course outline" (`CourseLessons`): a path of 40px stops, each row a link with the state word (Reading, Done, Up next, Passed) over the minutes, ending in the final exam row with its medal and "Best N%".
+- **Lesson:** the header status says "Lesson n of N, about M min". One progress bar (the reading bar), one way on (the foot's button or the `ActionBar`); the old Up next card and ring are gone. From 1024px the aside is "This course": the same `CourseLessons` in `compact` mode with a thin course meter, the current lesson highlighted (it says Reading until it is done, then Done). "Practise it" is the trainer link's title.
+- **Answer rows** (`QuestionField`): the native radio or checkbox is visually hidden and drawn as a letter key (A, B, C) or a square box with a check; rows are `--row-list` tall with an `--r-lg` radius; the picked row takes the accent border, `--accbg` and an inset ring, so the choice is clear without colour alone (the key or box fills too). `flat` drops the frame inside a card (lesson checks, with hairlines between questions); `big` is the stepper's larger prompt. The stepper's count reads "n of N answered" only, since the question already says "Question n of N".
+- **Exam result** (`Quiz`): a verdict card with a 112px `Ring` (ok on a pass with the medal on its edge, sky on a miss, never red), "You passed" or "Not quite yet", "n of m right. N% passes. You scored N%.", the line and the XP chip; centred on a phone, two columns from 480px. "Your answers" is one card with hairlines between answers.
 
 ## Team news and email words
 
@@ -3740,8 +3777,11 @@ the entire hub"). Two layers:
   people's names, list rows. With no wiring at all it gets open, open in new tab and copy link
   (`linkFallback`, called by the host after every row has had its turn; the rule is
   `takesLinkMenu`). The browser keeps a link in a sentence (reading, not a row), a download or
-  a link that opens a new tab on purpose, a link to another site, a picture, and every link on a
-  touch screen.
+  a link that opens a new tab on purpose, a link to another site and a picture. On a touch screen a long press opens the same three
+  as a sheet (2026-12-05; before that the phone kept its own list, which on Android offers
+  "Download link" and "Open in Chrome browser", not the app's). It opens from the browser's own
+  `contextmenu` event, which Android sends on a long press; iOS sends none, so a plain link
+  there keeps the phone's preview.
 - **A row with actions of its own** wears `use:contextMenu` (or `rowmenu`, `cardmenu`) and
   adds them after its link.
 
@@ -4194,8 +4234,9 @@ docs/REFERENCE.md "Assigned learning". Two surfaces, one vocabulary.
 
 - **Never nagged.** Practice is opt in. No notification, queue row, daily goal, streak or "not yet" line may mention it, and its XP sources stay out of the unpaid list.
 - **Drill card** (`PracticeGrid`): job hue as a top edge and icon tile, title, job, the one skill, then a foot line with a word state (Have a go, Tried, Passed) and your own best and last. Equal heights; the cards never leave one alone (six make two rows of three, seven three over two over two, then four over three, eight two across, then four over four, fourteen two across, then four across with two on the last row, by container width; `drillColumns` never leaves one card alone). A drill played somewhere else names its `href` (`drillHref`): Find the control opens the sound desk trainer's Check yourself.
-- **Drill frame** (`DrillFrame`): one playing card with Play | Learn in its header, beside a rail of "How it works" (with the words version), "Your rounds" and any guide. One column on a phone, the play surface first. The result replaces the play surface: a ring with the number and "out of 100", a calm title (Clean run, Nicely done, Warmed up), one line, the XP chip, "Go again" and "All drills". Never red, never "failed".
-- **Pick one** (`PickDrill`: Shoot or skip, Recap clip, On air?, Fix or flag; 2026-12-01): the StreamCheck card (prompt, "2 of 5", options as numbered cards, the why once found, Next), plus a drawn frame (`ShotArt`: generic figures, its words as `aria-label`) above the options or inside picture options, and for On air? a large tally block (`StatusLamp` Live, Next or Off with "Your camera is live" beside it: Live and Next are real status, so red and green are allowed there and only there). Fix or flag keeps its four choices in one column, always in the same order. **Trace the signal** is a Pick-one drill too, its questions built from the live booth map when the page opens (names of boxes only, no picture); with no map it shows an empty state that says a leader draws one under Gear. Fifteen drills sit in three columns.
+- **Practice page** (`PracticeHub`, polish 2026-12-05): the practice screens (the trainers) first, then one shelf per job area (`src/lib/practice/shelves.ts`: Sound, Slides, Stream and camera, Photo and video, For every job; every drill on exactly one shelf, `shelves.spec.ts`), each an h2 with the area's icon tile and "N drills" over a `PracticeGrid` (only the first shelf carries the `drills` and `drill` tour keys). Beside them from 1024px, sticky, a rail: "Your rounds" lists only the drills you have played (a bar of your best, the number, Passed or Tried, and "N rounds played in all. Only you see these."), never a "not tried yet" list; then "How practice works". References: Brilliant's practice shelves by topic, Duolingo's practice hub, Khan Academy's skill list with your own mastery beside it.
+- **Drill frame** (`DrillFrame`): one playing card with Play | Learn in its header (its title says the mode: "One round", "Your round" on the result, "Learn it, no clock, no score"), beside a rail of "How it works" (with the words version), "Your rounds" and any guide. One column on a phone, the play surface first. The result replaces the play surface: a ring with the number and "out of 100", a calm title (Clean run, Nicely done, Warmed up), one line, a pill with your own best ("Your best so far." with a medal, or "Your best is N. Round N."), the XP chip, "Go again" and "All drills". Never red, never "failed".
+- **Pick one** (`PickDrill`: Shoot or skip, Recap clip, On air?, Fix or flag; 2026-12-01): the StreamCheck card (prompt, a thin `SegMeter` "This round, n of 5 questions" on top, options as numbered cards, the why once found, Next), plus a drawn frame (`ShotArt`: generic figures, its words as `aria-label`) above the options or inside picture options, and for On air? a large tally block (`StatusLamp` Live, Next or Off with "Your camera is live" beside it: Live and Next are real status, so red and green are allowed there and only there). Fix or flag keeps its four choices in one column, always in the same order. **Trace the signal** is a Pick-one drill too, its questions built from the live booth map when the page opens (names of boxes only, no picture); with no map it shows an empty state that says a leader draws one under Gear. On the Practice page the drills sit on shelves (below).
 - **Dim room** (`DimRoom`): a drawn viewfinder that follows the three settings live (brightness, motion blur, grain, a soft back row), beside three rows of minus and plus buttons with the value and what a change costs; "Take the shot" lists the checks in words with an icon, never red.
 - **Fix the cut** (`FixTheCut`): the brief and length, then a drawn timeline of clip buttons sized by seconds with a thumbnail and an audio chip under each (a list of clip rows on a phone), then "The clips in words", which are buttons too. Missing captions show only in the words, so the drawing never gives the answer away.
 - **Controls:** everything by touch, mouse and keyboard; drag always has buttons beside it. Drawings are SVG or plain HTML with state in words; no GSAP, no canvas, no new dependency. The drawn desk is generic, not a copy of any product.
@@ -4374,7 +4415,7 @@ Designed at 375px first; the desktop layout is the adaptation. These replace the
 - **Getting started** (`team/WelcomePanel`) is one short card under the hero on /my: percent, a progress bar, four whole-row steps (tour, profile, First Sunday pack, first path; `pack` is a first-run extra step), a close button. The rest of Get set up is the card that follows once it is hidden. A newcomer's planned first Sunday also appears in "Your next Sundays" (`withFirstSunday`, a row with nothing to confirm), and "first Sunday" notes show only to people who have not served.
 - **Progress**: "Close to earning" (`game/CloseToEarning`, `closeToEarning` in `badges.ts`): started, counted badges nearest first with "3 of 5 Sundays" and a bar, above the shelf. Own numbers, no ranking.
 - **Job path**: a trail (a line joins the steps; only the next step is lit in the job's solid colour), "n of m steps to sign-off", and `training/NextStepFab`, "Back to my next step", while the next step is off screen.
-- **Lessons and quizzes**: "Up next" (`courses/UpNext`) under a lesson; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
+- **Lessons and quizzes**: the lesson foot's button (and the course outline in the aside) leads on; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
 - **Speed**: the team layout carries no XP: the rail menu's level and the moment come from `GET /my/learn/xp` after the page draws (`xpRailStore`, docs/PERFORMANCE.md "Round two"). `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).
 
 ## Ask in turn (2026-12-03)

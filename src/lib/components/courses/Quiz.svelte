@@ -12,7 +12,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { ActionBar, Card, ListRow } from '#lib/components/ui/index.js';
+	import { ActionBar, Card, ListRow, Ring } from '#lib/components/ui/index.js';
 	import QuestionResult from '#lib/components/courses/QuestionResult.svelte';
 	import QuestionStepper, { type StepperBar } from '#lib/components/courses/QuestionStepper.svelte';
 	import XpEarned from '#lib/components/game/XpEarned.svelte';
@@ -71,30 +71,39 @@
 
 {#if marked}
 	<div class="result" class:has-look={!marked.passed}>
-		<Card
-			tone={marked.passed ? 'default' : 'tint'}
-			level={2}
-			title={marked.passed ? 'You passed' : 'Not quite yet'}
-		>
-			<div class="stack" role="status">
-				<p class="score">
+		<!-- The verdict: the score as a ring (ok on a pass, the calm sky on a miss: never red), the
+		     words beside it, the medal and the XP only on a pass. Picks: Duolingo's lesson-complete
+		     card, Headspace's calm summary, Khan Academy's "n of m right" result. -->
+		<Card tone={marked.passed ? 'default' : 'tint'} level={2} label="Your result">
+			<div class="verdict" role="status">
+				<div class="ring">
+					<Ring
+						value={marked.right}
+						max={marked.total}
+						label="Questions right"
+						unit="right"
+						size={112}
+						color={marked.passed ? 'var(--ok)' : 'var(--sky)'}
+					/>
 					{#if marked.passed}
-						<span class="medal" aria-hidden="true"><Icon name="medal" size={30} /></span>
+						<span class="medal" aria-hidden="true"><Icon name="medal" size={22} /></span>
 					{/if}
-					<span class="figure">
+				</div>
+				<div class="words">
+					<h2 class="title">{marked.passed ? 'You passed' : 'Not quite yet'}</h2>
+					<p class="figure">
 						<strong>{marked.right} of {marked.total} right.</strong>
-						{q.passMark}% passes.
-						<span class="pct">{marked.score}%</span>
-					</span>
-				</p>
-				<p class="small">
-					{marked.passed
-						? 'Course finished. It is on your milestones now, and the leaders can see it.'
-						: 'Have a look at the parts below and go again whenever you like.'}
-				</p>
-				{#if marked.passed && xp > 0}
-					<XpEarned points={xp} note="for passing this exam" />
-				{/if}
+						{q.passMark}% passes. <span class="pct">You scored {marked.score}%.</span>
+					</p>
+					<p class="small">
+						{marked.passed
+							? 'Course finished. It is on your milestones now, and the leaders can see it.'
+							: 'Have a look at the parts below and go again whenever you like.'}
+					</p>
+					{#if marked.passed && xp > 0}
+						<XpEarned points={xp} note="for passing this exam" />
+					{/if}
+				</div>
 			</div>
 		</Card>
 
@@ -123,19 +132,17 @@
 		{/if}
 	</div>
 
-	<h2 class="sub">Your answers</h2>
-	<ol class="qs" role="list">
-		{#each marked.results as r, i (r.id)}
-			{@const x = shown.find((s) => s.id === r.id)}
-			{#if x}
-				<li>
-					<Card level={3}>
-						<QuestionResult q={x} {r} label="Question {i + 1}" />
-					</Card>
-				</li>
-			{/if}
-		{/each}
-	</ol>
+	<!-- Every answer on one card, a hairline between (never a card per question). -->
+	<Card title="Your answers" level={2}>
+		<ol class="qs" role="list">
+			{#each marked.results as r, i (r.id)}
+				{@const x = shown.find((s) => s.id === r.id)}
+				{#if x}
+					<li><QuestionResult q={x} {r} label="Question {i + 1}" /></li>
+				{/if}
+			{/each}
+		</ol>
+	</Card>
 
 	{#if marked.passed}
 		<ActionBar
@@ -151,7 +158,7 @@
 		/>
 	{/if}
 {:else if q.questions.length === 0}
-	<Card title="No quiz yet" level={2}>
+	<Card title="No exam yet" level={2}>
 		<p class="small">This course has no questions yet. Ticking the lessons is enough for now.</p>
 	</Card>
 {:else}
@@ -199,16 +206,53 @@
 		gap: var(--gutter);
 		min-width: 0;
 	}
+	.verdict {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		text-align: center;
+	}
+	.ring {
+		position: relative;
+		flex: none;
+	}
+	.words {
+		display: grid;
+		gap: var(--s-2);
+		justify-items: center;
+		min-width: 0;
+	}
+	.title {
+		margin: 0;
+		font-size: var(--t-xl);
+		line-height: var(--lh-head);
+		letter-spacing: var(--track-head);
+	}
+	@media (min-width: 480px) {
+		.verdict {
+			grid-template-columns: auto minmax(0, 1fr);
+			justify-items: start;
+			align-items: center;
+			gap: var(--s-6);
+			text-align: left;
+		}
+		.words {
+			justify-items: start;
+		}
+	}
+	/* The medal sits on the ring's edge on a pass. */
 	.medal {
+		position: absolute;
+		right: calc(var(--s-1) * -1);
+		bottom: calc(var(--s-1) * -1);
 		display: inline-grid;
 		place-items: center;
-		width: var(--btn-h-xl);
-		height: var(--btn-h-xl);
-		flex: none;
+		width: var(--btn-h-sm);
+		height: var(--btn-h-sm);
 		border-radius: var(--r-pill);
 		background: var(--ok);
 		color: var(--sf);
-		align-self: center;
+		box-shadow: var(--ring-gap);
 		animation: pop var(--dur-count) var(--ease-out) both;
 	}
 	@keyframes pop {
@@ -232,14 +276,8 @@
 		background: var(--sf2);
 		color: var(--ink);
 	}
-	.score {
-		margin: 0;
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-width: 0;
-	}
 	.figure {
+		margin: 0;
 		min-width: 0;
 		font-size: var(--t-md);
 		font-variant-numeric: tabular-nums;
@@ -257,19 +295,15 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	.sub {
-		margin: var(--s-2) 0 0;
-		font-size: var(--t-md);
-		font-weight: var(--w-semi);
-	}
 	.look,
 	.qs {
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
-	.qs {
-		display: grid;
-		gap: var(--gutter);
+	.qs li + li {
+		margin-top: var(--s-5);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--ln);
 	}
 </style>

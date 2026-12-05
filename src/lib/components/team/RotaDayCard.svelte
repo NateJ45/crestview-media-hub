@@ -1,0 +1,153 @@
+<script lang="ts">
+	// One service day on the Full rota (from 1024px): the date, what is still needed, then each
+	// service's jobs with who is on them. A day the reader is on says so in one accent line at
+	// the top of the card ("You're on Camera, Traditional") and bolds their row, so the header
+	// keeps the whole date. When the card is the wide last one of its month the services sit
+	// side by side (DESIGN.md "Full rota").
+	import Icon from '#lib/components/Icon.svelte';
+	import { dayDate } from '#lib/team.js';
+	import {
+		Badge,
+		Card,
+		FootLink,
+		JobCell,
+		PersonLink,
+		StatusChip
+	} from '#lib/components/ui/index.js';
+	import type { RotaDay } from '#lib/full-rota.js';
+
+	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
+
+	let {
+		day,
+		me,
+		past = false,
+		profileHref,
+		jobHref,
+		orderHref
+	}: {
+		day: RotaDay;
+		/** The reader's rota name. */
+		me: string;
+		past?: boolean;
+		/** Where a name goes, when the reader may open profiles. */
+		profileHref?: (name: string, mine: boolean) => string;
+		/** Where a job goes, when the reader may open job pages. */
+		jobHref?: (tone: string) => string;
+		/** The day's order of service, when the reader may open it. */
+		orderHref?: string;
+	} = $props();
+
+	// The jobs grouped Traditional, Contemporary, then both services; empty groups are left out.
+	const groups = $derived(
+		['Traditional', 'Contemporary', 'Both services']
+			.map((service) => ({
+				service,
+				jobs: day.jobs.filter(
+					(j) =>
+						j.service === service && j.name !== '—' && !(service === 'Both services' && !j.name)
+				)
+			}))
+			.filter((g) => g.jobs.length)
+	);
+	const mine = $derived(
+		day.jobs
+			.filter((j) => j.mine)
+			.map((j) => (j.service === 'Both services' ? j.job : `${j.job}, ${j.service}`))
+			.join(' and ')
+	);
+</script>
+
+{#snippet who(name: string, you: boolean, small = false)}
+	<PersonLink {name} {you} size={small ? 24 : 32} href={profileHref?.(name, you)} />
+{/snippet}
+
+<Card title={dayDate(day.date)} level={3}>
+	{#snippet action()}
+		<span class="cluster">
+			{#if day.open && !past}
+				<StatusChip state="state-needed" variant="dashed" label="{day.open} needed" />
+			{/if}
+		</span>
+	{/snippet}
+	{#if day.mine}
+		<p class="you">
+			<Icon name="check" size={16} stroke={2.6} />
+			<span>{past ? 'You were on' : "You're on"}{mine ? ` ${mine}` : ''}</span>
+		</p>
+	{/if}
+	{#if day.special || day.note}
+		<p class="cluster fine">
+			{#if day.special}<Badge tone="info">Special</Badge>{/if}
+			{#if day.note}<span>{day.note}</span>{/if}
+		</p>
+	{/if}
+	<div class="services">
+		{#each groups as g (g.service)}
+			<section>
+				<h4 class="fine">{g.service}</h4>
+				<ul class="pa-list rows">
+					{#each g.jobs as j (j.key)}
+						<li class:mine={j.mine}>
+							<JobCell job={j.tone as Job} name={j.job} href={jobHref?.(j.tone)} />
+							{#if j.name}
+								{@render who(j.name, j.mine)}
+							{:else}
+								<span>
+									{#if past}
+										<StatusChip label="Nobody" variant="dashed" />
+									{:else}
+										<StatusChip state="state-needed" variant="dashed" />
+									{/if}
+								</span>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/each}
+	</div>
+	{#if day.standby || day.learning}
+		<p class="cluster fine">
+			{#if day.standby}<span class="cluster">
+					Standby: {@render who(day.standby, day.standby === me, true)}
+				</span>{/if}
+			{#if day.learning}<span class="cluster">
+					Learning: {@render who(day.learning, day.learning === me, true)}
+				</span>{/if}
+		</p>
+	{/if}
+	{#if orderHref}
+		<FootLink href={orderHref} label="Order of service" />
+	{/if}
+</Card>
+
+<style>
+	.you {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--accbg);
+		color: var(--acc);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	/* One column in a card of ordinary width; side by side when the card spans the row. */
+	.services {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+		gap: var(--s-3) var(--s-6);
+		align-items: start;
+	}
+	.services section {
+		display: grid;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	h4 {
+		margin: 0;
+	}
+</style>
