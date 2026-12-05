@@ -705,6 +705,39 @@ The Creative team's Photo and Video work. App-owned in D1 (migration 0032: `shoo
 - **Pipeline** (2026-12-04, migration 0142, `docs/CREATIVE-TOOLS-PLAN.md` part 2): where a shoot's pictures have got to, read only, worked out from rows that already exist. A library item may name the shoot it came from (`media.shoot_id`, optional): "Add many at once" asks "From which shoot?" (recent shoots, defaulting to the one the person claimed most recently; fixed per file when picked) and the media edit form sets or clears it (`setMediaShoot`, audited with ids only, not part of the words' history). `?tab=pipeline` on `/my/shoots` (`shoots.read`) shows each shoot from the last 60 days with six steps from the pure `pipelineOf` (`src/lib/shoot-pipeline.ts`, `shoot-pipeline.spec.ts`): Shot (the day has passed with live claims), Uploaded (linked items, else the claims' "uploaded" marks), Details added (a description), Released (`isPublicReady`; a held picture is a neutral "held" count, never why or who), On the desk (social posts with that `shoot_id`, by state) and Posted. `loadPipelines` (`src/lib/server/shoot-pipeline.ts`) reads the shoots, then ONE query per table with `IN (...)` (claims, media via `mediaForShoots`, posts), never a query per shoot. Counts only: no who-did-what, no ranking, nothing red. **Needs you** (key `shoots`, chip "Shoot", `shootsForQueue`, `shoots.manage` only): one row per shoot more than 7 days past whose pipeline waits on uploads, details, releases or desk posts and has not moved for 7 days ("Harvest supper pictures: 30 waiting for a release"), linking to its row on the Pipeline; never pushed or emailed. Tour `shoot-pipeline`. Not yet: picking a shoot on a social post card (only "Ask for a shoot" links one today).
 - **Wire-ups:** For you shows "New shoot: ..." to everyone with `shoots.read` while an open shoot still has a spot and they hold none (the Training tab does not track Photo or Video, so we cannot tell who is trained); search finds upcoming shoots (title, day, place, shot list, never who holds a spot) and gives coordinators "Post a shoot"; the calendar feed adds the person's own claimed shoots, nobody else's. The sidebar and More list "Shoots".
 
+## Sunday prep (`/admin/prep`, `/my/series`, `/loop`, 2026-12-04)
+
+Three linked pieces, all app-owned in D1 (migration 0154: `prep_series`, `prep_needs`,
+`prep_slides`). Nothing goes to the Sheet and nobody is emailed or pushed; archive, never delete;
+audit rows hold ids and counts only. `src/lib/prep.ts` (rules, cleaning, dates) and
+`src/lib/server/prep.ts` (D1); plan in `docs/PREP-PLAN.md`.
+
+- **Sermon series** (`/admin/prep/series`, `prep.manage`): title, first and last Sunday, preachers
+  by first name (letters only, four at most, never an email or number), art due date, art status
+  (Not started, In progress, Done) and the finished artwork as a library picture. A strip shows the
+  next twelve Sundays and their series. The team reads it at `/my/series` (`prep.read`): running or
+  coming up, the artwork once it is Done, never the art due date or status (leaders' working notes).
+- **What we need for this Sunday** (`/admin/prep`, in Today; `prep.manage`): for each of the next
+  six Sundays, things to get from the preacher and others, each with a due time (Thursday 5pm by
+  default, on the church clock), a status (Waiting, In, Not needed) and who it is from (a role or
+  first name). "Add the usual four" adds slides, scripture, a video and announcements once. A
+  waiting thing due within a day (or already past) is one "Needs you" row (`prep`, `needsForQueue`,
+  also in the rail count). "Waiting" is neutral: never red. No link to the Planning Center plan yet:
+  add one when that read lands, never depend on it.
+- **Announcement loop** (`/admin/prep/loop`, `loop.manage`; player `/loop`, `loop.view`): slides and
+  clips from the library, each with a start and end date, an order (Earlier and Later buttons, no
+  drag) and seconds on screen; a countdown always plays first. A slide past its end date drops off
+  by itself (`loopFor` filters by today and re-checks the picture); leaders see "3 slides end this
+  week". The player is full screen with no chrome, asks again every five minutes, honours reduced
+  motion (a cut, not a fade), and takes F (full screen), Space (pause) and the arrows. "Download as a
+  ZIP in order" (`/admin/prep/loop/zip`, store-only `src/lib/zip.ts`, 60 MB limit) numbers the files
+  for ProPresenter.
+- **Pictures with people** follow `isPublicReady`: art and slides need a release on file, or a leader
+  ticks "Nobody is in this picture" (announcement graphics). A held picture (under-18) is refused
+  always, and a slide whose picture loses its release or is held drops off the loop. The media route
+  serves such a picture to signed-in `prep.read` and `loop.view` people only while a live series or
+  slide uses it (`isPrepMedia`).
+
 ## Field cards (`/my/shoots/card/photo`, `/video`, 2026-12-04)
 
 A pocket cheat sheet for someone who has never held the camera: settings to copy, what to do on every shot, an "if this, do that" fix list, then the Sunday shots, habits, room rules and a before and after list. Plan: `docs/CREATIVE-TOOLS-PLAN.md` part 4; first words: `docs/FIELD-CARDS.md`.

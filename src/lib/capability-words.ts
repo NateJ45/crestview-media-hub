@@ -69,6 +69,16 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
+	'prep.read': { area: 'Creative and social', words: 'See the sermon series calendar' },
+	'prep.manage': {
+		area: 'Creative and social',
+		words: 'Plan sermon series and tick off what we need for a Sunday'
+	},
+	'loop.view': {
+		area: 'Creative and social',
+		words: 'Open the announcement loop on the projector'
+	},
+	'loop.manage': { area: 'Creative and social', words: 'Add, order and end announcement slides' },
 	'brand.read': {
 		area: 'Creative and social',
 		words: 'Open the brand kit: logos, colours, fonts and templates'
@@ -282,6 +292,10 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
+	'prep.read': { sees: ['the sermon series calendar'], group: 'team' },
+	'prep.manage': { sees: ['Sunday prep'], group: 'schedule' },
+	'loop.view': { sees: ['the announcement loop'], group: 'team' },
+	'loop.manage': { sees: ['the announcement slides'], group: 'content' },
 	'brand.read': { sees: ['the brand kit'], group: 'team' },
 	'brand.edit': { sees: ['editing the brand kit'], group: 'content' },
 	'galleries.read': { sees: ['shared galleries'], group: 'team' },

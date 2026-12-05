@@ -90,6 +90,10 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	'prep.read': ['volunteer', 'coordinator', 'admin', 'creative:member', 'creative:lead'],
+	'prep.manage': ['coordinator', 'admin', 'creative:lead'],
+	'loop.view': ['volunteer', 'coordinator', 'admin'],
+	'loop.manage': ['coordinator', 'admin', 'creative:lead'],
 	'brand.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'editor', 'viewer'],
 	'brand.edit': ['coordinator', 'admin', 'creative:lead'],
 	'galleries.read': [

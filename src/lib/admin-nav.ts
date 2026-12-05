@@ -173,6 +173,30 @@ export const adminPages: AdminPage[] = [
 		lede: 'Photo and video shoots for the Creative team: post one, see who has a spot and who has uploaded.'
 	},
 	{
+		href: '/admin/prep',
+		cap: 'prep.manage',
+		icon: 'list',
+		label: 'Prep',
+		title: 'Sunday prep',
+		lede: 'What we need for each Sunday from the preacher and others, and when it is due.'
+	},
+	{
+		href: '/admin/prep/series',
+		cap: 'prep.manage',
+		icon: 'calendar',
+		label: 'Sermon series',
+		title: 'Sermon series',
+		lede: 'Each series with its Sundays, who preaches, when the art is due and the finished artwork.'
+	},
+	{
+		href: '/admin/prep/loop',
+		cap: 'loop.manage',
+		icon: 'slides',
+		label: 'Announcement loop',
+		title: 'Announcement loop',
+		lede: 'The countdown and announcement slides the booth shows before the service, in order, with their dates.'
+	},
+	{
 		href: '/admin/meetings',
 		cap: 'meetings.edit',
 		icon: 'calendar',
@@ -567,7 +591,11 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/live' },
 			{ href: '/admin/recap', label: 'Recap' },
 			{ href: '/admin/requests', label: 'Requests' }
-		]
+		],
+		// Today holds five tabs already (the most a group may have), so Sunday prep lights Today
+		// without being a tab: it is reached from its Needs you row and search. Series and the
+		// loop are linked from the Prep page's header.
+		also: ['/admin/prep', '/admin/prep/series', '/admin/prep/loop']
 	},
 	{
 		key: 'schedule',
