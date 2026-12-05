@@ -11,7 +11,7 @@ All hub only: no email, no push, nothing to the Sheet.
 3. Announcement loop: `prep_slides`, `/admin/prep/loop` (`loop.manage`), player `/loop` (`loop.view`),
    ZIP at `/admin/prep/loop/zip`.
 
-Rules and flows: README "Sunday prep". Look and layout: DESIGN.md "Sunday prep".
+Rules and flows: docs/REFERENCE.md "Sunday prep". Look and layout: DESIGN.md "Sunday prep".
 
 ## Left for later
 

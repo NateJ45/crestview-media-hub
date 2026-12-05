@@ -1,4 +1,4 @@
-// Sunday content prep (README "Sunday prep", DESIGN.md "Sunday prep"): the sermon series
+// Sunday content prep (docs/REFERENCE.md "Sunday prep", DESIGN.md "Sunday prep"): the sermon series
 // calendar, what we need for a Sunday, and the announcement loop. Pure rules, no bindings.
 // Hub only: nothing here is emailed or pushed, and preachers are first names, never contacts.
 import { churchTimeToUtc } from './service-status.js';

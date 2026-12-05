@@ -63,6 +63,6 @@
 	{:else if data.newThanks.length && !booth}
 		<ThanksMoment thanks={data.newThanks} />
 	{/if}
-	<!-- Presence (README "Team chat"): a heartbeat while chat is open to this person. -->
+	<!-- Presence (docs/REFERENCE.md "Team chat"): a heartbeat while chat is open to this person. -->
 	{#if data.chatOn && !previewing}<PresenceBeat />{/if}
 </AppShell>

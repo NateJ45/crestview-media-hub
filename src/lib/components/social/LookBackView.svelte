@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The month look-back (README "Social desk", DESIGN.md "Social desk"): for the poster
+	// The month look-back (docs/REFERENCE.md "Social desk", DESIGN.md "Social desk"): for the poster
 	// (social.manage) only. They type the month's average views per day and the best posts by
 	// hand from Meta's own insights. Views are the main number (no likes field anywhere), the
 	// chart gives a number and a word beside every bar and has a text version, and nothing is red:

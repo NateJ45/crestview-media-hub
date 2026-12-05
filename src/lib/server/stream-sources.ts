@@ -1,4 +1,4 @@
-// Where stream numbers can come from besides a leader typing them (README "Stream report",
+// Where stream numbers can come from besides a leader typing them (docs/REFERENCE.md "Stream report",
 // docs/SWITCH.md "Stream report"). Each source is OFF until its Worker secret is set, takes
 // `fetch` as an argument so tests use a fake, reads counts only (never a viewer name or a
 // comment) and never throws. A person's typed number always stands (`mergeSample`).

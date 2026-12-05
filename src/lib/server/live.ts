@@ -1,4 +1,4 @@
-// Live Sunday mode: the state machine (README "Live Sunday mode", migration 0050). D1 is the
+// Live Sunday mode: the state machine (docs/REFERENCE.md "Live Sunday mode", migration 0050). D1 is the
 // truth; the realtime sidecar only says "something changed". Every change is one guarded batch,
 // so a double tap, a retry or a second coordinator cannot skip an item. The person is always the
 // caller's `locals.rota`; routes check `live.call` / `live.follow` before calling in here.

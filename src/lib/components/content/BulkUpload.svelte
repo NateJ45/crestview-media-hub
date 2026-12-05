@@ -23,7 +23,7 @@
 		pickedShoot = ''
 	}: {
 		onShowDetails?: () => void;
-		/** "From which shoot?": recent shoots (the shoot pipeline, README "Shoot board"). */
+		/** "From which shoot?": recent shoots (the shoot pipeline, docs/REFERENCE.md "Shoot board"). */
 		shoots?: { id: string; label: string }[];
 		/** The default: the shoot this person claimed most recently, else none. */
 		pickedShoot?: string;

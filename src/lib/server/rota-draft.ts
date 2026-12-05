@@ -1,4 +1,4 @@
-// The draft rota helper's reads and its one write (README "Draft rota helper"). The plan is
+// The draft rota helper's reads and its one write (docs/REFERENCE.md "Draft rota helper"). The plan is
 // built on request and stored nowhere. Accepting a suggestion is a normal fillOpenSlot (setSlot
 // with expected ''), one job at a time, even for a whole Sunday.
 import {

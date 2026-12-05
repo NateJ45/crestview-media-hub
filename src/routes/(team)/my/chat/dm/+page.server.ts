@@ -1,4 +1,4 @@
-// Direct messages home (README "Team chat", DESIGN.md "Chat"): your conversations (the list is
+// Direct messages home (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): your conversations (the list is
 // the layout's `dms`; New message reads GET /my/chat/dm/people). A 404
 // while chatDirect is off and for anyone under 18 (the layout's `dms` is null for them).
 // `open` starts or reopens a conversation: the ids are resolved on the server among the people

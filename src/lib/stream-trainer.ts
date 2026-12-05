@@ -1,4 +1,4 @@
-// The stream trainer's rules (README "Stream trainer"): pure and deterministic, no bindings, no
+// The stream trainer's rules (docs/REFERENCE.md "Stream trainer"): pure and deterministic, no bindings, no
 // clock of its own (callers pass `now`). A closed simulation: nothing here talks to the real
 // stream, Subsplash, the sidecar or live Sunday mode.
 import {

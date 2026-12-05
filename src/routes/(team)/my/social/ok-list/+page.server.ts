@@ -1,4 +1,4 @@
-// The youth OK-to-post list (README "Social desk", youth account; migration 0124). Young people
+// The youth OK-to-post list (docs/REFERENCE.md "Social desk", youth account; migration 0124). Young people
 // who are not hub users, cleared to be recognisable in youth posts because a guardian's
 // permission is on file in the youth leader's own records: a first name and the hub's reference
 // only. Needs the hub setting "Youth account" on (404 otherwise) and social.youth.oversee to

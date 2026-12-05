@@ -1,4 +1,4 @@
-// Who "New message" may offer (README "Team chat"): adults only, always, never the viewer; opaque
+// Who "New message" may offer (docs/REFERENCE.md "Team chat"): adults only, always, never the viewer; opaque
 // ids, first name and last initial, the chip and (with team.directory) the face. A 404 while
 // chatDirect is off and for anyone who may not have direct messages (someone under 18 included).
 import { error, json } from '@sveltejs/kit';

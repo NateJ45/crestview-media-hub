@@ -1,4 +1,4 @@
-// Cloudflare Web Analytics on the public pages only (README "Web analytics"). It counts page views
+// Cloudflare Web Analytics on the public pages only (docs/REFERENCE.md "Web analytics"). It counts page views
 // and load speed, sets no cookies and keeps no one's identity; the privacy page's built-in words
 // (src/lib/privacy.ts) say so. The beacon goes into the server-rendered page through the hook's
 // transformPageChunk, so it loads only on a full page load of a listed public path, never on the

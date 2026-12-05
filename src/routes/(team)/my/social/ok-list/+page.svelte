@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The youth OK-to-post list (README "Social desk", youth account; DESIGN.md "Social desk").
+	// The youth OK-to-post list (docs/REFERENCE.md "Social desk", youth account; DESIGN.md "Social desk").
 	// Youth approvers, coordinators and admins only. A first name and the hub's reference per
 	// young person, who recorded it and when; ended, never deleted. No surname, contact details
 	// or date of birth anywhere: those stay in the youth leader's own records. The body is

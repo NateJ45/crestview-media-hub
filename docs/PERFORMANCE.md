@@ -154,7 +154,7 @@ locally.
 ## Instant revisits, 2026-12-04
 
 Going back to a page waited for its data every time. Now the last copy shows at once and the
-fresh data replaces it in place (rules: README "Install and push", "Instant revisits").
+fresh data replaces it in place (rules: docs/REFERENCE.md "Install and push", "Instant revisits").
 
 What is kept where:
 
@@ -393,7 +393,7 @@ went from 44 queries and about 80 ms to 36 queries and about 40 ms (warm, whole 
 Three changes for signed-out visitors, each measured on the live hub from this PC (requests
 enter at CMH).
 
-1. **Edge cache** (PR 405, README "Edge cache"): Workers Caching answers a signed-out public
+1. **Edge cache** (PR 405, docs/REFERENCE.md "Edge cache"): Workers Caching answers a signed-out public
    page and its `__data.json` before the Worker runs, for up to 300 s, purged by a leaders'
    write, a changed pull and a planned publish. Signed-in requests show `cf-cache-status: BYPASS`.
 2. **First screen bytes** (PR 407): the Google Fonts stylesheet no longer holds up the first

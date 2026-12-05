@@ -2,7 +2,7 @@
 // push. What may be stored, and for whom, is decided in src/lib/sw/cache.ts (tested there).
 // An update waits until the person taps Reload (UpdateNotice.svelte), unless the page is
 // already the new version (after a refresh): then it is switched in quietly, with no reload.
-// README "Install and push".
+// docs/REFERENCE.md "Install and push".
 import { self } from '$app/service-worker';
 import { immutable } from '$app/manifest';
 import { version } from '$app/env';

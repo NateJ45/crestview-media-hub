@@ -1,4 +1,4 @@
-// Voice rooms in team chat (README "Team chat", "Voice"), kept pure so the hub's tests can check it
+// Voice rooms in team chat (docs/REFERENCE.md "Team chat", "Voice"), kept pure so the hub's tests can check it
 // (src/lib/voice-wire.spec.ts). The ChatRoom Durable Object for a room keeps who is in that room's
 // call while they are in it, and nothing after: a member is the hub's person key, their Realtime
 // SFU session and the mid of their one microphone track. The hub is the only caller (Bearer

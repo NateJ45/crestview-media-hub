@@ -1,5 +1,5 @@
 // Gear upkeep and the wishlist: words, shapes and checks shared by the server and the pages.
-// Pure, no bindings. README "Gear, faults and panic cards". On purpose there is no price field
+// Pure, no bindings. docs/REFERENCE.md "Gear, faults and panic cards". On purpose there is no price field
 // and no serial number: a wish says what and why.
 
 export const UPKEEP_UNITS = ['weeks', 'months'] as const;

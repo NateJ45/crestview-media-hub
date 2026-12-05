@@ -63,11 +63,11 @@ export interface Media {
 	releaseBy: string;
 	releaseAt: string | null;
 	/**
-	 * Held from public pages for someone in it (README "Under 18s"). A yes or no only: who, and
+	 * Held from public pages for someone in it (docs/REFERENCE.md "Under 18s"). A yes or no only: who, and
 	 * why, is read with `mediaHolds` for `minors.read` pages alone.
 	 */
 	held: boolean;
-	/** The shoot it came from (the shoot pipeline, README "Shoot board"); null when unlinked. */
+	/** The shoot it came from (the shoot pipeline, docs/REFERENCE.md "Shoot board"); null when unlinked. */
 	shootId: string | null;
 	createdAt: string;
 	createdBy: string;
@@ -1001,7 +1001,7 @@ export function releaseManyWords(r: Extract<ReleaseManyResult, { ok: true }>): s
 	return parts.join(', ');
 }
 
-// ---------- the shoot pipeline (README "Shoot board", docs/CREATIVE-TOOLS-PLAN.md part 2) ----------
+// ---------- the shoot pipeline (docs/REFERENCE.md "Shoot board", docs/CREATIVE-TOOLS-PLAN.md part 2) ----------
 
 /** Link a library item to a shoot: only a shoot that exists and is not archived. One write. */
 async function linkShoot(db: D1Database, id: string, shootId: string): Promise<boolean> {

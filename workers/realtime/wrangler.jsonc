@@ -6,7 +6,7 @@
 	"workers_dev": true,
 	"preview_urls": false,
 	// One RotaRoom holds every open app screen's WebSocket (hibernating). One BoothRoom holds the
-	// booth bridge's signed socket (README "Booth bridge"), apart from the public /ws.
+	// booth bridge's signed socket (docs/REFERENCE.md "Booth bridge"), apart from the public /ws.
 	"durable_objects": {
 		// CHAT: one ChatRoom per chat room (team chat nudges, signed ticket to subscribe).
 		"bindings": [

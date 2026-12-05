@@ -1,5 +1,5 @@
 // Under-18 records over D1 (table `minors`, migration 0055; who is in a library picture,
-// `media_people`, 0056). README "Under 18s". The rules themselves are in #lib/minors.ts.
+// `media_people`, 0056). docs/REFERENCE.md "Under 18s". The rules themselves are in #lib/minors.ts.
 //
 // These helpers do not check who is asking: every load and action calls requireCan first
 // (`minors.read` to see a record, `minors.manage` to change one). Guardian details leave this

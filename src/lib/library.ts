@@ -1,6 +1,6 @@
 // The document library: the words, shapes and checks shared by the server, the pages and the
 // import script. Pure: only type imports, so scripts/library-import.mjs can load it in Node.
-// README "Document library".
+// docs/REFERENCE.md "Document library".
 import type { GearJob } from './gear.js';
 
 export const LIBRARY_KINDS = [

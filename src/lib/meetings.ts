@@ -1,6 +1,6 @@
 // Team meetings and rehearsals: `documents` rows of kind `meeting` (title, a short note in the
 // shared editor, and date, times, place and audience in meta). Pure parts shared by the
-// server and the pages. README "Notifications".
+// server and the pages. docs/REFERENCE.md "Notifications".
 import { isAudience, type Audience } from '#lib/announcements.js';
 import type { Meta } from '#lib/server/documents.js';
 

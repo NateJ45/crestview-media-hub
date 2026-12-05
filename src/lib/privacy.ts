@@ -5,7 +5,7 @@
 // actually stores; keep it true when a feature starts keeping something new.
 //
 // The page is public only once a person has published the document (src/lib/server/privacy.ts):
-// the code default is never shown to visitors. README "Privacy page", DESIGN.md "Privacy page".
+// the code default is never shown to visitors. docs/REFERENCE.md "Privacy page", DESIGN.md "Privacy page".
 // Pure: no server imports.
 import { blockText, parseWiki } from './editor/markdown.js';
 import { CHURCH_TZ } from './service-status.js';

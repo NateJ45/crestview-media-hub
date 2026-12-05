@@ -27,7 +27,7 @@ export const adminPages: AdminPage[] = [
 		lede: 'What needs you first, then the next Sunday and how the team is doing.'
 	},
 	{
-		// The browsable index of every leader page this person may open (README "Leaders' index").
+		// The browsable index of every leader page this person may open (docs/REFERENCE.md "Leaders' index").
 		href: '/admin/all',
 		cap: 'admin.enter',
 		icon: 'list',
@@ -240,7 +240,7 @@ export const adminPages: AdminPage[] = [
 		lede: 'What is switched on in the hub, and the switches themselves: search, phone notices and the booth code.'
 	},
 	{
-		// Booth links (README "Booth bridge"): reached from Switches; admins only.
+		// Booth links (docs/REFERENCE.md "Booth bridge"): reached from Switches; admins only.
 		href: '/admin/setup/integrations',
 		cap: 'integrations.manage',
 		icon: 'list',
@@ -474,7 +474,7 @@ export const adminPages: AdminPage[] = [
 		title: 'Emails',
 		lede: 'The new, shorter emails: change their words and see them with real rota data. Nothing is sent from here.'
 	},
-	// Gear, faults and panic cards (README): all three live under Setup. Logs is under Insights.
+	// Gear, faults and panic cards (docs/REFERENCE.md): all three live under Setup. Logs is under Insights.
 	{
 		href: '/admin/gear',
 		cap: 'gear.manage',
@@ -483,7 +483,7 @@ export const adminPages: AdminPage[] = [
 		title: 'Gear',
 		lede: "The team's equipment, what each thing is for and how it is doing. Stickers print from here."
 	},
-	// Licensing (README "Licensing"): songs sit beside the worship documents they are read from
+	// Licensing (docs/REFERENCE.md "Licensing"): songs sit beside the worship documents they are read from
 	// (Schedule), licences beside the other things the team keeps (Setup). Neither is a tab.
 	{
 		href: '/admin/songs',

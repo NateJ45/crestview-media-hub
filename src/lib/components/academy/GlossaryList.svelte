@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The glossary A to Z (README "Glossary", DESIGN.md "Glossary terms"): a letter jump, then
+	// The glossary A to Z (docs/REFERENCE.md "Glossary", DESIGN.md "Glossary terms"): a letter jump, then
 	// every term with its meaning, longer note and link, one letter at a time. Each term sits at
 	// #t-<id>, the address a card's "All terms" link and a search result open. "Find a word"
 	// narrows the list as you type (terms and their other names, in the browser only); the

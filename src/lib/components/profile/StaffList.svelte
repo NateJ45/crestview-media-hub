@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Church staff under the team table on /my/team (README "Profiles and team directory",
+	// Church staff under the team table on /my/team (docs/REFERENCE.md "Profiles and team directory",
 	// DESIGN.md "Team directory and profiles"): the published `staff` list only, name, job title
 	// and a tap-to-email line, with their photo (the initial on a tint when there is none; served
 	// by /staff-photo, signed-in team only). No chips or profiles: they are not on the team. The

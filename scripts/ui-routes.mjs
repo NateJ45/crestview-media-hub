@@ -1,5 +1,5 @@
 // The main signed-in pages, per placeholder person, that the browser checks open (ui:align,
-// ui:a11y). `volunteer` is Sam, `coord` is Pat (README "Browser checks"). A new main page
+// ui:a11y). `volunteer` is Sam, `coord` is Pat (docs/REFERENCE.md "Browser checks"). A new main page
 // goes here once, so every check sees it (ui:walk reads the same list). A feature with record
 // pages lists one seeded record too (a chat room, a gallery, a map, a review): the ids are the
 // fixed ones scripts/dev-seed-lib.mjs writes, so run `npm run dev:seed` first. List only pages

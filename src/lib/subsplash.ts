@@ -1,4 +1,4 @@
-// Subsplash on the Watch page (README "Subsplash feed", docs/SWITCH.md "Subsplash feed"): the
+// Subsplash on the Watch page (docs/REFERENCE.md "Subsplash feed", docs/SWITCH.md "Subsplash feed"): the
 // latest sermons and the next live streams, read from Subsplash by the 5-minute pull and drawn
 // by the `sermons` block. Pure rules only: what counts as switched on and what a stored item may
 // hold. The fetching and storing are in src/lib/server/subsplash.ts.

@@ -1,4 +1,4 @@
-// The social desk's sermon clip picker (docs/SOCIAL-PLAN.md step 2, README "Social desk"): the
+// The social desk's sermon clip picker (docs/SOCIAL-PLAN.md step 2, docs/REFERENCE.md "Social desk"): the
 // week's sermon link and the clip marks on it. Pure rules only, shared by the server
 // (src/lib/server/social-clips.ts) and the pages, so they are tested on their own
 // (social-clips.spec.ts). Calm words: nothing here is red or counts anyone.

@@ -1,4 +1,4 @@
-// Galleries for staff (README "Galleries"): a leader picks library pictures into a named set and
+// Galleries for staff (docs/REFERENCE.md "Galleries"): a leader picks library pictures into a named set and
 // shares it with church staff and chosen teams. Pure: no server imports, so the rules are unit
 // tested and the pages share them.
 //

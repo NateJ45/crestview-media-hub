@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Assigned learning, leaders' side (README "Assigned learning", DESIGN.md "Assigned
+	// Assigned learning, leaders' side (docs/REFERENCE.md "Assigned learning", DESIGN.md "Assigned
 	// learning"). Two cards in the 12-column grid: "Give something" and "Who has what". The
 	// pieces are in src/lib/components/learning. Nothing here is red; ending takes a row off a
 	// list and deletes nothing.

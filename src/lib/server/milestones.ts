@@ -1,5 +1,5 @@
 // Whose serving milestone lands on the next service day, for the leaders' "Coming up" row on
-// Today (README "Serving milestones"). Worked out from the services mirror only: the past days
+// Today (docs/REFERENCE.md "Serving milestones"). Worked out from the services mirror only: the past days
 // each person held a job and the next service day they are on. Nothing is stored, nothing is
 // emailed, and the caller must hold `thanks.give` (the leaders who can say thanks): a volunteer
 // never receives another person's milestone. First names and the milestone words only.

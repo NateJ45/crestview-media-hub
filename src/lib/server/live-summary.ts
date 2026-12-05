@@ -1,6 +1,6 @@
 // The run afterwards: the planned order against actual times, the faults logged while it ran
 // and the show report. `lastRunSummary` is the one function other features should read (for
-// example a Monday recap): README "Live Sunday mode", "The last run's summary". It carries no
+// example a Monday recap): docs/REFERENCE.md "Live Sunday mode", "The last run's summary". It carries no
 // names, so it can be shown to the whole team.
 import { itemAt, runItems, timelineRows, type EndReason, type TimelineRow } from '#lib/live-run.js';
 import type { ServiceName } from '#lib/team.js';

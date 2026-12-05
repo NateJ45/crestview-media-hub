@@ -1,7 +1,7 @@
 // The booth bridge's status, called only by the realtime sidecar's BoothRoom (workers/realtime)
 // with the shared NOTIFY_SECRET, after it has checked the bridge's own secret and each message.
 // Body {messages: [...]}, at most 20, each re-checked by parseBoothMessage. Nothing is written
-// before the caller is verified, and only links an admin switched on keep a status (README
+// before the caller is verified, and only links an admin switched on keep a status (docs/REFERENCE.md
 // "Booth bridge").
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';

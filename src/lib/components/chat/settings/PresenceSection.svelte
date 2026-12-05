@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Chat settings, presence section: the person's own Invisible choice (README "Team chat").
+	// Chat settings, presence section: the person's own Invisible choice (docs/REFERENCE.md "Team chat").
 	// Self-contained so the full settings menu can reuse it as is. Kept in D1 through
 	// POST /my/chat/presence `invisible` (never localStorage); while on, everyone sees "Offline".
 	import { invalidate } from '$app/navigation';

@@ -1,6 +1,6 @@
 // Switch notifications on (POST) or off (DELETE) for one device of the signed-in person.
 // Nothing is stored unless push is switched on for them, and never on a shared computer.
-// The endpoint is never logged. README "Install and push".
+// The endpoint is never logged. docs/REFERENCE.md "Install and push".
 import { env } from 'cloudflare:workers';
 import { error, json } from '@sveltejs/kit';
 import { NOT_ON_WORDS } from '#lib/push-rules.js';

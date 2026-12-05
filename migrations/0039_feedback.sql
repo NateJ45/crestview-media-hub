@@ -1,4 +1,4 @@
--- The hub's Feedback sheet (src/lib/server/feedback.ts, README "Feedback"). App-owned: the
+-- The hub's Feedback sheet (src/lib/server/feedback.ts, docs/REFERENCE.md "Feedback"). App-owned: the
 -- rota sync never touches it, nothing is emailed or sent anywhere, and rows are archived,
 -- never deleted. person is the person key (rota name, or guest:<sign-in id>).
 CREATE TABLE feedback (

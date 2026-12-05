@@ -1,5 +1,5 @@
 // Which way this device can put the hub on its home screen, and whether it can be sent
-// notifications. Pure, no bindings. README "Install and push".
+// notifications. Pure, no bindings. docs/REFERENCE.md "Install and push".
 
 export type Platform = 'ios' | 'android' | 'other';
 

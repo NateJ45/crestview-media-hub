@@ -1,4 +1,4 @@
-// Events rota, slice 2 (README "Events rota"): worship band members off the rota, the readers
+// Events rota, slice 2 (docs/REFERENCE.md "Events rota"): worship band members off the rota, the readers
 // behind Needs you, For you and the supervision prompts. Real migrations (node:sqlite);
 // placeholder names and addresses only.
 import { beforeEach, describe, expect, it } from 'vitest';

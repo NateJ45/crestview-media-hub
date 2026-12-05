@@ -1,4 +1,4 @@
-// The shoot pipeline's reads (docs/CREATIVE-TOOLS-PLAN.md part 2, README "Shoot board"): recent
+// The shoot pipeline's reads (docs/CREATIVE-TOOLS-PLAN.md part 2, docs/REFERENCE.md "Shoot board"): recent
 // shoots, then ONE query per table for all of them (claims, library items, social posts) with
 // `IN (...)`, never a query per shoot. The steps are worked out by the pure `pipelineOf`.
 // Read only: nothing here writes, emails or pushes. Counts only, never who.

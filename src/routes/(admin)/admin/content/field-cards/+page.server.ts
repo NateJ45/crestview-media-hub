@@ -1,5 +1,5 @@
 // Field cards: edit the Photo or Video card's working copy, Save, Publish, bring an old version
-// back (README "Field cards"). `?job=photo|video` picks the card. Layout guards do not cover form
+// back (docs/REFERENCE.md "Field cards"). `?job=photo|video` picks the card. Layout guards do not cover form
 // actions, so the load and every action check 'fieldcards.edit'. Archive, never delete: lines are
 // archived inside the card; no route deletes a document.
 import { env } from 'cloudflare:workers';

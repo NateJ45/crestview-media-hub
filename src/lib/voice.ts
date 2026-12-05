@@ -1,4 +1,4 @@
-// Voice rooms in chat, the pure parts (README "Team chat", "Voice"; DESIGN.md "Chat"). The browser
+// Voice rooms in chat, the pure parts (docs/REFERENCE.md "Team chat", "Voice"; DESIGN.md "Chat"). The browser
 // client (`voice-client.svelte.ts`) and the screens use these; tests check them without a browser.
 
 /** A participant as the page sees them: an opaque id and a first name. */

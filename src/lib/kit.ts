@@ -1,4 +1,4 @@
-// Kit bag: the words and small rules shared by the server and the pages (README "Gear, faults
+// Kit bag: the words and small rules shared by the server and the pages (docs/REFERENCE.md "Gear, faults
 // and panic cards", docs/CREATIVE-TOOLS-PLAN.md part 3). Pure, no bindings. Photo and video gear
 // only: AV gear is never loaned here. Overdue is a neutral word, never red, never a nag.
 import type { GearJob } from './gear.js';

@@ -1,4 +1,4 @@
-// Content Security Policy violation reports (README "Security headers"). The route
+// Content Security Policy violation reports (docs/REFERENCE.md "Security headers"). The route
 // /csp-report reads them; each becomes ONE compact Workers Logs line holding the directive,
 // the blocked resource's origin (or a keyword such as inline or eval) and the policy kind.
 // Never the page address, a path, a query string, a sample of the code or anything personal.

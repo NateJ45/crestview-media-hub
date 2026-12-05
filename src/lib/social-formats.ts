@@ -1,4 +1,4 @@
-// The format library's small pure helpers (README "Social desk"): the shoot brief that comes
+// The format library's small pure helpers (docs/REFERENCE.md "Social desk"): the shoot brief that comes
 // from a format's recipe and shot list, and which shoot kind fits a board format. The lists
 // themselves (and `shotListOf`) live in social-lists.ts.
 import type { LibraryFormat } from './social-lists.js';
