@@ -31,7 +31,7 @@ export function watchPage(): PageMeta {
 				type: 'sermons',
 				title: 'Latest sermons',
 				lede: 'Missed a Sunday? Catch up on the most recent messages.',
-				count: 3,
+				count: 4,
 				link: { label: 'Every sermon on Subsplash', href: subsplash.mediaUrl }
 			},
 			cta({
