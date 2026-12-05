@@ -4,6 +4,7 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { mapEditHref } from '#lib/gear-map.js';
+	import { spotEditHref } from '#lib/shot-spots.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -31,7 +32,7 @@
 							m.name,
 							`${m.boxes} ${m.boxes === 1 ? 'box' : 'boxes'}`
 						]}
-						href={mapEditHref(m.id)}
+						href={m.kind === 'shots' ? spotEditHref(m.id) : mapEditHref(m.id)}
 					>
 						{#snippet trailing()}
 							<MapArchiveButton id={m.id} action="archive" label="Archive" />

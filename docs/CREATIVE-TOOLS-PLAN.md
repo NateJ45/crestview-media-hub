@@ -34,6 +34,10 @@ Sheet, nothing is emailed or pushed, archive never delete, audit rows hold ids o
 - Editing: `shoots.manage`. Volunteers get "Suggest a change" through Feedback, same as
   the Booth map ("this spot has a pillar in the way now").
 
+Built 2026-12-04 (slices 2 and 3), README "Shot spots", DESIGN.md "Shot spots". Spot details
+live in their own table (`shot_spots`) and the viewer and editor are their own components over
+the booth map model; walk lines and offline saving of spot maps are not built yet.
+
 ## 2. Shoot pipeline (where is that shoot stuck?)
 
 The path from camera to post already exists on four screens. This joins them, read only.
