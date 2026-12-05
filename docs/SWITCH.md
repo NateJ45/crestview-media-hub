@@ -500,7 +500,7 @@ The recap keeps its own "Watching online" box a leader types into; the stream re
 
 ### GIF search in chat (`gifSearch`, off, built 2026-12-05)
 
-Typed words go to Giphy, results are locked to the G rating, and nothing is stored. Needs all three: `teamChat` on, `gifSearch` on, and the Worker secret `GIPHY_API_KEY`. To turn it on:
+Typed words go to Giphy, results are locked to the G rating, and nothing is stored. Status 2026-12-05: Nathan has set `GIPHY_API_KEY` (a beta key, created as "API", kept in his 1Password), so only the `gifSearch` setting is left (step 3). Needs all three: `teamChat` on, `gifSearch` on, and the Worker secret `GIPHY_API_KEY`. To turn it on:
 
 1. Nathan creates a Giphy developer account and an app at developers.giphy.com (API, not SDK) and copies the API key.
 2. From the repo folder, run `npx wrangler secret put GIPHY_API_KEY` and paste the key at the prompt (never into chat or a file).
