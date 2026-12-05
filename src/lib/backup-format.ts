@@ -45,7 +45,9 @@ export const DERIVED_TABLES = [
 	'search_vocab',
 	'search_changes',
 	'search_built',
-	'search_vectors'
+	'search_vectors',
+	// Stamps for the shared read cache (timing.ts): a restored old number could match a Worker's copy.
+	'data_version'
 ] as const;
 
 export const BACKUP_PREFIX = 'backups/';

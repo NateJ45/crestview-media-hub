@@ -10,6 +10,7 @@ import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import {
 	SLOW_MS,
 	instrumentD1,
+	setSharedCache,
 	timingFor,
 	simulateD1Latency,
 	withTiming
@@ -92,6 +93,9 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	instrumentD1(env.DB);
 	// Measuring locally only: D1_SIM_MS in .dev.vars, and only for a localhost request.
 	const local = event.url.hostname === '127.0.0.1' || event.url.hostname === 'localhost';
+	setSharedCache(
+		!local || (env as unknown as Record<string, string | undefined>).SHARED_CACHE !== 'off'
+	);
 	simulateD1Latency(
 		local ? Number((env as unknown as Record<string, string | undefined>).D1_SIM_MS) || 0 : 0
 	);

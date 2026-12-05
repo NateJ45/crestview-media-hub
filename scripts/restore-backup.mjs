@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SHARED_TABLES, bumpSql } from './data-version-lib.mjs';
 import {
 	BACKUP_PREFIX,
 	FORMAT,
@@ -254,7 +255,13 @@ if (remote) {
 }
 await proxy?.dispose(); // let go of the local files before wrangler writes them
 const sqlFile = join(tmpdir(), `crestview-restore-${date}-${process.pid}.sql`);
-writeFileSync(sqlFile, restoreSql(plan, !flags.has('--add-missing')).join('\n') + '\n');
+// Tables the Workers keep in memory between requests (timing.ts SHARED_TABLES) get their stamp
+// bumped in the same file, or a running Worker would keep serving its old copy.
+const bumps = bumpSql(...plan.map((t) => t.name).filter((n) => SHARED_TABLES.includes(n)));
+writeFileSync(
+	sqlFile,
+	[...restoreSql(plan, !flags.has('--add-missing')), ...bumps].join('\n') + '\n'
+);
 try {
 	wrangler(['d1', 'execute', DATABASE, where, ...persist, '--yes', '--file', sqlFile]);
 } catch (e) {

@@ -24,7 +24,11 @@ const deps: SwDeps = {
 	fetch: (req) => fetch(req),
 	origin: self.location.origin,
 	app: APP,
-	build: BUILD
+	build: BUILD,
+	notify: async (path) => {
+		const open = await self.clients.matchAll({ type: 'window' });
+		for (const c of open) c.postMessage({ type: 'cv-fresh', path });
+	}
 };
 
 self.addEventListener('install', (event) => {

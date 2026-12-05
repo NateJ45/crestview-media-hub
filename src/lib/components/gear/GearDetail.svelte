@@ -11,6 +11,7 @@
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
 	import GearTile from './GearTile.svelte';
+	import type { GearPhoto } from '#lib/server/gear.js';
 	import DocRows from '../library/DocRows.svelte';
 	import type { LibraryCard } from '#lib/library.js';
 
@@ -20,6 +21,7 @@
 		faults,
 		cards,
 		documents = [],
+		photo = null,
 		nearby = { cards: false, guides: false }
 	}: {
 		/** Whether the cards or guides shown are for its job or room rather than linked to it. */
@@ -36,13 +38,15 @@
 		cards: { slug: string; title: string }[];
 		/** Library documents that name this item. */
 		documents?: LibraryCard[];
+		/** The item's library photo, when it has one. */
+		photo?: GearPhoto | null;
 	} = $props();
 </script>
 
 <div class="dash" class:quiet={faults.length === 0}>
 	<Card class="s-7 m-12" title="What it is for">
 		<div class="top">
-			<GearTile kind={item.kind} job={item.job} size={72} />
+			<GearTile kind={item.kind} job={item.job} size={photo ? 120 : 72} {photo} />
 			<div class="facts">
 				<p>{GEAR_KIND_WORDS[item.kind]} · {jobWords(item.job)} · {item.room || 'No room set'}</p>
 			</div>
