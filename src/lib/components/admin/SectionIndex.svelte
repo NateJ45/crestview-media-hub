@@ -302,8 +302,10 @@
 		}
 		.index {
 			display: block;
+			/* Stays in view while a long section scrolls, clear of the sticky editor bar above it
+			   (the same offset `EditorFrame`'s side column uses). */
 			position: sticky;
-			top: calc(var(--rail-top, 0px) + var(--s-4));
+			top: calc(var(--rail-top, 0px) + var(--editor-top, 64px) + var(--s-4));
 		}
 		.index ul {
 			margin: 0;
