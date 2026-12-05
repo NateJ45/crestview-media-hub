@@ -16,7 +16,8 @@ npm run build
 npm run ui:budget
 npm run ui:tokens                                  # raw style values may only go down, per file
 npm run ui:space -- --url http://127.0.0.1:5393   # public spacing, after public UI changes (local preview)
-npm run ui:a11y -- --url ... --coord C --volunteer C   # WCAG 2.2 AA scan; CI shard e2e (a11y), never a required check
+npm run ui:a11y -- --url ... --coord C --volunteer C   # WCAG 2.2 AA scan; CI shards e2e (a11y) and (a11y-wide), never a required check
+npm run ui:walk -- --url ... --coord C --volunteer C   # seven widths: no sideways scroll, no 0px gutter, no console error; CI shard e2e (walk)
 ```
 
 Sidecar: `npm run check:realtime` and `npm run types:check:realtime`.

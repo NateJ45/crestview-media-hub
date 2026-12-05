@@ -2,12 +2,12 @@
 // "Browser checks", DESIGN.md "Accessibility: WCAG 2.2 AA"). Against a running LOCAL server:
 //
 //   npm run ui:a11y -- --url http://127.0.0.1:4391 --coord <cookie> --volunteer <cookie>
-//                      [--only /admin,/my] [--views phone-light,desk-dark,phone-large] [--json]
+//                      [--only /admin,/my] [--views phone-light,desk-dark,tablet-light] [--json]
 //
 // (the cookies are what `npm run dev:session` prints; without them only the public pages run).
-// Every page is loaded in three views: 375 wide light Standard text, 1280 wide dark Standard,
-// and 375 wide light Large text, with reduced motion so nothing is caught half-way through a
-// transition. axe runs the wcag2a, wcag2aa, wcag21a, wcag21aa and wcag22aa rules. A finding that
+// Every page is loaded in five views: 375 wide light Standard text, 1280 wide dark Standard,
+// 375 wide light Large text and, since 2026-12-05, 768 wide light and 1440 wide dark, with
+// reduced motion so nothing is caught half-way through a transition. axe runs the wcag2a, wcag2aa, wcag21a, wcag21aa and wcag22aa rules. A finding that
 // is a known false alarm goes in scripts/ui-a11y-allow.json with a reason; everything else
 // fails the run. CI runs this as its own e2e shard, NOT a required check (Nathan, 2026-12-04):
 // a red run is a report to act on, never a merge block.
@@ -50,7 +50,9 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) {
 const VIEWS = {
 	'phone-light': { width: 375, theme: 'light', text: '' },
 	'desk-dark': { width: 1280, theme: 'dark', text: '' },
-	'phone-large': { width: 375, theme: 'light', text: 'large' }
+	'phone-large': { width: 375, theme: 'light', text: 'large' },
+	'tablet-light': { width: 768, theme: 'light', text: '' },
+	'wide-dark': { width: 1440, theme: 'dark', text: '' }
 };
 const views = (arg('views') ?? Object.keys(VIEWS).join(',')).split(',');
 for (const v of views) if (!VIEWS[v]) throw new Error(`unknown view ${v}`);
@@ -98,12 +100,14 @@ for (const view of views) {
 		const page = await ctx.newPage();
 		for (const route of routes) {
 			if (only.length && !only.some((o) => route.startsWith(o))) continue;
-			const res = await page.goto(base + route, { waitUntil: 'networkidle' });
+			const res = await page.goto(base + route, { waitUntil: 'load' });
 			if (!res || res.status() >= 400) {
 				console.log(`${view} ${role} ${route}: status ${res?.status()}, skipped`);
 				skipped++;
 				continue;
 			}
+			// A chat room keeps asking for news, so the network never goes quiet there.
+			await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
 			await page.evaluate(() => document.fonts.ready);
 			await page.addScriptTag({ content: axeSource });
 			const result = await page.evaluate(

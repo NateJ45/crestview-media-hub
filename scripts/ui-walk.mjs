@@ -9,7 +9,9 @@
 // every page in scripts/ui-routes.mjs as Sam and as Pat, and measures each at seven widths from
 // 320 to 1920. The run fails (exit 1) on any of:
 //   1. horizontal scroll at any width,
-//   2. a 0px gutter on a `page-wrap` page (content inside the wrap touching the edge of `main`),
+//   2. a 0px gutter on a `page-wrap` page (words or a control inside the wrap touching the edge
+//      of `main`; pictures may bleed, and what a scroller has clipped does not count), or a
+//      signed-in page whose title touches that edge,
 //   3. a console error or an uncaught page error,
 //   4. a listed page that does not open (status 400 or more, or a redirect somewhere else).
 // --out keeps every measurement as <dir>/walk.json (read it with ui-walk-report.mjs) and, with
@@ -117,9 +119,30 @@ function measure() {
 	// content extent inside main, and inside the page-wrap content boxes on their own
 	let left = Infinity;
 	let right = -Infinity;
-	let wrapLeft = Infinity;
-	let wrapEl = '';
 	let offRight = 0;
+	// The gutter of a page-wrap page: where its words and controls start, not where a box does
+	// (a full-width band with centred words is not at the edge). Pictures may bleed.
+	const edges = [];
+	const textLeft = (el) => {
+		let x = Infinity;
+		const range = document.createRange();
+		for (const n of el.childNodes) {
+			if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+			range.selectNodeContents(n);
+			for (const r of range.getClientRects()) if (r.width > 1) x = Math.min(x, r.left);
+		}
+		return x;
+	};
+	// Scrolled out of a strip, or cut by its own frame (an svg clips): nobody sees it at the edge.
+	const clipped = (el, x) => {
+		for (let p = el.parentElement; p && p !== main; p = p.parentElement) {
+			const s = getComputedStyle(p);
+			if (s.overflowX === 'visible' && !(p instanceof SVGElement)) continue;
+			const c = p.getBoundingClientRect();
+			if ((c.width || c.height) && x < c.left - 0.5) return true;
+		}
+		return false;
+	};
 	for (const el of els) {
 		if (el.children.length && !['BUTTON', 'A', 'INPUT', 'IMG'].includes(el.tagName)) continue;
 		const r = el.getBoundingClientRect();
@@ -128,11 +151,19 @@ function measure() {
 		right = Math.max(right, r.right);
 		if (r.right > vw + 1 && r.left < vw) offRight++;
 		// A 1px box is a screen-reader-only label, not content anyone sees at the edge.
-		if (r.width > 2 && r.height > 2 && r.left < wrapLeft && el.closest('.page-wrap')) {
-			wrapLeft = r.left;
-			wrapEl = `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`;
-		}
+		if (r.width <= 2 || r.height <= 2 || el instanceof SVGElement) continue;
+		if (['IMG', 'VIDEO', 'CANVAS', 'PICTURE'].includes(el.tagName)) continue;
+		if (!el.closest('.page-wrap')) continue;
+		const control = ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName);
+		const x = control ? r.left : textLeft(el);
+		if (Number.isFinite(x)) edges.push({ x, el });
 	}
+	edges.sort((a, b) => a.x - b.x);
+	const edge = edges.find((e) => !clipped(e.el, e.x));
+	const wrapLeft = edge ? edge.x : Infinity;
+	const wrapEl = edge
+		? `${edge.el.tagName.toLowerCase()}.${(edge.el.getAttribute('class') ?? '').split(' ')[0]} "${(edge.el.textContent ?? '').trim().slice(0, 24)}"`
+		: '';
 	const h1s = [...document.querySelectorAll('h1')].filter(seen);
 	const h1 = h1s[0];
 	const interactive = [
@@ -263,7 +294,8 @@ for (const [role, listed] of people) {
 	if (traceDir) await ctx.tracing.start({ screenshots: true, snapshots: true });
 	const page = await ctx.newPage();
 	let errors = [];
-	const note = (text) => QUIET.some((re) => re.test(text)) || errors.push(text.slice(0, 200));
+	const note = (text) =>
+		QUIET.some((re) => re.test(text)) || errors.push(text.split(/\r?\n/)[0].slice(0, 200));
 	page.on('console', (m) => m.type() === 'error' && note(m.text()));
 	page.on('pageerror', (e) => note('PAGEERROR ' + String(e)));
 	const queue = crawl ? pats.filter((x) => !x.dyn).map((x) => x.p) : [...listed];
@@ -334,6 +366,8 @@ for (const [role, listed] of people) {
 			if (m.hscroll) fail(w, role, path, `horizontal scroll, ${m.hscroll}px`);
 			if (m.wrapGutL != null && m.wrapGutL <= 0)
 				fail(w, role, path, `no gutter: ${m.wrapEl} in page-wrap sits at ${m.wrapGutL}px`);
+			if (role !== 'out' && m.h1left != null && m.h1left <= 0)
+				fail(w, role, path, `no gutter: the page title sits at ${m.h1left}px`);
 			if (out && flag('shots') && SHOT_WIDTHS.has(w)) {
 				await page
 					.screenshot({

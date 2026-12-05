@@ -2904,9 +2904,20 @@ component, then check against a running local server (cookies from `npm run dev:
 npm run ui:align -- --url http://127.0.0.1:4391 --coord COOKIE --volunteer COOKIE
 ```
 
-It checks trailing columns in lists, cards side by side, toolbar control heights, rows of cards in a grid, the one-line page header and chip wrapping, over the main pages (directory, For you, Gear, faults, meetings, Progress, This Sunday, the order included) at 1280 and 375, within 1px, and that a bottom control strip (`data-strip`) never covers a tile's label bar (`data-bar`). It
+It checks trailing columns in lists, cards side by side, toolbar control heights, rows of cards in a grid, the one-line page header and chip wrapping, over the main pages (directory, For you, Gear, faults, meetings, Progress, This Sunday, the order included, all listed in `scripts/ui-routes.mjs`) at 1280, 375, 768 and 1440 (`--widths` picks others), within 1px, and that a bottom control strip (`data-strip`) never covers a tile's label bar (`data-bar`). It
 needs a browser (Playwright, from the project or the global install) and a server, so it is not
-part of `ui:budget` or CI.
+part of `ui:budget`; CI runs it in the `e2e (align-pwa)` shard.
+
+Its companion is the width walk (2026-12-05), over the same pages plus the public ones at 320,
+375, 768, 1024, 1280, 1440 and 1920:
+
+```sh
+npm run ui:walk -- --url http://127.0.0.1:4391 --coord COOKIE --volunteer COOKIE
+```
+
+It fails on a page that scrolls sideways, on text or a control inside `.page-wrap` that touches
+the edge of `main` (a 0px gutter), on a signed-in page title at 0px, on a console error and on a
+listed page that does not open. CI runs it in the `e2e (walk)` shard (README "Browser checks").
 
 **Do**
 
@@ -3084,10 +3095,11 @@ neither is a required check (Nathan, 2026-12-04: a red run is a list to act on, 
 block):
 
 - **Lighthouse** (`lighthouse.yml`): the five public pages, accessibility at 0.98 or more.
-- **`ui:a11y`** (`scripts/ui-a11y.mjs`, the `e2e (a11y)` shard; README "Browser checks"):
+- **`ui:a11y`** (`scripts/ui-a11y.mjs`, the `e2e (a11y)` shards; README "Browser checks"):
   axe-core's WCAG 2.0, 2.1 and 2.2 A and AA rules on the public pages, `/sign-in` and every
   signed-in page in `scripts/ui-routes.mjs`, as a volunteer and as a leader, at 375 light, 1280
-  dark and 375 Large text. A false alarm goes in `scripts/ui-a11y-allow.json` with its reason.
+  dark and 375 Large text, and (the `e2e (a11y-wide)` shard, 2026-12-05) at 768 light and 1440
+  dark. A false alarm goes in `scripts/ui-a11y-allow.json` with its reason.
 
 axe judges contrast, names, roles, structure and target size (2.5.8). The new 2.2 rules it cannot
 judge are met by design, and a change must keep them:
