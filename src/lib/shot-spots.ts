@@ -1,7 +1,7 @@
 // Shot spots: the Creative team's "shots" map of a room (docs/CREATIVE-TOOLS-PLAN.md part 1).
 // Pure, no bindings. The map itself is a booth map of kind 'shots' (gear_maps, saved whole by
 // saveMap); each box on it is a spot or a keep-clear area, and what makes it one lives here and in
-// `shot_spots` (migration 0148), keyed by the box id. A spot names a place and what works there,
+// `shot_spots` (migration 0149), keyed by the box id. A spot names a place and what works there,
 // never a person; a keep-clear area names a place and a reason, never who must not appear.
 import { GRID, MAP_LIMITS, snap, type MapBox, type MapInput } from './gear-map.js';
 import { newPartId } from './gear-map.js';

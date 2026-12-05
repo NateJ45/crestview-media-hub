@@ -1,6 +1,6 @@
 // Shot spots in D1 (docs/CREATIVE-TOOLS-PLAN.md part 1, README "Shot spots"). A shots map is a
 // booth map of kind 'shots', saved whole through saveMap; the spot details are `shot_spots`
-// (migration 0148), keyed by box id, and a shoot's chosen spots are `shoot_spots` (archive,
+// (migration 0149), keyed by box id, and a shoot's chosen spots are `shoot_spots` (archive,
 // never delete). Routes check `shoots.read` / `shoots.manage` first and pass the rota name as
 // `by`. Nothing goes to the Sheet, nobody is emailed, audit rows hold ids and counts only.
 // Sample pictures are library ids; only public-ready ones (release, approver, no under-18 hold)

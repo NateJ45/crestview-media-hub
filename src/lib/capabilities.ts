@@ -98,6 +98,10 @@ export const CAPABILITIES = {
 	'report.read': ['coordinator', 'admin', 'viewer'],
 	/** Rota health (/admin/health): each person's load, the goal and decisions. Not church staff. */
 	'health.read': ['coordinator', 'admin'],
+	/** How the livestream did, as counts (/admin/stream, the recap's stream line). Leaders only. */
+	'stream.read': ['coordinator', 'admin'],
+	/** Type or correct a service's stream numbers. */
+	'stream.edit': ['coordinator', 'admin'],
 	/** The church-staff overview (/admin/staff): this Sunday, gaps, training, counts. Read only. */
 	'staff.overview': ['coordinator', 'admin', 'viewer'],
 	'guides.read': [
@@ -197,6 +201,10 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Ask the Media Team for work (media requests) and follow your own requests. */
+	/** Run the media requests board (/admin/requests): accept, assign, deliver, decline. */
+	'requests.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'creative:lead'],
+	'requests.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Edit the Photo and Video field cards (/admin/content/field-cards; read with shoots.read). */
 	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	// Team chat (README "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a

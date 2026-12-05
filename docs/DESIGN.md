@@ -2175,6 +2175,20 @@ Leaders' page (2026-12-03): a draft shows a neutral "Draft" `StatusChip`; a row 
 
 Slice 2 adds no new layout, only existing parts: a "Check supervision" `SupervisionCard` (the `supervision` hue, never red) above the `/admin/events` list when an event's whole crew is under 18 (`minors.read` only); `?crew=<id>` opens that event's Crew sheet (Needs you, For you and the prompt link there); in "Put someone in" a worship band member off the rota is "Pat (off the rota)" after the team; and `/worship` gets a headed "Your events" `Card` of `ListRow`s in its rail (title, then "Sat, Dec 13, 7:00 pm, Sanctuary. Keys"), rows linking to `/my/events?open=<id>` only for people who can open it, else one calm line "To change a place, ask the worship leader." Search results use `find-event` (calendar on indigo, "Events").
 
+## Media requests
+
+Request intake and a triage board, one page two ways. Patterns (UI reference library, no clone of
+one product): Linear's inbox idea (new things wait in one place with a count, here the "Needs
+you" row), a support-ticket kanban card (kind, who asked, due, who has it, nothing else) and an
+Asana-style short form whose second field changes with the kind. Mobbin was not browsed for this
+piece. The board is the shared `StageBoard` (drag, press and hold, Move menu; Undo toast; one stage
+at a time under 720px) with the enquiries board's stage hues. The requester's list is
+`requests/MyRequests.svelte`: a card per request with a stage chip and one sentence in words
+("Sent. A leader will look at it."), the leader's note under it, `Take it back` only while New.
+Calm states: "Not this time" is neutral, a due day reads "Wanted tomorrow" and is never red, a
+delivered request shows no due line. The form is a `Sheet`; photos and AV reveal the event day,
+time and room. Pictures only; location is stripped on upload.
+
 ## Field cards
 
 `/my/shoots/card/[job]` (`FieldCardView` in `components/creative/`; the route stays thin for `ui:budget`). Read at arm's length on a phone mid-shoot, so the first screen is the glance part: "Set it once" as instrument readouts (label in caps over a big value, `--t-xl`, `--t-lg` for values longer than seven characters so a word never breaks, a quiet note under it), then "Every shot" as big numbered steps in the job colour, then "Fix it" as when, arrow, do rows. From 1280px the readouts and steps sit left (7fr) and the fix list right (5fr). Shots, habits, rules, before and after follow as folds, shut by default (`transition:expand`); before and after are tick rows (optimistic, reverted on a refusal). Job colour comes from `--photo` / `--video` tokens beside the job word, never state; "Being checked" is the neutral `StatusChip`. Section icons are `card-*` keys in `semantics.ts`. The print stylesheet keeps only the glance part. Picks: camera app readouts and instrument panels for the dials, recipe apps' numbered steps, airline safety cards for the fix list (Mobbin, 2026-12-04).
@@ -2925,6 +2939,8 @@ crops beside the form.
 period switch, a `Card` per question (lines for time, bars, no pies), a data table; print is one
 page; under two days it says so. Four views (`?view=`: Trends, Cover, Numbers, Hub use), see
 "Long pages in views".
+**Stream report** (`/admin/stream`, 2026-12-04): an Insights page that is not a tab (the group's `also`; the Report page and the recap link to it). A Sunday `Segmented` (latest four, only when there are two or more), a `KpiStrip` for that Sunday (busiest moment, views after a day, views after a week, average watch; a figure not known yet is the dash from `pending`, never a zero), a headed card with an `AreaChart` of the busiest moment over the weeks with one sentence above it (`trendWords`) and the chart's own table for screen readers, a `Table` of the day's rows ("Not yet" for a missing number, never red, "Typed in" or the platform as the source), an optional "From the booth" card (the OBS timeline via `booth_events`), a "Type in a Sunday" form for `stream.edit`, and a card saying which sources are on. Number and word always sit beside colour; the chart is a single hue. Design picks (2026-12-04): the local UI catalogue has no stream-analytics app. From Mobbin: Plausible Analytics (a headline band whose first figure is the big number, over one single-hue line), Calendly Analytics (a band with a quiet "vs prior" line under each figure, which became the one worded trend sentence) and Base44 (band, then one trend card, then smaller cards). No layout copied; Mobbin was browsed only.
+
 **Rota health** (`/admin/health`): a year `Segmented`, a view picker (Load, Planning), a `KpiStrip`, then headed cards: Sundays each
 person serves (`DumbbellChart`) beside the longest runs (`RunStrip`, `DataTable`); the bench with
 the chance a Sunday is short (the away-rate caveat once, one sentence when no job is at risk); the

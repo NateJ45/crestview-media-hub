@@ -164,6 +164,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'fieldcards.edit',
 			'guides.read',
 			'news.write',
+			'requests.manage',
+			'requests.send',
 			'shoots.manage',
 			'shoots.read',
 			'social.manage',

@@ -271,14 +271,15 @@ domain before any account move so the address people use never changes twice.
 
 ## 7. Fonts, images and other outside services
 
-| Item                                                                                       | Used by                       | Note                                                              |
-| ------------------------------------------------------------------------------------------ | ----------------------------- | ----------------------------------------------------------------- |
-| Google Fonts (Figtree, Newsreader), loaded from the Google fonts address in `src/app.html` | Hub pages                     | No account. The hub could self-host them to drop the outside call |
-| Google Fonts reference in the email design                                                 | Emails                        | Gmail ignores most web fonts and falls back; no account           |
-| Church website logo image, loaded from the church's own site                               | Email header                  | Owned by the church; emails break their logo if that file moves   |
-| Photos in `static/photos`                                                                  | Hub                           | Part of the repo; approved photos only                            |
-| Churchfront, YouTube, Subsplash links                                                      | Hub "Learn" and "Watch" pages | Plain links; no accounts, no keys                                 |
-| Passkeys and sign-in                                                                       | Hub                           | Better Auth in D1; no outside identity provider                   |
+| Item                                                                                          | Used by                       | Note                                                                                                           |
+| --------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Google Fonts (Figtree, Newsreader), loaded from the Google fonts address in `src/app.html`    | Hub pages                     | No account. The hub could self-host them to drop the outside call                                              |
+| Google Fonts reference in the email design                                                    | Emails                        | Gmail ignores most web fonts and falls back; no account                                                        |
+| Church website logo image, loaded from the church's own site                                  | Email header                  | Owned by the church; emails break their logo if that file moves                                                |
+| Photos in `static/photos`                                                                     | Hub                           | Part of the repo; approved photos only                                                                         |
+| YouTube Data API key and channel id (`YOUTUBE_API_KEY`, `YOUTUBE_CHANNEL_ID`, Worker secrets) | Stream report (optional)      | Read only, counts only. Key lives in the church's Google Cloud project; unset = off. Steps in `docs/SWITCH.md` |
+| Churchfront, YouTube, Subsplash links                                                         | Hub "Learn" and "Watch" pages | Plain links; no accounts, no keys                                                                              |
+| Passkeys and sign-in                                                                          | Hub                           | Better Auth in D1; no outside identity provider                                                                |
 
 ## 8. Local tooling (the maintainer's machine)
 

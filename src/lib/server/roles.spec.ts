@@ -90,6 +90,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	'requests.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'creative:lead'],
+	'requests.manage': ['coordinator', 'admin', 'creative:lead'],
 	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	'chat.read': ['volunteer', 'coordinator', 'admin'],
 	'chat.post': ['volunteer', 'coordinator', 'admin'],
@@ -152,6 +154,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'thanks.give': ['coordinator', 'admin'],
 	'recap.own': ['volunteer', 'coordinator', 'admin'],
 	'recap.manage': ['coordinator', 'admin'],
+	'stream.read': ['coordinator', 'admin'],
+	'stream.edit': ['coordinator', 'admin'],
 	'tours.use': [
 		'volunteer',
 		'coordinator',
@@ -398,6 +402,7 @@ describe('the leaders area sub-navigation', () => {
 	it('shows church staff only the church overview, the worship documents, the clip approvals and the report', () => {
 		const staff = [
 			'/admin/staff',
+			'/admin/requests',
 			'/admin/worship',
 			'/admin/content/social/clips',
 			'/admin/report'
