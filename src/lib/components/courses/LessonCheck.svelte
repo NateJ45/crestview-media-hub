@@ -181,6 +181,7 @@
 						bind:step
 						bind:bar={own}
 						{stepped}
+						flat
 						note={missed ? soFar : note}
 						labelFor={(x) =>
 							missed
@@ -266,11 +267,11 @@
 		color: var(--sf);
 		animation: pop var(--dur-3) var(--ease-out) both;
 	}
+	/* A right one stays put on a quiet panel (never a card inside the card). */
 	.locked {
-		padding: var(--card-pad);
-		border: 1px solid var(--ln);
+		padding: var(--s-4);
 		border-radius: var(--r-lg);
-		background: var(--sf);
+		background: var(--sf2);
 	}
 	/* A right one, put away: its number and "Right"; opening it shows the why. */
 	.fold {

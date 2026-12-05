@@ -17,7 +17,9 @@
 		answers = $bindable(),
 		label,
 		focusId,
-		slide = false
+		slide = false,
+		flat = false,
+		big = false
 	}: {
 		q: PublicQuestion;
 		answers: Record<string, Given | undefined>;
@@ -27,7 +29,13 @@
 		focusId?: string;
 		/** The one-at-a-time stepper slides this question in. */
 		slide?: boolean;
+		/** Inside a card already (a wide lesson check): no frame of its own, a hairline between. */
+		flat?: boolean;
+		/** The one question on screen (the exam): a larger prompt. */
+		big?: boolean;
 	} = $props();
+	/** The letter on a choice (A, B, C...): a key for the eye, never part of the answer. */
+	const key = (ci: number) => String.fromCharCode(65 + ci);
 
 	let ready = $state(false);
 	onMount(() => (ready = true));
@@ -68,7 +76,7 @@
 	}
 </script>
 
-<fieldset class="q" class:slide={slide && ready}>
+<fieldset class="q" class:slide={slide && ready} class:flat class:big>
 	<legend>
 		<span class="qn" id={focusId} tabindex="-1">{label}</span>
 		<span class="prompt">{q.prompt}</span>
@@ -80,13 +88,17 @@
 				{@const on = Array.isArray(picked) && (picked as number[]).includes(ci)}
 				<label class="choice" class:on>
 					<input
+						class="visually-hidden"
 						type="checkbox"
 						name="q:{q.id}"
 						value={ci}
 						checked={on}
 						onchange={() => toggle(ci)}
 					/>
-					<span>{c}</span>
+					<span class="box" aria-hidden="true">
+						{#if on}<Icon name="check" size={16} stroke={3} />{/if}
+					</span>
+					<span class="cw">{c}</span>
 				</label>
 			{/each}
 		</div>
@@ -142,13 +154,15 @@
 			{#each q.choices as c, ci (ci)}
 				<label class="choice" class:on={picked === ci}>
 					<input
+						class="visually-hidden"
 						type="radio"
 						name="q:{q.id}"
 						value={ci}
 						checked={picked === ci}
 						onchange={() => (answers[q.id] = ci)}
 					/>
-					<span>{c}</span>
+					<span class="key" aria-hidden="true">{key(ci)}</span>
+					<span class="cw">{c}</span>
 				</label>
 			{/each}
 		</div>
@@ -163,6 +177,13 @@
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		min-width: 0;
+	}
+	/* Inside the lesson check's card: no frame, a hairline between questions. */
+	.q.flat {
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: none;
 	}
 	.q.slide {
 		animation: in var(--dur-2) var(--ease-out) both;
@@ -187,6 +208,12 @@
 		font-weight: var(--w-semi);
 		font-size: var(--t-lg);
 		line-height: var(--lh-head);
+		letter-spacing: var(--track-head);
+		overflow-wrap: anywhere;
+	}
+	.big .prompt {
+		margin-bottom: var(--s-5);
+		font-size: var(--t-xl);
 	}
 	.hint {
 		margin: 0 0 var(--s-3);
@@ -201,32 +228,71 @@
 		padding: 0;
 		list-style: none;
 	}
+	/* A choice: a letter key (pick one) or a box (choose all), the words, the whole row the
+	   target. Picked: the accent edge, the tint and the key filled, so it never rests on colour
+	   alone (the filled key and the tick change shape too). */
 	.choice {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: var(--s-3);
-		min-height: var(--tap);
+		min-height: var(--row-list);
 		padding: var(--s-2) var(--s-3);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-sm);
+		border: 1px solid var(--ln2);
+		border-radius: var(--r-lg);
+		background: var(--sf);
 		cursor: pointer;
 		transition:
 			background-color var(--dur-1) var(--press),
-			border-color var(--dur-1) var(--press);
+			border-color var(--dur-1) var(--press),
+			box-shadow var(--dur-1) var(--press),
+			transform var(--dur-1) var(--press);
 	}
 	.choice:hover {
+		border-color: var(--ink2);
 		background: var(--sf2);
+	}
+	.choice:active {
+		transform: scale(0.99);
 	}
 	.choice.on {
 		border-color: var(--acc);
 		background: var(--accbg);
+		box-shadow: var(--ring-acc);
 	}
-	.choice input {
-		margin-top: 0.2em;
-		width: 1.1rem;
-		height: 1.1rem;
+	.cw {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.key,
+	.box {
 		flex: none;
-		accent-color: var(--acc);
+		display: inline-grid;
+		place-items: center;
+		width: var(--s-8);
+		height: var(--s-8);
+		border: 1px solid var(--ln2);
+		background: var(--sf2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		transition:
+			background-color var(--dur-1) var(--press),
+			color var(--dur-1) var(--press),
+			border-color var(--dur-1) var(--press);
+	}
+	.key {
+		border-radius: var(--r-sm);
+	}
+	.box {
+		border-radius: var(--r-xs);
+		background: var(--sf);
+	}
+	.on .key,
+	.on .box {
+		border-color: var(--acc);
+		background: var(--acc);
+		color: var(--sf);
 	}
 	.choice:has(input:focus-visible) {
 		outline: 2px solid var(--acc);
@@ -236,10 +302,10 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		min-height: var(--tap);
+		min-height: var(--row-list);
 		padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-sm);
+		border: 1px solid var(--ln2);
+		border-radius: var(--r-lg);
 		background: var(--sf);
 	}
 	.pos {
@@ -336,7 +402,8 @@
 		.q.slide {
 			animation: in-fade var(--dur-2) var(--ease-out) both;
 		}
-		.mvb:active:not(:disabled) {
+		.mvb:active:not(:disabled),
+		.choice:active {
 			transform: none;
 		}
 	}
