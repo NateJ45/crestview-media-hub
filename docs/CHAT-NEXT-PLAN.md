@@ -34,6 +34,93 @@ Each step ships as one PR, behind a hub setting where it adds something new, wit
   - Favourites: a star on any GIF, stored per person in D1.
   - On phones the popover becomes a sheet.
 
+### 1b. Notifications (Nathan, 2026-12-05: "all kinds of phone and desktop notifications", hooked into
+
+the hub's notifications and home)
+
+Part of step 1, through the existing model only (`FOR_YOU_SOURCES`, `KIND_META`, `push-rules.ts`,
+`sendPush`, `app-badge.ts`, the one-overlay rule). Quiet hours, the daily push cap and their tests stay.
+
+- **Levels per room and per DM**: All messages, Mentions and replies (the default for team rooms),
+  or Nothing; Mute for 1 hour, 8 hours, until tomorrow or until I turn it back on. DMs default to
+  every message. Stored in D1 per person (`chat_prefs`), set from the room header and from Settings,
+  Notifications.
+- **What counts**: @first-name mentions (built), replies to your message, new DM messages, a leader's
+  announcement, and for leaders: reports and Ask the leaders. No @everyone for volunteers; leaders'
+  announcements are the only "everyone" line, capped per day.
+- **Phone and desktop push**: the same web push (installed app on phones, the browser on desktop).
+  The words name the place only ("New message in AV", "New direct message", "Announcement in
+  #announcements"), never the sender or the message text, per `push-rules.ts`. One push per room
+  per few minutes (grouped), never during a live run unless it is a mention in that Sunday's crew room.
+- **In the hub**: an in-app toast with the sender's first name and the first words when a message for
+  you lands while you are elsewhere in the hub (claims a place in `overlays`, never over a moment or
+  tour), the Chat nav badge, the tab title count and the app icon badge. Sounds stay off by default
+  (a switch in Settings).
+- **Bell and For you**: kinds `chat-mention` (built), `chat-reply`, `chat-dm`, `chat-announcement`;
+  leaders also `chat-report`. Read in chat clears them.
+- **Home**: a Chat module (`src/lib/home`) with unread mentions, replies and DMs as counts and links,
+  and the latest pinned announcement; it returns null when there is nothing. Leaders' Needs you rows
+  for reports and Ask the leaders. A leader's "Mark as announcement" on a message adds it to
+  `#announcements`, the home card and For you for everyone who can read that room.
+- **Never**: message text in a push, a person's DMs visible to anyone else, an under-18 in a DM,
+  or a notice for a room the person can no longer open (`accessForRoom` re-checked when shown).
+
+### 1c. Roles, levels and badges on people (Nathan, 2026-12-05)
+
+Like Discord's profile and member list, from what the hub already knows (read live, never copied):
+
+- **Role chips**: team and leader ("AV leader", "Creative lead"), the jobs the person does from the
+  Training tab (Trained filled, Learning outlined with the word "Learning"), and "New" for a
+  newcomer's first weeks (`first-sunday` / newcomer path). Shown on the profile card and the member
+  list; a message line carries one chip (the top role).
+- **Name colour**: the top role's job or team colour token (never red or green; AA in both themes).
+  Order: leader, then first trained job in `SERVICE_SLOT_KEYS` order, then team.
+- **Academy**: level and XP (from `server/xp.ts`, derived, never stored), earned badges (all of
+  them, on the profile card; up to three on the member card, newest first). Nathan chose
+  "Everything, for everyone", which replaces the own-numbers-only rule for chat profiles only (see
+  CLAUDE.md "Game layer"). Still never: a leaderboard, sorting people by XP, a "not yet" badge on
+  someone else, lost XP, or red. Worship-only and guest people show what they have (worship courses).
+- Profile data goes through the existing directory cut (`teamPhotoAllowed`, hidden profiles), and only
+  for people the viewer already sees in a room (`accessForRoom`).
+
+### 1d. Files and link previews (Nathan, 2026-12-05)
+
+- **Files**: up to 10 attachments a message (pictures as a mosaic), from the + sheet, drag and drop or
+  paste. Documents (PDF, Word, Excel, PowerPoint, text, CSV), audio (MP3, M4A, WAV), video (MP4,
+  MOV), pictures (JPEG, PNG, WebP, HEIC turned into JPEG) and ZIP; 50 MB a file, a daily total per
+  person. Program and script files (exe, msi, bat, cmd, ps1, js, vbs, apk, dmg, html, svg and the
+  like) are refused by extension AND by sniffed type. There is no virus scanning on Workers, so every
+  non-picture is served as a download (`Content-Disposition: attachment`, `nosniff`, sandboxed);
+  pictures, audio, video and PDF also play or open inline.
+- R2 `chat/files/`, table `chat_files`, one writer (`server/chat.ts`). Pictures and video lose
+  location first (`stripLocation`, the same paths as the library). Served only by the chat file
+  route through `accessForRoom` (hidden or taken down: `chat.oversee` only), never public, never
+  saved offline. File names are cleaned (never paths) and searchable inside the room's own
+  audience. Archive, never delete; leaders see storage used in leader settings. "Add to the
+  library" stays the draft path (release rules unchanged).
+- **Link previews**: a card under a message (site name, title, a short description, a thumbnail) for
+  https links. Fetched once by the Worker when the message is sent (never on a page GET, short
+  timeout, size cap, https only, no redirects to non-https, no cookies sent), stored by URL in D1,
+  thumbnail copied into R2 and served from the hub so the CSP `img-src` does not grow. The writer
+  can remove the preview from their message. YouTube and Vimeo show the thumbnail and open the link
+  (no embedded player unless Nathan asks, since that needs a `frame-src` line). Hub links
+  (`/my/...`) preview from the hub's own data only for places the reader can open. Never a preview
+  for a link the safe-link rules refuse.
+
+### 1e. Browser permissions and outside players (Nathan, 2026-12-05: "add all security permissions")
+
+Nathan approved the permissions these features need, added only where a feature uses them:
+
+- **CSP**: YouTube and Vimeo players inline in chat link previews (`frame-src` already has
+  YouTube; add `https://player.vimeo.com`; thumbnails `https://i.vimeocdn.com` in `img-src` only if
+  not copied to R2). Still never `unsafe-inline` or `unsafe-eval` in `script-src`.
+- **Permissions-Policy header** (none is sent today) from `securityHeaders`: `microphone=(self)`
+  (voice), `camera=(self)` (the + sheet's camera tile), `fullscreen=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com")`,
+  `clipboard-write=(self)`, `screen-wake-lock=(self)` (live run), `autoplay=(self)` and everything
+  else off (`geolocation=()`, `payment=()`, `usb=()`, `interest-cohort=()` and the rest).
+- Prompts are asked only on a press that needs them (Turn on notifications, Join voice, Camera), with
+  a plain sentence first and a calm fallback if refused; never on page load.
+
 ## 2. Rooms that make themselves
 
 Rooms come from what the hub already knows, never from lists kept by hand. Each has a resolver and
