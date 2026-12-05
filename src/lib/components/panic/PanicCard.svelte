@@ -122,6 +122,7 @@
 						<span class="gname">{g.name}{g.room ? `, ${g.room}` : ''}</span>
 						<GearState state={g.state} />
 					</a>
+					{#if g.map}<a class="onmap" href={g.map}>Show on the map</a>{/if}
 				</li>
 			{/each}
 		</ul>

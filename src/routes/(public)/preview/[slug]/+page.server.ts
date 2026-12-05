@@ -19,6 +19,6 @@ export const load: PageServerLoad = async ({ params, locals, url, setHeaders }) 
 	setHeaders({ 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' });
 	const slug = params.slug;
 	const page = await loadWorkingPage(env.DB, slug);
-	const live = await loadPublicLive(env.DB, page.meta.blocks, todayIso());
+	const live = await loadPublicLive(env.DB, page.meta.blocks, todayIso(), { subsplash: env });
 	return { ...page, slug, info: PAGE_INFO.find((p) => p.slug === slug)!, live };
 };
