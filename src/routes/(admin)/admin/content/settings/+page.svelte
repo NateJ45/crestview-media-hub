@@ -46,6 +46,7 @@
 		focus: s.teamFocus,
 		chat: s.teamChat,
 		chatMinors: s.chatMinors,
+		gifSearch: s.gifSearch,
 		cascade: s.coverCascade,
 		cascadeHours: String(s.coverCascadeHours),
 		feed: s.subsplashFeed,
@@ -67,6 +68,7 @@
 	let focus = $state(start?.teamFocus ?? first.focus);
 	let chat = $state(start?.teamChat ?? first.chat);
 	let chatMinors = $state(start?.chatMinors ?? first.chatMinors);
+	let gifSearch = $state(start?.gifSearch ?? first.gifSearch);
 	let cascade = $state(start?.coverCascade ?? first.cascade);
 	let cascadeHours = $state(
 		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
@@ -95,6 +97,7 @@
 			focus !== saved.focus ||
 			chat !== saved.chat ||
 			chatMinors !== saved.chatMinors ||
+			gifSearch !== saved.gifSearch ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
 			feed !== saved.feed ||
@@ -166,6 +169,7 @@
 					focus = s.focus;
 					chat = s.chat;
 					chatMinors = s.chatMinors;
+					gifSearch = s.gifSearch;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
 					feed = s.feed;
@@ -185,6 +189,7 @@
 					focus,
 					chat,
 					chatMinors,
+					gifSearch,
 					cascade,
 					cascadeHours,
 					feed,
@@ -472,6 +477,15 @@
 								error={problem('chatMinors')}
 								hint="Leave off until the church has agreed. While off, young people are in no conversation."
 							/>
+							<Field
+								type="checkbox"
+								label="GIF search"
+								id="hs-gif-search-on"
+								name="gifSearch"
+								bind:checked={gifSearch}
+								error={problem('gifSearch')}
+								hint="Lets people search Giphy for a GIF in chat. The words they type go to Giphy, and results are locked to the G rating. Needs the Giphy key set on the Worker. The team shelf works either way."
+							/>
 						{:else}
 							<Field
 								type="checkbox"
@@ -486,6 +500,14 @@
 								label="Include under-18s"
 								id="hs-chat-minors-on"
 								checked={chatMinors}
+								disabled
+								hint="Only a leader can change this one."
+							/>
+							<Field
+								type="checkbox"
+								label="GIF search"
+								id="hs-gif-search-on"
+								checked={gifSearch}
 								disabled
 								hint="Only a leader can change this one."
 							/>

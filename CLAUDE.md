@@ -386,7 +386,7 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 
 - Note and invitations (step 4c, migration 0125): the coordinators' note is `documents` kind `note` (`news.edit`, read once per version, `home_marks` `note`); invitations (`src/lib/home/invite.ts`) only where short, never a job the person does, youth, worship (not a key), a live run, a newcomer's first two weeks, tours off, or 12 weeks after "Not now"; "I'm interested" is the `interests` table (one live row, withdrawn not deleted, no email, "Needs you" row for `rota.read`). README "Home base".
 
-## Team chat (built 2026-12-04 and 05, steps 1 to 5 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
+## Team chat (built 2026-12-04 and 05, steps 1 to 6 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
 
 README "Team chat", DESIGN.md "Chat", SWITCH.md.
 
@@ -397,6 +397,7 @@ README "Team chat", DESIGN.md "Chat", SWITCH.md.
 - Rooms (step 2): `team:<team>` from team roles (Youth only while its setting is on), `leaders` (`chat.oversee`, never a minor), `room:<id>` custom (a team lead in their own team, leaders anywhere; Everyone is leaders only). Every list, mention and notice goes through `accessForRoom`; a mention is stored only for someone that door lets in. Push words for `chat-mention` come from `placeWords` (kind and team, never a typed room name or a person). Recent emoji live in D1, never localStorage. Team emoji and shelf GIFs (`chat.moderate`) go through `stripLocation`, size limits and R2 `chat/`; GIFs stop after a few loops and start still under reduced motion. No GIF search.
 - Sunday crew rooms (step 3): `sunday:<date>:<service>`, members read from the mirror on every check (that service's slots plus Photo and Video, and leaders), never stored; phases only from `crewRoomPhase` (service-day.ts). Cover lines are derived at read time from the mirror and `declines` (`server/chat-crew.ts`: never a chat table, never a write), name nobody and are never pushed; "I can do this" is only `offerSlot`, and filling stays on the existing paths.
 - Step 5: pictures (`chat_pictures`, one a message) go through `stripLocation` before R2 `chat/pictures/`, are served only by `chatPicture` through `accessForRoom` (hidden or taken down: `chat.oversee` only), never public or in search; an under-18 with a "team area" no gets no picture button (`mayPostPictures`). A move to the library is `createMedia` as a draft (release rules unchanged). `ask:<id>` rooms are the asker plus `chat.moderate`/`chat.oversee`, never one leader, made only by a POST; Needs you rows only, never pushed. The live sheet (`LiveChat`) reuses `ChatRoom embedded`, one overlay at a time, a neutral count, no pulse or sound.
+- GIF search (step 6, 2026-12-05, hub setting `gifSearch`, off; README "Team chat", SWITCH.md): `/my/chat/gifs` is the only caller of Giphy (`server/giphy.ts`); it needs `teamChat` + `gifSearch` + the Worker secret `GIPHY_API_KEY`, else 404, and `chat.post`, the room gates and a per-person limit. `rating=g` is set on the server, never from the client; never log or store a query, never create a key. A posted GIF is the token `[giphy:<host>/<path>@WxH]`, rebuilt only by `giphyPicture` from the Giphy media allowlist (`src/lib/giphy.ts`, CSP `img-src`); keep the attribution text and the specs.
 
 ## Tours and tips (built 2026-11-29)
 

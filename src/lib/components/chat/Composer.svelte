@@ -6,6 +6,7 @@
 	// reason under the field, calmly (never red); a dropped connection keeps the line as "Not sent".
 	import { onDestroy, untrack } from 'svelte';
 	import { MAX_BODY, PICTURE_MIMES, PICTURE_WORDS, gifToken } from '#lib/chat.js';
+	import { giphyToken } from '#lib/giphy.js';
 	import { preparePicture } from '#lib/chat-picture.js';
 	import { coarsePointer } from '#lib/chat-ui.js';
 	import type { SendResult } from '#lib/chat-client.svelte.js';
@@ -237,6 +238,9 @@
 	function sendGif(id: string) {
 		void submit(gifToken(id), false);
 	}
+	function sendGiphy(ref: string) {
+		void submit(giphyToken(ref), false);
+	}
 </script>
 
 <form class="composer" onsubmit={send} data-tour="chat-composer">
@@ -346,7 +350,7 @@
 </form>
 
 <EmojiPicker bind:open={emojiOpen} anchor={tools} onpick={insert} />
-<GifShelf bind:open={gifOpen} onpick={sendGif} />
+<GifShelf bind:open={gifOpen} onpick={sendGif} onpickgiphy={sendGiphy} />
 
 <style>
 	.composer {

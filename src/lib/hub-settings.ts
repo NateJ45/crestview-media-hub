@@ -65,6 +65,8 @@ export interface HubSettings {
 	teamChat: boolean;
 	/** Under-18s in chat. Off by default: a young person is in no room or thread until the church agrees. */
 	chatMinors: boolean;
+	/** GIF search in chat: typed words go to Giphy, ratings locked to G (docs/CHAT-PLAN.md step 6). Needs teamChat and the GIPHY_API_KEY secret. Off by default. */
+	gifSearch: boolean;
 	/** Hours each person gets to answer in turn (shorter when the Sunday is close). */
 	coverCascadeHours: number;
 	/** Subsplash sermons and live times on /watch (subsplash.ts). Also needs the Worker secrets. Off by default. */
@@ -92,6 +94,7 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	coverCascade: false,
 	teamChat: false,
 	chatMinors: false,
+	gifSearch: false,
 	coverCascadeHours: CASCADE_HOURS_DEFAULT,
 	subsplashFeed: false,
 	creativeLeads: CREATIVE_LEADS_DEFAULT,
@@ -160,6 +163,7 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		coverCascade: typeof m.coverCascade === 'boolean' ? m.coverCascade : false,
 		teamChat: typeof m.teamChat === 'boolean' ? m.teamChat : false,
 		chatMinors: typeof m.chatMinors === 'boolean' ? m.chatMinors : false,
+		gifSearch: typeof m.gifSearch === 'boolean' ? m.gifSearch : false,
 		coverCascadeHours: isCascadeHours(m.coverCascadeHours)
 			? m.coverCascadeHours
 			: CASCADE_HOURS_DEFAULT,
@@ -225,6 +229,8 @@ export function validateHubSettings(
 		problems.push({ field: 'teamChat', message: 'Choose yes or no.' });
 	if (typeof m.chatMinors !== 'boolean')
 		problems.push({ field: 'chatMinors', message: 'Choose yes or no.' });
+	if (typeof m.gifSearch !== 'boolean')
+		problems.push({ field: 'gifSearch', message: 'Choose yes or no.' });
 	if (typeof m.subsplashFeed !== 'boolean')
 		problems.push({ field: 'subsplashFeed', message: 'Choose yes or no.' });
 	if (!isCascadeHours(m.coverCascadeHours))
@@ -254,6 +260,7 @@ export function validateHubSettings(
 			coverCascade: m.coverCascade as boolean,
 			teamChat: m.teamChat as boolean,
 			chatMinors: m.chatMinors as boolean,
+			gifSearch: m.gifSearch as boolean,
 			coverCascadeHours: m.coverCascadeHours as number,
 			subsplashFeed: m.subsplashFeed as boolean,
 			creativeLeads: (m.creativeLeads as string[]).map((n) => n.trim()),
@@ -267,6 +274,11 @@ export const youthOn = (s: Pick<HubSettings, 'youthAccount'> | null | undefined)
 	s?.youthAccount === true;
 
 /** Is team chat on? */
+/** GIF search needs chat on AND its own switch (the Worker secret is checked where it is used). */
+export const gifSearchOn = (
+	s: Pick<HubSettings, 'teamChat' | 'gifSearch'> | null | undefined
+): boolean => s?.teamChat === true && s?.gifSearch === true;
+
 export const teamChatOn = (s: Pick<HubSettings, 'teamChat'> | null | undefined): boolean =>
 	s?.teamChat === true;
 

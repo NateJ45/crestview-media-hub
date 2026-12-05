@@ -54,7 +54,14 @@ export function cspDirectives(realtimeUrl?: string): Record<string, Source[]> {
 			'blob:',
 			'https://i.ytimg.com',
 			'https://subsplash.com',
-			'https://*.subsplash.com'
+			'https://*.subsplash.com',
+			// GIF search in chat: pictures only from the Giphy media hosts (isGiphyMediaUrl, giphy.ts).
+			'https://media.giphy.com',
+			'https://media0.giphy.com',
+			'https://media1.giphy.com',
+			'https://media2.giphy.com',
+			'https://media3.giphy.com',
+			'https://media4.giphy.com'
 		],
 		'media-src': ['self', 'blob:'],
 		// blob: because three.js's GLTF loader fetches the 3D desk's embedded textures that way.

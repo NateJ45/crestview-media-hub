@@ -73,6 +73,8 @@ declare global {
 			TURNSTILE_SECRET?: string;
 			/** API.Bible key: set, the daily verse shows in the NIV (bible-api.ts). Unset = the list. */
 			BIBLE_API_KEY?: string;
+			/** Giphy API key for GIF search in chat (giphy.ts, docs/SWITCH.md "GIF search"). Unset = no search. */
+			GIPHY_API_KEY?: string;
 			/** Subsplash API credentials from the church's Subsplash account manager (subsplash.ts,
 			 * docs/SWITCH.md "Subsplash feed"). Both set AND the Hub setting on = /watch shows the
 			 * latest sermons. Unset = off. The names follow the API reference once it is read. */

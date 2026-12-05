@@ -498,6 +498,17 @@ The recap keeps its own "Watching online" box a leader types into; the stream re
 - [ ] A coordinator, not only the maintainer, has tried the new path.
 - [ ] The step and its date are recorded in `AV Rota/CLAUDE.md` and this file.
 
+### GIF search in chat (`gifSearch`, off, built 2026-12-05)
+
+Typed words go to Giphy, results are locked to the G rating, and nothing is stored. Needs all three: `teamChat` on, `gifSearch` on, and the Worker secret `GIPHY_API_KEY`. To turn it on:
+
+1. Nathan creates a Giphy developer account and an app at developers.giphy.com (API, not SDK) and copies the API key.
+2. From the repo folder, run `npx wrangler secret put GIPHY_API_KEY` and paste the key at the prompt (never into chat or a file).
+3. Admin, Content, Hub settings, Team chat: tick "GIF search" and Save.
+4. Open Chat, tap GIF, pick the Search tab, and send one GIF.
+
+A new key is a beta key: 100 calls an hour for the whole church, shared by everyone. Each search or "Show more" is one call; trending is kept five minutes. If the team uses it a lot, apply for production status on the Giphy dashboard (reviewed individually, may carry a cost, so ask Nathan first). Off again: untick the setting; the Search tab and the endpoint go (404) and old messages keep drawing their GIFs.
+
 ## Later: joining the fault log to the Sheet's problem report (not built, no switch)
 
 Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` form (`/my/problem`, `FORMS_IN_APP`) are separate on purpose: reporting a fault emails nobody and writes nothing to the Sheet. To join them: after storing a fault with "is it stopping you" = yes, call the existing `reportProblem` action in the background (`waitUntil`) with the item's name and the words, only while `FORMS_IN_APP` and the Sheet's `SITE_FORMS` are on; record "sent" or "failed" on the fault row (a new column); never make the reporter wait; never send for a repeat tap. Test with Nathan only.
