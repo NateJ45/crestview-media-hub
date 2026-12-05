@@ -32,9 +32,14 @@ Some team members are under 18. Most church safeguarding policies say an adult s
 a young person one to one where nobody else can see. The plan follows that whether or not the
 church's written policy mentions apps, and the church should confirm it (question 1).
 
-- **No 1:1 messages.** The one exception later is "Ask the leaders": a young person (or anyone)
-  writes to the leaders as a group, and every leader sees the thread. That covers "I can't make
-  it and I'm worried about telling someone".
+- **No 1:1 messages with or between young people.** Nathan decided on 2026-12-05 that adults may
+  have direct messages (1:1 and small groups) behind `chatDirect`, off by default: private between
+  the adults in them, so leaders cannot read them, except that a reported message is shown to
+  leaders with the few messages before it. Under-18s are never in a direct message, whatever
+  `chatMinors` says. **The church should be told about this decision** (with question 1).
+  For a young person (or anyone) the private route is "Ask the leaders": they write to the
+  leaders as a group, and every leader sees the thread. That covers "I can't make it and I'm
+  worried about telling someone".
 - **Every room a minor can be in is readable by leaders** (`chat.oversee`, coordinators and
   admins). The room says so in plain words at the top: "Leaders can read this room."
 - **Nothing is deleted.** A person can take their own message down (it disappears for the team,
@@ -216,13 +221,26 @@ Each step ships behind `teamChat` and gets a tour for leaders and volunteers.
 - Beta key limit: 100 calls an hour for the whole hub. Trending is cached five minutes. Production status is an application on Giphy's dashboard.
 - Attribution is a "Powered by GIPHY" text mark; Giphy's official logo asset can replace it when Nathan downloads it.
 
+## DMs and presence choices (2026-12-05, Nathan's decisions, built in one PR)
+
+- **Direct messages, adults only.** Room kind `dm`, 1:1 or a group of up to 10 people. Membership is stored (`chat_dm_members`, migration 0160); access goes through `accessForRoom` like every room, and `server/chat.ts` stays the only module touching `chat_*` tables. A 1:1 between the same two people is reused (`chat_rooms.dm_key`, unique), never made twice. Leaving keeps the words for the others.
+- **Under-18s never.** Someone under 18 is not offered in the picker, cannot open or be added to a DM, and a DM that gains one becomes read only, whatever `chatMinors` says; every refusal reads "That is not available now.", so nobody learns who is under 18.
+- **Private from leaders.** DMs are out of `/admin/chat`, oversight counts, `chat.oversee` reads and leaders' search (`readableAmong(..., { dm: false })`). One exception: a reported DM message reaches `chat.moderate` in the report decision with up to 3 messages before it, and Hide works there. Members find their own DM messages in search through the room's audience token.
+- **Switch** `chatDirect`, off, in the Team chat group (`settings.safeguarding`). Off: no Direct messages section, no Messages tile, and DM pages and doors are 404s.
+- **Mentions and replies** in a DM follow the room rules (For you and push words that name nobody, quiet hours, daily cap).
+- **Presence for everyone in chat:** online, idle (no input for 10 minutes) or offline (no heartbeat for 3 minutes), from a heartbeat POST every 60 seconds while the page is visible (`chat_presence`). Shown only for people the viewer could see in chat anyway (the open room's people, DM partners), never a time, never "last seen". "Invisible" (chat settings, stored in D1) shows as offline. No socket nudge: presence comes back with each heartbeat.
+- **Rooms:** leaders and team leads may give team and custom rooms a topic; custom rooms and group DMs can be renamed.
+- **People column** grouped Leaders first, then each team, with counts; chips beside names ("Leader" or the first team, never Youth).
+- **No picture mosaic:** a message holds one picture, so there is nothing to tile.
+- **Phone layout** (Nathan's Discord screenshots, an original look on hub tokens): DESIGN.md "Chat on a phone".
+
 ## Questions for Nathan
 
 Default until answered (chosen 2026-12-04 so the build could start; change any of them by answering):
 
 - Everything is behind hub setting `teamChat`, off (404s and no nav while off).
 - A second setting, `chatMinors`, off, keeps under-18s out of every room and thread until the church agrees (questions 1 and 2).
-- No 1:1 messages, ever.
+- No 1:1 messages with young people, ever. Adults may have direct messages behind `chatDirect`, off (Nathan, 2026-12-05; see "DMs and presence choices").
 - GIF search is built (step 6), behind `gifSearch`, off (question 3).
 - No new npm dependency without asking Nathan; nothing emailed; no AI.
 - Moderation is `chat.moderate` (coordinators and admins); reading everything is `chat.oversee` (question 6).

@@ -1,13 +1,27 @@
 // The Chat place (README "Team chat", DESIGN.md "Chat"): the room list for the sidebar, the team
 // emoji and GIF shelf, and the person's recent emoji. 404 while teamChat is off, for a young person
 // while chatMinors is off, and for anyone chat is not open to (`listRooms` says null).
+//
+// Direct messages (chatDirect) come with the list: each one's other people as opaque ids, first
+// names and faces from the team directory (chat-people.ts), never Roster names. `dms` is null when
+// this person has no direct messages at all (the switch off, or someone under 18).
 import { error } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
+import { can } from '#lib/capabilities.js';
+import { ROOM_TEAMS } from '#lib/chat.js';
 import { gifSearchOn } from '#lib/hub-settings.js';
 import { requireCan } from '#lib/server/guards.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
-import { listRooms, listShelf, recentEmoji, viewerOf } from '#lib/server/chat.js';
+import { isInvisible, listRooms, listShelf, recentEmoji, viewerOf } from '#lib/server/chat.js';
+import { chatPeople } from '#lib/server/chat-people.js';
 import type { LayoutServerLoad } from './$types';
+
+function areaCounts(list: { teams: readonly string[]; leader: boolean }[]) {
+	const out: Record<string, number> = { everyone: list.length };
+	for (const t of ROOM_TEAMS) out[t] = list.filter((p) => p.teams.includes(t)).length;
+	out.leaders = list.filter((p) => p.leader).length;
+	return out;
+}
 
 export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'chat.read', url);
@@ -15,8 +29,52 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	const viewer = viewerOf(locals);
 	const list = await listRooms(env.DB, viewer);
 	if (!list) error(404, 'Not found');
-	const [shelf, recent] = await Promise.all([listShelf(env.DB), recentEmoji(env.DB, viewer)]);
+	const [shelf, recent, settings, people, invisible] = await Promise.all([
+		listShelf(env.DB),
+		recentEmoji(env.DB, viewer),
+		getHubSettings(env.DB),
+		chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(() => new Map()),
+		isInvisible(env.DB, viewer)
+	]);
 	// GIF search shows only with the switch on AND the Giphy key set (the endpoint checks both too).
-	const gifSearch = !!env.GIPHY_API_KEY && gifSearchOn(await getHubSettings(env.DB));
-	return { chatRooms: list, shelf, recentEmoji: recent, gifSearch };
+	const gifSearch = !!env.GIPHY_API_KEY && gifSearchOn(settings);
+	const { dms, ...rest } = list;
+	return {
+		chatRooms: {
+			...rest,
+			dms:
+				dms?.map((d) => ({
+					id: d.id,
+					label: d.label,
+					group: d.group,
+					unread: d.unread,
+					lastAt: d.lastAt,
+					preview: d.preview,
+					people: d.others.flatMap((k) => {
+						const p = people.get(k);
+						return p ? [{ pid: p.pid, name: p.name, first: p.first, face: p.face }] : [];
+					})
+				})) ?? null
+		},
+		// Everyone chat may draw, by opaque id: first name and last initial, chip, and (for a viewer
+		// with team.directory) the directory face and card. Never a Roster name, never presence.
+		chatPeople: Object.fromEntries(
+			[...people.values()].map((p) => [
+				p.pid,
+				{ name: p.name, first: p.first, chip: p.chip, face: p.face, card: p.card }
+			])
+		),
+		chatDirectory: can(locals.roles, 'team.directory'),
+		chatMe: {
+			pid: (locals.rota && people.get(locals.rota)?.pid) || '',
+			chip: (locals.rota && people.get(locals.rota)?.chip) || '',
+			invisible
+		},
+		// How many people each area of the phone's places strip has (counts only, never who): each
+		// team, the leaders, and everyone chat may draw.
+		chatAreas: areaCounts([...people.values()]),
+		shelf,
+		recentEmoji: recent,
+		gifSearch
+	};
 };

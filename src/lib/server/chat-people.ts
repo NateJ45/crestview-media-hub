@@ -1,0 +1,225 @@
+// The people chat draws (README "Team chat", DESIGN.md "Chat"): faces, names, chips, the people
+// column's groups and the profile card. It owns NO privacy rules of its own: everything comes from
+// the team directory's own loader and faces (`loadDirectory`, `loadFaces` in profiles.ts), so a
+// hidden picture or hidden words, a photo an under-18 has not allowed, and contact details someone
+// has not shared never reach chat either. It touches no chat_* table (chat.ts owns those).
+//
+// What leaves for a page is keyed by an opaque id (`personKeyOf`), never the Roster name:
+//  - everyone in chat gets the first name and last initial, the chip ("Leader" or a team, never
+//    Youth, which could hint at age) and the group they sit under in the people column;
+//  - only a viewer with `team.directory` gets faces, the card's words (bio, what they do, a fact,
+//    jobs, role tags) and the contact details the directory itself would show, plus the link;
+//  - while chatMinors is off, a young person is in no room, so they are left out entirely. With
+//    it on, they look like anyone else (the directory already shows nothing that tells age).
+import { can, type AnyRole } from '#lib/capabilities.js';
+import { ROOM_TEAMS } from '#lib/chat.js';
+import { faceKey, type DirectoryPerson, type Face, type Faces } from '#lib/profiles.js';
+import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+import { getHubSettings } from './hub-settings.js';
+import { minorKey } from '#lib/minors.js';
+import { minorsNow } from './minors.js';
+import { loadDirectory, loadFaces } from './profiles.js';
+import { personKeyOf, shortLabel } from './teams-screen.js';
+import type { OkAccess } from './chat.js';
+
+import type { ChatCard } from '#lib/chat.js';
+export type { ChatCard };
+
+export interface ChatPerson {
+	/** Opaque (`personKeyOf`): what pages, presence and the Message button use. */
+	pid: string;
+	/** First name and last initial ("Pat S."); the first name alone where there is one word. */
+	name: string;
+	first: string;
+	chip: string;
+	leader: boolean;
+	teams: TeamId[];
+	/** Directory viewers only. */
+	face: Face | null;
+	card: ChatCard | null;
+}
+
+/** The directory, faces and young people, kept for a minute in the Worker (they change rarely). */
+interface Base {
+	at: number;
+	dir: DirectoryPerson[];
+	faces: Faces;
+	minors: Set<string>;
+	pids: Map<string, string>;
+}
+let cached: { key: string; base: Base } | null = null;
+const TTL_MS = 60_000;
+
+async function base(db: D1Database, salt: string, now: Date): Promise<Base> {
+	const key = salt.length.toString(36);
+	if (cached && cached.key === key && now.getTime() - cached.base.at < TTL_MS) return cached.base;
+	const [dir, faces, minors] = await Promise.all([
+		// moderate false: the hidden flags are for coordinators on /my/team, never for chat.
+		loadDirectory(db, { person: '', moderate: false }),
+		loadFaces(db).catch(() => ({}) as Faces),
+		minorsNow(db)
+	]);
+	const pids = new Map<string, string>();
+	await Promise.all(dir.map(async (d) => pids.set(d.rota, await personKeyOf(salt, d.rota))));
+	const b = { at: now.getTime(), dir, faces, minors: new Set(minors.keys()), pids };
+	cached = { key, base: b };
+	return b;
+}
+
+/** For tests: forget the minute's copy. */
+export function forgetChatPeople(): void {
+	cached = null;
+}
+
+const chipOf = (d: DirectoryPerson) => {
+	if (d.coordinator) return 'Leader';
+	const t = d.teams.find((x) => x !== 'youth');
+	return t ? TEAM_LABELS[t] : '';
+};
+
+/**
+ * Everyone chat may draw, keyed by Roster name (server side), built from the directory. The
+ * viewer's roles decide whether faces and card words come along (`team.directory`).
+ */
+export async function chatPeople(
+	db: D1Database,
+	viewer: { roles: readonly AnyRole[] },
+	salt: string,
+	now = new Date()
+): Promise<Map<string, ChatPerson>> {
+	const [b, s] = await Promise.all([base(db, salt, now), getHubSettings(db)]);
+	const directory = can(viewer.roles, 'team.directory');
+	const out = new Map<string, ChatPerson>();
+	for (const d of b.dir) {
+		if (!s.chatMinors && b.minors.has(minorKey(d.rota))) continue;
+		const name = shortLabel(d.name);
+		out.set(d.rota, {
+			pid: b.pids.get(d.rota) ?? '',
+			name,
+			first: name.split(' ')[0] ?? name,
+			chip: chipOf(d),
+			leader: d.coordinator,
+			teams: d.teams.filter((t) => t !== 'youth' || s.youthAccount),
+			face: directory ? (b.faces[faceKey(d.rota)] ?? null) : null,
+			card: directory
+				? {
+						tags: d.tags,
+						teams: d.teams.filter((t) => t !== 'youth').map((t) => TEAM_LABELS[t]),
+						jobs: d.jobs.map((j) => `${j.label}${j.level === 'training' ? ' (learning)' : ''}`),
+						bio: d.bio,
+						does: d.does,
+						fact: d.fact,
+						email: d.email,
+						phone: d.phone,
+						href: `/my/team?who=${encodeURIComponent(d.rota)}`
+					}
+				: null
+		});
+	}
+	return out;
+}
+
+/**
+ * Who the "New message" picker offers: adults only, ALWAYS (whatever chatMinors says), never the
+ * viewer. A young person is simply not in the list; the server refuses them anyway (`openDm`).
+ */
+export async function dmCandidates(
+	db: D1Database,
+	viewer: { key: string; roles: readonly AnyRole[] },
+	salt: string,
+	now = new Date()
+): Promise<{ pid: string; name: string; chip: string; face: Face | null }[]> {
+	const [b, people] = await Promise.all([base(db, salt, now), chatPeople(db, viewer, salt, now)]);
+	return [...people]
+		.filter(([k]) => k !== viewer.key && !b.minors.has(minorKey(k)))
+		.map(([, p]) => ({ pid: p.pid, name: p.name, chip: p.chip, face: p.face }))
+		.sort((x, y) => x.name.localeCompare(y.name, 'en-US'));
+}
+
+/** The pid and chip each writer's messages carry. */
+export const messagePeople = (people: ReadonlyMap<string, ChatPerson>) =>
+	new Map([...people].map(([k, p]) => [k, { pid: p.pid, chip: p.chip }]));
+
+/** The Roster name behind an opaque id, among the people chat may draw; null when unknown. */
+export function resolvePid(people: ReadonlyMap<string, ChatPerson>, pid: unknown): string | null {
+	if (typeof pid !== 'string' || !/^[0-9a-f]{20}$/.test(pid)) return null;
+	for (const [k, p] of people) if (p.pid === pid) return k;
+	return null;
+}
+
+/** One person as a page gets them (no Roster name). */
+export type PagePerson = Omit<ChatPerson, 'teams' | 'leader'> & { group: string };
+
+export interface PeopleGroup {
+	key: string;
+	label: string;
+	people: PagePerson[];
+}
+
+/**
+ * The people column for one room, grouped: Leaders first, then each team in rail order, then
+ * anyone else, each with a count. Only people who can read the room by its own rule: a team's
+ * people (and leaders) for a team room, the crew for a Sunday room, the members of a direct
+ * message, leaders for Leaders, everyone for an Everyone room. Threads have no column.
+ */
+export function roomPeople(
+	people: ReadonlyMap<string, ChatPerson>,
+	a: OkAccess,
+	viewerKey: string
+): PeopleGroup[] {
+	const keys = roomKeys(people, a, viewerKey);
+	const seen = new Set<string>();
+	const groups = new Map<string, PeopleGroup>();
+	const order = ['leaders', ...(a.team ? [a.team] : []), ...ROOM_TEAMS, 'team'];
+	for (const k of keys) {
+		const p = people.get(k);
+		if (!p || seen.has(k)) continue;
+		seen.add(k);
+		const g = p.leader
+			? 'leaders'
+			: a.team && p.teams.includes(a.team)
+				? a.team
+				: (p.teams.find((t) => t !== 'youth') ?? 'team');
+		const label = g === 'leaders' ? 'Leaders' : g === 'team' ? 'Team' : TEAM_LABELS[g as TeamId];
+		const list = groups.get(g) ?? { key: g, label, people: [] };
+		list.people.push({
+			pid: p.pid,
+			name: p.name,
+			first: p.first,
+			chip: p.chip,
+			face: p.face,
+			card: p.card,
+			group: g
+		});
+		groups.set(g, list);
+	}
+	return order
+		.filter((g, i) => order.indexOf(g) === i && groups.has(g))
+		.map((g) => {
+			const list = groups.get(g)!;
+			list.people.sort((x, y) => x.name.localeCompare(y.name, 'en-US'));
+			return list;
+		});
+}
+
+/** The Roster names of the people who can read a room, among those chat may draw. Server side. */
+export function roomKeys(
+	people: ReadonlyMap<string, ChatPerson>,
+	a: OkAccess,
+	viewerKey: string
+): string[] {
+	let keys: string[];
+	if (a.kind === 'dm') keys = a.dm?.members ?? [];
+	else if (a.kind === 'sunday') keys = [...(a.crew?.crew ?? []), ...leaderKeys(people)];
+	else if (a.kind === 'leaders' || a.kind === 'ask')
+		keys = [...leaderKeys(people), ...(a.kind === 'ask' && a.ask?.mine ? [viewerKey] : [])];
+	else if (a.kind === 'thread') keys = [];
+	else if (a.team) {
+		const t = a.team;
+		keys = [...people].filter(([, p]) => p.leader || p.teams.includes(t)).map(([k]) => k);
+	} else keys = [...people.keys()];
+	return [...new Set(keys)].filter((k) => people.has(k));
+}
+
+const leaderKeys = (people: ReadonlyMap<string, ChatPerson>) =>
+	[...people].filter(([, p]) => p.leader).map(([k]) => k);

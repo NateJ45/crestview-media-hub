@@ -56,7 +56,7 @@
 					aria-label="Add a reaction"
 					onclick={(e) => onadd(e.currentTarget)}
 				>
-					<Icon name="smile" size={16} />
+					<Icon name="smile" size={18} />
 				</button>
 			</li>
 		{/if}
@@ -78,7 +78,7 @@
 		justify-content: center;
 		gap: var(--s-1);
 		min-width: var(--chip-status);
-		height: var(--chip-status);
+		height: calc(var(--s-6) + var(--s-1));
 		padding: 0 var(--s-2);
 		border: 0;
 		border-radius: var(--r-pill);
@@ -86,7 +86,7 @@
 		box-shadow: var(--ring-firm);
 		color: var(--ink2);
 		font: inherit;
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		cursor: pointer;
 		transition:

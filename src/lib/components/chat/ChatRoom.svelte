@@ -29,6 +29,10 @@
 	import WelcomeCard from './WelcomeCard.svelte';
 	import CoverLines from './CoverLines.svelte';
 	import CrewTicket from './CrewTicket.svelte';
+	import RoomEdit from './RoomEdit.svelte';
+	import { presence } from '#lib/chat-presence.svelte.js';
+	import { startDm } from '#lib/chat-dm.js';
+	import type { MemberGroup } from './MemberList.svelte';
 	import type { ComponentProps } from 'svelte';
 	import type { CrewTicket as CrewTicketInfo } from '#lib/chat-crew.js';
 
@@ -46,6 +50,16 @@
 		pictures?: boolean;
 		/** Step 5: a leader who may move a picture to the media library. */
 		moveToLibrary?: boolean;
+		/** The topic line, and who may change it or the room's name. */
+		topic?: string;
+		mayTopic?: boolean;
+		mayRename?: boolean;
+		/** A direct message: the other people (opaque ids) and whether it is a named group. */
+		dm?: {
+			group: boolean;
+			named: boolean;
+			people: { pid: string; name: string; first: string }[];
+		} | null;
 	}
 
 	type Crew = {
@@ -105,9 +119,57 @@
 
 	// ---------- people and cards ----------
 
-	// Today the column lists the first names already seen here (writers and reactors).
+	// The people who can read this room, from /my/chat/people (the team directory, grouped Leaders
+	// first, then each team). Until that answers (or offline), the first names already seen here.
 	const people = $derived(
 		[...new Set([...(me ? [me] : []), ...names])].sort((a, b) => a.localeCompare(b))
+	);
+	let served = $state<MemberGroup[] | null>(null);
+	async function loadPeople() {
+		try {
+			const res = await fetch(`/my/chat/people?room=${encodeURIComponent(room.id)}`, {
+				headers: { accept: 'application/json' }
+			});
+			if (!res.ok) return;
+			const d = (await res.json()) as {
+				groups: {
+					key: string;
+					label: string;
+					people: { pid: string; name: string; chip: string }[];
+				}[];
+				presence: Record<string, string>;
+			};
+			presence.merge(d.presence);
+			served = d.groups;
+		} catch {
+			// Offline: the names already seen stay.
+		}
+	}
+	onMount(() => {
+		if (embedded) return;
+		presence.room = room.id;
+		void loadPeople();
+		return () => {
+			if (presence.room === room.id) presence.room = null;
+		};
+	});
+	const groups = $derived<MemberGroup[]>(
+		served
+			? served.map((g) => ({
+					...g,
+					people: g.people.map((p) => ({ ...p, presence: presence.of(p.pid) }))
+				}))
+			: [{ key: 'here', label: 'In this room', people: people.map((name) => ({ name })) }]
+	);
+	// Direct messages: on while chatDirect is on and this person may have them (the layout says).
+	const dmOn = $derived(Array.isArray((page.data.chatRooms as { dms?: unknown } | undefined)?.dms));
+	let dmProblem = $state('');
+	async function message(pid: string) {
+		dmProblem = (await startDm([pid])) ?? '';
+	}
+	// "3 online" under the name on a phone: the people this room shows, by their presence word.
+	const online = $derived(
+		groups.reduce((n, g) => n + g.people.filter((p) => p.presence === 'online').length, 0)
 	);
 	let membersOpen = $state(false);
 	let membersSheet = $state(false);
@@ -127,12 +189,15 @@
 		else membersSheet = true;
 	}
 	let card = $state('');
+	let cardPid = $state('');
 	let cardOpen = $state(false);
-	function openCard(name: string) {
+	function openCard(name: string, _anchor?: HTMLElement, pid?: string) {
 		membersSheet = false;
 		card = name;
+		cardPid = pid ?? '';
 		cardOpen = true;
 	}
+	const myPid = $derived(String((page.data.chatMe as { pid?: string } | undefined)?.pid ?? ''));
 
 	// ---------- room settings (custom rooms, for those who may make rooms there) ----------
 
@@ -142,6 +207,47 @@
 	const manageRoom = $derived(
 		!embedded && room.kind === 'custom' && mayCreate.includes(room.team ?? 'everyone')
 	);
+	let edit = $state<'rename' | 'topic' | 'rename-dm' | null>(null);
+	let editOpen = $state(false);
+	function openEdit(what: 'rename' | 'topic' | 'rename-dm') {
+		edit = what;
+		editOpen = true;
+	}
+	let leaveOpen = $state(false);
+	const settings = $derived(
+		embedded
+			? []
+			: [
+					...(room.mayRename
+						? [{ label: 'Rename this room', onselect: () => openEdit('rename') }]
+						: []),
+					...(room.mayTopic
+						? [{ label: 'Edit the topic', onselect: () => openEdit('topic') }]
+						: []),
+					...(room.dm?.group
+						? [{ label: 'Name this conversation', onselect: () => openEdit('rename-dm') }]
+						: []),
+					...(manageRoom ? [{ label: 'Rooms and shelf', href: '/my/chat/manage' }] : []),
+					...(room.dm
+						? [{ label: 'Leave conversation', onselect: () => (leaveOpen = true), danger: true }]
+						: []),
+					...(manageRoom
+						? [{ label: 'Archive this room', onselect: () => (archiveOpen = true), danger: true }]
+						: [])
+				]
+	);
+	async function leave() {
+		const res = await fetch(`/my/chat/r/${encodeURIComponent(room.id)}?/leave`, {
+			method: 'POST',
+			body: new FormData(),
+			headers: { 'x-sveltekit-action': 'true' }
+		}).catch(() => null);
+		leaveOpen = false;
+		if (res) {
+			await invalidate('chat:rooms');
+			await goto('/my/chat/dm');
+		}
+	}
 	let archiveOpen = $state(false);
 	let archiveProblem = $state('');
 	async function archive() {
@@ -167,11 +273,13 @@
 		}
 	}
 	const glyph = $derived(
-		room.kind === 'sunday' || sunday
-			? 'calendar'
-			: room.kind === 'leaders' || room.kind === 'ask' || room.id.startsWith('ask:')
-				? 'lock'
-				: 'hash'
+		room.kind === 'dm'
+			? 'chat'
+			: room.kind === 'sunday' || sunday
+				? 'calendar'
+				: room.kind === 'leaders' || room.kind === 'ask' || room.id.startsWith('ask:')
+					? 'lock'
+					: 'hash'
 	);
 
 	// ---------- pins ----------
@@ -238,9 +346,31 @@
 				<IconButton icon="arrow-left" label="Back to rooms" href="/my/chat" />
 			</span>
 			<span class="glyph" aria-hidden="true"><Icon name={glyph} size={20} /></span>
-			<h1>{heading}</h1>
+			<div class="ttl">
+				<h1>
+					<button
+						type="button"
+						class="nm"
+						aria-haspopup="dialog"
+						onclick={() => (membersSheet = true)}
+					>
+						<span class="nt">{heading}</span>
+						<span class="chev" aria-hidden="true"><Icon name="chevron" size={14} /></span>
+						<span class="visually-hidden">, room info</span>
+					</button>
+				</h1>
+				{#if served}
+					<p class="online">
+						<span class="odot" class:none={!online} aria-hidden="true"></span>{online} online
+					</p>
+				{/if}
+			</div>
 			<span class="bar" aria-hidden="true"></span>
-			<p class="topic">{room.seenBy}</p>
+			<p class="topic">
+				{#if room.topic}<span class="own">{room.topic}</span><span aria-hidden="true">
+						·
+					</span>{/if}{room.seenBy}
+			</p>
 			<div class="tools">
 				{#if pins.length || room.pin}
 					<span class="pinbtn">
@@ -255,21 +385,20 @@
 						{#if pins.length}<span class="n" aria-hidden="true">{pins.length}</span>{/if}
 					</span>
 				{/if}
-				<IconButton
-					icon="team"
-					label={membersOpen && wide ? 'Hide people' : 'Show people'}
-					aria-pressed={wide ? membersOpen : undefined}
-					onclick={toggleMembers}
-				/>
+				<span class="people">
+					<IconButton
+						icon="team"
+						label={membersOpen && wide ? 'Hide people' : 'Show people'}
+						aria-pressed={wide ? membersOpen : undefined}
+						onclick={toggleMembers}
+					/>
+				</span>
 				<IconButton icon="search" label="Search the hub" href="/search" />
-				{#if manageRoom}
+				{#if settings.length}
 					<Menu
 						icon="more"
-						label="Room settings"
-						items={[
-							{ label: 'Rooms and shelf', href: '/my/chat/manage' },
-							{ label: 'Archive this room', onselect: () => (archiveOpen = true), danger: true }
-						]}
+						label={room.dm ? 'Conversation settings' : 'Room settings'}
+						items={settings}
 					/>
 				{/if}
 			</div>
@@ -320,7 +449,9 @@
 								? 'Message the crew'
 								: room.id.startsWith('ask:')
 									? 'Write to the leaders'
-									: `Message #${room.label}`}
+									: room.dm
+										? `Message ${room.label}`
+										: `Message #${room.label}`}
 							{names}
 						/>
 					{:else if feed.loaded && sunday && sunday.ticket.phase !== 'open'}
@@ -337,12 +468,7 @@
 		</div>
 		{#if !threadId && !embedded && membersOpen && wide}
 			<aside class="people" aria-label="People in this room">
-				<MemberList
-					groups={[
-						{ key: 'here', label: 'In this room', people: people.map((name) => ({ name })) }
-					]}
-					onperson={openCard}
-				/>
+				<MemberList {groups} onperson={openCard} />
 			</aside>
 		{/if}
 		{#if threadId && !embedded}
@@ -363,24 +489,87 @@
 
 <Sheet
 	bind:open={membersSheet}
-	title="People in this room"
+	title={heading}
+	subtitle={room.topic || room.seenBy}
 	side="right"
 	size="tall"
 	closeLabel="Close"
 >
-	<MemberList
-		groups={[{ key: 'here', label: 'In this room', people: people.map((name) => ({ name })) }]}
-		onperson={openCard}
-	/>
+	<!-- Room info: pinned messages and the room's settings, then the people. -->
+	{#if !embedded && (pins.length || room.pin || settings.length)}
+		<ul class="info">
+			{#if pins.length || room.pin}
+				<li>
+					<button
+						type="button"
+						onclick={() => {
+							membersSheet = false;
+							pinsOpen = true;
+							void loadPins();
+						}}
+					>
+						<Icon name="pushpin" size={18} />
+						<span>Pinned messages{pins.length ? `, ${pins.length}` : ''}</span>
+					</button>
+				</li>
+			{/if}
+			{#each settings as s (s.label)}
+				<li>
+					{#if 'href' in s && s.href}
+						<a href={s.href}><Icon name="sliders" size={18} /><span>{s.label}</span></a>
+					{:else}
+						<button
+							type="button"
+							onclick={() => {
+								membersSheet = false;
+								if ('onselect' in s) s.onselect?.();
+							}}
+						>
+							<Icon name="cog" size={18} />
+							<span>{s.label}</span>
+						</button>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	<MemberList {groups} onperson={openCard} />
 </Sheet>
 
 <ProfileCard
 	bind:open={cardOpen}
 	name={card}
-	me={card === me}
+	pid={cardPid}
+	me={cardPid ? cardPid === myPid : card === me}
 	place="In {heading}"
+	presence={cardPid ? presence.of(cardPid) : null}
 	onmention={feed.mayPost ? (n) => composer?.append(`@${n} `) : undefined}
+	onmessage={dmOn ? message : undefined}
 />
+{#if dmProblem}<p class="visually-hidden" role="status">{dmProblem}</p>{/if}
+
+{#if edit}
+	<RoomEdit
+		bind:open={editOpen}
+		room={room.id}
+		what={edit}
+		value={edit === 'topic'
+			? (room.topic ?? '')
+			: edit === 'rename-dm' && !room.dm?.named
+				? ''
+				: room.label}
+	/>
+{/if}
+{#if room.dm}
+	<ConfirmSheet
+		bind:open={leaveOpen}
+		title="Leave this conversation?"
+		confirmLabel="Leave conversation"
+		onconfirm={leave}
+	>
+		<p>It leaves your list. The messages stay for the others. Start it again any time.</p>
+	</ConfirmSheet>
+{/if}
 
 {#if manageRoom}
 	<ConfirmSheet
@@ -446,7 +635,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: var(--s-12);
+		min-height: calc(var(--s-12) + var(--s-2));
 		padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4);
 		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the room's heading */
 		box-shadow: var(--e-1);
@@ -460,17 +649,94 @@
 		display: inline-grid;
 		color: var(--ink2);
 	}
-	h1 {
+	.ttl {
 		flex: none;
+		display: grid;
 		max-width: 50%;
+		min-width: 0;
+	}
+	h1 {
+		min-width: 0;
 		margin: 0;
 		overflow: hidden;
-		font-size: var(--t-md);
+		font-size: var(--t-lg);
 		font-weight: var(--w-bold);
 		letter-spacing: var(--track-head);
 		line-height: var(--lh-head);
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.nm {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		max-width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	.nt {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.chev,
+	.online {
+		display: none;
+	}
+	.chev {
+		flex: none;
+		color: var(--ink2);
+	}
+	.online {
+		align-items: center;
+		gap: var(--s-1h);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	/* The online dot: the accent, as in the people column; hollow when nobody is. */
+	.odot {
+		width: var(--s-2);
+		height: var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--acc);
+	}
+	.odot.none {
+		background: none;
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--ink2);
+	}
+	.info {
+		display: grid;
+		gap: var(--s-h);
+		margin: 0 0 var(--s-4);
+		padding: 0 0 var(--s-3);
+		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the room's actions */
+		list-style: none;
+	}
+	.info button,
+	.info a {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: var(--tap);
+		padding: 0 var(--s-2);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: none;
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-base);
+		text-align: start;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.info button:hover,
+	.info a:hover {
+		background: var(--sf2);
 	}
 	.bar {
 		flex: none;
@@ -488,12 +754,18 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	.topic .own {
+		color: var(--ink);
+	}
 	.tools {
 		flex: none;
 		display: flex;
 		align-items: center;
 		gap: var(--s-h);
 		margin-inline-start: auto;
+	}
+	.people {
+		display: inline-flex;
 	}
 	.pinbtn {
 		position: relative;
@@ -623,10 +895,9 @@
 			gap: var(--s-1);
 			padding-inline: var(--s-2) var(--s-1);
 		}
-		h1 {
+		.ttl {
 			flex: 1;
 			max-width: none;
-			min-width: 0;
 		}
 		.bar,
 		.topic {
@@ -639,6 +910,26 @@
 	}
 	@media (min-width: 1024px) {
 		.back {
+			display: none;
+		}
+	}
+	/* A phone: "# name ›" over "3 online"; tapping the name opens room info (pins, settings,
+	   people), so Pinned and People leave the tool row and Search stays. */
+	@media (max-width: 1023.98px) {
+		.ttl {
+			flex: 1;
+			max-width: none;
+		}
+		.chev {
+			display: inline-flex;
+		}
+		.online {
+			display: flex;
+		}
+		.bar,
+		.topic,
+		.pinbtn,
+		.people {
 			display: none;
 		}
 	}

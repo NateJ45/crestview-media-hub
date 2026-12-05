@@ -47,6 +47,7 @@
 		chat: s.teamChat,
 		chatMinors: s.chatMinors,
 		gifSearch: s.gifSearch,
+		chatDirect: s.chatDirect,
 		cascade: s.coverCascade,
 		cascadeHours: String(s.coverCascadeHours),
 		feed: s.subsplashFeed,
@@ -69,6 +70,7 @@
 	let chat = $state(start?.teamChat ?? first.chat);
 	let chatMinors = $state(start?.chatMinors ?? first.chatMinors);
 	let gifSearch = $state(start?.gifSearch ?? first.gifSearch);
+	let chatDirect = $state(start?.chatDirect ?? first.chatDirect);
 	let cascade = $state(start?.coverCascade ?? first.cascade);
 	let cascadeHours = $state(
 		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
@@ -98,6 +100,7 @@
 			chat !== saved.chat ||
 			chatMinors !== saved.chatMinors ||
 			gifSearch !== saved.gifSearch ||
+			chatDirect !== saved.chatDirect ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
 			feed !== saved.feed ||
@@ -170,6 +173,7 @@
 					chat = s.chat;
 					chatMinors = s.chatMinors;
 					gifSearch = s.gifSearch;
+					chatDirect = s.chatDirect;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
 					feed = s.feed;
@@ -190,6 +194,7 @@
 					chat,
 					chatMinors,
 					gifSearch,
+					chatDirect,
 					cascade,
 					cascadeHours,
 					feed,
@@ -486,6 +491,15 @@
 								error={problem('gifSearch')}
 								hint="Lets people search Giphy for a GIF in chat. The words they type go to Giphy, and results are locked to the G rating. Needs the Giphy key set on the Worker. The team shelf works either way."
 							/>
+							<Field
+								type="checkbox"
+								label="Direct messages"
+								id="hs-chat-direct-on"
+								name="chatDirect"
+								bind:checked={chatDirect}
+								error={problem('chatDirect')}
+								hint="Private messages between adults. Leaders cannot read them; a reported message is shown to leaders. Under-18s are never in them."
+							/>
 						{:else}
 							<Field
 								type="checkbox"
@@ -508,6 +522,14 @@
 								label="GIF search"
 								id="hs-gif-search-on"
 								checked={gifSearch}
+								disabled
+								hint="Only a leader can change this one."
+							/>
+							<Field
+								type="checkbox"
+								label="Direct messages"
+								id="hs-chat-direct-on"
+								checked={chatDirect}
 								disabled
 								hint="Only a leader can change this one."
 							/>
