@@ -61,6 +61,7 @@
 	{#snippet primary()}
 		<Button type="button" icon="plus" onclick={() => edit(null)}>Add gear</Button>
 		<Button href="/admin/gear/stickers" variant="secondary" icon="print">Print stickers</Button>
+		<Button href="/admin/gear/map" variant="secondary" icon="layers">Booth maps</Button>
 	{/snippet}
 </ContentHeader>
 

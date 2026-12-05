@@ -681,5 +681,29 @@ export const teamTours: Tour[] = [
 				place: 'top'
 			}
 		]
+	},
+	{
+		// The shoot board's Pipeline view (docs/CREATIVE-TOOLS-PLAN.md part 2). Steps on any other
+		// view have no target there, so they are left out.
+		id: 'shoot-pipeline',
+		version: 1,
+		kind: 'page',
+		name: 'The shoot pipeline',
+		cap: 'shoots.read',
+		routes: ['/my/shoots'],
+		steps: [
+			{
+				target: 'shoot-pipeline',
+				title: 'Where a shoot has got to',
+				body: 'One row for each recent shoot. The word on the right says what it is waiting on, if anything.',
+				place: 'bottom'
+			},
+			{
+				target: 'shoot-pipeline-steps',
+				title: 'Six steps',
+				body: 'From shot to posted, each with a count. A tick is done, a half circle part way, an empty circle not yet.',
+				place: 'top'
+			}
+		]
 	}
 ];

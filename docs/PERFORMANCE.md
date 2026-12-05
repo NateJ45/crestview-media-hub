@@ -151,6 +151,45 @@ What is left: `/my/for-you` and the bell gather every notice source on each view
 (`FOR_YOU_SOURCES`, about 20 reads in parallel); the signed-in public home is about 450 ms
 locally.
 
+## Instant revisits, 2026-12-04
+
+Going back to a page waited for its data every time. Now the last copy shows at once and the
+fresh data replaces it in place (rules: README "Install and push", "Instant revisits").
+
+What is kept where:
+
+- **In the tab, memory only** (`src/lib/instant.ts`, wired in `src/hooks.client.ts`): the
+  `__data.json` of plain list and report pages (`isInstantMemory`; never an editor, detail or form page, so a refresh cannot re-seed fields while someone types), up to 5 minutes old, 30 entries, 1 MB each.
+  Gone on reload; emptied by any write, any sign in or out, and a change of `x-cv-who`.
+  It includes a few `/admin` reports and lists, since nothing touches disk.
+- **In the service worker, on disk**: only `isInstantSaved` (guides, `/my/help`), which were
+  already saved for offline. The saved copy answers first (`x-cv-stale`), the worker fetches the
+  network copy behind it, saves it and posts `cv-fresh` only if it differs.
+- **Never stale**: `/my`, This Sunday and its order, the checklist, "I'm here", cover, swaps,
+  availability, check-in, problems, details, settings, For you, quizzes and exams, the live
+  run; in `/admin` Today, Schedule, Roster, Setup, People, Enquiries, Faults, Shoots, Events,
+  Training, Away, Draft, Live. `instant.spec.ts` lists them.
+
+The swap is `invalidateAll` once the visit has settled on the page: the same components with new
+values, no animation, so there is no jump and nothing for reduced motion to change. If the fresh
+data equals what was shown, nothing happens.
+
+Measured with a local build (`wrangler dev`, fixture Sam), headless Chromium, click to the
+target page's content, milliseconds; three revisits each (`/my/rota`, `/my/team`,
+`/my/learn/library`). The data request was delayed 200 ms to stand in for production latency
+(local D1 answers in about a millisecond):
+
+| Size                  | Before (revisit) | After (revisit) |
+| --------------------- | ---------------- | --------------- |
+| Phone 390 px, +200 ms | 246 to 265       | 12 to 20        |
+| Desktop 1440, +200 ms | 249 to 263       | 12 to 18        |
+| Phone, no delay       | 41 to 54         | 6 to 18         |
+| Desktop, no delay     | 34 to 57         | 8 to 20         |
+
+First visits are unchanged (about 250 ms with the delay). Checked in a built app:
+`scripts/pwa-check.mjs` passes, and a guide's data came from the worker marked stale, in the
+same tab and after a reload, with the fresh copy fetched behind it.
+
 ## Shared cache, 2026-12-04
 
 The per-request cache forgets everything when the response leaves, so a Worker asked for the
@@ -274,6 +313,46 @@ Looked at and left alone, with the reason (the fix there is not streaming):
   The page sits about 90 ms above the layout floor, and what is left is the order-arrived read
   after the Sunday chain, which feeds the ticket's own note.
 - `/admin/report`, `/my/this-sunday`, `/admin/recap` and the other pages over 300 ms: read, not timed read by read. Their secondary reads already run beside the lead read, so streaming them would not shorten the wait; most of the time is the frame (layouts), which is the navigation work above.
+
+## Live check, 2026-12-04
+
+After all four parts were deployed: a coordinator signed in on the live hub, Chrome on this PC
+(requests entered at CMH), 16 signed-in pages, the full `__data.json` of each (every layout
+plus the page, what a first visit or reload costs), 5 rounds. Pages that mark things read on
+load (For you, news) were left out. Fetched from a blank iframe so the tab's instant cache
+did not answer. `srv` is the `Server-Timing` total, `q` D1 queries, `c` reads answered from
+the shared cache.
+
+- **Typical request (57 of 75, all pages but `/my`):** median 245 ms on the server, 384 ms as
+  the browser saw it, 29 queries plus 15 shared-cache reads. About a third of every page's reads
+  now come from Worker memory.
+- **Instant revisits work live.** Fetched through the page's own `fetch`, repeat requests for
+  `/my/rota`, `/my/team`, `/my/gear`, `/my/learn` and `/my/learn/library` answered in 0 to 1
+  ms from the tab's memory; This Sunday and `/my` still went to the server, as they must.
+- **Page code is already there.** After a reload of `/my`, 18 page chunks had downloaded
+  before any tap (`preload-code="viewport"`). A tap on This Sunday (never stale) took 507 ms to
+  the new page.
+- **`/my` is the heaviest page:** median 679 ms on the server, 90 to 100 queries warm.
+- **One request in four is slow for a reason not yet found.** 18 of 75 requests, on any page,
+  ran about 130 queries and 40 shared reads instead of about 29 and 15, and took a median 613
+  ms on the server (848 ms in the browser). The extra is about the same size whatever the page,
+  so it is something in the frame or the hooks that runs now and then (a cold Worker, a
+  throttled housekeeping step or the session cache running out), not the page itself. Two of
+  the five `/my` requests had it too (about 200 queries). Find it before tuning anything else.
+
+| Page               | 1st `srv` / q / c | warm median `srv` / q / c |
+| ------------------ | ----------------: | ------------------------: |
+| `/my`              |    977 / 200 / 73 |             679 / 96 / 41 |
+| `/my/rota`         |     219 / 25 / 13 |             261 / 25 / 13 |
+| `/my/this-sunday`  |     395 / 41 / 16 |             315 / 39 / 18 |
+| `/my/gear`         |     322 / 25 / 11 |             439 / 25 / 11 |
+| `/admin`           |     493 / 79 / 25 |             427 / 79 / 27 |
+| `/admin/people`    |    630 / 128 / 47 |             211 / 21 / 18 |
+| `/admin/roster`    |    590 / 124 / 40 |             153 / 20 / 11 |
+| `/admin/enquiries` |     170 / 22 / 11 |             167 / 22 / 11 |
+
+There is no signed-in production baseline from before 2026-12-04 to compare with: the earlier
+audits measured signed-in pages locally only.
 
 ## Smart Placement (tried 2026-12-03, off)
 
