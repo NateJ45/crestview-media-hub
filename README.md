@@ -716,6 +716,15 @@ A pocket cheat sheet for someone who has never held the camera: settings to copy
 - **Editing:** `/admin/content/field-cards?job=photo|video` (`fieldcards.edit`: leaders, admins, the Creative leader), under Content. Save draft, Publish, History, Use the built-in card; every save runs `validateFieldCard` on the server.
 - **Print:** "Print a pocket card" in the page menu prints the glance part small for the camera bag.
 
+## Team to-dos (`/my/todos`, 2026-12-04, from the Churchfront scan in `docs/CHURCHFRONT-GAPS.md`)
+
+- The small jobs between Sundays (relabel the rack, update the lyrics folder). `todos` and `todo_routines` (migration 0145) are app-owned: nothing to the Sheet, nothing emailed or pushed; archive, never delete; audit rows keep ids only.
+- Views: Mine, Open (nobody has it), Everyone, Done (last 30 days), and Routines for leaders. Pure parts in `src/lib/todos.ts` (`todoViews`, `dueWords`, routine calendar), D1 in `src/lib/server/todos.ts`.
+- `todos.read` (everyone on the rota, `team.enter` for any write) adds a to-do for themselves or for anyone to take, takes an open one, gives their own back and ticks their own. `todos.manage` (coordinators, admins) also hands one to a person (an opaque `personKeyOf` pick resolved on the server), edits, archives and runs routines. The person is always `locals.rota`.
+- Taking is one guarded `UPDATE` (still open, still nobody's). A date that has passed reads "Was due Mon 1 Dec", never "overdue", never red.
+- A routine (weekly or monthly, day 1 to 28) puts its to-do on the list three days ahead. `runRoutines` is called by the 5-minute pull and by the page; the unique index on `(routine_id, period_key)` means one to-do per period however often it runs. Pausing or removing a routine keeps what it already made.
+- Not built (yet): For you and search entries for to-dos, a month view, a calendar feed.
+
 ## Events rota (`/my/events`, `/admin/events`, 2026-12-03)
 
 **Drafts (2026-12-03, migration 0135).** An event has a draft state (`events.draft`): the form offers Save draft or Publish. A draft is read only through `listEvents({ includeDrafts: true })`, which only the leaders' Events page uses; the team page, search, For you, Needs you, the calendar feed and supervision crews never see it, and a place cannot be taken on it (a volunteer is told only that the event is missing; a manager must publish before putting anyone on). Publish and "Copy this event" re-check `mayManageEvent`; a copy asks for a new day and is a draft with the same roles and nobody on them. Rows a leader cannot change say "View only", and duration chips (1h, 2h, 3h, All day) set the end time.
