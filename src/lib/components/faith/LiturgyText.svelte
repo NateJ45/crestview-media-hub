@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Draws classified prayer-book blocks (src/lib/faith/liturgy.ts) as book typography in Geist
-	// (DESIGN.md "Prayer reader"): rubrics small in the season's ink, speakers as small capitals
+	// (DESIGN.md "Prayer reader"): rubrics a step smaller in --ink2 beside a season rule, speakers as small capitals
 	// hanging in the margin from 720px, the people's part in semibold, verses in two halves with
 	// the second indented, psalm titles with a large numeral and a tracked Latin incipit. Every
 	// word is drawn as text, never {@html}; the book's asterisk stays as a quiet mark.
@@ -96,8 +96,8 @@
 	.liturgy {
 		min-width: 0;
 		color: var(--ink);
-		font-size: var(--t-read);
-		line-height: var(--lh-read);
+		font-size: var(--t-prayer);
+		line-height: var(--lh-prayer);
 	}
 	p,
 	h3,
@@ -107,7 +107,7 @@
 		overflow-wrap: anywhere;
 	}
 	.liturgy > * + * {
-		margin-top: var(--s-4);
+		margin-top: var(--prayer-gap);
 	}
 
 	/* Running text and its lines: a long wrapped line hangs, so short lines read as lines. */
@@ -122,7 +122,7 @@
 		text-indent: calc(-1 * var(--s-6));
 	}
 	.line.closes {
-		margin-bottom: var(--s-4);
+		margin-bottom: var(--prayer-gap);
 	}
 	.amen {
 		font-weight: var(--w-semi);
@@ -136,15 +136,22 @@
 		margin-inline-start: var(--s-1);
 	}
 
-	/* Rubrics: never said aloud, so small and in the season's ink, like a red-letter book. */
+	/* Rubrics: never said aloud, so secondary: medium weight in --ink2 (AA in both themes) beside
+	   a quiet rule in the season's colour, a step smaller than the prayer (--t-rubric). */
 	.rubric {
-		max-width: 34em; /* raw-ok: a rubric's own measure, relative to its size */
-		color: var(--season-ink);
-		font-size: var(--t-sm);
+		max-width: 36em; /* raw-ok: a rubric's own measure, relative to its size */
+		padding-inline-start: var(--s-3);
+		border-inline-start: 2px solid var(--season-mark); /* raw-ok: the rule's width */
+		color: var(--ink2);
+		font-size: var(--t-rubric);
+		font-weight: var(--w-medium);
 		line-height: var(--lh-body);
 		text-wrap: pretty;
 	}
 	.rubric + :not(.rubric) {
+		margin-top: var(--s-3);
+	}
+	.rubric + .rubric {
 		margin-top: var(--s-2);
 	}
 
@@ -166,7 +173,7 @@
 		color: var(--season-ink);
 	}
 	.speaker + .speaker {
-		margin-top: var(--s-2);
+		margin-top: var(--prayer-gap-tight);
 	}
 	.response .said {
 		font-weight: var(--w-semi);
@@ -181,24 +188,13 @@
 			width: calc(var(--read-gutter) - var(--s-5));
 			text-align: end;
 			/* centred on the first line of the words beside it */
-			top: calc((var(--t-read) * var(--lh-read) - var(--t-xs) * var(--lh-snug)) / 2);
+			top: calc((var(--t-prayer) * var(--lh-prayer) - var(--t-xs) * var(--lh-snug)) / 2);
 		}
 		.hang .label {
 			height: 0;
 		}
 		.hang .label + * {
 			margin-top: 0;
-		}
-		.hang .rubric {
-			position: relative;
-		}
-		.hang .rubric::before {
-			content: '';
-			position: absolute;
-			inset-inline-start: calc(-1 * var(--s-5));
-			top: calc(var(--t-sm) * var(--lh-body) / 2);
-			width: var(--s-3);
-			border-top: 2px solid var(--season-mark); /* raw-ok: a hairline mark, no width token */
 		}
 	}
 
@@ -208,7 +204,7 @@
 		text-wrap: pretty;
 	}
 	.liturgy > .verse + .verse {
-		margin-top: var(--s-2);
+		margin-top: var(--prayer-gap-tight);
 	}
 	.half {
 		padding-inline-start: var(--s-6);
@@ -220,7 +216,7 @@
 	}
 	.star {
 		margin-inline-start: var(--s-1);
-		color: var(--ink3);
+		color: var(--season-mark);
 	}
 	.doxology {
 		color: var(--ink);
