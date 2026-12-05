@@ -33,20 +33,14 @@
 		<Button icon="plus" onclick={() => (asking = true)}>Ask for something</Button>
 	{/snippet}
 </AdminHeader>
-{#if data.board}
-	<div class="views">
+<div class="adm-col">
+	{#if data.board}
 		<Tabs
 			items={views}
 			current={view === 'mine' ? views[1].href : views[0].href}
 			label="Which requests"
 			stay
 		/>
-	</div>
-{/if}
-<RequestsBoard {data} {form} {view} bind:askOpen={asking} />
-
-<style>
-	.views {
-		margin-bottom: var(--s-5);
-	}
-</style>
+	{/if}
+	<RequestsBoard {data} {form} {view} bind:askOpen={asking} />
+</div>
