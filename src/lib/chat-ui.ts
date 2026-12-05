@@ -127,15 +127,22 @@ export function groupRooms(rooms: readonly RoomItem[]): {
 }
 
 /** "2:14pm", church time. */
-export const clock = (iso: string) =>
+export const clock = (iso: string, h24 = clockStyle.h24) =>
 	new Date(iso)
-		.toLocaleTimeString('en-US', {
+		.toLocaleTimeString(h24 ? 'en-GB' : 'en-US', {
 			timeZone: 'America/New_York',
-			hour: 'numeric',
-			minute: '2-digit'
+			hour: h24 ? '2-digit' : 'numeric',
+			minute: '2-digit',
+			hour12: !h24
 		})
 		.toLowerCase()
 		.replace(/\s/g, '');
+
+/**
+ * The person's 12 or 24 hour choice (Settings, Appearance; D1 chat_prefs). Set from the chat frame
+ * in the browser only (an effect), so the server always draws the 12 hour default.
+ */
+export const clockStyle = { h24: false };
 
 /** "Monday, December 8, 2:14 PM", church time, for a hover title. */
 export const fullTime = (iso: string) =>

@@ -102,7 +102,7 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/emails',
 		// The 4 and 5 December build. Sam is not on the Creative team, so Pat opens its pages.
 		room('leaders'),
-		'/my/chat/manage',
+		'/my/chat/settings/rooms',
 		'/my/brand',
 		`/my/galleries/${SEED_GALLERY}/edit`,
 		'/my/shoots',

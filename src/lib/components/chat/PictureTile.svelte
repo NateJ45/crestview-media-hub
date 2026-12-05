@@ -3,6 +3,8 @@
 	// height before it arrives (no layout shift), a very tall one cropped to a calm height. It is a
 	// button that opens the viewer; its label is the alt text, so a screen reader hears the caption
 	// or "Picture from <first name>". A grey well shows while it loads; nothing shimmers.
+	// A "tap to show" picture (build A1) is blurred under a cover until the first tap, which only
+	// uncovers it; the next tap opens the viewer.
 	import type { ChatPicture } from '#lib/chat.js';
 
 	let {
@@ -10,7 +12,7 @@
 		onopen,
 		pending = false
 	}: {
-		picture: Pick<ChatPicture, 'url' | 'alt' | 'width' | 'height'>;
+		picture: Pick<ChatPicture, 'url' | 'alt' | 'width' | 'height' | 'spoiler'>;
 		onopen?: (from: HTMLElement) => void;
 		/** A picture still on its way (a local preview): not a button yet. */
 		pending?: boolean;
@@ -23,6 +25,9 @@
 			: 4 / 3
 	);
 	let loaded = $state(false);
+	// A tile is keyed on its picture, so the first value is the one it keeps.
+	// svelte-ignore state_referenced_locally
+	let covered = $state(!!picture.spoiler);
 	// A cached picture can finish before this runs: check `complete` as well as listening.
 	function ready(img: HTMLImageElement) {
 		const done = () => (loaded = true);
@@ -42,8 +47,9 @@
 		type="button"
 		class="tile open"
 		style:aspect-ratio={ratio}
-		aria-label="Open picture: {picture.alt}"
-		onclick={(e) => onopen?.(e.currentTarget)}
+		class:covered
+		aria-label={covered ? 'Spoiler picture, tap to show' : `Open picture: ${picture.alt}`}
+		onclick={(e) => (covered ? (covered = false) : onopen?.(e.currentTarget))}
 	>
 		<img
 			src={picture.url}
@@ -55,6 +61,7 @@
 			class:loaded
 			use:ready
 		/>
+		{#if covered}<span class="veil" aria-hidden="true">Tap to show</span>{/if}
 	</button>
 {/if}
 
@@ -74,6 +81,23 @@
 	}
 	.open {
 		cursor: zoom-in;
+	}
+	.covered {
+		cursor: pointer;
+	}
+	.covered img {
+		filter: blur(var(--s-5));
+		transform: scale(1.1);
+	}
+	.veil {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		background: color-mix(in srgb, var(--ink) 55%, transparent);
+		color: var(--card);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
 	}
 	img {
 		display: block;

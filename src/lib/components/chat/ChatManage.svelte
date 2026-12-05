@@ -2,18 +2,21 @@
 	// Rooms and shelf (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): leaders anywhere and team leads in
 	// their own team make and archive custom rooms; leaders keep the team emoji and the GIF shelf.
 	// Every action is checked again on the server. Archiving always asks in words first, and what
-	// the form says back sits beside the form it belongs to, calmly.
+	// the form says back sits beside the form it belongs to, calmly. Chat settings (build A1) shows
+	// one part at a time (`only`): Rooms (with Move up and Move down), Emoji or GIF shelf.
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
-	import { Button, Field, PageHeader } from '#lib/components/ui/index.js';
+	import { Button, Field, IconButton } from '#lib/components/ui/index.js';
 	import type { ShelfGif } from '#lib/chat.js';
 	import ChatGif from './ChatGif.svelte';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 
 	let {
 		data,
-		form
+		form,
+		only
 	}: {
+		only: 'rooms' | 'emoji' | 'gifs';
 		data: {
 			mayCreate: (TeamId | 'everyone')[];
 			custom: { id: string; label: string; team: TeamId | null }[];
@@ -58,15 +61,10 @@
 	const emojiSays = $derived(says('emoji'));
 	const gifSays = $derived(says('gif'));
 	const shelfSays = $derived(says('shelf'));
+	const orderSays = $derived(says('order'));
 </script>
 
 <div class="manage">
-	<PageHeader
-		title="Rooms and shelf"
-		back={{ href: '/my/chat', label: 'Chat' }}
-		lede="Make rooms for a team, and keep the team's emoji and GIFs."
-	/>
-
 	{#snippet notice(r: { problem?: string; done?: string } | null)}
 		{#if r?.problem}
 			<p class="say problem" role="alert">{r.problem}</p>
@@ -75,7 +73,10 @@
 		{/if}
 	{/snippet}
 
-	{#if data.mayCreate.length}
+	{#if only === 'rooms' && !data.mayCreate.length}
+		<p class="quiet">Leaders and team leads make rooms here.</p>
+	{/if}
+	{#if only === 'rooms' && data.mayCreate.length}
 		<section class="block" aria-labelledby="make-h">
 			<h2 id="make-h">Make a room</h2>
 			<form method="POST" action="?/room" use:enhance={submit('room')} class="form">
@@ -104,16 +105,33 @@
 		</section>
 
 		<section class="block" aria-labelledby="rooms-h">
-			<h2 id="rooms-h">Rooms you made</h2>
+			<h2 id="rooms-h">Rooms</h2>
+			<p class="quiet">Rooms show in the rail in this order, under their team.</p>
 			{#if data.custom.length}
 				<ul class="list">
-					{#each data.custom as r (r.id)}
+					{#each data.custom as r, i (r.id)}
 						<li class="item">
 							<form method="POST" action="?/archiveRoom" use:enhance={submit(`room:${r.id}`)}>
 								<input type="hidden" name="room" value={r.id} />
 								<span class="label">
 									{r.label}
 									<span class="meta">{r.team ? TEAM_LABELS[r.team] : 'Everyone'}</span>
+								</span>
+								<span class="order">
+									<IconButton
+										icon="arrow-up"
+										label="Move {r.label} up"
+										type="submit"
+										formaction="?/moveRoom&dir=up"
+										disabled={i === 0}
+									/>
+									<IconButton
+										icon="arrow-down"
+										label="Move {r.label} down"
+										type="submit"
+										formaction="?/moveRoom&dir=down"
+										disabled={i === data.custom.length - 1}
+									/>
 								</span>
 								{#if asking === `room:${r.id}`}
 									<span class="sure" role="group" aria-label="Archive {r.label}">
@@ -143,10 +161,11 @@
 				<p class="quiet">No rooms of your own yet.</p>
 			{/if}
 			{@render notice(roomsSays)}
+			{@render notice(orderSays)}
 		</section>
 	{/if}
 
-	{#if data.manageShelf}
+	{#if data.manageShelf && only === 'emoji'}
 		<section class="block" aria-labelledby="emoji-h">
 			<h2 id="emoji-h">Team emoji</h2>
 			<form
@@ -229,7 +248,8 @@
 				<p class="quiet">No team emoji yet.</p>
 			{/if}
 		</section>
-
+	{/if}
+	{#if data.manageShelf && only === 'gifs'}
 		<section class="block" aria-labelledby="gif-h">
 			<h2 id="gif-h">GIF shelf</h2>
 			<form
@@ -301,9 +321,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-6);
-		min-height: 0;
-		padding: var(--s-4);
-		overflow-y: auto;
+	}
+	.order {
+		display: flex;
+		gap: var(--s-h);
+		margin-inline-start: auto;
 	}
 	.block {
 		display: grid;

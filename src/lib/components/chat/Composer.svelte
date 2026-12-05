@@ -1,20 +1,27 @@
 <script lang="ts">
-	// The message field of a room or a thread: the step-1 well (grows to 10rem), an emoji button, a
-	// GIF button, Send. Enter sends with a mouse and keyboard, Shift+Enter is a new line; on a touch
-	// screen Enter is always a new line. Typing @ and letters suggests first names already seen in
-	// the room (never a fetched list). A refusal the person can fix puts their words back with the
-	// reason under the field, calmly (never red); a dropped connection keeps the line as "Not sent".
+	// The message bar of a room or a thread (build A1, DESIGN.md "Message bar and picker"): one
+	// rounded pill. A + at the start opens the + sheet (it turns into an X while the sheet is open),
+	// then the words ("Message #room"), then one button for emoji and GIFs (a keyboard while the
+	// picker is open, to go back to typing), the voice slot and Send. Enter sends with a mouse and
+	// keyboard, Shift+Enter is a new line; on a touch screen Enter is always a new line. Ctrl+B and
+	// Ctrl+I wrap the selected words in ** and *. Typing @ suggests first names already seen in the
+	// room (never a fetched list). A room's unsent words are its draft, kept in D1 for the person
+	// (so they come back on another device) and cleared by the server when the message goes. A
+	// reply shows "Replying to Sam" over the pill until it is sent or cancelled (Esc). A refusal the
+	// person can fix puts their words back with the reason under the field, calmly (never red).
 	import { onDestroy, untrack, type Snippet } from 'svelte';
-	import { MAX_BODY, PICTURE_MIMES, PICTURE_WORDS, gifToken } from '#lib/chat.js';
-	import { giphyToken } from '#lib/giphy.js';
+	import { MAX_BODY, PICTURE_WORDS } from '#lib/chat.js';
+	import { MAX_ALT, MAX_DRAFT, wrapSelection, type RefView } from '#lib/chat-prefs.js';
+	import { saveDraft } from '#lib/chat-me.js';
 	import { preparePicture } from '#lib/chat-picture.js';
 	import { coarsePointer, toneOf } from '#lib/chat-ui.js';
-	import type { SendResult } from '#lib/chat-client.svelte.js';
-	import IconButton from '../ui/IconButton.svelte';
+	import type { OutPicture, SendResult } from '#lib/chat-client.svelte.js';
 	import Icon from '../Icon.svelte';
 	import { expand, rise } from '#lib/motion.js';
-	import EmojiPicker from './EmojiPicker.svelte';
-	import GifShelf from './GifShelf.svelte';
+	import ChatPicker, { type PickerTab } from './ChatPicker.svelte';
+	import PlusSheet from './PlusSheet.svelte';
+
+	type Reply = Pick<RefView, 'id' | 'who' | 'words' | 'picture'>;
 
 	let {
 		onsend,
@@ -23,50 +30,89 @@
 		hint = '',
 		names = [],
 		onpicture,
+		onthread,
+		room = '',
+		draft = '',
 		voice
 	}: {
-		onsend: (body: string) => Promise<SendResult>;
+		/** Send words, as a reply to `ref` when the person picked Reply on a message. */
+		onsend: (body: string, ref: number | null) => Promise<SendResult>;
 		/**
-		 * Step 5: send one picture with the field's words as its caption. Without it there is no
-		 * picture button (a room closed to pictures for this person, or a thread panel).
+		 * Send one picture with the field's words as its caption. Without it there is no picture in
+		 * the + sheet (a room closed to pictures for this person, or a thread panel).
 		 */
-		onpicture?: (picture: { blob: Blob; name: string }, caption: string) => Promise<SendResult>;
-		/** An emoji was picked (so it counts toward Recent). */
+		onpicture?: (picture: OutPicture, caption: string, ref: number | null) => Promise<SendResult>;
+		/** Send what is typed, then open that message's thread (the + sheet's Thread). */
+		onthread?: (body: string) => Promise<void>;
+		/** An emoji was picked (so it counts toward Frequently used). */
 		onemoji?: (emoji: string) => void;
 		placeholder?: string;
 		/** One quiet line under the field when there is no problem to show. */
 		hint?: string;
 		/** First names to suggest after @ (the authors and reactors already loaded). */
 		names?: string[];
-		/** A slot before Send for voice (push to talk), filled by the voice rooms work. */
+		/** The room id: with it, unsent words are kept as the room's draft (D1, per person). */
+		room?: string;
+		/** The draft the page brought, put back into the field once. */
+		draft?: string;
+		/** A slot before Send for voice. */
 		voice?: Snippet;
 	} = $props();
 
 	const uid = $props.id();
-	let text = $state('');
+	// svelte-ignore state_referenced_locally
+	let text = $state(draft.slice(0, MAX_BODY));
 	let problem = $state('');
 	let field = $state<HTMLTextAreaElement>();
-	let tools = $state<HTMLElement>();
-	let emojiOpen = $state(false);
-	let gifOpen = $state(false);
+	let pill = $state<HTMLElement>();
+	let plusBtn = $state<HTMLElement>();
+	let plusOpen = $state(false);
+	let pickOpen = $state(false);
+	let pickTab = $state<PickerTab>('emoji');
 	let caret = $state(0);
 	let active = $state(0);
 	let dismissed = $state(false);
+	let reply = $state<Reply | null>(null);
 
 	const left = $derived(MAX_BODY - [...text].length);
+	const hasPlus = $derived(!!onpicture || !!onthread);
 
-	// ---------- a picture (step 5) ----------
-	let picker = $state<HTMLInputElement>();
+	// ---------- the draft ----------
+	// svelte-ignore state_referenced_locally
+	let saved = draft;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		const now = text;
+		if (!room) return;
+		untrack(() => {
+			clearTimeout(timer);
+			if (now === saved) return;
+			timer = setTimeout(() => {
+				const body = now.slice(0, MAX_DRAFT);
+				void saveDraft(room, body).then((ok) => ok && (saved = body));
+			}, 900);
+		});
+	});
+	/** Sent: the server has cleared the draft with the message, so nothing more to save. */
+	function sentDraft() {
+		clearTimeout(timer);
+		saved = '';
+	}
+
+	// ---------- a picture ----------
 	let picture = $state<{ blob: Blob; name: string; preview: string } | null>(null);
+	let alt = $state('');
+	let spoiler = $state(false);
 	let preparing = $state(false);
 
 	function clearPicture() {
 		if (picture) URL.revokeObjectURL(picture.preview);
 		picture = null;
-		if (picker) picker.value = '';
+		alt = '';
+		spoiler = false;
 	}
 
-	async function takePicture(file: File | Blob | null | undefined) {
+	async function takePicture(file: File | Blob | null | undefined, words = '') {
 		if (!file || !onpicture) return;
 		problem = '';
 		preparing = true;
@@ -74,15 +120,15 @@
 		preparing = false;
 		if (!r.ok) {
 			problem = PICTURE_WORDS[r.problem];
-			if (picker) picker.value = '';
 			return;
 		}
 		clearPicture();
 		picture = { blob: r.blob, name: r.name, preview: URL.createObjectURL(r.blob) };
+		alt = words.slice(0, MAX_ALT);
 		queueMicrotask(() => field?.focus());
 	}
 
-	// A picture pasted into the field is attached the same way (the button stays the main way).
+	// A picture pasted into the field is attached the same way (the + sheet stays the main way).
 	function paste(e: ClipboardEvent) {
 		if (!onpicture) return;
 		const item = [...(e.clipboardData?.items ?? [])].find(
@@ -92,8 +138,12 @@
 		e.preventDefault();
 		void takePicture(item.getAsFile());
 	}
-	onDestroy(clearPicture);
+	onDestroy(() => {
+		clearPicture();
+		clearTimeout(timer);
+	});
 
+	// ---------- mentions ----------
 	const query = $derived.by(() => {
 		const m = /(^|[\s(])@([A-Za-z'-]{0,30})$/.exec(text.slice(0, caret));
 		return m ? m[2] : null;
@@ -114,6 +164,7 @@
 		});
 	});
 
+	// ---------- what the room can ask of the bar ----------
 	export function fill(words: string) {
 		text = words;
 		queueMicrotask(() => {
@@ -128,12 +179,21 @@
 	export function focus() {
 		field?.focus();
 	}
+	/** Reply to one message: the line over the pill names them, and the send carries its id. */
+	export function quote(m: Reply) {
+		reply = m;
+		queueMicrotask(() => field?.focus());
+	}
 
 	function resize() {
 		if (!field) return;
 		field.style.height = 'auto';
 		field.style.height = `${Math.min(field.scrollHeight, 160)}px`; // raw-ok: 10rem cap, as the field's max-height
 	}
+	$effect(() => {
+		// A restored draft opens at its own height.
+		if (field) untrack(resize);
+	});
 
 	function sync() {
 		caret = field?.selectionStart ?? text.length;
@@ -141,17 +201,26 @@
 
 	async function submit(raw: string, restore: boolean) {
 		const body = raw.trim();
+		const ref = reply?.id ?? null;
 		if (picture && restore && onpicture) {
-			// The picture leaves the field at once; it shows as "Sending" in the list.
-			const pic = { blob: picture.blob, name: picture.name };
+			// The picture leaves the bar at once; it shows as "Sending" in the list.
+			const pic: OutPicture = {
+				blob: picture.blob,
+				name: picture.name,
+				alt: alt.trim(),
+				spoiler
+			};
 			URL.revokeObjectURL(picture.preview);
 			picture = null;
-			if (picker) picker.value = '';
+			alt = '';
+			spoiler = false;
 			problem = '';
 			text = '';
+			reply = null;
 			resize();
-			const r = await onpicture(pic, body);
-			if (!r.ok) {
+			const r = await onpicture(pic, body, ref);
+			if (r.ok) sentDraft();
+			else {
 				problem = r.message;
 				if (!r.keep && !text) {
 					text = body;
@@ -166,8 +235,12 @@
 			text = '';
 			resize();
 		}
-		const r = await onsend(body);
-		if (r.ok) return;
+		reply = null;
+		const r = await onsend(body, ref);
+		if (r.ok) {
+			if (restore) sentDraft();
+			return;
+		}
 		problem = r.message;
 		// A refusal the person can fix goes back into the field if it is still empty.
 		if (restore && !r.keep && !text) {
@@ -182,6 +255,22 @@
 		field?.focus();
 	}
 
+	async function startThread() {
+		const body = text.trim();
+		if (!onthread) return;
+		if (!body) {
+			problem = 'Type the first words of the thread, then pick Thread.';
+			field?.focus();
+			return;
+		}
+		problem = '';
+		text = '';
+		reply = null;
+		resize();
+		sentDraft();
+		await onthread(body);
+	}
+
 	function pickName(name: string) {
 		const start = caret - (query?.length ?? 0) - 1;
 		text = `${text.slice(0, start)}@${name} ${text.slice(caret)}`;
@@ -191,6 +280,17 @@
 			field?.setSelectionRange(at, at);
 			caret = at;
 			resize();
+		});
+	}
+
+	function mark(m: '**' | '*') {
+		if (!field) return;
+		const r = wrapSelection(text, field.selectionStart, field.selectionEnd, m);
+		if ([...r.text].length > MAX_BODY) return;
+		text = r.text;
+		queueMicrotask(() => {
+			field?.setSelectionRange(r.start, r.end);
+			sync();
 		});
 	}
 
@@ -218,6 +318,20 @@
 				return;
 			}
 		}
+		if (e.key === 'Escape' && reply) {
+			e.preventDefault();
+			e.stopPropagation();
+			reply = null;
+			return;
+		}
+		if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+			const k = e.key.toLowerCase();
+			if (k === 'b' || k === 'i') {
+				e.preventDefault();
+				mark(k === 'b' ? '**' : '*');
+				return;
+			}
+		}
 		if (e.key !== 'Enter' || e.isComposing) return;
 		const modified = e.metaKey || e.ctrlKey;
 		if (modified || (!e.shiftKey && !coarsePointer())) {
@@ -230,72 +344,109 @@
 		const s = field?.selectionStart ?? text.length;
 		const t = field?.selectionEnd ?? text.length;
 		const add = emoji.startsWith(':') ? `${emoji} ` : emoji;
+		if ([...text].length + [...add].length > MAX_BODY) return;
 		text = text.slice(0, s) + add + text.slice(t);
 		const at = s + add.length;
 		onemoji?.(emoji);
 		queueMicrotask(() => {
-			field?.focus();
+			// On a phone the sheet stays over the keyboard; the field takes focus when it closes.
+			if (!coarsePointer()) field?.focus();
 			field?.setSelectionRange(at, at);
 			caret = at;
 			resize();
 		});
 	}
 
-	function sendGif(id: string) {
-		void submit(gifToken(id), false);
+	function togglePicker() {
+		if (pickOpen) {
+			pickOpen = false;
+			field?.focus();
+			return;
+		}
+		plusOpen = false;
+		pickOpen = true;
 	}
-	function sendGiphy(ref: string) {
-		void submit(giphyToken(ref), false);
+	function togglePlus() {
+		pickOpen = false;
+		plusOpen = !plusOpen;
 	}
 </script>
 
 <form class="composer" onsubmit={send} data-tour="chat-composer">
+	{#if reply}
+		<div class="reply" transition:expand>
+			<Icon name="reply" size={16} />
+			<p class="reply-words">
+				Replying to <strong>{reply.who}</strong>
+				<span class="reply-say">{reply.picture && !reply.words ? 'Picture' : reply.words}</span>
+			</p>
+			<button
+				type="button"
+				class="x"
+				aria-label="Cancel the reply"
+				onclick={() => {
+					reply = null;
+					field?.focus();
+				}}
+			>
+				<Icon name="close" size={14} stroke={2.4} />
+			</button>
+		</div>
+	{/if}
+	{#if picture || preparing}
+		<div class="attach" transition:expand>
+			{#if picture}
+				<figure class="thumb" class:veiled={spoiler} in:rise>
+					<img src={picture.preview} alt="Ready to send" />
+					<button
+						type="button"
+						class="drop"
+						aria-label="Remove the picture"
+						onclick={() => {
+							clearPicture();
+							field?.focus();
+						}}
+					>
+						<Icon name="close" size={12} stroke={2.6} />
+					</button>
+				</figure>
+				<div class="attach-fields">
+					<label class="alt-label" for="{uid}-alt">Describe the picture</label>
+					<input
+						id="{uid}-alt"
+						class="alt"
+						type="text"
+						maxlength={MAX_ALT}
+						bind:value={alt}
+						placeholder="What is in it, for people using a screen reader"
+						autocomplete="off"
+					/>
+					<label class="spoil">
+						<input type="checkbox" bind:checked={spoiler} />
+						<span>Hide behind “Tap to show”</span>
+					</label>
+				</div>
+			{:else}
+				<p class="attach-words">Getting the picture ready…</p>
+			{/if}
+		</div>
+	{/if}
 	<label class="visually-hidden" for="{uid}-f">Message</label>
-	<div class="well" class:filled={!!text.trim() || !!picture} class:held={!!picture}>
-		{#if picture || preparing}
-			<div class="attach" transition:expand>
-				{#if picture}
-					<figure class="thumb" in:rise>
-						<img src={picture.preview} alt="Ready to send" />
-						<button
-							type="button"
-							class="drop"
-							aria-label="Remove the picture"
-							onclick={() => {
-								clearPicture();
-								field?.focus();
-							}}
-						>
-							<Icon name="close" size={12} stroke={2.6} />
-						</button>
-					</figure>
-					<p class="attach-words">
-						<strong>Picture ready</strong>
-						<span>Add words as a caption, or just send it.</span>
-					</p>
-				{:else}
-					<p class="attach-words"><span>Getting the picture ready…</span></p>
-				{/if}
-			</div>
-		{/if}
-		{#if onpicture}
-			<div class="plus">
-				<IconButton
-					icon="plus"
-					label="Add a picture"
-					onclick={() => picker?.click()}
-					data-tour="chat-picture"
-				/>
-				<input
-					bind:this={picker}
-					class="visually-hidden"
-					type="file"
-					accept={PICTURE_MIMES.join(',')}
-					tabindex="-1"
-					aria-hidden="true"
-					onchange={(e) => void takePicture(e.currentTarget.files?.[0])}
-				/>
-			</div>
+	<div class="pill" bind:this={pill} class:filled={!!text.trim() || !!picture}>
+		{#if hasPlus}
+			<button
+				type="button"
+				class="round plus"
+				class:on={plusOpen}
+				bind:this={plusBtn}
+				aria-label={plusOpen ? 'Close' : 'Add a picture or start a thread'}
+				aria-expanded={plusOpen}
+				aria-haspopup="dialog"
+				onclick={togglePlus}
+				data-tour="chat-picture"
+			>
+				<Icon name="plus" size={20} stroke={2.4} />
+			</button>
 		{/if}
 		<div class="entry">
 			{#if listOpen}
@@ -342,21 +493,25 @@
 				onpaste={paste}
 				onkeydown={keydown}></textarea>
 		</div>
-		<div class="tools" bind:this={tools}>
-			<button type="button" class="gif" aria-label="Add a GIF" onclick={() => (gifOpen = true)}>
-				GIF
-			</button>
-			<IconButton icon="smile" label="Add an emoji" onclick={() => (emojiOpen = true)} />
-		</div>
-		<div class="go">
-			<span class="count" class:low={left < 100} aria-live="polite">
-				{left < 200 ? `${left} left` : ''}
-			</span>
-			{@render voice?.()}
-			<button type="submit" class="send" disabled={!text.trim() && !picture} aria-label="Send">
-				<Icon name="arrow-up" size={20} stroke={2.4} />
-			</button>
-		</div>
+		<span class="count" class:low={left < 100} aria-live="polite">
+			{left < 200 ? `${left} left` : ''}
+		</span>
+		<button
+			type="button"
+			class="round pick"
+			class:on={pickOpen}
+			aria-label={pickOpen ? 'Back to typing' : 'Emoji and GIFs'}
+			aria-expanded={pickOpen}
+			aria-haspopup="dialog"
+			onclick={togglePicker}
+			data-tour="chat-picker"
+		>
+			<Icon name={pickOpen ? 'keyboard' : 'smile'} size={22} />
+		</button>
+		{@render voice?.()}
+		<button type="submit" class="send" disabled={!text.trim() && !picture} aria-label="Send">
+			<Icon name="arrow-up" size={20} stroke={2.4} />
+		</button>
 	</div>
 	{#if problem || hint}
 		<div class="under">
@@ -369,55 +524,107 @@
 	{/if}
 </form>
 
-<EmojiPicker bind:open={emojiOpen} anchor={tools} onpick={insert} />
-<GifShelf bind:open={gifOpen} onpick={sendGif} onpickgiphy={sendGiphy} />
+<ChatPicker
+	bind:open={pickOpen}
+	bind:tab={pickTab}
+	anchor={pill}
+	onemoji={insert}
+	ongif={(token) => void submit(token, false)}
+/>
+{#if hasPlus}
+	<PlusSheet
+		bind:open={plusOpen}
+		anchor={plusBtn}
+		onpicture={onpicture ? (file, words) => void takePicture(file, words) : undefined}
+		onthread={onthread ? () => void startThread() : undefined}
+	/>
+{/if}
 
 <style>
-	/* The composer measures its own width: wide, the words sit over a tool row (Send at its end);
-	   narrow (a phone, a slim panel), tools, words and Send share one row. */
 	.composer {
 		container-type: inline-size;
 		display: grid;
 		gap: var(--s-1);
 		width: 100%;
 	}
-	/* One wide rounded field: + (a picture) at the start, the words, then GIF, emoji and Send. */
-	.well {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto auto;
-		grid-template-areas:
-			'attach attach attach attach'
-			'plus entry tools go';
-		align-items: end;
+	/* The pill: + at the start, the words, then emoji and GIFs, voice and Send. */
+	.pill {
+		display: flex;
+		align-items: flex-end;
 		gap: var(--s-h);
 		padding: var(--s-1);
 		background: var(--sf2);
-		border-radius: var(--r-lg);
+		border-radius: calc(var(--input-h) / 2 + var(--s-1));
 		box-shadow: var(--ring);
 		transition:
 			box-shadow var(--dur-1) var(--ease-out),
 			background var(--dur-1) var(--ease-out);
 	}
-	/* A phone: one large rounded pill (+ at the start, GIF, emoji and Send at the end); it squares
-	   off a little while a picture waits above the field. */
-	@media (max-width: 1023.98px) {
-		.well {
-			padding: var(--s-1) var(--s-1h);
-			border-radius: var(--r-pill);
-		}
-		.well.held {
-			border-radius: var(--r-lg);
-		}
-	}
-	.well:focus-within {
+	.pill:focus-within {
 		background: var(--card);
 		box-shadow:
 			inset 0 0 0 var(--ring-w-2) var(--acc),
 			var(--e-1);
 	}
+	/* Round tool buttons: + (an X while its sheet is open) and emoji (a keyboard while open). */
+	.round {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: var(--ink2);
+		cursor: pointer;
+		transition:
+			background var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out);
+	}
+	.round:hover {
+		background: var(--sf);
+		color: var(--ink);
+	}
 	.plus {
-		grid-area: plus;
-		display: flex;
+		background: var(--card);
+		color: var(--ink);
+		box-shadow: var(--ring);
+	}
+	.plus :global(svg) {
+		transition: transform var(--dur-2) var(--ease-spring);
+	}
+	.plus.on :global(svg) {
+		transform: rotate(45deg);
+	}
+	.round.on {
+		background: var(--accbg);
+		color: var(--acc);
+	}
+	.entry {
+		position: relative;
+		flex: 1;
+		min-width: 0;
+	}
+	textarea {
+		display: block;
+		width: 100%;
+		min-height: var(--icon-btn);
+		max-height: 10rem;
+		box-sizing: border-box;
+		padding: var(--s-2) var(--s-1);
+		resize: none;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-md);
+		line-height: var(--lh-snug);
+	}
+	textarea::placeholder {
+		color: var(--ink2);
 	}
 	/* An empty field keeps its hint on one line, cut short, so a narrow phone never shows half a second line. */
 	textarea:placeholder-shown {
@@ -425,25 +632,111 @@
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
+	.count {
+		align-self: center;
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-variant-numeric: tabular-nums;
+	}
+	.count:empty {
+		display: none;
+	}
+	.count.low {
+		color: var(--ink);
+		font-weight: var(--w-semi);
+	}
 	@container (max-width: 30rem) {
 		.count {
 			display: none;
 		}
 	}
-	.attach {
-		grid-area: attach;
+	/* Send: a round button in the button colour once there is something to send. */
+	.send {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--btn);
+		color: var(--btnink);
+		cursor: pointer;
+		transition:
+			background var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-spring);
+	}
+	.send:hover:not(:disabled) {
+		transform: translateY(calc(var(--s-h) * -0.5));
+	}
+	.send:active:not(:disabled) {
+		transform: scale(0.94);
+	}
+	.send:disabled {
+		background: transparent;
+		color: var(--ink2);
+		cursor: default;
+	}
+	/* Replying to: a quiet line over the pill. */
+	.reply {
 		display: flex;
 		align-items: center;
+		gap: var(--s-2);
+		padding: 0 var(--s-1) 0 var(--s-3);
+		min-height: var(--icon-btn);
+		border-radius: var(--r-lg);
+		background: var(--sf2);
+		color: var(--ink2);
+	}
+	.reply-words {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: var(--t-sm);
+	}
+	.reply-words strong {
+		color: var(--ink);
+		font-weight: var(--w-semi);
+	}
+	.reply-say {
+		margin-inline-start: var(--s-1);
+	}
+	.x {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: var(--ink2);
+		cursor: pointer;
+	}
+	.x:hover {
+		background: var(--sf);
+		color: var(--ink);
+	}
+	/* A picture waiting to go: its thumbnail, the alt words and the spoiler switch. */
+	.attach {
+		display: flex;
+		align-items: flex-start;
 		gap: var(--s-3);
 		padding: var(--s-2);
-		border-radius: var(--r-sm);
+		border-radius: var(--r-lg);
 		background: var(--sf2);
 	}
 	.thumb {
 		position: relative;
 		flex: none;
-		width: var(--s-12);
-		height: var(--s-12);
+		width: var(--s-16);
+		height: var(--s-16);
 		margin: 0;
 	}
 	.thumb img {
@@ -451,8 +744,12 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		border-radius: var(--r-xs);
+		border-radius: var(--r-sm);
 		box-shadow: var(--ring);
+		transition: filter var(--dur-2) var(--ease-out);
+	}
+	.thumb.veiled img {
+		filter: blur(var(--s-2));
 	}
 	.drop {
 		position: absolute;
@@ -476,115 +773,69 @@
 		position: absolute;
 		inset: calc(var(--s-2) * -1);
 	}
+	.attach-fields {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: var(--s-1);
+	}
+	.alt-label {
+		color: var(--ink);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	.alt {
+		width: 100%;
+		min-height: var(--input-h);
+		box-sizing: border-box;
+		padding: 0 var(--s-2);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: var(--card);
+		box-shadow: var(--ring);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-base);
+	}
+	.alt::placeholder {
+		color: var(--ink2);
+	}
+	.spoil {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--input-h);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		cursor: pointer;
+	}
+	.spoil input {
+		width: var(--s-5);
+		height: var(--s-5);
+		margin: 0;
+		accent-color: var(--acc);
+	}
+	.attach-words {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.round:focus-visible,
 	.drop:focus-visible,
-	.gif:focus-visible,
+	.x:focus-visible,
 	.send:focus-visible {
 		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
 		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
 	}
-	.attach-words {
-		display: grid;
-		gap: var(--s-h);
-		margin: 0;
-		min-width: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		line-height: var(--lh-snug);
-	}
-	.attach-words strong {
-		color: var(--ink);
-		font-weight: var(--w-semi);
-	}
-	.tools {
-		grid-area: tools;
-		display: flex;
-		align-items: center;
-		gap: var(--s-h);
-	}
-	.gif {
-		min-width: var(--icon-btn);
-		min-height: var(--icon-btn);
-		padding: 0 var(--s-1h);
-		border: 0;
-		border-radius: var(--r-sm);
-		background: transparent;
-		color: var(--ink2);
-		font: inherit;
-		font-size: var(--t-xs);
-		font-weight: var(--w-bold);
-		letter-spacing: var(--track-caps);
-		cursor: pointer;
-		transition:
-			background var(--dur-1) var(--ease-out),
-			color var(--dur-1) var(--ease-out);
-	}
-	.gif:hover {
-		background: var(--sf2);
-		color: var(--ink);
-	}
-	.entry {
-		grid-area: entry;
-		position: relative;
-		min-width: 0;
-	}
-	textarea {
-		display: block;
-		width: 100%;
-		min-height: var(--s-12);
-		max-height: 10rem;
-		box-sizing: border-box;
-		padding: var(--s-3) var(--s-2) var(--s-2);
-		resize: none;
-		border: 0;
+	.alt:focus-visible {
 		outline: 0;
-		background: transparent;
-		color: var(--ink);
-		font: inherit;
-		font-size: var(--t-md);
-		line-height: var(--lh-body);
-	}
-	textarea::placeholder {
-		color: var(--ink2);
-	}
-	.go {
-		grid-area: go;
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-	}
-	/* Send: a round button in the button colour once there is something to send. */
-	.send {
-		display: grid;
-		place-items: center;
-		width: var(--icon-btn);
-		height: var(--icon-btn);
-		padding: 0;
-		border: 0;
-		border-radius: var(--r-pill);
-		background: var(--btn);
-		color: var(--btnink);
-		cursor: pointer;
-		transition:
-			background var(--dur-1) var(--ease-out),
-			color var(--dur-1) var(--ease-out),
-			transform var(--dur-1) var(--ease-spring);
-	}
-	.send:hover:not(:disabled) {
-		transform: translateY(calc(var(--s-h) * -0.5));
-	}
-	.send:active:not(:disabled) {
-		transform: scale(0.94);
-	}
-	.send:disabled {
-		background: var(--sf2);
-		color: var(--ink2);
-		cursor: default;
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--acc);
 	}
 	/* Mentions: a small card over the field, first names with their tinted initials. */
 	.suggest {
 		position: absolute;
 		inset-inline: 0;
-		bottom: calc(100% + var(--s-2));
+		bottom: calc(100% + var(--s-3));
 		z-index: var(--z-menu);
 		max-width: 20rem;
 		padding: var(--s-1);
@@ -655,40 +906,39 @@
 	.under p {
 		margin: 0;
 	}
-	.count {
-		color: var(--ink2);
-		font-size: var(--t-xs);
-		font-variant-numeric: tabular-nums;
-	}
 	.problem {
 		color: var(--ink);
 		font-weight: var(--w-semi);
 	}
-	.count.low {
-		color: var(--ink);
-		font-weight: var(--w-semi);
-	}
 	@media (pointer: coarse) {
-		.gif,
-		.send {
-			min-width: var(--tap);
-			min-height: var(--tap);
-		}
-		.send {
+		.round,
+		.send,
+		.x {
 			width: var(--tap);
 			height: var(--tap);
+		}
+		.pill {
+			border-radius: calc(var(--tap) / 2 + var(--s-1));
+		}
+		textarea {
+			min-height: var(--tap);
+			padding-block: var(--s-2h);
 		}
 		.drop::after {
 			inset: calc(var(--s-3) * -1);
 		}
-		.suggest li {
+		.suggest li,
+		.alt,
+		.spoil {
 			min-height: var(--tap);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.well,
-		.gif,
-		.send {
+		.pill,
+		.round,
+		.send,
+		.thumb img,
+		.plus :global(svg) {
 			transition: none;
 		}
 		.send:hover:not(:disabled),

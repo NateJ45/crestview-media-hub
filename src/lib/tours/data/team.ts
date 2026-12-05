@@ -791,7 +791,7 @@ export const teamTours: Tour[] = [
 		// Team chat (docs/CHAT-PLAN.md, docs/REFERENCE.md 'Team chat'). Pointing only: no step asks for a
 		// press, since sending and asking both write.
 		id: 'chat',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Team chat',
 		cap: 'chat.read',
@@ -812,13 +812,25 @@ export const teamTours: Tour[] = [
 			{
 				target: 'chat-composer',
 				title: 'Write a message',
-				body: 'Type here and send. Put @ before a first name to mention someone in the room.',
+				body: 'Type and send; @ and a first name mentions someone. Unsent words wait here, even on another device.',
 				place: 'top'
 			},
 			{
 				target: 'chat-picture',
 				title: 'Add a picture',
-				body: 'One picture a message, with words as its caption if you like. Its location is taken off first.',
+				body: 'Recent pictures, the camera or a new thread. Describe a picture for screen readers; its location is taken off.',
+				place: 'top'
+			},
+			{
+				target: 'chat-picker',
+				title: 'Emoji and GIFs',
+				body: 'Emoji, GIFs and the team shelf in one place. A star keeps a GIF in your Favourites.',
+				place: 'top'
+			},
+			{
+				target: 'chat-settings',
+				title: 'Chat settings',
+				body: 'How messages look, what reaches you from each room, who may message you, and your keys.',
 				place: 'top'
 			}
 		]

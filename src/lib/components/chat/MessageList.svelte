@@ -6,8 +6,11 @@
 	// in a Sheet with the quick reactions first. Reactions sit under the bubble, and a message with
 	// replies has an "N replies" link. Everything is text and elements from `MessageBody`, never
 	// {@html}. Report is on every shown message but the reader's own (step 4, `ReportSheet`).
+	// Build A1: an inline reply carries a small line above it, joined by a curved connector, with
+	// the answered person's first name and first words (or "Picture"); it jumps to the original.
+	// "Reply" quotes a message into the field (`onquote`); "Reply in thread" still opens a thread.
 	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
-	import { rise } from '#lib/motion.js';
+	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import { QUICK_REACTIONS, STATE_WORDS, place, type ChatMessage } from '#lib/chat.js';
 	import { clock, coarsePointer, fullTime, toneOf } from '#lib/chat-ui.js';
 	import Skeleton from '../ui/Skeleton.svelte';
@@ -35,6 +38,7 @@
 		highlight = null,
 		onreply,
 		onedit,
+		onquote,
 		empty,
 		label = 'Messages',
 		moveToLibrary = false,
@@ -55,6 +59,8 @@
 		highlight?: number | null;
 		/** Opens a thread (rooms only). */
 		onreply?: (id: number) => void;
+		/** An inline reply to this message (rooms only): the composer shows "Replying to ...". */
+		onquote?: (m: ChatMessage) => void;
 		/** A message the person chose to edit or that was refused: its words go back to the field. */
 		onedit: (body: string) => void;
 		empty?: Snippet;
@@ -172,7 +178,7 @@
 	const canReport = (m: ChatMessage) => m.state === 'shown' && !m.mine;
 	const canAct = (m: ChatMessage) =>
 		m.state === 'shown'
-			? feed.react || !!onreply || feed.pin || m.mine || feed.moderate || canReport(m)
+			? feed.react || !!onreply || !!onquote || feed.pin || m.mine || feed.moderate || canReport(m)
 			: feed.moderate && m.state === 'hidden';
 	async function copy(m: ChatMessage) {
 		try {
@@ -204,6 +210,21 @@
 		return items;
 	}
 	const canReply = (m: ChatMessage) => !!onreply && m.root == null && m.state === 'shown';
+	const canQuote = (m: ChatMessage) => !!onquote && m.root == null && m.state === 'shown';
+
+	/** The reply line was pressed: bring the original into view and mark it, if it is loaded. */
+	function jumpTo(id: number) {
+		const el = document.getElementById(`${idPrefix}${id}`);
+		if (!el) {
+			note = 'That message is further up the room.';
+			return;
+		}
+		near = false;
+		el.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+		clearTimeout(flashTimer);
+		flash = id;
+		flashTimer = setTimeout(() => (flash = null), 2200);
+	}
 </script>
 
 <div class="frame">
@@ -217,6 +238,7 @@
 		<ol class="msgs" aria-live="polite" aria-label={label}>
 			{#each placed as p (p.m.id)}
 				{@const m = p.m}
+				{@const starts = p.startsRun || !!m.ref}
 				{#if p.day}
 					<li class="day"><span>{p.day}</span></li>
 				{/if}
@@ -228,13 +250,35 @@
 					in:rise
 					class="msg"
 					class:mine={m.mine}
-					class:run={!p.startsRun}
+					class:run={!starts}
+					class:has-ref={!!m.ref}
 					class:end={p.endsRun}
 					class:quiet={m.state !== 'shown'}
 					class:flash={flash === m.id}
 					class:root={rootId === m.id}
 				>
-					{#if p.startsRun}
+					{#if m.ref}
+						{@const r = m.ref}
+						<button
+							type="button"
+							class="ref"
+							disabled={r.gone}
+							onclick={() => jumpTo(r.id)}
+							aria-label={r.gone
+								? `Reply to ${r.who}. That message is no longer shown.`
+								: `Reply to ${r.who}: ${r.words || 'Picture'}. Go to the message.`}
+						>
+							<span class="elbow" aria-hidden="true"></span>
+							<span class="rw" data-hue={toneOf(r.who)}>{r.who}</span>
+							{#if r.gone}
+								<span class="rt gone-words">No longer shown</span>
+							{:else}
+								{#if r.picture}<Icon name="image" size={14} />{/if}
+								<span class="rt">{r.words || 'Picture'}</span>
+							{/if}
+						</button>
+					{/if}
+					{#if starts}
 						<span class="gutter"><ChatAvatar name={m.who} pid={m.pid} /></span>
 					{:else}
 						<time class="gutter hover-time" datetime={m.at} title={fullTime(m.at)}>
@@ -242,7 +286,7 @@
 						</time>
 					{/if}
 					<div class="col">
-						{#if p.startsRun}
+						{#if starts}
 							<p class="meta">
 								{#if onperson}
 									<button
@@ -311,6 +355,9 @@
 												onclick={(e) => openPicker(m.id, e.currentTarget)}
 											/>
 											<span class="sep" aria-hidden="true"></span>
+										{/if}
+										{#if canQuote(m)}
+											<IconButton icon="reply" label="Reply" onclick={() => onquote?.(m)} />
 										{/if}
 										{#if canReply(m)}
 											<IconButton
@@ -475,6 +522,18 @@
 						}}
 					>
 						More emoji
+					</Button>
+				{/if}
+				{#if canQuote(m)}
+					<Button
+						variant="quiet"
+						icon="reply"
+						onclick={() => {
+							menuOpen = false;
+							onquote?.(m);
+						}}
+					>
+						Reply
 					</Button>
 				{/if}
 				{#if canReply(m)}
@@ -692,6 +751,89 @@
 	}
 	.msg.flash {
 		background: var(--accbg);
+	}
+	/* ---------- an inline reply's line (build A1) ---------- */
+	.msg.has-ref {
+		flex-wrap: wrap;
+		row-gap: 0;
+	}
+	/* The line spans the row; its elbow starts over the face's centre and bends into the words. */
+	.ref {
+		position: relative;
+		flex: 1 0 100%;
+		display: flex;
+		align-items: center;
+		gap: var(--s-1h);
+		min-width: 0;
+		min-height: var(--s-6);
+		padding: 0 0 0 calc(var(--s-12) + var(--s-3));
+		border: 0;
+		background: none;
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-sm);
+		text-align: start;
+		cursor: pointer;
+	}
+	.ref:disabled {
+		cursor: default;
+	}
+	.elbow {
+		position: absolute;
+		inset-inline-start: calc(var(--s-6) - var(--s-h));
+		top: 50%;
+		width: calc(var(--s-6) + var(--s-1));
+		height: calc(var(--s-3) + var(--s-1));
+		border-inline-start: var(--ring-w-2) solid var(--ln2);
+		border-top: var(--ring-w-2) solid var(--ln2);
+		border-start-start-radius: var(--r-sm);
+	}
+	.rw {
+		flex: none;
+		color: var(--hue, var(--ink));
+		font-weight: var(--w-semi);
+	}
+	.rt {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.gone-words {
+		font-style: italic;
+	}
+	.ref:not(:disabled):hover .rt {
+		color: var(--ink);
+	}
+	.ref:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the line */
+		border-radius: var(--r-xs);
+	}
+	/* ---------- the person's own appearance choices (Settings; data-* on the chat frame) ---------- */
+	:global([data-chat-spacing='roomy']) .msg {
+		margin-top: var(--s-6);
+		padding-block: var(--s-2);
+	}
+	:global([data-chat-density='compact']) .msg {
+		margin-top: var(--s-2);
+		padding-block: 0;
+	}
+	:global([data-chat-density='compact']) .bubble {
+		--chat-text: var(--t-base);
+	}
+	:global([data-chat-avatars='off']) .gutter {
+		width: var(--s-10);
+	}
+	:global([data-chat-avatars='off']) .gutter :global(.avatar),
+	:global([data-chat-avatars='off']) .gutter > :global(:not(time)) {
+		visibility: hidden;
+	}
+	:global([data-chat-avatars='off']) .ref {
+		padding-inline-start: calc(var(--s-10) + var(--s-3));
+	}
+	:global([data-chat-avatars='off']) .elbow {
+		display: none;
 	}
 	.gutter {
 		flex: none;
