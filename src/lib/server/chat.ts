@@ -1,5 +1,5 @@
 // Team chat on the server: the ONLY module that reads or writes the chat tables (migrations 0144
-// and 0145). A spec checks that. Plan: docs/CHAT-PLAN.md; README "Team chat".
+// and 0150). A spec checks that. Plan: docs/CHAT-PLAN.md; README "Team chat".
 //
 // Rules it keeps (CLAUDE.md "Team chat"):
 //  - The person is always the viewer built from `locals` (`personKey`), never a form field.
