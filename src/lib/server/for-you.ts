@@ -60,7 +60,8 @@ import { reasonInfo } from '#lib/thanks.js';
 import { signOffsWaiting, trainingRow } from './training-paths.js';
 import { noticeDetailFor } from './schedule-notices.js';
 import { teamsOfRoles } from '#lib/team-focus.js';
-import { mentionHref, mentionsAndReplies } from './chat.js';
+import { reportsForQueue, type ChatViewer } from './chat.js';
+import { chatDraftsOf } from './chat-notify.js';
 
 export type { NoticeItem as ForYouItem } from '#lib/notices.js';
 export type { ForYouKind } from '#lib/notices.js';
@@ -1250,26 +1251,40 @@ const youthChecks: ForYouSource = {
 };
 
 /**
- * "You were mentioned in AV": someone wrote @your-first-name in a chat room you can still open
- * (server/chat.ts re-checks every room with `accessForRoom`). The title names only the place,
- * never the writer, so push words follow it; the detail (first name and words) stays in the hub.
+ * Team chat (docs/REFERENCE.md "Team chat", build B): what landed after the person's read marker,
+ * through THEIR level and mute for each room and direct message (chat-notify.ts: every room came
+ * from `listRooms`, so a room they can no longer open never makes an item). The title names the
+ * place; the detail (first name and first words) stays in the hub, and push words (push-rules.ts)
+ * use the place only. One pass serves all the chat kinds of a request.
  */
-const chatMentions: ForYouSource = {
-	kind: 'chat-mention',
-	cap: 'chat.read',
-	async load(db, v, ctx) {
-		const items = await mentionsAndReplies(
-			db,
-			{ key: ctx.key, rota: v.rota || null, roles: v.roles },
-			{ since: daysAgo(v.now, RECENT_DAYS), mentionsOnly: true, limit: 20 }
-		).catch(() => []);
-		return items.map((i) => ({
-			kind: 'chat-mention' as const,
-			key: `chat-mention:${i.id}:${i.place}`,
-			at: i.at,
-			title: `You were mentioned ${i.place}`,
-			detail: `${i.who}: ${i.body}`,
-			href: mentionHref(i)
+function chatSource(
+	kind:
+		'chat-mention' | 'chat-reply' | 'chat-dm' | 'chat-room' | 'chat-announcement' | 'chat-digest'
+): ForYouSource {
+	return {
+		kind,
+		cap: 'chat.read',
+		async load(db, v) {
+			const viewer: ChatViewer = { key: v.key ?? v.rota, rota: v.rota || null, roles: v.roles };
+			return chatDraftsOf(kind, db, viewer, new Date(v.now), v);
+		}
+	};
+}
+
+/** A leader's view of reports waiting for a decision (the decision itself is on /admin/chat). */
+const chatReports: ForYouSource = {
+	kind: 'chat-report',
+	cap: 'chat.moderate',
+	async load(db, v) {
+		const viewer: ChatViewer = { key: v.key ?? v.rota, rota: v.rota || null, roles: v.roles };
+		const rows = await reportsForQueue(db, viewer, new Date(v.now)).catch(() => []);
+		return rows.map((r) => ({
+			kind: 'chat-report' as const,
+			key: `chat-report:${r.id}`,
+			at: r.at,
+			title: `A message was reported ${r.place}`,
+			detail: `${r.from} reported it${r.reason ? `: ${r.reason}` : '.'}`,
+			href: '/admin/chat'
 		}));
 	}
 };
@@ -1313,7 +1328,13 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	myKitDue,
 	orderWatch,
 	youthChecks,
-	chatMentions
+	chatSource('chat-mention'),
+	chatSource('chat-reply'),
+	chatSource('chat-dm'),
+	chatSource('chat-room'),
+	chatSource('chat-announcement'),
+	chatSource('chat-digest'),
+	chatReports
 ];
 
 // ---------- read state and settings ----------

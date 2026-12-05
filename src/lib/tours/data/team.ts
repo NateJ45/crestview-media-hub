@@ -791,7 +791,7 @@ export const teamTours: Tour[] = [
 		// Team chat (docs/CHAT-PLAN.md, docs/REFERENCE.md 'Team chat'). Pointing only: no step asks for a
 		// press, since sending and asking both write.
 		id: 'chat',
-		version: 2,
+		version: 3,
 		kind: 'page',
 		name: 'Team chat',
 		cap: 'chat.read',
@@ -802,6 +802,12 @@ export const teamTours: Tour[] = [
 				title: 'Your rooms',
 				body: 'Your teams, the crew for this Sunday and the threads you can read. A number means new messages.',
 				place: 'right'
+			},
+			{
+				target: 'chat-bell',
+				title: 'What reaches you',
+				body: 'Choose All, Highlights, Mentions and replies or Nothing for this room, or mute it for a while.',
+				place: 'bottom'
 			},
 			{
 				target: 'chat-ask',

@@ -59,7 +59,17 @@ export type ForYouKind =
 	| 'youth-check'
 	// Team chat: someone wrote @your-first-name in a room you can read. Pushed with fixed words
 	// that name nobody ("You were mentioned in AV", push-rules.ts).
-	| 'chat-mention';
+	| 'chat-mention'
+	// Build B (docs/REFERENCE.md "Team chat"): a reply to your message, new direct messages, new
+	// messages in a room set to All or Highlights, a leader's announcement, and a weekly digest.
+	// Words name the place only. Delivery honours the person's level and mute (chat-notify.ts).
+	| 'chat-reply'
+	| 'chat-dm'
+	| 'chat-room'
+	| 'chat-announcement'
+	| 'chat-digest'
+	// Leaders only (chat.moderate): a report on a message waiting for a decision.
+	| 'chat-report';
 
 export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
 /** Needs an answer / heads up / FYI. */
@@ -162,7 +172,16 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	// Not a coordinator mark: most youth approvers are not coordinators. In the hub only.
 	'youth-check': meta('requests', 'answer', 'check', 'photo', 'Youth check'),
 	// Someone asked for you by name: it needs the person, so it may go to a phone (fixed words).
-	'chat-mention': meta('requests', 'answer', 'chat', 'acc', 'Mention', true)
+	'chat-mention': meta('requests', 'answer', 'chat', 'acc', 'Mention', true),
+	'chat-reply': meta('requests', 'answer', 'chat', 'acc', 'Reply', true),
+	'chat-dm': meta('requests', 'answer', 'chat', 'acc', 'Direct message', true),
+	// A room the person set to All or Highlights: one item per room, pushed with place-only words.
+	'chat-room': meta('requests', 'answer', 'chat', 'acc', 'New in chat', true),
+	'chat-announcement': meta('updates', 'answer', 'chat', 'sound', 'Announcement', true),
+	// A Monday look at the week in the rooms the person follows: counts only, hub only.
+	'chat-digest': meta('updates', 'fyi', 'chat', 'acc', 'Chat this week'),
+	// Reports are for leaders and never pushed or emailed (the decision stays in the hub).
+	'chat-report': meta('requests', 'answer', 'alert', 'warn', 'Chat report')
 };
 
 function meta(

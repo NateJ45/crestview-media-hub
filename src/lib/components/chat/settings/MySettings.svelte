@@ -5,6 +5,7 @@
 	// with a small "Saved" beside it. Notifications only stores the choices here: build B uses them
 	// to decide what reaches a phone. The microphone is the one choice kept on the device (Voice).
 	import { invalidate } from '$app/navigation';
+	import { MAX_STATUS } from '#lib/chat-status.js';
 	import { page } from '$app/state';
 	import { firstNameOf } from '#lib/chat.js';
 	import {
@@ -17,7 +18,7 @@
 		type ChatPrefs,
 		type Level
 	} from '#lib/chat-prefs.js';
-	import { savePrefs, saveRoomPref } from '#lib/chat-me.js';
+	import { savePrefs, saveRoomPref, saveStatus } from '#lib/chat-me.js';
 	import { clock, type RoomItem } from '#lib/chat-ui.js';
 	import Button from '../../ui/Button.svelte';
 	import Field from '../../ui/Field.svelte';
@@ -66,6 +67,24 @@
 		}
 		prefs = back;
 		saved = key;
+		clearTimeout(clear);
+		clear = setTimeout(() => (saved = ''), 2000);
+		await invalidate('chat:rooms');
+	}
+
+	// ---------- a status in your own words (My profile) ----------
+	// svelte-ignore state_referenced_locally
+	let status = $state(String((mine as { status?: string }).status ?? ''));
+	let statusProblem = $state('');
+	async function saveStatusWords(e: Event) {
+		e.preventDefault();
+		statusProblem = '';
+		const why = await saveStatus(status);
+		if (why) {
+			statusProblem = why;
+			return;
+		}
+		saved = 'status';
 		clearTimeout(clear);
 		clear = setTimeout(() => (saved = ''), 2000);
 		await invalidate('chat:rooms');
@@ -145,6 +164,20 @@
 			Your picture, words and what you share come from your profile in the team directory, so chat
 			and the directory always match.
 		</p>
+		<form class="status" onsubmit={saveStatusWords}>
+			<Field
+				id="{uid}-status"
+				label="Status"
+				bind:value={status}
+				maxlength={MAX_STATUS}
+				hint="A few words in your own voice, like Learning the desk. No dates: away dates stay on the Away page."
+				error={statusProblem}
+			/>
+			<div class="acts">
+				<Button type="submit" variant="secondary">Save status</Button>
+				{#if saved === 'status'}<span class="ok" role="status">Saved</span>{/if}
+			</div>
+		</form>
 		<div class="acts">
 			<Button href="/my/details">Edit your profile</Button>
 			<Button variant="secondary" href="/my/team">Open the team directory</Button>
@@ -204,9 +237,35 @@
 			/>
 		</SettingRow>
 	</SettingsGroup>
+	<SettingsGroup title="In the hub">
+		<SettingRow
+			label="Sound"
+			hint={prefs.sounds
+				? 'On: a short chime when a message reaches you while the hub is open.'
+				: 'Off: messages arrive quietly.'}
+			saved={saved === 'sounds'}
+		>
+			<Segmented
+				name="{uid}-snd"
+				legend="Sound"
+				value={prefs.sounds ? 'on' : 'off'}
+				options={[
+					{ value: 'off', label: 'Off' },
+					{ value: 'on', label: 'On' }
+				]}
+				onchange={(v) => void change('sounds', v === 'on')}
+			/>
+		</SettingRow>
+		<SettingRow
+			label="Saved messages"
+			hint="The messages you saved to come back to. Only you see them."
+		>
+			<Button variant="secondary" href="/my/chat/saved">Open saved messages</Button>
+		</SettingRow>
+	</SettingsGroup>
 	<SettingsGroup
 		title="Each room"
-		help="Saved for you now. Alerts on your phone follow these once they are switched on."
+		help="These decide the Chat badge, the pop-up in the hub and alerts on your phone. A phone alert names the place only, never the person or the words."
 	>
 		{#each rooms as r (r.id)}
 			{@const cur = levels[r.id] ?? { level: null, muteUntil: null }}

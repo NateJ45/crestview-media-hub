@@ -95,6 +95,8 @@ import {
 	cleanPrefs,
 	isFavRef,
 	isLevel,
+	levelFor,
+	muted,
 	muteUntil,
 	plainWords,
 	type ChatPrefs,
@@ -770,10 +772,17 @@ async function unreadIn(
 export async function chatUnreadTotal(db: D1Database, v: ChatViewer): Promise<number | null> {
 	try {
 		const list = await listRooms(db, v);
-		return list
-			? list.rooms.reduce((n, r) => n + r.unread, 0) +
-					(list.dms ?? []).reduce((n, r) => n + r.unread, 0)
-			: null;
+		if (!list) return null;
+		// A muted room, or one set to Nothing, does not count (the person asked not to be told).
+		const [prefs, rp] = await Promise.all([chatPrefsOf(db, v.key), roomPrefsFor(db, v)]);
+		const counts = (id: string, dm: boolean) => {
+			const p = rp[id];
+			return !muted(p?.muteUntil) && levelFor(prefs, p, dm) !== 'nothing';
+		};
+		return (
+			list.rooms.filter((r) => counts(r.id, false)).reduce((n, r) => n + r.unread, 0) +
+			(list.dms ?? []).filter((r) => counts(r.id, true)).reduce((n, r) => n + r.unread, 0)
+		);
 	} catch {
 		return null;
 	}
@@ -2260,6 +2269,7 @@ interface PrefsRow {
 	dm_from: string;
 	room_level: string;
 	dm_level: string;
+	sounds: number;
 }
 
 /** Anyone's chat choices, defaults when they never saved any. Server side only. */
@@ -2267,7 +2277,7 @@ export async function chatPrefsOf(db: D1Database, person: string): Promise<ChatP
 	if (!person) return { ...DEFAULT_PREFS };
 	const r = await db
 		.prepare(
-			`SELECT density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level
+			`SELECT density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, sounds
 			 FROM chat_prefs WHERE person = ?`
 		)
 		.bind(person)
@@ -2281,7 +2291,8 @@ export async function chatPrefsOf(db: D1Database, person: string): Promise<ChatP
 		spacing: r.spacing,
 		dmFrom: r.dm_from,
 		roomLevel: r.room_level,
-		dmLevel: r.dm_level
+		dmLevel: r.dm_level,
+		sounds: !!r.sounds
 	});
 }
 
@@ -2296,10 +2307,10 @@ export async function saveChatPrefs(
 	const p = cleanPrefs(raw, await chatPrefsOf(db, v.key));
 	await db
 		.prepare(
-			`INSERT INTO chat_prefs (person, density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, updated_at)
-			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+			`INSERT INTO chat_prefs (person, density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, updated_at, sounds)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
 			 ON CONFLICT (person) DO UPDATE SET density = ?2, avatars = ?3, clock24 = ?4, gif_autoplay = ?5,
-			   spacing = ?6, dm_from = ?7, room_level = ?8, dm_level = ?9, updated_at = ?10`
+			   spacing = ?6, dm_from = ?7, room_level = ?8, dm_level = ?9, updated_at = ?10, sounds = ?11`
 		)
 		.bind(
 			v.key,
@@ -2311,7 +2322,8 @@ export async function saveChatPrefs(
 			p.dmFrom,
 			p.roomLevel,
 			p.dmLevel,
-			now.toISOString()
+			now.toISOString(),
+			p.sounds ? 1 : 0
 		)
 		.run();
 	return p;

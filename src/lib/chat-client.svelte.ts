@@ -73,6 +73,8 @@ export class Feed {
 	mayPost = $state(false);
 	react = $state(false);
 	moderate = $state(false);
+	/** chat.oversee: leaders read what was muted or hidden (a muted person still folds for no one here). */
+	oversee = $state(false);
 	pin = $state(false);
 	/** Where this person had read to when the feed first loaded (the "New" line sits after it). */
 	openedAt = $state<number | null>(null);
@@ -135,6 +137,7 @@ export class Feed {
 			this.mayPost = d.mayPost;
 			this.react = d.react;
 			this.moderate = d.moderate;
+			this.oversee = !!d.oversee;
 			this.pin = d.pin;
 			this.loaded = true;
 			if (first) {

@@ -1,10 +1,20 @@
 <script lang="ts" module>
 	import type { Presence } from '#lib/chat.js';
+	import type { GameCard, RoleChip } from '#lib/chat-roles.js';
 	export interface MemberGroup {
 		key: string;
 		label: string;
 		/** `pid` is the opaque id (face, card, presence); `chip` sits beside the name. */
-		people: { name: string; pid?: string; chip?: string; presence?: Presence | null }[];
+		people: {
+			name: string;
+			pid?: string;
+			chip?: string;
+			chips?: RoleChip[];
+			tone?: string | null;
+			status?: string;
+			badges?: GameCard['badges'];
+			presence?: Presence | null;
+		}[];
 	}
 </script>
 
@@ -13,6 +23,9 @@
 	// the team directory), grouped Leaders first, then each team, each heading with a count. Each
 	// row is the person's face, first name and last initial, a chip, and presence (online, idle or
 	// offline, always in words too). No contact details, never a full name.
+	import { badgeById } from '#lib/badges.js';
+	import { hueOf } from '#lib/chat-roles.js';
+	import BadgeEmblem from '../game/BadgeEmblem.svelte';
 	import ChatAvatar from './ChatAvatar.svelte';
 
 	let {
@@ -38,8 +51,37 @@
 							onclick={(e) => onperson?.(p.name, e.currentTarget, p.pid)}
 						>
 							<ChatAvatar name={p.name} pid={p.pid} size="sm" presence={p.presence ?? null} />
-							<span class="nm">{p.name}</span>
-							{#if p.chip && p.chip !== g.label}<span class="chip">{p.chip}</span>{/if}
+							<span class="who">
+								<span class="line">
+									<span class="nm" style:color={p.tone ? `var(--${p.tone})` : undefined}>
+										{p.name}
+									</span>
+									{#if p.chips?.[0] && p.chips[0].label !== g.label}
+										<span
+											class="chip"
+											class:filled={p.chips[0].filled}
+											data-hue={hueOf(p.chips[0].tone)}
+										>
+											{p.chips[0].label}
+										</span>
+									{:else if p.chip && p.chip !== g.label}
+										<span class="chip">{p.chip}</span>
+									{/if}
+								</span>
+								{#if p.status}<span class="sub">{p.status}</span>{/if}
+								{#if p.badges?.length}
+									<span
+										class="embs"
+										role="img"
+										aria-label="Badges: {p.badges.map((b) => b.name).join(', ')}"
+									>
+										{#each p.badges as b (b.id)}
+											{@const def = badgeById(b.id)}
+											{#if def}<BadgeEmblem badge={def} size={20} />{/if}
+										{/each}
+									</span>
+								{/if}
+							</span>
 						</button>
 					</li>
 				{/each}
@@ -111,8 +153,39 @@
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
 	}
-	.nm {
+	.chip[data-hue] {
+		border: 1px solid var(--hue); /* raw-ok: a hairline outline, the word carries the meaning too */
+		background: transparent;
+		color: var(--hue);
+	}
+	.chip.filled {
+		background: var(--huebg);
+	}
+	.who {
+		display: grid;
 		flex: 1;
+		min-width: 0;
+		gap: var(--s-h);
+	}
+	.line {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	.sub {
+		overflow: hidden;
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-regular);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.embs {
+		display: flex;
+		gap: var(--s-h);
+	}
+	.nm {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;

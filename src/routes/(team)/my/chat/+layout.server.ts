@@ -27,6 +27,7 @@ import {
 	viewerOf
 } from '#lib/server/chat.js';
 import { chatPeople } from '#lib/server/chat-people.js';
+import { mutedKeys, savedIds } from '#lib/server/chat-notify.js';
 import { RESTING_WORDS, isVoiceKind, voiceStatus } from '#lib/server/chat-voice.js';
 import type { LayoutServerLoad } from './$types';
 
@@ -43,8 +44,8 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	const viewer = viewerOf(locals);
 	const list = await listRooms(env.DB, viewer);
 	if (!list) error(404, 'Not found');
-	const [shelf, recent, settings, people, invisible, vs, prefs, favs, frequent] = await Promise.all(
-		[
+	const [shelf, recent, settings, people, invisible, vs, prefs, favs, frequent, mutes, saved] =
+		await Promise.all([
 			listShelf(env.DB),
 			recentEmoji(env.DB, viewer),
 			getHubSettings(env.DB),
@@ -53,9 +54,10 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 			voiceStatus(env.DB, env, viewer),
 			chatPrefsOf(env.DB, viewer.key),
 			gifFavs(env.DB, viewer),
-			frequentEmoji(env.DB, viewer)
-		]
-	);
+			frequentEmoji(env.DB, viewer),
+			mutedKeys(env.DB, viewer).catch(() => new Set<string>()),
+			savedIds(env.DB, viewer).catch(() => [] as number[])
+		]);
 	// GIF search shows only with the switch on AND the Giphy key set (the endpoint checks both too).
 	const gifSearch = !!env.GIPHY_API_KEY && gifSearchOn(settings);
 	const voice = vs.on
@@ -89,7 +91,16 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		chatPeople: Object.fromEntries(
 			[...people.values()].map((p) => [
 				p.pid,
-				{ name: p.name, first: p.first, chip: p.chip, face: p.face, card: p.card }
+				{
+					name: p.name,
+					first: p.first,
+					chip: p.chip,
+					chips: p.chips,
+					tone: p.tone,
+					status: p.status,
+					face: p.face,
+					card: p.card
+				}
 			])
 		),
 		chatDirectory: can(locals.roles, 'team.directory'),
@@ -97,9 +108,14 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 			pid: people.get(viewer.key)?.pid || '',
 			chip: people.get(viewer.key)?.chip || '',
 			invisible,
+			// Build B: their own status words, and the people they muted for themselves (opaque ids).
+			status: people.get(viewer.key)?.status ?? '',
 			// Build A1: the person's own chat choices (D1, chat_prefs), never localStorage.
 			prefs
 		},
+		// Build B: messages the person saved (ids), and people they muted for themselves (opaque ids).
+		savedIds: saved,
+		mutedPids: [...mutes].flatMap((k) => (people.get(k)?.pid ? [people.get(k)!.pid] : [])),
 		gifFavs: favs,
 		frequentEmoji: frequent,
 		// How many people each area of the phone's places strip has (counts only, never who): each

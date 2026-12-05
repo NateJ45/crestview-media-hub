@@ -22,6 +22,8 @@ import { deviceName } from '#lib/devices.js';
 import { todayIso } from './db.js';
 import { FOR_YOU_SOURCES, forYou, formLinks, noticePrefs, type ForYouViewer } from './for-you.js';
 import { formsInApp } from './forms.js';
+import { narrowChatPush, recentPushedRooms } from './chat-notify.js';
+import { currentRun } from './live.js';
 import { getHubSettings } from './hub-settings.js';
 import { personKey } from './person-key.js';
 import { pushRequest, validKeys, type VapidKeys } from './push-crypto.js';
@@ -298,7 +300,18 @@ async function waitingFor(
 	const v = await viewerFor(deps, userId);
 	if (!v) return null;
 	const list = await forYou(deps.db, v, PUSH_SOURCES, { everything: true });
-	return { key: v.key, items: list.items.filter(pushable) };
+	const now = deps.now ?? new Date();
+	const ready = list.items.filter(pushable);
+	// Chat: nothing buzzes during a live run except a mention in that Sunday's crew room, and one
+	// push per room per few minutes (chat-notify.ts). The rest stay unread and wait.
+	const hasChat = ready.some((i) => i.kind.startsWith('chat-'));
+	const items = hasChat
+		? narrowChatPush(ready, {
+				live: (await currentRun(deps.db, now).catch(() => null))?.state === 'live',
+				recentRooms: await recentPushedRooms(deps.db, v.key, now)
+			})
+		: ready;
+	return { key: v.key, items };
 }
 
 /** Take items for this run; the ones already taken (by an earlier or parallel run) drop out. */
