@@ -21,6 +21,7 @@ import { refreshVerseCache } from '#lib/server/bible-api.js';
 import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
 import { todayIso } from '#lib/server/db.js';
+import { runRoutines } from '#lib/server/todos.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
@@ -51,6 +52,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Monday morning only: yesterday's Sunday recap, once (never throws).
 		waitUntil(maybeGenerateRecap(env.DB));
 		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
+		// Routine to-dos that come due in the next few days (never throws, once per period).
+		waitUntil(runRoutines(env.DB, todayIso()));
 		// A failed enquiry email to the coordinators, tried again a few times (never throws).
 		waitUntil(retryEnquiryEmails(env.DB, env));
 		// Away dates, hub first (AWAY_HUB on): once a day, count where the hub and the Sheet
