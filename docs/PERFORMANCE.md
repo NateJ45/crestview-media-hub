@@ -373,7 +373,18 @@ and the next request waits for a fresh count, so the person who changed somethin
 once; other Workers see it within about 20 seconds, as before. The first request on a fresh
 Worker still builds it inline. Tests in `short-cache.spec.ts`.
 
-After, same local test: 29 requests in a row at 22 queries and 20 to 66 ms, no spike.
+After, same local test: 29 requests in a row at 22 queries and 20 to 66 ms, no spike. Live,
+16 page-only reads of `/admin/schedule` held at about 200 ms (one 458 ms outlier), with no
+pattern of one in four.
+
+## Shared reads with `json_each(?)`, 2026-12-05
+
+The shared cache skipped any read with `json_each(?)` in it, because the parser took
+`json_each` for a table outside `SHARED_TABLES`. That was every away lookup for a list of rows
+(`withAway`) and My Sundays' own services read, on every request. `sharedReadTables` now skips
+`json_each(...)` and `json_tree(...)`: they read only the bound value, which is already part of
+the cache key. A real table with one of those names still counts as a table. Locally, `/my`
+went from 44 queries and about 80 ms to 36 queries and about 40 ms (warm, whole request).
 
 ## Smart Placement (tried 2026-12-03, off)
 

@@ -16,6 +16,7 @@
 	import { edgeFade } from '#lib/edge-fade.js';
 	import { fitFrame } from '#lib/fit-frame.js';
 	import LiveNow from '#lib/components/live/LiveNow.svelte';
+	import BoothReady from '#lib/components/live/BoothReady.svelte';
 	import LiveDock from '#lib/components/live/LiveDock.svelte';
 	import LiveStart from '#lib/components/live/LiveStart.svelte';
 	import LiveReport from '#lib/components/live/LiveReport.svelte';
@@ -616,6 +617,7 @@
 			{#if run}
 				<LiveNow {lr} jobs={liveJobs} />
 			{/if}
+			{#if lr.state.booth}<BoothReady lamps={lr.state.booth} />{/if}
 
 			{#if run}
 				<!-- While live the panel above says what is on; the notes about the file are not needed. -->

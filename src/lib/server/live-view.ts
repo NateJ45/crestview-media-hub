@@ -16,6 +16,8 @@ import {
 	visitsOf
 } from './live.js';
 import { firstName } from './worship-view.js';
+import { boothNow } from './booth.js';
+import { liveOffer } from '#lib/booth.js';
 
 export interface LiveViewer {
 	rota: string | null;
@@ -43,9 +45,14 @@ export async function liveState(
 	now = new Date()
 ): Promise<LiveState> {
 	const canCall = can(viewer.roles, 'live.call');
-	const run = await currentRun(db, now);
-	const base = { now: now.toISOString(), canCall };
-	if (!run) return { ...base, run: null, flags: [], mine: [], stations: [] };
+	// The booth links (#lib/booth.ts): one read beside the run, only for people who see lamps or
+	// call; a failed read is no lamps, never a broken page.
+	const seesBooth = can(viewer.roles, 'booth.status');
+	const boothP = seesBooth || canCall ? boothNow(db, now).catch(() => null) : null;
+	const [run, boothState] = await Promise.all([currentRun(db, now), boothP]);
+	const booth = seesBooth ? (boothState?.lamps ?? null) : null;
+	const base = { now: now.toISOString(), canCall, booth };
+	if (!run) return { ...base, run: null, flags: [], mine: [], stations: [], offer: null };
 	const [visits, flags, mine] = await Promise.all([
 		visitsOf(db, run.id),
 		run.state === 'live' ? openFlags(db, run.id) : Promise.resolve([]),
@@ -61,8 +68,23 @@ export async function liveState(
 	// Church staff and the worship team are keyed apart from the Roster: their typed name must
 	// never match a flag or a caller.
 	const rota = can(viewer.roles, 'team.enter') ? viewer.rota : null;
+	const youAreCaller = !!rota && canCall && run.caller === rota;
+	// "Go to <item>?": only for the person calling, only while live. Pressing it is the same
+	// guarded Go as the big button (from = the item it saw), so nothing moves by itself.
+	const offer =
+		youAreCaller && run.state === 'live'
+			? liveOffer(
+					{
+						items: runItems(run.order),
+						current: Math.min(run.current, count - 1),
+						standby: run.standby
+					},
+					boothState?.presentation ?? null
+				)
+			: null;
 	return {
 		...base,
+		offer,
 		mine: mine.map((m) => m.tone),
 		stations,
 		run: {
@@ -76,7 +98,7 @@ export async function liveState(
 			standby: run.standby,
 			caller: firstName(run.caller),
 			callerAway: callerAway(run, now),
-			youAreCaller: !!rota && canCall && run.caller === rota,
+			youAreCaller,
 			startedAt: run.startedAt,
 			itemStartedAt: visits.at(-1)?.startedAt ?? run.startedAt,
 			endedAt: run.endedAt,
