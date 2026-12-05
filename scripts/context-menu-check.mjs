@@ -255,7 +255,55 @@ try {
 			.catch(() => {});
 		ok((await labels()).includes('Open in new tab'), 'a sidebar item opens the menu');
 		await page.keyboard.press('Escape');
+
+		// The hub-wide link rule: a tab is ours, the checklist keeps the browser's.
+		await page.goto(`${base}/admin/people`, { waitUntil: 'load' });
+		const tab = page
+			.locator('[role="tablist"] a, nav.tabs a, .tabs a')
+			.locator('visible=true')
+			.first();
+		await tab.waitFor({ timeout: 10000 });
+		await page.waitForTimeout(800); // the page is drawn before it is hydrated
+		await tab.click({ button: 'right' });
+		await page
+			.locator(MENU)
+			.waitFor({ timeout: 3000 })
+			.catch(() => {});
+		ok(
+			(await labels()).some((l) => l.startsWith('Copy link')),
+			'any link to a hub page opens the link menu'
+		);
+		await page.keyboard.press('Escape');
+
+		// Public pages: an editor gets "Edit this page" on the page, never on a link.
+		await page.goto(`${base}/`, { waitUntil: 'load' });
+		const heading = page.locator('main h2').locator('visible=true').first();
+		await heading.waitFor({ timeout: 10000 });
+		await heading.scrollIntoViewIfNeeded();
+		await page.waitForTimeout(600);
+		await heading.click({ button: 'right', force: true });
+		await page
+			.locator(MENU)
+			.waitFor({ timeout: 3000 })
+			.catch(() => {});
+		ok(
+			(await labels()).includes('Edit this page'),
+			'an editor gets "Edit this page" on a public page'
+		);
+		await page.keyboard.press('Escape');
 		await lead.close();
+
+		const out = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+		const visitor = await out.newPage();
+		await visitor.goto(`${base}/`, { waitUntil: 'load' });
+		const h = visitor.locator('main h2').locator('visible=true').first();
+		await h.waitFor({ timeout: 10000 });
+		await h.scrollIntoViewIfNeeded();
+		await visitor.waitForTimeout(600);
+		await watch(visitor);
+		await h.click({ button: 'right', force: true });
+		ok((await held(visitor)) === false, 'a visitor keeps the browser menu on a public page');
+		await out.close();
 	}
 } finally {
 	await browser.close();
