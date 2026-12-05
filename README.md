@@ -841,6 +841,24 @@ During a service a coordinator calls the order and every signed-in team member's
 
 **The last run's summary** (for a recap): `lastRunSummary(db)` in `src/lib/server/live-summary.ts` returns the most recently started ended run, or null: date, service, times, minutes, items planned and reached, skipped titles, the timeline rows, faults with the item that was on, number of takeovers and the show report. It carries no names (fault and report text is whatever people typed). `runSummary(db, id)` gives one run.
 
+## Booth bridge (2026-12-04)
+
+The hub can read OBS, ProPresenter and the X32 desk in the booth, read only. Everything is off until an admin switches a link on at `/admin/setup/integrations` (Setup, "Booth links"; `integrations.manage`, admins only). Companion and the Stream Deck keep hands-on control: nothing here ever changes the booth.
+
+**Flow.** `bridge/` is a small Node app on the booth PC (zero dependencies; `bridge/README.md` installs it). It reads each product on the booth network and connects outward to the realtime sidecar's `wss://.../bridge` with `Authorization: Bearer <BRIDGE_SECRET>`, so the church needs no open port. The sidecar's `BoothRoom` Durable Object (`workers/realtime/src/booth.ts`) holds one bridge at a time, re-checks every frame (`parseBoothFrame` in `src/lib/booth-protocol.ts`, the one shared message shape), forwards a status only when it changed or once a minute, and posts batches to the hub's `POST /api/booth` (Bearer `NOTIFY_SECRET`, retried by alarm). The hub re-checks again (`recordBooth`, `src/lib/server/booth.ts`).
+
+**Messages.** `obs.status` (connected, streaming, recording, dropped frames), `pp.status` (connected, the title of the presentation on screen), `x32.status` (answering, scene name, pastor's mic on or muted), and `obs.event` (stream start or stop, recording start or stop, drops). Exact keys only, text 80 characters at most with no control characters, counts as whole numbers. Never lyrics, slide text, audio, names, IP addresses or anything a person typed.
+
+**Storage.** Migration `0146`: `integrations` (one row per product: on or off, mode `read`, last heard, latest state; app-owned) and `booth_events` (the stream timeline: day, kind, count). The last-heard time is kept even while a link is off, so the screen can say the bridge is there; a state and events are stored only for a link that is on, and switching off clears the state. Booth IP addresses and passwords live only in the bridge's own `config.json` on the booth PC, never in D1 or the repo.
+
+**Where it shows.**
+
+- "Is the booth ready?" lamps (`booth.status`: the AV team, coordinators, admins) on This Sunday and the order page, one per link that is on, from `boothLamps` in `src/lib/booth.ts`. They read the same `GET /live/state` the live screens poll; booth changes push nothing over `/ws`.
+- "Go to <item>?" for the caller (`live.call`) during a live run, when ProPresenter's presentation title names the next order item (`liveOffer`: whole words, the next item only, never the one on now, fresh titles only). It is an offer: pressing it runs the same guarded Go as the big button, so a stale offer is refused. Nothing ever advances by itself.
+- The Sunday recap's service card: "The stream ran 1h 12m, no dropped frames." (`streamSummary`, counts only).
+
+**Secrets.** `BRIDGE_SECRET` on the sidecar (`npx wrangler secret put BRIDGE_SECRET --config workers/realtime/wrangler.jsonc`) and the same value in the bridge's config or `BOOTH_BRIDGE_SECRET`. Unset means `/bridge` answers 401 to everyone.
+
 ## Booth import
 
 `node scripts/booth-import.mjs <gear-register.json> [--panic <panic-cards.json>] [--local | --remote --yes-remote]` loads a gear register and panic cards into D1 for the Gear and "Something is wrong" features. The input files live outside the repo (the church's own drafts) and are never copied in; tests use placeholder rows only (Sam, Pat, Jordan, "Test mixer").
