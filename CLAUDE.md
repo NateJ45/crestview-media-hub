@@ -262,6 +262,11 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Youth account (migration 0117, hub setting `youthAccount`, off): a second account on the desk (`?account=youth`, `account` column, TikTok), grants `youthCreator` and `youthApprover`, capabilities `social.youth.make` and `social.youth.approve`; everything 404s while off. Rules in `social-youth.ts` and `server/social-gate.ts`; UI `YouthStanding`, `YouthStatus`. Calm words, never red; no shoots or clips; Ready, Posted and Taken down are approver-only. README "Youth account".
 - Youth OK-to-post list (migration 0124): tables read only in `server/youth-ok.ts` (a spec checks); a first name and the hub reference only, never a surname, contacts or birth date, never a name in an audit row. `social.youth.oversee` reads it and the term review (`youth-term` documents), `social.youth.approve` changes it; never a youth creator, search, notices or exports. A picked entry that ends undoes "People checked" (keep its tests). Approver rows (`youthQueueFor`, For you `youth-check`) are first names, never pushed.
 
+## Licensing (built 2026-12-04)
+
+- README "Licensing", DESIGN.md "Licensing pages". `songs`, `song_uses` and `licences` (migration 0141) are app-owned: nothing to the Sheet, nothing emailed, archive never delete, audit ids and flags only. `songs.manage` and `licences.manage` (coordinators, admins) on every load, action and the CSV endpoint.
+- **Never store** lyrics, prices, account numbers, logins or keys, and never call CCLI or SongSelect. `looksPrivate` and the https-only, no-query link rule in `cleanLicenceInput` stay; a licence's keeper is a role, never a person. Songs from the orders of worship (`orderSource`) are offers a leader confirms, only items read as a song with a printed title: never invent one. Planning Center songs plug in as a `SuggestionSource` (`suggestionSources`), nowhere else. "Not checked" for streaming cover is a calm note, never red, never a block. Tests use invented titles only.
+
 ## Gear, faults and panic cards
 
 - README "Gear, faults and panic cards". Gear and faults are app-owned D1 tables; panic cards are `documents` kind `panic` over the drafts in `src/lib/panic.ts`.

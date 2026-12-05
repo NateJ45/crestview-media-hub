@@ -26,6 +26,8 @@ import { repeatedMisses } from '#lib/server/search/loop.js';
 import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
+import { licencesDue } from '#lib/server/licensing.js';
+import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
@@ -77,7 +79,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		interests,
 		youthQ,
 		events,
-		back
+		back,
+		licences
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -113,7 +116,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Events in the next two weeks still short of crew, own teams only (events.manage).
 		eventsForQueue(env.DB, locals.roles, today),
 		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
-		backForQueue(env.DB, today).catch(() => [])
+		backForQueue(env.DB, today).catch(() => []),
+		// Licences due for renewal within 30 days (licences.manage).
+		can(locals.roles, 'licences.manage') ? licencesDue(env.DB, today).catch(() => []) : []
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -163,6 +168,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		interests,
 		events,
 		back,
+		licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
 		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.
