@@ -2,11 +2,13 @@
 // migrations/0122), so coordinators see the guides that are missing or unclear ("Guide gaps"
 // on /admin/search, docs/SEARCH.md "Learning from answers"). WORDS AND COUNTS ONLY, the same
 // rules as search_misses: the asker is never stored, Roster names are dropped before saving,
-// and "devices" is the browser's own word that it has not reported these words in two weeks.
+// and "devices" counts people: the server's own check that this person has not reported these
+// words today (report-limits.ts, a hashed key that lapses), never the browser's word.
 import { addDays } from '#lib/search/dates.js';
 import { normalise } from '#lib/search/text.js';
 import { cleanMiss, rosterNameWords } from '../search-misses.js';
 import { LOOP_DAYS, NEEDS_YOU } from './loop.js';
+import { firstToday } from './report-limits.js';
 
 export const ASK_VOTES = ['up', 'down', 'none', 'tell'] as const;
 export type AskVote = (typeof ASK_VOTES)[number];
@@ -26,14 +28,16 @@ export function guideSlugOf(href: unknown): string {
 }
 
 /**
- * Count one vote for today. `first` = this browser's first report of these words in two weeks
- * (a "yes" never counts a device: only gaps ask for a coordinator). Returns false, storing
- * nothing, for an unknown vote or when no word is left once names are taken out.
+ * Count one vote for today. `person` (the asker's person key, never stored) counts once a day
+ * per words in "devices"; a "yes" never counts one: only gaps ask for a coordinator. Any
+ * `first` the browser sends is ignored. Returns false, storing nothing, for an unknown vote or
+ * when no word is left once names are taken out.
  */
 export async function recordAskFeedback(
 	db: D1Database,
 	input: { q?: unknown; vote?: unknown; first?: unknown; guide?: unknown },
-	day: string
+	day: string,
+	person: string | null = null
 ): Promise<boolean> {
 	if (typeof input.q !== 'string' || !ASK_VOTES.includes(input.vote as AskVote)) return false;
 	const vote = input.vote as AskVote;
@@ -49,7 +53,7 @@ export async function recordAskFeedback(
 			.first<{ ok: number }>();
 		if (!known) guide = '';
 	}
-	const device = vote !== 'up' && input.first === true ? 1 : 0;
+	const device = vote !== 'up' && (await firstToday(db, 'feedback', person, words)) ? 1 : 0;
 	const col = COLUMN[vote];
 	await db
 		.prepare(
