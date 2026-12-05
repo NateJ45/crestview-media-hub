@@ -126,22 +126,23 @@
 	dl {
 		margin: 0;
 		display: grid;
-		grid-template-columns: 7.5rem minmax(0, 1fr);
+		grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
 		gap: var(--s-2) var(--s-3);
 		align-items: center;
 	}
 	dt {
 		color: var(--ink2);
 		font-size: var(--t-sm);
+		max-width: 7.5rem;
 	}
 	dd {
 		margin: 0;
 		min-width: 0;
 	}
+	/* Words are never cut in the side column ("Not saved y…"): they wrap. */
 	dd.short {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 	/* A phone: the time and names wrap instead of being cut (Large text). */
 	@media (max-width: 639.98px) {
@@ -155,6 +156,7 @@
 		grid-column: 1 / -1;
 	}
 	dt.full {
+		max-width: none;
 		margin-top: var(--s-2);
 		padding-top: var(--s-3);
 		border-top: 1px solid var(--ln);
