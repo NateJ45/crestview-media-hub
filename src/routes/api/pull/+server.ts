@@ -23,6 +23,7 @@ import { refreshPlanningCenter } from '#lib/server/planning-center.js';
 import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
 import { todayIso } from '#lib/server/db.js';
+import { runRoutines } from '#lib/server/todos.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
 import { refreshSubsplash } from '#lib/server/subsplash.js';
@@ -59,6 +60,8 @@ export const POST: RequestHandler = async ({ request }) => {
 				r.published > 0 ? purgePublic(cache) : false
 			)
 		);
+		// Routine to-dos that come due in the next few days (never throws, once per period).
+		waitUntil(runRoutines(env.DB, todayIso()));
 		// A failed enquiry email to the coordinators, tried again a few times (never throws).
 		waitUntil(retryEnquiryEmails(env.DB, env));
 		// Away dates, hub first (AWAY_HUB on): once a day, count where the hub and the Sheet
