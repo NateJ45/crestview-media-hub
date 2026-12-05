@@ -17,7 +17,8 @@ export const DRILL_IDS = [
 	'fix-the-cut',
 	'recap-clip',
 	'on-air',
-	'fix-or-flag'
+	'fix-or-flag',
+	'trace-the-signal'
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
 
@@ -215,6 +216,19 @@ export const DRILLS: readonly Drill[] = [
 		how: 'Read what is not right and choose: fix it now, wait for a gap, get help or note it for after. No clock.',
 		words:
 			'Something is not right during a service. The same four choices every time, in the same order: fix it now, wait for a gap, get help now, or note it for after.'
+	},
+	{
+		// Built from the live booth map at play time (src/lib/practice/trace-the-signal.ts).
+		id: 'trace-the-signal',
+		title: 'Trace the signal',
+		job: 'Sound and stream',
+		paths: ['sound', 'stream'],
+		skill: 'Know which box feeds which, so you know where to look first.',
+		icon: 'route',
+		hue: 'sky',
+		how: 'Read the question, then pick the box on the booth map that fits. Five a round, no clock.',
+		words:
+			'A question about one box on the booth map, such as which box feeds the streaming computer. Choose from three or four boxes by name, then read which cable joins the pair. It uses the map as it is drawn today.'
 	}
 ];
 
