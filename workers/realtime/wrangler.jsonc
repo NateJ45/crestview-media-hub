@@ -8,14 +8,17 @@
 	// One RotaRoom holds every open app screen's WebSocket (hibernating). One BoothRoom holds the
 	// booth bridge's signed socket (README "Booth bridge"), apart from the public /ws.
 	"durable_objects": {
+		// CHAT: one ChatRoom per chat room (team chat nudges, signed ticket to subscribe).
 		"bindings": [
 			{ "name": "ROOM", "class_name": "RotaRoom" },
+			{ "name": "CHAT", "class_name": "ChatRoom" },
 			{ "name": "BOOTH", "class_name": "BoothRoom" }
 		]
 	},
 	"migrations": [
 		{ "tag": "v1", "new_sqlite_classes": ["RotaRoom"] },
-		{ "tag": "v2", "new_sqlite_classes": ["BoothRoom"] }
+		{ "tag": "v2", "new_sqlite_classes": ["ChatRoom"] },
+		{ "tag": "v3", "new_sqlite_classes": ["BoothRoom"] }
 	],
 	// The hub app, for the fallback pull (/api/pull).
 	"services": [{ "binding": "APP", "service": "crestview-media-hub" }],

@@ -26,6 +26,7 @@ interface GearRow {
 	purpose: string;
 	guides: string;
 	photo: string;
+	installed_year: number | null;
 	state: string;
 	notes: string;
 	updated_at: string;
@@ -51,6 +52,7 @@ const toItem = (r: GearRow): GearItem => ({
 	purpose: r.purpose,
 	guides: parseGuides(r.guides),
 	photo: r.photo,
+	installedYear: r.installed_year,
 	state: r.state as GearState,
 	updatedAt: r.updated_at,
 	updatedBy: r.updated_by,
@@ -58,7 +60,7 @@ const toItem = (r: GearRow): GearItem => ({
 });
 
 const COLS =
-	'id, name, kind, job, room, purpose, guides, photo, state, updated_at, updated_by, archived_at';
+	'id, name, kind, job, room, purpose, guides, photo, installed_year, state, updated_at, updated_by, archived_at';
 
 /** True when `media:<id>` names a live picture (not a video) in the media library. */
 async function photoExists(db: D1Database, photo: string): Promise<boolean> {
@@ -136,8 +138,8 @@ export async function createGear(
 	while (await db.prepare(`SELECT id FROM gear WHERE id = ?`).bind(id).first()) id = newGearId();
 	await db
 		.prepare(
-			`INSERT INTO gear (id, name, kind, job, room, purpose, guides, photo, state, notes,
-			 created_by, created_at, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+			`INSERT INTO gear (id, name, kind, job, room, purpose, guides, photo, installed_year, state, notes,
+			 created_by, created_at, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		)
 		.bind(
 			id,
@@ -148,6 +150,7 @@ export async function createGear(
 			v.purpose,
 			JSON.stringify(v.guides),
 			v.photo,
+			v.installedYear,
 			v.state,
 			v.notes,
 			by,
@@ -174,7 +177,7 @@ export async function updateGear(
 		return { ok: false, problems: { photo: 'That picture is not in the library.' } };
 	const done = await db
 		.prepare(
-			`UPDATE gear SET name = ?, kind = ?, job = ?, room = ?, purpose = ?, guides = ?, photo = ?,
+			`UPDATE gear SET name = ?, kind = ?, job = ?, room = ?, purpose = ?, guides = ?, photo = ?, installed_year = ?,
 			 state = ?, notes = ?, updated_by = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL`
 		)
 		.bind(
@@ -185,6 +188,7 @@ export async function updateGear(
 			v.purpose,
 			JSON.stringify(v.guides),
 			v.photo,
+			v.installedYear,
 			v.state,
 			v.notes,
 			by,

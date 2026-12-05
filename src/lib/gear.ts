@@ -72,6 +72,8 @@ export interface GearItem {
 	guides: string[];
 	/** `media:<id>` from the media library, or empty (the kind's icon shows). */
 	photo: string;
+	/** The year it went in. A year only: never a price or a serial. */
+	installedYear: number | null;
 	state: GearState;
 	updatedAt: string;
 	updatedBy: string;
@@ -91,6 +93,7 @@ export interface GearInput {
 	purpose: string;
 	guides: string[];
 	photo?: string;
+	installedYear?: string | number | null;
 	state: string;
 	notes: string;
 }
@@ -103,6 +106,7 @@ export interface GearClean {
 	purpose: string;
 	guides: string[];
 	photo: string;
+	installedYear: number | null;
 	state: GearState;
 	notes: string;
 }
@@ -137,6 +141,13 @@ export function cleanGearInput(
 		problems.guides = `Pick up to ${GEAR_LIMITS.guides} guides.`;
 	const photo = (input.photo ?? '').trim();
 	if (photo && !GEAR_PHOTO_RE.test(photo)) problems.photo = 'Pick a picture from the library.';
+	const yearText = String(input.installedYear ?? '').trim();
+	const installedYear = yearText ? Number(yearText) : null;
+	if (
+		installedYear !== null &&
+		(!Number.isInteger(installedYear) || installedYear < 1950 || installedYear > 2100)
+	)
+		problems.installedYear = 'Use a year, such as 2021.';
 	if (!GEAR_STATES.includes(input.state as GearState)) problems.state = 'Pick a state.';
 
 	if (Object.keys(problems).length) return { ok: false, problems };
@@ -150,6 +161,7 @@ export function cleanGearInput(
 			purpose,
 			guides,
 			photo,
+			installedYear,
 			state: input.state as GearState,
 			notes
 		}

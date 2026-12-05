@@ -49,7 +49,8 @@ export interface PanicCardView {
 	draft: boolean;
 	tries: { text: string; guide: { slug: string; title: string } | null }[];
 	grab: string;
-	gear: { id: string; name: string; room: string; state: GearState }[];
+	/** `map` is a link to the booth map with the path through this item lit, when it is on one. */
+	gear: { id: string; name: string; room: string; state: GearState; map?: string }[];
 	fallback: string;
 	/** Linked documents the whole team may open. */
 	docs?: { id: string; title: string; old: boolean }[];
