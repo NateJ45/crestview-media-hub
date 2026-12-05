@@ -6,6 +6,7 @@
 // over the same rows and fails if the two ever disagree. When you change a limit or a list in
 // gear.ts or panic.ts, change it here too.
 import { createHash } from 'node:crypto';
+import { bumpSql } from './data-version-lib.mjs';
 
 export const IMPORT_BY = 'booth-import';
 export const IMPORT_NOTE = 'Booth import';
@@ -103,7 +104,19 @@ export function checkGearRow(row) {
 	if (problems.length) return { problems, dropped };
 	// photo is never imported (a leader picks it from the library): the column keeps its default.
 	return {
-		value: { id, name, kind, job, room, purpose, guides, photo: '', state, notes },
+		value: {
+			id,
+			name,
+			kind,
+			job,
+			room,
+			purpose,
+			guides,
+			photo: '',
+			installedYear: null,
+			state,
+			notes
+		},
 		dropped
 	};
 }
@@ -278,7 +291,9 @@ WHERE kind = 'panic' AND slug = ${q(c.slug)} AND updated_by = ${q(IMPORT_BY)} AN
 export function buildSql(gearPlan, panicPlan, at) {
 	return [
 		...(gearPlan?.ok ?? []).map((r) => gearSql(r.value, at)),
-		...(panicPlan?.ok ?? []).flatMap((r) => panicSql(r.value, at))
+		...(panicPlan?.ok ?? []).flatMap((r) => panicSql(r.value, at)),
+		// Panic cards are documents, which the Workers keep between requests (data-version-lib.mjs).
+		...((panicPlan?.ok ?? []).length ? bumpSql('documents') : [])
 	].join('\n');
 }
 

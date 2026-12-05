@@ -28,6 +28,7 @@ export type QueueKey =
 	| 'flags'
 	| 'clips'
 	| 'licences'
+	| 'shoots'
 	| 'youth'
 	| 'youth-ended'
 	| 'misses'
@@ -65,6 +66,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
 	licences: { kind: 'Licence', when: 'later' },
+	shoots: { kind: 'Shoot', when: 'later' },
 	youth: { kind: 'Youth post', when: 'later' },
 	'youth-ended': { kind: 'Youth post', when: 'later' },
 	misses: { kind: 'Search', when: 'later' },
@@ -175,6 +177,11 @@ export interface QueueInput {
 	flags?: number;
 	/** Sermon clips waiting for the preacher's OK (0 for anyone who cannot give it). */
 	clips?: number;
+	/**
+	 * Shoots whose pictures have sat on one pipeline step for more than seven days after the
+	 * shoot (shoots.manage, `shootsForQueue`): title and what waits, as counts. One row each.
+	 */
+	shoots?: { id: string; title: string; waiting: string }[];
 	/** The next service day, so gap rows and cover asks on it count as "this Sunday". */
 	nextDate?: string;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
@@ -600,6 +607,16 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'clock'
 		});
 	}
+	for (const s of q.shoots ?? []) {
+		out.push({
+			key: 'shoots',
+			ref: s.id,
+			title: `${s.title} pictures: ${s.waiting}`,
+			detail: 'Nothing has moved for over a week. See where it is on the Pipeline.',
+			href: `/my/shoots?tab=pipeline#pipe-${encodeURIComponent(s.id)}`,
+			icon: 'clock'
+		});
+	}
 	if (q.youth?.waiting.length) {
 		const names = [...new Set(q.youth.waiting)];
 		const shown = names.slice(0, 3).join(', ');
@@ -782,6 +799,8 @@ export interface QueueSource {
 	clips?: number;
 	/** Only read for people with `licences.manage`. */
 	licences?: { name: string; days: number }[];
+	/** Only read for people with `shoots.manage`: shoots stuck on one pipeline step. */
+	shoots?: { id: string; title: string; waiting: string }[];
 	/** Only read for people with `faults.manage`. */
 	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
 	/** Only read for people with `search.manage`. */
@@ -909,6 +928,7 @@ export function queueInputFrom(
 		flags: d.flags ?? 0,
 		clips: d.clips ?? 0,
 		licences: d.licences ?? [],
+		shoots: d.shoots ?? [],
 		nextDate: d.confirmCard.date ?? undefined,
 		sync: o.sync,
 		faults: d.faults ?? [],

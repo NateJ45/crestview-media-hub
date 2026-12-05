@@ -5,7 +5,7 @@
 	// rest, and leaving the page mid-queue asks first. What lands is not public until a coordinator
 	// fills in the description, release tick and who approved it ("Needs details" filter).
 	import { invalidateAll } from '$app/navigation';
-	import { Button, Sheet } from '#lib/components/ui/index.js';
+	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
 	import { pictureForm, VIDEO_BYTES } from '#lib/media-upload.js';
 	import { videoOverWords } from '#lib/media-over.js';
@@ -17,7 +17,25 @@
 		type QueueItem
 	} from '#lib/bulk-upload.js';
 
-	let { onShowDetails }: { onShowDetails?: () => void } = $props();
+	let {
+		onShowDetails,
+		shoots = [],
+		pickedShoot = ''
+	}: {
+		onShowDetails?: () => void;
+		/** "From which shoot?": recent shoots (the shoot pipeline, README "Shoot board"). */
+		shoots?: { id: string; label: string }[];
+		/** The default: the shoot this person claimed most recently, else none. */
+		pickedShoot?: string;
+	} = $props();
+
+	// Every file picked from now on goes up linked to this shoot ('' = not from a shoot).
+	// svelte-ignore state_referenced_locally
+	let shootId = $state(pickedShoot);
+	const shootOptions = $derived([
+		{ value: '', label: 'Not from a shoot' },
+		...shoots.map((s) => ({ value: s.id, label: s.label }))
+	]);
 
 	let items = $state<QueueItem[]>([]);
 	let files = new Map<number, File>();
@@ -45,7 +63,8 @@
 			if (l.state === 'waiting') files.set(l.key, picked[i]);
 		});
 		nextKey += picked.length;
-		items = [...items, ...lines];
+		// The shoot is fixed per file when picked, so changing it later never moves a queued one.
+		items = [...items, ...lines.map((l) => ({ ...l, shootId }))];
 		if (input) input.value = '';
 		void run();
 	}
@@ -67,6 +86,7 @@
 				: await pictureForm(f);
 			form.append('name', f.name);
 			form.append('draft', 'on');
+			if (item.shootId) form.append('shootId', item.shootId);
 			const res = await fetch('/admin/media/upload', { method: 'POST', body: form });
 			const out = (await res.json().catch(() => null)) as {
 				ok: boolean;
@@ -122,6 +142,18 @@
 
 <section class="bulk" aria-labelledby="bulk-h">
 	<h2 id="bulk-h" class="h">Add many at once</h2>
+	{#if shoots.length}
+		<div class="from">
+			<Field
+				label="From which shoot?"
+				id="bulk-shoot"
+				type="select"
+				options={shootOptions}
+				bind:value={shootId}
+				hint="Links them to the shoot, so the shoot board can show how far its pictures have got."
+			/>
+		</div>
+	{/if}
 	<div
 		class="zone"
 		class:over
@@ -204,6 +236,9 @@
 	.h {
 		margin: 0;
 		font-size: var(--t-lg);
+	}
+	.from {
+		max-width: var(--measure-form);
 	}
 	.zone {
 		min-width: 0;

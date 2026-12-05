@@ -52,6 +52,7 @@ export const actions: Actions = {
 			purpose: field('purpose'),
 			guides: f.getAll('guides').map(String),
 			photo: field('photo'),
+			installedYear: field('installedYear'),
 			state: field('state'),
 			notes: field('notes')
 		};

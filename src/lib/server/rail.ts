@@ -32,6 +32,7 @@ import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from './back-after-all.js';
 import { awayForQueue } from './away-dates.js';
 import { eventsForQueue } from './events.js';
+import { shootsForQueue } from './shoot-pipeline.js';
 import { toCard } from './team-sundays.js';
 import { shortCached } from './short-cache.js';
 import { planFor } from './newcomer.js';
@@ -176,7 +177,8 @@ async function countNeeds(
 		away,
 		events,
 		back,
-		licences
+		licences,
+		shoots
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -196,7 +198,8 @@ async function countNeeds(
 		can(roles, 'rota.read') ? awayForQueue(db) : 0,
 		eventsForQueue(db, roles, today),
 		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : [],
-		can(roles, 'licences.manage') ? licencesDue(db, today).catch(() => []) : []
+		can(roles, 'licences.manage') ? licencesDue(db, today).catch(() => []) : [],
+		shootsForQueue(db, roles, today)
 	]);
 	return adminQueue(
 		queueInputFrom(
@@ -218,6 +221,7 @@ async function countNeeds(
 				events,
 				back,
 				licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
+				shoots,
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.

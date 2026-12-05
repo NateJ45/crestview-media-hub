@@ -3,17 +3,45 @@
 // their own databases never share it. Any request that is not a GET or HEAD clears it before
 // and after (hooks.server.ts), so the person who just changed something sees it at once; other
 // isolates catch up when the entry ages out. Rejections are never kept.
+//
+// An entry past its window but younger than STALE_MS is answered at once and rebuilt in the
+// background (`setBackground`, waitUntil in hooks.server.ts), so no page waits for the rebuild
+// (docs/PERFORMANCE.md "The slow request in four"). Inside a request (`deferAfter`) the rebuild
+// starts only once the response is built: D1 runs one database's queries one at a time, so a
+// rebuild beside the page's own reads would still hold them up. After a write (a new
+// generation), with no background runner, or past STALE_MS, the request waits for a fresh load.
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 const TTL_MS = 20_000;
+const STALE_MS = 5 * 60_000;
 const MAX_ENTRIES = 200;
 
 interface Entry {
 	at: number;
 	gen: number;
 	value: Promise<unknown>;
+	/** A background rebuild is queued or running for this entry. */
+	refreshing?: boolean;
 }
 
+type Job = () => Promise<unknown>;
+
 const stores = new WeakMap<object, Map<string, Entry>>();
+const deferred = new AsyncLocalStorage<Job[]>();
 let generation = 0;
+let background: ((p: Promise<unknown>) => void) | null = null;
+
+/** How a rebuild outlives the response (waitUntil); null turns stale answers off. */
+export function setBackground(run: ((p: Promise<unknown>) => void) | null): void {
+	background = run;
+}
+
+/** Runs `fn` (the request); rebuilds asked for inside it wait in `jobs` until it returns. */
+export async function deferAfter<T>(fn: () => Promise<T>): Promise<{ value: T; jobs: Job[] }> {
+	const jobs: Job[] = [];
+	const value = await deferred.run(jobs, fn);
+	return { value, jobs };
+}
 
 /** Forget everything held (a write may have changed the answers). */
 export function clearShortCache(): void {
@@ -33,18 +61,44 @@ export function shortCached<T>(
 		store = new Map();
 		stores.set(db, store);
 	}
-	const hit = store.get(key);
-	if (hit && !opts.fresh && hit.gen === generation && now - hit.at < ttl) {
-		return hit.value as Promise<T>;
+	const kept = store;
+	const hit = kept.get(key);
+	if (hit && !opts.fresh && hit.gen === generation) {
+		const age = now - hit.at;
+		if (age < ttl) return hit.value as Promise<T>;
+		// Stale but recent: answer with it, rebuild once in the background.
+		const runner = background;
+		if (runner && age < STALE_MS) {
+			if (!hit.refreshing) {
+				hit.refreshing = true;
+				const gen = generation;
+				const job: Job = () =>
+					load().then(
+						(v) => {
+							// A write during the rebuild made it out of date: leave the store alone.
+							if (kept.get(key) === hit && gen === generation)
+								kept.set(key, { at: now, gen, value: Promise.resolve(v) });
+							else hit.refreshing = false;
+						},
+						() => {
+							hit.refreshing = false;
+						}
+					);
+				const queue = deferred.getStore();
+				if (queue) queue.push(job);
+				else runner(job());
+			}
+			return hit.value as Promise<T>;
+		}
 	}
 	const value = load();
 	const entry: Entry = { at: now, gen: generation, value };
-	store.set(key, entry);
-	if (store.size > MAX_ENTRIES) {
-		for (const [k, e] of store) if (now - e.at >= ttl) store.delete(k);
+	kept.set(key, entry);
+	if (kept.size > MAX_ENTRIES) {
+		for (const [k, e] of kept) if (now - e.at >= STALE_MS) kept.delete(k);
 	}
 	value.catch(() => {
-		if (store.get(key) === entry) store.delete(key);
+		if (kept.get(key) === entry) kept.delete(key);
 	});
 	return value;
 }

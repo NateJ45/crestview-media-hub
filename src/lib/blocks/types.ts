@@ -4,6 +4,7 @@
 // src/lib/components/blocks and one entry in registry.ts. DESIGN.md "Public pages and blocks".
 import type { JobKey } from '#lib/content/hub.js';
 import type { Crew } from '#lib/content/sunday.js';
+import type { SubsplashLive } from '#lib/subsplash.js';
 
 export type Link = { label: string; href: string };
 
@@ -458,6 +459,20 @@ export type LiveStageBlock = Base & {
 	note: string;
 };
 
+/**
+ * Watch: the latest sermons and the next live stream, read from Subsplash (subsplash.ts). Live
+ * values only: with the feed off or nothing read yet, it draws nothing at all.
+ */
+export type SermonsBlock = Base & {
+	type: 'sermons';
+	title: string;
+	lede: string;
+	/** How many sermons to show, 1 to 6. Missing = 3. */
+	count?: number;
+	/** Under the list, e.g. every sermon on Subsplash. */
+	link: Link | null;
+};
+
 export type Block =
 	| HeroBlock
 	| JobCardsBlock
@@ -484,7 +499,8 @@ export type Block =
 	| BenchBlock
 	| ShadowSundaysBlock
 	| PerksBlock
-	| LiveStageBlock;
+	| LiveStageBlock
+	| SermonsBlock;
 
 export type BlockType = Block['type'];
 
@@ -516,4 +532,6 @@ export type LiveData = {
 	job?: string;
 	/** /try?sunday=: the Sunday picked on a shadow tile (yyyy-mm-dd), checked on the server. */
 	shadowSunday?: string | null;
+	/** Watch: Subsplash's latest sermons and next live stream (only while the feed is on). */
+	subsplash?: SubsplashLive;
 };

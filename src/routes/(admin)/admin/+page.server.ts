@@ -31,6 +31,7 @@ import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
+import { shootsForQueue } from '#lib/server/shoot-pipeline.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -80,7 +81,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		youthQ,
 		events,
 		back,
-		licences
+		licences,
+		shoots
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -118,7 +120,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
 		backForQueue(env.DB, today).catch(() => []),
 		// Licences due for renewal within 30 days (licences.manage).
-		can(locals.roles, 'licences.manage') ? licencesDue(env.DB, today).catch(() => []) : []
+		can(locals.roles, 'licences.manage') ? licencesDue(env.DB, today).catch(() => []) : [],
+		// Shoots stuck on one pipeline step for over a week (shoots.manage; never throws).
+		shootsForQueue(env.DB, locals.roles, today)
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -169,6 +173,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		events,
 		back,
 		licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
+		shoots,
 		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.
