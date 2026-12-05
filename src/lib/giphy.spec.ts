@@ -112,3 +112,34 @@ describe('sanitiseHits', () => {
 		expect(sanitiseHits({ data: 'x' })).toEqual([]);
 	});
 });
+
+describe('real Giphy media paths', () => {
+	// Giphy's live URLs carry a long `v1.<base64>` segment (103 characters seen on 2026-12-05).
+	const longSeg = `v1.${'Y2lkPTYwYjE'.repeat(9)}x`;
+	it('keeps a hit whose media path has a long v1 segment', () => {
+		const hits = sanitiseHits({
+			data: [
+				{
+					id: 'cCLWHH3fOA7Sw1HSFR',
+					title: 'Thank You GIF',
+					images: {
+						fixed_width_small: rend(
+							'media4.giphy.com',
+							`${longSeg}/cCLWHH3fOA7Sw1HSFR/100w`,
+							'100',
+							'75'
+						),
+						fixed_width: rend('media4.giphy.com', `${longSeg}/cCLWHH3fOA7Sw1HSFR/200w`)
+					}
+				}
+			]
+		});
+		expect(longSeg.length).toBeGreaterThan(100);
+		expect(hits).toHaveLength(1);
+		const tokens = tokensOf(giphyToken(hits[0].ref));
+		expect(JSON.stringify(tokens)).toContain('giphy');
+		expect(giphyPicture(hits[0].ref)?.url).toBe(
+			`https://media4.giphy.com/media/${longSeg}/cCLWHH3fOA7Sw1HSFR/200w.webp`
+		);
+	});
+});
