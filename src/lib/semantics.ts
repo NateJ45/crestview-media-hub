@@ -96,6 +96,7 @@ export const SEMANTICS = {
 	social: s('megaphone', 'pink', 'Social'),
 	/** The social desk's views (ui/Tabs on the week board). */
 	'social-formats': s('layers', 'pink', 'Formats'),
+	'social-reviews': s('video', 'pink', 'Reviews'),
 	'social-playbook': s('book', 'pink', 'Playbook'),
 	'social-lookback': s('chart', 'pink', 'Look-back'),
 	'social-youth': s('shield', 'indigo', 'Youth board'),
@@ -378,6 +379,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/events': 'events',
 	'/my/social': 'social',
 	'/my/social/formats': 'social-formats',
+	'/my/social/reviews': 'social-reviews',
 	'/my/social/playbook': 'social-playbook',
 	'/my/social/look-back': 'social-lookback',
 	'/my/details': 'details',

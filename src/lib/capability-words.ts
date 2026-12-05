@@ -70,6 +70,11 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Creative and social',
 		words: 'Mark posts as posted, move them to next week, edit the social lists'
 	},
+	'reviews.read': {
+		area: 'Creative and social',
+		words: 'Watch videos in review, upload one and comment on a moment'
+	},
+	'reviews.approve': { area: 'Creative and social', words: 'Approve a video or ask for changes' },
 	'social.youth.make': { area: 'Creative and social', words: 'Make posts on the youth account' },
 	'social.youth.approve': {
 		area: 'Creative and social',
@@ -222,6 +227,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'events.all': { sees: ['every team’s events'], group: 'schedule' },
 	'social.read': { sees: ['the social desk'], group: 'team' },
 	'social.manage': { sees: ['marking posts as posted'], group: 'content' },
+	'reviews.read': { sees: ['videos in review'], group: 'team' },
+	'reviews.approve': { sees: ['approving videos'], group: 'content' },
 	'social.youth.make': { sees: ['the youth board'], group: 'team' },
 	'social.youth.approve': { sees: ['approving youth posts'], group: 'content' },
 	'social.youth.oversee': { sees: ['the youth OK-to-post list'], group: 'content' },

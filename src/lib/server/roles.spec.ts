@@ -94,6 +94,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'events.all': ['coordinator', 'admin'],
 	'social.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
+	'reviews.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
+	'reviews.approve': ['coordinator', 'admin', 'creative:lead'],
 	'social.youth.make': ['youth:member', 'youth:lead', 'coordinator', 'admin'],
 	'social.youth.approve': ['youth:lead', 'admin'],
 	'social.youth.oversee': ['youth:lead', 'coordinator', 'admin'],

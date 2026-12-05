@@ -50,6 +50,8 @@ import {
 	weekDays,
 	weekWords
 } from '#lib/social.js';
+import { reviewsForMedia } from '#lib/server/video-review.js';
+import { reviewLine } from '#lib/video-review.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
@@ -74,10 +76,17 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		!youth && post.clipId ? getClip(env.DB, post.clipId, true) : null,
 		!youth && post.shootId ? getShoot(env.DB, post.shootId) : null
 	]);
+	// A review of one of this post's videos (README "Video review"): a note only, it never
+	// changes what `safetyOf` or the preacher's OK say.
+	const reviews =
+		!youth && can(locals.roles, 'reviews.read')
+			? [...(await reviewsForMedia(env.DB, post.media)).values()]
+			: [];
 	const sermon = clip ? await getSermon(env.DB, clip.week) : null;
 	const checklistKey = formatDef(post.format).checklist;
 	const byId = new Map(choices.map((c) => [c.id, c]));
 	return {
+		reviews: reviews.map((r) => ({ ...r, words: reviewLine(r.decision, r.version) })),
 		post: {
 			id: post.id,
 			week: post.week,

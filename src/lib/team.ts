@@ -171,7 +171,12 @@ export const teamWorkspace: readonly NavItem[] = [
 		section: 'team',
 		bar: false,
 		cap: 'social.read',
-		also: ['/my/social/formats', '/my/social/playbook', '/my/social/look-back'],
+		also: [
+			'/my/social/formats',
+			'/my/social/playbook',
+			'/my/social/look-back',
+			'/my/social/reviews'
+		],
 		teams: ['creative']
 	},
 	// The equipment list and the "Something's wrong" cards (README "Gear, faults and panic cards").

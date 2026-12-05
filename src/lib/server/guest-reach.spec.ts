@@ -142,7 +142,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'courses.creative',
 			'guides.read',
 			'social.read',
-			'shoots.read'
+			'shoots.read',
+			'reviews.read'
 		],
 		'creative:lead': [
 			...COMMON,
@@ -157,6 +158,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'news.write',
 			'shoots.manage',
 			'shoots.read',
+			'reviews.approve',
+			'reviews.read',
 			'social.manage',
 			'social.read',
 			'teams.lead'
