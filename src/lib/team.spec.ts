@@ -111,6 +111,7 @@ describe('the three areas', () => {
 			'/my/shoots',
 			'/my/social',
 			'/my/gear',
+			'/my/todos',
 			'/my/help',
 			'/my/details',
 			'/my/settings'

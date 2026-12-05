@@ -19,6 +19,7 @@
 	import { AUDIENCES } from '#lib/announcements.js';
 	import { checklistTotals, confirmedCount, firstName, type RecapData } from '#lib/recap.js';
 	import { FAULT_STATE_WORDS } from '#lib/faults.js';
+	import { streamLine } from '#lib/booth.js';
 	import { longDate, shortDate } from '#lib/team.js';
 	import { instantText, plural } from '#lib/format.js';
 	import type { Thanks } from '#lib/thanks.js';
@@ -170,6 +171,7 @@
 				{:else}
 					<p class="muted">No live run was recorded for this Sunday.</p>
 				{/if}
+				{#if d.stream}<p>{streamLine(d.stream)}</p>{/if}
 			</Card>
 		</div>
 

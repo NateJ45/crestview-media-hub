@@ -228,7 +228,11 @@
 				</a>
 			</Notice>
 		{/if}
-		{#if bulk}<BulkUpload onShowDetails={() => go('needs-details', q, true)} />{/if}
+		{#if bulk}<BulkUpload
+				shoots={data.shoots.choices}
+				pickedShoot={data.shoots.picked}
+				onShowDetails={() => go('needs-details', q, true)}
+			/>{/if}
 	{/snippet}
 	{#snippet grid()}
 		{#if tiles.length}

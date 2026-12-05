@@ -29,6 +29,7 @@ import { interestsForQueue } from '#lib/server/interests.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
+import { shootsForQueue } from '#lib/server/shoot-pipeline.js';
 import { newRequestsForQueue } from '#lib/server/media-requests.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
@@ -79,7 +80,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		youthQ,
 		events,
 		requests,
-		back
+		back,
+		shoots
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -117,7 +119,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// New media requests nobody has looked at (requests.manage).
 		can(locals.roles, 'requests.manage') ? newRequestsForQueue(env.DB).catch(() => []) : [],
 		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
-		backForQueue(env.DB, today).catch(() => [])
+		backForQueue(env.DB, today).catch(() => []),
+		// Shoots stuck on one pipeline step for over a week (shoots.manage; never throws).
+		shootsForQueue(env.DB, locals.roles, today)
 	]);
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
@@ -168,6 +172,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		events,
 		requests,
 		back,
+		shoots,
 		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.

@@ -47,6 +47,8 @@ export type ForYouKind =
 	| 'fault-fixed'
 	// A media request you sent was delivered: hub only, never pushed.
 	| 'request-delivered'
+	// Borrowed kit is past its due day: a calm heads-up to the borrower, hub only, never pushed.
+	| 'kit-due'
 	| 'worship-order'
 	// Youth approvers (social.youth.approve, youth switch on): a youth post waiting for a check,
 	// or a posted one that picks someone no longer on the OK-to-post list. Never pushed.
@@ -143,6 +145,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true),
 	'fault-fixed': meta('updates', 'heads', 'check', 'acc', 'Fault fixed'),
 	'request-delivered': meta('updates', 'heads', 'check', 'acc', 'Request done'),
+	'kit-due': meta('updates', 'heads', 'clock', 'acc', 'Kit due back'),
 	// The coming day's order has not come in or did not read well (worship-watch.ts): a
 	// heads-up, in the hub only, never pushed.
 	'worship-order': coord('requests', 'heads', 'book', 'pp', 'Order of worship'),
