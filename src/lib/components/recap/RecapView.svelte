@@ -221,14 +221,17 @@
 							/>
 						{/snippet}
 					</Field>
-					<Field
-						label="Watching online (type it in, or leave empty)"
-						id="recap-viewers"
-						name="viewers"
-						inputmode="numeric"
-						hint="The hub asks no outside service for this."
-						bind:value={viewers}
-					/>
+					<div class="short">
+						<Field
+							label="Watching online"
+							optional
+							id="recap-viewers"
+							name="viewers"
+							inputmode="numeric"
+							hint="A number you type in. The hub asks no outside service for it."
+							bind:value={viewers}
+						/>
+					</div>
 					{#if streamNumbers}<p class="stream-line">{streamNumbers}</p>{/if}
 					{#if streamLink}
 						<p class="stream-line">
@@ -242,7 +245,7 @@
 			</Card>
 		</div>
 
-		<div class="s-4 m-12 dash-col">
+		<div class="s-4 m-12 dash-col top">
 			<Card tour="recap-share" title="Share it" sem="news" pad="md">
 				{#if recap.newsSlug}
 					<p>
@@ -366,6 +369,16 @@
 	}
 	.gap {
 		margin-bottom: var(--s-3);
+	}
+	/* A number, not a sentence: the box is as wide as what goes in it. */
+	.short {
+		max-width: 20rem; /* raw-ok: a short number field */
+	}
+	/* The share card is as tall as its own words, and stays in view beside a long recap. */
+	.top {
+		align-self: start;
+		position: sticky;
+		top: var(--s-4);
 	}
 	a {
 		color: var(--acc);

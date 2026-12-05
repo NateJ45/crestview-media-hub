@@ -276,7 +276,8 @@ describe('serving milestones coming up', () => {
 			(r) => r.key === 'milestones'
 		);
 		expect(row?.title).toBe('Sam: 25 Sundays next Sunday');
-		expect(row?.href).toBe('/admin/thanks');
+		// A page that answers a GET: thanks are given from a person's page (/admin/thanks is POST only).
+		expect(row?.href).toBe('/admin/people');
 		const vol = await peopleQueueExtras(db, ['volunteer', 'editor'], TODAY);
 		expect(vol.milestones).toEqual([]);
 	});

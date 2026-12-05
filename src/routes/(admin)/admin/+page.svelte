@@ -530,12 +530,12 @@
 	}
 	.head {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
+		align-items: flex-start;
 		gap: var(--s-2);
 	}
 	.att h3 {
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
