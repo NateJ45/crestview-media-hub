@@ -4,8 +4,10 @@ How fast the hub is, how to measure it, and the budgets it keeps.
 
 ## Reading Server-Timing
 
-Every response the Worker renders carries a `Server-Timing` header
-(`src/lib/server/timing.ts`, set in `hooks.server.ts`):
+Every response the Worker renders for a signed-in person carries a `Server-Timing` header
+(`src/lib/server/timing.ts`, `timingFor`, set in `hooks.server.ts`). Signed out there is none
+(2026-12-04): on the sign-in pages the query count would differ between an address on the Roster
+and one that is not. To measure a public page, open it while signed in:
 
 ```
 server-timing: db;dur=41;desc="7 queries, 2 shared, 58ms summed", total;dur=63

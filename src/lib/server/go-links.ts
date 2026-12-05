@@ -215,8 +215,9 @@ export interface AutomaticVerdict {
  * Email scanners and link previewers fetch links before a person does. A fetch that is not
  * clearly a person opening the page in a browser must not record anything: show the
  * "Yes, I'll be there" button instead. Automatic when the method is not GET, a prefetch or
- * preview header is present, `Sec-Fetch-Dest` is present and not "document", or the user
- * agent is empty or on the scanner list.
+ * preview header is present, `Sec-Fetch-Dest` is not "document" (every current browser sends it
+ * on a link click; a scanner dressed as a browser often does not), or the user agent is empty or
+ * on the scanner list.
  */
 export function isAutomatic(method: string, headers: Pick<Headers, 'get'>): AutomaticVerdict {
 	if (method.toUpperCase() !== 'GET') return { automatic: true, why: 'method' };
@@ -232,6 +233,7 @@ export function isAutomatic(method: string, headers: Pick<Headers, 'get'>): Auto
 	const ua = headers.get('user-agent') ?? '';
 	if (!ua.trim()) return { automatic: true, why: 'no-user-agent' };
 	if (BOT_UA.test(ua)) return { automatic: true, why: 'user-agent' };
+	if (!dest) return { automatic: true, why: 'fetch-dest' };
 	return { automatic: false, why: null };
 }
 

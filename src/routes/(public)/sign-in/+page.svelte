@@ -13,6 +13,7 @@
 	import SignInStage from '#lib/components/signin/SignInStage.svelte';
 	import { coordinatorList } from '#lib/content/involved.js';
 	import { authClient, passkeysWork } from '#lib/auth-client.js';
+	import { SHARED_HEADER } from '#lib/shared-computer.js';
 	import { rise } from '#lib/motion.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Turnstile from '#lib/components/public/Turnstile.svelte';
@@ -46,7 +47,11 @@
 
 	async function withPasskey() {
 		passkeyProblem = '';
-		const res = await authClient.signIn.passkey();
+		// "This is a shared computer" counts for a passkey too: a 12-hour session that ends with
+		// the browser (auth.ts, sharedComputer).
+		const res = await authClient.signIn.passkey(
+			shared ? { fetchOptions: { headers: { [SHARED_HEADER]: '1' } } } : undefined
+		);
 		if (res?.error) {
 			passkeyProblem =
 				'That did not work. Use the email link instead, then set up face or fingerprint again.';
