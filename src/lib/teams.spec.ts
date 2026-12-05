@@ -63,6 +63,8 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['coordinator', 'admin', 'editor'],
 	'settings.safeguarding': ['coordinator', 'admin'],
+	'todos.read': ['volunteer', 'coordinator', 'admin'],
+	'todos.manage': ['coordinator', 'admin'],
 	// Booth links (2026-12-04): new, nothing opened them before; the AV team's lamps follow the
 	// gear list's shape (the base volunteer then, av:member now), the switches are admins'.
 	'booth.status': ['volunteer', 'coordinator', 'admin'],
