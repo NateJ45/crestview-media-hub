@@ -422,8 +422,29 @@ export const worshipWorkspace: readonly NavItem[] = [
 		bar: true,
 		also: ['/wiki']
 	},
-	{ href: '/worship/news', label: 'News', icon: 'mail', section: 'team', bar: false }
+	{ href: '/worship/news', label: 'News', icon: 'mail', section: 'team', bar: false },
+	// Team chat for the Worship leader (a chat leader, 2026-12-05): drawn only while teamChat is on
+	// and chat is open to the person (`worshipItemsFor`), so a worship member has no Chat item.
+	{
+		href: '/my/chat',
+		label: 'Chat',
+		icon: 'chat',
+		section: 'team',
+		bar: false,
+		cap: 'chat.read',
+		chat: true
+	}
 ];
+
+/** The Worship workspace's items for these roles: the Chat item only with chat.read and chat on. */
+export function worshipItemsFor(
+	roles: readonly AnyRole[] | undefined,
+	chatOn: boolean | undefined
+) {
+	return worshipWorkspace.filter(
+		(i) => (!i.cap || can(roles ?? [], i.cap)) && (!i.chat || !!chatOn)
+	);
+}
 
 /** The pathname is inside the Worship workspace's own pages. */
 export function inWorship(pathname: string): boolean {

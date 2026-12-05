@@ -97,9 +97,9 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	// The field cards (2026-12-04): the leaders and the Creative lead edit them, as they post shoots.
 	'fieldcards.edit': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	// Team chat (docs/CHAT-PLAN.md) is new: nothing opened it before.
-	'chat.read': ['volunteer', 'coordinator', 'admin'],
-	'chat.post': ['volunteer', 'coordinator', 'admin'],
-	'chat.react': ['volunteer', 'coordinator', 'admin'],
+	'chat.read': ['volunteer', 'coordinator', 'admin', 'worship:lead', 'worshipLead'],
+	'chat.post': ['volunteer', 'coordinator', 'admin', 'worship:lead', 'worshipLead'],
+	'chat.react': ['volunteer', 'coordinator', 'admin', 'worship:lead', 'worshipLead'],
 	'chat.rooms.manage': [
 		'coordinator',
 		'admin',
@@ -108,10 +108,10 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 		'creativeLead',
 		'worshipLead'
 	],
-	'chat.moderate': ['coordinator', 'admin'],
-	'chat.oversee': ['coordinator', 'admin'],
+	'chat.moderate': ['coordinator', 'admin', 'worship:lead', 'worshipLead'],
+	'chat.oversee': ['coordinator', 'admin', 'worship:lead', 'worshipLead'],
 	// Voice rooms in chat (2026-12-05): new, nothing opened it before.
-	'chat.voice': ['volunteer', 'coordinator', 'admin'],
+	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:lead', 'worshipLead'],
 	// Planning Center (2026-12-04): admins only, no old grant reached anything like it.
 	'worship.planning': ['admin'],
 	// Licensing (2026-12-04): leaders only, no old grant reached anything like it.

@@ -237,21 +237,21 @@ export const CAPABILITIES = {
 	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	// Team chat (README "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
 	// person may be in. Which room is the room's own check (the thing a thread is about); these only
-	// say who may use chat at all. Behind the hub setting teamChat (off: 404). Never the guest roles.
+	// say who may use chat at all. Behind the hub setting teamChat (off: 404). The Worship leader is a chat leader like a coordinator (2026-12-05); no other guest role has chat.
 	/** Chat: read. */
-	'chat.read': ['volunteer', 'coordinator', 'admin'],
+	'chat.read': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
 	/** Chat: post. */
-	'chat.post': ['volunteer', 'coordinator', 'admin'],
+	'chat.post': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
 	/** Chat: react. */
-	'chat.react': ['volunteer', 'coordinator', 'admin'],
+	'chat.react': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
 	/** Chat: rooms.manage. */
 	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	/** Chat: moderate. */
-	'chat.moderate': ['coordinator', 'admin'],
+	'chat.moderate': ['coordinator', 'admin', 'worship:lead'],
 	/** Chat: oversee. */
-	'chat.oversee': ['coordinator', 'admin'],
+	'chat.oversee': ['coordinator', 'admin', 'worship:lead'],
 	/** Chat: join a room's voice call (team rooms, Leaders, Sunday crew; behind chatVoice). */
-	'chat.voice': ['volunteer', 'coordinator', 'admin'],
+	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
 	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).

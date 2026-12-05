@@ -21,7 +21,7 @@
 		inWorship,
 		workspaceCurrent,
 		worshipCurrent,
-		worshipWorkspace
+		worshipItemsFor
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
@@ -90,7 +90,9 @@
 		return NAV_SECTIONS.map((s) => ({
 			id: s.id,
 			label: s.label,
-			items: worshipWorkspace.filter((i) => i.section === s.id)
+			items: worshipItemsFor(roles, (page.data as { chatOn?: boolean }).chatOn === true).filter(
+				(i) => i.section === s.id
+			)
 		})).filter((s) => s.items.length);
 	});
 	// `foot` items leave their area for the pinned foot; an area left empty is dropped.

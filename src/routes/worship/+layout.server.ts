@@ -8,6 +8,8 @@ import { loadRail } from '#lib/server/rail.js';
 import { formsInApp } from '#lib/server/forms.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadTourState } from '#lib/server/tours.js';
+import { can } from '#lib/capabilities.js';
+import { chatUnreadTotal, viewerOf } from '#lib/server/chat.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -19,7 +21,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('hub:notices');
 	depends('live:data'); // the rail's clock follows a live run
 	// Independent reads, read together (docs/PERFORMANCE.md).
-	const [meta, rail, tours] = await Promise.all([
+	const [meta, rail, tours, chatUnread] = await Promise.all([
 		getMeta(env.DB),
 		loadRail(
 			locals,
@@ -27,12 +29,16 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			{ rota: who.rota, key: personKey(locals), roles: locals.roles },
 			{ formsInApp: formsInApp(env) }
 		),
-		loadTourState(env.DB, personKey(locals))
+		loadTourState(env.DB, personKey(locals)),
+		// Team chat: null while the switch is off or chat is not open to them (no Chat item then).
+		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null
 	]);
 	return {
 		...who,
 		version: meta?.version ?? null,
 		rail,
-		tours
+		tours,
+		chatOn: chatUnread !== null,
+		chatUnread: chatUnread ?? 0
 	};
 };
