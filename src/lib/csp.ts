@@ -46,8 +46,16 @@ export function cspDirectives(realtimeUrl?: string): Record<string, Source[]> {
 		'script-src': ['self', 'unsafe-hashes', SVELTE_REPLAY_HASH, ANALYTICS_SCRIPT, TURNSTILE],
 		'style-src': ['self', 'unsafe-inline', 'https://fonts.googleapis.com'],
 		'font-src': ['self', 'data:', 'https://fonts.gstatic.com'],
-		// YouTube thumbnails in guides and Learn; blob: for upload previews and the 3D model.
-		'img-src': ['self', 'data:', 'blob:', 'https://i.ytimg.com'],
+		// YouTube thumbnails in guides and Learn; blob: for upload previews and the 3D model;
+		// Subsplash sermon pictures on Watch (only Subsplash hosts are stored: isSubsplashUrl).
+		'img-src': [
+			'self',
+			'data:',
+			'blob:',
+			'https://i.ytimg.com',
+			'https://subsplash.com',
+			'https://*.subsplash.com'
+		],
 		'media-src': ['self', 'blob:'],
 		// blob: because three.js's GLTF loader fetches the 3D desk's embedded textures that way.
 		'connect-src': ['self', 'blob:', ANALYTICS_CONNECT, TURNSTILE, ...(socket ? [socket] : [])],

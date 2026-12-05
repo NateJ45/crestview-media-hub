@@ -25,6 +25,15 @@ export function watchPage(): PageMeta {
 				],
 				note: 'No sound? Check the volume on the player itself, then on your phone or computer. You can also watch in the Crestview app on your phone or TV.'
 			},
+			// Live from Subsplash (subsplash.ts): draws nothing until the feed is on and has read.
+			{
+				id: 'sermons',
+				type: 'sermons',
+				title: 'Latest sermons',
+				lede: 'Missed a Sunday? Catch up on the most recent messages.',
+				count: 4,
+				link: { label: 'Every sermon on Subsplash', href: subsplash.mediaUrl }
+			},
 			cta({
 				emphasis: 'secondary',
 				title: 'Someone like you makes this stream',

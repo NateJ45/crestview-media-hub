@@ -2237,6 +2237,16 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 - **Your reports, last 30 days**: a flush card of the reader's own fault reports (`myReports` in `src/lib/server/my-faults.ts`, the person is `locals.rota`): their words, the item, the day and where it stands as calm words, never red, no names. Hidden when there are none.
 - `/my/problem` goes back to `/my/help`, and on a phone "Send to the leaders" is the docked bar.
 
+## Kit bag (2026-12-04)
+
+Who has the church camera, in one glance and one button (README "Gear, faults and panic cards", `docs/CREATIVE-TOOLS-PLAN.md` part 3). Photo and video gear only.
+
+- **Item panel** (`gear/KitPanel.svelte`): a raised card with the item's job colour as a 3px top edge. A square lamp with a shape and a word (a house and "In" when it is in the cupboard, an arrow and "Out" when taken; quiet blue and neutral grey, never red or green), then the state in `--t-lg`: "In the cupboard", "You have it, back by Tue 9 Dec" or "With Sam, back by Tue 9 Dec". Under it one action: "Take it" with a "Back by" date field (default a week, at most 60 days), or "Bring it back" for the holder (primary), or "Mark as back" for a leader (secondary). The date field and button sit on one row from 640px and stack under it.
+- **Kit out strip** (`gear/KitOutStrip.svelte`, top of the Gear list): Creative items only, a count line ("2 out, 5 in the cupboard"), then one row per item that is out: tile, name, who and when. Nothing out is one calm line. Hidden when there is no photo or video kit.
+- **What I have** (`gear/WhatIHave.svelte`, top of the shoot board): the person's own kit, each row the name, the due words and a quiet "Bring back"; "Take kit" opens a right sheet of the cupboard by job with 44px tick rows, an optional "For which shoot?" (due the day after it) and a "Back by" field when no shoot is picked. A leader also sees "Out with the team" with "Mark as back".
+- **Words:** past due is "due back Tue 2 Dec" in the same ink as before, never red, never a count of days, never a nag. First names only. The For you item is "The Wide lens was due back Tue 9 Dec", hub only.
+- **Design picks:** the one-big-state-line and one-button layout from OpenTable's reservation screen (Mobbin), key and value rows from Trainline's booking details, a quiet bring-it-back row from Headway's library; none copied.
+
 ## Guided fixes (2026-12-02)
 
 For someone mid-service with a phone in one hand: a help card worked through one step at a time (`components/panic/GuidedFix.svelte` at `/my/help/walk/<card>`, logic in `src/lib/guided-fix.ts`, README "Gear, faults and panic cards").
@@ -2688,6 +2698,10 @@ Picks (Mobbin): OpenAI's roles row and Lex's group card for the job card (name, 
 - **Path cards** (`hubPreview` `cards`): a step may carry `when` ("When it happens", 40 characters at most), a few words beside the numeral: "At home, any time", "A few Sundays", "When you are ready". Words only: never a bar, a lock or anything that says the visitor is behind.
 - **When and Where** (`steps` `stack`): a step with `place` draws two labelled pills, When (clock, the step's `time`) and Where (pin, the rooms), stacked on a phone and side by side from 1024px, then a quiet "Add to calendar" link to the existing `/this-sunday.ics`. `place` takes the token `{rooms}`: the distinct rooms of the Sunday's services, from Setup; no rooms, no Where pill. `find` ("How to find us", 160 characters) is one sentence of directions under the pills and draws nothing while empty: it is empty in the code default and stays so until someone types it in the page editor. A text field may now carry `max` (the most characters), checked by `validatePageMeta`.
 - **Watch** (`liveStage`): the off-air stage's action row ends with the same "Add to calendar" link while a next service is known. It is never drawn while the player shows.
+
+#### Latest sermons block (2026-12-04, dark until the Subsplash feed is on)
+
+`sermons` (`SermonsBlock.svelte`, `/watch` after the player; README "Subsplash feed"): a heading and lede, with "Next live stream" beside them from 1024px (under them before) when Subsplash lists one: a 4.5rem stage-coloured date block (short month in caps over the day at `--t-2xl`), then the label, title and church-clock time. Under it up to `count` (1 to 6, default 4) sermons. The newest leads as a big card (one link: 16:9 picture with a "Latest" chip, the full day, the title at `--t-lg`, `--t-xl` from 640px, and "Watch on Subsplash"); the rest run as a ruled list (picture 7.5rem wide, 5.5rem under 480px, day without the weekday, title, arrow), beside the lead at 7 to 5 from 1024px and under it before. The space between rows sits outside each link so two targets never touch. A sermon with no picture gets a stage panel with a play icon (no words). Hover: accent ring on the lead, underline on a row's title, picture scale 1.03 and an arrow nudge only with hover and full motion. Spacing is `--pub-*` and the space scale only. Picks (2026-12-04, Mobbin): Going's "Most recent" lead plus list, NYT's podcast rows (date above title), Square's event date block, Meetup's chip on the picture, and the UI catalogue's light podcast player card. It is live data, never stored words: with the feed off or nothing read, `PageBlocks` leaves the block out so no gap shows.
 
 ### How to add a block
 

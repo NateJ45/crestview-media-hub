@@ -135,6 +135,18 @@ To turn it on:
 
 Way back: switch a link off (its last state is forgotten at once), or `npx wrangler secret delete BRIDGE_SECRET --config workers/realtime/wrangler.jsonc` to shut the door, or `.\install-windows.ps1 -Uninstall` on the booth PC.
 
+## Subsplash feed (built 2026-12-04, off; waiting on Subsplash)
+
+Two halves: the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET`, and the Hub setting "Subsplash feed" (Hub settings, `/admin/content/settings`). Both on, the Watch page shows the latest sermons and the next live stream from Subsplash (README "Subsplash feed"). Either off: no request to Subsplash, and `/watch` is as it was. Who owns Subsplash and the stream schedule is on the Dec 8 planning meeting agenda.
+
+1. **Jess asks Subsplash** (her Client Success Manager) for API access for the church, and someone with the church's say-so fills in the documents form at developer.subsplash.com/form. The form gives the API documents only; the credentials come from the account manager.
+2. **Finish the reader** (a session in this repo): read the documents, fill in `readFromSubsplash` and `WEBHOOK_SCHEME` in `src/lib/server/subsplash-api.ts` (its top note lists what), rename the secrets if Subsplash calls them something else (`src/app.d.ts`, `docs/OWNERSHIP.md`, this step), add any picture host that is not on `subsplash.com` to `img-src` in `src/lib/csp.ts`, and test with placeholder fixtures. Merge.
+3. **The secrets**: put the credentials in 1Password ("Crestview Media hub - Subsplash"), then run `npx wrangler secret put SUBSPLASH_CLIENT_ID` and `npx wrangler secret put SUBSPLASH_CLIENT_SECRET` in the hub repo, pasting each at the prompt (never into a file or a chat).
+4. **Turn it on**: Hub settings, tick "Subsplash feed", Save. Within 15 minutes the hint under it reads "Last read from Subsplash ..."; then open `/watch` and check the cards open the right sermons.
+5. **Webhook (optional, faster updates)**: in Subsplash make a webhook for the media and event changes pointing at `<hub address>/api/subsplash`, copy its secret, and run `npx wrangler secret put SUBSPLASH_WEBHOOK_SECRET`. Without it the pull still reads every 15 minutes.
+
+Way back: untick "Subsplash feed" (the block goes from `/watch` at once). To remove the keys too: `npx wrangler secret delete SUBSPLASH_CLIENT_ID` and the same for the other two; the cached rows are only read while it is on (or run `DELETE FROM subsplash_items`).
+
 ## Planning Center (`PCO_APP_ID`, `PCO_SECRET`, built 2026-12-04, off)
 
 Reads Planning Center Services plans into this Sunday's order (README "Planning Center"). Two things must both be true: the token secrets are set and an admin has switched it on. Nothing is sent to Planning Center: the hub only reads plan and item titles, lengths and order.
