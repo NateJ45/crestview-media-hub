@@ -152,6 +152,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'thanks.give': ['coordinator', 'admin'],
 	'recap.own': ['volunteer', 'coordinator', 'admin'],
 	'recap.manage': ['coordinator', 'admin'],
+	'stream.read': ['coordinator', 'admin'],
+	'stream.edit': ['coordinator', 'admin'],
 	'tours.use': [
 		'volunteer',
 		'coordinator',

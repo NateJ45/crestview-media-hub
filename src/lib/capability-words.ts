@@ -129,6 +129,8 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'staff.overview': { area: 'Running the rota', words: 'See the church overview of this Sunday' },
 	'report.read': { area: 'Running the rota', words: 'Read the report' },
 	'health.read': { area: 'Running the rota', words: 'See rota health' },
+	'stream.read': { area: 'Running the rota', words: 'See how the livestream did' },
+	'stream.edit': { area: 'Running the rota', words: 'Type in the livestream numbers' },
 	'tours.counts': { area: 'Running the rota', words: 'See how many people finished each tour' },
 
 	'settings.edit': { area: 'Content and pages', words: 'Change Hub settings' },
@@ -209,6 +211,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	},
 	'report.read': { sees: ['the report'], group: 'insights' },
 	'health.read': { sees: ['rota health'], group: 'insights' },
+	'stream.read': { sees: ['the stream report'], group: 'insights' },
+	'stream.edit': { sees: ['the stream numbers'], group: 'insights' },
 	'staff.overview': { sees: ['this Sunday', 'the gaps', 'training counts'], group: 'today' },
 	'guides.read': { sees: ['the guides'], group: 'academy' },
 	'guides.edit': { sees: ['writing guides'], group: 'content' },

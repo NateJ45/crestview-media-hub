@@ -248,6 +248,9 @@
 			: `Counting since ${dayWordsYear(since)}.`}
 	>
 		{#snippet primary()}
+			{#if data.streamLink}
+				<Button variant="secondary" icon="chart" href="/admin/stream">Stream report</Button>
+			{/if}
 			<Button variant="secondary" icon="arrow-down" href="/admin/report/csv" download>
 				Download the numbers (CSV)
 			</Button>

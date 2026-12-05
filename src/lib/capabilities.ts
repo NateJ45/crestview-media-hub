@@ -98,6 +98,10 @@ export const CAPABILITIES = {
 	'report.read': ['coordinator', 'admin', 'viewer'],
 	/** Rota health (/admin/health): each person's load, the goal and decisions. Not church staff. */
 	'health.read': ['coordinator', 'admin'],
+	/** How the livestream did, as counts (/admin/stream, the recap's stream line). Leaders only. */
+	'stream.read': ['coordinator', 'admin'],
+	/** Type or correct a service's stream numbers. */
+	'stream.edit': ['coordinator', 'admin'],
 	/** The church-staff overview (/admin/staff): this Sunday, gaps, training, counts. Read only. */
 	'staff.overview': ['coordinator', 'admin', 'viewer'],
 	'guides.read': [
