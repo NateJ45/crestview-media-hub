@@ -644,6 +644,8 @@ export interface RoomSummary {
 	ask?: { mine: boolean; waiting: boolean; who: string };
 	/** Build C: the rail category of a room that makes itself (info, projects, jobs...). */
 	category?: string;
+	/** This person pinned it to the top of their own rail. */
+	pinned?: boolean;
 }
 
 export interface RoomList {
@@ -668,6 +670,10 @@ export interface DmSummary {
 	preview: string;
 	/** SERVER SIDE ONLY: the other members' person keys. */
 	others: string[];
+	/** This person pinned it to the top of their own list. */
+	pinned?: boolean;
+	/** This person hid it and nothing has been said in it since: off their list, never left. */
+	hidden?: boolean;
 }
 
 /** The newest shown message of each direct message, as one short line. */
@@ -705,10 +711,11 @@ async function listDms(db: D1Database, v: ChatViewer): Promise<DmSummary[]> {
 		.all<{ id: string; title: string; dm_key: string | null; created_at: string }>();
 	if (!results.length) return [];
 	const ids = results.map((r) => r.id);
-	const [members, counts, previews] = await Promise.all([
+	const [members, counts, previews, places] = await Promise.all([
 		dmMembers(db, ids),
 		unreadIn(db, v, ids),
-		dmPreviews(db, v, ids)
+		dmPreviews(db, v, ids),
+		roomPlacesFor(db, v)
 	]);
 	return results
 		.map((r) => {
@@ -720,10 +727,15 @@ async function listDms(db: D1Database, v: ChatViewer): Promise<DmSummary[]> {
 				unread: counts.get(r.id)?.n ?? 0,
 				lastAt: counts.get(r.id)?.last ?? r.created_at,
 				preview: previews.get(r.id) ?? '',
-				others
+				others,
+				...(places.get(r.id)?.pinned ? { pinned: true } : {}),
+				...(isHidden(places.get(r.id), counts.get(r.id)?.top) ? { hidden: true } : {})
 			};
 		})
-		.sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''));
+		.sort(
+			(a, b) =>
+				Number(!!b.pinned) - Number(!!a.pinned) || (b.lastAt ?? '').localeCompare(a.lastAt ?? '')
+		);
 }
 
 /**
@@ -810,6 +822,7 @@ export async function listRooms(
 	);
 	if (mayManageRoom(v.roles, null)) mayCreate.push('everyone');
 	const dms = dmViewer(v, gate) ? await listDms(db, v) : null;
+	const places = await roomPlacesFor(db, v);
 	return {
 		dms,
 		youthOn: gate.youthOn,
@@ -824,6 +837,7 @@ export async function listRooms(
 			...(a.made ? { category: a.made.category } : {}),
 			lastAt: counts.get(a.roomId)?.last ?? null,
 			overseen: !!a.team && !mine.has(a.team),
+			...(places.get(a.roomId)?.pinned ? { pinned: true } : {}),
 			...(a.crew
 				? {
 						sunday: {
@@ -954,15 +968,15 @@ async function unreadIn(
 	db: D1Database,
 	v: ChatViewer,
 	roomIds: string[]
-): Promise<Map<string, { n: number; last: string | null }>> {
-	const out = new Map<string, { n: number; last: string | null }>();
+): Promise<Map<string, { n: number; last: string | null; top: number }>> {
+	const out = new Map<string, { n: number; last: string | null; top: number }>();
 	if (!roomIds.length) return out;
 	const marks = roomIds.map((_, i) => `?${i + 2}`).join(', ');
 	const { results } = await db
 		.prepare(
 			`SELECT m.room_id AS room,
 			        SUM(CASE WHEN m.id > COALESCE(r.last_id, 0) AND m.author != ?1 THEN 1 ELSE 0 END) AS n,
-			        MAX(m.at) AS last
+			        MAX(m.at) AS last, MAX(m.id) AS top
 			 FROM chat_messages m
 			 LEFT JOIN chat_reads r ON r.room_id = m.room_id AND r.person = ?1
 			 WHERE m.room_id IN (${marks}) AND m.reply_to IS NULL
@@ -970,8 +984,9 @@ async function unreadIn(
 			 GROUP BY m.room_id`
 		)
 		.bind(v.key, ...roomIds)
-		.all<{ room: string; n: number; last: string | null }>();
-	for (const r of results) out.set(r.room, { n: Number(r.n) || 0, last: r.last });
+		.all<{ room: string; n: number; last: string | null; top: number | null }>();
+	for (const r of results)
+		out.set(r.room, { n: Number(r.n) || 0, last: r.last, top: Number(r.top) || 0 });
 	return out;
 }
 
@@ -3723,6 +3738,117 @@ export async function setRoomPref(
 			mute === undefined ? (before?.muteUntil ?? null) : mute,
 			now.toISOString()
 		)
+		.run();
+	return true;
+}
+
+/** Where a person put a room in their own rail: pinned to the top, or hidden until it speaks. */
+interface RoomPlace {
+	pinned: boolean;
+	/** The room's newest message when it was hidden; null when it is not hidden. */
+	hiddenAfter: number | null;
+}
+
+async function roomPlacesFor(db: D1Database, v: ChatViewer): Promise<Map<string, RoomPlace>> {
+	const out = new Map<string, RoomPlace>();
+	if (!v.key) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT room_id, pinned_at, hidden_after FROM chat_room_prefs
+			 WHERE person = ? AND (pinned_at IS NOT NULL OR hidden_after IS NOT NULL)`
+		)
+		.bind(v.key)
+		.all<{ room_id: string; pinned_at: string | null; hidden_after: number | null }>();
+	for (const r of results)
+		out.set(r.room_id, { pinned: !!r.pinned_at, hiddenAfter: r.hidden_after });
+	return out;
+}
+
+/** Hidden only while nothing newer has been said: a new message brings the conversation back. */
+const isHidden = (p: RoomPlace | undefined, top = 0) =>
+	p?.hiddenAfter != null && top <= p.hiddenAfter;
+
+/**
+ * Pin a room to the top of the viewer's own rail, or hide a direct message from their list until
+ * someone says something in it. Their own view only: nobody else sees either, nothing is left,
+ * archived or deleted, and the room must open for them (`accessForRoom`). Only a direct message
+ * can be hidden (a room is muted instead).
+ */
+export async function setRoomPlace(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: unknown,
+	change: { pin?: unknown; hide?: unknown },
+	now = new Date()
+): Promise<boolean> {
+	if (!isRoomId(roomId)) return false;
+	const a = await accessForRoom(db, v, roomId, now);
+	if (!a.ok) return false;
+	const pin = typeof change.pin === 'boolean' ? change.pin : undefined;
+	const hide = typeof change.hide === 'boolean' ? change.hide : undefined;
+	if (pin === undefined && hide === undefined) return false;
+	if (hide !== undefined && a.kind !== 'dm') return false;
+	const at = now.toISOString();
+	if (pin !== undefined)
+		await db
+			.prepare(
+				`INSERT INTO chat_room_prefs (person, room_id, pinned_at, updated_at) VALUES (?1, ?2, ?3, ?4)
+				 ON CONFLICT (person, room_id) DO UPDATE SET pinned_at = ?3, updated_at = ?4`
+			)
+			.bind(v.key, a.roomId, pin ? at : null, at)
+			.run();
+	if (hide !== undefined)
+		await db
+			.prepare(
+				`INSERT INTO chat_room_prefs (person, room_id, hidden_after, updated_at)
+				 VALUES (?1, ?2, CASE WHEN ?3 THEN COALESCE((SELECT MAX(id) FROM chat_messages WHERE room_id = ?2), 0) END, ?4)
+				 ON CONFLICT (person, room_id) DO UPDATE SET hidden_after = excluded.hidden_after, updated_at = ?4`
+			)
+			.bind(v.key, a.roomId, hide ? 1 : 0, at)
+			.run();
+	return true;
+}
+
+/**
+ * Mark one room read, or unread, from the rail. Read moves the marker to the room's newest
+ * message (`markRead`). Unread is the one place the marker goes back, and only because the
+ * person asked: to just before the newest shown message that somebody else wrote, so the room
+ * counts 1 until they open it. False when the room does not open for them or has nothing to mark.
+ */
+export async function markRoom(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: unknown,
+	read: boolean,
+	now = new Date()
+): Promise<boolean> {
+	if (!isRoomId(roomId)) return false;
+	const a = await accessForRoom(db, v, roomId, now);
+	if (!a.ok) return false;
+	if (read) {
+		const top = await db
+			.prepare(`SELECT MAX(id) AS id FROM chat_messages WHERE room_id = ?`)
+			.bind(a.roomId)
+			.first<{ id: number | null }>();
+		if (!top?.id) return false;
+		await markRead(db, v, a, top.id, now);
+		return true;
+	}
+	const last = await db
+		.prepare(
+			`SELECT MAX(id) AS id FROM chat_messages
+			 WHERE room_id = ?1 AND author != ?2 AND reply_to IS NULL
+			   AND taken_down_at IS NULL AND hidden_at IS NULL`
+		)
+		.bind(a.roomId, v.key)
+		.first<{ id: number | null }>();
+	if (!last?.id) return false;
+	await db
+		.prepare(
+			`INSERT INTO chat_reads (room_id, person, last_id, at) VALUES (?1, ?2, ?3, ?4)
+			 ON CONFLICT (room_id, person) DO UPDATE SET last_id = MIN(last_id, ?3), at = ?4`
+		)
+		.bind(a.roomId, v.key, last.id - 1, now.toISOString())
 		.run();
 	return true;
 }

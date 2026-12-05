@@ -3627,8 +3627,11 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 **Where it is** (2026-12-05).
 
 - Chat: the rail (a room, a person under Direct messages and the pinned places: open, new tab,
-  copy link, and for a room you are not in its four "Tell me about" levels and mute), a message (reply, reply in thread, add a reaction, the
-  ••• list, report, hide and take down set apart), a person's name or picture in a thread and
+  copy link; Mark as read or Mark unread; Pin to top, which moves it to a "Pinned" group
+  that leads your rail; for a room you are not in, its four "Tell me about" levels and mute;
+  for a direct message, Hide conversation and Leave conversation, which asks first with the
+  room header's own confirm), a message (reply, reply in thread, add a reaction, the ••• list
+  with Copy link to message, report, hide and take down set apart), a person's name or picture in a thread and
   their row in the member list (view profile, mention, message).
 - The sidebar's items, in every workspace: open, new tab, copy link.
 - Tables, through `DataTable`'s `rowmenu` (`ContentList` passes it on): the page gives the
@@ -3659,14 +3662,25 @@ live; a menu of one item helps nobody); booth map boxes (the editor has its own 
 and Undo); the buttons on shoot and event cards that take or give back a place (one deliberate
 press, kept a button); bulk selection (the `BulkBar` already holds its actions in view); words,
 headings and empty space (copy, search and Inspect stay the browser's); the live run and the
-checklist (`data-no-ctx`); `/go` and sign-in; public pages for visitors. In chat, not offered
-because the hub has no such action: mark one room read or unread from the rail (the server marks
-read up to a message of the open room), a link to one message, leaving a conversation from the
-rail (its confirm lives in the open room's header menu). A person outside chat (Roster,
+checklist (`data-no-ctx`); `/go` and sign-in; public pages for visitors. A person outside chat (Roster,
 People, the directory): "Message" needs chat's own opaque person id, which those pages do not
 carry, and "Say thanks" is a sheet on the person's page, one press away. A Schedule cell: it is
 a field (the browser keeps its menu there), clearing it is the blank choice in its own list, and
 asking for cover lives on "Needs you".
+
+**The chat rail's own choices** (2026-12-05, Nathan asked for them; migration 0175). The one
+place a menu has actions the row does not show as buttons, because a rail row has no room for
+them: the menu opens from a right-click, a long press and the keyboard's menu key, so each is
+still within reach of a finger and a key, and Pin, Hide and Leave are in the open room's
+header menu too. Each is the person's own view and nothing else: pinned and hidden sit beside
+the level and the mute in `chat_room_prefs` (`setRoomPlace`), read and unread move only their
+own marker (`markRoom`), and every one goes through `accessForRoom` first. "Hide", never
+"Archive": a hidden direct message is off your list only, nobody leaves, nothing is deleted,
+and the next message in it (or opening it again from "Start a message") brings it back. A room
+cannot be hidden; it is muted instead. "Mark unread" sets the room to one new message, the
+newest that someone else wrote. "Copy link to message" is the room's address with `#m<id>`,
+which the room already reads; it opens only for people the room opens for. A toast with Undo
+follows Pin and Hide.
 
 ## Do and don't
 

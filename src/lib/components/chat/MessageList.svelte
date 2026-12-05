@@ -228,6 +228,18 @@
 			note = 'That could not be copied.';
 		}
 	}
+	// A link to one message of a room: the room's own address and the `#m<id>` the room already
+	// reads to bring a message into view. Only someone the room opens for can follow it.
+	const linkable = (m: ChatMessage) =>
+		idPrefix === 'm' && m.root == null && page.url.pathname.startsWith('/my/chat/r/');
+	async function copyLink(m: ChatMessage) {
+		try {
+			await navigator.clipboard.writeText(`${page.url.origin}${page.url.pathname}#m${m.id}`);
+			note = 'Link copied. It opens for people who can read this room.';
+		} catch {
+			note = 'That could not be copied.';
+		}
+	}
 	// The ••• menu on a message: everything beyond react and reply, the danger ones last.
 	function overflow(m: ChatMessage) {
 		if (m.state !== 'shown') return [];
@@ -238,6 +250,8 @@
 				onselect: () => void run(feed.setPin(m.id, !m.pinned))
 			});
 		if (m.body) items.push({ label: 'Copy text', onselect: () => void copy(m) });
+		if (linkable(m))
+			items.push({ label: 'Copy link to message', onselect: () => void copyLink(m) });
 		items.push({
 			label: savedSet.has(m.id) ? 'Remove from saved' : 'Save message',
 			onselect: () => void toggleSaved(m)
@@ -267,6 +281,7 @@
 		'Pin to the room': 'pushpin',
 		Unpin: 'pushpin',
 		'Copy text': 'copy',
+		'Copy link to message': 'link',
 		'Save message': 'star',
 		'Remove from saved': 'star',
 		'Mark as announcement': 'megaphone',
