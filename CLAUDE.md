@@ -93,6 +93,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3 has no `platform`). Secret types live in `src/app.d.ts`.
 - POSTs from other machines must be `application/json`: SvelteKit forbids cross-site text/plain or untyped POSTs. `trustedOrigins: ['*']` is not the fix.
 - Public endpoints never write to D1 before the caller is verified.
+- Desktop companion feed (`/api/companion`, 2026-12-04, README "Desktop companion"): bearer `COMPANION_TOKEN`, member `COMPANION_MEMBER` (both secrets); counts and times only, read only, never a name.
 - `SHEET_URL` unset = fixture mode (`fixtures/snapshot.json`, placeholder names).
 - Tests use `src/lib/server/d1-sqlite.testutil.ts` (node:sqlite running the real migrations), not a Workers test pool.
 

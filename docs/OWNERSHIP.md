@@ -75,6 +75,8 @@ manager item that two church people can open):
 | `PCO_APP_ID`         | Hub (not set today) | `PCO_SECRET` (one Planning Center personal access token, made by a church Planning Center admin at api.planningcenteronline.com, Personal Access Tokens). Read only use; README "Planning Center" |
 | `PCO_SECRET`         | Hub (not set today) | `PCO_APP_ID`. Either unset = no request to Planning Center. A new token means both are put again                                                                                                  |
 | `PCO_WEBHOOK_SECRET` | Hub (not set today) | The authenticity secret of the Planning Center webhook subscription to `/api/pco`. Unset = the webhook is a 404                                                                                   |
+| `COMPANION_TOKEN`    | Hub (optional)      | The desktop console's copy of the token. Unset = `/api/companion` is always a 401 (README "Desktop companion")                                                                                    |
+| `COMPANION_MEMBER`   | Hub (optional)      | The rota name the companion feed answers for                                                                                                                                                      |
 
 Moving to a church Cloudflare account. A Worker does not transfer between accounts: it is
 re-deployed into the new one. Membership is the easy route and the better first step.

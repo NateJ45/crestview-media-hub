@@ -414,6 +414,18 @@ Sheet calls, only on approval: two `setSlot` with `by` = the coordinator and `ex
 
 On the page (2026-12-03): picking one of a partner's Sundays sends nothing; the docked bar shows a sentence naming both sides and "Send the ask" posts the same `?/offer` fields as before (without scripts each row keeps its own "Ask <name>" button). "Your swaps" rows keep their date and name both sides (`mine` in `swap/+page.server.ts`, read only).
 
+## Desktop companion (`/api/companion`, 2026-12-04)
+
+A read-only JSON feed for one member's desktop console (the maintainer's own app, outside this repo). `GET /api/companion` with `Authorization: Bearer <COMPANION_TOKEN>` (compared in constant time with `bearerMatches`) answers `{ nextShift, onAir, swapsWaiting, enquiriesNew, generatedAt }`; anything else is a 401. No CORS, `Cache-Control: no-store`, nothing written to D1 (expired swaps are filtered by `expires_at`, not swept). Counts and times only, never a name or contact.
+
+- `nextShift`: Unix seconds of the start of the member's next Sunday job (their slot's service; Photo and Video take the earliest service) that starts within 7 days, kept while it is under way (75-minute live window); else `null`. Special rows have no regular time and are skipped.
+- `onAir`: the same clock as `/watch`'s `liveStage` block (`serviceStatus` over `loadPublicSunday`), true inside a live window.
+- `swapsWaiting`: open swaps asked of the member by name (not passed, not lapsed) plus agreed swaps waiting for a leader's approval.
+- `enquiriesNew`: Try a Sunday enquiries on the `new` stage.
+- `generatedAt`: Unix seconds.
+
+The member is the Worker secret `COMPANION_MEMBER` (their rota name, a secret so no name is in the repo); `COMPANION_TOKEN` unset means every call is a 401. Code: `src/lib/server/companion.ts` (tested in `companion.spec.ts`), route `src/routes/api/companion`. The token lives only in the Worker secret and on the maintainer's own machine.
+
 ## Availability (`/my/availability`)
 
 The next twelve Sundays and special services as tiles; tap one to say you can't. Days already away are shown; a day you hold a job on links to "I can't make it" and cannot be ticked. Also "how often" and "never these weeks" (1st to 5th Sunday). Read only unless `FORMS_IN_APP` is `on`. Nothing is stored in the hub (`src/lib/server/availability.ts`).
