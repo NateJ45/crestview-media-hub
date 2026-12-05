@@ -167,6 +167,33 @@ line for a real page, move the directives in `vite.config.ts` from `reportOnly` 
 (keep `report-uri`; no `report-to`, which makes Chrome drop `report-uri` and whose batches never arrived in testing), check home, sign-in, `/my`, `/admin`, a guide with a
 picture, the 3D desk and This Sunday live with the console open, and deploy.
 
+## Edge cache (2026-12-05)
+
+Workers Caching is on (`wrangler.jsonc` `cache`): Cloudflare answers from its own cache before
+the Worker runs, and it would keep any 200 with no `Cache-Control` for two hours. So every
+response leaves `hooks.server.ts` through `edgeCacheHeaders` (`src/lib/server/edge-cache.ts`):
+
+- **Kept:** the public pages in `EDGE_PAGES` (home, `/creative`, `/watch`, `/learn`, `/try`,
+  `/sign-in`) and their `__data.json`, only for a 200 GET with nobody signed in, no
+  `Authorization`, no `Set-Cookie` and no cookie except `theme` and `text`. They get
+  `public, max-age=0, s-maxage=300`, `Vary: Cookie` (a session cookie never matches a kept copy)
+  and `Cache-Tag: public`. A route's own `public` files (released media, robots.txt, the sitemap)
+  keep their browser rule and get at most 300 seconds at the edge and the same tag.
+- **Never kept:** everything else is `private` (or the route's own `private`/`no-store`).
+  A new route that should be public at the edge goes in `EDGE_PAGES` with a test; never mark a
+  signed-in or per-person response `public`.
+- **Purged:** a successful write by a signed-in person in the leaders' area (`/(admin)` routes:
+  pages, media, content, hub settings, Setup, Roster, Schedule) purges the `public` tag
+  (`purgesEdge`, in `waitUntil`), and so do the pull when the rota copy changed and a planned
+  publish. Anything else (a script writing D1, the clock moving the Sunday card) shows within
+  300 seconds. Each deploy starts empty: the Worker version is part of the cache key, so keep
+  `cross_version_cache` off.
+- **Reading it:** `cf-cache-status: HIT` on a public page fetched with no cookies. Local
+  `wrangler dev` has no edge cache, so local runs and e2e always reach the Worker.
+- A kept page repeats one CSP nonce to every visitor for up to 300 seconds. The CSP is
+  report-only and these pages reflect nothing from the request, so this is accepted; if the CSP
+  is switched to enforcing, look again at hash mode for the public pages.
+
 ## Layout
 
 - `src/app.css`: design tokens (light default, deep navy dark mode); `src/lib/components/ui/`: the shared component kit. Both are specified in `docs/DESIGN.md`.

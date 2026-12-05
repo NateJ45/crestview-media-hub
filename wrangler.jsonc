@@ -8,6 +8,11 @@
 	"observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 1 } },
 	// Source maps go up with each deploy so Logs and traces stack lines name src/ files.
 	"upload_source_maps": true,
+	// Workers Caching: Cloudflare answers from its cache before the Worker runs. Only signed-out
+	// public pages and public files are ever marked cacheable; every other response leaves
+	// hooks.server.ts as `private` (src/lib/server/edge-cache.ts, README "Edge cache"). Each
+	// deploy starts from an empty cache: keep `cross_version_cache` off.
+	"cache": { "enabled": true },
 	// No Smart Placement: tried 2026-12-03, it sent Ohio requests to Madrid and made pages about
 	// four times slower (docs/PERFORMANCE.md "Smart Placement"). Do not add it back unmeasured.
 	"assets": {
