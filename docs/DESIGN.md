@@ -3068,6 +3068,30 @@ the catalogue's roster picks (Mobbin; patterns only). What changed, and the rule
   never alone on a line under it.
 - **Shadow tiles:** "Pick this one" is one run of words (the row's gap is not added to the space).
 
+#### Sign in and Try a Sunday, polish pass (2026-12-05)
+
+References: the sign-in screens of Pi, v0, Subframe and incident.io and the sign-up forms of
+Cal.com and Luma on Mobbin (patterns only).
+
+- **Sign in is one column** (`SignInStage`): step dots, title, lede, the form, then the quiet
+  help under a hairline, about 34rem wide and centred in the navy panel at every width. Nothing
+  sits beside the field. The two actions are the column's full width, the main one first.
+- **The email field is a real field** (`EmailField`): a filled, ringed box at `--t-lg`, so a long
+  address is read whole (the old display-size underline clipped one after about fifteen letters).
+  A saved address keeps the stage's colours. On the code screen the label is a label
+  (`--t-lg`), not a second headline.
+- **Try form, closing band** (`TryForm layout="closing"`): each step is a number, its question
+  and one quiet line under it (never beside it). Job tiles carry a tick box in the corner (an
+  empty ring before, a filled tick after; the word "Chosen" is gone) and, from 640px, the line
+  that says what the job is. Names in a row share one line. Name and contact fields start level
+  and a problem under one never moves the other.
+- **Counters stay out of the way**: a name or contact field shows its "n of 80" only near or
+  over the limit; the question box keeps its counter.
+- **Facts beside the form** (`TryFormClosing`): the block's `items` (up to three) are a ruled
+  list under the words from 1024px and after the form on a phone, so the left column is never
+  an empty slab. `/try` uses them for what happens next.
+- **Try dialog chips**: two to a row at every width, the tick box at the chip's end.
+
 #### Latest sermons block (2026-12-04, dark until the Subsplash feed is on)
 
 `sermons` (`SermonsBlock.svelte`, `/watch` after the player; docs/REFERENCE.md "Subsplash feed"): a heading and lede, with "Next live stream" beside them from 1024px (under them before) when Subsplash lists one: a 4.5rem stage-coloured date block (short month in caps over the day at `--t-2xl`), then the label, title and church-clock time. Under it up to `count` (1 to 6, default 4) sermons. The newest leads as a big card (one link: 16:9 picture with a "Latest" chip, the full day, the title at `--t-lg`, `--t-xl` from 640px, and "Watch on Subsplash"); the rest run as a ruled list (picture 7.5rem wide, 5.5rem under 480px, day without the weekday, title, arrow), beside the lead at 7 to 5 from 1024px and under it before. The space between rows sits outside each link so two targets never touch. A sermon with no picture gets a stage panel with a play icon (no words). Hover: accent ring on the lead, underline on a row's title, picture scale 1.03 and an arrow nudge only with hover and full motion. Spacing is `--pub-*` and the space scale only. Picks (2026-12-04, Mobbin): Going's "Most recent" lead plus list, NYT's podcast rows (date above title), Square's event date block, Meetup's chip on the picture, and the UI catalogue's light podcast player card. It is live data, never stored words: with the feed off or nothing read, `PageBlocks` leaves the block out so no gap shows.

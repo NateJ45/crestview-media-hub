@@ -25,6 +25,10 @@
 	const headId = $derived(`${block.id}-h`);
 	// On /try this is the page, so its heading is the h1.
 	const level = $derived(page.url.pathname === '/try' ? 'h1' : 'h2');
+	// The block's facts (what it is, the time it asks, how to start; on /try, what happens next):
+	// a quiet ruled list under the words from 1024px, so the column beside the form is never an
+	// empty slab, and after the form on a phone, where the form comes first.
+	const facts = $derived(block.items.filter((f) => f.title.trim() && f.text.trim()).slice(0, 3));
 </script>
 
 <section class="band pub-closing-band" id={block.id} aria-labelledby={headId}>
@@ -47,6 +51,16 @@
 					sunday={shadowSunday}
 				/>
 			</div>
+			{#if facts.length}
+				<dl class="facts">
+					{#each facts as f (f.title)}
+						<div>
+							<dt>{f.title}</dt>
+							<dd>{f.text}</dd>
+						</div>
+					{/each}
+				</dl>
+			{/if}
 		</div>
 	</div>
 </section>
@@ -106,10 +120,27 @@
 	.form {
 		min-width: 0;
 	}
-	@media (min-width: 640px) {
-		.panel {
-			border-radius: var(--r-xl);
-		}
+	.facts {
+		display: grid;
+		margin: 0;
+		max-width: 32rem;
+		min-width: 0;
+		font-size: var(--t-base);
+	}
+	.facts div {
+		display: grid;
+		gap: var(--s-1);
+		padding-block: var(--s-4);
+		border-top: 1px solid color-mix(in srgb, var(--pub-on-stage) 18%, transparent);
+	}
+	.facts dt {
+		font-weight: var(--w-semi);
+		color: var(--pub-on-stage);
+	}
+	.facts dd {
+		margin: 0;
+		line-height: var(--lh-body);
+		color: var(--pub-quiet-on-stage);
 	}
 	@media (min-width: 1024px) {
 		.panel {
@@ -117,8 +148,21 @@
 		}
 		.in {
 			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-			gap: var(--pub-stack-3);
+			grid-template-rows: auto 1fr;
+			column-gap: var(--pub-stack-3);
 			align-items: start;
+		}
+		.words {
+			grid-column: 1;
+			grid-row: 1;
+		}
+		.form {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+		}
+		.facts {
+			grid-column: 1;
+			grid-row: 2;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
