@@ -6,6 +6,7 @@
 	// 2.8) there is ONE chip row: the kinds with their counts, ending in "Filters", which opens
 	// a sheet with Job, Room and Status; the keyboard's own search key replaces the button.
 	import { goto } from '$app/navigation';
+	import { filterChips, hasChatFilters, parseFilters, withoutFilter } from '#lib/chat-hub.js';
 	import type { Filters, QueryResponse } from '#lib/search/kinds.js';
 	import { groupLabel, JOB_LABEL, STATUS_LABEL, viewGroups } from '#lib/search/view.js';
 	import type { UnitKind } from '#lib/search/kinds.js';
@@ -51,7 +52,11 @@
 	const result = $derived(data.result);
 	const groups = $derived(result ? viewGroups(result.groups, [], data.q) : []);
 	const nothing = $derived(!!result && !groups.length && !result.answer && !result.structured);
-	const filtered = $derived(Object.values(data.filters).some(Boolean));
+	// Chat filters typed in the box (`from:pat in:help-desk has:file`): shown as chips that take
+	// themselves off, and they count as filtering (no answer card, no "missed" log).
+	const chat = $derived(parseFilters(data.q));
+	const chatChips = $derived(filterChips(chat.f));
+	const filtered = $derived(Object.values(data.filters).some(Boolean) || hasChatFilters(chat.f));
 	$effect(() => {
 		if (nothing && data.q.length >= 3 && !filtered) log.miss(data.q);
 	});
@@ -145,6 +150,21 @@
 	</form>
 	{#if voiceProblem}<p class="voice-note" role="status">{voiceProblem}</p>{/if}
 
+	{#if chatChips.length}
+		<div class="chat-filters">
+			<ChipRow label="Chat filters in use">
+				{#each chatChips as c (c.token)}
+					<Chip
+						label={c.label}
+						selected
+						href={`/search?q=${encodeURIComponent(withoutFilter(data.q, c.token))}`}
+						replace
+					/>
+				{/each}
+			</ChipRow>
+		</div>
+	{/if}
+
 	{#snippet chipsOf(r: (typeof rows)[number], close: boolean)}
 		<Chip
 			label="All"
@@ -216,10 +236,15 @@
 	<div class="out" bind:this={list} onkeydown={onKey} role="presentation">
 		{#if !data.q}
 			<EmptyState title="Type a word or two" icon="search">
-				Try "no sound", "who's on sound this Sunday" or the name of a guide.
+				Try "no sound", "who's on sound this Sunday" or the name of a guide. To search team chat,
+				add from:name, in:room, has:file, has:picture, has:link, after:2026-12-01 or
+				before:2026-12-31.
 			</EmptyState>
 		{:else if nothing}
-			<EmptyState title={`No page matches "${data.q}"`} icon="search">
+			<EmptyState
+				title={chatChips.length ? 'No chat message matches' : `No page matches "${data.q}"`}
+				icon="search"
+			>
 				Try fewer words, or a different word for the same thing. Or try one of these.
 			</EmptyState>
 			<div class="try"><TryNext /></div>
@@ -271,7 +296,8 @@
 		gap: var(--s-2);
 		min-width: 0;
 	}
-	.phone-filters {
+	.phone-filters,
+	.chat-filters {
 		min-width: 0;
 	}
 	/* Phones: the keyboard's search key sends it, so the button steps aside. */

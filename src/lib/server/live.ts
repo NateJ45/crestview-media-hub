@@ -15,6 +15,7 @@ import {
 import type { ServiceOrder } from '#lib/content/order.js';
 import type { ServiceName } from '#lib/team.js';
 import { audit, todayIso } from './db.js';
+import { liveLine } from './chat-lines.js';
 
 export interface Takeover {
 	at: string;
@@ -289,6 +290,7 @@ export async function startRun(
 		);
 	}
 	await audit(db, caller, 'live.start', { run: id, date: input.date, service: input.service });
+	await liveLine(db, { id, date: input.date, service: input.service, what: 'start' }, now);
 	return { ok: true, run: (await rowById(db, id))! };
 }
 
@@ -425,7 +427,9 @@ async function finish(
 	if (!done[0].meta.changes)
 		return no(guard ? 'moved' : 'gone', guard ? MESSAGES.moved : MESSAGES.gone);
 	await audit(db, by, 'live.end', { run: runId, reason });
-	return { ok: true, run: (await rowById(db, runId))! };
+	const ended = (await rowById(db, runId))!;
+	await liveLine(db, { id: runId, date: ended.date, service: ended.service, what: 'end' }, now);
+	return { ok: true, run: ended };
 }
 
 /** Ends the run. Any coordinator may, calling or not. */

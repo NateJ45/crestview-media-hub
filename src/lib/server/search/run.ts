@@ -1,11 +1,12 @@
 // One search, start to finish, for the query endpoint and the results page: the index brought
 // up to date, the viewer's scope, a direct answer if the words are a question the hub knows,
 // then the ranked rows (blended with meaning-based matches when an admin has that on).
+import { hasChatFilters, parseFilters } from '#lib/chat-hub.js';
 import { parseIntent } from '#lib/search/intents.js';
 import type { Filters, QueryResponse } from '#lib/search/kinds.js';
 import { refreshIndex } from './refresh.js';
 import { scopeFor, type QueryViewer } from './viewer.js';
-import { searchUnits, synonymGroups, type SearchOptions } from './query.js';
+import { searchChatFiltered, searchUnits, synonymGroups, type SearchOptions } from './query.js';
 import { answerIntent } from './structured.js';
 import { nearest } from './ai/meaning.js';
 import type { Embedder } from './ai/provider.js';
@@ -25,6 +26,15 @@ export async function runSearch(
 	const start = performance.now();
 	await refreshIndex(db, { today: viewer.today });
 	const scope = await scopeFor(db, viewer);
+	// Chat filters (build E): `from:pat in:help-desk has:file after:2026-12-01 mic`. Only chat rows
+	// are looked at, through the same visibility rule; the rest of the words are the usual match.
+	const typed = parseFilters(q);
+	if (hasChatFilters(typed.f)) {
+		const { ranked: _r, ...rest } = await searchChatFiltered(db, scope, typed.words, typed.f, {
+			perGroup: opts.perGroup
+		});
+		return { ...rest, q, structured: null, ms: Math.round((performance.now() - start) * 10) / 10 };
+	}
 	const intent = parseIntent(q, viewer.today, await synonymGroups(db));
 	const meaning = opts.embedder
 		? await nearest(db, scope, opts.embedder, q).catch((e) => {

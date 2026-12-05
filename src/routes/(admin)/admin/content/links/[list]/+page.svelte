@@ -89,6 +89,15 @@
 		)
 	});
 
+	// The closed row says where the link goes: the site's name, never the whole address.
+	function siteOf(it: LinkItem): string {
+		try {
+			return new URL(String(it.href ?? '')).hostname.replace(/^www\./, '');
+		} catch {
+			return '';
+		}
+	}
+
 	function ask(publish: boolean) {
 		publishing = publish;
 		saveOpen = true;
@@ -185,6 +194,7 @@
 					bind:items
 					fields={data.list.fields}
 					itemLabel={def.itemLabel}
+					itemMeta={siteOf}
 					{newItem}
 					problems={f?.problems}
 					name="items"

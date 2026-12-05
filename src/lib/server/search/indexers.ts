@@ -19,7 +19,7 @@ import { getGlossary } from '../glossary.js';
 import { TERMS_PAGE, termAnchor } from '#lib/glossary.js';
 import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, dateWords, shortDay } from '#lib/search/dates.js';
-import { listChecklists, listPeople, listTraining, servicesInRange } from '../db.js';
+import { listChecklists, listPeople, listTraining, servicesInRange, todayIso } from '../db.js';
 import { publishedPage } from '../public-pages.js';
 import { liveCourses } from '../courses.js';
 import { listPanicRecords } from '../panic-cards.js';
@@ -40,7 +40,7 @@ import { TRAINERS, TRAINER_CAP } from '#lib/trainers.js';
 import { pageText } from '../search-sources.js';
 import type { SearchUnit } from './units.js';
 import { library, libraryNow } from './library.js';
-import { chatIndexRows, chatIndexStamp } from '../chat.js';
+import { chatFileIndexRows, chatIndexRows, chatIndexStamp } from '../chat.js';
 import { snippetOf } from '#lib/chat.js';
 
 export interface IndexContext {
@@ -858,7 +858,8 @@ const chat: Indexer = {
 	topics: ['chat', 'shoots', 'events'],
 	stamp: (db) => chatIndexStamp(db),
 	async build(db) {
-		return (await chatIndexRows(db)).map((m) => ({
+		const [messages, files] = await Promise.all([chatIndexRows(db), chatFileIndexRows(db)]);
+		const said = messages.map((m) => ({
 			uid: `chat:${m.id}`,
 			kind: 'chat' as const,
 			ref: `chat:${m.id}`,
@@ -868,9 +869,25 @@ const chat: Indexer = {
 			href: m.href,
 			cap: 'chat.read' as const,
 			aud: [`chat:${m.room}`],
-			date: m.at.slice(0, 10),
+			date: todayIso(new Date(m.at)),
 			note: m.place.replace(/^in /, 'In ').replace(/^on /, 'On ')
 		}));
+		// A file's name (build E): its own unit, `chat:<message>:<file>` so the filters find the
+		// message by the leading number, with the same room audience as the message.
+		const named = files.map((f) => ({
+			uid: `chatfile:${f.id}`,
+			kind: 'chat' as const,
+			ref: `chat:${f.message}:${f.id}`,
+			title: f.title,
+			body: f.name,
+			keywords: 'chat file attachment',
+			href: f.href,
+			cap: 'chat.read' as const,
+			aud: [`chat:${f.room}`],
+			date: todayIso(new Date(f.at)),
+			note: `File ${f.place}`
+		}));
+		return [...said, ...named];
 	}
 };
 

@@ -40,7 +40,8 @@
 						<span class="dow">Sunday</span>
 						<span class="times">{times(s)}</span>
 						<span class="pick">
-							Pick<span class="long">&nbsp;this one</span>
+							<!-- One flex item for the words, so the row's gap is not added to the space. -->
+							<span>Pick<span class="long">&nbsp;this one</span></span>
 							<Icon name="arrow-right" size={16} />
 						</span>
 					</a>

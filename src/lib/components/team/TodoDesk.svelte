@@ -29,6 +29,7 @@
 		type Column
 	} from '#lib/components/ui/index.js';
 	import type { MenuItem } from '#lib/components/ui/action.js';
+	import { untrack } from 'svelte';
 	import { fitFrame } from '#lib/fit-frame.js';
 	import {
 		KIND_WORDS,
@@ -120,6 +121,18 @@
 		who = 'me';
 		adding = true;
 	}
+	// A chat message's "Make a to-do" opens the Add sheet with its words (server/chat-prefill.ts);
+	// the save is the same action and checks as a typed one.
+	let prefilled = false;
+	$effect(() => {
+		const words = data.prefill;
+		if (prefilled || !words) return;
+		prefilled = true;
+		untrack(() => {
+			openAdd();
+			title = words;
+		});
+	});
 
 	// Routines add sheet.
 	let routineOpen = $state(false);

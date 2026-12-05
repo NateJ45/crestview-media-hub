@@ -86,7 +86,7 @@
 		</div>
 		<!-- Adds no box (the bar stays sticky); passes the measure so its contents line up. -->
 		<div class="head-plain" style:--bar-m={measure} style:--bar-pad={measure ? '0px' : undefined}>
-			<EditorBar {...bar} />
+			<EditorBar {...bar} floating />
 		</div>
 	{:else}
 		<div class={measure ? 'head-col' : 'head-plain'} style:--head-m={measure}>

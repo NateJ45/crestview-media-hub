@@ -11,7 +11,8 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { mayManageRoom, roomLabel, seenByWords, welcomePrompts } from '#lib/chat.js';
-import { crewTicket, serviceJobs } from '#lib/chat-crew.js';
+import { crewTicket, serviceJobs, sundayStatus } from '#lib/chat-crew.js';
+import { serviceState } from '#lib/service-day.js';
 import {
 	accessForRoom,
 	chatPrefsOf,
@@ -29,6 +30,7 @@ import { chatPeople } from '#lib/server/chat-people.js';
 import { requireCan } from '#lib/server/guards.js';
 import { crewCoverLines } from '#lib/server/chat-crew.js';
 import { todayIso } from '#lib/server/db.js';
+import { boothNow } from '#lib/server/booth.js';
 import { offerSlot, openJobsFor } from '#lib/server/slot-offers.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -57,7 +59,21 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 			// Offers only while the room is open, only for jobs the person could take anyway.
 			live && locals.rota ? openJobsFor(env.DB, locals.rota, todayIso()) : Promise.resolve([])
 		]);
+		// The Sunday status line: the phase and the service's own state, both from service-day.ts.
+		const state = serviceState(
+			new Date(),
+			f.date,
+			f.time ? [{ name: f.service, time: f.time }] : []
+		);
+		// The booth stream card: the OBS lamp only, read only, while the room is open and the person
+		// sees the booth lamps (booth.status). Never red, nothing pulses; no lamps, no card.
+		const stream =
+			f.phase === 'open' && can(locals.roles, 'booth.status')
+				? ((await boothNow(env.DB).catch(() => null))?.lamps?.find((l) => l.key === 'obs') ?? null)
+				: null;
 		crewRoom = {
+			status: sundayStatus(f.phase, state, f.service),
+			stream,
 			ticket: crewTicket(f.service, f.date, f.time, f.phase),
 			lines: lines.map((l) => {
 				const job = open.find((j) => j.serviceId === f.serviceId && j.slot === l.slot);

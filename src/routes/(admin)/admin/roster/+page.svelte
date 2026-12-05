@@ -9,9 +9,12 @@
 		DataTable,
 		EmptyState,
 		Field,
+		FieldGroup,
+		FieldRow,
 		FilterBar,
 		Hidden,
 		Sheet,
+		StaleNote,
 		StatusChip
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
@@ -142,9 +145,42 @@
 		creativeRota: ''
 	});
 	let problem = $state<{ field?: string; message: string } | null>(null);
+	// A field someone else changed in the Sheet while this form was open: what it holds now.
+	let theirs = $state<{ field: RosterField; value: string } | null>(null);
+	let whoFull = $state('');
+	const FIELD_WORDS: Record<RosterField, string> = {
+		status: 'Status',
+		until: 'Last Sunday',
+		email: 'Email',
+		services: 'Services',
+		maxPerMonth: 'Most a month',
+		creativeRota: 'Photo and Video'
+	};
+	const changed = $derived(
+		(Object.keys(vals) as RosterField[]).filter((k) => vals[k] !== was[k] || theirs?.field === k)
+	);
+	// Checked as the person leaves the field, so a slip shows before Save, not after.
+	let emailTouched = $state(false);
+	const emailSlip = (v: string) =>
+		v.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+			? 'Enter the whole address, like name@example.com.'
+			: null;
+	const theirWords = (f: RosterField, v: string) =>
+		!v
+			? 'blank'
+			: f === 'services'
+				? servicesLabel(v, data.serviceNames)
+				: f === 'until'
+					? fmtDay(v)
+					: f === 'creativeRota'
+						? 'Yes'
+						: v;
 
 	function openEdit(p: Person) {
 		who = p.rota;
+		whoFull = p.full ?? '';
+		theirs = null;
+		emailTouched = false;
 		vals = {
 			status: p.status ?? '',
 			until: p.until ?? '',
@@ -157,7 +193,12 @@
 		problem = null;
 		editing = true;
 	}
-	const err = (f: RosterField) => (problem?.field === f ? problem.message : null);
+	const err = (f: RosterField) =>
+		problem?.field === f && theirs?.field !== f
+			? problem.message
+			: f === 'email' && emailTouched
+				? emailSlip(vals.email)
+				: null;
 
 	// ----- Add someone -----
 	let adding = $state(false);
@@ -167,8 +208,18 @@
 	let nServices = $state('Both');
 	let nOn = $state(false);
 	let addProblem = $state<{ field?: string; message: string } | null>(null);
-	const addErr = (f: string) => (addProblem?.field === f ? addProblem.message : null);
+	let addTouched = $state(false);
+	const addErr = (f: string) =>
+		addProblem?.field === f
+			? addProblem.message
+			: f === 'email' && addTouched
+				? emailSlip(nEmail)
+				: null;
+	// What the schedule will call them: the first name, as the Sheet makes it.
+	const shortName = $derived(nName.trim().split(/\s+/)[0] ?? '');
+	const addDirty = $derived(!!(nName.trim() || nEmail.trim()));
 	function openAdd() {
+		addTouched = false;
 		nName = nEmail = '';
 		nServices = 'Both';
 		nOn = false;
@@ -236,9 +287,11 @@
 				/>
 				{#if p.until}<span class="until adm-meta">until {fmtDay(p.until)}</span>{/if}
 			{:else if col.key === 'best'}
-				{p.best}
-				{#if p.email}<span class="phone-hide">
-						<br /><a href="mailto:{p.email}">{p.email}</a>
+				{#if p.email}
+					<a class="cell-main phone-hide" href="mailto:{p.email}">{p.email}</a>
+				{/if}
+				{#if p.best}<span class="cell-sub">
+						Prefers {p.best.toLowerCase()}
 					</span>{/if}
 			{:else}
 				{#each notes(p) as n (n)}<span class="line">{n}</span>{/each}
@@ -264,28 +317,63 @@
 {/if}
 
 {#if data.canEdit}
-	<Sheet bind:open={editing} title="Edit {who}">
+	<Sheet
+		bind:open={editing}
+		side="right"
+		size="tall"
+		title="Edit {who}"
+		subtitle={whoFull && whoFull !== who
+			? `${whoFull}. Saved to the Roster in the Sheet.`
+			: 'Saved to the Roster in the Sheet.'}
+		dirty={changed.length > 0}
+		note={busy
+			? 'Saving to the Sheet. This can take a few seconds.'
+			: changed.length
+				? `Changed: ${changed.map((k) => FIELD_WORDS[k]).join(', ')}.`
+				: 'Change something first.'}
+	>
 		<form
 			id="roster-person"
 			method="POST"
 			action="?/person"
-			class="stack"
 			use:enhance={() => {
 				busy = true;
 				problem = null;
+				theirs = null;
 				return async ({ update, result }) => {
 					await update({ reset: false, invalidateAll: result.type === 'success' });
-					if (result.type === 'success') editing = false;
+					if (result.type === 'success') {
+						// Nothing left to lose, so the drawer closes without asking.
+						was = { ...vals };
+						editing = false;
+					}
 					if (result.type === 'failure') {
 						const d = result.data as { field?: string; message?: string; current?: string };
 						problem = { field: d.field, message: d.message ?? 'Could not save.' };
 						// "Save again to replace theirs": the next save expects what the Sheet holds now.
-						if (d.field && d.current !== undefined) was[d.field as RosterField] = d.current;
+						if (d.field && d.current !== undefined) {
+							was[d.field as RosterField] = d.current;
+							theirs = { field: d.field as RosterField, value: d.current };
+						}
 					}
 					busy = false;
 				};
 			}}
 		>
+			{#snippet stale(f: RosterField)}
+				{#if theirs?.field === f}
+					<StaleNote
+						title="Someone changed this in the Sheet while you were editing."
+						onuse={() => {
+							vals[f] = theirs?.value ?? '';
+							theirs = null;
+							problem = null;
+						}}
+					>
+						It now says {theirWords(f, theirs.value)}. Save again to keep yours.
+					</StaleNote>
+				{/if}
+			{/snippet}
 			<Hidden
 				fields={{
 					name: who,
@@ -293,86 +381,121 @@
 				}}
 			/>
 			{#if problem && !problem.field}<Notice bad>{problem.message}</Notice>{/if}
-			<Field
-				label="Status"
-				id="rp-status"
-				name="status"
-				type="select"
-				options={statusOptions}
-				bind:value={vals.status}
-				error={err('status')}
-				hint="Not on rota keeps them on the Roster but off the schedule and the emails."
-			/>
-			<Field
-				label="Last Sunday on the rota"
-				id="rp-until"
-				name="until"
-				type="date"
-				optional
-				bind:value={vals.until}
-				error={err('until')}
-				hint="Leave blank to keep them on the rota. After this day they are moved to Not on rota."
-			/>
-			<Field
-				label="Email"
-				id="rp-email"
-				name="email"
-				type="email"
-				bind:value={vals.email}
-				error={err('email')}
-				hint="Used for the weekly email and to sign in to the hub."
-			/>
-			<div class="form-row">
+			<FieldGroup label="On the rota">
 				<Field
-					label="Services"
-					id="rp-services"
-					name="services"
+					label="Status"
+					id="rp-status"
+					name="status"
 					type="select"
-					options={serviceOptions}
-					bind:value={vals.services}
-					error={err('services')}
+					options={statusOptions}
+					bind:value={vals.status}
+					error={err('status')}
+					hint="Not on rota keeps them on the Roster, but off the schedule and the emails."
 				/>
+				{@render stale('status')}
 				<Field
-					label="Most a month"
-					id="rp-max"
-					name="maxPerMonth"
-					type="select"
-					options={maxOptions}
-					bind:value={vals.maxPerMonth}
-					error={err('maxPerMonth')}
+					label="Last Sunday on the rota"
+					id="rp-until"
+					name="until"
+					type="date"
+					optional
+					bind:value={vals.until}
+					error={err('until')}
+					hint="Leave blank to keep them on. After this day they move to Not on rota by themselves."
 				/>
-			</div>
-			<Field
-				label="Creative rota (Photo and Video)"
-				id="rp-creative"
-				name="creativeRota"
-				type="select"
-				options={creativeOptions}
-				bind:value={vals.creativeRota}
-				error={err('creativeRota')}
-				hint="Can be put on Photo or Video, even when Not on the AV rota."
-			/>
+				{@render stale('until')}
+			</FieldGroup>
+			<FieldGroup label="How to reach them">
+				<Field
+					label="Email"
+					id="rp-email"
+					name="email"
+					type="email"
+					autocomplete="off"
+					bind:value={vals.email}
+					error={err('email')}
+					onblur={() => (emailTouched = true)}
+					hint="The weekly email goes here, and it is how they sign in to the hub. Phone numbers stay in the Sheet."
+				/>
+				{@render stale('email')}
+			</FieldGroup>
+			<FieldGroup label="What they serve on">
+				<FieldRow>
+					<Field
+						label="Services"
+						id="rp-services"
+						name="services"
+						type="select"
+						options={serviceOptions}
+						bind:value={vals.services}
+						error={err('services')}
+					/>
+					<Field
+						label="Most Sundays a month"
+						id="rp-max"
+						name="maxPerMonth"
+						type="select"
+						options={maxOptions}
+						bind:value={vals.maxPerMonth}
+						error={err('maxPerMonth')}
+					/>
+				</FieldRow>
+				{@render stale('services')}
+				{@render stale('maxPerMonth')}
+				<Field
+					label="Photo and Video"
+					id="rp-creative"
+					name="creativeRota"
+					type="select"
+					options={creativeOptions}
+					bind:value={vals.creativeRota}
+					error={err('creativeRota')}
+					hint="Yes lets leaders put them on Photo or Video, even when they are not on the AV rota."
+				/>
+				{@render stale('creativeRota')}
+			</FieldGroup>
 		</form>
 		{#snippet footer()}
-			<Button type="submit" form="roster-person" disabled={busy}>
-				{busy ? 'Saving...' : 'Save changes'}
-			</Button>
 			<Button type="button" variant="secondary" onclick={() => (editing = false)}>Cancel</Button>
+			<Button
+				type="submit"
+				form="roster-person"
+				{busy}
+				busyLabel="Saving"
+				disabled={changed.length === 0 || !!emailSlip(vals.email)}
+			>
+				{theirs ? 'Save again' : 'Save changes'}
+			</Button>
 		{/snippet}
 	</Sheet>
 
-	<Sheet bind:open={adding} title="Add someone to the Roster">
+	<Sheet
+		bind:open={adding}
+		side="right"
+		size="tall"
+		title="Add someone"
+		subtitle="They are added to the Roster in the Sheet. Nobody is emailed."
+		dirty={addDirty}
+		note={addBusy
+			? 'Adding them to the Sheet. This can take a few seconds.'
+			: nName.trim()
+				? undefined
+				: 'Start with their name.'}
+	>
 		<form
 			id="roster-add"
 			method="POST"
 			action="?/add"
-			class="stack"
+			class="rform"
 			use:enhance={() => {
 				addBusy = true;
 				addProblem = null;
 				return async ({ update, result }) => {
 					await update({ reset: false, invalidateAll: result.type === 'success' });
-					if (result.type === 'success') adding = false;
+					if (result.type === 'success') {
+						nName = nEmail = '';
+						adding = false;
+					}
 					if (result.type === 'failure') {
 						const d = result.data as { field?: string; message?: string };
 						addProblem = { field: d.field, message: d.message ?? 'Could not add them.' };
@@ -382,44 +505,60 @@
 			}}
 		>
 			{#if addProblem && !addProblem.field}<Notice bad>{addProblem.message}</Notice>{/if}
-			<Field
-				label="Full name"
-				id="ra-name"
-				name="name"
-				bind:value={nName}
-				error={addErr('name')}
-				hint="The name on the schedule is made from the first name."
-			/>
-			<Field
-				label="Email"
-				id="ra-email"
-				name="email"
-				type="email"
-				bind:value={nEmail}
-				error={addErr('email')}
-			/>
-			<Field
-				label="Services"
-				id="ra-services"
-				name="services"
-				type="select"
-				options={serviceOptions}
-				bind:value={nServices}
-			/>
-			<Field
-				label="Put them on the rota now"
-				id="ra-on"
-				name="onRota"
-				type="checkbox"
-				bind:checked={nOn}
-				hint="Leave this off to add them as Not on rota. Phone numbers are added in the Sheet."
-			/>
+			<FieldGroup label="Who they are">
+				<Field
+					label="Full name"
+					id="ra-name"
+					name="name"
+					autocomplete="off"
+					bind:value={nName}
+					error={addErr('name')}
+					hint={shortName
+						? `The schedule will call them ${shortName}.`
+						: 'First and last name. The schedule uses the first name.'}
+				/>
+				<Field
+					label="Email"
+					id="ra-email"
+					name="email"
+					type="email"
+					autocomplete="off"
+					bind:value={nEmail}
+					error={addErr('email')}
+					onblur={() => (addTouched = true)}
+					hint="For the weekly email, and how they sign in to the hub. Phone numbers are added in the Sheet."
+				/>
+			</FieldGroup>
+			<FieldGroup label="What they serve on">
+				<Field
+					label="Services"
+					id="ra-services"
+					name="services"
+					type="select"
+					options={serviceOptions}
+					bind:value={nServices}
+				/>
+				<Field
+					label="Put them on the rota now"
+					id="ra-on"
+					name="onRota"
+					type="checkbox"
+					bind:checked={nOn}
+					hint="Leave this off and they are added as Not on rota: on the Roster, but not scheduled or emailed yet."
+				/>
+			</FieldGroup>
 		</form>
 		{#snippet footer()}
-			<Button type="submit" form="roster-add" disabled={addBusy}>
-				{addBusy ? 'Adding...' : 'Add to the Roster'}
-			</Button>
 			<Button type="button" variant="secondary" onclick={() => (adding = false)}>Cancel</Button>
+			<Button
+				type="submit"
+				form="roster-add"
+				busy={addBusy}
+				busyLabel="Adding"
+				disabled={!nName.trim() || !!emailSlip(nEmail)}
+			>
+				{shortName ? `Add ${shortName}` : 'Add to the Roster'}
+			</Button>
 		{/snippet}
 	</Sheet>
 {/if}

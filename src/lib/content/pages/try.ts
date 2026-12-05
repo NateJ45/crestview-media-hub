@@ -17,7 +17,20 @@ export function tryPage(): PageMeta {
 				variant: 'closing',
 				title: 'Try a Sunday',
 				lede: 'One service, sitting beside someone who knows the job. No experience needed, nothing to sign, and no pressure to come back. {coordinators} will find a Sunday that suits you.',
-				items: [],
+				items: [
+					{
+						title: 'It takes a minute',
+						text: 'Tick a job, or say you are not sure yet, and tell us how to reach you.'
+					},
+					{
+						title: 'A leader writes back',
+						text: 'Within a few days, to find a Sunday that suits you.'
+					},
+					{
+						title: 'You sit in on one service',
+						text: 'Beside someone who knows the job. Then you decide.'
+					}
+				],
 				photo: null,
 				formTitle: ''
 			}
