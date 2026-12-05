@@ -14,8 +14,15 @@
 	let {
 		rooms,
 		mayCreate,
-		children
-	}: { rooms: RoomItem[]; mayCreate: (TeamId | 'everyone')[]; children: Snippet } = $props();
+		children,
+		mayAsk = false
+	}: {
+		rooms: RoomItem[];
+		mayCreate: (TeamId | 'everyone')[];
+		children: Snippet;
+		/** Not a leader: the rail offers "Ask the leaders". */
+		mayAsk?: boolean;
+	} = $props();
 
 	const isIndex = $derived(page.url.pathname.replace(/\/$/, '') === '/my/chat');
 	let jumpOpen = $state(false);
@@ -46,7 +53,7 @@
 
 <div class="chat" class:index={isIndex} use:fill>
 	<aside class="side">
-		<RoomRail {rooms} {mayCreate} onjump={() => (jumpOpen = true)} />
+		<RoomRail {rooms} {mayCreate} {mayAsk} onjump={() => (jumpOpen = true)} />
 	</aside>
 	<div class="main">
 		{@render children()}

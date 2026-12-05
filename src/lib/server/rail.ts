@@ -23,7 +23,7 @@ import { swapsForAdmin } from './swaps.js';
 import { enquiryJobLine, listEnquiries } from './enquiries.js';
 import { countNewFeedback } from './feedback.js';
 import { stoppingFaults } from './faults.js';
-import { reportsForQueue } from './chat.js';
+import { asksForQueue, reportsForQueue } from './chat.js';
 import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
@@ -175,6 +175,9 @@ async function countNeeds(
 	const chatPromise = can(roles, 'chat.moderate')
 		? reportsForQueue(db, { key: 'needs-count', rota: null, roles })
 		: Promise.resolve([]);
+	// "Ask the leaders" threads waiting on a reply (step 5): the same stand-in viewer, since every
+	// chat leader reads every ask. `asksForQueue` checks the capabilities itself and never throws.
+	const asksPromise = asksForQueue(db, { key: 'needs-count', rota: null, roles });
 	const [
 		overview,
 		waiting,
@@ -226,6 +229,7 @@ async function countNeeds(
 	]);
 	const people = await peoplePromise;
 	const chatReports = await chatPromise;
+	const chatAsks = await asksPromise;
 	return adminQueue(
 		queueInputFrom(
 			{
@@ -237,6 +241,7 @@ async function countNeeds(
 				feedback,
 				faults,
 				chatReports,
+				chatAsks,
 				misses,
 				gaps,
 				noGuardian,

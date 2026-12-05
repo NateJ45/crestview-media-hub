@@ -1,6 +1,6 @@
 # Chat plan: team rooms and threads in the hub
 
-Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Step 3 built 2026-12-04 (Sunday crew rooms and cover lines in them; the live back-channel stays in step 5; choices under "Step 3 choices"). Step 4 built 2026-12-05 (search kind `chat`, "Report to the leaders" with Needs you rows, and the leaders' oversight page `/admin/chat`; choices under "Step 4 choices"). Steps 5 and 6 not built. The questions at the end still come first.
+Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Step 3 built 2026-12-04 (Sunday crew rooms and cover lines in them; the live back-channel stays in step 5; choices under "Step 3 choices"). Step 4 built 2026-12-05 (search kind `chat`, "Report to the leaders" with Needs you rows, and the leaders' oversight page `/admin/chat`; choices under "Step 4 choices"). Step 5 built 2026-12-05 (pictures in rooms, "Ask the leaders" and the live back-channel; choices under "Step 5 choices"). Steps 1 to 5 built; step 6 (GIF search) not built and needs the church's yes. The questions at the end still come first.
 
 ## Why
 
@@ -194,6 +194,17 @@ Each step ships behind `teamChat` and gets a tour for leaders and volunteers.
 - The oversight page lives under Insights (not a tab: Insights already has five), linked from the chat rail for leaders. Its one write is Show again on a hidden message.
 - "May read" (under-18s): nothing while `chatMinors` is off; never the Leaders room; a Sunday room when an under-18 is in its crew; any other room whenever an under-18 is on record, because team membership is derived and a young person could be in any team. It never says who.
 - In a thread panel, Report sits in a run's foot next to Take down, so it covers the last message of a run; in rooms it is on every message.
+
+## Step 5 choices (2026-12-05, made overnight without asking; change any by saying so)
+
+- Pictures: one per message, JPEG, PNG or WebP. The picture button is in a room's own field only (not in threads on shoots and events or in the thread panel). The browser shrinks anything over 2048px on its long side (or over 1.5 MB) to a JPEG before sending, with no new dependency; the server refuses over 8 MB. Location is stripped before the file is kept. No other files (PDFs and the like) yet.
+- Pictures are served only to people who can open the room at that moment, never public, never in search. A hidden or taken-down message hides its picture too; leaders with `chat.oversee` still see both.
+- An under-18 (only once `chatMinors` is on) gets the picture button unless their "team area" photo answer is no, the same rule as team avatars. Nobody else is told.
+- "Move to the media library" is for leaders who already have `media.upload`, for a shown picture up to the library's 3 MB limit, and lands as a draft with no release ticked, so the usual release and approver step still decides whether it can ever be public. The chat copy stays.
+- Ask the leaders: one thread per person (they come back to the same one), read by every leader with `chat.moderate` or `chat.oversee`, never one leader alone. Leaders do not get an ask of their own. A thread shows on Today's Needs you while the asker spoke last; it goes when a leader replies. Never pushed or emailed.
+- Under-18s stay out of all chat, Ask the leaders included, while `chatMinors` is off. Turning `chatMinors` on is the first thing to do when the church agrees young people may use chat; it opens Ask the leaders to them at the same time.
+- The live back-channel is a "Crew chat" button in the live panel's top row for anyone who can open that service's crew room while it is open. It opens over the cue screen; threads stay in the full room so no second sheet opens. A neutral unread count, no pulse, no sound, and Big cue shuts it.
+- Step 6 (GIF search) is not built and needs the church's yes first.
 
 ## Questions for Nathan
 

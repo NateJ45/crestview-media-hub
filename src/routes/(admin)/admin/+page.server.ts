@@ -38,7 +38,13 @@ import { upkeepForQueue } from '#lib/server/gear-upkeep.js';
 import { newRequestsForQueue } from '#lib/server/media-requests.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
-import { notifyChat, reportsForQueue, settleReport, viewerOf } from '#lib/server/chat.js';
+import {
+	asksForQueue,
+	notifyChat,
+	reportsForQueue,
+	settleReport,
+	viewerOf
+} from '#lib/server/chat.js';
 import { waitUntil } from 'cloudflare:workers';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -73,6 +79,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const peopleP = peopleQueueExtras(env.DB, locals.roles, today);
 	// Open chat reports (chat.moderate, teamChat on; never throws): one Needs you row each.
 	const chatP = reportsForQueue(env.DB, viewerOf(locals));
+	// "Ask the leaders" threads waiting on a reply (step 5; never throws).
+	const asksP = asksForQueue(env.DB, viewerOf(locals));
 	const [
 		overview,
 		waiting,
@@ -146,6 +154,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	]);
 	const people = await peopleP;
 	const chatReports = await chatP;
+	const chatAsks = await asksP;
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
 		name: e.name,
@@ -187,6 +196,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		feedback,
 		faults,
 		chatReports,
+		chatAsks,
 		misses,
 		gaps,
 		backup,

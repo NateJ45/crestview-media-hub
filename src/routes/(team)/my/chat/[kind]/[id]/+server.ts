@@ -8,7 +8,7 @@
 // every call (src/lib/server/chat.ts); nothing here trusts the page.
 import { error, json } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
-import { POST_WORDS, BODY_WORDS, REPORT_WORDS } from '#lib/chat.js';
+import { POST_WORDS, BODY_WORDS, PICTURE_WORDS, REPORT_WORDS } from '#lib/chat.js';
 import {
 	chatTicket,
 	markRead,
@@ -76,9 +76,11 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
 			const r = await postMessage(env.DB, viewer, access, b.body);
 			if (!r.ok)
 				return bad(
-					r.reason === 'rate' || r.reason === 'closed' || r.reason === 'gone'
-						? POST_WORDS[r.reason]
-						: BODY_WORDS[r.reason],
+					r.reason === 'picture'
+						? PICTURE_WORDS[r.problem]
+						: r.reason === 'rate' || r.reason === 'closed' || r.reason === 'gone'
+							? POST_WORDS[r.reason]
+							: BODY_WORDS[r.reason],
 					r.reason === 'rate' ? 429 : 400
 				);
 			waitUntil(notifyChat(env, access.roomId, r.rev));

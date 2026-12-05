@@ -7,6 +7,10 @@
 	let { data, children }: LayoutProps = $props();
 </script>
 
-<ChatFrame rooms={data.chatRooms.rooms} mayCreate={data.chatRooms.mayCreate}>
+<ChatFrame
+	rooms={data.chatRooms.rooms}
+	mayCreate={data.chatRooms.mayCreate}
+	mayAsk={data.chatRooms.mayAsk}
+>
 	{@render children()}
 </ChatFrame>

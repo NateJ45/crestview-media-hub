@@ -23,10 +23,18 @@
 	}
 
 	const all = $derived.by<Option[]>(() => {
-		const { groups, other } = groupRooms(rooms);
+		const { groups, other, ask } = groupRooms(rooms);
 		const out: Option[] = [
 			{ key: 'mentions', label: 'Mentions and replies', group: '', href: MENTIONS_HREF, unread: 0 }
 		];
+		if (ask)
+			out.push({
+				key: ask.id,
+				label: ask.label,
+				group: '',
+				href: roomHref(ask.id),
+				unread: ask.unread
+			});
 		for (const g of groups)
 			for (const r of g.rooms)
 				out.push({

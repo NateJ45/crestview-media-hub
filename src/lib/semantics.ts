@@ -236,6 +236,7 @@ export const SEMANTICS = {
 	'need-gaps': s('book', 'indigo', 'Guide gaps'),
 	'need-guardian': s('shield', 'indigo', 'Guardian contact'),
 	'need-chat': s('flag', 'orange', 'Reported message'),
+	'need-ask': s('chat', 'indigo', 'Ask the leaders'),
 	// A run of service the AI fallback picked out of the planner's document (worship-ai.ts)
 	'read-by-ai': s('alert', 'warn', 'Read by AI, check it'),
 	// Under 18s: calm hues, never red
