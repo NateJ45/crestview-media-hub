@@ -163,6 +163,11 @@ export const CAPABILITIES = {
 	 */
 	'worship.ai': ['admin'],
 	/**
+	 * Switch reading Planning Center Services plans on or off and pick which service type is
+	 * which service (/admin/worship; server/planning-center.ts). The token itself is a Worker secret.
+	 */
+	'worship.planning': ['admin'],
+	/**
 	 * Post, edit and archive news for the worship audience only. The wider news.edit holders
 	 * (editors too) pass the route check as well. Every action also checks the item itself.
 	 */

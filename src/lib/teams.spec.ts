@@ -66,7 +66,9 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	// Booth links (2026-12-04): new, nothing opened them before; the AV team's lamps follow the
 	// gear list's shape (the base volunteer then, av:member now), the switches are admins'.
 	'booth.status': ['volunteer', 'coordinator', 'admin'],
-	'integrations.manage': ['admin']
+	'integrations.manage': ['admin'],
+	// Planning Center (2026-12-04): admins only, no old grant reached anything like it.
+	'worship.planning': ['admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {

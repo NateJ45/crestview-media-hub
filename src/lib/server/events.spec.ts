@@ -221,6 +221,28 @@ describe('taking a place', () => {
 		expect(n.n).toBe(1);
 	});
 
+	it('one person taking two roles at once lands in only one of them', async () => {
+		const e = await add({
+			roles: [
+				{ id: '', name: 'Camera', needs: 2, jobKey: null },
+				{ id: '', name: 'Lights', needs: 2, jobKey: null }
+			]
+		});
+		const [a, b] = await Promise.all([
+			takePlace(db, e.id, e.roles[0].id, 'Sam Example', TODAY),
+			takePlace(db, e.id, e.roles[1].id, 'Sam Example', TODAY)
+		]);
+		expect([a.ok, b.ok].filter(Boolean).length).toBe(1);
+		const loser = a.ok ? b : a;
+		expect(loser).toEqual({ ok: false, reason: 'already' });
+		const n = db.raw
+			.prepare(
+				`SELECT COUNT(*) AS n FROM event_assignments WHERE event_id = ? AND person = ? AND archived_at IS NULL`
+			)
+			.get(e.id, 'Sam Example') as { n: number };
+		expect(n.n).toBe(1);
+	});
+
 	it('a role tied to a job needs the person Trained in it; a lead may still put a learner in', async () => {
 		const e = await add();
 		const sound = e.roles[0].id;

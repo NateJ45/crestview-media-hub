@@ -5,7 +5,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
-import { buildAuth, type Auth } from './auth';
+import { buildAuth, SHARED_HEADER, wantsShared, type Auth } from './auth';
 import { resolveViewer } from './viewer';
 
 const ORIGIN = 'https://hub.example';
@@ -97,6 +97,42 @@ describe('emailed sign-in link', () => {
 		const res = await followLink(sent[0].url);
 		expect(res.cookie).toBe('');
 		expect(count(`SELECT count(*) AS n FROM session`)).toBe(0);
+	});
+});
+
+describe('sign-in routes the hub does not use', () => {
+	it('refuses a direct POST to the magic-link route, so the bot check and limits cannot be skipped', async () => {
+		const res = await auth.handler(
+			new Request(`${ORIGIN}/api/auth/sign-in/magic-link`, {
+				method: 'POST',
+				headers: { origin: ORIGIN, 'content-type': 'application/json' },
+				body: JSON.stringify({ email: 'sam@example.com', callbackURL: '/my' })
+			})
+		);
+		expect(res.status).toBe(404);
+		expect(sent).toEqual([]);
+	});
+
+	it('still sends the link through the hub server call', async () => {
+		await askForLink('sam@example.com');
+		expect(sent).toHaveLength(1);
+	});
+});
+
+describe('passkeys', () => {
+	it('marks a passkey sign-in shared when the shared-computer tick is sent', () => {
+		const headers = new Headers({ [SHARED_HEADER]: '1' });
+		expect(wantsShared({ path: '/passkey/verify-authentication', headers })).toBe(true);
+		expect(wantsShared({ path: '/passkey/verify-authentication', headers: new Headers() })).toBe(
+			false
+		);
+	});
+
+	it('asks the device to check it is really the person (face, fingerprint or PIN)', () => {
+		const plugin = (auth.options.plugins ?? []).find((p) => p.id === 'passkey') as unknown as {
+			options?: { authenticatorSelection?: { userVerification?: string } };
+		};
+		expect(plugin?.options?.authenticatorSelection?.userVerification).toBe('required');
 	});
 });
 

@@ -135,6 +135,20 @@ To turn it on:
 
 Way back: switch a link off (its last state is forgotten at once), or `npx wrangler secret delete BRIDGE_SECRET --config workers/realtime/wrangler.jsonc` to shut the door, or `.\install-windows.ps1 -Uninstall` on the booth PC.
 
+## Planning Center (`PCO_APP_ID`, `PCO_SECRET`, built 2026-12-04, off)
+
+Reads Planning Center Services plans into this Sunday's order (README "Planning Center"). Two things must both be true: the token secrets are set and an admin has switched it on. Nothing is sent to Planning Center: the hub only reads plan and item titles, lengths and order.
+
+To turn it on, once the church has Planning Center Services:
+
+1. Check migration `0140` is applied on the live database (it goes live with the deploy).
+2. A church Planning Center admin signs in at api.planningcenteronline.com, makes a Personal Access Token, and puts it straight into the hub: `npx wrangler secret put PCO_APP_ID` then `npx wrangler secret put PCO_SECRET` (pasted at the prompt, never a file or a chat). Keep a copy in the church's password manager.
+3. Open `/admin/worship` as an admin and press "Switch on" on the Planning Center card. Within 10 minutes the card lists the service types and how many plans are coming; if a type was not worked out from its name, pick it there and Save.
+4. Open `/my/this-sunday/order`: a Sunday with a plan says "From this week's Planning Center plan".
+5. Optional, for changes at once: in Planning Center's Webhooks page, subscribe `https://<hub address>/api/pco` to the `services.v2.events.plan` events, then `npx wrangler secret put PCO_WEBHOOK_SECRET` with that subscription's authenticity secret.
+
+Way back: "Switch off" on the card (the emailed orders are used again at once), then `npx wrangler secret delete PCO_SECRET` if the token should go too.
+
 ## Roster and Setup edits (built 2026-12-02, contract 1.8)
 
 No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons to coordinators and admins (`roster.edit`, `setup.edit`). They work once the Sheet's script has the new actions: until then every save says "The rota Sheet's script has not been updated for this yet" and changes nothing. To turn it on: push the script (`modules/site.gs`, rota repo, `clasp push`, then pull back and compare), deploy a new web app version, and try one harmless change on a test row (add a person as Not on rota, then check the Roster row, the Change Log "(app)" line and that no phone cell moved). Way back: redeploy the previous web app version; the buttons then say the script is not updated.
@@ -165,7 +179,7 @@ in once by email link.
 After the move, `docs/DOMAIN.md` "After the switch: edge protection" adds the free edge rules
 (one rate limiting rule on the sign-in and `/try` posts, the free managed ruleset, Bot Fight
 Mode and JavaScript Detections left off) and, after a settling period, turns off the old
-`workers.dev` address and preview URLs (`workers_dev` and `preview_urls` set to `false`) so nobody
+`workers.dev` address (`workers_dev` set to `false`; preview URLs are already off) so nobody
 can skip the rules by using the old address.
 
 ## Step 2: try the short emails on yourself

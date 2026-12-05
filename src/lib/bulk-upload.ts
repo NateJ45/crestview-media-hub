@@ -13,6 +13,8 @@ export interface QueueItem {
 	message: string;
 	/** The new item's id once saved (links to its page). */
 	id?: string;
+	/** "From which shoot?" when it was picked; '' or absent = not from a shoot. */
+	shootId?: string;
 }
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

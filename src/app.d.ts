@@ -70,6 +70,14 @@ declare global {
 			TURNSTILE_SECRET?: string;
 			/** API.Bible key: set, the daily verse shows in the NIV (bible-api.ts). Unset = the list. */
 			BIBLE_API_KEY?: string;
+			/**
+			 * Planning Center Services personal access token (planning-center.ts, README "Planning
+			 * Center", docs/OWNERSHIP.md). Both set and the admin switch on = plans are read. Unset = off.
+			 */
+			PCO_APP_ID?: string;
+			PCO_SECRET?: string;
+			/** The Planning Center webhook subscription's authenticity secret. Unset = /api/pco is a 404. */
+			PCO_WEBHOOK_SECRET?: string;
 			// AI (docs/SWITCH.md). The Workers AI binding `AI` is in wrangler.jsonc since 2026-12-02
 			// for the worship order reader (worship-ai.ts), so its type is in the generated
 			// worker-configuration.d.ts. Every AI feature also needs its own admin switch, all off by

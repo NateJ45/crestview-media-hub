@@ -28,6 +28,7 @@
 		ListRow,
 		Segmented,
 		Sheet,
+		Skeleton,
 		Tabs,
 		TrainingChip
 	} from '#lib/components/ui/index.js';
@@ -323,15 +324,22 @@
 				</dl>
 			</Card>
 			<Card title="What they see">
-				{#if data.view.ok}
-					<TeamPreview name={data.view.name} preview={data.view.preview} teams={data.teams} />
-				{:else}
-					<p class="adm-muted">
-						{data.view.name} cannot sign in right now{data.view.reason === 'no-email'
-							? ': their Roster row has no email address.'
-							: '.'}
-					</p>
-				{/if}
+				<!-- Streams in after the page (docs/PERFORMANCE.md "Streaming, 2026-12-04"). -->
+				{#await data.side}
+					<Skeleton variant="lines" lines={4} delay={0} label="Loading what they see" />
+				{:then side}
+					{#if !side}
+						<p class="adm-muted">Could not load this just now. Reload to try again.</p>
+					{:else if side.view.ok}
+						<TeamPreview name={side.view.name} preview={side.view.preview} teams={side.teams} />
+					{:else}
+						<p class="adm-muted">
+							{side.view.name} cannot sign in right now{side.view.reason === 'no-email'
+								? ': their Roster row has no email address.'
+								: '.'}
+						</p>
+					{/if}
+				{/await}
 			</Card>
 			{#if data.thanks}
 				<Card
@@ -377,11 +385,17 @@
 	<div class="rec side">
 		<div class="stack glance">
 			<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
-			{#if data.game}
-				<Card title="Academy level" figure="{data.game.xp} XP">
-					<PersonGame level={data.game.level} title={data.game.title} earned={data.game.earned} />
+			{#await data.game}
+				<Card title="Academy level">
+					<Skeleton variant="lines" lines={3} delay={0} label="Loading their Academy level" />
 				</Card>
-			{/if}
+			{:then game}
+				{#if game}
+					<Card title="Academy level" figure="{game.xp} XP">
+						<PersonGame level={game.level} title={game.title} earned={game.earned} />
+					</Card>
+				{/if}
+			{/await}
 		</div>
 		<div class="stack">
 			<Card

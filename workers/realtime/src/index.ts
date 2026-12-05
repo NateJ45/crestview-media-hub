@@ -2,7 +2,8 @@
 //
 //   GET  /ws      WebSocket for app screens. Sends {type:"hello",version} on connect and
 //                 {type:"changed",version} whenever the rota changes. Text "ping" gets "pong"
-//                 without waking the Durable Object.
+//                 without waking the Durable Object. Capped in total and per network
+//                 (limits.ts): over a cap the answer is 429 and nothing is opened.
 //   POST /notify  {version}, Bearer NOTIFY_SECRET. Called by the hub app (service binding)
 //                 after it writes a new snapshot to D1.
 //   POST /live    {rev}, Bearer NOTIFY_SECRET. Live Sunday mode: sends {type:"live",rev} to
@@ -19,6 +20,7 @@
 // arrive while one is waiting fold into it.
 
 import { DurableObject } from 'cloudflare:workers';
+import { admit, ipTag } from './limits';
 import { liveMessage } from './messages';
 import { BoothRoom } from './booth';
 
@@ -44,8 +46,12 @@ export class RotaRoom extends DurableObject<Env> {
 		if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
 			return new Response('Expected a WebSocket', { status: 426 });
 		}
+		const tag = await ipTag(request.headers.get('cf-connecting-ip'));
+		if (!admit(this.ctx.getWebSockets().length, this.ctx.getWebSockets(tag).length)) {
+			return new Response('Too many open screens', { status: 429 });
+		}
 		const { 0: client, 1: server } = new WebSocketPair();
-		this.ctx.acceptWebSocket(server);
+		this.ctx.acceptWebSocket(server, [tag]);
 		const version = (await this.ctx.storage.get<string>('version')) ?? '';
 		server.send(JSON.stringify({ type: 'hello', version }));
 		return new Response(null, { status: 101, webSocket: client });

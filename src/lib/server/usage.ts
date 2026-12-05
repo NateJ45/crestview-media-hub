@@ -3,6 +3,7 @@
 // The usual order (booth piece C) is the first user: a view when the page opens, and an
 // interaction for each service switch, cue switch or playlist jump.
 import { USAGE_KEYS, type UsageDay, type UsageKey } from '#lib/order-use.js';
+import { takeSelfLimit } from './self-limits.js';
 
 export { USAGE_KEYS, type UsageKey };
 
@@ -22,11 +23,18 @@ export async function countUse(db: D1Database, key: UsageKey, day: string): Prom
 
 /**
  * What the page posts: `{ key }`. Anything else is ignored (false), so a stray or
- * hand-made request can never add a key the report does not know.
+ * hand-made request can never add a key the report does not know. One person adds at most
+ * SELF_LIMITS.usage a day (self-limits.ts keeps a hash, never who).
  */
-export async function recordUse(db: D1Database, body: unknown, day: string): Promise<boolean> {
+export async function recordUse(
+	db: D1Database,
+	body: unknown,
+	day: string,
+	person: string
+): Promise<boolean> {
 	const key = (body as { key?: unknown } | null)?.key;
 	if (!isUsageKey(key)) return false;
+	if (!(await takeSelfLimit(db, 'usage', person, day))) return false;
 	await countUse(db, key, day);
 	return true;
 }

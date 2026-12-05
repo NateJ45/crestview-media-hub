@@ -10,5 +10,7 @@
 	archived={data.archived}
 	faults={data.faults}
 	guides={data.guides}
+	photos={data.photos}
+	library={data.library}
 	message={form && 'message' in form ? String(form.message) : null}
 />

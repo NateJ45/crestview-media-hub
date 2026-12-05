@@ -29,6 +29,7 @@ import { listPages } from '#lib/server/wiki.js';
 import { thanksFor } from '#lib/server/thanks.js';
 import { interestName, interestsOf, markInterestHandled } from '#lib/server/interests.js';
 import { buildProfile, loadXpFacts } from '#lib/server/xp.js';
+import { streamed } from '#lib/server/stream.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
@@ -39,78 +40,85 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		listPages(env.DB)
 	]);
 	if (!profile) error(404, 'Nobody on the Roster has that name.');
-	// Their level and badges, read-only (never a ranking: one person at a time).
-	const bundle = await loadXpFacts(env.DB, {
-		person: profile.person.rota,
-		rota: profile.person.rota,
-		roles: ['volunteer'],
-		today: todayIso()
-	}).catch(() => null);
-	const gp = bundle && buildProfile(bundle, null, todayIso());
-	const game = gp && {
-		level: gp.level.def.level,
-		title: gp.level.def.title,
-		xp: gp.total,
-		earned: gp.earned
-	};
-	// The first (shadow) Sunday card: only for people who may plan one.
 	const today = todayIso();
-	const firstSunday = can(locals.roles, 'newcomers.manage')
-		? {
-				plan: await planFor(env.DB, profile.person.rota),
-				days: await planDays(env.DB, today),
-				buddies: (await listPeople(env.DB))
-					.filter((p) => p.status === 'On rota' && p.rota !== profile.person.rota)
-					.map((p) => p.rota)
-					.sort((a, b) => a.localeCompare(b))
-			}
-		: null;
-	// Under 18 (minors.read only): the record with its guardian, and prompts about them.
-	const under18 = can(locals.roles, 'minors.read')
-		? {
-				record: await getMinor(env.DB, profile.person.rota, today),
-				flags: flagsFor(await supervisionFor(env.DB, today), profile.person.rota),
-				today,
-				// The sentence under each consent switch: the published document over the draft defaults.
-				sentences: await getConsentSentences(env.DB)
-			}
-		: null;
+	const rota = profile.person.rota;
+	// Two side cards stream (docs/PERFORMANCE.md "Streaming, 2026-12-04"): the Academy level (about
+	// 15 reads, on the Learning tab) and "What they see" with the teams beside it. requireCan ran
+	// above; each is read only and falls back to null, which the page words calmly.
+	// Their level and badges, read-only (never a ranking: one person at a time).
+	const game = streamed(async () => {
+		const bundle = await loadXpFacts(env.DB, { person: rota, rota, roles: ['volunteer'], today });
+		const gp = buildProfile(bundle, null, today);
+		return {
+			level: gp.level.def.level,
+			title: gp.level.def.title,
+			xp: gp.total,
+			earned: gp.earned
+		};
+	}, null);
 	// Teams and "What they see", read only (docs/TEAMS-PLAN.md, the Roles screen): the same
 	// derived and stored teams the Roles screen lists, and the frame this address would get from
 	// the real access rule. No contact detail is drawn from either.
-	const [allPeople, trainingRows, schedule, stored, youthOn] = await Promise.all([
-		listPeople(env.DB),
-		listTraining(env.DB),
-		servicesInRange(env.DB, derivedSince(today), '9999-12-31'),
-		listTeamMembers(env.DB),
-		youthAccountOn(env.DB)
+	const side = streamed(async () => {
+		const [allPeople, trainingRows, schedule, stored, youthOn, view] = await Promise.all([
+			listPeople(env.DB),
+			listTraining(env.DB),
+			servicesInRange(env.DB, derivedSince(today), '9999-12-31'),
+			listTeamMembers(env.DB),
+			youthAccountOn(env.DB),
+			previewByEmail(env.DB, rota, profile.person.email, env.ADMIN_EMAILS)
+		]);
+		const teams = teamsOfPerson(
+			{ people: allPeople, training: trainingRows, services: schedule, stored, today, youthOn },
+			rota
+		).map((c) => ({ team: c.team, level: c.level, from: c.derivedFrom }));
+		return { teams, view };
+	}, null);
+	// The rest is awaited, but together: it used to be one read after another.
+	const [firstSunday, under18, interestRows, thanks] = await Promise.all([
+		// The first (shadow) Sunday card: only for people who may plan one.
+		can(locals.roles, 'newcomers.manage')
+			? Promise.all([planFor(env.DB, rota), planDays(env.DB, today), listPeople(env.DB)]).then(
+					([plan, days, people]) => ({
+						plan,
+						days,
+						buddies: people
+							.filter((p) => p.status === 'On rota' && p.rota !== rota)
+							.map((p) => p.rota)
+							.sort((x, y) => x.localeCompare(y))
+					})
+				)
+			: null,
+		// Under 18 (minors.read only): the record with its guardian, and prompts about them.
+		can(locals.roles, 'minors.read')
+			? Promise.all([
+					getMinor(env.DB, rota, today),
+					supervisionFor(env.DB, today),
+					// The sentence under each consent switch: the published document over the draft defaults.
+					getConsentSentences(env.DB)
+				]).then(([record, sup, sentences]) => ({
+					record,
+					flags: flagsFor(sup, rota),
+					today,
+					sentences
+				}))
+			: null,
+		interestsOf(env.DB, rota),
+		can(locals.roles, 'thanks.give') ? thanksFor(env.DB, rota, 20) : null
 	]);
-	const teams = teamsOfPerson(
-		{ people: allPeople, training: trainingRows, services: schedule, stored, today, youthOn },
-		profile.person.rota
-	).map((c) => ({ team: c.team, level: c.level, from: c.derivedFrom }));
-	const view = await previewByEmail(
-		env.DB,
-		profile.person.rota,
-		profile.person.email,
-		env.ADMIN_EMAILS
-	);
 	return {
 		...profile,
-		teams,
-		view,
+		side,
 		under18,
 		game,
-		interests: (await interestsOf(env.DB, profile.person.rota)).map((i) => ({
+		interests: interestRows.map((i) => ({
 			id: i.id,
 			name: interestName(i.key),
 			at: i.at,
 			handled: !!i.handledAt
 		})),
 		firstSunday,
-		thanks: can(locals.roles, 'thanks.give')
-			? await thanksFor(env.DB, profile.person.rota, 20)
-			: null,
+		thanks,
 		guides: pages.map((p) => ({ slug: p.slug, title: p.title }))
 	};
 };

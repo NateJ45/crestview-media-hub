@@ -274,7 +274,9 @@
 	);
 	const status = $derived(
 		real
-			? `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
+			? real.from === 'planning-center'
+				? `From this week's Planning Center plan, changed ${receivedLabel(real.receivedAt)}`
+				: `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
 			: page.data.settings.checked.order
 				? undefined
 				: 'Still being checked by the leaders'
@@ -622,7 +624,10 @@
 			{:else if view === 'doc'}
 				<div class="note withact">
 					<p>
-						{#if real}
+						{#if real?.from === 'planning-center'}
+							This week's documents as they were written. Grid and List show this week's Planning
+							Center plan, which comes first when both are there.
+						{:else if real}
 							This week's documents as they were written. The run of service read from the order is
 							in Grid and List.
 						{:else}
@@ -656,7 +661,8 @@
 							the full document.
 						{/if}
 						{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
-						week's. The cues come from the usual order, so check anything new.
+						week's{real.from === 'planning-center' ? ', from the Planning Center plan' : ''}. The
+						cues come from the usual order, so check anything new.
 						{#if real.unplaced}
 							{real.unplaced === 1 ? 'One line' : `${real.unplaced} lines`} of the document could not
 							be placed and {real.unplaced === 1 ? 'is' : 'are'} left out here.

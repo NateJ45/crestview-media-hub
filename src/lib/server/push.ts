@@ -25,6 +25,7 @@ import { formsInApp } from './forms.js';
 import { getHubSettings } from './hub-settings.js';
 import { personKey } from './person-key.js';
 import { pushRequest, validKeys, type VapidKeys } from './push-crypto.js';
+import { takeSelfLimit } from './self-limits.js';
 import { accessByEmail } from './sign-in-access.js';
 
 export interface PushEnv {
@@ -166,7 +167,8 @@ export interface Who {
 	userAgent: string | null;
 }
 
-export type SubscribeResult = { ok: true; id: string } | { ok: false; reason: 'off' | 'invalid' };
+export type SubscribeResult =
+	{ ok: true; id: string } | { ok: false; reason: 'off' | 'invalid' | 'limit' };
 
 /**
  * Store one device for the signed-in person. Refused while push is not on for them. A device
@@ -188,9 +190,12 @@ export async function subscribe(
 		!allowedEndpoint(input.endpoint) ||
 		typeof p256dh !== 'string' ||
 		typeof auth !== 'string' ||
-		!validKeys({ p256dh, auth })
+		!(await validKeys({ p256dh, auth }))
 	)
 		return { ok: false, reason: 'invalid' };
+	// A few new devices a day is plenty; more is a script, not a person.
+	if (!(await takeSelfLimit(db, 'push', who.person, churchTime(deps.now ?? new Date()).day)))
+		return { ok: false, reason: 'limit' };
 	const endpoint = input.endpoint;
 	const id = await endpointId(endpoint);
 	const first = (await devicesFor(db, who.person)).length === 0;
@@ -404,18 +409,26 @@ async function sendOne(
 		} else await unsubscribe(db, person, sub.id);
 	}
 	if (!live.length) return false;
-	const sentToday = await db
-		.prepare(`SELECT COUNT(*) AS n FROM push_sends WHERE person = ? AND day = ?`)
-		.bind(person, day)
-		.first<{ n: number }>();
-	// At the cap the items stay waiting and go tomorrow, if still unread.
-	if ((sentToday?.n ?? 0) >= DAILY_CAP) return false;
+	// Hold one of today's sends first, in ONE guarded insert: two runs at once can never both
+	// pass the cap. At the cap the items stay waiting and go tomorrow, if still unread.
+	const id = crypto.randomUUID();
+	const held = await db
+		.prepare(
+			`INSERT INTO push_sends (id, person, day, sent_at) SELECT ?1, ?2, ?3, ?4
+			 WHERE (SELECT COUNT(*) FROM push_sends WHERE person = ?2 AND day = ?3) < ?5`
+		)
+		.bind(id, person, day, now.toISOString(), DAILY_CAP)
+		.run();
+	if (!held.meta.changes) return false;
+	const letGo = () => db.prepare(`DELETE FROM push_sends WHERE id = ?`).bind(id).run();
 	const waiting = await waitingFor(deps, userId);
-	if (!waiting?.items.length) return false;
-	const prefs = await noticePrefs(db, person);
-	const wanted = waiting.items.filter((i) => prefs[kindMeta(i.kind).group].push);
-	const fresh = await claim(db, person, wanted, now.toISOString());
-	if (!fresh.length) return false;
+	const prefs = waiting?.items.length ? await noticePrefs(db, person) : null;
+	const wanted = prefs ? waiting!.items.filter((i) => prefs[kindMeta(i.kind).group].push) : [];
+	const fresh = wanted.length ? await claim(db, person, wanted, now.toISOString()) : [];
+	if (!fresh.length) {
+		await letGo();
+		return false;
+	}
 	// A newer notification replaces the one on the phone, so it also counts what that one
 	// carried and is still unread (never what was only waiting when the device joined).
 	const { results: told } = await db
@@ -424,11 +437,6 @@ async function sendOne(
 		.all<{ item: string }>();
 	const carried = new Set(told.map((r) => r.item));
 	const message = messageFor(fresh, fresh.length + wanted.filter((i) => carried.has(i.key)).length);
-	const id = crypto.randomUUID();
-	await db
-		.prepare(`INSERT INTO push_sends (id, person, day, sent_at) VALUES (?, ?, ?, ?)`)
-		.bind(id, person, day, now.toISOString())
-		.run();
 	const results: Delivery[] = [];
 	for (const sub of live)
 		results.push(await deliver(deps, vapid, sub, { ...message, tag: TAG, id }));
@@ -442,7 +450,7 @@ async function sendOne(
 		);
 		return true;
 	}
-	await db.prepare(`DELETE FROM push_sends WHERE id = ?`).bind(id).run();
+	await letGo();
 	// Nothing got through, but it may next time: let the items be picked up again.
 	if (results.includes('later')) await release(db, person, fresh);
 	return false;

@@ -19,6 +19,7 @@ import { WEEK_WORDS, covers, isWish, type AwayRow } from '#lib/away-dates.js';
 import { addAway, endAway, liveAway, markSheet } from './away-store.js';
 import { hubSetDay, hubSetWishes, sheetAnswer } from './away-dates.js';
 import { audit, sheetAwayOf } from './db.js';
+import { takeSelfLimit } from './self-limits.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
 export const AVAILABILITY_SUNDAYS = 12;
@@ -286,6 +287,8 @@ export async function saveStretch(
 ): Promise<HubResult> {
 	const bad = checkStretch(input, ctx.today);
 	if (bad) return { ok: false, message: bad };
+	if (!(await takeSelfLimit(d.db, 'away', rota, ctx.today)))
+		return { ok: false, message: 'That is a lot of stretches for one day. Try again tomorrow.' };
 	const sheet = await sheetAwayOf(
 		d.db,
 		ctx.rows.map((r) => r.id)
