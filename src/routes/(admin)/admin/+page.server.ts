@@ -27,6 +27,7 @@ import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
 import { licencesDue } from '#lib/server/licensing.js';
+import { peopleQueueExtras } from '#lib/server/people-queue.js';
 import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
@@ -65,6 +66,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const awayP = awayForQueue(env.DB);
 	// If the list below fails first, these are still awaited nowhere: keep that quiet.
 	for (const p of [servedP, awayP]) p.catch(() => {});
+	// Serving milestones next Sunday (thanks.give) and training dates to renew
+	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
+	const peopleP = peopleQueueExtras(env.DB, locals.roles, today);
 	const [
 		overview,
 		waiting,
@@ -136,6 +140,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Sunday prep things still waiting and due within a day (prep.manage). Hub only.
 		can(locals.roles, 'prep.manage') ? needsForQueue(env.DB, new Date(), today) : []
 	]);
+	const people = await peopleP;
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
 		name: e.name,
@@ -168,6 +173,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		week,
 		served,
 		...overview,
+		milestones: people.milestones,
+		safeguarding: people.safeguarding,
 		weeks,
 		enquiries,
 		offers,

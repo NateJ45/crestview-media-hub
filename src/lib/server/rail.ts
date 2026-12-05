@@ -28,6 +28,7 @@ import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { interestsForQueue } from './interests.js';
 import { licencesDue } from './licensing.js';
+import { peopleQueueExtras } from './people-queue.js';
 import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from './back-after-all.js';
 import { awayForQueue } from './away-dates.js';
@@ -163,6 +164,9 @@ async function countNeeds(
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<number> {
+	// Serving milestones next Sunday (thanks.give) and training dates to renew
+	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
+	const peoplePromise = peopleQueueExtras(db, roles, today);
 	const [
 		overview,
 		waiting,
@@ -212,10 +216,13 @@ async function countNeeds(
 		upkeepForQueue(db, roles, today),
 		can(roles, 'prep.manage') ? needsForQueue(db, new Date(), today) : []
 	]);
+	const people = await peoplePromise;
 	return adminQueue(
 		queueInputFrom(
 			{
 				...overview,
+				milestones: people.milestones,
+				safeguarding: people.safeguarding,
 				offers,
 				signOffs,
 				feedback,

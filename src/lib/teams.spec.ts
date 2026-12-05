@@ -117,7 +117,9 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'licences.manage': ['coordinator', 'admin'],
 	'captions.run': ['coordinator', 'admin'],
 	'captions.switch': ['admin'],
-	'captions.transcripts': ['coordinator', 'admin']
+	'captions.transcripts': ['coordinator', 'admin'],
+	// Safeguarding training dates: a new capability, leaders and admins only.
+	'safeguarding.manage': ['coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {

@@ -34,6 +34,8 @@ export type QueueKey =
 	| 'shoots'
 	| 'youth'
 	| 'youth-ended'
+	| 'milestones'
+	| 'safeguarding'
 	| 'misses'
 	| 'gaps'
 	| 'sync';
@@ -75,6 +77,8 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	shoots: { kind: 'Shoot', when: 'later' },
 	youth: { kind: 'Youth post', when: 'later' },
 	'youth-ended': { kind: 'Youth post', when: 'later' },
+	milestones: { kind: 'Milestone', when: 'sunday' },
+	safeguarding: { kind: 'Training', when: 'later' },
 	misses: { kind: 'Search', when: 'later' },
 	gaps: { kind: 'Guide', when: 'later' }
 };
@@ -244,6 +248,16 @@ export interface QueueInput {
 	 * first name per waiting post, and how many posted ones pick someone who left the OK list.
 	 */
 	youth?: { waiting: string[]; endedPosted: number };
+	/**
+	 * Serving milestones landing on the next service day (`thanks.give` only): first name and
+	 * the words ("1 year on the team"), so a leader can say thanks. Never shown to a volunteer.
+	 */
+	milestones?: { first: string; words: string }[];
+	/**
+	 * Safeguarding training dates running out soon or already run out (`safeguarding.manage`
+	 * only): first names, nothing else. The hub only keeps dates; the policy is the church's.
+	 */
+	safeguarding?: { soon: string[]; lapsed: string[] };
 	/** The clock for the ages on rows (ms). Default: now. */
 	now?: number;
 }
@@ -342,6 +356,40 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one ? 'Marked under 18. Add who to call.' : 'Add who to call for each.',
 			href: one ? `/admin/people/${encodeURIComponent(first)}#under-18` : '/admin/people/under-18',
 			icon: 'user'
+		});
+	}
+	if (q.milestones?.length) {
+		const [first] = q.milestones;
+		const one = q.milestones.length === 1;
+		out.push({
+			key: 'milestones',
+			title: one
+				? `${first.first}: ${first.words} next Sunday`
+				: `${q.milestones.length} serving milestones next Sunday`,
+			detail: one
+				? 'A good moment to say thanks.'
+				: q.milestones
+						.slice(0, 3)
+						.map((m) => `${m.first}: ${m.words}`)
+						.join('. ') + (q.milestones.length > 3 ? ' and others.' : '.'),
+			href: '/admin/thanks',
+			icon: 'calendar'
+		});
+	}
+	const sg = q.safeguarding;
+	if (sg && (sg.soon.length || sg.lapsed.length)) {
+		const all = [...new Set([...sg.lapsed, ...sg.soon])];
+		const one = all.length === 1;
+		out.push({
+			key: 'safeguarding',
+			title: one
+				? `${all[0]} has a training date to renew`
+				: `${all.length} people have a training date to renew`,
+			detail: sg.lapsed.length
+				? `${n(sg.lapsed.length, 'date has', 'dates have')} run out, ${sg.soon.length} running out soon.`
+				: `${n(sg.soon.length, 'date runs', 'dates run')} out in the next 60 days.`,
+			href: '/admin/people/safeguarding',
+			icon: 'clock'
 		});
 	}
 	if (q.orderAlerts?.length) {
@@ -890,6 +938,10 @@ export interface QueueSource {
 	back?: { person: string; date: string; job: string }[];
 	/** Only read for people with `social.youth.approve` while the youth switch is on. */
 	youth?: { waiting: string[]; endedPosted: number };
+	/** Only read for people with `thanks.give`. */
+	milestones?: { first: string; words: string }[];
+	/** Only read for people with `safeguarding.manage`. */
+	safeguarding?: { soon: string[]; lapsed: string[] };
 }
 
 /**
@@ -1016,6 +1068,8 @@ export function queueInputFrom(
 		away: d.away ?? 0,
 		back: (d.back ?? []).map((b) => ({ ...b, day: o.day(b.date) })),
 		youth: d.youth ?? { waiting: [], endedPosted: 0 },
+		milestones: d.milestones ?? [],
+		safeguarding: d.safeguarding ?? { soon: [], lapsed: [] },
 		now
 	};
 }

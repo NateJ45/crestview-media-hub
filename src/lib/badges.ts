@@ -5,6 +5,7 @@
 // `BadgeEmblem.svelte` from `tier` (shape) and `glyph` (an Icon name) in the badge's colour.
 import { TRAINING_JOBS, type TrainingJob } from './admin-info.js';
 import { selfTicked } from './training-paths.js';
+import { yearsOnTeam } from './milestones.js';
 import { levelFor, passInfo, type GameHue, type XpFacts } from './xp.js';
 
 export type BadgeTier = 'bronze' | 'silver' | 'gold' | 'crown';
@@ -34,6 +35,8 @@ export interface BadgeFacts {
 	pathsDone: number;
 	trainedJobs: TrainingJob[];
 	sundays: number;
+	/** Whole years since the first Sunday served (from the rota mirror), as of today. */
+	yearsOn: number;
 	/** Served on a service day in December. */
 	advent: boolean;
 	/** Practice drills played at least once, passed once, and run cleanly. */
@@ -45,7 +48,7 @@ export interface BadgeFacts {
 	guidesRead: number;
 }
 
-export function badgeFacts(f: XpFacts, xp: number): BadgeFacts {
+export function badgeFacts(f: XpFacts, xp: number, today = ''): BadgeFacts {
 	let quizPasses = 0;
 	let firstTryPasses = 0;
 	let perfectQuiz = false;
@@ -73,6 +76,7 @@ export function badgeFacts(f: XpFacts, xp: number): BadgeFacts {
 		pathsDone: f.paths.filter((p) => p.total > 0 && p.done >= p.total).length,
 		trainedJobs: TRAINING_JOBS.filter((j) => f.training[j] === 'Trained'),
 		sundays: sundays.size,
+		yearsOn: yearsOnTeam([...sundays].sort()[0] ?? '', today),
 		advent: [...sundays].some((d) => d.slice(5, 7) === '12'),
 		drillsTried: f.drills.length,
 		drillsClean: f.drills.filter((d) => d.cleanAt).length,
@@ -343,6 +347,24 @@ export const BADGES: readonly Badge[] = [
 		glyph: 'calendar',
 		rule: (f) => f.sundays >= 50
 	},
+	{
+		id: 'sundays-100',
+		name: 'One hundred Sundays',
+		how: 'Serve on one hundred Sundays.',
+		tier: 'crown',
+		group: 'service',
+		glyph: 'calendar',
+		rule: (f) => f.sundays >= 100
+	},
+	{
+		id: 'year-1',
+		name: 'A year on the team',
+		how: 'Be a year on from your first Sunday on the rota.',
+		tier: 'gold',
+		group: 'service',
+		glyph: 'calendar',
+		rule: (f) => f.yearsOn >= 1
+	},
 	// Levels
 	{
 		id: 'level-5',
@@ -498,6 +520,7 @@ export function badgeGoals(f: BadgeFacts): BadgeGoal[] {
 		g('sundays-10', f.sundays, 10, 'Sundays'),
 		g('sundays-25', f.sundays, 25, 'Sundays'),
 		g('sundays-50', f.sundays, 50, 'Sundays'),
+		g('sundays-100', f.sundays, 100, 'Sundays'),
 		g('level-5', f.level - 1, 4, 'levels climbed'),
 		g('level-10', f.level - 1, 9, 'levels climbed'),
 		g('drills-all', f.drillsTried, 5, 'drills tried'),

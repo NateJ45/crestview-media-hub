@@ -370,6 +370,12 @@ export const CAPABILITIES = {
 	'minors.read': ['coordinator', 'admin'],
 	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
 	'minors.manage': ['coordinator', 'admin'],
+	/**
+	 * Safeguarding training dates (README "Safeguarding training dates"): per person only a
+	 * training name, the date done and the date it runs out. Read and written only with this;
+	 * never search, notices, exports, the directory or a volunteer page.
+	 */
+	'safeguarding.manage': ['coordinator', 'admin'],
 	// Rota tools (README "Swaps", "Availability", "Draft rota helper").
 	/** Offer one of your own AV jobs for a swap, and answer a swap asked of you (/my/swap). */
 	'swaps.use': ['av:member', 'coordinator', 'admin'],

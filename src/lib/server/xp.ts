@@ -342,7 +342,7 @@ export function buildProfile(bundle: XpBundle, seen: SeenRow | null, today: stri
 	const events = xpEvents(bundle.facts);
 	const totals = xpTotals(events);
 	const level = levelFor(totals.total);
-	const bf = badgeFacts(bundle.facts, totals.total);
+	const bf = badgeFacts(bundle.facts, totals.total, today);
 	const earned = earnedBadges(bf);
 	const seenBadges = new Set(seen?.badges ?? []);
 	const seenLevel = seen?.level ?? 1;

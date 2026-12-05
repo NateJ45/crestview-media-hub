@@ -2149,6 +2149,13 @@ One thing on one page (a person, a job path, the roles screen) is a record, not 
 - **Roles** (`/admin/people/roles`): a setup problem is a calm "Before everyone can sign in" card (info icon, ink text, no alert role), never red. ONE "Give someone a role" form: a `Segmented` for "On the Roster" or "Not on the rota" (the button posts to `?/grant` or `?/add`), then the four roles as radio cards with what each can see. Taken-away roles fold into "Roles taken away (N)".
 - Patterns (never looks) from: Contra and Base44 profile pages on Mobbin (header with facts, tabs under it), Aboard's employee dialog in the local catalogue (one sectioned form in a dialog), Notion's setup checklist in the local catalogue (a step list with one line per step). No catalogue or Mobbin screen loaded for permission screens: the radio-card role picker is the hub's own.
 
+## Serving milestones and safeguarding dates (2026-12-04)
+
+References: the local UI catalogue was searched for expiry, renewal, certificate and milestone screens; it only holds card-expiry forms and one learning-milestones list, so no tracker pattern was borrowed. The pattern used is the hub's own: a plain list of rows with one status word beside a date, and a single quiet moment through the existing game layer (milestones).
+
+- **Milestones** reuse the game layer whole: two `BADGES` rows (`year-1`, `sundays-100`), so the moment, the badge shelf, "close to earning" and the Celebrations switch need no new component. The leaders' side is one "Needs you" row (kind chip "Milestone", calendar icon, first name and words), never a list of everyone, never a count across people.
+- **Safeguarding dates** (`/admin/people/safeguarding`): three cards on the leaders' frame (Add a date, Dates kept, Trainings on the list), `Card sem="under-18"`. A row is name and training, the two dates, one `Badge` (`ok` Up to date, `info` Runs out in N days, `warn` Ran out N days ago) and a quiet "Take off" button. Never red, never "overdue" or "expired", never a policy sentence; the page lede says the hub only keeps dates. Rows wrap on a phone (flex-wrap, 44px rows); no horizontal scroll at 320px.
+
 ## Under 18s (`src/lib/components/minors/`)
 
 - `Under18Mark` is the one marker (shield, "Under 18", info hue). `ConsentRow` and badges say "Agreed", "Not agreed" or "Not recorded" with an icon and colour; never red.

@@ -212,6 +212,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		words: 'See the under-18 records and guardian details'
 	},
 	'minors.manage': { area: 'People and privacy', words: 'Change the under-18 records' },
+	'safeguarding.manage': {
+		area: 'People and privacy',
+		words: 'Keep training dates for people who serve with under-18s'
+	},
 	'profiles.moderate': { area: 'People and privacy', words: 'Hide a member picture or words' },
 	'feedback.triage': { area: 'People and privacy', words: 'Read and sort feedback' },
 	'roles.manage': { area: 'People and privacy', words: 'Give roles and set teams' },
@@ -360,6 +364,12 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 		group: 'people',
 		private: true,
 		cannot: ['under-18 records']
+	},
+	'safeguarding.manage': {
+		sees: ['safeguarding training dates'],
+		group: 'people',
+		private: true,
+		cannot: ['safeguarding training dates']
 	},
 	'swaps.use': { sees: ['swaps'], group: 'team' },
 	'swaps.approve': { sees: ['approving swaps'], group: 'schedule' },
