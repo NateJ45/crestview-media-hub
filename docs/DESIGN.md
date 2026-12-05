@@ -1854,6 +1854,15 @@ the hue and the default word), `label?`, `tone?`, `icon?`, `variant? chip|text|d
   children) is the note beside a field that changed under the form. A two-line table cell uses
   the global classes `cell-main` and `cell-sub` (`app.css`), never page CSS.
 
+- Second pass (2026-12-05): on a phone a `DataTable` row with its own button keeps the title
+  line for the name and that button; the `status` chip leads the muted line instead (no button
+  stranded mid-card at 320px). A filter `Chip` rests on the same hairline ring as a secondary
+  button and takes its job colour and semi weight only when chosen. `PageHeader` draws the dot
+  before the lede only when a status or a badge really precedes it. Page rules that follow from
+  the review: a header holds the primary and at most ONE secondary button (the rest go in a
+  `Menu`, or the status and lede get squeezed), and a page never stacks tabs, a chip strip of
+  views and a `Segmented` on top of each other: two levels at most.
+
 ### Controls (2026-12-05)
 
 One key for every pressable thing, set by tokens in `app.css` so the public look keeps its own:
