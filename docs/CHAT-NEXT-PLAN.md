@@ -222,3 +222,63 @@ publish action), through one helper in `server/chat.ts` (`postHubLine`). Each li
 per thing, by a guarded insert keyed on the thing's id and version. It never names a person who did
 not choose to be named, never carries contacts, away dates or under-18 details, and never runs on a
 page GET.
+
+## 4. Chat extras (research, 2026-12-05)
+
+From a sourced pass over Discord, Slack, Teams, WhatsApp, Telegram, GroupMe, BAND and Planning
+Center, plus Mobbin patterns (the notes, links and screens are in the vault research note for the
+media hub chat). Each lands with the build it belongs to.
+
+- **With build A (bar, picker, files)**: polls from the + sheet (closing time from an hour to a
+  week, results hidden until it closes if the maker chooses, "suggest an option", counts and first
+  names, a poll list in the room); event cards with Yes, Maybe and No that use the existing event
+  and shoot paths (never a second way to fill a place); alt text prompt on pictures (never written
+  by AI); "tap to show" spoilers; formatting (bold, italic, quote, code, as Svelte elements); drafts
+  per room in D1; voice messages with a Whisper transcript on request ("may be wrong", audio kept
+  only with the message, none in DMs).
+- **With build B (notifications, profiles)**: unread divider, jump to first unread and mark all
+  read; a Highlights level beside All, Mentions and Nothing; saved messages (own only, re-checked
+  with `accessForRoom` when shown); custom status in the person's own words (never away dates);
+  mute a person for yourself (leaders still see everything, reports unchanged); a Monday "what you
+  missed" digest of counts and pins for followed rooms (no AI).
+- **With build C (rooms, bot)**: welcome and rules card on first entry (`first_run` style, "I've
+  read this" kept per person); an "Ask the team" forum room with tags (Camera, Sound, Stream...) and
+  an Answered mark a leader or the asker sets; scheduled send for leaders (posted by the pull);
+  slow mode and "leaders only post" per room; freeze a room; a room keeps working when its maker
+  leaves (a leader inherits it); bulk leave quiet rooms; search filters (from, in, has file, has
+  link, date) and jump to date, always through `visibleUnit`; edit with an "edited" mark (old text
+  kept for `chat.oversee`); forward or quote only into rooms the person can open; the pack-down
+  handoff note (left on, put away, still broken; can file a gear fault); a read-only stream status
+  card in crew rooms from the booth bridge.
+- **Spotty Wi-Fi**: unsent messages wait in memory and retry; a low data mode loads pictures on tap.
+
+Left out on purpose: streaks, leaderboards, paid cosmetics, AI screening of members or messages,
+disappearing messages (nothing is deleted), read receipts and typing for under-18s, public or QR
+joins, live location, translation.
+
+Safeguarding, before `chatMinors` is ever turned on (Nathan decides then): two adults in any chat
+with an under-18 (closed if it drops to one), under-18s cannot start DMs, an evening cut-off for
+under-18s, a leader-edited word alert (counts and message ids to leaders, never a block) and a
+leader export of a room for a stated period, audited. This follows Planning Center's teen model
+and UK (thirtyone:eight, Church of England) and US church guidance; adults-only DMs today is
+stricter than all of them.
+
+## 5. Make people want to open the hub (after the chat builds)
+
+One build, hub wide, inside the game and home rules (own numbers outside chat profiles, no streaks,
+guilt, countdowns or red, Celebrations off silences moments):
+
+- A Sunday Today card that changes with `homePhase` (before: your job and room; after: "here's how
+  it went"), and a "what changed since you last looked" card (titles and counts).
+- "Your month" and "your year" recaps in story form, own numbers, made at read time.
+- Impact lines: team totals from the stream report and "your photo was used" for `isPublicReady`
+  pictures placed on a public page, poster or post.
+- Kudos on work (a finished shoot, an uploaded batch, a clean Sunday run): "Nice work" with a first
+  name facepile on the thing, never a count per person.
+- Leaders' thanks shown on the receiver's own home (still private to them and leaders).
+- First-time moments (first Sunday in a job, first live run, first shoot), team photo of the week
+  (`isPublicReady`, no names), seasonal looks (tokens, AA, reduced motion), team crests and team
+  stories written by leaders, profile banners and accent colours from the palette.
+- Ctrl+K "go to anything" (only what the person can open), an installed-app "My next job" shortcut,
+  a weekly sound desk puzzle and "just for fun" drill modes.
+- A behind-the-scenes strip only from a separate set Nathan approves (the job photo rule stays).
