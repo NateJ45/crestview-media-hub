@@ -65,10 +65,31 @@
 		<meta name="mobile-web-app-capable" content="yes" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<!-- The public fonts' stylesheet does not hold up the first paint (it waited on a second
+		     origin, about 0.9 s on a slow phone): it loads as `print` and switches to `all` once it
+		     has arrived. The words show in the fallback until then, as `display=swap` already did. -->
 		<link
+			id="pub-fonts"
 			href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap"
 			rel="stylesheet"
+			media="print"
 		/>
+		<script nonce="%sveltekit.nonce%">
+			(function () {
+				var l = document.getElementById('pub-fonts');
+				if (!l) return;
+				var on = function () {
+					l.media = 'all';
+				};
+				if (l.sheet) on();
+				else l.addEventListener('load', on);
+			})();
+		</script>
+		<noscript
+			><link
+				href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap"
+				rel="stylesheet"
+		/></noscript>
 		<!-- No-JS hero (HeroReel). It lives here, not in <svelte:head>: a client-side navigation would
 		     insert a noscript's style as a live element and break the hero on every return to home. -->
 		<noscript

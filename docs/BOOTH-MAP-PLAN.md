@@ -75,7 +75,7 @@ It extends Gear; it is not a second equipment list.
 1. **Done.** Tables, server module (`server/gear-maps.ts`) with guarded saves and specs, the
    read-only viewer and text version, seeded only through the editor. Gear photos
    (column, `/admin/gear` picker, gear card and item page).
-2. The editor with keyboard and menu alternatives, Save, Undo.
+2. **Done.** The editor with keyboard and menu alternatives, Save, Undo.
 3. Trace, fault lamps and photos on the map, links from gear items and panic cards,
    "Suggest a change" and the editor's suggestions list.
 4. Offline saving, search kind, a tour step for the viewer, docs.
@@ -119,3 +119,42 @@ to clone:
   gear item page and as a thumbnail in the map's picked-box sheet; a gear item with no
   photo keeps its kind icon (no placeholder words). Edit on `/admin/gear` (`gear.manage`).
   Slice 1 adds the column and the gear page photo; the map uses it from slice 3.
+
+## Upgrades and planning, decided 2026-12-04
+
+Nathan approved these after slice 1 merged. The schema parts landed in migration 0143 (slice 3).
+
+- **Kinds.** `gear_maps.kind` is `signal` (default) or `shots`; one live map per (room, kind). Only `signal` is built. Loaders, the list page and the viewer are kind-aware so the Creative "shots" map can be added later.
+- **Status.** Boxes and lines carry `installed`, `planned` or `retiring`. The viewer has a "Today / With plans" switch. Planned is dashed and says "Planned"; retiring has a strike pattern and says "Retiring". Never amber, never colour alone.
+- **Ports.** Lines carry `from_port`, `to_port` and `tag`, shown in the picked-line sheet and the text version. `gear.installed_year` is an optional year (still no serial, address or price).
+- **Slice 5, Plans.** `gear_plans` and `gear_plan_checks`, `plan_id` on planned parts, a plan picker on the map, "Mark installed" as one guarded write. No price or cost field; link the shopping sheet.
+- **Slice 6, Plan sheet.** `/admin/gear/plans/<id>/sheet`: before and after drawings, parts list, checklist, link; Letter landscape; no volunteers named.
+- **Slice 7, Impact.** `downstreamOf` (pure, cycle-safe), "If this is out" on the gear page and beside open faults, and a neutral "Worth replacing?" list for leaders.
+- **Slice 8, Ties.** "Show on the map" from panic cards and Live Sunday, map links in guides (`HUB_PLACES`), and the opt-in `trace-the-signal` practice drill.
+
+## Decisions made overnight (slice 3)
+
+- The photo on a box is chosen from existing library images; uploading from inside the editor is deferred.
+- "Suggest a change" reuses Feedback (`feedback.map_id`, `map_part`): leaders see open ones in the editor with "Show it" and "Done"; the public `/feedback` endpoint ignores a `map` field.
+- An existing map keeps its stored kind on save, so a signal map can never be turned into another kind by a stale draft.
+- Faults on the map use the same lamp words as the gear list; a working item with open faults shows a ring and "N open faults", never red.
+- Panic cards show "Show on the map" beside a gear chip only when the item is on a live signal map (`mapLinksFor`, one query).
+
+## Decisions made overnight (slice 4)
+
+- Search indexes a map by name and room only, so no box or cable wording is searchable; a map with gear detail stays behind the viewer.
+- Offline saving covers the viewer and its list; the editor and Plans stay network-only (`/admin` is never saved).
+- Migration 0144 adds the search triggers on their own so slice 3 could ship before it.
+
+## Decisions made overnight (slice 5)
+
+- Stage Installed and Dropped come only from Mark installed and Drop, so a stage select cannot skip the part changes.
+- A planned box with no gear item becomes a gear item of kind other with the box name, so a leader can then correct its kind and job on the gear card.
+- A dropped plan archives its planned parts and returns retiring parts to installed; an installed or dropped plan can be archived off the list.
+- Plans are read in the viewer by anyone with `gear.read` (names only); the plan pages are leaders only.
+
+## Decisions made overnight (slice 6)
+
+- The sheet is a normal page printed by the browser (`@page` Letter landscape), not a generated PDF: no dependency, and Save as PDF is in the print window.
+- A check shows "Checked" or "Not yet" and never who ticked it, because the sheet is handed round a meeting.
+- Parts lists only boxes tied to this plan that are not yet installed, with how each connects.

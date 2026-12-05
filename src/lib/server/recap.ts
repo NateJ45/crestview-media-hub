@@ -30,6 +30,8 @@ import { publishContent } from './documents.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { liveRunFor, type LiveRunSource } from './recap-live.js';
 import { sundayTeam, thanksOn } from './thanks.js';
+import { streamEvents } from './booth.js';
+import { streamSummary } from '#lib/booth.js';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -46,7 +48,7 @@ export async function gatherRecap(
 		sundayTeam(db, date)
 	]);
 	if (!team.length) return null;
-	const [confirms, lists, ticks, faults, run, thanks] = await Promise.all([
+	const [confirms, lists, ticks, faults, run, thanks, stream] = await Promise.all([
 		confirmationsFor(
 			db,
 			rows.map((r) => r.id)
@@ -71,7 +73,9 @@ export async function gatherRecap(
 			console.error('[recap] live run failed', (e as Error).message);
 			return null;
 		}),
-		thanksOn(db, date)
+		thanksOn(db, date),
+		// OBS's timeline from the booth bridge, as counts (never throws; none = no line).
+		streamEvents(db, date).then(streamSummary)
 	]);
 	const ticked = new Set(ticks.results.map((t) => `${t.person}\n${t.service_id}\n${t.step}`));
 	const served: RecapPerson[] = [];
@@ -115,7 +119,8 @@ export async function gatherRecap(
 			})),
 		live: run,
 		thanks: thanks.length,
-		nextTime: nextTimeFrom(run)
+		nextTime: nextTimeFrom(run),
+		stream
 	};
 }
 

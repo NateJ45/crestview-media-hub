@@ -594,6 +594,16 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			link('link', 'Link under the cards', true)
 		]
 	},
+	sermons: {
+		label: 'Latest sermons',
+		help: 'Live from Subsplash: the latest sermons and the next live stream. It shows only while the Subsplash feed is on in Hub settings and has read something; until then the page goes without it.',
+		fields: [
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			num('count', 'How many sermons', 1, 6),
+			link('link', 'Link under the sermons', true)
+		]
+	},
 	liveStage: {
 		label: 'Live player',
 		help: 'The live stream player while a service is on or about to start, and a clear "off air" panel the rest of the week. The player address is in Hub settings.',

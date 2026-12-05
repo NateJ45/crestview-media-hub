@@ -40,6 +40,7 @@
 	let gearState = $state('working');
 	let notes = $state('');
 	let photo = $state('');
+	let year = $state('');
 	let linked = $state<string[]>([]);
 	let adding = $state('');
 	let busy = $state(false);
@@ -55,6 +56,7 @@
 		gearState = item?.state ?? 'working';
 		notes = item?.notes ?? '';
 		photo = item?.photo ?? '';
+		year = item?.installedYear ? String(item.installedYear) : '';
 		linked = [...(item?.guides ?? [])];
 		problems = {};
 	});
@@ -200,6 +202,17 @@
 			hint="From the media library. Show the equipment, never people. Add pictures in Media first."
 			error={problems.photo}
 			bind:value={photo}
+		/>
+
+		<Field
+			label="Year installed"
+			id="gear-year"
+			name="installedYear"
+			type="number"
+			optional
+			hint="A year only, such as 2021. It helps decide what is worth replacing."
+			error={problems.installedYear}
+			bind:value={year}
 		/>
 
 		<Field

@@ -62,6 +62,8 @@ export class LiveRunClient {
 	offset = 0;
 	#socket: LiveRota | undefined;
 	#onPush: (() => void) | undefined;
+	/** A wall screen (the booth TV): it reads, never beats for the caller, so "Caller reconnecting" stays true. */
+	#watchOnly = false;
 	#lock: WakeLockSentinel | null = null;
 	#timers: ReturnType<typeof setInterval>[] = [];
 	#unsubscribe: (() => void) | undefined;
@@ -71,11 +73,17 @@ export class LiveRunClient {
 	#polledAt = 0;
 	#beatAt = 0;
 
-	constructor(initial: LiveState, socket?: LiveRota, onPush?: () => void) {
+	constructor(
+		initial: LiveState,
+		socket?: LiveRota,
+		onPush?: () => void,
+		o: { watchOnly?: boolean } = {}
+	) {
 		this.state = initial;
 		this.offset = browser ? Date.parse(initial.now) - Date.now() : 0;
 		this.#socket = socket;
 		this.#onPush = onPush;
+		this.#watchOnly = !!o.watchOnly;
 	}
 
 	get live(): boolean {
@@ -144,7 +152,12 @@ export class LiveRunClient {
 		const now = Date.now();
 		if (this.live && now - this.clock >= 900) this.clock = now;
 		if (document.visibilityState !== 'visible') return;
-		if (this.live && this.state.run!.youAreCaller && now - this.#beatAt >= HEARTBEAT_MS) {
+		if (
+			this.live &&
+			!this.#watchOnly &&
+			this.state.run!.youAreCaller &&
+			now - this.#beatAt >= HEARTBEAT_MS
+		) {
 			this.#beatAt = now;
 			void this.#beat();
 			return;
