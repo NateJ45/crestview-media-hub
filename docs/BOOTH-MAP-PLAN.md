@@ -165,3 +165,9 @@ Nathan approved these after slice 1 merged. The schema parts landed in migration
 - On the gear page the line sits under "Show on the map" (visible to anyone with `gear.read`; it names equipment, never people). On `/admin/faults` it shows beside each open fault whose item is on a signal map.
 - "Worth replacing?" lives under the map editor for leaders (`gear.manage`), signal maps only. A box appears only when it has an open report, fixed reports in the last 365 days, or an install year five or more years back; its reasons are written as words and it never shows a price, a person or a colour. The order is open reports first, then recent reports and age, with a small nudge when three or more boxes depend on it.
 - "Start a plan" opens the Plans page with the map and the name "Replace <item>" filled in; nothing is created until a leader presses Start.
+
+## Decisions made overnight (slice 8)
+
+- Panic cards already carried "Show on the map" (slice 3), and the Live Sunday help sheet draws those same cards, so Live needed no second button. Inside Live the link now opens in a new tab so the run, the caller and the clock stay on screen.
+- The booth map is a hub place (`HUB_PLACES`, `gear.read`) under the words "booth map" and "signal map", so a guide that names it links to the viewer for readers who may open it. A guide can also hold a plain Markdown link to `/my/gear/map/<id>?trace=<box>`; it renders as any same-site link.
+- `trace-the-signal` is built at play time from the live signal maps as they are today (planned parts ignored). Each question offers one real neighbour and boxes that are not on that side at all, so any honest answer is right; fewer than three possible questions shows an empty state instead. It reuses `PickDrill`, the practice tables and `PRACTICE_XP`, with no notification, streak or goal.
