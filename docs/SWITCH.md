@@ -123,6 +123,18 @@ The hub calls API.Bible about twice a week (one passage per new reference, kept 
 
 Way back: `npx wrangler secret delete BIBLE_API_KEY`. The page goes back to the list's wording at once; cached rows stop being read and the pull removes them after 30 days (or run `DELETE FROM verse_cache`).
 
+## Booth links (`BRIDGE_SECRET` plus a switch per link, built 2026-12-04, off)
+
+README "Booth bridge" has what it does; `bridge/README.md` installs the bridge on the booth PC. Read only: the hub never changes OBS, ProPresenter or the desk.
+
+To turn it on:
+
+1. Make a long random value and run `npx wrangler secret put BRIDGE_SECRET --config workers/realtime/wrangler.jsonc`, pasting it at the prompt. Without it `/bridge` answers 401 to everyone.
+2. Put the same value in the bridge's `config.json` on the booth PC (or `BOOTH_BRIDGE_SECRET`), fill in the gear addresses there, run `node bridge.mjs --check`, then `.\install-windows.ps1` as administrator.
+3. An admin opens Setup, "Booth links" (`/admin/setup/integrations`): "Last heard" shows the bridge is there. Switch on each link wanted; the lamps appear on This Sunday and the order page within a minute.
+
+Way back: switch a link off (its last state is forgotten at once), or `npx wrangler secret delete BRIDGE_SECRET --config workers/realtime/wrangler.jsonc` to shut the door, or `.\install-windows.ps1 -Uninstall` on the booth PC.
+
 ## Subsplash feed (built 2026-12-04, off; waiting on Subsplash)
 
 Two halves: the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET`, and the Hub setting "Subsplash feed" (Hub settings, `/admin/content/settings`). Both on, the Watch page shows the latest sermons and the next live stream from Subsplash (README "Subsplash feed"). Either off: no request to Subsplash, and `/watch` is as it was. Who owns Subsplash and the stream schedule is on the Dec 8 planning meeting agenda.
@@ -141,7 +153,7 @@ Reads Planning Center Services plans into this Sunday's order (README "Planning 
 
 To turn it on, once the church has Planning Center Services:
 
-1. Check migration `0140` is applied on the live database (it goes live with the deploy).
+1. Check migration `0144` is applied on the live database (it goes live with the deploy).
 2. A church Planning Center admin signs in at api.planningcenteronline.com, makes a Personal Access Token, and puts it straight into the hub: `npx wrangler secret put PCO_APP_ID` then `npx wrangler secret put PCO_SECRET` (pasted at the prompt, never a file or a chat). Keep a copy in the church's password manager.
 3. Open `/admin/worship` as an admin and press "Switch on" on the Planning Center card. Within 10 minutes the card lists the service types and how many plans are coming; if a type was not worked out from its name, pick it there and Save.
 4. Open `/my/this-sunday/order`: a Sunday with a plan says "From this week's Planning Center plan".
@@ -438,3 +450,10 @@ The recap has a box a coordinator types the number into; the hub calls no outsid
 ## Later: joining the fault log to the Sheet's problem report (not built, no switch)
 
 Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` form (`/my/problem`, `FORMS_IN_APP`) are separate on purpose: reporting a fault emails nobody and writes nothing to the Sheet. To join them: after storing a fault with "is it stopping you" = yes, call the existing `reportProblem` action in the background (`waitUntil`) with the item's name and the words, only while `FORMS_IN_APP` and the Sheet's `SITE_FORMS` are on; record "sent" or "failed" on the fault row (a new column); never make the reporter wait; never send for a repeat tap. Test with Nathan only.
+
+## Team chat (default off; `teamChat` and `chatMinors`, built 2026-12-04)
+
+- **Where:** `/admin/content/settings`, the group "Team chat": "Team chat" (hub setting `teamChat`) and "Include under-18s" (`chatMinors`). Leaders only (`settings.safeguarding`), saved and live at once, with history and an audit row. Both default **off**; an error reads as off.
+- **What it does** (`docs/CHAT-PLAN.md`, step 1): adds "Talk about this" to shoots and events: a conversation beside the thing, for the people who can already see it. Leaders can read every conversation. Nothing is emailed or pushed.
+- **Before turning it on:** the church should have agreed the safeguarding section of the plan (questions 1 and 2). Leave "Include under-18s" off until it has: young people are then in no conversation at all. Realtime needs the sidecar deployed with the `CHAT` Durable Object (the deploy workflow does it when `workers/realtime` changes); without it screens still refresh every 20 seconds.
+- **Off again:** untick and save. Every chat page and door answers 404 and every button goes; messages stay in the database for leaders' records.

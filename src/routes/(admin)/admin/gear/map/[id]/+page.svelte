@@ -23,6 +23,7 @@
 	rooms={data.rooms}
 	taken={data.taken}
 	suggestions={data.suggestions}
+	plans={data.plans}
 	problems={form && 'problems' in form ? form.problems : {}}
 	serverMessage={form && 'message' in form && !('saved' in form) ? String(form.message) : null}
 />

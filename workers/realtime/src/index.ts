@@ -9,8 +9,16 @@
 //   POST /live    {rev}, Bearer NOTIFY_SECRET. Live Sunday mode: sends {type:"live",rev} to
 //                 every open screen. A counter only: /ws has no sign-in, so nothing about a
 //                 service ever goes through here; screens ask the hub (/live/state).
+//   GET  /chat?ticket=...  WebSocket for ONE team-chat room. The hub mints the ticket (signed with
+//                 NOTIFY_SECRET, names the room, lives 2 minutes), so only people the hub let in can
+//                 watch the room's counter. Sends {type:"hello"} then {type:"chat",room,rev}.
+//   POST /chat    {room, rev}, Bearer NOTIFY_SECRET. The hub says a room changed. A counter only:
+//                 no names and no words ever cross the socket (chat.ts).
 //   POST /pull    {force?, who?}, Bearer NOTIFY_SECRET. The hub app's hook asks for a pull.
 //   cron */5      Asks for a pull too, in case a Sheet hook was missed.
+//   GET  /bridge  The booth bridge's WebSocket (BoothRoom, ./booth.ts), Bearer BRIDGE_SECRET on
+//                 the upgrade. Separate from /ws: small checked status messages in, forwarded to
+//                 the hub's /api/booth; nothing goes out to app screens from here.
 //
 // Pulls run in the RotaRoom alarm, not in waitUntil: the Apps Script snapshot takes 10 to
 // 20 s, an alarm has minutes of wall time and is retried if it throws, and requests that
@@ -19,11 +27,19 @@
 import { DurableObject } from 'cloudflare:workers';
 import { admit, ipTag } from './limits';
 import { liveMessage } from './messages';
+import { chatNudge, verifyChatTicket } from './chat';
+import { BoothRoom } from './booth';
+
+export { BoothRoom };
 
 interface Env {
 	ROOM: DurableObjectNamespace<RotaRoom>;
+	CHAT: DurableObjectNamespace<ChatRoom>;
+	BOOTH: DurableObjectNamespace<BoothRoom>;
 	APP: Fetcher;
 	NOTIFY_SECRET: string;
+	/** The booth bridge's own secret; unset = /bridge is refused. */
+	BRIDGE_SECRET?: string;
 }
 
 export class RotaRoom extends DurableObject<Env> {
@@ -122,6 +138,56 @@ export class RotaRoom extends DurableObject<Env> {
 	}
 }
 
+/** Sockets one chat room accepts: a room is a team, far under this. */
+export const MAX_CHAT_SOCKETS = 300;
+
+/** One chat room's open screens. Stores nothing: D1 in the hub is the truth. */
+export class ChatRoom extends DurableObject<Env> {
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+	}
+
+	async fetch(request: Request): Promise<Response> {
+		if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
+			return new Response('Expected a WebSocket', { status: 426 });
+		}
+		if (this.ctx.getWebSockets().length >= MAX_CHAT_SOCKETS) {
+			return new Response('Too many open screens', { status: 429 });
+		}
+		const { 0: client, 1: server } = new WebSocketPair();
+		this.ctx.acceptWebSocket(server);
+		server.send(JSON.stringify({ type: 'hello' }));
+		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	/** RPC from the Worker: send the nudge to every open screen of this room. */
+	async nudge(message: string): Promise<number> {
+		let sent = 0;
+		for (const ws of this.ctx.getWebSockets()) {
+			try {
+				ws.send(message);
+				sent++;
+			} catch {
+				// Socket already gone; the runtime cleans it up.
+			}
+		}
+		return sent;
+	}
+
+	async webSocketMessage(): Promise<void> {
+		// Screens only listen. Anything other than the auto-answered "ping" is ignored.
+	}
+
+	async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
+		try {
+			ws.close(code, reason);
+		} catch {
+			// Already closed.
+		}
+	}
+}
+
 async function bearerMatches(header: string | null, secret: string | undefined) {
 	if (!secret || !header?.startsWith('Bearer ')) return false;
 	const enc = new TextEncoder();
@@ -144,6 +210,27 @@ export default {
 	async fetch(request, env): Promise<Response> {
 		const url = new URL(request.url);
 		if (url.pathname === '/ws') return room(env).fetch(request);
+		if (url.pathname === '/bridge') {
+			if (!(await bearerMatches(request.headers.get('authorization'), env.BRIDGE_SECRET)))
+				return new Response('Unauthorized', { status: 401 });
+			return env.BOOTH.get(env.BOOTH.idFromName('booth')).fetch(request);
+		}
+		if (url.pathname === '/chat' && request.method === 'GET') {
+			// No ticket, a bad one or an old one: nothing is opened and the answer never says which.
+			const t = await verifyChatTicket(env.NOTIFY_SECRET, url.searchParams.get('ticket') ?? '');
+			if (!t.ok) return new Response('Not allowed', { status: 403 });
+			return env.CHAT.get(env.CHAT.idFromName(t.room)).fetch(request);
+		}
+		if (url.pathname === '/chat' && request.method === 'POST') {
+			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
+				return new Response('Unauthorized', { status: 401 });
+			}
+			const body = await request.json().catch(() => null);
+			const message = chatNudge(body);
+			if (!message) return new Response('Bad request', { status: 400 });
+			const room = (body as { room: string }).room;
+			return Response.json({ sent: await env.CHAT.get(env.CHAT.idFromName(room)).nudge(message) });
+		}
 		if (url.pathname === '/notify' && request.method === 'POST') {
 			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
 				return new Response('Unauthorized', { status: 401 });

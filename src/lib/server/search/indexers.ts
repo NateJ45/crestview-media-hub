@@ -24,6 +24,7 @@ import { publishedPage } from '../public-pages.js';
 import { liveCourses } from '../courses.js';
 import { listPanicRecords } from '../panic-cards.js';
 import { listGear } from '../gear.js';
+import { listMaps } from '../gear-maps.js';
 import { listFaults } from '../faults.js';
 import { listShoots } from '../shoots.js';
 import { listEvents } from '../events.js';
@@ -315,6 +316,27 @@ const gear: Indexer = {
 			room: g.room,
 			jobs: jobList(g.job ? [g.job] : []),
 			date: g.updatedAt.slice(0, 10)
+		}));
+	}
+};
+
+/** A booth map by its name and room only: never a box name, a gear detail or a note. */
+const gearMaps: Indexer = {
+	source: 'gear-map',
+	topics: ['gear-map'],
+	async build(db) {
+		const maps = await listMaps(db, { kind: 'signal' });
+		return maps.map((m) => ({
+			uid: `gear-map:${m.id}`,
+			kind: 'gear-map',
+			ref: `gear-map:${m.id}`,
+			title: m.name,
+			body: `Booth signal path for ${m.room}.`,
+			keywords: 'booth map signal path wiring diagram what feeds what cables',
+			href: `/my/gear/map/${m.id}`,
+			cap: 'gear.read',
+			room: m.room,
+			date: m.updatedAt.slice(0, 10)
 		}));
 	}
 };
@@ -819,6 +841,7 @@ export const INDEXERS: Indexer[] = [
 	checklists,
 	help,
 	gear,
+	gearMaps,
 	faults,
 	people,
 	news,

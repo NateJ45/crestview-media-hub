@@ -41,6 +41,9 @@
 		resolvePhoto(block.photo, page.data.libraryPhotos) ??
 			resolvePhoto(`media:${photos.hero.stem}`, page.data.libraryPhotos)
 	);
+	// The poster is drawn only when there is no still: the still already sits under the video (the
+	// LCP), and a second big picture at high priority on the first screen only slowed it down
+	// (docs/PERFORMANCE.md "Public pages, 2026-12-05"). Before the first frame the video is see-through.
 	const poster = $derived((wide ?? tall)?.poster ?? (still ? photoSrc(still, 1200) : undefined));
 	const primary = $derived(block.buttons[0]);
 	const second = $derived(block.buttons[1]);
@@ -244,7 +247,7 @@
 					playsinline
 					loop
 					preload="metadata"
-					{poster}
+					poster={still ? undefined : poster}
 					tabindex="-1"
 				>
 					{#if wide && tall}

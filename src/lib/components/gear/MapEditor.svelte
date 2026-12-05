@@ -31,6 +31,7 @@
 		sameDraft,
 		setBoxLabel,
 		setBoxStatus,
+		setBoxPlan,
 		undo,
 		updateLine,
 		type Draft,
@@ -77,7 +78,8 @@
 		taken,
 		problems = {},
 		serverMessage = null,
-		suggestions = []
+		suggestions = [],
+		plans = []
 	}: {
 		/** Empty for a new map. */
 		id: string;
@@ -92,7 +94,13 @@
 		serverMessage?: string | null;
 		/** Open suggestions from the team about this map (first names only). */
 		suggestions?: { id: string; at: string; who: string; message: string; part: string }[];
+		/** This map's open plans, for the Plan select on a planned or retiring part. */
+		plans?: { id: string; name: string }[];
 	} = $props();
+	const planOptions = $derived([
+		{ value: '', label: 'No plan yet' },
+		...plans.map((p) => ({ value: p.id, label: p.name }))
+	]);
 
 	let draft = $state<Draft>(untrack(() => structuredClone($state.snapshot(initial))));
 	let baseline = $state<Draft>(untrack(() => structuredClone($state.snapshot(initial))));
@@ -463,6 +471,17 @@
 								)
 							)}
 					/>
+					{#if current.status !== 'installed' && plans.length}
+						<Field
+							label="Plan"
+							id="box-plan"
+							type="select"
+							options={planOptions}
+							value={current.planId ?? ''}
+							onchange={(e) =>
+								commit(setBoxPlan(draft, current.id, (e.currentTarget as HTMLInputElement).value))}
+						/>
+					{/if}
 					<div class="moves" role="group" aria-label="Move this box one step">
 						<Button variant="secondary" size="sm" onclick={() => nudge(-1, 0)}>Left</Button>
 						<Button variant="secondary" size="sm" onclick={() => nudge(0, -1)}>Up</Button>
@@ -511,6 +530,21 @@
 								})
 							)}
 					/>
+					{#if line.status !== 'installed' && plans.length}
+						<Field
+							label="Plan"
+							id="line-plan"
+							type="select"
+							options={planOptions}
+							value={line.planId ?? ''}
+							onchange={(e) =>
+								commit(
+									updateLine(draft, line.id, {
+										planId: (e.currentTarget as HTMLInputElement).value
+									})
+								)}
+						/>
+					{/if}
 					<div class="two">
 						<Field
 							label="Leaves from"

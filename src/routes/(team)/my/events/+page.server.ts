@@ -8,6 +8,7 @@ import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { listPeople, todayIso } from '#lib/server/db.js';
 import { placeName, worshipGuests } from '#lib/server/event-guests.js';
+import { chatAvailable, viewerOf } from '#lib/server/chat.js';
 import { requireCan } from '#lib/server/guards.js';
 import { youthAccountOn } from '#lib/server/hub-settings.js';
 import {
@@ -76,7 +77,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		past: v.past.map(view),
 		trained,
 		canTake,
-		canManage: can(locals.roles, 'events.manage')
+		canManage: can(locals.roles, 'events.manage'),
+		// "Talk about this": only when team chat is on and this person may use it. The thread's own
+		// JSON door re-checks the event itself (its team, drafts).
+		chat: await chatAvailable(env.DB, viewerOf(locals))
 	};
 };
 

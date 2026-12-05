@@ -522,6 +522,28 @@ export const teamTours: Tour[] = [
 		]
 	},
 	{
+		id: 'gear-map',
+		version: 1,
+		kind: 'page',
+		name: 'Booth map',
+		cap: 'gear.read',
+		routes: ['/my/gear/map/[id]'],
+		steps: [
+			{
+				target: 'map-picture',
+				title: 'The booth, drawn',
+				body: 'Each box is a thing in the room and each line is a cable. Tap a box to see what feeds it.',
+				place: 'bottom'
+			},
+			{
+				target: 'map-text',
+				title: 'Prefer words?',
+				body: 'The text version lists every box with what goes in and what comes out.',
+				place: 'top'
+			}
+		]
+	},
+	{
 		id: 'kit-out',
 		version: 1,
 		kind: 'page',
@@ -679,6 +701,34 @@ export const teamTours: Tour[] = [
 				title: 'A post card',
 				body: 'Open it to write the caption, add pictures and tick its checklist. A post is ready only once its pictures are cleared.',
 				place: 'top'
+			}
+		]
+	},
+	{
+		id: 'field-card',
+		version: 1,
+		kind: 'page',
+		name: 'Field card',
+		cap: 'shoots.read',
+		routes: ['/my/shoots/card/[job]'],
+		steps: [
+			{
+				target: 'fieldcard-lead',
+				title: 'Your recipe card',
+				body: 'Everything you need with the camera in your hand. It works with no signal once you have opened it.',
+				place: 'bottom'
+			},
+			{
+				target: 'fieldcard-setup',
+				title: 'Set it once',
+				body: 'Copy these onto the camera before the service. The words match the buttons on the church camera.',
+				place: 'bottom'
+			},
+			{
+				target: 'fieldcard-fix',
+				title: 'Fix it',
+				body: 'If a picture looks wrong, find what you see on the left and do what it says on the right.',
+				place: 'left'
 			}
 		]
 	},

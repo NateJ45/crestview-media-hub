@@ -127,6 +127,24 @@ describe('which statements the cache looks at', () => {
 		expect(sharedReadTables('SELECT * FROM role_grants')).toBe(null);
 	});
 
+	it('treats json_each(?) as part of the key, not a table', () => {
+		expect(
+			sharedReadTables(
+				'SELECT service_id, person FROM away WHERE service_id IN (SELECT value FROM json_each(?))'
+			)
+		).toEqual(['away']);
+		expect(
+			sharedReadTables(
+				'SELECT * FROM services WHERE id IN (SELECT service_id FROM away WHERE person = ?1) OR id IN (SELECT value FROM json_each(?4))'
+			)
+		).toEqual(['away', 'services']);
+		// A table that happens to be named like one is still a table.
+		expect(sharedReadTables('SELECT * FROM json_each')).toBe(null);
+		expect(
+			sharedReadTables('SELECT * FROM away WHERE x IN (SELECT value FROM json_each(?) JOIN audit)')
+		).toBe(null);
+	});
+
 	it('finds the shared tables a write touches', () => {
 		expect(writtenSharedTables('DELETE FROM people')).toEqual(['people']);
 		expect(writtenSharedTables('INSERT OR REPLACE INTO documents (a) VALUES (1)')).toEqual([

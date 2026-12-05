@@ -303,7 +303,6 @@
 									playsinline
 									loop
 									preload="none"
-									poster={clip.poster}
 									aria-hidden="true"
 									tabindex="-1"
 								>
