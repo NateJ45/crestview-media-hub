@@ -89,6 +89,8 @@ const PAGES_SEEN = [
 	'/my/__data.json',
 	'/my/checklist',
 	'/my/this-sunday/order',
+	'/my/gear/map',
+	'/my/gear/map/__data.json',
 	'/wiki/sound-desk',
 	'/search.json'
 ];
@@ -105,6 +107,8 @@ describe('what is saved', () => {
 			'/my/calendar',
 			'/my/calendar.ics',
 			'/my/checklist/ticks',
+			'/my/gear',
+			'/admin/gear/map',
 			'/my/learn',
 			'/admin',
 			'/admin/roster',

@@ -137,7 +137,7 @@
 	{/if}
 	<MapCanvas map={shown} {picked} {lit} {photos} onpick={choose} />
 
-	<Card title="Text version" figure={shown.boxes.length} pad="flush">
+	<Card title="Text version" tour="map-text" figure={shown.boxes.length} pad="flush">
 		{#if rows.length}
 			<ul class="ui-list">
 				{#each rows as r (r.box.id)}
