@@ -1,11 +1,20 @@
 <script lang="ts">
-	import { Button, Card, Chip, ChipRow, EmptyState, ListRow } from '#lib/components/ui/index.js';
-	// Every document, to open and change. Views: all, the ones a search cannot look inside yet,
-	// coordinator-only, and the archive.
+	import {
+		Button,
+		Card,
+		Chip,
+		ChipRow,
+		EmptyState,
+		Field,
+		ListRow,
+		Toolbar
+	} from '#lib/components/ui/index.js';
+	// Every document, to open and change, under one toolbar: counted views (all, the ones a
+	// search cannot look inside yet, leaders only, the archive), then a search that filters as
+	// you type. The guides are one button away in the page header.
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import LibrarySwitch from './LibrarySwitch.svelte';
 
 	import {
 		datedWords,
@@ -29,15 +38,16 @@
 		{ id: 'archived', label: 'Archived' }
 	];
 	const view = $derived(page.url.searchParams.get('view') ?? '');
-	const shown = $derived(
-		view === 'archived'
-			? data.archived
-			: view === 'typing'
-				? data.docs.filter((d) => d.file && !d.hasText)
-				: view === 'private'
-					? data.docs.filter((d) => d.visibility === 'coordinators')
-					: data.docs
-	);
+	const sets = $derived<Record<string, LibraryCard[]>>({
+		'': data.docs,
+		typing: data.docs.filter((d) => d.file && !d.hasText),
+		private: data.docs.filter((d) => d.visibility === 'coordinators'),
+		archived: data.archived
+	});
+	let query = $state('');
+	const q = $derived(query.trim().toLowerCase());
+	const inView = $derived(sets[view] ?? data.docs);
+	const shown = $derived(q ? inView.filter((d) => d.title.toLowerCase().includes(q)) : inView);
 	const meta = (d: LibraryCard) =>
 		[
 			LIBRARY_KIND_WORDS[d.kind],
@@ -51,21 +61,35 @@
 			.join(' · ');
 </script>
 
-<LibrarySwitch current="documents" admin active={view === '' ? 0 : 1}>
-	{#snippet extra()}
-		<div class="views" data-tour="library-views">
+<Toolbar label="Filter the documents">
+	{#snippet start()}
+		<div data-tour="library-views">
 			<ChipRow label="Which documents">
 				{#each VIEWS as v (v.id)}
 					<Chip
 						label={v.label}
+						count={sets[v.id]?.length ?? 0}
 						href={v.id ? `/admin/wiki/library?view=${v.id}` : '/admin/wiki/library'}
 						selected={view === v.id}
+						replace
 					/>
 				{/each}
 			</ChipRow>
 		</div>
 	{/snippet}
-</LibrarySwitch>
+	{#snippet search()}
+		<Field
+			label="Search documents"
+			hideLabel
+			id="lib-search"
+			type="search"
+			icon="search"
+			placeholder="Search by title"
+			autocomplete="off"
+			bind:value={query}
+		/>
+	{/snippet}
+</Toolbar>
 
 {#if message}<Notice>{message}</Notice>{/if}
 
@@ -76,9 +100,30 @@
 	pad={shown.length ? 'flush' : 'md'}
 >
 	{#if !shown.length}
-		<EmptyState title="Nothing here" icon="check">
-			{view === 'typing' ? 'Every file can be searched.' : 'No documents in this view.'}
-		</EmptyState>
+		{#if q}
+			<EmptyState kind="filtered" title="No document matches" onclear={() => (query = '')}>
+				Try fewer words, or look in another view.
+			</EmptyState>
+		{:else if view === 'typing'}
+			<EmptyState kind="done" title="Every file can be searched" icon="check">
+				A scan or a photo waits here until its words are typed in.
+			</EmptyState>
+		{:else if view === 'private'}
+			<EmptyState title="Nothing is leaders only" icon="note">
+				A document marked for leaders shows here, and never to the team.
+			</EmptyState>
+		{:else if view === 'archived'}
+			<EmptyState title="Nothing is archived" icon="note">
+				Archived documents wait here until you bring them back.
+			</EmptyState>
+		{:else}
+			<EmptyState title="No documents yet" icon="note">
+				{#snippet action()}
+					<Button href="/admin/wiki/library/add" icon="plus">Add to the library</Button>
+				{/snippet}
+				Photograph a page or add a file or a link, and the team can find it in a search.
+			</EmptyState>
+		{/if}
 	{:else if view === 'archived'}
 		<ul class="ui-list">
 			{#each shown as d (d.id)}

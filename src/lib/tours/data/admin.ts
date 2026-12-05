@@ -18,12 +18,14 @@ const VERSIONS: Record<string, number> = {
 	'admin-draft': 2,
 	'admin-roster': 2,
 	'admin-roles': 2,
-	'admin-courses': 2,
-	'admin-guides': 2,
+	'admin-courses': 3,
+	'course-editor': 2,
+	'admin-guides': 3,
 	'admin-pages': 2,
+	'page-editor': 2,
 	'admin-media': 3,
 	'admin-emails': 2,
-	'guide-editor': 2,
+	'guide-editor': 3,
 	'admin-events': 2,
 	'admin-meetings': 2,
 	'admin-switches': 3,
@@ -412,7 +414,11 @@ export const adminTours: Tour[] = [
 		[
 			at('page-actions', 'New course', 'Start one from here.'),
 			at('page-head', 'Courses and quizzes', 'Short lessons with a few questions at the end.'),
-			at(null, 'Open to edit', 'Each course has its basics, lessons and quiz.'),
+			at(
+				'list-tools',
+				'Find a course',
+				'Views for what is not published yet, being checked or archived, and a search. A row opens its editor.'
+			),
 			at(null, 'Drafts are private', 'Volunteers see only what you publish.'),
 			at('page-tabs', 'Next door', 'Job paths, guides and checklists.')
 		]
@@ -427,13 +433,13 @@ export const adminTours: Tour[] = [
 			at(
 				'course-lessons',
 				'Lessons',
-				'Short ones work best. Link to a video rather than copying it.',
+				'Each lesson is a row. Open one to pick its guide, add links or a check; the arrows change the order.',
 				'top'
 			),
 			at(
 				'course-quiz',
 				'The quiz',
-				'A few questions. A miss is never shown in red, and people can try again.',
+				'Each question is a row that opens. A miss is never shown in red, and people can try again.',
 				'top'
 			),
 			at(null, 'Save as you go', 'Save keeps your draft. Nobody sees it yet.'),
@@ -447,8 +453,17 @@ export const adminTours: Tour[] = [
 		['/admin/wiki'],
 		[
 			at('page-actions', 'New guide', 'Start one from here.'),
-			at('list-tools', 'Find a guide', 'Search, or switch to what is archived.'),
-			at('data-table', 'Open to edit', 'The row menu moves or archives a guide.', 'top'),
+			at(
+				'list-tools',
+				'Find a guide',
+				'Search, or show only drafts, changes waiting or the archive.'
+			),
+			at(
+				'data-table',
+				'Open to edit',
+				'Each row says if the team can read it yet. The dots move or archive a guide.',
+				'top'
+			),
 			at(
 				null,
 				'Archive, never delete',
@@ -469,7 +484,11 @@ export const adminTours: Tour[] = [
 				'Headings, lists, pictures and tables. No codes to learn.'
 			),
 			at('editor-body', 'Write here', 'What you see is close to what the team reads.', 'top'),
-			at('guide-state', 'Saved or not', 'This tells you if your changes are safe yet.'),
+			at(
+				'guide-state',
+				'Saved or not',
+				'The chip beside it says what the team can read. This tells you if your changes are safe yet.'
+			),
 			at('guide-preview', 'Preview', 'See the page as it will look.'),
 			at('guide-save', 'Save draft', 'Keeps your changes without showing them to the team yet.'),
 			at('guide-publish', 'Publish', 'Puts your changes live. Older versions are kept too.'),
@@ -567,11 +586,16 @@ export const adminTours: Tour[] = [
 			at(
 				'page-sections',
 				'Sections',
-				'A page is a stack of blocks. Edit, move or remove them here.',
+				'A page is a stack of sections. Press one to edit it; drag, or use the arrows, to move it.',
 				'right'
 			),
-			at('page-add', 'Add a section', 'Pick a kind of block and fill in its words.'),
-			at('page-preview', 'Preview', 'See it as a visitor would, before anyone else does.', 'left'),
+			at('page-add', 'Add a section', 'Pick one by its picture, then fill in its words.'),
+			at(
+				'page-preview',
+				'Preview',
+				'The saved copy, as a visitor would see it. It jumps to the section you are editing.',
+				'left'
+			),
 			at(
 				'editor-actions',
 				'Save and publish',
@@ -584,7 +608,7 @@ export const adminTours: Tour[] = [
 				'top'
 			),
 			at(null, 'Who can publish Home', 'Only an admin can publish the home page.'),
-			at('history', 'History', 'Every published version can be brought back.', 'top')
+			at('history', 'History', 'Every saved version is kept and can be brought back.', 'top')
 		]
 	),
 	tour(

@@ -198,7 +198,8 @@
 					</div>
 				</fieldset>
 				<Field
-					label={item ? 'Title' : 'Title (optional)'}
+					label="Title"
+					optional={!item}
 					id="lib-title"
 					name="title"
 					maxlength={LIBRARY_LIMITS.title}
@@ -249,6 +250,7 @@
 								id="lib-status"
 								name="status"
 								type="select"
+								hint="Mark an old one Superseded."
 								options={words(LIBRARY_STATUSES, LIBRARY_STATUS_WORDS)}
 								error={problems.status}
 								bind:value={v.status}
@@ -269,7 +271,10 @@
 							{/if}
 						</div>
 						<Field
-							label="Official link (for a manual: the maker's page or PDF)"
+							label="Official link"
+							optional
+							hint="For a manual: the maker's page or PDF."
+							placeholder="https://"
 							id="lib-link"
 							name="link"
 							type="url"
@@ -279,6 +284,7 @@
 						/>
 						<Field
 							label="Model name"
+							optional
 							id="lib-model"
 							name="model"
 							maxlength={LIBRARY_LIMITS.model}
@@ -287,6 +293,8 @@
 						/>
 						<Field
 							label="Short summary"
+							optional
+							hint="One or two lines the team sees under the title."
 							id="lib-summary"
 							name="summary"
 							type="textarea"

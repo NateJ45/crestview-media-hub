@@ -148,7 +148,7 @@
 		transform: scaleX(-1);
 	}
 	.id {
-		flex: 1 1 14rem;
+		flex: 1 1 6rem;
 		min-width: 0;
 		display: flex;
 		flex-wrap: wrap;

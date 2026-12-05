@@ -1,15 +1,25 @@
 <script lang="ts">
 	// A page shown in a frame at phone or desktop width, scaled down to fit its box. The frame
-	// is sandboxed by the browser's same-origin rules and never scripted from here.
-	let { src, title, device }: { src: string; title: string; device: 'phone' | 'desktop' } =
-		$props();
+	// is sandboxed by the browser's same-origin rules and never scripted from here. With `fill`
+	// the frame is as tall as its box (the page editor's preview), instead of a fixed height.
+	let {
+		src,
+		title,
+		device,
+		fill = false
+	}: { src: string; title: string; device: 'phone' | 'desktop'; fill?: boolean } = $props();
 
 	let boxW = $state(0);
-	const scale = $derived(boxW ? Math.min(1, boxW / (device === 'phone' ? 390 : 1280)) : 1);
-	const frame = $derived(device === 'phone' ? { w: 390, h: 780 } : { w: 1280, h: 860 });
+	let boxH = $state(0);
+	const wide = $derived(device === 'phone' ? 390 : 1280);
+	const scale = $derived(boxW ? Math.min(1, boxW / wide) : 1);
+	const tall = $derived(
+		fill && boxH ? Math.max(320, Math.round((boxH - 2) / scale)) : device === 'phone' ? 780 : 860
+	);
+	const frame = $derived({ w: wide, h: device === 'phone' && fill ? Math.min(tall, 844) : tall });
 </script>
 
-<div class="box" bind:clientWidth={boxW}>
+<div class="box" class:fill bind:clientWidth={boxW} bind:clientHeight={boxH}>
 	<div class="clip" style:width="{frame.w * scale}px" style:height="{frame.h * scale}px">
 		<iframe
 			{title}
@@ -29,14 +39,18 @@
 		justify-content: center;
 		min-width: 0;
 	}
+	.box.fill {
+		height: 100%;
+		min-height: 0;
+		align-items: flex-start;
+	}
 	.clip {
+		flex: none;
 		overflow: hidden;
 		border: 1px solid var(--ln2);
 		border-radius: var(--r-sm);
 		background: var(--white);
-		transition:
-			width var(--dur-2) var(--ease-out),
-			height var(--dur-2) var(--ease-out);
+		transition: width var(--dur-2) var(--ease-out);
 	}
 	iframe {
 		display: block;
