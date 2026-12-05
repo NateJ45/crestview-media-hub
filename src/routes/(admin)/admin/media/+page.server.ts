@@ -67,21 +67,34 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// ?batch=today: only what this person added today (the upload batch rule in server/media.ts).
 	const today = todayIso();
 	const batch = url.searchParams.get('batch') === 'today';
-	const [all, usage, pictures, shoots] = await Promise.all([
+	const [all, usage, active, archived, shoots] = await Promise.all([
 		listMedia(env.DB, { q, filter }),
 		mediaUsage(env.DB, photoUsage),
-		listMedia(env.DB, { kind: 'image' }),
+		// The whole library, for the number on each filter and the poster choices.
+		listMedia(env.DB),
+		listMedia(env.DB, { filter: 'archived' }),
 		// "From which shoot?" in Add many at once: recent shoots, default the person's latest claim.
 		shootChoices(env.DB, locals.rota ?? null, today)
 	]);
 	const items = batch ? inBatch(all, by(locals), today) : all;
+	const noRelease = (m: Media) => !m.releaseOnFile || !m.releaseBy;
 	return {
+		// How many each filter holds (the whole library, whatever is typed in the search).
+		counts: {
+			all: active.length,
+			ready: active.filter(isPublicReady).length,
+			'needs-release': active.filter(noRelease).length,
+			'needs-details': active.filter((m) => !m.alt.trim() || noRelease(m)).length,
+			archived: archived.length
+		} satisfies Record<MediaFilter, number>,
 		q,
 		filter,
 		batch,
 		shoots,
 		// Pictures a new video may use as its poster.
-		posterChoices: pictures.map((m) => ({ id: m.id, alt: m.alt, src: mediaImage(m).src })),
+		posterChoices: active
+			.filter((m) => !isVideo(m))
+			.map((m) => ({ id: m.id, alt: m.alt, src: mediaImage(m).src })),
 		items: await Promise.all(
 			items.map(async (m) => ({
 				id: m.id,

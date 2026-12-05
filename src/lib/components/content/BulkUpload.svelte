@@ -5,7 +5,9 @@
 	// rest, and leaving the page mid-queue asks first. What lands is not public until a coordinator
 	// fills in the description, release tick and who approved it ("Needs details" filter).
 	import { invalidateAll } from '$app/navigation';
-	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
+	import { Button, Field, IconButton, ProgressBar, Sheet } from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { expand } from '#lib/motion.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
 	import { pictureForm, VIDEO_BYTES } from '#lib/media-upload.js';
 	import { videoOverWords } from '#lib/media-over.js';
@@ -19,10 +21,13 @@
 
 	let {
 		onShowDetails,
+		onclose,
 		shoots = [],
 		pickedShoot = ''
 	}: {
 		onShowDetails?: () => void;
+		/** Put the panel away (the page's button brings it back). Not offered mid-upload. */
+		onclose?: () => void;
 		/** "From which shoot?": recent shoots (the shoot pipeline, docs/REFERENCE.md "Shoot board"). */
 		shoots?: { id: string; label: string }[];
 		/** The default: the shoot this person claimed most recently, else none. */
@@ -105,10 +110,23 @@
 							? 'That video could not be read. Try an MP4 saved as H.264.'
 							: 'That picture could not be read. Try a JPEG or PNG.'
 			});
-		} finally {
-			files.delete(item.key);
+			// The file is kept, so "Try again" can send it once more.
+			return;
 		}
+		files.delete(item.key);
 	}
+
+	/** Send a failed one again (only those whose file is still held: not a wrong type or size). */
+	function retry(key: number) {
+		if (!files.has(key)) return;
+		patch(key, { state: 'waiting', message: '' });
+		void run();
+	}
+	const size = (n: number) =>
+		n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`;
+	const why = (i: QueueItem) => stateWords(i).replace(/\.$/, '');
+	const finished = $derived(items.filter((i) => i.state === 'done' || i.state === 'failed').length);
+	const failed = $derived(items.filter((i) => i.state === 'failed').length);
 
 	/** One at a time: Workers limits make parallel uploads fail. Safe to call again while running. */
 	async function run() {
@@ -134,26 +152,25 @@
 	}
 
 	function clearFinished() {
+		for (const i of items) if (i.state === 'failed') files.delete(i.key);
 		items = items.filter((i) => i.state === 'waiting' || i.state === 'uploading');
 	}
 </script>
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
-<section class="bulk" aria-labelledby="bulk-h">
-	<h2 id="bulk-h" class="h">Add many at once</h2>
-	{#if shoots.length}
-		<div class="from">
-			<Field
-				label="From which shoot?"
-				id="bulk-shoot"
-				type="select"
-				options={shootOptions}
-				bind:value={shootId}
-				hint="Links them to the shoot, so the shoot board can show how far its pictures have got."
-			/>
+<section class="bulk" aria-labelledby="bulk-h" transition:expand>
+	<header class="top">
+		<div>
+			<h2 id="bulk-h" class="h">Add pictures and videos</h2>
+			<p class="sub">
+				One or many. They wait under Needs details until each has a description and a release.
+			</p>
 		</div>
-	{/if}
+		{#if onclose && !busy}
+			<IconButton icon="close" label="Close the upload panel" onclick={onclose} />
+		{/if}
+	</header>
 	<div
 		class="zone"
 		class:over
@@ -166,47 +183,84 @@
 		ondragleave={() => (over = false)}
 		ondrop={drop}
 	>
-		<label class="pick">
-			<span class="lab">Pick pictures and videos</span>
-			<input
-				bind:this={input}
-				type="file"
-				multiple
-				accept="image/jpeg,image/png,image/webp,video/mp4"
-				onchange={(e) => add(e.currentTarget.files)}
-			/>
-		</label>
-		<p class="adm-muted note">
-			You can also drop them here. They go up one after another: pictures, or MP4 videos (H.264) up
-			to 20 MB. You can fill in the descriptions afterwards. Nothing goes on a public page until a
-			description, a photo release and who approved it are filled in.
-		</p>
+		<span class="zi" aria-hidden="true"><Icon name="share-up" size={24} /></span>
+		<p class="zt">Drop pictures and videos here</p>
+		<Button variant="secondary" onclick={() => input?.click()}>Choose files</Button>
+		<input
+			bind:this={input}
+			class="visually-hidden"
+			type="file"
+			multiple
+			tabindex="-1"
+			aria-label="Choose pictures and videos"
+			accept="image/jpeg,image/png,image/webp,video/mp4"
+			onchange={(e) => add(e.currentTarget.files)}
+		/>
+		<p class="zn">JPEG, PNG or WebP pictures. MP4 videos (H.264) up to 20 MB.</p>
 	</div>
+	{#if shoots.length}
+		<div class="from">
+			<Field
+				label="From which shoot?"
+				id="bulk-shoot"
+				type="select"
+				options={shootOptions}
+				bind:value={shootId}
+				hint="The shoot board then shows how far these pictures have got."
+			/>
+		</div>
+	{/if}
 
 	<p class="visually-hidden" role="status" aria-live="polite">{status}</p>
 
 	{#if items.length}
-		<p class="stat" aria-hidden="true">{status}</p>
-		<ul class="lines">
-			{#each items as i (i.key)}
-				<li class="line" data-state={i.state}>
-					<span class="nm">{i.name}</span>
-					<span class="w">
-						{#if i.state === 'done' && i.id}
-							<a href={`/admin/media/${i.id}`}>Done: open it</a>
-						{:else}
-							{stateWords(i)}
-						{/if}
-					</span>
-				</li>
-			{/each}
-		</ul>
-		<div class="acts">
-			{#if added && !busy}
-				<Button variant="secondary" onclick={onShowDetails}>Show what needs details</Button>
-			{/if}
+		<div class="queue">
+			<ProgressBar
+				value={finished}
+				max={items.length}
+				label={status}
+				unit="finished"
+				status={failed ? `${failed} did not go in` : undefined}
+				statusTone="warn"
+			/>
+			<ul class="lines">
+				{#each items as i (i.key)}
+					<li class="line" data-state={i.state}>
+						<span class="mark" aria-hidden="true">
+							{#if i.state === 'done'}<Icon name="check" size={18} />
+							{:else if i.state === 'failed'}<Icon name="alert" size={18} />
+							{:else if i.state === 'uploading'}<span class="spin"></span>
+							{:else}<Icon name="clock" size={18} />{/if}
+						</span>
+						<span class="nm">
+							<span class="fn">{i.name}</span>
+							<span class="fs">
+								{size(i.size)}{i.state === 'failed' ? `. ${why(i)}.` : ''}
+							</span>
+						</span>
+						<span class="w">
+							{#if i.state === 'done' && i.id}
+								<a href={`/admin/media/${i.id}`}>Add its details</a>
+							{:else if i.state === 'failed' && files.has(i.key)}
+								<Button variant="quiet" size="sm" onclick={() => retry(i.key)}>Try again</Button>
+							{:else if i.state === 'failed'}
+								Not added
+							{:else}
+								{stateWords(i)}
+							{/if}
+						</span>
+					</li>
+				{/each}
+			</ul>
 			{#if !busy}
-				<Button variant="secondary" onclick={clearFinished}>Clear the list</Button>
+				<div class="acts">
+					{#if added}
+						<Button onclick={onShowDetails}>
+							Fill in {added === 1 ? 'its' : 'their'} details
+						</Button>
+					{/if}
+					<Button variant="secondary" onclick={clearFinished}>Clear the list</Button>
+				</div>
 			{/if}
 		</div>
 	{/if}
@@ -227,83 +281,152 @@
 		min-width: 0;
 		box-sizing: border-box;
 		display: grid;
-		gap: var(--s-3);
-		padding: var(--gutter);
-		border: 1px solid var(--ln);
+		gap: var(--s-4);
+		padding: var(--s-5);
 		border-radius: var(--r-lg);
 		background: var(--sf);
+		box-shadow: var(--ring);
+	}
+	.top {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: var(--s-3);
 	}
 	.h {
 		margin: 0;
 		font-size: var(--t-lg);
 	}
+	.sub {
+		margin: var(--s-1) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
 	.from {
-		max-width: var(--measure-form);
+		max-width: var(--measure-form-min);
 	}
 	.zone {
 		min-width: 0;
 		display: grid;
+		justify-items: center;
 		gap: var(--s-2);
-		padding: var(--s-3);
-		border: 2px dashed var(--ln);
-		border-radius: var(--r-sm);
+		padding: var(--s-6) var(--s-4);
+		border: var(--ring-w-2) dashed var(--ln2);
+		border-radius: var(--r-lg);
+		background: var(--sf2);
+		text-align: center;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background var(--dur-1) var(--ease-out);
 	}
 	.zone.over {
 		border-color: var(--acc);
-		background: var(--sf2);
+		background: var(--accbg);
 	}
-	.pick {
+	.zi {
 		display: grid;
-		gap: var(--s-1h);
+		place-items: center;
+		inline-size: var(--tap);
+		block-size: var(--tap);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--acc);
+		box-shadow: var(--ring);
 	}
-	.lab {
-		font-weight: var(--w-bold);
-	}
-	.pick input {
-		max-width: 100%;
-		min-width: 0;
-		min-height: var(--btn-h-lg);
-		font-size: var(--t-base);
-	}
-	.note {
+	.zt {
 		margin: 0;
+		font-weight: var(--w-semi);
 	}
-	.stat {
+	.zn {
 		margin: 0;
-		font-weight: var(--w-bold);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	/* Touch has nothing to drop: the button is the way in. */
+	@media (pointer: coarse) {
+		.zt {
+			display: none;
+		}
+	}
+	.queue {
+		display: grid;
+		gap: var(--s-3);
 	}
 	.lines {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
+		max-height: 40vh;
+		overflow-y: auto;
+		border-radius: var(--r-sm);
+		box-shadow: var(--ring);
 	}
 	.line {
-		display: flex;
-		justify-content: space-between;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
 		gap: var(--s-3);
 		align-items: center;
-		min-height: 44px;
-		border-top: 1px solid var(--ln);
-		font-size: var(--t-base);
+		min-height: var(--row-list);
+		padding: var(--s-1) var(--s-3);
+	}
+	.line + .line {
+		border-top: var(--ring-w-1) solid var(--ln);
+	}
+	.mark {
+		display: grid;
+		place-items: center;
+		color: var(--ink2);
+	}
+	.line[data-state='done'] .mark {
+		color: var(--ok);
+	}
+	.line[data-state='failed'] .mark {
+		color: var(--warn);
+	}
+	.spin {
+		inline-size: var(--s-4);
+		block-size: var(--s-4);
+		border: var(--ring-w-2) solid var(--ln2);
+		border-top-color: var(--acc);
+		border-radius: var(--r-pill);
+		animation: bulk-spin 0.8s linear infinite; /* raw-ok: one turn of the busy mark */
+	}
+	@keyframes bulk-spin {
+		to {
+			transform: rotate(1turn);
+		}
 	}
 	.nm {
+		display: grid;
 		min-width: 0;
-		overflow-wrap: anywhere;
 	}
-	.w {
-		flex: none;
-		max-width: 55%;
-		text-align: right;
+	.fn {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: var(--w-semi);
+	}
+	.fs {
+		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	.line[data-state='failed'] .w {
-		color: var(--ink);
-		font-weight: var(--w-semi);
+	.w {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		white-space: nowrap;
 	}
 	.acts {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.zone {
+			transition: none;
+		}
+		.spin {
+			animation: none;
+		}
 	}
 </style>
