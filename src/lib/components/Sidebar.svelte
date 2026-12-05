@@ -263,6 +263,7 @@
 	{/if}
 
 	<nav
+		data-sveltekit-preload-code="viewport"
 		aria-label={workspace === 'admin' ? 'Leaders' : workspace === 'worship' ? 'Worship' : 'Team'}
 		class="groups"
 		class:fade-up={more.up}
@@ -415,7 +416,7 @@
 				</a>
 			{/if}
 			{#if footItems.length}
-				<nav aria-label="Help and settings">
+				<nav aria-label="Help and settings" data-sveltekit-preload-code="viewport">
 					<ul>
 						{#each footItems as item (item.href)}
 							{@const on = current(path, item.href)}
