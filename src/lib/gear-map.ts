@@ -199,6 +199,53 @@ export function cleanMapInput(
 	return { ok: true, value: { name, room, width, height, boxes, lines } };
 }
 
+/** Reads a map the editor sent as JSON. Null when it is not the right shape at all; the finer checks are cleanMapInput's. */
+export function parseMapJson(text: string): MapInput | null {
+	let v: unknown;
+	try {
+		v = JSON.parse(text);
+	} catch {
+		return null;
+	}
+	if (!v || typeof v !== 'object') return null;
+	const o = v as Record<string, unknown>;
+	const str = (x: unknown) => (typeof x === 'string' ? x : null);
+	const num = (x: unknown) => (typeof x === 'number' ? x : null);
+	if (str(o.name) === null || str(o.room) === null) return null;
+	if (num(o.width) === null || num(o.height) === null) return null;
+	if (!Array.isArray(o.boxes) || !Array.isArray(o.lines)) return null;
+	const boxes: MapBox[] = [];
+	for (const b of o.boxes as Record<string, unknown>[]) {
+		if (!b || typeof b !== 'object') return null;
+		const [id, gearId, label] = [str(b.id), str(b.gearId), str(b.label)];
+		const [x, y, w, h] = [num(b.x), num(b.y), num(b.w), num(b.h)];
+		if (id === null || gearId === null || label === null) return null;
+		if (x === null || y === null || w === null || h === null) return null;
+		boxes.push({ id, gearId, label, x, y, w, h });
+	}
+	const lines: MapLine[] = [];
+	for (const l of o.lines as Record<string, unknown>[]) {
+		if (!l || typeof l !== 'object') return null;
+		const [id, from, to, kind, label] = [
+			str(l.id),
+			str(l.from),
+			str(l.to),
+			str(l.kind),
+			str(l.label)
+		];
+		if (id === null || from === null || to === null || kind === null || label === null) return null;
+		lines.push({ id, from, to, kind: kind as LineKind, label });
+	}
+	return {
+		name: o.name as string,
+		room: o.room as string,
+		width: o.width as number,
+		height: o.height as number,
+		boxes,
+		lines
+	};
+}
+
 export interface Point {
 	x: number;
 	y: number;

@@ -75,7 +75,7 @@ It extends Gear; it is not a second equipment list.
 1. **Done.** Tables, server module (`server/gear-maps.ts`) with guarded saves and specs, the
    read-only viewer and text version, seeded only through the editor. Gear photos
    (column, `/admin/gear` picker, gear card and item page).
-2. The editor with keyboard and menu alternatives, Save, Undo.
+2. **Done.** The editor with keyboard and menu alternatives, Save, Undo.
 3. Trace, fault lamps and photos on the map, links from gear items and panic cards,
    "Suggest a change" and the editor's suggestions list.
 4. Offline saving, search kind, a tour step for the viewer, docs.
