@@ -135,12 +135,47 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 	'meta'
 ]);
 const MAX_SHARED_ENTRIES = 300;
-const MAX_ENTRY_CHARS = 200_000;
+/** One result may be big (the course list is about a megabyte); the whole cache has a budget. */
+export const MAX_ENTRY_CHARS = 4_000_000;
+export const MAX_TOTAL_CHARS = 12_000_000;
 /** Safety net only: a copy this old is read again even if its stamps still match. */
 const MAX_AGE_MS = 5 * 60_000;
 
-type SharedEntry = { stamps: number[]; tables: string[]; value: unknown; at: number };
+type SharedEntry = {
+	stamps: number[];
+	tables: string[];
+	value: unknown;
+	at: number;
+	/** Its JSON length, counted against MAX_TOTAL_CHARS. */
+	size: number;
+};
 const sharedCaches = new WeakMap<object, Map<string, SharedEntry>>();
+const sharedTotals = new WeakMap<object, number>();
+
+function dropEntry(cache: Map<string, SharedEntry>, key: string): void {
+	const e = cache.get(key);
+	if (!e) return;
+	cache.delete(key);
+	sharedTotals.set(cache, (sharedTotals.get(cache) ?? 0) - e.size);
+}
+
+function putEntry(cache: Map<string, SharedEntry>, key: string, e: SharedEntry): void {
+	dropEntry(cache, key);
+	cache.set(key, e);
+	let total = (sharedTotals.get(cache) ?? 0) + e.size;
+	sharedTotals.set(cache, total);
+	// The oldest entries go first, until both the count and the size fit.
+	while (cache.size > MAX_SHARED_ENTRIES || (total > MAX_TOTAL_CHARS && cache.size > 1)) {
+		dropEntry(cache, cache.keys().next().value as string);
+		total = sharedTotals.get(cache) ?? 0;
+	}
+}
+
+/** Entries and total size of a binding's shared cache (tests). */
+export function sharedCacheSize(db: object): { entries: number; chars: number } {
+	const c = sharedCaches.get(db);
+	return { entries: c?.size ?? 0, chars: c ? (sharedTotals.get(c) ?? 0) : 0 };
+}
 const dbOf = new WeakMap<object, object>();
 
 /** Tables a read depends on, or null when it is not only SHARED_TABLES (or hard to parse). */
@@ -178,7 +213,7 @@ async function readStamps(db: D1Database): Promise<Map<string, number>> {
 function dropShared(db: object, tables: string[]): void {
 	const c = sharedCaches.get(db);
 	if (!c) return;
-	for (const [k, e] of c) if (e.tables.some((t) => tables.includes(t))) c.delete(k);
+	for (const [k, e] of c) if (e.tables.some((t) => tables.includes(t))) dropEntry(c, k);
 }
 
 const READS = ['first', 'all', 'raw'] as const;
@@ -407,7 +442,7 @@ async function sharedRead(
 	const hit = cache.get(key);
 	if (hit && Date.now() - hit.at < MAX_AGE_MS && hit.stamps.every((v, i) => v === seen[i])) {
 		t.cached++;
-		cache.delete(key); // refresh its place: the oldest entry goes first
+		cache.delete(key); // refresh its place: the oldest entry goes first (same size)
 		cache.set(key, hit);
 		return hit.value;
 	}
@@ -418,11 +453,14 @@ async function sharedRead(
 	} catch {
 		size = Infinity;
 	}
-	if (size <= MAX_ENTRY_CHARS) {
-		cache.delete(key);
-		cache.set(key, { stamps: seen, tables, value: structuredClone(value), at: Date.now() });
-		while (cache.size > MAX_SHARED_ENTRIES) cache.delete(cache.keys().next().value as string);
-	}
+	if (size <= MAX_ENTRY_CHARS)
+		putEntry(cache, key, {
+			stamps: seen,
+			tables,
+			value: structuredClone(value),
+			at: Date.now(),
+			size
+		});
 	return value;
 }
 

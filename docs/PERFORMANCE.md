@@ -400,15 +400,33 @@ first, so they still reach D1 before it. If a batch fails, each read runs again 
 on, Server-Timing counts a batch as one query and adds "N batched". Tests in
 `timing-batch.spec.ts`.
 
-Locally (`D1_SIM_MS=6`) `/my` went from 63 round trips to 18. Live it was slower: `/my` page-only
-went from a median of 599 ms to 792 ms (26 trips carrying about 94 statements), and
-`/admin/schedule` from 206 to 352 ms, measured warm, 14 requests each. A batch costs about what
-its statements cost one by one, so D1's own work per statement, not the trip from the Worker, is
-what a page waits for. Fewer statements (and more shared-cache hits) is the lever, not fewer
-trips.
+Locally (`D1_SIM_MS=6`) `/my` went from 63 round trips to 18. Live it showed no gain: with it on,
+`/my` page-only had a median of 792 ms (26 trips carrying about 94 statements) and
+`/admin/schedule` 352 ms; with it off again an hour later, 857 ms and 396 ms. Both runs were
+slower than the 599 ms and 206 ms measured before it, because other work had landed in between
+and most requests reached a Worker whose shared cache was cold (about 107 queries and 10 cached,
+against about 70 queries and 47 cached on a warm one). So the comparison says "no measurable
+gain", and D1 Insights agrees that per-statement SQL time is tiny (about 0.3 ms) for most reads:
+the cost is how many statements a page sends and how big their results are.
 
 So it is off: `setBatching` in `hooks.server.ts` runs only with `D1_BATCH=on` (in `.dev.vars`
 locally, a Worker secret live), to measure again without a deploy.
+
+## The course list, 2026-12-05
+
+D1 Insights (`npx wrangler d1 insights crestview-media-hub --sort-by time`) put one statement far
+ahead of the rest: `listDocuments` for courses, about 2,600 runs a day at 13 ms each (34 s of D1
+time a day). The 31 course rows hold about 2.2 MB (the published copy and the working copy, 1.1
+MB each), so every call moved it all, and it was over the shared cache's 200,000-character limit
+for one result, so it was never kept.
+
+- `liveCourses` (readers) now selects only `slug`, `published_title` and `published_meta` of
+  published rows: half the size, the same courses.
+- The home's "what's new" reads `publishedCourseStamps` (slug, title, when), not the whole list.
+- The shared cache keeps a result of up to 4,000,000 characters, under a budget of 12,000,000 for
+  the whole cache per Worker: the oldest entries go first when either the count or the size is
+  over (`putEntry` in `timing.ts`, test in `shared-cache.spec.ts`). The course list is now read
+  from D1 once per change per Worker.
 
 ## Smart Placement (tried 2026-12-03, off)
 
