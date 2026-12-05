@@ -154,10 +154,12 @@
 							id="cap-input"
 							type="select"
 							bind:value={deviceId}
-							options={devices.map((d: { id: string; label: string }) => ({
-								value: d.id,
-								label: d.label
-							}))}
+							options={devices.length
+								? devices.map((d: { id: string; label: string }) => ({
+										value: d.id,
+										label: d.label
+									}))
+								: [{ value: '', label: 'Press Find inputs to list the audio inputs' }]}
 						/>
 					</div>
 					<Button variant="secondary" size="sm" onclick={loadDevices}>Find inputs</Button>
@@ -233,7 +235,7 @@
 						soon as they scroll off.
 					</p>
 				{/if}
-				<p class="small">{st.callsToday} of {st.perDay} pieces used today.</p>
+				<p class="small">{st.callsToday} of {st.perDay} audio chunks used today.</p>
 			</Card>
 
 			<Card pad="lg" title="Watch and stream" level={2}>

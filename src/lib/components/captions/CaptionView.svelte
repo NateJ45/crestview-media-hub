@@ -97,6 +97,12 @@
 		color-scheme: dark;
 		font-family: var(--sans);
 	}
+	/* An OBS browser source is only see-through when the page itself is: the page background is
+	   the hub's own colour otherwise. */
+	:global(html:has(.cap.obs)),
+	:global(body:has(.cap.obs)) {
+		background: transparent !important;
+	}
 	.watch {
 		background: #000; /* raw-ok: a room screen is always black with white text */
 		color: #fff; /* raw-ok: always white on the black room screen */

@@ -2566,7 +2566,10 @@ Large text enlarges it), older lines dimmer, nothing animates. `obs` is a transp
 dark outline on white text. Both carry the line "Captions are automatic and may be wrong." and a calm
 "paused" word when the model is out of reach or a limit is met (never red, no countdown). The raw black
 and white have `raw-ok` reasons. The booth page uses the standard cards, a native `meter` for the input
-level, and the honest line at the top.
+level, and the honest line at the top. Polish (2026-12-05): the OBS page makes `html` and `body` transparent
+too (`:global(html:has(.cap.obs))`), because a browser source is only see-through when the page is; before
+that it drew the hub's navy behind the words. Until "Find inputs" has listed the audio inputs the input
+select says so in its one option instead of showing an empty box, and the day's limit reads "audio chunks".
 
 ## Live Sunday
 
