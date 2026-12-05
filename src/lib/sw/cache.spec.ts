@@ -8,6 +8,7 @@ import {
 	OWNER_HEADER,
 	PAGES,
 	SHARED_HEADER,
+	viewerHeaders,
 	type CachesLike,
 	type SwDeps
 } from './cache';
@@ -178,6 +179,14 @@ describe('never across people', () => {
 		signedIn = null;
 		await visit('/my/__data.json', 'cors');
 		await noSam();
+	});
+
+	it('the server marks a shared computer for the worker, and only then', () => {
+		expect(viewerHeaders('m', true)).toEqual([
+			[OWNER_HEADER, 'm'],
+			[SHARED_HEADER, '1']
+		]);
+		expect(viewerHeaders('m', false)).toEqual([[OWNER_HEADER, 'm']]);
 	});
 
 	it('keeps nothing on a shared computer, and empties what an earlier session saved', async () => {

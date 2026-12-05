@@ -16,6 +16,16 @@
 
 export const OWNER_HEADER = 'x-cv-who';
 export const SHARED_HEADER = 'x-cv-shared';
+
+/** The headers every signed-in response carries for the worker (set in hooks.server.ts). */
+export function viewerHeaders(mark: string, shared: boolean): [string, string][] {
+	return shared
+		? [
+				[OWNER_HEADER, mark],
+				[SHARED_HEADER, '1']
+			]
+		: [[OWNER_HEADER, mark]];
+}
 export const OFFLINE_PAGE = '/offline.html';
 export const APP_PREFIX = 'cv-app-';
 export const PAGES = 'cv-team-pages-2';
