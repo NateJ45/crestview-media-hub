@@ -225,7 +225,12 @@
 	});
 </script>
 
-<nav aria-label={admin ? 'Leaders' : worship ? 'Worship' : 'Team'} class="bar" bind:this={nav}>
+<nav
+	aria-label={admin ? 'Leaders' : worship ? 'Worship' : 'Team'}
+	data-sveltekit-preload-code="viewport"
+	class="bar"
+	bind:this={nav}
+>
 	<div class="inner" data-tour={admin ? 'admin-run' : undefined}>
 		{#each bar as item (item.href)}
 			{@const e = look(item.href, item.icon)}

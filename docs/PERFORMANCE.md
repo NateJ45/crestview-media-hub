@@ -149,6 +149,30 @@ What is left: `/my/for-you` and the bell gather every notice source on each view
 (`FOR_YOU_SOURCES`, about 20 reads in parallel); the signed-in public home is about 450 ms
 locally.
 
+## Moving between pages, 2026-12-04
+
+What a click inside the signed-in areas costs, read from the `__data.json` requests SvelteKit
+makes (local dev, a fixture person, `/my` to `/my/rota` to `/my/this-sunday` to `/my`):
+
+- **The layouts do not re-run on a click.** Each request asked for the page only
+  (`x-sveltekit-invalidated=001`). The root, team and admin layouts read `url` only inside a
+  guard's refusal (`guard` in `access.ts` builds `next` from it) or as `url.origin`, so
+  SvelteKit does not count it as a dependency. Keep it that way: reading `url.pathname` or
+  `url.search` in a layout load outside a refusal makes every click re-run the whole frame.
+  The guest gate in `(team)/+layout.server.ts` is the one place that does, and only for
+  someone off the rota.
+- **The bell re-ran the whole frame after a click.** `NoticeBell` called
+  `invalidate('hub:notices')` after every navigation (at most every 15 seconds), which
+  re-runs the team or admin layout load: a second request (`...=010`) with the rail, faces,
+  tours and the rest, racing the person's next click. Now a navigation refreshes it at most
+  once a minute and only in an idle moment (`requestIdleCallback`); coming back to the window
+  still refreshes after 15 seconds, and the live connection still reloads it on a rota change.
+- **Page code is fetched before the tap.** The sidebar, its foot, the phone bar and every
+  `ui/Tabs` strip carry `data-sveltekit-preload-code="viewport"`: a destination's JavaScript
+  downloads once its link is on screen, so a tap waits only for the data. Data still preloads
+  on hover or touch start only (`app.html`): preloading it for every visible link would
+  multiply the D1 reads on each view.
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other
