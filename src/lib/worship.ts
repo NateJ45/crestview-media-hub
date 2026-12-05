@@ -38,6 +38,8 @@ export interface OrderLine {
 	kind: ItemKind;
 	/** Where it happens, when the order says so in brackets ("Right Chancel"; the PDF order). */
 	where?: string;
+	/** Seconds, when the plan gives a length (a Planning Center plan, #lib/planning-center.ts). */
+	length?: number;
 }
 
 export interface ParsedOrder {
@@ -722,6 +724,7 @@ export function weekOrder(
 			detail,
 			who: line.who,
 			where,
+			...(line.length ? { length: line.length } : {}),
 			...(words[n] ? { words: words[n]! } : {}),
 			...(chart?.length ? { chart } : {})
 		};

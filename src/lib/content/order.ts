@@ -36,6 +36,8 @@ export interface OrderItem {
 	who?: string;
 	/** This week's order only: where, from the blocking chart. */
 	where?: string;
+	/** This week's order only: seconds, when a Planning Center plan gives a length. */
+	length?: number;
 	/**
 	 * This week's order only: the planner's own words under this item, cut from her document as
 	 * written (#lib/worship-words.ts; the stored text's shape, drawn by DocText). Absent = none.
