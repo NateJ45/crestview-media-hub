@@ -129,7 +129,7 @@
 				type="button"
 				class="disc"
 				aria-expanded={!shut[key]}
-				aria-controls="rg-{key}"
+				aria-controls={shown.length ? `rg-${key}` : undefined}
 				onclick={() => toggle(key)}
 			>
 				<span class="chev" class:open={!shut[key]}><Icon name="chevron" size={12} /></span>

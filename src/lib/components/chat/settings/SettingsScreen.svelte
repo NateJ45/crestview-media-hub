@@ -79,7 +79,8 @@
 	<nav class="side" aria-label="Chat settings">
 		<div class="side-in">
 			<div class="side-head">
-				<h1 class="title">Chat settings</h1>
+				<!-- The page's one h1 is the section shown (beside the frame's main), else this list's. -->
+				<svelte:element this={atList ? 'h1' : 'p'} class="title">Chat settings</svelte:element>
 				<a class="close phone-only" href={back} aria-label="Close chat settings">
 					<Icon name="close" size={18} stroke={2.4} />
 				</a>
@@ -99,7 +100,9 @@
 					<span>Chat settings</span>
 				</a>
 				<div class="pane-titles">
-					<h2 id="set-h" class="pane-title">{shown.label}</h2>
+					<svelte:element this={atList ? 'h2' : 'h1'} id="set-h" class="pane-title">
+						{shown.label}
+					</svelte:element>
 					<p class="lede">{shown.lede}</p>
 				</div>
 				<a class="close wide-only" href={back} aria-label="Close chat settings, Esc">
