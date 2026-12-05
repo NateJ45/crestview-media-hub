@@ -25,8 +25,8 @@ describe('misses', () => {
 		const db = await seedSearch();
 		await refreshIndex(db, { today: TODAY });
 		for (const q of ['organ blower Casey', 'the organ blowers', 'blower organ'])
-			await recordMiss(db, q, TODAY, true);
-		await recordMiss(db, 'hearing loop', TODAY, true);
+			await recordMiss(db, q, TODAY, `person-${q}`);
+		await recordMiss(db, 'hearing loop', TODAY, 'person-a');
 		expect(JSON.stringify(all(db, 'SELECT * FROM search_misses'))).not.toMatch(/casey/i);
 
 		const [first, second] = await missList(db, TODAY);

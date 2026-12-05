@@ -56,7 +56,7 @@ describe('buildSearchIndex', () => {
 	});
 
 	it('gives a volunteer guides, their own Sundays, checklists and screens, never the Roster', async () => {
-		const { items, today } = await index(['volunteer'], 'Pat');
+		const { items, today } = await index(['volunteer', 'av:member'], 'Pat');
 		expect(today).toBe(TODAY);
 		const k = kinds(items);
 		expect(k.has('fix')).toBe(true);

@@ -65,6 +65,21 @@ corrections, the AI retrieval step) goes through `visibleUnit` in `viewer.ts`. E
 phone numbers are removed from every string on the way in (`scrub`). Never index an away
 date, a private gear note, who reported a fault, or a quiz answer.
 
+**Audiences that follow the page** (2026-12-04, `INDEX_VERSION` 7). A row reaches only the
+people who can open what it points at. Course and lesson rows: a worship-team course carries
+`course:worship`, which `scopeFor` gives to the team and the worship roles (`courseVisibleTo`);
+every other course carries `has:team.enter`. Checklist steps: the editor's row
+(`has:checklists.edit`) and the AV team's (`has:checklists.use`), nothing for anyone else
+(church staff, the worship and Creative teams cannot open the lists). The legacy `/search.json`
+list keeps the same rules: course lessons only of live courses the reader may open
+(`searchEntriesFor` with `openLessons`, left out by default), and checklists only for
+`checklists.edit` or `checklists.use`. `golden.spec.ts` "privacy by persona" checks editor,
+church staff, worship-only and Creative-only readers.
+
+**Spelling help has a fixed cost** (`TYPO_LIMITS` in `query.ts`): at most three unknown words a
+search, none over 20 letters, and at most 500 candidates a word, read only from the words
+sharing its first letter (or its first two swapped), which is all the matcher would accept.
+
 ## Keeping it in step
 
 - Triggers (migration 0045) bump a topic in the same transaction as any write to
@@ -200,8 +215,9 @@ so `isQuestion` leans towards short, plain rules; `question.spec.ts` holds the e
 
 `ask_feedback` (migration 0122) keeps "Did this help?" as words and counts only, the same rules
 as `search_misses`: Roster names dropped, never who. Columns: helped, unhelpful, unanswered (the
-card had no answer), told ("Tell the coordinators"), devices (the browser's own two-week word,
-`cv-ask-reported`; a yes never counts a device) and the slug of the guide the answer leaned on.
+card had no answer), told ("Tell the coordinators"), devices (people: the server's own check that
+this person has not reported these words today, see "Learning from misses"; a yes never counts
+one) and the slug of the guide the answer leaned on.
 `/admin/search` shows "Guide gaps" (`guideGaps`): unhelpful, unanswered or told questions in
 the last 14 days, with "Edit <guide>" when the answer leaned on one, "Start a guide", or Done
 (shared with the misses' done list). Three or more devices puts a "Guide" row on "Needs you"
@@ -273,9 +289,13 @@ keeps the palette open. A blocked microphone or silence is one calm line under t
 
 `search_misses` (words, a count and a device count) and `search_stats` / `search_opens`
 (searches and opened results). Words only, Roster names dropped, never who; a person or a
-Sunday opened is counted without saying which. "Devices" is the browser's own word that it
-has not reported that miss in two weeks (kept in its local storage), so nothing about a
-person reaches the server. `/admin/search` lists searches that found nothing or were not
+Sunday opened is counted without saying which. "Devices" counts people a day: the server
+checks whether this person has reported these words today (`firstToday`,
+`search/report-limits.ts`) and ignores anything the browser says. That check, and a cap per
+person per day on each report (`REPORT_LIMITS`: 60 misses, 300 finished searches, 30 "Did this
+help?"; over it the endpoint answers 429 and counts nothing), live in the `signin_limits`
+counters under SHA-256 keys: never a name, a person key or the words, and every row lapses
+within a day. `/admin/search` lists searches that found nothing or were not
 opened in the last 14 days; from each, add a word, pin a guide, start a guide, or ignore.
 Three or more devices puts a row on "Needs you".
 
