@@ -24,7 +24,8 @@ export const UNIT_KINDS = [
 	'video',
 	'term',
 	'page',
-	'screen'
+	'screen',
+	'chat'
 ] as const;
 export type UnitKind = (typeof UNIT_KINDS)[number];
 

@@ -7,12 +7,18 @@ import { providersFor, type AiEnv } from './ai/providers.js';
 import { aiStates } from './ai/settings.js';
 import type { Providers } from './ai/provider.js';
 import type { QueryViewer } from './viewer.js';
+import { viewerOf as chatViewerOf } from '../chat.js';
 
-export const viewerOf = (locals: App.Locals): QueryViewer => ({
-	roles: locals.roles,
-	rota: locals.onRota ? locals.rota : null,
-	today: todayIso()
-});
+export const viewerOf = (locals: App.Locals): QueryViewer => {
+	// Chat rooms follow the person as chat sees them (personKey), not only the On rota name.
+	const chat = chatViewerOf(locals);
+	return {
+		roles: locals.roles,
+		rota: locals.onRota ? locals.rota : null,
+		today: todayIso(),
+		chat: { key: chat.key, rota: chat.rota }
+	};
+};
 
 /** The providers, with only the features an admin has switched on left in. */
 export async function liveProviders(): Promise<Providers> {

@@ -40,6 +40,8 @@ import { TRAINERS, TRAINER_CAP } from '#lib/trainers.js';
 import { pageText } from '../search-sources.js';
 import type { SearchUnit } from './units.js';
 import { library, libraryNow } from './library.js';
+import { chatIndexRows, chatIndexStamp } from '../chat.js';
+import { snippetOf } from '#lib/chat.js';
 
 export interface IndexContext {
 	today: string;
@@ -705,17 +707,24 @@ const screens: Indexer = {
 			cap,
 			note
 		});
+		// The Chat screens exist only while chat is open to the person (teamChat on, and a young
+		// person only with chatMinors): `chat:on` is a token scopeFor gives only then.
+		const chatOnly = (u: SearchUnit): SearchUnit => ({ ...u, aud: ['chat:on'] });
 		return [
-			...teamWorkspace.map((t) =>
-				screen(
+			...teamWorkspace.map((t) => {
+				const u = screen(
 					t.href,
 					t.label,
 					'',
 					t.cap ?? 'team.enter',
 					NAV_SECTIONS.find((x) => x.id === t.section)!.label
-				)
-			),
-			...adminPages.map((p) => screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title)),
+				);
+				return t.chat ? chatOnly(u) : u;
+			}),
+			...adminPages.map((p) => {
+				const u = screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title);
+				return p.href.startsWith('/admin/chat') ? chatOnly(u) : u;
+			}),
 			screen('/wiki', 'Guides', '', 'guides.read', 'Academy', 'wiki help how to'),
 			// Pages that sit inside another destination (an `also` of My Sundays or the Academy).
 			screen(
@@ -835,6 +844,36 @@ const reads: Indexer = {
 	}
 };
 
+/**
+ * Team chat messages (step 4, docs/SEARCH.md "Chat messages"). One unit per message the team can
+ * still see (never taken down or hidden), and none while teamChat is off. Each carries the one
+ * audience token `chat:<room>`, which a searcher holds only for rooms they may open right now
+ * (`chatSearchTokens` in server/chat.ts, the same doors as `accessForRoom`), so results, counts,
+ * snippets and spelling all stop at the room. The title is the room's words, the note its place
+ * words; never the writer, an email, a phone or an away date (units.ts scrubs contacts too).
+ * Never sent to a model (NOT_SENT).
+ */
+const chat: Indexer = {
+	source: 'chat',
+	topics: ['chat', 'shoots', 'events'],
+	stamp: (db) => chatIndexStamp(db),
+	async build(db) {
+		return (await chatIndexRows(db)).map((m) => ({
+			uid: `chat:${m.id}`,
+			kind: 'chat' as const,
+			ref: `chat:${m.id}`,
+			title: m.title,
+			body: snippetOf(m.body, 1000),
+			keywords: 'chat message',
+			href: m.href,
+			cap: 'chat.read' as const,
+			aud: [`chat:${m.room}`],
+			date: m.at.slice(0, 10),
+			note: m.place.replace(/^in /, 'In ').replace(/^on /, 'On ')
+		}));
+	}
+};
+
 export const INDEXERS: Indexer[] = [
 	guides,
 	courses,
@@ -855,5 +894,6 @@ export const INDEXERS: Indexer[] = [
 	pages,
 	screens,
 	reads,
-	library
+	library,
+	chat
 ];

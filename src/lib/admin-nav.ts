@@ -425,6 +425,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'What happened on a Sunday, to keep or to share as team news. Nothing is emailed.'
 	},
 	{
+		// Team chat step 4: a 404 while the teamChat setting is off, and kept out of search then.
+		href: '/admin/chat',
+		cap: 'chat.oversee',
+		icon: 'chart',
+		label: 'Chat',
+		title: 'Chat oversight',
+		lede: 'Every room with its counts, open reports, and the messages taken down or hidden. Never who wrote what.'
+	},
+	{
 		href: '/admin/health',
 		cap: 'health.read',
 		icon: 'chart',
@@ -701,7 +710,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/logs' }
 		],
 		// The stream report is a sixth page, so not a tab: the Report page and the recap link to it.
-		also: ['/admin/stream']
+		// Chat oversight (team chat step 4) is reached from the chat area and from search.
+		also: ['/admin/stream', '/admin/chat']
 	},
 	{
 		key: 'setup',

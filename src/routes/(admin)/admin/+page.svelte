@@ -204,6 +204,7 @@
 		offers={data.offers}
 		swaps={data.swaps}
 		faults={data.faults}
+		chatReports={data.chatReports}
 		enquiries={data.enquiries}
 		canEdit={data.canEdit}
 		canApprove={data.canApprove}

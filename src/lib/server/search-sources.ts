@@ -391,14 +391,17 @@ const teamSource: SearchSource = {
 const screensSource: SearchSource = {
 	name: 'screens',
 	cap: 'guides.read',
-	async load(_db, viewer) {
+	async load(db, viewer) {
 		const out: SearchItem[] = [];
+		// Chat screens (team chat) are named only while the teamChat setting is on.
+		const chatOn = (await getHubSettings(db)).teamChat;
 		if (can(viewer.roles, 'team.enter')) {
 			// Every sidebar place, named by its area. The Academy home, Shoots, Gear and the help door
 			// are written out below with their own words.
 			for (const t of teamWorkspace) {
 				if (['/my/learn', '/my/shoots', '/my/gear', '/my/help'].includes(t.href)) continue;
 				if (t.cap && !can(viewer.roles, t.cap)) continue;
+				if (t.chat && !chatOn) continue;
 				out.push({
 					kind: 'screen',
 					key: `screen:${t.href}`,
@@ -552,6 +555,7 @@ const screensSource: SearchSource = {
 		});
 		for (const p of adminPages) {
 			if (!can(viewer.roles, p.cap)) continue;
+			if (p.href.startsWith('/admin/chat') && !chatOn) continue;
 			out.push({
 				kind: 'screen',
 				key: `screen:${p.href}`,

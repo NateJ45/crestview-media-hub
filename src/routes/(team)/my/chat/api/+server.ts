@@ -2,12 +2,13 @@
 //   GET   ?room=<id>[&thread=<root id>][&pins=1]  the room's messages (or one reply thread, or its
 //         pins), first names only, what this person may do, and a short signed socket ticket.
 //   POST  {op, room, ...}: post (body, replyTo), takedown, hide, unhide, read, react (id, emoji,
-//         on), pin (id, on), emoji (a picker use, for the Recent row).
+//         on), pin (id, on), emoji (a picker use, for the Recent row), report (id, reason: to
+//         the leaders only; nothing reaches the room or the writer).
 // The person is always `locals`. Every call re-derives access from the room id through
 // `accessForRoom` (src/lib/server/chat.ts); every refusal is the same plain 404.
 import { error, json } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
-import { BODY_WORDS, POST_WORDS, isRoomId } from '#lib/chat.js';
+import { BODY_WORDS, POST_WORDS, REPORT_WORDS, isRoomId } from '#lib/chat.js';
 import {
 	accessForRoom,
 	chatTicket,
@@ -17,6 +18,7 @@ import {
 	postMessage,
 	react,
 	readMessages,
+	reportMessage,
 	setHidden,
 	setPinned,
 	takeDown,
@@ -96,6 +98,15 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			return change(await react(env.DB, viewer, Number(b.id), b.emoji, b.on !== false));
 		case 'pin':
 			return change(await setPinned(env.DB, viewer, Number(b.id), b.on !== false));
+		case 'report': {
+			// Report to the leaders: nothing reaches the room, the writer or anyone's phone.
+			const r = await reportMessage(env.DB, viewer, Number(b.id), b.reason);
+			if (!r.ok) return bad(REPORT_WORDS[r.reason], r.reason === 'limit' ? 429 : 400);
+			return json(
+				{ ok: true, message: r.already ? REPORT_WORDS.already : REPORT_WORDS.sent },
+				{ headers: noStore }
+			);
+		}
 		case 'read':
 			await markRead(env.DB, viewer, access, Number(b.last));
 			return json({ ok: true }, { headers: noStore });

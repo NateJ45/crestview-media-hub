@@ -38,6 +38,8 @@ import { upkeepForQueue } from '#lib/server/gear-upkeep.js';
 import { newRequestsForQueue } from '#lib/server/media-requests.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
+import { notifyChat, reportsForQueue, settleReport, viewerOf } from '#lib/server/chat.js';
+import { waitUntil } from 'cloudflare:workers';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
@@ -69,6 +71,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	// Serving milestones next Sunday (thanks.give) and training dates to renew
 	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
 	const peopleP = peopleQueueExtras(env.DB, locals.roles, today);
+	// Open chat reports (chat.moderate, teamChat on; never throws): one Needs you row each.
+	const chatP = reportsForQueue(env.DB, viewerOf(locals));
 	const [
 		overview,
 		waiting,
@@ -141,6 +145,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		can(locals.roles, 'prep.manage') ? needsForQueue(env.DB, new Date(), today) : []
 	]);
 	const people = await peopleP;
+	const chatReports = await chatP;
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
 		name: e.name,
@@ -181,6 +186,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		signOffs,
 		feedback,
 		faults,
+		chatReports,
 		misses,
 		gaps,
 		backup,
@@ -250,6 +256,20 @@ export const actions: Actions = {
 		// Kept, not deleted: it only leaves the "to answer" list.
 		const ok = await setEnquiryStatus(env.DB, id, 'contacted', rota);
 		return ok ? { ok: true } : fail(404, { message: 'That enquiry is not there any more.' });
+	},
+	// A chat report, settled from Needs you (team chat step 4): Hide the message (setHidden) or Keep
+	// it. Either closes every open report on that message. Nothing is deleted, nobody is told.
+	chatReport: async ({ request, locals, url }) => {
+		requireCan(locals, 'chat.moderate', url);
+		const f = await request.formData();
+		const decision = f.get('decision') === 'hide' ? 'hide' : 'keep';
+		const r = await settleReport(env.DB, viewerOf(locals), Number(f.get('id')), decision);
+		if (!r.ok) return fail(409, { message: 'That report has already been settled.' });
+		if (r.rev) waitUntil(notifyChat(env, r.roomId, r.rev));
+		return {
+			message:
+				decision === 'hide' ? 'Hidden. Leaders can still read it.' : 'Kept. The report is closed.'
+		};
 	},
 	// Ask, take back the ask, and put someone in: shared with the Schedule (gap-actions.ts).
 	...gapActions(editDeps),

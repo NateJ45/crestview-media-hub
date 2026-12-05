@@ -94,7 +94,8 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/invites': 'pages.edit',
 			'/admin/prep': 'prep.manage',
 			'/admin/prep/series': 'prep.manage',
-			'/admin/prep/loop': 'loop.manage'
+			'/admin/prep/loop': 'loop.manage',
+			'/admin/chat': 'chat.oversee'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});

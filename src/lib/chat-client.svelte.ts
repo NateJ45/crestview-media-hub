@@ -36,6 +36,22 @@ export type SendResult = { ok: true } | { ok: false; message: string; keep: bool
 const messageOf = async (res: Response) =>
 	((await res.json().catch(() => null)) as { message?: string } | null)?.message;
 
+export type ReportResult = { ok: boolean; message: string };
+
+/** A report's answer from either JSON door, as words for the reporter. */
+export async function sendReport(req: Promise<Response>): Promise<ReportResult> {
+	try {
+		const res = await req;
+		const message = await messageOf(res);
+		return {
+			ok: res.ok,
+			message: message ?? (res.ok ? 'Sent to the leaders.' : 'That did not send. Try again.')
+		};
+	} catch {
+		return { ok: false, message: 'That did not send. Check your connection and try again.' };
+	}
+}
+
 export class Feed {
 	messages = $state<ChatMessage[]>([]);
 	pending = $state<Pending[]>([]);
@@ -220,6 +236,11 @@ export class Feed {
 			return null;
 		}
 		return (await messageOf(res)) ?? 'That did not work. Try again.';
+	}
+
+	/** Report to the leaders. Nothing changes in the room; the answer is words for the person. */
+	report(id: number, reason: string): Promise<ReportResult> {
+		return sendReport(this.post({ op: 'report', id, reason }));
 	}
 
 	async setPin(id: number, on: boolean): Promise<string | null> {

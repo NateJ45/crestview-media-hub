@@ -122,6 +122,12 @@
 			<span class="name">Rooms and shelf</span>
 		</a>
 	{/if}
+	{#if can(page.data.myRoles, 'chat.oversee')}
+		<a class="item manage" href="/admin/chat">
+			<Icon name="shield" size={16} />
+			<span class="name">Chat oversight</span>
+		</a>
+	{/if}
 </nav>
 
 <style>
@@ -266,6 +272,9 @@
 	.manage {
 		margin-top: auto;
 		color: var(--ink2);
+	}
+	.manage ~ .manage {
+		margin-top: 0;
 	}
 	.disc {
 		display: flex;

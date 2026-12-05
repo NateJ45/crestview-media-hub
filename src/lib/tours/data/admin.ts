@@ -744,6 +744,30 @@ export const adminTours: Tour[] = [
 			)
 		]
 	),
+	// Chat oversight (team chat step 4): read only, so no step invites a press on a write.
+	tour(
+		'admin-chat',
+		'Chat oversight',
+		'chat.oversee',
+		['/admin/chat'],
+		[
+			at('chat-kpis', 'The headlines', 'Rooms, messages, open reports and what came down.'),
+			at(
+				'chat-rooms',
+				'Every room',
+				'Counts only, never who wrote what. Rooms with a report come first.',
+				'top'
+			),
+			at(null, 'Reports', 'Each open report waits on Today, where you decide it.'),
+			at(
+				'chat-record',
+				'What came down',
+				'Taken down by the writer or hidden by a leader. The words stay here for leaders.',
+				'top'
+			),
+			at(null, 'Under-18s', '"May read" marks a room a young person could read. Never who.')
+		]
+	),
 	tour(
 		'admin-feedback',
 		'Feedback',

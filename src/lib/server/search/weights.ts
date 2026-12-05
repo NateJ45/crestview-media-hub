@@ -56,7 +56,9 @@ export const WEIGHTS = {
 		fault: -4,
 		video: -4,
 		term: -60,
-		page: -12
+		page: -12,
+		// Team chat messages (step 4): found when asked for, never above a guide or card.
+		chat: -3
 	} satisfies Record<UnitKind, number>
 };
 

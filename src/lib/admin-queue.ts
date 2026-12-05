@@ -10,6 +10,7 @@ import type { SlotKey } from './rota-types.js';
 
 export type QueueKey =
 	| 'faults'
+	| 'chat'
 	| 'order'
 	| 'guardian'
 	| 'cant'
@@ -53,6 +54,7 @@ export const QUEUE_WHEN: { when: QueueWhen; label: string }[] = [
 const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	sync: { kind: 'Sheet', when: 'today' },
 	faults: { kind: 'Fault', when: 'today' },
+	chat: { kind: 'Report', when: 'today' },
 	guardian: { kind: 'Under 18', when: 'today' },
 	order: { kind: 'Order', when: 'sunday' },
 	cant: { kind: 'Cover', when: 'sunday' },
@@ -84,7 +86,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 };
 
 /** The decision a row opens in place (a sheet on a phone, the pane on a desktop). */
-export type QueueDecide = 'gap' | 'swap' | 'fault' | 'enquiry';
+export type QueueDecide = 'gap' | 'swap' | 'fault' | 'enquiry' | 'report';
 
 export interface QueueItem {
 	key: QueueKey;
@@ -94,7 +96,7 @@ export interface QueueItem {
 	kind: string;
 	/** Today, this Sunday or later (the groups in Needs you). */
 	when: QueueWhen;
-	/** What the decision is about: a swap id, an offer id, a fault id, an enquiry id. */
+	/** What the decision is about: a swap id, an offer id, a fault id, an enquiry id, a report id. */
 	ref?: string;
 	/** A gap decision: the open job, `serviceId:slot` (the key of its `GapSlot`). */
 	gap?: string;
@@ -214,6 +216,12 @@ export interface QueueInput {
 	 */
 	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
 	/**
+	 * Open chat reports (team chat step 4, `chat.moderate` while chat is on): one row each, decided in
+	 * place (Hide, Keep, Open the room). `place` is the room's place words; the reporter's first name
+	 * stays inside the decision. Never pushed or emailed.
+	 */
+	chatReports?: { id: string; place: string; reason: string; at: string }[];
+	/**
 	 * Licences renewing within 30 days or past their date (licences.manage): the licence's name and
 	 * the days to its renewal (negative once passed). Never a price, account or login.
 	 */
@@ -327,6 +335,18 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			title: `${f.title || 'A fault'} is stopping someone`,
 			detail: from ? `${f.what} ${from}.` : f.what,
 			href: '/admin/faults',
+			icon: 'alert'
+		});
+	}
+	for (const r of q.chatReports ?? []) {
+		out.push({
+			key: 'chat',
+			ref: r.id,
+			decide: 'report',
+			ago: shortAge(r.at, now),
+			title: `A message ${r.place} was reported`,
+			detail: r.reason ? `Reason given: ${r.reason}` : 'No reason given. Read it and decide.',
+			href: '/admin/chat',
 			icon: 'alert'
 		});
 	}
@@ -912,6 +932,8 @@ export interface QueueSource {
 	shoots?: { id: string; title: string; waiting: string }[];
 	/** Only read for people with `faults.manage`. */
 	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
+	/** Only read for people with `chat.moderate` while chat is on: open chat reports. */
+	chatReports?: { id: string; place: string; reason: string; at: string }[];
 	/** Only read for people with `search.manage`. */
 	misses?: { words: string; devices: number }[];
 	/** Answers that did not help on three or more devices (search.manage). */
@@ -1054,6 +1076,7 @@ export function queueInputFrom(
 		nextDate: d.confirmCard.date ?? undefined,
 		sync: o.sync,
 		faults: d.faults ?? [],
+		chatReports: d.chatReports ?? [],
 		misses: d.misses ?? [],
 		gaps: d.gaps ?? [],
 		noGuardian: d.noGuardian ?? [],

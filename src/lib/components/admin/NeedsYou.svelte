@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The overview's first card: what is waiting on a leader, one row per piece of work, grouped
 	// by when (Today, This Sunday, Later). A row a leader can settle in place (a gap, a swap, a
-	// fault, an enquiry: `decide`) opens its decision: ONE sheet on a phone, the pane beside the
+	// fault, an enquiry, a chat report: `decide`) opens its decision: ONE sheet on a phone, the pane beside the
 	// list from 1024px, where the first row is already open and the arrow keys move down the
 	// list. Every other row is one link to the page that settles it. The filter chips appear only
 	// when two or more groups have rows. On a phone "Catch up" is docked above the tab bar and
@@ -26,7 +26,11 @@
 		StatusChip
 	} from '#lib/components/ui/index.js';
 	import type { Action } from '#lib/components/ui/action.js';
-	import QueueDecision, { type QueueEnquiry, type QueueFault } from './QueueDecision.svelte';
+	import QueueDecision, {
+		type QueueChatReport,
+		type QueueEnquiry,
+		type QueueFault
+	} from './QueueDecision.svelte';
 
 	let {
 		items,
@@ -34,6 +38,7 @@
 		offers = [],
 		swaps = [],
 		faults = [],
+		chatReports = [],
 		enquiries = [],
 		canEdit = false,
 		canApprove = false,
@@ -46,6 +51,7 @@
 		offers?: AdminOffer[];
 		swaps?: AdminSwap[];
 		faults?: QueueFault[];
+		chatReports?: QueueChatReport[];
 		enquiries?: QueueEnquiry[];
 		canEdit?: boolean;
 		canApprove?: boolean;
@@ -198,6 +204,7 @@
 		{offers}
 		{swaps}
 		{faults}
+		{chatReports}
 		{enquiries}
 		{canEdit}
 		{canApprove}

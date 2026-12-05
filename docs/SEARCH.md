@@ -111,6 +111,32 @@ A feature that wants to manage single rows itself uses `indexUnit(db, source, un
 `removeUnit(db, uid)`, or pushes `unitStatements` into its own `db.batch`. Use a source
 name no indexer owns.
 
+## Team chat messages (kind `chat`, 2026-12-05)
+
+Step 4 of `docs/CHAT-PLAN.md`. Indexer `chat` in `indexers.ts`, rows from `chatIndexRows`
+(`src/lib/server/chat.ts`, the only module that reads the chat tables).
+
+- **What goes in:** one row per shown message (never a taken-down or hidden one, nothing at
+  all while `teamChat` is off, the newest 5000). Title is the room's words ("AV", "Shoot:
+  Christmas market"), the note its place words ("In AV"), the body a cleaned snippet
+  (`snippetOf`: no GIF or emoji codes). No email, phone or away date ever gets in, and the
+  writer is not in the row.
+- **Who sees it:** `cap` `chat.read`, `aud` `chat:<room>`. `scopeFor` asks
+  `chatSearchTokens`, which gives `chat:on` plus `chat:<room>` for every room
+  `accessForRoom` would open for that person right now (the same doors, batched in
+  `readableAmong`, so a Sunday crew follows the mirror and a young person gets nothing
+  while `chatMinors` is off). Because the token is on the row, results, counts, snippets
+  and spelling all stay inside the room. The Chat screens in the screen index wear
+  `chat:on`; `/search.json` names them only while `teamChat` is on.
+- **Keeping it in step:** migration 0157's triggers on `chat_messages` and `chat_rooms` bump
+  topic `chat`; the stamp is the `teamChat` switch, so turning chat off empties it on the
+  next search. `INDEX_VERSION` 8.
+- **Never to a model:** `chat` is in `NOT_SENT` (`ai/meaning.ts`), and a chat open is counted
+  without its target (`loop.ts`), like people and Sundays. Weight `-3`: guides and help
+  cards answer a question first.
+- Tests: the golden query "spare hdmi adapter" and the chat privacy cases in
+  `golden.spec.ts`; `searchableRooms` against `accessForRoom` in `chat-reports.spec.ts`.
+
 ## The document library
 
 `library.ts` is the adapter for the library branch's `library_items` table (migration

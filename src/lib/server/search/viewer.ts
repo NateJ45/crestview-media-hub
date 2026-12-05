@@ -9,12 +9,18 @@ import { personalReader } from '../meetings.js';
 import { jobKey } from './indexers.js';
 import { readableTeams } from '#lib/events.js';
 import { youthAccountOn } from '../hub-settings.js';
+import { chatSearchTokens } from '../chat.js';
 
 export interface QueryViewer {
 	roles: readonly AnyRole[];
 	/** Rota name; null for church staff, worship guests and editors off the rota. */
 	rota: string | null;
 	today: string;
+	/**
+	 * Who this person is in team chat (server/chat.ts `viewerOf`: personKey and the rota name).
+	 * Absent (tests, older callers): the rota name stands in for both.
+	 */
+	chat?: { key: string; rota: string | null };
 }
 
 export interface Scope {
@@ -58,6 +64,18 @@ export async function scopeFor(db: D1Database, v: QueryViewer): Promise<Scope> {
 	if (can(v.roles, 'events.read'))
 		for (const t of readableTeams(v.roles, await youthAccountOn(db).catch(() => false)))
 			auds.push(`event:${t}`);
+
+	// Team chat (step 4): `chat:on` while chat is open to this person, and `chat:<room>` for each
+	// room they may open right now, from the same doors as accessForRoom (server/chat.ts). Empty
+	// while teamChat is off and for a young person while chatMinors is off.
+	if (can(v.roles, 'chat.read'))
+		auds.push(
+			...(await chatSearchTokens(db, {
+				key: v.chat?.key ?? v.rota ?? '',
+				rota: v.chat ? v.chat.rota : v.rota,
+				roles: v.roles
+			}))
+		);
 
 	const jobs = new Set<string>();
 	const nextJobs: string[] = [];

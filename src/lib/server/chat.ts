@@ -59,16 +59,21 @@ import {
 	type RoomKind,
 	type ShelfGif,
 	type TeamEmoji,
-	type ThreadKind
+	type ThreadKind,
+	MAX_REPORTS_PER_DAY,
+	cleanReason,
+	type MessageState,
+	type ReportOutcome
 } from '#lib/chat.js';
+import { minorKey } from '#lib/minors.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { audit } from './db.js';
 import { getHubSettings } from './hub-settings.js';
-import { isMinorNow } from './minors.js';
+import { isMinorNow, minorsNow } from './minors.js';
 import { accessByEmail } from './sign-in-access.js';
 import { stripLocation, walkGif } from './strip-location.js';
 import { signChatTicket } from '../../../workers/realtime/src/chat.js';
-import { crewFacts, crewRoomsNow, type CrewFacts } from './chat-crew.js';
+import { crewFacts, crewFactsMany, crewRoomsNow, type CrewFacts } from './chat-crew.js';
 import type { CrewPhase } from '#lib/service-day.js';
 
 /** Who is asking, cut down from `locals` by the route (`viewerOf`). */
@@ -1348,4 +1353,649 @@ export async function crewLinksFor(
 		console.error('crew links failed', e);
 		return [];
 	}
+}
+
+// ---------- step 4: search, reports and the leaders' oversight view ----------
+//
+// Search (docs/SEARCH.md "Chat messages"): `chatIndexRows` hands the indexer every shown message
+// (never a taken-down or hidden one, nothing while teamChat is off), and `chatSearchTokens` gives
+// a searcher one `chat:<room>` audience token per room they may open right now, worked out by
+// `readableAmong`, which runs the same doors as `accessForRoom` in a few queries. A Sunday crew
+// is read from the mirror at search time, so the tokens follow the rota exactly; no audience
+// string has to describe a derived membership. A spec holds the two paths equal.
+
+interface KnownRoom {
+	id: string;
+	kind: string;
+	team: string | null;
+	title: string;
+	subject_kind: string | null;
+	subject_id: string | null;
+	archived_at: string | null;
+}
+
+const ROOM_COLS = `id, kind, team, title, subject_kind, subject_id, archived_at`;
+
+/**
+ * Which of these rooms the viewer may open, with what. The same answer `accessForRoom` gives each
+ * one (team, Leaders and custom rooms by their resolvers, Sunday rooms by the mirror's crew and
+ * phase, threads by the thing they are about), in at most four queries for any number of rooms.
+ */
+async function readableAmong(
+	db: D1Database,
+	v: ChatViewer,
+	gate: Gate,
+	rooms: readonly KnownRoom[],
+	now: Date
+): Promise<Map<string, OkAccess>> {
+	const out = new Map<string, OkAccess>();
+	const sundays = rooms.filter((r) => r.id.startsWith('sunday:')).map((r) => r.id);
+	const subjects = (kind: ThreadKind) =>
+		rooms
+			.filter((r) => r.id.startsWith(`thread:${kind}:`))
+			.map((r) => r.id.slice(`thread:${kind}:`.length))
+			.filter(isSubjectId);
+	const shootIds = subjects('shoot');
+	const eventIds = subjects('event');
+	const [facts, shoots, events] = await Promise.all([
+		sundays.length ? crewFactsMany(db, sundays, now) : new Map<string, CrewFacts>(),
+		shootIds.length
+			? db
+					.prepare(`SELECT id, status FROM shoots WHERE id IN (SELECT value FROM json_each(?))`)
+					.bind(JSON.stringify(shootIds))
+					.all<{ id: string; status: string }>()
+					.then((r) => new Map(r.results.map((x) => [x.id, x])))
+			: new Map<string, { id: string; status: string }>(),
+		eventIds.length
+			? db
+					.prepare(
+						`SELECT id, team, draft, status FROM events WHERE id IN (SELECT value FROM json_each(?))`
+					)
+					.bind(JSON.stringify(eventIds))
+					.all<{ id: string; team: string; draft: number; status: string }>()
+					.then((r) => new Map(r.results.map((x) => [x.id, x])))
+			: new Map<string, { id: string; team: string; draft: number; status: string }>()
+	]);
+	for (const r of rooms) {
+		let a: RoomAccess = no('missing');
+		if (!isRoomId(r.id)) continue;
+		if (r.id.startsWith('thread:')) {
+			const [, kind, id] = r.id.split(':');
+			if (!isThreadKind(kind) || !isSubjectId(id)) continue;
+			let open: boolean | null = null;
+			if (kind === 'shoot') {
+				const s = shoots.get(id);
+				if (s && mayReadShootThread(v.roles)) open = s.status !== 'archived';
+			} else {
+				const e = events.get(id);
+				const team = e?.team as Parameters<typeof mayReadEventThread>[1]['team'];
+				if (e && mayReadEventThread(v.roles, { team, draft: !!e.draft }, gate.youthOn))
+					open = e.status !== 'archived';
+			}
+			if (open !== null)
+				a = grant(
+					v,
+					{ id: r.id, kind: 'thread', subject: { kind, id }, title: `${kind}:${id}` },
+					open
+				);
+		} else if (r.id.startsWith('team:')) a = teamRoom(v, r.id, r.id.slice(5) as TeamId, gate);
+		else if (r.id === LEADERS_ROOM) a = leadersRoom(v, gate);
+		else if (r.id.startsWith('sunday:')) a = sundayRoom(v, facts.get(r.id) ?? null);
+		else if (r.kind === 'custom') a = customRoom(v, r.id, r, gate);
+		if (a.ok) out.set(r.id, r.archived_at ? { ...a, mayPost: false, pin: false } : a);
+	}
+	return out;
+}
+
+/** Rooms that hold at least one message the team can still see. */
+async function roomsWithShownMessages(db: D1Database): Promise<KnownRoom[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT ${ROOM_COLS} FROM chat_rooms r
+			 WHERE EXISTS (SELECT 1 FROM chat_messages m
+			               WHERE m.room_id = r.id AND m.taken_down_at IS NULL AND m.hidden_at IS NULL)`
+		)
+		.all<KnownRoom>();
+	return results;
+}
+
+/** The rooms whose messages this person may find in search, by `readableAmong`. */
+export async function searchableRooms(
+	db: D1Database,
+	v: ChatViewer,
+	now = new Date()
+): Promise<string[]> {
+	const gate = await entry(db, v);
+	if (typeof gate === 'string') return [];
+	return [...(await readableAmong(db, v, gate, await roomsWithShownMessages(db), now)).keys()];
+}
+
+/**
+ * The audience tokens search gives this person: `chat:on` while chat is open to them at all (the
+ * Chat screens in search wear it), and `chat:<room>` for every room they may open right now.
+ * Empty while teamChat is off, for a young person while chatMinors is off, and for anyone without
+ * `chat.read`. Never throws: a broken read means no chat in this search, never more.
+ */
+export async function chatSearchTokens(
+	db: D1Database,
+	v: ChatViewer,
+	now = new Date()
+): Promise<string[]> {
+	try {
+		const gate = await entry(db, v);
+		if (typeof gate === 'string') return [];
+		const ids = await readableAmong(db, v, gate, await roomsWithShownMessages(db), now);
+		return ['chat:on', ...[...ids.keys()].map((id) => `chat:${id}`)];
+	} catch (e) {
+		console.error('chat search tokens failed', e);
+		return [];
+	}
+}
+
+/** The words a room goes by in search, the queue and the oversight list. */
+function roomTitleOf(r: KnownRoom, subjectTitle?: string): string {
+	if (r.kind === 'thread') {
+		const what = r.subject_kind === 'event' ? 'Event' : 'Shoot';
+		return subjectTitle ? `${what}: ${subjectTitle}` : what;
+	}
+	const team = (ROOM_TEAMS as readonly string[]).includes(r.team ?? '') ? (r.team as TeamId) : null;
+	return roomLabel({ kind: r.kind, team, title: r.title });
+}
+
+const placeOf = (r: KnownRoom) =>
+	placeWords({
+		kind: r.kind,
+		team: (ROOM_TEAMS as readonly string[]).includes(r.team ?? '') ? (r.team as TeamId) : null,
+		title: r.kind === 'thread' ? `${r.subject_kind ?? 'shoot'}:` : r.title
+	});
+
+/** Where one message opens: its room (and reply thread), or the shoot or event a thread hangs on. */
+export function messageHref(room: string, id: number, root: number | null): string {
+	if (room.startsWith('thread:')) {
+		const [, kind, subject] = room.split(':');
+		return `/my/${kind === 'event' ? 'events' : 'shoots'}?open=${encodeURIComponent(subject ?? '')}`;
+	}
+	return mentionHref({ room, id, root });
+}
+
+async function subjectTitles(db: D1Database, rooms: readonly KnownRoom[]) {
+	const ids = (kind: string) =>
+		rooms.filter((r) => r.subject_kind === kind && r.subject_id).map((r) => r.subject_id!);
+	const read = async (table: 'shoots' | 'events', list: string[]) =>
+		list.length
+			? (
+					await db
+						.prepare(`SELECT id, title FROM ${table} WHERE id IN (SELECT value FROM json_each(?))`)
+						.bind(JSON.stringify(list))
+						.all<{ id: string; title: string }>()
+				).results
+			: [];
+	const [s, e] = await Promise.all([read('shoots', ids('shoot')), read('events', ids('event'))]);
+	return new Map<string, string>([
+		...s.map((x) => [`shoot:${x.id}`, x.title] as const),
+		...e.map((x) => [`event:${x.id}`, x.title] as const)
+	]);
+}
+
+export interface ChatIndexRow {
+	id: number;
+	room: string;
+	/** The room's words: "AV", "Leaders", "Traditional, 6 Dec", "Shoot: Christmas market". */
+	title: string;
+	/** "in AV", "in the Sunday crew room": the place words, never a person. */
+	place: string;
+	body: string;
+	at: string;
+	href: string;
+}
+
+/** The most messages the index keeps (newest first): enough for years of a church team. */
+const INDEX_MAX = 5000;
+
+/**
+ * Every message the team can still see, for the search indexer, newest first. Nothing while the
+ * switch is off; never a taken-down or hidden message; never the writer.
+ */
+export async function chatIndexRows(db: D1Database): Promise<ChatIndexRow[]> {
+	if (!(await getHubSettings(db)).teamChat) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT m.id, m.room_id, m.body, m.at, m.reply_to,
+			        r.kind, r.team, r.title, r.subject_kind, r.subject_id, r.archived_at
+			 FROM chat_messages m JOIN chat_rooms r ON r.id = m.room_id
+			 WHERE m.taken_down_at IS NULL AND m.hidden_at IS NULL
+			 ORDER BY m.id DESC LIMIT ?`
+		)
+		.bind(INDEX_MAX)
+		.all<{
+			id: number;
+			room_id: string;
+			body: string;
+			at: string;
+			reply_to: number | null;
+			kind: string;
+			team: string | null;
+			title: string;
+			subject_kind: string | null;
+			subject_id: string | null;
+			archived_at: string | null;
+		}>();
+	const rooms = new Map<string, KnownRoom>();
+	for (const m of results)
+		if (!rooms.has(m.room_id))
+			rooms.set(m.room_id, {
+				id: m.room_id,
+				kind: m.kind,
+				team: m.team,
+				title: m.title,
+				subject_kind: m.subject_kind,
+				subject_id: m.subject_id,
+				archived_at: m.archived_at
+			});
+	const titles = await subjectTitles(db, [...rooms.values()]);
+	return results.map((m) => {
+		const r = rooms.get(m.room_id)!;
+		return {
+			id: m.id,
+			room: m.room_id,
+			title: roomTitleOf(r, titles.get(`${r.subject_kind}:${r.subject_id}`)),
+			place: placeOf(r),
+			body: m.body,
+			at: m.at,
+			href: messageHref(m.room_id, m.id, m.reply_to)
+		};
+	});
+}
+
+/** What makes the chat index stale besides its trigger topic: the switch itself. */
+export async function chatIndexStamp(db: D1Database): Promise<string> {
+	return (await getHubSettings(db)).teamChat ? 'on' : 'off';
+}
+
+// ---------- reports ----------
+
+/**
+ * "Report to the leaders": anyone who can read the room reports someone else's shown message,
+ * with an optional reason. ONE guarded insert holds the daily limit (rolling 24 hours). A second
+ * report of the same message by the same person while one is open is a calm "already". Nothing
+ * reaches the writer or the room: no counter bump, no notice, no email, no push.
+ */
+export async function reportMessage(
+	db: D1Database,
+	v: ChatViewer,
+	messageId: number,
+	rawReason: unknown,
+	now = new Date()
+): Promise<ReportOutcome> {
+	if (!Number.isSafeInteger(messageId) || messageId <= 0) return { ok: false, reason: 'gone' };
+	const m = await db
+		.prepare(`SELECT room_id, author, taken_down_at, hidden_at FROM chat_messages WHERE id = ?`)
+		.bind(messageId)
+		.first<{
+			room_id: string;
+			author: string;
+			taken_down_at: string | null;
+			hidden_at: string | null;
+		}>();
+	if (!m || m.taken_down_at || m.hidden_at) return { ok: false, reason: 'gone' };
+	if (!(await accessForRoom(db, v, m.room_id, now)).ok) return { ok: false, reason: 'gone' };
+	if (m.author === v.key) return { ok: false, reason: 'own' };
+	const open = await db
+		.prepare(
+			`SELECT id FROM chat_reports WHERE message_id = ? AND reporter = ? AND resolved_at IS NULL`
+		)
+		.bind(messageId, v.key)
+		.first<{ id: number }>();
+	if (open) return { ok: true, already: true };
+	const since = new Date(now.getTime() - 24 * 3600_000).toISOString();
+	const r = await db
+		.prepare(
+			`INSERT INTO chat_reports (message_id, reporter, reason, at)
+			 SELECT ?1, ?2, ?3, ?4
+			 WHERE (SELECT COUNT(*) FROM chat_reports WHERE reporter = ?2 AND at > ?5) < ?6`
+		)
+		.bind(messageId, v.key, cleanReason(rawReason), now.toISOString(), since, MAX_REPORTS_PER_DAY)
+		.run();
+	if (!r.meta?.changes) return { ok: false, reason: 'limit' };
+	await audit(db, v.key, 'chat.report', {
+		report: Number(r.meta.last_row_id),
+		message: messageId,
+		room: m.room_id
+	});
+	return { ok: true, already: false };
+}
+
+export interface ChatReportItem {
+	/** The report's id. */
+	id: string;
+	messageId: number;
+	room: string;
+	/** The room's words ("AV", "Shoot: Christmas market") and its place words ("in AV"). */
+	roomTitle: string;
+	place: string;
+	/** The message's words: leaders only (`chat.oversee` reads taken-down and hidden words too). */
+	words: string;
+	state: MessageState;
+	/** The optional reason, as typed. */
+	reason: string;
+	/** The reporter's first name: leaders only, never the writer or the team. */
+	from: string;
+	at: string;
+	href: string;
+}
+
+/**
+ * Open reports for the "Needs you" queue: one row each, oldest first, for `chat.moderate` while
+ * chat is on, in rooms this leader may open. Never throws (the queue must draw).
+ */
+export async function reportsForQueue(
+	db: D1Database,
+	v: ChatViewer,
+	now = new Date()
+): Promise<ChatReportItem[]> {
+	try {
+		if (!can(v.roles, 'chat.moderate')) return [];
+		const gate = await entry(db, v);
+		if (typeof gate === 'string') return [];
+		const { results } = await db
+			.prepare(
+				`SELECT p.id AS report_id, p.reason, p.at, p.reporter, m.id AS message_id, m.body,
+				        m.reply_to, m.taken_down_at, m.hidden_at, r.id, r.kind, r.team, r.title,
+				        r.subject_kind, r.subject_id, r.archived_at
+				 FROM chat_reports p
+				 JOIN chat_messages m ON m.id = p.message_id
+				 JOIN chat_rooms r ON r.id = m.room_id
+				 WHERE p.resolved_at IS NULL ORDER BY p.at LIMIT 50`
+			)
+			.all<
+				KnownRoom & {
+					report_id: number;
+					reason: string;
+					at: string;
+					reporter: string;
+					message_id: number;
+					body: string;
+					reply_to: number | null;
+					taken_down_at: string | null;
+					hidden_at: string | null;
+				}
+			>();
+		if (!results.length) return [];
+		const rooms = new Map<string, KnownRoom>();
+		for (const x of results)
+			if (!rooms.has(x.id))
+				rooms.set(x.id, {
+					id: x.id,
+					kind: x.kind,
+					team: x.team,
+					title: x.title,
+					subject_kind: x.subject_kind,
+					subject_id: x.subject_id,
+					archived_at: x.archived_at
+				});
+		const [readable, titles] = await Promise.all([
+			readableAmong(db, v, gate, [...rooms.values()], now),
+			subjectTitles(db, [...rooms.values()])
+		]);
+		const out: ChatReportItem[] = [];
+		for (const x of results) {
+			const room = x.id;
+			if (!readable.has(room)) continue;
+			const r = rooms.get(room)!;
+			out.push({
+				id: String(x.report_id),
+				messageId: x.message_id,
+				room,
+				roomTitle: roomTitleOf(r, titles.get(`${r.subject_kind}:${r.subject_id}`)),
+				place: placeOf(r),
+				words: x.body,
+				state: x.hidden_at ? 'hidden' : x.taken_down_at ? 'down' : 'shown',
+				reason: x.reason,
+				from: firstNameOf(x.reporter),
+				at: x.at,
+				href: messageHref(room, x.message_id, x.reply_to)
+			});
+		}
+		return out;
+	} catch (e) {
+		console.error('chat reports for the queue failed', e);
+		return [];
+	}
+}
+
+export type ReportDecision = 'hide' | 'keep';
+
+/**
+ * A leader settles a report: Hide the message (the existing `setHidden`) or Keep it. Either way
+ * every open report on that message is closed with the decision, so one message is one decision.
+ * Nothing is deleted, nobody is told, the audit row holds ids only.
+ */
+export async function settleReport(
+	db: D1Database,
+	v: ChatViewer,
+	reportId: number,
+	decision: ReportDecision,
+	now = new Date()
+): Promise<ChangeOutcome> {
+	if (!can(v.roles, 'chat.moderate')) return { ok: false };
+	if (decision !== 'hide' && decision !== 'keep') return { ok: false };
+	if (!Number.isSafeInteger(reportId) || reportId <= 0) return { ok: false };
+	const p = await db
+		.prepare(`SELECT message_id FROM chat_reports WHERE id = ? AND resolved_at IS NULL`)
+		.bind(reportId)
+		.first<{ message_id: number }>();
+	if (!p) return { ok: false };
+	const roomId = await roomOf(db, p.message_id);
+	if (!roomId || !(await accessForRoom(db, v, roomId, now)).ok) return { ok: false };
+	let rev = 0;
+	if (decision === 'hide') {
+		const h = await setHidden(db, v, p.message_id, true, now);
+		// Already hidden (or taken down by its writer) is fine: the report still closes.
+		if (h.ok) rev = h.rev;
+	}
+	const r = await db
+		.prepare(
+			`UPDATE chat_reports SET resolved_at = ?, resolved_by = ?, outcome = ?
+			 WHERE message_id = ? AND resolved_at IS NULL`
+		)
+		.bind(now.toISOString(), v.key, decision, p.message_id)
+		.run();
+	if (!r.meta?.changes) return { ok: false };
+	await audit(db, v.key, `chat.report.${decision}`, {
+		report: reportId,
+		message: p.message_id,
+		room: roomId
+	});
+	return { ok: true, roomId, rev };
+}
+
+// ---------- the leaders' oversight view ----------
+
+export interface OversightRoom {
+	id: string;
+	kind: RoomKind;
+	title: string;
+	place: string;
+	/** A Sunday crew room's phase; archived rooms stay readable here. */
+	phase: CrewPhase | null;
+	/** The room itself was archived (a custom room); its words stay. */
+	archived: boolean;
+	shown: number;
+	down: number;
+	hidden: number;
+	reports: number;
+	last: string | null;
+	/** Someone under 18 could read this room. A neutral flag; never who. */
+	young: boolean;
+	href: string;
+}
+
+export interface OversightRecord {
+	id: number;
+	room: string;
+	roomTitle: string;
+	state: Exclude<MessageState, 'shown'>;
+	words: string;
+	at: string;
+	/** When it was taken down or hidden. */
+	when: string;
+	href: string;
+}
+
+export interface Oversight {
+	rooms: OversightRoom[];
+	record: OversightRecord[];
+	totals: { rooms: number; shown: number; down: number; hidden: number; reports: number };
+	/** chatMinors: under-18s may be in rooms at all. */
+	minorsIn: boolean;
+	moderate: boolean;
+}
+
+/**
+ * Every room a leader may open, with counts (never per person), open reports and whether someone
+ * under 18 could read it, plus the record of taken-down and hidden messages. `chat.oversee` only,
+ * null while chat is closed to them. Read only: the page's one write is Show again (`setHidden`).
+ *
+ * "Could read it": nobody while chatMinors is off; never the Leaders room; a Sunday room when an
+ * under-18 is in its crew (from the mirror); any other room whenever an under-18 is on record,
+ * because team membership is derived and a young person could be in any team.
+ */
+export async function oversight(
+	db: D1Database,
+	v: ChatViewer,
+	now = new Date()
+): Promise<Oversight | null> {
+	if (!can(v.roles, 'chat.oversee')) return null;
+	const gate = await entry(db, v);
+	if (typeof gate === 'string') return null;
+	const settings = await getHubSettings(db);
+	const { results: stored } = await db
+		.prepare(`SELECT ${ROOM_COLS} FROM chat_rooms`)
+		.all<KnownRoom>();
+	const all = new Map(stored.map((r) => [r.id, r]));
+	for (const t of ROOM_TEAMS) {
+		const id = teamRoomId(t);
+		if (!all.has(id))
+			all.set(id, {
+				id,
+				kind: 'team',
+				team: t,
+				title: '',
+				subject_kind: null,
+				subject_id: null,
+				archived_at: null
+			});
+	}
+	if (!all.has(LEADERS_ROOM))
+		all.set(LEADERS_ROOM, {
+			id: LEADERS_ROOM,
+			kind: 'leaders',
+			team: null,
+			title: '',
+			subject_kind: null,
+			subject_id: null,
+			archived_at: null
+		});
+	const rooms = [...all.values()];
+	const [readable, titles, counts, reports, minors, record] = await Promise.all([
+		readableAmong(db, v, gate, rooms, now),
+		subjectTitles(db, rooms),
+		db
+			.prepare(
+				`SELECT room_id,
+				        SUM(CASE WHEN taken_down_at IS NULL AND hidden_at IS NULL THEN 1 ELSE 0 END) AS shown,
+				        SUM(CASE WHEN taken_down_at IS NOT NULL AND hidden_at IS NULL THEN 1 ELSE 0 END) AS down,
+				        SUM(CASE WHEN hidden_at IS NOT NULL THEN 1 ELSE 0 END) AS hidden,
+				        MAX(at) AS last
+				 FROM chat_messages GROUP BY room_id`
+			)
+			.all<{ room_id: string; shown: number; down: number; hidden: number; last: string }>(),
+		db
+			.prepare(
+				`SELECT m.room_id, COUNT(*) AS n FROM chat_reports p
+				 JOIN chat_messages m ON m.id = p.message_id
+				 WHERE p.resolved_at IS NULL GROUP BY m.room_id`
+			)
+			.all<{ room_id: string; n: number }>(),
+		settings.chatMinors ? minorsNow(db) : Promise.resolve(new Map()),
+		db
+			.prepare(
+				`SELECT id, room_id, body, at, reply_to, taken_down_at, hidden_at FROM chat_messages
+				 WHERE taken_down_at IS NOT NULL OR hidden_at IS NOT NULL
+				 ORDER BY COALESCE(hidden_at, taken_down_at) DESC LIMIT 100`
+			)
+			.all<{
+				id: number;
+				room_id: string;
+				body: string;
+				at: string;
+				reply_to: number | null;
+				taken_down_at: string | null;
+				hidden_at: string | null;
+			}>()
+	]);
+	const count = new Map(counts.results.map((c) => [c.room_id, c]));
+	const open = new Map(reports.results.map((r) => [r.room_id, Number(r.n) || 0]));
+	const titleOf = (r: KnownRoom) => roomTitleOf(r, titles.get(`${r.subject_kind}:${r.subject_id}`));
+	const out: OversightRoom[] = [];
+	for (const r of rooms) {
+		const a = readable.get(r.id);
+		if (!a) continue;
+		const c = count.get(r.id);
+		const young =
+			settings.chatMinors &&
+			r.kind !== 'leaders' &&
+			(a.crew ? a.crew.crew.some((n) => minors.has(minorKey(n))) : minors.size > 0);
+		out.push({
+			id: r.id,
+			kind: a.kind,
+			title: titleOf(r),
+			place: placeOf(r),
+			phase: a.crew?.phase ?? null,
+			archived: !!r.archived_at,
+			shown: Number(c?.shown) || 0,
+			down: Number(c?.down) || 0,
+			hidden: Number(c?.hidden) || 0,
+			reports: open.get(r.id) ?? 0,
+			last: c?.last ?? null,
+			young,
+			href: messageHref(r.id, 0, null).replace(/#m0$/, '')
+		});
+	}
+	// Open reports first, then the busiest lately: a room order, never a ranking of people.
+	out.sort(
+		(x, y) =>
+			Number(y.reports > 0) - Number(x.reports > 0) ||
+			(y.last ?? '').localeCompare(x.last ?? '') ||
+			x.title.localeCompare(y.title)
+	);
+	const rec: OversightRecord[] = [];
+	for (const m of record.results) {
+		const r = all.get(m.room_id);
+		if (!r || !readable.has(m.room_id)) continue;
+		rec.push({
+			id: m.id,
+			room: m.room_id,
+			roomTitle: titleOf(r),
+			state: m.hidden_at ? 'hidden' : 'down',
+			words: m.body,
+			at: m.at,
+			when: (m.hidden_at ?? m.taken_down_at)!,
+			href: messageHref(m.room_id, m.id, m.reply_to)
+		});
+	}
+	const sum = (k: 'shown' | 'down' | 'hidden' | 'reports') => out.reduce((n, r) => n + r[k], 0);
+	return {
+		rooms: out,
+		record: rec,
+		totals: {
+			rooms: out.length,
+			shown: sum('shown'),
+			down: sum('down'),
+			hidden: sum('hidden'),
+			reports: sum('reports')
+		},
+		minorsIn: settings.chatMinors,
+		moderate: can(v.roles, 'chat.moderate')
+	};
 }

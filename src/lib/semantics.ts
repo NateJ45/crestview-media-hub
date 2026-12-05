@@ -235,6 +235,7 @@ export const SEMANTICS = {
 	'need-misses': s('search', 'slate', 'Searches'),
 	'need-gaps': s('book', 'indigo', 'Guide gaps'),
 	'need-guardian': s('shield', 'indigo', 'Guardian contact'),
+	'need-chat': s('flag', 'orange', 'Reported message'),
 	// A run of service the AI fallback picked out of the planner's document (worship-ai.ts)
 	'read-by-ai': s('alert', 'warn', 'Read by AI, check it'),
 	// Under 18s: calm hues, never red
@@ -361,6 +362,13 @@ export const SEMANTICS = {
 	'find-term': s('info', 'indigo', 'Glossary'),
 	'find-page': s('globe', 'cyan', 'Public pages'),
 	'find-screen': s('home', 'slate', 'Screens'),
+	'find-chat': s('chat', 'indigo', 'Chat messages'),
+	// Team chat step 4: reports and the leaders' oversight view. Attention words, never red.
+	'chat-oversight': s('shield', 'indigo', 'Chat oversight'),
+	'chat-report': s('flag', 'orange', 'Reported'),
+	'chat-hidden': s('minus-circle', 'slate', 'Hidden by a leader'),
+	'chat-down': s('close', 'slate', 'Taken down by the writer'),
+	'chat-young': s('user', 'neutral', 'Under-18s may read', { outline: true }),
 	// The empty palette: "Try asking" questions, and the "Speak a search" mic.
 	'find-ask': s('question', 'indigo', 'Try asking'),
 	'search-voice': s('mic', 'slate', 'Speak a search'),
@@ -495,7 +503,8 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/setup': 'setup',
 	'/admin/setup/integrations': 'booth',
 	'/admin/switches': 'switches',
-	'/admin/logs': 'logs'
+	'/admin/logs': 'logs',
+	'/admin/chat': 'chat-oversight'
 };
 
 /** The key for exactly this page (query, hash and a trailing slash ignored), else null. */

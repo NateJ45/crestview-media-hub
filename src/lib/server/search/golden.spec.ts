@@ -2,7 +2,10 @@
 // three. Placeholder content (seed.testutil.ts). A change to ranking, words or indexing that
 // drops one of these is a change someone in the booth would notice.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import { memoryD1 } from '../d1-sqlite.testutil';
+import { accessForRoom, postMessage, type ChatViewer } from '../chat';
+import { saveHubSettings } from '../hub-settings';
 import { runSearch } from './run';
 import { addDoc, addPage, AS, seedSearch } from './seed.testutil';
 
@@ -24,6 +27,24 @@ beforeAll(async () => {
 		lessons: [{ id: 'tuning', guide: 'learn/band-basics/tuning', minutes: 5, links: [] }],
 		quiz: { passMark: 80, questions: [] }
 	});
+	// Team chat (step 4): one message in the AV room and one in the Leaders room.
+	await saveHubSettings(db, { ...HUB_SETTINGS_DEFAULTS, teamChat: true }, 'test', 'Pat');
+	const say = async (who: ChatViewer, room: string, body: string) => {
+		const a = await accessForRoom(db, who, room);
+		if (!a.ok) throw new Error(a.reason);
+		const r = await postMessage(db, who, a, body, new Date(), { adminEmails: '' });
+		if (!r.ok) throw new Error(r.reason);
+	};
+	await say(
+		{ key: 'Casey', rota: 'Casey', roles: ['volunteer', 'av:member'] },
+		'team:av',
+		'The spare HDMI adapter is in the blue drawer under the desk.'
+	);
+	await say(
+		{ key: 'Robin', rota: 'Robin', roles: ['volunteer', 'coordinator'] },
+		'leaders',
+		'Budget for the january retreat is agreed.'
+	);
 });
 
 type Who = 'v' | 'c' | 'm';
@@ -97,7 +118,9 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	// coordinators
 	['balcony flickers', /^fault:f1/, 'c'],
 	['enquiries', /screen:\/admin\/enquiries/, 'c'],
-	['draft rota', /screen:\/admin\/draft/, 'c']
+	['draft rota', /screen:\/admin\/draft/, 'c'],
+	// team chat (step 4): a message in a room the volunteer can open
+	['spare hdmi adapter', /^chat:/]
 ];
 
 const top3 = async (q: string, who: Who) => {
@@ -162,5 +185,38 @@ describe('privacy by persona', () => {
 
 	it.each(['editor', 'volunteer'] as const)('%s still finds the checklist step', async (who) => {
 		expect((await refsFor(who, 'welcome slide')).some((r) => checklist.test(r))).toBe(true);
+	});
+
+	// Team chat: a message reaches only people who may open its room, in results, counts,
+	// snippets and spelling (the per-room audience tokens from scopeFor).
+	const chat = /^chat:/;
+	it.each(['staff', 'worship', 'editor', 'creativeOnly', 'nobody'] as const)(
+		'%s finds no chat message, in results, counts or snippets',
+		async (who) => {
+			const r = await runSearch(db, AS[who], 'spare hdmi adapter', { perGroup: 20 });
+			expect(r.groups.flatMap((g) => g.hits).filter((h) => chat.test(h.ref))).toEqual([]);
+			expect(r.groups.some((g) => g.kind === 'chat')).toBe(false);
+			expect(JSON.stringify(r)).not.toContain('blue drawer');
+		}
+	);
+
+	it('keeps the Leaders room from a volunteer, even by a misspelling', async () => {
+		const v = await runSearch(db, AS.volunteer, 'january retreat', { perGroup: 20 });
+		expect(v.groups.some((g) => g.kind === 'chat')).toBe(false);
+		expect(JSON.stringify(v)).not.toContain('Budget');
+		const typo = await runSearch(db, AS.volunteer, 'retreet', { perGroup: 20 });
+		expect(typo.corrected ?? '').not.toContain('retreat');
+		const c = await runSearch(db, AS.coordinator, 'january retreat', { perGroup: 20 });
+		expect(c.groups.find((g) => g.kind === 'chat')?.count).toBe(1);
+	});
+
+	it('drops every chat message once team chat is off', async () => {
+		await saveHubSettings(db, { ...HUB_SETTINGS_DEFAULTS, teamChat: false }, 'test', 'Pat');
+		try {
+			const r = await runSearch(db, AS.coordinator, 'spare hdmi adapter', { perGroup: 20 });
+			expect(r.groups.some((g) => g.kind === 'chat')).toBe(false);
+		} finally {
+			await saveHubSettings(db, { ...HUB_SETTINGS_DEFAULTS, teamChat: true }, 'test', 'Pat');
+		}
 	});
 });
