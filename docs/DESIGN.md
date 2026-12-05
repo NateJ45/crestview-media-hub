@@ -1477,6 +1477,45 @@ any add or edit of one record from a table.
 Finishing check: no console errors, `npm run ui:tokens` still at its baseline, and the page
 works with the keyboard alone (visible 3px focus ring, logical order, Escape closes overlays).
 
+### Insights pages (2026-12-05)
+
+Report, Rota health, Stream, Logs, Feedback and Search are read-mostly pages, so they are
+dashboards, logs and a triage inbox, never forms. Patterns taken from several products (a query
+history and two activity logs for the log toolbar; three analytics dashboards for charts that keep
+their frame when empty; a feedback inbox, an incident board and an expenses inbox for triage),
+none copied.
+
+- **Header.** `AdminHeader` on all six. `status` is one true line about what is shown ("Compared
+  with September 21.", "Showing Sun, Nov 29.", "42 entries across the seven logs."). One primary
+  at most ("Print this report", "Type in a Sunday"), one secondary beside it ("Download CSV"),
+  both in `phoneMenu` on a phone. A sibling page is never a header button: it is a tab.
+- **Dashboard rows end on one line.** A `.dash` row is a wide card and a narrow one (`s-7` with
+  `s-5`); the narrow card is filled with something worth reading (the report's "In words", the
+  stream's "Where the numbers come from"), never left short. A `Fold` in a row takes `fill` so its
+  card stretches to the row. A card with a chart and a table puts them side by side from 1024px
+  (`BenchBody`).
+- **A card with nothing to chart yet** keeps its frame and says when it will fill, with
+  `EmptyState kind="nobody"` ("Trends start tomorrow"); a chart key hides with its chart.
+- **Facts** (`admin/Facts.svelte`): a label and value list with hairline rows and right-aligned
+  figures, for three to six facts inside a card. Never a `KpiStrip` inside a card: the strip is
+  the page's headline only.
+- **Log page** (`/admin/logs`): one `DataTable`, one toolbar row. The toolbar's `lead` is a select
+  that names the log and its count ("Changes (12)"), then the find field; never a second row of
+  chips. The first column is when, the `primary` column is what happened, long words get a
+  `minWidth` so a cell never breaks mid-word. An empty log says "No swaps yet" (`nobody`); a find
+  with no match offers Clear.
+- **Triage inbox** (`admin/FeedbackList`): `Segmented` views with counts (Archived has none), one
+  flush `Card` of hairline rows. A row leads with the person's own words, then one quiet meta line
+  (kind chip, who and when, the page as a link). Each row has ONE button, the next step ("Mark
+  noted", then "Mark done"), and a `Menu` for the rest (back a step, Archive). Every move toasts
+  and the row leaves with the list's motion. Each view has its own empty words ("Nothing new",
+  "Nothing archived").
+- **One number sheet** (`StreamReport`): the record form template. `subtitle` says where it is
+  saved and that nobody is emailed, two `FieldGroup`s ("Which stream", "The numbers"), short
+  numbers pair up in a `FieldRow`, Save stays dimmed with "Fill in at least one number." until a
+  number is typed. Picking another Sunday is a select, not a strip of dates.
+- **A share of Sundays is never red**: the what-if pace uses `--warn` at worst.
+
 ## Components (`src/lib/components/ui/`)
 
 Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
@@ -1654,7 +1693,7 @@ Every new piece of editable content (a public page, a checklist, an announcement
 
 **Coordinator names** come from the Sheet's Setup C10 (`getCoordinatorNames`, root layout `coordinators`); pass them to `coordinatorList(names)` and never write a name into copy. Public page blocks use the `{coordinators}` token ("Nathan, Josh or Leslie" today). The Creative page names its own leads with `{creativeLeads}` (Hub settings `creativeLeads`, first names, default in `content/involved.ts`), and the Try dialog thanks with them when opened from `/creative` or for Photo or Video. **Who to look for** (2026-12-04): a questions block with `faces` (`coordinators` or `creativeLeads`) draws `LeaderFaces` under its note: a 56px round face, first name and role ("AV leader", "Creative lead") per name, from Hub settings `leaderPhotos` (first name to `media:<id>`, the four headshots `leader-*` by default), resolved on the server to public-ready pictures only (`server/leader-faces.ts`, root layout `leaderFaces`). A name with no picture draws the panel at face size. The image is decorative (the name is beside it). Never contact details.
 
-**Bulk upload** (`/admin/media`, `src/lib/components/content/BulkUpload.svelte`): a quiet panel above the grid, opened by the secondary "Add many at once" button (the page keeps one primary). A dashed drop zone whose real control is a native multi-file input (keyboard and phone camera roll; drop is only a shortcut), then a list of 44px lines, name left and state in words right ("Waiting", "Uploading", "Done: open it", or the problem). No colour carries state alone, a failure is neutral-bold, not red. A visually hidden `role=status` region speaks "Uploading 3 of 12". It uses tokens only, so Large text and both themes follow; leaving mid-queue shows the shared unsaved-guard sheet. Pure wording lives in `src/lib/bulk-upload.ts`.
+**The media library** (`/admin/media`, rebuilt 2026-12-05 in the polish campaign; patterns from Air, Recraft and Canva on Mobbin: counted filter chips, a tick in the tile corner with a floating bar, the picture beside its facts). Header: one primary, "Add pictures or videos", and a `Menu` ("Add one with its details", "Show what I added today"). One `Toolbar`: a `ChipRow` of counted filter `Chip` links (All, Ready for public pages, Needs a release, Needs details, Archived; the count is the whole library, whatever is searched) and a search with a hidden label that answers 300ms after typing stops. `PictureGrid` is dense and cardless: the picture (3:2, hairline, `--r-sm`), its description in two lines at most, the state as `StatusChip variant="text"` and ONE quiet line ("Used on Home" or "Not used yet"); a video carries its length as a corner `tag`. About five across at 1440, two across on a phone. Empty: `first` offers the upload, `filtered` offers Clear. **Upload panel** (`src/lib/components/content/BulkUpload.svelte`): the one way in, opened by the primary or by dragging files over the page, closed by its own X (never mid-upload). A dashed drop zone with a "Choose files" `Button` over a hidden multi-file input (drop is only a shortcut; on touch the drop words hide), the optional "From which shoot?", then one `ProgressBar` ("Uploading 3 of 12") over a list of rows: a state mark (clock, spinner, tick, alert), the file name and size, and at the right "Waiting", "Uploading", "Add its details" (a link) or, for a failure, the reason in words under the name with "Try again" when the file can be sent again (a wrong type or size says "Not added"). A failure is amber words, never red, and never stops the rest. When the queue ends: "Fill in their details" (primary, goes to today's batch under Needs details) and "Clear the list". A visually hidden `role=status` region speaks the progress; leaving mid-queue shows the shared unsaved-guard sheet. Pure wording lives in `src/lib/bulk-upload.ts`. **Add one with its details** (`content/MediaUpload.svelte`, a tall right `Sheet`): the same drop zone for one file, then `FieldGroup`s "What it shows" and "Permission" (and "The still" for a video); a missing description or approver is said under its own field, never in a browser bubble. **One picture** (`/admin/media/<id>`): the title is what the picture shows, the status line says whether public pages can use it ("Ready for public pages.", "Needs a release before a public page can use it.") and who changed it last; left column the picture card (focal point, crops, trim) and "Where it is used", right column one "Details" card of `FieldGroup`s: "What it shows", "Permission" (the state chip and who approved it sit directly above the release tick) and "Where it came from".
 
 **Pictures** come from the media library (`src/lib/server/media.ts`, docs/REFERENCE.md "Media library"), never a new upload path: refer to a picture as `media:<id>` in a document's meta or body so "Used on" finds it, render it with `mediaImage(m)` (`src`, `srcset`, `alt`, and `objectPosition` from the focal point for `object-fit: cover` slots), and only show pictures where `isPublicReady(m)` on public pages. **Videos** from the library come only through `resolveVideo(db, 'media:<id>')` (src, poster, size, alt, focal point as `objectPosition`; null when not released, so the block shows its stills instead). Draw them muted, `playsinline`, with the poster, and nothing plays by itself under `prefers-reduced-motion`. In the library a video tile (`PictureGrid` with `video`, `VideoPreview`) shows its poster, plays a silent preview on hover or focus, and has a play/pause `IconButton` beside the stretched link for touch and keyboard.
 
@@ -2381,6 +2420,7 @@ One thing on one page (a person, a job path, the roles screen) is a record, not 
 - **Job path editor** (`/admin/paths/<job>`): the steps are a list of two-line rows (kind, "Signed off by a coordinator" when it is, where it points; then what to do) with ONE step open at a time for its fields and Move up, Move down, Remove, Done. A new step opens itself with focus on "What to do". Title, the introduction (folded behind "Add a few words before the steps" while empty) and History sit in the right column; the save form only carries hidden fields and the save sheet, so History's restore forms are not nested in it.
 - **Roles** (`/admin/people/roles`): a setup problem is a calm "Before everyone can sign in" card (info icon, ink text, no alert role), never red. ONE "Give someone a role" form: a `Segmented` for "On the Roster" or "Not on the rota" (the button posts to `?/grant` or `?/add`), then the four roles as radio cards with what each can see. Taken-away roles fold into "Roles taken away (N)".
 - Patterns (never looks) from: Contra and Base44 profile pages on Mobbin (header with facts, tabs under it), Aboard's employee dialog in the local catalogue (one sectioned form in a dialog), Notion's setup checklist in the local catalogue (a step list with one line per step). No catalogue or Mobbin screen loaded for permission screens: the radio-card role picker is the hub's own.
+- **Polish pass (2026-12-05):** the person Overview packs its cards down the columns (`AutoGrid pack`: contact, wishes, On the hub, Jobs, Next Sundays, Thanks), so the whole record is one screen with no hole beside a tall card. "What they see" is its own fifth tab (`?tab=sees`): the preview is wide and long, and in a column of the Overview it pushed Jobs and Next Sundays three screens down. On Roles the setup notices sit in the list column beside the tall "Give someone a role" form, never as a full-width band above both, and a role keeps its "Take away" on its own line. Table columns that hold an email, a services phrase or a state chip carry a `minWidth`, so a row is one line and no address breaks mid-word (Roster, Church overview).
 
 ## Serving milestones and safeguarding dates (2026-12-04)
 
@@ -3206,22 +3246,34 @@ Cal.com and Luma on Mobbin (patterns only).
 5. **Test**: a case in `src/lib/blocks/blocks.spec.ts` (accepted, and rejected with a bad field); `src/lib/content/pages/pages.spec.ts` checks every default still validates and keeps its words.
 6. **Record it** here in the same commit.
 
+### Public pages list (`/admin/pages`, 2026-12-05)
+
+Five pages are a shelf, not a table: `content/pages/PageCards` in `ContentList`'s `grid` slot, with no search or filter (there is nothing to find among five). Each card: the page's **outline** on a tinted strip (the drawn picture of its first six visible sections in order, then "+6"; `BlockGlyph`, the same pictures the editor uses), the name with ONE state chip (Built-in, Draft, Published, Changes not live), its address and section count, one line of who changed it last (or that nobody has), a planned publish when there is one, and two worded ways in. The whole card opens the editor ("Edit page"); "See it live" opens the page in a new tab. "Copy today's words in" is a secondary button in the header, shown only while there is something to copy: editing is the page's job, seeding is housekeeping.
+
 ### Page editor (`/admin/pages/<slug>`)
 
 A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` lists both routes), built from the registry, so a new block type gets its form for free.
 
-- **Layout**: a slim top bar (All pages, the page name, the save state in grey words, Live page). From 720px the title row and the action bar stick to the top together as one unit (`.top` in `ContentEditor`, its height passed down as `--editor-top` so EditorFrame's side panel clears it); on phones the title row scrolls away and only the action bar stays. A focused screen sets `--rail-top: 0px` because it has no rail. Opened from the public corner's "Edit this page" (`?from=site`), the back link reads "Back to the page" and returns to the live page instead of All pages. From 1024px two columns: the sections list, then "Search and sharing", on the left; the chosen section's fields, the preview, "Publish later" and History on the right. Phones stack them; Edit scrolls to the fields and Done goes back to the row. The primary action sits in the top row; secondary ones (Preview, Publish later, History) sit in its "More" menu.
-- **Sections list**: a numbered, ruled list (big grey number, block label, first words from `firstWords`, a Hidden badge, "Needs fixing" when the server found a problem). Each row: Edit, Up, Down, Hide or Show, Remove (a confirm sheet says it stays in the history). "Add a section" opens a sheet of every block type with its label and help, and "Put it after" (the chosen row by default). Nothing is drag-only.
+- **Layout** (rebuilt 2026-12-05, the polish campaign): a slim top bar (All pages, the page name, the tour "?"), then the action bar (`EditorBar`: state chip, when it was saved, More, Preview, Save draft, Publish). From 720px the two stick to the top together as one unit (`.top` in `ContentEditor`, its height passed down as `--editor-top`); on phones the title row scrolls away and only the action bar stays. A focused screen sets `--rail-top: 0px` because it has no rail. Opened from the public corner's "Edit this page" (`?from=site`), the back link reads "Back to the page" and returns to the live page instead of All pages. Under the bars sits `content/pages/PageWorkbench`: from 1024px a **rail** on the left (`clamp(22rem, 30vw, 27rem)`) and the **preview** filling the rest, both as tall as the window (`--wb-h`), so the page itself never scrolls and each half scrolls inside. Below 1024px there is room for one at a time: a worded Edit / Preview `Segmented` picks which, so a phone edits, looks, then goes back. The preview is the lead element; nothing else competes with it.
+- **The rail shows one thing at a time** (`content/pages/RailPanel`: title, one line under it, a back link, an optional action and a foot): the sections list, or one section's fields, or one of the whole-page panels (Search and sharing, Publish later, History, About this page). The whole-page panels are `ListRow`s under the sections, each with its state in the meta line ("Nothing planned", "4 changes kept"). Opening a section or a panel swaps the rail; "Sections" at the top goes back, and Done at the foot of a section does the same. Never a second column of cards, and never a card that is empty until something is chosen.
+- **Sections list** (`content/pages/SectionList`): one row per section, top to bottom as on the page: a grip, the block's drawn picture (`BlockGlyph`), its number and label, and ONE line of its first words (`firstWords`, ellipsis), or "Hidden from the page", or "Needs fixing" when the server found a problem. Pressing the row edits it. Moving has three ways and none is drag-only (WCAG 2.5.7): drag by the grip (a line shows where it will land), the up and down arrows (shown on hover, focus and always on touch from 1024px; a phone keeps them in the menu), and the row's "More" menu, which also holds Hide or Show and Remove (a confirm sheet says it stays in the history). The same items are the row's context menu (`use:contextMenu`). Every move is announced (`aria-live`).
+- **Block pictures** (`src/lib/blocks/picture.ts`, `BlockGlyph`): each block type has a small wireframe drawn from a few shapes on a 48 by 32 grid (a picture area, heading and text lines, a button, cards, dots), in tokens only, so it follows the theme. It is a picture of the layout, never a screenshot and never a person's content. A new block type needs an entry there (`picture.spec.ts` fails without one) and a group: Words, Pictures and clips, Fills itself in, Forms and sign-up.
+- **Add a section** (`content/pages/BlockPicker`, in a tall `Sheet`): "Put it after" (the row being edited by default, else the end), a find field, then the block types as cards grouped under those four headings, each with its large picture, label and three lines of help. Picking one adds it and opens its fields.
+- **Sources** (Mobbin, 2026-12-05): beehiiv and Circle (a sections list on the left with the page on the right and a device switch), Podia (the insert-section list), Workable and Zapier (block cards with a drawn schematic), and the add-section pickers of Squarespace, Wix and GoDaddy. Patterns from several, a copy of none.
 - **Fields** (`FieldForm.svelte`, recursive for `items`): `text` an input, `longtext` a textarea (its renderers print plain words, so formatting would show as marks), `inline` the shared `BlockEditor` with only Bold, Italic and Link (`INLINE_BLOCKS`; the page draws these with `InlineText`, so it is the one kind where Markdown is shown safely). BlockEditor hides Boxes and the "/" hint when the subset has none, and its element ids are per instance (`$props.id()`), so several sit on one form. Hints say tokens in plain words ("Leave {streamTimes} where the service times go: they fill in by themselves") and label style-only fields with the style's own name, `select` a list in plain words (`CHOICE_WORDS` in `src/lib/blocks/edit.ts`), `link` words plus address with the safe-address rule shown as you type, `links`, `lines` and `items` with Add, Up, Down and Remove, `photo` the picture picker.
 - **Pictures** (`PhotoPicker.svelte`): a thumbnail and its description, and "Choose a picture" opening a sheet of `isPublicReady` library pictures (plus the hub's own approved photos the page already uses) and "No picture". The server refuses any other `media:<id>`. A library pick shows on the page and in the preview from `/media/<id>/...` (see Photos above).
 - **Clips** (`VideoPicker.svelte`): the `video` field and the `media` field (a library picture or clip: moments items, job clips) are pickers too, never a typed `media:<id>`. A thumbnail (the clip's still, else a drawn panel) with its description and length, "Choose a clip" opening a sheet of `isPublicReady` library videos only (`videoChoices` in `src/lib/server/page-video-choices.ts`, supplied by the page load beside the pictures) and "No clip"; a `media` field adds "Choose a picture". No ready clips: the sheet says so and the field stays empty. The save-time check stays the authority.
 - **Save**: `SaveSheet` ("What did you change?"), `useUnsavedGuard` with a "Leave without saving?" sheet, and the conflict message when someone saved first (the editor's changes stay on screen). The server runs `validatePageMeta` and the picture check first; `fieldProblems` turns each problem into plain words next to its field and the section's row.
-- **Preview**: `/preview/<slug>` (`(public)/preview/[slug]`, `pages.edit`, `private, no-store`, noindex) draws the saved working copy in the public layout under a slim "Preview, not live" bar, pinned to the top; it sets `--above-top` to its height, so the public corners (`TopLine`) and the page start below it. The editor shows it in an iframe, Phone (390px) or Desktop (1280px scaled to fit); "Save and preview" reloads it.
+- **Preview**: `/preview/<slug>` (`(public)/preview/[slug]`, `pages.edit`, `private, no-store`, noindex) draws the saved working copy in the public layout under a slim "Preview, not live" bar, pinned to the top; it sets `--above-top` to its height, so the public corners (`TopLine`) and the page start below it. The editor shows it in an iframe (`content/pages/PreviewStage` over `PreviewFrame fill`), Phone (390px, the default on a narrow window) or Desktop (1280px scaled to fit), with one line saying what it is showing ("The saved copy, as visitors would see it once published", or "Your changes are not in this preview yet" beside "Save and preview"). It reloads after every save and jumps to the section being edited (the block's id as the hash), so the fields and their result sit side by side.
 - **Publish**: `pages.publish`, and for home also `pages.publish.home` (admins): checked in every action, and the button is replaced by "Only an admin can publish Home. Save your changes and an admin can publish them." Publish checks the saved copy again first.
 - **Publish later**: a day and a time on the church's clock (`churchTimeToUtc`); the saved copy is
   stored (`page_schedule`, one per page) and the 5-minute `/api/pull` runs `runDuePageSchedules`
-  (re-checks content and capabilities). Public requests never write.
-- **History**: who, when, note, action, with Restore (working copy only; publishing stays a separate step; off while there are unsaved changes).
+  (re-checks content and capabilities). Public requests never write. It is a rail panel (Day and
+  Time in one `FieldRow`, the plan as a notice with "Cancel the plan"), reached from its row
+  under the sections and from "Publish on a day" in the bar's More menu (`EditorBar publishMenu`;
+  the old bare chevron beside Publish is gone: a button with no word was a guess).
+- **History** (`content/HistoryList`, the narrow form of `HistoryTable` for a rail or a sheet): one row per change as a sentence ("Pat saved Watch live"), when, the note, and "Bring back" (working copy only; publishing stays a separate step; off while there are unsaved changes).
+- **About this page**: `content/pages/DetailRows` (state, last saved, last published, who may publish) and the share panel. Who may publish is also said in the sections panel, beside a lock, when the reader cannot.
 
 ### Privacy page (`/privacy`, 2026-12-03)
 
@@ -3479,8 +3531,8 @@ screen under 640px), results grouped by kind ("Fix it now" first), always reacha
 Search button.
 
 **Focused writing** (`/admin/wiki/<id>`, `/new`): the admin layout drops the sidebar, header and tab
-bar for this route. A slim sticky bar (back, title, save state in words with a dot, Preview, Save
-draft, Publish, a quiet menu; back reads "Back to the guide" when opened from the guide's own Edit, `?from=guide`, else
+bar for this route. A slim sticky bar (back, title, the guide's standing as a chip, save state in
+words with a dot, Preview, Save draft, Publish, a quiet menu; back reads "Back to the guide" when opened from the guide's own Edit, `?from=guide`, else
 "All guides"); a 46rem writing column with Title and One-line summary as borderless fields, a "Page
 details" button opening a right-hand drawer (`Sheet side="right"`, bottom sheet on phones), then
 the formatted editor (`RichBody`, ProseMirror) with "/" for the block menu and Markdown marks as
@@ -3488,8 +3540,25 @@ shortcuts. Markdown stays the stored format: untouched blocks save byte for byte
 (`rich/roundtrip.ts`); "Show the Markdown" switches to the plain textarea. Toolbar buttons are an
 icon plus a word. Save draft (or Ctrl/Cmd+S) keeps the change away from readers and asks nothing;
 Publish asks "What did you change?" and then offers "Copy link" beside "Back to the guide". The
-guide tree marks "Draft", "Changes not published" and "Unsaved draft on this device". History keeps "View" and
+standing and the save state are two different things and are never one phrase: the chip says where
+the guide stands for the team ("New draft", "Draft, not published", "Live", "Live, changes not
+published", "Archived"), the dot says whether this browser's words are saved. Under 640px the two
+sit in a slim strip of their own under the buttons (the bar wraps, `--fx-top` grows by the strip),
+so a phone always shows both. The toolbar tightens by its own width (a container query on
+`.tools`), so a side panel never pushes its last button onto a second row. History keeps "View" and
 "Restore this version" always visible; its diff marks lines with + and - as well as colour.
+
+**The guide list** (`/admin/wiki`): the header carries "New guide" and, for `library.manage`, a
+"Documents" button (the document library; its page has "Guides" as its back link, so the pair is
+never a chip strip under the tabs). One `Toolbar`: counted chips (All, "Not published yet" and
+"Changes waiting" only while there are any, Archived), then a search over title and summary that
+filters as you type. The table is the tree: a guide under another steps in one notch with a short
+elbow, and a search or a narrowed view goes flat. "For the team" is its own column (`StatusChip`
+text: Live, Draft, Changes not published), so a draft is never read as a published guide; "Unsaved
+words on this device" is a quiet note beside the title. The row's dots and its right click are one
+list (`menuOf`). On a phone the row is the title, the summary and one line of standing and date. The
+document library list has the same toolbar (counted views, a title search) and an empty state per
+view.
 
 **One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a centred column (max 40rem)
 on the public frame: one lead card with at most one primary action, then one calm secondary prompt.
@@ -3627,22 +3696,26 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 **Where it is** (2026-12-05).
 
 - Chat: the rail (a room, a person under Direct messages and the pinned places: open, new tab,
-  copy link, mute a room you are not in), a message (reply, reply in thread, add a reaction, the
+  copy link, and for a room you are not in its four "Tell me about" levels and mute), a message (reply, reply in thread, add a reaction, the
   ••• list, report, hide and take down set apart), a person's name or picture in a thread and
   their row in the member list (view profile, mention, message).
 - The sidebar's items, in every workspace: open, new tab, copy link.
 - Tables, through `DataTable`'s `rowmenu` (`ContentList` passes it on): the page gives the
   row's own actions and the table puts a linked row's link first. Roster (Edit), Guides (the
-  "More" list), Events (Crew, Edit, Copy this event), to-dos (Take it and the "More" list), gear
+  "More" list), Events (Crew, Edit, Copy this event), to-dos (Mark done, Take it and the "More" list), gear
   in the leaders' list (Edit, Open the card), worship documents (Move and the "More" list), a
   public page's sections (Edit, move up and down, hide, Remove). Only the row's own link is ours:
   any other link in the row keeps the browser's menu (`links: '<the row's href>'`).
 - Boards, through `StageBoard`'s `cardmenu`: the page gives "Open" and the board adds its
   "Move to ..." list (Try a Sunday enquiries, media requests, the Training board, the social
   desk and its phone day list). Touch keeps the board's own long press, which drags.
-- A notification in the inbox: open, new tab, copy link, Mark as read while it is unread.
+- A notification in the inbox: open, new tab, copy link, its own answer buttons ("I'll be
+  there", "Yes, I can" and "No", through the same `runAction`), Mark as read while it is unread.
 - A picture or video tile in the media library (`PictureGrid`, `media: true`): open, new tab,
-  copy link, Select. Shift keeps "Save image as".
+  copy link, Select, and through `tilemenu` the bulk bar's two actions for that one picture
+  ("Archive this picture", "Set release and approver": the tile becomes the selection and the
+  same confirm or release sheet opens, so the release rules are the bulk bar's). Shift keeps
+  "Save image as".
 - A fault on the leaders' board, when its "More" list holds more than Archive.
 - Every other link in the signed-in hub, through the hub-wide link rule: the leader tabs and
   Academy tabs, the top rail, home modules, People, Under 18s, Paths, Staff, the directory, the
@@ -3658,7 +3731,11 @@ headings and empty space (copy, search and Inspect stay the browser's); the live
 checklist (`data-no-ctx`); `/go` and sign-in; public pages for visitors. In chat, not offered
 because the hub has no such action: mark one room read or unread from the rail (the server marks
 read up to a message of the open room), a link to one message, leaving a conversation from the
-rail (its confirm lives in the open room's header menu).
+rail (its confirm lives in the open room's header menu). A person outside chat (Roster,
+People, the directory): "Message" needs chat's own opaque person id, which those pages do not
+carry, and "Say thanks" is a sheet on the person's page, one press away. A Schedule cell: it is
+a field (the browser keeps its menu there), clearing it is the blank choice in its own list, and
+asking for cover lives on "Needs you".
 
 ## Do and don't
 
@@ -4206,7 +4283,7 @@ the words "Check supervision", like the Schedule's card. With the setting off, n
 ## Coordinator pages, second pass (2026-11-29, round two)
 
 - **Needs you** (`NeedsYou.svelte`): a row is one line, 56px on a phone (icon, title of two lines at most, kind word, chevron), and from 640px the detail sits under the title. Each group shows its first three rows and "Show n more". From 1100px the three groups are lanes side by side under the three count tiles (every row edge lines up, rows in a lane share a height, an empty lane says "Nothing here"); on a phone they stack and an empty one is left out. The tiles are raised buttons across the card, the one in use is filled and a line says "Showing Today only" with "Show everything". A gap row opens its cover list in its own lane.
-- **Fold** (`admin/Fold.svelte`): a 56px bar on a phone (title and a few words of what is inside) that opens the content in place; from 900px the bar is gone and the content shows as before. Used on /admin (last Sunday, who has confirmed, recent changes, the team numbers) and /admin/health (every question but the first). Content in a closed fold is `display: none`, so a tour step that points inside it is skipped, not shown wrongly; the team numbers carry their tour key on the fold itself.
+- **Fold** (`admin/Fold.svelte`): a 56px bar on a phone (title and a few words of what is inside) that opens the content in place; from 900px the bar is gone and the content shows as before. Used on /admin (last Sunday, who has confirmed, recent changes, the team numbers) and /admin/health (every question but the first). Content in a closed fold is `display: none`, so a tour step that points inside it is skipped, not shown wrongly; the team numbers carry their tour key on the fold itself. `fill` (opt in) stretches the fold and its card to the height of its grid row from 1024px, for a row of two cards that should end on one line.
 - **People** on a phone (`PeopleList.svelte`): a 60px row per person (face, name, "Trained on 2, learning 1"), the whole row a link; the table takes over from 640px.
 - **Schedule** on a phone: one row per Sunday (date and how it stands), four shown, "Show n more Sundays"; the jobs are in the panel a row opens. The grid is unchanged from 720px.
 - **Rail speed**: the "Needs you" count, the overview it reads and the bell's list are remembered for 20 seconds per isolate (`server/short-cache.ts`). `hooks.server.ts` clears the memory before and after any request that is not a GET or HEAD, so whoever just changed something sees it at once. `/admin` itself asks for a fresh overview. The live run is never remembered.
@@ -4296,11 +4373,12 @@ person, give or take away a role. Nothing here gets a phone-only layout.
 - **Lists:** Roster and People show what is filtering them as `FilterBar` applied chips with Clear and a count. The Roster's "Add someone" is the header's one filled button (docked on a phone).
 - **Under-18 card:** it starts with "Still to add: ..." naming the missing fields (never a value), each a button that focuses its field, and shows nothing when complete (`minor-words.ts`). Under each consent switch sits one plain sentence on what the switch does in the hub; the sentences are a document (`/admin/content/minor-words`, `minors.manage`) with code defaults, and they describe the hub, not church policy.
 - **Draft rota:** "Copy into the Schedule" asks in a `ConfirmSheet` with up to three rows of numbers (fills about N, up to which Sunday, how many stay open and why) and a button that names the result; the helper says in one line when to plan a whole quarter with the draft instead. The news item offered after a copy is a draft only.
+- **Schedule and draft, polish pass (2026-12-05):** a Schedule row's first cell is two lines (the day with its one badge, then a muted line: how its people stand, what to check); a job that is needed is the dashed "Needed" pill alone, with no tinted cell behind it. In the Sunday panel each job's status sits at the end of its heading line, and every `adm-select` dropdown wears the kit chevron. The draft helper is ONE "Suggestions" card with a heading row a Sunday (its "Accept all" on that row), so a reason reads across the width and every Accept shares one right edge. A number or a date field in a card sits in `adm-short`, never the card's whole width.
 - **Training board:** a move asks in a `ConfirmSheet` with the effect sentence and the Sunday as a row; the button names the result ("Yes, mark Trained").
 - **All content rows** are one link each to their editor, with a `StatusChip` (Live, Draft, Scheduled, Changes not published, from `kindState` in `content-status.ts`) and the kind and last edit in the meta line; no Edit button. One `FilterBar` (search plus Status) narrows rows across the groups and shows applied chips, Clear and "n of total" (`content-list.ts`). A row with only built-in words gets no chip: there is no stored state to show.
 - **Split Publish on a public page** (`EditorBar` `publishMenu`, the page editor only): the main part publishes now, the chevron's "On a day..." scrolls to the Publish later card and focuses its Day field. While a plan exists the main part reads "Publish now instead of Fri, 8 Dec" and the bar's chip says Scheduled (`plan-words.ts`). No write path changed, and without `pages.publish` there is no chevron.
 - **Email words:** the locked parts are listed as chips in plain words ("First name", "Sunday", "Month", `email-token-words.ts`), never braces; Insert menus sit beside the opening and the closing; on a phone the preview frame is as tall as the email (the frame is same-origin so its height can be read, with scripts still off). There is no "Send test to me".
-- **Pictures, selecting several** (`PictureGrid` `selectable`, `BulkBar`): a tick shows on hover and focus; on a phone "Select" starts selection and a tap ticks instead of opening; Space ticks, Shift takes a range; the selection clears when the list changes. "Archive N pictures" asks in a `ConfirmSheet` and leaves a 10 second Undo toast. "Set release and approver" works only on today's batch (the pictures the same person added on the same church day, `?batch=today`): a held picture is skipped untouched and the result is a count ("2 set, 1 held back"), never who is in a picture.
+- **Pictures, selecting several** (`PictureGrid` `selectable`, `BulkBar` with "Select all"): a tick shows on hover and focus, and on every tile once one is ticked; on a phone "Select" starts selection and a tap ticks instead of opening; Space ticks, Shift takes a range; the selection clears when the list changes. "Archive N pictures" asks in a `ConfirmSheet` and leaves a 10 second Undo toast. "Set release and approver" works only on today's batch (the pictures the same person added on the same church day, `?batch=today`): a held picture is skipped untouched and the result is a count ("2 set, 1 held back"), never who is in a picture.
 - **Course questions:** each exam question has a "Lesson this comes from" select (field `lesson`) and a preview as a learner sees it (`QuestionPreview`). On the review screen "Needs a change" takes a short note for the author; the note shows in the course editor beside its question and goes when the question's words change or it is ticked. It never reaches a learner.
 - **Switches say what they do** (`switch-words.ts`, `SettingRow` `consequence` and `tag`): every row of "What's switched on" has a tag and one sentence for its present state. The Search switches answer with a 10 second Undo toast (Undo posts the opposite choice through the same action); a change to phone notifications asks in a `ConfirmSheet` that names who is reached and how to switch it off again.
 - **Logs and history read as sentences** (`history-words.ts`, `HistoryTable`): one sentence per row, first names only ("Sam published Home page"; an address reads "Someone", a hub write "The hub"); the Schedule changes log reads "Jordan put Sam on Camera, Sun 13 Dec (was nobody)". Logs has a System strip (`LogsSystem`: Up to date, Checking or Late, amber at most) and a grey line under the table for what is not kept here (`NotHereLine`).

@@ -299,6 +299,13 @@
 				caption={data.tab === 'month' ? 'To-dos with a day' : 'To-dos'}
 				onrowclick={show}
 				rowmenu={(t) => [
+					canTick(t) && [
+						{
+							label: 'Mark done',
+							icon: 'check' as const,
+							onselect: () => act('done', t.id, 'Ticked off. Thank you.')
+						}
+					],
 					[
 						canTake(t) && {
 							label: 'Take it',

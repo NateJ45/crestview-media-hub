@@ -10,8 +10,10 @@
 	// first; a save that lost a race keeps the person's text. Ctrl or Cmd+S saves.
 	import { onMount, tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
+	import { Button, Field, Sheet, StatusChip } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
+	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import TourSlot from '#lib/components/tours/TourSlot.svelte';
 	import BlockEditor from '#lib/editor/BlockEditor.svelte';
@@ -75,7 +77,8 @@
 			note: ''
 		};
 	};
-	let saved: DraftFields = untrack(fromPage);
+	// State, so "Not saved yet" clears the moment a save lands (not on the next key press).
+	let saved = $state.raw<DraftFields>(untrack(fromPage));
 	const start: DraftFields = untrack(() => {
 		const v = form && (form as FormShape)?.values;
 		if (!v) return fromPage();
@@ -275,7 +278,19 @@
 				? 'Nobody on the team sees it while it is archived.'
 				: neverPubNow
 					? 'Nobody on the team can read it until you publish it.'
-					: `Everyone on the team who signs in can read it${areaLabel(area) ? `,under ${areaLabel(area)}` : ''}${hasDraftNow || dirty ? ', as last published. Saved changes wait until you publish' : ''}.`
+					: `Everyone on the team who signs in can read it${areaLabel(area) ? `, under ${areaLabel(area)}` : ''}${hasDraftNow || dirty ? ', as last published. Saved changes wait until you publish' : ''}.`
+	);
+	// The one word in the bar for where the guide stands for the team: never the same as "saved".
+	const standing = $derived(
+		isNew
+			? { state: 'state-draft', label: 'New draft' }
+			: data.page!.archivedAt
+				? { state: 'state-archived', label: 'Archived' }
+				: neverPubNow
+					? { state: 'state-draft', label: 'Draft, not published' }
+					: hasDraftNow || dirty
+						? { state: 'state-unpublished', label: 'Live, changes not published' }
+						: { state: 'state-live', label: 'Live' }
 	);
 	const stateMore = $derived(
 		ss === 'unsaved' && draftKept ? 'A copy is kept on this computer.' : ''
@@ -385,6 +400,9 @@
 		</a>
 		<div class="fx-id">
 			<span class="fx-title">{pageTitle}</span>
+			<span data-tour="guide-standing">
+				<StatusChip state={standing.state} label={standing.label} />
+			</span>
 			<span
 				class="fx-state"
 				class:dirty={ss === 'unsaved'}
@@ -428,6 +446,7 @@
 				class="fx-btn fx-save"
 				data-tour="guide-publish"
 				disabled={submitting || !canPublish}
+				title={canPublish ? undefined : 'Nothing new to publish'}
 				onclick={askPublish}
 			>
 				{#if submitting && intent === 'publish'}Publishing{:else}Publish{/if}
@@ -623,25 +642,22 @@
 			{/snippet}
 		</Field>
 
-		<fieldset class="jobs">
-			<legend>Jobs it helps</legend>
-			<div class="chips">
-				{#each JOBS as j (j.id)}
-					{@const on = jobs.includes(j.id)}
-					<label
-						class="chip"
-						class:on
-						style="--c: var(--{j.tone}); --cbg: var(--{j.tone}bg); --cs: var(--{j.tone}solid)"
-					>
-						<input type="checkbox" name="jobs" value={j.id} bind:group={jobs} />
-						<span class="tick" aria-hidden="true">
-							{#if on}<Icon name="check" size={18} stroke={3} />{/if}
-						</span>
-						<span>{j.label}</span>
-					</label>
-				{/each}
-			</div>
-		</fieldset>
+		<ChoiceGroup
+			legend="Jobs it helps"
+			hint="It shows on those jobs' pages. Pick none for everyone."
+		>
+			{#each JOBS as j (j.id)}
+				<ChoiceChip
+					type="checkbox"
+					name="jobs"
+					value={j.id}
+					label={j.label}
+					checked={jobs.includes(j.id)}
+					onchange={() =>
+						(jobs = jobs.includes(j.id) ? jobs.filter((x) => x !== j.id) : [...jobs, j.id])}
+				/>
+			{/each}
+		</ChoiceGroup>
 
 		<Field
 			label="What people might type when it goes wrong"
@@ -953,8 +969,30 @@
 		.fx-back {
 			padding: 0 var(--s-2);
 		}
-		.fx-state:not(.dirty) {
-			display: none;
+		/* The standing and the save state get a slim strip of their own under the buttons, so a
+		   phone always says whether this is a draft and whether it is saved. */
+		.fx {
+			--fx-top: calc(60px + var(--s-8)); /* raw-ok: the bar's row plus the strip */
+		}
+		.fx-bar {
+			flex-wrap: wrap;
+			height: auto;
+			row-gap: 0;
+		}
+		.fx-back {
+			min-height: 60px; /* raw-ok: the bar's row */
+			margin-inline-end: auto;
+		}
+		.fx-id {
+			order: 9;
+			flex: 0 0 100%;
+			align-items: center;
+			justify-content: space-between;
+			min-height: var(--s-8);
+			margin-inline: calc(var(--s-2) * -1);
+			padding-inline: var(--s-3);
+			border-top: 1px solid var(--ln);
+			background: var(--sf2);
 		}
 		.fx-save {
 			padding: 0 var(--s-4);
@@ -964,10 +1002,6 @@
 		.fx-preview .fx-w,
 		.fx-draft .fx-w {
 			display: none;
-		}
-		.fx-state.dirty {
-			white-space: normal;
-			line-height: var(--lh-tight);
 		}
 	}
 
@@ -1102,71 +1136,5 @@
 		gap: var(--s-5);
 		grid-template-columns: minmax(0, 1fr);
 		max-width: 48rem;
-	}
-	.jobs {
-		border: 0;
-		padding: 0;
-		margin: 0;
-		min-width: 0;
-	}
-	.jobs legend {
-		font-size: var(--t-base);
-		font-weight: var(--w-bold);
-		margin-bottom: var(--s-1h);
-		padding: 0;
-	}
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-3);
-	}
-	.chip {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--btn-h);
-		padding: 0 var(--s-5) 0 var(--s-3);
-		border: 2px solid var(--ln2);
-		border-radius: var(--r-pill);
-		background: var(--sf);
-		color: var(--ink);
-		font-size: var(--t-base);
-		font-weight: var(--w-semi);
-		cursor: pointer;
-		transition:
-			transform var(--dur-1) var(--press),
-			background var(--dur-1) var(--press),
-			border-color var(--dur-1) var(--press);
-	}
-	.chip:active {
-		transform: scale(0.97);
-	}
-	.chip input {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		margin: 0;
-		opacity: 0;
-		cursor: pointer;
-	}
-	.chip:has(input:focus-visible) {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
-	}
-	.tick {
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		border-radius: 50%;
-		border: 2px solid var(--cs);
-		color: var(--c);
-	}
-	.chip.on {
-		background: var(--cbg);
-		border-color: var(--cs);
-		color: var(--c);
 	}
 </style>

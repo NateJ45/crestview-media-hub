@@ -9,7 +9,14 @@
 	import NoticeIcon from './NoticeIcon.svelte';
 	import { Menu, StatusChip } from '../ui/index.js';
 	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
-	import { kindMeta, noticeWhen, PRIORITY_WORDS, type NoticeItem } from '#lib/notices.js';
+	import { runAction } from './send.js';
+	import {
+		kindMeta,
+		noticeWhen,
+		PRIORITY_WORDS,
+		type NoticeAction,
+		type NoticeItem
+	} from '#lib/notices.js';
 
 	let {
 		item,
@@ -43,6 +50,20 @@
 	const act = $derived(
 		!held && actions && item.action && item.priority === 'answer' ? item.action : null
 	);
+	// The row's own answer buttons, in its menu too (the same `runAction`, the same words).
+	const yesWords = (a: NoticeAction) =>
+		a.type === 'cover' ? 'Yes, I can' : a.type === 'swap' ? 'Yes, swap' : "I'll be there";
+	const answers = (a: NoticeAction) => [
+		{
+			label: yesWords(a),
+			icon: 'check' as const,
+			onselect: () => void runAction(a, 'yes', onanswered)
+		},
+		a.type !== 'confirm' && {
+			label: a.type === 'cover' || a.type === 'swap' ? 'No' : "Can't",
+			onselect: () => void runAction(a, 'no', onanswered)
+		}
+	];
 </script>
 
 <div
@@ -51,7 +72,7 @@
 	class:selected
 	use:contextMenu={{
 		items: () =>
-			linkMenu(item.title, href, [
+			linkMenu(item.title, href, act ? answers(act) : false, [
 				item.unread && onread && !held && { label: 'Mark as read', icon: 'check', onselect: onread }
 			]),
 		links: href

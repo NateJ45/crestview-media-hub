@@ -141,7 +141,8 @@
 			type: 'chip',
 			role: 'status',
 			value: (s) => (neededIn(s) ? `${neededIn(s)} needed` : 'All filled'),
-			tone: (s) => (neededIn(s) ? 'warn' : 'ok')
+			tone: (s) => (neededIn(s) ? 'warn' : 'ok'),
+			minWidth: '9rem'
 		},
 		...SERVICE_SLOT_KEYS.map((k): Column<Row> => ({
 			key: k,
@@ -171,6 +172,7 @@
 		? `${plural(data.draft.length, 'service')}, ${plural(gaps, 'job')} still needed. ${madeLine}`
 		: 'Nothing in the Draft Rota tab yet.'}
 	{data.canEdit && data.draft.length ? 'Open a Sunday to change it.' : ''}
+	{data.canRun ? 'For a whole quarter, make a draft here, look it over, then copy it in.' : ''}
 </p>
 
 {#if data.canRun}
@@ -186,17 +188,19 @@
 					The Sheet plans every open job from this Sunday on, using who is trained, away dates and
 					wishes. It replaces the draft below. The Schedule is not touched.
 				</p>
-				<Field
-					id="draft-weeks"
-					label="Weeks ahead"
-					type="number"
-					optional
-					hint="Blank plans to the end of next year."
-					bind:value={weeks}
-					min="1"
-					max="80"
-					inputmode="numeric"
-				/>
+				<div class="adm-short">
+					<Field
+						id="draft-weeks"
+						label="Weeks ahead"
+						type="number"
+						optional
+						hint="Blank plans to the end of next year."
+						bind:value={weeks}
+						min="1"
+						max="80"
+						inputmode="numeric"
+					/>
+				</div>
 				<div class="cluster">
 					<Button type="submit" busy={making} disabled={copying}>
 						{making ? 'Making the draft' : 'Make a new draft'}
@@ -221,15 +225,17 @@
 					Fills only empty jobs in the Schedule. Nobody already there is replaced, and nobody away
 					or already on that service is put in. {untilLine}
 				</p>
-				<Field
-					id="draft-until"
-					label="Copy up to"
-					type="date"
-					optional
-					hint="Blank uses the Sheet's own date."
-					bind:value={until}
-					min={data.today}
-				/>
+				<div class="adm-short">
+					<Field
+						id="draft-until"
+						label="Copy up to"
+						type="date"
+						optional
+						hint="Blank uses the Sheet's own date."
+						bind:value={until}
+						min={data.today}
+					/>
+				</div>
 				<div class="cluster">
 					<Button
 						variant="secondary"

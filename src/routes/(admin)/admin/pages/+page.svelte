@@ -1,13 +1,13 @@
 <script lang="ts">
-	// Public pages as a list template: one row per page with where it stands (published, draft
-	// changes, planned) and who changed it last, each opening its editor. "Copy today's words
+	// Public pages as a shelf of cards (`PageCards`): each page's outline, where it stands
+	// (published, draft changes, planned) and who changed it last, each opening its editor. "Copy today's words
 	// in" is the page's action, shown while a page is missing or still holds older words.
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { Button } from '#lib/components/ui/index.js';
-	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import PageCards, { type PageCard } from '#lib/components/content/pages/PageCards.svelte';
 	import { fmtAgo } from '../format.js';
 	import type { PageProps } from './$types';
 
@@ -36,71 +36,45 @@
 	};
 
 	const statusWords = {
-		missing: { label: 'Not copied in yet', tone: 'neutral' },
-		draft: { label: 'Draft, not live yet', tone: 'neutral' },
+		missing: { label: 'Built-in', tone: 'neutral' },
+		draft: { label: 'Draft', tone: 'info' },
 		published: { label: 'Published', tone: 'ok' },
-		changes: { label: 'Draft changes not live yet', tone: 'warn' },
+		changes: { label: 'Changes not live', tone: 'warn' },
 		archived: { label: 'Archived', tone: 'neutral' }
 	} as const;
 	type Row = (typeof data.pages)[number];
 	const word = (p: Row) =>
 		statusWords[p.status === 'published' && p.hasChanges ? 'changes' : p.status];
-	// Each row shows only what differs between pages: its state, a planned publish and the last
-	// edit. A column nobody has anything in is left out, and "built into the hub" is said once
-	// in the status line, never in every row.
-	const anyPlanned = $derived(data.pages.some((p) => p.scheduledWhen));
-	const anyEdited = $derived(data.pages.some((p) => p.editedBy && p.editedAt));
-	const columns: Column<Row>[] = $derived([
-		{ key: 'label', label: 'Page' },
-		{
-			key: 'state',
-			label: 'State',
-			type: 'chip',
-			value: (p) => word(p).label,
-			tone: (p) => word(p).tone
-		},
-		...(anyPlanned
-			? [
-					{
-						key: 'planned',
-						label: 'Planned',
-						value: (p: Row) => (p.scheduledWhen ? `For ${p.scheduledWhen}` : '')
-					}
-				]
-			: []),
-		...(anyEdited
-			? [
-					{
-						key: 'edited',
-						label: 'Last edited',
-						value: (p: Row) =>
-							p.editedBy && p.editedAt ? `${p.editedBy}, ${fmtAgo(p.editedAt)}` : ''
-					}
-				]
-			: [])
-	]);
+	/** One line a card: who changed it last, or that nobody has. */
+	const line = (p: Row) =>
+		p.status === 'missing'
+			? 'Visitors see the words built into the hub. Nobody has edited it yet.'
+			: p.editedBy && p.editedAt
+				? `Last changed by ${p.editedBy}, ${fmtAgo(p.editedAt)}.`
+				: '';
+	const cards: PageCard[] = $derived(
+		data.pages.map((p) => ({
+			slug: p.slug,
+			label: p.label,
+			path: p.path,
+			outline: p.outline,
+			state: word(p),
+			line: line(p),
+			planned: p.scheduledWhen ? `Goes live ${p.scheduledWhen}` : null
+		}))
+	);
 	const status = $derived(
-		data.canSeed || !data.allHere
-			? `${data.pages.length} public pages. Visitors see the words built into the hub until someone publishes a page; copying today's words in never overwrites a page a person has edited.${data.homeNeedsAdmin ? ' Only an admin can copy in the home page.' : ''}`
-			: `${data.pages.length} public pages.`
+		`${data.pages.length} public pages. Open one to change its words, pictures and order.${
+			data.canSeed ? " Copying today's words in never overwrites a page a person has edited." : ''
+		}${data.homeNeedsAdmin ? ' Only an admin can copy in the home page.' : ''}`
 	);
 </script>
 
-<ContentList
-	{status}
-	rows={data.pages}
-	{columns}
-	rowKey={(p) => p.slug}
-	caption="The public pages"
-	href={(p) => `/admin/pages/${p.slug}`}
-	searchLabel="Search pages"
-	searchHint="Page name"
-	searchText={(p) => p.label}
->
+<ContentList {status}>
 	{#snippet primary()}
 		{#if data.canSeed}
 			<form method="POST" action="?/seed" use:enhance={copyIn}>
-				<Button type="submit" disabled={copying}>
+				<Button type="submit" variant="secondary" disabled={copying}>
 					{copying ? 'Copying them in...' : "Copy today's words in"}
 				</Button>
 			</form>
@@ -108,5 +82,8 @@
 	{/snippet}
 	{#snippet before()}
 		{#if flash}<Notice bad={flash.bad}>{flash.text}</Notice>{/if}
+	{/snippet}
+	{#snippet grid()}
+		<PageCards pages={cards} tour="data-table" />
 	{/snippet}
 </ContentList>

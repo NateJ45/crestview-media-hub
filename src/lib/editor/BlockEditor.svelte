@@ -982,6 +982,8 @@
 		min-width: 0;
 	}
 	.tools {
+		/* The toolbar tightens by its own width (a side panel beside it narrows it on a wide screen). */
+		container: tools / inline-size;
 		position: sticky;
 		top: var(--fx-top, 0px);
 		z-index: var(--z-sticky);
@@ -1103,6 +1105,22 @@
 	}
 	/* Laptop widths: a little tighter so the whole toolbar stays on one row. */
 	@media (min-width: 720px) and (max-width: 1279.98px) {
+		.tb {
+			padding: 0 var(--s-2);
+		}
+		.sep {
+			margin-inline: 0;
+		}
+		.long {
+			display: none;
+		}
+		.short {
+			display: inline;
+		}
+	}
+	/* The same tightening wherever the toolbar itself is narrow, so its last button never drops
+	   to a row of its own beside the editor's side panel. */
+	@container tools (max-width: 72rem) /* raw-ok: the width the full toolbar needs */ {
 		.tb {
 			padding: 0 var(--s-2);
 		}

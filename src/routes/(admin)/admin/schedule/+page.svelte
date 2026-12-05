@@ -430,22 +430,25 @@
 											class="day"
 											onclick={(e) => (e.stopPropagation(), open(s.id))}
 										>
-											<strong
-												style:view-transition-name={first ? vtName('week', s.date) : undefined}
-											>
-												{rowLabel(s, all)}
-											</strong>
+											<!-- Two short lines, so eight Sundays fit a window: the day and how its
+											     people stand, then what still needs a leader. -->
 											<span class="tags">
+												<strong
+													style:view-transition-name={first ? vtName('week', s.date) : undefined}
+												>
+													{rowLabel(s, all)}
+												</strong>
 												{#if gaps > 0}
 													<Badge tone="warn">{gaps} needed</Badge>
 												{:else}
 													<Badge tone="ok">All filled</Badge>
 												{/if}
-												{#if flagged > 0}
-													<StatusChip label="{flagged} to check" state="state-check" />
-												{/if}
 											</span>
-											{#if summary(s)}<span class="adm-meta">{summary(s)}</span>{/if}
+											<span class="adm-meta">
+												{[summary(s), flagged > 0 ? `${flagged} to check` : '']
+													.filter(Boolean)
+													.join(', ')}
+											</span>
 										</button>
 									</th>
 									{#each gridKeys as k (k)}
@@ -455,7 +458,6 @@
 										<td
 											data-label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}"
 											class:edge={groupStart.has(k)}
-											class:gapcell={v === '' && !isCreativeSlot(k)}
 											class:quiet={v === NOT_NEEDED || (v === '' && isCreativeSlot(k))}
 										>
 											{#if v === ''}
@@ -511,15 +513,15 @@
 						<span class="slot-head">
 							<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
 							<span class="adm-meta">{SLOT_INFO[k].service}</span>
-							{#if st}
-								{#if st.status === 'confirmed'}
-									<StatusMark>Confirmed</StatusMark>
-								{:else if st.status === 'not-yet'}
-									<StatusMark tone="neutral">Not yet</StatusMark>
-								{:else}
-									<StatusMark tone="bad">{st.who} can't make it</StatusMark>
-								{/if}
-							{/if}
+							{#if st}<span class="st">
+									{#if st.status === 'confirmed'}
+										<StatusMark>Confirmed</StatusMark>
+									{:else if st.status === 'not-yet'}
+										<StatusMark tone="neutral">Not yet</StatusMark>
+									{:else}
+										<StatusMark tone="bad">{st.who} can't make it</StatusMark>
+									{/if}
+								</span>{/if}
 						</span>
 						<EditCell
 							{edits}
@@ -710,7 +712,7 @@
 	}
 	/* The date reads on one line where it can (the sticky first column). */
 	tbody th {
-		min-width: 9.5rem;
+		min-width: 15rem;
 	}
 	tbody th strong {
 		white-space: nowrap;
@@ -722,16 +724,12 @@
 		color: var(--ink3);
 		font-weight: var(--w-medium);
 	}
-	.gapcell {
-		background: var(--warnbg);
-	}
 	.day {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: var(--s-1);
 		min-height: var(--tap);
-		padding: var(--s-1) 0;
 		border: 0;
 		background: transparent;
 		color: inherit;
@@ -746,7 +744,8 @@
 	.tags {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-1);
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
 	}
 	.panel,
 	.slot,
@@ -768,6 +767,9 @@
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
 		font-weight: var(--w-semi);
+	}
+	.st {
+		margin-left: auto;
 	}
 	.chip {
 		display: inline-flex;

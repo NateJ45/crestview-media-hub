@@ -117,7 +117,7 @@
 	const now = Date.now();
 	const columns: Column<Row>[] = [
 		{ key: 'name', label: 'Person', type: 'person', sub: (r) => r.sub || null },
-		{ key: 'roles', label: 'Roles', type: 'custom' },
+		{ key: 'roles', label: 'Roles', type: 'custom', minWidth: '17rem' },
 		{
 			key: 'seen',
 			label: 'Last signed in',
@@ -314,11 +314,6 @@
 </AdminHeader>
 
 <div class="stack">
-	<p class="adm-muted measure-wide">
-		Roles only add. Take one away at any time; nothing is deleted.
-	</p>
-	<RoleProblems problems={data.problems} />
-
 	{#snippet roleCell(r: Row)}
 		<span class="badges">
 			{#if r.sheet}<Badge tone="info">{SHEET_WORDS[r.sheet]}</Badge>{/if}
@@ -429,6 +424,8 @@
 	{/snippet}
 
 	<RolesDesk label="Give someone a role">
+		<!-- Beside the tall form, not above it: the list side carries the notices too. -->
+		<RoleProblems problems={data.problems} />
 		<DataTable
 			{columns}
 			rows={signedRows}
@@ -455,9 +452,9 @@
 			</DataTable>
 		{/if}
 		<p class="adm-muted measure-wide">
-			Admin and Leader come from the Sheet (Setup tab) and the hub's settings, so change them there.
-			A role given here only adds; it never takes away what the Sheet gives. Someone off the rota
-			whose last role is taken away is signed out straight away.
+			Roles only add: take one away at any time, nothing is deleted. Admin and Leader come from the
+			Sheet (Setup tab) and the hub's settings, so change them there. Someone off the rota whose
+			last role is taken away is signed out straight away.
 		</p>
 		{#snippet aside()}
 			<Card title="Give someone a role">

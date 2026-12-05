@@ -184,7 +184,7 @@
 .adm-select {
 	width: 100%;
 	min-height: var(--input-h);
-	padding: 0 var(--s-2) 0 var(--s-3);
+	padding: 0 var(--s-3);
 	border: 2px solid var(--ln2);
 	border-radius: var(--r-sm);
 	background: var(--sf);
@@ -200,6 +200,19 @@
 		border-color: var(--ink3);
 	}
 }
+/* A short answer (a number, a date) gets a short field, not the card's whole width. */
+.adm-short {
+	max-width: 16rem; /* raw-ok: a date or a two-digit number, no token this small */
+}
+/* A dropdown wears the kit's chevron, like every other select in the hub. */
+select.adm-select {
+	appearance: none;
+	padding-right: var(--s-8);
+	background-image: var(--chev);
+	background-repeat: no-repeat;
+	background-position: right var(--s-2) center;
+	cursor: pointer;
+}
 .adm-select:focus-visible {
 	outline: 3px solid var(--acc);
 	outline-offset: 2px;
@@ -207,13 +220,13 @@
 }
 /* Training levels read at a glance; the words are in the dropdown too. */
 .adm-select.lvl-trained {
-	background: var(--okbg);
+	background-color: var(--okbg);
 	border-color: color-mix(in srgb, var(--ok) 45%, var(--ln2));
 	color: var(--ok);
 	font-weight: var(--w-bold);
 }
 .adm-select.lvl-training {
-	background: var(--skybg);
+	background-color: var(--skybg);
 	border-color: color-mix(in srgb, var(--sky) 45%, var(--ln2));
 	color: var(--acc);
 	font-weight: var(--w-semi);
@@ -222,14 +235,14 @@
 .adm-select.needed {
 	border-style: dashed;
 	border-color: var(--warn);
-	background: var(--warnbg);
+	background-color: var(--warnbg);
 	color: var(--warn);
 	font-weight: var(--w-bold);
 }
 /* Changed, not saved yet. */
 .adm-select.changed {
 	border-color: var(--sky);
-	background: var(--skybg);
+	background-color: var(--skybg);
 	color: var(--ink);
 	font-weight: var(--w-semi);
 }

@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	// The media library as the picture variant of the list template: search, a filter by
-	// release, a grid of tiles with a worded release chip, and "Add a picture or video"
-	// (MediaUpload in a sheet). Video tiles show their poster and a preview (PictureGrid). A picture opens its own page. Search and filter ask the server (the address).
+	// The media library as an asset manager: one row of counted filters and a search that answers
+	// as you type (both ask the server through the address), a dense grid of tiles (PictureGrid)
+	// with a worded state each, and ONE way in, "Add pictures or videos" (the drop panel,
+	// BulkUpload; files dragged onto the page open it). "Add one with its details" and "Show what
+	// I added today" are in the header's menu. A picture opens its own page.
 	//
 	// Selecting (wave 2.6, docs/DESIGN.md "Bulk selection"): ticks on the tiles, the shared BulkBar,
 	// "Archive 3 pictures" behind a ConfirmSheet with a ten second Undo toast, and "Set release and
@@ -12,18 +14,21 @@
 	import {
 		BulkBar,
 		Button,
+		Chip,
+		ChipRow,
 		ConfirmSheet,
 		EmptyState,
 		Field,
+		Menu,
 		Sheet,
-		StatusChip
+		StatusChip,
+		Toolbar
 	} from '#lib/components/ui/index.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import ContentList from '#lib/components/content/ContentList.svelte';
+	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import PictureGrid from '#lib/components/content/PictureGrid.svelte';
-	import { fmtAgo } from '../format.js';
-	import MediaUpload from './MediaUpload.svelte';
+	import MediaUpload from '#lib/components/content/MediaUpload.svelte';
 	import BulkUpload from '#lib/components/content/BulkUpload.svelte';
 	import type { PageProps } from './$types';
 
@@ -35,29 +40,41 @@
 		{ value: 'needs-release', label: 'Needs a release' },
 		{ value: 'needs-details', label: 'Needs details' },
 		{ value: 'archived', label: 'Archived' }
-	];
+	] as const;
 
 	let q = $state('');
 	$effect.pre(() => {
 		q = data.q;
 	});
-	let view = $state('all');
-	$effect.pre(() => {
-		view = data.filter;
-	});
 	let adding = $state(false);
 	let bulk = $state(false);
 
-	const go = (show: string, query = q, batch = data.batch) => {
+	const address = (show: string, query = q, batch = data.batch) => {
 		const p = new URLSearchParams();
 		if (show !== 'all') p.set('show', show);
 		if (query.trim()) p.set('q', query.trim());
 		if (batch) p.set('batch', 'today');
-		goto(`/admin/media${p.size ? `?${p}` : ''}`, { replaceState: true });
+		return `/admin/media${p.size ? `?${p}` : ''}`;
+	};
+	const go = (show: string, query = q, batch = data.batch) =>
+		goto(address(show, query, batch), { replace: true, reset: false });
+	// The search answers a moment after the typing stops (Enter asks at once).
+	let wait: ReturnType<typeof setTimeout> | undefined;
+	const typed = () => {
+		clearTimeout(wait);
+		wait = setTimeout(() => go(data.filter), 300);
+	};
+	/** Files dragged over the page open the drop panel, so they have somewhere to land. */
+	const dragged = (e: DragEvent) => {
+		if (e.dataTransfer?.types.includes('Files')) bulk = true;
 	};
 
 	const tiles = $derived(
-		data.items.map((m) => ({ ...m, href: `/admin/media/${m.id}`, image: m.image, video: m.video }))
+		data.items.map((m) => ({
+			...m,
+			href: `/admin/media/${m.id}${data.batch ? '?batch=today' : ''}`,
+			tag: m.kind === 'video' ? length(m.duration) : undefined
+		}))
 	);
 	const length = (s: number | null) =>
 		s == null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -185,32 +202,108 @@
 				]
 	);
 
+	// A tile's menu: the bulk bar's own two actions for that one picture (it becomes the
+	// selection, then the same confirm sheet or release sheet opens).
+	const tileActions = (t: { id: string }) =>
+		archivedView
+			? []
+			: [
+					[
+						{
+							label: 'Archive this picture',
+							icon: 'archive' as const,
+							onselect: () => {
+								selected = [t.id];
+								confirming = true;
+							}
+						},
+						{
+							label: 'Set release and approver',
+							icon: 'check' as const,
+							onselect: () => {
+								selected = [t.id];
+								openRelease();
+							}
+						}
+					]
+				];
+	const filtered = $derived(!!data.q || data.filter !== 'all' || data.batch);
 	const status = $derived(
-		`${data.items.length} ${data.items.length === 1 ? 'item' : 'items'}${data.q ? ` matching "${data.q}"` : ''}`
+		filtered
+			? `Showing ${data.items.length} of ${archivedView ? data.counts.archived : data.counts.all}.`
+			: `${data.counts.all} in the library, ${data.counts.ready} ready for public pages.`
 	);
+	const headMenu = $derived([
+		{ label: 'Add one with its details', onselect: () => (adding = true) },
+		data.batch
+			? { label: 'Show everything', href: address(data.filter, q, false) }
+			: { label: 'Show what I added today', href: address(data.filter, q, true) }
+	]);
 </script>
 
-<ContentList
-	{status}
-	searchLabel="Search descriptions and captions"
-	searchHint="Words in a description"
-	bind:query={q}
-	onsearch={() => go(data.filter)}
-	views={FILTERS}
-	bind:view
-	onview={(v) => go(v)}
-	viewLegend="Which pictures"
->
+<svelte:window ondragenter={dragged} />
+
+<ContentHeader {status}>
 	{#snippet primary()}
-		<Button icon="plus" onclick={() => (adding = true)}>Add a picture or video</Button>
-		<Button variant="secondary" icon="plus" onclick={() => (bulk = true)}>Add many at once</Button>
+		<Button icon="plus" onclick={() => (bulk = true)}>Add pictures or videos</Button>
+		<Menu items={headMenu} label="More" />
 	{/snippet}
+</ContentHeader>
+
+{#if bulk}
+	<BulkUpload
+		shoots={data.shoots.choices}
+		pickedShoot={data.shoots.picked}
+		onShowDetails={() => {
+			bulk = false;
+			go('needs-details', '', true);
+		}}
+		onclose={() => (bulk = false)}
+	/>
+{/if}
+
+<Toolbar tour="list-tools" label="Filter the library">
 	{#snippet start()}
+		<ChipRow label="Which pictures" kind="filter">
+			{#each FILTERS as f (f.value)}
+				<Chip
+					label={f.label}
+					count={data.counts[f.value]}
+					selected={data.filter === f.value}
+					href={address(f.value)}
+					replace
+				/>
+			{/each}
+		</ChipRow>
+	{/snippet}
+	{#snippet search()}
+		<form
+			class="find"
+			role="search"
+			onsubmit={(e) => {
+				e.preventDefault();
+				clearTimeout(wait);
+				go(data.filter);
+			}}
+		>
+			<Field
+				label="Search the library"
+				hideLabel
+				id="media-search"
+				type="search"
+				icon="search"
+				placeholder="Search descriptions and captions"
+				autocomplete="off"
+				bind:value={q}
+				oninput={typed}
+			/>
+		</form>
+	{/snippet}
+	{#snippet trail()}
 		{#if tiles.length}
 			<span class="selectbtn">
 				<Button
 					variant="secondary"
-					size="sm"
 					onclick={() => (selecting = !selecting)}
 					aria-pressed={selecting}
 				>
@@ -219,59 +312,71 @@
 			</span>
 		{/if}
 	{/snippet}
-	{#snippet before()}
-		{#if data.batch}
-			<Notice>
-				Showing what you added today.
-				<a href="/admin/media{data.filter !== 'all' ? `?show=${data.filter}` : ''}">
-					Back to everything
-				</a>
-			</Notice>
-		{/if}
-		{#if bulk}<BulkUpload
-				shoots={data.shoots.choices}
-				pickedShoot={data.shoots.picked}
-				onShowDetails={() => go('needs-details', q, true)}
-			/>{/if}
-	{/snippet}
-	{#snippet grid()}
-		{#if tiles.length}
-			<PictureGrid items={tiles} selectable bind:selected bind:selecting>
-				{#snippet chip(t)}
-					{@const m = byId.get(t.id)!}
-					{#if m.archived}
-						<StatusChip state="state-archived" />
-					{:else if m.held}
-						<StatusChip state="state-held" />
-					{:else if m.ready}
-						<StatusChip state="state-release-on-file" />
-					{:else if m.noAlt}
-						<StatusChip state="state-needs-details" />
-					{:else}
-						<StatusChip state="state-needs-release" />
-					{/if}
-				{/snippet}
-				{#snippet facts(t)}
-					{@const m = byId.get(t.id)!}
-					{#if m.kind === 'video'}<span>Video, {length(m.duration)}</span>{/if}
-					<span>{m.usedOn.length ? `Used on: ${m.usedOn.join(', ')}` : 'Not used yet'}</span>
-					<span>Changed {fmtAgo(m.updatedAt)} by {m.updatedBy}</span>
-				{/snippet}
-			</PictureGrid>
-		{:else}
-			<EmptyState title={data.q ? 'Nothing matches that search' : 'Nothing here yet'}>
-				{data.q
-					? 'Try fewer words, or show everything.'
-					: 'Add a picture or video to start the library.'}
-			</EmptyState>
-		{/if}
-	{/snippet}
-</ContentList>
+</Toolbar>
+
+{#if data.batch}
+	<Notice>
+		Only what you added today.
+		<a href={address(data.filter, q, false)}>Show everything</a>
+	</Notice>
+{/if}
+
+{#if tiles.length}
+	<PictureGrid items={tiles} selectable bind:selected bind:selecting tilemenu={tileActions}>
+		{#snippet chip(t)}
+			{@const m = byId.get(t.id)!}
+			<StatusChip
+				variant="text"
+				state={m.archived
+					? 'state-archived'
+					: m.held
+						? 'state-held'
+						: m.ready
+							? 'state-release-on-file'
+							: m.noAlt
+								? 'state-needs-details'
+								: 'state-needs-release'}
+			/>
+		{/snippet}
+		{#snippet facts(t)}
+			{@const m = byId.get(t.id)!}
+			{m.usedOn.length ? `Used on ${m.usedOn.join(', ')}` : 'Not used yet'}
+		{/snippet}
+	</PictureGrid>
+{:else if filtered}
+	<EmptyState
+		kind="filtered"
+		icon="search"
+		title={data.q ? `Nothing matches "${data.q}"` : 'Nothing here'}
+		onclear={() => {
+			q = '';
+			go('all', '', false);
+		}}
+	>
+		{data.q
+			? 'Try fewer words, or look in another group.'
+			: data.filter === 'archived'
+				? 'Nothing has been archived.'
+				: data.batch
+					? 'You have not added anything today.'
+					: 'No picture or video is in this group right now.'}
+	</EmptyState>
+{:else}
+	<EmptyState kind="first" icon="image" title="The library is empty">
+		Pictures and videos for the public pages live here. Add some, then give each a description and a
+		photo release.
+		{#snippet action()}
+			<Button icon="plus" onclick={() => (bulk = true)}>Add pictures or videos</Button>
+		{/snippet}
+	</EmptyState>
+{/if}
 
 <BulkBar
 	count={n}
 	noun="picture"
 	actions={barActions}
+	total={data.items.length}
+	onselectall={() => (selected = data.items.map((m) => m.id))}
 	onclear={() => {
 		selected = [];
 		selecting = false;
@@ -308,11 +413,21 @@
 	{/snippet}
 </Sheet>
 
-<Sheet bind:open={adding} title="Add to the library" side="right">
+<Sheet
+	bind:open={adding}
+	title="Add one with its details"
+	subtitle="For a single picture or video you can describe now."
+	side="right"
+	size="tall"
+>
 	<MediaUpload posterChoices={data.posterChoices} onDone={() => (adding = false)} />
 </Sheet>
 
 <style>
+	.find {
+		max-width: var(--measure-form-min);
+		margin-left: auto;
+	}
 	/* Phones start selecting from this button; from 720px the ticks show on hover and focus. */
 	@media (min-width: 720px) {
 		.selectbtn {

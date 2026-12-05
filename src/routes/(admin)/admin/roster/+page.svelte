@@ -79,7 +79,7 @@
 			type: 'person',
 			sub: (p) => p.full,
 			role: 'primary',
-			minWidth: '13rem'
+			minWidth: '11rem'
 		},
 		{ key: 'status', label: 'Status', type: 'custom', role: 'status' },
 		// The phone row keeps the way to reach them; the address is in the table and on the
@@ -89,9 +89,17 @@
 			label: 'Best way to reach',
 			type: 'custom',
 			role: 'secondary',
-			phoneHide: (p) => !p.best
+			phoneHide: (p) => !p.best,
+			minWidth: '14rem'
 		},
-		{ key: 'services', label: 'Services', type: 'text', value: (p) => p.services, role: 'meta' },
+		{
+			key: 'services',
+			label: 'Services',
+			type: 'text',
+			value: (p) => p.services,
+			role: 'meta',
+			minWidth: '15rem'
+		},
 		{
 			key: 'max',
 			label: 'Most a month',
@@ -104,7 +112,8 @@
 			label: 'Preferences',
 			type: 'custom',
 			role: 'detail',
-			phoneHide: (p) => notes(p).length === 0
+			phoneHide: (p) => notes(p).length === 0,
+			minWidth: '9rem'
 		},
 		...(data.canEdit ? [{ key: 'act', label: 'Actions', type: 'actions' } as Column<Person>] : [])
 	]);
