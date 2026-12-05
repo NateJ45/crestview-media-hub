@@ -57,7 +57,7 @@
 			{#each data.offices as o (o.id)}
 				<a href="?office={o.id}" aria-current={o.id === data.id ? 'page' : undefined}>
 					{o.name.replace(/ Prayer$/, '')}{#if / Prayer$/.test(o.name)}<span class="long">
-							Prayer
+							&nbsp;Prayer
 						</span>{/if}
 				</a>
 			{/each}
