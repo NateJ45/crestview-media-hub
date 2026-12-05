@@ -70,6 +70,8 @@ export interface GearItem {
 	purpose: string;
 	/** Wiki slugs. */
 	guides: string[];
+	/** `media:<id>` from the media library, or empty (the kind's icon shows). */
+	photo: string;
 	state: GearState;
 	updatedAt: string;
 	updatedBy: string;
@@ -88,6 +90,7 @@ export interface GearInput {
 	room: string;
 	purpose: string;
 	guides: string[];
+	photo?: string;
 	state: string;
 	notes: string;
 }
@@ -99,9 +102,12 @@ export interface GearClean {
 	room: string;
 	purpose: string;
 	guides: string[];
+	photo: string;
 	state: GearState;
 	notes: string;
 }
+
+export const GEAR_PHOTO_RE = /^media:[a-z0-9][a-z0-9-]{0,63}$/;
 
 export type GearProblems = Partial<Record<keyof GearInput, string>>;
 
@@ -129,6 +135,8 @@ export function cleanGearInput(
 	if (notes.length > GEAR_LIMITS.notes) problems.notes = 'That note is too long.';
 	if (guides.length > GEAR_LIMITS.guides || guides.some((g) => !SLUG_RE.test(g)))
 		problems.guides = `Pick up to ${GEAR_LIMITS.guides} guides.`;
+	const photo = (input.photo ?? '').trim();
+	if (photo && !GEAR_PHOTO_RE.test(photo)) problems.photo = 'Pick a picture from the library.';
 	if (!GEAR_STATES.includes(input.state as GearState)) problems.state = 'Pick a state.';
 
 	if (Object.keys(problems).length) return { ok: false, problems };
@@ -141,6 +149,7 @@ export function cleanGearInput(
 			room,
 			purpose,
 			guides,
+			photo,
 			state: input.state as GearState,
 			notes
 		}

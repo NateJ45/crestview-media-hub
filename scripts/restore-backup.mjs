@@ -254,7 +254,28 @@ if (remote) {
 }
 await proxy?.dispose(); // let go of the local files before wrangler writes them
 const sqlFile = join(tmpdir(), `crestview-restore-${date}-${process.pid}.sql`);
-writeFileSync(sqlFile, restoreSql(plan, !flags.has('--add-missing')).join('\n') + '\n');
+// Tables the Workers keep in memory between requests (timing.ts SHARED_TABLES) get their stamp
+// bumped in the same file, or a running Worker would keep serving its old copy.
+const SHARED = [
+	'documents',
+	'people',
+	'services',
+	'away',
+	'draft',
+	'training',
+	'checklists',
+	'meta'
+];
+const bumps = plan
+	.filter((t) => SHARED.includes(t.name))
+	.map(
+		(t) =>
+			`INSERT INTO data_version (name, v) VALUES ('${t.name}', 1) ON CONFLICT (name) DO UPDATE SET v = v + 1;`
+	);
+writeFileSync(
+	sqlFile,
+	[...restoreSql(plan, !flags.has('--add-missing')), ...bumps].join('\n') + '\n'
+);
 try {
 	wrangler(['d1', 'execute', DATABASE, where, ...persist, '--yes', '--file', sqlFile]);
 } catch (e) {

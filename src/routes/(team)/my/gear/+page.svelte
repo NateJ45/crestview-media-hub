@@ -2,6 +2,7 @@
 	// The Gear page (a Team item, not an Academy tab): every item as a card, filtered by job and room, with the way to
 	// the "Something's wrong" cards on top.
 	import GearGrid from '#lib/components/gear/GearGrid.svelte';
+	import GearTabs from '#lib/components/gear/GearTabs.svelte';
 	import { Button, PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
@@ -20,5 +21,6 @@
 			<Button data-tour="gear-wrong" href="/my/help" icon="alert">Something's wrong</Button>
 		{/snippet}
 	</PageHeader>
-	<GearGrid items={data.items} faults={data.faults} />
+	<GearTabs current="/my/gear" />
+	<GearGrid items={data.items} faults={data.faults} photos={data.photos} />
 </div>

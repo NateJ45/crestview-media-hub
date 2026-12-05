@@ -15,6 +15,7 @@ import {
 	type GearState
 } from '#lib/gear.js';
 import { audit } from './db.js';
+import { getMediaMany, mediaImage } from './media.js';
 
 interface GearRow {
 	id: string;
@@ -24,6 +25,7 @@ interface GearRow {
 	room: string;
 	purpose: string;
 	guides: string;
+	photo: string;
 	state: string;
 	notes: string;
 	updated_at: string;
@@ -48,6 +50,7 @@ const toItem = (r: GearRow): GearItem => ({
 	room: r.room,
 	purpose: r.purpose,
 	guides: parseGuides(r.guides),
+	photo: r.photo,
 	state: r.state as GearState,
 	updatedAt: r.updated_at,
 	updatedBy: r.updated_by,
@@ -55,7 +58,27 @@ const toItem = (r: GearRow): GearItem => ({
 });
 
 const COLS =
-	'id, name, kind, job, room, purpose, guides, state, updated_at, updated_by, archived_at';
+	'id, name, kind, job, room, purpose, guides, photo, state, updated_at, updated_by, archived_at';
+
+/** True when `media:<id>` names a live picture (not a video) in the media library. */
+async function photoExists(db: D1Database, photo: string): Promise<boolean> {
+	if (!photo) return true;
+	const r = await db
+		.prepare(`SELECT 1 AS ok FROM media WHERE id = ? AND status = 'active' AND mime <> 'video/mp4'`)
+		.bind(photo.slice('media:'.length))
+		.first();
+	return !!r;
+}
+
+/** True when this library picture is some live gear item's photo (the media route serves it to
+ *  `gear.read` people: it needs no release because it is signed-in only). */
+export async function isGearPhoto(db: D1Database, mediaId: string): Promise<boolean> {
+	const r = await db
+		.prepare(`SELECT 1 AS ok FROM gear WHERE photo = ? AND archived_at IS NULL LIMIT 1`)
+		.bind(`media:${mediaId}`)
+		.first();
+	return !!r;
+}
 
 async function rows(db: D1Database, cols: string, archived: boolean): Promise<GearRow[]> {
 	const { results } = await db
@@ -105,14 +128,16 @@ export async function createGear(
 	const r = cleanGearInput(input);
 	if (!r.ok) return { ok: false, problems: r.problems };
 	const v = r.value;
+	if (!(await photoExists(db, v.photo)))
+		return { ok: false, problems: { photo: 'That picture is not in the library.' } };
 	const at = now.toISOString();
 	// Six characters from 32 is a billion ids; try again on the off chance one is taken.
 	let id = newGearId();
 	while (await db.prepare(`SELECT id FROM gear WHERE id = ?`).bind(id).first()) id = newGearId();
 	await db
 		.prepare(
-			`INSERT INTO gear (id, name, kind, job, room, purpose, guides, state, notes,
-			 created_by, created_at, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+			`INSERT INTO gear (id, name, kind, job, room, purpose, guides, photo, state, notes,
+			 created_by, created_at, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		)
 		.bind(
 			id,
@@ -122,6 +147,7 @@ export async function createGear(
 			v.room,
 			v.purpose,
 			JSON.stringify(v.guides),
+			v.photo,
 			v.state,
 			v.notes,
 			by,
@@ -144,10 +170,12 @@ export async function updateGear(
 	const r = cleanGearInput(input);
 	if (!r.ok) return { ok: false, problems: r.problems };
 	const v = r.value;
+	if (!(await photoExists(db, v.photo)))
+		return { ok: false, problems: { photo: 'That picture is not in the library.' } };
 	const done = await db
 		.prepare(
-			`UPDATE gear SET name = ?, kind = ?, job = ?, room = ?, purpose = ?, guides = ?, state = ?,
-			 notes = ?, updated_by = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL`
+			`UPDATE gear SET name = ?, kind = ?, job = ?, room = ?, purpose = ?, guides = ?, photo = ?,
+			 state = ?, notes = ?, updated_by = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL`
 		)
 		.bind(
 			v.name,
@@ -156,6 +184,7 @@ export async function updateGear(
 			v.room,
 			v.purpose,
 			JSON.stringify(v.guides),
+			v.photo,
 			v.state,
 			v.notes,
 			by,
@@ -205,4 +234,27 @@ export async function setGearArchived(
 	if (!done.meta?.changes) return false;
 	await audit(db, by, archived ? 'gear.archive' : 'gear.unarchive', { id });
 	return true;
+}
+
+/** The picture an <img> needs for a gear photo. */
+export interface GearPhoto {
+	src: string;
+	srcset: string;
+	alt: string;
+	width: number;
+	height: number;
+	objectPosition: string;
+}
+
+/** The pictures for these items' photos, keyed by the `media:<id>` they hold. One query. */
+export async function gearPhotos(
+	db: D1Database,
+	items: { photo: string }[]
+): Promise<Record<string, GearPhoto>> {
+	const ids = items.filter((i) => i.photo).map((i) => i.photo.slice('media:'.length));
+	const out: Record<string, GearPhoto> = {};
+	if (!ids.length) return out;
+	for (const [id, m] of await getMediaMany(db, ids))
+		if (m.status === 'active' && m.kind === 'image') out[`media:${id}`] = mediaImage(m);
+	return out;
 }

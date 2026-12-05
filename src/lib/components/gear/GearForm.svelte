@@ -20,12 +20,15 @@
 		open = $bindable(false),
 		item,
 		guides,
+		library = [],
 		onsaved
 	}: {
 		open?: boolean;
 		/** null = a new item. */
 		item: GearItemPrivate | null;
 		guides: { slug: string; title: string }[];
+		/** Library pictures to pick the photo from. */
+		library?: { id: string; name: string; alt: string }[];
 		onsaved: (message: string) => void;
 	} = $props();
 
@@ -36,6 +39,7 @@
 	let purpose = $state('');
 	let gearState = $state('working');
 	let notes = $state('');
+	let photo = $state('');
 	let linked = $state<string[]>([]);
 	let adding = $state('');
 	let busy = $state(false);
@@ -50,6 +54,7 @@
 		purpose = item?.purpose ?? '';
 		gearState = item?.state ?? 'working';
 		notes = item?.notes ?? '';
+		photo = item?.photo ?? '';
 		linked = [...(item?.guides ?? [])];
 		problems = {};
 	});
@@ -179,6 +184,23 @@
 				</ul>
 			{/if}
 		</div>
+
+		<Field
+			label="Photo"
+			id="gear-photo"
+			name="photo"
+			type="select"
+			options={[
+				{ value: '', label: 'No photo (shows the kind of thing)' },
+				...library.map((m) => ({ value: `media:${m.id}`, label: m.alt || m.name })),
+				...(photo && !library.some((m) => `media:${m.id}` === photo)
+					? [{ value: photo, label: 'Current photo' }]
+					: [])
+			]}
+			hint="From the media library. Show the equipment, never people. Add pictures in Media first."
+			error={problems.photo}
+			bind:value={photo}
+		/>
 
 		<Field
 			label="Leader notes"
