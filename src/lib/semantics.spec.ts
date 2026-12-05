@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { adminGroupsAll, adminPages } from './admin-nav.js';
 import { EXTRA_ICONS } from './icon-paths.js';
-import { GROUP_SEM, HUES, SEMANTICS, sem, semKeyForPath } from './semantics.js';
+import { GROUP_SEM, HUES, SEMANTICS, sem, semKeyForPath, semKeyNear } from './semantics.js';
 import { teamWorkspace, worshipWorkspace } from './team.js';
 
 const css = readFileSync('src/app.css', 'utf8');
@@ -31,6 +31,14 @@ describe('semantics', () => {
 		expect(semKeyForPath('/my/shoots?tab=mine')).toBe('shoots');
 		expect(semKeyForPath('/admin/')).toBe('today');
 		expect(semKeyForPath('/admin/people/Pat')).toBeNull();
+	});
+
+	it('gives a page header its own tile, else that of the nearest page above it', () => {
+		expect(semKeyNear('/my/gear/upkeep')).toBe('gear-upkeep');
+		expect(semKeyNear('/admin/people/Pat')).toBe('people');
+		expect(semKeyNear('/admin/gear/plans/seed-1/sheet?x=1')).toBe('gear');
+		expect(semKeyNear('/my/cant-make-it')).toBe('my-sundays');
+		expect(semKeyNear('/somewhere/else')).toBeNull();
 	});
 
 	it('falls back for a kind nobody has mapped', () => {

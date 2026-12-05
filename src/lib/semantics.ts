@@ -144,6 +144,10 @@ export const SEMANTICS = {
 	// Pages the feature branches added (wave one)
 	directory: s('user', 'indigo', 'Team directory'),
 	gear: s('layers', 'cyan', 'Gear'),
+	// Gear's other three views (GearTabs): every tab wears an icon, or none does.
+	'gear-map': s('route', 'cyan', 'Booth map'),
+	'gear-upkeep': s('wrench', 'cyan', 'Upkeep'),
+	'gear-wishlist': s('heart', 'cyan', 'Wishlist'),
 	progress: s('bolt', 'purple', 'Progress'),
 	'new-people': s('user-plus', 'pink', 'New people'),
 	'first-sunday': s('flag', 'orange', 'First Sunday'),
@@ -432,6 +436,13 @@ const PATHS: Record<string, SemKey> = {
 	'/my/help': 'help',
 	'/my/team': 'directory',
 	'/my/gear': 'gear',
+	'/my/gear/map': 'gear-map',
+	'/my/gear/upkeep': 'gear-upkeep',
+	'/my/gear/wishlist': 'gear-wishlist',
+	'/my/calendar': 'calendar',
+	'/my/checklist': 'checklists',
+	'/my/swap': 'swaps',
+	'/my/availability': 'dates',
 	'/my/learn/progress': 'progress',
 	'/my/learn': 'academy',
 	'/my/learn/library': 'learn-library',
@@ -462,6 +473,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/feedback': 'feedback',
 	'/admin/meetings': 'meetings',
 	'/admin/gear': 'gear',
+	'/admin/gear/map': 'gear-map',
 	'/admin/faults': 'faults',
 	'/admin/songs': 'songs',
 	'/admin/licences': 'licences',
@@ -512,6 +524,21 @@ const PATHS: Record<string, SemKey> = {
 export function semKeyForPath(href: string): SemKey | null {
 	const path = href.split(/[?#]/)[0].replace(/(.)\/+$/, '$1');
 	return PATHS[path] ?? null;
+}
+
+/**
+ * The tile a page header wears: this page's own key, else the nearest page above it that has
+ * one (a record page wears its list's tile, a sub-page its parent's), so no signed-in page
+ * header is ever plain (docs/DESIGN.md "One header, one chip, one card header").
+ */
+export function semKeyNear(href: string): SemKey | null {
+	let path = href.split(/[?#]/)[0].replace(/(.)\/+$/, '$1');
+	while (path) {
+		const key = PATHS[path];
+		if (key) return key;
+		path = path.slice(0, path.lastIndexOf('/'));
+	}
+	return null;
 }
 
 /** The coordinator area's destinations (admin-nav.ts group keys). */

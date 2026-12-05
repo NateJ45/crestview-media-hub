@@ -8,34 +8,38 @@
 	let { data }: { data: SeriesCardsData } = $props();
 </script>
 
-<PageHeader title="Series" lede="What we are preaching and when." />
+<svelte:head><title>Series · Crestview Media Team</title></svelte:head>
 
-{#if data.series.length}
-	<ul class="grid">
-		{#each data.series as s (s.id)}
-			<li>
-				<Card title={s.title} figure={s.state === 'now' ? 'Now' : 'Coming up'} pad="md">
-					{#if s.art}
-						<img
-							class="art"
-							src={s.art.src}
-							alt={s.art.alt}
-							width={s.art.width}
-							height={s.art.height}
-							loading="lazy"
-						/>
-					{/if}
-					<p class="when">{dayWords(s.firstSunday)} to {dayWords(s.lastSunday)}</p>
-					<p class="who">{s.preachers ? `Preaching: ${s.preachers}` : 'Preachers not set yet'}</p>
-				</Card>
-			</li>
-		{/each}
-	</ul>
-{:else}
-	<EmptyState title="No series set yet" icon="calendar">
-		When the leaders add the next series it shows here.
-	</EmptyState>
-{/if}
+<div class="page-wrap page-col">
+	<PageHeader title="Series" lede="What we are preaching and when." />
+
+	{#if data.series.length}
+		<ul class="grid">
+			{#each data.series as s (s.id)}
+				<li>
+					<Card title={s.title} figure={s.state === 'now' ? 'Now' : 'Coming up'} pad="md">
+						{#if s.art}
+							<img
+								class="art"
+								src={s.art.src}
+								alt={s.art.alt}
+								width={s.art.width}
+								height={s.art.height}
+								loading="lazy"
+							/>
+						{/if}
+						<p class="when">{dayWords(s.firstSunday)} to {dayWords(s.lastSunday)}</p>
+						<p class="who">{s.preachers ? `Preaching: ${s.preachers}` : 'Preachers not set yet'}</p>
+					</Card>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<EmptyState title="No series set yet" icon="calendar">
+			When the leaders add the next series it shows here.
+		</EmptyState>
+	{/if}
+</div>
 
 <style>
 	.grid {

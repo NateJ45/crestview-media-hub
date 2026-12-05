@@ -209,6 +209,7 @@
 	lede={data.person.full}
 	back={{ href: '/admin/people', label: 'Everyone' }}
 	hideTabs
+	sem={null}
 >
 	{#snippet actions()}
 		{#if canSign && nextIsSunday && nextStep}

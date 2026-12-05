@@ -309,6 +309,7 @@
 		display: grid;
 		place-items: center;
 		cursor: pointer;
+		font: inherit; /* a bare button falls back to the system font */
 	}
 	.x :global(svg) {
 		transform: rotate(45deg);

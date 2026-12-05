@@ -180,7 +180,7 @@
 		position: relative;
 		margin: 0;
 		aspect-ratio: 16 / 9;
-		border-radius: var(--r-xs);
+		border-radius: var(--r-sm);
 		overflow: hidden;
 		background: var(--scene-bg);
 	}

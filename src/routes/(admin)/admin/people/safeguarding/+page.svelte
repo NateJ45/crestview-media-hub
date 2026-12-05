@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Safeguarding training dates: per person a training name, the date done and the date it runs
 	// out, nothing else. For leaders (the load checks safeguarding.manage). The words never say what
-	// the church requires; the hub only keeps dates.
+	// the church requires; the hub only keeps dates. The list comes first; "Add a date" is the
+	// header's one action and opens the form in a sheet, so no field runs the width of the panel.
 	import { enhance } from '$app/forms';
 	import {
 		Badge,
@@ -10,7 +11,8 @@
 		EmptyState,
 		Field,
 		Hidden,
-		ListRow
+		ListRow,
+		Sheet
 	} from '#lib/components/ui/index.js';
 	import { DUE_SOON_DAYS, type DateState } from '#lib/safeguarding.js';
 	import AdminHeader from '../../AdminHeader.svelte';
@@ -25,6 +27,7 @@
 	let expiresOn = $state('');
 	let newTraining = $state('');
 	let busy = $state('');
+	let adding = $state(false);
 
 	/** "2026-12-20" as "20 Dec 2026", joined by no-break spaces so a narrow row never splits a date. */
 	const day = (iso: string) =>
@@ -61,57 +64,16 @@
 	status={data.dates.length
 		? `${data.dates.length} kept${attention ? `, ${attention} to renew` : ''}`
 		: 'Nothing kept yet'}
-/>
+>
+	{#snippet actions()}
+		<Button icon="plus" onclick={() => (adding = true)}>Add a date</Button>
+	{/snippet}
+</AdminHeader>
 
 <div class="stack">
-	{#if f?.message}
+	{#if f?.message && !adding}
 		<p class="adm-muted" role="status" style="margin: 0">{f.message}</p>
 	{/if}
-
-	<Card sem="under-18" title="Add a date" pad="md">
-		<form
-			method="POST"
-			action="?/addDate"
-			class="stack"
-			use:enhance={done('add', () => {
-				person = training = doneOn = expiresOn = '';
-			})}
-		>
-			<Field
-				type="select"
-				label="Person"
-				id="sg-person"
-				name="person"
-				bind:value={person}
-				options={[
-					{ value: '', label: 'Pick someone' },
-					...data.people.map((p) => ({ value: p, label: p }))
-				]}
-			/>
-			<Field
-				type="select"
-				label="Training"
-				id="sg-training"
-				name="training"
-				bind:value={training}
-				options={[
-					{ value: '', label: 'Pick a training' },
-					...data.trainings.map((t) => ({ value: t.id, label: t.name }))
-				]}
-			/>
-			<Field type="date" label="Done on" id="sg-done" name="doneOn" bind:value={doneOn} />
-			<Field
-				type="date"
-				label="Runs out on"
-				id="sg-expires"
-				name="expiresOn"
-				bind:value={expiresOn}
-			/>
-			<div>
-				<Button type="submit" busy={busy === 'add'} busyLabel="Saving">Save date</Button>
-			</div>
-		</form>
-	</Card>
 
 	<Card
 		sem="under-18"
@@ -144,7 +106,7 @@
 				the old one from the Needs you list.
 			</p>
 		{:else}
-			<EmptyState variant="line" title="No dates kept yet. Add the first above." />
+			<EmptyState variant="line" title="No dates kept yet. Add the first with Add a date." />
 		{/if}
 	</Card>
 
@@ -166,7 +128,7 @@
 		<form
 			method="POST"
 			action="?/addTraining"
-			class="stack"
+			class="stack measure"
 			use:enhance={done('train', () => (newTraining = ''))}
 		>
 			<Field label="Add a training" id="sg-new" name="name" bind:value={newTraining} max={60} />
@@ -178,3 +140,55 @@
 		</form>
 	</Card>
 </div>
+
+<Sheet bind:open={adding} title="Add a date" side="right" size="tall">
+	<form
+		id="sg-add"
+		method="POST"
+		action="?/addDate"
+		class="stack"
+		use:enhance={done('add', () => {
+			person = training = doneOn = expiresOn = '';
+			adding = false;
+		})}
+	>
+		{#if f?.message && !f.ok}
+			<p class="adm-muted" role="status" style="margin: 0">{f.message}</p>
+		{/if}
+		<Field
+			type="select"
+			label="Person"
+			id="sg-person"
+			name="person"
+			bind:value={person}
+			options={[
+				{ value: '', label: 'Pick someone' },
+				...data.people.map((p) => ({ value: p, label: p }))
+			]}
+		/>
+		<Field
+			type="select"
+			label="Training"
+			id="sg-training"
+			name="training"
+			bind:value={training}
+			options={[
+				{ value: '', label: 'Pick a training' },
+				...data.trainings.map((t) => ({ value: t.id, label: t.name }))
+			]}
+		/>
+		<Field type="date" label="Done on" id="sg-done" name="doneOn" bind:value={doneOn} />
+		<Field
+			type="date"
+			label="Runs out on"
+			id="sg-expires"
+			name="expiresOn"
+			bind:value={expiresOn}
+		/>
+	</form>
+	{#snippet footer()}
+		<Button type="submit" form="sg-add" full busy={busy === 'add'} busyLabel="Saving">
+			Save date
+		</Button>
+	{/snippet}
+</Sheet>

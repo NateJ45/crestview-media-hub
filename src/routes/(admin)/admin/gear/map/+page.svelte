@@ -12,7 +12,7 @@
 
 <svelte:head><title>Booth maps · Gear · Leaders · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap page-col">
+<div class="adm-col">
 	<PageHeader
 		title="Booth maps"
 		back={{ href: '/admin/gear', label: 'Gear' }}

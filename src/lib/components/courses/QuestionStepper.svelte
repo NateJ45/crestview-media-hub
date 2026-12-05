@@ -167,6 +167,7 @@
 		width: 100%;
 		height: var(--tap);
 		padding: 0;
+		font: inherit; /* a bare button falls back to the system font */
 		border: 0;
 		border-radius: var(--r-hair);
 		background: none;
