@@ -3656,22 +3656,26 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 **Where it is** (2026-12-05).
 
 - Chat: the rail (a room, a person under Direct messages and the pinned places: open, new tab,
-  copy link, mute a room you are not in), a message (reply, reply in thread, add a reaction, the
+  copy link, and for a room you are not in its four "Tell me about" levels and mute), a message (reply, reply in thread, add a reaction, the
   ••• list, report, hide and take down set apart), a person's name or picture in a thread and
   their row in the member list (view profile, mention, message).
 - The sidebar's items, in every workspace: open, new tab, copy link.
 - Tables, through `DataTable`'s `rowmenu` (`ContentList` passes it on): the page gives the
   row's own actions and the table puts a linked row's link first. Roster (Edit), Guides (the
-  "More" list), Events (Crew, Edit, Copy this event), to-dos (Take it and the "More" list), gear
+  "More" list), Events (Crew, Edit, Copy this event), to-dos (Mark done, Take it and the "More" list), gear
   in the leaders' list (Edit, Open the card), worship documents (Move and the "More" list), a
   public page's sections (Edit, move up and down, hide, Remove). Only the row's own link is ours:
   any other link in the row keeps the browser's menu (`links: '<the row's href>'`).
 - Boards, through `StageBoard`'s `cardmenu`: the page gives "Open" and the board adds its
   "Move to ..." list (Try a Sunday enquiries, media requests, the Training board, the social
   desk and its phone day list). Touch keeps the board's own long press, which drags.
-- A notification in the inbox: open, new tab, copy link, Mark as read while it is unread.
+- A notification in the inbox: open, new tab, copy link, its own answer buttons ("I'll be
+  there", "Yes, I can" and "No", through the same `runAction`), Mark as read while it is unread.
 - A picture or video tile in the media library (`PictureGrid`, `media: true`): open, new tab,
-  copy link, Select. Shift keeps "Save image as".
+  copy link, Select, and through `tilemenu` the bulk bar's two actions for that one picture
+  ("Archive this picture", "Set release and approver": the tile becomes the selection and the
+  same confirm or release sheet opens, so the release rules are the bulk bar's). Shift keeps
+  "Save image as".
 - A fault on the leaders' board, when its "More" list holds more than Archive.
 - Every other link in the signed-in hub, through the hub-wide link rule: the leader tabs and
   Academy tabs, the top rail, home modules, People, Under 18s, Paths, Staff, the directory, the
@@ -3687,7 +3691,11 @@ headings and empty space (copy, search and Inspect stay the browser's); the live
 checklist (`data-no-ctx`); `/go` and sign-in; public pages for visitors. In chat, not offered
 because the hub has no such action: mark one room read or unread from the rail (the server marks
 read up to a message of the open room), a link to one message, leaving a conversation from the
-rail (its confirm lives in the open room's header menu).
+rail (its confirm lives in the open room's header menu). A person outside chat (Roster,
+People, the directory): "Message" needs chat's own opaque person id, which those pages do not
+carry, and "Say thanks" is a sheet on the person's page, one press away. A Schedule cell: it is
+a field (the browser keeps its menu there), clearing it is the blank choice in its own list, and
+asking for cover lives on "Needs you".
 
 ## Do and don't
 
