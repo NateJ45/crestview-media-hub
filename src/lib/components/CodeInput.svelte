@@ -130,7 +130,9 @@
 	}
 	.enhanced .boxes {
 		display: grid;
-		grid-template-columns: repeat(6, minmax(0, 1fr));
+		/* Three, a wider gap, three (the email reads 123 456). The gap is a column of its own, so all
+		   six boxes stay the same width. */
+		grid-template-columns: repeat(3, minmax(0, 1fr)) var(--s-2) repeat(3, minmax(0, 1fr));
 		gap: var(--s-2);
 	}
 	.box {
@@ -148,9 +150,8 @@
 			border-color var(--dur-1) var(--press),
 			box-shadow var(--dur-1) var(--press);
 	}
-	/* A little extra room after the third box, like the code in the email (123 456). */
-	.box.mid {
-		margin-right: var(--s-2);
+	.box.mid + .box {
+		grid-column-start: 5;
 	}
 	.box.filled {
 		border-color: var(--ink3);
@@ -176,9 +177,6 @@
 		.box {
 			height: 60px;
 			font-size: var(--t-lg);
-		}
-		.box.mid {
-			margin-right: 0;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

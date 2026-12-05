@@ -1504,7 +1504,7 @@ Other shared pieces: `Icon` (inline stroke icons, a label always beside or on th
 `PhotoPlaceholder` (an approved photo, wearing its job's screen when it has a `tone`, or a finished panel in the job's colour and no text; "A year of pictures and the job screens"), the
 frame pieces (`AppShell`, `PublicShell`, `TopLine`, `Dock`, `Closing`, `TryDialog`, `Sidebar`, `AccountMenu`, `TopRail`, `HubNav`,
 `ThemeChoice`, `TextSizeChoice`), `CodeInput` (the 6-digit sign-in code over one real input,
-`autocomplete="one-time-code"`), `SharedNotice`, `TryForm` (posts to `/try`, works without
+`autocomplete="one-time-code"`; three boxes, a gap column, three boxes, so all six are the same width), `SharedNotice`, `TryForm` (posts to `/try`, works without
 scripts) and, on public pages, `JoinPrompt` and `GuideCard`. One wording per action: "I can't make
 it" everywhere.
 
