@@ -376,7 +376,11 @@ export async function trainedJobs(db: D1Database, person: string): Promise<Event
 	return (Object.keys(r) as EventJobKey[]).filter((k) => (r[k] ?? '').trim() === 'Trained');
 }
 
-/** One guarded INSERT: a place only while the event is open, not past and the role not full. */
+/**
+ * One guarded INSERT: a place only while the event is open, not past and the role not full.
+ * A place someone takes themselves (`taken`) also needs them to hold no other place on the
+ * event, checked in the same statement so two takes at once can never both land.
+ */
 async function guardedInsert(
 	db: D1Database,
 	eventId: string,
@@ -396,7 +400,10 @@ async function guardedInsert(
 			   AND (SELECT date FROM events WHERE id = ?2) >= ?8
 			   AND EXISTS (SELECT 1 FROM event_roles WHERE id = ?3 AND event_id = ?2 AND archived_at IS NULL)
 			   AND (SELECT COUNT(*) FROM event_assignments WHERE role_id = ?3 AND archived_at IS NULL)
-			       < (SELECT needs FROM event_roles WHERE id = ?3)`
+			       < (SELECT needs FROM event_roles WHERE id = ?3)
+			   AND (?5 <> 'taken' OR NOT EXISTS (
+			     SELECT 1 FROM event_assignments
+			     WHERE event_id = ?2 AND person = ?4 AND archived_at IS NULL))`
 		)
 		.bind(crypto.randomUUID(), eventId, roleId, person, source, by, now.toISOString(), today)
 		.run()

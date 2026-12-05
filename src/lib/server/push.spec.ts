@@ -8,7 +8,9 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { markRead } from './for-you';
+import { DAILY_CAP } from '#lib/push-rules.js';
 import { b64url } from './push-crypto';
+import { SELF_LIMITS } from './self-limits';
 import {
 	devicesFor,
 	GONE_LIMIT,
@@ -87,6 +89,32 @@ const who = (person: string, userId: string, sessionId = `s-${userId}`): Who => 
 const jordan = () => who('Jordan', 'u-jordan');
 const join = (w: Who, name: string, now = DAY) =>
 	subscribe(deps(now), w, { endpoint: endpoint(name), keys });
+
+/** A db whose read of the day's send count answers now but hands it back only once `gate` opens. */
+function holdCount(base: D1Database, gate: Promise<void>): D1Database {
+	const wrap = (st: D1PreparedStatement): D1PreparedStatement =>
+		({
+			bind: (...v: unknown[]) => wrap(st.bind(...v)),
+			first: async <T>() => {
+				const r = await st.first<T>();
+				await gate;
+				return r;
+			},
+			run: () => st.run(),
+			all: () => st.all()
+		}) as unknown as D1PreparedStatement;
+	return new Proxy(base, {
+		get(t, k) {
+			if (k === 'prepare')
+				return (sql: string) => {
+					const st = t.prepare(sql);
+					return /^SELECT COUNT\(\*\) AS n FROM push_sends/.test(sql) ? wrap(st) : st;
+				};
+			const v = Reflect.get(t, k);
+			return typeof v === 'function' ? v.bind(t) : v;
+		}
+	});
+}
 
 let n = 0;
 async function ask(asked: string, slot = 'tradCamera') {
@@ -215,6 +243,27 @@ describe('sending', () => {
 		expect(sent).toHaveLength(5);
 	});
 
+	it('keeps the daily cap when two runs overlap', async () => {
+		await join(jordan(), 'a');
+		for (const slot of SLOTS.slice(0, DAILY_CAP - 1)) {
+			await ask('Jordan', slot);
+			await sendPush(deps());
+		}
+		expect(sent).toHaveLength(DAILY_CAP - 1);
+		// The second run reads the day's count, then waits while the first run sends.
+		let open!: () => void;
+		const gate = new Promise<void>((r) => (open = r));
+		const slow = sendPush({ ...deps(), db: holdCount(db, gate) });
+		await ask('Jordan', SLOTS[DAILY_CAP - 1]);
+		await sendPush(deps());
+		await ask('Jordan', SLOTS[DAILY_CAP]);
+		open();
+		await slow;
+		expect(sent.length).toBeLessThanOrEqual(DAILY_CAP);
+		const n = db.raw.prepare('SELECT COUNT(*) AS n FROM push_sends').get() as { n: number };
+		expect(n.n).toBeLessThanOrEqual(DAILY_CAP);
+	});
+
 	it('does not push what was already read in the hub', async () => {
 		await join(jordan(), 'a');
 		const key = await ask('Jordan');
@@ -291,6 +340,25 @@ describe('devices belong to the signed-in person', () => {
 			{ endpoint: endpoint('a') }
 		])
 			expect(await subscribe(deps(), jordan(), input)).toEqual({ ok: false, reason: 'invalid' });
+	});
+
+	it('refuses a key that is not a point on the curve', async () => {
+		const bad = new Uint8Array(65);
+		bad[0] = 4;
+		bad.fill(7, 1);
+		expect(
+			await subscribe(deps(), jordan(), {
+				endpoint: endpoint('a'),
+				keys: { p256dh: b64url(bad), auth: keys.auth }
+			})
+		).toEqual({ ok: false, reason: 'invalid' });
+	});
+
+	it('stops taking new devices after the daily cap', async () => {
+		for (let i = 0; i < SELF_LIMITS.push; i++)
+			expect((await join(jordan(), `d${i}`)).ok).toBe(true);
+		expect(await join(jordan(), 'one-more')).toEqual({ ok: false, reason: 'limit' });
+		expect(await devicesFor(db, 'Jordan')).toHaveLength(SELF_LIMITS.push);
 	});
 
 	it('moves a shared browser to whoever signed in last, and only its owner can switch it off', async () => {

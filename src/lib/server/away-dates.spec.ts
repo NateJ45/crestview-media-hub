@@ -21,6 +21,7 @@ import {
 } from './away-dates';
 import { endMine, saveDaysHub, saveStretch, saveWeeksHub, availabilityTiles } from './availability';
 import { setAway } from './team-actions';
+import { SELF_LIMITS } from './self-limits';
 import { runEdit } from './admin-actions';
 
 const TODAY = '2026-11-23';
@@ -240,6 +241,21 @@ describe('saving, hub first', () => {
 			(await saveStretch(s.deps, 'Pat', { from: '2027-01-01', to: '2027-12-31', week: 0 }, ctx)).ok
 		).toBe(false);
 		expect(s.sent).toEqual([]);
+	});
+
+	it('stops saving stretches after the daily cap', async () => {
+		const s = fakeSheet();
+		const ctx = { rows: [], today: TODAY };
+		const stretch = (i: number) => ({
+			from: addDays('2027-01-01', i),
+			to: addDays('2027-01-01', i + 1),
+			week: 0
+		});
+		for (let i = 0; i < SELF_LIMITS.away; i++)
+			expect((await saveStretch(s.deps, 'Pat', stretch(i), ctx, NOW)).ok).toBe(true);
+		const r = await saveStretch(s.deps, 'Pat', stretch(99), ctx, NOW);
+		expect(r).toMatchObject({ ok: false });
+		expect(await liveAway(db, { person: 'Pat' })).toHaveLength(SELF_LIMITS.away);
 	});
 
 	it('taking back a stretch ends it and un-marks only what nothing else covers', async () => {

@@ -19,6 +19,7 @@ import { passedCourses } from './courses.js';
 import { addDays, audit, getMeta, listPeople, listTraining, sundaysFor } from './db.js';
 import { listEnquiries, type Enquiry } from './enquiries.js';
 import { livePaths, progressFor, trainingRow } from './training-paths.js';
+import { icsText } from '#lib/ics.js';
 
 const lower = (s: string) => s.trim().toLowerCase();
 const tidy = (s: string) => lower(s.replace(/\s+/g, ' '));
@@ -582,7 +583,6 @@ export async function planEvents(
 	stamp: string
 ): Promise<string[]> {
 	const [own, showing] = await Promise.all([planFor(db, rota), showingFor(db, rota, from)]);
-	const esc = (v: string) => v.replace(/([,;\\])/g, '\\$1');
 	const event = (id: string, date: string, summary: string) =>
 		[
 			'BEGIN:VEVENT',
@@ -590,7 +590,7 @@ export async function planEvents(
 			`DTSTAMP:${stamp}`,
 			`DTSTART;VALUE=DATE:${date.replaceAll('-', '')}`,
 			`DTEND;VALUE=DATE:${addDays(date, 1).replaceAll('-', '')}`,
-			`SUMMARY:${esc(summary)}`,
+			`SUMMARY:${icsText(summary)}`,
 			'END:VEVENT'
 		].join('\r\n');
 	const mine =
