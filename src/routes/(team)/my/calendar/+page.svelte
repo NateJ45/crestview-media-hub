@@ -12,7 +12,9 @@
 		PageHeader,
 		Sheet
 	} from '#lib/components/ui/index.js';
+	import CalendarPreview from '#lib/components/team/CalendarPreview.svelte';
 	import CalendarSubscribe from '#lib/components/team/CalendarSubscribe.svelte';
+	import StepHeading from '#lib/components/team/StepHeading.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
 	import type { PageProps } from './$types';
 
@@ -21,20 +23,25 @@
 	let steps = $state(false);
 	let asking = $state(false);
 	let resetForm = $state<HTMLFormElement>();
+	// One card an app from 1024px; the same words in a sheet on a phone.
+	const APPS = [
+		{ name: 'iPhone or iPad', steps: 'Tap Subscribe in your calendar, then Subscribe.' },
+		{
+			name: 'Google Calendar',
+			steps:
+				'Copy link, then on a computer open Google Calendar, Other calendars, From URL, and paste it.'
+		},
+		{ name: 'Outlook', steps: 'Copy link, then Add calendar, Subscribe from web, and paste it.' }
+	];
 </script>
 
 <svelte:head><title>Your calendar · Crestview Media Team</title></svelte:head>
 
 {#snippet appSteps()}
 	<ul class="stack">
-		<li>
-			<strong>iPhone or iPad:</strong> tap Subscribe in your calendar, then Subscribe.
-		</li>
-		<li>
-			<strong>Google Calendar:</strong> Copy link, then on a computer open Google Calendar, Other calendars,
-			From URL, and paste it.
-		</li>
-		<li><strong>Outlook:</strong> Copy link, then Add calendar, Subscribe from web.</li>
+		{#each APPS as app (app.name)}
+			<li><strong>{app.name}:</strong> {app.steps}</li>
+		{/each}
 	</ul>
 {/snippet}
 
@@ -47,37 +54,45 @@
 
 	{#if data.links}
 		<div class="dash">
-			<div class="p-6 stack">
-				<Card title="Subscribe">
+			<Card class="s-7 m-12" title="Subscribe" sem="dates">
+				<div class="stack">
 					<CalendarSubscribe links={data.links} manage={false} copy={false} docked />
-				</Card>
-				<div class="from-wide">
-					<Card title="In each app">{@render appSteps()}</Card>
+					<CalendarPreview next={data.next} />
 				</div>
-				<ul class="ui-list below-wide">
-					<ListRow title="How to add it in other apps" onclick={() => (steps = true)} />
-				</ul>
-			</div>
-			<Card class="p-6" title="Your link">
-				<SharePanel
-					url={data.links.https}
-					qrUrl={data.links.webcal}
-					name="your calendar"
-					secret
-					copyDocked
-				>
-					<form method="POST" action="?/reset" use:enhance bind:this={resetForm}>
-						<Button variant="quiet" icon="close" onclick={() => (asking = true)}>
-							Reset the link
-						</Button>
-					</form>
-				</SharePanel>
-				<p>
-					If you shared it by mistake, reset it: the old one stops working and you subscribe again
-					with the new one.
-				</p>
-				{#if form?.reset}<p role="status">Done. The old link no longer works.</p>{/if}
 			</Card>
+			<Card class="s-5 m-12" title="Your link" sem="dates">
+				<div class="stack">
+					<SharePanel
+						url={data.links.https}
+						qrUrl={data.links.webcal}
+						name="your calendar"
+						secret
+						copyDocked
+					>
+						<form method="POST" action="?/reset" use:enhance bind:this={resetForm}>
+							<Button variant="quiet" icon="close" onclick={() => (asking = true)}>
+								Reset the link
+							</Button>
+						</form>
+					</SharePanel>
+					<p class="fine">
+						Shared it by mistake? Reset it: the old one stops working and you subscribe again with
+						the new one.
+					</p>
+					{#if form?.reset}<p role="status">Done. The old link no longer works.</p>{/if}
+				</div>
+			</Card>
+			{#each APPS as app, i (app.name)}
+				<Card class="s-4 m-4 from-wide" pad="md">
+					<div class="stack-sm">
+						<StepHeading n={i + 1}>{app.name}</StepHeading>
+						<p class="fine">{app.steps}</p>
+					</div>
+				</Card>
+			{/each}
+			<ul class="ui-list below-wide">
+				<ListRow title="How to add it in other apps" onclick={() => (steps = true)} />
+			</ul>
 		</div>
 		<Sheet bind:open={steps} title="In each app" closeLabel="Close">
 			{@render appSteps()}

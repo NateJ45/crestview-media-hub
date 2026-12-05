@@ -2339,6 +2339,36 @@ The volunteer's own forms (`/my/check-in`, `/my/problem`, `/my/cant-make-it`, `/
 - **Step 2, who and what in return** (`team/SwapPartner`): a row a person, avatar, first name and the level chip in a fixed 11rem column from 720px so every person's choices start on one line; their Sundays are tiles (short date over the job) in two columns, three when there are exactly three. Someone with nothing to give back keeps their row with one calm line.
 - The page header counts what is waiting ("1 waiting on you", "1 of yours waiting"). One docked bar says the swap in words before it is sent; the rota still changes only when a leader approves.
 
+## Rota, calendar, inbox, recap and story (2026-12-05, polish campaign)
+
+The volunteer's reading pages, redone so each uses the width and none ends on half a row.
+
+- **Full rota, by Sunday** (`team/RotaDayCard`, `team/EndSquareGrid`): from 1024px each month is
+  an `EndSquareGrid` of day cards (2 columns to 1279px, 3 from 1280px) whose last card takes the
+  columns left over, so a month never ends on a ragged row. A card's header carries the date and
+  one figure ("2 needed"); "Special" moved down beside the note. A day the reader is on opens with
+  an accent strip in their own words ("You're on Camera, Traditional"). Services sit side by side
+  when the card is wide enough and stack when it is not. Links on a card (a name, a job, Order of
+  service) get the hub's link menu by themselves; a card adds no menu of its own.
+- **Your calendar** (`/my/calendar`): a `.dash`, "Subscribe" (`s-7`) beside "Your link" (`s-5`).
+  Subscribe shows `team/CalendarPreview`: the reader's next Sunday drawn as the calendar event
+  they will get (date tile, jobs, time, arrive by, room), or a calm line when nothing is ahead.
+  From 1024px the three apps are three numbered cards (`StepHeading`) in one row; below, one row
+  opens them in a sheet. Copy link is offered once at each width (the link card on desktop, the
+  docked bar on a phone).
+- **For you rows** (`notices/NoticeRow`): the detail line wraps to two lines and then clamps,
+  never one cut line; from 720px the quick answers come before the "more" button so that button
+  makes a straight column down the list.
+- **Your recap** (`recap/RecapOwn`): "What went well" opens with a stub (date tile, "You served",
+  the jobs) and lists only what the stub has not already said; the columns are 7 and 5.
+- **Your story** (`team/StoryRecap`): the first sentence is the lead (`--t-xl`), the rest read
+  under it in the reading size; "In numbers" beside it is rows of a word and a figure (served,
+  still ahead, one row a job, fullest month). A row with nothing to count is left out, and with
+  no figures at all the words take the full width.
+- **Welcome** (`/welcome`): the form template with "Good to know" as its aside; the offer and
+  "Not now" are the same width, side by side when there is room and stacked on a phone.
+- **First Sunday pack** (`team/PackParts`): each part says where it comes in the day ("2 of 6").
+
 ## Academy
 
 The one place to learn (2026-11-28), job-first since 2026-11-30 (docs/ACADEMY-PLAN.md). Every view starts with `academy/AcademyHeader`: the view's own title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`): **Home**, **My jobs** (team only), **Library** and **Progress**. Four tabs, so the row fits a phone; five is the most. Which tab is lit and the breadcrumb come from `academyPlace`: the Library lights for `/my/learn/library`, course and lesson pages (`/my/learn/c/...`), Practice drills and the guides (`/wiki`, URLs unchanged, breadcrumb "Academy > Library"). Church staff off the rota have no Academy: they get the plain Guides header and no breadcrumb to it.
