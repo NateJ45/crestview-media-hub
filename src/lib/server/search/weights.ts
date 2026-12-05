@@ -43,6 +43,7 @@ export const WEIGHTS = {
 		lesson: 3,
 		document: 2,
 		gear: 2,
+		'gear-map': 2,
 		screen: 2,
 		course: 1,
 		path: 0,

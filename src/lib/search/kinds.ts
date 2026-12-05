@@ -12,6 +12,7 @@ export const UNIT_KINDS = [
 	'checklist',
 	'document',
 	'gear',
+	'gear-map',
 	'fault',
 	'news',
 	'meeting',

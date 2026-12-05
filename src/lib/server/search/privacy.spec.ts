@@ -184,6 +184,7 @@ describe('worship only', () => {
 			for (const h of hits) {
 				expect([
 					'gear',
+					'gear-map',
 					'help',
 					'person',
 					'sunday',
@@ -214,7 +215,9 @@ describe('worship only', () => {
 describe('church staff and signed out', () => {
 	it('staff get guides, not the team area', async () => {
 		const hits = (await ask('staff', 'balcony camera')).groups.flatMap((g) => g.hits);
-		expect(hits.filter((h) => ['gear', 'fault', 'person'].includes(h.kind))).toEqual([]);
+		expect(hits.filter((h) => ['gear', 'gear-map', 'fault', 'person'].includes(h.kind))).toEqual(
+			[]
+		);
 	});
 
 	it('the sound desk trainer is for the team only (its own capability)', async () => {
