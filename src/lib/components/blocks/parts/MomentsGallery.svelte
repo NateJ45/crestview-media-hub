@@ -304,6 +304,38 @@
 		color: var(--white);
 		background: color-mix(in srgb, var(--black) 60%, transparent);
 	}
+	/* Phones (2026-12-05 polish pass): the same three rows as the wide stage, each one a swipe
+	   row out to the screen edges, instead of a two-column grid about five screens tall. Every
+	   tile is still a button in reading order; the second row starts half a tile in, so the
+	   three never line up into a table. */
+	@media (max-width: 639.98px) {
+		.canvas {
+			grid-template-columns: minmax(0, 1fr);
+			margin-inline: calc(-1 * var(--pub-gutter));
+		}
+		.line {
+			display: flex;
+			gap: var(--pub-grid-gap);
+			margin: 0;
+			padding: var(--s-1) var(--pub-gutter);
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x proximity;
+			scroll-padding-inline: var(--pub-gutter);
+			scrollbar-width: none;
+		}
+		.line::-webkit-scrollbar {
+			display: none;
+		}
+		.line:nth-child(2) {
+			padding-inline-start: calc(var(--pub-gutter) + 19vw);
+		}
+		.line li {
+			flex: none;
+			width: 38vw;
+			scroll-snap-align: start;
+		}
+	}
 	@media (min-width: 640px) {
 		.canvas {
 			grid-template-columns: repeat(3, minmax(0, 1fr));

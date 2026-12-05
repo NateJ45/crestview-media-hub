@@ -1,11 +1,12 @@
 <script lang="ts">
 	// "What you get": what a volunteer takes away, written for teenagers and their parents (skills,
-	// service hours, something for a CV or a college form). A small bento after the catalogue's
-	// "scaling successful companies" grid: the first card big and dark, the rest plain cards. A
-	// link under it goes to the under-18s answer. Nothing moves but the page's own scroll reveal.
-	// Round 2: below 640px the lead card stands alone and the small cards are one swipeable
-	// snap row under it (the next card peeks in), instead of a stack about 1000px tall; from
-	// 640px the small cards' list steps aside (display: contents) and the bento is as before.
+	// service hours, something for a CV or a college form). Polish pass (2026-12-05, after Vanta's
+	// and Dropbox's benefits sections on Mobbin): one composition, not a bento of boxes. The first
+	// item is the lead, a dark panel with its title at statement size; the rest are a ruled list
+	// beside it (two columns from 1024px, one under it on phones), each a title and a sentence
+	// under a hairline. No boxes round the small items and no swipe row: the page has enough
+	// carousels, and four short rows read faster than they swipe. A link under it goes to the
+	// under-18s answer. Nothing moves but the page's own scroll reveal.
 	import type { PerksBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import InlineText from './InlineText.svelte';
@@ -22,15 +23,14 @@
 	</div>
 	{#if items.length}
 		<div class="grid" data-n={items.length}>
-			<div class="card lead">
+			<div class="lead">
 				<h3>{items[0].title}</h3>
 				<p>{items[0].text}</p>
 			</div>
 			{#if items.length > 1}
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<ul class="rest" role="list" tabindex="0" aria-label="More of what you get">
+				<ul class="rest" role="list">
 					{#each items.slice(1) as item, i (i)}
-						<li class="card">
+						<li>
 							<h3>{item.title}</h3>
 							<p>{item.text}</p>
 						</li>
@@ -80,101 +80,95 @@
 	}
 	.grid {
 		display: grid;
-		gap: var(--pub-grid-gap);
+		gap: var(--pub-stack-2);
 		grid-template-columns: minmax(0, 1fr);
+		align-items: stretch;
 	}
-	/* Phone: the small cards in one row out to the screen edge, about 1.25 to a screen. */
+	/* The lead: the one dark panel, its words set low and large. */
+	.lead {
+		display: grid;
+		align-content: end;
+		gap: var(--s-3);
+		min-height: 14rem;
+		padding: var(--pub-card-pad);
+		/* A card's corner while it runs the column's full width (the spacing audit keeps 16px and
+		   over for the page's inset panels); the larger corner comes with the larger panel. */
+		border-radius: var(--r-lg);
+		background: var(--pub-stage);
+		min-width: 0;
+	}
+	.lead h3 {
+		margin: 0;
+		max-width: 9em;
+		font-size: var(--pub-statement);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
+		color: var(--pub-on-stage);
+		text-wrap: balance;
+	}
+	.lead p {
+		margin: 0;
+		max-width: 26em;
+		font-size: var(--t-md);
+		line-height: var(--lh-body);
+		color: var(--pub-quiet-on-stage);
+	}
+	/* The rest: a ruled list, a title and one sentence under each hairline. */
 	.rest {
 		list-style: none;
-		margin: 0 calc(-1 * var(--pub-gutter));
-		padding: 0 var(--pub-gutter) var(--s-2);
+		margin: 0;
+		padding: 0;
 		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: calc((100% - 2 * var(--pub-gutter) - var(--pub-grid-gap)) / 1.25);
-		gap: var(--pub-grid-gap);
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scroll-snap-type: x mandatory;
-		scroll-padding-inline: var(--pub-gutter);
-		scrollbar-width: none;
+		grid-template-columns: minmax(0, 1fr);
+		column-gap: var(--pub-stack-2);
+		align-content: stretch;
+		min-width: 0;
 	}
-	.rest::-webkit-scrollbar {
-		display: none;
+	.rest li {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding-block: var(--s-5) var(--s-6);
+		border-top: 1px solid var(--pub-rule);
+		min-width: 0;
 	}
-	.rest > li {
-		scroll-snap-align: start;
+	.rest h3 {
+		margin: 0;
+		font-size: var(--t-xl);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-head);
+		letter-spacing: var(--track-tight);
+		color: var(--pub-ink);
 	}
-	/* The cards hold no links, so the row itself takes focus (arrow keys then scroll it). */
-	.rest:focus-visible {
-		outline: 3px solid var(--acc);
-		outline-offset: 2px;
-		border-radius: var(--r-sm);
+	.rest p {
+		margin: 0;
+		max-width: 30em;
+		font-size: var(--t-md);
+		line-height: var(--lh-body);
+		color: var(--pub-quiet);
 	}
 	@media (min-width: 640px) {
 		.rest {
-			display: contents;
-		}
-		.grid .lead {
-			min-height: 14rem;
-		}
-		.grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.lead {
-			grid-column: 1 / -1;
 		}
 	}
 	@media (min-width: 1024px) {
 		.grid {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+			gap: var(--pub-stack-3);
 		}
-		/* The big card takes two rows on the left; the rest fill around it. */
+		.grid[data-n='1'] {
+			grid-template-columns: minmax(0, 1fr);
+		}
 		.lead {
-			grid-column: 1 / 2;
-			grid-row: span 2;
+			min-height: 26rem;
+			border-radius: var(--r-xl);
 		}
-		.grid[data-n='1'] .lead {
-			grid-column: 1 / -1;
-			grid-row: auto;
+		/* Rows share the panel's height, so the last rule sits on the panel's foot. */
+		.rest {
+			grid-auto-rows: 1fr;
 		}
-	}
-	.card {
-		display: grid;
-		margin: 0;
-		align-content: start;
-		gap: var(--s-2);
-		padding: var(--pub-card-pad);
-		border-radius: var(--r-lg);
-		background: var(--pub-paper);
-		box-shadow: var(--ring);
-		min-width: 0;
-	}
-	.card h3 {
-		margin: 0;
-		font-size: var(--t-lg, 1.25rem);
-		font-weight: var(--w-bold);
-		line-height: var(--lh-head);
-		color: var(--pub-ink);
-	}
-	.card p {
-		margin: 0;
-		line-height: var(--lh-body);
-		color: var(--pub-quiet);
-	}
-	.lead {
-		align-content: end;
-		min-height: 10rem;
-		background: var(--pub-stage);
-		box-shadow: none;
-	}
-	.lead h3 {
-		font-size: var(--t-2xl);
-		letter-spacing: var(--track-tight);
-		color: var(--pub-on-stage);
-	}
-	.lead p {
-		font-size: var(--t-md);
-		color: var(--pub-quiet-on-stage);
 	}
 	.act {
 		margin: 0;

@@ -281,26 +281,20 @@
 			align-items: start;
 		}
 		.photo {
-			width: min(100%, 22rem);
-			aspect-ratio: 4 / 3;
+			/* The column's full width and square to it: a picture that belongs to the layout, not
+			   a snapshot dropped on it (the tilt went in the 2026-12-05 polish pass). */
+			width: 100%;
+			aspect-ratio: 3 / 2;
 			margin-top: var(--s-4);
-			transform: rotate(-1.5deg);
-			transition: transform var(--dur-3) var(--ease-out);
-		}
-		.faq:hover .photo {
-			transform: rotate(0deg);
+			border-radius: var(--r-xl);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.q,
 		.mark,
 		.a,
-		.photo,
 		details::details-content {
 			transition: none;
-		}
-		.photo {
-			transform: none;
 		}
 	}
 </style>

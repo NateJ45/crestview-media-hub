@@ -62,18 +62,21 @@
 		font-weight: var(--w-semi);
 		color: var(--pub-quiet);
 	}
+	/* One even row: each face over its name and role, so three leaders never break two and
+	   one (2026-12-05 polish pass). The row wraps only when a fourth would not fit. */
 	ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--pub-grid-gap) var(--pub-stack-1);
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+		gap: var(--pub-grid-gap) var(--s-4);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	li {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
+		display: grid;
+		justify-items: start;
+		align-content: start;
+		gap: var(--s-2);
 		min-width: 0;
 	}
 	.face {

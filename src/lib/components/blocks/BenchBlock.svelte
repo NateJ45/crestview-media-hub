@@ -254,8 +254,9 @@
 		}
 		.stage {
 			display: grid;
+			/* The photo is the column's lead: its full width, square to the text above it. */
 			margin-top: var(--pub-stack-1);
-			width: min(100%, 20rem);
+			width: 100%;
 		}
 		.frame {
 			grid-area: 1 / 1;
@@ -263,7 +264,7 @@
 			display: grid;
 			gap: var(--s-3);
 			opacity: 0;
-			transform: translateY(24px) rotate(2deg) scale(0.96);
+			transform: translateY(12px) scale(0.985);
 			transform-origin: 50% 100%;
 			transition:
 				opacity var(--dur-3) var(--ease-out),
@@ -272,11 +273,11 @@
 		}
 		.frame.on {
 			opacity: 1;
-			transform: rotate(-1.5deg);
+			transform: none;
 		}
 		.frame :global(.photo),
 		.frame :global(.ph) {
-			aspect-ratio: 4 / 3;
+			aspect-ratio: 3 / 2;
 			height: auto;
 			min-height: 0;
 		}
@@ -325,15 +326,17 @@
 		align-items: center;
 		gap: var(--s-2);
 		justify-self: start;
-		padding: var(--s-1) var(--s-3);
-		border-radius: var(--r-pill);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
-		color: var(--pub-ink);
-		box-shadow: var(--ring);
+		color: var(--pub-quiet);
 		white-space: nowrap;
 	}
+	/* Only a job that wants people wears the pill, so the word that matters is the one that
+	   stands out; "room for more" is a quiet word beside its dot. */
 	.wanted .word {
+		padding: var(--s-1) var(--s-3);
+		border-radius: var(--r-pill);
+		color: var(--pub-ink);
 		box-shadow: inset 0 0 0 var(--ring-w-2) var(--tone);
 	}
 	.dot {
