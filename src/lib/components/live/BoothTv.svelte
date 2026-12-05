@@ -17,6 +17,8 @@
 	import { readoutTime } from '#lib/console.js';
 	import { churchTime } from '#lib/church-clock.js';
 	import { sem } from '#lib/semantics.js';
+	import { JOB_NAMES } from '#lib/cue-grid.js';
+	import type { JobTone } from '#lib/team.js';
 	import { TV_REFRESH_MS, tvDate, type TvCrew } from '#lib/booth-tv.js';
 
 	let { live, crew }: { live: LiveState; crew: TvCrew } = $props();
@@ -55,6 +57,14 @@
 	const progress = $derived(
 		run && isLive && items.length ? ((run.current + 1) / items.length) * 100 : 0
 	);
+	/** What each job does on the item on now: the crew's glance across the room. */
+	const cues = $derived(
+		run && isLive && current
+			? run.order.jobs
+					.map((j) => ({ job: j, cue: current.cues[j] ?? '' }))
+					.filter((c): c is { job: JobTone; cue: string } => !!c.cue)
+			: []
+	);
 	const lamps = $derived(lr.state.booth);
 	const firstLine = (s: string | undefined) => (s ?? '').split('\n')[0];
 	const booth = sem('booth');
@@ -80,11 +90,11 @@
 				<span class="statewords">{run.service} has finished</span>
 			{:else}
 				<span class="quietlamp">Not started</span>
-				<span class="statewords">Nothing called yet</span>
+				<span class="statewords">Waiting for a leader to call it</span>
 			{/if}
 		</div>
 		<time class="clock readout" aria-label="Church time {clock.spoken}">
-			<span class="hm">{clock.hm}</span><span class="sec">{clock.s}</span>
+			<span class="hm">{clock.hm}</span><span class="sec">:{clock.s}</span>
 			<span class="ampm">{clock.ampm}<small>{clock.zone}</small></span>
 		</time>
 	</header>
@@ -111,6 +121,16 @@
 							</p>
 						</div>
 					{/key}
+					{#if cues.length}
+						<ul class="cues" aria-label="What each job does now">
+							{#each cues as c (c.job)}
+								<li style:--job="var(--{c.job})">
+									<strong>{JOB_NAMES[c.job]}</strong>
+									<span>{c.cue}</span>
+								</li>
+							{/each}
+						</ul>
+					{/if}
 					<div
 						class="track"
 						role="progressbar"
@@ -318,7 +338,7 @@
 	.clock {
 		display: flex;
 		align-items: baseline;
-		gap: var(--s-1h);
+		gap: 0;
 		font-family: var(--font-num, var(--mono));
 		line-height: var(--lh-none);
 		font-variant-numeric: tabular-nums;
@@ -333,6 +353,7 @@
 		min-width: 2ch;
 	}
 	.ampm {
+		margin-left: var(--s-2);
 		display: grid;
 		gap: var(--s-1);
 		font-size: var(--t-tv-sm);
@@ -424,6 +445,39 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
+	.cues {
+		list-style: none;
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-3);
+	}
+	.cues li {
+		display: grid;
+		gap: var(--s-h);
+		min-width: 0;
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-sm);
+		background: var(--tvraise);
+		box-shadow: inset var(--ring-w-6) 0 0 var(--job); /* raw-ok: the job colour as an edge, like the crew rows */
+	}
+	.cues strong {
+		font-size: var(--t-tv-sm);
+		color: var(--tvink2);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+	}
+	.cues span {
+		font-size: var(--t-tv-md);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-tight);
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
 	.track {
 		height: var(--s-2);
 		border-radius: var(--r-hair);
@@ -486,11 +540,17 @@
 		color: var(--tvink3);
 		text-align: right;
 	}
+	.times {
+		font-size: var(--t-tv-lg);
+		gap: var(--s-5);
+	}
 	.times li {
 		display: grid;
-		grid-template-columns: 8ch minmax(0, auto) 1fr; /* raw-ok: a fixed column for times */
-		gap: var(--s-5);
+		grid-template-columns: 6ch minmax(0, auto) 1fr; /* raw-ok: a fixed column for times */
+		gap: var(--s-6);
 		align-items: baseline;
+		padding-block: var(--s-3);
+		border-bottom: var(--ring-w-1) solid var(--tvline);
 	}
 	.times strong {
 		color: var(--faceink);
@@ -671,6 +731,9 @@
 		}
 		.svc li {
 			padding-block: var(--s-1h);
+		}
+		.cues {
+			display: none;
 		}
 		.jobicon {
 			width: var(--s-8);

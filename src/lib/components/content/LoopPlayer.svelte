@@ -183,12 +183,17 @@
 		text-align: center;
 		padding: var(--s-6);
 	}
+	/* Read from the back of the room: the TV sizes, which follow the screen's width. */
 	.none p {
-		margin: 0 0 var(--s-2);
-		font-size: var(--t-lg);
+		margin: 0 0 var(--s-3);
+		font-size: var(--t-tv-lg);
+		font-weight: var(--w-semi);
 	}
 	.none .hint {
-		font-size: var(--t-base);
+		font-size: var(--t-tv-sm);
+		font-weight: var(--w-regular);
+		max-width: 32ch; /* raw-ok: a readable measure on the stage */
+		margin-inline: auto;
 		color: #d3d7df; /* raw-ok: legible on black */
 	}
 </style>
