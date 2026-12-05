@@ -63,6 +63,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/recap': 'recap.manage',
 			'/admin/setup': 'rota.read',
 			'/admin/switches': 'search.manage',
+			'/admin/setup/integrations': 'integrations.manage',
 			'/admin/logs': 'rota.read',
 			'/admin/new-people': 'newcomers.manage',
 			'/admin/first-sunday': 'firstSunday.edit',

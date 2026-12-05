@@ -65,6 +65,10 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'settings.safeguarding': ['coordinator', 'admin'],
 	'todos.read': ['volunteer', 'coordinator', 'admin'],
 	'todos.manage': ['coordinator', 'admin'],
+	// Booth links (2026-12-04): new, nothing opened them before; the AV team's lamps follow the
+	// gear list's shape (the base volunteer then, av:member now), the switches are admins'.
+	'booth.status': ['volunteer', 'coordinator', 'admin'],
+	'integrations.manage': ['admin'],
 	// The field cards (2026-12-04): the leaders and the Creative lead edit them, as they post shoots.
 	'fieldcards.edit': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	// Team chat (docs/CHAT-PLAN.md) is new: nothing opened it before.
@@ -101,7 +105,8 @@ const AV_TEAM_CAPS: readonly string[] = [
 	'faults.report',
 	'live.follow',
 	'swaps.use',
-	'checklists.use'
+	'checklists.use',
+	'booth.status'
 ];
 
 describe('old grants and their team roles (no loss, no surprise gain)', () => {

@@ -117,6 +117,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'rota.draft': { area: 'Running the rota', words: 'Use the draft rota helper' },
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
 	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },
+	'booth.status': { area: 'Sundays and the team', words: 'See whether the booth is ready' },
 	'recap.manage': { area: 'Running the rota', words: 'Make and publish the Sunday recap' },
 	'thanks.give': { area: 'Running the rota', words: 'Send thanks to volunteers' },
 	'meetings.edit': { area: 'Running the rota', words: 'Post team meetings and rehearsals' },
@@ -171,7 +172,8 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'push.manage': { area: 'The hub itself', words: 'Switch phone notifications on or off' },
 	'search.manage': { area: 'The hub itself', words: 'Manage search and reindex' },
-	'search.ai': { area: 'The hub itself', words: 'Switch the search AI features on or off' }
+	'search.ai': { area: 'The hub itself', words: 'Switch the search AI features on or off' },
+	'integrations.manage': { area: 'The hub itself', words: 'Switch the booth links on or off' }
 };
 
 /** The admin destinations (admin-nav.ts) plus the team side (My Sundays and its pages). */
@@ -278,6 +280,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'search.ai': { sees: ['the search AI switch'], group: 'setup' },
 	'live.follow': { sees: ['the live run'], group: 'team' },
 	'live.call': { sees: ['calling the live run'], group: 'today' },
+	'booth.status': { sees: ['the booth lamps'], group: 'team' },
+	'integrations.manage': { sees: ['the booth links'], group: 'setup' },
 	'minors.read': {
 		sees: ['under-18 records'],
 		group: 'people',

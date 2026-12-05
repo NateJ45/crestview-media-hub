@@ -139,3 +139,9 @@ Nathan approved these after slice 1 merged. The schema parts landed in migration
 - An existing map keeps its stored kind on save, so a signal map can never be turned into another kind by a stale draft.
 - Faults on the map use the same lamp words as the gear list; a working item with open faults shows a ring and "N open faults", never red.
 - Panic cards show "Show on the map" beside a gear chip only when the item is on a live signal map (`mapLinksFor`, one query).
+
+## Decisions made overnight (slice 4)
+
+- Search indexes a map by name and room only, so no box or cable wording is searchable; a map with gear detail stays behind the viewer.
+- Offline saving covers the viewer and its list; the editor and Plans stay network-only (`/admin` is never saved).
+- Migration 0144 adds the search triggers on their own so slice 3 could ship before it.
