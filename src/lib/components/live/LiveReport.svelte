@@ -174,9 +174,6 @@
 		{#if thanksHref}
 			<Button variant="secondary" icon="heart" href={thanksHref}>Thank the team</Button>
 		{/if}
-		{#if thanksHref}
-			<Button variant="secondary" icon="heart" href={thanksHref}>Thank the team</Button>
-		{/if}
 		{#if resumable}
 			<Button variant="quiet" busy={lr.busy} onclick={resume}>Take the End back</Button>
 		{/if}

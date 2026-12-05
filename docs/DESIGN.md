@@ -2583,6 +2583,7 @@ Components in `src/lib/components/live/`. Used on the order page, This Sunday an
 - **Phones**: while live, a person with a job (and the caller) loses the page's view controls so the Now panel is first. The page scrolls to the current tile only once the Now panel is already scrolled away.
 - **Help sheet** (`LiveHelp`): `PanicCards` in a `Sheet`, your job's and the general cards first, "Show every card", and "Tell <caller> I have a problem". The caller sees an amber notice with job and first name and one tap to clear.
 - **Booth dim**: `:root[data-booth='dim']` in `app.css`, on top of the dark theme, only while a live page is open. AA is checked by `booth-dim.spec.ts`. Never red.
+- **Polish 2026-12-05**: on a phone, a caller or follower with no job of their own reads every job's cue in two lines (never an ellipsis), in a fixed room of one row per job on the order (`--rows`) so the page still never moves; under 480 the follower's bar drops the clock's icon and its side padding so the Screen button is never clipped; the Show report sheet had "Thank the team" twice and has it once.
 - **Motion**: item changes use `rise` at 170ms; reduced motion gets none. No GSAP.
 - References (patterns only): stage-management standby and go calling, and broadcast tally practice (one caller, current and next, red only for Live).
 

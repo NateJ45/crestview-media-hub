@@ -281,7 +281,11 @@
 							</p>
 						</div>
 					{:else}
-						<ul class="allcues" aria-label="Every job's cue on this item">
+						<ul
+							class="allcues"
+							style:--rows={Math.min(4, Math.max(1, run.order.jobs.length))}
+							aria-label="Every job's cue on this item"
+						>
 							{#each allCues.slice(0, 4) as c (c.job)}
 								<li style:--jc="var(--{c.job})">
 									<span class="jn">
@@ -559,6 +563,17 @@
 			flex: none;
 		}
 		.opts:has(> .fwide):not(:has(> :global(.btn))) {
+			display: none;
+		}
+	}
+	/* The narrowest phones (320): the clock loses its icon and the bar its side padding, so the
+	   Screen button is never clipped by the bar. */
+	@media (max-width: 479.98px) {
+		.top:has(> .fscreen) {
+			padding-inline: var(--s-2);
+			gap: var(--s-1h);
+		}
+		.top:has(> .fscreen) .since :global(svg) {
 			display: none;
 		}
 	}
@@ -945,6 +960,22 @@
 		.next h2 {
 			height: 2.4em;
 			font-size: var(--t-md);
+		}
+		/* A cue is what the person came for: two lines, never cut to an ellipsis, in a fixed room
+		   (one row per job on this order) so the page still never moves. */
+		.allcues {
+			grid-template-rows: repeat(var(--rows, 4), 2.9em);
+		}
+		.allcues li {
+			align-items: flex-start;
+			white-space: normal;
+		}
+		.allcues .jt {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			line-height: var(--lh-snug);
 		}
 		.next {
 			padding: var(--s-2) var(--s-3);
