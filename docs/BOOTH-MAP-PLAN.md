@@ -122,7 +122,7 @@ to clone:
 
 ## Upgrades and planning, decided 2026-12-04
 
-Nathan approved these after slice 1 merged. The schema parts landed in migration 0140 (slice 3).
+Nathan approved these after slice 1 merged. The schema parts landed in migration 0143 (slice 3).
 
 - **Kinds.** `gear_maps.kind` is `signal` (default) or `shots`; one live map per (room, kind). Only `signal` is built. Loaders, the list page and the viewer are kind-aware so the Creative "shots" map can be added later.
 - **Status.** Boxes and lines carry `installed`, `planned` or `retiring`. The viewer has a "Today / With plans" switch. Planned is dashed and says "Planned"; retiring has a strike pattern and says "Retiring". Never amber, never colour alone.
