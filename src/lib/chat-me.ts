@@ -24,6 +24,19 @@ export async function savePrefs(change: Partial<ChatPrefs>): Promise<ChatPrefs |
 	return ((await res.json().catch(() => null)) as { prefs?: ChatPrefs } | null)?.prefs ?? null;
 }
 
+/** Pin a room to the top of your own rail, or hide a direct message until it speaks. */
+export async function saveRoomPlace(
+	room: string,
+	change: { pin?: boolean; hide?: boolean }
+): Promise<boolean> {
+	return !!(await post({ op: 'place', room, ...change }))?.ok;
+}
+
+/** Mark one room read or unread from the rail. */
+export async function markRoom(room: string, read: boolean): Promise<boolean> {
+	return !!(await post({ op: 'mark', room, read }))?.ok;
+}
+
 export async function saveRoomPref(
 	room: string,
 	change: { level?: string | null; mute?: string }

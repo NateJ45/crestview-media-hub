@@ -86,6 +86,8 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 					unread: d.unread,
 					lastAt: d.lastAt,
 					preview: d.preview,
+					...(d.pinned ? { pinned: true } : {}),
+					...(d.hidden ? { hidden: true } : {}),
 					people: d.others.flatMap((k) => {
 						const p = people.get(k);
 						return p ? [{ pid: p.pid, name: p.name, first: p.first, face: p.face }] : [];

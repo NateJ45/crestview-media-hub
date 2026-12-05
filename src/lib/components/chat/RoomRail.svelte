@@ -32,7 +32,9 @@
 	import DmStart from './DmStart.svelte';
 	import { presence } from '#lib/chat-presence.svelte.js';
 	import type { DmItem } from '#lib/chat-ui.js';
-	import { saveRoomPref } from '#lib/chat-me.js';
+	import { goto, invalidate } from '$app/navigation';
+	import { markRoom, saveRoomPlace, saveRoomPref } from '#lib/chat-me.js';
+	import ConfirmSheet from '../ui/ConfirmSheet.svelte';
 	import { LEVELS, LEVEL_WORDS, type Level } from '#lib/chat-prefs.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
@@ -67,6 +69,8 @@
 	let startOpen = $state(false);
 
 	const grouped = $derived(groupRooms(rooms));
+	// A hidden conversation stays off the list until someone writes in it (or it is the open one).
+	const listed = $derived((directs ?? []).filter((d) => !d.hidden || current(d.id)));
 	const manage = $derived(mayCreate.length > 0 || can(page.data.myRoles, 'chat.moderate'));
 	const path = $derived(page.url.pathname);
 	const current = (id: string) => page.params.room === id;
@@ -112,25 +116,108 @@
 			)
 		);
 	}
-	const roomMenu = (id: string, label: string) =>
+	// The rail's own choices, kept per person on the server (never this browser): mark one room
+	// read or unread, pin it to the top, and for a direct message hide it until someone writes in
+	// it or leave it (the same confirm and the same action as the room's header menu).
+	const NOT_SAVED = {
+		message: 'That could not be saved. Please try again.',
+		tone: 'error'
+	} as const;
+	async function place(id: string, change: { pin?: boolean; hide?: boolean }, words: string) {
+		if (!(await saveRoomPlace(id, change))) return toast.show(NOT_SAVED);
+		await invalidate('chat:rooms');
+		toast.show({
+			message: words,
+			tone: 'ok',
+			undo: async () => {
+				const back = change.pin !== undefined ? { pin: !change.pin } : { hide: !change.hide };
+				if (!(await saveRoomPlace(id, back))) throw new Error(NOT_SAVED.message);
+				await invalidate('chat:rooms');
+			}
+		});
+	}
+	async function mark(id: string, read: boolean) {
+		if (!(await markRoom(id, read)))
+			return toast.show({ message: 'There is nothing new in it to mark.', tone: 'info' });
+		await invalidate('chat:rooms');
+	}
+	let leaving = $state<{ id: string; label: string } | null>(null);
+	let leaveOpen = $state(false);
+	async function leave() {
+		const id = leaving?.id;
+		if (!id) return;
+		const res = await fetch(`/my/chat/r/${encodeURIComponent(id)}?/leave`, {
+			method: 'POST',
+			body: new FormData(),
+			headers: { 'x-sveltekit-action': 'true' }
+		}).catch(() => null);
+		leaveOpen = false;
+		if (!res?.ok) return toast.show(NOT_SAVED);
+		await invalidate('chat:rooms');
+		if (current(id)) await goto(dmPath);
+	}
+	type Row = { id: string; unread: number; pinned?: boolean };
+	const roomMenu = (r: Row, label: string, dm = false) =>
 		linkMenu(
 			label,
-			roomHref(id),
-			!current(id) &&
-				LEVELS.map((l) => ({
-					label: `Tell me about: ${LEVEL_WORDS[l].toLowerCase()}`,
-					icon: 'bell' as const,
-					onselect: () => notify(id, label, l)
-				})),
-			!current(id) && [
-				{ label: 'Mute for 8 hours', icon: 'bell', onselect: () => mute(id, label, '8h') },
+			roomHref(r.id),
+			[
+				r.unread > 0 && {
+					label: 'Mark as read',
+					icon: 'check' as const,
+					onselect: () => void mark(r.id, true)
+				},
+				r.unread === 0 &&
+					!current(r.id) && {
+						label: 'Mark unread',
+						icon: 'eye-off' as const,
+						onselect: () => void mark(r.id, false)
+					},
 				{
-					label: 'Mute until I turn it back on',
-					icon: 'bell',
-					onselect: () => mute(id, label, 'forever')
+					label: r.pinned ? 'Unpin' : 'Pin to top',
+					icon: 'pushpin' as const,
+					onselect: () =>
+						void place(
+							r.id,
+							{ pin: !r.pinned },
+							r.pinned ? `${label} is back in its usual place.` : `${label} is pinned to the top.`
+						)
+				}
+			],
+			...roomNotify(r.id, label),
+			dm && [
+				{
+					label: 'Hide conversation',
+					icon: 'eye-off' as const,
+					onselect: () =>
+						void place(r.id, { hide: true }, 'Hidden. It comes back when someone writes in it.')
+				},
+				{
+					label: 'Leave conversation',
+					danger: true,
+					onselect: () => {
+						leaving = { id: r.id, label };
+						leaveOpen = true;
+					}
 				}
 			]
 		);
+	const roomNotify = (id: string, label: string) => [
+		!current(id) &&
+			LEVELS.map((l) => ({
+				label: `Tell me about: ${LEVEL_WORDS[l].toLowerCase()}`,
+				icon: 'bell' as const,
+				onselect: () => notify(id, label, l)
+			})),
+		!current(id) && [
+			{ label: 'Mute for 8 hours', icon: 'bell' as const, onselect: () => mute(id, label, '8h') },
+			{
+				label: 'Mute until I turn it back on',
+				icon: 'bell' as const,
+				onselect: () => mute(id, label, 'forever')
+			}
+		]
+	];
 
 	// "9:30 am · Sun, Dec 6", and "Read only" once its pack down is over.
 	const crewWhen = (s: NonNullable<RoomItem['sunday']>) =>
@@ -155,7 +242,7 @@
 		class:unread={r.unread > 0}
 		href={roomHref(r.id)}
 		aria-current={current(r.id) ? 'page' : undefined}
-		use:contextMenu={() => roomMenu(r.id, r.sunday?.service ?? r.ask?.who ?? r.label)}
+		use:contextMenu={() => roomMenu(r, r.sunday?.service ?? r.ask?.who ?? r.label)}
 	>
 		<span class="glyph" aria-hidden="true"><Icon name={glyph(r)} size={18} /></span>
 		{#if r.sunday}
@@ -302,7 +389,7 @@
 							<span class="name">All conversations</span>
 						</a>
 					</li>
-					{#each shut.dm ? directs.filter((d) => d.unread > 0 || current(d.id)) : directs as d (d.id)}
+					{#each shut.dm ? listed.filter((d) => d.unread > 0 || current(d.id)) : listed as d (d.id)}
 						{@const one = !d.group ? d.people[0] : null}
 						<li transition:expand>
 							<a
@@ -310,7 +397,7 @@
 								class:unread={d.unread > 0}
 								href={roomHref(d.id)}
 								aria-current={current(d.id) ? 'page' : undefined}
-								use:contextMenu={() => roomMenu(d.id, d.label)}
+								use:contextMenu={() => roomMenu(d, d.label, true)}
 							>
 								{#if one}
 									<ChatAvatar
@@ -377,6 +464,14 @@
 
 <CreateChannel bind:open={createOpen} bind:place={createPlace} {mayCreate} />
 {#if directs}<DmStart bind:open={startOpen} />{/if}
+<ConfirmSheet
+	bind:open={leaveOpen}
+	title="Leave this conversation?"
+	confirmLabel="Leave conversation"
+	onconfirm={leave}
+>
+	<p>It leaves your list. The messages stay for the others. Start it again any time.</p>
+</ConfirmSheet>
 
 <style>
 	.rail {

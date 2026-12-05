@@ -94,6 +94,7 @@ try {
 	const labels = await page.locator(`${MENU} [role^="menuitem"]`).allTextContents();
 	const has = (w) => labels.some((l) => l.trim().startsWith(w));
 	ok(has('Open in new tab') && has('Copy link'), 'a link row offers Open in new tab and Copy link');
+	ok(has('Pin to top') || has('Unpin'), 'a chat row offers its place in the rail (Pin to top)');
 	ok(
 		(await page.locator(MENU).getAttribute('role')) === 'menu' &&
 			!!(await page.locator(MENU).getAttribute('aria-label')),
@@ -163,6 +164,10 @@ try {
 		ok(
 			mine.some((l) => l.trim().startsWith('Copy text')),
 			'the message menu offers Copy text'
+		);
+		ok(
+			mine.some((l) => l.trim().startsWith('Copy link to message')),
+			'the message menu offers Copy link to message'
 		);
 		await page.keyboard.press('Escape');
 		await page.waitForFunction((m) => !document.querySelector(m), MENU);
