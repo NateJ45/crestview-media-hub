@@ -241,10 +241,17 @@
 		display: flex;
 	}
 
+	/* The cards fill the column, so their edges sit on the heading's (polish pass, 2026-12-05:
+	   at a fixed 30rem two cards floated in the middle, inset from everything above them). A pair
+	   is wide, so from 1024px its pictures take a 4:3 frame and both whole cards stay in view. */
 	@media (min-width: 640px) {
 		.jobs {
-			grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 30rem));
-			justify-content: center;
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		}
+	}
+	@media (min-width: 1024px) {
+		.jobs:has(> li:nth-child(2):last-child) .media {
+			aspect-ratio: 4 / 3;
 		}
 	}
 </style>

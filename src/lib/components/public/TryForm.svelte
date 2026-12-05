@@ -134,8 +134,11 @@
 
 		<fieldset class="step" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
 			<legend>
-				<span class="num" aria-hidden="true">1</span>Which sounds like you?
-				<span class="many">Pick as many as you like.</span>
+				<span class="num" aria-hidden="true">1</span>
+				<span class="q">
+					Which sounds like you?
+					<span class="many">Pick as many as you like.</span>
+				</span>
 			</legend>
 			<div class="tiles">
 				{#each choices as c (c.key)}
@@ -152,9 +155,7 @@
 						</span>
 						<span class="tnm">{c.name}</span>
 						<span class="hint">{c.hint}</span>
-						<span class="ttick" aria-hidden="true">
-							<Icon name="check" size={14} stroke={3} />Chosen
-						</span>
+						<span class="ttick" aria-hidden="true"><Icon name="check" size={14} stroke={3} /></span>
 					</label>
 				{/each}
 			</div>
@@ -162,7 +163,13 @@
 		</fieldset>
 
 		<fieldset class="step">
-			<legend><span class="num" aria-hidden="true">2</span>How do we reach you?</legend>
+			<legend>
+				<span class="num" aria-hidden="true">2</span>
+				<span class="q">
+					How do we reach you?
+					<span class="many">An email or a phone number, whichever you would rather we use.</span>
+				</span>
+			</legend>
 			<div class="pair">
 				<Field
 					label="Your name"
@@ -178,7 +185,6 @@
 					label="Email or phone"
 					id="{idPrefix}-contact"
 					name="contact"
-					hint="Whichever you would rather we use."
 					autocomplete="email"
 					inputmode="email"
 					autocapitalize="off"
@@ -408,11 +414,11 @@
 		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
-	/* Compact chips, as many to a row as fit (two on a phone, three on a wide form), so the form
-	   stays about one screen. The hint stays for screen readers. "Not sure yet" has a row of its own. */
+	/* Compact chips, two to a row at every width, so the four Sunday jobs are a square and no chip
+	   is left alone on a row. The hint stays for screen readers. "Not sure yet" has a row of its own. */
 	.opts {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--s-2);
 	}
 	.opt {
@@ -484,28 +490,27 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
-	/* The tick sits on the chip's corner, so it takes no room from the name. */
+	/* A tick box at the chip's end (polish pass, 2026-12-05; it used to hang off the corner and
+	   only appear once chosen): an empty ring says the chip can be ticked, the filled tick that it is. */
 	.tick {
-		position: absolute;
-		top: calc(-1 * var(--s-2));
-		right: calc(-1 * var(--s-2));
 		display: grid;
 		place-items: center;
 		width: 20px;
 		height: 20px;
 		flex: none;
+		margin-left: auto;
 		border-radius: var(--r-pill);
-		background: var(--acc);
-		color: var(--sf);
-		opacity: 0;
-		transform: scale(0.6);
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--ln2);
+		color: transparent;
 		transition:
-			opacity var(--dur-1) var(--press),
+			background-color var(--dur-1) var(--press),
 			transform var(--dur-2) var(--ease-spring);
 	}
 	.opt:has(input:checked) .tick {
-		opacity: 1;
-		transform: none;
+		background: var(--acc);
+		box-shadow: none;
+		color: var(--sf);
+		transform: scale(1.08);
 	}
 	/* Phones: always two columns, so the icon steps aside and the names keep their room. */
 	@media (max-width: 479.98px) {
@@ -560,15 +565,33 @@
 		display: grid;
 		gap: var(--s-4);
 	}
+	/* The step's number beside its question, and one quiet line under the question (polish pass,
+	   2026-12-05): the line used to sit beside the question and wrapped into it on phones. */
 	.closing legend {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: var(--s-3);
 		margin: 0 0 var(--s-4);
 		font-size: var(--t-lg);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
 		color: var(--pub-on-stage);
+	}
+	.q {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
+		padding-top: var(--s-h);
+	}
+	.closing .many {
+		font-size: var(--t-base);
+		line-height: var(--lh-body);
+		color: var(--pub-quiet-on-stage);
+	}
+	/* A name or a contact is nowhere near its limit: the "0 of 80" counter stays out of the way
+	   until it matters (near or over). The question box keeps its counter. */
+	.form :global(.field:has(input) .count:not(.near):not(.over)) {
+		display: none;
 	}
 	.num {
 		display: grid;
@@ -658,31 +681,56 @@
 		overflow-wrap: anywhere;
 		hyphens: auto;
 	}
-	/* The chosen state is the white tile, plus a tick and the word "Chosen" (never colour alone). */
+	/* Each tile says what the job is, from 640px (on a phone's two narrow columns it stays for
+	   screen readers only, as before). */
+	@media (min-width: 640px) {
+		.tile .hint {
+			position: static;
+			width: auto;
+			height: auto;
+			overflow: visible;
+			clip-path: none;
+			white-space: normal;
+			font-size: var(--t-sm);
+			line-height: var(--lh-body);
+			color: var(--pub-quiet-on-stage);
+		}
+		.tile:has(input:checked) .hint {
+			color: color-mix(in srgb, var(--pub-stage) 78%, var(--pub-on-stage));
+		}
+		/* Names share one line across a row: the words run from the top, so a hint that takes two
+		   lines never pushes its name out of step with its neighbours. */
+		.tile:not(.any) {
+			justify-content: flex-start;
+			min-height: 8rem;
+		}
+		.tile:not(.any) .tnm {
+			margin-top: var(--s-2);
+		}
+	}
+	/* A tick box in the tile's corner, the way a list of things to tick looks: an empty ring that
+	   says "you can pick this", filled with a tick once chosen (the white tile and the tick carry
+	   the state, never colour alone). */
 	.ttick {
 		position: absolute;
-		top: var(--s-2);
-		right: var(--s-2);
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-1);
+		top: var(--s-3);
+		right: var(--s-3);
+		display: grid;
+		place-items: center;
+		width: 22px;
 		height: 22px;
-		padding: 0 var(--s-2) 0 var(--s-1);
 		border-radius: var(--r-pill);
-		background: var(--pub-stage);
-		color: var(--pub-on-stage);
-		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
-		line-height: var(--lh-none);
-		opacity: 0;
-		transform: scale(0.6);
+		box-shadow: inset 0 0 0 var(--ring-w-2) color-mix(in srgb, var(--pub-on-stage) 55%, transparent);
+		color: transparent;
 		transition:
-			opacity var(--dur-1) var(--press),
+			background-color var(--dur-1) var(--press),
 			transform var(--dur-2) var(--ease-spring);
 	}
 	.tile:has(input:checked) .ttick {
-		opacity: 1;
-		transform: none;
+		background: var(--pub-stage);
+		box-shadow: none;
+		color: var(--pub-on-stage);
+		transform: scale(1.08);
 	}
 	/* The wide "Not sure yet" row keeps the badge in the row, after the words, so wider text
 	   spacing can never push the name under it (WCAG 1.4.12). Its place is held while hidden. */
@@ -774,7 +822,8 @@
 		}
 		.pair {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			align-items: end;
+			/* From the top: a problem under one field never moves the other. */
+			align-items: start;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
