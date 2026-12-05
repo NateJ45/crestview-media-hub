@@ -35,6 +35,7 @@ import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { loadDirectory } from './profiles.js';
 import { publishedPage } from './public-pages.js';
 import { searchEntriesFor } from './wiki.js';
+import { courseVisibleTo, liveCourses } from './courses.js';
 import { newsFor, readerFor } from './announcements.js';
 import { listShoots } from './shoots.js';
 import { KIND_WORDS, briefLines, spotsWords } from '#lib/shoots.js';
@@ -67,8 +68,11 @@ const WEEKS = 8;
 const guidesSource: SearchSource = {
 	name: 'guides',
 	cap: 'guides.read',
-	async load(db) {
-		const entries = await searchEntriesFor(db);
+	async load(db, viewer) {
+		// Lessons only of live courses this person may open, as on the lesson page itself.
+		const courses = (await liveCourses(db)).filter((c) => courseVisibleTo(viewer.roles, c));
+		const openLessons = new Set(courses.flatMap((c) => c.meta.lessons.map((l) => l.guide)));
+		const entries = await searchEntriesFor(db, { openLessons });
 		return entries.map((e) => ({
 			kind: e.area === 'troubleshooting' ? 'fix' : 'guide',
 			key: `guide:${e.slug}`,
@@ -86,22 +90,18 @@ const checklistsSource: SearchSource = {
 	name: 'checklists',
 	cap: 'guides.read',
 	async load(db, viewer) {
-		const lists = await listChecklists(db);
 		const editor = can(viewer.roles, 'checklists.edit');
-		const onTeam = can(viewer.roles, 'team.enter');
+		const ticks = can(viewer.roles, 'checklists.use');
+		// AV only: the people who tick the lists or edit them (as in the index, indexers.ts).
+		if (!editor && !ticks) return [];
+		const lists = await listChecklists(db);
 		return lists
 			.filter((c) => c.steps.length > 0)
 			.map((c) => ({
 				kind: 'checklist' as const,
 				key: `checklist:${c.service}|${c.role}`,
 				// Volunteers open their own next checklist; editors the one they asked for.
-				href: editor
-					? `/admin/checklists/${checklistSlug(c.service, c.role)}`
-					: onTeam
-						? '/my/checklist'
-						: c.guide
-							? `/wiki/${c.guide}`
-							: '/wiki',
+				href: editor ? `/admin/checklists/${checklistSlug(c.service, c.role)}` : '/my/checklist',
 				title: `${c.service} ${c.role} checklist`,
 				where: `${c.steps.length} steps${c.minutes ? `, start ${c.minutes} minutes before` : ''}`,
 				text: c.steps.join('. '),

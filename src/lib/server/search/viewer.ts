@@ -32,13 +32,15 @@ export interface Scope {
 }
 
 /** Capabilities a row may ask for (or ask the absence of) as an extra token. */
-const TOKEN_CAPS = ['checklists.edit', 'rota.read', 'team.enter'] as const;
+const TOKEN_CAPS = ['checklists.edit', 'checklists.use', 'rota.read', 'team.enter'] as const;
 
 export async function scopeFor(db: D1Database, v: QueryViewer): Promise<Scope> {
 	const caps = CAPABILITY_NAMES.filter((c) => can(v.roles, c));
 	const onTeam = can(v.roles, 'team.enter');
 	const rota = onTeam ? v.rota : null;
 	const auds: string[] = TOKEN_CAPS.map((c) => `${can(v.roles, c) ? 'has' : 'lacks'}:${c}`);
+	// Worship-team courses open to the team and the worship roles (courseVisibleTo).
+	if (onTeam || can(v.roles, 'worship.enter')) auds.push('course:worship');
 
 	const [reader, meetingReader] = await Promise.all([
 		onTeam || can(v.roles, 'worship.enter') || can(v.roles, 'news.edit')
