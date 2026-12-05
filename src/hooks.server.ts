@@ -10,6 +10,7 @@ import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import {
 	SLOW_MS,
 	instrumentD1,
+	setBatching,
 	setSharedCache,
 	timingFor,
 	simulateD1Latency,
@@ -102,6 +103,8 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	setSharedCache(
 		!local || (env as unknown as Record<string, string | undefined>).SHARED_CACHE !== 'off'
 	);
+	// Reads started together share one D1 round trip (timing.ts); D1_BATCH=off compares locally.
+	setBatching(!local || (env as unknown as Record<string, string | undefined>).D1_BATCH !== 'off');
 	simulateD1Latency(
 		local ? Number((env as unknown as Record<string, string | undefined>).D1_SIM_MS) || 0 : 0
 	);
