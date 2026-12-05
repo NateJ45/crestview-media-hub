@@ -2892,6 +2892,17 @@ Eight people built these pages, so the three things every page shares are single
   no wrapper from its layout, so every `/my` page (or the component that is the page) starts
   with `<div class="page-wrap page-col">`. Two wrappers double the gutter (32px at 1280 where
   the neighbours sit at 16); none leaves the title on the screen edge.
+- **Card padding** (hub audit, 2026-12-05): a card is padded by a token, never a typed value.
+  Signed-in cards use `--card-pad` (16px, 20px from 1024px). `pad="lg"` (24px from 1024px) is the
+  kit's one larger step, for a page's single lead card or a short centred form (the next-shift
+  hero on `/my`, "I can't make it", the welcome card): at most one per page, never to tell two
+  ordinary cards apart. Public pages pad every card with `--pub-card-pad` (20 to 32px, about 28px
+  at 1280), set once in `app.css`. So a walk reads three numbers that are two tokens and one step.
+- **A row with its own buttons is not a button** (2026-12-05): a `ListRow` that holds a form, a
+  `TickButton` or a `Button` in `leading` or `trailing` takes no `onclick` or `href`. A button
+  inside a button is re-parented by the browser and the page fails to hydrate (it took down
+  To-dos for anyone with an open to-do of their own). Open the detail from an `IconButton` in
+  `trailing` instead.
 - **Chips** (`ui/Chip` in a `ui/ChipRow`): the only filter chip. An icon where the thing has one
   (jobs, kinds), the words, a count where useful, one selected state (tinted fill, solid ring, a tick
   in place of the icon). A button (`aria-pressed`) or a link (`aria-current`, for filters kept in
