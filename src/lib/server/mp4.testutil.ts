@@ -37,9 +37,20 @@ export interface FakeMp4 {
 	sound?: boolean;
 	/** Bytes of mdat payload. */
 	payload?: number;
+	/**
+	 * Add a timed-metadata track (handler 'meta', codec 'gpmd', like an action camera's GPS
+	 * telemetry) whose one sample is these placeholder words, stored at the start of mdat.
+	 */
+	telemetry?: string;
 }
 
-function track(handler: string, codec: string, width: number, height: number) {
+function track(
+	handler: string,
+	codec: string,
+	width: number,
+	height: number,
+	sample?: { offset: number; size: number }
+) {
 	const tkhd = bytes(84, (v) => {
 		v.setUint32(76, width * 65536);
 		v.setUint32(80, height * 65536);
@@ -51,10 +62,38 @@ function track(handler: string, codec: string, width: number, height: number) {
 		bytes(8, (v) => v.setUint32(4, 1)),
 		entry
 	);
+	// One chunk holding one sample: stsz (its size), stsc (one sample a chunk), stco (where).
+	const index = sample
+		? [
+				box(
+					'stsz',
+					bytes(12, (v) => {
+						v.setUint32(4, sample.size);
+						v.setUint32(8, 1);
+					})
+				),
+				box(
+					'stsc',
+					bytes(20, (v) => {
+						v.setUint32(4, 1);
+						v.setUint32(8, 1);
+						v.setUint32(12, 1);
+						v.setUint32(16, 1);
+					})
+				),
+				box(
+					'stco',
+					bytes(12, (v) => {
+						v.setUint32(4, 1);
+						v.setUint32(8, sample.offset);
+					})
+				)
+			]
+		: [];
 	return box(
 		'trak',
 		box('tkhd', tkhd),
-		box('mdia', box('hdlr', hdlr), box('minf', box('stbl', stsd)))
+		box('mdia', box('hdlr', hdlr), box('minf', box('stbl', stsd, ...index)))
 	);
 }
 
@@ -77,13 +116,20 @@ export function fakeMp4(o: FakeMp4 = {}): Uint8Array {
 				v.setUint32(12, timescale);
 				v.setUint32(16, seconds * timescale);
 			});
-	const moov = box(
-		'moov',
-		box('mvhd', mvhd),
-		...(o.sound ? [track('soun', 'mp4a', 0, 0)] : []),
-		track('vide', codec, width, height)
-	);
-	const mdat = box('mdat', new Uint8Array(o.payload ?? 64));
+	const words = o.telemetry ? enc(o.telemetry) : null;
+	const makeMoov = (offset: number) =>
+		box(
+			'moov',
+			box('mvhd', mvhd),
+			...(o.sound ? [track('soun', 'mp4a', 0, 0)] : []),
+			track('vide', codec, width, height),
+			...(words ? [track('meta', 'gpmd', 0, 0, { offset, size: words.length })] : [])
+		);
+	const payload = new Uint8Array(Math.max(o.payload ?? 64, words?.length ?? 0));
+	if (words) payload.set(words);
+	const mdat = box('mdat', payload);
+	// The sample sits at the start of mdat's payload; moov's size does not depend on the offset.
+	const moov = makeMoov(ftyp.length + (o.mdatFirst ? 0 : makeMoov(0).length) + 8);
 	const parts = o.mdatFirst ? [ftyp, mdat, moov] : [ftyp, moov, mdat];
 	const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
 	let at = 0;

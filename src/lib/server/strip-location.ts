@@ -8,7 +8,9 @@
 //   - PNG: eXIf and the text chunks (tEXt, zTXt, iTXt, where XMP lives) are dropped.
 //   - WebP: the EXIF and XMP chunks are dropped and the VP8X flags cleared.
 //   - MP4: location boxes (©xyz, loci), metadata boxes (meta) and XMP uuid boxes inside the
-//     movie are turned into `free` boxes of the same size and zeroed, so no offset moves.
+//     movie are turned into `free` boxes of the same size and zeroed, so no offset moves. Any
+//     track that is not picture or sound (GPS telemetry from action cameras and drones) is
+//     freed the same way and its samples in mdat are zeroed in place.
 //
 // Every format the library accepts is handled, so nothing is refused for location.
 
@@ -204,44 +206,149 @@ export function stripWebp(b: Uint8Array): Stripped {
 // ---------- MP4 ----------
 
 /** Boxes that may hold a place, freed wherever they sit inside the movie. */
-const MP4_FREE = new Set(['©xyz', 'loci', 'meta']);
+const MP4_FREE = new Set(['©xyz', 'loci', 'meta', 'GPMF']);
 /** Containers to look inside. */
 const MP4_INTO = new Set(['moov', 'trak', 'udta']);
+/**
+ * The only tracks a library video keeps: picture and sound. Any other track (timed metadata
+ * such as an action camera's or drone's GPS telemetry, 'gpmd' or 'camm', timecode, subtitles)
+ * is freed and its samples in mdat are zeroed, so players still find every offset they need.
+ */
+const MP4_KEEP_TRACKS = new Set(['vide', 'soun']);
 /** Adobe's XMP uuid box. */
 const XMP_UUID = 'be7acfcb97a942e89c71999491e3afac';
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 
-function freeBoxes(b: Uint8Array, from: number, to: number, top: boolean): boolean {
+interface Mp4Box {
+	at: number;
+	type: string;
+	head: number;
+	size: number;
+}
+
+/** The boxes from `from` to `to`, stopping at the first one that does not fit. */
+function* mp4Boxes(b: Uint8Array, from: number, to: number): Generator<Mp4Box> {
 	const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
 	let at = from;
-	let changed = false;
 	while (at + 8 <= to) {
 		let size = v.getUint32(at);
 		const type = String.fromCharCode(b[at + 4], b[at + 5], b[at + 6], b[at + 7]);
 		let head = 8;
 		if (size === 1) {
-			if (at + 16 > to) break;
+			if (at + 16 > to) return;
 			size = Number(v.getBigUint64(at + 8));
 			head = 16;
 		} else if (size === 0) size = to - at;
-		if (size < head || at + size > to) break;
+		if (size < head || at + size > to) return;
+		yield { at, type, head, size };
+		at += size;
+	}
+}
+
+/** The first box of a type found by following `path` down from inside `box`. */
+function mp4Find(b: Uint8Array, box: Mp4Box, ...path: string[]): Mp4Box | null {
+	let cur: Mp4Box | null = box;
+	for (const type of path) {
+		let next: Mp4Box | null = null;
+		for (const c of mp4Boxes(b, cur.at + cur.head, cur.at + cur.size))
+			if (c.type === type) {
+				next = c;
+				break;
+			}
+		if (!next) return null;
+		cur = next;
+	}
+	return cur;
+}
+
+/** A track's handler ('vide', 'soun', 'meta'...), or null when it has none. */
+function trackHandler(b: Uint8Array, trak: Mp4Box): string | null {
+	const h = mp4Find(b, trak, 'mdia', 'hdlr');
+	const p = h ? h.at + h.head + 8 : 0; // version and flags, pre_defined, then the handler type
+	return h && p + 4 <= h.at + h.size ? String.fromCharCode(...b.subarray(p, p + 4)) : null;
+}
+
+/**
+ * Zero a track's samples where they sit in mdat (from its stsz, stsc and stco or co64 tables).
+ * Only bytes inside an mdat payload are touched, and nothing moves.
+ */
+function zeroSamples(b: Uint8Array, trak: Mp4Box, mdats: [number, number][]): void {
+	const stbl = mp4Find(b, trak, 'mdia', 'minf', 'stbl');
+	if (!stbl) return;
+	const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+	const stsz = mp4Find(b, stbl, 'stsz');
+	const stsc = mp4Find(b, stbl, 'stsc');
+	const stco = mp4Find(b, stbl, 'stco') ?? mp4Find(b, stbl, 'co64');
+	if (!stsz || !stsc || !stco) return;
+	const end = (x: Mp4Box) => x.at + x.size;
+	const zp = stsz.at + stsz.head;
+	if (zp + 12 > end(stsz)) return;
+	const fixed = v.getUint32(zp + 4);
+	let left = v.getUint32(zp + 8);
+	if (!fixed) left = Math.min(left, Math.floor((end(stsz) - zp - 12) / 4));
+	const cp = stsc.at + stsc.head;
+	if (cp + 8 > end(stsc)) return;
+	const runs = Math.min(v.getUint32(cp + 4), Math.floor((end(stsc) - cp - 8) / 12));
+	const op = stco.at + stco.head;
+	if (op + 8 > end(stco)) return;
+	const wide = stco.type === 'co64';
+	const chunks = Math.min(v.getUint32(op + 4), Math.floor((end(stco) - op - 8) / (wide ? 8 : 4)));
+	const zero = (from: number, n: number) => {
+		const m = mdats.find(([s, e]) => from >= s && from < e);
+		if (m && n > 0) b.fill(0, from, Math.min(m[1], from + n));
+	};
+	let run = 0;
+	let sample = 0;
+	for (let c = 0; c < chunks && left > 0 && runs > 0; c++) {
+		while (run + 1 < runs && v.getUint32(cp + 8 + (run + 1) * 12) - 1 <= c) run++;
+		const take = Math.min(v.getUint32(cp + 8 + run * 12 + 4), left);
+		const off = wide ? Number(v.getBigUint64(op + 8 + c * 8)) : v.getUint32(op + 8 + c * 4);
+		let n = 0;
+		if (fixed) n = take * fixed;
+		else for (let s = 0; s < take; s++) n += v.getUint32(zp + 12 + (sample + s) * 4);
+		zero(off, n);
+		sample += take;
+		left -= take;
+	}
+}
+
+function freeBox(b: Uint8Array, x: Mp4Box): void {
+	// Same size, new name: players skip `free`, and nothing after it moves.
+	b.set([0x66, 0x72, 0x65, 0x65], x.at + 4);
+	b.fill(0, x.at + x.head, x.at + x.size);
+}
+
+function freeBoxes(
+	b: Uint8Array,
+	from: number,
+	to: number,
+	top: boolean,
+	mdats: [number, number][]
+): boolean {
+	let changed = false;
+	for (const x of mp4Boxes(b, from, to)) {
+		const { at, type, head, size } = x;
 		const xmp = type === 'uuid' && size >= 24 && hex(b.subarray(at + 8, at + 24)) === XMP_UUID;
 		if ((!top && MP4_FREE.has(type)) || (top && type === 'meta') || xmp) {
-			// Same size, new name: players skip `free`, and nothing after it moves.
-			b.set([0x66, 0x72, 0x65, 0x65], at + 4);
-			b.fill(0, at + head, at + size);
+			freeBox(b, x);
+			changed = true;
+		} else if (type === 'trak' && !MP4_KEEP_TRACKS.has(trackHandler(b, x) ?? '')) {
+			zeroSamples(b, x, mdats);
+			freeBox(b, x);
 			changed = true;
 		} else if (MP4_INTO.has(type)) {
-			changed = freeBoxes(b, at + head, at + size, false) || changed;
+			changed = freeBoxes(b, at + head, at + size, false, mdats) || changed;
 		}
-		at += size;
 	}
 	return changed;
 }
 
 export function stripMp4(b: Uint8Array): Stripped {
 	const copy = b.slice();
-	return freeBoxes(copy, 0, copy.length, true)
+	const mdats: [number, number][] = [];
+	for (const x of mp4Boxes(copy, 0, copy.length))
+		if (x.type === 'mdat') mdats.push([x.at + x.head, x.at + x.size]);
+	return freeBoxes(copy, 0, copy.length, true, mdats)
 		? { bytes: copy, changed: true }
 		: { bytes: b, changed: false };
 }
