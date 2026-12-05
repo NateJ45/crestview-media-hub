@@ -263,6 +263,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The verses beside the greeting on My Sundays, one a day, in this order.'
 	},
 	{
+		href: '/admin/content/field-cards',
+		cap: 'fieldcards.edit',
+		icon: 'list',
+		label: 'Field cards',
+		title: 'Field cards',
+		lede: 'The Photo and Video recipe cards: settings to copy, every-shot steps and the fix list.'
+	},
+	{
 		href: '/admin/content/staff',
 		cap: 'staff.edit',
 		icon: 'list',
@@ -569,6 +577,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/links',
 			'/admin/content/terms',
 			'/admin/content/verses',
+			'/admin/content/field-cards',
 			'/admin/content/staff',
 			'/admin/content/social',
 			'/admin/content/social/clips',
