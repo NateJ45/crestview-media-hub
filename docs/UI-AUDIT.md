@@ -4,6 +4,9 @@ The last wave of `docs/UI-UNITY-PLAN.md`. Eight sessions restyled the hub area b
 audit walked every screen afterwards and judged it as one app. It replaces the 2026-12-01
 audit (see "Earlier audits" at the end).
 
+**Newer:** `docs/HUB-AUDIT-2026-12-05.md` audits the 46 routes added on 2026-12-04 and 05, at
+seven widths from 320 to 1920, and lists the work packages that follow.
+
 ## How it was done
 
 - The app ran locally in fixture mode (`SHEET_URL` unset, placeholder people, a local D1 with
