@@ -43,14 +43,14 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const recap = date ? await getRecap(env.DB, date) : null;
 	// The stream line is for leaders who may read the stream report; counts and words only.
 	const stream = date && can(locals.roles, 'stream.read') ? await streamOn(env.DB, date) : [];
-	const streamLine = streamSentence(stream);
+	const streamNumbers = streamSentence(stream);
 	return {
 		week,
 		days: date && !days.includes(date) ? [date, ...days] : days,
 		date,
 		recap,
-		draft: recap ? recapWords(recap.data, recap.viewers, streamLine) : '',
-		streamLine,
+		draft: recap ? recapWords(recap.data, recap.viewers, streamNumbers) : '',
+		streamNumbers,
 		streamLink: can(locals.roles, 'stream.read'),
 		thanks: date ? await thanksOn(env.DB, date) : []
 	};

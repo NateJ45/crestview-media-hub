@@ -30,7 +30,7 @@
 		recap,
 		draft,
 		thanks,
-		streamLine = '',
+		streamNumbers = '',
 		streamLink = false,
 		message,
 		ok
@@ -50,7 +50,7 @@
 		draft: string;
 		thanks: Thanks[];
 		/** The day's stream numbers in words (counts only), '' when none. */
-		streamLine?: string;
+		streamNumbers?: string;
 		/** Show the link to the stream report (stream.read). */
 		streamLink?: boolean;
 		message: string;
@@ -229,7 +229,7 @@
 						hint="The hub asks no outside service for this."
 						bind:value={viewers}
 					/>
-					{#if streamLine}<p class="stream-line">{streamLine}</p>{/if}
+					{#if streamNumbers}<p class="stream-line">{streamNumbers}</p>{/if}
 					{#if streamLink}
 						<p class="stream-line">
 							<a href="/admin/stream?date={date}">Stream report for this Sunday</a>
