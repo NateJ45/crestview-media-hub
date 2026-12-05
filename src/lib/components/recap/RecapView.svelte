@@ -29,6 +29,8 @@
 		recap,
 		draft,
 		thanks,
+		streamLine = '',
+		streamLink = false,
 		message,
 		ok
 	}: {
@@ -46,6 +48,10 @@
 		/** The starting words when none are saved. */
 		draft: string;
 		thanks: Thanks[];
+		/** The day's stream numbers in words (counts only), '' when none. */
+		streamLine?: string;
+		/** Show the link to the stream report (stream.read). */
+		streamLink?: boolean;
 		message: string;
 		ok: boolean;
 	} = $props();
@@ -221,6 +227,12 @@
 						hint="The hub asks no outside service for this."
 						bind:value={viewers}
 					/>
+					{#if streamLine}<p class="stream-line">{streamLine}</p>{/if}
+					{#if streamLink}
+						<p class="stream-line">
+							<a href="/admin/stream?date={date}">Stream report for this Sunday</a>
+						</p>
+					{/if}
 					<div>
 						<Button type="submit" busy={busy === 'save'} icon="check">Save, keep private</Button>
 					</div>
@@ -281,6 +293,9 @@
 {/if}
 
 <style>
+	.stream-line {
+		color: var(--ink2);
+	}
 	p {
 		margin: 0 0 var(--s-2);
 	}

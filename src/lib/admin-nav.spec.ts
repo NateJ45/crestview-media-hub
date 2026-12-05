@@ -34,6 +34,7 @@ describe('leader destinations and view tabs', () => {
 		expect(caps).toEqual({
 			'/admin': 'rota.read',
 			'/admin/staff': 'staff.overview',
+			'/admin/stream': 'stream.read',
 			'/admin/schedule': 'rota.read',
 			'/admin/draft': 'rota.read',
 			'/admin/worship': 'staff.overview',

@@ -17,6 +17,8 @@
 			recap={data.recap}
 			draft={data.draft}
 			thanks={data.thanks}
+			streamLine={data.streamLine}
+			streamLink={data.streamLink}
 			message={form?.message ?? ''}
 			ok={!!form && 'ok' in form}
 		/>

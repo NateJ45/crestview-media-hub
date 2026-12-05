@@ -22,6 +22,7 @@ import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
 import { todayIso } from '#lib/server/db.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
+import { maybePullStream } from '#lib/server/stream-report.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
@@ -50,6 +51,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(maybeSweepAdults(env.DB));
 		// Monday morning only: yesterday's Sunday recap, once (never throws).
 		waitUntil(maybeGenerateRecap(env.DB));
+		// Stream numbers from any source whose secrets are set; off otherwise (never throws).
+		waitUntil(maybePullStream(env.DB, env));
 		waitUntil(runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS));
 		// A failed enquiry email to the coordinators, tried again a few times (never throws).
 		waitUntil(retryEnquiryEmails(env.DB, env));

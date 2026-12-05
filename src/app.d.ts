@@ -61,6 +61,9 @@ declare global {
 			FORMS_IN_APP?: string;
 			/** "on" switches the booth "I'm here" check-in on (arrivals.ts). Unset = off. */
 			ARRIVALS?: string;
+			/** Stream report: YouTube Data API key and channel id (stream-sources.ts). Either unset = off. */
+			YOUTUBE_API_KEY?: string;
+			YOUTUBE_CHANNEL_ID?: string;
 			/** Away dates saved in the hub first, then sent to the Sheet. On only when exactly "on". */
 			AWAY_HUB?: string;
 			/** "on" puts the Cloudflare Web Analytics beacon on the public pages (web-analytics.ts). Unset = off. */

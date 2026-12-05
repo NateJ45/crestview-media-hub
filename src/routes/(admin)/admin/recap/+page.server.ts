@@ -11,6 +11,8 @@ import { requireCan } from '#lib/server/guards.js';
 import { generateRecap, getRecap, publishRecap, recapDays, saveRecap } from '#lib/server/recap.js';
 import { healthData } from '#lib/server/rota-health.js';
 import { computeStats, listDailyStats } from '#lib/server/stats.js';
+import { streamOn } from '#lib/server/stream-report.js';
+import { streamSentence } from '#lib/stream.js';
 import { thanksOn } from '#lib/server/thanks.js';
 import { longDate } from '#lib/team.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -39,12 +41,17 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const asked = url.searchParams.get('date') ?? '';
 	const date = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : (days[0] ?? '');
 	const recap = date ? await getRecap(env.DB, date) : null;
+	// The stream line is for leaders who may read the stream report; counts and words only.
+	const stream = date && can(locals.roles, 'stream.read') ? await streamOn(env.DB, date) : [];
+	const streamLine = streamSentence(stream);
 	return {
 		week,
 		days: date && !days.includes(date) ? [date, ...days] : days,
 		date,
 		recap,
-		draft: recap ? recapWords(recap.data, recap.viewers) : '',
+		draft: recap ? recapWords(recap.data, recap.viewers, streamLine) : '',
+		streamLine,
+		streamLink: can(locals.roles, 'stream.read'),
 		thanks: date ? await thanksOn(env.DB, date) : []
 	};
 };

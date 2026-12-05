@@ -367,6 +367,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'How many Sundays each person carries, who could step in, and what would bring it down.'
 	},
 	{
+		href: '/admin/stream',
+		cap: 'stream.read',
+		icon: 'chart',
+		label: 'Stream',
+		title: 'Stream report',
+		lede: 'How the livestream did each Sunday: watching at the busiest moment, views after a day and a week.'
+	},
+	{
 		href: '/admin/live',
 		cap: 'live.call',
 		icon: 'clock',
@@ -592,7 +600,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/search' },
 			// Logs moved here from Setup (2026-12-02): it is a record of what happened.
 			{ href: '/admin/logs' }
-		]
+		],
+		// The stream report is a sixth page, so not a tab: the Report page and the recap link to it.
+		also: ['/admin/stream']
 	},
 	{
 		key: 'setup',

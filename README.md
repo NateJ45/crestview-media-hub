@@ -1302,6 +1302,17 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 - A volunteer who served gets "Your Sunday" in For you and `/my/recap/<date>`: their own jobs, what went well and their own thanks. Gathering again keeps the coordinator's words.
 - Live Sunday: `src/lib/server/recap-live.ts` is the only seam. When `live.ts` (`runsOn`) and `live-summary.ts` (`summarise`) are in the build their ended runs feed the timeline and report; otherwise the recap works without them.
 
+## Stream report (2026-12-04)
+
+`/admin/stream` (Insights, reached from the Report page and the recap; `stream.read`, typing and taking off a row `stream.edit`, coordinators and admins). How the livestream did, as counts: the busiest moment (most watching at once), views after a day and after a week, average watch time when someone has it, and the platform. Tables `stream_stats` (one row per Sunday, service label and platform; archive, never delete) and `stream_health` (migration 0147, app-owned: the Sheet and the rota sync never touch them, nothing is emailed).
+
+- **A leader typing it is the path that always works** (`saveStreamRow`). A typed number stands: a source only fills an empty field and only raises the peak (`mergeSample`).
+- **Sources are off until their Worker secrets are set** (`src/lib/server/stream-sources.ts`, steps in `docs/SWITCH.md` "Stream report"). YouTube reads the channel's uploads with a plain API key: counts only, and the busiest moment is the highest `concurrentViewers` the 5-minute pull saw while live (the Data API has no peak or watch time; those need the Analytics API behind OAuth, so watch time stays typed). Subsplash is a seam: `subsplashSource` is off until the `/watch` read has merged and its client can be called. Tests use a fake `fetch`.
+- The pull (`maybePullStream`, called from `/api/pull`, never throws) asks every enabled source for each service day in the last ten: every pull from 6 am to 2 pm church time on the day itself, otherwise in the first five minutes of an hour (enough for the 24 hour and 7 day windows).
+- The recap shows the day's stream line and links to the report; `recapWords` adds "The livestream" to the starting words for leaders who hold `stream.read`.
+- Stream health ("stream stopped at 10:42") reads `stream_health`, which only the booth bridge will write. Until it lands the card stays hidden.
+- Never public: no viewer counts on `/watch` or any public page, no viewer names or comment text anywhere, nothing in search, For you or push.
+
 ## Library flags and the cover list (2026-11-29)
 
 - "Flag as out of date" on `/wiki/library/<id>` writes `library_flags` (migration `0095_library_flags.sql`, app-owned): one open flag per person and document, a short optional note, nothing emailed and nothing sent to the Sheet. Coordinators see the count in "Needs you" (`flags` in `admin-queue.ts`, counted for `library.manage` only, also in `rail.ts`) and answer on `/admin/wiki/library` ("It is still right" stamps the Checked date). Code: `src/lib/server/library-flags.ts`.

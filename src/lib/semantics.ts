@@ -445,6 +445,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/health': 'health',
 	'/admin/live': 'live-runs',
 	'/admin/recap': 'recap',
+	'/admin/stream': 'trend',
 	'/admin/setup': 'setup',
 	'/admin/switches': 'switches',
 	'/admin/logs': 'logs'

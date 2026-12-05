@@ -64,7 +64,7 @@ export function checklistTotals(list: readonly RecapChecklist[]) {
 export const confirmedCount = (d: RecapData): number => d.served.filter((p) => p.confirmed).length;
 
 /** The starting words for the team news item; the coordinator can change every one of them. */
-export function recapWords(d: RecapData, viewers: number | null): string {
+export function recapWords(d: RecapData, viewers: number | null, stream = ''): string {
 	const names = d.served.map((p) => firstName(p.person));
 	const t = checklistTotals(d.checklists);
 	const out: string[] = [`Thank you to everyone who served on ${longDate(d.date)}.`];
@@ -77,6 +77,7 @@ export function recapWords(d: RecapData, viewers: number | null): string {
 				.join('\n')}`
 		);
 	if (d.live?.summary) out.push(`**The service:** ${d.live.summary}`);
+	if (stream) out.push(`**The livestream:** ${stream}`);
 	if (viewers !== null) out.push(`**Watching online:** about ${viewers}.`);
 	if (d.nextTime.length)
 		out.push(`**Next time:**\n\n${d.nextTime.map((n) => `- ${n}`).join('\n')}`);
