@@ -18,7 +18,7 @@ import { chatHubOn } from '#lib/hub-settings.js';
 async function workerEnv(): Promise<{ env: Env } | undefined> {
 	try {
 		const env = (await import('cloudflare:workers')).env as Env;
-		void env.NOTIFY_SECRET;
+		void (env as { NOTIFY_SECRET?: string }).NOTIFY_SECRET;
 		return { env };
 	} catch {
 		return undefined;
