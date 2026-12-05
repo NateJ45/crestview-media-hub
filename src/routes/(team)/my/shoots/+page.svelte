@@ -35,6 +35,7 @@
 		type ShootKind
 	} from '#lib/shoots.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import FieldCardLink from '#lib/components/creative/FieldCardLink.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import DateTile from '#lib/components/team/DateTile.svelte';
 	import DayGroups from '#lib/components/team/DayGroups.svelte';
@@ -138,9 +139,13 @@
 	<PageHeader
 		title="Shoots"
 		lede="Photo and video shoots for the Creative team. Take a spot, and say when your pictures are up."
-		menu={data.canManage
-			? [{ label: 'Post a shoot', href: '/admin/shoots', icon: 'edit' }]
-			: undefined}
+		menu={[
+			{ label: 'Photo field card', href: '/my/shoots/card/photo', icon: 'camera' },
+			{ label: 'Video field card', href: '/my/shoots/card/video', icon: 'video' },
+			...(data.canManage
+				? [{ label: 'Post a shoot', href: '/admin/shoots', icon: 'edit' as const }]
+				: [])
+		]}
 	/>
 
 	<Tabs items={tabs} current={currentHref} label="Shoot views" phone="chips" />
@@ -252,6 +257,8 @@
 					{#each briefLines(selected.brief) as line, i (i)}<li>{line}</li>{/each}
 				</ul>
 			{/if}
+
+			{#if m}<FieldCardLink job={m.job} shoot={selected.id} />{/if}
 
 			<h3 class="cluster">
 				Who has a spot

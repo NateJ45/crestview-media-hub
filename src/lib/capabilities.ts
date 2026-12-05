@@ -192,6 +192,8 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Edit the Photo and Video field cards (/admin/content/field-cards; read with shoots.read). */
+	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).

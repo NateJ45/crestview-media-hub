@@ -633,5 +633,33 @@ export const teamTours: Tour[] = [
 				place: 'top'
 			}
 		]
+	},
+	{
+		id: 'field-card',
+		version: 1,
+		kind: 'page',
+		name: 'Field card',
+		cap: 'shoots.read',
+		routes: ['/my/shoots/card/[job]'],
+		steps: [
+			{
+				target: 'fieldcard-lead',
+				title: 'Your recipe card',
+				body: 'Everything you need with the camera in your hand. It works with no signal once you have opened it.',
+				place: 'bottom'
+			},
+			{
+				target: 'fieldcard-setup',
+				title: 'Set it once',
+				body: 'Copy these onto the camera before the service. The words match the buttons on the church camera.',
+				place: 'bottom'
+			},
+			{
+				target: 'fieldcard-fix',
+				title: 'Fix it',
+				body: 'If a picture looks wrong, find what you see on the left and do what it says on the right.',
+				place: 'left'
+			}
+		]
 	}
 ];

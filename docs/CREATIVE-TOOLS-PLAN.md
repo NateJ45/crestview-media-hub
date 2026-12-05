@@ -91,34 +91,34 @@ One card per job, Photo and Video: settings to copy, what to do on every shot, a
 do that" fix list, the Sunday shot list, the room rules and a before and after checklist.
 Instructions, never theory. Draft words: `docs/FIELD-CARDS.md`.
 
+Built 2026-12-04 (slice 1); README "Field cards", DESIGN.md "Field cards".
+
 - **Content:** `documents` kind `field-card`, slug `photo` or `video`, with the code default
-  in `src/lib/content/field-cards.ts` (from the draft). Shape: `glance` (settings rows
-  `{set, to}`, steps, fix rows `{if, do}`) and `more` (titled sections of lines or ticks).
-  A line in `content-registry.ts` (All content, `EditThis`); lists use `ListEditor`.
-- **Who:** read with `shoots.read`; edit with a new `fieldcards.edit` (leaders, admins,
-  `creative:lead`), with its `roles.spec.ts` row and `capability-words.ts` entry.
-- **Where:** `/my/shoots/card/[job]`, no new nav item. Opened from the shoot page ("Before
-  you go"), from This Sunday for a person holding the Photo or Video slot, and from the
-  Academy Library. Never on public pages.
-- **Glance first:** the `glance` part fits one phone screen (390 by 844, Standard text) with
-  no scroll; Large text may scroll. `more` sits below in folds (`transition:expand`), shut
-  by default. Big type for settings values; the fix list is a two-column table that stacks
-  under 480px.
-- **Offline:** add the two card paths to `isSavedPath` with a test (no contact details on
-  them, so they are safe to keep).
-- **Camera words:** a Hub setting `cameraMake` (canon, nikon, sony) fills the tokens
-  `{shutterMode}`, `{trackingFocus}`, `{expComp}` and `{battery}`. It defaults to `canon`
-  with the EOS R6 Mark II's words, the church camera (Nathan, 2026-12-04); the other makes
-  stay for a second camera later. An
-  optional dial picture comes from the media library (gear photos), never `static/`.
-- **Being checked:** the card shows "Being checked" until a leader ticks
-  `settings.checked.fieldcards`, as the desk trainer does, because the numbers need trying
-  in the room first.
-- **Ticks:** the before and after lists are checklist items stored per person and per
-  shoot when opened from a claimed shoot (an app-owned `field_card_ticks`, archive-only),
-  and not stored at all when opened from the Library. Never shown to anyone else.
-- **Print:** a print stylesheet (`?print`) lays the glance part out as an A6 pocket card
-  for the camera bag.
+  and every rule in `src/lib/field-cards.ts` (from the draft). Shape: settings rows
+  `{set, to, note}`, steps, fix rows `{when, fix}` and titled line sections (shots, habits,
+  rules, before, after). Item ids are permanent (`p-*`, `v-*`): ticks key on them.
+  Edited at `/admin/content/field-cards?job=` (save draft, publish, history, built-in) and
+  listed in `content-registry.ts`.
+- **Who:** read with `shoots.read`; edit with `fieldcards.edit` (leaders, admins,
+  `creative:lead`).
+- **Where:** `/my/shoots/card/[job]`, no new nav item. Opened from the shoot board ("Before
+  you go" on a shoot you hold, plus the page menu) and from This Sunday ("My field card" for
+  a person holding the Photo or Video slot). Not in the Academy Library or `HUB_PLACES`
+  for now (a dynamic route the hub-places spec cannot resolve). Never on public pages.
+- **Glance first:** settings and the steps fill the first phone screen; the fix list follows,
+  then the line sections in folds (`transition:expand`), shut by default. Settings values are
+  big readouts; from 1280px the glance part is two columns.
+- **Offline:** both card paths are in `isSavedPath` (no contact details on them).
+- **Camera words:** the card document holds the camera (`canon`, `nikon`, `sony`), which
+  fills `{shutterMode}`, `{trackingFocus}`, `{expComp}` and `{battery}`. It defaults to
+  `canon` with the EOS R6 Mark II's words, the church camera (Nathan, 2026-12-04).
+- **Being checked:** the card shows "Being checked" until a leader ticks "The numbers have
+  been tried in the room" on the card itself (the card's own `checked`, not a Hub setting).
+- **Ticks:** before and after items are stored per person, shoot and job (`field_card_ticks`,
+  migration 0141, untick archives) only when opened from a shoot the person holds a spot
+  on; otherwise they live on the page only. Never shown to anyone else.
+- **Print:** "Print a pocket card" in the page menu (`window.print`); the print stylesheet
+  lays the glance part out small for the camera bag.
 - **Rules it keeps:** the room rules name places and actions only, never people or who may
   not appear; "Nothing goes on your own phone" points to "Add many at once".
 - Not in search, notices or push for now.

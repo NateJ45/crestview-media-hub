@@ -1,0 +1,10 @@
+<script lang="ts">
+	// A field card (README "Field cards"): the view lives in components/creative/FieldCardView.
+	import FieldCardView from '#lib/components/creative/FieldCardView.svelte';
+
+	let { data, form } = $props();
+</script>
+
+<svelte:head><title>{data.title} · Crestview Media Team</title></svelte:head>
+
+<FieldCardView {data} {form} />

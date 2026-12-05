@@ -153,6 +153,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'courses.creative',
 			'creative.news',
 			'events.manage',
+			'fieldcards.edit',
 			'guides.read',
 			'news.write',
 			'shoots.manage',
