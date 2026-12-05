@@ -3,6 +3,7 @@
 // Nothing here talks to the server. First names only, as the server gives them.
 import { ROOM_TEAMS, type ShelfGif, type TeamEmoji } from '#lib/chat.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+import { HUB_CATEGORIES, hubDef } from '#lib/chat-hub.js';
 
 /** A room as the Chat layout lists it. */
 /** One direct message in the rail (from the layout: opaque ids and first names only). */
@@ -28,9 +29,12 @@ export interface PlaceTile {
 
 export interface RoomItem {
 	id: string;
-	kind: 'team' | 'leaders' | 'custom' | 'sunday' | 'thread' | 'ask' | 'dm';
+	kind:
+		'team' | 'leaders' | 'custom' | 'sunday' | 'thread' | 'ask' | 'dm' | 'hub' | 'job' | 'first';
 	team: TeamId | null;
 	label: string;
+	/** Build C: the rail category of a room that makes itself (`HUB_CATEGORIES`, or 'sunday'). */
+	category?: string;
 	unread: number;
 	lastAt: string | null;
 	overseen: boolean;
@@ -131,9 +135,11 @@ export function groupRooms(rooms: readonly RoomItem[]): {
 	const ask = rooms.find((r) => r.kind === 'ask' && r.ask?.mine) ?? null;
 	const mine = rooms.filter((r) => !r.overseen && r.kind !== 'ask');
 	const groups: RoomGroup[] = [];
-	const crews = mine.filter((r) => r.kind === 'sunday');
+	const crews = mine.filter((r) => r.kind === 'sunday' || r.category === 'sunday');
 	if (crews.length) {
-		const past = crews.every((r) => r.sunday?.phase === 'over');
+		const past =
+			crews.every((r) => r.kind !== 'sunday' || r.sunday?.phase === 'over') &&
+			crews.some((r) => r.kind === 'sunday');
 		groups.push({ key: 'sunday', label: past ? 'Last Sunday' : 'This Sunday', rooms: crews });
 	}
 	for (const t of ROOM_TEAMS) {
@@ -145,6 +151,11 @@ export function groupRooms(rooms: readonly RoomItem[]): {
 	if (leaders.length) groups.push({ key: 'leaders', label: 'Leaders', rooms: leaders });
 	const everyone = mine.filter((r) => r.kind === 'custom' && r.team === null);
 	if (everyone.length) groups.push({ key: 'everyone', label: 'Everyone', rooms: everyone });
+	// Build C: rooms that make themselves, one group per category, in `HUB_CATEGORIES` order.
+	for (const c of HUB_CATEGORIES) {
+		const inCat = mine.filter((r) => r.category === c.key);
+		if (inCat.length) groups.push({ key: `made-${c.key}`, label: c.label, rooms: inCat });
+	}
 	// Leaders: every ask, waiting ones first (the server already sorts them that way).
 	const asks = rooms.filter((r) => r.kind === 'ask' && !r.ask?.mine);
 	if (asks.length) groups.push({ key: 'asks', label: 'Asks to the leaders', rooms: asks });
@@ -221,7 +232,11 @@ export function namesWords(names: readonly string[], count: number): string {
  * The semantics key of a room's tile (DESIGN.md "Chat", the rail): a team room or a custom room
  * takes its team's tile, Leaders, Everyone, a Sunday crew and an ask their own.
  */
-export function roomSem(r: Pick<RoomItem, 'kind' | 'team'>): string {
+export function roomSem(r: Pick<RoomItem, 'kind' | 'team'> & { id?: string }): string {
+	if (r.kind === 'hub' && r.id) return hubDef(r.id)?.sem ?? 'chat-room-info';
+	if (r.kind === 'job') return 'chat-room-job';
+	if (r.kind === 'first') return 'chat-room-first';
+	if (r.kind === 'thread') return 'chat-room-event';
 	if (r.kind === 'sunday') return 'chat-room-crew';
 	if (r.kind === 'ask') return 'chat-room-ask';
 	if (r.kind === 'dm') return 'chat-room-dm';

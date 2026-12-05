@@ -10,9 +10,12 @@
 //    reaches someone who muted the writer. Reading a room clears its items (the read marker).
 //  - Words that leave the hub in a push are the PLACE only (push-rules.ts); the first name and
 //    the first words are for the hub's own screens. Nothing here sends anything.
+//  - Hub lines (author `hub`, build C) never land: they are calm rows in the room only, never
+//    a For you item or a push.
 //  - Nothing is deleted: a saved message or a muted person taken back keeps its row.
 import { can } from '#lib/capabilities.js';
 import { firstNameOf, placeWords, snippetOf } from '#lib/chat.js';
+import { isPrivateHubRoom } from '#lib/chat-hub.js';
 import type { TeamId } from '#lib/teams.js';
 import { levelFor, levelPasses, muted, type ChatReach } from '#lib/chat-prefs.js';
 import { churchTime } from '#lib/push-rules.js';
@@ -153,6 +156,7 @@ async function compute(db: D1Database, v: ChatViewer, now: Date): Promise<Unread
 				 FROM chat_messages m
 				 LEFT JOIN chat_reads r ON r.room_id = m.room_id AND r.person = ?1
 				 WHERE m.room_id IN (SELECT value FROM json_each(?2)) AND m.author != ?1
+				   AND m.author != 'hub'
 				   AND m.id > COALESCE(r.last_id, 0) AND m.at >= ?3
 				   AND m.taken_down_at IS NULL AND m.hidden_at IS NULL
 				 ORDER BY m.id DESC LIMIT ?4`
@@ -181,7 +185,8 @@ async function compute(db: D1Database, v: ChatViewer, now: Date): Promise<Unread
 			dm,
 			reach,
 			who: firstNameOf(m.author),
-			body: words(m.body),
+			// #prayer (build C): its words never leave the room, not even in a notice.
+			body: isPrivateHubRoom(m.room_id) ? 'A new message' : words(m.body),
 			at: m.at,
 			root: m.reply_to
 		});

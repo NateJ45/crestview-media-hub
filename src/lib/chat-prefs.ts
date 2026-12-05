@@ -228,6 +228,13 @@ export const SECTIONS: readonly SettingsSection[] = [
 		icon: 'gauge',
 		group: 'leaders',
 		lede: 'How many voice minutes the month allows.'
+	},
+	{
+		key: 'hub',
+		label: 'Hub lines and tools',
+		icon: 'bolt',
+		group: 'leaders',
+		lede: 'What the Hub posts, incoming webhooks and workflows.'
 	}
 ];
 

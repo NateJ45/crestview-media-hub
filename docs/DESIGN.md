@@ -4159,3 +4159,13 @@ References: the Slack and WhatsApp attachment trays and poll cards on Mobbin, Di
 - **Poll** (`PollCard`, `PollMaker`): options are full-width rows with the share as a soft bar behind the words, the count and a tick on your own choice; "Closes in 2 days" or "Closed"; hidden counts say "Results show when it closes". Suggest an option is a quiet field at the end.
 - **Event card** (`EventCard`): a kind tile, title, when and where, Going and Maybe by first name, places open, then Yes, Maybe and No as equal buttons (your answer pressed with a tick) and "Open the board".
 - **Voice message** (`VoiceNote`, `VoiceRecorder`): a round Play, a slider and the length; "Show the words" folds the transcript open. Recording shows a still accent dot, the time counting, Cancel and Stop: nothing pulses.
+
+### Rooms that make themselves and the Hub's tools (build C, 2026-12-06)
+
+References: Slack's channel sections, bookmarks bar and slash-command replies, Discord's forum channels and welcome screens (patterns only, hub tokens).
+
+- **Rail:** after the team groups, one group per category (Info, Projects, Jobs, Learning, Kit, Faith, First Sundays; #cover-and-swaps sits in This Sunday). Each made room has its own semantics tile (`chat-room-info`, `-help`, `-learn`, `-kit`, `-faith`, `-job`, `-first`, `-event`); private rooms (#prayer, First Sunday) wear the lock glyph.
+- **Tool strip** (`HubStrip`, under the header): the welcome card (rules as a short list, "I've read this"), then one wrapping row of link pills (bookmarks), the room's rule words ("Leaders post here", "Slow mode: one message a minute", frozen) and quiet text buttons for the people who look after the room (Add a link, Room rules, Schedule, Pack-down note). A due reminder and a command answer are `--sf2` rows with an icon and Dismiss; the answer says "Hub · only you can see this".
+- **Hub line:** the writer is "Hub" with a "Hub line" chip and an Open link under the words; never red, never a pulse.
+- **Messages:** "(edited)" in `--t-xs` after the words; #help-desk roots carry a chip with the tag and "Answered". Edit, Forward, the shortcuts, Answered and Tag sit in the More menu (no new hover buttons) and open one `Sheet`.
+- **Chat settings, Hub lines and tools:** a switch per line kind, Incoming webhooks (the link shown once in a `--sf2` box with Copy), Workflows (room, Starts when, Then, words).

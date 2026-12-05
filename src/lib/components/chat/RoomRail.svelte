@@ -90,7 +90,11 @@
 			.filter(Boolean)
 			.join(' · ');
 	const glyph = (r: RoomItem) =>
-		r.kind === 'sunday' ? 'calendar' : r.kind === 'leaders' || r.kind === 'ask' ? 'lock' : 'hash';
+		r.kind === 'sunday' || r.kind === 'thread'
+			? 'calendar'
+			: r.kind === 'leaders' || r.kind === 'ask' || r.kind === 'first' || r.id === 'hub:prayer'
+				? 'lock'
+				: 'hash';
 </script>
 
 {#snippet count(n: number)}

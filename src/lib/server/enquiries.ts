@@ -5,6 +5,7 @@
 
 import { isBareEmail } from '#lib/contact-link.js';
 import { audit } from './db.js';
+import { enquiryLine } from './chat-lines.js';
 
 export const ENQUIRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
 export type EnquiryJob = (typeof ENQUIRY_JOBS)[number];
@@ -286,6 +287,7 @@ export async function saveEnquiry(
 		)
 		.first<{ id: number }>();
 	if (!row) return { result: 'saved' };
+	await enquiryLine(db, { id: row.id, job: value.job }, now);
 	return {
 		result: 'saved',
 		saved: {

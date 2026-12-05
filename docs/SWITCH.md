@@ -539,6 +539,15 @@ Audio-only calls in the team rooms, Leaders and each Sunday crew room, through C
 
 Under-18s follow chat: out while `chatMinors` is off. Once the month reaches the cap, voice says "Voice is resting until the 1st." until the next month (raise the cap in Hub settings if needed, after checking the Realtime usage in the Cloudflare dashboard). Off again: untick the setting; Join voice, the bar and `/my/chat/voice` go (404), and calls end at their next beat.
 
+### Rooms that make themselves (`chatHubRooms`, off, built 2026-12-06)
+
+The Hub's own rooms (#announcements, #help-desk, #academy, #gear-and-faults and the rest), job rooms, First Sunday rooms, event rooms, Hub lines, slash commands, webhooks and workflows (docs/REFERENCE.md "Build C"). Needs `teamChat` on. Nothing is emailed; Hub lines never push.
+
+1. Admin, Content, Hub settings, Team chat: tick "Rooms that make themselves" and Save. Migration `0173` must be applied (the deploy does this).
+2. Open Chat: the new categories appear in the rail. Open #help-desk, read the rules card, press "I've read this".
+3. Chat settings, Hub lines and tools: switch off any line kind you do not want. Try `/whos-on` in a room.
+4. Off again: untick it; the rooms close (their words stay, nothing is deleted).
+
 ### AI helpers in chat (`chatAi`, off, built 2026-12-05)
 
 @Hub (ask the hub's own guides), Catch me up, guide drafts from a thread, a panic card finder for Sunday crew rooms and a brief helper, all through Claude. The Worker secret `ANTHROPIC_API_KEY` is already set (it also serves Ask the hub). To turn on: Admin, Content, Hub settings, Chat: tick "AI helpers", check "AI spend a day (cents)" (starts at 25, a quarter of a dollar; 0 stops them) and "AI requests a person a day" (starts at 8), and Save. Then:
