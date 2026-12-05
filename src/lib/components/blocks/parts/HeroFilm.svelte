@@ -474,6 +474,16 @@
 			flex: 1 0 100%;
 			justify-content: center;
 		}
+		/* No second link: Pause sits at the end of the button's own row, never alone on a line
+		   of its own under it. */
+		.actions:not(:has(.plain)) {
+			flex-wrap: nowrap;
+			gap: var(--s-3);
+		}
+		.actions:not(:has(.plain)) :global(.btn.primary) {
+			flex: 1 1 0;
+			min-width: 0;
+		}
 	}
 	@media (min-width: 1024px) {
 		.content {
