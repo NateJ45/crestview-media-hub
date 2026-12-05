@@ -112,6 +112,7 @@ describe('the three areas', () => {
 			'/my/galleries',
 			'/my/social',
 			'/my/gear',
+			'/my/todos',
 			'/my/help',
 			'/my/details',
 			'/my/settings'

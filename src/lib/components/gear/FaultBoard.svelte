@@ -28,9 +28,12 @@
 		faults,
 		archived,
 		gearStates,
+		impact = {},
 		item = null,
 		message = null
 	}: {
+		/** "If this is out" per item id, for items on a booth map. */
+		impact?: Record<string, string>;
 		faults: Fault[];
 		archived: Fault[];
 		/** Live items' states, to offer "Mark it Watch it" only where it changes something. */
@@ -130,6 +133,9 @@
 									Help card{f.step ? `, step ${f.step}` : ''}
 								</a>{/if}
 						</p>
+						{#if f.gearId && f.state !== 'fixed' && impact[f.gearId]}
+							<p class="impact">{impact[f.gearId]}</p>
+						{/if}
 						{#if f.stopping && f.state !== 'fixed'}
 							<p class="tags"><Badge tone="warn" dot>Stopping someone</Badge></p>
 						{/if}
@@ -236,8 +242,13 @@
 	}
 	.what,
 	.meta,
+	.impact,
 	.tags {
 		margin: 0;
+	}
+	.impact {
+		font-size: var(--t-sm);
+		color: var(--ink2);
 	}
 	.what {
 		font-size: var(--t-md);

@@ -48,7 +48,7 @@ const AREA_RULES = [
 	],
 	[
 		'team',
-		/^src\/lib\/components\/(team|live|console|home|notices|profile|pwa|thanks|tours|gear|panic|events|feedback|recap|galleries|brand)\//,
+		/^src\/lib\/components\/(team|live|console|home|notices|profile|pwa|thanks|tours|gear|panic|events|feedback|recap|chat|creative|galleries|brand)\//,
 		/^src\/routes\/\(team\)\//,
 		/^src\/routes\/worship\//
 	],

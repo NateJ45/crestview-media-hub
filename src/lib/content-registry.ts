@@ -260,6 +260,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'settings' }
 	},
 	{
+		id: 'field-cards',
+		name: 'Field cards',
+		hint: 'The Photo and Video recipe cards for people who have never held a camera.',
+		group: 'team',
+		href: '/admin/content/field-cards',
+		cap: 'fieldcards.edit',
+		status: { from: 'documents', kind: 'field-card' }
+	},
+	{
 		id: 'minor-words',
 		name: 'Under-18 consent words',
 		hint: 'One plain sentence under each consent switch on the under-18 card: what the hub does with each answer.',
