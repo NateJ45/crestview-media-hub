@@ -1,4 +1,4 @@
--- Subsplash on the Watch page (src/lib/server/subsplash.ts, README "Subsplash feed"): the latest
+-- Subsplash on the Watch page (src/lib/server/subsplash.ts, docs/REFERENCE.md "Subsplash feed"): the latest
 -- sermons and the next live streams, read by the 5-minute pull while the Worker secrets and the
 -- Hub setting `subsplashFeed` are both on. A cache, not a record: each good read replaces the
 -- rows, and it is left out of backups (EPHEMERAL_TABLES) because Subsplash holds the originals.

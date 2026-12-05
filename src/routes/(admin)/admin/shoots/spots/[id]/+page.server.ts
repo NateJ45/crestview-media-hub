@@ -1,4 +1,4 @@
-// The shots map editor (shoots.manage, README "Shot spots"): `/admin/shoots/spots/new` or one
+// The shots map editor (shoots.manage, docs/REFERENCE.md "Shot spots"): `/admin/shoots/spots/new` or one
 // map. Save sends the whole map and every spot's details once, guarded by the `updated_at` the
 // page loaded; the server checks again, including that every sample picture is cleared for
 // showing. The person is `locals.rota`. Nothing goes to the Sheet or emails.

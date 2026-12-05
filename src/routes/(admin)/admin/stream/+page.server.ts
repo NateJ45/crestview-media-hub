@@ -1,4 +1,4 @@
-// The stream report for leaders: how the livestream did each Sunday, as counts (README
+// The stream report for leaders: how the livestream did each Sunday, as counts (docs/REFERENCE.md
 // "Stream report"). Read needs `stream.read`, typing or archiving a row `stream.edit`; both are
 // re-checked in every load and action. Nothing public, nothing emailed, nothing to the Sheet.
 import { env } from 'cloudflare:workers';

@@ -1,4 +1,4 @@
-// Presence (README "Team chat", DESIGN.md "Chat"): online, idle or offline, never a time.
+// Presence (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): online, idle or offline, never a time.
 //   POST {op: 'beat', active, room?}  a heartbeat from a visible hub tab (every minute). Answers
 //        with the presence of the people this person may see: the room's people when `room` is
 //        given and `accessForRoom` opens it, and the other people in their direct messages.

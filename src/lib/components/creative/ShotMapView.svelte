@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A room's shot spots (README "Shot spots", DESIGN.md "Shot spots"): the drawn room with its
+	// A room's shot spots (docs/REFERENCE.md "Shot spots", DESIGN.md "Shot spots"): the drawn room with its
 	// spots and keep-clear areas, "Spots for..." chips that light only the spots for a kind of
 	// service, and the spots as a list (the text version, and the phone's main way in). A spot
 	// opens its sheet. `lit` comes from a shoot ("Where to stand"); a leader choosing spots for a

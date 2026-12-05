@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The glossary A to Z (README "Glossary", DESIGN.md "Glossary terms"). A reading page: the
+	// The glossary A to Z (docs/REFERENCE.md "Glossary", DESIGN.md "Glossary terms"). A reading page: the
 	// list keeps a measure. Terms come from the root layout (published over the code default).
 	import { page } from '$app/state';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';

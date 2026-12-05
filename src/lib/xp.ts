@@ -11,7 +11,7 @@ import { reasonInfo } from './thanks.js';
 /** Practice drills: a one-off amount per drill passed, and a small capped amount each week. */
 export const PRACTICE_XP = { firstPass: 15, perRound: 5, roundsPerWeek: 3 } as const;
 /**
- * A guide read to the end (README "Reading progress"). The percent comes from the browser, so
+ * A guide read to the end (docs/REFERENCE.md "Reading progress"). The percent comes from the browser, so
  * it is small and only the first few of a day count.
  */
 export const READING_XP = { perGuide: 5, guidesPerDay: 5 } as const;

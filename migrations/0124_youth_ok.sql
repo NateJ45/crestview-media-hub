@@ -1,4 +1,4 @@
--- The youth account's "OK to post" list (README "Social desk", youth account). App-owned:
+-- The youth account's "OK to post" list (docs/REFERENCE.md "Social desk", youth account). App-owned:
 -- nothing goes to the Sheet, nothing is emailed, nothing is deleted.
 --
 -- A young person who is not a hub user, cleared to be recognisable in a youth post because a

@@ -1,4 +1,4 @@
-// Chat rooms and the shelf (README "Team chat"): make or archive a custom room (`chat.rooms.manage`:
+// Chat rooms and the shelf (docs/REFERENCE.md "Team chat"): make or archive a custom room (`chat.rooms.manage`:
 // leaders anywhere, a team lead in their own team), and add or archive team emoji and shelf GIFs
 // (`chat.moderate`, leaders). Every action re-checks in server/chat.ts; nothing trusts the page.
 // Uploads go through the media rules there: type sniffed from the bytes, size limits, location

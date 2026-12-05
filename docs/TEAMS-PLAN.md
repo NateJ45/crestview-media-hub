@@ -581,7 +581,7 @@ Each session works on its own files. S is under half a day, M about a day, L two
 Steps 3 and 4 can run in parallel; 2 and 5 can run in parallel after 1; 4b, 4c and 4d each need
 4a merged (they share `home_marks` and `src/lib/home/`). Tours: the My Sundays tour
 (`src/lib/tours/data/`) is rewritten for the new home and its `version` raised in 4a. Docs in
-the same commits: CLAUDE.md (Roles, One navigation, a short "Home base" rule block), README
+the same commits: CLAUDE.md (Roles, One navigation, a short "Home base" rule block), docs/REFERENCE.md
 "Accounts" and a new "Home base" section, DESIGN.md (nav focus, home modules), SWITCH.md
 (`teamFocus`).
 

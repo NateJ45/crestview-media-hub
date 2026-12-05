@@ -1,4 +1,4 @@
-// Who may do what with the kit bag (README "Gear, faults and panic cards"). One place, so the
+// Who may do what with the kit bag (docs/REFERENCE.md "Gear, faults and panic cards"). One place, so the
 // gear pages, the shoot board and the kit actions agree. Never a role-name compare.
 import { can } from '#lib/capabilities.js';
 import { isKitJob } from '#lib/kit.js';

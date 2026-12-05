@@ -1,4 +1,4 @@
-// The announcement loop player (README "Sunday prep"): a full-screen, no-chrome page the booth opens
+// The announcement loop player (docs/REFERENCE.md "Sunday prep"): a full-screen, no-chrome page the booth opens
 // on the projector machine. Signed in ('loop.view'); it reads only, never writes. It shows the
 // slides live today, in order, and asks again every few minutes so an ended slide drops off.
 import { env } from 'cloudflare:workers';

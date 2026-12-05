@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Before you go" (README "Field cards"): on a shoot you have claimed, the field card for the
+	// "Before you go" (docs/REFERENCE.md "Field cards"): on a shoot you have claimed, the field card for the
 	// job you took, opened for that shoot so its before and after ticks are kept.
 	import Icon from '../Icon.svelte';
 	import { fieldCardPath, type FieldCardJob } from '#lib/field-cards.js';

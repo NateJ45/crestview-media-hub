@@ -1,4 +1,4 @@
-// The Sunday recap (README "Sunday recap"): its shape, the team news words and one person's own
+// The Sunday recap (docs/REFERENCE.md "Sunday recap"): its shape, the team news words and one person's own
 // part. Pure. The team words carry first names, counts and fault states only: never thanks
 // (private), never who has not confirmed, never who reported a fault.
 import { plural } from './format.js';

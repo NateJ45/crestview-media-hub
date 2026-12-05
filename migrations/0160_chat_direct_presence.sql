@@ -1,5 +1,5 @@
 -- Team chat: direct messages, presence, and room topics (docs/CHAT-PLAN.md "DMs and presence
--- choices", README "Team chat"). App-owned. Nothing is deleted: leaving a conversation sets
+-- choices", docs/REFERENCE.md "Team chat"). App-owned. Nothing is deleted: leaving a conversation sets
 -- `left_at`. People are personKey values (rota names), never emails.
 
 -- A room's topic line (team, custom and Leaders rooms; people who may manage the room set it).

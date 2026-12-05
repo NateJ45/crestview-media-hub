@@ -1,4 +1,4 @@
-// The people chat draws (README "Team chat", DESIGN.md "Chat"): faces, names, chips, the people
+// The people chat draws (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): faces, names, chips, the people
 // column's groups and the profile card. It owns NO privacy rules of its own: everything comes from
 // the team directory's own loader and faces (`loadDirectory`, `loadFaces` in profiles.ts), so a
 // hidden picture or hidden words, a photo an under-18 has not allowed, and contact details someone

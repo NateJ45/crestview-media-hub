@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-	// "Join voice" in a room (README "Team chat", "Voice"; DESIGN.md "Chat"): only in rooms with a call
+	// "Join voice" in a room (docs/REFERENCE.md "Team chat", "Voice"; DESIGN.md "Chat"): only in rooms with a call
 	// (`page.data.voice.rooms`: team rooms, Leaders, open Sunday crews) while voice is on. The first
 	// join of a visit says what is about to happen before the browser asks for the microphone. While
 	// voice rests for the month the button is replaced by that calm line.

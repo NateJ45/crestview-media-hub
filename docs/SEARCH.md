@@ -197,7 +197,7 @@ still leaves with an answer. When "Ask the hub" is on:
 - A help card stays first: for a symptom the answer sits directly under it (the `lead` of
   `Results`), before the groups, so it stays above the fold.
 - The help card leads with "Walk me through it" (2026-12-02): the card one step at a time at
-  `/my/help/walk/<slug>` (README "Gear, faults and panic cards", DESIGN.md "Guided fixes"). The
+  `/my/help/walk/<slug>` (docs/REFERENCE.md "Gear, faults and panic cards", DESIGN.md "Guided fixes"). The
   steps are the card's own, never written by the model.
 - With results on screen, "no answer" or a failure is one quiet line ("No short answer for
   this one"), never a card at the top saying no. Checked live 2026-12-02: a far-down answer
@@ -329,7 +329,7 @@ Three or more devices puts a row on "Needs you".
 
 Each needs an admin's switch (Switches, Search; `search.ai`) **and** its binding or key
 (`docs/SWITCH.md`). Without both, the screens say "Not switched on". The Workers AI binding
-has been in `wrangler.jsonc` since 2026-12-02 for the worship-order reader (README "Worship
+has been in `wrangler.jsonc` since 2026-12-02 for the worship-order reader (docs/REFERENCE.md "Worship
 documents"); the Claude key is a Worker secret. They sit behind the
 interface in `ai/provider.ts`, so a model can be swapped in one file. `SEARCH_AI_FAKE=on`
 in local development uses a stand-in with no network.

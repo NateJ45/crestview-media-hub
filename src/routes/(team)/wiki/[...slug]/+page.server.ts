@@ -56,7 +56,7 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 			? await libraryForGuide(env.DB, page.slug, { priv: seesPrivate(locals.roles) })
 			: [],
 		canEdit,
-		// Your own reading of this guide (README "Reading progress"). Not for a course lesson
+		// Your own reading of this guide (docs/REFERENCE.md "Reading progress"). Not for a course lesson
 		// opened here (it is tracked inside its course), an archived guide, or someone without
 		// the guides.
 		track,

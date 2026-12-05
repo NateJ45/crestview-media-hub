@@ -1,4 +1,4 @@
--- Booth map (docs/BOOTH-MAP-PLAN.md, README "Gear, faults and panic cards"). App-owned: the rota
+-- Booth map (docs/BOOTH-MAP-PLAN.md, docs/REFERENCE.md "Gear, faults and panic cards"). App-owned: the rota
 -- sync never touches these, nothing goes to the Sheet and no email is sent. Archive, never delete.
 -- One live map per room. A box is a gear item (gear_id) or a plain label; a line is a signal
 -- from one box to another. There are on purpose NO columns for serial numbers, passwords, IP

@@ -1,4 +1,4 @@
--- Live Sunday mode (README "Live Sunday mode"). App-owned: the rota sync never touches these,
+-- Live Sunday mode (docs/REFERENCE.md "Live Sunday mode"). App-owned: the rota sync never touches these,
 -- nothing here goes to the Sheet, no email is sent, and nothing here changes the rota,
 -- confirmations or training. Nothing is deleted.
 --

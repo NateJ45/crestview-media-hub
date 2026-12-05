@@ -21,7 +21,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const [courses, pages, reading] = await Promise.all([
 		loadCourses(env.DB, locals.roles, personKey(locals)),
 		listPages(env.DB),
-		// Your own reading, for the guides' "37% read" (README "Reading progress").
+		// Your own reading, for the guides' "37% read" (docs/REFERENCE.md "Reading progress").
 		guidesOn ? readingFor(env.DB, personKey(locals)).catch(() => null) : null
 	]);
 	// Course lessons are read inside their course, so they stay out of the guides here too.

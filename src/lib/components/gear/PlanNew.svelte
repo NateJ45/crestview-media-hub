@@ -1,14 +1,17 @@
 <script lang="ts">
-	// "New plan" on the plans list: pick the map and name the change. The rest is filled in on the plan.
+	// "New plan" on the plans list, in a side sheet: pick the map and name the change. The rest is
+	// filled in on the plan.
 	import { enhance } from '$app/forms';
-	import { Button, Card, Field } from '#lib/components/ui/index.js';
+	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
 	import type { PlanProblems } from '#lib/gear-plan.js';
 
 	let {
+		open = $bindable(false),
 		maps,
 		problems = {},
 		preset = { map: '', name: '' }
 	}: {
+		open?: boolean;
 		maps: { id: string; room: string; name: string }[];
 		problems?: PlanProblems;
 		/** From "Start a plan" on Worth replacing?: a map and a first name for the change. */
@@ -26,7 +29,7 @@
 	});
 </script>
 
-<Card title="New plan">
+<Sheet bind:open title="New plan" side="right">
 	<form method="post" action="?/add" use:enhance class="new">
 		<Field
 			label="Which map?"
@@ -50,12 +53,11 @@
 		/>
 		<Button type="submit" disabled={!mapId || !name.trim()}>Start the plan</Button>
 	</form>
-</Card>
+</Sheet>
 
 <style>
 	.new {
 		display: grid;
 		gap: var(--s-3);
-		max-width: 32rem;
 	}
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "When I can't serve" while the hub holds away dates (AWAY_HUB on, README "Away dates in
+	// "When I can't serve" while the hub holds away dates (AWAY_HUB on, docs/REFERENCE.md "Away dates in
 	// the hub"). Two views (the page's chips): "Days away" (tiles to mark or take back, then two
 	// summary rows, "Away for a while" and "Never these weeks", each opening a sheet with Clear
 	// and Save, then "My times away", always shown) and "How often" (the check-in answers, which

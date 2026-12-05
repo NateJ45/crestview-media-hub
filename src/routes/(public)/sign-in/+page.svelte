@@ -3,7 +3,7 @@
 	// as before: one email field (bound, so a re-render keeps what was typed), the shared-computer
 	// tick, the passkey button where passkeys work, and the next screen is always the code screen
 	// whatever the address, so the page never says who is on the Roster. The Turnstile check
-	// (README "Bot check (Turnstile)") starts on load and holds the post until it has a token.
+	// (docs/REFERENCE.md "Bot check (Turnstile)") starts on load and holds the post until it has a token.
 	import { page } from '$app/state';
 	import Seo from '#lib/components/Seo.svelte';
 	import { onMount } from 'svelte';

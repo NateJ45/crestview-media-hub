@@ -7,7 +7,7 @@
 // --remote is the live database: it refuses without --yes-remote, and is only for when Nathan
 // has said so. Upserts only: re-running changes nothing that did not change, never touches a
 // row a coordinator has since edited or archived, and deletes nothing. The input files stay
-// where they are; nothing is copied into the repo. README "Booth import".
+// where they are; nothing is copied into the repo. docs/REFERENCE.md "Booth import".
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -1,4 +1,4 @@
-// Assigned learning (README "Assigned learning"): the kinds, the limits and the calm words.
+// Assigned learning (docs/REFERENCE.md "Assigned learning"): the kinds, the limits and the calm words.
 // Pure. A leader gives a course, a guide, a job path or a link to people; the state of each
 // is derived from the progress tables elsewhere, never stored here. Words are neutral: there
 // is no red, no "overdue" and no "late". A date that has passed reads "Past the date".

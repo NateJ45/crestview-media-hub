@@ -1,4 +1,4 @@
--- Member profiles (README "Profiles and team directory"): what a team member chose to say about
+-- Member profiles (docs/REFERENCE.md "Profiles and team directory"): what a team member chose to say about
 -- themselves. App-owned: the rota sync never touches it and nothing here goes to the Sheet.
 -- `person` is the same key as other "my own" rows (the rota name). Contact switches are OFF
 -- unless the person turns them on. The email shown comes from the Roster; the hub holds no

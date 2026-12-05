@@ -1,4 +1,4 @@
--- Gear and faults (README "Gear, faults and panic cards"). App-owned: the rota sync never
+-- Gear and faults (docs/REFERENCE.md "Gear, faults and panic cards"). App-owned: the rota sync never
 -- touches them, nothing here goes to the Sheet and no email is sent. Archive, never delete.
 -- Panic cards are not here: they are `documents` rows of kind 'panic'.
 --

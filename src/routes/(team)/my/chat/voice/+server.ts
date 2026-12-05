@@ -1,4 +1,4 @@
-// Voice rooms (README "Team chat", "Voice"; server/chat-voice.ts). The page's only door to a call:
+// Voice rooms (docs/REFERENCE.md "Team chat", "Voice"; server/chat-voice.ts). The page's only door to a call:
 //   GET  ?rooms=<id,id>[&in=<id>]  who is in each room's call (first names, opaque ids), whether
 //                                  voice is resting this month, the STUN server, the person's open
 //                                  mic choice, and a socket ticket for the room they are in.

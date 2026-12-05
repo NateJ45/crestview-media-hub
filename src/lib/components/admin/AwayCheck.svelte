@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The Away check (README "Away dates in the hub"): where the hub and the rota Sheet disagree
+	// The Away check (docs/REFERENCE.md "Away dates in the hub"): where the hub and the rota Sheet disagree
 	// about who is away, in two groups. Each button posts one action on /admin/away and settles
 	// one row; nothing changes on its own. Calm words, never red.
 	import { busyEnhance } from '#lib/forms/enhance.js';

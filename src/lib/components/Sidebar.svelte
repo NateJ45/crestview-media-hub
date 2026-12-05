@@ -516,7 +516,7 @@
 	<div class="foot">
 		<SidebarClock />
 		{#if workspace === 'admin' && canAdmin}
-			<!-- The leaders' index (README "Leaders' index"): every page behind the seven destinations. -->
+			<!-- The leaders' index (docs/REFERENCE.md "Leaders' index"): every page behind the seven destinations. -->
 			<nav aria-label="Leaders index" data-sveltekit-preload-code="viewport">
 				<ul>
 					{#each [{ href: '/admin/all', label: 'All pages' }] as item (item.href)}

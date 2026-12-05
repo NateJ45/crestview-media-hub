@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Three things worth a look (README "Rota health"): jobs with fewer than three people able to
+	// Three things worth a look (docs/REFERENCE.md "Rota health"): jobs with fewer than three people able to
 	// do them alone, anyone down for more Sundays than is fair or than they asked, and what the
 	// draft rota helper could not fill. Coordinators only (health.read).
 	import { Button, Card, JobCell, ListRow, Sheet } from '#lib/components/ui/index.js';

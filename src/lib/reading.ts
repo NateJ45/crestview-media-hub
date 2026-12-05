@@ -1,4 +1,4 @@
-// Reading progress, the pure side (README "Reading progress"): the words for a percent, when a
+// Reading progress, the pure side (docs/REFERENCE.md "Reading progress"): the words for a percent, when a
 // page counts as read, and the done/total figures per kind on Progress. Only ever the reader's
 // own numbers. "Not started" is a calm word, never red; nothing here expires or counts down.
 

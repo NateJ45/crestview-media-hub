@@ -1,5 +1,5 @@
 // Install and service worker checks against a running LOCAL build (`npm run preview`, fixture
-// mode: the service worker only exists in a built app). README "Install and push".
+// mode: the service worker only exists in a built app). docs/REFERENCE.md "Install and push".
 //
 //   node scripts/pwa-check.mjs --url http://127.0.0.1:4173 --first <cookie> --second <cookie>
 //

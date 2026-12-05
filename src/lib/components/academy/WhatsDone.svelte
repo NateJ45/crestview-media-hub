@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "What you have done" on Progress (README "Reading progress", DESIGN.md "Reading
+	// "What you have done" on Progress (docs/REFERENCE.md "Reading progress", DESIGN.md "Reading
 	// progress"): per kind of content, how much the reader has done and how much is left, each
 	// with the number and a word beside the bar, then up to three things to read next. Own
 	// numbers only; nothing is red, nothing expires, nothing compares people.

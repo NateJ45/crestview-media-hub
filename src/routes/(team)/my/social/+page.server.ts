@@ -1,9 +1,9 @@
-// The social desk's week planner (README "Social desk", docs/SOCIAL-PLAN.md): one board per
+// The social desk's week planner (docs/REFERENCE.md "Social desk", docs/SOCIAL-PLAN.md): one board per
 // week, Monday to Sunday, post cards moving Idea, Being made, Ready to post, Posted. App-owned
 // in D1 (src/lib/server/social.ts): nothing goes to the Sheet, nobody is emailed or pushed.
 // The person is ALWAYS locals.rota, never a form field. Layout guards do not cover form
 // actions, so every action checks its capability again: social.read to add, take and move,
-// social.manage to mark Posted, carry to next week and archive. The sermon panel (README
+// social.manage to mark Posted, carry to next week and archive. The sermon panel (docs/REFERENCE.md
 // "Social desk"): social.read sets the sermon, marks clips, makes a post from a mark and takes
 // away its own marks (social.manage anyone's); clips.approve gives or takes back the preacher's OK.
 import { env } from 'cloudflare:workers';
@@ -100,7 +100,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		formats: FORMATS.map((f) => ({ key: f.key, label: f.label, hint: f.hint })),
 		canManage: youth ? gate.canYouthApprove : can(locals.roles, 'social.manage'),
 		canApprove: can(locals.roles, 'clips.approve'),
-		// The youth account (README "Social desk"): which board this is and what this person may do.
+		// The youth account (docs/REFERENCE.md "Social desk"): which board this is and what this person may do.
 		account,
 		youthOn: gate.youthOn,
 		canYouthMake: gate.canYouthMake,

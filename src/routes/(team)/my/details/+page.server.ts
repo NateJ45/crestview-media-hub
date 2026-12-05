@@ -1,4 +1,4 @@
-// My details: the profile (picture, about me, what teammates see: D1 and R2 only, README
+// My details: the profile (picture, about me, what teammates see: D1 and R2 only, docs/REFERENCE.md
 // "Profiles and team directory"), wishes (Roster K:R through setMyWishes) and away dates
 // (Schedule H through setAway). The person is always the viewer, never a form field.
 import { fail } from '@sveltejs/kit';

@@ -1,4 +1,4 @@
--- The social desk's month look-back (docs/SOCIAL-PLAN.md, README "Social desk"). App-owned: the
+-- The social desk's month look-back (docs/SOCIAL-PLAN.md, docs/REFERENCE.md "Social desk"). App-owned: the
 -- rota sync never touches these, nothing goes to the Sheet, nobody is emailed. The poster types
 -- the numbers by hand from Meta's own insights; the hub never calls Meta. Views are the main
 -- number (there is no likes column on purpose). Only `social.manage` ever reads the numbers.

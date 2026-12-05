@@ -1,4 +1,4 @@
-// The month look-back (README "Social desk"): the poster types the month's average views per day
+// The month look-back (docs/REFERENCE.md "Social desk"): the poster types the month's average views per day
 // and the best posts by hand from Meta's own insights. social.manage ONLY: every load and every
 // action checks it (layout guards do not cover either), so a volunteer's board never carries a
 // number. Views are the main number; there is no likes field and no ranking of people. The

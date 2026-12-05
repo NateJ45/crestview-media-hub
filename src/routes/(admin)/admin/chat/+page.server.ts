@@ -1,4 +1,4 @@
-// Chat oversight (team chat step 4, README "Team chat", DESIGN.md "Chat"): every room a leader
+// Chat oversight (team chat step 4, docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): every room a leader
 // may open, with counts (never per person), open reports and a neutral under-18 flag, plus the
 // record of taken-down and hidden messages. `chat.oversee` on the load; the one write is Show
 // again (`chat.moderate`, `setHidden`). A 404 while team chat is off, like every chat door.
@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'chat.oversee', url);
 	const view = await oversight(env.DB, viewerOf(locals));
 	if (!view) error(404, 'Not found');
-	// Voice (README "Team chat", "Voice"): the month's participant-minutes against the cap, counts
+	// Voice (docs/REFERENCE.md "Team chat", "Voice"): the month's participant-minutes against the cap, counts
 	// only, shown while the switch is on.
 	const s = await getHubSettings(env.DB);
 	const voice = chatVoiceOn(s)

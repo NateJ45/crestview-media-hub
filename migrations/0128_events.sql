@@ -1,4 +1,4 @@
--- The events rota (src/lib/server/events.ts, README "Events rota"): anything the Sunday grid
+-- The events rota (src/lib/server/events.ts, docs/REFERENCE.md "Events rota"): anything the Sunday grid
 -- cannot hold, on any date and time, with any crew shape, for one team. App-owned: the rota
 -- sync never touches these tables, nothing here goes to the Sheet and nobody is emailed.
 -- Archive, never delete (events.status, event_roles.archived_at, event_assignments.archived_at).

@@ -1,5 +1,5 @@
 // Gear: the words, shapes and checks shared by the server and the pages. Pure, no bindings.
-// README "Gear, faults and panic cards". There are on purpose no fields for serial numbers,
+// docs/REFERENCE.md "Gear, faults and panic cards". There are on purpose no fields for serial numbers,
 // passwords, IP addresses or prices.
 
 export const GEAR_KINDS = [

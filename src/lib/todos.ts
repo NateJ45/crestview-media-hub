@@ -1,6 +1,6 @@
 // Team to-dos, pure parts shared by the server module, the page and the tests: kinds, words,
 // form checking, the four views and the routine calendar. No bindings.
-// Server side (D1): src/lib/server/todos.ts. README "Team to-dos".
+// Server side (D1): src/lib/server/todos.ts. docs/REFERENCE.md "Team to-dos".
 
 export type TodoKind = 'gear' | 'booth' | 'creative' | 'training' | 'admin' | 'other';
 export type TodoStatus = 'open' | 'done' | 'archived';

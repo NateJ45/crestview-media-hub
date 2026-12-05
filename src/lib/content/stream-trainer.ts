@@ -1,4 +1,4 @@
-// The stream trainer (README "Stream trainer", DESIGN.md "Stream trainer"): words for the two
+// The stream trainer (docs/REFERENCE.md "Stream trainer", DESIGN.md "Stream trainer"): words for the two
 // practice screens, the pre-flight, the faults, the placeholder service and the check questions.
 // A closed simulation: our own simplified drawing of the regions a volunteer meets, never a copy
 // of OBS, ProPresenter or Subsplash, and nothing here reaches the real stream. Facts are general

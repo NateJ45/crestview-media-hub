@@ -1,6 +1,6 @@
 name: E2E
 
-# The browser checks (README "Browser checks"): ui:space, ui:align, ui:walk, ui:a11y and pwa-check
+# The browser checks (docs/REFERENCE.md "Browser checks"): ui:space, ui:align, ui:walk, ui:a11y and pwa-check
 # against a local build under `wrangler dev`, in fixture mode (no SHEET_URL), with a local D1 that has
 # the migrations, the fixture sync and the dev seed. Placeholder people only (Sam, Pat).
 #

@@ -1,4 +1,4 @@
-// Events for the team: Upcoming, Mine and Past for the teams the person is on (README "Events
+// Events for the team: Upcoming, Mine and Past for the teams the person is on (docs/REFERENCE.md "Events
 // rota"). Take an open place, or give yours back. App-owned in D1 (src/lib/server/events.ts);
 // nothing goes to the Sheet and nobody is emailed. The person is ALWAYS locals.rota, never a
 // form field. Layout guards do not cover form actions, so every action checks again, including

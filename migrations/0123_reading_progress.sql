@@ -1,4 +1,4 @@
--- Reading progress (README "Reading progress"): how far each person has read each guide or
+-- Reading progress (docs/REFERENCE.md "Reading progress"): how far each person has read each guide or
 -- course lesson (both are wiki pages), and where they were, so the page can offer "Pick up
 -- where you left off". `person` is personKey(locals). `percent` is the furthest point reached
 -- (0 to 100) and only ever goes up; `at_block` is the index of the block at the top of the

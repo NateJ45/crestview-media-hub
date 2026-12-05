@@ -1,4 +1,4 @@
-// The built-in glossary (README "Glossary"): generic AV, video, streaming, lighting and photo
+// The built-in glossary (docs/REFERENCE.md "Glossary"): generic AV, video, streaming, lighting and photo
 // words in our own plain words. Readers get the published list at /admin/content/terms over
 // this one; this is only the default. Public repo: no gear models, brand names, real guide
 // text, names or booth details. Each word (term or other spelling) may belong to one term

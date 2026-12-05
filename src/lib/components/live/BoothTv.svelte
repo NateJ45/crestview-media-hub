@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The booth TV (/booth; README "Booth TV", DESIGN.md "Booth TV"): one screen, no scrolling,
+	// The booth TV (/booth; docs/REFERENCE.md "Booth TV", DESIGN.md "Booth TV"): one screen, no scrolling,
 	// read from across the booth. A console face (the CueTile navy, `--face`, in every theme), the
 	// run of service as On now (the lead), Next and what follows, the church clock, who is on by
 	// first name and job, and the booth lamps as a band along the foot. Nothing here can be

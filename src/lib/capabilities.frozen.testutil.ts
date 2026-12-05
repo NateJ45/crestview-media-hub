@@ -154,13 +154,13 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	],
 	/** Run the media requests board. */
 	'requests.manage': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
-	// The social desk (README "Social desk"). Never the worship-only roles; church staff only
+	// The social desk (docs/REFERENCE.md "Social desk"). Never the worship-only roles; church staff only
 	// for the preacher's OK on a sermon clip (a later piece of docs/SOCIAL-PLAN.md).
 	/** The week planner (/my/social): see the board, add ideas, make posts, tick checklists. */
 	'social.read': ['volunteer', 'coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
 	'social.manage': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
-	// The youth account (README "Social desk"): only while the hub setting is on, and never
+	// The youth account (docs/REFERENCE.md "Social desk"): only while the hub setting is on, and never
 	// the worship-only roles or church staff. The youth grants open nothing else.
 	/** The Youth board: add ideas, "I'll make it", captions, checklists, "Ask for a check". */
 	'social.youth.make': [
@@ -224,7 +224,7 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
 	/** Read and sort feedback (/admin/feedback). */
 	'feedback.triage': ['coordinator', 'admin'],
-	// Gear, faults and panic cards (README). Never the worship-only roles.
+	// Gear, faults and panic cards (docs/REFERENCE.md). Never the worship-only roles.
 	/** The equipment list and the "Something's wrong" cards (/my/gear, /my/help, /g/<id>). */
 	'gear.read': ['volunteer', 'coordinator', 'admin'],
 	/** Report a fault on an item or from a help card. */
@@ -235,7 +235,7 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	'faults.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
-	// The document library (README "Document library"). Never the worship-only roles.
+	// The document library (docs/REFERENCE.md "Document library"). Never the worship-only roles.
 	/** Browse, open and search the team's documents and manuals (/wiki/library). */
 	'library.read': ['volunteer', 'coordinator', 'admin'],
 	/** Add, change and archive documents, and see the coordinator-only ones. */
@@ -244,7 +244,7 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	'search.manage': ['coordinator', 'admin'],
 	/** Turn the search's AI features on or off (they can cost money). */
 	'search.ai': ['admin'],
-	// Live Sunday mode (README). Following is the team and the worship team; only coordinators
+	// Live Sunday mode (docs/REFERENCE.md). Following is the team and the worship team; only coordinators
 	// and admins call: start, standby, go, back, jump, take over, end, and the show report.
 	'live.follow': [
 		'volunteer',
@@ -256,20 +256,20 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 		'worship:lead'
 	],
 	'live.call': ['coordinator', 'admin'],
-	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
+	// Under 18s (docs/REFERENCE.md). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */
 	'minors.read': ['coordinator', 'admin'],
 	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
 	'minors.manage': ['coordinator', 'admin'],
-	// Rota tools (README "Swaps", "Availability", "Draft rota helper").
+	// Rota tools (docs/REFERENCE.md "Swaps", "Availability", "Draft rota helper").
 	/** Offer one of your own jobs for a swap, and answer a swap asked of you (/my/swap). */
 	'swaps.use': ['volunteer', 'coordinator', 'admin'],
 	/** Approve or turn down an agreed swap: approving writes the Sheet. */
 	'swaps.approve': ['coordinator', 'admin'],
 	/** The draft rota helper's suggestions on /admin/draft (each acceptance is a rota.edit write). */
 	'rota.draft': ['coordinator', 'admin'],
-	// Practice drills, thanks and the Sunday recap (README). Never the worship-only roles.
+	// Practice drills, thanks and the Sunday recap (docs/REFERENCE.md). Never the worship-only roles.
 	/** Play the practice drills and keep your own results (/my/learn/practice). */
 	'practice.play': ['volunteer', 'coordinator', 'admin'],
 	/** See the thanks sent to yourself. */
@@ -280,7 +280,7 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	'recap.own': ['volunteer', 'coordinator', 'admin'],
 	/** Make, edit and publish the Sunday recap (/admin/recap). */
 	'recap.manage': ['coordinator', 'admin'],
-	// Tours and tips (README "Tours and tips").
+	// Tours and tips (docs/REFERENCE.md "Tours and tips").
 	/** Be shown tours and tips, and have what you did with them remembered. */
 	'tours.use': [
 		'volunteer',

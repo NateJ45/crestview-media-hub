@@ -1,5 +1,5 @@
 // Member profiles: the shapes and rules shared by the server and the pages. Pure, no bindings.
-// README "Profiles and team directory".
+// docs/REFERENCE.md "Profiles and team directory".
 import type { JobTone } from '#lib/team.js';
 import type { TeamId } from '#lib/teams.js';
 

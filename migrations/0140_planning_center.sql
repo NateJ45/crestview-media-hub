@@ -1,5 +1,5 @@
 -- Planning Center Services plans read into the worship order (src/lib/server/planning-center.ts,
--- README "Planning Center"). App-owned: nothing goes to the Sheet, and Planning Center's team
+-- docs/REFERENCE.md "Planning Center"). App-owned: nothing goes to the Sheet, and Planning Center's team
 -- schedules are never read (the Sheet stays master for the AV rota). Built switched off:
 -- pco_settings starts empty, which means off, and nothing runs without the Worker secrets.
 

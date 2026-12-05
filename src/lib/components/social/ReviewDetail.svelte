@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One video review (README "Video review", DESIGN.md "Video review"). Wide screens: the player
+	// One video review (docs/REFERENCE.md "Video review", DESIGN.md "Video review"). Wide screens: the player
 	// beside the comments. Phone: the player, then the comments under it. Comments are plain text.
 	import { enhance } from '$app/forms';
 	import Notice from '#lib/components/content/Notice.svelte';

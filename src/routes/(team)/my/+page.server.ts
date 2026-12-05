@@ -137,7 +137,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		focusP,
 		rotaP,
 		orderInP,
-		// Your places on events off the Sunday grid (README "Events rota"): your own roles only.
+		// Your places on events off the Sunday grid (docs/REFERENCE.md "Events rota"): your own roles only.
 		myUpcomingEvents(env.DB, rota, today).catch(() => []),
 		// The job path you are on, for the ring beside the ticket (your own row only).
 		nextLearningStep(env.DB, rota).catch(() => null),

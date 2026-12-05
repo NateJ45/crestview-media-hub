@@ -1,4 +1,4 @@
-// The youth account's rules on the social desk (README "Social desk", youth account). Pure, so
+// The youth account's rules on the social desk (docs/REFERENCE.md "Social desk", youth account). Pure, so
 // they are tested on their own (social-youth.spec.ts) and shared by the server and the pages.
 // Calm states only: nothing here is red, counts down or compares people. The hub plans and
 // records; the posting happens in the apps. Everything here is dormant while the hub setting

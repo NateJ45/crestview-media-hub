@@ -229,7 +229,7 @@ export async function replaceSource(db: D1Database, source: string, units: Searc
 }
 
 /**
- * Add or change one row. For features that keep their own rows in step (README "Search"):
+ * Add or change one row. For features that keep their own rows in step (docs/REFERENCE.md "Search"):
  * call it, or push its statements into the same batch as the write with `unitStatements`.
  * Rows of a source registered in indexers.ts are replaced by that indexer, so use your own
  * source name.

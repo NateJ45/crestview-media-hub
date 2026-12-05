@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The body of the youth OK-to-post list (`/my/social/ok-list`; README "Youth account",
+	// The body of the youth OK-to-post list (`/my/social/ok-list`; docs/REFERENCE.md "Youth account",
 	// DESIGN.md "Social desk"). The live list on the left, Add someone on the right, the ended entries
 	// under the live list. A first name and the hub's reference only: no surname, contact details or birthday.
 	// Ending needs a reason and never deletes. Youth approvers change it; everyone else who can

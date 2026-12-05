@@ -1,4 +1,4 @@
-// GIF search from Giphy (docs/CHAT-PLAN.md step 6, README "Team chat"). Pure helpers shared by the
+// GIF search from Giphy (docs/CHAT-PLAN.md step 6, docs/REFERENCE.md "Team chat"). Pure helpers shared by the
 // server proxy and the screens: the Giphy media-host allowlist (the same idea as isSubsplashUrl),
 // the message token a picked GIF is stored as, and the one place that turns a token back into a URL.
 // A message holds only `[giphy:<host>/<path>@<w>x<h>]`; the reader rebuilds https://<host>/media/<path>

@@ -1,4 +1,4 @@
-// The page Content Security Policy, REPORT-ONLY since 2026-12-03 (README "Security headers").
+// The page Content Security Policy, REPORT-ONLY since 2026-12-03 (docs/REFERENCE.md "Security headers").
 // SvelteKit adds a nonce for its own inline scripts and for the two in src/app.html
 // (`nonce="%sveltekit.nonce%"`); vite.config.ts passes this to `sveltekit({ csp })`.
 // Kept free of imports so vite.config.ts can load it at build time.
@@ -65,7 +65,7 @@ export function cspDirectives(realtimeUrl?: string): Record<string, Source[]> {
 		],
 		'media-src': ['self', 'blob:'],
 		// blob: because three.js's GLTF loader fetches the 3D desk's embedded textures that way.
-		// Voice rooms in chat (README "Team chat", "Voice") add no host on purpose: the page's only
+		// Voice rooms in chat (docs/REFERENCE.md "Team chat", "Voice") add no host on purpose: the page's only
 		// HTTP calls go to the hub ('self', /my/chat/voice), which alone talks to the Realtime SFU
 		// API (rtc.live.cloudflare.com) with the token. The WebRTC media and its STUN check
 		// (stun:stun.cloudflare.com:3478) are not fetches, so connect-src does not govern them.

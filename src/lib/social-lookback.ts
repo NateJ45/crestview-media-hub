@@ -1,4 +1,4 @@
-// The social desk's month look-back (README "Social desk"): the poster types the month's average
+// The social desk's month look-back (docs/REFERENCE.md "Social desk"): the poster types the month's average
 // views per day and the best posts by hand from Meta's own insights. Pure rules and words only
 // (shared by the server and the page, tested on their own). Views are the main number; there is
 // no likes field and no ranking of people. Calm: nothing here is red, nothing counts down, and

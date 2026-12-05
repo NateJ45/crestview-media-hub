@@ -1,4 +1,4 @@
-// Volunteer swaps in D1 (README "Swaps"): offer, accept or decline, then a coordinator approves.
+// Volunteer swaps in D1 (docs/REFERENCE.md "Swaps"): offer, accept or decline, then a coordinator approves.
 // Nothing changes on the rota until the approval, which writes the Sheet through two setSlot
 // calls, each with `expected` set to the current holder, `by` = the coordinator. If either is
 // refused neither is left applied. App-owned tables, nothing deleted, nobody emailed. The person
