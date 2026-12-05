@@ -75,7 +75,7 @@
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
-		background: var(--sf);
+		background: var(--page);
 	}
 	.main {
 		flex: 1;
@@ -92,7 +92,7 @@
 	@media (min-width: 1024px) {
 		.chat {
 			display: grid;
-			grid-template-columns: calc(var(--s-16) * 4) minmax(0, 1fr);
+			grid-template-columns: calc(var(--s-16) * 4.25) minmax(0, 1fr);
 			height: calc(100dvh - 2 * var(--frame) - var(--rail-h));
 		}
 		.chat.index .main,

@@ -3,7 +3,8 @@
 	// says which kind it is in words, where it is, who wrote it (first name) and shows the words as
 	// tokens (never {@html}); the whole row opens the message in its room or thread.
 	import { tokensOf } from '#lib/chat.js';
-	import { shortWhen } from '#lib/chat-ui.js';
+	import { shortWhen, toneOf } from '#lib/chat-ui.js';
+	import IconTile from '../ui/IconTile.svelte';
 	import Icon from '../Icon.svelte';
 	import BackLink from '../ui/BackLink.svelte';
 	import EmojiGlyph from './EmojiGlyph.svelte';
@@ -35,12 +36,21 @@
 
 <section class="mentions" aria-labelledby="mentions-h">
 	{#if back}<div class="back"><BackLink href={back.href} label={back.label} /></div>{/if}
-	<h1 id="mentions-h">Mentions and replies</h1>
+	<header class="head">
+		<IconTile sem="chat-mentions" />
+		<div>
+			<h1 id="mentions-h">Mentions and replies</h1>
+			<p class="sub">Messages that name you or answer yours, newest first</p>
+		</div>
+	</header>
 	{#if items.length}
 		<ul class="rows">
 			{#each items as it (`${it.id}-${it.kind}`)}
 				<li>
 					<a class="row" href={it.href}>
+						<span class="av" data-hue={toneOf(it.who)} aria-hidden="true">
+							{it.who.slice(0, 1)}
+						</span>
 						<span class="kind" class:reply={it.kind === 'reply'}>
 							<Icon name={it.kind === 'reply' ? 'chat' : 'user'} size={14} />
 							{it.kind === 'mention' ? 'Mentioned you' : 'Replied'}
@@ -62,7 +72,7 @@
 		</ul>
 	{:else}
 		<div class="none">
-			<span class="badge" aria-hidden="true"><Icon name="chat" size={22} /></span>
+			<IconTile sem="chat-mentions" size="lg" />
 			<p class="lead">Nothing here yet</p>
 			<p>When someone mentions you with @, or replies to your message, it shows up here.</p>
 		</div>
@@ -74,34 +84,49 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-		padding: var(--s-4);
 		overflow-y: auto;
 	}
 	.back {
-		margin-bottom: var(--s-2);
+		padding: var(--s-3) var(--s-4) 0;
+	}
+	/* The same header as a room: tile, title, one quiet line, a hairline under it. */
+	.head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--s-16);
+		padding: var(--s-2) var(--s-4);
+		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the heading */
 	}
 	h1 {
-		margin: 0 0 var(--s-3);
+		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		letter-spacing: var(--track-head);
 		line-height: var(--lh-head);
 	}
+	.sub {
+		margin: var(--s-h) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-xs);
+	}
 	.rows {
 		display: grid;
+		gap: var(--s-h);
 		margin: 0;
-		padding: 0;
+		padding: var(--s-2);
 		list-style: none;
 	}
+	/* One message per row: the writer's initial, what happened and where, then the words. */
 	.row {
 		display: grid;
-		grid-template-columns: auto 1fr auto;
+		grid-template-columns: auto auto minmax(0, 1fr) auto;
 		grid-template-areas:
-			'kind where when'
-			'who words words';
-		gap: var(--s-1) var(--s-3);
-		padding: var(--s-3) var(--s-2);
-		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline between rows */
+			'av kind where when'
+			'av who words words';
+		align-items: baseline;
+		gap: var(--s-h) var(--s-2);
+		padding: var(--s-3);
 		border-radius: var(--r-sm);
 		color: var(--ink);
 		text-decoration: none;
@@ -113,6 +138,20 @@
 	.row:focus-visible {
 		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
 		outline-offset: -2px; /* raw-ok: the ring sits inside the row */
+	}
+	.av {
+		grid-area: av;
+		align-self: start;
+		display: grid;
+		place-items: center;
+		width: var(--s-8);
+		height: var(--s-8);
+		border-radius: var(--r-pill);
+		background: var(--huebg);
+		color: var(--hue);
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		text-transform: uppercase;
 	}
 	.kind {
 		grid-area: kind;
@@ -136,6 +175,7 @@
 		grid-area: when;
 		color: var(--ink2);
 		font-size: var(--t-xs);
+		font-variant-numeric: tabular-nums;
 	}
 	.who {
 		grid-area: who;
@@ -149,6 +189,7 @@
 		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+		color: var(--ink2);
 		font-size: var(--t-sm);
 		line-height: var(--lh-body);
 		overflow-wrap: anywhere;
@@ -158,9 +199,12 @@
 		font-weight: var(--w-semi);
 	}
 	.none {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-2);
 		margin: auto;
 		max-width: 22rem;
-		padding: var(--s-8) var(--s-2);
+		padding: var(--s-8) var(--s-4);
 		text-align: center;
 		color: var(--ink2);
 		font-size: var(--t-sm);
@@ -169,21 +213,23 @@
 	.none p {
 		margin: 0;
 	}
-	.badge {
-		display: inline-grid;
-		place-items: center;
-		width: var(--s-10);
-		height: var(--s-10);
-		margin-bottom: var(--s-3);
-		border-radius: var(--r-pill);
-		background: var(--accbg);
-		color: var(--acc);
-	}
-	.lead {
-		margin-bottom: var(--s-1);
+	.none .lead {
+		margin-top: var(--s-2);
 		color: var(--ink);
-		font-size: var(--t-md);
-		font-weight: var(--w-semi);
+		font-size: var(--t-lg);
+		font-weight: var(--w-bold);
+	}
+	@media (max-width: 479.98px) {
+		.row {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-areas:
+				'av kind when'
+				'av where where'
+				'av words words';
+		}
+		.who {
+			display: none;
+		}
 	}
 	@media (min-width: 1024px) {
 		.back {

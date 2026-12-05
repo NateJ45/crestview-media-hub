@@ -7,9 +7,8 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { MAX_BODY, PICTURE_MIMES, PICTURE_WORDS, gifToken } from '#lib/chat.js';
 	import { preparePicture } from '#lib/chat-picture.js';
-	import { coarsePointer } from '#lib/chat-ui.js';
+	import { coarsePointer, toneOf } from '#lib/chat-ui.js';
 	import type { SendResult } from '#lib/chat-client.svelte.js';
-	import Button from '../ui/Button.svelte';
 	import IconButton from '../ui/IconButton.svelte';
 	import Icon from '../Icon.svelte';
 	import { expand, rise } from '#lib/motion.js';
@@ -117,6 +116,10 @@
 			resize();
 			field?.focus();
 		});
+	}
+	/** Adds words at the end of what is already typed ("@Sam " from a profile card). */
+	export function append(words: string) {
+		fill(text && !/\s$/.test(text) ? `${text} ${words}` : `${text}${words}`);
 	}
 	export function focus() {
 		field?.focus();
@@ -241,37 +244,37 @@
 
 <form class="composer" onsubmit={send} data-tour="chat-composer">
 	<label class="visually-hidden" for="{uid}-f">Message</label>
-	{#if picture || preparing}
-		<div class="attach" transition:expand>
-			{#if picture}
-				<figure class="thumb" in:rise>
-					<img src={picture.preview} alt="Ready to send" />
-					<button
-						type="button"
-						class="drop"
-						aria-label="Remove the picture"
-						onclick={() => {
-							clearPicture();
-							field?.focus();
-						}}
-					>
-						<Icon name="close" size={14} stroke={2.6} />
-					</button>
-				</figure>
-				<p class="attach-words">
-					<strong>Picture ready</strong>
-					<span>Add words as a caption, or just send it.</span>
-				</p>
-			{:else}
-				<p class="attach-words"><span>Getting the picture ready…</span></p>
-			{/if}
-		</div>
-	{/if}
-	<div class="well">
-		<div class="tools" bind:this={tools}>
-			{#if onpicture}
+	<div class="well" class:filled={!!text.trim() || !!picture}>
+		{#if picture || preparing}
+			<div class="attach" transition:expand>
+				{#if picture}
+					<figure class="thumb" in:rise>
+						<img src={picture.preview} alt="Ready to send" />
+						<button
+							type="button"
+							class="drop"
+							aria-label="Remove the picture"
+							onclick={() => {
+								clearPicture();
+								field?.focus();
+							}}
+						>
+							<Icon name="close" size={12} stroke={2.6} />
+						</button>
+					</figure>
+					<p class="attach-words">
+						<strong>Picture ready</strong>
+						<span>Add words as a caption, or just send it.</span>
+					</p>
+				{:else}
+					<p class="attach-words"><span>Getting the picture ready…</span></p>
+				{/if}
+			</div>
+		{/if}
+		{#if onpicture}
+			<div class="plus">
 				<IconButton
-					icon="image"
+					icon="plus"
 					label="Add a picture"
 					onclick={() => picker?.click()}
 					data-tour="chat-picture"
@@ -285,30 +288,31 @@
 					aria-hidden="true"
 					onchange={(e) => void takePicture(e.currentTarget.files?.[0])}
 				/>
-			{/if}
-			<IconButton icon="smile" label="Add an emoji" onclick={() => (emojiOpen = true)} />
-			<button type="button" class="gif" aria-label="Add a GIF" onclick={() => (gifOpen = true)}>
-				GIF
-			</button>
-		</div>
+			</div>
+		{/if}
 		<div class="entry">
 			{#if listOpen}
-				<ul class="suggest" id="{uid}-s" role="listbox" aria-label="People to mention">
-					{#each options as n, i (n)}
-						<li
-							id="{uid}-o{i}"
-							role="option"
-							aria-selected={i === active}
-							class:on={i === active}
-							onpointerdown={(e) => {
-								e.preventDefault();
-								pickName(n);
-							}}
-						>
-							@{n}
-						</li>
-					{/each}
-				</ul>
+				<div class="suggest" in:rise={{ y: 4 }}>
+					<p class="suggest-h" aria-hidden="true">People in this room</p>
+					<ul id="{uid}-s" role="listbox" aria-label="People to mention">
+						{#each options as n, i (n)}
+							<li
+								id="{uid}-o{i}"
+								role="option"
+								aria-selected={i === active}
+								class:on={i === active}
+								onpointerdown={(e) => {
+									e.preventDefault();
+									pickName(n);
+								}}
+							>
+								<span class="ini" data-hue={toneOf(n)} aria-hidden="true">{n.slice(0, 1)}</span>
+								<span class="nm">{n}</span>
+								{#if i === active}<kbd class="kbd-only" aria-hidden="true">Enter</kbd>{/if}
+							</li>
+						{/each}
+					</ul>
+				</div>
 			{/if}
 			<textarea
 				id="{uid}-f"
@@ -331,58 +335,96 @@
 				onpaste={paste}
 				onkeydown={keydown}></textarea>
 		</div>
-		<Button type="submit" size="sm" disabled={!text.trim() && !picture}>Send</Button>
+		<div class="tools" bind:this={tools}>
+			<button type="button" class="gif" aria-label="Add a GIF" onclick={() => (gifOpen = true)}>
+				GIF
+			</button>
+			<IconButton icon="smile" label="Add an emoji" onclick={() => (emojiOpen = true)} />
+		</div>
+		<div class="go">
+			<span class="count" class:low={left < 100} aria-live="polite">
+				{left < 200 ? `${left} left` : ''}
+			</span>
+			<button type="submit" class="send" disabled={!text.trim() && !picture} aria-label="Send">
+				<Icon name="arrow-up" size={18} stroke={2.4} />
+			</button>
+		</div>
 	</div>
-	<div class="under">
-		{#if problem}
-			<p class="problem" role="alert">{problem}</p>
-		{:else}
-			<p class="hint">{hint}</p>
-		{/if}
-		<span class="count" class:low={left < 100} aria-live="polite">
-			{left < 200 ? `${left} left` : ''}
-		</span>
-	</div>
+	{#if problem || hint}
+		<div class="under">
+			{#if problem}
+				<p class="problem" role="alert">{problem}</p>
+			{:else}
+				<p class="hint">{hint}</p>
+			{/if}
+		</div>
+	{/if}
 </form>
 
 <EmojiPicker bind:open={emojiOpen} anchor={tools} onpick={insert} />
 <GifShelf bind:open={gifOpen} onpick={sendGif} />
 
 <style>
+	/* The composer measures its own width: wide, the words sit over a tool row (Send at its end);
+	   narrow (a phone, a slim panel), tools, words and Send share one row. */
 	.composer {
+		container-type: inline-size;
 		display: grid;
 		gap: var(--s-1);
 		width: 100%;
 	}
+	/* One wide rounded field: + (a picture) at the start, the words, then GIF, emoji and Send. */
 	.well {
-		display: flex;
-		align-items: flex-end;
-		gap: var(--s-1);
-		padding: var(--s-1) var(--s-1) var(--s-1) var(--s-1);
-		background: var(--card);
-		border: 1px solid var(--ink3); /* raw-ok: the field edge, as every kit input */
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		grid-template-areas:
+			'attach attach attach attach'
+			'plus entry tools go';
+		align-items: end;
+		gap: var(--s-h);
+		padding: var(--s-1);
+		background: var(--sf2);
 		border-radius: var(--r-lg);
-		transition: border-color var(--dur-1) var(--ease-out);
+		box-shadow: var(--ring);
+		transition:
+			box-shadow var(--dur-1) var(--ease-out),
+			background var(--dur-1) var(--ease-out);
 	}
 	.well:focus-within {
-		border-color: var(--acc);
-		outline: 2px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
-		outline-offset: 1px; /* raw-ok: the ring sits just outside the field */
+		background: var(--card);
+		box-shadow:
+			inset 0 0 0 var(--ring-w-2) var(--acc),
+			var(--e-1);
 	}
-	/* The picture waiting to go: a thumbnail with a corner Remove, and what happens next. */
+	.plus {
+		grid-area: plus;
+		display: flex;
+	}
+	/* An empty field keeps its hint on one line, cut short, so a narrow phone never shows half a second line. */
+	textarea:placeholder-shown {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	@container (max-width: 30rem) {
+		.count {
+			display: none;
+		}
+	}
 	.attach {
+		grid-area: attach;
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
 		padding: var(--s-2);
-		border-radius: var(--r-lg);
+		border-radius: var(--r-sm);
 		background: var(--sf2);
 	}
 	.thumb {
 		position: relative;
 		flex: none;
-		width: var(--s-16);
-		height: var(--s-16);
+		width: var(--s-12);
+		height: var(--s-12);
 		margin: 0;
 	}
 	.thumb img {
@@ -390,7 +432,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		border-radius: var(--r-sm);
+		border-radius: var(--r-xs);
 		box-shadow: var(--ring);
 	}
 	.drop {
@@ -399,23 +441,25 @@
 		inset-inline-end: calc(var(--s-2) * -1);
 		display: grid;
 		place-items: center;
-		width: var(--s-6);
-		height: var(--s-6);
+		width: var(--s-5);
+		height: var(--s-5);
 		padding: 0;
 		border: 0;
 		border-radius: var(--r-pill);
 		background: var(--ink);
 		color: var(--card);
-		box-shadow: var(--e-1);
+		box-shadow: var(--ring-gap);
 		cursor: pointer;
 	}
-	/* The round Remove is small to see but 44px to touch. */
+	/* The round Remove is small to see but larger to touch. */
 	.drop::after {
 		content: '';
 		position: absolute;
 		inset: calc(var(--s-2) * -1);
 	}
-	.drop:focus-visible {
+	.drop:focus-visible,
+	.gif:focus-visible,
+	.send:focus-visible {
 		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
 		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
 	}
@@ -426,53 +470,51 @@
 		min-width: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		line-height: var(--lh-body);
+		line-height: var(--lh-snug);
 	}
 	.attach-words strong {
 		color: var(--ink);
 		font-weight: var(--w-semi);
 	}
 	.tools {
-		flex: none;
+		grid-area: tools;
 		display: flex;
 		align-items: center;
-		gap: var(--s-1);
-		min-height: calc(var(--input-h) - var(--s-2));
+		gap: var(--s-h);
 	}
 	.gif {
+		min-width: var(--icon-btn);
 		min-height: var(--icon-btn);
-		padding: 0 var(--s-2);
+		padding: 0 var(--s-1h);
 		border: 0;
-		border-radius: var(--r-xs);
-		background: var(--sf2);
-		box-shadow: var(--ring);
+		border-radius: var(--r-sm);
+		background: transparent;
 		color: var(--ink2);
 		font: inherit;
 		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
 		letter-spacing: var(--track-caps);
 		cursor: pointer;
+		transition:
+			background var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out);
 	}
 	.gif:hover {
+		background: var(--sf2);
 		color: var(--ink);
-		box-shadow: var(--ring-firm);
-	}
-	.gif:focus-visible {
-		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
-		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
 	}
 	.entry {
+		grid-area: entry;
 		position: relative;
-		flex: 1;
 		min-width: 0;
 	}
 	textarea {
 		display: block;
 		width: 100%;
-		min-height: calc(var(--input-h) - var(--s-2));
+		min-height: var(--icon-btn);
 		max-height: 10rem;
 		box-sizing: border-box;
-		padding: var(--s-2) var(--s-1) 0;
+		padding: var(--s-1h) var(--s-2) var(--s-1);
 		resize: none;
 		border: 0;
 		outline: 0;
@@ -482,23 +524,73 @@
 		font-size: var(--t-base);
 		line-height: var(--lh-body);
 	}
+	textarea::placeholder {
+		color: var(--ink2);
+	}
+	.go {
+		grid-area: go;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	/* Send: a round button in the button colour once there is something to send. */
+	.send {
+		display: grid;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--btn);
+		color: var(--btnink);
+		cursor: pointer;
+		transition:
+			background var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-spring);
+	}
+	.send:hover:not(:disabled) {
+		transform: translateY(calc(var(--s-h) * -0.5));
+	}
+	.send:active:not(:disabled) {
+		transform: scale(0.94);
+	}
+	.send:disabled {
+		background: var(--sf2);
+		color: var(--ink2);
+		cursor: default;
+	}
+	/* Mentions: a small card over the field, first names with their tinted initials. */
 	.suggest {
 		position: absolute;
 		inset-inline: 0;
 		bottom: calc(100% + var(--s-2));
 		z-index: var(--z-menu);
-		margin: 0;
+		max-width: 20rem;
 		padding: var(--s-1);
-		list-style: none;
 		border-radius: var(--r-sm);
-		background: var(--sf);
-		box-shadow: var(--e-3);
+		background: var(--card);
+		box-shadow: var(--ring), var(--e-3);
+	}
+	.suggest-h {
+		margin: 0;
+		padding: var(--s-1) var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+	}
+	.suggest ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 	.suggest li {
 		display: flex;
 		align-items: center;
+		gap: var(--s-2);
 		min-height: var(--input-h);
-		padding: 0 var(--s-3);
+		padding: 0 var(--s-2);
 		border-radius: var(--r-xs);
 		color: var(--ink);
 		font-size: var(--t-base);
@@ -508,17 +600,46 @@
 		background: var(--accbg);
 		color: var(--acc);
 	}
+	.ini {
+		display: grid;
+		place-items: center;
+		width: var(--s-6);
+		height: var(--s-6);
+		border-radius: var(--r-pill);
+		background: var(--huebg);
+		color: var(--hue);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		text-transform: uppercase;
+	}
+	.nm {
+		flex: 1;
+		min-width: 0;
+		font-weight: var(--w-medium);
+	}
+	kbd {
+		padding: 0 var(--s-1);
+		border-radius: var(--r-xs);
+		background: var(--card);
+		box-shadow: var(--ring-firm);
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-xs);
+	}
 	.under {
 		display: flex;
-		justify-content: space-between;
 		gap: var(--s-3);
-		min-height: var(--s-4);
-		padding: 0 var(--s-1);
+		padding: 0 var(--s-2);
 		font-size: var(--t-xs);
 		color: var(--ink2);
 	}
 	.under p {
 		margin: 0;
+	}
+	.count {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-variant-numeric: tabular-nums;
 	}
 	.problem {
 		color: var(--ink);
@@ -529,8 +650,14 @@
 		font-weight: var(--w-semi);
 	}
 	@media (pointer: coarse) {
-		.gif {
+		.gif,
+		.send {
+			min-width: var(--tap);
 			min-height: var(--tap);
+		}
+		.send {
+			width: var(--tap);
+			height: var(--tap);
 		}
 		.drop::after {
 			inset: calc(var(--s-3) * -1);
@@ -540,8 +667,14 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.well {
+		.well,
+		.gif,
+		.send {
 			transition: none;
+		}
+		.send:hover:not(:disabled),
+		.send:active:not(:disabled) {
+			transform: none;
 		}
 	}
 </style>

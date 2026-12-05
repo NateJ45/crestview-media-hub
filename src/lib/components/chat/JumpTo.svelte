@@ -4,7 +4,9 @@
 	// opens, Esc closes. Focus stays in the field; the list is a listbox driven by
 	// aria-activedescendant.
 	import { goto } from '$app/navigation';
-	import { MENTIONS_HREF, groupRooms, roomHref, type RoomItem } from '#lib/chat-ui.js';
+	import { MENTIONS_HREF, groupRooms, roomHref, roomSem, type RoomItem } from '#lib/chat-ui.js';
+	import Icon from '../Icon.svelte';
+	import IconTile from '../ui/IconTile.svelte';
 	import Field from '../ui/Field.svelte';
 	import Sheet from '../ui/Sheet.svelte';
 
@@ -20,12 +22,21 @@
 		group: string;
 		href: string;
 		unread: number;
+		/** The room's tile (a semantics key). */
+		sem: string;
 	}
 
 	const all = $derived.by<Option[]>(() => {
 		const { groups, other, ask } = groupRooms(rooms);
 		const out: Option[] = [
-			{ key: 'mentions', label: 'Mentions and replies', group: '', href: MENTIONS_HREF, unread: 0 }
+			{
+				key: 'mentions',
+				label: 'Mentions and replies',
+				group: '',
+				href: MENTIONS_HREF,
+				unread: 0,
+				sem: 'chat-mentions'
+			}
 		];
 		if (ask)
 			out.push({
@@ -33,7 +44,8 @@
 				label: ask.label,
 				group: '',
 				href: roomHref(ask.id),
-				unread: ask.unread
+				unread: ask.unread,
+				sem: roomSem(ask)
 			});
 		for (const g of groups)
 			for (const r of g.rooms)
@@ -42,7 +54,8 @@
 					label: r.label,
 					group: g.label,
 					href: roomHref(r.id),
-					unread: r.unread
+					unread: r.unread,
+					sem: roomSem(r)
 				});
 		for (const r of other)
 			out.push({
@@ -50,7 +63,8 @@
 				label: r.label,
 				group: 'Other teams',
 				href: roomHref(r.id),
-				unread: r.unread
+				unread: r.unread,
+				sem: roomSem(r)
 			});
 		return out;
 	});
@@ -126,11 +140,15 @@
 							choose(o);
 						}}
 					>
+						<IconTile sem={o.sem} size="sm" />
 						<span class="label">{o.label}</span>
 						{#if o.group}<span class="group">{o.group}</span>{/if}
 						{#if o.unread}
 							<span class="pill">{o.unread}<span class="visually-hidden"> unread</span></span>
 						{/if}
+						<span class="enter" class:show={i === active} aria-hidden="true">
+							<Icon name="arrow-right" size={14} />
+						</span>
 					</li>
 				{/each}
 			</ul>
@@ -148,26 +166,31 @@
 <style>
 	.jump {
 		display: grid;
-		gap: var(--s-2);
+		gap: var(--s-3);
 		width: 100%;
 	}
 	.list {
 		display: grid;
-		gap: var(--s-1);
+		gap: var(--s-h);
 		max-height: calc(var(--s-16) * 5);
-		margin: 0;
+		margin: 0 calc(var(--s-1) * -1);
 		padding: 0;
 		overflow-y: auto;
 		list-style: none;
 	}
+	/* A row: tile, name, its group, a count, and an arrow on the one Enter will open. */
 	.opt {
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
+		gap: var(--s-2h);
 		min-height: var(--input-h);
-		padding: 0 var(--s-3);
+		padding: var(--s-1) var(--s-2);
 		border-radius: var(--r-sm);
 		cursor: pointer;
+		transition: background var(--dur-1) var(--ease-out);
+	}
+	.opt:hover {
+		background: var(--sf2);
 	}
 	.opt.on {
 		background: var(--accbg);
@@ -178,6 +201,7 @@
 		min-width: 0;
 		overflow: hidden;
 		font-size: var(--t-base);
+		font-weight: var(--w-medium);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -185,21 +209,41 @@
 		color: var(--ink2);
 		font-size: var(--t-xs);
 	}
+	.opt.on .group {
+		color: inherit;
+	}
 	.pill {
 		display: grid;
 		place-items: center;
 		min-width: var(--s-5);
+		height: var(--s-5);
 		padding: 0 var(--s-1h);
 		border-radius: var(--r-pill);
-		background: var(--sf2);
-		color: var(--ink);
+		background: var(--ink);
+		color: var(--card);
 		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
+		font-variant-numeric: tabular-nums;
+		line-height: var(--lh-none);
+	}
+	.enter {
+		display: inline-grid;
+		opacity: 0;
+		transform: translateX(calc(var(--s-1) * -1));
+		transition:
+			opacity var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+	.enter.show {
+		opacity: 1;
+		transform: none;
 	}
 	.none {
 		margin: 0;
+		padding: var(--s-4) 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+		text-align: center;
 	}
 	.hint {
 		margin: 0;
@@ -208,21 +252,30 @@
 	}
 	kbd {
 		display: inline-block;
+		min-width: var(--s-5);
 		margin-inline-end: var(--s-1);
 		padding: 0 var(--s-1);
 		border-radius: var(--r-xs);
-		background: var(--sf2);
+		background: var(--card);
 		box-shadow: var(--ring-firm);
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-xs);
+		text-align: center;
 	}
 	@media (pointer: coarse) {
 		.opt {
 			min-height: var(--tap);
 		}
-		.hint {
+		.hint,
+		.enter {
 			display: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.opt,
+		.enter {
+			transition: none;
 		}
 	}
 </style>
