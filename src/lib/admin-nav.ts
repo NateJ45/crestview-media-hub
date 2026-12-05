@@ -76,6 +76,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Who can do each job. Changes go to the Training tab.'
 	},
 	{
+		href: '/admin/training/assigned',
+		cap: 'learning.assign',
+		icon: 'route',
+		label: 'Assigned learning',
+		title: 'Assigned learning',
+		lede: 'Give a course, guide, path or link to people. They see it in the Academy; nothing on the Training tab changes.'
+	},
+	{
 		href: '/admin/people',
 		cap: 'rota.read',
 		icon: 'team',
@@ -610,7 +618,7 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/wiki' },
 			{ href: '/admin/checklists' }
 		],
-		also: ['/admin/courses/review']
+		also: ['/admin/courses/review', '/admin/training/assigned']
 	},
 	{
 		key: 'content',
