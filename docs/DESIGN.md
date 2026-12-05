@@ -3161,6 +3161,20 @@ Cal.com and Luma on Mobbin (patterns only).
   an empty slab. `/try` uses them for what happens next.
 - **Try dialog chips**: two to a row at every width, the tick box at the chip's end.
 
+#### Watch, Creative and the one-tap pages, polish pass (2026-12-05)
+
+- **Off-air stage** (`LiveStageBlock`): two parts from 1024px. Left: the lamp, the title, the
+  words, two buttons and the quiet "Open the player anyway". Right: a lighter navy card that
+  answers "when is it on?", the next service set large, each service on a ruled row (name
+  left, time right, tabular figures) and "Add to calendar". Below 1024px it is one column and
+  the card comes straight after the title. Never five controls on one row.
+- **Job cards fill the column** (`JobCardsGrid`): columns are `1fr`, so the cards' edges sit on
+  the heading's. A pair is wide, so from 1024px its pictures take a 4:3 frame.
+- **One-tap pages** (`GoPage`): the page's answer is the only button. Under the card it runs
+  the card's full width from 1024px; on a phone two buttons never share a line (the answer is
+  full width by the thumb, the other way above it). "Sign in to see all your Sundays" is a
+  quiet link, never a second button.
+
 #### Latest sermons block (2026-12-04, dark until the Subsplash feed is on)
 
 `sermons` (`SermonsBlock.svelte`, `/watch` after the player; docs/REFERENCE.md "Subsplash feed"): a heading and lede, with "Next live stream" beside them from 1024px (under them before) when Subsplash lists one: a 4.5rem stage-coloured date block (short month in caps over the day at `--t-2xl`), then the label, title and church-clock time. Under it up to `count` (1 to 6, default 4) sermons. The newest leads as a big card (one link: 16:9 picture with a "Latest" chip, the full day, the title at `--t-lg`, `--t-xl` from 640px, and "Watch on Subsplash"); the rest run as a ruled list (picture 7.5rem wide, 5.5rem under 480px, day without the weekday, title, arrow), beside the lead at 7 to 5 from 1024px and under it before. The space between rows sits outside each link so two targets never touch. A sermon with no picture gets a stage panel with a play icon (no words). Hover: accent ring on the lead, underline on a row's title, picture scale 1.03 and an arrow nudge only with hover and full motion. Spacing is `--pub-*` and the space scale only. Picks (2026-12-04, Mobbin): Going's "Most recent" lead plus list, NYT's podcast rows (date above title), Square's event date block, Meetup's chip on the picture, and the UI catalogue's light podcast player card. It is live data, never stored words: with the feed off or nothing read, `PageBlocks` leaves the block out so no gap shows.
