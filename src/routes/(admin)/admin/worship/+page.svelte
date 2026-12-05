@@ -103,6 +103,14 @@
 			addOpen = false;
 		};
 	};
+	/** A file's "More" list: the button's menu and the row's context menu are this one list. */
+	const fileMenu = (f: Doc) => [
+		f.status === 'active'
+			? { label: 'Archive', onselect: () => void send('archive', f.id) }
+			: { label: 'Bring back', onselect: () => void send('unarchive', f.id) },
+		{ label: 'Read again', onselect: () => void send('reread', f.id) },
+		...(f.alert ? [{ label: 'Looks right', onselect: () => void send('checked', f.id) }] : [])
+	];
 	const FROM_FILE = { value: '', label: 'Work it out from the file' };
 	/** Archive, bring back or read again: the same form actions, sent from the menu. */
 	async function send(
@@ -160,7 +168,13 @@
 				/>
 			{/snippet}
 		</Toolbar>
-		<DataTable {columns} rows={files} rowKey={(f) => f.id} caption="Worship documents">
+		<DataTable
+			{columns}
+			rows={files}
+			rowKey={(f) => f.id}
+			caption="Worship documents"
+			rowmenu={(f) => [[{ label: 'Move', onselect: () => startMove(f) }, ...fileMenu(f)]]}
+		>
 			{#snippet cell(f)}
 				<a
 					href="/worship/{f.id}{f.ext === 'pdf' ? '' : '?download'}"
@@ -172,15 +186,7 @@
 			{/snippet}
 			{#snippet actions(f)}
 				<Button variant="secondary" onclick={() => startMove(f)}>Move</Button>
-				<Menu
-					items={[
-						f.status === 'active'
-							? { label: 'Archive', onselect: () => send('archive', f.id) }
-							: { label: 'Bring back', onselect: () => send('unarchive', f.id) },
-						{ label: 'Read again', onselect: () => send('reread', f.id) },
-						...(f.alert ? [{ label: 'Looks right', onselect: () => send('checked', f.id) }] : [])
-					]}
-				/>
+				<Menu items={fileMenu(f)} />
 			{/snippet}
 			{#snippet empty()}
 				<EmptyState title="No files to show" icon="book" />

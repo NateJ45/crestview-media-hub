@@ -140,6 +140,13 @@
 		rowKey={(i) => i.id}
 		caption={live ? 'Gear in use' : 'Archived gear'}
 		onrowclick={live ? (i) => edit(i) : undefined}
+		rowmenu={(i) =>
+			live && [
+				[
+					{ label: 'Edit', icon: 'edit', onselect: () => edit(i) },
+					{ label: 'Open the card', icon: 'external', href: gearHref(i.id) }
+				]
+			]}
 	>
 		{#snippet toolbar()}
 			<FilterBar

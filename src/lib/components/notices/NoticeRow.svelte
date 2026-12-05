@@ -8,6 +8,7 @@
 	import NoticeActions from './NoticeActions.svelte';
 	import NoticeIcon from './NoticeIcon.svelte';
 	import { Menu, StatusChip } from '../ui/index.js';
+	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 	import { kindMeta, noticeWhen, PRIORITY_WORDS, type NoticeItem } from '#lib/notices.js';
 
 	let {
@@ -44,7 +45,18 @@
 	);
 </script>
 
-<div class="row" class:unread={item.unread} class:selected>
+<div
+	class="row"
+	class:unread={item.unread}
+	class:selected
+	use:contextMenu={{
+		items: () =>
+			linkMenu(item.title, href, [
+				item.unread && onread && !held && { label: 'Mark as read', icon: 'check', onselect: onread }
+			]),
+		links: href
+	}}
+>
 	<a
 		{href}
 		class="main"
