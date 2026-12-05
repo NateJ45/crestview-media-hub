@@ -107,6 +107,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'tours.counts': { area: 'Running the rota', words: 'See how many people finished each tour' },
 
 	'settings.edit': { area: 'Content and pages', words: 'Change Hub settings' },
+	'settings.safeguarding': {
+		area: 'Content and pages',
+		words: 'Turn the Youth account and Team focus on or off'
+	},
 	'pages.edit': { area: 'Content and pages', words: 'Edit the public pages' },
 	'pages.publish': { area: 'Content and pages', words: 'Publish public pages' },
 	'pages.publish.home': { area: 'Content and pages', words: 'Publish the home page' },
@@ -186,6 +190,10 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'checklists.edit': { sees: ['writing checklists'], group: 'content' },
 	'checklists.use': { sees: ['the Sunday checklists'], group: 'team' },
 	'settings.edit': { sees: ['hub settings'], group: 'content' },
+	'settings.safeguarding': {
+		sees: ['the Youth account and Team focus switches'],
+		group: 'content'
+	},
 	'order.edit': { sees: ['the usual order of service'], group: 'content' },
 	'pages.edit': { sees: ['the public pages'], group: 'content' },
 	'content.list': { sees: ['the content list'], group: 'content', quiet: true },

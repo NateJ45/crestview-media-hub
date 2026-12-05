@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inlinePlain, parseInline } from './inline';
+import { inlinePlain, parseInline, safeHref } from './inline';
 import { isMediaRef, mediaRef, resolvePhoto } from './photos';
 import { BLOCKS, BLOCK_TYPES } from './registry';
 import { HUB_SCREENS } from './types';
@@ -91,6 +91,19 @@ describe('validatePageMeta', () => {
 			expect(ok(good), good).toBe(true);
 		for (const bad of ['javascript:alert(1)', '//evil.example', 'data:text/html,x', 'try', ''])
 			expect(ok(bad), bad).toBe(false);
+		// A browser reads a backslash as a slash and drops tabs and line breaks, so each of these
+		// would leave the site.
+		for (const bad of [
+			'/\\evil.example',
+			'/\t/evil.example',
+			'/\n/evil.example',
+			'/\r/evil.example',
+			'https://x.org/\tpath',
+			'mailto:a@b.c\n'
+		]) {
+			expect(safeHref(bad), JSON.stringify(bad)).toBe(false);
+			expect(ok(bad), JSON.stringify(bad)).toBe(false);
+		}
 
 		const inline = (s: string) => validatePageMeta(page([{ ...text, text: s }])).ok;
 		expect(inline('See [the guide](/learn).')).toBe(true);

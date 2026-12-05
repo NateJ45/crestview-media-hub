@@ -1,5 +1,7 @@
 // Hub settings (/admin/content/settings): the three form links and the "Being checked" marks.
 // Layout guards do not cover form actions, so the load and every action check 'settings.edit'.
+// The Youth account and Team focus switches also need 'settings.safeguarding' (leaders and
+// admins); anyone else's Save keeps them as saved and Restore refuses a version that moves them.
 // A setting has no draft: Save publishes at once, with the person's note, and so does Restore.
 // Archive, never delete: nothing here removes the document or a revision.
 import { env } from 'cloudflare:workers';
@@ -7,16 +9,23 @@ import { fail } from '@sveltejs/kit';
 import {
 	CHECKED_KEYS,
 	HUB_SETTINGS_DEFAULTS,
+	mergeHubSettings,
 	parseLeads,
 	validateHubSettings,
-	type CheckedKey
+	type CheckedKey,
+	type HubSettings
 } from '#lib/hub-settings.js';
 import { requireCan } from '#lib/server/guards.js';
 import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { isPublicReady, listMedia, mediaImage } from '#lib/server/media.js';
 import { can } from '#lib/server/access.js';
 import { audit } from '#lib/server/db.js';
-import { DOC_LIMITS, DOC_PROBLEM_WORDS, listRevisions } from '#lib/server/documents.js';
+import {
+	DOC_LIMITS,
+	DOC_PROBLEM_WORDS,
+	getRevision,
+	listRevisions
+} from '#lib/server/documents.js';
 import {
 	getHubSettingsDoc,
 	restoreHubSettings,
@@ -43,6 +52,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		}),
 		// "Ask in turn" changes how the rota is covered: only someone who may edit the rota turns it.
 		canCascade: can(locals.roles, 'rota.edit'),
+		// The Youth account and Team focus switches: leaders and admins only.
+		canSafeguard: can(locals.roles, 'settings.safeguarding'),
 		builtIn: HUB_SETTINGS_DEFAULTS,
 		doc: doc
 			? {
@@ -64,6 +75,20 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '');
+
+/** Would bringing back this version move a switch this person may not change? */
+async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Promise<boolean> {
+	const doc = await getHubSettingsDoc(env.DB);
+	const rev = doc ? await getRevision(env.DB, doc.id, revisionId) : null;
+	if (!rev) return false;
+	const now = settingsOfDoc(doc);
+	const then = mergeHubSettings(rev.meta);
+	const keys: (keyof HubSettings)[] = [
+		...(can(locals.roles, 'settings.safeguarding') ? [] : (['youthAccount', 'teamFocus'] as const)),
+		...(can(locals.roles, 'rota.edit') ? [] : (['coverCascade', 'coverCascadeHours'] as const))
+	];
+	return keys.some((k) => now[k] !== then[k]);
+}
 
 export const actions: Actions = {
 	/** Save and publish at once. */
@@ -98,6 +123,10 @@ export const actions: Actions = {
 		if (!f.has('creativeLeads')) values.creativeLeads = before.creativeLeads;
 		if (![...f.keys()].some((k) => k.startsWith('leaderPhoto_')))
 			values.leaderPhotos = before.leaderPhotos;
+		if (!can(locals.roles, 'settings.safeguarding')) {
+			values.youthAccount = before.youthAccount;
+			values.teamFocus = before.teamFocus;
+		}
 		if (!can(locals.roles, 'rota.edit')) {
 			values.coverCascade = before.coverCascade;
 			values.coverCascadeHours = before.coverCascadeHours;
@@ -148,6 +177,11 @@ export const actions: Actions = {
 		const { rota } = requireCan(locals, 'settings.edit', url);
 		const id = Number(text(await request.formData(), 'revision'));
 		if (!Number.isInteger(id)) return fail(400, { message: 'Pick a version to bring back.' });
+		if (await changesLeaderSwitches(locals, id))
+			return fail(400, {
+				message:
+					'That version has a switch set differently that only a leader can change. Ask a leader to bring it back.'
+			});
 		const r = await restoreHubSettings(env.DB, id, rota);
 		if (!r.ok) return fail(400, { message: DOC_PROBLEM_WORDS[r.problem] });
 		return {

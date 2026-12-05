@@ -366,15 +366,26 @@
 						tone={youth ? 'ok' : 'neutral'}
 						pad="body"
 					>
-						<Field
-							type="checkbox"
-							label="Youth account"
-							id="hs-youth-on"
-							name="youthAccount"
-							bind:checked={youth}
-							error={problem('youthAccount')}
-							hint="Shows the Youth board on the social desk and the youth roles on the Roles screen."
-						/>
+						{#if data.canSafeguard}
+							<Field
+								type="checkbox"
+								label="Youth account"
+								id="hs-youth-on"
+								name="youthAccount"
+								bind:checked={youth}
+								error={problem('youthAccount')}
+								hint="Shows the Youth board on the social desk and the youth roles on the Roles screen."
+							/>
+						{:else}
+							<Field
+								type="checkbox"
+								label="Youth account"
+								id="hs-youth-on"
+								checked={youth}
+								disabled
+								hint="Only a leader can change this one."
+							/>
+						{/if}
 					</SettingsGroup>
 					<SettingsGroup
 						id="hs-team-focus"
@@ -385,15 +396,26 @@
 						tone={focus ? 'ok' : 'neutral'}
 						pad="body"
 					>
-						<Field
-							type="checkbox"
-							label="Team focus"
-							id="hs-team-focus-on"
-							name="teamFocus"
-							bind:checked={focus}
-							error={problem('teamFocus')}
-							hint="Off shows everyone the hub as it is today. One tap turns it back off."
-						/>
+						{#if data.canSafeguard}
+							<Field
+								type="checkbox"
+								label="Team focus"
+								id="hs-team-focus-on"
+								name="teamFocus"
+								bind:checked={focus}
+								error={problem('teamFocus')}
+								hint="Off shows everyone the hub as it is today. One tap turns it back off."
+							/>
+						{:else}
+							<Field
+								type="checkbox"
+								label="Team focus"
+								id="hs-team-focus-on"
+								checked={focus}
+								disabled
+								hint="Only a leader can change this one."
+							/>
+						{/if}
 					</SettingsGroup>
 					<SettingsGroup
 						id="hs-cover-cascade"
