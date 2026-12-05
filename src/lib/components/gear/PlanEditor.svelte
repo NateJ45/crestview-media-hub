@@ -225,29 +225,29 @@
 	}
 	form {
 		display: grid;
-		gap: var(--space-3);
+		gap: var(--s-3);
 	}
 	.row {
 		display: inline-flex;
-		gap: var(--space-2);
+		gap: var(--s-2);
 	}
 	.add {
-		padding: var(--space-3);
+		padding: var(--s-3);
 	}
 	.parts {
 		display: grid;
-		gap: var(--space-2);
-		margin: 0 0 var(--space-3);
+		gap: var(--s-2);
+		margin: 0 0 var(--s-3);
 		padding: 0;
 		list-style: none;
 	}
 	.buttons {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2);
+		gap: var(--s-2);
 	}
 	.note {
-		margin: 0 0 var(--space-3);
+		margin: 0 0 var(--s-3);
 		color: var(--ink-2);
 	}
 	.link {

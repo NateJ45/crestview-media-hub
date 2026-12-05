@@ -45,7 +45,7 @@
 <style>
 	.new {
 		display: grid;
-		gap: var(--space-3);
+		gap: var(--s-3);
 		max-width: 32rem;
 	}
 </style>
