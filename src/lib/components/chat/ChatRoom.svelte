@@ -1,17 +1,26 @@
 <script lang="ts">
-	// One room: a header (name, who can read it, Pins), the messages, the field, and a thread
-	// panel on the right when a message's thread is open (`?thread=<id>`). Messages come from the
+	// One room: a header bar (# name | who can read it; Pins, People, Search and, for those who may
+	// manage the room, a ••• menu), the messages as rows, the field, and one right column: the
+	// thread when a message's thread is open (`?thread=<id>`), else the people in the room
+	// (shown by default from 1280px, a sheet below that). A name opens that person's card. Messages come from the
 	// hub's JSON door; the socket only nudges, the 20 second poll covers a dropped one. Marking a
 	// room read refreshes the rail's counts at most every 10 seconds (in `Feed.markRead`).
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { replaceState } from '$app/navigation';
+	import { goto, invalidate, replaceState } from '$app/navigation';
+	import { deserialize } from '$app/forms';
 	import { Feed } from '#lib/chat-client.svelte.js';
-	import { clock } from '#lib/chat-ui.js';
+	import { clock, roomSem, toneOf, type RoomItem } from '#lib/chat-ui.js';
+	import { rise } from '#lib/motion.js';
+	import Icon from '../Icon.svelte';
 	import type { ChatMessage } from '#lib/chat.js';
 	import IconButton from '../ui/IconButton.svelte';
 	import Button from '../ui/Button.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import Menu from '../ui/Menu.svelte';
+	import ConfirmSheet from '../ui/ConfirmSheet.svelte';
+	import MemberList from './MemberList.svelte';
+	import ProfileCard from './ProfileCard.svelte';
 	import Composer from './Composer.svelte';
 	import MessageBody from './MessageBody.svelte';
 	import MessageList from './MessageList.svelte';
@@ -25,6 +34,9 @@
 
 	interface RoomInfo {
 		id: string;
+		/** The room's kind and team pick its tile (`roomSem`). */
+		kind?: RoomItem['kind'];
+		team?: RoomItem['team'];
 		label: string;
 		seenBy: string;
 		prompts: string[];
@@ -91,6 +103,77 @@
 		].filter((n) => n && n !== me)
 	);
 
+	// ---------- people and cards ----------
+
+	// Today the column lists the first names already seen here (writers and reactors).
+	const people = $derived(
+		[...new Set([...(me ? [me] : []), ...names])].sort((a, b) => a.localeCompare(b))
+	);
+	let membersOpen = $state(false);
+	let membersSheet = $state(false);
+	let wide = $state(false);
+	onMount(() => {
+		const q = window.matchMedia('(min-width: 1280px)');
+		const set = () => {
+			wide = q.matches;
+			membersOpen = q.matches;
+		};
+		set();
+		q.addEventListener('change', set);
+		return () => q.removeEventListener('change', set);
+	});
+	function toggleMembers() {
+		if (wide) membersOpen = !membersOpen;
+		else membersSheet = true;
+	}
+	let card = $state('');
+	let cardOpen = $state(false);
+	function openCard(name: string) {
+		membersSheet = false;
+		card = name;
+		cardOpen = true;
+	}
+
+	// ---------- room settings (custom rooms, for those who may make rooms there) ----------
+
+	const mayCreate = $derived(
+		((page.data.chatRooms as { mayCreate?: string[] } | undefined)?.mayCreate ?? []) as string[]
+	);
+	const manageRoom = $derived(
+		!embedded && room.kind === 'custom' && mayCreate.includes(room.team ?? 'everyone')
+	);
+	let archiveOpen = $state(false);
+	let archiveProblem = $state('');
+	async function archive() {
+		archiveProblem = '';
+		const fd = new FormData();
+		fd.set('room', room.id);
+		try {
+			const res = await fetch('/my/chat/manage?/archiveRoom', {
+				method: 'POST',
+				body: fd,
+				headers: { 'x-sveltekit-action': 'true' }
+			});
+			const r = deserialize(await res.text());
+			if (r.type === 'success') {
+				archiveOpen = false;
+				await invalidate('chat:rooms');
+				await goto('/my/chat');
+				return;
+			}
+			archiveProblem = 'That room could not be archived.';
+		} catch {
+			archiveProblem = 'No connection. Try again in a moment.';
+		}
+	}
+	const glyph = $derived(
+		room.kind === 'sunday' || sunday
+			? 'calendar'
+			: room.kind === 'leaders' || room.kind === 'ask' || room.id.startsWith('ask:')
+				? 'lock'
+				: 'hash'
+	);
+
 	// ---------- pins ----------
 
 	async function loadPins() {
@@ -154,23 +237,42 @@
 			<span class="back">
 				<IconButton icon="arrow-left" label="Back to rooms" href="/my/chat" />
 			</span>
-			<div class="titles">
-				<h1>{heading}</h1>
-				<p class="sub">{room.seenBy}</p>
-			</div>
-			{#if pins.length || room.pin}
-				<span class="pins">
-					<IconButton
-						icon="pushpin"
-						label={pins.length ? `Pinned messages, ${pins.length}` : 'Pinned messages'}
-						onclick={() => {
-							pinsOpen = true;
-							void loadPins();
-						}}
+			<span class="glyph" aria-hidden="true"><Icon name={glyph} size={20} /></span>
+			<h1>{heading}</h1>
+			<span class="bar" aria-hidden="true"></span>
+			<p class="topic">{room.seenBy}</p>
+			<div class="tools">
+				{#if pins.length || room.pin}
+					<span class="pinbtn">
+						<IconButton
+							icon="pushpin"
+							label={pins.length ? `Pinned messages, ${pins.length}` : 'Pinned messages'}
+							onclick={() => {
+								pinsOpen = true;
+								void loadPins();
+							}}
+						/>
+						{#if pins.length}<span class="n" aria-hidden="true">{pins.length}</span>{/if}
+					</span>
+				{/if}
+				<IconButton
+					icon="team"
+					label={membersOpen && wide ? 'Hide people' : 'Show people'}
+					aria-pressed={wide ? membersOpen : undefined}
+					onclick={toggleMembers}
+				/>
+				<IconButton icon="search" label="Search the hub" href="/search" />
+				{#if manageRoom}
+					<Menu
+						icon="more"
+						label="Room settings"
+						items={[
+							{ label: 'Rooms and shelf', href: '/my/chat/manage' },
+							{ label: 'Archive this room', onselect: () => (archiveOpen = true), danger: true }
+						]}
 					/>
-					{#if pins.length}<span class="n" aria-hidden="true">{pins.length}</span>{/if}
-				</span>
-			{/if}
+				{/if}
+			</div>
 		</header>
 	{/if}
 
@@ -193,10 +295,12 @@
 					onreply={embedded ? undefined : openThread}
 					moveToLibrary={room.moveToLibrary}
 					onedit={(body) => composer?.fill(body)}
+					onperson={embedded ? undefined : openCard}
 				>
 					{#snippet empty()}
 						<WelcomeCard
 							label={heading}
+							sem={roomSem({ kind: room.kind ?? 'custom', team: room.team ?? null })}
 							seenBy={room.seenBy}
 							prompts={room.prompts}
 							onprompt={mayPostFirst ? (words) => composer?.fill(words) : undefined}
@@ -216,7 +320,7 @@
 								? 'Message the crew'
 								: room.id.startsWith('ask:')
 									? 'Write to the leaders'
-									: `Message ${room.label}`}
+									: `Message #${room.label}`}
 							{names}
 						/>
 					{:else if feed.loaded && sunday && sunday.ticket.phase !== 'open'}
@@ -231,11 +335,22 @@
 				</div>
 			{/if}
 		</div>
+		{#if !threadId && !embedded && membersOpen && wide}
+			<aside class="people" aria-label="People in this room">
+				<MemberList
+					groups={[
+						{ key: 'here', label: 'In this room', people: people.map((name) => ({ name })) }
+					]}
+					onperson={openCard}
+				/>
+			</aside>
+		{/if}
 		{#if threadId && !embedded}
 			{#key threadId}
 				<ThreadPanel
 					room={room.id}
 					rootId={threadId}
+					roomLabel={heading}
 					{me}
 					roomLoads={feed.loads}
 					onclose={closeThread}
@@ -246,12 +361,49 @@
 	</div>
 </section>
 
+<Sheet
+	bind:open={membersSheet}
+	title="People in this room"
+	side="right"
+	size="tall"
+	closeLabel="Close"
+>
+	<MemberList
+		groups={[{ key: 'here', label: 'In this room', people: people.map((name) => ({ name })) }]}
+		onperson={openCard}
+	/>
+</Sheet>
+
+<ProfileCard
+	bind:open={cardOpen}
+	name={card}
+	me={card === me}
+	place="In {heading}"
+	onmention={feed.mayPost ? (n) => composer?.append(`@${n} `) : undefined}
+/>
+
+{#if manageRoom}
+	<ConfirmSheet
+		bind:open={archiveOpen}
+		title="Archive {heading}?"
+		confirmLabel="Archive room"
+		onconfirm={archive}
+	>
+		<p>It leaves the list for everyone. Its messages stay, and leaders can still read them.</p>
+		{#if archiveProblem}<p role="alert">{archiveProblem}</p>{/if}
+	</ConfirmSheet>
+{/if}
+
 <Sheet bind:open={pinsOpen} title="Pinned messages" side="right" size="tall" closeLabel="Close">
 	{#if pins.length}
 		<ul class="pinlist">
 			{#each pins as m (m.id)}
-				<li class="pin">
-					<p class="meta">{m.who} <span>· {clock(m.at)}</span></p>
+				<li class="pin" in:rise>
+					<p class="meta">
+						<span class="ini" data-hue={toneOf(m.who)} aria-hidden="true">{m.who.slice(0, 1)}</span>
+						{m.who}
+						<time datetime={m.at}>{clock(m.at)}</time>
+					</p>
 					{#if m.body}<MessageBody body={m.body} {me} />{/if}
 					{#if m.picture}<PictureTile picture={m.picture} />{/if}
 					<div class="acts">
@@ -287,40 +439,67 @@
 	.embedded .dock {
 		padding-inline: 0;
 	}
+	/* The header: back (phones), the room's tile, its name over who can read it, Pinned. */
+	/* The header bar: # name | who can read it, then the room's tools at the end. */
 	.head {
 		flex: none;
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		padding: var(--s-2) var(--s-4);
+		min-height: var(--s-12);
+		padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4);
 		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the room's heading */
+		box-shadow: var(--e-1);
 	}
 	.back {
 		display: inline-flex;
+		margin-inline-start: calc(var(--s-2) * -1);
 	}
-	.titles {
-		flex: 1;
-		min-width: 0;
+	.glyph {
+		flex: none;
+		display: inline-grid;
+		color: var(--ink2);
 	}
 	h1 {
-		margin: 0;
-		font-size: var(--t-lg);
-		font-weight: var(--w-semi);
-		letter-spacing: var(--track-head);
-		line-height: var(--lh-head);
-	}
-	.sub {
+		flex: none;
+		max-width: 50%;
 		margin: 0;
 		overflow: hidden;
-		color: var(--ink2);
-		font-size: var(--t-xs);
+		font-size: var(--t-md);
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-head);
+		line-height: var(--lh-head);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.pins {
+	.bar {
+		flex: none;
+		width: 1px; /* raw-ok: a hairline divider */
+		height: var(--s-5);
+		background: var(--ln2);
+	}
+	.topic {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		overflow: hidden;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.tools {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: var(--s-h);
+		margin-inline-start: auto;
+	}
+	.pinbtn {
 		position: relative;
 		display: inline-flex;
 	}
+	/* The pin count rides on the icon's corner. */
 	.n {
 		position: absolute;
 		top: 0;
@@ -329,15 +508,23 @@
 		place-items: center;
 		min-width: var(--s-4);
 		height: var(--s-4);
-		padding: 0 var(--s-1);
+		padding: 0 var(--s-h);
 		border-radius: var(--r-pill);
-		background: var(--sf2);
-		box-shadow: var(--ring-firm);
-		color: var(--ink);
+		background: var(--ink);
+		color: var(--card);
 		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
+		font-variant-numeric: tabular-nums;
 		line-height: var(--lh-none);
 		pointer-events: none;
+	}
+	/* The people column (from 1280px; a sheet below that). */
+	.people {
+		flex: none;
+		width: calc(var(--s-16) * 3.75);
+		overflow-y: auto;
+		border-inline-start: 1px solid var(--ln); /* raw-ok: a hairline beside the people column */
+		background: var(--page);
 	}
 	.panes {
 		flex: 1;
@@ -353,17 +540,35 @@
 	}
 	.crew {
 		flex: none;
-		padding-bottom: var(--s-2);
+		padding-bottom: var(--s-3);
 		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the ticket and lines */
 	}
+	/* The field docks at the foot, a soft fade above it so words slide under, not into, it. */
 	.dock {
+		position: relative;
 		flex: none;
-		padding: var(--s-2) var(--s-4) var(--s-3);
+		padding: var(--s-1) var(--s-4) var(--s-3);
+	}
+	.dock::before {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		bottom: 100%;
+		height: var(--s-4);
+		background: linear-gradient(to bottom, transparent, var(--sf));
+		pointer-events: none;
+	}
+	.embedded .dock::before {
+		display: none;
 	}
 	.closed {
 		margin: var(--s-3) var(--s-4);
+		padding: var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
+		text-align: center;
 	}
 	.pinlist {
 		display: grid;
@@ -373,24 +578,64 @@
 		list-style: none;
 	}
 	.pin {
+		display: grid;
+		gap: var(--s-2);
 		padding: var(--s-3);
 		border-radius: var(--r-lg);
-		background: var(--sf2);
+		background: var(--card);
+		box-shadow: var(--ring);
 	}
 	.meta {
-		margin: 0 0 var(--s-1);
-		color: var(--ink2);
-		font-size: var(--t-xs);
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		color: var(--ink);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 	}
-	.meta span {
+	.meta time {
+		color: var(--ink2);
+		font-size: var(--t-xs);
 		font-weight: var(--w-regular);
+	}
+	.ini {
+		display: grid;
+		place-items: center;
+		width: var(--s-6);
+		height: var(--s-6);
+		border-radius: var(--r-pill);
+		background: var(--huebg);
+		color: var(--hue);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		text-transform: uppercase;
 	}
 	.acts {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-1);
-		margin-top: var(--s-2);
+		margin-inline: calc(var(--s-2) * -1);
+	}
+	/* A phone: the name takes the room the topic had; who can read it is in the welcome card. */
+	@media (max-width: 639.98px) {
+		.head {
+			gap: var(--s-1);
+			padding-inline: var(--s-2) var(--s-1);
+		}
+		h1 {
+			flex: 1;
+			max-width: none;
+			min-width: 0;
+		}
+		.bar,
+		.topic {
+			display: none;
+		}
+		.dock {
+			padding-inline: var(--s-3);
+			padding-bottom: var(--s-2);
+		}
 	}
 	@media (min-width: 1024px) {
 		.back {

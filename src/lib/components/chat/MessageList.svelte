@@ -9,12 +9,15 @@
 	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import { rise } from '#lib/motion.js';
 	import { QUICK_REACTIONS, STATE_WORDS, place, type ChatMessage } from '#lib/chat.js';
-	import { clock, coarsePointer, fullTime } from '#lib/chat-ui.js';
+	import { clock, coarsePointer, fullTime, toneOf } from '#lib/chat-ui.js';
+	import Skeleton from '../ui/Skeleton.svelte';
 	import type { Feed } from '#lib/chat-client.svelte.js';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
 	import IconButton from '../ui/IconButton.svelte';
+	import Menu from '../ui/Menu.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import ChatAvatar from './ChatAvatar.svelte';
 	import EmojiGlyph from './EmojiGlyph.svelte';
 	import EmojiPicker from './EmojiPicker.svelte';
 	import MessageBody from './MessageBody.svelte';
@@ -34,8 +37,11 @@
 		onedit,
 		empty,
 		label = 'Messages',
-		moveToLibrary = false
+		moveToLibrary = false,
+		onperson
 	}: {
+		/** A writer's name was pressed: their profile card (first name only). */
+		onperson?: (name: string, anchor: HTMLElement) => void;
 		/** Leaders who also upload to the library: the viewer offers "Move to the media library". */
 		moveToLibrary?: boolean;
 		feed: Feed;
@@ -61,7 +67,8 @@
 	const replyCount = $derived(Math.max(0, feed.messages.length - 1));
 
 	let list = $state<HTMLDivElement>();
-	let near = true;
+	// Near the end: new messages keep the end in view, and the "Jump to the latest" button hides.
+	let near = $state(true);
 	let handled = false;
 	let flash = $state<number | null>(null);
 	let flashTimer: ReturnType<typeof setTimeout> | undefined;
@@ -167,194 +174,253 @@
 		m.state === 'shown'
 			? feed.react || !!onreply || feed.pin || m.mine || feed.moderate || canReport(m)
 			: feed.moderate && m.state === 'hidden';
+	async function copy(m: ChatMessage) {
+		try {
+			await navigator.clipboard.writeText(m.body);
+			note = 'Copied.';
+		} catch {
+			note = 'That could not be copied.';
+		}
+	}
+	// The ••• menu on a message: everything beyond react and reply, the danger ones last.
+	function overflow(m: ChatMessage) {
+		if (m.state !== 'shown') return [];
+		const items: { label: string; onselect: () => void; danger?: boolean }[] = [];
+		if (feed.pin)
+			items.push({
+				label: m.pinned ? 'Unpin' : 'Pin to the room',
+				onselect: () => void run(feed.setPin(m.id, !m.pinned))
+			});
+		if (m.body) items.push({ label: 'Copy text', onselect: () => void copy(m) });
+		if (canReport(m)) items.push({ label: 'Report to the leaders', onselect: () => openReport(m) });
+		if (feed.moderate)
+			items.push({ label: 'Hide', onselect: () => void run(feed.act('hide', m.id)), danger: true });
+		if (m.mine)
+			items.push({
+				label: 'Take down',
+				onselect: () => void run(feed.act('takedown', m.id)),
+				danger: true
+			});
+		return items;
+	}
 	const canReply = (m: ChatMessage) => !!onreply && m.root == null && m.state === 'shown';
 </script>
 
-<div class="scroll" bind:this={list} {onscroll}>
-	{#if feed.loaded && !feed.messages.length && !feed.pending.length}
-		{@render empty?.()}
-	{/if}
-	<ol class="msgs" aria-live="polite" aria-label={label}>
-		{#each placed as p (p.m.id)}
-			{@const m = p.m}
-			{#if p.day}
-				<li class="day"><span>{p.day}</span></li>
-			{/if}
-			{#if p.isNew}
-				<li class="new" in:rise><span>New</span></li>
-			{/if}
-			<li
-				id="{idPrefix}{m.id}"
-				in:rise
-				class="msg"
-				class:mine={m.mine}
-				class:run={!p.startsRun}
-				class:end={p.endsRun}
-				class:quiet={m.state !== 'shown'}
-				class:flash={flash === m.id}
-			>
-				{#if !m.mine}
-					<span class="avatar" class:ghost={!p.startsRun} aria-hidden="true">
-						{m.who.slice(0, 1)}
-					</span>
+<div class="frame">
+	<div class="scroll" bind:this={list} {onscroll}>
+		{#if !feed.loaded && !feed.gone}
+			<div class="loading"><Skeleton variant="rows" lines={4} label="Loading messages" /></div>
+		{/if}
+		{#if feed.loaded && !feed.messages.length && !feed.pending.length}
+			{@render empty?.()}
+		{/if}
+		<ol class="msgs" aria-live="polite" aria-label={label}>
+			{#each placed as p (p.m.id)}
+				{@const m = p.m}
+				{#if p.day}
+					<li class="day"><span>{p.day}</span></li>
 				{/if}
-				<div class="col">
-					{#if p.startsRun && !m.mine}<span class="who">{m.who}</span>{/if}
-					<div class="wrap">
-						<div
-							class="bubble"
-							role="presentation"
-							onpointerdown={(e) => pressStart(e, m)}
-							onpointermove={pressMove}
-							onpointerup={pressEnd}
-							onpointercancel={pressEnd}
-							oncontextmenu={(e) => coarsePointer() && e.preventDefault()}
-						>
-							{#if m.state !== 'shown' && !m.record}
-								<p class="gone">{STATE_WORDS[m.state]}</p>
-							{:else}
-								{#if m.record}
-									<p class="gone mark">
-										{STATE_WORDS[m.state as 'down' | 'hidden']}. Leaders can still read it.
-									</p>
+				{#if p.isNew}
+					<li class="new" in:rise><span>New</span></li>
+				{/if}
+				<li
+					id="{idPrefix}{m.id}"
+					in:rise
+					class="msg"
+					class:mine={m.mine}
+					class:run={!p.startsRun}
+					class:end={p.endsRun}
+					class:quiet={m.state !== 'shown'}
+					class:flash={flash === m.id}
+					class:root={rootId === m.id}
+				>
+					{#if p.startsRun}
+						<span class="gutter"><ChatAvatar name={m.who} /></span>
+					{:else}
+						<time class="gutter hover-time" datetime={m.at} title={fullTime(m.at)}>
+							{clock(m.at)}
+						</time>
+					{/if}
+					<div class="col">
+						{#if p.startsRun}
+							<p class="meta">
+								{#if onperson}
+									<button
+										type="button"
+										class="who"
+										data-hue={toneOf(m.who)}
+										onclick={(e) => onperson(m.who, e.currentTarget)}
+									>
+										{m.who}
+									</button>
+								{:else}
+									<span class="who" data-hue={toneOf(m.who)}>{m.who}</span>
 								{/if}
-								{#if m.pinned}
-									<span class="pinned"><Icon name="pushpin" size={14} /> Pinned</span>
+								<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
+							</p>
+						{/if}
+						<div class="wrap">
+							<div
+								class="bubble"
+								class:pic={!!m.picture && m.state === 'shown'}
+								role="presentation"
+								onpointerdown={(e) => pressStart(e, m)}
+								onpointermove={pressMove}
+								onpointerup={pressEnd}
+								onpointercancel={pressEnd}
+								oncontextmenu={(e) => coarsePointer() && e.preventDefault()}
+							>
+								{#if m.state !== 'shown' && !m.record}
+									<p class="gone">{STATE_WORDS[m.state]}</p>
+								{:else}
+									{#if m.record}
+										<p class="gone mark">
+											{STATE_WORDS[m.state as 'down' | 'hidden']}. Leaders can still read it.
+										</p>
+									{/if}
+									{#if m.pinned}
+										<span class="pinned"><Icon name="pushpin" size={12} /> Pinned</span>
+									{/if}
+									{#if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
+									{#if m.picture}
+										{@const pic = m.picture}
+										<PictureTile picture={pic} onopen={(el) => viewer?.open(pic.id, el)} />
+									{/if}
 								{/if}
-								{#if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
-								{#if m.picture}
-									{@const pic = m.picture}
-									<PictureTile picture={pic} onopen={(el) => viewer?.open(pic.id, el)} />
-								{/if}
+							</div>
+							{#if canAct(m)}
+								<div class="pill" role="toolbar" aria-label="Message actions">
+									{#if m.state === 'shown'}
+										{#if feed.react}
+											<span class="quickrow">
+												{#each QUICK_REACTIONS.slice(0, 3) as q (q)}
+													<button
+														type="button"
+														class="qr"
+														aria-label="React with {q}"
+														onclick={() => toggle(m.id, q)}
+													>
+														<EmojiGlyph value={q} />
+													</button>
+												{/each}
+											</span>
+											<IconButton
+												icon="smile"
+												label="More reactions"
+												onclick={(e) => openPicker(m.id, e.currentTarget)}
+											/>
+											<span class="sep" aria-hidden="true"></span>
+										{/if}
+										{#if canReply(m)}
+											<IconButton
+												icon="thread"
+												label="Reply in thread"
+												onclick={() => onreply?.(m.id)}
+											/>
+										{/if}
+										{#if overflow(m).length}
+											<Menu icon="more" label="More actions" items={overflow(m)} />
+										{/if}
+									{:else}
+										<IconButton
+											icon="check"
+											label="Show again"
+											onclick={() => run(feed.act('unhide', m.id))}
+										/>
+									{/if}
+								</div>
 							{/if}
 						</div>
-						{#if canAct(m)}
-							<div class="pill" role="toolbar" aria-label="Message actions">
-								{#if m.state === 'shown'}
-									{#if feed.react}
-										<IconButton
-											icon="smile"
-											label="React"
-											onclick={(e) => openPicker(m.id, e.currentTarget)}
-										/>
-									{/if}
-									{#if canReply(m)}
-										<IconButton
-											icon="chat"
-											label="Reply in thread"
-											onclick={() => onreply?.(m.id)}
-										/>
-									{/if}
-									{#if feed.pin}
-										<IconButton
-											icon="pushpin"
-											label={m.pinned ? 'Unpin' : 'Pin'}
-											onclick={() => run(feed.setPin(m.id, !m.pinned))}
-										/>
-									{/if}
-									{#if m.mine}
-										<IconButton
-											icon="close"
-											label="Take down"
-											onclick={() => run(feed.act('takedown', m.id))}
-										/>
-									{/if}
-									{#if feed.moderate}
-										<IconButton
-											icon="minus-circle"
-											label="Hide"
-											onclick={() => run(feed.act('hide', m.id))}
-										/>
-									{/if}
-									{#if canReport(m)}
-										<IconButton
-											icon="flag"
-											label="Report to the leaders"
-											onclick={() => openReport(m)}
-										/>
-									{/if}
-								{:else}
-									<IconButton
-										icon="check"
-										label="Show again"
-										onclick={() => run(feed.act('unhide', m.id))}
-									/>
-								{/if}
+						{#if m.state === 'shown' && (m.reactions?.length ?? 0) > 0}
+							<Reactions
+								reactions={m.reactions ?? []}
+								canReact={feed.react}
+								ontoggle={(e) => toggle(m.id, e)}
+								onadd={(el) => openPicker(m.id, el)}
+							/>
+						{/if}
+						{#if canReply(m) && (m.replies ?? 0) > 0}
+							<button type="button" class="replies" onclick={() => onreply?.(m.id)}>
+								<Icon name="chat" size={14} />
+								<span class="rn">{m.replies} {m.replies === 1 ? 'reply' : 'replies'}</span>
+								{#if m.lastReplyAt}<span class="last">Last reply {clock(m.lastReplyAt)}</span>{/if}
+								<span class="go" aria-hidden="true"><Icon name="chevron" size={14} /></span>
+							</button>
+						{/if}
+						{#if p.endsRun && canAct(m)}
+							<!-- Touch: the run's actions, also by a long press on any message. -->
+							<div class="foot">
+								<IconButton icon="more" label="More" onclick={() => openMenu(m)} />
 							</div>
 						{/if}
 					</div>
-					{#if m.state === 'shown' && (m.reactions?.length ?? 0) > 0}
-						<Reactions
-							reactions={m.reactions ?? []}
-							canReact={feed.react}
-							ontoggle={(e) => toggle(m.id, e)}
-							onadd={(el) => openPicker(m.id, el)}
-						/>
-					{/if}
-					{#if canReply(m) && (m.replies ?? 0) > 0}
-						<button type="button" class="replies" onclick={() => onreply?.(m.id)}>
-							{m.replies}
-							{m.replies === 1 ? 'reply' : 'replies'}{#if m.lastReplyAt}<span class="last">
-									, last {clock(m.lastReplyAt)}
-								</span>{/if}
-						</button>
-					{/if}
-					{#if p.endsRun}
-						<div class="foot">
-							<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
-							{#if canAct(m)}
-								<span class="more">
-									<IconButton icon="more" label="More" onclick={() => openMenu(m)} />
-								</span>
+				</li>
+				{#if rootId && m.id === rootId}
+					<li class="count">
+						<span>
+							{replyCount === 1
+								? '1 reply'
+								: replyCount
+									? `${replyCount} replies`
+									: 'No replies yet'}
+						</span>
+					</li>
+				{/if}
+			{/each}
+			{#each feed.pending as p (p.key)}
+				<li in:rise class="msg mine run end sending" class:failed={p.failed}>
+					<span class="gutter" aria-hidden="true"></span>
+					<div class="col">
+						<div class="bubble">
+							{#if p.body}<MessageBody body={p.body} me={feed.me} />{/if}
+							{#if p.picture}
+								<PictureTile
+									pending
+									picture={{ url: p.picture.preview, alt: 'Your picture', width: 0, height: 0 }}
+								/>
 							{/if}
 						</div>
-					{/if}
-				</div>
-			</li>
-			{#if rootId && m.id === rootId}
-				<li class="day">
-					<span>
-						{replyCount === 1 ? '1 reply' : replyCount ? `${replyCount} replies` : 'No replies yet'}
-					</span>
+						<div class="state" role="status">
+							{#if p.failed}
+								<Icon name="alert" size={14} />
+								<span>Not sent</span>
+								<button type="button" class="link" onclick={() => retry(p.key)}>Try again</button>
+								<button
+									type="button"
+									class="link"
+									onclick={() => {
+										onedit(p.body);
+										feed.discard(p.key);
+									}}
+								>
+									Edit
+								</button>
+							{:else}
+								<span class="dot" aria-hidden="true"></span>
+								<span>Sending</span>
+							{/if}
+						</div>
+					</div>
 				</li>
-			{/if}
-		{/each}
-		{#each feed.pending as p (p.key)}
-			<li in:rise class="msg mine end sending" class:failed={p.failed}>
-				<div class="col">
-					<div class="bubble">
-						{#if p.body}<MessageBody body={p.body} me={feed.me} />{/if}
-						{#if p.picture}
-							<PictureTile
-								pending
-								picture={{ url: p.picture.preview, alt: 'Your picture', width: 0, height: 0 }}
-							/>
-						{/if}
-					</div>
-					<div class="foot">
-						{#if p.failed}
-							<span>Not sent</span>
-							<button type="button" class="link" onclick={() => retry(p.key)}>Try again</button>
-							<button
-								type="button"
-								class="link"
-								onclick={() => {
-									onedit(p.body);
-									feed.discard(p.key);
-								}}
-							>
-								Edit
-							</button>
-						{:else}
-							<span>Sending</span>
-						{/if}
-					</div>
-				</div>
-			</li>
-		{/each}
-	</ol>
-	{#if note}
-		<p class="note" role="status">{note}</p>
+			{/each}
+		</ol>
+		{#if note}
+			<p class="note" role="status">{note}</p>
+		{/if}
+	</div>
+	{#if !near && feed.loaded && feed.messages.length}
+		<button
+			type="button"
+			class="latest"
+			transition:rise={{ y: 6 }}
+			onclick={() => {
+				near = true;
+				toEnd(true);
+			}}
+		>
+			<Icon name="arrow-down" size={16} />
+			<span>Jump to the latest</span>
+		</button>
 	{/if}
 </div>
 
@@ -434,6 +500,18 @@
 						{m.pinned ? 'Unpin' : 'Pin to the room'}
 					</Button>
 				{/if}
+				{#if m.body}
+					<Button
+						variant="quiet"
+						icon="copy"
+						onclick={() => {
+							menuOpen = false;
+							void copy(m);
+						}}
+					>
+						Copy text
+					</Button>
+				{/if}
 				{#if m.mine}
 					<Button
 						variant="quiet"
@@ -487,14 +565,27 @@
 </Sheet>
 
 <style>
+	/* The list fills its column; "Jump to the latest" floats over its foot. */
+	.frame {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+	}
 	.scroll {
 		flex: 1;
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
+		overflow-x: hidden;
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		padding: var(--s-3) var(--s-4);
+		padding: var(--s-3) var(--s-4) var(--s-4);
+		scroll-padding-block: var(--s-6);
+	}
+	.loading {
+		margin-top: auto;
 	}
 	.msgs {
 		list-style: none;
@@ -502,140 +593,203 @@
 		padding: 0;
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-1);
+		gap: var(--s-h);
 		margin-top: auto;
 	}
-	.day,
-	.new {
+
+	/* ---------- the day line, the New line and a thread's reply count ---------- */
+	/* A day: a hairline across with the day in a small pill on it. */
+	.day {
+		position: relative;
 		display: flex;
 		align-items: center;
-		gap: var(--s-3);
-		margin: var(--s-3) 0 var(--s-2);
+		justify-content: center;
+		margin: var(--s-4) 0 var(--s-2);
+		pointer-events: none;
+	}
+	.day::before {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		top: 50%;
+		height: 1px; /* raw-ok: a hairline */
+		background: var(--ln);
+	}
+	.day span {
+		position: relative;
+		padding: var(--s-h) var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		box-shadow: var(--ring);
 		color: var(--ink2);
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
+	}
+	/* New: an accent hairline that ends in a small "New" tag on the right. */
+	.new {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: var(--s-2) 0;
+		color: var(--acc);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
 		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 	}
-	.day {
-		justify-content: center;
-	}
-	.new::before,
-	.new::after {
+	.new::before {
 		content: '';
 		flex: 1;
 		height: 1px; /* raw-ok: a hairline */
 		background: var(--acc);
-		opacity: 0.35;
 	}
-	.new {
-		color: var(--acc);
+	.new span {
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-xs);
+		background: var(--accbg);
+		line-height: var(--lh-body);
 	}
-	.msg {
+	/* In a thread: "2 replies" under the root, the rest of the line a hairline. */
+	.count {
 		display: flex;
-		align-items: flex-end;
+		align-items: center;
 		gap: var(--s-2);
+		margin: var(--s-3) 0 var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+	}
+	.count::after {
+		content: '';
+		flex: 1;
+		height: 1px; /* raw-ok: a hairline */
+		background: var(--ln);
+	}
+
+	/* ---------- a message ---------- */
+	/* ---------- rows ---------- */
+	/* One message is a full-width row: a gutter (the avatar at the start of a run, the time on
+	   hover after that), then the words. The whole row takes a quiet wash on hover and focus. */
+	.msg {
+		position: relative;
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
 		max-width: 100%;
-		margin-top: var(--s-2);
-		border-radius: var(--r-lg);
-		transition: background var(--dur-3) var(--ease-out);
+		margin-top: var(--s-3);
+		padding: var(--s-h) var(--s-3);
+		margin-inline: calc(var(--s-3) * -1);
+		transition: background var(--dur-1) var(--ease-out);
 	}
 	.msg.run {
 		margin-top: 0;
 	}
-	.msg.mine {
-		justify-content: flex-end;
+	.msg:hover,
+	.msg:focus-within {
+		background: var(--sf2);
 	}
 	.msg.flash {
 		background: var(--accbg);
 	}
-	.avatar {
+	.gutter {
 		flex: none;
 		display: grid;
-		place-items: center;
-		width: var(--s-6);
-		height: var(--s-6);
-		border-radius: var(--r-pill);
-		background: var(--sf2);
+		justify-items: center;
+		width: var(--s-10);
+		padding-top: var(--s-h);
+	}
+	/* After the first of a run: the time sits in the gutter, seen only on hover or focus. */
+	.hover-time {
+		padding-top: var(--s-1);
 		color: var(--ink2);
 		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
-		text-transform: uppercase;
-		/* Beside the first line of the run's first bubble: under the name line, then centred on
-		   a one-line bubble. The same spot whatever reactions or replies sit below. */
-		align-self: flex-start;
-		margin-top: calc(var(--s-4) + var(--s-1) + var(--s-2));
+		font-variant-numeric: tabular-nums;
+		line-height: var(--lh-snug);
+		white-space: nowrap;
+		opacity: 0;
 	}
-	.avatar.ghost {
-		visibility: hidden;
+	.msg:hover .hover-time,
+	.msg:focus-within .hover-time {
+		opacity: 1;
 	}
 	.col {
+		flex: 1;
 		display: grid;
 		gap: var(--s-1);
 		min-width: 0;
-		max-width: min(34rem, 86%);
 	}
-	.mine .col {
-		justify-items: end;
+	/* The name in the writer's own tint, then the time a quiet step after it. */
+	.meta {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-2);
+		margin: 0;
+		line-height: var(--lh-snug);
 	}
 	.who {
-		line-height: var(--s-4);
-		padding-left: var(--s-3);
-		color: var(--ink2);
-		font-size: var(--t-xs);
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--hue);
+		font: inherit;
+		font-size: var(--t-base);
 		font-weight: var(--w-semi);
 	}
+	button.who {
+		cursor: pointer;
+	}
+	button.who:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.15em; /* raw-ok: underline gap, a type detail */
+	}
+	button.who:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
+		border-radius: var(--r-xs);
+	}
+	.meta time {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-variant-numeric: tabular-nums;
+	}
 	.wrap {
-		position: relative;
 		min-width: 0;
 		max-width: 100%;
 	}
+	/* The words: no bubble, plain ink on the page. */
 	.bubble {
-		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-lg);
-		background: var(--sf2);
 		color: var(--ink);
 		transition: opacity var(--dur-2) var(--ease-out);
 	}
-	.mine .bubble {
-		background: var(--accbg);
-	}
-	.msg.run .bubble {
-		border-top-left-radius: var(--r-xs);
-	}
-	.msg:not(.end) .bubble {
-		border-bottom-left-radius: var(--r-xs);
-	}
-	.mine.msg.run .bubble {
-		border-top-left-radius: var(--r-lg);
-		border-top-right-radius: var(--r-xs);
-	}
-	.mine.msg:not(.end) .bubble {
-		border-bottom-left-radius: var(--r-lg);
-		border-bottom-right-radius: var(--r-xs);
+	.bubble.pic :global(.body) {
+		margin-bottom: var(--s-1);
 	}
 	.quiet .bubble {
-		background: transparent;
-		border: 1px dashed var(--ink3); /* raw-ok: a hairline dash, the quiet look of a message that is gone */
+		color: var(--ink2);
 	}
 	.sending .bubble {
 		opacity: 0.6;
 	}
 	.failed .bubble {
 		opacity: 1;
+		padding: var(--s-1) var(--s-2);
 		border: 1px dashed var(--ink2); /* raw-ok: a hairline dash: sent nowhere yet */
+		border-radius: var(--r-sm);
 	}
 	.gone {
 		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+		font-style: italic;
 	}
 	.gone.mark {
 		margin-bottom: var(--s-1);
 		font-size: var(--t-xs);
+		font-style: normal;
 	}
 	.pinned {
-		display: inline-flex;
+		display: flex;
 		align-items: center;
 		gap: var(--s-1);
 		margin-bottom: var(--s-1);
@@ -643,68 +797,153 @@
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
 	}
-	/* The hover pill: it sits on the bubble's top corner and shows on hover or focus inside. */
+
+	/* ---------- the hover bar ---------- */
+	/* A small floating toolbar at the row's top end: three quick reactions, more emoji, reply in
+	   thread, then the ••• menu. It shows on hover or focus inside and slides up a little. */
 	.pill {
 		position: absolute;
-		top: calc(var(--s-6) * -1);
-		inset-inline-end: var(--s-2);
-		z-index: var(--z-sticky);
+		top: calc(var(--s-4) * -1);
+		inset-inline-end: var(--s-3);
+		z-index: var(--z-menu);
 		display: flex;
 		align-items: center;
-		padding: var(--s-1);
+		gap: var(--s-h);
+		padding: var(--s-h);
 		border-radius: var(--r-sm);
-		background: var(--sf);
-		box-shadow: var(--e-1);
+		background: var(--card);
+		box-shadow: var(--ring), var(--e-2);
 		opacity: 0;
+		transform: translateY(var(--s-1));
 		pointer-events: none;
-		transition: opacity var(--dur-1) var(--ease-out);
-	}
-	.mine .pill {
-		inset-inline-end: auto;
-		inset-inline-start: var(--s-2);
+		transition:
+			opacity var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
 	}
 	.msg:hover .pill,
 	.msg:focus-within .pill {
 		opacity: 1;
+		transform: none;
 		pointer-events: auto;
 	}
-	.replies {
-		justify-self: start;
-		margin: 0;
-		padding: var(--s-1) var(--s-2);
+	.quickrow {
+		display: flex;
+	}
+	.qr {
+		display: grid;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		padding: 0;
 		border: 0;
 		border-radius: var(--r-xs);
 		background: transparent;
+		font-size: var(--t-md);
+		cursor: pointer;
+		transition: transform var(--dur-1) var(--ease-spring);
+	}
+	.qr:hover {
+		background: var(--sf2);
+		transform: scale(1.15);
+	}
+	.qr:active {
+		transform: scale(0.95);
+	}
+	.sep {
+		width: 1px; /* raw-ok: a hairline divider */
+		height: var(--s-5);
+		margin-inline: var(--s-h);
+		background: var(--ln);
+	}
+
+	/* ---------- replies, the foot, sending ---------- */
+	.replies {
+		justify-self: start;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--icon-btn);
+		margin: 0;
+		padding: 0 var(--s-2);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		box-shadow: none;
 		color: var(--acc);
 		font: inherit;
-		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
+		font-size: var(--t-sm);
 		cursor: pointer;
+		transition:
+			background var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
 	}
-	.mine .replies {
-		justify-self: end;
+	.rn {
+		font-weight: var(--w-semi);
+		white-space: nowrap;
 	}
-	.replies:hover {
-		background: var(--accbg);
+	/* A narrow phone keeps "2 replies" on one line and drops the time of the last one. */
+	@media (max-width: 479.98px) {
+		.last {
+			display: none;
+		}
 	}
-	.replies:focus-visible,
-	.link:focus-visible,
-	.q:focus-visible {
-		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
-		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
-		border-radius: var(--r-xs);
-	}
-	.foot {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-1) var(--s-3);
-		align-items: center;
-		padding: 0 var(--s-1);
+	.last {
 		color: var(--ink2);
 		font-size: var(--t-xs);
 	}
-	.more {
+	.go {
+		display: inline-grid;
+		color: var(--ink2);
+		opacity: 0;
+		transition: opacity var(--dur-1) var(--ease-out);
+	}
+	.replies:hover {
+		background: var(--card);
+		box-shadow: var(--ring-firm);
+	}
+	.replies:hover .go,
+	.replies:focus-visible .go {
+		opacity: 1;
+	}
+	.replies:focus-visible,
+	.link:focus-visible,
+	.qr:focus-visible,
+	.latest:focus-visible,
+	.q:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
+	}
+	.foot {
 		display: none;
+	}
+	.state {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		padding-inline: var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+	}
+	.failed .state {
+		color: var(--ink);
+		font-weight: var(--w-semi);
+	}
+	/* A small breathing dot while a message goes (still under reduced motion). */
+	.dot {
+		width: var(--s-1h);
+		height: var(--s-1h);
+		border-radius: var(--r-pill);
+		background: currentColor;
+		animation: breathe var(--dur-count) var(--ease-in-out) infinite alternate;
+	}
+	@keyframes breathe {
+		from {
+			opacity: 0.35;
+		}
+		to {
+			opacity: 1;
+		}
 	}
 	.link {
 		min-height: var(--icon-btn);
@@ -712,8 +951,9 @@
 		padding: 0 var(--s-1);
 		border: 0;
 		background: transparent;
-		color: var(--ink2);
+		color: var(--acc);
 		font: inherit;
+		font-weight: var(--w-semi);
 		text-decoration: underline;
 		text-underline-offset: 0.15em; /* raw-ok: underline gap, a type detail */
 		cursor: pointer;
@@ -726,6 +966,34 @@
 		color: var(--ink2);
 		font-size: var(--t-xs);
 	}
+
+	/* ---------- Jump to the latest ---------- */
+	.latest {
+		position: absolute;
+		bottom: var(--s-3);
+		left: 50%;
+		translate: -50% 0;
+		z-index: var(--z-sticky);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--icon-btn);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--card);
+		box-shadow: var(--ring-firm), var(--e-2);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.latest:hover {
+		background: var(--sf2);
+	}
+
+	/* ---------- the touch menu ---------- */
 	.quick {
 		display: flex;
 		flex-wrap: wrap;
@@ -743,6 +1011,10 @@
 		background: var(--sf2);
 		font-size: var(--t-lg);
 		cursor: pointer;
+		transition: transform var(--dur-1) var(--ease-spring);
+	}
+	.q:active {
+		transform: scale(0.92);
 	}
 	.acts {
 		display: grid;
@@ -752,16 +1024,36 @@
 		.pill {
 			display: none;
 		}
-		.more {
-			display: inline-flex;
-			margin-block: calc(var(--s-2) * -1);
+		/* The run's More button rests at the row's end, so it adds no height. */
+		.foot {
+			position: absolute;
+			bottom: 0;
+			inset-inline-end: 0;
+			display: flex;
+		}
+		.msg.end:has(.foot) .col {
+			padding-inline-end: var(--tap);
+		}
+		.latest {
+			min-height: var(--tap);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.pill,
 		.bubble,
-		.msg {
+		.msg,
+		.qr,
+		.q,
+		.go,
+		.replies {
 			transition: none;
+		}
+		.qr:hover,
+		.q:active {
+			transform: none;
+		}
+		.dot {
+			animation: none;
 		}
 	}
 </style>

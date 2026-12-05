@@ -82,23 +82,29 @@
 		padding: 0 var(--s-2);
 		border: 0;
 		border-radius: var(--r-pill);
-		background: var(--sf2);
-		box-shadow: var(--ring);
-		color: var(--ink);
+		background: var(--card);
+		box-shadow: var(--ring-firm);
+		color: var(--ink2);
 		font: inherit;
 		font-size: var(--t-xs);
-		font-weight: var(--w-medium);
+		font-weight: var(--w-semi);
 		cursor: pointer;
 		transition:
 			background var(--dur-1) var(--ease-out),
-			box-shadow var(--dur-1) var(--ease-out);
+			box-shadow var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-spring);
 	}
 	.chip:hover:not(:disabled) {
-		box-shadow: var(--ring-firm);
+		background: var(--sf2);
+		color: var(--ink);
 	}
+	.chip:active:not(:disabled) {
+		transform: scale(0.94);
+	}
+	/* Yours: the accent wash and a firm accent edge, and the count in accent ink. */
 	.chip.mine {
 		background: var(--accbg);
-		box-shadow: var(--ring-acc);
+		box-shadow: inset 0 0 0 var(--ring-w-1h) var(--acc);
 		color: var(--acc);
 	}
 	.chip:disabled {
@@ -123,6 +129,9 @@
 	@media (prefers-reduced-motion: reduce) {
 		.chip {
 			transition: none;
+		}
+		.chip:active:not(:disabled) {
+			transform: none;
 		}
 	}
 </style>

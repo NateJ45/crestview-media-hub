@@ -374,6 +374,17 @@ export const SEMANTICS = {
 	'chat-hidden': s('minus-circle', 'slate', 'Hidden by a leader'),
 	'chat-down': s('close', 'slate', 'Taken down by the writer'),
 	'chat-young': s('user', 'neutral', 'Under-18s may read', { outline: true }),
+	// Chat rooms in the rail, the header and Jump to (2026-12-05 redesign): one tile per kind of
+	// room, always beside the room's name. Team hues follow the team, never a state.
+	'chat-room-av': s('mic', 'cyan', 'AV room'),
+	'chat-room-creative': s('camera', 'orange', 'Creative room'),
+	'chat-room-worship': s('heart', 'purple', 'Worship room'),
+	'chat-room-youth': s('team', 'pink', 'Youth room'),
+	'chat-room-leaders': s('shield', 'indigo', 'Leaders room'),
+	'chat-room-everyone': s('team', 'blue', 'Everyone room'),
+	'chat-room-crew': s('calendar', 'slate', 'Crew room'),
+	'chat-room-ask': s('shield', 'slate', 'Ask the leaders'),
+	'chat-mentions': s('bell', 'indigo', 'Mentions and replies'),
 	// The empty palette: "Try asking" questions, and the "Speak a search" mic.
 	'find-ask': s('question', 'indigo', 'Try asking'),
 	'search-voice': s('mic', 'slate', 'Speak a search'),

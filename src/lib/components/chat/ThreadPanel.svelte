@@ -13,6 +13,7 @@
 	let {
 		room,
 		rootId,
+		roomLabel = '',
 		me,
 		roomLoads,
 		onclose,
@@ -20,6 +21,8 @@
 	}: {
 		room: string;
 		rootId: number;
+		/** The room's name, under "Thread" in the header. */
+		roomLabel?: string;
 		me: string;
 		/** The room's load counter: every change reloads the thread too. */
 		roomLoads: number;
@@ -104,7 +107,10 @@
 {#if wide}
 	<aside class="panel" aria-label="Thread">
 		<header class="head">
-			<h2>Thread</h2>
+			<div class="titles">
+				<h2>Thread</h2>
+				{#if roomLabel}<p class="in">in {roomLabel}</p>{/if}
+			</div>
 			<IconButton icon="close" label="Close thread" onclick={onclose} />
 		</header>
 		{@render content()}
@@ -118,14 +124,22 @@
 {/if}
 
 <style>
+	/* A right column the height of the room, a hairline from it, slid in on open. */
 	.panel {
 		flex: none;
 		display: flex;
 		flex-direction: column;
-		width: calc(var(--s-16) * 5.5);
+		width: calc(var(--s-16) * 5.75);
 		min-height: 0;
 		border-inline-start: 1px solid var(--ln); /* raw-ok: a hairline between the room and its thread */
 		background: var(--sf);
+		animation: slide-in var(--dur-2) var(--ease-out);
+	}
+	@keyframes slide-in {
+		from {
+			opacity: 0;
+			transform: translateX(var(--s-4));
+		}
 	}
 	.head {
 		flex: none;
@@ -133,23 +147,49 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--s-2);
-		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+		min-height: var(--s-12);
+		padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4);
 		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the thread's heading */
+	}
+	/* One line, level with the room's header bar: "Thread", then where it is. */
+	.titles {
+		min-width: 0;
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-2);
 	}
 	h2 {
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-head);
 		line-height: var(--lh-head);
+	}
+	.in {
+		margin: 0;
+		overflow: hidden;
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.foot {
 		flex: none;
-		padding: var(--s-2) var(--s-3) var(--s-3);
-		border-top: 1px solid var(--ln); /* raw-ok: a hairline over the thread's field */
+		padding: var(--s-1) var(--s-3) var(--s-3);
 	}
 	.aside {
 		margin: var(--s-3) var(--s-4);
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.panel {
+			animation: fade-in var(--dur-2) var(--ease-out);
+		}
+		@keyframes fade-in {
+			from {
+				opacity: 0;
+			}
+		}
 	}
 </style>

@@ -18,7 +18,7 @@
 	} from '#lib/chat.js';
 	import { sendReport } from '#lib/chat-client.svelte.js';
 	import Icon from '../Icon.svelte';
-	import Button from '../ui/Button.svelte';
+	import { toneOf } from '#lib/chat-ui.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import ReportSheet from './ReportSheet.svelte';
 
@@ -266,7 +266,12 @@
 						class:quiet={m.state !== 'shown'}
 					>
 						{#if !m.mine}
-							<span class="avatar" class:ghost={!p.startsRun} aria-hidden="true">
+							<span
+								class="avatar"
+								class:ghost={!p.startsRun}
+								data-hue={toneOf(m.who)}
+								aria-hidden="true"
+							>
 								{m.who.slice(0, 1)}
 							</span>
 						{/if}
@@ -376,7 +381,9 @@
 							t.style.height = `${Math.min(t.scrollHeight, 160)}px`;
 						}}
 						onkeydown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && send(e)}></textarea>
-					<Button type="submit" size="sm" disabled={!text.trim()}>Send</Button>
+					<button type="submit" class="send" aria-label="Send" disabled={!text.trim()}>
+						<Icon name="arrow-up" size={18} />
+					</button>
 				</div>
 				<div class="under">
 					{#if problem}
@@ -445,8 +452,11 @@
 	}
 	.ideas li {
 		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-lg);
-		background: var(--sf2);
+		border-radius: var(--r-sm);
+		background: var(--card);
+		box-shadow: var(--ring);
+		color: var(--ink);
+		text-align: start;
 	}
 	.empty .lead {
 		margin-bottom: var(--s-1);
@@ -462,32 +472,47 @@
 		flex-direction: column;
 		gap: var(--s-1);
 	}
-	/* The line between days and the "New" line: a hairline with a quiet word. */
-	.day,
-	.new {
+	/* The day: a small pill on a hairline, as in a room. */
+	.day {
+		position: relative;
 		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		margin: var(--s-3) 0 var(--s-2);
+		justify-content: center;
+		margin: var(--s-4) 0 var(--s-2);
+	}
+	.day::before {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		top: 50%;
+		height: 1px; /* raw-ok: a hairline */
+		background: var(--ln);
+	}
+	.day span {
+		position: relative;
+		padding: var(--s-h) var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--card);
+		box-shadow: var(--ring);
 		color: var(--ink2);
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
-		letter-spacing: var(--track-caps);
-		text-transform: uppercase;
+		line-height: var(--lh-snug);
 	}
-	.day {
-		justify-content: center;
+	/* New: an accent hairline ending in a small "New" tag. */
+	.new {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: var(--s-3) 0 var(--s-2);
+		color: var(--acc);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
 	}
-	.new::before,
-	.new::after {
+	.new::before {
 		content: '';
 		flex: 1;
 		height: 1px; /* raw-ok: a hairline */
 		background: var(--acc);
-		opacity: 0.35;
-	}
-	.new {
-		color: var(--acc);
 	}
 	.msg {
 		display: flex;
@@ -506,13 +531,14 @@
 		flex: none;
 		display: grid;
 		place-items: center;
-		width: var(--s-6);
-		height: var(--s-6);
+		width: var(--s-8);
+		height: var(--s-8);
 		border-radius: var(--r-pill);
-		background: var(--sf2);
-		color: var(--ink2);
-		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
+		background: var(--huebg);
+		color: var(--hue);
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-none);
 		text-transform: uppercase;
 		/* Sits on the last line of a run, beside the bubble's foot. */
 		align-self: flex-end;
@@ -532,9 +558,9 @@
 		justify-items: end;
 	}
 	.who {
-		padding-left: var(--s-3);
-		color: var(--ink2);
-		font-size: var(--t-xs);
+		padding-inline-start: var(--s-1);
+		color: var(--ink);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 	}
 	.bubble {
@@ -545,7 +571,11 @@
 		transition: opacity var(--dur-2) var(--ease-out);
 	}
 	.mine .bubble {
-		background: var(--accbg);
+		background: var(--btn);
+		color: var(--btnink);
+	}
+	.mine .body a {
+		color: inherit;
 	}
 	/* Runs tuck their corners together on the side the name sits. */
 	.msg.run .bubble {
@@ -634,14 +664,48 @@
 		gap: var(--s-2);
 		padding: var(--s-1) var(--s-1) var(--s-1) var(--s-3);
 		background: var(--card);
-		border: 1px solid var(--ink3); /* raw-ok: the field edge, as every kit input */
 		border-radius: var(--r-lg);
-		transition: border-color var(--dur-1) var(--ease-out);
+		box-shadow: var(--ring-firm), var(--e-1);
+		transition: box-shadow var(--dur-1) var(--ease-out);
 	}
 	.well:focus-within {
-		border-color: var(--acc);
-		outline: 2px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
-		outline-offset: 1px; /* raw-ok: the ring sits just outside the field */
+		box-shadow:
+			inset 0 0 0 var(--ring-w-2) var(--acc),
+			var(--e-1);
+	}
+	.send {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--btn);
+		color: var(--btnink);
+		cursor: pointer;
+		transition:
+			background var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-spring);
+	}
+	.send:active:not(:disabled) {
+		transform: scale(0.94);
+	}
+	.send:disabled {
+		background: var(--sf2);
+		color: var(--ink2);
+		cursor: default;
+	}
+	.send:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
+	}
+	@media (pointer: coarse) {
+		.send {
+			width: var(--tap);
+			height: var(--tap);
+		}
 	}
 	textarea {
 		flex: 1;
@@ -681,8 +745,12 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.bubble,
-		.well {
+		.well,
+		.send {
 			transition: none;
+		}
+		.send:active:not(:disabled) {
+			transform: none;
 		}
 	}
 </style>
