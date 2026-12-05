@@ -18,7 +18,8 @@ const VERSIONS: Record<string, number> = {
 	'admin-draft': 2,
 	'admin-roster': 2,
 	'admin-roles': 2,
-	'admin-courses': 2,
+	'admin-courses': 3,
+	'course-editor': 2,
 	'admin-guides': 3,
 	'admin-pages': 2,
 	'admin-media': 3,
@@ -412,7 +413,11 @@ export const adminTours: Tour[] = [
 		[
 			at('page-actions', 'New course', 'Start one from here.'),
 			at('page-head', 'Courses and quizzes', 'Short lessons with a few questions at the end.'),
-			at(null, 'Open to edit', 'Each course has its basics, lessons and quiz.'),
+			at(
+				'list-tools',
+				'Find a course',
+				'Views for what is not published yet, being checked or archived, and a search. A row opens its editor.'
+			),
 			at(null, 'Drafts are private', 'Volunteers see only what you publish.'),
 			at('page-tabs', 'Next door', 'Job paths, guides and checklists.')
 		]
@@ -427,13 +432,13 @@ export const adminTours: Tour[] = [
 			at(
 				'course-lessons',
 				'Lessons',
-				'Short ones work best. Link to a video rather than copying it.',
+				'Each lesson is a row. Open one to pick its guide, add links or a check; the arrows change the order.',
 				'top'
 			),
 			at(
 				'course-quiz',
 				'The quiz',
-				'A few questions. A miss is never shown in red, and people can try again.',
+				'Each question is a row that opens. A miss is never shown in red, and people can try again.',
 				'top'
 			),
 			at(null, 'Save as you go', 'Save keeps your draft. Nobody sees it yet.'),

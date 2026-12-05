@@ -1,8 +1,12 @@
 <script lang="ts">
 	// Course questions waiting for a person to check them. Each course is a card; inside it the
-	// questions are grouped by lesson check and final exam, with the right answer laid out so
-	// it can be read at a glance. "Mark checked" works one question at a time or a whole course.
+	// questions are grouped by lesson check and final exam. A question's answers sit in one
+	// grid (a mark column, then the words), so right and not right line up and the right answer
+	// reads at a glance. "Mark checked" works one question at a time or a whole course; the two
+	// buttons beside a question are the same width.
 	import { enhance } from '$app/forms';
+	import Icon from '#lib/components/Icon.svelte';
+	import { expand } from '#lib/motion.js';
 	import { Button, Card, EmptyState, Field, StatusChip } from '#lib/components/ui/index.js';
 	type Data = import('../../../routes/(admin)/admin/courses/review/$types.js').PageData;
 	type Form = import('../../../routes/(admin)/admin/courses/review/$types.js').ActionData;
@@ -33,16 +37,19 @@
 	</EmptyState>
 {:else}
 	<p class="adm-muted">
-		{word(data.total)} waiting in {data.courses.length}
-		{data.courses.length === 1 ? 'course' : 'courses'}. Unchecked questions still count for
-		volunteers; the course just says some are being checked.
+		A question still counts for learners while it waits; the course just says some questions are
+		being checked.
 	</p>
 	<div class="stack">
 		{#each data.courses as c (c.slug)}
 			<Card title={c.title} figure={`${c.unchecked}`}>
 				<div class="head">
 					{#if c.canEdit}
-						<a href={`/admin/courses/${c.slug}`}>Open the course editor</a>
+						<Button variant="quiet" icon="edit" href={`/admin/courses/${c.slug}`}>
+							Open the course editor<span class="visually-hidden"> for {c.title}</span>
+						</Button>
+					{:else}
+						<span></span>
 					{/if}
 					<form
 						method="POST"
@@ -82,9 +89,11 @@
 										{#each q.lines as l, n (n)}
 											<li class:right={l.right && q.type !== 'order'}>
 												{#if q.type === 'order'}
-													<span class="mark">{n + 1}.</span>
+													<span class="mark">{n + 1}</span>
+												{:else if l.right}
+													<span class="mark yes"><Icon name="check" size={16} /> Right</span>
 												{:else}
-													<span class="mark">{l.right ? 'Right answer:' : 'Not right:'}</span>
+													<span class="mark">Not right</span>
 												{/if}
 												<span>{l.text}</span>
 											</li>
@@ -106,7 +115,7 @@
 									>
 										<input type="hidden" name="slug" value={c.slug} />
 										<input type="hidden" name="id" value={q.id} />
-										<Button type="submit" icon="check" disabled={busy !== ''}>
+										<Button type="submit" icon="check" full disabled={busy !== ''}>
 											Mark checked<span class="visually-hidden">
 												({g.label}, question {i + 1}: {q.prompt})
 											</span>
@@ -116,6 +125,7 @@
 										type="button"
 										variant="secondary"
 										icon="edit"
+										full
 										aria-expanded={noting === q.id}
 										onclick={() =>
 											noting === q.id ? (noting = '') : openNote(q.id, q.sent?.note ?? '')}
@@ -127,6 +137,7 @@
 								</div>
 								{#if noting === q.id}
 									<form
+										transition:expand
 										class="note-form"
 										method="POST"
 										action="?/change"
@@ -181,25 +192,24 @@
 	.group {
 		margin: var(--s-5) 0 var(--s-2);
 		font-size: var(--t-base);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-semi);
 	}
 	.qs {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-3);
+		gap: var(--s-2);
 	}
 	.q {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 12rem);
 		gap: var(--s-4);
 		align-items: start;
 		padding: var(--s-4);
-		border: 1px solid var(--ln);
+		border: var(--ring-w-1) solid var(--ln);
 		border-radius: var(--r-lg);
-	}
-	.q {
+		background: var(--sf);
 		scroll-margin-top: calc(var(--sticky-top) + var(--s-4));
 	}
 	.q:target {
@@ -227,6 +237,11 @@
 		gap: var(--s-2);
 		justify-content: flex-end;
 	}
+	.body {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
+	}
 	.body > p {
 		margin: 0;
 	}
@@ -236,34 +251,48 @@
 	}
 	.prompt {
 		font-weight: var(--w-semi);
-		margin-top: var(--s-1) !important;
 	}
+	/* One grid for the answers: the marks keep a column, so every answer starts on one line. */
 	.lines {
 		list-style: none;
-		margin: var(--s-3) 0 0;
+		margin: var(--s-2) 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-1);
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: var(--s-1) var(--s-3);
 	}
 	.lines li {
-		display: flex;
-		gap: var(--s-2);
+		display: grid;
+		grid-template-columns: subgrid;
+		grid-column: 1 / -1;
+		align-items: baseline;
+		color: var(--ink2);
 	}
 	.lines li.right {
+		color: var(--ink);
 		font-weight: var(--w-semi);
 	}
 	.mark {
-		flex: none;
-		color: var(--ink2);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		color: var(--ink3);
 		font-size: var(--t-sm);
+		font-weight: var(--w-reg);
+	}
+	.mark.yes {
+		color: var(--ink);
+		font-weight: var(--w-semi);
 	}
 	.why {
-		margin-top: var(--s-3) !important;
 		color: var(--ink2);
 	}
 	@media (max-width: 639.98px) {
 		.q {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		.acts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 </style>
