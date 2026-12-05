@@ -1,0 +1,73 @@
+<script lang="ts">
+	// The leaders' index: search on top, then every leader page this person may open, in the
+	// seven destinations, one line each (docs/DESIGN.md "Leaders' index"). A browsable version of
+	// the command palette: the sidebar stays seven destinations, this lists what is behind them.
+	import { Card, EmptyState } from '#lib/components/ui/index.js';
+	import AutoGrid from '#lib/components/ui/AutoGrid.svelte';
+	import FilterBar from '#lib/components/ui/FilterBar.svelte';
+	import ListRow from '#lib/components/ui/ListRow.svelte';
+	import { semKeyForPath } from '#lib/semantics.js';
+	import AdminHeader from '../AdminHeader.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	let q = $state('');
+	const needle = $derived(q.trim().toLowerCase());
+	const shown = $derived(
+		data.groups
+			.map((g) => ({
+				...g,
+				rows: needle
+					? g.rows.filter((r) => `${r.label} ${r.lede} ${g.label}`.toLowerCase().includes(needle))
+					: g.rows
+			}))
+			.filter((g) => g.rows.length)
+	);
+	const count = $derived(shown.reduce((n, g) => n + g.rows.length, 0));
+	const total = $derived(data.groups.reduce((n, g) => n + g.rows.length, 0));
+</script>
+
+<AdminHeader
+	status="{total} {total === 1 ? 'page' : 'pages'} you can open"
+	back={{ href: '/admin', label: 'Today' }}
+	hideTabs
+/>
+
+<FilterBar
+	label="Find a leader page"
+	searchLabel="Find a page"
+	placeholder="Find a page"
+	bind:q
+	count={needle ? `${count} ${count === 1 ? 'page matches' : 'pages match'}` : undefined}
+	qTour="all-find"
+/>
+
+{#if shown.length}
+	<AutoGrid min="22rem" gap="var(--gutter)" align="start" tour="all-groups">
+		{#each shown as g (g.key)}
+			<Card title={g.label} figure={String(g.rows.length)} pad="flush">
+				<ul class="ui-list">
+					{#each g.rows as r (r.href)}
+						<li>
+							<ListRow
+								href={r.href}
+								title={r.label}
+								meta={r.lede}
+								metaLines={2}
+								sem={semKeyForPath(r.href) ?? undefined}
+							/>
+						</li>
+					{/each}
+				</ul>
+			</Card>
+		{/each}
+	</AutoGrid>
+{:else}
+	<EmptyState
+		kind="filtered"
+		icon="search"
+		title="No page matches “{q.trim()}”"
+		onclear={() => (q = '')}
+	/>
+{/if}

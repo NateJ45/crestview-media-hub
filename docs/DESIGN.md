@@ -730,6 +730,14 @@ Behind the hub setting `teamFocus` (off: today's frame, tested in `team-focus.sp
 - Not focused (today's frame): focus off, no team yet, a worship-only person (own workspace), church staff, and anyone with "Show everything" on, which is the default for coordinators and admins. "Show everything" is a My teams / Everything choice on `/my/settings`, stored per person in D1 (`nav_prefs`), shown only while `teamFocus` is on.
 - Pattern picks: Height's sidebar create menu and team visibility dialog (a folded, personal group at the sidebar's foot), Notion's and Height's sidebars (personal ordering). No catalogue screen shows a focus switch; the segmented choice is the hub's own `ui/Segmented`.
 
+### Team groups (2026-12-05, audit H5, `docs/HUB-AUDIT-2026-12-05.md`)
+
+The Team area had grown from about seven items to fourteen and no longer fitted a 1280 by 800 sidebar. It is still one of the three areas, but its items now sit in four small headed groups (`NAV_GROUPS`, `group` on a `NavItem`, both in `src/lib/team.ts`, the one source of truth):
+
+- **Talk** (Chat, News), **Work** (To-dos, Requests, Shoots, Social, Youth social), **Kit** (Gear, Brand kit, Galleries), **People** (Team directory, Series). Items still carry `cap`, `teams`, `chat` and `youth`; `focusNav` filters first and `withGroups` (`team-focus.ts`) then splits what is left, so a group with nothing in it is never drawn. Only people with Sundays get groups: the guest "Read" list and the Worship workspace stay flat. My details and Settings (and Help) keep to the sidebar foot and the account menu; they are in no group (the phone More sheet lists them under a small "You" heading, since a phone has no foot).
+- Each group is a quiet fold under the area heading (a 36px `button`, `aria-expanded`, a chevron, `transition:expand`, reduced motion fades). Open by default: Talk and whichever group holds the page you are on, so the current page is never hidden; the rest start folded, which is what keeps every group in view at 1280 by 800 with the Academy open. A fold shows a neutral unread count while shut (Chat's, never red). A hand choice is stored per person in D1 (`nav_groups`, migration 0159, `src/lib/server/nav-groups.ts`, POST `/my/nav/group`, layout data `navGroups`), never in the browser; a toggle on the group you are standing in lasts for that page only.
+- Pattern picks (patterns only): Productboard, Slite, Luma and Tines sidebars (headed, foldable groups under a few top areas, quiet chevrons).
+
 ### Sidebar foot (built 2026-12-02)
 
 The wide sidebar's links scroll; under them, behind a hairline, a pinned foot that never scrolls
@@ -1594,8 +1602,21 @@ Order, top to bottom: "I can't make it" where it applies, the workspace switches
 row 56px with one line saying what is there: `blurb` on a `NavItem`, `NAV_BLURBS` / `navBlurb` in
 `team.ts`, `blurb` on a group in `admin-nav.ts`), Other teams, Help (Tours and help, Feedback,
 "Install the app" when the browser offers it, Public site), Appearance, then Sign out alone under
-a rule. A new nav item gets a blurb. The leaders' Today tab shows a count from layout data
+a rule. A new nav item gets a blurb. In the team workspace the areas' rows read in the sidebar's order, and the Team area's rows come under the same small headings (Talk, Work, Kit, People; the foot utilities under "You"); the leaders' sheet adds "Find a page", a row to the index (`/admin/all`). Once the sheet lists twelve places or more (`SEARCH_AT`), a search field tops it: it filters by name and blurb, keeps the headings of what is left and says "Nothing here matches" when nothing is. Rover, Crumbl and Garmin Connect More tabs were the pattern picks (a long grouped list behind one tab, a find field on top). The leaders' Today tab shows a count from layout data
 `navCounts.today` (or the `counts` prop); pages do not draw their own badge on the bar.
+
+### Leader tabs and More (2026-12-05, audit H6)
+
+Every leader page is a tab, a view of a tab, a page behind "More", or a sub-page with a back link: a tab strip never shows with nothing lit. One function, `adminViews` (`src/lib/admin-nav.ts`), tells `AdminViewTabs` (the one component both `AdminHeader` and `ContentHeader` draw) what to show.
+
+- A destination shows five tabs at most. Views that do not fit go in its `overflow`, which `ui/Tabs` draws as one "More" menu closing the row (`overflow` prop: a `Menu`, so arrow keys, Esc and a Sheet of 48px rows on touch; lit and naming the page when you are on one of them, with the edge nudge kept clear of it). Search and Feedback sit there under Insights; so do Away check (Schedule, only while AWAY_HUB is on), Safeguarding (People) and Licensing (Setup).
+- A tab may hold `children`: sibling routes that are views of one page. The tab is lit for any of them and a quiet chip row (`ChipRow kind="views"`, every width) shows the views under the strip. Prep (Today: Needed, Series, Loop), Events (Events, Shoots), Roles and teams, Training (Training, Assigned learning), Switches (Switches, Booth links), Safeguarding (Training dates, Under 18s) and Licensing (Song log, Licences). A tab needs its own page's capability; the other views appear only for people who may open them. No URL moved: each view is still its own route and its own `requireCan`.
+- A sub-page (`also`, with `parents`) draws no strip and a `BackLink` to its parent: the 14 All content edit pages (back to All content; Clip approvals back to Social lists), First Sunday (to New people), Questions to check (to Courses) and the index (to Today). A tab for a page behind a hub switch (Chat oversight, Away check) is left out while the switch is off (`adminFlags` in layout data, `needs` in `admin-nav.ts`).
+- Prep took the Today slot, not Content: it is weekly running with due dates and its own Needs you row, not something edited now and then. The row of text links the page used to carry is gone; the loop player link lives on the Loop view.
+
+### Leaders' index (2026-12-05, `/admin/all`)
+
+The browsable version of the command palette: a search field, then every leader page the viewer may open, in the seven destinations, each with its one-line lede from `admin-nav.ts`. `adminIndex` builds it from the same list and `can` as the sidebar and the search index, so it can never offer a page the person cannot open; a page behind an off switch is left out. It is a sub-page of Today (back link, no tab strip), linked as "All pages" at the foot of the leaders' sidebar and as "All leader pages" in the phone More sheet, and it has a tour (`admin-all`) and a search unit (every `adminPages` entry has one). Cards fill the width in as many columns as fit (22rem minimum); rows are `ListRow` with the page's icon tile. Pattern picks (patterns only): Deel "All settings", Zoho CRM setup and Monarch settings (one grouped page of settings with a find field).
 
 ### One status chip (`ui/StatusChip`)
 

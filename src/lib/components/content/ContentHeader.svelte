@@ -4,8 +4,9 @@
 	// (admin-nav.ts) when there is more than one.
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { PageHeader, Tabs } from '#lib/components/ui/index.js';
-	import { adminGroupOf, adminGroupsFor, currentAdminPage } from '#lib/admin-nav.js';
+	import { PageHeader } from '#lib/components/ui/index.js';
+	import AdminViewTabs from '../AdminViewTabs.svelte';
+	import { adminViews, currentAdminPage } from '#lib/admin-nav.js';
 
 	let {
 		title,
@@ -21,9 +22,12 @@
 	} = $props();
 
 	const current = $derived(currentAdminPage(page.url.pathname));
-	const viewTabs = $derived(
-		adminGroupsFor(page.data.myRoles).find((g) => g.key === adminGroupOf(page.url.pathname))
-			?.tabs ?? []
+	const views = $derived(
+		adminViews(
+			page.data.myRoles,
+			page.url.pathname,
+			(page.data as { adminFlags?: { chat?: boolean; away?: boolean } }).adminFlags
+		)
 	);
 </script>
 
@@ -31,13 +35,14 @@
 	<title>{current.title} · Leaders · Crestview Media Team</title>
 </svelte:head>
 
-<PageHeader title={title ?? current.title} lede={lede ?? current.lede} {status} actions={primary}>
+<PageHeader
+	title={title ?? current.title}
+	lede={lede ?? current.lede}
+	{status}
+	actions={primary}
+	back={views.back ?? undefined}
+>
 	{#snippet tabs()}
-		{#if viewTabs.length > 1}<Tabs
-				tour="page-tabs"
-				items={viewTabs}
-				current={current.href}
-				label="Views"
-			/>{/if}
+		<AdminViewTabs />
 	{/snippet}
 </PageHeader>
