@@ -14,6 +14,7 @@ import { openFaultsFor, reportFault } from '#lib/server/faults.js';
 import { queuePush } from '#lib/server/push-run.js';
 import { gearPhotos, getGear } from '#lib/server/gear.js';
 import { mapsForGear } from '#lib/server/gear-maps.js';
+import { impactForGear } from '#lib/server/gear-impact.js';
 import { loadPanicDeck } from '#lib/server/panic-cards.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -28,12 +29,13 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const loan = isKitJob(item.job)
 		? await openLoanFor(env.DB, item.id, mayTakeKit(locals.roles) ? (locals.rota ?? '') : '')
 		: null;
-	const [faults, pages, deck, photos, maps] = await Promise.all([
+	const [faults, pages, deck, photos, maps, impact] = await Promise.all([
 		openFaultsFor(env.DB, item.id),
 		listPages(env.DB),
 		loadPanicDeck(env.DB),
 		gearPhotos(env.DB, [item]),
-		mapsForGear(env.DB, item.id)
+		mapsForGear(env.DB, item.id),
+		impactForGear(env.DB, item.id)
 	]);
 	const titles = new Map(pages.map((p) => [p.slug, p.title]));
 	// Help cards: the ones that name this item. With none, the cards for the same job (or, for
@@ -73,6 +75,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		photo: photos[item.photo] ?? null,
 		/** The booth maps this item is on, for "Show on the map". */
 		maps,
+		/** "If this is out": what loses signal, one line per map. Names of equipment only. */
+		impact: impact.map((i) => ({ mapId: i.mapId, mapName: i.mapName, line: i.line })),
 		/** True when the cards and guides below are for its job or room, not linked to it. */
 		nearby: { cards: !linked.length && near.length > 0, guides: !own.length && viaCards.size > 0 },
 		// Its manual and papers, so a sticker leads to the manual in two taps.
