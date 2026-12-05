@@ -180,6 +180,9 @@
 			<Button href="/my/gear/map/{plan.mapId}?plan={plan.id}" variant="secondary">
 				See it on the map
 			</Button>
+			<Button href="/admin/gear/plans/{plan.id}/sheet" variant="secondary" icon="print">
+				Plan sheet
+			</Button>
 		</div>
 	</Card>
 

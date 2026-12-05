@@ -386,6 +386,30 @@ The shared cache skipped any read with `json_each(?)` in it, because the parser 
 the cache key. A real table with one of those names still counts as a table. Locally, `/my`
 went from 44 queries and about 80 ms to 36 queries and about 40 ms (warm, whole request).
 
+## Batching reads started together (tried 2026-12-05, off)
+
+Live, `/my` (with the home modules on, as the hub runs) made about 78 D1 calls for the page
+alone and took 470 to 670 ms. The idea: D1 answers one database's statements one at a time and
+each call from the Worker is a round trip, so sending the reads a page starts together as one
+`batch` should save most of the trips.
+
+`timing.ts` can gather plain reads (`all`, `first`) asked for within three microtasks of each
+other in one request and send them as one `batch` (up to 50 statements). Only reads inside a
+request; writes, `raw` and anything outside a request run alone. A write sends the waiting reads
+first, so they still reach D1 before it. If a batch fails, each read runs again alone. With it
+on, Server-Timing counts a batch as one query and adds "N batched". Tests in
+`timing-batch.spec.ts`.
+
+Locally (`D1_SIM_MS=6`) `/my` went from 63 round trips to 18. Live it was slower: `/my` page-only
+went from a median of 599 ms to 792 ms (26 trips carrying about 94 statements), and
+`/admin/schedule` from 206 to 352 ms, measured warm, 14 requests each. A batch costs about what
+its statements cost one by one, so D1's own work per statement, not the trip from the Worker, is
+what a page waits for. Fewer statements (and more shared-cache hits) is the lever, not fewer
+trips.
+
+So it is off: `setBatching` in `hooks.server.ts` runs only with `D1_BATCH=on` (in `.dev.vars`
+locally, a Worker secret live), to measure again without a deploy.
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other
