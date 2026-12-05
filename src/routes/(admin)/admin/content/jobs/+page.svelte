@@ -16,7 +16,9 @@
 	} as const;
 
 	type Row = (typeof data.jobs)[number];
-	const columns: Column<Row>[] = [
+	// A column nobody has anything in is left out: six dashes say nothing.
+	const anyEdited = $derived(data.jobs.some((j) => j.editedBy && j.editedAt));
+	const columns: Column<Row>[] = $derived([
 		{ key: 'name', label: 'Job', type: 'job', job: (j) => j.key },
 		{
 			key: 'state',
@@ -25,16 +27,21 @@
 			value: (j) => stateWords[j.state].label,
 			tone: (j) => stateWords[j.state].tone
 		},
-		{
-			key: 'edited',
-			label: 'Last edited',
-			value: (j) => (j.editedBy && j.editedAt ? `${j.editedBy}, ${fmtAgo(j.editedAt)}` : '')
-		}
-	];
+		...(anyEdited
+			? [
+					{
+						key: 'edited',
+						label: 'Last edited',
+						value: (j: Row) =>
+							j.editedBy && j.editedAt ? `${j.editedBy}, ${fmtAgo(j.editedAt)}` : ''
+					}
+				]
+			: [])
+	]);
 </script>
 
 <ContentList
-	status="What each job says on the public site. A job you have not changed shows the built-in words."
+	status="{data.jobs.length} jobs"
 	rows={data.jobs}
 	{columns}
 	rowKey={(j) => j.key}

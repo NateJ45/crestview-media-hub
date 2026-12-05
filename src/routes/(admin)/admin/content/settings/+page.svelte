@@ -14,6 +14,7 @@
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import SaveSheet from '#lib/editor/SaveSheet.svelte';
+	import ToggleRow from '#lib/components/content/ToggleRow.svelte';
 	import { barActions, docState } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
@@ -122,6 +123,9 @@
 			chatDirect !== saved.chatDirect ||
 			voice !== saved.voice ||
 			hubRooms !== saved.hubRooms ||
+			ai !== saved.ai ||
+			aiCents !== saved.aiCents ||
+			aiPerson !== saved.aiPerson ||
 			voiceCap !== saved.voiceCap ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
@@ -345,7 +349,8 @@
 		onPublish: () => (saveOpen = true),
 		publishLabel: 'Save',
 		menu,
-		busy: submitting
+		busy: submitting,
+		single: true
 	}}
 >
 	<EditorFrame
@@ -437,8 +442,7 @@
 								tone={feed && data.subsplash.keys ? 'ok' : 'neutral'}
 								pad="body"
 							>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Subsplash feed"
 									id="hs-subsplash-on"
 									name="subsplashFeed"
@@ -495,8 +499,7 @@
 							pad="body"
 						>
 							{#if data.canSafeguard}
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Team chat"
 									id="hs-team-chat-on"
 									name="teamChat"
@@ -504,8 +507,7 @@
 									error={problem('teamChat')}
 									hint="Off hides chat everywhere. One tap turns it back off."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Include under-18s"
 									id="hs-chat-minors-on"
 									name="chatMinors"
@@ -513,8 +515,7 @@
 									error={problem('chatMinors')}
 									hint="Leave off until the church has agreed. While off, young people are in no conversation."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="GIF search"
 									id="hs-gif-search-on"
 									name="gifSearch"
@@ -522,8 +523,7 @@
 									error={problem('gifSearch')}
 									hint="Lets people search Giphy for a GIF in chat. The words they type go to Giphy, and results are locked to the G rating. Needs the Giphy key set on the Worker. The team shelf works either way."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Direct messages"
 									id="hs-chat-direct-on"
 									name="chatDirect"
@@ -531,23 +531,13 @@
 									error={problem('chatDirect')}
 									hint="Private messages between adults. Leaders cannot read them; a reported message is shown to leaders. Under-18s are never in them."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Voice rooms"
 									id="hs-chat-voice-on"
 									name="chatVoice"
 									bind:checked={voice}
 									error={problem('chatVoice')}
 									hint="Adds Join voice to the team rooms, Leaders and each Sunday crew room. Audio only, nothing is recorded. Needs the Realtime keys set on the Worker."
-								/>
-								<Field
-									type="checkbox"
-									label="Rooms that make themselves"
-									id="hs-chat-hub-on"
-									name="chatHubRooms"
-									bind:checked={hubRooms}
-									error={problem('chatHubRooms')}
-									hint="Adds the hub's own rooms (announcements, help-desk, cover-and-swaps, job rooms, First Sundays...), the Hub's calm lines, slash commands, webhooks and workflows. Each kind of line can be switched off under Chat settings."
 								/>
 								<Field
 									label="Voice minutes a month"
@@ -558,8 +548,15 @@
 									error={problem('voiceMinutesCap')}
 									hint="Minutes per person in a call, added up. When the month reaches this, voice rests until the 1st. 20000 is far inside the free allowance."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
+									label="Rooms that make themselves"
+									id="hs-chat-hub-on"
+									name="chatHubRooms"
+									bind:checked={hubRooms}
+									error={problem('chatHubRooms')}
+									hint="Adds the hub's own rooms (announcements, help-desk, cover-and-swaps, job rooms, First Sundays...), the Hub's calm lines, slash commands, webhooks and workflows. Each kind of line can be switched off under Chat settings."
+								/>
+								<ToggleRow
 									label="AI helpers"
 									id="hs-chat-ai-on"
 									name="chatAi"
@@ -586,48 +583,42 @@
 									hint="Each person may ask this many times a day, across all the helpers."
 								/>
 							{:else}
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Team chat"
 									id="hs-team-chat-on"
 									checked={chat}
 									disabled
 									hint="Only a leader can change this one."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Include under-18s"
 									id="hs-chat-minors-on"
 									checked={chatMinors}
 									disabled
 									hint="Only a leader can change this one."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="GIF search"
 									id="hs-gif-search-on"
 									checked={gifSearch}
 									disabled
 									hint="Only a leader can change this one."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Direct messages"
 									id="hs-chat-direct-on"
 									checked={chatDirect}
 									disabled
 									hint="Only a leader can change this one."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Voice rooms"
 									id="hs-chat-voice-on"
 									checked={voice}
 									disabled
 									hint="Only a leader can change this one."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="AI helpers"
 									id="hs-chat-ai-on"
 									checked={ai}
@@ -648,8 +639,7 @@
 								pad="body"
 							>
 								{#if data.canSafeguard}
-									<Field
-										type="checkbox"
+									<ToggleRow
 										label="Youth account"
 										id="hs-youth-on"
 										name="youthAccount"
@@ -658,8 +648,7 @@
 										hint="Shows the Youth board on the social desk and the youth roles on the Roles screen."
 									/>
 								{:else}
-									<Field
-										type="checkbox"
+									<ToggleRow
 										label="Youth account"
 										id="hs-youth-on"
 										checked={youth}
@@ -678,8 +667,7 @@
 								pad="body"
 							>
 								{#if data.canSafeguard}
-									<Field
-										type="checkbox"
+									<ToggleRow
 										label="Team focus"
 										id="hs-team-focus-on"
 										name="teamFocus"
@@ -688,8 +676,7 @@
 										hint="Off shows everyone the hub as it is today. One tap turns it back off."
 									/>
 								{:else}
-									<Field
-										type="checkbox"
+									<ToggleRow
 										label="Team focus"
 										id="hs-team-focus-on"
 										checked={focus}
@@ -708,8 +695,7 @@
 								pad="body"
 							>
 								{#if !data.canCascade}
-									<Field
-										type="checkbox"
+									<ToggleRow
 										label="Ask in turn"
 										id="hs-cover-cascade-on"
 										checked={cascade}
@@ -723,8 +709,7 @@
 										}}
 									/>
 								{:else}
-									<Field
-										type="checkbox"
+									<ToggleRow
 										label="Ask in turn"
 										id="hs-cover-cascade-on"
 										name="coverCascade"
@@ -755,32 +740,28 @@
 							pad="body"
 						>
 							<div class="stack">
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Sound desk trainer"
 									id="hs-desk"
 									name="checked_desk"
 									bind:checked={desk}
 									hint="The desk's controls and what they do."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Slides trainer"
 									id="hs-slides"
 									name="checked_slides"
 									bind:checked={slides}
 									hint="The slides screen and the steps for a Sunday."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="Stream trainer"
 									id="hs-stream"
 									name="checked_stream"
 									bind:checked={stream}
 									hint="The stream screen and what to watch for."
 								/>
-								<Field
-									type="checkbox"
+								<ToggleRow
 									label="The usual order of service"
 									id="hs-order"
 									name="checked_order"

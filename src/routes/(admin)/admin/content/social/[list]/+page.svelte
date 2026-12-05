@@ -148,7 +148,6 @@
 			: null}
 		visibility="Everyone who uses the hub sees the published list ({def.where}). Saving a draft changes nothing for them until you publish."
 		label="About this list"
-		previewWide
 	>
 		{#if refusal}<Notice bad={!!refusal.problems || refusal.stale || refusal.noteProblem}>
 				{refusal.message}

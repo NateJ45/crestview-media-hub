@@ -18,6 +18,7 @@
 		Segmented,
 		StageBoard
 	} from '#lib/components/ui/index.js';
+	import { invalidateAll } from '$app/navigation';
 	import { postMove } from '#lib/stage-board-client.js';
 	import type { Stage } from '#lib/stage-board.js';
 	import AdminHeader from '../AdminHeader.svelte';
@@ -75,12 +76,30 @@
 		if (!moved.includes(c.id)) moved = [...moved, c.id];
 	};
 
-	let selected = $state<Card | null>(null);
+	// The open record follows the data, so a move made from the panel shows in it at once.
+	let selectedId = $state<Card['id'] | null>(null);
+	const selected = $derived(data.enquiries.find((c) => c.id === selectedId) ?? null);
 	let panel = $state(false);
 	const open = (c: Card) => {
-		selected = c;
+		selectedId = c.id;
 		panel = true;
 	};
+	// The panel's own buttons: the same move the card menu makes, then the board reads it back.
+	let moving = $state(false);
+	let moveProblem = $state('');
+	const nextOf = (id: string) => stages[stages.findIndex((s) => s.id === id) + 1];
+	async function moveSelected(to: string) {
+		if (!selected) return;
+		moving = true;
+		moveProblem = '';
+		try {
+			await save(selected, to);
+			await invalidateAll();
+		} catch (e) {
+			moveProblem = e instanceof Error ? e.message : 'That did not save.';
+		}
+		moving = false;
+	}
 </script>
 
 <AdminHeader>
@@ -127,6 +146,7 @@
 	{stages}
 	cards={data.enquiries}
 	undo
+	fit
 	cardLabel={(c: Card) => c.name}
 	cardmenu={(c: Card) => [[{ label: 'Open', icon: 'arrow-right', onselect: () => open(c) }]]}
 	onmove={save}
@@ -166,5 +186,12 @@
 			: ''}
 		emailed={selected.emailed}
 		todo={selected.stage === 'tried' || selected.stage === 'joined' ? selected.todo : null}
+		next={selected.stage === 'joined' || selected.stage === 'closed'
+			? null
+			: nextOf(selected.stage)}
+		closed={selected.stage === 'closed'}
+		busy={moving}
+		problem={moveProblem}
+		onmove={moveSelected}
 	/>
 {/if}

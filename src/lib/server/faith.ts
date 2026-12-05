@@ -193,6 +193,7 @@ export async function loadFaith(
 		creed: creeds ? creedOfMonth(today, readCreeds(creeds)) : null,
 		prayer: crewPrayerFor(today, henry ? readPrayers(henry) : [], collect),
 		office: offices[officeId] ? { id: officeId, name: OFFICE_NAME[officeId] } : null,
+		hour: officeId,
 		reformation: today.slice(5) === '10-31'
 	};
 }

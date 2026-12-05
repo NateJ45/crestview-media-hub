@@ -7,9 +7,9 @@
 	import { untrack } from 'svelte';
 	import { deserialize, enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import Icon from '#lib/components/Icon.svelte';
 	import { Card, Field, FormLayout, Menu } from '#lib/components/ui/index.js';
 	import TokenList from '#lib/components/content/TokenList.svelte';
+	import FixedParts from '#lib/components/content/FixedParts.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -245,16 +245,7 @@
 					error={fieldError('intro')}
 				/>
 				<div class="ins"><Menu label="Insert" items={insertIntro} align="start" /></div>
-				<Card tone="tint" label="Filled in for each person, always there">
-					<p>
-						<strong><Icon name="info" size={18} /> Filled in for each person, always there</strong>
-					</p>
-					<ol>
-						{#each data.fixed as part, i (i)}
-							<li>{part}</li>
-						{/each}
-					</ol>
-				</Card>
+				<FixedParts parts={data.fixed} />
 				<Field
 					type="textarea"
 					label="Closing"

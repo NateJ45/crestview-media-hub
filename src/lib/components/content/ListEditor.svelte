@@ -286,7 +286,7 @@
 					{#if q}
 						<EmptyState variant="line" title="Nothing in this list matches “{find.trim()}”." />
 					{:else}
-						<EmptyState variant="line" title="Nothing here yet." />
+						<EmptyState variant="line" title="This list is empty. “{addLabel}” starts it." />
 					{/if}
 				</li>
 			{/each}

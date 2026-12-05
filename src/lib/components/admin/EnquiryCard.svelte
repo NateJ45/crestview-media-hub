@@ -56,7 +56,7 @@
 		background: transparent;
 		color: var(--ink);
 		font: inherit;
-		font-size: var(--t-md);
+		font-size: var(--t-base);
 		font-weight: var(--w-bold);
 		text-align: left;
 		cursor: pointer;

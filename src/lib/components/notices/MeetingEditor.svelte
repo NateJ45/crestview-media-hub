@@ -192,17 +192,15 @@
 						error={f?.field === 'end' ? f.message : null}
 					/>
 				</div>
-				<div class="form-row">
-					<Field
-						type="select"
-						label="Who is it for?"
-						id="mt-audience"
-						name="audience"
-						bind:value={v.audience}
-						options={data.audiences}
-						error={f?.field === 'audience' ? f.message : null}
-					/>
-				</div>
+				<Field
+					type="select"
+					label="Who is it for?"
+					id="mt-audience"
+					name="audience"
+					bind:value={v.audience}
+					options={data.audiences}
+					error={f?.field === 'audience' ? f.message : null}
+				/>
 				<BlockEditor
 					bind:value={v.body}
 					bind:tab
@@ -223,8 +221,11 @@
 			/>
 		</form>
 		<form id="archive-form" method="POST" action="?/archive" use:enhance={submit} hidden></form>
+	{/if}
 
-		{#if data.doc.published}
+	<!-- The cards under the form keep the form's measure, so nothing is wider than what is above it. -->
+	<div class="head-col" style:--head-m="960px">
+		{#if !archived && data.doc.published}
 			<Card title="Answers" figure={`${data.answers.yes.length} coming`}>
 				{#if data.answers.yes.length}
 					<MarkedNames
@@ -247,13 +248,12 @@
 				{/if}
 			</Card>
 		{/if}
-	{/if}
-
-	<HistoryTable
-		revisions={data.revisions}
-		words={actionWords}
-		{submit}
-		busy={submitting}
-		restorable={(r) => !archived && r.action !== 'archive' && r.action !== 'unarchive'}
-	/>
+		<HistoryTable
+			revisions={data.revisions}
+			words={actionWords}
+			{submit}
+			busy={submitting}
+			restorable={(r) => !archived && r.action !== 'archive' && r.action !== 'unarchive'}
+		/>
+	</div>
 </ContentEditor>
