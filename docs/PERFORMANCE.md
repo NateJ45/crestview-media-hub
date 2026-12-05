@@ -151,6 +151,45 @@ What is left: `/my/for-you` and the bell gather every notice source on each view
 (`FOR_YOU_SOURCES`, about 20 reads in parallel); the signed-in public home is about 450 ms
 locally.
 
+## Instant revisits, 2026-12-04
+
+Going back to a page waited for its data every time. Now the last copy shows at once and the
+fresh data replaces it in place (rules: README "Install and push", "Instant revisits").
+
+What is kept where:
+
+- **In the tab, memory only** (`src/lib/instant.ts`, wired in `src/hooks.client.ts`): the
+  `__data.json` of plain list and report pages (`isInstantMemory`; never an editor, detail or form page, so a refresh cannot re-seed fields while someone types), up to 5 minutes old, 30 entries, 1 MB each.
+  Gone on reload; emptied by any write, any sign in or out, and a change of `x-cv-who`.
+  It includes a few `/admin` reports and lists, since nothing touches disk.
+- **In the service worker, on disk**: only `isInstantSaved` (guides, `/my/help`), which were
+  already saved for offline. The saved copy answers first (`x-cv-stale`), the worker fetches the
+  network copy behind it, saves it and posts `cv-fresh` only if it differs.
+- **Never stale**: `/my`, This Sunday and its order, the checklist, "I'm here", cover, swaps,
+  availability, check-in, problems, details, settings, For you, quizzes and exams, the live
+  run; in `/admin` Today, Schedule, Roster, Setup, People, Enquiries, Faults, Shoots, Events,
+  Training, Away, Draft, Live. `instant.spec.ts` lists them.
+
+The swap is `invalidateAll` once the visit has settled on the page: the same components with new
+values, no animation, so there is no jump and nothing for reduced motion to change. If the fresh
+data equals what was shown, nothing happens.
+
+Measured with a local build (`wrangler dev`, fixture Sam), headless Chromium, click to the
+target page's content, milliseconds; three revisits each (`/my/rota`, `/my/team`,
+`/my/learn/library`). The data request was delayed 200 ms to stand in for production latency
+(local D1 answers in about a millisecond):
+
+| Size                  | Before (revisit) | After (revisit) |
+| --------------------- | ---------------- | --------------- |
+| Phone 390 px, +200 ms | 246 to 265       | 12 to 20        |
+| Desktop 1440, +200 ms | 249 to 263       | 12 to 18        |
+| Phone, no delay       | 41 to 54         | 6 to 18         |
+| Desktop, no delay     | 34 to 57         | 8 to 20         |
+
+First visits are unchanged (about 250 ms with the delay). Checked in a built app:
+`scripts/pwa-check.mjs` passes, and a guide's data came from the worker marked stale, in the
+same tab and after a reload, with the fresh copy fetched behind it.
+
 ## Shared cache, 2026-12-04
 
 The per-request cache forgets everything when the response leaves, so a Worker asked for the
@@ -202,7 +241,15 @@ Production before the change (median of 7, `Server-Timing` as a browser sees it,
 | `/try`      |       12 | 127 ms |
 | `/sign-in`  |        9 | 139 ms |
 
-AFTER_TABLE
+After (deployed 2026-12-04, PR 385): not measured with the same method, because `Server-Timing`
+is now sent only to signed-in requests (the "Moving between pages" change), so a signed-out
+fetch no longer shows the call count. All public pages answer 200 on the live site (median of 9
+wall-clock fetches from this PC: `/` 341 ms, `/creative` 269, `/watch` 277, `/learn` 335,
+`/try` 278, `/sign-in` 260, against 167 for `/api/health`, which is the network floor here).
+To read the saving, open a signed-in page twice and compare `queries` and `cached` in the
+`Server-Timing` header: the second view should show `cached` above 0 and fewer `queries` than
+the first. Not measured: signed-in pages, with `D1_SIM_MS` (the local setup was not available in
+this session).
 
 ## Moving between pages, 2026-12-04
 

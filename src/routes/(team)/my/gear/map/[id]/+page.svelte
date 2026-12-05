@@ -1,6 +1,7 @@
 <script lang="ts">
 	import BoothMap from '#lib/components/gear/BoothMap.svelte';
 	import GearTabs from '#lib/components/gear/GearTabs.svelte';
+	import { mapEditHref } from '#lib/gear-map.js';
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
@@ -14,6 +15,9 @@
 		title={data.map.room}
 		status={data.map.name}
 		lede="Tap a box to see what feeds it and what it feeds."
+		primary={data.canEdit
+			? { label: 'Edit this map', icon: 'edit', href: mapEditHref(data.map.id) }
+			: undefined}
 	/>
 	<GearTabs current="/my/gear/map" />
 	<BoothMap map={data.map} photos={data.photos} pick={data.pick} />
