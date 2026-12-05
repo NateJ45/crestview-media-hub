@@ -1,6 +1,6 @@
 # Chat plan: team rooms and threads in the hub
 
-Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Step 3 built 2026-12-04 (Sunday crew rooms and cover lines in them; the live back-channel stays in step 5; choices under "Step 3 choices"). Step 4 built 2026-12-05 (search kind `chat`, "Report to the leaders" with Needs you rows, and the leaders' oversight page `/admin/chat`; choices under "Step 4 choices"). Step 5 built 2026-12-05 (pictures in rooms, "Ask the leaders" and the live back-channel; choices under "Step 5 choices"). Steps 1 to 5 built; step 6 (GIF search) not built and needs the church's yes. The questions at the end still come first.
+Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Step 3 built 2026-12-04 (Sunday crew rooms and cover lines in them; the live back-channel stays in step 5; choices under "Step 3 choices"). Step 4 built 2026-12-05 (search kind `chat`, "Report to the leaders" with Needs you rows, and the leaders' oversight page `/admin/chat`; choices under "Step 4 choices"). Step 5 built 2026-12-05 (pictures in rooms, "Ask the leaders" and the live back-channel; choices under "Step 5 choices"). Step 6 built 2026-12-05 on Nathan's direct request (GIF search through Giphy, rated G, behind `gifSearch`, off; choices under "Step 6 choices"). Steps 1 to 6 built. The other questions at the end still come first. Switched on 2026-12-05 (`teamChat` on, `chatMinors` still off).
 
 ## Why
 
@@ -204,7 +204,17 @@ Each step ships behind `teamChat` and gets a tour for leaders and volunteers.
 - Ask the leaders: one thread per person (they come back to the same one), read by every leader with `chat.moderate` or `chat.oversee`, never one leader alone. Leaders do not get an ask of their own. A thread shows on Today's Needs you while the asker spoke last; it goes when a leader replies. Never pushed or emailed.
 - Under-18s stay out of all chat, Ask the leaders included, while `chatMinors` is off. Turning `chatMinors` on is the first thing to do when the church agrees young people may use chat; it opens Ask the leaders to them at the same time.
 - The live back-channel is a "Crew chat" button in the live panel's top row for anyone who can open that service's crew room while it is open. It opens over the cue screen; threads stay in the full room so no second sheet opens. A neutral unread count, no pulse, no sound, and Big cue shuts it.
-- Step 6 (GIF search) is not built and needs the church's yes first.
+- Step 6 (GIF search) is built, see "Step 6 choices".
+
+## Step 6 choices (2026-12-05, Nathan asked for GIF search directly; change any by saying so)
+
+- Question 3 is answered by Nathan's request of 2026-12-05: search on, behind a switch, rating G. The shelf stays.
+- Provider Giphy (public API, `/v1/gifs/search` and `/trending`). `rating=g` is fixed on the server. The key is the Worker secret `GIPHY_API_KEY`; Nathan makes it (SWITCH.md).
+- Hub setting `gifSearch`, off, in the Team chat group, changed only with `settings.safeguarding` like `teamChat`. Works only while `teamChat` is on, the setting is on and the secret is set; otherwise no tab and the endpoint is a 404.
+- Under-18s: unchanged. They are out of chat while `chatMinors` is off, so search needs nothing extra; turning `chatMinors` on also opens search to them (the rating is already G).
+- No migration: a posted GIF is the message token `[giphy:<host>/<path>@WxH]`, checked against the Giphy media hosts on every draw. Search words are never logged or stored. Limit: 20 a minute per person, kept in the Worker.
+- Beta key limit: 100 calls an hour for the whole hub. Trending is cached five minutes. Production status is an application on Giphy's dashboard.
+- Attribution is a "Powered by GIPHY" text mark; Giphy's official logo asset can replace it when Nathan downloads it.
 
 ## Questions for Nathan
 
@@ -213,7 +223,7 @@ Default until answered (chosen 2026-12-04 so the build could start; change any o
 - Everything is behind hub setting `teamChat`, off (404s and no nav while off).
 - A second setting, `chatMinors`, off, keeps under-18s out of every room and thread until the church agrees (questions 1 and 2).
 - No 1:1 messages, ever.
-- GIF search is not built: the team GIF shelf only, in a later step (question 3).
+- GIF search is built (step 6), behind `gifSearch`, off (question 3).
 - No new npm dependency without asking Nathan; nothing emailed; no AI.
 - Moderation is `chat.moderate` (coordinators and admins); reading everything is `chat.oversee` (question 6).
 - Church staff off the rota and worship-only people have no chat in step 1 (question 5).
@@ -221,7 +231,7 @@ Default until answered (chosen 2026-12-04 so the build could start; change any o
 1. Does the church have a safeguarding policy for messaging young people, and who should read this
    plan's Safeguarding section before step 1 (pastor, safeguarding lead)?
 2. Should under-18s get chat at all in the first release, or adults only until the church agrees?
-3. GIFs: team shelf only, or also GIF search behind a switch?
+3. GIFs: team shelf only, or also GIF search behind a switch? Answered 2026-12-05 by Nathan: search on, behind a switch, rating G.
 4. How long should messages stay visible to the team, and how long kept for leaders?
 5. Should the worship band and church staff have rooms too, or AV and Creative only at first?
 6. Who moderates day to day: all leaders, or one named person per team?

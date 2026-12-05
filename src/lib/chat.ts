@@ -54,6 +54,7 @@ export const REPORT_WORDS = {
 export function snippetOf(body: string, max = 140): string {
 	const plain = body
 		.replace(/\[gif:[a-z0-9_]+\]/gi, ' GIF ')
+		.replace(/\[giphy:[^\]\s]+\]/g, ' GIF ')
 		.replace(/:(?=[a-z0-9_]*[a-z])[a-z0-9_]{2,24}:/gi, ' ')
 		.replace(/\s+/g, ' ')
 		.trim();
@@ -459,10 +460,11 @@ export type Token =
 	| Segment
 	| { t: 'emoji'; v: string; code: string }
 	| { t: 'mention'; v: string }
-	| { t: 'gif'; v: string; id: string };
+	| { t: 'gif'; v: string; id: string }
+	| { t: 'giphy'; v: string; ref: string };
 
 const TOKEN_RE =
-	/\[gif:(g_[a-z0-9]{6,24})\]|:([a-z0-9_]{2,24}):|(^|[^\w@])(@[A-Za-z][A-Za-z'-]{0,30})/g;
+	/\[gif:(g_[a-z0-9]{6,24})\]|:([a-z0-9_]{2,24}):|(^|[^\w@])(@[A-Za-z][A-Za-z'-]{0,30})|\[giphy:([m0-4]\/[A-Za-z0-9._=~/-]{3,300}@\d{1,4}x\d{1,4})\]/g;
 
 /**
  * Cut plain text into tokens. Each token keeps the exact characters typed in `v`, so a reader
@@ -480,10 +482,11 @@ function tokens(text: string): Token[] {
 		let start = m.index ?? 0;
 		if (m[4]) start += m[3].length;
 		if (start > at) push({ t: 'text', v: text.slice(at, start) });
-		if (m[1]) push({ t: 'gif', v: m[0], id: m[1] });
+		if (m[5]) push({ t: 'giphy', v: m[0], ref: m[5] });
+		else if (m[1]) push({ t: 'gif', v: m[0], id: m[1] });
 		else if (m[2]) push({ t: 'emoji', v: m[0], code: m[2] });
 		else push({ t: 'mention', v: m[4] });
-		at = start + (m[1] || m[2] ? m[0].length : m[4].length);
+		at = start + (m[1] || m[2] || m[5] ? m[0].length : m[4].length);
 	}
 	if (at < text.length) push({ t: 'text', v: text.slice(at) });
 	return out;

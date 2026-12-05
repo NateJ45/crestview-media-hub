@@ -6,6 +6,8 @@
 	import { tokensOf } from '#lib/chat.js';
 	import type { Shelf } from '#lib/chat-ui.js';
 	import ChatGif from './ChatGif.svelte';
+	import GiphyGif from './GiphyGif.svelte';
+	import { giphyPicture } from '#lib/giphy.js';
 
 	let { body, me = '' }: { body: string; me?: string } = $props();
 
@@ -27,6 +29,11 @@
 			<span class="mention" class:me={t.v.slice(1).toLowerCase() === mine}>{t.v}</span>
 		{:else if t.t === 'gif'}
 			<span class="gif"><ChatGif id={t.id} /></span>
+		{:else if t.t === 'giphy'}
+			{@const pic = giphyPicture(t.ref)}
+			{#if pic}
+				<span class="gif"><GiphyGif src={pic.url} width={pic.width} height={pic.height} /></span>
+			{:else}{t.v}{/if}
 		{:else}{t.v}{/if}
 	{/each}
 </p>

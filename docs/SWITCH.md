@@ -498,11 +498,24 @@ The recap keeps its own "Watching online" box a leader types into; the stream re
 - [ ] A coordinator, not only the maintainer, has tried the new path.
 - [ ] The step and its date are recorded in `AV Rota/CLAUDE.md` and this file.
 
+### GIF search in chat (`gifSearch`, off, built 2026-12-05)
+
+Typed words go to Giphy, results are locked to the G rating, and nothing is stored. Status 2026-12-05: Nathan has set `GIPHY_API_KEY` (a beta key, created as "API", kept in his 1Password), so only the `gifSearch` setting is left (step 3). Needs all three: `teamChat` on, `gifSearch` on, and the Worker secret `GIPHY_API_KEY`. To turn it on:
+
+1. Nathan creates a Giphy developer account and an app at developers.giphy.com (API, not SDK) and copies the API key.
+2. From the repo folder, run `npx wrangler secret put GIPHY_API_KEY` and paste the key at the prompt (never into chat or a file).
+3. Admin, Content, Hub settings, Team chat: tick "GIF search" and Save.
+4. Open Chat, tap GIF, pick the Search tab, and send one GIF.
+
+A new key is a beta key: 100 calls an hour for the whole church, shared by everyone. Each search or "Show more" is one call; trending is kept five minutes. If the team uses it a lot, apply for production status on the Giphy dashboard (reviewed individually, may carry a cost, so ask Nathan first). Off again: untick the setting; the Search tab and the endpoint go (404) and old messages keep drawing their GIFs.
+
 ## Later: joining the fault log to the Sheet's problem report (not built, no switch)
 
 Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` form (`/my/problem`, `FORMS_IN_APP`) are separate on purpose: reporting a fault emails nobody and writes nothing to the Sheet. To join them: after storing a fault with "is it stopping you" = yes, call the existing `reportProblem` action in the background (`waitUntil`) with the item's name and the words, only while `FORMS_IN_APP` and the Sheet's `SITE_FORMS` are on; record "sent" or "failed" on the fault row (a new column); never make the reporter wait; never send for a repeat tap. Test with Nathan only.
 
-## Team chat (default off; `teamChat` and `chatMinors`, built 2026-12-04)
+## Team chat (`teamChat` ON since 2026-12-05, `chatMinors` off; built 2026-12-04)
+
+- **State (2026-12-05):** Nathan turned `teamChat` on (Hub settings, note "Turned on team chat"). `chatMinors` stays off, so under-18s are in no room or thread yet; the church safeguarding questions in `docs/CHAT-PLAN.md` are still open.
 
 - **Where:** `/admin/content/settings`, the group "Team chat": "Team chat" (hub setting `teamChat`) and "Include under-18s" (`chatMinors`). Leaders only (`settings.safeguarding`), saved and live at once, with history and an audit row. Both default **off**; an error reads as off.
 - **What it does** (`docs/CHAT-PLAN.md`, steps 1 and 2): adds "Talk about this" to shoots and events (a conversation beside the thing, for the people who can already see it), and the Chat place (`/my/chat`, a "Chat" item in the Team area and More): a room per Team (AV, Creative, Worship; Youth social only while the youth account is on), a Leaders room, rooms team leads make inside their team and Everyone rooms leaders make, with threads, @mentions, pins, reactions, an emoji picker, team emoji and the team GIF shelf. Step 3 adds a crew room per service each Sunday (the people on that service's slots and leaders, open from the Wednesday before, read only after pack-down) with calm lines for open jobs, linked from This Sunday and the My Sundays ticket. Step 5 adds pictures in rooms (location stripped, served only to people who can open the room, kept out of search and public pages; a leader may move one to the media library as a draft), "Ask the leaders" (a private room per person read by every leader together, with a Needs you row while it waits; never pushed or emailed) and the crew room in a sheet over the cue screen during a live run. Leaders can read every room. Nothing is emailed. A mention is the one thing that may go to a phone, with words that name nobody ("You were mentioned in AV"), under the usual quiet hours and daily cap.

@@ -90,7 +90,7 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 	const keys: (keyof HubSettings)[] = [
 		...(can(locals.roles, 'settings.safeguarding')
 			? []
-			: (['youthAccount', 'teamFocus', 'teamChat', 'chatMinors'] as const)),
+			: (['youthAccount', 'teamFocus', 'teamChat', 'chatMinors', 'gifSearch'] as const)),
 		...(can(locals.roles, 'rota.edit') ? [] : (['coverCascade', 'coverCascadeHours'] as const))
 	];
 	return keys.some((k) => now[k] !== then[k]);
@@ -115,6 +115,7 @@ export const actions: Actions = {
 			coverCascade: f.has('coverCascade'),
 			teamChat: f.has('teamChat'),
 			chatMinors: f.has('chatMinors'),
+			gifSearch: f.has('gifSearch'),
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
 			subsplashFeed: f.has('subsplashFeed'),
 			creativeLeads: parseLeads(text(f, 'creativeLeads')),
@@ -137,6 +138,7 @@ export const actions: Actions = {
 			values.teamFocus = before.teamFocus;
 			values.teamChat = before.teamChat;
 			values.chatMinors = before.chatMinors;
+			values.gifSearch = before.gifSearch;
 		}
 		if (!can(locals.roles, 'rota.edit')) {
 			values.coverCascade = before.coverCascade;
@@ -174,11 +176,13 @@ export const actions: Actions = {
 		}
 		if (
 			before.teamChat !== checked.settings.teamChat ||
-			before.chatMinors !== checked.settings.chatMinors
+			before.chatMinors !== checked.settings.chatMinors ||
+			before.gifSearch !== checked.settings.gifSearch
 		)
 			await audit(env.DB, rota, 'chatSetting', {
 				on: checked.settings.teamChat,
-				minors: checked.settings.chatMinors
+				minors: checked.settings.chatMinors,
+				gifs: checked.settings.gifSearch
 			});
 		if (
 			before.coverCascade !== checked.settings.coverCascade ||
