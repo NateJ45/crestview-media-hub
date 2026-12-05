@@ -252,6 +252,10 @@ export const CAPABILITIES = {
 	'chat.oversee': ['coordinator', 'admin', 'worship:lead'],
 	/** Chat: join a room's voice call (team rooms, Leaders, Sunday crew; behind chatVoice). */
 	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	/** Chat AI (server/chat-ai.ts, behind chatAi): ask @Hub, Catch me up, find a panic card. Runs only when the person asks. */
+	'chat.ai': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	/** Chat AI for leaders: turn a thread into a draft guide (never published by AI) and draft a brief for an event or shoot. */
+	'chat.ai.draft': ['coordinator', 'admin'],
 	// The events rota (docs/REFERENCE.md "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).

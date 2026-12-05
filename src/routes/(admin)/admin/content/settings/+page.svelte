@@ -50,6 +50,9 @@
 		gifSearch: s.gifSearch,
 		chatDirect: s.chatDirect,
 		voice: s.chatVoice,
+		ai: s.chatAi,
+		aiCents: String(s.chatAiDailyCents),
+		aiPerson: String(s.chatAiPersonLimit),
 		voiceCap: String(s.voiceMinutesCap),
 		cascade: s.coverCascade,
 		cascadeHours: String(s.coverCascadeHours),
@@ -75,6 +78,13 @@
 	let gifSearch = $state(start?.gifSearch ?? first.gifSearch);
 	let chatDirect = $state(start?.chatDirect ?? first.chatDirect);
 	let voice = $state(start?.chatVoice ?? first.voice);
+	let ai = $state(start?.chatAi ?? first.ai);
+	let aiCents = $state(
+		start?.chatAiDailyCents !== undefined ? String(start.chatAiDailyCents) : first.aiCents
+	);
+	let aiPerson = $state(
+		start?.chatAiPersonLimit !== undefined ? String(start.chatAiPersonLimit) : first.aiPerson
+	);
 	let voiceCap = $state(
 		start?.voiceMinutesCap !== undefined ? String(start.voiceMinutesCap) : first.voiceCap
 	);
@@ -159,6 +169,9 @@
 				gifSearch !== saved.gifSearch ||
 				chatDirect !== saved.chatDirect ||
 				voice !== saved.voice ||
+				ai !== saved.ai ||
+				aiCents !== saved.aiCents ||
+				aiPerson !== saved.aiPerson ||
 				voiceCap !== saved.voiceCap,
 			problem: bad(
 				'teamChat',
@@ -166,6 +179,9 @@
 				'gifSearch',
 				'chatDirect',
 				'chatVoice',
+				'chatAi',
+				'chatAiDailyCents',
+				'chatAiPersonLimit',
 				'voiceMinutesCap'
 			)
 		},
@@ -256,6 +272,9 @@
 					gifSearch = s.gifSearch;
 					chatDirect = s.chatDirect;
 					voice = s.voice;
+					ai = s.ai;
+					aiCents = s.aiCents;
+					aiPerson = s.aiPerson;
 					voiceCap = s.voiceCap;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
@@ -279,6 +298,9 @@
 					gifSearch,
 					chatDirect,
 					voice,
+					ai,
+					aiCents,
+					aiPerson,
 					voiceCap,
 					cascade,
 					cascadeHours,
@@ -520,6 +542,33 @@
 									error={problem('voiceMinutesCap')}
 									hint="Minutes per person in a call, added up. When the month reaches this, voice rests until the 1st. 20000 is far inside the free allowance."
 								/>
+								<Field
+									type="checkbox"
+									label="AI helpers"
+									id="hs-chat-ai-on"
+									name="chatAi"
+									bind:checked={ai}
+									error={problem('chatAi')}
+									hint="Adds @Hub (ask the hub's own guides), Catch me up, guide drafts from a thread, a panic card finder and a brief helper. They run only when a person asks, never in direct messages, and nothing they read or write is kept except a guide draft a leader chooses to save. Needs the Anthropic key set on the Worker and costs a little each time."
+								/>
+								<Field
+									label="AI spend a day (cents)"
+									id="hs-ai-cents"
+									name="chatAiDailyCents"
+									inputmode="numeric"
+									bind:value={aiCents}
+									error={problem('chatAiDailyCents')}
+									hint="The helpers rest until tomorrow once their estimated cost reaches this. 25 is a quarter of a dollar. 0 stops them."
+								/>
+								<Field
+									label="AI requests a person a day"
+									id="hs-ai-person"
+									name="chatAiPersonLimit"
+									inputmode="numeric"
+									bind:value={aiPerson}
+									error={problem('chatAiPersonLimit')}
+									hint="Each person may ask this many times a day, across all the helpers."
+								/>
 							{:else}
 								<Field
 									type="checkbox"
@@ -558,6 +607,14 @@
 									label="Voice rooms"
 									id="hs-chat-voice-on"
 									checked={voice}
+									disabled
+									hint="Only a leader can change this one."
+								/>
+								<Field
+									type="checkbox"
+									label="AI helpers"
+									id="hs-chat-ai-on"
+									checked={ai}
 									disabled
 									hint="Only a leader can change this one."
 								/>

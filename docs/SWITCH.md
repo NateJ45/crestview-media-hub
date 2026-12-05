@@ -539,6 +539,16 @@ Audio-only calls in the team rooms, Leaders and each Sunday crew room, through C
 
 Under-18s follow chat: out while `chatMinors` is off. Once the month reaches the cap, voice says "Voice is resting until the 1st." until the next month (raise the cap in Hub settings if needed, after checking the Realtime usage in the Cloudflare dashboard). Off again: untick the setting; Join voice, the bar and `/my/chat/voice` go (404), and calls end at their next beat.
 
+### AI helpers in chat (`chatAi`, off, built 2026-12-05)
+
+@Hub (ask the hub's own guides), Catch me up, guide drafts from a thread, a panic card finder for Sunday crew rooms and a brief helper, all through Claude. The Worker secret `ANTHROPIC_API_KEY` is already set (it also serves Ask the hub). To turn on: Admin, Content, Hub settings, Chat: tick "AI helpers", check "AI spend a day (cents)" (starts at 25, a quarter of a dollar; 0 stops them) and "AI requests a person a day" (starts at 8), and Save. Then:
+
+1. In a team room type "@Hub how do I power on the mixing desk" and send: a private answer with sources appears above the bar.
+2. Have someone post two messages, then open the room menu and choose "Catch me up (AI)".
+3. As a coordinator, open a message's menu in a thread, "Make a guide draft (AI)", edit it and "Save as a draft guide"; it appears unpublished in Guides.
+
+Costs a little each time (the estimate is in docs/REFERENCE.md "AI helpers"). It stays out of direct messages and out of every room a young person can read: with `chatMinors` on, only Leaders keeps the helpers. Turning `chatAi` off removes every button at once.
+
 ## Later: joining the fault log to the Sheet's problem report (not built, no switch)
 
 Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` form (`/my/problem`, `FORMS_IN_APP`) are separate on purpose: reporting a fault emails nobody and writes nothing to the Sheet. To join them: after storing a fault with "is it stopping you" = yes, call the existing `reportProblem` action in the background (`waitUntil`) with the item's name and the words, only while `FORMS_IN_APP` and the Sheet's `SITE_FORMS` are on; record "sent" or "failed" on the fault row (a new column); never make the reporter wait; never send for a repeat tap. Test with Nathan only.

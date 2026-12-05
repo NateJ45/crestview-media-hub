@@ -54,6 +54,16 @@ export const VOICE_CAP_MAX = 200000;
 export const isVoiceCap = (v: unknown): v is number =>
 	typeof v === 'number' && Number.isInteger(v) && v >= VOICE_CAP_MIN && v <= VOICE_CAP_MAX;
 
+/** Chat AI helpers (server/chat-ai.ts): the hub-wide cost ceiling a day, in US cents, and each person's requests a day. */
+export const AI_CENTS_DEFAULT = 25;
+export const AI_CENTS_MAX = 2000;
+export const isAiCents = (v: unknown): v is number =>
+	typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= AI_CENTS_MAX;
+export const AI_PERSON_DEFAULT = 8;
+export const AI_PERSON_MAX = 100;
+export const isAiPerson = (v: unknown): v is number =>
+	typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= AI_PERSON_MAX;
+
 export interface HubSettings {
 	joinFormUrl: string;
 	trainingFormUrl: string;
@@ -78,6 +88,12 @@ export interface HubSettings {
 	chatDirect: boolean;
 	/** Voice rooms in chat (Cloudflare Realtime SFU, server/chat-voice.ts). Needs teamChat and both REALTIME_SFU_* secrets. Off by default; off is a 404. */
 	chatVoice: boolean;
+	/** AI helpers in chat (@Hub, Catch me up, guide drafts, panic card pick, brief helper; server/chat-ai.ts). Needs teamChat and the ANTHROPIC_API_KEY secret. Off by default; off is a 404. */
+	chatAi: boolean;
+	/** The most the AI helpers may cost the church in a day, in US cents (estimated from fixed per-helper weights). */
+	chatAiDailyCents: number;
+	/** The most AI requests one person may make in a day. */
+	chatAiPersonLimit: number;
 	/** Participant-minutes of voice a calendar month before voice rests until the 1st. */
 	voiceMinutesCap: number;
 	/** Hours each person gets to answer in turn (shorter when the Sunday is close). */
@@ -110,6 +126,9 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	gifSearch: false,
 	chatDirect: false,
 	chatVoice: false,
+	chatAi: false,
+	chatAiDailyCents: AI_CENTS_DEFAULT,
+	chatAiPersonLimit: AI_PERSON_DEFAULT,
 	voiceMinutesCap: VOICE_CAP_DEFAULT,
 	coverCascadeHours: CASCADE_HOURS_DEFAULT,
 	subsplashFeed: false,
@@ -182,6 +201,9 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		gifSearch: typeof m.gifSearch === 'boolean' ? m.gifSearch : false,
 		chatDirect: typeof m.chatDirect === 'boolean' ? m.chatDirect : false,
 		chatVoice: typeof m.chatVoice === 'boolean' ? m.chatVoice : false,
+		chatAi: typeof m.chatAi === 'boolean' ? m.chatAi : false,
+		chatAiDailyCents: isAiCents(m.chatAiDailyCents) ? m.chatAiDailyCents : AI_CENTS_DEFAULT,
+		chatAiPersonLimit: isAiPerson(m.chatAiPersonLimit) ? m.chatAiPersonLimit : AI_PERSON_DEFAULT,
 		voiceMinutesCap: isVoiceCap(m.voiceMinutesCap) ? m.voiceMinutesCap : VOICE_CAP_DEFAULT,
 		coverCascadeHours: isCascadeHours(m.coverCascadeHours)
 			? m.coverCascadeHours
@@ -256,6 +278,18 @@ export function validateHubSettings(
 		problems.push({ field: 'subsplashFeed', message: 'Choose yes or no.' });
 	if (typeof m.chatVoice !== 'boolean')
 		problems.push({ field: 'chatVoice', message: 'Choose yes or no.' });
+	if (typeof m.chatAi !== 'boolean')
+		problems.push({ field: 'chatAi', message: 'Choose yes or no.' });
+	if (!isAiCents(m.chatAiDailyCents))
+		problems.push({
+			field: 'chatAiDailyCents',
+			message: `Give a whole number of cents from 0 to ${AI_CENTS_MAX}.`
+		});
+	if (!isAiPerson(m.chatAiPersonLimit))
+		problems.push({
+			field: 'chatAiPersonLimit',
+			message: `Give a whole number from 0 to ${AI_PERSON_MAX}.`
+		});
 	if (!isVoiceCap(m.voiceMinutesCap))
 		problems.push({
 			field: 'voiceMinutesCap',
@@ -291,6 +325,9 @@ export function validateHubSettings(
 			gifSearch: m.gifSearch as boolean,
 			chatDirect: m.chatDirect as boolean,
 			chatVoice: m.chatVoice as boolean,
+			chatAi: m.chatAi as boolean,
+			chatAiDailyCents: m.chatAiDailyCents as number,
+			chatAiPersonLimit: m.chatAiPersonLimit as number,
 			voiceMinutesCap: m.voiceMinutesCap as number,
 			coverCascadeHours: m.coverCascadeHours as number,
 			subsplashFeed: m.subsplashFeed as boolean,
@@ -318,6 +355,10 @@ export const chatDirectOn = (
 export const chatVoiceOn = (
 	s: Pick<HubSettings, 'teamChat' | 'chatVoice'> | null | undefined
 ): boolean => s?.teamChat === true && s?.chatVoice === true;
+
+/** The AI helpers need chat on AND their own switch (the API key is checked where it is used). */
+export const chatAiOn = (s: Pick<HubSettings, 'teamChat' | 'chatAi'> | null | undefined): boolean =>
+	s?.teamChat === true && s?.chatAi === true;
 
 export const teamChatOn = (s: Pick<HubSettings, 'teamChat'> | null | undefined): boolean =>
 	s?.teamChat === true;

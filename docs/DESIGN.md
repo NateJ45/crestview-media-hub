@@ -4044,6 +4044,10 @@ Nathan's Discord phone screenshots, the Slack attach sheet on Mobbin (camera til
 - **Home card**: a headed `Card` with up to two `ListRow`s (what is waiting, the latest announcement); nothing when empty.
 - **Saved messages** page uses the Mentions list's row shape with a Remove button at the row's end (44px under `pointer: coarse`).
 
+### AI helper replies (build D, 2026-12-05)
+
+`ChatAiPanel` draws each reply as a card above the message bar: "Hub", the tag "From Hub (AI), check it" (accent text on the accent tint, AA), "Only you see this", and a Dismiss icon button. Cards rise in (`rise`, fades under reduced motion), stack in a region capped at 45vh that scrolls, and live only in the page: nothing is posted or kept. Waiting is plain words ("Working on it"), never a spinner or a pulse; an `aria-live` status line says when it is done. Answers show sentences with small source numbers and a numbered list of source links; Catch me up is a short bullet list; a panic card shows its own steps; guide drafts and briefs are editable fields (Title, Summary, Guide or Draft) with one action each (Save as a draft guide, Copy the draft). Entry points are small: "@Hub" in the bar, "Catch me up (AI)" and "Draft a brief (AI)" in the room's ••• menu, "Find a panic card (AI)" and "Make a guide draft (AI)" in a message's ••• menu. Only tokens; fields and buttons keep the 40px and 44px coarse controls.
+
 ### Files, link previews, polls, event cards and voice messages (build A2, 2026-12-06)
 
 References: the Slack and WhatsApp attachment trays and poll cards on Mobbin, Discord's link embeds and the UI catalogue's file rows (patterns only, hub tokens throughout).
