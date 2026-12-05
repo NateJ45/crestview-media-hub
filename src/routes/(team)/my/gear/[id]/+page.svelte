@@ -48,7 +48,7 @@
 			leader={data.kit.leader}
 		/>
 	{/if}
-	<OnMap maps={data.maps} />
+	<OnMap maps={data.maps} impact={data.impact} />
 	<GearDetail
 		item={data.item}
 		guides={data.guides}

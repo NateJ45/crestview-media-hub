@@ -91,7 +91,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Photo and Video (contract 1.7) are OPTIONAL whole-Sunday slots: older snapshots lack them, so read `slots.photo` as possibly undefined, never as a gap (use `SERVICE_SLOT_KEYS` for needed and open), and send `setTraining` for them only when `meta.trainingJobs` lists them. README "Photo and Video".
 - D1 is a mirror: each sync replaces it from the Sheet. Only the app-owned tables (list in README "Rota sync"; for example `checklist_ticks`, `confirmations`, `audit`, `usage_counts`, `daily_stats`, `slot_offers`, `enquiries`, `media*`, `wiki_*`) survive it. `usage_counts` is feature counters, never who; `daily_stats` is counts only (written by the 5-minute pull via `stats.ts`): never put a name in either. Rota data reaches D1 only via `upsertSnapshot`; changes go to the Sheet with `callAction`.
 - Backups (`docs/BACKUPS.md`): a new app-owned table is backed up automatically; a new mirror table goes in `MIRROR_TABLES` (`src/lib/backup-format.ts`), which the sync also reads. Never commit a backup file.
-- Speed (`docs/PERFORMANCE.md`): every signed-in response carries `Server-Timing` (D1 calls; never signed out, where counts would hint who is on the Roster); identical reads in one request are shared and any write clears that (`src/lib/server/timing.ts`). Never a D1 call per item in a loop: one `IN (...)` query (`getMediaMany`) or `Promise.all`; housekeeping writes go through `oncePerRequest`. **Shared cache** (2026-12-04): plain reads that touch only `SHARED_TABLES` (`documents` and the Sheet mirror) are kept in the Worker between requests, checked against `data_version`; a write through `env.DB` bumps the stamp by itself, so a table added to `SHARED_TABLES` must never hold a person's own rows, and any write that does not go through the Worker (a migration, `restore-backup.mjs`, a manual `wrangler d1 execute`) must also bump `data_version` (`docs/PERFORMANCE.md` "Shared cache").
+- Speed (`docs/PERFORMANCE.md`): every signed-in response carries `Server-Timing` (D1 calls; never signed out, where counts would hint who is on the Roster); identical reads in one request are shared and any write clears that (`src/lib/server/timing.ts`; batching reads is off, measured slower live: PERFORMANCE.md). Never a D1 call per item in a loop: one `IN (...)` query (`getMediaMany`) or `Promise.all`; housekeeping writes go through `oncePerRequest`. **Shared cache** (2026-12-04): plain reads that touch only `SHARED_TABLES` (`documents` and the Sheet mirror) are kept in the Worker between requests, checked against `data_version`; a write through `env.DB` bumps the stamp by itself, so a table added to `SHARED_TABLES` must never hold a person's own rows, and any write that does not go through the Worker (a migration, `restore-backup.mjs`, a manual `wrangler d1 execute`) must also bump `data_version` (`docs/PERFORMANCE.md` "Shared cache").
 - Bindings: `import { env, waitUntil } from 'cloudflare:workers'` (SvelteKit 3 has no `platform`). Secret types live in `src/app.d.ts`.
 - POSTs from other machines must be `application/json`: SvelteKit forbids cross-site text/plain or untyped POSTs. `trustedOrigins: ['*']` is not the fix.
 - Public endpoints never write to D1 before the caller is verified.
@@ -173,6 +173,11 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Field cards (2026-12-04, README "Field cards"): `documents` kind `field-card`, rules in `src/lib/field-cards.ts`; read with `shoots.read`, edit with `fieldcards.edit`. Item ids are permanent (ticks key on them). Ticks are stored (`field_card_ticks`, archive on untick) only for a shoot the person holds a spot on in that job (`tickShoot`); the person is `locals.rota`. Settings numbers stay "Being checked" until a leader ticks the card's own `checked`.
 
 - Shot spots (2026-12-04, README "Shot spots"): `gear_maps` kind `shots` saved only through `saveShotMap` (over `saveMap`), details in `shot_spots`, shoot picks only through `setShootSpots` (`shoot_spots`, archive never delete); read `shoots.read`, edit `shoots.manage`. Samples only `isPublicReady` library ids (checked on save); places only, never a person's name or who is under 18; keep its specs.
+
+## Team to-dos (built 2026-12-04, from `docs/CHURCHFRONT-GAPS.md`)
+
+- README "Team to-dos", DESIGN.md "Team to-dos". `todos`, `todo_routines` (migration 0145) are app-owned: nothing to the Sheet, nothing emailed or pushed; archive, never delete; audit rows ids only. `src/lib/server/todos.ts` is the only writer.
+- `todos.read` adds, takes, gives back and ticks its own; `todos.manage` hands a to-do to a person (an opaque `personKeyOf` pick resolved server side, never a name from a form), edits, archives, runs routines. The person is always `locals.rota`; every action re-checks its capability. Taking is one guarded `UPDATE` (keep it and its race test). A passed date is "Was due ...", never "overdue", never red. A routine makes one to-do per period via the unique index; `runRoutines` never throws and is called from the pull and the page.
 
 ## Events rota (built 2026-12-03)
 
@@ -269,6 +274,11 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Youth account (migration 0117, hub setting `youthAccount`, off): a second account on the desk (`?account=youth`, `account` column, TikTok), grants `youthCreator` and `youthApprover`, capabilities `social.youth.make` and `social.youth.approve`; everything 404s while off. Rules in `social-youth.ts` and `server/social-gate.ts`; UI `YouthStanding`, `YouthStatus`. Calm words, never red; no shoots or clips; Ready, Posted and Taken down are approver-only. README "Youth account".
 - Youth OK-to-post list (migration 0124): tables read only in `server/youth-ok.ts` (a spec checks); a first name and the hub reference only, never a surname, contacts or birth date, never a name in an audit row. `social.youth.oversee` reads it and the term review (`youth-term` documents), `social.youth.approve` changes it; never a youth creator, search, notices or exports. A picked entry that ends undoes "People checked" (keep its tests). Approver rows (`youthQueueFor`, For you `youth-check`) are first names, never pushed.
 
+## Licensing (built 2026-12-04)
+
+- README "Licensing", DESIGN.md "Licensing pages". `songs`, `song_uses` and `licences` (migration 0147) are app-owned: nothing to the Sheet, nothing emailed, archive never delete, audit ids and flags only. `songs.manage` and `licences.manage` (coordinators, admins) on every load, action and the CSV endpoint.
+- **Never store** lyrics, prices, account numbers, logins or keys, and never call CCLI or SongSelect. `looksPrivate` and the https-only, no-query link rule in `cleanLicenceInput` stay; a licence's keeper is a role, never a person. Songs from the orders of worship (`orderSource`) are offers a leader confirms, only items read as a song with a printed title: never invent one. Planning Center songs plug in as a `SuggestionSource` (`suggestionSources`), nowhere else. "Not checked" for streaming cover is a calm note, never red, never a block. Tests use invented titles only.
+
 ## Gear, faults and panic cards
 
 - README "Gear, faults and panic cards". Gear and faults are app-owned D1 tables; panic cards are `documents` kind `panic` over the drafts in `src/lib/panic.ts`.
@@ -292,6 +302,13 @@ README "Live Sunday mode", DESIGN.md "Live Sunday".
 - The usual order is the `order` document (`getUsualOrders`, `/admin/content/order`, `order.edit`); never read `ORDERS` in a screen. A run copies its order at Start, so an edit applies from the next run (keep that test in `live.spec.ts`). Item ids are permanent (code items are their positions).
 - Nothing here writes to the rota, confirmations, training or the Sheet, and nothing is emailed or deleted.
 - `lastRunSummary` carries no names. The worship team sees first names and has no flags, help or report.
+
+## Booth bridge (built 2026-12-04, off)
+
+- README "Booth bridge", DESIGN.md "Booth lamps", `bridge/README.md`. Read only: the hub and `bridge/` never send a command that changes OBS, ProPresenter or the X32 (Companion and the Stream Deck keep control). Each link is off until an admin switches it on (`integrations.manage`); a link that is off stores no state.
+- One message shape, `src/lib/booth-protocol.ts`, checked by the sidecar (`/bridge`, `BRIDGE_SECRET`, `BoothRoom`) and again by the hub (`POST /api/booth`, `NOTIFY_SECRET`): exact keys, short text, counts. Never lyrics or slide text, audio, names, IP addresses or passwords (those stay in the bridge's `config.json` on the booth PC, never D1 or the repo). Booth changes push nothing on `/ws`.
+- Lamps (`booth.status`) never red, never pulse; amber only for dropped frames. The "Go to <item>?" offer (`liveOffer`) is only an offer through the guarded Go: never advance a run automatically. The recap gets counts only. Test against fakes or an X32 emulator, never the real desk.
+- Booth TV (`/booth`, README "Booth TV"): outside the frame, nothing to press, `booth.status` plus `live.follow`; the crew only through `tvCrew` (first names and jobs); `LiveRunClient` with `watchOnly`; the `--t-tv-*` tokens are for it alone. It fits one screen with no scrolling at 720p, 1080p and 4K.
 
 ## Under 18s
 

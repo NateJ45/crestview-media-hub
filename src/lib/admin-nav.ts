@@ -190,6 +190,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'What is switched on in the hub, and the switches themselves: search, phone notices and the booth code.'
 	},
 	{
+		// Booth links (README "Booth bridge"): reached from Switches; admins only.
+		href: '/admin/setup/integrations',
+		cap: 'integrations.manage',
+		icon: 'list',
+		label: 'Booth links',
+		title: 'Booth links',
+		lede: 'OBS, ProPresenter and the sound desk, read through the bridge on the booth PC. Each is off until you switch it on.'
+	},
+	{
 		href: '/admin/draft',
 		cap: 'rota.read',
 		icon: 'slides',
@@ -399,6 +408,24 @@ export const adminPages: AdminPage[] = [
 		title: 'Gear',
 		lede: "The team's equipment, what each thing is for and how it is doing. Stickers print from here."
 	},
+	// Licensing (README "Licensing"): songs sit beside the worship documents they are read from
+	// (Schedule), licences beside the other things the team keeps (Setup). Neither is a tab.
+	{
+		href: '/admin/songs',
+		cap: 'songs.manage',
+		icon: 'book',
+		label: 'Song log',
+		title: 'Song log',
+		lede: 'Which songs were sung each Sunday, whether they were streamed or recorded, and the file for CCLI reporting.'
+	},
+	{
+		href: '/admin/licences',
+		cap: 'licences.manage',
+		icon: 'clock',
+		label: 'Licences',
+		title: 'Licences',
+		lede: "The team's licences and subscriptions, what each covers and when it renews. No prices or logins."
+	},
 	{
 		href: '/admin/faults',
 		cap: 'faults.manage',
@@ -524,7 +551,7 @@ const GROUPS: GroupDef[] = [
 		// The shoot board gave its tab to Events (Nathan, 2026-12-03): Events lists the shoots and
 		// links to the board, which opens from there. The Away check (AWAY_HUB on) is reached
 		// from "Needs you", not a sixth tab.
-		also: ['/admin/shoots', '/admin/away']
+		also: ['/admin/shoots', '/admin/away', '/admin/songs']
 	},
 	{
 		key: 'people',
@@ -615,7 +642,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/gear' },
 			{ href: '/admin/faults' },
 			{ href: '/admin/panic' }
-		]
+		],
+		// Licences is reached from Rota setup and "Needs you", not a sixth tab.
+		also: ['/admin/setup/integrations', '/admin/licences']
 	}
 ];
 

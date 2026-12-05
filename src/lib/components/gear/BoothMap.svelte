@@ -6,7 +6,7 @@
 	// lights everything upstream and downstream of the picked box. "Today / With plans" shows what is
 	// installed, or also what is planned and retiring.
 	import { untrack } from 'svelte';
-	import { Button, Card, ListRow, Sheet } from '#lib/components/ui/index.js';
+	import { Button, Card, Field, ListRow, Sheet } from '#lib/components/ui/index.js';
 	import {
 		boxName,
 		cableWords,
@@ -31,6 +31,8 @@
 		photos = {},
 		pick = '',
 		trace = '',
+		plans = [],
+		plan = '',
 		canSuggest = false,
 		suggestProblem = null
 	}: {
@@ -41,6 +43,10 @@
 		pick?: string;
 		/** A box to trace when the page loads (`?trace=`). */
 		trace?: string;
+		/** Open plans for this map, for the picker under "With plans". */
+		plans?: { id: string; name: string; stage: string }[];
+		/** A plan to light when the page loads (`?plan=`). */
+		plan?: string;
 		canSuggest?: boolean;
 		suggestProblem?: string | null;
 	} = $props();
@@ -49,8 +55,10 @@
 		map.boxes.some((b) => b.status !== 'installed') ||
 			map.lines.some((l) => l.status !== 'installed')
 	);
-	let mode = $state<'today' | 'plans'>('today');
-	const shown = $derived(viewAs(map, mode));
+	const startPlan = untrack(() => (plans.some((p) => p.id === plan) ? plan : ''));
+	let mode = $state<'today' | 'plans'>(startPlan ? 'plans' : 'today');
+	let planId = $state(startPlan);
+	const shown = $derived(viewAs(map, mode, planId));
 
 	const first = untrack(() => (trace && map.boxes.some((b) => b.id === trace) ? trace : ''));
 	let picked = $state<string | null>(
@@ -105,9 +113,9 @@
 </script>
 
 <div class="viewer">
-	{#if hasPlans || tracedBox}
+	{#if hasPlans || tracedBox || plans.length}
 		<div class="tools">
-			{#if hasPlans}
+			{#if hasPlans || plans.length}
 				<div class="seg" role="group" aria-label="Which map to show">
 					<Button
 						variant={mode === 'today' ? 'primary' : 'secondary'}
@@ -127,6 +135,18 @@
 					</Button>
 				</div>
 			{/if}
+			{#if mode === 'plans' && plans.length > 1}
+				<Field
+					label="Which plan"
+					id="map-plan"
+					type="select"
+					options={[
+						{ value: '', label: 'All plans' },
+						...plans.map((p) => ({ value: p.id, label: p.name }))
+					]}
+					bind:value={planId}
+				/>
+			{/if}
 			{#if tracedBox}
 				<p class="tracing" role="status">
 					Path through <strong>{boxName(tracedBox)}</strong>
@@ -137,7 +157,7 @@
 	{/if}
 	<MapCanvas map={shown} {picked} {lit} {photos} onpick={choose} />
 
-	<Card title="Text version" figure={shown.boxes.length} pad="flush">
+	<Card title="Text version" tour="map-text" figure={shown.boxes.length} pad="flush">
 		{#if rows.length}
 			<ul class="ui-list">
 				{#each rows as r (r.box.id)}

@@ -93,6 +93,7 @@ export const SEMANTICS = {
 	checklists: s('list', 'cyan', 'Checklists'),
 	news: s('megaphone', 'orange', 'News'),
 	shoots: s('camera', 'photo', 'Shoots'),
+	todos: s('list', 'slate', 'To-dos'),
 	social: s('megaphone', 'pink', 'Social'),
 	/** The social desk's views (ui/Tabs on the week board). */
 	'social-formats': s('layers', 'pink', 'Formats'),
@@ -141,6 +142,8 @@ export const SEMANTICS = {
 	meetings: s('clock', 'blue', 'Meetings'),
 	events: s('calendar', 'indigo', 'Events'),
 	faults: s('alert', 'orange', 'Faults'),
+	songs: s('note', 'purple', 'Song log'),
+	licences: s('clock', 'slate', 'Licences'),
 	'help-cards': s('question', 'orange', 'Help cards'),
 	// The document library (README "Document library"): the section, then one per kind.
 	library: s('note', 'indigo', 'Documents and manuals'),
@@ -263,6 +266,11 @@ export const SEMANTICS = {
 	'lamp-sync': s('sync', 'cyan', 'Rota sync'),
 	'lamp-coverage': s('jobs', 'blue', 'Coverage'),
 	'lamp-confirm': s('user-check', 'indigo', 'Confirmations'),
+	// Booth lamps (#lib/booth.ts): the gear each job runs, so the job's hue and icon.
+	booth: s('live', 'cyan', 'Is the booth ready?'),
+	'booth-obs': s('live', 'stream', 'Stream'),
+	'booth-pp': s('slides', 'pp', 'Slides'),
+	'booth-desk': s('mic', 'sound', 'Sound desk'),
 	'state-confirmed': s('check', 'ok', 'Confirmed'),
 	'state-done': s('check', 'ok', 'Done'),
 	'state-not-yet': s('circle', 'neutral', 'Not yet', { outline: true }),
@@ -385,6 +393,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/news': 'news',
 	'/my/shoots': 'shoots',
 	'/my/shoots/spots': 'shoots',
+	'/my/todos': 'todos',
 	'/my/events': 'events',
 	'/my/social': 'social',
 	'/my/social/formats': 'social-formats',
@@ -425,6 +434,8 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/meetings': 'meetings',
 	'/admin/gear': 'gear',
 	'/admin/faults': 'faults',
+	'/admin/songs': 'songs',
+	'/admin/licences': 'licences',
 	'/admin/panic': 'help-cards',
 	'/admin/people/roles': 'roles',
 	'/admin/people/team': 'your-team',
@@ -458,6 +469,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/live': 'live-runs',
 	'/admin/recap': 'recap',
 	'/admin/setup': 'setup',
+	'/admin/setup/integrations': 'booth',
 	'/admin/switches': 'switches',
 	'/admin/logs': 'logs'
 };

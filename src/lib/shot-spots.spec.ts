@@ -7,6 +7,7 @@ import {
 	cleanSpots,
 	defaultSpot,
 	KEEP_CLEAR_BOX,
+	SPOT_BOX,
 	sizeBox,
 	spotsFor,
 	spotWords,
@@ -83,7 +84,7 @@ describe('editing helpers', () => {
 		const one = addSpotBox(empty, 'spot', 'Back left', 'spotaaa');
 		const two = one && addSpotBox(one.draft, 'keep-clear', 'Front', 'keepaaa');
 		expect(two?.draft.boxes.map((b) => [b.id, b.w, b.h])).toEqual([
-			['spotaaa', 160, 80],
+			['spotaaa', SPOT_BOX.w, SPOT_BOX.h],
 			['keepaaa', KEEP_CLEAR_BOX.w, KEEP_CLEAR_BOX.h]
 		]);
 		expect(addSpotBox(empty, 'spot', '   ')).toBeNull();
@@ -94,7 +95,7 @@ describe('editing helpers', () => {
 
 	it('sizes a box by grid steps within the limits', () => {
 		const d = addSpotBox(empty, 'spot', 'Back left', 'spotaaa')!.draft;
-		expect(sizeBox(d, 'spotaaa', 2, 1).boxes[0]).toMatchObject({ w: 200, h: 100 });
+		expect(sizeBox(d, 'spotaaa', 1, 1).boxes[0]).toMatchObject({ w: 300, h: 120 });
 		expect(sizeBox(d, 'spotaaa', -20, -20).boxes[0]).toMatchObject({ w: 80, h: 80 });
 	});
 });

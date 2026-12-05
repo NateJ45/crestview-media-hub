@@ -286,8 +286,17 @@ export const CAPABILITIES = {
 	'gear.manage': ['coordinator', 'admin'],
 	/** The fault list: who reported what, states and archive (/admin/faults). */
 	'faults.manage': ['coordinator', 'admin'],
+	/** The team's to-dos (/my/todos): add one, take an open one, tick your own, give one back. */
+	'todos.read': ['volunteer', 'coordinator', 'admin'],
+	/** Hand a to-do to a person, edit or archive any, and run routines (the Routines tab). */
+	'todos.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	// Licensing (README "Licensing"). Leaders only: the song log and the licence list.
+	/** The song use log, its report and the CCLI file (/admin/songs). */
+	'songs.manage': ['coordinator', 'admin'],
+	/** The list of the team's licences and when they renew (/admin/licences). */
+	'licences.manage': ['coordinator', 'admin'],
 	// The document library (README "Document library"). Never the worship-only roles.
 	/** Browse, open and search the team's documents and manuals (/wiki/library). */
 	'library.read': ['volunteer', 'coordinator', 'admin'],
@@ -302,6 +311,11 @@ export const CAPABILITIES = {
 	// back, jump, take over, end, and the show report.
 	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
+	// Booth links (README "Booth bridge"): read-only lamps from OBS, ProPresenter and the desk.
+	/** See "Is the booth ready?" lamps on This Sunday and the order page. */
+	'booth.status': ['av:member', 'coordinator', 'admin'],
+	/** Switch each booth link on or off and see when the bridge was last heard from. */
+	'integrations.manage': ['admin'],
 	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */

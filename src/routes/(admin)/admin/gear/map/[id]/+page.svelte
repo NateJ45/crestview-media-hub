@@ -1,5 +1,6 @@
 <script lang="ts">
 	import MapEditor from '#lib/components/gear/MapEditor.svelte';
+	import WorthReplacing from '#lib/components/gear/WorthReplacing.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -23,6 +24,13 @@
 	rooms={data.rooms}
 	taken={data.taken}
 	suggestions={data.suggestions}
+	plans={data.plans}
 	problems={form && 'problems' in form ? form.problems : {}}
 	serverMessage={form && 'message' in form && !('saved' in form) ? String(form.message) : null}
 />
+
+{#if data.replacing}
+	<div class="page-wrap page-col">
+		<WorthReplacing mapId={data.map.id} rows={data.replacing} />
+	</div>
+{/if}

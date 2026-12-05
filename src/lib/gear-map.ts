@@ -58,6 +58,8 @@ export interface MapBox {
 	w: number;
 	h: number;
 	status: PartStatus;
+	/** The plan a planned or retiring box belongs to ('' for none). */
+	planId?: string;
 }
 
 export interface MapLine {
@@ -67,6 +69,7 @@ export interface MapLine {
 	kind: LineKind;
 	label: string;
 	status: PartStatus;
+	planId?: string;
 	/** Where it leaves the first box ("Out 2, program") and where it plugs into the second ("In 3"). */
 	fromPort: string;
 	toPort: string;
@@ -83,6 +86,8 @@ export interface BoxGear {
 	/** `media:<id>` or empty. */
 	photo: string;
 }
+
+export const PLAN_ID_RE = /^[a-z0-9]{4,12}$/;
 
 export interface MapSummary {
 	id: string;
@@ -180,7 +185,8 @@ export function cleanMapInput(
 			(!gearId && !label) ||
 			label.length > MAP_LIMITS.label ||
 			![b.x, b.y, b.w, b.h].every(Number.isFinite) ||
-			!PART_STATUSES.includes(b.status ?? 'installed')
+			!PART_STATUSES.includes(b.status ?? 'installed') ||
+			(!!b.planId && !PLAN_ID_RE.test(b.planId))
 		) {
 			problems.boxes ??= 'One of the boxes is not valid. Reload and try again.';
 			continue;
@@ -191,6 +197,7 @@ export function cleanMapInput(
 		boxes.push({
 			id: b.id,
 			status: b.status ?? 'installed',
+			planId: b.planId ?? '',
 			gearId,
 			label: gearId ? '' : label,
 			w,
@@ -222,6 +229,7 @@ export function cleanMapInput(
 			toPort.length > MAP_LIMITS.port ||
 			tag.length > MAP_LIMITS.tag ||
 			!PART_STATUSES.includes(l.status ?? 'installed') ||
+			(!!l.planId && !PLAN_ID_RE.test(l.planId)) ||
 			pairs.has(pair)
 		) {
 			problems.lines ??= 'One of the lines is not valid. Reload and try again.';
@@ -236,6 +244,7 @@ export function cleanMapInput(
 			kind: l.kind,
 			label,
 			status: l.status ?? 'installed',
+			planId: l.planId ?? '',
 			fromPort,
 			toPort,
 			tag
@@ -276,7 +285,17 @@ export function parseMapJson(text: string): MapInput | null {
 		const [x, y, w, h] = [num(b.x), num(b.y), num(b.w), num(b.h)];
 		if (id === null || gearId === null || label === null) return null;
 		if (x === null || y === null || w === null || h === null) return null;
-		boxes.push({ id, gearId, label, x, y, w, h, status: status(b.status) });
+		boxes.push({
+			id,
+			gearId,
+			label,
+			x,
+			y,
+			w,
+			h,
+			status: status(b.status),
+			planId: str(b.planId) ?? ''
+		});
 	}
 	const lines: MapLine[] = [];
 	for (const l of o.lines as Record<string, unknown>[]) {
@@ -296,6 +315,7 @@ export function parseMapJson(text: string): MapInput | null {
 			kind: kind as LineKind,
 			label,
 			status: status(l.status),
+			planId: str(l.planId) ?? '',
 			fromPort: str(l.fromPort) ?? '',
 			toPort: str(l.toPort) ?? '',
 			tag: str(l.tag) ?? ''
@@ -489,23 +509,40 @@ export function downstreamOf(map: Pick<ViewMap, 'lines'>, boxId: string): string
 
 /**
  * "Today" shows what is installed: planned boxes and lines (and any line that touches one) are
- * left out and retiring ones read as normal. "With plans" shows everything as it is.
+ * left out and retiring ones read as normal. "With plans" shows everything as it is; give it a
+ * `planId` to show just that plan: its planned and retiring parts stay, other plans' planned
+ * parts go and their retiring parts read as normal.
  */
-export function viewAs<T extends { boxes: { id: string; status: PartStatus }[]; lines: MapLine[] }>(
+export function viewAs<T extends { boxes: MapBox[]; lines: MapLine[] }>(
 	map: T,
-	mode: 'today' | 'plans'
+	mode: 'today' | 'plans',
+	planId = ''
 ): T {
-	if (mode === 'plans') return map;
-	const keep = new Set(map.boxes.filter((b) => b.status !== 'planned').map((b) => b.id));
-	return {
-		...map,
-		boxes: map.boxes
-			.filter((b) => keep.has(b.id))
-			.map((b) => (b.status === 'retiring' ? { ...b, status: 'installed' as const } : b)),
-		lines: map.lines
-			.filter((l) => l.status !== 'planned' && keep.has(l.from) && keep.has(l.to))
-			.map((l) => (l.status === 'retiring' ? { ...l, status: 'installed' as const } : l))
-	};
+	if (mode === 'plans' && !planId) return map;
+	const mine = (p?: string) => !planId || (p ?? '') === planId;
+	const boxes = map.boxes
+		.filter((b) =>
+			mode === 'plans' ? b.status !== 'planned' || mine(b.planId) : b.status !== 'planned'
+		)
+		.map((b) =>
+			b.status === 'retiring' && (mode === 'today' || !mine(b.planId))
+				? { ...b, status: 'installed' as const }
+				: b
+		);
+	const keep = new Set(boxes.map((b) => b.id));
+	const lines = map.lines
+		.filter(
+			(l) =>
+				keep.has(l.from) &&
+				keep.has(l.to) &&
+				(mode === 'plans' ? l.status !== 'planned' || mine(l.planId) : l.status !== 'planned')
+		)
+		.map((l) =>
+			l.status === 'retiring' && (mode === 'today' || !mine(l.planId))
+				? { ...l, status: 'installed' as const }
+				: l
+		);
+	return { ...map, boxes, lines };
 }
 
 /** "Audio, Ch 1-16" */

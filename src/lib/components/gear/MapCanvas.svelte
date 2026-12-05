@@ -155,7 +155,14 @@
 
 <!-- A scrollable region is keyboard reachable (arrow keys pan it). -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="frame" bind:clientWidth={viewport} tabindex="0" role="region" aria-label="Map picture">
+<div
+	class="frame"
+	data-tour="map-picture"
+	bind:clientWidth={viewport}
+	tabindex="0"
+	role="region"
+	aria-label="Map picture"
+>
 	<svg
 		bind:this={svg}
 		style:width="{map.width * scale}px"
@@ -378,6 +385,14 @@
 </div>
 
 <style>
+	@media print {
+		.zoom {
+			display: none;
+		}
+		.frame {
+			overflow: visible;
+		}
+	}
 	.bar {
 		display: flex;
 		flex-wrap: wrap;

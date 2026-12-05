@@ -1,0 +1,3 @@
+# The booth PC's own settings: the bridge secret and the booth's addresses. Never committed.
+config.json
+logs/

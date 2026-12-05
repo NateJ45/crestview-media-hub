@@ -522,6 +522,28 @@ export const teamTours: Tour[] = [
 		]
 	},
 	{
+		id: 'gear-map',
+		version: 1,
+		kind: 'page',
+		name: 'Booth map',
+		cap: 'gear.read',
+		routes: ['/my/gear/map/[id]'],
+		steps: [
+			{
+				target: 'map-picture',
+				title: 'The booth, drawn',
+				body: 'Each box is a thing in the room and each line is a cable. Tap a box to see what feeds it.',
+				place: 'bottom'
+			},
+			{
+				target: 'map-text',
+				title: 'Prefer words?',
+				body: 'The text version lists every box with what goes in and what comes out.',
+				place: 'top'
+			}
+		]
+	},
+	{
 		id: 'kit-out',
 		version: 1,
 		kind: 'page',
