@@ -97,6 +97,43 @@ export function finishedToday(
 	);
 }
 
+function shiftDay(iso: string, days: number): string {
+	const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+	d.setUTCDate(d.getUTCDate() + days);
+	return d.toISOString().slice(0, 10);
+}
+
+/** A crew room opens this many days before its service day (the Wednesday before a Sunday). */
+export const CREW_OPENS_DAYS_BEFORE = 4;
+/** And leaves the rail this many days after it (the Wednesday after, when the next one opens). */
+export const CREW_ARCHIVES_DAYS_AFTER = 3;
+
+/** Where one service's crew room stands (team chat step 3, README "Team chat"). */
+export type CrewPhase = 'early' | 'open' | 'over' | 'archived';
+
+/**
+ * The one rule for a Sunday crew room: `early` before the Wednesday before, `open` until that
+ * service's own pack down ends (`serviceState`), `over` (read only) after it, and `archived`
+ * from the Wednesday after (gone from the rail, still readable by leaders). `services` is the one
+ * service the room is for; empty (a missing Setup time) means it goes read only at midnight.
+ */
+export function crewRoomPhase(now: Date, date: string, services: ServiceLike[]): CrewPhase {
+	const today = churchClock(now).date;
+	const day = date.slice(0, 10);
+	if (today < shiftDay(day, -CREW_OPENS_DAYS_BEFORE)) return 'early';
+	if (today >= shiftDay(day, CREW_ARCHIVES_DAYS_AFTER)) return 'archived';
+	return serviceState(now, day, services) === 'over' ? 'over' : 'open';
+}
+
+/** The service dates whose crew rooms may be showing today (from the archive edge to the opening edge). */
+export function crewWindow(now: Date): { from: string; to: string } {
+	const today = churchClock(now).date;
+	return {
+		from: shiftDay(today, -(CREW_ARCHIVES_DAYS_AFTER - 1)),
+		to: shiftDay(today, CREW_OPENS_DAYS_BEFORE)
+	};
+}
+
 /** Today's date on the church clock, or the next day once all of `services` (today's) are over. */
 export function currentServiceDay(now: Date, services: ServiceLike[]): string {
 	const { date } = churchClock(now);

@@ -8,5 +8,5 @@
 <svelte:head><title>{data.room.label} · Chat</title></svelte:head>
 
 {#key data.room.id}
-	<ChatRoom room={data.room} />
+	<ChatRoom room={data.room} sunday={data.crewRoom} />
 {/key}

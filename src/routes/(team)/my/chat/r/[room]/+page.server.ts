@@ -1,15 +1,52 @@
 // One room (README "Team chat"). Access is `accessForRoom` again here (the layout's list is not
 // trusted): the same plain 404 for a room that does not exist and one this person may not open.
 // Messages themselves come from the JSON door (/my/chat/api) so the socket nudge can refresh them.
-import { error } from '@sveltejs/kit';
+//
+// A Sunday crew room (step 3) also gets its ticket (service, date, time, room, phase) and its
+// cover lines, both worked out from the rota mirror on this read; nothing is written by a load.
+// "I can do this" on a line is the existing D1 offer (`offerSlot`, slot-offers.ts): the service
+// and the job are re-derived from the room here, never taken from the form, and a leader still
+// puts the person in through `fillOpenSlot`. Nothing is emailed or pushed.
+import { error, fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
+import { can } from '#lib/capabilities.js';
 import { roomLabel, seenByWords, welcomePrompts } from '#lib/chat.js';
+import { crewTicket, serviceJobs } from '#lib/chat-crew.js';
 import { accessForRoom, viewerOf } from '#lib/server/chat.js';
-import type { PageServerLoad } from './$types';
+import { crewCoverLines } from '#lib/server/chat-crew.js';
+import { todayIso } from '#lib/server/db.js';
+import { offerSlot, openJobsFor } from '#lib/server/slot-offers.js';
+import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, depends }) => {
+	depends('chat:crew');
 	const a = await accessForRoom(env.DB, viewerOf(locals), params.room);
 	if (!a.ok || a.kind === 'thread') error(404, 'Not found');
+	let crewRoom = null;
+	if (a.crew) {
+		const f = a.crew;
+		const live = f.phase === 'open';
+		const [lines, open] = await Promise.all([
+			crewCoverLines(env.DB, f),
+			// Offers only while the room is open, only for jobs the person could take anyway.
+			live && locals.rota ? openJobsFor(env.DB, locals.rota, todayIso()) : Promise.resolve([])
+		]);
+		crewRoom = {
+			ticket: crewTicket(f.service, f.date, f.time, f.phase),
+			lines: lines.map((l) => {
+				const job = open.find((j) => j.serviceId === f.serviceId && j.slot === l.slot);
+				const offer: 'can' | 'made' | 'none' | null =
+					l.state !== 'open' || !live ? null : job ? (job.offer ? 'made' : 'can') : 'none';
+				return {
+					...l,
+					offer,
+					offerId: job?.offer?.id ?? null
+				};
+			}),
+			// Leaders find cover from Today on /admin (the existing GapCover); never from here.
+			findCover: live && can(locals.roles, 'rota.edit')
+		};
+	}
 	return {
 		room: {
 			id: a.roomId,
@@ -22,6 +59,25 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			pin: a.pin,
 			moderate: a.moderate,
 			react: a.react
-		}
+		},
+		crewRoom
 	};
+};
+
+export const actions: Actions = {
+	// "I can do this" from a crew room's cover line: the same D1 offer as on My Sundays.
+	offer: async ({ locals, params, request }) => {
+		const a = await accessForRoom(env.DB, viewerOf(locals), params.room);
+		if (!a.ok || !a.crew || !locals.rota) error(404, 'Not found');
+		const slot = String((await request.formData()).get('slot') ?? '');
+		if (a.crew.phase !== 'open' || !(serviceJobs(a.crew.service) as string[]).includes(slot))
+			return fail(409, { slot, message: 'That job is not one you can offer for any more.' });
+		const r = await offerSlot(
+			env.DB,
+			locals.rota,
+			{ serviceId: a.crew.serviceId, slot },
+			todayIso()
+		);
+		return r.ok ? { slot, message: r.message } : fail(409, { slot, message: r.message });
+	}
 };

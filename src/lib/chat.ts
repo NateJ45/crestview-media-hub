@@ -26,7 +26,8 @@ export const PAGE_SIZE = 60;
 /**
  * What a room is. `thread` (step 1) hangs on a shoot or event; `team` is made from a Team
  * (`team:av`); `leaders` is the coordinators' and admins' room; `custom` is a room a team lead
- * makes inside their team, or a leader makes for everyone (team null). `sunday` is step 3.
+ * makes inside their team, or a leader makes for everyone (team null). `sunday` (step 3) is one
+ * service's crew on one date (`sunday:2026-12-06:traditional`), made from the rota mirror.
  */
 export const ROOM_KINDS = ['thread', 'team', 'custom', 'sunday', 'leaders'] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
@@ -44,7 +45,7 @@ export const LEADERS_ROOM = 'leaders';
 /** A room id as the pages and the JSON door pass it. Anything else is refused before D1. */
 export const isRoomId = (v: unknown): v is string =>
 	typeof v === 'string' &&
-	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|thread:(shoot|event):[A-Za-z0-9_-]{1,64})$/.test(
+	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary))$/.test(
 		v
 	);
 
@@ -98,6 +99,7 @@ export function roomLabel(r: { kind: string; team: TeamId | null; title: string 
 	if (r.kind === 'team' && r.team) return TEAM_LABELS[r.team];
 	if (r.kind === 'leaders') return 'Leaders';
 	if (r.kind === 'thread') return r.title.startsWith('shoot:') ? 'A shoot' : 'An event';
+	if (r.kind === 'sunday') return r.title || 'Sunday crew';
 	return r.title || 'Room';
 }
 
@@ -109,6 +111,7 @@ export function placeWords(r: { kind: string; team: TeamId | null; title?: strin
 	if (r.kind === 'team' && r.team) return `in ${TEAM_LABELS[r.team]}`;
 	if (r.kind === 'leaders') return 'in Leaders';
 	if (r.kind === 'custom') return r.team ? `in a ${TEAM_LABELS[r.team]} room` : 'in a team room';
+	if (r.kind === 'sunday') return 'in the Sunday crew room';
 	if (r.kind === 'thread')
 		return (r.title ?? '').startsWith('event:') ? 'on an event' : 'on a shoot';
 	return 'in the hub';
@@ -117,6 +120,8 @@ export function placeWords(r: { kind: string; team: TeamId | null; title?: strin
 /** Who can read a room, in plain words, for its header and its welcome card. */
 export function seenByWords(r: { kind: string; team: TeamId | null }): string {
 	if (r.kind === 'leaders') return 'Only leaders can read this room.';
+	if (r.kind === 'sunday')
+		return 'The crew on this service can read this room. Leaders can read this room.';
 	if (r.kind === 'team' && r.team)
 		return `Everyone on the ${TEAM_LABELS[r.team]} team can read this room. Leaders can read this room.`;
 	if (r.kind === 'custom' && r.team)
@@ -133,6 +138,12 @@ export function welcomePrompts(r: { kind: string; team: TeamId | null }): string
 			'Share what is coming up this month',
 			'Ask who can follow up a new enquiry',
 			'Note a gap on the rota'
+		];
+	if (r.kind === 'sunday')
+		return [
+			'Running late?',
+			"Who's bringing the spare cable?",
+			'Anything to know before we start?'
 		];
 	switch (r.team) {
 		case 'av':

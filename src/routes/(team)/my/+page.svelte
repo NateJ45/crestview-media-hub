@@ -80,6 +80,10 @@
 	const next = $derived(
 		overNow ? (s.upcoming.find((c) => c.jobs.length > 0 && !c.away) ?? null) : first
 	);
+	// The crew room for the ticket's Sunday (team chat step 3; empty while chat is off).
+	const crewId = $derived(
+		(next && data.crew.find((c) => c.date === next.date.slice(0, 10))?.id) || ''
+	);
 	const t = $derived(data.team);
 	const teamGroups = $derived(t.rows.flatMap((r) => r.groups));
 	// On a day you serve, the ticket also carries the live/next lamp and the arrive-by time.
@@ -238,6 +242,7 @@
 			{phase}
 			orderIn={data.orderIn}
 			{beside}
+			crew={crewId}
 			waiting={data.requests.length}
 			problem={confirmProblem}
 			here={data.here?.date === next.date.slice(0, 10) ? data.here : null}
@@ -398,6 +403,7 @@
 							{phase}
 							orderIn={data.orderIn}
 							{beside}
+							crew={crewId}
 							waiting={data.requests.length}
 							problem={confirmProblem}
 							here={data.here?.date === next.date.slice(0, 10) ? data.here : null}

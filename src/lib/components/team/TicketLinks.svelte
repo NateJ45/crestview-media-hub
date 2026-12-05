@@ -5,15 +5,19 @@
 	// they point at the next Sunday.
 	import type { ComponentProps } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import { roomHref } from '#lib/chat-ui.js';
 
 	let {
 		checklist = null,
-		swap = ''
+		swap = '',
+		crew = ''
 	}: {
 		/** The checklist for this Sunday; `steps` 0 (nothing to tick yet) leaves the count off. */
 		checklist?: { href: string; done: number; steps: number } | null;
 		/** Where "Offer a swap" for this Sunday goes, '' for none. */
 		swap?: string;
+		/** This Sunday's crew room id (team chat on and the room open), '' for none. */
+		crew?: string;
 	} = $props();
 
 	type Way = {
@@ -32,7 +36,8 @@
 			},
 			{ href: '/my/this-sunday', icon: 'team', words: "Who's on" },
 			{ href: '/my/this-sunday/order', icon: 'slides', words: 'Order of service' },
-			swap && { href: swap, icon: 'route', words: 'Offer a swap' }
+			swap && { href: swap, icon: 'route', words: 'Offer a swap' },
+			crew && { href: roomHref(crew), icon: 'chat', words: 'Crew chat' }
 		].filter(Boolean) as Way[]
 	);
 </script>

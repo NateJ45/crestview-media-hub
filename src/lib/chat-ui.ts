@@ -13,6 +13,13 @@ export interface RoomItem {
 	unread: number;
 	lastAt: string | null;
 	overseen: boolean;
+	/** A Sunday crew room (step 3): service, date, start time and phase. No names. */
+	sunday?: {
+		service: string;
+		date: string;
+		time: string | null;
+		phase: 'early' | 'open' | 'over' | 'archived';
+	};
 }
 
 export interface Shelf {
@@ -30,12 +37,18 @@ export interface RoomGroup {
 }
 
 /**
- * The rail's groups: one per team (its room first, then its custom rooms), Leaders, Everyone,
- * and `other` for rooms a leader may read without being on that team.
+ * The rail's groups: the Sunday crew rooms first ("This Sunday", or "Last Sunday" once they are
+ * all read only), one per team (its room first, then its custom rooms), Leaders, Everyone, and
+ * `other` for rooms a leader may read without being on that team.
  */
 export function groupRooms(rooms: readonly RoomItem[]): { groups: RoomGroup[]; other: RoomItem[] } {
 	const mine = rooms.filter((r) => !r.overseen);
 	const groups: RoomGroup[] = [];
+	const crews = mine.filter((r) => r.kind === 'sunday');
+	if (crews.length) {
+		const past = crews.every((r) => r.sunday?.phase === 'over');
+		groups.push({ key: 'sunday', label: past ? 'Last Sunday' : 'This Sunday', rooms: crews });
+	}
 	for (const t of ROOM_TEAMS) {
 		const inTeam = mine.filter((r) => r.team === t && (r.kind === 'team' || r.kind === 'custom'));
 		inTeam.sort((a, b) => Number(b.kind === 'team') - Number(a.kind === 'team'));

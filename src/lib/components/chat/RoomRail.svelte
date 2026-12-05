@@ -9,6 +9,7 @@
 	import { MENTIONS_HREF, groupRooms, roomHref, type RoomItem } from '#lib/chat-ui.js';
 	import type { TeamId } from '#lib/teams.js';
 	import { expand } from '#lib/motion.js';
+	import { dayDate, withAmPm } from '#lib/team.js';
 	import Icon from '../Icon.svelte';
 
 	let {
@@ -27,6 +28,11 @@
 	let otherOpen = $state(false);
 	const otherUnread = $derived(grouped.other.reduce((n, r) => n + r.unread, 0));
 	const current = (id: string) => page.params.room === id;
+	// "9:30 am · Sun, Dec 6", and "Read only" once its pack down is over.
+	const crewWhen = (s: NonNullable<RoomItem['sunday']>) =>
+		[s.time ? withAmPm(s.time) : null, dayDate(s.date), s.phase === 'over' ? 'Read only' : null]
+			.filter(Boolean)
+			.join(' · ');
 </script>
 
 {#snippet row(r: RoomItem)}
@@ -36,7 +42,14 @@
 		href={roomHref(r.id)}
 		aria-current={current(r.id) ? 'page' : undefined}
 	>
-		<span class="name">{r.label}</span>
+		{#if r.sunday}
+			<span class="name crew">
+				<span class="svc">{r.sunday.service}</span>
+				<span class="when">{crewWhen(r.sunday)}</span>
+			</span>
+		{:else}
+			<span class="name">{r.label}</span>
+		{/if}
 		{#if r.unread > 0}
 			<span class="count">{r.unread}<span class="visually-hidden"> unread</span></span>
 		{/if}
@@ -202,6 +215,30 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	/* A crew room reads as service over start time, like a ticket stub. */
+	.crew {
+		display: flex;
+		flex-direction: column;
+		padding-block: var(--s-1);
+		white-space: normal;
+	}
+	.svc {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.when {
+		overflow: hidden;
+		color: var(--ink2);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--t-xs);
+		font-weight: var(--w-regular);
+		font-variant-numeric: tabular-nums;
+	}
+	.item[aria-current='page'] .when {
+		color: inherit;
 	}
 	.count {
 		display: grid;

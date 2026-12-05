@@ -12,7 +12,7 @@
 //    leaders. Rooms are archived. Reactions are taken back (removed_at). Audit rows carry ids only.
 //  - Reads only move forward; the socket carries a room id and a counter, never words.
 //
-// Adding a room kind (step 3's `sunday`): add it to `ROOM_KINDS` and `isRoomId` in chat.ts, write
+// Adding a room kind (as step 3 did with `sunday`, `sundayRoom`): add it to `ROOM_KINDS` and `isRoomId` in chat.ts, write
 // a resolver beside `teamRoom` that returns a `RoomAccess`, and add one branch to
 // `accessForRoom`; list it in `listRooms`. Posting, threads, reactions, pins, mentions, reading,
 // the ticket and the screens (`ChatRoom.svelte`) then work unchanged.
@@ -68,6 +68,8 @@ import { isMinorNow } from './minors.js';
 import { accessByEmail } from './sign-in-access.js';
 import { stripLocation, walkGif } from './strip-location.js';
 import { signChatTicket } from '../../../workers/realtime/src/chat.js';
+import { crewFacts, crewRoomsNow, type CrewFacts } from './chat-crew.js';
+import type { CrewPhase } from '#lib/service-day.js';
 
 /** Who is asking, cut down from `locals` by the route (`viewerOf`). */
 export interface ChatViewer {
@@ -110,6 +112,8 @@ export type RoomAccess =
 			react: boolean;
 			/** May pin and unpin here (leaders anywhere, a team lead in their own team's rooms). */
 			pin: boolean;
+			/** A Sunday crew room only: the service it is for, from the rota mirror. Server side. */
+			crew?: CrewFacts;
 	  }
 	| { ok: false; reason: Refusal };
 export type OkAccess = Extract<RoomAccess, { ok: true }>;
@@ -249,11 +253,31 @@ function customRoom(v: ChatViewer, roomId: string, row: RoomRow, gate: Gate): Ro
 	);
 }
 
+/**
+ * A Sunday crew room (`sunday:<date>:<service>`, step 3): the people in that service's slots on
+ * that date (read from the mirror now, never stored), and leaders (`chat.oversee`). It opens on
+ * the Wednesday before, goes read only after its pack down and archives from the Wednesday after,
+ * when only leaders can still read it; `crewRoomPhase` (service-day.ts) decides each step.
+ */
+function sundayRoom(v: ChatViewer, f: CrewFacts | null): RoomAccess {
+	if (!f || f.phase === 'early') return no('missing');
+	const leader = can(v.roles, 'chat.oversee');
+	const crew = !!v.rota && f.crew.includes(v.rota);
+	if (!leader && (!crew || f.phase === 'archived')) return no('forbidden');
+	const a = grant(
+		v,
+		{ id: f.roomId, kind: 'sunday', title: f.title, pin: mayManageRoom(v.roles, null) },
+		f.phase === 'open'
+	);
+	return { ...a, crew: f };
+}
+
 /** Access by room id: the ONE door for every room kind. Lists, actions and notices start here. */
 export async function accessForRoom(
 	db: D1Database,
 	v: ChatViewer,
-	roomId: string
+	roomId: string,
+	now = new Date()
 ): Promise<RoomAccess> {
 	if (!isRoomId(roomId)) return no('missing');
 	const row = await db
@@ -269,6 +293,7 @@ export async function accessForRoom(
 		if (typeof gate === 'string') return no(gate);
 		if (roomId.startsWith('team:')) a = teamRoom(v, roomId, roomId.slice(5) as TeamId, gate);
 		else if (roomId === LEADERS_ROOM) a = leadersRoom(v, gate);
+		else if (roomId.startsWith('sunday:')) a = sundayRoom(v, await crewFacts(db, roomId, now));
 		else if (row?.kind === 'custom') a = customRoom(v, roomId, row, gate);
 		else return no('missing');
 	}
@@ -287,6 +312,8 @@ export interface RoomSummary {
 	lastAt: string | null;
 	/** A team room the person is not a member of: a leader reading it (shown apart). */
 	overseen: boolean;
+	/** A Sunday crew room: what the rail's "This Sunday" row shows. No names. */
+	sunday?: { service: string; date: string; time: string | null; phase: CrewPhase };
 }
 
 export interface RoomList {
@@ -300,9 +327,19 @@ export interface RoomList {
  * Every room this person can open, each checked by `accessForRoom`, with neutral unread counts.
  * Null when chat is not open to them at all (the switch off, a minor while chatMinors is off).
  */
-export async function listRooms(db: D1Database, v: ChatViewer): Promise<RoomList | null> {
+export async function listRooms(
+	db: D1Database,
+	v: ChatViewer,
+	now = new Date()
+): Promise<RoomList | null> {
 	const gate = await entry(db, v);
 	if (typeof gate === 'string') return null;
+	// This Sunday's crew rooms first: each one's own door decides (crew or leader, its phase).
+	const crews: OkAccess[] = [];
+	for (const f of await crewRoomsNow(db, now)) {
+		const a = sundayRoom(v, f);
+		if (a.ok) crews.push(a);
+	}
 	const { results: custom } = await db
 		.prepare(
 			`SELECT id, kind, team, title, archived_at FROM chat_rooms
@@ -322,6 +359,7 @@ export async function listRooms(db: D1Database, v: ChatViewer): Promise<RoomList
 					: no('missing');
 		if (a.ok) shown.push(a);
 	}
+	shown.unshift(...crews);
 	const counts = await unreadIn(
 		db,
 		v,
@@ -344,7 +382,17 @@ export async function listRooms(db: D1Database, v: ChatViewer): Promise<RoomList
 			label: roomLabel(a),
 			unread: counts.get(a.roomId)?.n ?? 0,
 			lastAt: counts.get(a.roomId)?.last ?? null,
-			overseen: !!a.team && !mine.has(a.team)
+			overseen: !!a.team && !mine.has(a.team),
+			...(a.crew
+				? {
+						sunday: {
+							service: a.crew.service,
+							date: a.crew.date,
+							time: a.crew.time,
+							phase: a.crew.phase
+						}
+					}
+				: {})
 		}))
 	};
 }
@@ -1259,4 +1307,45 @@ export async function notifyChat(
  */
 export async function chatAvailable(db: D1Database, v: ChatViewer): Promise<boolean> {
 	return typeof (await entry(db, v)) !== 'string';
+}
+
+/** A crew room link for This Sunday and the /my ticket. No names, no words. */
+export interface CrewLink {
+	id: string;
+	service: string;
+	date: string;
+	time: string | null;
+	phase: CrewPhase;
+	/** The person is in the crew (not only a leader reading it). */
+	mine: boolean;
+}
+
+/**
+ * The crew rooms this person may open right now, for the links on This Sunday and the /my
+ * ticket. Empty while chat is off or closed to them; each room's own door decides. Never throws.
+ */
+export async function crewLinksFor(
+	db: D1Database,
+	v: ChatViewer,
+	now = new Date()
+): Promise<CrewLink[]> {
+	try {
+		if (typeof (await entry(db, v)) === 'string') return [];
+		const out: CrewLink[] = [];
+		for (const f of await crewRoomsNow(db, now)) {
+			if (!sundayRoom(v, f).ok) continue;
+			out.push({
+				id: f.roomId,
+				service: f.service,
+				date: f.date,
+				time: f.time,
+				phase: f.phase,
+				mine: !!v.rota && f.crew.includes(v.rota)
+			});
+		}
+		return out;
+	} catch (e) {
+		console.error('crew links failed', e);
+		return [];
+	}
 }
