@@ -282,3 +282,113 @@ guilt, countdowns or red, Celebrations off silences moments):
 - Ctrl+K "go to anything" (only what the person can open), an installed-app "My next job" shortcut,
   a weekly sound desk puzzle and "just for fun" drill modes.
 - A behind-the-scenes strip only from a separate set Nathan approves (the job photo rule stays).
+
+## 6. Faith, automatically (Nathan, 2026-12-05)
+
+Nathan wants it to happen by itself: nobody writes anything and no AI writes devotional content.
+Part of the build in section 5, since both use the home dashboard.
+
+- **Scripture is the NIV** through the existing API.Bible link (`server/bible-api.ts`, Worker secret
+  `BIBLE_API_KEY`, set): fetched only by the pull, kept at most 30 days in `verse_cache`, one FUMS
+  view per view, the Biblica notice beside it. Longer passages (readings, reading-plan chapters) go
+  through the same rules and the same `MAX_TEXT`-style limits per piece; when the API is down, the
+  reference and a "read it in your Bible" line show, never another translation.
+- **Daily devotional**: Spurgeon's _Morning and Evening_ (public domain), the day's morning reading
+  on home and in the Academy, imported once into `documents` (kind `devotional`) by a script from a
+  public-domain source text kept outside the repo; Scripture it quotes stays as Spurgeon printed it.
+- **Reading together**: the M'Cheyne plan (public domain), today's chapters on home in the NIV,
+  opt-in per person, no streaks, no "you missed a day".
+- **Crew prayer**: from Matthew Henry's _A Method for Prayer_ (1710, public domain, a Presbyterian
+  minister), alternating with the collect of the week from the Book of Common Prayer, on the Sunday
+  Today card before the service and on the booth TV.
+- **Daily Office from the Book of Common Prayer** (Nathan, 2026-12-05: Anglican prayer is welcome
+  too). The 1979 Episcopal BCP is not under copyright, so its texts can be shown in full: Morning
+  Prayer, Noonday Prayer, Evening Prayer and Compline (Rite Two), the Daily Devotions for
+  Individuals and Families, the collects and its own Psalter. Home offers the office for the time
+  of day by the church clock (Morning until noon, Noonday, Evening from late afternoon, Compline
+  late), opt-in and never a nag; a full-screen reading view with large type and the day's psalms and
+  Daily Office lectionary readings (Scripture in the NIV through API.Bible; the BCP Psalter for the
+  psalms). Imported once into `documents` by a script from a public-domain source kept outside the
+  repo. The seasons and the collect of the week follow the same church-year code.
+- **Reformed and Presbyterian** (Nathan, 2026-12-05: PC(USA) on paper, closer to ECO and EPC in
+  doctrine and practice, so the Westminster Standards lead; every text below is public domain and
+  sits in the PC(USA) Book of Confessions and the ECO and EPC standards alike):
+  - The Westminster Shorter Catechism, one question and answer a week on home and in #devotions
+    (107 questions, about two years round), with its proof texts in the NIV.
+  - The Heidelberg Catechism's Lord's Day for the week (52, made for weekly use; Schaff's public
+    domain translation) as an opt-in second line.
+  - A creed of the month (Apostles', Nicene) for the crew to know by heart, and on Reformation Sunday
+    and 31 October a line from the Westminster Confession.
+  - The Academy's "Why we serve" reading links worship tech to Westminster Confession chapter 21
+    (religious worship) and Shorter Catechism Q1, quoting only those public domain texts.
+  - Never denominational politics, never ECO's or EPC's own copyrighted documents (link only),
+    never the PC(USA) Book of Common Worship (copyright).
+- **Church year**: Advent, Christmas, Epiphany, Lent, Holy Week, Easter and Pentecost worked out in
+  code (Easter by the Gregorian computus), a line on home and the seasonal look from section 5.
+- **This Sunday's readings**: references from the order of worship and the sermon series shown in
+  full (NIV) on This Sunday for the slide and caption crew.
+- **Serving anniversaries**: the milestone moment carries a fixed Scripture blessing (NIV).
+- **#devotions**: the day's reading posted once a day as a calm Hub line (`postHubLine`), never
+  pushed; people may reply. **#prayer** is an ordinary room (nothing automatic): requests are never
+  pushed with their words, never searched outside the room, never sent to any model; an asker may
+  send a request to leaders only.
+- Never store song lyrics (licensing rule unchanged). Public-domain texts live in D1 documents, not
+  in the repo; tests use placeholder readings.
+
+## 7. Slack-style tools and integrations (Nathan, 2026-12-05: "do all")
+
+Build E, after the AI build. Every outside service is off until its secret and its hub switch are
+on, fetched only from the pull or a verified webhook (never a page GET), and posts calm `hub` lines
+through `postHubLine` into rooms whose readers may already see that thing.
+
+**Slack-style tools**
+
+- **Incoming webhooks**: a leader makes a private link per room (`chat_hooks`: a salted token shown
+  once, never stored in clear), so Zapier, Make, Planning Center webhooks or a monitor can post
+  plain-text lines. The token is checked before any D1 write; rate limited; links and words go
+  through `cleanBody`/`safeHref`; revoke in one click; audited by id.
+- **Workflows** (no code, leaders): a trigger (someone joins a team, a weekday and time, a hub event
+  such as an order coming in) and an action (post a line or a checklist reminder in a room). Stored
+  as data, run by the pull, never emailing or pushing beyond the existing kinds.
+- **Message shortcuts**: on any message, Make a to-do (`todos`), Report a fault (`faults`), Make a
+  guide draft (`saveDraft`), Add to the shoot board (`createShoot`): each opens the existing flow
+  with the words filled in and re-checks its capability.
+- **Group mentions**: `@camera`, `@sound`, `@stream`, `@photo`, `@video`, `@this-sunday-crew`,
+  `@leaders`, worked out from the Training tab and the mirror at send time, only reaching people the
+  room's door lets in.
+- **Room bookmarks**: a strip of pinned links under the header (checklist, the order, the stream
+  link, panic cards), leaders add or reorder.
+- **Canvases and lists**: a room's pinned page is a view of a guide or the run sheet, and a list is a
+  view of to-dos; no new store.
+- **Sunday status**: "On Camera 2 at 11:00" shown automatically while on duty (from the mirror),
+  then cleared; the person's own status wins.
+- **Meet someone**: an opt-in monthly pairing with someone on another team (a DM opened for both,
+  adults only), never a reminder after "Not now".
+
+**Church and other integrations**
+
+- **Planning Center**: plan changes as lines (2c), plan times and order inside crew rooms, a
+  Planning Center decline opens the hub's cover flow (never fills a slot), room bookings from
+  Calendar on event rooms, Check-ins attendance as counts in the recap. Never People data, notes or
+  giving.
+- **Subsplash**: sermon up, live now and app notification sent, once the API documents are read
+  (no guessing endpoints).
+- **ProPresenter** (booth bridge): "Sunday's playlist is loaded", the playlist checked against the
+  order of worship (differences named in the crew room), the current presentation title (never
+  lyrics or slide text). **Stage message from chat** (Nathan approved, the bridge's one write): a
+  leader or the live run's caller sends short plain text to the stage display from the crew room or
+  the live sheet, behind its own switch, through the sidecar and bridge with the same signed shape,
+  audited by id, with a Clear button; nothing else on the booth is ever changed.
+- **OBS and the X32**: stream health in crew rooms; leader alerts for "recording stopped" or "stream
+  key changed".
+- **YouTube**: live started, peak viewers, replay ready, from the stream report's source.
+- **Bible references**: a reference typed in a message ("John 3:16") shows an NIV card through
+  API.Bible under its caching and FUMS rules.
+- **Song usage**: a monthly "songs used" summary from `song_uses` (a reminder only, never CCLI).
+- **Canva**: brand template links preview with their thumbnail on the social desk.
+- **Weather**: an Open-Meteo forecast line (free, no key) on outdoor event rooms the day before.
+- **Monitoring**: the church website and stream page checked from the pull; "down" lines in
+  Leaders only.
+
+Never: posting to Facebook or Instagram, giving data, syncing Planning Center People, sending email,
+or controlling booth equipment beyond the stage message.
