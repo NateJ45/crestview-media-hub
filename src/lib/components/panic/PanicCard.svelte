@@ -20,8 +20,11 @@
 		tried = [],
 		ontry,
 		headingId,
-		level = 2
+		level = 2,
+		mapInNewTab = false
 	}: {
+		/** Open "Show on the map" in a new tab: the live sheet must keep the run on screen. */
+		mapInNewTab?: boolean;
 		card: PanicCardView;
 		/** Step numbers (1 to 5) already tried. */
 		tried?: number[];
@@ -122,7 +125,14 @@
 						<span class="gname">{g.name}{g.room ? `, ${g.room}` : ''}</span>
 						<GearState state={g.state} />
 					</a>
-					{#if g.map}<a class="onmap" href={g.map}>Show on the map</a>{/if}
+					{#if g.map}<a
+							class="onmap"
+							href={g.map}
+							target={mapInNewTab ? '_blank' : undefined}
+							rel={mapInNewTab ? 'noopener' : undefined}
+						>
+							Show on the map
+						</a>{/if}
 				</li>
 			{/each}
 		</ul>

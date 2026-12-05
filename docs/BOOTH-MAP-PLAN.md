@@ -158,3 +158,9 @@ Nathan approved these after slice 1 merged. The schema parts landed in migration
 - The sheet is a normal page printed by the browser (`@page` Letter landscape), not a generated PDF: no dependency, and Save as PDF is in the print window.
 - A check shows "Checked" or "Not yet" and never who ticked it, because the sheet is handed round a meeting.
 - Parts lists only boxes tied to this plan that are not yet installed, with how each connects.
+
+## Decisions made overnight (slice 8)
+
+- Panic cards already carried "Show on the map" (slice 3), and the Live Sunday help sheet draws those same cards, so Live needed no second button. Inside Live the link now opens in a new tab so the run, the caller and the clock stay on screen.
+- The booth map is a hub place (`HUB_PLACES`, `gear.read`) under the words "booth map" and "signal map", so a guide that names it links to the viewer for readers who may open it. A guide can also hold a plain Markdown link to `/my/gear/map/<id>?trace=<box>`; it renders as any same-site link.
+- `trace-the-signal` is built at play time from the live signal maps as they are today (planned parts ignored). Each question offers one real neighbour and boxes that are not on that side at all, so any honest answer is right; fewer than three possible questions shows an empty state instead. It reuses `PickDrill`, the practice tables and `PRACTICE_XP`, with no notification, streak or goal.

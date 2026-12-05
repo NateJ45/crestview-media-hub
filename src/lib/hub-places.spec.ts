@@ -4,6 +4,8 @@ import { adminPages } from './admin-nav.js';
 import { CAPABILITIES, type AnyRole, type Capability } from './capabilities.js';
 import { parseWiki } from './editor/markdown.js';
 import type { Inline } from './editor/types.js';
+import { safeHref } from './blocks/inline.js';
+import { traceHref } from './gear-map.js';
 import { termMatcher, type GlossaryTerm } from './glossary.js';
 import {
 	HUB_PLACES,
@@ -185,5 +187,21 @@ describe('splitLinks and markLinks', () => {
 		);
 		expect(out[0].some((p) => p.place)).toBe(true);
 		expect(out[1].some((p) => p.place)).toBe(false);
+	});
+});
+
+describe('the booth map', () => {
+	it('is a hub place for anyone who can read gear', () => {
+		const place = HUB_PLACES.find((p) => p.id === 'booth-map');
+		expect(place?.path).toBe('/my/gear/map');
+		expect(place?.caps).toEqual(['gear.read']);
+	});
+
+	it('can be linked from a guide to one box, as an ordinary same-site link', () => {
+		const href = traceHref('mp4k2a', 'bxstg01');
+		expect(href).toBe('/my/gear/map/mp4k2a?trace=bxstg01');
+		expect(safeHref(href)).toBe(true);
+		const doc = parseWiki('Check the [Stagebox](' + href + ') first.');
+		expect(JSON.stringify(doc)).toContain(href);
 	});
 });
