@@ -1224,6 +1224,37 @@ function featureSql(now) {
 		)
 	);
 
+	// More gear, so the inventory is judged as a list and not as two rows: two rooms, every
+	// job, one item out of action and one with no job. Placeholder names, no real equipment.
+	[
+		['spk7n2', 'Front speakers (placeholder)', 'speaker', 'sound', 'Main Sanctuary', 'working'],
+		['pc4m8x', 'Slides computer (placeholder)', 'computer', 'pp', 'Main Sanctuary', 'working'],
+		['scr5h3', 'Side screen (placeholder)', 'screen', 'pp', 'Main Sanctuary', 'out'],
+		['cam2w9', 'Centre camera (placeholder)', 'camera', 'cam', 'Main Sanctuary', 'working'],
+		['swt6k4', 'Video switcher (placeholder)', 'switcher', 'cam', 'Main Sanctuary', 'working'],
+		['str8b5', 'Stream box (placeholder)', 'stream', 'stream', 'Main Sanctuary', 'working'],
+		['wsh3r7', 'Stage wash light (placeholder)', 'light', '', 'Main Sanctuary', 'working'],
+		['dsk9q6', 'Small desk (placeholder)', 'desk', 'sound', 'Middle Sanctuary', 'working'],
+		['hnd5t8', 'Handheld microphone (placeholder)', 'mic', 'sound', 'Middle Sanctuary', 'working'],
+		['pht4c2', 'Team camera (placeholder)', 'camera', 'photo', 'Middle Sanctuary', 'working'],
+		['vdt7j3', 'Video tripod (placeholder)', 'other', 'video', 'Middle Sanctuary', 'working']
+	].forEach(([id, name, kind, job, room_name, state]) =>
+		out.push(
+			ins('gear', {
+				id,
+				name,
+				kind,
+				job,
+				room: room_name,
+				purpose: 'Placeholder purpose.',
+				guides: '[]',
+				state,
+				notes: '',
+				...by
+			})
+		)
+	);
+
 	// Gear upkeep: jobs that are fine, coming up, just past their date and well past it; one
 	// has a history. Wishlist: four wishes with votes.
 	[
