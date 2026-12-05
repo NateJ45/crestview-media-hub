@@ -1,9 +1,10 @@
 <script lang="ts">
 	// The sign-in screens in the public display style (round 2, after Details Grail and Ando):
 	// one quiet navy stage, the same inset panel as the /try closing band, starting just below the
-	// corner controls (which stay ink on the page colour). Left: two step dots (Email, then Code, each with its word), a big title and the
-	// line under it. Right: the screen's form. No glow, no picture: the one large field is the
-	// thing to look at.
+	// corner controls (which stay ink on the page colour). One centred column (polish pass,
+	// 2026-12-05): two step dots (Email, then Code, each with its word), the title and the line
+	// under it, the screen's form, then the quiet help. No glow, no picture, nothing beside the
+	// field: the one thing to do is the thing to look at.
 	import type { Snippet } from 'svelte';
 	import { lineReveal } from '#lib/components/public/page-motion.js';
 
@@ -58,11 +59,14 @@
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 	}
+	/* One focused column at every width (2026-12-05 polish pass, after the sign-in screens of
+	   Pi, v0, Subframe and incident.io on Mobbin): the step, the title, the one field, the
+	   action, then the quiet help, in reading order. Nothing sits beside the field to look at. */
 	.in {
 		display: grid;
-		gap: var(--pub-stack-3);
+		gap: var(--pub-stack-2);
 		width: 100%;
-		max-width: var(--pub-max);
+		max-width: calc(34rem + 2 * var(--pub-panel-pad));
 		margin-inline: auto;
 		padding-inline: var(--pub-panel-pad);
 		min-width: 0;
@@ -118,7 +122,11 @@
 		padding-top: var(--pub-stack-2);
 		border-top: 1px solid color-mix(in srgb, var(--pub-on-stage) 18%, transparent);
 		color: var(--pub-quiet-on-stage);
+		font-size: var(--t-base);
 		line-height: var(--lh-body);
+	}
+	.after :global(p) {
+		margin: 0;
 	}
 	.after :global(a) {
 		color: var(--pub-on-stage);
@@ -148,28 +156,10 @@
 		flex-wrap: wrap;
 		gap: var(--s-3);
 	}
+	/* The actions are the column's full width, the main one first: one clear thing to press. */
 	.band :global(.si-actions .btn) {
-		flex: 1 1 14rem;
-	}
-	@media (min-width: 640px) {
-		.band :global(.si-actions .btn) {
-			flex: 0 0 auto;
-		}
-		.panel {
-			border-radius: var(--r-xl);
-		}
-	}
-	@media (min-width: 1024px) {
-		.in {
-			grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-			column-gap: var(--pub-stack-3);
-			align-items: start;
-		}
-		.after {
-			grid-column: 1 / -1;
-			grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-			column-gap: var(--pub-stack-3);
-		}
+		flex: 1 1 100%;
+		justify-content: center;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.dot {

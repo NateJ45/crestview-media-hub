@@ -104,10 +104,10 @@
 		gap: var(--s-2);
 	}
 	.code-l {
-		font-size: var(--t-2xl);
-		font-weight: var(--w-medium);
+		/* A label, not a second headline: the title above already says "Check your email". */
+		font-size: var(--t-lg);
+		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
-		letter-spacing: var(--track-tight);
 		color: var(--pub-on-stage);
 	}
 	.help {
