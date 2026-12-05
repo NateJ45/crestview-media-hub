@@ -334,3 +334,61 @@ Part of the build in section 5, since both use the home dashboard.
   send a request to leaders only.
 - Never store song lyrics (licensing rule unchanged). Public-domain texts live in D1 documents, not
   in the repo; tests use placeholder readings.
+
+## 7. Slack-style tools and integrations (Nathan, 2026-12-05: "do all")
+
+Build E, after the AI build. Every outside service is off until its secret and its hub switch are
+on, fetched only from the pull or a verified webhook (never a page GET), and posts calm `hub` lines
+through `postHubLine` into rooms whose readers may already see that thing.
+
+**Slack-style tools**
+
+- **Incoming webhooks**: a leader makes a private link per room (`chat_hooks`: a salted token shown
+  once, never stored in clear), so Zapier, Make, Planning Center webhooks or a monitor can post
+  plain-text lines. The token is checked before any D1 write; rate limited; links and words go
+  through `cleanBody`/`safeHref`; revoke in one click; audited by id.
+- **Workflows** (no code, leaders): a trigger (someone joins a team, a weekday and time, a hub event
+  such as an order coming in) and an action (post a line or a checklist reminder in a room). Stored
+  as data, run by the pull, never emailing or pushing beyond the existing kinds.
+- **Message shortcuts**: on any message, Make a to-do (`todos`), Report a fault (`faults`), Make a
+  guide draft (`saveDraft`), Add to the shoot board (`createShoot`): each opens the existing flow
+  with the words filled in and re-checks its capability.
+- **Group mentions**: `@camera`, `@sound`, `@stream`, `@photo`, `@video`, `@this-sunday-crew`,
+  `@leaders`, worked out from the Training tab and the mirror at send time, only reaching people the
+  room's door lets in.
+- **Room bookmarks**: a strip of pinned links under the header (checklist, the order, the stream
+  link, panic cards), leaders add or reorder.
+- **Canvases and lists**: a room's pinned page is a view of a guide or the run sheet, and a list is a
+  view of to-dos; no new store.
+- **Sunday status**: "On Camera 2 at 11:00" shown automatically while on duty (from the mirror),
+  then cleared; the person's own status wins.
+- **Meet someone**: an opt-in monthly pairing with someone on another team (a DM opened for both,
+  adults only), never a reminder after "Not now".
+
+**Church and other integrations**
+
+- **Planning Center**: plan changes as lines (2c), plan times and order inside crew rooms, a
+  Planning Center decline opens the hub's cover flow (never fills a slot), room bookings from
+  Calendar on event rooms, Check-ins attendance as counts in the recap. Never People data, notes or
+  giving.
+- **Subsplash**: sermon up, live now and app notification sent, once the API documents are read
+  (no guessing endpoints).
+- **ProPresenter** (booth bridge): "Sunday's playlist is loaded", the playlist checked against the
+  order of worship (differences named in the crew room), the current presentation title (never
+  lyrics or slide text). **Stage message from chat** (Nathan approved, the bridge's one write): a
+  leader or the live run's caller sends short plain text to the stage display from the crew room or
+  the live sheet, behind its own switch, through the sidecar and bridge with the same signed shape,
+  audited by id, with a Clear button; nothing else on the booth is ever changed.
+- **OBS and the X32**: stream health in crew rooms; leader alerts for "recording stopped" or "stream
+  key changed".
+- **YouTube**: live started, peak viewers, replay ready, from the stream report's source.
+- **Bible references**: a reference typed in a message ("John 3:16") shows an NIV card through
+  API.Bible under its caching and FUMS rules.
+- **Song usage**: a monthly "songs used" summary from `song_uses` (a reminder only, never CCLI).
+- **Canva**: brand template links preview with their thumbnail on the social desk.
+- **Weather**: an Open-Meteo forecast line (free, no key) on outdoor event rooms the day before.
+- **Monitoring**: the church website and stream page checked from the pull; "down" lines in
+  Leaders only.
+
+Never: posting to Facebook or Instagram, giving data, syncing Planning Center People, sending email,
+or controlling booth equipment beyond the stage message.
