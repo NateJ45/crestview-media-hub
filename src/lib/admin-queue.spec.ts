@@ -427,3 +427,30 @@ describe('events short of crew', () => {
 		expect(adminQueue({ ...quiet, events: [] })).toEqual([]);
 	});
 });
+
+describe('gear upkeep due', () => {
+	it('one job: its name, where, and a link to the schedule, never urgent', () => {
+		const [row] = adminQueue({
+			...quiet,
+			upkeep: [{ what: 'Replace mic batteries', where: 'Main Sanctuary', overdue: false }]
+		});
+		expect(row).toMatchObject({ key: 'upkeep', href: '/my/gear/upkeep', kind: 'Upkeep' });
+		expect(row.title).toBe('Replace mic batteries is due');
+	});
+
+	it('several: a count, the soonest and how many are overdue', () => {
+		const [row] = adminQueue({
+			...quiet,
+			upkeep: [
+				{ what: 'Firmware check', where: 'Desk A', overdue: true },
+				{ what: 'Clean mics', where: 'Main Sanctuary', overdue: false }
+			]
+		});
+		expect(row.title).toBe('2 gear jobs are due');
+		expect(row.detail).toContain('1 overdue');
+	});
+
+	it('says nothing when none are due', () => {
+		expect(adminQueue({ ...quiet, upkeep: [] })).toEqual([]);
+	});
+});
