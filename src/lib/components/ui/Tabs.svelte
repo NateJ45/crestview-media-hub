@@ -312,12 +312,13 @@
 	/* The edge buttons sit on the faded edge, page colour behind them, so a cut tab reads as more. */
 	.nudge {
 		position: absolute;
-		top: 0;
+		/* 44px tall: the row is 43px under its 1px rule, so reach up by one. */
+		top: -1px;
 		bottom: 1px;
 		z-index: 1;
 		display: flex;
 		align-items: center;
-		width: 2.5rem;
+		width: var(--tap);
 		padding: 0;
 		border: 0;
 		color: var(--ink2);
