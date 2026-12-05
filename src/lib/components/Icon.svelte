@@ -59,7 +59,9 @@
 		| 'flag'
 		| 'lock'
 		| 'help'
-		| 'palette';
+		| 'palette'
+		| 'smile'
+		| 'pushpin';
 	let { name, size = 22, stroke = 2 }: { name: Name; size?: number; stroke?: number } = $props();
 	const extra = $derived((EXTRA_ICONS as Record<string, readonly string[] | undefined>)[name]);
 </script>
@@ -211,5 +213,9 @@
 		<path
 			d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.6-1.2.2-2.5 1.5-2.5H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"
 		/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01" stroke-width="3" />
+	{:else if name === 'smile'}
+		<circle cx="12" cy="12" r="9" /><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01" />
+	{:else if name === 'pushpin'}
+		<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v7" />
 	{/if}
 </svg>

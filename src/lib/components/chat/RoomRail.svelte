@@ -1,0 +1,281 @@
+<script lang="ts">
+	// The Chat place's room list: a "Jump to" button, "Mentions and replies", rooms grouped by team,
+	// Leaders and Everyone, and a collapsed "Other teams" for rooms a leader may read without being
+	// on that team. An unread count is a neutral pill (never red, never the only signal: the name
+	// goes bold and the words are read out). From 1024px it is the left column; below that it is the
+	// whole room list.
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
+	import { MENTIONS_HREF, groupRooms, roomHref, type RoomItem } from '#lib/chat-ui.js';
+	import type { TeamId } from '#lib/teams.js';
+	import { expand } from '#lib/motion.js';
+	import Icon from '../Icon.svelte';
+
+	let {
+		rooms,
+		mayCreate,
+		onjump
+	}: {
+		rooms: RoomItem[];
+		mayCreate: (TeamId | 'everyone')[];
+		onjump: () => void;
+	} = $props();
+
+	const grouped = $derived(groupRooms(rooms));
+	const manage = $derived(mayCreate.length > 0 || can(page.data.myRoles, 'chat.moderate'));
+	const path = $derived(page.url.pathname);
+	let otherOpen = $state(false);
+	const otherUnread = $derived(grouped.other.reduce((n, r) => n + r.unread, 0));
+	const current = (id: string) => page.params.room === id;
+</script>
+
+{#snippet row(r: RoomItem)}
+	<a
+		class="item"
+		class:unread={r.unread > 0}
+		href={roomHref(r.id)}
+		aria-current={current(r.id) ? 'page' : undefined}
+	>
+		<span class="name">{r.label}</span>
+		{#if r.unread > 0}
+			<span class="count">{r.unread}<span class="visually-hidden"> unread</span></span>
+		{/if}
+	</a>
+{/snippet}
+
+<nav class="rail" aria-label="Chat rooms">
+	<button type="button" class="jump" onclick={onjump}>
+		<Icon name="search" size={16} />
+		<span class="jw">Jump to</span>
+		<kbd class="kbd-only">Ctrl K</kbd>
+	</button>
+
+	<a
+		class="item mentions"
+		href={MENTIONS_HREF}
+		aria-current={path === MENTIONS_HREF ? 'page' : undefined}
+	>
+		<span class="name">Mentions and replies</span>
+	</a>
+
+	{#each grouped.groups as g (g.key)}
+		<section class="group" aria-labelledby="rg-{g.key}">
+			<h2 id="rg-{g.key}">{g.label}</h2>
+			<ul>
+				{#each g.rooms as r (r.id)}
+					<li>{@render row(r)}</li>
+				{/each}
+			</ul>
+		</section>
+	{/each}
+
+	{#if grouped.other.length}
+		<section class="group">
+			<h2 class="other">
+				<button
+					type="button"
+					class="disc"
+					aria-expanded={otherOpen}
+					aria-controls="rg-other"
+					onclick={() => (otherOpen = !otherOpen)}
+				>
+					<span class="chev" class:open={otherOpen}><Icon name="chevron" size={14} /></span>
+					Other teams
+					{#if !otherOpen && otherUnread > 0}
+						<span class="count">{otherUnread}<span class="visually-hidden"> unread</span></span>
+					{/if}
+				</button>
+			</h2>
+			{#if otherOpen}
+				<div id="rg-other" transition:expand>
+					<p class="quiet">Leaders can read these.</p>
+					<ul>
+						{#each grouped.other as r (r.id)}
+							<li>{@render row(r)}</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
+		</section>
+	{/if}
+
+	{#if manage}
+		<a
+			class="item manage"
+			href="/my/chat/manage"
+			aria-current={path.startsWith('/my/chat/manage') ? 'page' : undefined}
+		>
+			<Icon name="plus" size={16} />
+			<span class="name">Rooms and shelf</span>
+		</a>
+	{/if}
+</nav>
+
+<style>
+	.rail {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+		min-height: 0;
+		padding: var(--s-3);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+	.jump {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--input-h);
+		margin-bottom: var(--s-1);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		box-shadow: var(--ring);
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-sm);
+		text-align: start;
+		cursor: pointer;
+		transition: box-shadow var(--dur-1) var(--ease-out);
+	}
+	.jump:hover {
+		box-shadow: var(--ring-firm);
+	}
+	.jw {
+		flex: 1;
+	}
+	kbd {
+		padding: 0 var(--s-1);
+		border-radius: var(--r-xs);
+		background: var(--sf);
+		box-shadow: var(--ring-firm);
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-xs);
+	}
+	.group h2 {
+		margin: var(--s-3) 0 var(--s-1);
+		padding: 0 var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+	}
+	.group h2.other {
+		padding: 0;
+	}
+	ul {
+		display: grid;
+		gap: 1px; /* raw-ok: a hairline gap between rows */
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.item {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--side-row);
+		padding: 0 var(--s-3);
+		border-radius: var(--r-sm);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		text-decoration: none;
+		transition: background var(--dur-1) var(--ease-out);
+	}
+	.item:hover {
+		background: var(--sf2);
+	}
+	.item[aria-current='page'] {
+		background: var(--accbg);
+		color: var(--acc);
+		font-weight: var(--w-semi);
+	}
+	.item.unread .name {
+		font-weight: var(--w-bold);
+	}
+	.name {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.count {
+		display: grid;
+		place-items: center;
+		min-width: var(--s-5);
+		height: var(--s-5);
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		box-shadow: var(--ring-firm);
+		color: var(--ink);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-none);
+	}
+	.item:focus-visible,
+	.jump:focus-visible,
+	.disc:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: -2px; /* raw-ok: the ring sits inside a tight row */
+	}
+	.mentions {
+		margin-bottom: var(--s-1);
+	}
+	.manage {
+		margin-top: auto;
+		color: var(--ink2);
+	}
+	.disc {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		width: 100%;
+		min-height: var(--side-row);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		letter-spacing: inherit;
+		text-transform: inherit;
+		cursor: pointer;
+	}
+	.disc:hover {
+		background: var(--sf2);
+	}
+	.chev {
+		display: inline-grid;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.chev.open {
+		transform: rotate(90deg); /* raw-ok: a quarter turn, the disclosure chevron */
+	}
+	.quiet {
+		margin: 0 0 var(--s-1);
+		padding: 0 var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+	}
+	@media (pointer: coarse) {
+		.item,
+		.disc {
+			min-height: var(--tap);
+		}
+		.jump {
+			min-height: var(--tap);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chev,
+		.item,
+		.jump {
+			transition: none;
+		}
+	}
+</style>

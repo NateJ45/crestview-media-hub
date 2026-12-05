@@ -50,7 +50,10 @@ export type ForYouKind =
 	| 'worship-order'
 	// Youth approvers (social.youth.approve, youth switch on): a youth post waiting for a check,
 	// or a posted one that picks someone no longer on the OK-to-post list. Never pushed.
-	| 'youth-check';
+	| 'youth-check'
+	// Team chat: someone wrote @your-first-name in a room you can read. Pushed with fixed words
+	// that name nobody ("You were mentioned in AV", push-rules.ts).
+	| 'chat-mention';
 
 export type NoticeGroup = 'schedule' | 'requests' | 'updates' | 'meetings';
 /** Needs an answer / heads up / FYI. */
@@ -85,7 +88,8 @@ export type NoticeIcon =
 	| 'medal'
 	| 'book'
 	| 'user'
-	| 'alert';
+	| 'alert'
+	| 'chat';
 
 export interface KindMeta {
 	group: NoticeGroup;
@@ -147,7 +151,9 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	// heads-up, in the hub only, never pushed.
 	'worship-order': coord('requests', 'heads', 'book', 'pp', 'Order of worship'),
 	// Not a coordinator mark: most youth approvers are not coordinators. In the hub only.
-	'youth-check': meta('requests', 'answer', 'check', 'photo', 'Youth check')
+	'youth-check': meta('requests', 'answer', 'check', 'photo', 'Youth check'),
+	// Someone asked for you by name: it needs the person, so it may go to a phone (fixed words).
+	'chat-mention': meta('requests', 'answer', 'chat', 'acc', 'Mention', true)
 };
 
 function meta(

@@ -32,6 +32,7 @@ export type BaseIcon =
 	| 'wrench'
 	| 'inbox'
 	| 'bell'
+	| 'chat'
 	| 'medal'
 	| 'bolt'
 	| 'layers'
@@ -92,6 +93,7 @@ export const SEMANTICS = {
 	'learn-library': s('book', 'purple', 'Library'),
 	checklists: s('list', 'cyan', 'Checklists'),
 	news: s('megaphone', 'orange', 'News'),
+	chat: s('chat', 'indigo', 'Chat'),
 	shoots: s('camera', 'photo', 'Shoots'),
 	social: s('megaphone', 'pink', 'Social'),
 	/** The social desk's views (ui/Tabs on the week board). */
@@ -374,6 +376,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/rota': 'schedule',
 	'/my/for-you': 'for-you',
 	'/my/news': 'news',
+	'/my/chat': 'chat',
 	'/my/shoots': 'shoots',
 	'/my/events': 'events',
 	'/my/social': 'social',

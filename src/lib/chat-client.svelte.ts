@@ -1,0 +1,269 @@
+// The browser side of one room (or one thread inside it): messages from the hub's JSON door
+// (/my/chat/api), pending lines, reactions, the socket nudge and the 20 second poll. Used by
+// ChatRoom (the room) and ThreadPanel (one thread). The socket only carries a counter; on a nudge
+// this asks the hub again. Nothing here is trusted by the server: every call is re-checked there.
+import { untrack } from 'svelte';
+import { invalidate } from '$app/navigation';
+import type { ChatMessage, Reaction } from '#lib/chat.js';
+
+const API = '/my/chat/api';
+const POLL_MS = 20_000;
+const READ_INVALIDATE_MS = 10_000;
+
+export interface Reply {
+	messages: ChatMessage[];
+	rev: number;
+	unread: number;
+	readUpTo: number;
+	mayPost: boolean;
+	react: boolean;
+	moderate: boolean;
+	oversee: boolean;
+	pin: boolean;
+	ticket: string | null;
+}
+
+/** A message on its way: shown at once, dimmed, with Try again if it fails. */
+export interface Pending {
+	key: number;
+	body: string;
+	replyTo: number | null;
+	failed: boolean;
+}
+
+export type SendResult = { ok: true } | { ok: false; message: string; keep: boolean };
+
+const messageOf = async (res: Response) =>
+	((await res.json().catch(() => null)) as { message?: string } | null)?.message;
+
+export class Feed {
+	messages = $state<ChatMessage[]>([]);
+	pending = $state<Pending[]>([]);
+	loaded = $state(false);
+	gone = $state(false);
+	mayPost = $state(false);
+	react = $state(false);
+	moderate = $state(false);
+	pin = $state(false);
+	/** Where this person had read to when the feed first loaded (the "New" line sits after it). */
+	openedAt = $state<number | null>(null);
+	/** Counts every successful load, so a thread panel can follow its room. */
+	loads = $state(0);
+
+	private rev = -1;
+	private nextKey = 1;
+	private ws: WebSocket | null = null;
+	private timer: ReturnType<typeof setInterval> | undefined;
+	private lastInvalidate = 0;
+	private base: string | undefined;
+	private watching = false;
+
+	constructor(
+		readonly room: string,
+		readonly me: string,
+		readonly thread: number | null = null
+	) {}
+
+	private get query() {
+		const q = new URLSearchParams({ room: this.room });
+		if (this.thread) q.set('thread', String(this.thread));
+		return q.toString();
+	}
+
+	/** First load, then keep fresh: the socket nudges, the poll covers a dropped one. */
+	start(realtimeUrl: string | undefined, watch = true) {
+		this.base = realtimeUrl;
+		this.watching = watch;
+		void this.load(true);
+		if (watch) {
+			this.timer = setInterval(
+				() => document.visibilityState === 'visible' && void this.load(),
+				POLL_MS
+			);
+		}
+	}
+
+	stop() {
+		this.ws?.close(1000, 'bye');
+		this.ws = null;
+		clearInterval(this.timer);
+		this.timer = undefined;
+	}
+
+	async load(first = false): Promise<Reply | null> {
+		try {
+			const res = await fetch(`${API}?${this.query}`, { headers: { accept: 'application/json' } });
+			if (res.status === 404 || res.status === 403) {
+				this.gone = true;
+				return null;
+			}
+			if (!res.ok) return null;
+			const d = (await res.json()) as Reply;
+			this.messages = d.messages;
+			this.mayPost = d.mayPost;
+			this.react = d.react;
+			this.moderate = d.moderate;
+			this.pin = d.pin;
+			this.loaded = true;
+			if (first) {
+				this.openedAt = d.readUpTo;
+				if (this.watching) this.connect(d.ticket);
+			}
+			this.rev = d.rev;
+			this.loads += 1;
+			return d;
+		} catch {
+			// Offline: the next nudge or poll tries again.
+			return null;
+		}
+	}
+
+	private connect(ticket: string | null) {
+		if (!ticket || !this.base || this.ws) return;
+		try {
+			this.ws = new WebSocket(
+				`${this.base.replace(/\/ws$/, '/chat')}?ticket=${encodeURIComponent(ticket)}`
+			);
+		} catch {
+			return;
+		}
+		this.ws.onmessage = (e) => {
+			try {
+				const m = JSON.parse(String(e.data));
+				if (m.type === 'chat' && typeof m.rev === 'number' && m.rev !== this.rev) void this.load();
+			} catch {
+				// Not ours.
+			}
+		};
+		this.ws.onclose = () => (this.ws = null);
+	}
+
+	post(body: Record<string, unknown>) {
+		return fetch(API, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ room: this.room, ...body })
+		});
+	}
+
+	/** Tell the hub how far this person has read, and refresh the rail's counts at most every 10s. */
+	markRead() {
+		if (this.thread || document.visibilityState !== 'visible') return;
+		const last = untrack(() => this.messages.at(-1)?.id);
+		if (!last) return;
+		void this.post({ op: 'read', last })
+			.then(() => {
+				const now = Date.now();
+				if (now - this.lastInvalidate < READ_INVALIDATE_MS) return;
+				this.lastInvalidate = now;
+				void invalidate('chat:rooms');
+			})
+			.catch(() => {});
+	}
+
+	/** A reaction or emoji pick counts toward "Recent". Fire and forget. */
+	recordEmoji(emoji: string) {
+		void this.post({ op: 'emoji', emoji }).catch(() => {});
+	}
+
+	// ---------- sending ----------
+
+	async send(body: string, replyTo: number | null = null): Promise<SendResult> {
+		this.pending.push({ key: this.nextKey++, body, replyTo, failed: false });
+		const p = this.pending[this.pending.length - 1];
+		return this.deliver(p);
+	}
+
+	retry(key: number): Promise<SendResult> | null {
+		const p = this.pending.find((x) => x.key === key);
+		return p ? this.deliver(p) : null;
+	}
+
+	/** Drop a pending line (the person chose Edit); its words go back to the field. */
+	discard(key: number) {
+		this.pending = this.pending.filter((x) => x.key !== key);
+	}
+
+	private async deliver(p: Pending): Promise<SendResult> {
+		p.failed = false;
+		try {
+			const res = await this.post({
+				op: 'post',
+				body: p.body,
+				...(p.replyTo ? { replyTo: p.replyTo } : {})
+			});
+			if (res.ok) {
+				await this.load();
+				this.discard(p.key);
+				return { ok: true };
+			}
+			const why = await messageOf(res);
+			// A refusal the person can fix (too long, going quickly) goes back into the field.
+			this.discard(p.key);
+			return { ok: false, message: why ?? 'That did not send. Try again.', keep: false };
+		} catch {
+			p.failed = true;
+			return {
+				ok: false,
+				message: 'That did not send. Check your connection, then try again.',
+				keep: true
+			};
+		}
+	}
+
+	// ---------- actions on a message ----------
+
+	async act(op: 'takedown' | 'hide' | 'unhide', id: number): Promise<string | null> {
+		const res = await this.post({ op, id });
+		if (res.ok) {
+			await this.load();
+			return null;
+		}
+		return (await messageOf(res)) ?? 'That did not work. Try again.';
+	}
+
+	async setPin(id: number, on: boolean): Promise<string | null> {
+		const res = await this.post({ op: 'pin', id, on });
+		if (res.ok) {
+			await this.load();
+			return null;
+		}
+		return (await messageOf(res)) ?? 'That did not work. Try again.';
+	}
+
+	/** Toggle my reaction: shown at once, then settled by the hub's answer. */
+	async toggleReaction(id: number, emoji: string): Promise<string | null> {
+		const m = this.messages.find((x) => x.id === id);
+		if (!m) return null;
+		const list = (m.reactions ?? []).map((r) => ({ ...r, names: [...r.names] }));
+		const at = list.findIndex((r) => r.emoji === emoji);
+		const mine = at >= 0 && list[at].mine;
+		const on = !mine;
+		let next: Reaction[];
+		if (on) {
+			if (at >= 0) {
+				list[at].count += 1;
+				list[at].mine = true;
+				list[at].names = [...list[at].names, this.me];
+				next = list;
+			} else {
+				next = [...list, { emoji, count: 1, mine: true, names: [this.me] }];
+			}
+		} else {
+			list[at].count -= 1;
+			list[at].mine = false;
+			list[at].names = list[at].names.filter((n) => n !== this.me);
+			next = list.filter((r) => r.count > 0);
+		}
+		m.reactions = next;
+		try {
+			const res = await this.post({ op: 'react', id, emoji, on });
+			await this.load();
+			if (!res.ok) return (await messageOf(res)) ?? 'That reaction did not save.';
+			return null;
+		} catch {
+			await this.load();
+			return 'That reaction did not save. Check your connection.';
+		}
+	}
+}

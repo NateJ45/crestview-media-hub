@@ -1,0 +1,99 @@
+<script lang="ts">
+	// The Chat place (README "Team chat", DESIGN.md "Chat"). From 1024px a room rail beside the
+	// main slot, filling the page panel with no page scroll (each column scrolls inside). Below
+	// 1024px it is two screens: /my/chat is the room list alone, and any other chat route shows its
+	// own screen with the rail hidden. Ctrl or Cmd K inside Chat opens "Jump to" instead of the
+	// site search (this frame catches it first).
+	import { page } from '$app/state';
+	import type { Snippet } from 'svelte';
+	import type { RoomItem } from '#lib/chat-ui.js';
+	import type { TeamId } from '#lib/teams.js';
+	import JumpTo from './JumpTo.svelte';
+	import RoomRail from './RoomRail.svelte';
+
+	let {
+		rooms,
+		mayCreate,
+		children
+	}: { rooms: RoomItem[]; mayCreate: (TeamId | 'everyone')[]; children: Snippet } = $props();
+
+	const isIndex = $derived(page.url.pathname.replace(/\/$/, '') === '/my/chat');
+	let jumpOpen = $state(false);
+
+	// Below 1024px the phone header scrolls with the page and its height changes with the text
+	// size, so the frame measures where it starts and fills the rest above the tab bar.
+	function fill(el: HTMLElement) {
+		const set = () => {
+			const top = el.getBoundingClientRect().top + window.scrollY;
+			el.style.setProperty('--chat-top', `${Math.max(0, Math.round(top))}px`);
+		};
+		set();
+		window.addEventListener('resize', set);
+		return { destroy: () => window.removeEventListener('resize', set) };
+	}
+
+	function key(e: KeyboardEvent) {
+		if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			jumpOpen = true;
+		}
+	}
+</script>
+
+<svelte:window onkeydowncapture={key} />
+<svelte:head><title>Chat</title></svelte:head>
+
+<div class="chat" class:index={isIndex} use:fill>
+	<aside class="side">
+		<RoomRail {rooms} {mayCreate} onjump={() => (jumpOpen = true)} />
+	</aside>
+	<div class="main">
+		{@render children()}
+	</div>
+</div>
+
+<JumpTo bind:open={jumpOpen} {rooms} />
+
+<style>
+	.chat {
+		display: flex;
+		flex-direction: column;
+		height: calc(100dvh - var(--chat-top, 0px) - var(--above-bar));
+		min-height: 0;
+		background: var(--sf);
+	}
+	.side {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		background: var(--sf);
+	}
+	.main {
+		flex: 1;
+		min-height: 0;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	/* A phone shows one screen at a time: the room list, or the page that was opened. */
+	.chat.index .main,
+	.chat:not(.index) .side {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.chat {
+			display: grid;
+			grid-template-columns: calc(var(--s-16) * 4) minmax(0, 1fr);
+			height: calc(100dvh - 2 * var(--frame) - var(--rail-h));
+		}
+		.chat.index .main,
+		.chat:not(.index) .side {
+			display: flex;
+		}
+		.side {
+			border-inline-end: 1px solid var(--ln); /* raw-ok: a hairline between the rail and the room */
+		}
+	}
+</style>

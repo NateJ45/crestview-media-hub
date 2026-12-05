@@ -57,6 +57,7 @@ import { reasonInfo } from '#lib/thanks.js';
 import { signOffsWaiting, trainingRow } from './training-paths.js';
 import { noticeDetailFor } from './schedule-notices.js';
 import { teamsOfRoles } from '#lib/team-focus.js';
+import { mentionHref, mentionsAndReplies } from './chat.js';
 
 export type { NoticeItem as ForYouItem } from '#lib/notices.js';
 export type { ForYouKind } from '#lib/notices.js';
@@ -1182,6 +1183,31 @@ const youthChecks: ForYouSource = {
 	}
 };
 
+/**
+ * "You were mentioned in AV": someone wrote @your-first-name in a chat room you can still open
+ * (server/chat.ts re-checks every room with `accessForRoom`). The title names only the place,
+ * never the writer, so push words follow it; the detail (first name and words) stays in the hub.
+ */
+const chatMentions: ForYouSource = {
+	kind: 'chat-mention',
+	cap: 'chat.read',
+	async load(db, v, ctx) {
+		const items = await mentionsAndReplies(
+			db,
+			{ key: ctx.key, rota: v.rota || null, roles: v.roles },
+			{ since: daysAgo(v.now, RECENT_DAYS), mentionsOnly: true, limit: 20 }
+		).catch(() => []);
+		return items.map((i) => ({
+			kind: 'chat-mention' as const,
+			key: `chat-mention:${i.id}:${i.place}`,
+			at: i.at,
+			title: `You were mentioned ${i.place}`,
+			detail: `${i.who}: ${i.body}`,
+			href: mentionHref(i)
+		}));
+	}
+};
+
 export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
 	confirmNext,
@@ -1217,7 +1243,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	myFaultFixed,
 	myKitDue,
 	orderWatch,
-	youthChecks
+	youthChecks,
+	chatMentions
 ];
 
 // ---------- read state and settings ----------

@@ -42,6 +42,8 @@
 	);
 	// Unread "For you" items (team layout data; for-you.ts).
 	const forYou = $derived(Number((page.data as { forYou?: number }).forYou ?? 0));
+	// Unread chat messages (team layout data, only while teamChat is on): a neutral count.
+	const chatUnread = $derived(Number((page.data as { chatUnread?: number }).chatUnread ?? 0));
 
 	const groups = $derived(adminGroupsFor(roles));
 	const currentGroup = $derived(adminGroupOf(path));
@@ -76,6 +78,7 @@
 			focusOn: page.data.focus?.on === true,
 			showEverything: page.data.focus?.showEverything,
 			youthOn,
+			chatOn: (page.data as { chatOn?: boolean }).chatOn === true,
 			creativeSundays: page.data.focus?.creativeSundays
 		})
 	);
@@ -327,6 +330,10 @@
 												class="count"
 											>
 												{forYou}<span class="visually-hidden"> new</span>
+											</span>{:else if item.href === '/my/chat' && chatUnread > 0}<span
+												class="count"
+											>
+												{chatUnread}<span class="visually-hidden"> unread</span>
 											</span>{/if}
 									</a>
 									{#if item.href === ACADEMY && inAcademy}
