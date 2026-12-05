@@ -959,6 +959,13 @@
 			justify-content: flex-end;
 			gap: var(--s-1);
 		}
+		/* A row with its own button keeps the title line for the name and that button: the state
+		   chip leads the muted line instead, so the button never wraps into the middle of the
+		   card (Roster at 320px: name, chip and Edit were three things on one line). */
+		tr:has(td.act:not(.blank, .phone-hide)) td.status {
+			order: 4;
+			margin-right: var(--s-1);
+		}
 		/* The muted line: secondary, then the meta cells joined by dots. */
 		td.second,
 		td.meta {
