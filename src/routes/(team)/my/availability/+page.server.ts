@@ -94,7 +94,9 @@ const answer = (form: string, r: HubResult) =>
 	r.ok ? { form, message: r.message, refused: r.refused } : fail(400, { form, message: r.message });
 
 export const actions: Actions = {
-	default: async ({ locals, request, url }) => {
+	// Named, never `default`: SvelteKit refuses every POST on a page that has a default action
+	// beside named ones, so the hub saves below would all answer 500.
+	often: async ({ locals, request, url }) => {
 		requireCan(locals, 'team.enter', url);
 		if (!formsInApp(env)) error(404, 'Not found');
 		const rota = locals.rota!;

@@ -2350,6 +2350,27 @@ more lists a `ChipRow` ("Jump to a list") scrolls to each one. The one-tap page
 (`/go/checklist/<token>`) uses the same `SegMeter`, and a tick that did not save gets a calm
 sky notice, never red.
 
+## Volunteer forms (2026-12-05, polish campaign)
+
+The volunteer's own forms (`/my/check-in`, `/my/problem`, `/my/cant-make-it`, `/my/availability`) share one shape, so a person who has filled one in knows the next.
+
+- **Form and aside.** The form template (`split form-aside`): the form card first, and beside it from 52rem what the send does (`StepRail` "What happens next") and, on the check-in, "Your answers" (`team/AnswerList`), which fills in as the person picks and is hidden when the split stacks (a phone has the form itself to read). The aside never holds a second send button.
+- **Groups.** A long form is two or three headed `FieldGroup`s ("Your Sundays", "Days away", "Reaching you"), never one unbroken column of questions.
+- **Choices are tiles in columns.** `ChoiceChip shape="tile"` inside `ChoiceGroup cols={n}`: every choice the same width, one column under 480px. Pick a count that divides the choices (three answers, three columns; four, two by two; a list of long sentences, one). In two columns an odd last choice takes the whole row. The wrapping pill row (the default shape) stays for short filters and sheets; it is not for a form's main questions, where a ragged second line reads as unfinished.
+- **Dates are a calendar, not a pile.** Dated things sit in one headed row a month, five columns wide, so the first Sunday of each month lines up under the last one's (`team/MonthRows` for the availability tiles, `team/DayTicks` for the check-in's tick boxes). Under 640px an availability tile becomes a row (date, words, tick at the right edge) and "Sunday" is dropped where it says nothing; a special day keeps its words. A tile picked and not saved yet carries a dark tick in its corner as well as its colour.
+- **Cover picker** (`CoverPicker`, on "I can't make it" and `/go/cant`): two columns of tiles, each a name with one line under it ("Trained for this job", or "Still learning: with someone beside"). "No one yet" takes the whole first row when the names come to an even number, so the grid never ends on a lone tile.
+- **Refusals stay beside the button.** A refused send keeps every answer and shows its reason in the form's last row, above the docked bar on a phone.
+- **One save says what it will do.** The availability bar counts every changed tile, marked or taken back ("Save 2 days"), and is the only save for that view.
+- The page's actions are named (`?/often`, `?/days`, `?/stretch`, `?/end`, `?/weeks`): a page with named actions can have no `default` one, or SvelteKit refuses every POST.
+
+## Swap a Sunday (2026-12-05, polish campaign)
+
+`/my/swap` reads as two numbered steps (`team/StepHeading`), with "Offered to you" and "Your swaps" beside them from 1024px and "Offered to you" first on a phone when something is waiting.
+
+- **Step 1, the Sunday you give** (`team/SwapDayPick`): one link card per Sunday the person holds, date tile and job, two across (one under 480px); the picked one carries the accent ring and the words "Giving this one", and an odd last card takes the whole row. It is a link, so the choice survives a reload and works without scripts.
+- **Step 2, who and what in return** (`team/SwapPartner`): a row a person, avatar, first name and the level chip in a fixed 11rem column from 720px so every person's choices start on one line; their Sundays are tiles (short date over the job) in two columns, three when there are exactly three. Someone with nothing to give back keeps their row with one calm line.
+- The page header counts what is waiting ("1 waiting on you", "1 of yours waiting"). One docked bar says the swap in words before it is sent; the rota still changes only when a leader approves.
+
 ## Academy
 
 The one place to learn (2026-11-28), job-first since 2026-11-30 (docs/ACADEMY-PLAN.md). Every view starts with `academy/AcademyHeader`: the view's own title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`): **Home**, **My jobs** (team only), **Library** and **Progress**. Four tabs, so the row fits a phone; five is the most. Which tab is lit and the breadcrumb come from `academyPlace`: the Library lights for `/my/learn/library`, course and lesson pages (`/my/learn/c/...`), Practice drills and the guides (`/wiki`, URLs unchanged, breadcrumb "Academy > Library"). Church staff off the rota have no Academy: they get the plain Guides header and no breadcrumb to it.
