@@ -455,7 +455,6 @@ What is left, with the reason it was not done here:
   (TBT is low on every page).
 - `PageBlocks.css` (160 KB raw, 31 KB on the wire) is one render-blocking file for every
   public page, 93% unused on `/creative`; splitting it follows the renderer split.
-  \=======
 
 ## One round trip for reads started together, 2026-12-05
 
@@ -475,8 +474,6 @@ everywhere, `D1_BATCH=off` in `.dev.vars` compares locally. Tests in `timing-bat
 Local built app with `D1_SIM_MS=6`, `/my` warm: 63 round trips before, 18 after. Locally the
 simulated pause runs calls side by side, so local time barely moves (about 170 to 155 ms); the
 live check is the one that counts.
-
-> > > > > > > origin/main
 
 ## Smart Placement (tried 2026-12-03, off)
 
