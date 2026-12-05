@@ -27,6 +27,8 @@ import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { interestsForQueue } from './interests.js';
+import { licencesDue } from './licensing.js';
+import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from './back-after-all.js';
 import { awayForQueue } from './away-dates.js';
 import { eventsForQueue } from './events.js';
@@ -175,6 +177,7 @@ async function countNeeds(
 		away,
 		events,
 		back,
+		licences,
 		shoots
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
@@ -195,6 +198,7 @@ async function countNeeds(
 		can(roles, 'rota.read') ? awayForQueue(db) : 0,
 		eventsForQueue(db, roles, today),
 		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : [],
+		can(roles, 'licences.manage') ? licencesDue(db, today).catch(() => []) : [],
 		shootsForQueue(db, roles, today)
 	]);
 	return adminQueue(
@@ -216,6 +220,7 @@ async function countNeeds(
 				away,
 				events,
 				back,
+				licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
 				shoots,
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},

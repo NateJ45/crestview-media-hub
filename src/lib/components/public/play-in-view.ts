@@ -15,6 +15,22 @@ export function showPoster(video: HTMLVideoElement): void {
 	if (want && !video.getAttribute('poster')) video.setAttribute('poster', want);
 }
 
+/**
+ * Every waiting poster is set anyway once the page has loaded and the browser is idle: a clip in
+ * a sideways strip is clipped by its row, so the one-screen margin never sees it coming, and a
+ * swipe would otherwise show an empty tile while its poster loads.
+ */
+function posterWhenIdle(video: HTMLVideoElement): void {
+	const later = () => {
+		const idle = (globalThis as { requestIdleCallback?: (cb: () => void) => number })
+			.requestIdleCallback;
+		if (idle) idle(() => showPoster(video));
+		else setTimeout(() => showPoster(video), 1500);
+	};
+	if (document.readyState === 'complete') later();
+	else addEventListener('load', later, { once: true });
+}
+
 /** A clip must be at least this much on screen to be allowed to play. */
 export const MIN_RATIO = 0.5;
 
@@ -177,6 +193,7 @@ export function createClipController() {
 		entries.set(video, e);
 		io!.observe(video);
 		near!.observe(video);
+		posterWhenIdle(video);
 		return {
 			destroy() {
 				io?.unobserve(video);

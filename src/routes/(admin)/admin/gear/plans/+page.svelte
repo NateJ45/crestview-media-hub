@@ -28,7 +28,11 @@
 	{#if form && 'message' in form}<Notice>{form.message}</Notice>{/if}
 
 	{#if data.maps.length}
-		<PlanNew maps={data.maps} problems={form && 'problems' in form ? form.problems : {}} />
+		<PlanNew
+			maps={data.maps}
+			preset={data.preset}
+			problems={form && 'problems' in form ? form.problems : {}}
+		/>
 	{/if}
 
 	{#if open.length}
