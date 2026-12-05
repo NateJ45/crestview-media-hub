@@ -1,37 +1,83 @@
-// The whole-app walk (docs/HUB-AUDIT-2026-12-05.md). Against a running LOCAL fixture server only:
+// The width walk (README "Browser checks", docs/HUB-AUDIT-2026-12-05.md). Against a running
+// LOCAL fixture server:
 //
-//   node scripts/ui-walk.mjs <repo dir> <out dir> http://127.0.0.1:PORT [out|volunteer|coord] [-tag]
+//   npm run ui:walk -- --url http://127.0.0.1:4391 --coord <cookie> --volunteer <cookie>
+//                      [--only /my/chat,/admin/gear] [--widths 320,768] [--out <dir>] [--shots]
+//                      [--crawl]
 //
-// <out dir> holds sess-sam.log and sess-pat.log (what `npm run dev:session` printed for Sam and
-// Pat; Pat needs ADMIN_EMAILS=pat@example.com in .dev.vars to reach the leaders' pages). It finds
-// every +page.svelte, follows in-app links to reach record pages, and measures each page at seven
-// widths (gutters, title, cards, radii, fonts, clipping, scroll length), keeping pictures at four.
-// RESUME=1 carries on from a saved walk<tag>.json. Read the result with ui-walk-report.mjs.
+// (the cookies are what `npm run dev:session` prints). It opens the public pages signed out and
+// every page in scripts/ui-routes.mjs as Sam and as Pat, and measures each at seven widths from
+// 320 to 1920. The run fails (exit 1) on any of:
+//   1. horizontal scroll at any width,
+//   2. a 0px gutter on a `page-wrap` page (content inside the wrap touching the edge of `main`),
+//   3. a console error or an uncaught page error,
+//   4. a listed page that does not open (status 400 or more, or a redirect somewhere else).
+// --out keeps every measurement as <dir>/walk.json (read it with ui-walk-report.mjs) and, with
+// --shots, a picture at 375, 768, 1280 and 1920 in <dir>/shots. --crawl is the audit's mode: it
+// starts from every static +page.svelte, follows in-app links to reach record pages (two per
+// dynamic route) and treats a page that does not open as "not reached", never as a failure.
+// The page is loaded once at 1280 and resized, so a layout a script picks at load is judged as
+// the desktop one. Playwright is not a dependency of the app: the project's copy, else the
+// global install.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SIGNED_IN_ROUTES } from './ui-routes.mjs';
 
-const [repo, out, base, only, tag] = process.argv.slice(2);
-if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error('local base only');
-const root = execSync('npm root -g', { encoding: 'utf8' }).trim();
-const { chromium } = createRequire(join(root, 'x.js'))('playwright');
-mkdirSync(join(out, 'shots'), { recursive: true });
+const here = dirname(fileURLToPath(import.meta.url));
+const traceDir = process.env.PW_TRACE_DIR;
 
-const cookieOf = (f) =>
-	readFileSync(join(out, f), 'utf8').match(/Cookie: better-auth\.session_token=(\S+)/)[1];
-const ROLES = { out: null, volunteer: cookieOf('sess-sam.log'), coord: cookieOf('sess-pat.log') };
-
-// Route patterns from the filesystem.
-const patterns = [];
-(function scan(dir, url) {
-	for (const name of readdirSync(dir)) {
-		const p = join(dir, name);
-		if (statSync(p).isDirectory()) {
-			scan(p, /^\(.*\)$/.test(name) ? url : `${url}/${name}`);
-		} else if (name === '+page.svelte') patterns.push(url || '/');
+function playwright() {
+	try {
+		return createRequire(import.meta.url)('playwright');
+	} catch {
+		const root = execSync('npm root -g', { encoding: 'utf8' }).trim();
+		return createRequire(join(root, 'x.js'))('playwright');
 	}
-})(join(repo, 'src/routes'), '');
+}
+
+const arg = (name) => {
+	const i = process.argv.indexOf(`--${name}`);
+	return i >= 0 ? process.argv[i + 1] : undefined;
+};
+const flag = (name) => process.argv.includes(`--${name}`);
+const base = (arg('url') ?? '').replace(/\/$/, '');
+const cookies = { out: null, volunteer: arg('volunteer'), coord: arg('coord') };
+const only = (arg('only') ?? '').split(',').filter(Boolean);
+const out = arg('out');
+const crawl = flag('crawl');
+if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) {
+	console.error(
+		'usage: npm run ui:walk -- --url http://127.0.0.1:PORT [--coord C] [--volunteer C] [--only /a,/b] [--out DIR] [--shots] [--crawl]'
+	);
+	process.exit(64);
+}
+
+const WIDTHS = [320, 375, 768, 1024, 1280, 1440, 1920];
+const widths = arg('widths') ? arg('widths').split(',').map(Number) : WIDTHS;
+for (const w of widths) if (!WIDTHS.includes(w)) throw new Error(`unknown width ${w}`);
+const SHOT_WIDTHS = new Set([375, 768, 1280, 1920]);
+const heightFor = (w) => (w < 500 ? 740 : w < 1100 ? 1024 : w < 1500 ? 800 : 1080);
+const PUBLIC = ['/', '/creative', '/watch', '/learn', '/try', '/sign-in'];
+
+// Console noise that only a local fixture server makes; each line says why. Anything else fails.
+const QUIET = [
+	// No realtime sidecar runs beside `wrangler dev`, so the live and chat sockets cannot open.
+	/WebSocket connection to 'wss?:\/\/[^']*' failed/
+];
+
+// Route patterns from the filesystem (only --crawl needs them).
+const patterns = [];
+if (crawl)
+	(function scan(dir, url) {
+		for (const name of readdirSync(dir)) {
+			const p = join(dir, name);
+			if (statSync(p).isDirectory()) scan(p, /^\(.*\)$/.test(name) ? url : `${url}/${name}`);
+			else if (name === '+page.svelte') patterns.push(url || '/');
+		}
+	})(join(here, '../src/routes'), '');
 const toRe = (p) =>
 	new RegExp(
 		'^' +
@@ -54,10 +100,6 @@ const pats = patterns
 	.sort((a, b) => Number(a.dyn) - Number(b.dyn));
 const patternOf = (path) => pats.find((x) => x.re.test(path))?.p;
 
-const WIDTHS = [320, 375, 768, 1024, 1280, 1440, 1920];
-const SHOT_WIDTHS = new Set([375, 768, 1280, 1920]);
-const heightFor = (w) => (w < 500 ? 740 : w < 1100 ? 1024 : w < 1500 ? 800 : 1080);
-
 function measure() {
 	const vw = window.innerWidth;
 	const vh = window.innerHeight;
@@ -72,9 +114,11 @@ function measure() {
 	const mr = main.getBoundingClientRect();
 	const ms = getComputedStyle(main);
 	const els = [...main.querySelectorAll('*')].filter(seen);
-	// content extent inside main
+	// content extent inside main, and inside the page-wrap content boxes on their own
 	let left = Infinity;
 	let right = -Infinity;
+	let wrapLeft = Infinity;
+	let wrapEl = '';
 	let offRight = 0;
 	for (const el of els) {
 		if (el.children.length && !['BUTTON', 'A', 'INPUT', 'IMG'].includes(el.tagName)) continue;
@@ -83,6 +127,11 @@ function measure() {
 		left = Math.min(left, r.left);
 		right = Math.max(right, r.right);
 		if (r.right > vw + 1 && r.left < vw) offRight++;
+		// A 1px box is a screen-reader-only label, not content anyone sees at the edge.
+		if (r.width > 2 && r.height > 2 && r.left < wrapLeft && el.closest('.page-wrap')) {
+			wrapLeft = r.left;
+			wrapEl = `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`;
+		}
 	}
 	const h1s = [...document.querySelectorAll('h1')].filter(seen);
 	const h1 = h1s[0];
@@ -153,6 +202,8 @@ function measure() {
 		mainPadL: ms.paddingLeft,
 		gutL: Number.isFinite(left) ? Math.round(left - mr.left) : null,
 		gutR: Number.isFinite(right) ? Math.round(mr.right - right) : null,
+		wrapGutL: Number.isFinite(wrapLeft) ? Math.round(wrapLeft - mr.left) : null,
+		wrapEl,
 		used: Number.isFinite(left) && mr.width ? +((right - left) / mr.width).toFixed(2) : null,
 		h1n: h1s.length,
 		h1size: h1 ? getComputedStyle(h1).fontSize : null,
@@ -181,44 +232,61 @@ const slug = (s) =>
 		.replace(/[^a-z0-9]+/gi, '_')
 		.replace(/^_|_$/g, '')
 		.slice(0, 90) || 'home';
+if (out) mkdirSync(join(out, 'shots'), { recursive: true });
+const save = (rows) => out && writeFileSync(join(out, 'walk.json'), JSON.stringify(rows));
+
+const { chromium } = playwright();
 const browser = await chromium.launch();
-const prevFile = join(out, 'walk' + (tag || '') + '.json');
+const prevFile = out ? join(out, 'walk.json') : '';
+// RESUME=1 with --out carries on from a saved walk.json (a long --crawl that was stopped).
 const rows =
-	process.env.RESUME && existsSync(prevFile)
+	process.env.RESUME && prevFile && existsSync(prevFile)
 		? JSON.parse(readFileSync(prevFile, 'utf8')).filter((r) => r.w || r.status)
 		: [];
 const prevDone = new Set(rows.map((r) => r.role + ' ' + r.path));
 const routesSeen = {};
-for (const [role, cookie] of Object.entries(ROLES).filter(([r]) => !only || only === r)) {
+const problems = [];
+const fail = (w, role, path, what) => {
+	problems.push(`${w} ${role} ${path}: ${what}`);
+	console.log(`${w} ${role} ${path}: ${what}`);
+};
+let checked = 0;
+
+const people = [['out', PUBLIC], ...Object.entries(SIGNED_IN_ROUTES).filter(([r]) => cookies[r])];
+for (const [role, listed] of people) {
 	const ctx = await browser.newContext({
 		viewport: { width: 1280, height: 800 },
 		reducedMotion: 'reduce'
 	});
-	if (cookie)
-		await ctx.addCookies([{ name: 'better-auth.session_token', value: cookie, url: base }]);
+	if (cookies[role])
+		await ctx.addCookies([{ name: 'better-auth.session_token', value: cookies[role], url: base }]);
+	if (traceDir) await ctx.tracing.start({ screenshots: true, snapshots: true });
 	const page = await ctx.newPage();
 	let errors = [];
-	page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 160)));
-	page.on('pageerror', (e) => errors.push('PAGEERROR ' + String(e).slice(0, 160)));
-	const queue = pats.filter((x) => !x.dyn).map((x) => x.p);
+	const note = (text) => QUIET.some((re) => re.test(text)) || errors.push(text.slice(0, 200));
+	page.on('console', (m) => m.type() === 'error' && note(m.text()));
+	page.on('pageerror', (e) => note('PAGEERROR ' + String(e)));
+	const queue = crawl ? pats.filter((x) => !x.dyn).map((x) => x.p) : [...listed];
 	const done = new Set();
 	const patDone = {};
 	while (queue.length) {
 		const path = queue.shift();
-		const pat = patternOf(path.split('?')[0]);
-		if (!pat || done.has(path)) continue;
-		if (prevDone.has(role + ' ' + path)) {
-			done.add(path);
-			patDone[pat] = (patDone[pat] || 0) + 1;
-			(routesSeen[pat] = routesSeen[pat] || []).push(role);
-			continue;
-		}
+		if (done.has(path)) continue;
 		done.add(path);
-		// at most two URLs per dynamic pattern, one per static
-		patDone[pat] = patDone[pat] || 0;
-		if (patDone[pat] >= (pat.includes('[') ? 2 : 1)) continue;
-		if (/^\/(api|go|cal|g|gs|tours|sign-out)\b/.test(path) || /sign-out|delete|\.ics/.test(path))
-			continue;
+		if (only.length && !only.some((o) => path.startsWith(o))) continue;
+		const pat = crawl ? patternOf(path.split('?')[0]) : path;
+		if (crawl) {
+			if (!pat) continue;
+			if (prevDone.has(role + ' ' + path)) {
+				patDone[pat] = (patDone[pat] || 0) + 1;
+				(routesSeen[pat] = routesSeen[pat] || []).push(role);
+				continue;
+			}
+			// at most two URLs per dynamic pattern, one per static
+			if ((patDone[pat] || 0) >= (pat.includes('[') ? 2 : 1)) continue;
+			if (/^\/(api|go|cal|g|gs|tours|sign-out)\b/.test(path) || /sign-out|delete|\.ics/.test(path))
+				continue;
+		}
 		errors = [];
 		let res;
 		try {
@@ -226,29 +294,34 @@ for (const [role, cookie] of Object.entries(ROLES).filter(([r]) => !only || only
 			res = await page.goto(base + path, { waitUntil: 'load', timeout: 40000 });
 		} catch (e) {
 			rows.push({ role, path, pat, fail: String(e).slice(0, 80) });
+			if (!crawl) fail('-', role, path, `did not load (${String(e).slice(0, 80)})`);
 			continue;
 		}
 		const status = res?.status() ?? 0;
 		const final = new URL(page.url()).pathname;
-		if (status >= 400 || patternOf(final) !== pat) {
-			rows.push({ role, path, pat, status, redirected: final !== path ? final : undefined });
+		const moved = crawl ? patternOf(final) !== pat : final !== path.split('?')[0];
+		if (status >= 400 || moved) {
+			rows.push({ role, path, pat, status, redirected: moved ? final : undefined });
+			if (!crawl) fail('-', role, path, moved ? `redirected to ${final}` : `status ${status}`);
 			continue;
 		}
-		patDone[pat]++;
+		patDone[pat] = (patDone[pat] || 0) + 1;
 		(routesSeen[pat] = routesSeen[pat] || []).push(role);
 		await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
 		await page.evaluate(() => document.fonts.ready);
-		// discover links
-		const links = await page.evaluate(() =>
-			[...document.querySelectorAll('a[href]')]
-				.map((a) => a.getAttribute('href'))
-				.filter((h) => h && h.startsWith('/') && !h.startsWith('//'))
-		);
-		for (const l of links) {
-			const clean = l.split('#')[0];
-			if (clean && !done.has(clean)) queue.push(clean);
+		if (crawl) {
+			const links = await page.evaluate(() =>
+				[...document.querySelectorAll('a[href]')]
+					.map((a) => a.getAttribute('href'))
+					.filter((h) => h && h.startsWith('/') && !h.startsWith('//'))
+			);
+			for (const l of links) {
+				const clean = l.split('#')[0];
+				if (clean && !done.has(clean)) queue.push(clean);
+			}
 		}
-		for (const w of WIDTHS) {
+		checked++;
+		for (const w of widths) {
 			await page.setViewportSize({ width: w, height: heightFor(w) });
 			await page.waitForTimeout(220);
 			let m;
@@ -257,16 +330,11 @@ for (const [role, cookie] of Object.entries(ROLES).filter(([r]) => !only || only
 			} catch (e) {
 				m = { evalFail: String(e).slice(0, 80) };
 			}
-			rows.push({
-				role,
-				path,
-				pat,
-				w,
-				status,
-				errors: w === WIDTHS[0] ? errors.slice(0, 3) : undefined,
-				...m
-			});
-			if (SHOT_WIDTHS.has(w)) {
+			rows.push({ role, path, pat, w, status, ...m });
+			if (m.hscroll) fail(w, role, path, `horizontal scroll, ${m.hscroll}px`);
+			if (m.wrapGutL != null && m.wrapGutL <= 0)
+				fail(w, role, path, `no gutter: ${m.wrapEl} in page-wrap sits at ${m.wrapGutL}px`);
+			if (out && flag('shots') && SHOT_WIDTHS.has(w)) {
 				await page
 					.screenshot({
 						path: join(out, 'shots', `${role}__${slug(path)}__${w}.jpg`),
@@ -277,15 +345,23 @@ for (const [role, cookie] of Object.entries(ROLES).filter(([r]) => !only || only
 					.catch(() => {});
 			}
 		}
-		// dark theme measure at 375 and 1280 is left to the existing a11y scan.
-		if (rows.length % 7 === 0)
-			writeFileSync(join(out, 'walk' + (tag || '') + '.json'), JSON.stringify(rows));
+		// Errors from the load and from every resize belong to the page, not to one width.
+		const row = rows.findLast((r) => r.role === role && r.path === path && r.w === widths[0]);
+		if (row) row.errors = errors.slice(0, 3);
+		for (const e of new Set(errors.slice(0, 3))) fail('-', role, path, `console error: ${e}`);
+		if (checked % 10 === 0) save(rows);
 	}
+	if (traceDir) await ctx.tracing.stop({ path: join(traceDir, `ui-walk-${role}.zip`) });
 	await ctx.close();
-	console.log(role, 'done', Object.keys(patDone).filter((k) => patDone[k]).length, 'routes');
 }
 await browser.close();
-writeFileSync(join(out, 'walk' + (tag || '') + '.json'), JSON.stringify(rows));
-const never = patterns.filter((p) => !routesSeen[p]);
-writeFileSync(join(out, 'never' + (tag || '') + '.json'), JSON.stringify(never, null, 1));
-console.log('rows', rows.length, 'routes total', patterns.length, 'never reached', never.length);
+save(rows);
+if (crawl) {
+	const never = patterns.filter((p) => !routesSeen[p]);
+	if (out) writeFileSync(join(out, 'never.json'), JSON.stringify(never, null, 1));
+	console.log(`routes ${patterns.length}, never reached ${never.length}`);
+}
+console.log(
+	`ui:walk: ${checked} pages at ${widths.length} widths (${widths.join(', ')}), ${problems.length} problems`
+);
+process.exit(problems.length ? 1 : 0);
