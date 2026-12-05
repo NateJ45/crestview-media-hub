@@ -63,6 +63,9 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['coordinator', 'admin', 'editor'],
 	'settings.safeguarding': ['coordinator', 'admin'],
+	// Stream report (2026-12-04): leaders only, new, nothing opened it before.
+	'stream.read': ['coordinator', 'admin'],
+	'stream.edit': ['coordinator', 'admin'],
 	'todos.read': ['volunteer', 'coordinator', 'admin'],
 	'todos.manage': ['coordinator', 'admin'],
 	// Booth links (2026-12-04): new, nothing opened them before; the AV team's lamps follow the
@@ -87,6 +90,9 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'chat.oversee': ['coordinator', 'admin'],
 	// Planning Center (2026-12-04): admins only, no old grant reached anything like it.
 	'worship.planning': ['admin'],
+	// Licensing (2026-12-04): leaders only, no old grant reached anything like it.
+	'songs.manage': ['coordinator', 'admin'],
+	'licences.manage': ['coordinator', 'admin'],
 	'captions.run': ['coordinator', 'admin'],
 	'captions.switch': ['admin'],
 	'captions.transcripts': ['coordinator', 'admin']

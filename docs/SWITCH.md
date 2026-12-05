@@ -470,9 +470,26 @@ Nothing to turn on, no new secret, but deploy in this order:
 
 Then check on the live site with two devices on a service day: start, one Go, End. Nothing is emailed and the Sheet is not touched.
 
-## Sunday recap: online viewer numbers (nothing built, no switch)
+## Stream report (built 2026-12-04; sources off until you set their secrets)
 
-The recap has a box a coordinator types the number into; the hub calls no outside service. An automatic number would need: which video service the stream goes to, an API key or sign-in for the church's own channel held as a Worker secret, a read after the service ends (from the pull, never a public request), only a total stored (no viewer details), and the typed number winning over the automatic one. Check the service's terms and who owns the account first (`docs/OWNERSHIP.md`). Nothing in the recap, thanks or practice emails anyone.
+`/admin/stream` and the recap's stream line work today with no switch: a leader types the numbers. A source fills them in by itself only after you do the steps below, and a typed number always wins over an automatic one. Counts only; nothing is public and nothing is emailed.
+
+**YouTube (free, read only, an API key and no sign-in):**
+
+1. In Google Cloud (the church's own project, see `docs/OWNERSHIP.md`), enable "YouTube Data API v3" and create an API key. Restrict it to that API.
+2. Find the channel id (starts with `UC`, 24 characters) in YouTube Studio, Settings, Channel, Advanced.
+3. Store both as Worker secrets (never in chat or the repo): `wrangler secret put YOUTUBE_API_KEY` and `wrangler secret put YOUTUBE_CHANNEL_ID`. Either one unset keeps it off.
+4. On a service day, check `/admin/stream` after the service: the busiest moment fills in by itself, views after a day and a week fill in on Monday and the next Sunday. The Data API gives no watch time, so type that if you want it.
+
+Quota: about 2 units a pull on service mornings and about 2 an hour otherwise, far under the free 10,000 a day.
+
+**Subsplash:** not connected. It comes with the `/watch` read; until then type the numbers.
+
+**Way back:** delete the secrets. Typed rows and what was already read stay; take a row off with "Take off" (archived, never deleted).
+
+## Sunday recap: online viewer numbers
+
+The recap keeps its own "Watching online" box a leader types into; the stream report above is the fuller version and feeds the recap's starting words.
 
 ## After each step
 

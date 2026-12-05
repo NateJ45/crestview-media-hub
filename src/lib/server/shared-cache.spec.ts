@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import {
 	instrumentD1,
+	MAX_TOTAL_CHARS,
+	sharedCacheSize,
 	sharedReadTables,
 	withTiming,
 	writtenSharedTables,
@@ -102,6 +104,25 @@ describe('shared read cache across requests', () => {
 			return [before, await meta(a)];
 		});
 		expect(out).toEqual(['one', 'now']);
+	});
+
+	it('keeps a big result, and drops the oldest when the total passes its budget', async () => {
+		const { a } = setup();
+		const big = 'x'.repeat(Math.floor(MAX_TOTAL_CHARS / 4) + 1000); // four of these do not fit
+		for (const k of ['a', 'b', 'c', 'd'])
+			await a.prepare(`INSERT INTO meta (key, value) VALUES (?, ?)`).bind(k, big).run();
+		const read = (k: string) =>
+			req(() => a.prepare(`SELECT value FROM meta WHERE key = ?`).bind(k).first());
+		await read('a');
+		expect((await read('a')).t.cached).toBe(1); // a big result is kept
+		await read('b');
+		await read('c');
+		await read('d');
+		const size = sharedCacheSize(a);
+		expect(size.chars).toBeLessThanOrEqual(MAX_TOTAL_CHARS);
+		expect(size.entries).toBe(3);
+		expect((await read('a')).t.cached).toBe(0); // the oldest went
+		expect((await read('d')).t.cached).toBe(1);
 	});
 
 	it('never keeps a table that is not shared', async () => {

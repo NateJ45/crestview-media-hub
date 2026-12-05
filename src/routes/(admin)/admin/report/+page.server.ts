@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { can } from '#lib/capabilities.js';
 import { addDays, todayIso } from '#lib/server/db.js';
 import { reach } from '#lib/server/push.js';
 import { reportData } from '#lib/server/report-data.js';
@@ -18,5 +19,5 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		reach(env.DB)
 	]);
 	// Phones: counts only, never who.
-	return { ...report, misses, reach: phones };
+	return { ...report, misses, reach: phones, streamLink: can(locals.roles, 'stream.read') };
 };

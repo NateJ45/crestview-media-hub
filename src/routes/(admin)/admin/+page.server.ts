@@ -26,10 +26,13 @@ import { repeatedMisses } from '#lib/server/search/loop.js';
 import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
+import { licencesDue } from '#lib/server/licensing.js';
+import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
 import { shootsForQueue } from '#lib/server/shoot-pipeline.js';
+import { newRequestsForQueue } from '#lib/server/media-requests.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -78,7 +81,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		interests,
 		youthQ,
 		events,
+		requests,
 		back,
+		licences,
 		shoots
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
@@ -114,8 +119,12 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		youthQueueFor(env.DB, locals.roles),
 		// Events in the next two weeks still short of crew, own teams only (events.manage).
 		eventsForQueue(env.DB, locals.roles, today),
+		// New media requests nobody has looked at (requests.manage).
+		can(locals.roles, 'requests.manage') ? newRequestsForQueue(env.DB).catch(() => []) : [],
 		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
 		backForQueue(env.DB, today).catch(() => []),
+		// Licences due for renewal within 30 days (licences.manage).
+		can(locals.roles, 'licences.manage') ? licencesDue(env.DB, today).catch(() => []) : [],
 		// Shoots stuck on one pipeline step for over a week (shoots.manage; never throws).
 		shootsForQueue(env.DB, locals.roles, today)
 	]);
@@ -166,7 +175,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		clips,
 		interests,
 		events,
+		requests,
 		back,
+		licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
 		shoots,
 		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
