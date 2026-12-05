@@ -916,7 +916,7 @@ from 1024px): use it for any new `position: sticky` in a signed-in page.
 (tabindex -1) full bleed, then `Closing`; background `--bg`, no rounded panel. The first block
 clears the corners (`--topline-h`); the home hero runs under them. `--dock-clear` keeps the foot
 of the page above the Dock; a sticky card uses `--sticky-top`.
-The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9).
+The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) already carries its own sign-in button, so its page passes `prompt={false}` and never repeats it (public polish, 2026-12-05). The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
 
 - **The shape** (2026-11-28): the public side is one landing page (home) with a few pages beside
   it: `/creative`, `/watch`, `/learn`, `/try` and sign in. `/jobs`, `/sunday`, `/get-involved` and
@@ -1322,6 +1322,107 @@ The four dashboards, `/admin` (Today), `/my`, Insights (`/admin/report`) and Rot
   `dashBuild()`, and lay it out as a `.dash` (or mark its card columns `.build`, never nested).
   A new chart reads `--bd` and `--build-data` under `:global(html[data-build='in'])` and switches
   its entrance off under `still`.
+
+## Polish bar (2026-12-05, the polish campaign)
+
+What a finished page looks like. Page sessions walk this list for every page; each line names the
+component to reach for, so a fix lands in the shared piece when the shared piece is wrong (and is
+reported to the foundation session, never patched around in a page).
+
+**Look at it first.** `/dev/kit` (dev server only, a 404 anywhere else, in no nav) draws the shared
+components in their states. Screenshot your page at 1440 and 390, light and dark, Standard and
+Large text, and run the 320 reflow check (`scrollWidth > innerWidth`) before and after.
+
+1. **Header.** One `PageHeader`: title, one-line `lede`, `status`, at most one `primary` action and
+   the rest in `menu`. Views of one thing are `Tabs`; a back link is `back`. No page-local title
+   styles, no second row of buttons.
+2. **Grid and width.** Dashboards and tables use the width (`.dash`, `DataTable`, `AutoGrid`);
+   forms, detail and reading pages take a measure (`FormLayout`, `--measure-form`). One `--gutter`
+   between cards; spacing only from `--s-*` and the page templates, never a hand gap.
+3. **Cards.** `Card` with `title`, `figure`, `link` or `action` in its header (title, figure and
+   action on one line; a long title truncates, never wraps behind a chip). No card inside a card.
+4. **Lists and tables.** Phone: `ListRow` (48 or 56px) or `DataTable` roles. Desktop: `DataTable`
+   with sortable heads, numbers right aligned, truncation with a full-text title, rows 44px. A
+   linked row with its own action button draws no chevron. Filters are one `Toolbar` or one
+   `ChipRow` that scrolls, never two rows of chips.
+5. **Forms.** `Field` for every input: label above, `hint` under, `error` replaces the hint, in
+   words that say how to fix it ("Enter an email address", never "Invalid"). `optional` marks the
+   exception, not the rule. A character counter ends at its input's right edge, and a confirm's
+   summary rows share one baseline. One submit `Button` with `busy`/`busyLabel`; a form that can be lost
+   uses `Sheet dirty`. Destructive or hard-to-undo actions go through `ConfirmSheet` (the safe
+   choice on the left, the action's own word on the button).
+6. **Every state.** Loading is `Skeleton` in the final layout (`rows`, `block`, `profile`), shown
+   after 300ms. Empty is `EmptyState`: `first` explains and offers one action, `filtered` offers
+   "Clear filters", `done` and `nobody` offer nothing. Errors say what happened and what to do;
+   a refusal never reveals who or why (see the page's privacy rules). A completed action toasts
+   within 100ms (`toast`), with Undo where one is possible.
+7. **Controls.** Heights come from `--btn-h`, `--input-h`, `--row-table`, `--row-list` (they follow Standard,
+   Large and Compact; never a pixel height). Touch targets are 44px: a smaller visible control
+   keeps its target with a `::after` inset, and a sideways scroll arrow is `--tap` wide. Icon-only
+   buttons are `IconButton` (label and tooltip). Hover also shows on focus and touch.
+8. **Colour and meaning.** Hues from `semantics.ts`; status is always an icon or word beside the
+   colour (`StatusChip`, `StatusLamp`); "not yet" is neutral, never red.
+9. **Motion.** Toggled blocks `transition:expand`, new things `in:rise`, theme and text size
+   `softSwap`; under `prefers-reduced-motion` fades or nothing; nothing snaps.
+10. **Phone.** One docked `ActionBar` at most, above the tab bar; sheets from the bottom
+    (`Sheet`); no horizontal scroll at 320; Large text never wraps a control onto a line of its
+    own (check the chevron, chip and action cells in every list row).
+
+### Admin, edit and settings pages
+
+Nathan (2026-12-05): these must be very high quality and easy for anyone to use, never feel bolted
+on. A leader who has never been trained should finish the job from the page alone. Every
+`/admin` page, every edit screen and every settings page is built from exactly one of the three
+templates below; a page that fits none is raised with the foundation session, not improvised.
+References (patterns only): Linear and Vercel settings (grouped rows, one state each, a quiet
+"Saved"), Stripe Dashboard (a record's Details beside its history), Shopify admin (the save bar
+that appears with unsaved changes, with Discard), Notion and Sanity/Contentful editors (a list
+beside one open record, Publish as the one primary, history you can restore).
+
+**1. Settings page** (`/my/settings`, `/admin/switches`, hub settings). `PageHeader` (or
+`AdminHeader`), then `SettingsGroup` per topic (an icon tile, a title, one state chip, one flat
+panel) holding `SettingRow`s: name and one-line hint on the left, the control on the right
+(`Switch`, `Segmented`, `Button`, `Menu`), `value` for the current choice, `consequence` for what
+it does to other people, `tag` for "Sends to phones". A switch saves on the press and says `saved`
+beside itself with no toast; anything that needs more than one control or a typed value opens a
+`Sheet` or its own page (`href`). A master switch uses `SettingsGroup dim`. One or two columns
+from 1024px, one below; groups never nest.
+
+**2. List plus editor** (`/admin/content/*`, `/admin/pages/<slug>`, guides, checklists). `ContentList`
+or `ListPane` on the left (the siblings of the record, never page links), `EditorFrame` for the
+record (the writing in the main column, one Details card for state, last saved by whom, who sees
+it, then Preview and Sharing), `ListEditor` for lists of items (open a row to edit; move up and
+down are buttons; Archive, never delete; a row's buttons drop under its title on a phone). The
+save bar (`EditorBar`) holds Preview, Save draft and Publish: Publish is the one primary; a
+disabled button always says why beside it ("Change something first."); unsaved changes are named,
+and leaving asks "Discard changes?" first (`Sheet dirty`). A server problem sits next to its field
+(`problems`), never only in a toast. Publish asks "What did you change?" once, and History lists
+versions with Restore into the draft.
+
+**3. Form page** (add someone, a new item, a request). `FormLayout` (720px, `wide` 960px) around
+a `<form method="post" use:enhance>`: groups of `Field`s, optional ones in `more`, then the
+buttons with the one primary first. Validate on the server, show the problem under its field and
+keep what was typed. Lists with row actions are `DataTable` (an `act` cell: one `Edit` button,
+the rest in a `Menu`, anything that removes last and marked `danger`); several at once is
+`selectable` with `BulkBar`; finding things is one `Toolbar` (search, filters, a count). Removing
+or sending anything goes through `ConfirmSheet`, then a toast with Undo where undo exists.
+
+**Words for a non-technical leader** (every label, hint, button, error, empty state):
+
+1. Say what the thing is for, in the words a leader already uses (Sunday, rota, leader, team),
+   never a system word (document, kind, slug, payload, role key, mirror, D1, endpoint).
+2. A label is a noun ("Service time"), a button is the verb and the thing ("Publish this page",
+   not "Submit"), a hint is one short sentence about what to type or what happens.
+3. Say what a change does to other people before it happens ("Everyone on the team gets a
+   buzz"), and the way back after ("You can find it under Archived").
+4. An error says what is wrong and how to fix it, next to the field; never a code, never blame.
+5. An empty page says what goes here and offers the one action that starts it.
+6. Dates and times in the church's words ("Sunday, Dec 20, 9:30 am"), numbers with their unit,
+   "leader" never "coordinator" (words people see only).
+7. Never ask for something the app already knows; default every field to the likeliest value.
+
+Finishing check: no console errors, `npm run ui:tokens` still at its baseline, and the page
+works with the keyboard alone (visible 3px focus ring, logical order, Escape closes overlays).
 
 ## Components (`src/lib/components/ui/`)
 

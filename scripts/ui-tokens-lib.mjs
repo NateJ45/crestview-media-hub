@@ -39,7 +39,8 @@ const AREA_RULES = [
 		/^src\/lib\/components\/ui\//,
 		/^src\/lib\/components\/[^/]+$/,
 		/^src\/lib\/editor\//,
-		/^src\/routes\/[^/]+$/
+		/^src\/routes\/[^/]+$/,
+		/^src\/routes\/dev\//
 	],
 	[
 		'public',

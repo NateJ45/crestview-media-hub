@@ -26,7 +26,9 @@ export const actions: Actions = {
 			return fail(400, {
 				email: typed,
 				shared,
-				problem: 'That does not look like an email address.'
+				problem: typed.trim()
+					? 'That does not look like an email address.'
+					: 'Type the email address the rota uses.'
 			});
 		}
 		let ip = 'unknown';

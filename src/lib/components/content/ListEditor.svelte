@@ -275,7 +275,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
-		flex: 1 1 13rem;
+		flex: 1 1 18rem; /* wide enough that a phone puts the buttons on a second line, not beside a squeezed title */
 		min-width: 0;
 		min-height: var(--btn-h-lg);
 		padding: var(--s-2) var(--s-3);

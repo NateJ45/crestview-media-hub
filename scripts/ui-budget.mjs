@@ -14,7 +14,8 @@ function walk(dir) {
 	for (const e of readdirSync(dir, { withFileTypes: true })) {
 		const p = join(dir, e.name);
 		if (e.isDirectory()) out.push(...walk(p));
-		else if (e.name.endsWith('.svelte')) out.push(p);
+		// src/routes/dev is the dev-only component gallery: not a page, a 404 outside `vite dev`.
+		else if (e.name.endsWith('.svelte') && !/[\\/]routes[\\/]dev[\\/]/.test(p)) out.push(p);
 	}
 	return out;
 }
