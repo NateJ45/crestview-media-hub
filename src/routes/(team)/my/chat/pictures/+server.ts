@@ -1,5 +1,6 @@
 // Post a message with one picture (team chat step 5, docs/REFERENCE.md "Team chat"). A same-origin
-// multipart POST: `room`, `file`, optional `body` (the caption) and `replyTo`. The person is
+// multipart POST: `room`, `file`, optional `body` (the caption), `replyTo`, `ref` (an inline
+// reply), `alt` (the writer's own words) and `spoiler` ('1': tap to show). The person is
 // `locals`; access is `accessForRoom` again; the picture's real type is read from its bytes, its
 // location is stripped before it reaches R2 (`postMessage`), and the same per-person limit holds.
 // Answers JSON like /my/chat/api; every refusal of the room itself is the same plain 404.
@@ -37,8 +38,14 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 	const replyTo = form.get('replyTo');
 	const r = await postMessage(env.DB, viewer, access, form.get('body') ?? '', new Date(), {
 		replyTo: replyTo ? replyTo : undefined,
+		ref: form.get('ref') ?? undefined,
 		adminEmails: env.ADMIN_EMAILS,
-		picture: { bytes: new Uint8Array(await file.arrayBuffer()), bucket: env.MEDIA }
+		picture: {
+			bytes: new Uint8Array(await file.arrayBuffer()),
+			bucket: env.MEDIA,
+			alt: form.get('alt') ?? '',
+			spoiler: form.get('spoiler') === '1'
+		}
 	});
 	if (!r.ok) {
 		const message =

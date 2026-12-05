@@ -29,12 +29,22 @@ export interface Pending {
 	key: number;
 	body: string;
 	replyTo: number | null;
+	/** An inline reply (build A1): the room message this answers. */
+	ref?: number | null;
 	failed: boolean;
 	/** A picture on its way (step 5): the prepared file and a local preview of it. */
-	picture?: { blob: Blob; name: string; preview: string };
+	picture?: { blob: Blob; name: string; preview: string; alt?: string; spoiler?: boolean };
 }
 
-export type SendResult = { ok: true } | { ok: false; message: string; keep: boolean };
+export type SendResult = { ok: true; id?: number } | { ok: false; message: string; keep: boolean };
+
+/** A picture as the composer hands it over: the prepared file, alt text and "tap to show". */
+export interface OutPicture {
+	blob: Blob;
+	name: string;
+	alt?: string;
+	spoiler?: boolean;
+}
 
 const messageOf = async (res: Response) =>
 	((await res.json().catch(() => null)) as { message?: string } | null)?.message;
@@ -190,23 +200,29 @@ export class Feed {
 
 	// ---------- sending ----------
 
-	async send(body: string, replyTo: number | null = null): Promise<SendResult> {
-		this.pending.push({ key: this.nextKey++, body, replyTo, failed: false });
+	async send(
+		body: string,
+		replyTo: number | null = null,
+		ref: number | null = null
+	): Promise<SendResult> {
+		this.pending.push({ key: this.nextKey++, body, replyTo, ref, failed: false });
 		const p = this.pending[this.pending.length - 1];
 		return this.deliver(p);
 	}
 
 	/** Send one picture with an optional caption: shown at once from a local preview. */
 	async sendPicture(
-		picture: { blob: Blob; name: string },
+		picture: OutPicture,
 		caption: string,
-		replyTo: number | null = null
+		replyTo: number | null = null,
+		ref: number | null = null
 	): Promise<SendResult> {
 		const preview = URL.createObjectURL(picture.blob);
 		this.pending.push({
 			key: this.nextKey++,
 			body: caption,
 			replyTo,
+			ref,
 			failed: false,
 			picture: { ...picture, preview }
 		});
@@ -231,6 +247,9 @@ export class Feed {
 		f.set('room', this.room);
 		f.set('body', p.body);
 		if (p.replyTo) f.set('replyTo', String(p.replyTo));
+		if (p.ref) f.set('ref', String(p.ref));
+		if (p.picture.alt) f.set('alt', p.picture.alt);
+		if (p.picture.spoiler) f.set('spoiler', '1');
 		f.set('file', p.picture.blob, p.picture.name);
 		return fetch(PICTURES, { method: 'POST', body: f });
 	}
@@ -243,12 +262,14 @@ export class Feed {
 				: await this.post({
 						op: 'post',
 						body: p.body,
-						...(p.replyTo ? { replyTo: p.replyTo } : {})
+						...(p.replyTo ? { replyTo: p.replyTo } : {}),
+						...(p.ref ? { ref: p.ref } : {})
 					});
 			if (res.ok) {
+				const sent = (await res.json().catch(() => null)) as { id?: number } | null;
 				await this.load();
 				this.discard(p.key);
-				return { ok: true };
+				return { ok: true, ...(typeof sent?.id === 'number' ? { id: sent.id } : {}) };
 			}
 			const why = await messageOf(res);
 			// A refusal the person can fix (too long, going quickly) goes back into the field.

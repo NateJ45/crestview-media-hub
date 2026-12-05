@@ -129,7 +129,7 @@
 				type="button"
 				class="disc"
 				aria-expanded={!shut[key]}
-				aria-controls="rg-{key}"
+				aria-controls={shown.length ? `rg-${key}` : undefined}
 				onclick={() => toggle(key)}
 			>
 				<span class="chev" class:open={!shut[key]}><Icon name="chevron" size={12} /></span>
@@ -273,8 +273,8 @@
 					<li>
 						<a
 							class="item"
-							href="/my/chat/manage"
-							aria-current={path.startsWith('/my/chat/manage') ? 'page' : undefined}
+							href="/my/chat/settings/rooms"
+							aria-current={path.startsWith('/my/chat/settings') ? 'page' : undefined}
 						>
 							<span class="glyph" aria-hidden="true"><Icon name="sliders" size={18} /></span>
 							<span class="name">Rooms and shelf</span>

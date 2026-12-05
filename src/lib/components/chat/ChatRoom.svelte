@@ -11,6 +11,7 @@
 	import { deserialize } from '$app/forms';
 	import { Feed } from '#lib/chat-client.svelte.js';
 	import { clock, roomSem, toneOf, type RoomItem } from '#lib/chat-ui.js';
+	import { plainWords } from '#lib/chat-prefs.js';
 	import { rise } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
 	import type { ChatMessage } from '#lib/chat.js';
@@ -49,6 +50,8 @@
 		prompts: string[];
 		mayPost: boolean;
 		pin: boolean;
+		/** Build A1: the person's unsent words in this room (D1), put back into the bar. */
+		draft?: string;
 		/** Step 5: this person may attach pictures here. */
 		pictures?: boolean;
 		/** Step 5: a leader who may move a picture to the media library. */
@@ -230,7 +233,7 @@
 					...(room.dm?.group
 						? [{ label: 'Name this conversation', onselect: () => openEdit('rename-dm') }]
 						: []),
-					...(manageRoom ? [{ label: 'Rooms and shelf', href: '/my/chat/manage' }] : []),
+					...(manageRoom ? [{ label: 'Chat settings', href: '/my/chat/settings/rooms' }] : []),
 					...(room.dm
 						? [{ label: 'Leave conversation', onselect: () => (leaveOpen = true), danger: true }]
 						: []),
@@ -325,6 +328,21 @@
 	}
 
 	// ---------- threads ----------
+
+	/** Reply (build A1): the bar names the person and the first words, the send carries the id. */
+	function quote(m: ChatMessage) {
+		composer?.quote({
+			id: m.id,
+			who: m.who.split(' ')[0],
+			words: plainWords(m.body).slice(0, 80),
+			picture: !!m.picture
+		});
+	}
+	/** The + sheet's Thread: send what is typed, then open that message's thread. */
+	async function sendThenThread(body: string) {
+		const r = await feed.send(body);
+		if (r.ok && r.id) openThread(r.id);
+	}
 
 	function openThread(id: number) {
 		threadId = id;
@@ -426,6 +444,7 @@
 					{highlight}
 					label="{room.label} messages"
 					onreply={embedded ? undefined : openThread}
+					onquote={feed.mayPost ? quote : undefined}
 					moveToLibrary={room.moveToLibrary}
 					onedit={(body) => composer?.fill(body)}
 					onperson={embedded ? undefined : openCard}
@@ -450,10 +469,13 @@
 						{/snippet}
 						<Composer
 							bind:this={composer}
-							onsend={(body) => feed.send(body)}
+							onsend={(body, ref) => feed.send(body, null, ref)}
 							onpicture={room.pictures
-								? (pic, caption) => feed.sendPicture(pic, caption)
+								? (pic, caption, ref) => feed.sendPicture(pic, caption, null, ref)
 								: undefined}
+							onthread={embedded ? undefined : sendThenThread}
+							room={room.id}
+							draft={room.draft ?? ''}
 							onemoji={(e) => feed.recordEmoji(e)}
 							placeholder={sunday
 								? 'Message the crew'

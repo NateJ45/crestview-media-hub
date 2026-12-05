@@ -4,6 +4,9 @@
 	// heading, Recent and Team rows first, then the Unicode groups (default tone only). The grid is
 	// 8 columns of buttons named by their short name, with arrow-key roving focus. Esc closes and
 	// focus goes back to where it was. The parent decides what a pick does.
+	// `inline` (build A1, the message bar's picker): drawn in place inside `ChatPicker`, Team first,
+	// then Frequently used (D1, most used first), then the groups, with the jump strip at the foot.
+	// A pick there leaves the picker open so several emoji can go in.
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { EMOJI_GROUPS } from '#lib/chat-emoji-data.js';
@@ -17,17 +20,22 @@
 	let {
 		open = $bindable(false),
 		anchor = null,
-		onpick
+		onpick,
+		inline = false
 	}: {
 		open?: boolean;
 		/** The button it hangs from (wide screens): the popover sits above it. */
 		anchor?: HTMLElement | null;
 		onpick: (emoji: string) => void;
+		/** Drawn in place (inside the message bar's picker), not as its own popover or sheet. */
+		inline?: boolean;
 	} = $props();
 
 	const uid = $props.id();
 	const shelf = $derived(page.data.shelf as Shelf | undefined);
-	const recent = $derived((page.data.recentEmoji as string[] | undefined) ?? []);
+	const recent = $derived(
+		((inline ? page.data.frequentEmoji : page.data.recentEmoji) as string[] | undefined) ?? []
+	);
 
 	interface Item {
 		value: string;
@@ -80,8 +88,14 @@
 			return [{ id: 'results', label: 'Results', items: out }];
 		}
 		const s: Section[] = [];
-		if (recentItems.length) s.push({ id: 'recent', label: 'Recent', items: recentItems });
-		if (teamItems.length) s.push({ id: 'team', label: 'Team', items: teamItems });
+		if (inline) {
+			if (teamItems.length) s.push({ id: 'team', label: 'Team emoji', items: teamItems });
+			if (recentItems.length)
+				s.push({ id: 'recent', label: 'Frequently used', items: recentItems });
+		} else {
+			if (recentItems.length) s.push({ id: 'recent', label: 'Recent', items: recentItems });
+			if (teamItems.length) s.push({ id: 'team', label: 'Team', items: teamItems });
+		}
 		for (const g of EMOJI_GROUPS)
 			s.push({
 				id: g.id,
@@ -125,6 +139,7 @@
 
 	function pick(v: string) {
 		onpick(v);
+		if (inline) return;
 		open = false;
 		if (opener instanceof HTMLElement) opener.focus();
 	}
@@ -196,7 +211,7 @@
 				placeholder="Search emoji"
 			/>
 		</div>
-		{#if cat.length}
+		{#if cat.length && !inline}
 			<div class="cats" role="group" aria-label="Categories">
 				{#each cat as c (c.id)}
 					<button type="button" class="cat" aria-label={c.label} onclick={() => to(c.id)}>
@@ -231,10 +246,25 @@
 				</section>
 			{/each}
 		</div>
+		{#if cat.length && inline}
+			<div class="cats foot" role="group" aria-label="Jump to a group">
+				{#each cat as c (c.id)}
+					<button type="button" class="cat" aria-label={c.label} onclick={() => to(c.id)}>
+						{#if c.glyph}<span aria-hidden="true">{c.glyph}</span>
+						{:else if c.id === 'recent'}<Icon name="clock" size={18} />
+						{:else}<Icon name="team" size={18} />{/if}
+					</button>
+				{/each}
+			</div>
+		{/if}
 	</div>
 {/snippet}
 
-{#if open}
+{#if inline}
+	{@render body()}
+{/if}
+
+{#if open && !inline}
 	{#if wide}
 		<div
 			bind:this={pop}
@@ -291,6 +321,11 @@
 		padding: var(--s-2) 0;
 		overflow-x: auto;
 		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the category row */
+	}
+	.cats.foot {
+		padding: var(--s-1) 0 0;
+		border-top: 1px solid var(--ln); /* raw-ok: a hairline over the jump strip */
+		border-bottom: 0;
 	}
 	.cat {
 		flex: none;
