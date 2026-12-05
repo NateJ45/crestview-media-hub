@@ -29,7 +29,8 @@
 		labelFor,
 		sticky = false,
 		bar = $bindable(),
-		after
+		after,
+		flat = false
 	}: {
 		/** The questions to step through (a check after a miss passes only the not-right ones). */
 		questions: PublicQuestion[];
@@ -49,6 +50,8 @@
 		bar?: StepperBar;
 		/** Under a question (a lesson check's "Read that part again"). */
 		after?: Snippet<[PublicQuestion]>;
+		/** Every question on one card (a wide lesson check): no frame per question, hairlines between. */
+		flat?: boolean;
 	} = $props();
 
 	const isAnswered = (x: PublicQuestion) => {
@@ -123,15 +126,22 @@
 			{/each}
 		</ol>
 		<p class="count">
-			<span>Question {at + 1} of {total}</span>
-			<span aria-live="polite">{answered} answered</span>
+			<span aria-live="polite">{answered} of {total} answered</span>
 		</p>
 	</div>
 {/if}
-<ol class="qs" role="list">
+<ol class="qs" class:flat={flat && !stepped} role="list">
 	{#each questions as x, i (x.id)}
 		<li hidden={stepped && i !== at}>
-			<QuestionField q={x} bind:answers label={label(x, i)} focusId="qn-{x.id}" slide={stepped} />
+			<QuestionField
+				q={x}
+				bind:answers
+				label={label(x, i)}
+				focusId="qn-{x.id}"
+				slide={stepped}
+				{flat}
+				big={stepped}
+			/>
 			{#if after}{@render after(x)}{/if}
 		</li>
 	{/each}
@@ -206,7 +216,7 @@
 	.count {
 		margin: 0;
 		display: flex;
-		justify-content: space-between;
+		justify-content: flex-end;
 		gap: var(--s-3);
 		color: var(--ink2);
 		font-size: var(--t-sm);
@@ -224,6 +234,15 @@
 		display: grid;
 		gap: var(--s-2);
 		min-width: 0;
+	}
+	/* One card, every question: a hairline and room between, no frame per question. */
+	.qs.flat {
+		gap: 0;
+	}
+	.qs.flat li + li {
+		margin-top: var(--s-5);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--ln);
 	}
 	.qs li[hidden] {
 		display: none;

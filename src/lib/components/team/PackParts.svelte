@@ -16,7 +16,13 @@
 	{#each PACK_PARTS as p, i (p.id)}
 		<li use:reveal={{ index: i }}>
 			<Card>
-				<h2><span class="ic"><Icon name={p.icon} size={20} /></span>{p.label}</h2>
+				<h2>
+					<span class="ic"><Icon name={p.icon} size={20} /></span>
+					<span class="lab">
+						<small>{i + 1} of {PACK_PARTS.length}</small>
+						{p.label}
+					</span>
+				</h2>
 				<p>{parts[p.id]}</p>
 			</Card>
 		</li>
@@ -32,6 +38,7 @@
 	.parts {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+
 		gap: var(--gutter);
 		align-items: stretch;
 		margin: 0;
@@ -53,6 +60,16 @@
 		margin: 0;
 		font-size: var(--t-md);
 		font-weight: var(--w-bold);
+	}
+	/* The parts are in the order of the day, so each says where it comes. */
+	.lab {
+		display: grid;
+		min-width: 0;
+	}
+	.lab small {
+		color: var(--ink3);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
 	}
 	.ic {
 		display: grid;

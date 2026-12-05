@@ -56,14 +56,16 @@
 						<h3>
 							<a class="whole" href="/my/learn/paths?job={j.job}">{j.label}</a>
 						</h3>
-						{#if levelWords(j)}<Badge tone={levelTone(j.level)}>{levelWords(j)}</Badge>{/if}
 					</div>
 					{#if j.mine && j.level === 'Trained'}
 						<!-- The Training tab says Trained: the path is done with, so no step bar to contradict it. -->
-						<p class="words state">Signed off</p>
+						<p class="words state"><Badge tone="ok">Trained</Badge> Signed off</p>
 					{:else if j.mine && isZero(j.done, j.total)}
 						<!-- Nothing ticked yet: words, not an empty meter. -->
-						<p class="words state">{zeroWords(j.total, 'steps')}</p>
+						<p class="words state">
+							{#if levelWords(j)}<Badge tone={levelTone(j.level)}>{levelWords(j)}</Badge>{/if}
+							{zeroWords(j.total, 'steps')}
+						</p>
 					{:else if j.mine}
 						<div class="prog">
 							<SegMeter
@@ -162,8 +164,12 @@
 			grid-column: 1 / -1;
 		}
 	}
+	@container (min-width: 40rem) {
+		.jobs[data-n='3'] {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
 	@container (min-width: 56rem) {
-		.jobs[data-n='3'],
 		.jobs[data-n='6'] {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
@@ -177,9 +183,9 @@
 		display: flex;
 		flex-direction: column;
 		flex: 1;
-		gap: var(--s-2);
+		gap: var(--s-3);
 		min-width: 0;
-		padding: var(--s-4);
+		padding: var(--s-4) var(--s-4) var(--s-2);
 		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow:
@@ -203,6 +209,9 @@
 		margin: 0;
 		font-size: var(--t-base);
 		font-weight: var(--w-bold);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.whole {
 		color: var(--ink);
@@ -235,22 +244,34 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.state {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
 		margin: 0;
 	}
+	/* The ways into the job: a foot under a hairline, each a quiet word with its own target. */
 	.links {
 		position: relative;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0 var(--s-4);
-		margin: 0;
+		gap: 0 var(--s-1);
+		margin: auto calc(var(--s-2) * -1) 0;
+		padding-top: var(--s-1);
+		border-top: 1px solid var(--ln);
 	}
 	a:not(.whole) {
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--tap);
+		padding: 0 var(--s-2);
+		border-radius: var(--r-sm);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		color: var(--acc);
+		text-decoration: none;
+	}
+	a:not(.whole):hover {
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}

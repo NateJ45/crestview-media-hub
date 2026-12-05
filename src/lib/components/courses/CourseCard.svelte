@@ -105,11 +105,6 @@
 			display: none;
 		}
 	}
-	@media (max-width: 639.98px) {
-		.course {
-			display: none;
-		}
-	}
 	.course {
 		display: flex;
 		flex-direction: column;
@@ -134,5 +129,11 @@
 	.summary {
 		margin: 0;
 		color: var(--ink2);
+	}
+	/* Last, so it wins over the flex above: a phone shows the row alone, never both. */
+	@media (max-width: 639.98px) {
+		.course {
+			display: none;
+		}
 	}
 </style>

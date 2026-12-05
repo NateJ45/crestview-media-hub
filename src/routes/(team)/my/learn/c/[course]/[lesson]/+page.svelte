@@ -16,7 +16,7 @@
 	import LessonCheck from '#lib/components/courses/LessonCheck.svelte';
 	import LessonFoot from '#lib/components/courses/LessonFoot.svelte';
 	import LessonDone from '#lib/components/courses/LessonDone.svelte';
-	import UpNext from '#lib/components/courses/UpNext.svelte';
+	import CourseLessons from '#lib/components/courses/CourseLessons.svelte';
 	import type { StepperBar } from '#lib/components/courses/QuestionStepper.svelte';
 	import GuideBody from '#lib/editor/BlockBody.svelte';
 	import OnThisPage from '#lib/components/wiki/OnThisPage.svelte';
@@ -24,15 +24,8 @@
 	import { spyAfterRender } from '#lib/heading-spy.js';
 	import ReadingTrack from '#lib/components/wiki/ReadingTrack.svelte';
 	import TrainerAsideLink from '#lib/components/trainers/TrainerAsideLink.svelte';
-	import {
-		Button,
-		Card,
-		PageAside,
-		PageHeader,
-		ProgressBar,
-		Ring
-	} from '#lib/components/ui/index.js';
-	import { contentsOf, lessonAside, worthContents } from '#lib/page-aside.js';
+	import { Card, PageAside, PageHeader } from '#lib/components/ui/index.js';
+	import { contentsOf, worthContents } from '#lib/page-aside.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -53,9 +46,6 @@
 			(id) => (wikiUi.activeHeading = id)
 		)
 	);
-	const where = $derived(
-		lessonAside({ n: l.n, of: l.of, done: data.doneCount, hasNext: !!data.next })
-	);
 </script>
 
 <Seo title={`${l.title} · ${data.course.title}`} noindex />
@@ -66,10 +56,8 @@
 			title={l.title}
 			lede={l.summary || undefined}
 			back={{ href: base, label: data.course.title }}
+			status="Lesson {l.n} of {l.of}, about {l.minutes} min"
 		>
-			{#snippet meta()}
-				<span>Lesson {l.n} of {l.of}, about {l.minutes} min</span>
-			{/snippet}
 			{#snippet actions()}
 				{#if can(page.data.myRoles, 'training.edit')}
 					<EditThis href="/admin/courses/{data.course.slug}" />
@@ -77,13 +65,10 @@
 			{/snippet}
 		</PageHeader>
 
+		<!-- The sticky reading line is the page's one progress readout; the course's own meter is
+		     the outline beside the text. -->
 		{#if data.justDone}
 			<LessonDone n={data.justDone} done={data.doneCount} total={l.of} />
-		{:else}
-			<!-- Wide screens only: on a phone the sticky reading line is the one progress readout. -->
-			<div class="pa-beside-only">
-				<ProgressBar value={data.doneCount} max={l.of} label="Lessons done in this course" />
-			</div>
 		{/if}
 
 		{#if worthContents(headings)}
@@ -130,38 +115,22 @@
 			stepper={checkBar}
 		/>
 
-		<UpNext {base} lessons={data.upNext.lessons} quiz={data.upNext.quiz} />
-
 		{#snippet aside()}
-			<!-- Beside the text only: folded under it, the docked bar does this card's job. -->
+			<!-- Beside the text only: the whole course as a path, the lesson on screen marked. On a
+			     phone the header's back link and the docked bar do this card's job. -->
 			<div class="pa-beside-only">
-				<Card title="This course" pad="md">
-					<div class="pa-row">
-						<Ring
-							value={where.value}
-							max={where.max}
-							label="Lessons done in {data.course.title}"
-							unit="lessons done"
-							size={84}
-						/>
-						<p class="pa-words">
-							<strong>{where.where}</strong>
-							<span>{data.course.title}</span>
-							<span>About {l.minutes} min</span>
-						</p>
-					</div>
-					<div class="pa-acts">
-						{#if where.next === 'lesson' && data.next}
-							<Button variant="secondary" full iconEnd="arrow-right" href="{base}/{data.next.id}">
-								Next: lesson {data.next.n}
-							</Button>
-						{:else if where.next === 'quiz'}
-							<Button variant="secondary" full iconEnd="arrow-right" href="{base}/quiz">
-								On to the quiz
-							</Button>
-						{/if}
-						<Button variant="quiet" full href={base}>All lessons</Button>
-					</div>
+				<Card title="This course" link={{ href: base, label: 'Open' }} pad="flush">
+					<CourseLessons
+						meter={data.course.title}
+						{base}
+						lessons={data.outline.lessons}
+						nextId={data.next?.id ?? null}
+						passed={data.outline.exam.passed}
+						questions={data.outline.exam.questions}
+						passMark={data.outline.exam.passMark}
+						current={l.id}
+						compact
+					/>
 				</Card>
 			</div>
 			{#if data.trainer}<TrainerAsideLink id={data.trainer} />{/if}

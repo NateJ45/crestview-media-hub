@@ -24,20 +24,18 @@
 		(q.pool > q.questions.length
 			? `${q.questions.length} questions from ${q.pool}.`
 			: `${q.questions.length} questions.`) +
-			` ${q.passMark}% passes. Take it as often as you like.`
+			` ${q.passMark}% passes. No timer, take it as often as you like.` +
+			(!data.passed && data.best !== null ? ` Your best so far: ${data.best}%.` : '')
 	);
 </script>
 
 <Seo title={`Final exam · ${data.course.title}`} noindex />
 
 <div class="page-wrap page-col narrow screen-centre" use:screenShift={'margins'}>
+	<!-- One line under the title (a meta beside a lede wrapped onto a stray line on a phone). -->
 	<PageHeader title="Final exam" {lede} back={{ href: base, label: data.course.title }}>
 		{#snippet meta()}
-			{#if data.passed}
-				<StatusChip state="state-done" label="Passed before" />
-			{:else if data.best !== null}
-				<span>Best so far {data.best}%</span>
-			{/if}
+			{#if data.passed}<StatusChip state="state-done" label="Passed before" />{/if}
 		{/snippet}
 	</PageHeader>
 
