@@ -363,8 +363,12 @@
 		.compact .status {
 			flex: 0 1 auto;
 			min-width: 0;
+			white-space: normal;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
 			overflow: hidden;
-			text-overflow: ellipsis;
 		}
 		/* The badges keep one line while they fit; when the actions leave too little room (a
 		   profile with many job chips beside a narrow column) they wrap onto a second line
@@ -373,11 +377,20 @@
 			flex: 0 1 auto;
 			min-width: 0;
 		}
+		/* The lede is what tells a leader what the page is for: it may take two lines before it
+		   ends in an ellipsis (one line cut it mid-sentence beside a primary button). */
+		.compact .meta {
+			align-items: flex-start;
+		}
 		.compact .lede {
 			flex-shrink: 999;
 			min-width: 0;
+			white-space: normal;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
 			overflow: hidden;
-			text-overflow: ellipsis;
 		}
 	}
 
