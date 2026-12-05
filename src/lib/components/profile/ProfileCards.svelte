@@ -11,10 +11,12 @@
 		Card,
 		ConfirmSheet,
 		Field,
-		StatusChip
+		SettingRow,
+		SettingsGroup,
+		StatusChip,
+		Switch
 	} from '#lib/components/ui/index.js';
 	import { useUnsavedGuard } from '#lib/editor/index.js';
-	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { onDestroy } from 'svelte';
@@ -191,11 +193,11 @@
 				</div>
 			{/if}
 
-			<SettingsSection
+			<SettingsGroup
 				id="profile"
 				title="Your picture"
-				help="Choose a photo or a drawn one. It shows beside your name on the team pages."
-				sem="details"
+				help="A photo or a drawn one, beside your name on the team pages. It saves as soon as you choose it."
+				pad="body"
 			>
 				<PictureEditor
 					name={profile.displayName || profile.rota}
@@ -203,7 +205,7 @@
 					kind={profile.avatarKind}
 					hidden={profile.pictureHidden}
 				/>
-			</SettingsSection>
+			</SettingsGroup>
 
 			<!-- One form, one Save: the words, then what teammates can see. -->
 			<form
@@ -218,11 +220,11 @@
 					after: afterSave
 				}}
 			>
-				<SettingsSection
+				<SettingsGroup
 					id="about"
 					title="About you"
-					help="Your name and a few words for the team."
-					sem="directory"
+					help="Your name and a few words for the team. All of it is optional."
+					pad="body"
 				>
 					<div class="fields">
 						{#if profile.textHidden}
@@ -257,7 +259,7 @@
 							type="textarea"
 							rows={3}
 							maxlength={PROFILE_LIMITS.bio}
-							hint="{bio.length} of {PROFILE_LIMITS.bio} characters. Some of the team are under 18: leave out addresses, schools and phone numbers."
+							hint="Some of the team are under 18: leave out addresses, schools and phone numbers."
 							error={errors.bio}
 							bind:value={bio}
 						/>
@@ -270,59 +272,75 @@
 							bind:value={fact}
 						/>
 					</div>
-				</SettingsSection>
+				</SettingsGroup>
 
-				<SettingsSection
+				<SettingsGroup
 					id="sharing"
 					title="What teammates can see"
-					help="Whatever you switch on is shown to signed-in Media Team members on the team directory. Leaders can already see the Roster."
-					sem="roles"
+					help="What you switch on shows to signed-in Media Team members in the team directory, and nowhere else. Leaders can already see the Roster."
+					state={shownEmail && shownPhone
+						? 'Email and phone'
+						: shownEmail
+							? 'Email'
+							: shownPhone
+								? 'Phone'
+								: 'Nothing shared'}
 				>
-					<div class="fields">
-						{#if profile.sharingLocked}
-							<p class="locked">
-								<Icon name="shield" size={20} />
-								<span>
-									<strong>Locked off.</strong> Teammates cannot see your email or phone. A leader can
-									turn this on.
-								</span>
-							</p>
-						{/if}
-						<Field
-							label="Show my email to teammates"
-							id="p-show-email"
-							type="checkbox"
+					{#if profile.sharingLocked}
+						<p class="locked">
+							<Icon name="shield" size={20} />
+							<span>
+								<strong>Locked off.</strong> Teammates cannot see your email or phone. A leader can turn
+								this on.
+							</span>
+						</p>
+					{/if}
+					<SettingRow
+						inline
+						label="Email"
+						hint={profile.email
+							? `${profile.email}, from the Roster. ${profile.sharingLocked ? '' : `${emailState}.`}`
+							: 'There is no email for you on the Roster.'}
+					>
+						<Switch
+							box
 							name="showEmail"
-							disabled={profile.sharingLocked}
-							hint={profile.sharingLocked
-								? profile.email || undefined
-								: profile.email
-									? `${emailState}. ${profile.email}`
-									: 'There is no email for you on the Roster.'}
+							label="Show my email to teammates"
+							disabled={profile.sharingLocked || !profile.email}
 							bind:checked={showEmail}
 						/>
+					</SettingRow>
+					<SettingRow
+						id="p-phone"
+						label="Phone number"
+						hint="The hub does not copy numbers from the rota. Add yours only if you want to share it."
+						stack
+					>
 						<Field
-							label="My phone number (optional)"
+							label="Phone number"
+							hideLabel
 							id="p-phone"
 							name="phone"
 							type="tel"
 							autocomplete="tel"
-							maxlength={PROFILE_LIMITS.phone}
-							hint="The hub does not copy numbers from the rota, so add yours if you want to share it."
 							error={sharingError || undefined}
 							bind:value={phone}
 						/>
-						<Field
-							label="Show my phone number to teammates"
-							id="p-show-phone"
-							type="checkbox"
+					</SettingRow>
+					<SettingRow
+						inline
+						label="Show my phone number"
+						hint={profile.sharingLocked ? undefined : `${phoneState}.`}
+					>
+						<Switch
+							box
 							name="showPhone"
-							disabled={profile.sharingLocked}
-							hint={profile.sharingLocked ? undefined : phoneState}
+							label="Show my phone number to teammates"
+							disabled={profile.sharingLocked || !phone.trim()}
 							bind:checked={showPhone}
 						/>
-					</div>
-				</SettingsSection>
+					</SettingRow>
+				</SettingsGroup>
 
 				<!-- Below 56rem the rail is gone: the preview sits above the Save bar. -->
 				<div class="pv-inline">
@@ -368,7 +386,7 @@
 	}
 	.settings-form {
 		display: grid;
-		gap: var(--s-6);
+		gap: var(--s-10);
 		min-width: 0;
 		padding-bottom: var(--s-2);
 	}
@@ -376,27 +394,20 @@
 		display: none;
 	}
 	.col {
-		max-width: 46rem;
-		margin-inline: auto;
+		display: grid;
+		gap: var(--s-10);
+		max-width: var(--measure-wide);
 		width: 100%;
 	}
 	@container pv (min-width: 56rem) {
-		/* Document layout (as PageAside with a measure): the form sits in the middle of the panel and
-		   the preview is pinned to its right edge; on a tighter panel the left track gives way first. */
+		/* The form starts at the page's left edge, under the title, and the live preview keeps
+		   beside it: nothing is centred in a wide panel with empty tracks either side. */
 		.pv {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 46rem) minmax(20rem, 1fr);
+			grid-template-columns: minmax(0, var(--measure-wide)) minmax(18rem, 22rem);
+			gap: var(--s-12);
 			align-items: start;
 		}
-		.col {
-			grid-column: 2;
-			grid-row: 1;
-			width: 100%;
-		}
 		.rail {
-			grid-column: 3;
-			grid-row: 1;
-			justify-self: end;
-			width: 20rem;
 			display: block;
 			position: sticky;
 			top: calc(var(--rail-top, 0px) + var(--s-4));
@@ -415,8 +426,7 @@
 		align-items: flex-start;
 		gap: var(--s-3);
 		margin: 0;
-		padding: var(--s-3) var(--s-4);
-		border-radius: var(--r-sm);
+		padding: var(--s-3) var(--card-pad);
 		background: var(--sf2);
 	}
 	.nudge {

@@ -26,6 +26,9 @@
 	const mineJobs = $derived(data.jobs.filter((j) => j.mine));
 	const otherJobs = $derived(mineJobs.length ? data.jobs.filter((j) => !j.mine) : []);
 	const shownJobs = $derived(mineJobs.length ? mineJobs : data.jobs);
+	// How much of what a leader gave you is still open, as the card's figure.
+	const assignedOpen = $derived(data.assigned.filter((a) => a.state !== 'done').length);
+	const assignedLeft = $derived(assignedOpen ? `${assignedOpen} to do` : 'All done');
 	const stepHref = $derived(data.step ? `/my/learn/paths?job=${data.step.job}` : '');
 
 	// The one thing to do next: the guide or course on the go, else your next path step, else a
@@ -35,6 +38,8 @@
 		data.guide
 			? {
 					heading: 'Hop back in',
+					sem: 'guides',
+					facts: ['Guide'],
 					kicker: 'Guide',
 					title: data.guide.title,
 					note: 'Pick up where you left off',
@@ -50,6 +55,10 @@
 			: data.resume
 				? {
 						heading: 'Hop back in',
+						sem: 'courses',
+						facts: data.resume.nextTitle
+							? [`Lesson ${data.resume.done + 1} of ${data.resume.total}`, 'Course']
+							: ['Every lesson done', 'Final exam'],
 						kicker: data.resume.title,
 						title: data.resume.nextTitle ?? 'The quiz',
 						note: '',
@@ -67,6 +76,8 @@
 				: data.step
 					? {
 							heading: 'Your next step',
+							sem: `job-${data.step.tone}`,
+							facts: [`Step ${data.step.done + 1} of ${data.step.total}`],
 							kicker: `${data.step.label} path`,
 							title: data.step.title,
 							note: `${data.step.kind}. ${data.step.who}`,
@@ -84,6 +95,8 @@
 					: data.start
 						? {
 								heading: 'Your next step',
+								sem: 'courses',
+								facts: ['Course'],
 								kicker: 'First course',
 								title: data.start.title,
 								note: data.start.summary,
@@ -94,6 +107,41 @@
 						: null
 	);
 </script>
+
+{#snippet library()}
+	<Card
+		tour="academy-library"
+		title="Library"
+		pad="flush"
+		link={{ href: '/my/learn/library', label: 'Browse' }}
+	>
+		<ul class="ui-list">
+			{#if data.hasCourses !== false}
+				<ListRow
+					title="Courses"
+					meta="Short lessons with a quiz"
+					href="/my/learn/library?kind=course"
+					sem="courses"
+				/>
+			{/if}
+			<ListRow title="Guides" meta="Step-by-step help for Sundays" href="/wiki" sem="guides" />
+			{#if onTeam}
+				<ListRow
+					title="Practice"
+					meta="Drills and the practice screens"
+					href="/my/learn/practice"
+					sem="practice"
+				/>
+			{/if}
+			<ListRow
+				title="Churchfront"
+				meta="A free video training library"
+				href="/my/learn/library?kind=churchfront"
+				sem="find-video"
+			/>
+		</ul>
+	</Card>
+{/snippet}
 
 <Seo title="Academy" noindex />
 
@@ -115,25 +163,22 @@
 	</AcademyHeader>
 
 	<div class="dash">
-		<div class="s-12">
-			<AcademyBento
-				{lead}
-				wash={data.resume || data.guide ? undefined : data.step?.tone}
-				xp={null}
-				courses={{ total: 0, passed: 0 }}
-			/>
+		<div class="s-8 m-12">
+			<AcademyBento {lead} wash={data.resume || data.guide ? undefined : data.step?.tone} />
 		</div>
 
 		{#if data.assigned.length}
-			<div class="s-12" id="assigned">
-				<Card title="Assigned to you" pad="flush">
+			<div class="s-4 m-12" id="assigned">
+				<Card title="Assigned to you" figure={assignedLeft} pad="flush">
 					<AssignedList items={data.assigned} />
 				</Card>
 			</div>
+		{:else}
+			<div class="s-4 m-12">{@render library()}</div>
 		{/if}
 
 		{#if data.jobs.length}
-			<div class="s-8 m-12">
+			<div class="{data.assigned.length ? 's-8' : 's-12'} m-12">
 				<Card
 					tour="job-progress"
 					title={mineJobs.length ? 'Your jobs' : 'The jobs'}
@@ -145,35 +190,9 @@
 			</div>
 		{/if}
 
-		<div class="{data.jobs.length ? 's-4' : 's-12'} m-12">
-			<Card tour="academy-library" title="Library" pad="flush">
-				<ul class="ui-list">
-					{#if data.hasCourses !== false}
-						<ListRow
-							title="Courses"
-							meta="Short lessons with a quiz"
-							href="/my/learn/library?kind=course"
-							sem="courses"
-						/>
-					{/if}
-					<ListRow title="Guides" meta="Step-by-step help for Sundays" href="/wiki" sem="guides" />
-					{#if onTeam}
-						<ListRow
-							title="Practice"
-							meta="Drills and the practice screens"
-							href="/my/learn/practice"
-							sem="practice"
-						/>
-					{/if}
-					<ListRow
-						title="Churchfront"
-						meta="A free video training library"
-						href="/my/learn/library?kind=churchfront"
-						sem="find-video"
-					/>
-				</ul>
-			</Card>
-		</div>
+		{#if data.assigned.length}
+			<div class="{data.jobs.length ? 's-4' : 's-12'} m-12">{@render library()}</div>
+		{/if}
 
 		<div class="s-12" data-tour="academy-help">
 			{#if onTeam}

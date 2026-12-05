@@ -2,13 +2,18 @@
 	// An on/off switch that is a real submit button, so it posts its form without script
 	// (`name` = the value it would switch TO). The word beside the track says the state, so it
 	// never rests on colour alone. DESIGN.md "Switch".
+	// `box`: the same look as a checkbox inside a larger form (a grid of choices, or a form with
+	// its own Save): it posts `name` only when on, and `onchange` lets the form send itself.
 	let {
-		checked,
+		checked = $bindable(),
 		label,
 		name = 'on',
 		onValue = 'yes',
 		offValue = 'no',
-		disabled = false
+		disabled = false,
+		box = false,
+		word = true,
+		onchange
 	}: {
 		checked: boolean;
 		/** What it switches, for a screen reader ("Celebrations"). */
@@ -17,22 +22,45 @@
 		onValue?: string;
 		offValue?: string;
 		disabled?: boolean;
+		/** A checkbox, not a submit button. */
+		box?: boolean;
+		/** Draw "On" / "Off" beside the track (leave it out only where a column heading and the
+		 * knob's place already say it). */
+		word?: boolean;
+		onchange?: (on: boolean) => void;
 	} = $props();
 </script>
 
-<button
-	type="submit"
-	class="sw"
-	role="switch"
-	aria-checked={checked}
-	aria-label={label}
-	{name}
-	value={checked ? offValue : onValue}
-	{disabled}
->
-	<span class="track" aria-hidden="true"><span class="knob"></span></span>
-	<span class="word" aria-hidden="true">{checked ? 'On' : 'Off'}</span>
-</button>
+{#if box}
+	<label class="sw" class:off={disabled}>
+		<input
+			type="checkbox"
+			class="visually-hidden"
+			role="switch"
+			aria-label={label}
+			{name}
+			{disabled}
+			bind:checked
+			onchange={() => onchange?.(!!checked)}
+		/>
+		<span class="track" aria-hidden="true"><span class="knob"></span></span>
+		{#if word}<span class="word" aria-hidden="true">{checked ? 'On' : 'Off'}</span>{/if}
+	</label>
+{:else}
+	<button
+		type="submit"
+		class="sw"
+		role="switch"
+		aria-checked={checked}
+		aria-label={label}
+		{name}
+		value={checked ? offValue : onValue}
+		{disabled}
+	>
+		<span class="track" aria-hidden="true"><span class="knob"></span></span>
+		<span class="word" aria-hidden="true">{checked ? 'On' : 'Off'}</span>
+	</button>
+{/if}
 
 <style>
 	.sw {
@@ -54,7 +82,8 @@
 	.sw:focus-visible {
 		outline: none;
 	}
-	.sw:focus-visible .track {
+	.sw:focus-visible .track,
+	input:focus-visible + .track {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
@@ -70,7 +99,8 @@
 		min-width: 2.25ch;
 		text-align: right;
 	}
-	[aria-checked='true'] .word {
+	[aria-checked='true'] .word,
+	input:checked ~ .word {
 		color: var(--ink);
 	}
 	.track {
@@ -99,10 +129,19 @@
 			background: color-mix(in srgb, var(--btn) 88%, var(--ink));
 		}
 	}
-	[aria-checked='true'] .track {
+	[aria-checked='true'] .track,
+	input:checked + .track {
 		background: var(--btn);
 	}
-	[aria-checked='true'] .knob {
+	label.sw {
+		justify-content: center;
+	}
+	label.off {
+		cursor: not-allowed;
+		opacity: 0.6;
+	}
+	[aria-checked='true'] .knob,
+	input:checked + .track .knob {
 		transform: translateX(var(--s-5));
 	}
 	/* The global press shrink is for buttons; a switch moves its knob instead. */

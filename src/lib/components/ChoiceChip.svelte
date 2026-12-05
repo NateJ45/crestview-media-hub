@@ -1,6 +1,9 @@
 <script lang="ts">
 	// One big tappable choice for the in-app forms: a radio (pick one) or a checkbox (pick any).
 	// The parent owns the state: pass `checked` and handle `onchange`. standard button height, whole pill taps.
+	// `shape="tile"` is the same control as a full-width rounded row, for a `ChoiceGroup grid`:
+	// the choices share one column width, so a set of answers reads as a list and never as a
+	// ragged wall of pills (DESIGN.md "Volunteer forms").
 	import Icon from '#lib/components/Icon.svelte';
 
 	let {
@@ -10,7 +13,8 @@
 		label,
 		checked,
 		onchange,
-		hint
+		hint,
+		shape = 'pill'
 	}: {
 		type: 'radio' | 'checkbox';
 		name: string;
@@ -19,10 +23,11 @@
 		checked: boolean;
 		onchange: () => void;
 		hint?: string;
+		shape?: 'pill' | 'tile';
 	} = $props();
 </script>
 
-<label class="chk tap" class:round={type === 'radio'}>
+<label class="chk tap" class:round={type === 'radio'} class:tile={shape === 'tile'}>
 	<input {type} {name} {value} {checked} {onchange} />
 	<span class="box" aria-hidden="true"><Icon name="check" size={20} stroke={3} /></span>
 	<span class="txt">
@@ -48,6 +53,13 @@
 		transition:
 			background-color var(--dur-1) var(--press),
 			box-shadow var(--dur-1) var(--press);
+	}
+	.tile {
+		display: flex;
+		width: 100%;
+		height: 100%;
+		border-radius: var(--r-sm);
+		padding-inline-end: var(--s-3);
 	}
 	.chk input {
 		position: absolute;
