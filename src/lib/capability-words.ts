@@ -63,9 +63,28 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
+	'fieldcards.edit': {
+		area: 'Creative and social',
+		words: 'Edit the Photo and Video field cards'
+	},
 	'events.read': { area: 'Running the rota', words: "See your teams' events and take a place" },
 	'events.manage': { area: 'Running the rota', words: "Add and staff your own team's events" },
 	'events.all': { area: 'Running the rota', words: "Add and staff every team's events" },
+	'chat.read': { area: 'Sundays and the team', words: 'Read the team chat you are in' },
+	'chat.post': {
+		area: 'Sundays and the team',
+		words: 'Write in the team chat and take down your own messages'
+	},
+	'chat.react': { area: 'Sundays and the team', words: 'React to messages in the team chat' },
+	'chat.rooms.manage': {
+		area: 'Sundays and the team',
+		words: 'Make and tidy their own team’s chat rooms'
+	},
+	'chat.moderate': { area: 'Sundays and the team', words: 'Hide chat messages and handle reports' },
+	'chat.oversee': {
+		area: 'Sundays and the team',
+		words: 'Read every chat room, including messages taken down'
+	},
 	'social.read': { area: 'Creative and social', words: 'Use the social desk: ideas and posts' },
 	'social.manage': {
 		area: 'Creative and social',
@@ -219,9 +238,16 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
+	'fieldcards.edit': { sees: ['the field cards'], group: 'content' },
 	'events.read': { sees: ['your events'], group: 'team' },
 	'events.manage': { sees: ['planning events'], group: 'schedule' },
 	'events.all': { sees: ['every team’s events'], group: 'schedule' },
+	'chat.read': { sees: ['team chat'], group: 'team' },
+	'chat.post': { sees: ['writing in team chat'], group: 'team' },
+	'chat.react': { sees: ['reacting in team chat'], group: 'team' },
+	'chat.rooms.manage': { sees: ['tidying chat rooms'], group: 'schedule' },
+	'chat.moderate': { sees: ['hiding chat messages'], group: 'people' },
+	'chat.oversee': { sees: ['reading every chat room'], group: 'people' },
 	'social.read': { sees: ['the social desk'], group: 'team' },
 	'social.manage': { sees: ['marking posts as posted'], group: 'content' },
 	'social.youth.make': { sees: ['the youth board'], group: 'team' },

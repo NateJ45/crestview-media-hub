@@ -88,7 +88,9 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 	const now = settingsOfDoc(doc);
 	const then = mergeHubSettings(rev.meta);
 	const keys: (keyof HubSettings)[] = [
-		...(can(locals.roles, 'settings.safeguarding') ? [] : (['youthAccount', 'teamFocus'] as const)),
+		...(can(locals.roles, 'settings.safeguarding')
+			? []
+			: (['youthAccount', 'teamFocus', 'teamChat', 'chatMinors'] as const)),
 		...(can(locals.roles, 'rota.edit') ? [] : (['coverCascade', 'coverCascadeHours'] as const))
 	];
 	return keys.some((k) => now[k] !== then[k]);
@@ -111,6 +113,8 @@ export const actions: Actions = {
 			youthAccount: f.has('youthAccount'),
 			teamFocus: f.has('teamFocus'),
 			coverCascade: f.has('coverCascade'),
+			teamChat: f.has('teamChat'),
+			chatMinors: f.has('chatMinors'),
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
 			subsplashFeed: f.has('subsplashFeed'),
 			creativeLeads: parseLeads(text(f, 'creativeLeads')),
@@ -131,6 +135,8 @@ export const actions: Actions = {
 		if (!can(locals.roles, 'settings.safeguarding')) {
 			values.youthAccount = before.youthAccount;
 			values.teamFocus = before.teamFocus;
+			values.teamChat = before.teamChat;
+			values.chatMinors = before.chatMinors;
 		}
 		if (!can(locals.roles, 'rota.edit')) {
 			values.coverCascade = before.coverCascade;
@@ -166,6 +172,14 @@ export const actions: Actions = {
 				});
 			return fail(400, { message: DOC_PROBLEM_WORDS[r.problem], values });
 		}
+		if (
+			before.teamChat !== checked.settings.teamChat ||
+			before.chatMinors !== checked.settings.chatMinors
+		)
+			await audit(env.DB, rota, 'chatSetting', {
+				on: checked.settings.teamChat,
+				minors: checked.settings.chatMinors
+			});
 		if (
 			before.coverCascade !== checked.settings.coverCascade ||
 			before.coverCascadeHours !== checked.settings.coverCascadeHours

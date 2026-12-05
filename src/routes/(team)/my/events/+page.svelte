@@ -25,6 +25,8 @@
 	import { TEAM_LABELS } from '#lib/teams.js';
 	import DateTile from '#lib/components/team/DateTile.svelte';
 	import DayGroups from '#lib/components/team/DayGroups.svelte';
+	import ChatThread from '#lib/components/chat/ChatThread.svelte';
+	import TalkButton from '#lib/components/chat/TalkButton.svelte';
 	import EventDetail, { TAKE_FORM } from '#lib/components/events/EventDetail.svelte';
 	import { toast } from '#lib/toast.svelte.js';
 	import { afterNavigate } from '$app/navigation';
@@ -53,6 +55,7 @@
 	let open = $state(false);
 	let busy = $state(false);
 	let rowBusy = $state<string | null>(null);
+	let chatOpen = $state(false);
 	const selected = $derived(everything.find((e) => e.id === selectedId) ?? null);
 
 	// A link from My Sundays or the calendar opens the event with ?open=<id>.
@@ -200,5 +203,16 @@
 			{problem}
 			bind:busy
 		/>
+		{#if data.chat}
+			<div class="talk">
+				<Button variant="secondary" icon="chat" onclick={() => (chatOpen = true)}>
+					Talk about this
+				</Button>
+			</div>
+		{/if}
 	{/if}
 </Sheet>
+
+{#if selected && data.chat}
+	<ChatThread kind="event" id={selected.id} bind:open={chatOpen} subtitle={selected.title} />
+{/if}
