@@ -32,18 +32,22 @@ import {
 	saveHubSettings,
 	settingsOfDoc
 } from '#lib/server/hub-settings.js';
+import { subsplashStatus } from '#lib/server/subsplash.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'settings.edit', url);
 	const doc = await getHubSettingsDoc(env.DB);
 	const settings = settingsOfDoc(doc);
-	const [coordinators, ready] = await Promise.all([
+	const [coordinators, ready, subsplash] = await Promise.all([
 		getCoordinatorNames(env.DB),
-		listMedia(env.DB, { filter: 'ready', kind: 'image' })
+		listMedia(env.DB, { filter: 'ready', kind: 'image' }),
+		// Whether the keys are set (never the keys) and how the last read went.
+		subsplashStatus(env.DB, env)
 	]);
 	return {
 		settings,
+		subsplash,
 		// "Who to look for": every name the public pages show, each with a library picture or none.
 		leaderNames: [...new Set([...coordinators, ...settings.creativeLeads])],
 		photos: ready.filter(isPublicReady).map((m) => {
@@ -108,6 +112,7 @@ export const actions: Actions = {
 			teamFocus: f.has('teamFocus'),
 			coverCascade: f.has('coverCascade'),
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
+			subsplashFeed: f.has('subsplashFeed'),
 			creativeLeads: parseLeads(text(f, 'creativeLeads')),
 			// One hidden field per leader (`leaderPhoto_<name>`); an empty one means no picture.
 			leaderPhotos: Object.fromEntries(
@@ -169,6 +174,8 @@ export const actions: Actions = {
 				on: checked.settings.coverCascade,
 				hours: checked.settings.coverCascadeHours
 			});
+		if (before.subsplashFeed !== checked.settings.subsplashFeed)
+			await audit(env.DB, rota, 'subsplashFeedSetting', { on: checked.settings.subsplashFeed });
 		return { message: 'Saved. The change is live now.', updatedAt: r.doc.updatedAt };
 	},
 
