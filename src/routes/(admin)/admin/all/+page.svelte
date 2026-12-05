@@ -44,7 +44,7 @@
 />
 
 {#if shown.length}
-	<AutoGrid min="22rem" gap="var(--gutter)" align="start" tour="all-groups">
+	<AutoGrid min="22rem" gap="var(--gutter)" pack tour="all-groups">
 		{#each shown as g (g.key)}
 			<Card title={g.label} figure={String(g.rows.length)} pad="flush">
 				<ul class="ui-list">

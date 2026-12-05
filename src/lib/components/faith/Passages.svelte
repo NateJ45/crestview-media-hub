@@ -62,8 +62,8 @@
 	}
 	.read .words,
 	.read .gap {
-		font-size: var(--t-read);
-		line-height: var(--lh-read);
+		font-size: var(--t-prayer);
+		line-height: var(--lh-prayer);
 	}
 	.gap {
 		color: var(--ink2);

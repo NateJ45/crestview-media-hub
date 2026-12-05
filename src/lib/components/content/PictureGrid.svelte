@@ -1,9 +1,10 @@
 <script lang="ts">
-	// The picture variant of a content list: a grid of tiles, each one link to the picture's
-	// page, with the description, a worded release chip and a line of facts. Same header and
-	// toolbar as the other lists (ContentList `grid`). A video tile shows its poster and plays
-	// a silent preview on hover or focus, with a play button for touch (VideoPreview); its link
-	// is stretched over the tile so the button can sit beside it, not inside it.
+	// The picture variant of a content list: a dense grid of tiles, each one link to the picture's
+	// page. A tile is the picture, its description (two lines at most), a worded state and one
+	// quiet line of facts; no card around it, so the pictures carry the page. Two across on a
+	// phone. A video tile shows its poster with its length in the corner and plays a silent preview
+	// on hover or focus, with a play button for touch (VideoPreview); its link is stretched over
+	// the tile so the button can sit beside it, not inside it.
 	//
 	// `selectable` (docs/DESIGN.md "Bulk selection", same shape as DataTable): each tile gets a
 	// tick box beside its link. From 720px the box shows on tile hover and on focus (and stays
@@ -12,6 +13,7 @@
 	// tile (Shift for a range); nothing needs a drag. The page owns the bar (`BulkBar`).
 	import type { Snippet } from 'svelte';
 	import VideoPreview from './VideoPreview.svelte';
+	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 
 	type Item = {
 		id: string;
@@ -19,6 +21,8 @@
 		image: { src: string; alt: string; width: number; height: number; objectPosition?: string };
 		/** A video: its file and poster (the image's src is the poster too). */
 		video?: { src: string; poster: string | null };
+		/** A short fact over the picture's corner (a video's length, "0:08"). */
+		tag?: string;
 	};
 
 	let hot = $state<string | null>(null);
@@ -59,6 +63,24 @@
 		const n = selected.length;
 		if (hadSel && n === 0) selecting = false;
 		hadSel = n > 0;
+	});
+
+	/** A tile's context menu (DESIGN.md "Context menus"): its own link, and its tick box. The
+	 *  picture is the tile's own, so the menu is ours there too (Shift keeps the browser's). */
+	const tileMenu = (m: Item) =>
+		linkMenu(m.image.alt || 'This picture', m.href, [
+			selectable && {
+				label: 'Select',
+				icon: 'check' as const,
+				checked: sel.has(m.id),
+				onselect: () => tick(m.id, false)
+			}
+		]);
+	const menuOf = (m: Item) => ({
+		items: () => tileMenu(m),
+		links: true,
+		media: true,
+		touch: false
 	});
 
 	function tick(id: string, shift: boolean) {
@@ -113,52 +135,54 @@
 
 <ul class="grid" class:selecting data-tour="picture-grid">
 	{#each items as m (m.id)}
-		{#if m.video}
-			<!-- svelte-ignore a11y_no_noninteractive_element_interactions (keys and hover bubble from the tile link inside) -->
-			<li
-				class:picked={sel.has(m.id)}
-				onkeydown={(e) => key(e, m.id)}
-				onpointerenter={() => (hot = m.id)}
-				onpointerleave={() => hot === m.id && (hot = null)}
-				onfocusin={() => (hot = m.id)}
-				onfocusout={() => hot === m.id && (hot = null)}
-			>
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions (keys and hover bubble from the tile link inside) -->
+		<li
+			class:picked={sel.has(m.id)}
+			onkeydown={(e) => key(e, m.id)}
+			onpointerenter={() => (hot = m.id)}
+			onpointerleave={() => hot === m.id && (hot = null)}
+			onfocusin={() => (hot = m.id)}
+			onfocusout={() => hot === m.id && (hot = null)}
+			use:contextMenu={menuOf(m)}
+		>
+			{#if m.video}
 				<div class="tile vt">
-					<VideoPreview
-						src={m.video.src}
-						poster={m.video.poster}
-						label={m.image.alt}
-						active={hot === m.id}
-					/>
+					<span class="pic">
+						<VideoPreview
+							src={m.video.src}
+							poster={m.video.poster}
+							label={m.image.alt}
+							active={hot === m.id}
+						/>
+					</span>
 					<a class="words stretch" href={m.href} onclick={(e) => press(e, m.id)}>
-						<span class="alt">{m.image.alt}</span>
+						<span class="alt">{m.image.alt || 'No description yet'}</span>
 						{#if chip}<span class="chip">{@render chip(m)}</span>{/if}
 						{#if facts}<span class="facts">{@render facts(m)}</span>{/if}
 					</a>
 				</div>
-				{@render box(m)}
-			</li>
-		{:else}
-			<!-- svelte-ignore a11y_no_noninteractive_element_interactions (keys and hover bubble from the tile link inside) -->
-			<li class:picked={sel.has(m.id)} onkeydown={(e) => key(e, m.id)}>
+			{:else}
 				<a class="tile" href={m.href} onclick={(e) => press(e, m.id)}>
-					<img
-						src={m.image.src}
-						alt=""
-						width={m.image.width}
-						height={m.image.height}
-						loading="lazy"
-						style:object-position={m.image.objectPosition}
-					/>
+					<span class="pic">
+						<img
+							src={m.image.src}
+							alt=""
+							width={m.image.width}
+							height={m.image.height}
+							loading="lazy"
+							style:object-position={m.image.objectPosition}
+						/>
+					</span>
 					<span class="words">
-						<span class="alt">{m.image.alt}</span>
+						<span class="alt">{m.image.alt || 'No description yet'}</span>
 						{#if chip}<span class="chip">{@render chip(m)}</span>{/if}
 						{#if facts}<span class="facts">{@render facts(m)}</span>{/if}
 					</span>
 				</a>
-				{@render box(m)}
-			</li>
-		{/if}
+			{/if}
+			{#if m.tag}<span class="tag">{m.tag}</span>{/if}
+			{@render box(m)}
+		</li>
 	{/each}
 </ul>
 
@@ -168,48 +192,68 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--gutter);
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+		gap: var(--s-5) var(--gutter);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 208px), 1fr));
+	}
+	/* Phones: two across, so a screen shows six pictures, not one and a half. */
+	@media (max-width: 719.98px) {
+		.grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-4) var(--s-3);
+		}
 	}
 	li {
 		position: relative;
+		min-width: 0;
 	}
 	.tile {
 		display: grid;
-		grid-template-rows: auto 1fr;
+		align-content: start;
+		gap: var(--s-2);
 		height: 100%;
-		border: 1px solid var(--ln);
-		border-radius: var(--r-lg);
-		overflow: hidden;
+		border-radius: var(--r-sm);
 		color: inherit;
 		text-decoration: none;
-		background: var(--sf);
-		transition:
-			transform var(--dur-1) var(--ease-out),
-			box-shadow var(--dur-1) var(--ease-out);
+	}
+	.pic {
+		display: block;
+		overflow: hidden;
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		border: var(--ring-w-1) solid var(--ln);
+		transition: box-shadow var(--dur-1) var(--ease-out);
 	}
 	@media (hover: hover) {
-		.tile:hover {
-			transform: translateY(-2px);
+		li:hover .pic {
 			box-shadow: var(--e-2);
 		}
-	}
-	.tile:active {
-		transform: scale(0.99);
 	}
 	.tile:focus-visible,
 	.vt:has(.stretch:focus-visible) {
 		outline: 3px solid var(--acc);
-		outline-offset: 2px;
+		outline-offset: 3px;
 	}
 	.vt {
 		position: relative;
 	}
-	/* Ticked: tinted and ringed, so the state is not colour alone (the box is ticked too). */
-	li.picked .tile {
+	/* Ticked: the picture is ringed in the accent and its box is ticked (never colour alone). */
+	li.picked .pic {
 		border-color: var(--acc);
-		background: var(--accbg);
-		box-shadow: var(--ring-acc);
+		outline: var(--ring-w-2) solid var(--acc);
+	}
+	.tag {
+		position: absolute;
+		top: var(--s-2);
+		right: var(--s-2);
+		z-index: 1;
+		padding: var(--s-h) var(--s-2);
+		border-radius: var(--r-sm);
+		background: var(--ink);
+		color: var(--sf);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		font-variant-numeric: tabular-nums;
+		pointer-events: none;
 	}
 	.pick {
 		position: absolute;
@@ -220,7 +264,7 @@
 		place-items: center;
 		min-width: var(--btn-h);
 		min-height: var(--btn-h);
-		border-radius: var(--r-pill);
+		border-radius: var(--r-sm);
 		background: var(--sf);
 		box-shadow: var(--e-1);
 		cursor: pointer;
@@ -240,7 +284,7 @@
 	.selecting .pick {
 		display: grid;
 	}
-	/* From 720px: on hover and on focus anywhere in the tile, and while ticked. */
+	/* From 720px: on hover and on focus anywhere in the tile, and while anything is ticked. */
 	@media (min-width: 720px) {
 		.pick {
 			display: grid;
@@ -250,6 +294,7 @@
 		li:hover .pick,
 		li:focus-within .pick,
 		li.picked .pick,
+		.grid:has(.picked) .pick,
 		.selecting .pick {
 			opacity: 1;
 		}
@@ -274,39 +319,43 @@
 		z-index: 1;
 	}
 	img {
+		display: block;
 		width: 100%;
 		height: auto;
 		aspect-ratio: 3 / 2;
 		object-fit: cover;
-		background: var(--sf2);
 	}
 	.words {
 		display: grid;
 		align-content: start;
-		gap: var(--s-2);
-		padding: var(--s-3) var(--s-4) var(--s-4);
+		gap: var(--s-1);
+		padding: 0 var(--s-h);
+		min-width: 0;
 	}
 	.alt {
-		font-weight: var(--w-bold);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 	}
+	.chip {
+		min-width: 0;
+	}
 	.facts {
-		display: grid;
-		gap: var(--s-1);
 		color: var(--ink2);
-		font-size: var(--t-sm);
+		font-size: var(--t-xs);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.tile,
-		.tile:hover,
-		.tile:active,
+		.pic,
 		.pick {
 			transition: none;
-			transform: none;
 		}
 	}
 </style>

@@ -2,7 +2,8 @@
 	// Today's reading in full (DESIGN.md "Prayer reader"). Everything here is public domain, picked
 	// by the date and the same for everyone; Scripture is the NIV through API.Bible. Each piece is a
 	// reading section under a small ruled eyebrow in the season's colour, set at the long-reading
-	// size on one measure, with an "On this page" rail beside it from 1280px. Words are drawn as
+	// size on one measure, under a band in the season's tint that names the day, with a "Today"
+	// note and an "On this page" rail beside it from 1280px. Words are drawn as
 	// written (`plainBlocks` keeps every line). Opt-ins are plain switches with no streak and no
 	// count: nothing records that anyone read anything.
 	import { enhance } from '$app/forms';
@@ -18,6 +19,14 @@
 	const f = $derived(data.faith);
 	const season = $derived(f.year.season as Season);
 	const seasonWord = $derived(SEASON_NAME[season] ?? '');
+	const dateWords = $derived(
+		new Date(`${f.today}T12:00:00Z`).toLocaleDateString('en-US', {
+			weekday: 'long',
+			month: 'long',
+			day: 'numeric',
+			timeZone: 'UTC'
+		})
+	);
 	const devotions = $derived(
 		[
 			{ s: f.devotional.morning, n: 'Morning', id: 'morning' },
@@ -56,18 +65,22 @@
 	]);
 </script>
 
-<div class="page-wrap faith" data-season={SEASON_LOOK[season]}>
-	<PageHeader
-		title="Today’s reading"
-		lede={f.year.label !== seasonWord ? f.year.label : undefined}
-		back={{ href: '/my', label: 'Home' }}
-	/>
-	{#if seasonWord}
+<div
+	class="page-wrap faith"
+	data-season={SEASON_LOOK[season]}
+	data-hour={f.office?.id ?? 'noonday'}
+>
+	<PageHeader title="Today’s reading" back={{ href: '/my', label: 'Home' }} />
+	<header class="hour-band">
 		<p class="season-line">
 			<span class="mark" aria-hidden="true"></span>
-			<span>{seasonWord}</span>
+			<span>{dateWords}</span>
 		</p>
-	{/if}
+		<p class="day">{f.year.label}</p>
+		{#if seasonWord && seasonWord !== f.year.label}
+			<p class="date"><span class="swatch" aria-hidden="true"></span>{seasonWord}</p>
+		{/if}
+	</header>
 
 	<div class="reading">
 		<div class="column">
@@ -184,11 +197,22 @@
 			</section>
 		</div>
 
-		{#if rail.length > 2}
-			<aside class="side">
+		<aside class="side">
+			<div class="today">
+				<p class="today-head">Today</p>
+				<p class="today-day">
+					<span class="swatch" aria-hidden="true"></span>{seasonWord || 'The church year'}
+				</p>
+				{#if f.year.label !== seasonWord}<p class="today-line">{f.year.label}</p>{/if}
+				<p class="today-line">{dateWords}</p>
+				{#if f.office}
+					<a class="today-link" href="/my/office?office={f.office.id}">Pray {f.office.name}</a>
+				{/if}
+			</div>
+			{#if rail.length > 2}
 				<ReadingRail items={rail} label="On this page" />
-			</aside>
-		{/if}
+			{/if}
+		</aside>
 	</div>
 </div>
 
@@ -196,11 +220,39 @@
 	.faith {
 		min-width: 0;
 	}
+	/* The band: the season's tint washed by the hour, naming the day large and light. */
+	.hour-band {
+		margin: 0 0 var(--s-10);
+		padding: var(--s-8) var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--reader-band);
+	}
+	@media (min-width: 720px) {
+		.hour-band {
+			padding: var(--s-12) var(--s-10);
+		}
+	}
+	.day {
+		margin: var(--s-3) 0 0;
+		font-size: var(--t-prayer-title);
+		font-weight: var(--w-regular);
+		letter-spacing: var(--track-tight);
+		line-height: var(--lh-tight);
+		text-wrap: balance;
+	}
+	.date {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: var(--s-3) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-base);
+	}
 	.season-line {
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		margin: calc(-1 * var(--s-2)) 0 var(--s-6);
+		margin: 0;
 		color: var(--season-ink);
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
@@ -229,7 +281,7 @@
 	}
 	@media (min-width: 1280px) {
 		.reading {
-			grid-template-columns: minmax(0, var(--measure-read)) var(--read-rail);
+			grid-template-columns: minmax(0, var(--measure-read)) minmax(var(--read-rail), 18rem);
 			column-gap: var(--s-12);
 		}
 		.column {
@@ -241,6 +293,52 @@
 			top: calc(var(--rail-top) + var(--s-6));
 			align-self: start;
 		}
+	}
+	.today {
+		margin-bottom: var(--s-8);
+		padding-bottom: var(--s-6);
+		border-bottom: 1px solid var(--ln);
+	}
+	.today-head {
+		margin: 0 0 var(--s-3);
+		color: var(--season-ink);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+	}
+	.today-day {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		font-size: var(--t-base);
+		font-weight: var(--w-semi);
+	}
+	.swatch {
+		width: var(--s-3);
+		height: var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--season-mark);
+	}
+	.today-line {
+		margin: var(--s-1) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
+	}
+	.today-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		margin-top: var(--s-2);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		text-decoration: underline;
+		text-decoration-color: var(--season-mark);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
 	}
 
 	/* A reading section: a ruled eyebrow in the season's colour over words at the reading size. */

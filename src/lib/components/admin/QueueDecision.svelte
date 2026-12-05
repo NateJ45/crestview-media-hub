@@ -176,8 +176,33 @@
 				{ label: 'Answered', icon: 'check', type: 'submit', form: `${uid}-answered`, busy },
 				{ label: 'Open the board', href: '/admin/enquiries' }
 			];
-		else actions = [{ label: 'Go to it', href: item.href }];
+		else actions = [{ label: OPENS[item.key] ?? 'Go to it', href: item.href }];
 	});
+	/** A row settled on its own page: the button names the page (a verb and the thing). */
+	const OPENS: Partial<Record<QueueItem['key'], string>> = {
+		order: 'Open the order of worship',
+		prep: 'Open Sunday prep',
+		open: 'See the open jobs',
+		safeguarding: 'Open training dates',
+		upkeep: 'Open gear upkeep',
+		requests: 'Open media requests',
+		clips: 'Open sermon clips',
+		shoots: 'Open the shoot board',
+		youth: 'Open the Youth board',
+		'youth-ended': 'Open the Youth board',
+		feedback: 'Open feedback',
+		licences: 'Open licences',
+		away: 'Open away dates',
+		signoffs: 'Open sign-offs',
+		milestones: 'Open People',
+		misses: 'See the searches',
+		gaps: 'See the guide gaps',
+		sync: 'Open rota setup',
+		events: 'Open events',
+		enquiries: 'Open the enquiries board',
+		faults: 'Open the fault list',
+		chat: 'Open chat oversight'
+	};
 </script>
 
 {#if gap}
@@ -347,6 +372,20 @@
 	dt {
 		font-size: var(--t-sm);
 		color: var(--ink3);
+	}
+	/* With room, a record: labels in one column, answers in the next, a hairline between rows. */
+	@media (min-width: 640px) {
+		dl {
+			gap: 0;
+		}
+		dl > div {
+			display: grid;
+			grid-template-columns: 9rem minmax(0, 1fr); /* raw-ok: the label column */
+			align-items: baseline;
+			gap: var(--s-3);
+			padding: var(--s-2) 0;
+			border-bottom: 1px solid var(--ln);
+		}
 	}
 	dd {
 		margin: 0;

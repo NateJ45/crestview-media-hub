@@ -37,7 +37,7 @@
 </script>
 
 <section class="helper" aria-label="Suggestions for open jobs" data-tour="draft-helper">
-	<div class="bar">
+	{#snippet ahead()}
 		<ChipRow label="How far ahead">
 			{#each DRAFT_WEEK_CHOICES as n (n)}
 				<Chip
@@ -48,39 +48,50 @@
 				/>
 			{/each}
 		</ChipRow>
+	{/snippet}
+	<div class="bar">
+		{@render ahead()}
 		<p class="sum">
-			{helper.open
-				? `${plural(helper.open, 'open job')}, ${helper.suggested} with a suggestion. Nothing is saved until you accept it.`
-				: 'Nothing is open in these weeks.'}
+			{helper.suggested} of {plural(helper.open, 'open job')}
+			{helper.suggested === 1 ? 'has' : 'have'} a suggestion.
+			{canEdit && helper.suggested
+				? 'Accept puts the name straight into the rota Sheet; nothing is saved before that.'
+				: 'Nothing is saved from this page.'}
 		</p>
-		<p class="writes">
-			Planning a whole quarter? Make a draft below, look it over, then copy it in.
-		</p>
-		{#if canEdit && helper.suggested}
-			<p class="writes">
-				Accept puts the name straight into the rota Sheet. You can change it afterwards in the
-				Sheet.
-			</p>
-		{/if}
 	</div>
 
 	{#if helper.days.length === 0}
-		<Card label="Nothing to fill">
+		<Card title="Suggestions" sem="open-jobs">
 			<EmptyState title="Every job has a name" icon="check">
 				There is nothing to suggest for the next {helper.weeks} weeks.
 			</EmptyState>
 		</Card>
 	{:else}
-		<div class="days" data-tour="draft-days">
-			{#each helper.days as d (d.date)}
-				{@const todo = waiting(d)}
-				<Card
-					title={d.label}
-					sem="dates"
-					figure="{d.slots.length} open"
-					figureTone="warn"
-					pad="flush"
-				>
+		<!-- One list, a heading a Sunday: the reason reads across the card's width instead of
+		     down a narrow column, and every Accept sits on one right-hand edge. -->
+		<Card
+			title="Suggestions"
+			sem="open-jobs"
+			figure="{helper.suggested} of {helper.open}"
+			pad="flush"
+		>
+			<div data-tour="draft-days">
+				{#each helper.days as d (d.date)}
+					{@const todo = waiting(d)}
+					<div class="day">
+						<h3>{d.label}</h3>
+						<span class="n">{d.slots.length} open</span>
+						{#if canEdit && todo.length > 1}
+							<form method="POST" action="?/accept" use:busyEnhance={watch(d.date)}>
+								{#each todo as s (key(s))}
+									<input type="hidden" name="pick" value={value(s)} />
+								{/each}
+								<Button type="submit" size="sm" icon="check" busy={busy === d.date}>
+									Accept all {todo.length}<span class="visually-hidden"> for {d.label}</span>
+								</Button>
+							</form>
+						{/if}
+					</div>
 					<ul class="slots">
 						{#each d.slots as s (key(s))}
 							<li animate:listFlip in:appear out:leave>
@@ -95,7 +106,7 @@
 											<strong>{s.pick.name}</strong>
 										</span>
 										<p class="why">{s.pick.reasons.join('. ')}.</p>
-										<p class="next">
+										<p class="why next">
 											{s.next
 												? `Next best: ${s.next.name} (${s.next.reasons.slice(0, 2).join(', ').toLowerCase()}).`
 												: 'Nobody else fits.'}
@@ -123,24 +134,13 @@
 										</span>
 										<p class="why">{s.gap}</p>
 									</div>
-									<div class="act"></div>
 								{/if}
 							</li>
 						{/each}
 					</ul>
-					{#if canEdit && todo.length > 1}
-						<form class="all" method="POST" action="?/accept" use:busyEnhance={watch(d.date)}>
-							{#each todo as s (key(s))}
-								<input type="hidden" name="pick" value={value(s)} />
-							{/each}
-							<Button type="submit" icon="check" busy={busy === d.date}>
-								Accept all {todo.length}<span class="visually-hidden"> for {d.label}</span>
-							</Button>
-						</form>
-					{/if}
-				</Card>
-			{/each}
-		</div>
+				{/each}
+			</div>
+		</Card>
 	{/if}
 </section>
 
@@ -148,7 +148,7 @@
 	.helper {
 		display: flex;
 		flex-direction: column;
-		gap: var(--gutter, var(--s-4));
+		gap: var(--s-3);
 		min-width: 0;
 	}
 	.bar {
@@ -162,10 +162,26 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	.days {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
-		gap: var(--gutter, var(--s-4));
+	.day {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: var(--tap);
+		padding: var(--s-1) var(--s-4);
+		border-top: 1px solid var(--ln);
+		background: var(--sf2);
+	}
+	.day:first-child {
+		border-top: 0;
+	}
+	.day h3 {
+		margin: 0;
+		font-size: var(--t-base);
+	}
+	.n {
+		flex: 1;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.slots {
 		list-style: none;
@@ -174,14 +190,11 @@
 	}
 	.slots li {
 		display: grid;
-		grid-template-columns: 9rem minmax(0, 1fr) 6rem;
+		grid-template-columns: 12rem minmax(0, 1fr) auto;
 		align-items: start;
-		gap: var(--s-2) var(--s-3);
+		gap: var(--s-2) var(--s-4);
 		padding: var(--s-3) var(--s-4);
 		border-top: 1px solid var(--ln);
-	}
-	.slots li:first-child {
-		border-top: 0;
 	}
 	.svc {
 		display: block;
@@ -196,17 +209,14 @@
 	.pick.gap .name {
 		color: var(--warn);
 	}
-	.why,
-	.next {
+	.why {
+		max-width: 80ch;
 		margin: var(--s-1) 0 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
 	.next {
 		color: var(--ink3);
-	}
-	.act {
-		justify-self: end;
 	}
 	.done {
 		display: inline-flex;
@@ -215,27 +225,6 @@
 		min-height: var(--btn-h);
 		color: var(--ok);
 		font-weight: var(--w-bold);
-	}
-	.all {
-		display: flex;
-		justify-content: flex-end;
-		padding: var(--s-3) var(--s-4);
-		border-top: 1px solid var(--ln);
-		background: var(--sf);
-	}
-	/* On a phone "Accept all" stays just above the tab bar while its day is on screen. */
-	@media (max-width: 1023.98px) {
-		.all {
-			position: sticky;
-			bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom) + var(--s-2));
-			z-index: 2;
-			box-shadow: 0 -6px 12px -8px color-mix(in srgb, var(--black) 18%, transparent); /* raw-ok: upward shadow of a sticky bottom bar, the elevation tokens fall downward */
-		}
-	}
-	.writes {
-		margin: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
 	}
 	@media (max-width: 639.98px) {
 		.slots li {
