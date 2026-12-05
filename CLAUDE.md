@@ -386,7 +386,7 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 
 - Note and invitations (step 4c, migration 0125): the coordinators' note is `documents` kind `note` (`news.edit`, read once per version, `home_marks` `note`); invitations (`src/lib/home/invite.ts`) only where short, never a job the person does, youth, worship (not a key), a live run, a newcomer's first two weeks, tours off, or 12 weeks after "Not now"; "I'm interested" is the `interests` table (one live row, withdrawn not deleted, no email, "Needs you" row for `rota.read`). README "Home base".
 
-## Team chat (built 2026-12-04 and 05, steps 1 to 5 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
+## Team chat (built 2026-12-04 and 05, steps 1 to 5 of `docs/CHAT-PLAN.md`, hub setting `teamChat` ON since 2026-12-05, `chatMinors` off)
 
 README "Team chat", DESIGN.md "Chat", SWITCH.md.
 
