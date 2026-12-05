@@ -8,7 +8,14 @@
 // "Show everything" on, or no team yet, the result is today's frame exactly. The Worship
 // workspace is not handled here: it is already team focused and stays as it is.
 import { can, type AnyRole } from '#lib/capabilities.js';
-import { guestWorkspace, NAV_SECTIONS, teamWorkspace, type NavItem } from '#lib/team.js';
+import {
+	guestWorkspace,
+	NAV_GROUPS,
+	NAV_SECTIONS,
+	teamWorkspace,
+	type NavGroupId,
+	type NavItem
+} from '#lib/team.js';
 import { TEAM_IDS, TEAM_LABELS, teamsFor, type TeamId, type TeamsInput } from '#lib/teams.js';
 
 /** The teams that shape the frame. Worship has its own workspace, so it is not one of them. */
@@ -35,10 +42,33 @@ export interface FocusInput {
 	creativeSundays?: boolean;
 }
 
+export interface FocusGroup {
+	id: NavGroupId;
+	label: string;
+	items: NavItem[];
+}
+
 export interface FocusSection {
 	id: string;
 	label: string;
 	items: NavItem[];
+	/**
+	 * The Team area's headed groups (Talk, Work, Kit, People), only for people with Sundays and only
+	 * the groups that hold an item (an empty group draws nothing). `items` still holds every item,
+	 * including those without a group (the foot utilities).
+	 */
+	groups?: FocusGroup[];
+}
+
+/** Split the Team area's items into its headed groups (the flat `items` keep their order). */
+export function withGroups(section: FocusSection): FocusSection {
+	if (section.id !== 'team') return section;
+	const groups = NAV_GROUPS.map((g) => ({
+		id: g.id,
+		label: g.label,
+		items: section.items.filter((i) => i.group === g.id)
+	})).filter((g) => g.items.length);
+	return { ...section, groups };
 }
 
 export interface FocusNav {
@@ -119,7 +149,9 @@ export function focusNav(input: FocusInput): FocusNav {
 			id: s.id,
 			label: canTeam ? s.label : 'Read',
 			items: shown.filter((i) => i.section === s.id)
-		})).filter((s) => s.items.length);
+		}))
+			.filter((s) => s.items.length)
+			.map((s) => (canTeam ? withGroups(s) : s));
 
 	if (!focused) {
 		return {

@@ -2,8 +2,9 @@
 	// A Giphy GIF in a message or in the search grid. The box is sized from the picture's own width
 	// and height, so nothing shifts when it arrives. It plays on load, then after a few loops
 	// (`playMs`) rests on a still drawn into a canvas; with reduced motion, or the `still` prop, it
-	// starts on the still. Play or Pause sits in a corner (not in the grid, where the whole tile is
-	// already a button). The address is only ever built by `giphyPicture` (Giphy media hosts).
+	// starts on the still. `loop` (the search grid) keeps playing, as other chat apps do, unless
+	// reduced motion asks for stills. Play or Pause sits in a corner (not in the grid, where the
+	// whole tile is already a button). The address is only ever built by `giphyPicture` (Giphy media hosts).
 	import { onDestroy, onMount } from 'svelte';
 	import { playMs } from '#lib/chat.js';
 	import IconButton from '../ui/IconButton.svelte';
@@ -15,7 +16,8 @@
 		alt = 'GIF',
 		still = false,
 		controls = true,
-		fill = false
+		fill = false,
+		loop = false
 	}: {
 		src: string;
 		width: number;
@@ -24,6 +26,7 @@
 		still?: boolean;
 		controls?: boolean;
 		fill?: boolean;
+		loop?: boolean;
 	} = $props();
 
 	let mode = $state<'play' | 'still'>('still');
@@ -50,6 +53,7 @@
 	function play() {
 		mode = 'play';
 		clearTimeout(timer);
+		if (loop) return;
 		timer = setTimeout(rest, playMs(2000));
 	}
 
@@ -64,7 +68,7 @@
 
 	onMount(() => {
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (still || reduced) {
+		if (reduced || (still && !loop)) {
 			if (box && 'IntersectionObserver' in window) {
 				observer = new IntersectionObserver((entries) => {
 					if (entries.some((e) => e.isIntersecting)) {

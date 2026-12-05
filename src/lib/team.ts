@@ -40,6 +40,20 @@ export const NAV_SECTIONS = [
 
 export type NavSection = (typeof NAV_SECTIONS)[number]['id'];
 
+/**
+ * The small headed groups inside the Team area (audit H5, docs/DESIGN.md "Frame"). Order here is
+ * the order drawn. Only the signed-in team workspace uses them; the guest list ("Read") and the
+ * Worship workspace stay flat. Source of truth for the sidebar and the phone More sheet.
+ */
+export const NAV_GROUPS = [
+	{ id: 'talk', label: 'Talk' },
+	{ id: 'work', label: 'Work' },
+	{ id: 'kit', label: 'Kit' },
+	{ id: 'people', label: 'People' }
+] as const;
+export type NavGroupId = (typeof NAV_GROUPS)[number]['id'];
+export const NAV_GROUP_IDS: readonly NavGroupId[] = NAV_GROUPS.map((g) => g.id);
+
 export interface NavItem {
 	href: string;
 	label: string;
@@ -65,6 +79,8 @@ export interface NavItem {
 		| 'megaphone'
 		| 'chat';
 	section: NavSection;
+	/** The headed group inside the Team area (`NAV_GROUPS`); only Team items carry one. */
+	group?: NavGroupId;
 	/** One of the three places in the phone tab bar beside "More". */
 	bar: boolean;
 	/** Other pages this item stands for (they have no item of their own). */
@@ -154,14 +170,22 @@ export const teamWorkspace: readonly NavItem[] = [
 		also: ['/wiki', '/my/training']
 	},
 	// Who everyone is (README "Profiles and team directory"), capability team.directory.
-	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
-	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
+	{
+		href: '/my/team',
+		label: 'Team directory',
+		icon: 'user',
+		section: 'team',
+		group: 'people',
+		bar: false
+	},
+	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', group: 'talk', bar: false },
 	// The sermon series calendar, read only (README "Sunday prep").
 	{
 		href: '/my/series',
 		label: 'Series',
 		icon: 'calendar',
 		section: 'team',
+		group: 'people',
 		bar: false,
 		cap: 'prep.read'
 	},
@@ -172,6 +196,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		label: 'Chat',
 		icon: 'chat',
 		section: 'team',
+		group: 'talk',
 		bar: false,
 		cap: 'chat.read',
 		chat: true
@@ -182,6 +207,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		label: 'Requests',
 		icon: 'mail',
 		section: 'team',
+		group: 'work',
 		bar: false,
 		cap: 'requests.send'
 	},
@@ -190,6 +216,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		label: 'Shoots',
 		icon: 'camera',
 		section: 'team',
+		group: 'work',
 		bar: false,
 		cap: 'shoots.read',
 		teams: ['creative']
@@ -200,6 +227,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		label: 'Brand kit',
 		icon: 'layers',
 		section: 'team',
+		group: 'kit',
 		bar: false,
 		cap: 'brand.read',
 		teams: ['creative']
@@ -209,6 +237,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		label: 'Galleries',
 		icon: 'camera',
 		section: 'team',
+		group: 'kit',
 		bar: false,
 		cap: 'galleries.read'
 	},
@@ -219,6 +248,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		label: 'Social',
 		icon: 'megaphone',
 		section: 'team',
+		group: 'work',
 		bar: false,
 		cap: 'social.read',
 		also: [
@@ -235,6 +265,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		label: 'Gear',
 		icon: 'layers',
 		section: 'team',
+		group: 'kit',
 		bar: false,
 		cap: 'gear.read',
 		teams: ['av']
@@ -245,6 +276,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		label: 'To-dos',
 		icon: 'list',
 		section: 'team',
+		group: 'work',
 		bar: false,
 		cap: 'todos.read'
 	},
@@ -295,6 +327,7 @@ export const guestWorkspace: readonly NavItem[] = [
 		label: 'Social',
 		icon: 'megaphone',
 		section: 'team',
+		group: 'work',
 		bar: true,
 		cap: 'social.read',
 		teams: ['creative']
@@ -306,6 +339,7 @@ export const guestWorkspace: readonly NavItem[] = [
 		short: 'Youth',
 		icon: 'megaphone',
 		section: 'team',
+		group: 'work',
 		bar: true,
 		cap: 'social.youth.make',
 		youth: true,
@@ -329,6 +363,7 @@ export const guestWorkspace: readonly NavItem[] = [
 		label: 'Shoots',
 		icon: 'camera',
 		section: 'team',
+		group: 'work',
 		bar: false,
 		cap: 'shoots.read',
 		teams: ['creative'],
@@ -339,6 +374,7 @@ export const guestWorkspace: readonly NavItem[] = [
 		label: 'Brand kit',
 		icon: 'layers',
 		section: 'team',
+		group: 'kit',
 		bar: false,
 		cap: 'brand.read'
 	},
@@ -347,6 +383,7 @@ export const guestWorkspace: readonly NavItem[] = [
 		label: 'Galleries',
 		icon: 'camera',
 		section: 'team',
+		group: 'kit',
 		bar: false,
 		cap: 'galleries.read'
 	},
