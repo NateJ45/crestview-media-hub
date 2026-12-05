@@ -874,7 +874,8 @@ export const adminTours: Tour[] = [
 				'Songs the planner named wait for you to add them. Nothing is added by itself.'
 			),
 			at(null, 'Streamed or recorded', 'Say how each song was shared. The report counts both.'),
-			at(null, 'Never the words', 'Titles and numbers only. No lyrics are kept.')
+			at(null, 'Never the words', 'Titles and numbers only. No lyrics are kept.'),
+			at(null, 'The CCLI file', 'Pick the dates, then download one row a song.')
 		]
 	),
 	tour(
@@ -886,7 +887,8 @@ export const adminTours: Tour[] = [
 			at('page-actions', 'Add a licence', 'What the team relies on, and when it renews.'),
 			at(null, 'A role, not a person', 'Say who looks after each one by role.'),
 			at(null, 'Needs you', 'A row shows on Today 30 days before a renewal.'),
-			at(null, 'Never on a card', 'No prices, account numbers, logins or keys.')
+			at(null, 'Never on a card', 'No prices, account numbers, logins or keys.'),
+			at(null, 'Archive, never delete', 'An old licence is put away, not erased.')
 		]
 	),
 	tour(
