@@ -135,11 +135,20 @@ describe('what each team role holds on its own (the whole list, written out)', (
 	const COMMON: Capability[] = ['notices.read', 'tours.use'];
 	const TABLE: Record<TeamRole, Capability[]> = {
 		// The booth's kit (slice 5 of docs/TEAM-AUDIENCES-PLAN.md): moved here from the base volunteer.
-		'av:member': ['checklists.use', 'faults.report', 'gear.read', 'live.follow', 'swaps.use'],
+		'av:member': [
+			'checklists.use',
+			'faults.report',
+			'galleries.read',
+			'gear.read',
+			'live.follow',
+			'swaps.use'
+		],
 		'creative:member': [
 			...COMMON,
 			'academy.guest',
+			'brand.read',
 			'courses.creative',
+			'galleries.read',
 			'guides.read',
 			'social.read',
 			'shoots.read'
@@ -148,11 +157,15 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			...COMMON,
 			'academy.guest',
 			'admin.enter',
+			'brand.edit',
+			'brand.read',
 			'clips.approve',
 			'content.list',
 			'courses.creative',
 			'creative.news',
 			'events.manage',
+			'galleries.manage',
+			'galleries.read',
 			'guides.read',
 			'news.write',
 			'shoots.manage',
@@ -173,6 +186,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 		'worship:member': [
 			...COMMON,
 			'academy.guest',
+			'galleries.read',
 			'guides.read',
 			'live.follow',
 			'worship.enter',
@@ -185,6 +199,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'content.list',
 			'courses.review',
 			'events.manage',
+			'galleries.read',
 			'guides.read',
 			'live.follow',
 			'news.write',

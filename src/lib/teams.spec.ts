@@ -62,12 +62,21 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'checklists.use': ['volunteer', 'coordinator', 'admin'],
 	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['coordinator', 'admin', 'editor'],
-	'settings.safeguarding': ['coordinator', 'admin']
+	'settings.safeguarding': ['coordinator', 'admin'],
+	// The brand kit and galleries (2026-12-04): nothing opened them before.
+	'brand.read': ['coordinator', 'admin', 'editor', 'viewer'],
+	'brand.edit': ['coordinator', 'admin'],
+	'galleries.read': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	'galleries.manage': ['coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
 	'news.write': ['creativeLead'],
-	'creative.news': ['creativeLead']
+	'creative.news': ['creativeLead'],
+	'brand.read': ['creativeLead'],
+	'brand.edit': ['creativeLead'],
+	'galleries.manage': ['creativeLead'],
+	'galleries.read': ['creativeLead', 'worship', 'worshipLead']
 };
 const frozenCan = (roles: readonly string[], cap: string) =>
 	(NARROWED_BY_STEP7.includes(cap) ? roles.filter((r) => r !== 'volunteer') : roles).some(
@@ -138,7 +147,7 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 			for (const cap of CAPABILITY_NAMES) {
 				// av:member (slice 5): gear, help cards, This Sunday and the live run, swaps, checklists.
 				expect(can([...base, 'av:member'], cap), `${base} av:member ${cap}`).toBe(
-					can(base, cap) || AV_TEAM_CAPS.includes(cap)
+					can(base, cap) || AV_TEAM_CAPS.includes(cap) || cap === 'galleries.read'
 				);
 				// creative:member (teams plan step 5): the Academy, its courses, For you and tours.
 				const added = [
@@ -148,7 +157,9 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'tours.use',
 					'social.read',
 					'shoots.read',
-					'guides.read'
+					'guides.read',
+					'brand.read',
+					'galleries.read'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(
 					can(base, cap) || added

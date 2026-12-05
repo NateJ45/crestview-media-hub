@@ -2168,6 +2168,32 @@ Leaders' page (2026-12-03): a draft shows a neutral "Draft" `StatusChip`; a row 
 
 Slice 2 adds no new layout, only existing parts: a "Check supervision" `SupervisionCard` (the `supervision` hue, never red) above the `/admin/events` list when an event's whole crew is under 18 (`minors.read` only); `?crew=<id>` opens that event's Crew sheet (Needs you, For you and the prompt link there); in "Put someone in" a worship band member off the rota is "Pat (off the rota)" after the team; and `/worship` gets a headed "Your events" `Card` of `ListRow`s in its rail (title, then "Sat, Dec 13, 7:00 pm, Sanctuary. Keys"), rows linking to `/my/events?open=<id>` only for people who can open it, else one calm line "To change a place, ask the worship leader." Search results use `find-event` (calendar on indigo, "Events").
 
+## Brand kit and galleries
+
+Pages: `/my/brand` (`routes/(team)/my/brand`), `/my/galleries`, `/my/galleries/<id>` and
+`/my/galleries/<id>/edit`, the outside link page `/gs/<token>` (public group, the `/go` frame
+rules), and the editor at `/admin/content/brand/<list>` with a Files shelf.
+
+- **Brand kit page.** One `Card` per section (Logos, Colours, Fonts, Templates, Do and don't,
+  Voice), each with the `brand` icon tile (`semantics.ts`), stacked with `--gutter`, grids by
+  `AutoGrid`. A swatch is the colour with its name inside (ink picked by `inkOn` for contrast),
+  the hex as text beside it and a "Copy #HEX" button: colour never carries meaning alone. A logo
+  made for dark backgrounds sits on a dark panel in both themes. Do and don't are two columns,
+  each headed by the word. Read only; leaders get "Edit the kit" in the header menu.
+- **Galleries.** The list is `AutoGrid` cards (3:2 cover, name, picture count; leaders also see
+  who it is shared with). The gallery page's one job is "Download all (n)" (`primary`), the grid
+  is `GalleryGrid` (square tiles, 44px-plus targets) with a native `<dialog>` lightbox: focus is
+  trapped and returned, Escape closes, left and right arrows move, and below 640px the Previous
+  and Next buttons sit under the picture (never hidden, so no swipe is needed). The lightbox is
+  the one dark surface and uses `--black` and `--white`, the same in both themes. Motion is a
+  tile scale only, off under reduced motion.
+- **Edit.** Four cards, each with its own save: Details and who sees it, Pictures (library search,
+  each picture a toggle with `aria-pressed` and an "In gallery" or "Add" word on it), Link for
+  someone outside the hub (the new address appears once with a copy button), and Put away. Never
+  red: put away and turned off are plain words.
+- **Never cross.** Only `isPublicReady` pictures; captions never name a person; no download
+  count beyond one number; a link page never writes and never shows hub navigation.
+
 ## Social desk
 
 Week board (2026-12-03): By stage or By day (`DayBoard`, `social-day.ts`); By day is a list under 1280px and seven columns from it, "Any day" last; a card keeps its stage as a word. Add an idea's Day starts on the first empty day.

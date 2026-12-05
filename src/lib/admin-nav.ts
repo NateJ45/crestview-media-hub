@@ -279,6 +279,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The checklists, hooks, caption formulas and posting rules the social desk uses.'
 	},
 	{
+		href: '/admin/content/brand',
+		cap: 'brand.edit',
+		icon: 'list',
+		label: 'Brand kit',
+		title: 'Brand kit',
+		lede: 'The logos, colours, fonts, templates and voice notes everyone who makes graphics opens.'
+	},
+	{
 		href: '/admin/content/social/clips',
 		cap: 'clips.approve',
 		icon: 'list',
@@ -572,6 +580,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/staff',
 			'/admin/content/social',
 			'/admin/content/social/clips',
+			'/admin/content/brand',
 			'/admin/content/order',
 			'/admin/content/jobs',
 			'/admin/content/note',

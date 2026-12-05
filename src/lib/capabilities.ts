@@ -192,6 +192,24 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** The brand kit (/my/brand): logos, colours, fonts, templates, do and don't, voice. */
+	'brand.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'editor', 'viewer'],
+	/** Edit the brand kit lists and upload its files (/admin/content/brand). */
+	'brand.edit': ['coordinator', 'admin', 'creative:lead'],
+	/** Open the galleries shared with you (/my/galleries); mayViewGallery picks which ones. */
+	'galleries.read': [
+		'av:member',
+		'creative:member',
+		'creative:lead',
+		'worship:member',
+		'worship:lead',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer'
+	],
+	/** Make galleries, pick their pictures, choose who sees them and make or turn off links. */
+	'galleries.manage': ['coordinator', 'admin', 'creative:lead'],
 	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).

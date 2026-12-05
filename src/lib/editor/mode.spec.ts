@@ -52,6 +52,7 @@ describe('quick notes by kind', () => {
 				'verses',
 				'staff',
 				'social',
+				'brand',
 				'order',
 				'settings',
 				'page',

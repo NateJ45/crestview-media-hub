@@ -246,9 +246,15 @@ describe('focusNav with focus on', () => {
 		const lead = on(creativeLeadOff);
 		expect(lead.sections).toHaveLength(1);
 		expect(hrefs(lead.sections[0].items)).toEqual(
-			['/my/social', '/my/shoots', '/my/learn', '/wiki', '/my/for-you'].filter((h) =>
-				sidebar(lead).includes(h)
-			)
+			[
+				'/my/social',
+				'/my/shoots',
+				'/my/learn',
+				'/wiki',
+				'/my/brand',
+				'/my/galleries',
+				'/my/for-you'
+			].filter((h) => sidebar(lead).includes(h))
 		);
 		const t = on(teen, { youthOn: true });
 		expect(t.sections).toHaveLength(1);
