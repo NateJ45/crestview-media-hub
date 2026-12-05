@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { contextMenu, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	// Wide-screen navigation for the signed-in areas: brand, a workspace switcher and the
 	// workspace's own destinations. The switcher (only for people who can enter two or more
 	// workspaces) is ONE row showing the current workspace; pressing it opens a small menu of
@@ -282,6 +283,7 @@
 			class:on
 			aria-current={on ? 'page' : undefined}
 			data-tour={navTour(item.href)}
+			use:contextMenu={() => linkMenu(item.label, item.href)}
 		>
 			{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span class="ni" data-hue={e.hue}>
 				<Icon name={e.icon} size={18} />
@@ -302,6 +304,7 @@
 							class:on={subOn}
 							aria-current={subOn ? 'page' : undefined}
 							data-tour={row.href === '/my/learn/progress' ? 'academy-tabs' : undefined}
+							use:contextMenu={() => linkMenu(row.label, row.href)}
 						>
 							{#if subOn}<span class="mark" aria-hidden="true"></span>{/if}{row.label}
 						</a>
@@ -416,6 +419,7 @@
 										class:on
 										aria-current={on ? 'page' : undefined}
 										data-tour={navTour(g.href)}
+										use:contextMenu={() => linkMenu(g.label, g.href)}
 									>
 										{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
 											class="ni"
@@ -497,6 +501,7 @@
 									class:on
 									aria-current={on ? 'page' : undefined}
 									data-tour={navTour(item.href)}
+									use:contextMenu={() => linkMenu(item.label, item.href)}
 								>
 									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
 										class="ni"
@@ -529,6 +534,7 @@
 								class:on
 								aria-current={on ? 'page' : undefined}
 								data-tour="nav-admin-all"
+								use:contextMenu={() => linkMenu(item.label, item.href)}
 							>
 								{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
 									class="ni"
@@ -574,6 +580,7 @@
 									class:on
 									aria-current={on ? 'page' : undefined}
 									data-tour={navTour(item.href)}
+									use:contextMenu={() => linkMenu(item.label, item.href)}
 								>
 									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
 										class="ni"

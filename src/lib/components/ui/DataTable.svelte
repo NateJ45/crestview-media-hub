@@ -37,6 +37,8 @@
 	import JobCell from './JobCell.svelte';
 	import MoreColumns from './MoreColumns.svelte';
 	import { goto } from '$app/navigation';
+	import { contextMenu, linkMenu } from './context-menu.svelte.js';
+	import type { CtxSpec } from '#lib/context-menu.js';
 	import { listFlip } from '#lib/motion.js';
 	import { edgeFade } from '#lib/edge-fade.js';
 	import {
@@ -63,6 +65,7 @@
 		sticky = true,
 		href,
 		onrowclick,
+		rowmenu,
 		sort = $bindable(null),
 		empty,
 		cell,
@@ -86,6 +89,13 @@
 		href?: (row: T) => string | null | undefined;
 		/** Makes each row a button that does this (opening a DetailPanel). */
 		onrowclick?: (row: T) => void;
+		/**
+		 * The row's context menu (DESIGN.md "Context menus"): groups of actions the row already
+		 * offers (its buttons, its "more" list), or nothing for a row with none. The table puts a
+		 * linked row's own link first (open, new tab, copy link); a row that is a button
+		 * (`onrowclick`) names that press itself, in the page's own word ("Details", "Edit").
+		 */
+		rowmenu?: (row: T) => CtxSpec['groups'] | null | undefined | false;
 		sort?: SortState;
 		/** Shown instead of the rows when there are none. */
 		empty?: Snippet;
@@ -107,6 +117,14 @@
 		/** The keys (`rowKey`) of the ticked rows. */
 		selected?: (string | number)[];
 	} = $props();
+
+	function rowSpec(row: T): CtxSpec | null {
+		const more = rowmenu?.(row);
+		if (!more) return null;
+		const name = rowName(row);
+		const link = href?.(row);
+		return link ? linkMenu(name, link, ...more) : { label: name, groups: more };
+	}
 
 	const sorted = $derived(
 		sort
@@ -395,6 +413,7 @@
 							onkeydown={selectable ? (e) => rowKeydown(e, row) : undefined}
 							onkeyup={selectable ? rowKeyup : undefined}
 							animate:listFlip
+							use:contextMenu={{ items: () => rowSpec(row), links: link ?? false }}
 						>
 							{#if selectable}
 								<td class="sel">

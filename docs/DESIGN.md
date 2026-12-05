@@ -3594,6 +3594,9 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 
 **How to add one.**
 
+0. A row of a `DataTable` or a card of a `StageBoard` takes `rowmenu` or `cardmenu` instead:
+   groups of the row's own actions, and the component does the rest. Share one list between the
+   row's "More" `Menu` and its context menu (`guideMenu`, `fileMenu`, `menuItems`).
 1. On the row's root element: `use:contextMenu={() => rowMenu(r)}` (or
    `{ items, links: true }` when the row's own link sits inside it, a table row; `media: true`
    for a tile that is a picture). The builder gets the element, for an action that needs an anchor.
@@ -3603,13 +3606,38 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 4. Run `node scripts/context-menu-check.mjs` (REFERENCE.md "Browser checks") and add the surface
    to the list below.
 
-**Where it is** (2026-12-05): the chat rail (a room, a person under Direct messages and the pinned
-places: open, new tab, copy link, mute a room you are not in), a chat message (reply, reply in
-thread, add a reaction, the ••• list, report, hide and take down set apart), a person's name or
-picture in a thread and their row in the member list (view profile, mention, message).
-Not offered there because the hub has no such action: mark one room read or unread from the rail
-(the server marks read up to a message of the open room), a link to one message, leaving a
-conversation from the rail (its confirm lives in the open room's header menu).
+**Where it is** (2026-12-05).
+
+- Chat: the rail (a room, a person under Direct messages and the pinned places: open, new tab,
+  copy link, mute a room you are not in), a message (reply, reply in thread, add a reaction, the
+  ••• list, report, hide and take down set apart), a person's name or picture in a thread and
+  their row in the member list (view profile, mention, message).
+- The sidebar's items, in every workspace: open, new tab, copy link.
+- Tables, through `DataTable`'s `rowmenu` (`ContentList` passes it on): the page gives the
+  row's own actions and the table puts a linked row's link first. Roster (Edit), Guides (the
+  "More" list), Events (Crew, Edit, Copy this event), to-dos (Take it and the "More" list), gear
+  in the leaders' list (Edit, Open the card), worship documents (Move and the "More" list), a
+  public page's sections (Edit, move up and down, hide, Remove). Only the row's own link is ours:
+  any other link in the row keeps the browser's menu (`links: '<the row's href>'`).
+- Boards, through `StageBoard`'s `cardmenu`: the page gives "Open" and the board adds its
+  "Move to ..." list (Try a Sunday enquiries, media requests, the Training board, the social
+  desk and its phone day list). Touch keeps the board's own long press, which drags.
+- A notification in the inbox: open, new tab, copy link, Mark as read while it is unread.
+- A picture or video tile in the media library (`PictureGrid`, `media: true`): open, new tab,
+  copy link, Select. Shift keeps "Save image as".
+- A fault on the leaders' board, when its "More" list holds more than Archive.
+
+**Looked at and left alone, and why** (2026-12-05): People, Under 18s, Paths, Staff, the
+directory, the gear inventory and the other tables whose rows are one link (one action); "Needs
+you" rows (one action each: open or decide); Schedule and full rota cells (one press, which opens
+the cell's editor, and the editor is where its choices live); booth map boxes (the editor has its
+own selection, keys and Undo, and the viewer's box has one action); shoot and event cards on the
+team pages (a card has one deliberate press at a time, taking or giving back a place, kept a button,
+never a menu item); bulk selection (the `BulkBar` already holds its actions in view); the live
+run, the checklist, `/go`, sign-in and public pages (never). In chat, not offered because the
+hub has no such action: mark one room read or unread from the rail (the server marks read up to a
+message of the open room), a link to one message, leaving a conversation from the rail (its
+confirm lives in the open room's header menu).
 
 ## Do and don't
 

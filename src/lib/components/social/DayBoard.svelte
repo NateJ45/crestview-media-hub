@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts" generics="P extends TilePost">
+	import { contextMenu, linkGroup } from '../ui/context-menu.svelte.js';
 	// The week planner "By day": the same posts as the stage board, Monday to Sunday (a list
 	// under 1280px, seven columns from it), "Any day" last. Each post keeps its stage as a word and
 	// moves by its Move menu, through the same `onmove` as the stage board. Nothing here counts
@@ -67,7 +68,24 @@
 				<ul>
 					{#each g.posts as p (p.id)}
 						{@const targets = targetsFor(p, stages, canMove)}
-						<li>
+						<li
+							use:contextMenu={{
+								items: () => ({
+									label: p.title,
+									groups: [
+										[
+											{ label: 'Open', icon: 'arrow-right', href: `/my/social/${p.id}` },
+											...linkGroup(`/my/social/${p.id}`)
+										],
+										targets.map((t) => ({
+											label: `Move to ${t.label}`,
+											onselect: () => void move(p, t.id)
+										}))
+									]
+								}),
+								links: true
+							}}
+						>
 							<div class="body">
 								<Badge>{stageWord(p.stage)}</Badge>
 								<PostTile post={p} {canManage} />

@@ -120,6 +120,7 @@
 			undo
 			fit
 			cardLabel={(c: Card) => c.title}
+			cardmenu={(c: Card) => [[{ label: 'Open', icon: 'arrow-right', onselect: () => open(c) }]]}
 			onmove={save}
 		>
 			{#snippet card(c: Card)}

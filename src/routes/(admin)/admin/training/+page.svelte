@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { linkGroup } from '#lib/components/ui/context-menu.svelte.js';
 	// Training: who can do which job. The table has one row per person and a level for each job,
 	// a quiet chip until pressed, then saved from the cell (TrainingCell and EditCell: choose, then
 	// Save; Enter saves, Esc puts it back). One Toolbar row under the tabs holds the view switch,
@@ -230,6 +231,19 @@
 				{confirm}
 				onshown={(all: Card[]) => (shown = all)}
 				cardLabel={(c: Card) => c.name}
+				cardmenu={(c: Card) =>
+					c.rota
+						? [
+								[
+									{
+										label: 'Open',
+										icon: 'arrow-right',
+										href: `/admin/people/${encodeURIComponent(c.rota)}`
+									},
+									...linkGroup(`/admin/people/${encodeURIComponent(c.rota)}`)
+								]
+							]
+						: []}
 				onmove={(c: Card, to: string) => postMove('?/board', { name: c.name, job, to, sunday })}
 			>
 				{#snippet card(c: Card)}

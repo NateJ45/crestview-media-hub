@@ -168,7 +168,7 @@ jobs:
         if: ${{ matrix.shard == 'align-pwa' && !cancelled() && env.COOKIE_SAM != '' }}
         run: |
           node scripts/context-menu-check.mjs --url "http://127.0.0.1:$PORT" \
-            --volunteer "$COOKIE_SAM" | tee e2e-output/context-menu-check.txt
+            --volunteer "$COOKIE_SAM" --coord "$COOKIE_PAT" | tee e2e-output/context-menu-check.txt
 
       - name: Install and offline (pwa-check)
         id: pwa
