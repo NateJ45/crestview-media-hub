@@ -36,6 +36,7 @@
 	} from '#lib/shoots.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import FieldCardLink from '#lib/components/creative/FieldCardLink.svelte';
+	import WhatIHave from '#lib/components/gear/WhatIHave.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import DateTile from '#lib/components/team/DateTile.svelte';
 	import DayGroups from '#lib/components/team/DayGroups.svelte';
@@ -149,6 +150,14 @@
 				? [{ label: 'Post a shoot', href: '/admin/shoots', icon: 'edit' as const }]
 				: [])
 		]}
+	/>
+
+	<WhatIHave
+		kit={data.kit}
+		shoots={data.mine.filter((s) => s.date >= data.today)}
+		today={data.today}
+		canTake={data.canClaim}
+		leader={data.kitLeader}
 	/>
 
 	<Tabs items={tabs} current={currentHref} label="Shoot views" phone="chips" />

@@ -522,6 +522,54 @@ export const teamTours: Tour[] = [
 		]
 	},
 	{
+		id: 'kit-out',
+		version: 1,
+		kind: 'page',
+		name: 'Kit out',
+		cap: 'shoots.read',
+		routes: ['/my/gear'],
+		steps: [
+			{
+				target: 'kit-out',
+				title: 'Who has the camera?',
+				body: 'The photo and video kit that is out, and the day it is due back.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
+		id: 'kit-item',
+		version: 1,
+		kind: 'page',
+		name: 'Taking kit',
+		cap: 'shoots.read',
+		routes: ['/my/gear/[id]'],
+		steps: [
+			{
+				target: 'kit-panel',
+				title: 'Take it, bring it back',
+				body: 'Pick a day it is due back and tap once. Tap again when it is home.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
+		id: 'kit-have',
+		version: 1,
+		kind: 'page',
+		name: 'What I have',
+		cap: 'shoots.read',
+		routes: ['/my/shoots'],
+		steps: [
+			{
+				target: 'kit-have',
+				title: 'Your kit',
+				body: 'What you have out, with a Bring back button. Take kit picks several things for a shoot.',
+				place: 'bottom'
+			}
+		]
+	},
+	{
 		id: 'help-cards',
 		version: 2,
 		kind: 'page',
