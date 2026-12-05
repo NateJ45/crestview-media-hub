@@ -14,7 +14,14 @@
 		room: string;
 	};
 
-	let { next }: { next: { date: string; note: string; jobs: Job[] } | null } = $props();
+	let {
+		next,
+		after = true
+	}: {
+		next: { date: string; note: string; jobs: Job[] } | null;
+		/** The line about the Sundays after it: off where the event is shown on its own. */
+		after?: boolean;
+	} = $props();
 
 	const first = $derived(next?.jobs[0]);
 	const rooms = $derived([...new Set((next?.jobs ?? []).map((j) => j.room).filter(Boolean))]);
@@ -33,11 +40,13 @@
 			{#if rooms.length}<span>{rooms.join(' and ')}</span>{/if}
 		</div>
 	</div>
-	<p class="after">
-		Then every {dateTile(next.date).weekday === 'Sunday' ? 'Sunday' : 'service'} you are on after it.
-		A swap or a change on the rota moves the event by itself.
-	</p>
-{:else}
+	{#if after}
+		<p class="after">
+			Then every {dateTile(next.date).weekday === 'Sunday' ? 'Sunday' : 'service'} you are on after it.
+			A swap or a change on the rota moves the event by itself.
+		</p>
+	{/if}
+{:else if after}
 	<p class="after">
 		You have no job coming up, so there is nothing to show yet. Subscribe now and your next Sunday
 		appears as soon as you are on the rota.

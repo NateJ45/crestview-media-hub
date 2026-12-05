@@ -3,10 +3,11 @@ import { cellsFor } from './layout.js';
 import type { HomeModule, ModuleId } from './types.js';
 
 const mods = (ids: ModuleId[]) => ids.map((id) => ({ id, view: {} }) as unknown as HomeModule);
-const rows = (placed: { d: number }[]) => {
+const rows = (placed: { d: number; tucked?: boolean }[]) => {
 	const out: number[][] = [[]];
 	let sum = 0;
 	for (const c of placed) {
+		if (c.tucked) continue; // it sits under the card above it, in that card's column
 		if (sum + c.d > 12) {
 			out.push([]);
 			sum = 0;
@@ -66,6 +67,66 @@ describe('home layout', () => {
 	it('puts the later cards in the ticket cell when there is nothing to pair', () => {
 		const placed = cellsFor(mods(['next']), { hasLater: false, hasNeeds: false });
 		expect(placed).toMatchObject([{ key: 'ticket', d: 12, t: 12 }]);
+	});
+
+	it('tucks the short cards under the one beside a tall reading, and no more than it has room for', () => {
+		const ids: ModuleId[] = ['next', 'resume', 'faith', 'chat', 'help', 'set-up'];
+		const at = (faithParts: number) =>
+			cellsFor(mods(ids), { hasLater: true, hasNeeds: false, faithParts }).map(
+				(c) => `${c.key}:${c.d}${c.tucked ? ':tucked' : ''}${c.rows > 1 ? `:rows${c.rows}` : ''}`
+			);
+		expect(at(3)).toEqual([
+			'ticket:7',
+			'later:5',
+			'resume:5',
+			'faith:7:rows3',
+			'chat:5:tucked',
+			'help:5:tucked',
+			'set-up:12'
+		]);
+		expect(at(2)).toEqual([
+			'ticket:7',
+			'later:5',
+			'resume:5',
+			'faith:7:rows2',
+			'chat:5:tucked',
+			'help:12',
+			'set-up:12'
+		]);
+		// Both columns end on one line: the short column's cards fill their rows.
+		const filled = cellsFor(mods(ids), { hasLater: true, hasNeeds: false, faithParts: 3 })
+			.filter((c) => c.fill)
+			.map((c) => c.key);
+		expect(filled).toEqual(['ticket', 'resume', 'chat', 'help']);
+		// A one-part reading is a short card itself: nothing tucks, as before.
+		expect(at(1)).toEqual([
+			'ticket:7',
+			'later:5',
+			'resume:5',
+			'faith:7',
+			'chat:6',
+			'help:6',
+			'set-up:12'
+		]);
+		expect(at(0)).toEqual(at(1));
+	});
+
+	it('never tucks when the reading has no short card beside it, and keeps the order', () => {
+		const placed = cellsFor(mods(['next', 'faith', 'chat', 'help']), {
+			hasLater: false,
+			hasNeeds: false,
+			faithParts: 4
+		});
+		expect(placed.map((c) => c.key)).toEqual(['ticket', 'faith', 'chat', 'help']);
+		expect(placed.some((c) => c.tucked)).toBe(false);
+		// The tablet widths never change with tucking.
+		const a = cellsFor(mods(['resume', 'faith', 'chat']), { hasLater: false, hasNeeds: false });
+		const b = cellsFor(mods(['resume', 'faith', 'chat']), {
+			hasLater: false,
+			hasNeeds: false,
+			faithParts: 3
+		});
+		expect(b.map((c) => c.t)).toEqual(a.map((c) => c.t));
 	});
 
 	it('two across at tablet width, stretched when alone', () => {
