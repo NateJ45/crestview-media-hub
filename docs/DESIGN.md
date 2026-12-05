@@ -3731,8 +3731,11 @@ the entire hub"). Two layers:
   people's names, list rows. With no wiring at all it gets open, open in new tab and copy link
   (`linkFallback`, called by the host after every row has had its turn; the rule is
   `takesLinkMenu`). The browser keeps a link in a sentence (reading, not a row), a download or
-  a link that opens a new tab on purpose, a link to another site, a picture, and every link on a
-  touch screen.
+  a link that opens a new tab on purpose, a link to another site and a picture. On a touch screen a long press opens the same three
+  as a sheet (2026-12-05; before that the phone kept its own list, which on Android offers
+  "Download link" and "Open in Chrome browser", not the app's). It opens from the browser's own
+  `contextmenu` event, which Android sends on a long press; iOS sends none, so a plain link
+  there keeps the phone's preview.
 - **A row with actions of its own** wears `use:contextMenu` (or `rowmenu`, `cardmenu`) and
   adds them after its link.
 
