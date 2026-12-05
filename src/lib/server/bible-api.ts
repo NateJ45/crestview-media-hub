@@ -11,7 +11,7 @@
 //   count for the publisher) with random ids: never who is looking.
 // - Nothing here throws. Any failure leaves the verse list's own wording on the page.
 import { NIV_CREDIT, type Verse } from '#lib/daily-verse.js';
-import { passageIdOf } from '#lib/bible-ref.js';
+import { bibleIdOf, passageIdOf } from '#lib/bible-ref.js';
 
 export const API_BASE = 'https://rest.api.bible/v1';
 export const FUMS_URL = 'https://fums.api.bible/f3';
@@ -19,6 +19,8 @@ export const FUMS_URL = 'https://fums.api.bible/f3';
 export const API_VERSION = 'NIV';
 /** Longest verse text kept; a longer reply is not shown (the list's wording is). */
 export const MAX_TEXT = 600;
+/** Longest whole chapter kept (reading-plan chapters, Daily Office lessons); Psalm 119 fits. */
+export const MAX_CHAPTER = 16_000;
 
 const DAY = 24 * 60 * 60 * 1000;
 const REFRESH_AFTER = 7 * DAY;
@@ -108,8 +110,12 @@ export async function fetchPassage(
 	fetchFn: Fetch,
 	key: string,
 	bibleId: string,
-	passageId: string
+	passageId: string,
+	maxText = MAX_TEXT
 ): Promise<{ text: string; copyright: string; fums: string } | null> {
+	// A whole chapter ("GEN.1", two parts) comes through the chapters door, a verse or range
+	// ("COL.3.23-COL.3.24") through passages. Same flags, same limits per piece.
+	const door = passageId.includes('-') || passageId.split('.').length > 2 ? 'passages' : 'chapters';
 	const q = new URLSearchParams({
 		'content-type': 'text',
 		'include-notes': 'false',
@@ -121,10 +127,10 @@ export async function fetchPassage(
 	const body = (await getJson(
 		fetchFn,
 		key,
-		`/bibles/${encodeURIComponent(bibleId)}/passages/${encodeURIComponent(passageId)}?${q}`
+		`/bibles/${encodeURIComponent(bibleId)}/${door}/${encodeURIComponent(passageId)}?${q}`
 	)) as { data?: { content?: string; copyright?: string }; meta?: { fumsToken?: string } };
 	const text = cleanText(body.data?.content ?? '');
-	if (!text || text.length > MAX_TEXT) return null;
+	if (!text || text.length > maxText) return null;
 	return {
 		text,
 		copyright: cleanText(body.data?.copyright ?? ''),
@@ -160,7 +166,7 @@ export async function refreshVerseCache(
 				.prepare(`SELECT 1 AS ok FROM verse_cache WHERE ref = ? AND fetched_at >= ?`)
 				.bind(ref, fresh)
 				.first();
-			if (!row && passageIdOf(ref)) due.push(ref);
+			if (!row && bibleIdOf(ref)) due.push(ref);
 		}
 		if (!due.length) return 0;
 		const known = await db
@@ -171,9 +177,13 @@ export async function refreshVerseCache(
 		if (!bibleId) return 0;
 		let stored = 0;
 		for (const ref of due) {
-			const got = await fetchPassage(fetchFn, key.trim(), bibleId, passageIdOf(ref)!).catch(
-				() => null
-			);
+			const got = await fetchPassage(
+				fetchFn,
+				key.trim(),
+				bibleId,
+				bibleIdOf(ref)!,
+				passageIdOf(ref) ? MAX_TEXT : MAX_CHAPTER
+			).catch(() => null);
 			if (!got) continue;
 			await db
 				.prepare(

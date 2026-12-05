@@ -24,6 +24,7 @@ import { loadResume } from './home-resume.js';
 import { liveNote } from './coordinator-note.js';
 import { loadInviteFacts } from './invites.js';
 import { loadTourState } from './tours.js';
+import { loadFaith } from './faith.js';
 import { teamInputsFor } from './team-members.js';
 import type { MySundaysData } from './team-sundays.js';
 
@@ -122,6 +123,10 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 	const pickP = c.live
 		? Promise.resolve({ resume: null, nexts: [] })
 		: loadResume(db, { person: c.key, roles, path: c.path ?? null });
+	// The day's faith (public-domain texts and the person's opt-ins): never throws, hidden during a run.
+	const faithP = c.live
+		? Promise.resolve(null)
+		: loadFaith(db, today, now, c.key).catch(() => null);
 	const creative = c.teams.some((t) => t.team === 'creative') || can(roles, 'rota.read');
 	const av = c.teams.some((t) => t.team === 'av') || can(roles, 'rota.read');
 	const monthStart = `${today.slice(0, 8)}01`;
@@ -338,7 +343,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		})
 	]);
 	// Module 3: the unfinished thing and the offers (never throws; hidden during a live run).
-	const [pick, visit, since] = await Promise.all([pickP, visitP, sinceP]);
+	const [pick, visit, since, faith] = await Promise.all([pickP, visitP, sinceP, faithP]);
 
 	return {
 		today,
@@ -360,6 +365,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		together,
 		helpCards,
 		setUp: c.setUp,
+		faith,
 		...extras,
 		resume: pick.resume,
 		nexts: pick.nexts

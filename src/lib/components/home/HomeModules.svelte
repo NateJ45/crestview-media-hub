@@ -18,6 +18,7 @@
 	import { shortDate } from '#lib/team.js';
 	import SundayMode from '#lib/components/home/SundayMode.svelte';
 	import DailyVerse from '#lib/components/home/DailyVerse.svelte';
+	import FaithCard from '#lib/components/home/FaithCard.svelte';
 	import type { Verse } from '#lib/daily-verse.js';
 	import type { HereState } from '#lib/arrivals.js';
 	import type { LiveState } from '#lib/live-run.js';
@@ -77,6 +78,7 @@
 	const resumeView = $derived(find('resume'));
 	const newSince = $derived(find('new-since'));
 	const teamWeek = $derived(find('team-week'));
+	const faithView = $derived(find('faith'));
 	const together = $derived(find('together'));
 	const help = $derived(find('help'));
 	const noteView = $derived(find('note'));
@@ -267,6 +269,8 @@
 							</ul>
 						{/if}
 					</Card>
+				{:else if c.key === 'faith' && faithView}
+					<FaithCard view={faithView} />
 				{:else if c.key === 'team-week' && teamWeek}
 					<Card sem="recap" title="Your team this week" pad="md" tour="home-team-week">
 						<div class="weeks">

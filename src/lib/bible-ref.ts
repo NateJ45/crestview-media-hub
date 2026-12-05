@@ -74,6 +74,19 @@ const BOOKS: Record<string, string> = {
 	revelation: 'REV'
 };
 
+/** "Genesis 1" to "GEN.1" (a whole chapter, fetched through API.Bible's chapters door); null when unsure. */
+export function chapterIdOf(ref: string): string | null {
+	const m = /^\s*(.+?)\s+(\d{1,3})\s*$/.exec(ref);
+	if (!m) return null;
+	const book = BOOKS[m[1].toLowerCase().replace(/\s+/g, ' ')];
+	return book ? `${book}.${m[2]}` : null;
+}
+
+/** The id to fetch for a reference: a verse or range (`COL.3.23-COL.3.24`) or a chapter (`GEN.1`). */
+export function bibleIdOf(ref: string): string | null {
+	return passageIdOf(ref) ?? chapterIdOf(ref);
+}
+
 /** "Colossians 3:23-24" to "COL.3.23-COL.3.24"; null when unsure. */
 export function passageIdOf(ref: string): string | null {
 	const m = /^\s*(.+?)\s+(\d{1,3}):(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?\s*$/.exec(ref);
