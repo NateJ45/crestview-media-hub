@@ -2,7 +2,7 @@
 // Settings, port 4455, with a password). The bridge subscribes to output events and asks for the
 // stream's status every 10 seconds. It sends no request that changes anything in OBS: only
 // GetStreamStatus and GetRecordStatus. `ObsSession` is the protocol as a pure state machine
-// (tested in test/obs.test.mjs); `ObsAdapter` gives it a socket.
+// (tested in test/bridge.test.mjs); `ObsAdapter` gives it a socket.
 import { createHash } from 'node:crypto';
 import { obsEvent, obsStatus } from '../messages.mjs';
 
@@ -14,7 +14,11 @@ export const OBS_READ_REQUESTS = ['GetStreamStatus', 'GetRecordStatus'];
 
 const sha = (s) => createHash('sha256').update(s).digest('base64');
 
-/** obs-websocket 5's authentication string for a password, salt and challenge. */
+/**
+ * obs-websocket 5's authentication string for a password, salt and challenge. The protocol fixes
+ * this (base64 SHA-256 of password plus salt, then of that plus the challenge); it is a
+ * challenge answer sent to OBS, never a stored password hash, so a slow hash does not apply.
+ */
 export const obsAuth = (password, salt, challenge) => sha(sha(password + salt) + challenge);
 
 export class ObsSession {
