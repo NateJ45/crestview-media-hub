@@ -77,10 +77,16 @@ export interface PushKeys {
 	auth: string;
 }
 
-/** True when both halves are the right shape (the curve check happens on import). */
-export function validKeys(keys: PushKeys): boolean {
+/**
+ * True when both halves are the right shape and the public key is a point on P-256 (importing
+ * it checks that), so a key that could never be sent to is refused before it is stored.
+ */
+export async function validKeys(keys: PushKeys): Promise<boolean> {
 	try {
-		return isPoint(fromB64url(keys.p256dh)) && fromB64url(keys.auth).length === 16;
+		const pub = fromB64url(keys.p256dh);
+		if (!isPoint(pub) || fromB64url(keys.auth).length !== 16) return false;
+		await crypto.subtle.importKey('raw', pub, EC, false, []);
+		return true;
 	} catch {
 		return false;
 	}

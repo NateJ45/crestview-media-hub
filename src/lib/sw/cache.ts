@@ -9,10 +9,25 @@
 // One person only: every signed-in response carries OWNER_HEADER (an opaque mark, set in
 // hooks.server.ts). A page is saved only when it carries one; a different mark, a response
 // with none, or any sign in or out empties the saved pages first.
+//
+// Never on a shared computer: a response marked SHARED_HEADER (set in hooks.server.ts when the
+// person ticked "This is a shared computer") is not saved and empties what was, so closing the
+// browser without signing out leaves nothing behind for the next person, online or not.
 
 import { dataKey, dataPagePath, FRESH_HEADER, isInstantSaved, STALE_HEADER } from '../instant.js';
 
 export const OWNER_HEADER = 'x-cv-who';
+export const SHARED_HEADER = 'x-cv-shared';
+
+/** The headers every signed-in response carries for the worker (set in hooks.server.ts). */
+export function viewerHeaders(mark: string, shared: boolean): [string, string][] {
+	return shared
+		? [
+				[OWNER_HEADER, mark],
+				[SHARED_HEADER, '1']
+			]
+		: [[OWNER_HEADER, mark]];
+}
 export const OFFLINE_PAGE = '/offline.html';
 export const APP_PREFIX = 'cv-app-';
 export const PAGES = 'cv-team-pages-2';
@@ -130,8 +145,9 @@ async function reconcile(deps: SwDeps, res: Response, saved: boolean): Promise<s
 	const owner = await (await cached(deps, PAGES, deps.origin + OWNER_KEY))?.text();
 	const someoneElse = !!who && !!owner && who !== owner;
 	const nobody = !who && res.ok && saved;
-	if (someoneElse || nobody) await deps.caches.delete(PAGES);
-	return who;
+	const shared = res.headers.get(SHARED_HEADER) === '1';
+	if (someoneElse || nobody || shared) await deps.caches.delete(PAGES);
+	return shared ? null : who;
 }
 
 /**

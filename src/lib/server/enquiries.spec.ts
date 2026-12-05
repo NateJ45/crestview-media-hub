@@ -1,6 +1,7 @@
 // The sign-up form's storage over the real migrations (node:sqlite). Placeholder people only.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
+import { contactHref } from '#lib/contact-link.js';
 import {
 	ENQUIRY_JOB_WORDS,
 	PER_DAY,
@@ -54,6 +55,20 @@ describe('validateEnquiry', () => {
 		expect(r.ok).toBe(false);
 		if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(['contact', 'job', 'name']);
 		expect(contactKind('12345')).toBeNull();
+	});
+
+	it('takes a bare email address only, and links to nothing more than it', () => {
+		for (const bad of [
+			'pat@example.com?cc=sam@example.org',
+			'pat@example.com?bcc=sam%40example.org&body=hi',
+			'pat@example.com#x',
+			'"pat"@example.com'
+		])
+			expect(contactKind(bad), bad).toBeNull();
+		expect(contactHref('pat@example.com')).toBe('mailto:pat@example.com');
+		// An older stored contact still links to the address alone.
+		expect(contactHref('pat@example.com?cc=sam%40example.org')).toBe('mailto:pat@example.com');
+		expect(contactHref('(555) 010-0199')).toBe('tel:5550100199');
 	});
 });
 

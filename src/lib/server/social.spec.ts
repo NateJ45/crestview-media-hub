@@ -150,6 +150,21 @@ describe('safe to post', () => {
 		const r = await savePost(db, p.id, { ...ready, media: [m.id] }, 'Sam', ready.updatedAt);
 		expect(r.ok && r.post.state).toBe('making');
 	});
+
+	it('never adds an uncleared picture to a Posted card', async () => {
+		const p = await idea();
+		await movePost(db, p.id, 'making', 'Pat', true);
+		await movePost(db, p.id, 'ready', 'Pat', true);
+		await movePost(db, p.id, 'posted', 'Pat', true);
+		const m = await picture({ releaseOnFile: false });
+		const posted = (await getPost(db, p.id))!;
+		const r = await savePost(db, p.id, { ...posted, media: [m.id] }, 'Sam', posted.updatedAt);
+		expect(r).toEqual({ ok: false, problem: 'posted-media' });
+		expect((await getPost(db, p.id))!.media).toEqual([]);
+		// Words alone still save on a Posted card.
+		const words = await savePost(db, p.id, { ...posted, caption: 'Up' }, 'Sam', posted.updatedAt);
+		expect(words.ok && words.post.state).toBe('posted');
+	});
 });
 
 describe('the board', () => {

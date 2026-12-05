@@ -212,5 +212,11 @@ export function serverTiming(t: RequestTiming, now = Date.now()): string {
 	return `db;dur=${wait};desc="${t.queries} queries, ${t.shared} shared, ${sum}ms summed", total;dur=${now - t.start}`;
 }
 
+/** The Server-Timing value for a response, or null for a signed-out request: on the public sign-in
+ *  pages the query count would differ for an address on the Roster and one that is not. */
+export function timingFor(t: RequestTiming, signedIn: boolean, now = Date.now()): string | null {
+	return signedIn ? serverTiming(t, now) : null;
+}
+
 /** A request worth a log line: slower than this many milliseconds. */
 export const SLOW_MS = 1000;

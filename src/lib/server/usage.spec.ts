@@ -9,6 +9,7 @@ import { loadThisSunday } from './team-sundays';
 import { loadOrder } from './team-order';
 import { defaultOrders } from '#lib/order-doc.js';
 import { countUse, listUsage, recordUse } from './usage';
+import { SELF_LIMITS } from './self-limits';
 import { SAMPLE_BLOCKING, SAMPLE_ORDER, docx } from './docx.testutil';
 import { importDoc } from './worship-docs';
 
@@ -44,14 +45,25 @@ describe('usage counters', () => {
 	});
 
 	it('records only known keys from the posted body, and stores no one', async () => {
-		expect(await recordUse(db, { key: 'order.jump' }, '2026-11-22')).toBe(true);
-		expect(await recordUse(db, { key: 'nope' }, '2026-11-22')).toBe(false);
-		expect(await recordUse(db, null, '2026-11-22')).toBe(false);
-		expect(await recordUse(db, 'order.view', '2026-11-22')).toBe(false);
+		expect(await recordUse(db, { key: 'order.jump' }, '2026-11-22', 'Pat')).toBe(true);
+		expect(await recordUse(db, { key: 'nope' }, '2026-11-22', 'Pat')).toBe(false);
+		expect(await recordUse(db, null, '2026-11-22', 'Pat')).toBe(false);
+		expect(await recordUse(db, 'order.view', '2026-11-22', 'Pat')).toBe(false);
 		const cols = db.raw.prepare(`PRAGMA table_info(usage_counts)`).all() as { name: string }[];
 		expect(cols.map((c) => c.name)).toEqual(['day', 'key', 'n']);
 		expect(await listUsage(db, '2026-01-01')).toEqual([
 			{ day: '2026-11-22', counts: { 'order.jump': 1 } }
+		]);
+	});
+
+	it('counts one person only so many times a day', async () => {
+		const day = '2026-11-22';
+		for (let i = 0; i < SELF_LIMITS.usage; i++)
+			expect(await recordUse(db, { key: 'order.view' }, day, 'Pat')).toBe(true);
+		expect(await recordUse(db, { key: 'order.view' }, day, 'Pat')).toBe(false);
+		expect(await recordUse(db, { key: 'order.view' }, day, 'Sam')).toBe(true);
+		expect(await listUsage(db, day)).toEqual([
+			{ day, counts: { 'order.view': SELF_LIMITS.usage + 1 } }
 		]);
 	});
 

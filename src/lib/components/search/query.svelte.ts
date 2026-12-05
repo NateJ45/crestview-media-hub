@@ -2,7 +2,6 @@
 // "slow" state (no signal or no answer in time) so the palette can fall back to the saved
 // list. Also the counts-only logging of what was searched and opened.
 import type { QueryResponse } from '#lib/search/kinds.js';
-import { normalise } from '#lib/search/text.js';
 
 export const DEBOUNCE_MS = 120;
 export const TIMEOUT_MS = 2500;
@@ -63,25 +62,6 @@ const post = (url: string, body: unknown) =>
 		keepalive: true
 	}).catch(() => {});
 
-const SEEN_KEY = 'cv-search-missed';
-const TWO_WEEKS = 14 * 86_400_000;
-
-/** Is this the first time in two weeks this device has missed these words? Kept here only. */
-function firstMiss(q: string): boolean {
-	try {
-		const seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') as Record<string, number>;
-		const now = Date.now();
-		for (const [k, at] of Object.entries(seen)) if (now - at > TWO_WEEKS) delete seen[k];
-		const key = normalise(q);
-		const first = !seen[key];
-		if (first) seen[key] = now;
-		localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
-		return first;
-	} catch {
-		return false;
-	}
-}
-
 export function createSearchLog() {
 	const sent = new Set<string>();
 	return {
@@ -90,7 +70,7 @@ export function createSearchLog() {
 			const key = `miss:${q.toLowerCase()}`;
 			if (sent.has(key)) return;
 			sent.add(key);
-			post('/search.json/miss', { q, first: firstMiss(q) });
+			post('/search.json/miss', { q });
 		},
 		/** A search that found something, once it is over; `opened` is the row followed. */
 		found(q: string, opened?: string) {

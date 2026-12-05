@@ -29,9 +29,13 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 		return json(
 			{
 				message:
-					r.reason === 'off' ? NOT_ON_WORDS : 'This browser’s notifications are not supported.'
+					r.reason === 'off'
+						? NOT_ON_WORDS
+						: r.reason === 'limit'
+							? 'That is a lot of devices for one day. Try again tomorrow.'
+							: 'This browser’s notifications are not supported.'
 			},
-			{ status: r.reason === 'off' ? 409 : 400 }
+			{ status: r.reason === 'off' ? 409 : r.reason === 'limit' ? 429 : 400 }
 		);
 	return json({ id: r.id });
 };

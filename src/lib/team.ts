@@ -4,6 +4,7 @@ import type { Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
+import { icsText } from './ics.js';
 
 export type ServiceName = 'Traditional' | 'Contemporary';
 /** A job's service: one of the two, or `Both services` for Photo and Video (one person, whole Sunday). */
@@ -669,7 +670,6 @@ export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 		const hh = String(Math.floor(total / 60)).padStart(2, '0');
 		return `${ymd}T${hh}${String(total % 60).padStart(2, '0')}00`;
 	};
-	const esc = (s: string) => s.replace(/([,;\\])/g, '\\$1');
 	return row.jobs.map((j, i) => {
 		const lines = [
 			'BEGIN:VEVENT',
@@ -686,8 +686,8 @@ export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 		}
 		const what = row.special && row.note ? row.note : serviceWords(j.service);
 		lines.push(
-			`SUMMARY:${esc(`Crestview Media: ${j.role}, ${what}`)}`,
-			`LOCATION:${esc(`${j.room}, Crestview Presbyterian Church`)}`,
+			`SUMMARY:${icsText(`Crestview Media: ${j.role}, ${what}`)}`,
+			`LOCATION:${icsText(`${j.room}, Crestview Presbyterian Church`)}`,
 			'END:VEVENT'
 		);
 		return lines.join('\r\n');

@@ -121,6 +121,27 @@ describe('a Creative leader adds and removes members of their own team', () => {
 	});
 });
 
+describe('adding by name and email tells a lead nothing about the Roster', () => {
+	const leadActor = { ...actor(creativeLead), short: true };
+	const add = (name: string, email: string) =>
+		addMember(db, leadActor, { name, email, team: 'creative', level: 'member' });
+
+	it('answers in the typed name whether or not the address is on the Roster', async () => {
+		const onRoster = await add('Whoever', 'jordan@example.com');
+		const offRoster = await add('Riley Example', 'riley@example.org');
+		expect(onRoster.ok && onRoster.message).toMatch(/^Whoever is now on /);
+		expect(offRoster.ok && offRoster.message).toContain('Riley Example');
+		expect(JSON.stringify(onRoster)).not.toContain('Jordan');
+	});
+
+	it('takes a typed name that matches a Roster name like any other', async () => {
+		const clash = await add('Sam', 'sam.two@example.org');
+		const other = await add('Robin', 'robin@example.org');
+		expect(clash.ok).toBe(true);
+		expect(other.ok).toBe(true);
+	});
+});
+
 describe('what a lead may not do', () => {
 	it('adds to another team: refused', async () => {
 		for (const team of ['worship', 'av', 'youth'] as const) {

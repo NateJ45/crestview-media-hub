@@ -4,8 +4,10 @@ How fast the hub is, how to measure it, and the budgets it keeps.
 
 ## Reading Server-Timing
 
-Every response the Worker renders carries a `Server-Timing` header
-(`src/lib/server/timing.ts`, set in `hooks.server.ts`):
+Every response the Worker renders for a signed-in person carries a `Server-Timing` header
+(`src/lib/server/timing.ts`, `timingFor`, set in `hooks.server.ts`). Signed out there is none
+(2026-12-04): on the sign-in pages the query count would differ between an address on the Roster
+and one that is not. To measure a public page, open it while signed in:
 
 ```
 server-timing: db;dur=41;desc="7 queries, 2 shared, 58ms summed", total;dur=63
@@ -187,6 +189,69 @@ target page's content, milliseconds; three revisits each (`/my/rota`, `/my/team`
 First visits are unchanged (about 250 ms with the delay). Checked in a built app:
 `scripts/pwa-check.mjs` passes, and a guide's data came from the worker marked stale, in the
 same tab and after a reload, with the fresh copy fetched behind it.
+
+## Moving between pages, 2026-12-04
+
+What a click inside the signed-in areas costs, read from the `__data.json` requests SvelteKit
+makes (local dev, a fixture person, `/my` to `/my/rota` to `/my/this-sunday` to `/my`):
+
+- **The layouts do not re-run on a click.** Each request asked for the page only
+  (`x-sveltekit-invalidated=001`). The root, team and admin layouts read `url` only inside a
+  guard's refusal (`guard` in `access.ts` builds `next` from it) or as `url.origin`, so
+  SvelteKit does not count it as a dependency. Keep it that way: reading `url.pathname` or
+  `url.search` in a layout load outside a refusal makes every click re-run the whole frame.
+  The guest gate in `(team)/+layout.server.ts` is the one place that does, and only for
+  someone off the rota.
+- **The bell re-ran the whole frame after a click.** `NoticeBell` called
+  `invalidate('hub:notices')` after every navigation (at most every 15 seconds), which
+  re-runs the team or admin layout load: a second request (`...=010`) with the rail, faces,
+  tours and the rest, racing the person's next click. Now a navigation refreshes it at most
+  once a minute and only in an idle moment (`requestIdleCallback`); coming back to the window
+  still refreshes after 15 seconds, and the live connection still reloads it on a rota change.
+- **Page code is fetched before the tap.** The sidebar, its foot, the phone bar and every
+  `ui/Tabs` strip carry `data-sveltekit-preload-code="viewport"`: a destination's JavaScript
+  downloads once its link is on screen, so a tap waits only for the data. Data still preloads
+  on hover or touch start only (`app.html`): preloading it for every visible link would
+  multiply the D1 reads on each view.
+
+## Streaming, 2026-12-04
+
+A loader awaits what the first screen needs and returns a secondary card as a promise; the page
+draws it with `{#await}` and a `Skeleton` (the repo's calm stand-in: `delay={0}`, same card, no
+shimmer, still under reduced motion) so the card keeps its place. `streamed()`
+(`src/lib/server/stream.ts`) starts the read at once and turns any failure into a safe empty
+value, so a streamed promise can never reject unhandled; every `requireCan` still runs before
+it starts.
+
+Measured with `D1_SIM_MS=30`, a local build, a fixture admin, median of 5 after a warm-up.
+`total` is the Server-Timing header (the loader, until the response starts), `first byte` is
+what the browser waits for, `all bytes` includes the streamed parts:
+
+| Page                                | `total` before | `total` after | first byte before to after | all bytes before to after |
+| ----------------------------------- | -------------: | ------------: | -------------------------: | ------------------------: |
+| `/my/for-you`                       |            802 |           569 |                 812 to 576 |                821 to 582 |
+| `/admin/people/<name>`              |            934 |           504 |                 943 to 510 |                951 to 546 |
+| `/admin/people/<name>?tab=learning` |           1035 |           515 |                1052 to 522 |               1059 to 558 |
+
+(`/my/settings`, which streams nothing, was 448 before and 425 after: that is the noise.)
+
+- `/my/for-you`: the "Coming up" card (meetings, your Sundays and shoots) streams. Its three
+  chains now start together and beside the inbox list instead of after it.
+- `/admin/people/<name>`: the Academy level card (about 15 reads) and "What they see" with its
+  teams stream. The first-Sunday, under-18, interests and thanks reads were one after another;
+  they are awaited now, but together. A failed streamed read shows "Could not load this just now"
+  (or hides the level card) and never a 500.
+
+Looked at and left alone, with the reason (the fix there is not streaming):
+
+- `/admin`: with per-read timings, `overviewOnce` (about 210 ms, four steps) is the long pole
+  and every other read finishes inside it, and the "Needs you" queue (the lead) is built from
+  all of them, so there is no tail to stream. Making it faster means fewer steps in
+  `overviewData`, or reusing the rail's copy.
+- `/my`: the ticket (the lead) needs the Sunday chain; the other reads already run beside it.
+  The page sits about 90 ms above the layout floor, and what is left is the order-arrived read
+  after the Sunday chain, which feeds the ticket's own note.
+- `/admin/report`, `/my/this-sunday`, `/admin/recap` and the other pages over 300 ms: read, not timed read by read. Their secondary reads already run beside the lead read, so streaming them would not shorten the wait; most of the time is the frame (layouts), which is the navigation work above.
 
 ## Smart Placement (tried 2026-12-03, off)
 

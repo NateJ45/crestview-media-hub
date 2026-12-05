@@ -9,7 +9,11 @@
 import { imageSize } from '#lib/editor/image-size.js';
 import { isH264, looksLikeMp4, mp4Info } from './media-video';
 import { todayIso } from './db';
-import { mediaHolds, wordsNameMinor } from './minors';
+import { mediaHolds, wordsNameAnyone, wordsNameMinor } from './minors';
+
+/** The naming check: leaders (`minors.read`) may name adults; anyone else may name nobody. */
+const wordsNamePerson = (db: D1Database, id: string | null, f: MediaFields, minorsRead: boolean) =>
+	minorsRead ? wordsNameMinor(db, id, f) : wordsNameAnyone(db, id, f);
 import { stripLocation } from './strip-location';
 
 export const MEDIA_LIMITS = {
@@ -372,13 +376,16 @@ export async function createMedia(
 		id?: string;
 		/** Bulk upload: the description may be blank for now (see cleanFields). */
 		draft?: boolean;
+		/** May this person know who is under 18? Without it the words may name nobody (wordsNamePerson). */
+		minorsRead?: boolean;
 	},
 	by: string,
 	now = new Date()
 ): Promise<MediaResult> {
 	const clean = cleanFields(input.fields, undefined, { allowBlankAlt: input.draft });
 	if (!clean.ok) return clean;
-	if (await wordsNameMinor(db, null, clean.fields)) return { ok: false, problem: 'names-minor' };
+	if (await wordsNamePerson(db, null, clean.fields, input.minorsRead ?? true))
+		return { ok: false, problem: 'names-minor' };
 	const files = input.files.filter((f) => f.bytes.length > 0).sort((a, b) => a.width - b.width);
 	if (!files.length) return { ok: false, problem: 'no-file' };
 	let dims: { width: number; height: number } | null = null;
@@ -521,13 +528,16 @@ export async function createVideo(
 		id?: string;
 		/** Bulk upload: the description may be blank for now (see cleanFields). */
 		draft?: boolean;
+		/** May this person know who is under 18? Without it the words may name nobody (wordsNamePerson). */
+		minorsRead?: boolean;
 	},
 	by: string,
 	now = new Date()
 ): Promise<MediaResult> {
 	const clean = cleanFields(input.fields, undefined, { allowBlankAlt: input.draft });
 	if (!clean.ok) return clean;
-	if (await wordsNameMinor(db, null, clean.fields)) return { ok: false, problem: 'names-minor' };
+	if (await wordsNamePerson(db, null, clean.fields, input.minorsRead ?? true))
+		return { ok: false, problem: 'names-minor' };
 	const { bytes } = input.file;
 	if (!bytes.length) return { ok: false, problem: 'no-file' };
 	if (input.file.mime.split(';')[0].trim().toLowerCase() !== 'video/mp4')
@@ -716,7 +726,12 @@ export async function saveMedia(
 	id: string,
 	input: Partial<MediaFields>,
 	by: string,
-	opts: { expectedUpdatedAt?: string; now?: Date; action?: 'save' | 'restore' } = {}
+	opts: {
+		expectedUpdatedAt?: string;
+		now?: Date;
+		action?: 'save' | 'restore';
+		minorsRead?: boolean;
+	} = {}
 ): Promise<MediaResult> {
 	const m = await getMedia(db, id);
 	if (!m) return { ok: false, problem: 'not-found' };
@@ -725,7 +740,8 @@ export async function saveMedia(
 	const clean = cleanFields(input, fieldsOf(m));
 	if (!clean.ok) return clean;
 	const f = clean.fields;
-	if (await wordsNameMinor(db, id, f)) return { ok: false, problem: 'names-minor' };
+	if (await wordsNamePerson(db, id, f, opts.minorsRead ?? true))
+		return { ok: false, problem: 'names-minor' };
 	const at = (opts.now ?? new Date()).toISOString();
 	const releaseAt = f.releaseOnFile ? (m.releaseOnFile ? m.releaseAt : at) : null;
 	await db

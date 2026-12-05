@@ -10,7 +10,7 @@ import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import {
 	SLOW_MS,
 	instrumentD1,
-	serverTiming,
+	timingFor,
 	simulateD1Latency,
 	withTiming
 } from '#lib/server/timing.js';
@@ -19,7 +19,7 @@ import { isPreviewWrite, previewBack } from '#lib/home/preview.js';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { ownerMark } from '#lib/server/owner-mark.js';
-import { OWNER_HEADER } from '#lib/sw/cache.js';
+import { viewerHeaders } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
 import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
 import { clearShortCache } from '#lib/server/short-cache.js';
@@ -34,13 +34,15 @@ type Event = Parameters<Handle>[0]['event'];
 type Resolve = Parameters<Handle>[0]['resolve'];
 
 // Every request runs inside a timing store (src/lib/server/timing.ts): the response carries
-// Server-Timing (D1 calls and time), and a slow one leaves a log line with counts only.
+// Server-Timing (D1 calls and time) for signed-in requests only, and a slow one leaves a log line
+// with counts only.
 export const handle: Handle = ({ event, resolve }) =>
 	withTiming(async (timing) => {
 		let res = await handleRequest(event, resolve);
 		if (building) return res;
 		try {
-			res.headers.set('server-timing', serverTiming(timing));
+			const value = timingFor(timing, !!event.locals.user);
+			if (value) res.headers.set('server-timing', value);
 		} catch {
 			// An immutable response (a fetch passed straight through): copy it so it still gets the
 			// security headers below.
@@ -175,7 +177,10 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	if (writes) clearShortCache();
 	if (isGo) goHeaders(res.headers);
 	// Whose page this is, for the service worker: it never shows one person's saved pages to
-	// another (src/lib/sw/cache.ts). An opaque mark, not an id, name or email.
-	if (viewer) res.headers.set(OWNER_HEADER, await ownerMark(viewer.user.id));
+	// another (src/lib/sw/cache.ts). An opaque mark, not an id, name or email. On a shared
+	// computer it also says so, and the worker then keeps nothing.
+	if (viewer)
+		for (const [k, v] of viewerHeaders(await ownerMark(viewer.user.id), viewer.shared))
+			res.headers.set(k, v);
 	return res;
 }

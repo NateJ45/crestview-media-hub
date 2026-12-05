@@ -1,8 +1,9 @@
 // A media library file (src/lib/server/media.ts): a picture's web size /media/<id>/<width>.jpg,
 // a video /media/<id>/video.mp4, or the poster stored with a video /media/<id>/poster.jpg.
 // Anyone may load one that is ready for public pages (release on file); anything else only
-// people who manage media (the library's own previews). Files never change for an id and
-// name, so released ones are cached for a year. Videos answer Range requests (206, which iOS
+// people who manage media (the library's own previews). Released ones are cached for a day and
+// then checked again with their ETag (304 when unchanged), so a picture held back or withdrawn
+// stops showing within a day. Videos answer Range requests (206, which iOS
 // Safari needs before it will play) through mediaResponse.
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
@@ -16,7 +17,7 @@ import {
 	posterKey,
 	videoKey
 } from '#lib/server/media.js';
-import { mediaResponse } from '#lib/server/media-serve.js';
+import { mediaResponse, PUBLIC_MEDIA_CACHE } from '#lib/server/media-serve.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params, locals, request }) => {
@@ -40,7 +41,8 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 	const res = await mediaResponse(env.MEDIA, key, {
 		range: isVideo(m) && params.file === 'video.mp4' ? request.headers.get('range') : null,
 		type,
-		cache: open ? 'public, max-age=31536000, immutable' : 'private, no-store'
+		cache: open ? PUBLIC_MEDIA_CACHE : 'private, no-store',
+		ifNoneMatch: open ? request.headers.get('if-none-match') : null
 	});
 	if (!res) error(404, 'Not found');
 	return res;

@@ -215,6 +215,23 @@ describe('myCalendar', () => {
 		expect(ics).toContain('DTSTART;VALUE=DATE:20261224');
 		expect(ics).toContain('UID:2026-12-24-2-0-stream@crestview-media-hub');
 	});
+	it('keeps a line break in a note inside its own line', () => {
+		const ics = myCalendar({
+			id: '2026-12-24#2',
+			date: '2026-12-24',
+			note: 'Christmas Eve\r\nLOCATION:Elsewhere\nURL:https://example.com\rX',
+			special: true,
+			jobs: [
+				{ role: 'Stream', service: 'Traditional', time: null, arrive: null, room: 'Main Sanctuary' }
+			]
+		});
+		const lines = ics.split('\r\n');
+		expect(lines.filter((l) => l.startsWith('LOCATION:'))).toHaveLength(1);
+		expect(lines.some((l) => l.startsWith('URL:') || l === 'X')).toBe(false);
+		expect(ics).toContain(
+			'SUMMARY:Crestview Media: Stream\\, Christmas Eve\\nLOCATION:Elsewhere\\nURL:https://example.com\\nX'
+		);
+	});
 });
 
 describe('tick queue', () => {

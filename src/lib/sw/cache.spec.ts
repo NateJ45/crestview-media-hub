@@ -7,6 +7,8 @@ import {
 	OFFLINE_PAGE,
 	OWNER_HEADER,
 	PAGES,
+	SHARED_HEADER,
+	viewerHeaders,
 	type CachesLike,
 	type SwDeps
 } from './cache';
@@ -43,13 +45,15 @@ let cache: ReturnType<typeof fakeCaches>;
 /** Who is signed in on the server; null = nobody; 'offline' = no network. */
 let signedIn: string | null;
 let online: boolean;
+/** The server marks the session as a shared computer. */
+let shared: boolean;
 
 const server = async (req: Request): Promise<Response> => {
 	if (!online) throw new TypeError('offline');
 	const path = new URL(req.url).pathname;
 	if (!signedIn) return new Response('please sign in');
 	return new Response(`${path} for ${signedIn}`, {
-		headers: { [OWNER_HEADER]: `mark-${signedIn}` }
+		headers: { [OWNER_HEADER]: `mark-${signedIn}`, ...(shared ? { [SHARED_HEADER]: '1' } : {}) }
 	});
 };
 
@@ -74,6 +78,7 @@ beforeEach(async () => {
 	cache = fakeCaches();
 	signedIn = 'Sam';
 	online = true;
+	shared = false;
 	await (
 		await cache.caches.open('cv-app-1')
 	).put(ORIGIN + OFFLINE_PAGE, new Response('offline page'));
@@ -173,6 +178,23 @@ describe('never across people', () => {
 		await samWasHere();
 		signedIn = null;
 		await visit('/my/__data.json', 'cors');
+		await noSam();
+	});
+
+	it('the server marks a shared computer for the worker, and only then', () => {
+		expect(viewerHeaders('m', true)).toEqual([
+			[OWNER_HEADER, 'm'],
+			[SHARED_HEADER, '1']
+		]);
+		expect(viewerHeaders('m', false)).toEqual([[OWNER_HEADER, 'm']]);
+	});
+
+	it('keeps nothing on a shared computer, and empties what an earlier session saved', async () => {
+		await samWasHere();
+		shared = true;
+		for (const p of PAGES_SEEN) expect(await visit(p)).toBe(`${p} for Sam`);
+		expect(cache.store.has(PAGES)).toBe(false);
+		signedIn = 'Pat';
 		await noSam();
 	});
 

@@ -116,6 +116,7 @@
 {/if}
 <nav
 	aria-label={label}
+	data-sveltekit-preload-code="viewport"
 	class="tabs"
 	class:wide-only={phone === 'chips'}
 	class:more-left={more.left}
