@@ -4,7 +4,7 @@
 	// screen Enter is always a new line. Typing @ and letters suggests first names already seen in
 	// the room (never a fetched list). A refusal the person can fix puts their words back with the
 	// reason under the field, calmly (never red); a dropped connection keeps the line as "Not sent".
-	import { onDestroy, untrack } from 'svelte';
+	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import { MAX_BODY, PICTURE_MIMES, PICTURE_WORDS, gifToken } from '#lib/chat.js';
 	import { giphyToken } from '#lib/giphy.js';
 	import { preparePicture } from '#lib/chat-picture.js';
@@ -22,7 +22,8 @@
 		placeholder = 'Write a message',
 		hint = '',
 		names = [],
-		onpicture
+		onpicture,
+		extra
 	}: {
 		onsend: (body: string) => Promise<SendResult>;
 		/**
@@ -37,6 +38,8 @@
 		hint?: string;
 		/** First names to suggest after @ (the authors and reactors already loaded). */
 		names?: string[];
+		/** One more button at the end of the tools, phones only (the room's voice button). */
+		extra?: Snippet;
 	} = $props();
 
 	const uid = $props.id();
@@ -344,6 +347,7 @@
 				GIF
 			</button>
 			<IconButton icon="smile" label="Add an emoji" onclick={() => (emojiOpen = true)} />
+			{#if extra}<span class="extra">{@render extra()}</span>{/if}
 		</div>
 		<div class="go">
 			<span class="count" class:low={left < 100} aria-live="polite">
@@ -485,6 +489,18 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-h);
+	}
+	/* The room's voice button: phones only (from 1024px the rail's voice bar has it). */
+	.extra {
+		display: inline-flex;
+	}
+	.extra:empty {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.extra {
+			display: none;
+		}
 	}
 	.gif {
 		min-width: var(--icon-btn);

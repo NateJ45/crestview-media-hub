@@ -47,6 +47,8 @@
 		chat: s.teamChat,
 		chatMinors: s.chatMinors,
 		gifSearch: s.gifSearch,
+		voice: s.chatVoice,
+		voiceCap: String(s.voiceMinutesCap),
 		cascade: s.coverCascade,
 		cascadeHours: String(s.coverCascadeHours),
 		feed: s.subsplashFeed,
@@ -69,6 +71,10 @@
 	let chat = $state(start?.teamChat ?? first.chat);
 	let chatMinors = $state(start?.chatMinors ?? first.chatMinors);
 	let gifSearch = $state(start?.gifSearch ?? first.gifSearch);
+	let voice = $state(start?.chatVoice ?? first.voice);
+	let voiceCap = $state(
+		start?.voiceMinutesCap !== undefined ? String(start.voiceMinutesCap) : first.voiceCap
+	);
 	let cascade = $state(start?.coverCascade ?? first.cascade);
 	let cascadeHours = $state(
 		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
@@ -98,6 +104,8 @@
 			chat !== saved.chat ||
 			chatMinors !== saved.chatMinors ||
 			gifSearch !== saved.gifSearch ||
+			voice !== saved.voice ||
+			voiceCap !== saved.voiceCap ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
 			feed !== saved.feed ||
@@ -170,6 +178,8 @@
 					chat = s.chat;
 					chatMinors = s.chatMinors;
 					gifSearch = s.gifSearch;
+					voice = s.voice;
+					voiceCap = s.voiceCap;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
 					feed = s.feed;
@@ -190,6 +200,8 @@
 					chat,
 					chatMinors,
 					gifSearch,
+					voice,
+					voiceCap,
 					cascade,
 					cascadeHours,
 					feed,
@@ -486,6 +498,24 @@
 								error={problem('gifSearch')}
 								hint="Lets people search Giphy for a GIF in chat. The words they type go to Giphy, and results are locked to the G rating. Needs the Giphy key set on the Worker. The team shelf works either way."
 							/>
+							<Field
+								type="checkbox"
+								label="Voice rooms"
+								id="hs-chat-voice-on"
+								name="chatVoice"
+								bind:checked={voice}
+								error={problem('chatVoice')}
+								hint="Adds Join voice to the team rooms, Leaders and each Sunday crew room. Audio only, nothing is recorded. Needs the Realtime keys set on the Worker."
+							/>
+							<Field
+								label="Voice minutes a month"
+								id="hs-voice-cap"
+								name="voiceMinutesCap"
+								inputmode="numeric"
+								bind:value={voiceCap}
+								error={problem('voiceMinutesCap')}
+								hint="Minutes per person in a call, added up. When the month reaches this, voice rests until the 1st. 20000 is far inside the free allowance."
+							/>
 						{:else}
 							<Field
 								type="checkbox"
@@ -508,6 +538,14 @@
 								label="GIF search"
 								id="hs-gif-search-on"
 								checked={gifSearch}
+								disabled
+								hint="Only a leader can change this one."
+							/>
+							<Field
+								type="checkbox"
+								label="Voice rooms"
+								id="hs-chat-voice-on"
+								checked={voice}
 								disabled
 								hint="Only a leader can change this one."
 							/>

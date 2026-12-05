@@ -509,6 +509,16 @@ Typed words go to Giphy, results are locked to the G rating, and nothing is stor
 
 A new key is a beta key: 100 calls an hour for the whole church, shared by everyone. Each search or "Show more" is one call; trending is kept five minutes. If the team uses it a lot, apply for production status on the Giphy dashboard (reviewed individually, may carry a cost, so ask Nathan first). Off again: untick the setting; the Search tab and the endpoint go (404) and old messages keep drawing their GIFs.
 
+### Voice rooms in chat (`chatVoice`, off, built 2026-12-05)
+
+Audio-only calls in the team rooms, Leaders and each Sunday crew room, through Cloudflare Realtime SFU. Status 2026-12-05: the Realtime app is `crestview-media-hub-voice` and both Worker secrets, `REALTIME_SFU_APP_ID` and `REALTIME_SFU_TOKEN`, are set on `crestview-media-hub` (never print or commit them). Only the setting is left. Needs all three: `teamChat` on, `chatVoice` on, and both secrets. To turn it on:
+
+1. Admin, Content, Hub settings, Team chat: tick "Voice rooms" and Save. "Voice minutes a month" (`voiceMinutesCap`) starts at 20000 participant-minutes, far inside the free 1,000 GB a month of SFU traffic for audio.
+2. Open Chat, a team room, Join voice, allow the microphone; a second person joins from another device and you hear each other.
+3. Check `/admin/chat` shows the month's voice minutes.
+
+Under-18s follow chat: out while `chatMinors` is off. Once the month reaches the cap, voice says "Voice is resting until the 1st." until the next month (raise the cap in Hub settings if needed, after checking the Realtime usage in the Cloudflare dashboard). Off again: untick the setting; Join voice, the bar and `/my/chat/voice` go (404), and calls end at their next beat.
+
 ## Later: joining the fault log to the Sheet's problem report (not built, no switch)
 
 Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` form (`/my/problem`, `FORMS_IN_APP`) are separate on purpose: reporting a fault emails nobody and writes nothing to the Sheet. To join them: after storing a fault with "is it stopping you" = yes, call the existing `reportProblem` action in the background (`waitUntil`) with the item's name and the words, only while `FORMS_IN_APP` and the Sheet's `SITE_FORMS` are on; record "sent" or "failed" on the fault row (a new column); never make the reporter wait; never send for a repeat tap. Test with Nathan only.

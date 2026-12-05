@@ -216,6 +216,18 @@ Each step ships behind `teamChat` and gets a tour for leaders and volunteers.
 - Beta key limit: 100 calls an hour for the whole hub. Trending is cached five minutes. Production status is an application on Giphy's dashboard.
 - Attribution is a "Powered by GIPHY" text mark; Giphy's official logo asset can replace it when Nathan downloads it.
 
+## Voice choices (2026-12-05, Nathan asked for voice rooms directly; change any by saying so)
+
+- Provider Cloudflare Realtime SFU (app `crestview-media-hub-voice`), called only by the hub with the app token; the browser talks only to `/my/chat/voice`. Plain WebRTC, no SDK, no new dependency. STUN only (`stun.cloudflare.com`); TURN needs its own key and is left out until a network blocks UDP.
+- Audio only, ever: one microphone track per person, no video, no screen share, nothing recorded.
+- Rooms with a call: every team room, the Leaders room and each Sunday crew room while it is open. Custom rooms, threads and Ask the leaders have none. Under-18s follow chat (out while `chatMinors` is off); the Leaders room never has them.
+- Who is in a call lives in the sidecar's room object (a Durable Object per room) only while they are in it; the socket nudge is a counter. Names reach the page from the hub, first names only, to people who can read the room.
+- Crew rooms default to push to talk (hold Talk, or Space on a keyboard when nothing that takes typing is focused); open mic there is a per-person choice that follows them between devices. Team rooms and Leaders are open mic with Mute.
+- One call at a time. Leaving Chat leaves the call, except to the live cue screen, where "Crew voice" keeps that crew's call.
+- Per-person volume is left out (a later nicety); Deafen covers "I need quiet".
+- Usage is counted as participant-minutes a month (counts only). Hub setting `voiceMinutesCap`, default 20000, closes voice for the rest of the month with a calm line. Leaders see the month's minutes on `/admin/chat`.
+- Hub setting `chatVoice`, off, in the Team chat group, changed with `settings.safeguarding` like `teamChat`.
+
 ## Questions for Nathan
 
 Default until answered (chosen 2026-12-04 so the build could start; change any of them by answering):

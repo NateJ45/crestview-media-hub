@@ -110,6 +110,8 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	],
 	'chat.moderate': ['coordinator', 'admin'],
 	'chat.oversee': ['coordinator', 'admin'],
+	// Voice rooms in chat (2026-12-05): new, nothing opened it before.
+	'chat.voice': ['volunteer', 'coordinator', 'admin'],
 	// Planning Center (2026-12-04): admins only, no old grant reached anything like it.
 	'worship.planning': ['admin'],
 	// Licensing (2026-12-04): leaders only, no old grant reached anything like it.

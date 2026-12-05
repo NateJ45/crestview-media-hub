@@ -15,6 +15,7 @@
 	import BigCue from './BigCue.svelte';
 	import BoothDim from './BoothDim.svelte';
 	import LiveChat from './LiveChat.svelte';
+	import LiveTalk from './LiveTalk.svelte';
 	import LiveEnd from './LiveEnd.svelte';
 	import LiveOffer from './LiveOffer.svelte';
 	import { cueIn } from './cue-motion.js';
@@ -128,6 +129,8 @@
 			{/if}
 			<!-- Team chat step 5: the crew room in a sheet, drawn only when there is one to open. -->
 			<LiveChat service={run.service} bind:open={chat} />
+			<!-- Voice rooms: crew voice for this service's crew room, drawn only when voice is on. -->
+			<LiveTalk service={run.service} />
 		</div>
 		<div class="opts">
 			{#if run.youAreCaller}

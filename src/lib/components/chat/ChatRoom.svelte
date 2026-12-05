@@ -29,6 +29,9 @@
 	import WelcomeCard from './WelcomeCard.svelte';
 	import CoverLines from './CoverLines.svelte';
 	import CrewTicket from './CrewTicket.svelte';
+	import VoiceJoin from './VoiceJoin.svelte';
+	import VoiceBar from './VoiceBar.svelte';
+	import { voice } from '#lib/voice-client.svelte.js';
 	import type { ComponentProps } from 'svelte';
 	import type { CrewTicket as CrewTicketInfo } from '#lib/chat-crew.js';
 
@@ -242,6 +245,7 @@
 			<span class="bar" aria-hidden="true"></span>
 			<p class="topic">{room.seenBy}</p>
 			<div class="tools">
+				<VoiceJoin room={room.id} label={heading} />
 				{#if pins.length || room.pin}
 					<span class="pinbtn">
 						<IconButton
@@ -308,6 +312,9 @@
 					{/snippet}
 				</MessageList>
 				<div class="dock">
+					{#if !embedded && voice.room === room.id}
+						<div class="vdock"><VoiceBar compact /></div>
+					{/if}
 					{#if feed.mayPost}
 						<Composer
 							bind:this={composer}
@@ -322,7 +329,11 @@
 									? 'Write to the leaders'
 									: `Message #${room.label}`}
 							{names}
-						/>
+						>
+							{#snippet extra()}
+								{#if !embedded}<VoiceJoin variant="composer" room={room.id} label={heading} />{/if}
+							{/snippet}
+						</Composer>
 					{:else if feed.loaded && sunday && sunday.ticket.phase !== 'open'}
 						<p class="closed">
 							{sunday.ticket.phase === 'archived'
@@ -548,6 +559,17 @@
 		position: relative;
 		flex: none;
 		padding: var(--s-1) var(--s-4) var(--s-3);
+	}
+	/* A phone's voice bar sits over the composer pill in the room it belongs to (DESIGN.md "Voice rooms"). */
+	.vdock {
+		margin-bottom: var(--s-2);
+		border-radius: var(--r-card);
+		overflow: hidden;
+	}
+	@media (min-width: 1024px) {
+		.vdock {
+			display: none;
+		}
 	}
 	.dock::before {
 		content: '';
