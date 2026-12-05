@@ -98,6 +98,8 @@
 	.rows div {
 		display: flex;
 		justify-content: space-between;
+		/* The small label and the bolder value share one baseline. */
+		align-items: baseline;
 		gap: var(--s-4);
 		padding: var(--s-2) 0;
 	}

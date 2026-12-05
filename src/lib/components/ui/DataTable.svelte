@@ -900,6 +900,11 @@
 			border-right: 2px solid var(--ink3);
 			transform: rotate(45deg);
 		}
+		/* A row with its own action button already says it opens: no chevron beside it. At Large
+		   text the chevron had nowhere to sit and wrapped onto a line of its own (Roster). */
+		tr.linked:has(td.act:not(.blank, .phone-hide))::after {
+			display: none;
+		}
 		td {
 			display: block;
 			height: auto;

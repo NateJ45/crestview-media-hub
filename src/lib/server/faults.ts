@@ -12,6 +12,7 @@ import {
 	type FaultState
 } from '#lib/faults.js';
 import { audit } from './db.js';
+import { faultLine } from './chat-lines.js';
 
 /** One person's limits. Plenty for a bad morning, not for a stuck button or a prank. */
 export const FAULT_LIMITS = { perHour: 12, perDay: 30, repeatSeconds: 60 };
@@ -125,6 +126,16 @@ export async function reportFault(
 		.run();
 	if (!done.meta?.changes) return { ok: false, reason: 'limited' };
 	await audit(db, person, 'fault.report', { id, gear: gearId, card: v.card, stopping: v.stopping });
+	if (!opts.fixed) {
+		const g = gearId
+			? await db
+					.prepare(`SELECT name FROM gear WHERE id = ?`)
+					.bind(gearId)
+					.first<{ name: string }>()
+					.catch(() => null)
+			: null;
+		await faultLine(db, { id, gearName: g?.name ?? null, stopping: !!v.stopping }, now);
+	}
 	return { ok: true, id, repeated: false };
 }
 

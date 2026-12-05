@@ -23,6 +23,7 @@ import { copyInput, manageableTeams, placesOpen } from '#lib/events.js';
 import type { AnyRole } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
 import { guestMayJoin, isGuestKey } from '#lib/worship-access.js';
+import { eventLine } from './chat-lines.js';
 
 interface EventRow {
 	id: string;
@@ -308,6 +309,12 @@ export async function publishEvent(
 		.run();
 	if (!r.meta.changes) return false;
 	await audit(db, by, 'event.publish', { id });
+	const ev = await db
+		.prepare(`SELECT title, date FROM events WHERE id = ? AND draft = 0`)
+		.bind(id)
+		.first<{ title: string; date: string }>()
+		.catch(() => null);
+	if (ev) await eventLine(db, { id, title: ev.title, date: ev.date }, now);
 	return true;
 }
 

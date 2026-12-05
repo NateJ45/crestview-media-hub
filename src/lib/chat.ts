@@ -6,6 +6,7 @@
 // Never here: names or emails on the wire, `{@html}`, a second list of who may read a thread.
 // A thread is readable by whoever can read the thing it is about, decided by that thing's own
 // check (`shoots.read`, `readableTeams`, `mayManageEvent`).
+import { HUB_AUTHOR, HUB_NAME, hubDef } from '#lib/chat-hub.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { safeHref } from '#lib/blocks/inline.js';
 import type { ChatFileView } from '#lib/chat-attach.js';
@@ -75,7 +76,19 @@ export function snippetOf(body: string, max = 140): string {
  * (step 5) is one person's "Ask the leaders" thread (`ask:<12 hex>`, an opaque id, never a name):
  * the asker and every leader read it, never one leader alone.
  */
-export const ROOM_KINDS = ['thread', 'team', 'custom', 'sunday', 'leaders', 'ask', 'dm'] as const;
+export const ROOM_KINDS = [
+	'thread',
+	'team',
+	'custom',
+	'sunday',
+	'leaders',
+	'ask',
+	'dm',
+	// Build C: rooms that make themselves (chat-hub.ts): hub rooms, job sub-rooms, First Sundays.
+	'hub',
+	'job',
+	'first'
+] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
 
 /** The teams that get a room of their own, in sidebar order. Youth only while its setting is on. */
@@ -91,7 +104,7 @@ export const LEADERS_ROOM = 'leaders';
 /** A room id as the pages and the JSON door pass it. Anything else is refused before D1. */
 export const isRoomId = (v: unknown): v is string =>
 	typeof v === 'string' &&
-	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|ask:[a-f0-9]{12}|dm:[a-f0-9]{12}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary))$/.test(
+	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|ask:[a-f0-9]{12}|dm:[a-f0-9]{12}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary)|hub:[a-z-]{3,24}|job:(camera|sound|pro|stream|photo|video)|first:[a-f0-9]{12})$/.test(
 		v
 	);
 
@@ -148,6 +161,7 @@ export function roomLabel(r: { kind: string; team: TeamId | null; title: string 
 	if (r.kind === 'sunday') return r.title || 'Sunday crew';
 	if (r.kind === 'ask') return r.title || ASK_LABEL;
 	if (r.kind === 'dm') return r.title || DM_LABEL;
+	if (r.kind === 'first') return 'first-sunday';
 	return r.title || 'Room';
 }
 
@@ -162,16 +176,24 @@ export function placeWords(r: { kind: string; team: TeamId | null; title?: strin
 	if (r.kind === 'sunday') return 'in the Sunday crew room';
 	if (r.kind === 'ask') return 'in Ask the leaders';
 	if (r.kind === 'dm') return 'in a direct message';
+	if (r.kind === 'hub') return 'in a hub room';
+	if (r.kind === 'job') return 'in a job room';
+	if (r.kind === 'first') return 'in a First Sunday room';
 	if (r.kind === 'thread')
 		return (r.title ?? '').startsWith('event:') ? 'on an event' : 'on a shoot';
 	return 'in the hub';
 }
 
 /** Who can read a room, in plain words, for its header and its welcome card. */
-export function seenByWords(r: { kind: string; team: TeamId | null }): string {
+export function seenByWords(r: { kind: string; team: TeamId | null; roomId?: string }): string {
+	if (r.kind === 'hub') return hubDef(r.roomId ?? '')?.seenBy ?? LEADERS_READ_WORDS;
 	if (r.kind === 'leaders') return 'Only leaders can read this room.';
 	if (r.kind === 'ask') return ASK_SEEN_BY;
 	if (r.kind === 'dm') return DM_SEEN_BY;
+	if (r.kind === 'job')
+		return 'People trained or learning this job can read this room. Leaders can read this room.';
+	if (r.kind === 'first')
+		return 'The newcomer, their buddy and the leaders can read this room. It is open for their first two weeks.';
 	if (r.kind === 'sunday')
 		return 'The crew on this service can read this room. Leaders can read this room.';
 	if (r.kind === 'team' && r.team)
@@ -184,7 +206,12 @@ export function seenByWords(r: { kind: string; team: TeamId | null }): string {
 }
 
 /** Three things to say first, for an empty room. Examples only: nothing is sent for the person. */
-export function welcomePrompts(r: { kind: string; team: TeamId | null }): string[] {
+export function welcomePrompts(r: {
+	kind: string;
+	team: TeamId | null;
+	roomId?: string;
+}): string[] {
+	if (r.kind === 'hub') return hubDef(r.roomId ?? '')?.prompts ?? [];
 	if (r.kind === 'leaders')
 		return [
 			'Share what is coming up this month',
@@ -198,6 +225,10 @@ export function welcomePrompts(r: { kind: string; team: TeamId | null }): string
 			'I need a break from the rota for a while'
 		];
 	if (r.kind === 'dm') return ['Say hello', 'Ask a quick question', 'Say thanks for Sunday'];
+	if (r.kind === 'job')
+		return ['Share a tip for this job', 'Ask about a setting', 'What tripped you up last time?'];
+	if (r.kind === 'first')
+		return ['Welcome! Any questions before Sunday?', 'Where to meet on the day', 'How did it go?'];
 	if (r.kind === 'sunday')
 		return [
 			'Running late?',
@@ -587,6 +618,8 @@ export interface MessageRow {
 	pinned_at?: string | null;
 	/** An inline reply (build A1): the room message this answers. */
 	ref_id?: number | null;
+	/** Build C: when the writer last edited it (the words before stay for chat.oversee). */
+	edited_at?: string | null;
 }
 
 /** One message as a screen gets it. First names only; the author key never leaves the server. */
@@ -622,6 +655,12 @@ export interface ChatMessage {
 	poll?: PollView;
 	/** Build A2: an event or shoot card with Yes, Maybe and No. */
 	card?: CardView;
+	/** Build C: a line the hub wrote (author `hub`), drawn as a calm row, with a hub path to open. */
+	bot?: { href: string; kind: string };
+	/** Build C: the writer edited it (an "edited" mark). */
+	edited?: boolean;
+	/** Build C, help-desk: the question's tag and whether it is answered. */
+	forum?: { tag: string; answered: boolean; mayMark: boolean };
 }
 
 export function messageState(m: Pick<MessageRow, 'taken_down_at' | 'hidden_at'>): MessageState {
@@ -650,7 +689,9 @@ export function viewMessage(
 		body: keep ? m.body : '',
 		record: state !== 'shown' && viewer.oversee,
 		root: m.reply_to ?? null,
-		pinned: !!m.pinned_at && state === 'shown'
+		pinned: !!m.pinned_at && state === 'shown',
+		...(m.author === HUB_AUTHOR ? { who: HUB_NAME, bot: { href: '', kind: '' } } : {}),
+		...(m.edited_at && keep ? { edited: true } : {})
 	};
 }
 

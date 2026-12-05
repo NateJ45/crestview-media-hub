@@ -790,8 +790,10 @@ export const teamTours: Tour[] = [
 	{
 		// Team chat (docs/CHAT-PLAN.md, docs/REFERENCE.md 'Team chat'). Pointing only: no step asks for a
 		// press, since sending and asking both write. 3: the + holds files, polls and events (build A2).
+		// 4: the Hub's room links, rules and slash commands (build C; skipped while off), in place of
+		// the picker step (seven at most).
 		id: 'chat',
-		version: 3,
+		version: 4,
 		kind: 'page',
 		name: 'Team chat',
 		cap: 'chat.read',
@@ -816,6 +818,12 @@ export const teamTours: Tour[] = [
 				place: 'right'
 			},
 			{
+				target: 'chat-hub-tools',
+				title: 'Room links and tools',
+				body: 'Links and rules for this room. Type / for Hub commands like /whos-on; only you see the answer.',
+				place: 'bottom'
+			},
+			{
 				target: 'chat-composer',
 				title: 'Write a message',
 				body: 'Type and send; @ and a first name mentions someone. Unsent words wait here, even on another device.',
@@ -825,12 +833,6 @@ export const teamTours: Tour[] = [
 				target: 'chat-picture',
 				title: 'Add pictures, files and more',
 				body: 'Pictures, files, a poll, an event or a new thread. Describe a picture for screen readers; locations are taken off.',
-				place: 'top'
-			},
-			{
-				target: 'chat-picker',
-				title: 'Emoji and GIFs',
-				body: 'Emoji, GIFs and the team shelf in one place. A star keeps a GIF in your Favourites.',
 				place: 'top'
 			},
 			{

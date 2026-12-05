@@ -353,11 +353,12 @@
 	@media (max-width: 479.98px) {
 		/* No separate mark exists: the wordmark's cross is the left 30px of the logo. */
 		.logo {
-			width: 30px;
-			overflow: hidden;
+			/* The link is a full 44px target; only the left 30px of the picture shows. */
+			width: var(--tap);
 		}
 		.logo img {
 			flex: none;
+			clip-path: inset(0 calc(100% - 30px) 0 0);
 		}
 		.toprail {
 			padding-left: var(--s-3);

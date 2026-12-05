@@ -88,6 +88,8 @@ export interface HubSettings {
 	chatDirect: boolean;
 	/** Voice rooms in chat (Cloudflare Realtime SFU, server/chat-voice.ts). Needs teamChat and both REALTIME_SFU_* secrets. Off by default; off is a 404. */
 	chatVoice: boolean;
+	/** Chat build C: rooms that make themselves, hub lines, the Hub bot and the Slack-style tools (docs/CHAT-NEXT-PLAN.md sections 2, 2b, 2c, 4, 7). Needs teamChat. Off by default. */
+	chatHubRooms: boolean;
 	/** AI helpers in chat (@Hub, Catch me up, guide drafts, panic card pick, brief helper; server/chat-ai.ts). Needs teamChat and the ANTHROPIC_API_KEY secret. Off by default; off is a 404. */
 	chatAi: boolean;
 	/** The most the AI helpers may cost the church in a day, in US cents (estimated from fixed per-helper weights). */
@@ -126,6 +128,7 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	gifSearch: false,
 	chatDirect: false,
 	chatVoice: false,
+	chatHubRooms: false,
 	chatAi: false,
 	chatAiDailyCents: AI_CENTS_DEFAULT,
 	chatAiPersonLimit: AI_PERSON_DEFAULT,
@@ -201,6 +204,7 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		gifSearch: typeof m.gifSearch === 'boolean' ? m.gifSearch : false,
 		chatDirect: typeof m.chatDirect === 'boolean' ? m.chatDirect : false,
 		chatVoice: typeof m.chatVoice === 'boolean' ? m.chatVoice : false,
+		chatHubRooms: typeof m.chatHubRooms === 'boolean' ? m.chatHubRooms : false,
 		chatAi: typeof m.chatAi === 'boolean' ? m.chatAi : false,
 		chatAiDailyCents: isAiCents(m.chatAiDailyCents) ? m.chatAiDailyCents : AI_CENTS_DEFAULT,
 		chatAiPersonLimit: isAiPerson(m.chatAiPersonLimit) ? m.chatAiPersonLimit : AI_PERSON_DEFAULT,
@@ -278,6 +282,8 @@ export function validateHubSettings(
 		problems.push({ field: 'subsplashFeed', message: 'Choose yes or no.' });
 	if (typeof m.chatVoice !== 'boolean')
 		problems.push({ field: 'chatVoice', message: 'Choose yes or no.' });
+	if (typeof m.chatHubRooms !== 'boolean')
+		problems.push({ field: 'chatHubRooms', message: 'Choose yes or no.' });
 	if (typeof m.chatAi !== 'boolean')
 		problems.push({ field: 'chatAi', message: 'Choose yes or no.' });
 	if (!isAiCents(m.chatAiDailyCents))
@@ -325,6 +331,7 @@ export function validateHubSettings(
 			gifSearch: m.gifSearch as boolean,
 			chatDirect: m.chatDirect as boolean,
 			chatVoice: m.chatVoice as boolean,
+			chatHubRooms: m.chatHubRooms as boolean,
 			chatAi: m.chatAi as boolean,
 			chatAiDailyCents: m.chatAiDailyCents as number,
 			chatAiPersonLimit: m.chatAiPersonLimit as number,
@@ -356,6 +363,10 @@ export const chatVoiceOn = (
 	s: Pick<HubSettings, 'teamChat' | 'chatVoice'> | null | undefined
 ): boolean => s?.teamChat === true && s?.chatVoice === true;
 
+/** Build C's made rooms, hub lines and tools: the switch with teamChat. */
+export const chatHubOn = (
+	s: Pick<HubSettings, 'teamChat' | 'chatHubRooms'> | null | undefined
+): boolean => s?.teamChat === true && s?.chatHubRooms === true;
 /** The AI helpers need chat on AND their own switch (the API key is checked where it is used). */
 export const chatAiOn = (s: Pick<HubSettings, 'teamChat' | 'chatAi'> | null | undefined): boolean =>
 	s?.teamChat === true && s?.chatAi === true;

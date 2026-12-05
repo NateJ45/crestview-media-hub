@@ -1323,6 +1323,107 @@ The four dashboards, `/admin` (Today), `/my`, Insights (`/admin/report`) and Rot
   A new chart reads `--bd` and `--build-data` under `:global(html[data-build='in'])` and switches
   its entrance off under `still`.
 
+## Polish bar (2026-12-05, the polish campaign)
+
+What a finished page looks like. Page sessions walk this list for every page; each line names the
+component to reach for, so a fix lands in the shared piece when the shared piece is wrong (and is
+reported to the foundation session, never patched around in a page).
+
+**Look at it first.** `/dev/kit` (dev server only, a 404 anywhere else, in no nav) draws the shared
+components in their states. Screenshot your page at 1440 and 390, light and dark, Standard and
+Large text, and run the 320 reflow check (`scrollWidth > innerWidth`) before and after.
+
+1. **Header.** One `PageHeader`: title, one-line `lede`, `status`, at most one `primary` action and
+   the rest in `menu`. Views of one thing are `Tabs`; a back link is `back`. No page-local title
+   styles, no second row of buttons.
+2. **Grid and width.** Dashboards and tables use the width (`.dash`, `DataTable`, `AutoGrid`);
+   forms, detail and reading pages take a measure (`FormLayout`, `--measure-form`). One `--gutter`
+   between cards; spacing only from `--s-*` and the page templates, never a hand gap.
+3. **Cards.** `Card` with `title`, `figure`, `link` or `action` in its header (title, figure and
+   action on one line; a long title truncates, never wraps behind a chip). No card inside a card.
+4. **Lists and tables.** Phone: `ListRow` (48 or 56px) or `DataTable` roles. Desktop: `DataTable`
+   with sortable heads, numbers right aligned, truncation with a full-text title, rows 44px. A
+   linked row with its own action button draws no chevron. Filters are one `Toolbar` or one
+   `ChipRow` that scrolls, never two rows of chips.
+5. **Forms.** `Field` for every input: label above, `hint` under, `error` replaces the hint, in
+   words that say how to fix it ("Enter an email address", never "Invalid"). `optional` marks the
+   exception, not the rule. A character counter ends at its input's right edge, and a confirm's
+   summary rows share one baseline. One submit `Button` with `busy`/`busyLabel`; a form that can be lost
+   uses `Sheet dirty`. Destructive or hard-to-undo actions go through `ConfirmSheet` (the safe
+   choice on the left, the action's own word on the button).
+6. **Every state.** Loading is `Skeleton` in the final layout (`rows`, `block`, `profile`), shown
+   after 300ms. Empty is `EmptyState`: `first` explains and offers one action, `filtered` offers
+   "Clear filters", `done` and `nobody` offer nothing. Errors say what happened and what to do;
+   a refusal never reveals who or why (see the page's privacy rules). A completed action toasts
+   within 100ms (`toast`), with Undo where one is possible.
+7. **Controls.** Heights come from `--btn-h`, `--input-h`, `--row-table`, `--row-list` (they follow Standard,
+   Large and Compact; never a pixel height). Touch targets are 44px: a smaller visible control
+   keeps its target with a `::after` inset, and a sideways scroll arrow is `--tap` wide. Icon-only
+   buttons are `IconButton` (label and tooltip). Hover also shows on focus and touch.
+8. **Colour and meaning.** Hues from `semantics.ts`; status is always an icon or word beside the
+   colour (`StatusChip`, `StatusLamp`); "not yet" is neutral, never red.
+9. **Motion.** Toggled blocks `transition:expand`, new things `in:rise`, theme and text size
+   `softSwap`; under `prefers-reduced-motion` fades or nothing; nothing snaps.
+10. **Phone.** One docked `ActionBar` at most, above the tab bar; sheets from the bottom
+    (`Sheet`); no horizontal scroll at 320; Large text never wraps a control onto a line of its
+    own (check the chevron, chip and action cells in every list row).
+
+### Admin, edit and settings pages
+
+Nathan (2026-12-05): these must be very high quality and easy for anyone to use, never feel bolted
+on. A leader who has never been trained should finish the job from the page alone. Every
+`/admin` page, every edit screen and every settings page is built from exactly one of the three
+templates below; a page that fits none is raised with the foundation session, not improvised.
+References (patterns only): Linear and Vercel settings (grouped rows, one state each, a quiet
+"Saved"), Stripe Dashboard (a record's Details beside its history), Shopify admin (the save bar
+that appears with unsaved changes, with Discard), Notion and Sanity/Contentful editors (a list
+beside one open record, Publish as the one primary, history you can restore).
+
+**1. Settings page** (`/my/settings`, `/admin/switches`, hub settings). `PageHeader` (or
+`AdminHeader`), then `SettingsGroup` per topic (an icon tile, a title, one state chip, one flat
+panel) holding `SettingRow`s: name and one-line hint on the left, the control on the right
+(`Switch`, `Segmented`, `Button`, `Menu`), `value` for the current choice, `consequence` for what
+it does to other people, `tag` for "Sends to phones". A switch saves on the press and says `saved`
+beside itself with no toast; anything that needs more than one control or a typed value opens a
+`Sheet` or its own page (`href`). A master switch uses `SettingsGroup dim`. One or two columns
+from 1024px, one below; groups never nest.
+
+**2. List plus editor** (`/admin/content/*`, `/admin/pages/<slug>`, guides, checklists). `ContentList`
+or `ListPane` on the left (the siblings of the record, never page links), `EditorFrame` for the
+record (the writing in the main column, one Details card for state, last saved by whom, who sees
+it, then Preview and Sharing), `ListEditor` for lists of items (open a row to edit; move up and
+down are buttons; Archive, never delete; a row's buttons drop under its title on a phone). The
+save bar (`EditorBar`) holds Preview, Save draft and Publish: Publish is the one primary; a
+disabled button always says why beside it ("Change something first."); unsaved changes are named,
+and leaving asks "Discard changes?" first (`Sheet dirty`). A server problem sits next to its field
+(`problems`), never only in a toast. Publish asks "What did you change?" once, and History lists
+versions with Restore into the draft.
+
+**3. Form page** (add someone, a new item, a request). `FormLayout` (720px, `wide` 960px) around
+a `<form method="post" use:enhance>`: groups of `Field`s, optional ones in `more`, then the
+buttons with the one primary first. Validate on the server, show the problem under its field and
+keep what was typed. Lists with row actions are `DataTable` (an `act` cell: one `Edit` button,
+the rest in a `Menu`, anything that removes last and marked `danger`); several at once is
+`selectable` with `BulkBar`; finding things is one `Toolbar` (search, filters, a count). Removing
+or sending anything goes through `ConfirmSheet`, then a toast with Undo where undo exists.
+
+**Words for a non-technical leader** (every label, hint, button, error, empty state):
+
+1. Say what the thing is for, in the words a leader already uses (Sunday, rota, leader, team),
+   never a system word (document, kind, slug, payload, role key, mirror, D1, endpoint).
+2. A label is a noun ("Service time"), a button is the verb and the thing ("Publish this page",
+   not "Submit"), a hint is one short sentence about what to type or what happens.
+3. Say what a change does to other people before it happens ("Everyone on the team gets a
+   buzz"), and the way back after ("You can find it under Archived").
+4. An error says what is wrong and how to fix it, next to the field; never a code, never blame.
+5. An empty page says what goes here and offers the one action that starts it.
+6. Dates and times in the church's words ("Sunday, Dec 20, 9:30 am"), numbers with their unit,
+   "leader" never "coordinator" (words people see only).
+7. Never ask for something the app already knows; default every field to the likeliest value.
+
+Finishing check: no console errors, `npm run ui:tokens` still at its baseline, and the page
+works with the keyboard alone (visible 3px focus ring, logical order, Escape closes overlays).
+
 ## Components (`src/lib/components/ui/`)
 
 Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.js';`
@@ -2465,7 +2566,10 @@ Large text enlarges it), older lines dimmer, nothing animates. `obs` is a transp
 dark outline on white text. Both carry the line "Captions are automatic and may be wrong." and a calm
 "paused" word when the model is out of reach or a limit is met (never red, no countdown). The raw black
 and white have `raw-ok` reasons. The booth page uses the standard cards, a native `meter` for the input
-level, and the honest line at the top.
+level, and the honest line at the top. Polish (2026-12-05): the OBS page makes `html` and `body` transparent
+too (`:global(html:has(.cap.obs))`), because a browser source is only see-through when the page is; before
+that it drew the hub's navy behind the words. Until "Find inputs" has listed the audio inputs the input
+select says so in its one option instead of showing an empty box, and the day's limit reads "audio chunks".
 
 ## Live Sunday
 
@@ -2479,6 +2583,7 @@ Components in `src/lib/components/live/`. Used on the order page, This Sunday an
 - **Phones**: while live, a person with a job (and the caller) loses the page's view controls so the Now panel is first. The page scrolls to the current tile only once the Now panel is already scrolled away.
 - **Help sheet** (`LiveHelp`): `PanicCards` in a `Sheet`, your job's and the general cards first, "Show every card", and "Tell <caller> I have a problem". The caller sees an amber notice with job and first name and one tap to clear.
 - **Booth dim**: `:root[data-booth='dim']` in `app.css`, on top of the dark theme, only while a live page is open. AA is checked by `booth-dim.spec.ts`. Never red.
+- **Polish 2026-12-05**: on a phone, a caller or follower with no job of their own reads every job's cue in two lines (never an ellipsis), in a fixed room of one row per job on the order (`--rows`) so the page still never moves; under 480 the follower's bar drops the clock's icon and its side padding so the Screen button is never clipped; the Show report sheet had "Thank the team" twice and has it once.
 - **Motion**: item changes use `rise` at 170ms; reduced motion gets none. No GSAP.
 - References (patterns only): stage-management standby and go calling, and broadcast tally practice (one caller, current and next, red only for Live).
 
@@ -2519,9 +2624,9 @@ The booth links (docs/REFERENCE.md "Booth bridge") show in three places, all rea
 
 `/booth` (`live/BoothTv`): a full-screen page for the screen in the booth, signed in and left open. It sits outside the signed-in frame (no sidebar, no tab bar) and has nothing to press. It must fit one screen with no scrolling at 720p, 1080p and 4K, and read from a few metres.
 
-- **Face**: the cue tiles' console navy (`--face`, `--faceink`) in every theme, with secondary inks mixed from `--faceink`. Type uses the TV-only tokens `--t-tv-*`, which follow the screen's width (at 1920px: 88, 64, 40, 28 and 21px); never use them anywhere else.
+- **Face**: the cue tiles' console navy (`--face`, `--faceink`) in every theme, with secondary inks mixed from `--faceink`. Type uses the TV-only tokens `--t-tv-*`, which follow the screen's width (at 1920px: 88, 64, 40, 28 and 21px; at 3840px twice that, because the caps sit at 208, 152, 96, 68 and 52px so a 4K screen is not left with 1080p type and half its height empty); never use them anywhere else.
 - **Header**: the brand tile with the service day, then the run's state (the red `StatusLamp` Live only while a run is live, the one thing that pulses; otherwise a quiet "Not started" or "Ended" word), then the church clock (`churchTime`: hours and minutes large, then seconds, AM or PM and the zone).
-- **Run of service** (the lead, about two thirds wide): On now as the solid-outlined card (an "On now" label bar, "Item 3 of 9", time on the item, the title in `--t-tv-hero` up to two lines, the section and the first line under it, a progress track), then Next as the dashed card ("Next, on standby" when set), then the three items after it. With nothing live it says so and lists the day's services and times. The title change uses `cueIn` (a fade under reduced motion).
+- **Run of service** (the lead, about two thirds wide): On now as the solid-outlined card (an "On now" label bar, "Item 3 of 9", time on the item, the title in `--t-tv-hero` up to two lines, the section and the first line under it, a progress track), then, under the section line, what each job does on the item (`cues`, two columns, the job colour as an edge, up to two lines each so a cue is never cut to an ellipsis; hidden under 900px high), then Next as the dashed card ("Next, on standby" when set), then the three items after it. With nothing live it says so (the header says "Waiting for a leader to call it", so the two words are not the same) and lists the day's services and times in the larger `--t-tv-lg` rows. The clock reads `1:25:02 PM`: the seconds follow a colon so they are never read as part of the hour. The title change uses `cueIn` (a fade under reduced motion).
 - **Who is on**: per service, one row per job: the job's colour as an edge and its icon tile, the job word, then the first name (`tvCrew`: first names and jobs only) or a dashed "Needed" chip (never red).
 - **Booth lamps**: a band along the foot, one tile per link that is switched on (icon, label with a bulb, the word large, its line under it), from the same `SystemLamp` data as "Is the booth ready?". Amber only for dropped frames, never red, no pulse.
 - It reads `/live/state` through `LiveRunClient` with `watchOnly`, so a TV signed in as the caller never sends the caller's heartbeat ("Caller reconnecting" stays true). It keeps the screen awake while live, reloads the crew every five minutes, and says so when it cannot reach the hub. Under 900px high the crew packs tighter.
@@ -4058,3 +4163,13 @@ References: the Slack and WhatsApp attachment trays and poll cards on Mobbin, Di
 - **Poll** (`PollCard`, `PollMaker`): options are full-width rows with the share as a soft bar behind the words, the count and a tick on your own choice; "Closes in 2 days" or "Closed"; hidden counts say "Results show when it closes". Suggest an option is a quiet field at the end.
 - **Event card** (`EventCard`): a kind tile, title, when and where, Going and Maybe by first name, places open, then Yes, Maybe and No as equal buttons (your answer pressed with a tick) and "Open the board".
 - **Voice message** (`VoiceNote`, `VoiceRecorder`): a round Play, a slider and the length; "Show the words" folds the transcript open. Recording shows a still accent dot, the time counting, Cancel and Stop: nothing pulses.
+
+### Rooms that make themselves and the Hub's tools (build C, 2026-12-06)
+
+References: Slack's channel sections, bookmarks bar and slash-command replies, Discord's forum channels and welcome screens (patterns only, hub tokens).
+
+- **Rail:** after the team groups, one group per category (Info, Projects, Jobs, Learning, Kit, Faith, First Sundays; #cover-and-swaps sits in This Sunday). Each made room has its own semantics tile (`chat-room-info`, `-help`, `-learn`, `-kit`, `-faith`, `-job`, `-first`, `-event`); private rooms (#prayer, First Sunday) wear the lock glyph.
+- **Tool strip** (`HubStrip`, under the header): the welcome card (rules as a short list, "I've read this"), then one wrapping row of link pills (bookmarks), the room's rule words ("Leaders post here", "Slow mode: one message a minute", frozen) and quiet text buttons for the people who look after the room (Add a link, Room rules, Schedule, Pack-down note). A due reminder and a command answer are `--sf2` rows with an icon and Dismiss; the answer says "Hub · only you can see this".
+- **Hub line:** the writer is "Hub" with a "Hub line" chip and an Open link under the words; never red, never a pulse.
+- **Messages:** "(edited)" in `--t-xs` after the words; #help-desk roots carry a chip with the tag and "Answered". Edit, Forward, the shortcuts, Answered and Tag sit in the More menu (no new hover buttons) and open one `Sheet`.
+- **Chat settings, Hub lines and tools:** a switch per line kind, Incoming webhooks (the link shown once in a `--sf2` box with Copy), Workflows (room, Starts when, Then, words).

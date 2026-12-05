@@ -397,6 +397,15 @@ export const SEMANTICS = {
 	'chat-room-crew': s('calendar', 'slate', 'Crew room'),
 	'chat-room-ask': s('shield', 'slate', 'Ask the leaders'),
 	'chat-room-dm': s('chat', 'slate', 'Direct message'),
+	// Build C: rooms that make themselves (DESIGN.md "Rooms that make themselves").
+	'chat-room-info': s('megaphone', 'blue', 'Info room'),
+	'chat-room-help': s('question', 'indigo', 'Help desk'),
+	'chat-room-learn': s('book', 'indigo', 'Learning room'),
+	'chat-room-kit': s('wrench', 'slate', 'Kit room'),
+	'chat-room-faith': s('heart', 'purple', 'Faith room'),
+	'chat-room-job': s('jobs', 'cyan', 'Job room'),
+	'chat-room-first': s('hand', 'orange', 'First Sunday room'),
+	'chat-room-event': s('calendar', 'blue', 'Event room'),
 	'chat-mentions': s('bell', 'indigo', 'Mentions and replies'),
 	// The empty palette: "Try asking" questions, and the "Speak a search" mic.
 	'find-ask': s('question', 'indigo', 'Try asking'),

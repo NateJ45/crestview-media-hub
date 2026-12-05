@@ -127,11 +127,11 @@
 	--t-display: clamp(2.25rem, 4vw, 3.5rem);
 	/* The booth TV only (/booth, DESIGN.md "Booth TV"): read from a few metres, so they follow
 	   the screen's width, not the text size. 1920px wide: 88, 64, 40, 28 and 21px. */
-	--t-tv-hero: clamp(2.5rem, 4.6vw, 6.5rem);
-	--t-tv-xl: clamp(2rem, 3.35vw, 4.75rem);
-	--t-tv-lg: clamp(1.5rem, 2.1vw, 3rem);
-	--t-tv-md: clamp(1.125rem, 1.46vw, 2.125rem);
-	--t-tv-sm: clamp(0.9375rem, 1.1vw, 1.625rem);
+	--t-tv-hero: clamp(2.5rem, 4.6vw, 13rem);
+	--t-tv-xl: clamp(2rem, 3.35vw, 9.5rem);
+	--t-tv-lg: clamp(1.5rem, 2.1vw, 6rem);
+	--t-tv-md: clamp(1.125rem, 1.46vw, 4.25rem);
+	--t-tv-sm: clamp(0.9375rem, 1.1vw, 3.25rem);
 	/* Line height, weight and tracking (DESIGN.md "Tokens"). Only --lh-body varies with the
 	   text size; the rest are the same in every theme and size. */
 	--lh-none: 1; /* one-line labels, numerals, icon rows */
@@ -3162,4 +3162,9 @@ html.js:not(.calm) .page-wrap h2.pub-display-2:not([data-lr]):not([data-no-revea
 }
 [data-season='easter'] {
 	--season-edge: var(--a-orange);
+}
+
+/* AdminHeader: a destination with no tabs draws nothing in .adm-tabs, so its margins must not leave a blank band under the header (Training links). */
+.adm-tabs:empty {
+	display: none;
 }
