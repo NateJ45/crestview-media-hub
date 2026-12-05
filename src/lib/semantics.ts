@@ -7,6 +7,8 @@ import type { ExtraIcon } from './icon-paths.js';
 
 export type BaseIcon =
 	| 'home'
+	| 'palette'
+	| 'doc'
 	| 'jobs'
 	| 'route'
 	| 'plus'
@@ -100,6 +102,13 @@ export const SEMANTICS = {
 	prep: s('list', 'orange', 'Sunday prep'),
 	loop: s('slides', 'orange', 'Announcement loop'),
 	brand: s('layers', 'purple', 'Brand kit'),
+	/** The brand kit's sections: one icon each, so the tiles tell the sections apart. */
+	'brand-logos': s('image', 'purple', 'Logos'),
+	'brand-colours': s('palette', 'purple', 'Colours'),
+	'brand-fonts': s('type', 'purple', 'Fonts'),
+	'brand-templates': s('doc', 'purple', 'Templates'),
+	'brand-examples': s('check', 'purple', 'Do and don’t'),
+	'brand-voice': s('chat', 'purple', 'Voice'),
 	galleries: s('camera', 'indigo', 'Galleries'),
 	todos: s('list', 'slate', 'To-dos'),
 	social: s('megaphone', 'pink', 'Social'),

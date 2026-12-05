@@ -57,11 +57,15 @@
 	});
 	let tickProblem = $state('');
 
-	// Folds: the ticks open when the card came from a shoot, the rest start shut.
+	// Folds: the first checklist starts open (it is the phone's main job), the rest start shut.
 	let open = $state<Record<string, boolean>>({});
 	$effect.pre(() => {
-		open = { before: !!data.shoot, after: false };
+		open = { before: true, after: false };
 	});
+	// The first checklist sits under the settings (a phone meets it before the fix list); the
+	// other folds follow the fix list in the second column.
+	const firstTicks = $derived(card.sections.find((s) => s.ticks) ?? null);
+	const restFolds = $derived(card.sections.filter((s) => s !== firstTicks));
 	const toggle = (key: string) => (open = { ...open, [key]: !open[key] });
 
 	function flip(id: string, on: boolean) {
@@ -84,6 +88,113 @@
 	);
 	const editHref = $derived(`/admin/content/field-cards?job=${job}`);
 </script>
+
+{#snippet fold(sec: ReadyCard['sections'][number])}
+	{@const isOpen = !!open[sec.key]}
+	<section class="fold screen-only" class:open={isOpen}>
+		<h2 class="fold-h">
+			<button
+				type="button"
+				class="fold-btn"
+				aria-expanded={isOpen}
+				aria-controls={`fc-${sec.key}`}
+				onclick={() => toggle(sec.key)}
+			>
+				<IconTile sem={SECTION_SEM[sec.key]} hue={job} size="sm" />
+				<span class="fold-title">{sec.title}</span>
+				{#if sec.ticks}
+					<span class="fold-count readout">{doneIn(sec.lines)} of {sec.lines.length}</span>
+				{:else}
+					<span class="fold-count readout">{sec.lines.length}</span>
+				{/if}
+				<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+			</button>
+		</h2>
+		{#if isOpen}
+			<div class="fold-body" id={`fc-${sec.key}`} transition:expand>
+				{#if sec.ticks}
+					{#if !data.shoot}
+						<p class="quiet">
+							Ticks here are not kept. Open this card from your shoot to keep them.
+						</p>
+					{/if}
+					<ul class="ticks" role="list">
+						{#each sec.lines as l (l.id)}
+							{@const on = ticked.has(l.id)}
+							<li>
+								{#if data.shoot}
+									<form
+										method="POST"
+										action="?/tick"
+										use:enhance={() => {
+											tickProblem = '';
+											flip(l.id, !on);
+											return async ({ result }) => {
+												if (result.type !== 'success') {
+													flip(l.id, on);
+													tickProblem =
+														result.type === 'failure'
+															? String(result.data?.message ?? '')
+															: 'That did not save. Try again.';
+												}
+											};
+										}}
+									>
+										<input type="hidden" name="shoot" value={data.shoot.id} />
+										<input type="hidden" name="item" value={l.id} />
+										<input type="hidden" name="on" value={on ? '0' : '1'} />
+										<button type="submit" class="tick" role="checkbox" aria-checked={on}>
+											<span class="box" aria-hidden="true">
+												{#if on}<Icon name="check" size={16} />{/if}
+											</span>
+											<span class="tick-text"><InlineText text={l.text} /></span>
+										</button>
+									</form>
+								{:else}
+									<button
+										type="button"
+										class="tick"
+										role="checkbox"
+										aria-checked={on}
+										onclick={() => flip(l.id, !on)}
+									>
+										<span class="box" aria-hidden="true">
+											{#if on}<Icon name="check" size={16} />{/if}
+										</span>
+										<span class="tick-text"><InlineText text={l.text} /></span>
+									</button>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+					{#if tickProblem || form?.message}
+						<p class="problem" role="alert">{tickProblem || form?.message}</p>
+					{/if}
+				{:else}
+					<ul class="lines" class:numbered={sec.key === 'shots'} role="list">
+						{#each sec.lines as l, i (l.id)}
+							<li>
+								{#if sec.key === 'shots'}
+									<span class="lnum readout" aria-hidden="true">{i + 1}</span>
+								{:else}
+									<span class="dot" aria-hidden="true"></span>
+								{/if}
+								<p><InlineText text={l.text} /></p>
+							</li>
+						{/each}
+					</ul>
+					{#if sec.key === 'rules'}
+						<a class="spots-link" href={spotsListHref}>
+							<Icon name="pin" size={16} />
+							See where to stand on the shot spots map
+							<Icon name="arrow-right" size={16} />
+						</a>
+					{/if}
+				{/if}
+			</div>
+		{/if}
+	</section>
+{/snippet}
 
 <div class="page-wrap fc" data-job={job}>
 	<PageHeader
@@ -120,164 +231,61 @@
 		</div>
 	</div>
 
-	<div class="glance">
-		<section class="panel setup" aria-labelledby="fc-setup" data-tour="fieldcard-setup">
-			<header class="ph">
-				<IconTile sem="card-setup" hue={job} size="sm" />
-				<h2 id="fc-setup">Set it once</h2>
-				<span class="ph-note">Before the service</span>
-			</header>
-			<ul class="dials" role="list">
-				{#each card.settings as s, i (s.id)}
-					<li class="dial" in:rise={{ delay: i * 40 }}>
-						<span class="k">{s.set}</span>
-						<span class="v readout" class:long={s.to.length > 7}>{s.to}</span>
-						{#if s.note}<span class="n">{s.note}</span>{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-
-		<section class="panel shot" aria-labelledby="fc-shot">
-			<header class="ph">
-				<IconTile sem="card-shot" hue={job} size="sm" />
-				<h2 id="fc-shot">Every shot</h2>
-			</header>
-			<ol class="steps" role="list">
-				{#each card.steps as s, i (s.id)}
-					<li class="step">
-						<span class="num readout" aria-hidden="true">{pad(i + 1)}</span>
-						<p><InlineText text={s.text} /></p>
-					</li>
-				{/each}
-			</ol>
-		</section>
-
-		<section class="panel fix" aria-labelledby="fc-fix" data-tour="fieldcard-fix">
-			<header class="ph">
-				<IconTile sem="card-fix" hue={job} size="sm" />
-				<h2 id="fc-fix">Fix it</h2>
-				<span class="ph-note">If the {job === 'photo' ? 'picture' : 'video'} is...</span>
-			</header>
-			<ul class="fixes" role="list">
-				{#each card.fixes as x (x.id)}
-					<li class="fixrow">
-						<p class="when">{x.when}</p>
-						<span class="arrow" aria-hidden="true"><Icon name="arrow-right" size={16} /></span>
-						<p class="do"><span class="sr">Do this: </span><InlineText text={x.fix} /></p>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	</div>
-
-	<div class="more screen-only">
-		{#each card.sections as sec (sec.key)}
-			{@const isOpen = !!open[sec.key]}
-			<section class="fold" class:open={isOpen}>
-				<h2 class="fold-h">
-					<button
-						type="button"
-						class="fold-btn"
-						aria-expanded={isOpen}
-						aria-controls={`fc-${sec.key}`}
-						onclick={() => toggle(sec.key)}
-					>
-						<IconTile sem={SECTION_SEM[sec.key]} hue={job} size="sm" />
-						<span class="fold-title">{sec.title}</span>
-						{#if sec.ticks}
-							<span class="fold-count readout">{doneIn(sec.lines)} of {sec.lines.length}</span>
-						{:else}
-							<span class="fold-count readout">{sec.lines.length}</span>
-						{/if}
-						<span class="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
-					</button>
-				</h2>
-				{#if isOpen}
-					<div class="fold-body" id={`fc-${sec.key}`} transition:expand>
-						{#if sec.ticks}
-							{#if !data.shoot}
-								<p class="quiet">
-									Ticks here are not kept. Open this card from your shoot to keep them.
-								</p>
-							{/if}
-							<ul class="ticks" role="list">
-								{#each sec.lines as l (l.id)}
-									{@const on = ticked.has(l.id)}
-									<li>
-										{#if data.shoot}
-											<form
-												method="POST"
-												action="?/tick"
-												use:enhance={() => {
-													tickProblem = '';
-													flip(l.id, !on);
-													return async ({ result }) => {
-														if (result.type !== 'success') {
-															flip(l.id, on);
-															tickProblem =
-																result.type === 'failure'
-																	? String(result.data?.message ?? '')
-																	: 'That did not save. Try again.';
-														}
-													};
-												}}
-											>
-												<input type="hidden" name="shoot" value={data.shoot.id} />
-												<input type="hidden" name="item" value={l.id} />
-												<input type="hidden" name="on" value={on ? '0' : '1'} />
-												<button type="submit" class="tick" role="checkbox" aria-checked={on}>
-													<span class="box" aria-hidden="true">
-														{#if on}<Icon name="check" size={16} />{/if}
-													</span>
-													<span class="tick-text"><InlineText text={l.text} /></span>
-												</button>
-											</form>
-										{:else}
-											<button
-												type="button"
-												class="tick"
-												role="checkbox"
-												aria-checked={on}
-												onclick={() => flip(l.id, !on)}
-											>
-												<span class="box" aria-hidden="true">
-													{#if on}<Icon name="check" size={16} />{/if}
-												</span>
-												<span class="tick-text"><InlineText text={l.text} /></span>
-											</button>
-										{/if}
-									</li>
-								{/each}
-							</ul>
-							{#if tickProblem || form?.message}
-								<p class="problem" role="alert">{tickProblem || form?.message}</p>
-							{/if}
-						{:else}
-							<ul class="lines" class:numbered={sec.key === 'shots'} role="list">
-								{#each sec.lines as l, i (l.id)}
-									<li>
-										{#if sec.key === 'shots'}
-											<span class="lnum readout" aria-hidden="true">{i + 1}</span>
-										{:else}
-											<span class="dot" aria-hidden="true"></span>
-										{/if}
-										<p><InlineText text={l.text} /></p>
-									</li>
-								{/each}
-							</ul>
-							{#if sec.key === 'rules'}
-								<a class="spots-link" href={spotsListHref}>
-									<Icon name="pin" size={16} />
-									See where to stand on the shot spots map
-									<Icon name="arrow-right" size={16} />
-								</a>
-							{/if}
-						{/if}
-					</div>
-				{/if}
+	<div class="cols">
+		<div class="col">
+			<section class="panel setup" aria-labelledby="fc-setup" data-tour="fieldcard-setup">
+				<header class="ph">
+					<IconTile sem="card-setup" hue={job} size="sm" />
+					<h2 id="fc-setup">Set it once</h2>
+					<span class="ph-note">Before the service</span>
+				</header>
+				<ul class="dials" role="list">
+					{#each card.settings as s, i (s.id)}
+						<li class="dial" in:rise={{ delay: i * 40 }}>
+							<span class="k">{s.set}</span>
+							<span class="v readout" class:long={s.to.length > 7}>{s.to}</span>
+							{#if s.note}<span class="n">{s.note}</span>{/if}
+						</li>
+					{/each}
+				</ul>
 			</section>
-		{/each}
+
+			<section class="panel shot" aria-labelledby="fc-shot">
+				<header class="ph">
+					<IconTile sem="card-shot" hue={job} size="sm" />
+					<h2 id="fc-shot">Every shot</h2>
+				</header>
+				<ol class="steps" role="list">
+					{#each card.steps as s, i (s.id)}
+						<li class="step">
+							<span class="num readout" aria-hidden="true">{pad(i + 1)}</span>
+							<p><InlineText text={s.text} /></p>
+						</li>
+					{/each}
+				</ol>
+			</section>
+
+			{#if firstTicks}{@render fold(firstTicks)}{/if}
+		</div>
+		<div class="col">
+			<section class="panel fix" aria-labelledby="fc-fix" data-tour="fieldcard-fix">
+				<header class="ph">
+					<IconTile sem="card-fix" hue={job} size="sm" />
+					<h2 id="fc-fix">Fix it</h2>
+					<span class="ph-note">If the {job === 'photo' ? 'picture' : 'video'} is...</span>
+				</header>
+				<ul class="fixes" role="list">
+					{#each card.fixes as x (x.id)}
+						<li class="fixrow">
+							<p class="when">{x.when}</p>
+							<span class="arrow" aria-hidden="true"><Icon name="arrow-right" size={16} /></span>
+							<p class="do"><span class="sr">Do this: </span><InlineText text={x.fix} /></p>
+						</li>
+					{/each}
+				</ul>
+			</section>
+			{#each restFolds as sec (sec.key)}{@render fold(sec)}{/each}
+		</div>
 	</div>
 
 	<footer class="foot screen-only">
@@ -346,26 +354,24 @@
 	}
 
 	/* ---------- the glance panels ---------- */
-	.glance {
+	/* Two stacks from 1024px: settings, every shot and the first checklist; the fix list and the
+	   rest. Each column packs by itself, so an open fold never leaves a hole beside it. A phone
+	   reads them in the same order, one under the other. */
+	.cols {
 		display: grid;
 		gap: var(--gutter);
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-areas: 'setup' 'shot' 'fix';
+		align-items: start;
 	}
-	.setup {
-		grid-area: setup;
+	.col {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gutter);
+		min-width: 0;
 	}
-	.shot {
-		grid-area: shot;
-	}
-	.fix {
-		grid-area: fix;
-	}
-	@media (min-width: 1280px) {
-		.glance {
-			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-			grid-template-areas: 'setup fix' 'shot fix';
-			align-items: start;
+	@media (min-width: 1024px) {
+		.cols {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
 		}
 	}
 	.panel {
@@ -559,18 +565,6 @@
 	}
 
 	/* ---------- the folds ---------- */
-	.more {
-		display: grid;
-		gap: var(--s-2);
-		grid-template-columns: minmax(0, 1fr);
-		align-items: start;
-	}
-	@media (min-width: 1024px) {
-		.more {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--gutter);
-		}
-	}
 	.fold {
 		background: var(--sf);
 		border: var(--ring-w-1) solid var(--ln);
@@ -669,7 +663,7 @@
 		align-items: center;
 		gap: var(--s-2h);
 		width: 100%;
-		min-height: var(--row-list);
+		min-height: var(--row-phone);
 		padding: var(--s-1) 0;
 		background: none;
 		border: 0;
@@ -764,9 +758,12 @@
 		.lead .chips {
 			display: none;
 		}
-		.glance {
+		.cols {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			grid-template-areas: 'setup fix' 'shot fix';
+			gap: var(--s-2);
+		}
+		.col {
+			gap: var(--s-2);
 		}
 		.panel,
 		.dial {

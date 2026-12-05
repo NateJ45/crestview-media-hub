@@ -6,6 +6,7 @@ import { can } from '#lib/capabilities.js';
 import { academyJobs, loadCourses } from '#lib/server/academy.js';
 import { requireAcademy } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
+import { workspaceFor } from '#lib/server/nav-team.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
 import { flattenTree } from '#lib/wiki/reader.js';
 import { libraryItems, type ShelfTeam } from '#lib/academy-library.js';
@@ -38,9 +39,16 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// Your own teams (team roles; on the rota only), so other teams' shelves sit under
 	// "Other teams" after yours. Coordinators with no team of their own see no split.
 	const held = new Set(locals.roles.map((r) => parseTeamRole(r)?.team));
-	const myTeams: ShelfTeam[] = team
-		? TEAM_IDS.filter((t): t is ShelfTeam => t !== 'youth' && held.has(t))
-		: [];
+	// In one of two team workspaces (AV Team, Creative) the split follows the workspace instead:
+	// that team's shelves first, the other team's under "Other teams".
+	const workspace = team
+		? await workspaceFor(env.DB, { roles: locals.roles, person: personKey(locals) }, url.pathname)
+		: undefined;
+	const myTeams: ShelfTeam[] = workspace
+		? [workspace]
+		: team
+			? TEAM_IDS.filter((t): t is ShelfTeam => t !== 'youth' && held.has(t))
+			: [];
 	return {
 		mine,
 		myTeams,

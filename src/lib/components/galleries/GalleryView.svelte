@@ -1,40 +1,78 @@
 <script lang="ts">
-	// A gallery: its note, a grid with a lightbox and "Download all (n)" as the page's one job.
-	// Leaders also get Edit and the download count. A picture that is later held or withdrawn
-	// simply stops being in the grid.
-	import { Card, EmptyState, PageHeader } from '#lib/components/ui/index.js';
+	// A gallery: its note, the pictures in even rows with a lightbox, and "Download all (n)" as the
+	// page's one job. Leaders also get Edit, "Share with a link" (the sheet on the edit page) and
+	// the download count. A picture that is later held or withdrawn simply stops being in the grid.
+	import { Button, EmptyState, PageHeader } from '#lib/components/ui/index.js';
 	import GalleryGrid from '#lib/components/galleries/GalleryGrid.svelte';
 
 	type Props = { data: import('../../../routes/(team)/my/galleries/[id]/$types.js').PageData };
 	let { data }: Props = $props();
 	const base = $derived(`/my/galleries/${data.gallery.id}/download`);
+	const edit = $derived(`/my/galleries/${data.gallery.id}/edit`);
+	const n = $derived(data.pics.length);
+	const status = $derived(
+		[
+			n ? `${n} ${n === 1 ? 'picture' : 'pictures'}` : '',
+			data.downloads === null
+				? ''
+				: `${data.downloads} ${data.downloads === 1 ? 'download' : 'downloads'}`,
+			data.gallery.archived ? 'Put away' : ''
+		]
+			.filter(Boolean)
+			.join(' · ')
+	);
 </script>
 
 <svelte:head><title>{data.gallery.title}</title></svelte:head>
 
-<div class="page-wrap page-col">
+<div class="page-wrap page-col fill col">
 	<PageHeader
 		title={data.gallery.title}
 		back={{ href: '/my/galleries', label: 'Galleries' }}
 		lede={data.gallery.note || undefined}
-		status={data.downloads === null
-			? undefined
-			: `${data.downloads} ${data.downloads === 1 ? 'download' : 'downloads'}`}
-		primary={data.pics.length
-			? { label: `Download all (${data.pics.length})`, href: base }
-			: undefined}
+		status={status || undefined}
+		primary={n ? { label: `Download all (${n})`, href: base, icon: 'download' } : undefined}
 		menu={data.mayManage
-			? [{ label: 'Edit this gallery', href: `/my/galleries/${data.gallery.id}/edit` }]
+			? [
+					{ label: 'Edit this gallery', href: edit, icon: 'edit' },
+					{ label: 'Share with a link', href: `${edit}?share=1`, icon: 'link' }
+				]
 			: undefined}
 	/>
 
-	{#if data.pics.length}
-		<Card label="Pictures" pad="md">
-			<GalleryGrid pics={data.pics} downloadBase={base} />
-		</Card>
+	{#if n}
+		<GalleryGrid pics={data.pics} downloadBase={base} />
 	{:else}
-		<EmptyState title="No pictures in here yet">
-			{data.mayManage ? 'Pick some from the library under Edit.' : 'A leader is still adding them.'}
-		</EmptyState>
+		<div class="empty">
+			<EmptyState
+				title="No pictures in here yet"
+				icon="image"
+				hue="indigo"
+				kind={data.mayManage ? 'first' : 'nobody'}
+			>
+				{data.mayManage
+					? 'Pick pictures from the library. Only ones cleared for use can go in.'
+					: 'A leader is still adding them. Look again in a day or two.'}
+				{#snippet action()}
+					{#if data.mayManage}<Button href={edit} icon="plus">Pick pictures</Button>{/if}
+				{/snippet}
+			</EmptyState>
+		</div>
 	{/if}
 </div>
+
+<style>
+	.col {
+		display: flex;
+		flex-direction: column;
+	}
+	.empty {
+		flex: 1 1 auto;
+		display: grid;
+		place-items: center;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		padding: var(--s-8) var(--s-4);
+	}
+</style>

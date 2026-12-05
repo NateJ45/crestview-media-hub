@@ -7,12 +7,17 @@
 // under "Other teams" (a quiet group at the foot of the sidebar and in More). With focus off, or
 // "Show everything" on, or no team yet, the result is today's frame exactly. The Worship
 // workspace is not handled here: it is already team focused and stays as it is.
+//
+// Team workspaces (2026-12-05): AV and Creative are each a workspace in the switcher. Someone who
+// can enter both sees one team's places at a time (plus the shared ones), whatever the hub setting
+// or "Show everything" says; the other team is one switch away. One workspace = the frame above.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import {
 	guestWorkspace,
 	NAV_GROUPS,
 	NAV_SECTIONS,
 	teamWorkspace,
+	workspaceCurrent,
 	type NavGroupId,
 	type NavItem
 } from '#lib/team.js';
@@ -40,6 +45,8 @@ export interface FocusInput {
 	chatOn?: boolean;
 	/** Creative members only: do they have Sundays (a Photo or Video slot or a Training mark)? */
 	creativeSundays?: boolean;
+	/** The team workspace the person is in (`currentTeam`); only read when they have two. */
+	team?: string | null;
 }
 
 export interface FocusGroup {
@@ -88,6 +95,65 @@ export interface FocusNav {
 	leadLabel: string;
 	/** Pages the person may open that belong to none of their teams ("Other teams"). */
 	other: NavItem[];
+	/** The team workspaces this person can switch between (`workspaceTeams`). */
+	workspaces: WorkspaceTeam[];
+	/** The one the frame is showing, when there are two; undefined otherwise. */
+	team?: WorkspaceTeam;
+}
+
+/** The frame teams that are a workspace of their own in the switcher. */
+export const WORKSPACE_TEAMS = ['av', 'creative'] as const;
+export type WorkspaceTeam = (typeof WORKSPACE_TEAMS)[number];
+export const isWorkspaceTeam = (v: unknown): v is WorkspaceTeam =>
+	WORKSPACE_TEAMS.includes(v as WorkspaceTeam);
+
+/** The workspace names in the switcher and in "Switch to ...". */
+export const WORKSPACE_LABELS: Record<WorkspaceTeam, string> = {
+	av: 'AV Team',
+	creative: 'Creative'
+};
+
+/**
+ * The team workspaces a person with Sundays can enter. AV: on the AV team, a coordinator or admin,
+ * or on no team yet. Creative: on the Creative team, or a coordinator or admin who may open its
+ * places. Off the rota there is no switch (the guest frame is one list).
+ */
+export function workspaceTeams(roles: readonly AnyRole[] | undefined): WorkspaceTeam[] {
+	const r = (roles ?? []) as readonly string[];
+	if (!can(roles ?? [], 'team.enter')) return [];
+	const leader = showEverythingDefault(roles);
+	const creative =
+		r.includes('creative:member') ||
+		r.includes('creative:lead') ||
+		(leader && (can(roles ?? [], 'shoots.read') || can(roles ?? [], 'social.read')));
+	const av = r.includes('av:member') || leader || !creative;
+	return WORKSPACE_TEAMS.filter((t) => (t === 'av' ? av : creative));
+}
+
+/** Where a switch to a team workspace lands. */
+export function workspaceLanding(
+	team: WorkspaceTeam,
+	roles: readonly AnyRole[] | undefined
+): string {
+	if (team === 'av') return '/my';
+	return can(roles ?? [], 'shoots.read') ? '/my/shoots' : '/my/social';
+}
+
+/**
+ * Which team workspace the frame shows. One workspace: that one. A page that belongs to exactly
+ * one of the person's workspaces (Social, Gear) shows that team, whatever is stored; any other
+ * page shows the stored choice, else the first.
+ */
+export function currentTeam(
+	pathname: string,
+	teams: readonly WorkspaceTeam[],
+	stored: string | null | undefined
+): WorkspaceTeam | undefined {
+	if (teams.length < 2) return teams[0];
+	const item = teamWorkspace.find((i) => i.teams && workspaceCurrent(pathname, i.href));
+	const owners = teams.filter((t) => item?.teams?.includes(t));
+	if (owners.length === 1) return owners[0];
+	return teams.find((t) => t === stored) ?? teams[0];
 }
 
 /** The team ids a person's roles say they are on (team roles ride in `myRoles`). */
@@ -153,10 +219,48 @@ export function focusNav(input: FocusInput): FocusNav {
 			.filter((s) => s.items.length)
 			.map((s) => (canTeam ? withGroups(s) : s));
 
+	const workspaces = workspaceTeams(roles);
+	if (workspaces.length > 1) {
+		const team = workspaces.find((t) => t === input.team) ?? workspaces[0];
+		const sundays = input.creativeSundays === true;
+		// The Creative workspace has My Sundays and the rota only for people with Photo or Video Sundays.
+		const sundayOnly = (i: NavItem) => i.href === '/my' || i.href === '/my/rota';
+		const inTeam = (i: NavItem) =>
+			!i.teams || (i.teams.includes(team) && (team !== 'creative' || sundays || !sundayOnly(i)));
+		// A page of a team that is not a workspace (youth): theirs if they are on it, else "Other teams".
+		const offSwitch = (i: NavItem) =>
+			!!i.teams && !i.teams.some((t) => (workspaces as readonly TeamId[]).includes(t));
+		const onIt = (i: NavItem) => !!i.teams?.some((t) => teams.includes(t));
+		const mine = items.filter((i) => inTeam(i) || (offSwitch(i) && (onIt(i) || !focused)));
+		const other = focused ? items.filter((i) => offSwitch(i) && !onIt(i)) : [];
+		const byHref = new Map(mine.map((i) => [i.href, i]));
+		const bar: NavItem[] = [];
+		const take = (i: NavItem | undefined) => {
+			if (i && !bar.includes(i) && bar.length < 3) bar.push(i);
+		};
+		[...places(team, sundays), ACADEMY].forEach((h) => take(byHref.get(h)));
+		mine.filter((i) => i.bar).forEach(take);
+		mine.forEach(take);
+		const areaRank = (i: NavItem) => NAV_SECTIONS.findIndex((s) => s.id === i.section);
+		return {
+			focused,
+			teams,
+			sections: build(mine),
+			bar,
+			more: mine.filter((i) => !bar.includes(i)).sort((a, b) => areaRank(a) - areaRank(b)),
+			lead: 0,
+			leadLabel: '',
+			other,
+			workspaces,
+			team
+		};
+	}
+
 	if (!focused) {
 		return {
 			focused,
 			teams,
+			workspaces,
 			sections: build(items),
 			bar: items.filter((i) => i.bar),
 			more: items.filter((i) => !i.bar),
@@ -216,6 +320,7 @@ export function focusNav(input: FocusInput): FocusNav {
 	return {
 		focused,
 		teams,
+		workspaces,
 		sections,
 		bar,
 		more: [...front, ...remaining],
