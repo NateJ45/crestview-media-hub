@@ -51,6 +51,7 @@
 	import type { MemberGroup } from './MemberList.svelte';
 	import type { GameCard, RoleChip } from '#lib/chat-roles.js';
 	import type { ComponentProps } from 'svelte';
+	import type { CtxSpec } from '../ui/context-menu.svelte.js';
 	import type { CrewTicket as CrewTicketInfo } from '#lib/chat-crew.js';
 
 	interface RoomInfo {
@@ -288,6 +289,26 @@
 		cardOpen = true;
 	}
 	const myPid = $derived(String((page.data.chatMe as { pid?: string } | undefined)?.pid ?? ''));
+	// Right-click on a person (their name or picture in the thread, their row in the member
+	// list): the profile card's own actions, no more (DESIGN.md "Context menus").
+	function personMenu(name: string, pid: string | undefined, el: HTMLElement): CtxSpec {
+		const self = pid ? pid === myPid : name === me;
+		return {
+			label: name,
+			groups: [
+				[
+					{ label: 'View profile', icon: 'user', onselect: () => openCard(name, el, pid) },
+					feed.mayPost &&
+						!self && {
+							label: 'Mention',
+							icon: 'megaphone',
+							onselect: () => composer?.append(`@${name} `)
+						},
+					dmOn && !!pid && !self && { label: 'Message', icon: 'chat', onselect: () => message(pid) }
+				]
+			]
+		};
+	}
 
 	// ---------- room settings (custom rooms, for those who may make rooms there) ----------
 
@@ -616,6 +637,7 @@
 					onedit={(body) => composer?.fill(body)}
 					extra={aiOn ? aiItems : undefined}
 					onperson={embedded ? undefined : openCard}
+					personmenu={embedded ? undefined : personMenu}
 					more={hub ? (m) => hub?.actionsFor(m) ?? [] : undefined}
 				>
 					{#snippet empty()}
@@ -673,7 +695,7 @@
 		</div>
 		{#if !threadId && !embedded && membersOpen && wide}
 			<aside class="people" aria-label="People in this room">
-				<MemberList {groups} onperson={openCard} />
+				<MemberList {groups} onperson={openCard} personmenu={personMenu} />
 			</aside>
 		{/if}
 		{#if threadId && !embedded}
@@ -738,7 +760,7 @@
 			{/each}
 		</ul>
 	{/if}
-	<MemberList {groups} onperson={openCard} />
+	<MemberList {groups} onperson={openCard} personmenu={personMenu} />
 </Sheet>
 
 <ProfileCard

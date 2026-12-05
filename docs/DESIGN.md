@@ -1507,6 +1507,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `YearStrip`         | `days: {date, state}[]`, `label`, `today?`                                                                                                                                                                                                                                                                                                                                                                   | One block per service day of the year ("Your year" on `/my`): served solid sky, ahead outlined, away hatched, not on quiet; shape differs as well as colour, a key in words, each block's words for screen readers, the next one ringed. Wraps; never scrolls sideways. Blocks rise in 6ms apart, still under reduced motion.                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `BackLink`          | `href`, `label`                                                                                                                                                                                                                                                                                                                                                                                              | The one "‹ Parent" back link (M20). `PageHeader` and `SlimHeader` draw it; a page never draws its own.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `Menu`              | `label? "More"`, `icon?`, `items: {label, href?, onselect?, danger?}[]` (a `Sheet` on touch)                                                                                                                                                                                                                                                                                                                 | Extra actions behind a worded button, or with `icon="more"` behind a 32px icon trigger (its `label` is the aria-label and tooltip). Arrows and Esc.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `ContextMenu`       | no props: the one host; rows wear `use:contextMenu={() => ({ label, groups })}` ("Context menus")                                                                                                                                                                                                                                                                                                            |
 | `PhoneToolbar`      | `label`, `controls`, `extra?`, `search?`, `active?`, `sheetTitle?`                                                                                                                                                                                                                                                                                                                                           | Extra control rows: inline from 640px, behind the one "Filter (n)" Sheet below ("One control row on a phone", M19).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `DetailPanel`       | `bind:open`, `title`, `footer?`, `closeLabel?`                                                                                                                                                                                                                                                                                                                                                               | A record beside its list: right panel from 1024px; below, a bottom sheet with a drag handle and a worded Close button (drag is an extra).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ListPane`          | `label`, `items` (`key`, `href`, `title`, `meta?`, `badge?`, `thumb?`, `face?`, `job?`, `strip?`, `tags?`), `current?`, `all?`, `search?`, `filters?`, `layout?`, `noun?`                                                                                                                                                                                                                                    | A record's siblings beside it, wrapping the record page (DESIGN.md "List pane"): from 60rem of content width a sticky column; narrower, the record with a Previous / Next bar. J and K step.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -3534,6 +3535,75 @@ of text when spacing grows.
 A new screen that adds a drag, a fixed strip, a second help place or a step that asks again
 for something already known must meet the matching line above.
 
+## Context menus (2026-12-05)
+
+Right-clicking a row in the hub opens the hub's own menu, the way a desktop app does, instead of
+the browser's. One component, `ui/ContextMenu` (mounted once in `AppShell` and the leaders'
+focused layout), one action, `use:contextMenu` (`ui/context-menu.svelte.ts`), and the rules in
+`src/lib/context-menu.ts` (pure, `context-menu.spec.ts`). References: the grouped icon rows and
+the "Conversation with ..." heading of Quo's row menu, Canva's order (open first, copy link in the
+middle, removal last behind a hairline), Fabric's off item that says why, and the hub's own
+`Menu` for the look. No copy of any one of them.
+
+**When a row gets one.** It has two or more actions a person can already reach on the page (its
+own link, its "more" button, its buttons). A row with one action, anything in a live run, the
+checklist, public pages, `/go` and sign-in get none, and the browser's menu stays.
+
+**The item rules** (keep all of them):
+
+- Never the only route (WCAG 2.2, 2.5.7 in spirit): every item is something the row already offers
+  another way. The menu is a shortcut, so nothing is lost on a device that cannot right-click.
+- Left out, never shown and refused: build the list with `can(...)` and the same checks the
+  buttons use (`mayHide && { ... }`; falsy items and empty groups are dropped). An item is shown
+  off (`disabled: 'reason'`) only when the person could normally do it and the reason helps
+  ("Nothing to copy").
+- It never reveals anything the row does not: no state, name or count that is not on screen.
+- A row that is a link always gets "Open in new tab" and "Copy link" (`linkGroup(href)`, or
+  `linkMenu(label, href, ...groups)` for the whole menu), because ours replaces the browser's.
+- Groups in order: go there, then act on it, then report, then removal. `danger` items are moved
+  into one last group by the component, whatever order a page gives.
+- Icons come from the same names the row's buttons use (`Icon`, `semantics.ts`); a `hint` is
+  only ever a key that really does that on this screen; `checked` is for a switch that is on.
+- Words are the buttons' own words. No em-dashes, no "coordinator".
+- No submenus. A second level is a sheet or the page the item opens.
+
+**The browser keeps its menu** (`keepsNative`): Shift held with the right-click, any field,
+select or editor, selected text under the pointer, a link inside the row's words, a picture, video
+or sound inside the row (unless the row says `media: true`, a library tile), and any row whose
+builder returns nothing. So copy, paste, spell check, "Save image as" and Inspect all still work.
+
+**How it opens and closes.** With a mouse: at the pointer, flipped to the other side of the
+pointer at the right and bottom edges, always 8px inside the window (`placeAt`). From the
+keyboard: the menu key or Shift+F10 on the focused row (or anything focused inside it), anchored
+under it, focus on the first item. `role="menu"`; arrows wrap, Home and End jump, typing letters
+goes to the item that starts with them, Tab and Esc close, and focus returns to where it was. A
+press or right-click elsewhere, a scroll of the row's own list, a resize, a blur and a change of
+page close it too. On touch (`pointer: coarse`) or under 640px the same list opens in the one
+`Sheet` from a long press (500ms; the finger lifting never follows the row's link). A row that
+already has its own long press says `touch: false` (chat messages). One is open at a time, and it
+is the first kind in the overlay queue ("One overlay at a time"): an invitation and a moment wait
+behind it. Motion is `Menu`'s: a spring on the scale from the pointer's corner, a plain fade
+under reduced motion. Row heights and type are the density tokens, so Large and Compact follow.
+
+**How to add one.**
+
+1. On the row's root element: `use:contextMenu={() => rowMenu(r)}` (or
+   `{ items, links: true }` when the row's own link sits inside it, a table row; `media: true`
+   for a tile that is a picture). The builder gets the element, for an action that needs an anchor.
+2. `rowMenu` returns `{ label, groups }` (or `null` for "nothing here"): `label` is what the
+   menu is about ("Leslie", "Message from Pat"); it names the sheet and is read out.
+3. Reuse the row's existing handlers; add no server action, table or capability for a menu.
+4. Run `node scripts/context-menu-check.mjs` (REFERENCE.md "Browser checks") and add the surface
+   to the list below.
+
+**Where it is** (2026-12-05): the chat rail (a room, a person under Direct messages and the pinned
+places: open, new tab, copy link, mute a room you are not in), a chat message (reply, reply in
+thread, add a reaction, the ••• list, report, hide and take down set apart), a person's name or
+picture in a thread and their row in the member list (view profile, mention, message).
+Not offered there because the hub has no such action: mark one room read or unread from the rail
+(the server marks read up to a message of the open room), a link to one message, leaving a
+conversation from the rail (its confirm lives in the open room's header menu).
+
 ## Do and don't
 
 Do:
@@ -4067,7 +4137,7 @@ the words "Check supervision", like the Schedule's card. With the setting off, n
 
 ## One overlay at a time, and the phone home (2026-11-30, fix-r2-team)
 
-- **Overlay queue** (`src/lib/overlay-rules.ts`, `src/lib/overlays.svelte.ts`; shared, so the coordinator area gets it too). Four things can sit over a signed-in page: a toast, a running tour step, a tour invitation (the "New here?" strip under the page header, or a tip pointer) and a moment (level, badge, thanks). Exactly one is visible. Priority, highest first: toast, tour, invitation, moment. A lower one that wants to show waits (the invitation card keeps its room, hidden, so nothing shifts; a moment is not drawn and its countdown has not started). A moment also waits 3 seconds after the app opens, and 12 seconds on a first-ever visit (no tour or tip recorded for the person). Components claim a place with `overlays.claim('invite' | 'moment')` and draw only while `overlays.visible` names their kind. A new overlay kind goes in `OVERLAY_PRIORITY` with a case in `overlay-rules.spec.ts`.
+- **Overlay queue** (`src/lib/overlay-rules.ts`, `src/lib/overlays.svelte.ts`; shared, so the coordinator area gets it too). Five things can sit over a signed-in page: a context menu the person has just opened ("Context menus"), a toast, a running tour step, a tour invitation (the "New here?" strip under the page header, or a tip pointer) and a moment (level, badge, thanks). Exactly one is visible. Priority, highest first: context menu, toast, tour, invitation, moment (a toast is still drawn while a menu is open; the menu sits over it). A lower one that wants to show waits (the invitation card keeps its room, hidden, so nothing shifts; a moment is not drawn and its countdown has not started). A moment also waits 3 seconds after the app opens, and 12 seconds on a first-ever visit (no tour or tip recorded for the person). Components claim a place with `overlays.claim('invite' | 'moment')` and draw only while `overlays.visible` names their kind. A new overlay kind goes in `OVERLAY_PRIORITY` with a case in `overlay-rules.spec.ts`.
 - **Moment dock** (`components/game/MomentDock.svelte`, used by `Moment` and `ThanksMoment`): one compact card in the toast's own spot (phone: just above the tab bar; from 1024px: bottom right over the page gutter), a draining line as the countdown, never takes focus. It can still sit over the foot of a page; it is gone in 7 to 8 seconds.
 - **Card header** (`ui/Card.svelte`): title, figure and link or action share ONE line at every width. On a phone the title truncates to two lines; from 720px to one. When the link's words would not fit beside the title, the link drops to its arrow (its words stay as name and tooltip).
 - **Phone home** (about 1,450px for a long-serving volunteer): the hero holds date, job (one 56px row, linking to what the job involves), the two answer buttons and four 44px links; Next Sundays rows are 56px (the days away stay for screen readers unless the row has a first-Sunday note); one compact "You" card (`team/YouCard.svelte`: the two numbers, the level, the next step) replaces Your year, the level chip and Your path, which are shown from 720px; "Get set up" is a one-line card with "Show steps"; "Showing someone the ropes" shows only in the 7 days before the day. The year chart lives on Progress (`#year`). Secondary content a phone drops is `class="phone-hide"` (app.css).

@@ -18,6 +18,8 @@ class Overlays {
 	#claims = $state<Record<'invite' | 'moment', string[]>>({ invite: [], moment: [] });
 	/** No tour or tip recorded for this person yet: the very first visit. */
 	firstEver = $state(false);
+	/** The context menu is open (`ui/context-menu.svelte.ts` sets it): the rest wait. */
+	menu = $state(false);
 	#short = $state(!browser);
 	#long = $state(!browser);
 	#next = 1;
@@ -44,6 +46,7 @@ class Overlays {
 	/** The one kind that may be on screen now. */
 	get visible(): OverlayKind | null {
 		return pickVisible({
+			menu: this.menu,
 			toast: toast.items.length > 0,
 			tour: !!tourStore.running,
 			invite: this.#claims.invite.length > 0,

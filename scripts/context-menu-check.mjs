@@ -1,0 +1,223 @@
+// Browser check of the hub's context menu (DESIGN.md "Context menus"). Against a running LOCAL
+// server in fixture mode, signed in as the seeded volunteer:
+//
+//   node scripts/context-menu-check.mjs --url http://127.0.0.1:4391 --volunteer <cookie>
+//
+// (the cookie is what `npm run dev:session` prints; run `npm run dev:seed` first so chat has a
+// room and messages). It proves, in Chromium:
+//   - right-click on a chat row opens OUR menu at the pointer, inside the window, with
+//     "Open in new tab" and "Copy link", and the browser's menu is held back;
+//   - arrows, Home, End, type-ahead and Esc work, and Esc puts focus back on the row;
+//   - Shift+F10 and the menu key open it at the focused row;
+//   - Shift with right-click, and a right-click on selected text, leave the browser's menu alone;
+//   - a right-click on a message opens the message's menu;
+//   - on a 390px touch screen a long press opens the same list as a sheet.
+// Playwright is not a dependency of the app: it is taken from the project if installed, else
+// from the global install (as scripts/ui-a11y.mjs does).
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import { join } from 'node:path';
+
+function playwright() {
+	try {
+		return createRequire(import.meta.url)('playwright');
+	} catch {
+		const root = execSync('npm root -g', { encoding: 'utf8' }).trim();
+		return createRequire(join(root, 'x.js'))('playwright');
+	}
+}
+
+const arg = (name) => {
+	const i = process.argv.indexOf(`--${name}`);
+	return i >= 0 ? process.argv[i + 1] : undefined;
+};
+const base = (arg('url') ?? '').replace(/\/$/, '');
+const cookie = arg('volunteer');
+if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base) || !cookie) {
+	console.error(
+		'usage: node scripts/context-menu-check.mjs --url http://127.0.0.1:PORT --volunteer C'
+	);
+	process.exit(64);
+}
+
+const failures = [];
+const ok = (cond, what) => {
+	console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
+	if (!cond) failures.push(what);
+};
+
+const MENU = '[data-ctx-menu]:popover-open';
+const ROW = 'a[data-ctx][href^="/my/chat/r/"]';
+
+/** Records, for the next contextmenu event, whether the page held the browser's menu back. */
+const watch = (page) =>
+	page.evaluate(() => {
+		window.__ctxHeld = null;
+		window.addEventListener(
+			'contextmenu',
+			(e) => setTimeout(() => (window.__ctxHeld = e.defaultPrevented)),
+			{ capture: true, once: true }
+		);
+	});
+const held = async (page) => {
+	await page.waitForFunction(() => window.__ctxHeld !== null, null, { timeout: 3000 });
+	return page.evaluate(() => window.__ctxHeld);
+};
+const focusedLabel = (page) =>
+	page.evaluate(() => document.activeElement?.getAttribute('data-label') ?? null);
+
+const browser = await playwright().chromium.launch();
+try {
+	// ---------- desktop, a mouse and a keyboard ----------
+	const desk = await browser.newContext({
+		viewport: { width: 1440, height: 900 },
+		reducedMotion: 'reduce'
+	});
+	await desk.addCookies([
+		{ name: 'better-auth.session_token', value: decodeURIComponent(cookie), url: base }
+	]);
+	const page = await desk.newPage();
+	await page.goto(`${base}/my/chat`, { waitUntil: 'networkidle' });
+	await page.waitForSelector(ROW, { timeout: 15000 });
+	const row = page.locator(ROW).first();
+	const href = await row.getAttribute('href');
+	// Let the scroll that brings the row into view settle: a moving row closes the menu.
+	await row.scrollIntoViewIfNeeded();
+	await page.waitForTimeout(300);
+
+	await watch(page);
+	await row.click({ button: 'right' });
+	await page.waitForSelector(MENU, { timeout: 3000 }).catch(() => {});
+	ok(await page.locator(MENU).isVisible(), 'right-click on a chat row opens our menu');
+	ok((await held(page)) === true, 'the browser menu is held back there');
+	const labels = await page.locator(`${MENU} [role^="menuitem"]`).allTextContents();
+	const has = (w) => labels.some((l) => l.trim().startsWith(w));
+	ok(has('Open in new tab') && has('Copy link'), 'a link row offers Open in new tab and Copy link');
+	ok(
+		(await page.locator(MENU).getAttribute('role')) === 'menu' &&
+			!!(await page.locator(MENU).getAttribute('aria-label')),
+		'it is a named role="menu"'
+	);
+	const box = await page.locator(MENU).boundingBox();
+	ok(
+		!!box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 1440 && box.y + box.height <= 900,
+		'the menu sits inside the window'
+	);
+
+	await page.keyboard.press('ArrowDown');
+	const first = await focusedLabel(page);
+	ok(first === 'Open', 'ArrowDown goes to the first item');
+	await page.keyboard.press('End');
+	const last = await focusedLabel(page);
+	await page.keyboard.press('ArrowDown');
+	ok((await focusedLabel(page)) === first && last !== first, 'End jumps, and ArrowDown wraps');
+	await page.keyboard.press('c');
+	ok((await focusedLabel(page)) === 'Copy link', 'typing a letter goes to the item it starts');
+	await page.keyboard.press('Home');
+	ok((await focusedLabel(page)) === first, 'Home goes back to the first item');
+	await page.keyboard.press('Escape');
+	await page.waitForSelector(MENU, { state: 'detached', timeout: 2000 }).catch(() => {});
+	ok(!(await page.locator(MENU).count()), 'Esc closes it');
+
+	for (const key of ['Shift+F10', 'ContextMenu']) {
+		await row.focus();
+		await page.keyboard.press(key);
+		await page.waitForSelector(MENU, { timeout: 3000 }).catch(() => {});
+		ok(
+			(await page.locator(MENU).isVisible()) && (await focusedLabel(page)) === 'Open',
+			`${key} opens it at the focused row, on the first item`
+		);
+		await page.keyboard.press('Escape');
+		await page.waitForFunction((m) => !document.querySelector(m), MENU);
+		ok(
+			await page.evaluate((h) => document.activeElement?.getAttribute('href') === h, href),
+			`Esc after ${key} puts focus back on the row`
+		);
+	}
+
+	// (A key that opened ours also swallows the browser's own event for a moment: let it pass.)
+	await page.waitForTimeout(400);
+	await watch(page);
+	await row.click({ button: 'right', modifiers: ['Shift'] });
+	ok((await held(page)) === false, 'Shift with right-click leaves the browser menu alone');
+	ok(!(await page.locator(MENU).count()), 'and ours stays shut');
+	await page.keyboard.press('Escape');
+
+	// A room with messages (the seed's AV room): a message menu, and selected text.
+	// (A room keeps a connection open, so it never goes network-idle: wait for its words.)
+	await page.goto(`${base}${href}`, { waitUntil: 'load' });
+	await page.waitForSelector('.bubble p.body', { timeout: 15000 }).catch(() => {});
+	await page.waitForTimeout(500);
+	const words = page
+		.locator('.bubble p.body')
+		.filter({ hasText: /\w{4,}/ })
+		.first();
+	if (await words.count()) {
+		await watch(page);
+		await words.click({ button: 'right' });
+		await page.waitForSelector(MENU, { timeout: 3000 }).catch(() => {});
+		ok(await page.locator(MENU).isVisible(), 'right-click on a message opens the message menu');
+		ok((await held(page)) === true, 'the browser menu is held back on a message');
+		const mine = await page.locator(`${MENU} [role^="menuitem"]`).allTextContents();
+		ok(
+			mine.some((l) => l.trim().startsWith('Copy text')),
+			'the message menu offers Copy text'
+		);
+		await page.keyboard.press('Escape');
+		await page.waitForFunction((m) => !document.querySelector(m), MENU);
+
+		await words.evaluate((el) => {
+			const r = document.createRange();
+			r.selectNodeContents(el);
+			const s = window.getSelection();
+			s.removeAllRanges();
+			s.addRange(r);
+		});
+		await watch(page);
+		await words.click({ button: 'right' });
+		ok((await held(page)) === false, 'right-click on selected text leaves the browser menu alone');
+		ok(!(await page.locator(MENU).count()), 'and ours stays shut on selected text');
+	} else {
+		ok(false, 'the room has a message to try (run npm run dev:seed)');
+	}
+	await desk.close();
+
+	// ---------- a 390px touch screen: the same list, as a sheet ----------
+	const phone = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+		reducedMotion: 'reduce'
+	});
+	await phone.addCookies([
+		{ name: 'better-auth.session_token', value: decodeURIComponent(cookie), url: base }
+	]);
+	const small = await phone.newPage();
+	await small.goto(`${base}/my/chat`, { waitUntil: 'networkidle' });
+	const touchRow = small.locator(`${ROW}:visible`).first();
+	await touchRow.scrollIntoViewIfNeeded();
+	const b = await touchRow.boundingBox();
+	const at = { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+	const cdp = await phone.newCDPSession(small);
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+	await small.waitForTimeout(750);
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	const sheet = small.locator('dialog[open] [role="menu"]');
+	await sheet.waitFor({ timeout: 3000 }).catch(() => {});
+	ok(await sheet.isVisible(), 'a long press at 390px opens the list as a sheet');
+	const sheetLabels = await sheet.locator('[role^="menuitem"]').allTextContents();
+	ok(
+		sheetLabels.some((l) => l.trim().startsWith('Copy link')),
+		'the sheet holds the same actions'
+	);
+	ok(new URL(small.url()).pathname === '/my/chat', 'the long press did not follow the link');
+	await phone.close();
+} finally {
+	await browser.close();
+}
+
+if (failures.length) {
+	console.error(`\ncontext-menu-check: ${failures.length} failed`);
+	process.exit(1);
+}
+console.log('\ncontext-menu-check: all passed');

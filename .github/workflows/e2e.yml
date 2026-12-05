@@ -163,6 +163,13 @@ jobs:
           npm run ui:a11y -- --url "http://127.0.0.1:$PORT" --views "${{ matrix.views }}" \
             --coord "$COOKIE_PAT" --volunteer "$COOKIE_SAM" | tee e2e-output/ui-a11y.txt
 
+      - name: Context menu (context-menu-check)
+        id: ctx
+        if: ${{ matrix.shard == 'align-pwa' && !cancelled() && env.COOKIE_SAM != '' }}
+        run: |
+          node scripts/context-menu-check.mjs --url "http://127.0.0.1:$PORT" \
+            --volunteer "$COOKIE_SAM" | tee e2e-output/context-menu-check.txt
+
       - name: Install and offline (pwa-check)
         id: pwa
         if: ${{ matrix.shard == 'align-pwa' && !cancelled() && env.COOKIE_SAM != '' }}
