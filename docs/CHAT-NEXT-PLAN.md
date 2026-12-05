@@ -1,0 +1,137 @@
+# Chat, next: settings, rooms, the Hub bot and AI
+
+Status: agreed with Nathan on 2026-12-05 ("All rooms + bot + AI"). Nothing here is built yet. It
+follows `docs/CHAT-PLAN.md` (steps 1 to 6 built, DMs, presence and voice in progress) and keeps
+every rule there unless this file says otherwise.
+
+## Build order
+
+1. **Settings, message bar and picker** (after DMs and voice merge, because all three touch the
+   same components).
+2. **Rooms that make themselves**, plus the Hub bot's lines and commands.
+3. **AI**, behind its own switch.
+
+Each step ships as one PR, behind a hub setting where it adds something new, with a tour and docs.
+
+## 1. Settings, message bar and picker
+
+- **Chat settings**: a full-screen menu opened from the cog on the user panel, with a left nav and
+  grouped rows on the right. It is an original look on hub tokens, never a copy.
+  - Everyone: My profile (linked to the team directory), Privacy and DMs (Invisible, who can
+    message me), Notifications (per room: everything, mentions only or muted; quiet hours),
+    Appearance (cozy or compact messages, text size, avatars, 12 or 24 hour time), Accessibility
+    (GIF autoplay, reduced motion, spacing), Voice (the voice agent's section), Keybinds.
+  - Leaders: Overview (room name and topic), Rooms (list, reorder, archive), Emoji, GIF shelf,
+    Moderation (reports, hidden messages, a link to oversight), Voice cap. This replaces the long
+    "Rooms and shelf" page, which then redirects.
+  - Per-person choices are stored in D1, never localStorage, except device-bound ones (mic id).
+- **Message bar**: one rounded bar, with + (picture) on the left and GIF, Shelf, Emoji and
+  Commands on the right. The placeholder reads "Message #room".
+- **Picker**: one popover anchored above the bar, with tabs GIFs, Shelf and Emoji and one search box.
+  - With no words typed, the GIFs tab shows category tiles: Favourites, Trending, and quick words
+    (thank you, amen, yes, nice work, good morning, oops). Tiles are playing GIFs with a dark label,
+    and the label stays readable at AA contrast.
+  - Favourites: a star on any GIF, stored per person in D1.
+  - On phones the popover becomes a sheet.
+
+## 2. Rooms that make themselves
+
+Rooms come from what the hub already knows, never from lists kept by hand. Each has a resolver and
+one case in `accessForRoom`, and readers follow the subject's own check.
+
+| Category  | Rooms                                                           | Who reads                                         | What appears                                                                         |
+| --------- | --------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Info      | `#announcements`                                                | everyone in chat                                  | leaders post; Team news items arrive as lines                                        |
+| Info      | `#how-we-work`                                                  | everyone                                          | pinned guide links, panic cards                                                      |
+| Info      | `#help-desk`                                                    | everyone                                          | questions; "Something's wrong?" reports land as lines (no reporter name to the team) |
+| Sunday    | crew rooms (built)                                              | crew plus leaders                                 | open jobs (built)                                                                    |
+| Sunday    | `#cover-and-swaps`                                              | `team.enter`                                      | open jobs with "I can do this", swaps, "back after all"; never who dropped out       |
+| Sunday    | `#booth-comms` voice                                            | the crew                                          | voice room per service during the live run (voice switch)                            |
+| Projects  | one room per event                                              | that event's crew plus managers                   | made from `events`; drafts never                                                     |
+| Projects  | `#shoot-board`                                                  | `shoots.read`                                     | new shoot, claimed, uploaded as lines (first names)                                  |
+| Projects  | `#social-desk`                                                  | `social.read`                                     | cards moving to Ready or Posted (never the youth account)                            |
+| Projects  | `#worship-order`                                                | `worship.manage` plus AV leaders                  | "The order of worship is in"                                                         |
+| Teams     | sub-rooms per job (`#camera`, `#sound`, `#stream`, `#photo`...) | people trained or learning that job, plus leaders | made from the jobs list                                                              |
+| Learning  | `#academy`                                                      | everyone                                          | questions; new guides and lessons as lines; opt-in "quiz me"                         |
+| Kit       | `#gear-and-faults`                                              | `gear.read`                                       | fault reported or fixed, upkeep due, kit bag out or back                             |
+| Kit       | `#wishlist`                                                     | `gear.read`                                       | new wishes                                                                           |
+| Newcomers | `#first-sunday` per new person                                  | the newcomer, their buddy, a leader               | open for their first two weeks                                                       |
+| Social    | `#wins`, `#off-topic`, `#pets`, `#media-inspo`                  | everyone                                          | team-made, leaders may archive                                                       |
+
+Lines are posted by the system (author `hub`), drawn as calm rows, never pushed, and never name a
+person who did not choose to be named. Each line kind can be switched off in leader settings.
+
+## 2b. The Hub bot (no AI)
+
+Slash commands from the message bar's Commands button, or by typing `/`:
+
+- `/whos-on`: this Sunday's crew for the room's service (first names; crew rooms only).
+- `/cover` and `/away`: open the existing flows (never fill or write anything themselves).
+- `/checklist`: opens your job's checklist.
+- `/gear <words>`: finds an item and where it lives (`gear.read`).
+- `/poll <question> | <choice> | <choice>`: one vote each, results as counts and first names.
+- `/remind me <when> <words>`: a reminder line that only you see, from the 5-minute pull.
+
+Every command re-checks the capability of the flow it opens. Replies are shown only to the person
+asking unless the command is meant to post (polls).
+
+## 3. AI (Claude, behind hub setting `chatAi`, off)
+
+Use the existing Worker secret `ANTHROPIC_API_KEY`: Haiku for quick answers, Sonnet for summaries
+(latest model ids at build time). All calls are server-side only.
+
+- **@Hub, ask anything**: answers only from hub knowledge (published guides, checklists, panic
+  cards, the gear list without private notes, the usual order, glossary), with links to its
+  sources. It never reads people data, the rota, away dates, contacts or enquiries.
+- **Catch me up**: a summary of unread messages in a room the person can read, shown only to them
+  and never stored or posted.
+- **Thread into a guide**: a leader turns a solved thread into a draft guide (`saveDraft` only,
+  never published by AI).
+- **Help mid-Sunday**: in a crew room, a message that matches a panic card ("projector is blank")
+  offers that card's steps. Matching is done in code first; AI is used only to pick between cards.
+- **Brief helper**: drafts a shot list or crew brief from an event or shoot's own details, for a
+  leader to edit.
+
+Guardrails (Nathan's rules apply first):
+
+- AI runs only when a person asks. It never reads rooms by itself and never posts as a person;
+  replies are marked "From Hub (AI), check it".
+- Never in DMs. Never under-18 data (they are out of chat while `chatMinors` is off; if that
+  changes, AI stays out of any room a minor can read). Never contacts, away dates, guardian details,
+  or enquiry contents.
+- No AI captions on the social desk (existing rule).
+- A daily cost cap and a per-person daily limit; nothing logged except counts.
+- The prompt and output are never stored, except a draft guide the leader chose to make.
+
+## 2c. Hub announcements (the bot's lines)
+
+Nathan, 2026-12-05: the bot should announce things the hub does, for example when worship
+documents are processed and ready to look at. Each is a calm line posted by `hub`, with a link to
+the screen, in the room whose readers may already see that thing. It is never pushed unless that
+kind already pushes. Leaders can switch each kind on or off in leader settings.
+
+| When                                                         | Line (example)                                                     | Room                                       |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------ |
+| A worship document is imported and read                      | "This Sunday's 9:30 order is ready to look at" (link to the order) | `#worship-order`, that service's crew room |
+| An order was read by AI                                      | "...read by AI, check it"                                          | same                                       |
+| The order is marked "Looks right"                            | "The 11:00 order has been checked"                                 | same                                       |
+| A Planning Center plan updates the order                     | "The 9:30 order changed"                                           | same                                       |
+| A guide or lesson is published                               | "New guide: Resetting the stream"                                  | `#academy`                                 |
+| A checklist changes                                          | "The Camera checklist was updated"                                 | that job's sub-room                        |
+| The schedule changes for a Sunday (from the pull)            | "Next month's rota is in"                                          | `#announcements`                           |
+| The Sunday recap is made                                     | "Sunday's recap is ready"                                          | crew rooms                                 |
+| A live run starts or ends                                    | "Live: 9:30 has started"                                           | that crew room                             |
+| Photos from a shoot are uploaded                             | "Photos from the Christmas shoot are in"                           | `#shoot-board`                             |
+| New pictures are ready in the library                        | "12 new pictures are ready"                                        | `#media-inspo` (Creative)                  |
+| A sermon or stream goes live (Subsplash or YouTube, when on) | "Sunday's sermon is up"                                            | `#announcements`                           |
+| An event is published                                        | "New event: Carol service"                                         | `#announcements` or the event's team room  |
+| A fault is fixed                                             | "The left speaker fault is fixed"                                  | `#gear-and-faults`                         |
+| Upkeep is due                                                | "Battery check is due this week"                                   | `#gear-and-faults`                         |
+| Rota sync has failed for an hour                             | "The rota has not synced for an hour"                              | Leaders                                    |
+| A new enquiry arrives                                        | "Someone asked about joining" (no name or contact)                 | Leaders                                    |
+
+Rules: lines come only from the place that already does the work (the import, the pull, the
+publish action), through one helper in `server/chat.ts` (`postHubLine`). Each line is posted once
+per thing, by a guarded insert keyed on the thing's id and version. It never names a person who did
+not choose to be named, never carries contacts, away dates or under-18 details, and never runs on a
+page GET.
