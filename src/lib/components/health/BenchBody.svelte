@@ -45,70 +45,92 @@
 	const anyRisk = $derived(bench.some((b) => b.short > 0 || b.shortAtTarget > 0));
 </script>
 
-<p class="hl-reading">
-	People trained on each job against the number needed for each to serve about 1 Sunday in 3.
-	Striped means still training.
-</p>
-<BarChart
-	data={bars}
-	caption="Trained and training people by job, with the number needed"
-	unit={['person', 'people']}
-	solid
-	height={180}
-/>
-<p class="hl-key">
-	<span><i class="hl-sw" style:background="var(--ink2)"></i>Trained</span>
-	<span><i class="hl-sw hatch" style:--c="var(--ink2)"></i>Training</span>
-	<span>Bars use each job's colour; the job is named under the bar.</span>
-</p>
-
-<h3 class="hl-h">Chance a Sunday is short</h3>
-{#if !anyRisk}
-	<p class="hl-calm">
-		{awayRate > 0
-			? `At this away rate (${pct(awayRate)} of the team on a typical Sunday), no job is likely to be short.`
-			: 'No one was marked away in the last 52 weeks, so no Sunday is at risk yet.'}
-	</p>
-{:else}
-	<div class="wrap">
-		<table>
-			<thead>
-				<tr>
-					<th scope="col">Job</th>
-					<th scope="col">Today</th>
-					<th scope="col">With the number needed</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each bench as b (b.job)}
-					{@const now = shortWords(b.short)}
-					{@const then = shortWords(b.shortAtTarget)}
-					<tr>
-						<th scope="row">
-							<span class="hl-with-sw">
-								<i class="hl-sw" style:background="var(--{TRAINING_INFO[b.job].tone}solid)"></i>
-								{TRAINING_INFO[b.job].job}
-							</span>
-							<small>{b.trained} trained, {b.perSunday} a Sunday</small>
-						</th>
-						<td data-label="Today">
-							<strong>{now.value}</strong>{#if now.meaning}<small>{now.meaning}</small>{/if}
-						</td>
-						<td data-label="With {b.needed} trained">
-							<strong>{then.value}</strong>{#if then.meaning}<small>{then.meaning}</small>{/if}
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+<div class="split">
+	<div>
+		<p class="hl-reading">
+			People trained on each job against the number needed for each to serve about 1 Sunday in 3.
+			Striped means still training.
+		</p>
+		<BarChart
+			data={bars}
+			caption="Trained and training people by job, with the number needed"
+			unit={['person', 'people']}
+			solid
+			height={180}
+		/>
+		<p class="hl-key">
+			<span><i class="hl-sw" style:background="var(--ink2)"></i>Trained</span>
+			<span><i class="hl-sw hatch" style:--c="var(--ink2)"></i>Training</span>
+			<span>Bars use each job's colour; the job is named under the bar.</span>
+		</p>
 	</div>
-	<p class="hl-fine">
-		{pct(awayRate)} of the team was away on a typical Sunday over the last 52 weeks. People are treated
-		as away independently, so read these as the best case: absences bunch up at holidays.
-	</p>
-{/if}
+	<div>
+		<h3 class="hl-h">Chance a Sunday is short</h3>
+		{#if !anyRisk}
+			<p class="hl-calm">
+				{awayRate > 0
+					? `At this away rate (${pct(awayRate)} of the team on a typical Sunday), no job is likely to be short.`
+					: 'No one was marked away in the last 52 weeks, so no Sunday is at risk yet.'}
+			</p>
+		{:else}
+			<div class="wrap">
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">Job</th>
+							<th scope="col">Today</th>
+							<th scope="col">With the number needed</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each bench as b (b.job)}
+							{@const now = shortWords(b.short)}
+							{@const then = shortWords(b.shortAtTarget)}
+							<tr>
+								<th scope="row">
+									<span class="hl-with-sw">
+										<i class="hl-sw" style:background="var(--{TRAINING_INFO[b.job].tone}solid)"></i>
+										{TRAINING_INFO[b.job].job}
+									</span>
+									<small>{b.trained} trained, {b.perSunday} a Sunday</small>
+								</th>
+								<td data-label="Today">
+									<strong>{now.value}</strong>{#if now.meaning}<small>{now.meaning}</small>{/if}
+								</td>
+								<td data-label="With {b.needed} trained">
+									<strong>{then.value}</strong>{#if then.meaning}<small>{then.meaning}</small>{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+			<p class="hl-fine">
+				{pct(awayRate)} of the team was away on a typical Sunday over the last 52 weeks. People are treated
+				as away independently, so read these as the best case: absences bunch up at holidays.
+			</p>
+		{/if}
+	</div>
+</div>
 
 <style>
+	/* From 1024px the chart and the table sit side by side, so the card uses the width. */
+	.split {
+		display: grid;
+		gap: var(--s-6) var(--s-8);
+		min-width: 0;
+	}
+	.split > div {
+		min-width: 0;
+	}
+	@media (min-width: 1024px) {
+		.split {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		}
+		.split > div + div :global(.hl-h) {
+			margin-top: 0;
+		}
+	}
 	.wrap {
 		min-width: 0;
 		container-type: inline-size;
