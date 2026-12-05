@@ -754,6 +754,49 @@ A rota for what the Sunday grid cannot hold: any day and time, any crew shape, o
 - **Worship band off the rota** (`src/lib/server/event-guests.ts`, rules in `worship-access.ts`: `isGuestKey`, `guestMayJoin`): worship team rows and old worship grants for people not On rota who have signed in at least once (`team_members` or `role_grants` email rows joined to the sign-in table) appear under the Worship team's "Put someone in" as "Pat (off the rota)", behind the same opaque key hash. Their place is stored under `guest:<sign-in id>` (`personKey`), never a typed name. `assignPlace` refuses a guest key on any team but Worship and on a role tied to a Training tab job; `takePlace` refuses a guest key outright (they cannot take or give back a place themselves: the worship leader does). Others see them by first name only (`placeName`, "Worship team" when nobody typed a name; never an address). They see their own events on `/worship` ("Your events": title, day, time, room, their role names) and the "You're on" notice.
 - **Not yet** (later slices): crew templates and "copy an event", folding the shoot board in, a guest giving a place back themselves, and events in the calendar feed for people off the rota.
 
+## Brand kit and galleries (`/my/brand`, `/my/galleries`, 2026-12-04)
+
+Two sharing pieces for everyone who makes graphics: Creative, leaders and church staff.
+
+**Brand kit** (`/my/brand`, `brand.read`). One page of sections: logos (light, dark, mark), colours with
+hex and a copy button, fonts (links to where to get them: never a font file here), templates (an
+uploaded file or a link), do and don't, a short voice note. Each section is a `documents` kind
+`brand-list` (`src/lib/brand.ts`, `src/lib/server/brand.ts`) edited at `/admin/content/brand/<list>`
+(`brand.edit`) with `ListEditor`, Save draft and Publish like the other lists; the code default is
+PLACEHOLDER content (made-up colours, Google Fonts links, generic rules) and logos and templates
+start empty, so real brand content is typed and uploaded in the hub, never committed. Files (logos,
+templates, example pictures) go on the Files shelf (`/admin/content/brand/files`, table
+`brand_files`, R2 `brand/<id>/<name>`): type and size are checked from the bytes (PNG, JPG, WebP,
+SVG, PDF, ZIP, Word, PowerPoint, Excel; 20 MB), pictures lose their location first, and a list item
+points at a file by id (the editor refuses an id that was never uploaded). Files are served only by
+`/brand-file/<id>` for `brand.read`, outside `/my` so the service worker never keeps them, SVG
+under a sandbox CSP. A file is put away, never deleted.
+
+**Galleries** (`/my/galleries`, `galleries.read`; leaders `galleries.manage`). A leader makes a named
+gallery ("Easter 2026"), picks library pictures into it and chooses who sees it: church staff and
+any of the AV, Creative and Worship teams (youth is not offered; the youth roles open the youth
+board only). Who sees a gallery is one function, `mayViewGallery` (`src/lib/galleries.ts`). Pictures
+are picked only from library items that are `isPublicReady` (release, approver, description, not
+held for an under-18) and are read live on every view, so one later held or withdrawn drops out
+by itself; videos are never in a gallery. Viewers get a grid with a lightbox, Download one and
+Download all. "All" is a streamed store-only ZIP built one picture at a time (`zip-stream.ts`), the
+biggest stored size, with location already stripped at upload; names come from the gallery's title
+and a number, never a picture's words. Captions are the library's own caption or description, which
+never name a person. Each signed-in download adds 1 to `galleries.downloads`: a number, never who.
+
+**Links for someone outside the hub** (leader, on the gallery's Edit page): view and download only,
+no sign-in. `/gs/<token>` with token = base64url(`[1, linkId, expiry]`) + `.` + HMAC-SHA256 under
+`LINK_SECRET` over `"gal1." + body + "." + salt`; the salt is per link in `gallery_links` and never
+in the address, which is shown once and never stored. 7, 14, 30 or 90 days. The route 404s unless
+the link is valid, unexpired and not turned off, the gallery active and `LINK_SECRET` set; it never
+writes (so downloads through a link are not counted). "Turn off" sets `revoked_at`; putting a
+gallery away turns off all its links. The `gal1.` domain keeps it apart from `/go` and `/cal` tokens.
+
+App-owned tables `brand_files`, `galleries`, `gallery_items`, `gallery_links` (migration 0153)
+come back in backups automatically. Nothing goes to the Sheet and nobody is emailed. Audit rows
+hold ids and counts only. Specs: `brand.spec.ts`, `galleries.spec.ts` (rules), and under
+`src/lib/server/` `brand.spec.ts`, `galleries.spec.ts`, `zip-stream.spec.ts`.
+
 ## Video review (`/my/social/reviews`, migration 0150, 2026-12-04)
 
 Frame.io-style review of an edited video before it is posted. A review is a title (and what to look for) with versions v1, v2..., each a library video; reviewers watch in the hub and comment on a moment. App-owned (`video_reviews`, `video_versions`, `video_comments`): nothing goes to the Sheet and nobody is emailed or pushed; archive, never delete; audit rows hold ids only.
@@ -795,8 +838,6 @@ words), `src/lib/server/media-requests.ts`, the shared route helpers in
   no draft state, so it is posted open for one photographer; needs `shoots.manage`). Each link is a
   guarded UPDATE where the column is still empty, and a loser is archived. Nothing here fills a slot
   or a claim.
-
-> > > > > > > origin/main
 
 ## Social desk (`/my/social`, 2026-12-02)
 

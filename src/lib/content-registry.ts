@@ -179,6 +179,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'social-list' }
 	},
 	{
+		id: 'brand',
+		name: 'Brand kit',
+		hint: 'Logos, colours, fonts, templates, do and don’t and the voice note for anyone making a graphic.',
+		group: 'team',
+		href: '/admin/content/brand',
+		cap: 'brand.edit',
+		status: { from: 'documents', kind: 'brand-list' }
+	},
+	{
 		id: 'news',
 		name: 'Team news',
 		hint: 'Short updates that show on My Sundays.',

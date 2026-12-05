@@ -86,6 +86,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/staff': 'staff.edit',
 			'/admin/content/social': 'social.manage',
 			'/admin/content/social/clips': 'clips.approve',
+			'/admin/content/brand': 'brand.edit',
 			'/admin/content/jobs': 'pages.edit',
 			'/admin/content/note': 'news.edit',
 			'/admin/content/minor-words': 'minors.manage',

@@ -66,6 +66,19 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
+	'brand.read': {
+		area: 'Creative and social',
+		words: 'Open the brand kit: logos, colours, fonts and templates'
+	},
+	'brand.edit': { area: 'Creative and social', words: 'Edit the brand kit and upload its files' },
+	'galleries.read': {
+		area: 'Creative and social',
+		words: 'Open the picture galleries shared with you'
+	},
+	'galleries.manage': {
+		area: 'Creative and social',
+		words: 'Make picture galleries, choose who sees them and share a link'
+	},
 	'requests.send': { area: 'Creative and social', words: 'Ask the Media Team for work' },
 	'requests.manage': { area: 'Creative and social', words: 'Run the media requests board' },
 	'fieldcards.edit': {
@@ -263,6 +276,10 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
+	'brand.read': { sees: ['the brand kit'], group: 'team' },
+	'brand.edit': { sees: ['editing the brand kit'], group: 'content' },
+	'galleries.read': { sees: ['shared galleries'], group: 'team' },
+	'galleries.manage': { sees: ['making galleries'], group: 'content' },
 	'requests.send': { sees: ['asking the Media Team for work'], group: 'team' },
 	'requests.manage': { sees: ['the media requests board'], group: 'today' },
 	'fieldcards.edit': { sees: ['the field cards'], group: 'content' },

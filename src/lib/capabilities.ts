@@ -203,6 +203,24 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** The brand kit (/my/brand): logos, colours, fonts, templates, do and don't, voice. */
+	'brand.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'editor', 'viewer'],
+	/** Edit the brand kit lists and upload its files (/admin/content/brand). */
+	'brand.edit': ['coordinator', 'admin', 'creative:lead'],
+	/** Open the galleries shared with you (/my/galleries); mayViewGallery picks which ones. */
+	'galleries.read': [
+		'av:member',
+		'creative:member',
+		'creative:lead',
+		'worship:member',
+		'worship:lead',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer'
+	],
+	/** Make galleries, pick their pictures, choose who sees them and make or turn off links. */
+	'galleries.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Ask the Media Team for work (media requests) and follow your own requests. */
 	/** Run the media requests board (/admin/requests): accept, assign, deliver, decline. */
 	'requests.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'creative:lead'],

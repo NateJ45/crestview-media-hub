@@ -2175,6 +2175,32 @@ Leaders' page (2026-12-03): a draft shows a neutral "Draft" `StatusChip`; a row 
 
 Slice 2 adds no new layout, only existing parts: a "Check supervision" `SupervisionCard` (the `supervision` hue, never red) above the `/admin/events` list when an event's whole crew is under 18 (`minors.read` only); `?crew=<id>` opens that event's Crew sheet (Needs you, For you and the prompt link there); in "Put someone in" a worship band member off the rota is "Pat (off the rota)" after the team; and `/worship` gets a headed "Your events" `Card` of `ListRow`s in its rail (title, then "Sat, Dec 13, 7:00 pm, Sanctuary. Keys"), rows linking to `/my/events?open=<id>` only for people who can open it, else one calm line "To change a place, ask the worship leader." Search results use `find-event` (calendar on indigo, "Events").
 
+## Brand kit and galleries
+
+Pages: `/my/brand` (`routes/(team)/my/brand`), `/my/galleries`, `/my/galleries/<id>` and
+`/my/galleries/<id>/edit`, the outside link page `/gs/<token>` (public group, the `/go` frame
+rules), and the editor at `/admin/content/brand/<list>` with a Files shelf.
+
+- **Brand kit page.** One `Card` per section (Logos, Colours, Fonts, Templates, Do and don't,
+  Voice), each with the `brand` icon tile (`semantics.ts`), stacked with `--gutter`, grids by
+  `AutoGrid`. A swatch is the colour with its name inside (ink picked by `inkOn` for contrast),
+  the hex as text beside it and a "Copy #HEX" button: colour never carries meaning alone. A logo
+  made for dark backgrounds sits on a dark panel in both themes. Do and don't are two columns,
+  each headed by the word. Read only; leaders get "Edit the kit" in the header menu.
+- **Galleries.** The list is `AutoGrid` cards (3:2 cover, name, picture count; leaders also see
+  who it is shared with). The gallery page's one job is "Download all (n)" (`primary`), the grid
+  is `GalleryGrid` (square tiles, 44px-plus targets) with a native `<dialog>` lightbox: focus is
+  trapped and returned, Escape closes, left and right arrows move, and below 640px the Previous
+  and Next buttons sit under the picture (never hidden, so no swipe is needed). The lightbox is
+  the one dark surface and uses `--black` and `--white`, the same in both themes. Motion is a
+  tile scale only, off under reduced motion.
+- **Edit.** Four cards, each with its own save: Details and who sees it, Pictures (library search,
+  each picture a toggle with `aria-pressed` and an "In gallery" or "Add" word on it), Link for
+  someone outside the hub (the new address appears once with a copy button), and Put away. Never
+  red: put away and turned off are plain words.
+- **Never cross.** Only `isPublicReady` pictures; captions never name a person; no download
+  count beyond one number; a link page never writes and never shows hub navigation.
+
 ## Media requests
 
 Request intake and a triage board, one page two ways. Patterns (UI reference library, no clone of
@@ -2239,8 +2265,6 @@ Picks (references, Mobbin screens searched 2026-12-04; patterns only, none copie
 - **Suggestions are offers.** Songs from the orders of worship sit in their own card with a Streamed and Recorded tick and one "Add to log" each; nothing is added for the leader.
 - **The forms say what is never kept**: the song title field says "never the words of the song", the licence form carries the line about prices, account numbers, logins and keys (as the gear form does). Links open the provider's page in a new tab with a worded button.
 - References: the local UI catalogue was searched for report tables and renewal lists (patterns only; nothing copied): a counted table above a download, and cards with one renewal chip, the date in words and a single quiet action row.
-
-> > > > > > > origin/main
 
 ## Gear and panic cards
 
