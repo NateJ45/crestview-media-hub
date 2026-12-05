@@ -208,6 +208,8 @@ export interface OfficeReading {
 	collect: { title: string; text: string } | null;
 	key: string;
 	label: string;
+	/** The church season (`Season`), for the reader's quiet seasonal colour. */
+	season: string;
 }
 
 /** The full reading for one office on one day (the reader page). null when the office is not imported. */
@@ -243,7 +245,8 @@ export async function loadOffice(
 		lessons: passageViews(lect?.lessons ?? [], got),
 		collect: collectsMeta ? collectOfWeek(today, readCollects(collectsMeta)) : null,
 		key: sundayKey(today),
-		label: y.label
+		label: y.label,
+		season: y.season
 	};
 }
 

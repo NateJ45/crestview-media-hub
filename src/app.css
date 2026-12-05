@@ -287,6 +287,11 @@
 	--measure-form: 720px;
 	--measure-wide: 960px;
 	--measure-form-min: 30rem;
+	/* The prayer reader (DESIGN.md "Prayer reader"): a reading column of about 65 characters at
+	   --t-read, the margin where speakers hang from 720px, and the contents rail from 1024px. */
+	--measure-read: 38rem;
+	--read-gutter: 7.5rem;
+	--read-rail: 13rem;
 	--frame: 10px; /* gap between chrome and the page panel from 1024px */
 	--rail-h: 3.5rem; /* the signed-in top rail, 56px (64px in Large text) */
 	--rail-top: 0px; /* how far down sticky page parts sit: the rail's height from 1024px */
@@ -317,6 +322,10 @@
 	/* Seasonal look (DESIGN.md "Seasonal look"): the church year's colour as a quiet edge on the
 	   faith card, from the accent tokens so both themes follow. Always beside the season's word. */
 	--season-edge: transparent;
+	/* The prayer reader's season colour: --season-ink for words (rubrics, eyebrows; AA in both
+	   themes), --season-mark for rules. Ordinary time reads in plain ink with a hairline. */
+	--season-ink: var(--ink2);
+	--season-mark: var(--ln2);
 
 	/* Accents (DESIGN.md "Colour"): what a thing is, never a state. Always beside an icon or a
 	   word. --a-* is text and icons, --a-*bg the tint, --n-* the same hue on the navy chrome. */
@@ -3153,15 +3162,23 @@ html.js:not(.calm) .page-wrap h2.pub-display-2:not([data-lr]):not([data-no-revea
 /* Seasonal look: set by data-season on a card (SEASON_LOOK, church-year.ts). Ordinary time keeps no edge. */
 [data-season='advent'] {
 	--season-edge: var(--a-indigo);
+	--season-ink: var(--a-indigo);
+	--season-mark: var(--a-indigo);
 }
 [data-season='christmas'] {
 	--season-edge: var(--a-cyan);
+	--season-ink: var(--a-cyan);
+	--season-mark: var(--a-cyan);
 }
 [data-season='lent'] {
 	--season-edge: var(--a-purple);
+	--season-ink: var(--a-purple);
+	--season-mark: var(--a-purple);
 }
 [data-season='easter'] {
 	--season-edge: var(--a-orange);
+	--season-ink: var(--a-orange);
+	--season-mark: var(--a-orange);
 }
 
 /* AdminHeader: a destination with no tabs draws nothing in .adm-tabs, so its margins must not leave a blank band under the header (Training links). */

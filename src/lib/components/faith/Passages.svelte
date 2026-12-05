@@ -46,6 +46,10 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+	}
+	.passages.read {
+		gap: var(--s-6);
 	}
 	.words,
 	.gap {
