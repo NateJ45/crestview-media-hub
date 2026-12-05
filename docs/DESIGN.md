@@ -1391,7 +1391,8 @@ from 1024px, one below; groups never nest.
 **2. List plus editor** (`/admin/content/*`, `/admin/pages/<slug>`, guides, checklists). `ContentList`
 or `ListPane` on the left (the siblings of the record, never page links), `EditorFrame` for the
 record (the writing in the main column, one Details card for state, last saved by whom, who sees
-it, then Preview and Sharing), `ListEditor` for lists of items (open a row to edit; move up and
+it, then Preview and Sharing; Details values wrap and are never cut with an ellipsis, and a
+compact `PageHeader`'s status and lede may take two lines before they clamp), `ListEditor` for lists of items (open a row to edit; move up and
 down are buttons; Archive, never delete; a row's buttons drop under its title on a phone). The
 save bar (`EditorBar`) holds Preview, Save draft and Publish: Publish is the one primary; a
 disabled button always says why beside it ("Change something first."); unsaved changes are named,
@@ -1504,7 +1505,7 @@ Other shared pieces: `Icon` (inline stroke icons, a label always beside or on th
 `PhotoPlaceholder` (an approved photo, wearing its job's screen when it has a `tone`, or a finished panel in the job's colour and no text; "A year of pictures and the job screens"), the
 frame pieces (`AppShell`, `PublicShell`, `TopLine`, `Dock`, `Closing`, `TryDialog`, `Sidebar`, `AccountMenu`, `TopRail`, `HubNav`,
 `ThemeChoice`, `TextSizeChoice`), `CodeInput` (the 6-digit sign-in code over one real input,
-`autocomplete="one-time-code"`), `SharedNotice`, `TryForm` (posts to `/try`, works without
+`autocomplete="one-time-code"`; three boxes, a gap column, three boxes, so all six are the same width), `SharedNotice`, `TryForm` (posts to `/try`, works without
 scripts) and, on public pages, `JoinPrompt` and `GuideCard`. One wording per action: "I can't make
 it" everywhere.
 
