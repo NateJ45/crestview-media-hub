@@ -197,6 +197,21 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	// Team chat (README "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
+	// person may be in. Which room is the room's own check (the thing a thread is about); these only
+	// say who may use chat at all. Behind the hub setting teamChat (off: 404). Never the guest roles.
+	/** Chat: read. */
+	'chat.read': ['volunteer', 'coordinator', 'admin'],
+	/** Chat: post. */
+	'chat.post': ['volunteer', 'coordinator', 'admin'],
+	/** Chat: react. */
+	'chat.react': ['volunteer', 'coordinator', 'admin'],
+	/** Chat: rooms.manage. */
+	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
+	/** Chat: moderate. */
+	'chat.moderate': ['coordinator', 'admin'],
+	/** Chat: oversee. */
+	'chat.oversee': ['coordinator', 'admin'],
 	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).

@@ -35,6 +35,8 @@
 		type ShootKind
 	} from '#lib/shoots.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import ChatThread from '#lib/components/chat/ChatThread.svelte';
+	import TalkButton from '#lib/components/chat/TalkButton.svelte';
 	import WhatIHave from '#lib/components/gear/WhatIHave.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import DateTile from '#lib/components/team/DateTile.svelte';
@@ -89,6 +91,8 @@
 		albumUrl = '';
 		open = true;
 	}
+
+	let chatOpen = $state(false);
 
 	const tone = (k: ShootKind) => (k === 'video' ? 'video' : 'photo');
 	const mine = (s: Row) => s.claims.find((c) => c.mine);
@@ -377,9 +381,21 @@
 					Thank you. You said your pictures are up{m.uploadNote ? `: ${m.uploadNote}` : '.'}
 				</p>
 			{/if}
+
+			{#if data.chat}
+				<div class="talk">
+					<Button variant="secondary" icon="chat" onclick={() => (chatOpen = true)}>
+						Talk about this
+					</Button>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </Sheet>
+
+{#if selected && data.chat}
+	<ChatThread kind="shoot" id={selected.id} bind:open={chatOpen} subtitle={selected.title} />
+{/if}
 
 <style>
 	.detail h3 {

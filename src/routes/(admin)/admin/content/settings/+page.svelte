@@ -44,6 +44,8 @@
 		order: s.checked.order,
 		youth: s.youthAccount,
 		focus: s.teamFocus,
+		chat: s.teamChat,
+		chatMinors: s.chatMinors,
 		cascade: s.coverCascade,
 		cascadeHours: String(s.coverCascadeHours),
 		feed: s.subsplashFeed,
@@ -63,6 +65,8 @@
 	let order = $state(start?.checked.order ?? first.order);
 	let youth = $state(start?.youthAccount ?? first.youth);
 	let focus = $state(start?.teamFocus ?? first.focus);
+	let chat = $state(start?.teamChat ?? first.chat);
+	let chatMinors = $state(start?.chatMinors ?? first.chatMinors);
 	let cascade = $state(start?.coverCascade ?? first.cascade);
 	let cascadeHours = $state(
 		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
@@ -89,6 +93,8 @@
 			order !== saved.order ||
 			youth !== saved.youth ||
 			focus !== saved.focus ||
+			chat !== saved.chat ||
+			chatMinors !== saved.chatMinors ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
 			feed !== saved.feed ||
@@ -158,6 +164,8 @@
 					order = s.order;
 					youth = s.youth;
 					focus = s.focus;
+					chat = s.chat;
+					chatMinors = s.chatMinors;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
 					feed = s.feed;
@@ -175,6 +183,8 @@
 					order,
 					youth,
 					focus,
+					chat,
+					chatMinors,
 					cascade,
 					cascadeHours,
 					feed,
@@ -429,6 +439,53 @@
 								label="Team focus"
 								id="hs-team-focus-on"
 								checked={focus}
+								disabled
+								hint="Only a leader can change this one."
+							/>
+						{/if}
+					</SettingsGroup>
+					<SettingsGroup
+						id="hs-team-chat"
+						title="Team chat"
+						help="Adds Talk about this to shoots and events: a short conversation beside the thing it is about, for the people who can already see it. Leaders can read every conversation. Nothing is emailed."
+						sem="booth-checks"
+						state={chat ? 'On' : 'Off'}
+						tone={chat ? 'ok' : 'neutral'}
+						pad="body"
+					>
+						{#if data.canSafeguard}
+							<Field
+								type="checkbox"
+								label="Team chat"
+								id="hs-team-chat-on"
+								name="teamChat"
+								bind:checked={chat}
+								error={problem('teamChat')}
+								hint="Off hides chat everywhere. One tap turns it back off."
+							/>
+							<Field
+								type="checkbox"
+								label="Include under-18s"
+								id="hs-chat-minors-on"
+								name="chatMinors"
+								bind:checked={chatMinors}
+								error={problem('chatMinors')}
+								hint="Leave off until the church has agreed. While off, young people are in no conversation."
+							/>
+						{:else}
+							<Field
+								type="checkbox"
+								label="Team chat"
+								id="hs-team-chat-on"
+								checked={chat}
+								disabled
+								hint="Only a leader can change this one."
+							/>
+							<Field
+								type="checkbox"
+								label="Include under-18s"
+								id="hs-chat-minors-on"
+								checked={chatMinors}
 								disabled
 								hint="Only a leader can change this one."
 							/>
