@@ -541,7 +541,7 @@ It checks every live guide four ways: unchanged save is byte for byte; every blo
 - A callout: `> [!tip]`, `> [!note]`, `> [!warning]` or `> [!fix]`, with an optional title after the tag. They show as Tip, Good to know, Careful and If this goes wrong.
 - Steps: a top-level numbered list becomes big tickable rows (ticks stay on that device only).
 - An expandable section: `<details><summary>Title</summary>` ... `</details>`, with Markdown inside.
-- A picture: `![describe it](/wiki/asset/<id>)` (or an `https:` address). Click to enlarge.
+- A picture: `![describe it](/wiki/asset/<id>)` (or an `https:` address). Click to enlarge. Location is taken out on the server before it is stored (`putAsset`, `strip-location.ts`), whatever the browser did.
 - A video: a bare YouTube link alone on its own line. It plays through `youtube-nocookie.com` only after "Play video" is pressed.
 - Links: `https:`, `http:`, `mailto:`, `tel:`, `/...` and `#...`. Any other HTML is shown as plain text.
 
@@ -582,7 +582,7 @@ One search answers what someone in the booth is asking. Full account: `docs/SEAR
 - **Vocabulary**: prefixes, typos ("Showing results for ..."), stems, and words that mean the same (`/admin/search`). "no sound" or "screen black" puts help cards first.
 - **Direct answers**: "my next Sunday", "who's on sound dec 6", "when is the next meeting", "what am I trained on", "open faults" (coordinators).
 - **Results page** `/search?q=`: every match with filters for kind, job, room and status.
-- **Misses** (`/admin/search`, in Insights): searches that found or opened nothing, words and counts only; add a word, pin a guide, start a guide, or ignore. Three devices puts it on "Needs you".
+- **Misses** (`/admin/search`, in Insights): searches that found or opened nothing, words and counts only; add a word, pin a guide, start a guide, or ignore. Three people puts it on "Needs you" (each counted once a day, on the server; each person's reports are capped per day, `docs/SEARCH.md` "Learning from misses").
 - **AI** (read pictures, search by meaning, "Ask the hub"): switched on in Setup (2026-12-02); they cost a little money and switch off at once there (`docs/SWITCH.md`).
 - **Answer first**: a question, or a search that found nothing, gets "Ask the hub"'s answer at the top of `/search` and the palette, with a source on every sentence; nothing found always offers somewhere to go (`docs/SEARCH.md` "Answer first"). Round two (2026-12-02): the answer streams a checked sentence at a time; steps tick; "Ask a follow-up" (two, memory only, each counted); "Did this help?" with "Tell the coordinators" feeds "Guide gaps" on `/admin/search` (words and counts only, `ask_feedback`); "Send to a teammate" shares the search link; recent answers are readable offline for the same person (`docs/SEARCH.md` "Round two", "Learning from answers").
 - **Speak a search**: a mic in the palette and on `/search` (Web Speech API, where the browser has it). Off until an admin switches it on in Switches, Search; in Chrome the sound goes to Google; the hub keeps nothing (`docs/SEARCH.md` "Speak a search", `docs/SWITCH.md`).
@@ -1132,7 +1132,7 @@ The team's original documents and equipment manuals: `/wiki/library` (a view ins
 
 - Capabilities: `library.read` (volunteers, coordinators, admins) and `library.manage` (coordinators, admins). Never the worship-only roles.
 - Data: D1 `library_items` (migration `0041_library.sql`), app-owned and backed up. `library_fts` is an FTS5 index kept by triggers; the backup skips it and a restore rebuilds it. A database with virtual tables cannot be taken with `wrangler d1 export`.
-- Files: R2 `MEDIA` under `library/<id>/<random>/<name>`, served only by `/library-file/<id>` (private cache, ranges). A replaced file is kept. Not saved for offline by the service worker.
+- Files: R2 `MEDIA` under `library/<id>/<random>/<name>`, served only by `/library-file/<id>` (private cache, ranges). A replaced file is kept. Pictures lose their location before they are stored (`storeLibraryFile`, `strip-location.ts`; `image-writes.spec.ts` fails for any R2 picture write that skips it). Not saved for offline by the service worker.
 - Takes PDF, PNG, JPG, WebP, DOCX, XLSX, PPTX and TXT up to 25 MB, checked by content. Text is read from text PDFs (not ones using object streams), Word, Excel, PowerPoint and text files. No OCR: scans and photos show "Not searchable inside yet" until someone types them.
 - Coordinator-only documents never reach anyone else (lists, search, palette, replacement pointers, help cards, files). Archive, never delete; changes are audited without the text.
 - Gear pages, guides ("Source documents") and help cards link to documents.

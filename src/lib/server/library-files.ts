@@ -13,6 +13,7 @@ import {
 import { decodeXml, readDocx, unzipEntry } from './docx';
 import { mediaResponse } from './media-serve';
 import { readPdfLines } from './pdf-text';
+import { stripLocation } from './strip-location';
 
 export const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -161,7 +162,10 @@ export async function readUpload(file: Blob & { name?: string }): Promise<Upload
 	return { ok: true, bytes, name, type, ...(await readText(bytes, type)) };
 }
 
-/** Put the file in R2. Every upload gets its own folder, so nothing is ever overwritten. */
+/**
+ * Put the file in R2. Every upload gets its own folder, so nothing is ever overwritten. A
+ * picture loses its location first (strip-location.ts); other files are stored as sent.
+ */
 export async function storeLibraryFile(
 	bucket: R2Bucket,
 	id: string,
@@ -171,8 +175,9 @@ export async function storeLibraryFile(
 		b.toString(16).padStart(2, '0')
 	).join('');
 	const key = `library/${id}/${part}/${up.name}`;
-	await bucket.put(key, up.bytes, { httpMetadata: { contentType: up.type } });
-	return { key, name: up.name, type: up.type, size: up.bytes.length, pages: up.pages };
+	const bytes = stripLocation(up.type, up.bytes).bytes;
+	await bucket.put(key, bytes, { httpMetadata: { contentType: up.type } });
+	return { key, name: up.name, type: up.type, size: bytes.length, pages: up.pages };
 }
 
 /**

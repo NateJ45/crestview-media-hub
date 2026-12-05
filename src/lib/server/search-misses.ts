@@ -4,6 +4,7 @@
 // person can never land in the report.
 import { listPeople } from './db.js';
 import { queryWords } from '#lib/search/rank.js';
+import { firstToday } from './search/report-limits.js';
 
 const MAX_WORDS = 6;
 const MAX_LETTERS = 60;
@@ -29,17 +30,21 @@ export async function rosterNameWords(db: D1Database): Promise<Set<string>> {
 	return out;
 }
 
-/** Count one miss for today. Returns false (stores nothing) when no word is left. */
+/**
+ * Count one miss for today. Returns false (stores nothing) when no word is left. `person` is
+ * the searcher's person key, never stored: it only decides, on the server, whether this is
+ * their first report of these words today (the "devices" count, report-limits.ts).
+ */
 export async function recordMiss(
 	db: D1Database,
 	query: unknown,
 	day: string,
-	/** The browser's word that this device has not reported it in two weeks (never who). */
-	first = false
+	person: string | null = null
 ): Promise<boolean> {
 	if (typeof query !== 'string') return false;
 	const words = cleanMiss(query, await rosterNameWords(db));
 	if (!words) return false;
+	const first = await firstToday(db, 'miss', person, words);
 	await db
 		.prepare(
 			`INSERT INTO search_misses (day, words, n, devices) VALUES (?1, ?2, 1, ?3)
