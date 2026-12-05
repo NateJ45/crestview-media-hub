@@ -3448,7 +3448,10 @@ work, so the numbers follow it (on top from 1280px, `s-first`).
 
 **Enquiries** (`/admin/enquiries`): a `StageBoard` (New to Joined, a folded "Not going ahead"); any
 stage to any stage, nothing deleted or emailed; contact details only in the card's `DetailPanel`.
-Five columns fit from about 1300px; narrower, the board scrolls in itself (a tab stop, edge faded).
+The board is `fit` (2026-12-05): the stages share the width and "Not going ahead" folds to a rail;
+below 1024px it shows one stage at a time. The panel carries the next move in its footer ("Move to
+Contacted", a quiet "Not going ahead", or "Move back to New" on a closed one): the same move the
+card menu makes, the panel follows the card, and a refusal shows in the panel in its own words.
 **Training board** (`/admin/training?view=board`): one job at a time; cards move only up, after a
 "writes to the rota Sheet" dialog, through the existing Sunday sign-off (`boardMove`).
 
