@@ -406,12 +406,13 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${first.first}: ${first.words} next Sunday`
 				: `${q.milestones.length} serving milestones next Sunday`,
 			detail: one
-				? 'A good moment to say thanks.'
+				? 'A good moment to say thanks, from their page under People.'
 				: q.milestones
 						.slice(0, 3)
 						.map((m) => `${m.first}: ${m.words}`)
 						.join('. ') + (q.milestones.length > 3 ? ' and others.' : '.'),
-			href: '/admin/thanks',
+			// Thanks are given from a person's page; /admin/thanks only takes the form's POST.
+			href: '/admin/people',
 			icon: 'calendar'
 		});
 	}

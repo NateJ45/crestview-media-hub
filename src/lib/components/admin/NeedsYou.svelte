@@ -21,10 +21,11 @@
 		Chip,
 		ChipRow,
 		EmptyState,
-		ListRow,
-		Sheet,
-		StatusChip
+		IconTile,
+		Sheet
 	} from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { appear, leave } from '#lib/motion.js';
 	import type { Action } from '#lib/components/ui/action.js';
 	import QueueDecision, {
 		type QueueChatReport,
@@ -190,6 +191,9 @@
 		if (s.sheet && items.some((i) => i.id === s.picked)) sheetOpen = true;
 	}
 
+	const at = $derived(flat.findIndex((r) => r.id === picked));
+	const whenWords = (w: QueueWhen) => QUEUE_WHEN.find((g) => g.when === w)?.label ?? '';
+
 	const place = $derived(
 		catching && current
 			? `${(passed?.length ?? 0) + 1} of ${(passed?.length ?? 0) + left.length}`
@@ -221,6 +225,20 @@
 	{/each}
 {/snippet}
 
+{#snippet filter()}
+	<ChipRow label="Show">
+		<Chip label="All" count={items.length} selected={only === null} onclick={() => (only = null)} />
+		{#each live as c (c.when)}
+			<Chip
+				label={c.label}
+				count={c.n}
+				selected={only === c.when}
+				onclick={() => (only = only === c.when ? null : c.when)}
+			/>
+		{/each}
+	</ChipRow>
+{/snippet}
+
 <Card
 	tour="needs-you"
 	class={extra}
@@ -231,31 +249,15 @@
 	figure={items.length ? thing(items.length) : undefined}
 	figureTone="sky"
 	pad="flush"
+	action={wide && live.length >= 2 ? filter : undefined}
 >
 	{#if items.length === 0}
 		<EmptyState kind="done" title="All clear" icon="check" compact>
 			Every job for the next eight weeks has a name, and nobody is waiting on you.
 		</EmptyState>
 	{:else}
-		{#if live.length >= 2}
-			<div class="filter">
-				<ChipRow label="Show">
-					<Chip
-						label="All"
-						count={items.length}
-						selected={only === null}
-						onclick={() => (only = null)}
-					/>
-					{#each live as c (c.when)}
-						<Chip
-							label={c.label}
-							count={c.n}
-							selected={only === c.when}
-							onclick={() => (only = only === c.when ? null : c.when)}
-						/>
-					{/each}
-				</ChipRow>
-			</div>
+		{#if !wide && live.length >= 2}
+			<div class="filter">{@render filter()}</div>
 		{/if}
 		<div class="panes" class:wide>
 			<!-- svelte-ignore a11y_no_static_element_interactions (arrow keys move between the row buttons inside) -->
@@ -266,23 +268,29 @@
 						<ul class="ui-list" aria-label={g.label}>
 							{#each g.list as q (q.id)}
 								{@const inPlace = wide || q.decide !== null}
-								<ListRow
-									sem="need-{q.key}"
-									title={q.title}
-									meta={q.detail}
-									metaLines={2}
-									href={inPlace ? undefined : q.href}
-									onclick={inPlace ? () => pick(q) : undefined}
-									as={inPlace ? 'button' : 'a'}
-									selected={wide && picked === q.id}
-								>
-									{#snippet trailing()}
-										<span class="trail">
-											<StatusChip label={q.kind} tone={q.when === 'today' ? 'warn' : 'neutral'} />
-											{#if q.ago}<span class="ago">{q.ago}</span>{/if}
+								<li class:selected={wide && picked === q.id} in:appear out:leave>
+									<svelte:element
+										this={inPlace ? 'button' : 'a'}
+										href={inPlace ? undefined : q.href}
+										type={inPlace ? 'button' : undefined}
+										class="row link"
+										aria-current={wide && picked === q.id ? 'true' : undefined}
+										onclick={inPlace ? () => pick(q) : undefined}
+									>
+										<IconTile sem="need-{q.key}" />
+										<span class="text">
+											<span class="title">{q.title}</span>
+											<span class="meta">
+												<span class="k" class:now={q.when === 'today'}>{q.kind}</span>
+												{q.detail}
+											</span>
 										</span>
-									{/snippet}
-								</ListRow>
+										{#if q.ago}<span class="ago">{q.ago}</span>{/if}
+										{#if !wide}
+											<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
+										{/if}
+									</svelte:element>
+								</li>
 							{/each}
 						</ul>
 						{#if g.rows.length > SHOWN && !isOpen(g.when)}
@@ -301,12 +309,19 @@
 				<section class="pane" aria-label="The open row" tabindex="-1" bind:this={paneEl}>
 					{#if current}
 						<header>
-							<p class="kind">{current.kind}</p>
-							<h3>{current.title}</h3>
-							{#if current.decide}<p class="sub">{current.detail}</p>{/if}
+							<IconTile sem="need-{current.key}" size="lg" />
+							<div class="ph">
+								<p class="kind">{current.kind} · {whenWords(current.when)}</p>
+								<h3>{current.title}</h3>
+							</div>
 						</header>
 						<div class="pbody">{@render decision(current)}</div>
-						{#if actions.length}<div class="pfoot">{@render foot()}</div>{/if}
+						<div class="pfoot">
+							{@render foot()}
+							{#if flat.length > 1 && at >= 0}
+								<span class="where">{at + 1} of {flat.length}</span>
+							{/if}
+						</div>
 					{/if}
 				</section>
 			{/if}
@@ -376,41 +391,116 @@
 	section + section {
 		border-top: 1px solid var(--ln);
 	}
-	.trail {
-		display: inline-flex;
+	/* One row: the kind's tile, what it is, then the kind in a word and one line of why. */
+	.row {
+		display: flex;
 		align-items: center;
-		gap: var(--s-2);
+		gap: var(--s-3);
+		width: 100%;
+		min-height: var(--row-list);
+		padding: var(--s-2) var(--card-pad);
+		border: 0;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+		transition: background-color var(--dur-1) var(--press);
+	}
+	.row:hover {
+		background: var(--sf2);
+	}
+	.row:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: -3px; /* raw-ok: the ring sits inside the row */
+	}
+	li + li {
+		border-top: 1px solid var(--ln);
+	}
+	.selected .row {
+		background: var(--accbg);
+		box-shadow: inset var(--ring-w-3) 0 0 var(--acc); /* raw-ok: the open row's accent edge */
+	}
+	.text {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+	}
+	.title,
+	.meta {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.title {
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
+	}
+	.meta {
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.k {
+		font-weight: var(--w-semi);
+		color: var(--ink);
+	}
+	.k::after {
+		content: ' ·';
+		color: var(--ink3);
+	}
+	.k.now {
+		color: var(--warn);
 	}
 	.ago {
-		min-width: 2.5ch;
+		flex: none;
 		font-size: var(--t-xs);
 		color: var(--ink3);
 		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
-		text-align: right;
+	}
+	.chev {
+		flex: none;
+		display: inline-grid;
+		color: var(--ink3);
 	}
 	.moreline {
 		margin: 0;
 		padding: var(--s-1) var(--card-pad) var(--s-2);
 	}
-	/* Desktop: the list beside the open row's decision. */
+	/* Desktop: an inbox. The list keeps its own scroll, so the open row's decision and its
+	   buttons stay beside it however long the list is. */
 	.panes.wide {
+		--cap: clamp(
+			20rem,
+			calc(100dvh - 26rem),
+			36rem
+		); /* raw-ok: the inbox's height, list and pane alike */
 		display: grid;
-		grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr);
-		align-items: start;
+		grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr); /* raw-ok: the list column */
 	}
 	.panes.wide .list {
+		max-height: var(--cap);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		border-right: 1px solid var(--ln);
 		min-width: 0;
 	}
+	.wide .meta {
+		-webkit-line-clamp: 1;
+		line-clamp: 1;
+	}
 	.pane {
-		position: sticky;
-		top: var(--s-4);
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-4);
 		min-width: 0;
-		padding: var(--s-4) var(--s-5) var(--s-5);
+		max-height: var(--cap);
 	}
 	.pane:focus-visible {
 		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
@@ -418,12 +508,20 @@
 	}
 	.pane header {
 		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5);
+	}
+	.ph {
+		min-width: 0;
+		display: flex;
 		flex-direction: column;
 		gap: var(--s-1);
 	}
 	.pane h3 {
 		margin: 0;
 		font-size: var(--t-lg);
+		line-height: var(--lh-snug);
 	}
 	.pane p {
 		margin: 0;
@@ -435,17 +533,30 @@
 		text-transform: uppercase;
 		color: var(--ink3);
 	}
-	.sub {
-		color: var(--ink2);
-	}
 	.pbody {
-		max-width: 40rem;
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 0 var(--s-5) var(--s-5);
 	}
+	.pbody > :global(*) {
+		max-width: var(--measure-form);
+	}
+	/* The buttons keep one place whatever the row: the foot of the pane. */
 	.pfoot {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--s-2);
-		padding-top: var(--s-4);
+		padding: var(--s-3) var(--s-5);
 		border-top: 1px solid var(--ln);
+		background: var(--sf2);
+	}
+	.where {
+		margin-inline-start: auto;
+		font-size: var(--t-sm);
+		color: var(--ink3);
+		font-family: var(--font-num);
+		font-variant-numeric: tabular-nums;
 	}
 </style>

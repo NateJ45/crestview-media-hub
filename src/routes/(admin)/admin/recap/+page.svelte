@@ -10,7 +10,7 @@
 <AdminHeader />
 {#key data.date}
 	<div class="stack">
-		{#if data.week}<WeekStrip week={data.week} />{/if}
+		<!-- The page's own subject first: which Sunday, then its recap. The week ahead follows. -->
 		<RecapView
 			days={data.days}
 			date={data.date}
@@ -22,5 +22,6 @@
 			message={form?.message ?? ''}
 			ok={!!form && 'ok' in form}
 		/>
+		{#if data.week}<WeekStrip week={data.week} />{/if}
 	</div>
 {/key}

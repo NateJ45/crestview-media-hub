@@ -40,4 +40,22 @@ describe('weekStrip', () => {
 		expect(JSON.stringify(s)).not.toMatch(/Sam|Pat/);
 		expect(s.items[1].title).toBe('Someone is down for 3 in December');
 	});
+	it('counts people with the same month, number and reason on one row', () => {
+		const same = { month: '2026-12', count: 3, asked: 2, beyondAsked: true };
+		const s = weekStrip(heads, {
+			solo: [],
+			heavy: [
+				{ name: 'Sam Example', ...same },
+				{ name: 'Pat Example', ...same },
+				{ name: 'Jordan Example', ...same, beyondAsked: false }
+			],
+			unfilled: []
+		} as never);
+		expect(s.items.map((i) => i.title)).toEqual([
+			'2 people are down for 3 in December',
+			'Someone is down for 3 in December'
+		]);
+		expect(s.total).toBe(2);
+		expect(JSON.stringify(s)).not.toMatch(/Sam|Pat|Jordan/);
+	});
 });
