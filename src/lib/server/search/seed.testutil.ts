@@ -248,5 +248,9 @@ export const AS = {
 	},
 	worship: { roles: ['guest', 'worship'] as AnyRole[], rota: null, today: TODAY },
 	staff: { roles: ['guest', 'viewer'] as AnyRole[], rota: null, today: TODAY },
+	// An editor off the rota (guides and checklists, no Sundays).
+	editor: { roles: ['guest', 'editor'] as AnyRole[], rota: null, today: TODAY },
+	// Creative team only, off the rota: their own courses, no AV checklists.
+	creativeOnly: { roles: ['guest', 'creative:member'] as AnyRole[], rota: null, today: TODAY },
 	nobody: { roles: [] as AnyRole[], rota: null, today: TODAY }
 };
