@@ -5,7 +5,7 @@
 //   node scripts/render-startup-images.mjs
 // Uses sharp, which is not a dependency of this repo but arrives with wrangler; set SHARP_FROM to
 // a package.json beside a node_modules that has it if that ever changes. Writes
-// static/splash/<width>x<height>@<scale>-<light|dark>.png and prints the <link> tags for src/app.html.
+// static/splash/<width>x<height>-<scale>x-<light|dark>.png and prints the <link> tags for src/app.html.
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The launch screen's field in each theme (--ln-field in src/app.html). iOS picks by the phone's
-// own light or dark setting.
+// own light or dark setting. No "@" in a file name: the asset server answers it with a redirect.
 const FIELDS = { light: '#f6f7f9', dark: '#121211' };
 const NAVY = '#032868';
 const SKY = '#1a95d3';
@@ -61,7 +61,7 @@ for (const [w, h, scale] of SCREENS) {
 			`<circle cx="27.5" cy="26.5" r="48.25" fill="${NAVY}"/><g fill="${SKY}">${emblem}</g></svg>`
 	);
 	for (const [theme, field] of Object.entries(FIELDS)) {
-		const name = `${w}x${h}@${scale}-${theme}.png`;
+		const name = `${w}x${h}-${scale}x-${theme}.png`;
 		await sharp({ create: { width: w * scale, height: h * scale, channels: 3, background: field } })
 			.composite([
 				{
