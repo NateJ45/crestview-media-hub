@@ -1,0 +1,37 @@
+// The sermon series calendar for leaders (README "Sunday prep"): each series with its Sundays,
+// preachers (first names), art due date and status, and the finished artwork as a library
+// picture. App-owned in D1; archive, never delete. Every action checks 'prep.manage' again.
+import { env } from 'cloudflare:workers';
+import { fail } from '@sveltejs/kit';
+import { todayIso } from '#lib/server/db.js';
+import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/capabilities.js';
+import { archiveSeries, listSeries, prepChoices, saveSeries } from '#lib/server/prep.js';
+import { PREP_PROBLEM_WORDS } from '#lib/prep.js';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+	requireCan(locals, 'prep.manage', url);
+	return {
+		today: todayIso(),
+		series: await listSeries(env.DB, { includeArchived: true }),
+		choices: await prepChoices(env.DB, 'image', can(locals.roles, 'media.upload'))
+	};
+};
+
+export const actions: Actions = {
+	save: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'prep.manage', url);
+		const f = await request.formData();
+		const raw = Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)]));
+		const r = await saveSeries(env.DB, url.searchParams.get('id') ?? '', raw, rota);
+		if (!r.ok) return fail(400, { message: PREP_PROBLEM_WORDS[r.problem], values: raw });
+		return { saved: r.value.id };
+	},
+	archive: async ({ locals, url }) => {
+		const { rota } = requireCan(locals, 'prep.manage', url);
+		const ok = await archiveSeries(env.DB, url.searchParams.get('id') ?? '', rota);
+		if (!ok) return fail(404, { message: PREP_PROBLEM_WORDS.missing });
+		return { archived: true };
+	}
+};

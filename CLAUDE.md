@@ -179,6 +179,13 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - README "Team to-dos", DESIGN.md "Team to-dos". `todos`, `todo_routines` (migration 0145) are app-owned: nothing to the Sheet, nothing emailed or pushed; archive, never delete; audit rows ids only. `src/lib/server/todos.ts` is the only writer.
 - `todos.read` adds, takes, gives back and ticks its own; `todos.manage` hands a to-do to a person (an opaque `personKeyOf` pick resolved server side, never a name from a form), edits, archives, runs routines. The person is always `locals.rota`; every action re-checks its capability. Taking is one guarded `UPDATE` (keep it and its race test). A passed date is "Was due ...", never "overdue", never red. A routine makes one to-do per period via the unique index; `runRoutines` never throws and is called from the pull and the page.
 
+## Sunday prep (built 2026-12-04)
+
+- README "Sunday prep", DESIGN.md "Sunday prep", `docs/PREP-PLAN.md`. `prep_series`, `prep_needs`, `prep_slides` (migration 0154) are app-owned: nothing to the Sheet, nothing emailed or pushed (not even to the preacher), archive never delete, audit rows ids and counts only. Capabilities `prep.read`, `prep.manage`, `loop.view`, `loop.manage`; every load, action and the ZIP route calls `requireCan`.
+- Preachers and "who it is from" are first names or roles: `cleanPreachers` and `cleanWho` refuse emails and digits. Never a contact in a column, fixture or test.
+- A picture here needs `isPublicReady` OR a leader's "Nobody is in this picture" tick, and never a held one (`mediaUsable`, checked on save and again by `loopFor`, so a lost release drops the slide). The media route serves it to signed-in `prep.read`/`loop.view` people only through `isPrepMedia`.
+- "Due within a day" is decided only by `needsAttention` (church clock via `churchTimeToUtc`); the Needs you row `prep` is hub only and "Waiting" is never red. The loop's end date is `slideLive`: a slide drops off by itself, never by a write. The team page `/my/series` never carries the art due date or status.
+
 ## Events rota (built 2026-12-03)
 
 - README "Events rota", DESIGN.md "Events rota". `events`, `event_roles`, `event_assignments` (migration 0128) are app-owned: nothing to the Sheet, the Sunday mirror untouched, nothing emailed or pushed; archive, never delete. Special services stay the Sheet's (shown read only beside events, never copied); the shoot board stays as it is.

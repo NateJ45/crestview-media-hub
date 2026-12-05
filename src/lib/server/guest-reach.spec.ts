@@ -151,6 +151,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'courses.creative',
 			'galleries.read',
 			'guides.read',
+			'prep.read',
 			'social.read',
 			'shoots.read',
 			'reviews.read'
@@ -171,7 +172,10 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'galleries.read',
 			'fieldcards.edit',
 			'guides.read',
+			'loop.manage',
 			'news.write',
+			'prep.manage',
+			'prep.read',
 			'requests.manage',
 			'requests.send',
 			'shoots.manage',

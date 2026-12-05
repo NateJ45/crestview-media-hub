@@ -156,6 +156,15 @@ export const teamWorkspace: readonly NavItem[] = [
 	// Who everyone is (README "Profiles and team directory"), capability team.directory.
 	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
+	// The sermon series calendar, read only (README "Sunday prep").
+	{
+		href: '/my/series',
+		label: 'Series',
+		icon: 'calendar',
+		section: 'team',
+		bar: false,
+		cap: 'prep.read'
+	},
 	// Team chat (README "Team chat"): rooms made from Teams. Only while teamChat is on; carries the
 	// neutral unread count (layout data `chatUnread`). Phones reach it from More.
 	{
@@ -512,6 +521,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/chat': 'Rooms for your teams',
 	'/my/requests': 'Ask the Media Team for work',
 	'/my/shoots': 'Photo and video jobs to pick up',
+	'/my/series': 'What we are preaching and when',
 	'/my/brand': 'Logos, colours, fonts and templates',
 	'/my/galleries': 'Pictures shared with you',
 	'/my/todos': 'Small jobs between Sundays',

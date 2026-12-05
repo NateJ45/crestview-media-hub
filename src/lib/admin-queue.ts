@@ -20,6 +20,7 @@ export type QueueKey =
 	| 'inturn'
 	| 'inturn-out'
 	| 'events'
+	| 'prep'
 	| 'upkeep'
 	| 'requests'
 	| 'enquiries'
@@ -62,6 +63,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	inturn: { kind: 'In turn', when: 'sunday' },
 	'inturn-out': { kind: 'Cover', when: 'sunday' },
 	events: { kind: 'Event', when: 'later' },
+	prep: { kind: 'Prep', when: 'sunday' },
 	upkeep: { kind: 'Upkeep', when: 'later' },
 	requests: { kind: 'Request', when: 'later' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
@@ -159,6 +161,11 @@ export interface QueueInput {
 	 * teams this person manages (events.manage, `shortEvents`): title, the day in words, places open.
 	 */
 	events?: { id: string; title: string; date: string; day: string; open: number }[];
+	/**
+	 * Things we need for a Sunday (Sunday prep) still waiting and due within a day, soonest first
+	 * (`prep.manage`). Hub only: nobody is emailed or pushed about them.
+	 */
+	prep?: { id: string; what: string; from: string; sunday: string; day: string }[];
 	/**
 	 * Gear upkeep jobs due today or past (gear.manage): what and where, soonest first. One quiet
 	 * row for all of them; never red, "Overdue" is the strongest word.
@@ -544,6 +551,22 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'calendar'
 		});
 	}
+	if (q.prep?.length) {
+		const [first] = q.prep;
+		const one = q.prep.length === 1;
+		out.push({
+			key: 'prep',
+			title: one
+				? `${first.what} for ${first.day} is still waiting`
+				: `${q.prep.length} things for Sunday are still waiting`,
+			detail: one
+				? `${first.from ? `From ${first.from}. ` : ''}Due within a day. Tick it when it is in.`
+				: `Soonest: ${first.what}, ${first.day}. Each is due within a day.`,
+			href: '/admin/prep',
+			date: first.sunday,
+			icon: 'clock'
+		});
+	}
 	if (q.upkeep?.length) {
 		const [first] = q.upkeep;
 		const one = q.upkeep.length === 1;
@@ -763,7 +786,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		});
 	}
 	// A dated row is this Sunday's up to the next service day, and waits after it.
-	const DATED: QueueKey[] = ['cant', 'offers', 'open', 'inturn', 'inturn-out', 'events'];
+	const DATED: QueueKey[] = ['cant', 'offers', 'open', 'inturn', 'inturn-out', 'events', 'prep'];
 	const seen = new Map<string, number>();
 	return out.map((i) => {
 		const base = KIND[i.key];
@@ -901,6 +924,8 @@ export interface QueueSource {
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `events.manage`: their teams' events still short of crew. */
 	events?: { id: string; title: string; date: string; open: number }[];
+	/** Only read for people with `prep.manage`: Sunday prep things waiting and due within a day. */
+	prep?: { id: string; what: string; from: string; sunday: string }[];
 	/** Only read for people with `gear.manage`: upkeep jobs due today or past. */
 	upkeep?: { what: string; where: string; overdue: boolean }[];
 	/** Only read for people with `requests.manage`: new media requests. */
@@ -1016,6 +1041,7 @@ export function queueInputFrom(
 			})),
 		laterOpen: plain.filter((g) => g.date !== next).length,
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
+		prep: (d.prep ?? []).map((p) => ({ ...p, day: o.day(p.sunday) })),
 		upkeep: d.upkeep ?? [],
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,

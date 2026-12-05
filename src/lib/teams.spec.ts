@@ -64,6 +64,19 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'creative.news': ['coordinator', 'admin', 'editor'],
 	'learning.assign': ['coordinator', 'admin'],
 	'settings.safeguarding': ['coordinator', 'admin'],
+	// Sunday prep (2026-12-04): new, so nothing is gained: the same people the Creative team and
+	// the leaders already were, plus volunteers for the read views.
+	'prep.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'creative:member',
+		'creative:lead',
+		'creativeLead'
+	],
+	'prep.manage': ['coordinator', 'admin', 'creative:lead', 'creativeLead'],
+	'loop.view': ['volunteer', 'coordinator', 'admin'],
+	'loop.manage': ['coordinator', 'admin', 'creative:lead', 'creativeLead'],
 	// The brand kit and galleries (2026-12-04): nothing opened them before.
 	'brand.read': ['coordinator', 'admin', 'editor', 'viewer'],
 	'brand.edit': ['coordinator', 'admin'],
@@ -200,7 +213,8 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'guides.read',
 					'brand.read',
 					'galleries.read',
-					'reviews.read'
+					'reviews.read',
+					'prep.read'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(
 					can(base, cap) || added

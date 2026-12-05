@@ -91,7 +91,10 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/jobs': 'pages.edit',
 			'/admin/content/note': 'news.edit',
 			'/admin/content/minor-words': 'minors.manage',
-			'/admin/content/invites': 'pages.edit'
+			'/admin/content/invites': 'pages.edit',
+			'/admin/prep': 'prep.manage',
+			'/admin/prep/series': 'prep.manage',
+			'/admin/prep/loop': 'loop.manage'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
