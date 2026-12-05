@@ -1,8 +1,9 @@
 <script lang="ts">
 	// One setting inside a `SettingsGroup` (DESIGN.md "Settings groups and rows"): the name and a
 	// one-line hint on the left, the control on the right (a switch, a segmented control, a
-	// button). Narrow, or with `stack`, the control drops under the words and takes the full
-	// width (a table, a form, a list). Rows are divided by a hairline the group draws (`SettingsGroup`).
+	// button), with its state in a word beside it. Narrow, or with `stack`, the control drops
+	// under the words and takes the full width (a table, a form, a list). Rows are divided by a
+	// hairline the group draws (`SettingsGroup`).
 	import { getContext, type Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 
@@ -17,6 +18,9 @@
 		saved = false,
 		consequence,
 		tag,
+		reach = false,
+		state,
+		stateTone = 'off',
 		children
 	}: {
 		label: string;
@@ -37,10 +41,18 @@
 		href?: string;
 		/** A small "Saved" word beside the control (`aria-live="polite"`); the caller clears it after 2s. */
 		saved?: boolean;
-		/** One grey sentence under the control: what changing this does. */
+		/** One grey sentence under the hint: what changing this does to other people. */
 		consequence?: string;
 		/** A small worded chip beside the name ("Sends to phones"). */
 		tag?: string;
+		/** The tag says this setting reaches beyond the hub (phones, email, an outside service, the
+		 * Sheet): it is drawn outlined with an arrow, so far-reaching rows stand apart. */
+		reach?: boolean;
+		/** Where it stands, in a word or two, for a row whose control is not a switch ("Off",
+		 * "Not set up", "On for test only"): a small mark and the word, before the control. */
+		state?: string;
+		/** `on` a filled accent dot, `off` a hollow one, `wait` an amber one. Never red or green. */
+		stateTone?: 'on' | 'off' | 'wait';
 		children?: Snippet;
 	} = $props();
 
@@ -67,18 +79,27 @@
 		<div class="words">
 			<div class="namerow">
 				{#if id}<label class="name" for={id}>{label}</label>{:else}<p class="name">{label}</p>{/if}
-				{#if tag}<span class="tag">{tag}</span>{/if}
+				{#if tag}
+					<span class="tag" class:reach>
+						{#if reach}<Icon name="external" size={12} stroke={2.2} />{/if}{tag}
+					</span>
+				{/if}
 			</div>
 			{#if hint}<p class="hint">{hint}</p>{/if}
+			{#if consequence}<p class="consequence">{consequence}</p>{/if}
 		</div>
 		<div class="control">
 			<div class="ctl">
+				{#if state}
+					<span class="state {stateTone}">
+						<span class="mark" aria-hidden="true"></span>{state}
+					</span>
+				{/if}
 				{@render children?.()}
 				<span class="saved" aria-live="polite">
-					{#if saved}Saved{/if}
+					{#if saved}<Icon name="check" size={14} stroke={2.6} />Saved{/if}
 				</span>
 			</div>
-			{#if consequence}<p class="consequence">{consequence}</p>{/if}
 		</div>
 	</div>
 {/if}
@@ -93,7 +114,7 @@
 	}
 	.words {
 		display: grid;
-		gap: var(--s-h);
+		gap: var(--s-1);
 		min-width: 0;
 	}
 	.name {
@@ -108,8 +129,9 @@
 		font-size: var(--t-sm);
 		font-weight: var(--w-regular);
 		line-height: var(--lh-body);
-		color: var(--ink3);
-		max-width: 56ch;
+		color: var(--ink2);
+		max-width: 62ch;
+		text-wrap: pretty;
 	}
 	.control {
 		min-width: 0;
@@ -121,32 +143,74 @@
 		gap: var(--s-1) var(--s-2);
 	}
 	.tag {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
 		padding: 0 var(--s-2);
 		border-radius: var(--r-pill);
 		background: var(--sf2);
 		color: var(--ink2);
 		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-medium);
 		line-height: var(--lh-body);
+		white-space: nowrap;
+	}
+	/* Reaches beyond the hub: outlined, with the arrow, in the "needs a look" hue and its word. */
+	.tag.reach {
+		background: var(--warnbg);
+		color: var(--warn);
+		font-weight: var(--w-semi);
 	}
 	.ctl {
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-3);
+	}
+	.state {
+		display: inline-flex;
+		align-items: center;
 		gap: var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-medium);
+		color: var(--ink2);
+		white-space: nowrap;
+	}
+	.mark {
+		width: var(--s-2);
+		height: var(--s-2);
+		border-radius: 50%;
+		box-shadow: inset 0 0 0 var(--ring-w-1h) var(--ctl);
+	}
+	.state.on {
+		color: var(--ink);
+	}
+	.state.on .mark {
+		background: var(--btn);
+		box-shadow: none;
+	}
+	.state.wait .mark {
+		background: var(--warn);
+		box-shadow: none;
 	}
 	.saved {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
 		font-size: var(--t-sm);
+		font-weight: var(--w-medium);
 		color: var(--ink2);
 	}
 	.saved:empty {
 		display: none;
 	}
 	.consequence {
-		margin: var(--s-1) 0 0;
+		margin: 0;
 		font-size: var(--t-sm);
 		line-height: var(--lh-body);
 		color: var(--ink3);
-		max-width: 56ch;
+		max-width: 62ch;
+		text-wrap: pretty;
 	}
 	.row.dimmed,
 	.row.dimmed .name,
@@ -167,6 +231,9 @@
 		.link:hover {
 			background: var(--sf2);
 		}
+	}
+	.link:focus-visible {
+		outline-offset: calc(-1 * var(--ring-w-3));
 	}
 	.val {
 		display: inline-flex;
@@ -189,10 +256,14 @@
 	@container sgroup (min-width: 30rem) {
 		.row:not(.stack) {
 			grid-template-columns: minmax(0, 1fr) auto;
-			gap: var(--s-6);
+			gap: var(--s-8);
 		}
 		.row:not(.stack) .control {
 			justify-self: end;
+		}
+		.row:not(.stack) .ctl {
+			justify-content: end;
+			flex-wrap: nowrap;
 		}
 	}
 </style>

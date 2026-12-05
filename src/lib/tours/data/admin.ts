@@ -930,14 +930,14 @@ export const adminTours: Tour[] = [
 		[
 			at(
 				'switches-summary',
-				"What's switched on",
-				'Every switch in words. Each row goes to the place that changes it.',
+				'Phone notices',
+				'Choose who gets a buzz on their phone: nobody, only you, or everyone.',
 				'right'
 			),
 			at(
 				'switches-groups',
-				'Search and phones',
-				'Search upkeep and phone notifications live here.',
+				'One section each',
+				'Each row says what a switch does and how it stands. A warm mark means it reaches people or an outside service.',
 				'left'
 			),
 			at(

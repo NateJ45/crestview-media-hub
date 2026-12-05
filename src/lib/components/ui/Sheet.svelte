@@ -33,8 +33,12 @@
 		dirty = false,
 		ondiscard,
 		closeLabel,
+		note,
 		from = null
 	}: {
+		/** One quiet line in the footer beside the buttons: where the form stands ("2 changes not
+		 * saved yet") or why the button is off ("Change something first."). */
+		note?: string;
 		open?: boolean;
 		title: string;
 		/** One quiet line under the title. Title, subtitle and body may change while it is open. */
@@ -188,7 +192,7 @@
 			{:else}
 				<button class="x" type="button" title="Close" onclick={leave}>
 					<span class="visually-hidden">Close</span>
-					<Icon name="plus" size={22} />
+					<Icon name="close" size={20} />
 				</button>
 			{/if}
 		</header>
@@ -201,7 +205,10 @@
 				<Button variant="danger" size="lg" onclick={discard}>Discard</Button>
 			</div>
 		{:else if footer}
-			<div class="foot">{@render footer()}</div>
+			<div class="foot">
+				{#if note}<p class="note" aria-live="polite">{note}</p>{/if}
+				{@render footer()}
+			</div>
 		{/if}
 	</div>
 </dialog>
@@ -289,7 +296,8 @@
 	}
 	h2 {
 		font-size: var(--t-lg);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-head);
 		line-height: var(--lh-head);
 	}
 	.sub {
@@ -303,16 +311,29 @@
 		height: var(--tap);
 		flex-shrink: 0;
 		border: 0;
-		border-radius: var(--r-pill);
-		background: var(--sf2);
+		border-radius: var(--r-sm);
+		background: transparent;
 		color: var(--ink2);
 		display: grid;
 		place-items: center;
 		cursor: pointer;
 		font: inherit; /* a bare button falls back to the system font */
 	}
-	.x :global(svg) {
-		transform: rotate(45deg);
+	@media (hover: hover) {
+		.x:hover {
+			background: var(--sf2);
+			color: var(--ink);
+		}
+	}
+	.x:focus-visible {
+		outline-offset: 0;
+	}
+	.note {
+		flex: 1 0 100%;
+		margin: 0;
+		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
+		color: var(--ink2);
 	}
 	.chips {
 		flex: none;
@@ -424,6 +445,13 @@
 		.q {
 			flex: 1 1 auto;
 		}
+		.foot {
+			align-items: center;
+		}
+		.note {
+			flex: 1 1 auto;
+			min-width: 0;
+		}
 		.sheet.right {
 			margin: 0 0 0 auto;
 			width: min(32rem, 100%);
@@ -436,7 +464,7 @@
 			max-height: 100dvh;
 		}
 		.sheet.right .foot {
-			justify-content: flex-start;
+			justify-content: flex-end;
 		}
 		.sheet.right.light::backdrop {
 			background: color-mix(in srgb, var(--scrim) 35%, transparent);

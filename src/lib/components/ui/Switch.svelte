@@ -48,41 +48,72 @@
 		color: var(--ink2);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-medium);
 		cursor: pointer;
 	}
 	.sw:focus-visible {
+		outline: none;
+	}
+	.sw:focus-visible .track {
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
 	.sw:disabled {
 		cursor: progress;
+		opacity: 0.6;
+	}
+	/* A filled track with a white knob: grey (the control boundary colour, 3:1 on a card) when
+	   off, the accent when on. The word is on the left so the knob's travel never moves it, and
+	   it keeps one width whether it says On or Off. */
+	.word {
+		order: -1;
+		min-width: 2.25ch;
+		text-align: right;
+	}
+	[aria-checked='true'] .word {
+		color: var(--ink);
 	}
 	.track {
 		display: flex;
 		align-items: center;
-		width: calc(var(--s-6) * 2);
+		width: calc(var(--s-10) + var(--s-1));
 		height: var(--s-6);
 		padding: var(--s-h);
 		border-radius: var(--r-pill);
-		background: var(--sf2);
-		box-shadow: var(--ring-2);
+		background: var(--ctl);
 		transition: background-color var(--dur-2) var(--ease-out);
 	}
 	.knob {
-		width: calc(var(--s-6) - var(--s-1));
-		height: calc(var(--s-6) - var(--s-1));
+		width: var(--s-5);
+		height: var(--s-5);
 		border-radius: 50%;
-		background: var(--ink2);
-		transition: transform var(--dur-2) var(--ease-out);
+		background: var(--white);
+		box-shadow: var(--ctl-drop);
+		transition: transform var(--dur-move) var(--ease-spring);
+	}
+	@media (hover: hover) {
+		.sw:not(:disabled):hover .track {
+			background: color-mix(in srgb, var(--ctl) 82%, var(--ink));
+		}
+		.sw[aria-checked='true']:not(:disabled):hover .track {
+			background: color-mix(in srgb, var(--btn) 88%, var(--ink));
+		}
 	}
 	[aria-checked='true'] .track {
-		background: var(--accbg);
-		box-shadow: var(--ring-acc);
+		background: var(--btn);
 	}
 	[aria-checked='true'] .knob {
-		transform: translateX(var(--s-6));
-		background: var(--acc);
+		transform: translateX(var(--s-5));
+	}
+	/* The global press shrink is for buttons; a switch moves its knob instead. */
+	.sw:active {
+		transform: none;
+	}
+	.sw:not(:disabled):active .knob {
+		width: var(--s-6);
+	}
+	.sw[aria-checked='true']:not(:disabled):active .knob {
+		transform: translateX(var(--s-4));
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.track,

@@ -257,22 +257,25 @@
 		border: 0;
 		border-radius: var(--r-btn);
 		background: var(--sf);
-		color: var(--acc);
-		box-shadow: var(--ring-2);
+		color: var(--btn2-ink);
+		box-shadow: var(--btn2-ring), var(--ctl-drop);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: var(--w-bold);
+		font-weight: var(--btn-w);
 		cursor: pointer;
 		transition:
 			box-shadow var(--dur-1) var(--press),
+			background-color var(--dur-1) var(--press),
 			transform var(--dur-1) var(--press);
 	}
+	/* The same key as a secondary Button (DESIGN.md "Controls"); open, it stays pressed in. */
 	.mb:hover,
 	.mb.on {
-		box-shadow: var(--ring-acc);
+		background: color-mix(in srgb, var(--sf2) 55%, var(--sf));
+		box-shadow: var(--btn2-ring-hover), var(--ctl-drop);
 	}
 	.mb.on {
-		background: var(--accbg);
+		background: var(--sf2);
 	}
 	.mb:focus-visible {
 		outline: 3px solid var(--acc);

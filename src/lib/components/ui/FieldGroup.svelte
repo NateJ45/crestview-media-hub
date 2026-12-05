@@ -28,15 +28,21 @@
 		padding-top: var(--s-5);
 		border-top: 1px solid var(--ln);
 	}
+	/* Floated, a legend stops riding the fieldset's border and lays out like any other child:
+	   the rule above a group runs clear across, and the room under the title is the same in
+	   the first group and the rest. Still the fieldset's accessible name. */
 	legend {
+		float: left;
+		width: 100%;
 		padding: 0;
-		margin-bottom: var(--s-3);
-		font-size: var(--t-lg, var(--t-md));
-		font-weight: var(--w-bold);
+		margin-bottom: calc(var(--s-2) * -1);
+		font-size: var(--t-md);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-head);
 		color: var(--ink);
 	}
 	.hint {
-		margin: calc(var(--s-3) * -1) 0 0;
+		margin: calc(var(--s-4) * -1) 0 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}

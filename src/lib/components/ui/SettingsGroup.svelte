@@ -38,7 +38,7 @@
 		tour?: string;
 		/** `rows`: the panel has no padding, so each `SettingRow` pads itself. `body`: padded
 		 * free content (a table, a form). */
-		pad?: 'rows' | 'body';
+		pad?: 'rows' | 'body' | 'bare';
 		/** A link or quiet button on the heading's line. */
 		/** A master switch: every row after the first is drawn quieter and made `inert`, with a hint
 		 * under the first row. Rows never disappear. */
@@ -69,7 +69,7 @@
 			</div>
 		{/if}
 	</header>
-	<div class="panel" class:body={pad === 'body'} class:dim>
+	<div class="panel" class:body={pad === 'body'} class:bare={pad === 'bare'} class:dim>
 		{@render children()}
 		{#if dim}<p class="dimhint">Turn this on to change these</p>{/if}
 	</div>
@@ -95,6 +95,18 @@
 		flex: 1 1 auto;
 		min-width: 0;
 	}
+	/* A narrow group: the state and any link drop under the help instead of squeezing it. */
+	@container sgroup (max-width: 30rem) {
+		header {
+			flex-wrap: wrap;
+		}
+		.words {
+			flex-basis: 100%;
+		}
+		.end {
+			justify-content: start;
+		}
+	}
 	.end {
 		display: flex;
 		align-items: center;
@@ -114,8 +126,8 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: var(--t-lg);
-		font-weight: var(--w-bold);
+		font-size: var(--t-md);
+		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
 		letter-spacing: var(--track-head);
 		color: var(--ink);
@@ -124,8 +136,10 @@
 		margin: 0;
 		font-size: var(--t-sm);
 		font-weight: var(--w-regular);
-		color: var(--ink3);
-		max-width: 52ch;
+		line-height: var(--lh-body);
+		color: var(--ink2);
+		max-width: 62ch;
+		text-wrap: pretty;
 	}
 	/* Flat on purpose: a hairline ring, no lift, no tinted header. The page behind is the step
 	   darker colour, so the panel still reads as a sheet. */
@@ -164,6 +178,19 @@
 	.panel.dim > .dimhint {
 		order: 1;
 		padding-top: 0;
+	}
+	/* `bare`: the group's children are cards of their own (set-up guides), so no panel is drawn
+	   around them: a card never sits inside a card. */
+	.panel.bare {
+		display: grid;
+		gap: var(--s-4);
+		background: none;
+		border-radius: 0;
+		box-shadow: none;
+		overflow: visible;
+	}
+	.panel.bare > :global(* + *) {
+		border-top: 0;
 	}
 	/* Padded free content: several fields or blocks stack with room between them. */
 	.panel.body {

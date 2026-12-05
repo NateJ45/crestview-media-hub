@@ -3,7 +3,7 @@
 	// directly under the page header and stays in view. Left: the worded state badge and when it
 	// was last saved. Right: More (secondary actions only), Preview, Save draft, Publish. The
 	// three main buttons never move or change between states; one that cannot act is dimmed with
-	// aria-disabled (still focusable, click does nothing) and ONE visible line under the bar says
+	// aria-disabled (still focusable, click does nothing) and ONE visible line beside the buttons says
 	// why, which the button also reads aloud. Archived: the Publish slot becomes the way back.
 	// State words and what each button can do come from `docState` and `barActions`.
 	// `publishMenu` (additive, only the public page editor passes it) makes Publish one split
@@ -28,7 +28,8 @@
 		archived,
 		menu = [],
 		busy = false,
-		publishMenu
+		publishMenu,
+		floating = false
 	}: {
 		/** From `docState()`: the badge word and tone. */
 		state: DocState;
@@ -50,6 +51,8 @@
 		busy?: boolean;
 		/** Splits Publish: "On a day..." runs `onSchedule`; `planned` is the short day of a plan. */
 		publishMenu?: { onSchedule: () => void; planned?: string };
+		/** Under a plain page header (not the focused editor strip): its own rounded surface. */
+		floating?: boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -105,20 +108,21 @@
 	</Button>
 {/snippet}
 
-<div class="bar" data-tour="editor-bar" data-state={state.key}>
+<div class="bar" class:floating data-tour="editor-bar" data-state={state.key}>
 	<div class="row">
 		<div class="left">
 			<Badge tone={badge.tone}>{badge.label}</Badge>
 			{#if saved}<span class="saved" title={saved}>{saved}</span>{/if}
 		</div>
+		<p class="why" id={reasonId}>{reason}</p>
 		{#if menu.length}<div class="more"><Menu items={menu} label="More" /></div>{/if}
 		<div class="acts">
 			<span class="slot" data-off={!actions.preview.enabled || undefined}>
 				{#if preview?.href && actions.preview.enabled}
-					<Button variant="secondary" href={preview.href}>Preview</Button>
+					<Button variant="quiet" href={preview.href}>Preview</Button>
 				{:else}
 					<Button
-						variant="secondary"
+						variant="quiet"
 						aria-disabled={actions.preview.enabled ? undefined : 'true'}
 						aria-describedby={describe('preview', actions.preview.enabled)}
 						onclick={guard(actions.preview.enabled, preview?.onclick)}
@@ -158,7 +162,6 @@
 			</span>
 		</div>
 	</div>
-	<p class="why" id={reasonId}>{reason}</p>
 	{#each slots as s (s.id)}
 		{#if !s.act.enabled && first?.id !== s.id}
 			<span class="visually-hidden" id="{uid}-{s.id}-why">{s.act.reason}</span>
@@ -172,9 +175,18 @@
 		position: sticky;
 		top: var(--rail-top, 0px);
 		z-index: var(--z-sticky);
-		padding: var(--s-2) var(--bar-pad, var(--gutter)) 0;
+		padding: var(--s-2) var(--bar-pad, var(--gutter));
 		background: var(--sf);
 		border-bottom: 1px solid var(--ln);
+	}
+	/* Under a plain page header the bar is its own surface, like the cards below it, and it
+	   keeps a little air above when it sticks. */
+	.bar.floating {
+		top: calc(var(--rail-top, 0px) + var(--s-2));
+		padding: var(--s-2) var(--s-3);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-lg);
+		box-shadow: var(--ctl-drop);
 	}
 	/* The strip runs edge to edge; with a measure from ContentEditor (`--bar-m`) its contents
 	   line up with the centred form under it. */
@@ -218,16 +230,19 @@
 	}
 	/* A button that cannot act now: dimmed, still focusable, the click does nothing. */
 	.slot[data-off] :global(.btn) {
-		opacity: 0.55;
+		opacity: 0.5;
 		cursor: not-allowed;
 		box-shadow: none;
 		transform: none;
 	}
 	.slot[data-off] :global(.secondary) {
-		box-shadow: var(--ring-2);
+		box-shadow: var(--btn2-ring);
 	}
 	.slot[data-off] :global(.btn:hover) {
 		background: var(--sf);
+	}
+	.slot[data-off] :global(.quiet:hover) {
+		background: transparent;
 	}
 	.slot[data-off] :global(.primary:hover) {
 		background: var(--btn);
@@ -242,24 +257,31 @@
 		gap: var(--s-1);
 		min-width: 0;
 	}
-	/* One line of why, always the same height, so the page below never jumps. */
+	/* The one line of why sits on the bar's own row, right before the buttons it explains, so
+	   the bar is one line tall and nothing under it moves when the reason comes and goes. */
 	.why {
 		margin: 0;
-		min-height: calc(var(--t-sm) * 1.4 + var(--s-2) * 2);
-		padding: var(--s-1) 0 var(--s-2);
 		font-size: var(--t-sm);
-		line-height: var(--lh-body);
+		line-height: var(--lh-snug);
 		color: var(--ink2);
+		text-align: right;
 	}
-	/* Beside the buttons it explains, not under the badge. */
-	@media (min-width: 640px) {
-		.why {
-			text-align: right;
-		}
+	.why:empty {
+		display: none;
 	}
 	@media (max-width: 639.98px) {
 		.left {
 			flex: 1 1 0;
+		}
+		/* Phones: the reason takes its own line under the buttons, always the same height. */
+		.why {
+			order: 3;
+			flex: 1 1 100%;
+			min-height: calc(var(--t-sm) * var(--lh-snug));
+			text-align: left;
+		}
+		.why:empty {
+			display: block;
 		}
 		/* Whole buttons wrap onto a second row in Large text; a label never wraps inside one. */
 		.acts {
