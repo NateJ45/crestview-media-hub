@@ -83,11 +83,11 @@
 		border: 0;
 		border-radius: var(--r-pill);
 		background: var(--sf);
-		box-shadow: var(--ring-firm);
+		box-shadow: var(--btn2-ring), var(--ctl-drop);
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-medium);
 		white-space: nowrap;
 		text-decoration: none;
 		cursor: pointer;
@@ -123,7 +123,8 @@
 	.chip[aria-pressed='true'],
 	.chip[aria-current='true'] {
 		background: var(--bg);
-		box-shadow: inset 0 0 0 var(--ring-w-2) var(--c);
+		box-shadow: inset 0 0 0 var(--ring-w-1h) var(--c);
+		font-weight: var(--w-semi);
 	}
 	.chip[aria-pressed='true'] .n,
 	.chip[aria-current='true'] .n {

@@ -428,7 +428,8 @@
 	}
 	/* A dot between the state and the lede, drawn, so screen readers do not read it. */
 	.status + .lede::before,
-	.badges + .lede::before {
+	.status + .badges.none + .lede::before,
+	.badges:not(.none) + .lede::before {
 		content: '';
 		display: inline-block;
 		width: 3px;
