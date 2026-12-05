@@ -17,6 +17,7 @@ import {
 	posterKey,
 	videoKey
 } from '#lib/server/media.js';
+import { isGearPhoto } from '#lib/server/gear.js';
 import { mediaResponse, PUBLIC_MEDIA_CACHE } from '#lib/server/media-serve.js';
 import type { RequestHandler } from './$types';
 
@@ -37,7 +38,14 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 	}
 	if (!key) error(404, 'Not found');
 	const open = isPublicReady(m);
-	if (!open && !(locals.user && can(locals.roles, 'media.upload'))) error(404, 'Not found');
+	// A gear item's photo needs no release (signed-in only, equipment never people): gear readers
+	// may see it, nobody else (docs/BOOTH-MAP-PLAN.md).
+	const mayManage = !!locals.user && can(locals.roles, 'media.upload');
+	const mayGear =
+		!open && !mayManage && !!locals.user && can(locals.roles, 'gear.read') && !isVideo(m)
+			? await isGearPhoto(env.DB, m.id)
+			: false;
+	if (!open && !mayManage && !mayGear) error(404, 'Not found');
 	const res = await mediaResponse(env.MEDIA, key, {
 		range: isVideo(m) && params.file === 'video.mp4' ? request.headers.get('range') : null,
 		type,

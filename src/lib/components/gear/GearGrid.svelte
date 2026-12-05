@@ -22,8 +22,18 @@
 	import GearIcon from './GearIcon.svelte';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
+	import type { GearPhoto } from '#lib/server/gear.js';
 
-	let { items, faults = {} }: { items: GearItem[]; faults?: Record<string, number> } = $props();
+	let {
+		items,
+		faults = {},
+		photos = {}
+	}: {
+		items: GearItem[];
+		faults?: Record<string, number>;
+		/** Library photos by the `media:<id>` an item holds. */
+		photos?: Record<string, GearPhoto>;
+	} = $props();
 
 	let job = $state('');
 	let room = $state('');
@@ -171,7 +181,12 @@
 				{#each needs as item (item.id)}
 					<li animate:listFlip>
 						<a class="nr" class:out={item.state === 'out'} href={gearHref(item.id)}>
-							<GearTile kind={item.kind} job={item.job} size={36} />
+							<GearTile
+								kind={item.kind}
+								job={item.job}
+								size={36}
+								photo={photos[item.photo] ?? null}
+							/>
 							<span class="text">
 								<span class="name">{item.name}</span>
 								<span class="meta">{item.room || 'No room set'} · {jobWords(item.job)}</span>

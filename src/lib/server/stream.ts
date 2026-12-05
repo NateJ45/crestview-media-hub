@@ -1,0 +1,19 @@
+// Streaming helper for page loaders (docs/PERFORMANCE.md "Streaming, 2026-12-04").
+//
+// A loader awaits what the first screen needs and returns the rest as a promise the page draws
+// with `{#await}`. A promise nobody awaits must never reject (an unhandled rejection is a 500
+// mid-stream), so `streamed` catches and returns a safe empty value, and the caller keeps its
+// `requireCan` check BEFORE it starts the read.
+//
+// Start the promise at the top of the loader so it runs beside the awaited work, not after it.
+
+/** Run `read` now; on any failure resolve to `empty` instead of rejecting. */
+export function streamed<T>(read: () => Promise<T>, empty: T): Promise<T> {
+	return (async () => {
+		try {
+			return await read();
+		} catch {
+			return empty;
+		}
+	})();
+}

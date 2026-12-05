@@ -151,6 +151,59 @@ What is left: `/my/for-you` and the bell gather every notice source on each view
 (`FOR_YOU_SOURCES`, about 20 reads in parallel); the signed-in public home is about 450 ms
 locally.
 
+## Shared cache, 2026-12-04
+
+The per-request cache forgets everything when the response leaves, so a Worker asked for the
+same settings, published documents (links, glossary, order, job wording, staff...) and rota
+mirror rows on every request. These change rarely: the mirror only when the 5-minute pull finds
+a new Sheet version, documents when a person saves or publishes.
+
+Design (all in `src/lib/server/timing.ts`, inside the existing D1 wrapper, so no call site changed):
+
+- **What is kept.** A plain `SELECT` whose every table is in `SHARED_TABLES`: `documents`,
+  `people`, `services`, `away`, `draft`, `training`, `checklists`, `meta`. The result is kept in
+  the Worker's memory, keyed by SQL plus bound values, handed out as a copy. A read that joins
+  or selects from any other table (a person's confirmations, ticks, progress, roles, `role_grants`)
+  is never kept, so nothing about one person's own rows crosses to another. Limits: 300 entries,
+  200 KB an entry, and a 5-minute age as a safety net only.
+- **How it stays right.** `data_version` (migration 0138) has one counter per shared table. A
+  request that wants a kept read first reads all counters (one tiny D1 call, shared by every
+  cacheable read in that request), and a kept copy is used only if its table counters equal the
+  current ones. So it works across many Workers: there is no timer to wait out.
+- **Every write bumps.** A `batch` that writes a shared table carries the bump statements in the
+  same batch (data and counter change together, no extra round trip), which covers `upsertSnapshot`
+  (the pull and every `callAction` re-sync). A single `run`, or an `INSERT ... RETURNING` read as
+  `first`/`all`, bumps right after it succeeds. Writes are found by parsing the SQL
+  (`INSERT`, `REPLACE`, `UPDATE`, `DELETE` of a shared table), so settings saves, document save and
+  publish, page schedules and roster/setup edits are covered without each one knowing.
+- **Order matters.** A reader takes the counters first, then the data, and stores the copy under
+  the counters it saw; a write racing it can only leave a copy stored under an old counter, which
+  the next request discards.
+- **Rules for new code.** Never add a table to `SHARED_TABLES` that holds one person's own rows.
+  A write that does not go through `env.DB` (a migration that changes `documents`, `wrangler d1
+execute`, `scripts/restore-backup.mjs`, which now does it itself) must also run
+  `INSERT INTO data_version (name, v) VALUES ('documents', 1) ON CONFLICT (name) DO UPDATE SET v = v + 1`.
+  `data_version` itself is left out of backups.
+- **Reading it.** `Server-Timing` gains `N cached`: reads answered from memory. `queries` still
+  counts the stamp read. `SHARED_CACHE=off` in `.dev.vars` (localhost only) turns it off to compare.
+- **Tests.** `shared-cache.spec.ts` (over `d1-sqlite.testutil.ts`): a second request is served from
+  memory with only the stamp read; a single write, a batched write, an `INSERT ... RETURNING`, a
+  write through another Worker's binding and a write inside the same request are all seen by
+  the next read; a table that is not shared is never kept.
+
+Production before the change (median of 7, `Server-Timing` as a browser sees it, this PC at CMH):
+
+| Page        | D1 calls |  total |
+| ----------- | -------: | -----: |
+| `/`         |       19 | 167 ms |
+| `/creative` |       13 | 122 ms |
+| `/watch`    |       12 | 131 ms |
+| `/learn`    |       12 | 138 ms |
+| `/try`      |       12 | 127 ms |
+| `/sign-in`  |        9 | 139 ms |
+
+AFTER_TABLE
+
 ## Moving between pages, 2026-12-04
 
 What a click inside the signed-in areas costs, read from the `__data.json` requests SvelteKit
@@ -174,6 +227,45 @@ makes (local dev, a fixture person, `/my` to `/my/rota` to `/my/this-sunday` to 
   downloads once its link is on screen, so a tap waits only for the data. Data still preloads
   on hover or touch start only (`app.html`): preloading it for every visible link would
   multiply the D1 reads on each view.
+
+## Streaming, 2026-12-04
+
+A loader awaits what the first screen needs and returns a secondary card as a promise; the page
+draws it with `{#await}` and a `Skeleton` (the repo's calm stand-in: `delay={0}`, same card, no
+shimmer, still under reduced motion) so the card keeps its place. `streamed()`
+(`src/lib/server/stream.ts`) starts the read at once and turns any failure into a safe empty
+value, so a streamed promise can never reject unhandled; every `requireCan` still runs before
+it starts.
+
+Measured with `D1_SIM_MS=30`, a local build, a fixture admin, median of 5 after a warm-up.
+`total` is the Server-Timing header (the loader, until the response starts), `first byte` is
+what the browser waits for, `all bytes` includes the streamed parts:
+
+| Page                                | `total` before | `total` after | first byte before to after | all bytes before to after |
+| ----------------------------------- | -------------: | ------------: | -------------------------: | ------------------------: |
+| `/my/for-you`                       |            802 |           569 |                 812 to 576 |                821 to 582 |
+| `/admin/people/<name>`              |            934 |           504 |                 943 to 510 |                951 to 546 |
+| `/admin/people/<name>?tab=learning` |           1035 |           515 |                1052 to 522 |               1059 to 558 |
+
+(`/my/settings`, which streams nothing, was 448 before and 425 after: that is the noise.)
+
+- `/my/for-you`: the "Coming up" card (meetings, your Sundays and shoots) streams. Its three
+  chains now start together and beside the inbox list instead of after it.
+- `/admin/people/<name>`: the Academy level card (about 15 reads) and "What they see" with its
+  teams stream. The first-Sunday, under-18, interests and thanks reads were one after another;
+  they are awaited now, but together. A failed streamed read shows "Could not load this just now"
+  (or hides the level card) and never a 500.
+
+Looked at and left alone, with the reason (the fix there is not streaming):
+
+- `/admin`: with per-read timings, `overviewOnce` (about 210 ms, four steps) is the long pole
+  and every other read finishes inside it, and the "Needs you" queue (the lead) is built from
+  all of them, so there is no tail to stream. Making it faster means fewer steps in
+  `overviewData`, or reusing the rail's copy.
+- `/my`: the ticket (the lead) needs the Sunday chain; the other reads already run beside it.
+  The page sits about 90 ms above the layout floor, and what is left is the order-arrived read
+  after the Sunday chain, which feeds the ticket's own note.
+- `/admin/report`, `/my/this-sunday`, `/admin/recap` and the other pages over 300 ms: read, not timed read by read. Their secondary reads already run beside the lead read, so streaming them would not shorten the wait; most of the time is the frame (layouts), which is the navigation work above.
 
 ## Smart Placement (tried 2026-12-03, off)
 

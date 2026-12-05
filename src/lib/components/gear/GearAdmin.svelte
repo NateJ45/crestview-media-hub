@@ -12,17 +12,22 @@
 	import GearForm from './GearForm.svelte';
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
+	import type { GearPhoto } from '#lib/server/gear.js';
 
 	let {
 		items,
 		archived,
 		faults,
 		guides,
+		photos = {},
+		library = [],
 		message = null
 	}: {
 		items: GearItemPrivate[];
 		archived: GearItemPrivate[];
 		faults: Record<string, number>;
+		photos?: Record<string, GearPhoto>;
+		library?: { id: string; name: string; alt: string }[];
 		guides: { slug: string; title: string }[];
 		message?: string | null;
 	} = $props();
@@ -105,7 +110,7 @@
 			<li animate:listFlip in:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
 				<Card as="article" label={item.name}>
 					<div class="head">
-						<GearTile kind={item.kind} job={item.job} />
+						<GearTile kind={item.kind} job={item.job} photo={photos[item.photo] ?? null} />
 						<div class="text">
 							{#if view === 'live'}
 								<a class="name" href={gearHref(item.id)}>{item.name}</a>
@@ -152,7 +157,7 @@
 	</ul>
 {/if}
 
-<GearForm bind:open item={editing} {guides} onsaved={(m) => (saved = m)} />
+<GearForm bind:open item={editing} {guides} {library} onsaved={(m) => (saved = m)} />
 
 <style>
 	.bar {
