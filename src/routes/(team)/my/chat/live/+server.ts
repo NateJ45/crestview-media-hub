@@ -1,4 +1,4 @@
-// The live back-channel's door (team chat step 5, README "Team chat"): during a live run the cue
+// The live back-channel's door (team chat step 5, docs/REFERENCE.md "Team chat"): during a live run the cue
 // screen asks which crew room, if any, this person may open for the service being called. Only
 // an OPEN crew room this person may open now (`crewLinksFor`, the same door as This Sunday's
 // link); otherwise a plain 404, so nothing is drawn. Room words only: no names, no messages

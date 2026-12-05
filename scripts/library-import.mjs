@@ -1,5 +1,5 @@
 // Put a folder of documents into the document library from a manifest kept OUTSIDE the repo
-// (real documents never go in git). README "Document library" has the manifest's shape.
+// (real documents never go in git). docs/REFERENCE.md "Document library" has the manifest's shape.
 //
 //   node scripts/library-import.mjs <manifest.json>                  # dry run: checks, writes nothing
 //   node scripts/library-import.mjs <manifest.json> --local          # local D1 and R2 (wrangler dev)

@@ -1,4 +1,4 @@
-// Video review, the list (README "Video review"): every live review with where it stands, and a
+// Video review, the list (docs/REFERENCE.md "Video review"): every live review with where it stands, and a
 // form that starts a new one from an MP4 (stored as a library video through createVideo, never
 // released to public pages). reviews.read opens it. Layout guards do not cover form actions, so the
 // action checks its capability again. The person is ALWAYS from locals, never a form field.

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The song use log and its report (README "Licensing"): a range, the counts per song, a CSV
+	// The song use log and its report (docs/REFERENCE.md "Licensing"): a range, the counts per song, a CSV
 	// for the CCLI reporting site, songs the orders of worship name that are not logged yet, and
 	// the uses themselves. A streamed song whose streaming cover is "not checked" gets a calm
 	// note, never a warning colour. Nothing here holds lyrics.

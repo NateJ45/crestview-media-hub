@@ -1,4 +1,4 @@
-// Video review, the pure parts (README "Video review", DESIGN.md "Video review"): types, the
+// Video review, the pure parts (docs/REFERENCE.md "Video review", DESIGN.md "Video review"): types, the
 // words, time codes, comment cleaning and the scrub-bar marker layout. No bindings, so the
 // browser and the server share it. Comments are plain text, drawn as text, never `{@html}`.
 

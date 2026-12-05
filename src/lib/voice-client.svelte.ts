@@ -1,4 +1,4 @@
-// Voice rooms in the browser (README "Team chat", "Voice"; DESIGN.md "Chat"). Plain WebRTC, no SDK:
+// Voice rooms in the browser (docs/REFERENCE.md "Team chat", "Voice"; DESIGN.md "Chat"). Plain WebRTC, no SDK:
 // one RTCPeerConnection per call to Cloudflare's SFU, which sends our microphone up and the others'
 // down. The browser talks only to the hub (/my/chat/voice); the hub holds the SFU token and the
 // session ids. Audio only: getUserMedia never asks for video and nothing adds a video track.

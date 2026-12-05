@@ -78,7 +78,7 @@
 	const beside = $derived(
 		mine.flatMap((g) => g.members.filter((m) => !m.you && !m.needed).map((m) => ({ ...m, g })))
 	);
-	// A Photo or Video slot gets its field card beside the checklist (README "Field cards").
+	// A Photo or Video slot gets its field card beside the checklist (docs/REFERENCE.md "Field cards").
 	const cardJob = $derived(
 		mine
 			.flatMap((g) => g.members.filter((m) => m.you))
@@ -294,7 +294,7 @@
 							<LiveReport {lr} />
 							{#if preflight && !run}<BoothDim {lr} />{/if}
 							{#if preflight && !run && data.upkeepDue}
-								<!-- Quiet: a link, never a lamp. Gear upkeep that has come round (README "Gear"). -->
+								<!-- Quiet: a link, never a lamp. Gear upkeep that has come round (docs/REFERENCE.md "Gear"). -->
 								<Button variant="quiet" size="sm" href="/my/gear/upkeep" icon="clock">
 									{data.upkeepDue} gear {data.upkeepDue === 1 ? 'job' : 'jobs'} due
 								</Button>

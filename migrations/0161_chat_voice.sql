@@ -1,4 +1,4 @@
--- Voice rooms in team chat (README "Team chat", "Voice"; server/chat-voice.ts).
+-- Voice rooms in team chat (docs/REFERENCE.md "Team chat", "Voice"; server/chat-voice.ts).
 -- App-owned. Who is in a call lives in the realtime sidecar's room object only while they are in it;
 -- nothing here names anyone in a call.
 

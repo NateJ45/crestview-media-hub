@@ -1,4 +1,4 @@
-// The format library's actions in D1 (README "Social desk"). Kept out of server/social.ts on
+// The format library's actions in D1 (docs/REFERENCE.md "Social desk"). Kept out of server/social.ts on
 // purpose: "Plan one this week" adds an Idea card through addPost and then sets its format_key
 // with one small guarded UPDATE; "Ask for a shoot" makes a shoot through createShoot with the
 // brief prefilled from the format's shot list. The person on every write is the caller's rota

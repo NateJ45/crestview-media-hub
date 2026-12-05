@@ -1,4 +1,4 @@
-// The Away check (README "Availability", docs/SWITCH.md "Away dates in the hub"): every place
+// The Away check (docs/REFERENCE.md "Availability", docs/SWITCH.md "Away dates in the hub"): every place
 // the hub's away dates and the Sheet's Away column (and "never" weeks) disagree, from today on.
 // Exists only while AWAY_HUB is on. Reading needs rota.read; each settle button needs rota.edit
 // and settles one difference; nothing is ever changed on its own.

@@ -1,4 +1,4 @@
-// Booth links, the D1 side (README "Booth bridge"). `integrations` holds one row per booth
+// Booth links, the D1 side (docs/REFERENCE.md "Booth bridge"). `integrations` holds one row per booth
 // product (on or off, read-only, last heard from, the latest status) and `booth_events` the
 // stream's timeline. Only `recordBooth` (POST /api/booth, from the realtime sidecar with the
 // shared secret) writes status and events, and only for a link an admin has switched on; only

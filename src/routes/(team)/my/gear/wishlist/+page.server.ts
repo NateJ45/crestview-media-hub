@@ -1,4 +1,4 @@
-// The gear wishlist (README "Gear, faults and panic cards"): things the team would like to get.
+// The gear wishlist (docs/REFERENCE.md "Gear, faults and panic cards"): things the team would like to get.
 // Anyone with `gear.read` suggests and votes (one vote each, the person is always
 // `locals.rota`, only counts are shown); `gear.manage` changes status and archives. No prices.
 import { env } from 'cloudflare:workers';

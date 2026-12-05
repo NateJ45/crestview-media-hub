@@ -1,4 +1,4 @@
-// Gear upkeep: the recurring jobs on gear and rooms (README "Gear, faults and panic cards").
+// Gear upkeep: the recurring jobs on gear and rooms (docs/REFERENCE.md "Gear, faults and panic cards").
 // Anyone with `gear.read` sees the schedule and marks a job done (the person is always
 // `locals.rota`); only `gear.manage` changes the schedule. D1 only: no Sheet, no email.
 import { env } from 'cloudflare:workers';

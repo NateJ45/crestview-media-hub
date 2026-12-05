@@ -1,4 +1,4 @@
-// Worship band members who are not On rota, for the events rota (README "Events rota"). They sign
+// Worship band members who are not On rota, for the events rota (docs/REFERENCE.md "Events rota"). They sign
 // in with a worship team row or an old worship grant, so the hub keys them `guest:<sign-in id>`
 // (personKey), never by a typed name. Only someone who has signed in at least once has an id, so
 // only they can be put on an event. Others see them by first name only; an address never leaves

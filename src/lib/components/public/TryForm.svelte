@@ -3,7 +3,7 @@
 	// /try page's action from any public page and works without JavaScript. The hidden
 	// "website" field is a trap for bots; people never see or reach it. With scripts the post
 	// goes through busyEnhance: the button spins and a second tap is dropped. The Turnstile check
-	// (README "Bot check (Turnstile)") rides inside it; with scripts off the server refuses the
+	// (docs/REFERENCE.md "Bot check (Turnstile)") rides inside it; with scripts off the server refuses the
 	// post calmly while the check is on. In the Try sheet on a phone (`dock`) the Send button
 	// is drawn by the sheet's footer instead (`form="<idPrefix>-form"`), so it never scrolls away;
 	// `onbusy` keeps that button's spinner in step.

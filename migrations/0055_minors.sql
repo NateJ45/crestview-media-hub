@@ -1,4 +1,4 @@
--- Under 18s (README "Under 18s"). App-owned: the rota sync never touches it and nothing here
+-- Under 18s (docs/REFERENCE.md "Under 18s"). App-owned: the rota sync never touches it and nothing here
 -- goes to the Sheet. `person` is the rota name, as in the other "own row" tables. No date of
 -- birth is stored: only the month in which the person turns 18. A row is never deleted: it is
 -- ended (turned18: the month after they turn 18; removed: marked by mistake), which keeps the

@@ -1,4 +1,4 @@
-// One team emoji or shelf GIF (README "Team chat"). Signed-in people chat is open to only: never
+// One team emoji or shelf GIF (docs/REFERENCE.md "Team chat"). Signed-in people chat is open to only: never
 // public, never cached by a shared cache. A plain 404 for anything else.
 import { error } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';

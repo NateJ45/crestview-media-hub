@@ -47,7 +47,7 @@ export async function loadLearningProgress(
 }
 
 /**
- * "What you have done" on Progress (README "Reading progress"): per kind of content, how much
+ * "What you have done" on Progress (docs/REFERENCE.md "Reading progress"): per kind of content, how much
  * of it this person has done and what is left, with up to three things to do next (a guide you
  * were part way through first). Own numbers only; a kind the person cannot open is left out.
  */

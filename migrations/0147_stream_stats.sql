@@ -1,4 +1,4 @@
--- Stream report (README "Stream report"). App-owned: the rota sync never touches these, nothing
+-- Stream report (docs/REFERENCE.md "Stream report"). App-owned: the rota sync never touches these, nothing
 -- goes to the Sheet and nothing is emailed. Counts only: no viewer names, no comment text.
 -- One row per service day, service label and platform. A person's typed number always stands:
 -- a source only fills an empty field and only raises the peak.

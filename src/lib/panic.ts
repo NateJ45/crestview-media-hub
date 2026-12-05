@@ -32,7 +32,7 @@ export interface PanicContent {
 	/** Gear ids. */
 	gear: string[];
 	fallback: string;
-	/** Library document ids (README "Document library"). */
+	/** Library document ids (docs/REFERENCE.md "Document library"). */
 	docs?: string[];
 }
 

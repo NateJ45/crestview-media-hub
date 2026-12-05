@@ -1,5 +1,5 @@
 // The pure rules of push: when a phone may buzz, which items may be sent, what the words say
-// and which push services the hub will talk to. No bindings. README "Install and push".
+// and which push services the hub will talk to. No bindings. docs/REFERENCE.md "Install and push".
 //
 // The words: a short title and line with no other person's name, no contact details and no
 // rota detail beyond the reader's own jobs. So a kind whose item mentions someone else gets

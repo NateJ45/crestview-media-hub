@@ -1,4 +1,4 @@
--- Per-person daily caps on things a signed-in person can do over and over (README "Daily caps"):
+-- Per-person daily caps on things a signed-in person can do over and over (docs/REFERENCE.md "Daily caps"):
 -- away stretches, push devices and the feature-use counters. `who` is a one-way hash of the
 -- person key, never a name. Only today and yesterday are kept; older rows are dropped on write.
 CREATE TABLE self_limits (

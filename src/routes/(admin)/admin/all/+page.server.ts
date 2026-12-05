@@ -1,4 +1,4 @@
-// The leaders' index (README "Leaders' index"): every leader page this person may open, grouped
+// The leaders' index (docs/REFERENCE.md "Leaders' index"): every leader page this person may open, grouped
 // by destination, each with its one-line lede from admin-nav.ts. Built from the same list and
 // the same `can` the sidebar, the phone bar and the search index read, so it can never offer a
 // page the person cannot open; a page behind a switch that is off (chat, away) is left out.

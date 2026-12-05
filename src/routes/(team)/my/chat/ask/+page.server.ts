@@ -1,4 +1,4 @@
-// "Ask the leaders" (team chat step 5, README "Team chat"): one thread per person, read by them
+// "Ask the leaders" (team chat step 5, docs/REFERENCE.md "Team chat"): one thread per person, read by them
 // and every leader together, never one leader alone. A load never writes: someone with a thread
 // already is sent to it; otherwise the page offers the first message, and only its POST makes
 // the thread (`openAskRoom`) and posts it. Leaders have no thread of their own here: they read

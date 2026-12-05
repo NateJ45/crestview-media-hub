@@ -1,4 +1,4 @@
-// The reading tracker (README "Reading progress"): a Svelte action on the element around a
+// The reading tracker (docs/REFERENCE.md "Reading progress"): a Svelte action on the element around a
 // guide's or lesson's body (BlockBody). It works out how far down the body the reader has got
 // and which block is at the top of the screen, and saves both now and then to
 // POST /my/learn/reading (JSON, never a person field: the server uses the signed-in person).

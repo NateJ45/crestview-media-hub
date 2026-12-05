@@ -1,4 +1,4 @@
-// Away dates, hub first (docs/ROTA-MASTER-PLAN.md stage 4, README "Availability"). With the
+// Away dates, hub first (docs/ROTA-MASTER-PLAN.md stage 4, docs/REFERENCE.md "Availability"). With the
 // Worker secret AWAY_HUB on, a save lands in D1 (`away_dates`) first; the caller then sends the
 // same Sheet action as before and the row records what the Sheet said. Nothing here overwrites
 // either side on its own: the comparison only lists what differs, a coordinator settles it.

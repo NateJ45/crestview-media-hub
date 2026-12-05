@@ -1,4 +1,4 @@
--- The youth account on the social desk (README "Social desk", youth account). Everything here
+-- The youth account on the social desk (docs/REFERENCE.md "Social desk", youth account). Everything here
 -- is dormant until an admin turns on the hub setting "Youth account". App-owned: nothing goes
 -- to the Sheet, nobody is emailed, nothing is deleted.
 --

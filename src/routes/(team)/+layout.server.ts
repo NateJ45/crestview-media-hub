@@ -189,10 +189,10 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		youthAccountOn(env.DB),
 		loadTourState(env.DB, personKey(locals)),
 		loadSideCard(locals),
-		// Team chat (README "Team chat"): null while the switch is off or chat is not open to them,
+		// Team chat (docs/REFERENCE.md "Team chat"): null while the switch is off or chat is not open to them,
 		// so the Chat item is not drawn. Else the neutral unread count.
 		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null,
-		// Which Team groups the person folded or opened by hand (README "Frame"); {} until they do.
+		// Which Team groups the person folded or opened by hand (docs/REFERENCE.md "Frame"); {} until they do.
 		getNavGroups(env.DB, personKey(locals))
 	]);
 	return {

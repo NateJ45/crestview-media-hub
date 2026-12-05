@@ -1,6 +1,6 @@
 <script lang="ts">
 	// "Who has what": filter chips with counts, then one row per person with a neutral chip and
-	// their items under their name, each with a quiet "Take off" (README "Assigned learning").
+	// their items under their name, each with a quiet "Take off" (docs/REFERENCE.md "Assigned learning").
 	// States are words beside the chip; nothing is red and "Past the date" is a plain fact.
 	import { enhance } from '$app/forms';
 	import { Button, Chip, ChipRow, EmptyState, StatusChip } from '#lib/components/ui/index.js';

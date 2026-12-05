@@ -1,4 +1,4 @@
-// Presence in the browser (README "Team chat", DESIGN.md "Chat"). One heartbeat loop per tab,
+// Presence in the browser (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"). One heartbeat loop per tab,
 // started by `PresenceBeat` in the team frame while chat is open to the person: a POST every
 // minute while the page is visible, saying whether it saw input in the last 10 minutes. The answer
 // is online, idle or offline for the people this person may see (the open room's people and their

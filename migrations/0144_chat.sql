@@ -1,4 +1,4 @@
--- Team chat (docs/CHAT-PLAN.md, README "Team chat"). App-owned: the rota mirror never touches it.
+-- Team chat (docs/CHAT-PLAN.md, docs/REFERENCE.md "Team chat"). App-owned: the rota mirror never touches it.
 -- Every table is made now so later steps (team rooms, Sunday rooms, reports, pictures) add no
 -- schema clash; step 1 uses rooms (kind 'thread'), messages and reads. Nothing is ever deleted:
 -- a message is taken down by its writer (taken_down_at) or hidden by a leader (hidden_at), and a

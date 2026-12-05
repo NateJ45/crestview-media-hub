@@ -1,4 +1,4 @@
-// The JSON door for team rooms (docs/CHAT-PLAN.md step 2, README "Team chat"):
+// The JSON door for team rooms (docs/CHAT-PLAN.md step 2, docs/REFERENCE.md "Team chat"):
 //   GET   ?room=<id>[&thread=<root id>][&pins=1]  the room's messages (or one reply thread, or its
 //         pins), first names only, what this person may do, and a short signed socket ticket.
 //   POST  {op, room, ...}: post (body, replyTo), takedown, hide, unhide, read, react (id, emoji,

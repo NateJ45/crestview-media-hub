@@ -1,4 +1,4 @@
--- Safeguarding training dates (README "Safeguarding training dates"). App-owned: the rota sync
+-- Safeguarding training dates (docs/REFERENCE.md "Safeguarding training dates"). App-owned: the rota sync
 -- never touches these, nothing goes to the Sheet and no email is sent. Ended, never deleted.
 -- Per person ONLY a training name, the date done and the date it runs out. There are on purpose
 -- NO columns for certificate numbers, check results, documents or notes about a person.

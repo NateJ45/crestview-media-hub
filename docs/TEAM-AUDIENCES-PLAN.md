@@ -206,7 +206,7 @@ content is AV-only (Friday standby and learning). Each place uses one helper,
    `previewSlim*` and `sendPreviewToMe` only.
 5. **Capabilities by team.** Move AV-only caps behind the AV team, rows in `roles.spec.ts`,
    Creative news audience and lead posting, courses grouping, guides for Creative members.
-   **Built 2026-12-03** (README "Capabilities by team"): `gear.read`, `faults.report`,
+   **Built 2026-12-03** (docs/REFERENCE.md "Capabilities by team"): `gear.read`, `faults.report`,
    `live.follow`, `swaps.use` and the new `checklists.use` name `av:member` (derived from
    Roster C = On rota as well as AV marks and slots; never for a guest); `creative`, `Photo`
    and `Video` news and meeting audiences, `creative.news` for the Creative lead (item checked in

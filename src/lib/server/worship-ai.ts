@@ -1,4 +1,4 @@
-// The AI fallback reader for orders of worship (Nathan, 2026-12-02; README "Worship documents",
+// The AI fallback reader for orders of worship (Nathan, 2026-12-02; docs/REFERENCE.md "Worship documents",
 // docs/SWITCH.md "The AI reader for worship orders").
 //
 // The code readers (#lib/worship.ts) always go first. Only when they give no run of service for

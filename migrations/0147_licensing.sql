@@ -1,4 +1,4 @@
--- Licensing (README "Licensing"). App-owned: nothing goes to the Sheet, nobody is emailed,
+-- Licensing (docs/REFERENCE.md "Licensing"). App-owned: nothing goes to the Sheet, nobody is emailed,
 -- nothing is deleted (archived_at). No lyrics, no prices, no account numbers, logins or keys.
 
 -- A song the team has sung. The title as the leader typed it or as the order of worship printed

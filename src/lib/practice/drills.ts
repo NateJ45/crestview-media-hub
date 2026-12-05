@@ -1,4 +1,4 @@
-// Practice drills (README "Practice", DESIGN.md "Practice drills"): the registry and the shared
+// Practice drills (docs/REFERENCE.md "Practice", DESIGN.md "Practice drills"): the registry and the shared
 // scoring words. Original warm-ups for real booth skills. Opt in only: nothing asks anyone to
 // play, there is no daily goal and no streak. Pure, no bindings.
 import type { GameHue } from '#lib/xp.js';

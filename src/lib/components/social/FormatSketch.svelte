@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A small drawn example of a format (README "Social desk", DESIGN.md "Social desk"): an inline
+	// A small drawn example of a format (docs/REFERENCE.md "Social desk", DESIGN.md "Social desk"): an inline
 	// SVG built from plain shapes and the theme tokens, so it reads in light and dark. It is a
 	// diagram of the shape of the post (a grid of pictures, an upright screen, slides, a quote
 	// card, looping words, a portrait), never a photo and never text that names anyone. It is

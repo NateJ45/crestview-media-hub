@@ -1,4 +1,4 @@
-// Coordinator thanks (README "Thanks", table `thanks`). Routes check `thanks.give` or
+// Coordinator thanks (docs/REFERENCE.md "Thanks", table `thanks`). Routes check `thanks.give` or
 // `thanks.receive`; the giver and the receiver are always from locals or the Roster, never a
 // free name. Private to the receiver and coordinators. Archive, never delete; audited. Nothing
 // is emailed, nothing goes to the Sheet. A minor's thanks are the same as anyone's.

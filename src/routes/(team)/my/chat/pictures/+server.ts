@@ -1,4 +1,4 @@
-// Post a message with one picture (team chat step 5, README "Team chat"). A same-origin
+// Post a message with one picture (team chat step 5, docs/REFERENCE.md "Team chat"). A same-origin
 // multipart POST: `room`, `file`, optional `body` (the caption) and `replyTo`. The person is
 // `locals`; access is `accessForRoom` again; the picture's real type is read from its bytes, its
 // location is stripped before it reaches R2 (`postMessage`), and the same per-person limit holds.

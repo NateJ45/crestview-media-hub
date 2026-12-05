@@ -1,4 +1,4 @@
-// The social desk's week planner (docs/SOCIAL-PLAN.md, README "Social desk"): post cards on a
+// The social desk's week planner (docs/SOCIAL-PLAN.md, docs/REFERENCE.md "Social desk"): post cards on a
 // board per week. Pure rules only, shared by the server (src/lib/server/social.ts) and the
 // pages, so they are tested on their own (social.spec.ts). The hub plans, drafts, checks and
 // records; the poster publishes in Meta's own apps. Calm states only: nothing here is red,
@@ -9,7 +9,7 @@ export type PostFormat =
 	'quote' | 'clip' | 'carousel' | 'photo-dump' | 'spotlight' | 'event' | 'other';
 export type PostState = 'idea' | 'making' | 'ready' | 'posted';
 export type Platform = 'instagram' | 'facebook' | 'tiktok' | 'both';
-/** Which account a card belongs to: the church's own, or the youth account (README "Social desk"). */
+/** Which account a card belongs to: the church's own, or the youth account (docs/REFERENCE.md "Social desk"). */
 export type Account = 'main' | 'youth';
 export const ACCOUNTS: readonly Account[] = ['main', 'youth'];
 export const isAccount = (v: unknown): v is Account => v === 'main' || v === 'youth';

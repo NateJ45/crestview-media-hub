@@ -1,4 +1,4 @@
-// The sermon series calendar for leaders (README "Sunday prep"): each series with its Sundays,
+// The sermon series calendar for leaders (docs/REFERENCE.md "Sunday prep"): each series with its Sundays,
 // preachers (first names), art due date and status, and the finished artwork as a library
 // picture. App-owned in D1; archive, never delete. Every action checks 'prep.manage' again.
 import { env } from 'cloudflare:workers';

@@ -1,4 +1,4 @@
-// Reading progress (table reading_progress, migrations/0123; README "Reading progress"): how
+// Reading progress (table reading_progress, migrations/0123; docs/REFERENCE.md "Reading progress"): how
 // far each person has read each guide or course lesson and where they were. Only ever the
 // reader's own rows: `person` is personKey(locals), never a field from the browser. The
 // percent only goes up and `read_at` is set once; nothing is deleted or sent to the Sheet.

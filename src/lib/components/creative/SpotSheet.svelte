@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One spot, opened from the shots map (README "Shot spots"): the sample pictures first, as a
+	// One spot, opened from the shots map (docs/REFERENCE.md "Shot spots"): the sample pictures first, as a
 	// photo-spot app pins a place with what it looks like from there, then what works there. A spot
 	// with no cleared sample draws the job's panel. A keep-clear area says why, naming the place.
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The Chat place (README "Team chat", DESIGN.md "Chat"). From 1024px a room rail beside the
+	// The Chat place (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"). From 1024px a room rail beside the
 	// main slot, filling the page panel with no page scroll (each column scrolls inside). Below
 	// 1024px it is two screens: /my/chat is the room list alone, and any other chat route shows its
 	// own screen with the rail hidden. Ctrl or Cmd K inside Chat opens "Jump to" instead of the
@@ -40,7 +40,7 @@
 		directs?: DmItem[] | null;
 	} = $props();
 
-	// Voice (README "Team chat", "Voice"): this frame is a voice surface, so the call lives while
+	// Voice (docs/REFERENCE.md "Team chat", "Voice"): this frame is a voice surface, so the call lives while
 	// Chat is open and ends when the person leaves it (the live cue screen's Talk is the other one).
 	const voiceRooms = $derived((page.data.voice as { rooms: string[] } | null)?.rooms ?? null);
 	$effect(() => voice.mount());
