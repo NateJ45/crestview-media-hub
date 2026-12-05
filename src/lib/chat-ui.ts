@@ -149,6 +149,28 @@ export function namesWords(names: readonly string[], count: number): string {
 	return `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`;
 }
 
+/**
+ * The semantics key of a room's tile (DESIGN.md "Chat", the rail): a team room or a custom room
+ * takes its team's tile, Leaders, Everyone, a Sunday crew and an ask their own.
+ */
+export function roomSem(r: Pick<RoomItem, 'kind' | 'team'>): string {
+	if (r.kind === 'sunday') return 'chat-room-crew';
+	if (r.kind === 'ask') return 'chat-room-ask';
+	if (r.kind === 'leaders') return 'chat-room-leaders';
+	if (r.team) return `chat-room-${r.team}`;
+	return 'chat-room-everyone';
+}
+
+/** The tints a writer's initial may wear: decorative, always beside the first name. */
+const TONES = ['blue', 'indigo', 'purple', 'pink', 'orange', 'cyan', 'slate'] as const;
+
+/** The same first name always gets the same tint (a small string hash; nothing is stored). */
+export function toneOf(name: string): (typeof TONES)[number] {
+	let h = 0;
+	for (const ch of name.toLowerCase()) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+	return TONES[h % TONES.length];
+}
+
 /** Is this a pointer that taps (a phone or tablet)? Read when needed, never cached. */
 export const coarsePointer = () =>
 	typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;

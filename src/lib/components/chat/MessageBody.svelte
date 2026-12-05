@@ -61,12 +61,13 @@
 		padding: 0 var(--s-1);
 		border-radius: var(--r-xs);
 		background: var(--accbg);
-		box-shadow: var(--ring);
 		color: var(--acc);
+		font-weight: var(--w-medium);
 	}
+	/* Your own name: a stronger wash and a firmer weight, so it catches the eye in a long room. */
 	.me {
+		background: color-mix(in srgb, var(--acc) 22%, transparent);
 		font-weight: var(--w-semi);
-		box-shadow: var(--ring-acc);
 	}
 	.gif {
 		display: block;
