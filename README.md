@@ -859,6 +859,12 @@ The hub can read OBS, ProPresenter and the X32 desk in the booth, read only. Eve
 
 **Secrets.** `BRIDGE_SECRET` on the sidecar (`npx wrangler secret put BRIDGE_SECRET --config workers/realtime/wrangler.jsonc`) and the same value in the bridge's config or `BOOTH_BRIDGE_SECRET`. Unset means `/bridge` answers 401 to everyone.
 
+## Booth TV (2026-12-04)
+
+`/booth` is a full-screen wall page for the screen in the booth (DESIGN.md "Booth TV"). Open it on that screen, signed in, and leave it; Setup, "Booth links" has a link to it. It needs `booth.status` and `live.follow` (the AV team, leaders, admins) and is never indexed or cached.
+
+It shows the live run (On now, Next and the three after), the church clock, who is on that service day by first name and job (`tvCrew` in `src/lib/booth-tv.ts`: never surnames, contacts, away dates, confirmations, standby or learning), and the booth lamps. Nothing on it can be pressed. It reads the same `GET /live/state` as the live screens, through `LiveRunClient` with `watchOnly` (no caller heartbeat), keeps the screen awake while a run is live, and reloads the crew every five minutes. Tested in `booth-tv.spec.ts`.
+
 ## Booth import
 
 `node scripts/booth-import.mjs <gear-register.json> [--panic <panic-cards.json>] [--local | --remote --yes-remote]` loads a gear register and panic cards into D1 for the Gear and "Something is wrong" features. The input files live outside the repo (the church's own drafts) and are never copied in; tests use placeholder rows only (Sam, Pat, Jordan, "Test mixer").

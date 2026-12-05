@@ -69,19 +69,19 @@ was written, and where they differ from this section, this section wins.
 
 ### The scales at a glance
 
-| Scale       | Tokens                                                                                                                                                                |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Font size   | `--t-xs` 13, `--t-sm` 14, `--t-base` 16, `--t-md` 18, `--t-lg` 20, `--t-xl` 26, `--t-2xl` 28 to 32, `--t-display`; public pages `--pub-*` and `--ps-*` ("Type" below) |
-| Weight      | `--w-regular` 400, `--w-medium` 500, `--w-semi` 600, `--w-bold` 700, `--w-heavy` 800                                                                                  |
-| Line height | `--lh-none` 1, `--lh-tight` 1.1, `--lh-head` 1.2, `--lh-snug` 1.3, `--lh-body` 1.45, `--lh-read` 1.6                                                                  |
-| Tracking    | `--track-tight` -0.02em, `--track-head` -0.01em, `--track-caps` 0.04em; none is `normal`. The hub look: -0.035em and -0.02em                                          |
-| Space       | `--s-h` 2, `--s-1` 4, `--s-1h` 6, `--s-2` 8, `--s-2h` 10, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-8` 32, `--s-10` 40, `--s-12` 48, `--s-16` 64           |
-| Radius      | `--r-hair` 3, `--r-xs` 6, `--r-sm` 10 (controls; `--r-btn` is the same step), `--r-lg` 14 (surfaces), `--r-xl` 28, `--r-pill`                                         |
-| Rings       | `--ring`, `--ring-firm`, `--ring-2`, `--ring-acc`, `--ring-warn`, `--ring-gap`, ring widths `--ring-w-1`, `-1h`, `-2`, `-3`, `-4`, `-6`                               |
-| Elevation   | `--elev-flat`, `--elev-raised` (`--e-1`), `--elev-lifted` (`--e-2`), `--e-3` ("Depth and surfaces")                                                                   |
-| Motion      | `--dur-1` 120ms, `--dur-swap` 160ms, `--dur-2` 200ms, `--dur-move` and `--dur-sweep` 220ms, `--dur-3` 280ms, `--dur-count` 520ms, `--ease-*` ("Motion")               |
-| Layers      | `--z-sticky` 10 up to `--z-drag` 110 ("Layers" below)                                                                                                                 |
-| Colour      | the tables under "Colour", plus `--white` and `--black`                                                                                                               |
+| Scale       | Tokens                                                                                                                                                                                                                                                                  |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Font size   | `--t-xs` 13, `--t-sm` 14, `--t-base` 16, `--t-md` 18, `--t-lg` 20, `--t-xl` 26, `--t-2xl` 28 to 32, `--t-display`; public pages `--pub-*` and `--ps-*` ("Type" below); the booth TV only `--t-tv-hero`, `--t-tv-xl`, `--t-tv-lg`, `--t-tv-md`, `--t-tv-sm` ("Booth TV") |
+| Weight      | `--w-regular` 400, `--w-medium` 500, `--w-semi` 600, `--w-bold` 700, `--w-heavy` 800                                                                                                                                                                                    |
+| Line height | `--lh-none` 1, `--lh-tight` 1.1, `--lh-head` 1.2, `--lh-snug` 1.3, `--lh-body` 1.45, `--lh-read` 1.6                                                                                                                                                                    |
+| Tracking    | `--track-tight` -0.02em, `--track-head` -0.01em, `--track-caps` 0.04em; none is `normal`. The hub look: -0.035em and -0.02em                                                                                                                                            |
+| Space       | `--s-h` 2, `--s-1` 4, `--s-1h` 6, `--s-2` 8, `--s-2h` 10, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-8` 32, `--s-10` 40, `--s-12` 48, `--s-16` 64                                                                                                             |
+| Radius      | `--r-hair` 3, `--r-xs` 6, `--r-sm` 10 (controls; `--r-btn` is the same step), `--r-lg` 14 (surfaces), `--r-xl` 28, `--r-pill`                                                                                                                                           |
+| Rings       | `--ring`, `--ring-firm`, `--ring-2`, `--ring-acc`, `--ring-warn`, `--ring-gap`, ring widths `--ring-w-1`, `-1h`, `-2`, `-3`, `-4`, `-6`                                                                                                                                 |
+| Elevation   | `--elev-flat`, `--elev-raised` (`--e-1`), `--elev-lifted` (`--e-2`), `--e-3` ("Depth and surfaces")                                                                                                                                                                     |
+| Motion      | `--dur-1` 120ms, `--dur-swap` 160ms, `--dur-2` 200ms, `--dur-move` and `--dur-sweep` 220ms, `--dur-3` 280ms, `--dur-count` 520ms, `--ease-*` ("Motion")                                                                                                                 |
+| Layers      | `--z-sticky` 10 up to `--z-drag` 110 ("Layers" below)                                                                                                                                                                                                                   |
+| Colour      | the tables under "Colour", plus `--white` and `--black`                                                                                                                                                                                                                 |
 
 All of these are the same in light, dark and booth dim, and in Compact, Standard and Large, except
 the font sizes and `--lh-body` (density tokens, see "Text size"). The hub look ("Theme") changes
@@ -2307,6 +2307,18 @@ The booth links (README "Booth bridge") show in three places, all read only.
 - **"Go to <item>?"** (`live/LiveOffer`), for the caller only, inside `LiveNow` above the flags: the slides icon, "The slides are on <title>. Go to it now?", one button "Go to <title>" and a quiet "Not now" that hides that offer on this screen. It appears with `transition:expand` and goes when the run moves. The button calls the same guarded Go as the dock, naming the item on now.
 - **Booth links screen** (`admin/BoothLinks`, `/admin/setup/integrations`): a `RowsCard` of three `SettingRow`s (what each link reads, last heard, a "Read only" `StatusChip` and a `Switch`), a card about the bridge on the booth PC, and the same lamps as a preview.
 - The recap's service card adds one sentence about the stream. Counts only.
+
+## Booth TV (2026-12-04)
+
+`/booth` (`live/BoothTv`): a full-screen page for the screen in the booth, signed in and left open. It sits outside the signed-in frame (no sidebar, no tab bar) and has nothing to press. It must fit one screen with no scrolling at 720p, 1080p and 4K, and read from a few metres.
+
+- **Face**: the cue tiles' console navy (`--face`, `--faceink`) in every theme, with secondary inks mixed from `--faceink`. Type uses the TV-only tokens `--t-tv-*`, which follow the screen's width (at 1920px: 88, 64, 40, 28 and 21px); never use them anywhere else.
+- **Header**: the brand tile with the service day, then the run's state (the red `StatusLamp` Live only while a run is live, the one thing that pulses; otherwise a quiet "Not started" or "Ended" word), then the church clock (`churchTime`: hours and minutes large, then seconds, AM or PM and the zone).
+- **Run of service** (the lead, about two thirds wide): On now as the solid-outlined card (an "On now" label bar, "Item 3 of 9", time on the item, the title in `--t-tv-hero` up to two lines, the section and the first line under it, a progress track), then Next as the dashed card ("Next, on standby" when set), then the three items after it. With nothing live it says so and lists the day's services and times. The title change uses `cueIn` (a fade under reduced motion).
+- **Who is on**: per service, one row per job: the job's colour as an edge and its icon tile, the job word, then the first name (`tvCrew`: first names and jobs only) or a dashed "Needed" chip (never red).
+- **Booth lamps**: a band along the foot, one tile per link that is switched on (icon, label with a bulb, the word large, its line under it), from the same `SystemLamp` data as "Is the booth ready?". Amber only for dropped frames, never red, no pulse.
+- It reads `/live/state` through `LiveRunClient` with `watchOnly`, so a TV signed in as the caller never sends the caller's heartbeat ("Caller reconnecting" stays true). It keeps the screen awake while live, reloads the crew every five minutes, and says so when it cannot reach the hub. Under 900px high the crew packs tighter.
+- Patterns taken (never a copy): broadcast lower-third label bars and tally practice (Quartz's live lower third on Mobbin), the "on call now" strip of on-call tools (incident.io on Mobbin), and a plain clock banner (Stripe's test clock on Mobbin).
 
 ## Share cards
 

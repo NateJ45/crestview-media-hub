@@ -296,6 +296,7 @@ README "Live Sunday mode", DESIGN.md "Live Sunday".
 - README "Booth bridge", DESIGN.md "Booth lamps", `bridge/README.md`. Read only: the hub and `bridge/` never send a command that changes OBS, ProPresenter or the X32 (Companion and the Stream Deck keep control). Each link is off until an admin switches it on (`integrations.manage`); a link that is off stores no state.
 - One message shape, `src/lib/booth-protocol.ts`, checked by the sidecar (`/bridge`, `BRIDGE_SECRET`, `BoothRoom`) and again by the hub (`POST /api/booth`, `NOTIFY_SECRET`): exact keys, short text, counts. Never lyrics or slide text, audio, names, IP addresses or passwords (those stay in the bridge's `config.json` on the booth PC, never D1 or the repo). Booth changes push nothing on `/ws`.
 - Lamps (`booth.status`) never red, never pulse; amber only for dropped frames. The "Go to <item>?" offer (`liveOffer`) is only an offer through the guarded Go: never advance a run automatically. The recap gets counts only. Test against fakes or an X32 emulator, never the real desk.
+- Booth TV (`/booth`, README "Booth TV"): outside the frame, nothing to press, `booth.status` plus `live.follow`; the crew only through `tvCrew` (first names and jobs); `LiveRunClient` with `watchOnly`; the `--t-tv-*` tokens are for it alone. It fits one screen with no scrolling at 720p, 1080p and 4K.
 
 ## Under 18s
 
