@@ -478,8 +478,11 @@ export const adminTours: Tour[] = [
 				'Headings, lists, pictures and tables. No codes to learn.'
 			),
 			at('editor-body', 'Write here', 'What you see is close to what the team reads.', 'top'),
-			at('guide-standing', 'Draft or live', 'This says what the team can read right now.'),
-			at('guide-state', 'Saved or not', 'This tells you if your changes are safe yet.'),
+			at(
+				'guide-state',
+				'Saved or not',
+				'The chip beside it says what the team can read. This tells you if your changes are safe yet.'
+			),
 			at('guide-preview', 'Preview', 'See the page as it will look.'),
 			at('guide-save', 'Save draft', 'Keeps your changes without showing them to the team yet.'),
 			at('guide-publish', 'Publish', 'Puts your changes live. Older versions are kept too.'),
