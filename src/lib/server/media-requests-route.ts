@@ -22,7 +22,13 @@ import {
 	withdrawRequest,
 	type Attachment
 } from './media-requests.js';
-import { dueWords, eventWords, firstName, type MediaRequest } from '#lib/media-requests.js';
+import {
+	dayWords,
+	dueWords,
+	eventWords,
+	firstName,
+	type MediaRequest
+} from '#lib/media-requests.js';
 import { can } from '#lib/capabilities.js';
 import { mayManageEvent } from '#lib/events.js';
 
@@ -38,6 +44,7 @@ export const mineView = (r: MediaRequest, today: string) => ({
 	answer: r.answer,
 	files: r.files,
 	createdAt: r.createdAt,
+	asked: dayWords(r.createdAt.slice(0, 10)),
 	event: eventWords(r),
 	due: dueWords(r, today).words,
 	// Only a new request can be taken back; after that a leader has it.
@@ -87,7 +94,10 @@ export async function loadBoardData(locals: App.Locals, url: URL) {
 				assigneeKey: r.assignee ? (byName.get(r.assignee) ?? '') : '',
 				eventId: r.eventId,
 				shootId: r.shootId,
-				createdAt: r.createdAt
+				createdAt: r.createdAt,
+				// The request's short history, as days only: when it was asked and last moved.
+				asked: dayWords(r.createdAt.slice(0, 10)),
+				moved: r.stageChangedAt ? dayWords(r.stageChangedAt.slice(0, 10)) : ''
 			};
 		})
 	};

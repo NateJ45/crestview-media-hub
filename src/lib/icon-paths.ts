@@ -115,7 +115,30 @@ export const EXTRA_ICONS = {
 	thread: ['M4 5h12v8H9l-3 3v-3H4z', 'M18 9h2v8h-2v3l-3-3h-4v-2'],
 	copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
 	// The booth map: fit the whole picture (beside minus and Icon's plus).
-	fit: ['M4 9V4h5', 'M15 4h5v5', 'M20 15v5h-5', 'M9 20H4v-5']
+	fit: ['M4 9V4h5', 'M15 4h5v5', 'M20 15v5h-5', 'M9 20H4v-5'],
+	// Voice rooms (2026-12-05): muted mic, listening and not listening, leave the call.
+	'mic-off': [
+		'M15 10V6a3 3 0 0 0-5.7-1.3',
+		'M9 9v2a3 3 0 0 0 5 2.2',
+		'M6 11a6 6 0 0 0 9.6 4.8M18 11a6 6 0 0 1-.4 2.1',
+		'M12 17v4M9 21h6',
+		'M3 3l18 18'
+	],
+	waveform: ['M3 10v4', 'M7 7v10', 'M11 4v16', 'M15 8v8', 'M19 10v4'],
+	headphones: [
+		'M4 15v-3a8 8 0 0 1 16 0v3',
+		'M4 15h3v6H5a1 1 0 0 1-1-1z',
+		'M20 15h-3v6h2a1 1 0 0 0 1-1z'
+	],
+	'headphones-off': [
+		'M4 15v-3a8 8 0 0 1 12.5-6.6M20 12v3',
+		'M4 15h3v6H5a1 1 0 0 1-1-1z',
+		'M20 15h-3v6h2a1 1 0 0 0 1-1z',
+		'M3 3l18 18'
+	],
+	'phone-off': [
+		'M5 15.5c-1-1-1-2.5 0-3.4C7 10 9.5 9 12 9s5 1 7 3.1c1 .9 1 2.4 0 3.4l-1.4 1.2a1 1 0 0 1-1.3 0L15 15.5v-2.3a9 9 0 0 0-6 0v2.3l-1.3 1.2a1 1 0 0 1-1.3 0z'
+	]
 } as const satisfies Record<string, readonly string[]>;
 
 export type ExtraIcon = keyof typeof EXTRA_ICONS;

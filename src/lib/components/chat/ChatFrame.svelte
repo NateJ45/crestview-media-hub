@@ -21,6 +21,8 @@
 	import JumpTo from './JumpTo.svelte';
 	import PlacesStrip from './PlacesStrip.svelte';
 	import RoomRail from './RoomRail.svelte';
+	import VoiceBar from './VoiceBar.svelte';
+	import { voice } from '#lib/voice-client.svelte.js';
 
 	let {
 		rooms,
@@ -38,6 +40,18 @@
 		directs?: DmItem[] | null;
 	} = $props();
 
+	// Voice (README "Team chat", "Voice"): this frame is a voice surface, so the call lives while
+	// Chat is open and ends when the person leaves it (the live cue screen's Talk is the other one).
+	const voiceRooms = $derived((page.data.voice as { rooms: string[] } | null)?.rooms ?? null);
+	$effect(() => voice.mount());
+	$effect(() => {
+		if (voiceRooms) return voice.watch(voiceRooms, page.data.realtimeUrl as string | undefined);
+	});
+
+	// In the call's own room the bar sits over the composer instead (ChatRoom).
+	const ownBar = $derived(
+		!!voice.room && (page.data.room as { id?: string } | undefined)?.id === voice.room
+	);
 	const path = $derived(page.url.pathname.replace(/\/$/, ''));
 	const isIndex = $derived(path === '/my/chat');
 	const isDmHome = $derived(path === '/my/chat/dm');
@@ -199,6 +213,7 @@
 		/>
 	</aside>
 	<div class="main">
+		{#if voiceRooms && !ownBar}<div class="vphone"><VoiceBar compact /></div>{/if}
 		{@render children()}
 	</div>
 </div>
@@ -302,6 +317,9 @@
 		white-space: nowrap;
 	}
 	@media (min-width: 1024px) {
+		.vphone {
+			display: none;
+		}
 		.chat {
 			display: grid;
 			grid-template-columns: calc(var(--s-16) * 4.25) minmax(0, 1fr);

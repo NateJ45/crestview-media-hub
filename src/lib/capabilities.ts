@@ -250,6 +250,8 @@ export const CAPABILITIES = {
 	'chat.moderate': ['coordinator', 'admin'],
 	/** Chat: oversee. */
 	'chat.oversee': ['coordinator', 'admin'],
+	/** Chat: join a room's voice call (team rooms, Leaders, Sunday crew; behind chatVoice). */
+	'chat.voice': ['volunteer', 'coordinator', 'admin'],
 	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).

@@ -41,6 +41,8 @@ const mine = {
 	chatMinors: false,
 	gifSearch: false,
 	chatDirect: false,
+	chatVoice: false,
+	voiceMinutesCap: 20000,
 	coverCascadeHours: 24,
 	subsplashFeed: false,
 	creativeLeads: ['Sam', 'Pat'],

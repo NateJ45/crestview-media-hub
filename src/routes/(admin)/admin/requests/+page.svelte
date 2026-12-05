@@ -1,10 +1,11 @@
 <script lang="ts">
 	// Media requests for leaders and church staff: the board for leaders, "My requests" for
 	// everyone (RequestsBoard). The header's one line of state is the count waiting, its one
-	// action is "Ask for something", and a leader's two views are Tabs kept in the address
-	// (`?view=mine`), like every other page's views.
+	// action is "Ask for something", and a leader's two views are view chips kept in the address
+	// (`?view=mine`): the same chips every leader page uses for the views under its tab, so the
+	// page never stacks a second underlined strip under the destination's tabs.
 	import { page } from '$app/state';
-	import { Button, Tabs } from '#lib/components/ui/index.js';
+	import { Button, Chip, ChipRow } from '#lib/components/ui/index.js';
 	import RequestsBoard from '#lib/components/requests/RequestsBoard.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
@@ -21,10 +22,6 @@
 	const view = $derived(
 		data.board && page.url.searchParams.get('view') !== 'mine' ? 'board' : 'mine'
 	);
-	const views = [
-		{ href: '/admin/requests', label: 'Board', sem: 'requests' },
-		{ href: '/admin/requests?view=mine', label: 'My requests', sem: 'details' }
-	];
 	let asking = $state(false);
 </script>
 
@@ -33,14 +30,13 @@
 		<Button icon="plus" onclick={() => (asking = true)}>Ask for something</Button>
 	{/snippet}
 </AdminHeader>
-<div class="adm-col">
+<!-- The view chips sit as close under the destination's tabs as its own sub-views do. -->
+<div class="adm-col" style:gap="var(--s-3)">
 	{#if data.board}
-		<Tabs
-			items={views}
-			current={view === 'mine' ? views[1].href : views[0].href}
-			label="Which requests"
-			stay
-		/>
+		<ChipRow kind="views" label="Which requests">
+			<Chip href="/admin/requests" label="Board" selected={view === 'board'} />
+			<Chip href="/admin/requests?view=mine" label="My requests" selected={view === 'mine'} />
+		</ChipRow>
 	{/if}
 	<RequestsBoard {data} {form} {view} bind:askOpen={asking} />
 </div>

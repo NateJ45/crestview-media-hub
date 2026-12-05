@@ -6,13 +6,22 @@ import { env, waitUntil } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { notifyChat, oversight, setHidden, viewerOf } from '#lib/server/chat.js';
+import { monthUsage, voiceKeysSet } from '#lib/server/chat-voice.js';
+import { getHubSettings } from '#lib/server/hub-settings.js';
+import { chatVoiceOn } from '#lib/hub-settings.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'chat.oversee', url);
 	const view = await oversight(env.DB, viewerOf(locals));
 	if (!view) error(404, 'Not found');
-	return view;
+	// Voice (README "Team chat", "Voice"): the month's participant-minutes against the cap, counts
+	// only, shown while the switch is on.
+	const s = await getHubSettings(env.DB);
+	const voice = chatVoiceOn(s)
+		? { ...(await monthUsage(env.DB)), cap: s.voiceMinutesCap, keys: voiceKeysSet(env) }
+		: null;
+	return { ...view, voice };
 };
 
 export const actions: Actions = {
