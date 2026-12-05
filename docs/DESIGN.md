@@ -916,7 +916,7 @@ from 1024px): use it for any new `position: sticky` in a signed-in page.
 (tabindex -1) full bleed, then `Closing`; background `--bg`, no rounded panel. The first block
 clears the corners (`--topline-h`); the home hero runs under them. `--dock-clear` keeps the foot
 of the page above the Dock; a sticky card uses `--sticky-top`.
-The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9).
+The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) already carries its own sign-in button, so its page passes `prompt={false}` and never repeats it (public polish, 2026-12-05). The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
 
 - **The shape** (2026-11-28): the public side is one landing page (home) with a few pages beside
   it: `/creative`, `/watch`, `/learn`, `/try` and sign in. `/jobs`, `/sunday`, `/get-involved` and
@@ -1322,6 +1322,54 @@ The four dashboards, `/admin` (Today), `/my`, Insights (`/admin/report`) and Rot
   `dashBuild()`, and lay it out as a `.dash` (or mark its card columns `.build`, never nested).
   A new chart reads `--bd` and `--build-data` under `:global(html[data-build='in'])` and switches
   its entrance off under `still`.
+
+## Polish bar (2026-12-05, the polish campaign)
+
+What a finished page looks like. Page sessions walk this list for every page; each line names the
+component to reach for, so a fix lands in the shared piece when the shared piece is wrong (and is
+reported to the foundation session, never patched around in a page).
+
+**Look at it first.** `/dev/kit` (dev server only, a 404 anywhere else, in no nav) draws the shared
+components in their states. Screenshot your page at 1440 and 390, light and dark, Standard and
+Large text, and run the 320 reflow check (`scrollWidth > innerWidth`) before and after.
+
+1. **Header.** One `PageHeader`: title, one-line `lede`, `status`, at most one `primary` action and
+   the rest in `menu`. Views of one thing are `Tabs`; a back link is `back`. No page-local title
+   styles, no second row of buttons.
+2. **Grid and width.** Dashboards and tables use the width (`.dash`, `DataTable`, `AutoGrid`);
+   forms, detail and reading pages take a measure (`FormLayout`, `--measure-form`). One `--gutter`
+   between cards; spacing only from `--s-*` and the page templates, never a hand gap.
+3. **Cards.** `Card` with `title`, `figure`, `link` or `action` in its header (title, figure and
+   action on one line; a long title truncates, never wraps behind a chip). No card inside a card.
+4. **Lists and tables.** Phone: `ListRow` (48 or 56px) or `DataTable` roles. Desktop: `DataTable`
+   with sortable heads, numbers right aligned, truncation with a full-text title, rows 44px. A
+   linked row with its own action button draws no chevron. Filters are one `Toolbar` or one
+   `ChipRow` that scrolls, never two rows of chips.
+5. **Forms.** `Field` for every input: label above, `hint` under, `error` replaces the hint, in
+   words that say how to fix it ("Enter an email address", never "Invalid"). `optional` marks the
+   exception, not the rule. A character counter ends at its input's right edge, and a confirm's
+   summary rows share one baseline. One submit `Button` with `busy`/`busyLabel`; a form that can be lost
+   uses `Sheet dirty`. Destructive or hard-to-undo actions go through `ConfirmSheet` (the safe
+   choice on the left, the action's own word on the button).
+6. **Every state.** Loading is `Skeleton` in the final layout (`rows`, `block`, `profile`), shown
+   after 300ms. Empty is `EmptyState`: `first` explains and offers one action, `filtered` offers
+   "Clear filters", `done` and `nobody` offer nothing. Errors say what happened and what to do;
+   a refusal never reveals who or why (see the page's privacy rules). A completed action toasts
+   within 100ms (`toast`), with Undo where one is possible.
+7. **Controls.** Heights come from `--btn-h`, `--input-h`, `--row-table`, `--row-list` (they follow Standard,
+   Large and Compact; never a pixel height). Touch targets are 44px: a smaller visible control
+   keeps its target with a `::after` inset, and a sideways scroll arrow is `--tap` wide. Icon-only
+   buttons are `IconButton` (label and tooltip). Hover also shows on focus and touch.
+8. **Colour and meaning.** Hues from `semantics.ts`; status is always an icon or word beside the
+   colour (`StatusChip`, `StatusLamp`); "not yet" is neutral, never red.
+9. **Motion.** Toggled blocks `transition:expand`, new things `in:rise`, theme and text size
+   `softSwap`; under `prefers-reduced-motion` fades or nothing; nothing snaps.
+10. **Phone.** One docked `ActionBar` at most, above the tab bar; sheets from the bottom
+    (`Sheet`); no horizontal scroll at 320; Large text never wraps a control onto a line of its
+    own (check the chevron, chip and action cells in every list row).
+
+Finishing check: no console errors, `npm run ui:tokens` still at its baseline, and the page
+works with the keyboard alone (visible 3px focus ring, logical order, Escape closes overlays).
 
 ## Components (`src/lib/components/ui/`)
 
@@ -4043,6 +4091,10 @@ Nathan's Discord phone screenshots, the Slack attach sheet on Mobbin (camera til
 - **Toast**: first name, first words, an "Open" action; the tab title takes "(3) " in front; Sound is off by default and is two soft notes under 0.4 seconds.
 - **Home card**: a headed `Card` with up to two `ListRow`s (what is waiting, the latest announcement); nothing when empty.
 - **Saved messages** page uses the Mentions list's row shape with a Remove button at the row's end (44px under `pointer: coarse`).
+
+### AI helper replies (build D, 2026-12-05)
+
+`ChatAiPanel` draws each reply as a card above the message bar: "Hub", the tag "From Hub (AI), check it" (accent text on the accent tint, AA), "Only you see this", and a Dismiss icon button. Cards rise in (`rise`, fades under reduced motion), stack in a region capped at 45vh that scrolls, and live only in the page: nothing is posted or kept. Waiting is plain words ("Working on it"), never a spinner or a pulse; an `aria-live` status line says when it is done. Answers show sentences with small source numbers and a numbered list of source links; Catch me up is a short bullet list; a panic card shows its own steps; guide drafts and briefs are editable fields (Title, Summary, Guide or Draft) with one action each (Save as a draft guide, Copy the draft). Entry points are small: "@Hub" in the bar, "Catch me up (AI)" and "Draft a brief (AI)" in the room's ••• menu, "Find a panic card (AI)" and "Make a guide draft (AI)" in a message's ••• menu. Only tokens; fields and buttons keep the 40px and 44px coarse controls.
 
 ### Files, link previews, polls, event cards and voice messages (build A2, 2026-12-06)
 

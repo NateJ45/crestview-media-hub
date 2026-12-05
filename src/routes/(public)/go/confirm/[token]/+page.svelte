@@ -26,7 +26,7 @@
 		/>
 	</GoPage>
 {:else if data.state === 'gone'}
-	<GoPage viewer={data.viewer}>
+	<GoPage viewer={data.viewer} prompt={false}>
 		<GoNotice
 			title="That Sunday has changed"
 			body="Here is what the rota says now."
@@ -34,7 +34,7 @@
 		/>
 	</GoPage>
 {:else if data.refused}
-	<GoPage viewer={data.viewer}>
+	<GoPage viewer={data.viewer} prompt={false}>
 		<GoNotice title="We couldn't save that" body={data.refused} />
 	</GoPage>
 {:else}

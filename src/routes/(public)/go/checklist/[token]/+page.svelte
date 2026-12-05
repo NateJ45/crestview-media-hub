@@ -23,7 +23,7 @@
 		/>
 	</GoPage>
 {:else if data.state === 'gone'}
-	<GoPage viewer={data.viewer}>
+	<GoPage viewer={data.viewer} prompt={false}>
 		<GoNotice
 			title="That Sunday has changed"
 			body="Here is what the rota says now."

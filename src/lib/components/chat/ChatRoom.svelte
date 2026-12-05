@@ -40,6 +40,7 @@
 	import CoverLines from './CoverLines.svelte';
 	import CrewTicket from './CrewTicket.svelte';
 	import HubStrip from './HubStrip.svelte';
+	import ChatAiPanel from './ChatAiPanel.svelte';
 	import VoiceJoin from './VoiceJoin.svelte';
 	import VoiceBar from './VoiceBar.svelte';
 	import { voice } from '#lib/voice-client.svelte.js';
@@ -120,6 +121,29 @@
 		if (body.trim().startsWith('/') && hub && (await hub.command(body)))
 			return { ok: true as const };
 		return feed.send(body, null, ref);
+	}
+	// The AI helpers (docs/REFERENCE.md "AI helpers"): only when the hub offers them, never in a direct
+	// message or the live sheet. Every one runs because this person pressed it.
+	let ai = $state<ReturnType<typeof ChatAiPanel>>();
+	const aiOn = $derived(!!page.data.chatAi && !room.dm && !embedded);
+	/** "@Hub question" asks the hub instead of posting; anything else is a normal message. */
+	function hubAsk(body: string) {
+		const m = aiOn ? /^@hub\b[\s,:]*([\s\S]*)$/i.exec(body.trim()) : null;
+		if (!m) return null;
+		void ai?.ask(m[1]);
+		return Promise.resolve({ ok: true as const });
+	}
+	function aiItems(m: ChatMessage) {
+		const items: { label: string; onselect: () => void }[] = [];
+		if (m.state !== 'shown') return items;
+		if (sunday)
+			items.push({ label: 'Find a panic card (AI)', onselect: () => void ai?.findPanic(m.id) });
+		if (page.data.chatAi?.draft)
+			items.push({
+				label: 'Make a guide draft (AI)',
+				onselect: () => void ai?.makeGuide(room.id.startsWith('thread:') ? null : (m.root ?? m.id))
+			});
+		return items;
 	}
 	let pinsOpen = $state(false);
 	let pins = $state<ChatMessage[]>([]);
@@ -280,6 +304,10 @@
 		embedded
 			? []
 			: [
+					...(aiOn ? [{ label: 'Catch me up (AI)', onselect: () => void ai?.catchUp() }] : []),
+					...(aiOn && room.id.startsWith('thread:')
+						? [{ label: 'Draft a brief (AI)', onselect: () => void ai?.makeBrief() }]
+						: []),
 					...(room.mayRename
 						? [{ label: 'Rename this room', onselect: () => openEdit('rename') }]
 						: []),
@@ -581,6 +609,7 @@
 					onquote={feed.mayPost ? quote : undefined}
 					moveToLibrary={room.moveToLibrary}
 					onedit={(body) => composer?.fill(body)}
+					extra={aiOn ? aiItems : undefined}
 					onperson={embedded ? undefined : openCard}
 					more={hub ? (m) => hub?.actionsFor(m) ?? [] : undefined}
 				>
@@ -598,13 +627,14 @@
 					{#if !embedded && voice.room === room.id}
 						<div class="vdock"><VoiceBar compact /></div>
 					{/if}
+					{#if aiOn}<ChatAiPanel bind:this={ai} room={room.id} />{/if}
 					{#if feed.mayPost}
 						{#snippet composerVoice()}
 							<VoiceJoin variant="composer" room={room.id} label={heading} />
 						{/snippet}
 						<Composer
 							bind:this={composer}
-							onsend={sendOrCommand}
+							onsend={(body, ref) => hubAsk(body) ?? sendOrCommand(body, ref)}
 							onpicture={room.pictures
 								? (pic, caption, ref) => feed.sendPicture(pic, caption, null, ref)
 								: undefined}

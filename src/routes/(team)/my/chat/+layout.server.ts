@@ -13,7 +13,7 @@ import { error } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { ROOM_TEAMS } from '#lib/chat.js';
-import { gifSearchOn } from '#lib/hub-settings.js';
+import { chatAiOn, gifSearchOn } from '#lib/hub-settings.js';
 import { requireCan } from '#lib/server/guards.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import {
@@ -60,6 +60,12 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		]);
 	// GIF search shows only with the switch on AND the Giphy key set (the endpoint checks both too).
 	const gifSearch = !!env.GIPHY_API_KEY && gifSearchOn(settings);
+	// The AI helpers (server/chat-ai.ts) show their buttons only with the switch on, the key set and
+	// the capability; the door re-checks everything, and a young person's request is refused there.
+	const chatAi =
+		!!env.ANTHROPIC_API_KEY && chatAiOn(settings) && can(locals.roles, 'chat.ai')
+			? { draft: can(locals.roles, 'chat.ai.draft') }
+			: null;
 	const voice = vs.on
 		? {
 				rooms: list.rooms
@@ -124,6 +130,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		shelf,
 		recentEmoji: recent,
 		gifSearch,
+		chatAi,
 		voice
 	};
 };
