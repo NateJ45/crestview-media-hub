@@ -2412,7 +2412,7 @@ Team news (`/admin/news`, `/my/news`, the card on My Sundays) is a feed of wide 
 title and words right); pinned items carry a "Pinned" badge, "New" is an info badge, and the
 audience shows as a badge only when the item is not for everyone. Update 2026-12-03 (wave 2.3, `team/NewsList`, shared with `/worship/news`): a card is the title, the "From", "New" and "Pinned" words, the body clamped by `ui/Clamp` (four lines on a phone, twelve from 1024px, "Read more" in place) and one footer line, the day at the left and the audience words at the right (`audienceWords`, shown for every item, so the audience badge is gone). "Write team news" is in the header menu (`PageHeader menu`, by capability), not a header button. The email words editor
 (`/admin/emails/<kind>`) shows the words beside a sticky preview from 1200px, with the fixed live
-parts listed as "Filled in for each person, always there". Both use the content templates.
+parts shown in their place as the locked block "The hub writes this part" (`content/FixedParts`, "Content polish"). Both use the content templates.
 
 ## Team directory and profiles
 
@@ -4348,6 +4348,17 @@ Every content editor (job wording, links, order, hub settings, pages, checklists
 ### Live previews
 
 Job wording, training links and the usual order draw the REAL reader components from the draft in the frame's `preview` card (`content/previews/`: `JobPreview` uses `JobCardsGrid` and `JobCardsTabs`, `LinksPreview` the list's own renderer, `OrderPreview` `CueTile`), never a mock-up. `PreviewShell` makes it inert (no clicks or tab stops), turns off the public scroll reveal inside it, keeps a reader's width when folded under the form, and shows a "Your draft" / "Live" (or "Built-in") switch only when they differ. The bar's Preview moves focus to it. When a renderer needs data it does not take, give it an optional prop rather than copying its markup (Brush up is the one exception: its list is drawn inline in the checklist page, so its preview uses the same `Card` and `ListRow`).
+
+### Content polish (2026-12-05)
+
+- **All content** (`content/ContentMap`): the groups flow into columns (CSS columns, a card never splits), so a wide screen shows the whole map without a long scroll; one column on a phone. Nothing matching the filter gets an `EmptyState`, never a blank panel.
+- **List index pages** (`content/ListIndex`, used by Training links and Social lists): a page that lists several editable lists draws each as ONE whole-row link to its editor, like All content, never a row plus an Edit button. One chip says where it stands (Built-in, Live, Changes not live); the meta line says what the list is, "Where: ..." and "Edited by ...". "Built-in" is said by the chip once, never as a sentence in each row. Social lists are grouped by what they are for (checklists, words to borrow, rules and playbook, youth account). A table drops a column nobody has anything in (the jobs list's "Last edited").
+- **Settings saved together** (`content/ToggleRow`): on a settings form with one Save (Hub settings), an on/off setting is a row with its name and one line of help on the left and a switch with the word On or Off on the right. It is a real checkbox with `role="switch"` that posts with the form; the whole row is its label. `ui/Switch` is the other kind (it saves the moment it is pressed): never mix the two on one page. A setting that belongs to a switch (voice minutes a month) sits right under it. Settings have no draft and no preview, so `EditorBar single` draws only More and Save, never two dimmed buttons that can never act.
+- **Email words** (`content/FixedParts`): the parts the hub writes sit in their place between the fields a person types in, as a dashed block on the page colour with a lock and the heading "The hub writes this part", the parts listed in order. It must never look like a field (no white box, no input edge) and never like a card to open.
+- **Fields side by side line up**: two fields in one row keep hints of the same length (one line each), so their inputs sit on one line (the news editor's "Who is it for?" and "Keep it at the top until").
+- **An editor beside a list pane** (`content/PaneStack` in the brand, jobs, links and social layouts): the pane's detail side gets the page's one-gutter rhythm, so the bar, the form and History never touch. `EditorFrame previewWide` is only for an editor that has a preview; without one the Details card keeps its narrow column beside the form. The bar's saved line gives way first in a narrow column, so its buttons stay on one row, and if they wrap they wrap to the right edge. `HistoryTable` keeps a gutter above itself.
+- **Nothing under a form is wider than the form**: in the news and meeting editors the cards after the form (Answers, "As the team sees it now", History) sit in a `head-col` at the form's 960px measure. A field with no partner runs the full width of the form; it is never left as half a row beside a blank.
+- **An empty list** in `ListEditor` says what to press: "This list is empty. “Add a person” starts it."
 
 ## One editor frame, share panel, sign-up steps (2026-11-30, fix-s1-editors)
 

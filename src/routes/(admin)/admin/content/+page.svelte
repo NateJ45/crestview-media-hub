@@ -7,6 +7,7 @@
 	// removable chips with Clear and a count. DESIGN.md "Lists and tables".
 	import { Card, EmptyState, FilterBar, ListRow, StatusChip } from '#lib/components/ui/index.js';
 	import { CHIP, narrow, STATUS_OPTIONS, type RowState } from '#lib/content-list.js';
+	import ContentMap from '#lib/components/content/ContentMap.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { fmtAgo } from '../format.js';
 	import type { PageProps } from './$types';
@@ -26,7 +27,11 @@
 	};
 	const last = (by: string | null, at: string | null) =>
 		by && at
-			? `Edited by ${by}, ${fmtAgo(at).replace(/^(Just|An|Yesterday)/, (w) => w.toLowerCase())}`
+			? // Non-breaking spaces: the fact moves to the next line whole, never "Edited / by Pat".
+				`Edited by ${by}, ${fmtAgo(at).replace(/^(Just|An|Yesterday)/, (w) => w.toLowerCase())}`.replace(
+					/ /g,
+					' '
+				)
 			: '';
 
 	const shown = $derived(narrow(data.groups, q, status));
@@ -67,21 +72,25 @@
 		count={applied.length ? `${count} of ${data.total}` : undefined}
 	/>
 
-	{#each shown as g (g.key)}
-		<Card title={g.label} titleId="g-{g.key}" sem={sems[g.key]} pad="flush">
-			<ul class="ui-list" aria-labelledby="g-{g.key}">
-				{#each g.rows as r (r.id)}
-					<ListRow title={r.name} href={r.href} facts={[r.hint, last(r.by, r.at)]}>
-						{#snippet trailing()}
-							{#if r.rowState}<StatusChip state={CHIP[r.rowState]} />{/if}
-						{/snippet}
-					</ListRow>
-				{/each}
-			</ul>
-		</Card>
+	{#if shown.length}
+		<ContentMap>
+			{#each shown as g (g.key)}
+				<Card title={g.label} titleId="g-{g.key}" sem={sems[g.key]} pad="flush">
+					<ul class="ui-list" aria-labelledby="g-{g.key}">
+						{#each g.rows as r (r.id)}
+							<ListRow title={r.name} href={r.href} facts={[r.hint, last(r.by, r.at)]}>
+								{#snippet trailing()}
+									{#if r.rowState}<StatusChip state={CHIP[r.rowState]} />{/if}
+								{/snippet}
+							</ListRow>
+						{/each}
+					</ul>
+				</Card>
+			{/each}
+		</ContentMap>
 	{:else}
 		<EmptyState title="Nothing matches" icon="search">
 			Try other words, or clear the filters to see everything you can change.
 		</EmptyState>
-	{/each}
+	{/if}
 </div>

@@ -195,8 +195,8 @@
 						bind:value={audience}
 						options={audienceOptions}
 						hint="{reach === 1
-							? '1 person'
-							: `${reach} people`} will see this. Leaders and editors always see everything."
+							? '1 person sees'
+							: `${reach} people see`} this, plus leaders and editors."
 						error={f?.field === 'audience' ? f.message : null}
 					/>
 					<div>
@@ -208,7 +208,7 @@
 							min={data.today}
 							bind:value={pinUntil}
 							error={f?.field === 'pinUntil' ? f.message : null}
-							hint="Leave it empty if it does not need to stay at the top. Pinned news also goes in the Wednesday email."
+							hint="Optional. Pinned news also goes in the Wednesday email."
 						/>
 						{#if pinUntil}
 							<Button type="button" variant="quiet" onclick={() => (pinUntil = '')}>
@@ -244,19 +244,21 @@
 
 		<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>
 		<form id="archive-form" method="POST" action="?/archive" use:enhance={submit} hidden></form>
+	{/if}
 
-		{#if data.live && data.doc.published}
+	<!-- The cards under the form keep the form's measure, so nothing is wider than what is above it. -->
+	<div class="head-col" style:--head-m="960px">
+		{#if !archived && data.live && data.doc.published}
 			<Card pad="lg" title="As the team sees it now" figure={fmtStamp(data.doc.published.at)}>
 				<BlockBody doc={data.live} interactive={false} />
 			</Card>
 		{/if}
-	{/if}
-
-	<HistoryTable
-		revisions={data.revisions}
-		words={actionWords}
-		{submit}
-		busy={submitting}
-		restorable={(r) => !archived && r.action !== 'archive' && r.action !== 'unarchive'}
-	/>
+		<HistoryTable
+			revisions={data.revisions}
+			words={actionWords}
+			{submit}
+			busy={submitting}
+			restorable={(r) => !archived && r.action !== 'archive' && r.action !== 'unarchive'}
+		/>
+	</div>
 </ContentEditor>
