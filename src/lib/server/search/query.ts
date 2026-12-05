@@ -2,6 +2,7 @@
 // (viewer.ts `visibleUnit`), so a row above their capabilities is never returned, counted,
 // quoted or used to correct a spelling. No free-form SQL: words are reduced to letters and
 // digits and quoted before they reach MATCH.
+import { CHAT_FILTER_EXISTS, chatFilterBinds } from '../chat-hub.js';
 import {
 	UNIT_KINDS,
 	isUnitKind,
@@ -29,6 +30,7 @@ import {
 	type Slot,
 	type SynonymGroup
 } from '#lib/search/text.js';
+import type { ChatFilters } from '#lib/chat-hub.js';
 import { namedKinds, score, WEIGHTS } from './weights.js';
 import { visible, visibleUnit, type Scope } from './viewer.js';
 
@@ -485,6 +487,61 @@ export async function searchUnits(
 		partial,
 		symptom: !!symptom,
 		ranked: kept.map((k) => k.hit)
+	};
+}
+
+/**
+ * Chat search with filters (build E): `from:`, `in:`, `has:file|picture|link`, `after:`,
+ * `before:`, `on:`. Every row is read through `visibleUnit`, the same rule as every other search,
+ * so a room the person cannot open (the `chat:<room>` tokens, the doors of `accessForRoom`) gives
+ * nothing, however it is filtered. The typed values are bound parameters of fixed predicates
+ * (never part of the SQL text), each reduced to letters, numbers and joiners by `parseFilters`.
+ * With words the match is the usual MATCH over the index; with none, the newest chat rows that
+ * pass the filters. File-name rows are `chat:<message>:<file>`, so the message is the number
+ * after `chat:`.
+ */
+export async function searchChatFiltered(
+	db: D1Database,
+	scope: Scope,
+	words: string,
+	f: ChatFilters,
+	opts: { perGroup?: number } = {}
+): Promise<Found> {
+	const q = words.trim().slice(0, 200);
+	const limit = Math.min(opts.perGroup ?? 50, 100);
+	const slots = contentWords(q).length ? slotsFor(q, await synonymGroups(db)) : [];
+	const match = slots.length ? matchFor(slots) : '';
+	const where = `u.kind = 'chat' AND ${visibleUnit('u')}
+		AND ${CHAT_FILTER_EXISTS}
+		AND (?11 = '' OR u.date >= ?11) AND (?12 = '' OR u.date <= ?12)`;
+	const tail = [...chatFilterBinds(f), f.after, f.before];
+	const { results } = match
+		? await db
+				.prepare(
+					`SELECT ${COLS}, ${BM} FROM search_fts JOIN search_units u ON u.id = search_fts.rowid
+					 WHERE search_fts MATCH ?1 AND ${where} ORDER BY bm LIMIT ${limit}`
+				)
+				.bind(match, ...binds(scope), ...tail)
+				.all<Row>()
+		: await db
+				.prepare(
+					`SELECT ${COLS}, 0 AS bm FROM search_units u
+					 WHERE ?1 = '' AND ${where} ORDER BY u.date DESC, u.seq LIMIT ${limit}`
+				)
+				.bind('', ...binds(scope), ...tail)
+				.all<Row>();
+	const terms = new Set(slots.flatMap((s) => s.alts.flatMap((a) => a.term.split(' '))));
+	const hits = results.map((r, i) => toHit(r, terms, results.length - i));
+	const count = new Set(hits.map((h) => h.ref)).size;
+	return {
+		q,
+		groups: hits.length ? [{ kind: 'chat', hits, count }] : [],
+		total: count,
+		answer: null,
+		corrected: null,
+		partial: false,
+		symptom: false,
+		ranked: hits
 	};
 }
 

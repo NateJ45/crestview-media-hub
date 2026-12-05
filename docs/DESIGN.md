@@ -4222,3 +4222,10 @@ References: Slack's channel sections, bookmarks bar and slash-command replies, D
 - **Hub line:** the writer is "Hub" with a "Hub line" chip and an Open link under the words; never red, never a pulse.
 - **Messages:** "(edited)" in `--t-xs` after the words; #help-desk roots carry a chip with the tag and "Answered". Edit, Forward, the shortcuts, Answered and Tag sit in the More menu (no new hover buttons) and open one `Sheet`.
 - **Chat settings, Hub lines and tools:** a switch per line kind, Incoming webhooks (the link shown once in a `--sf2` box with Copy), Workflows (room, Starts when, Then, words).
+
+### Chat: search filters, canvases and crew status (build E, 2026-12-06)
+
+- **Search filters:** typed as words (`from:sam in:av-team has:file after:2026-12-01`); the results page shows the ones in use as a row of chips under the box, each with a remove control, and the empty state names the filters. Hub tokens only, 44px chips under `pointer: coarse`.
+- **Canvas pill:** first in the tool strip, an outlined pill with a book icon and "Canvas: <title>" (one line, ellipsis). It opens a `Sheet`; the page is read at `--t-read`. Leaders see "Add a canvas" when there is none, and Take it down, Change it and Close in the sheet footer; Save and Cancel while writing.
+- **Jump to date:** a text button in the tool strip; a sheet with a date field and Show, then the room's first page from that day, oldest first, first name and time on one line. Taken-down and hidden messages read as their state word.
+- **Crew status:** under the ticket in a crew room, one calm sentence and, for people who can see booth lamps, a single lamp with a word. Never red, never a pulse, no countdown.

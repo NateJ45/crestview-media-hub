@@ -30,6 +30,7 @@ import {
 	SCHEDULE_MAX_MS,
 	SLOW_STEPS,
 	cleanBookmark,
+	cleanCanvas,
 	cleanLine,
 	cleanPath,
 	cleanWorkflow,
@@ -49,6 +50,7 @@ import {
 	parseRemind,
 	weeklyDue,
 	workflowWords,
+	type ChatFilters,
 	type LineKind,
 	type RoomRules,
 	type WorkflowInput
@@ -465,6 +467,121 @@ export async function moveBookmark(
 	return { ok: true, roomId: a.roomId, rev: await bump(db, a.roomId) };
 }
 
+// ---------- canvas ----------
+
+export interface CanvasView {
+	title: string;
+	body: string;
+	/** The version this copy is; a save sends it back, and a stale one is refused. */
+	rev: number;
+	updatedAt: string;
+	/** First name only. */
+	by: string;
+}
+
+/** A room's pinned canvas, or null (none, or archived). The caller has opened the room already. */
+export async function getCanvas(db: D1Database, roomId: string): Promise<CanvasView | null> {
+	const r = await db
+		.prepare(
+			`SELECT title, body, rev, updated_by, updated_at FROM chat_canvases
+			 WHERE room_id = ? AND archived_at IS NULL`
+		)
+		.bind(roomId)
+		.first<{ title: string; body: string; rev: number; updated_by: string; updated_at: string }>()
+		.catch(() => null);
+	return r
+		? {
+				title: r.title,
+				body: r.body,
+				rev: r.rev,
+				updatedAt: r.updated_at,
+				by: r.updated_by === HUB_AUTHOR ? 'Hub' : firstNameOf(r.updated_by)
+			}
+		: null;
+}
+
+/**
+ * Save the room's canvas (`chat.moderate`, which is `a.moderate`): a title and Markdown. `rev` is the
+ * version the person was looking at (0 for a first canvas), so a stale page is refused instead of
+ * overwriting. Every saved version is kept (`chat_canvas_revisions`); the audit row holds ids only.
+ * Nothing is deleted.
+ */
+export async function saveCanvas(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	input: { title: unknown; body: unknown; rev: unknown },
+	now = new Date()
+): Promise<Change> {
+	if (!a.moderate || a.kind === 'dm' || a.kind === 'ask' || a.kind === 'first')
+		return { ok: false, message: 'Only the people who look after this room write its canvas.' };
+	const c = cleanCanvas(input.title, input.body);
+	if (!c.ok) return c;
+	const expected = Number(input.rev);
+	if (!Number.isSafeInteger(expected) || expected < 0)
+		return { ok: false, message: 'That is not available now.' };
+	const at = now.toISOString();
+	const row = await db
+		.prepare(`SELECT rev, archived_at FROM chat_canvases WHERE room_id = ?`)
+		.bind(a.roomId)
+		.first<{ rev: number; archived_at: string | null }>();
+	// An archived canvas reads as none: the page sent 0 for it.
+	const current = row && !row.archived_at ? row.rev : 0;
+	if (expected !== current)
+		return {
+			ok: false,
+			message: 'Someone changed the canvas while you were writing. Open it again.'
+		};
+	const next = (row?.rev ?? 0) + 1;
+	const done = row
+		? await db
+				.prepare(
+					`UPDATE chat_canvases SET title = ?3, body = ?4, rev = rev + 1, updated_by = ?5, updated_at = ?6,
+					 archived_at = NULL, archived_by = NULL WHERE room_id = ?1 AND rev = ?2`
+				)
+				.bind(a.roomId, row.rev, c.title, c.body, v.key, at)
+				.run()
+		: await db
+				.prepare(
+					`INSERT OR IGNORE INTO chat_canvases (room_id, title, body, rev, updated_by, updated_at)
+					 VALUES (?1, ?2, ?3, 1, ?4, ?5)`
+				)
+				.bind(a.roomId, c.title, c.body, v.key, at)
+				.run();
+	if (!done.meta?.changes)
+		return {
+			ok: false,
+			message: 'Someone changed the canvas while you were writing. Open it again.'
+		};
+	await db
+		.prepare(
+			`INSERT INTO chat_canvas_revisions (room_id, rev, title, body, by, at) VALUES (?, ?, ?, ?, ?, ?)`
+		)
+		.bind(a.roomId, next, c.title, c.body, v.key, at)
+		.run();
+	await audit(db, v.key, 'chatCanvas', { room: a.roomId, rev: next });
+	return { ok: true, roomId: a.roomId, rev: await bump(db, a.roomId) };
+}
+
+/** Take the canvas down. The row and every revision stay; a later save brings it back as a new version. */
+export async function archiveCanvas(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	now = new Date()
+): Promise<Change> {
+	if (!a.moderate) return { ok: false, message: 'That is not available now.' };
+	const r = await db
+		.prepare(
+			`UPDATE chat_canvases SET archived_at = ?, archived_by = ? WHERE room_id = ? AND archived_at IS NULL`
+		)
+		.bind(now.toISOString(), v.key, a.roomId)
+		.run();
+	if (!r.meta?.changes) return { ok: false, message: 'There is no canvas to take down.' };
+	await audit(db, v.key, 'chatCanvasOff', { room: a.roomId });
+	return { ok: true, roomId: a.roomId, rev: await bump(db, a.roomId) };
+}
+
 // ---------- edit, forward ----------
 
 /** Edit your own words. The words before are kept for chat.oversee (`chat_edits`). */
@@ -519,6 +636,34 @@ export async function editHistory(
 		.bind(id, a.roomId)
 		.all<{ body: string; at: string }>();
 	return results;
+}
+
+/**
+ * The words a message shortcut ("Make a to-do", "Report a fault", "Start a guide draft", "Add to
+ * the shoot board") puts in the target form. Only the message's id travels in the link; the words
+ * are read here, through the room's own door, from a shown message in a room whose words may
+ * travel (never a direct message, ask, Leaders, First Sunday or prayer room), one clean line of
+ * at most 280 characters. Anything else is empty, so the form just opens blank.
+ */
+export async function messageWords(
+	db: D1Database,
+	v: ChatViewer,
+	id: unknown,
+	now = new Date()
+): Promise<string> {
+	const n = Number(id);
+	if (!Number.isSafeInteger(n) || n <= 0) return '';
+	const m = await db
+		.prepare(
+			`SELECT room_id, body FROM chat_messages WHERE id = ? AND taken_down_at IS NULL AND hidden_at IS NULL`
+		)
+		.bind(n)
+		.first<{ room_id: string; body: string }>()
+		.catch(() => null);
+	if (!m?.body || !isRoomId(m.room_id)) return '';
+	const a = await accessForRoom(db, v, m.room_id, now);
+	if (!a.ok || staysPut(a)) return '';
+	return cleanLine(snippetOf(m.body, 280));
 }
 
 /** Rooms whose words never travel: direct messages, asks, Leaders, First Sundays, prayer. */
@@ -1087,16 +1232,21 @@ export async function receiveHook(
 	const p = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
 	const words = cleanLine(p.text ?? p.message ?? p.content);
 	if (!words) return 'empty';
-	const hour = await db
-		.prepare(`SELECT COUNT(*) AS n FROM chat_hook_uses WHERE hook_id = ? AND at > ?`)
-		.bind(id, new Date(now.getTime() - 3600_000).toISOString())
-		.first<{ n: number }>();
-	if ((hour?.n ?? 0) >= HOOK_PER_HOUR) return 'limit';
 	const at = now.toISOString();
-	await db.batch([
-		db.prepare(`INSERT INTO chat_hook_uses (hook_id, at) VALUES (?, ?)`).bind(id, at),
-		db.prepare(`UPDATE chat_hooks SET last_at = ?, uses = uses + 1 WHERE id = ?`).bind(at, id)
-	]);
+	// ONE guarded insert: the row goes in only while fewer than HOOK_PER_HOUR are in the last hour,
+	// so two posts racing for the last place cannot both get it.
+	const slot = await db
+		.prepare(
+			`INSERT INTO chat_hook_uses (hook_id, at)
+			 SELECT ?1, ?2 WHERE (SELECT COUNT(*) FROM chat_hook_uses WHERE hook_id = ?1 AND at > ?3) < ?4`
+		)
+		.bind(id, at, new Date(now.getTime() - 3600_000).toISOString(), HOOK_PER_HOUR)
+		.run();
+	if (!slot.meta?.changes) return 'limit';
+	await db
+		.prepare(`UPDATE chat_hooks SET last_at = ?, uses = uses + 1 WHERE id = ?`)
+		.bind(at, id)
+		.run();
 	await postHubLine(
 		db,
 		{
@@ -1445,3 +1595,30 @@ export async function runChatHub(db: D1Database, env: Env, now = new Date()): Pr
 		console.error('chat hub pull failed', (e as Error)?.name);
 	}
 }
+
+/**
+ * The chat half of a filtered search (build E; `searchChatFiltered` in search/query.ts): a fixed
+ * predicate on a search unit `u` whose ref is `chat:<message>[:<file>]`. The typed values are the
+ * bound parameters ?6 to ?10 (see `chatFilterBinds`), never part of this text. It lives here
+ * because only this module, chat.ts and chat-notify.ts may name the chat tables.
+ */
+export const CHAT_FILTER_EXISTS = `EXISTS (
+		  SELECT 1 FROM chat_messages m JOIN chat_rooms r ON r.id = m.room_id
+		  WHERE m.id = CAST(substr(u.ref, 6) AS INTEGER)
+		    AND (?6 = '' OR LOWER(m.author) = ?6 OR LOWER(m.author) LIKE ?6 || ' %')
+		    AND (?7 = '' OR r.id = ?7 OR r.id = 'hub:' || ?7 OR r.id = 'job:' || ?7 OR r.id = 'team:' || ?7
+		         OR REPLACE(LOWER(r.title), ' ', '-') = ?7)
+		    AND (?8 = 0 OR EXISTS (SELECT 1 FROM chat_files cf WHERE cf.message_id = m.id AND cf.archived_at IS NULL))
+		    AND (?9 = 0 OR EXISTS (SELECT 1 FROM chat_pictures cp WHERE cp.message_id = m.id)
+		         OR EXISTS (SELECT 1 FROM chat_files cf WHERE cf.message_id = m.id AND cf.archived_at IS NULL AND cf.kind = 'picture'))
+		    AND (?10 = 0 OR m.body LIKE '%http://%' OR m.body LIKE '%https://%')
+		)`;
+
+/** The values for ?6 to ?10 of `CHAT_FILTER_EXISTS`, in order. */
+export const chatFilterBinds = (f: ChatFilters): (string | number)[] => [
+	f.from,
+	f.room,
+	f.hasFile ? 1 : 0,
+	f.hasPicture ? 1 : 0,
+	f.hasLink ? 1 : 0
+];

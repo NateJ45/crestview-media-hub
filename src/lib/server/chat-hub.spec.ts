@@ -130,6 +130,24 @@ describe('incoming webhooks', () => {
 			expect(await receiveHook(db, env, h.id, h.token, { text: `line ${i}` }, now)).toBe('ok');
 		expect(await receiveHook(db, env, h.id, h.token, { text: 'one more' }, now)).toBe('limit');
 	});
+	it('two posts racing for the last place cannot both get it', async () => {
+		const h = await createHook(db, jordan, 'hub:announcements', 'Planner');
+		if (!h.ok) throw new Error(h.message);
+		const now = new Date();
+		for (let i = 0; i < 29; i++) await receiveHook(db, env, h.id, h.token, { text: `l${i}` }, now);
+		const out = await Promise.all([
+			receiveHook(db, env, h.id, h.token, { text: 'racer a' }, now),
+			receiveHook(db, env, h.id, h.token, { text: 'racer b' }, now),
+			receiveHook(db, env, h.id, h.token, { text: 'racer c' }, now)
+		]);
+		expect(out.filter((o) => o === 'ok')).toHaveLength(1);
+		expect(out.filter((o) => o === 'limit')).toHaveLength(2);
+		const n = await db
+			.prepare(`SELECT COUNT(*) AS n FROM chat_hook_uses WHERE hook_id = ?`)
+			.bind(h.id)
+			.first<{ n: number }>();
+		expect(n?.n).toBe(30);
+	});
 });
 
 describe('room rules, edits, forwards and commands', () => {

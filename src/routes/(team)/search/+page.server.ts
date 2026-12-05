@@ -2,6 +2,7 @@
 // palette's /search.json/q; nothing here is cached.
 import { dev } from '$app/env';
 import { env } from 'cloudflare:workers';
+import { hasChatFilters, parseFilters } from '#lib/chat-hub.js';
 import { requireCan } from '#lib/server/guards.js';
 import { facets } from '#lib/server/search/query.js';
 import { runSearch } from '#lib/server/search/run.js';
@@ -36,7 +37,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		q,
 		filters,
 		result,
-		facets: q ? await facets(env.DB, await scopeFor(env.DB, viewer), q) : null,
+		facets:
+			q && !hasChatFilters(parseFilters(q).f)
+				? await facets(env.DB, await scopeFor(env.DB, viewer), q)
+				: null,
 		/** Whether "Ask the hub" can be used here, and whether to say how to turn it on. */
 		ask: { on: !!providers.answer, canTurnOn: locals.roles.includes('admin') },
 		voice: await voiceOn(env.DB).catch(() => false)

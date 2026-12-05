@@ -17,6 +17,9 @@ import {
 	pairUp,
 	parseCommand,
 	parseFilters,
+	hasChatFilters,
+	filterChips,
+	withoutFilter,
 	parsePoll,
 	parseRemind,
 	weeklyDue
@@ -147,6 +150,18 @@ describe('pack-down note, filters and pairing', () => {
 		const { words, f } = parseFilters('from:Pat in:#help-desk has:file after:2026-12-01 mic');
 		expect(words).toBe('mic');
 		expect(f).toMatchObject({ from: 'pat', room: 'help-desk', hasFile: true, after: '2026-12-01' });
+	});
+	it('reads picture and day filters, and keeps anything odd as plain words', () => {
+		const a = parseFilters('has:picture on:2026-12-06');
+		expect(a.words).toBe('');
+		expect(a.f).toMatchObject({ hasPicture: true, after: '2026-12-06', before: '2026-12-06' });
+		expect(hasChatFilters(a.f)).toBe(true);
+		expect(filterChips(a.f).map((c) => c.label)).toEqual(['Has a picture', 'On 2026-12-06']);
+		expect(withoutFilter('mic has:picture on:2026-12-06', 'on:2026-12-06')).toBe('mic has:picture');
+		// A bad day, a quote or SQL-looking value is not a filter: it stays in the words.
+		const b = parseFilters("after:2026-13-45 from:x';drop in:a%b");
+		expect(hasChatFilters(b.f)).toBe(false);
+		expect(b.words).toBe("after:2026-13-45 from:x';drop in:a%b");
 	});
 	it('pairs people across teams, each once, the same way for the same month', () => {
 		const people = [

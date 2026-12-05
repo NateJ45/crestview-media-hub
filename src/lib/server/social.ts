@@ -7,6 +7,7 @@
 // fails `isPublicReady`, with the under-18 hold read for BOTH the website and the social
 // consent. The check runs on the server at the move, whatever the page showed.
 import { audit } from './db.js';
+import { socialLine } from './chat-lines.js';
 import {
 	getMedia,
 	isPublicReady,
@@ -344,6 +345,7 @@ export async function movePost(
 		.first<Row>();
 	if (!r) return { ok: false, problem: 'missing' };
 	await audit(db, by, 'social.move', { id, from: p.state, to });
+	await socialLine(db, { id, state: to, account: r.account }, now);
 	return { ok: true, post: toPost(r) };
 }
 

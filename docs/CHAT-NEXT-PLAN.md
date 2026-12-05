@@ -1,6 +1,6 @@
 # Chat, next: settings, rooms, the Hub bot and AI
 
-Status: agreed with Nathan on 2026-12-05 ("All rooms + bot + AI"). Builds A1, A2 and B are built; build C (sections 2, 2b, 2c, the C items of 4 and most of 7) is built behind `chatHubRooms` (docs/REFERENCE.md "Build C"); not yet: search filters and jump to date, file names in search, the Sunday status line, canvases. It
+Status: agreed with Nathan on 2026-12-05 ("All rooms + bot + AI"). Builds A1, A2 and B are built; build C (sections 2, 2b, 2c, the C items of 4 and most of 7) is built behind `chatHubRooms` (docs/REFERENCE.md "Build C"); build E (2026-12-06, docs/REFERENCE.md "Build E") finished search filters and jump to date, file names in search, the posters, the crew status line, shortcut prefill and canvases. It
 follows `docs/CHAT-PLAN.md` (steps 1 to 6 built, DMs, presence and voice in progress) and keeps
 every rule there unless this file says otherwise.
 

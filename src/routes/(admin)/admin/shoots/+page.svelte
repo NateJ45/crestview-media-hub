@@ -3,6 +3,7 @@
 	// who has a spot, upload state, album link). "Post a shoot" and "Edit" open one sheet.
 	// Archive and "Mark done" are buttons in the row; nothing is ever deleted.
 	import { enhance } from '$app/forms';
+	import { untrack } from 'svelte';
 	import { Button, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
@@ -106,6 +107,18 @@
 		needs = '2';
 		open = true;
 	}
+	// A chat message's "Add to the shoot board": the New shoot sheet opens with its words as the
+	// brief (server/chat-prefill.ts); the save is the same action and checks as a typed one.
+	let prefilled = false;
+	$effect(() => {
+		const words = data.prefill;
+		if (prefilled || !words) return;
+		prefilled = true;
+		untrack(() => {
+			openNew();
+			brief = words;
+		});
+	});
 	function openEdit(s: Shoot) {
 		id = s.id;
 		title = s.title;

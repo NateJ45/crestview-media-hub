@@ -11,6 +11,7 @@
 // their revisions and picture links is not worth the risk until a feature needs it.
 
 import { versionStamp } from '#lib/when-words.js';
+import { checklistLine, newsLine } from './chat-lines.js';
 
 export type DocStatus = 'draft' | 'published' | 'archived';
 export type RevisionAction = 'create' | 'save' | 'publish' | 'restore' | 'archive' | 'unarchive';
@@ -334,7 +335,34 @@ export async function publish(
 		.bind(at, by, id)
 		.run();
 	await addRevision(db, cur, 'publish', note, by, at);
-	return { ok: true, doc: (await getDocument(db, id))! };
+	const doc = (await getDocument(db, id))!;
+	await publishedLine(db, doc, note, now);
+	return { ok: true, doc };
+}
+
+/**
+ * Build E: a checklist or a Team news item going live may post one calm Hub line (chat-lines.ts:
+ * once per version, off unless chat and Hub rooms are on). Never throws, never names anyone.
+ */
+async function publishedLine(db: D1Database, doc: Doc, note: string, now: Date): Promise<void> {
+	try {
+		const at = doc.published?.at ?? now.toISOString();
+		if (doc.kind === 'checklist' && note !== 'Brought in from the Sheet')
+			await checklistLine(db, { id: doc.id, slug: doc.slug, version: at }, now);
+		else if (doc.kind === 'announcement')
+			await newsLine(
+				db,
+				{
+					id: doc.id,
+					title: doc.published?.title ?? doc.title,
+					audience: String(doc.published?.meta.audience ?? 'all'),
+					version: at
+				},
+				now
+			);
+	} catch {
+		/* a Hub line is never worth a failed publish */
+	}
 }
 
 /**
@@ -370,7 +398,9 @@ export async function publishContent(
 		.bind(live.title, live.body, live.meta, at, by, id)
 		.run();
 	await addRevision(db, live, 'publish', note, by, at);
-	return { ok: true, doc: (await getDocument(db, id))! };
+	const doc = (await getDocument(db, id))!;
+	await publishedLine(db, doc, note, now);
+	return { ok: true, doc };
 }
 
 /** Hides a document from readers and lists. Kept with every revision; `unarchive` brings it back. */

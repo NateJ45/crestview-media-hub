@@ -8,6 +8,7 @@ import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { minorsNow } from '#lib/server/minors.js';
 import { createShoot, listShoots, setShootStatus, updateShoot } from '#lib/server/shoots.js';
+import { prefillFor } from '#lib/server/chat-prefill.js';
 import { SHOOT_PROBLEM_WORDS, type ShootStatus } from '#lib/shoots.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -15,6 +16,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'shoots.manage', url);
 	const today = todayIso();
 	return {
+		// A chat message's "Add to the shoot board": its words for a new shoot's brief.
+		prefill: await prefillFor(locals, url),
 		shoots: await listShoots(env.DB, { includeArchived: true }),
 		today,
 		// Who gets the under-18 marker beside their claim (minors.read only).

@@ -6,6 +6,7 @@
 import type { Action, ActionResult, Person, Service, Setup, Training } from '#lib/rota-types.js';
 import { longDate } from '#lib/team.js';
 import { addDays, audit } from './db.js';
+import { problemLine } from './chat-lines.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
 /** The feature flag: on only when the Worker value is exactly "on". */
@@ -352,5 +353,8 @@ export async function sendForm(
 	if (!built.ok) return { state: 'invalid', message: built.message };
 	const r = await callAction(d.sheet, built.action, d.fetcher);
 	await audit(d.db, rota, built.action.action, { ok: r.ok, reason: r.ok ? null : r.reason });
+	// Build E: a sent problem report is one calm line in #help-desk (the service only).
+	if (r.ok && built.action.action === 'reportProblem')
+		await problemLine(d.db, built.action.service);
 	return formResult(r);
 }

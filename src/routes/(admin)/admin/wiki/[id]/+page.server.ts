@@ -18,6 +18,7 @@ import {
 	saveDraft,
 	type PageResult
 } from '#lib/server/wiki.js';
+import { prefillFor } from '#lib/server/chat-prefill.js';
 import { flattenTree, parentChoices } from '#lib/wiki/tree-edit.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -45,7 +46,11 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 			limited,
 			parentId: choices.some((c) => c.id === parent) ? parent : '',
 			// A missed search can start a guide with its words as the working title.
-			startTitle: (url.searchParams.get('title') ?? '').slice(0, 100)
+			// A chat message's "Start a guide draft" gives its words (chat-prefill.ts) the same way.
+			startTitle: ((url.searchParams.get('title') ?? '') || (await prefillFor(locals, url))).slice(
+				0,
+				100
+			)
 		};
 	}
 	const page = await getPageById(env.DB, params.id);
