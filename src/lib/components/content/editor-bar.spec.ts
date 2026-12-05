@@ -57,15 +57,17 @@ describe('the editor bar', () => {
 	describe('publishMenu (public page editor only)', () => {
 		const menu = { onSchedule: () => {} };
 
-		it('draws no chevron menu unless the screen passes publishMenu', () => {
+		it('never draws a bare chevron beside Publish: a button with no word is a guess', () => {
 			expect(bar('draft')).not.toContain('More ways to publish');
+			expect(bar('draft', false, { publishMenu: menu })).not.toContain('More ways to publish');
 		});
 
-		it('splits Publish: the main part keeps its word, a labelled chevron menu sits beside it', () => {
+		it('keeps Publish worded and puts planning a day in the More menu', () => {
 			const body = bar('draft', false, { publishMenu: menu });
-			expect(body).toMatch(/>s*Publishs*</);
-			expect(body).toContain('More ways to publish');
-			expect(body).toContain('On a day...');
+			expect(body).toContain('Publish');
+			expect(body).toContain('More');
+			expect(body).toContain('Publish on a day');
+			expect(bar('draft')).not.toContain('Publish on a day');
 		});
 
 		it('with a plan the main part names the day and the state chip says Scheduled', () => {
