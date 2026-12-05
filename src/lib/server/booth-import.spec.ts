@@ -121,6 +121,19 @@ describe('SQL against the real schema', () => {
 	const run = (db: ReturnType<typeof memoryD1>, at: string, g = [gear()], p = [card()]) =>
 		db.raw.exec(buildSql(planGear(g), planPanic(p), at));
 
+	it('raises the documents stamp so a running Worker drops its copy', () => {
+		const db = memoryD1();
+		const v = () =>
+			(
+				db.raw.prepare(`SELECT v FROM data_version WHERE name = 'documents'`).get() as
+					{ v: number } | undefined
+			)?.v ?? 0;
+		run(db, at1);
+		expect(v()).toBe(1);
+		run(db, at2);
+		expect(v()).toBe(2);
+	});
+
 	it('loads gear and a card the app can read, and a re-run changes nothing', async () => {
 		const db = memoryD1();
 		run(db, at1);
