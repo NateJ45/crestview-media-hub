@@ -1,0 +1,27 @@
+<script lang="ts">
+	// One booth map plan, for a leader.
+	import PlanEditor from '#lib/components/gear/PlanEditor.svelte';
+	import { PageHeader } from '#lib/components/ui/index.js';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+</script>
+
+<svelte:head>
+	<title>{data.plan.name} · Plans · Gear · Leaders · Crestview Media Team</title>
+</svelte:head>
+
+<div class="page-wrap page-col">
+	<PageHeader
+		title={data.plan.name}
+		back={{ href: '/admin/gear/plans', label: 'Plans' }}
+		lede="{data.room}: {data.mapName}"
+	/>
+	<PlanEditor
+		plan={data.plan}
+		room={data.room}
+		parts={data.parts}
+		problems={form && 'problems' in form ? form.problems : {}}
+		message={form && 'message' in form ? String(form.message) : ''}
+	/>
+</div>

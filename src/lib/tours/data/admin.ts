@@ -862,6 +862,31 @@ export const adminTours: Tour[] = [
 		]
 	),
 	tour(
+		'admin-gear-plans',
+		'Plans',
+		'gear.manage',
+		['/admin/gear/plans'],
+		[
+			at(
+				'page-actions',
+				'A change, on paper first',
+				'Try an addition or a retirement on the map without touching today.'
+			),
+			at(
+				null,
+				'Planned and Retiring',
+				'The map draws these with a word and a pattern until you mark the plan installed.'
+			),
+			at(null, 'To check first', 'A short list of things to settle before anything is ordered.'),
+			at(
+				null,
+				'Mark installed',
+				'One press turns the plan into the real map and adds gear for new boxes.'
+			),
+			at(null, 'No prices', 'Link the shopping sheet instead: the hub keeps no costs.')
+		]
+	),
+	tour(
 		'admin-faults',
 		'Faults',
 		'faults.manage',
