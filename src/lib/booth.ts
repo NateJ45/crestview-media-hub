@@ -60,6 +60,9 @@ export interface BoothLinksData {
 		what: string;
 		secrets: readonly string[];
 		enabled: boolean;
+		/** Where it stands in words, and whether its switch may go on (hub-services.ts). */
+		state: string;
+		canSwitchOn: boolean;
 	}[];
 }
 

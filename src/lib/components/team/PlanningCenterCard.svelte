@@ -80,8 +80,8 @@
 				<span class="name">The token</span>
 				<span class="quiet">
 					{pco.ready
-						? 'PCO_APP_ID and PCO_SECRET are in place.'
-						: 'A church Planning Center admin makes one; it goes in as two Worker secrets (docs/SWITCH.md).'}
+						? 'In place.'
+						: 'A church Planning Center admin makes one, then the hub admin puts it in. Needs setting up by an admin first.'}
 				</span>
 			</div>
 		</li>

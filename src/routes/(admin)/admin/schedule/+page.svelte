@@ -25,7 +25,6 @@
 		warningWord
 	} from '#lib/slot-warnings.js';
 	import { fmtDay } from '../format.js';
-	import { edgeFade } from '#lib/edge-fade.js';
 	import {
 		Badge,
 		Button,
@@ -391,12 +390,7 @@
 			/>
 		{:else}
 			<div class="gridwrap">
-				<div
-					class="adm-grid"
-					data-tour="schedule-board"
-					use:edgeFade={{ left: false }}
-					bind:this={gridBox}
-				>
+				<div class="adm-grid" data-tour="schedule-board" bind:this={gridBox}>
 					<table>
 						<caption class="visually-hidden">
 							Schedule, next {data.weeks} weeks{svcPick === 'both' ? '' : `, ${svcPick} service`}
@@ -485,7 +479,7 @@
 						</tbody>
 					</table>
 				</div>
-				<MoreColumns box={gridBox} />
+				<MoreColumns box={gridBox} rail />
 			</div>
 			{#if shownServices.length > PHONE_ROWS}
 				<div class="phone-more">
