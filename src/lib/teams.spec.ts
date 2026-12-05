@@ -95,7 +95,10 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'worship.planning': ['admin'],
 	// Licensing (2026-12-04): leaders only, no old grant reached anything like it.
 	'songs.manage': ['coordinator', 'admin'],
-	'licences.manage': ['coordinator', 'admin']
+	'licences.manage': ['coordinator', 'admin'],
+	'captions.run': ['coordinator', 'admin'],
+	'captions.switch': ['admin'],
+	'captions.transcripts': ['coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {

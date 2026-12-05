@@ -301,6 +301,12 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - "Your reports" on `/my/help` reads only through `myReports` (`server/my-faults.ts`): the person is `locals.rota`, own reports only, no names. `PanicCards` `foldOthers` and `dockOutcome` are for `/my/help` only, never the live sheet.
 - Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row pinned to the sidebar foot with My details and Settings (`foot` items, the one card in `side-card.ts`, the church-time clock in `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates; DESIGN.md "Sidebar foot"). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four places, Home, My jobs, Library, Progress (sidebar sub-rows on desktop, tabs on phones); `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
+## Live captions (built 2026-12-04, off)
+
+- `docs/CAPTIONS-PLAN.md`, README "Live captions", SWITCH.md. Audio goes browser to `POST /captions/chunk` to the existing Workers AI binding (Whisper) and is dropped: never stored, never logged, no other model, no key, no new binding without Nathan. Words go to `caption_lines` (a buffer, trimmed, emptied when the run ends); only a leader's "Keep the transcript" copies them to `caption_transcripts` (leaders only, `captions.transcripts`, archive never delete, never search, notices or any model).
+- Captions never go over the sidecar `/ws` (no sign-in). Viewers read `/captions/feed` signed in with `live.follow` or with a `cap1.` link token (`makeLink`/`verifyLink`, salt reset by `resetLinks`); the feed and views 404 while off. Keep the one-live-run index, the guarded limit UPDATEs (`ingestChunk`), the per-day and per-run caps and their tests.
+- Every view says "Captions are automatic and may be wrong." "Paused" is calm, never red. Audit rows are ids and counts. Tests use generated audio and a fake AI only.
+
 ## Live Sunday mode (built 2026-11-29)
 
 README "Live Sunday mode", DESIGN.md "Live Sunday".

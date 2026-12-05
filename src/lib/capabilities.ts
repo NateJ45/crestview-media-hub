@@ -329,6 +329,13 @@ export const CAPABILITIES = {
 	'booth.status': ['av:member', 'coordinator', 'admin'],
 	/** Switch each booth link on or off and see when the bridge was last heard from. */
 	'integrations.manage': ['admin'],
+	// Live captions (README "Live captions", docs/CAPTIONS-PLAN.md). Watching uses live.follow.
+	/** Start and stop captions from the booth, keep a transcript, make the watch and OBS links. */
+	'captions.run': ['coordinator', 'admin'],
+	/** Switch live captions on or off (they use the Workers AI allowance). */
+	'captions.switch': ['admin'],
+	/** Read the transcripts a leader chose to keep: prayers and children's names may be in them. */
+	'captions.transcripts': ['coordinator', 'admin'],
 	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */
