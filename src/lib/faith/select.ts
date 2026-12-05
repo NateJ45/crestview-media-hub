@@ -74,14 +74,45 @@ export function crewPrayerFor(
 }
 
 /**
+ * The hours each office is offered, by the church's clock (start inclusive, end exclusive; Compline
+ * runs past midnight). One table: `officeAt` picks from it and `hourWords` describes it, so the
+ * hour a page prints can never disagree with the office the clock opened.
+ */
+export const OFFICE_WINDOWS: readonly { id: OfficeId; from: number; to: number }[] = [
+	{ id: 'morning', from: 5, to: 12 },
+	{ id: 'noonday', from: 12, to: 16 },
+	{ id: 'evening', from: 16, to: 21 },
+	{ id: 'compline', from: 21, to: 5 }
+];
+
+const inWindow = (hour: number, w: { from: number; to: number }) =>
+	w.from < w.to ? hour >= w.from && hour < w.to : hour >= w.from || hour < w.to;
+
+/**
  * Which office of the Daily Office the clock suggests, by the church's hour: Morning until noon,
  * Noonday through the early afternoon, Evening from late afternoon, Compline late.
  */
 export function officeAt(hour: number): OfficeId {
-	if (hour >= 5 && hour < 12) return 'morning';
-	if (hour >= 12 && hour < 16) return 'noonday';
-	if (hour >= 16 && hour < 21) return 'evening';
-	return 'compline';
+	return OFFICE_WINDOWS.find((w) => inWindow(hour, w))?.id ?? 'compline';
+}
+
+const clock = (h: number) =>
+	h === 0 ? 'midnight' : h === 12 ? 'noon' : h < 12 ? `${h} a.m.` : `${h - 12} p.m.`;
+const WHEN: Record<OfficeId, string> = {
+	morning: 'Morning',
+	noonday: 'Midday',
+	evening: 'Evening',
+	compline: 'Night'
+};
+
+/** The hour an office is offered, in words from OFFICE_WINDOWS ("Evening, 4 to 9 p.m."). */
+export function hourWords(id: OfficeId): string {
+	const w = OFFICE_WINDOWS.find((x) => x.id === id);
+	if (!w) return '';
+	const a = clock(w.from);
+	const b = clock(w.to);
+	const same = w.from < 12 === w.to < 12 && w.from !== 12 && w.to !== 12 && w.from < w.to;
+	return `${WHEN[id]}, ${same ? a.replace(/ [ap]\.m\.$/, '') : a} to ${b}`;
 }
 
 export const OFFICE_NAME: Record<OfficeId, string> = {

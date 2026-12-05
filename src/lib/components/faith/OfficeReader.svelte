@@ -2,38 +2,43 @@
 	// The Daily Office, full screen (DESIGN.md "Prayer reader"): one office at a time over the
 	// frame, set like a well-made prayer book in Geist. The words are the 1979 Book of Common
 	// Prayer (Rite Two, public domain) and the lessons the NIV; `officePart` sorts each line into
-	// rubric, speaker, verse and the rest at render time and never changes a word. The office opens
-	// under a band in the season's tint, washed by its hour (Compline darker and warmer). From
-	// 1024px its parts sit in a rail beside the column, and from 1280px a quiet "Today" column on
-	// the right lists what is appointed (facts from the day's data, never new words). Close returns
-	// to home.
-	import { Button, IconButton } from '#lib/components/ui/index.js';
+	// rubric, speaker, verse and the rest at render time and never changes a word. Each office has
+	// an identity colour (its scene's ground, app.css "Office scenes"): the band under its drawn
+	// scene (the Advent variant in Advent), the switch's current office, the collect's panel and
+	// the arc at the foot. The office reads through by default; "Step by step" shows its parts one
+	// at a time, and Aa opens the hub's own text size setting. From 1024px the parts sit in a rail
+	// beside the column, and from 1280px a quiet "Today" column lists what is appointed (facts from
+	// the day's data, never new words). Close returns to home.
+	import { Button, IconButton, Segmented } from '#lib/components/ui/index.js';
 	import Passages from '#lib/components/faith/Passages.svelte';
 	import LiturgyText from '#lib/components/faith/LiturgyText.svelte';
 	import ReadingRail from '#lib/components/faith/ReadingRail.svelte';
+	import OfficeScene, { sceneKey } from '#lib/components/faith/OfficeScene.svelte';
+	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
 	import { landmarks, liturgyBlocks, officePart, plainBlocks } from '#lib/faith/liturgy.js';
+	import { hourWords } from '#lib/faith/select.js';
+	import type { OfficeId } from '#lib/faith/texts.js';
 	import { SEASON_LOOK, SEASON_NAME, type Season } from '#lib/church-year.js';
+	import { expand, slideThumb } from '#lib/motion.js';
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { PageData } from '../../../routes/(team)/my/office/$types';
 
 	let { data }: { data: PageData } = $props();
 
-	// Tab words on a narrow phone, and the hour each office is offered (officeAt in select.ts).
+	// Switch words on a narrow phone.
 	const SHORT: Record<string, string> = {
 		morning: 'Morning',
 		noonday: 'Noon',
 		evening: 'Evening',
 		compline: 'Night'
 	};
-	const HOUR: Record<string, string> = {
-		morning: 'Morning, from 5 a.m.',
-		noonday: 'Midday, noon to 4 p.m.',
-		evening: 'Evening, 4 to 9 p.m.',
-		compline: 'Night, before sleep'
-	};
 
 	const r = $derived(data.reading);
 	const season = $derived(r ? (r.season as Season) : null);
 	const seasonWord = $derived(season ? SEASON_NAME[season] : '');
+	const look = $derived(season ? SEASON_LOOK[season] : undefined);
+	const scene = $derived(sceneKey(data.id, look));
+	const hour = $derived(hourWords(data.id as OfficeId));
 	const officeName = $derived(data.offices.find((o) => o.id === data.id)?.name ?? '');
 	const parts = $derived(
 		(r?.office.parts ?? []).map((p, i) => ({
@@ -69,18 +74,100 @@
 				]
 			: []
 	);
+
+	// Steps: the parts grouped at each landmark (a heading or a psalm the office names), then the
+	// psalms, the lessons and the collect. The labels are the office's own headings.
+	type Step = {
+		label: string;
+		kind: 'parts' | 'psalms' | 'lessons' | 'collect';
+		from: number;
+		to: number;
+	};
+	const steps = $derived.by(() => {
+		const out: Step[] = [];
+		let from = 0;
+		let label = 'The opening';
+		parts.forEach((p, i) => {
+			const mark = landmarks(p.blocks, p.prefix).find((l) => l.label)?.label;
+			if (mark && i > from) {
+				out.push({ label, kind: 'parts', from, to: i });
+				from = i;
+			}
+			if (mark) label = mark;
+		});
+		if (parts.length > from) out.push({ label, kind: 'parts', from, to: parts.length });
+		if (psalms.length) out.push({ label: 'The psalms', kind: 'psalms', from: 0, to: 0 });
+		if (r?.lessons.length) out.push({ label: 'The lessons', kind: 'lessons', from: 0, to: 0 });
+		if (r?.collect) out.push({ label: 'The collect', kind: 'collect', from: 0, to: 0 });
+		return out;
+	});
+
+	// Phones keep the view switch and Aa on one row with the short words.
+	const narrow = new MediaQuery('max-width: 479.98px', false);
+	let view = $state('scroll');
+	let step = $state(0);
+	let textOpen = $state(false);
 	let scroller = $state<HTMLElement | null>(null);
+	let tools = $state<HTMLElement | null>(null);
+	const stepping = $derived(view === 'steps' && steps.length > 1);
+	const current = $derived(steps[Math.min(step, steps.length - 1)]);
+	$effect(() => {
+		void data.id;
+		step = 0;
+	});
+	function go(to: number) {
+		step = Math.max(0, Math.min(steps.length - 1, to));
+		tools?.scrollIntoView({ block: 'start' });
+	}
 </script>
 
-<div
-	class="office"
-	role="region"
-	aria-label="Daily Office"
-	data-season={season ? SEASON_LOOK[season] : undefined}
-	data-hour={data.id}
->
+{#snippet psalmsBlock()}
+	<section class="movement" id="office-psalms" aria-labelledby="h-psalms">
+		<h2 id="h-psalms" class="movement-head">The psalms</h2>
+		{#each psalms as p (p.n)}
+			<LiturgyText blocks={p.blocks} prefix="ps-" psalm={{ n: p.n, incipit: p.title }} />
+		{/each}
+		<p class="src">The Psalter of the Book of Common Prayer, 1979.</p>
+	</section>
+{/snippet}
+
+{#snippet lessonsBlock()}
+	{#if r}
+		<section class="movement" id="office-lessons" aria-labelledby="h-lessons">
+			<h2 id="h-lessons" class="movement-head">The lessons</h2>
+			<Passages passages={r.lessons} read />
+		</section>
+	{/if}
+{/snippet}
+
+{#snippet collectBlock()}
+	{#if r?.collect}
+		<section class="movement collect" id="office-collect" aria-labelledby="h-collect">
+			<h2 id="h-collect" class="movement-head">The collect of the week</h2>
+			{#if r.collect.title}<p class="collect-title">{r.collect.title}</p>{/if}
+			<LiturgyText blocks={plainBlocks(r.collect.text)} />
+		</section>
+	{/if}
+{/snippet}
+
+{#snippet foot()}
+	<footer class="colophon">
+		<svg class="arc" viewBox="0 0 320 84" aria-hidden="true" focusable="false">
+			<path d="M8 80 Q160 -16 312 80" />
+			<circle cx="160" cy="32" r="9" />
+		</svg>
+		<p>From the Book of Common Prayer (1979), Rite Two.</p>
+	</footer>
+{/snippet}
+
+<div class="office" role="region" aria-label="Daily Office" data-season={look} data-scene={scene}>
 	<header class="bar">
-		<nav aria-label="Offices">
+		<nav
+			aria-label="Offices"
+			class="switch"
+			use:slideThumb={{ value: data.id, selected: 'a[aria-current="page"]' }}
+		>
+			<span class="thumb" data-thumb aria-hidden="true"></span>
 			{#each data.offices as o (o.id)}
 				<a href="?office={o.id}" aria-current={o.id === data.id ? 'page' : undefined}>
 					<span class="long">{o.name}</span><span class="short">{SHORT[o.id] ?? o.name}</span>
@@ -95,16 +182,19 @@
 		{#key data.id}
 			<div class="page">
 				<header class="hour-band" id="office-top">
+					<OfficeScene {scene} />
 					<div class="band-in">
 						<p class="eyebrow">
-							<span class="mark" aria-hidden="true"></span>
 							<span>Daily Office</span>
-							{#if seasonWord}<span class="dot" aria-hidden="true">·</span>
-								<span class="season">{seasonWord}</span>{/if}
+							{#if seasonWord}
+								<span class="season-chip">
+									<span class="chip-swatch" aria-hidden="true"></span>{seasonWord}
+								</span>
+							{/if}
 						</p>
 						<h1>{r ? r.name : officeName}</h1>
 						<p class="meta">
-							<span>{HOUR[data.id] ?? ''}</span>
+							<span>{hour}</span>
 							{#if r?.label && r.label !== seasonWord}<span class="dot" aria-hidden="true">·</span>
 								<span>{r.label}</span>{/if}
 						</p>
@@ -112,49 +202,103 @@
 				</header>
 
 				<div class="layout">
-					{#if r && rail.length > 2}
+					{#if r && rail.length > 2 && !stepping}
 						<aside class="side">
 							<ReadingRail items={rail} label="In this office" root={scroller} />
 						</aside>
 					{/if}
 					<article class="sheet">
 						{#if r}
-							{#each parts as p, i (i)}
-								<section class="part">
-									<LiturgyText blocks={p.blocks} prefix={p.prefix} />
-								</section>
-							{/each}
+							<div class="tools" bind:this={tools}>
+								{#if steps.length > 1}
+									<Segmented
+										name="office-view"
+										legend="How to read"
+										bind:value={view}
+										options={[
+											{ value: 'scroll', label: narrow.current ? 'Scroll' : 'Read through' },
+											{ value: 'steps', label: narrow.current ? 'Steps' : 'Step by step' }
+										]}
+									/>
+								{/if}
+								<button
+									type="button"
+									class="aa"
+									aria-expanded={textOpen}
+									aria-controls="office-text"
+									onclick={() => (textOpen = !textOpen)}
+								>
+									<span aria-hidden="true">Aa</span><span class="visually-hidden">Text size</span>
+								</button>
+							</div>
+							{#if textOpen}
+								<div class="text-panel" id="office-text" transition:expand>
+									<TextSizeChoice />
+								</div>
+							{/if}
 
-							{#if psalms.length}
-								<section class="movement" id="office-psalms" aria-labelledby="h-psalms">
-									<h2 id="h-psalms" class="movement-head">The psalms</h2>
-									{#each psalms as p (p.n)}
-										<LiturgyText
-											blocks={p.blocks}
-											prefix="ps-"
-											psalm={{ n: p.n, incipit: p.title }}
-										/>
-									{/each}
-									<p class="src">The Psalter of the Book of Common Prayer, 1979.</p>
-								</section>
+							{#if stepping && current}
+								<p class="step-where" aria-live="polite">
+									<span class="step-n">Step {step + 1} of {steps.length}</span>
+									<span>{current.label}</span>
+								</p>
+								<div class="step-body">
+									{#if current.kind === 'parts'}
+										{#each parts.slice(current.from, current.to) as p (p.prefix)}
+											<section class="part">
+												<LiturgyText blocks={p.blocks} prefix={p.prefix} />
+											</section>
+										{/each}
+									{:else if current.kind === 'psalms'}
+										{@render psalmsBlock()}
+									{:else if current.kind === 'lessons'}
+										{@render lessonsBlock()}
+									{:else}
+										{@render collectBlock()}
+									{/if}
+								</div>
+								<nav class="stepper" aria-label="Steps">
+									<div
+										class="progress"
+										role="progressbar"
+										aria-label="Through the office"
+										aria-valuemin={1}
+										aria-valuemax={steps.length}
+										aria-valuenow={step + 1}
+										style:--done={(step + 1) / steps.length}
+									>
+										<span></span>
+									</div>
+									<div class="step-btns">
+										<Button
+											variant="secondary"
+											icon="arrow-left"
+											disabled={step === 0}
+											onclick={() => go(step - 1)}
+										>
+											Back
+										</Button>
+										<Button
+											iconEnd="arrow-right"
+											disabled={step >= steps.length - 1}
+											onclick={() => go(step + 1)}
+										>
+											Next
+										</Button>
+									</div>
+								</nav>
+								{#if step >= steps.length - 1}{@render foot()}{/if}
+							{:else}
+								{#each parts as p, i (i)}
+									<section class="part">
+										<LiturgyText blocks={p.blocks} prefix={p.prefix} />
+									</section>
+								{/each}
+								{#if psalms.length}{@render psalmsBlock()}{/if}
+								{#if r.lessons.length}{@render lessonsBlock()}{/if}
+								{@render collectBlock()}
+								{@render foot()}
 							{/if}
-							{#if r.lessons.length}
-								<section class="movement" id="office-lessons" aria-labelledby="h-lessons">
-									<h2 id="h-lessons" class="movement-head">The lessons</h2>
-									<Passages passages={r.lessons} read />
-								</section>
-							{/if}
-							{#if r.collect}
-								<section class="movement" id="office-collect" aria-labelledby="h-collect">
-									<h2 id="h-collect" class="movement-head">The collect of the week</h2>
-									{#if r.collect.title}<p class="collect-title">{r.collect.title}</p>{/if}
-									<LiturgyText blocks={plainBlocks(r.collect.text)} />
-								</section>
-							{/if}
-							<footer class="colophon">
-								<span class="rule" aria-hidden="true"></span>
-								<p>From the Book of Common Prayer (1979), Rite Two.</p>
-							</footer>
 						{:else}
 							<p class="empty">This office has not been added to the hub yet.</p>
 						{/if}
@@ -177,7 +321,7 @@
 								{/if}
 								<div>
 									<dt>The hour</dt>
-									<dd>{HOUR[data.id] ?? officeName}</dd>
+									<dd>{hour || officeName}</dd>
 								</div>
 								{#if appointed.length}
 									<div>
@@ -196,7 +340,11 @@
 								{#if r.collect?.title}
 									<div>
 										<dt>Collect</dt>
-										<dd><a href="#office-collect">{r.collect.title}</a></dd>
+										<dd>
+											{#if stepping}{r.collect.title}{:else}<a href="#office-collect">
+													{r.collect.title}
+												</a>{/if}
+										</dd>
 									</div>
 								{/if}
 							</dl>
@@ -219,7 +367,8 @@
 		color: var(--ink);
 	}
 
-	/* The bar: the four offices as quiet tabs, Close at the end. */
+	/* The bar: the four offices as one segmented control, the current one on its identity colour;
+	   Close at the end. */
 	.bar {
 		display: flex;
 		align-items: center;
@@ -229,50 +378,61 @@
 		border-bottom: 1px solid var(--ln);
 		background: var(--bg);
 	}
-	nav {
-		display: flex;
-		gap: 0 var(--s-1);
-		min-width: 0;
-	}
-	nav a {
+	.switch {
 		position: relative;
+		isolation: isolate;
+		display: flex;
+		min-width: 0;
+		padding: var(--s-1);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+	}
+	.thumb {
+		position: absolute;
+		z-index: -1;
+		top: 0;
+		left: 0;
+		transform-origin: left center;
+		border-radius: var(--r-pill);
+		background: var(--office-bg, var(--ink));
+		box-shadow: inset 0 0 0 1px var(--ln2); /* raw-ok: a hairline ring so a dark identity colour reads on a dark track */
+	}
+	.switch a {
+		position: relative;
+		flex: 1 1 auto;
 		display: inline-flex;
 		align-items: center;
-		min-height: 40px;
-		padding: 0 var(--s-2);
+		justify-content: center;
+		min-height: var(--s-8);
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-medium);
 		white-space: nowrap;
 		text-decoration: none;
-		transition: color var(--dur-1) var(--ease-out);
+		transition: color var(--dur-2) var(--ease-out);
 	}
-	nav a::after {
-		content: '';
-		position: absolute;
-		inset-inline: var(--s-2);
-		bottom: var(--s-1);
-		border-bottom: 2px solid var(--season-mark); /* raw-ok: the marker's width */
-		transform: scaleX(0);
-		transition: transform var(--dur-2) var(--ease-out);
-	}
-	nav a:hover {
+	.switch a:hover {
 		color: var(--ink);
 	}
-	nav a[aria-current='page'] {
-		color: var(--ink);
+	/* without script the current office keeps a static fill; with it the thumb glides */
+	.switch a[aria-current='page'] {
+		background: var(--office-bg, var(--ink));
+		color: var(--office-ink);
 		font-weight: var(--w-semi);
 	}
-	nav a[aria-current='page']::after {
-		transform: scaleX(1);
+	.switch:global([data-thumbed]) a[aria-current='page'] {
+		background: none;
 	}
 	.short,
 	.close-narrow {
 		display: none;
 	}
 	@media (pointer: coarse) {
-		nav a {
-			min-height: 44px;
+		.switch a {
+			min-height: var(--tap);
 		}
 	}
 	/* Phones: one row of short names (Morning, Noon, Evening, Night) and an icon Close. */
@@ -280,8 +440,8 @@
 		.bar {
 			padding-inline: var(--s-2);
 		}
-		nav {
-			gap: 0;
+		.switch {
+			flex: 1 1 auto;
 		}
 		.long,
 		.close-wide {
@@ -293,11 +453,12 @@
 		}
 	}
 	@media (max-width: 479.98px) {
-		nav a {
-			padding-inline: var(--s-1);
+		.switch a {
+			padding-inline: var(--s-2);
 		}
-		nav a::after {
-			inset-inline: var(--s-1);
+		:global([data-text='large']) .switch a {
+			padding-inline: var(--s-1);
+			font-size: var(--t-xs);
 		}
 	}
 
@@ -310,29 +471,28 @@
 		animation: reader-in var(--dur-3) var(--ease-out) both;
 	}
 
-	/* The band: the season's tint washed by the hour, full width, fading into the page. */
+	/* The band: the office's scene full width, then its title on the identity colour (the
+	   scene's ground runs on into it). */
 	.hour-band {
-		padding: var(--s-12) var(--s-5) var(--s-10);
-		background: linear-gradient(to bottom, transparent 55%, var(--bg)), var(--reader-band);
+		background: var(--office-bg, var(--sf2));
+		color: var(--office-ink);
 		scroll-margin-top: 0;
 	}
 	.band-in {
 		width: min(100%, var(--measure-read));
 		margin-inline: auto;
+		padding: var(--s-2) var(--s-5) var(--s-10);
+		box-sizing: content-box;
+		max-width: calc(100% - 2 * var(--s-5));
 	}
 	@media (min-width: 720px) {
-		.hour-band {
-			padding-block: var(--s-16) var(--s-12);
-		}
 		.band-in {
 			width: min(100%, calc(var(--measure-read) + var(--read-gutter)));
-			padding-inline-start: var(--read-gutter);
+			padding-inline: var(--read-gutter) 0;
+			padding-bottom: var(--s-12);
 		}
 	}
 	@media (min-width: 1024px) {
-		.hour-band {
-			padding-inline: var(--s-8);
-		}
 		/* the same columns as the page below, so the title sits over the text */
 		.band-in {
 			display: grid;
@@ -341,7 +501,8 @@
 				minmax(0, 1fr);
 			column-gap: var(--s-10);
 			width: auto;
-			padding-inline-start: 0;
+			max-width: none;
+			padding-inline: var(--s-8);
 		}
 		.band-in > * {
 			grid-column: 2;
@@ -349,37 +510,43 @@
 		}
 	}
 	@media (min-width: 1280px) {
-		.hour-band {
-			padding-block: calc(var(--s-16) + var(--s-8)) var(--s-16);
-		}
 		.band-in {
 			grid-template-columns:
 				var(--read-rail) minmax(0, calc(var(--measure-read) + var(--read-gutter)))
 				var(--read-rail);
 			justify-content: center;
+			padding-bottom: var(--s-16);
 		}
 	}
 	.eyebrow {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-1) var(--s-2);
-		margin: 0 0 var(--s-4);
-		color: var(--ink2);
+		gap: var(--s-2) var(--s-3);
+		margin: 0 0 var(--s-3);
+		color: var(--office-ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-medium);
+	}
+	.season-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: var(--s-1) var(--s-3);
+		border: 1px solid var(--office-ink2);
+		border-radius: var(--r-pill);
+		color: var(--office-ink);
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
-		letter-spacing: var(--track-caps);
-		text-transform: uppercase;
 	}
-	.mark {
-		width: var(--s-6);
-		border-top: 2px solid var(--season-mark); /* raw-ok: a hairline rule, no width token */
-	}
-	.season {
-		color: var(--season-ink);
+	.chip-swatch {
+		width: var(--s-2);
+		height: var(--s-2);
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--season-mark) 45%, var(--office-ink));
 	}
 	.dot {
-		color: var(--ink3);
+		color: var(--office-ink2);
 	}
 	h1 {
 		margin: 0;
@@ -393,8 +560,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-1) var(--s-2);
-		margin: var(--s-4) 0 0;
-		color: var(--ink2);
+		margin: var(--s-3) 0 0;
+		color: var(--office-ink2);
 		font-size: var(--t-base);
 	}
 
@@ -403,7 +570,7 @@
 	.layout {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		padding: var(--s-4) var(--s-5) var(--s-16);
+		padding: var(--s-6) var(--s-5) var(--s-16);
 	}
 	.side,
 	.today {
@@ -460,6 +627,106 @@
 			position: sticky;
 			top: var(--s-8);
 		}
+	}
+
+	/* Tools: read through or step by step, and Aa for the hub's text size. */
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-bottom: var(--s-8);
+		scroll-margin-top: var(--s-4);
+	}
+	.aa {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: var(--s-10);
+		min-height: var(--s-10);
+		margin-inline-start: auto;
+		border: 1px solid var(--ln);
+		border-radius: var(--r-pill);
+		background: var(--bg);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-base);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+		transition:
+			background var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out);
+	}
+	.aa:hover,
+	.aa[aria-expanded='true'] {
+		border-color: var(--ln2);
+		background: var(--sf2);
+	}
+	@media (pointer: coarse) {
+		.aa {
+			min-width: var(--tap);
+			min-height: var(--tap);
+		}
+	}
+	.text-panel {
+		margin: calc(-1 * var(--s-5)) 0 var(--s-8);
+		padding: var(--s-4);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+	}
+	@media (min-width: 720px) {
+		.tools,
+		.text-panel,
+		.step-where,
+		.stepper {
+			margin-inline-start: var(--read-gutter);
+		}
+	}
+
+	/* Step by step: where you are, the step, then Back and Next under a progress line. */
+	.step-where {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-2);
+		margin: 0 0 var(--s-6);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-medium);
+	}
+	.step-n {
+		color: var(--season-ink);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	.step-body > .movement:first-child {
+		margin-top: 0;
+	}
+	.stepper {
+		display: grid;
+		gap: var(--s-4);
+		margin-top: var(--s-12);
+	}
+	.progress {
+		height: var(--s-1);
+		overflow: hidden;
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+	}
+	.progress span {
+		display: block;
+		height: 100%;
+		background: var(--office-bg, var(--ink));
+		transform: scaleX(var(--done));
+		transform-origin: left center;
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+	.step-btns {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
 	}
 
 	/* Today: what is appointed, as a quiet list. */
@@ -555,6 +822,24 @@
 			margin-inline-start: var(--read-gutter);
 		}
 	}
+	/* The collect: the office's key moment, on its identity colour in a rounded panel. The
+	   words keep their own colours through the local --ink, so LiturgyText needs nothing new. */
+	.collect {
+		--ink: var(--office-ink);
+		--ink2: var(--office-ink2);
+		--ink3: var(--office-ink2);
+		--season-ink: var(--office-ink2);
+		--season-mark: var(--office-ink2);
+		padding: var(--s-6) var(--s-5) var(--s-8);
+		border-radius: var(--r-xl);
+		background: var(--office-bg, var(--sf2));
+		color: var(--office-ink);
+	}
+	@media (min-width: 720px) {
+		.collect {
+			padding: var(--s-8) var(--s-8) var(--s-10) 0;
+		}
+	}
 	.src {
 		margin: var(--s-8) 0 0;
 		color: var(--ink2);
@@ -567,12 +852,12 @@
 		line-height: var(--lh-prayer);
 	}
 
-	/* The colophon: a short rule in the season's colour and the source, centred. */
+	/* The foot: a drawn arc in the identity colour with a sun at its height, and the source. */
 	.colophon {
 		display: grid;
 		justify-items: center;
 		gap: var(--s-3);
-		margin-top: var(--s-16);
+		margin-top: var(--s-12);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		text-align: center;
@@ -585,9 +870,19 @@
 	.colophon p {
 		margin: 0;
 	}
-	.rule {
-		width: var(--s-10);
-		border-top: 2px solid var(--season-mark); /* raw-ok: a hairline rule, no width token */
+	.arc {
+		width: min(100%, 20rem);
+		height: auto;
+		overflow: visible;
+	}
+	.arc path {
+		fill: none;
+		stroke: var(--office-bg, var(--ln2));
+		stroke-width: 2; /* raw-ok: the arc's line, in the drawing's own units */
+		stroke-linecap: round;
+	}
+	.arc circle {
+		fill: var(--office-bg, var(--ln2));
 	}
 
 	@keyframes reader-in {
@@ -603,8 +898,9 @@
 		.page {
 			animation-name: reader-fade;
 		}
-		nav a,
-		nav a::after {
+		.switch a,
+		.progress span,
+		.aa {
 			transition: none;
 		}
 	}

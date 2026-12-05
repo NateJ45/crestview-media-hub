@@ -12,7 +12,16 @@ import {
 	loadOffice,
 	setFaithPref
 } from './faith';
-import { catechismFor, crewPrayerFor, officeAt, planDayKey, weekNumber } from '../faith/select';
+import {
+	OFFICE_WINDOWS,
+	catechismFor,
+	churchHour,
+	crewPrayerFor,
+	hourWords,
+	officeAt,
+	planDayKey,
+	weekNumber
+} from '../faith/select';
 import { faithHasContent } from '../faith/view';
 import { bibleIdOf } from '../bible-ref';
 
@@ -124,6 +133,36 @@ describe('the selectors', () => {
 		expect(officeAt(18)).toBe('evening');
 		expect(officeAt(22)).toBe('compline');
 		expect(officeAt(2)).toBe('compline');
+	});
+
+	it('opens offices at the edges of their windows, by the church clock', () => {
+		const at = [4, 5, 11, 12, 15, 16, 20, 21, 23, 0].map(officeAt);
+		expect(at).toEqual([
+			'compline',
+			'morning',
+			'morning',
+			'noonday',
+			'noonday',
+			'evening',
+			'evening',
+			'compline',
+			'compline',
+			'compline'
+		]);
+		// 3:30 p.m. in the church's winter (UTC-5) and summer (UTC-4) is still Noonday Prayer.
+		expect(officeAt(churchHour(new Date('2026-12-05T20:30:00Z')))).toBe('noonday');
+		expect(officeAt(churchHour(new Date('2026-07-05T19:30:00Z')))).toBe('noonday');
+		expect(officeAt(churchHour(new Date('2026-12-05T21:00:00Z')))).toBe('evening');
+	});
+
+	it('prints the hour from the same windows the clock uses', () => {
+		expect(OFFICE_WINDOWS.map((w) => hourWords(w.id))).toEqual([
+			'Morning, 5 a.m. to noon',
+			'Midday, noon to 4 p.m.',
+			'Evening, 4 to 9 p.m.',
+			'Night, 9 p.m. to 5 a.m.'
+		]);
+		for (const w of OFFICE_WINDOWS) expect(officeAt(w.from)).toBe(w.id);
 	});
 
 	it('gives 29 February the readings of 28 February', () => {
