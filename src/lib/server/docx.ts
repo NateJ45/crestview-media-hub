@@ -3,6 +3,7 @@
 // it with the platform's DecompressionStream (Workers and Node both have it) and reads the
 // paragraphs and tables in order. Text only: formatting is ignored except a paragraph's
 // alignment, which the order parser uses to tell headings from words to be sung.
+import { inflateCapped } from './read-capped';
 
 export type DocxBlock =
 	{ type: 'p'; text: string; align: string } | { type: 'table'; rows: string[][] };
@@ -32,25 +33,14 @@ export async function unzipEntry(zip: Uint8Array, name: string): Promise<Uint8Ar
 			if (local + 30 > zip.length || v.getUint32(local, true) !== 0x04034b50) return null;
 			const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
 			const data = zip.subarray(start, start + size);
-			if (method === 0) return data;
+			if (method === 0) return data.length > MAX_XML ? null : data;
 			if (method !== 8) return null;
-			return inflateRaw(data);
+			// Unpacking stops the moment it passes the cap: a tiny zip can unpack to gigabytes.
+			return inflateCapped(data, 'deflate-raw', MAX_XML);
 		}
 		off += 46 + nameLen + extraLen + commentLen;
 	}
 	return null;
-}
-
-async function inflateRaw(data: Uint8Array): Promise<Uint8Array | null> {
-	try {
-		const stream = new Blob([data as BlobPart])
-			.stream()
-			.pipeThrough(new DecompressionStream('deflate-raw'));
-		const out = new Uint8Array(await new Response(stream).arrayBuffer());
-		return out.length > MAX_XML ? null : out;
-	} catch {
-		return null;
-	}
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };

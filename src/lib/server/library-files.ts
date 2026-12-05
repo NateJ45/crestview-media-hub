@@ -75,7 +75,14 @@ export function storedName(name: string, type: string): string {
 	return allowed.includes(ext) ? safe : `${safe}.${allowed[0] ?? 'bin'}`;
 }
 
-const PDF_TEXT_LIMITS = { bytes: 12_000_000, pages: 200, objects: 40_000, ops: 4_000_000 };
+const PDF_TEXT_LIMITS = {
+	bytes: 12_000_000,
+	pages: 200,
+	objects: 40_000,
+	ops: 4_000_000,
+	inflated: 32_000_000,
+	entries: 500_000
+};
 
 function pdfPageCount(bytes: Uint8Array): number {
 	const s = new TextDecoder('latin1').decode(bytes);
