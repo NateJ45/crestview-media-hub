@@ -208,6 +208,29 @@ describe('typing the code', () => {
 		expect(fresh.ok).toBe(true);
 	});
 
+	it('caps wrong codes per address per hour, even across new emails', async () => {
+		const max = LIMITS.wrongPerEmailHour.max;
+		let wrongs = 0;
+		while (wrongs < max) {
+			await ask('sam@example.com');
+			for (let i = 0; i < LIMITS.wrongPerEmail.max && wrongs < max; i++, wrongs++) {
+				await verifyCode(deps(), {
+					email: 'sam@example.com',
+					code: wrongOf(lastCode()),
+					shared: false
+				});
+			}
+		}
+		await ask('sam@example.com');
+		const r = await verifyCode(deps(), {
+			email: 'sam@example.com',
+			code: lastCode(),
+			shared: false
+		});
+		expect(r).toEqual({ ok: false, problem: 'locked' });
+		expect(count(`SELECT count(*) AS n FROM session`)).toBe(0);
+	});
+
 	it('locks after 5 tries for an email that is not on the rota too (same answers)', async () => {
 		await ask('stranger@example.com');
 		const answers = [];
@@ -286,6 +309,30 @@ describe('limits', () => {
 			);
 			expect(res.status).toBe(404);
 		}
+	});
+});
+
+describe('the sign-in email is sent in the background', () => {
+	it('answers before the email goes, the same for any address', async () => {
+		const pending: Promise<unknown>[] = [];
+		let release = () => {};
+		const gate = new Promise<void>((r) => (release = r));
+		auth = buildAuth({
+			database: db.raw,
+			rotaDb: db,
+			secret: 'test-secret-test-secret-test-secret-0000',
+			origin: ORIGIN,
+			background: (p) => void pending.push(p),
+			send: async (email, url, code) => {
+				await gate;
+				sent.push({ email, url, code });
+			}
+		});
+		expect(await ask('sam@example.com')).toEqual({ ok: true });
+		expect(sent).toHaveLength(0);
+		release();
+		await Promise.all(pending);
+		expect(sent).toHaveLength(1);
 	});
 });
 
