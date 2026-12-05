@@ -2,6 +2,7 @@
 	// The enquiry's record beside the board: the only place its contact details appear.
 	import { DetailPanel } from '../ui/index.js';
 	import EnquiryTodo from './EnquiryTodo.svelte';
+	import { contactHref } from '#lib/contact-link.js';
 	import type { EnquiryTodo as Todo } from '#lib/server/newcomer.js';
 
 	let {
@@ -34,15 +35,16 @@
 		question?: string | null;
 	} = $props();
 
-	const href = $derived(
-		contact.includes('@') ? `mailto:${contact}` : `tel:${contact.replace(/[^\d+]/g, '')}`
-	);
+	// The bare address or the digits only, never anything typed after them.
+	const href = $derived(contactHref(contact));
 </script>
 
 <DetailPanel bind:open title={name}>
 	<dl class="facts">
 		<dt>Contact</dt>
-		<dd><a {href}>{contact}</a></dd>
+		<dd>
+			{#if href}<a {href}>{contact}</a>{:else}{contact}{/if}
+		</dd>
 		<dt>Interested in</dt>
 		<dd>{job}</dd>
 		{#if question}

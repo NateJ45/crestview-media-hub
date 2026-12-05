@@ -19,6 +19,7 @@ import { getMeta } from './db.js';
 import { readDocx } from './docx.js';
 import { readPdfLines } from './pdf-text.js';
 import { docxText, pdfText } from '#lib/worship-text.js';
+import { bodyText } from './read-capped.js';
 import { verify } from './sheet.js';
 import {
 	needsAi,
@@ -54,6 +55,12 @@ export const WORSHIP_LIMITS = {
 	subject: 300,
 	messageId: 200
 };
+
+/**
+ * The whole signed request to /api/worship-docs: the largest file as base64 (4/3 of
+ * fileBytes) plus the envelope. Anything bigger is refused before it is read.
+ */
+const WORSHIP_BODY_BYTES = Math.ceil((WORSHIP_LIMITS.fileBytes * 4) / 3) + 1_000_000;
 
 export const WORSHIP_MIMES: Record<string, string> = {
 	pdf: 'application/pdf',
@@ -456,9 +463,12 @@ export async function handleWorshipUpload(
 			status,
 			headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
 		});
+	// Refused before a byte is read when it says it is too big, and reading stops at the cap.
+	const text = await bodyText(request, WORSHIP_BODY_BYTES);
+	if (text === null) return reply({ ok: false, reason: 'too_large' }, 413);
 	let body: unknown;
 	try {
-		body = await request.json();
+		body = JSON.parse(text);
 	} catch {
 		return reply({ ok: false, reason: 'malformed' }, 400);
 	}

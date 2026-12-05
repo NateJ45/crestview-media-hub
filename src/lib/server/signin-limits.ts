@@ -17,10 +17,13 @@ export const LIMITS = {
 	/** Codes typed from one network. */
 	codePerIp: { max: 30, window: 60 * 10 },
 	/** Wrong codes per address since the last email; same for every address, on the rota or not. */
-	wrongPerEmail: { max: 5, window: 60 * 10 }
+	wrongPerEmail: { max: 5, window: 60 * 10 },
+	/** Wrong codes per address in an hour. A new email does not reset this one, so asking again
+	 *  and again cannot buy endless guesses. */
+	wrongPerEmailHour: { max: 10, window: 60 * 60 }
 } as const satisfies Record<string, Rule>;
 
-export type LimitKind = 'send-email' | 'send-ip' | 'code-ip' | 'wrong';
+export type LimitKind = 'send-email' | 'send-ip' | 'code-ip' | 'wrong' | 'wrong-hour';
 
 export async function limitKey(kind: LimitKind, value: string): Promise<string> {
 	const bytes = await crypto.subtle.digest(

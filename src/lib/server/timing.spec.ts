@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { instrumentD1, isPlainRead, oncePerRequest, serverTiming, withTiming } from './timing';
+import {
+	instrumentD1,
+	isPlainRead,
+	oncePerRequest,
+	serverTiming,
+	timingFor,
+	withTiming
+} from './timing';
 
 // A stand-in for the D1 binding with the runtime's shape: methods on prototypes, `bind`
 // returning another statement, and `first` calling `all` on the same statement. Rows live in
@@ -145,6 +152,27 @@ describe('request timing', () => {
 			return t;
 		});
 		expect(t.dbWait).toBeLessThan(15);
+	});
+});
+
+describe('who gets the Server-Timing header', () => {
+	const t = {
+		start: 1000,
+		queries: 4,
+		dbMs: 12,
+		dbWait: 7,
+		open: 0,
+		openedAt: 0,
+		shared: 0,
+		cached: 0,
+		reads: new Map(),
+		once: new Map()
+	};
+	it('nobody signed out: query counts on the sign-in pages would hint who is on the Roster', () => {
+		expect(timingFor(t, false, 1050)).toBeNull();
+	});
+	it('signed-in people still get it', () => {
+		expect(timingFor(t, true, 1050)).toBe(serverTiming(t, 1050));
 	});
 });
 

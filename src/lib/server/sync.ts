@@ -11,7 +11,11 @@ import {
 	upsertSnapshot
 } from './db.js';
 import { recordScheduleNotices } from './schedule-notices.js';
+import { bodyText } from './read-capped.js';
 import { pullSnapshot, sameData, verifyHook, type SheetEnv } from './sheet.js';
+
+/** The hook's body is a tiny signed ping; anything bigger is refused before it is read. */
+const HOOK_MAX_BYTES = 10_000;
 
 export interface SyncEnv extends SheetEnv {
 	DB: D1Database;
@@ -141,13 +145,14 @@ export async function handleHook(
 	defer: (p: Promise<unknown>) => void,
 	now = Date.now()
 ): Promise<Response> {
-	const body = await request.text();
-	if (body.length > 10_000) return new Response('Too large', { status: 413 });
+	const body = await bodyText(request, HOOK_MAX_BYTES);
+	if (body === null) return new Response('Too large', { status: 413 });
 	const v = await verifyHook(env.SHEET_SECRET, body, now);
 	if (!v.ok) {
-		// Logged, not audited: anyone can hit this URL, so refusals must not write to D1.
+		// Logged, not audited: anyone can hit this URL, so refusals must not write to D1. The
+		// reason stays in the log; every caller gets the same word (the script reads the status).
 		console.warn('hook refused', v.reason);
-		return new Response(v.reason, { status: 401 });
+		return new Response('Refused', { status: 401 });
 	}
 	const force = v.event.reason === 'manual';
 	const who = `hook:${v.event.reason}`;

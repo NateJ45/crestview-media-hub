@@ -59,7 +59,8 @@ function mayChange(actor: Actor, team: TeamId, level: TeamLevel): boolean {
 /**
  * Add someone to a team. `person` is a Roster name, or `name` plus `email` for someone off the
  * Roster (an address that is on the Roster adds that Roster person instead). Roster names are
- * matched against people On rota, never taken as typed.
+ * matched against people On rota, never taken as typed. A lead (`short`) hears back only the
+ * name they typed and is never told a typed name or address is on the Roster.
  */
 export async function addMember(
 	db: D1Database,
@@ -101,8 +102,12 @@ export async function addMember(
 		}
 		const onRoster = people.find((p) => norm(p.email) === email);
 		if (onRoster) {
-			target = { subject: onRoster.rota, kind: 'rota', name: null, shown: show(onRoster.rota) };
-		} else if (people.some((p) => norm(p.rota) === norm(name))) {
+			// A lead hears back the name they typed, so the answer is the same whether or not the
+			// address is on the Roster.
+			const shown = actor.short ? name : show(onRoster.rota);
+			target = { subject: onRoster.rota, kind: 'rota', name: null, shown };
+		} else if (!actor.short && people.some((p) => norm(p.rota) === norm(name))) {
+			// Only for admins: telling a lead would confirm a Roster name they guessed.
 			return {
 				ok: false,
 				status: 400,

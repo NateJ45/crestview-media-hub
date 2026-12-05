@@ -277,8 +277,35 @@ describe('/admin/content/settings', () => {
 		expect(d.settings).toEqual(HUB_SETTINGS_DEFAULTS);
 		expect(d.doc).toBeNull();
 	});
-	it('saves the Youth account switch from its yes/no control', async () => {
+	it('leaves the Youth account and Team focus switches to leaders and admins', async () => {
+		const leader = locals(['volunteer', 'coordinator']);
+		await call(screen.actions.save, {
+			locals: leader,
+			request: post({ youthAccount: 'on', teamFocus: 'on', note: 'Both on' })
+		});
 		const ed = locals(['volunteer', 'editor']);
+		// An editor's save (switches left out, or sent off or on) keeps both as they are.
+		await call(screen.actions.save, { locals: ed, request: post() });
+		expect(await getHubSettings(env.DB)).toMatchObject({ youthAccount: true, teamFocus: true });
+		await call(screen.actions.save, { locals: leader, request: post() });
+		await call(screen.actions.save, {
+			locals: ed,
+			request: post({ youthAccount: 'on', teamFocus: 'on' })
+		});
+		expect(await getHubSettings(env.DB)).toMatchObject({ youthAccount: false, teamFocus: false });
+		const d = await call(screen.load, { locals: ed });
+		expect(d.canSafeguard).toBe(false);
+		// Nor can an editor bring back a version with the switches on.
+		const on = d.revisions.find((r: { note: string }) => r.note === 'Both on');
+		const back = await call(screen.actions.restore, {
+			locals: ed,
+			request: form({ revision: String(on.id) })
+		});
+		expect(back.status).toBe(400);
+		expect(await getHubSettings(env.DB)).toMatchObject({ youthAccount: false, teamFocus: false });
+	});
+	it('saves the Youth account switch from its yes/no control', async () => {
+		const ed = locals(['volunteer', 'coordinator']);
 		await call(screen.actions.save, { locals: ed, request: post({ youthAccount: 'on' }) });
 		expect(await youthAccountOn(env.DB)).toBe(true);
 		await call(screen.actions.save, { locals: ed, request: post() });

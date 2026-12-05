@@ -155,7 +155,7 @@ address is live and signed in on, not before.
 4. **Close the old address after a settling period** (the same few weeks as step 6, once
    `EXTRA_ORIGINS` is empty and nobody uses the old address). The edge rules above only run
    on the custom hostname: the `workers.dev` address and preview URLs reach the Worker
-   without them. In `wrangler.jsonc` set `"workers_dev": false` and `"preview_urls": false`,
+   without them. In `wrangler.jsonc` set `"workers_dev": false` (`"preview_urls"` is already `false`, since 2026-12-04),
    delete `.svelte-kit`, run `npm run gen`, run the gates and merge (the deploy workflow
    ships it). Before that, check the old address is no longer needed for anything:
    `EXTRA_ORIGINS` is empty, `SITE_HOOK_URL` and the email logo point at the new address

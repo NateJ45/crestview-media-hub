@@ -231,7 +231,7 @@ export interface SocialPost {
 export const POST_LIMITS = { title: 120, caption: 2200, nextStep: 200, media: 20 } as const;
 
 export type PostProblem =
-	'title' | 'format' | 'platform' | 'day' | 'caption' | 'next-step' | 'media';
+	'title' | 'format' | 'platform' | 'day' | 'caption' | 'next-step' | 'media' | 'posted-media';
 
 export const POST_PROBLEM_WORDS: Record<PostProblem, string> = {
 	title: `Give the post a short name (up to ${POST_LIMITS.title} letters).`,
@@ -240,7 +240,9 @@ export const POST_PROBLEM_WORDS: Record<PostProblem, string> = {
 	day: 'Pick a day in this week, or any day.',
 	caption: `The caption can be up to ${POST_LIMITS.caption} letters (Instagram's own limit).`,
 	'next-step': `Keep the next step short (up to ${POST_LIMITS.nextStep} letters).`,
-	media: `A post can carry up to ${POST_LIMITS.media} pictures or clips.`
+	media: `A post can carry up to ${POST_LIMITS.media} pictures or clips.`,
+	'posted-media':
+		'This post is already up, so only pictures and clips cleared for posting can be added to it.'
 };
 
 const oneLine = (v: unknown) =>

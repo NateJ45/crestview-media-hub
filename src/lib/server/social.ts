@@ -208,6 +208,11 @@ export async function savePost(
 	const c = cleanPostEdit(raw, p.week, p.account);
 	if (!c.ok) return c;
 	let state = p.state;
+	// A Posted card cannot drop back, so a picture added to it must pass the same check first.
+	if (state === 'posted') {
+		const added = c.value.media.filter((m) => !p.media.includes(m));
+		if ((await safetyOf(db, added)).length) return { ok: false, problem: 'posted-media' };
+	}
 	if (state === 'ready' && (await safetyOf(db, c.value.media)).length) state = 'making';
 	// Youth: a changed picture list needs the people checked again, and drops Ready to Being made
 	// (never from Posted). Main cards are untouched by this.

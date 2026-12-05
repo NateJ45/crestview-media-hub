@@ -9,6 +9,10 @@
 //
 // Not a general PDF library: no encryption, no Type3 fonts, no text inside form XObjects, no
 // scanned pages (pictures of text). Those give null or no lines.
+//
+// Still no dependency: read-capped.ts is our own few lines over the platform's
+// DecompressionStream.
+import { inflateCapped } from './read-capped';
 
 type Ref = { ref: number };
 type Val = number | string | boolean | null | Ref | Name | Val[] | Dict;
@@ -35,7 +39,17 @@ interface Run {
 	text: string;
 }
 
-const LIMITS = { bytes: 5_000_000, pages: 12, objects: 5_000, ops: 400_000 };
+// `inflated` is every unpacked stream together (a small Flate stream can unpack to gigabytes, so
+// unpacking stops at the cap); `entries` is every ToUnicode code and width-table entry together
+// (one short range line can ask for 65,536). Passing either gives null.
+const LIMITS = {
+	bytes: 5_000_000,
+	pages: 12,
+	objects: 5_000,
+	ops: 400_000,
+	inflated: 16_000_000,
+	entries: 200_000
+};
 /** The defaults suit an order of worship; the document library asks for more. */
 export type PdfLimits = Partial<typeof LIMITS>;
 
@@ -220,23 +234,22 @@ interface PdfObj {
 	stream: Uint8Array | null;
 }
 
-async function inflate(data: Uint8Array): Promise<Uint8Array> {
-	const stream = new Blob([data as BlobPart])
-		.stream()
-		.pipeThrough(new DecompressionStream('deflate'));
-	return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
 class Doc {
 	private objs = new Map<number, PdfObj>();
 	private cache = new Map<number, Uint8Array>();
 	private s: string;
 
 	private limits: typeof LIMITS;
+	/** Unpacked bytes still allowed, across every stream. */
+	private inflatedLeft: number;
+	/** Map and width-table entries still allowed, across every font. */
+	private entriesLeft: number;
 
 	constructor(s: string, bytes: Uint8Array, limits: typeof LIMITS) {
 		this.s = s;
 		this.limits = limits;
+		this.inflatedLeft = limits.inflated;
+		this.entriesLeft = limits.entries;
 		const re = /(\d+)\s+(\d+)\s+obj\b/g;
 		let m: RegExpExecArray | null;
 		let count = 0;
@@ -279,9 +292,19 @@ class Doc {
 		for (const raw of filters) {
 			const one = this.get(raw);
 			if (!isName(one) || one.name !== 'FlateDecode') return null;
-			data = await inflate(data);
+			// Stops unpacking the moment the whole file's allowance runs out.
+			const out = await inflateCapped(data, 'deflate', this.inflatedLeft);
+			if (!out) throw new Error('inflate');
+			this.inflatedLeft -= out.length;
+			data = out;
 		}
 		return data;
+	}
+
+	/** Take `n` map or width-table entries from the file's allowance; throws when it runs out. */
+	spend(n: number): void {
+		this.entriesLeft -= n;
+		if (this.entriesLeft < 0) throw new Error('entries');
 	}
 
 	/**
@@ -411,8 +434,14 @@ const codeOf = (bin: string) => {
 	return n;
 };
 
-/** A ToUnicode CMap: code -> text, and how many bytes a code takes. */
-function readCMap(text: string): { map: Map<number, string>; bytes: number } {
+/**
+ * A ToUnicode CMap: code -> text, and how many bytes a code takes. `spend` takes each entry from
+ * the file's allowance before it is made, and throws when there is none left.
+ */
+function readCMap(
+	text: string,
+	spend: (n: number) => void
+): { map: Map<number, string>; bytes: number } {
 	const map = new Map<number, string>();
 	let bytes = 0;
 	const lx = new Lexer(text);
@@ -427,7 +456,10 @@ function readCMap(text: string): { map: Map<number, string>; bytes: number } {
 		} else if (tok.v === 'endbfchar') {
 			for (let i = 0; i + 1 < pending.length; i += 2) {
 				const [src, dst] = [pending[i], pending[i + 1]];
-				if (typeof src === 'string' && typeof dst === 'string') map.set(codeOf(src), utf16(dst));
+				if (typeof src === 'string' && typeof dst === 'string') {
+					spend(1);
+					map.set(codeOf(src), utf16(dst));
+				}
 			}
 		} else if (tok.v === 'endbfrange') {
 			for (let i = 0; i + 2 < pending.length; i += 3) {
@@ -435,13 +467,15 @@ function readCMap(text: string): { map: Map<number, string>; bytes: number } {
 				if (typeof lo !== 'string' || typeof hi !== 'string') continue;
 				const a = codeOf(lo),
 					b = codeOf(hi);
-				if (b - a > 0xffff) continue;
+				if (b < a || b - a > 0xffff) continue;
 				if (typeof dst === 'string') {
+					spend(b - a + 1);
 					const base = utf16(dst);
 					const last = base.charCodeAt(base.length - 1);
 					for (let c = a; c <= b; c++)
 						map.set(c, base.slice(0, -1) + String.fromCharCode(last + (c - a)));
 				} else if (Array.isArray(dst)) {
+					spend(Math.min(dst.length, b - a + 1));
 					dst.forEach((d, k) => {
 						if (typeof d === 'string' && a + k <= b) map.set(a + k, utf16(d));
 					});
@@ -542,6 +576,18 @@ function simpleEncoding(doc: Doc, encoding: Val | undefined): Map<number, string
 	return map;
 }
 
+/** Fonts already read, per file and font object, so a font shared by pages is read (and spent) once. */
+const fontsRead = new WeakMap<Doc, Map<number, Promise<Font>>>();
+
+function readFontOnce(doc: Doc, v: Val | undefined): Promise<Font> {
+	if (!isRef(v)) return readFont(doc, v);
+	let seen = fontsRead.get(doc);
+	if (!seen) fontsRead.set(doc, (seen = new Map()));
+	let f = seen.get(v.ref);
+	if (!f) seen.set(v.ref, (f = readFont(doc, v)));
+	return f;
+}
+
 async function readFont(doc: Doc, v: Val | undefined): Promise<Font> {
 	const d = doc.dict(v) ?? {};
 	const sub = doc.get(d.Subtype);
@@ -550,7 +596,7 @@ async function readFont(doc: Doc, v: Val | undefined): Promise<Font> {
 	let bytesPerCode = type0 ? 2 : 1;
 	const cmap = await doc.streamOf(d.ToUnicode);
 	if (cmap) {
-		const r = readCMap(latin1(cmap));
+		const r = readCMap(latin1(cmap), (n) => doc.spend(n));
 		toUnicode = r.map;
 		if (r.bytes) bytesPerCode = r.bytes;
 	}
@@ -567,6 +613,7 @@ async function readFont(doc: Doc, v: Val | undefined): Promise<Font> {
 				const b = doc.get(w[i + 1]);
 				if (typeof a !== 'number') break;
 				if (Array.isArray(b)) {
+					doc.spend(b.length);
 					b.forEach((x, k) => {
 						const n = doc.get(x);
 						if (typeof n === 'number') table.set(a + k, n);
@@ -575,6 +622,7 @@ async function readFont(doc: Doc, v: Val | undefined): Promise<Font> {
 				} else {
 					const c = doc.get(w[i + 2]);
 					if (typeof b !== 'number' || typeof c !== 'number' || b - a > 0xffff) break;
+					if (b >= a) doc.spend(b - a + 1);
 					for (let k = a; k <= b; k++) table.set(k, c);
 					i += 3;
 				}
@@ -704,7 +752,7 @@ async function pageRuns(doc: Doc, page: Record<string, Val>, n: number, budget: 
 				if (isName(name)) {
 					let f = fonts.get(name.name);
 					if (!f) {
-						f = await readFont(doc, fontDict[name.name]);
+						f = await readFontOnce(doc, fontDict[name.name]);
 						fonts.set(name.name, f);
 					}
 					font = f;

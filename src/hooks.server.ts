@@ -10,8 +10,8 @@ import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import {
 	SLOW_MS,
 	instrumentD1,
-	serverTiming,
 	setSharedCache,
+	timingFor,
 	simulateD1Latency,
 	withTiming
 } from '#lib/server/timing.js';
@@ -35,13 +35,15 @@ type Event = Parameters<Handle>[0]['event'];
 type Resolve = Parameters<Handle>[0]['resolve'];
 
 // Every request runs inside a timing store (src/lib/server/timing.ts): the response carries
-// Server-Timing (D1 calls and time), and a slow one leaves a log line with counts only.
+// Server-Timing (D1 calls and time) for signed-in requests only, and a slow one leaves a log line
+// with counts only.
 export const handle: Handle = ({ event, resolve }) =>
 	withTiming(async (timing) => {
 		let res = await handleRequest(event, resolve);
 		if (building) return res;
 		try {
-			res.headers.set('server-timing', serverTiming(timing));
+			const value = timingFor(timing, !!event.locals.user);
+			if (value) res.headers.set('server-timing', value);
 		} catch {
 			// An immutable response (a fetch passed straight through): copy it so it still gets the
 			// security headers below.
