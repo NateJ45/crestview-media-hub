@@ -42,6 +42,7 @@ const mine = {
 	gifSearch: false,
 	chatDirect: false,
 	chatVoice: false,
+	chatHubRooms: false,
 	chatAi: false,
 	chatAiDailyCents: 25,
 	chatAiPersonLimit: 8,

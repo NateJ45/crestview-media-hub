@@ -23,6 +23,7 @@ import {
 	type WishStatus
 } from '#lib/gear-upkeep.js';
 import { audit, todayIso } from './db.js';
+import { wishLine } from './chat-lines.js';
 
 const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 8);
 const firstName = (rota: string) => rota.trim().split(/\s+/)[0] ?? '';
@@ -346,6 +347,7 @@ export async function addWish(
 		.bind(id, v.name, v.why, v.priority, v.link, by, at, by, at)
 		.run();
 	await audit(db, by, 'gear.wish.add', { id });
+	await wishLine(db, { id, name: v.name }, now);
 	return { ok: true, id };
 }
 

@@ -46,6 +46,7 @@ import {
 	viewerOf
 } from '#lib/server/chat.js';
 import { requireCan } from '#lib/server/guards.js';
+import { storeGroupMentions } from '#lib/server/chat-hub.js';
 import { chatPeople, messagePeople } from '#lib/server/chat-people.js';
 import type { RequestHandler } from './$types';
 
@@ -118,6 +119,11 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 			});
 			if (!r.ok) return bad(postRefusalWords(r), r.reason === 'rate' ? 429 : 400);
 			waitUntil(notifyChat(env, access.roomId, r.rev));
+			// Build C: @camera, @this-sunday-crew, @leaders... reach only people this room lets in.
+			if (typeof b.body === 'string' && b.body.includes('@'))
+				waitUntil(
+					storeGroupMentions(env.DB, viewer, access, r.id, b.body, env.ADMIN_EMAILS).catch(() => 0)
+				);
 			// The link's card is fetched once, after the answer, never on a page GET.
 			if (r.previewUrl) {
 				const link = r.previewUrl;

@@ -17,6 +17,7 @@ import { awayHubOn } from '#lib/away-dates.js';
 import { maybeCheckAway } from '#lib/server/away-dates.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { runHubEvents } from '#lib/server/hub-run.js';
+import { runPullLines } from '#lib/server/chat-lines.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
 import { refreshVerseCache } from '#lib/server/bible-api.js';
@@ -88,6 +89,10 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Outside services (Setup, "Outside services"; each off until switched on and its secrets
 		// set): their producers store short events for the chat to turn into lines. Never throws.
 		waitUntil(runHubEvents(env.DB, env as unknown as Record<string, unknown>));
+		// Build C: chat's Hub lines from the pull (#devotions, upkeep due, a stalled Sheet) and its
+		// own runs (scheduled send, workflows, outside events into rooms, meet someone). Off unless
+		// chat and "Rooms that make themselves" are on. Never throws.
+		waitUntil(runPullLines(env.DB, env));
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();

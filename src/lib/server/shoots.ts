@@ -19,6 +19,7 @@ import {
 	type ShootProblem,
 	type ShootStatus
 } from '#lib/shoots.js';
+import { shootLine } from './chat-lines.js';
 
 interface ShootRow {
 	id: string;
@@ -152,6 +153,7 @@ export async function createShoot(
 		)
 		.run();
 	await audit(db, by, 'shoot.create', { id, title: i.title, date: i.date });
+	await shootLine(db, { id, title: i.title, date: i.date }, now);
 	return { ok: true, shoot: (await getShoot(db, id))! };
 }
 

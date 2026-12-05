@@ -98,6 +98,7 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 					'gifSearch',
 					'chatDirect',
 					'chatVoice',
+					'chatHubRooms',
 					'chatAi',
 					'chatAiDailyCents',
 					'chatAiPersonLimit',
@@ -130,6 +131,7 @@ export const actions: Actions = {
 			gifSearch: f.has('gifSearch'),
 			chatDirect: f.has('chatDirect'),
 			chatVoice: f.has('chatVoice'),
+			chatHubRooms: f.has('chatHubRooms'),
 			chatAi: f.has('chatAi'),
 			chatAiDailyCents: Number(text(f, 'chatAiDailyCents') || NaN),
 			chatAiPersonLimit: Number(text(f, 'chatAiPersonLimit') || NaN),
@@ -162,6 +164,7 @@ export const actions: Actions = {
 			values.gifSearch = before.gifSearch;
 			values.chatDirect = before.chatDirect;
 			values.chatVoice = before.chatVoice;
+			values.chatHubRooms = before.chatHubRooms;
 			values.chatAi = before.chatAi;
 			values.chatAiDailyCents = before.chatAiDailyCents;
 			values.chatAiPersonLimit = before.chatAiPersonLimit;
@@ -207,6 +210,7 @@ export const actions: Actions = {
 			before.gifSearch !== checked.settings.gifSearch ||
 			before.chatDirect !== checked.settings.chatDirect ||
 			before.chatVoice !== checked.settings.chatVoice ||
+			before.chatHubRooms !== checked.settings.chatHubRooms ||
 			before.chatAi !== checked.settings.chatAi ||
 			before.chatAiDailyCents !== checked.settings.chatAiDailyCents ||
 			before.chatAiPersonLimit !== checked.settings.chatAiPersonLimit ||
@@ -218,6 +222,7 @@ export const actions: Actions = {
 				gifs: checked.settings.gifSearch,
 				direct: checked.settings.chatDirect,
 				voice: checked.settings.chatVoice,
+				hubRooms: checked.settings.chatHubRooms,
 				ai: checked.settings.chatAi,
 				aiCents: checked.settings.chatAiDailyCents,
 				aiPerson: checked.settings.chatAiPersonLimit,

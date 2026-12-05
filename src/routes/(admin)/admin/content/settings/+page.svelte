@@ -50,6 +50,7 @@
 		gifSearch: s.gifSearch,
 		chatDirect: s.chatDirect,
 		voice: s.chatVoice,
+		hubRooms: s.chatHubRooms,
 		ai: s.chatAi,
 		aiCents: String(s.chatAiDailyCents),
 		aiPerson: String(s.chatAiPersonLimit),
@@ -78,6 +79,7 @@
 	let gifSearch = $state(start?.gifSearch ?? first.gifSearch);
 	let chatDirect = $state(start?.chatDirect ?? first.chatDirect);
 	let voice = $state(start?.chatVoice ?? first.voice);
+	let hubRooms = $state(start?.chatHubRooms ?? first.hubRooms);
 	let ai = $state(start?.chatAi ?? first.ai);
 	let aiCents = $state(
 		start?.chatAiDailyCents !== undefined ? String(start.chatAiDailyCents) : first.aiCents
@@ -119,6 +121,7 @@
 			gifSearch !== saved.gifSearch ||
 			chatDirect !== saved.chatDirect ||
 			voice !== saved.voice ||
+			hubRooms !== saved.hubRooms ||
 			voiceCap !== saved.voiceCap ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
@@ -169,6 +172,7 @@
 				gifSearch !== saved.gifSearch ||
 				chatDirect !== saved.chatDirect ||
 				voice !== saved.voice ||
+				hubRooms !== saved.hubRooms ||
 				ai !== saved.ai ||
 				aiCents !== saved.aiCents ||
 				aiPerson !== saved.aiPerson ||
@@ -179,6 +183,7 @@
 				'gifSearch',
 				'chatDirect',
 				'chatVoice',
+				'chatHubRooms',
 				'chatAi',
 				'chatAiDailyCents',
 				'chatAiPersonLimit',
@@ -276,6 +281,7 @@
 					aiCents = s.aiCents;
 					aiPerson = s.aiPerson;
 					voiceCap = s.voiceCap;
+					hubRooms = s.hubRooms;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
 					feed = s.feed;
@@ -302,6 +308,7 @@
 					aiCents,
 					aiPerson,
 					voiceCap,
+					hubRooms,
 					cascade,
 					cascadeHours,
 					feed,
@@ -532,6 +539,15 @@
 									bind:checked={voice}
 									error={problem('chatVoice')}
 									hint="Adds Join voice to the team rooms, Leaders and each Sunday crew room. Audio only, nothing is recorded. Needs the Realtime keys set on the Worker."
+								/>
+								<Field
+									type="checkbox"
+									label="Rooms that make themselves"
+									id="hs-chat-hub-on"
+									name="chatHubRooms"
+									bind:checked={hubRooms}
+									error={problem('chatHubRooms')}
+									hint="Adds the hub's own rooms (announcements, help-desk, cover-and-swaps, job rooms, First Sundays...), the Hub's calm lines, slash commands, webhooks and workflows. Each kind of line can be switched off under Chat settings."
 								/>
 								<Field
 									label="Voice minutes a month"

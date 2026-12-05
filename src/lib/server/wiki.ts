@@ -29,6 +29,7 @@ import {
 	type WikiRevisionSummary,
 	type WikiTreeNode
 } from '#lib/wiki/types.js';
+import { guideLine } from './chat-lines.js';
 
 // ---- Input ----
 
@@ -538,7 +539,16 @@ export async function publishPage(
 	const current = await getPageById(db, id);
 	if (!current) return { ok: false, reason: 'not-found' };
 	if (current.updatedAt !== baseUpdatedAt) return { ok: false, reason: 'stale' };
-	return writeLive(db, id, v.value, by, baseUpdatedAt, { ...opts, publish: true });
+	const r = await writeLive(db, id, v.value, by, baseUpdatedAt, { ...opts, publish: true });
+	// Build C: a calm line in #academy (team guides only; course lessons and worship guides stay put).
+	if (r.ok && r.page.area !== 'course' && r.page.area !== 'worship')
+		await guideLine(db, {
+			id: r.page.id,
+			slug: r.page.slug,
+			title: r.page.title,
+			version: r.page.liveUpdatedAt ?? r.page.updatedAt
+		});
+	return r;
 }
 
 // ---- Tree moves, archive ----

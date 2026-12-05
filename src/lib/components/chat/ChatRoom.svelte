@@ -39,6 +39,7 @@
 	import WelcomeCard from './WelcomeCard.svelte';
 	import CoverLines from './CoverLines.svelte';
 	import CrewTicket from './CrewTicket.svelte';
+	import HubStrip from './HubStrip.svelte';
 	import ChatAiPanel from './ChatAiPanel.svelte';
 	import VoiceJoin from './VoiceJoin.svelte';
 	import VoiceBar from './VoiceBar.svelte';
@@ -114,6 +115,13 @@
 	const highlight = $derived(idFrom(/^#m(\d+)$/.exec(page.url.hash)?.[1] ?? null));
 
 	let composer = $state<ReturnType<typeof Composer>>();
+	let hub = $state<ReturnType<typeof HubStrip>>();
+	/** Build C: words starting with "/" are a Hub command, answered to this person only. */
+	async function sendOrCommand(body: string, ref: number | null) {
+		if (body.trim().startsWith('/') && hub && (await hub.command(body)))
+			return { ok: true as const };
+		return feed.send(body, null, ref);
+	}
 	// The AI helpers (docs/REFERENCE.md "AI helpers"): only when the hub offers them, never in a direct
 	// message or the live sheet. Every one runs because this person pressed it.
 	let ai = $state<ReturnType<typeof ChatAiPanel>>();
@@ -574,6 +582,14 @@
 						<CoverLines lines={sunday.lines} findCover={sunday.findCover} />
 					</div>
 				{/if}
+				{#if !embedded}
+					<HubStrip
+						bind:this={hub}
+						room={room.id}
+						label={room.label}
+						onchange={() => void feed.load()}
+					/>
+				{/if}
 				{#if waiting > 0 && !barDone && !embedded}
 					<div class="unreadbar" role="status">
 						<span class="uw">
@@ -595,11 +611,12 @@
 					onedit={(body) => composer?.fill(body)}
 					extra={aiOn ? aiItems : undefined}
 					onperson={embedded ? undefined : openCard}
+					more={hub ? (m) => hub?.actionsFor(m) ?? [] : undefined}
 				>
 					{#snippet empty()}
 						<WelcomeCard
 							label={heading}
-							sem={roomSem({ kind: room.kind ?? 'custom', team: room.team ?? null })}
+							sem={roomSem({ id: room.id, kind: room.kind ?? 'custom', team: room.team ?? null })}
 							seenBy={room.seenBy}
 							prompts={room.prompts}
 							onprompt={mayPostFirst ? (words) => composer?.fill(words) : undefined}
@@ -617,7 +634,7 @@
 						{/snippet}
 						<Composer
 							bind:this={composer}
-							onsend={(body, ref) => hubAsk(body) ?? feed.send(body, null, ref)}
+							onsend={(body, ref) => hubAsk(body) ?? sendOrCommand(body, ref)}
 							onpicture={room.pictures
 								? (pic, caption, ref) => feed.sendPicture(pic, caption, null, ref)
 								: undefined}
