@@ -5,14 +5,17 @@
 	// header's one action and opens the form in a sheet, so no field runs the width of the panel.
 	import { enhance } from '$app/forms';
 	import {
-		Badge,
 		Button,
-		Card,
+		Chip,
+		ChipRow,
+		DataTable,
 		EmptyState,
 		Field,
 		Hidden,
 		ListRow,
-		Sheet
+		Sheet,
+		Toolbar,
+		type Column
 	} from '#lib/components/ui/index.js';
 	import { DUE_SOON_DAYS, type DateState } from '#lib/safeguarding.js';
 	import AdminHeader from '../../AdminHeader.svelte';
@@ -28,6 +31,9 @@
 	let newTraining = $state('');
 	let busy = $state('');
 	let adding = $state(false);
+	let managing = $state(false);
+	let show = $state<'all' | 'renew' | 'current'>('all');
+	let which = $state('');
 
 	/** "2026-12-20" as "20 Dec 2026", joined by no-break spaces so a narrow row never splits a date. */
 	const day = (iso: string) =>
@@ -39,8 +45,45 @@
 				timeZone: 'UTC'
 			})
 			.replaceAll(' ', ' ');
+	type Row = (typeof data.dates)[number];
 	const tone = (s: DateState) => (s === 'lapsed' ? 'warn' : s === 'soon' ? 'info' : 'ok');
 	const attention = $derived(data.dates.filter((d) => d.state !== 'current').length);
+	const shown = $derived(
+		data.dates.filter(
+			(d) =>
+				(show === 'all' || (show === 'renew') === (d.state !== 'current')) &&
+				(!which || d.trainingId === which)
+		)
+	);
+	const stateChips = $derived([
+		{ key: 'all' as const, label: 'All', count: data.dates.length },
+		{ key: 'renew' as const, label: 'To renew', count: attention },
+		{ key: 'current' as const, label: 'Up to date', count: data.dates.length - attention }
+	]);
+	const clearFilters = () => {
+		show = 'all';
+		which = '';
+	};
+	const columns: Column<Row>[] = [
+		{ key: 'person', label: 'Person', type: 'person', role: 'primary', minWidth: '7rem' },
+		{ key: 'training', label: 'Training', role: 'secondary', minWidth: '9rem' },
+		{ key: 'doneOn', label: 'Done', value: (d) => day(d.doneOn), role: 'hide' },
+		{
+			key: 'expiresOn',
+			label: 'Runs out',
+			value: (d) => day(d.expiresOn),
+			role: 'detail'
+		},
+		{
+			key: 'words',
+			label: 'State',
+			type: 'chip',
+			tone: (d) => tone(d.state),
+			role: 'status',
+			minWidth: '12rem'
+		},
+		{ key: 'act', label: 'Take off', type: 'actions' }
+	];
 
 	const done = (key: string, reset?: () => void) => () => {
 		busy = key;
@@ -66,69 +109,105 @@
 		: 'Nothing kept yet'}
 >
 	{#snippet actions()}
+		<Button variant="secondary" icon="list" onclick={() => (managing = true)}>Trainings</Button>
 		<Button icon="plus" onclick={() => (adding = true)}>Add a date</Button>
 	{/snippet}
 </AdminHeader>
 
 <div class="stack">
-	{#if f?.message && !adding}
+	{#if f?.message && !adding && !managing}
 		<p class="adm-muted" role="status" style="margin: 0">{f.message}</p>
 	{/if}
 
-	<Card
-		sem="under-18"
-		title="Dates kept"
-		figure={data.dates.length || undefined}
-		pad={data.dates.length ? 'flush' : 'line'}
+	<DataTable
+		{columns}
+		rows={shown}
+		rowKey={(d) => d.id}
+		caption="Safeguarding training dates"
+		phoneFacts={3}
 	>
-		{#if data.dates.length}
+		{#snippet toolbar()}
+			<Toolbar label="Filter the dates">
+				{#snippet start()}
+					<ChipRow label="Show">
+						{#each stateChips as c (c.key)}
+							<Chip
+								label={c.label}
+								count={c.count}
+								selected={show === c.key}
+								onclick={() => (show = c.key)}
+							/>
+						{/each}
+					</ChipRow>
+					{#if data.trainings.length > 1}
+						<ChipRow label="Training">
+							<Chip label="Any training" selected={which === ''} onclick={() => (which = '')} />
+							{#each data.trainings as t (t.id)}
+								<Chip
+									label={t.name}
+									selected={which === t.id}
+									onclick={() => (which = which === t.id ? '' : t.id)}
+								/>
+							{/each}
+						</ChipRow>
+					{/if}
+				{/snippet}
+			</Toolbar>
+		{/snippet}
+		{#snippet actions(d)}
+			<form method="POST" action="?/endDate" use:enhance={done(d.id)}>
+				<Hidden fields={{ id: d.id }} />
+				<Button type="submit" variant="quiet" size="sm" busy={busy === d.id}>Take off</Button>
+			</form>
+		{/snippet}
+		{#snippet empty()}
+			{#if data.dates.length}
+				<EmptyState kind="filtered" onclear={clearFilters} />
+			{:else}
+				<EmptyState title="No dates kept yet" icon="shield">
+					Add the first training date and it shows here with when it runs out.
+					{#snippet action()}
+						<Button icon="plus" onclick={() => (adding = true)}>Add a date</Button>
+					{/snippet}
+				</EmptyState>
+			{/if}
+		{/snippet}
+	</DataTable>
+	{#if data.dates.length}
+		<p class="adm-muted" style="margin: 0">
+			"Runs out soon" starts {DUE_SOON_DAYS} days ahead. Adding a newer date for the same training clears
+			the old one from the Needs you list.
+		</p>
+	{/if}
+</div>
+
+<Sheet bind:open={managing} title="Trainings on the list" side="right" size="tall">
+	<div class="stack">
+		{#if f?.message && managing}
+			<p class="adm-muted" role="status" style="margin: 0">{f.message}</p>
+		{/if}
+		{#if data.trainings.length}
 			<ul class="ui-list">
-				{#each data.dates as d (d.id)}
-					<ListRow
-						title={d.person}
-						facts={[d.training, `Runs out ${day(d.expiresOn)}`, `Done ${day(d.doneOn)}`]}
-						metaLines={2}
-					>
+				{#each data.trainings as t (t.id)}
+					<ListRow title={t.name} size="dense">
 						{#snippet trailing()}
-							<Badge tone={tone(d.state)}>{d.words}</Badge>
-							<form method="POST" action="?/endDate" use:enhance={done(d.id)}>
-								<Hidden fields={{ id: d.id }} />
-								<Button type="submit" variant="quiet" size="sm" busy={busy === d.id}>
-									Take off
+							<form method="POST" action="?/endTraining" use:enhance={done(t.id)}>
+								<Hidden fields={{ id: t.id }} />
+								<Button type="submit" variant="quiet" size="sm" busy={busy === t.id}>
+									Take off list
 								</Button>
 							</form>
 						{/snippet}
 					</ListRow>
 				{/each}
 			</ul>
-			<p class="adm-muted" style="padding: var(--s-3) var(--gutter); margin: 0">
-				"Runs out soon" starts {DUE_SOON_DAYS} days ahead. Adding a newer date for the same training clears
-				the old one from the Needs you list.
-			</p>
 		{:else}
-			<EmptyState variant="line" title="No dates kept yet. Add the first with Add a date." />
+			<EmptyState variant="line" title="No trainings on the list yet." />
 		{/if}
-	</Card>
-
-	<Card sem="under-18" title="Trainings on the list" pad="md">
-		<ul class="ui-list">
-			{#each data.trainings as t (t.id)}
-				<ListRow title={t.name} size="dense">
-					{#snippet trailing()}
-						<form method="POST" action="?/endTraining" use:enhance={done(t.id)}>
-							<Hidden fields={{ id: t.id }} />
-							<Button type="submit" variant="quiet" size="sm" busy={busy === t.id}>
-								Take off list
-							</Button>
-						</form>
-					{/snippet}
-				</ListRow>
-			{/each}
-		</ul>
 		<form
 			method="POST"
 			action="?/addTraining"
-			class="stack measure"
+			class="stack"
 			use:enhance={done('train', () => (newTraining = ''))}
 		>
 			<Field label="Add a training" id="sg-new" name="name" bind:value={newTraining} max={60} />
@@ -138,8 +217,8 @@
 				</Button>
 			</div>
 		</form>
-	</Card>
-</div>
+	</div>
+</Sheet>
 
 <Sheet bind:open={adding} title="Add a date" side="right" size="tall">
 	<form

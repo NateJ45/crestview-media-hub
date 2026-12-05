@@ -26,7 +26,9 @@ const VERSIONS: Record<string, number> = {
 	'guide-editor': 2,
 	'admin-events': 2,
 	'admin-meetings': 2,
-	'admin-switches': 2,
+	'admin-switches': 3,
+	'admin-songs': 2,
+	'admin-licences': 2,
 	'admin-logs': 2,
 	'admin-recap': 2,
 	'admin-health': 2

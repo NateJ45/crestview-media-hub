@@ -1,20 +1,26 @@
 <script lang="ts">
-	// The team's licences and subscriptions: a card each with what it covers, the renewal date in
-	// words, who looks after it (a role) and the provider's public page. There are on purpose no
-	// boxes for a price, an account number or a login, and the form says so. Archived licences
-	// sit in their own view and can come back; nothing is deleted.
+	// The team's licences and subscriptions as one table from 720px (a compact row each on a
+	// phone): what it covers, who looks after it (a role), the renewal date in calm words and the
+	// provider's public page. Chips narrow it (All, Renewing soon, No date, Archived). Adding and
+	// editing open a Sheet. There are on purpose no boxes for a price, an account number or a
+	// login, and the form says so. Archived licences sit under their own chip and can come back;
+	// nothing is deleted.
 	import { enhance } from '$app/forms';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		Button,
-		Card,
+		Chip,
+		ChipRow,
+		DataTable,
 		EmptyState,
 		Field,
-		Segmented,
 		Sheet,
-		StatusChip
+		StatusChip,
+		Toolbar,
+		type Column
 	} from '#lib/components/ui/index.js';
+	import { fitFrame } from '#lib/fit-frame.js';
 	import {
 		LICENCE_EXAMPLES,
 		LICENCE_LIMITS,
@@ -38,7 +44,8 @@
 		message?: string | null;
 	} = $props();
 
-	let view = $state('live');
+	type Filter = 'all' | 'soon' | 'undated' | 'archived';
+	let filter = $state<Filter>('all');
 	let open = $state(false);
 	let editing = $state<Licence | null>(null);
 	let saved = $state('');
@@ -50,24 +57,49 @@
 	let problems = $state<LicenceProblems>({});
 	let busy = $state(false);
 
-	const shown = $derived(view === 'live' ? sortLicences(licences) : sortLicences(archived));
-	// Grouped by when it needs you, as a recurring-payments list is: due now, coming up, no date.
-	const groups = $derived.by(() => {
-		if (view !== 'live') return [{ key: 'archived', label: 'Archived', items: shown }];
-		const by = (f: (s: ReturnType<typeof renewalState>) => boolean) =>
-			shown.filter((l) => f(renewalState(l.renewsOn, today)));
-		return [
-			{ key: 'due', label: 'Due now', items: by((s) => s === 'soon' || s === 'lapsed') },
-			{ key: 'later', label: 'Later', items: by((s) => s === 'later') },
-			{ key: 'undated', label: 'No renewal date', items: by((s) => s === 'undated') }
-		].filter((g) => g.items.length);
-	});
+	const stateOf = (l: Licence) => renewalState(l.renewsOn, today);
+	const soon = $derived(licences.filter((l) => ['soon', 'lapsed'].includes(stateOf(l))));
+	const undated = $derived(licences.filter((l) => stateOf(l) === 'undated'));
+	const shown = $derived(
+		sortLicences(
+			filter === 'archived'
+				? archived
+				: filter === 'soon'
+					? soon
+					: filter === 'undated'
+						? undated
+						: licences
+		)
+	);
 	const due = $derived(dueLicences(licences, today));
 	const status = $derived(
 		due.length
 			? `${licences.length} on the list, ${due.length} to look at now.`
 			: `${licences.length} on the list, none due in the next 30 days.`
 	);
+
+	const columns: Column<Licence>[] = [
+		{ key: 'name', label: 'Licence', role: 'primary', minWidth: '10rem', sortable: true },
+		{ key: 'covers', label: 'What it covers', role: 'secondary', minWidth: '12rem' },
+		{ key: 'keptBy', label: 'Looked after by', role: 'detail', minWidth: '8rem' },
+		{ key: 'renews', label: 'Renewal', type: 'custom', role: 'status', minWidth: '11rem' },
+		{
+			key: 'link',
+			label: 'Provider page',
+			type: 'custom',
+			role: 'secondary',
+			minWidth: '7rem',
+			phoneHide: (l) => !l.link
+		},
+		{
+			key: 'actions',
+			label: 'Actions',
+			type: 'actions',
+			role: 'meta',
+			minWidth: '6rem',
+			phoneHide: () => filter !== 'archived'
+		}
+	];
 
 	function edit(l: Licence | null) {
 		editing = l;
@@ -98,94 +130,129 @@
 
 {#if saved || message}<Notice>{saved || message}</Notice>{/if}
 
-<div class="bar">
-	<Segmented
-		options={[
-			{ value: 'live', label: 'In use' },
-			{ value: 'archived', label: 'Archived' }
-		]}
-		bind:value={view}
-		name="licence-view"
-		legend="Which licences"
-	/>
-	<a class="songs" href="/admin/songs">Song log for CCLI</a>
-</div>
+{#snippet renewCell(l: Licence)}
+	{@const state = stateOf(l)}
+	{#if filter === 'archived'}
+		<span class="muted">{l.renewsOn ? day(l.renewsOn) : ''}</span>
+	{:else if state === 'undated'}
+		<StatusChip label="No date set" />
+	{:else}
+		<span class="renew">
+			<StatusChip
+				label={renewalWords(l.renewsOn, today)}
+				tone={state === 'lapsed' || state === 'soon' ? 'warn' : 'neutral'}
+			/>
+			<span class="muted">{day(l.renewsOn)}</span>
+		</span>
+	{/if}
+{/snippet}
 
-{#if shown.length === 0}
-	<Card>
-		<EmptyState icon="clock" title={view === 'live' ? 'No licences yet' : 'Nothing is archived'}>
-			{view === 'live'
-				? `Add what the team pays for or relies on, such as ${LICENCE_EXAMPLES.slice(0, 4).join(', ').toLowerCase()}. Dates and who looks after each, never prices or logins.`
-				: 'Archived licences are kept, never deleted.'}
-		</EmptyState>
-	</Card>
-{:else}
-	{#each groups as g (g.key)}
-		<section class="group">
-			<h2 class="grp">{g.label} <span class="n">{g.items.length}</span></h2>
-			<ul class="grid">
-				{#each g.items as l (l.id)}
-					{@const state = renewalState(l.renewsOn, today)}
-					<li>
-						<Card as="article" label={l.name}>
-							<div class="head">
-								<span class="name">{l.name}</span>
-								{#if view === 'live'}
-									<StatusChip
-										label={state === 'undated' ? 'No date set' : renewalWords(l.renewsOn, today)}
-										tone={state === 'lapsed' || state === 'soon' ? 'warn' : 'neutral'}
-									/>
-								{/if}
-							</div>
-							{#if l.covers}<p class="covers">{l.covers}</p>{/if}
-							<dl>
-								{#if l.renewsOn}
-									<div>
-										<dt>Renews on</dt>
-										<dd>{day(l.renewsOn)}</dd>
-									</div>
-								{/if}
-								<div>
-									<dt>Looked after by</dt>
-									<dd>{l.keptBy || 'Nobody named yet'}</dd>
-								</div>
-							</dl>
-							<div class="acts">
-								{#if l.link}
-									<a class="prov" href={l.link} target="_blank" rel="noopener noreferrer">
-										Provider page (opens a new tab)
-									</a>
-								{/if}
-								{#if view === 'live'}
-									<Button
-										type="button"
-										size="sm"
-										variant="secondary"
-										icon="edit"
-										onclick={() => edit(l)}
-									>
-										Edit
-									</Button>
-									<form method="post" action="?/archive" use:enhance>
-										<input type="hidden" name="id" value={l.id} />
-										<Button type="submit" size="sm" variant="quiet">Archive</Button>
-									</form>
-								{:else}
-									<form method="post" action="?/unarchive" use:enhance>
-										<input type="hidden" name="id" value={l.id} />
-										<Button type="submit" size="sm" variant="secondary">Bring back</Button>
-									</form>
-								{/if}
-							</div>
-						</Card>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/each}
-{/if}
+<DataTable
+	{columns}
+	rows={shown}
+	rowKey={(l) => l.id}
+	caption="Licences and subscriptions"
+	onrowclick={filter === 'archived' ? undefined : edit}
+	phoneFacts={3}
+>
+	{#snippet toolbar()}
+		<Toolbar label="Filter licences">
+			{#snippet start()}
+				<ChipRow label="Which licences">
+					<Chip
+						label="All"
+						count={licences.length}
+						selected={filter === 'all'}
+						onclick={() => (filter = 'all')}
+					/>
+					<Chip
+						label="Renewing soon"
+						count={soon.length}
+						selected={filter === 'soon'}
+						onclick={() => (filter = 'soon')}
+					/>
+					<Chip
+						label="No date"
+						count={undated.length}
+						selected={filter === 'undated'}
+						onclick={() => (filter = 'undated')}
+					/>
+					<Chip
+						label="Archived"
+						count={archived.length}
+						selected={filter === 'archived'}
+						onclick={() => (filter = 'archived')}
+					/>
+				</ChipRow>
+			{/snippet}
+		</Toolbar>
+	{/snippet}
+	{#snippet cell(l, col)}
+		{#if col.key === 'renews'}
+			{@render renewCell(l)}
+		{:else if col.key === 'link'}
+			{#if l.link}
+				<a class="prov" href={l.link} target="_blank" rel="noopener noreferrer">
+					Provider page<span class="visually-hidden"> (opens a new tab)</span>
+				</a>
+			{/if}
+		{/if}
+	{/snippet}
+	{#snippet actions(l)}
+		<span class="acts">
+			{#if filter !== 'archived'}
+				<Button
+					type="button"
+					size="sm"
+					variant="secondary"
+					icon="edit"
+					aria-label="Edit {l.name}"
+					onclick={() => edit(l)}
+				>
+					Edit
+				</Button>
+			{:else}
+				<form method="post" action="?/unarchive" use:enhance>
+					<input type="hidden" name="id" value={l.id} />
+					<Button type="submit" size="sm" variant="secondary" aria-label="Bring back {l.name}">
+						Bring back
+					</Button>
+				</form>
+			{/if}
+		</span>
+	{/snippet}
+	{#snippet empty()}
+		<div class="fill" use:fitFrame>
+			{#if filter === 'archived'}
+				<EmptyState icon="clock" title="Nothing is archived" kind="done">
+					Archived licences are kept, never deleted.
+				</EmptyState>
+			{:else if licences.length && filter !== 'all'}
+				<EmptyState icon="clock" title="Nothing here" kind="nobody">
+					{filter === 'soon'
+						? 'Nothing renews in the next 30 days.'
+						: 'Every licence has a renewal date.'}
+				</EmptyState>
+			{:else}
+				<EmptyState icon="clock" title="No licences yet">
+					Add what the team pays for or relies on, such as {LICENCE_EXAMPLES.slice(0, 4)
+						.join(', ')
+						.toLowerCase()}. Dates and who looks after each, never prices or logins.
+					{#snippet action()}
+						<Button type="button" icon="plus" onclick={() => edit(null)}>Add a licence</Button>
+					{/snippet}
+				</EmptyState>
+			{/if}
+		</div>
+	{/snippet}
+</DataTable>
 
-<Sheet bind:open title={editing ? `Edit ${editing.name}` : 'Add a licence'} side="right">
+<Sheet
+	bind:open
+	title={editing ? `Edit ${editing.name}` : 'Add a licence'}
+	side="right"
+	size="tall"
+>
 	<form
 		method="post"
 		action="?/save"
@@ -267,86 +334,33 @@
 		</p>
 		<Button type="submit" size="lg" full {busy}>{editing ? 'Save changes' : 'Add it'}</Button>
 	</form>
+	{#if editing}
+		<form
+			method="post"
+			action="?/archive"
+			use:enhance={() =>
+				async ({ update }) => {
+					open = false;
+					await update({ reset: false });
+				}}
+			class="archive"
+		>
+			<input type="hidden" name="id" value={editing.id} />
+			<Button type="submit" variant="quiet">Archive this licence</Button>
+		</form>
+	{/if}
 </Sheet>
 
 <style>
-	.bar {
-		display: flex;
+	.muted {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.renew {
+		display: inline-flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-	}
-	.songs {
-		font-size: var(--t-sm);
-	}
-	.group {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-3);
-	}
-	.grp {
-		display: flex;
-		align-items: baseline;
-		gap: var(--s-2);
-		margin: 0;
-		font-size: var(--t-base);
-		font-weight: var(--w-semi);
-	}
-	.n {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-weight: var(--w-regular);
-	}
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-		gap: var(--gutter);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	li {
-		display: grid;
-		min-width: 0;
-	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2) var(--s-3);
-		min-width: 0;
-	}
-	.name {
-		font-size: var(--t-md);
-		font-weight: var(--w-semi);
-		overflow-wrap: anywhere;
-	}
-	.covers {
-		margin: var(--s-2) 0 0;
-		color: var(--ink2);
-		overflow-wrap: anywhere;
-	}
-	dl {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-1);
-		margin: var(--s-3) 0 0;
-	}
-	dl div {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-	}
-	dt {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	dd {
-		margin: 0;
-		font-size: var(--t-base);
-		overflow-wrap: anywhere;
+		gap: var(--s-1) var(--s-2);
 	}
 	.prov {
 		display: inline-flex;
@@ -355,11 +369,20 @@
 		font-size: var(--t-sm);
 	}
 	.acts {
-		display: flex;
-		flex-wrap: wrap;
+		display: inline-flex;
+		flex-wrap: nowrap;
 		align-items: center;
 		gap: var(--s-2);
-		margin-top: var(--s-4);
+	}
+	.fill {
+		display: grid;
+		place-content: center;
+		padding: var(--s-6) var(--s-4);
+	}
+	@media (min-width: 1024px) {
+		.fill {
+			min-height: var(--fit-h, auto);
+		}
 	}
 	form {
 		display: flex;
@@ -369,6 +392,9 @@
 	}
 	.acts form {
 		flex-direction: row;
+	}
+	.archive {
+		margin-top: var(--s-4);
 	}
 	.two {
 		display: grid;
