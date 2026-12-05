@@ -99,6 +99,11 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 	other: ['greeting', 'next', 'new-since', 'chat', 'set-up']
 };
 
+function withFaith(ids: readonly ModuleId[]): ModuleId[] {
+	const at = ids.indexOf('new-since');
+	return at < 0 ? [...ids, 'faith'] : [...ids.slice(0, at + 1), 'faith', ...ids.slice(at + 1)];
+}
+
 /** Sunday mode's four phase modules: each draws only in its own phase. */
 const SUNDAY_IDS = ['sunday-eve', 'sunday-arrive', 'sunday-during', 'sunday-after'] as const;
 
@@ -106,7 +111,8 @@ const SUNDAY_IDS = ['sunday-eve', 'sunday-arrive', 'sunday-during', 'sunday-afte
 export const ORDERS = Object.fromEntries(
 	Object.entries(BASE).map(([persona, ids]) => [
 		persona,
-		ids.flatMap((id) => (id === 'greeting' ? [id, ...SUNDAY_IDS] : [id]))
+		// Today's faith sits right after "New since" (5 + 7 columns), or last when there is none.
+		withFaith(ids).flatMap((id) => (id === 'greeting' ? [id, ...SUNDAY_IDS] : [id]))
 	])
 ) as unknown as Record<Persona, readonly ModuleId[]>;
 

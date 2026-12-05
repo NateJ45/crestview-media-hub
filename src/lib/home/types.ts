@@ -8,6 +8,7 @@ import type { TeamId, Membership } from '#lib/teams.js';
 import type { InviteKey, InviteWords } from '#lib/invites.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { SundayData, SundayView } from './sunday/types.js';
+import type { FaithHome } from '#lib/faith/view.js';
 
 /** The modules by number in the plan (1 greeting ... 10 get set up). */
 export const MODULE_IDS = [
@@ -18,6 +19,7 @@ export const MODULE_IDS = [
 	'new-since', // 5
 	'team-week', // 6
 	'together', // 7
+	'faith', // today's reading, prayer and catechism (docs/CHAT-NEXT-PLAN.md section 6)
 	'invite', // 8 (step 4c)
 	'help', // 9
 	'set-up', // 10
@@ -115,6 +117,8 @@ export interface HomeData {
 	toursOff?: boolean;
 	/** Module 11: what is waiting in Chat, counts and one announcement (null: nothing to say). */
 	chat?: ChatHomeFacts | null;
+	/** The day's faith: public-domain texts and the person's opt-ins (src/lib/server/faith.ts). */
+	faith?: FaithHome | null;
 }
 
 /** Chat's own numbers for the home card (`chatHomeFor`): counts, one announcement, one link. */
@@ -210,6 +214,7 @@ export type ModuleView =
 	| { kind: 'new-since'; items: NewItem[]; caughtUp: boolean }
 	| { kind: 'team-week'; blocks: TeamWeekBlock[] }
 	| { kind: 'together'; tiles: { label: string; value: number; word: string }[] }
+	| { kind: 'faith'; faith: FaithHome; hour: number }
 	| { kind: 'help'; cards: number }
 	| { kind: 'set-up'; card: 'card' | 'install' }
 	| {

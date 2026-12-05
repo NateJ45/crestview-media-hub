@@ -147,6 +147,7 @@ const MODULE_TITLES: Record<ModuleId, string> = {
 	'new-since': 'New since your last visit',
 	'team-week': 'Your team this week',
 	together: 'This month, together',
+	faith: 'Today’s reading',
 	invite: 'Invite someone',
 	help: "Something's wrong?",
 	'set-up': 'Get set up',

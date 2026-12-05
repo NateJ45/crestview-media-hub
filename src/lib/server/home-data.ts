@@ -25,6 +25,7 @@ import { liveNote } from './coordinator-note.js';
 import { loadInviteFacts } from './invites.js';
 import { loadTourState } from './tours.js';
 import { chatHomeFor } from './chat-notify.js';
+import { loadFaith } from './faith.js';
 import { teamInputsFor } from './team-members.js';
 import type { MySundaysData } from './team-sundays.js';
 
@@ -129,6 +130,10 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		can(roles, 'chat.read') && !c.live
 			? chatHomeFor(db, { key: c.key, rota: rota || null, roles }).catch(() => null)
 			: Promise.resolve(null);
+	// The day's faith (public-domain texts and the person's opt-ins): never throws, hidden during a run.
+	const faithP = c.live
+		? Promise.resolve(null)
+		: loadFaith(db, today, now, c.key).catch(() => null);
 	const creative = c.teams.some((t) => t.team === 'creative') || can(roles, 'rota.read');
 	const av = c.teams.some((t) => t.team === 'av') || can(roles, 'rota.read');
 	const monthStart = `${today.slice(0, 8)}01`;
@@ -345,7 +350,13 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		})
 	]);
 	// Module 3: the unfinished thing and the offers (never throws; hidden during a live run).
-	const [pick, visit, since, chat] = await Promise.all([pickP, visitP, sinceP, chatP]);
+	const [pick, visit, since, chat, faith] = await Promise.all([
+		pickP,
+		visitP,
+		sinceP,
+		chatP,
+		faithP
+	]);
 
 	return {
 		today,
@@ -367,6 +378,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		together,
 		helpCards,
 		setUp: c.setUp,
+		faith,
 		...extras,
 		resume: pick.resume,
 		nexts: pick.nexts,

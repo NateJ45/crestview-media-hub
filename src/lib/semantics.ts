@@ -91,6 +91,8 @@ export const SEMANTICS = {
 	paths: s('route', 'purple', 'Job paths'),
 	courses: s('medal', 'purple', 'Courses'),
 	guides: s('book', 'indigo', 'Guides'),
+	/** Today's reading and prayer (public-domain texts, docs/CHAT-NEXT-PLAN.md section 6). */
+	faith: s('book', 'indigo', 'Today’s reading'),
 	/** The Academy Library (courses, guides, practice, Churchfront), not the documents. */
 	'learn-library': s('book', 'purple', 'Library'),
 	checklists: s('list', 'cyan', 'Checklists'),
