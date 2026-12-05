@@ -41,6 +41,7 @@
 	import DateTile from '#lib/components/team/DateTile.svelte';
 	import DayGroups from '#lib/components/team/DayGroups.svelte';
 	import Facts from '#lib/components/events/Facts.svelte';
+	import ShootPipeline from '#lib/components/team/ShootPipeline.svelte';
 	import { toast } from '#lib/toast.svelte.js';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
 	import { afterNavigate } from '$app/navigation';
@@ -50,7 +51,7 @@
 	let { data, form }: PageProps = $props();
 
 	type Row = (typeof data.upcoming)[number];
-	const shown = $derived(data[data.tab] as Row[]);
+	const shown = $derived(data.tab === 'pipeline' ? [] : (data[data.tab] as Row[]));
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
 		{
@@ -59,7 +60,9 @@
 			sem: 'next-sundays'
 		},
 		{ href: '/my/shoots?tab=mine', label: countLabel('Mine', data.mine.length), sem: 'details' },
-		{ href: '/my/shoots?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' }
+		{ href: '/my/shoots?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' },
+		// Where each recent shoot's pictures have got to (read only, counts only).
+		{ href: '/my/shoots?tab=pipeline', label: 'Pipeline', sem: 'social-ready' }
 	]);
 	const currentHref = $derived(
 		data.tab === 'upcoming' ? '/my/shoots' : `/my/shoots?tab=${data.tab}`
@@ -149,7 +152,16 @@
 
 	<Tabs items={tabs} current={currentHref} label="Shoot views" phone="chips" />
 
-	{#if shown.length}
+	{#if data.tab === 'pipeline'}
+		{#if data.pipelines.length}
+			<ShootPipeline rows={data.pipelines} />
+		{:else}
+			<EmptyState title="No recent shoots yet" icon="camera">
+				When a shoot has happened, this shows how far its pictures have got: uploaded, details,
+				released, on the social desk and posted.
+			</EmptyState>
+		{/if}
+	{:else if shown.length}
 		<DayGroups items={shown} today={data.today} label="Shoots, by day">
 			{#snippet row(s)}
 				{@const m = mine(s)}

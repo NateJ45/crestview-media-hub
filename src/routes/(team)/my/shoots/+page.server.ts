@@ -16,7 +16,8 @@ import {
 	markUploaded,
 	unclaimShoot
 } from '#lib/server/shoots.js';
-import { shootViews } from '#lib/shoots.js';
+import { shootViews, timeWords } from '#lib/shoots.js';
+import { loadPipelines } from '#lib/server/shoot-pipeline.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -41,14 +42,27 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		}))
 	});
 	const asked = url.searchParams.get('tab');
-	const tab: 'upcoming' | 'mine' | 'past' =
-		asked === 'mine' || asked === 'past' ? asked : 'upcoming';
+	const tab: 'upcoming' | 'mine' | 'past' | 'pipeline' =
+		asked === 'mine' || asked === 'past' || asked === 'pipeline' ? asked : 'upcoming';
+	// The Pipeline view (read only): recent shoots and how far their pictures have got. Counts
+	// only, never who; four queries for all of them, and only when the view is open.
+	const pipelines =
+		tab === 'pipeline'
+			? (await loadPipelines(env.DB, today)).map((r) => ({
+					id: r.id,
+					date: r.date,
+					title: r.title,
+					when: timeWords({ start: r.start, endTime: null }),
+					pipeline: r.pipeline
+				}))
+			: [];
 	return {
 		today,
 		tab,
 		upcoming: v.upcoming.map(view),
 		mine: v.mine.map(view),
 		past: v.past.map(view),
+		pipelines,
 		canManage: can(locals.roles, 'shoots.manage'),
 		canClaim,
 		// "Talk about this": only when team chat is on and this person may use it. The thread's own

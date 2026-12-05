@@ -1,0 +1,68 @@
+// The booth map editor (gear.manage): `/admin/gear/map/new` or one map. Save sends the whole
+// map once, guarded by the `updated_at` the page loaded (README "Gear, faults and panic cards");
+// the server checks it again. The person is `locals.rota`. Nothing goes to the Sheet or emails.
+import { env } from 'cloudflare:workers';
+import { error, fail, redirect } from '@sveltejs/kit';
+import { MAP_DEFAULT_SIZE, parseMapJson, type GearMap } from '#lib/gear-map.js';
+import { requireCan } from '#lib/server/guards.js';
+import { GEAR_ROOMS } from '#lib/gear.js';
+import { listGear } from '#lib/server/gear.js';
+import { getMap, listMaps, saveMap } from '#lib/server/gear-maps.js';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, url, params }) => {
+	requireCan(locals, 'gear.manage', url);
+	const isNew = params.id === 'new';
+	const [map, gear, maps] = await Promise.all([
+		isNew ? null : getMap(env.DB, params.id),
+		listGear(env.DB),
+		listMaps(env.DB)
+	]);
+	if (!isNew && !map) error(404, 'That map is not there any more.');
+	const blank: GearMap = {
+		id: '',
+		name: '',
+		room: '',
+		...MAP_DEFAULT_SIZE,
+		updatedAt: '',
+		updatedBy: '',
+		boxes: [],
+		lines: []
+	};
+	return {
+		map: map ?? blank,
+		gear: gear.map((g) => ({
+			id: g.id,
+			name: g.name,
+			kind: g.kind,
+			job: g.job,
+			state: g.state,
+			photo: g.photo
+		})),
+		/** Rooms to suggest, with the ones that already have a map marked so the editor can say so. */
+		rooms: [...new Set([...GEAR_ROOMS, ...gear.map((g) => g.room).filter(Boolean)])],
+		taken: maps.filter((m) => m.id !== map?.id).map((m) => m.room)
+	};
+};
+
+export const actions: Actions = {
+	// Layout loads do not guard form actions, so check here too.
+	save: async ({ request, locals, url, params }) => {
+		const { rota } = requireCan(locals, 'gear.manage', url);
+		const f = await request.formData();
+		const input = parseMapJson(String(f.get('map') ?? ''));
+		if (!input) return fail(400, { message: 'That map could not be read. Reload the page.' });
+		const id = params.id === 'new' ? '' : params.id;
+		const r = await saveMap(env.DB, rota, id, input, String(f.get('expected') ?? ''));
+		if (r.ok) {
+			if (!id) redirect(303, `/admin/gear/map/${r.id}`);
+			return { saved: true, updatedAt: r.updatedAt, message: 'Saved.' };
+		}
+		if ('problems' in r) return fail(400, { problems: r.problems });
+		if ('missing' in r) return fail(404, { message: 'That map is not there any more.' });
+		return fail(409, {
+			message:
+				'Someone saved this map after you opened it. Your changes are still on screen: copy what you need, then reload.'
+		});
+	}
+};

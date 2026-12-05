@@ -91,12 +91,13 @@ describe('request timing', () => {
 					open: 0,
 					openedAt: 0,
 					shared: 2,
+					cached: 0,
 					reads: new Map(),
 					once: new Map()
 				},
 				1050
 			)
-		).toBe('db;dur=8;desc="4 queries, 2 shared, 12ms summed", total;dur=50');
+		).toBe('db;dur=8;desc="4 queries, 2 shared, 0 cached, 12ms summed", total;dur=50');
 	});
 
 	it('counts calls still running when the header is written', () => {
@@ -108,6 +109,7 @@ describe('request timing', () => {
 			open: 1,
 			openedAt: performance.now() - 40,
 			shared: 0,
+			cached: 0,
 			reads: new Map(),
 			once: new Map()
 		};
@@ -162,6 +164,7 @@ describe('who gets the Server-Timing header', () => {
 		open: 0,
 		openedAt: 0,
 		shared: 0,
+		cached: 0,
 		reads: new Map(),
 		once: new Map()
 	};
