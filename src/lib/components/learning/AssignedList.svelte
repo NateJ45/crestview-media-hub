@@ -1,10 +1,11 @@
 <script lang="ts">
 	// "Assigned to you" rows on the Academy home (docs/REFERENCE.md "Assigned learning", DESIGN.md "Assigned
-	// learning"): the title is the link, one muted line of kind, state, progress and date, the
-	// leader's note under it. Only a link gets a button (Mark done / Not done after all).
-	// Words are neutral; nothing here is red.
+	// learning"): the kind's icon tile, the title (the whole row is its link), one muted line of
+	// kind and progress, the leader's note under it, and at the end the state as a word with the
+	// date beneath. Only a link gets a button (Mark done / Not done after all). Words are neutral;
+	// nothing here is red, and a passed date is a plain fact.
 	import { enhance } from '$app/forms';
-	import { Button } from '#lib/components/ui/index.js';
+	import { Badge, Button, IconTile } from '#lib/components/ui/index.js';
 	import Hidden from '#lib/components/ui/Hidden.svelte';
 	import {
 		KIND_WORDS,
@@ -28,11 +29,20 @@
 			linkDoneAt: string | null;
 		}[];
 	} = $props();
+
+	const SEM: Record<AssignKind, string> = {
+		course: 'courses',
+		guide: 'guides',
+		path: 'paths',
+		link: 'find-video'
+	};
+	const TONE = { assigned: 'neutral', started: 'info', done: 'ok' } as const;
 </script>
 
 <ul class="assigned">
 	{#each items as it (it.id)}
-		<li>
+		<li class:done={it.state === 'done'}>
+			<IconTile sem={SEM[it.kind]} />
 			<div class="what">
 				<a
 					class="t"
@@ -45,11 +55,12 @@
 						</span>{/if}
 				</a>
 				<span class="meta">
-					{[KIND_WORDS[it.kind], STATE_WORDS[it.state], it.detail, it.dueWords]
-						.filter(Boolean)
-						.join(' · ')}
+					{[KIND_WORDS[it.kind], it.detail, it.dueWords].filter(Boolean).join(' · ')}
 				</span>
-				{#if it.note}<span class="meta">{it.note}</span>{/if}
+				{#if it.note}<span class="note">{it.note}</span>{/if}
+			</div>
+			<div class="end">
+				<Badge tone={TONE[it.state]}>{STATE_WORDS[it.state]}</Badge>
 			</div>
 			{#if it.kind === 'link'}
 				<form method="POST" action="?/tick" use:enhance>
@@ -70,15 +81,21 @@
 		padding: 0;
 	}
 	.assigned > li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		padding: var(--s-3) var(--s-4);
+		position: relative;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: start;
+		gap: var(--s-1) var(--s-3);
+		padding: var(--s-3) var(--card-pad);
 		border-top: 1px solid var(--ln);
+		transition: background var(--dur-1) var(--ease-out);
 	}
 	.assigned > li:first-child {
 		border-top: 0;
+	}
+	.assigned > li:hover,
+	.assigned > li:has(.t:focus-visible) {
+		background: var(--sf2);
 	}
 	.what {
 		display: grid;
@@ -86,17 +103,43 @@
 		min-width: 0;
 	}
 	.t {
+		color: var(--ink);
 		font-weight: var(--w-semi);
+		text-decoration: none;
 		overflow-wrap: anywhere;
 	}
+	/* The whole row is the title's link; the form's button sits above it. */
+	.t::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.t:focus-visible {
+		outline: 0;
+	}
+	.assigned > li:has(.t:focus-visible) {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
 	.meta {
-		color: var(--ink3);
+		text-wrap: pretty;
+		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	@media (max-width: 479.98px) {
-		.assigned > li {
-			flex-direction: column;
-			align-items: stretch;
-		}
+	.note {
+		padding-left: var(--s-2);
+		border-left: 2px solid var(--ln);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.end {
+		display: flex;
+	}
+	.done .t {
+		color: var(--ink2);
+	}
+	form {
+		position: relative;
+		grid-column: 2 / -1;
 	}
 </style>
