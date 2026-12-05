@@ -9,6 +9,7 @@
 	import { can } from '#lib/capabilities.js';
 	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
 	import LiveNow from '#lib/components/live/LiveNow.svelte';
+	import BoothReady from '#lib/components/live/BoothReady.svelte';
 	import LiveDock from '#lib/components/live/LiveDock.svelte';
 	import LiveStart from '#lib/components/live/LiveStart.svelte';
 	import LiveReport from '#lib/components/live/LiveReport.svelte';
@@ -75,6 +76,12 @@
 	const mine = $derived(groups.filter((g) => g.members.some((m) => m.you)));
 	const beside = $derived(
 		mine.flatMap((g) => g.members.filter((m) => !m.you && !m.needed).map((m) => ({ ...m, g })))
+	);
+	// A Photo or Video slot gets its field card beside the checklist (README "Field cards").
+	const cardJob = $derived(
+		mine
+			.flatMap((g) => g.members.filter((m) => m.you))
+			.find((m) => m.tone === 'photo' || m.tone === 'video')?.tone ?? null
 	);
 	const ring = $derived(checklistRing(data.ready));
 	const checklistHref = $derived(
@@ -361,6 +368,8 @@
 						</section>
 					{/if}
 
+					{#if lr.state.booth}<BoothReady lamps={lr.state.booth} />{/if}
+
 					{#if hereToday}
 						<HereButton
 							here={hereToday}
@@ -453,6 +462,16 @@
 								<Button variant="secondary" full icon="check" href={checklistHref}>
 									Open my checklist
 								</Button>
+								{#if cardJob}
+									<Button
+										variant="secondary"
+										full
+										icon={cardJob === 'video' ? 'video' : 'camera'}
+										href="/my/shoots/card/{cardJob}"
+									>
+										My field card
+									</Button>
+								{/if}
 								<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
 									{orderLabel}
 								</Button>

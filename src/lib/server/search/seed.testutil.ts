@@ -198,6 +198,13 @@ export async function seedSearch() {
 	});
 	await db
 		.prepare(
+			`INSERT INTO gear_maps (id, name, room, width, height, created_by, created_at, updated_by, updated_at)
+			 VALUES ('m1', 'Sanctuary signal path', 'Main Sanctuary', 1200, 600, 'Sam', ?1, 'Sam', ?1)`
+		)
+		.bind(AT)
+		.run();
+	await db
+		.prepare(
 			`INSERT INTO faults (id, gear_id, what, happened_at, stopping, person, created_at, updated_at, updated_by)
 			 VALUES ('f1', 'cam001', 'SECRET-FAULT the balcony picture flickers', '2026-11-15T10:40', 0, 'Casey', ?1, ?1, 'Casey')`
 		)

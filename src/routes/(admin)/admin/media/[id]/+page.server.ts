@@ -16,6 +16,7 @@ import {
 	mediaUsage,
 	restoreMedia,
 	saveMedia,
+	setMediaShoot,
 	setPoster,
 	unarchiveMedia,
 	videoPoster,
@@ -24,6 +25,8 @@ import {
 	type PosterInput
 } from '#lib/server/media.js';
 import { photoUsage } from '#lib/content/photos.js';
+import { getShoot } from '#lib/server/shoots.js';
+import { shootChoices } from '#lib/server/shoot-pipeline.js';
 import { can } from '#lib/capabilities.js';
 import { listPeople, todayIso } from '#lib/server/db.js';
 import {
@@ -41,12 +44,19 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const m = await getMedia(env.DB, params.id);
 	if (!m) error(404, 'That picture is not in the library.');
 	const video = isVideo(m);
-	const [revisions, usage, poster, pictures] = await Promise.all([
+	const [revisions, usage, poster, pictures, shoots, linked] = await Promise.all([
 		listMediaRevisions(env.DB, m.id),
 		mediaUsage(env.DB, photoUsage),
 		video ? videoPoster(env.DB, m) : null,
-		video ? listMedia(env.DB, { kind: 'image' }) : []
+		video ? listMedia(env.DB, { kind: 'image' }) : [],
+		// "From which shoot?": recent shoots, plus the linked one when it is older.
+		shootChoices(env.DB, null, todayIso()),
+		m.shootId ? getShoot(env.DB, m.shootId) : null
 	]);
+	const shootOptions =
+		linked && !shoots.choices.some((c) => c.id === linked.id)
+			? [...shoots.choices, { id: linked.id, label: linked.title }]
+			: shoots.choices;
 	// Who is in it, and whose permission is missing: names, so minors.read only. Anyone else
 	// who edits pictures learns no more than `media.held`.
 	const under18 = can(locals.roles, 'minors.read')
@@ -64,6 +74,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			: mediaImage(m),
 		video: video ? { src: videoUrl(m.id), poster: poster?.src ?? null } : null,
 		posterChoices: pictures.map((p) => ({ id: p.id, alt: p.alt })),
+		shootOptions,
 		ready: isPublicReady(m),
 		usedOn: usage[m.id] ?? [],
 		revisions
@@ -129,6 +140,12 @@ export const actions: Actions = {
 				minorsRead: can(locals.roles, 'minors.read')
 			}
 		);
+		// Which shoot it came from: not part of the words' history, set on its own (audited).
+		if (r.ok && f.has('shootId')) {
+			const shootId = String(f.get('shootId') ?? '').trim() || null;
+			if (!(await setMediaShoot(env.DB, params.id, shootId, by(locals))))
+				return fail(400, { problem: 'That shoot is not on the board any more. Pick another.' });
+		}
 		return answer(r, 'Saved');
 	},
 	archive: async ({ locals, url, params }) => {

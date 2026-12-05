@@ -19,6 +19,7 @@
 	import { AUDIENCES } from '#lib/announcements.js';
 	import { checklistTotals, confirmedCount, firstName, type RecapData } from '#lib/recap.js';
 	import { FAULT_STATE_WORDS } from '#lib/faults.js';
+	import { streamLine } from '#lib/booth.js';
 	import { longDate, shortDate } from '#lib/team.js';
 	import { instantText, plural } from '#lib/format.js';
 	import type { Thanks } from '#lib/thanks.js';
@@ -29,6 +30,8 @@
 		recap,
 		draft,
 		thanks,
+		streamNumbers = '',
+		streamLink = false,
 		message,
 		ok
 	}: {
@@ -46,6 +49,10 @@
 		/** The starting words when none are saved. */
 		draft: string;
 		thanks: Thanks[];
+		/** The day's stream numbers in words (counts only), '' when none. */
+		streamNumbers?: string;
+		/** Show the link to the stream report (stream.read). */
+		streamLink?: boolean;
 		message: string;
 		ok: boolean;
 	} = $props();
@@ -170,6 +177,7 @@
 				{:else}
 					<p class="muted">No live run was recorded for this Sunday.</p>
 				{/if}
+				{#if d.stream}<p>{streamLine(d.stream)}</p>{/if}
 			</Card>
 		</div>
 
@@ -221,6 +229,12 @@
 						hint="The hub asks no outside service for this."
 						bind:value={viewers}
 					/>
+					{#if streamNumbers}<p class="stream-line">{streamNumbers}</p>{/if}
+					{#if streamLink}
+						<p class="stream-line">
+							<a href="/admin/stream?date={date}">Stream report for this Sunday</a>
+						</p>
+					{/if}
 					<div>
 						<Button type="submit" busy={busy === 'save'} icon="check">Save, keep private</Button>
 					</div>
@@ -281,6 +295,9 @@
 {/if}
 
 <style>
+	.stream-line {
+		color: var(--ink2);
+	}
 	p {
 		margin: 0 0 var(--s-2);
 	}

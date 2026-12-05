@@ -123,6 +123,44 @@ The hub calls API.Bible about twice a week (one passage per new reference, kept 
 
 Way back: `npx wrangler secret delete BIBLE_API_KEY`. The page goes back to the list's wording at once; cached rows stop being read and the pull removes them after 30 days (or run `DELETE FROM verse_cache`).
 
+## Booth links (`BRIDGE_SECRET` plus a switch per link, built 2026-12-04, off)
+
+README "Booth bridge" has what it does; `bridge/README.md` installs the bridge on the booth PC. Read only: the hub never changes OBS, ProPresenter or the desk.
+
+To turn it on:
+
+1. Make a long random value and run `npx wrangler secret put BRIDGE_SECRET --config workers/realtime/wrangler.jsonc`, pasting it at the prompt. Without it `/bridge` answers 401 to everyone.
+2. Put the same value in the bridge's `config.json` on the booth PC (or `BOOTH_BRIDGE_SECRET`), fill in the gear addresses there, run `node bridge.mjs --check`, then `.\install-windows.ps1` as administrator.
+3. An admin opens Setup, "Booth links" (`/admin/setup/integrations`): "Last heard" shows the bridge is there. Switch on each link wanted; the lamps appear on This Sunday and the order page within a minute.
+
+Way back: switch a link off (its last state is forgotten at once), or `npx wrangler secret delete BRIDGE_SECRET --config workers/realtime/wrangler.jsonc` to shut the door, or `.\install-windows.ps1 -Uninstall` on the booth PC.
+
+## Subsplash feed (built 2026-12-04, off; waiting on Subsplash)
+
+Two halves: the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET`, and the Hub setting "Subsplash feed" (Hub settings, `/admin/content/settings`). Both on, the Watch page shows the latest sermons and the next live stream from Subsplash (README "Subsplash feed"). Either off: no request to Subsplash, and `/watch` is as it was. Who owns Subsplash and the stream schedule is on the Dec 8 planning meeting agenda.
+
+1. **Jess asks Subsplash** (her Client Success Manager) for API access for the church, and someone with the church's say-so fills in the documents form at developer.subsplash.com/form. The form gives the API documents only; the credentials come from the account manager.
+2. **Finish the reader** (a session in this repo): read the documents, fill in `readFromSubsplash` and `WEBHOOK_SCHEME` in `src/lib/server/subsplash-api.ts` (its top note lists what), rename the secrets if Subsplash calls them something else (`src/app.d.ts`, `docs/OWNERSHIP.md`, this step), add any picture host that is not on `subsplash.com` to `img-src` in `src/lib/csp.ts`, and test with placeholder fixtures. Merge.
+3. **The secrets**: put the credentials in 1Password ("Crestview Media hub - Subsplash"), then run `npx wrangler secret put SUBSPLASH_CLIENT_ID` and `npx wrangler secret put SUBSPLASH_CLIENT_SECRET` in the hub repo, pasting each at the prompt (never into a file or a chat).
+4. **Turn it on**: Hub settings, tick "Subsplash feed", Save. Within 15 minutes the hint under it reads "Last read from Subsplash ..."; then open `/watch` and check the cards open the right sermons.
+5. **Webhook (optional, faster updates)**: in Subsplash make a webhook for the media and event changes pointing at `<hub address>/api/subsplash`, copy its secret, and run `npx wrangler secret put SUBSPLASH_WEBHOOK_SECRET`. Without it the pull still reads every 15 minutes.
+
+Way back: untick "Subsplash feed" (the block goes from `/watch` at once). To remove the keys too: `npx wrangler secret delete SUBSPLASH_CLIENT_ID` and the same for the other two; the cached rows are only read while it is on (or run `DELETE FROM subsplash_items`).
+
+## Planning Center (`PCO_APP_ID`, `PCO_SECRET`, built 2026-12-04, off)
+
+Reads Planning Center Services plans into this Sunday's order (README "Planning Center"). Two things must both be true: the token secrets are set and an admin has switched it on. Nothing is sent to Planning Center: the hub only reads plan and item titles, lengths and order.
+
+To turn it on, once the church has Planning Center Services:
+
+1. Check migration `0144` is applied on the live database (it goes live with the deploy).
+2. A church Planning Center admin signs in at api.planningcenteronline.com, makes a Personal Access Token, and puts it straight into the hub: `npx wrangler secret put PCO_APP_ID` then `npx wrangler secret put PCO_SECRET` (pasted at the prompt, never a file or a chat). Keep a copy in the church's password manager.
+3. Open `/admin/worship` as an admin and press "Switch on" on the Planning Center card. Within 10 minutes the card lists the service types and how many plans are coming; if a type was not worked out from its name, pick it there and Save.
+4. Open `/my/this-sunday/order`: a Sunday with a plan says "From this week's Planning Center plan".
+5. Optional, for changes at once: in Planning Center's Webhooks page, subscribe `https://<hub address>/api/pco` to the `services.v2.events.plan` events, then `npx wrangler secret put PCO_WEBHOOK_SECRET` with that subscription's authenticity secret.
+
+Way back: "Switch off" on the card (the emailed orders are used again at once), then `npx wrangler secret delete PCO_SECRET` if the token should go too.
+
 ## Roster and Setup edits (built 2026-12-02, contract 1.8)
 
 No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons to coordinators and admins (`roster.edit`, `setup.edit`). They work once the Sheet's script has the new actions: until then every save says "The rota Sheet's script has not been updated for this yet" and changes nothing. To turn it on: push the script (`modules/site.gs`, rota repo, `clasp push`, then pull back and compare), deploy a new web app version, and try one harmless change on a test row (add a person as Not on rota, then check the Roster row, the Change Log "(app)" line and that no phone cell moved). Way back: redeploy the previous web app version; the buttons then say the script is not updated.
@@ -398,9 +436,26 @@ Nothing to turn on, no new secret, but deploy in this order:
 
 Then check on the live site with two devices on a service day: start, one Go, End. Nothing is emailed and the Sheet is not touched.
 
-## Sunday recap: online viewer numbers (nothing built, no switch)
+## Stream report (built 2026-12-04; sources off until you set their secrets)
 
-The recap has a box a coordinator types the number into; the hub calls no outside service. An automatic number would need: which video service the stream goes to, an API key or sign-in for the church's own channel held as a Worker secret, a read after the service ends (from the pull, never a public request), only a total stored (no viewer details), and the typed number winning over the automatic one. Check the service's terms and who owns the account first (`docs/OWNERSHIP.md`). Nothing in the recap, thanks or practice emails anyone.
+`/admin/stream` and the recap's stream line work today with no switch: a leader types the numbers. A source fills them in by itself only after you do the steps below, and a typed number always wins over an automatic one. Counts only; nothing is public and nothing is emailed.
+
+**YouTube (free, read only, an API key and no sign-in):**
+
+1. In Google Cloud (the church's own project, see `docs/OWNERSHIP.md`), enable "YouTube Data API v3" and create an API key. Restrict it to that API.
+2. Find the channel id (starts with `UC`, 24 characters) in YouTube Studio, Settings, Channel, Advanced.
+3. Store both as Worker secrets (never in chat or the repo): `wrangler secret put YOUTUBE_API_KEY` and `wrangler secret put YOUTUBE_CHANNEL_ID`. Either one unset keeps it off.
+4. On a service day, check `/admin/stream` after the service: the busiest moment fills in by itself, views after a day and a week fill in on Monday and the next Sunday. The Data API gives no watch time, so type that if you want it.
+
+Quota: about 2 units a pull on service mornings and about 2 an hour otherwise, far under the free 10,000 a day.
+
+**Subsplash:** not connected. It comes with the `/watch` read; until then type the numbers.
+
+**Way back:** delete the secrets. Typed rows and what was already read stay; take a row off with "Take off" (archived, never deleted).
+
+## Sunday recap: online viewer numbers
+
+The recap keeps its own "Watching online" box a leader types into; the stream report above is the fuller version and feeds the recap's starting words.
 
 ## After each step
 
@@ -412,3 +467,10 @@ The recap has a box a coordinator types the number into; the hub calls no outsid
 ## Later: joining the fault log to the Sheet's problem report (not built, no switch)
 
 Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` form (`/my/problem`, `FORMS_IN_APP`) are separate on purpose: reporting a fault emails nobody and writes nothing to the Sheet. To join them: after storing a fault with "is it stopping you" = yes, call the existing `reportProblem` action in the background (`waitUntil`) with the item's name and the words, only while `FORMS_IN_APP` and the Sheet's `SITE_FORMS` are on; record "sent" or "failed" on the fault row (a new column); never make the reporter wait; never send for a repeat tap. Test with Nathan only.
+
+## Team chat (default off; `teamChat` and `chatMinors`, built 2026-12-04)
+
+- **Where:** `/admin/content/settings`, the group "Team chat": "Team chat" (hub setting `teamChat`) and "Include under-18s" (`chatMinors`). Leaders only (`settings.safeguarding`), saved and live at once, with history and an audit row. Both default **off**; an error reads as off.
+- **What it does** (`docs/CHAT-PLAN.md`, step 1): adds "Talk about this" to shoots and events: a conversation beside the thing, for the people who can already see it. Leaders can read every conversation. Nothing is emailed or pushed.
+- **Before turning it on:** the church should have agreed the safeguarding section of the plan (questions 1 and 2). Leave "Include under-18s" off until it has: young people are then in no conversation at all. Realtime needs the sidecar deployed with the `CHAT` Durable Object (the deploy workflow does it when `workers/realtime` changes); without it screens still refresh every 20 seconds.
+- **Off again:** untick and save. Every chat page and door answers 404 and every button goes; messages stay in the database for leaders' records.

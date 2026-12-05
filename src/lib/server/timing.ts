@@ -37,6 +37,8 @@ export type RequestTiming = {
 	shared: number;
 	/** Reads answered from the Worker's memory, checked against the stamps. */
 	cached: number;
+	/** Reads that rode in a shared batch (each batch counts once in `queries`). */
+	batched: number;
 	reads: Map<string, Promise<unknown>>;
 	/** Housekeeping already done in this request (oncePerRequest). */
 	once: Map<string, Promise<unknown>>;
@@ -55,6 +57,7 @@ export function withTiming<T>(fn: (t: RequestTiming) => T): T {
 		openedAt: 0,
 		shared: 0,
 		cached: 0,
+		batched: 0,
 		reads: new Map(),
 		once: new Map()
 	};
@@ -132,19 +135,58 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 	'meta'
 ]);
 const MAX_SHARED_ENTRIES = 300;
-const MAX_ENTRY_CHARS = 200_000;
+/** One result may be big (the course list is about a megabyte); the whole cache has a budget. */
+export const MAX_ENTRY_CHARS = 4_000_000;
+export const MAX_TOTAL_CHARS = 12_000_000;
 /** Safety net only: a copy this old is read again even if its stamps still match. */
 const MAX_AGE_MS = 5 * 60_000;
 
-type SharedEntry = { stamps: number[]; tables: string[]; value: unknown; at: number };
+type SharedEntry = {
+	stamps: number[];
+	tables: string[];
+	value: unknown;
+	at: number;
+	/** Its JSON length, counted against MAX_TOTAL_CHARS. */
+	size: number;
+};
 const sharedCaches = new WeakMap<object, Map<string, SharedEntry>>();
+const sharedTotals = new WeakMap<object, number>();
+
+function dropEntry(cache: Map<string, SharedEntry>, key: string): void {
+	const e = cache.get(key);
+	if (!e) return;
+	cache.delete(key);
+	sharedTotals.set(cache, (sharedTotals.get(cache) ?? 0) - e.size);
+}
+
+function putEntry(cache: Map<string, SharedEntry>, key: string, e: SharedEntry): void {
+	dropEntry(cache, key);
+	cache.set(key, e);
+	let total = (sharedTotals.get(cache) ?? 0) + e.size;
+	sharedTotals.set(cache, total);
+	// The oldest entries go first, until both the count and the size fit.
+	while (cache.size > MAX_SHARED_ENTRIES || (total > MAX_TOTAL_CHARS && cache.size > 1)) {
+		dropEntry(cache, cache.keys().next().value as string);
+		total = sharedTotals.get(cache) ?? 0;
+	}
+}
+
+/** Entries and total size of a binding's shared cache (tests). */
+export function sharedCacheSize(db: object): { entries: number; chars: number } {
+	const c = sharedCaches.get(db);
+	return { entries: c?.size ?? 0, chars: c ? (sharedTotals.get(c) ?? 0) : 0 };
+}
 const dbOf = new WeakMap<object, object>();
 
 /** Tables a read depends on, or null when it is not only SHARED_TABLES (or hard to parse). */
 export function sharedReadTables(sql: string): string[] | null {
 	if (/\bFROM\s+[\w."`[\]]+\s*,/i.test(sql) || /\bJOIN\s*\(/i.test(sql)) return null;
 	const names = new Set<string>();
-	for (const m of sql.matchAll(/\b(?:FROM|JOIN)\s+["`[]?(\w+)/gi)) names.add(m[1]);
+	for (const m of sql.matchAll(/\b(?:FROM|JOIN)\s+["`[]?(\w+)(\s*\()?/gi)) {
+		// json_each(?) and json_tree(?) read only the bound value, which is part of the key.
+		if (m[2] && /^json_(each|tree)$/i.test(m[1])) continue;
+		names.add(m[1]);
+	}
 	if (!names.size) return null;
 	for (const n of names) if (!SHARED_TABLES.has(n)) return null;
 	return [...names].sort();
@@ -171,7 +213,7 @@ async function readStamps(db: D1Database): Promise<Map<string, number>> {
 function dropShared(db: object, tables: string[]): void {
 	const c = sharedCaches.get(db);
 	if (!c) return;
-	for (const [k, e] of c) if (e.tables.some((t) => tables.includes(t))) c.delete(k);
+	for (const [k, e] of c) if (e.tables.some((t) => tables.includes(t))) dropEntry(c, k);
 }
 
 const READS = ['first', 'all', 'raw'] as const;
@@ -224,15 +266,25 @@ function patchStatement(stmt: object): void {
 					t.shared++;
 					return hit.then((r) => structuredClone(r));
 				}
-			} else if (t) t.reads.clear();
+			} else if (t) {
+				t.reads.clear();
+				const d = dbOf.get(this);
+				if (d) sendQueued(t, d);
+			}
 			const db = dbOf.get(this);
 			const sql = sqlOf.get(this) ?? '';
 			const tables = t && key && db ? sharedReadTables(sql) : null;
-			const run = () => {
+			const alone = () => {
 				inFlight.add(this);
 				return timed(() => (orig as AnyFn).apply(this, a) as Promise<unknown>).finally(() =>
 					inFlight.delete(this)
 				);
+			};
+			const run = () => {
+				// Plain reads in a request ride in one round trip with the reads started beside them.
+				return t && key && db && batching && (name === 'all' || name === 'first')
+					? batchedRead(db, this, name, a, alone)
+					: alone();
 			};
 			let p: Promise<unknown>;
 			if (t && key && db && tables) {
@@ -258,6 +310,109 @@ function patchStatement(stmt: object): void {
 			return p;
 		};
 	}
+}
+
+// One round trip for reads started together (docs/PERFORMANCE.md "One round trip for reads
+// started together"). D1 answers one database's statements one at a time, and each call from the
+// Worker is a round trip of its own, so twenty reads a page fires at once used to wait for twenty
+// trips. Plain reads (`all`, `first`) asked for within a few microtasks of each other, in one
+// request, now go to D1 as one `batch`. Only reads: a write, `raw` or anything outside a request
+// runs on its own, as before. If the batch fails, each read runs again on its own, so one broken
+// query fails only its own caller.
+let batching = false;
+/** Set per request in hooks.server.ts (off locally with D1_BATCH=off); off in tests by default. */
+export function setBatching(on: boolean): void {
+	batching = on;
+}
+
+const MAX_BATCH = 50;
+/** Microtask hops to wait for more reads before sending: cheap, and catches Promise.all fan-outs. */
+const HOPS = 3;
+type Queued = {
+	stmt: object;
+	name: 'all' | 'first';
+	args: unknown[];
+	alone: () => Promise<unknown>;
+	resolve: (v: unknown) => void;
+	reject: (e: unknown) => void;
+};
+/** Queues per request (never shared between requests), then per database binding. */
+const queues = new WeakMap<object, Map<object, Queued[]>>();
+const origBatch = new WeakMap<object, AnyFn>();
+
+function batchedRead(
+	db: object,
+	stmt: object,
+	name: string,
+	args: unknown[],
+	alone: () => Promise<unknown>
+): Promise<unknown> {
+	const t = store.getStore();
+	const raw = origBatch.get(Object.getPrototypeOf(db) as object);
+	if (!t || !raw) return alone();
+	let byDb = queues.get(t);
+	if (!byDb) queues.set(t, (byDb = new Map()));
+	return new Promise((resolve, reject) => {
+		let q = byDb.get(db);
+		if (!q) {
+			const list: Queued[] = [];
+			q = list;
+			byDb.set(db, list);
+			let wait = Promise.resolve();
+			for (let i = 0; i < HOPS; i++) wait = wait.then(() => {});
+			void wait.then(() => sendQueued(t, db));
+		}
+		q.push({ stmt, name: name as Queued['name'], args, alone, resolve, reject });
+	});
+}
+
+/**
+ * Sends this request's waiting reads for `db` now. A write calls it first, so reads asked for
+ * before the write still reach D1 before it, as they did one by one.
+ */
+function sendQueued(t: RequestTiming | undefined, db: object): void {
+	const list = t && queues.get(t)?.get(db);
+	if (!t || !list) return;
+	queues.get(t)!.delete(db);
+	const raw = origBatch.get(Object.getPrototypeOf(db) as object)!;
+	for (let i = 0; i < list.length; i += MAX_BATCH) sendBatch(db, raw, list.slice(i, i + MAX_BATCH));
+}
+
+function sendBatch(db: object, raw: AnyFn, chunk: Queued[]): void {
+	const retryEach = () => chunk.forEach((c) => c.alone().then(c.resolve, c.reject));
+	if (chunk.length === 1) return retryEach();
+	const t = store.getStore();
+	if (t) t.batched += chunk.length;
+	// The runtime's batch must never come back through the patched methods as a fresh read.
+	for (const c of chunk) inFlight.add(c.stmt);
+	timed(
+		() =>
+			raw.call(
+				db,
+				chunk.map((c) => c.stmt)
+			) as Promise<{ results?: unknown[] }[]>
+	)
+		.finally(() => chunk.forEach((c) => inFlight.delete(c.stmt)))
+		.then((results) => {
+			if (!Array.isArray(results) || results.length !== chunk.length) return retryEach();
+			chunk.forEach((c, i) => {
+				try {
+					c.resolve(shapeOf(c, results[i]));
+				} catch (e) {
+					c.reject(e);
+				}
+			});
+		}, retryEach);
+}
+
+/** What `all()` or `first(column?)` would have returned, from the statement's batch result. */
+export function shapeOf(c: { name: string; args: unknown[] }, r: { results?: unknown[] }): unknown {
+	if (c.name === 'all') return r;
+	const row = (r?.results?.[0] ?? null) as Record<string, unknown> | null;
+	const col = c.args[0];
+	if (typeof col !== 'string' || row === null) return row;
+	if (!(col in row)) throw new Error(`D1_COLUMN_NOTFOUND: Column not found (${col})`);
+	return row[col];
 }
 
 let sharedOff = false;
@@ -287,7 +442,7 @@ async function sharedRead(
 	const hit = cache.get(key);
 	if (hit && Date.now() - hit.at < MAX_AGE_MS && hit.stamps.every((v, i) => v === seen[i])) {
 		t.cached++;
-		cache.delete(key); // refresh its place: the oldest entry goes first
+		cache.delete(key); // refresh its place: the oldest entry goes first (same size)
 		cache.set(key, hit);
 		return hit.value;
 	}
@@ -298,11 +453,14 @@ async function sharedRead(
 	} catch {
 		size = Infinity;
 	}
-	if (size <= MAX_ENTRY_CHARS) {
-		cache.delete(key);
-		cache.set(key, { stamps: seen, tables, value: structuredClone(value), at: Date.now() });
-		while (cache.size > MAX_SHARED_ENTRIES) cache.delete(cache.keys().next().value as string);
-	}
+	if (size <= MAX_ENTRY_CHARS)
+		putEntry(cache, key, {
+			stamps: seen,
+			tables,
+			value: structuredClone(value),
+			at: Date.now(),
+			size
+		});
 	return value;
 }
 
@@ -334,10 +492,12 @@ export function instrumentD1(db: unknown): void {
 		}
 		return stmt;
 	};
+	if (typeof batch === 'function') origBatch.set(proto, batch as AnyFn);
 	if (typeof batch === 'function')
 		proto.batch = function (this: unknown, ...a: unknown[]) {
 			const t = store.getStore();
 			t?.reads.clear();
+			sendQueued(t, this as object);
 			// Writes to shared tables carry their stamp bumps in the same batch: one round trip, and the
 			// data and its stamp change together.
 			const list = Array.isArray(a[0]) ? (a[0] as object[]) : null;
@@ -364,7 +524,8 @@ export function serverTiming(t: RequestTiming, now = Date.now()): string {
 	// Calls still running when the response leaves count up to now.
 	const wait = Math.round(t.dbWait + (t.open > 0 ? performance.now() - t.openedAt : 0));
 	const sum = Math.round(t.dbMs);
-	return `db;dur=${wait};desc="${t.queries} queries, ${t.shared} shared, ${t.cached} cached, ${sum}ms summed", total;dur=${now - t.start}`;
+	const batched = t.batched ? `, ${t.batched} batched` : '';
+	return `db;dur=${wait};desc="${t.queries} queries, ${t.shared} shared, ${t.cached} cached${batched}, ${sum}ms summed", total;dur=${now - t.start}`;
 }
 
 /** The Server-Timing value for a response, or null for a signed-out request: on the public sign-in
