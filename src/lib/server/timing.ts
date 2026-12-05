@@ -10,6 +10,14 @@
 // Any write (`run`, `batch`, or a statement that is not a plain read) empties the cache before
 // and after it runs, so a read after a write always goes to D1. Nothing outlives the request.
 //
+// Shared cache (docs/PERFORMANCE.md "Shared cache, 2026-12-04"): a plain read that touches only
+// the tables in SHARED_TABLES (published documents, the Sheet mirror) is also kept in the
+// Worker's memory between requests, checked against the `data_version` stamps, one tiny read a
+// request that every cacheable read shares. Every write to those tables bumps its stamp (in the
+// same batch, or right after a single statement), so after any write the next request from anyone,
+// in any Worker, reads D1 again. Nothing person-specific is kept: only these tables, keyed by
+// the SQL and bound values.
+//
 // The D1 binding is shared by every request in an isolate, so both live in a per-request
 // AsyncLocalStorage store (`nodejs_als` in wrangler.jsonc), never a module variable.
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -27,6 +35,8 @@ export type RequestTiming = {
 	openedAt: number;
 	/** Reads answered from this request's cache instead of D1. */
 	shared: number;
+	/** Reads answered from the Worker's memory, checked against the stamps. */
+	cached: number;
 	reads: Map<string, Promise<unknown>>;
 	/** Housekeeping already done in this request (oncePerRequest). */
 	once: Map<string, Promise<unknown>>;
@@ -44,6 +54,7 @@ export function withTiming<T>(fn: (t: RequestTiming) => T): T {
 		open: 0,
 		openedAt: 0,
 		shared: 0,
+		cached: 0,
 		reads: new Map(),
 		once: new Map()
 	};
@@ -109,6 +120,60 @@ export function isPlainRead(sql: string): boolean {
 	return !/\b(INSERT|UPDATE|DELETE|REPLACE|RETURNING|PRAGMA)\b/.test(s) && !s.includes(';');
 }
 
+/** Tables whose reads outlive a request. Never a table that names a person's own rows. */
+export const SHARED_TABLES: ReadonlySet<string> = new Set([
+	'documents',
+	'people',
+	'services',
+	'away',
+	'draft',
+	'training',
+	'checklists',
+	'meta'
+]);
+const MAX_SHARED_ENTRIES = 300;
+const MAX_ENTRY_CHARS = 200_000;
+/** Safety net only: a copy this old is read again even if its stamps still match. */
+const MAX_AGE_MS = 5 * 60_000;
+
+type SharedEntry = { stamps: number[]; tables: string[]; value: unknown; at: number };
+const sharedCaches = new WeakMap<object, Map<string, SharedEntry>>();
+const dbOf = new WeakMap<object, object>();
+
+/** Tables a read depends on, or null when it is not only SHARED_TABLES (or hard to parse). */
+export function sharedReadTables(sql: string): string[] | null {
+	if (/\bFROM\s+[\w."`[\]]+\s*,/i.test(sql) || /\bJOIN\s*\(/i.test(sql)) return null;
+	const names = new Set<string>();
+	for (const m of sql.matchAll(/\b(?:FROM|JOIN)\s+["`[]?(\w+)/gi)) names.add(m[1]);
+	if (!names.size) return null;
+	for (const n of names) if (!SHARED_TABLES.has(n)) return null;
+	return [...names].sort();
+}
+
+/** Shared tables a statement writes (INSERT, REPLACE, UPDATE, DELETE), found in its SQL. */
+export function writtenSharedTables(sql: string): string[] {
+	const out = new Set<string>();
+	const re =
+		/\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+["`[]?(\w+)/gi;
+	for (const m of sql.matchAll(re)) if (SHARED_TABLES.has(m[1])) out.add(m[1]);
+	return [...out];
+}
+
+const BUMP = `INSERT INTO data_version (name, v) VALUES (?, 1) ON CONFLICT (name) DO UPDATE SET v = v + 1`;
+
+async function readStamps(db: D1Database): Promise<Map<string, number>> {
+	const rows = await db
+		.prepare('SELECT name, v FROM data_version')
+		.all<{ name: string; v: number }>();
+	return new Map(rows.results.map((r) => [r.name, r.v]));
+}
+
+function dropShared(db: object, tables: string[]): void {
+	const c = sharedCaches.get(db);
+	if (!c) return;
+	for (const [k, e] of c) if (e.tables.some((t) => tables.includes(t))) c.delete(k);
+}
+
 const READS = ['first', 'all', 'raw'] as const;
 const patched = new WeakSet<object>();
 const inFlight = new WeakSet<object>();
@@ -140,6 +205,8 @@ function patchStatement(stmt: object): void {
 				const sql = sqlOf.get(this);
 				if (sql) sqlOf.set(next, sql);
 				paramsOf.set(next, a);
+				const d = dbOf.get(this);
+				if (d) dbOf.set(next, d);
 			}
 			return next;
 		};
@@ -158,10 +225,30 @@ function patchStatement(stmt: object): void {
 					return hit.then((r) => structuredClone(r));
 				}
 			} else if (t) t.reads.clear();
-			inFlight.add(this);
-			const p = timed(() => (orig as AnyFn).apply(this, a) as Promise<unknown>).finally(() =>
-				inFlight.delete(this)
-			);
+			const db = dbOf.get(this);
+			const sql = sqlOf.get(this) ?? '';
+			const tables = t && key && db ? sharedReadTables(sql) : null;
+			const run = () => {
+				inFlight.add(this);
+				return timed(() => (orig as AnyFn).apply(this, a) as Promise<unknown>).finally(() =>
+					inFlight.delete(this)
+				);
+			};
+			let p: Promise<unknown>;
+			if (t && key && db && tables) {
+				p = sharedRead(t, db as D1Database, key, tables, run);
+			} else {
+				p = run();
+				// A write to a shared table (also an INSERT ... RETURNING read as first/all) bumps its stamp.
+				const written = db && !key ? writtenSharedTables(sql) : [];
+				if (written.length)
+					p = p.then(async (r) => {
+						dropShared(db!, written);
+						t?.reads.clear();
+						await bumpStamps(db as D1Database, written);
+						return r;
+					});
+			}
 			if (t && key) {
 				t.reads.set(key, p);
 				p.catch(() => t.reads.delete(key));
@@ -171,6 +258,58 @@ function patchStatement(stmt: object): void {
 			return p;
 		};
 	}
+}
+
+let sharedOff = false;
+/** Local measuring only (SHARED_CACHE=off in .dev.vars, localhost requests): skip the shared cache. */
+export function setSharedCache(on: boolean): void {
+	sharedOff = !on;
+}
+
+/** Reads the stamps once (shared by the request's read cache), then serves or fills the Worker's copy. */
+async function sharedRead(
+	t: RequestTiming,
+	db: D1Database,
+	key: string,
+	tables: string[],
+	run: () => Promise<unknown>
+): Promise<unknown> {
+	if (sharedOff) return run();
+	let stamps: Map<string, number>;
+	try {
+		stamps = await readStamps(db);
+	} catch {
+		return run(); // no stamp table yet (before the migration): never cached
+	}
+	const seen = tables.map((n) => stamps.get(n) ?? 0);
+	let cache = sharedCaches.get(db);
+	if (!cache) sharedCaches.set(db, (cache = new Map()));
+	const hit = cache.get(key);
+	if (hit && Date.now() - hit.at < MAX_AGE_MS && hit.stamps.every((v, i) => v === seen[i])) {
+		t.cached++;
+		cache.delete(key); // refresh its place: the oldest entry goes first
+		cache.set(key, hit);
+		return hit.value;
+	}
+	const value = await run();
+	let size = 0;
+	try {
+		size = JSON.stringify(value)?.length ?? 0;
+	} catch {
+		size = Infinity;
+	}
+	if (size <= MAX_ENTRY_CHARS) {
+		cache.delete(key);
+		cache.set(key, { stamps: seen, tables, value: structuredClone(value), at: Date.now() });
+		while (cache.size > MAX_SHARED_ENTRIES) cache.delete(cache.keys().next().value as string);
+	}
+	return value;
+}
+
+async function bumpStamps(db: D1Database, tables: string[]): Promise<void> {
+	// Through the patched prepare and batch: a plain write that clears this request's reads.
+	// data_version is not a shared table, so it does not bump itself.
+	await db.batch(tables.map((n) => db.prepare(BUMP).bind(n)));
 }
 
 /**
@@ -191,6 +330,7 @@ export function instrumentD1(db: unknown): void {
 		if (stmt && typeof stmt === 'object') {
 			patchStatement(stmt);
 			sqlOf.set(stmt, String(a[0]));
+			dbOf.set(stmt, this as object);
 		}
 		return stmt;
 	};
@@ -198,7 +338,22 @@ export function instrumentD1(db: unknown): void {
 		proto.batch = function (this: unknown, ...a: unknown[]) {
 			const t = store.getStore();
 			t?.reads.clear();
-			const p = timed(() => (batch as AnyFn).apply(this, a) as Promise<unknown>);
+			// Writes to shared tables carry their stamp bumps in the same batch: one round trip, and the
+			// data and its stamp change together.
+			const list = Array.isArray(a[0]) ? (a[0] as object[]) : null;
+			const written = list
+				? [...new Set(list.flatMap((x) => writtenSharedTables(sqlOf.get(x) ?? '')))]
+				: [];
+			let args = a;
+			if (list && written.length) {
+				const bumps = written.map((n) => (this as D1Database).prepare(BUMP).bind(n));
+				args = [[...list, ...bumps], ...a.slice(1)];
+			}
+			const p = timed(() => (batch as AnyFn).apply(this, args) as Promise<unknown>).then((r) => {
+				if (!written.length) return r;
+				dropShared(this as object, written);
+				return Array.isArray(r) ? r.slice(0, list!.length) : r;
+			});
 			if (t) p.finally(() => t.reads.clear()).catch(() => {});
 			return p;
 		};
@@ -209,7 +364,7 @@ export function serverTiming(t: RequestTiming, now = Date.now()): string {
 	// Calls still running when the response leaves count up to now.
 	const wait = Math.round(t.dbWait + (t.open > 0 ? performance.now() - t.openedAt : 0));
 	const sum = Math.round(t.dbMs);
-	return `db;dur=${wait};desc="${t.queries} queries, ${t.shared} shared, ${sum}ms summed", total;dur=${now - t.start}`;
+	return `db;dur=${wait};desc="${t.queries} queries, ${t.shared} shared, ${t.cached} cached, ${sum}ms summed", total;dur=${now - t.start}`;
 }
 
 /** A request worth a log line: slower than this many milliseconds. */
