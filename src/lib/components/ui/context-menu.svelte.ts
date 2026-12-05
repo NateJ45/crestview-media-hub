@@ -18,6 +18,7 @@ import {
 } from '#lib/context-menu.js';
 import { overlays } from '#lib/overlays.svelte.js';
 import { toast } from '#lib/toast.svelte.js';
+import { linkLabel, takesLinkMenu } from '#lib/context-menu.js';
 
 export type { CtxItem, CtxSpec };
 
@@ -111,6 +112,55 @@ export function linkMenu(label: string, href: string, ...more: CtxSpec['groups']
 		label,
 		groups: [[{ label: 'Open', icon: 'arrow-right', href }, ...linkGroup(href)], ...more]
 	};
+}
+
+/** The probe every hub-wide handler shares: what the browser must keep. */
+export function nativeFacts(e: MouseEvent) {
+	const el = e.target instanceof Element ? e.target : null;
+	const sel = window.getSelection();
+	return {
+		el,
+		shift: e.shiftKey,
+		coarse: coarse(),
+		editable: !!el?.closest(EDITABLE),
+		onSelection: !!el && !!sel && !sel.isCollapsed && sel.containsNode(el, true),
+		media: !!el?.closest('img, video, audio, canvas, picture'),
+		optedOut: !!el?.closest('[data-no-ctx]')
+	};
+}
+
+/** Where a menu opens for this event: at the pointer, or under `el` when the keyboard asked. */
+export function menuPoint(e: MouseEvent, el: Element) {
+	if (e.clientX !== 0 || e.clientY !== 0) return { x: e.clientX, y: e.clientY, keyboard: false };
+	const r = el.getBoundingClientRect();
+	return { x: r.left + Math.min(r.width / 2, 24), y: r.bottom, keyboard: true }; // raw-ok: px offset under the item
+}
+
+/**
+ * The hub-wide link rule (DESIGN.md "Context menus"): a right-click no row took, on a link to a
+ * hub page, opens the link menu. Called by the host on the window, after every row has had its
+ * turn. Returns true when it opened.
+ */
+export function linkFallback(e: MouseEvent): boolean {
+	if (e.defaultPrevented) return false;
+	const f = nativeFacts(e);
+	const a = f.el?.closest<HTMLAnchorElement>('a[href]');
+	if (!a) return false;
+	const raw = a.getAttribute('href') ?? '';
+	const beside = Array.from(a.parentElement?.childNodes ?? []).some(
+		(n) => n.nodeType === Node.TEXT_NODE && !!n.textContent?.trim()
+	);
+	const ok = takesLinkMenu({
+		...f,
+		inApp: a.origin === location.origin && raw.startsWith('/') && !raw.startsWith('//'),
+		leaves: a.hasAttribute('download') || a.target === '_blank',
+		inSentence: beside
+	});
+	if (!ok) return false;
+	const spec = linkMenu(linkLabel(a.getAttribute('aria-label'), a.textContent), raw);
+	if (!ctx.open(spec, { ...menuPoint(e, a), sheet: narrow(), origin: a })) return false;
+	e.preventDefault();
+	return true;
 }
 
 /** Copy, and say so (or say it could not be done). */

@@ -119,11 +119,13 @@
 	} = $props();
 
 	function rowSpec(row: T): CtxSpec | null {
-		const more = rowmenu?.(row);
-		if (!more) return null;
+		const more = rowmenu?.(row) || [];
 		const name = rowName(row);
 		const link = href?.(row);
-		return link ? linkMenu(name, link, ...more) : { label: name, groups: more };
+		// A linked row always has its link menu, anywhere on the row; a row with neither a link
+		// nor actions of its own has nothing to offer and keeps the browser's.
+		if (link) return linkMenu(name, link, ...more);
+		return more.length ? { label: name, groups: more } : null;
 	}
 
 	const sorted = $derived(

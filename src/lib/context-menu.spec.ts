@@ -3,11 +3,14 @@ import {
 	isMenuKey,
 	keepsNative,
 	linkItems,
+	linkLabel,
 	menuGroups,
 	placeAt,
 	stepIndex,
+	takesLinkMenu,
 	typeahead,
-	type CtxProbe
+	type CtxProbe,
+	type LinkProbe
 } from './context-menu.js';
 
 const view = { width: 1440, height: 900 };
@@ -160,5 +163,43 @@ describe('context menu: what is drawn', () => {
 		expect(tab).toMatchObject({ label: 'Open in new tab', href: '/my/chat/r/av', newTab: true });
 		void copy.onselect?.();
 		expect(copied).toBe('https://hub.example/my/chat/r/av');
+	});
+});
+
+describe('context menu: the hub-wide link rule', () => {
+	const nav: LinkProbe = {
+		shift: false,
+		coarse: false,
+		inApp: true,
+		leaves: false,
+		editable: false,
+		onSelection: false,
+		media: false,
+		inSentence: false,
+		optedOut: false
+	};
+
+	it('a link to a hub page gets the link menu', () => {
+		expect(takesLinkMenu(nav)).toBe(true);
+	});
+
+	it('the browser keeps a link in a sentence, a download, another site and a picture', () => {
+		expect(takesLinkMenu({ ...nav, inSentence: true })).toBe(false);
+		expect(takesLinkMenu({ ...nav, leaves: true })).toBe(false);
+		expect(takesLinkMenu({ ...nav, inApp: false })).toBe(false);
+		expect(takesLinkMenu({ ...nav, media: true })).toBe(false);
+	});
+
+	it('Shift, touch, a field, selected text and an opted-out place keep it too', () => {
+		for (const k of ['shift', 'coarse', 'editable', 'onSelection', 'optedOut'] as const) {
+			expect(takesLinkMenu({ ...nav, [k]: true })).toBe(false);
+		}
+	});
+
+	it('names the menu after the link, on one line and never long', () => {
+		expect(linkLabel('Media Team, hub home', 'ignored')).toBe('Media Team, hub home');
+		expect(linkLabel(null, '  My\n\tSundays  ')).toBe('My Sundays');
+		expect(linkLabel(null, '')).toBe('This link');
+		expect(linkLabel(null, 'x'.repeat(80)).length).toBe(60);
 	});
 });
