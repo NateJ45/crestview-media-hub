@@ -22,7 +22,7 @@ const VERSIONS: Record<string, number> = {
 	'admin-guides': 2,
 	'admin-pages': 2,
 	'page-editor': 2,
-	'admin-media': 2,
+	'admin-media': 3,
 	'admin-emails': 2,
 	'guide-editor': 2,
 	'admin-events': 2,
@@ -599,9 +599,22 @@ export const adminTours: Tour[] = [
 		'media.upload',
 		['/admin/media'],
 		[
-			at('page-actions', 'Add a picture or video', 'Everything the public pages show starts here.'),
-			at('list-tools', 'Find one', 'Search or filter the library.'),
-			at('picture-grid', 'The badges', 'Release on file, needs a release, or held.', 'top'),
+			at(
+				'page-actions',
+				'Add pictures or videos',
+				'Drop in one or many. Everything the public pages show starts here.'
+			),
+			at(
+				'list-tools',
+				'Find one',
+				'Each group shows how many it holds. Search answers as you type.'
+			),
+			at(
+				'picture-grid',
+				'What each one needs',
+				'Release on file, needs details, needs a release, or held.',
+				'top'
+			),
 			at(
 				null,
 				'The release tick',
