@@ -1,4 +1,4 @@
-// Assigned learning (README "Assigned learning", table `learning_assigned`, migration 0147).
+// Assigned learning (README "Assigned learning", table `learning_assigned`, migration 0150).
 // A leader (`learning.assign`) gives a course, a guide, a job path or a link to Roster people.
 // The giver and the person are always from locals or the Roster, never a free name. Progress is
 // READ from course_progress, reading_progress and training_progress; only a link keeps a tick of

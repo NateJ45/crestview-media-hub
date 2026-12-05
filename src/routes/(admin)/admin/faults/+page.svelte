@@ -9,6 +9,7 @@
 	faults={data.faults}
 	archived={data.archived}
 	gearStates={data.gearStates}
+	impact={data.impact}
 	item={data.item}
 	message={form && 'message' in form ? String(form.message) : null}
 />

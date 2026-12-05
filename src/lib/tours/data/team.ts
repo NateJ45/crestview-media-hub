@@ -755,5 +755,34 @@ export const teamTours: Tour[] = [
 				place: 'top'
 			}
 		]
+	},
+	{
+		// Shot spots (docs/CREATIVE-TOOLS-PLAN.md parts 2 and 3, README 'Shot spots').
+		id: 'shot-spots',
+		version: 1,
+		kind: 'page',
+		name: 'Shot spots',
+		cap: 'shoots.read',
+		routes: ['/my/shoots/spots/[id]'],
+		steps: [
+			{
+				target: 'spots-map',
+				title: 'Where to stand',
+				body: 'Each card is a good place to shoot from. Tap one for a sample picture, the lens and the light.',
+				place: 'bottom'
+			},
+			{
+				target: 'spots-for',
+				title: 'Spots for the day',
+				body: 'Pick what is on, a baptism or a concert, and the spots that suit it stay bright.',
+				place: 'bottom'
+			},
+			{
+				target: 'spots-list',
+				title: 'The same, as a list',
+				body: 'Every spot by name, for when the map is hard to read on a small screen.',
+				place: 'left'
+			}
+		]
 	}
 ];

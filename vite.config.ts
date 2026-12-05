@@ -30,6 +30,11 @@ export default defineConfig({
 			// Local runs and tests never reach out to Cloudflare: the Workers AI binding (wrangler.jsonc)
 			// would otherwise need a sign-in to start a remote session, which CI does not have.
 			adapter: adapter({ platformProxy: { remoteBindings: false } }),
+			// Small stylesheets go into the page's <style> instead of one request each: a public page
+			// asked for about 25 render-blocking CSS files of 1 to 4 KB, each a round trip on a slow
+			// phone before the first paint (docs/PERFORMANCE.md "Public pages, 2026-12-05").
+			// style-src already allows inline styles; bigger files stay cached files.
+			inlineStyleThreshold: 4096,
 			// Report-only Content Security Policy (src/lib/csp.ts, README "Security headers"): nonces for
 			// SvelteKit's inline scripts and the two in app.html. The realtime socket's host comes from
 			// wrangler.jsonc, so a change of address needs no change here.

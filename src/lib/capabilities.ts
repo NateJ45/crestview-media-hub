@@ -98,6 +98,10 @@ export const CAPABILITIES = {
 	'report.read': ['coordinator', 'admin', 'viewer'],
 	/** Rota health (/admin/health): each person's load, the goal and decisions. Not church staff. */
 	'health.read': ['coordinator', 'admin'],
+	/** How the livestream did, as counts (/admin/stream, the recap's stream line). Leaders only. */
+	'stream.read': ['coordinator', 'admin'],
+	/** Type or correct a service's stream numbers. */
+	'stream.edit': ['coordinator', 'admin'],
 	/** The church-staff overview (/admin/staff): this Sunday, gaps, training, counts. Read only. */
 	'staff.overview': ['coordinator', 'admin', 'viewer'],
 	'guides.read': [
@@ -199,6 +203,10 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Ask the Media Team for work (media requests) and follow your own requests. */
+	/** Run the media requests board (/admin/requests): accept, assign, deliver, decline. */
+	'requests.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'creative:lead'],
+	'requests.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Edit the Photo and Video field cards (/admin/content/field-cards; read with shoots.read). */
 	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	// Team chat (README "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
@@ -294,6 +302,11 @@ export const CAPABILITIES = {
 	'todos.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	// Licensing (README "Licensing"). Leaders only: the song log and the licence list.
+	/** The song use log, its report and the CCLI file (/admin/songs). */
+	'songs.manage': ['coordinator', 'admin'],
+	/** The list of the team's licences and when they renew (/admin/licences). */
+	'licences.manage': ['coordinator', 'admin'],
 	// The document library (README "Document library"). Never the worship-only roles.
 	/** Browse, open and search the team's documents and manuals (/wiki/library). */
 	'library.read': ['volunteer', 'coordinator', 'admin'],

@@ -153,6 +153,15 @@ export const teamWorkspace: readonly NavItem[] = [
 	// Who everyone is (README "Profiles and team directory"), capability team.directory.
 	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
+	// Ask the Media Team for work and follow your requests (README "Media requests").
+	{
+		href: '/my/requests',
+		label: 'Requests',
+		icon: 'mail',
+		section: 'team',
+		bar: false,
+		cap: 'requests.send'
+	},
 	{
 		href: '/my/shoots',
 		label: 'Shoots',
@@ -447,6 +456,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/learn': 'Courses, your jobs and practice',
 	'/my/team': 'Who is on the team',
 	'/my/news': 'What the team needs to know',
+	'/my/requests': 'Ask the Media Team for work',
 	'/my/shoots': 'Photo and video jobs to pick up',
 	'/my/todos': 'Small jobs between Sundays',
 	'/my/social': "This week's posts",

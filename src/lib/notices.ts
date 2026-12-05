@@ -47,6 +47,8 @@ export type ForYouKind =
 	| 'fault'
 	// The reporter's own fault was marked Fixed: a heads-up, in the hub only, never pushed.
 	| 'fault-fixed'
+	// A media request you sent was delivered: hub only, never pushed.
+	| 'request-delivered'
 	// Borrowed kit is past its due day: a calm heads-up to the borrower, hub only, never pushed.
 	| 'kit-due'
 	| 'worship-order'
@@ -145,6 +147,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	'swap-approve': coord('requests', 'answer', 'team', 'pp', 'Swap to approve'),
 	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true),
 	'fault-fixed': meta('updates', 'heads', 'check', 'acc', 'Fault fixed'),
+	'request-delivered': meta('updates', 'heads', 'check', 'acc', 'Request done'),
 	'kit-due': meta('updates', 'heads', 'clock', 'acc', 'Kit due back'),
 	// The coming day's order has not come in or did not read well (worship-watch.ts): a
 	// heads-up, in the hub only, never pushed.

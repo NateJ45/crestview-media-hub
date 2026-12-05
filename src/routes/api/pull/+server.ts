@@ -25,6 +25,7 @@ import { verseFor } from '#lib/daily-verse.js';
 import { todayIso } from '#lib/server/db.js';
 import { runRoutines } from '#lib/server/todos.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
+import { maybePullStream } from '#lib/server/stream-report.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
 import { refreshSubsplash } from '#lib/server/subsplash.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
@@ -54,6 +55,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(maybeSweepAdults(env.DB));
 		// Monday morning only: yesterday's Sunday recap, once (never throws).
 		waitUntil(maybeGenerateRecap(env.DB));
+		// Stream numbers from any source whose secrets are set; off otherwise (never throws).
+		waitUntil(maybePullStream(env.DB, env));
 		// A planned publish clears the edge copy of the public pages (edge-cache.ts).
 		waitUntil(
 			runDuePageSchedules(env.DB, new Date(), env.ADMIN_EMAILS).then((r) =>
