@@ -62,6 +62,7 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'checklists.use': ['volunteer', 'coordinator', 'admin'],
 	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['coordinator', 'admin', 'editor'],
+	'learning.assign': ['coordinator', 'admin'],
 	'settings.safeguarding': ['coordinator', 'admin'],
 	// Video review (2026-12-04): the shoots.read set watches and comments, the social.manage set decides.
 	'reviews.read': ['creativeLead', 'creative:member', 'creative:lead', 'coordinator', 'admin'],

@@ -400,6 +400,12 @@ README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to 
 - Worship-only readers get no library. Public pages never link to or serve library files. Extracted text and summaries are drawn as text, never `{@html}`. File names are sanitised and never paths. Nothing goes to the Sheet.
 - Never put a real document, equipment detail, login, name or number in the repo, fixtures or tests. Manuals are link first; the app never downloads them. Archive, never delete.
 
+## Assigned learning (built 2026-12-04)
+
+- README "Assigned learning", DESIGN.md "Assigned learning". `learning.assign` (coordinators, admins) gives a course, guide, job path or training link to Roster people at `/admin/training/assigned` (an `also` page of the Academy destination, never a sixth tab); table `learning_assigned` is app-owned: nothing to the Sheet, the Training tab or the rota, nothing emailed or pushed; end a row, never delete it.
+- Progress is derived from `course_progress`, `course_attempts`, `reading_progress` and `training_progress` (`derive` in `server/learning-assign.ts`), never stored twice; only a link has its own tick, set by its person. A link must already be in the training links documents. Giver is `locals.rota`, person a checked Roster name, audit ids and counts only; a volunteer reads only their own list (`assignedFor`) and For you shows only their open items.
+- Calm words only (`learning-assign.ts`): no red, "overdue" or late, "Past the date" is a plain fact and a done item is never past. Never copy Churchfront text: link only.
+
 ## Practice, thanks and the Sunday recap (built 2026-11-29)
 
 - Stream report (2026-12-04, README "Stream report", DESIGN.md "Stream report"): `/admin/stream`, `stream.read` and `stream.edit` (leaders only), table `stream_stats` (stream health reads the booth bridge's `booth_events` through `streamEvents`, never a copy). Counts and words only: never a viewer name, comment text, a public page or the `/watch` page, and nothing emailed, pushed or sent to the Sheet. A typed number always stands (`mergeSample`); sources (`stream-sources.ts`) are off until their Worker secret is set, take `fetch` as an argument, never throw, and tests use a fake. Never create a key, OAuth app or binding without Nathan. Peaks are never added across platforms. Archive, never delete.
