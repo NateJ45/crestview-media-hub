@@ -18,6 +18,7 @@
 		type SortState
 	} from '#lib/components/ui/index.js';
 	import ContentHeader from './ContentHeader.svelte';
+	import type { CtxSpec } from '#lib/context-menu.js';
 
 	let {
 		title,
@@ -40,6 +41,7 @@
 		rowKey = () => 0,
 		caption = '',
 		href,
+		rowmenu,
 		cell,
 		actions,
 		empty,
@@ -76,6 +78,8 @@
 		rowKey?: (row: T) => string | number;
 		caption?: string;
 		href?: (row: T) => string | null | undefined;
+		/** The table's `rowmenu`: a row's context menu (DESIGN.md "Context menus"). */
+		rowmenu?: (row: T) => CtxSpec['groups'] | null | undefined | false;
 		cell?: Snippet<[T, Column<T>]>;
 		actions?: Snippet<[T]>;
 		empty?: Snippet;
@@ -152,7 +156,18 @@
 {#if grid}
 	{@render grid()}
 {:else}
-	<DataTable {columns} rows={shown} {rowKey} {caption} {href} {cell} {actions} {empty} bind:sort />
+	<DataTable
+		{columns}
+		rows={shown}
+		{rowKey}
+		{caption}
+		{href}
+		{rowmenu}
+		{cell}
+		{actions}
+		{empty}
+		bind:sort
+	/>
 {/if}
 
 {#if after}{@render after()}{/if}

@@ -391,7 +391,16 @@
 							Add a section
 						</Button>
 					{/snippet}
-					<DataTable {columns} {rows} rowKey={(r) => r.id} caption="Sections of {label}">
+					<DataTable
+						{columns}
+						{rows}
+						rowKey={(r) => r.id}
+						caption="Sections of {label}"
+						rowmenu={(r) => [
+							[{ label: 'Edit', icon: 'edit', onselect: () => edit(r.i) }],
+							rowMenu(r)
+						]}
+					>
 						{#snippet actions(r)}
 							<Button
 								type="button"

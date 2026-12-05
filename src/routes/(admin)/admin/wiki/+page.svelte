@@ -97,6 +97,14 @@
 		place = s.length ? `after:${s[s.length - 1].id}` : 'first';
 	}
 
+	/** A guide's "More" list: the button's menu and the row's context menu are this one list. */
+	const guideMenu = (flat: FlatRow, slug: string) => [
+		{ label: 'View as the team sees it', href: `/wiki/${slug}` },
+		{ label: 'Add a guide under it', href: `/admin/wiki/new?parent=${flat.page.id}` },
+		{ label: 'Move', onselect: () => openMove(flat) },
+		{ label: 'Archive', onselect: () => openArchive(flat), danger: true }
+	];
+
 	// ---- Archive ----
 	let archiving = $state<FlatRow | null>(null);
 	let archiveOpen = $state(false);
@@ -156,6 +164,7 @@
 	rowKey={(r) => r.id}
 	caption={view === 'archived' ? 'Archived guides' : 'All guides'}
 	href={(r) => `/admin/wiki/${r.id}`}
+	rowmenu={(r) => r.flat && [guideMenu(r.flat, r.slug)]}
 	searchLabel="Search guides"
 	searchHint="Guide title"
 	searchText={(r) => r.title}
@@ -191,15 +200,7 @@
 	{#snippet actions(r)}
 		{#if r.flat}
 			{@const flat = r.flat}
-			<Menu
-				label="More"
-				items={[
-					{ label: 'View as the team sees it', href: `/wiki/${r.slug}` },
-					{ label: 'Add a guide under it', href: `/admin/wiki/new?parent=${r.id}` },
-					{ label: 'Move', onselect: () => openMove(flat) },
-					{ label: 'Archive', onselect: () => openArchive(flat), danger: true }
-				]}
-			/>
+			<Menu label="More" items={guideMenu(flat, r.slug)} />
 		{:else}
 			<form method="POST" action="?/restore" use:enhance={submit}>
 				<Button type="submit" name="id" value={r.id} variant="secondary" disabled={busy}>
