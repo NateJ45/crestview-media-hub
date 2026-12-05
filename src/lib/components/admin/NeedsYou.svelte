@@ -73,6 +73,40 @@
 	let actions = $state<Action[]>([]);
 	let listEl = $state<HTMLElement>();
 	let paneEl = $state<HTMLElement>();
+	// Desktop: the list scrolls in itself, so it says how many rows are under its foot rather
+	// than ending on half a row with nothing to show there is more.
+	let below = $state(0);
+	let moreEl = $state<HTMLElement>();
+	function countBelow() {
+		const el = listEl;
+		if (!el || !wide) return void (below = 0);
+		const foot = el.getBoundingClientRect().bottom - (moreEl?.offsetHeight ?? 0) + 4;
+		below = [...el.querySelectorAll('li')].filter(
+			(li) => li.getBoundingClientRect().bottom > foot
+		).length;
+	}
+	function showBelow() {
+		const el = listEl;
+		if (!el) return;
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		el.scrollBy({
+			top: el.clientHeight - (moreEl?.offsetHeight ?? 0) - 48,
+			behavior: calm ? 'auto' : 'smooth'
+		});
+	}
+	$effect(() => {
+		const el = listEl;
+		void [flat.length, wide, opened.length];
+		if (!el) return;
+		tick().then(countBelow);
+		el.addEventListener('scroll', countBelow, { passive: true });
+		const ro = new ResizeObserver(countBelow);
+		ro.observe(el);
+		return () => {
+			el.removeEventListener('scroll', countBelow);
+			ro.disconnect();
+		};
+	});
 
 	onMount(() => {
 		const mq = matchMedia('(min-width: 1024px)');
@@ -304,6 +338,12 @@
 						{/if}
 					</section>
 				{/each}
+				{#if wide && below > 0}
+					<button type="button" class="below" bind:this={moreEl} onclick={showBelow}>
+						{below} more below
+						<Icon name="chevron" size={16} stroke={2.4} />
+					</button>
+				{/if}
 			</div>
 			{#if wide}
 				<section class="pane" aria-label="The open row" tabindex="-1" bind:this={paneEl}>
@@ -491,6 +531,47 @@
 		overscroll-behavior: contain;
 		border-right: 1px solid var(--ln);
 		min-width: 0;
+	}
+	/* The list's foot while rows wait under it: a whole bar with a count, never half a row. */
+	.below {
+		position: sticky;
+		bottom: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-1);
+		width: 100%;
+		min-height: var(--tap);
+		border: 0;
+		border-top: 1px solid var(--ln);
+		background: var(--sf2);
+		color: var(--acc);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		cursor: pointer;
+	}
+	/* The row passing under the bar fades out instead of being cut. */
+	.below::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 100%;
+		height: var(--s-6);
+		background: linear-gradient(to bottom, transparent, var(--sf));
+		pointer-events: none;
+	}
+	.below :global(svg) {
+		transform: rotate(90deg);
+	}
+	.below:hover {
+		background: var(--accbg);
+	}
+	.below:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
 	}
 	.wide .meta {
 		-webkit-line-clamp: 1;
