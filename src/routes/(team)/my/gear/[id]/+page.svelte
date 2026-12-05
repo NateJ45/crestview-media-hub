@@ -4,6 +4,7 @@
 	import FaultForm from '#lib/components/gear/FaultForm.svelte';
 	import GearDetail from '#lib/components/gear/GearDetail.svelte';
 	import GearState from '#lib/components/gear/GearState.svelte';
+	import OnMap from '#lib/components/gear/OnMap.svelte';
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
@@ -34,12 +35,14 @@
 		{/snippet}
 	</PageHeader>
 	{#if sent}<Notice>{sent}</Notice>{/if}
+	<OnMap maps={data.maps} />
 	<GearDetail
 		item={data.item}
 		guides={data.guides}
 		faults={data.faults}
 		cards={data.cards}
 		documents={data.documents}
+		photo={data.photo}
 		nearby={data.nearby}
 	/>
 </div>

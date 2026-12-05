@@ -4,19 +4,30 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { openFaultCounts } from '#lib/server/faults.js';
-import { createGear, listGearPrivate, setGearArchived, updateGear } from '#lib/server/gear.js';
+import {
+	createGear,
+	gearPhotos,
+	listGearPrivate,
+	setGearArchived,
+	updateGear
+} from '#lib/server/gear.js';
+import { listMedia } from '#lib/server/media.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'gear.manage', url);
-	const [items, archived, faults, pages] = await Promise.all([
+	const [items, archived, faults, pages, library] = await Promise.all([
 		listGearPrivate(env.DB),
 		listGearPrivate(env.DB, { archived: true }),
 		openFaultCounts(env.DB),
-		listPages(env.DB)
+		listPages(env.DB),
+		listMedia(env.DB, { kind: 'image' })
 	]);
 	return {
+		photos: await gearPhotos(env.DB, [...items, ...archived]),
+		/** Library pictures to pick a gear photo from (a name and a description, never a person). */
+		library: library.slice(0, 200).map((m) => ({ id: m.id, name: m.name, alt: m.alt })),
 		items,
 		archived,
 		faults,
@@ -40,6 +51,7 @@ export const actions: Actions = {
 			room: field('room'),
 			purpose: field('purpose'),
 			guides: f.getAll('guides').map(String),
+			photo: field('photo'),
 			state: field('state'),
 			notes: field('notes')
 		};
