@@ -13,6 +13,7 @@
 	import PlanningCenterCard from '#lib/components/team/PlanningCenterCard.svelte';
 	import {
 		Button,
+		Card,
 		DataTable,
 		DetailPanel,
 		EmptyState,
@@ -32,6 +33,7 @@
 
 	type Doc = (typeof data.sundays)[number]['files'][number] & { sunday: string };
 	let view = $state('all');
+	const total = $derived(data.sundays.reduce((n, w) => n + w.files.length, 0));
 	const files = $derived(
 		data.sundays
 			.flatMap((w) => w.files.map((f): Doc => ({ ...f, sunday: w.sunday })))
@@ -41,19 +43,26 @@
 	const size = (n: number) =>
 		n > 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`;
 	const columns = $derived<Column<Doc>[]>([
-		{ key: 'sunday', label: 'Sunday', type: 'date' },
-		{ key: 'fileName', label: 'File', type: 'custom' },
+		{ key: 'sunday', label: 'Sunday', type: 'date', minWidth: '7rem' },
+		{ key: 'fileName', label: 'File', type: 'custom', minWidth: '13rem' },
 		{
 			key: 'service',
 			label: 'Service',
 			type: 'chip',
 			tone: (f) => (f.service === 'Contemporary' ? 'svcC' : 'svcT')
 		},
-		{ key: 'kind', label: 'What it is', type: 'text', value: (f) => kindName(f.kind) },
+		{
+			key: 'kind',
+			label: 'What it is',
+			type: 'text',
+			minWidth: '9rem',
+			value: (f) => kindName(f.kind)
+		},
 		{
 			key: 'detail',
 			label: 'Details',
 			type: 'text',
+			minWidth: '16rem',
 			value: (f) =>
 				[
 					f.status === 'archived' ? 'Archived' : '',
@@ -130,17 +139,16 @@
 </script>
 
 <AdminHeader
-	status="The planner's email is collected for you, and you can add a file yourself. The last five weeks are here."
->
-	{#snippet actions()}
-		{#if manage}
-			<Button variant="secondary" icon="plus" onclick={() => (addOpen = true)}>Add a file</Button>
-			{#if data.sundays.length}
-				<Menu items={[{ label: 'Read every file again', onselect: () => send('rereadAll') }]} />
-			{/if}
-		{/if}
-	{/snippet}
-</AdminHeader>
+	status={total
+		? `${total} ${total === 1 ? 'file' : 'files'} from the last five weeks.`
+		: 'Nothing has come in yet.'}
+	primary={manage
+		? { label: 'Add a file', icon: 'plus', onclick: () => (addOpen = true) }
+		: undefined}
+	menu={manage && total
+		? [{ label: 'Read every file again', onselect: () => send('rereadAll') }]
+		: undefined}
+/>
 
 {#if form?.done}<p class="adm-saved" role="status">{form.done}</p>{/if}
 {#if form?.problem}<p class="adm-problem" role="alert" in:rise={{ duration: 160, y: 4 }}>
@@ -150,9 +158,19 @@
 <OrderWatch alerts={data.alerts} />
 
 {#if !data.sundays.length}
-	<EmptyState title="Nothing has come in yet" icon="book">
-		The first documents arrive after the next Wednesday email.
-	</EmptyState>
+	<Card pad="lg" label="No files">
+		<EmptyState title="Nothing has come in yet" icon="book">
+			The planner's Wednesday email is collected for you, and its files land here by themselves.
+			{#if manage}Have one already? Add it now.{/if}
+			{#snippet action()}
+				{#if manage}
+					<Button variant="secondary" icon="plus" onclick={() => (addOpen = true)}>
+						Add a file
+					</Button>
+				{/if}
+			{/snippet}
+		</EmptyState>
+	</Card>
 {:else}
 	<div class="stack">
 		<Toolbar tour="list-tools" label="Which files">

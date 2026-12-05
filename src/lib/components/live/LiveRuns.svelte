@@ -2,13 +2,16 @@
 	// The coordinator's view of what happened: the runs on the left, and for the one picked the
 	// planned order against the real times, the show report and the faults logged during it.
 	// On a phone it is a list, then one run at a time (`?run=` opens one; "All runs" goes back).
+	// A run leads with four figures (reached, how long, who called, how it ended). In the
+	// timeline an item that never went on says so once, in muted ink: "Skipped" when the call
+	// jumped past it, "Not reached" when the service ended first, "Not yet" while it is live.
 	// docs/DESIGN.md "Live Sunday".
 	import Button from '../ui/Button.svelte';
 	import Card from '../ui/Card.svelte';
 	import EmptyState from '../ui/EmptyState.svelte';
 	import ListRow from '../ui/ListRow.svelte';
 	import Table from '../ui/Table.svelte';
-	import Icon from '../Icon.svelte';
+	import KpiStrip from '../ui/KpiStrip.svelte';
 	import { CHURCH_TZ } from '#lib/service-status.js';
 	import { readoutTime } from '#lib/console.js';
 	import { plural } from '#lib/format.js';
@@ -38,17 +41,54 @@
 			second: '2-digit'
 		}).format(new Date(iso));
 
+	const short = (iso: string) =>
+		new Intl.DateTimeFormat('en-US', {
+			timeZone: CHURCH_TZ,
+			hour: 'numeric',
+			minute: '2-digit'
+		}).format(new Date(iso));
+
 	const ENDED = {
-		last: 'ended on the last item',
-		ended: 'ended by',
-		stale: 'ended by itself at pack-down time'
+		last: { value: 'Last item', hint: 'Go on the last item ended it' },
+		ended: { value: 'By hand', hint: '' },
+		stale: { value: 'By itself', hint: 'At pack-down time, nobody pressed End' }
 	};
-	const how = $derived.by(() => {
-		if (!summary) return '';
-		if (!summary.endReason) return 'still running';
-		const words = ENDED[summary.endReason];
-		return summary.endReason === 'ended' ? `${words} ${people?.ended ?? ''}` : words;
+	const figures = $derived.by(() => {
+		if (!summary || !people) return [];
+		const end = summary.endReason ? ENDED[summary.endReason] : null;
+		const over = people.takeovers.length
+			? `Taken over ${plural(people.takeovers.length, 'time')}: ${people.takeovers.join(', ')}`
+			: `Started ${short(summary.startedAt)}`;
+		return [
+			{
+				label: 'Items reached',
+				value: `${summary.reached} of ${summary.planned}`,
+				hint:
+					summary.reached === summary.planned ? 'Every item went on' : 'The rest are marked below'
+			},
+			{
+				label: summary.endReason ? 'From Start to End' : 'So far',
+				value: `${summary.minutes} min`,
+				hint: summary.endedAt
+					? `${short(summary.startedAt)} to ${short(summary.endedAt)}`
+					: `Started ${short(summary.startedAt)}`
+			},
+			{ label: 'Called by', value: people.started, hint: over },
+			end
+				? {
+						label: 'How it ended',
+						value: end.value,
+						hint: summary.endReason === 'ended' ? `${people.ended} pressed End` : end.hint
+					}
+				: { label: 'How it ended', value: 'Still running', hint: 'Being called now' }
+		];
 	});
+	/** The last planned item that went on: what comes after it was not skipped, only not reached. */
+	const lastOn = $derived(
+		Math.max(0, ...(summary?.rows ?? []).filter((r) => r.visits).map((r) => r.n))
+	);
+	const missed = (n: number) =>
+		n < lastOn ? 'Skipped' : summary?.endReason ? 'Not reached' : 'Not yet';
 	const boxes = $derived(
 		summary?.report
 			? [
@@ -91,75 +131,78 @@
 				<p class="back">
 					<Button variant="quiet" size="sm" icon="arrow-left" href="/admin/live">All runs</Button>
 				</p>
-				<Card
-					title="{summary.service} timeline"
-					figure="{summary.reached} of {summary.planned} items, {summary.minutes} min"
-					pad="flush"
-				>
-					<p class="pad">
-						<Icon name="user" size={16} stroke={2.4} />
-						Called by {people.started}, started {clock(summary.startedAt)}, {how}.
-						{#if people.takeovers.length}
-							Taken over {plural(people.takeovers.length, 'time')}: {people.takeovers.join(', ')}.
-						{/if}
-					</p>
+				<KpiStrip label="{summary.service} run at a glance" items={figures} />
+				<Card title="{summary.service} timeline" pad="flush">
 					<Table caption="Planned order against actual times" captionHidden>
 						<thead>
 							<tr>
 								<th scope="col">Item, as planned</th>
 								<th scope="col">Went on</th>
 								<th scope="col">Time on it</th>
-								<th scope="col" class="wide">As run</th>
+								<th scope="col" class="wide num">Order it ran in</th>
 							</tr>
 						</thead>
 						<tbody>
 							{#each summary.rows as r (r.n)}
 								{@const asRun =
 									r.ranAs === null
-										? 'Skipped'
+										? ''
 										: `${r.ranAs}${r.visits > 1 ? `, on ${plural(r.visits, 'time')}` : ''}`}
-								<tr>
+								<tr class:missed={!r.visits}>
 									<th scope="row">
 										{r.n}. {r.title}
-										<span class="sub">As run: {asRun}</span>
+										{#if asRun && String(r.ranAs) !== String(r.n)}
+											<span class="sub">Ran {asRun} in order</span>
+										{/if}
 									</th>
-									<td><span class="when">{r.firstAt ? clock(r.firstAt) : 'Not reached'}</span></td>
-									<td>{r.visits ? readoutTime(r.seconds) : '-'}</td>
-									<td class="wide">{asRun}</td>
+									<td><span class="when">{r.firstAt ? clock(r.firstAt) : missed(r.n)}</span></td>
+									<td>{r.visits ? readoutTime(r.seconds) : ''}</td>
+									<td class="wide num">{asRun}</td>
 								</tr>
 							{/each}
 						</tbody>
 					</Table>
 				</Card>
-				<Card title="Show report">
-					{#if boxes.some(([, text]) => text)}
-						{#each boxes as [label, text] (label)}
-							{#if text}
-								<h3>{label}</h3>
-								<p class="text">{text}</p>
-							{/if}
-						{/each}
-					{:else}
-						<p>Nothing written for this one.</p>
-					{/if}
-				</Card>
-				<Card title="Faults during the service" figure={summary.faults.length} pad="flush">
-					{#if summary.faults.length}
-						<ul class="ui-list">
-							{#each summary.faults as f (f.id)}
-								<ListRow
-									title={f.what}
-									meta="{f.itemTitle ? `During ${f.itemTitle}` : 'During the service'}{f.stopping
-										? ' · Was stopping them'
-										: ''}{f.fixed ? ' · Fixed' : ''}"
-									href="/admin/faults"
-								/>
+				<div class="pair">
+					<Card title="Show report">
+						{#if boxes.some(([, text]) => text)}
+							{#each boxes as [label, text] (label)}
+								{#if text}
+									<h3>{label}</h3>
+									<p class="text">{text}</p>
+								{/if}
 							{/each}
-						</ul>
-					{:else}
-						<p class="pad">None logged.</p>
-					{/if}
-				</Card>
+						{:else}
+							<EmptyState
+								variant="line"
+								title={summary.endReason
+									? 'Nothing written for this one.'
+									: 'The caller is asked for it when the service ends.'}
+							/>
+						{/if}
+					</Card>
+					<Card
+						title="Faults during the service"
+						figure={summary.faults.length || undefined}
+						pad={summary.faults.length ? 'flush' : undefined}
+					>
+						{#if summary.faults.length}
+							<ul class="ui-list">
+								{#each summary.faults as f (f.id)}
+									<ListRow
+										title={f.what}
+										meta="{f.itemTitle ? `During ${f.itemTitle}` : 'During the service'}{f.stopping
+											? ' · Was stopping them'
+											: ''}{f.fixed ? ' · Fixed' : ''}"
+										href="/admin/faults"
+									/>
+								{/each}
+							</ul>
+						{:else}
+							<EmptyState variant="line" title="None logged." />
+						{/if}
+					</Card>
+				</div>
 			</div>
 		{/if}
 	</div>
@@ -218,12 +261,24 @@
 	p {
 		margin: 0;
 	}
-	.pad {
-		padding: var(--s-3) var(--s-5);
-		color: var(--ink2);
+	/* The report and the faults sit side by side once the column is wide enough for two. */
+	.pair {
+		display: grid;
+		gap: var(--gutter);
 	}
-	.pad :global(svg) {
-		vertical-align: -3px;
+	@media (min-width: 1024px) {
+		.pair {
+			grid-template-columns: 1fr 1fr;
+			align-items: start;
+		}
+	}
+	/* An item that never went on: said once, in muted ink, at regular weight. */
+	.missed :is(th, td) {
+		color: var(--ink3);
+		font-weight: var(--w-regular);
+	}
+	.num {
+		text-align: end;
 	}
 	.when {
 		white-space: nowrap;
