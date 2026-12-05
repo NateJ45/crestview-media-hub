@@ -8,7 +8,7 @@
 // requireCan(locals, 'media.upload', url) first and passes the person's rota name as `by`.
 import { imageSize } from '#lib/editor/image-size.js';
 import { isH264, looksLikeMp4, mp4Info } from './media-video';
-import { todayIso } from './db';
+import { audit, todayIso } from './db';
 import { mediaHolds, wordsNameAnyone, wordsNameMinor } from './minors';
 
 /** The naming check: leaders (`minors.read`) may name adults; anyone else may name nobody. */
@@ -67,6 +67,8 @@ export interface Media {
 	 * why, is read with `mediaHolds` for `minors.read` pages alone.
 	 */
 	held: boolean;
+	/** The shoot it came from (the shoot pipeline, README "Shoot board"); null when unlinked. */
+	shootId: string | null;
 	createdAt: string;
 	createdBy: string;
 	updatedAt: string;
@@ -122,6 +124,7 @@ type Row = {
 	updated_by: string;
 	archived_at: string | null;
 	archived_by: string | null;
+	shoot_id?: string | null;
 };
 
 const who = (by: string) => by.trim().slice(0, 80) || 'Unknown';
@@ -163,6 +166,7 @@ function toMedia(r: Row): Media {
 		releaseBy: r.release_by,
 		releaseAt: r.release_at,
 		held: false,
+		shootId: r.shoot_id ?? null,
 		createdAt: r.created_at,
 		createdBy: r.created_by,
 		updatedAt: r.updated_at,
@@ -378,6 +382,8 @@ export async function createMedia(
 		draft?: boolean;
 		/** May this person know who is under 18? Without it the words may name nobody (wordsNamePerson). */
 		minorsRead?: boolean;
+		/** "From which shoot?" (BulkUpload): linked only when the shoot exists and is not archived. */
+		shootId?: string | null;
 	},
 	by: string,
 	now = new Date()
@@ -440,6 +446,7 @@ export async function createMedia(
 		)
 		.run();
 	await addRevision(db, id, 'create', fl, by, at);
+	if (input.shootId) await linkShoot(db, id, input.shootId);
 	return { ok: true, media: (await getMedia(db, id))! };
 }
 
@@ -530,6 +537,8 @@ export async function createVideo(
 		draft?: boolean;
 		/** May this person know who is under 18? Without it the words may name nobody (wordsNamePerson). */
 		minorsRead?: boolean;
+		/** "From which shoot?" (BulkUpload): linked only when the shoot exists and is not archived. */
+		shootId?: string | null;
 	},
 	by: string,
 	now = new Date()
@@ -592,6 +601,7 @@ export async function createVideo(
 		)
 		.run();
 	await addRevision(db, id, 'create', { ...fl, crop: null }, by, at);
+	if (input.shootId) await linkShoot(db, id, input.shootId);
 	return { ok: true, media: (await getMedia(db, id))! };
 }
 
@@ -989,4 +999,65 @@ export function releaseManyWords(r: Extract<ReleaseManyResult, { ok: true }>): s
 	if (r.already) parts.push(`${r.already} already had a release`);
 	if (r.other) parts.push(`${r.other} could not be changed`);
 	return parts.join(', ');
+}
+
+// ---------- the shoot pipeline (README "Shoot board", docs/CREATIVE-TOOLS-PLAN.md part 2) ----------
+
+/** Link a library item to a shoot: only a shoot that exists and is not archived. One write. */
+async function linkShoot(db: D1Database, id: string, shootId: string): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`UPDATE media SET shoot_id = ?1 WHERE id = ?2
+			 AND EXISTS (SELECT 1 FROM shoots WHERE id = ?1 AND status != 'archived')`
+		)
+		.bind(shootId, id)
+		.run();
+	return (r.meta.changes ?? 0) > 0;
+}
+
+/**
+ * Set or clear which shoot a library item came from (the edit form). Not a field of the
+ * revision history: the link says where it came from, not what it shows. Audited, ids only.
+ */
+export async function setMediaShoot(
+	db: D1Database,
+	id: string,
+	shootId: string | null,
+	by: string
+): Promise<boolean> {
+	const m = await getMedia(db, id);
+	if (!m) return false;
+	if ((m.shootId ?? null) === (shootId || null)) return true;
+	if (shootId) {
+		if (!(await linkShoot(db, id, shootId))) return false;
+	} else {
+		await db.prepare(`UPDATE media SET shoot_id = NULL WHERE id = ?`).bind(id).run();
+	}
+	await audit(db, by, 'media.shoot', { id, shoot: shootId ?? null });
+	return true;
+}
+
+/**
+ * Library items linked to any of these shoots: one query per 90 ids plus one holds check, never
+ * a query per shoot. Archived items come back too; the pipeline leaves them out.
+ */
+export async function mediaForShoots(
+	db: D1Database,
+	shootIds: readonly string[]
+): Promise<Media[]> {
+	const want = [...new Set(shootIds)].filter(Boolean);
+	if (!want.length) return [];
+	const chunks: string[][] = [];
+	for (let i = 0; i < want.length; i += IN_CHUNK) chunks.push(want.slice(i, i + IN_CHUNK));
+	const rows = (
+		await Promise.all(
+			chunks.map((c) =>
+				db
+					.prepare(`SELECT * FROM media WHERE shoot_id IN (${c.map(() => '?').join(', ')})`)
+					.bind(...c)
+					.all<Row>()
+			)
+		)
+	).flatMap((r) => r.results);
+	return withHolds(db, rows);
 }

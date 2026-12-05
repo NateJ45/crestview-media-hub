@@ -9,5 +9,8 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ depends }) => {
 	depends('rota:data');
 	const page = await loadPage(env.DB, 'watch');
-	return { ...page, live: await loadPublicLive(env.DB, page.meta.blocks, todayIso()) };
+	return {
+		...page,
+		live: await loadPublicLive(env.DB, page.meta.blocks, todayIso(), { subsplash: env })
+	};
 };

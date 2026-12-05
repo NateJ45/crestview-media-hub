@@ -16,6 +16,8 @@ import {
 	type PanicProblems
 } from '#lib/panic.js';
 import type { GearJob } from '#lib/gear.js';
+import { traceHref } from '#lib/gear-map.js';
+import { mapLinksFor } from './gear-maps.js';
 import { JOBS } from '#lib/team.js';
 import { sundaysFor, audit } from './db.js';
 import {
@@ -99,6 +101,10 @@ export async function toViews(db: D1Database, records: PanicRecord[]): Promise<P
 	const documents = new Map(library.map((d) => [d.id, d]));
 	const guides = new Map(pages.map((p) => [p.slug, p.title]));
 	const items = new Map(gear.map((g) => [g.id, g]));
+	const onMap = await mapLinksFor(
+		db,
+		records.flatMap((c) => c.gear)
+	);
 	return records.map((c) => ({
 		slug: c.slug,
 		title: c.title,
@@ -111,7 +117,18 @@ export async function toViews(db: D1Database, records: PanicRecord[]): Promise<P
 		grab: c.grab,
 		gear: c.gear.flatMap((id) => {
 			const g = items.get(id);
-			return g ? [{ id: g.id, name: g.name, room: g.room, state: g.state }] : [];
+			const m = onMap[id];
+			return g
+				? [
+						{
+							id: g.id,
+							name: g.name,
+							room: g.room,
+							state: g.state,
+							...(m ? { map: traceHref(m.map, m.box) } : {})
+						}
+					]
+				: [];
 		}),
 		fallback: c.fallback,
 		docs: (c.docs ?? []).flatMap((id) => {

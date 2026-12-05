@@ -21,7 +21,8 @@ export const POST: RequestHandler = async ({ locals, url, request }) => {
 	const r = await sendFeedback(
 		env.DB,
 		{ person: personKey(locals), name: who.rota },
-		body && typeof body === 'object' ? body : {}
+		// A map suggestion goes through its own page action, which checks the map.
+		body && typeof body === 'object' ? { ...body, map: undefined } : {}
 	);
 	return json(
 		{ ok: r.ok, message: r.ok ? SENT_WORDS : r.message },

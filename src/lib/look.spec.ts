@@ -14,7 +14,8 @@ describe('lookFor', () => {
 			'/(admin)/admin',
 			'/worship',
 			'/worship/order',
-			'/live/call'
+			'/live/call',
+			'/booth'
 		])
 			expect(lookFor(id), id).toBe('app');
 	});

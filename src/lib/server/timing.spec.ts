@@ -92,6 +92,7 @@ describe('request timing', () => {
 					openedAt: 0,
 					shared: 2,
 					cached: 0,
+					batched: 0,
 					reads: new Map(),
 					once: new Map()
 				},
@@ -110,6 +111,7 @@ describe('request timing', () => {
 			openedAt: performance.now() - 40,
 			shared: 0,
 			cached: 0,
+			batched: 0,
 			reads: new Map(),
 			once: new Map()
 		};
@@ -165,6 +167,7 @@ describe('who gets the Server-Timing header', () => {
 		openedAt: 0,
 		shared: 0,
 		cached: 0,
+		batched: 0,
 		reads: new Map(),
 		once: new Map()
 	};

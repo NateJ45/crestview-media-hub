@@ -1,0 +1,99 @@
+{
+	"data": [
+		{
+			"type": "Item",
+			"id": "9001",
+			"attributes": {
+				"title": "Countdown",
+				"sequence": 0,
+				"item_type": "media",
+				"length": 300,
+				"service_position": "pre",
+				"description": null
+			}
+		},
+		{
+			"type": "Item",
+			"id": "9002",
+			"attributes": {
+				"title": "Prelude",
+				"sequence": 1,
+				"item_type": "item",
+				"length": 240,
+				"service_position": "during",
+				"description": "Placeholder note for the organist"
+			}
+		},
+		{
+			"type": "Item",
+			"id": "9003",
+			"attributes": {
+				"title": "Call to Worship",
+				"sequence": 2,
+				"item_type": "item",
+				"length": 120,
+				"service_position": "during",
+				"description": null
+			}
+		},
+		{
+			"type": "Item",
+			"id": "9004",
+			"attributes": {
+				"title": "Hymn of Praise",
+				"sequence": 3,
+				"item_type": "header",
+				"length": 0,
+				"service_position": "during"
+			}
+		},
+		{
+			"type": "Item",
+			"id": "9005",
+			"attributes": {
+				"title": "Placeholder Hymn One",
+				"sequence": 4,
+				"item_type": "song",
+				"length": 225,
+				"service_position": "during",
+				"key_name": "G",
+				"html_details": "<p>Placeholder details</p>"
+			}
+		},
+		{
+			"type": "Item",
+			"id": "9006",
+			"attributes": {
+				"title": "Scripture Reading",
+				"sequence": 5,
+				"item_type": "item",
+				"length": 180,
+				"service_position": "during"
+			}
+		},
+		{
+			"type": "Item",
+			"id": "9007",
+			"attributes": {
+				"title": "Sermon",
+				"sequence": 6,
+				"item_type": "item",
+				"length": 1500,
+				"service_position": "during",
+				"description": "Placeholder sermon notes"
+			}
+		},
+		{
+			"type": "Item",
+			"id": "9008",
+			"attributes": {
+				"title": "Postlude",
+				"sequence": 7,
+				"item_type": "item",
+				"length": null,
+				"service_position": "post"
+			}
+		}
+	],
+	"meta": { "total_count": 8, "count": 8 }
+}
