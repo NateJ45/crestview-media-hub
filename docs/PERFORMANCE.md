@@ -338,7 +338,8 @@ the shared cache.
   ms on the server (848 ms in the browser). The extra is about the same size whatever the page,
   so it is something in the frame or the hooks that runs now and then (a cold Worker, a
   throttled housekeeping step or the session cache running out), not the page itself. Two of
-  the five `/my` requests had it too (about 200 queries). Find it before tuning anything else.
+  the five `/my` requests had it too (about 200 queries). Found and fixed the same night: see
+  "The slow request in four".
 
 | Page               | 1st `srv` / q / c | warm median `srv` / q / c |
 | ------------------ | ----------------: | ------------------------: |
@@ -353,6 +354,26 @@ the shared cache.
 
 There is no signed-in production baseline from before 2026-12-04 to compare with: the earlier
 audits measured signed-in pages locally only.
+
+## The slow request in four, 2026-12-05
+
+Cause: `short-cache.ts` holds the rail's "Needs you" count and the overview behind it for 20
+seconds per Worker. When an entry ran out, the next request rebuilt it inline: about 86 extra
+queries before the page could answer. Locally (built app, `wrangler dev`, one Worker) it was
+every request at 20-second intervals, whatever the request rate (22 queries and about 25 ms,
+then 108 queries and 100 to 250 ms). Live, every Worker keeps its own 20-second clock, so about
+one request in four paid it.
+
+Fix: an entry past its 20 seconds but under 5 minutes old is answered at once and rebuilt in
+the background, once. Inside a request the rebuild waits until the response is built
+(`deferAfter` in `short-cache.ts`, started with `waitUntil` in `hooks.server.ts`): D1 runs one
+database's queries one at a time, so a rebuild started beside the page's own reads still held
+them up (tried first: 102 queries counted and 100 to 220 ms). Any write still clears the cache
+and the next request waits for a fresh count, so the person who changed something sees it at
+once; other Workers see it within about 20 seconds, as before. The first request on a fresh
+Worker still builds it inline. Tests in `short-cache.spec.ts`.
+
+After, same local test: 29 requests in a row at 22 queries and 20 to 66 ms, no spike.
 
 ## Smart Placement (tried 2026-12-03, off)
 

@@ -48,6 +48,7 @@
 		chatMinors: s.chatMinors,
 		cascade: s.coverCascade,
 		cascadeHours: String(s.coverCascadeHours),
+		feed: s.subsplashFeed,
 		leads: s.creativeLeads.join(', '),
 		faces: JSON.stringify(s.leaderPhotos)
 	});
@@ -70,6 +71,7 @@
 	let cascadeHours = $state(
 		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
 	);
+	let feed = $state(start?.subsplashFeed ?? first.feed);
 	let leads = $state(start?.creativeLeads?.join(', ') ?? first.leads);
 	let faces = $state<Record<string, string>>(
 		untrack(() => start?.leaderPhotos ?? data.settings.leaderPhotos)
@@ -95,6 +97,7 @@
 			chatMinors !== saved.chatMinors ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
+			feed !== saved.feed ||
 			leads !== saved.leads ||
 			JSON.stringify(faces) !== saved.faces
 	);
@@ -103,6 +106,18 @@
 	// The state chips on the group headings, from what is typed now, so the page reads at a glance.
 	const linksSet = $derived([join, training, problemUrl].filter((u) => u.trim()).length);
 	const checkedCount = $derived([desk, slides, stream, order].filter(Boolean).length);
+	// What the Subsplash switch can do right now: keys, then the last read (README "Subsplash feed").
+	const subsplashLine = $derived.by(() => {
+		const s = data.subsplash;
+		if (!s.keys)
+			return 'Waiting for the Subsplash keys (docs/SWITCH.md, "Subsplash feed"). Until they are set, this changes nothing.';
+		if (s.problem === 'reader-not-built')
+			return "The keys are set, but the hub's Subsplash reader is still to be written from Subsplash's API documents.";
+		if (s.problem && s.triedAt)
+			return `The last read did not work (${fmtAgo(s.triedAt)}). The Watch page keeps what it had.`;
+		if (s.okAt) return `Last read from Subsplash ${fmtAgo(s.okAt)}.`;
+		return 'Turn it on and the next read happens within 15 minutes.';
+	});
 
 	// Settings have no draft: a saved copy is always live, so the doc is "published, no changes".
 	const dstate = $derived(
@@ -153,6 +168,7 @@
 					chatMinors = s.chatMinors;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
+					feed = s.feed;
 					leads = s.leads;
 					faces = JSON.parse(s.faces);
 				}
@@ -171,6 +187,7 @@
 					chatMinors,
 					cascade,
 					cascadeHours,
+					feed,
 					leads,
 					faces: JSON.stringify(faces)
 				};
@@ -518,6 +535,25 @@
 								hint="1 to 48. Under 4 days to the Sunday it drops to 6 hours, under 2 days to 2. Nobody is asked between 9pm and 8am."
 							/>
 						{/if}
+					</SettingsGroup>
+					<SettingsGroup
+						id="hs-subsplash"
+						title="Subsplash feed"
+						help="Shows the latest sermons and the next live stream from Subsplash on the Watch page. The hub reads Subsplash every 15 minutes; nothing is sent to it. Off, the Watch page stays as it is."
+						sem="booth-checks"
+						state={feed && data.subsplash.keys ? 'On' : 'Off'}
+						tone={feed && data.subsplash.keys ? 'ok' : 'neutral'}
+						pad="body"
+					>
+						<Field
+							type="checkbox"
+							label="Subsplash feed"
+							id="hs-subsplash-on"
+							name="subsplashFeed"
+							bind:checked={feed}
+							error={problem('subsplashFeed')}
+							hint={subsplashLine}
+						/>
 					</SettingsGroup>
 				</div>
 			</div>
