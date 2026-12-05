@@ -239,6 +239,11 @@ export const CAPABILITIES = {
 	'social.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
+	// Video review (README "Video review"): watch a video before it is posted, comment on a moment.
+	/** Open the reviews (/my/social/reviews), upload a video, comment, reply and resolve. */
+	'reviews.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
+	/** Mark the newest version Approved or Needs changes, and put a review away. */
+	'reviews.approve': ['coordinator', 'admin', 'creative:lead'],
 	// The youth account (README "Social desk"): only while the hub setting is on, and never
 	// the worship-only roles or church staff. The youth grants open nothing else.
 	/** The Youth board: add ideas, "I'll make it", captions, checklists, "Ask for a check". */

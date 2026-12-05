@@ -2223,6 +2223,14 @@ On the post card a clip post gets a **"From the sermon" card** (`PostClip`: hook
 
 **Youth follow-ups** (2026-12-02): approvers get a "Who can be recognised" `Card` under `YouthStanding` (`YouthPeople`): one 48px checkbox row per OK list entry (first name, the reference in small tabular letters), an ended one shown greyed with "No longer on the list: save to take them off", one "Save who is in it" button enabled only when something changed (pattern: Mindtrip's preference checklist, Coinbase's pending checklist). When an ended pick undoes the people check, `YouthStanding` shows one neutral note (`ENDED_LINK_WORDS`). The Youth board header adds "OK to post list" and "Term review" (secondary) for `social.youth.oversee`; both pages light the Youth board tab and carry a back link, never a new tab. The OK list page is two columns from 1024px (the list with "Ended" under it, then "Add someone"; the page body is `YouthOkList`, the term review body `YouthTermReview`): rows with a first name, reference and a muted meta line, an outlined "End" button that opens the reason select in place (no drag, no dialog); the empty state is one calm `EmptyState` (Plain). The term review is two columns from 1024px: three `StatTile`s in one row and a "Taken down and why" list of label and count on the left (Aboard's request widgets), the written part on the right as `Field` textareas with counters (stoic's journal prompts), terms stepped with buttons. Nothing is red; counts only.
 
+## Video review
+
+`/my/social/reviews` (a `SocialTabs` tab beside Formats, never a sidebar item; Social stays lit through `also`) and `/my/social/reviews/<id>`. The list is headed rows (title, "Version 2 · 3 open comments", a word chip: Waiting neutral, Approved ok, Changes warn, never red) beside an "Add a video" card; one column on a phone.
+
+The review page is two columns from 1024px (player and "Where it stands" on the left, comments on the right) and one column under it, the comments sitting UNDER the player on a phone. Version pills (Version 1, 2... each with its word chip) sit above. `social/ReviewPlayer`: the video, a bar (play, back 5, forward 5, the time, "Comment here"), a range input as the scrub bar with a marker button per commented moment (a range shows as a marker at its start; resolved markers dim; the marker's hit area is larger than it looks), and a "Keyboard shortcuts" fold. Nothing is drag-only (WCAG 2.5.7). Comment cards show a time button that seeks, the first name, the plain text, Resolve or Reopen, Reply and Take back as text buttons at 44px; the thread at the playhead has an accent border. Approve and Needs changes are `Button`s in "Where it stands", leaders only, newest version only.
+
+Picks (references, Mobbin screens searched 2026-12-04; patterns only, none copied): Frame.io for the dark stage with a comments rail beside it and the composer with a time chip and timecode, Loom for the "press C to comment" empty state, Vimeo review for the thread list beside the player. The composer shows a time chip ("Whole video", "1:23" or a range) with "Pin to" and "End here" buttons, and the exact `m:ss` fields sit in a "Type the time" fold. Styles use tokens only (`ui:tokens` baselines unchanged).
+
 ## Licensing pages
 
 `/admin/songs` and `/admin/licences` (README "Licensing"). Built from the shared parts only: `ContentHeader` (status line, "Log a song" or "Add a licence", "Download for CCLI"), `Card`, `DataTable` (the report: song, CCLI number, times, streamed, recorded, last sung, cover; phone rows take the song as the title, times as the status chip), `Sheet` forms, `Field`, `StatusChip`, `Segmented` (licences: In use, Archived). No new tokens or colours.
@@ -2231,6 +2239,8 @@ On the post card a clip post gets a **"From the sermon" card** (`PostClip`: hook
 - **Suggestions are offers.** Songs from the orders of worship sit in their own card with a Streamed and Recorded tick and one "Add to log" each; nothing is added for the leader.
 - **The forms say what is never kept**: the song title field says "never the words of the song", the licence form carries the line about prices, account numbers, logins and keys (as the gear form does). Links open the provider's page in a new tab with a worded button.
 - References: the local UI catalogue was searched for report tables and renewal lists (patterns only; nothing copied): a counted table above a download, and cards with one renewal chip, the date in words and a single quiet action row.
+
+> > > > > > > origin/main
 
 ## Gear and panic cards
 
