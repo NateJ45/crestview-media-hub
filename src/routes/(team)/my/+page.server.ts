@@ -36,6 +36,7 @@ import { myUpcomingEvents } from '#lib/server/events.js';
 import { currentRun } from '#lib/server/live.js';
 import { personKey } from '#lib/server/person-key.js';
 import { homeNext, homeTeams, loadHomeData } from '#lib/server/home-data.js';
+import { workspaceFor } from '#lib/server/nav-team.js';
 import { modulesFor, type HomeModule } from '#lib/home/index.js';
 import { previewFor } from '#lib/home/preview.js';
 import { can } from '#lib/capabilities.js';
@@ -83,7 +84,22 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		teams: focusP
 			.then((on) =>
 				on
-					? homeTeams(env.DB, { rota, email: locals.user?.email ?? '', roles: locals.roles }, today)
+					? Promise.all([
+							homeTeams(
+								env.DB,
+								{ rota, email: locals.user?.email ?? '', roles: locals.roles },
+								today
+							),
+							workspaceFor(env.DB, { roles: locals.roles, person: personKey(locals) }, '/my')
+						]).then(([teams, workspace]) =>
+							// In one of two team workspaces (AV Team, Creative) home is that team's home: the
+							// other workspace's membership is left out, so its modules and week are too.
+							workspace
+								? teams.filter(
+										(t) => (t.team !== 'av' && t.team !== 'creative') || t.team === workspace
+									)
+								: teams
+						)
 					: null
 			)
 			.catch(() => null),

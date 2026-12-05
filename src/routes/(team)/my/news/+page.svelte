@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Team news: short updates from the leaders, pinned first then newest. One card each: the
 	// title, "New" and "Pinned" in words, the update (clamped, Read more) and a footer line with
-	// the day and who it is for. "Write team news" is in the header menu (by capability).
-	import { PageHeader } from '#lib/components/ui/index.js';
+	// the day and who it is for. "Write team news" is in the header menu (by capability). In one of
+	// two team workspaces (AV Team, Creative) the other team's items follow under their own heading.
+	import { PageHeader, SectionHeader } from '#lib/components/ui/index.js';
 	import NewsList from '#lib/components/team/NewsList.svelte';
 	import type { PageProps } from './$types';
 
@@ -22,7 +23,11 @@
 
 	<NewsList
 		items={data.items}
-		emptyTitle="No team news yet"
+		emptyTitle={data.others.length ? `No news for ${data.teamLabel} yet` : 'No team news yet'}
 		emptyText="When a leader posts an update, you will find it here and on My Sundays."
 	/>
+	{#if data.others.length}
+		<SectionHeader title={`For ${data.otherLabel}`} />
+		<NewsList items={data.others} emptyTitle="" emptyText="" />
+	{/if}
 </div>

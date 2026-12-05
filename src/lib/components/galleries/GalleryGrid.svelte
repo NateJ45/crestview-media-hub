@@ -1,7 +1,7 @@
 <script lang="ts">
-	// A gallery's pictures as a grid with a lightbox (a native <dialog>: focus is trapped, Escape
-	// closes, and the page behind cannot be tabbed into). Arrow keys and the two round buttons
-	// move between pictures; each picture has its own Download link. Used by the signed-in
+	// A gallery's pictures in even rows (each keeps its shape) with a lightbox (a native <dialog>:
+	// focus is trapped, Escape closes, and the page behind cannot be tabbed into). Arrow keys, the
+	// two round buttons and a swipe on touch move between pictures; each picture has its own Download link. Used by the signed-in
 	// gallery page and by the shared-link page, so both look and work the same.
 	// Captions are the library's own words (never a person's name); with none, the alt text.
 	import { tick } from 'svelte';
@@ -43,11 +43,25 @@
 		else if (e.key === 'ArrowLeft') (e.preventDefault(), step(-1));
 	}
 	const close = () => dialog?.close();
+
+	// Swipe left or right on the picture to move (touch only; the buttons and arrow keys stay).
+	let downX: number | null = null;
+	function ondown(e: PointerEvent) {
+		downX = e.pointerType === 'mouse' ? null : e.clientX;
+	}
+	function onup(e: PointerEvent) {
+		if (downX === null) return;
+		const dx = e.clientX - downX;
+		downX = null;
+		if (Math.abs(dx) > 48) step(dx < 0 ? 1 : -1);
+	}
+	/** Width over height: the tile's share of its row (a square when the size is not known). */
+	const ratio = (p: Pic) => (p.width > 0 && p.height > 0 ? p.width / p.height : 1);
 </script>
 
 <ul class="grid" aria-label="Pictures">
 	{#each pics as p, i (p.id)}
-		<li>
+		<li style:--ar={ratio(p)}>
 			<button
 				type="button"
 				class="tile"
@@ -57,7 +71,7 @@
 				<img
 					src={p.thumb}
 					srcset={p.srcset}
-					sizes="(min-width: 1024px) 14rem, 45vw"
+					sizes="(min-width: 1024px) 20rem, 50vw"
 					alt={p.alt}
 					width={p.width}
 					height={p.height}
@@ -79,14 +93,26 @@
 	{#if current}
 		<div class="bar">
 			<span class="count" aria-live="polite">{at + 1} of {pics.length}</span>
-			<Button variant="secondary" size="sm" href={`${downloadBase}?pic=${current.id}`}>
+			<Button
+				variant="secondary"
+				size="sm"
+				icon="download"
+				href={`${downloadBase}?pic=${current.id}`}
+			>
 				Download
 			</Button>
 			<button type="button" class="round" data-close onclick={close} aria-label="Close the viewer">
 				<Icon name="close" size={20} />
 			</button>
 		</div>
-		<div class="stage">
+		<!-- A swipe is an extra: the two buttons and the arrow keys do the same. -->
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div
+			class="stage"
+			onpointerdown={ondown}
+			onpointerup={onup}
+			onpointercancel={() => (downX = null)}
+		>
 			<button
 				type="button"
 				class="round prev"
@@ -96,7 +122,7 @@
 			>
 				<Icon name="arrow-left" size={20} />
 			</button>
-			<img src={current.full} alt={current.alt} />
+			<img src={current.full} alt={current.alt} draggable="false" />
 			<button
 				type="button"
 				class="round next"
@@ -112,34 +138,67 @@
 </dialog>
 
 <style>
+	/* Even rows: every picture keeps its shape and a row is one height, so nothing is cropped to
+	   a square. A tile takes its width from its shape (--ar); the last row is not stretched. */
 	.grid {
+		--row: 6.5rem;
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--s-2);
+	}
+	/* A phone fits two landscape pictures in a row; wider screens get taller rows. */
+	@media (min-width: 480px) {
+		.grid {
+			--row: 8.5rem;
+		}
+	}
+	@media (min-width: 640px) {
+		.grid {
+			--row: 12rem;
+		}
+	}
+	@media (min-width: 1280px) {
+		.grid {
+			--row: 13rem;
+		}
+	}
+	.grid::after {
+		content: '';
+		flex: 1000 1 0;
+	}
+	.grid li {
+		flex: var(--ar) 1 calc(var(--row) * var(--ar));
+		max-width: calc(var(--row) * var(--ar) * 1.3);
+		min-width: 0;
 	}
 	.tile {
 		display: block;
 		width: 100%;
+		height: 100%;
 		padding: 0;
 		border: 0;
 		border-radius: var(--r-sm);
 		background: var(--sf2);
 		cursor: zoom-in;
 		overflow: hidden;
-		aspect-ratio: 1;
-		transition: transform var(--dur-2) var(--ease-out);
+		aspect-ratio: var(--ar);
 	}
-	.tile:hover {
-		transform: scale(1.02);
+	.tile:focus-visible {
+		outline: var(--ring-w-2) solid var(--ring);
+		outline-offset: var(--ring-w-2);
 	}
 	.tile img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
 		display: block;
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+	.tile:hover img {
+		transform: scale(1.03);
 	}
 	.lightbox {
 		container-type: inline-size;

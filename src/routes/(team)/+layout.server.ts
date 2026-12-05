@@ -10,8 +10,9 @@ import { formsInApp } from '#lib/server/forms.js';
 import { teamFocusOnFor, youthAccountOn } from '#lib/server/hub-settings.js';
 import { getShowEverything } from '#lib/server/nav-prefs.js';
 import { getNavGroups } from '#lib/server/nav-groups.js';
+import { getNavTeam } from '#lib/server/nav-team.js';
 import { teamInputsFor } from '#lib/server/team-members.js';
-import { creativeHasSundays, showEverythingFor } from '#lib/team-focus.js';
+import { creativeHasSundays, showEverythingFor, workspaceTeams } from '#lib/team-focus.js';
 import { courseVisibleTo, liveCourses } from '#lib/server/courses.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadFaces } from '#lib/server/profiles.js';
@@ -51,6 +52,32 @@ async function loadFocus(
 		return { on: true, showEverything, creativeSundays };
 	} catch {
 		return null;
+	}
+}
+
+/**
+ * Team workspaces (team-focus.ts): for someone who can switch between AV Team and Creative, the
+ * stored choice and whether the Creative workspace has their Sundays. Read for nobody else.
+ * Never throws.
+ */
+async function loadTeamSwitch(
+	locals: App.Locals,
+	rota: string | null | undefined
+): Promise<{ navTeam: string | null; creativeSundays: boolean | undefined }> {
+	if (workspaceTeams(locals.roles).length < 2) return { navTeam: null, creativeSundays: undefined };
+	try {
+		const today = todayIso();
+		const [navTeam, creativeSundays] = await Promise.all([
+			getNavTeam(env.DB, personKey(locals)),
+			rota && locals.roles.includes('creative:member')
+				? teamInputsFor(env.DB, { rota, email: locals.user?.email ?? '' }, today).then((inputs) =>
+						creativeHasSundays({ rota, today, ...inputs })
+					)
+				: false
+		]);
+		return { navTeam, creativeSundays };
+	} catch {
+		return { navTeam: null, creativeSundays: false };
 	}
 }
 
@@ -156,7 +183,8 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		tours,
 		sideCard,
 		chatUnread,
-		navGroups
+		navGroups,
+		teamSwitch
 	] = await Promise.all([
 		getMeta(env.DB),
 		// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
@@ -193,7 +221,8 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// so the Chat item is not drawn. Else the neutral unread count.
 		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null,
 		// Which Team groups the person folded or opened by hand (docs/REFERENCE.md "Frame"); {} until they do.
-		getNavGroups(env.DB, personKey(locals))
+		getNavGroups(env.DB, personKey(locals)),
+		loadTeamSwitch(locals, who.rota)
 	]);
 	return {
 		...who,
@@ -202,6 +231,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		chatOn: chatUnread !== null,
 		chatUnread: chatUnread ?? 0,
 		navGroups,
+		...teamSwitch,
 		hasCourses,
 		// The game layer's ring and moment are NOT read here (about 15 reads on every page): the
 		// frame fetches them after the page is drawn (`xpRailStore`, GET /my/learn/xp).
