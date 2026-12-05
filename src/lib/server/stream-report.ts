@@ -11,6 +11,9 @@ import {
 	type StreamHealthLine,
 	type StreamRow
 } from '#lib/stream.js';
+import { streamLine, streamSummary } from '#lib/booth.js';
+import { CHURCH_TZ } from '#lib/service-status.js';
+import { streamEvents } from './booth.js';
 import { addDays, audit, servicesInRange, todayIso } from './db.js';
 import { STREAM_SOURCES, type StreamEnv, type StreamSource } from './stream-sources.js';
 
@@ -66,17 +69,35 @@ export async function streamOn(db: D1Database, date: string): Promise<StreamRow[
 }
 
 /**
- * Health lines the booth bridge recorded for a day ("stream stopped at 10:42"). A seam: the
- * table is empty until that work lands, and a failure here never costs the report.
+ * How the stream itself ran, from the booth bridge's OBS timeline (booth_events, counts and times
+ * only): the day's one-line summary and each time it stopped. Empty when OBS never streamed that
+ * day. Leaders only (the caller checks stream.read); a failure here never costs the report.
  */
 export async function streamHealthOn(db: D1Database, date: string): Promise<StreamHealthLine[]> {
 	if (!DAY.test(date)) return [];
 	try {
-		const { results } = await db
-			.prepare(`SELECT date, at, kind, line FROM stream_health WHERE date = ? ORDER BY at`)
-			.bind(date)
-			.all<StreamHealthLine>();
-		return results;
+		const events = await streamEvents(db, date);
+		const summary = streamSummary(events);
+		if (!summary) return [];
+		const clock = (iso: string) =>
+			new Intl.DateTimeFormat('en-US', {
+				timeZone: CHURCH_TZ,
+				hour: 'numeric',
+				minute: '2-digit'
+			})
+				.format(new Date(iso))
+				.toLowerCase();
+		return [
+			{ date, at: '', kind: 'summary', line: streamLine(summary) },
+			...events
+				.filter((e) => e.kind === 'stream-stop')
+				.map((e) => ({
+					date,
+					at: e.at,
+					kind: 'stopped',
+					line: `The stream stopped at ${clock(e.at)}.`
+				}))
+		];
 	} catch {
 		return [];
 	}

@@ -4,6 +4,7 @@
 	// them, and how the bridge is set up. Off is neutral, never red.
 	import { enhance } from '$app/forms';
 	import RowsCard from '#lib/components/ui/RowsCard.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import SettingRow from '#lib/components/ui/SettingRow.svelte';
 	import Switch from '#lib/components/ui/Switch.svelte';
 	import StatusChip from '#lib/components/ui/StatusChip.svelte';
@@ -55,8 +56,14 @@
 				/>
 				<SettingRow
 					label="Setting it up"
-					hint="Install it as a Windows service (bridge/README.md in the hub's code), give it the bridge secret, then switch each link on here."
+					hint="Install it to start with Windows on the booth PC (bridge/README.md in the hub's code), give it the bridge secret, then switch each link on here."
 				/>
+				<SettingRow
+					label="Booth TV"
+					hint="A full-screen page for the screen in the booth: the run of service, the clock, who is on and these lamps. Open it there, signed in, and leave it."
+				>
+					<Button href="/booth" variant="secondary" size="sm">Open the booth TV</Button>
+				</SettingRow>
 			</RowsCard>
 			{#if data.lamps}
 				<section class="stack" style="gap: var(--s-2)" aria-label="What the team sees">

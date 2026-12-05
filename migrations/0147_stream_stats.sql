@@ -20,13 +20,3 @@ CREATE TABLE stream_stats (
 );
 CREATE INDEX stream_stats_date ON stream_stats (date);
 
--- Stream health lines for a day (stream stopped at 10:42, dropped frames), written only by the
--- booth bridge when it exists. A seam today: nothing writes here yet. Words and times only.
-CREATE TABLE stream_health (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	date TEXT NOT NULL,
-	at TEXT NOT NULL,
-	kind TEXT NOT NULL,
-	line TEXT NOT NULL
-);
-CREATE INDEX stream_health_date ON stream_health (date);

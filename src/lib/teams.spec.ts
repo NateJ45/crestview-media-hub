@@ -66,6 +66,8 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	// Stream report (2026-12-04): leaders only, new, nothing opened it before.
 	'stream.read': ['coordinator', 'admin'],
 	'stream.edit': ['coordinator', 'admin'],
+	'todos.read': ['volunteer', 'coordinator', 'admin'],
+	'todos.manage': ['coordinator', 'admin'],
 	// Booth links (2026-12-04): new, nothing opened them before; the AV team's lamps follow the
 	// gear list's shape (the base volunteer then, av:member now), the switches are admins'.
 	'booth.status': ['volunteer', 'coordinator', 'admin'],

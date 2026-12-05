@@ -254,14 +254,26 @@ describe('the pull', () => {
 	});
 });
 
-describe('the booth seam and time helper', () => {
-	it('has no health lines until the booth bridge writes some, and does not throw', async () => {
-		expect(await streamHealthOn(db, '2026-11-29')).toEqual([]);
+describe('stream health from the booth bridge', () => {
+	const ev = (at: string, kind: string, n = 0) =>
 		db.raw
-			.prepare(`INSERT INTO stream_health (date, at, kind, line) VALUES (?, ?, ?, ?)`)
-			.run('2026-11-29', '2026-11-29T15:42:00Z', 'stopped', 'The stream stopped at 10:42.');
-		expect((await streamHealthOn(db, '2026-11-29'))[0].line).toContain('10:42');
+			.prepare('INSERT INTO booth_events (at, day, kind, n) VALUES (?, ?, ?, ?)')
+			.run(at, '2026-11-29', kind, n);
+	it('is empty until OBS streamed, and never throws', async () => {
+		expect(await streamHealthOn(db, '2026-11-29')).toEqual([]);
+		expect(await streamHealthOn(db, 'not-a-day')).toEqual([]);
 	});
+	it('gives the summary and each stop in church time, counts and times only', async () => {
+		ev('2026-11-29T14:30:00Z', 'stream-start');
+		ev('2026-11-29T15:12:00Z', 'drop', 12);
+		ev('2026-11-29T15:42:00Z', 'stream-stop');
+		const lines = (await streamHealthOn(db, '2026-11-29')).map((l) => l.line);
+		expect(lines[0]).toBe('The stream ran 1h 12m, 12 frames dropped.');
+		expect(lines[1]).toBe('The stream stopped at 10:42 am.');
+	});
+});
+
+describe('time helper', () => {
 	it('counts hours from the end of the church day', () => {
 		expect(hoursAfterDay('2026-11-29', new Date('2026-12-01T05:00:00Z'))).toBe(24);
 	});

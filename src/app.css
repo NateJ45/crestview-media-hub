@@ -125,6 +125,13 @@
 	--t-xl: 1.625rem; /* 26px */
 	--t-2xl: clamp(1.75rem, 2.2vw, 2rem); /* 28 to 32px */
 	--t-display: clamp(2.25rem, 4vw, 3.5rem);
+	/* The booth TV only (/booth, DESIGN.md "Booth TV"): read from a few metres, so they follow
+	   the screen's width, not the text size. 1920px wide: 88, 64, 40, 28 and 21px. */
+	--t-tv-hero: clamp(2.5rem, 4.6vw, 6.5rem);
+	--t-tv-xl: clamp(2rem, 3.35vw, 4.75rem);
+	--t-tv-lg: clamp(1.5rem, 2.1vw, 3rem);
+	--t-tv-md: clamp(1.125rem, 1.46vw, 2.125rem);
+	--t-tv-sm: clamp(0.9375rem, 1.1vw, 1.625rem);
 	/* Line height, weight and tracking (DESIGN.md "Tokens"). Only --lh-body varies with the
 	   text size; the rest are the same in every theme and size. */
 	--lh-none: 1; /* one-line labels, numerals, icon rows */
