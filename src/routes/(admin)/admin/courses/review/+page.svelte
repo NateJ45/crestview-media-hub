@@ -7,5 +7,10 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<AdminHeader back={{ href: '/admin/courses', label: 'Courses' }} />
+<AdminHeader
+	back={{ href: '/admin/courses', label: 'Courses' }}
+	status={data.total
+		? `${data.total} ${data.total === 1 ? 'question' : 'questions'} waiting in ${data.courses.length} ${data.courses.length === 1 ? 'course' : 'courses'}.`
+		: undefined}
+/>
 <CourseReview {data} {form} />

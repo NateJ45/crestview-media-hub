@@ -5,7 +5,8 @@
 	// see only once it is published. Lesson ids are made once and never change, so progress
 	// keeps pointing at the right lesson when lessons are renamed or moved.
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { Button, Card, Field } from '#lib/components/ui/index.js';
+	import { Button, Card, Field, IconButton, StatusChip } from '#lib/components/ui/index.js';
+	import FoldItem from './FoldItem.svelte';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import {
 		COURSE_LEVELS,
@@ -152,16 +153,23 @@
 	}
 
 	// ---- Lessons ---------------------------------------------------------------------------
+	/** Which lessons are open, by id. Shut to start with; a new one opens. */
+	let openLesson = $state<Record<string, boolean>>({});
 	function addLesson() {
-		lessons.push({
-			id: `lesson-${rand()}`,
-			guide: '',
-			minutes: '5',
-			links: [],
-			check: null,
-			fresh: true
-		});
+		const id = `lesson-${rand()}`;
+		lessons.push({ id, guide: '', minutes: '5', links: [], check: null, fresh: true });
+		openLesson[id] = true;
 	}
+	const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+	/** A lesson row's quiet line: how long, how many links, whether it ends in a check. */
+	const lessonFacts = (l: Lesson) =>
+		[
+			`${Number(l.minutes) || 0} min`,
+			l.links.length ? plural(l.links.length, 'link') : '',
+			l.check ? `Check of ${plural(l.check.length, 'question')}` : 'No check'
+		]
+			.filter(Boolean)
+			.join(' · ');
 	/** An id from the guide's last address part, unless it is taken or reserved ('quiz'). */
 	function idFor(slug: string, taken: Set<string>) {
 		const last = slug.split('/').pop() ?? '';
@@ -172,7 +180,10 @@
 	function pickGuide(l: Lesson, slug: string) {
 		l.guide = slug;
 		if (l.fresh && slug) {
+			const was = l.id;
 			l.id = idFor(slug, new Set(lessons.filter((x) => x !== l).map((x) => x.id)));
+			// The row is keyed by its id: keep it open under the new one.
+			if (l.id !== was) openLesson[l.id] = openLesson[was] ?? true;
 		}
 	}
 
@@ -335,127 +346,153 @@
 
 		<Card tour="course-lessons" title="Lessons" figure={`${lessons.length}`}>
 			<p class="adm-muted">
-				Each lesson is a guide. Write or change the text in the guide itself; the course only
-				decides which guides come in what order.
+				Each lesson is a guide, so its words are written in the guide. Here you choose the guides,
+				put them in order and add a check. Open a lesson to change it.
 			</p>
 			<ol class="items">
 				{#each lessons as l, i (l.id)}
-					<li class="item">
-						<span class="n" aria-hidden="true">{i + 1}</span>
-						<div class="stack">
-							<Field
-								type="select"
-								id={`guide-${l.id}`}
-								label="Lesson {i + 1}: which guide"
-								value={l.guide}
-								onchange={(e: Event) => pickGuide(l, (e.currentTarget as HTMLSelectElement).value)}
-								options={guideOptions}
-							/>
-							<Field
-								id={`min-${l.id}`}
-								label="Minutes it takes"
-								type="number"
-								min="1"
-								max="120"
-								bind:value={l.minutes}
-							/>
-							{#if l.guide}
-								<p class="adm-meta">
-									{#if guideId(l.guide)}
-										<a href={`/admin/wiki/${guideId(l.guide)}`}>
-											Edit the guide: {guideTitle(l.guide)}
-										</a>
-									{:else}
-										This guide was not found. Pick another, or make it.
-									{/if}
-								</p>
-							{:else}
-								<p class="adm-meta">
-									<a href="/admin/wiki/new">New guide for this lesson</a>, then pick it here.
-								</p>
-							{/if}
-							{#if l.links.length}
-								<ul class="links">
-									{#each l.links as k, n (n)}
-										<li class="link">
-											<Field
-												id={`lbl-${l.id}-${n}`}
-												label="Link {n + 1}: a few words"
-												bind:value={k.label}
-												maxlength={120}
-											/>
-											<Field
-												id={`href-${l.id}-${n}`}
-												label="Link {n + 1}: address"
-												bind:value={k.href}
-												placeholder="https://"
-												inputmode="url"
-											/>
-											<Button type="button" variant="quiet" onclick={() => l.links.splice(n, 1)}>
-												Remove link<span class="visually-hidden"> {n + 1} of lesson {i + 1}</span>
-											</Button>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-							<div>
-								<Button
-									type="button"
-									variant="secondary"
-									icon="plus"
-									disabled={l.links.length >= MAX_LINKS}
-									onclick={() => l.links.push({ label: '', href: '' })}
-								>
-									Add a link<span class="visually-hidden"> to lesson {i + 1}</span>
-								</Button>
-							</div>
-							<div class="check">
-								{#if l.check}
-									<h3 class="check-h">Check at the end of lesson {i + 1}</h3>
-									<p class="adm-meta">3 to 6 short questions; passing it ticks the lesson.</p>
-									<QuestionsEditor
-										bind:questions={l.check}
-										max={MAX_CHECK}
-										scope={l.id}
-										{newId}
-										subject="check question"
-										addLabel="Add a check question"
+					{@const waiting = (l.check ?? []).filter((q) => !q.checked).length}
+					<li class="wrap">
+						<FoldItem
+							n={i + 1}
+							title={l.guide ? guideTitle(l.guide) : ''}
+							empty="Pick the guide for this lesson"
+							meta={lessonFacts(l)}
+							noun="lesson"
+							bind:open={() => !!openLesson[l.id], (v) => (openLesson[l.id] = v)}
+							first={i === 0}
+							last={i === lessons.length - 1}
+							onup={() => swap(lessons, i, -1)}
+							ondown={() => swap(lessons, i, 1)}
+							onremove={() => lessons.splice(i, 1)}
+						>
+							{#snippet marks()}
+								{#if l.guide && !guideId(l.guide)}
+									<StatusChip label="Guide not found" tone="neutral" icon="alert" variant="text" />
+								{:else if waiting}
+									<StatusChip
+										label="{waiting} being checked"
+										tone="neutral"
+										icon="clock"
+										variant="text"
 									/>
-									<div class="add">
-										<Button type="button" variant="quiet" onclick={() => (l.check = null)}>
-											Remove the check<span class="visually-hidden"> from lesson {i + 1}</span>
+								{/if}
+							{/snippet}
+							<div class="stack lesson">
+								<div class="pair">
+									<Field
+										type="select"
+										id={`guide-${l.id}`}
+										label="Guide"
+										value={l.guide}
+										onchange={(e: Event) =>
+											pickGuide(l, (e.currentTarget as HTMLSelectElement).value)}
+										options={guideOptions}
+									/>
+									<Field
+										id={`min-${l.id}`}
+										label="Minutes it takes"
+										type="number"
+										min="1"
+										max="120"
+										bind:value={l.minutes}
+									/>
+								</div>
+								{#if l.guide}
+									<p class="adm-meta">
+										{#if guideId(l.guide)}
+											The words live in the guide.
+											<a href={`/admin/wiki/${guideId(l.guide)}`}>
+												Edit the guide<span class="visually-hidden">: {guideTitle(l.guide)}</span>
+											</a>
+										{:else}
+											This guide was not found. Pick another, or make it.
+										{/if}
+									</p>
+								{:else}
+									<p class="adm-meta">
+										<a href="/admin/wiki/new">New guide for this lesson</a>, then pick it here.
+									</p>
+								{/if}
+								<section class="part" aria-label="Links for lesson {i + 1}">
+									<h3 class="part-h">Links to watch or read</h3>
+									{#if l.links.length}
+										<ul class="links">
+											{#each l.links as k, n (n)}
+												<li class="link">
+													<Field
+														id={`lbl-${l.id}-${n}`}
+														label="Link {n + 1}: a few words"
+														hideLabel
+													>
+														{#snippet children(a)}
+															<input
+																class="input"
+																type="text"
+																maxlength="120"
+																placeholder="A few words"
+																bind:value={k.label}
+																{...a}
+															/>
+														{/snippet}
+													</Field>
+													<Field
+														id={`href-${l.id}-${n}`}
+														label="Link {n + 1}: address"
+														hideLabel
+														bind:value={k.href}
+														placeholder="https://"
+														inputmode="url"
+													/>
+													<IconButton
+														icon="close"
+														label="Remove link {n + 1} of lesson {i + 1}"
+														onclick={() => l.links.splice(n, 1)}
+													/>
+												</li>
+											{/each}
+										</ul>
+									{/if}
+									<div>
+										<Button
+											type="button"
+											variant="quiet"
+											icon="plus"
+											disabled={l.links.length >= MAX_LINKS}
+											onclick={() => l.links.push({ label: '', href: '' })}
+										>
+											Add a link<span class="visually-hidden"> to lesson {i + 1}</span>
 										</Button>
 									</div>
-								{:else}
-									<Button type="button" variant="secondary" icon="plus" onclick={() => addCheck(l)}>
-										Add a check<span class="visually-hidden"> to lesson {i + 1}</span>
-									</Button>
-								{/if}
+								</section>
+								<section class="part" aria-label="Check for lesson {i + 1}">
+									<h3 class="part-h">Check at the end</h3>
+									{#if l.check}
+										<p class="adm-meta">3 to 6 short questions; passing it ticks the lesson.</p>
+										<QuestionsEditor
+											bind:questions={l.check}
+											max={MAX_CHECK}
+											scope={l.id}
+											{newId}
+											subject="check question"
+											addLabel="Add a check question"
+										/>
+										<div>
+											<Button type="button" variant="quiet" onclick={() => (l.check = null)}>
+												Remove the check<span class="visually-hidden"> from lesson {i + 1}</span>
+											</Button>
+										</div>
+									{:else}
+										<p class="adm-meta">No check yet. Without one, reading the lesson ticks it.</p>
+										<div>
+											<Button type="button" variant="quiet" icon="plus" onclick={() => addCheck(l)}>
+												Add a check<span class="visually-hidden"> to lesson {i + 1}</span>
+											</Button>
+										</div>
+									{/if}
+								</section>
 							</div>
-						</div>
-						<div class="tools">
-							<Button
-								type="button"
-								variant="secondary"
-								icon="arrow-up"
-								onclick={() => swap(lessons, i, -1)}
-								disabled={i === 0}
-							>
-								Up<span class="visually-hidden"> (move lesson {i + 1} up)</span>
-							</Button>
-							<Button
-								type="button"
-								variant="secondary"
-								icon="arrow-down"
-								onclick={() => swap(lessons, i, 1)}
-								disabled={i === lessons.length - 1}
-							>
-								Down<span class="visually-hidden"> (move lesson {i + 1} down)</span>
-							</Button>
-							<Button type="button" variant="quiet" onclick={() => lessons.splice(i, 1)}>
-								Remove<span class="visually-hidden"> lesson {i + 1}</span>
-							</Button>
-						</div>
+						</FoldItem>
 					</li>
 				{/each}
 			</ol>
@@ -495,6 +532,7 @@
 					/>
 				</div>
 			</div>
+			<h3 class="part-h pool">The question pool</h3>
 			<QuestionsEditor
 				bind:questions
 				max={MAX_QUESTIONS}
@@ -522,62 +560,69 @@
 		margin: var(--s-4) 0 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-3);
-	}
-	.item {
-		display: grid;
-		grid-template-columns: 40px minmax(0, 1fr) auto;
-		gap: var(--s-3);
-		padding: var(--s-4);
-		border: 1px solid var(--ln);
-		border-radius: var(--r-lg);
-	}
-	.n {
-		font-size: var(--t-lg);
-		font-weight: var(--w-bold);
-		color: var(--ink2);
-	}
-	.tools {
-		display: flex;
-		flex-direction: column;
 		gap: var(--s-2);
 	}
+	.wrap {
+		min-width: 0;
+	}
+	.lesson {
+		padding-top: var(--s-2);
+	}
+	/* The guide gets the width; minutes is a short number beside it. */
+	.pair {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 10rem);
+		gap: var(--s-3);
+		align-items: start;
+	}
+	.part {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-4);
+		border-top: var(--ring-w-1) solid var(--ln);
+	}
+	.part-h {
+		margin: 0;
+		font-size: var(--t-base);
+		font-weight: var(--w-semi);
+	}
+	.pool {
+		margin-top: var(--s-5);
+	}
+	/* One grid for every link, so the words, the addresses and Remove each keep a column. */
 	.links {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--s-3);
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) max-content;
+		gap: var(--s-2) var(--s-3);
+		align-items: center;
 	}
 	.link {
 		display: grid;
-		gap: var(--s-2);
-		padding: var(--s-3);
-		background: var(--sf2);
-		border-radius: var(--r-sm);
+		grid-template-columns: subgrid;
+		grid-column: 1 / -1;
+		align-items: center;
 	}
 	.add {
-		margin-top: var(--s-4);
-	}
-	.check {
-		border-top: 1px solid var(--ln);
-		padding-top: var(--s-4);
-	}
-	.check-h {
-		margin: 0 0 var(--s-1);
-		font-size: var(--t-base);
-		font-weight: var(--w-bold);
+		margin-top: var(--s-3);
 	}
 	@media (max-width: 639.98px) {
-		.item {
+		.pair {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		.n {
-			display: none;
+		.links {
+			grid-template-columns: minmax(0, 1fr) max-content;
 		}
-		.tools {
-			flex-direction: row;
-			flex-wrap: wrap;
+		/* A link's words and address stack; Remove sits beside the pair. */
+		.link > :global(:nth-child(2)) {
+			grid-column: 1;
+			grid-row: 2;
+		}
+		.link > :global(:nth-child(3)) {
+			grid-column: 2;
+			grid-row: 1 / span 2;
 		}
 	}
 </style>
