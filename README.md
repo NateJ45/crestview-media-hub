@@ -167,6 +167,33 @@ line for a real page, move the directives in `vite.config.ts` from `reportOnly` 
 (keep `report-uri`; no `report-to`, which makes Chrome drop `report-uri` and whose batches never arrived in testing), check home, sign-in, `/my`, `/admin`, a guide with a
 picture, the 3D desk and This Sunday live with the console open, and deploy.
 
+## Edge cache (2026-12-05)
+
+Workers Caching is on (`wrangler.jsonc` `cache`): Cloudflare answers from its own cache before
+the Worker runs, and it would keep any 200 with no `Cache-Control` for two hours. So every
+response leaves `hooks.server.ts` through `edgeCacheHeaders` (`src/lib/server/edge-cache.ts`):
+
+- **Kept:** the public pages in `EDGE_PAGES` (home, `/creative`, `/watch`, `/learn`, `/try`,
+  `/sign-in`) and their `__data.json`, only for a 200 GET with nobody signed in, no
+  `Authorization`, no `Set-Cookie` and no cookie except `theme` and `text`. They get
+  `public, max-age=0, s-maxage=300`, `Vary: Cookie` (a session cookie never matches a kept copy)
+  and `Cache-Tag: public`. A route's own `public` files (released media, robots.txt, the sitemap)
+  keep their browser rule and get at most 300 seconds at the edge and the same tag.
+- **Never kept:** everything else is `private` (or the route's own `private`/`no-store`).
+  A new route that should be public at the edge goes in `EDGE_PAGES` with a test; never mark a
+  signed-in or per-person response `public`.
+- **Purged:** a successful write by a signed-in person in the leaders' area (`/(admin)` routes:
+  pages, media, content, hub settings, Setup, Roster, Schedule) purges the `public` tag
+  (`purgesEdge`, in `waitUntil`), and so do the pull when the rota copy changed and a planned
+  publish. Anything else (a script writing D1, the clock moving the Sunday card) shows within
+  300 seconds. Each deploy starts empty: the Worker version is part of the cache key, so keep
+  `cross_version_cache` off.
+- **Reading it:** `cf-cache-status: HIT` on a public page fetched with no cookies. Local
+  `wrangler dev` has no edge cache, so local runs and e2e always reach the Worker.
+- A kept page repeats one CSP nonce to every visitor for up to 300 seconds. The CSP is
+  report-only and these pages reflect nothing from the request, so this is accepted; if the CSP
+  is switched to enforcing, look again at hash mode for the public pages.
+
 ## Layout
 
 - `src/app.css`: design tokens (light default, deep navy dark mode); `src/lib/components/ui/`: the shared component kit. Both are specified in `docs/DESIGN.md`.
@@ -677,6 +704,17 @@ The Creative team's Photo and Video work. App-owned in D1 (migration 0032: `shoo
 - **Claims** go through `claimShoot`: the person is always `locals.rota`, the shoot must be open and not past, and one guarded `INSERT` takes the spot only while fewer live claims than `needs` exist, so two people racing for the last spot cannot both get it. One live claim per person per shoot (partial unique index). "I can't now" archives the claim row (`archived_at`); it is not offered once the person has marked their upload. "Full", "Closed" and "You have a spot" are calm words, never red.
 - **Pipeline** (2026-12-04, migration 0142, `docs/CREATIVE-TOOLS-PLAN.md` part 2): where a shoot's pictures have got to, read only, worked out from rows that already exist. A library item may name the shoot it came from (`media.shoot_id`, optional): "Add many at once" asks "From which shoot?" (recent shoots, defaulting to the one the person claimed most recently; fixed per file when picked) and the media edit form sets or clears it (`setMediaShoot`, audited with ids only, not part of the words' history). `?tab=pipeline` on `/my/shoots` (`shoots.read`) shows each shoot from the last 60 days with six steps from the pure `pipelineOf` (`src/lib/shoot-pipeline.ts`, `shoot-pipeline.spec.ts`): Shot (the day has passed with live claims), Uploaded (linked items, else the claims' "uploaded" marks), Details added (a description), Released (`isPublicReady`; a held picture is a neutral "held" count, never why or who), On the desk (social posts with that `shoot_id`, by state) and Posted. `loadPipelines` (`src/lib/server/shoot-pipeline.ts`) reads the shoots, then ONE query per table with `IN (...)` (claims, media via `mediaForShoots`, posts), never a query per shoot. Counts only: no who-did-what, no ranking, nothing red. **Needs you** (key `shoots`, chip "Shoot", `shootsForQueue`, `shoots.manage` only): one row per shoot more than 7 days past whose pipeline waits on uploads, details, releases or desk posts and has not moved for 7 days ("Harvest supper pictures: 30 waiting for a release"), linking to its row on the Pipeline; never pushed or emailed. Tour `shoot-pipeline`. Not yet: picking a shoot on a social post card (only "Ask for a shoot" links one today).
 - **Wire-ups:** For you shows "New shoot: ..." to everyone with `shoots.read` while an open shoot still has a spot and they hold none (the Training tab does not track Photo or Video, so we cannot tell who is trained); search finds upcoming shoots (title, day, place, shot list, never who holds a spot) and gives coordinators "Post a shoot"; the calendar feed adds the person's own claimed shoots, nobody else's. The sidebar and More list "Shoots".
+
+## Field cards (`/my/shoots/card/photo`, `/video`, 2026-12-04)
+
+A pocket cheat sheet for someone who has never held the camera: settings to copy, what to do on every shot, an "if this, do that" fix list, then the Sunday shots, habits, room rules and a before and after list. Plan: `docs/CREATIVE-TOOLS-PLAN.md` part 4; first words: `docs/FIELD-CARDS.md`.
+
+- **Content:** `documents` kind `field-card` (slug `photo` or `video`); the built-in card, shape, checks and camera words are in `src/lib/field-cards.ts`, D1 in `src/lib/server/field-cards.ts`. A published card wins over the built-in; a broken one falls back to it. Item ids are permanent (ticks key on them).
+- **Reading** needs `shoots.read`. Ways in: "Before you go" on a shoot you hold a spot on, the shoot board's "More" menu, and "My field card" in This Sunday's "Your part" for a person on the Photo or Video slot. Both cards are saved for offline use (`isSavedPath`). Not on public pages, search, notices or push.
+- **Camera words:** the card holds the camera (Canon EOS R6 Mark II by default); tokens `{shutterMode}`, `{trackingFocus}`, `{expComp}`, `{battery}` are filled for that make. "Being checked" shows until a leader ticks "The numbers have been tried in the room" on the card.
+- **Ticks:** opened with `?shoot=<id>` on a shoot the person holds a spot on in that job, the before and after items are kept in `field_card_ticks` (migration 0141; one live row per person, shoot, job and item; untick archives). Otherwise ticks live on the page only. The person is `locals.rota`; nobody else sees them.
+- **Editing:** `/admin/content/field-cards?job=photo|video` (`fieldcards.edit`: leaders, admins, the Creative leader), under Content. Save draft, Publish, History, Use the built-in card; every save runs `validateFieldCard` on the server.
+- **Print:** "Print a pocket card" in the page menu prints the glance part small for the camera bag.
 
 ## Events rota (`/my/events`, `/admin/events`, 2026-12-03)
 
@@ -1364,3 +1402,17 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 - **Sharing**: `SharePanel` (copy link and a QR code drawn locally) is on guide pages and on `/my/calendar`, where the address is hidden until shown and "Reset the link" sits in the panel.
 - **Enquiries**: "What happens when someone signs up" is a read-only Sheet (`admin/SignupSteps`); the email step shows as on only when the Sheet is connected.
 - No migration.
+
+## Team chat (step 1 built 2026-12-04, behind `teamChat`, off)
+
+Plan: `docs/CHAT-PLAN.md`. Step 1 is the foundation plus "Talk about this" threads on shoots and events.
+
+- **Switches:** hub settings `teamChat` and `chatMinors` on `/admin/content/settings` (leaders only, `settings.safeguarding`), both off. Off is a plain 404 on the thread door and no button anywhere. While `chatMinors` is off, someone under 18 (asked of `minors.ts`, `isMinorNow`) is in no thread.
+- **Tables** (migration 0144, app-owned, so backups pick them up): `chat_rooms`, `chat_messages`, `chat_reactions`, `chat_reads`, `chat_reports`, `chat_emoji`, `chat_gifs`. Step 1 uses rooms (kind `thread`, id `thread:<shoot|event>:<id>`, made by the first post), messages and reads. The rest wait for later steps.
+- **Code:** `src/lib/chat.ts` (pure: limits, `cleanBody`, `segments`, `viewMessage`, who may read a thread) and `src/lib/server/chat.ts` (the only module that touches the chat tables; a spec checks). The JSON door is `/my/chat/<kind>/<id>` (GET messages and a socket ticket, POST `post`, `takedown`, `hide`, `unhide`, `read`). The component is `src/lib/components/chat/ChatThread.svelte`, opened from "Talk about this" on `/my/shoots` and `/my/events`.
+- **Who can open a thread:** the thing's own check, never a second list. A shoot: `shoots.read`. An event: `mayReadEventThread` (a manager of its team, else a reader of that team's events once it is not a draft). Plus `chat.read`. An archived shoot or event is read only.
+- **Posting:** plain text, 1000 characters, at most 8 messages a minute per person across all rooms (one guarded insert), links only `http(s)` and only through `safeHref`. Names shown are first names; the author key never leaves the server.
+- **Nothing is deleted:** the writer's "Take down" (gone for the team, kept for leaders with "Taken down by the writer") and a leader's "Hide" (`chat.moderate`); leaders (`chat.oversee`) keep the words, marked. Audit rows carry message and room ids only.
+- **Socket:** the sidecar's `GET /chat?ticket=` and `POST /chat` (Bearer `NOTIFY_SECRET`). The frame is `{type:'chat', room, rev}` and nothing else. The ticket is the hub's short signed pass (`workers/realtime/src/chat.ts`, HMAC with `NOTIFY_SECRET` under the domain `chat1.`, names a room and a 2 minute expiry, no person). A screen that hears the counter asks the hub again; it also polls every 20 seconds while open.
+- **Later steps plug in** through `accessForRoom` (one case per room kind), `threadRoomAccess`, `postMessage`, `readMessages`, `takeDown`, `setHidden`, `markRead`, `chatTicket` and `notifyChat`.
+- Not saved offline (the service worker does not know chat), never in search or push yet, nothing emailed, no AI.
