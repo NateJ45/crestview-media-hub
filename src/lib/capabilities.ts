@@ -192,6 +192,14 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Sunday prep (README "Sunday prep"): read the sermon series calendar (/my/series). */
+	'prep.read': ['volunteer', 'coordinator', 'admin', 'creative:member', 'creative:lead'],
+	/** Edit series, tick off what we need for a Sunday (/admin/prep). */
+	'prep.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Open the announcement loop on the projector machine (/loop). */
+	'loop.view': ['volunteer', 'coordinator', 'admin'],
+	/** Add, order and end announcement slides; download the ZIP (/admin/prep/loop). */
+	'loop.manage': ['coordinator', 'admin', 'creative:lead'],
 	// The events rota (README "Events rota", src/lib/events.ts). A reader sees only the events of
 	// teams they are on (`readableTeams`, from their team roles, which pick the teams and open
 	// nothing); a lead manages only their own team's (`mayManageEvent`).

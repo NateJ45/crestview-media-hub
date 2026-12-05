@@ -82,7 +82,10 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/jobs': 'pages.edit',
 			'/admin/content/note': 'news.edit',
 			'/admin/content/minor-words': 'minors.manage',
-			'/admin/content/invites': 'pages.edit'
+			'/admin/content/invites': 'pages.edit',
+			'/admin/prep': 'prep.manage',
+			'/admin/prep/series': 'prep.manage',
+			'/admin/prep/loop': 'loop.manage'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
@@ -99,7 +102,7 @@ describe('leader destinations and view tabs', () => {
 		]);
 		const tabs = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
-		expect(tabs('today')).toEqual(['Overview', 'Church overview', 'Live runs', 'Recap']);
+		expect(tabs('today')).toEqual(['Overview', 'Church overview', 'Live runs', 'Recap', 'Prep']);
 		expect(tabs('schedule')).toEqual([
 			'Sundays',
 			'Draft rota',

@@ -153,6 +153,15 @@ export const teamWorkspace: readonly NavItem[] = [
 	// Who everyone is (README "Profiles and team directory"), capability team.directory.
 	{ href: '/my/team', label: 'Team directory', icon: 'user', section: 'team', bar: false },
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', bar: false },
+	// The sermon series calendar, read only (README "Sunday prep").
+	{
+		href: '/my/series',
+		label: 'Series',
+		icon: 'calendar',
+		section: 'team',
+		bar: false,
+		cap: 'prep.read'
+	},
 	{
 		href: '/my/shoots',
 		label: 'Shoots',
@@ -439,6 +448,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/team': 'Who is on the team',
 	'/my/news': 'What the team needs to know',
 	'/my/shoots': 'Photo and video jobs to pick up',
+	'/my/series': 'What we are preaching and when',
 	'/my/social': "This week's posts",
 	'/my/social?account=youth': 'Posts for the youth account',
 	'/my/gear': 'What is in the booth and what is broken',

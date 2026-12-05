@@ -93,6 +93,10 @@ export const SEMANTICS = {
 	checklists: s('list', 'cyan', 'Checklists'),
 	news: s('megaphone', 'orange', 'News'),
 	shoots: s('camera', 'photo', 'Shoots'),
+	/** Sunday prep: the sermon series calendar, what we need for a Sunday, the announcement loop. */
+	series: s('calendar', 'orange', 'Sermon series'),
+	prep: s('list', 'orange', 'Sunday prep'),
+	loop: s('slides', 'orange', 'Announcement loop'),
 	social: s('megaphone', 'pink', 'Social'),
 	/** The social desk's views (ui/Tabs on the week board). */
 	'social-formats': s('layers', 'pink', 'Formats'),
@@ -375,6 +379,10 @@ const PATHS: Record<string, SemKey> = {
 	'/my/for-you': 'for-you',
 	'/my/news': 'news',
 	'/my/shoots': 'shoots',
+	'/my/series': 'series',
+	'/admin/prep': 'prep',
+	'/admin/prep/series': 'series',
+	'/admin/prep/loop': 'loop',
 	'/my/events': 'events',
 	'/my/social': 'social',
 	'/my/social/formats': 'social-formats',

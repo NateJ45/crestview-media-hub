@@ -651,6 +651,39 @@ The Creative team's Photo and Video work. App-owned in D1 (migration 0032: `shoo
 - **Claims** go through `claimShoot`: the person is always `locals.rota`, the shoot must be open and not past, and one guarded `INSERT` takes the spot only while fewer live claims than `needs` exist, so two people racing for the last spot cannot both get it. One live claim per person per shoot (partial unique index). "I can't now" archives the claim row (`archived_at`); it is not offered once the person has marked their upload. "Full", "Closed" and "You have a spot" are calm words, never red.
 - **Wire-ups:** For you shows "New shoot: ..." to everyone with `shoots.read` while an open shoot still has a spot and they hold none (the Training tab does not track Photo or Video, so we cannot tell who is trained); search finds upcoming shoots (title, day, place, shot list, never who holds a spot) and gives coordinators "Post a shoot"; the calendar feed adds the person's own claimed shoots, nobody else's. The sidebar and More list "Shoots".
 
+## Sunday prep (`/admin/prep`, `/my/series`, `/loop`, 2026-12-04)
+
+Three linked pieces, all app-owned in D1 (migration 0141: `prep_series`, `prep_needs`,
+`prep_slides`). Nothing goes to the Sheet and nobody is emailed or pushed; archive, never delete;
+audit rows hold ids and counts only. `src/lib/prep.ts` (rules, cleaning, dates) and
+`src/lib/server/prep.ts` (D1); plan in `docs/PREP-PLAN.md`.
+
+- **Sermon series** (`/admin/prep/series`, `prep.manage`): title, first and last Sunday, preachers
+  by first name (letters only, four at most, never an email or number), art due date, art status
+  (Not started, In progress, Done) and the finished artwork as a library picture. A strip shows the
+  next twelve Sundays and their series. The team reads it at `/my/series` (`prep.read`): running or
+  coming up, the artwork once it is Done, never the art due date or status (leaders' working notes).
+- **What we need for this Sunday** (`/admin/prep`, in Today; `prep.manage`): for each of the next
+  six Sundays, things to get from the preacher and others, each with a due time (Thursday 5pm by
+  default, on the church clock), a status (Waiting, In, Not needed) and who it is from (a role or
+  first name). "Add the usual four" adds slides, scripture, a video and announcements once. A
+  waiting thing due within a day (or already past) is one "Needs you" row (`prep`, `needsForQueue`,
+  also in the rail count). "Waiting" is neutral: never red. No link to the Planning Center plan yet:
+  add one when that read lands, never depend on it.
+- **Announcement loop** (`/admin/prep/loop`, `loop.manage`; player `/loop`, `loop.view`): slides and
+  clips from the library, each with a start and end date, an order (Earlier and Later buttons, no
+  drag) and seconds on screen; a countdown always plays first. A slide past its end date drops off
+  by itself (`loopFor` filters by today and re-checks the picture); leaders see "3 slides end this
+  week". The player is full screen with no chrome, asks again every five minutes, honours reduced
+  motion (a cut, not a fade), and takes F (full screen), Space (pause) and the arrows. "Download as a
+  ZIP in order" (`/admin/prep/loop/zip`, store-only `src/lib/zip.ts`, 60 MB limit) numbers the files
+  for ProPresenter.
+- **Pictures with people** follow `isPublicReady`: art and slides need a release on file, or a leader
+  ticks "Nobody is in this picture" (announcement graphics). A held picture (under-18) is refused
+  always, and a slide whose picture loses its release or is held drops off the loop. The media route
+  serves such a picture to signed-in `prep.read` and `loop.view` people only while a live series or
+  slide uses it (`isPrepMedia`).
+
 ## Events rota (`/my/events`, `/admin/events`, 2026-12-03)
 
 **Drafts (2026-12-03, migration 0135).** An event has a draft state (`events.draft`): the form offers Save draft or Publish. A draft is read only through `listEvents({ includeDrafts: true })`, which only the leaders' Events page uses; the team page, search, For you, Needs you, the calendar feed and supervision crews never see it, and a place cannot be taken on it (a volunteer is told only that the event is missing; a manager must publish before putting anyone on). Publish and "Copy this event" re-check `mayManageEvent`; a copy asks for a new day and is a draft with the same roles and nobody on them. Rows a leader cannot change say "View only", and duration chips (1h, 2h, 3h, All day) set the end time.

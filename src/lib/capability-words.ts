@@ -62,6 +62,16 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
+	'prep.read': { area: 'Creative and social', words: 'See the sermon series calendar' },
+	'prep.manage': {
+		area: 'Creative and social',
+		words: 'Plan sermon series and tick off what we need for a Sunday'
+	},
+	'loop.view': {
+		area: 'Creative and social',
+		words: 'Open the announcement loop on the projector'
+	},
+	'loop.manage': { area: 'Creative and social', words: 'Add, order and end announcement slides' },
 	'events.read': { area: 'Running the rota', words: "See your teams' events and take a place" },
 	'events.manage': { area: 'Running the rota', words: "Add and staff your own team's events" },
 	'events.all': { area: 'Running the rota', words: "Add and staff every team's events" },
@@ -217,6 +227,10 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
+	'prep.read': { sees: ['the sermon series calendar'], group: 'team' },
+	'prep.manage': { sees: ['Sunday prep'], group: 'schedule' },
+	'loop.view': { sees: ['the announcement loop'], group: 'team' },
+	'loop.manage': { sees: ['the announcement slides'], group: 'content' },
 	'events.read': { sees: ['your events'], group: 'team' },
 	'events.manage': { sees: ['planning events'], group: 'schedule' },
 	'events.all': { sees: ['every team’s events'], group: 'schedule' },

@@ -20,6 +20,7 @@ export type QueueKey =
 	| 'inturn'
 	| 'inturn-out'
 	| 'events'
+	| 'prep'
 	| 'enquiries'
 	| 'signoffs'
 	| 'interests'
@@ -56,6 +57,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	inturn: { kind: 'In turn', when: 'sunday' },
 	'inturn-out': { kind: 'Cover', when: 'sunday' },
 	events: { kind: 'Event', when: 'later' },
+	prep: { kind: 'Prep', when: 'sunday' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	interests: { kind: 'Interest', when: 'later' },
@@ -147,6 +149,11 @@ export interface QueueInput {
 	 * teams this person manages (events.manage, `shortEvents`): title, the day in words, places open.
 	 */
 	events?: { id: string; title: string; date: string; day: string; open: number }[];
+	/**
+	 * Things we need for a Sunday (Sunday prep) still waiting and due within a day, soonest first
+	 * (`prep.manage`). Hub only: nobody is emailed or pushed about them.
+	 */
+	prep?: { id: string; what: string; from: string; sunday: string; day: string }[];
 	/** Sundays with open jobs, soonest first (every open job, whatever row stands for it). */
 	weeks: { date: string; day: string; open: number }[];
 	/**
@@ -471,6 +478,22 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'calendar'
 		});
 	}
+	if (q.prep?.length) {
+		const [first] = q.prep;
+		const one = q.prep.length === 1;
+		out.push({
+			key: 'prep',
+			title: one
+				? `${first.what} for ${first.day} is still waiting`
+				: `${q.prep.length} things for Sunday are still waiting`,
+			detail: one
+				? `${first.from ? `From ${first.from}. ` : ''}Due within a day. Tick it when it is in.`
+				: `Soonest: ${first.what}, ${first.day}. Each is due within a day.`,
+			href: '/admin/prep',
+			date: first.sunday,
+			icon: 'clock'
+		});
+	}
 	if (typeof q.enquiries === 'number') {
 		if (q.enquiries)
 			out.push({
@@ -632,7 +655,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		});
 	}
 	// A dated row is this Sunday's up to the next service day, and waits after it.
-	const DATED: QueueKey[] = ['cant', 'offers', 'open', 'inturn', 'inturn-out', 'events'];
+	const DATED: QueueKey[] = ['cant', 'offers', 'open', 'inturn', 'inturn-out', 'events', 'prep'];
 	const seen = new Map<string, number>();
 	return out.map((i) => {
 		const base = KIND[i.key];
@@ -766,6 +789,8 @@ export interface QueueSource {
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `events.manage`: their teams' events still short of crew. */
 	events?: { id: string; title: string; date: string; open: number }[];
+	/** Only read for people with `prep.manage`: Sunday prep things waiting and due within a day. */
+	prep?: { id: string; what: string; from: string; sunday: string }[];
 	/** Only read for people with `rota.read`. */
 	interests?: { person: string; rota: string | null; job: string }[];
 	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
@@ -873,6 +898,7 @@ export function queueInputFrom(
 			})),
 		laterOpen: plain.filter((g) => g.date !== next).length,
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
+		prep: (d.prep ?? []).map((p) => ({ ...p, day: o.day(p.sunday) })),
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
 		feedback: d.feedback ?? 0,
