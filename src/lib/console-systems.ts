@@ -4,7 +4,10 @@
 export type SystemTone = 'ok' | 'warn' | 'quiet';
 
 export interface SystemLamp {
-	key: 'sync' | 'cover' | 'confirm' | 'backup';
+	/** The booth lamps (#lib/booth.ts) are obs, pp and x32. */
+	key: 'sync' | 'cover' | 'confirm' | 'backup' | 'obs' | 'pp' | 'x32';
+	/** The icon and hue from semantics.ts; absent = `lamp-<key>`. */
+	sem?: string;
 	label: string;
 	tone: SystemTone;
 	/** The number beside the lamp ("4/6", "Up to date"), drawn as a readout. */

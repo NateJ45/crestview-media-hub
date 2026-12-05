@@ -263,6 +263,11 @@ export const SEMANTICS = {
 	'lamp-sync': s('sync', 'cyan', 'Rota sync'),
 	'lamp-coverage': s('jobs', 'blue', 'Coverage'),
 	'lamp-confirm': s('user-check', 'indigo', 'Confirmations'),
+	// Booth lamps (#lib/booth.ts): the gear each job runs, so the job's hue and icon.
+	booth: s('live', 'cyan', 'Is the booth ready?'),
+	'booth-obs': s('live', 'stream', 'Stream'),
+	'booth-pp': s('slides', 'pp', 'Slides'),
+	'booth-desk': s('mic', 'sound', 'Sound desk'),
 	'state-confirmed': s('check', 'ok', 'Confirmed'),
 	'state-done': s('check', 'ok', 'Done'),
 	'state-not-yet': s('circle', 'neutral', 'Not yet', { outline: true }),
@@ -326,6 +331,15 @@ export const SEMANTICS = {
 	'find-news': s('megaphone', 'orange', 'News'),
 	'find-meeting': s('clock', 'blue', 'Meetings'),
 	'find-shoot': s('camera', 'photo', 'Shoots'),
+	// The parts of a field card (DESIGN.md "Field cards"); the card's own job colour is the hue.
+	'card-setup': s('sliders', 'slate', 'Set it once'),
+	'card-shot': s('camera', 'slate', 'Every shot'),
+	'card-fix': s('wrench', 'slate', 'Fix it'),
+	'card-shots': s('slides', 'slate', 'Shot list'),
+	'card-habits': s('target', 'slate', 'Habits'),
+	'card-rules': s('shield', 'slate', 'Room rules'),
+	'card-before': s('list', 'slate', 'Before'),
+	'card-after': s('check', 'slate', 'After'),
 	'find-event': s('calendar', 'indigo', 'Events'),
 	'find-course': s('medal', 'purple', 'Courses'),
 	'find-path': s('route', 'purple', 'Job paths'),
@@ -427,6 +441,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/content/links': 'courses',
 	'/admin/content/terms': 'courses',
 	'/admin/content/verses': 'news',
+	'/admin/content/field-cards': 'shoots',
 	'/admin/content/staff': 'directory',
 	'/admin/content/social': 'social',
 	'/admin/content/social/clips': 'social',
@@ -446,6 +461,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/live': 'live-runs',
 	'/admin/recap': 'recap',
 	'/admin/setup': 'setup',
+	'/admin/setup/integrations': 'booth',
 	'/admin/switches': 'switches',
 	'/admin/logs': 'logs'
 };

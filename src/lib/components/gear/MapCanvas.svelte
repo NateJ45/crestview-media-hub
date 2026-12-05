@@ -3,24 +3,31 @@
 	// the zoom bar, the line key and the SVG in a scrolling frame. Plain SVG, no library. A box
 	// is a button. In the editor (`editing`) a box also drags and moves with the arrow keys, and
 	// the picked box shows a handle to drag a line out of; the editor owns what those do.
+	// Planned and retiring parts carry a word and a pattern (never colour alone, never amber, which
+	// is "Watch it"). A trace lights one path and draws it along; the rest dims.
 	import { Button } from '#lib/components/ui/index.js';
 	import { GEAR_ICON_PATHS } from '#lib/gear-icons.js';
 	import {
 		boxName,
+		cableWords,
+		GRID,
 		LINE_KIND_INFO,
 		LINE_KINDS,
 		lineWords,
 		linePath,
+		STATUS_WORD,
 		type MapLine,
 		type ViewBox
 	} from '#lib/gear-map.js';
 	import { GEAR_KIND_WORDS } from '#lib/gear.js';
+	import type { GearPhoto } from '#lib/server/gear.js';
 
 	let {
 		map,
 		picked = null,
 		pickedLine = null,
 		lit = null,
+		photos = {},
 		editing = false,
 		linking = null,
 		onpick,
@@ -36,6 +43,8 @@
 		pickedLine?: string | null;
 		/** The trace: only these boxes and lines are at full strength, the rest dim. */
 		lit?: { boxes: Set<string>; lines: Set<string> } | null;
+		/** Library photos by the `media:<id>` a gear item holds. */
+		photos?: Record<string, GearPhoto>;
 		editing?: boolean;
 		/** A line being dragged out of a box, to the point (x, y) in map units. */
 		linking?: { from: string; x: number; y: number } | null;
@@ -80,11 +89,36 @@
 				? 'Out of action'
 				: 'Watch it'
 			: null;
+	const faultWords = (b: ViewBox) =>
+		b.faults ? `${b.faults} open ${b.faults === 1 ? 'fault' : 'faults'}` : null;
+	const lampWords = (b: ViewBox) => stateWords(b) ?? faultWords(b);
 	const summary = (b: ViewBox) =>
-		[b.gone ? 'Retired item' : kindWords(b), stateWords(b)].filter(Boolean).join(', ');
+		[b.gone ? 'Retired item' : kindWords(b), STATUS_WORD[b.status], stateWords(b), faultWords(b)]
+			.filter(Boolean)
+			.join(', ');
 	const tint = (b: ViewBox) => (b.gear?.job ? `var(--${b.gear.job})` : 'var(--ink2)');
-	const maxChars = (b: ViewBox) => Math.max(6, Math.floor((b.w - 62) / 9));
+	const photoOf = (b: ViewBox) => (b.gear?.photo ? photos[b.gear.photo] : undefined);
+	const textLeft = (b: ViewBox) => (photoOf(b) ? 62 : b.gear ? 50 : b.w / 2);
+	const maxChars = (b: ViewBox) => Math.max(6, Math.floor((b.w - (photoOf(b) ? 74 : 62)) / 9));
 	const uid = $props.id();
+
+	/** Plug labels need room: on a short cable they are left to the sheet and the text version. */
+	const roomForPorts = (points: { x: number; y: number }[]) =>
+		points.reduce(
+			(n, p, i) => (i ? n + Math.abs(p.x - points[i - 1].x) + Math.abs(p.y - points[i - 1].y) : 0),
+			0
+		) >= 200;
+
+	/** A plug label sits just off the box, on the first or last stretch of the line. */
+	function portAt(points: { x: number; y: number }[], end: 'from' | 'to') {
+		const a = end === 'from' ? points[0] : points[points.length - 1];
+		const b = end === 'from' ? points[1] : points[points.length - 2];
+		const dx = Math.sign(b.x - a.x);
+		const dy = Math.sign(b.y - a.y);
+		return dx
+			? { x: a.x + dx * 8, y: a.y + 16, anchor: dx > 0 ? 'start' : 'end' }
+			: { x: a.x + 8, y: a.y + dy * 14, anchor: 'start' };
+	}
 </script>
 
 <div class="bar">
@@ -121,11 +155,18 @@
 
 <!-- A scrollable region is keyboard reachable (arrow keys pan it). -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="frame" bind:clientWidth={viewport} tabindex="0" role="region" aria-label="Map picture">
+<div
+	class="frame"
+	data-tour="map-picture"
+	bind:clientWidth={viewport}
+	tabindex="0"
+	role="region"
+	aria-label="Map picture"
+>
 	<svg
 		bind:this={svg}
-		width={map.width * scale}
-		height={map.height * scale}
+		style:width="{map.width * scale}px"
+		style:height="{map.height * scale}px"
 		viewBox="0 0 {map.width} {map.height}"
 		role="group"
 		aria-label="The map. The text version lists every box and what it connects to."
@@ -142,27 +183,53 @@
 			>
 				<path d="M0 0L10 5L0 10z" class="arrow" />
 			</marker>
+			<pattern id="grid-{uid}" width={GRID * 2} height={GRID * 2} patternUnits="userSpaceOnUse">
+				<path d="M{GRID * 2} 0H0V{GRID * 2}" class="grid" fill="none" />
+			</pattern>
+			<!-- Retiring: diagonal strokes across the face, plus the word. -->
+			<pattern
+				id="strike-{uid}"
+				width="10"
+				height="10"
+				patternUnits="userSpaceOnUse"
+				patternTransform="rotate(45)"
+			>
+				<path d="M0 0V10" class="strike" />
+			</pattern>
 		</defs>
+		<rect width={map.width} height={map.height} fill="url(#grid-{uid})" />
 
 		{#each map.lines as l (l.id)}
 			{@const a = byId.get(l.from)}
 			{@const b = byId.get(l.to)}
 			{#if a && b}
 				{@const p = linePath(a, b)}
+				{@const hot = lit?.lines.has(l.id)}
 				<g
-					class="line"
-					class:dim={lit && !lit.lines.has(l.id)}
+					class="line {l.status}"
+					class:dim={lit && !hot}
 					class:on={pickedLine === l.id}
 					class:hit={!!onlinepick}
 				>
-					<title>{boxName(a)} to {boxName(b)}: {lineWords(l.kind, l.label)}</title>
+					<title>{cableWords(l, boxName(a), boxName(b))}. {lineWords(l.kind, l.label)}</title>
+					{#if l.status === 'planned'}
+						<!-- A hollow cable: an outline with the gap left open. -->
+						<path d={p.d} fill="none" class="hollow" stroke-width="6" />
+					{/if}
 					<path
 						d={p.d}
 						fill="none"
+						class="run"
 						stroke-width={pickedLine === l.id ? 4 : 2.5}
 						stroke-dasharray={LINE_KIND_INFO[l.kind].dash}
 						marker-end="url(#arrow-{uid})"
 					/>
+					{#if l.status === 'planned'}
+						<path d={p.d} fill="none" class="gap" stroke-width="2" />
+					{/if}
+					{#if hot}
+						<path d={p.d} fill="none" class="flow" pathLength="100" stroke-width="4" />
+					{/if}
 					{#if onlinepick}
 						<!-- A wide invisible stroke to click; the same lines are rows in the list. -->
 						<path
@@ -174,9 +241,27 @@
 							onclick={() => onlinepick(l.id)}
 						/>
 					{/if}
-					{#if l.label}
-						<text x={p.mid.x} y={p.mid.y - 6} text-anchor="middle" class="line-label">
-							{l.label}
+					{#if l.fromPort && roomForPorts(p.points)}
+						{@const q = portAt(p.points, 'from')}
+						<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
+							{ellipsis(l.fromPort, 14)}
+						</text>
+					{/if}
+					{#if l.toPort && roomForPorts(p.points)}
+						{@const q = portAt(p.points, 'to')}
+						<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
+							{ellipsis(l.toPort, 14)}
+						</text>
+					{/if}
+					{#if l.label || STATUS_WORD[l.status]}
+						<text
+							x={p.mid.x}
+							y={p.mid.y - 6}
+							text-anchor="middle"
+							class="line-label"
+							class:gone={l.status === 'retiring'}
+						>
+							{[STATUS_WORD[l.status], l.label].filter(Boolean).join(' · ')}
 						</text>
 					{/if}
 				</g>
@@ -197,11 +282,13 @@
 		{/if}
 
 		{#each map.boxes as b (b.id)}
+			{@const photo = photoOf(b)}
 			<g
-				class="box"
+				class="box {b.status}"
 				class:picked={picked === b.id}
 				class:plain={!b.gear}
 				class:dim={lit && !lit.boxes.has(b.id)}
+				class:start={lit && picked === b.id}
 				class:editing
 				transform="translate({b.x} {b.y})"
 				role="button"
@@ -221,30 +308,61 @@
 					} else onboxkey?.(e, b);
 				}}
 			>
-				<rect class="face" width={b.w} height={b.h} rx="8" stroke-dasharray={b.gone ? '5 4' : ''} />
+				<rect
+					class="face"
+					width={b.w}
+					height={b.h}
+					rx="8"
+					stroke-dasharray={b.gone ? '5 4' : b.status === 'planned' ? '9 5' : ''}
+				/>
+				{#if b.status === 'retiring'}
+					<rect class="struck" width={b.w} height={b.h} rx="8" fill="url(#strike-{uid})" />
+				{/if}
 				{#if b.gear}
 					<rect class="tint" width="6" height={b.h} rx="3" style:fill={tint(b)} />
-					<g class="icon" transform="translate(16 {(b.h - 24) / 2})" style:color={tint(b)}>
-						<path d={GEAR_ICON_PATHS[b.gear.kind]} />
-					</g>
+					{#if photo}
+						<clipPath id="clip-{uid}-{b.id}">
+							<rect x="16" y={(b.h - 36) / 2} width="36" height="36" rx="6" />
+						</clipPath>
+						<image
+							href={photo.src}
+							x="16"
+							y={(b.h - 36) / 2}
+							width="36"
+							height="36"
+							preserveAspectRatio="xMidYMid slice"
+							clip-path="url(#clip-{uid}-{b.id})"
+						/>
+					{:else}
+						<g class="icon" transform="translate(16 {(b.h - 24) / 2})" style:color={tint(b)}>
+							<path d={GEAR_ICON_PATHS[b.gear.kind]} />
+						</g>
+					{/if}
 				{/if}
 				<text
 					class="name"
-					x={b.gear ? 50 : b.w / 2}
-					y={b.gear && b.gear.state !== 'working' ? b.h / 2 - 4 : b.h / 2}
+					x={textLeft(b)}
+					y={lampWords(b) || STATUS_WORD[b.status] ? b.h / 2 - 8 : b.h / 2}
 					text-anchor={b.gear ? 'start' : 'middle'}
 					dominant-baseline="central"
 				>
 					{ellipsis(boxName(b), maxChars(b))}
 				</text>
-				{#if b.gear && b.gear.state !== 'working'}
-					<g class="lamp {b.gear.state}" transform="translate(50 {b.h / 2 + 8})">
+				{#if STATUS_WORD[b.status]}
+					<text class="status" x={textLeft(b)} y={b.h / 2 + 10} dominant-baseline="central">
+						{STATUS_WORD[b.status]}
+					</text>
+				{:else if b.gear && lampWords(b)}
+					<g class="lamp {b.gear.state}" transform="translate({textLeft(b)} {b.h / 2 + 3})">
 						{#if b.gear.state === 'watch'}
 							<path d="M7 1L13 12H1zM7 5.200v3M7 10v.1" />
-						{:else}
+						{:else if b.gear.state === 'out'}
 							<path d="M2 2l10 10M12 2L2 12" />
+						{:else}
+							<!-- An open fault on a working item: a ring, not a warning triangle. -->
+							<circle cx="7" cy="7" r="5" />
 						{/if}
-						<text x="20" y="7" dominant-baseline="central">{stateWords(b)}</text>
+						<text x="20" y="7" dominant-baseline="central">{lampWords(b)}</text>
 					</g>
 				{/if}
 				{#if editing && picked === b.id}
@@ -302,13 +420,51 @@
 	}
 	svg {
 		display: block;
+		transition:
+			width var(--dur-3) var(--ease-out),
+			height var(--dur-3) var(--ease-out);
 	}
-	.line path,
+	.grid {
+		stroke: var(--ln);
+		stroke-width: 1;
+		opacity: 0.5;
+	}
+	.run,
 	.linking {
 		stroke: var(--ink2);
 	}
-	.line.on path {
+	.line.on .run {
 		stroke: var(--ink);
+	}
+	.hollow {
+		stroke: var(--ink2);
+		stroke-linejoin: round;
+		stroke-linecap: round;
+	}
+	.gap {
+		stroke: var(--sf2);
+	}
+	.line.planned .run {
+		stroke: var(--ink2);
+		stroke-dasharray: none;
+	}
+	.line.retiring .run {
+		opacity: 0.6;
+	}
+	.flow {
+		stroke: var(--ink);
+		stroke-linecap: round;
+		stroke-dasharray: 100;
+		animation: draw var(--dur-3) var(--ease-out) both;
+		pointer-events: none;
+	}
+	@keyframes draw {
+		from {
+			stroke-dashoffset: 100;
+		}
+		to {
+			stroke-dashoffset: 0;
+		}
 	}
 	.line .grab {
 		stroke: transparent;
@@ -327,7 +483,8 @@
 	.dim {
 		opacity: 0.25;
 	}
-	.line-label {
+	.line-label,
+	.port {
 		fill: var(--ink2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
@@ -335,6 +492,14 @@
 		stroke: var(--sf2);
 		stroke-width: 5;
 		stroke-linejoin: round;
+		user-select: none;
+	}
+	.port {
+		font-size: var(--t-xs);
+		font-family: var(--mono, inherit);
+	}
+	.line-label.gone {
+		text-decoration: line-through;
 	}
 	.box {
 		cursor: pointer;
@@ -352,6 +517,17 @@
 	}
 	.plain .face {
 		fill: var(--sf2);
+	}
+	.box.planned .face {
+		stroke: var(--ink2);
+	}
+	.struck {
+		pointer-events: none;
+	}
+	.strike {
+		stroke: var(--ink2);
+		stroke-width: 1.5;
+		opacity: 0.35;
 	}
 	.box:hover .face {
 		stroke: var(--ink2);
@@ -372,7 +548,8 @@
 		touch-action: none;
 	}
 	.icon path,
-	.lamp path {
+	.lamp path,
+	.lamp circle {
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2;
@@ -385,10 +562,19 @@
 		font-weight: var(--w-semi);
 		user-select: none;
 	}
+	.status {
+		fill: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		letter-spacing: var(--tr-label, 0.04em);
+		text-transform: uppercase;
+		user-select: none;
+	}
 	.lamp {
 		color: var(--warn);
 	}
-	.lamp.out {
+	.lamp.out,
+	.lamp.working {
 		color: var(--ink);
 	}
 	.lamp text {
@@ -400,8 +586,13 @@
 	@media (prefers-reduced-motion: reduce) {
 		.line,
 		.box,
-		.face {
+		.face,
+		svg {
 			transition: none;
+		}
+		.flow {
+			animation: none;
+			stroke-dashoffset: 0;
 		}
 	}
 </style>

@@ -20,7 +20,9 @@
 		details = {},
 		coverTour,
 		confirmTour,
-		class: extra = ''
+		class: extra = '',
+		label = 'Systems',
+		tour
 	}: {
 		lamps: SystemLamp[];
 		details?: Partial<Record<Key, Snippet>>;
@@ -28,6 +30,9 @@
 		coverTour?: string;
 		confirmTour?: string;
 		class?: string;
+		/** The strip's name for screen readers, and its tour key (the booth lamps use their own). */
+		label?: string;
+		tour?: string;
 	} = $props();
 
 	const uid = $props.id();
@@ -39,7 +44,7 @@
 
 {#snippet face(l: SystemLamp, opens: boolean)}
 	<span class="top">
-		<IconTile sem="lamp-{l.key === 'cover' ? 'coverage' : l.key}" size="sm" />
+		<IconTile sem={l.sem ?? `lamp-${l.key === 'cover' ? 'coverage' : l.key}`} size="sm" />
 		<i class="bulb" aria-hidden="true"></i>
 		<span class="lbl">{l.label}</span>
 	</span>
@@ -68,7 +73,7 @@
 	{/if}
 {/snippet}
 
-<section class="systems {extra}" aria-label="Systems" data-tour="systems">
+<section class="systems {extra}" aria-label={label} data-tour={tour ?? 'systems'}>
 	<ul>
 		{#each lamps as l, i (l.key)}
 			{@const opens = !!details[l.key]}

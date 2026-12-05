@@ -20,7 +20,8 @@ const box = (id: string, x: number, y: number, label = id): MapBox => ({
 	x,
 	y,
 	w: 160,
-	h: 60
+	h: 60,
+	status: 'installed'
 });
 const base = (): MapInput => ({
 	name: 'Main room',
@@ -28,7 +29,19 @@ const base = (): MapInput => ({
 	width: 1200,
 	height: 800,
 	boxes: [box('deskaa', 40, 40, 'Desk'), box('stagebx', 400, 40, 'Stagebox')],
-	lines: [{ id: 'linea1', from: 'deskaa', to: 'stagebx', kind: 'audio', label: 'Ch 1-16' }]
+	lines: [
+		{
+			id: 'linea1',
+			from: 'deskaa',
+			to: 'stagebx',
+			kind: 'audio',
+			label: 'Ch 1-16',
+			status: 'installed',
+			fromPort: '',
+			toPort: '',
+			tag: ''
+		}
+	]
 });
 
 describe('cleanMapInput', () => {

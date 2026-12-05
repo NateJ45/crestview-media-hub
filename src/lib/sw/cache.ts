@@ -56,7 +56,11 @@ export function isSavedPath(pathname: string): boolean {
 	if (p === '/search.json') return true;
 	if (p === '/wiki' || p.startsWith('/wiki/')) return true;
 	if (p === '/my' || p === '/my/help') return true;
+	// The booth map: boxes and cables as the leaders drew them, no contact or private note.
+	if (p === '/my/gear/map' || p.startsWith('/my/gear/map/')) return true;
 	if (p === '/my/this-sunday' || p === '/my/this-sunday/order') return true;
+	// The Photo and Video field cards: camera words only, no contact details (README "Field cards").
+	if (p === '/my/shoots/card/photo' || p === '/my/shoots/card/video') return true;
 	return (
 		(p === '/my/checklist' || p.startsWith('/my/checklist/')) &&
 		!p.startsWith('/my/checklist/ticks')

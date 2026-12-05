@@ -167,6 +167,33 @@ line for a real page, move the directives in `vite.config.ts` from `reportOnly` 
 (keep `report-uri`; no `report-to`, which makes Chrome drop `report-uri` and whose batches never arrived in testing), check home, sign-in, `/my`, `/admin`, a guide with a
 picture, the 3D desk and This Sunday live with the console open, and deploy.
 
+## Edge cache (2026-12-05)
+
+Workers Caching is on (`wrangler.jsonc` `cache`): Cloudflare answers from its own cache before
+the Worker runs, and it would keep any 200 with no `Cache-Control` for two hours. So every
+response leaves `hooks.server.ts` through `edgeCacheHeaders` (`src/lib/server/edge-cache.ts`):
+
+- **Kept:** the public pages in `EDGE_PAGES` (home, `/creative`, `/watch`, `/learn`, `/try`,
+  `/sign-in`) and their `__data.json`, only for a 200 GET with nobody signed in, no
+  `Authorization`, no `Set-Cookie` and no cookie except `theme` and `text`. They get
+  `public, max-age=0, s-maxage=300`, `Vary: Cookie` (a session cookie never matches a kept copy)
+  and `Cache-Tag: public`. A route's own `public` files (released media, robots.txt, the sitemap)
+  keep their browser rule and get at most 300 seconds at the edge and the same tag.
+- **Never kept:** everything else is `private` (or the route's own `private`/`no-store`).
+  A new route that should be public at the edge goes in `EDGE_PAGES` with a test; never mark a
+  signed-in or per-person response `public`.
+- **Purged:** a successful write by a signed-in person in the leaders' area (`/(admin)` routes:
+  pages, media, content, hub settings, Setup, Roster, Schedule) purges the `public` tag
+  (`purgesEdge`, in `waitUntil`), and so do the pull when the rota copy changed and a planned
+  publish. Anything else (a script writing D1, the clock moving the Sunday card) shows within
+  300 seconds. Each deploy starts empty: the Worker version is part of the cache key, so keep
+  `cross_version_cache` off.
+- **Reading it:** `cf-cache-status: HIT` on a public page fetched with no cookies. Local
+  `wrangler dev` has no edge cache, so local runs and e2e always reach the Worker.
+- A kept page repeats one CSP nonce to every visitor for up to 300 seconds. The CSP is
+  report-only and these pages reflect nothing from the request, so this is accepted; if the CSP
+  is switched to enforcing, look again at hash mode for the public pages.
+
 ## Layout
 
 - `src/app.css`: design tokens (light default, deep navy dark mode); `src/lib/components/ui/`: the shared component kit. Both are specified in `docs/DESIGN.md`.
@@ -678,6 +705,17 @@ The Creative team's Photo and Video work. App-owned in D1 (migration 0032: `shoo
 - **Pipeline** (2026-12-04, migration 0142, `docs/CREATIVE-TOOLS-PLAN.md` part 2): where a shoot's pictures have got to, read only, worked out from rows that already exist. A library item may name the shoot it came from (`media.shoot_id`, optional): "Add many at once" asks "From which shoot?" (recent shoots, defaulting to the one the person claimed most recently; fixed per file when picked) and the media edit form sets or clears it (`setMediaShoot`, audited with ids only, not part of the words' history). `?tab=pipeline` on `/my/shoots` (`shoots.read`) shows each shoot from the last 60 days with six steps from the pure `pipelineOf` (`src/lib/shoot-pipeline.ts`, `shoot-pipeline.spec.ts`): Shot (the day has passed with live claims), Uploaded (linked items, else the claims' "uploaded" marks), Details added (a description), Released (`isPublicReady`; a held picture is a neutral "held" count, never why or who), On the desk (social posts with that `shoot_id`, by state) and Posted. `loadPipelines` (`src/lib/server/shoot-pipeline.ts`) reads the shoots, then ONE query per table with `IN (...)` (claims, media via `mediaForShoots`, posts), never a query per shoot. Counts only: no who-did-what, no ranking, nothing red. **Needs you** (key `shoots`, chip "Shoot", `shootsForQueue`, `shoots.manage` only): one row per shoot more than 7 days past whose pipeline waits on uploads, details, releases or desk posts and has not moved for 7 days ("Harvest supper pictures: 30 waiting for a release"), linking to its row on the Pipeline; never pushed or emailed. Tour `shoot-pipeline`. Not yet: picking a shoot on a social post card (only "Ask for a shoot" links one today).
 - **Wire-ups:** For you shows "New shoot: ..." to everyone with `shoots.read` while an open shoot still has a spot and they hold none (the Training tab does not track Photo or Video, so we cannot tell who is trained); search finds upcoming shoots (title, day, place, shot list, never who holds a spot) and gives coordinators "Post a shoot"; the calendar feed adds the person's own claimed shoots, nobody else's. The sidebar and More list "Shoots".
 
+## Field cards (`/my/shoots/card/photo`, `/video`, 2026-12-04)
+
+A pocket cheat sheet for someone who has never held the camera: settings to copy, what to do on every shot, an "if this, do that" fix list, then the Sunday shots, habits, room rules and a before and after list. Plan: `docs/CREATIVE-TOOLS-PLAN.md` part 4; first words: `docs/FIELD-CARDS.md`.
+
+- **Content:** `documents` kind `field-card` (slug `photo` or `video`); the built-in card, shape, checks and camera words are in `src/lib/field-cards.ts`, D1 in `src/lib/server/field-cards.ts`. A published card wins over the built-in; a broken one falls back to it. Item ids are permanent (ticks key on them).
+- **Reading** needs `shoots.read`. Ways in: "Before you go" on a shoot you hold a spot on, the shoot board's "More" menu, and "My field card" in This Sunday's "Your part" for a person on the Photo or Video slot. Both cards are saved for offline use (`isSavedPath`). Not on public pages, search, notices or push.
+- **Camera words:** the card holds the camera (Canon EOS R6 Mark II by default); tokens `{shutterMode}`, `{trackingFocus}`, `{expComp}`, `{battery}` are filled for that make. "Being checked" shows until a leader ticks "The numbers have been tried in the room" on the card.
+- **Ticks:** opened with `?shoot=<id>` on a shoot the person holds a spot on in that job, the before and after items are kept in `field_card_ticks` (migration 0141; one live row per person, shoot, job and item; untick archives). Otherwise ticks live on the page only. The person is `locals.rota`; nobody else sees them.
+- **Editing:** `/admin/content/field-cards?job=photo|video` (`fieldcards.edit`: leaders, admins, the Creative leader), under Content. Save draft, Publish, History, Use the built-in card; every save runs `validateFieldCard` on the server.
+- **Print:** "Print a pocket card" in the page menu prints the glance part small for the camera bag.
+
 ## Events rota (`/my/events`, `/admin/events`, 2026-12-03)
 
 **Drafts (2026-12-03, migration 0135).** An event has a draft state (`events.draft`): the form offers Save draft or Publish. A draft is read only through `listEvents({ includeDrafts: true })`, which only the leaders' Events page uses; the team page, search, For you, Needs you, the calendar feed and supervision crews never see it, and a place cannot be taken on it (a volunteer is told only that the event is missing; a manager must publish before putting anyone on). Publish and "Copy this event" re-check `mayManageEvent`; a copy asks for a new day and is a draft with the same roles and nobody on them. Rows a leader cannot change say "View only", and duration chips (1h, 2h, 3h, All day) set the end time.
@@ -753,6 +791,8 @@ The team's equipment list, a QR sticker for each item, a quiet fault log, and th
 When a leader marks a fault Fixed, the person who reported it gets a For you item ("The camera fault you reported is fixed", kind `fault-fixed`, source `myFaultFixed` in `for-you.ts`, capability `faults.report`, matched on `locals.rota`, 30 days): in the hub only, never pushed or emailed, and it never says who fixed it. On a phone `/admin/faults` filters with chips (New, Looking into it, Fixed, each with a count), each fault's state is one three-part control (`gear/FaultState`) with Undo in the toast, and a new stopping fault is a "Needs you" row that opens the same control in a sheet.
 
 **Booth map** (2026-12-04, `docs/BOOTH-MAP-PLAN.md`; slices 1 and 2 live): a drawn map of each room's gear, one live map per room (`gear_maps.room` is unique among live maps). `/my/gear/map` (`gear.read`) lists the rooms, or goes straight to the only map; `/my/gear/map/<id>` is the viewer: plain SVG with a zoom bar and the line key, every box a button, and the **Text version** under it (every box with what feeds it and what it feeds), which is the way in on a phone. A box is a gear item (read live from the gear list: name, kind, job, state, photo) or a plain label; a line is a signal of a type (audio, video, network, power, other) told apart by word and dash, never colour. Tapping a box opens a sheet: the item, "Open gear card", "Gets signal from" and "Sends signal to" rows you can follow. `?pick=<box id>` opens with that box picked, and the gear item page shows "Show on the map". Tables `gear_maps`, `gear_map_boxes`, `gear_map_lines` (migration 0139) are app-owned: nothing to the Sheet, no email, archive never delete. `saveMap` (`src/lib/server/gear-maps.ts`) writes a whole map at once, guarded by the `updated_at` the editor loaded, archives boxes and lines left out, never lets one map take another's box ids, and audits ids and counts only. **Editor** (`/admin/gear/map`, `gear.manage`; slice 2): leaders list, add, edit and archive one map per room ("Booth maps" on `/admin/gear`, "Edit this map" on the viewer). The editor (`MapEditor.svelte`, pure steps in `src/lib/gear-map-edit.ts`) keeps the whole draft in the page with an Undo history; nothing writes until **Save map**, which posts the map once to `?/save` (`parseMapJson`, then `saveMap` with the `updated_at` it loaded; a stale save is refused and the draft stays on screen). Every drag has a button or key twin: arrow keys (Shift for five steps) or Left, Up, Down, Right, Narrower and Wider for a picked box, and "Connect to..." (a sheet with where, type and label) beside dragging from the connect handle. One box per gear item, snapped to the grid. The test fixtures use placeholder names only ("Desk", "Stagebox", "Stream PC"); the real booth is typed into the hub.
+**Slice 4** (migration 0144): the viewer and its list are saved for offline (`isSavedPath`: `/my/gear/map` and `/my/gear/map/<id>`, one person at a time like the other saved pages), search finds a map by name and room only (kind `gear-map`, `gear.read`, never a box name; golden query `signal path` and a privacy case for worship and staff), and the Booth map tour (`gear-map`) points at the picture and the text version.
+**Slice 3** (migration 0143): the viewer has "Show the path" (every box and cable upstream and downstream of a box, drawn along the path; `?trace=<box>`), fault lamps and gear photos on boxes, a "Today / With plans" switch for parts marked planned or retiring, port and tag words on cables, and "Suggest a change" (a Feedback item with `map_id`/`map_part`; leaders see them in the editor with Show it and Done). `gear_maps.kind` (signal or shots) and `gear.installed_year` exist; only signal maps are built. Panic cards link "Show on the map" (`mapLinksFor`, `traceHref`).
 
 **Gear photos** (2026-12-04): one photo per gear item, `gear.photo` (`media:<id>`), chosen from the media library on `/admin/gear` (`gear.manage`; add the picture in Media first, which strips its location). Shown on the gear card, item page, list rows and the map's sheet; an item without one keeps its kind icon. Signed-in only: `/media/<id>/<width>.jpg` serves a gear photo that has no public release to `gear.read` people (`isGearPhoto`) and nobody else. A gear photo shows equipment, never people.
 
@@ -801,6 +841,24 @@ During a service a coordinator calls the order and every signed-in team member's
 **Booth.** "Booth dim" (this device, these pages), a screen wake lock while live and the page is in front, and "Buzz on change" (off by default). Sounds follow the existing sound setting.
 
 **The last run's summary** (for a recap): `lastRunSummary(db)` in `src/lib/server/live-summary.ts` returns the most recently started ended run, or null: date, service, times, minutes, items planned and reached, skipped titles, the timeline rows, faults with the item that was on, number of takeovers and the show report. It carries no names (fault and report text is whatever people typed). `runSummary(db, id)` gives one run.
+
+## Booth bridge (2026-12-04)
+
+The hub can read OBS, ProPresenter and the X32 desk in the booth, read only. Everything is off until an admin switches a link on at `/admin/setup/integrations` (Setup, "Booth links"; `integrations.manage`, admins only). Companion and the Stream Deck keep hands-on control: nothing here ever changes the booth.
+
+**Flow.** `bridge/` is a small Node app on the booth PC (zero dependencies; `bridge/README.md` installs it). It reads each product on the booth network and connects outward to the realtime sidecar's `wss://.../bridge` with `Authorization: Bearer <BRIDGE_SECRET>`, so the church needs no open port. The sidecar's `BoothRoom` Durable Object (`workers/realtime/src/booth.ts`) holds one bridge at a time, re-checks every frame (`parseBoothFrame` in `src/lib/booth-protocol.ts`, the one shared message shape), forwards a status only when it changed or once a minute, and posts batches to the hub's `POST /api/booth` (Bearer `NOTIFY_SECRET`, retried by alarm). The hub re-checks again (`recordBooth`, `src/lib/server/booth.ts`).
+
+**Messages.** `obs.status` (connected, streaming, recording, dropped frames), `pp.status` (connected, the title of the presentation on screen), `x32.status` (answering, scene name, pastor's mic on or muted), and `obs.event` (stream start or stop, recording start or stop, drops). Exact keys only, text 80 characters at most with no control characters, counts as whole numbers. Never lyrics, slide text, audio, names, IP addresses or anything a person typed.
+
+**Storage.** Migration `0146`: `integrations` (one row per product: on or off, mode `read`, last heard, latest state; app-owned) and `booth_events` (the stream timeline: day, kind, count). The last-heard time is kept even while a link is off, so the screen can say the bridge is there; a state and events are stored only for a link that is on, and switching off clears the state. Booth IP addresses and passwords live only in the bridge's own `config.json` on the booth PC, never in D1 or the repo.
+
+**Where it shows.**
+
+- "Is the booth ready?" lamps (`booth.status`: the AV team, coordinators, admins) on This Sunday and the order page, one per link that is on, from `boothLamps` in `src/lib/booth.ts`. They read the same `GET /live/state` the live screens poll; booth changes push nothing over `/ws`.
+- "Go to <item>?" for the caller (`live.call`) during a live run, when ProPresenter's presentation title names the next order item (`liveOffer`: whole words, the next item only, never the one on now, fresh titles only). It is an offer: pressing it runs the same guarded Go as the big button, so a stale offer is refused. Nothing ever advances by itself.
+- The Sunday recap's service card: "The stream ran 1h 12m, no dropped frames." (`streamSummary`, counts only).
+
+**Secrets.** `BRIDGE_SECRET` on the sidecar (`npx wrangler secret put BRIDGE_SECRET --config workers/realtime/wrangler.jsonc`) and the same value in the bridge's config or `BOOTH_BRIDGE_SECRET`. Unset means `/bridge` answers 401 to everyone.
 
 ## Booth import
 
@@ -1362,3 +1420,17 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 - **Sharing**: `SharePanel` (copy link and a QR code drawn locally) is on guide pages and on `/my/calendar`, where the address is hidden until shown and "Reset the link" sits in the panel.
 - **Enquiries**: "What happens when someone signs up" is a read-only Sheet (`admin/SignupSteps`); the email step shows as on only when the Sheet is connected.
 - No migration.
+
+## Team chat (step 1 built 2026-12-04, behind `teamChat`, off)
+
+Plan: `docs/CHAT-PLAN.md`. Step 1 is the foundation plus "Talk about this" threads on shoots and events.
+
+- **Switches:** hub settings `teamChat` and `chatMinors` on `/admin/content/settings` (leaders only, `settings.safeguarding`), both off. Off is a plain 404 on the thread door and no button anywhere. While `chatMinors` is off, someone under 18 (asked of `minors.ts`, `isMinorNow`) is in no thread.
+- **Tables** (migration 0144, app-owned, so backups pick them up): `chat_rooms`, `chat_messages`, `chat_reactions`, `chat_reads`, `chat_reports`, `chat_emoji`, `chat_gifs`. Step 1 uses rooms (kind `thread`, id `thread:<shoot|event>:<id>`, made by the first post), messages and reads. The rest wait for later steps.
+- **Code:** `src/lib/chat.ts` (pure: limits, `cleanBody`, `segments`, `viewMessage`, who may read a thread) and `src/lib/server/chat.ts` (the only module that touches the chat tables; a spec checks). The JSON door is `/my/chat/<kind>/<id>` (GET messages and a socket ticket, POST `post`, `takedown`, `hide`, `unhide`, `read`). The component is `src/lib/components/chat/ChatThread.svelte`, opened from "Talk about this" on `/my/shoots` and `/my/events`.
+- **Who can open a thread:** the thing's own check, never a second list. A shoot: `shoots.read`. An event: `mayReadEventThread` (a manager of its team, else a reader of that team's events once it is not a draft). Plus `chat.read`. An archived shoot or event is read only.
+- **Posting:** plain text, 1000 characters, at most 8 messages a minute per person across all rooms (one guarded insert), links only `http(s)` and only through `safeHref`. Names shown are first names; the author key never leaves the server.
+- **Nothing is deleted:** the writer's "Take down" (gone for the team, kept for leaders with "Taken down by the writer") and a leader's "Hide" (`chat.moderate`); leaders (`chat.oversee`) keep the words, marked. Audit rows carry message and room ids only.
+- **Socket:** the sidecar's `GET /chat?ticket=` and `POST /chat` (Bearer `NOTIFY_SECRET`). The frame is `{type:'chat', room, rev}` and nothing else. The ticket is the hub's short signed pass (`workers/realtime/src/chat.ts`, HMAC with `NOTIFY_SECRET` under the domain `chat1.`, names a room and a 2 minute expiry, no person). A screen that hears the counter asks the hub again; it also polls every 20 seconds while open.
+- **Later steps plug in** through `accessForRoom` (one case per room kind), `threadRoomAccess`, `postMessage`, `readMessages`, `takeDown`, `setHidden`, `markRead`, `chatTicket` and `notifyChat`.
+- Not saved offline (the service worker does not know chat), never in search or push yet, nothing emailed, no AI.
