@@ -4,10 +4,12 @@
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { MAP_DEFAULT_SIZE, parseMapJson, type GearMap } from '#lib/gear-map.js';
+import { doneMapSuggestion, mapSuggestions } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { GEAR_ROOMS } from '#lib/gear.js';
 import { listGear } from '#lib/server/gear.js';
 import { getMap, listMaps, saveMap } from '#lib/server/gear-maps.js';
+import { MAP_ID_RE } from '#lib/gear-map.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
@@ -23,6 +25,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		id: '',
 		name: '',
 		room: '',
+		kind: 'signal',
 		...MAP_DEFAULT_SIZE,
 		updatedAt: '',
 		updatedBy: '',
@@ -41,11 +44,25 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		})),
 		/** Rooms to suggest, with the ones that already have a map marked so the editor can say so. */
 		rooms: [...new Set([...GEAR_ROOMS, ...gear.map((g) => g.room).filter(Boolean)])],
-		taken: maps.filter((m) => m.id !== map?.id).map((m) => m.room)
+		taken: maps
+			.filter((m) => m.id !== map?.id && m.kind === (map?.kind ?? 'signal'))
+			.map((m) => m.room),
+		suggestions: map ? await mapSuggestions(env.DB, map.id) : []
 	};
 };
 
 export const actions: Actions = {
+	// A suggestion is done: a leader has looked at it. Only for this map's own suggestions.
+	done: async ({ request, locals, url, params }) => {
+		const { rota } = requireCan(locals, 'gear.manage', url);
+		if (!MAP_ID_RE.test(params.id))
+			return fail(404, { message: 'That map is not there any more.' });
+		const id = String((await request.formData()).get('id') ?? '');
+		return (await doneMapSuggestion(env.DB, params.id, id, rota))
+			? { message: 'Marked done.' }
+			: fail(404, { message: 'That suggestion is not there any more.' });
+	},
+
 	// Layout loads do not guard form actions, so check here too.
 	save: async ({ request, locals, url, params }) => {
 		const { rota } = requireCan(locals, 'gear.manage', url);

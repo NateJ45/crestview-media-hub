@@ -104,7 +104,19 @@ export function checkGearRow(row) {
 	if (problems.length) return { problems, dropped };
 	// photo is never imported (a leader picks it from the library): the column keeps its default.
 	return {
-		value: { id, name, kind, job, room, purpose, guides, photo: '', state, notes },
+		value: {
+			id,
+			name,
+			kind,
+			job,
+			room,
+			purpose,
+			guides,
+			photo: '',
+			installedYear: null,
+			state,
+			notes
+		},
 		dropped
 	};
 }

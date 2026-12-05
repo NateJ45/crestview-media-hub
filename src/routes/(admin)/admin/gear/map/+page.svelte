@@ -26,7 +26,11 @@
 				{#each data.maps as m (m.id)}
 					<ListRow
 						title={m.room}
-						facts={[m.name, `${m.boxes} ${m.boxes === 1 ? 'box' : 'boxes'}`]}
+						facts={[
+							m.kind === 'shots' ? 'Shot spots' : null,
+							m.name,
+							`${m.boxes} ${m.boxes === 1 ? 'box' : 'boxes'}`
+						]}
 						href={mapEditHref(m.id)}
 					>
 						{#snippet trailing()}

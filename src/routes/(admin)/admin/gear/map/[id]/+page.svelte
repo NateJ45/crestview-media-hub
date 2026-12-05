@@ -12,6 +12,7 @@
 	initial={{
 		name: data.map.name,
 		room: data.map.room,
+		kind: data.map.kind,
 		width: data.map.width,
 		height: data.map.height,
 		boxes: data.map.boxes,
@@ -21,6 +22,7 @@
 	gear={data.gear}
 	rooms={data.rooms}
 	taken={data.taken}
+	suggestions={data.suggestions}
 	problems={form && 'problems' in form ? form.problems : {}}
 	serverMessage={form && 'message' in form && !('saved' in form) ? String(form.message) : null}
 />
