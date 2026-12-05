@@ -11,7 +11,7 @@
 	import BackLink from './BackLink.svelte';
 	import IconTile from './IconTile.svelte';
 	import TourSlot from '../tours/TourSlot.svelte';
-	import { semKeyForPath } from '#lib/semantics.js';
+	import { semKeyNear } from '#lib/semantics.js';
 	import { tuck } from '#lib/page-title.svelte.js';
 
 	let {
@@ -29,7 +29,7 @@
 		end?: Snippet;
 		stackEnd?: boolean;
 	} = $props();
-	const tile = $derived(semKeyForPath(page.url.pathname));
+	const tile = $derived(semKeyNear(page.url.pathname));
 </script>
 
 <header class="sh">

@@ -13,6 +13,14 @@
 	flex-direction: column;
 	min-width: 0;
 }
+/* A page that brings its own column (a header, then blocks a gutter apart) inside the layout's
+   `page-wrap`. Never a second `page-wrap` in here: it doubles the side gutter (2026-12-05). */
+.adm-col {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gutter);
+	min-width: 0;
+}
 .adm-meta {
 	color: var(--ink3);
 	font-size: var(--t-sm);

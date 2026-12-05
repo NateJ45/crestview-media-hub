@@ -320,7 +320,7 @@
 
 <svelte:window onbeforeunload={leaving} />
 
-<div class="page-wrap page-col">
+<div class="adm-col">
 	<PageHeader
 		title={id ? draft.room || 'Booth map' : 'New booth map'}
 		back={{ href: '/admin/gear/map', label: 'Booth maps' }}

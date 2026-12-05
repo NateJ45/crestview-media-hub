@@ -11,7 +11,7 @@
 	<title>{data.plan.name} sheet · Plans · Gear · Crestview Media Team</title>
 </svelte:head>
 
-<div class="page-wrap page-col">
+<div class="adm-col">
 	<span class="screen-only">
 		<PageHeader
 			title="Plan sheet"
