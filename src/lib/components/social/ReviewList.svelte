@@ -51,7 +51,10 @@
 			<EmptyState title="Nothing in review" icon="video" kind="first">
 				Add an edited video and the team can watch it and comment on the exact moment.
 				{#snippet action()}
-					<Button icon="plus" onclick={() => (adding = true)}>Add a video</Button>
+					<!-- A phone already has this button docked at the foot: never draw it twice. -->
+					<span class="from-640">
+						<Button icon="plus" onclick={() => (adding = true)}>Add a video</Button>
+					</span>
 				{/snippet}
 			</EmptyState>
 		</div>
@@ -121,6 +124,14 @@
 </Sheet>
 
 <style>
+	.from-640 {
+		display: none;
+	}
+	@media (min-width: 640px) {
+		.from-640 {
+			display: contents;
+		}
+	}
 	.col {
 		display: flex;
 		flex-direction: column;
