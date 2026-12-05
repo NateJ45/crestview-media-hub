@@ -1,11 +1,5 @@
 [
 	{
-		"route": "/admin/all",
-		"who": "coord",
-		"finding": "HierarchyRequestError: Failed to execute 'appendChild'",
-		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): the leaders index throws while it hydrates. Remove this entry when the page is fixed."
-	},
-	{
 		"route": "/admin/emails",
 		"who": "coord",
 		"finding": "Blocked script execution in 'about:srcdoc'",
