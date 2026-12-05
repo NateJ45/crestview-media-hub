@@ -298,8 +298,21 @@ Part of the build in section 5, since both use the home dashboard.
   public-domain source text kept outside the repo; Scripture it quotes stays as Spurgeon printed it.
 - **Reading together**: the M'Cheyne plan (public domain), today's chapters on home in the NIV,
   opt-in per person, no streaks, no "you missed a day".
-- **Crew prayer**: a Book of Common Prayer collect (public domain) chosen by the church year, on the
-  Sunday Today card before the service and on the booth TV.
+- **Crew prayer**: from Matthew Henry's _A Method for Prayer_ (1710, public domain, a Presbyterian
+  minister), rotating, on the Sunday Today card before the service and on the booth TV.
+- **Reformed and Presbyterian** (Nathan, 2026-12-05: PC(USA) on paper, closer to ECO and EPC in
+  doctrine and practice, so the Westminster Standards lead; every text below is public domain and
+  sits in the PC(USA) Book of Confessions and the ECO and EPC standards alike):
+  - The Westminster Shorter Catechism, one question and answer a week on home and in #devotions
+    (107 questions, about two years round), with its proof texts in the NIV.
+  - The Heidelberg Catechism's Lord's Day for the week (52, made for weekly use; Schaff's public
+    domain translation) as an opt-in second line.
+  - A creed of the month (Apostles', Nicene) for the crew to know by heart, and on Reformation Sunday
+    and 31 October a line from the Westminster Confession.
+  - The Academy's "Why we serve" reading links worship tech to Westminster Confession chapter 21
+    (religious worship) and Shorter Catechism Q1, quoting only those public domain texts.
+  - Never denominational politics, never ECO's or EPC's own copyrighted documents (link only),
+    never the PC(USA) Book of Common Worship (copyright).
 - **Church year**: Advent, Christmas, Epiphany, Lent, Holy Week, Easter and Pentecost worked out in
   code (Easter by the Gregorian computus), a line on home and the seasonal look from section 5.
 - **This Sunday's readings**: references from the order of worship and the sermon series shown in
