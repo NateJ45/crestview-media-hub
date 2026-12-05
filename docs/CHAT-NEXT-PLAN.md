@@ -83,6 +83,30 @@ Like Discord's profile and member list, from what the hub already knows (read li
 - Profile data goes through the existing directory cut (`teamPhotoAllowed`, hidden profiles), and only
   for people the viewer already sees in a room (`accessForRoom`).
 
+### 1d. Files and link previews (Nathan, 2026-12-05)
+
+- **Files**: up to 10 attachments a message (pictures as a mosaic), from the + sheet, drag and drop or
+  paste. Documents (PDF, Word, Excel, PowerPoint, text, CSV), audio (MP3, M4A, WAV), video (MP4,
+  MOV), pictures (JPEG, PNG, WebP, HEIC turned into JPEG) and ZIP; 50 MB a file, a daily total per
+  person. Program and script files (exe, msi, bat, cmd, ps1, js, vbs, apk, dmg, html, svg and the
+  like) are refused by extension AND by sniffed type. There is no virus scanning on Workers, so every
+  non-picture is served as a download (`Content-Disposition: attachment`, `nosniff`, sandboxed);
+  pictures, audio, video and PDF also play or open inline.
+- R2 `chat/files/`, table `chat_files`, one writer (`server/chat.ts`). Pictures and video lose
+  location first (`stripLocation`, the same paths as the library). Served only by the chat file
+  route through `accessForRoom` (hidden or taken down: `chat.oversee` only), never public, never
+  saved offline. File names are cleaned (never paths) and searchable inside the room's own
+  audience. Archive, never delete; leaders see storage used in leader settings. "Add to the
+  library" stays the draft path (release rules unchanged).
+- **Link previews**: a card under a message (site name, title, a short description, a thumbnail) for
+  https links. Fetched once by the Worker when the message is sent (never on a page GET, short
+  timeout, size cap, https only, no redirects to non-https, no cookies sent), stored by URL in D1,
+  thumbnail copied into R2 and served from the hub so the CSP `img-src` does not grow. The writer
+  can remove the preview from their message. YouTube and Vimeo show the thumbnail and open the link
+  (no embedded player unless Nathan asks, since that needs a `frame-src` line). Hub links
+  (`/my/...`) preview from the hub's own data only for places the reader can open. Never a preview
+  for a link the safe-link rules refuse.
+
 ## 2. Rooms that make themselves
 
 Rooms come from what the hub already knows, never from lists kept by hand. Each has a resolver and
