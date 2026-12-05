@@ -15,16 +15,6 @@
 		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): the blue chip words are under 4.5:1 in the light theme. Remove this entry when the page is fixed."
 	},
 	{
-		"rule": "document-title",
-		"route": "/my/requests",
-		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): the page has no title. Remove this entry when the page is fixed."
-	},
-	{
-		"rule": "document-title",
-		"route": "/my/series",
-		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): the page has no title. Remove this entry when the page is fixed."
-	},
-	{
 		"rule": "label-content-name-mismatch",
 		"route": "/admin/gear/map/sgnmap",
 		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): map boxes: the aria-label does not contain the words shown on the control. Remove this entry when the page is fixed."

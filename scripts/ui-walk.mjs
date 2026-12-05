@@ -14,6 +14,8 @@
 //      signed-in page whose title touches that edge,
 //   3. a console error or an uncaught page error,
 //   4. a listed page that does not open (status 400 or more, or a redirect somewhere else).
+// A finding that is written up and waiting for a fix goes in scripts/ui-walk-allow.json with a
+// dated reason: it is still printed, as "known", and no longer fails the run.
 // --out keeps every measurement as <dir>/walk.json (read it with ui-walk-report.mjs) and, with
 // --shots, a picture at 375, 768, 1280 and 1920 in <dir>/shots. --crawl is the audit's mode: it
 // starts from every static +page.svelte, follows in-app links to reach record pages (two per
@@ -276,10 +278,30 @@ const rows =
 		: [];
 const prevDone = new Set(rows.map((r) => r.role + ' ' + r.path));
 const routesSeen = {};
+// Known findings (scripts/ui-walk-allow.json): [{ route, who?, finding, reason }]. `route` is
+// exact, `finding` a substring of the problem's words, `reason` required and dated. A match is
+// still printed, as "known", and does not fail the run; an entry that matched nothing is printed
+// too, so it gets removed once the page is fixed. Never list a finding to hide it: the reason
+// says where it is written up.
+const allow = crawl ? [] : JSON.parse(readFileSync(join(here, 'ui-walk-allow.json'), 'utf8'));
+for (const a of allow)
+	if (!a.route || !a.finding || !a.reason)
+		throw new Error('every ui-walk-allow entry needs route, finding and reason');
 const problems = [];
+const known = [];
 const fail = (w, role, path, what) => {
-	problems.push(`${w} ${role} ${path}: ${what}`);
-	console.log(`${w} ${role} ${path}: ${what}`);
+	const line = `${w} ${role} ${path}: ${what}`;
+	const hit = allow.find(
+		(a) => a.route === path && (!a.who || a.who === role) && what.includes(a.finding)
+	);
+	if (hit) {
+		hit.used = true;
+		known.push(line);
+		console.log(`known: ${line}`);
+		return;
+	}
+	problems.push(line);
+	console.log(line);
 };
 let checked = 0;
 
@@ -395,7 +417,11 @@ if (crawl) {
 	if (out) writeFileSync(join(out, 'never.json'), JSON.stringify(never, null, 1));
 	console.log(`routes ${patterns.length}, never reached ${never.length}`);
 }
+if (!only.length && widths.length === WIDTHS.length)
+	for (const a of allow)
+		if (!a.used) console.log(`allow entry matched nothing, remove it: ${a.route}: ${a.finding}`);
 console.log(
-	`ui:walk: ${checked} pages at ${widths.length} widths (${widths.join(', ')}), ${problems.length} problems`
+	`ui:walk: ${checked} pages at ${widths.length} widths (${widths.join(', ')}), ${problems.length} problems` +
+		(known.length ? `, ${known.length} known (scripts/ui-walk-allow.json)` : '')
 );
 process.exit(problems.length ? 1 : 0);

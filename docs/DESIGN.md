@@ -2971,6 +2971,8 @@ npm run ui:walk -- --url http://127.0.0.1:4391 --coord COOKIE --volunteer COOKIE
 It fails on a page that scrolls sideways, on text or a control inside `.page-wrap` that touches
 the edge of `main` (a 0px gutter), on a signed-in page title at 0px, on a console error and on a
 listed page that does not open. CI runs it in the `e2e (walk)` shard (README "Browser checks").
+A finding waiting for its fix is listed, dated, in `scripts/ui-walk-allow.json` and printed as
+"known".
 
 **Do**
 
