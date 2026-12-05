@@ -12,8 +12,7 @@ import { weekOf } from '#lib/social.js';
 import { teamRolesFromGrants, teamsFor, type Membership } from '#lib/teams.js';
 import type { ClearedPicture, HomeData, NewItem } from '#lib/home/types.js';
 import { readerFor, newsFor } from './announcements.js';
-import { COURSE_KIND, courseVisibleTo, liveCourses } from './courses.js';
-import { listDocuments } from './documents.js';
+import { courseVisibleTo, liveCourses, publishedCourseStamps } from './courses.js';
 import { listRecaps, myRecaps } from './recap.js';
 import { listShoots } from './shoots.js';
 import { listWeek } from './social.js';
@@ -206,23 +205,22 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		// Courses published after the cut that this person may open.
 		safe<NewItem[]>([], async () => {
 			if (!can(roles, 'team.enter')) return [];
-			const [docs, live, since] = await Promise.all([
-				listDocuments(db, COURSE_KIND),
+			const [stamps, live, since] = await Promise.all([
+				publishedCourseStamps(db),
 				liveCourses(db),
 				sinceP
 			]);
 			const open = new Set(live.filter((c2) => courseVisibleTo(roles, c2)).map((c2) => c2.slug));
-			return docs
-				.filter((d) => d.status === 'published' && d.published && d.published.at > since)
-				.filter((d) => open.has(d.slug))
-				.sort((a, b) => b.published!.at.localeCompare(a.published!.at))
+			return stamps
+				.filter((d) => d.at > since && open.has(d.slug))
+				.sort((a, b) => b.at.localeCompare(a.at))
 				.slice(0, 3)
 				.map((d) => ({
 					kind: 'course' as const,
 					sem: 'courses',
-					text: `Course: ${d.published!.title}`,
+					text: `Course: ${d.title}`,
 					href: `/my/learn/c/${d.slug}`,
-					at: d.published!.at
+					at: d.at
 				}));
 		}),
 		// New people: first seen lately, in the directory and not hidden, never the viewer.
