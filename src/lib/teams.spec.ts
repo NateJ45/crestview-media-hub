@@ -64,7 +64,9 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'creative.news': ['coordinator', 'admin', 'editor'],
 	'settings.safeguarding': ['coordinator', 'admin'],
 	// The field cards (2026-12-04): the leaders and the Creative lead edit them, as they post shoots.
-	'fieldcards.edit': ['coordinator', 'admin', 'creativeLead', 'creative:lead']
+	'fieldcards.edit': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
+	// Planning Center (2026-12-04): admins only, no old grant reached anything like it.
+	'worship.planning': ['admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {

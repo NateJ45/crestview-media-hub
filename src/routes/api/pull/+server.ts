@@ -18,6 +18,7 @@ import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
 import { refreshVerseCache } from '#lib/server/bible-api.js';
+import { refreshPlanningCenter } from '#lib/server/planning-center.js';
 import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
 import { todayIso } from '#lib/server/db.js';
@@ -59,6 +60,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		// The daily verse in the NIV (BIBLE_API_KEY set only): today's and tomorrow's, at most
 		// once an hour. Never throws; unset key = no request.
 		if (env.BIBLE_API_KEY) waitUntil(refreshTodaysVerses());
+		// Planning Center plans into the worship order (off unless switched on and both PCO_*
+		// secrets are set): at most every 10 minutes. Never throws; unset token = no request.
+		if (env.PCO_APP_ID && env.PCO_SECRET) waitUntil(refreshPlanningCenter(env.DB, env));
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();

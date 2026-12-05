@@ -10,6 +10,7 @@
 	import { can } from '#lib/capabilities.js';
 	import OrderWatch from '#lib/components/admin/OrderWatch.svelte';
 	import WorshipAiCard from '#lib/components/team/WorshipAiCard.svelte';
+	import PlanningCenterCard from '#lib/components/team/PlanningCenterCard.svelte';
 	import {
 		Button,
 		DataTable,
@@ -222,6 +223,7 @@
 {/if}
 
 {#if data.ai}<WorshipAiCard ai={data.ai} />{/if}
+{#if data.pco}<PlanningCenterCard pco={data.pco} />{/if}
 
 {#if manage}
 	<DetailPanel bind:open={addOpen} title="Add a file">

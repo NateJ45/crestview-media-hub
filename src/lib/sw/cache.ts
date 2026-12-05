@@ -14,6 +14,8 @@
 // person ticked "This is a shared computer") is not saved and empties what was, so closing the
 // browser without signing out leaves nothing behind for the next person, online or not.
 
+import { dataKey, dataPagePath, FRESH_HEADER, isInstantSaved, STALE_HEADER } from '../instant.js';
+
 export const OWNER_HEADER = 'x-cv-who';
 export const SHARED_HEADER = 'x-cv-shared';
 
@@ -100,12 +102,15 @@ export interface SwDeps {
 	app: string;
 	/** Paths of the built files (leading slash). */
 	build: ReadonlySet<string>;
+	/** Tell the open pages a page's saved copy was out of date (instant revisits). */
+	notify?: (path: string) => Promise<void>;
 }
 
 export interface SwRequest {
 	url: string;
 	method: string;
 	mode: string;
+	headers?: Headers;
 }
 
 export interface Answer {
@@ -157,6 +162,45 @@ async function network(deps: SwDeps, req: Request, preload?: Promise<unknown>): 
 	return early instanceof Response ? early : deps.fetch(req);
 }
 
+/**
+ * Instant revisits for the few pages in isInstantSaved: a saved copy of the page's data is
+ * answered at once (marked x-cv-stale so the page does not keep it) while the network's copy is
+ * fetched, saved and, only if it differs, announced to the open pages, which reload that data in
+ * place. Null when there is no copy (the usual network-first path then runs).
+ */
+async function staleThenFresh(
+	deps: SwDeps,
+	req: Request & SwRequest,
+	url: URL
+): Promise<{ respond: Response; wait: Promise<unknown> } | null> {
+	const key = dataKey(url);
+	// Safe to answer before knowing who is asking: PAGES holds one person's copies at most, and
+	// every way of changing person (sign in or out, a response with another x-cv-who or none)
+	// empties it first (answer() and reconcile()). The refresh below re-checks the mark.
+	const hit = await cached(deps, PAGES, deps.origin + key);
+	if (!hit) return null;
+	const stale = await hit.text();
+	const headers = new Headers(hit.headers);
+	headers.set(STALE_HEADER, '1');
+	const wait = (async () => {
+		try {
+			const fresh = new Headers(req.headers);
+			fresh.set(FRESH_HEADER, '1');
+			const res = await deps.fetch(new Request(req.url, { headers: fresh }));
+			const who = await reconcile(deps, res, true);
+			if (!who || !res.ok || res.redirected) return;
+			const body = await res.clone().text();
+			const cache = await deps.caches.open(PAGES);
+			await cache.put(deps.origin + OWNER_KEY, new Response(who));
+			await cache.put(deps.origin + key, res.clone());
+			if (body !== stale) await deps.notify?.(dataPagePath(url.pathname));
+		} catch {
+			// Offline: the copy shown stands.
+		}
+	})();
+	return { respond: new Response(stale, { status: hit.status, headers }), wait };
+}
+
 /** A signed-in page or its data: network first, the person's own saved copy offline. */
 async function teamRequest(
 	deps: SwDeps,
@@ -174,6 +218,9 @@ async function teamRequest(
 			const cache = await deps.caches.open(PAGES);
 			await cache.put(deps.origin + OWNER_KEY, new Response(who));
 			await cache.put(key, res.clone());
+			// The same data under its exact address for instant revisits (it keeps SvelteKit's
+			// invalidated pattern, which decides what the response leaves out).
+			if (url.pathname.endsWith(DATA)) await cache.put(deps.origin + dataKey(url), res.clone());
 		}
 		return res;
 	} catch (e) {
@@ -220,7 +267,21 @@ export function answer(deps: SwDeps, req: Request & SwRequest, preload?: Promise
 		return { respond: cacheFirst(deps, deps.app, req) };
 	// Pages, their data and the search list. Pictures, files, calendars and the /api routes
 	// are left to the browser (guide pictures are under /wiki, so a saved guide keeps them).
-	if (req.mode === 'navigate' || url.pathname.endsWith(DATA) || isSavedPath(url.pathname))
+	if (req.mode === 'navigate' || url.pathname.endsWith(DATA) || isSavedPath(url.pathname)) {
+		// A saved page's data: the saved copy now, a refresh behind it. The page's own refresh
+		// asks with FRESH_HEADER and goes the normal network-first way.
+		if (
+			url.pathname.endsWith(DATA) &&
+			isInstantSaved(dataPagePath(url.pathname)) &&
+			!req.headers?.has(FRESH_HEADER)
+		) {
+			const first = staleThenFresh(deps, req, url);
+			return {
+				respond: first.then((s) => s?.respond ?? teamRequest(deps, req, url, preload)),
+				wait: first.then((s) => s?.wait)
+			};
+		}
 		return { respond: teamRequest(deps, req, url, preload) };
+	}
 	return {};
 }
