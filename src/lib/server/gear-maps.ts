@@ -49,14 +49,17 @@ const newMapId = () => {
 	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => alphabet[b % 31]).join('');
 };
 
-/** Live maps, one per room, for the list page. */
-export async function listMaps(db: D1Database): Promise<MapSummary[]> {
+/** Live maps, one per room, for the list page; `archived` for the archive view. */
+export async function listMaps(
+	db: D1Database,
+	opts: { archived?: boolean } = {}
+): Promise<MapSummary[]> {
 	const { results } = await db
 		.prepare(
 			`SELECT m.id, m.name, m.room, m.updated_at,
 			   (SELECT COUNT(*) FROM gear_map_boxes b WHERE b.map_id = m.id AND b.archived_at IS NULL) AS boxes,
 			   (SELECT COUNT(*) FROM gear_map_lines l WHERE l.map_id = m.id AND l.archived_at IS NULL) AS lines
-			 FROM gear_maps m WHERE m.archived_at IS NULL ORDER BY m.room COLLATE NOCASE, m.name COLLATE NOCASE`
+			 FROM gear_maps m WHERE m.archived_at IS ${opts.archived ? 'NOT NULL' : 'NULL'} ORDER BY m.room COLLATE NOCASE, m.name COLLATE NOCASE`
 		)
 		.all<{
 			id: string;
