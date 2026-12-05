@@ -5,7 +5,7 @@
 	// the picked box shows a handle to drag a line out of; the editor owns what those do.
 	// Planned and retiring parts carry a word and a pattern (never colour alone, never amber, which
 	// is "Watch it"). A trace lights one path and draws it along; the rest dims.
-	import { Button } from '#lib/components/ui/index.js';
+	import { IconButton } from '#lib/components/ui/index.js';
 	import { GEAR_ICON_PATHS } from '#lib/gear-icons.js';
 	import {
 		boxName,
@@ -30,6 +30,8 @@
 		photos = {},
 		editing = false,
 		linking = null,
+		fill = false,
+		still = false,
 		onpick,
 		onlinepick,
 		onboxdown,
@@ -48,6 +50,11 @@
 		editing?: boolean;
 		/** A line being dragged out of a box, to the point (x, y) in map units. */
 		linking?: { from: string; x: number; y: number } | null;
+		/** Fill the parent's height (the map screens): the picture then fits both ways and sits in
+		 *  the middle. Off (a printed sheet), it fits the width and is as tall as it needs. */
+		fill?: boolean;
+		/** A picture to read, never to zoom (the plan sheet): no fit and zoom buttons. */
+		still?: boolean;
 		onpick?: (id: string) => void;
 		onlinepick?: (id: string) => void;
 		onboxdown?: (e: PointerEvent, box: ViewBox) => void;
@@ -59,10 +66,31 @@
 
 	let svg = $state<SVGSVGElement>();
 	let viewport = $state(0);
+	let viewportH = $state(0);
 	let zoom = $state(1);
 
-	// The picture starts fitted to the width of its box (a phone sees the whole thing at once).
-	const fit = $derived(viewport ? Math.min(1, viewport / map.width) : 1);
+	// The picture starts fitted to its box (a phone sees the whole thing at once): to the width,
+	// and when it fills a panel to the height too, clear of the controls along the bottom edge.
+	const BAND = 56;
+	// What is drawn: the whole map while editing (there has to be room to drag into), otherwise
+	// just the part that holds boxes, with a margin, so a small drawing on a large map is not a
+	// speck in an empty frame. Reading a map may also scale it up a little to use the panel.
+	const view = $derived.by(() => {
+		const whole = { x: 0, y: 0, w: map.width, h: map.height };
+		if (editing || !map.boxes.length) return whole;
+		const pad = GRID * 2;
+		const x0 = Math.max(0, Math.min(...map.boxes.map((b) => b.x)) - pad);
+		const y0 = Math.max(0, Math.min(...map.boxes.map((b) => b.y)) - pad);
+		const x1 = Math.min(map.width, Math.max(...map.boxes.map((b) => b.x + b.w)) + pad);
+		const y1 = Math.min(map.height, Math.max(...map.boxes.map((b) => b.y + b.h)) + pad);
+		return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : whole;
+	});
+	const fit = $derived.by(() => {
+		if (!viewport) return 1;
+		const w = viewport / view.w;
+		const h = fill && viewportH > BAND * 3 ? (viewportH - BAND) / view.h : Infinity;
+		return Math.min(editing || !fill ? 1 : 1.5, w, h);
+	});
 	const scale = $derived(fit * zoom);
 
 	/** A pointer position in map units. */
@@ -70,8 +98,8 @@
 		const r = svg?.getBoundingClientRect();
 		if (!r || !r.width) return { x: 0, y: 0 };
 		return {
-			x: ((e.clientX - r.left) / r.width) * map.width,
-			y: ((e.clientY - r.top) / r.height) * map.height
+			x: view.x + ((e.clientX - r.left) / r.width) * view.w,
+			y: view.y + ((e.clientY - r.top) / r.height) * view.h
 		};
 	}
 	/** Screen pixels for one map unit. */
@@ -121,15 +149,279 @@
 	}
 </script>
 
-<div class="bar">
-	<div class="zoom" role="group" aria-label="Zoom">
-		<Button variant="secondary" size="sm" onclick={() => step(1 / 1.25)} disabled={zoom <= 0.5}>
-			Zoom out
-		</Button>
-		<Button variant="secondary" size="sm" onclick={() => step(1.25)} disabled={zoom >= 4}>
-			Zoom in
-		</Button>
-		<Button variant="quiet" size="sm" onclick={() => (zoom = 1)} disabled={zoom === 1}>Fit</Button>
+<div class="stage" class:fill>
+	<div class="pic">
+		<!-- A scrollable region is keyboard reachable (arrow keys pan it). -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			class="frame"
+			data-tour="map-picture"
+			bind:clientWidth={viewport}
+			bind:clientHeight={viewportH}
+			tabindex="0"
+			role="region"
+			aria-label="Map picture"
+		>
+			<div class="mid" class:still>
+				<svg
+					bind:this={svg}
+					style:width="{view.w * scale}px"
+					style:height="{view.h * scale}px"
+					viewBox="{view.x} {view.y} {view.w} {view.h}"
+					role="group"
+					aria-label="The map. The text version lists every box and what it connects to."
+				>
+					<defs>
+						<marker
+							id="arrow-{uid}"
+							viewBox="0 0 10 10"
+							refX="9"
+							refY="5"
+							markerWidth="9"
+							markerHeight="9"
+							orient="auto-start-reverse"
+						>
+							<path d="M0 0L10 5L0 10z" class="arrow" />
+						</marker>
+						<pattern
+							id="grid-{uid}"
+							width={GRID * 2}
+							height={GRID * 2}
+							patternUnits="userSpaceOnUse"
+						>
+							<path d="M{GRID * 2} 0H0V{GRID * 2}" class="grid" fill="none" />
+						</pattern>
+						<!-- Retiring: diagonal strokes across the face, plus the word. -->
+						<pattern
+							id="strike-{uid}"
+							width="10"
+							height="10"
+							patternUnits="userSpaceOnUse"
+							patternTransform="rotate(45)"
+						>
+							<path d="M0 0V10" class="strike" />
+						</pattern>
+					</defs>
+					<rect width={map.width} height={map.height} fill="url(#grid-{uid})" />
+
+					{#each map.lines as l (l.id)}
+						{@const a = byId.get(l.from)}
+						{@const b = byId.get(l.to)}
+						{#if a && b}
+							{@const p = linePath(a, b)}
+							{@const hot = lit?.lines.has(l.id)}
+							<g
+								class="line {l.status}"
+								class:dim={lit && !hot}
+								class:on={pickedLine === l.id}
+								class:hit={!!onlinepick}
+							>
+								<title>{cableWords(l, boxName(a), boxName(b))}. {lineWords(l.kind, l.label)}</title>
+								{#if l.status === 'planned'}
+									<!-- A hollow cable: an outline with the gap left open. -->
+									<path d={p.d} fill="none" class="hollow" stroke-width="6" />
+								{/if}
+								<path
+									d={p.d}
+									fill="none"
+									class="run"
+									stroke-width={pickedLine === l.id ? 4 : 2.5}
+									stroke-dasharray={LINE_KIND_INFO[l.kind].dash}
+									marker-end="url(#arrow-{uid})"
+								/>
+								{#if l.status === 'planned'}
+									<path d={p.d} fill="none" class="gap" stroke-width="2" />
+								{/if}
+								{#if hot}
+									<path d={p.d} fill="none" class="flow" pathLength="100" stroke-width="4" />
+								{/if}
+								{#if onlinepick}
+									<!-- A wide invisible stroke to click; the same lines are rows in the list. -->
+									<path
+										d={p.d}
+										class="grab"
+										fill="none"
+										stroke-width="16"
+										role="presentation"
+										onclick={() => onlinepick(l.id)}
+									/>
+								{/if}
+								{#if l.fromPort && roomForPorts(p.points)}
+									{@const q = portAt(p.points, 'from')}
+									<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
+										{ellipsis(l.fromPort, 14)}
+									</text>
+								{/if}
+								{#if l.toPort && roomForPorts(p.points)}
+									{@const q = portAt(p.points, 'to')}
+									<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
+										{ellipsis(l.toPort, 14)}
+									</text>
+								{/if}
+								{#if l.label || STATUS_WORD[l.status]}
+									<text
+										x={p.mid.x}
+										y={p.mid.y - 6}
+										text-anchor="middle"
+										class="line-label"
+										class:gone={l.status === 'retiring'}
+									>
+										{[STATUS_WORD[l.status], l.label].filter(Boolean).join(' · ')}
+									</text>
+								{/if}
+							</g>
+						{/if}
+					{/each}
+
+					{#if linking}
+						{@const from = byId.get(linking.from)}
+						{#if from}
+							<path
+								class="linking"
+								d="M{from.x + from.w} {from.y + from.h / 2} L{linking.x} {linking.y}"
+								fill="none"
+								stroke-width="2.5"
+								stroke-dasharray="6 5"
+							/>
+						{/if}
+					{/if}
+
+					{#each map.boxes as b (b.id)}
+						{@const photo = photoOf(b)}
+						<g
+							class="box {b.status}"
+							class:picked={picked === b.id}
+							class:plain={!b.gear}
+							class:dim={lit && !lit.boxes.has(b.id)}
+							class:start={lit && picked === b.id}
+							class:editing
+							transform="translate({b.x} {b.y})"
+						>
+							<!-- The drawing is for the eye; the button over it (below) carries the name in full. -->
+							<g aria-hidden="true">
+								<rect
+									class="face"
+									width={b.w}
+									height={b.h}
+									rx="8"
+									stroke-dasharray={b.gone ? '5 4' : b.status === 'planned' ? '9 5' : ''}
+								/>
+								{#if b.status === 'retiring'}
+									<rect class="struck" width={b.w} height={b.h} rx="8" fill="url(#strike-{uid})" />
+								{/if}
+								{#if b.gear}
+									<rect class="tint" width="6" height={b.h} rx="3" style:fill={tint(b)} />
+									{#if photo}
+										<clipPath id="clip-{uid}-{b.id}">
+											<rect x="16" y={(b.h - 36) / 2} width="36" height="36" rx="6" />
+										</clipPath>
+										<image
+											href={photo.src}
+											x="16"
+											y={(b.h - 36) / 2}
+											width="36"
+											height="36"
+											preserveAspectRatio="xMidYMid slice"
+											clip-path="url(#clip-{uid}-{b.id})"
+										/>
+									{:else}
+										<g
+											class="icon"
+											transform="translate(16 {(b.h - 24) / 2})"
+											style:color={tint(b)}
+										>
+											<path d={GEAR_ICON_PATHS[b.gear.kind]} />
+										</g>
+									{/if}
+								{/if}
+								<text
+									class="name"
+									x={textLeft(b)}
+									y={lampWords(b) || STATUS_WORD[b.status] ? b.h / 2 - 8 : b.h / 2}
+									text-anchor={b.gear ? 'start' : 'middle'}
+									dominant-baseline="central"
+								>
+									{ellipsis(boxName(b), maxChars(b))}
+								</text>
+								{#if STATUS_WORD[b.status]}
+									<text class="status" x={textLeft(b)} y={b.h / 2 + 10} dominant-baseline="central">
+										{STATUS_WORD[b.status]}
+									</text>
+								{:else if b.gear && lampWords(b)}
+									<g class="lamp {b.gear.state}" transform="translate({textLeft(b)} {b.h / 2 + 3})">
+										{#if b.gear.state === 'watch'}
+											<path d="M7 1L13 12H1zM7 5.200v3M7 10v.1" />
+										{:else if b.gear.state === 'out'}
+											<path d="M2 2l10 10M12 2L2 12" />
+										{:else}
+											<!-- An open fault on a working item: a ring, not a warning triangle. -->
+											<circle cx="7" cy="7" r="5" />
+										{/if}
+										<text x="20" y="7" dominant-baseline="central">{lampWords(b)}</text>
+									</g>
+								{/if}
+							</g>
+							<!-- The button: a clear rect over the whole box, so its name is the full one (the drawn
+				     name may be cut short) and the press target is the box itself. -->
+							<rect
+								class="hitbox"
+								width={b.w}
+								height={b.h}
+								rx="8"
+								role="button"
+								tabindex="0"
+								aria-label="{boxName(b)}. {summary(b)}. {editing
+									? 'Pick it. Arrow keys move it one step.'
+									: 'Open details.'}"
+								aria-pressed={picked === b.id}
+								onclick={() => onpick?.(b.id)}
+								onpointerdown={(e) => onboxdown?.(e, b)}
+								onpointermove={(e) => onboxmove?.(e, b)}
+								onpointerup={(e) => onboxup?.(e, b)}
+								onkeydown={(e) => {
+									if (e.key === 'Enter' || e.key === ' ') {
+										e.preventDefault();
+										onpick?.(b.id);
+									} else onboxkey?.(e, b);
+								}}
+							/>
+							{#if editing && picked === b.id}
+								<!-- Drag from here to another box to draw a line (or use "Connect to..."). -->
+								<circle
+									class="handle"
+									cx={b.w}
+									cy={b.h / 2}
+									r="9"
+									role="presentation"
+									onpointerdown={(e) => {
+										e.stopPropagation();
+										onhandledown?.(e, b);
+									}}
+								/>
+							{/if}
+						</g>
+					{/each}
+				</svg>
+			</div>
+		</div>
+		<!-- Fit and zoom sit over the bottom left corner of the picture; the line key bottom right. -->
+		{#if !still}
+			<div class="zoom" role="group" aria-label="Zoom">
+				<IconButton
+					icon="minus-circle"
+					label="Zoom out"
+					onclick={() => step(1 / 1.25)}
+					disabled={zoom <= 0.5}
+				/>
+				<IconButton icon="plus" label="Zoom in" onclick={() => step(1.25)} disabled={zoom >= 4} />
+				<IconButton
+					icon="fit"
+					label="Fit the whole map"
+					onclick={() => (zoom = 1)}
+					disabled={zoom === 1}
+				/>
+			</div>
+		{/if}
 	</div>
 	{#if used.length}
 		<ul class="key" aria-label="Line key">
@@ -153,237 +445,6 @@
 	{/if}
 </div>
 
-<!-- A scrollable region is keyboard reachable (arrow keys pan it). -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div
-	class="frame"
-	data-tour="map-picture"
-	bind:clientWidth={viewport}
-	tabindex="0"
-	role="region"
-	aria-label="Map picture"
->
-	<svg
-		bind:this={svg}
-		style:width="{map.width * scale}px"
-		style:height="{map.height * scale}px"
-		viewBox="0 0 {map.width} {map.height}"
-		role="group"
-		aria-label="The map. The text version lists every box and what it connects to."
-	>
-		<defs>
-			<marker
-				id="arrow-{uid}"
-				viewBox="0 0 10 10"
-				refX="9"
-				refY="5"
-				markerWidth="9"
-				markerHeight="9"
-				orient="auto-start-reverse"
-			>
-				<path d="M0 0L10 5L0 10z" class="arrow" />
-			</marker>
-			<pattern id="grid-{uid}" width={GRID * 2} height={GRID * 2} patternUnits="userSpaceOnUse">
-				<path d="M{GRID * 2} 0H0V{GRID * 2}" class="grid" fill="none" />
-			</pattern>
-			<!-- Retiring: diagonal strokes across the face, plus the word. -->
-			<pattern
-				id="strike-{uid}"
-				width="10"
-				height="10"
-				patternUnits="userSpaceOnUse"
-				patternTransform="rotate(45)"
-			>
-				<path d="M0 0V10" class="strike" />
-			</pattern>
-		</defs>
-		<rect width={map.width} height={map.height} fill="url(#grid-{uid})" />
-
-		{#each map.lines as l (l.id)}
-			{@const a = byId.get(l.from)}
-			{@const b = byId.get(l.to)}
-			{#if a && b}
-				{@const p = linePath(a, b)}
-				{@const hot = lit?.lines.has(l.id)}
-				<g
-					class="line {l.status}"
-					class:dim={lit && !hot}
-					class:on={pickedLine === l.id}
-					class:hit={!!onlinepick}
-				>
-					<title>{cableWords(l, boxName(a), boxName(b))}. {lineWords(l.kind, l.label)}</title>
-					{#if l.status === 'planned'}
-						<!-- A hollow cable: an outline with the gap left open. -->
-						<path d={p.d} fill="none" class="hollow" stroke-width="6" />
-					{/if}
-					<path
-						d={p.d}
-						fill="none"
-						class="run"
-						stroke-width={pickedLine === l.id ? 4 : 2.5}
-						stroke-dasharray={LINE_KIND_INFO[l.kind].dash}
-						marker-end="url(#arrow-{uid})"
-					/>
-					{#if l.status === 'planned'}
-						<path d={p.d} fill="none" class="gap" stroke-width="2" />
-					{/if}
-					{#if hot}
-						<path d={p.d} fill="none" class="flow" pathLength="100" stroke-width="4" />
-					{/if}
-					{#if onlinepick}
-						<!-- A wide invisible stroke to click; the same lines are rows in the list. -->
-						<path
-							d={p.d}
-							class="grab"
-							fill="none"
-							stroke-width="16"
-							role="presentation"
-							onclick={() => onlinepick(l.id)}
-						/>
-					{/if}
-					{#if l.fromPort && roomForPorts(p.points)}
-						{@const q = portAt(p.points, 'from')}
-						<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
-							{ellipsis(l.fromPort, 14)}
-						</text>
-					{/if}
-					{#if l.toPort && roomForPorts(p.points)}
-						{@const q = portAt(p.points, 'to')}
-						<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
-							{ellipsis(l.toPort, 14)}
-						</text>
-					{/if}
-					{#if l.label || STATUS_WORD[l.status]}
-						<text
-							x={p.mid.x}
-							y={p.mid.y - 6}
-							text-anchor="middle"
-							class="line-label"
-							class:gone={l.status === 'retiring'}
-						>
-							{[STATUS_WORD[l.status], l.label].filter(Boolean).join(' · ')}
-						</text>
-					{/if}
-				</g>
-			{/if}
-		{/each}
-
-		{#if linking}
-			{@const from = byId.get(linking.from)}
-			{#if from}
-				<path
-					class="linking"
-					d="M{from.x + from.w} {from.y + from.h / 2} L{linking.x} {linking.y}"
-					fill="none"
-					stroke-width="2.5"
-					stroke-dasharray="6 5"
-				/>
-			{/if}
-		{/if}
-
-		{#each map.boxes as b (b.id)}
-			{@const photo = photoOf(b)}
-			<g
-				class="box {b.status}"
-				class:picked={picked === b.id}
-				class:plain={!b.gear}
-				class:dim={lit && !lit.boxes.has(b.id)}
-				class:start={lit && picked === b.id}
-				class:editing
-				transform="translate({b.x} {b.y})"
-				role="button"
-				tabindex="0"
-				aria-label="{boxName(b)}. {summary(b)}. {editing
-					? 'Pick it. Arrow keys move it one step.'
-					: 'Open details.'}"
-				aria-pressed={picked === b.id}
-				onclick={() => onpick?.(b.id)}
-				onpointerdown={(e) => onboxdown?.(e, b)}
-				onpointermove={(e) => onboxmove?.(e, b)}
-				onpointerup={(e) => onboxup?.(e, b)}
-				onkeydown={(e) => {
-					if (e.key === 'Enter' || e.key === ' ') {
-						e.preventDefault();
-						onpick?.(b.id);
-					} else onboxkey?.(e, b);
-				}}
-			>
-				<rect
-					class="face"
-					width={b.w}
-					height={b.h}
-					rx="8"
-					stroke-dasharray={b.gone ? '5 4' : b.status === 'planned' ? '9 5' : ''}
-				/>
-				{#if b.status === 'retiring'}
-					<rect class="struck" width={b.w} height={b.h} rx="8" fill="url(#strike-{uid})" />
-				{/if}
-				{#if b.gear}
-					<rect class="tint" width="6" height={b.h} rx="3" style:fill={tint(b)} />
-					{#if photo}
-						<clipPath id="clip-{uid}-{b.id}">
-							<rect x="16" y={(b.h - 36) / 2} width="36" height="36" rx="6" />
-						</clipPath>
-						<image
-							href={photo.src}
-							x="16"
-							y={(b.h - 36) / 2}
-							width="36"
-							height="36"
-							preserveAspectRatio="xMidYMid slice"
-							clip-path="url(#clip-{uid}-{b.id})"
-						/>
-					{:else}
-						<g class="icon" transform="translate(16 {(b.h - 24) / 2})" style:color={tint(b)}>
-							<path d={GEAR_ICON_PATHS[b.gear.kind]} />
-						</g>
-					{/if}
-				{/if}
-				<text
-					class="name"
-					x={textLeft(b)}
-					y={lampWords(b) || STATUS_WORD[b.status] ? b.h / 2 - 8 : b.h / 2}
-					text-anchor={b.gear ? 'start' : 'middle'}
-					dominant-baseline="central"
-				>
-					{ellipsis(boxName(b), maxChars(b))}
-				</text>
-				{#if STATUS_WORD[b.status]}
-					<text class="status" x={textLeft(b)} y={b.h / 2 + 10} dominant-baseline="central">
-						{STATUS_WORD[b.status]}
-					</text>
-				{:else if b.gear && lampWords(b)}
-					<g class="lamp {b.gear.state}" transform="translate({textLeft(b)} {b.h / 2 + 3})">
-						{#if b.gear.state === 'watch'}
-							<path d="M7 1L13 12H1zM7 5.200v3M7 10v.1" />
-						{:else if b.gear.state === 'out'}
-							<path d="M2 2l10 10M12 2L2 12" />
-						{:else}
-							<!-- An open fault on a working item: a ring, not a warning triangle. -->
-							<circle cx="7" cy="7" r="5" />
-						{/if}
-						<text x="20" y="7" dominant-baseline="central">{lampWords(b)}</text>
-					</g>
-				{/if}
-				{#if editing && picked === b.id}
-					<!-- Drag from here to another box to draw a line (or use "Connect to..."). -->
-					<circle
-						class="handle"
-						cx={b.w}
-						cy={b.h / 2}
-						r="9"
-						role="presentation"
-						onpointerdown={(e) => {
-							e.stopPropagation();
-							onhandledown?.(e, b);
-						}}
-					/>
-				{/if}
-			</g>
-		{/each}
-	</svg>
-</div>
-
 <style>
 	@media print {
 		.zoom {
@@ -393,26 +454,79 @@
 			overflow: visible;
 		}
 	}
-	.bar {
+	.stage {
+		position: relative;
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3) var(--s-5);
+		flex-direction: column;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	.stage.fill {
+		height: 100%;
+		min-height: 0;
+	}
+	.pic {
+		position: relative;
+		min-width: 0;
+	}
+	.fill .pic {
+		flex: 1 1 auto;
+		min-height: 0;
+	}
+	.fill .frame {
+		height: 100%;
+		max-height: none;
+	}
+	/* The picture sits in the middle of a frame larger than it, and scrolls when it is larger. */
+	.mid {
+		display: grid;
+		place-items: center;
+		min-width: 100%;
+		min-height: 100%;
+		width: max-content;
+	}
+	.mid {
+		padding-bottom: calc(var(--icon-btn) + var(--s-6));
+	}
+	.mid.still {
+		padding-bottom: 0;
+	}
+	@media print {
+		.mid {
+			padding-bottom: 0;
+		}
 	}
 	.zoom {
+		position: absolute;
+		left: var(--s-3);
+		bottom: var(--s-3);
 		display: flex;
-		gap: var(--s-2);
+		gap: var(--s-h);
+		padding: var(--s-h);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: var(--e-2);
 	}
 	.key {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2) var(--s-4);
+		gap: var(--s-1) var(--s-4);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.fill .key {
+		position: absolute;
+		right: var(--s-3);
+		bottom: var(--s-3);
+		max-width: calc(100% - 11rem);
+		justify-content: flex-end;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: var(--e-2);
 	}
 	.key li {
 		display: inline-flex;
@@ -511,10 +625,15 @@
 	}
 	.box {
 		cursor: pointer;
+	}
+	.hitbox {
+		fill: transparent;
 		outline: none;
 	}
 	.box.editing {
 		cursor: grab;
+	}
+	.box.editing .hitbox {
 		touch-action: none;
 	}
 	.face {
@@ -540,7 +659,7 @@
 	.box:hover .face {
 		stroke: var(--ink2);
 	}
-	.box:focus-visible .face {
+	.box:has(.hitbox:focus-visible) .face {
 		stroke: var(--acc);
 		stroke-width: 4;
 	}

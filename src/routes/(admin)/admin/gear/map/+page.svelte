@@ -5,6 +5,7 @@
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { mapEditHref } from '#lib/gear-map.js';
 	import { spotEditHref } from '#lib/shot-spots.js';
+	import BlankPanel from '#lib/components/gear/BlankPanel.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -42,12 +43,14 @@
 			</ul>
 		</Card>
 	{:else}
-		<EmptyState title="No booth map yet" icon="layers">
-			Draw one for each room, then the team can follow a signal from the desk to the stream.
-			{#snippet action()}
-				<Button href="/admin/gear/map/new" icon="plus">New map</Button>
-			{/snippet}
-		</EmptyState>
+		<BlankPanel>
+			<EmptyState kind="first" title="No booth map yet" icon="layers">
+				Draw one for each room, then the team can follow a signal from the desk to the stream.
+				{#snippet action()}
+					<Button href="/admin/gear/map/new" icon="plus">New map</Button>
+				{/snippet}
+			</EmptyState>
+		</BlankPanel>
 	{/if}
 
 	{#if data.archived.length}

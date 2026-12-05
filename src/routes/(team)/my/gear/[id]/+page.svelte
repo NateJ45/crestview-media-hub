@@ -3,9 +3,7 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import FaultForm from '#lib/components/gear/FaultForm.svelte';
 	import GearDetail from '#lib/components/gear/GearDetail.svelte';
-	import GearState from '#lib/components/gear/GearState.svelte';
 	import KitPanel from '#lib/components/gear/KitPanel.svelte';
-	import OnMap from '#lib/components/gear/OnMap.svelte';
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import type { PageProps } from './$types';
 
@@ -32,24 +30,13 @@
 					}
 				}
 			: undefined}
-	>
-		{#snippet meta()}
-			<GearState state={data.item.state} />
-		{/snippet}
-	</PageHeader>
+	/>
 	{#if sent}<Notice>{sent}</Notice>{/if}
-	{#if data.kit}
-		<KitPanel
-			itemId={data.item.id}
-			job={data.item.job}
-			loan={data.kit.loan}
-			today={data.kit.today}
-			canTake={data.kit.canTake}
-			leader={data.kit.leader}
-		/>
-	{/if}
-	<OnMap maps={data.maps} impact={data.impact} />
 	<GearDetail
+		maps={data.maps}
+		impact={data.impact}
+		upkeep={data.upkeep}
+		today={data.today}
 		item={data.item}
 		guides={data.guides}
 		faults={data.faults}
@@ -57,7 +44,20 @@
 		documents={data.documents}
 		photo={data.photo}
 		nearby={data.nearby}
-	/>
+	>
+		{#snippet actions()}
+			{#if data.kit}
+				<KitPanel
+					itemId={data.item.id}
+					job={data.item.job}
+					loan={data.kit.loan}
+					today={data.kit.today}
+					canTake={data.kit.canTake}
+					leader={data.kit.leader}
+				/>
+			{/if}
+		{/snippet}
+	</GearDetail>
 </div>
 
 <FaultForm

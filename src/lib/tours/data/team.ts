@@ -494,8 +494,9 @@ export const teamTours: Tour[] = [
 		]
 	},
 	{
+		// Version 2 (2026-12-05): one inventory table with Needs attention and Due soon.
 		id: 'gear',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Gear',
 		cap: 'gear.read',
@@ -509,21 +510,22 @@ export const teamTours: Tour[] = [
 			},
 			{
 				target: 'gear-filters',
-				title: 'Filter the list',
-				body: 'By job or by room.',
+				title: 'Narrow the list',
+				body: 'Needs attention, Due soon, or by name, job and room.',
 				place: 'bottom'
 			},
 			{
 				target: 'gear-item',
 				title: 'One item',
-				body: 'What it is for and how it is doing. Open it to report a fault.',
+				body: 'Its state, its next upkeep and any open fault. Open it to report one.',
 				place: 'right'
 			}
 		]
 	},
 	{
+		// Version 2 (2026-12-05): a pick opens beside the picture; cables can be picked too.
 		id: 'gear-map',
-		version: 1,
+		version: 2,
 		kind: 'page',
 		name: 'Booth map',
 		cap: 'gear.read',
@@ -532,7 +534,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'map-picture',
 				title: 'The booth, drawn',
-				body: 'Each box is a thing in the room and each line is a cable. Tap a box to see what feeds it.',
+				body: 'Each box is a thing in the room and each line is a cable. Tap either to see what it joins.',
 				place: 'bottom'
 			},
 			{

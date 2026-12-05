@@ -1,46 +1,58 @@
 <script lang="ts">
-	// Gear upkeep: recurring jobs on gear and rooms, grouped by when they are due. Due is neutral;
-	// "Overdue" is amber words, never red (Gear rule). Anyone on the team marks a job done with an
-	// optional note and its next date rolls; leaders add, edit and archive.
+	// Gear upkeep (docs/DESIGN.md "Upkeep"): the recurring jobs on gear and rooms as ONE table,
+	// soonest first: the job and where, its rule as a plain sentence ("Every 4 weeks"), who
+	// usually does it, when it was last done and when it is next due, with a quick Done in the
+	// row. Three chips narrow it (All, Due now, Coming up). A row opens the job beside the list
+	// (a bottom sheet on a phone): how to do it, its guide, the last few Dones, and Done with an
+	// optional note. Leaders add, edit and archive from there. Due is neutral; "Overdue" is
+	// amber words, never red (Gear rule).
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import Notice from '#lib/components/content/Notice.svelte';
 	import GearTabs from '#lib/components/gear/GearTabs.svelte';
 	import UpkeepForm from '#lib/components/gear/UpkeepForm.svelte';
-	import { Badge, Button, Card, EmptyState, Field, PageHeader } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		Chip,
+		ChipRow,
+		DataTable,
+		DetailPanel,
+		EmptyState,
+		Field,
+		PageHeader,
+		Sheet,
+		StatusChip
+	} from '#lib/components/ui/index.js';
+	import type { Column } from '#lib/components/ui/data-table.js';
 	import { everyWords, upkeepState, upkeepWords, type UpkeepProblems } from '#lib/gear-upkeep.js';
 	import { expand } from '#lib/motion.js';
 	import type { ActionData, PageProps } from '../../../routes/(team)/my/gear/upkeep/$types';
 
 	let { data, form }: Pick<PageProps, 'data' | 'form'> = $props();
+	type Job = (typeof data.jobs)[number];
 
 	// "30 Oct" for a stored YYYY-MM-DD (noon, so no time zone can move the day).
 	const shortDate = (iso: string) =>
 		new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 
+	type Show = '' | 'due' | 'soon';
+	let show = $state<Show>('');
 	let adding = $state(false);
-	let editing = $state<string | null>(null);
-	let notes = $state<Record<string, string>>({});
+	let openId = $state<string | null>(null);
+	let editing = $state(false);
+	let note = $state('');
 	let busyId = $state<string | null>(null);
 
-	const groups = $derived.by(() => {
-		const g = {
-			due: [] as typeof data.jobs,
-			soon: [] as typeof data.jobs,
-			later: [] as typeof data.jobs
-		};
-		for (const j of data.jobs) {
-			const s = upkeepState(j.nextDue, data.today);
-			if (s === 'due' || s === 'overdue') g.due.push(j);
-			else if (s === 'soon') g.soon.push(j);
-			else g.later.push(j);
-		}
-		return g;
-	});
-	const sections = $derived([
-		{ key: 'due', title: 'Due now', jobs: groups.due },
-		{ key: 'soon', title: 'Coming up', jobs: groups.soon },
-		{ key: 'later', title: 'Later', jobs: groups.later }
-	]);
+	const stateOf = (j: Job) => upkeepState(j.nextDue, data.today);
+	const isDue = (j: Job) => stateOf(j) === 'due' || stateOf(j) === 'overdue';
+	const dueCount = $derived(data.jobs.filter(isDue).length);
+	const soonCount = $derived(data.jobs.filter((j) => stateOf(j) === 'soon').length);
+	const shown = $derived(
+		data.jobs
+			.filter((j) => (show === 'due' ? isDue(j) : show === 'soon' ? stateOf(j) === 'soon' : true))
+			.sort((a, b) => a.nextDue.localeCompare(b.nextDue))
+	);
+	const current = $derived(data.jobs.find((j) => j.id === openId) ?? null);
 
 	const problems = $derived(
 		((form as (ActionData & { problems?: UpkeepProblems; editing?: string }) | null)?.problems ??
@@ -48,234 +60,411 @@
 	);
 	const formEditing = $derived((form as { editing?: string } | null)?.editing ?? '');
 	const message = $derived((form as { message?: string } | null)?.message ?? '');
-	const where = (j: (typeof data.jobs)[number]) => j.gearName || j.room || 'Whole room';
+	const where = (j: Job) => j.gearName || j.room || 'Whole room';
+	const lastWords = (j: Job) =>
+		j.lastDone ? `${shortDate(j.lastDone)}${j.lastDoneBy ? ` by ${j.lastDoneBy}` : ''}` : '';
+	const tone = (j: Job) =>
+		stateOf(j) === 'overdue' ? 'warn' : stateOf(j) === 'later' ? 'neutral' : 'info';
+
+	function openJob(j: Job) {
+		openId = j.id;
+		editing = false;
+		note = '';
+	}
+
+	const columns: Column<Job>[] = [
+		{
+			key: 'what',
+			label: 'Job',
+			type: 'custom',
+			role: 'primary',
+			minWidth: '14rem',
+			value: (j) => j.what
+		},
+		{ key: 'where', label: 'Where', role: 'secondary', wideOnly: true, value: where },
+		{
+			key: 'rule',
+			label: 'How often',
+			role: 'meta',
+			minWidth: '9.5rem',
+			value: (j) => everyWords(j.everyN, j.everyUnit)
+		},
+		{ key: 'role', label: 'Usually', role: 'hide', wideOnly: true },
+		{
+			key: 'last',
+			label: 'Last done',
+			role: 'hide',
+			wideOnly: true,
+			minWidth: '8.5rem',
+			value: lastWords
+		},
+		{
+			key: 'next',
+			label: 'Next due',
+			type: 'chip',
+			role: 'status',
+			minWidth: '12rem',
+			value: (j) => upkeepWords(j.nextDue, data.today),
+			tone
+		},
+		{ key: 'done', label: 'Mark done', type: 'actions', phoneHide: () => true }
+	];
 </script>
 
 <svelte:head><title>Gear upkeep · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap page-col">
+<div class="page-wrap page-col" class:fill={data.jobs.length === 0}>
 	<PageHeader
 		title="Gear"
-		status={groups.due.length
-			? `${groups.due.length} due now · ${data.jobs.length} ${data.jobs.length === 1 ? 'job' : 'jobs'}`
+		status={dueCount
+			? `${dueCount} due now · ${data.jobs.length} ${data.jobs.length === 1 ? 'job' : 'jobs'}`
 			: `${data.jobs.length} ${data.jobs.length === 1 ? 'job' : 'jobs'}, all up to date`}
-		lede="The regular jobs that keep the booths working: what, how often and when it was last done."
-	>
-		{#snippet actions()}
-			{#if data.manage}
-				<Button icon="plus" onclick={() => (adding = !adding)}>Add a job</Button>
-			{/if}
-		{/snippet}
-	</PageHeader>
+		lede="The regular jobs that keep the booths working."
+		primary={data.manage
+			? { label: 'Add a job', icon: 'plus', onclick: () => (adding = true) }
+			: undefined}
+	/>
 	<GearTabs current="/my/gear/upkeep" />
 
-	{#if message}<p class="note" role="status">{message}</p>{/if}
-
-	{#if adding && data.manage}
-		<div transition:expand>
-			<Card title="Add a job">
-				<UpkeepForm
-					items={data.items}
-					guides={data.guides}
-					problems={formEditing ? {} : problems}
-					oncancel={() => (adding = false)}
-					onsaved={() => (adding = false)}
-				/>
-			</Card>
-		</div>
-	{/if}
+	{#if message}<Notice>{message}</Notice>{/if}
 
 	{#if data.jobs.length === 0}
-		<EmptyState title="No regular jobs yet" icon="wrench">
-			A leader can add the jobs that come round, like fresh mic batteries or a firmware check.
-		</EmptyState>
+		<div class="blank">
+			<EmptyState title="No regular jobs yet" icon="wrench">
+				{data.manage
+					? 'Add the jobs that come round, like fresh microphone batteries or a firmware check. Each one gets a rule and shows here when it is due.'
+					: 'A leader adds the jobs that come round, like fresh microphone batteries. They show here when they are due.'}
+				{#snippet action()}
+					{#if data.manage}
+						<Button icon="plus" onclick={() => (adding = true)}>Add a job</Button>
+					{/if}
+				{/snippet}
+			</EmptyState>
+		</div>
+	{:else}
+		<DataTable
+			{columns}
+			rows={shown}
+			rowKey={(j) => j.id}
+			caption="Upkeep jobs"
+			onrowclick={openJob}
+		>
+			{#snippet toolbar()}
+				<ChipRow label="Which jobs to show">
+					<Chip
+						label="All"
+						count={data.jobs.length}
+						selected={show === ''}
+						onclick={() => (show = '')}
+					/>
+					<Chip
+						label="Due now"
+						icon="wrench"
+						count={dueCount}
+						selected={show === 'due'}
+						onclick={() => (show = show === 'due' ? '' : 'due')}
+					/>
+					<Chip
+						label="Coming up"
+						icon="clock"
+						count={soonCount}
+						selected={show === 'soon'}
+						onclick={() => (show = show === 'soon' ? '' : 'soon')}
+					/>
+				</ChipRow>
+			{/snippet}
+			{#snippet cell(j, col)}
+				{#if col.key === 'what'}
+					<span class="job">
+						<span class="what">{j.what}</span>
+						<!-- Tablet and small laptop: Where folds in here (its column is wide only). -->
+						<span class="sub">{where(j)}</span>
+					</span>
+				{/if}
+			{/snippet}
+			{#snippet actions(j)}
+				<form
+					method="POST"
+					action="?/done"
+					use:enhance={() => {
+						busyId = j.id;
+						return async ({ update }) => {
+							await update({ reset: false });
+							busyId = null;
+						};
+					}}
+				>
+					<input type="hidden" name="id" value={j.id} />
+					<input type="hidden" name="expected" value={j.nextDue} />
+					<input type="hidden" name="note" value="" />
+					<Button
+						type="submit"
+						variant="secondary"
+						size="sm"
+						icon="check"
+						busy={busyId === j.id}
+						busyLabel="Saving"
+						aria-label="Done: {j.what}"
+					>
+						Done
+					</Button>
+				</form>
+			{/snippet}
+			{#snippet empty()}
+				<EmptyState
+					kind="done"
+					icon="check"
+					title={show === 'due' ? 'Nothing is due now' : 'Nothing is coming up'}
+				>
+					{show === 'due' ? 'Every job is up to date.' : 'No job falls due in the next two weeks.'}
+				</EmptyState>
+			{/snippet}
+		</DataTable>
 	{/if}
-
-	{#each sections as sec (sec.key)}
-		{#if sec.jobs.length}
-			<Card title={sec.title} figure={String(sec.jobs.length)}>
-				<ul class="jobs">
-					{#each sec.jobs as j (j.id)}
-						{@const st = upkeepState(j.nextDue, data.today)}
-						<li class="job">
-							<div class="top">
-								<div class="what">
-									<strong>{j.what}</strong>
-									<span class="sub">
-										{where(j)} · {everyWords(j.everyN, j.everyUnit)}{j.role ? ` · ${j.role}` : ''}
-									</span>
-								</div>
-								<Badge tone={st === 'overdue' ? 'warn' : st === 'later' ? 'neutral' : 'info'}>
-									{upkeepWords(j.nextDue, data.today)}
-								</Badge>
-							</div>
-							<p class="sub">
-								{#if j.lastDone}Last done {shortDate(j.lastDone)}{j.lastDoneBy
-										? ` by ${j.lastDoneBy}`
-										: ''}.{:else}Not done yet.{/if}
-							</p>
-							<details class="more">
-								<summary>How to and history</summary>
-								{#if j.howto}<p class="how">{j.howto}</p>{/if}
-								{#if j.guide && j.guideTitle}
-									<p><a href="/wiki/{j.guide}">{j.guideTitle}</a></p>
-								{/if}
-								{#if j.log.length}
-									<ul class="log">
-										{#each j.log as l, i (i)}
-											<li>
-												{shortDate(l.doneOn)}{l.by ? `, ${l.by}` : ''}{l.note ? `: ${l.note}` : ''}
-											</li>
-										{/each}
-									</ul>
-								{:else if !j.howto && !j.guide}
-									<p class="sub">Nothing written down yet.</p>
-								{/if}
-							</details>
-							<form
-								method="POST"
-								action="?/done"
-								class="done"
-								use:enhance={() => {
-									busyId = j.id;
-									return async ({ update }) => {
-										await update({ reset: false });
-										notes[j.id] = '';
-										busyId = null;
-										await invalidateAll();
-									};
-								}}
-							>
-								<input type="hidden" name="id" value={j.id} />
-								<input type="hidden" name="expected" value={j.nextDue} />
-								<Field
-									label="Note"
-									id="note-{j.id}"
-									name="note"
-									bind:value={() => notes[j.id] ?? '', (v) => (notes[j.id] = v)}
-									max={200}
-									optional
-									hideLabel
-									placeholder="Add a note (optional)"
-								/>
-								<Button
-									type="submit"
-									variant="secondary"
-									icon="check"
-									busy={busyId === j.id}
-									busyLabel="Saving"
-								>
-									Done
-								</Button>
-							</form>
-							{#if data.manage}
-								<div class="lead">
-									<Button
-										variant="quiet"
-										size="sm"
-										onclick={() => (editing = editing === j.id ? null : j.id)}
-									>
-										{editing === j.id ? 'Close' : 'Edit'}
-									</Button>
-									<form
-										method="POST"
-										action="?/archive"
-										use:enhance={() =>
-											async ({ update }) =>
-												update()}
-									>
-										<input type="hidden" name="id" value={j.id} />
-										<Button type="submit" variant="quiet" size="sm">Archive</Button>
-									</form>
-								</div>
-								{#if editing === j.id}
-									<div transition:expand>
-										<UpkeepForm
-											job={j}
-											items={data.items}
-											guides={data.guides}
-											problems={formEditing === j.id ? problems : {}}
-											oncancel={() => (editing = null)}
-											onsaved={() => (editing = null)}
-										/>
-									</div>
-								{/if}
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			</Card>
-		{/if}
-	{/each}
 </div>
 
+<DetailPanel
+	bind:open={
+		() => !!current,
+		(v) => {
+			if (!v) openId = null;
+		}
+	}
+	title={current?.what ?? ''}
+>
+	{#if current}
+		{@const j = current}
+		<div class="detail">
+			<p class="state">
+				<StatusChip label={upkeepWords(j.nextDue, data.today)} tone={tone(j)} />
+			</p>
+			<dl class="facts">
+				<div>
+					<dt>Where</dt>
+					<dd>
+						{#if j.gearId}<a href="/g/{j.gearId}">{where(j)}</a>{:else}{where(j)}{/if}
+					</dd>
+				</div>
+				<div>
+					<dt>How often</dt>
+					<dd>{everyWords(j.everyN, j.everyUnit)}</dd>
+				</div>
+				{#if j.role}
+					<div>
+						<dt>Usually</dt>
+						<dd>{j.role}</dd>
+					</div>
+				{/if}
+				<div>
+					<dt>Last done</dt>
+					<dd>{lastWords(j) || 'Not done yet'}</dd>
+				</div>
+			</dl>
+
+			{#if j.howto || (j.guide && j.guideTitle)}
+				<section>
+					<h3>How to do it</h3>
+					{#if j.howto}<p class="how">{j.howto}</p>{/if}
+					{#if j.guide && j.guideTitle}
+						<p><a href="/wiki/{j.guide}">{j.guideTitle}</a></p>
+					{/if}
+				</section>
+			{/if}
+
+			{#if j.log.length}
+				<section>
+					<h3>Last times</h3>
+					<ul class="log">
+						{#each j.log as l, i (i)}
+							<li>
+								{shortDate(l.doneOn)}{l.by ? `, ${l.by}` : ''}{l.note ? `: ${l.note}` : ''}
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+
+			{#if data.manage}
+				<section class="lead">
+					<div class="leadrow">
+						<Button variant="secondary" size="sm" icon="edit" onclick={() => (editing = !editing)}>
+							{editing ? 'Close the form' : 'Edit this job'}
+						</Button>
+						<form
+							method="POST"
+							action="?/archive"
+							use:enhance={() =>
+								async ({ update }) => {
+									await update();
+									openId = null;
+								}}
+						>
+							<input type="hidden" name="id" value={j.id} />
+							<Button type="submit" variant="quiet" size="sm">Archive</Button>
+						</form>
+					</div>
+					{#if editing}
+						<div transition:expand>
+							{#key j.id}
+								<UpkeepForm
+									job={j}
+									items={data.items}
+									guides={data.guides}
+									problems={formEditing === j.id ? problems : {}}
+									oncancel={() => (editing = false)}
+									onsaved={() => (editing = false)}
+								/>
+							{/key}
+						</div>
+					{/if}
+				</section>
+			{/if}
+		</div>
+	{/if}
+	{#snippet footer()}
+		{#if current}
+			<form
+				method="POST"
+				action="?/done"
+				class="done"
+				use:enhance={() => {
+					busyId = current.id;
+					return async ({ update }) => {
+						await update({ reset: false });
+						busyId = null;
+						note = '';
+						openId = null;
+						await invalidateAll();
+					};
+				}}
+			>
+				<input type="hidden" name="id" value={current.id} />
+				<input type="hidden" name="expected" value={current.nextDue} />
+				<Field
+					label="Note"
+					id="upkeep-note"
+					name="note"
+					bind:value={note}
+					max={200}
+					optional
+					hideLabel
+					placeholder="Add a note (optional)"
+				/>
+				<Button type="submit" icon="check" busy={busyId === current.id} busyLabel="Saving">
+					Mark done
+				</Button>
+			</form>
+		{/if}
+	{/snippet}
+</DetailPanel>
+
+{#if data.manage}
+	<Sheet bind:open={adding} title="Add a job" side="right" size="tall">
+		<UpkeepForm
+			items={data.items}
+			guides={data.guides}
+			problems={formEditing ? {} : problems}
+			oncancel={() => (adding = false)}
+			onsaved={() => (adding = false)}
+		/>
+	</Sheet>
+{/if}
+
 <style>
-	.jobs {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+	.blank {
+		flex: 1 1 auto;
 		display: grid;
+		place-items: center;
+		padding: var(--s-8) var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--e-1);
 	}
 	.job {
-		display: grid;
-		gap: var(--s-2);
-		padding: var(--s-3) 0;
-		border-top: 1px solid var(--bd);
-	}
-	.job:first-child {
-		border-top: 0;
-		padding-top: 0;
-	}
-	.top {
 		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: var(--s-3);
-		flex-wrap: wrap;
-	}
-	.what {
-		display: grid;
-		gap: var(--s-h);
+		flex-direction: column;
 		min-width: 0;
 	}
+	.what {
+		font-weight: var(--w-semi);
+		overflow-wrap: anywhere;
+	}
 	.sub {
+		display: none;
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
+		color: var(--ink2);
+	}
+	@media (min-width: 720px) and (max-width: 1279.98px) {
+		.sub {
+			display: block;
+		}
+	}
+	.detail {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-5);
+	}
+	.state,
+	.how,
+	.detail p {
+		margin: 0;
+	}
+	.facts {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+	}
+	.facts div {
+		display: grid;
+		grid-template-columns: 7rem minmax(0, 1fr);
+		gap: var(--s-3);
+	}
+	dt {
+		color: var(--ink2);
+	}
+	dd {
+		margin: 0;
+		font-weight: var(--w-semi);
+		overflow-wrap: anywhere;
+	}
+	section {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	h3 {
 		margin: 0;
 		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.how {
 		white-space: pre-line;
-		margin: var(--s-2) 0;
-	}
-	.more summary {
-		cursor: pointer;
-		font-size: var(--t-sm);
-		color: var(--ink2);
-		min-height: var(--control, 2.5rem);
-		display: flex;
-		align-items: center;
+		max-width: 60ch;
 	}
 	.log {
 		margin: 0;
 		padding-left: var(--s-4);
-		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+	.lead {
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--ln);
+	}
+	.leadrow {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 	}
 	.done {
 		display: flex;
-		gap: var(--s-2);
-		align-items: flex-start;
 		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: var(--s-2);
 	}
 	.done :global(.field) {
-		flex: 1 1 14rem;
-	}
-	.lead {
-		display: flex;
-		gap: var(--s-2);
-	}
-	.note {
-		margin: 0;
-		color: var(--ink2);
+		flex: 1 1 12rem;
 	}
 </style>
