@@ -271,6 +271,7 @@
 	--dur-3: 280ms; /* sheets, section reveals, progress */
 	--dur-sweep: 220ms; /* the press sweep across a button, row or tab (console feel) */
 	--dur-count: 520ms; /* a number counting up once, the one motion that is allowed past 250ms */
+	--dur-scene: 1400ms; /* the office scene's sun or moon rising once on load; nothing when reduced */
 	--lamp-pulse: 2.4s; /* a live lamp breathing: only live things, never on a loop elsewhere */
 	--dur-page-out: 100ms; /* page change: the old page leaves first... */
 	--dur-page-in: 180ms; /* ...then the new one arrives */
@@ -670,6 +671,7 @@
 /* theme:dark-start */
 :root[data-theme='dark'] {
 	color-scheme: dark;
+	--scene-shade: 24%;
 	--a-blue: #85c2ff;
 	--a-bluebg: rgba(133, 194, 255, 0.15);
 	--a-indigo: #b0b8ff;
@@ -795,6 +797,7 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		color-scheme: dark;
+		--scene-shade: 24%;
 		--a-blue: #85c2ff;
 		--a-bluebg: rgba(133, 194, 255, 0.15);
 		--a-indigo: #b0b8ff;
@@ -3247,21 +3250,105 @@ html.js:not(.calm) .page-wrap h2.pub-display-2:not([data-lr]):not([data-no-revea
 	--season-mark: var(--a-orange);
 	--season-tint: var(--a-orangebg);
 }
-/* The hour of an office (data-hour on the prayer reader): a calm wash over the season's tint
-   in its title band. Morning warm and light, Noonday clear, Evening dusk rose, Compline (Night)
-   darker and warmer. Tints only: the words on it keep --ink, AA in both themes. */
-[data-hour] {
-	--hour-wash: transparent;
-	--reader-band: linear-gradient(165deg, var(--hour-wash) 0%, transparent 75%), var(--season-tint);
+/* Office scenes and identity colours (DESIGN.md "Prayer reader"): data-scene on the reader names
+   the craft-studio art (OfficeScene.svelte: morning, noon, evening, night, each with an Advent
+   variant). The palette is the art's own; the --scene-* properties the SVG fills read are mixed
+   toward night by --scene-shade (0% light, 24% dark), so the dark theme retints the art through
+   tokens. Each office's identity colour is its scene's ground: the band under the art, the switch's
+   current office, the collect panel and the arc at the foot. --office-ink on it is AA on every
+   ground in both themes. Sun and moon never dim. */
+:root {
+	--scene-shade: 0%;
+	--scene-night: #050a18; /* raw-ok: the night the scenes darken toward */
+	--office-ink: #fbf8f3; /* raw-ok: words on an identity colour */
+	--office-ink2: rgb(251 248 243 / 0.8); /* raw-ok: quieter words on an identity colour */
 }
-[data-hour='morning'] {
-	--hour-wash: color-mix(in srgb, var(--a-orangebg) 85%, transparent);
+[data-scene='morning'] {
+	--sc-sky: #a9b8d3; /* raw-ok: the scene art's palette */
+	--sc-sky-low: #f6cb9e; /* raw-ok: the scene art's palette */
+	--sc-sun: #fce4b4; /* raw-ok: the scene art's palette */
+	--sc-cloud: #fbe8d5; /* raw-ok: the scene art's palette */
+	--sc-hill-1: #cfa7a2; /* raw-ok: the scene art's palette */
+	--sc-hill-2: #927c90; /* raw-ok: the scene art's palette */
+	--sc-ground: #514a60; /* raw-ok: the scene art's palette */
 }
-[data-hour='evening'] {
-	--hour-wash: color-mix(in srgb, var(--a-pinkbg) 90%, transparent);
+[data-scene='noon'] {
+	--sc-sky: #6fa6d4; /* raw-ok: the scene art's palette */
+	--sc-sky-low: #d3e8f2; /* raw-ok: the scene art's palette */
+	--sc-sun: #fff5da; /* raw-ok: the scene art's palette */
+	--sc-cloud: #ffffff; /* raw-ok: the scene art's palette */
+	--sc-hill-1: #a3c4b3; /* raw-ok: the scene art's palette */
+	--sc-hill-2: #6f9b74; /* raw-ok: the scene art's palette */
+	--sc-ground: #2e5a60; /* raw-ok: the scene art's palette */
 }
-[data-hour='compline'] {
-	--hour-wash: color-mix(in srgb, var(--a-orange) 9%, rgb(18 14 40 / 0.16));
+[data-scene='evening'] {
+	--sc-sky: #5e5287; /* raw-ok: the scene art's palette */
+	--sc-sky-low: #f0a26c; /* raw-ok: the scene art's palette */
+	--sc-sun: #f8cb78; /* raw-ok: the scene art's palette */
+	--sc-cloud: #e99a7c; /* raw-ok: the scene art's palette */
+	--sc-hill-1: #b6707b; /* raw-ok: the scene art's palette */
+	--sc-hill-2: #7a4b67; /* raw-ok: the scene art's palette */
+	--sc-ground: #3c2b44; /* raw-ok: the scene art's palette */
+}
+[data-scene='night'] {
+	--sc-sky: #0e1a31; /* raw-ok: the scene art's palette */
+	--sc-sky-low: #283a5e; /* raw-ok: the scene art's palette */
+	--sc-sun: #ede6cf; /* raw-ok: the scene art's palette */
+	--sc-cloud: #30436a; /* raw-ok: the scene art's palette */
+	--sc-hill-1: #1f2d4a; /* raw-ok: the scene art's palette */
+	--sc-hill-2: #16213a; /* raw-ok: the scene art's palette */
+	--sc-ground: #0b1323; /* raw-ok: the scene art's palette */
+}
+[data-scene='morning-advent'] {
+	--sc-sky: #7b86b6; /* raw-ok: the scene art's palette */
+	--sc-sky-low: #dcb9cf; /* raw-ok: the scene art's palette */
+	--sc-sun: #f6dec2; /* raw-ok: the scene art's palette */
+	--sc-cloud: #e9d7e7; /* raw-ok: the scene art's palette */
+	--sc-hill-1: #9d8eb5; /* raw-ok: the scene art's palette */
+	--sc-hill-2: #6a5f8e; /* raw-ok: the scene art's palette */
+	--sc-ground: #3a3560; /* raw-ok: the scene art's palette */
+	--sc-tree: #2d2a51; /* raw-ok: the scene art's palette */
+}
+[data-scene='noon-advent'] {
+	--sc-sky: #7c99cc; /* raw-ok: the scene art's palette */
+	--sc-sky-low: #d7def0; /* raw-ok: the scene art's palette */
+	--sc-sun: #fbf3e4; /* raw-ok: the scene art's palette */
+	--sc-cloud: #f3f3fa; /* raw-ok: the scene art's palette */
+	--sc-hill-1: #a4a7cc; /* raw-ok: the scene art's palette */
+	--sc-hill-2: #6f78a8; /* raw-ok: the scene art's palette */
+	--sc-ground: #3e4777; /* raw-ok: the scene art's palette */
+	--sc-tree: #2e3665; /* raw-ok: the scene art's palette */
+}
+[data-scene='evening-advent'] {
+	--sc-sky: #493e77; /* raw-ok: the scene art's palette */
+	--sc-sky-low: #c98aa9; /* raw-ok: the scene art's palette */
+	--sc-sun: #f1c69c; /* raw-ok: the scene art's palette */
+	--sc-cloud: #b17ea2; /* raw-ok: the scene art's palette */
+	--sc-hill-1: #8a6597; /* raw-ok: the scene art's palette */
+	--sc-hill-2: #5b4377; /* raw-ok: the scene art's palette */
+	--sc-ground: #2e2350; /* raw-ok: the scene art's palette */
+	--sc-tree: #221b41; /* raw-ok: the scene art's palette */
+}
+[data-scene='night-advent'] {
+	--sc-sky: #120f2e; /* raw-ok: the scene art's palette */
+	--sc-sky-low: #2b2654; /* raw-ok: the scene art's palette */
+	--sc-sun: #e9e3f2; /* raw-ok: the scene art's palette */
+	--sc-cloud: #3a3367; /* raw-ok: the scene art's palette */
+	--sc-hill-1: #252049; /* raw-ok: the scene art's palette */
+	--sc-hill-2: #1a1638; /* raw-ok: the scene art's palette */
+	--sc-ground: #0e0c22; /* raw-ok: the scene art's palette */
+	--sc-tree: #0a0918; /* raw-ok: the scene art's palette */
+}
+[data-scene] {
+	--scene-sky: color-mix(in srgb, var(--sc-sky), var(--scene-night) var(--scene-shade));
+	--scene-sky-low: color-mix(in srgb, var(--sc-sky-low), var(--scene-night) var(--scene-shade));
+	--scene-sun: var(--sc-sun);
+	--scene-cloud: color-mix(in srgb, var(--sc-cloud), var(--scene-night) var(--scene-shade));
+	--scene-hill-1: color-mix(in srgb, var(--sc-hill-1), var(--scene-night) var(--scene-shade));
+	--scene-hill-2: color-mix(in srgb, var(--sc-hill-2), var(--scene-night) var(--scene-shade));
+	--scene-ground: color-mix(in srgb, var(--sc-ground), var(--scene-night) var(--scene-shade));
+	--scene-tree: color-mix(in srgb, var(--sc-tree), var(--scene-night) var(--scene-shade));
+	--office-bg: var(--scene-ground);
 }
 
 /* AdminHeader: a destination with no tabs draws nothing in .adm-tabs, so its margins must not leave a blank band under the header (Training links). */
