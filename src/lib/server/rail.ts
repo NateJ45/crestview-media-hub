@@ -34,6 +34,7 @@ import { awayForQueue } from './away-dates.js';
 import { eventsForQueue } from './events.js';
 import { shootsForQueue } from './shoot-pipeline.js';
 import { upkeepForQueue } from './gear-upkeep.js';
+import { newRequestsForQueue } from './media-requests.js';
 import { toCard } from './team-sundays.js';
 import { shortCached } from './short-cache.js';
 import { planFor } from './newcomer.js';
@@ -138,6 +139,7 @@ const NEEDS_CAPS: Capability[] = [
 	'clips.approve',
 	'worship.manage',
 	'gear.manage',
+	'requests.manage',
 	'rota.read'
 ];
 
@@ -178,6 +180,7 @@ async function countNeeds(
 		youthQ,
 		away,
 		events,
+		requests,
 		back,
 		licences,
 		shoots,
@@ -200,6 +203,7 @@ async function countNeeds(
 		youthQueueFor(db, roles),
 		can(roles, 'rota.read') ? awayForQueue(db) : 0,
 		eventsForQueue(db, roles, today),
+		can(roles, 'requests.manage') ? newRequestsForQueue(db).catch(() => []) : [],
 		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : [],
 		can(roles, 'licences.manage') ? licencesDue(db, today).catch(() => []) : [],
 		shootsForQueue(db, roles, today),
@@ -223,6 +227,7 @@ async function countNeeds(
 				interests,
 				away,
 				events,
+				requests,
 				back,
 				licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
 				shoots,

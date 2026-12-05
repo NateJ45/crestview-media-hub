@@ -32,6 +32,7 @@ export type BaseIcon =
 	| 'wrench'
 	| 'inbox'
 	| 'bell'
+	| 'chat'
 	| 'medal'
 	| 'bolt'
 	| 'layers'
@@ -92,11 +93,13 @@ export const SEMANTICS = {
 	'learn-library': s('book', 'purple', 'Library'),
 	checklists: s('list', 'cyan', 'Checklists'),
 	news: s('megaphone', 'orange', 'News'),
+	chat: s('chat', 'indigo', 'Chat'),
 	shoots: s('camera', 'photo', 'Shoots'),
 	todos: s('list', 'slate', 'To-dos'),
 	social: s('megaphone', 'pink', 'Social'),
 	/** The social desk's views (ui/Tabs on the week board). */
 	'social-formats': s('layers', 'pink', 'Formats'),
+	'social-reviews': s('video', 'pink', 'Reviews'),
 	'social-playbook': s('book', 'pink', 'Playbook'),
 	'social-lookback': s('chart', 'pink', 'Look-back'),
 	'social-youth': s('shield', 'indigo', 'Youth board'),
@@ -139,6 +142,7 @@ export const SEMANTICS = {
 	'new-people': s('user-plus', 'pink', 'New people'),
 	'first-sunday': s('flag', 'orange', 'First Sunday'),
 	feedback: s('mail', 'indigo', 'Feedback'),
+	requests: s('mail', 'blue', 'Requests'),
 	meetings: s('clock', 'blue', 'Meetings'),
 	events: s('calendar', 'indigo', 'Events'),
 	faults: s('alert', 'orange', 'Faults'),
@@ -391,11 +395,15 @@ const PATHS: Record<string, SemKey> = {
 	'/my/rota': 'schedule',
 	'/my/for-you': 'for-you',
 	'/my/news': 'news',
+	'/my/chat': 'chat',
 	'/my/shoots': 'shoots',
+	'/my/shoots/spots': 'shoots',
+	'/my/requests': 'requests',
 	'/my/todos': 'todos',
 	'/my/events': 'events',
 	'/my/social': 'social',
 	'/my/social/formats': 'social-formats',
+	'/my/social/reviews': 'social-reviews',
 	'/my/social/playbook': 'social-playbook',
 	'/my/social/look-back': 'social-lookback',
 	'/my/details': 'details',
@@ -422,6 +430,8 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/away': 'schedule',
 	'/admin/worship': 'worship-docs',
 	'/admin/shoots': 'shoots',
+	'/admin/shoots/spots/new': 'shoots',
+	'/admin/requests': 'requests',
 	'/admin/events': 'events',
 	'/admin/people': 'people',
 	'/admin/roster': 'roster',
@@ -438,6 +448,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/people/roles': 'roles',
 	'/admin/people/team': 'your-team',
 	'/admin/training': 'training',
+	'/admin/training/assigned': 'training',
 	'/admin/paths': 'paths',
 	'/admin/courses': 'courses',
 	'/admin/courses/review': 'courses',

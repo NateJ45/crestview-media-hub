@@ -1,0 +1,97 @@
+// Small pure helpers for the chat screens (components under src/lib/components/chat): church-time
+// words, the room groups of the rail and the quick switcher, and the shapes the layout hands over.
+// Nothing here talks to the server. First names only, as the server gives them.
+import { ROOM_TEAMS, type ShelfGif, type TeamEmoji } from '#lib/chat.js';
+import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+
+/** A room as the Chat layout lists it. */
+export interface RoomItem {
+	id: string;
+	kind: 'team' | 'leaders' | 'custom' | 'sunday' | 'thread';
+	team: TeamId | null;
+	label: string;
+	unread: number;
+	lastAt: string | null;
+	overseen: boolean;
+}
+
+export interface Shelf {
+	emoji: TeamEmoji[];
+	gifs: ShelfGif[];
+}
+
+export const roomHref = (id: string) => `/my/chat/r/${encodeURIComponent(id)}`;
+export const MENTIONS_HREF = '/my/chat/mentions';
+
+export interface RoomGroup {
+	key: string;
+	label: string;
+	rooms: RoomItem[];
+}
+
+/**
+ * The rail's groups: one per team (its room first, then its custom rooms), Leaders, Everyone,
+ * and `other` for rooms a leader may read without being on that team.
+ */
+export function groupRooms(rooms: readonly RoomItem[]): { groups: RoomGroup[]; other: RoomItem[] } {
+	const mine = rooms.filter((r) => !r.overseen);
+	const groups: RoomGroup[] = [];
+	for (const t of ROOM_TEAMS) {
+		const inTeam = mine.filter((r) => r.team === t && (r.kind === 'team' || r.kind === 'custom'));
+		inTeam.sort((a, b) => Number(b.kind === 'team') - Number(a.kind === 'team'));
+		if (inTeam.length) groups.push({ key: t, label: TEAM_LABELS[t], rooms: inTeam });
+	}
+	const leaders = mine.filter((r) => r.kind === 'leaders');
+	if (leaders.length) groups.push({ key: 'leaders', label: 'Leaders', rooms: leaders });
+	const everyone = mine.filter((r) => r.kind === 'custom' && r.team === null);
+	if (everyone.length) groups.push({ key: 'everyone', label: 'Everyone', rooms: everyone });
+	return { groups, other: rooms.filter((r) => r.overseen) };
+}
+
+/** "2:14pm", church time. */
+export const clock = (iso: string) =>
+	new Date(iso)
+		.toLocaleTimeString('en-US', {
+			timeZone: 'America/New_York',
+			hour: 'numeric',
+			minute: '2-digit'
+		})
+		.toLowerCase()
+		.replace(/\s/g, '');
+
+/** "Monday, December 8, 2:14 PM", church time, for a hover title. */
+export const fullTime = (iso: string) =>
+	new Date(iso).toLocaleString('en-US', {
+		timeZone: 'America/New_York',
+		weekday: 'long',
+		month: 'long',
+		day: 'numeric',
+		hour: 'numeric',
+		minute: '2-digit'
+	});
+
+/** Short "Dec 8" for a mention row older than today, else the clock. */
+export function shortWhen(iso: string, nowIso: string): string {
+	const day = (s: string) =>
+		new Date(s).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+	if (day(iso) === day(nowIso)) return clock(iso);
+	return new Date(iso).toLocaleDateString('en-US', {
+		timeZone: 'America/New_York',
+		month: 'short',
+		day: 'numeric'
+	});
+}
+
+/** First names for a reaction label: "Sam, Pat and Jordan" (more than six: "Sam, Pat and 4 more"). */
+export function namesWords(names: readonly string[], count: number): string {
+	const shown = names.slice(0, 6);
+	const more = count - shown.length;
+	if (!shown.length) return `${count} ${count === 1 ? 'person' : 'people'}`;
+	if (more > 0) return `${shown.join(', ')} and ${more} more`;
+	if (shown.length === 1) return shown[0];
+	return `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}`;
+}
+
+/** Is this a pointer that taps (a phone or tablet)? Read when needed, never cached. */
+export const coarsePointer = () =>
+	typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;

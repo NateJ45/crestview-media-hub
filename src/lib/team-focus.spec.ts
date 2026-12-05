@@ -27,7 +27,7 @@ const everything = (n: FocusNav) => [...sidebar(n), ...hrefs(n.other)].sort();
 function today(r: AnyRole[], youthOn = false) {
 	const canTeam = can(r, 'team.enter');
 	const items = (canTeam ? teamWorkspace : guestWorkspace).filter(
-		(i) => (!i.cap || can(r, i.cap)) && (!i.youth || youthOn) && !i.focusOnly
+		(i) => (!i.cap || can(r, i.cap)) && (!i.youth || youthOn) && !i.focusOnly && !i.chat
 	);
 	return {
 		sections: NAV_SECTIONS.map((s) => ({

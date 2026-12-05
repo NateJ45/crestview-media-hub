@@ -2175,9 +2175,34 @@ Leaders' page (2026-12-03): a draft shows a neutral "Draft" `StatusChip`; a row 
 
 Slice 2 adds no new layout, only existing parts: a "Check supervision" `SupervisionCard` (the `supervision` hue, never red) above the `/admin/events` list when an event's whole crew is under 18 (`minors.read` only); `?crew=<id>` opens that event's Crew sheet (Needs you, For you and the prompt link there); in "Put someone in" a worship band member off the rota is "Pat (off the rota)" after the team; and `/worship` gets a headed "Your events" `Card` of `ListRow`s in its rail (title, then "Sat, Dec 13, 7:00 pm, Sanctuary. Keys"), rows linking to `/my/events?open=<id>` only for people who can open it, else one calm line "To change a place, ask the worship leader." Search results use `find-event` (calendar on indigo, "Events").
 
+## Media requests
+
+Request intake and a triage board, one page two ways. Patterns (UI reference library, no clone of
+one product): Linear's inbox idea (new things wait in one place with a count, here the "Needs
+you" row), a support-ticket kanban card (kind, who asked, due, who has it, nothing else) and an
+Asana-style short form whose second field changes with the kind. Mobbin was not browsed for this
+piece. The board is the shared `StageBoard` (drag, press and hold, Move menu; Undo toast; one stage
+at a time under 720px) with the enquiries board's stage hues. The requester's list is
+`requests/MyRequests.svelte`: a card per request with a stage chip and one sentence in words
+("Sent. A leader will look at it."), the leader's note under it, `Take it back` only while New.
+Calm states: "Not this time" is neutral, a due day reads "Wanted tomorrow" and is never red, a
+delivered request shows no due line. The form is a `Sheet`; photos and AV reveal the event day,
+time and room. Pictures only; location is stripped on upload.
+
 ## Field cards
 
 `/my/shoots/card/[job]` (`FieldCardView` in `components/creative/`; the route stays thin for `ui:budget`). Read at arm's length on a phone mid-shoot, so the first screen is the glance part: "Set it once" as instrument readouts (label in caps over a big value, `--t-xl`, `--t-lg` for values longer than seven characters so a word never breaks, a quiet note under it), then "Every shot" as big numbered steps in the job colour, then "Fix it" as when, arrow, do rows. From 1280px the readouts and steps sit left (7fr) and the fix list right (5fr). Shots, habits, rules, before and after follow as folds, shut by default (`transition:expand`); before and after are tick rows (optimistic, reverted on a refusal). Job colour comes from `--photo` / `--video` tokens beside the job word, never state; "Being checked" is the neutral `StatusChip`. Section icons are `card-*` keys in `semantics.ts`. The print stylesheet keeps only the glance part. Picks: camera app readouts and instrument panels for the dials, recipe apps' numbered steps, airline safety cards for the fix list (Mobbin, 2026-12-04).
+
+## Shot spots
+
+`/my/shoots/spots/[id]` (`ShotMapView`) and `/admin/shoots/spots/[id]` (`ShotEditor`), both over `ShotCanvas` in `components/creative/`: its own SVG over the booth map model, so the signal canvas stays the Booth map's.
+
+- **Canvas:** a floor with a quiet dot grid. A spot is a raised pin card: a 72-unit sample thumbnail (or a round icon pin in the job tint when there is none), the spot's name and the job word in the job colour (`--photo`, `--video`, accent for both). A keep-clear area is a hatched block with a dashed edge, a "KEEP CLEAR" tag with a no-entry icon, and its name: shape and words, never colour alone. Picked or hovered cards take a 3px job-colour edge; focus a 4px accent edge. Zoom out, Zoom in and Fit as text buttons. A lit set (a shoot's spots, or "Spots for") dims the rest to a third.
+- **Spot sheet** (`SpotSheet`, right side): the sample picture first with dot paging, then Lens and settings, Light and Keep clear as facts, tag chips, and "Suggest a change".
+- **Layout:** the map fills the width; from 1280px a 22rem "Spots" card list sits beside it (the editor's inspector likewise), and the keep-clear areas are listed under. Below 1280px the list follows the map.
+- **Editor:** the room card (name, room, size), the canvas with Add spot, Add keep-clear and Undo, and an inspector (type as a segmented control, then name, job, lens, light, keep clear, tag chips and the sample picker grid). A sticky Save bar.
+- **Where to stand** (`WhereToStand` on the shoot sheet): a bordered list of the chosen spots (pin in the job tint, name, job word) and "Open the map of <room>"; a leader with none chosen gets a dashed "Choose where to stand" row.
+- **Picks** (Mobbin, 2026-12-04): AllTrails' pin that opens a photo-first sheet, Airbnb's photo card over a map, Snapchat's sample strip for the paging; none copied.
 
 ## Social desk
 
@@ -2198,6 +2223,14 @@ On the post card a clip post gets a **"From the sermon" card** (`PostClip`: hook
 
 **Youth follow-ups** (2026-12-02): approvers get a "Who can be recognised" `Card` under `YouthStanding` (`YouthPeople`): one 48px checkbox row per OK list entry (first name, the reference in small tabular letters), an ended one shown greyed with "No longer on the list: save to take them off", one "Save who is in it" button enabled only when something changed (pattern: Mindtrip's preference checklist, Coinbase's pending checklist). When an ended pick undoes the people check, `YouthStanding` shows one neutral note (`ENDED_LINK_WORDS`). The Youth board header adds "OK to post list" and "Term review" (secondary) for `social.youth.oversee`; both pages light the Youth board tab and carry a back link, never a new tab. The OK list page is two columns from 1024px (the list with "Ended" under it, then "Add someone"; the page body is `YouthOkList`, the term review body `YouthTermReview`): rows with a first name, reference and a muted meta line, an outlined "End" button that opens the reason select in place (no drag, no dialog); the empty state is one calm `EmptyState` (Plain). The term review is two columns from 1024px: three `StatTile`s in one row and a "Taken down and why" list of label and count on the left (Aboard's request widgets), the written part on the right as `Field` textareas with counters (stoic's journal prompts), terms stepped with buttons. Nothing is red; counts only.
 
+## Video review
+
+`/my/social/reviews` (a `SocialTabs` tab beside Formats, never a sidebar item; Social stays lit through `also`) and `/my/social/reviews/<id>`. The list is headed rows (title, "Version 2 · 3 open comments", a word chip: Waiting neutral, Approved ok, Changes warn, never red) beside an "Add a video" card; one column on a phone.
+
+The review page is two columns from 1024px (player and "Where it stands" on the left, comments on the right) and one column under it, the comments sitting UNDER the player on a phone. Version pills (Version 1, 2... each with its word chip) sit above. `social/ReviewPlayer`: the video, a bar (play, back 5, forward 5, the time, "Comment here"), a range input as the scrub bar with a marker button per commented moment (a range shows as a marker at its start; resolved markers dim; the marker's hit area is larger than it looks), and a "Keyboard shortcuts" fold. Nothing is drag-only (WCAG 2.5.7). Comment cards show a time button that seeks, the first name, the plain text, Resolve or Reopen, Reply and Take back as text buttons at 44px; the thread at the playhead has an accent border. Approve and Needs changes are `Button`s in "Where it stands", leaders only, newest version only.
+
+Picks (references, Mobbin screens searched 2026-12-04; patterns only, none copied): Frame.io for the dark stage with a comments rail beside it and the composer with a time chip and timecode, Loom for the "press C to comment" empty state, Vimeo review for the thread list beside the player. The composer shows a time chip ("Whole video", "1:23" or a range) with "Pin to" and "End here" buttons, and the exact `m:ss` fields sit in a "Type the time" fold. Styles use tokens only (`ui:tokens` baselines unchanged).
+
 ## Licensing pages
 
 `/admin/songs` and `/admin/licences` (README "Licensing"). Built from the shared parts only: `ContentHeader` (status line, "Log a song" or "Add a licence", "Download for CCLI"), `Card`, `DataTable` (the report: song, CCLI number, times, streamed, recorded, last sung, cover; phone rows take the song as the title, times as the status chip), `Sheet` forms, `Field`, `StatusChip`, `Segmented` (licences: In use, Archived). No new tokens or colours.
@@ -2206,6 +2239,8 @@ On the post card a clip post gets a **"From the sermon" card** (`PostClip`: hook
 - **Suggestions are offers.** Songs from the orders of worship sit in their own card with a Streamed and Recorded tick and one "Add to log" each; nothing is added for the leader.
 - **The forms say what is never kept**: the song title field says "never the words of the song", the licence form carries the line about prices, account numbers, logins and keys (as the gear form does). Links open the provider's page in a new tab with a worded button.
 - References: the local UI catalogue was searched for report tables and renewal lists (patterns only; nothing copied): a counted table above a download, and cards with one renewal chip, the date in words and a single quiet action row.
+
+> > > > > > > origin/main
 
 ## Gear and panic cards
 
@@ -2256,7 +2291,7 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 - Every other entrance is ONE row or button to `/my/help`: My Sundays on a serving morning, the Live lead's "Something's wrong?", the checklist's "Need something?", the Academy home, the Gear page and the Guides home (whose "Troubleshooting" card stays a list of guides with the help row on top). Never add a second list of fixes or a second report link elsewhere.
 - **Wide screens never show the empty pane** (2026-12-01): from 1024px, with no `?card=`, the page opens the first card of the viewer's own job (else the first card) by passing it as `start`; decided after mount with `matchMedia`, never on a phone. Rows no longer repeat "Draft to check": one calm line above the list says "Some cards are drafts still being checked." and the open card keeps its own "Draft to check" badge.
 - Readers without `gear.read` (the worship team, church staff) have no help page: they keep the troubleshooting guides.
-- Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run.
+- Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run. Its "Show on the map" links open in a new tab (`PanicCards mapInNewTab`) so the run stays on screen.
 - **Your job first** (2026-12-03, wave 2.2): `/my/help` passes `foldOthers`, so cards for other jobs fold under one row, "Other jobs, n" (your own and "Any job" stay open; with no job of your own nothing folds).
 - **Outcome by the thumb**: `/my/help` passes `dockOutcome`, so under 1024px an open card's "Still broken" and "This fixed it" (and then "Is it stopping you?") are the docked `ActionBar`; from 1024px they stay under the card. Still the same `{ card, step, fixed, stopping }` to `/my/help/report`.
 - **Your reports, last 30 days**: a flush card of the reader's own fault reports (`myReports` in `src/lib/server/my-faults.ts`, the person is `locals.rota`): their words, the item, the day and where it stands as calm words, never red, no names. Hidden when there are none.
@@ -2283,6 +2318,16 @@ For someone mid-service with a phone in one hand: a help card worked through one
 - **Focus and motion:** each change moves focus to the new heading (no live region, so it is read once). A new step rises 10px over `DUR.move`; reduced motion gets a fade only. Pips change colour on `--dur-swap`.
 - **Never invented:** the steps are the card's `tries` in their order, nothing else. Counts only (`walk.fixed`, `walk.grab` in `usage_counts`), never who.
 - References (patterns only): a troubleshooting screen with a large headline and its actions together under the steps, one recipe step at a time in large type with the rest dimmed (cooking modes), and numbered help steps that end in "if these do not help, contact support".
+
+## Live captions (2026-12-04)
+
+Views in `src/lib/components/captions/CaptionView.svelte`; booth page `/my/captions`. `watch` is always
+black with white text for a room screen or phone: the newest line large (type tokens times a factor, so
+Large text enlarges it), older lines dimmer, nothing animates. `obs` is a transparent bottom strip with a
+dark outline on white text. Both carry the line "Captions are automatic and may be wrong." and a calm
+"paused" word when the model is out of reach or a limit is met (never red, no countdown). The raw black
+and white have `raw-ok` reasons. The booth page uses the standard cards, a native `meter` for the input
+level, and the honest line at the top.
 
 ## Live Sunday
 
@@ -3324,12 +3369,21 @@ One short Bible verse about serving, work, gifts and effort sits in the greeting
 - **Phones and finding your way back** (2026-12-03, wave 2.8; patterns from Messenger's "Ask" chip beside plain results, Expensify's recent searches and Replit's hand-off row, on Mobbin): "Recent answers" follows "Try asking" before typing: up to three kept answers (the answer icon, the question, "Saved Tue"); a tap fills the box and shows the kept copy without asking again. Never on a shared computer. The answer's head reads "Answer from 3 guides" once the sources are known. With answers switched on, a result list that was not answered ends in "Ask the hub: <your words>", a second choice and never automatic; with answers off the row is not drawn. A chosen result remembers its words (`lastQuery`, memory only), so a guide's Search and "Back to search" reopen the same results. `/search` on a phone has ONE chip row (kinds with counts, ending in "Filters", which opens a sheet with Job, Room and Status) and the keyboard's search key in place of the button. The key legend shows from 1024px only.
 - **Speak a search** (`search/VoiceButton.svelte`, icon `search-voice`): a round mic at the trailing end of the palette's pill box (beside the button on `/search`), 40px, 44px on touch. Listening: the accent ring and fill plus the word "Listening", the mic's ring pulsing (a live thing); `prefers-reduced-motion` and calm mode drop the pulse. Hidden unless the switch is on and the browser can listen.
 
+## Assigned learning (2026-12-04)
+
+README "Assigned learning". Two surfaces, one vocabulary.
+
+- **Leaders' page** (`/admin/training/assigned`): a 12-column `.dash` with two headed `Card`s. "Give something" (5 columns): kind chips (`ChipRow`), a `Field` select for the thing, a find box and a checkbox list of people (scrolls inside its own box, never the page), an optional date and note with the calm counter. "Who has what" (7): filter chips with counts, one row per person with a neutral `StatusChip` and their items under their name, each with a quiet "Take off". One column below 1024px, every control 40px (44px coarse).
+- **Volunteer card** ("Assigned to you", Academy home, above Your jobs): a flush `Card` of rows, title as the link, one muted line of kind, state, progress and date, the leader's note under it. Only a link gets a button (Mark done, then Not done after all).
+- **Words**: Not started, Started, Done; Nothing assigned, Assigned, All done, Past the date. No red, amber, countdown or "overdue"; the date is "By 14 Dec", and after it "Past the date (14 Dec)" in the same neutral ink. A done item never reads as past. Pictured by a word beside the chip, never colour alone.
+- **Patterns used**: the hub's own, so it reads as part of it: the Academy home's card-of-rows rhythm (`docs/ACADEMY-PLAN.md`, whose Brilliant, Mimo and MasterClass picks already cover "one recommended thing, then a list"), a roster list with one state chip per person and their items under them, and filter chips with counts ("Chips and filters"). Mobbin picks (2026-12-04, patterns only): incident.io "My tasks" (a plain list, title with a muted line under it, a quiet Due column and a neutral status chip), Square "Team members" and Canva "People" (one row per person, name left, one status chip right), Canva "Assign course" (assigning as a clear button beside the course, reporting as its own view), Magnific course page (done and not-done marks with the length beside each item), Airtable project tracker (progress and assignees side by side). Not used: Duolingo-style streaks or colour pressure, any due-date warning colour.
+
 ## Practice drills (2026-11-29)
 
 - **Never nagged.** Practice is opt in. No notification, queue row, daily goal, streak or "not yet" line may mention it, and its XP sources stay out of the unpaid list.
 - **Drill card** (`PracticeGrid`): job hue as a top edge and icon tile, title, job, the one skill, then a foot line with a word state (Have a go, Tried, Passed) and your own best and last. Equal heights; the cards never leave one alone (six make two rows of three, seven three over two over two, then four over three, eight two across, then four over four, fourteen two across, then four across with two on the last row, by container width; `drillColumns` never leaves one card alone). A drill played somewhere else names its `href` (`drillHref`): Find the control opens the sound desk trainer's Check yourself.
 - **Drill frame** (`DrillFrame`): one playing card with Play | Learn in its header, beside a rail of "How it works" (with the words version), "Your rounds" and any guide. One column on a phone, the play surface first. The result replaces the play surface: a ring with the number and "out of 100", a calm title (Clean run, Nicely done, Warmed up), one line, the XP chip, "Go again" and "All drills". Never red, never "failed".
-- **Pick one** (`PickDrill`: Shoot or skip, Recap clip, On air?, Fix or flag; 2026-12-01): the StreamCheck card (prompt, "2 of 5", options as numbered cards, the why once found, Next), plus a drawn frame (`ShotArt`: generic figures, its words as `aria-label`) above the options or inside picture options, and for On air? a large tally block (`StatusLamp` Live, Next or Off with "Your camera is live" beside it: Live and Next are real status, so red and green are allowed there and only there). Fix or flag keeps its four choices in one column, always in the same order.
+- **Pick one** (`PickDrill`: Shoot or skip, Recap clip, On air?, Fix or flag; 2026-12-01): the StreamCheck card (prompt, "2 of 5", options as numbered cards, the why once found, Next), plus a drawn frame (`ShotArt`: generic figures, its words as `aria-label`) above the options or inside picture options, and for On air? a large tally block (`StatusLamp` Live, Next or Off with "Your camera is live" beside it: Live and Next are real status, so red and green are allowed there and only there). Fix or flag keeps its four choices in one column, always in the same order. **Trace the signal** is a Pick-one drill too, its questions built from the live booth map when the page opens (names of boxes only, no picture); with no map it shows an empty state that says a leader draws one under Gear. Fifteen drills sit in three columns.
 - **Dim room** (`DimRoom`): a drawn viewfinder that follows the three settings live (brightness, motion blur, grain, a soft back row), beside three rows of minus and plus buttons with the value and what a change costs; "Take the shot" lists the checks in words with an icon, never red.
 - **Fix the cut** (`FixTheCut`): the brief and length, then a drawn timeline of clip buttons sized by seconds with a thumbnail and an audio chip under each (a list of clip rows on a phone), then "The clips in words", which are buttons too. Missing captions show only in the words, so the drawing never gives the answer away.
 - **Controls:** everything by touch, mouse and keyboard; drag always has buttons beside it. Drawings are SVG or plain HTML with state in words; no GSAP, no canvas, no new dependency. The drawn desk is generic, not a copy of any product.
@@ -3663,4 +3717,16 @@ person, give or take away a role. Nothing here gets a phone-only layout.
 - **States:** empty (a welcome card: a chat badge, "Start the conversation", who can see the room, and three example prompts for a shoot or an event; the composer repeats who sees it in one quiet line, "Seen by this shoot's people and the leaders"; `TalkButton` is the one entry point on a shoot or event), sending (the message shows at once, dimmed, "Sending"), not sent (dashed edge, "Not sent", Try again and Edit; the words are never lost), a fixable refusal (too long, going quickly) puts the words back in the field with the reason beneath, taken down or hidden (dashed, transparent, one quiet line, no words; leaders see the words marked), closed (the messages stay, the field goes), not available.
 - **Calm states:** nothing red. A refusal is plain words under the field (`role="alert"`). "Leaders can read this conversation." sits at the top of every thread. A closed thread says so and keeps its messages.
 - **Touch and text:** actions are `Button` `quiet` `sm` (44px under `pointer: coarse`), the field is `--input-h`, Standard, Large and Compact follow the density tokens, both themes come from the shared tokens, reduced motion drops the rise.
-- **Not yet:** reactions, emoji picker, team GIF shelf, pins, unread counts in the nav, report button (later steps).
+- **Not yet:** report button, Sunday rooms, search (later steps).
+
+### Team rooms (2026-12-04, step 2)
+
+- **References used** (Mobbin; the local catalogue had no chat screens beyond sign-up): Slack for the sectioned room rail with a flat active pill, the header (name plus one quiet line) and the welcome card with example prompts; Expensify for the neutral count badge, the hover action pill, the "3 replies · 2:14pm" link and the quick switcher with recent rooms; Fresha for the thread as a right-hand column in a dashboard; WhatsApp for the pins button in the header, the quick-reaction row on long press and the GIF sheet's two-column grid; Dropbox Dash and Expensify for the emoji picker (search, category row, Recent first, sticky headings); incident.io for the switcher's keyboard hint footer. Patterns from several, a copy of none.
+- **The place** (`ChatFrame`, `RoomRail`): from 1024px the room rail (about 16rem, hairline right edge) and the room fill the page panel's height; only the columns scroll. The rail: "Jump to" with a `Ctrl K` chip, "Mentions and replies", rooms grouped by team (team room first, then its custom rooms), Leaders, Everyone, and a closed "Other teams" disclosure (leaders reading rooms they are not on). Unread rooms are bold with a neutral count pill (never red, "unread" for screen readers); the open room is a flat tinted pill. Below 1024px `/my/chat` is the room list and a room takes the whole screen with a back button.
+- **A room** (`ChatRoom`, `MessageList`): the step 1 bubbles and runs, plus an action pill on hover and focus (React, Reply in thread, Pin, Take down, Hide); on touch the pill hides and a More button in the run's foot or a long press opens the actions in a sheet, quick reactions first. Reactions sit under the bubble as pill chips (emoji and count; yours tinted with `--accbg` and an `--acc` edge, `aria-pressed`, first names in the label and a tooltip on focus), with a trailing add chip. "N replies" in accent text opens the thread: a right column from 1024px, a tall sheet on phones, `?thread=<id>` in the address. Pins open a right sheet.
+- **Empty room** (`WelcomeCard`): a chat badge, "Welcome to AV", who can read it ("Leaders can read this room." wherever it applies; "Only leaders can read this room." in Leaders), and three example prompts as quiet chips that fill the field, never send.
+- **Composer** (`Composer`): the step 1 well with Emoji and GIF tools on the left and Send on the right. Enter sends with a mouse, Shift Enter is a new line; on touch Enter is a new line. Typing `@` opens a listbox of first names already in the room (arrows, Enter or Tab, Esc).
+- **Emoji picker** (`EmojiPicker`): a popover above its button from 1024px, a sheet on phones; search, a category row (Recent, Team, then the Unicode groups), an 8-column grid of `--icon-btn` cells with roving arrow keys. No skin tones. Recent comes from D1.
+- **GIFs** (`GifShelf`, `ChatGif`): the shelf is a sheet with a two-column grid of stills. In a message a GIF keeps its box from the stored size (no layout shift), plays three loops (at most 12 seconds), then rests on a still drawn from the loaded picture; under reduced motion it starts still. Play and Pause sit in a corner. Team emoji draw inline at about one line high.
+- **Mentions** draw in accent ink on `--accbg`; your own name a little stronger.
+- **Jump to** (`JumpTo`): a narrow centred sheet with a filter field and a listbox of rooms, with "↑↓ to move · Enter to open · Esc to close" under it.

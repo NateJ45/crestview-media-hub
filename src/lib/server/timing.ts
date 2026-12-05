@@ -139,7 +139,7 @@ const MAX_SHARED_ENTRIES = 300;
 export const MAX_ENTRY_CHARS = 4_000_000;
 export const MAX_TOTAL_CHARS = 12_000_000;
 /** Safety net only: a copy this old is read again even if its stamps still match. */
-const MAX_AGE_MS = 5 * 60_000;
+const MAX_AGE_MS = 30 * 60_000;
 
 type SharedEntry = {
 	stamps: number[];

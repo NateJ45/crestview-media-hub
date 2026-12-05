@@ -50,6 +50,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/people/roles': 'roles.manage',
 			'/admin/people/team': 'teams.lead',
 			'/admin/training': 'rota.read',
+			'/admin/training/assigned': 'learning.assign',
 			'/admin/paths': 'training.edit',
 			'/admin/courses': 'training.edit',
 			'/admin/courses/review': 'courses.review',
@@ -70,6 +71,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/logs': 'rota.read',
 			'/admin/new-people': 'newcomers.manage',
 			'/admin/first-sunday': 'firstSunday.edit',
+			'/admin/requests': 'staff.overview',
 			'/admin/feedback': 'feedback.triage',
 			'/admin/gear': 'gear.manage',
 			'/admin/faults': 'faults.manage',
@@ -104,7 +106,13 @@ describe('leader destinations and view tabs', () => {
 		]);
 		const tabs = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
-		expect(tabs('today')).toEqual(['Overview', 'Church overview', 'Live runs', 'Recap']);
+		expect(tabs('today')).toEqual([
+			'Overview',
+			'Church overview',
+			'Live runs',
+			'Recap',
+			'Requests'
+		]);
 		expect(tabs('schedule')).toEqual([
 			'Sundays',
 			'Draft rota',
@@ -150,7 +158,7 @@ describe('leader destinations and view tabs', () => {
 
 	it('gives each narrow grant only its pages, with no empty destination', () => {
 		expect(shape(['guest', 'viewer'])).toEqual({
-			Today: ['/admin/staff'],
+			Today: ['/admin/staff', '/admin/requests'],
 			Schedule: ['/admin/worship'],
 			Insights: ['/admin/report']
 		});

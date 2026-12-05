@@ -290,7 +290,7 @@ describe('read markers', () => {
 });
 
 describe('room kinds plug in through accessForRoom', () => {
-	it('opens a thread by its room id and refuses a kind with no resolver yet', async () => {
+	it('opens a thread by its room id, and a team room by the team, never a made-up id', async () => {
 		const a = await open(member, 'shoot', 'sh1');
 		await postMessage(db, member, a, 'hi');
 		expect((await accessForRoom(db, member, 'thread:shoot:sh1')).ok).toBe(true);
@@ -300,7 +300,13 @@ describe('room kinds plug in through accessForRoom', () => {
 				`INSERT INTO chat_rooms (id, kind, title, created_at) VALUES ('team:av', 'team', 'AV', 'x')`
 			)
 			.run();
-		expect(await accessForRoom(db, leader, 'team:av')).toEqual({ ok: false, reason: 'forbidden' });
+		expect((await accessForRoom(db, leader, 'team:av')).ok).toBe(true);
+		expect(await accessForRoom(db, member, 'team:av')).toEqual({ ok: false, reason: 'forbidden' });
+		expect(await accessForRoom(db, leader, 'team:choir')).toEqual({ ok: false, reason: 'missing' });
+		expect(await accessForRoom(db, leader, 'room:nothere1')).toEqual({
+			ok: false,
+			reason: 'missing'
+		});
 	});
 });
 
@@ -358,7 +364,7 @@ describe('only server/chat.ts touches the chat tables', () => {
 					/\.(ts|svelte)$/.test(n) &&
 					!n.endsWith('.spec.ts') &&
 					!p.replace(/\\/g, '/').endsWith('src/lib/server/chat.ts') &&
-					/\bchat_(rooms|messages|reactions|reads|reports|emoji|gifs)\b/.test(
+					/\bchat_(rooms|messages|reactions|reads|reports|emoji|gifs|mentions|emoji_recent)\b/.test(
 						readFileSync(p, 'utf8')
 					)
 				)

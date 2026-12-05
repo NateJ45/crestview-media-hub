@@ -53,6 +53,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'guides.publish': { area: 'Academy and guides', words: 'Publish guides' },
 	'library.manage': { area: 'Academy and guides', words: 'Add and archive library documents' },
 	'training.edit': { area: 'Academy and guides', words: 'Write learning paths and courses' },
+	'learning.assign': { area: 'Academy and guides', words: 'Give learning to people' },
 	'courses.review': { area: 'Academy and guides', words: 'Check course questions' },
 	'checklists.edit': { area: 'Academy and guides', words: 'Edit the checklists' },
 	'checklists.use': { area: 'Sundays and the team', words: 'Tick their own AV checklists' },
@@ -68,6 +69,8 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
+	'requests.send': { area: 'Creative and social', words: 'Ask the Media Team for work' },
+	'requests.manage': { area: 'Creative and social', words: 'Run the media requests board' },
 	'fieldcards.edit': {
 		area: 'Creative and social',
 		words: 'Edit the Photo and Video field cards'
@@ -95,6 +98,11 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Creative and social',
 		words: 'Mark posts as posted, move them to next week, edit the social lists'
 	},
+	'reviews.read': {
+		area: 'Creative and social',
+		words: 'Watch videos in review, upload one and comment on a moment'
+	},
+	'reviews.approve': { area: 'Creative and social', words: 'Approve a video or ask for changes' },
 	'social.youth.make': { area: 'Creative and social', words: 'Make posts on the youth account' },
 	'social.youth.approve': {
 		area: 'Creative and social',
@@ -121,6 +129,12 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
 	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },
 	'booth.status': { area: 'Sundays and the team', words: 'See whether the booth is ready' },
+	'captions.run': { area: 'Running the rota', words: 'Run live captions from the booth' },
+	'captions.switch': { area: 'Running the rota', words: 'Switch live captions on or off' },
+	'captions.transcripts': {
+		area: 'Running the rota',
+		words: 'Read the caption transcripts a leader kept'
+	},
 	'recap.manage': { area: 'Running the rota', words: 'Make and publish the Sunday recap' },
 	'thanks.give': { area: 'Running the rota', words: 'Send thanks to volunteers' },
 	'meetings.edit': { area: 'Running the rota', words: 'Post team meetings and rehearsals' },
@@ -238,6 +252,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'privacy.publish': { sees: ['publishing the privacy page'], group: 'content' },
 	'media.upload': { sees: ['the media library'], group: 'content' },
 	'training.edit': { sees: ['learning paths'], group: 'academy' },
+	'learning.assign': { sees: ['giving learning to people'], group: 'academy' },
 	'glossary.edit': { sees: ['the glossary'], group: 'content' },
 	'verses.edit': { sees: ['the daily verses'], group: 'content' },
 	'staff.edit': { sees: ['the church staff list'], group: 'content' },
@@ -254,6 +269,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
+	'requests.send': { sees: ['asking the Media Team for work'], group: 'team' },
+	'requests.manage': { sees: ['the media requests board'], group: 'today' },
 	'fieldcards.edit': { sees: ['the field cards'], group: 'content' },
 	'events.read': { sees: ['your events'], group: 'team' },
 	'events.manage': { sees: ['planning events'], group: 'schedule' },
@@ -266,6 +283,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'chat.oversee': { sees: ['reading every chat room'], group: 'people' },
 	'social.read': { sees: ['the social desk'], group: 'team' },
 	'social.manage': { sees: ['marking posts as posted'], group: 'content' },
+	'reviews.read': { sees: ['videos in review'], group: 'team' },
+	'reviews.approve': { sees: ['approving videos'], group: 'content' },
 	'social.youth.make': { sees: ['the youth board'], group: 'team' },
 	'social.youth.approve': { sees: ['approving youth posts'], group: 'content' },
 	'social.youth.oversee': { sees: ['the youth OK-to-post list'], group: 'content' },
@@ -296,6 +315,9 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'live.call': { sees: ['calling the live run'], group: 'today' },
 	'booth.status': { sees: ['the booth lamps'], group: 'team' },
 	'integrations.manage': { sees: ['the booth links'], group: 'setup' },
+	'captions.run': { sees: ['live captions in the booth'], group: 'today' },
+	'captions.switch': { sees: ['the live captions switch'], group: 'setup' },
+	'captions.transcripts': { sees: ['kept caption transcripts'], group: 'today' },
 	'minors.read': {
 		sees: ['under-18 records'],
 		group: 'people',

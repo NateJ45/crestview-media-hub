@@ -33,6 +33,7 @@ import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
 import { shootsForQueue } from '#lib/server/shoot-pipeline.js';
 import { upkeepForQueue } from '#lib/server/gear-upkeep.js';
+import { newRequestsForQueue } from '#lib/server/media-requests.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -81,6 +82,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		interests,
 		youthQ,
 		events,
+		requests,
 		back,
 		licences,
 		shoots,
@@ -119,6 +121,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		youthQueueFor(env.DB, locals.roles),
 		// Events in the next two weeks still short of crew, own teams only (events.manage).
 		eventsForQueue(env.DB, locals.roles, today),
+		// New media requests nobody has looked at (requests.manage).
+		can(locals.roles, 'requests.manage') ? newRequestsForQueue(env.DB).catch(() => []) : [],
 		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
 		backForQueue(env.DB, today).catch(() => []),
 		// Licences due for renewal within 30 days (licences.manage).
@@ -175,6 +179,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		clips,
 		interests,
 		events,
+		requests,
 		back,
 		licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
 		shoots,

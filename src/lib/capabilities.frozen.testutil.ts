@@ -142,6 +142,18 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	'shoots.read': ['volunteer', 'coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
+	/** Ask the Media Team for work (media requests). */
+	'requests.send': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'creativeLead',
+		'creative:lead'
+	],
+	/** Run the media requests board. */
+	'requests.manage': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	// The social desk (README "Social desk"). Never the worship-only roles; church staff only
 	// for the preacher's OK on a sermon clip (a later piece of docs/SOCIAL-PLAN.md).
 	/** The week planner (/my/social): see the board, add ideas, make posts, tick checklists. */

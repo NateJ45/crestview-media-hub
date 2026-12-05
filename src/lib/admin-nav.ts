@@ -76,6 +76,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Who can do each job. Changes go to the Training tab.'
 	},
 	{
+		href: '/admin/training/assigned',
+		cap: 'learning.assign',
+		icon: 'route',
+		label: 'Assigned learning',
+		title: 'Assigned learning',
+		lede: 'Give a course, guide, path or link to people. They see it in the Academy; nothing on the Training tab changes.'
+	},
+	{
 		href: '/admin/people',
 		cap: 'rota.read',
 		icon: 'team',
@@ -98,6 +106,15 @@ export const adminPages: AdminPage[] = [
 		label: 'First Sunday',
 		title: 'First Sunday pack',
 		lede: 'What a newcomer reads before they come: where to go, when, and what will happen.'
+	},
+	{
+		// The page itself needs requests.send; the nav entry follows who has a leaders area at all.
+		href: '/admin/requests',
+		cap: 'staff.overview',
+		icon: 'mail',
+		label: 'Requests',
+		title: 'Media requests',
+		lede: 'Ask the Media Team for a graphic, a slide, a video, photos or AV. Leaders run the board.'
 	},
 	{
 		href: '/admin/feedback',
@@ -540,7 +557,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin' },
 			{ href: '/admin/staff', hideFrom: 'rota.read' },
 			{ href: '/admin/live' },
-			{ href: '/admin/recap', label: 'Recap' }
+			{ href: '/admin/recap', label: 'Recap' },
+			{ href: '/admin/requests', label: 'Requests' }
 		]
 	},
 	{
@@ -592,7 +610,7 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/wiki' },
 			{ href: '/admin/checklists' }
 		],
-		also: ['/admin/courses/review']
+		also: ['/admin/courses/review', '/admin/training/assigned']
 	},
 	{
 		key: 'content',

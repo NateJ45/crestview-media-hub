@@ -172,6 +172,8 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Shoot board: D1 only (`shoots`, `shoot_claims`; `src/lib/shoots.ts`, `src/lib/server/shoots.ts`), nothing to the Sheet, no email. `shoots.manage` (coordinators, admins, Creative leader) posts, edits and archives; `shoots.read` (Creative members and leads, coordinators, admins; not an AV-only volunteer, step 7 of `docs/TEAMS-PLAN.md`) reads the board; claiming, giving back and marking uploaded also need `team.enter`. README "Shoot board". The claimant is always `locals.rota`, never a form field. A claim is one guarded INSERT (open, not past, fewer live claims than `needs`); keep it and the one-live-claim index. Unclaim archives the row; nothing is deleted. Volunteers see first names only. Never put real shoots, names or albums in fixtures or tests. The Pipeline view (`?tab=pipeline`, `pipelineOf` in `src/lib/shoot-pipeline.ts`, migration 0142 `media.shoot_id`) is read only and counts only: one query per table with `IN (...)`, never who did what, never red; its Needs you row (`shootsForQueue`) is `shoots.manage` only and never pushed or emailed.
 - Field cards (2026-12-04, README "Field cards"): `documents` kind `field-card`, rules in `src/lib/field-cards.ts`; read with `shoots.read`, edit with `fieldcards.edit`. Item ids are permanent (ticks key on them). Ticks are stored (`field_card_ticks`, archive on untick) only for a shoot the person holds a spot on in that job (`tickShoot`); the person is `locals.rota`. Settings numbers stay "Being checked" until a leader ticks the card's own `checked`.
 
+- Shot spots (2026-12-04, README "Shot spots"): `gear_maps` kind `shots` saved only through `saveShotMap` (over `saveMap`), details in `shot_spots`, shoot picks only through `setShootSpots` (`shoot_spots`, archive never delete); read `shoots.read`, edit `shoots.manage`. Samples only `isPublicReady` library ids (checked on save); places only, never a person's name or who is under 18; keep its specs.
+
 ## Team to-dos (built 2026-12-04, from `docs/CHURCHFRONT-GAPS.md`)
 
 - README "Team to-dos", DESIGN.md "Team to-dos". `todos`, `todo_routines` (migration 0145) are app-owned: nothing to the Sheet, nothing emailed or pushed; archive, never delete; audit rows ids only. `src/lib/server/todos.ts` is the only writer.
@@ -183,6 +185,10 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Who sees and manages is `readableTeams` and `mayManageEvent` (`src/lib/events.ts`), re-checked on the event's team in every load and action; never a role-name compare. The youth roles hold no events capability. Taking a place is the one guarded INSERT in `server/events.ts` (keep it and its race test); the person is always `locals.rota`, a manager's pick an opaque key resolved and checked against the team. First names (or first name and last initial) only; audit rows ids only; the calendar feed carries only the person's own roles, never the notes.
 - Drafts (2026-12-03, migration 0135): an event may be a draft (`events.draft`). Never read drafts outside the leaders' Events page (`listEvents({ includeDrafts: true })`), keep `draft = 0` in the one guarded INSERT, and keep `events-drafts.spec.ts` green: a draft never reaches the team page, search, For you, Needs you, the calendar feed or supervision.
 - Slice 2 (README "Events rota"): For you kinds `event` and `event-crew`, the `events` Needs you row (`eventsForQueue`), search kind `event` (aud `event:<team>` from `readableTeams`; never who holds a place), supervision kind `event` (`crewsBetween`, `minors.read` only, never a block). Worship band members off the rota are `guest:<id>` (`event-guests.ts`), put on by a manager only, Worship events only, never a job role (`guestMayJoin`, enforced in `assignPlace`).
+
+## Media requests (built 2026-12-04)
+
+- README "Media requests", DESIGN.md "Media requests". `media_requests` and `media_request_files` are app-owned: nothing to the Sheet, nothing emailed or pushed, archive never delete, audit ids and counts only. `requests.send` asks and reads your own (the requester is always `personKey(locals)`, first name kept); `requests.manage` runs the board (`moveRequest` names the stage it leaves; keep that and its tests). Pictures lose location before R2 (`stripLocation`) and are served only by `/requests-file/<id>` to the sender and leaders. AV makes ONE draft event through `saveEvent`, photos ONE shoot through `createShoot`, each linked once by a guarded UPDATE: never a second way to fill a slot or claim. "Needs you" row `requests`, For you `request-delivered` (hub only). Due words are calm, never red.
 
 ## Search (rebuilt 2026-11-29)
 
@@ -260,6 +266,12 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
 - Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
 
+## Video review (built 2026-12-04, migration 0150)
+
+- README "Video review", DESIGN.md "Video review". `/my/social/reviews` (a Social tab). `reviews.read` (the `shoots.read` set) watches, uploads, comments, replies, resolves; `reviews.approve` (the `social.manage` set) marks the NEWEST version Approved or Needs changes and puts a review away. Re-check the capability in every action; the person is `personKey(locals)` plus first name, never a form field, first names only shown.
+- Comments are plain text (never `{@html}`), checked against the video's length, archived never deleted, audit ids only, never in search, never sent to a model. Videos are `draft` library items with no release (never public-ready); the media route serves them to `reviews.read` only while a live review holds them (`isReviewVideo`).
+- The social card's "Video review" line is a note: it never changes `safetyOf` or the clips flow. For you kind `review` is hub only (`push` off) and carries counts and the title, never who or what.
+
 ## Social desk (built 2026-12-02, part 1 of `docs/SOCIAL-PLAN.md`)
 
 - README "Social desk", DESIGN.md "Social desk". `/my/social` (week board) and `/my/social/<id>` (post card); `social_posts` is app-owned: nothing to the Sheet, nothing emailed or pushed, no Meta API, no AI captions; archive, never delete. The maker and every writer is `locals.rota`; volunteers see first names only.
@@ -289,6 +301,12 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
 - "Your reports" on `/my/help` reads only through `myReports` (`server/my-faults.ts`): the person is `locals.rota`, own reports only, no names. `PanicCards` `foldOthers` and `dockOutcome` are for `/my/help` only, never the live sheet.
 - Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row pinned to the sidebar foot with My details and Settings (`foot` items, the one card in `side-card.ts`, the church-time clock in `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates; DESIGN.md "Sidebar foot"). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four places, Home, My jobs, Library, Progress (sidebar sub-rows on desktop, tabs on phones); `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
+
+## Live captions (built 2026-12-04, off)
+
+- `docs/CAPTIONS-PLAN.md`, README "Live captions", SWITCH.md. Audio goes browser to `POST /captions/chunk` to the existing Workers AI binding (Whisper) and is dropped: never stored, never logged, no other model, no key, no new binding without Nathan. Words go to `caption_lines` (a buffer, trimmed, emptied when the run ends); only a leader's "Keep the transcript" copies them to `caption_transcripts` (leaders only, `captions.transcripts`, archive never delete, never search, notices or any model).
+- Captions never go over the sidecar `/ws` (no sign-in). Viewers read `/captions/feed` signed in with `live.follow` or with a `cap1.` link token (`makeLink`/`verifyLink`, salt reset by `resetLinks`); the feed and views 404 while off. Keep the one-live-run index, the guarded limit UPDATEs (`ingestChunk`), the per-day and per-run caps and their tests.
+- Every view says "Captions are automatic and may be wrong." "Paused" is calm, never red. Audit rows are ids and counts. Tests use generated audio and a fake AI only.
 
 ## Live Sunday mode (built 2026-11-29)
 
@@ -352,13 +370,14 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 
 - Note and invitations (step 4c, migration 0125): the coordinators' note is `documents` kind `note` (`news.edit`, read once per version, `home_marks` `note`); invitations (`src/lib/home/invite.ts`) only where short, never a job the person does, youth, worship (not a key), a live run, a newcomer's first two weeks, tours off, or 12 weeks after "Not now"; "I'm interested" is the `interests` table (one live row, withdrawn not deleted, no email, "Needs you" row for `rota.read`). README "Home base".
 
-## Team chat (built 2026-12-04, step 1 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
+## Team chat (built 2026-12-04, steps 1 and 2 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
 
 README "Team chat", DESIGN.md "Chat", SWITCH.md.
 
 - `src/lib/server/chat.ts` is the ONLY module that touches `chat_*` tables (a spec checks). The person is always `viewerOf(locals)` (`personKey`), never a form field. Every load, action and the JSON door `/my/chat/<kind>/<id>` re-derive access (`threadRoomAccess` / `accessForRoom`): switch on, `chat.read`, an under-18 refused while `chatMinors` is off (ask `minors.ts`, never read `minors`), then the subject's own check (`shoots.read`, `mayReadEventThread`). Never a second list of who may read a thread; every refusal is the same 404. A new room kind adds a resolver and one case in `accessForRoom`.
 - Plain text, `cleanBody`, links only via `segments`/`safeHref`, drawn as Svelte elements, never `{@html}`. First names only. The 8-a-minute limit is ONE guarded insert: keep it and its test. Nothing is deleted: take-down (writer) and hide (`chat.moderate`) keep the words for `chat.oversee`; audit rows ids only.
 - The socket carries `{type:'chat', room, rev}` and nothing else, and only with a short signed ticket (`workers/realtime/src/chat.ts`, `NOTIFY_SECRET`, domain `chat1.`, no person in it). Never put names or words on the wire. No 1:1 messages, no email, no AI, no new dependency, not saved offline.
+- Rooms (step 2): `team:<team>` from team roles (Youth only while its setting is on), `leaders` (`chat.oversee`, never a minor), `room:<id>` custom (a team lead in their own team, leaders anywhere; Everyone is leaders only). Every list, mention and notice goes through `accessForRoom`; a mention is stored only for someone that door lets in. Push words for `chat-mention` come from `placeWords` (kind and team, never a typed room name or a person). Recent emoji live in D1, never localStorage. Team emoji and shelf GIFs (`chat.moderate`) go through `stripLocation`, size limits and R2 `chat/`; GIFs stop after a few loops and start still under reduced motion. No GIF search.
 
 ## Tours and tips (built 2026-11-29)
 
@@ -381,6 +400,12 @@ README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to 
 - README "Document library". Every load, action and file route calls `requireCan`; every read in `server/library.ts` takes `priv`. Coordinator-only documents and their text, titles and ids never reach anyone else; keep the tests in `library.spec.ts`.
 - Worship-only readers get no library. Public pages never link to or serve library files. Extracted text and summaries are drawn as text, never `{@html}`. File names are sanitised and never paths. Nothing goes to the Sheet.
 - Never put a real document, equipment detail, login, name or number in the repo, fixtures or tests. Manuals are link first; the app never downloads them. Archive, never delete.
+
+## Assigned learning (built 2026-12-04)
+
+- README "Assigned learning", DESIGN.md "Assigned learning". `learning.assign` (coordinators, admins) gives a course, guide, job path or training link to Roster people at `/admin/training/assigned` (an `also` page of the Academy destination, never a sixth tab); table `learning_assigned` is app-owned: nothing to the Sheet, the Training tab or the rota, nothing emailed or pushed; end a row, never delete it.
+- Progress is derived from `course_progress`, `course_attempts`, `reading_progress` and `training_progress` (`derive` in `server/learning-assign.ts`), never stored twice; only a link has its own tick, set by its person. A link must already be in the training links documents. Giver is `locals.rota`, person a checked Roster name, audit ids and counts only; a volunteer reads only their own list (`assignedFor`) and For you shows only their open items.
+- Calm words only (`learning-assign.ts`): no red, "overdue" or late, "Past the date" is a plain fact and a done item is never past. Never copy Churchfront text: link only.
 
 ## Practice, thanks and the Sunday recap (built 2026-11-29)
 

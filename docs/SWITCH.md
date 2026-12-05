@@ -389,6 +389,40 @@ so the page opens on the document's words). The binding can stay.
 This switch covers the worship-order reader only. The search AI switches below are separate
 and stay off.
 
+## Live captions (built 2026-12-04, off)
+
+Nathan's decision of 2026-12-04: automatic captions for the sermon and service, read by a
+Whisper model on the existing Workers AI binding (`AI`, `@cf/openai/whisper-large-v3-turbo`).
+No other model, no key, no new binding. Plan: `docs/CAPTIONS-PLAN.md`; README "Live captions".
+
+Two things must both be true: the binding (already in `wrangler.jsonc`) and the switch. An
+admin (`captions.switch`) opens `/my/captions` and presses "Switch on". It is stored in
+`caption_settings` and audited. Built off.
+
+What leaves the booth: about six seconds of audio at a time, to the hub, then to the AI
+service inside the same Cloudflare account, then dropped. Nothing is recorded or logged.
+Words live in a ten-minute buffer and vanish when the run ends, unless a leader pressed "Keep
+the transcript" (then leaders only, `captions.transcripts`).
+
+Cost: Workers AI has a free daily allowance. The hub stops at 6000 pieces a day and 4800 in
+one run (about eight hours). Watch the day's count on the booth page after the first Sunday
+and adjust `CAPTION_LIMITS` if the allowance is too tight.
+
+Before switching on, Nathan decides:
+
+1. Whether the congregation may be heard by an AI service (prayers, children's voices from
+   the room mic). A desk feed with only the preacher and worship leaders is the safe choice.
+2. Who may keep transcripts (default coordinators and admins).
+3. Whether to make the watch and OBS links (they need `LINK_SECRET`, already set for the
+   other links).
+
+Check after switching on: start a run with a quiet input and nothing appears (silence is
+skipped); speak a sentence and it shows on `/captions/watch` within about ten seconds; Stop,
+and the words are gone from the page.
+
+Way back: "Switch live captions off" stops it at once and ends a live run. "Reset the links"
+kills every watch and OBS link.
+
 ## Search AI (on since 2026-12-03; costs money)
 
 No key is set up. The Workers AI binding has been in `wrangler.jsonc` since 2026-12-02 for
@@ -471,6 +505,6 @@ Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` fo
 ## Team chat (default off; `teamChat` and `chatMinors`, built 2026-12-04)
 
 - **Where:** `/admin/content/settings`, the group "Team chat": "Team chat" (hub setting `teamChat`) and "Include under-18s" (`chatMinors`). Leaders only (`settings.safeguarding`), saved and live at once, with history and an audit row. Both default **off**; an error reads as off.
-- **What it does** (`docs/CHAT-PLAN.md`, step 1): adds "Talk about this" to shoots and events: a conversation beside the thing, for the people who can already see it. Leaders can read every conversation. Nothing is emailed or pushed.
+- **What it does** (`docs/CHAT-PLAN.md`, steps 1 and 2): adds "Talk about this" to shoots and events (a conversation beside the thing, for the people who can already see it), and the Chat place (`/my/chat`, a "Chat" item in the Team area and More): a room per Team (AV, Creative, Worship; Youth social only while the youth account is on), a Leaders room, rooms team leads make inside their team and Everyone rooms leaders make, with threads, @mentions, pins, reactions, an emoji picker, team emoji and the team GIF shelf. Leaders can read every room. Nothing is emailed. A mention is the one thing that may go to a phone, with words that name nobody ("You were mentioned in AV"), under the usual quiet hours and daily cap.
 - **Before turning it on:** the church should have agreed the safeguarding section of the plan (questions 1 and 2). Leave "Include under-18s" off until it has: young people are then in no conversation at all. Realtime needs the sidecar deployed with the `CHAT` Durable Object (the deploy workflow does it when `workers/realtime` changes); without it screens still refresh every 20 seconds.
 - **Off again:** untick and save. Every chat page and door answers 404 and every button goes; messages stay in the database for leaders' records.

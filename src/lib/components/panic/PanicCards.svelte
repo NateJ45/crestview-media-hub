@@ -22,8 +22,11 @@
 		onselect,
 		walkHref,
 		foldOthers = false,
-		dockOutcome = false
+		dockOutcome = false,
+		mapInNewTab = false
 	}: {
+		/** "Show on the map" opens a new tab (the live sheet). */
+		mapInNewTab?: boolean;
 		deck: PanicDeck;
 		/** The slug of a card to open straight away. */
 		start?: string | null;
@@ -210,7 +213,7 @@
 									<Button href={walkHref(card.slug)} icon="bulb">Walk me through it</Button>
 								</div>
 							{/if}
-							<PanicCard {card} tried={tried[card.slug] ?? []} ontry={toggle} />
+							<PanicCard {card} tried={tried[card.slug] ?? []} ontry={toggle} {mapInNewTab} />
 
 							<section
 								class="end"
