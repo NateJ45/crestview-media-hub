@@ -292,6 +292,11 @@ export const CAPABILITIES = {
 	'todos.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	// Licensing (README "Licensing"). Leaders only: the song log and the licence list.
+	/** The song use log, its report and the CCLI file (/admin/songs). */
+	'songs.manage': ['coordinator', 'admin'],
+	/** The list of the team's licences and when they renew (/admin/licences). */
+	'licences.manage': ['coordinator', 'admin'],
 	// The document library (README "Document library"). Never the worship-only roles.
 	/** Browse, open and search the team's documents and manuals (/wiki/library). */
 	'library.read': ['volunteer', 'coordinator', 'admin'],

@@ -39,6 +39,8 @@ describe('leader destinations and view tabs', () => {
 			'/admin/worship': 'staff.overview',
 			'/admin/events': 'events.manage',
 			'/admin/shoots': 'shoots.manage',
+			'/admin/songs': 'songs.manage',
+			'/admin/licences': 'licences.manage',
 			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
 			'/admin/away': 'rota.read',
