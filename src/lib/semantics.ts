@@ -143,6 +143,8 @@ export const SEMANTICS = {
 	meetings: s('clock', 'blue', 'Meetings'),
 	events: s('calendar', 'indigo', 'Events'),
 	faults: s('alert', 'orange', 'Faults'),
+	songs: s('note', 'purple', 'Song log'),
+	licences: s('clock', 'slate', 'Licences'),
 	'help-cards': s('question', 'orange', 'Help cards'),
 	// The document library (README "Document library"): the section, then one per kind.
 	library: s('note', 'indigo', 'Documents and manuals'),
@@ -433,6 +435,8 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/meetings': 'meetings',
 	'/admin/gear': 'gear',
 	'/admin/faults': 'faults',
+	'/admin/songs': 'songs',
+	'/admin/licences': 'licences',
 	'/admin/panic': 'help-cards',
 	'/admin/people/roles': 'roles',
 	'/admin/people/team': 'your-team',

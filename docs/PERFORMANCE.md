@@ -386,24 +386,99 @@ The shared cache skipped any read with `json_each(?)` in it, because the parser 
 the cache key. A real table with one of those names still counts as a table. Locally, `/my`
 went from 44 queries and about 80 ms to 36 queries and about 40 ms (warm, whole request).
 
-## One round trip for reads started together, 2026-12-05
+## Public pages, 2026-12-05
+
+Three changes for signed-out visitors, each measured on the live hub from this PC (requests
+enter at CMH).
+
+1. **Edge cache** (PR 405, README "Edge cache"): Workers Caching answers a signed-out public
+   page and its `__data.json` before the Worker runs, for up to 300 s, purged by a leaders'
+   write, a changed pull and a planned publish. Signed-in requests show `cf-cache-status: BYPASS`.
+2. **First screen bytes** (PR 407): the Google Fonts stylesheet no longer holds up the first
+   paint (loads as `print`, switches to `all` on load); the film hero's video has no `poster`
+   while a still sits under it (the still is the LCP; the poster was a second 300 KB picture
+   at high priority); the job clip has no poster (its photo is under it); the Moments strip's
+   clip posters wait in `data-poster` until near or idle.
+3. **Fewer stylesheets** (this PR): `inlineStyleThreshold: 4096` puts every stylesheet under
+   4 KB into the page's `<style>`. `/try` went from 25 render-blocking stylesheets to 8 (the HTML
+   grew from 73 KB to 94 KB before compression, and it is edge cached).
+
+Wall clock, median of 9 `curl` fetches (`time_total`, new connection each time). After: the
+first fetch was a MISS, the other 8 were HITs.
+
+| Page          | before | after (edge cache) |
+| ------------- | -----: | -----------------: |
+| `/`           | 404 ms |             170 ms |
+| `/creative`   |    330 |                146 |
+| `/watch`      |    286 |                137 |
+| `/learn`      |    302 |                175 |
+| `/try`        |    268 |                156 |
+| `/sign-in`    |    269 |                148 |
+| `/api/health` |    152 |                153 |
+
+`/api/health` (never cached) is the network floor here, so a kept page now costs about as much
+as the connection itself.
+
+Lighthouse 12, mobile (simulated slow 4G and a 4x slower CPU), one run per page. These numbers
+move by a second or more from run to run on this PC (other sessions were building at the same
+time, and several runs failed with `NO_NAVSTART` and had to be repeated), so read the page
+weight and the LCP element as the firm part.
+
+| Page        | LCP before | LCP after 1 | LCP after 2 | weight before | weight after 2 | LCP element after  |
+| ----------- | ---------: | ----------: | ----------: | ------------: | -------------: | ------------------ |
+| `/`         |     12.2 s |      11.3 s |      10.3 s |    2.2-5.6 MB |         1.4 MB | hero still (`img`) |
+| `/creative` |      8.4 s |      11.0 s |       9.5 s |    3.8-7.2 MB |         4.6 MB | headline           |
+| `/watch`    |     failed |       7.0 s |       4.1 s |        487 KB |         469 KB | "off air" line     |
+| `/learn`    |     failed |      failed |       6.4 s |             - |         775 KB | lede               |
+| `/try`      |     failed |       6.4 s |       4.1 s |        487 KB |         470 KB | lede               |
+| `/sign-in`  |      6.1 s |       3.6 s |       5.6 s |        2.2 MB |         2.3 MB | a paragraph        |
+
+"after 1" is the edge cache alone, "after 2" adds the first-screen change. TBT stayed under 200
+ms and CLS at or under 0.014 on every page throughout. Before the first-screen change the home
+LCP element was the video poster; now it is the still, as designed. Home's weight swings
+because the hero video (about 0.5 MB) is sometimes fetched inside the test window.
+
+What is left, with the reason it was not done here:
+
+- **Smaller picture widths.** The media library makes only 1200 and 2400 px wide copies
+  (`MEDIA_WIDTHS`), so a phone downloads the 1200 copy of the hero (218 KB) where an 800 copy
+  would be about a third of that. Adding a width means re-making every library picture.
+- **Self-hosted Figtree and Newsreader.** Geist is already in `static/fonts`; the public faces
+  still come from Google, a second origin for the CSS and a third for the files. Moving them
+  means adding the font files (OFL) to the repo: left for Nathan to approve.
+- **The Turnstile check on `/sign-in`** fetches about 1.8 MB from `challenges.cloudflare.com`
+  in the test window. It is Cloudflare's own widget; loading it on the first focus of the
+  email field instead of at once would take it out of the first paint.
+- **Splitting the block renderers** (`PageBlocks` imports all 27 statically) needs a universal
+  load that imports the page's renderers before hydration; it was not tried, because with
+  the edge cache and the bytes above the JS is no longer what the first screen waits on
+  (TBT is low on every page).
+- `PageBlocks.css` (160 KB raw, 31 KB on the wire) is one render-blocking file for every
+  public page, 93% unused on `/creative`; splitting it follows the renderer split.
+
+## Batching reads started together (tried 2026-12-05, off)
 
 Live, `/my` (with the home modules on, as the hub runs) made about 78 D1 calls for the page
-alone and took 470 to 670 ms: D1 answers one database's statements one at a time and every call
-from the Worker is a round trip of its own, about 6 ms each. The loads already start their reads
-together (`Promise.all`); they still queued for 78 trips.
+alone and took 470 to 670 ms. The idea: D1 answers one database's statements one at a time and
+each call from the Worker is a round trip, so sending the reads a page starts together as one
+`batch` should save most of the trips.
 
-`timing.ts` now gathers plain reads (`all`, `first`) asked for within three microtasks of each
-other in one request and sends them as one `batch` (up to 50 statements): one round trip. Only
-reads inside a request; writes, `raw` and anything outside a request run on their own as before.
-A write sends the waiting reads first, so they still reach D1 before it. If a batch fails, each
-read runs again alone, so one broken query fails only its own caller. Server-Timing counts a
-batch as one query and adds "N batched". Switch: `setBatching` in `hooks.server.ts`, on
-everywhere, `D1_BATCH=off` in `.dev.vars` compares locally. Tests in `timing-batch.spec.ts`.
+`timing.ts` can gather plain reads (`all`, `first`) asked for within three microtasks of each
+other in one request and send them as one `batch` (up to 50 statements). Only reads inside a
+request; writes, `raw` and anything outside a request run alone. A write sends the waiting reads
+first, so they still reach D1 before it. If a batch fails, each read runs again alone. With it
+on, Server-Timing counts a batch as one query and adds "N batched". Tests in
+`timing-batch.spec.ts`.
 
-Local built app with `D1_SIM_MS=6`, `/my` warm: 63 round trips before, 18 after. Locally the
-simulated pause runs calls side by side, so local time barely moves (about 170 to 155 ms); the
-live check is the one that counts.
+Locally (`D1_SIM_MS=6`) `/my` went from 63 round trips to 18. Live it was slower: `/my` page-only
+went from a median of 599 ms to 792 ms (26 trips carrying about 94 statements), and
+`/admin/schedule` from 206 to 352 ms, measured warm, 14 requests each. A batch costs about what
+its statements cost one by one, so D1's own work per statement, not the trip from the Worker, is
+what a page waits for. Fewer statements (and more shared-cache hits) is the lever, not fewer
+trips.
+
+So it is off: `setBatching` in `hooks.server.ts` runs only with `D1_BATCH=on` (in `.dev.vars`
+locally, a Worker secret live), to measure again without a deploy.
 
 ## Smart Placement (tried 2026-12-03, off)
 

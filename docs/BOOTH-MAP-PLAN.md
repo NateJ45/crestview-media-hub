@@ -158,3 +158,10 @@ Nathan approved these after slice 1 merged. The schema parts landed in migration
 - The sheet is a normal page printed by the browser (`@page` Letter landscape), not a generated PDF: no dependency, and Save as PDF is in the print window.
 - A check shows "Checked" or "Not yet" and never who ticked it, because the sheet is handed round a meeting.
 - Parts lists only boxes tied to this plan that are not yet installed, with how each connects.
+
+## Decisions made overnight (slice 7)
+
+- "If this is out" counts only what is installed today: planned parts are ignored, and a box that is itself only planned says it is not on the map yet.
+- On the gear page the line sits under "Show on the map" (visible to anyone with `gear.read`; it names equipment, never people). On `/admin/faults` it shows beside each open fault whose item is on a signal map.
+- "Worth replacing?" lives under the map editor for leaders (`gear.manage`), signal maps only. A box appears only when it has an open report, fixed reports in the last 365 days, or an install year five or more years back; its reasons are written as words and it never shows a price, a person or a colour. The order is open reports first, then recent reports and age, with a small nudge when three or more boxes depend on it.
+- "Start a plan" opens the Plans page with the map and the name "Replace <item>" filled in; nothing is created until a leader presses Start.

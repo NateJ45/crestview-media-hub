@@ -26,6 +26,8 @@ import { repeatedMisses } from '#lib/server/search/loop.js';
 import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
+import { licencesDue } from '#lib/server/licensing.js';
+import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
@@ -81,6 +83,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		events,
 		requests,
 		back,
+		licences,
 		shoots
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
@@ -120,6 +123,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		can(locals.roles, 'requests.manage') ? newRequestsForQueue(env.DB).catch(() => []) : [],
 		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
 		backForQueue(env.DB, today).catch(() => []),
+		// Licences due for renewal within 30 days (licences.manage).
+		can(locals.roles, 'licences.manage') ? licencesDue(env.DB, today).catch(() => []) : [],
 		// Shoots stuck on one pipeline step for over a week (shoots.manage; never throws).
 		shootsForQueue(env.DB, locals.roles, today)
 	]);
@@ -172,6 +177,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		events,
 		requests,
 		back,
+		licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
 		shoots,
 		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),

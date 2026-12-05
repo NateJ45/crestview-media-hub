@@ -134,6 +134,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'gear.manage': ['coordinator', 'admin'],
 	'faults.manage': ['coordinator', 'admin'],
 	'panic.edit': ['coordinator', 'admin'],
+	'songs.manage': ['coordinator', 'admin'],
+	'licences.manage': ['coordinator', 'admin'],
 	'library.read': ['volunteer', 'coordinator', 'admin'],
 	'library.manage': ['coordinator', 'admin'],
 	'search.manage': ['coordinator', 'admin'],

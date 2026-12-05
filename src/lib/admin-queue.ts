@@ -28,6 +28,7 @@ export type QueueKey =
 	| 'feedback'
 	| 'flags'
 	| 'clips'
+	| 'licences'
 	| 'shoots'
 	| 'youth'
 	| 'youth-ended'
@@ -66,6 +67,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
+	licences: { kind: 'Licence', when: 'later' },
 	shoots: { kind: 'Shoot', when: 'later' },
 	youth: { kind: 'Youth post', when: 'later' },
 	'youth-ended': { kind: 'Youth post', when: 'later' },
@@ -193,6 +195,11 @@ export interface QueueInput {
 	 * `id` each is a row of its own, decided in place (`from` is the reporter's first name).
 	 */
 	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
+	/**
+	 * Licences renewing within 30 days or past their date (licences.manage): the licence's name and
+	 * the days to its renewal (negative once passed). Never a price, account or login.
+	 */
+	licences?: { name: string; days: number }[];
 	/** Searches several people made and found nothing for (search.manage). */
 	misses?: { words: string; devices: number }[];
 	/** Questions the answer card did not help with, on three or more devices (search.manage). */
@@ -556,6 +563,27 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'plus'
 		});
 	}
+	if (q.licences?.length) {
+		const [first] = [...q.licences].sort((a, b) => a.days - b.days);
+		const one = q.licences.length === 1;
+		const when =
+			first.days < 0
+				? 'is past its renewal date'
+				: first.days === 0
+					? 'renews today'
+					: first.days === 1
+						? 'renews tomorrow'
+						: `renews in ${first.days} days`;
+		out.push({
+			key: 'licences',
+			title: one ? `${first.name} ${when}` : `${q.licences.length} licences are due for renewal`,
+			detail: one
+				? 'Whoever looks after it can renew it, then change the date on the list.'
+				: `Starting with ${first.name}, which ${when}. Open the list.`,
+			href: '/admin/licences',
+			icon: 'clock'
+		});
+	}
 	if (q.away) {
 		out.push({
 			key: 'away',
@@ -786,6 +814,8 @@ export interface QueueSource {
 	flags?: number;
 	/** Only read for people with `clips.approve`. */
 	clips?: number;
+	/** Only read for people with `licences.manage`. */
+	licences?: { name: string; days: number }[];
 	/** Only read for people with `shoots.manage`: shoots stuck on one pipeline step. */
 	shoots?: { id: string; title: string; waiting: string }[];
 	/** Only read for people with `faults.manage`. */
@@ -917,6 +947,7 @@ export function queueInputFrom(
 		feedback: d.feedback ?? 0,
 		flags: d.flags ?? 0,
 		clips: d.clips ?? 0,
+		licences: d.licences ?? [],
 		shoots: d.shoots ?? [],
 		nextDate: d.confirmCard.date ?? undefined,
 		sync: o.sync,

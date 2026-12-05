@@ -5,6 +5,7 @@ import { fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { listFaults, setFaultArchived, setFaultState } from '#lib/server/faults.js';
 import { listGear, setGearState } from '#lib/server/gear.js';
+import { impactLinesFor } from '#lib/server/gear-impact.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
@@ -15,7 +16,12 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		listFaults(env.DB, { archived: true }),
 		listGear(env.DB)
 	]);
+	// "If this is out" for each item with an open report that sits on a booth map.
+	const impact = await impactLinesFor(env.DB, [
+		...new Set(faults.filter((f) => f.state !== 'fixed' && f.gearId).map((f) => f.gearId ?? ''))
+	]);
 	return {
+		impact,
 		faults,
 		archived,
 		gearStates: Object.fromEntries(gear.map((g) => [g.id, g.state])),
