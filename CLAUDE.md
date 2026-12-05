@@ -175,6 +175,10 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Drafts (2026-12-03, migration 0135): an event may be a draft (`events.draft`). Never read drafts outside the leaders' Events page (`listEvents({ includeDrafts: true })`), keep `draft = 0` in the one guarded INSERT, and keep `events-drafts.spec.ts` green: a draft never reaches the team page, search, For you, Needs you, the calendar feed or supervision.
 - Slice 2 (README "Events rota"): For you kinds `event` and `event-crew`, the `events` Needs you row (`eventsForQueue`), search kind `event` (aud `event:<team>` from `readableTeams`; never who holds a place), supervision kind `event` (`crewsBetween`, `minors.read` only, never a block). Worship band members off the rota are `guest:<id>` (`event-guests.ts`), put on by a manager only, Worship events only, never a job role (`guestMayJoin`, enforced in `assignPlace`).
 
+## Media requests (built 2026-12-04)
+
+- README "Media requests", DESIGN.md "Media requests". `media_requests` and `media_request_files` are app-owned: nothing to the Sheet, nothing emailed or pushed, archive never delete, audit ids and counts only. `requests.send` asks and reads your own (the requester is always `personKey(locals)`, first name kept); `requests.manage` runs the board (`moveRequest` names the stage it leaves; keep that and its tests). Pictures lose location before R2 (`stripLocation`) and are served only by `/requests-file/<id>` to the sender and leaders. AV makes ONE draft event through `saveEvent`, photos ONE shoot through `createShoot`, each linked once by a guarded UPDATE: never a second way to fill a slot or claim. "Needs you" row `requests`, For you `request-delivered` (hub only). Due words are calm, never red.
+
 ## Search (rebuilt 2026-11-29)
 
 - `docs/SEARCH.md` first. One index in D1 (`search_units` plus FTS5); only `search/units.ts` writes it, `search/indexers.ts` decides what goes in and who sees it. New content table: an indexer plus a trigger (or `stamp`); new or changed row shape: bump `INDEX_VERSION`.

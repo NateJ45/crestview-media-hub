@@ -2168,6 +2168,20 @@ Leaders' page (2026-12-03): a draft shows a neutral "Draft" `StatusChip`; a row 
 
 Slice 2 adds no new layout, only existing parts: a "Check supervision" `SupervisionCard` (the `supervision` hue, never red) above the `/admin/events` list when an event's whole crew is under 18 (`minors.read` only); `?crew=<id>` opens that event's Crew sheet (Needs you, For you and the prompt link there); in "Put someone in" a worship band member off the rota is "Pat (off the rota)" after the team; and `/worship` gets a headed "Your events" `Card` of `ListRow`s in its rail (title, then "Sat, Dec 13, 7:00 pm, Sanctuary. Keys"), rows linking to `/my/events?open=<id>` only for people who can open it, else one calm line "To change a place, ask the worship leader." Search results use `find-event` (calendar on indigo, "Events").
 
+## Media requests
+
+Request intake and a triage board, one page two ways. Patterns (UI reference library, no clone of
+one product): Linear's inbox idea (new things wait in one place with a count, here the "Needs
+you" row), a support-ticket kanban card (kind, who asked, due, who has it, nothing else) and an
+Asana-style short form whose second field changes with the kind. Mobbin was not browsed for this
+piece. The board is the shared `StageBoard` (drag, press and hold, Move menu; Undo toast; one stage
+at a time under 720px) with the enquiries board's stage hues. The requester's list is
+`requests/MyRequests.svelte`: a card per request with a stage chip and one sentence in words
+("Sent. A leader will look at it."), the leader's note under it, `Take it back` only while New.
+Calm states: "Not this time" is neutral, a due day reads "Wanted tomorrow" and is never red, a
+delivered request shows no due line. The form is a `Sheet`; photos and AV reveal the event day,
+time and room. Pictures only; location is stripped on upload.
+
 ## Social desk
 
 Week board (2026-12-03): By stage or By day (`DayBoard`, `social-day.ts`); By day is a list under 1280px and seven columns from it, "Any day" last; a card keeps its stage as a word. Add an idea's Day starts on the first empty day.

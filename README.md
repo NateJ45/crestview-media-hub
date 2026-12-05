@@ -668,6 +668,36 @@ A rota for what the Sunday grid cannot hold: any day and time, any crew shape, o
 - **Worship band off the rota** (`src/lib/server/event-guests.ts`, rules in `worship-access.ts`: `isGuestKey`, `guestMayJoin`): worship team rows and old worship grants for people not On rota who have signed in at least once (`team_members` or `role_grants` email rows joined to the sign-in table) appear under the Worship team's "Put someone in" as "Pat (off the rota)", behind the same opaque key hash. Their place is stored under `guest:<sign-in id>` (`personKey`), never a typed name. `assignPlace` refuses a guest key on any team but Worship and on a role tied to a Training tab job; `takePlace` refuses a guest key outright (they cannot take or give back a place themselves: the worship leader does). Others see them by first name only (`placeName`, "Worship team" when nobody typed a name; never an address). They see their own events on `/worship` ("Your events": title, day, time, room, their role names) and the "You're on" notice.
 - **Not yet** (later slices): crew templates and "copy an event", folding the shoot board in, a guest giving a place back themselves, and events in the calendar feed for people off the rota.
 
+## Media requests (`/my/requests`, `/admin/requests`, 2026-12-04)
+
+Church staff, leaders and team members ask the Media Team for work; leaders run it on a board.
+Tables `media_requests` and `media_request_files` (migration 0147) are app-owned: nothing goes to
+the Sheet, nobody is emailed or pushed, archive never delete, audit rows hold ids and counts only
+(never a title or a name). Code: `src/lib/media-requests.ts` (kinds, stages, form checks, calm due
+words), `src/lib/server/media-requests.ts`, the shared route helpers in
+`src/lib/server/media-requests-route.ts`.
+
+- **Asking** (`requests.send`: volunteers, coordinators, admins, editors, church staff, the Creative
+  lead). Kinds: graphic, announcement slide, video, photos of an event, AV for an event. Photos
+  and AV need the event day. Up to three pictures (JPEG, PNG, WebP, 3 MB each), location removed
+  before they go to R2 under `requests/<request>/<file>`, shown only to the sender and to leaders
+  through `/requests-file/<id>`. The requester is always `personKey(locals)`; only the first name is kept.
+  Team members use `/my/requests`; church staff and leaders use `/admin/requests` (the Today tab
+  "Requests"). A person can take back a request only while it is still New.
+- **The board** (`requests.manage`: coordinators, admins, the Creative lead) reuses `StageBoard`: New,
+  Accepted, In progress, Delivered and a folded "Not this time". Drag, or the card's Move menu
+  (WCAG 2.5.7); any stage to any other with Undo (`moveRequest`, one guarded write naming the stage
+  it leaves). The card's sheet sets who has it (first name and initial, opaque keys as the Teams
+  picker) and a note the requester reads. A due day is a calm line, never red.
+- **Needs you:** a row for new requests (`newRequestsForQueue`, `admin-queue.ts` key `requests`).
+  **For you:** `request-delivered` tells the sender (hub only, never pushed).
+- **Draft event and shoot:** an accepted AV request with an event day makes ONE draft event on the
+  Events rota through `saveEvent` (team AV, no crew: the leader adds roles there; needs
+  `events.all`). A photo request makes ONE shoot through the shoot board's `createShoot` (shoots have
+  no draft state, so it is posted open for one photographer; needs `shoots.manage`). Each link is a
+  guarded UPDATE where the column is still empty, and a loser is archived. Nothing here fills a slot
+  or a claim.
+
 ## Social desk (`/my/social`, 2026-12-02)
 
 **By day (2026-12-03).** The week board has a "By stage" / "By day" switch (`DayBoard`, `src/lib/social-day.ts`): By day lists Monday to Sunday with "Any day" last, a list under 1280px and seven columns from it; a post keeps its stage as a word and moves through the same `canMove` and save path as the stage board. "Add an idea" starts its Day on the first empty day ("Wednesday has nothing yet.").

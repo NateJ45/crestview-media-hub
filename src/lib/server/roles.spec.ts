@@ -89,6 +89,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	'requests.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'creative:lead'],
+	'requests.manage': ['coordinator', 'admin', 'creative:lead'],
 	'events.read': ['volunteer', 'coordinator', 'admin'],
 	'events.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	'events.all': ['coordinator', 'admin'],
@@ -384,6 +386,7 @@ describe('the leaders area sub-navigation', () => {
 	it('shows church staff only the church overview, the worship documents, the clip approvals and the report', () => {
 		const staff = [
 			'/admin/staff',
+			'/admin/requests',
 			'/admin/worship',
 			'/admin/content/social/clips',
 			'/admin/report'

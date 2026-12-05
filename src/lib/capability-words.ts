@@ -62,6 +62,8 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
+	'requests.send': { area: 'Creative and social', words: 'Ask the Media Team for work' },
+	'requests.manage': { area: 'Creative and social', words: 'Run the media requests board' },
 	'events.read': { area: 'Running the rota', words: "See your teams' events and take a place" },
 	'events.manage': { area: 'Running the rota', words: "Add and staff your own team's events" },
 	'events.all': { area: 'Running the rota', words: "Add and staff every team's events" },
@@ -217,6 +219,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
+	'requests.send': { sees: ['asking the Media Team for work'], group: 'team' },
+	'requests.manage': { sees: ['the media requests board'], group: 'today' },
 	'events.read': { sees: ['your events'], group: 'team' },
 	'events.manage': { sees: ['planning events'], group: 'schedule' },
 	'events.all': { sees: ['every team’s events'], group: 'schedule' },

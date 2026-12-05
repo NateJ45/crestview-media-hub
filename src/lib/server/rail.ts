@@ -30,6 +30,7 @@ import { interestsForQueue } from './interests.js';
 import { backForQueue } from './back-after-all.js';
 import { awayForQueue } from './away-dates.js';
 import { eventsForQueue } from './events.js';
+import { newRequestsForQueue } from './media-requests.js';
 import { toCard } from './team-sundays.js';
 import { shortCached } from './short-cache.js';
 import { planFor } from './newcomer.js';
@@ -133,6 +134,7 @@ const NEEDS_CAPS: Capability[] = [
 	'library.manage',
 	'clips.approve',
 	'worship.manage',
+	'requests.manage',
 	'rota.read'
 ];
 
@@ -173,6 +175,7 @@ async function countNeeds(
 		youthQ,
 		away,
 		events,
+		requests,
 		back
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
@@ -192,6 +195,7 @@ async function countNeeds(
 		youthQueueFor(db, roles),
 		can(roles, 'rota.read') ? awayForQueue(db) : 0,
 		eventsForQueue(db, roles, today),
+		can(roles, 'requests.manage') ? newRequestsForQueue(db).catch(() => []) : [],
 		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : []
 	]);
 	return adminQueue(
@@ -212,6 +216,7 @@ async function countNeeds(
 				interests,
 				away,
 				events,
+				requests,
 				back,
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},

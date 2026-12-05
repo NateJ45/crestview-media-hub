@@ -100,6 +100,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'What a newcomer reads before they come: where to go, when, and what will happen.'
 	},
 	{
+		// The page itself needs requests.send; the nav entry follows who has a leaders area at all.
+		href: '/admin/requests',
+		cap: 'staff.overview',
+		icon: 'mail',
+		label: 'Requests',
+		title: 'Media requests',
+		lede: 'Ask the Media Team for a graphic, a slide, a video, photos or AV. Leaders run the board.'
+	},
+	{
 		href: '/admin/feedback',
 		cap: 'feedback.triage',
 		icon: 'mail',
@@ -497,7 +506,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin' },
 			{ href: '/admin/staff', hideFrom: 'rota.read' },
 			{ href: '/admin/live' },
-			{ href: '/admin/recap', label: 'Recap' }
+			{ href: '/admin/recap', label: 'Recap' },
+			{ href: '/admin/requests', label: 'Requests' }
 		]
 	},
 	{

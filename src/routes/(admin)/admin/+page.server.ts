@@ -29,6 +29,7 @@ import { interestsForQueue } from '#lib/server/interests.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
 import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
+import { newRequestsForQueue } from '#lib/server/media-requests.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -77,6 +78,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		interests,
 		youthQ,
 		events,
+		requests,
 		back
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
@@ -112,6 +114,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		youthQueueFor(env.DB, locals.roles),
 		// Events in the next two weeks still short of crew, own teams only (events.manage).
 		eventsForQueue(env.DB, locals.roles, today),
+		// New media requests nobody has looked at (requests.manage).
+		can(locals.roles, 'requests.manage') ? newRequestsForQueue(env.DB).catch(() => []) : [],
 		// "I can make it after all" in the last week (rota.read, checked above): wave 2.1.
 		backForQueue(env.DB, today).catch(() => [])
 	]);
@@ -162,6 +166,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		clips,
 		interests,
 		events,
+		requests,
 		back,
 		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
