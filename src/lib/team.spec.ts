@@ -111,6 +111,8 @@ describe('the three areas', () => {
 			'/my/chat',
 			'/my/requests',
 			'/my/shoots',
+			'/my/brand',
+			'/my/galleries',
 			'/my/social',
 			'/my/gear',
 			'/my/todos',

@@ -50,6 +50,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'guides.publish': { area: 'Academy and guides', words: 'Publish guides' },
 	'library.manage': { area: 'Academy and guides', words: 'Add and archive library documents' },
 	'training.edit': { area: 'Academy and guides', words: 'Write learning paths and courses' },
+	'learning.assign': { area: 'Academy and guides', words: 'Give learning to people' },
 	'courses.review': { area: 'Academy and guides', words: 'Check course questions' },
 	'checklists.edit': { area: 'Academy and guides', words: 'Edit the checklists' },
 	'checklists.use': { area: 'Sundays and the team', words: 'Tick their own AV checklists' },
@@ -75,6 +76,19 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		words: 'Open the announcement loop on the projector'
 	},
 	'loop.manage': { area: 'Creative and social', words: 'Add, order and end announcement slides' },
+	'brand.read': {
+		area: 'Creative and social',
+		words: 'Open the brand kit: logos, colours, fonts and templates'
+	},
+	'brand.edit': { area: 'Creative and social', words: 'Edit the brand kit and upload its files' },
+	'galleries.read': {
+		area: 'Creative and social',
+		words: 'Open the picture galleries shared with you'
+	},
+	'galleries.manage': {
+		area: 'Creative and social',
+		words: 'Make picture galleries, choose who sees them and share a link'
+	},
 	'requests.send': { area: 'Creative and social', words: 'Ask the Media Team for work' },
 	'requests.manage': { area: 'Creative and social', words: 'Run the media requests board' },
 	'fieldcards.edit': {
@@ -255,6 +269,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'privacy.publish': { sees: ['publishing the privacy page'], group: 'content' },
 	'media.upload': { sees: ['the media library'], group: 'content' },
 	'training.edit': { sees: ['learning paths'], group: 'academy' },
+	'learning.assign': { sees: ['giving learning to people'], group: 'academy' },
 	'glossary.edit': { sees: ['the glossary'], group: 'content' },
 	'verses.edit': { sees: ['the daily verses'], group: 'content' },
 	'staff.edit': { sees: ['the church staff list'], group: 'content' },
@@ -275,6 +290,10 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'prep.manage': { sees: ['Sunday prep'], group: 'schedule' },
 	'loop.view': { sees: ['the announcement loop'], group: 'team' },
 	'loop.manage': { sees: ['the announcement slides'], group: 'content' },
+	'brand.read': { sees: ['the brand kit'], group: 'team' },
+	'brand.edit': { sees: ['editing the brand kit'], group: 'content' },
+	'galleries.read': { sees: ['shared galleries'], group: 'team' },
+	'galleries.manage': { sees: ['making galleries'], group: 'content' },
 	'requests.send': { sees: ['asking the Media Team for work'], group: 'team' },
 	'requests.manage': { sees: ['the media requests board'], group: 'today' },
 	'fieldcards.edit': { sees: ['the field cards'], group: 'content' },

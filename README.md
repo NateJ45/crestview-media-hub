@@ -229,7 +229,7 @@ The Sheet and the app talk through `docs/sheet-contract.md` (contract v1, revisi
 
 A pull writes D1 only when the Sheet's version hash moves, so a migration that makes the mirror keep a field it did not store before must raise `MIRROR_SHAPE` (`src/lib/server/db.ts`) in the same change: the next pull then rewrites the mirror once, and the new column fills without anyone editing the Sheet (learned 2026-12-03, `creative_rota` stayed 0 after its deploy).
 
-App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `arrivals` ("I'm here", migration 0105), `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `push_subscriptions`, `push_items`, `push_sends`, `push_settings` and `app_installs` ("Install and push"), `xp_seen` (the game layer: level and badges already celebrated, reward choice), `pull_checks`, `swaps` and `swap_passes` (migration 0060), `away_dates` and `away_checks` ("Away dates in the hub", migration 0126), `profiles` (member profiles, migration 0036), `library_items` ("Document library", migration 0041), `live_runs`, `live_visits`, `live_preflight` and `live_flags` ("Live Sunday mode", migration 0050), `practice_results` and `practice_weeks` (0065), `reading_progress` ("Reading progress", 0123), `course_progress`, `course_attempts` and `course_draws` (courses, 0030 and 0110), `tour_marks` ("Tours and tips", migration 0075), `thanks` (0066), `sunday_recaps` (0067), the app-owned search tables `search_synonyms`, `search_stats`, `search_opens`, `search_miss_done`, `search_settings`, `search_ai_counts` and `search_reads` (0045 and 0046; the index itself, `search_units`, `search_vocab`, `search_changes`, `search_built`, `search_vectors` and the `library_fts` and `search_fts` virtual tables, is rebuilt and left out of the backup), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*`, `social_posts`, `social_sermons`, `social_clips`, `social_months` and `social_highlights` ("Social desk", migrations 0112, 0114, 0115 and 0117), `worship_ai_settings` and `worship_ai_reads` (the AI reader for worship orders, migration 0116: a switch and counts), `gear_loans` ("Kit bag", migration 0143), `self_limits` ("Daily caps", migration 0138: hashed, two days kept), `songs`, `song_uses` and `licences` ("Licensing", migration 0148) and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
+App-owned D1 tables (kept across a sync, never overwritten from the Sheet): `checklist_ticks`, `confirmations`, `arrivals` ("I'm here", migration 0105), `audit`, `usage_counts` (feature counters, one number per day and key, never who), `daily_stats` (counts only, one JSON row a day for `/admin/report`, written by the 5-minute pull via `stats.ts`), `slot_offers`, `calendar_feeds`, `first_run`, `newcomer_welcome`, `shadow_plans`, `feedback`, `for_you_seen`, `gear` and `faults` ("Gear, faults and panic cards" below), `notifications`, `notification_reads`, `notification_prefs`, `meeting_rsvps`, `push_subscriptions`, `push_items`, `push_sends`, `push_settings` and `app_installs` ("Install and push"), `xp_seen` (the game layer: level and badges already celebrated, reward choice), `pull_checks`, `swaps` and `swap_passes` (migration 0060), `away_dates` and `away_checks` ("Away dates in the hub", migration 0126), `profiles` (member profiles, migration 0036), `library_items` ("Document library", migration 0041), `live_runs`, `live_visits`, `live_preflight` and `live_flags` ("Live Sunday mode", migration 0050), `practice_results` and `practice_weeks` (0065), `reading_progress` ("Reading progress", 0123), `course_progress`, `course_attempts` and `course_draws` (courses, 0030 and 0110), `tour_marks` ("Tours and tips", migration 0075), `thanks` (0066), `learning_assigned` ("Assigned learning", 0152), `sunday_recaps` (0067), the app-owned search tables `search_synonyms`, `search_stats`, `search_opens`, `search_miss_done`, `search_settings`, `search_ai_counts` and `search_reads` (0045 and 0046; the index itself, `search_units`, `search_vocab`, `search_changes`, `search_built`, `search_vectors` and the `library_fts` and `search_fts` virtual tables, is rebuilt and left out of the backup), `minors` and `media_people` ("Under 18s" below, migrations 0055 and 0056), `enquiries` (the "Try a Sunday" form, `src/lib/server/enquiries.ts`; real contact details, shown only inside `/admin`; `stage` is the board's column, migration 0025), `media*`, `social_posts`, `social_sermons`, `social_clips`, `social_months` and `social_highlights` ("Social desk", migrations 0112, 0114, 0115 and 0117), `worship_ai_settings` and `worship_ai_reads` (the AI reader for worship orders, migration 0116: a switch and counts), `gear_loans` ("Kit bag", migration 0143), `self_limits` ("Daily caps", migration 0138: hashed, two days kept), `songs`, `song_uses` and `licences` ("Licensing", migration 0148) and the `wiki_*` tables. Rota data reaches D1 only via `upsertSnapshot`.
 
 The later switch to "the hub is the front door" (short emails with one-tap links, hub forms instead of Google Forms) is prepared but off: `docs/SWITCH.md` lists every switch, the order to turn them on and the way back. `docs/OWNERSHIP.md` lists every account and secret by name and how each moves to church-owned accounts; `docs/ROTA-MASTER-PLAN.md` is the plan (no code) for the hub owning the rota one day. `docs/SECURITY-REVIEW-2026-12.md` records the security review after the repository went public: what was fixed and the open low items with their plan.
 
@@ -787,6 +787,49 @@ A rota for what the Sunday grid cannot hold: any day and time, any crew shape, o
 - **Worship band off the rota** (`src/lib/server/event-guests.ts`, rules in `worship-access.ts`: `isGuestKey`, `guestMayJoin`): worship team rows and old worship grants for people not On rota who have signed in at least once (`team_members` or `role_grants` email rows joined to the sign-in table) appear under the Worship team's "Put someone in" as "Pat (off the rota)", behind the same opaque key hash. Their place is stored under `guest:<sign-in id>` (`personKey`), never a typed name. `assignPlace` refuses a guest key on any team but Worship and on a role tied to a Training tab job; `takePlace` refuses a guest key outright (they cannot take or give back a place themselves: the worship leader does). Others see them by first name only (`placeName`, "Worship team" when nobody typed a name; never an address). They see their own events on `/worship` ("Your events": title, day, time, room, their role names) and the "You're on" notice.
 - **Not yet** (later slices): crew templates and "copy an event", folding the shoot board in, a guest giving a place back themselves, and events in the calendar feed for people off the rota.
 
+## Brand kit and galleries (`/my/brand`, `/my/galleries`, 2026-12-04)
+
+Two sharing pieces for everyone who makes graphics: Creative, leaders and church staff.
+
+**Brand kit** (`/my/brand`, `brand.read`). One page of sections: logos (light, dark, mark), colours with
+hex and a copy button, fonts (links to where to get them: never a font file here), templates (an
+uploaded file or a link), do and don't, a short voice note. Each section is a `documents` kind
+`brand-list` (`src/lib/brand.ts`, `src/lib/server/brand.ts`) edited at `/admin/content/brand/<list>`
+(`brand.edit`) with `ListEditor`, Save draft and Publish like the other lists; the code default is
+PLACEHOLDER content (made-up colours, Google Fonts links, generic rules) and logos and templates
+start empty, so real brand content is typed and uploaded in the hub, never committed. Files (logos,
+templates, example pictures) go on the Files shelf (`/admin/content/brand/files`, table
+`brand_files`, R2 `brand/<id>/<name>`): type and size are checked from the bytes (PNG, JPG, WebP,
+SVG, PDF, ZIP, Word, PowerPoint, Excel; 20 MB), pictures lose their location first, and a list item
+points at a file by id (the editor refuses an id that was never uploaded). Files are served only by
+`/brand-file/<id>` for `brand.read`, outside `/my` so the service worker never keeps them, SVG
+under a sandbox CSP. A file is put away, never deleted.
+
+**Galleries** (`/my/galleries`, `galleries.read`; leaders `galleries.manage`). A leader makes a named
+gallery ("Easter 2026"), picks library pictures into it and chooses who sees it: church staff and
+any of the AV, Creative and Worship teams (youth is not offered; the youth roles open the youth
+board only). Who sees a gallery is one function, `mayViewGallery` (`src/lib/galleries.ts`). Pictures
+are picked only from library items that are `isPublicReady` (release, approver, description, not
+held for an under-18) and are read live on every view, so one later held or withdrawn drops out
+by itself; videos are never in a gallery. Viewers get a grid with a lightbox, Download one and
+Download all. "All" is a streamed store-only ZIP built one picture at a time (`zip-stream.ts`), the
+biggest stored size, with location already stripped at upload; names come from the gallery's title
+and a number, never a picture's words. Captions are the library's own caption or description, which
+never name a person. Each signed-in download adds 1 to `galleries.downloads`: a number, never who.
+
+**Links for someone outside the hub** (leader, on the gallery's Edit page): view and download only,
+no sign-in. `/gs/<token>` with token = base64url(`[1, linkId, expiry]`) + `.` + HMAC-SHA256 under
+`LINK_SECRET` over `"gal1." + body + "." + salt`; the salt is per link in `gallery_links` and never
+in the address, which is shown once and never stored. 7, 14, 30 or 90 days. The route 404s unless
+the link is valid, unexpired and not turned off, the gallery active and `LINK_SECRET` set; it never
+writes (so downloads through a link are not counted). "Turn off" sets `revoked_at`; putting a
+gallery away turns off all its links. The `gal1.` domain keeps it apart from `/go` and `/cal` tokens.
+
+App-owned tables `brand_files`, `galleries`, `gallery_items`, `gallery_links` (migration 0153)
+come back in backups automatically. Nothing goes to the Sheet and nobody is emailed. Audit rows
+hold ids and counts only. Specs: `brand.spec.ts`, `galleries.spec.ts` (rules), and under
+`src/lib/server/` `brand.spec.ts`, `galleries.spec.ts`, `zip-stream.spec.ts`.
+
 ## Video review (`/my/social/reviews`, migration 0150, 2026-12-04)
 
 Frame.io-style review of an edited video before it is posted. A review is a title (and what to look for) with versions v1, v2..., each a library video; reviewers watch in the hub and comment on a moment. App-owned (`video_reviews`, `video_versions`, `video_comments`): nothing goes to the Sheet and nobody is emailed or pushed; archive, never delete; audit rows hold ids only.
@@ -828,8 +871,6 @@ words), `src/lib/server/media-requests.ts`, the shared route helpers in
   no draft state, so it is posted open for one photographer; needs `shoots.manage`). Each link is a
   guarded UPDATE where the column is still empty, and a loser is archived. Nothing here fills a slot
   or a claim.
-
-> > > > > > > origin/main
 
 ## Social desk (`/my/social`, 2026-12-02)
 
@@ -1531,6 +1572,15 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 - One endpoint, `/admin/thanks`: 60 people per coordinator per day (archived ones still count; the rows go in one batch, each guarded by the day's count, so two sends at once cannot pass it), no self-thanks, no repeat of the same thanks on the same day, archive never delete, audited. Nothing is emailed. Table `thanks` (migration 0066).
 - To add the button anywhere else (the live show report), mount `ThanksButton` with `team` and `sunday`.
 
+## Assigned learning (2026-12-04)
+
+A leader (`learning.assign`, coordinators and admins) gives a course, a guide, a job path or a link to one or more Roster people, with an optional gentle "By" date and a note of up to 200 characters. Page: `/admin/training/assigned` (the Academy destination's `also` list, reached from a button on Training; the tab row stays at five). Code: `src/lib/learning-assign.ts` (pure states and words), `src/lib/server/learning-assign.ts` (table `learning_assigned`, migration 0152, app-owned), the Academy home card "Assigned to you" (`/my/learn#assigned`) and the For you kind `assigned`.
+
+- Progress is read, never stored twice: a course from `course_progress` and `course_attempts` (done when passed), a guide from `reading_progress` (done when read to the end), a path from `training_progress` plus passed course steps. A link is the only thing with a tick of its own (`link_done_at`), made by the person, and a link can only be one already in the training links documents.
+- States are Not started, Started and Done. The board gives each person one calm place: Nothing assigned, Assigned, Started, All done, or Past the date (a plain fact, never red, never "overdue"). A volunteer sees only their own list.
+- Giving is one batch of guarded inserts (`INSERT OR IGNORE` on a unique live index per person, kind and ref), so a repeat is a no-op. "Take off" ends the row (`ended_at`), never deletes, and frees the slot. The giver is `locals.rota`, the person always the Roster name, never a form field. Audit rows carry ids and counts only.
+- It changes nothing on the Training tab, the rota or the Sheet, and emails and pushes nobody (the For you item is hub only, `push` off). If a course or guide is unpublished the assignment drops out of sight until it returns.
+
 ## Sunday recap (2026-11-29)
 
 `/admin/recap` (Today, `recap.manage`). One row per Sunday in `sunday_recaps` (migration 0067).
@@ -1543,7 +1593,7 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 
 ## Stream report (2026-12-04)
 
-`/admin/stream` (Insights, reached from the Report page and the recap; `stream.read`, typing and taking off a row `stream.edit`, coordinators and admins). How the livestream did, as counts: the busiest moment (most watching at once), views after a day and after a week, average watch time when someone has it, and the platform. Table `stream_stats` (one row per Sunday, service label and platform; archive, never delete) (migration 0147, app-owned: the Sheet and the rota sync never touch them, nothing is emailed).
+`/admin/stream` (Insights, reached from the Report page and the recap; `stream.read`, typing and taking off a row `stream.edit`, coordinators and admins). How the livestream did, as counts: the busiest moment (most watching at once), views after a day and after a week, average watch time when someone has it, and the platform. Table `stream_stats` (one row per Sunday, service label and platform; archive, never delete) (migration 0152, app-owned: the Sheet and the rota sync never touch them, nothing is emailed).
 
 - **A leader typing it is the path that always works** (`saveStreamRow`). A typed number stands: a source only fills an empty field and only raises the peak (`mergeSample`).
 - **Sources are off until their Worker secrets are set** (`src/lib/server/stream-sources.ts`, steps in `docs/SWITCH.md` "Stream report"). YouTube reads the channel's uploads with a plain API key: counts only, and the busiest moment is the highest `concurrentViewers` the 5-minute pull saw while live (the Data API has no peak or watch time; those need the Analytics API behind OAuth, so watch time stays typed). Subsplash is a seam: `subsplashSource` is off until the `/watch` read has merged and its client can be called. Tests use a fake `fetch`.

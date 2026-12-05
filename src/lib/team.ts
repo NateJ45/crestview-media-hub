@@ -194,6 +194,24 @@ export const teamWorkspace: readonly NavItem[] = [
 		cap: 'shoots.read',
 		teams: ['creative']
 	},
+	// The brand kit and shared galleries (README "Brand kit", "Galleries"), beside Shoots.
+	{
+		href: '/my/brand',
+		label: 'Brand kit',
+		icon: 'layers',
+		section: 'team',
+		bar: false,
+		cap: 'brand.read',
+		teams: ['creative']
+	},
+	{
+		href: '/my/galleries',
+		label: 'Galleries',
+		icon: 'camera',
+		section: 'team',
+		bar: false,
+		cap: 'galleries.read'
+	},
 	// The Creative team's social desk (README "Social desk"), beside Shoots. Its views (the format
 	// library, the playbook and the look-back) are ui/Tabs on the board, never sidebar items.
 	{
@@ -315,6 +333,22 @@ export const guestWorkspace: readonly NavItem[] = [
 		cap: 'shoots.read',
 		teams: ['creative'],
 		focusOnly: true
+	},
+	{
+		href: '/my/brand',
+		label: 'Brand kit',
+		icon: 'layers',
+		section: 'team',
+		bar: false,
+		cap: 'brand.read'
+	},
+	{
+		href: '/my/galleries',
+		label: 'Galleries',
+		icon: 'camera',
+		section: 'team',
+		bar: false,
+		cap: 'galleries.read'
 	},
 	{
 		href: '/my/for-you',
@@ -488,6 +522,8 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/requests': 'Ask the Media Team for work',
 	'/my/shoots': 'Photo and video jobs to pick up',
 	'/my/series': 'What we are preaching and when',
+	'/my/brand': 'Logos, colours, fonts and templates',
+	'/my/galleries': 'Pictures shared with you',
 	'/my/todos': 'Small jobs between Sundays',
 	'/my/social': "This week's posts",
 	'/my/social?account=youth': 'Posts for the youth account',

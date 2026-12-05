@@ -76,6 +76,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Who can do each job. Changes go to the Training tab.'
 	},
 	{
+		href: '/admin/training/assigned',
+		cap: 'learning.assign',
+		icon: 'route',
+		label: 'Assigned learning',
+		title: 'Assigned learning',
+		lede: 'Give a course, guide, path or link to people. They see it in the Academy; nothing on the Training tab changes.'
+	},
+	{
 		href: '/admin/people',
 		cap: 'rota.read',
 		icon: 'team',
@@ -327,6 +335,14 @@ export const adminPages: AdminPage[] = [
 		label: 'Social lists',
 		title: 'Social lists',
 		lede: 'The checklists, hooks, caption formulas and posting rules the social desk uses.'
+	},
+	{
+		href: '/admin/content/brand',
+		cap: 'brand.edit',
+		icon: 'list',
+		label: 'Brand kit',
+		title: 'Brand kit',
+		lede: 'The logos, colours, fonts, templates and voice notes everyone who makes graphics opens.'
 	},
 	{
 		href: '/admin/content/social/clips',
@@ -630,7 +646,7 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/wiki' },
 			{ href: '/admin/checklists' }
 		],
-		also: ['/admin/courses/review']
+		also: ['/admin/courses/review', '/admin/training/assigned']
 	},
 	{
 		key: 'content',
@@ -654,6 +670,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/staff',
 			'/admin/content/social',
 			'/admin/content/social/clips',
+			'/admin/content/brand',
 			'/admin/content/order',
 			'/admin/content/jobs',
 			'/admin/content/note',

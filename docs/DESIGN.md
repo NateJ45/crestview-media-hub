@@ -2181,6 +2181,32 @@ Leaders' page (2026-12-03): a draft shows a neutral "Draft" `StatusChip`; a row 
 
 Slice 2 adds no new layout, only existing parts: a "Check supervision" `SupervisionCard` (the `supervision` hue, never red) above the `/admin/events` list when an event's whole crew is under 18 (`minors.read` only); `?crew=<id>` opens that event's Crew sheet (Needs you, For you and the prompt link there); in "Put someone in" a worship band member off the rota is "Pat (off the rota)" after the team; and `/worship` gets a headed "Your events" `Card` of `ListRow`s in its rail (title, then "Sat, Dec 13, 7:00 pm, Sanctuary. Keys"), rows linking to `/my/events?open=<id>` only for people who can open it, else one calm line "To change a place, ask the worship leader." Search results use `find-event` (calendar on indigo, "Events").
 
+## Brand kit and galleries
+
+Pages: `/my/brand` (`routes/(team)/my/brand`), `/my/galleries`, `/my/galleries/<id>` and
+`/my/galleries/<id>/edit`, the outside link page `/gs/<token>` (public group, the `/go` frame
+rules), and the editor at `/admin/content/brand/<list>` with a Files shelf.
+
+- **Brand kit page.** One `Card` per section (Logos, Colours, Fonts, Templates, Do and don't,
+  Voice), each with the `brand` icon tile (`semantics.ts`), stacked with `--gutter`, grids by
+  `AutoGrid`. A swatch is the colour with its name inside (ink picked by `inkOn` for contrast),
+  the hex as text beside it and a "Copy #HEX" button: colour never carries meaning alone. A logo
+  made for dark backgrounds sits on a dark panel in both themes. Do and don't are two columns,
+  each headed by the word. Read only; leaders get "Edit the kit" in the header menu.
+- **Galleries.** The list is `AutoGrid` cards (3:2 cover, name, picture count; leaders also see
+  who it is shared with). The gallery page's one job is "Download all (n)" (`primary`), the grid
+  is `GalleryGrid` (square tiles, 44px-plus targets) with a native `<dialog>` lightbox: focus is
+  trapped and returned, Escape closes, left and right arrows move, and below 640px the Previous
+  and Next buttons sit under the picture (never hidden, so no swipe is needed). The lightbox is
+  the one dark surface and uses `--black` and `--white`, the same in both themes. Motion is a
+  tile scale only, off under reduced motion.
+- **Edit.** Four cards, each with its own save: Details and who sees it, Pictures (library search,
+  each picture a toggle with `aria-pressed` and an "In gallery" or "Add" word on it), Link for
+  someone outside the hub (the new address appears once with a copy button), and Put away. Never
+  red: put away and turned off are plain words.
+- **Never cross.** Only `isPublicReady` pictures; captions never name a person; no download
+  count beyond one number; a link page never writes and never shows hub navigation.
+
 ## Media requests
 
 Request intake and a triage board, one page two ways. Patterns (UI reference library, no clone of
@@ -2245,8 +2271,6 @@ Picks (references, Mobbin screens searched 2026-12-04; patterns only, none copie
 - **Suggestions are offers.** Songs from the orders of worship sit in their own card with a Streamed and Recorded tick and one "Add to log" each; nothing is added for the leader.
 - **The forms say what is never kept**: the song title field says "never the words of the song", the licence form carries the line about prices, account numbers, logins and keys (as the gear form does). Links open the provider's page in a new tab with a worded button.
 - References: the local UI catalogue was searched for report tables and renewal lists (patterns only; nothing copied): a counted table above a download, and cards with one renewal chip, the date in words and a single quiet action row.
-
-> > > > > > > origin/main
 
 ## Gear and panic cards
 
@@ -3372,6 +3396,15 @@ One short Bible verse about serving, work, gifts and effort sits in the greeting
 - **Before typing** (2026-12-02, `docs/SEARCH.md` "Suggestions before typing"): the suggested rows lead as one `Results` group headed "For today" or "Suggested", then "Try asking" (`find-ask`): pill buttons with the question icon that fill the box (buttons, not filter chips: they do something, so no pressed state), then Recent pages and the other start groups. Patterns from Perplexity's suggested questions under its box, a dark command palette's recent queries (UI catalogue) and Pinterest's empty search (Mobbin); none copied.
 - **Phones and finding your way back** (2026-12-03, wave 2.8; patterns from Messenger's "Ask" chip beside plain results, Expensify's recent searches and Replit's hand-off row, on Mobbin): "Recent answers" follows "Try asking" before typing: up to three kept answers (the answer icon, the question, "Saved Tue"); a tap fills the box and shows the kept copy without asking again. Never on a shared computer. The answer's head reads "Answer from 3 guides" once the sources are known. With answers switched on, a result list that was not answered ends in "Ask the hub: <your words>", a second choice and never automatic; with answers off the row is not drawn. A chosen result remembers its words (`lastQuery`, memory only), so a guide's Search and "Back to search" reopen the same results. `/search` on a phone has ONE chip row (kinds with counts, ending in "Filters", which opens a sheet with Job, Room and Status) and the keyboard's search key in place of the button. The key legend shows from 1024px only.
 - **Speak a search** (`search/VoiceButton.svelte`, icon `search-voice`): a round mic at the trailing end of the palette's pill box (beside the button on `/search`), 40px, 44px on touch. Listening: the accent ring and fill plus the word "Listening", the mic's ring pulsing (a live thing); `prefers-reduced-motion` and calm mode drop the pulse. Hidden unless the switch is on and the browser can listen.
+
+## Assigned learning (2026-12-04)
+
+README "Assigned learning". Two surfaces, one vocabulary.
+
+- **Leaders' page** (`/admin/training/assigned`): a 12-column `.dash` with two headed `Card`s. "Give something" (5 columns): kind chips (`ChipRow`), a `Field` select for the thing, a find box and a checkbox list of people (scrolls inside its own box, never the page), an optional date and note with the calm counter. "Who has what" (7): filter chips with counts, one row per person with a neutral `StatusChip` and their items under their name, each with a quiet "Take off". One column below 1024px, every control 40px (44px coarse).
+- **Volunteer card** ("Assigned to you", Academy home, above Your jobs): a flush `Card` of rows, title as the link, one muted line of kind, state, progress and date, the leader's note under it. Only a link gets a button (Mark done, then Not done after all).
+- **Words**: Not started, Started, Done; Nothing assigned, Assigned, All done, Past the date. No red, amber, countdown or "overdue"; the date is "By 14 Dec", and after it "Past the date (14 Dec)" in the same neutral ink. A done item never reads as past. Pictured by a word beside the chip, never colour alone.
+- **Patterns used**: the hub's own, so it reads as part of it: the Academy home's card-of-rows rhythm (`docs/ACADEMY-PLAN.md`, whose Brilliant, Mimo and MasterClass picks already cover "one recommended thing, then a list"), a roster list with one state chip per person and their items under them, and filter chips with counts ("Chips and filters"). Mobbin picks (2026-12-04, patterns only): incident.io "My tasks" (a plain list, title with a muted line under it, a quiet Due column and a neutral status chip), Square "Team members" and Canva "People" (one row per person, name left, one status chip right), Canva "Assign course" (assigning as a clear button beside the course, reporting as its own view), Magnific course page (done and not-done marks with the length beside each item), Airtable project tracker (progress and assignees side by side). Not used: Duolingo-style streaks or colour pressure, any due-date warning colour.
 
 ## Practice drills (2026-11-29)
 
