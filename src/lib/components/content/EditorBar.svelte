@@ -6,11 +6,10 @@
 	// aria-disabled (still focusable, click does nothing) and ONE visible line beside the buttons says
 	// why, which the button also reads aloud. Archived: the Publish slot becomes the way back.
 	// State words and what each button can do come from `docState` and `barActions`.
-	// `publishMenu` (additive, only the public page editor passes it) makes Publish one split
-	// control: the main part publishes now, the chevron menu offers "On a day..." which hands off
-	// to the screen's own Publish later card. While a plan exists (`planned`) the main part says
-	// "Publish now instead of <day>" and the badge says "Scheduled". Built here from the kit's
-	// Button and Menu: the kit has no split button.
+	// `publishMenu` (only the public page editor passes it) adds "Publish on a day" as the first
+	// item of More, which hands off to the screen's own Publish later panel. While a plan exists
+	// (`planned`) the Publish button says "Publish now instead of <day>" and the badge says
+	// "Scheduled". One Publish button, never a split one with a bare chevron.
 	import { Badge, Button, Menu } from '#lib/components/ui/index.js';
 	import type { BarActions, DocState } from '#lib/editor/doc-state.js';
 
@@ -82,6 +81,19 @@
 	const first = $derived(slots.find((s) => !s.act.enabled));
 	const reason = $derived(first?.act.reason ?? '');
 
+	// Publishing on a day is a second way to publish, not a second button: it leads the More menu.
+	const items = $derived([
+		...(publishMenu && state.key !== 'archived'
+			? [
+					{
+						label: planned ? 'Change the planned day' : 'Publish on a day',
+						onselect: publishMenu.onSchedule
+					}
+				]
+			: []),
+		...menu
+	]);
+
 	/** What a dimmed button reads after its name: the visible line, or its own hidden words. */
 	const describe = (id: string, enabled: boolean) =>
 		enabled ? undefined : first?.id === id ? reasonId : `${uid}-${id}-why`;
@@ -115,7 +127,7 @@
 			{#if saved}<span class="saved" title={saved}>{saved}</span>{/if}
 		</div>
 		<p class="why" id={reasonId}>{reason}</p>
-		{#if menu.length}<div class="more"><Menu items={menu} label="More" /></div>{/if}
+		{#if items.length}<div class="more"><Menu {items} label="More" /></div>{/if}
 		<div class="acts">
 			<span class="slot" data-off={!actions.preview.enabled || undefined}>
 				{#if preview?.href && actions.preview.enabled}
@@ -146,18 +158,7 @@
 				{#if showArchived && archived}
 					<Button {busy} onclick={guard(true, archived.onclick)}>{archived.label}</Button>
 				{:else}
-					{#if publishMenu}
-						<span class="split">
-							{@render publishButton()}
-							<Menu
-								icon="chevron"
-								label="More ways to publish"
-								items={[{ label: 'On a day...', onselect: publishMenu.onSchedule }]}
-							/>
-						</span>
-					{:else}
-						{@render publishButton()}
-					{/if}
+					{@render publishButton()}
 				{/if}
 			</span>
 		</div>
@@ -251,12 +252,6 @@
 		outline: 3px solid var(--acc);
 		outline-offset: 2px;
 	}
-	.split {
-		display: flex;
-		align-items: center;
-		gap: var(--s-1);
-		min-width: 0;
-	}
 	/* The one line of why sits on the bar's own row, right before the buttons it explains, so
 	   the bar is one line tall and nothing under it moves when the reason comes and goes. */
 	.why {
@@ -302,10 +297,6 @@
 		}
 		.slot {
 			display: flex;
-			min-width: 0;
-		}
-		.split {
-			flex: 1 1 auto;
 			min-width: 0;
 		}
 		.slot :global(.btn) {
