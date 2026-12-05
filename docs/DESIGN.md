@@ -1347,7 +1347,8 @@ Large text, and run the 320 reflow check (`scrollWidth > innerWidth`) before and
    `ChipRow` that scrolls, never two rows of chips.
 5. **Forms.** `Field` for every input: label above, `hint` under, `error` replaces the hint, in
    words that say how to fix it ("Enter an email address", never "Invalid"). `optional` marks the
-   exception, not the rule. One submit `Button` with `busy`/`busyLabel`; a form that can be lost
+   exception, not the rule. A character counter ends at its input's right edge, and a confirm's
+   summary rows share one baseline. One submit `Button` with `busy`/`busyLabel`; a form that can be lost
    uses `Sheet dirty`. Destructive or hard-to-undo actions go through `ConfirmSheet` (the safe
    choice on the left, the action's own word on the button).
 6. **Every state.** Loading is `Skeleton` in the final layout (`rows`, `block`, `profile`), shown
