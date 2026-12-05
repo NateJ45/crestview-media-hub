@@ -185,6 +185,32 @@
 				]
 	);
 
+	// A tile's menu: the bulk bar's own two actions for that one picture (it becomes the
+	// selection, then the same confirm sheet or release sheet opens).
+	const tileActions = (t: { id: string }) =>
+		archivedView
+			? []
+			: [
+					[
+						{
+							label: 'Archive this picture',
+							icon: 'archive' as const,
+							onselect: () => {
+								selected = [t.id];
+								confirming = true;
+							}
+						},
+						{
+							label: 'Set release and approver',
+							icon: 'check' as const,
+							onselect: () => {
+								selected = [t.id];
+								openRelease();
+							}
+						}
+					]
+				];
+
 	const status = $derived(
 		`${data.items.length} ${data.items.length === 1 ? 'item' : 'items'}${data.q ? ` matching "${data.q}"` : ''}`
 	);
@@ -236,7 +262,7 @@
 	{/snippet}
 	{#snippet grid()}
 		{#if tiles.length}
-			<PictureGrid items={tiles} selectable bind:selected bind:selecting>
+			<PictureGrid items={tiles} selectable bind:selected bind:selecting tilemenu={tileActions}>
 				{#snippet chip(t)}
 					{@const m = byId.get(t.id)!}
 					{#if m.archived}

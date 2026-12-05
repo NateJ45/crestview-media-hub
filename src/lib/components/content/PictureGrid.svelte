@@ -13,6 +13,7 @@
 	import type { Snippet } from 'svelte';
 	import VideoPreview from './VideoPreview.svelte';
 	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
+	import type { CtxSpec } from '#lib/context-menu.js';
 
 	type Item = {
 		id: string;
@@ -30,8 +31,11 @@
 		facts,
 		selectable = false,
 		selected = $bindable([]),
-		selecting = $bindable(false)
+		selecting = $bindable(false),
+		tilemenu
 	}: {
+		/** More for a tile's right-click menu: actions the page already offers another way. */
+		tilemenu?: (item: Item) => CtxSpec['groups'];
 		items: Item[];
 		/** The release chip, drawn under the description. */
 		chip?: Snippet<[Item]>;
@@ -65,14 +69,19 @@
 	/** A tile's context menu (DESIGN.md "Context menus"): its own link, and its tick box. The
 	 *  picture is the tile's own, so the menu is ours there too (Shift keeps the browser's). */
 	const tileMenu = (m: Item) =>
-		linkMenu(m.image.alt || 'This picture', m.href, [
-			selectable && {
-				label: 'Select',
-				icon: 'check' as const,
-				checked: sel.has(m.id),
-				onselect: () => tick(m.id, false)
-			}
-		]);
+		linkMenu(
+			m.image.alt || 'This picture',
+			m.href,
+			[
+				selectable && {
+					label: 'Select',
+					icon: 'check' as const,
+					checked: sel.has(m.id),
+					onselect: () => tick(m.id, false)
+				}
+			],
+			...(tilemenu?.(m) ?? [])
+		);
 	const menuOf = (m: Item) => ({
 		items: () => tileMenu(m),
 		links: true,
