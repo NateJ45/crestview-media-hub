@@ -28,6 +28,9 @@
 		...(main
 			? [
 					{ href: '/my/social/formats', label: 'Formats', sem: 'social-formats' },
+					...(can(roles, 'reviews.read')
+						? [{ href: '/my/social/reviews', label: 'Reviews', sem: 'social-reviews' }]
+						: []),
 					{ href: '/my/social/playbook', label: 'Playbook', sem: 'social-playbook' }
 				]
 			: []),

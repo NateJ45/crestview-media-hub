@@ -135,6 +135,12 @@ export const HUB_PLACES: readonly HubPlace[] = [
 		exact: true
 	},
 	{ id: 'gear', words: ['gear list', 'Gear page'], path: '/my/gear', caps: ['gear.read'] },
+	{
+		id: 'booth-map',
+		words: ['booth map', 'Booth map', 'signal map'],
+		path: '/my/gear/map',
+		caps: ['gear.read']
+	},
 	{ id: 'rota', words: ['full rota'], path: '/my/rota', caps: ['team.enter'] },
 	{
 		id: 'away',

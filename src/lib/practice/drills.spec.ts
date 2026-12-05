@@ -24,7 +24,7 @@ import { inPlace, move, PATHS, scorePaths, startOrder } from './signal-path';
 import { questionsFrom, scoreQuestions } from './which-first';
 
 describe('the registry', () => {
-	it('has the fourteen drills, each with words as a text alternative', () => {
+	it('has the fifteen drills, each with words as a text alternative', () => {
 		expect(DRILLS.map((d) => d.id)).toEqual([...DRILL_IDS]);
 		for (const d of DRILLS) expect(d.words.length).toBeGreaterThan(40);
 		expect(drillsForPath('sound').map((d) => d.id)).toContain('find-the-fault');
@@ -44,7 +44,8 @@ describe('the registry', () => {
 			'/my/learn/practice/fix-the-cut',
 			'/my/learn/practice/recap-clip',
 			'/my/learn/practice/on-air',
-			'/my/learn/practice/fix-or-flag'
+			'/my/learn/practice/fix-or-flag',
+			'/my/learn/practice/trace-the-signal'
 		]);
 		// Every job has at least three drills of its own or shared.
 		for (const job of ['sound', 'pro', 'stream', 'camera', 'photo', 'video'])

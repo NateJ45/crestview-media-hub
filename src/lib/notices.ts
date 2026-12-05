@@ -13,6 +13,8 @@ export type ForYouKind =
 	| 'sunday'
 	| 'service'
 	| 'shoot'
+	// Video review: comments on, or a leader's answer to, a version you added. Hub only, never pushed.
+	| 'review'
 	// The events rota: a new event on your team with a place open, or a place a lead gave you.
 	| 'event'
 	// Managers (events.manage): an event of theirs in the next two weeks still short of crew.
@@ -45,6 +47,8 @@ export type ForYouKind =
 	| 'fault'
 	// The reporter's own fault was marked Fixed: a heads-up, in the hub only, never pushed.
 	| 'fault-fixed'
+	// A media request you sent was delivered: hub only, never pushed.
+	| 'request-delivered'
 	// Borrowed kit is past its due day: a calm heads-up to the borrower, hub only, never pushed.
 	| 'kit-due'
 	| 'worship-order'
@@ -116,6 +120,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	sunday: meta('schedule', 'heads', 'calendar', 'pp', 'Change', true),
 	service: meta('schedule', 'fyi', 'plus', 'pp', 'New Sundays'),
 	shoot: meta('requests', 'heads', 'camera', 'photo', 'Shoot'),
+	review: meta('updates', 'heads', 'camera', 'video', 'Video review'),
 	event: meta('schedule', 'heads', 'calendar', 'acc', 'Event'),
 	// Not a coordinator mark: team leads manage events too. In the hub only, never pushed.
 	'event-crew': meta('requests', 'heads', 'team', 'warn', 'Event crew'),
@@ -142,6 +147,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	'swap-approve': coord('requests', 'answer', 'team', 'pp', 'Swap to approve'),
 	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true),
 	'fault-fixed': meta('updates', 'heads', 'check', 'acc', 'Fault fixed'),
+	'request-delivered': meta('updates', 'heads', 'check', 'acc', 'Request done'),
 	'kit-due': meta('updates', 'heads', 'clock', 'acc', 'Kit due back'),
 	// The coming day's order has not come in or did not read well (worship-watch.ts): a
 	// heads-up, in the hub only, never pushed.

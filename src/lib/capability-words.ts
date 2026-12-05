@@ -78,6 +78,8 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Creative and social',
 		words: 'Make picture galleries, choose who sees them and share a link'
 	},
+	'requests.send': { area: 'Creative and social', words: 'Ask the Media Team for work' },
+	'requests.manage': { area: 'Creative and social', words: 'Run the media requests board' },
 	'fieldcards.edit': {
 		area: 'Creative and social',
 		words: 'Edit the Photo and Video field cards'
@@ -105,6 +107,11 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Creative and social',
 		words: 'Mark posts as posted, move them to next week, edit the social lists'
 	},
+	'reviews.read': {
+		area: 'Creative and social',
+		words: 'Watch videos in review, upload one and comment on a moment'
+	},
+	'reviews.approve': { area: 'Creative and social', words: 'Approve a video or ask for changes' },
 	'social.youth.make': { area: 'Creative and social', words: 'Make posts on the youth account' },
 	'social.youth.approve': {
 		area: 'Creative and social',
@@ -137,9 +144,13 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'gear.manage': { area: 'Running the rota', words: 'Manage the equipment list' },
 	'faults.manage': { area: 'Running the rota', words: 'Manage reported faults' },
 	'panic.edit': { area: 'Running the rota', words: 'Write the help cards' },
+	'songs.manage': { area: 'Running the rota', words: 'Keep the song log for CCLI reporting' },
+	'licences.manage': { area: 'Running the rota', words: 'Keep the list of licences and renewals' },
 	'staff.overview': { area: 'Running the rota', words: 'See the church overview of this Sunday' },
 	'report.read': { area: 'Running the rota', words: 'Read the report' },
 	'health.read': { area: 'Running the rota', words: 'See rota health' },
+	'stream.read': { area: 'Running the rota', words: 'See how the livestream did' },
+	'stream.edit': { area: 'Running the rota', words: 'Type in the livestream numbers' },
 	'tours.counts': { area: 'Running the rota', words: 'See how many people finished each tour' },
 
 	'settings.edit': { area: 'Content and pages', words: 'Change Hub settings' },
@@ -220,6 +231,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	},
 	'report.read': { sees: ['the report'], group: 'insights' },
 	'health.read': { sees: ['rota health'], group: 'insights' },
+	'stream.read': { sees: ['the stream report'], group: 'insights' },
+	'stream.edit': { sees: ['the stream numbers'], group: 'insights' },
 	'staff.overview': { sees: ['this Sunday', 'the gaps', 'training counts'], group: 'today' },
 	'guides.read': { sees: ['the guides'], group: 'academy' },
 	'guides.edit': { sees: ['writing guides'], group: 'content' },
@@ -259,6 +272,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'brand.edit': { sees: ['editing the brand kit'], group: 'content' },
 	'galleries.read': { sees: ['shared galleries'], group: 'team' },
 	'galleries.manage': { sees: ['making galleries'], group: 'content' },
+	'requests.send': { sees: ['asking the Media Team for work'], group: 'team' },
+	'requests.manage': { sees: ['the media requests board'], group: 'today' },
 	'fieldcards.edit': { sees: ['the field cards'], group: 'content' },
 	'events.read': { sees: ['your events'], group: 'team' },
 	'events.manage': { sees: ['planning events'], group: 'schedule' },
@@ -271,6 +286,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'chat.oversee': { sees: ['reading every chat room'], group: 'people' },
 	'social.read': { sees: ['the social desk'], group: 'team' },
 	'social.manage': { sees: ['marking posts as posted'], group: 'content' },
+	'reviews.read': { sees: ['videos in review'], group: 'team' },
+	'reviews.approve': { sees: ['approving videos'], group: 'content' },
 	'social.youth.make': { sees: ['the youth board'], group: 'team' },
 	'social.youth.approve': { sees: ['approving youth posts'], group: 'content' },
 	'social.youth.oversee': { sees: ['the youth OK-to-post list'], group: 'content' },
@@ -291,6 +308,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'gear.manage': { sees: ['gear records'], group: 'setup' },
 	'faults.manage': { sees: ['the fault list'], group: 'setup' },
 	'panic.edit': { sees: ['the help cards'], group: 'setup' },
+	'songs.manage': { sees: ['the song log'], group: 'schedule' },
+	'licences.manage': { sees: ['the licence list'], group: 'setup' },
 	'library.read': { sees: ['the document library'], group: 'academy' },
 	'library.manage': { sees: ['library documents'], group: 'content' },
 	'search.manage': { sees: ['search words'], group: 'insights' },

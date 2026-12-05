@@ -98,6 +98,10 @@ export const CAPABILITIES = {
 	'report.read': ['coordinator', 'admin', 'viewer'],
 	/** Rota health (/admin/health): each person's load, the goal and decisions. Not church staff. */
 	'health.read': ['coordinator', 'admin'],
+	/** How the livestream did, as counts (/admin/stream, the recap's stream line). Leaders only. */
+	'stream.read': ['coordinator', 'admin'],
+	/** Type or correct a service's stream numbers. */
+	'stream.edit': ['coordinator', 'admin'],
 	/** The church-staff overview (/admin/staff): this Sunday, gaps, training, counts. Read only. */
 	'staff.overview': ['coordinator', 'admin', 'viewer'],
 	'guides.read': [
@@ -215,6 +219,10 @@ export const CAPABILITIES = {
 	],
 	/** Make galleries, pick their pictures, choose who sees them and make or turn off links. */
 	'galleries.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Ask the Media Team for work (media requests) and follow your own requests. */
+	/** Run the media requests board (/admin/requests): accept, assign, deliver, decline. */
+	'requests.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'creative:lead'],
+	'requests.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Edit the Photo and Video field cards (/admin/content/field-cards; read with shoots.read). */
 	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	// Team chat (README "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
@@ -249,6 +257,11 @@ export const CAPABILITIES = {
 	'social.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
+	// Video review (README "Video review"): watch a video before it is posted, comment on a moment.
+	/** Open the reviews (/my/social/reviews), upload a video, comment, reply and resolve. */
+	'reviews.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
+	/** Mark the newest version Approved or Needs changes, and put a review away. */
+	'reviews.approve': ['coordinator', 'admin', 'creative:lead'],
 	// The youth account (README "Social desk"): only while the hub setting is on, and never
 	// the worship-only roles or church staff. The youth grants open nothing else.
 	/** The Youth board: add ideas, "I'll make it", captions, checklists, "Ask for a check". */
@@ -310,6 +323,11 @@ export const CAPABILITIES = {
 	'todos.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */
 	'panic.edit': ['coordinator', 'admin'],
+	// Licensing (README "Licensing"). Leaders only: the song log and the licence list.
+	/** The song use log, its report and the CCLI file (/admin/songs). */
+	'songs.manage': ['coordinator', 'admin'],
+	/** The list of the team's licences and when they renew (/admin/licences). */
+	'licences.manage': ['coordinator', 'admin'],
 	// The document library (README "Document library"). Never the worship-only roles.
 	/** Browse, open and search the team's documents and manuals (/wiki/library). */
 	'library.read': ['volunteer', 'coordinator', 'admin'],

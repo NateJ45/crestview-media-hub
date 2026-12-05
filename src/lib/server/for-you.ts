@@ -12,6 +12,7 @@
 // Read state: for_you_seen.seen_at is a forward-only cursor ("Mark all read");
 // notification_reads marks single items. Unread = neither.
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import { deliveredFor } from './media-requests.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import {
 	badgeFor,
@@ -43,6 +44,7 @@ import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
+import { noticesFor as reviewNoticesFor } from './video-review.js';
 import { listEvents, placesGivenTo, shortEvents, SHORT_DAYS } from './events.js';
 import { youthAccountOn } from './hub-settings.js';
 import { eventTimeWords, openWords, rolesOf } from '#lib/events.js';
@@ -421,6 +423,32 @@ const newShoots: ForYouSource = {
 				detail: `${day(s.date)}, ${KIND_WORDS[s.kind]}. ${spotsWords(s)}.`,
 				href: '/my/shoots'
 			}));
+	}
+};
+
+/**
+ * Video review (README "Video review"): comments on, or a leader's answer to, a version YOU added.
+ * Counts and the review's title only: never who commented or what they said. Hub only (`push`
+ * stays off in KIND_META), keyed so a new comment is a new unread item.
+ */
+const myReviews: ForYouSource = {
+	kind: 'review',
+	cap: 'reviews.read',
+	async load(db, v) {
+		const list = await reviewNoticesFor(db, v.key ?? v.rota, daysAgo(v.now, RECENT_DAYS));
+		return list.map((n) => ({
+			kind: 'review' as const,
+			key: n.key,
+			at: n.at,
+			title:
+				n.kind === 'comments'
+					? `${n.count === 1 ? 'A comment' : `${n.count} comments`} on ${n.title}`
+					: n.decision === 'approved'
+						? `${n.title} is approved`
+						: `${n.title} needs changes`,
+			detail: `Version ${n.version}`,
+			href: `/my/social/reviews/${n.reviewId}`
+		}));
 	}
 };
 
@@ -1123,6 +1151,26 @@ const myKitDue: ForYouSource = {
 	}
 };
 
+/**
+ * A media request you sent was delivered: a heads-up in the hub only (never pushed, never
+ * emailed). The person is the signed-in rota person, never a form field; names nobody else.
+ */
+const requestDelivered: ForYouSource = {
+	kind: 'request-delivered',
+	cap: 'requests.send',
+	async load(db, v) {
+		const rows = await deliveredFor(db, v.rota, daysAgo(v.now, RECENT_DAYS));
+		return rows.map((r) => ({
+			kind: 'request-delivered' as const,
+			key: `request-delivered:${r.id}`,
+			at: r.at,
+			title: `Your request is done: ${r.title}`,
+			detail: 'Open it to see where to find it.',
+			href: '/my/requests'
+		}));
+	}
+};
+
 /** Every kind, each with the capability it needs. */
 /**
  * The coming day's order of worship has not come in, or did not read well: the overview's
@@ -1191,6 +1239,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	sundayChanged,
 	newSundays,
 	newShoots,
+	myReviews,
 	newEvents,
 	eventCrew,
 	xpMoments,
@@ -1215,6 +1264,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	swapApprove,
 	faultsStopping,
 	myFaultFixed,
+	requestDelivered,
 	myKitDue,
 	orderWatch,
 	youthChecks

@@ -118,7 +118,7 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	setSharedCache(
 		!local || (env as unknown as Record<string, string | undefined>).SHARED_CACHE !== 'off'
 	);
-	// Batching reads started together (timing.ts) is OFF: measured slower live (docs/PERFORMANCE.md).
+	// Batching reads started together (timing.ts) is OFF: no gain live (docs/PERFORMANCE.md).
 	// D1_BATCH=on (.dev.vars locally, a Worker secret live) turns it on to measure again.
 	setBatching((env as unknown as Record<string, string | undefined>).D1_BATCH === 'on');
 	simulateD1Latency(

@@ -190,6 +190,11 @@
 						{busy}
 						{run}
 					/>
+					{#each data.reviews as r (r.reviewId)}
+						<Notice>
+							Video review: <a href="/my/social/reviews/{r.reviewId}">{r.title}</a>. {r.words}.
+						</Notice>
+					{/each}
 					{#if data.clip}
 						<PostClip clip={data.clip} canApprove={data.canApprove} {busy} {run} />
 					{/if}
