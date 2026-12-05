@@ -282,3 +282,32 @@ guilt, countdowns or red, Celebrations off silences moments):
 - Ctrl+K "go to anything" (only what the person can open), an installed-app "My next job" shortcut,
   a weekly sound desk puzzle and "just for fun" drill modes.
 - A behind-the-scenes strip only from a separate set Nathan approves (the job photo rule stays).
+
+## 6. Faith, automatically (Nathan, 2026-12-05)
+
+Nathan wants it to happen by itself: nobody writes anything and no AI writes devotional content.
+Part of the build in section 5, since both use the home dashboard.
+
+- **Scripture is the NIV** through the existing API.Bible link (`server/bible-api.ts`, Worker secret
+  `BIBLE_API_KEY`, set): fetched only by the pull, kept at most 30 days in `verse_cache`, one FUMS
+  view per view, the Biblica notice beside it. Longer passages (readings, reading-plan chapters) go
+  through the same rules and the same `MAX_TEXT`-style limits per piece; when the API is down, the
+  reference and a "read it in your Bible" line show, never another translation.
+- **Daily devotional**: Spurgeon's _Morning and Evening_ (public domain), the day's morning reading
+  on home and in the Academy, imported once into `documents` (kind `devotional`) by a script from a
+  public-domain source text kept outside the repo; Scripture it quotes stays as Spurgeon printed it.
+- **Reading together**: the M'Cheyne plan (public domain), today's chapters on home in the NIV,
+  opt-in per person, no streaks, no "you missed a day".
+- **Crew prayer**: a Book of Common Prayer collect (public domain) chosen by the church year, on the
+  Sunday Today card before the service and on the booth TV.
+- **Church year**: Advent, Christmas, Epiphany, Lent, Holy Week, Easter and Pentecost worked out in
+  code (Easter by the Gregorian computus), a line on home and the seasonal look from section 5.
+- **This Sunday's readings**: references from the order of worship and the sermon series shown in
+  full (NIV) on This Sunday for the slide and caption crew.
+- **Serving anniversaries**: the milestone moment carries a fixed Scripture blessing (NIV).
+- **#devotions**: the day's reading posted once a day as a calm Hub line (`postHubLine`), never
+  pushed; people may reply. **#prayer** is an ordinary room (nothing automatic): requests are never
+  pushed with their words, never searched outside the room, never sent to any model; an asker may
+  send a request to leaders only.
+- Never store song lyrics (licensing rule unchanged). Public-domain texts live in D1 documents, not
+  in the repo; tests use placeholder readings.
