@@ -72,3 +72,10 @@
 		</Card>
 	</section>
 {/if}
+
+<style>
+	/* Under a form, never touching it: the same gutter as between any two cards. */
+	section:not(:first-child) {
+		margin-top: var(--gutter);
+	}
+</style>

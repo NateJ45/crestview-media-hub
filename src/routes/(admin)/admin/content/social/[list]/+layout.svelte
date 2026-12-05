@@ -2,11 +2,12 @@
 	// A social lists editor with the other lists beside it (DESIGN.md "List pane").
 	import { page } from '$app/state';
 	import ListPane from '#lib/components/ui/ListPane.svelte';
+	import PaneStack from '#lib/components/content/PaneStack.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 </script>
 
 <ListPane label="Social lists" noun="list" items={data.pane} current={page.params.list}>
-	{@render children()}
+	<PaneStack>{@render children()}</PaneStack>
 </ListPane>

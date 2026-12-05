@@ -28,7 +28,8 @@
 		menu = [],
 		busy = false,
 		publishMenu,
-		floating = false
+		floating = false,
+		single = false
 	}: {
 		/** From `docState()`: the badge word and tone. */
 		state: DocState;
@@ -52,6 +53,9 @@
 		publishMenu?: { onSchedule: () => void; planned?: string };
 		/** Under a plain page header (not the focused editor strip): its own rounded surface. */
 		floating?: boolean;
+		/** A screen with no draft and no preview (settings that go live when saved): only the one
+		 *  button is drawn. A button that can never be pressed is not dimmed, it is left out. */
+		single?: boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -75,8 +79,12 @@
 	// The one visible reason: Publish first (what people came to do), then Save, then Preview.
 	const slots = $derived([
 		{ id: 'publish', act: showArchived ? { enabled: true, reason: '' } : actions.publish },
-		{ id: 'save', act: actions.saveDraft },
-		{ id: 'preview', act: actions.preview }
+		...(single
+			? []
+			: [
+					{ id: 'save', act: actions.saveDraft },
+					{ id: 'preview', act: actions.preview }
+				])
 	]);
 	const first = $derived(slots.find((s) => !s.act.enabled));
 	const reason = $derived(first?.act.reason ?? '');
@@ -129,31 +137,33 @@
 		<p class="why" id={reasonId}>{reason}</p>
 		{#if items.length}<div class="more"><Menu {items} label="More" /></div>{/if}
 		<div class="acts">
-			<span class="slot" data-off={!actions.preview.enabled || undefined}>
-				{#if preview?.href && actions.preview.enabled}
-					<Button variant="quiet" href={preview.href}>Preview</Button>
-				{:else}
+			{#if !single}
+				<span class="slot" data-off={!actions.preview.enabled || undefined}>
+					{#if preview?.href && actions.preview.enabled}
+						<Button variant="quiet" href={preview.href}>Preview</Button>
+					{:else}
+						<Button
+							variant="quiet"
+							aria-disabled={actions.preview.enabled ? undefined : 'true'}
+							aria-describedby={describe('preview', actions.preview.enabled)}
+							onclick={guard(actions.preview.enabled, preview?.onclick)}
+						>
+							Preview
+						</Button>
+					{/if}
+				</span>
+				<span class="slot" data-off={!actions.saveDraft.enabled || undefined}>
 					<Button
-						variant="quiet"
-						aria-disabled={actions.preview.enabled ? undefined : 'true'}
-						aria-describedby={describe('preview', actions.preview.enabled)}
-						onclick={guard(actions.preview.enabled, preview?.onclick)}
+						variant="secondary"
+						busy={busy && actions.saveDraft.enabled}
+						aria-disabled={actions.saveDraft.enabled ? undefined : 'true'}
+						aria-describedby={describe('save', actions.saveDraft.enabled)}
+						onclick={guard(actions.saveDraft.enabled, onSaveDraft)}
 					>
-						Preview
+						{saveLabel}
 					</Button>
-				{/if}
-			</span>
-			<span class="slot" data-off={!actions.saveDraft.enabled || undefined}>
-				<Button
-					variant="secondary"
-					busy={busy && actions.saveDraft.enabled}
-					aria-disabled={actions.saveDraft.enabled ? undefined : 'true'}
-					aria-describedby={describe('save', actions.saveDraft.enabled)}
-					onclick={guard(actions.saveDraft.enabled, onSaveDraft)}
-				>
-					{saveLabel}
-				</Button>
-			</span>
+				</span>
+			{/if}
 			<span class="slot" data-off={(!showArchived && !actions.publish.enabled) || undefined}>
 				{#if showArchived && archived}
 					<Button {busy} onclick={guard(true, archived.onclick)}>{archived.label}</Button>
@@ -201,8 +211,10 @@
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
 	}
+	/* A small basis: in a narrow column (an editor beside a list pane) the saved line gives way
+	   first, so the buttons stay on the bar's one row. */
 	.left {
-		flex: 1 1 12rem;
+		flex: 1 1 6rem;
 		min-width: 0;
 		display: flex;
 		align-items: center;
@@ -224,10 +236,12 @@
 	.more {
 		display: flex;
 	}
+	/* If they do wrap, they wrap to the right edge, where they always are. */
 	.acts {
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
+		margin-left: auto;
 	}
 	/* A button that cannot act now: dimmed, still focusable, the click does nothing. */
 	.slot[data-off] :global(.btn) {
