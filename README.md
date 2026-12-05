@@ -792,7 +792,7 @@ the link is valid, unexpired and not turned off, the gallery active and `LINK_SE
 writes (so downloads through a link are not counted). "Turn off" sets `revoked_at`; putting a
 gallery away turns off all its links. The `gal1.` domain keeps it apart from `/go` and `/cal` tokens.
 
-App-owned tables `brand_files`, `galleries`, `gallery_items`, `gallery_links` (migration 0152)
+App-owned tables `brand_files`, `galleries`, `gallery_items`, `gallery_links` (migration 0153)
 come back in backups automatically. Nothing goes to the Sheet and nobody is emailed. Audit rows
 hold ids and counts only. Specs: `brand.spec.ts`, `galleries.spec.ts` (rules), and under
 `src/lib/server/` `brand.spec.ts`, `galleries.spec.ts`, `zip-stream.spec.ts`.
