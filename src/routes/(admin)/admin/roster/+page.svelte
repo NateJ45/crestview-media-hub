@@ -251,6 +251,7 @@
 		rowKey={(p) => p.rota}
 		href={(p) => `/admin/people/${encodeURIComponent(p.rota)}`}
 		caption="People on the Roster"
+		rowmenu={(p) => [[{ label: 'Edit', icon: 'edit', onselect: () => openEdit(p) }]]}
 	>
 		{#snippet toolbar()}
 			<FilterBar

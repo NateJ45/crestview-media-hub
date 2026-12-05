@@ -298,6 +298,16 @@
 				rowKey={(t) => t.id}
 				caption={data.tab === 'month' ? 'To-dos with a day' : 'To-dos'}
 				onrowclick={show}
+				rowmenu={(t) => [
+					[
+						canTake(t) && {
+							label: 'Take it',
+							icon: 'check',
+							onselect: () => act('take', t.id, 'It is yours.')
+						}
+					],
+					menuItems(t)
+				]}
 			>
 				{#snippet toolbar()}
 					<Toolbar label="Filter the to-dos">

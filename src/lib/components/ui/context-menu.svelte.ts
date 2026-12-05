@@ -26,8 +26,10 @@ export type CtxOptions =
 	| Build
 	| {
 			items: Build;
-			/** The row's links are its own (a table row with its name link inside). */
-			links?: boolean;
+			/** The row's links are its own (a card that is all links). A string names the one
+			 *  address that is the row's own (a table row with its name link inside): any other
+			 *  link in the row keeps the browser's menu. */
+			links?: boolean | string;
 			/** The row's pictures are its own (a library tile). */
 			media?: boolean;
 			/** false: leave touch alone (the row already has its own long press). */
@@ -140,7 +142,12 @@ export function contextMenu(node: HTMLElement, options: CtxOptions) {
 			shift,
 			editable: !!el?.closest(EDITABLE),
 			onSelection: !!el && !!sel && !sel.isCollapsed && sel.containsNode(el, true),
-			innerLink: !!link && link !== node && node.contains(link) && !c.links,
+			innerLink:
+				!!link &&
+				link !== node &&
+				node.contains(link) &&
+				c.links !== true &&
+				link.getAttribute('href') !== c.links,
 			media: !!el?.closest('img, video, audio, canvas'),
 			ownsMedia: !!c.media
 		});

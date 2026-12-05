@@ -13,6 +13,7 @@
 	// tile (Shift for a range); nothing needs a drag. The page owns the bar (`BulkBar`).
 	import type { Snippet } from 'svelte';
 	import VideoPreview from './VideoPreview.svelte';
+	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 
 	type Item = {
 		id: string;
@@ -62,6 +63,24 @@
 		const n = selected.length;
 		if (hadSel && n === 0) selecting = false;
 		hadSel = n > 0;
+	});
+
+	/** A tile's context menu (DESIGN.md "Context menus"): its own link, and its tick box. The
+	 *  picture is the tile's own, so the menu is ours there too (Shift keeps the browser's). */
+	const tileMenu = (m: Item) =>
+		linkMenu(m.image.alt || 'This picture', m.href, [
+			selectable && {
+				label: 'Select',
+				icon: 'check' as const,
+				checked: sel.has(m.id),
+				onselect: () => tick(m.id, false)
+			}
+		]);
+	const menuOf = (m: Item) => ({
+		items: () => tileMenu(m),
+		links: true,
+		media: true,
+		touch: false
 	});
 
 	function tick(id: string, shift: boolean) {
@@ -124,6 +143,7 @@
 			onpointerleave={() => hot === m.id && (hot = null)}
 			onfocusin={() => (hot = m.id)}
 			onfocusout={() => hot === m.id && (hot = null)}
+			use:contextMenu={menuOf(m)}
 		>
 			{#if m.video}
 				<div class="tile vt">

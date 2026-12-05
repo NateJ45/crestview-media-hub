@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { linkGroup } from '#lib/components/ui/context-menu.svelte.js';
 	// The social desk's week planner (docs/REFERENCE.md "Social desk"): one board per week, four columns,
 	// Idea, Being made, Ready to post and Posted. A card moves by its Move menu (or a drag), so
 	// nothing needs a drag (WCAG 2.2 2.5.7); under 720px one column shows at a time. Above it:
@@ -185,6 +186,12 @@
 			cards={data.posts}
 			{canMove}
 			cardLabel={(c: Post) => c.title}
+			cardmenu={(c: Post) => [
+				[
+					{ label: 'Open', icon: 'arrow-right', href: `/my/social/${c.id}` },
+					...linkGroup(`/my/social/${c.id}`)
+				]
+			]}
 			onmove={save}
 			empty="Nothing here yet"
 		>

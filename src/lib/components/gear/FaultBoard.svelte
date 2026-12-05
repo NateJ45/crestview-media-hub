@@ -23,6 +23,7 @@
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import FaultState from './FaultState.svelte';
+	import { contextMenu } from '../ui/context-menu.svelte.js';
 
 	let {
 		faults,
@@ -67,6 +68,11 @@
 			: []),
 		{ label: 'Archive', onselect: send(`archive-${f.id}`) }
 	];
+	/** The row's context menu is its "More" list, and only when that list has a choice in it. */
+	const faultMenu = (f: Fault) => {
+		const items = view === 'archived' ? [] : menuFor(f);
+		return items.length > 1 ? { label: f.what, groups: [items] } : null;
+	};
 	const archivedToast = (id: string) =>
 		toast.show({
 			message: 'Archived.',
@@ -118,6 +124,7 @@
 						class:stop={f.stopping && f.state !== 'fixed'}
 						animate:listFlip
 						transition:slide={{ duration: quick() }}
+						use:contextMenu={() => faultMenu(f)}
 					>
 						<p class="what">{f.what}</p>
 						<p class="meta">
