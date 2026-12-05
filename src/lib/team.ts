@@ -167,6 +167,15 @@ export const teamWorkspace: readonly NavItem[] = [
 		cap: 'chat.read',
 		chat: true
 	},
+	// Ask the Media Team for work and follow your requests (README "Media requests").
+	{
+		href: '/my/requests',
+		label: 'Requests',
+		icon: 'mail',
+		section: 'team',
+		bar: false,
+		cap: 'requests.send'
+	},
 	{
 		href: '/my/shoots',
 		label: 'Shoots',
@@ -197,6 +206,15 @@ export const teamWorkspace: readonly NavItem[] = [
 		bar: false,
 		cap: 'gear.read',
 		teams: ['av']
+	},
+	// The team's to-do list (README "Team to-dos"): small jobs between Sundays.
+	{
+		href: '/my/todos',
+		label: 'To-dos',
+		icon: 'list',
+		section: 'team',
+		bar: false,
+		cap: 'todos.read'
 	},
 	// The person's own utilities, pinned to the sidebar's foot (`foot`). "Something's wrong?" is
 	// the one help door (/my/help, gear.read: the AV team and leaders since slice 5), so it carries no `teams`.
@@ -453,7 +471,9 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/team': 'Who is on the team',
 	'/my/news': 'What the team needs to know',
 	'/my/chat': 'Rooms for your teams',
+	'/my/requests': 'Ask the Media Team for work',
 	'/my/shoots': 'Photo and video jobs to pick up',
+	'/my/todos': 'Small jobs between Sundays',
 	'/my/social': "This week's posts",
 	'/my/social?account=youth': 'Posts for the youth account',
 	'/my/gear': 'What is in the booth and what is broken',

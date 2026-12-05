@@ -8,7 +8,9 @@ import { doneMapSuggestion, mapSuggestions } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { GEAR_ROOMS } from '#lib/gear.js';
 import { listGear } from '#lib/server/gear.js';
-import { getMap, listMaps, saveMap } from '#lib/server/gear-maps.js';
+import { getMap, getViewMap, listMaps, saveMap } from '#lib/server/gear-maps.js';
+import { replacementRows } from '#lib/server/gear-impact.js';
+import { openPlansFor } from '#lib/server/gear-plans.js';
 import { MAP_ID_RE } from '#lib/gear-map.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -32,7 +34,10 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		boxes: [],
 		lines: []
 	};
+	// "Worth replacing?" is for a saved map of signals only: a shots map has no downstream.
+	const view = map && map.kind === 'signal' ? await getViewMap(env.DB, map.id) : null;
 	return {
+		replacing: view ? await replacementRows(env.DB, view) : null,
 		map: map ?? blank,
 		gear: gear.map((g) => ({
 			id: g.id,
@@ -47,7 +52,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		taken: maps
 			.filter((m) => m.id !== map?.id && m.kind === (map?.kind ?? 'signal'))
 			.map((m) => m.room),
-		suggestions: map ? await mapSuggestions(env.DB, map.id) : []
+		suggestions: map ? await mapSuggestions(env.DB, map.id) : [],
+		plans: map ? (await openPlansFor(env.DB, map.id)).map((p) => ({ id: p.id, name: p.name })) : []
 	};
 };
 

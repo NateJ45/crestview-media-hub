@@ -2,7 +2,7 @@
 // browser security headers (src/lib/security-headers.ts). Only files served by Workers assets
 // (static/ and the build's /_app files) never reach this.
 import { building } from '$app/env';
-import { env, waitUntil } from 'cloudflare:workers';
+import { cache, env, waitUntil } from 'cloudflare:workers';
 import { awayHubOn } from '#lib/away-dates.js';
 import { hubAway } from '#lib/server/away-store.js';
 import { isAuthPath } from 'better-auth/svelte-kit';
@@ -10,6 +10,7 @@ import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import {
 	SLOW_MS,
 	instrumentD1,
+	setBatching,
 	setSharedCache,
 	timingFor,
 	simulateD1Latency,
@@ -23,6 +24,7 @@ import { ownerMark } from '#lib/server/owner-mark.js';
 import { viewerHeaders } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
 import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
+import { edgeCacheHeaders, purgePublic, purgesEdge } from '#lib/server/edge-cache.js';
 import { clearShortCache, deferAfter, setBackground } from '#lib/server/short-cache.js';
 
 // The rail's short cache answers a just-expired entry at once and rebuilds it after the response.
@@ -57,6 +59,20 @@ export const handle: Handle = ({ event, resolve }) =>
 		}
 		// Only where a route has not set its own (file routes, the guide SVG sandbox, /go, /cal).
 		securityHeaders(res.headers, event.url);
+		// The edge cache (src/lib/server/edge-cache.ts): kept only for signed-out public pages and
+		// public files, everything else private; a leaders' write clears what the edge keeps.
+		const edge = {
+			method: event.request.method,
+			routeId: event.route.id,
+			signedIn: !!event.locals.user
+		};
+		edgeCacheHeaders(res.headers, res.status, {
+			...edge,
+			cookie: event.request.headers.get('cookie'),
+			authorization: event.request.headers.get('authorization'),
+			isData: event.isDataRequest
+		});
+		if (purgesEdge(edge, res.status)) waitUntil(purgePublic(cache));
 		const ms = Date.now() - timing.start;
 		if (ms > SLOW_MS)
 			console.log(
@@ -102,6 +118,9 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	setSharedCache(
 		!local || (env as unknown as Record<string, string | undefined>).SHARED_CACHE !== 'off'
 	);
+	// Batching reads started together (timing.ts) is OFF: no gain live (docs/PERFORMANCE.md).
+	// D1_BATCH=on (.dev.vars locally, a Worker secret live) turns it on to measure again.
+	setBatching((env as unknown as Record<string, string | undefined>).D1_BATCH === 'on');
 	simulateD1Latency(
 		local ? Number((env as unknown as Record<string, string | undefined>).D1_SIM_MS) || 0 : 0
 	);

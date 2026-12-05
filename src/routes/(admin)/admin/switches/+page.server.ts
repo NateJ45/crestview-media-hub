@@ -51,6 +51,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		// "I'm here" is on: the page offers the printable booth code.
 		arrivals: arrivalsOn(env),
+		// Booth links (/admin/setup/integrations): the way in, for the admins who switch them.
+		booth: can(locals.roles, 'integrations.manage'),
 		// For "What's switched on": two facts this load already computes.
 		formsInApp: formsInApp(env),
 		emailsTried: sends.length > 0,

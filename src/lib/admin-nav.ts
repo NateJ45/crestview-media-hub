@@ -100,6 +100,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'What a newcomer reads before they come: where to go, when, and what will happen.'
 	},
 	{
+		// The page itself needs requests.send; the nav entry follows who has a leaders area at all.
+		href: '/admin/requests',
+		cap: 'staff.overview',
+		icon: 'mail',
+		label: 'Requests',
+		title: 'Media requests',
+		lede: 'Ask the Media Team for a graphic, a slide, a video, photos or AV. Leaders run the board.'
+	},
+	{
 		href: '/admin/feedback',
 		cap: 'feedback.triage',
 		icon: 'mail',
@@ -190,6 +199,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'What is switched on in the hub, and the switches themselves: search, phone notices and the booth code.'
 	},
 	{
+		// Booth links (README "Booth bridge"): reached from Switches; admins only.
+		href: '/admin/setup/integrations',
+		cap: 'integrations.manage',
+		icon: 'list',
+		label: 'Booth links',
+		title: 'Booth links',
+		lede: 'OBS, ProPresenter and the sound desk, read through the bridge on the booth PC. Each is off until you switch it on.'
+	},
+	{
 		href: '/admin/draft',
 		cap: 'rota.read',
 		icon: 'slides',
@@ -261,6 +279,14 @@ export const adminPages: AdminPage[] = [
 		label: 'Daily verse',
 		title: 'Daily verse',
 		lede: 'The verses beside the greeting on My Sundays, one a day, in this order.'
+	},
+	{
+		href: '/admin/content/field-cards',
+		cap: 'fieldcards.edit',
+		icon: 'list',
+		label: 'Field cards',
+		title: 'Field cards',
+		lede: 'The Photo and Video recipe cards: settings to copy, every-shot steps and the fix list.'
 	},
 	{
 		href: '/admin/content/staff',
@@ -367,6 +393,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'How many Sundays each person carries, who could step in, and what would bring it down.'
 	},
 	{
+		href: '/admin/stream',
+		cap: 'stream.read',
+		icon: 'chart',
+		label: 'Stream',
+		title: 'Stream report',
+		lede: 'How the livestream did each Sunday: watching at the busiest moment, views after a day and a week.'
+	},
+	{
 		href: '/admin/live',
 		cap: 'live.call',
 		icon: 'clock',
@@ -390,6 +424,24 @@ export const adminPages: AdminPage[] = [
 		label: 'Gear',
 		title: 'Gear',
 		lede: "The team's equipment, what each thing is for and how it is doing. Stickers print from here."
+	},
+	// Licensing (README "Licensing"): songs sit beside the worship documents they are read from
+	// (Schedule), licences beside the other things the team keeps (Setup). Neither is a tab.
+	{
+		href: '/admin/songs',
+		cap: 'songs.manage',
+		icon: 'book',
+		label: 'Song log',
+		title: 'Song log',
+		lede: 'Which songs were sung each Sunday, whether they were streamed or recorded, and the file for CCLI reporting.'
+	},
+	{
+		href: '/admin/licences',
+		cap: 'licences.manage',
+		icon: 'clock',
+		label: 'Licences',
+		title: 'Licences',
+		lede: "The team's licences and subscriptions, what each covers and when it renews. No prices or logins."
 	},
 	{
 		href: '/admin/faults',
@@ -497,7 +549,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin' },
 			{ href: '/admin/staff', hideFrom: 'rota.read' },
 			{ href: '/admin/live' },
-			{ href: '/admin/recap', label: 'Recap' }
+			{ href: '/admin/recap', label: 'Recap' },
+			{ href: '/admin/requests', label: 'Requests' }
 		]
 	},
 	{
@@ -516,7 +569,7 @@ const GROUPS: GroupDef[] = [
 		// The shoot board gave its tab to Events (Nathan, 2026-12-03): Events lists the shoots and
 		// links to the board, which opens from there. The Away check (AWAY_HUB on) is reached
 		// from "Needs you", not a sixth tab.
-		also: ['/admin/shoots', '/admin/away']
+		also: ['/admin/shoots', '/admin/away', '/admin/songs']
 	},
 	{
 		key: 'people',
@@ -569,6 +622,7 @@ const GROUPS: GroupDef[] = [
 			'/admin/content/links',
 			'/admin/content/terms',
 			'/admin/content/verses',
+			'/admin/content/field-cards',
 			'/admin/content/staff',
 			'/admin/content/social',
 			'/admin/content/social/clips',
@@ -592,7 +646,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/search' },
 			// Logs moved here from Setup (2026-12-02): it is a record of what happened.
 			{ href: '/admin/logs' }
-		]
+		],
+		// The stream report is a sixth page, so not a tab: the Report page and the recap link to it.
+		also: ['/admin/stream']
 	},
 	{
 		key: 'setup',
@@ -606,7 +662,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/gear' },
 			{ href: '/admin/faults' },
 			{ href: '/admin/panic' }
-		]
+		],
+		// Licences is reached from Rota setup and "Needs you", not a sixth tab.
+		also: ['/admin/setup/integrations', '/admin/licences']
 	}
 ];
 

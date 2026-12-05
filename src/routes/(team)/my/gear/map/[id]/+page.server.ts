@@ -12,6 +12,7 @@ import { sendFeedback } from '#lib/server/feedback.js';
 import { gearPhotos } from '#lib/server/gear.js';
 import { personKey } from '#lib/server/person-key.js';
 import { getMap, getViewMap } from '#lib/server/gear-maps.js';
+import { openPlansFor } from '#lib/server/gear-plans.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
@@ -26,6 +27,12 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		),
 		pick: url.searchParams.get('pick') ?? '',
 		trace: url.searchParams.get('trace') ?? '',
+		plans: (await openPlansFor(env.DB, params.id)).map((p) => ({
+			id: p.id,
+			name: p.name,
+			stage: p.stage
+		})),
+		plan: url.searchParams.get('plan') ?? '',
 		canEdit: can(locals.roles, 'gear.manage'),
 		canSuggest: can(locals.roles, 'feedback.send')
 	};

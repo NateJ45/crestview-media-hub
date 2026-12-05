@@ -35,6 +35,8 @@
 		type ShootKind
 	} from '#lib/shoots.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import FieldCardLink from '#lib/components/creative/FieldCardLink.svelte';
+	import WhereToStand from '#lib/components/creative/WhereToStand.svelte';
 	import ChatThread from '#lib/components/chat/ChatThread.svelte';
 	import TalkButton from '#lib/components/chat/TalkButton.svelte';
 	import WhatIHave from '#lib/components/gear/WhatIHave.svelte';
@@ -146,9 +148,14 @@
 	<PageHeader
 		title="Shoots"
 		lede="Photo and video shoots for the Creative team. Take a spot, and say when your pictures are up."
-		menu={data.canManage
-			? [{ label: 'Post a shoot', href: '/admin/shoots', icon: 'edit' }]
-			: undefined}
+		menu={[
+			{ label: 'Photo field card', href: '/my/shoots/card/photo', icon: 'camera' },
+			{ label: 'Video field card', href: '/my/shoots/card/video', icon: 'video' },
+			{ label: 'Shot spots', href: '/my/shoots/spots', icon: 'pin' },
+			...(data.canManage
+				? [{ label: 'Post a shoot', href: '/admin/shoots', icon: 'edit' as const }]
+				: [])
+		]}
 	/>
 
 	<WhatIHave
@@ -276,6 +283,16 @@
 				<ul class="shots">
 					{#each briefLines(selected.brief) as line, i (i)}<li>{line}</li>{/each}
 				</ul>
+			{/if}
+
+			{#if m}<FieldCardLink job={m.job} shoot={selected.id} />{/if}
+
+			{#if !closed}
+				<WhereToStand
+					where={data.where[selected.id] ?? null}
+					shoot={selected.id}
+					canManage={data.canManage}
+				/>
 			{/if}
 
 			<h3 class="cluster">

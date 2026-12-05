@@ -5,6 +5,32 @@
 // when it is within a screen. Nothing autoplays under reduced motion or Save-Data (a manual
 // Play still works, and the clip stops when it leaves the screen). Clean-up is `destroy()`.
 
+/**
+ * A clip's poster waits in `data-poster` and is set when the clip comes within a screen (or is
+ * played by hand): a `poster` attribute loads at once, wherever the clip is on the page, and the
+ * posters below the fold were stealing bandwidth from the first screen.
+ */
+export function showPoster(video: HTMLVideoElement): void {
+	const want = video.dataset.poster;
+	if (want && !video.getAttribute('poster')) video.setAttribute('poster', want);
+}
+
+/**
+ * Every waiting poster is set anyway once the page has loaded and the browser is idle: a clip in
+ * a sideways strip is clipped by its row, so the one-screen margin never sees it coming, and a
+ * swipe would otherwise show an empty tile while its poster loads.
+ */
+function posterWhenIdle(video: HTMLVideoElement): void {
+	const later = () => {
+		const idle = (globalThis as { requestIdleCallback?: (cb: () => void) => number })
+			.requestIdleCallback;
+		if (idle) idle(() => showPoster(video));
+		else setTimeout(() => showPoster(video), 1500);
+	};
+	if (document.readyState === 'complete') later();
+	else addEventListener('load', later, { once: true });
+}
+
 /** A clip must be at least this much on screen to be allowed to play. */
 export const MIN_RATIO = 0.5;
 
@@ -142,6 +168,7 @@ export function createClipController() {
 				for (const item of list) {
 					if (!item.isIntersecting) continue;
 					const v = item.target as HTMLVideoElement;
+					showPoster(v);
 					if (v.preload === 'none') v.preload = 'metadata';
 					near?.unobserve(v);
 				}
@@ -150,7 +177,10 @@ export function createClipController() {
 		);
 	}
 
-	/** Svelte action: `use:clips.clip={'some-id'}`. The clip should carry `preload="none"`. */
+	/**
+	 * Svelte action: `use:clips.clip={'some-id'}`. The clip should carry `preload="none"` and its
+	 * poster as `data-poster` (see `showPoster`).
+	 */
 	function clip(video: HTMLVideoElement, id?: string) {
 		observers();
 		const e: Entry = {
@@ -163,6 +193,7 @@ export function createClipController() {
 		entries.set(video, e);
 		io!.observe(video);
 		near!.observe(video);
+		posterWhenIdle(video);
 		return {
 			destroy() {
 				io?.unobserve(video);
@@ -181,6 +212,7 @@ export function createClipController() {
 			e.userPaused = false;
 			e.manual = true;
 			for (const o of entries.values()) if (o !== e) stop(o);
+			showPoster(video);
 			if (video.preload === 'none') video.preload = 'metadata';
 			video.play().catch(() => {});
 		} else {

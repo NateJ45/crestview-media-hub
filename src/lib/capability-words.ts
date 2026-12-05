@@ -31,6 +31,8 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'live.follow': { area: 'Sundays and the team', words: 'Follow the live Sunday run' },
 	'gear.read': { area: 'Sundays and the team', words: 'See the equipment list and help cards' },
 	'faults.report': { area: 'Sundays and the team', words: 'Report a fault' },
+	'todos.read': { area: 'Sundays and the team', words: 'Use the team to-do list' },
+	'todos.manage': { area: 'Sundays and the team', words: 'Hand out to-dos and set up routines' },
 	'team.directory': { area: 'Sundays and the team', words: 'Open the team directory' },
 	'notices.read': { area: 'Sundays and the team', words: 'Get notifications in the bell' },
 	'tours.use': { area: 'Sundays and the team', words: 'Be shown tours and tips' },
@@ -63,6 +65,12 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
+	'requests.send': { area: 'Creative and social', words: 'Ask the Media Team for work' },
+	'requests.manage': { area: 'Creative and social', words: 'Run the media requests board' },
+	'fieldcards.edit': {
+		area: 'Creative and social',
+		words: 'Edit the Photo and Video field cards'
+	},
 	'events.read': { area: 'Running the rota', words: "See your teams' events and take a place" },
 	'events.manage': { area: 'Running the rota', words: "Add and staff your own team's events" },
 	'events.all': { area: 'Running the rota', words: "Add and staff every team's events" },
@@ -111,15 +119,20 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'rota.draft': { area: 'Running the rota', words: 'Use the draft rota helper' },
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
 	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },
+	'booth.status': { area: 'Sundays and the team', words: 'See whether the booth is ready' },
 	'recap.manage': { area: 'Running the rota', words: 'Make and publish the Sunday recap' },
 	'thanks.give': { area: 'Running the rota', words: 'Send thanks to volunteers' },
 	'meetings.edit': { area: 'Running the rota', words: 'Post team meetings and rehearsals' },
 	'gear.manage': { area: 'Running the rota', words: 'Manage the equipment list' },
 	'faults.manage': { area: 'Running the rota', words: 'Manage reported faults' },
 	'panic.edit': { area: 'Running the rota', words: 'Write the help cards' },
+	'songs.manage': { area: 'Running the rota', words: 'Keep the song log for CCLI reporting' },
+	'licences.manage': { area: 'Running the rota', words: 'Keep the list of licences and renewals' },
 	'staff.overview': { area: 'Running the rota', words: 'See the church overview of this Sunday' },
 	'report.read': { area: 'Running the rota', words: 'Read the report' },
 	'health.read': { area: 'Running the rota', words: 'See rota health' },
+	'stream.read': { area: 'Running the rota', words: 'See how the livestream did' },
+	'stream.edit': { area: 'Running the rota', words: 'Type in the livestream numbers' },
 	'tours.counts': { area: 'Running the rota', words: 'See how many people finished each tour' },
 
 	'settings.edit': { area: 'Content and pages', words: 'Change Hub settings' },
@@ -165,7 +178,8 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'push.manage': { area: 'The hub itself', words: 'Switch phone notifications on or off' },
 	'search.manage': { area: 'The hub itself', words: 'Manage search and reindex' },
-	'search.ai': { area: 'The hub itself', words: 'Switch the search AI features on or off' }
+	'search.ai': { area: 'The hub itself', words: 'Switch the search AI features on or off' },
+	'integrations.manage': { area: 'The hub itself', words: 'Switch the booth links on or off' }
 };
 
 /** The admin destinations (admin-nav.ts) plus the team side (My Sundays and its pages). */
@@ -199,6 +213,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	},
 	'report.read': { sees: ['the report'], group: 'insights' },
 	'health.read': { sees: ['rota health'], group: 'insights' },
+	'stream.read': { sees: ['the stream report'], group: 'insights' },
+	'stream.edit': { sees: ['the stream numbers'], group: 'insights' },
 	'staff.overview': { sees: ['this Sunday', 'the gaps', 'training counts'], group: 'today' },
 	'guides.read': { sees: ['the guides'], group: 'academy' },
 	'guides.edit': { sees: ['writing guides'], group: 'content' },
@@ -234,6 +250,9 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
+	'requests.send': { sees: ['asking the Media Team for work'], group: 'team' },
+	'requests.manage': { sees: ['the media requests board'], group: 'today' },
+	'fieldcards.edit': { sees: ['the field cards'], group: 'content' },
 	'events.read': { sees: ['your events'], group: 'team' },
 	'events.manage': { sees: ['planning events'], group: 'schedule' },
 	'events.all': { sees: ['every team’s events'], group: 'schedule' },
@@ -260,15 +279,21 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'feedback.triage': { sees: ['feedback from the team'], group: 'insights' },
 	'gear.read': { sees: ['the gear list'], group: 'team' },
 	'faults.report': { sees: ['reporting a fault'], group: 'team' },
+	'todos.read': { sees: ['the team to-do list'], group: 'team' },
+	'todos.manage': { sees: ['handing out to-dos'], group: 'schedule' },
 	'gear.manage': { sees: ['gear records'], group: 'setup' },
 	'faults.manage': { sees: ['the fault list'], group: 'setup' },
 	'panic.edit': { sees: ['the help cards'], group: 'setup' },
+	'songs.manage': { sees: ['the song log'], group: 'schedule' },
+	'licences.manage': { sees: ['the licence list'], group: 'setup' },
 	'library.read': { sees: ['the document library'], group: 'academy' },
 	'library.manage': { sees: ['library documents'], group: 'content' },
 	'search.manage': { sees: ['search words'], group: 'insights' },
 	'search.ai': { sees: ['the search AI switch'], group: 'setup' },
 	'live.follow': { sees: ['the live run'], group: 'team' },
 	'live.call': { sees: ['calling the live run'], group: 'today' },
+	'booth.status': { sees: ['the booth lamps'], group: 'team' },
+	'integrations.manage': { sees: ['the booth links'], group: 'setup' },
 	'minors.read': {
 		sees: ['under-18 records'],
 		group: 'people',

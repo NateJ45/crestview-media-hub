@@ -69,6 +69,7 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	// things
 	['amplifier rack', /^gear:amp001/],
 	['balcony camera', /^gear:cam001/],
+	['signal path', /^gear-map:m1/],
 	['carol rehearsal', /^news:carol-rehearsal/],
 	['christmas market', /^shoot:s1/, 'm'],
 	['craft fair', /^event:e1/, 'm'],

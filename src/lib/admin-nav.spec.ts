@@ -34,11 +34,14 @@ describe('leader destinations and view tabs', () => {
 		expect(caps).toEqual({
 			'/admin': 'rota.read',
 			'/admin/staff': 'staff.overview',
+			'/admin/stream': 'stream.read',
 			'/admin/schedule': 'rota.read',
 			'/admin/draft': 'rota.read',
 			'/admin/worship': 'staff.overview',
 			'/admin/events': 'events.manage',
 			'/admin/shoots': 'shoots.manage',
+			'/admin/songs': 'songs.manage',
+			'/admin/licences': 'licences.manage',
 			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
 			'/admin/away': 'rota.read',
@@ -63,9 +66,11 @@ describe('leader destinations and view tabs', () => {
 			'/admin/recap': 'recap.manage',
 			'/admin/setup': 'rota.read',
 			'/admin/switches': 'search.manage',
+			'/admin/setup/integrations': 'integrations.manage',
 			'/admin/logs': 'rota.read',
 			'/admin/new-people': 'newcomers.manage',
 			'/admin/first-sunday': 'firstSunday.edit',
+			'/admin/requests': 'staff.overview',
 			'/admin/feedback': 'feedback.triage',
 			'/admin/gear': 'gear.manage',
 			'/admin/faults': 'faults.manage',
@@ -76,6 +81,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/links': 'training.edit',
 			'/admin/content/terms': 'glossary.edit',
 			'/admin/content/verses': 'verses.edit',
+			'/admin/content/field-cards': 'fieldcards.edit',
 			'/admin/content/staff': 'staff.edit',
 			'/admin/content/social': 'social.manage',
 			'/admin/content/social/clips': 'clips.approve',
@@ -99,7 +105,13 @@ describe('leader destinations and view tabs', () => {
 		]);
 		const tabs = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
-		expect(tabs('today')).toEqual(['Overview', 'Church overview', 'Live runs', 'Recap']);
+		expect(tabs('today')).toEqual([
+			'Overview',
+			'Church overview',
+			'Live runs',
+			'Recap',
+			'Requests'
+		]);
 		expect(tabs('schedule')).toEqual([
 			'Sundays',
 			'Draft rota',
@@ -145,7 +157,7 @@ describe('leader destinations and view tabs', () => {
 
 	it('gives each narrow grant only its pages, with no empty destination', () => {
 		expect(shape(['guest', 'viewer'])).toEqual({
-			Today: ['/admin/staff'],
+			Today: ['/admin/staff', '/admin/requests'],
 			Schedule: ['/admin/worship'],
 			Insights: ['/admin/report']
 		});

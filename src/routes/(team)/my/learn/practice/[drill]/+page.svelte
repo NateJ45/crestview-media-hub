@@ -12,12 +12,13 @@
 	import StreamCheck from '#lib/components/practice/StreamCheck.svelte';
 	import WhichFirst from '#lib/components/practice/WhichFirst.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { PageHeader } from '#lib/components/ui/index.js';
+	import { EmptyState, PageHeader } from '#lib/components/ui/index.js';
 	import { drillById } from '#lib/practice/drills.js';
 	import { flagRound } from '#lib/practice/fix-or-flag.js';
 	import { onAirRound } from '#lib/practice/on-air.js';
 	import { recapRound } from '#lib/practice/recap-clip.js';
 	import { shootRound } from '#lib/practice/shoot-or-skip.js';
+	import { traceRound } from '#lib/practice/trace-the-signal.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -91,6 +92,15 @@
 						{dock}
 						{docked}
 					/>
+				{:else if data.id === 'trace-the-signal'}
+					{@const questions = traceRound(data.maps, turn * 41 + 9)}
+					{#if questions.length}
+						<PickDrill {learn} icon="route" {questions} {finish} {dock} {docked} />
+					{:else}
+						<EmptyState icon="route" title="No booth map to practise on yet">
+							A leader draws one under Gear. It needs a few boxes joined by cables.
+						</EmptyState>
+					{/if}
 				{:else}
 					<WhichFirst {learn} round={turn} cards={data.cards} {finish} />
 				{/if}

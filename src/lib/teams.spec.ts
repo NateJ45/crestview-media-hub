@@ -63,6 +63,17 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['coordinator', 'admin', 'editor'],
 	'settings.safeguarding': ['coordinator', 'admin'],
+	// Stream report (2026-12-04): leaders only, new, nothing opened it before.
+	'stream.read': ['coordinator', 'admin'],
+	'stream.edit': ['coordinator', 'admin'],
+	'todos.read': ['volunteer', 'coordinator', 'admin'],
+	'todos.manage': ['coordinator', 'admin'],
+	// Booth links (2026-12-04): new, nothing opened them before; the AV team's lamps follow the
+	// gear list's shape (the base volunteer then, av:member now), the switches are admins'.
+	'booth.status': ['volunteer', 'coordinator', 'admin'],
+	'integrations.manage': ['admin'],
+	// The field cards (2026-12-04): the leaders and the Creative lead edit them, as they post shoots.
+	'fieldcards.edit': ['coordinator', 'admin', 'creativeLead', 'creative:lead'],
 	// Team chat (docs/CHAT-PLAN.md) is new: nothing opened it before.
 	'chat.read': ['volunteer', 'coordinator', 'admin'],
 	'chat.post': ['volunteer', 'coordinator', 'admin'],
@@ -78,7 +89,10 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'chat.moderate': ['coordinator', 'admin'],
 	'chat.oversee': ['coordinator', 'admin'],
 	// Planning Center (2026-12-04): admins only, no old grant reached anything like it.
-	'worship.planning': ['admin']
+	'worship.planning': ['admin'],
+	// Licensing (2026-12-04): leaders only, no old grant reached anything like it.
+	'songs.manage': ['coordinator', 'admin'],
+	'licences.manage': ['coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
@@ -97,7 +111,8 @@ const AV_TEAM_CAPS: readonly string[] = [
 	'faults.report',
 	'live.follow',
 	'swaps.use',
-	'checklists.use'
+	'checklists.use',
+	'booth.status'
 ];
 
 describe('old grants and their team roles (no loss, no surprise gain)', () => {

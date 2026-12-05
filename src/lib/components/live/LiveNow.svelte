@@ -15,6 +15,7 @@
 	import BigCue from './BigCue.svelte';
 	import BoothDim from './BoothDim.svelte';
 	import LiveEnd from './LiveEnd.svelte';
+	import LiveOffer from './LiveOffer.svelte';
 	import { cueIn } from './cue-motion.js';
 	import { bigCue } from './big-cue.svelte.js';
 	import { edgeFade } from '#lib/edge-fade.js';
@@ -199,6 +200,8 @@
 			</ul>
 		</div>
 	{/if}
+
+	{#if run.youAreCaller}<LiveOffer {lr} />{/if}
 
 	{#if lr.state.flags.length}
 		<ul class="flags" aria-label="Problems told to the caller">
