@@ -225,6 +225,7 @@ Each step ships behind `teamChat` and gets a tour for leaders and volunteers.
 - Crew rooms default to push to talk (hold Talk, or Space on a keyboard when nothing that takes typing is focused); open mic there is a per-person choice that follows them between devices. Team rooms and Leaders are open mic with Mute.
 - One call at a time. Leaving Chat leaves the call, except to the live cue screen, where "Crew voice" keeps that crew's call.
 - Per-person volume is left out (a later nicety); Deafen covers "I need quiet".
+- The call view follows Discord's voice and stage channels (Nathan's references, 2026-12-05): tiles while small, a Speaking row and a Listening grid past 8 people, the room's messages beside the call on a desktop and behind "Messages" on a phone. Raise a hand to speak is left out (it would need stored state and leader controls); say if wanted.
 - Usage is counted as participant-minutes a month (counts only). Hub setting `voiceMinutesCap`, default 20000, closes voice for the rest of the month with a calm line. Leaders see the month's minutes on `/admin/chat`.
 - Hub setting `chatVoice`, off, in the Team chat group, changed with `settings.safeguarding` like `teamChat`.
 

@@ -88,6 +88,8 @@ class VoiceClient {
 	/** Speaking now, by person id ('me' for this person). */
 	speaking = $state<Record<string, boolean>>({});
 	prefs = $state<DeviceVoicePrefs>(DEFAULT_DEVICE_PREFS);
+	/** The call's own view (tiles and the control dock) in its room, opened on join. */
+	stageOpen = $state(true);
 
 	#watched: string[] = [];
 	#base: string | undefined;
@@ -273,6 +275,7 @@ class VoiceClient {
 			await pc.setRemoteDescription({ type: 'answer', sdp: d.sdp });
 			this.room = room;
 			this.label = label;
+			this.stageOpen = true;
 			if (d.ticket) this.#connect(d.ticket);
 			this.#startMeters();
 			this.#timers.push(setInterval(() => void this.#beat(), BEAT_MS));

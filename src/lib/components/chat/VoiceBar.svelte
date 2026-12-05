@@ -6,7 +6,10 @@
 	// settings and Leave, with a big Hold to talk in a crew room; Deafen is in the rail only. Muted and Deafened are words beside icons, never colour alone.
 	// It is part of the layout, not an overlay, so it never covers a toast, tour or moment. Shows a
 	// calm line when joining failed or voice is resting for the month, and nothing otherwise.
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
+	import { roomHref } from '#lib/chat-ui.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import { voice } from '#lib/voice-client.svelte.js';
 	import VoiceTalk from './VoiceTalk.svelte';
@@ -26,19 +29,27 @@
 	);
 	const busy = $derived(voice.status === 'asking' || voice.status === 'connecting');
 	const shown = $derived(!!voice.room || busy);
+	// The name opens the call view in its room ("Voice connected" in Discord's words).
+	function openCall() {
+		const room = voice.room;
+		if (!room) return;
+		voice.stageOpen = true;
+		if ((page.data.room as { id?: string } | undefined)?.id !== room) void goto(roomHref(room));
+	}
 </script>
 
 {#if shown}
 	<section class="vbar" class:compact aria-label="Voice call">
-		<div class="info">
-			<Icon name="mic" size={16} stroke={2.2} />
+		<button type="button" class="info" disabled={!voice.room} onclick={openCall}>
+			<Icon name="waveform" size={16} stroke={2.2} />
 			<p class="where">
 				<strong>{voice.label || 'Voice'}</strong>
 				<span class="st" aria-live="polite">
 					{stateWord}{#if voice.deafened}, deafened{:else if voice.muted}, muted{/if}
 				</span>
 			</p>
-		</div>
+			<span class="visually-hidden">, open the call</span>
+		</button>
 		{#if voice.room && voice.ptt}
 			<div class="talkrow"><VoiceTalk big={compact} /></div>
 		{/if}
@@ -53,7 +64,6 @@
 				onclick={() => voice.toggleMute()}
 			>
 				<Icon name={voice.muted ? 'mic-off' : 'mic'} size={18} stroke={2.2} />
-				{#if !compact}<span class="w">{voice.muted ? 'Muted' : 'Mute'}</span>{/if}
 			</button>
 			{#if !compact}
 				<button
@@ -66,7 +76,6 @@
 					onclick={() => voice.toggleDeafen()}
 				>
 					<Icon name={voice.deafened ? 'headphones-off' : 'headphones'} size={18} stroke={2.2} />
-					{#if !compact}<span class="w">{voice.deafened ? 'Deafened' : 'Deafen'}</span>{/if}
 				</button>
 			{/if}
 			<button
@@ -86,7 +95,6 @@
 				onclick={() => voice.leave()}
 			>
 				<Icon name="phone-off" size={18} stroke={2.2} />
-				{#if !compact}<span class="w">Leave</span>{/if}
 			</button>
 		</div>
 	</section>
@@ -107,11 +115,23 @@
 		background: var(--sf);
 	}
 	.info {
+		min-height: var(--tap);
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
 		min-width: 0;
 		color: var(--ink2);
+	}
+	.info:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-1);
+		border-radius: var(--r-sm);
 	}
 	.where {
 		display: grid;

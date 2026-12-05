@@ -563,7 +563,7 @@
 	/* A phone's voice bar sits over the composer pill in the room it belongs to (DESIGN.md "Voice rooms"). */
 	.vdock {
 		margin-bottom: var(--s-2);
-		border-radius: var(--r-card);
+		border-radius: var(--r-lg);
 		overflow: hidden;
 	}
 	@media (min-width: 1024px) {

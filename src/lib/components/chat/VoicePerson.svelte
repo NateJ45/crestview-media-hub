@@ -17,7 +17,7 @@
 <span class="vp">
 	<span class="ring" class:on={speaking}><ChatAvatar {name} /></span>
 	<span class="nm">
-		{name}{#if me}<span class="you"> (you)</span>{/if}
+		{name}{#if me}<span class="you">(you)</span>{/if}
 	</span>
 	{#if speaking}<span class="visually-hidden">, speaking</span>{/if}
 	{#if muted}
@@ -60,6 +60,7 @@
 		white-space: nowrap;
 	}
 	.you {
+		margin-inline-start: var(--s-1);
 		color: var(--ink2);
 		font-weight: var(--w-regular);
 	}

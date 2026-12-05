@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_DEVICE_PREFS,
+	SPOKE_WINDOW_MS,
+	STAGE_TILES,
 	callChanges,
 	keyLabel,
 	pushToTalkByDefault,
@@ -9,6 +11,7 @@ import {
 	readDevicePrefs,
 	rms,
 	speakingThreshold,
+	stageSplit,
 	typingIn,
 	usesPushToTalk
 } from './voice';
@@ -78,5 +81,25 @@ describe('device prefs', () => {
 		expect(keyLabel('Space')).toBe('Space');
 		expect(keyLabel('KeyT')).toBe('T');
 		expect(keyLabel('Digit5')).toBe('5');
+	});
+});
+
+describe('stageSplit', () => {
+	const many = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}` }));
+	it('is all tiles while the call is small', () => {
+		const r = stageSplit(many(STAGE_TILES), {}, 0);
+		expect(r.stage).toBe(false);
+		expect(r.speaking).toHaveLength(STAGE_TILES);
+		expect(r.listening).toEqual([]);
+	});
+	it('past the limit puts recent speakers on top and everyone else listening', () => {
+		const r = stageSplit(many(12), { p3: 10_000, p7: 1_000 }, 10_500);
+		expect(r.stage).toBe(true);
+		expect(r.speaking.map((p) => p.id)).toEqual(['p3']); // p7 spoke too long ago
+		expect(r.listening).toHaveLength(11);
+		expect(r.listening.some((p) => p.id === 'p3')).toBe(false);
+	});
+	it('nobody speaking leaves the Speaking row empty', () => {
+		expect(stageSplit(many(9), {}, SPOKE_WINDOW_MS * 2).speaking).toEqual([]);
 	});
 });

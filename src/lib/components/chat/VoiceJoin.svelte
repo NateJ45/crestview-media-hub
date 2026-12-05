@@ -63,13 +63,27 @@
 			</button>
 		{/if}
 	{:else if inThis}
-		<Button variant="secondary" size="sm" icon="phone-off" onclick={() => voice.leave()}>
-			Leave voice
-		</Button>
+		<span class="hdr">
+			{#if !voice.stageOpen}
+				<Button
+					variant="secondary"
+					size="sm"
+					icon="waveform"
+					onclick={() => (voice.stageOpen = true)}
+				>
+					Show the call
+				</Button>
+			{/if}
+			<Button variant="secondary" size="sm" icon="phone-off" onclick={() => voice.leave()}>
+				Leave voice
+			</Button>
+		</span>
 	{:else if resting}
 		<span class="rest">{resting}</span>
 	{:else}
-		<Button variant="secondary" size="sm" icon="mic" {busy} onclick={start}>Join voice</Button>
+		<span class="hdr">
+			<Button variant="secondary" size="sm" icon="mic" {busy} onclick={start}>Join voice</Button>
+		</span>
 	{/if}
 
 	<Sheet bind:open={askOpen} title="Join voice in {label}?">
@@ -117,6 +131,15 @@
 	.wave:disabled {
 		opacity: 0.5; /* raw-ok: not ready while connecting */
 		cursor: default;
+	}
+	/* Below 1024px the composer's waveform and the bar over it join and leave instead. */
+	.hdr {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.hdr {
+			display: contents;
+		}
 	}
 	.rest {
 		color: var(--ink2);

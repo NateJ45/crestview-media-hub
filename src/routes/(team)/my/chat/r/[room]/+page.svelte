@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ChatRoom from '#lib/components/chat/ChatRoom.svelte';
+	import VoiceRoom from '#lib/components/chat/VoiceRoom.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -7,6 +7,7 @@
 
 <svelte:head><title>{data.room.label} · Chat</title></svelte:head>
 
+<!-- The room, or its call view with the room beside it while this person is in its call. -->
 {#key data.room.id}
-	<ChatRoom room={data.room} sunday={data.crewRoom} />
+	<VoiceRoom room={data.room} sunday={data.crewRoom} />
 {/key}

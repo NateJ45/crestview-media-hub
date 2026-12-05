@@ -119,3 +119,27 @@ export function keyLabel(code: string): string {
 	if (d) return d[1];
 	return code;
 }
+
+/** Up to this many people the call view is all tiles; past it, a stage (Speaking, then Listening). */
+export const STAGE_TILES = 8;
+/** On a stage, someone stays in the Speaking row this long after they last spoke. */
+export const SPOKE_WINDOW_MS = 8000;
+/** The rail lists this many people under a room, then "N more listening". */
+export const RAIL_PEOPLE = 6;
+
+/**
+ * Split a call for the stage view: tiles for everyone while small; past `STAGE_TILES`, whoever
+ * spoke in the last `SPOKE_WINDOW_MS` (at most `STAGE_TILES`, in call order) as tiles, the rest
+ * listening. Pure: the page passes when each person last spoke.
+ */
+export function stageSplit<T extends { id: string }>(
+	people: T[],
+	lastSpoke: Record<string, number>,
+	now: number
+): { stage: boolean; speaking: T[]; listening: T[] } {
+	if (people.length <= STAGE_TILES) return { stage: false, speaking: people, listening: [] };
+	const recent = (p: T) => now - (lastSpoke[p.id] ?? -Infinity) <= SPOKE_WINDOW_MS;
+	const speaking = people.filter(recent).slice(0, STAGE_TILES);
+	const shown = new Set(speaking.map((p) => p.id));
+	return { stage: true, speaking, listening: people.filter((p) => !shown.has(p.id)) };
+}
