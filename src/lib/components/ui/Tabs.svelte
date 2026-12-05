@@ -226,7 +226,9 @@
 		}
 	}
 	@media (max-width: 1023.98px) {
-		.tabs.wide-only {
+		/* Also beats the folded row below (`.tabs.foldable`), or a phone shows chips AND the fold. */
+		.tabs.wide-only,
+		.tabs.wide-only.foldable {
 			display: none;
 		}
 	}

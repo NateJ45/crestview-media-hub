@@ -42,25 +42,34 @@
 				<p class="hint-p">
 					Free that day and trained for {j.role}. You don't have to ask anyone: the leaders will.
 				</p>
+				<!-- Two columns of equal tiles. "No one yet" takes the whole first row when the names
+				     come to an even number, so the grid never ends on a lone tile. -->
 				<div class="chips">
-					<ChoiceChip
-						type="radio"
-						name="suggest_{j.slot}"
-						value=""
-						label="No one yet"
-						checked={!agreed[j.slot]}
-						onchange={() => (agreed[j.slot] = '')}
-					/>
-					{#each names as c (c.name)}
+					<div class:wide={names.length % 2 === 0}>
 						<ChoiceChip
+							shape="tile"
 							type="radio"
 							name="suggest_{j.slot}"
-							value={c.name}
-							label="{c.name} said yes"
-							hint={c.beside ? 'Still learning: with someone beside' : undefined}
-							checked={agreed[j.slot] === c.name}
-							onchange={() => (agreed[j.slot] = c.name)}
+							value=""
+							label="No one yet"
+							hint="The leaders will ask"
+							checked={!agreed[j.slot]}
+							onchange={() => (agreed[j.slot] = '')}
 						/>
+					</div>
+					{#each names as c (c.name)}
+						<div>
+							<ChoiceChip
+								shape="tile"
+								type="radio"
+								name="suggest_{j.slot}"
+								value={c.name}
+								label="{c.name} said yes"
+								hint={c.beside ? 'Still learning: with someone beside' : 'Trained for this job'}
+								checked={agreed[j.slot] === c.name}
+								onchange={() => (agreed[j.slot] = c.name)}
+							/>
+						</div>
 					{/each}
 				</div>
 			</fieldset>
@@ -106,8 +115,20 @@
 		line-height: var(--lh-body);
 	}
 	.chips {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-2);
+	}
+	.chips > div {
+		display: flex;
+		min-width: 0;
+	}
+	@media (min-width: 480px) {
+		.chips {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.chips > .wide {
+			grid-column: 1 / -1;
+		}
 	}
 </style>

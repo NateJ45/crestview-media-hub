@@ -18,6 +18,7 @@
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import AvailabilityTile from '#lib/components/team/AvailabilityTile.svelte';
 	import AwayHub from '#lib/components/team/AwayHub.svelte';
+	import MonthRows from '#lib/components/team/MonthRows.svelte';
 	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
@@ -112,24 +113,21 @@
 		<form
 			class="stack"
 			method="POST"
+			action="?/often"
 			use:busyEnhance={{ busy: (b) => (busy = b), reset: false, toast: true, after }}
 		>
-			<AutoGrid as="ul" min="9.5rem" label="The next Sundays" tour="away-tiles">
-				{#each data.tiles as t (t.date)}
-					{@const marked = picked.includes(t.date)}
-					{@const sent = t.state === 'free' && waiting.includes(t.date)}
-					<li>
-						<AvailabilityTile
-							tile={t}
-							on={data.on}
-							{marked}
-							{sent}
-							never={!!t.week && never.includes(t.week)}
-							ontoggle={() => (picked = toggle(picked, t.date))}
-						/>
-					</li>
-				{/each}
-			</AutoGrid>
+			<MonthRows items={data.tiles} label="The next Sundays" tour="away-tiles">
+				{#snippet item(t)}
+					<AvailabilityTile
+						tile={t}
+						on={data.on}
+						marked={picked.includes(t.date)}
+						sent={t.state === 'free' && waiting.includes(t.date)}
+						never={!!t.week && never.includes(t.week)}
+						ontoggle={() => (picked = toggle(picked, t.date))}
+					/>
+				{/snippet}
+			</MonthRows>
 
 			<div class="dash">
 				<Card tour="how-often" class="s-6 m-12" title="How often I'd like to serve" sem="dates">

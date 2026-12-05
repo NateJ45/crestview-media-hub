@@ -16,7 +16,8 @@
 		level: LevelInfo;
 		accent: AccentId;
 		frame: FrameId;
-		facts: string;
+		/** One line of totals under the bar; left out where the page shows them as figures. */
+		facts?: string;
 	} = $props();
 	const colour = $derived(accentColor(accent, level.def.level));
 </script>
@@ -34,7 +35,7 @@
 		</div>
 	</div>
 	<XpGauge {level} {colour} />
-	<p class="small facts">{facts}</p>
+	{#if facts}<p class="small facts">{facts}</p>{/if}
 </div>
 
 <style>

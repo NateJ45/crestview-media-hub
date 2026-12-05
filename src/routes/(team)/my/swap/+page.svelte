@@ -11,14 +11,16 @@
 		ActionBar,
 		Button,
 		Card,
-		Chip,
-		ChipRow,
 		EmptyState,
 		Hidden,
 		PageHeader,
 		StatusChip
 	} from '#lib/components/ui/index.js';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
+	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
+	import SwapDayPick from '#lib/components/team/SwapDayPick.svelte';
+	import StepHeading from '#lib/components/team/StepHeading.svelte';
+	import SwapPartner from '#lib/components/team/SwapPartner.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import RowList from '#lib/components/team/RowList.svelte';
 	import type { SwapStatus } from '#lib/swaps.js';
@@ -49,6 +51,17 @@
 	// The one seat picked, across every job card: its form sends only from the docked bar.
 	type Pick = { key: string; form: string; summary: string };
 	let pick = $state<Pick | null>(null);
+	// The header says where things stand: asks waiting on you first, then your own.
+	const waitingMine = $derived(
+		data.mine.filter((m) => ['open', 'agreed', 'approving'].includes(m.status)).length
+	);
+	const status = $derived(
+		data.offers.length
+			? `${data.offers.length} waiting on you`
+			: waitingMine
+				? `${waitingMine} of yours waiting`
+				: undefined
+	);
 	// Another Sunday (or a reload after sending) starts with nothing picked.
 	$effect(() => {
 		void data.id;
@@ -113,6 +126,7 @@
 	<PageHeader
 		title="Swap a Sunday"
 		lede="Trade a job with someone. The rota changes only when a leader approves."
+		{status}
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>
 
@@ -121,18 +135,11 @@
 		{#if data.offers.length}<div class="a-offers">{@render offered()}</div>{/if}
 
 		<div class="a-main stack">
-			{#if data.days.length > 1}
-				<ChipRow kind="views" label="Which of your Sundays" tour="swap-sundays">
-					{#each data.days as d (d.id)}
-						<Chip
-							label={dayDate(d.date)}
-							icon="calendar"
-							selected={d.id === data.id}
-							href="/my/swap?id={encodeURIComponent(d.id)}"
-							replace
-						/>
-					{/each}
-				</ChipRow>
+			{#if data.days.length}
+				<section class="stack" aria-labelledby="swap-give">
+					<StepHeading n={1} id="swap-give">The Sunday you want to give</StepHeading>
+					<SwapDayPick days={data.days} picked={data.id} tour="swap-sundays" />
+				</section>
 			{/if}
 			{#if !day}
 				<Card pad="lg" label="Nothing to swap">
@@ -141,6 +148,7 @@
 					</EmptyState>
 				</Card>
 			{:else}
+				<StepHeading n={2}>Who could take it, and what you take in return</StepHeading>
 				{#each data.jobs as j (data.id + j.slot)}
 					{@const nobody = !j.partners.some((p) => p.seats.length)}
 					<Card
@@ -160,18 +168,12 @@
 								<li class="fine">Nobody else is trained for this job and free that day.</li>
 							</RowList>
 						{:else}
-							<RowList label="Who could take {j.words}">
+							<ul class="ui-list" aria-label="Who could take {j.words}">
 								{#each j.partners as p, pi (p.name)}
 									{@const formId = `swap-${j.slot}-${pi}`}
-									<li>
-										<span class="cluster">
-											<strong>{p.name}</strong>
-											<StatusChip
-												label={p.level === 'Trained' ? 'Trained' : 'Learning'}
-												tone={p.level === 'Trained' ? 'ok' : 'info'}
-											/>
-										</span>
-										{#if p.seats.length}
+									{@const seats = p.seats.slice(0, 4)}
+									<SwapPartner name={p.name} level={p.level}>
+										{#if seats.length}
 											<form
 												id={formId}
 												method="POST"
@@ -179,38 +181,40 @@
 												use:busyEnhance={watch(formId)}
 											>
 												<Hidden fields={{ id: data.id, slot: j.slot, asked: p.name }} />
-												<fieldset class="plain-set">
-													<legend class="fine">Trade for one of {p.name}'s</legend>
-													<div class="cluster">
-														{#each p.seats.slice(0, 4) as s (s.serviceId + s.slot)}
-															{@const key = `${formId}|${s.serviceId}|${s.slot}`}
-															<ChoiceChip
-																type="radio"
-																name="want"
-																value="{s.serviceId}|{s.slot}"
-																label="{shortDate(s.date)}, {s.job}"
-																checked={pick?.key === key}
-																onchange={() =>
-																	(pick = {
-																		key,
-																		form: formId,
-																		summary: `Ask ${p.name}: you take ${s.job} on ${shortDate(s.date)}, ${p.name} takes ${j.words} on ${shortDate(day.date)}.`
-																	})}
-															/>
-														{/each}
-													</div>
-												</fieldset>
+												<ChoiceGroup
+													legend="You take one of {p.name}'s"
+													cols={seats.length === 3 ? 3 : 2}
+												>
+													{#each seats as s (s.serviceId + s.slot)}
+														{@const key = `${formId}|${s.serviceId}|${s.slot}`}
+														<ChoiceChip
+															type="radio"
+															name="want"
+															value="{s.serviceId}|{s.slot}"
+															label={shortDate(s.date)}
+															hint={s.job}
+															shape="tile"
+															checked={pick?.key === key}
+															onchange={() =>
+																(pick = {
+																	key,
+																	form: formId,
+																	summary: `Ask ${p.name}: you take ${s.job} on ${shortDate(s.date)}, ${p.name} takes ${j.words} on ${shortDate(day.date)}.`
+																})}
+														/>
+													{/each}
+												</ChoiceGroup>
 												<!-- Without scripts there is no docked bar: the row sends itself. -->
 												<p class="nojs">
 													<Button type="submit" size="sm" variant="secondary">Ask {p.name}</Button>
 												</p>
 											</form>
 										{:else}
-											<span class="fine">Nothing of theirs you could take in return.</span>
+											<p class="fine">Nothing of theirs you could take in return.</p>
 										{/if}
-									</li>
+									</SwapPartner>
 								{/each}
-							</RowList>
+							</ul>
 							{#if !nobody}
 								<RowList>
 									<li>

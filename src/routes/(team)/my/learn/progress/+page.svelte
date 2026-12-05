@@ -22,7 +22,15 @@
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import WhatsDone from '#lib/components/academy/WhatsDone.svelte';
-	import { BarChart, Button, Card, SettingRow, Sheet, Switch } from '#lib/components/ui/index.js';
+	import {
+		BarChart,
+		Button,
+		Card,
+		KpiStrip,
+		SettingRow,
+		Sheet,
+		Switch
+	} from '#lib/components/ui/index.js';
 	import { BADGES, badgeById } from '#lib/badges.js';
 	import { setCelebrations, xpRailStore } from '#lib/xp-rail.svelte.js';
 	import { accentColor } from '#lib/rewards.js';
@@ -41,6 +49,21 @@
 		}))
 	);
 	const earnedCount = $derived(data.earned.length);
+	// The headline figures, as one band beside the level. Nothing yet is a dash and a calm word.
+	const fig = (n: number, label: string, sem: string, href?: string) => ({
+		label,
+		value: n,
+		sem,
+		href,
+		pending: !n,
+		hint: n ? undefined : 'None yet'
+	});
+	const figures = $derived([
+		fig(data.facts.sundays, 'Sundays served', 'schedule'),
+		fig(data.facts.lessons, 'Lessons done', 'learning', '/my/learn/library?kind=course'),
+		fig(data.facts.courses, 'Courses passed', 'courses', '/my/learn/library?kind=course'),
+		{ label: 'Badges', value: earnedCount, sem: 'progress', hint: `of ${BADGES.length}` }
+	]);
 
 	// Badges: the earned ones sit on the page; the whole set opens in a sheet.
 	let allOpen = $state(false);
@@ -99,6 +122,8 @@
 	<AcademyHeader current="/my/learn/progress" lede="Your own numbers. Only you see them." />
 
 	<div class="dash">
+		<div class="s-12"><KpiStrip items={figures} label="Your numbers so far" /></div>
+
 		<div class="s-4 m-12 dash-col">
 			<Card tour="level-card" title="Your level" pad="md" tone="sky">
 				<LevelCard
@@ -106,10 +131,6 @@
 					level={data.level}
 					accent={data.reward.accent}
 					frame={data.reward.frame}
-					facts="{plural(data.facts.sundays, 'Sunday')}, {plural(
-						data.facts.lessons,
-						'lesson'
-					)}, {plural(data.facts.courses, 'course')}, {earnedCount} of {BADGES.length} badges."
 				/>
 				<LevelsFold level={lv.level} />
 			</Card>
@@ -144,7 +165,7 @@
 			</div>
 		{/if}
 
-		<div class="s-12">
+		<div class="{data.learning?.hasCourses ? 's-5' : 's-12'} m-12 dash-col">
 			<Card tour="badges" title="Badges" pad="md" figure="{earnedCount} of {BADGES.length}">
 				{#snippet action()}
 					<Button
@@ -163,9 +184,27 @@
 				{/if}
 			</Card>
 		</div>
+		{#if data.learning?.hasCourses}
+			<div class="s-7 m-12 dash-col">
+				<Milestones items={data.learning.milestones} show={3} />
+			</div>
+		{/if}
+
+		{#if data.learning?.hasCourses}
+			<div class="s-5 m-12 dash-col" id="learning">
+				<LearningRhythm
+					weeks={data.learning.rhythm.weeks}
+					words={data.learning.rhythm.words}
+					teamMonth={data.learning.teamMonth}
+				/>
+			</div>
+		{/if}
 
 		{#if data.year}
-			<div class="s-12" id="year">
+			<div
+				class="{data.learning?.hasCourses && servedMonths < 3 ? 's-7' : 's-12'} m-12 dash-col"
+				id="year"
+			>
 				{#if servedMonths >= 3}
 					<YourYear year={data.year} today={data.today} open />
 				{:else}
@@ -184,50 +223,41 @@
 			</div>
 		{/if}
 
-		<!-- Your learning rhythm and milestones (they sat under the courses until 2026-11-30). -->
-		{#if data.learning?.hasCourses}
-			<div class="s-6 m-12 dash-col" id="learning">
-				<LearningRhythm
-					weeks={data.learning.rhythm.weeks}
-					words={data.learning.rhythm.words}
-					teamMonth={data.learning.teamMonth}
-				/>
-			</div>
-			<div class="s-6 m-12 dash-col">
-				<Milestones items={data.learning.milestones} show={3} />
-			</div>
-		{/if}
-
-		{#if xpMonths >= 2}
-			<div class="s-6 m-12 dash-col">
-				<Card title="XP by month" pad="md">
-					<BarChart
-						data={chart}
-						caption="XP gained each month over the last six months"
-						unit={['XP', 'XP']}
-						color={colour}
-						solid
-						height={120}
-					/>
-				</Card>
-			</div>
-		{/if}
-
-		<div class="s-6 m-12 dash-col">
+		<div class="s-12">
 			<Card title="Your XP" pad="md" figure="{data.total} XP">
-				{#if xpMonths < 2}
+				{#if xpMonths >= 2}
+					<!-- By month beside where it came from: one card, two readings of the same XP. -->
+					<div class="dash">
+						<div class="s-5 m-12">
+							<BarChart
+								data={chart}
+								caption="XP gained each month over the last six months"
+								unit={['XP', 'XP']}
+								color={colour}
+								solid
+								height={120}
+							/>
+						</div>
+						<div class="s-7 m-12">
+							<Fold label="See where it came from">
+								<XpSources totals={data.totals} />
+							</Fold>
+						</div>
+					</div>
+				{:else}
 					<QuietText>
 						{thisMonthXp ? `${thisMonthXp} XP so far this month.` : 'No XP gained this month yet.'}
 					</QuietText>
+					<Fold label="See where it came from">
+						<XpSources totals={data.totals} />
+					</Fold>
 				{/if}
-				<Fold label="See where it came from">
-					<XpSources totals={data.totals} />
-				</Fold>
 			</Card>
 		</div>
 
-		<div class="{xpMonths >= 2 ? 's-12' : 's-6'} m-12 dash-col">
-			<Card tour="rewards" title="What your level unlocks" pad="md">
+		<!-- Last, the two things that are settings, not numbers: your look and the celebrations. -->
+		<div class="s-12">
+			<Card tour="rewards" title="Your look" pad="md">
 				<Fold label="Choose your ring and accent">
 					<RewardsPicker
 						name={data.name}
@@ -237,27 +267,24 @@
 						message={form?.message ?? ''}
 					/>
 				</Fold>
-			</Card>
-		</div>
-
-		<div class="s-12">
-			<Card pad="md" tour="celebrations">
-				<SettingRow
-					label="Celebrations"
-					hint="A small card when you reach a level or earn a badge. Turning it off never takes XP or a badge away."
-					inline
-				>
-					<form
-						method="POST"
-						action="?/celebrations"
-						use:enhance={({ cancel }) => {
-							cancel();
-							void setCel(!celebrating);
-						}}
+				<div data-tour="celebrations">
+					<SettingRow
+						label="Celebrations"
+						hint="A small card when you reach a level or earn a badge. Turning it off never takes XP or a badge away."
+						inline
 					>
-						<Switch checked={celebrating} label="Celebrations" disabled={celBusy} />
-					</form>
-				</SettingRow>
+						<form
+							method="POST"
+							action="?/celebrations"
+							use:enhance={({ cancel }) => {
+								cancel();
+								void setCel(!celebrating);
+							}}
+						>
+							<Switch checked={celebrating} label="Celebrations" disabled={celBusy} />
+						</form>
+					</SettingRow>
+				</div>
 			</Card>
 		</div>
 	</div>
