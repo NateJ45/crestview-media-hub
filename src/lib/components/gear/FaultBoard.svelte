@@ -56,7 +56,29 @@
 	const openCount = $derived(faults.filter((f) => f.state !== 'fixed').length);
 	const stopping = $derived(faults.filter((f) => f.state === 'new' && f.stopping).length);
 	const counts = $derived(faultCounts(faults));
-	const status = $derived(`${openCount} open, ${stopping} new and stopping someone.`);
+	// One true sentence: what is open, and only then whether any of it is stopping someone.
+	const status = $derived(
+		openCount === 0
+			? 'Nothing open.'
+			: stopping
+				? `${openCount} open, ${stopping} stopping someone.`
+				: `${openCount} open, none stopping anyone.`
+	);
+	const EMPTY: Record<string, { title: string; words: string }> = {
+		open: {
+			title: 'Nothing open',
+			words:
+				'Everything reported is fixed or put away. New reports from gear pages and help cards show up here.'
+		},
+		fixed: {
+			title: 'Nothing marked fixed',
+			words: 'A fault moves here when its state is set to Fixed.'
+		},
+		archived: {
+			title: 'Nothing is archived',
+			words: 'Archive puts a fault away without deleting it.'
+		}
+	};
 	const quick = () => (prefersReducedMotion() ? 0 : 200);
 
 	/** Submit one of a row's hidden forms from its More menu. */
@@ -112,8 +134,12 @@
 	<div class="s-8 m-12 col">
 		{#if shown.length === 0}
 			<Card>
-				<EmptyState icon="check" title={view === 'open' ? 'Nothing open' : 'Nothing here'}>
-					Reports from gear pages and help cards show up here.
+				<EmptyState
+					icon="check"
+					kind={view === 'open' ? 'done' : 'first'}
+					title={item ? 'Nothing here for this item' : EMPTY[view].title}
+				>
+					{EMPTY[view].words}
 				</EmptyState>
 			</Card>
 		{:else}
@@ -193,10 +219,9 @@
 										{c.name}
 										{#if c.total >= REPEAT_AT}<Badge tone="warn">Keeps happening</Badge>{/if}
 									</span>
-									<span class="n readout">
-										{c.total}<span class="visually-hidden"> faults,</span>
+									<span class="o">
+										{c.open ? `${c.open} open of ${c.total}` : `${c.total} fixed`}
 									</span>
-									<span class="o">{c.open} open</span>
 								</a>
 							</li>
 						{/each}
@@ -312,9 +337,6 @@
 		min-width: 0;
 		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
-	}
-	.n {
-		font-size: var(--t-lg);
 	}
 	.o {
 		white-space: nowrap;
