@@ -71,6 +71,7 @@
 	<form
 		method="POST"
 		class="form"
+		novalidate
 		use:busyEnhance={{
 			busy: (b) => (sending = b),
 			reset: false,

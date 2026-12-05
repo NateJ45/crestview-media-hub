@@ -916,7 +916,7 @@ from 1024px): use it for any new `position: sticky` in a signed-in page.
 (tabindex -1) full bleed, then `Closing`; background `--bg`, no rounded panel. The first block
 clears the corners (`--topline-h`); the home hero runs under them. `--dock-clear` keeps the foot
 of the page above the Dock; a sticky card uses `--sticky-top`.
-The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9).
+The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) already carries its own sign-in button, so its page passes `prompt={false}` and never repeats it (public polish, 2026-12-05). The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
 
 - **The shape** (2026-11-28): the public side is one landing page (home) with a few pages beside
   it: `/creative`, `/watch`, `/learn`, `/try` and sign in. `/jobs`, `/sunday`, `/get-involved` and
