@@ -20,7 +20,7 @@
 		plainWords,
 		type Level
 	} from '#lib/chat-prefs.js';
-	import { readAll, saveRoomPref } from '#lib/chat-me.js';
+	import { readAll, saveRoomPlace, saveRoomPref } from '#lib/chat-me.js';
 	import { rise } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
 	import type { ChatMessage } from '#lib/chat.js';
@@ -325,6 +325,18 @@
 		editOpen = true;
 	}
 	let leaveOpen = $state(false);
+	// The rail's own choices, here too so a finger finds them: pin this room to the top of your
+	// list, and hide a direct message until someone writes in it.
+	type Listed = { id: string; pinned?: boolean };
+	const listedHere = $derived.by(() => {
+		const l = page.data.chatRooms as { rooms?: Listed[]; dms?: Listed[] | null } | undefined;
+		return [...(l?.rooms ?? []), ...(l?.dms ?? [])].find((r) => r.id === room.id);
+	});
+	async function placeHere(change: { pin?: boolean; hide?: boolean }) {
+		if (!(await saveRoomPlace(room.id, change))) return;
+		await invalidate('chat:rooms');
+		if (change.hide) await goto('/my/chat/dm');
+	}
 	const settings = $derived(
 		embedded
 			? []
@@ -343,8 +355,21 @@
 						? [{ label: 'Name this conversation', onselect: () => openEdit('rename-dm') }]
 						: []),
 					...(manageRoom ? [{ label: 'Chat settings', href: '/my/chat/settings/rooms' }] : []),
+					...(listedHere
+						? [
+								{
+									label: listedHere.pinned
+										? 'Unpin from the top of my list'
+										: 'Pin to the top of my list',
+									onselect: () => void placeHere({ pin: !listedHere.pinned })
+								}
+							]
+						: []),
 					...(room.dm
-						? [{ label: 'Leave conversation', onselect: () => (leaveOpen = true), danger: true }]
+						? [
+								{ label: 'Hide conversation', onselect: () => void placeHere({ hide: true }) },
+								{ label: 'Leave conversation', onselect: () => (leaveOpen = true), danger: true }
+							]
 						: []),
 					...(manageRoom
 						? [{ label: 'Archive this room', onselect: () => (archiveOpen = true), danger: true }]

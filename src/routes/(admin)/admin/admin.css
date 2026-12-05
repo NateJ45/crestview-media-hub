@@ -465,3 +465,15 @@ select.adm-select {
 .adm-viewpick {
 	margin-bottom: var(--gutter);
 }
+
+/* A person's name in a table whose row cannot be one link (its cells are edited in place):
+   ink, not a blue underlined heading; the underline comes on hover and focus. */
+.adm-rowname {
+	color: var(--ink);
+	font-weight: var(--w-medium);
+	text-decoration: none;
+}
+a.adm-rowname:hover,
+a.adm-rowname:focus-visible {
+	text-decoration: underline;
+}

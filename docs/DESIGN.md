@@ -3733,8 +3733,11 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
 **Where it is** (2026-12-05).
 
 - Chat: the rail (a room, a person under Direct messages and the pinned places: open, new tab,
-  copy link, and for a room you are not in its four "Tell me about" levels and mute), a message (reply, reply in thread, add a reaction, the
-  ••• list, report, hide and take down set apart), a person's name or picture in a thread and
+  copy link; Mark as read or Mark unread; Pin to top, which moves it to a "Pinned" group
+  that leads your rail; for a room you are not in, its four "Tell me about" levels and mute;
+  for a direct message, Hide conversation and Leave conversation, which asks first with the
+  room header's own confirm), a message (reply, reply in thread, add a reaction, the ••• list
+  with Copy link to message, report, hide and take down set apart), a person's name or picture in a thread and
   their row in the member list (view profile, mention, message).
 - The sidebar's items, in every workspace: open, new tab, copy link.
 - Tables, through `DataTable`'s `rowmenu` (`ContentList` passes it on): the page gives the
@@ -3765,14 +3768,25 @@ live; a menu of one item helps nobody); booth map boxes (the editor has its own 
 and Undo); the buttons on shoot and event cards that take or give back a place (one deliberate
 press, kept a button); bulk selection (the `BulkBar` already holds its actions in view); words,
 headings and empty space (copy, search and Inspect stay the browser's); the live run and the
-checklist (`data-no-ctx`); `/go` and sign-in; public pages for visitors. In chat, not offered
-because the hub has no such action: mark one room read or unread from the rail (the server marks
-read up to a message of the open room), a link to one message, leaving a conversation from the
-rail (its confirm lives in the open room's header menu). A person outside chat (Roster,
+checklist (`data-no-ctx`); `/go` and sign-in; public pages for visitors. A person outside chat (Roster,
 People, the directory): "Message" needs chat's own opaque person id, which those pages do not
 carry, and "Say thanks" is a sheet on the person's page, one press away. A Schedule cell: it is
 a field (the browser keeps its menu there), clearing it is the blank choice in its own list, and
 asking for cover lives on "Needs you".
+
+**The chat rail's own choices** (2026-12-05, Nathan asked for them; migration 0175). The one
+place a menu has actions the row does not show as buttons, because a rail row has no room for
+them: the menu opens from a right-click, a long press and the keyboard's menu key, so each is
+still within reach of a finger and a key, and Pin, Hide and Leave are in the open room's
+header menu too. Each is the person's own view and nothing else: pinned and hidden sit beside
+the level and the mute in `chat_room_prefs` (`setRoomPlace`), read and unread move only their
+own marker (`markRoom`), and every one goes through `accessForRoom` first. "Hide", never
+"Archive": a hidden direct message is off your list only, nobody leaves, nothing is deleted,
+and the next message in it (or opening it again from "Start a message") brings it back. A room
+cannot be hidden; it is muted instead. "Mark unread" sets the room to one new message, the
+newest that someone else wrote. "Copy link to message" is the room's address with `#m<id>`,
+which the room already reads; it opens only for people the room opens for. A toast with Undo
+follows Pin and Hide.
 
 ## Do and don't
 
@@ -4422,12 +4436,14 @@ person, give or take away a role. Nothing here gets a phone-only layout.
 - **Under-18 card:** it starts with "Still to add: ..." naming the missing fields (never a value), each a button that focuses its field, and shows nothing when complete (`minor-words.ts`). Under each consent switch sits one plain sentence on what the switch does in the hub; the sentences are a document (`/admin/content/minor-words`, `minors.manage`) with code defaults, and they describe the hub, not church policy.
 - **Draft rota:** "Copy into the Schedule" asks in a `ConfirmSheet` with up to three rows of numbers (fills about N, up to which Sunday, how many stay open and why) and a button that names the result; the helper says in one line when to plan a whole quarter with the draft instead. The news item offered after a copy is a draft only.
 - **Schedule and draft, polish pass (2026-12-05):** a Schedule row's first cell is two lines (the day with its one badge, then a muted line: how its people stand, what to check); a job that is needed is the dashed "Needed" pill alone, with no tinted cell behind it. In the Sunday panel each job's status sits at the end of its heading line, and every `adm-select` dropdown wears the kit chevron. The draft helper is ONE "Suggestions" card with a heading row a Sunday (its "Accept all" on that row), so a reason reads across the width and every Accept shares one right edge. A number or a date field in a card sits in `adm-short`, never the card's whole width.
+- **Training, polish pass (2026-12-05):** the job figures read "4 / Camera / Trained, 3 learning" (the job is the label, so no figure wraps); a person's name in a table whose row cannot be one link (its cells are edited in place) and on a Training card is `adm-rowname`: ink, medium weight, underlined only on hover and focus, never a bold blue heading in every row. "Assigned learning" has one way in, the view under the tabs, not a header button as well.
 - **Training board:** a move asks in a `ConfirmSheet` with the effect sentence and the Sunday as a row; the button names the result ("Yes, mark Trained").
 - **All content rows** are one link each to their editor, with a `StatusChip` (Live, Draft, Scheduled, Changes not published, from `kindState` in `content-status.ts`) and the kind and last edit in the meta line; no Edit button. One `FilterBar` (search plus Status) narrows rows across the groups and shows applied chips, Clear and "n of total" (`content-list.ts`). A row with only built-in words gets no chip: there is no stored state to show.
 - **Split Publish on a public page** (`EditorBar` `publishMenu`, the page editor only): the main part publishes now, the chevron's "On a day..." scrolls to the Publish later card and focuses its Day field. While a plan exists the main part reads "Publish now instead of Fri, 8 Dec" and the bar's chip says Scheduled (`plan-words.ts`). No write path changed, and without `pages.publish` there is no chevron.
 - **Email words:** the locked parts are listed as chips in plain words ("First name", "Sunday", "Month", `email-token-words.ts`), never braces; Insert menus sit beside the opening and the closing; on a phone the preview frame is as tall as the email (the frame is same-origin so its height can be read, with scripts still off). There is no "Send test to me".
 - **Pictures, selecting several** (`PictureGrid` `selectable`, `BulkBar` with "Select all"): a tick shows on hover and focus, and on every tile once one is ticked; on a phone "Select" starts selection and a tap ticks instead of opening; Space ticks, Shift takes a range; the selection clears when the list changes. "Archive N pictures" asks in a `ConfirmSheet` and leaves a 10 second Undo toast. "Set release and approver" works only on today's batch (the pictures the same person added on the same church day, `?batch=today`): a held picture is skipped untouched and the result is a count ("2 set, 1 held back"), never who is in a picture.
 - **Course lists that fold** (`courses/FoldItem`, 2026-12-05): in the course editor every lesson, check question and exam question is a numbered row that says what it is (its words, one quiet line of facts such as "Pick one · 3 choices" or "6 min · Check of 3 questions", and "Being checked" or "Needs a change" as a text chip) and opens to its form with `transition:expand`. Rows start shut and a new one opens, so a course with thirty questions is a list to scan. Order is by the row's arrow icon buttons (no drag is needed; WCAG 2.5.7), Remove is an icon button beside them, and under 640px those buttons drop under the words and a title takes two lines. Inside a question the prompt and its Kind share a row, the choices sit in one subgrid (the "Right" mark, the box, the buttons) so every box starts and ends on the same line, and "Checked by a person" has its own ruled block with a link to the review list. "Fold them all / Open them all" appears from two questions. The courses list (`/admin/courses`) is the guide list's shape: counted views (All, Not published yet, Being checked, Archived), a search, and "Check N questions" in the toolbar for reviewers (under the search on a phone); archived courses are a view with "Bring back", not a card under the table. On the review screen the answers are one grid with a mark column (a tick and "Right", or a quiet "Not right"), and a question's two buttons are the same width.
+- **Checklists and help cards for leaders** (2026-12-05): the checklists list and the help card list take the guide list's toolbar (counted views, then a search; services for checklists, In use, To check and Archived for cards) and say where things stand in the header ("6 checklists: 5 still in the Sheet", "10 cards: all still drafts to check"). In the checklist editor the two fields above the steps carry no hint, so their boxes line up, the step count reads above the editor, and beside the details panel the formatting toolbar keeps one row (Help gives up its word, never its name or tooltip). In the help card editor (`PanicEditor`) a step is one bordered row: its number, its line and the order buttons, with "Guide to open" tucked under the line, so five steps read as five rows; "What is wrong?" takes two thirds of its row beside the job; and from 1024px "What the operator sees" stays in view while the form scrolls. A help card's Edit button is secondary on every card: ten primary buttons on one screen is no primary at all.
 - **Course questions:** each exam question has a "Lesson this comes from" select (field `lesson`) and a preview as a learner sees it (`QuestionPreview`). On the review screen "Needs a change" takes a short note for the author; the note shows in the course editor beside its question and goes when the question's words change or it is ticked. It never reaches a learner.
 - **Switches say what they do** (`switch-words.ts`, `SettingRow` `consequence` and `tag`): every row of "What's switched on" has a tag and one sentence for its present state. The Search switches answer with a 10 second Undo toast (Undo posts the opposite choice through the same action); a change to phone notifications asks in a `ConfirmSheet` that names who is reached and how to switch it off again.
 - **Logs and history read as sentences** (`history-words.ts`, `HistoryTable`): one sentence per row, first names only ("Sam published Home page"; an address reads "Someone", a hub write "The hub"); the Schedule changes log reads "Jordan put Sam on Camera, Sun 13 Dec (was nobody)". Logs has a System strip (`LogsSystem`: Up to date, Checking or Late, amber at most) and a grey line under the table for what is not kept here (`NotHereLine`).

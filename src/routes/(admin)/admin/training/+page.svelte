@@ -8,7 +8,6 @@
 	// up only, each move asks first, and it is a Sunday sign-off that writes the Training tab
 	// (server/training-board.ts), never a second write path.
 	import { goto } from '$app/navigation';
-	import { can } from '#lib/capabilities.js';
 	import {
 		TRAINING_INFO,
 		SHEET_TRAINING_JOBS,
@@ -150,11 +149,6 @@
 		{#if edits.unsaved > 0}<Badge tone="warn" dot>{edits.unsaved} not saved yet</Badge>{/if}
 	{/snippet}
 	{#snippet actions()}
-		{#if can(data.myRoles, 'learning.assign')}
-			<Button variant="secondary" icon="route" href="/admin/training/assigned">
-				Assigned learning
-			</Button>
-		{/if}
 		{#if data.view === 'table' && data.training.length}
 			<Button data-tour="sign-off" icon="check" href="?view=board&job={jobPick}">
 				Sign off a Sunday
@@ -269,11 +263,12 @@
 							{#snippet cell(t, col)}
 								{#if col.key === 'name'}
 									{@const rota = data.profiles[t.name]}
-									<strong>
-										{#if rota}<a href={`/admin/people/${encodeURIComponent(rota)}`}>
-												{t.name}
-											</a>{:else}{t.name}{/if}
-									</strong>
+									{#if rota}<a
+											class="adm-rowname"
+											href={`/admin/people/${encodeURIComponent(rota)}`}
+										>
+											{t.name}
+										</a>{:else}<span class="adm-rowname">{t.name}</span>{/if}
 									{#if t.note}<br /><span class="adm-meta">{t.note}</span>{/if}
 								{:else}
 									{@const j = col.key as Job}
@@ -313,9 +308,9 @@
 					items={sheetJobs.map((j) => {
 						const learning = count(j, 'Training');
 						return {
-							label: `Trained on ${TRAINING_INFO[j].job}`,
+							label: TRAINING_INFO[j].job,
 							value: count(j, 'Trained'),
-							hint: learning ? `${learning} learning now` : 'Nobody learning now'
+							hint: learning ? `Trained, ${learning} learning` : 'Trained'
 						};
 					})}
 				/>

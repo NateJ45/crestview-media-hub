@@ -16,6 +16,10 @@ export interface DmItem {
 	/** "You: ..." or "Pat: ..." for the newest message; empty before the first. */
 	preview?: string;
 	people: { pid: string; name: string; first: string }[];
+	/** This person pinned it to the top of their own list. */
+	pinned?: boolean;
+	/** This person hid it and nobody has written in it since. */
+	hidden?: boolean;
 }
 
 /** One round tile in the phone's places strip (`PlacesStrip`). */
@@ -47,6 +51,8 @@ export interface RoomItem {
 	};
 	/** "Ask the leaders" (step 5): the viewer's own thread, or for leaders one person's ask. */
 	ask?: { mine: boolean; waiting: boolean; who: string };
+	/** This person pinned it: it leads their rail in a "Pinned" group. */
+	pinned?: boolean;
 }
 
 /** One picture in the viewer (step 5): the room's pictures in order, first names only. */
@@ -133,8 +139,11 @@ export function groupRooms(rooms: readonly RoomItem[]): {
 	ask: RoomItem | null;
 } {
 	const ask = rooms.find((r) => r.kind === 'ask' && r.ask?.mine) ?? null;
-	const mine = rooms.filter((r) => !r.overseen && r.kind !== 'ask');
+	// A room the person pinned leads the rail in its own group and leaves its usual one.
+	const pins = rooms.filter((r) => r.pinned && r.kind !== 'ask');
+	const mine = rooms.filter((r) => !r.overseen && r.kind !== 'ask' && !r.pinned);
 	const groups: RoomGroup[] = [];
+	if (pins.length) groups.push({ key: 'pinned', label: 'Pinned', rooms: pins });
 	const crews = mine.filter((r) => r.kind === 'sunday' || r.category === 'sunday');
 	if (crews.length) {
 		const past =
@@ -159,7 +168,7 @@ export function groupRooms(rooms: readonly RoomItem[]): {
 	// Leaders: every ask, waiting ones first (the server already sorts them that way).
 	const asks = rooms.filter((r) => r.kind === 'ask' && !r.ask?.mine);
 	if (asks.length) groups.push({ key: 'asks', label: 'Asks to the leaders', rooms: asks });
-	return { groups, other: rooms.filter((r) => r.overseen), ask };
+	return { groups, other: rooms.filter((r) => r.overseen && !r.pinned), ask };
 }
 
 /** "2:14pm", church time. */

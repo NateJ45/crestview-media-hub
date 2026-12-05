@@ -20,6 +20,8 @@ import {
 	saveDraft,
 	setGifFav,
 	setRoomPref,
+	setRoomPlace,
+	markRoom,
 	viewerOf
 } from '#lib/server/chat.js';
 import { chatPeople, resolvePid } from '#lib/server/chat-people.js';
@@ -100,6 +102,17 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 					...(b.mute !== undefined ? { mute: b.mute } : {})
 				})
 			);
+		// The rail's own choices (DESIGN.md "Context menus"): pin to the top, hide a direct message
+		// until it speaks, and mark one room read or unread. The person's own view only.
+		case 'place':
+			return answer(
+				await setRoomPlace(env.DB, viewer, b.room, {
+					...(b.pin !== undefined ? { pin: b.pin } : {}),
+					...(b.hide !== undefined ? { hide: b.hide } : {})
+				})
+			);
+		case 'mark':
+			return answer(await markRoom(env.DB, viewer, b.room, b.read !== false));
 		case 'draft':
 			requireCan(locals, 'chat.post', url);
 			return answer(await saveDraft(env.DB, viewer, b.room, b.body));
