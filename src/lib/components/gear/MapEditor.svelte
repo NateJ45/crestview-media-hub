@@ -30,6 +30,7 @@
 		reverseLine,
 		sameDraft,
 		setBoxLabel,
+		setBoxStatus,
 		undo,
 		updateLine,
 		type Draft,
@@ -42,6 +43,8 @@
 		MAP_LIMITS,
 		GRID,
 		lineWords,
+		PART_STATUSES,
+		type PartStatus,
 		type LineKind,
 		type ViewBox
 	} from '#lib/gear-map.js';
@@ -54,6 +57,7 @@
 	} from '#lib/gear.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import MapCanvas from './MapCanvas.svelte';
+	import SuggestionDone from './SuggestionDone.svelte';
 
 	interface GearLite {
 		id: string;
@@ -72,7 +76,8 @@
 		rooms,
 		taken,
 		problems = {},
-		serverMessage = null
+		serverMessage = null,
+		suggestions = []
 	}: {
 		/** Empty for a new map. */
 		id: string;
@@ -85,6 +90,8 @@
 		taken: string[];
 		problems?: Partial<Record<'name' | 'room' | 'size' | 'boxes' | 'lines', string>>;
 		serverMessage?: string | null;
+		/** Open suggestions from the team about this map (first names only). */
+		suggestions?: { id: string; at: string; who: string; message: string; part: string }[];
 	} = $props();
 
 	let draft = $state<Draft>(untrack(() => structuredClone($state.snapshot(initial))));
@@ -277,6 +284,29 @@
 	function leaving(e: BeforeUnloadEvent) {
 		if (dirty) e.preventDefault();
 	}
+	const partKnown = (p: string) =>
+		draft.boxes.some((b) => b.id === p) || draft.lines.some((l) => l.id === p);
+	const partName = (p: string) => {
+		const b = byId.get(p);
+		if (b) return boxName(b);
+		const l = draft.lines.find((x) => x.id === p);
+		const a = l ? byId.get(l.from) : undefined;
+		const z = l ? byId.get(l.to) : undefined;
+		return l && a && z ? `${boxName(a)} to ${boxName(z)}` : 'a part that is gone';
+	};
+	function showPart(p: string) {
+		if (draft.boxes.some((b) => b.id === p)) pickBox(p);
+		else pickLine(p);
+	}
+	const statusOptions = PART_STATUSES.map((s) => ({
+		value: s,
+		label:
+			s === 'installed'
+				? 'Installed'
+				: s === 'planned'
+					? 'Planned (not in yet)'
+					: 'Retiring (going)'
+	}));
 	const kindOptions = LINE_KINDS.map((k) => ({ value: k, label: LINE_KIND_INFO[k].word }));
 </script>
 
@@ -418,6 +448,21 @@
 								commit(setBoxLabel(draft, current.id, (e.currentTarget as HTMLInputElement).value))}
 						/>
 					{/if}
+					<Field
+						label="Status"
+						id="box-status"
+						type="select"
+						options={statusOptions}
+						value={current.status}
+						onchange={(e) =>
+							commit(
+								setBoxStatus(
+									draft,
+									current.id,
+									(e.currentTarget as HTMLInputElement).value as PartStatus
+								)
+							)}
+					/>
 					<div class="moves" role="group" aria-label="Move this box one step">
 						<Button variant="secondary" size="sm" onclick={() => nudge(-1, 0)}>Left</Button>
 						<Button variant="secondary" size="sm" onclick={() => nudge(0, -1)}>Up</Button>
@@ -453,6 +498,58 @@
 				{@const b = byId.get(line.to)}
 				<Card title="Line" figure="Picked line">
 					<p class="meta">{a ? boxName(a) : '?'} to {b ? boxName(b) : '?'}</p>
+					<Field
+						label="Status"
+						id="line-status"
+						type="select"
+						options={statusOptions}
+						value={line.status}
+						onchange={(e) =>
+							commit(
+								updateLine(draft, line.id, {
+									status: (e.currentTarget as HTMLInputElement).value as PartStatus
+								})
+							)}
+					/>
+					<div class="two">
+						<Field
+							label="Leaves from"
+							id="line-from-port"
+							maxlength={MAP_LIMITS.port}
+							placeholder="Out 2, program"
+							value={line.fromPort}
+							onchange={(e) =>
+								commit(
+									updateLine(draft, line.id, {
+										fromPort: (e.currentTarget as HTMLInputElement).value
+									})
+								)}
+						/>
+						<Field
+							label="Plugs into"
+							id="line-to-port"
+							maxlength={MAP_LIMITS.port}
+							placeholder="In 3"
+							value={line.toPort}
+							onchange={(e) =>
+								commit(
+									updateLine(draft, line.id, {
+										toPort: (e.currentTarget as HTMLInputElement).value
+									})
+								)}
+						/>
+					</div>
+					<Field
+						label="Cable tag"
+						id="line-tag"
+						maxlength={MAP_LIMITS.tag}
+						placeholder="For example: white tag"
+						value={line.tag}
+						onchange={(e) =>
+							commit(
+								updateLine(draft, line.id, { tag: (e.currentTarget as HTMLInputElement).value })
+							)}
+					/>
 					<Field
 						label="Type"
 						id="line-kind"
@@ -495,6 +592,31 @@
 			{:else}
 				<Card title="Nothing picked" pad="line">
 					Pick a box on the picture, or a line from the list below, to change it.
+				</Card>
+			{/if}
+
+			{#if suggestions.length}
+				<Card title="Suggestions" figure={suggestions.length} pad="flush">
+					<ul class="ui-list">
+						{#each suggestions as s (s.id)}
+							<ListRow
+								title={s.message}
+								meta="{s.who}{s.part ? ' · ' + partName(s.part) : ''}"
+								size="dense"
+							>
+								{#snippet trailing()}
+									<span class="row">
+										{#if s.part && partKnown(s.part)}
+											<Button variant="quiet" size="sm" onclick={() => showPart(s.part)}>
+												Show it
+											</Button>
+										{/if}
+										<SuggestionDone mapId={id} suggestionId={s.id} />
+									</span>
+								{/snippet}
+							</ListRow>
+						{/each}
+					</ul>
 				</Card>
 			{/if}
 

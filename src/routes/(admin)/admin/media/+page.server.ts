@@ -3,6 +3,7 @@
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
+import { shootChoices } from '#lib/server/shoot-pipeline.js';
 import { todayIso } from '#lib/server/db.js';
 import {
 	archiveManyMedia,
@@ -66,16 +67,19 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// ?batch=today: only what this person added today (the upload batch rule in server/media.ts).
 	const today = todayIso();
 	const batch = url.searchParams.get('batch') === 'today';
-	const [all, usage, pictures] = await Promise.all([
+	const [all, usage, pictures, shoots] = await Promise.all([
 		listMedia(env.DB, { q, filter }),
 		mediaUsage(env.DB, photoUsage),
-		listMedia(env.DB, { kind: 'image' })
+		listMedia(env.DB, { kind: 'image' }),
+		// "From which shoot?" in Add many at once: recent shoots, default the person's latest claim.
+		shootChoices(env.DB, locals.rota ?? null, today)
 	]);
 	const items = batch ? inBatch(all, by(locals), today) : all;
 	return {
 		q,
 		filter,
 		batch,
+		shoots,
 		// Pictures a new video may use as its poster.
 		posterChoices: pictures.map((m) => ({ id: m.id, alt: m.alt, src: mediaImage(m).src })),
 		items: await Promise.all(

@@ -10,7 +10,8 @@ import {
 	type LineKind,
 	type MapBox,
 	type MapInput,
-	type MapLine
+	type MapLine,
+	type PartStatus
 } from './gear-map.js';
 
 export type Draft = MapInput;
@@ -31,7 +32,7 @@ export function freeSpot(d: Draft, w = BOX_DEFAULT.w, h = BOX_DEFAULT.h): { x: n
 /** A new box for a gear item (`gearId`) or a plain label, put in the first free spot. */
 export function addBox(
 	d: Draft,
-	what: { gearId?: string; label?: string },
+	what: { gearId?: string; label?: string; status?: PartStatus },
 	id = newPartId()
 ): { draft: Draft; id: string } | null {
 	if (d.boxes.length >= MAP_LIMITS.boxes) return null;
@@ -41,7 +42,14 @@ export function addBox(
 	// One box for each gear item: a second would make "Show on the map" ambiguous.
 	if (gearId && d.boxes.some((b) => b.gearId === gearId)) return null;
 	const spot = freeSpot(d);
-	const box: MapBox = { id, gearId, label: gearId ? '' : label, ...spot, ...BOX_DEFAULT };
+	const box: MapBox = {
+		id,
+		gearId,
+		label: gearId ? '' : label,
+		...spot,
+		...BOX_DEFAULT,
+		status: what.status ?? 'installed'
+	};
 	return { draft: { ...d, boxes: [...d.boxes, box] }, id };
 }
 
@@ -72,6 +80,11 @@ export function setBoxLabel(d: Draft, id: string, label: string): Draft {
 		...d,
 		boxes: d.boxes.map((b) => (b.id === id && !b.gearId ? { ...b, label } : b))
 	};
+}
+
+/** Installed, planned or retiring. */
+export function setBoxStatus(d: Draft, id: string, status: PartStatus): Draft {
+	return { ...d, boxes: d.boxes.map((b) => (b.id === id ? { ...b, status } : b)) };
 }
 
 /** Wider or narrower by one grid step, within the limits. */
@@ -110,14 +123,24 @@ export function addLine(
 	const has = (x: string) => d.boxes.some((b) => b.id === x);
 	if (from === to || !has(from) || !has(to) || d.lines.length >= MAP_LIMITS.lines) return null;
 	if (d.lines.some((l) => l.from === from && l.to === to && l.kind === kind)) return null;
-	const line: MapLine = { id, from, to, kind, label: label.trim() };
+	const line: MapLine = {
+		id,
+		from,
+		to,
+		kind,
+		label: label.trim(),
+		status: 'installed',
+		fromPort: '',
+		toPort: '',
+		tag: ''
+	};
 	return { draft: { ...d, lines: [...d.lines, line] }, id };
 }
 
 export function updateLine(
 	d: Draft,
 	id: string,
-	patch: Partial<Pick<MapLine, 'kind' | 'label'>>
+	patch: Partial<Pick<MapLine, 'kind' | 'label' | 'status' | 'fromPort' | 'toPort' | 'tag'>>
 ): Draft {
 	return { ...d, lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) };
 }

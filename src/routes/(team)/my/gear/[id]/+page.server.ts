@@ -4,6 +4,10 @@
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
+import { isKitJob } from '#lib/kit.js';
+import { todayIso } from '#lib/server/db.js';
+import { openLoanFor } from '#lib/server/gear-loans.js';
+import { isKitLeader, mayOpenGear, mayTakeKit } from '#lib/server/kit-access.js';
 import { can } from '#lib/capabilities.js';
 import { libraryForGear, seesPrivate } from '#lib/server/library.js';
 import { openFaultsFor, reportFault } from '#lib/server/faults.js';
@@ -15,9 +19,15 @@ import { listPages } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
-	requireCan(locals, 'gear.read', url);
 	const item = await getGear(env.DB, params.id);
-	if (!item) error(404, 'That item is not on the list any more. Ask a leader.');
+	// AV people see every item; a Creative person sees photo and video kit (the kit bag).
+	if (!item || !mayOpenGear(locals.roles, item.job)) {
+		requireCan(locals, 'gear.read', url);
+		error(404, 'That item is not on the list any more. Ask a leader.');
+	}
+	const loan = isKitJob(item.job)
+		? await openLoanFor(env.DB, item.id, mayTakeKit(locals.roles) ? (locals.rota ?? '') : '')
+		: null;
 	const [faults, pages, deck, photos, maps] = await Promise.all([
 		openFaultsFor(env.DB, item.id),
 		listPages(env.DB),
@@ -49,6 +59,16 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			if (t.guide && !viaCards.has(t.guide.slug)) viaCards.set(t.guide.slug, t.guide.title);
 	return {
 		item,
+		/** The kit bag panel: only for photo and video kit. */
+		kit: isKitJob(item.job)
+			? {
+					loan,
+					today: todayIso(),
+					canTake: mayTakeKit(locals.roles),
+					leader: isKitLeader(locals.roles)
+				}
+			: null,
+		canReport: can(locals.roles, 'faults.report'),
 		faults,
 		photo: photos[item.photo] ?? null,
 		/** The booth maps this item is on, for "Show on the map". */
