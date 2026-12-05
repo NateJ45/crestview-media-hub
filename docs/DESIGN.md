@@ -1374,39 +1374,84 @@ Nathan (2026-12-05): these must be very high quality and easy for anyone to use,
 on. A leader who has never been trained should finish the job from the page alone. Every
 `/admin` page, every edit screen and every settings page is built from exactly one of the three
 templates below; a page that fits none is raised with the foundation session, not improvised.
-References (patterns only): Linear and Vercel settings (grouped rows, one state each, a quiet
-"Saved"), Stripe Dashboard (a record's Details beside its history), Shopify admin (the save bar
-that appears with unsaved changes, with Discard), Notion and Sanity/Contentful editors (a list
-beside one open record, Publish as the one primary, history you can restore).
+Each template has a built exemplar (2026-12-05). Open it beside your page before you start and
+copy its structure, not just its components. References recorded for the exemplars (patterns
+only, Mobbin): Quo, Plane and Productboard settings (flat rows, a section list beside them);
+incident.io and Upwork record forms (grouped fields, a hint under each label); Intercom, Contra
+and Square list editors (one open record, Save draft and Publish in one steady bar).
 
-**1. Settings page** (`/my/settings`, `/admin/switches`, hub settings). `PageHeader` (or
-`AdminHeader`), then `SettingsGroup` per topic (an icon tile, a title, one state chip, one flat
-panel) holding `SettingRow`s: name and one-line hint on the left, the control on the right
-(`Switch`, `Segmented`, `Button`, `Menu`), `value` for the current choice, `consequence` for what
-it does to other people, `tag` for "Sends to phones". A switch saves on the press and says `saved`
-beside itself with no toast; anything that needs more than one control or a typed value opens a
-`Sheet` or its own page (`href`). A master switch uses `SettingsGroup dim`. One or two columns
-from 1024px, one below; groups never nest.
+**1. Settings page.** Exemplar: `/admin/switches`. Other homes: `/my/settings`, Hub settings.
 
-**2. List plus editor** (`/admin/content/*`, `/admin/pages/<slug>`, guides, checklists). `ContentList`
-or `ListPane` on the left (the siblings of the record, never page links), `EditorFrame` for the
-record (the writing in the main column, one Details card for state, last saved by whom, who sees
-it, then Preview and Sharing; Details values wrap and are never cut with an ellipsis, and a
-compact `PageHeader`'s status and lede may take two lines before they clamp), `ListEditor` for lists of items (open a row to edit; move up and
-down are buttons; Archive, never delete; a row's buttons drop under its title on a phone). The
-save bar (`EditorBar`) holds Preview, Save draft and Publish: Publish is the one primary; a
-disabled button always says why beside it ("Change something first."); unsaved changes are named,
-and leaving asks "Discard changes?" first (`Sheet dirty`). A server problem sits next to its field
-(`problems`), never only in a toast. Publish asks "What did you change?" once, and History lists
-versions with Restore into the draft.
+- Header: `ContentHeader` or `PageHeader` with `status` as one counted line ("3 of 8 on. Changes
+  apply to the whole hub."). No summary card that repeats the rows below.
+- Body: `SettingsPage sections={[{ id, label, summary }]}`. From 1024px it draws a sticky section
+  list (the section's name and its state in words: "Off", "2 of 4 on", "Not set up") beside one
+  column of `--measure-wide`; the list follows the scroll and is gone below 1024px, where the
+  groups simply stack. It is in-page only: never a link to another page, never a second menu.
+- One `SettingsGroup id title help state` per section: a title, ONE sentence of help, a state
+  chip. `pad="bare"` when the group's children are their own cards (set-up guides).
+- One `SettingRow` per setting: `label` (a noun), `hint` (one plain sentence, what it does),
+  the control on the right, and the current state in words. Pick the control by the choice:
+  on or off is a real `Switch` inside its own form (it saves on the press, the row says `saved`,
+  a toast offers Undo where undo exists); one of a few is `ChoiceRows` (radio rows with a hint
+  each, confirm through `ConfirmSheet` when it reaches people); something set elsewhere is
+  `state` plus `stateTone` (`on`, `off`, `wait`) and one small secondary button to the steps;
+  a row that opens a page is `href` with `value`.
+- Far-reaching settings are set apart, never mixed in silently: `tag` plus `reach` ("Sends
+  emails", "Sends to phones", "Sends to an outside service") and `consequence` ("If you turn this
+  on: ..."). A master switch uses `SettingsGroup dim`.
+- Never: a button that says "Switch on" where a switch would do, a chip that only repeats the
+  switch, two columns of unequal groups, a pill strip of sections, technical words (binding,
+  secret, endpoint) in a hint.
 
-**3. Form page** (add someone, a new item, a request). `FormLayout` (720px, `wide` 960px) around
-a `<form method="post" use:enhance>`: groups of `Field`s, optional ones in `more`, then the
-buttons with the one primary first. Validate on the server, show the problem under its field and
-keep what was typed. Lists with row actions are `DataTable` (an `act` cell: one `Edit` button,
-the rest in a `Menu`, anything that removes last and marked `danger`); several at once is
-`selectable` with `BulkBar`; finding things is one `Toolbar` (search, filters, a count). Removing
-or sending anything goes through `ConfirmSheet`, then a toast with Undo where undo exists.
+**2. List plus editor.** Exemplar: `/admin/content/links/guides`. Other homes: every
+`/admin/content/*` list, `/admin/pages/<slug>`, guides, checklists.
+
+- Left (from 1024px): `ListPane` or `ContentList` with the record's siblings and a state chip
+  each (records only, never page links). On phones it is the "1 of 4" stepper above the title.
+- Top: `ContentEditor` with `back` and the title, then the one `EditorBar` (it floats as its own
+  rounded surface under a plain header and sticks under the top rail). Left: the state badge and
+  "Saved 5 minutes ago by Sam". Right: `More` (History, Use the built-in), `Preview` (quiet),
+  `Save draft` (secondary), `Publish` (the one primary). The buttons never move; one that cannot
+  act is dimmed and the reason sits on the same line just before them ("Change something
+  first."). On phones the reason has its own line under the buttons.
+- The record: `EditorFrame` (main column, then Details, then Preview and History). Details values wrap and
+  are never cut with an ellipsis, and a compact `PageHeader`'s status and lede may take two
+  lines before they clamp. A list of
+  items is `ListEditor`: one panel, rows divided by a hairline, a find field with a count once
+  there are 8 rows, a closed row showing its number, title and one quiet `itemMeta` line (where
+  a link goes), row tools (move up, move down, archive) that wait for the row with a mouse and
+  for the open row on a phone. One row is open at a time, marked by the accent edge; its fields
+  sit in a grid (words and addresses take the line, short choices pair up, ticks together last)
+  and end with Done. "Add a ..." is the panel's foot. Archive, never delete; Archived folds
+  below with Restore.
+- Saving: Publish asks "What did you change?" once (`SaveSheet`); a server problem sits next to
+  its field (`problems`) and the row says "Needs a look"; leaving with unsaved words asks first
+  (`useUnsavedGuard`); History restores into the draft, never straight to live.
+
+**3. Record form.** Exemplar: `/admin/roster` (Edit on a row, and "Add someone"). Other homes:
+any add or edit of one record from a table.
+
+- The table: `DataTable` with ONE `Edit` button per row (the rest in a `Menu`, anything that
+  removes last and `danger`), a `Toolbar` with find and filters, the primary "Add ..." in the
+  header. A cell leads with the thing a leader uses (the address) and keeps the rest as a quiet
+  second line.
+- The form: `Sheet side="right" size="tall"` on desktop (the table stays in view behind it), the
+  bottom sheet on phones; a full page with `FormLayout` only when the form is the whole job.
+  `title` names the record ("Edit Pat"), `subtitle` says where it is saved and who hears about it
+  ("Saved to the Roster in the Sheet." / "Nobody is emailed.").
+- Fields in two to four `FieldGroup`s named in a leader's words ("On the rota", "How to reach
+  them", "What they serve on"); a `Field` has a noun label, a hint only when it prevents a
+  mistake, `optional` instead of asterisks. Two short choices may share a line; nothing else
+  does.
+- Validation: check on blur and say it under the field in plain words ("Enter the whole address,
+  like name@example.com."); the server's refusal lands under the same field and keeps what was
+  typed. A stale answer (someone changed it meanwhile) is a note beside that field: what it says
+  now, "Save again" to keep yours, "Use theirs" to take it.
+- One Save in the sheet's footer, Cancel before it. The footer's `note` says what will happen:
+  "Change something first." (Save dimmed), "Changed: Email, Services.", "Saving". Save sends only
+  the changed fields. `dirty` makes closing ask "Discard changes?". The add form's button names
+  the person ("Add Jordan").
 
 **Words for a non-technical leader** (every label, hint, button, error, empty state):
 
@@ -1795,6 +1840,30 @@ the hue and the default word), `label?`, `tone?`, `icon?`, `variant? chip|text|d
   `tag?` (a small chip by the title, "Sends to phones").
 - `SettingsGroup dim`: a master switch is off, so the rows under the first are dimmed and inert,
   with "Turn this on to change these" under the master row.
+- 2026-12-05 (polish campaign): `SettingRow` also takes `reach` (draws the `tag` as a
+  far-reaching mark, warm with the `external` icon), `state` plus `stateTone` (`on`, `off`,
+  `wait`: a dot and a word before the control, for a thing set somewhere else); `consequence`
+  now sits under the hint. `SettingsGroup pad="bare"` drops the panel when its children are
+  cards. `SettingsPage` (`sections`, `label`, children) is the settings layout: a sticky,
+  scroll-following section list from 1024px beside one `--measure-wide` column. `ChoiceRows`
+  (`choices: { value, label, hint? }[]`, `value`, `legend`, `onpick`) is one choice of a few as
+  radio rows, arrow keys to move. `Sheet note` is a quiet live line in the footer, left of the
+  buttons ("Changed: Email."). `FieldGroup`'s rule runs clear of its title. `FieldRow` puts
+  two short fields on one line when there is room. `StaleNote` (`title`, `action`, `onuse`,
+  children) is the note beside a field that changed under the form. A two-line table cell uses
+  the global classes `cell-main` and `cell-sub` (`app.css`), never page CSS.
+
+### Controls (2026-12-05)
+
+One key for every pressable thing, set by tokens in `app.css` so the public look keeps its own:
+`--btn-w` (label weight: semi in the hub, bold on public pages), `--btn2-ink`, `--btn2-ring`
+and `--btn2-ring-hover` (a secondary button and a `Menu` trigger: ink words on the surface with
+a 1px `--ln2` ring in the hub, never blue outlined), `--ctl-drop` (the 1px lift under inputs,
+secondary buttons and the switch knob), `--btn-light` (the top light on a primary) and `--chev`
+(the one select chevron: `select.input` draws it, never the browser's own arrow). Inputs focus
+with a 2px `--acc` outline on the border. A `Switch` is a filled track (`--ctl` off, `--btn`
+on) with its word, "On" or "Off", before it. One primary per view; `quiet` for the third action
+in a bar (Preview). The gallery (`/dev/kit`) wears the hub look.
 
 ### Clamped words (`ui/Clamp`) and a toast's follow-on link
 

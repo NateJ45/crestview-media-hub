@@ -105,7 +105,7 @@
 	// field gets a leading search icon.
 	const ph = $derived.by(() => {
 		if (rest.placeholder !== undefined) return rest.placeholder;
-		if (type === 'email') return 'you@example.com';
+		if (type === 'email') return 'name@example.com';
 		if (type === 'url') return 'https://';
 		if (type === 'search') return /^find /i.test(label) ? `Type ${label.slice(5)}` : 'Search';
 		return undefined;
@@ -196,14 +196,17 @@
 		white-space: nowrap;
 	}
 	.label {
-		font-size: var(--t-base);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
 		color: var(--ink);
 	}
 	.hint {
 		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
 		color: var(--ink3);
 		margin-top: calc(var(--s-h) * -1);
+		margin-bottom: var(--s-h);
 	}
 	.opt {
 		margin-left: var(--s-2);
@@ -242,7 +245,8 @@
 	}
 	.err {
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-medium);
+		line-height: var(--lh-snug);
 		color: var(--bad);
 	}
 	/* A check row: box in column 1, label then hint in column 2. The label's ::after covers the
@@ -271,7 +275,8 @@
 	.check-label {
 		grid-column: 2;
 		cursor: pointer;
-		font-weight: var(--w-semi);
+		font-size: var(--t-base);
+		font-weight: var(--w-medium);
 	}
 	.check-label::after {
 		content: '';
@@ -314,9 +319,5 @@
 	.lead .input {
 		width: 100%;
 		padding-left: var(--s-10);
-	}
-	.select {
-		appearance: auto;
-		padding-right: var(--s-3);
 	}
 </style>

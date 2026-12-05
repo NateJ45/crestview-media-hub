@@ -105,7 +105,7 @@
 		border-radius: var(--r-btn);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: var(--w-bold);
+		font-weight: var(--btn-w);
 		line-height: var(--lh-head);
 		text-align: center;
 		text-decoration: none;
@@ -143,20 +143,28 @@
 	.full {
 		width: 100%;
 	}
+	.btn:focus-visible {
+		outline-offset: 2px;
+	}
 	.primary {
 		background: var(--btn);
 		color: var(--btnink);
+		box-shadow: var(--btn-light), var(--ctl-drop);
 	}
 	.primary:hover {
 		background: color-mix(in srgb, var(--btn) 88%, var(--ink));
 	}
+	/* The everyday button. In the hub look it is a white key with a hairline edge and ink words,
+	   so a column of them (Edit, Edit, Edit) reads as controls, not as a column of blue links;
+	   the tokens keep the public look's accent outline. DESIGN.md "Controls". */
 	.secondary {
 		background: var(--sf);
-		color: var(--acc);
-		box-shadow: var(--ring-2);
+		color: var(--btn2-ink);
+		box-shadow: var(--btn2-ring), var(--ctl-drop);
 	}
 	.secondary:hover {
-		box-shadow: var(--ring-acc);
+		background: color-mix(in srgb, var(--sf2) 55%, var(--sf));
+		box-shadow: var(--btn2-ring-hover), var(--ctl-drop);
 	}
 	.quiet {
 		background: transparent;
@@ -169,7 +177,10 @@
 	.danger {
 		background: var(--badbg);
 		color: var(--badink);
-		box-shadow: inset 0 0 0 var(--ring-w-2) color-mix(in srgb, var(--bad) 40%, transparent);
+		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--bad) 45%, transparent);
+	}
+	.danger:hover {
+		background: color-mix(in srgb, var(--bad) 16%, var(--sf));
 	}
 	/* Busy: an 18px ring where the icon goes, or a smaller one centred in the left padding. */
 	.btn {
@@ -235,7 +246,8 @@
 		cursor: progress;
 	}
 	.btn:disabled {
-		opacity: 0.55;
+		opacity: 0.5;
+		box-shadow: none;
 		cursor: not-allowed;
 		transform: none;
 	}

@@ -118,7 +118,8 @@ describe('SettingsGroup and SettingRow', () => {
 				children: rows
 			}
 		});
-		expect(body).toMatch(/aria-live="polite"[^>]*>(<!--\[0-->)?Saved</);
+		// The word follows its tick inside the polite region.
+		expect(body).toMatch(/aria-live="polite"[^>]*>.*?<\/svg>(<!---->)?Saved</s);
 		expect(body).toContain('Sends to phones');
 		expect(body).toContain('Everyone on the rota gets a nudge.');
 	});

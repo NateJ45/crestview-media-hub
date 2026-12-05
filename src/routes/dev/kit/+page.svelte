@@ -19,7 +19,10 @@
 		ProgressBar,
 		Menu,
 		Table,
-		PageHeader
+		PageHeader,
+		SettingsGroup,
+		SettingRow,
+		ChoiceRows
 	} from '#lib/components/ui/index.js';
 	import { toast } from '#lib/toast.svelte.js';
 
@@ -28,6 +31,10 @@
 	let sheet = $state(false);
 	let confirm = $state(false);
 	let busy = $state(false);
+	let sw1 = $state(false);
+	let sw2 = $state(true);
+	let sw2saved = $state(false);
+	let choice = $state('off');
 </script>
 
 <svelte:head><title>Kit gallery (dev)</title><meta name="robots" content="noindex" /></svelte:head>
@@ -91,6 +98,63 @@
 			<Field id="k4" label="Notes" type="textarea" rows={3} value="" optional />
 			<Field id="k5" label="Disabled" value="Locked" disabled />
 		</Card>
+
+		<SettingsGroup
+			id="kit-settings"
+			title="Settings rows"
+			help="One group: a title, one line of help, a state chip, then rows."
+			state="1 of 2 on"
+		>
+			<SettingRow
+				label="A switch that stays in the hub"
+				tag="Stays in the hub"
+				hint="One plain sentence about what it does."
+			>
+				<form onsubmit={(e) => (e.preventDefault(), (sw1 = !sw1))}>
+					<Switch checked={sw1} label="A switch that stays in the hub" />
+				</form>
+			</SettingRow>
+			<SettingRow
+				label="A switch that reaches people"
+				tag="Sends emails"
+				reach
+				hint="One plain sentence about what it does."
+				consequence="If you turn this on: what it does to other people."
+				saved={sw2saved}
+			>
+				<form
+					onsubmit={(e) => {
+						e.preventDefault();
+						sw2 = !sw2;
+						sw2saved = true;
+						setTimeout(() => (sw2saved = false), 2000);
+					}}
+				>
+					<Switch checked={sw2} label="A switch that reaches people" />
+				</form>
+			</SettingRow>
+			<SettingRow
+				label="Set somewhere else"
+				hint="Says where it stands and links to the steps."
+				state="Not set up"
+				stateTone="wait"
+			>
+				<Button variant="secondary" size="sm">See the steps</Button>
+			</SettingRow>
+			<SettingRow href="#" label="A row that opens a page" value="Dark" />
+		</SettingsGroup>
+		<SettingsGroup title="A choice of a few" state="Off">
+			<ChoiceRows
+				legend="Demo choice"
+				value={choice}
+				onpick={(v) => (choice = v)}
+				choices={[
+					{ value: 'off', label: 'Off', hint: 'Nothing is sent.' },
+					{ value: 'test', label: 'Test on my devices', hint: 'Only you get anything.' },
+					{ value: 'on', label: 'On for everyone', hint: 'Each person still chooses.' }
+				]}
+			/>
+		</SettingsGroup>
 
 		<Card title="Chips, status, badges">
 			<ChipRow label="Filters">
@@ -194,8 +258,8 @@
 <style>
 	.kit {
 		padding: var(--gutter);
-		max-inline-size: var(--measure-wide); /* raw-ok: dev gallery */
-		margin: 0 auto;
+		background: var(--page);
+		min-height: 100vh;
 	}
 	.grid {
 		display: grid;

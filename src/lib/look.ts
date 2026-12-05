@@ -7,7 +7,8 @@
 
 export type Look = 'app' | 'public';
 
-const APP_ROUTES = ['/(admin)', '/(team)', '/worship', '/live', '/booth'];
+// `/dev` is the component gallery (dev server only): it shows the kit as the hub wears it.
+const APP_ROUTES = ['/(admin)', '/(team)', '/worship', '/live', '/booth', '/dev'];
 
 /**
  * From a SvelteKit route id (`page.route.id`, `event.route.id`); null = not found = public. An
