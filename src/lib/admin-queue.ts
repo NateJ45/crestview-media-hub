@@ -21,6 +21,7 @@ export type QueueKey =
 	| 'inturn-out'
 	| 'events'
 	| 'prep'
+	| 'upkeep'
 	| 'requests'
 	| 'enquiries'
 	| 'signoffs'
@@ -61,6 +62,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	'inturn-out': { kind: 'Cover', when: 'sunday' },
 	events: { kind: 'Event', when: 'later' },
 	prep: { kind: 'Prep', when: 'sunday' },
+	upkeep: { kind: 'Upkeep', when: 'later' },
 	requests: { kind: 'Request', when: 'later' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
@@ -160,6 +162,11 @@ export interface QueueInput {
 	 * (`prep.manage`). Hub only: nobody is emailed or pushed about them.
 	 */
 	prep?: { id: string; what: string; from: string; sunday: string; day: string }[];
+	/**
+	 * Gear upkeep jobs due today or past (gear.manage): what and where, soonest first. One quiet
+	 * row for all of them; never red, "Overdue" is the strongest word.
+	 */
+	upkeep?: { what: string; where: string; overdue: boolean }[];
 	/** New media requests nobody has looked at (requests.manage only), oldest first. */
 	requests?: { id: string; title: string; kind: string }[];
 	/** Sundays with open jobs, soonest first (every open job, whatever row stands for it). */
@@ -512,6 +519,20 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'clock'
 		});
 	}
+	if (q.upkeep?.length) {
+		const [first] = q.upkeep;
+		const one = q.upkeep.length === 1;
+		const late = q.upkeep.filter((u) => u.overdue).length;
+		out.push({
+			key: 'upkeep',
+			title: one ? `${first.what} is due` : `${q.upkeep.length} gear jobs are due`,
+			detail: one
+				? `${first.where}. Anyone on the team can mark it done.`
+				: `Soonest: ${first.what}, ${first.where}.${late ? ` ${late} overdue.` : ''}`,
+			href: '/my/gear/upkeep',
+			icon: 'clock'
+		});
+	}
 	if (q.requests?.length) {
 		const [first] = q.requests;
 		const one = q.requests.length === 1;
@@ -857,6 +878,8 @@ export interface QueueSource {
 	events?: { id: string; title: string; date: string; open: number }[];
 	/** Only read for people with `prep.manage`: Sunday prep things waiting and due within a day. */
 	prep?: { id: string; what: string; from: string; sunday: string }[];
+	/** Only read for people with `gear.manage`: upkeep jobs due today or past. */
+	upkeep?: { what: string; where: string; overdue: boolean }[];
 	/** Only read for people with `requests.manage`: new media requests. */
 	requests?: { id: string; title: string; kind: string }[];
 	/** Only read for people with `rota.read`. */
@@ -967,6 +990,7 @@ export function queueInputFrom(
 		laterOpen: plain.filter((g) => g.date !== next).length,
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
 		prep: (d.prep ?? []).map((p) => ({ ...p, day: o.day(p.sunday) })),
+		upkeep: d.upkeep ?? [],
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
 		requests: d.requests ?? [],
