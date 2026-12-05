@@ -12,7 +12,16 @@
 	import TopLine from './TopLine.svelte';
 	import TryDialog from './TryDialog.svelte';
 	import { backHref, rememberHub } from './hub-return.js';
-	import { jobFromHref, shouldOpenTry, sundayFromHref, type TryJob } from './helpers.js';
+	import {
+		editSlugFor,
+		jobFromHref,
+		shouldOpenTry,
+		sundayFromHref,
+		type TryJob
+	} from './helpers.js';
+	import ContextMenu from '#lib/components/ui/ContextMenu.svelte';
+	import { copyText, ctx, menuPoint, nativeFacts } from '#lib/components/ui/context-menu.svelte.js';
+	import { keepsNative } from '#lib/context-menu.js';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -50,9 +59,41 @@
 		menuOpen = false;
 		tryOpen = true;
 	}
+
+	// An editor's right-click on one of the five editable pages (DESIGN.md "Context menus"): the
+	// corner's own "Edit this page", and the link to the section under the pointer (the Dock's
+	// link to it). Visitors, and anyone who may not edit pages, keep the browser's menu, as do
+	// links, pictures, selected text and Shift for everyone.
+	const editSlug = $derived(page.data.canEditPages ? editSlugFor(page.url.pathname) : null);
+	function oncontextmenu(e: MouseEvent) {
+		if (!editSlug || e.defaultPrevented) return;
+		const f = nativeFacts(e);
+		if (!f.el || f.coarse || f.optedOut) return;
+		if (keepsNative({ ...f, innerLink: !!f.el.closest('a[href]'), ownsMedia: false })) return;
+		const part = f.el.closest<HTMLElement>('main [id]');
+		const link = part ? `${location.origin}${location.pathname}#${part.id}` : null;
+		const opened = ctx.open(
+			{
+				label: 'This page',
+				groups: [
+					[{ label: 'Edit this page', icon: 'edit', href: `/admin/pages/${editSlug}?from=site` }],
+					[
+						!!link && {
+							label: 'Copy link to this section',
+							icon: 'link',
+							onselect: () => void copyText(link, 'Link copied.')
+						}
+					]
+				]
+			},
+			{ ...menuPoint(e, f.el), origin: part ?? undefined }
+		);
+		if (opened) e.preventDefault();
+	}
 </script>
 
-<svelte:window onclickcapture={onclick} />
+<svelte:window onclickcapture={onclick} {oncontextmenu} />
+{#if editSlug}<ContextMenu links={false} />{/if}
 
 <a href="#main" class="skip">Skip to the page</a>
 <div class="shell" data-frame="public">

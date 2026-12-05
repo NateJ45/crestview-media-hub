@@ -33,6 +33,23 @@ export const STRIP_ITEMS = 3;
 const monthName = (m: string) =>
 	new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
 
+/** Heavy months, never a name: people with the same month, count and reason share one row
+ *  ("2 people are down for 3 in December"), so the card never repeats a line word for word. */
+function heavyRows(heavy: HeavyMonth[]): WatchItem[] {
+	const rows = new Map<string, { h: HeavyMonth; n: number }>();
+	for (const h of heavy) {
+		const key = `${h.month}:${h.count}:${h.beyondAsked}`;
+		const row = rows.get(key);
+		if (row) row.n += 1;
+		else rows.set(key, { h, n: 1 });
+	}
+	return [...rows.values()].map(({ h, n }) => ({
+		title: `${n === 1 ? 'Someone is' : `${n} people are`} down for ${h.count} in ${monthName(h.month)}`,
+		meta: h.beyondAsked ? 'More than they asked for' : 'More than two in a month',
+		href: '/admin/health'
+	}));
+}
+
 export function weekStrip(
 	heads: Headline[],
 	watch: {
@@ -53,11 +70,7 @@ export function weekStrip(
 				meta: `Under ${SOLO_MIN}`,
 				href: '/admin/health'
 			})),
-		...watch.heavy.map((h) => ({
-			title: `Someone is down for ${h.count} in ${monthName(h.month)}`,
-			meta: h.beyondAsked ? 'More than they asked for' : 'More than two in a month',
-			href: '/admin/health'
-		})),
+		...heavyRows(watch.heavy),
 		...(watch.unfilled.length
 			? [
 					{

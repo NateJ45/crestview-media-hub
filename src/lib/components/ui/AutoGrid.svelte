@@ -8,6 +8,7 @@
 		gap = 'var(--s-3)',
 		as = 'div',
 		align = 'stretch',
+		pack = false,
 		label,
 		tour,
 		children
@@ -19,6 +20,9 @@
 		gap?: string;
 		as?: 'div' | 'ul';
 		align?: 'stretch' | 'end' | 'start';
+		/** Cards of very different heights: pack them down the columns, so a short card leaves
+		 *  no hole under it. Reading and tab order then run down each column in turn. */
+		pack?: boolean;
 		label?: string;
 		children: Snippet;
 	} = $props();
@@ -28,6 +32,7 @@
 	this={as}
 	class="ag"
 	class:list={as === 'ul'}
+	class:pack
 	aria-label={label}
 	data-tour={tour}
 	style:--min={min}
@@ -43,6 +48,15 @@
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min)), 1fr));
 		gap: var(--gap);
 		min-width: 0;
+	}
+	.ag.pack {
+		display: block;
+		columns: var(--min);
+		column-gap: var(--gap);
+	}
+	.ag.pack > :global(*) {
+		break-inside: avoid;
+		margin-block-end: var(--gap);
 	}
 	.ag.list {
 		list-style: none;

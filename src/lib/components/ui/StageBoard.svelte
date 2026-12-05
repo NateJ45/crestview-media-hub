@@ -27,6 +27,8 @@
 	import IconTile from './IconTile.svelte';
 	import { sem as lookup } from '#lib/semantics.js';
 	import Menu from './Menu.svelte';
+	import { contextMenu } from './context-menu.svelte.js';
+	import type { CtxSpec } from '#lib/context-menu.js';
 	import Segmented from './Segmented.svelte';
 
 	let {
@@ -38,6 +40,7 @@
 		confirm,
 		undo = false,
 		cardLabel,
+		cardmenu,
 		label,
 		empty = 'Nothing here',
 		nothingYet,
@@ -67,6 +70,11 @@
 		undo?: boolean;
 		/** The card's name for the menu and the announcements ("Sam"). */
 		cardLabel: (card: T) => string;
+		/**
+		 * What the card itself already does (open it), for its context menu (DESIGN.md "Context
+		 * menus"); the board adds "Move to ..." after it. Touch keeps the board's own long press.
+		 */
+		cardmenu?: (card: T) => CtxSpec['groups'];
 		/** Spoken name of the board. */
 		label: string;
 		empty?: string;
@@ -119,6 +127,16 @@
 	function land(id: string) {
 		landed = id;
 		setTimeout(() => (landed = ''), 600);
+	}
+
+	function cardSpec(c: T): CtxSpec | null {
+		const own = cardmenu?.(c) ?? [];
+		const moves = targetsFor(c, stages, canMove).map((t) => ({
+			label: `Move to ${t.label}`,
+			onselect: () => void move(c, t.id)
+		}));
+		if (!moves.length && !own.length) return null;
+		return { label: cardLabel(c), groups: [...own, moves] };
 	}
 
 	async function move(c: T, to: string) {
@@ -405,6 +423,7 @@
 									data-card={c.id}
 									onpointerdown={(e) => down(e, c)}
 									oncontextmenu={(e) => pending?.touch && e.preventDefault()}
+									use:contextMenu={{ items: () => cardSpec(c), links: true, touch: false }}
 								>
 									<div class="bc-body">{@render card(c)}</div>
 									{#if targets.length}

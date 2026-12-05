@@ -12,6 +12,7 @@
 	// tile (Shift for a range); nothing needs a drag. The page owns the bar (`BulkBar`).
 	import type { Snippet } from 'svelte';
 	import VideoPreview from './VideoPreview.svelte';
+	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 
 	type Item = {
 		id: string;
@@ -59,6 +60,24 @@
 		const n = selected.length;
 		if (hadSel && n === 0) selecting = false;
 		hadSel = n > 0;
+	});
+
+	/** A tile's context menu (DESIGN.md "Context menus"): its own link, and its tick box. The
+	 *  picture is the tile's own, so the menu is ours there too (Shift keeps the browser's). */
+	const tileMenu = (m: Item) =>
+		linkMenu(m.image.alt || 'This picture', m.href, [
+			selectable && {
+				label: 'Select',
+				icon: 'check' as const,
+				checked: sel.has(m.id),
+				onselect: () => tick(m.id, false)
+			}
+		]);
+	const menuOf = (m: Item) => ({
+		items: () => tileMenu(m),
+		links: true,
+		media: true,
+		touch: false
 	});
 
 	function tick(id: string, shift: boolean) {
@@ -122,6 +141,7 @@
 				onpointerleave={() => hot === m.id && (hot = null)}
 				onfocusin={() => (hot = m.id)}
 				onfocusout={() => hot === m.id && (hot = null)}
+				use:contextMenu={menuOf(m)}
 			>
 				<div class="tile vt">
 					<VideoPreview
@@ -140,7 +160,7 @@
 			</li>
 		{:else}
 			<!-- svelte-ignore a11y_no_noninteractive_element_interactions (keys and hover bubble from the tile link inside) -->
-			<li class:picked={sel.has(m.id)} onkeydown={(e) => key(e, m.id)}>
+			<li class:picked={sel.has(m.id)} onkeydown={(e) => key(e, m.id)} use:contextMenu={menuOf(m)}>
 				<a class="tile" href={m.href} onclick={(e) => press(e, m.id)}>
 					<img
 						src={m.image.src}

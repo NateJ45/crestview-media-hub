@@ -238,6 +238,15 @@
 	{columns}
 	rowKey={(r) => r.key}
 	caption="Events off the Sunday grid"
+	rowmenu={(r) =>
+		r.kind === 'event' &&
+		r.ev.canManage && [
+			[
+				{ label: 'Crew', icon: 'user', onselect: () => openCrew(r.ev) },
+				{ label: 'Edit', icon: 'edit', onselect: () => openEdit(r.ev) },
+				{ label: 'Copy this event', icon: 'copy', onselect: () => openCopy(r.ev) }
+			]
+		]}
 	searchLabel="Search events"
 	searchHint="Title or room"
 	searchText={title}
