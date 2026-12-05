@@ -44,6 +44,7 @@ import { homePhaseFor, loadSundayData } from '#lib/server/home-sunday.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { MySundaysData, ThisSundayData } from '#lib/server/team-sundays.js';
 import { passkeyLater, passkeyOfferFor } from '#lib/server/passkey-offer.js';
+import { crewLinksFor, viewerOf } from '#lib/server/chat.js';
 import { showFirstRun } from '#lib/first-run.js';
 import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -114,7 +115,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		newcomer,
 		here,
 		{ verse, fums },
-		passkeyOffer
+		passkeyOffer,
+		crew
 	] = await Promise.all([
 		focusP,
 		rotaP,
@@ -148,7 +150,9 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 					env.DB,
 					{ userId: locals.user?.id, person: personKey(locals), shared: !!locals.shared },
 					now
-				)
+				),
+		// The ticket's "Crew chat" way (team chat step 3): empty while teamChat is off.
+		at ? [] : crewLinksFor(env.DB, viewerOf(locals), now)
 	]);
 	const events = eventRows.map((m) => ({
 		id: m.event.id,
@@ -189,6 +193,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		home,
 		live,
 		verse,
+		crew: crew.filter((c) => c.mine && c.phase === 'open'),
 		preview: at
 			? {
 					at: at.toISOString(),

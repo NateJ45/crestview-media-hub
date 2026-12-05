@@ -1,6 +1,6 @@
 # Chat plan: team rooms and threads in the hub
 
-Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Steps 3 to 6 not built. The questions at the end still come first.
+Status: draft for Nathan (2026-12-04). Step 1 built 2026-12-04 (tables, capabilities, switches, signed socket ticket, threads on shoots and events), behind `teamChat`, off. Step 2 built 2026-12-04 (team rooms, Leaders and custom rooms, the Chat place, threads, mentions, pins, reactions, the emoji picker, team emoji and the GIF shelf; choices listed under "Step 2 choices" below). Step 3 built 2026-12-04 (Sunday crew rooms and cover lines in them; the live back-channel stays in step 5; choices under "Step 3 choices"). Steps 4 to 6 not built. The questions at the end still come first.
 
 ## Why
 
@@ -177,6 +177,14 @@ Each step ships behind `teamChat` and gets a tour for leaders and volunteers.
 - Mentions match Roster first names; two people with the same first name who can both read the room are both told. Only the place reaches a phone ("You were mentioned in AV"), never a custom room name.
 - Room unread counts only the room's own messages; replies to you show in "Mentions and replies".
 - No replies to replies. No skin tones in the picker. Worship-only people and church staff off the rota still have no chat (question 5).
+
+## Step 3 choices (2026-12-04, made overnight without asking; change any by saying so)
+
+- One room per regular service per date (`sunday:<date>:traditional`, `...:contemporary`); special services (a Saturday concert, Christmas Eve's own row) get no crew room yet.
+- The crew is that service's own slots plus Photo and Video (they cover both services), worked out from the mirror on every read; standby and learning people are not in it. Leaders are in every crew room.
+- It opens on the Wednesday before, goes read only for everyone after that service's pack down, and archives on the Wednesday after (when the next one opens), after which only leaders can read it.
+- Cover lines are derived on every read (no stored system messages, nothing written from the pull): open jobs, and jobs someone handed back that are held again ("Camera is covered"). They sit under the room's ticket rather than in the message stream, and are never pushed.
+- "I can do this" shows only when the existing offer rule would offer that job to the person (Trained, not away, not serving that day). That rule means a crew member, already serving that day, rarely sees it; leaders get "Find cover" instead. Widening it (for example, letting a Contemporary person offer for a Traditional job) is a change to the offer rule for Nathan to decide.
 
 ## Questions for Nathan
 

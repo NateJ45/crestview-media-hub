@@ -386,7 +386,7 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 
 - Note and invitations (step 4c, migration 0125): the coordinators' note is `documents` kind `note` (`news.edit`, read once per version, `home_marks` `note`); invitations (`src/lib/home/invite.ts`) only where short, never a job the person does, youth, worship (not a key), a live run, a newcomer's first two weeks, tours off, or 12 weeks after "Not now"; "I'm interested" is the `interests` table (one live row, withdrawn not deleted, no email, "Needs you" row for `rota.read`). README "Home base".
 
-## Team chat (built 2026-12-04, steps 1 and 2 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
+## Team chat (built 2026-12-04, steps 1 to 3 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
 
 README "Team chat", DESIGN.md "Chat", SWITCH.md.
 
@@ -394,6 +394,7 @@ README "Team chat", DESIGN.md "Chat", SWITCH.md.
 - Plain text, `cleanBody`, links only via `segments`/`safeHref`, drawn as Svelte elements, never `{@html}`. First names only. The 8-a-minute limit is ONE guarded insert: keep it and its test. Nothing is deleted: take-down (writer) and hide (`chat.moderate`) keep the words for `chat.oversee`; audit rows ids only.
 - The socket carries `{type:'chat', room, rev}` and nothing else, and only with a short signed ticket (`workers/realtime/src/chat.ts`, `NOTIFY_SECRET`, domain `chat1.`, no person in it). Never put names or words on the wire. No 1:1 messages, no email, no AI, no new dependency, not saved offline.
 - Rooms (step 2): `team:<team>` from team roles (Youth only while its setting is on), `leaders` (`chat.oversee`, never a minor), `room:<id>` custom (a team lead in their own team, leaders anywhere; Everyone is leaders only). Every list, mention and notice goes through `accessForRoom`; a mention is stored only for someone that door lets in. Push words for `chat-mention` come from `placeWords` (kind and team, never a typed room name or a person). Recent emoji live in D1, never localStorage. Team emoji and shelf GIFs (`chat.moderate`) go through `stripLocation`, size limits and R2 `chat/`; GIFs stop after a few loops and start still under reduced motion. No GIF search.
+- Sunday crew rooms (step 3): `sunday:<date>:<service>`, members read from the mirror on every check (that service's slots plus Photo and Video, and leaders), never stored; phases only from `crewRoomPhase` (service-day.ts). Cover lines are derived at read time from the mirror and `declines` (`server/chat-crew.ts`: never a chat table, never a write), name nobody and are never pushed; "I can do this" is only `offerSlot`, and filling stays on the existing paths.
 
 ## Tours and tips (built 2026-11-29)
 

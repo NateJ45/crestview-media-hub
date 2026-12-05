@@ -1,0 +1,132 @@
+// Sunday crew rooms (team chat step 3, docs/CHAT-PLAN.md "4. Sunday rooms", README "Team chat"):
+// the pure parts. One room per service per date, `sunday:<date>:<service>`. Who is in it and
+// what its cover lines say are worked out from the rota mirror every time it is read; nothing
+// about membership is stored. Phases come only from `crewRoomPhase` (service-day.ts).
+//
+// Never here: who said "I can't make it", a time compared by hand, a name beyond the crew's own
+// slots. Server side: src/lib/server/chat-crew.ts (reads the mirror, never a chat table).
+import {
+	CREATIVE_SLOT_KEYS,
+	NOT_NEEDED,
+	SERVICE_SLOT_KEYS,
+	type ServiceSlotKey,
+	type SlotKey,
+	type Slots
+} from '#lib/rota-types.js';
+import { JOBS, ROOMS, dayDate, shortDate, type JobTone, type ServiceName } from '#lib/team.js';
+import type { CrewPhase } from '#lib/service-day.js';
+
+export const CREW_SERVICES = ['traditional', 'contemporary'] as const;
+export type CrewService = (typeof CREW_SERVICES)[number];
+
+export const SERVICE_OF: Record<CrewService, ServiceName> = {
+	traditional: 'Traditional',
+	contemporary: 'Contemporary'
+};
+
+export const crewRoomId = (date: string, service: ServiceName) =>
+	`sunday:${date.slice(0, 10)}:${service.toLowerCase()}`;
+
+/** `sunday:2026-12-06:traditional` into its date and service, or null. */
+export function parseCrewRoom(id: string): { date: string; service: ServiceName } | null {
+	const m = /^sunday:(\d{4}-\d{2}-\d{2}):(traditional|contemporary)$/.exec(id);
+	return m ? { date: m[1], service: SERVICE_OF[m[2] as CrewService] } : null;
+}
+
+/** The six service jobs that belong to one service (only these can be open). */
+export function serviceJobs(service: ServiceName): ServiceSlotKey[] {
+	return SERVICE_SLOT_KEYS.filter((k) => JOBS[k].service === service);
+}
+
+/** Someone actually holds this slot (not empty, not "not needed"). */
+const held = (v: string | undefined): v is string => !!v && v.trim() !== '' && v !== NOT_NEEDED;
+
+/**
+ * The crew of one service: the people in its own slots, plus Photo and Video (they cover both
+ * services). Photo and Video may be missing from an older snapshot: read as nobody.
+ */
+export function crewOf(slots: Slots, service: ServiceName): string[] {
+	const keys: SlotKey[] = [...serviceJobs(service), ...CREATIVE_SLOT_KEYS];
+	const out = new Set<string>();
+	for (const k of keys) {
+		const v = slots[k];
+		if (held(v)) out.add(v.trim());
+	}
+	return [...out];
+}
+
+/** One calm system line in a crew room. Names nobody: not who dropped out, not who took it. */
+export interface CoverLine {
+	slot: ServiceSlotKey;
+	state: 'open' | 'covered';
+	/** "Camera", "Sound", "ProPresenter", "Stream". */
+	job: string;
+	tone: JobTone;
+	words: string;
+}
+
+const jobWord = (k: ServiceSlotKey) => JOBS[k].role;
+const lowerJob = (k: ServiceSlotKey) =>
+	k.endsWith('Pro') ? 'ProPresenter' : jobWord(k).toLowerCase();
+
+/** "on Sunday", or the weekday for a service on another day. */
+export function onDay(date: string): string {
+	const d = new Date(`${date.slice(0, 10)}T12:00:00Z`);
+	return `on ${d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })}`;
+}
+
+/**
+ * The cover lines for one service: an open line for each of its jobs that is empty, and a
+ * covered line for a job someone handed back (`handedBack`) that is held again. In Sheet order.
+ */
+export function coverLines(
+	slots: Slots,
+	service: ServiceName,
+	date: string,
+	handedBack: ReadonlySet<string>
+): CoverLine[] {
+	const out: CoverLine[] = [];
+	for (const k of serviceJobs(service)) {
+		const v = slots[k];
+		const base = { slot: k, job: jobWord(k), tone: JOBS[k].tone };
+		if (v === '') {
+			const job = lowerJob(k);
+			const a = /^[aeiou]/i.test(job) ? 'An' : 'A';
+			out.push({ ...base, state: 'open', words: `${a} ${job} spot is open ${onDay(date)}` });
+		} else if (held(v) && handedBack.has(k)) {
+			out.push({ ...base, state: 'covered', words: `${jobWord(k)} is covered` });
+		}
+	}
+	return out;
+}
+
+/** The ticket at the top of a crew room: service, date, time and room, and where it stands. */
+export interface CrewTicket {
+	service: ServiceName;
+	date: string;
+	/** "Sun, Dec 6". */
+	dateWords: string;
+	/** "9:30", or null when Setup has no time for it. */
+	time: string | null;
+	room: string;
+	phase: CrewPhase;
+}
+
+export function crewTicket(
+	service: ServiceName,
+	date: string,
+	time: string | null,
+	phase: CrewPhase
+): CrewTicket {
+	return { service, date, dateWords: dayDate(date), time, room: ROOMS[service], phase };
+}
+
+/** The room's name in the rail and its header: "Traditional, Dec 6". */
+export const crewTitle = (service: ServiceName, date: string) => `${service}, ${shortDate(date)}`;
+
+/** What the ticket's lamp says, a word for every phase. Never red: none of these is a fault. */
+export const PHASE_WORDS: Record<Exclude<CrewPhase, 'early'>, string> = {
+	open: 'Crew room open',
+	over: 'Read only after pack-down',
+	archived: 'Archived'
+};

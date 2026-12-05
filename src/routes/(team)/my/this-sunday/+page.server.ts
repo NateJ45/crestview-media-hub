@@ -14,6 +14,7 @@ import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { loadServiceDays } from '#lib/server/live-board.js';
 import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
+import { crewLinksFor, viewerOf } from '#lib/server/chat.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -54,7 +55,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	]);
 	const yours = !!mine.next && mine.next.date === team.date;
 	const sunday = team.date && docDay && docDay !== from ? docDay : null;
-	const [live, worship, help] = await Promise.all([
+	const [live, worship, help, crew] = await Promise.all([
 		loadLivePage(env.DB, viewer, new Date(), { team, days }),
 		team.date ? worshipWeek(env.DB, sunday ?? team.date) : Promise.resolve(null),
 		// "Help for this job": only for the viewer's own job on this Sunday.
@@ -63,13 +64,16 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 					env.DB,
 					mine.next!.jobs.map((j) => j.tone)
 				)
-			: []
+			: [],
+		// The crew rooms of the day on screen (team chat step 3): empty while teamChat is off.
+		crewLinksFor(env.DB, viewerOf(locals))
 	]);
 	// Gear upkeep that has come round: a count for the pre-flight's quiet link (gear.read only).
 	const upkeepDue = can(locals.roles, 'gear.read') ? (await dueUpkeep(env.DB, today)).length : 0;
 	return {
 		here,
 		help,
+		crew: crew.filter((c) => c.date === team.date?.slice(0, 10)),
 		upkeepDue,
 		team,
 		day: days.day,

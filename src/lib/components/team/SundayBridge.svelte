@@ -40,6 +40,7 @@
 	import { callTime, changedStations, stationState, type StationState } from '#lib/console.js';
 	import { checklistRing } from '#lib/page-aside.js';
 	import { vtName } from '#lib/motion.js';
+	import { roomHref } from '#lib/chat-ui.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import { dayKind, noteHasTime } from '#lib/special-day.js';
 	import type { Action } from '#lib/components/ui/action.js';
@@ -509,6 +510,20 @@
 								<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
 									{orderLabel}
 								</Button>
+							</div>
+						</section>
+					{/if}
+
+					{#if data.crew?.length}
+						<!-- Team chat step 3: this Sunday's crew rooms, only while teamChat is on. -->
+						<section class="blk">
+							<h2><Icon name="chat" size={18} stroke={2.3} />Crew chat</h2>
+							<div class="acts">
+								{#each data.crew as c (c.id)}
+									<Button variant="secondary" full icon="chat" href={roomHref(c.id)}>
+										{c.service} crew{c.phase === 'over' ? ', read only' : ''}
+									</Button>
+								{/each}
 							</div>
 						</section>
 					{/if}

@@ -17,6 +17,10 @@
 	import MessageList from './MessageList.svelte';
 	import ThreadPanel from './ThreadPanel.svelte';
 	import WelcomeCard from './WelcomeCard.svelte';
+	import CoverLines from './CoverLines.svelte';
+	import CrewTicket from './CrewTicket.svelte';
+	import type { ComponentProps } from 'svelte';
+	import type { CrewTicket as CrewTicketInfo } from '#lib/chat-crew.js';
 
 	interface RoomInfo {
 		id: string;
@@ -27,7 +31,16 @@
 		pin: boolean;
 	}
 
-	let { room }: { room: RoomInfo } = $props();
+	type Crew = {
+		ticket: CrewTicketInfo;
+		lines: ComponentProps<typeof CoverLines>['lines'];
+		findCover: boolean;
+	};
+
+	// A Sunday crew room (step 3) adds its ticket and cover lines under the header.
+	let { room, sunday = null }: { room: RoomInfo; sunday?: Crew | null } = $props();
+	// The ticket carries the date, so a crew room's heading is the crew itself.
+	const heading = $derived(sunday ? `${sunday.ticket.service} crew` : room.label);
 
 	const me = $derived(String(page.data.rota ?? '').split(' ')[0]);
 	// The room is keyed on its id by its page, so these never need to follow a changed prop.
@@ -121,7 +134,7 @@
 			<IconButton icon="arrow-left" label="Back to rooms" href="/my/chat" />
 		</span>
 		<div class="titles">
-			<h1>{room.label}</h1>
+			<h1>{heading}</h1>
 			<p class="sub">{room.seenBy}</p>
 		</div>
 		{#if pins.length || room.pin}
@@ -144,6 +157,12 @@
 			{#if feed.gone}
 				<p class="closed">This room is not available.</p>
 			{:else}
+				{#if sunday}
+					<div class="crew">
+						<CrewTicket ticket={sunday.ticket} />
+						<CoverLines lines={sunday.lines} findCover={sunday.findCover} />
+					</div>
+				{/if}
 				<MessageList
 					{feed}
 					readUpTo={feed.openedAt ?? Number.MAX_SAFE_INTEGER}
@@ -154,7 +173,7 @@
 				>
 					{#snippet empty()}
 						<WelcomeCard
-							label={room.label}
+							label={heading}
 							seenBy={room.seenBy}
 							prompts={room.prompts}
 							onprompt={mayPostFirst ? (words) => composer?.fill(words) : undefined}
@@ -167,9 +186,15 @@
 							bind:this={composer}
 							onsend={(body) => feed.send(body)}
 							onemoji={(e) => feed.recordEmoji(e)}
-							placeholder="Message {room.label}"
+							placeholder={sunday ? 'Message the crew' : `Message ${room.label}`}
 							{names}
 						/>
+					{:else if feed.loaded && sunday && sunday.ticket.phase !== 'open'}
+						<p class="closed">
+							{sunday.ticket.phase === 'archived'
+								? 'This crew room is archived. Leaders can still read it.'
+								: 'Read only after pack-down. The words stay here for the crew until Wednesday.'}
+						</p>
 					{:else if feed.loaded}
 						<p class="closed">You can read this room. Posting is closed.</p>
 					{/if}
@@ -283,6 +308,11 @@
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
+	}
+	.crew {
+		flex: none;
+		padding-bottom: var(--s-2);
+		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the ticket and lines */
 	}
 	.dock {
 		flex: none;

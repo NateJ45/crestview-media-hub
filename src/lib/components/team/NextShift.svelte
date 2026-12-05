@@ -47,6 +47,7 @@
 		waiting = 0,
 		problem = '',
 		here = null,
+		crew = '',
 		oncant
 	}: {
 		next: SundayCard;
@@ -70,6 +71,8 @@
 		problem?: string;
 		/** "I'm here" (only on the service day, only with ARRIVALS on): null draws nothing. */
 		here?: HereState | null;
+		/** This Sunday's crew room (team chat on, the room open), '' for none. */
+		crew?: string;
 		oncant: (c: SundayCard) => void;
 	} = $props();
 
@@ -265,6 +268,7 @@
 				done: ready?.checklistDone ?? 0,
 				steps: ready?.checklistSteps ?? 0
 			}}
+			{crew}
 		/>
 	</div>
 </Card>
