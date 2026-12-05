@@ -1,16 +1,12 @@
 <script lang="ts">
-	// Galleries shared with you: a card per set, its first picture, its name and how many pictures.
-	// Leaders see an audience line and a form to start a new gallery. Nothing here is a person's
-	// name: titles are the leader's own words ("Easter 2026"), pictures are library-approved only.
+	// Galleries shared with you: a cover-led grid, two across on a phone, three on a tablet and as
+	// many as fit from there. A tile is the first picture, the name and how many pictures; leaders
+	// also see who it is shared with and start a new gallery from the header (a sheet, never a
+	// form parked above the pictures). Nothing here is a person's name: titles are the leader's
+	// own words ("Easter 2026"), pictures are library-approved only.
 	import { enhance } from '$app/forms';
-	import {
-		AutoGrid,
-		Button,
-		Card,
-		EmptyState,
-		Field,
-		PageHeader
-	} from '#lib/components/ui/index.js';
+	import Icon from '#lib/components/Icon.svelte';
+	import { Button, EmptyState, Field, PageHeader, Sheet } from '#lib/components/ui/index.js';
 
 	type Props = {
 		data: import('../../../routes/(team)/my/galleries/$types.js').PageData;
@@ -18,100 +14,214 @@
 	};
 	let { data, form }: Props = $props();
 	let title = $state('');
+	let adding = $state(false);
+	let busy = $state(false);
+	const openNew = () => (adding = true);
 </script>
 
 <svelte:head><title>Galleries</title></svelte:head>
 
-<div class="page-wrap page-col">
-	<PageHeader title="Galleries" lede="Pictures the church has cleared for you to use." />
-
-	{#if data.mayManage}
-		<Card title="New gallery" level={2} sem="galleries">
-			<form method="POST" action="?/create" use:enhance class="new">
-				<div class="grow">
-					<Field id="g-new" name="title" label="Name" bind:value={title} max={80} required />
-				</div>
-				<Button type="submit">Make gallery</Button>
-			</form>
-			{#if form?.message}<p class="bad" role="alert">{form.message}</p>{/if}
-		</Card>
-	{/if}
+<div class="page-wrap page-col fill col">
+	<PageHeader
+		title="Galleries"
+		lede="Pictures the church has cleared for you to use."
+		status={data.galleries.length
+			? `${data.galleries.length} ${data.galleries.length === 1 ? 'gallery' : 'galleries'}`
+			: undefined}
+		primary={data.mayManage ? { label: 'New gallery', icon: 'plus', onclick: openNew } : undefined}
+	/>
 
 	{#if data.galleries.length}
-		<AutoGrid min="15rem" label="Galleries">
+		<ul class="grid" aria-label="Galleries">
 			{#each data.galleries as g (g.id)}
-				<a class="card" href="/my/galleries/{g.id}">
-					<span class="cover">
-						{#if g.cover}
-							<img
-								src={g.cover.thumb}
-								srcset={g.cover.srcset}
-								sizes="15rem"
-								alt=""
-								loading="lazy"
-							/>
-						{/if}
-					</span>
-					<span class="body">
-						<strong>{g.title}</strong>
-						<span class="muted">
-							{g.pictures}
-							{g.pictures === 1 ? 'picture' : 'pictures'}{g.archived ? ' · Put away' : ''}
+				<li>
+					<a class="tile" href="/my/galleries/{g.id}">
+						<span class="cover">
+							{#if g.cover}
+								<img
+									src={g.cover.thumb}
+									srcset={g.cover.srcset}
+									sizes="(min-width: 1280px) 16rem, (min-width: 640px) 33vw, 50vw"
+									alt=""
+									loading="lazy"
+								/>
+							{:else}
+								<span class="blank" aria-hidden="true"><Icon name="image" size={28} /></span>
+							{/if}
+							<span class="count">
+								<Icon name="image" size={14} />
+								{g.pictures}<span class="visually-hidden">
+									{g.pictures === 1 ? ' picture' : ' pictures'}
+								</span>
+							</span>
 						</span>
-						{#if g.audience}<span class="muted">Shared with: {g.audience}</span>{/if}
-					</span>
-				</a>
+						<span class="body">
+							<strong>{g.title}</strong>
+							{#if g.archived}<span class="muted">Put away</span>{/if}
+							{#if g.audience}<span class="muted">Shared with {g.audience}</span>{/if}
+						</span>
+					</a>
+				</li>
 			{/each}
-		</AutoGrid>
+		</ul>
 	{:else}
-		<EmptyState title="Nothing shared yet">
-			When a leader shares a gallery with you, it shows up here.
-		</EmptyState>
+		<div class="empty">
+			<EmptyState
+				title={data.mayManage ? 'No galleries yet' : 'Nothing shared with you yet'}
+				icon="image"
+				hue="indigo"
+				kind={data.mayManage ? 'first' : 'nobody'}
+			>
+				{data.mayManage
+					? 'A gallery is a set of cleared library pictures a team can look through and download. Start one, then pick its pictures.'
+					: 'When a leader shares a gallery with your team it shows up here, ready to download.'}
+				{#snippet action()}
+					{#if data.mayManage}<Button icon="plus" onclick={openNew}>New gallery</Button>{/if}
+				{/snippet}
+			</EmptyState>
+		</div>
 	{/if}
 </div>
 
+{#if data.mayManage}
+	<Sheet
+		bind:open={adding}
+		title="New gallery"
+		subtitle="Name it first. You pick the pictures and who sees it next."
+		width="narrow"
+		dirty={title.trim() !== ''}
+		ondiscard={() => (title = '')}
+	>
+		<form
+			id="g-new-form"
+			method="POST"
+			action="?/create"
+			use:enhance={() => {
+				busy = true;
+				return async ({ update }) => {
+					busy = false;
+					await update();
+				};
+			}}
+		>
+			<Field
+				id="g-new"
+				name="title"
+				label="Name"
+				bind:value={title}
+				max={80}
+				required
+				hint="For example the event and the year. Never a person's name."
+				error={form?.message || undefined}
+			/>
+		</form>
+		{#snippet footer()}
+			<Button variant="secondary" onclick={() => (adding = false)}>Cancel</Button>
+			<Button type="submit" form="g-new-form" {busy} busyLabel="Making" disabled={!title.trim()}>
+				Make gallery
+			</Button>
+		{/snippet}
+	</Sheet>
+{/if}
+
 <style>
-	.new {
+	.col {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
+		flex-direction: column;
+	}
+	.grid {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--s-3);
 	}
-	.grow {
-		flex: 1 1 14rem;
+	@media (min-width: 640px) {
+		.grid {
+			/* Three on a tablet, four at 1280, six on a wide screen: never one stretched cover. */
+			grid-template-columns: repeat(auto-fill, minmax(max(13.5rem, 100% / 7), 1fr));
+			gap: var(--gutter);
+		}
 	}
-	.bad {
-		margin: var(--s-2) 0 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.card {
+	.tile {
 		display: grid;
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		box-shadow: var(--elev-raised);
-		overflow: hidden;
+		gap: var(--s-2);
 		color: inherit;
 		text-decoration: none;
+		border-radius: var(--r-lg);
+	}
+	.tile:focus-visible {
+		outline: var(--ring-w-2) solid var(--ring);
+		outline-offset: var(--ring-w-2);
 	}
 	.cover {
+		position: relative;
 		display: block;
-		aspect-ratio: 3 / 2;
+		aspect-ratio: 4 / 3;
+		border-radius: var(--r-lg);
+		overflow: hidden;
 		background: var(--sf2);
+		box-shadow: var(--ring);
 	}
 	.cover img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
 		display: block;
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+	.tile:hover .cover img {
+		transform: scale(1.03);
+	}
+	.blank {
+		display: grid;
+		place-items: center;
+		height: 100%;
+		color: var(--ink3);
+	}
+	.count {
+		position: absolute;
+		inset: auto auto var(--s-2) var(--s-2);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		padding: var(--s-h) var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--ink);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		font-variant-numeric: tabular-nums;
 	}
 	.body {
 		display: grid;
-		gap: var(--s-1);
-		padding: var(--s-3) var(--s-4);
+		gap: var(--s-h);
+		padding: 0 var(--s-1);
+		min-width: 0;
+	}
+	.body strong {
+		overflow-wrap: anywhere;
 	}
 	.muted {
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.empty {
+		flex: 1 1 auto;
+		display: grid;
+		place-items: center;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		padding: var(--s-8) var(--s-4);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.cover img {
+			transition: none;
+		}
+		.tile:hover .cover img {
+			transform: none;
+		}
 	}
 </style>

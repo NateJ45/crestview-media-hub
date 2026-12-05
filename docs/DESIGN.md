@@ -2215,29 +2215,51 @@ Slice 2 adds no new layout, only existing parts: a "Check supervision" `Supervis
 
 ## Brand kit and galleries
 
-Pages: `/my/brand` (`routes/(team)/my/brand`), `/my/galleries`, `/my/galleries/<id>` and
-`/my/galleries/<id>/edit`, the outside link page `/gs/<token>` (public group, the `/go` frame
-rules), and the editor at `/admin/content/brand/<list>` with a Files shelf.
+Pages: `/my/brand` (`BrandKitView`), `/my/galleries` (`GalleriesView`), `/my/galleries/<id>`
+(`GalleryView`), `/my/galleries/<id>/edit` (`GalleryEditView`), the outside link page
+`/gs/<token>` (`SharedGalleryView`, public group, the `/go` frame rules), and the editor at
+`/admin/content/brand/<list>` with a Files shelf. Redesigned 2026-12-05 (audit work package 6).
 
-- **Brand kit page.** One `Card` per section (Logos, Colours, Fonts, Templates, Do and don't,
-  Voice), each with the `brand` icon tile (`semantics.ts`), stacked with `--gutter`, grids by
-  `AutoGrid`. A swatch is the colour with its name inside (ink picked by `inkOn` for contrast),
-  the hex as text beside it and a "Copy #HEX" button: colour never carries meaning alone. A logo
-  made for dark backgrounds sits on a dark panel in both themes. Do and don't are two columns,
-  each headed by the word. Read only; leaders get "Edit the kit" in the header menu.
-- **Galleries.** The list is `AutoGrid` cards (3:2 cover, name, picture count; leaders also see
-  who it is shared with). The gallery page's one job is "Download all (n)" (`primary`), the grid
-  is `GalleryGrid` (square tiles, 44px-plus targets) with a native `<dialog>` lightbox: focus is
-  trapped and returned, Escape closes, left and right arrows move, and below 640px the Previous
-  and Next buttons sit under the picture (never hidden, so no swipe is needed). The lightbox is
-  the one dark surface and uses `--black` and `--white`, the same in both themes. Motion is a
-  tile scale only, off under reduced motion.
-- **Edit.** Four cards, each with its own save: Details and who sees it, Pictures (library search,
-  each picture a toggle with `aria-pressed` and an "In gallery" or "Add" word on it), Link for
-  someone outside the hub (the new address appears once with a copy button), and Put away. Never
-  red: put away and turned off are plain words.
-- **Never cross.** Only `isPublicReady` pictures; captions never name a person; no download
-  count beyond one number; a link page never writes and never shows hub navigation.
+- **Brand kit page: a reference page, not a stack of cards.** Sections in one order (Logos,
+  Colours, Fonts, Templates, Do and don't, Voice), each a headed block with its own icon from
+  the `brand-*` keys in `semantics.ts`. A `PageAside` holds "On this page", an index that
+  marks the section in view; folded (below 1024px) the index is a row of anchor chips under the
+  header. Logos are tiles (the mark on its panel, a logo made for dark backgrounds on a dark
+  panel in both themes) with the name, format and a Download button under the words. Colours
+  are a swatch grid: the colour, its name, and the hex as a button that copies it ("Copy
+  #HEX"), so colour never carries meaning alone. Fonts are specimens (the name, a sample line
+  in the mono token when no file can be loaded, what it is for, a link, never a font file).
+  Templates are a file list (name, format, size from 480px, Open or Download always visible).
+  Do and don't are two columns, each headed by its word; Voice is a grid of short cards. Read
+  only; leaders get "Edit the kit" in the header menu. Copy and index controls are `--btn-h`
+  tall (44px on touch).
+- **Galleries.** The list is cover-led: a grid of 3:2 covers with the name and picture count
+  under each (leaders also see who it is shared with), two across on a phone, then as many as fit from
+  640px (13.5rem minimum, never more than six). "New gallery" is the header's one button
+  and opens a `Sheet`. With no galleries the empty state fills the panel and names the next
+  step. The gallery page has a status line (count, who it is shared with), one primary
+  "Download all (n)", and a menu (Edit, "Share with a link"). The grid is `GalleryGrid`: even
+  rows where each picture keeps its shape (row height 6.5rem, 8.5rem from 480px, 12rem from
+  640px, 13rem from 1280px; the last row is not stretched), each tile a button. The lightbox
+  is a native `<dialog>`: focus is trapped and returned, Escape closes, left and right arrows,
+  the two round buttons and a swipe on touch all move between pictures; under 40rem the
+  buttons sit under the picture, never hidden. It is the one dark surface and uses `--black`
+  and `--white` in both themes. Motion is a tile scale only, off under reduced motion.
+- **Edit.** Two columns from 1024px: Pictures on the left (library search, each picture a
+  toggle with `aria-pressed` and an "In gallery" or "Add" word on it, one "Save pictures"),
+  and a settings column (Details and who sees it, Share outside the hub, Put away), each with
+  its own save. Sharing is a right `Sheet` ("Share with a link"; `?share=1` opens it from the
+  gallery page): who it is for, how long it lasts, the new address shown once with a copy
+  button, then the links with "Turn off". Never red: put away and turned off are plain words.
+- **Outside link view.** The public look (`--pub-*` spacing only), the gallery name, the
+  count, one "Download all" and the same `GalleryGrid`; no hub navigation, and it never
+  writes.
+- **Never cross.** Only `isPublicReady` pictures, at pick time and at view time; captions
+  never name a person; no download count beyond one number.
+- **Picks** (patterns only, none copied; Mobbin, 2026-12-05): Air's brand page and VEED's
+  brand kit (colour tiles with the hex under them, a section index), Air's boards (cover-led
+  grid), Midjourney's even-row grid. The local UI library on G: was not searched for this
+  pass.
 
 ## Media requests
 
@@ -2278,18 +2300,18 @@ time and room. Pictures only; location is stripped on upload.
 
 ## Field cards
 
-`/my/shoots/card/[job]` (`FieldCardView` in `components/creative/`; the route stays thin for `ui:budget`). Read at arm's length on a phone mid-shoot, so the first screen is the glance part: "Set it once" as instrument readouts (label in caps over a big value, `--t-xl`, `--t-lg` for values longer than seven characters so a word never breaks, a quiet note under it), then "Every shot" as big numbered steps in the job colour, then "Fix it" as when, arrow, do rows. From 1280px the readouts and steps sit left (7fr) and the fix list right (5fr). Shots, habits, rules, before and after follow as folds, shut by default (`transition:expand`); before and after are tick rows (optimistic, reverted on a refusal). Job colour comes from `--photo` / `--video` tokens beside the job word, never state; "Being checked" is the neutral `StatusChip`. Section icons are `card-*` keys in `semantics.ts`. The print stylesheet keeps only the glance part. Picks: camera app readouts and instrument panels for the dials, recipe apps' numbered steps, airline safety cards for the fix list (Mobbin, 2026-12-04).
+`/my/shoots/card/[job]` (`FieldCardView` in `components/creative/`; the route stays thin for `ui:budget`). Read at arm's length on a phone mid-shoot, so the first screen is the glance part: "Set it once" as instrument readouts (label in caps over a big value, `--t-xl`, `--t-lg` for values longer than seven characters so a word never breaks, a quiet note under it), then "Every shot" as big numbered steps in the job colour, then "Fix it" as when, arrow, do rows. A phone is one column. From 1024px there are two stacks (7fr and 6fr): the readouts, the steps and the first tick list on the left, the fix list and the other folds on the right, so a tablet in landscape and a desktop use the width (2026-12-05; it was one column to 1280px). Shots, habits and rules are folds, shut by default (`transition:expand`); "Before you go" is open by default. Before and after are tick rows `--row-phone` tall (56px) with the whole row as the target (optimistic, reverted on a refusal). Job colour comes from `--photo` / `--video` tokens beside the job word, never state; "Being checked" is the neutral `StatusChip`. Section icons are `card-*` keys in `semantics.ts`. The print stylesheet keeps only the glance part. Picks: camera app readouts and instrument panels for the dials, recipe apps' numbered steps, airline safety cards for the fix list (Mobbin, 2026-12-04).
 
 ## Shot spots
 
-`/my/shoots/spots/[id]` (`ShotMapView`) and `/admin/shoots/spots/[id]` (`ShotEditor`), both over `ShotCanvas` in `components/creative/`: its own SVG over the booth map model, so the signal canvas stays the Booth map's.
+`/my/shoots/spots/[id]` (`ShotMapView`) and `/admin/shoots/spots/[id]` (`ShotEditor`), both over `ShotCanvas` in `components/creative/`: its own SVG over the booth map model, so the signal canvas stays the Booth map's. Redesigned 2026-12-05 (audit work package 6).
 
-- **Canvas:** a floor with a quiet dot grid. A spot is a raised pin card: a 72-unit sample thumbnail (or a round icon pin in the job tint when there is none), the spot's name and the job word in the job colour (`--photo`, `--video`, accent for both). A keep-clear area is a hatched block with a dashed edge, a "KEEP CLEAR" tag with a no-entry icon, and its name: shape and words, never colour alone. Picked or hovered cards take a 3px job-colour edge; focus a 4px accent edge. Zoom out, Zoom in and Fit as text buttons. A lit set (a shoot's spots, or "Spots for") dims the rest to a third.
+- **Canvas:** a floor with a quiet dot grid, drawn at the room's own shape (the frame takes the room's aspect ratio and Fit is the smaller of the width and height fits, so the room fills the panel and is centred). A spot is a raised pin card: a 72-unit sample thumbnail (or a round icon pin in the job tint when there is none), the spot's name on up to two lines and the job word in the job colour (`--photo`, `--video`, accent for both); the words are HTML in a `foreignObject` so they wrap. A keep-clear area is a hatched block with a dashed edge, a "Keep clear" tag with a no-entry icon, and its name: shape and words, never colour alone. Picked or hovered cards take a 3px job-colour edge; focus a 4px accent edge. Zoom out, Zoom in and "Fit the room in view" are `IconButton`s: a pill at the bottom right of the frame from 640px, a row above the frame under it so they never cover a spot. A lit set (a shoot's spots, or "Spots for") dims the rest to a third.
 - **Spot sheet** (`SpotSheet`, right side): the sample picture first with dot paging, then Lens and settings, Light and Keep clear as facts, tag chips, and "Suggest a change".
-- **Layout:** the map fills the width; from 1280px a 22rem "Spots" card list sits beside it (the editor's inspector likewise), and the keep-clear areas are listed under. Below 1280px the list follows the map.
-- **Editor:** the room card (name, room, size), the canvas with Add spot, Add keep-clear and Undo, and an inspector (type as a segmented control, then name, job, lens, light, keep clear, tag chips and the sample picker grid). A sticky Save bar.
+- **Layout:** the map fills the panel; from 1024px a "Spots" column (17 to 22rem) sits beside it, below 1024px the list follows the map. The spots are picture cards (a 4:3 sample or the drawn panel, the name, the job word in its colour, the lens), in an auto-fill grid, with a tick badge on the chosen ones while choosing for a shoot. Keep-clear areas are listed under.
+- **Editor:** Save is the page header's one primary (the route hands its `PageHeader` to `ShotEditor` as a snippet, the form is `spot-save`), with an "Unsaved changes" line and any problem at the top: no sticky bar. Then the room fields, a toolbar (Add spot, Add keep-clear, Undo) and the canvas. The inspector (type as a segmented control, then name, job, lens, light, keep clear, tag chips and the sample picker grid) is a card beside the canvas from 1024px and a bottom `Sheet` with a light veil below it, opened by a plain tap on a box (never after a drag) or by Add. Every drag has a button or key alternative.
 - **Where to stand** (`WhereToStand` on the shoot sheet): a bordered list of the chosen spots (pin in the job tint, name, job word) and "Open the map of <room>"; a leader with none chosen gets a dashed "Choose where to stand" row.
-- **Picks** (Mobbin, 2026-12-04): AllTrails' pin that opens a photo-first sheet, Airbnb's photo card over a map, Snapchat's sample strip for the paging; none copied.
+- **Picks** (Mobbin; patterns only, none copied): AllTrails' pin that opens a photo-first sheet and its photo cards beside the map, Airbnb's photo card over a map with a bottom sheet on a phone, Snapchat's sample strip for the paging.
 
 ## Social desk
 
@@ -2312,11 +2334,15 @@ On the post card a clip post gets a **"From the sermon" card** (`PostClip`: hook
 
 ## Video review
 
-`/my/social/reviews` (a `SocialTabs` tab beside Formats, never a sidebar item; Social stays lit through `also`) and `/my/social/reviews/<id>`. The list is headed rows (title, "Version 2 · 3 open comments", a word chip: Waiting neutral, Approved ok, Changes warn, never red) beside an "Add a video" card; one column on a phone.
+`/my/social/reviews` (`ReviewList`; a `SocialTabs` tab beside Formats, never a sidebar item; Social stays lit through `also`) and `/my/social/reviews/<id>` (`ReviewDetail`). Redesigned 2026-12-05 (audit work package 6).
 
-The review page is two columns from 1024px (player and "Where it stands" on the left, comments on the right) and one column under it, the comments sitting UNDER the player on a phone. Version pills (Version 1, 2... each with its word chip) sit above. `social/ReviewPlayer`: the video, a bar (play, back 5, forward 5, the time, "Comment here"), a range input as the scrub bar with a marker button per commented moment (a range shows as a marker at its start; resolved markers dim; the marker's hit area is larger than it looks), and a "Keyboard shortcuts" fold. Nothing is drag-only (WCAG 2.5.7). Comment cards show a time button that seeks, the first name, the plain text, Resolve or Reopen, Reply and Take back as text buttons at 44px; the thread at the playhead has an accent border. Approve and Needs changes are `Button`s in "Where it stands", leaders only, newest version only.
+The list is one full-width list of rows: a video tile, the title, "Version 2", the open comments in words, the day it last changed (from 720px) and a word chip (Waiting neutral, Approved ok, Needs changes warn, never red). A phone stacks the facts under the title; from 720px they are columns. The header carries a status line ("3 videos in review · 1 waiting for a look") and the page's one button, "Add a video", which opens a narrow `Sheet` with the upload form (it stays open when an upload is refused, so the reason is read). With nothing in review the empty state fills the panel and offers the same button.
 
-Picks (references, Mobbin screens searched 2026-12-04; patterns only, none copied): Frame.io for the dark stage with a comments rail beside it and the composer with a time chip and timecode, Loom for the "press C to comment" empty state, Vimeo review for the thread list beside the player. The composer shows a time chip ("Whole video", "1:23" or a range) with "Pin to" and "End here" buttons, and the exact `m:ss` fields sit in a "Type the time" fold. Styles use tokens only (`ui:tokens` baselines unchanged).
+The review page's header says where it stands: the status line ("Version 2 of 3 · added ... · marked by ..."), the decision as a `StatusChip` in `meta`, and a menu ("Add another version", which opens a `Sheet`; "Put this review away" for leaders). Under the tabs, one strip: the versions as view chips (`?v=n`) and, for leaders on the newest version, Take it back, Needs changes and Approve as small buttons. From 1024px the player is on the left and a comment rail on the right (20 to 26rem, sticky under the top rail, its thread scrolling inside it): a header with All and Open chips and their counts, the threads as hairline rows, and the composer at the rail's foot. Each thread leads with a timecode chip (a 44px button that seeks the player), then the first name, the plain text, and quiet Resolve or Reopen, Reply and Take back buttons; the thread at the playhead has an inset accent bar. Below 1024px the threads follow the player and the composer is a `Sheet`, opened by the page's one `ActionBar` ("Comment at 1:23", hidden on desktop), which pauses the video and pins the time; the player's own "Comment here" button is hidden there, so the action is never drawn twice.
+
+`social/ReviewPlayer`: the video, a bar (play, back 5, forward 5, the time, "Comment here" from 1024px), a range input as the scrub bar with a marker button per commented moment (a 24px target around a small pip; a range shows as a marker at its start; resolved markers dim), and a "Keyboard shortcuts" fold. Nothing is drag-only (WCAG 2.5.7). The composer shows a time chip ("Whole video", "1:23" or a range) with "Pin to" and "End here" buttons, and the exact `m:ss` fields sit in a "Type the time" fold. Comments are plain text, never `{@html}`.
+
+Picks (Mobbin, 2026-12-04 and 12-05; patterns only, none copied): Frame.io and VEED's video comments for the rail beside the player and the time chip in the composer, Air's asset viewer for the version switch and state in the header, Loom for the "press C to comment" empty state, Vimeo review for the thread list. Styles use tokens only (`ui:tokens` baselines unchanged).
 
 ## Licensing pages
 

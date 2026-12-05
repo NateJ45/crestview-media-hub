@@ -16,28 +16,8 @@
 	},
 	{
 		"rule": "label-content-name-mismatch",
-		"route": "/admin/shoots/spots/shtmap",
-		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): shot spot boxes: the aria-label does not contain the words shown on the control. Remove this entry when the page is fixed."
-	},
-	{
-		"rule": "label-content-name-mismatch",
-		"route": "/my/shoots/spots/shtmap",
-		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): shot spot boxes: the aria-label does not contain the words shown on the control. Remove this entry when the page is fixed."
-	},
-	{
-		"rule": "label-content-name-mismatch",
 		"route": "/admin/training/assigned",
 		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): the End buttons: the aria-label does not contain the words shown on the control. Remove this entry when the page is fixed."
-	},
-	{
-		"rule": "label-content-name-mismatch",
-		"route": "/my/galleries/5eed0000000a11e1/edit",
-		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): the picture pick buttons: the aria-label does not contain the words shown on the control. Remove this entry when the page is fixed."
-	},
-	{
-		"rule": "target-size",
-		"route": "/my/social/reviews/rv5eed00000001",
-		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): the comment marks on the timeline are 8 by 12px and the Take back link is 20px tall; 24px is the floor. Remove this entry when the page is fixed."
 	},
 	{
 		"rule": "target-size",

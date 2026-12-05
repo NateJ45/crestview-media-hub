@@ -4,11 +4,12 @@
 	// and fill in what makes each one useful. Save sends the whole map and every spot's details
 	// at once, guarded by the copy the page loaded. Sample pictures come from the library and only
 	// cleared ones are offered; the server checks again.
-	import { untrack } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { beforeNavigate } from '$app/navigation';
 	import ShotCanvas from './ShotCanvas.svelte';
-	import { Button, Card, Field, Hidden, Segmented } from '#lib/components/ui/index.js';
+	import { Button, Card, Field, Hidden, Segmented, Sheet } from '#lib/components/ui/index.js';
+	import type { Action } from '#lib/components/ui/action.js';
 	import { GRID, MAP_LIMITS, snap, type MapInput } from '#lib/gear-map.js';
 	import { moveBoxTo, nudgeBox, removeBox, setBoxLabel } from '#lib/gear-map-edit.js';
 	import {
@@ -34,7 +35,8 @@
 		picker,
 		problem = null,
 		spotProblems = {},
-		mapProblems = {}
+		mapProblems = {},
+		header
 	}: {
 		map: ShotMap;
 		rooms: string[];
@@ -44,6 +46,9 @@
 		problem?: string | null;
 		spotProblems?: Record<string, string>;
 		mapProblems?: Record<string, string>;
+		/** The page's header, handed the Save action: a filled button there from 640px, docked by
+		 *  the thumb on a phone, so no bar sits over the map. */
+		header?: Snippet<[Action]>;
 	} = $props();
 
 	const fromMap = (): MapInput => ({
@@ -63,6 +68,16 @@
 	let picked = $state<string | null>(null);
 	let newName = $state('');
 	let busy = $state(false);
+	// From 1024px the inspector is a column beside the map; below it, a sheet a tap opens.
+	let wide = $state(false);
+	let inspecting = $state(false);
+	onMount(() => {
+		const mq = window.matchMedia('(min-width: 1024px)');
+		const set = () => (wide = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
 	let canvas = $state<ReturnType<typeof ShotCanvas>>();
 
 	const dirty = $derived(JSON.stringify([draft, spots]) !== saved);
@@ -95,6 +110,7 @@
 		spots = { ...spots, [r.id]: { ...defaultSpot(type), note: type === 'keep-clear' ? '' : '' } };
 		picked = r.id;
 		newName = '';
+		inspecting = true;
 	}
 	const box = $derived(draft.boxes.find((b) => b.id === picked) ?? null);
 	const spot = $derived(picked ? (spots[picked] ?? defaultSpot()) : null);
@@ -135,6 +151,7 @@
 		const { [picked]: _gone, ...rest } = spots;
 		spots = rest;
 		picked = null;
+		inspecting = false;
 	}
 
 	// Dragging
@@ -172,18 +189,174 @@
 		nudge(d[0] * (e.shiftKey ? 5 : 1), d[1] * (e.shiftKey ? 5 : 1));
 	}
 
+	// A press that ended a drag is not a pick: the sheet opens only on a plain tap.
+	let dragged = false;
+	function up() {
+		dragged = !!drag?.moved;
+		drag = null;
+	}
+	function pick(id: string) {
+		picked = id;
+		if (!dragged) inspecting = true;
+		dragged = false;
+	}
+
 	const roomTaken = $derived(!map.id && taken.includes(draft.room.trim()));
 	const sizeProblem = $derived(
 		mapProblems.size ??
 			(draft.width < MAP_LIMITS.minSize || draft.height < MAP_LIMITS.minSize ? 'Too small.' : null)
 	);
+	const saveAction = $derived<Action>({
+		label: map.id ? 'Save the map' : 'Save the new map',
+		type: 'submit',
+		form: 'spot-save',
+		busy,
+		busyLabel: 'Saving',
+		disabled: !dirty || roomTaken || !draft.name.trim() || !draft.room.trim(),
+		disabledReason: dirty ? 'Give the map a name and a free room first.' : 'Nothing to save yet.'
+	});
 	const typeOptions = [
 		{ value: 'spot', label: 'Spot' },
 		{ value: 'keep-clear', label: 'Keep clear' }
 	];
 </script>
 
+{#snippet inspectorBody()}
+	{#if box && spot}
+		<div class="inspector">
+			<Segmented
+				legend="What it is"
+				name="spot-type"
+				options={typeOptions}
+				value={spot.type}
+				onchange={(v) => setType(v as SpotType)}
+			/>
+			<Field
+				label={spot.type === 'keep-clear' ? 'Which area' : 'Spot name'}
+				id="spot-name"
+				value={box.label}
+				maxlength={MAP_LIMITS.label}
+				oninput={(e) =>
+					(draft = setBoxLabel(draft, box.id, (e.currentTarget as HTMLInputElement).value))}
+				error={spotProblems[box.id]}
+			/>
+			{#if spot.type === 'keep-clear'}
+				<Field
+					label="Why it is kept clear"
+					id="spot-note"
+					value={spot.note}
+					maxlength={SPOT_LIMITS.note}
+					hint="Name the place and the reason, never a person: 'communion route', 'children's corner: no pictures'."
+					oninput={(e) => edit({ note: (e.currentTarget as HTMLInputElement).value })}
+				/>
+			{:else}
+				<Field
+					label="Job"
+					id="spot-job"
+					type="select"
+					options={SPOT_JOBS.map((j) => ({ value: j, label: SPOT_JOB_WORDS[j] }))}
+					value={spot.job}
+					onchange={(e) =>
+						edit({
+							job: (e.currentTarget as unknown as HTMLSelectElement).value as SpotDetails['job']
+						})}
+				/>
+				<Field
+					label="Lens and settings that work"
+					id="spot-lens"
+					value={spot.lens}
+					maxlength={SPOT_LIMITS.lens}
+					optional
+					placeholder="24-105 at 70, Tv 1/250"
+					oninput={(e) => edit({ lens: (e.currentTarget as HTMLInputElement).value })}
+				/>
+				<Field
+					label="Light"
+					id="spot-light"
+					value={spot.light}
+					maxlength={SPOT_LIMITS.light}
+					optional
+					placeholder="Window behind the font after 10"
+					oninput={(e) => edit({ light: (e.currentTarget as HTMLInputElement).value })}
+				/>
+				<Field
+					label="Keep clear of"
+					id="spot-keep"
+					value={spot.note}
+					maxlength={SPOT_LIMITS.note}
+					optional
+					placeholder="Do not block the aisle"
+					oninput={(e) => edit({ note: (e.currentTarget as HTMLInputElement).value })}
+				/>
+				<fieldset class="group">
+					<legend>Good for</legend>
+					<div class="chips">
+						{#each SPOT_TAGS as t (t)}
+							<label class="chip">
+								<input
+									type="checkbox"
+									checked={spot.tags.includes(t)}
+									onchange={() => toggleTag(t)}
+								/>
+								<span>{SPOT_TAG_WORDS[t]}</span>
+							</label>
+						{/each}
+					</div>
+				</fieldset>
+				<fieldset class="group">
+					<legend>Sample pictures ({spot.samples.length} of {SPOT_LIMITS.samples})</legend>
+					{#if picker.length}
+						<div class="samples">
+							{#each picker as p (p.id)}
+								{@const on = spot.samples.includes(p.id)}
+								<button
+									type="button"
+									class="sample"
+									class:on
+									aria-pressed={on}
+									aria-label="{on ? 'Remove' : 'Use'} sample: {p.alt}"
+									disabled={!on && spot.samples.length >= SPOT_LIMITS.samples}
+									onclick={() => toggleSample(p.id)}
+								>
+									<img src={p.src} alt="" loading="lazy" />
+								</button>
+							{/each}
+						</div>
+					{:else}
+						<p class="quiet">
+							No cleared pictures in the library yet. A spot with none shows the job's panel.
+						</p>
+					{/if}
+				</fieldset>
+			{/if}
+			<fieldset class="group">
+				<legend>Move and size</legend>
+				<div class="pad">
+					<Button size="sm" variant="secondary" onclick={() => nudge(-1, 0)}>Left</Button>
+					<Button size="sm" variant="secondary" onclick={() => nudge(1, 0)}>Right</Button>
+					<Button size="sm" variant="secondary" onclick={() => nudge(0, -1)}>Up</Button>
+					<Button size="sm" variant="secondary" onclick={() => nudge(0, 1)}>Down</Button>
+					<Button size="sm" variant="quiet" onclick={() => size(1, 0)}>Wider</Button>
+					<Button size="sm" variant="quiet" onclick={() => size(-1, 0)}>Narrower</Button>
+					<Button size="sm" variant="quiet" onclick={() => size(0, 1)}>Taller</Button>
+					<Button size="sm" variant="quiet" onclick={() => size(0, -1)}>Shorter</Button>
+				</div>
+			</fieldset>
+			<Button variant="danger" onclick={remove}>Take it off the map</Button>
+		</div>
+	{:else}
+		<p class="quiet">
+			Add a spot, or pick one on the map to fill in what works there. Drag to move it; the arrow
+			keys move a picked spot one step ({GRID} units).
+		</p>
+	{/if}
+{/snippet}
+
+{#if header}{@render header(saveAction)}{/if}
+
 <div class="editor">
+	{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+	{#if dirty}<p class="quiet unsaved" role="status">Unsaved changes</p>{/if}
 	<Card title="The room" pad="md">
 		<div class="room">
 			<Field
@@ -260,147 +433,23 @@
 				{picked}
 				editing
 				label="Spot map being edited. Drag a spot, or pick it and use the arrow keys."
-				onpick={(id) => (picked = id)}
+				onpick={pick}
 				onboxdown={down}
 				onboxmove={move}
-				onboxup={() => (drag = null)}
+				onboxup={up}
 				onboxkey={key}
 			/>
 		</div>
 
-		<Card title={box ? box.label || 'Spot' : 'Pick a spot'} pad="md">
-			{#if box && spot}
-				<div class="inspector">
-					<Segmented
-						legend="What it is"
-						name="spot-type"
-						options={typeOptions}
-						value={spot.type}
-						onchange={(v) => setType(v as SpotType)}
-					/>
-					<Field
-						label={spot.type === 'keep-clear' ? 'Which area' : 'Spot name'}
-						id="spot-name"
-						value={box.label}
-						maxlength={MAP_LIMITS.label}
-						oninput={(e) =>
-							(draft = setBoxLabel(draft, box.id, (e.currentTarget as HTMLInputElement).value))}
-						error={spotProblems[box.id]}
-					/>
-					{#if spot.type === 'keep-clear'}
-						<Field
-							label="Why it is kept clear"
-							id="spot-note"
-							value={spot.note}
-							maxlength={SPOT_LIMITS.note}
-							hint="Name the place and the reason, never a person: 'communion route', 'children's corner: no pictures'."
-							oninput={(e) => edit({ note: (e.currentTarget as HTMLInputElement).value })}
-						/>
-					{:else}
-						<Field
-							label="Job"
-							id="spot-job"
-							type="select"
-							options={SPOT_JOBS.map((j) => ({ value: j, label: SPOT_JOB_WORDS[j] }))}
-							value={spot.job}
-							onchange={(e) =>
-								edit({
-									job: (e.currentTarget as unknown as HTMLSelectElement).value as SpotDetails['job']
-								})}
-						/>
-						<Field
-							label="Lens and settings that work"
-							id="spot-lens"
-							value={spot.lens}
-							maxlength={SPOT_LIMITS.lens}
-							optional
-							placeholder="24-105 at 70, Tv 1/250"
-							oninput={(e) => edit({ lens: (e.currentTarget as HTMLInputElement).value })}
-						/>
-						<Field
-							label="Light"
-							id="spot-light"
-							value={spot.light}
-							maxlength={SPOT_LIMITS.light}
-							optional
-							placeholder="Window behind the font after 10"
-							oninput={(e) => edit({ light: (e.currentTarget as HTMLInputElement).value })}
-						/>
-						<Field
-							label="Keep clear of"
-							id="spot-keep"
-							value={spot.note}
-							maxlength={SPOT_LIMITS.note}
-							optional
-							placeholder="Do not block the aisle"
-							oninput={(e) => edit({ note: (e.currentTarget as HTMLInputElement).value })}
-						/>
-						<fieldset class="group">
-							<legend>Good for</legend>
-							<div class="chips">
-								{#each SPOT_TAGS as t (t)}
-									<label class="chip">
-										<input
-											type="checkbox"
-											checked={spot.tags.includes(t)}
-											onchange={() => toggleTag(t)}
-										/>
-										<span>{SPOT_TAG_WORDS[t]}</span>
-									</label>
-								{/each}
-							</div>
-						</fieldset>
-						<fieldset class="group">
-							<legend>Sample pictures ({spot.samples.length} of {SPOT_LIMITS.samples})</legend>
-							{#if picker.length}
-								<div class="samples">
-									{#each picker as p (p.id)}
-										{@const on = spot.samples.includes(p.id)}
-										<button
-											type="button"
-											class="sample"
-											class:on
-											aria-pressed={on}
-											aria-label="{on ? 'Remove' : 'Use'} sample: {p.alt}"
-											disabled={!on && spot.samples.length >= SPOT_LIMITS.samples}
-											onclick={() => toggleSample(p.id)}
-										>
-											<img src={p.src} alt="" loading="lazy" />
-										</button>
-									{/each}
-								</div>
-							{:else}
-								<p class="quiet">
-									No cleared pictures in the library yet. A spot with none shows the job's panel.
-								</p>
-							{/if}
-						</fieldset>
-					{/if}
-					<fieldset class="group">
-						<legend>Move and size</legend>
-						<div class="pad">
-							<Button size="sm" variant="secondary" onclick={() => nudge(-1, 0)}>Left</Button>
-							<Button size="sm" variant="secondary" onclick={() => nudge(1, 0)}>Right</Button>
-							<Button size="sm" variant="secondary" onclick={() => nudge(0, -1)}>Up</Button>
-							<Button size="sm" variant="secondary" onclick={() => nudge(0, 1)}>Down</Button>
-							<Button size="sm" variant="quiet" onclick={() => size(1, 0)}>Wider</Button>
-							<Button size="sm" variant="quiet" onclick={() => size(-1, 0)}>Narrower</Button>
-							<Button size="sm" variant="quiet" onclick={() => size(0, 1)}>Taller</Button>
-							<Button size="sm" variant="quiet" onclick={() => size(0, -1)}>Shorter</Button>
-						</div>
-					</fieldset>
-					<Button variant="danger" onclick={remove}>Take it off the map</Button>
-				</div>
-			{:else}
-				<p class="quiet">
-					Add a spot, or pick one on the map to fill in what works there. Drag to move it; the arrow
-					keys move a picked spot one step ({GRID} units).
-				</p>
-			{/if}
-		</Card>
+		{#if wide}
+			<Card title={box ? box.label || 'Spot' : 'Pick a spot'} pad="md">
+				{@render inspectorBody()}
+			</Card>
+		{/if}
 	</div>
 
 	<form
+		id="spot-save"
 		method="post"
 		action="?/save"
 		class="save"
@@ -426,18 +475,22 @@
 		}}
 	>
 		<Hidden fields={{ map: JSON.stringify(draft), spots: JSON.stringify(spots), expected }} />
-		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-		<Button
-			type="submit"
-			size="lg"
-			{busy}
-			disabled={!dirty || roomTaken || !draft.name.trim() || !draft.room.trim()}
-		>
-			{map.id ? 'Save the map' : 'Save the new map'}
-		</Button>
-		{#if dirty}<span class="quiet">Unsaved changes</span>{/if}
+		{#if !header}<Button type="submit" size="lg" {busy} disabled={saveAction.disabled}>
+				{saveAction.label}
+			</Button>{/if}
 	</form>
 </div>
+
+{#if !wide}
+	<Sheet
+		bind:open={inspecting}
+		title={box ? box.label || 'Spot' : 'Pick a spot'}
+		subtitle="Changes show on the map straight away. Save the map when you are done."
+		veil="light"
+	>
+		{@render inspectorBody()}
+	</Sheet>
+{/if}
 
 <style>
 	.editor {
@@ -461,9 +514,9 @@
 		grid-template-columns: minmax(0, 1fr);
 		align-items: start;
 	}
-	@media (min-width: 1280px) {
+	@media (min-width: 1024px) {
 		.work {
-			grid-template-columns: minmax(0, 1fr) 22rem; /* raw-ok: the inspector column */
+			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 		}
 	}
 	.canvas-col,
@@ -473,19 +526,12 @@
 		gap: var(--s-3);
 		min-width: 0;
 	}
+	/* Two tidy rows: the name, then the buttons that use it. */
 	.add {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
-	}
-	@media (min-width: 720px) {
-		.add {
-			flex-direction: row;
-			align-items: flex-end;
-		}
-		.add > :global(:first-child) {
-			flex: 1 1 14rem; /* raw-ok: the name field grows beside the buttons */
-		}
+		max-width: var(--measure-wide);
 	}
 	.add-btns,
 	.pad {
@@ -568,15 +614,10 @@
 		outline-offset: var(--ring-w-1);
 	}
 	.save {
-		position: sticky;
-		bottom: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--s-3);
-		padding: var(--s-3) 0;
-		background: var(--bg);
-		z-index: var(--z-sticky);
+		display: contents;
+	}
+	.unsaved {
+		font-weight: var(--w-semi);
 	}
 	.quiet {
 		margin: 0;
@@ -585,6 +626,5 @@
 	}
 	.problem {
 		margin: 0;
-		width: 100%;
 	}
 </style>

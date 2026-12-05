@@ -16,7 +16,8 @@
 		currentMs = $bindable(0),
 		activeId = null,
 		onmark,
-		oncomment
+		oncomment,
+		commentButton = true
 	}: {
 		src: string;
 		/** From the library (the file's own length); the element's own value wins once it loads. */
@@ -27,6 +28,8 @@
 		onmark?: (id: string) => void;
 		/** The C key (or the Comment here button) asked to comment at the current time. */
 		oncomment?: () => void;
+		/** false where the page docks its own comment button (a phone). The C key still works. */
+		commentButton?: boolean;
 	} = $props();
 
 	let video = $state<HTMLVideoElement>();
@@ -122,9 +125,11 @@
 		<IconButton icon="arrow-left" label="Back 5 seconds" onclick={() => nudge(-5)} />
 		<IconButton icon="arrow-right" label="Forward 5 seconds" onclick={() => nudge(5)} />
 		<span class="time" aria-live="off">{timecode(currentMs)} / {timecode(length)}</span>
-		<button type="button" class="here" onclick={() => oncomment?.()}>
-			<Icon name="plus" size={16} /> Comment here
-		</button>
+		{#if commentButton}
+			<button type="button" class="here" onclick={() => oncomment?.()}>
+				<Icon name="plus" size={16} /> Comment here
+			</button>
+		{/if}
 	</div>
 
 	<div class="scrub">
@@ -216,7 +221,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-1);
-		min-height: var(--ctl);
+		min-height: var(--btn-h);
 		padding: 0 var(--s-3);
 		border: 1px solid var(--ln);
 		border-radius: var(--r-btn);
@@ -231,7 +236,7 @@
 	}
 	.scrub {
 		position: relative;
-		padding-top: var(--s-3);
+		padding-top: var(--s-5);
 	}
 	input[type='range'] {
 		width: 100%;
@@ -243,40 +248,41 @@
 	.marks {
 		position: absolute;
 		inset: 0 0 auto 0;
-		height: var(--s-3);
+		height: var(--s-6);
 		pointer-events: none;
 	}
+	/* The button is a 24px square (the smallest target WCAG 2.2 allows); the pip inside it is
+	   what you see. */
 	.mark {
 		position: absolute;
 		top: 0;
-		width: var(--s-2);
-		min-width: var(--s-2);
-		height: var(--s-3);
+		width: var(--s-6);
+		height: var(--s-6);
 		padding: 0;
 		border: 0;
 		border-radius: var(--r-xs);
-		background: var(--acc);
+		background: transparent;
 		cursor: pointer;
 		pointer-events: auto;
-		transform: translateX(calc(var(--s-1) * -1));
+		transform: translateX(-50%);
 	}
-	/* A bigger touch target around the marker without growing what you see. */
 	.mark::before {
 		content: '';
 		position: absolute;
-		inset: calc(var(--s-2) * -1) calc(var(--s-2) * -1);
+		inset: var(--s-1) var(--s-2);
+		border-radius: var(--r-xs);
+		background: var(--acc);
 	}
-	.mark.done {
+	.mark.done::before {
 		background: var(--ink2);
 		opacity: 0.6;
 	}
-	.mark.on {
+	.mark.on::before {
 		outline: var(--ring-w-2) solid var(--ink);
-		outline-offset: 1px;
+		outline-offset: var(--ring-w-1);
 	}
 	.mark:focus-visible {
 		outline: var(--ring-w-2) solid var(--ring);
-		outline-offset: 2px;
 	}
 	.keys {
 		font-size: var(--t-sm);
@@ -299,7 +305,7 @@
 		margin: 0;
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.mark {
+		.mark::before {
 			transition: background var(--dur-1) var(--ease-out);
 		}
 	}

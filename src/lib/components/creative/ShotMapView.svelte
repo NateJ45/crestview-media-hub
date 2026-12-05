@@ -1,10 +1,13 @@
 <script lang="ts">
 	// A room's shot spots (docs/REFERENCE.md "Shot spots", DESIGN.md "Shot spots"): the drawn room with its
 	// spots and keep-clear areas, "Spots for..." chips that light only the spots for a kind of
-	// service, and the spots as a list (the text version, and the phone's main way in). A spot
-	// opens its sheet. `lit` comes from a shoot ("Where to stand"); a leader choosing spots for a
+	// service, and the spots as cards with a sample picture (the text version, and the phone's
+	// main way in): a rail beside the room from 1024px, a grid under it below. A spot opens its
+	// sheet (a panel at the right from 1024px, from the bottom on a phone). `lit` comes from a shoot ("Where to stand"); a leader choosing spots for a
 	// shoot (`choosing`) ticks spots instead and saves them in one go.
 	import { enhance } from '$app/forms';
+	import Icon from '#lib/components/Icon.svelte';
+	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import ShotCanvas from './ShotCanvas.svelte';
 	import SpotSheet from './SpotSheet.svelte';
 	import { Button, Card, Chip, ChipRow, Field, Hidden, Sheet } from '#lib/components/ui/index.js';
@@ -140,7 +143,7 @@
 				onpick={open}
 			/>
 		</div>
-		<Card title="Spots" figure={spotBoxes.length} pad="flush">
+		<Card title="Spots" figure={spotBoxes.length} pad="md">
 			{#if spotBoxes.length}
 				<ul class="spots" data-tour="spots-list">
 					{#each spotBoxes as b (b.id)}
@@ -150,22 +153,32 @@
 						<li class:off={!on}>
 							<button
 								type="button"
-								class="row"
+								class="spot"
+								class:picked={!choosing && picked === b.id && sheetOpen}
 								data-job={s.job}
 								aria-pressed={choosing ? chosen.includes(b.id) : undefined}
 								onclick={() => open(b.id)}
 							>
-								<span class="thumb">
-									{#if t}<img src={t.src} alt="" loading="lazy" />{:else}<span class="dot"
-										></span>{/if}
+								<span class="pic">
+									{#if t}
+										<img src={t.src} alt="" loading="lazy" />
+									{:else}
+										<PhotoPlaceholder
+											tone={s.job === 'video' ? 'video' : 'photo'}
+											icon={s.job === 'video' ? 'video' : 'camera'}
+										/>
+									{/if}
+									{#if choosing}
+										<span class="tick" aria-hidden="true">
+											{#if chosen.includes(b.id)}<Icon name="check" size={16} stroke={2.6} />{/if}
+										</span>
+									{/if}
 								</span>
 								<span class="words">
 									<strong>{b.label}</strong>
-									<span>{SPOT_JOB_WORDS[s.job]}{s.lens ? `, ${s.lens}` : ''}</span>
+									<span class="job">{SPOT_JOB_WORDS[s.job]}</span>
+									{#if s.lens}<span>{s.lens}</span>{/if}
 								</span>
-								{#if choosing}
-									<span class="tick" aria-hidden="true">{chosen.includes(b.id) ? '✓' : ''}</span>
-								{/if}
 							</button>
 						</li>
 					{/each}
@@ -299,9 +312,9 @@
 		grid-template-columns: minmax(0, 1fr);
 		align-items: start;
 	}
-	@media (min-width: 1280px) {
+	@media (min-width: 1024px) {
 		.layout {
-			grid-template-columns: minmax(0, 1fr) 22rem; /* raw-ok: the spot list column */
+			grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
 		}
 	}
 	.spots,
@@ -310,106 +323,109 @@
 		padding: 0;
 		list-style: none;
 	}
-	.spots li + li {
-		border-top: var(--ring-w-1) solid var(--ln);
+	/* Cards with the view from each spot: two across on a phone and in the rail, more between. */
+	.spots {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+		gap: var(--s-3);
+	}
+	.spots li {
+		min-width: 0;
+		transition: opacity var(--dur-2) var(--ease-out);
 	}
 	.spots li.off {
 		opacity: 0.5;
 	}
-	.row {
+	.spot {
 		display: flex;
-		align-items: center;
-		gap: var(--s-2h);
+		flex-direction: column;
+		gap: var(--s-2);
 		width: 100%;
-		min-height: var(--row-list);
-		padding: var(--s-2) var(--s-3);
+		padding: 0;
 		border: 0;
 		background: none;
 		color: var(--ink);
 		text-align: left;
 		cursor: pointer;
 		font: inherit;
-		transition: background var(--dur-1) var(--ease-out);
+		border-radius: var(--r-sm);
 	}
-	.row:hover {
-		background: var(--hi);
+	.spot:focus-visible {
+		outline: var(--ring-w-2) solid var(--ring);
+		outline-offset: var(--ring-w-2);
 	}
-	.row:focus-visible {
-		outline: var(--ring-w-2) solid var(--acc);
-		outline-offset: calc(-1 * var(--ring-w-2));
-	}
-	.thumb {
-		flex: none;
-		display: grid;
-		place-items: center;
-		width: var(--s-10);
-		height: var(--s-10);
+	.pic {
+		position: relative;
+		display: block;
+		aspect-ratio: 4 / 3;
 		border-radius: var(--r-sm);
 		overflow: hidden;
 		background: var(--photobg);
-		border: var(--ring-w-2) solid var(--photo);
+		box-shadow: var(--ring);
+		transition: box-shadow var(--dur-1) var(--ease-out);
 	}
-	.row[data-job='video'] .thumb {
+	.spot[data-job='video'] .pic {
 		background: var(--videobg);
-		border-color: var(--video);
 	}
-	.row[data-job='both'] .thumb {
-		background: var(--sf2);
-		border-color: var(--acc);
+	.spot:hover .pic,
+	.spot.picked .pic,
+	.spot[aria-pressed='true'] .pic {
+		box-shadow: var(--ring-acc);
 	}
-	.thumb img {
+	.pic img,
+	.pic :global(.monitor),
+	.pic :global(.panel) {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-	}
-	.dot {
-		width: var(--s-2);
-		height: var(--s-2);
-		border-radius: var(--r-pill);
-		background: currentColor;
-		color: var(--photo);
-	}
-	.row[data-job='video'] .dot {
-		color: var(--video);
-	}
-	.row[data-job='both'] .dot {
-		color: var(--acc);
+		display: block;
 	}
 	.words {
-		flex: 1 1 auto;
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-h);
 		min-width: 0;
 	}
+	.words strong {
+		overflow-wrap: anywhere;
+		line-height: var(--lh-head);
+	}
 	.words span {
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
+	.spot[data-job='photo'] .job {
+		color: var(--photo);
+	}
+	.spot[data-job='video'] .job {
+		color: var(--video);
+	}
 	.tick {
-		flex: none;
+		position: absolute;
+		top: var(--s-2);
+		right: var(--s-2);
 		display: grid;
 		place-items: center;
 		width: var(--s-6);
 		height: var(--s-6);
 		border-radius: var(--r-pill);
-		border: var(--ring-w-2) solid var(--ln2);
+		background: var(--sf);
+		box-shadow: var(--ring);
 		color: var(--acc);
-		font-weight: var(--w-bold);
 	}
-	.row[aria-pressed='true'] .tick {
-		border-color: var(--acc);
+	.spot[aria-pressed='true'] .tick {
+		box-shadow: var(--ring-acc);
 	}
 	.sub {
 		margin: 0;
-		padding: var(--s-3) var(--s-3) var(--s-1);
+		margin-top: var(--s-4);
+		padding: var(--s-3) 0 var(--s-1);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		color: var(--ink2);
 		border-top: var(--ring-w-1) solid var(--ln);
 	}
 	.keeps {
-		padding: 0 var(--s-3) var(--s-3);
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-1);
@@ -417,7 +433,6 @@
 	}
 	.empty {
 		margin: 0;
-		padding: var(--s-3);
 		color: var(--ink2);
 	}
 	.foot {
@@ -431,7 +446,8 @@
 		color: var(--ink);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.row {
+		.spots li,
+		.pic {
 			transition: none;
 		}
 	}
