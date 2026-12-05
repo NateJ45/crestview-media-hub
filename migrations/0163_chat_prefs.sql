@@ -1,4 +1,4 @@
--- Team chat, build A1 (docs/CHAT-NEXT-PLAN.md section 1, README "Team chat"): chat settings, the
+-- Team chat, build A1 (docs/CHAT-NEXT-PLAN.md section 1, docs/REFERENCE.md "Team chat"): chat settings, the
 -- message bar, the picker, inline replies, spoilers and alt text. App-owned. People are personKey
 -- values (rota names or guest:<id>), never emails. Nothing here is emailed, pushed or sent to the
 -- Sheet; nothing is deleted (a favourite taken back keeps its row with `removed_at`).
