@@ -74,6 +74,10 @@ guides, checklists and troubleshooting, with tabs; My Sundays lost its learning 
 No address changed: courses moved from `/my/learn` to `/my/learn/courses`, and `/my/learn` is
 still the way in. The coordinator area was not part of this.
 
+## Team groups, leader tabs and the leaders' index (2026-12-05)
+
+The 2026-12-05 audit (`HUB-AUDIT-2026-12-05.md`, H5 and H6) found the Team sidebar had grown to fourteen items and about eighteen leader pages lit a destination with no tab selected. Nathan approved the proposed reorganisation, so: the Team area is four small headed groups (Talk, Work, Kit, People) that fold and remember it per person; every leader page is a tab, a view of a tab, behind a "More" menu on the tab strip, or a sub-page with a back link; and `/admin/all` lists every leader page a person can open. No address changed. Detail in DESIGN.md "Team groups", "Leader tabs and More" and "Leaders' index".
+
 ## Top rail (2026-11-29)
 
 Search and the person's menu moved out of the sidebar into one utility bar across the top of the

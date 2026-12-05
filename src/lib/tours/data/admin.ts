@@ -716,6 +716,42 @@ export const adminTours: Tour[] = [
 			at(null, 'Their own part', 'A volunteer sees only their own part of a recap.')
 		]
 	),
+	// The leaders' index (2026-12-05): a way to browse every page behind the seven destinations.
+	tour(
+		'admin-all',
+		'All leader pages',
+		'admin.enter',
+		['/admin/all'],
+		[
+			at(
+				'all-find',
+				'Find a page',
+				'Type a name or what it does. The list narrows as you type, and nothing opens until you pick one.'
+			),
+			at(
+				'all-groups',
+				'The seven destinations',
+				'Every page you can open sits under the destination that holds it, with a line on what it is for.',
+				'top'
+			),
+			at(
+				null,
+				'Only what you can open',
+				'A page your role cannot open is never listed, so nothing here leads to a dead end.'
+			),
+			at(
+				null,
+				'Tabs and sub-pages',
+				'Opening a page lights its tab in its destination. A sub-page has a back link instead of a tab.'
+			),
+			at(
+				'nav-admin-all',
+				'Always one click away',
+				'This link sits at the foot of the sidebar, and under More on a phone.',
+				'right'
+			)
+		]
+	),
 	tour(
 		'admin-health',
 		'Rota health',

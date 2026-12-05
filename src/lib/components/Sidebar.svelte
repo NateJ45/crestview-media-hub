@@ -28,6 +28,9 @@
 	import { focusNav, OTHER_TEAMS } from '#lib/team-focus.js';
 	import { GROUP_SEM, sem, semKeyForPath } from '#lib/semantics.js';
 	import { sideCardHidden, type SideCard } from '#lib/side-card.js';
+	import { expand } from '#lib/motion.js';
+	import type { FocusGroup, FocusSection } from '#lib/team-focus.js';
+	import type { NavItem } from '#lib/team.js';
 
 	const path = $derived(page.url.pathname);
 	const roles = $derived(page.data.myRoles);
@@ -82,7 +85,7 @@
 			creativeSundays: page.data.focus?.creativeSundays
 		})
 	);
-	const allAreas = $derived.by(() => {
+	const allAreas = $derived.by<FocusSection[]>(() => {
 		if (!worshipNow) return focus.sections;
 		return NAV_SECTIONS.map((s) => ({
 			id: s.id,
@@ -117,6 +120,30 @@
 	const academyTab = $derived(academyPlace(path).tab);
 	const isOn = (href: string) =>
 		inAcademy && href === ACADEMY ? academyTab === ACADEMY : current(path, href);
+
+	// The Team area's headed groups fold and remember it per person (nav_groups, never the browser).
+	// Folded by default except the group holding the current page, so every group's heading shows
+	// at 1280 by 800 with the Academy open; a hand choice wins, except that
+	// the group you are standing in is open until you leave it (a toggle lasts for this page only).
+	const stored = $derived((page.data as { navGroups?: Record<string, boolean> }).navGroups ?? {});
+	let hand = $state<Record<string, boolean>>({});
+	$effect(() => {
+		path; // a hand toggle on the group you stand in lasts for this page only
+		hand = {};
+	});
+	const holdsCurrent = (g: FocusGroup) => g.items.some((i) => current(path, i.href));
+	const groupOpen = (g: FocusGroup) => hand[g.id] ?? (holdsCurrent(g) || (stored[g.id] ?? false));
+	const groupCount = (g: FocusGroup) =>
+		g.items.some((i) => i.href === '/my/chat') ? chatUnread : 0;
+	function toggleGroup(g: FocusGroup) {
+		const open = !groupOpen(g);
+		hand = { ...hand, [g.id]: open };
+		void fetch('/my/nav/group', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ group: g.id, open })
+		}).catch(() => {});
+	}
 
 	// Workspace menu.
 	let menuOpen = $state(false);
@@ -209,6 +236,46 @@
 		return () => ro.disconnect();
 	});
 </script>
+
+{#snippet row(item: NavItem)}
+	{@const on = isOn(item.href)}
+	{@const e = entryFor(item.href)}
+	<li>
+		<a
+			href={item.href}
+			class="link"
+			class:on
+			aria-current={on ? 'page' : undefined}
+			data-tour={navTour(item.href)}
+		>
+			{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span class="ni" data-hue={e.hue}>
+				<Icon name={e.icon} size={18} />
+			</span>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span class="count">
+					{forYou}<span class="visually-hidden"> new</span>
+				</span>{:else if item.href === '/my/chat' && chatUnread > 0}<span class="count">
+					{chatUnread}<span class="visually-hidden"> unread</span>
+				</span>{/if}
+		</a>
+		{#if item.href === ACADEMY && inAcademy}
+			<ul class="sub" aria-label="Academy">
+				{#each academyRows as row (row.href)}
+					{@const subOn = academyTab === row.href}
+					<li>
+						<a
+							href={row.href}
+							class="link sub-link"
+							class:on={subOn}
+							aria-current={subOn ? 'page' : undefined}
+							data-tour={row.href === '/my/learn/progress' ? 'academy-tabs' : undefined}
+						>
+							{#if subOn}<span class="mark" aria-hidden="true"></span>{/if}{row.label}
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</li>
+{/snippet}
 
 <aside
 	class="side"
@@ -308,56 +375,42 @@
 			{#each areas as s (s.id)}
 				{#if s.items.length}
 					<div class="group">
-						<p class="group-label" id="g-{s.id}">{s.label}</p>
+						<!-- The Team area's headed groups say what each row is, so its own label is spoken only. -->
+						<p class={s.groups ? 'visually-hidden' : 'group-label'} id="g-{s.id}">{s.label}</p>
 						<ul aria-labelledby="g-{s.id}">
-							{#each s.items as item (item.href)}
-								{@const on = isOn(item.href)}
-								{@const e = entryFor(item.href)}
-								<li>
-									<a
-										href={item.href}
-										class="link"
-										class:on
-										aria-current={on ? 'page' : undefined}
-										data-tour={navTour(item.href)}
-									>
-										{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
-											class="ni"
-											data-hue={e.hue}
+							{#if s.groups}
+								{#each s.groups as g (g.id)}
+									{@const isOpen = groupOpen(g)}
+									<li class="tg">
+										<button
+											type="button"
+											class="tg-head"
+											aria-expanded={isOpen}
+											aria-controls="tg-{g.id}"
+											onclick={() => toggleGroup(g)}
 										>
-											<Icon name={e.icon} size={18} />
-										</span>{item.label}{#if item.href === '/my/for-you' && forYou > 0}<span
-												class="count"
-											>
-												{forYou}<span class="visually-hidden"> new</span>
-											</span>{:else if item.href === '/my/chat' && chatUnread > 0}<span
-												class="count"
-											>
-												{chatUnread}<span class="visually-hidden"> unread</span>
-											</span>{/if}
-									</a>
-									{#if item.href === ACADEMY && inAcademy}
-										<ul class="sub" aria-label="Academy">
-											{#each academyRows as row (row.href)}
-												{@const subOn = academyTab === row.href}
-												<li>
-													<a
-														href={row.href}
-														class="link sub-link"
-														class:on={subOn}
-														aria-current={subOn ? 'page' : undefined}
-														data-tour={row.href === '/my/learn/progress'
-															? 'academy-tabs'
-															: undefined}
-													>
-														{#if subOn}<span class="mark" aria-hidden="true"></span>{/if}{row.label}
-													</a>
-												</li>
-											{/each}
-										</ul>
-									{/if}
-								</li>
-							{/each}
+											<span class="tg-name">
+												{g.label}{#if !isOpen && groupCount(g) > 0}<span class="count">
+														{groupCount(g)}<span class="visually-hidden"> new</span>
+													</span>{/if}
+											</span>
+											<span class="tg-chev" class:open={isOpen} aria-hidden="true">
+												<Icon name="chevron" size={14} />
+											</span>
+										</button>
+										{#if isOpen}
+											<ul id="tg-{g.id}" class="tg-list" transition:expand>
+												{#each g.items as item (item.href)}{@render row(item)}{/each}
+											</ul>
+										{/if}
+									</li>
+								{/each}
+								{#each s.items.filter((i) => !i.group) as item (item.href)}{@render row(
+										item
+									)}{/each}
+							{:else}
+								{#each s.items as item (item.href)}{@render row(item)}{/each}
+							{/if}
 						</ul>
 					</div>
 				{/if}
@@ -403,6 +456,33 @@
 
 	<div class="foot">
 		<SidebarClock />
+		{#if workspace === 'admin' && canAdmin}
+			<!-- The leaders' index (README "Leaders' index"): every page behind the seven destinations. -->
+			<nav aria-label="Leaders index" data-sveltekit-preload-code="viewport">
+				<ul>
+					{#each [{ href: '/admin/all', label: 'All pages' }] as item (item.href)}
+						{@const on = path === item.href}
+						{@const e = entryFor(item.href)}
+						<li>
+							<a
+								href={item.href}
+								class="link"
+								class:on
+								aria-current={on ? 'page' : undefined}
+								data-tour="nav-admin-all"
+							>
+								{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
+									class="ni"
+									data-hue={e.hue}
+								>
+									<Icon name={e.icon} size={18} />
+								</span>{item.label}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</nav>
+		{/if}
 		{#if workspace !== 'admin'}
 			{#if card && cardRoom}
 				{@const e = sem(card.kind === 'setup' ? 'get-set-up' : 'path')}
@@ -656,6 +736,62 @@
 		color: var(--side-label);
 	}
 	/* "Other teams": a quiet fold under the three areas, closed until asked for. */
+	/* A headed group inside Team: a quiet fold, same label look as an area but one step down. */
+	.tg {
+		list-style: none;
+	}
+	.tg + .tg {
+		margin-top: var(--s-h);
+	}
+	.tg-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		min-height: calc(var(--side-row) - var(--s-2));
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--side-label);
+		font: inherit;
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.tg-head:hover {
+		color: var(--side-ink-strong);
+	}
+	.tg-head:focus-visible {
+		outline: 2px solid var(--side-ink-strong);
+		outline-offset: -2px;
+	}
+	.tg-name {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.tg-chev {
+		display: grid;
+		transition: transform var(--dur-1) var(--press);
+	}
+	.tg-chev.open {
+		transform: rotate(90deg);
+	}
+	.tg-list {
+		margin: 0;
+		padding: 0;
+	}
+	@media (pointer: coarse) {
+		.tg-head {
+			min-height: var(--tap);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.tg-chev {
+			transition: none;
+		}
+	}
 	.other-sum {
 		display: flex;
 		align-items: center;
@@ -893,6 +1029,15 @@
 		}
 		.link {
 			min-height: var(--side-row);
+		}
+		.groups {
+			gap: var(--s-2);
+		}
+		.sub-link {
+			min-height: calc(var(--side-row) - var(--s-2));
+		}
+		.tg + .tg {
+			margin-top: 0;
 		}
 		.group-label {
 			padding-bottom: var(--s-h);
