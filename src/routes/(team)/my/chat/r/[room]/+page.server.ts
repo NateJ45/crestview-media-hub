@@ -12,15 +12,18 @@ import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { roomLabel, seenByWords, welcomePrompts } from '#lib/chat.js';
 import { crewTicket, serviceJobs } from '#lib/chat-crew.js';
-import { accessForRoom, viewerOf } from '#lib/server/chat.js';
+import { accessForRoom, mayPostPictures, viewerOf } from '#lib/server/chat.js';
+import { requireCan } from '#lib/server/guards.js';
 import { crewCoverLines } from '#lib/server/chat-crew.js';
 import { todayIso } from '#lib/server/db.js';
 import { offerSlot, openJobsFor } from '#lib/server/slot-offers.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params, depends }) => {
+export const load: PageServerLoad = async ({ locals, params, depends, url }) => {
+	requireCan(locals, 'chat.read', url);
 	depends('chat:crew');
-	const a = await accessForRoom(env.DB, viewerOf(locals), params.room);
+	const viewer = viewerOf(locals);
+	const a = await accessForRoom(env.DB, viewer, params.room);
 	if (!a.ok || a.kind === 'thread') error(404, 'Not found');
 	let crewRoom = null;
 	if (a.crew) {
@@ -58,7 +61,14 @@ export const load: PageServerLoad = async ({ locals, params, depends }) => {
 			mayPost: a.mayPost,
 			pin: a.pin,
 			moderate: a.moderate,
-			react: a.react
+			react: a.react,
+			// Step 5: may this person attach pictures (a young person without the team photo
+			// consent gets no button, so nothing says who is under 18), and may they move one to
+			// the media library (leaders who also upload to it).
+			pictures: a.mayPost && (await mayPostPictures(env.DB, viewer)),
+			moveToLibrary: a.moderate && can(locals.roles, 'media.upload'),
+			// "Ask the leaders": the asker's own thread, or (for leaders) whose ask it is.
+			ask: a.ask ?? null
 		},
 		crewRoom
 	};
@@ -66,7 +76,8 @@ export const load: PageServerLoad = async ({ locals, params, depends }) => {
 
 export const actions: Actions = {
 	// "I can do this" from a crew room's cover line: the same D1 offer as on My Sundays.
-	offer: async ({ locals, params, request }) => {
+	offer: async ({ locals, params, request, url }) => {
+		requireCan(locals, 'chat.read', url);
 		const a = await accessForRoom(env.DB, viewerOf(locals), params.room);
 		if (!a.ok || !a.crew || !locals.rota) error(404, 'Not found');
 		const slot = String((await request.formData()).get('slot') ?? '');

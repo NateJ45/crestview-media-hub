@@ -15,6 +15,7 @@
 	import Composer from './Composer.svelte';
 	import MessageBody from './MessageBody.svelte';
 	import MessageList from './MessageList.svelte';
+	import PictureTile from './PictureTile.svelte';
 	import ThreadPanel from './ThreadPanel.svelte';
 	import WelcomeCard from './WelcomeCard.svelte';
 	import CoverLines from './CoverLines.svelte';
@@ -29,6 +30,10 @@
 		prompts: string[];
 		mayPost: boolean;
 		pin: boolean;
+		/** Step 5: this person may attach pictures here. */
+		pictures?: boolean;
+		/** Step 5: a leader who may move a picture to the media library. */
+		moveToLibrary?: boolean;
 	}
 
 	type Crew = {
@@ -38,14 +43,24 @@
 	};
 
 	// A Sunday crew room (step 3) adds its ticket and cover lines under the header.
-	let { room, sunday = null }: { room: RoomInfo; sunday?: Crew | null } = $props();
+	// `shared` and `embedded` (step 5, the live back-channel): the crew room inside a Sheet over the
+	// cue screen. The Sheet owns the heading; the caller owns the feed (it keeps the neutral unread
+	// count while the sheet is shut), and threads stay in the full room so no second sheet opens.
+	let {
+		room,
+		sunday = null,
+		shared = null,
+		embedded = false
+	}: { room: RoomInfo; sunday?: Crew | null; shared?: Feed | null; embedded?: boolean } = $props();
 	// The ticket carries the date, so a crew room's heading is the crew itself.
 	const heading = $derived(sunday ? `${sunday.ticket.service} crew` : room.label);
 
 	const me = $derived(String(page.data.rota ?? '').split(' ')[0]);
 	// The room is keyed on its id by its page, so these never need to follow a changed prop.
 	// svelte-ignore state_referenced_locally
-	const feed = new Feed(room.id, me);
+	const feed = shared ?? new Feed(room.id, me);
+	// svelte-ignore state_referenced_locally
+	const owned = !shared;
 	// svelte-ignore state_referenced_locally
 	const mayPostFirst = room.mayPost;
 
@@ -57,8 +72,11 @@
 	let pinsOpen = $state(false);
 	let pins = $state<ChatMessage[]>([]);
 
-	onMount(() => feed.start(page.data.realtimeUrl as string | undefined));
-	onDestroy(() => feed.stop());
+	onMount(() => {
+		if (owned) feed.start(page.data.realtimeUrl as string | undefined);
+		else void feed.load();
+	});
+	onDestroy(() => owned && feed.stop());
 
 	// Every load marks the room read (the server moves it forward only).
 	$effect(() => {
@@ -128,36 +146,40 @@
 	}
 </script>
 
-<section class="room" aria-label={room.label}>
-	<header class="head">
-		<span class="back">
-			<IconButton icon="arrow-left" label="Back to rooms" href="/my/chat" />
-		</span>
-		<div class="titles">
-			<h1>{heading}</h1>
-			<p class="sub">{room.seenBy}</p>
-		</div>
-		{#if pins.length || room.pin}
-			<span class="pins">
-				<IconButton
-					icon="pushpin"
-					label={pins.length ? `Pinned messages, ${pins.length}` : 'Pinned messages'}
-					onclick={() => {
-						pinsOpen = true;
-						void loadPins();
-					}}
-				/>
-				{#if pins.length}<span class="n" aria-hidden="true">{pins.length}</span>{/if}
+<section class="room" class:embedded aria-label={room.label}>
+	{#if embedded}
+		<p class="seen">{room.seenBy}</p>
+	{:else}
+		<header class="head">
+			<span class="back">
+				<IconButton icon="arrow-left" label="Back to rooms" href="/my/chat" />
 			</span>
-		{/if}
-	</header>
+			<div class="titles">
+				<h1>{heading}</h1>
+				<p class="sub">{room.seenBy}</p>
+			</div>
+			{#if pins.length || room.pin}
+				<span class="pins">
+					<IconButton
+						icon="pushpin"
+						label={pins.length ? `Pinned messages, ${pins.length}` : 'Pinned messages'}
+						onclick={() => {
+							pinsOpen = true;
+							void loadPins();
+						}}
+					/>
+					{#if pins.length}<span class="n" aria-hidden="true">{pins.length}</span>{/if}
+				</span>
+			{/if}
+		</header>
+	{/if}
 
 	<div class="panes">
 		<div class="main">
 			{#if feed.gone}
 				<p class="closed">This room is not available.</p>
 			{:else}
-				{#if sunday}
+				{#if sunday && !embedded}
 					<div class="crew">
 						<CrewTicket ticket={sunday.ticket} />
 						<CoverLines lines={sunday.lines} findCover={sunday.findCover} />
@@ -168,7 +190,8 @@
 					readUpTo={feed.openedAt ?? Number.MAX_SAFE_INTEGER}
 					{highlight}
 					label="{room.label} messages"
-					onreply={openThread}
+					onreply={embedded ? undefined : openThread}
+					moveToLibrary={room.moveToLibrary}
 					onedit={(body) => composer?.fill(body)}
 				>
 					{#snippet empty()}
@@ -185,8 +208,15 @@
 						<Composer
 							bind:this={composer}
 							onsend={(body) => feed.send(body)}
+							onpicture={room.pictures
+								? (pic, caption) => feed.sendPicture(pic, caption)
+								: undefined}
 							onemoji={(e) => feed.recordEmoji(e)}
-							placeholder={sunday ? 'Message the crew' : `Message ${room.label}`}
+							placeholder={sunday
+								? 'Message the crew'
+								: room.id.startsWith('ask:')
+									? 'Write to the leaders'
+									: `Message ${room.label}`}
 							{names}
 						/>
 					{:else if feed.loaded && sunday && sunday.ticket.phase !== 'open'}
@@ -201,7 +231,7 @@
 				</div>
 			{/if}
 		</div>
-		{#if threadId}
+		{#if threadId && !embedded}
 			{#key threadId}
 				<ThreadPanel
 					room={room.id}
@@ -222,7 +252,8 @@
 			{#each pins as m (m.id)}
 				<li class="pin">
 					<p class="meta">{m.who} <span>· {clock(m.at)}</span></p>
-					<MessageBody body={m.body} {me} />
+					{#if m.body}<MessageBody body={m.body} {me} />{/if}
+					{#if m.picture}<PictureTile picture={m.picture} />{/if}
 					<div class="acts">
 						<Button variant="quiet" size="sm" onclick={() => jumpTo(m.id)}>Show in the room</Button>
 						{#if room.pin}
@@ -244,6 +275,17 @@
 		height: 100%;
 		min-height: 0;
 		min-width: 0;
+	}
+	.seen {
+		flex: none;
+		margin: 0;
+		padding: 0 0 var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+	}
+	/* Inside the live Sheet: the Sheet pads and scrolls, so the room fills it edge to edge. */
+	.embedded .dock {
+		padding-inline: 0;
 	}
 	.head {
 		flex: none;

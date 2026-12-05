@@ -11,6 +11,7 @@ import type { SlotKey } from './rota-types.js';
 export type QueueKey =
 	| 'faults'
 	| 'chat'
+	| 'ask'
 	| 'order'
 	| 'guardian'
 	| 'cant'
@@ -55,6 +56,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	sync: { kind: 'Sheet', when: 'today' },
 	faults: { kind: 'Fault', when: 'today' },
 	chat: { kind: 'Report', when: 'today' },
+	ask: { kind: 'Ask', when: 'today' },
 	guardian: { kind: 'Under 18', when: 'today' },
 	order: { kind: 'Order', when: 'sunday' },
 	cant: { kind: 'Cover', when: 'sunday' },
@@ -222,6 +224,12 @@ export interface QueueInput {
 	 */
 	chatReports?: { id: string; place: string; reason: string; at: string }[];
 	/**
+	 * "Ask the leaders" threads waiting on a reply (team chat step 5, `chat.moderate` or
+	 * `chat.oversee` while chat is on): one row per thread whose newest message is the asker's.
+	 * The asker's first name only, never the words. Hub only: never pushed or emailed.
+	 */
+	chatAsks?: { room: string; who: string; at: string }[];
+	/**
 	 * Licences renewing within 30 days or past their date (licences.manage): the licence's name and
 	 * the days to its renewal (negative once passed). Never a price, account or login.
 	 */
@@ -348,6 +356,17 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: r.reason ? `Reason given: ${r.reason}` : 'No reason given. Read it and decide.',
 			href: '/admin/chat',
 			icon: 'alert'
+		});
+	}
+	for (const a of q.chatAsks ?? []) {
+		out.push({
+			key: 'ask',
+			ref: a.room,
+			ago: a.at ? shortAge(a.at, now) : undefined,
+			title: `${a.who || 'Someone'} asked the leaders`,
+			detail: 'Waiting for a reply. Only the leaders can read it.',
+			href: `/my/chat/r/${encodeURIComponent(a.room)}`,
+			icon: 'mail'
 		});
 	}
 	// Faults with no id (an older caller): one row for the kind.
@@ -934,6 +953,8 @@ export interface QueueSource {
 	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
 	/** Only read for people with `chat.moderate` while chat is on: open chat reports. */
 	chatReports?: { id: string; place: string; reason: string; at: string }[];
+	/** Only read for chat leaders while chat is on: "Ask the leaders" threads waiting on a reply. */
+	chatAsks?: { room: string; who: string; at: string }[];
 	/** Only read for people with `search.manage`. */
 	misses?: { words: string; devices: number }[];
 	/** Answers that did not help on three or more devices (search.manage). */
@@ -1077,6 +1098,7 @@ export function queueInputFrom(
 		sync: o.sync,
 		faults: d.faults ?? [],
 		chatReports: d.chatReports ?? [],
+		chatAsks: d.chatAsks ?? [],
 		misses: d.misses ?? [],
 		gaps: d.gaps ?? [],
 		noGuardian: d.noGuardian ?? [],

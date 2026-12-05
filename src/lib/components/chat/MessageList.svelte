@@ -20,6 +20,9 @@
 	import MessageBody from './MessageBody.svelte';
 	import Reactions from './Reactions.svelte';
 	import ReportSheet from './ReportSheet.svelte';
+	import PictureTile from './PictureTile.svelte';
+	import PictureViewer from './PictureViewer.svelte';
+	import { viewerPics } from '#lib/chat-ui.js';
 
 	let {
 		feed,
@@ -30,8 +33,11 @@
 		onreply,
 		onedit,
 		empty,
-		label = 'Messages'
+		label = 'Messages',
+		moveToLibrary = false
 	}: {
+		/** Leaders who also upload to the library: the viewer offers "Move to the media library". */
+		moveToLibrary?: boolean;
 		feed: Feed;
 		/** Messages after this id (not mine) get the "New" line; pass a huge number for none. */
 		readUpTo: number;
@@ -50,6 +56,8 @@
 	} = $props();
 
 	const placed = $derived(place(feed.messages, readUpTo, new Date().toISOString()));
+	const pics = $derived(viewerPics(feed.messages));
+	let viewer = $state<ReturnType<typeof PictureViewer>>();
 	const replyCount = $derived(Math.max(0, feed.messages.length - 1));
 
 	let list = $state<HTMLDivElement>();
@@ -213,7 +221,11 @@
 								{#if m.pinned}
 									<span class="pinned"><Icon name="pushpin" size={14} /> Pinned</span>
 								{/if}
-								<MessageBody body={m.body} me={feed.me} />
+								{#if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
+								{#if m.picture}
+									{@const pic = m.picture}
+									<PictureTile picture={pic} onopen={(el) => viewer?.open(pic.id, el)} />
+								{/if}
 							{/if}
 						</div>
 						{#if canAct(m)}
@@ -310,7 +322,15 @@
 		{#each feed.pending as p (p.key)}
 			<li in:rise class="msg mine end sending" class:failed={p.failed}>
 				<div class="col">
-					<div class="bubble"><MessageBody body={p.body} me={feed.me} /></div>
+					<div class="bubble">
+						{#if p.body}<MessageBody body={p.body} me={feed.me} />{/if}
+						{#if p.picture}
+							<PictureTile
+								pending
+								picture={{ url: p.picture.preview, alt: 'Your picture', width: 0, height: 0 }}
+							/>
+						{/if}
+					</div>
 					<div class="foot">
 						{#if p.failed}
 							<span>Not sent</span>
@@ -342,6 +362,12 @@
 	bind:open={pickerOpen}
 	anchor={pickerAnchor}
 	onpick={(e) => pickerFor !== null && toggle(pickerFor, e)}
+/>
+
+<PictureViewer
+	bind:this={viewer}
+	{pics}
+	onmove={moveToLibrary ? (id) => feed.movePicture(id) : undefined}
 />
 
 <ReportSheet

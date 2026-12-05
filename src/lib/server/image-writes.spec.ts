@@ -6,6 +6,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { gpsJpeg } from './gps-jpeg.testutil';
+import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
+import { accessForRoom, openAskRoom, postMessage, type ChatViewer } from './chat';
+import { saveHubSettings } from './hub-settings';
 import { storeLibraryFile } from './library-files';
 import { hasLocation } from './strip-location';
 import { getAsset, putAsset } from './wiki';
@@ -67,5 +70,27 @@ describe('every stored picture loses its location', () => {
 		const stored = store.get(f.key)!;
 		expect(hasLocation('image/jpeg', stored)).toBe(false);
 		expect(f.size).toBe(stored.length);
+	});
+
+	it('a chat picture (team chat step 5)', async () => {
+		const db = memoryD1();
+		await saveHubSettings(db, { ...HUB_SETTINGS_DEFAULTS, teamChat: true }, 'test', 'Pat');
+		const sam: ChatViewer = { key: 'Sam', rota: 'Sam', roles: ['volunteer', 'av:member'] };
+		const store = new Map<string, Uint8Array>();
+		const bucket = {
+			async put(key: string, bytes: Uint8Array) {
+				store.set(key, bytes);
+				return {};
+			}
+		} as unknown as R2Bucket;
+		const room = await openAskRoom(db, sam);
+		const a = await accessForRoom(db, sam, room!);
+		if (!a.ok) throw new Error('refused');
+		const r = await postMessage(db, sam, a, '', new Date(), {
+			picture: { bytes: gpsJpeg(), bucket }
+		});
+		expect(r.ok).toBe(true);
+		const [stored] = [...store.values()];
+		expect(stored && hasLocation('image/jpeg', stored)).toBe(false);
 	});
 });

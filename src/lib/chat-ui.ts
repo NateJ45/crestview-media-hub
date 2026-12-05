@@ -7,7 +7,7 @@ import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 /** A room as the Chat layout lists it. */
 export interface RoomItem {
 	id: string;
-	kind: 'team' | 'leaders' | 'custom' | 'sunday' | 'thread';
+	kind: 'team' | 'leaders' | 'custom' | 'sunday' | 'thread' | 'ask';
 	team: TeamId | null;
 	label: string;
 	unread: number;
@@ -20,7 +20,42 @@ export interface RoomItem {
 		time: string | null;
 		phase: 'early' | 'open' | 'over' | 'archived';
 	};
+	/** "Ask the leaders" (step 5): the viewer's own thread, or for leaders one person's ask. */
+	ask?: { mine: boolean; waiting: boolean; who: string };
 }
+
+/** One picture in the viewer (step 5): the room's pictures in order, first names only. */
+export interface ViewerPic {
+	id: string;
+	url: string;
+	alt: string;
+	who: string;
+	at: string;
+	width: number;
+	height: number;
+	moved?: boolean;
+}
+
+/** The pictures in a list of messages, oldest first, for the viewer's Previous and Next. */
+export function viewerPics(
+	messages: readonly {
+		who: string;
+		at: string;
+		picture?: {
+			id: string;
+			url: string;
+			alt: string;
+			width: number;
+			height: number;
+			moved?: boolean;
+		} | null;
+	}[]
+): ViewerPic[] {
+	return messages.flatMap((m) => (m.picture ? [{ ...m.picture, who: m.who, at: m.at }] : []));
+}
+
+/** Where "Ask the leaders" starts (it sends someone with a thread already straight to it). */
+export const ASK_HREF = '/my/chat/ask';
 
 export interface Shelf {
 	emoji: TeamEmoji[];
@@ -41,8 +76,14 @@ export interface RoomGroup {
  * all read only), one per team (its room first, then its custom rooms), Leaders, Everyone, and
  * `other` for rooms a leader may read without being on that team.
  */
-export function groupRooms(rooms: readonly RoomItem[]): { groups: RoomGroup[]; other: RoomItem[] } {
-	const mine = rooms.filter((r) => !r.overseen);
+export function groupRooms(rooms: readonly RoomItem[]): {
+	groups: RoomGroup[];
+	other: RoomItem[];
+	/** The viewer's own "Ask the leaders" thread (the rail draws it as its own row). */
+	ask: RoomItem | null;
+} {
+	const ask = rooms.find((r) => r.kind === 'ask' && r.ask?.mine) ?? null;
+	const mine = rooms.filter((r) => !r.overseen && r.kind !== 'ask');
 	const groups: RoomGroup[] = [];
 	const crews = mine.filter((r) => r.kind === 'sunday');
 	if (crews.length) {
@@ -58,7 +99,10 @@ export function groupRooms(rooms: readonly RoomItem[]): { groups: RoomGroup[]; o
 	if (leaders.length) groups.push({ key: 'leaders', label: 'Leaders', rooms: leaders });
 	const everyone = mine.filter((r) => r.kind === 'custom' && r.team === null);
 	if (everyone.length) groups.push({ key: 'everyone', label: 'Everyone', rooms: everyone });
-	return { groups, other: rooms.filter((r) => r.overseen) };
+	// Leaders: every ask, waiting ones first (the server already sorts them that way).
+	const asks = rooms.filter((r) => r.kind === 'ask' && !r.ask?.mine);
+	if (asks.length) groups.push({ key: 'asks', label: 'Asks to the leaders', rooms: asks });
+	return { groups, other: rooms.filter((r) => r.overseen), ask };
 }
 
 /** "2:14pm", church time. */

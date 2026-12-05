@@ -6,7 +6,7 @@
 	// whole room list.
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
-	import { MENTIONS_HREF, groupRooms, roomHref, type RoomItem } from '#lib/chat-ui.js';
+	import { ASK_HREF, MENTIONS_HREF, groupRooms, roomHref, type RoomItem } from '#lib/chat-ui.js';
 	import type { TeamId } from '#lib/teams.js';
 	import { expand } from '#lib/motion.js';
 	import { dayDate, withAmPm } from '#lib/team.js';
@@ -15,10 +15,13 @@
 	let {
 		rooms,
 		mayCreate,
+		mayAsk = false,
 		onjump
 	}: {
 		rooms: RoomItem[];
 		mayCreate: (TeamId | 'everyone')[];
+		/** Not a leader: show "Ask the leaders" (step 5). Leaders get the "Asks" group instead. */
+		mayAsk?: boolean;
 		onjump: () => void;
 	} = $props();
 
@@ -47,6 +50,11 @@
 				<span class="svc">{r.sunday.service}</span>
 				<span class="when">{crewWhen(r.sunday)}</span>
 			</span>
+		{:else if r.ask}
+			<span class="name">{r.ask.who}</span>
+			{#if r.ask.waiting}
+				<span class="wait">Waiting<span class="visually-hidden"> for a leader's reply</span></span>
+			{/if}
 		{:else}
 			<span class="name">{r.label}</span>
 		{/if}
@@ -56,7 +64,7 @@
 	</a>
 {/snippet}
 
-<nav class="rail" aria-label="Chat rooms">
+<nav class="rail" aria-label="Chat rooms" data-tour="chat-rail">
 	<button type="button" class="jump" onclick={onjump}>
 		<Icon name="search" size={16} />
 		<span class="jw">Jump to</span>
@@ -71,8 +79,33 @@
 		<span class="name">Mentions and replies</span>
 	</a>
 
+	{#if mayAsk}
+		<a
+			class="item askrow"
+			class:unread={(grouped.ask?.unread ?? 0) > 0}
+			href={grouped.ask ? roomHref(grouped.ask.id) : ASK_HREF}
+			aria-current={(grouped.ask && current(grouped.ask.id)) || path === ASK_HREF
+				? 'page'
+				: undefined}
+			data-tour="chat-ask"
+		>
+			<span class="askicon" aria-hidden="true"><Icon name="lock" size={16} /></span>
+			<span class="name asknames">
+				<span class="svc">Ask the leaders</span>
+				<span class="when">Only the leaders can read it</span>
+			</span>
+			{#if (grouped.ask?.unread ?? 0) > 0}
+				<span class="count">{grouped.ask?.unread}<span class="visually-hidden"> unread</span></span>
+			{/if}
+		</a>
+	{/if}
+
 	{#each grouped.groups as g (g.key)}
-		<section class="group" aria-labelledby="rg-{g.key}">
+		<section
+			class="group"
+			aria-labelledby="rg-{g.key}"
+			data-tour={g.key === 'asks' ? 'chat-asks' : undefined}
+		>
 			<h2 id="rg-{g.key}">{g.label}</h2>
 			<ul>
 				{#each g.rooms as r (r.id)}
@@ -268,6 +301,42 @@
 	}
 	.mentions {
 		margin-bottom: var(--s-1);
+	}
+	/* Ask the leaders: a quiet lock badge and a second line saying who reads it. */
+	.askrow {
+		margin-bottom: var(--s-1);
+		box-shadow: var(--ring);
+	}
+	.askicon {
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		width: var(--s-6);
+		height: var(--s-6);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		color: var(--ink2);
+	}
+	.item[aria-current='page'] .askicon {
+		background: var(--card);
+		color: inherit;
+	}
+	.asknames {
+		display: flex;
+		flex-direction: column;
+		padding-block: var(--s-1);
+		white-space: normal;
+	}
+	/* A waiting ask: a neutral word, never red (an unanswered ask is not a fault). */
+	.wait {
+		flex: none;
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-pill);
+		box-shadow: var(--ring-firm);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-body);
 	}
 	.manage {
 		margin-top: auto;

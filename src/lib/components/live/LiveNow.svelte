@@ -14,6 +14,7 @@
 	import Sheet from '../ui/Sheet.svelte';
 	import BigCue from './BigCue.svelte';
 	import BoothDim from './BoothDim.svelte';
+	import LiveChat from './LiveChat.svelte';
 	import LiveEnd from './LiveEnd.svelte';
 	import LiveOffer from './LiveOffer.svelte';
 	import { cueIn } from './cue-motion.js';
@@ -80,7 +81,16 @@
 		if (!bigCue.ask) return;
 		bigCue.ask = false;
 		screen = false;
+		chat = false;
 		big = true;
+	});
+	/** The crew chat sheet (team chat step 5). Opening it shuts the other sheets: one at a time. */
+	let chat = $state(false);
+	$effect(() => {
+		if (!chat) return;
+		screen = false;
+		options = false;
+		big = false;
 	});
 
 	async function take() {
@@ -116,6 +126,8 @@
 					</Button>
 				</span>
 			{/if}
+			<!-- Team chat step 5: the crew room in a sheet, drawn only when there is one to open. -->
+			<LiveChat service={run.service} bind:open={chat} />
 		</div>
 		<div class="opts">
 			{#if run.youAreCaller}

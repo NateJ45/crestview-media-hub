@@ -7,6 +7,7 @@ import { invalidate } from '$app/navigation';
 import type { ChatMessage, Reaction } from '#lib/chat.js';
 
 const API = '/my/chat/api';
+const PICTURES = '/my/chat/pictures';
 const POLL_MS = 20_000;
 const READ_INVALIDATE_MS = 10_000;
 
@@ -29,6 +30,8 @@ export interface Pending {
 	body: string;
 	replyTo: number | null;
 	failed: boolean;
+	/** A picture on its way (step 5): the prepared file and a local preview of it. */
+	picture?: { blob: Blob; name: string; preview: string };
 }
 
 export type SendResult = { ok: true } | { ok: false; message: string; keep: boolean };
@@ -63,6 +66,8 @@ export class Feed {
 	pin = $state(false);
 	/** Where this person had read to when the feed first loaded (the "New" line sits after it). */
 	openedAt = $state<number | null>(null);
+	/** Messages from others after this person's read marker, as the hub counted them (a neutral count). */
+	unread = $state(0);
 	/** Counts every successful load, so a thread panel can follow its room. */
 	loads = $state(0);
 
@@ -116,6 +121,7 @@ export class Feed {
 			if (!res.ok) return null;
 			const d = (await res.json()) as Reply;
 			this.messages = d.messages;
+			this.unread = d.unread;
 			this.mayPost = d.mayPost;
 			this.react = d.react;
 			this.moderate = d.moderate;
@@ -190,6 +196,23 @@ export class Feed {
 		return this.deliver(p);
 	}
 
+	/** Send one picture with an optional caption: shown at once from a local preview. */
+	async sendPicture(
+		picture: { blob: Blob; name: string },
+		caption: string,
+		replyTo: number | null = null
+	): Promise<SendResult> {
+		const preview = URL.createObjectURL(picture.blob);
+		this.pending.push({
+			key: this.nextKey++,
+			body: caption,
+			replyTo,
+			failed: false,
+			picture: { ...picture, preview }
+		});
+		return this.deliver(this.pending[this.pending.length - 1]);
+	}
+
 	retry(key: number): Promise<SendResult> | null {
 		const p = this.pending.find((x) => x.key === key);
 		return p ? this.deliver(p) : null;
@@ -197,17 +220,31 @@ export class Feed {
 
 	/** Drop a pending line (the person chose Edit); its words go back to the field. */
 	discard(key: number) {
+		const p = this.pending.find((x) => x.key === key);
+		if (p?.picture) URL.revokeObjectURL(p.picture.preview);
 		this.pending = this.pending.filter((x) => x.key !== key);
+	}
+
+	/** A picture goes as a same-origin form (multipart); words alone go as JSON. */
+	private postPicture(p: Pending & { picture: NonNullable<Pending['picture']> }) {
+		const f = new FormData();
+		f.set('room', this.room);
+		f.set('body', p.body);
+		if (p.replyTo) f.set('replyTo', String(p.replyTo));
+		f.set('file', p.picture.blob, p.picture.name);
+		return fetch(PICTURES, { method: 'POST', body: f });
 	}
 
 	private async deliver(p: Pending): Promise<SendResult> {
 		p.failed = false;
 		try {
-			const res = await this.post({
-				op: 'post',
-				body: p.body,
-				...(p.replyTo ? { replyTo: p.replyTo } : {})
-			});
+			const res = p.picture
+				? await this.postPicture(p as Pending & { picture: NonNullable<Pending['picture']> })
+				: await this.post({
+						op: 'post',
+						body: p.body,
+						...(p.replyTo ? { replyTo: p.replyTo } : {})
+					});
 			if (res.ok) {
 				await this.load();
 				this.discard(p.key);
@@ -236,6 +273,18 @@ export class Feed {
 			return null;
 		}
 		return (await messageOf(res)) ?? 'That did not work. Try again.';
+	}
+
+	/** A leader copies a picture into the media library as a draft. The answer is words. */
+	async movePicture(id: string): Promise<string> {
+		try {
+			const res = await this.post({ op: 'move', id });
+			const message = await messageOf(res);
+			if (res.ok) await this.load();
+			return message ?? (res.ok ? 'Added to the media library.' : 'That did not work. Try again.');
+		} catch {
+			return 'That did not work. Check your connection and try again.';
+		}
 	}
 
 	/** Report to the leaders. Nothing changes in the room; the answer is words for the person. */

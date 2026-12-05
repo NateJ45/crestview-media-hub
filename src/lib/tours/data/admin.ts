@@ -768,6 +768,44 @@ export const adminTours: Tour[] = [
 			at(null, 'Under-18s', '"May read" marks a room a young person could read. Never who.')
 		]
 	),
+	// Chat for leaders (team chat step 5): asks, pictures and the live sheet. Pointing only.
+	tour(
+		'chat-leaders',
+		'Chat for leaders',
+		'chat.moderate',
+		['/my/chat', '/my/chat/r/[room]'],
+		[
+			at(
+				'chat-rail',
+				'Every room you lead',
+				'Team rooms, Leaders, crews and threads, newest first.',
+				'right'
+			),
+			at(
+				'chat-asks',
+				'Asks to the leaders',
+				'Private questions from the team. Every leader reads them, never one alone.',
+				'right'
+			),
+			at(null, 'Waiting for a reply', "An ask whose last word is the asker's also shows on Today."),
+			at(
+				'chat-composer',
+				'Answer in the room',
+				'Your reply goes to the asker and the other leaders. Nobody else can read it.',
+				'top'
+			),
+			at(
+				null,
+				'Pictures',
+				'Open one for the viewer. A shown picture can go to the media library as a draft.'
+			),
+			at(
+				null,
+				'During a live run',
+				'The crew room opens in a sheet over the cues. A quiet count, no sound.'
+			)
+		]
+	),
 	tour(
 		'admin-feedback',
 		'Feedback',

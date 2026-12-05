@@ -66,9 +66,11 @@ export function snippetOf(body: string, max = 140): string {
  * What a room is. `thread` (step 1) hangs on a shoot or event; `team` is made from a Team
  * (`team:av`); `leaders` is the coordinators' and admins' room; `custom` is a room a team lead
  * makes inside their team, or a leader makes for everyone (team null). `sunday` (step 3) is one
- * service's crew on one date (`sunday:2026-12-06:traditional`), made from the rota mirror.
+ * service's crew on one date (`sunday:2026-12-06:traditional`), made from the rota mirror. `ask`
+ * (step 5) is one person's "Ask the leaders" thread (`ask:<12 hex>`, an opaque id, never a name):
+ * the asker and every leader read it, never one leader alone.
  */
-export const ROOM_KINDS = ['thread', 'team', 'custom', 'sunday', 'leaders'] as const;
+export const ROOM_KINDS = ['thread', 'team', 'custom', 'sunday', 'leaders', 'ask'] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
 
 /** The teams that get a room of their own, in sidebar order. Youth only while its setting is on. */
@@ -84,7 +86,7 @@ export const LEADERS_ROOM = 'leaders';
 /** A room id as the pages and the JSON door pass it. Anything else is refused before D1. */
 export const isRoomId = (v: unknown): v is string =>
 	typeof v === 'string' &&
-	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary))$/.test(
+	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|ask:[a-f0-9]{12}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary))$/.test(
 		v
 	);
 
@@ -139,6 +141,7 @@ export function roomLabel(r: { kind: string; team: TeamId | null; title: string 
 	if (r.kind === 'leaders') return 'Leaders';
 	if (r.kind === 'thread') return r.title.startsWith('shoot:') ? 'A shoot' : 'An event';
 	if (r.kind === 'sunday') return r.title || 'Sunday crew';
+	if (r.kind === 'ask') return r.title || ASK_LABEL;
 	return r.title || 'Room';
 }
 
@@ -151,6 +154,7 @@ export function placeWords(r: { kind: string; team: TeamId | null; title?: strin
 	if (r.kind === 'leaders') return 'in Leaders';
 	if (r.kind === 'custom') return r.team ? `in a ${TEAM_LABELS[r.team]} room` : 'in a team room';
 	if (r.kind === 'sunday') return 'in the Sunday crew room';
+	if (r.kind === 'ask') return 'in Ask the leaders';
 	if (r.kind === 'thread')
 		return (r.title ?? '').startsWith('event:') ? 'on an event' : 'on a shoot';
 	return 'in the hub';
@@ -159,6 +163,7 @@ export function placeWords(r: { kind: string; team: TeamId | null; title?: strin
 /** Who can read a room, in plain words, for its header and its welcome card. */
 export function seenByWords(r: { kind: string; team: TeamId | null }): string {
 	if (r.kind === 'leaders') return 'Only leaders can read this room.';
+	if (r.kind === 'ask') return ASK_SEEN_BY;
 	if (r.kind === 'sunday')
 		return 'The crew on this service can read this room. Leaders can read this room.';
 	if (r.kind === 'team' && r.team)
@@ -177,6 +182,12 @@ export function welcomePrompts(r: { kind: string; team: TeamId | null }): string
 			'Share what is coming up this month',
 			'Ask who can follow up a new enquiry',
 			'Note a gap on the rota'
+		];
+	if (r.kind === 'ask')
+		return [
+			'I have a question about Sunday',
+			'Something has been on my mind',
+			'I need a break from the rota for a while'
 		];
 	if (r.kind === 'sunday')
 		return [
@@ -201,6 +212,55 @@ export function welcomePrompts(r: { kind: string; team: TeamId | null }): string
 			return ['Say hello', 'Share what this room is for', 'Ask a quick question'];
 	}
 }
+
+// ---------- Ask the leaders (step 5) ----------
+
+/** What the asker's own thread is called. */
+export const ASK_LABEL = 'Ask the leaders';
+/** The line at the top of an ask thread, for the asker and the leaders alike. */
+export const ASK_SEEN_BY =
+	'Only the leaders can read this. It goes to all of them, never to one alone.';
+/** Ask threads a leader's rail lists at once (waiting ones first, then the newest). */
+export const MAX_ASKS_LISTED = 40;
+export const isAskRoomId = (v: unknown): v is string =>
+	typeof v === 'string' && /^ask:[a-f0-9]{12}$/.test(v);
+
+// ---------- pictures (step 5) ----------
+
+/** The largest picture one message may carry, after the browser has shrunk it. */
+export const MAX_PICTURE_BYTES = 8 * 1024 * 1024;
+/** The longest side the browser shrinks a picture to before sending. */
+export const PICTURE_EDGE = 2048;
+export const PICTURE_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export type PictureMime = (typeof PICTURE_MIMES)[number];
+export const isPictureId = (v: unknown): v is string =>
+	typeof v === 'string' && /^p_[a-f0-9]{16}$/.test(v);
+export const pictureUrl = (id: string) => `/my/chat/pictures/${id}`;
+
+/** A picture on a message, as a screen gets it. Never a storage key, never who else sees it. */
+export interface ChatPicture {
+	id: string;
+	url: string;
+	width: number;
+	height: number;
+	/** The caption when the writer gave one, else "Picture from <first name>". */
+	alt: string;
+	/** Leaders only: it was moved to the media library (a draft there). */
+	moved?: boolean;
+}
+
+/** Alt text for a picture: the writer's words when there are any, else who sent it. */
+export function pictureAlt(caption: string, who: string): string {
+	return snippetOf(caption, 200) || `Picture from ${who}`;
+}
+
+export const PICTURE_WORDS = {
+	type: 'Use a JPEG, PNG or WebP picture.',
+	big: 'That picture is too big. Keep it under 8 MB.',
+	unread: 'That picture could not be read. Try another one.',
+	closed: 'Pictures are not open to you here.'
+} as const;
+export type PictureProblem = keyof typeof PICTURE_WORDS;
 
 // ---------- mentions ----------
 
@@ -467,6 +527,8 @@ export interface ChatMessage {
 	lastReplyAt?: string | null;
 	reactions?: Reaction[];
 	pinned?: boolean;
+	/** Step 5: one picture, or none. A taken-down or hidden message shows the team none. */
+	picture?: ChatPicture | null;
 }
 
 export function messageState(m: Pick<MessageRow, 'taken_down_at' | 'hidden_at'>): MessageState {

@@ -3,17 +3,19 @@
 //         pins), first names only, what this person may do, and a short signed socket ticket.
 //   POST  {op, room, ...}: post (body, replyTo), takedown, hide, unhide, read, react (id, emoji,
 //         on), pin (id, on), emoji (a picker use, for the Recent row), report (id, reason: to
-//         the leaders only; nothing reaches the room or the writer).
+//         the leaders only; nothing reaches the room or the writer), move (id: a picture, to the
+//         media library as a draft; leaders only). Pictures post through /my/chat/pictures.
 // The person is always `locals`. Every call re-derives access from the room id through
 // `accessForRoom` (src/lib/server/chat.ts); every refusal is the same plain 404.
 import { error, json } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
-import { BODY_WORDS, POST_WORDS, REPORT_WORDS, isRoomId } from '#lib/chat.js';
+import { BODY_WORDS, PICTURE_WORDS, POST_WORDS, REPORT_WORDS, isRoomId } from '#lib/chat.js';
 import {
 	accessForRoom,
 	chatTicket,
 	listPins,
 	markRead,
+	movePictureToLibrary,
 	notifyChat,
 	postMessage,
 	react,
@@ -25,14 +27,16 @@ import {
 	useEmoji,
 	viewerOf
 } from '#lib/server/chat.js';
+import { requireCan } from '#lib/server/guards.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
 const noStore = { 'cache-control': 'private, no-store' };
 
-async function gate(locals: App.Locals, room: unknown) {
+async function gate(locals: App.Locals, room: unknown, url: URL) {
 	if (!locals.role || !isRoomId(room)) error(404, 'Not found');
+	requireCan(locals, 'chat.read', url);
 	const viewer = viewerOf(locals);
 	const access = await accessForRoom(env.DB, viewer, room);
 	if (!access.ok) error(404, 'Not found');
@@ -40,7 +44,7 @@ async function gate(locals: App.Locals, room: unknown) {
 }
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-	const { viewer, access } = await gate(locals, url.searchParams.get('room'));
+	const { viewer, access } = await gate(locals, url.searchParams.get('room'), url);
 	if (url.searchParams.get('pins') === '1')
 		return json({ pins: await listPins(env.DB, viewer, access) }, { headers: noStore });
 	const root = Number(url.searchParams.get('thread') ?? 0);
@@ -62,11 +66,11 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	);
 };
 
-export const POST: RequestHandler = async ({ locals, request }) => {
+export const POST: RequestHandler = async ({ locals, request, url }) => {
 	if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))
 		error(415, 'JSON only');
 	const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-	const { viewer, access } = await gate(locals, b?.room);
+	const { viewer, access } = await gate(locals, b?.room, url);
 	const bad = (message: string, status = 400) => json({ message }, { status, headers: noStore });
 	const change = (r: { ok: boolean; roomId?: string; rev?: number }) => {
 		if (!r.ok || !r.roomId) return bad(POST_WORDS.gone, 400);
@@ -81,9 +85,11 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			});
 			if (!r.ok)
 				return bad(
-					r.reason === 'rate' || r.reason === 'closed' || r.reason === 'gone'
-						? POST_WORDS[r.reason]
-						: BODY_WORDS[r.reason],
+					r.reason === 'picture'
+						? PICTURE_WORDS[r.problem]
+						: r.reason === 'rate' || r.reason === 'closed' || r.reason === 'gone'
+							? POST_WORDS[r.reason]
+							: BODY_WORDS[r.reason],
 					r.reason === 'rate' ? 429 : 400
 				);
 			waitUntil(notifyChat(env, access.roomId, r.rev));
@@ -104,6 +110,16 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			if (!r.ok) return bad(REPORT_WORDS[r.reason], r.reason === 'limit' ? 429 : 400);
 			return json(
 				{ ok: true, message: r.already ? REPORT_WORDS.already : REPORT_WORDS.sent },
+				{ headers: noStore }
+			);
+		}
+		case 'move': {
+			// A leader copies a picture into the media library as a draft (step 5). The picture's
+			// own room is checked again inside; the library's release rules apply from there.
+			const r = await movePictureToLibrary(env.DB, env.MEDIA, viewer, b.id);
+			if (!r.ok) return bad(r.message);
+			return json(
+				{ ok: true, message: 'Added to the media library as a draft. Fill in its details there.' },
 				{ headers: noStore }
 			);
 		}

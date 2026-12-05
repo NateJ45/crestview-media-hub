@@ -784,5 +784,41 @@ export const teamTours: Tour[] = [
 				place: 'left'
 			}
 		]
+	},
+	{
+		// Team chat (docs/CHAT-PLAN.md, README 'Team chat'). Pointing only: no step asks for a
+		// press, since sending and asking both write.
+		id: 'chat',
+		version: 1,
+		kind: 'page',
+		name: 'Team chat',
+		cap: 'chat.read',
+		routes: ['/my/chat/r/[room]'],
+		steps: [
+			{
+				target: 'chat-rail',
+				title: 'Your rooms',
+				body: 'Your teams, the crew for this Sunday and the threads you can read. A number means new messages.',
+				place: 'right'
+			},
+			{
+				target: 'chat-ask',
+				title: 'Ask the leaders',
+				body: 'A private room for you and the leaders only. Use it for anything you would rather not say in a room.',
+				place: 'right'
+			},
+			{
+				target: 'chat-composer',
+				title: 'Write a message',
+				body: 'Type here and send. Put @ before a first name to mention someone in the room.',
+				place: 'top'
+			},
+			{
+				target: 'chat-picture',
+				title: 'Add a picture',
+				body: 'One picture a message, with words as its caption if you like. Its location is taken off first.',
+				place: 'top'
+			}
+		]
 	}
 ];

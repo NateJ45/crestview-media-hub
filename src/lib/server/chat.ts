@@ -5,17 +5,23 @@
 //  - The person is always the viewer built from `locals` (`personKey`), never a form field.
 //  - Whether a room opens at all is `accessForRoom`: off switch, a minor while chatMinors is off,
 //    the capability, and then the room's OWN check (a thread asks the thing it is about, a team
-//    room asks the person's team roles, the Leaders room asks `chat.oversee`). Every load and
+//    room asks the person's team roles, the Leaders room asks `chat.oversee`, an ask asks
+//    whether you are its asker or a chat leader). Every load and
 //    action calls it again; nothing trusts the page. There is no second access path: lists,
 //    mentions and notices all go through it.
 //  - Nothing is deleted. A writer takes their own message down, a leader hides one; both stay for
 //    leaders. Rooms are archived. Reactions are taken back (removed_at). Audit rows carry ids only.
 //  - Reads only move forward; the socket carries a room id and a counter, never words.
 //
-// Adding a room kind (as step 3 did with `sunday`, `sundayRoom`): add it to `ROOM_KINDS` and `isRoomId` in chat.ts, write
-// a resolver beside `teamRoom` that returns a `RoomAccess`, and add one branch to
-// `accessForRoom`; list it in `listRooms`. Posting, threads, reactions, pins, mentions, reading,
-// the ticket and the screens (`ChatRoom.svelte`) then work unchanged.
+// Adding a room kind (as step 3 did with `sunday`, `sundayRoom`, and step 5 with `ask`, `askRoom`):
+// add it to `ROOM_KINDS` and `isRoomId` in chat.ts, write a resolver beside `teamRoom` that
+// returns a `RoomAccess`, add one branch to `accessForRoom` and one to `readableAmong` (search
+// and oversight); list it in `listRooms`. Posting, threads, reactions, pins, pictures, mentions,
+// reading, the ticket and the screens (`ChatRoom.svelte`) then work unchanged.
+//
+// Pictures (step 5): `chat_pictures`, one per message, bytes in R2 under `chat/` after
+// `stripLocation`; served only by `chatPicture` through `accessForRoom`, and a hidden or taken
+// down message's picture only to `chat.oversee`. Never public, never search.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import {
 	LEADERS_ROOM,
@@ -63,9 +69,19 @@ import {
 	MAX_REPORTS_PER_DAY,
 	cleanReason,
 	type MessageState,
-	type ReportOutcome
+	type ReportOutcome,
+	ASK_LABEL,
+	MAX_ASKS_LISTED,
+	MAX_PICTURE_BYTES,
+	PICTURE_MIMES,
+	isPictureId,
+	pictureAlt,
+	pictureUrl,
+	type PictureProblem
 } from '#lib/chat.js';
-import { minorKey } from '#lib/minors.js';
+import { imageSize } from '#lib/editor/image-size.js';
+import { minorKey, teamPhotoAllowed } from '#lib/minors.js';
+import { MEDIA_LIMITS, createMedia } from './media.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { audit } from './db.js';
 import { getHubSettings } from './hub-settings.js';
@@ -119,6 +135,8 @@ export type RoomAccess =
 			pin: boolean;
 			/** A Sunday crew room only: the service it is for, from the rota mirror. Server side. */
 			crew?: CrewFacts;
+			/** An "Ask the leaders" thread (step 5): is it the viewer's own, and the asker's first name. */
+			ask?: { mine: boolean; asker: string };
 	  }
 	| { ok: false; reason: Refusal };
 export type OkAccess = Extract<RoomAccess, { ok: true }>;
@@ -219,6 +237,7 @@ interface RoomRow {
 	team: string | null;
 	title: string;
 	archived_at: string | null;
+	created_by?: string;
 }
 
 /**
@@ -277,6 +296,32 @@ function sundayRoom(v: ChatViewer, f: CrewFacts | null): RoomAccess {
 	return { ...a, crew: f };
 }
 
+/** A leader for "Ask the leaders": the people who moderate or oversee chat (coordinators, admins). */
+const isAskLeader = (roles: readonly AnyRole[]) =>
+	can(roles, 'chat.oversee') || can(roles, 'chat.moderate');
+
+/**
+ * An "Ask the leaders" thread (`ask:<id>`, step 5): its asker (the room's `created_by`) and every
+ * leader, never one leader alone, never anyone else. Under-18s pass `entry` only while chatMinors
+ * is on, the same as every other room. No pins: it is a conversation, not a notice board.
+ */
+function askRoom(
+	v: ChatViewer,
+	roomId: string,
+	row: { kind: string; created_by?: string } | null | undefined
+): RoomAccess {
+	if (!row || row.kind !== 'ask' || !row.created_by) return no('missing');
+	const mine = row.created_by === v.key;
+	if (!mine && !isAskLeader(v.roles)) return no('forbidden');
+	const asker = firstNameOf(row.created_by.startsWith('guest:') ? '' : row.created_by);
+	const a = grant(
+		v,
+		{ id: roomId, kind: 'ask', title: mine ? ASK_LABEL : `${asker} asked the leaders` },
+		true
+	);
+	return { ...a, ask: { mine, asker } };
+}
+
 /** Access by room id: the ONE door for every room kind. Lists, actions and notices start here. */
 export async function accessForRoom(
 	db: D1Database,
@@ -286,7 +331,7 @@ export async function accessForRoom(
 ): Promise<RoomAccess> {
 	if (!isRoomId(roomId)) return no('missing');
 	const row = await db
-		.prepare(`SELECT kind, team, title, archived_at FROM chat_rooms WHERE id = ?`)
+		.prepare(`SELECT kind, team, title, archived_at, created_by FROM chat_rooms WHERE id = ?`)
 		.bind(roomId)
 		.first<RoomRow>();
 	let a: RoomAccess;
@@ -299,6 +344,7 @@ export async function accessForRoom(
 		if (roomId.startsWith('team:')) a = teamRoom(v, roomId, roomId.slice(5) as TeamId, gate);
 		else if (roomId === LEADERS_ROOM) a = leadersRoom(v, gate);
 		else if (roomId.startsWith('sunday:')) a = sundayRoom(v, await crewFacts(db, roomId, now));
+		else if (roomId.startsWith('ask:')) a = askRoom(v, roomId, row);
 		else if (row?.kind === 'custom') a = customRoom(v, roomId, row, gate);
 		else return no('missing');
 	}
@@ -319,10 +365,14 @@ export interface RoomSummary {
 	overseen: boolean;
 	/** A Sunday crew room: what the rail's "This Sunday" row shows. No names. */
 	sunday?: { service: string; date: string; time: string | null; phase: CrewPhase };
+	/** An "Ask the leaders" thread: the viewer's own, or (for leaders) one still waiting on a reply. */
+	ask?: { mine: boolean; waiting: boolean; who: string };
 }
 
 export interface RoomList {
 	rooms: RoomSummary[];
+	/** May open "Ask the leaders" (anyone in chat who is not a leader: leaders get the inbox). */
+	mayAsk: boolean;
 	/** Where this person may make a room: team ids, and 'everyone' for an Everyone room. */
 	mayCreate: (TeamId | 'everyone')[];
 	youthOn: boolean;
@@ -365,6 +415,13 @@ export async function listRooms(
 		if (a.ok) shown.push(a);
 	}
 	shown.unshift(...crews);
+	// Ask the leaders: a leader sees every ask (waiting ones first); anyone else only their own.
+	const asks = await askRooms(db, v);
+	const waiting = new Map(asks.map((r) => [r.id, r.waiting]));
+	for (const r of asks) {
+		const a = askRoom(v, r.id, { kind: 'ask', created_by: r.created_by });
+		if (a.ok) shown.push(a);
+	}
 	const counts = await unreadIn(
 		db,
 		v,
@@ -380,6 +437,7 @@ export async function listRooms(
 	return {
 		youthOn: gate.youthOn,
 		mayCreate,
+		mayAsk: !isAskLeader(v.roles),
 		rooms: shown.map((a) => ({
 			id: a.roomId,
 			kind: a.kind,
@@ -397,9 +455,120 @@ export async function listRooms(
 							phase: a.crew.phase
 						}
 					}
+				: {}),
+			...(a.ask
+				? {
+						ask: {
+							mine: a.ask.mine,
+							waiting: waiting.get(a.roomId) ?? false,
+							who: a.ask.asker
+						}
+					}
 				: {})
 		}))
 	};
+}
+
+interface AskRow {
+	id: string;
+	created_by: string;
+	/** The newest shown message anywhere in the thread is the asker's: no leader has answered it. */
+	waiting: boolean;
+	last: string | null;
+}
+
+/**
+ * The ask threads this person may see in the rail: a leader every open one (waiting first, then
+ * the newest, at most MAX_ASKS_LISTED), anyone else their own. One query. Never throws to a caller
+ * that lists rooms: a failure lists none.
+ */
+async function askRooms(db: D1Database, v: ChatViewer): Promise<AskRow[]> {
+	const leader = isAskLeader(v.roles);
+	const { results } = await db
+		.prepare(
+			`SELECT r.id, r.created_by,
+			        (SELECT m.author FROM chat_messages m WHERE m.room_id = r.id
+			           AND m.taken_down_at IS NULL AND m.hidden_at IS NULL
+			         ORDER BY m.id DESC LIMIT 1) AS last_author,
+			        (SELECT MAX(m.at) FROM chat_messages m WHERE m.room_id = r.id
+			           AND m.taken_down_at IS NULL AND m.hidden_at IS NULL) AS last
+			 FROM chat_rooms r
+			 WHERE r.kind = 'ask' AND r.archived_at IS NULL AND (?1 = 1 OR r.created_by = ?2)`
+		)
+		.bind(leader ? 1 : 0, v.key)
+		.all<{ id: string; created_by: string; last_author: string | null; last: string | null }>();
+	const rows = results.map((r) => ({
+		id: r.id,
+		created_by: r.created_by,
+		waiting: !!r.last_author && r.last_author === r.created_by,
+		last: r.last
+	}));
+	rows.sort(
+		(a, b) => Number(b.waiting) - Number(a.waiting) || (b.last ?? '').localeCompare(a.last ?? '')
+	);
+	return rows.slice(0, MAX_ASKS_LISTED);
+}
+
+/** The viewer's own ask thread, if they have started one. Read only. */
+export async function findAskRoom(db: D1Database, v: ChatViewer): Promise<string | null> {
+	if (!v.key || isAskLeader(v.roles)) return null;
+	const r = await db
+		.prepare(`SELECT id FROM chat_rooms WHERE kind = 'ask' AND created_by = ?`)
+		.bind(v.key)
+		.first<{ id: string }>();
+	return r?.id ?? null;
+}
+
+/**
+ * Start (or find) the viewer's "Ask the leaders" thread. A POST only, never a page load: one row
+ * per asker (a unique index), an opaque id that names nobody. Null when chat is closed to them or
+ * they are a leader (leaders read every ask instead).
+ */
+export async function openAskRoom(
+	db: D1Database,
+	v: ChatViewer,
+	now = new Date()
+): Promise<string | null> {
+	if (typeof (await entry(db, v)) === 'string' || isAskLeader(v.roles)) return null;
+	const found = await findAskRoom(db, v);
+	if (found) return found;
+	await db
+		.prepare(
+			`INSERT OR IGNORE INTO chat_rooms (id, kind, title, created_by, created_at)
+			 VALUES (?, 'ask', '', ?, ?)`
+		)
+		.bind(`ask:${hex(6)}`, v.key, now.toISOString())
+		.run();
+	const id = await findAskRoom(db, v);
+	if (id) await audit(db, v.key, 'chat.ask.open', { room: id });
+	return id;
+}
+
+export interface AskQueueItem {
+	room: string;
+	/** The asker's first name: leaders only. */
+	who: string;
+	at: string;
+}
+
+/**
+ * "Needs you": one row per ask thread whose newest message is the asker's (no leader has answered
+ * yet), for leaders while chat is on. Hub only: never pushed or emailed. Never throws.
+ */
+export async function asksForQueue(db: D1Database, v: ChatViewer): Promise<AskQueueItem[]> {
+	try {
+		if (!isAskLeader(v.roles) || typeof (await entry(db, v)) === 'string') return [];
+		return (await askRooms(db, v))
+			.filter((r) => r.waiting)
+			.map((r) => ({
+				room: r.id,
+				who: firstNameOf(r.created_by.startsWith('guest:') ? '' : r.created_by),
+				at: r.last ?? ''
+			}));
+	} catch (e) {
+		console.error('chat asks for the queue failed', e);
+		return [];
+	}
 }
 
 /** Unread messages (room level, others', still shown) and the newest time, for some rooms at once. */
@@ -492,6 +661,7 @@ export async function readMessages(
 	const viewer = { key: v.key, oversee: a.oversee };
 	const messages = results.map((m) => viewMessage(m, viewer, firstNameOf));
 	await decorate(db, v, messages, a.kind !== 'thread' && !root);
+	await withPictures(db, messages, a.oversee);
 	return {
 		messages,
 		rev: room.rev,
@@ -581,14 +751,91 @@ export async function listPins(db: D1Database, v: ChatViewer, a: OkAccess): Prom
 		)
 		.bind(a.roomId, MAX_PINS)
 		.all<MessageRow>();
-	return results.map((m) => viewMessage(m, { key: v.key, oversee: a.oversee }, firstNameOf));
+	const pins = results.map((m) => viewMessage(m, { key: v.key, oversee: a.oversee }, firstNameOf));
+	await withPictures(db, pins, a.oversee);
+	return pins;
+}
+
+/**
+ * Each message's picture, in one query. The team gets a picture only on a shown message; a
+ * taken-down or hidden one keeps its picture for leaders (`chat.oversee`) only, as its words.
+ */
+async function withPictures(
+	db: D1Database,
+	messages: ChatMessage[],
+	oversee: boolean
+): Promise<void> {
+	const ids = messages.filter((m) => m.state === 'shown' || oversee).map((m) => m.id);
+	if (!ids.length) return;
+	const { results } = await db
+		.prepare(
+			`SELECT id, message_id, width, height, media_id FROM chat_pictures
+			 WHERE message_id IN (SELECT value FROM json_each(?))`
+		)
+		.bind(JSON.stringify(ids))
+		.all<{
+			id: string;
+			message_id: number;
+			width: number;
+			height: number;
+			media_id: string | null;
+		}>();
+	const byMessage = new Map(results.map((r) => [r.message_id, r]));
+	for (const m of messages) {
+		const p = byMessage.get(m.id);
+		m.picture =
+			p && (m.state === 'shown' || oversee)
+				? {
+						id: p.id,
+						url: pictureUrl(p.id),
+						width: p.width,
+						height: p.height,
+						alt: pictureAlt(m.body, m.who),
+						...(oversee ? { moved: !!p.media_id } : {})
+					}
+				: null;
+	}
 }
 
 // ---------- writing ----------
 
 export type PostOutcome =
 	| { ok: true; id: number; rev: number; mentioned: number }
-	| { ok: false; reason: BodyProblem | 'rate' | 'closed' | 'gone' };
+	| { ok: false; reason: BodyProblem | 'rate' | 'closed' | 'gone' }
+	| { ok: false; reason: 'picture'; problem: PictureProblem };
+
+/** A picture on its way into a room: the bytes as sent, and where they go. */
+export interface PictureInput {
+	bytes: Uint8Array;
+	bucket: R2Bucket;
+}
+
+/**
+ * May this person attach pictures at all? A young person whose "team area" photo answer is no
+ * gets no picture button (and the server refuses), so nothing in a room shows who is under 18.
+ */
+export async function mayPostPictures(db: D1Database, v: ChatViewer): Promise<boolean> {
+	if (!v.key || !can(v.roles, 'chat.post')) return false;
+	if (!v.rota) return true;
+	const minor = (await minorsNow(db)).get(minorKey(v.rota));
+	return teamPhotoAllowed(minor && { team: minor.consent.team.value });
+}
+
+/** Check one picture: its real type from its bytes, its size, and that its size can be read. */
+function checkPicture(
+	bytes: Uint8Array
+):
+	| { ok: true; mime: (typeof PICTURE_MIMES)[number]; width: number; height: number }
+	| { ok: false; problem: PictureProblem } {
+	if (!bytes.length) return { ok: false, problem: 'unread' };
+	if (bytes.length > MAX_PICTURE_BYTES) return { ok: false, problem: 'big' };
+	const mime = sniff(bytes);
+	if (!mime || !(PICTURE_MIMES as readonly string[]).includes(mime))
+		return { ok: false, problem: 'type' };
+	const size = imageSize(mime, bytes);
+	if (!size || !size.width || !size.height) return { ok: false, problem: 'unread' };
+	return { ok: true, mime: mime as (typeof PICTURE_MIMES)[number], ...size };
+}
 
 /**
  * Post one message (a reply when `replyTo` names a message in the room itself). The room is made
@@ -601,10 +848,20 @@ export async function postMessage(
 	a: OkAccess,
 	raw: unknown,
 	now = new Date(),
-	opts: { replyTo?: unknown; adminEmails?: string } = {}
+	opts: { replyTo?: unknown; adminEmails?: string; picture?: PictureInput } = {}
 ): Promise<PostOutcome> {
 	if (!a.mayPost) return { ok: false, reason: 'closed' };
-	const cleaned = cleanBody(raw);
+	// A picture's words are its caption and may be empty; a message without one needs words.
+	let cleaned = cleanBody(raw);
+	let pic: { mime: string; width: number; height: number; bytes: Uint8Array } | null = null;
+	if (opts.picture) {
+		if (!(await mayPostPictures(db, v))) return { ok: false, reason: 'picture', problem: 'closed' };
+		const c = checkPicture(opts.picture.bytes);
+		if (!c.ok) return { ok: false, reason: 'picture', problem: c.problem };
+		// Location never reaches R2 (strip-location.ts; image-writes.spec.ts holds every writer to it).
+		pic = { ...c, bytes: stripLocation(c.mime, opts.picture.bytes).bytes };
+		if (!cleaned.ok && cleaned.problem === 'empty') cleaned = { ok: true, body: '' };
+	}
 	if (!cleaned.ok) return { ok: false, reason: cleaned.problem };
 	let replyTo: number | null = null;
 	if (opts.replyTo !== undefined && opts.replyTo !== null) {
@@ -623,6 +880,36 @@ export async function postMessage(
 	}
 	const at = now.toISOString();
 	const since = new Date(now.getTime() - RATE_WINDOW_MS).toISOString();
+	// A picture goes to R2 first under an id nobody can guess; its row joins the message in the
+	// same batch (one transaction), so a reader never sees the message without its picture.
+	const picId = pic ? `p_${hex(8)}` : null;
+	const picKey = picId ? `chat/pictures/${picId}` : null;
+	if (pic && picKey && opts.picture)
+		await opts.picture.bucket.put(picKey, pic.bytes, { httpMetadata: { contentType: pic.mime } });
+	const picRow =
+		pic && picId
+			? [
+					db
+						.prepare(
+							`INSERT INTO chat_pictures (id, message_id, room_id, r2_key, mime, width, height, bytes, created_by, created_at)
+							 SELECT ?1, m.id, m.room_id, ?2, ?3, ?4, ?5, ?6, m.author, m.at FROM chat_messages m
+							 WHERE m.room_id = ?7 AND m.author = ?8 AND m.at = ?9
+							   AND NOT EXISTS (SELECT 1 FROM chat_pictures p WHERE p.message_id = m.id)
+							 ORDER BY m.id DESC LIMIT 1`
+						)
+						.bind(
+							picId,
+							picKey,
+							pic.mime,
+							pic.width,
+							pic.height,
+							pic.bytes.length,
+							a.roomId,
+							v.key,
+							at
+						)
+				]
+			: [];
 	const [, insert] = await db.batch([
 		db
 			.prepare(
@@ -646,9 +933,12 @@ export async function postMessage(
 				 WHERE (SELECT COUNT(*) FROM chat_messages WHERE author = ?2 AND at > ?5) < ?6
 				   AND (SELECT archived_at FROM chat_rooms WHERE id = ?1) IS NULL`
 			)
-			.bind(a.roomId, v.key, cleaned.body, at, since, RATE_PER_MINUTE, replyTo)
+			.bind(a.roomId, v.key, cleaned.body, at, since, RATE_PER_MINUTE, replyTo),
+		...picRow
 	]);
 	if (!insert.meta?.changes) {
+		// The file was never linked to a message: take it away again (nothing anyone saw).
+		if (picKey && opts.picture) await opts.picture.bucket.delete(picKey).catch(() => {});
 		// Either over the limit or the room was archived in the meantime: say the likelier one.
 		return { ok: false, reason: 'rate' };
 	}
@@ -1193,6 +1483,113 @@ export async function chatFile(
 	const obj = await bucket.get(row.r2_key);
 	return obj ? { body: obj.body, mime: row.mime } : null;
 }
+// ---------- pictures (step 5) ----------
+
+interface PictureRow {
+	id: string;
+	message_id: number;
+	room_id: string;
+	r2_key: string;
+	mime: string;
+	width: number;
+	media_id: string | null;
+	body: string;
+	author: string;
+	taken_down_at: string | null;
+	hidden_at: string | null;
+}
+
+/** A picture and its message, then the room's own door. The team never gets a hidden one. */
+async function readablePicture(
+	db: D1Database,
+	v: ChatViewer,
+	id: unknown
+): Promise<{ row: PictureRow; access: OkAccess } | null> {
+	if (!isPictureId(id)) return null;
+	const row = await db
+		.prepare(
+			`SELECT p.id, p.message_id, p.room_id, p.r2_key, p.mime, p.width, p.media_id,
+			        m.body, m.author, m.taken_down_at, m.hidden_at
+			 FROM chat_pictures p JOIN chat_messages m ON m.id = p.message_id WHERE p.id = ?`
+		)
+		.bind(id)
+		.first<PictureRow>();
+	if (!row) return null;
+	const access = await accessForRoom(db, v, row.room_id);
+	if (!access.ok) return null;
+	if ((row.taken_down_at || row.hidden_at) && !access.oversee) return null;
+	return { row, access };
+}
+
+/**
+ * One chat picture, for someone who may open its room right now (`accessForRoom` again, so a
+ * person moved off a Sunday crew loses its pictures too). Taken down or hidden: leaders only.
+ * Never public, never in the media library unless a leader moves it there.
+ */
+export async function chatPicture(
+	db: D1Database,
+	bucket: R2Bucket,
+	v: ChatViewer,
+	id: unknown
+): Promise<{ body: ReadableStream; mime: string } | null> {
+	const found = await readablePicture(db, v, id);
+	if (!found) return null;
+	const obj = await bucket.get(found.row.r2_key);
+	return obj ? { body: obj.body, mime: found.row.mime } : null;
+}
+
+export type MoveOutcome = { ok: true; mediaId: string } | { ok: false; message: string };
+
+/**
+ * A leader (`chat.moderate` and `media.upload`) copies a chat picture into the media library as a
+ * draft: no release ticked, so it is not public until a person fills in the release as usual
+ * (`isPublicReady`). Only a shown message's picture; once per picture. The chat copy stays.
+ */
+export async function movePictureToLibrary(
+	db: D1Database,
+	bucket: R2Bucket,
+	v: ChatViewer,
+	id: unknown,
+	now = new Date()
+): Promise<MoveOutcome> {
+	if (!can(v.roles, 'chat.moderate') || !can(v.roles, 'media.upload'))
+		return { ok: false, message: 'Only leaders move pictures to the library.' };
+	const found = await readablePicture(db, v, id);
+	if (!found || found.row.taken_down_at || found.row.hidden_at)
+		return { ok: false, message: 'That picture is not available now.' };
+	const { row } = found;
+	if (row.media_id) return { ok: true, mediaId: row.media_id };
+	const obj = await bucket.get(row.r2_key);
+	if (!obj) return { ok: false, message: 'That picture is not available now.' };
+	const bytes = new Uint8Array(await obj.arrayBuffer());
+	if (bytes.length > MEDIA_LIMITS.fileBytes)
+		return { ok: false, message: 'That picture is too big for the library. Add it there by hand.' };
+	const day = now.toISOString().slice(0, 10);
+	const r = await createMedia(
+		db,
+		bucket,
+		{
+			name: `Chat picture ${day}`,
+			files: [{ width: row.width, bytes, mime: row.mime }],
+			// The caption may name someone: it stays in chat. The library asks for its own words.
+			fields: {},
+			draft: true,
+			minorsRead: can(v.roles, 'minors.read')
+		},
+		v.key,
+		now
+	);
+	if (!r.ok) return { ok: false, message: 'The library could not take that picture.' };
+	await db
+		.prepare(
+			`UPDATE chat_pictures SET media_id = ?, moved_by = ?, moved_at = ? WHERE id = ? AND media_id IS NULL`
+		)
+		.bind(r.media.id, v.key, now.toISOString(), row.id)
+		.run();
+	await audit(db, v.key, 'chat.picture.move', { picture: row.id, media: r.media.id });
+	return { ok: true, mediaId: r.media.id };
+}
+
 /** Bump a room's counter after a take-down or hide, so open screens refresh. */
 async function bump(db: D1Database, roomId: string): Promise<number> {
 	const r = await db
@@ -1372,9 +1769,11 @@ interface KnownRoom {
 	subject_kind: string | null;
 	subject_id: string | null;
 	archived_at: string | null;
+	/** Who made it: an ask thread's asker (the one person besides leaders who may read it). */
+	created_by?: string;
 }
 
-const ROOM_COLS = `id, kind, team, title, subject_kind, subject_id, archived_at`;
+const ROOM_COLS = `id, kind, team, title, subject_kind, subject_id, archived_at, created_by`;
 
 /**
  * Which of these rooms the viewer may open, with what. The same answer `accessForRoom` gives each
@@ -1441,6 +1840,7 @@ async function readableAmong(
 		} else if (r.id.startsWith('team:')) a = teamRoom(v, r.id, r.id.slice(5) as TeamId, gate);
 		else if (r.id === LEADERS_ROOM) a = leadersRoom(v, gate);
 		else if (r.id.startsWith('sunday:')) a = sundayRoom(v, facts.get(r.id) ?? null);
+		else if (r.id.startsWith('ask:')) a = askRoom(v, r.id, r);
 		else if (r.kind === 'custom') a = customRoom(v, r.id, r, gate);
 		if (a.ok) out.set(r.id, r.archived_at ? { ...a, mayPost: false, pin: false } : a);
 	}
@@ -1497,6 +1897,10 @@ function roomTitleOf(r: KnownRoom, subjectTitle?: string): string {
 	if (r.kind === 'thread') {
 		const what = r.subject_kind === 'event' ? 'Event' : 'Shoot';
 		return subjectTitle ? `${what}: ${subjectTitle}` : what;
+	}
+	if (r.kind === 'ask') {
+		const who = r.created_by && !r.created_by.startsWith('guest:') ? r.created_by : '';
+		return `${ASK_LABEL}: ${firstNameOf(who)}`;
 	}
 	const team = (ROOM_TEAMS as readonly string[]).includes(r.team ?? '') ? (r.team as TeamId) : null;
 	return roomLabel({ kind: r.kind, team, title: r.title });
@@ -1561,9 +1965,9 @@ export async function chatIndexRows(db: D1Database): Promise<ChatIndexRow[]> {
 	const { results } = await db
 		.prepare(
 			`SELECT m.id, m.room_id, m.body, m.at, m.reply_to,
-			        r.kind, r.team, r.title, r.subject_kind, r.subject_id, r.archived_at
+			        r.kind, r.team, r.title, r.subject_kind, r.subject_id, r.archived_at, r.created_by
 			 FROM chat_messages m JOIN chat_rooms r ON r.id = m.room_id
-			 WHERE m.taken_down_at IS NULL AND m.hidden_at IS NULL
+			 WHERE m.taken_down_at IS NULL AND m.hidden_at IS NULL AND m.body != ''
 			 ORDER BY m.id DESC LIMIT ?`
 		)
 		.bind(INDEX_MAX)
@@ -1579,6 +1983,7 @@ export async function chatIndexRows(db: D1Database): Promise<ChatIndexRow[]> {
 			subject_kind: string | null;
 			subject_id: string | null;
 			archived_at: string | null;
+			created_by: string;
 		}>();
 	const rooms = new Map<string, KnownRoom>();
 	for (const m of results)
@@ -1590,7 +1995,8 @@ export async function chatIndexRows(db: D1Database): Promise<ChatIndexRow[]> {
 				title: m.title,
 				subject_kind: m.subject_kind,
 				subject_id: m.subject_id,
-				archived_at: m.archived_at
+				archived_at: m.archived_at,
+				created_by: m.created_by
 			});
 	const titles = await subjectTitles(db, [...rooms.values()]);
 	return results.map((m) => {
@@ -1701,7 +2107,7 @@ export async function reportsForQueue(
 			.prepare(
 				`SELECT p.id AS report_id, p.reason, p.at, p.reporter, m.id AS message_id, m.body,
 				        m.reply_to, m.taken_down_at, m.hidden_at, r.id, r.kind, r.team, r.title,
-				        r.subject_kind, r.subject_id, r.archived_at
+				        r.subject_kind, r.subject_id, r.archived_at, r.created_by
 				 FROM chat_reports p
 				 JOIN chat_messages m ON m.id = p.message_id
 				 JOIN chat_rooms r ON r.id = m.room_id
@@ -1731,7 +2137,8 @@ export async function reportsForQueue(
 					title: x.title,
 					subject_kind: x.subject_kind,
 					subject_id: x.subject_id,
-					archived_at: x.archived_at
+					archived_at: x.archived_at,
+					created_by: x.created_by
 				});
 		const [readable, titles] = await Promise.all([
 			readableAmong(db, v, gate, [...rooms.values()], now),
@@ -1922,7 +2329,7 @@ export async function oversight(
 			.prepare(
 				`SELECT id, room_id, body, at, reply_to, taken_down_at, hidden_at FROM chat_messages
 				 WHERE taken_down_at IS NOT NULL OR hidden_at IS NOT NULL
-				 ORDER BY COALESCE(hidden_at, taken_down_at) DESC LIMIT 100`
+				 ORDER BY COALESCE(hidden_at, taken_down_at) DESC, id DESC LIMIT 100`
 			)
 			.all<{
 				id: number;
@@ -1945,7 +2352,11 @@ export async function oversight(
 		const young =
 			settings.chatMinors &&
 			r.kind !== 'leaders' &&
-			(a.crew ? a.crew.crew.some((n) => minors.has(minorKey(n))) : minors.size > 0);
+			(a.crew
+				? a.crew.crew.some((n) => minors.has(minorKey(n)))
+				: r.kind === 'ask'
+					? minors.has(minorKey(r.created_by ?? ''))
+					: minors.size > 0);
 		out.push({
 			id: r.id,
 			kind: a.kind,
