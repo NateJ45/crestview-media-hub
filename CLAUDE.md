@@ -328,6 +328,14 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 
 - Note and invitations (step 4c, migration 0125): the coordinators' note is `documents` kind `note` (`news.edit`, read once per version, `home_marks` `note`); invitations (`src/lib/home/invite.ts`) only where short, never a job the person does, youth, worship (not a key), a live run, a newcomer's first two weeks, tours off, or 12 weeks after "Not now"; "I'm interested" is the `interests` table (one live row, withdrawn not deleted, no email, "Needs you" row for `rota.read`). README "Home base".
 
+## Team chat (built 2026-12-04, step 1 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
+
+README "Team chat", DESIGN.md "Chat", SWITCH.md.
+
+- `src/lib/server/chat.ts` is the ONLY module that touches `chat_*` tables (a spec checks). The person is always `viewerOf(locals)` (`personKey`), never a form field. Every load, action and the JSON door `/my/chat/<kind>/<id>` re-derive access (`threadRoomAccess` / `accessForRoom`): switch on, `chat.read`, an under-18 refused while `chatMinors` is off (ask `minors.ts`, never read `minors`), then the subject's own check (`shoots.read`, `mayReadEventThread`). Never a second list of who may read a thread; every refusal is the same 404. A new room kind adds a resolver and one case in `accessForRoom`.
+- Plain text, `cleanBody`, links only via `segments`/`safeHref`, drawn as Svelte elements, never `{@html}`. First names only. The 8-a-minute limit is ONE guarded insert: keep it and its test. Nothing is deleted: take-down (writer) and hide (`chat.moderate`) keep the words for `chat.oversee`; audit rows ids only.
+- The socket carries `{type:'chat', room, rev}` and nothing else, and only with a short signed ticket (`workers/realtime/src/chat.ts`, `NOTIFY_SECRET`, domain `chat1.`, no person in it). Never put names or words on the wire. No 1:1 messages, no email, no AI, no new dependency, not saved offline.
+
 ## Tours and tips (built 2026-11-29)
 
 README "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to add a tour).

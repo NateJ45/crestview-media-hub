@@ -413,7 +413,7 @@ export function seedSql(now = new Date()) {
 			'hub',
 			'Hub settings',
 			'',
-			{ youthAccount: true, teamFocus: true },
+			{ youthAccount: true, teamFocus: true, teamChat: true },
 			now
 		),
 		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'jordan@example.com', 'email', 'youthCreator', ${q(SEED_NAME)}, ${at}, 'Jordan' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'jordan@example.com' AND role = 'youthCreator' AND revoked_at IS NULL);`,

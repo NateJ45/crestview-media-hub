@@ -412,3 +412,10 @@ The recap has a box a coordinator types the number into; the hub calls no outsid
 ## Later: joining the fault log to the Sheet's problem report (not built, no switch)
 
 Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` form (`/my/problem`, `FORMS_IN_APP`) are separate on purpose: reporting a fault emails nobody and writes nothing to the Sheet. To join them: after storing a fault with "is it stopping you" = yes, call the existing `reportProblem` action in the background (`waitUntil`) with the item's name and the words, only while `FORMS_IN_APP` and the Sheet's `SITE_FORMS` are on; record "sent" or "failed" on the fault row (a new column); never make the reporter wait; never send for a repeat tap. Test with Nathan only.
+
+## Team chat (default off; `teamChat` and `chatMinors`, built 2026-12-04)
+
+- **Where:** `/admin/content/settings`, the group "Team chat": "Team chat" (hub setting `teamChat`) and "Include under-18s" (`chatMinors`). Leaders only (`settings.safeguarding`), saved and live at once, with history and an audit row. Both default **off**; an error reads as off.
+- **What it does** (`docs/CHAT-PLAN.md`, step 1): adds "Talk about this" to shoots and events: a conversation beside the thing, for the people who can already see it. Leaders can read every conversation. Nothing is emailed or pushed.
+- **Before turning it on:** the church should have agreed the safeguarding section of the plan (questions 1 and 2). Leave "Include under-18s" off until it has: young people are then in no conversation at all. Realtime needs the sidecar deployed with the `CHAT` Durable Object (the deploy workflow does it when `workers/realtime` changes); without it screens still refresh every 20 seconds.
+- **Off again:** untick and save. Every chat page and door answers 404 and every button goes; messages stay in the database for leaders' records.

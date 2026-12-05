@@ -1315,3 +1315,17 @@ Coordinators say thanks (`thanks.give`) from a person's page ("Say thanks"), fro
 - **Sharing**: `SharePanel` (copy link and a QR code drawn locally) is on guide pages and on `/my/calendar`, where the address is hidden until shown and "Reset the link" sits in the panel.
 - **Enquiries**: "What happens when someone signs up" is a read-only Sheet (`admin/SignupSteps`); the email step shows as on only when the Sheet is connected.
 - No migration.
+
+## Team chat (step 1 built 2026-12-04, behind `teamChat`, off)
+
+Plan: `docs/CHAT-PLAN.md`. Step 1 is the foundation plus "Talk about this" threads on shoots and events.
+
+- **Switches:** hub settings `teamChat` and `chatMinors` on `/admin/content/settings` (leaders only, `settings.safeguarding`), both off. Off is a plain 404 on the thread door and no button anywhere. While `chatMinors` is off, someone under 18 (asked of `minors.ts`, `isMinorNow`) is in no thread.
+- **Tables** (migration 0140, app-owned, so backups pick them up): `chat_rooms`, `chat_messages`, `chat_reactions`, `chat_reads`, `chat_reports`, `chat_emoji`, `chat_gifs`. Step 1 uses rooms (kind `thread`, id `thread:<shoot|event>:<id>`, made by the first post), messages and reads. The rest wait for later steps.
+- **Code:** `src/lib/chat.ts` (pure: limits, `cleanBody`, `segments`, `viewMessage`, who may read a thread) and `src/lib/server/chat.ts` (the only module that touches the chat tables; a spec checks). The JSON door is `/my/chat/<kind>/<id>` (GET messages and a socket ticket, POST `post`, `takedown`, `hide`, `unhide`, `read`). The component is `src/lib/components/chat/ChatThread.svelte`, opened from "Talk about this" on `/my/shoots` and `/my/events`.
+- **Who can open a thread:** the thing's own check, never a second list. A shoot: `shoots.read`. An event: `mayReadEventThread` (a manager of its team, else a reader of that team's events once it is not a draft). Plus `chat.read`. An archived shoot or event is read only.
+- **Posting:** plain text, 1000 characters, at most 8 messages a minute per person across all rooms (one guarded insert), links only `http(s)` and only through `safeHref`. Names shown are first names; the author key never leaves the server.
+- **Nothing is deleted:** the writer's "Take down" (gone for the team, kept for leaders with "Taken down by the writer") and a leader's "Hide" (`chat.moderate`); leaders (`chat.oversee`) keep the words, marked. Audit rows carry message and room ids only.
+- **Socket:** the sidecar's `GET /chat?ticket=` and `POST /chat` (Bearer `NOTIFY_SECRET`). The frame is `{type:'chat', room, rev}` and nothing else. The ticket is the hub's short signed pass (`workers/realtime/src/chat.ts`, HMAC with `NOTIFY_SECRET` under the domain `chat1.`, names a room and a 2 minute expiry, no person). A screen that hears the counter asks the hub again; it also polls every 20 seconds while open.
+- **Later steps plug in** through `accessForRoom` (one case per room kind), `threadRoomAccess`, `postMessage`, `readMessages`, `takeDown`, `setHidden`, `markRead`, `chatTicket` and `notifyChat`.
+- Not saved offline (the service worker does not know chat), never in search or push yet, nothing emailed, no AI.

@@ -6,6 +6,7 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { todayIso } from '#lib/server/db.js';
+import { chatAvailable, viewerOf } from '#lib/server/chat.js';
 import { requireCan } from '#lib/server/guards.js';
 import {
 	CLAIM_WORDS,
@@ -49,7 +50,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		mine: v.mine.map(view),
 		past: v.past.map(view),
 		canManage: can(locals.roles, 'shoots.manage'),
-		canClaim
+		canClaim,
+		// "Talk about this": only when team chat is on and this person may use it. The thread's own
+		// JSON door re-checks the shoot itself.
+		chat: await chatAvailable(env.DB, viewerOf(locals))
 	};
 };
 
