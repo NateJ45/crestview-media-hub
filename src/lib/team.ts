@@ -115,7 +115,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'team',
 		section: 'schedule',
 		bar: true,
-		also: ['/my/checklist'],
+		also: ['/my/checklist', '/my/captions'],
 		// The booth's boards: the AV team (and coordinators); a Creative-only person has no This Sunday.
 		cap: 'live.follow',
 		teams: ['av']
@@ -180,7 +180,12 @@ export const teamWorkspace: readonly NavItem[] = [
 		section: 'team',
 		bar: false,
 		cap: 'social.read',
-		also: ['/my/social/formats', '/my/social/playbook', '/my/social/look-back'],
+		also: [
+			'/my/social/formats',
+			'/my/social/playbook',
+			'/my/social/look-back',
+			'/my/social/reviews'
+		],
 		teams: ['creative']
 	},
 	// The equipment list and the "Something's wrong" cards (README "Gear, faults and panic cards").

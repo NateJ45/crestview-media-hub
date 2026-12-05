@@ -64,6 +64,9 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'creative.news': ['coordinator', 'admin', 'editor'],
 	'learning.assign': ['coordinator', 'admin'],
 	'settings.safeguarding': ['coordinator', 'admin'],
+	// Video review (2026-12-04): the shoots.read set watches and comments, the social.manage set decides.
+	'reviews.read': ['creativeLead', 'creative:member', 'creative:lead', 'coordinator', 'admin'],
+	'reviews.approve': ['creativeLead', 'creative:lead', 'coordinator', 'admin'],
 	// Stream report (2026-12-04): leaders only, new, nothing opened it before.
 	'stream.read': ['coordinator', 'admin'],
 	'stream.edit': ['coordinator', 'admin'],
@@ -93,7 +96,10 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'worship.planning': ['admin'],
 	// Licensing (2026-12-04): leaders only, no old grant reached anything like it.
 	'songs.manage': ['coordinator', 'admin'],
-	'licences.manage': ['coordinator', 'admin']
+	'licences.manage': ['coordinator', 'admin'],
+	'captions.run': ['coordinator', 'admin'],
+	'captions.switch': ['admin'],
+	'captions.transcripts': ['coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
@@ -180,6 +186,7 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'tours.use',
 					'social.read',
 					'shoots.read',
+					'reviews.read',
 					'guides.read'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(

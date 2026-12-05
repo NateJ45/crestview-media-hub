@@ -266,6 +266,12 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
 - Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
 
+## Video review (built 2026-12-04, migration 0150)
+
+- README "Video review", DESIGN.md "Video review". `/my/social/reviews` (a Social tab). `reviews.read` (the `shoots.read` set) watches, uploads, comments, replies, resolves; `reviews.approve` (the `social.manage` set) marks the NEWEST version Approved or Needs changes and puts a review away. Re-check the capability in every action; the person is `personKey(locals)` plus first name, never a form field, first names only shown.
+- Comments are plain text (never `{@html}`), checked against the video's length, archived never deleted, audit ids only, never in search, never sent to a model. Videos are `draft` library items with no release (never public-ready); the media route serves them to `reviews.read` only while a live review holds them (`isReviewVideo`).
+- The social card's "Video review" line is a note: it never changes `safetyOf` or the clips flow. For you kind `review` is hub only (`push` off) and carries counts and the title, never who or what.
+
 ## Social desk (built 2026-12-02, part 1 of `docs/SOCIAL-PLAN.md`)
 
 - README "Social desk", DESIGN.md "Social desk". `/my/social` (week board) and `/my/social/<id>` (post card); `social_posts` is app-owned: nothing to the Sheet, nothing emailed or pushed, no Meta API, no AI captions; archive, never delete. The maker and every writer is `locals.rota`; volunteers see first names only.
@@ -294,6 +300,12 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
 - "Your reports" on `/my/help` reads only through `myReports` (`server/my-faults.ts`): the person is `locals.rota`, own reports only, no names. `PanicCards` `foldOthers` and `dockOutcome` are for `/my/help` only, never the live sheet.
 - Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row pinned to the sidebar foot with My details and Settings (`foot` items, the one card in `side-card.ts`, the church-time clock in `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates; DESIGN.md "Sidebar foot"). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four places, Home, My jobs, Library, Progress (sidebar sub-rows on desktop, tabs on phones); `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
+
+## Live captions (built 2026-12-04, off)
+
+- `docs/CAPTIONS-PLAN.md`, README "Live captions", SWITCH.md. Audio goes browser to `POST /captions/chunk` to the existing Workers AI binding (Whisper) and is dropped: never stored, never logged, no other model, no key, no new binding without Nathan. Words go to `caption_lines` (a buffer, trimmed, emptied when the run ends); only a leader's "Keep the transcript" copies them to `caption_transcripts` (leaders only, `captions.transcripts`, archive never delete, never search, notices or any model).
+- Captions never go over the sidecar `/ws` (no sign-in). Viewers read `/captions/feed` signed in with `live.follow` or with a `cap1.` link token (`makeLink`/`verifyLink`, salt reset by `resetLinks`); the feed and views 404 while off. Keep the one-live-run index, the guarded limit UPDATEs (`ingestChunk`), the per-day and per-run caps and their tests.
+- Every view says "Captions are automatic and may be wrong." "Paused" is calm, never red. Audit rows are ids and counts. Tests use generated audio and a fake AI only.
 
 ## Live Sunday mode (built 2026-11-29)
 

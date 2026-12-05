@@ -712,7 +712,7 @@ A pocket cheat sheet for someone who has never held the camera: settings to copy
 - **Content:** `documents` kind `field-card` (slug `photo` or `video`); the built-in card, shape, checks and camera words are in `src/lib/field-cards.ts`, D1 in `src/lib/server/field-cards.ts`. A published card wins over the built-in; a broken one falls back to it. Item ids are permanent (ticks key on them).
 - **Reading** needs `shoots.read`. Ways in: "Before you go" on a shoot you hold a spot on, the shoot board's "More" menu, and "My field card" in This Sunday's "Your part" for a person on the Photo or Video slot. Both cards are saved for offline use (`isSavedPath`). Not on public pages, search, notices or push.
 - **Camera words:** the card holds the camera (Canon EOS R6 Mark II by default); tokens `{shutterMode}`, `{trackingFocus}`, `{expComp}`, `{battery}` are filled for that make. "Being checked" shows until a leader ticks "The numbers have been tried in the room" on the card.
-- **Ticks:** opened with `?shoot=<id>` on a shoot the person holds a spot on in that job, the before and after items are kept in `field_card_ticks` (migration 0141; one live row per person, shoot, job and item; untick archives). Otherwise ticks live on the page only. The person is `locals.rota`; nobody else sees them.
+- **Ticks:** opened with `?shoot=<id>` on a shoot the person holds a spot on in that job, the before and after items are kept in `field_card_ticks` (migration 0151; one live row per person, shoot, job and item; untick archives). Otherwise ticks live on the page only. The person is `locals.rota`; nobody else sees them.
 - **Editing:** `/admin/content/field-cards?job=photo|video` (`fieldcards.edit`: leaders, admins, the Creative leader), under Content. Save draft, Publish, History, Use the built-in card; every save runs `validateFieldCard` on the server.
 - **Print:** "Print a pocket card" in the page menu prints the glance part small for the camera bag.
 
@@ -720,7 +720,7 @@ A pocket cheat sheet for someone who has never held the camera: settings to copy
 
 Where to stand in each room for photos and video, and where not to. Plan: `docs/CREATIVE-TOOLS-PLAN.md` part 1.
 
-- **Maps:** a shots map is a `gear_maps` row with `kind = 'shots'` (one live map per room and kind, the Booth map's `saveMap`, guarded by `updated_at`, archive never delete). A box is a **spot** (name, job photo, video or both, lens and settings, light, keep-clear note, up to three sample pictures, tags) or a **keep-clear area** (a reason, nothing else). Details live in `shot_spots` (migration 0149, keyed by box id), so the Booth map's own tables and components are untouched. Shots maps carry no lines yet (walk paths are not built). Rules in `src/lib/shot-spots.ts`, D1 in `src/lib/server/shot-spots.ts`.
+- **Maps:** a shots map is a `gear_maps` row with `kind = 'shots'` (one live map per room and kind, the Booth map's `saveMap`, guarded by `updated_at`, archive never delete). A box is a **spot** (name, job photo, video or both, lens and settings, light, keep-clear note, up to three sample pictures, tags) or a **keep-clear area** (a reason, nothing else). Details live in `shot_spots` (migration 0151, keyed by box id), so the Booth map's own tables and components are untouched. Shots maps carry no lines yet (walk paths are not built). Rules in `src/lib/shot-spots.ts`, D1 in `src/lib/server/shot-spots.ts`.
 - **Sample pictures** are library ids and only `isPublicReady` ones: the picker offers only those and `saveShotMap` checks again. A spot with no sample draws `PhotoPlaceholder`. Places only: a spot or area never names a person or says who is under 18.
 - **Reading** (`/my/shoots/spots`, `shoots.read`): the list of rooms (straight to the map when there is one), then the map (`ShotMapView`): "Spots for" tags light the spots for a baptism, concert and so on, a tap opens the spot sheet (sample, lens, light, keep clear), and from 1280px the same spots sit in a list beside the map. "Suggest a change" sends a Feedback idea (`feedback.send`), never an edit.
 - **Editing** (`/admin/shoots/spots/new` or `/<id>`, `shoots.manage`): `ShotEditor`, add a spot or a keep-clear area, drag or arrow keys (Shift for five steps), size buttons, one Save, Undo, a warning before leaving with unsaved changes. Audit `shots.map.spots` (ids and counts only).
@@ -754,6 +754,18 @@ A rota for what the Sunday grid cannot hold: any day and time, any crew shape, o
 - **Worship band off the rota** (`src/lib/server/event-guests.ts`, rules in `worship-access.ts`: `isGuestKey`, `guestMayJoin`): worship team rows and old worship grants for people not On rota who have signed in at least once (`team_members` or `role_grants` email rows joined to the sign-in table) appear under the Worship team's "Put someone in" as "Pat (off the rota)", behind the same opaque key hash. Their place is stored under `guest:<sign-in id>` (`personKey`), never a typed name. `assignPlace` refuses a guest key on any team but Worship and on a role tied to a Training tab job; `takePlace` refuses a guest key outright (they cannot take or give back a place themselves: the worship leader does). Others see them by first name only (`placeName`, "Worship team" when nobody typed a name; never an address). They see their own events on `/worship` ("Your events": title, day, time, room, their role names) and the "You're on" notice.
 - **Not yet** (later slices): crew templates and "copy an event", folding the shoot board in, a guest giving a place back themselves, and events in the calendar feed for people off the rota.
 
+## Video review (`/my/social/reviews`, migration 0150, 2026-12-04)
+
+Frame.io-style review of an edited video before it is posted. A review is a title (and what to look for) with versions v1, v2..., each a library video; reviewers watch in the hub and comment on a moment. App-owned (`video_reviews`, `video_versions`, `video_comments`): nothing goes to the Sheet and nobody is emailed or pushed; archive, never delete; audit rows hold ids only.
+
+- **Who** (`src/lib/capabilities.ts`): `reviews.read` (Creative members and leads, coordinators, admins: the `shoots.read` set) opens the list, uploads a video (a new review or a new version), comments, replies, resolves and takes back their own comment; `reviews.approve` (coordinators, admins, Creative lead: the `social.manage` set) marks the NEWEST version Approved or Needs changes (and can take it back to Waiting), puts a review away and may take back anyone's comment. An AV-only volunteer, worship and youth roles have neither. Every action re-checks its capability; the person is `personKey(locals)` plus a first name, never a form field, and only first names are shown.
+- **Comments** pin to a time, optionally a range (`at_ms`, `end_ms`), or the whole video; replies hang off a top comment and carry no time. Plain text only (drawn as text, never `{@html}`), 1000 characters, checked against the video's length (`cleanTimes`). Scrub-bar markers, a "now" highlight on the thread at the playhead, All or Open filter, Resolve and Reopen.
+- **Player** (`ReviewPlayer.svelte`): our own control bar over the video. Keys when the focus is not in a field or on a button: Space or K, J and L (5 s), arrows (1 s), C comment here, `[` and `]` previous or next comment; all listed under "Keyboard shortcuts". Nothing is drag-only: the scrub bar is a range input, markers are buttons, "Use 1:23" and "End here" fill a range.
+- **Files:** the MP4 goes through `createVideo` (H.264, 20 MB, location stripped) as a `draft` library item with no release, so it is never public-ready. The media route serves it to signed-in `reviews.read` people only while a live review holds it (`isReviewVideo`, like gear photos).
+- **Social desk:** a post card whose video is the newest version of a review shows "Video review: title. Version 2 is approved" (`reviewsForMedia`). It is a note: `safetyOf` and the preacher's OK for sermon clips are unchanged, and announcement videos need no post.
+- **For you** (kind `review`, `reviews.read`, hub only, `push` off): comments on, or a leader's answer to, a version YOU added. Counts and the title only, never who or what was said; a new comment is a new unread item.
+- Never in search, never sent to a model. Tests use placeholder MP4s (`mp4.testutil.ts`) and placeholder names.
+
 ## Media requests (`/my/requests`, `/admin/requests`, 2026-12-04)
 
 Church staff, leaders and team members ask the Media Team for work; leaders run it on a board.
@@ -783,6 +795,8 @@ words), `src/lib/server/media-requests.ts`, the shared route helpers in
   no draft state, so it is posted open for one photographer; needs `shoots.manage`). Each link is a
   guarded UPDATE where the column is still empty, and a loser is archived. Nothing here fills a slot
   or a claim.
+
+> > > > > > > origin/main
 
 ## Social desk (`/my/social`, 2026-12-02)
 
@@ -880,6 +894,21 @@ When a leader marks a fault Fixed, the person who reported it gets a For you ite
 - **Who:** taking and returning need `shoots.read` plus `team.enter` (`kit-access.ts`). A `gear.manage` leader can mark anything back and sees everything that is out. A Creative-only reader (no `gear.read`) opens photo and video items and a list cut to them, with no fault form or help cards.
 - **Due back:** the `kit-due` For you item (capability `shoots.read`) speaks to the borrower only, from the day after the due day, in plain words ("The Wide lens was due back Tue 9 Dec"). Hub only: `push` stays off. Never red.
 - Tests use placeholder kit and names only.
+
+## Live captions
+
+Built 2026-12-04, switched off (docs/SWITCH.md "Live captions", plan in docs/CAPTIONS-PLAN.md).
+A leader (`captions.run`) opens `/my/captions` on the booth computer, picks the input and starts a
+run. The browser (`src/lib/captions-audio.ts`) cuts the audio into six-second 16 kHz WAV pieces,
+skips silent ones and posts each to `POST /captions/chunk`. The Worker (`server/captions.ts`) checks
+the switch, the run and the limits, asks Workers AI Whisper and puts the cleaned words in
+`caption_lines`, a short buffer. Viewers poll `GET /captions/feed?after=` every two seconds: signed in with
+`live.follow` or with a signed link token (`?t=`, `captions.run` makes them, `LINK_SECRET`, 90 days,
+"Reset the links"). Views: `/captions/watch` (full screen) and `/captions/obs` (transparent). The
+realtime sidecar is not used (its `/ws` has no sign-in). No audio is stored, nothing is logged, and the
+words are dropped when the run ends unless a leader chose "Keep the transcript" (`caption_transcripts`,
+`captions.transcripts`, archive never delete, never search or any other model). Every view says
+"Captions are automatic and may be wrong." Tables: migration 0151.
 
 ## Live Sunday mode
 
@@ -1239,7 +1268,7 @@ Coordinators and editors change words, links and flags in the hub; a developer i
 The Watch page can show the latest sermons and the next live stream from Subsplash instead of only the typed links. It ships dark: it needs the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET` AND the Hub setting "Subsplash feed" (`subsplashFeed`, Hub settings, `settings.edit`, audited as `subsplashFeedSetting`). With either missing nothing is fetched and `/watch` is exactly as it was. Turning it on: docs/SWITCH.md "Subsplash feed".
 
 - **What is still missing (2026-12-04).** Subsplash's API reference (auth, media items, events, field names) and its webhook signing details are behind a sign-up form at developer.subsplash.com, and credentials come only from the church's Subsplash account manager; Jess is asking. Nothing was guessed: `readFromSubsplash` in `src/lib/server/subsplash-api.ts` answers `reader-not-built` and `WEBHOOK_SCHEME` is null, so every webhook is refused. Hub settings says which of these is holding it up. Filling them in is the next step once the documents are read (the file's top note lists exactly what).
-- **Reading.** Only the 5-minute pull (`refreshSubsplash`, at most every 15 minutes) and a verified webhook (at once) read Subsplash. Each read is checked (`cleanSermons`, `cleanLiveTimes` in `src/lib/subsplash.ts`: an id, plain-words title, a real date or start time, https links on `subsplash.com` or its subdomains only; a picture on any other host is dropped) and replaces `subsplash_items`; a failed or unreadable read keeps the last good rows and records a one-word problem in `subsplash_state`. Both tables are a cache (migration 0141, `EPHEMERAL_TABLES`, not backed up). Nothing is ever sent to Subsplash, and nothing about people is stored.
+- **Reading.** Only the 5-minute pull (`refreshSubsplash`, at most every 15 minutes) and a verified webhook (at once) read Subsplash. Each read is checked (`cleanSermons`, `cleanLiveTimes` in `src/lib/subsplash.ts`: an id, plain-words title, a real date or start time, https links on `subsplash.com` or its subdomains only; a picture on any other host is dropped) and replaces `subsplash_items`; a failed or unreadable read keeps the last good rows and records a one-word problem in `subsplash_state`. Both tables are a cache (migration 0151, `EPHEMERAL_TABLES`, not backed up). Nothing is ever sent to Subsplash, and nothing about people is stored.
 - **Showing.** The `sermons` block ("Latest sermons", `SermonsBlock`, in the Watch default after the player) gets `live.subsplash` from `loadPublicLive` (`loadSubsplash`, a read only; a public request never writes). With no data, `PageBlocks` leaves the block out entirely, so there is no gap. Cards link to the sermon on Subsplash; a sermon with no picture gets a drawn panel. The pictures come from Subsplash hosts, allowed in the CSP's `img-src` (`src/lib/csp.ts`). DESIGN.md "Latest sermons block".
 - **Webhook.** `POST /api/subsplash` (`src/lib/server/subsplash-webhook.ts`): a 404 while off (no webhook secret `SUBSPLASH_WEBHOOK_SECRET`, keys or setting); a body over 64 KB is a 413; the HMAC-SHA256 signature is checked in constant time before anything else, and a refusal is logged, never written. A verified call stores nothing from the payload: it only runs a forced read.
 - **Tests** (`src/lib/subsplash.spec.ts`, `src/lib/server/subsplash.spec.ts`) use a fake reader, placeholder titles and example addresses only.

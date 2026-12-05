@@ -241,6 +241,11 @@ export const CAPABILITIES = {
 	'social.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
+	// Video review (README "Video review"): watch a video before it is posted, comment on a moment.
+	/** Open the reviews (/my/social/reviews), upload a video, comment, reply and resolve. */
+	'reviews.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
+	/** Mark the newest version Approved or Needs changes, and put a review away. */
+	'reviews.approve': ['coordinator', 'admin', 'creative:lead'],
 	// The youth account (README "Social desk"): only while the hub setting is on, and never
 	// the worship-only roles or church staff. The youth grants open nothing else.
 	/** The Youth board: add ideas, "I'll make it", captions, checklists, "Ask for a check". */
@@ -326,6 +331,13 @@ export const CAPABILITIES = {
 	'booth.status': ['av:member', 'coordinator', 'admin'],
 	/** Switch each booth link on or off and see when the bridge was last heard from. */
 	'integrations.manage': ['admin'],
+	// Live captions (README "Live captions", docs/CAPTIONS-PLAN.md). Watching uses live.follow.
+	/** Start and stop captions from the booth, keep a transcript, make the watch and OBS links. */
+	'captions.run': ['coordinator', 'admin'],
+	/** Switch live captions on or off (they use the Workers AI allowance). */
+	'captions.switch': ['admin'],
+	/** Read the transcripts a leader chose to keep: prayers and children's names may be in them. */
+	'captions.transcripts': ['coordinator', 'admin'],
 	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */

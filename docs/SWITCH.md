@@ -389,6 +389,40 @@ so the page opens on the document's words). The binding can stay.
 This switch covers the worship-order reader only. The search AI switches below are separate
 and stay off.
 
+## Live captions (built 2026-12-04, off)
+
+Nathan's decision of 2026-12-04: automatic captions for the sermon and service, read by a
+Whisper model on the existing Workers AI binding (`AI`, `@cf/openai/whisper-large-v3-turbo`).
+No other model, no key, no new binding. Plan: `docs/CAPTIONS-PLAN.md`; README "Live captions".
+
+Two things must both be true: the binding (already in `wrangler.jsonc`) and the switch. An
+admin (`captions.switch`) opens `/my/captions` and presses "Switch on". It is stored in
+`caption_settings` and audited. Built off.
+
+What leaves the booth: about six seconds of audio at a time, to the hub, then to the AI
+service inside the same Cloudflare account, then dropped. Nothing is recorded or logged.
+Words live in a ten-minute buffer and vanish when the run ends, unless a leader pressed "Keep
+the transcript" (then leaders only, `captions.transcripts`).
+
+Cost: Workers AI has a free daily allowance. The hub stops at 6000 pieces a day and 4800 in
+one run (about eight hours). Watch the day's count on the booth page after the first Sunday
+and adjust `CAPTION_LIMITS` if the allowance is too tight.
+
+Before switching on, Nathan decides:
+
+1. Whether the congregation may be heard by an AI service (prayers, children's voices from
+   the room mic). A desk feed with only the preacher and worship leaders is the safe choice.
+2. Who may keep transcripts (default coordinators and admins).
+3. Whether to make the watch and OBS links (they need `LINK_SECRET`, already set for the
+   other links).
+
+Check after switching on: start a run with a quiet input and nothing appears (silence is
+skipped); speak a sentence and it shows on `/captions/watch` within about ten seconds; Stop,
+and the words are gone from the page.
+
+Way back: "Switch live captions off" stops it at once and ends a live run. "Reset the links"
+kills every watch and OBS link.
+
 ## Search AI (on since 2026-12-03; costs money)
 
 No key is set up. The Workers AI binding has been in `wrangler.jsonc` since 2026-12-02 for

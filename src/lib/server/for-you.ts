@@ -44,6 +44,7 @@ import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
+import { noticesFor as reviewNoticesFor } from './video-review.js';
 import { listEvents, placesGivenTo, shortEvents, SHORT_DAYS } from './events.js';
 import { youthAccountOn } from './hub-settings.js';
 import { eventTimeWords, openWords, rolesOf } from '#lib/events.js';
@@ -423,6 +424,32 @@ const newShoots: ForYouSource = {
 				detail: `${day(s.date)}, ${KIND_WORDS[s.kind]}. ${spotsWords(s)}.`,
 				href: '/my/shoots'
 			}));
+	}
+};
+
+/**
+ * Video review (README "Video review"): comments on, or a leader's answer to, a version YOU added.
+ * Counts and the review's title only: never who commented or what they said. Hub only (`push`
+ * stays off in KIND_META), keyed so a new comment is a new unread item.
+ */
+const myReviews: ForYouSource = {
+	kind: 'review',
+	cap: 'reviews.read',
+	async load(db, v) {
+		const list = await reviewNoticesFor(db, v.key ?? v.rota, daysAgo(v.now, RECENT_DAYS));
+		return list.map((n) => ({
+			kind: 'review' as const,
+			key: n.key,
+			at: n.at,
+			title:
+				n.kind === 'comments'
+					? `${n.count === 1 ? 'A comment' : `${n.count} comments`} on ${n.title}`
+					: n.decision === 'approved'
+						? `${n.title} is approved`
+						: `${n.title} needs changes`,
+			detail: `Version ${n.version}`,
+			href: `/my/social/reviews/${n.reviewId}`
+		}));
 	}
 };
 
@@ -1230,6 +1257,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	sundayChanged,
 	newSundays,
 	newShoots,
+	myReviews,
 	newEvents,
 	eventCrew,
 	xpMoments,

@@ -95,6 +95,11 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Creative and social',
 		words: 'Mark posts as posted, move them to next week, edit the social lists'
 	},
+	'reviews.read': {
+		area: 'Creative and social',
+		words: 'Watch videos in review, upload one and comment on a moment'
+	},
+	'reviews.approve': { area: 'Creative and social', words: 'Approve a video or ask for changes' },
 	'social.youth.make': { area: 'Creative and social', words: 'Make posts on the youth account' },
 	'social.youth.approve': {
 		area: 'Creative and social',
@@ -121,6 +126,12 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
 	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },
 	'booth.status': { area: 'Sundays and the team', words: 'See whether the booth is ready' },
+	'captions.run': { area: 'Running the rota', words: 'Run live captions from the booth' },
+	'captions.switch': { area: 'Running the rota', words: 'Switch live captions on or off' },
+	'captions.transcripts': {
+		area: 'Running the rota',
+		words: 'Read the caption transcripts a leader kept'
+	},
 	'recap.manage': { area: 'Running the rota', words: 'Make and publish the Sunday recap' },
 	'thanks.give': { area: 'Running the rota', words: 'Send thanks to volunteers' },
 	'meetings.edit': { area: 'Running the rota', words: 'Post team meetings and rehearsals' },
@@ -266,6 +277,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'chat.oversee': { sees: ['reading every chat room'], group: 'people' },
 	'social.read': { sees: ['the social desk'], group: 'team' },
 	'social.manage': { sees: ['marking posts as posted'], group: 'content' },
+	'reviews.read': { sees: ['videos in review'], group: 'team' },
+	'reviews.approve': { sees: ['approving videos'], group: 'content' },
 	'social.youth.make': { sees: ['the youth board'], group: 'team' },
 	'social.youth.approve': { sees: ['approving youth posts'], group: 'content' },
 	'social.youth.oversee': { sees: ['the youth OK-to-post list'], group: 'content' },
@@ -296,6 +309,9 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'live.call': { sees: ['calling the live run'], group: 'today' },
 	'booth.status': { sees: ['the booth lamps'], group: 'team' },
 	'integrations.manage': { sees: ['the booth links'], group: 'setup' },
+	'captions.run': { sees: ['live captions in the booth'], group: 'today' },
+	'captions.switch': { sees: ['the live captions switch'], group: 'setup' },
+	'captions.transcripts': { sees: ['kept caption transcripts'], group: 'today' },
 	'minors.read': {
 		sees: ['under-18 records'],
 		group: 'people',
