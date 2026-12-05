@@ -70,6 +70,14 @@ declare global {
 			TURNSTILE_SECRET?: string;
 			/** API.Bible key: set, the daily verse shows in the NIV (bible-api.ts). Unset = the list. */
 			BIBLE_API_KEY?: string;
+			/**
+			 * Planning Center Services personal access token (planning-center.ts, README "Planning
+			 * Center", docs/OWNERSHIP.md). Both set and the admin switch on = plans are read. Unset = off.
+			 */
+			PCO_APP_ID?: string;
+			PCO_SECRET?: string;
+			/** The Planning Center webhook subscription's authenticity secret. Unset = /api/pco is a 404. */
+			PCO_WEBHOOK_SECRET?: string;
 			/** Bearer token for the desktop companion feed (/api/companion). Unset = the feed is a 401. */
 			COMPANION_TOKEN?: string;
 			/** The rota name the companion feed answers for (a secret: names stay out of the repo). */
