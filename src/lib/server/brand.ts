@@ -1,6 +1,6 @@
 // The brand kit in D1: documents of kind `brand-list`, one per list (src/lib/brand.ts has the
 // lists, the fields and the checks), plus the files shelf (`brand_files`, R2 `brand/<id>/<name>`).
-// Readers get `getBrandKit`, the published lists over the placeholder defaults; it never throws.
+// Readers get `getBrandKit`, the published lists over the code defaults; it never throws.
 // Editing has a draft and Publish like the other kinds; items are archived inside the list and
 // files are archived, never deleted.
 //

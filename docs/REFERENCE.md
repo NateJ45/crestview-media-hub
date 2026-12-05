@@ -742,8 +742,9 @@ hex and a copy button, fonts (links to where to get them: never a font file here
 uploaded file or a link), do and don't, a short voice note. Each section is a `documents` kind
 `brand-list` (`src/lib/brand.ts`, `src/lib/server/brand.ts`) edited at `/admin/content/brand/<list>`
 (`brand.edit`) with `ListEditor`, Save draft and Publish like the other lists; the code default is
-PLACEHOLDER content (made-up colours, Google Fonts links, generic rules) and logos and templates
-start empty, so real brand content is typed and uploaded in the hub, never committed. Files (logos,
+the church's own colours and fonts (the brand kit may live in this public repo, Nathan 2026-12-05)
+with general do and don't and voice words, and logos and templates start empty because they are
+files uploaded in the hub. Files (logos,
 templates, example pictures) go on the Files shelf (`/admin/content/brand/files`, table
 `brand_files`, R2 `brand/<id>/<name>`): type and size are checked from the bytes (PNG, JPG, WebP,
 SVG, PDF, ZIP, Word, PowerPoint, Excel; 20 MB), pictures lose their location first, and a list item
