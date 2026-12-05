@@ -19,11 +19,11 @@ const VERSIONS: Record<string, number> = {
 	'admin-roster': 2,
 	'admin-roles': 2,
 	'admin-courses': 2,
-	'admin-guides': 2,
+	'admin-guides': 3,
 	'admin-pages': 2,
 	'admin-media': 3,
 	'admin-emails': 2,
-	'guide-editor': 2,
+	'guide-editor': 3,
 	'admin-events': 2,
 	'admin-meetings': 2,
 	'admin-switches': 3,
@@ -447,8 +447,17 @@ export const adminTours: Tour[] = [
 		['/admin/wiki'],
 		[
 			at('page-actions', 'New guide', 'Start one from here.'),
-			at('list-tools', 'Find a guide', 'Search, or switch to what is archived.'),
-			at('data-table', 'Open to edit', 'The row menu moves or archives a guide.', 'top'),
+			at(
+				'list-tools',
+				'Find a guide',
+				'Search, or show only drafts, changes waiting or the archive.'
+			),
+			at(
+				'data-table',
+				'Open to edit',
+				'Each row says if the team can read it yet. The dots move or archive a guide.',
+				'top'
+			),
 			at(
 				null,
 				'Archive, never delete',
@@ -469,6 +478,7 @@ export const adminTours: Tour[] = [
 				'Headings, lists, pictures and tables. No codes to learn.'
 			),
 			at('editor-body', 'Write here', 'What you see is close to what the team reads.', 'top'),
+			at('guide-standing', 'Draft or live', 'This says what the team can read right now.'),
 			at('guide-state', 'Saved or not', 'This tells you if your changes are safe yet.'),
 			at('guide-preview', 'Preview', 'See the page as it will look.'),
 			at('guide-save', 'Save draft', 'Keeps your changes without showing them to the team yet.'),

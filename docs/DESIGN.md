@@ -3479,8 +3479,8 @@ screen under 640px), results grouped by kind ("Fix it now" first), always reacha
 Search button.
 
 **Focused writing** (`/admin/wiki/<id>`, `/new`): the admin layout drops the sidebar, header and tab
-bar for this route. A slim sticky bar (back, title, save state in words with a dot, Preview, Save
-draft, Publish, a quiet menu; back reads "Back to the guide" when opened from the guide's own Edit, `?from=guide`, else
+bar for this route. A slim sticky bar (back, title, the guide's standing as a chip, save state in
+words with a dot, Preview, Save draft, Publish, a quiet menu; back reads "Back to the guide" when opened from the guide's own Edit, `?from=guide`, else
 "All guides"); a 46rem writing column with Title and One-line summary as borderless fields, a "Page
 details" button opening a right-hand drawer (`Sheet side="right"`, bottom sheet on phones), then
 the formatted editor (`RichBody`, ProseMirror) with "/" for the block menu and Markdown marks as
@@ -3488,8 +3488,25 @@ shortcuts. Markdown stays the stored format: untouched blocks save byte for byte
 (`rich/roundtrip.ts`); "Show the Markdown" switches to the plain textarea. Toolbar buttons are an
 icon plus a word. Save draft (or Ctrl/Cmd+S) keeps the change away from readers and asks nothing;
 Publish asks "What did you change?" and then offers "Copy link" beside "Back to the guide". The
-guide tree marks "Draft", "Changes not published" and "Unsaved draft on this device". History keeps "View" and
+standing and the save state are two different things and are never one phrase: the chip says where
+the guide stands for the team ("New draft", "Draft, not published", "Live", "Live, changes not
+published", "Archived"), the dot says whether this browser's words are saved. Under 640px the two
+sit in a slim strip of their own under the buttons (the bar wraps, `--fx-top` grows by the strip),
+so a phone always shows both. The toolbar tightens by its own width (a container query on
+`.tools`), so a side panel never pushes its last button onto a second row. History keeps "View" and
 "Restore this version" always visible; its diff marks lines with + and - as well as colour.
+
+**The guide list** (`/admin/wiki`): the header carries "New guide" and, for `library.manage`, a
+"Documents" button (the document library; its page has "Guides" as its back link, so the pair is
+never a chip strip under the tabs). One `Toolbar`: counted chips (All, "Not published yet" and
+"Changes waiting" only while there are any, Archived), then a search over title and summary that
+filters as you type. The table is the tree: a guide under another steps in one notch with a short
+elbow, and a search or a narrowed view goes flat. "For the team" is its own column (`StatusChip`
+text: Live, Draft, Changes not published), so a draft is never read as a published guide; "Unsaved
+words on this device" is a quiet note beside the title. The row's dots and its right click are one
+list (`menuOf`). On a phone the row is the title, the summary and one line of standing and date. The
+document library list has the same toolbar (counted views, a title search) and an empty state per
+view.
 
 **One-tap email link** (`/go/<kind>/<token>`, `GoPage`, `GoNotice`): a centred column (max 40rem)
 on the public frame: one lead card with at most one primary action, then one calm secondary prompt.

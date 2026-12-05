@@ -8,7 +8,16 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<AdminHeader title="Documents and manuals" lede="Add what is on paper, and keep it up to date.">
+<!-- The document library sits beside the guides: the back link is the way across. -->
+<AdminHeader
+	title="Documents and manuals"
+	lede="Add what is on paper, and keep it up to date."
+	status="{data.docs.length} {data.docs.length === 1 ? 'document' : 'documents'}{data.archived
+		.length
+		? `, ${data.archived.length} archived`
+		: ''}."
+	back={{ href: '/admin/wiki', label: 'Guides' }}
+>
 	{#snippet actions()}
 		<Button href="/admin/wiki/library/add" icon="plus">Add to the library</Button>
 		<Button href="/wiki/library" variant="secondary">See it as the team does</Button>
