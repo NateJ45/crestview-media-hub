@@ -716,6 +716,18 @@ A pocket cheat sheet for someone who has never held the camera: settings to copy
 - **Editing:** `/admin/content/field-cards?job=photo|video` (`fieldcards.edit`: leaders, admins, the Creative leader), under Content. Save draft, Publish, History, Use the built-in card; every save runs `validateFieldCard` on the server.
 - **Print:** "Print a pocket card" in the page menu prints the glance part small for the camera bag.
 
+## Shot spots (`/my/shoots/spots`, `/admin/shoots/spots/<id>`, 2026-12-04)
+
+Where to stand in each room for photos and video, and where not to. Plan: `docs/CREATIVE-TOOLS-PLAN.md` part 1.
+
+- **Maps:** a shots map is a `gear_maps` row with `kind = 'shots'` (one live map per room and kind, the Booth map's `saveMap`, guarded by `updated_at`, archive never delete). A box is a **spot** (name, job photo, video or both, lens and settings, light, keep-clear note, up to three sample pictures, tags) or a **keep-clear area** (a reason, nothing else). Details live in `shot_spots` (migration 0149, keyed by box id), so the Booth map's own tables and components are untouched. Shots maps carry no lines yet (walk paths are not built). Rules in `src/lib/shot-spots.ts`, D1 in `src/lib/server/shot-spots.ts`.
+- **Sample pictures** are library ids and only `isPublicReady` ones: the picker offers only those and `saveShotMap` checks again. A spot with no sample draws `PhotoPlaceholder`. Places only: a spot or area never names a person or says who is under 18.
+- **Reading** (`/my/shoots/spots`, `shoots.read`): the list of rooms (straight to the map when there is one), then the map (`ShotMapView`): "Spots for" tags light the spots for a baptism, concert and so on, a tap opens the spot sheet (sample, lens, light, keep clear), and from 1280px the same spots sit in a list beside the map. "Suggest a change" sends a Feedback idea (`feedback.send`), never an edit.
+- **Editing** (`/admin/shoots/spots/new` or `/<id>`, `shoots.manage`): `ShotEditor`, add a spot or a keep-clear area, drag or arrow keys (Shift for five steps), size buttons, one Save, Undo, a warning before leaving with unsaved changes. Audit `shots.map.spots` (ids and counts only).
+- **On shoots:** a leader picks spots for an open shoot (`?for=<shoot>` on the map, `setShootSpots`: spot boxes on one live shots map, `shoot_spots` with one live row per shoot and box, archive never delete, audited `shoot.spots`). The shoot sheet shows "Where to stand" with "Open the map", which lights those spots. The field card's room rules link to the spot maps; the shoot board's menu has "Shot spots".
+- Nothing goes to the Sheet, is emailed or pushed. Not on public pages, search or notices.
+- The leaders' Booth map list (`/admin/gear/map`) also lists shots maps, marked "Shot spots", and opens them in the spot editor.
+
 ## Team to-dos (`/my/todos`, 2026-12-04, from the Churchfront scan in `docs/CHURCHFRONT-GAPS.md`)
 
 - The small jobs between Sundays (relabel the rack, update the lyrics folder). `todos` and `todo_routines` (migration 0145) are app-owned: nothing to the Sheet, nothing emailed or pushed; archive, never delete; audit rows keep ids only.

@@ -204,7 +204,9 @@ Design (all in `src/lib/server/timing.ts`, inside the existing D1 wrapper, so no
   the Worker's memory, keyed by SQL plus bound values, handed out as a copy. A read that joins
   or selects from any other table (a person's confirmations, ticks, progress, roles, `role_grants`)
   is never kept, so nothing about one person's own rows crosses to another. Limits: 300 entries,
-  200 KB an entry, and a 5-minute age as a safety net only.
+  4,000,000 characters an entry and 12,000,000 in all (2026-12-05, "The course list"), and a
+  30-minute age as a safety net only (5 minutes until 2026-12-05: with requests spread over many
+  Workers, most found their copy expired, so pages ran about 107 queries instead of about 70).
 - **How it stays right.** `data_version` (migration 0138) has one counter per shared table. A
   request that wants a kept read first reads all counters (one tiny D1 call, shared by every
   cacheable read in that request), and a kept copy is used only if its table counters equal the

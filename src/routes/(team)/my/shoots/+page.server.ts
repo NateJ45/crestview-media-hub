@@ -20,6 +20,7 @@ import { kitBoard } from '#lib/server/gear-loans.js';
 import { isKitLeader } from '#lib/server/kit-access.js';
 import { shootViews, timeWords } from '#lib/shoots.js';
 import { loadPipelines } from '#lib/server/shoot-pipeline.js';
+import { spotsForShoots } from '#lib/server/shot-spots.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -61,9 +62,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 					pipeline: r.pipeline
 				}))
 			: [];
+	// "Where to stand": the spots a leader chose for each open shoot (places only, one query).
+	const where = await spotsForShoots(
+		env.DB,
+		[...v.upcoming, ...v.mine].map((s) => s.id)
+	);
 	return {
 		today,
 		tab,
+		where,
 		upcoming: v.upcoming.map(view),
 		mine: v.mine.map(view),
 		past: v.past.map(view),
