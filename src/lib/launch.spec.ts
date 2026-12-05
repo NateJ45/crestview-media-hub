@@ -25,9 +25,36 @@ describe('launch screen', () => {
 		expect(html).toMatch(/catch \(e\) \{\s*var stuck = document\.getElementById\('launch'\)/);
 	});
 
-	it('is the same field as the phone splash, so nothing flashes', () => {
-		expect(manifest.background_color).toBe('#111318');
-		expect(html).toMatch(/html\.launch #launch \{[^}]*background: #111318;/);
+	it("follows the theme: the app look's own page colour, light and dark", () => {
+		const css = readFileSync('src/app.css', 'utf8');
+		const light = /:root\[data-look='app'\] \{[^}]*?--bg: (#[0-9a-f]{6});/.exec(css)?.[1];
+		const dark = /:root\[data-look='app'\]\[data-theme='dark'\] \{[^}]*?--bg: (#[0-9a-f]{6});/.exec(
+			css
+		)?.[1];
+		expect(light).toBeTruthy();
+		expect(dark).toBeTruthy();
+		expect(html).toMatch(new RegExp(`html\\.launch #launch \\{[^}]*--ln-field: ${light};`));
+		expect(html).toMatch(
+			new RegExp(`html\\.launch\\[data-theme='dark'\\] #launch \\{\\s*--ln-field: ${dark};`)
+		);
+		// the device's own dark setting, unless the person chose light
+		expect(html).toMatch(
+			new RegExp(
+				`prefers-color-scheme: dark\\) \\{\\s*html\\.launch:not\\(\\[data-theme='light'\\]\\) #launch \\{\\s*--ln-field: ${dark};`
+			)
+		);
+		const script = readFileSync('scripts/render-startup-images.mjs', 'utf8');
+		expect(script).toContain(`light: '${light}'`);
+		expect(script).toContain(`dark: '${dark}'`);
+	});
+
+	it('comes up from the one colour Android draws its splash in', () => {
+		expect(html).toMatch(
+			new RegExp(
+				`@keyframes ln-rise \\{\\s*from \\{\\s*background-color: ${manifest.background_color};`
+			)
+		);
+		expect(html).toContain("if (navigator.standalone === undefined) c.add('launch-rise')");
 	});
 
 	it('stands still for reduced motion', () => {
@@ -49,7 +76,8 @@ describe('launch screen', () => {
 		const files = [...html.matchAll(/rel="apple-touch-startup-image"\s+href="([^"]+)"/g)].map(
 			(m) => m[1]
 		);
-		expect(files.length).toBe(12);
+		expect(files.length).toBe(24);
+		expect(files.filter((f) => f.endsWith('-dark.png')).length).toBe(12);
 		for (const f of files) {
 			expect(existsSync('static' + f), f).toBe(true);
 			expect(statSync('static' + f).size).toBeLessThan(60_000);

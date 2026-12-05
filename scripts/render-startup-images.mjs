@@ -5,14 +5,16 @@
 //   node scripts/render-startup-images.mjs
 // Uses sharp, which is not a dependency of this repo but arrives with wrangler; set SHARP_FROM to
 // a package.json beside a node_modules that has it if that ever changes. Writes
-// static/splash/<width>x<height>@<scale>.png and prints the <link> tags for src/app.html.
+// static/splash/<width>x<height>@<scale>-<light|dark>.png and prints the <link> tags for src/app.html.
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const FIELD = '#111318'; // the manifest's background_color and the launch screen's field
+// The launch screen's field in each theme (--ln-field in src/app.html). iOS picks by the phone's
+// own light or dark setting.
+const FIELDS = { light: '#f6f7f9', dark: '#121211' };
 const NAVY = '#032868';
 const SKY = '#1a95d3';
 const DISC = 192; // .ln-stage in src/app.html, in CSS pixels
@@ -58,19 +60,21 @@ for (const [w, h, scale] of SCREENS) {
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="-20.75 -21.75 96.5 96.5">` +
 			`<circle cx="27.5" cy="26.5" r="48.25" fill="${NAVY}"/><g fill="${SKY}">${emblem}</g></svg>`
 	);
-	const name = `${w}x${h}@${scale}.png`;
-	await sharp({ create: { width: w * scale, height: h * scale, channels: 3, background: FIELD } })
-		.composite([
-			{
-				input: disc,
-				left: Math.round((w * scale - size) / 2),
-				top: Math.round((h * scale - size) / 2)
-			}
-		])
-		.png({ palette: true, compressionLevel: 9 })
-		.toFile(join(root, 'static/splash', name));
-	tags.push(
-		`<link rel="apple-touch-startup-image" href="/splash/${name}" media="(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${scale}) and (orientation: portrait)" />`
-	);
+	for (const [theme, field] of Object.entries(FIELDS)) {
+		const name = `${w}x${h}@${scale}-${theme}.png`;
+		await sharp({ create: { width: w * scale, height: h * scale, channels: 3, background: field } })
+			.composite([
+				{
+					input: disc,
+					left: Math.round((w * scale - size) / 2),
+					top: Math.round((h * scale - size) / 2)
+				}
+			])
+			.png({ palette: true, compressionLevel: 9 })
+			.toFile(join(root, 'static/splash', name));
+		tags.push(
+			`<link rel="apple-touch-startup-image" href="/splash/${name}" media="(prefers-color-scheme: ${theme}) and (device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${scale}) and (orientation: portrait)" />`
+		);
+	}
 }
 console.log(tags.join('\n'));
