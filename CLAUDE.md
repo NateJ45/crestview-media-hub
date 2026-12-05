@@ -266,7 +266,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
 - Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
 
-## Video review (built 2026-12-04, migration 0149)
+## Video review (built 2026-12-04, migration 0150)
 
 - README "Video review", DESIGN.md "Video review". `/my/social/reviews` (a Social tab). `reviews.read` (the `shoots.read` set) watches, uploads, comments, replies, resolves; `reviews.approve` (the `social.manage` set) marks the NEWEST version Approved or Needs changes and puts a review away. Re-check the capability in every action; the person is `personKey(locals)` plus first name, never a form field, first names only shown.
 - Comments are plain text (never `{@html}`), checked against the video's length, archived never deleted, audit ids only, never in search, never sent to a model. Videos are `draft` library items with no release (never public-ready); the media route serves them to `reviews.read` only while a live review holds them (`isReviewVideo`).

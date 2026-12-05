@@ -754,7 +754,7 @@ A rota for what the Sunday grid cannot hold: any day and time, any crew shape, o
 - **Worship band off the rota** (`src/lib/server/event-guests.ts`, rules in `worship-access.ts`: `isGuestKey`, `guestMayJoin`): worship team rows and old worship grants for people not On rota who have signed in at least once (`team_members` or `role_grants` email rows joined to the sign-in table) appear under the Worship team's "Put someone in" as "Pat (off the rota)", behind the same opaque key hash. Their place is stored under `guest:<sign-in id>` (`personKey`), never a typed name. `assignPlace` refuses a guest key on any team but Worship and on a role tied to a Training tab job; `takePlace` refuses a guest key outright (they cannot take or give back a place themselves: the worship leader does). Others see them by first name only (`placeName`, "Worship team" when nobody typed a name; never an address). They see their own events on `/worship` ("Your events": title, day, time, room, their role names) and the "You're on" notice.
 - **Not yet** (later slices): crew templates and "copy an event", folding the shoot board in, a guest giving a place back themselves, and events in the calendar feed for people off the rota.
 
-## Video review (`/my/social/reviews`, migration 0149, 2026-12-04)
+## Video review (`/my/social/reviews`, migration 0150, 2026-12-04)
 
 Frame.io-style review of an edited video before it is posted. A review is a title (and what to look for) with versions v1, v2..., each a library video; reviewers watch in the hub and comment on a moment. App-owned (`video_reviews`, `video_versions`, `video_comments`): nothing goes to the Sheet and nobody is emailed or pushed; archive, never delete; audit rows hold ids only.
 
