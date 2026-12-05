@@ -1172,6 +1172,10 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
 - **Skeletons.** `ui/Skeleton` (`variant` lines, block, dash, profile, rows) wraps content and, after
   300ms of `loading`, shows grey blocks of its shape: a slow pulse, still under reduced motion,
   never a shimmer. Only for slow loads (the people profile, the health year).
+  **Streamed cards** (2026-12-04, docs/PERFORMANCE.md "Streaming"): a loader may return a side
+  card as a promise (`streamed()`, never rejects) and the page draws it with `{#await}` and
+  `<Skeleton delay={0}>` inside the same `Card`, so the card keeps its place. Never the lead of the
+  page, never anything a `requireCan` has not already allowed.
 
 ### Pull to refresh (2026-12-03)
 
