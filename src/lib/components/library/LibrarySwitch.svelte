@@ -14,7 +14,8 @@
 		admin = false,
 		inline = false,
 		extra,
-		active = 0
+		active = 0,
+		desktopOnly = false
 	}: {
 		current: 'guides' | 'documents';
 		admin?: boolean;
@@ -23,6 +24,8 @@
 		extra?: Snippet;
 		/** How many of the `extra` picks are not the default (the number in "Filter (n)"). */
 		active?: number;
+		/** Guides home: under 640px the documents are a row in the section list instead. */
+		desktopOnly?: boolean;
 	} = $props();
 	const base = $derived(admin ? '/admin/wiki' : '/wiki');
 </script>
@@ -40,7 +43,9 @@
 	</ChipRow>
 {/snippet}
 
-{#if inline}
+{#if desktopOnly}
+	<div class="switch wide">{@render pair()}</div>
+{:else if inline}
 	<div class="switch inline">{@render pair()}</div>
 {:else}
 	<div class="switch">
@@ -55,5 +60,10 @@
 	/* Inside a toolbar row: no margin of its own. */
 	.switch.inline {
 		margin-bottom: 0;
+	}
+	@media (max-width: 639.98px) {
+		.switch.wide {
+			display: none;
+		}
 	}
 </style>

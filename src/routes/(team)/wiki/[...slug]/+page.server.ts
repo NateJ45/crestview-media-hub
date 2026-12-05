@@ -41,6 +41,8 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 	return {
 		page,
 		doc: parseWiki(body),
+		// A rough reading time for the header (200 words a minute, at least one).
+		minutes: Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 200)),
 		// Picture sizes, so each picture keeps its space while it loads.
 		sizes: await assetSizes(env.DB, assetIdsIn(body)),
 		crumbs: breadcrumb(tree, page.id),
