@@ -172,7 +172,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 ## Team to-dos (built 2026-12-04, from `docs/CHURCHFRONT-GAPS.md`)
 
-- README "Team to-dos", DESIGN.md "Team to-dos". `todos`, `todo_routines` (migration 0144) are app-owned: nothing to the Sheet, nothing emailed or pushed; archive, never delete; audit rows ids only. `src/lib/server/todos.ts` is the only writer.
+- README "Team to-dos", DESIGN.md "Team to-dos". `todos`, `todo_routines` (migration 0145) are app-owned: nothing to the Sheet, nothing emailed or pushed; archive, never delete; audit rows ids only. `src/lib/server/todos.ts` is the only writer.
 - `todos.read` adds, takes, gives back and ticks its own; `todos.manage` hands a to-do to a person (an opaque `personKeyOf` pick resolved server side, never a name from a form), edits, archives, runs routines. The person is always `locals.rota`; every action re-checks its capability. Taking is one guarded `UPDATE` (keep it and its race test). A passed date is "Was due ...", never "overdue", never red. A routine makes one to-do per period via the unique index; `runRoutines` never throws and is called from the pull and the page.
 
 ## Events rota (built 2026-12-03)
@@ -336,6 +336,14 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 - Pick up where you left off (module 3): lessons and exams call `markResume` (`src/lib/learn-mark.ts`) once in `onMount`, drills and trainers only after a first press or key (`startsOn`), and any result finishes them; "Not now" hides the item (`resume-hide`); with an item the card ranks under the ticket, with only offers it is "Next up"; `POST /my/learn/mark` is POST only, the person is `personKey(locals)`, and `src/lib/server/home-resume.ts` stores a `resume` mark only for a real, visible, unfinished thing (`courseVisibleTo`, `practice.play`) and shows it only while unfinished (progress tables). Offers, never "You haven't ..."; no expiry, countdown or XP loss; worship-only see worship courses, youth only youth courses; `interest` offers are the 4c hook.
 
 - Note and invitations (step 4c, migration 0125): the coordinators' note is `documents` kind `note` (`news.edit`, read once per version, `home_marks` `note`); invitations (`src/lib/home/invite.ts`) only where short, never a job the person does, youth, worship (not a key), a live run, a newcomer's first two weeks, tours off, or 12 weeks after "Not now"; "I'm interested" is the `interests` table (one live row, withdrawn not deleted, no email, "Needs you" row for `rota.read`). README "Home base".
+
+## Team chat (built 2026-12-04, step 1 of `docs/CHAT-PLAN.md`, behind hub setting `teamChat`, off)
+
+README "Team chat", DESIGN.md "Chat", SWITCH.md.
+
+- `src/lib/server/chat.ts` is the ONLY module that touches `chat_*` tables (a spec checks). The person is always `viewerOf(locals)` (`personKey`), never a form field. Every load, action and the JSON door `/my/chat/<kind>/<id>` re-derive access (`threadRoomAccess` / `accessForRoom`): switch on, `chat.read`, an under-18 refused while `chatMinors` is off (ask `minors.ts`, never read `minors`), then the subject's own check (`shoots.read`, `mayReadEventThread`). Never a second list of who may read a thread; every refusal is the same 404. A new room kind adds a resolver and one case in `accessForRoom`.
+- Plain text, `cleanBody`, links only via `segments`/`safeHref`, drawn as Svelte elements, never `{@html}`. First names only. The 8-a-minute limit is ONE guarded insert: keep it and its test. Nothing is deleted: take-down (writer) and hide (`chat.moderate`) keep the words for `chat.oversee`; audit rows ids only.
+- The socket carries `{type:'chat', room, rev}` and nothing else, and only with a short signed ticket (`workers/realtime/src/chat.ts`, `NOTIFY_SECRET`, domain `chat1.`, no person in it). Never put names or words on the wire. No 1:1 messages, no email, no AI, no new dependency, not saved offline.
 
 ## Tours and tips (built 2026-11-29)
 

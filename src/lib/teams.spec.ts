@@ -65,6 +65,20 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'settings.safeguarding': ['coordinator', 'admin'],
 	'todos.read': ['volunteer', 'coordinator', 'admin'],
 	'todos.manage': ['coordinator', 'admin'],
+	// Team chat (docs/CHAT-PLAN.md) is new: nothing opened it before.
+	'chat.read': ['volunteer', 'coordinator', 'admin'],
+	'chat.post': ['volunteer', 'coordinator', 'admin'],
+	'chat.react': ['volunteer', 'coordinator', 'admin'],
+	'chat.rooms.manage': [
+		'coordinator',
+		'admin',
+		'creative:lead',
+		'worship:lead',
+		'creativeLead',
+		'worshipLead'
+	],
+	'chat.moderate': ['coordinator', 'admin'],
+	'chat.oversee': ['coordinator', 'admin'],
 	// Planning Center (2026-12-04): admins only, no old grant reached anything like it.
 	'worship.planning': ['admin']
 };
