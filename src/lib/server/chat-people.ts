@@ -17,9 +17,11 @@ import { faceKey, type DirectoryPerson, type Face, type Faces } from '#lib/profi
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { getHubSettings } from './hub-settings.js';
 import { minorKey } from '#lib/minors.js';
+import { chipsFor, isNewcomer, nameTone, topChip, type RoleChip } from '#lib/chat-roles.js';
 import { minorsNow } from './minors.js';
 import { loadDirectory, loadFaces } from './profiles.js';
 import { guestLeaders, type GuestLeader } from './chat-leaders.js';
+import { statusesFor } from './chat-notify.js';
 import { personKeyOf, shortLabel } from './teams-screen.js';
 import type { OkAccess } from './chat.js';
 
@@ -35,6 +37,12 @@ export interface ChatPerson {
 	chip: string;
 	leader: boolean;
 	teams: TeamId[];
+	/** Role chips (docs/REFERENCE.md "Team chat"): directory viewers get them all, others the top one. */
+	chips: RoleChip[];
+	/** The top role's colour token (never red or green), null when there is none. */
+	tone: string | null;
+	/** Their own words ('' when none): never dates, never away. */
+	status: string;
 	/** Directory viewers only. */
 	face: Face | null;
 	card: ChatCard | null;
@@ -49,6 +57,10 @@ interface Base {
 	pids: Map<string, string>;
 	/** Chat leaders off the Roster (a Worship leader), keyed `guest:<id>`. */
 	guests: (GuestLeader & { pid: string })[];
+	/** Newcomers inside their first weeks (`newcomer_welcome`), by Roster name. */
+	fresh: Set<string>;
+	/** Statuses people wrote for themselves, by person key. */
+	statuses: Map<string, string>;
 }
 let cached: { key: string; base: Base } | null = null;
 const TTL_MS = 60_000;
@@ -56,19 +68,38 @@ const TTL_MS = 60_000;
 async function base(db: D1Database, salt: string, now: Date): Promise<Base> {
 	const key = salt.length.toString(36);
 	if (cached && cached.key === key && now.getTime() - cached.base.at < TTL_MS) return cached.base;
-	const [dir, faces, minors, guestList] = await Promise.all([
+	const [dir, faces, minors, guestList, firsts] = await Promise.all([
 		// moderate false: the hidden flags are for coordinators on /my/team, never for chat.
 		loadDirectory(db, { person: '', moderate: false }),
 		loadFaces(db).catch(() => ({}) as Faces),
 		minorsNow(db),
-		guestLeaders(db)
+		guestLeaders(db),
+		db
+			.prepare(`SELECT person, first_seen FROM newcomer_welcome ORDER BY first_seen DESC LIMIT 200`)
+			.all<{ person: string; first_seen: string }>()
+			.then((r) => r.results)
+			.catch(() => [] as { person: string; first_seen: string }[])
 	]);
+	const fresh = new Set(firsts.filter((f) => isNewcomer(f.first_seen, now)).map((f) => f.person));
+	const statuses = await statusesFor(
+		db,
+		dir.map((d) => d.rota)
+	).catch(() => new Map<string, string>());
 	const pids = new Map<string, string>();
 	await Promise.all(dir.map(async (d) => pids.set(d.rota, await personKeyOf(salt, d.rota))));
 	const guests = await Promise.all(
 		guestList.map(async (g) => ({ ...g, pid: await personKeyOf(salt, g.key) }))
 	);
-	const b = { at: now.getTime(), dir, faces, minors: new Set(minors.keys()), pids, guests };
+	const b = {
+		at: now.getTime(),
+		dir,
+		faces,
+		minors: new Set(minors.keys()),
+		pids,
+		guests,
+		fresh,
+		statuses
+	};
 	cached = { key, base: b };
 	return b;
 }
@@ -107,6 +138,13 @@ export async function chatPeople(
 	for (const d of b.dir) {
 		if (!s.chatMinors && b.minors.has(minorKey(d.rota))) continue;
 		const name = shortLabel(d.name);
+		const all = chipsFor({
+			leaderTags: isLeader(d) ? (d.tags.length ? d.tags : ['Leader']) : [],
+			teams: d.teams.filter((t) => t !== 'youth'),
+			jobs: d.jobs,
+			isNew: b.fresh.has(d.rota)
+		});
+		const top = topChip(all);
 		out.set(d.rota, {
 			pid: b.pids.get(d.rota) ?? '',
 			name,
@@ -114,6 +152,9 @@ export async function chatPeople(
 			chip: chipOf(d),
 			leader: isLeader(d),
 			teams: d.teams.filter((t) => t !== 'youth' || s.youthAccount),
+			chips: directory ? all : top ? [top] : [],
+			tone: nameTone(all),
+			status: b.statuses.get(d.rota) ?? '',
 			face: directory ? (b.faces[faceKey(d.rota)] ?? null) : null,
 			card: directory
 				? {
@@ -143,6 +184,9 @@ export async function chatPeople(
 			chip: 'Leader',
 			leader: true,
 			teams: [],
+			chips: [{ kind: 'leader', label: 'Leader', tone: 'acc', filled: true }],
+			tone: 'acc',
+			status: '',
 			face: null,
 			card: null
 		});
@@ -218,6 +262,9 @@ export function roomPeople(
 			name: p.name,
 			first: p.first,
 			chip: p.chip,
+			chips: p.chips,
+			tone: p.tone,
+			status: p.status,
 			face: p.face,
 			card: p.card,
 			group: g

@@ -76,7 +76,10 @@
 					? 'A gallery is a set of cleared library pictures a team can look through and download. Start one, then pick its pictures.'
 					: 'When a leader shares a gallery with your team it shows up here, ready to download.'}
 				{#snippet action()}
-					{#if data.mayManage}<Button icon="plus" onclick={openNew}>New gallery</Button>{/if}
+					<!-- A phone already has this button docked at the foot: never draw it twice. -->
+					{#if data.mayManage}<span class="from-640">
+							<Button icon="plus" onclick={openNew}>New gallery</Button>
+						</span>{/if}
 				{/snippet}
 			</EmptyState>
 		</div>
@@ -125,6 +128,14 @@
 {/if}
 
 <style>
+	.from-640 {
+		display: none;
+	}
+	@media (min-width: 640px) {
+		.from-640 {
+			display: contents;
+		}
+	}
 	.col {
 		display: flex;
 		flex-direction: column;

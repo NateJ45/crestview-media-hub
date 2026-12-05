@@ -804,6 +804,12 @@ export const teamTours: Tour[] = [
 				place: 'right'
 			},
 			{
+				target: 'chat-bell',
+				title: 'What reaches you',
+				body: 'Choose All, Highlights, Mentions and replies or Nothing for this room, or mute it for a while.',
+				place: 'bottom'
+			},
+			{
 				target: 'chat-ask',
 				title: 'Ask the leaders',
 				body: 'A private room for you and the leaders only. Use it for anything you would rather not say in a room.',

@@ -363,7 +363,7 @@ describe('only server/chat.ts touches the chat tables', () => {
 				} else if (
 					/\.(ts|svelte)$/.test(n) &&
 					!n.endsWith('.spec.ts') &&
-					!p.replace(/\\/g, '/').endsWith('src/lib/server/chat.ts') &&
+					!/src\/lib\/server\/chat(-notify)?\.ts$/.test(p.replace(/\\/g, '/')) &&
 					/\bchat_(rooms|messages|reactions|reads|reports|emoji|gifs|mentions|emoji_recent|pictures|files|previews|message_previews|polls|poll_options|poll_votes|cards|card_answers|transcript_days)\b/.test(
 						readFileSync(p, 'utf8')
 					)

@@ -3,20 +3,36 @@
 //         library pictures that are public-ready (`isPublicReady`). Nothing anyone else posted.
 //   POST  {op, ...}: prefs (their own chat choices), room (room, level and/or mute), draft (room,
 //         body: kept for another device, emptied on send), fav (ref, on: a starred GIF).
+//   Build B: GET ?toasts=<after id> (what landed since, for the toast: first name and first words,
+//         only for rooms they can open and through their level and mute), ?saved=1 (their saved
+//         messages); POST status (their own words, never dates), save / unsave (message id),
+//         mute (pid, on: a person for themselves only), readall, announce (id: a leader of that room).
 // The person is always `locals` (`viewerOf`); every room is checked again by `accessForRoom`.
 // Nothing here is emailed, pushed or sent to the Sheet. Every refusal is a plain 400 or 404.
 import { error, json } from '@sveltejs/kit';
-import { env } from 'cloudflare:workers';
+import { env, waitUntil } from 'cloudflare:workers';
 import {
 	chatAvailable,
 	mayPostPictures,
 	myRecentPictures,
+	notifyChat,
 	saveChatPrefs,
 	saveDraft,
 	setGifFav,
 	setRoomPref,
 	viewerOf
 } from '#lib/server/chat.js';
+import { chatPeople, resolvePid } from '#lib/server/chat-people.js';
+import {
+	announceMessage,
+	chatToastsAfter,
+	listSaved,
+	markAllRead,
+	saveMessage,
+	setPersonMuted,
+	setStatus,
+	unsaveMessage
+} from '#lib/server/chat-notify.js';
 import { requireCan } from '#lib/server/guards.js';
 import { listMedia, mediaUrl } from '#lib/server/media.js';
 import type { RequestHandler } from './$types';
@@ -30,6 +46,14 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	requireCan(locals, 'chat.read', url);
 	const viewer = viewerOf(locals);
 	if (!(await chatAvailable(env.DB, viewer))) error(404, 'Not found');
+	if (url.searchParams.has('toasts')) {
+		const after = Number(url.searchParams.get('toasts'));
+		return json(await chatToastsAfter(env.DB, viewer, Number.isSafeInteger(after) ? after : 0), {
+			headers: noStore
+		});
+	}
+	if (url.searchParams.get('saved') === '1')
+		return json({ saved: await listSaved(env.DB, viewer) }, { headers: noStore });
 	if (!(await mayPostPictures(env.DB, viewer)))
 		return json({ mine: [], library: [] }, { headers: noStore });
 	const [mine, ready] = await Promise.all([
@@ -81,6 +105,40 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 			return answer(await saveDraft(env.DB, viewer, b.room, b.body));
 		case 'fav':
 			return answer(await setGifFav(env.DB, viewer, b.ref, b.on !== false));
+		case 'status': {
+			const r = await setStatus(env.DB, viewer, b.status);
+			return r.ok
+				? json({ ok: true, status: r.status }, { headers: noStore })
+				: json({ message: r.message }, { status: 400, headers: noStore });
+		}
+		case 'save':
+		case 'unsave': {
+			const id = Number(b.id);
+			if (b.op === 'unsave') return answer(await unsaveMessage(env.DB, viewer, id));
+			const r = await saveMessage(env.DB, viewer, id);
+			return r.ok
+				? json({ ok: true }, { headers: noStore })
+				: json({ message: r.message }, { status: 400, headers: noStore });
+		}
+		case 'mute': {
+			// An opaque id, resolved among the people chat may draw: never a name from the page.
+			const people = await chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(
+				() => new Map()
+			);
+			return answer(
+				await setPersonMuted(env.DB, viewer, resolvePid(people, b.pid), b.on !== false)
+			);
+		}
+		case 'readall':
+			return answer(true, { rooms: await markAllRead(env.DB, viewer) });
+		case 'announce': {
+			const r = await announceMessage(env.DB, viewer, Number(b.id), {
+				adminEmails: env.ADMIN_EMAILS
+			});
+			if (!r.ok) return json({ message: r.message }, { status: 400, headers: noStore });
+			waitUntil(notifyChat(env, r.roomId, r.rev));
+			return json({ ok: true, copied: r.copied }, { headers: noStore });
+		}
 		default:
 			error(400, 'Unknown');
 	}

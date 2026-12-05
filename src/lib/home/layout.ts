@@ -80,6 +80,12 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 			case 'new-since':
 				cells.push({ key: 'new-since', want: 5, tablet: 6 });
 				break;
+			case 'chat':
+				cells.push({ key: 'chat', want: 5, tablet: 6 });
+				break;
+			case 'faith':
+				cells.push({ key: 'faith', want: 7, tablet: 12 });
+				break;
 			case 'team-week':
 				cells.push({ key: 'team-week', want: 7, tablet: 6 });
 				break;

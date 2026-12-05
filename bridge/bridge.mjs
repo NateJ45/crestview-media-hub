@@ -17,6 +17,7 @@ import { HubLink, Reporter } from './src/hub.mjs';
 import { ObsAdapter } from './src/adapters/obs.mjs';
 import { ProPresenterAdapter } from './src/adapters/propresenter.mjs';
 import { X32Adapter } from './src/adapters/x32.mjs';
+import { CommandGate } from './src/commands.mjs';
 import { FakeBooth } from './src/adapters/fake.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -71,9 +72,20 @@ if (flag('--fake')) {
 	}
 	if (config.propresenter?.enabled) {
 		const r = reporter();
-		adapters.push(
-			new ProPresenterAdapter(config.propresenter, { report: (m) => r.report(m), log })
-		);
+		const pl = reporter();
+		const pp = new ProPresenterAdapter(config.propresenter, {
+			report: (m) => r.report(m),
+			reportPlaylist: (m) => pl.report(m),
+			log
+		});
+		adapters.push(pp);
+		// The hub's one command, a stage message: signature, age and repeat are checked first.
+		const gate = new CommandGate(secret);
+		hub.oncommand = (raw) => {
+			const cmd = gate.accept(raw);
+			if (cmd) void pp.stage(cmd.op, cmd.text);
+			else log('A command from the hub was refused (unsigned, old, repeated or the wrong shape)');
+		};
 	}
 	if (config.x32?.enabled) {
 		const r = reporter();

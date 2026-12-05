@@ -39,6 +39,7 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 		'next',
 		'resume',
 		'new-since',
+		'chat',
 		'team-week',
 		'help',
 		'invite',
@@ -52,17 +53,29 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 		'team-week',
 		'resume',
 		'new-since',
+		'chat',
 		'invite',
 		'note',
 		'together',
 		'set-up'
 	],
-	social: ['greeting', 'team-week', 'resume', 'new-since', 'invite', 'note', 'together', 'set-up'],
+	social: [
+		'greeting',
+		'team-week',
+		'resume',
+		'new-since',
+		'chat',
+		'invite',
+		'note',
+		'together',
+		'set-up'
+	],
 	avCreative: [
 		'greeting',
 		'next',
 		'resume',
 		'new-since',
+		'chat',
 		'team-week',
 		'help',
 		'invite',
@@ -75,6 +88,7 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 		'greeting',
 		'next',
 		'new-since',
+		'chat',
 		'note',
 		'team-week',
 		'together',
@@ -82,8 +96,13 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 		'help',
 		'set-up'
 	],
-	other: ['greeting', 'next', 'new-since', 'set-up']
+	other: ['greeting', 'next', 'new-since', 'chat', 'set-up']
 };
+
+function withFaith(ids: readonly ModuleId[]): ModuleId[] {
+	const at = ids.indexOf('new-since');
+	return at < 0 ? [...ids, 'faith'] : [...ids.slice(0, at + 1), 'faith', ...ids.slice(at + 1)];
+}
 
 /** Sunday mode's four phase modules: each draws only in its own phase. */
 const SUNDAY_IDS = ['sunday-eve', 'sunday-arrive', 'sunday-during', 'sunday-after'] as const;
@@ -92,7 +111,8 @@ const SUNDAY_IDS = ['sunday-eve', 'sunday-arrive', 'sunday-during', 'sunday-afte
 export const ORDERS = Object.fromEntries(
 	Object.entries(BASE).map(([persona, ids]) => [
 		persona,
-		ids.flatMap((id) => (id === 'greeting' ? [id, ...SUNDAY_IDS] : [id]))
+		// Today's faith sits right after "New since" (5 + 7 columns), or last when there is none.
+		withFaith(ids).flatMap((id) => (id === 'greeting' ? [id, ...SUNDAY_IDS] : [id]))
 	])
 ) as unknown as Record<Persona, readonly ModuleId[]>;
 
@@ -104,7 +124,7 @@ export const LIVE_MODULES: readonly ModuleId[] = ['greeting', 'next', 'help', ..
  * duty that morning and in every `during` phase. By registry key, so it holds when 4b and 4c
  * land their modules. Modules that do not exist yet are simply never in the list to hide.
  */
-export const HIDDEN_ON_DAY: readonly ModuleId[] = ['resume', 'note', 'new-since', 'invite'];
+export const HIDDEN_ON_DAY: readonly ModuleId[] = ['resume', 'note', 'new-since', 'invite', 'chat'];
 
 /** Everything but these folds away for someone on duty while the service is on. */
 export const KEPT_ON_DUTY_DURING: readonly ModuleId[] = ['greeting', ...SUNDAY_IDS];

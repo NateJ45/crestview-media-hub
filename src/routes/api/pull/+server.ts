@@ -16,9 +16,11 @@ import { arrivalsOn } from '#lib/arrivals.js';
 import { awayHubOn } from '#lib/away-dates.js';
 import { maybeCheckAway } from '#lib/server/away-dates.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
+import { runHubEvents } from '#lib/server/hub-run.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
 import { refreshVerseCache } from '#lib/server/bible-api.js';
+import { faithRefsFor } from '#lib/server/faith.js';
 import { refreshPlanningCenter } from '#lib/server/planning-center.js';
 import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
@@ -39,7 +41,14 @@ async function refreshTodaysVerses(): Promise<void> {
 	const refs = [now, new Date(now.getTime() + 24 * 60 * 60 * 1000)].map(
 		(d) => verseFor(list, todayIso(d)).ref
 	);
-	await refreshVerseCache(env.DB, env.BIBLE_API_KEY, refs, { now });
+	// The faith pages' Scripture (docs/CHAT-NEXT-PLAN.md section 6): the week's catechism proofs,
+	// the Daily Office lessons and M'Cheyne's chapters (only while someone opted in), the
+	// anniversary blessings. Today's first, at most 16 a pull; the cache keeps each for 30 days.
+	const faith = await faithRefsFor(env.DB, [
+		todayIso(now),
+		todayIso(new Date(now.getTime() + 864e5))
+	]);
+	await refreshVerseCache(env.DB, env.BIBLE_API_KEY, [...refs, ...faith.slice(0, 16)], { now });
 }
 
 export const POST: RequestHandler = async ({ request }) => {
@@ -76,6 +85,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Planning Center plans into the worship order (off unless switched on and both PCO_*
 		// secrets are set): at most every 10 minutes. Never throws; unset token = no request.
 		if (env.PCO_APP_ID && env.PCO_SECRET) waitUntil(refreshPlanningCenter(env.DB, env));
+		// Outside services (Setup, "Outside services"; each off until switched on and its secrets
+		// set): their producers store short events for the chat to turn into lines. Never throws.
+		waitUntil(runHubEvents(env.DB, env as unknown as Record<string, unknown>));
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();

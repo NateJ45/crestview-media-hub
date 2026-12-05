@@ -56,7 +56,11 @@ describe('what may be pushed', () => {
 			[
 				'ask',
 				'cant',
+				'chat-announcement',
+				'chat-dm',
 				'chat-mention',
+				'chat-reply',
+				'chat-room',
 				'checkin',
 				'confirm',
 				'email-failed',

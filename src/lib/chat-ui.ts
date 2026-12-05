@@ -109,6 +109,7 @@ export interface Shelf {
 
 export const roomHref = (id: string) => `/my/chat/r/${encodeURIComponent(id)}`;
 export const MENTIONS_HREF = '/my/chat/mentions';
+export const SAVED_HREF = '/my/chat/saved';
 
 export interface RoomGroup {
 	key: string;

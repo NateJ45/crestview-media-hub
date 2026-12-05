@@ -8,7 +8,7 @@ import { giphyPicture, GIPHY_REF_RE } from './giphy.js';
 export type Density = 'cozy' | 'compact';
 export type Spacing = 'standard' | 'roomy';
 export type DmFrom = 'team' | 'leaders';
-export type Level = 'all' | 'mentions' | 'nothing';
+export type Level = 'all' | 'highlights' | 'mentions' | 'nothing';
 
 export interface ChatPrefs {
 	density: Density;
@@ -19,6 +19,8 @@ export interface ChatPrefs {
 	dmFrom: DmFrom;
 	roomLevel: Level;
 	dmLevel: Level;
+	/** A short chime when a message lands while the hub is open. Off by default. */
+	sounds: boolean;
 }
 
 export const DEFAULT_PREFS: ChatPrefs = {
@@ -29,13 +31,14 @@ export const DEFAULT_PREFS: ChatPrefs = {
 	spacing: 'standard',
 	dmFrom: 'team',
 	roomLevel: 'mentions',
-	dmLevel: 'all'
+	dmLevel: 'all',
+	sounds: false
 };
 
 const DENSITIES: readonly Density[] = ['cozy', 'compact'];
 const SPACINGS: readonly Spacing[] = ['standard', 'roomy'];
 const DM_FROM: readonly DmFrom[] = ['team', 'leaders'];
-export const LEVELS: readonly Level[] = ['all', 'mentions', 'nothing'];
+export const LEVELS: readonly Level[] = ['all', 'highlights', 'mentions', 'nothing'];
 
 export const isLevel = (v: unknown): v is Level => LEVELS.includes(v as Level);
 
@@ -62,12 +65,14 @@ export function cleanPrefs(
 	if (isLevel(raw.dmLevel)) out.dmLevel = raw.dmLevel;
 	if ('avatars' in raw) out.avatars = onOff(raw.avatars, out.avatars);
 	if ('clock24' in raw) out.clock24 = onOff(raw.clock24, out.clock24);
+	if ('sounds' in raw) out.sounds = onOff(raw.sounds, out.sounds);
 	if ('gifAutoplay' in raw) out.gifAutoplay = onOff(raw.gifAutoplay, out.gifAutoplay);
 	return out;
 }
 
 export const LEVEL_WORDS: Record<Level, string> = {
 	all: 'All messages',
+	highlights: 'Highlights',
 	mentions: 'Mentions and replies',
 	nothing: 'Nothing'
 };
@@ -99,6 +104,33 @@ export function muteUntil(choice: unknown, now = new Date()): string | null | un
 /** Is a stored mute still on? */
 export const muted = (until: string | null | undefined, now = new Date()): boolean =>
 	until === 'forever' || (!!until && until > now.toISOString());
+
+// ---------- what a level lets through (build B delivers; docs/REFERENCE.md "Team chat") ----------
+
+/** What a message is to the person it may notify. */
+export type ChatReach = 'mention' | 'reply' | 'announcement' | 'pinned' | 'plain';
+
+/**
+ * Does a level let this reach through? Mentions and replies pass at every level but Nothing;
+ * Highlights adds announcements and pinned messages; All adds every plain message. A mute holds
+ * all of it back while it lasts (the caller checks `muted()` first). Pure.
+ */
+export function levelPasses(level: Level, reach: ChatReach): boolean {
+	if (level === 'nothing') return false;
+	if (reach === 'mention' || reach === 'reply') return true;
+	if (reach === 'announcement' || reach === 'pinned')
+		return level === 'all' || level === 'highlights';
+	return level === 'all';
+}
+
+/** The level that governs one room: its own choice, else the default for DMs or for rooms. */
+export function levelFor(
+	prefs: Pick<ChatPrefs, 'roomLevel' | 'dmLevel'>,
+	room: { level: Level | null } | undefined,
+	isDm: boolean
+): Level {
+	return room?.level ?? (isDm ? prefs.dmLevel : prefs.roomLevel);
+}
 
 // ---------- the settings menu ----------
 

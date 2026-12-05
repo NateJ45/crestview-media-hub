@@ -57,3 +57,81 @@ export async function recentPictures(): Promise<{ mine: PlusPicture[]; library: 
 		return { mine: [], library: [] };
 	}
 }
+
+// ---------- build B: status, saved messages, muting a person, mark all read, announcements ----------
+
+/** What the server said when it refused, in plain words, else null. */
+async function refusal(res: Response | null): Promise<string | null> {
+	if (res?.ok) return null;
+	const j = (await res?.json().catch(() => null)) as { message?: string } | null;
+	return j?.message ?? 'That did not work. Try again in a moment.';
+}
+
+/** The person's own status words ('' clears it). Null when saved, else the reason. */
+export async function saveStatus(status: string): Promise<string | null> {
+	return refusal(await post({ op: 'status', status }));
+}
+
+/** Save or take back a message on the person's own list. Null when done, else the reason. */
+export async function saveMessageMark(id: number, on: boolean): Promise<string | null> {
+	return refusal(await post({ op: on ? 'save' : 'unsave', id }));
+}
+
+/** Mute or unmute one person for the person themselves (an opaque id). */
+export async function mutePerson(pid: string, on: boolean): Promise<boolean> {
+	return !!(await post({ op: 'mute', pid, on }))?.ok;
+}
+
+/** Mark every room and direct message read. */
+export async function readAll(): Promise<boolean> {
+	return !!(await post({ op: 'readall' }))?.ok;
+}
+
+/** A leader marks a message as an announcement. Null when done, else the reason. */
+export async function announce(id: number): Promise<string | null> {
+	return refusal(await post({ op: 'announce', id }));
+}
+
+export interface ChatToastItem {
+	id: number;
+	room: string;
+	href: string;
+	who: string;
+	words: string;
+	place: string;
+	at: string;
+}
+
+/** What landed after message id `after` (the toast poll). Null on any failure. */
+export async function toastsAfter(
+	after: number
+): Promise<{ toasts: ChatToastItem[]; newest: number; sounds: boolean } | null> {
+	try {
+		const res = await fetch(`${ME}?toasts=${after}`, { headers: { accept: 'application/json' } });
+		return res.ok
+			? ((await res.json()) as { toasts: ChatToastItem[]; newest: number; sounds: boolean })
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+export interface SavedRow {
+	id: number;
+	room: string;
+	roomLabel: string;
+	who: string;
+	words: string;
+	at: string;
+	savedAt: string;
+	href: string;
+}
+
+export async function loadSaved(): Promise<SavedRow[]> {
+	try {
+		const res = await fetch(`${ME}?saved=1`, { headers: { accept: 'application/json' } });
+		return res.ok ? ((await res.json()) as { saved: SavedRow[] }).saved : [];
+	} catch {
+		return [];
+	}
+}

@@ -155,6 +155,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'rota.draft': { area: 'Running the rota', words: 'Use the draft rota helper' },
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
 	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },
+	'stage.send': {
+		area: 'Running the rota',
+		words: 'Send a short message to the stage display, and clear it'
+	},
 	'booth.status': { area: 'Sundays and the team', words: 'See whether the booth is ready' },
 	'captions.run': { area: 'Running the rota', words: 'Run live captions from the booth' },
 	'captions.switch': { area: 'Running the rota', words: 'Switch live captions on or off' },
@@ -353,6 +357,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'search.ai': { sees: ['the search AI switch'], group: 'setup' },
 	'live.follow': { sees: ['the live run'], group: 'team' },
 	'live.call': { sees: ['calling the live run'], group: 'today' },
+	'stage.send': { sees: ['the stage message box on the live screen'], group: 'today' },
 	'booth.status': { sees: ['the booth lamps'], group: 'team' },
 	'integrations.manage': { sees: ['the booth links'], group: 'setup' },
 	'captions.run': { sees: ['live captions in the booth'], group: 'today' },

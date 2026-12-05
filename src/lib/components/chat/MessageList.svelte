@@ -10,6 +10,8 @@
 	// the answered person's first name and first words (or "Picture"); it jumps to the original.
 	// "Reply" quotes a message into the field (`onquote`); "Reply in thread" still opens a thread.
 	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
+	import { page } from '$app/state';
+	import { announce, saveMessageMark } from '#lib/chat-me.js';
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import { QUICK_REACTIONS, STATE_WORDS, place, type ChatMessage } from '#lib/chat.js';
 	import { clock, coarsePointer, fullTime, toneOf } from '#lib/chat-ui.js';
@@ -85,6 +87,33 @@
 	let pickerOpen = $state(false);
 	let pickerFor = $state<number | null>(null);
 	let pickerAnchor = $state<HTMLElement | null>(null);
+
+	// Build B: the person's saved messages, the people they muted for themselves, and the colour a
+	// writer's top role gives their name (all from the layout, never from the message).
+	const mutedPids = $derived(new Set((page.data as { mutedPids?: string[] }).mutedPids ?? []));
+	let savedSet = $state<Set<number>>(new Set());
+	$effect.pre(() => {
+		savedSet = new Set((page.data as { savedIds?: number[] }).savedIds ?? []);
+	});
+	let shownMuted = $state<Set<number>>(new Set());
+	const folded = (m: ChatMessage) =>
+		!!m.pid && mutedPids.has(m.pid) && !feed.oversee && !m.mine && !shownMuted.has(m.id);
+	const roleTone = (pid?: string): string | undefined => {
+		const t = pid
+			? (page.data as { chatPeople?: Record<string, { tone?: string | null }> }).chatPeople?.[pid]
+					?.tone
+			: null;
+		return t ? `var(--${t})` : undefined;
+	};
+
+	/** Scroll to the "New messages" line (the first message this person had not read). */
+	export function toFirstUnread(): boolean {
+		const el = document.getElementById(`${idPrefix}new`);
+		if (!el) return false;
+		near = false;
+		el.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+		return true;
+	}
 
 	export function toEnd(smooth = false) {
 		list?.scrollTo({ top: list.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
@@ -199,6 +228,16 @@
 				onselect: () => void run(feed.setPin(m.id, !m.pinned))
 			});
 		if (m.body) items.push({ label: 'Copy text', onselect: () => void copy(m) });
+		items.push({
+			label: savedSet.has(m.id) ? 'Remove from saved' : 'Save message',
+			onselect: () => void toggleSaved(m)
+		});
+		if (feed.pin && m.root == null)
+			items.push({
+				label: 'Mark as announcement',
+				onselect: () =>
+					void announce(m.id).then((why) => (note = why ?? 'Marked as an announcement.'))
+			});
 		if (canReport(m)) items.push({ label: 'Report to the leaders', onselect: () => openReport(m) });
 		if (feed.moderate)
 			items.push({ label: 'Hide', onselect: () => void run(feed.act('hide', m.id)), danger: true });
@@ -209,6 +248,16 @@
 				danger: true
 			});
 		return items;
+	}
+	async function toggleSaved(m: ChatMessage) {
+		const on = !savedSet.has(m.id);
+		const why = await saveMessageMark(m.id, on);
+		if (why) {
+			note = why;
+			return;
+		}
+		savedSet = new Set(on ? [...savedSet, m.id] : [...savedSet].filter((i) => i !== m.id));
+		note = on ? 'Saved. Find it under Saved messages.' : 'Taken off your saved messages.';
 	}
 	const canReply = (m: ChatMessage) => !!onreply && m.root == null && m.state === 'shown';
 	const canQuote = (m: ChatMessage) => !!onquote && m.root == null && m.state === 'shown';
@@ -244,7 +293,15 @@
 					<li class="day"><span>{p.day}</span></li>
 				{/if}
 				{#if p.isNew}
-					<li class="new" in:rise><span>New</span></li>
+					<li class="new" id="{idPrefix}new" in:rise><span>New messages</span></li>
+				{/if}
+				{#if folded(m)}
+					<li class="folded">
+						<span>A message from someone you muted.</span>
+						<button type="button" onclick={() => (shownMuted = new Set([...shownMuted, m.id]))}>
+							Show it
+						</button>
+					</li>
 				{/if}
 				<li
 					id="{idPrefix}{m.id}"
@@ -257,6 +314,7 @@
 					class:quiet={m.state !== 'shown'}
 					class:flash={flash === m.id}
 					class:root={rootId === m.id}
+					class:muted-away={folded(m)}
 				>
 					{#if m.ref}
 						{@const r = m.ref}
@@ -294,12 +352,15 @@
 										type="button"
 										class="who"
 										data-hue={toneOf(m.who)}
+										style:color={roleTone(m.pid)}
 										onclick={(e) => onperson(m.who, e.currentTarget, m.pid)}
 									>
 										{m.who}
 									</button>
 								{:else}
-									<span class="who" data-hue={toneOf(m.who)}>{m.who}</span>
+									<span class="who" data-hue={toneOf(m.who)} style:color={roleTone(m.pid)}>
+										{m.who}
+									</span>
 								{/if}
 								{#if m.chip}<span class="chip">{m.chip}</span>{/if}
 								<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
@@ -706,6 +767,33 @@
 		flex: 1;
 		height: 1px; /* raw-ok: a hairline */
 		background: var(--acc);
+	}
+	/* A muted person's message folds shut for you alone; leaders still read everything. */
+	.folded {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: var(--s-1) 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.folded button {
+		min-height: var(--s-8);
+		padding: 0 var(--s-2);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--acc);
+		font: inherit;
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.folded button:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
+	}
+	.msg.muted-away {
+		display: none;
 	}
 	.new span {
 		padding: 0 var(--s-1h);
