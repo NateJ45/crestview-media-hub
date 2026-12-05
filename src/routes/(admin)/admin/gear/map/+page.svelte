@@ -1,0 +1,66 @@
+<script lang="ts">
+	// The leaders' list of booth maps: one for each room.
+	import MapArchiveButton from '#lib/components/gear/MapArchiveButton.svelte';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
+	import { mapEditHref } from '#lib/gear-map.js';
+	import { spotEditHref } from '#lib/shot-spots.js';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+</script>
+
+<svelte:head><title>Booth maps · Gear · Leaders · Crestview Media Team</title></svelte:head>
+
+<div class="page-wrap page-col">
+	<PageHeader
+		title="Booth maps"
+		back={{ href: '/admin/gear', label: 'Gear' }}
+		lede="One map for each room: the boxes and the cables between them. The team sees them under Gear, Map."
+		primary={{ label: 'New map', icon: 'plus', href: '/admin/gear/map/new' }}
+	/>
+	{#if form && 'message' in form}<Notice>{form.message}</Notice>{/if}
+
+	{#if data.maps.length}
+		<Card title="Rooms" figure={data.maps.length} pad="flush">
+			<ul class="ui-list">
+				{#each data.maps as m (m.id)}
+					<ListRow
+						title={m.room}
+						facts={[
+							m.kind === 'shots' ? 'Shot spots' : null,
+							m.name,
+							`${m.boxes} ${m.boxes === 1 ? 'box' : 'boxes'}`
+						]}
+						href={m.kind === 'shots' ? spotEditHref(m.id) : mapEditHref(m.id)}
+					>
+						{#snippet trailing()}
+							<MapArchiveButton id={m.id} action="archive" label="Archive" />
+						{/snippet}
+					</ListRow>
+				{/each}
+			</ul>
+		</Card>
+	{:else}
+		<EmptyState title="No booth map yet" icon="layers">
+			Draw one for each room, then the team can follow a signal from the desk to the stream.
+			{#snippet action()}
+				<Button href="/admin/gear/map/new" icon="plus">New map</Button>
+			{/snippet}
+		</EmptyState>
+	{/if}
+
+	{#if data.archived.length}
+		<Card title="Archived" figure={data.archived.length} pad="flush">
+			<ul class="ui-list">
+				{#each data.archived as m (m.id)}
+					<ListRow title={m.room} facts={[m.name]}>
+						{#snippet trailing()}
+							<MapArchiveButton id={m.id} action="unarchive" label="Bring back" />
+						{/snippet}
+					</ListRow>
+				{/each}
+			</ul>
+		</Card>
+	{/if}
+</div>

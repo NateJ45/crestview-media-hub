@@ -510,6 +510,26 @@ describe('public redesign, second schema stage', () => {
 		expect(ok({ ...stage, buttons: [{ label: 'x', href: 'data:text/html,hi' }] })).toBe(false);
 	});
 
+	it('accepts the Subsplash sermons block and rejects bad fields', () => {
+		const sermons = {
+			id: 'sermons',
+			type: 'sermons',
+			title: 'Latest sermons',
+			lede: 'Catch up.',
+			count: 3,
+			link: { label: 'Every sermon', href: 'https://subsplash.com/u/example/media' }
+		};
+		expect(ok(sermons)).toBe(true);
+		expect(ok({ ...sermons, link: null })).toBe(true);
+		const { count: _c, ...noCount } = sermons;
+		expect(ok(noCount)).toBe(true);
+		expect(ok({ ...sermons, count: 0 })).toBe(false);
+		expect(ok({ ...sermons, count: 7 })).toBe(false);
+		expect(ok({ ...sermons, link: { label: 'x', href: 'javascript:alert(1)' } })).toBe(false);
+		// The sermons themselves are live data, never stored in the page.
+		expect(ok({ ...sermons, items: [{ title: 'frozen' }] })).toBe(false);
+	});
+
 	it('gives every new block a plain-words entry', () => {
 		for (const type of [
 			'statement',

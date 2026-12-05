@@ -680,3 +680,16 @@ export async function wordsNameMinor(
 		return true;
 	return [...minors.values()].some((m) => namesAny(text, names(m.person)));
 }
+
+/**
+ * Is this person under 18 today? A yes/no for the one place that has to keep young people out
+ * (team chat while the hub setting chatMinors is off): never any detail, never shown to a person.
+ */
+export async function isMinorNow(
+	db: D1Database,
+	person: string,
+	today = todayIso()
+): Promise<boolean> {
+	if (!person.trim()) return false;
+	return (await liveRow(db, person, today)) !== null;
+}

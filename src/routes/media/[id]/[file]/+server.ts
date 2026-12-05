@@ -19,6 +19,7 @@ import {
 } from '#lib/server/media.js';
 import { isGearPhoto } from '#lib/server/gear.js';
 import { isPrepMedia } from '#lib/server/prep.js';
+import { isReviewVideo } from '#lib/server/video-review.js';
 import { mediaResponse, PUBLIC_MEDIA_CACHE } from '#lib/server/media-serve.js';
 import type { RequestHandler } from './$types';
 
@@ -55,7 +56,19 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 		!!locals.user &&
 		(can(locals.roles, 'prep.read') || can(locals.roles, 'loop.view')) &&
 		(await isPrepMedia(env.DB, m.id));
-	if (!open && !mayManage && !mayGear && !mayPrep) error(404, 'Not found');
+	// A video under review needs no release either: signed-in review people only (README "Video
+	// review"). It never reaches a public page, because public pages need isPublicReady.
+	const mayReview =
+		!open &&
+		!mayManage &&
+		!mayGear &&
+		!mayPrep &&
+		!!locals.user &&
+		can(locals.roles, 'reviews.read') &&
+		isVideo(m)
+			? await isReviewVideo(env.DB, m.id)
+			: false;
+	if (!open && !mayManage && !mayGear && !mayPrep && !mayReview) error(404, 'Not found');
 	const res = await mediaResponse(env.MEDIA, key, {
 		range: isVideo(m) && params.file === 'video.mp4' ? request.headers.get('range') : null,
 		type,

@@ -12,6 +12,7 @@
 // Read state: for_you_seen.seen_at is a forward-only cursor ("Mark all read");
 // notification_reads marks single items. Unread = neither.
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import { deliveredFor } from './media-requests.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import {
 	badgeFor,
@@ -43,6 +44,7 @@ import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
+import { noticesFor as reviewNoticesFor } from './video-review.js';
 import { listEvents, placesGivenTo, shortEvents, SHORT_DAYS } from './events.js';
 import { youthAccountOn } from './hub-settings.js';
 import { eventTimeWords, openWords, rolesOf } from '#lib/events.js';
@@ -421,6 +423,32 @@ const newShoots: ForYouSource = {
 				detail: `${day(s.date)}, ${KIND_WORDS[s.kind]}. ${spotsWords(s)}.`,
 				href: '/my/shoots'
 			}));
+	}
+};
+
+/**
+ * Video review (README "Video review"): comments on, or a leader's answer to, a version YOU added.
+ * Counts and the review's title only: never who commented or what they said. Hub only (`push`
+ * stays off in KIND_META), keyed so a new comment is a new unread item.
+ */
+const myReviews: ForYouSource = {
+	kind: 'review',
+	cap: 'reviews.read',
+	async load(db, v) {
+		const list = await reviewNoticesFor(db, v.key ?? v.rota, daysAgo(v.now, RECENT_DAYS));
+		return list.map((n) => ({
+			kind: 'review' as const,
+			key: n.key,
+			at: n.at,
+			title:
+				n.kind === 'comments'
+					? `${n.count === 1 ? 'A comment' : `${n.count} comments`} on ${n.title}`
+					: n.decision === 'approved'
+						? `${n.title} is approved`
+						: `${n.title} needs changes`,
+			detail: `Version ${n.version}`,
+			href: `/my/social/reviews/${n.reviewId}`
+		}));
 	}
 };
 
@@ -1094,6 +1122,55 @@ const myFaultFixed: ForYouSource = {
 	}
 };
 
+/**
+ * "The Camera 2 was due back Tue 9 Dec": the borrower's own open loan, from the day after its due
+ * day. Matched on the stored person (`gear_loans.person`, the rota name) to the signed-in person.
+ * Neutral words, nobody named, never red, hub only (`push` stays off in KIND_META).
+ */
+const myKitDue: ForYouSource = {
+	kind: 'kit-due',
+	cap: 'shoots.read',
+	async load(db, v) {
+		const { results } = await db
+			.prepare(
+				`SELECT l.id AS id, l.due_on AS due, g.name AS gear FROM gear_loans l
+				 JOIN gear g ON g.id = l.gear_id
+				 WHERE l.person = ? AND l.returned_at IS NULL AND l.archived_at IS NULL AND l.due_on < ?
+				 ORDER BY l.due_on LIMIT 10`
+			)
+			.bind(v.rota, v.today)
+			.all<{ id: string; due: string; gear: string }>();
+		return results.map((r) => ({
+			kind: 'kit-due' as const,
+			key: `kit-due:${r.id}`,
+			at: `${r.due}T12:00:00.000Z`,
+			title: `The ${r.gear} was due back ${shortDay(r.due)}`,
+			detail: 'Bring it back when you can, or take it again if you still need it.',
+			href: '/my/shoots'
+		}));
+	}
+};
+
+/**
+ * A media request you sent was delivered: a heads-up in the hub only (never pushed, never
+ * emailed). The person is the signed-in rota person, never a form field; names nobody else.
+ */
+const requestDelivered: ForYouSource = {
+	kind: 'request-delivered',
+	cap: 'requests.send',
+	async load(db, v) {
+		const rows = await deliveredFor(db, v.rota, daysAgo(v.now, RECENT_DAYS));
+		return rows.map((r) => ({
+			kind: 'request-delivered' as const,
+			key: `request-delivered:${r.id}`,
+			at: r.at,
+			title: `Your request is done: ${r.title}`,
+			detail: 'Open it to see where to find it.',
+			href: '/my/requests'
+		}));
+	}
+};
+
 /** Every kind, each with the capability it needs. */
 /**
  * The coming day's order of worship has not come in, or did not read well: the overview's
@@ -1162,6 +1239,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	sundayChanged,
 	newSundays,
 	newShoots,
+	myReviews,
 	newEvents,
 	eventCrew,
 	xpMoments,
@@ -1186,6 +1264,8 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	swapApprove,
 	faultsStopping,
 	myFaultFixed,
+	requestDelivered,
+	myKitDue,
 	orderWatch,
 	youthChecks
 ];

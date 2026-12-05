@@ -1,4 +1,4 @@
-// Sunday content prep (D1: prep_series, prep_needs, prep_slides; migration 0141). App-owned:
+// Sunday content prep (D1: prep_series, prep_needs, prep_slides; migration 0154). App-owned:
 // nothing goes to the Sheet, nobody is emailed or pushed. Archive, never delete. The person on
 // every write is `locals.rota` (a name), and audit rows hold ids and counts only.
 //

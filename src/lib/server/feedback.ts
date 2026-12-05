@@ -24,6 +24,8 @@ export interface FeedbackInput {
 	kind?: unknown;
 	path?: unknown;
 	sunday?: unknown;
+	/** A booth map suggestion: the map, and the box or line on it (or empty). */
+	map?: { id: string; part: string };
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -46,8 +48,8 @@ export async function sendFeedback(
 	// The count and the write are one statement, so a burst cannot slip past the limit.
 	const r = await db
 		.prepare(
-			`INSERT INTO feedback (id, created_at, person, name, doing, message, kind, path, sunday)
-			 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+			`INSERT INTO feedback (id, created_at, person, name, doing, message, kind, path, sunday, map_id, map_part)
+			 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?12, ?13
 			 WHERE (SELECT COUNT(*) FROM feedback WHERE person = ?3 AND created_at > ?10) < ?11`
 		)
 		.bind(
@@ -61,7 +63,9 @@ export async function sendFeedback(
 			cleanPath(input.path),
 			input.sunday === true ? 1 : 0,
 			dayAgo,
-			PER_PERSON_PER_DAY
+			PER_PERSON_PER_DAY,
+			input.map?.id ?? '',
+			input.map?.part ?? ''
 		)
 		.run();
 	if (!(r.meta?.changes ?? 0))
@@ -119,6 +123,47 @@ export async function listFeedback(db: D1Database, limit = 200): Promise<Feedbac
 		stateBy: r.state_by,
 		archived: !!r.archived_at
 	}));
+}
+
+/** Open suggestions for one booth map (Feedback items that name it), newest first. First names only. */
+export async function mapSuggestions(
+	db: D1Database,
+	mapId: string
+): Promise<{ id: string; at: string; who: string; message: string; part: string }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT id, created_at, name, message, map_part FROM feedback
+			 WHERE map_id = ? AND state != 'done' AND archived_at IS NULL
+			 ORDER BY created_at DESC, id LIMIT 50`
+		)
+		.bind(mapId)
+		.all<{ id: string; created_at: string; name: string; message: string; map_part: string }>();
+	return results.map((r) => ({
+		id: r.id,
+		at: r.created_at,
+		who: (r.name ?? '').trim().split(/\s+/)[0] ?? '',
+		message: r.message,
+		part: r.map_part
+	}));
+}
+
+/** Marks a map suggestion Done, only when it really is about that map. A suggestion never changes the map. */
+export async function doneMapSuggestion(
+	db: D1Database,
+	mapId: string,
+	id: string,
+	by: string,
+	now = new Date()
+): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`UPDATE feedback SET state = 'done', state_at = ?, state_by = ? WHERE id = ? AND map_id = ?`
+		)
+		.bind(now.toISOString(), by, id, mapId)
+		.run();
+	if (!(r.meta?.changes ?? 0)) return false;
+	await audit(db, by, 'feedbackState', { id, state: 'done', map: mapId });
+	return true;
 }
 
 export async function countNewFeedback(db: D1Database): Promise<number> {

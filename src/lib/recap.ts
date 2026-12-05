@@ -5,6 +5,7 @@ import { plural } from './format.js';
 import { reasonInfo } from './thanks.js';
 import { longDate } from './team.js';
 import { FAULT_STATE_WORDS, type FaultState } from './faults.js';
+import { streamLine, type StreamSummary } from './booth.js';
 
 /** What the Live Sunday run says about the day, when there is one. */
 export interface LiveRun {
@@ -42,6 +43,11 @@ export interface RecapData {
 	thanks: number;
 	/** At most two, only from the show report's own words. */
 	nextTime: string[];
+	/**
+	 * The stream from OBS's timeline (booth bridge, #lib/booth.ts): minutes, starts and dropped
+	 * frames, counts only. Absent on older recaps and when OBS was not linked or never streamed.
+	 */
+	stream?: StreamSummary | null;
 }
 
 export const firstName = (rota: string): string => rota.trim().split(/\s+/)[0] ?? '';
@@ -64,7 +70,7 @@ export function checklistTotals(list: readonly RecapChecklist[]) {
 export const confirmedCount = (d: RecapData): number => d.served.filter((p) => p.confirmed).length;
 
 /** The starting words for the team news item; the coordinator can change every one of them. */
-export function recapWords(d: RecapData, viewers: number | null): string {
+export function recapWords(d: RecapData, viewers: number | null, stream = ''): string {
 	const names = d.served.map((p) => firstName(p.person));
 	const t = checklistTotals(d.checklists);
 	const out: string[] = [`Thank you to everyone who served on ${longDate(d.date)}.`];
@@ -77,6 +83,8 @@ export function recapWords(d: RecapData, viewers: number | null): string {
 				.join('\n')}`
 		);
 	if (d.live?.summary) out.push(`**The service:** ${d.live.summary}`);
+	if (d.stream) out.push(`**The stream:** ${streamLine(d.stream)}`);
+	if (stream) out.push(`**Watching the livestream:** ${stream}`);
 	if (viewers !== null) out.push(`**Watching online:** about ${viewers}.`);
 	if (d.nextTime.length)
 		out.push(`**Next time:**\n\n${d.nextTime.map((n) => `- ${n}`).join('\n')}`);

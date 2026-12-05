@@ -151,6 +151,45 @@ What is left: `/my/for-you` and the bell gather every notice source on each view
 (`FOR_YOU_SOURCES`, about 20 reads in parallel); the signed-in public home is about 450 ms
 locally.
 
+## Instant revisits, 2026-12-04
+
+Going back to a page waited for its data every time. Now the last copy shows at once and the
+fresh data replaces it in place (rules: README "Install and push", "Instant revisits").
+
+What is kept where:
+
+- **In the tab, memory only** (`src/lib/instant.ts`, wired in `src/hooks.client.ts`): the
+  `__data.json` of plain list and report pages (`isInstantMemory`; never an editor, detail or form page, so a refresh cannot re-seed fields while someone types), up to 5 minutes old, 30 entries, 1 MB each.
+  Gone on reload; emptied by any write, any sign in or out, and a change of `x-cv-who`.
+  It includes a few `/admin` reports and lists, since nothing touches disk.
+- **In the service worker, on disk**: only `isInstantSaved` (guides, `/my/help`), which were
+  already saved for offline. The saved copy answers first (`x-cv-stale`), the worker fetches the
+  network copy behind it, saves it and posts `cv-fresh` only if it differs.
+- **Never stale**: `/my`, This Sunday and its order, the checklist, "I'm here", cover, swaps,
+  availability, check-in, problems, details, settings, For you, quizzes and exams, the live
+  run; in `/admin` Today, Schedule, Roster, Setup, People, Enquiries, Faults, Shoots, Events,
+  Training, Away, Draft, Live. `instant.spec.ts` lists them.
+
+The swap is `invalidateAll` once the visit has settled on the page: the same components with new
+values, no animation, so there is no jump and nothing for reduced motion to change. If the fresh
+data equals what was shown, nothing happens.
+
+Measured with a local build (`wrangler dev`, fixture Sam), headless Chromium, click to the
+target page's content, milliseconds; three revisits each (`/my/rota`, `/my/team`,
+`/my/learn/library`). The data request was delayed 200 ms to stand in for production latency
+(local D1 answers in about a millisecond):
+
+| Size                  | Before (revisit) | After (revisit) |
+| --------------------- | ---------------- | --------------- |
+| Phone 390 px, +200 ms | 246 to 265       | 12 to 20        |
+| Desktop 1440, +200 ms | 249 to 263       | 12 to 18        |
+| Phone, no delay       | 41 to 54         | 6 to 18         |
+| Desktop, no delay     | 34 to 57         | 8 to 20         |
+
+First visits are unchanged (about 250 ms with the delay). Checked in a built app:
+`scripts/pwa-check.mjs` passes, and a guide's data came from the worker marked stale, in the
+same tab and after a reload, with the fresh copy fetched behind it.
+
 ## Shared cache, 2026-12-04
 
 The per-request cache forgets everything when the response leaves, so a Worker asked for the
@@ -165,7 +204,9 @@ Design (all in `src/lib/server/timing.ts`, inside the existing D1 wrapper, so no
   the Worker's memory, keyed by SQL plus bound values, handed out as a copy. A read that joins
   or selects from any other table (a person's confirmations, ticks, progress, roles, `role_grants`)
   is never kept, so nothing about one person's own rows crosses to another. Limits: 300 entries,
-  200 KB an entry, and a 5-minute age as a safety net only.
+  4,000,000 characters an entry and 12,000,000 in all (2026-12-05, "The course list"), and a
+  30-minute age as a safety net only (5 minutes until 2026-12-05: with requests spread over many
+  Workers, most found their copy expired, so pages ran about 107 queries instead of about 70).
 - **How it stays right.** `data_version` (migration 0138) has one counter per shared table. A
   request that wants a kept read first reads all counters (one tiny D1 call, shared by every
   cacheable read in that request), and a kept copy is used only if its table counters equal the
@@ -202,7 +243,15 @@ Production before the change (median of 7, `Server-Timing` as a browser sees it,
 | `/try`      |       12 | 127 ms |
 | `/sign-in`  |        9 | 139 ms |
 
-AFTER_TABLE
+After (deployed 2026-12-04, PR 385): not measured with the same method, because `Server-Timing`
+is now sent only to signed-in requests (the "Moving between pages" change), so a signed-out
+fetch no longer shows the call count. All public pages answer 200 on the live site (median of 9
+wall-clock fetches from this PC: `/` 341 ms, `/creative` 269, `/watch` 277, `/learn` 335,
+`/try` 278, `/sign-in` 260, against 167 for `/api/health`, which is the network floor here).
+To read the saving, open a signed-in page twice and compare `queries` and `cached` in the
+`Server-Timing` header: the second view should show `cached` above 0 and fewer `queries` than
+the first. Not measured: signed-in pages, with `D1_SIM_MS` (the local setup was not available in
+this session).
 
 ## Moving between pages, 2026-12-04
 
@@ -266,6 +315,190 @@ Looked at and left alone, with the reason (the fix there is not streaming):
   The page sits about 90 ms above the layout floor, and what is left is the order-arrived read
   after the Sunday chain, which feeds the ticket's own note.
 - `/admin/report`, `/my/this-sunday`, `/admin/recap` and the other pages over 300 ms: read, not timed read by read. Their secondary reads already run beside the lead read, so streaming them would not shorten the wait; most of the time is the frame (layouts), which is the navigation work above.
+
+## Live check, 2026-12-04
+
+After all four parts were deployed: a coordinator signed in on the live hub, Chrome on this PC
+(requests entered at CMH), 16 signed-in pages, the full `__data.json` of each (every layout
+plus the page, what a first visit or reload costs), 5 rounds. Pages that mark things read on
+load (For you, news) were left out. Fetched from a blank iframe so the tab's instant cache
+did not answer. `srv` is the `Server-Timing` total, `q` D1 queries, `c` reads answered from
+the shared cache.
+
+- **Typical request (57 of 75, all pages but `/my`):** median 245 ms on the server, 384 ms as
+  the browser saw it, 29 queries plus 15 shared-cache reads. About a third of every page's reads
+  now come from Worker memory.
+- **Instant revisits work live.** Fetched through the page's own `fetch`, repeat requests for
+  `/my/rota`, `/my/team`, `/my/gear`, `/my/learn` and `/my/learn/library` answered in 0 to 1
+  ms from the tab's memory; This Sunday and `/my` still went to the server, as they must.
+- **Page code is already there.** After a reload of `/my`, 18 page chunks had downloaded
+  before any tap (`preload-code="viewport"`). A tap on This Sunday (never stale) took 507 ms to
+  the new page.
+- **`/my` is the heaviest page:** median 679 ms on the server, 90 to 100 queries warm.
+- **One request in four is slow for a reason not yet found.** 18 of 75 requests, on any page,
+  ran about 130 queries and 40 shared reads instead of about 29 and 15, and took a median 613
+  ms on the server (848 ms in the browser). The extra is about the same size whatever the page,
+  so it is something in the frame or the hooks that runs now and then (a cold Worker, a
+  throttled housekeeping step or the session cache running out), not the page itself. Two of
+  the five `/my` requests had it too (about 200 queries). Found and fixed the same night: see
+  "The slow request in four".
+
+| Page               | 1st `srv` / q / c | warm median `srv` / q / c |
+| ------------------ | ----------------: | ------------------------: |
+| `/my`              |    977 / 200 / 73 |             679 / 96 / 41 |
+| `/my/rota`         |     219 / 25 / 13 |             261 / 25 / 13 |
+| `/my/this-sunday`  |     395 / 41 / 16 |             315 / 39 / 18 |
+| `/my/gear`         |     322 / 25 / 11 |             439 / 25 / 11 |
+| `/admin`           |     493 / 79 / 25 |             427 / 79 / 27 |
+| `/admin/people`    |    630 / 128 / 47 |             211 / 21 / 18 |
+| `/admin/roster`    |    590 / 124 / 40 |             153 / 20 / 11 |
+| `/admin/enquiries` |     170 / 22 / 11 |             167 / 22 / 11 |
+
+There is no signed-in production baseline from before 2026-12-04 to compare with: the earlier
+audits measured signed-in pages locally only.
+
+## The slow request in four, 2026-12-05
+
+Cause: `short-cache.ts` holds the rail's "Needs you" count and the overview behind it for 20
+seconds per Worker. When an entry ran out, the next request rebuilt it inline: about 86 extra
+queries before the page could answer. Locally (built app, `wrangler dev`, one Worker) it was
+every request at 20-second intervals, whatever the request rate (22 queries and about 25 ms,
+then 108 queries and 100 to 250 ms). Live, every Worker keeps its own 20-second clock, so about
+one request in four paid it.
+
+Fix: an entry past its 20 seconds but under 5 minutes old is answered at once and rebuilt in
+the background, once. Inside a request the rebuild waits until the response is built
+(`deferAfter` in `short-cache.ts`, started with `waitUntil` in `hooks.server.ts`): D1 runs one
+database's queries one at a time, so a rebuild started beside the page's own reads still held
+them up (tried first: 102 queries counted and 100 to 220 ms). Any write still clears the cache
+and the next request waits for a fresh count, so the person who changed something sees it at
+once; other Workers see it within about 20 seconds, as before. The first request on a fresh
+Worker still builds it inline. Tests in `short-cache.spec.ts`.
+
+After, same local test: 29 requests in a row at 22 queries and 20 to 66 ms, no spike. Live,
+16 page-only reads of `/admin/schedule` held at about 200 ms (one 458 ms outlier), with no
+pattern of one in four.
+
+## Shared reads with `json_each(?)`, 2026-12-05
+
+The shared cache skipped any read with `json_each(?)` in it, because the parser took
+`json_each` for a table outside `SHARED_TABLES`. That was every away lookup for a list of rows
+(`withAway`) and My Sundays' own services read, on every request. `sharedReadTables` now skips
+`json_each(...)` and `json_tree(...)`: they read only the bound value, which is already part of
+the cache key. A real table with one of those names still counts as a table. Locally, `/my`
+went from 44 queries and about 80 ms to 36 queries and about 40 ms (warm, whole request).
+
+## Public pages, 2026-12-05
+
+Three changes for signed-out visitors, each measured on the live hub from this PC (requests
+enter at CMH).
+
+1. **Edge cache** (PR 405, README "Edge cache"): Workers Caching answers a signed-out public
+   page and its `__data.json` before the Worker runs, for up to 300 s, purged by a leaders'
+   write, a changed pull and a planned publish. Signed-in requests show `cf-cache-status: BYPASS`.
+2. **First screen bytes** (PR 407): the Google Fonts stylesheet no longer holds up the first
+   paint (loads as `print`, switches to `all` on load); the film hero's video has no `poster`
+   while a still sits under it (the still is the LCP; the poster was a second 300 KB picture
+   at high priority); the job clip has no poster (its photo is under it); the Moments strip's
+   clip posters wait in `data-poster` until near or idle.
+3. **Fewer stylesheets** (this PR): `inlineStyleThreshold: 4096` puts every stylesheet under
+   4 KB into the page's `<style>`. `/try` went from 25 render-blocking stylesheets to 8 (the HTML
+   grew from 73 KB to 94 KB before compression, and it is edge cached).
+
+Wall clock, median of 9 `curl` fetches (`time_total`, new connection each time). After: the
+first fetch was a MISS, the other 8 were HITs.
+
+| Page          | before | after (edge cache) |
+| ------------- | -----: | -----------------: |
+| `/`           | 404 ms |             170 ms |
+| `/creative`   |    330 |                146 |
+| `/watch`      |    286 |                137 |
+| `/learn`      |    302 |                175 |
+| `/try`        |    268 |                156 |
+| `/sign-in`    |    269 |                148 |
+| `/api/health` |    152 |                153 |
+
+`/api/health` (never cached) is the network floor here, so a kept page now costs about as much
+as the connection itself.
+
+Lighthouse 12, mobile (simulated slow 4G and a 4x slower CPU), one run per page. These numbers
+move by a second or more from run to run on this PC (other sessions were building at the same
+time, and several runs failed with `NO_NAVSTART` and had to be repeated), so read the page
+weight and the LCP element as the firm part.
+
+| Page        | LCP before | LCP after 1 | LCP after 2 | weight before | weight after 2 | LCP element after  |
+| ----------- | ---------: | ----------: | ----------: | ------------: | -------------: | ------------------ |
+| `/`         |     12.2 s |      11.3 s |      10.3 s |    2.2-5.6 MB |         1.4 MB | hero still (`img`) |
+| `/creative` |      8.4 s |      11.0 s |       9.5 s |    3.8-7.2 MB |         4.6 MB | headline           |
+| `/watch`    |     failed |       7.0 s |       4.1 s |        487 KB |         469 KB | "off air" line     |
+| `/learn`    |     failed |      failed |       6.4 s |             - |         775 KB | lede               |
+| `/try`      |     failed |       6.4 s |       4.1 s |        487 KB |         470 KB | lede               |
+| `/sign-in`  |      6.1 s |       3.6 s |       5.6 s |        2.2 MB |         2.3 MB | a paragraph        |
+
+"after 1" is the edge cache alone, "after 2" adds the first-screen change. TBT stayed under 200
+ms and CLS at or under 0.014 on every page throughout. Before the first-screen change the home
+LCP element was the video poster; now it is the still, as designed. Home's weight swings
+because the hero video (about 0.5 MB) is sometimes fetched inside the test window.
+
+What is left, with the reason it was not done here:
+
+- **Smaller picture widths.** The media library makes only 1200 and 2400 px wide copies
+  (`MEDIA_WIDTHS`), so a phone downloads the 1200 copy of the hero (218 KB) where an 800 copy
+  would be about a third of that. Adding a width means re-making every library picture.
+- **Self-hosted Figtree and Newsreader.** Geist is already in `static/fonts`; the public faces
+  still come from Google, a second origin for the CSS and a third for the files. Moving them
+  means adding the font files (OFL) to the repo: left for Nathan to approve.
+- **The Turnstile check on `/sign-in`** fetches about 1.8 MB from `challenges.cloudflare.com`
+  in the test window. It is Cloudflare's own widget; loading it on the first focus of the
+  email field instead of at once would take it out of the first paint.
+- **Splitting the block renderers** (`PageBlocks` imports all 27 statically) needs a universal
+  load that imports the page's renderers before hydration; it was not tried, because with
+  the edge cache and the bytes above the JS is no longer what the first screen waits on
+  (TBT is low on every page).
+- `PageBlocks.css` (160 KB raw, 31 KB on the wire) is one render-blocking file for every
+  public page, 93% unused on `/creative`; splitting it follows the renderer split.
+
+## Batching reads started together (tried 2026-12-05, off)
+
+Live, `/my` (with the home modules on, as the hub runs) made about 78 D1 calls for the page
+alone and took 470 to 670 ms. The idea: D1 answers one database's statements one at a time and
+each call from the Worker is a round trip, so sending the reads a page starts together as one
+`batch` should save most of the trips.
+
+`timing.ts` can gather plain reads (`all`, `first`) asked for within three microtasks of each
+other in one request and send them as one `batch` (up to 50 statements). Only reads inside a
+request; writes, `raw` and anything outside a request run alone. A write sends the waiting reads
+first, so they still reach D1 before it. If a batch fails, each read runs again alone. With it
+on, Server-Timing counts a batch as one query and adds "N batched". Tests in
+`timing-batch.spec.ts`.
+
+Locally (`D1_SIM_MS=6`) `/my` went from 63 round trips to 18. Live it showed no gain: with it on,
+`/my` page-only had a median of 792 ms (26 trips carrying about 94 statements) and
+`/admin/schedule` 352 ms; with it off again an hour later, 857 ms and 396 ms. Both runs were
+slower than the 599 ms and 206 ms measured before it, because other work had landed in between
+and most requests reached a Worker whose shared cache was cold (about 107 queries and 10 cached,
+against about 70 queries and 47 cached on a warm one). So the comparison says "no measurable
+gain", and D1 Insights agrees that per-statement SQL time is tiny (about 0.3 ms) for most reads:
+the cost is how many statements a page sends and how big their results are.
+
+So it is off: `setBatching` in `hooks.server.ts` runs only with `D1_BATCH=on` (in `.dev.vars`
+locally, a Worker secret live), to measure again without a deploy.
+
+## The course list, 2026-12-05
+
+D1 Insights (`npx wrangler d1 insights crestview-media-hub --sort-by time`) put one statement far
+ahead of the rest: `listDocuments` for courses, about 2,600 runs a day at 13 ms each (34 s of D1
+time a day). The 31 course rows hold about 2.2 MB (the published copy and the working copy, 1.1
+MB each), so every call moved it all, and it was over the shared cache's 200,000-character limit
+for one result, so it was never kept.
+
+- `liveCourses` (readers) now selects only `slug`, `published_title` and `published_meta` of
+  published rows: half the size, the same courses.
+- The home's "what's new" reads `publishedCourseStamps` (slug, title, when), not the whole list.
+- The shared cache keeps a result of up to 4,000,000 characters, under a budget of 12,000,000 for
+  the whole cache per Worker: the oldest entries go first when either the count or the size is
+  over (`putEntry` in `timing.ts`, test in `shared-cache.spec.ts`). The course list is now read
+  from D1 once per change per Worker.
 
 ## Smart Placement (tried 2026-12-03, off)
 

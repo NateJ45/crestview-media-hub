@@ -65,6 +65,7 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/wiki/library/add',
 		'/admin/live',
 		'/admin/recap',
+		'/admin/stream',
 		'/admin/draft',
 		'/admin/staff',
 		'/admin/search',

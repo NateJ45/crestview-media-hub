@@ -108,9 +108,11 @@ describe('the three areas', () => {
 			'/my/team',
 			'/my/news',
 			'/my/series',
+			'/my/requests',
 			'/my/shoots',
 			'/my/social',
 			'/my/gear',
+			'/my/todos',
 			'/my/help',
 			'/my/details',
 			'/my/settings'
@@ -135,6 +137,7 @@ describe('the three areas', () => {
 		for (const p of [
 			'/my/social',
 			'/my/social/formats',
+			'/my/social/reviews',
 			'/my/social/playbook',
 			'/my/social/look-back'
 		])
