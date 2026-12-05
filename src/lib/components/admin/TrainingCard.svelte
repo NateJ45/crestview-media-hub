@@ -25,9 +25,9 @@
 <div class="tc">
 	<div class="who">
 		<Avatar {name} size={32} />
-		<strong>
-			{#if rota}<a href={`/admin/people/${encodeURIComponent(rota)}`}>{name}</a>{:else}{name}{/if}
-		</strong>
+		{#if rota}<a class="adm-rowname" href={`/admin/people/${encodeURIComponent(rota)}`}>
+				{name}
+			</a>{:else}<span class="adm-rowname">{name}</span>{/if}
 	</div>
 	{#if total > 0}
 		<ProgressBar value={done} max={total} label="{job} learning path" unit="steps" {tone} />
@@ -49,7 +49,7 @@
 		gap: var(--s-2);
 		min-width: 0;
 	}
-	.who strong {
+	.who :global(.adm-rowname) {
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
