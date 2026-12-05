@@ -1,4 +1,4 @@
-// Galleries (D1 `galleries`, `gallery_items`, `gallery_links`, migration 0151). App-owned: nothing
+// Galleries (D1 `galleries`, `gallery_items`, `gallery_links`, migration 0152). App-owned: nothing
 // goes to the Sheet, nobody is emailed, nothing is deleted (a gallery is archived, a link is
 // revoked). Audit rows hold ids and counts only, never a picture's words or who looked.
 //

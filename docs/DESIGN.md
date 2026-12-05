@@ -2341,6 +2341,16 @@ For someone mid-service with a phone in one hand: a help card worked through one
 - **Never invented:** the steps are the card's `tries` in their order, nothing else. Counts only (`walk.fixed`, `walk.grab` in `usage_counts`), never who.
 - References (patterns only): a troubleshooting screen with a large headline and its actions together under the steps, one recipe step at a time in large type with the rest dimmed (cooking modes), and numbered help steps that end in "if these do not help, contact support".
 
+## Live captions (2026-12-04)
+
+Views in `src/lib/components/captions/CaptionView.svelte`; booth page `/my/captions`. `watch` is always
+black with white text for a room screen or phone: the newest line large (type tokens times a factor, so
+Large text enlarges it), older lines dimmer, nothing animates. `obs` is a transparent bottom strip with a
+dark outline on white text. Both carry the line "Captions are automatic and may be wrong." and a calm
+"paused" word when the model is out of reach or a limit is met (never red, no countdown). The raw black
+and white have `raw-ok` reasons. The booth page uses the standard cards, a native `meter` for the input
+level, and the honest line at the top.
+
 ## Live Sunday
 
 Components in `src/lib/components/live/`. Used on the order page, This Sunday and `/worship/order`; with no run live those pages look as they did.
