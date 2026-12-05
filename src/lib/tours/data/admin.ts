@@ -992,5 +992,26 @@ export const adminTours: Tour[] = [
 			at(null, 'The show report', 'A few optional boxes after End, while it is fresh.'),
 			at(null, 'No names shared', 'The summary others see carries no names.')
 		]
+	),
+	tour(
+		'admin-shot-spots',
+		'Drawing a spot map',
+		'shoots.manage',
+		['/admin/shoots/spots/[id]'],
+		[
+			at(
+				null,
+				'Where to stand',
+				'Pin the good places to shoot from in one room, and the places to keep clear.'
+			),
+			at(
+				'spots-editor',
+				'Add and drag',
+				'Add a spot, drag it into place or move it with the arrow keys.'
+			),
+			at(null, 'Sample pictures', 'Only pictures cleared for showing can be picked.'),
+			at(null, 'Keep clear', 'Mark aisles, the font and anywhere a camera would block someone.'),
+			at(null, 'One Save', 'Nothing changes for the team until you press Save.')
+		]
 	)
 ];

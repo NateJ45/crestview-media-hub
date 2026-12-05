@@ -15,6 +15,7 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatusChip from '#lib/components/ui/StatusChip.svelte';
 	import { expand, rise } from '#lib/motion.js';
+	import { spotsListHref } from '#lib/shot-spots.js';
 	import {
 		fieldCardPath,
 		type FieldCardJob,
@@ -265,6 +266,13 @@
 									</li>
 								{/each}
 							</ul>
+							{#if sec.key === 'rules'}
+								<a class="spots-link" href={spotsListHref}>
+									<Icon name="pin" size={16} />
+									See where to stand on the shot spots map
+									<Icon name="arrow-right" size={16} />
+								</a>
+							{/if}
 						{/if}
 					</div>
 				{/if}
@@ -708,6 +716,19 @@
 		margin: 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+	.spots-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1h);
+		min-height: var(--btn-h);
+		margin-top: var(--s-2);
+		color: var(--acc);
+		font-weight: var(--w-semi);
+		text-decoration: none;
+	}
+	.spots-link:hover {
+		text-decoration: underline;
 	}
 	.problem {
 		margin: 0;
