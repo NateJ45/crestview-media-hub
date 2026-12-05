@@ -11,10 +11,13 @@
 	// `onclick` (or `as="button"`) makes the row one button instead of a link.
 	// `variant="sentence"`: a history row. The title is a plain sentence that may take two
 	// lines, and `trailing` (the time) sits at the top right.
+	// `menu`: the row's own actions as a context menu (DESIGN.md "Context menus"): right-click,
+	// the menu key or a long press. Only what the row already offers another way.
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import IconTile from './IconTile.svelte';
 	import { appear, leave } from '#lib/motion.js';
+	import { contextMenu, type CtxSpec } from './context-menu.svelte.js';
 
 	let {
 		title,
@@ -31,7 +34,8 @@
 		sem,
 		leading,
 		trailing,
-		status
+		status,
+		menu
 	}: {
 		title: string;
 		meta?: string;
@@ -57,14 +61,20 @@
 		leading?: Snippet;
 		trailing?: Snippet;
 		status?: Snippet;
+		/** The row's context menu; null keeps the browser's own. */
+		menu?: () => CtxSpec | null | undefined;
 	} = $props();
+
+	// Only a row that was given a menu takes the action (and its mark for the browser check).
+	const rowMenu = (node: HTMLElement) =>
+		menu ? contextMenu(node, () => menu?.() ?? null) : undefined;
 
 	const external = $derived(!!href && /^https?:\/\//.test(href));
 	const tag = $derived(as ?? (href ? 'a' : onclick ? 'button' : 'div'));
 	const shownFacts = $derived((facts ?? []).filter((f): f is string => !!f));
 </script>
 
-<li class="li {size} {variant}" class:current class:selected in:appear out:leave>
+<li class="li {size} {variant}" class:current class:selected in:appear out:leave use:rowMenu>
 	<!-- svelte-ignore a11y_no_static_element_interactions (a link or a button whenever it has onclick) -->
 	<svelte:element
 		this={tag}

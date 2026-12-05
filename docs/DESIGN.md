@@ -2538,7 +2538,7 @@ References: the local UI catalogue was searched for expiry, renewal, certificate
 
 `/admin/prep/series` and `/admin/prep/loop` are the content list template (`ContentList`: search, three views, one primary, one sheet for add and edit); the series page has a strip of the next twelve Sundays above its table, and both pickers use `MediaChoiceSheet` (a picture with no release is listed with "no release: tick nobody is in it", and its thumbnail shows only to people who may open the library). Moving a slide is an Earlier and a Later button, never drag. The loop page leads with "On the loop today" (2026-12-05): a headed `Card` holding a filmstrip, an `<ol>` of 16:9 frames in loop order that scrolls sideways inside the card (never the page; it takes keyboard focus so arrow keys scroll it). A frame shows the slide's picture when it has one (else its kind's icon on a tint), its place and seconds as two small pills, the title on one line and "kind · ends <day>". "Open the player" and "Download as a ZIP" sit in the card header from 640px and under the strip on a phone.
 
-`/my/series` (2026-12-05): the series on now is one lead `Card` in the sky tint (artwork once Done beside an "On now" chip, the title, and three facts: This week "Sunday 3 of 5", Runs, Preaching by first name); "Coming up" is a headed flush `Card` of rows (thumbnail, title, the Sundays and how many, who preaches). It never carries the art due date or status. Nothing yet is one `EmptyState` centred in the panel.
+`/my/series` (redrawn 2026-12-05, `content/SeriesCards`): the series on now is one lead `Card` (artwork once Done at 16:9 beside an "On now" chip, the title, "Sunday 3 of 5" and who preaches by first name) with every Sunday of the run as a strip of steps: a number or a tick, the date, and its place in a word ("Done", "This week", "To come"). This week's step wears the sky tint and an accent ring, and the word carries it, never the tint alone; a long run wraps to a second line. "Coming up" is a `SectionHeader` with a count over cards that fill the width (as many across as fit, one column on a phone): "Starts in 3 weeks" or "Starts this Sunday" in small bold words, the title, the Sundays and how many, who preaches; a card shows its artwork only once there is some, never a drawn stand-in. It never carries the art due date or status. Nothing yet is one `EmptyState` centred in the panel.
 
 The player `/loop` is the one signed-in page with no frame: black edge to edge (`raw-ok` on its two true-black and light-grey values), the picture `object-fit: contain`, a 400ms fade that is a plain cut under reduced motion, the pointer and the "Slide 2 of 6" line fading after four quiet seconds, F full screen, Space pause, arrows step. A clip plays to its end; with one slide it loops. It asks again every five minutes so an ended slide drops off.
 
@@ -2546,11 +2546,15 @@ The player `/loop` is the one signed-in page with no frame: black edge to edge (
 
 ## Team to-dos
 
+**Open to take, beside your own (2026-12-05).** On Mine, from 1024px, the first six open to-dos sit in a rail beside the table under "Open to take" with a count and "See all" (the Open view): one `ListRow` each (title, day in calm words, kind) with a "Take it" button that posts the same guarded take. On a phone the same list sits under your own. The header says "2 yours, 3 open". The "Who has it" column is left out on Mine, where every row is yours. A row's context menu is the same on the table (`DataTable rowmenu`) and on a phone row (`ListRow menu`): Mark done, Take it, then what the More menu holds; nothing a person may not do is listed.
+
 **Desk layout (2026-12-05, `team/TodoDesk`).** The page is one component. From 1024px it is a `DataTable`: a tick, the to-do, who has it by first name ("You", "Nobody yet"), the day in calm words ("Was due Wed 2 Dec", never "overdue", never red) and its kind with a "Routine" chip; "Take it" is a button on an open row and the rest (give back, open again, hand to, edit, take off the list) sit in the row `Menu`, which posts the page's own form actions. The views kept in the address (`?tab=`: Mine, Open, Everyone, Month, Done, Routines) are link chips in the table toolbar beside a find field, never a second strip. Below 1024px the same rows are a card list with a 44px tick and "Add a to-do" docks in the `ActionBar`. Add and edit are a `Sheet`; an empty view fills the panel and carries the add button.
 
 `/my/todos`: Mine, Open, Everyone, Done as `ui/Tabs` (chips on a phone), leaders also Routines. One `ListRow` per to-do: title, a calm line (date words from `dueWords`, who has it), a kind `Badge`, and the one action at the right (Done for yours, Take it for an open one) beside the chevron that opens a right `Sheet` (note, give back, leaders' edit form). Adding is a sheet too, never a page. A passed date is neutral words, never red; "Open" being long is not a fault. Original layout: the list-row and sheet patterns of the rest of the hub, with the sheet-from-the-right edit of task apps, no board and no drag.
 
 ## Events rota
+
+**The team page, redrawn (2026-12-05).** A row on `/my/events` leads with the start time as a block (`events/EventTime`: the day is already the heading over the row, so the date is not said twice), then the title, one muted line (time, room, team in a word) and the crew in a line (`events/EventCrew`): one pill a role with who has it by first name, an open place as a dashed outline with the word "open" ("2 open" when a role needs several), your own as "You" beside a tick on the row tint. The row's button names the role ("I'll do Door"; "I'll do this" when the name is long). From 1024px a rail, "Your places", lists up to five events you hold a place on (day and role), each opening the sheet, with "See all" to Mine; a phone has the Mine view instead. The header says "1 place is yours". A row's context menu (`ListRow menu`): Details, "I'll do <role>" or "See roles", and for a place you hold "Add to my calendar" and "Give it back". Both claims are the page's own actions (`?/take`, `?/giveBack`), nothing new.
 
 Leaders' page (2026-12-03): a draft shows a neutral "Draft" `StatusChip`; a row the reader cannot change says "View only"; the duration chips (1h, 2h, 3h, All day) sit under Ends; "Copy this event" is in the row's More menu. Meetings rows lead with the day number, weekday and month, then time and place in grey, then the title.
 
@@ -2609,6 +2613,8 @@ Pages: `/my/brand` (`BrandKitView`), `/my/galleries` (`GalleriesView`), `/my/gal
   pass.
 
 ## Media requests
+
+**Your requests, redrawn (2026-12-05, `requests/MyRequests`).** The list is two headed groups, "In hand" and "Finished", each a flush `Card` of rows. A row is the title and its facts, "Take it back" at the right while a leader has not opened it, then a track of the four steps (New, Accepted, In progress, Delivered): a bar and a word per step, the steps behind and the current one in the accent, the current word bold, with "Step 2 of 4: Accepted" as its name for a screen reader. "Not this time" leaves the track and is a neutral chip. Under it the sentence for that stage, the leader's note in a tinted block, and the details behind `Clamp` ("Show more"). On the team page (`rail`) a rail from 1024px, "Ask for", lists the five kinds of work as rows (the kind and its hint); a press opens the form with that kind picked, and one paragraph says what happens next. A row's context menu holds only what the row offers (Take it back, Open a picture); a row with neither keeps the browser's menu.
 
 Request intake and a triage board, one page two ways (redrawn 2026-12-05). "Ask for something"
 is the header's one button on both pages. A leader's two views (Board, My requests) are a
@@ -3716,6 +3722,8 @@ A new screen that adds a drag, a fixed strip, a second help place or a step that
 for something already known must meet the matching line above.
 
 ## Context menus (2026-12-05)
+
+`ListRow` takes `menu` (2026-12-05): a function that returns the row's `CtxSpec`, or null for the browser's own menu. The action is put on the row only when `menu` is given, so every other list row stays as it was. Used by the phone to-do rows and the event rows.
 
 Right-clicking a row in the hub opens the hub's own menu, the way a desktop app does, instead of
 the browser's. One component, `ui/ContextMenu` (mounted once in `AppShell` and the leaders'
