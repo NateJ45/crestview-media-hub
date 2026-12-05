@@ -36,6 +36,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		releaseBy: text('releaseBy')
 	});
 	const by = locals.rota ?? locals.user.name;
+	const minorsRead = can(locals.roles, 'minors.read');
 	// Bulk queue (BulkUpload.svelte): details come later, so a blank description is allowed.
 	// The release stays unticked, so nothing is public until a coordinator fills it in.
 	const draft = form.get('draft') === 'on';
@@ -64,6 +65,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				file: { bytes: new Uint8Array(await video.arrayBuffer()), mime: video.type },
 				poster,
 				draft,
+				minorsRead,
 				fields: fields()
 			},
 			by
@@ -88,7 +90,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const r = await createMedia(
 		env.DB,
 		env.MEDIA,
-		{ name: text('name'), files, draft, fields: fields() },
+		{ name: text('name'), files, draft, minorsRead, fields: fields() },
 		by
 	);
 	if (!r.ok) return json({ ok: false, message: MEDIA_PROBLEM_WORDS[r.problem] }, { status: 400 });

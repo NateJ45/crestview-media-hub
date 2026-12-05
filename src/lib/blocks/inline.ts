@@ -12,10 +12,14 @@ export type InlineNode =
 const isExternal = (href: string) => /^https?:\/\//i.test(href);
 
 /**
- * The only links a block may hold: a same-site path (`/...`, never `//`), an anchor, http(s)
- * or mailto. validate.ts rejects anything else; InlineText shows an unsafe link as plain words.
+ * The only links a block may hold: a same-site path (`/...`, never `//` or `/\`, which a
+ * browser reads as another site), an anchor, http(s) or mailto, with no control characters
+ * anywhere (browsers drop tabs and line breaks, so `/<tab>/x` is `//x`). validate.ts rejects
+ * anything else; InlineText shows an unsafe link as plain words.
  */
-export const safeHref = (href: string) => /^(\/(?!\/)|#|https?:\/\/|mailto:)/i.test(href);
+export const safeHref = (href: string) =>
+	// eslint-disable-next-line no-control-regex
+	!/[\u0000-\u001f\u007f]/.test(href) && /^(\/(?![/\\])|#|https?:\/\/|mailto:)/i.test(href);
 
 /** Every link address in inline copy, safe or not (for validation). */
 export function inlineHrefs(src: string): string[] {

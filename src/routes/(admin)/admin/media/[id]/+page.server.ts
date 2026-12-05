@@ -124,7 +124,10 @@ export const actions: Actions = {
 				releaseBy: String(f.get('releaseBy') ?? '')
 			},
 			by(locals),
-			{ expectedUpdatedAt: String(f.get('updatedAt') ?? '') || undefined }
+			{
+				expectedUpdatedAt: String(f.get('updatedAt') ?? '') || undefined,
+				minorsRead: can(locals.roles, 'minors.read')
+			}
 		);
 		return answer(r, 'Saved');
 	},

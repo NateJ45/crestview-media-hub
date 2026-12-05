@@ -1,7 +1,9 @@
 // My jobs (docs/ACADEMY-PLAN.md phase 4): one page per job, with its path (you tick the guide
 // and video steps; a coordinator signs off the Sunday steps), its practice, its guides and its
 // "Something's wrong" cards. "Already know this job? Tell us" is the training form (it was
-// /my/training), behind FORMS_IN_APP. Only your own row, always locals.rota.
+// /my/training), behind FORMS_IN_APP. Only your own row: progress is keyed by personKey (a
+// guest in by a grant is guest:<id>, never a Roster name), and the training form is for people
+// on the rota only (locals.rota, never a guest's typed name).
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { TRAINING_JOBS } from '#lib/admin-info.js';
@@ -31,25 +33,29 @@ import {
 } from '#lib/server/forms.js';
 import { formsDeps, requireFormsOn } from '#lib/server/forms-route.js';
 import { can } from '#lib/capabilities.js';
+import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
-	const { rota } = requireCan(locals, 'guides.read', url);
+	requireCan(locals, 'guides.read', url);
 	depends('rota:data');
-	const formsOn = formsInApp(env);
+	const key = personKey(locals);
+	// A guest's name is only what an admin typed: never match it to a Roster row.
+	const rota = locals.role === 'guest' ? null : locals.rota;
+	const formsOn = formsInApp(env) && !!rota;
 	const [people, training, paths, marks, pages, deck] = await Promise.all([
 		listPeople(env.DB),
 		listTraining(env.DB),
 		livePaths(env.DB),
-		progressFor(env.DB, rota),
+		progressFor(env.DB, key),
 		listPages(env.DB),
 		// The cards only (title and job); they open on the one help page.
 		can(locals.roles, 'gear.read') ? loadPanicDeck(env.DB).catch(() => null) : null
 	]);
-	const me = people.find((p) => p.rota === rota);
+	const me = rota ? people.find((p) => p.rota === rota) : undefined;
 	const row = me ? trainingRow(training, me) : undefined;
 	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
-	const list = jobPaths(paths, marks, levels, await passedCourses(env.DB, rota));
+	const list = jobPaths(paths, marks, levels, await passedCourses(env.DB, key));
 	// Start on the job asked for, else one you are learning, else one you have begun, else Sound.
 	const asked = url.searchParams.get('job');
 	const pick =
@@ -94,11 +100,17 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 
 export const actions: Actions = {
 	tick: async ({ locals, url, request }) => {
-		const { rota } = requireCan(locals, 'guides.read', url);
+		requireCan(locals, 'guides.read', url);
 		const f = await request.formData();
 		const job = String(f.get('job') ?? '');
 		if (!isTrainingJob(job)) return fail(400, { message: 'That job is not one we train for.' });
-		const r = await tickSelf(env.DB, rota, job, String(f.get('step') ?? ''), f.get('done') === '1');
+		const r = await tickSelf(
+			env.DB,
+			personKey(locals),
+			job,
+			String(f.get('step') ?? ''),
+			f.get('done') === '1'
+		);
 		if (!r.ok) return fail(r.status, { message: r.message });
 		return { ok: true, message: r.message };
 	},
@@ -107,6 +119,8 @@ export const actions: Actions = {
 	training: async ({ locals, url, request }) => {
 		requireCan(locals, 'guides.read', url);
 		requireFormsOn();
+		if (locals.role === 'guest' || !locals.rota)
+			return fail(403, { message: 'Only people on the rota can send this.' });
 		const f = await request.formData();
 		const text = (k: string) => String(f.get(k) ?? '');
 		const values = {
@@ -118,7 +132,7 @@ export const actions: Actions = {
 			},
 			note: text('note')
 		};
-		const rota = locals.rota!;
+		const rota = locals.rota;
 		const r = await sendForm(formsDeps(), rota, trainingPayload(rota, values));
 		if (r.state === 'ok') return { trainingSent: true as const };
 		return fail(r.state === 'invalid' ? 400 : 409, {

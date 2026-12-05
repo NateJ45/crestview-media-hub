@@ -397,6 +397,34 @@ async function refused(p: Promise<unknown>) {
 	}
 }
 
+describe('the naming check tells an editor nothing about who is under 18', () => {
+	const save = async (roles: AnyRole[], caption: string) => {
+		const m = await picture();
+		return call(mediaPage.actions.save, {
+			locals: locals(roles, 'Pat'),
+			params: { id: m.id },
+			request: form({ alt: 'A placeholder picture', caption, release: 'on', releaseBy: 'Pat' })
+		});
+	};
+
+	it('refuses any Roster name the same way for someone without minors.read', async () => {
+		await mark();
+		const editor: AnyRole[] = ['guest', 'editor'];
+		const minor = await save(editor, 'Jordan at the desk');
+		const adult = await save(editor, 'Sam at the desk');
+		expect(minor?.status).toBe(400);
+		expect(adult).toEqual(minor);
+		expect((await save(editor, 'The booth on a Sunday'))?.saved).toBe('Saved');
+	});
+
+	it('lets a leader name an adult and still refuses an under-18', async () => {
+		await mark();
+		const leader: AnyRole[] = ['volunteer', 'coordinator'];
+		expect((await save(leader, 'Sam at the desk'))?.saved).toBe('Saved');
+		expect((await save(leader, 'Jordan at the desk'))?.status).toBe(400);
+	});
+});
+
 describe('only leaders and admins see or change under-18 records', () => {
 	beforeEach(async () => {
 		await mark();
