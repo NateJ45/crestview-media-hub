@@ -114,6 +114,10 @@ declare global {
 			VAPID_SUBJECT?: string;
 		}
 	}
+	interface Window {
+		/** The launch screen's meter and hand-off (src/app.html, DESIGN.md "Launch screen"). */
+		cvLaunch?: { step(progress: number): void; done(): void };
+	}
 }
 
 export {};

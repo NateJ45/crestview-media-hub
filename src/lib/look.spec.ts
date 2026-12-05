@@ -66,6 +66,7 @@ describe('applyLookToHtml', () => {
 	it('a forced theme keeps the look colour', () => {
 		const out = applyThemeToHtml(applyLookToHtml(PAGE, 'app'), 'dark', 'app');
 		expect(out).toContain(`<meta name="theme-color" content="${BAR.app.dark}" />`);
-		expect(out).not.toContain('prefers-color-scheme: light');
+		// (the iPhone startup pictures keep their own light and dark media: they follow the phone)
+		expect(out).not.toMatch(/name="theme-color"[^>]*prefers-color-scheme/);
 	});
 });
