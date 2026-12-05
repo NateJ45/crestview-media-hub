@@ -27,6 +27,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'What needs you first, then the next Sunday and how the team is doing.'
 	},
 	{
+		// The browsable index of every leader page this person may open (README "Leaders' index").
+		href: '/admin/all',
+		cap: 'admin.enter',
+		icon: 'list',
+		label: 'All pages',
+		title: 'All leader pages',
+		lede: 'Every page you can open in the leaders area, by destination. Search by name or by what it does.'
+	},
+	{
 		href: '/admin/staff',
 		cap: 'staff.overview',
 		icon: 'calendar',
@@ -533,6 +542,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'When each person did a training and when it runs out. The hub only keeps dates.'
 	},
 	{
+		href: '/admin/people/under-18',
+		cap: 'minors.read',
+		icon: 'team',
+		label: 'Under 18s',
+		title: 'Under 18s',
+		lede: 'Everyone under 18, who has a guardian on file, the consent by use and when each turns 18.'
+	},
+	{
 		href: '/admin/people/team',
 		cap: 'teams.lead',
 		icon: 'team',
@@ -560,14 +577,36 @@ export function currentAdminPage(pathname: string): AdminPage {
 // The coordinator area has seven destinations (the sidebar and the phone bar), named like the
 // team side: today, the schedule, people, learning, then looking after the site and the hub.
 // Each destination holds the pages that are views of the same thing as a row of tabs. Grouping
-// only: no URL moves. Every page in `adminPages` is in exactly one group, as a tab or in the
-// group's `also` list (admin-nav.spec.ts).
-// The order matters: the phone bar takes the first three the viewer may open.
+// only: no URL moves. Every page in `adminPages` is in exactly one group, as a tab, a child of a
+// tab, in the overflow, or in the group's `also` list (admin-nav.spec.ts), and a page never shows
+// a tab strip with nothing selected (audit H6, docs/DESIGN.md "Frame", "Leader tabs").
+//
+// - A group shows at most five tabs. More views go in `overflow`, which `ui/Tabs` draws as one
+//   "More" menu at the end of the row (lit, with the page's name, when you are on one of them).
+// - A tab may hold `children`: sibling routes that are views of ONE page (Prep: Needed, Series,
+//   Loop). The tab is lit for any of them and a second, quieter strip under the row shows them.
+// - An `also` page is a sub-page: it shows no strip and a BackLink to its parent instead.
+// The order matters: the phone bar takes the first three destinations the viewer may open.
 
 export type AdminGroupKey =
 	'today' | 'schedule' | 'people' | 'academy' | 'content' | 'insights' | 'setup';
 
 type GroupIcon = AdminIcon | 'wrench';
+
+/** Hub switches that decide whether a page exists (it 404s while off, so its tab is not drawn). */
+export type AdminSwitch = 'chat' | 'away';
+export type AdminFlags = Partial<Record<AdminSwitch, boolean>>;
+
+interface TabDef {
+	href: string;
+	/** Overrides the page's own label on the tab. */
+	label?: string;
+	hideFrom?: Capability;
+	/** The tab is drawn only while this hub switch is on. */
+	needs?: AdminSwitch;
+	/** Views of one page: the tab opens the first one the viewer may open. */
+	children?: { href: string; label?: string; needs?: AdminSwitch }[];
+}
 
 interface GroupDef {
 	key: AdminGroupKey;
@@ -577,13 +616,16 @@ interface GroupDef {
 	icon: GroupIcon;
 	/** Sidebar section: the weekly running of the team, or looking after the hub. */
 	section: 'run' | 'manage';
-	/** The pages, in tab order. `label` overrides the page's own label on the tab. */
-	tabs: { href: string; label?: string; hideFrom?: Capability }[];
+	/** The tabs, in order (five at most). */
+	tabs: TabDef[];
+	/** More views, behind the row's "More" menu. */
+	overflow?: TabDef[];
 	/**
-	 * Pages that belong to this destination and light it in the sidebar but are not tabs (a
-	 * destination holds five tabs at most): they are reached by a link from a page of the group.
+	 * Sub-pages of this destination: they light it in the sidebar, show no tab strip and carry a
+	 * BackLink to their `parents` entry (else the destination's first tab).
 	 */
 	also?: string[];
+	parents?: Record<string, string>;
 	/**
 	 * An `also` page that opens the destination for someone who may open none of its tabs (a team
 	 * lead has no People tab but has Your team). Without a door, a destination with no openable
@@ -591,6 +633,23 @@ interface GroupDef {
 	 */
 	door?: string;
 }
+
+const CONTENT_PAGES = [
+	'/admin/content/settings',
+	'/admin/content/links',
+	'/admin/content/terms',
+	'/admin/content/verses',
+	'/admin/content/field-cards',
+	'/admin/content/staff',
+	'/admin/content/social',
+	'/admin/content/social/clips',
+	'/admin/content/brand',
+	'/admin/content/order',
+	'/admin/content/jobs',
+	'/admin/content/note',
+	'/admin/content/minor-words',
+	'/admin/content/invites'
+];
 
 const GROUPS: GroupDef[] = [
 	// Church staff have no Overview: for them this destination is the church overview.
@@ -601,18 +660,28 @@ const GROUPS: GroupDef[] = [
 		icon: 'home',
 		section: 'run',
 		// Church overview is a tab only for people who cannot read the rota (church staff): for
-		// them it is the landing page. Coordinators reach it by link or search.
+		// them it is the landing page. Coordinators reach it by link or search. Prep took the
+		// Today slot (not Content): it is weekly running with due dates and its own Needs you row,
+		// not something you edit now and then.
 		tabs: [
 			{ href: '/admin' },
 			{ href: '/admin/staff', hideFrom: 'rota.read' },
 			{ href: '/admin/live' },
 			{ href: '/admin/recap', label: 'Recap' },
-			{ href: '/admin/requests', label: 'Requests' }
+			{ href: '/admin/requests', label: 'Requests' },
+			{
+				href: '/admin/prep',
+				label: 'Prep',
+				children: [
+					{ href: '/admin/prep', label: 'Needed' },
+					{ href: '/admin/prep/series', label: 'Series' },
+					{ href: '/admin/prep/loop', label: 'Loop' }
+				]
+			}
 		],
-		// Today holds five tabs already (the most a group may have), so Sunday prep lights Today
-		// without being a tab: it is reached from its Needs you row and search. Series and the
-		// loop are linked from the Prep page's header.
-		also: ['/admin/prep', '/admin/prep/series', '/admin/prep/loop']
+		// The index of every leader page: a sub-page of Today, linked from the sidebar foot and More.
+		also: ['/admin/all'],
+		parents: { '/admin/all': '/admin' }
 	},
 	{
 		key: 'schedule',
@@ -620,17 +689,20 @@ const GROUPS: GroupDef[] = [
 		blurb: 'Sundays, the draft and away dates',
 		icon: 'calendar',
 		section: 'run',
+		// Events and the shoot board are views of "what is on off the Sunday grid" (the shoot board
+		// gave its tab to Events, Nathan 2026-12-03; now it is Events' second view).
 		tabs: [
 			{ href: '/admin/schedule', label: 'Sundays' },
 			{ href: '/admin/draft' },
 			{ href: '/admin/worship' },
-			{ href: '/admin/events' },
+			{
+				href: '/admin/events',
+				children: [{ href: '/admin/events' }, { href: '/admin/shoots' }]
+			},
 			{ href: '/admin/meetings' }
 		],
-		// The shoot board gave its tab to Events (Nathan, 2026-12-03): Events lists the shoots and
-		// links to the board, which opens from there. The Away check (AWAY_HUB on) is reached
-		// from "Needs you", not a sixth tab.
-		also: ['/admin/shoots', '/admin/away', '/admin/songs']
+		// The Away check exists only while AWAY_HUB is on.
+		overflow: [{ href: '/admin/away', needs: 'away' }]
 	},
 	{
 		key: 'people',
@@ -643,11 +715,26 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/new-people' },
 			{ href: '/admin/roster' },
 			{ href: '/admin/enquiries' },
-			{ href: '/admin/people/roles' }
+			// Your team is the team lead's way in: a lead has no Roles tab but opens this one.
+			{
+				href: '/admin/people/roles',
+				label: 'Roles and teams',
+				children: [{ href: '/admin/people/roles' }, { href: '/admin/people/team' }]
+			}
 		],
-		// Reached from New people and All content, not a sixth tab (Nathan, 2026-12-01). Your team
-		// is the team lead's way in: a lead has no People tab, so it is the destination's door.
-		also: ['/admin/first-sunday', '/admin/people/team', '/admin/people/safeguarding'],
+		overflow: [
+			{
+				href: '/admin/people/safeguarding',
+				label: 'Safeguarding',
+				children: [
+					{ href: '/admin/people/safeguarding', label: 'Training dates' },
+					{ href: '/admin/people/under-18', label: 'Under 18s' }
+				]
+			}
+		],
+		// The pack a newcomer reads is made from New people, so it is a sub-page of it.
+		also: ['/admin/first-sunday'],
+		parents: { '/admin/first-sunday': '/admin/new-people' },
 		door: '/admin/people/team'
 	},
 	{
@@ -657,13 +744,21 @@ const GROUPS: GroupDef[] = [
 		icon: 'route',
 		section: 'run',
 		tabs: [
-			{ href: '/admin/training' },
+			{
+				href: '/admin/training',
+				children: [
+					{ href: '/admin/training', label: 'Training' },
+					{ href: '/admin/training/assigned', label: 'Assigned learning' }
+				]
+			},
 			{ href: '/admin/paths', label: 'Job paths' },
 			{ href: '/admin/courses' },
 			{ href: '/admin/wiki' },
 			{ href: '/admin/checklists' }
 		],
-		also: ['/admin/courses/review', '/admin/training/assigned']
+		// The reviewers' list is reached from Courses; worship leaders may open it without Courses.
+		also: ['/admin/courses/review'],
+		parents: { '/admin/courses/review': '/admin/courses' }
 	},
 	{
 		key: 'content',
@@ -678,56 +773,63 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/news' },
 			{ href: '/admin/emails', label: 'Email words' }
 		],
-		also: [
-			'/admin/content/settings',
-			'/admin/content/links',
-			'/admin/content/terms',
-			'/admin/content/verses',
-			'/admin/content/field-cards',
-			'/admin/content/staff',
-			'/admin/content/social',
-			'/admin/content/social/clips',
-			'/admin/content/brand',
-			'/admin/content/order',
-			'/admin/content/jobs',
-			'/admin/content/note',
-			'/admin/content/minor-words',
-			'/admin/content/invites'
-		]
+		// The edit pages All content lists: each is a sub-page with a way back to that list.
+		also: CONTENT_PAGES,
+		parents: {
+			'/admin/content/social/clips': '/admin/content/social',
+			...Object.fromEntries(
+				CONTENT_PAGES.filter((h) => h !== '/admin/content/social/clips').map((h) => [
+					h,
+					'/admin/content'
+				])
+			)
+		}
 	},
 	{
 		key: 'insights',
 		label: 'Insights',
-		blurb: 'Reports, rota health and feedback',
+		blurb: 'Reports, rota health and the stream',
 		icon: 'chart',
 		section: 'manage',
 		tabs: [
 			{ href: '/admin/report' },
 			{ href: '/admin/health' },
-			{ href: '/admin/feedback' },
-			{ href: '/admin/search' },
+			{ href: '/admin/stream' },
+			// Team chat oversight: a 404 while teamChat is off, so no tab then.
+			{ href: '/admin/chat', needs: 'chat' },
 			// Logs moved here from Setup (2026-12-02): it is a record of what happened.
 			{ href: '/admin/logs' }
 		],
-		// The stream report is a sixth page, so not a tab: the Report page and the recap link to it.
-		// Chat oversight (team chat step 4) is reached from the chat area and from search.
-		also: ['/admin/stream', '/admin/chat']
+		// Search and Feedback are for now and then, so they sit behind "More".
+		overflow: [{ href: '/admin/feedback' }, { href: '/admin/search' }]
 	},
 	{
 		key: 'setup',
 		label: 'Setup',
-		blurb: 'Rota setup, switches and gear',
+		blurb: 'Rota setup, switches, gear and licensing',
 		icon: 'wrench',
 		section: 'manage',
 		tabs: [
 			{ href: '/admin/setup' },
-			{ href: '/admin/switches' },
+			{
+				href: '/admin/switches',
+				children: [
+					{ href: '/admin/switches', label: 'Switches' },
+					{ href: '/admin/setup/integrations' }
+				]
+			},
 			{ href: '/admin/gear' },
 			{ href: '/admin/faults' },
 			{ href: '/admin/panic' }
 		],
-		// Licences is reached from Rota setup and "Needs you", not a sixth tab.
-		also: ['/admin/setup/integrations', '/admin/licences']
+		// Licensing is one page with two views: the song log and the licences it must be covered by.
+		overflow: [
+			{
+				href: '/admin/songs',
+				label: 'Licensing',
+				children: [{ href: '/admin/songs' }, { href: '/admin/licences' }]
+			}
+		]
 	}
 ];
 
@@ -737,6 +839,9 @@ export interface AdminTab {
 	cap: Capability;
 	/** Not a tab for anyone who has this capability (they have a better way in). */
 	hideFrom?: Capability;
+	needs?: AdminSwitch;
+	/** Views of one page, when this tab holds more than one (all of them, whoever is looking). */
+	children?: AdminTab[];
 }
 
 export interface AdminGroup {
@@ -749,24 +854,44 @@ export interface AdminGroup {
 	href: string;
 	/** The tabs this person may open. */
 	tabs: AdminTab[];
-	/** Pages of this destination that are not tabs (see GroupDef.also). */
+	/** Views behind "More", the ones this person may open. */
+	overflow: AdminTab[];
+	/** Sub-pages of this destination (see GroupDef.also). */
 	also: string[];
+	parents: Record<string, string>;
 	/** See GroupDef.door. */
 	door?: string;
 }
 
 const pageByHref = new Map(adminPages.map((p) => [p.href, p]));
+const pageOf = (href: string) => {
+	const p = pageByHref.get(href);
+	if (!p) throw new Error(`admin-nav: no page for ${href}`);
+	return p;
+};
+
+function makeTab(t: TabDef): AdminTab {
+	const own = pageOf(t.href);
+	const kids = t.children?.map((c) => {
+		const p = pageOf(c.href);
+		return { href: p.href, label: c.label ?? p.label, cap: p.cap, needs: c.needs };
+	});
+	return {
+		href: own.href,
+		label: t.label ?? own.label,
+		cap: own.cap,
+		hideFrom: t.hideFrom,
+		needs: t.needs,
+		children: kids && kids.length > 1 ? kids : undefined
+	};
+}
 
 /** Every group with all its tabs, whoever is looking (for tests). */
 export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
-	const tabs = g.tabs.map((t) => {
-		const p = pageByHref.get(t.href);
-		if (!p) throw new Error(`admin-nav: no page for ${t.href}`);
-		return { href: p.href, label: t.label ?? p.label, cap: p.cap, hideFrom: t.hideFrom };
-	});
+	const tabs = g.tabs.map(makeTab);
+	const overflow = (g.overflow ?? []).map(makeTab);
 	const also = g.also ?? [];
-	for (const href of also)
-		if (!pageByHref.has(href)) throw new Error(`admin-nav: no page for ${href}`);
+	for (const href of also) pageOf(href);
 	return {
 		key: g.key,
 		label: g.label,
@@ -774,25 +899,60 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 		section: g.section,
 		href: tabs[0].href,
 		tabs,
+		overflow,
 		also,
+		parents: g.parents ?? {},
 		door: g.door
 	};
 });
 
-/** The destinations someone with these roles may open, each with only the tabs they may open. */
-export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
+/** The hrefs a tab stands for: its own and its children's. */
+export const tabHrefs = (t: AdminTab) => [t.href, ...(t.children ?? []).map((c) => c.href)];
+
+/** A tab as this person sees it, or null: only the views they may open. */
+function openable(
+	t: AdminTab,
+	roles: Parameters<typeof can>[0],
+	flags: AdminFlags | undefined
+): AdminTab | null {
+	if (t.hideFrom && can(roles, t.hideFrom)) return null;
+	if (t.needs && flags && flags[t.needs] === false) return null;
+	// A tab needs its own page's capability (its first view); the other views are extras.
+	if (!can(roles, t.cap)) return null;
+	if (!t.children) return t;
+	const kids = t.children.filter(
+		(c) => can(roles, c.cap) && !(c.needs && flags && flags[c.needs] === false)
+	);
+	return { ...t, children: kids.length > 1 ? kids : undefined };
+}
+
+/**
+ * The destinations someone with these roles may open, each with only the tabs they may open.
+ * `flags` says which hub switches are on (layout data `adminFlags`); left out, nothing is hidden
+ * for being off (tests, the index).
+ */
+export function adminGroupsFor(roles: Parameters<typeof can>[0], flags?: AdminFlags): AdminGroup[] {
 	return (
 		adminGroupsAll
 			.map((g) => {
-				const tabs = g.tabs.filter(
-					(t) => can(roles, t.cap) && !(t.hideFrom && can(roles, t.hideFrom))
-				);
+				const tabs = g.tabs.map((t) => openable(t, roles, flags)).filter((t): t is AdminTab => !!t);
+				const overflow = g.overflow
+					.map((t) => openable(t, roles, flags))
+					.filter((t): t is AdminTab => !!t);
 				// No tab to open: the group's door page, when this person may open it.
 				const door =
-					!tabs.length && g.door && can(roles, pageByHref.get(g.door)!.cap) ? g.door : null;
-				return { ...g, tabs, href: tabs[0]?.href ?? door ?? g.href, door: door ?? undefined };
+					!tabs.length && !overflow.length && g.door && can(roles, pageOf(g.door).cap)
+						? g.door
+						: null;
+				return {
+					...g,
+					tabs,
+					overflow,
+					href: tabs[0]?.href ?? overflow[0]?.href ?? door ?? g.href,
+					door: door ?? undefined
+				};
 			})
-			.filter((g) => g.tabs.length > 0 || g.door)
+			.filter((g) => g.tabs.length > 0 || g.overflow.length > 0 || g.door)
 			// A destination that is only a door (a team lead's People) goes last, so the workspace
 			// still opens on the page the person's role is mostly for (a worship leader's guides).
 			.sort((a, b) => Number(!!a.door) - Number(!!b.door))
@@ -803,12 +963,104 @@ export function adminGroupsFor(roles: Parameters<typeof can>[0]): AdminGroup[] {
 export function adminGroupOf(pathname: string): AdminGroupKey {
 	const href = currentAdminPage(pathname).href;
 	return (
-		adminGroupsAll.find((g) => g.tabs.some((t) => t.href === href) || g.also.includes(href))?.key ??
-		'today'
+		adminGroupsAll.find(
+			(g) =>
+				[...g.tabs, ...g.overflow].some((t) => tabHrefs(t).includes(href)) || g.also.includes(href)
+		)?.key ?? 'today'
 	);
+}
+
+/** What the page header draws for the current page: tabs, "More", the second strip or a way back. */
+export interface AdminViews {
+	tabs: AdminTab[];
+	overflow: AdminTab[];
+	/** The href of the lit tab (in `tabs` or `overflow`); empty for a sub-page (no strip). */
+	current: string;
+	/** Views of the lit tab's one page, when it has several (a second strip), and the lit one. */
+	children: AdminTab[];
+	childCurrent: string;
+	/** A sub-page's way back (no strip is drawn). */
+	back: { href: string; label: string } | null;
+}
+
+export function adminViews(
+	roles: Parameters<typeof can>[0],
+	pathname: string,
+	flags?: AdminFlags
+): AdminViews {
+	const href = currentAdminPage(pathname).href;
+	const g = adminGroupsFor(roles, flags).find((x) => x.key === adminGroupOf(pathname));
+	const none: AdminViews = {
+		tabs: [],
+		overflow: [],
+		current: '',
+		children: [],
+		childCurrent: '',
+		back: null
+	};
+	if (!g) return none;
+	const lit = [...g.tabs, ...g.overflow].find((t) => tabHrefs(t).includes(href));
+	if (lit)
+		return {
+			tabs: g.tabs,
+			overflow: g.overflow,
+			current: lit.href,
+			children: lit.children ?? [],
+			childCurrent: lit.children ? href : '',
+			back: null
+		};
+	// An `also` page: a way back to its parent, no strip.
+	const parent = g.parents[href] ?? g.tabs[0]?.href ?? g.overflow[0]?.href;
+	const p = parent ? pageByHref.get(parent) : undefined;
+	return {
+		...none,
+		back: p && p.href !== href && can(roles, p.cap) ? { href: p.href, label: p.label } : null
+	};
 }
 
 /** The pathname is inside the coordinator area. */
 export function inAdmin(pathname: string): boolean {
 	return pathname === '/admin' || pathname.startsWith('/admin/');
+}
+
+export interface AdminIndexGroup {
+	key: AdminGroupKey;
+	label: string;
+	blurb?: string;
+	rows: { href: string; label: string; lede: string }[];
+}
+
+/**
+ * Every leader page someone may open, by destination (the /admin/all index). Order: the
+ * destination's tabs and their views, then the ones behind "More", then its sub-pages. A page
+ * is listed once, under the destination that owns it; the index itself is left out.
+ */
+export function adminIndex(
+	roles: Parameters<typeof can>[0],
+	flags?: AdminFlags
+): AdminIndexGroup[] {
+	const seen = new Set<string>(['/admin/all']);
+	const out: AdminIndexGroup[] = [];
+	for (const g of adminGroupsAll) {
+		const hrefs = [...g.tabs, ...g.overflow].flatMap((t) => [
+			t.href,
+			...(t.children ?? []).map((c) => c.href)
+		]);
+		const rows = [...hrefs, ...g.also]
+			.filter((h) => {
+				if (seen.has(h)) return false;
+				seen.add(h);
+				return true;
+			})
+			.map((h) => pageOf(h))
+			.filter((p) => can(roles, p.cap))
+			.filter(
+				(p) =>
+					!(p.href === '/admin/chat' && flags?.chat === false) &&
+					!(p.href === '/admin/away' && flags?.away === false)
+			)
+			.map((p) => ({ href: p.href, label: p.label, lede: p.lede }));
+		if (rows.length) out.push({ key: g.key, label: g.label, blurb: g.blurb, rows });
+	}
+	return out;
 }

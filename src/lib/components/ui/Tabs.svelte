@@ -9,8 +9,12 @@
 	// themselves are the keyboard route, so Tab skips the chevrons).
 	// `phone="chips"`: below 1024px the same items show as a `ChipRow kind="views"` instead of
 	// the underline row. Opt in, page by page (DESIGN.md "Phone kit", "Chips and views").
+	// `overflow`: views that do not fit the row go behind one "More" menu at its end (a `Menu`: arrow
+	// keys, Esc, a Sheet of 48px rows on touch). It is lit, and names the page, when `current` is one
+	// of them, so a strip never shows nothing selected. DESIGN.md "Frame", "Leader tabs".
 	import { onMount } from 'svelte';
 	import Icon from '../Icon.svelte';
+	import Menu from './Menu.svelte';
 	import { sem as lookup, semKeyForPath } from '#lib/semantics.js';
 	import Chip from './Chip.svelte';
 	import ChipRow from './ChipRow.svelte';
@@ -21,8 +25,11 @@
 		label = 'Views',
 		tour,
 		stay = false,
-		phone = 'underline'
+		phone = 'underline',
+		overflow = []
 	}: {
+		/** Views behind a "More" menu at the end of the row. */
+		overflow?: { href: string; label: string }[];
 		/** Below 1024px: the underline row (default) or a row of view chips. */
 		phone?: 'underline' | 'chips';
 		/** Views of one page (?mode=): keep the scroll place and replace the history entry. */
@@ -37,10 +44,14 @@
 		label?: string;
 	} = $props();
 
+	const overflowOn = $derived(overflow.find((o) => o.href === current));
 	let scroller = $state<HTMLElement>();
+	let slot = $state<HTMLElement>();
+	let menuW = $state(0);
 	let more = $state({ left: false, right: false });
 
 	function measure() {
+		menuW = slot?.offsetWidth ?? 0;
 		if (!scroller) return;
 		const max = scroller.scrollWidth - scroller.clientWidth;
 		more = { left: scroller.scrollLeft > 2, right: scroller.scrollLeft < max - 2 };
@@ -89,6 +100,7 @@
 			ro.observe(scroller);
 			for (const t of scroller.children) ro.observe(t);
 		}
+		if (slot) ro.observe(slot);
 		void document.fonts?.ready.then(reveal);
 		return () => ro.disconnect();
 	});
@@ -121,7 +133,9 @@
 	class:wide-only={phone === 'chips'}
 	class:more-left={more.left}
 	class:more-right={more.right}
+	class:has-menu={overflow.length > 0}
 	data-tour={tour}
+	style:--menu-w="{menuW}px"
 >
 	<div class="row" bind:this={scroller} onscroll={measure}>
 		{#each items as item, n (item.href)}
@@ -146,6 +160,20 @@
 			</a>
 		{/each}
 	</div>
+	{#if overflow.length}
+		<div class="menu-slot" class:on={!!overflowOn} bind:this={slot}>
+			<Menu
+				label="More"
+				value={overflowOn?.label}
+				items={overflow.map((o) => ({
+					label: o.label,
+					href: o.href,
+					selected: o.href === current
+				}))}
+			/>
+			{#if overflowOn}<span class="mark" aria-hidden="true"></span>{/if}
+		</div>
+	{/if}
 	{#if more.left}
 		<button
 			type="button"
@@ -189,6 +217,25 @@
 		position: relative;
 		min-width: 0;
 		border-bottom: 1px solid var(--ln);
+	}
+	.tabs.has-menu {
+		display: flex;
+		align-items: stretch;
+	}
+	.tabs.has-menu .row {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	/* The "More" menu closes the row: always visible, outside the scrolling part. */
+	.menu-slot {
+		position: relative;
+		flex: none;
+		display: flex;
+		align-items: center;
+		padding: 0 var(--s-1);
+	}
+	.menu-slot.on {
+		color: var(--acc);
 	}
 	.row {
 		display: flex;
@@ -277,7 +324,7 @@
 		cursor: pointer;
 	}
 	.nudge.right {
-		right: 0;
+		right: var(--menu-w, 0px);
 		justify-content: flex-end;
 		background: linear-gradient(to right, transparent, var(--bg) 50%);
 	}
