@@ -11,7 +11,14 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
-	import { ASK_HREF, MENTIONS_HREF, groupRooms, roomHref, type RoomItem } from '#lib/chat-ui.js';
+	import {
+		ASK_HREF,
+		MENTIONS_HREF,
+		SAVED_HREF,
+		groupRooms,
+		roomHref,
+		type RoomItem
+	} from '#lib/chat-ui.js';
 	import type { TeamId } from '#lib/teams.js';
 	import { expand } from '#lib/motion.js';
 	import { dayDate, withAmPm } from '#lib/team.js';
@@ -175,6 +182,12 @@
 				>
 					<span class="glyph" aria-hidden="true"><Icon name="bell" size={18} /></span>
 					<span class="name">Mentions and replies</span>
+				</a>
+			</li>
+			<li>
+				<a class="item" href={SAVED_HREF} aria-current={path === SAVED_HREF ? 'page' : undefined}>
+					<span class="glyph" aria-hidden="true"><Icon name="star" size={18} /></span>
+					<span class="name">Saved messages</span>
 				</a>
 			</li>
 			{#if mayAsk}

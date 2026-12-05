@@ -14,7 +14,9 @@ import { mayManageRoom, roomLabel, seenByWords, welcomePrompts } from '#lib/chat
 import { crewTicket, serviceJobs } from '#lib/chat-crew.js';
 import {
 	accessForRoom,
+	chatPrefsOf,
 	draftFor,
+	roomPrefsFor,
 	leaveDm,
 	mayPostPictures,
 	notifyChat,
@@ -80,6 +82,20 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 			moveToLibrary: a.moderate && can(locals.roles, 'media.upload'),
 			// Build A1: the words this person had started here, from any device (D1, chat_drafts).
 			draft: a.mayPost ? await draftFor(env.DB, viewer, a) : '',
+			// Build B: this person's own notification level and mute for the room (D1), and the default
+			// that applies when they have not chosen one, for the bell in the header.
+			notify: await (async () => {
+				const [prefs, rooms] = await Promise.all([
+					chatPrefsOf(env.DB, viewer.key),
+					roomPrefsFor(env.DB, viewer)
+				]);
+				const own = rooms[a.roomId];
+				return {
+					level: own?.level ?? null,
+					muteUntil: own?.muteUntil ?? null,
+					defaultLevel: a.kind === 'dm' ? prefs.dmLevel : prefs.roomLevel
+				};
+			})(),
 			// "Ask the leaders": the asker's own thread, or (for leaders) whose ask it is.
 			ask: a.ask ?? null,
 			// The topic line (team, custom and Leaders rooms), and who may change it or the name.

@@ -104,19 +104,26 @@ function words(item: NoticeItem): PushMessage {
 			return { title: 'An enquiry email did not send', body: 'Nobody has been told yet.', url };
 		case 'fault':
 			return { title: 'A fault is stopping someone', body: 'Open the fault list.', url };
-		case 'chat-mention': {
-			// The key is "chat-mention:<message id>:<where>": only the place (from the room's kind
+		case 'chat-mention':
+		case 'chat-reply':
+		case 'chat-room':
+		case 'chat-announcement': {
+			// The key is "<kind>:<message id>:<where>|<room id>": only the place (from the room's kind
 			// and team, never a typed room name, `placeWords`) leaves the hub. Never who wrote it
 			// or what they said.
-			const where = item.key.split(':').slice(2).join(':');
-			return {
-				title: /^(in|on) [A-Za-z ]{2,30}$/.test(where)
-					? `You were mentioned ${where}`
-					: 'You were mentioned in chat',
-				body: 'Open the hub to read it.',
-				url
+			const where = item.key.split(':').slice(2).join(':').split('|')[0];
+			const ok = /^(in|on) [A-Za-z ]{2,30}$/.test(where);
+			const lead: Record<string, [string, string]> = {
+				'chat-mention': ['You were mentioned', 'You were mentioned in chat'],
+				'chat-reply': ['New reply', 'New reply in chat'],
+				'chat-room': ['New message', 'New message in chat'],
+				'chat-announcement': ['Announcement', 'Announcement in chat']
 			};
+			const [short, fallback] = lead[item.kind];
+			return { title: ok ? `${short} ${where}` : fallback, body: 'Open the hub to read it.', url };
 		}
+		case 'chat-dm':
+			return { title: 'New direct message', body: 'Open the hub to read it.', url };
 		default:
 			// A kind with no words of its own says nothing about itself.
 			return { title: 'Something in the hub needs you', body: 'Open it to see.', url };

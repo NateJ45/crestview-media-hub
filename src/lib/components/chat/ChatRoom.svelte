@@ -11,7 +11,16 @@
 	import { deserialize } from '$app/forms';
 	import { Feed } from '#lib/chat-client.svelte.js';
 	import { clock, roomSem, toneOf, type RoomItem } from '#lib/chat-ui.js';
-	import { plainWords } from '#lib/chat-prefs.js';
+	import {
+		LEVELS,
+		LEVEL_WORDS,
+		MUTES,
+		muted,
+		muteUntil,
+		plainWords,
+		type Level
+	} from '#lib/chat-prefs.js';
+	import { readAll, saveRoomPref } from '#lib/chat-me.js';
 	import { rise } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
 	import type { ChatMessage } from '#lib/chat.js';
@@ -37,6 +46,7 @@
 	import { presence } from '#lib/chat-presence.svelte.js';
 	import { startDm } from '#lib/chat-dm.js';
 	import type { MemberGroup } from './MemberList.svelte';
+	import type { GameCard, RoleChip } from '#lib/chat-roles.js';
 	import type { ComponentProps } from 'svelte';
 	import type { CrewTicket as CrewTicketInfo } from '#lib/chat-crew.js';
 
@@ -52,6 +62,8 @@
 		pin: boolean;
 		/** Build A1: the person's unsent words in this room (D1), put back into the bar. */
 		draft?: string;
+		/** Build B: their own level and mute for this room, and the default that applies. */
+		notify?: { level: Level | null; muteUntil: string | null; defaultLevel: Level };
 		/** Step 5: this person may attach pictures here. */
 		pictures?: boolean;
 		/** Step 5: a leader who may move a picture to the media library. */
@@ -141,14 +153,41 @@
 				groups: {
 					key: string;
 					label: string;
-					people: { pid: string; name: string; chip: string }[];
+					people: {
+						pid: string;
+						name: string;
+						chip: string;
+						chips?: RoleChip[];
+						tone?: string | null;
+						status?: string;
+					}[];
 				}[];
 				presence: Record<string, string>;
 			};
 			presence.merge(d.presence);
 			served = d.groups;
+			void loadCards(d.groups.flatMap((g) => g.people.map((p) => p.pid)));
 		} catch {
 			// Offline: the names already seen stay.
+		}
+	}
+	// Level and up to three badges beside each name, in chunks of twelve (derived, never ranked).
+	let cards = $state<Record<string, GameCard>>({});
+	async function loadCards(pids: string[]) {
+		const want = pids.filter((p) => p && !(p in cards)).slice(0, 36);
+		for (let i = 0; i < want.length; i += 12) {
+			try {
+				const res = await fetch(`/my/chat/people?cards=${want.slice(i, i + 12).join(',')}`, {
+					headers: { accept: 'application/json' }
+				});
+				if (res.ok)
+					cards = {
+						...cards,
+						...((await res.json()) as { cards: Record<string, GameCard> }).cards
+					};
+			} catch {
+				return;
+			}
 		}
 	}
 	onMount(() => {
@@ -163,7 +202,11 @@
 		served
 			? served.map((g) => ({
 					...g,
-					people: g.people.map((p) => ({ ...p, presence: presence.of(p.pid) }))
+					people: g.people.map((p) => ({
+						...p,
+						presence: presence.of(p.pid),
+						badges: p.pid ? cards[p.pid]?.badges : undefined
+					}))
 				}))
 			: [{ key: 'here', label: 'In this room', people: people.map((name) => ({ name })) }]
 	);
@@ -242,6 +285,55 @@
 						: [])
 				]
 	);
+	// The bell: what reaches this person from this room (All, Highlights, Mentions and replies,
+	// Nothing) and a mute. Their own choice, kept in D1; never changes what the room shows.
+	// svelte-ignore state_referenced_locally
+	let nLevel = $state<Level | null>(room.notify?.level ?? null);
+	// svelte-ignore state_referenced_locally
+	let nMute = $state<string | null>(room.notify?.muteUntil ?? null);
+	const nEffective = $derived<Level>(nLevel ?? room.notify?.defaultLevel ?? 'mentions');
+	const isMuted = $derived(muted(nMute));
+	async function chooseLevel(l: Level | null) {
+		const before = nLevel;
+		nLevel = l;
+		if (!(await saveRoomPref(room.id, { level: l }))) nLevel = before;
+	}
+	async function chooseMute(choice: string) {
+		const before = nMute;
+		nMute = muteUntil(choice) ?? null;
+		if (!(await saveRoomPref(room.id, { mute: choice }))) nMute = before;
+	}
+	const bellItems = $derived([
+		...LEVELS.map((l) => ({
+			label: LEVEL_WORDS[l],
+			selected: nEffective === l,
+			onselect: () => void chooseLevel(l)
+		})),
+		...(isMuted
+			? [{ label: 'Unmute', selected: false, onselect: () => void chooseMute('off') }]
+			: MUTES.map((m) => ({
+					label: `Mute ${m.label.toLowerCase()}`,
+					selected: false,
+					onselect: () => void chooseMute(m.value)
+				})))
+	]);
+
+	// The unread bar: how many were waiting when the room opened, a jump to the first, and mark all
+	// read. Neutral words, never red. Rooms only (a thread or the live sheet shows none).
+	let list = $state<ReturnType<typeof MessageList>>();
+	let waiting = $state(0);
+	let barDone = $state(false);
+	$effect(() => {
+		if (embedded || waiting || barDone || !feed.loaded) return;
+		if (feed.unread > 0 && feed.openedAt !== null) waiting = feed.unread;
+	});
+	function jumpUnread() {
+		if (!list?.toFirstUnread()) barDone = true;
+	}
+	async function markAll() {
+		barDone = true;
+		if (await readAll()) await invalidate('chat:rooms');
+	}
 	async function leave() {
 		const res = await fetch(`/my/chat/r/${encodeURIComponent(room.id)}?/leave`, {
 			method: 'POST',
@@ -407,6 +499,17 @@
 						{#if pins.length}<span class="n" aria-hidden="true">{pins.length}</span>{/if}
 					</span>
 				{/if}
+				{#if room.notify && !embedded}
+					<span class="bellwrap" data-tour="chat-bell">
+						<Menu
+							icon="bell"
+							label={isMuted
+								? 'Notifications for this room, muted'
+								: `Notifications for this room: ${LEVEL_WORDS[nEffective]}`}
+							items={bellItems}
+						/>
+					</span>
+				{/if}
 				<span class="pplbtn">
 					<IconButton
 						icon="team"
@@ -438,7 +541,17 @@
 						<CoverLines lines={sunday.lines} findCover={sunday.findCover} />
 					</div>
 				{/if}
+				{#if waiting > 0 && !barDone && !embedded}
+					<div class="unreadbar" role="status">
+						<span class="uw">
+							{waiting} new {waiting === 1 ? 'message' : 'messages'} since you were last here
+						</span>
+						<button type="button" onclick={jumpUnread}>Jump to first unread</button>
+						<button type="button" onclick={() => void markAll()}>Mark all as read</button>
+					</div>
+				{/if}
 				<MessageList
+					bind:this={list}
 					{feed}
 					readUpTo={feed.openedAt ?? Number.MAX_SAFE_INTEGER}
 					{highlight}
@@ -876,6 +989,47 @@
 	}
 	.embedded .dock::before {
 		display: none;
+	}
+	.bellwrap {
+		display: inline-flex;
+	}
+	.unreadbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		padding: var(--s-1) var(--s-4);
+		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the bar */
+		background: var(--accbg);
+		color: var(--ink);
+		font-size: var(--t-sm);
+	}
+	.uw {
+		flex: 1 1 auto;
+		font-weight: var(--w-semi);
+	}
+	.unreadbar button {
+		min-height: var(--s-10);
+		padding: 0 var(--s-2);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--acc);
+		font: inherit;
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.unreadbar button:hover {
+		background: var(--sf2);
+	}
+	.unreadbar button:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: -2px; /* raw-ok: the ring sits inside the control */
+	}
+	@media (pointer: coarse) {
+		.unreadbar button {
+			min-height: var(--tap);
+		}
 	}
 	.closed {
 		margin: var(--s-3) var(--s-4);

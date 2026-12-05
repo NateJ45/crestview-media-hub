@@ -78,6 +78,8 @@ describe('launch screen', () => {
 		);
 		expect(files.length).toBe(24);
 		expect(files.filter((f) => f.endsWith('-dark.png')).length).toBe(12);
+		// the asset server answers an "@" in a path with a redirect
+		expect(files.some((f) => f.includes('@'))).toBe(false);
 		for (const f of files) {
 			expect(existsSync('static' + f), f).toBe(true);
 			expect(statSync('static' + f).size).toBeLessThan(60_000);

@@ -24,6 +24,7 @@ import { loadResume } from './home-resume.js';
 import { liveNote } from './coordinator-note.js';
 import { loadInviteFacts } from './invites.js';
 import { loadTourState } from './tours.js';
+import { chatHomeFor } from './chat-notify.js';
 import { loadFaith } from './faith.js';
 import { teamInputsFor } from './team-members.js';
 import type { MySundaysData } from './team-sundays.js';
@@ -123,6 +124,12 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 	const pickP = c.live
 		? Promise.resolve({ resume: null, nexts: [] })
 		: loadResume(db, { person: c.key, roles, path: c.path ?? null });
+	// Module 11: what is waiting in Chat. Null when chat is closed to them, during a live run, or
+	// when there is nothing to say (counts and one announcement; never throws).
+	const chatP: Promise<HomeData['chat']> =
+		can(roles, 'chat.read') && !c.live
+			? chatHomeFor(db, { key: c.key, rota: rota || null, roles }).catch(() => null)
+			: Promise.resolve(null);
 	// The day's faith (public-domain texts and the person's opt-ins): never throws, hidden during a run.
 	const faithP = c.live
 		? Promise.resolve(null)
@@ -343,7 +350,13 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		})
 	]);
 	// Module 3: the unfinished thing and the offers (never throws; hidden during a live run).
-	const [pick, visit, since, faith] = await Promise.all([pickP, visitP, sinceP, faithP]);
+	const [pick, visit, since, chat, faith] = await Promise.all([
+		pickP,
+		visitP,
+		sinceP,
+		chatP,
+		faithP
+	]);
 
 	return {
 		today,
@@ -368,6 +381,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 		faith,
 		...extras,
 		resume: pick.resume,
-		nexts: pick.nexts
+		nexts: pick.nexts,
+		chat
 	};
 }
