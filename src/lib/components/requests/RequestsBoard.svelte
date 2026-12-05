@@ -7,14 +7,7 @@
 	// Everyone else (church staff) sees only their own requests. A due day is a calm line, never
 	// red. Nothing here emails anyone.
 	import { enhance } from '$app/forms';
-	import {
-		Button,
-		EmptyState,
-		Field,
-		Segmented,
-		Sheet,
-		StageBoard
-	} from '#lib/components/ui/index.js';
+	import { Button, EmptyState, Field, Sheet, StageBoard } from '#lib/components/ui/index.js';
 	import type { Stage } from '#lib/stage-board.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import MyRequests from '#lib/components/requests/MyRequests.svelte';
@@ -28,7 +21,19 @@
 	} from '#lib/media-requests.js';
 	import type { ActionData, PageData } from '../../../routes/(admin)/admin/requests/$types';
 
-	let { data, form }: { data: PageData; form: ActionData } = $props();
+	let {
+		data,
+		form,
+		view,
+		askOpen = $bindable(false)
+	}: {
+		data: PageData;
+		form: ActionData;
+		/** Leaders: the board or their own requests (the page's Tabs, `?view=mine`). */
+		view: 'board' | 'mine';
+		/** The page header's "Ask for something" opens the form. */
+		askOpen?: boolean;
+	} = $props();
 	type Card = NonNullable<(typeof data)['board']>['cards'][number];
 
 	const stages: Stage[] = [
@@ -45,8 +50,6 @@
 		}
 	];
 
-	let view = $state('board');
-	let askOpen = $state(false);
 	let sel = $state<Card | null>(null);
 	let panel = $state(false);
 	let busy = $state(false);
@@ -73,24 +76,7 @@
 	const waiting = $derived((data.board?.cards ?? []).filter((c) => c.stage === 'new').length);
 </script>
 
-{#if data.board}
-	<div class="seg">
-		<Segmented
-			name="req-view"
-			legend="Which requests"
-			options={[
-				{ value: 'board', label: 'Board' },
-				{ value: 'mine', label: 'My requests' }
-			]}
-			bind:value={view}
-		/>
-	</div>
-{/if}
-
 {#if data.board && view === 'board'}
-	<div class="seg">
-		<Button type="button" icon="plus" onclick={() => (askOpen = true)}>Ask for something</Button>
-	</div>
 	<StageBoard
 		label="Media requests"
 		{stages}
@@ -210,17 +196,12 @@
 {/if}
 
 {#if !data.board || view === 'mine'}
-	<MyRequests mine={data.mine} {form} />
+	<MyRequests mine={data.mine} {form} bind:open={askOpen} />
 {:else}
-	<MyRequests mine={[]} {form} bind:open={askOpen} showList={false} showAsk={false} />
+	<MyRequests mine={[]} {form} bind:open={askOpen} showList={false} />
 {/if}
 
 <style>
-	.seg {
-		display: flex;
-		justify-content: flex-end;
-		margin-block-end: var(--s-5);
-	}
 	.rc {
 		display: flex;
 		flex-direction: column;

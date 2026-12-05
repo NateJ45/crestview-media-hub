@@ -19,7 +19,7 @@
 
 <svelte:head><title>Plans · Gear · Leaders · Crestview Media Team</title></svelte:head>
 
-<div class="page-wrap page-col">
+<div class="adm-col">
 	<PageHeader
 		title="Plans"
 		back={{ href: '/admin/gear', label: 'Gear' }}

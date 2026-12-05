@@ -458,10 +458,10 @@
 	}
 	.face.big {
 		font-size: var(--t-sm);
-		border-radius: var(--r-xs);
+		border-radius: var(--r-sm);
 	}
 	.out .face {
-		border-radius: var(--r-xs);
+		border-radius: var(--r-sm);
 	}
 	.logo {
 		display: inline-flex;

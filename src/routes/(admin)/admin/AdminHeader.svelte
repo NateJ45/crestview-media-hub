@@ -21,7 +21,8 @@
 		primary,
 		menu,
 		phoneMenu,
-		phoneLede = true
+		phoneLede = true,
+		sem
 	}: {
 		/** One short line of state under the title. */
 		status?: string;
@@ -44,6 +45,8 @@
 		phoneMenu?: MenuItem[];
 		/** PageHeader: false leaves the lede off a phone. */
 		phoneLede?: boolean;
+		/** PageHeader: the tile's key; `null` when the header carries a person's avatar instead. */
+		sem?: string | null;
 	} = $props();
 
 	const current = $derived(currentAdminPage(page.url.pathname));
@@ -73,6 +76,7 @@
 	{menu}
 	{phoneMenu}
 	{phoneLede}
+	{sem}
 	meta={metaExtra}
 />
 {#if !hideTabs}

@@ -180,6 +180,10 @@
 </div>
 
 <style>
+	/* Hex values and the like: the hub's mono token, never the browser's own monospace. */
+	code {
+		font-family: var(--mono);
+	}
 	.kit {
 		display: grid;
 		gap: var(--gutter);

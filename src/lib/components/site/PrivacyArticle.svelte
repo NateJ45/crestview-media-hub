@@ -45,7 +45,8 @@
 
 <article class="privacy" class:inset class:has-toc={contents.length > 0}>
 	<header class="head">
-		<h1>{title}</h1>
+		<!-- One h1 a page: as a preview inside an admin page the title is an h2 under that page's own. -->
+		<svelte:element this={inset ? 'h2' : 'h1'} class="title">{title}</svelte:element>
 		{#if updatedAt}
 			<p class="when">
 				Last changed <time datetime={updatedAt}>{privacyDate(updatedAt)}</time>
@@ -94,13 +95,13 @@
 	.head > :global(*) {
 		margin: 0;
 	}
-	h1 {
+	.title {
 		font-size: var(--pub-display-2);
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-tight);
 		text-wrap: balance;
 	}
-	.inset h1 {
+	.inset .title {
 		font-size: var(--t-2xl);
 	}
 	.when {
