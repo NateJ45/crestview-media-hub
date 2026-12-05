@@ -8,7 +8,8 @@
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { Field, FormLayout, Hidden, SectionHeader } from '#lib/components/ui/index.js';
+	import { Field, FormLayout, Hidden } from '#lib/components/ui/index.js';
+	import SectionIndex, { type IndexSection } from '#lib/components/admin/SectionIndex.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
@@ -85,6 +86,51 @@
 	const json = $derived(snapshot(current()));
 	const dirty = $derived(json !== saved);
 	const guard = useUnsavedGuard(() => dirty);
+
+	// The index: Basics and the four lists. "Changed" compares each part with the saved copy.
+	let currentSection = $state('basics');
+	const was = $derived(JSON.parse(saved) as FieldCard);
+	const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
+	const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+	const problemIn = (p: unknown) =>
+		!!p && (Array.isArray(p) ? p.length > 0 : Object.keys(p).length > 0);
+	const sections = $derived<IndexSection[]>([
+		{
+			id: 'basics',
+			label: 'Camera and intro',
+			summary: `${CAMERA_LABELS[camera]}, ${checked ? 'checked' : 'being checked'}`,
+			changed: camera !== was.camera || checked !== was.checked || intro !== was.intro,
+			problem: !!f?.problems?.intro
+		},
+		{
+			id: 'settings',
+			label: 'Set it once',
+			summary: count(settings.length, 'setting', 'settings'),
+			changed: differs(settings, was.settings),
+			problem: problemIn(f?.problems?.settings)
+		},
+		{
+			id: 'steps',
+			label: 'Every shot',
+			summary: count(steps.length, 'step', 'steps'),
+			changed: differs(steps, was.steps),
+			problem: problemIn(f?.problems?.steps)
+		},
+		{
+			id: 'fixes',
+			label: 'Fix it',
+			summary: count(fixes.length, 'fix', 'fixes'),
+			changed: differs(fixes, was.fixes),
+			problem: problemIn(f?.problems?.fixes)
+		},
+		{
+			id: 'lines',
+			label: 'Under the glance part',
+			summary: count(lines.length, 'line', 'lines'),
+			changed: differs(lines, was.lines),
+			problem: problemIn(f?.problems?.lines)
+		}
+	]);
 
 	const doc = $derived(docState({ doc: data.doc, dirty }));
 	const actions = $derived(barActions(doc.key, { hasPreview: false }));
@@ -216,72 +262,76 @@
 		<form method="POST" action={publishing ? '?/publish' : '?/save'} use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base, card: json }} />
 			<FormLayout wide lede={LEDE}>
-				<Field
-					label="Camera"
-					id="fc-camera"
-					type="select"
-					options={CAMERA_MAKES.map((m) => ({ value: m, label: CAMERA_LABELS[m] }))}
-					bind:value={camera}
-					hint="The card uses the words printed on this camera."
-				/>
-				<Field
-					type="checkbox"
-					label="The numbers have been tried in the room"
-					id="fc-checked"
-					bind:checked
-					hint={'Until this is ticked, the card says "Being checked".'}
-				/>
-				<Field
-					label="One line at the top"
-					id="fc-intro"
-					bind:value={intro}
-					max={FIELD_CARD_LIMITS.intro}
-					error={f?.problems?.intro}
-				/>
-
-				<SectionHeader title="Set it once" />
-				<ListEditor
-					bind:items={settings}
-					fields={SETTING_FIELDS}
-					itemLabel={(i) => `${i.set || 'New setting'}: ${i.to || ''}`}
-					newItem={blank(['set', 'to', 'note']) as () => SettingItem}
-					problems={f?.problems?.settings}
-					addLabel="Add a setting"
-					uid="fcs"
-				/>
-
-				<SectionHeader title="Every shot" />
-				<ListEditor
-					bind:items={steps}
-					fields={STEP_FIELDS}
-					itemLabel={(i) => String(i.text || 'New step')}
-					newItem={blank(['text']) as () => StepItem}
-					problems={f?.problems?.steps}
-					addLabel="Add a step"
-					uid="fcp"
-				/>
-
-				<SectionHeader title="Fix it" />
-				<ListEditor
-					bind:items={fixes}
-					fields={FIX_FIELDS}
-					itemLabel={(i) => String(i.when || 'New fix')}
-					newItem={blank(['when', 'fix']) as () => FixItem}
-					problems={f?.problems?.fixes}
-					addLabel="Add a fix"
-					uid="fcf"
-				/>
-
-				<SectionHeader title="Under the glance part" />
-				<ListEditor
-					bind:items={lines}
-					fields={lineFields}
-					itemLabel={(i) => `${sectionWord(i.section)}: ${String(i.text || 'New line')}`}
-					newItem={() => ({ ...blank(['text'])(), section: 'rules' }) as LineItem}
-					problems={f?.problems?.lines}
-					addLabel="Add a line"
-					uid="fcl"
-				/>
+				<SectionIndex {sections} bind:current={currentSection} label="Parts of this card">
+					{#snippet section(sec)}
+						{#if sec.id === 'basics'}
+							<div class="stack">
+								<Field
+									label="Camera"
+									id="fc-camera"
+									type="select"
+									options={CAMERA_MAKES.map((m) => ({ value: m, label: CAMERA_LABELS[m] }))}
+									bind:value={camera}
+									hint="The card uses the words printed on this camera."
+								/>
+								<Field
+									type="checkbox"
+									label="The numbers have been tried in the room"
+									id="fc-checked"
+									bind:checked
+									hint={'Until this is ticked, the card says "Being checked".'}
+								/>
+								<Field
+									label="One line at the top"
+									id="fc-intro"
+									bind:value={intro}
+									max={FIELD_CARD_LIMITS.intro}
+									error={f?.problems?.intro}
+								/>
+							</div>
+						{:else if sec.id === 'settings'}
+							<ListEditor
+								bind:items={settings}
+								fields={SETTING_FIELDS}
+								itemLabel={(i) => `${i.set || 'New setting'}: ${i.to || ''}`}
+								newItem={blank(['set', 'to', 'note']) as () => SettingItem}
+								problems={f?.problems?.settings}
+								addLabel="Add a setting"
+								uid="fcs"
+							/>
+						{:else if sec.id === 'steps'}
+							<ListEditor
+								bind:items={steps}
+								fields={STEP_FIELDS}
+								itemLabel={(i) => String(i.text || 'New step')}
+								newItem={blank(['text']) as () => StepItem}
+								problems={f?.problems?.steps}
+								addLabel="Add a step"
+								uid="fcp"
+							/>
+						{:else if sec.id === 'fixes'}
+							<ListEditor
+								bind:items={fixes}
+								fields={FIX_FIELDS}
+								itemLabel={(i) => String(i.when || 'New fix')}
+								newItem={blank(['when', 'fix']) as () => FixItem}
+								problems={f?.problems?.fixes}
+								addLabel="Add a fix"
+								uid="fcf"
+							/>
+						{:else}
+							<ListEditor
+								bind:items={lines}
+								fields={lineFields}
+								itemLabel={(i) => `${sectionWord(i.section)}: ${String(i.text || 'New line')}`}
+								newItem={() => ({ ...blank(['text'])(), section: 'rules' }) as LineItem}
+								problems={f?.problems?.lines}
+								addLabel="Add a line"
+								uid="fcl"
+							/>
+						{/if}
+					{/snippet}
+				</SectionIndex>
 			</FormLayout>
 
 			<SaveSheet
