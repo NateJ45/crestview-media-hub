@@ -90,45 +90,42 @@
 		</div>
 	{:else}
 		<div class="off">
-			<div class="off-top">
-				<StatusLamp state="off" />
-			</div>
-			<h2 class="off-title">{block.offTitle}</h2>
-			{#if nextWhen}
-				<p class="next">
-					<span class="next-label">Next service</span>
-					<span class="next-when">{nextWhen}</span>
-				</p>
-			{:else}
-				<p class="next">
-					<span class="next-label">Today</span>
-					<span class="next-when">The services have finished</span>
-				</p>
-			{/if}
-			{#if ordered.length}
-				<ul class="times" role="list">
-					{#each ordered as s (s.name)}
-						<li><strong>{s.name}</strong> {withAmPm(s.time)}</li>
+			<div class="off-main">
+				<div class="off-top">
+					<StatusLamp state="off" />
+				</div>
+				<h2 class="off-title">{block.offTitle}</h2>
+				<p class="off-text">{block.offText}</p>
+				<div class="off-act pub-on-stage">
+					{#if main}
+						<Button href={main.href} icon="play">{main.label}</Button>
+					{/if}
+					{#each rest as l (l.href)}
+						<Button href={l.href} variant="secondary">{l.label}</Button>
 					{/each}
-				</ul>
-			{/if}
-			<p class="off-text">{block.offText}</p>
-			<div class="off-act pub-on-stage">
-				{#if main}
-					<Button href={main.href} icon="play">{main.label}</Button>
-				{/if}
-				{#each rest as l (l.href)}
-					<Button href={l.href} variant="secondary">{l.label}</Button>
-				{/each}
-				{#if nextWhen}
-					<a class="cal" href="/this-sunday.ics" download>
-						<Icon name="calendar" size={18} />Add to calendar
-					</a>
-				{/if}
+				</div>
 				{#if src}
 					<button type="button" class="anyway" onclick={openAnyway}>
 						Open the player anyway <Icon name="arrow-right" size={16} />
 					</button>
+				{/if}
+			</div>
+			<div class="off-next">
+				<p class="next">
+					<span class="next-label">{nextWhen ? 'Next service' : 'Today'}</span>
+					<span class="next-when">{nextWhen ?? 'The services have finished'}</span>
+				</p>
+				{#if ordered.length}
+					<ul class="times" role="list">
+						{#each ordered as s (s.name)}
+							<li><strong>{s.name}</strong><span>{withAmPm(s.time)}</span></li>
+						{/each}
+					</ul>
+				{/if}
+				{#if nextWhen}
+					<a class="cal" href="/this-sunday.ics" download>
+						<Icon name="calendar" size={18} />Add to calendar
+					</a>
 				{/if}
 			</div>
 		</div>
@@ -173,10 +170,15 @@
 		border: 0;
 	}
 	/* Off air: a dark stage the size of the player from 768px, so the page keeps its shape. */
+	/* Polish pass (2026-12-05): two parts. The words and the two things to do on the left; on the
+	   right the answer to "when is it on?", a lighter navy card with the next service set large,
+	   each service on a ruled row (name left, time right) and "Add to calendar". The right half
+	   of the stage used to be empty, and five controls shared one row. */
 	.off {
 		display: grid;
 		align-content: center;
-		gap: var(--s-4);
+		align-items: center;
+		gap: var(--pub-stack-2);
 		/* A big inset panel, like the closing band, panel inset outside. Round 2: the tighter
 		   section padding, so the off-air words are in the first screen under the compact hero. */
 		padding: var(--pub-section-tight) var(--pub-panel-pad);
@@ -203,11 +205,51 @@
 		line-height: var(--lh-tight);
 		letter-spacing: var(--track-tight);
 	}
+	.off-main {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		min-width: 0;
+	}
+	.off-next {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		padding: var(--pub-card-pad);
+		border-radius: var(--r-lg);
+		background: color-mix(in srgb, var(--pub-stage) 86%, var(--pub-on-stage));
+		min-width: 0;
+	}
+	/* One column: the card with the next service comes straight after the title, before the
+	   words and the buttons, so "when is it on?" is answered on a phone's first screen. */
+	@media (max-width: 1023.98px) {
+		.off {
+			gap: var(--s-4);
+			justify-items: start;
+		}
+		.off-main {
+			display: contents;
+		}
+		.off-next {
+			order: 1;
+			justify-self: stretch;
+		}
+		.off-text,
+		.off-act,
+		.anyway {
+			order: 2;
+		}
+	}
+	@media (min-width: 1024px) {
+		.off {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: var(--pub-stack-3);
+		}
+	}
 	.next {
 		display: grid;
 		gap: var(--s-1);
 		margin: 0;
-		max-width: 30em;
 	}
 	.next-label {
 		font-size: var(--t-sm);
@@ -215,18 +257,27 @@
 		color: var(--pub-quiet-on-stage);
 	}
 	.next-when {
-		font-size: var(--pub-lede);
+		font-size: var(--t-2xl);
 		font-weight: var(--w-semi);
-		line-height: var(--lh-snug);
+		line-height: var(--lh-head);
+		letter-spacing: var(--track-tight);
+		text-wrap: balance;
 	}
 	.times {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2) var(--s-5, 1.5rem);
+		display: grid;
+		justify-self: stretch;
 		color: var(--pub-quiet-on-stage);
+	}
+	.times li {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-4);
+		padding-block: var(--s-3);
+		border-top: 1px solid color-mix(in srgb, var(--pub-on-stage) 18%, transparent);
+		font-variant-numeric: tabular-nums;
 	}
 	.times strong {
 		color: var(--pub-on-stage);
@@ -282,7 +333,9 @@
 	}
 	.note {
 		margin: 0;
+		max-width: 34rem;
 		font-size: var(--t-sm);
+		line-height: var(--lh-body);
 		color: var(--pub-quiet);
 	}
 </style>
