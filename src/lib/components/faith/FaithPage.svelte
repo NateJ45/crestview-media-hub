@@ -1,14 +1,39 @@
 <script lang="ts">
-	// Today's reading in full. Everything here is public domain, picked by the date and the same for
-	// everyone; Scripture is the NIV through API.Bible. Opt-ins are plain switches with no streak and
-	// no count: nothing records that anyone read anything.
+	// Today's reading in full (DESIGN.md "Prayer reader"). Everything here is public domain, picked
+	// by the date and the same for everyone; Scripture is the NIV through API.Bible. Each piece is a
+	// reading section under a small ruled eyebrow in the season's colour, set at the long-reading
+	// size on one measure, with an "On this page" rail beside it from 1280px. Words are drawn as
+	// written (`plainBlocks` keeps every line). Opt-ins are plain switches with no streak and no
+	// count: nothing records that anyone read anything.
 	import { enhance } from '$app/forms';
 	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
 	import Passages from '#lib/components/faith/Passages.svelte';
+	import LiturgyText from '#lib/components/faith/LiturgyText.svelte';
+	import ReadingRail from '#lib/components/faith/ReadingRail.svelte';
+	import { plainBlocks } from '#lib/faith/liturgy.js';
+	import { SEASON_LOOK, SEASON_NAME, type Season } from '#lib/church-year.js';
 	import type { PageData } from '../../../routes/(team)/my/faith/$types';
 
 	let { data }: { data: PageData } = $props();
 	const f = $derived(data.faith);
+	const season = $derived(f.year.season as Season);
+	const seasonWord = $derived(SEASON_NAME[season] ?? '');
+	const devotions = $derived(
+		[
+			{ s: f.devotional.morning, n: 'Morning', id: 'morning' },
+			{ s: f.devotional.evening, n: 'Evening', id: 'evening' }
+		].filter((d) => d.s)
+	);
+	const rail = $derived([
+		...(f.prayer ? [{ id: 'prayer', label: 'Prayer' }] : []),
+		...devotions.map((d) => ({ id: d.id, label: `${d.n} with Spurgeon` })),
+		...(f.sunday ? [{ id: 'sunday', label: 'This Sunday’s readings' }] : []),
+		...(f.plan ? [{ id: 'plan', label: 'M’Cheyne’s plan' }] : []),
+		...(f.catechism ? [{ id: 'catechism', label: 'Shorter Catechism' }] : []),
+		...(f.heidelberg ? [{ id: 'heidelberg', label: 'Heidelberg Catechism' }] : []),
+		...(f.creed ? [{ id: 'creed', label: 'Creed of the month' }] : []),
+		{ id: 'choices', label: 'Your choices' }
+	]);
 	const switches = $derived([
 		{
 			key: 'mcheyne',
@@ -31,145 +56,252 @@
 	]);
 </script>
 
-<div class="page-wrap page-col">
-	<PageHeader title="Today’s reading" lede={f.year.label} back={{ href: '/my', label: 'Home' }} />
+<div class="page-wrap faith" data-season={SEASON_LOOK[season]}>
+	<PageHeader
+		title="Today’s reading"
+		lede={f.year.label !== seasonWord ? f.year.label : undefined}
+		back={{ href: '/my', label: 'Home' }}
+	/>
+	{#if seasonWord}
+		<p class="season-line">
+			<span class="mark" aria-hidden="true"></span>
+			<span>{seasonWord}</span>
+		</p>
+	{/if}
 
-	<div class="stack">
-		{#if f.prayer}
-			<Card
-				sem="faith"
-				title={f.prayer.from === 'collect' ? 'Prayer for the week' : 'Prayer for the crew'}
-				pad="md"
-			>
-				<p class="read">{f.prayer.text}</p>
-				<p class="src">
-					{f.prayer.from === 'collect'
-						? f.prayer.title
-						: `${f.prayer.title}, from Matthew Henry’s A Method for Prayer`}
-				</p>
-			</Card>
-		{/if}
-
-		{#each [{ s: f.devotional.morning, n: 'Morning' }, { s: f.devotional.evening, n: 'Evening' }] as d (d.n)}
-			{#if d.s}
-				<Card sem="faith" title="{d.n} with Spurgeon" pad="md">
-					{#if d.s.ref}<p class="src">{d.s.ref}</p>{/if}
-					<p class="read">{d.s.text}</p>
-					<p class="src">From Morning and Evening by C. H. Spurgeon.</p>
-				</Card>
+	<div class="reading">
+		<div class="column">
+			{#if f.prayer}
+				<section class="piece" id="prayer" aria-labelledby="h-prayer">
+					<h2 class="eyebrow" id="h-prayer">
+						{f.prayer.from === 'collect' ? 'Prayer for the week' : 'Prayer for the crew'}
+					</h2>
+					<LiturgyText blocks={plainBlocks(f.prayer.text)} flush />
+					<p class="src">
+						{f.prayer.from === 'collect'
+							? f.prayer.title
+							: `${f.prayer.title}, from Matthew Henry’s A Method for Prayer`}
+					</p>
+				</section>
 			{/if}
-		{/each}
 
-		{#if f.sunday}
-			<div id="sunday">
-				<Card sem="faith" title="This Sunday’s readings" pad="md">
-					<Passages passages={f.sunday.passages} read />
-				</Card>
-			</div>
-		{/if}
-		{#if f.plan}
-			<Card sem="faith" title="Reading together, M’Cheyne’s plan" pad="md">
-				<Passages passages={f.plan} read />
-			</Card>
-		{/if}
-
-		{#if f.catechism}
-			<Card sem="faith" title="Shorter Catechism, question {f.catechism.n}" pad="md">
-				<p class="q">{f.catechism.q}</p>
-				<p class="read">{f.catechism.a}</p>
-				{#if f.catechism.proofs.length}
-					<h3 class="sub">Where it comes from</h3>
-					<Passages passages={f.catechism.proofs} />
+			{#each devotions as d (d.id)}
+				{#if d.s}
+					<section class="piece" id={d.id} aria-labelledby="h-{d.id}">
+						<h2 class="eyebrow" id="h-{d.id}">{d.n} with Spurgeon</h2>
+						{#if d.s.ref}<p class="ref">{d.s.ref}</p>{/if}
+						<LiturgyText blocks={plainBlocks(d.s.text)} flush />
+						<p class="src">From Morning and Evening by C. H. Spurgeon.</p>
+					</section>
 				{/if}
-				<p class="src">The Westminster Shorter Catechism.</p>
-			</Card>
-		{/if}
+			{/each}
 
-		{#if f.heidelberg}
-			<Card sem="faith" title="Heidelberg Catechism, Lord’s Day {f.heidelberg.day}" pad="md">
-				{#if f.heidelberg.title}<p class="src">{f.heidelberg.title}</p>{/if}
-				{#each f.heidelberg.qa as item (item.n)}
-					<p class="q">Question {item.n}. {item.q}</p>
-					<p class="read">{item.a}</p>
-				{/each}
-				<p class="src">Philip Schaff’s translation.</p>
-			</Card>
-		{/if}
-
-		{#if f.creed}
-			<Card sem="faith" title="Creed of the month, {f.creed.name}" pad="md">
-				<p class="read creed">{f.creed.text}</p>
-			</Card>
-		{/if}
-
-		<Card sem="faith" title="Your choices" pad="md">
-			<ul class="switches">
-				{#each switches as s (s.key)}
-					<li>
-						<div class="what">
-							<h3>{s.name}</h3>
-							<p>{s.text}</p>
-						</div>
-						<form
-							method="POST"
-							action="?/pref"
-							use:enhance={() =>
-								async ({ update }) =>
-									update({ reset: false })}
-						>
-							<input type="hidden" name="key" value={s.key} />
-							<input type="hidden" name="on" value={s.on ? '0' : '1'} />
-							<Button type="submit" variant={s.on ? 'secondary' : 'primary'} size="sm">
-								{s.on ? 'Turn off' : 'Turn on'}
-							</Button>
-						</form>
-					</li>
-				{/each}
-			</ul>
-			{#if f.office}
-				<p class="foot"><a href="/my/office?office={f.office.id}">Pray {f.office.name} now</a></p>
+			{#if f.sunday}
+				<section class="piece" id="sunday" aria-labelledby="h-sunday">
+					<h2 class="eyebrow" id="h-sunday">This Sunday’s readings</h2>
+					<Passages passages={f.sunday.passages} read />
+				</section>
 			{/if}
-		</Card>
+			{#if f.plan}
+				<section class="piece" id="plan" aria-labelledby="h-plan">
+					<h2 class="eyebrow" id="h-plan">Reading together, M’Cheyne’s plan</h2>
+					<Passages passages={f.plan} read />
+				</section>
+			{/if}
+
+			{#if f.catechism}
+				<section class="piece" id="catechism" aria-labelledby="h-catechism">
+					<h2 class="eyebrow" id="h-catechism">Shorter Catechism</h2>
+					<div class="qa">
+						<p class="qn">Question {f.catechism.n}</p>
+						<p class="q">{f.catechism.q}</p>
+						<LiturgyText blocks={plainBlocks(f.catechism.a)} flush />
+					</div>
+					{#if f.catechism.proofs.length}
+						<h3 class="sub">Where it comes from</h3>
+						<Passages passages={f.catechism.proofs} />
+					{/if}
+					<p class="src">The Westminster Shorter Catechism.</p>
+				</section>
+			{/if}
+
+			{#if f.heidelberg}
+				<section class="piece" id="heidelberg" aria-labelledby="h-heidelberg">
+					<h2 class="eyebrow" id="h-heidelberg">
+						Heidelberg Catechism, Lord’s Day {f.heidelberg.day}
+					</h2>
+					{#if f.heidelberg.title}<p class="ref">{f.heidelberg.title}</p>{/if}
+					{#each f.heidelberg.qa as item (item.n)}
+						<div class="qa">
+							<p class="qn">Question {item.n}</p>
+							<p class="q">{item.q}</p>
+							<LiturgyText blocks={plainBlocks(item.a)} flush />
+						</div>
+					{/each}
+					<p class="src">Philip Schaff’s translation.</p>
+				</section>
+			{/if}
+
+			{#if f.creed}
+				<section class="piece" id="creed" aria-labelledby="h-creed">
+					<h2 class="eyebrow" id="h-creed">Creed of the month</h2>
+					<p class="title">{f.creed.name}</p>
+					<LiturgyText blocks={plainBlocks(f.creed.text)} flush />
+				</section>
+			{/if}
+
+			<section class="piece choices" id="choices">
+				<Card sem="faith" title="Your choices" pad="md">
+					<ul class="switches">
+						{#each switches as s (s.key)}
+							<li>
+								<div class="what">
+									<h3>{s.name}</h3>
+									<p>{s.text}</p>
+								</div>
+								<form
+									method="POST"
+									action="?/pref"
+									use:enhance={() =>
+										async ({ update }) =>
+											update({ reset: false })}
+								>
+									<input type="hidden" name="key" value={s.key} />
+									<input type="hidden" name="on" value={s.on ? '0' : '1'} />
+									<Button type="submit" variant={s.on ? 'secondary' : 'primary'} size="sm">
+										{s.on ? 'Turn off' : 'Turn on'}
+									</Button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+					{#if f.office}
+						<p class="foot">
+							<a href="/my/office?office={f.office.id}">Pray {f.office.name} now</a>
+						</p>
+					{/if}
+				</Card>
+			</section>
+		</div>
+
+		{#if rail.length > 2}
+			<aside class="side">
+				<ReadingRail items={rail} label="On this page" />
+			</aside>
+		{/if}
 	</div>
 </div>
 
 <style>
-	.stack {
-		display: grid;
-		gap: var(--s-4);
+	.faith {
 		min-width: 0;
-		max-width: 44rem;
 	}
-	.read,
-	.q,
-	.src {
-		margin: 0 0 var(--s-3);
+	.season-line {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: calc(-1 * var(--s-2)) 0 var(--s-6);
+		color: var(--season-ink);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+	}
+	.mark {
+		width: var(--s-6);
+		border-top: 2px solid var(--season-mark); /* raw-ok: a hairline rule, no width token */
+	}
+
+	/* One reading measure; from 1280px an "On this page" rail sits beside it. */
+	.reading {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		min-width: 0;
+	}
+	.column {
+		display: grid;
+		gap: var(--s-12);
+		width: min(100%, var(--measure-read));
+		min-width: 0;
+	}
+	.side {
+		display: none;
+	}
+	@media (min-width: 1280px) {
+		.reading {
+			grid-template-columns: minmax(0, var(--measure-read)) var(--read-rail);
+			column-gap: var(--s-12);
+		}
+		.column {
+			width: 100%;
+		}
+		.side {
+			display: block;
+			position: sticky;
+			top: calc(var(--rail-top) + var(--s-6));
+			align-self: start;
+		}
+	}
+
+	/* A reading section: a ruled eyebrow in the season's colour over words at the reading size. */
+	.piece {
+		min-width: 0;
+		scroll-margin-top: calc(var(--rail-top) + var(--s-6));
+	}
+	.eyebrow {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin: 0 0 var(--s-4);
+		color: var(--season-ink);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		line-height: var(--lh-snug);
+		text-transform: uppercase;
+	}
+	.eyebrow::after {
+		content: '';
+		flex: 1;
+		min-width: var(--s-6);
+		border-top: 1px solid var(--ln);
+	}
+	.ref,
+	.qn {
+		margin: 0 0 var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-medium);
+		letter-spacing: var(--track-caps);
+	}
+	.title,
+	.q {
+		margin: 0 0 var(--s-3);
+		color: var(--ink);
+		font-size: var(--t-xl);
+		font-weight: var(--w-medium);
+		letter-spacing: var(--track-head);
+		line-height: var(--lh-head);
+		text-wrap: balance;
 		overflow-wrap: anywhere;
 	}
-	.read {
-		color: var(--ink);
-		font-size: var(--t-read);
-		line-height: var(--lh-read);
-		text-wrap: pretty;
-		white-space: pre-line;
-	}
-	.q {
-		color: var(--ink);
-		font-size: var(--t-base);
-		font-weight: var(--w-semi);
-		line-height: var(--lh-body);
+	.qa + .qa {
+		margin-top: var(--s-8);
 	}
 	.src {
+		margin: var(--s-4) 0 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
 	.sub {
-		margin: var(--s-3) 0 var(--s-2);
+		margin: var(--s-6) 0 var(--s-3);
 		color: var(--ink2);
-		font-size: var(--t-sm);
+		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
 	}
+
 	.switches {
 		display: grid;
 		gap: var(--s-4);
@@ -188,7 +320,7 @@
 		flex: 1 1 16rem;
 		min-width: 0;
 	}
-	h3 {
+	.what h3 {
 		margin: 0;
 		font-size: var(--t-base);
 		font-weight: var(--w-semi);
@@ -204,9 +336,19 @@
 		font-size: var(--t-sm);
 	}
 	.foot a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
 		color: var(--ink);
 		font-weight: var(--w-semi);
 		text-decoration: underline;
-		text-underline-offset: 3px;
+		text-decoration-color: var(--season-mark);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+	}
+	@media (pointer: coarse) {
+		.foot a {
+			min-height: 44px;
+		}
 	}
 </style>
