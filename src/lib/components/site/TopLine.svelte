@@ -3,7 +3,7 @@
 	// "Try a Sunday" (from 480px), Watch live on a Sunday, and always "Team sign in"
 	// ("Back to the hub" when signed in). Scroll down past 80px and the brand and the extras slide
 	// away; scroll up and they come back as small frosted pills. The sign-in control never
-	// hides: it only gains its own pill. On the home page the hero runs under them (`onDark`:
+	// hides: it gains its own pill and, while reading down, folds to its icon (scrolled state). On the home page the hero runs under them (`onDark`:
 	// white text); elsewhere they are ink on the page. See docs/DESIGN.md "Public shell".
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -84,10 +84,12 @@
 		</div>
 		<div class="corner keep">
 			{#if back}
-				<a href={back} class="signin"><Icon name="arrow-left" size={18} />Back to the hub</a>
+				<a href={back} class="signin">
+					<Icon name="arrow-left" size={18} /><span class="w">Back to the hub</span>
+				</a>
 			{:else}
 				<a href="/sign-in" class="signin" aria-current={onSignIn ? 'page' : undefined}>
-					<Icon name="user" size={18} />Team sign in
+					<Icon name="user" size={18} /><span class="w">Team sign in</span>
 				</a>
 			{/if}
 		</div>
@@ -216,6 +218,57 @@
 	[data-corners='hidden'] .signin {
 		box-shadow: none;
 	}
+	/* Scrolled state (2026-12-05): while someone reads down the page the sign-in control folds to
+	   its icon, a round button in the corner, so it no longer lies over headings and the controls
+	   at a section's right edge. It never hides: the words stay in the link (its name for a
+	   screen reader), come back on hover and keyboard focus, and return with the other corners
+	   on the way up. Phones keep the round button on the way up too, as the wordmark waits there. */
+	.signin .w {
+		display: inline-block;
+		max-width: 12em;
+		overflow: hidden;
+		transition:
+			max-width var(--dur-3) var(--ease-out),
+			opacity var(--dur-2) var(--ease-out);
+	}
+	.signin {
+		/* Folded, it is still a full tap target: a circle, the icon in its middle. */
+		min-width: var(--tap);
+		justify-content: center;
+		transition: gap var(--dur-3) var(--ease-out);
+	}
+	[data-corners='hidden'] .signin {
+		gap: 0;
+	}
+	[data-corners='hidden'] .signin .w {
+		max-width: 0;
+		opacity: 0;
+	}
+	@media (max-width: 719.98px) {
+		[data-corners='pills'] .signin {
+			gap: 0;
+		}
+		[data-corners='pills'] .signin .w {
+			max-width: 0;
+			opacity: 0;
+		}
+	}
+	@media (hover: hover) {
+		[data-corners] .signin:hover {
+			gap: var(--s-2);
+		}
+		[data-corners] .signin:hover .w {
+			max-width: 12em;
+			opacity: 1;
+		}
+	}
+	[data-corners] .signin:focus-visible {
+		gap: var(--s-2);
+	}
+	[data-corners] .signin:focus-visible .w {
+		max-width: 12em;
+		opacity: 1;
+	}
 	.signin:hover,
 	.signin[aria-current='page'] {
 		text-decoration: underline;
@@ -283,6 +336,10 @@
 		}
 		[data-corners='hidden'] .hides {
 			transform: none;
+		}
+		.signin,
+		.signin .w {
+			transition: none;
 		}
 	}
 </style>
