@@ -135,7 +135,14 @@ describe('what each team role holds on its own (the whole list, written out)', (
 	const COMMON: Capability[] = ['notices.read', 'tours.use'];
 	const TABLE: Record<TeamRole, Capability[]> = {
 		// The booth's kit (slice 5 of docs/TEAM-AUDIENCES-PLAN.md): moved here from the base volunteer.
-		'av:member': ['checklists.use', 'faults.report', 'gear.read', 'live.follow', 'swaps.use'],
+		'av:member': [
+			'booth.status',
+			'checklists.use',
+			'faults.report',
+			'gear.read',
+			'live.follow',
+			'swaps.use'
+		],
 		'creative:member': [
 			...COMMON,
 			'academy.guest',

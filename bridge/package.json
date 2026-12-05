@@ -1,0 +1,17 @@
+{
+	"name": "crestview-booth-bridge",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Reads OBS, ProPresenter and the X32 on the booth network (read only) and sends small status messages to the Crestview Media hub.",
+	"type": "module",
+	"license": "MIT",
+	"engines": {
+		"node": ">=22.4"
+	},
+	"scripts": {
+		"start": "node bridge.mjs",
+		"fake": "node bridge.mjs --fake",
+		"check": "node bridge.mjs --check",
+		"test": "node --test test/*.test.mjs"
+	}
+}

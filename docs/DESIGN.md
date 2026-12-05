@@ -2275,6 +2275,15 @@ Components in `src/lib/components/live/`. Used on the order page, This Sunday an
 - **Help sheet footer** (`LiveHelp`): "Tell <caller> I have a problem" and "It's sorted" sit in the sheet's pinned footer, under the cards.
 - The caller's side is unchanged by this pass (wave 2.5 owns it), and so is the guarded item-change write.
 
+## Booth lamps (2026-12-04)
+
+The booth links (README "Booth bridge") show in three places, all read only.
+
+- **"Is the booth ready?"** (`live/BoothReady`): a heading with the `booth` icon and "2 of 3 ready", then the shared `SystemsStrip` (`label="Booth lamps"`), one lamp per link that is switched on, in the order Stream, Slides, Sound desk. On This Sunday it sits under the run of service; on the order page under the Now panel. Nothing shows when no link is on. Each lamp is a word first ("Streaming", "Ready", "Not open yet", "Not heard from") with a line under it ("On screen: Call to Worship", "Scene: Sunday 9:30, pastor's mic muted"). Tones: `ok` for ready or streaming, `quiet` for every kind of not yet, `warn` (amber) only for dropped frames. Never red, never a pulse: none of these is the Live lamp. Icons and words come from `semantics.ts` (`booth`, `booth-obs`, `booth-pp`, `booth-desk`).
+- **"Go to <item>?"** (`live/LiveOffer`), for the caller only, inside `LiveNow` above the flags: the slides icon, "The slides are on <title>. Go to it now?", one button "Go to <title>" and a quiet "Not now" that hides that offer on this screen. It appears with `transition:expand` and goes when the run moves. The button calls the same guarded Go as the dock, naming the item on now.
+- **Booth links screen** (`admin/BoothLinks`, `/admin/setup/integrations`): a `RowsCard` of three `SettingRow`s (what each link reads, last heard, a "Read only" `StatusChip` and a `Switch`), a card about the bridge on the booth PC, and the same lamps as a preview.
+- The recap's service card adds one sentence about the stream. Counts only.
+
 ## Share cards
 
 What a pasted link shows in a chat, an email or a post (Open Graph and X tags). Built 2026-12-03 from a look at how Linear, Vercel, GitHub, Cal.com and Raycast do theirs: one big title with room around it, the logo top left, a small label naming the section, flat colour for the templated cards (photos only on the public ones), a content hash on every image address, and for private links only the place's name (Slack, Figma and Linear show a crawler a generic card, never the item).

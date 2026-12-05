@@ -62,6 +62,7 @@ manager item that two church people can open):
 | `SHEET_SECRET`       | Hub                 | Apps Script property `SITE_SECRET`                                                                    |
 | `SHEET_URL`          | Hub                 | The Apps Script web app `/exec` address (a setting, but kept as a secret)                             |
 | `NOTIFY_SECRET`      | Hub and sidecar     | Each other (same value on both)                                                                       |
+| `BRIDGE_SECRET`      | Sidecar             | The booth bridge's `config.json` `secret` (or `BOOTH_BRIDGE_SECRET` on the booth PC)                  |
 | `BETTER_AUTH_SECRET` | Hub                 | Nothing else; signs sessions and tokens                                                               |
 | `ADMIN_EMAILS`       | Hub                 | Nothing; comma list of people who get the admin role                                                  |
 | `LINK_SECRET`        | Hub                 | Nothing; signs the one-tap `/go` email links. Changing it voids every link already sent               |

@@ -190,6 +190,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'What is switched on in the hub, and the switches themselves: search, phone notices and the booth code.'
 	},
 	{
+		// Booth links (README "Booth bridge"): reached from Switches; admins only.
+		href: '/admin/setup/integrations',
+		cap: 'integrations.manage',
+		icon: 'list',
+		label: 'Booth links',
+		title: 'Booth links',
+		lede: 'OBS, ProPresenter and the sound desk, read through the bridge on the booth PC. Each is off until you switch it on.'
+	},
+	{
 		href: '/admin/draft',
 		cap: 'rota.read',
 		icon: 'slides',
@@ -606,7 +615,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/gear' },
 			{ href: '/admin/faults' },
 			{ href: '/admin/panic' }
-		]
+		],
+		also: ['/admin/setup/integrations']
 	}
 ];
 

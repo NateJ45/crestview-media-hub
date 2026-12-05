@@ -284,6 +284,12 @@ README "Live Sunday mode", DESIGN.md "Live Sunday".
 - Nothing here writes to the rota, confirmations, training or the Sheet, and nothing is emailed or deleted.
 - `lastRunSummary` carries no names. The worship team sees first names and has no flags, help or report.
 
+## Booth bridge (built 2026-12-04, off)
+
+- README "Booth bridge", DESIGN.md "Booth lamps", `bridge/README.md`. Read only: the hub and `bridge/` never send a command that changes OBS, ProPresenter or the X32 (Companion and the Stream Deck keep control). Each link is off until an admin switches it on (`integrations.manage`); a link that is off stores no state.
+- One message shape, `src/lib/booth-protocol.ts`, checked by the sidecar (`/bridge`, `BRIDGE_SECRET`, `BoothRoom`) and again by the hub (`POST /api/booth`, `NOTIFY_SECRET`): exact keys, short text, counts. Never lyrics or slide text, audio, names, IP addresses or passwords (those stay in the bridge's `config.json` on the booth PC, never D1 or the repo). Booth changes push nothing on `/ws`.
+- Lamps (`booth.status`) never red, never pulse; amber only for dropped frames. The "Go to <item>?" offer (`liveOffer`) is only an offer through the guarded Go: never advance a run automatically. The recap gets counts only. Test against fakes or an X32 emulator, never the real desk.
+
 ## Under 18s
 
 - README "Under 18s". Ask `src/lib/minors.ts` and `server/minors.ts`; never read `minors` elsewhere. Only the birth MONTH of turning 18 is held, never a date of birth. Nothing goes to the Sheet or is emailed; rows are ended, never deleted.

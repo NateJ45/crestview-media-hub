@@ -280,6 +280,11 @@ export const CAPABILITIES = {
 	// back, jump, take over, end, and the show report.
 	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
+	// Booth links (README "Booth bridge"): read-only lamps from OBS, ProPresenter and the desk.
+	/** See "Is the booth ready?" lamps on This Sunday and the order page. */
+	'booth.status': ['av:member', 'coordinator', 'admin'],
+	/** Switch each booth link on or off and see when the bridge was last heard from. */
+	'integrations.manage': ['admin'],
 	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */

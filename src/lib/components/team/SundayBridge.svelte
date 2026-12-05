@@ -9,6 +9,7 @@
 	import { can } from '#lib/capabilities.js';
 	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
 	import LiveNow from '#lib/components/live/LiveNow.svelte';
+	import BoothReady from '#lib/components/live/BoothReady.svelte';
 	import LiveDock from '#lib/components/live/LiveDock.svelte';
 	import LiveStart from '#lib/components/live/LiveStart.svelte';
 	import LiveReport from '#lib/components/live/LiveReport.svelte';
@@ -354,6 +355,8 @@
 							<div class="run-tl"><RunTimeline run={runFor} tone={runFor.tone} compact /></div>
 						</section>
 					{/if}
+
+					{#if lr.state.booth}<BoothReady lamps={lr.state.booth} />{/if}
 
 					{#if hereToday}
 						<HereButton

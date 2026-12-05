@@ -10,6 +10,9 @@
 //                 service ever goes through here; screens ask the hub (/live/state).
 //   POST /pull    {force?, who?}, Bearer NOTIFY_SECRET. The hub app's hook asks for a pull.
 //   cron */5      Asks for a pull too, in case a Sheet hook was missed.
+//   GET  /bridge  The booth bridge's WebSocket (BoothRoom, ./booth.ts), Bearer BRIDGE_SECRET on
+//                 the upgrade. Separate from /ws: small checked status messages in, forwarded to
+//                 the hub's /api/booth; nothing goes out to app screens from here.
 //
 // Pulls run in the RotaRoom alarm, not in waitUntil: the Apps Script snapshot takes 10 to
 // 20 s, an alarm has minutes of wall time and is retried if it throws, and requests that
@@ -17,11 +20,17 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { liveMessage } from './messages';
+import { BoothRoom } from './booth';
+
+export { BoothRoom };
 
 interface Env {
 	ROOM: DurableObjectNamespace<RotaRoom>;
+	BOOTH: DurableObjectNamespace<BoothRoom>;
 	APP: Fetcher;
 	NOTIFY_SECRET: string;
+	/** The booth bridge's own secret; unset = /bridge is refused. */
+	BRIDGE_SECRET?: string;
 }
 
 export class RotaRoom extends DurableObject<Env> {
@@ -138,6 +147,11 @@ export default {
 	async fetch(request, env): Promise<Response> {
 		const url = new URL(request.url);
 		if (url.pathname === '/ws') return room(env).fetch(request);
+		if (url.pathname === '/bridge') {
+			if (!(await bearerMatches(request.headers.get('authorization'), env.BRIDGE_SECRET)))
+				return new Response('Unauthorized', { status: 401 });
+			return env.BOOTH.get(env.BOOTH.idFromName('booth')).fetch(request);
+		}
 		if (url.pathname === '/notify' && request.method === 'POST') {
 			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
 				return new Response('Unauthorized', { status: 401 });

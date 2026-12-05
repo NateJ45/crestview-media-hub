@@ -123,6 +123,18 @@ The hub calls API.Bible about twice a week (one passage per new reference, kept 
 
 Way back: `npx wrangler secret delete BIBLE_API_KEY`. The page goes back to the list's wording at once; cached rows stop being read and the pull removes them after 30 days (or run `DELETE FROM verse_cache`).
 
+## Booth links (`BRIDGE_SECRET` plus a switch per link, built 2026-12-04, off)
+
+README "Booth bridge" has what it does; `bridge/README.md` installs the bridge on the booth PC. Read only: the hub never changes OBS, ProPresenter or the desk.
+
+To turn it on:
+
+1. Make a long random value and run `npx wrangler secret put BRIDGE_SECRET --config workers/realtime/wrangler.jsonc`, pasting it at the prompt. Without it `/bridge` answers 401 to everyone.
+2. Put the same value in the bridge's `config.json` on the booth PC (or `BOOTH_BRIDGE_SECRET`), fill in the gear addresses there, run `node bridge.mjs --check`, then `.\install-windows.ps1` as administrator.
+3. An admin opens Setup, "Booth links" (`/admin/setup/integrations`): "Last heard" shows the bridge is there. Switch on each link wanted; the lamps appear on This Sunday and the order page within a minute.
+
+Way back: switch a link off (its last state is forgotten at once), or `npx wrangler secret delete BRIDGE_SECRET --config workers/realtime/wrangler.jsonc` to shut the door, or `.\install-windows.ps1 -Uninstall` on the booth PC.
+
 ## Roster and Setup edits (built 2026-12-02, contract 1.8)
 
 No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons to coordinators and admins (`roster.edit`, `setup.edit`). They work once the Sheet's script has the new actions: until then every save says "The rota Sheet's script has not been updated for this yet" and changes nothing. To turn it on: push the script (`modules/site.gs`, rota repo, `clasp push`, then pull back and compare), deploy a new web app version, and try one harmless change on a test row (add a person as Not on rota, then check the Roster row, the Change Log "(app)" line and that no phone cell moved). Way back: redeploy the previous web app version; the buttons then say the script is not updated.

@@ -5,11 +5,18 @@
 	"compatibility_date": "2026-11-21",
 	"workers_dev": true,
 	"preview_urls": false,
-	// One RotaRoom holds every open app screen's WebSocket (hibernating).
+	// One RotaRoom holds every open app screen's WebSocket (hibernating). One BoothRoom holds the
+	// booth bridge's signed socket (README "Booth bridge"), apart from the public /ws.
 	"durable_objects": {
-		"bindings": [{ "name": "ROOM", "class_name": "RotaRoom" }]
+		"bindings": [
+			{ "name": "ROOM", "class_name": "RotaRoom" },
+			{ "name": "BOOTH", "class_name": "BoothRoom" }
+		]
 	},
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RotaRoom"] }],
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["RotaRoom"] },
+		{ "tag": "v2", "new_sqlite_classes": ["BoothRoom"] }
+	],
 	// The hub app, for the fallback pull (/api/pull).
 	"services": [{ "binding": "APP", "service": "crestview-media-hub" }],
 	// Fallback in case a Sheet "changed" hook was missed.
@@ -17,5 +24,6 @@
 	"observability": { "enabled": true, "traces": { "enabled": true, "head_sampling_rate": 1 } },
 	// Source maps go up with each deploy so Logs and traces stack lines name src/ files.
 	"upload_source_maps": true
-	// Secret: NOTIFY_SECRET (same value as the hub app's), via wrangler secret put.
+	// Secrets: NOTIFY_SECRET (same value as the hub app's), via wrangler secret put.
+	// BRIDGE_SECRET (the booth bridge's, also in its config on the booth PC): unset = /bridge is shut.
 }

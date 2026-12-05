@@ -263,6 +263,11 @@ export const SEMANTICS = {
 	'lamp-sync': s('sync', 'cyan', 'Rota sync'),
 	'lamp-coverage': s('jobs', 'blue', 'Coverage'),
 	'lamp-confirm': s('user-check', 'indigo', 'Confirmations'),
+	// Booth lamps (#lib/booth.ts): the gear each job runs, so the job's hue and icon.
+	booth: s('live', 'cyan', 'Is the booth ready?'),
+	'booth-obs': s('live', 'stream', 'Stream'),
+	'booth-pp': s('slides', 'pp', 'Slides'),
+	'booth-desk': s('mic', 'sound', 'Sound desk'),
 	'state-confirmed': s('check', 'ok', 'Confirmed'),
 	'state-done': s('check', 'ok', 'Done'),
 	'state-not-yet': s('circle', 'neutral', 'Not yet', { outline: true }),
@@ -446,6 +451,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/live': 'live-runs',
 	'/admin/recap': 'recap',
 	'/admin/setup': 'setup',
+	'/admin/setup/integrations': 'booth',
 	'/admin/switches': 'switches',
 	'/admin/logs': 'logs'
 };
