@@ -98,6 +98,9 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 					'gifSearch',
 					'chatDirect',
 					'chatVoice',
+					'chatAi',
+					'chatAiDailyCents',
+					'chatAiPersonLimit',
 					'voiceMinutesCap'
 				] as const)),
 		...(can(locals.roles, 'rota.edit') ? [] : (['coverCascade', 'coverCascadeHours'] as const))
@@ -127,6 +130,9 @@ export const actions: Actions = {
 			gifSearch: f.has('gifSearch'),
 			chatDirect: f.has('chatDirect'),
 			chatVoice: f.has('chatVoice'),
+			chatAi: f.has('chatAi'),
+			chatAiDailyCents: Number(text(f, 'chatAiDailyCents') || NaN),
+			chatAiPersonLimit: Number(text(f, 'chatAiPersonLimit') || NaN),
 			voiceMinutesCap: Number(text(f, 'voiceMinutesCap') || NaN),
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
 			subsplashFeed: f.has('subsplashFeed'),
@@ -144,6 +150,8 @@ export const actions: Actions = {
 		if (!f.has('coverCascadeHours')) values.coverCascadeHours = before.coverCascadeHours;
 		if (!f.has('creativeLeads')) values.creativeLeads = before.creativeLeads;
 		if (!f.has('voiceMinutesCap')) values.voiceMinutesCap = before.voiceMinutesCap;
+		if (!f.has('chatAiDailyCents')) values.chatAiDailyCents = before.chatAiDailyCents;
+		if (!f.has('chatAiPersonLimit')) values.chatAiPersonLimit = before.chatAiPersonLimit;
 		if (![...f.keys()].some((k) => k.startsWith('leaderPhoto_')))
 			values.leaderPhotos = before.leaderPhotos;
 		if (!can(locals.roles, 'settings.safeguarding')) {
@@ -154,6 +162,9 @@ export const actions: Actions = {
 			values.gifSearch = before.gifSearch;
 			values.chatDirect = before.chatDirect;
 			values.chatVoice = before.chatVoice;
+			values.chatAi = before.chatAi;
+			values.chatAiDailyCents = before.chatAiDailyCents;
+			values.chatAiPersonLimit = before.chatAiPersonLimit;
 			values.voiceMinutesCap = before.voiceMinutesCap;
 		}
 		if (!can(locals.roles, 'rota.edit')) {
@@ -196,6 +207,9 @@ export const actions: Actions = {
 			before.gifSearch !== checked.settings.gifSearch ||
 			before.chatDirect !== checked.settings.chatDirect ||
 			before.chatVoice !== checked.settings.chatVoice ||
+			before.chatAi !== checked.settings.chatAi ||
+			before.chatAiDailyCents !== checked.settings.chatAiDailyCents ||
+			before.chatAiPersonLimit !== checked.settings.chatAiPersonLimit ||
 			before.voiceMinutesCap !== checked.settings.voiceMinutesCap
 		)
 			await audit(env.DB, rota, 'chatSetting', {
@@ -204,6 +218,9 @@ export const actions: Actions = {
 				gifs: checked.settings.gifSearch,
 				direct: checked.settings.chatDirect,
 				voice: checked.settings.chatVoice,
+				ai: checked.settings.chatAi,
+				aiCents: checked.settings.chatAiDailyCents,
+				aiPerson: checked.settings.chatAiPersonLimit,
 				voiceCap: checked.settings.voiceMinutesCap
 			});
 		if (

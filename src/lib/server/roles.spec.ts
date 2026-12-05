@@ -118,6 +118,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'chat.moderate': ['coordinator', 'admin', 'worship:lead'],
 	'chat.oversee': ['coordinator', 'admin', 'worship:lead'],
 	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	'chat.ai': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	'chat.ai.draft': ['coordinator', 'admin'],
 	'events.read': ['volunteer', 'coordinator', 'admin'],
 	'events.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	'events.all': ['coordinator', 'admin'],

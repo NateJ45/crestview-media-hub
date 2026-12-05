@@ -58,10 +58,14 @@ export async function retrieve(
 	db: D1Database,
 	scope: Scope,
 	question: string,
-	opts: SearchOptions = {}
+	opts: SearchOptions & { only?: readonly string[] } = {}
 ) {
-	const found = await searchUnits(db, scope, question, { ...opts, card: false });
-	const hits = found.ranked.filter((h) => !NOT_SENT.includes(h.kind)).slice(0, PASSAGES);
+	const { only, ...search } = opts;
+	const found = await searchUnits(db, scope, question, { ...search, card: false });
+	// `only` (chat's @Hub) narrows to the hub-knowledge kinds; it can never widen past NOT_SENT.
+	const hits = found.ranked
+		.filter((h) => !NOT_SENT.includes(h.kind) && (!only || only.includes(h.kind)))
+		.slice(0, PASSAGES);
 	if (!hits.length) return { passages: [], sources: [], helpCard: false };
 	const { results } = await db
 		.prepare(

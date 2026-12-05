@@ -45,8 +45,11 @@
 		empty,
 		label = 'Messages',
 		moveToLibrary = false,
-		onperson
+		onperson,
+		extra
 	}: {
+		/** More ••• menu items for a message (the AI helpers' "Find a panic card" and "Make a guide draft"). */
+		extra?: (m: ChatMessage) => { label: string; onselect: () => void }[];
 		/** A writer's name was pressed: their profile card (first name only). */
 		onperson?: (name: string, anchor: HTMLElement, pid?: string) => void;
 		/** Leaders who also upload to the library: the viewer offers "Move to the media library". */
@@ -238,6 +241,7 @@
 				onselect: () =>
 					void announce(m.id).then((why) => (note = why ?? 'Marked as an announcement.'))
 			});
+		for (const x of extra?.(m) ?? []) items.push(x);
 		if (canReport(m)) items.push({ label: 'Report to the leaders', onselect: () => openReport(m) });
 		if (feed.moderate)
 			items.push({ label: 'Hide', onselect: () => void run(feed.act('hide', m.id)), danger: true });
