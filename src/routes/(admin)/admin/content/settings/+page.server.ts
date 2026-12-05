@@ -96,7 +96,9 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 					'teamChat',
 					'chatMinors',
 					'gifSearch',
-					'chatDirect'
+					'chatDirect',
+					'chatVoice',
+					'voiceMinutesCap'
 				] as const)),
 		...(can(locals.roles, 'rota.edit') ? [] : (['coverCascade', 'coverCascadeHours'] as const))
 	];
@@ -124,6 +126,8 @@ export const actions: Actions = {
 			chatMinors: f.has('chatMinors'),
 			gifSearch: f.has('gifSearch'),
 			chatDirect: f.has('chatDirect'),
+			chatVoice: f.has('chatVoice'),
+			voiceMinutesCap: Number(text(f, 'voiceMinutesCap') || NaN),
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
 			subsplashFeed: f.has('subsplashFeed'),
 			creativeLeads: parseLeads(text(f, 'creativeLeads')),
@@ -139,6 +143,7 @@ export const actions: Actions = {
 		const before = settingsOfDoc(await getHubSettingsDoc(env.DB));
 		if (!f.has('coverCascadeHours')) values.coverCascadeHours = before.coverCascadeHours;
 		if (!f.has('creativeLeads')) values.creativeLeads = before.creativeLeads;
+		if (!f.has('voiceMinutesCap')) values.voiceMinutesCap = before.voiceMinutesCap;
 		if (![...f.keys()].some((k) => k.startsWith('leaderPhoto_')))
 			values.leaderPhotos = before.leaderPhotos;
 		if (!can(locals.roles, 'settings.safeguarding')) {
@@ -148,6 +153,8 @@ export const actions: Actions = {
 			values.chatMinors = before.chatMinors;
 			values.gifSearch = before.gifSearch;
 			values.chatDirect = before.chatDirect;
+			values.chatVoice = before.chatVoice;
+			values.voiceMinutesCap = before.voiceMinutesCap;
 		}
 		if (!can(locals.roles, 'rota.edit')) {
 			values.coverCascade = before.coverCascade;
@@ -187,13 +194,17 @@ export const actions: Actions = {
 			before.teamChat !== checked.settings.teamChat ||
 			before.chatMinors !== checked.settings.chatMinors ||
 			before.gifSearch !== checked.settings.gifSearch ||
-			before.chatDirect !== checked.settings.chatDirect
+			before.chatDirect !== checked.settings.chatDirect ||
+			before.chatVoice !== checked.settings.chatVoice ||
+			before.voiceMinutesCap !== checked.settings.voiceMinutesCap
 		)
 			await audit(env.DB, rota, 'chatSetting', {
 				on: checked.settings.teamChat,
 				minors: checked.settings.chatMinors,
 				gifs: checked.settings.gifSearch,
-				direct: checked.settings.chatDirect
+				direct: checked.settings.chatDirect,
+				voice: checked.settings.chatVoice,
+				voiceCap: checked.settings.voiceMinutesCap
 			});
 		if (
 			before.coverCascade !== checked.settings.coverCascade ||

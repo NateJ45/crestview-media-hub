@@ -65,6 +65,10 @@ export function cspDirectives(realtimeUrl?: string): Record<string, Source[]> {
 		],
 		'media-src': ['self', 'blob:'],
 		// blob: because three.js's GLTF loader fetches the 3D desk's embedded textures that way.
+		// Voice rooms in chat (README "Team chat", "Voice") add no host on purpose: the page's only
+		// HTTP calls go to the hub ('self', /my/chat/voice), which alone talks to the Realtime SFU
+		// API (rtc.live.cloudflare.com) with the token. The WebRTC media and its STUN check
+		// (stun:stun.cloudflare.com:3478) are not fetches, so connect-src does not govern them.
 		'connect-src': ['self', 'blob:', ANALYTICS_CONNECT, TURNSTILE, ...(socket ? [socket] : [])],
 		// The Watch page player (Subsplash, editable in Hub settings), guide videos and Turnstile.
 		'frame-src': [

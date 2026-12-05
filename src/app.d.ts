@@ -75,6 +75,11 @@ declare global {
 			BIBLE_API_KEY?: string;
 			/** Giphy API key for GIF search in chat (giphy.ts, docs/SWITCH.md "GIF search"). Unset = no search. */
 			GIPHY_API_KEY?: string;
+			/** Cloudflare Realtime SFU app `crestview-media-hub-voice` (voice rooms in chat,
+			 * server/chat-voice.ts). Both set AND the Hub setting chatVoice on = voice. Never sent to a
+			 * browser, printed or logged. */
+			REALTIME_SFU_APP_ID?: string;
+			REALTIME_SFU_TOKEN?: string;
 			/** Subsplash API credentials from the church's Subsplash account manager (subsplash.ts,
 			 * docs/SWITCH.md "Subsplash feed"). Both set AND the Hub setting on = /watch shows the
 			 * latest sermons. Unset = off. The names follow the API reference once it is read. */
