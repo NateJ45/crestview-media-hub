@@ -424,6 +424,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Who may write guides and pages, who from the church may read the report, and who is on which team.'
 	},
 	{
+		href: '/admin/people/safeguarding',
+		cap: 'safeguarding.manage',
+		icon: 'team',
+		label: 'Safeguarding dates',
+		title: 'Safeguarding dates',
+		lede: 'When each person did a training and when it runs out. The hub only keeps dates.'
+	},
+	{
 		href: '/admin/people/team',
 		cap: 'teams.lead',
 		icon: 'team',
@@ -533,7 +541,7 @@ const GROUPS: GroupDef[] = [
 		],
 		// Reached from New people and All content, not a sixth tab (Nathan, 2026-12-01). Your team
 		// is the team lead's way in: a lead has no People tab, so it is the destination's door.
-		also: ['/admin/first-sunday', '/admin/people/team'],
+		also: ['/admin/first-sunday', '/admin/people/team', '/admin/people/safeguarding'],
 		door: '/admin/people/team'
 	},
 	{

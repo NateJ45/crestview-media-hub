@@ -5,6 +5,7 @@
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import { loadOrderAlerts } from './worship-watch.js';
+import { peopleQueueExtras } from './people-queue.js';
 import { openFlagCount } from './library-flags.js';
 import { countClipsWaiting } from './social-clips.js';
 import { youthQueueFor } from './social-youth.js';
@@ -173,7 +174,8 @@ async function countNeeds(
 		youthQ,
 		away,
 		events,
-		back
+		back,
+		people
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -192,7 +194,8 @@ async function countNeeds(
 		youthQueueFor(db, roles),
 		can(roles, 'rota.read') ? awayForQueue(db) : 0,
 		eventsForQueue(db, roles, today),
-		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : []
+		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : [],
+		peopleQueueExtras(db, roles, today)
 	]);
 	return adminQueue(
 		queueInputFrom(
@@ -213,6 +216,8 @@ async function countNeeds(
 				away,
 				events,
 				back,
+				milestones: people.milestones,
+				safeguarding: people.safeguarding,
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.

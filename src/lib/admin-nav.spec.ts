@@ -46,6 +46,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/enquiries': 'enquiries.read',
 			'/admin/people/roles': 'roles.manage',
 			'/admin/people/team': 'teams.lead',
+			'/admin/people/safeguarding': 'safeguarding.manage',
 			'/admin/training': 'rota.read',
 			'/admin/paths': 'training.edit',
 			'/admin/courses': 'training.edit',
