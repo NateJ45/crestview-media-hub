@@ -36,6 +36,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		sundays: sundays.map((date) => ({
 			date,
 			series: seriesFor(series, date)?.title ?? '',
+			// First names only (cleanPreachers), as the series page shows them.
+			preaching: seriesFor(series, date)?.preachers ?? '',
 			// Service names for the picker: the Sheet's note, else its position.
 			services: services
 				.filter((s) => s.date === date)
