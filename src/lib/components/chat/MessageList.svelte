@@ -32,6 +32,7 @@
 	import MessageExtras from './MessageExtras.svelte';
 	import PictureViewer from './PictureViewer.svelte';
 	import { viewerPics } from '#lib/chat-ui.js';
+	import { contextMenu, type CtxItem, type CtxSpec } from '../ui/context-menu.svelte.js';
 
 	let {
 		feed,
@@ -46,9 +47,12 @@
 		label = 'Messages',
 		moveToLibrary = false,
 		onperson,
+		personmenu,
 		more,
 		extra
 	}: {
+		/** Right-click on a writer's name or picture: what can be done with that person. */
+		personmenu?: (name: string, pid: string | undefined, el: HTMLElement) => CtxSpec | null;
 		/** Build C: extra items for a message's More menu (edit, forward, shortcuts, Answered). */
 		more?: (m: ChatMessage) => { label: string; onselect: () => void }[];
 		/** More ••• menu items for a message (the AI helpers' "Find a panic card" and "Make a guide draft"). */
@@ -257,6 +261,52 @@
 			});
 		return items;
 	}
+	// Right-click on a message (DESIGN.md "Context menus"): the pill's actions and the ••• list
+	// in one menu. Nothing here that the pill does not already offer; touch keeps its long press.
+	const MENU_ICONS: Record<string, CtxItem['icon']> = {
+		'Pin to the room': 'pushpin',
+		Unpin: 'pushpin',
+		'Copy text': 'copy',
+		'Save message': 'star',
+		'Remove from saved': 'star',
+		'Mark as announcement': 'megaphone',
+		'Report to the leaders': 'flag',
+		Hide: 'eye-off',
+		'Take down': 'trash',
+		Edit: 'edit',
+		'See earlier words': 'history',
+		Forward: 'share-up',
+		'Tag the question': 'question',
+		'Make a to-do': 'check',
+		'Report a fault': 'wrench',
+		'Start a guide draft': 'book',
+		'Add to the shoot board': 'camera'
+	};
+	function messageMenu(m: ChatMessage, el: HTMLElement): CtxSpec | null {
+		if (m.state !== 'shown' || !canAct(m)) return null;
+		const rest: CtxItem[] = overflow(m).map((i) => ({ ...i, icon: MENU_ICONS[i.label] }));
+		const report = (i: CtxItem) => i.label === 'Report to the leaders';
+		return {
+			label: m.mine ? 'Your message' : `Message from ${m.who}`,
+			groups: [
+				[
+					canQuote(m) && { label: 'Reply', icon: 'reply', onselect: () => onquote?.(m) },
+					canReply(m) && {
+						label: 'Reply in thread',
+						icon: 'thread',
+						onselect: () => onreply?.(m.id)
+					},
+					feed.react && {
+						label: 'Add a reaction',
+						icon: 'smile',
+						onselect: () => openPicker(m.id, el.querySelector<HTMLElement>('.bubble'))
+					}
+				],
+				rest.filter((i) => !report(i)),
+				rest.filter(report)
+			]
+		};
+	}
 	async function toggleSaved(m: ChatMessage) {
 		const on = !savedSet.has(m.id);
 		const why = await saveMessageMark(m.id, on);
@@ -346,7 +396,9 @@
 						</button>
 					{/if}
 					{#if starts}
-						<span class="gutter"><ChatAvatar name={m.who} pid={m.pid} /></span>
+						<span class="gutter" use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}>
+							<ChatAvatar name={m.who} pid={m.pid} />
+						</span>
 					{:else}
 						<time class="gutter hover-time" datetime={m.at} title={fullTime(m.at)}>
 							{clock(m.at)}
@@ -362,6 +414,7 @@
 										data-hue={toneOf(m.who)}
 										style:color={roleTone(m.pid)}
 										onclick={(e) => onperson(m.who, e.currentTarget, m.pid)}
+										use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}
 									>
 										{m.who}
 									</button>
@@ -380,7 +433,7 @@
 								<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
 							</p>
 						{/if}
-						<div class="wrap">
+						<div class="wrap" use:contextMenu={{ items: (el) => messageMenu(m, el), touch: false }}>
 							<div
 								class="bubble"
 								class:pic={!!m.picture && m.state === 'shown'}

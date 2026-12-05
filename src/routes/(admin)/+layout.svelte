@@ -3,6 +3,7 @@
 	import { navigating, page } from '$app/state';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import TourHost from '#lib/components/tours/TourHost.svelte';
+	import ContextMenu from '#lib/components/ui/ContextMenu.svelte';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { LiveRota } from '#lib/live.svelte.js';
 	import { ADMIN_LIVE } from './admin/live-context.js';
@@ -50,6 +51,7 @@
 		{@render children()}
 	</main>
 	<TourHost />
+	<ContextMenu />
 {:else}
 	<AppShell who={{ rota: data.rota, role: data.role, shared: data.shared }}>
 		<div class="page-wrap adm-page">

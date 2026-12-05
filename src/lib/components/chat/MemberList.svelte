@@ -27,13 +27,17 @@
 	import { hueOf } from '#lib/chat-roles.js';
 	import BadgeEmblem from '../game/BadgeEmblem.svelte';
 	import ChatAvatar from './ChatAvatar.svelte';
+	import { contextMenu, type CtxSpec } from '../ui/context-menu.svelte.js';
 
 	let {
 		groups,
-		onperson
+		onperson,
+		personmenu
 	}: {
 		groups: MemberGroup[];
 		onperson?: (name: string, anchor: HTMLElement, pid?: string) => void;
+		/** Right-click on a person: what can be done with them (DESIGN.md "Context menus"). */
+		personmenu?: (name: string, pid: string | undefined, el: HTMLElement) => CtxSpec | null;
 	} = $props();
 </script>
 
@@ -49,6 +53,7 @@
 							class="person"
 							class:off={p.presence === 'offline'}
 							onclick={(e) => onperson?.(p.name, e.currentTarget, p.pid)}
+							use:contextMenu={(el) => personmenu?.(p.name, p.pid, el)}
 						>
 							<ChatAvatar name={p.name} pid={p.pid} size="sm" presence={p.presence ?? null} />
 							<span class="who">

@@ -32,6 +32,9 @@
 	import DmStart from './DmStart.svelte';
 	import { presence } from '#lib/chat-presence.svelte.js';
 	import type { DmItem } from '#lib/chat-ui.js';
+	import { saveRoomPref } from '#lib/chat-me.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 
 	type Place = TeamId | 'everyone';
 
@@ -84,6 +87,33 @@
 		createOpen = true;
 	}
 
+	// Right-click on a room or a person (DESIGN.md "Context menus"): open it, open it in a new
+	// tab, copy its link, and for a room this person is not in right now, mute it (the same
+	// `saveRoomPref` as the bell in the room, which is also where it is turned back on).
+	function mute(id: string, label: string, choice: '8h' | 'forever') {
+		const words = choice === '8h' ? 'for 8 hours' : 'until you turn it back on';
+		void saveRoomPref(id, { mute: choice }).then((ok) =>
+			toast.show(
+				ok
+					? { message: `${label} is muted ${words}. Its bell turns it back on.`, tone: 'ok' }
+					: { message: 'That could not be saved. Please try again.', tone: 'error' }
+			)
+		);
+	}
+	const roomMenu = (id: string, label: string) =>
+		linkMenu(
+			label,
+			roomHref(id),
+			!current(id) && [
+				{ label: 'Mute for 8 hours', icon: 'bell', onselect: () => mute(id, label, '8h') },
+				{
+					label: 'Mute until I turn it back on',
+					icon: 'bell',
+					onselect: () => mute(id, label, 'forever')
+				}
+			]
+		);
+
 	// "9:30 am · Sun, Dec 6", and "Read only" once its pack down is over.
 	const crewWhen = (s: NonNullable<RoomItem['sunday']>) =>
 		[s.time ? withAmPm(s.time) : null, dayDate(s.date), s.phase === 'over' ? 'Read only' : null]
@@ -107,6 +137,7 @@
 		class:unread={r.unread > 0}
 		href={roomHref(r.id)}
 		aria-current={current(r.id) ? 'page' : undefined}
+		use:contextMenu={() => roomMenu(r.id, r.sunday?.service ?? r.ask?.who ?? r.label)}
 	>
 		<span class="glyph" aria-hidden="true"><Icon name={glyph(r)} size={18} /></span>
 		{#if r.sunday}
@@ -183,13 +214,19 @@
 					class="item"
 					href={MENTIONS_HREF}
 					aria-current={path === MENTIONS_HREF ? 'page' : undefined}
+					use:contextMenu={() => linkMenu('Mentions and replies', MENTIONS_HREF)}
 				>
 					<span class="glyph" aria-hidden="true"><Icon name="bell" size={18} /></span>
 					<span class="name">Mentions and replies</span>
 				</a>
 			</li>
 			<li>
-				<a class="item" href={SAVED_HREF} aria-current={path === SAVED_HREF ? 'page' : undefined}>
+				<a
+					class="item"
+					href={SAVED_HREF}
+					aria-current={path === SAVED_HREF ? 'page' : undefined}
+					use:contextMenu={() => linkMenu('Saved messages', SAVED_HREF)}
+				>
 					<span class="glyph" aria-hidden="true"><Icon name="star" size={18} /></span>
 					<span class="name">Saved messages</span>
 				</a>
@@ -237,7 +274,12 @@
 				</div>
 				<ul id="rg-dm">
 					<li>
-						<a class="item" href={dmPath} aria-current={path === dmPath ? 'page' : undefined}>
+						<a
+							class="item"
+							href={dmPath}
+							aria-current={path === dmPath ? 'page' : undefined}
+							use:contextMenu={() => linkMenu('All conversations', dmPath)}
+						>
 							<span class="glyph" aria-hidden="true"><Icon name="chat" size={18} /></span>
 							<span class="name">All conversations</span>
 						</a>
@@ -250,6 +292,7 @@
 								class:unread={d.unread > 0}
 								href={roomHref(d.id)}
 								aria-current={current(d.id) ? 'page' : undefined}
+								use:contextMenu={() => roomMenu(d.id, d.label)}
 							>
 								{#if one}
 									<ChatAvatar
