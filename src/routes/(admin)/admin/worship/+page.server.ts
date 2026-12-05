@@ -23,6 +23,7 @@ import {
 	safeFileName
 } from '#lib/server/worship-docs.js';
 import { orderAiFor, setWorshipAi, worshipAiState } from '#lib/server/worship-ai.js';
+import { pcoState, setPcoOn, setPcoTypes } from '#lib/server/planning-center.js';
 import { loadOrderAlerts, markWorshipChecked } from '#lib/server/worship-watch.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -36,6 +37,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		alerts: alerts.map((a) => ({ title: a.title, detail: a.detail, docId: a.docId ?? null })),
 		// The AI reader's switch: only for the people who may switch it (worship.ai, admins).
 		ai: can(locals.roles, 'worship.ai') ? await worshipAiState(env.DB, env) : null,
+		// Planning Center's switch and service types (worship.planning, admins). Reads D1 only.
+		pco: can(locals.roles, 'worship.planning') ? await pcoState(env.DB, env) : null,
 		sundays: sundays.map((sunday) => ({
 			sunday,
 			files: docs
@@ -180,5 +183,34 @@ export const actions: Actions = {
 		const on = (await request.formData()).get('on') === '1';
 		await setWorshipAi(env.DB, on, by(w));
 		return { done: on ? 'The AI reader is switched on.' : 'The AI reader is switched off.' };
+	},
+	// Planning Center (worship.planning, admins): the switch, then which type is which service.
+	pco: async ({ locals, url, request }) => {
+		const w = requireCan(locals, 'worship.planning', url);
+		const on = (await request.formData()).get('on') === '1';
+		await setPcoOn(env.DB, on, by(w));
+		return {
+			done: on
+				? 'Planning Center is switched on. Plans are read within 10 minutes.'
+				: 'Planning Center is switched off. The emailed orders are used again.'
+		};
+	},
+	pcoTypes: async ({ locals, url, request }) => {
+		const w = requireCan(locals, 'worship.planning', url);
+		const f = await request.formData();
+		const pick = (k: string) => {
+			const v = f.get(k);
+			return typeof v === 'string' && v ? v.slice(0, 24) : null;
+		};
+		const r = await setPcoTypes(
+			env.DB,
+			{ traditional: pick('traditional'), contemporary: pick('contemporary') },
+			by(w)
+		);
+		if (r === 'same')
+			return fail(400, { problem: 'Pick a different service type for each service.' });
+		if (r === 'unknown')
+			return fail(400, { problem: 'That service type is not in Planning Center any more.' });
+		return { done: 'Saved. The plans are read again within 10 minutes.' };
 	}
 };

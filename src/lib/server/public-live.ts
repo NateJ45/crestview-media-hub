@@ -1,29 +1,39 @@
 // The live values a public page's blocks need, loaded only for the blocks it has: open roles
-// and bench depth for `openRoles` and `bench`, the next Sundays for `shadowSundays`. Counts and
-// dates only, never a name. Every loader here never throws (an empty list draws a calm fallback).
+// and bench depth for `openRoles` and `bench`, the next Sundays for `shadowSundays`, Subsplash's
+// latest sermons for `sermons` (only with `subsplash`, the Worker env, and the feed on). Counts,
+// dates and public titles only, never a name. Every loader here never throws (an empty list
+// draws a calm fallback) and only reads: a public request never writes to D1.
 import type { Block, LiveData } from '#lib/blocks/types.js';
+import type { SubsplashEnv } from '#lib/subsplash.js';
 import { loadBench, loadOpenRoles, loadShadowSundays } from './public-sunday';
+import { loadSubsplash } from './subsplash';
 
 export async function loadPublicLive(
 	db: D1Database,
 	blocks: Block[],
-	today: string
-): Promise<Pick<LiveData, 'roles' | 'bench' | 'sundays'>> {
+	today: string,
+	opts: { subsplash?: SubsplashEnv; now?: Date } = {}
+): Promise<Pick<LiveData, 'roles' | 'bench' | 'sundays' | 'subsplash'>> {
 	const shown = blocks.filter((b) => !b.hidden);
 	const has = (t: Block['type']) => shown.some((b) => b.type === t);
 	const wantRoles = has('openRoles');
 	const wantBench = wantRoles || has('bench');
 	const shadow = shown.find((b) => b.type === 'shadowSundays');
-	const [roles, bench, sundays] = await Promise.all([
+	const sermons = shown.find((b) => b.type === 'sermons');
+	const [roles, bench, sundays, subsplash] = await Promise.all([
 		wantRoles ? loadOpenRoles(db, today) : Promise.resolve(undefined),
 		wantBench ? loadBench(db, today) : Promise.resolve(undefined),
 		shadow?.type === 'shadowSundays'
 			? loadShadowSundays(db, today, shadow.count ?? 4)
+			: Promise.resolve(undefined),
+		sermons && opts.subsplash
+			? loadSubsplash(db, opts.subsplash, opts.now ?? new Date())
 			: Promise.resolve(undefined)
 	]);
 	return {
 		...(roles ? { roles } : {}),
 		...(bench ? { bench } : {}),
-		...(sundays ? { sundays } : {})
+		...(sundays ? { sundays } : {}),
+		...(subsplash ? { subsplash } : {})
 	};
 }
