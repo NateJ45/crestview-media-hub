@@ -5,7 +5,7 @@ import type { YearDay } from '#lib/my-year.js';
 import type { JobTone } from '#lib/team.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_LONG = [
+export const MONTHS_LONG = [
 	'January',
 	'February',
 	'March',

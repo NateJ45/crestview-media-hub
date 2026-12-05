@@ -38,6 +38,8 @@ export interface FaithHome {
 	prefs: FaithPrefs;
 	/** Spurgeon: the day's Morning and Evening (null when the text is not imported). */
 	devotional: { morning: DevotionView | null; evening: DevotionView | null };
+	/** The readings named in this Sunday's order of worship (null when no order names any). */
+	sunday: { date: string; passages: PassageView[] } | null;
 	/** M'Cheyne: today's chapters, only for someone who opted in. */
 	plan: PassageView[] | null;
 	catechism: {
@@ -66,6 +68,7 @@ export function faithHasContent(f: FaithHome | null | undefined): f is FaithHome
 	return !!(
 		f.devotional.morning ||
 		f.devotional.evening ||
+		f.sunday ||
 		f.plan?.length ||
 		f.catechism ||
 		f.heidelberg ||

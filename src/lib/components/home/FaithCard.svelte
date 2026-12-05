@@ -5,11 +5,13 @@
 	// and live on the reading pages, with Biblica's notice). No streak, no count, no "you missed",
 	// nothing red; reading is for today and the page is always the same page tomorrow.
 	import { Card } from '#lib/components/ui/index.js';
+	import { SEASON_LOOK, type Season } from '#lib/church-year.js';
 	import { opening } from '#lib/faith/view.js';
 	import type { ModuleView } from '#lib/home/types.js';
 
 	let { view }: { view: Extract<ModuleView, { kind: 'faith' }> } = $props();
 	const f = $derived(view.faith);
+	const season = $derived(SEASON_LOOK[f.year.season as Season]);
 	// Morning's reading until the afternoon, Evening's from four o'clock (the church clock).
 	const spurgeon = $derived(
 		view.hour >= 16
@@ -29,7 +31,15 @@
 	pad="md"
 	tour="home-faith"
 >
-	<div class="faith">
+	<div class="faith" data-season={season}>
+		{#if f.sunday}
+			<section aria-label="This Sunday’s readings">
+				<h3 class="sub">Sunday’s readings</h3>
+				<p class="read">
+					<a href="/my/faith#sunday">{f.sunday.passages.map((p) => p.ref).join(', ')}</a>
+				</p>
+			</section>
+		{/if}
 		{#if f.prayer}
 			<section aria-label="Crew prayer">
 				<h3 class="sub">
@@ -66,6 +76,8 @@
 
 <style>
 	.faith {
+		border-inline-start: 3px solid var(--season-edge); /* raw-ok: a hairline rule, no width token */
+		padding-inline-start: var(--s-4);
 		display: grid;
 		gap: var(--s-4);
 		min-width: 0;
@@ -99,6 +111,11 @@
 		font-size: var(--t-base);
 		font-weight: var(--w-semi);
 		line-height: var(--lh-body);
+	}
+	.read a {
+		color: var(--ink);
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 	.src {
 		color: var(--ink2);

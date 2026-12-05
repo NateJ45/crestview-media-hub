@@ -74,7 +74,8 @@ The screenshots of the signed-in areas use the app's fixture data, so every name
 - A social desk that plans the week's posts by stage or by day, and video review with comments pinned to a moment.
 - A brand kit, shared galleries, and a media library that only lets a picture go public once its release is ticked.
 - Media requests from church staff on a board, sermon series and slide prep, an announcement loop, and a song and licence log.
-- Faith on home, automatically: a Spurgeon reading, the week's Westminster Shorter Catechism question and a crew prayer from public-domain texts, with opt-in M'Cheyne chapters, a Heidelberg Lord's Day and a full-screen Daily Office reader. Scripture is the NIV through API.Bible. No streaks and no one writes any of it ([docs/REFERENCE.md](docs/REFERENCE.md) "Faith on home").
+- Faith on home, automatically: a Spurgeon reading, the week's Westminster Shorter Catechism question and a crew prayer from public-domain texts, with opt-in M'Cheyne chapters, a Heidelberg Lord's Day and a full-screen Daily Office reader. Scripture is the NIV through API.Bible. It also shows the readings the week’s order of worship names. No streaks and no one writes any of it ([docs/REFERENCE.md](docs/REFERENCE.md) "Faith on home").
+- Your month and your year as a short story of your own Sundays, at `/my/story`: only your numbers, never ranked or counted against anyone ([docs/REFERENCE.md](docs/REFERENCE.md) "Your story").
 
 **For coordinators**
 

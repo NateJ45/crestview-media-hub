@@ -17,7 +17,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const now = new Date();
 	const faith = await loadFaith(env.DB, todayIso(now), now, personKey(locals));
 	// One count per passage actually drawn with words (never who is reading).
-	for (const p of [...(faith.plan ?? []), ...(faith.catechism?.proofs ?? [])])
+	for (const p of [
+		...(faith.sunday?.passages ?? []),
+		...(faith.plan ?? []),
+		...(faith.catechism?.proofs ?? [])
+	])
 		if (p.cached?.fums) waitUntil(reportVerseView(p.cached.fums));
 	return { faith };
 };

@@ -110,6 +110,7 @@
 		{/if}
 		{#if year.days.length}
 			<div class="more">
+				<Button variant="quiet" size="sm" href="/my/story">Your month as a story</Button>
 				<Button
 					variant="quiet"
 					size="sm"
