@@ -18,6 +18,7 @@
 	import LiveTalk from './LiveTalk.svelte';
 	import LiveEnd from './LiveEnd.svelte';
 	import LiveOffer from './LiveOffer.svelte';
+	import LiveStage from './LiveStage.svelte';
 	import { cueIn } from './cue-motion.js';
 	import { bigCue } from './big-cue.svelte.js';
 	import { edgeFade } from '#lib/edge-fade.js';
@@ -182,6 +183,7 @@
 					</Button>
 				{/if}
 			{/if}
+			<LiveStage />
 			<LiveEnd {lr} />
 		</div>
 		<div

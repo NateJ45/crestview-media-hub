@@ -40,7 +40,7 @@ function stateOf(json: string | null): BoothStatus | null {
 	if (!json) return null;
 	try {
 		const m = parseBoothMessage(JSON.parse(json));
-		return m && m.type !== 'obs.event' ? m : null;
+		return m && m.type !== 'obs.event' && m.type !== 'pp.playlist' ? m : null;
 	} catch {
 		return null;
 	}
@@ -121,7 +121,21 @@ export async function recordBooth(
 		const row = rows.find((r) => r.product === product)!;
 		heard.add(product);
 		if (!row.enabled) continue;
-		if (m.type === 'obs.event')
+		if (m.type === 'pp.playlist') {
+			// The loaded playlist (names only) has its own row, for the playlist checks; the link's
+			// status row stays pp.status's. `at` moves only when the playlist changed.
+			writes.push(
+				m.connected && m.name
+					? db
+							.prepare(
+								`INSERT INTO booth_playlist (id, name, items, at) VALUES (1, ?1, ?2, ?3)
+								 ON CONFLICT (id) DO UPDATE SET at = CASE WHEN name = ?1 AND items = ?2 THEN at ELSE ?3 END,
+								   name = ?1, items = ?2`
+							)
+							.bind(m.name, JSON.stringify(m.items), at)
+					: db.prepare('DELETE FROM booth_playlist WHERE id = 1')
+			);
+		} else if (m.type === 'obs.event')
 			writes.push(
 				db
 					.prepare('INSERT INTO booth_events (at, day, kind, n) VALUES (?1, ?2, ?3, ?4)')
@@ -182,4 +196,25 @@ export async function streamEvents(
 		.all<{ at: string; kind: ObsEventKind; n: number }>()
 		.catch(() => ({ results: [] }));
 	return results;
+}
+
+/** The playlist ProPresenter has loaded (names only), or null when none is loaded or the link is off. */
+export async function loadedPlaylist(
+	db: D1Database
+): Promise<{ name: string; items: string[]; at: string } | null> {
+	const pp = (await listIntegrations(db)).find((r) => r.product === 'propresenter');
+	if (!pp?.enabled) return null;
+	const r = await db
+		.prepare('SELECT name, items, at FROM booth_playlist WHERE id = 1')
+		.first<{ name: string; items: string; at: string }>()
+		.catch(() => null);
+	if (!r) return null;
+	try {
+		const items = JSON.parse(r.items);
+		return Array.isArray(items) && items.every((i) => typeof i === 'string')
+			? { name: r.name, items, at: r.at }
+			: null;
+	} catch {
+		return null;
+	}
 }

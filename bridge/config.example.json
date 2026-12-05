@@ -2,6 +2,6 @@
 	"hubUrl": "wss://crestview-hub-realtime.<your-account>.workers.dev/bridge",
 	"secret": "",
 	"obs": { "enabled": false, "url": "ws://127.0.0.1:4455", "password": "" },
-	"propresenter": { "enabled": false, "url": "http://127.0.0.1:1025" },
+	"propresenter": { "enabled": false, "url": "http://127.0.0.1:1025", "allowStageMessage": false },
 	"x32": { "enabled": false, "host": "", "port": 10023, "pastorChannel": 0 }
 }

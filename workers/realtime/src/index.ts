@@ -21,6 +21,8 @@
 //   POST /voice/list {rooms}, Bearer NOTIFY_SECRET. Who is in each of up to 20 rooms' calls.
 //   POST /pull    {force?, who?}, Bearer NOTIFY_SECRET. The hub app's hook asks for a pull.
 //   cron */5      Asks for a pull too, in case a Sheet hook was missed.
+//   POST /booth/command {op,id,text}, Bearer NOTIFY_SECRET. The hub's stage message (and its clear):
+//                 signed with BRIDGE_SECRET and sent down the bridge socket. The bridge's one write.
 //   GET  /bridge  The booth bridge's WebSocket (BoothRoom, ./booth.ts), Bearer BRIDGE_SECRET on
 //                 the upgrade. Separate from /ws: small checked status messages in, forwarded to
 //                 the hub's /api/booth; nothing goes out to app screens from here.
@@ -43,6 +45,7 @@ import {
 	type VoiceReply
 } from './voice';
 import { BoothRoom } from './booth';
+import { cleanStageText, STAGE_OPS, type StageOp } from '../../../src/lib/booth-protocol';
 
 export { BoothRoom };
 
@@ -262,6 +265,31 @@ export default {
 			if (!(await bearerMatches(request.headers.get('authorization'), env.BRIDGE_SECRET)))
 				return new Response('Unauthorized', { status: 401 });
 			return env.BOOTH.get(env.BOOTH.idFromName('booth')).fetch(request);
+		}
+		if (url.pathname === '/booth/command' && request.method === 'POST') {
+			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {
+				return new Response('Unauthorized', { status: 401 });
+			}
+			const b = (await request.json().catch(() => null)) as {
+				op?: unknown;
+				id?: unknown;
+				text?: unknown;
+			} | null;
+			// Checked here and again when signed: only a stage message or its clear, short plain text.
+			if (
+				!b ||
+				!STAGE_OPS.includes(b.op as StageOp) ||
+				typeof b.id !== 'string' ||
+				typeof b.text !== 'string' ||
+				(b.op === 'stage' ? cleanStageText(b.text) === null : b.text !== '')
+			)
+				return new Response('Bad request', { status: 400 });
+			const sent = await env.BOOTH.get(env.BOOTH.idFromName('booth')).command(
+				b.op as StageOp,
+				b.id,
+				b.text
+			);
+			return Response.json({ sent });
 		}
 		if (url.pathname === '/chat' && request.method === 'GET') {
 			// No ticket, a bad one or an old one: nothing is opened and the answer never says which.

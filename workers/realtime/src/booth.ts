@@ -13,11 +13,19 @@
 // and are tried again by the alarm, so a stream start is not lost while the hub restarts.
 
 import { DurableObject } from 'cloudflare:workers';
-import { parseBoothFrame, shouldForward, type BoothMessage } from '../../../src/lib/booth-protocol';
+import {
+	parseBoothFrame,
+	shouldForward,
+	signCommand,
+	type BoothMessage,
+	type StageOp
+} from '../../../src/lib/booth-protocol';
 
 interface BoothEnv {
 	APP: Fetcher;
 	NOTIFY_SECRET: string;
+	/** Signs the stage message commands the hub sends down to the bridge. */
+	BRIDGE_SECRET?: string;
 }
 
 /** Messages waiting for the hub, at most (oldest dropped first). */
@@ -67,6 +75,29 @@ export class BoothRoom extends DurableObject<BoothEnv> {
 		queue.push(m);
 		await this.ctx.storage.put('queue', queue.slice(-QUEUE_MAX));
 		await this.flush();
+	}
+
+	/**
+	 * RPC from the Worker: pass one signed stage command (the bridge's only write) down to the
+	 * connected bridge. Returns how many sockets it reached (0 = no bridge connected). The hub
+	 * sends only a checked op, id and text; this signs it with the bridge secret, and the bridge
+	 * verifies that again and applies its own config switch.
+	 */
+	async command(op: StageOp, id: string, text: string): Promise<number> {
+		const secret = this.env.BRIDGE_SECRET;
+		if (!secret) return 0;
+		const c = await signCommand(secret, op, id, text, Date.now());
+		if (!c) return 0;
+		let sent = 0;
+		for (const ws of this.ctx.getWebSockets()) {
+			try {
+				ws.send(JSON.stringify(c));
+				sent++;
+			} catch {
+				// Gone.
+			}
+		}
+		return sent;
 	}
 
 	/** Pass everything waiting to the hub; on failure keep it and try again soon. */

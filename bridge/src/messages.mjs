@@ -56,3 +56,16 @@ export const x32Status = ({ connected, scene, pastorMic }) => ({
 	scene: connected ? cleanText(scene) : '',
 	pastorMic: connected && (pastorMic === 'on' || pastorMic === 'muted') ? pastorMic : 'unknown'
 });
+
+/** Up to this many presentation titles in a playlist message. */
+export const PLAYLIST_MAX = 40;
+
+/** @param {{ connected: boolean, name?: string, items?: string[] }} s  Titles only, never slide words. */
+export const ppPlaylist = ({ connected, name, items }) => ({
+	type: 'pp.playlist',
+	connected: !!connected,
+	name: connected ? cleanText(name) : '',
+	items: connected
+		? (Array.isArray(items) ? items : []).map(cleanText).filter(Boolean).slice(0, PLAYLIST_MAX)
+		: []
+});

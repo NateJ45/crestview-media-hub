@@ -203,3 +203,78 @@ test('Reporter sends a status on change and not twice', () => {
 	r.stop();
 	assert.equal(sent.length, 2);
 });
+
+// ---- Hub commands and the playlist (the stage message is the bridge's one write) ----
+import { CommandGate, sign } from '../src/commands.mjs';
+import { activePlaylistRef, playlistTitles } from '../src/adapters/propresenter.mjs';
+import { ppPlaylist } from '../src/messages.mjs';
+
+const AT = 1_800_000_000_000;
+const signed = (secret, op, text, id = 'cmd12345') => {
+	const c = { type: 'cmd', op, id, text, at: AT };
+	return { ...c, sig: sign(secret, c) };
+};
+
+test('a stage command needs the right signature, is used once and expires', () => {
+	const gate = new CommandGate('s3cret', { now: () => AT + 5000 });
+	assert.equal(
+		new CommandGate('wrong', { now: () => AT }).accept(signed('s3cret', 'stage', 'Hi')),
+		null
+	);
+	assert.deepEqual(gate.accept(signed('s3cret', 'stage', 'Hi')), { op: 'stage', text: 'Hi' });
+	assert.equal(gate.accept(signed('s3cret', 'stage', 'Hi')), null);
+	const old = new CommandGate('s3cret', { now: () => AT + 61_000 });
+	assert.equal(old.accept(signed('s3cret', 'stage', 'Hi', 'other123')), null);
+	assert.equal(gate.accept({ ...signed('s3cret', 'stage', 'Hi', 'third123'), op: 'record' }), null);
+});
+
+test('the stage message is a write only when the config allows it, and is the only write', async () => {
+	const calls = [];
+	const fetchImpl = async (url, init = {}) => {
+		calls.push([init.method ?? 'GET', url]);
+		return { ok: true, status: 200 };
+	};
+	const off = new ProPresenterAdapter({ url: 'http://pp.test' }, { report() {}, fetchImpl });
+	assert.equal(await off.stage('stage', 'Hello'), false);
+	assert.deepEqual(calls, []);
+	const on = new ProPresenterAdapter(
+		{ url: 'http://pp.test', allowStageMessage: true },
+		{ report() {}, fetchImpl }
+	);
+	assert.equal(await on.stage('stage', 'Hello'), true);
+	assert.equal(await on.stage('stage-clear', ''), true);
+	assert.deepEqual(calls, [
+		['PUT', 'http://pp.test/v1/stage/message'],
+		['DELETE', 'http://pp.test/v1/stage/message']
+	]);
+});
+
+test('the playlist message carries titles only, cut and capped', () => {
+	assert.deepEqual(ppPlaylist({ connected: false, name: 'x', items: ['a'] }), {
+		type: 'pp.playlist',
+		connected: false,
+		name: '',
+		items: []
+	});
+	const m = ppPlaylist({
+		connected: true,
+		name: 'Sunday',
+		items: ['One', '', 'x'.repeat(200), ...Array(50).fill('y')]
+	});
+	assert.equal(m.items.length, 40);
+	assert.equal(m.items[1].length, 80);
+	assert.deepEqual(
+		activePlaylistRef({ presentation: { playlist: { id: { uuid: 'u1', name: 'Sunday' } } } }),
+		{ uuid: 'u1', name: 'Sunday' }
+	);
+	assert.equal(activePlaylistRef({}), null);
+	assert.deepEqual(
+		playlistTitles({
+			items: [
+				{ id: { name: 'Song One' }, type: 'presentation', text: 'secret lyrics' },
+				{ id: { name: 'Header' }, type: 'header' }
+			]
+		}),
+		['Song One']
+	);
+});

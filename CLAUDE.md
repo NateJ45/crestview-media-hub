@@ -345,6 +345,11 @@ docs/REFERENCE.md "Live Sunday mode", DESIGN.md "Live Sunday".
 - Lamps (`booth.status`) never red, never pulse; amber only for dropped frames. The "Go to <item>?" offer (`liveOffer`) is only an offer through the guarded Go: never advance a run automatically. The recap gets counts only. Test against fakes or an X32 emulator, never the real desk.
 - Booth TV (`/booth`, docs/REFERENCE.md "Booth TV"): outside the frame, nothing to press, `booth.status` plus `live.follow`; the crew only through `tvCrew` (first names and jobs); `LiveRunClient` with `watchOnly`; the `--t-tv-*` tokens are for it alone. It fits one screen with no scrolling at 720p, 1080p and 4K.
 
+## Hub integrations (built 2026-12-05, all off)
+
+- docs/REFERENCE.md "Hub integrations", SWITCH.md "Outside services". One switch per service (`service_switches`, Setup, "Outside services"); producers run only from the pull (`PRODUCERS` in `server/hub-run.ts`), make no request unless switched on and keyed, never throw, and return `HubEvent`s with a stable `key` into the `hub_events` outbox; the chat build drains it (`takeHubEvents`, `postHubLine`). A new producer is one file, one `Producer`, a row in `PRODUCERS` and `HUB_SERVICES`, and a spec with a fake fetch. Calm plain lines; never a person's name, slide words, lyrics or a secret; a Planning Center decline never fills a slot.
+- **Stage message** is the booth bridge's only write: `stage.send`, its own switch plus the ProPresenter link, a signed command (`signCommand`, `CommandGate`: under a minute, once) and `allowStageMessage` in the booth PC's config. Never add another command; audit by id and length, never the words.
+
 ## Under 18s
 
 - docs/REFERENCE.md "Under 18s". Ask `src/lib/minors.ts` and `server/minors.ts`; never read `minors` elsewhere. Only the birth MONTH of turning 18 is held, never a date of birth. Nothing goes to the Sheet or is emailed; rows are ended, never deleted.

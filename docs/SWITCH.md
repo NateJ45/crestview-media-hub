@@ -125,7 +125,7 @@ Way back: `npx wrangler secret delete BIBLE_API_KEY`. The page goes back to the 
 
 ## Booth links (`BRIDGE_SECRET` plus a switch per link, built 2026-12-04, off)
 
-docs/REFERENCE.md "Booth bridge" has what it does; `bridge/README.md` installs the bridge on the booth PC. Read only: the hub never changes OBS, ProPresenter or the desk.
+docs/REFERENCE.md "Booth bridge" has what it does; `bridge/README.md` installs the bridge on the booth PC. Read only, with one exception: a stage message to ProPresenter (see "Outside services").
 
 To turn it on:
 
@@ -134,6 +134,26 @@ To turn it on:
 3. An admin opens Setup, "Booth links" (`/admin/setup/integrations`): "Last heard" shows the bridge is there. Switch on each link wanted; the lamps appear on This Sunday and the order page within a minute.
 
 Way back: switch a link off (its last state is forgotten at once), or `npx wrangler secret delete BRIDGE_SECRET --config workers/realtime/wrangler.jsonc` to shut the door, or `.\install-windows.ps1 -Uninstall` on the booth PC.
+
+## Outside services (built 2026-12-05, all off)
+
+docs/REFERENCE.md "Hub integrations" has what each does. Nothing posts to chat yet: each only fills an outbox the chat build will read. An admin switches each on at Setup, "Outside services" (`/admin/setup/integrations`); the ones with secrets do nothing until Nathan sets them (`npx wrangler secret put NAME`, or the Worker's variables for the two weather values; never in chat or the repo).
+
+| Service (switch)                                    | What Nathan must set                                                                                                                                | Notes                                                                                                                                  |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Stage message (`stageMessage`)                      | `BRIDGE_SECRET` already on the sidecar; on the booth PC, `"allowStageMessage": true` under `propresenter` in `config.json`, then restart the bridge | Also needs the ProPresenter booth link on. Deploy the sidecar (`npm run deploy:realtime`) and update the bridge on the booth PC first. |
+| ProPresenter playlist checks (`ppChecks`)           | Nothing; needs the ProPresenter booth link on and the updated bridge                                                                                | The bridge reads the active playlist's titles every 30 seconds.                                                                        |
+| Planning Center extras (`pcoExtras`)                | `PCO_APP_ID`, `PCO_SECRET` (already set for plans)                                                                                                  | The token needs read access to Calendar and Check-ins as well as Services; if one refuses, only that line is missing.                  |
+| Subsplash sermon and live lines (`subsplashEvents`) | Nothing                                                                                                                                             | Reads what the Subsplash feed already stored; needs that feed on.                                                                      |
+| YouTube live lines (`youtubeEvents`)                | `YOUTUBE_API_KEY`, `YOUTUBE_CHANNEL_ID` (the stream report's)                                                                                       | Counts only.                                                                                                                           |
+| Weather for outdoor events (`weather`)              | `WEATHER_LAT`, `WEATHER_LON` as Worker variables (the church's coordinates)                                                                         | Open-Meteo, no key. Only events whose place or title says outdoors.                                                                    |
+| Website and stream page checks (`monitor`)          | Optional `WATCH_MONITOR_URL` (https, the stream page)                                                                                               | The website is `PUBLIC_ORIGIN`.                                                                                                        |
+| Bible reference cards (`bibleCards`)                | `BIBLE_API_KEY` (the daily verse's)                                                                                                                 | Used by the chat build when it shows a card.                                                                                           |
+| Monthly songs-used summary (`songSummary`)          | Nothing                                                                                                                                             | Counts from `song_uses`, on the 1st to 3rd.                                                                                            |
+
+Not built: Canva thumbnails (no key-free source) and Subsplash API reads (their documents are gated).
+
+Way back: switch a service off; a stage message line already up is cleared with the Clear button, or by switching the booth PC's `allowStageMessage` off.
 
 ## Subsplash feed (built 2026-12-04, off; waiting on Subsplash)
 

@@ -5,6 +5,8 @@
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { isBoothProduct } from '#lib/booth-protocol.js';
+import { isServiceKey } from '#lib/hub-services.js';
+import { listServices, setService } from '#lib/server/hub-services.js';
 import { requireCan } from '#lib/server/guards.js';
 import { listIntegrations, setIntegration } from '#lib/server/booth.js';
 import { boothLamps } from '#lib/booth.js';
@@ -31,7 +33,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			updatedAt: r.updatedAt
 		})),
 		// The lamps the team would see now, so an admin can check before a Sunday.
-		lamps: boothLamps(rows, now)
+		lamps: boothLamps(rows, now),
+		services: (await listServices(env.DB)).map((x) => ({
+			key: x.key,
+			name: x.name,
+			what: x.what,
+			secrets: x.secrets,
+			enabled: x.enabled
+		}))
 	};
 };
 
@@ -45,5 +54,15 @@ export const actions: Actions = {
 		const on = f.get('on') === 'yes';
 		await setIntegration(env.DB, product, on, rota);
 		return { message: on ? 'Switched on. Read only.' : 'Switched off.' };
+	},
+	// One outside service on or off (README "Hub integrations"); all start off.
+	service: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'integrations.manage', url);
+		const f = await request.formData();
+		const key = f.get('key');
+		if (!isServiceKey(key)) return fail(400, { message: 'No such service.' });
+		const on = f.get('on') === 'yes';
+		await setService(env.DB, key, on, rota);
+		return { message: on ? 'Switched on.' : 'Switched off.' };
 	}
 };
