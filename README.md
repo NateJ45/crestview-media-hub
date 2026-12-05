@@ -741,6 +741,21 @@ When a leader marks a fault Fixed, the person who reported it gets a For you ite
 
 **QR codes** are drawn on the server by `src/lib/qr.ts` (no dependency: byte mode, level M, versions 1 to 10) and hold only `PUBLIC_ORIGIN` + `/g/<id>`. `qr.spec.ts` reads the address back and pins matrices that an independent reader decoded. Stickers print on US Letter at actual size, 10 (4 x 2 in) or 30 (2 5/8 x 1 in) to a sheet. If the address moves (`docs/DOMAIN.md`), keep the old one in `EXTRA_ORIGINS` or print again.
 
+## Live captions
+
+Built 2026-12-04, switched off (docs/SWITCH.md "Live captions", plan in docs/CAPTIONS-PLAN.md).
+A leader (`captions.run`) opens `/my/captions` on the booth computer, picks the input and starts a
+run. The browser (`src/lib/captions-audio.ts`) cuts the audio into six-second 16 kHz WAV pieces,
+skips silent ones and posts each to `POST /captions/chunk`. The Worker (`server/captions.ts`) checks
+the switch, the run and the limits, asks Workers AI Whisper and puts the cleaned words in
+`caption_lines`, a short buffer. Viewers poll `GET /captions/feed?after=` every two seconds: signed in with
+`live.follow` or with a signed link token (`?t=`, `captions.run` makes them, `LINK_SECRET`, 90 days,
+"Reset the links"). Views: `/captions/watch` (full screen) and `/captions/obs` (transparent). The
+realtime sidecar is not used (its `/ws` has no sign-in). No audio is stored, nothing is logged, and the
+words are dropped when the run ends unless a leader chose "Keep the transcript" (`caption_transcripts`,
+`captions.transcripts`, archive never delete, never search or any other model). Every view says
+"Captions are automatic and may be wrong." Tables: migration 0141.
+
 ## Live Sunday mode
 
 During a service a coordinator calls the order and every signed-in team member's screen follows.

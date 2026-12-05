@@ -95,6 +95,12 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'rota.draft': { area: 'Running the rota', words: 'Use the draft rota helper' },
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
 	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },
+	'captions.run': { area: 'Running the rota', words: 'Run live captions from the booth' },
+	'captions.switch': { area: 'Running the rota', words: 'Switch live captions on or off' },
+	'captions.transcripts': {
+		area: 'Running the rota',
+		words: 'Read the caption transcripts a leader kept'
+	},
 	'recap.manage': { area: 'Running the rota', words: 'Make and publish the Sunday recap' },
 	'thanks.give': { area: 'Running the rota', words: 'Send thanks to volunteers' },
 	'meetings.edit': { area: 'Running the rota', words: 'Post team meetings and rehearsals' },
@@ -246,6 +252,9 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'search.ai': { sees: ['the search AI switch'], group: 'setup' },
 	'live.follow': { sees: ['the live run'], group: 'team' },
 	'live.call': { sees: ['calling the live run'], group: 'today' },
+	'captions.run': { sees: ['live captions in the booth'], group: 'today' },
+	'captions.switch': { sees: ['the live captions switch'], group: 'setup' },
+	'captions.transcripts': { sees: ['kept caption transcripts'], group: 'today' },
 	'minors.read': {
 		sees: ['under-18 records'],
 		group: 'people',

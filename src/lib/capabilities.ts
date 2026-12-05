@@ -280,6 +280,13 @@ export const CAPABILITIES = {
 	// back, jump, take over, end, and the show report.
 	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
+	// Live captions (README "Live captions", docs/CAPTIONS-PLAN.md). Watching uses live.follow.
+	/** Start and stop captions from the booth, keep a transcript, make the watch and OBS links. */
+	'captions.run': ['coordinator', 'admin'],
+	/** Switch live captions on or off (they use the Workers AI allowance). */
+	'captions.switch': ['admin'],
+	/** Read the transcripts a leader chose to keep: prayers and children's names may be in them. */
+	'captions.transcripts': ['coordinator', 'admin'],
 	// Under 18s (README). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */

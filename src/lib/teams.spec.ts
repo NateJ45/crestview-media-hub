@@ -62,7 +62,10 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'checklists.use': ['volunteer', 'coordinator', 'admin'],
 	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['coordinator', 'admin', 'editor'],
-	'settings.safeguarding': ['coordinator', 'admin']
+	'settings.safeguarding': ['coordinator', 'admin'],
+	'captions.run': ['coordinator', 'admin'],
+	'captions.switch': ['admin'],
+	'captions.transcripts': ['coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
