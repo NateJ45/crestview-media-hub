@@ -386,7 +386,6 @@ The shared cache skipped any read with `json_each(?)` in it, because the parser 
 the cache key. A real table with one of those names still counts as a table. Locally, `/my`
 went from 44 queries and about 80 ms to 36 queries and about 40 ms (warm, whole request).
 
-<<<<<<< HEAD
 ## Public pages, 2026-12-05
 
 Three changes for signed-out visitors, each measured on the live hub from this PC (requests
@@ -457,10 +456,7 @@ What is left, with the reason it was not done here:
 - `PageBlocks.css` (160 KB raw, 31 KB on the wire) is one render-blocking file for every
   public page, 93% unused on `/creative`; splitting it follows the renderer split.
 
-## One round trip for reads started together, 2026-12-05
-=======
 ## Batching reads started together (tried 2026-12-05, off)
->>>>>>> origin/main
 
 Live, `/my` (with the home modules on, as the hub runs) made about 78 D1 calls for the page
 alone and took 470 to 670 ms. The idea: D1 answers one database's statements one at a time and
