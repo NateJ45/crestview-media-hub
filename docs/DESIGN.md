@@ -929,7 +929,14 @@ The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw 
 - **`TopLine`:** two corners fixed over the top, not a bar. Left: the Media Team logo (`Logo`, 34px tall, 28px under 480px via `--logo-fit`; "The logo" under "Frame").
   Right: "Try a Sunday" (from 480px; hidden on `/try`, on home, where the hero and the Dock's Join carry it, and on `/creative`, whose hero carries it) and, always, **"Team sign in"** to
   `/sign-in` (signed in: "Back to the hub", see below), an outlined pill with an icon and words at every width (over the film it is filled with `--chrome` at 72%, so white words keep 4.5:1 over any frame).
-  It never hides on scroll and nothing replaces it. From 30 minutes before a service until it
+  It never hides on scroll and nothing replaces it. **Scrolled state** (2026-12-05): while
+  someone reads down the page (`data-corners='hidden'`) it folds to its icon, a round `--tap`
+  button in its pill, so it no longer lies over headings and the controls at a section's right
+  edge. The words stay inside the link (`.w`, its name for a screen reader, never `display:
+none`) and come back on hover, on keyboard focus and, from 720px, with the other corners on
+  the way up; a phone keeps the round button on the way up too and gets the words back at the
+  top of the page. Only `gap`, `max-width` and opacity move, with no transition under reduced
+  motion. From 30 minutes before a service until it
   ends, `StatusLamp` to `/watch` joins the corner (`watchPill`); under 480px it sits under the
   wordmark (a light page starts lower to make room; on a dark hero it drops one more row, clear of
   the Pause and Skip pill). White text on the home hero (`onDark`), ink
