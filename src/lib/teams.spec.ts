@@ -62,6 +62,7 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'checklists.use': ['volunteer', 'coordinator', 'admin'],
 	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['coordinator', 'admin', 'editor'],
+	'learning.assign': ['coordinator', 'admin'],
 	'settings.safeguarding': ['coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.

@@ -2,7 +2,8 @@
 // links. Only your own progress (locals.rota). A worship-only reader gets
 // their courses and the guides, nothing from the rota. Old ?job= links go to the job paths.
 import { env } from 'cloudflare:workers';
-import { redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
+import { assignedFor, tickLink } from '#lib/server/learning-assign.js';
 import { can } from '#lib/capabilities.js';
 import { academyGuides, academyJobs, jobsFrom, loadCourses } from '#lib/server/academy.js';
 import { todayIso } from '#lib/server/db.js';
@@ -14,7 +15,7 @@ import { loadXp } from '#lib/server/xp.js';
 import { listPages } from '#lib/server/wiki.js';
 import { readingFor } from '#lib/server/reading.js';
 import { guideToResume } from '#lib/reading.js';
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const job = url.searchParams.get('job');
@@ -68,7 +69,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		live
 	);
 	const fresh = courses.list.find((c) => c.progress.state === 'not-started') ?? null;
+	// What leaders gave this person (README "Assigned learning"): their own list only, rota people
+	// only, never a failure for the page.
+	const assigned = rota ? await assignedFor(env.DB, rota).catch(() => []) : [];
 	return {
+		assigned,
 		name: locals.rota ?? '',
 		resume: courses.resume,
 		// The guide you were part way through, only when it is newer than the course on the go.
@@ -81,4 +86,16 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		// The invitation to join Churchfront, until the person says they have.
 		inviteChurchfront: !!firstRun && !firstRun.done.includes('churchfront')
 	};
+};
+
+// A person ticks (or takes back) a link they were given. Only their own, only a link.
+export const actions: Actions = {
+	tick: async ({ locals, request, url }) => {
+		requireAcademy(locals, url);
+		const rota = can(locals.roles, 'team.enter') ? locals.rota : null;
+		if (!rota) return fail(403, { message: 'Not for you.' });
+		const f = await request.formData();
+		const ok = await tickLink(env.DB, rota, String(f.get('id') ?? ''), f.get('done') === '1');
+		return ok ? { ok: true } : fail(404, { message: 'That is not on your list.' });
+	}
 };

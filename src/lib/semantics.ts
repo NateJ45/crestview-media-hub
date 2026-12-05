@@ -418,6 +418,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/people/roles': 'roles',
 	'/admin/people/team': 'your-team',
 	'/admin/training': 'training',
+	'/admin/training/assigned': 'training',
 	'/admin/paths': 'paths',
 	'/admin/courses': 'courses',
 	'/admin/courses/review': 'courses',

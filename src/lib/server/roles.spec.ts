@@ -128,6 +128,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'search.ai': ['admin'],
 	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	'live.call': ['coordinator', 'admin'],
+	'learning.assign': ['coordinator', 'admin'],
 	'minors.read': ['coordinator', 'admin'],
 	'minors.manage': ['coordinator', 'admin'],
 	'swaps.use': ['av:member', 'coordinator', 'admin'],

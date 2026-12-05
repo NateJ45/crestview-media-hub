@@ -136,6 +136,8 @@ export const CAPABILITIES = {
 	'media.upload': ['coordinator', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
 	'training.edit': ['coordinator', 'admin', 'editor'],
+	/** Give a course, guide, job path or link to people (Assigned learning). Leaders only. */
+	'learning.assign': ['coordinator', 'admin'],
 	/** Write the glossary: the words with a dotted underline and their short meanings. */
 	'glossary.edit': ['coordinator', 'admin', 'editor'],
 	/** Choose the daily verses beside the greeting on My Sundays. */
