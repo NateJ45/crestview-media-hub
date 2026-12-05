@@ -107,6 +107,20 @@ Like Discord's profile and member list, from what the hub already knows (read li
   (`/my/...`) preview from the hub's own data only for places the reader can open. Never a preview
   for a link the safe-link rules refuse.
 
+### 1e. Browser permissions and outside players (Nathan, 2026-12-05: "add all security permissions")
+
+Nathan approved the permissions these features need, added only where a feature uses them:
+
+- **CSP**: YouTube and Vimeo players inline in chat link previews (`frame-src` already has
+  YouTube; add `https://player.vimeo.com`; thumbnails `https://i.vimeocdn.com` in `img-src` only if
+  not copied to R2). Still never `unsafe-inline` or `unsafe-eval` in `script-src`.
+- **Permissions-Policy header** (none is sent today) from `securityHeaders`: `microphone=(self)`
+  (voice), `camera=(self)` (the + sheet's camera tile), `fullscreen=(self "https://www.youtube-nocookie.com" "https://player.vimeo.com")`,
+  `clipboard-write=(self)`, `screen-wake-lock=(self)` (live run), `autoplay=(self)` and everything
+  else off (`geolocation=()`, `payment=()`, `usb=()`, `interest-cohort=()` and the rest).
+- Prompts are asked only on a press that needs them (Turn on notifications, Join voice, Camera), with
+  a plain sentence first and a calm fallback if refused; never on page load.
+
 ## 2. Rooms that make themselves
 
 Rooms come from what the hub already knows, never from lists kept by hand. Each has a resolver and
