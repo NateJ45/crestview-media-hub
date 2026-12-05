@@ -1,4 +1,4 @@
-// "Offer a swap" (README "Swaps"): trade one of your own upcoming jobs. ?id= picks the Sunday.
+// "Offer a swap" (docs/REFERENCE.md "Swaps"): trade one of your own upcoming jobs. ?id= picks the Sunday.
 // Also where an open offer is taken, and where your swaps are listed and withdrawn. D1 only:
 // nothing goes to the Sheet until a coordinator approves, and nobody is emailed. The person is
 // always the signed-in one, never a form field.

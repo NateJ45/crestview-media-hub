@@ -2,7 +2,7 @@
 // Runs ONLY inside the pull (sync.ts), never on a page or public request. The rows go in the
 // app-owned `notifications` table: words about the reader's own jobs only, never another
 // name. It must never slow or break the pull: `recordScheduleNotices` never throws, a run is
-// capped, and rows older than 90 days are pruned. README "Notifications".
+// capped, and rows older than 90 days are pruned. docs/REFERENCE.md "Notifications".
 import { partOf, partWords } from '#lib/part-words.js';
 import type { Service, Setup, Snapshot } from '#lib/rota-types.js';
 import { shortDay } from '#lib/search/dates.js';

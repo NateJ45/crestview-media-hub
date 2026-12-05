@@ -1,4 +1,4 @@
-// The slides trainer's logic (README "Slides trainer"): the practice screen's state and
+// The slides trainer's logic (docs/REFERENCE.md "Slides trainer"): the practice screen's state and
 // actions, the follow-along script and its timing judgement. Pure, no bindings, no clock: the
 // components run the clock and pass positions in words, so the same rules work at any speed and
 // in step-by-step mode.

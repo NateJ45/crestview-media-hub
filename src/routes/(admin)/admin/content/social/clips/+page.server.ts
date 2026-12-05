@@ -1,4 +1,4 @@
-// Clips waiting for the preacher's OK (README "Social desk"): the one place church staff, who
+// Clips waiting for the preacher's OK (docs/REFERENCE.md "Social desk"): the one place church staff, who
 // have `clips.approve` but not `social.read`, can give or take back the OK. The sermon link
 // opens at the clip's start where the link allows it. Layout guards do not cover the load or
 // the actions, so each checks `clips.approve` itself; the person is always `locals.rota`.

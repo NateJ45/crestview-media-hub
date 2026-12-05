@@ -42,7 +42,7 @@
 	}: {
 		data: {
 			people: DirectoryPerson[];
-			/** The published Church staff list (README "Profiles and team directory"), or []. */
+			/** The published Church staff list (docs/REFERENCE.md "Profiles and team directory"), or []. */
 			staff?: StaffMember[];
 			mineEmpty: boolean;
 			moderate: boolean;

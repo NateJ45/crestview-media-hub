@@ -1,4 +1,4 @@
-// The newcomer's path from enquiry to a confident first Sunday (README "Newcomer path").
+// The newcomer's path from enquiry to a confident first Sunday (docs/REFERENCE.md "Newcomer path").
 // Reads the rota mirror, the enquiries and the learning paths; writes only its own tables
 // (newcomer_welcome, shadow_plans, migration 0038). Nothing goes to the Sheet and nothing is
 // emailed. The person is always locals.rota; routes check the capability.

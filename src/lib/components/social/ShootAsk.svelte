@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Ask for a shoot" on a post card (README "Social desk"): drafts a shoot on the shoot board
+	// "Ask for a shoot" on a post card (docs/REFERENCE.md "Social desk"): drafts a shoot on the shoot board
 	// with the post's shot list as the brief, then links it. A coordinator or the Creative leader
 	// (social.manage) fills in the day, the times and the place; the title, kind, number of
 	// people and brief start filled in and can be changed. After it exists the card says which

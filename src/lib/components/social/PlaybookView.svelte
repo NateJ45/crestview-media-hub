@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The playbook (README "Social desk", DESIGN.md "Social desk"): a reading page at a measure,
+	// The playbook (docs/REFERENCE.md "Social desk", DESIGN.md "Social desk"): a reading page at a measure,
 	// with a PageAside. Who we speak to (one card each), our voice (the habits, each with a plain
 	// example) and the team's posting rules (the same list as on the week board). Our own words,
 	// kept in the social lists so coordinators can change them.

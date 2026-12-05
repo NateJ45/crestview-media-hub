@@ -21,7 +21,7 @@ more than a tidy architecture.
 
 Module names are in `AV Rota/modules/` unless a file is named. `Code.gs` is the generated
 deploy file; the source is `weekly_email.gs` plus the modules. "Hub today" is as of
-2026-12-02; README section names are in quotes.
+2026-12-02; docs/REFERENCE.md section names are in quotes.
 
 ### Editing and data
 
@@ -71,7 +71,7 @@ functions call it.
 | Coordinator alerts: cover needed, form answers, problems, failures | On submit or on error               | `swap_cantMakeIt_`, `onJoinSubmit`, `onTrainingSubmit`, `onProblemSubmit`, `sendFailed_` | In-app notices exist; email still the Sheet  |
 | Sign-in link and "Try a Sunday" notice                             | On request from the hub             | `sendSignIn`, `notifyEnquiry` (`site.gs`)                                                | The hub asks; the Sheet sends                |
 
-Push to phones is built and off (README "Install and push"). It can carry some alerts but
+Push to phones is built and off (docs/REFERENCE.md "Install and push"). It can carry some alerts but
 does not replace email.
 
 ### Forms, calendar, logs
@@ -80,7 +80,7 @@ does not replace email.
 | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Six Google Forms: swap, away, check-in, join, training, problem                           | `forms.gs`, `checkin.gs`, `join.gs`, `training.gs`, `problems.gs`                                   | Check-in, training and problem are hub screens, dormant behind `FORMS_IN_APP` and `SITE_FORMS`; away is `/my/availability`; swap is `/my/swap`; join is the public `/try` form (D1 `enquiries`). All except swap and join still go through the Sheet's form code |
 | Form lists refreshed weekly                                                               | `swap_refreshChoices_`, `refreshFormTexts`, `refreshAwayForm`, `jn_refreshDates`, `tf_refreshNames` | Disappear once the Google Forms close                                                                                                                                                                                                                            |
-| Calendar invites, with an 8-week window                                                   | `syncCalendar_`, `cal_buildDesired_`, `cal_diff_` (`extras.gs`)                                     | Per-person `.ics` feed built (README "Calendar feed"), off until `LINK_SECRET` is set. No replies                                                                                                                                                                |
+| Calendar invites, with an 8-week window                                                   | `syncCalendar_`, `cal_buildDesired_`, `cal_diff_` (`extras.gs`)                                     | Per-person `.ics` feed built (docs/REFERENCE.md "Calendar feed"), off until `LINK_SECRET` is set. No replies                                                                                                                                                     |
 | Change Log, Swap Log, Join Log, Training Log, Problem Log, Check-in Log, Availability Log | `hk_logChange_`, the form handlers                                                                  | `/admin/logs` mirrors four; `audit` records every hub write                                                                                                                                                                                                      |
 | Weekly backup (newest 8 kept)                                                             | `weeklyBackup_`                                                                                     | Daily D1 backup of app-owned tables to R2 (`docs/BACKUPS.md`). The rota mirror is rebuilt from the Sheet, so it is not the safety net yet                                                                                                                        |
 | Formula tabs: This Sunday, By Person, Dashboard, Tally                                    | `hk_comingUpFormula_`, `hk_byPersonIndexFormula_`, `ranges.gs`                                      | Mostly covered: `/admin`, `/admin/schedule`, `/admin/people/<name>`, `/admin/health`, `/admin/report`. Ask coordinators which tab they still open, and why                                                                                                       |
@@ -148,7 +148,7 @@ start:
 ## 5. Data model changes in D1 (described, not written)
 
 Today the rota mirror tables (`MIRROR_TABLES`, `src/lib/backup-format.ts`) are replaced on
-every sync. Everything else is app-owned and survives it (README "Rota sync" has the list,
+every sync. Everything else is app-owned and survives it (docs/REFERENCE.md "Rota sync" has the list,
 which has grown a lot since this plan was first written). A master app needs durable rota
 tables, so the first change is that the sync stops replacing them.
 
@@ -167,7 +167,7 @@ tables, so the first change is that the sync stops replacing them.
   become typed columns, not free text.
 - **Away dates.** Decided 2026-12-03 and built: `away_dates` (migration 0126) holds single
   days, stretches and "never the Nth Sunday" patterns with who set them, ended never deleted,
-  behind the Worker secret `AWAY_HUB` (README "Away dates in the hub").
+  behind the Worker secret `AWAY_HUB` (docs/REFERENCE.md "Away dates in the hub").
 - **Email outbox.** Every email the system means to send: kind, recipients, status,
   attempts, sent time. Gives retries and a "what did we send" record. `email_sends` holds
   counts today, never who; an outbox would hold recipients, so it needs narrow access.

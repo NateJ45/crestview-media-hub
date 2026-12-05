@@ -1,4 +1,4 @@
-// What we need for each Sunday (README "Sunday prep"): per Sunday and service, the things to get
+// What we need for each Sunday (docs/REFERENCE.md "Sunday prep"): per Sunday and service, the things to get
 // from the preacher and others, with a due time and a status. Hub only: nothing is emailed or
 // pushed. Layout guards do not cover form actions, so every action checks 'prep.manage' again.
 import { env } from 'cloudflare:workers';
@@ -36,6 +36,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		sundays: sundays.map((date) => ({
 			date,
 			series: seriesFor(series, date)?.title ?? '',
+			// First names only (cleanPreachers), as the series page shows them.
+			preaching: seriesFor(series, date)?.preachers ?? '',
 			// Service names for the picker: the Sheet's note, else its position.
 			services: services
 				.filter((s) => s.date === date)

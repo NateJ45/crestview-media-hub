@@ -149,7 +149,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		cap: 'team.enter',
 		teams: ['av', 'creative']
 	},
-	// Your teams' events off the Sunday grid (README "Events rota"): any day, any crew shape.
+	// Your teams' events off the Sunday grid (docs/REFERENCE.md "Events rota"): any day, any crew shape.
 	{
 		href: '/my/events',
 		label: 'Events',
@@ -169,7 +169,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		bar: true,
 		also: ['/wiki', '/my/training']
 	},
-	// Who everyone is (README "Profiles and team directory"), capability team.directory.
+	// Who everyone is (docs/REFERENCE.md "Profiles and team directory"), capability team.directory.
 	{
 		href: '/my/team',
 		label: 'Team directory',
@@ -179,7 +179,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		bar: false
 	},
 	{ href: '/my/news', label: 'News', icon: 'mail', section: 'team', group: 'talk', bar: false },
-	// The sermon series calendar, read only (README "Sunday prep").
+	// The sermon series calendar, read only (docs/REFERENCE.md "Sunday prep").
 	{
 		href: '/my/series',
 		label: 'Series',
@@ -189,7 +189,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		bar: false,
 		cap: 'prep.read'
 	},
-	// Team chat (README "Team chat"): rooms made from Teams. Only while teamChat is on; carries the
+	// Team chat (docs/REFERENCE.md "Team chat"): rooms made from Teams. Only while teamChat is on; carries the
 	// neutral unread count (layout data `chatUnread`). Phones reach it from More.
 	{
 		href: '/my/chat',
@@ -201,7 +201,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		cap: 'chat.read',
 		chat: true
 	},
-	// Ask the Media Team for work and follow your requests (README "Media requests").
+	// Ask the Media Team for work and follow your requests (docs/REFERENCE.md "Media requests").
 	{
 		href: '/my/requests',
 		label: 'Requests',
@@ -221,7 +221,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		cap: 'shoots.read',
 		teams: ['creative']
 	},
-	// The brand kit and shared galleries (README "Brand kit", "Galleries"), beside Shoots.
+	// The brand kit and shared galleries (docs/REFERENCE.md "Brand kit", "Galleries"), beside Shoots.
 	{
 		href: '/my/brand',
 		label: 'Brand kit',
@@ -241,7 +241,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		bar: false,
 		cap: 'galleries.read'
 	},
-	// The Creative team's social desk (README "Social desk"), beside Shoots. Its views (the format
+	// The Creative team's social desk (docs/REFERENCE.md "Social desk"), beside Shoots. Its views (the format
 	// library, the playbook and the look-back) are ui/Tabs on the board, never sidebar items.
 	{
 		href: '/my/social',
@@ -259,7 +259,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		],
 		teams: ['creative']
 	},
-	// The equipment list and the "Something's wrong" cards (README "Gear, faults and panic cards").
+	// The equipment list and the "Something's wrong" cards (docs/REFERENCE.md "Gear, faults and panic cards").
 	{
 		href: '/my/gear',
 		label: 'Gear',
@@ -270,7 +270,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		cap: 'gear.read',
 		teams: ['av']
 	},
-	// The team's to-do list (README "Team to-dos"): small jobs between Sundays.
+	// The team's to-do list (docs/REFERENCE.md "Team to-dos"): small jobs between Sundays.
 	{
 		href: '/my/todos',
 		label: 'To-dos',
@@ -399,7 +399,7 @@ export const guestWorkspace: readonly NavItem[] = [
 ];
 
 /**
- * The Worship workspace (README "Worship team"): the worship team's own sidebar and phone bar,
+ * The Worship workspace (docs/REFERENCE.md "Worship team"): the worship team's own sidebar and phone bar,
  * split the same way. The Academy is the shared one (/my/learn, with /wiki), which shows a
  * worship-only reader their courses, the guides and Churchfront, and nothing from the rota.
  */
@@ -422,8 +422,29 @@ export const worshipWorkspace: readonly NavItem[] = [
 		bar: true,
 		also: ['/wiki']
 	},
-	{ href: '/worship/news', label: 'News', icon: 'mail', section: 'team', bar: false }
+	{ href: '/worship/news', label: 'News', icon: 'mail', section: 'team', bar: false },
+	// Team chat for the Worship leader (a chat leader, 2026-12-05): drawn only while teamChat is on
+	// and chat is open to the person (`worshipItemsFor`), so a worship member has no Chat item.
+	{
+		href: '/my/chat',
+		label: 'Chat',
+		icon: 'chat',
+		section: 'team',
+		bar: false,
+		cap: 'chat.read',
+		chat: true
+	}
 ];
+
+/** The Worship workspace's items for these roles: the Chat item only with chat.read and chat on. */
+export function worshipItemsFor(
+	roles: readonly AnyRole[] | undefined,
+	chatOn: boolean | undefined
+) {
+	return worshipWorkspace.filter(
+		(i) => (!i.cap || can(roles ?? [], i.cap)) && (!i.chat || !!chatOn)
+	);
+}
 
 /** The pathname is inside the Worship workspace's own pages. */
 export function inWorship(pathname: string): boolean {

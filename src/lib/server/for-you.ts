@@ -3,7 +3,7 @@
 // pull's schedule diff is stored (`notifications`, schedule-notices.ts). Nothing here is
 // emailed; push.ts reads the same sources and sends only the kinds that declare `push`. FOR_YOU_SOURCES is the single registry: each kind names the capability
 // it needs (a kind the person lacks is never read); its group, priority, icon, colour and
-// whether it can be muted are in KIND_META (#lib/notices.js). README "Notifications".
+// whether it can be muted are in KIND_META (#lib/notices.js). docs/REFERENCE.md "Notifications".
 //
 // Who is who: `rota` is the signed-in person's rota name and is used only by kinds behind a
 // capability that rota people hold. `key` (personKey) keys everything stored about the
@@ -429,7 +429,7 @@ const newShoots: ForYouSource = {
 };
 
 /**
- * Video review (README "Video review"): comments on, or a leader's answer to, a version YOU added.
+ * Video review (docs/REFERENCE.md "Video review"): comments on, or a leader's answer to, a version YOU added.
  * Counts and the review's title only: never who commented or what they said. Hub only (`push`
  * stays off in KIND_META), keyed so a new comment is a new unread item.
  */
@@ -457,7 +457,7 @@ const myReviews: ForYouSource = {
 // ---------- the events rota ----------
 
 /**
- * Events (README "Events rota"): a place a lead or coordinator gave you, keyed by personKey so a
+ * Events (docs/REFERENCE.md "Events rota"): a place a lead or coordinator gave you, keyed by personKey so a
  * worship band member off the rota hears too; and, for people on the rota, a new open event on a
  * team they are on that still has a place, unless they hold one or made the event. Words are the
  * event's title, day, time and room only: never who else is on it.

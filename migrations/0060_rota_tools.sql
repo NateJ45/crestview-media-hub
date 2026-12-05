@@ -1,4 +1,4 @@
--- Rota tools (README "Swaps" and "Rota sync"). App-owned: a sync never touches these, nothing
+-- Rota tools (docs/REFERENCE.md "Swaps" and "Rota sync"). App-owned: a sync never touches these, nothing
 -- here is copied to the Sheet except through a coordinator's setSlot, and nobody is emailed.
 
 -- When the hub last read the Sheet successfully, whether or not anything had changed. The mirror's

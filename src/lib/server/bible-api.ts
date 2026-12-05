@@ -1,4 +1,4 @@
-// The daily verse in the NIV from API.Bible (README "Daily verse", docs/SWITCH.md "NIV daily
+// The daily verse in the NIV from API.Bible (docs/REFERENCE.md "Daily verse", docs/SWITCH.md "NIV daily
 // verse"). Off unless the Worker secret BIBLE_API_KEY is set; with it unset nothing here makes a
 // request and the hub shows the verse list as it is.
 //

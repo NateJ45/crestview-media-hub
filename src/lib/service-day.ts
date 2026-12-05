@@ -108,7 +108,7 @@ export const CREW_OPENS_DAYS_BEFORE = 4;
 /** And leaves the rail this many days after it (the Wednesday after, when the next one opens). */
 export const CREW_ARCHIVES_DAYS_AFTER = 3;
 
-/** Where one service's crew room stands (team chat step 3, README "Team chat"). */
+/** Where one service's crew room stands (team chat step 3, docs/REFERENCE.md "Team chat"). */
 export type CrewPhase = 'early' | 'open' | 'over' | 'archived';
 
 /**

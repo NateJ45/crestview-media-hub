@@ -1,4 +1,4 @@
-// Events for coordinators and team leads (README "Events rota"): add, edit and archive events
+// Events for coordinators and team leads (docs/REFERENCE.md "Events rota"): add, edit and archive events
 // (never delete), and staff them. A lead sees and changes only their own team's events
 // (`mayManageEvent`, re-checked on the event's team in EVERY action); coordinators and admins
 // every team's. Beside them, read only: the shoot board's shoots and the Sheet's special

@@ -4,11 +4,19 @@
 	// triangle, Out of action the solid ink cross. The colours fade when the state changes.
 	import { GEAR_STATE_WORDS, type GearState } from '#lib/gear.js';
 
-	let { state }: { state: GearState } = $props();
+	let {
+		state,
+		size = 'md'
+	}: { state: GearState; /** `lg`: the lead of an item's page. */ size?: 'md' | 'lg' } = $props();
 </script>
 
-<span class="lamp {state}">
-	<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+<span class="lamp {state}" class:lg={size === 'lg'}>
+	<svg
+		width={size === 'lg' ? 18 : 14}
+		height={size === 'lg' ? 18 : 14}
+		viewBox="0 0 16 16"
+		aria-hidden="true"
+	>
 		{#if state === 'working'}
 			<path d="M2.5 8.500l3.5 3.500 7.500-8" />
 		{:else if state === 'watch'}
@@ -44,6 +52,12 @@
 		stroke-width: 2.4;
 		stroke-linecap: round;
 		stroke-linejoin: round;
+	}
+	.lg {
+		min-height: var(--btn-h);
+		padding: var(--s-1) var(--s-4);
+		border-radius: var(--r-sm);
+		font-size: var(--t-md);
 	}
 	.working {
 		background: var(--accbg);

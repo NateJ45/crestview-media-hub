@@ -1,6 +1,6 @@
 // Media requests, the pure parts shared by the server module, the pages and the tests: kinds,
 // stages, words, form checking and the calm "due" wording. No bindings. Server side (D1, R2):
-// src/lib/server/media-requests.ts. README "Media requests".
+// src/lib/server/media-requests.ts. docs/REFERENCE.md "Media requests".
 
 export type RequestKind = 'graphic' | 'slide' | 'video' | 'photos' | 'av';
 export type RequestStage = 'new' | 'accepted' | 'doing' | 'delivered' | 'declined';
@@ -23,6 +23,15 @@ export const KIND_WORDS: Record<RequestKind, string> = {
 };
 
 /** What to say under each kind in the form, so people know what to write. */
+/** One word for a board card's chip, where the full words would not fit a narrow column. */
+export const KIND_SHORT: Record<RequestKind, string> = {
+	graphic: 'Graphic',
+	slide: 'Slide',
+	video: 'Video',
+	photos: 'Photos',
+	av: 'AV'
+};
+
 export const KIND_HINTS: Record<RequestKind, string> = {
 	graphic: 'A poster, a flyer, a social picture.',
 	slide: 'A slide for the Sunday announcements.',

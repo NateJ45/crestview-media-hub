@@ -1,4 +1,4 @@
--- Assigned learning (README "Assigned learning"): a leader gives a course, a guide, a job path
+-- Assigned learning (docs/REFERENCE.md "Assigned learning"): a leader gives a course, a guide, a job path
 -- or a link from the training links to one or more people. One row per person per assignment;
 -- `batch` ties the rows of one assignment together. App-owned: nothing goes to the Sheet or the
 -- Training tab, nothing is emailed or pushed, and a row is ended (`ended_at`), never deleted.

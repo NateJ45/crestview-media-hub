@@ -1,5 +1,5 @@
 # Files served straight by Workers assets (static/ and the build) never pass through
-# hooks.server.ts: they get the basic headers here (README "Security headers").
+# hooks.server.ts: they get the basic headers here (docs/REFERENCE.md "Security headers").
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

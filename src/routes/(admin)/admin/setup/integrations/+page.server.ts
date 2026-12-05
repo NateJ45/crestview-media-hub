@@ -1,4 +1,4 @@
-// Booth links (README "Booth bridge"): OBS, ProPresenter and the X32, read through the bridge
+// Booth links (docs/REFERENCE.md "Booth bridge"): OBS, ProPresenter and the X32, read through the bridge
 // on the booth PC. Admins only (integrations.manage), on every load and action. Each link is off
 // until switched on here, and read only: nothing in the hub can change the gear. Secrets and the
 // booth's addresses are never shown or stored here (Worker secrets and the bridge's own config).

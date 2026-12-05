@@ -1,4 +1,4 @@
-// One room (README "Team chat"). Access is `accessForRoom` again here (the layout's list is not
+// One room (docs/REFERENCE.md "Team chat"). Access is `accessForRoom` again here (the layout's list is not
 // trusted): the same plain 404 for a room that does not exist and one this person may not open.
 // Messages themselves come from the JSON door (/my/chat/api) so the socket nudge can refresh them.
 //

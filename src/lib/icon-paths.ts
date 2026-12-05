@@ -114,6 +114,8 @@ export const EXTRA_ICONS = {
 	],
 	thread: ['M4 5h12v8H9l-3 3v-3H4z', 'M18 9h2v8h-2v3l-3-3h-4v-2'],
 	copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
+	// The booth map: fit the whole picture (beside minus and Icon's plus).
+	fit: ['M4 9V4h5', 'M15 4h5v5', 'M20 15v5h-5', 'M9 20H4v-5'],
 	// Voice rooms (2026-12-05): muted mic, listening and not listening, leave the call.
 	'mic-off': [
 		'M15 10V6a3 3 0 0 0-5.7-1.3',

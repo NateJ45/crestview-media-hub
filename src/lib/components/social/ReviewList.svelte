@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Video review, the list (README "Video review"): reviews as rows with where each stands (an
+	// Video review, the list (docs/REFERENCE.md "Video review"): reviews as rows with where each stands (an
 	// icon-free word chip, never colour alone), and one card to start a new one from an MP4.
 	import { enhance } from '$app/forms';
 	import Notice from '#lib/components/content/Notice.svelte';

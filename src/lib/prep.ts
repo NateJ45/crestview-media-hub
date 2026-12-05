@@ -1,4 +1,4 @@
-// Sunday content prep (README "Sunday prep", DESIGN.md "Sunday prep"): the sermon series
+// Sunday content prep (docs/REFERENCE.md "Sunday prep", DESIGN.md "Sunday prep"): the sermon series
 // calendar, what we need for a Sunday, and the announcement loop. Pure rules, no bindings.
 // Hub only: nothing here is emailed or pushed, and preachers are first names, never contacts.
 import { churchTimeToUtc } from './service-status.js';
@@ -276,7 +276,14 @@ export interface PrepChoice {
 export interface PrepNeedsData {
 	today: string;
 	now: string;
-	sundays: { date: string; series: string; services: string[]; needs: Need[] }[];
+	sundays: {
+		date: string;
+		series: string;
+		/** Who preaches that series, first names only; '' when no series is set. */
+		preaching?: string;
+		services: string[];
+		needs: Need[];
+	}[];
 }
 
 export interface PrepSeriesData {

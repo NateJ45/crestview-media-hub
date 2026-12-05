@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Rooms and shelf (README "Team chat", DESIGN.md "Chat"): leaders anywhere and team leads in
+	// Rooms and shelf (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): leaders anywhere and team leads in
 	// their own team make and archive custom rooms; leaders keep the team emoji and the GIF shelf.
 	// Every action is checked again on the server. Archiving always asks in words first, and what
 	// the form says back sits beside the form it belongs to, calmly. Chat settings (build A1) shows

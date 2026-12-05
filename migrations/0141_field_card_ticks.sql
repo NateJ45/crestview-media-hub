@@ -1,4 +1,4 @@
--- Field cards (README "Field cards"): a person's ticks on the before and after lists of the
+-- Field cards (docs/REFERENCE.md "Field cards"): a person's ticks on the before and after lists of the
 -- Photo or Video card, for one shoot they hold a live claim on. App-owned: never the Sheet,
 -- never shown to anyone else. Untick archives the row; nothing is deleted. `item` is the card
 -- line's permanent id.

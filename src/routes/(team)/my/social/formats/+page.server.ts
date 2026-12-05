@@ -1,4 +1,4 @@
-// The format library (README "Social desk"): each format as a card with a drawn example, a
+// The format library (docs/REFERENCE.md "Social desk"): each format as a card with a drawn example, a
 // recipe and a shot list. Anyone on the desk (social.read) reads it and can "Plan one this
 // week" (an Idea card, format_key set); social.manage can also "Ask for a shoot" (a Sheet with
 // the brief prefilled from the shot list, through createShoot). Layout guards do not cover

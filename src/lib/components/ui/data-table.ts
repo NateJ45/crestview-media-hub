@@ -67,6 +67,13 @@ export type Column<T> = {
 	 * sideways instead of squeezing a name or a date onto three lines.
 	 */
 	minWidth?: string;
+	/**
+	 * Drawn in the table only from 1280px: on a tablet, and beside the sidebar on a small
+	 * laptop, the table leaves this column out instead of scrolling sideways. The screen says
+	 * the same fact another way there (a second line in the primary cell). Phone rows follow
+	 * `role` as ever.
+	 */
+	wideOnly?: boolean;
 };
 
 export type Role = 'primary' | 'secondary' | 'status' | 'meta' | 'detail' | 'tile' | 'hide';

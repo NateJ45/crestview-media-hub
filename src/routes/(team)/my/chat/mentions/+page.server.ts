@@ -1,4 +1,4 @@
-// "Mentions and replies" (README "Team chat"): the person's own, each re-checked by room access.
+// "Mentions and replies" (docs/REFERENCE.md "Team chat"): the person's own, each re-checked by room access.
 import { env } from 'cloudflare:workers';
 import { mentionHref, mentionsAndReplies, viewerOf } from '#lib/server/chat.js';
 import type { PageServerLoad } from './$types';

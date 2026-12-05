@@ -236,7 +236,7 @@ export function shootEvent(s: Shoot, rota: string, stamp: string): string | null
 }
 
 /**
- * One VEVENT for an event off the Sunday grid the person holds a place on (README "Events
+ * One VEVENT for an event off the Sunday grid the person holds a place on (docs/REFERENCE.md "Events
  * rota"): its title, their own roles, times and room. Never anyone else's name, and never the
  * event's notes (free text a lead wrote). Ends at its end time, else two hours after it starts.
  */

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The docked voice bar while connected (README "Team chat", "Voice"; DESIGN.md "Chat"): at the foot
+	// The docked voice bar while connected (docs/REFERENCE.md "Team chat", "Voice"; DESIGN.md "Chat"): at the foot
 	// of the rail above the person's panel, and `compact` as one row over a phone's chat screen. It
 	// holds the room's name, a connection word, Mute, Deafen, voice settings and Leave, plus Hold to
 	// talk in a push-to-talk call. The phone's bar (over the composer in a room) keeps the room, Mute,

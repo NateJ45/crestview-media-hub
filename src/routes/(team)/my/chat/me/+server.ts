@@ -1,4 +1,4 @@
-// The person's own chat things (build A1, README "Team chat"):
+// The person's own chat things (build A1, docs/REFERENCE.md "Team chat"):
 //   GET   recent pictures for the + sheet: their own chat uploads (rooms they can still open) and
 //         library pictures that are public-ready (`isPublicReady`). Nothing anyone else posted.
 //   POST  {op, ...}: prefs (their own chat choices), room (room, level and/or mute), draft (room,

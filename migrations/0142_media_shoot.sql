@@ -1,4 +1,4 @@
--- Shoot pipeline (docs/CREATIVE-TOOLS-PLAN.md part 2, README "Shoot board"): a library item may
+-- Shoot pipeline (docs/CREATIVE-TOOLS-PLAN.md part 2, docs/REFERENCE.md "Shoot board"): a library item may
 -- say which shoot it came from. Optional: older pictures stay unlinked, and the pipeline then
 -- falls back to the claims' "uploaded" marks. App-owned like the rest of `media`.
 ALTER TABLE media ADD COLUMN shoot_id TEXT REFERENCES shoots (id);

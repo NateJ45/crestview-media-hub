@@ -1,4 +1,4 @@
-// Team chat, build A1 (docs/CHAT-NEXT-PLAN.md section 1, README "Team chat"): the person's own chat
+// Team chat, build A1 (docs/CHAT-NEXT-PLAN.md section 1, docs/REFERENCE.md "Team chat"): the person's own chat
 // choices, the settings menu's sections, formatting inside a message, and the picker's GIF words.
 // Pure (no D1): the server (chat.ts) cleans with these, the screens read the same shapes.
 import { giphyPicture, GIPHY_REF_RE } from './giphy.js';

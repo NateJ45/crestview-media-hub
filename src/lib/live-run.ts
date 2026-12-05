@@ -1,4 +1,4 @@
-// Live Sunday mode: the shapes and the pure rules shared by the server and the screens (README
+// Live Sunday mode: the shapes and the pure rules shared by the server and the screens (docs/REFERENCE.md
 // "Live Sunday mode", docs/DESIGN.md "Live Sunday"). A coordinator calls the service, standby
 // then go; every screen follows. No bindings; tested in live-run.spec.ts.
 import type { ServiceOrder, OrderItem } from './content/order.js';

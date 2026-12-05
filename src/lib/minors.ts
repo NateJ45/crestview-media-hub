@@ -1,4 +1,4 @@
-// The hub's rules for people under 18: one module every feature asks (README "Under 18s").
+// The hub's rules for people under 18: one module every feature asks (docs/REFERENCE.md "Under 18s").
 // Pure, no bindings, safe in the browser. The records live in D1 and are read only through
 // src/lib/server/minors.ts. A person is under 18 up to and including the month in which they
 // turn 18 (the hub holds no date of birth), and stops being so on the first of the next month.

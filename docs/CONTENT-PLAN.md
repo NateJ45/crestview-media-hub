@@ -133,6 +133,6 @@ Approved: all three phases, built in parallel sessions (2026-12-01).
 
 ## Done means
 
-Each phase: gates green, DESIGN.md "How to add a new editable thing" and README updated, the
+Each phase: gates green, DESIGN.md "How to add a new editable thing" and docs/REFERENCE.md updated, the
 CLAUDE.md lines that say "dev changes X" corrected, a 320px and Large text check, and the
 vault note updated.

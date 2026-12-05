@@ -1,4 +1,4 @@
-// A field card (README "Field cards", DESIGN.md "Field cards"): the Photo or Video recipe card,
+// A field card (docs/REFERENCE.md "Field cards", DESIGN.md "Field cards"): the Photo or Video recipe card,
 // read with 'shoots.read'. Opened from a claimed shoot (`?shoot=<id>`) the before and after
 // lists keep the person's ticks for that shoot; from anywhere else they are a plain list.
 // Layout guards do not cover form actions, so the tick action checks 'shoots.read' again and

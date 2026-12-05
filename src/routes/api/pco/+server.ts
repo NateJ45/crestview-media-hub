@@ -1,4 +1,4 @@
-// Planning Center webhook deliveries for plan changes (README "Planning Center"). 404 while
+// Planning Center webhook deliveries for plan changes (docs/REFERENCE.md "Planning Center"). 404 while
 // PCO_WEBHOOK_SECRET is unset; nothing touches D1 before the signature checks out. A verified
 // plan change fetches the plans again in the background (planning-center.ts), which does
 // nothing while the switch is off or the token is unset.

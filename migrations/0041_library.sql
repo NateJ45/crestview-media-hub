@@ -1,4 +1,4 @@
--- The document library (README "Document library"). App-owned: the rota sync never touches it,
+-- The document library (docs/REFERENCE.md "Document library"). App-owned: the rota sync never touches it,
 -- nothing goes to the Sheet and nothing is emailed. Archive, never delete.
 -- Files live in R2 (binding MEDIA) under library/<id>/<random>/<name>; a replaced file stays.
 -- body is the text of the document, read from the file or typed in; pages are split by a form

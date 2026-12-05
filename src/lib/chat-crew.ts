@@ -1,4 +1,4 @@
-// Sunday crew rooms (team chat step 3, docs/CHAT-PLAN.md "4. Sunday rooms", README "Team chat"):
+// Sunday crew rooms (team chat step 3, docs/CHAT-PLAN.md "4. Sunday rooms", docs/REFERENCE.md "Team chat"):
 // the pure parts. One room per service per date, `sunday:<date>:<service>`. Who is in it and
 // what its cover lines say are worked out from the rota mirror every time it is read; nothing
 // about membership is stored. Phases come only from `crewRoomPhase` (service-day.ts).

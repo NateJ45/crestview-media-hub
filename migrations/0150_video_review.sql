@@ -1,4 +1,4 @@
--- Video review (docs/VIDEO-REVIEW-PLAN.md, README "Video review"). An edited video is looked at
+-- Video review (docs/VIDEO-REVIEW-PLAN.md, docs/REFERENCE.md "Video review"). An edited video is looked at
 -- in the hub before it is posted. App-owned: nothing goes to the Sheet and nobody is emailed.
 --
 --  * video_reviews: one thing under review (a title and what to look for). Archived, never

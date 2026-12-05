@@ -1,4 +1,4 @@
-// The booth bridge's wire format (README "Booth bridge"). The bridge on the booth PC sends these
+// The booth bridge's wire format (docs/REFERENCE.md "Booth bridge"). The bridge on the booth PC sends these
 // small status messages over its signed WebSocket to the realtime sidecar, which forwards them to
 // the hub (POST /api/booth). Both ends run every message through `parseBoothMessage`: anything
 // that is not exactly one of these shapes is dropped, so nothing else (slide text, lyrics, audio,

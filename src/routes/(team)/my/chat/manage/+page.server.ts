@@ -1,4 +1,4 @@
-// The old "Rooms and shelf" page (README "Team chat"): Chat settings has its parts since build A1,
+// The old "Rooms and shelf" page (docs/REFERENCE.md "Team chat"): Chat settings has its parts since build A1,
 // so a visit goes to Settings, Rooms. The actions stay here because the rail's "New room" and a
 // room's Archive post to this address; they are the shared ones in server/chat-manage.ts.
 import { redirect } from '@sveltejs/kit';

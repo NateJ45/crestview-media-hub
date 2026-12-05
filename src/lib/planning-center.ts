@@ -1,4 +1,4 @@
-// Planning Center Services plans as the hub's worship order (README "Planning Center"). Pure:
+// Planning Center Services plans as the hub's worship order (docs/REFERENCE.md "Planning Center"). Pure:
 // the shapes we keep, the readers for the JSON:API answers, and the map from a plan's items to
 // the ParsedOrder the order page and a live run's Start already use (#lib/worship.ts).
 //

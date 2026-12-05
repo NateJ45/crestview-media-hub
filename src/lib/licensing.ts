@@ -1,4 +1,4 @@
-// Licensing, the pure part (README "Licensing"): the song use log for CCLI reporting and the list
+// Licensing, the pure part (docs/REFERENCE.md "Licensing"): the song use log for CCLI reporting and the list
 // of the team's licences. No lyrics, no prices, no account numbers, logins or keys are ever held
 // (this repo is public and so is the rule: see `looksPrivate`). Nothing here reads the database.
 import type { ServiceName } from './team.js';

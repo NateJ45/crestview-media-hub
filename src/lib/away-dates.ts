@@ -1,4 +1,4 @@
-// Away dates, hub first (docs/ROTA-MASTER-PLAN.md stage 4, README "Availability"): the pure
+// Away dates, hub first (docs/ROTA-MASTER-PLAN.md stage 4, docs/REFERENCE.md "Availability"): the pure
 // rules. What a stored row covers, and how the hub's rows compare with the Sheet's Away column.
 // Server side: src/lib/server/away-dates.ts.
 

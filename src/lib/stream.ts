@@ -1,4 +1,4 @@
-// The stream report, pure parts (README "Stream report"): the platforms, how a row reads, the
+// The stream report, pure parts (docs/REFERENCE.md "Stream report"): the platforms, how a row reads, the
 // sentences and the weekly trend. Counts and words only. Never a viewer name or comment text.
 
 export const PLATFORMS = ['youtube', 'subsplash', 'facebook', 'other'] as const;

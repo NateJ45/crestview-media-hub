@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Team directory (README "Profiles and team directory"): the page is profile/Directory.
+	// Team directory (docs/REFERENCE.md "Profiles and team directory"): the page is profile/Directory.
 	import Directory from '#lib/components/profile/Directory.svelte';
 	import type { PageProps } from './$types';
 

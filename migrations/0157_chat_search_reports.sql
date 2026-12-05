@@ -1,4 +1,4 @@
--- Team chat step 4 (docs/CHAT-PLAN.md, README "Team chat"): search, reports and the leaders'
+-- Team chat step 4 (docs/CHAT-PLAN.md, docs/REFERENCE.md "Team chat"): search, reports and the leaders'
 -- oversight view. App-owned, nothing deleted.
 --
 -- Search finds chat messages (docs/SEARCH.md "Chat messages"). Same topic mechanism as migration

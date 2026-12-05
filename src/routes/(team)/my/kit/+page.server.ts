@@ -1,4 +1,4 @@
-// The kit bag's form actions (README "Gear, faults and panic cards"): "Take it", "Take kit for
+// The kit bag's form actions (docs/REFERENCE.md "Gear, faults and panic cards"): "Take it", "Take kit for
 // this shoot" and "Bring it back", posted from the gear item page and the "What I have" block on
 // the shoot board. No page of its own: a GET goes to the board. The person is ALWAYS locals.rota
 // (never a form field); layout guards do not cover form actions, so each one checks again.

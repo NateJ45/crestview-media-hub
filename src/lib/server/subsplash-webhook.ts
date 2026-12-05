@@ -1,4 +1,4 @@
-// Subsplash's webhook (README "Subsplash feed"): a signed "something changed" that makes the hub
+// Subsplash's webhook (docs/REFERENCE.md "Subsplash feed"): a signed "something changed" that makes the hub
 // read Subsplash again at once instead of waiting for the pull. It never stores the payload:
 // a verified call only runs `refreshSubsplash`, which reads Subsplash itself.
 //

@@ -1,6 +1,6 @@
 // "Ask in turn": the pure rules of the cover cascade (how long each person gets, when an ask
 // may go, the words a coordinator reads). The state and the writes are in
-// `server/cover-cascade.ts`. README "Finding cover".
+// `server/cover-cascade.ts`. docs/REFERENCE.md "Finding cover".
 import { churchTime, isQuiet } from './push-rules.js';
 
 /** Hours each person gets when the hub setting has no valid number. */

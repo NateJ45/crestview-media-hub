@@ -1,6 +1,6 @@
 // Which pages may be shown from an earlier copy while a fresh one loads (revisits feel
 // instant), and the in-tab store that does it. Shared by the page (hooks.client.ts) and the
-// service worker (sw/cache.ts); tested in instant.spec.ts. README "Install and push",
+// service worker (sw/cache.ts); tested in instant.spec.ts. docs/REFERENCE.md "Install and push",
 // docs/PERFORMANCE.md "Instant revisits, 2026-12-04".
 //
 // Two layers, one rule: a stale copy is only a first paint. The fresh data always follows in the

@@ -1,4 +1,4 @@
--- Coordinator thanks (README "Thanks"). App-owned: nothing goes to the Sheet, nothing is emailed.
+-- Coordinator thanks (docs/REFERENCE.md "Thanks"). App-owned: nothing goes to the Sheet, nothing is emailed.
 -- Private to the receiver and coordinators. Archived, never deleted. `to_person` is the rota name.
 CREATE TABLE thanks (
 	id TEXT PRIMARY KEY,

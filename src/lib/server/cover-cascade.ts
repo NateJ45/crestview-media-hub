@@ -1,5 +1,5 @@
 // "Ask in turn": the hub asks the people who could cover an open job one after another
-// (README "Finding cover"). Built on the existing ask, never beside it:
+// (docs/REFERENCE.md "Finding cover"). Built on the existing ask, never beside it:
 // - each step IS an ask (`askToCover`): one open ask per slot, the claim, the 48-hour rules'
 //   shorter cousin, and a yes that fills the slot only through `answerRequest` (setSlot with
 //   expected '' and `by` = the coordinator who started the cascade);

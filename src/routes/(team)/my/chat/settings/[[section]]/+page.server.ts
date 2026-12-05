@@ -1,4 +1,4 @@
-// Chat settings (build A1, README "Team chat", DESIGN.md "Chat settings"): one full-screen page,
+// Chat settings (build A1, docs/REFERENCE.md "Team chat", DESIGN.md "Chat settings"): one full-screen page,
 // opened from the cog in the rail's user panel. The person's own choices (Privacy and DMs,
 // Notifications, Appearance, Accessibility) save through /my/chat/me as they change; the leaders'
 // parts (Overview, Rooms, Emoji, GIF shelf, Moderation, Voice cap) are the shared actions in

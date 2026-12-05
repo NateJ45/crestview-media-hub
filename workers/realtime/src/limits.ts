@@ -1,4 +1,4 @@
-// How many screens may keep a socket open (README "Realtime sidecar"). /ws has no sign-in, so
+// How many screens may keep a socket open (docs/REFERENCE.md "Realtime sidecar"). /ws has no sign-in, so
 // the room caps sockets in total and per network before it accepts one. A busy church network
 // on a Sunday (many phones behind one address) stays well inside the per-network cap; the total
 // stays far under the runtime's own limit, so the pull alarm and broadcasts are never starved.

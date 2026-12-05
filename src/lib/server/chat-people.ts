@@ -1,4 +1,4 @@
-// The people chat draws (README "Team chat", DESIGN.md "Chat"): faces, names, chips, the people
+// The people chat draws (docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): faces, names, chips, the people
 // column's groups and the profile card. It owns NO privacy rules of its own: everything comes from
 // the team directory's own loader and faces (`loadDirectory`, `loadFaces` in profiles.ts), so a
 // hidden picture or hidden words, a photo an under-18 has not allowed, and contact details someone
@@ -19,6 +19,7 @@ import { getHubSettings } from './hub-settings.js';
 import { minorKey } from '#lib/minors.js';
 import { minorsNow } from './minors.js';
 import { loadDirectory, loadFaces } from './profiles.js';
+import { guestLeaders, type GuestLeader } from './chat-leaders.js';
 import { personKeyOf, shortLabel } from './teams-screen.js';
 import type { OkAccess } from './chat.js';
 
@@ -46,6 +47,8 @@ interface Base {
 	faces: Faces;
 	minors: Set<string>;
 	pids: Map<string, string>;
+	/** Chat leaders off the Roster (a Worship leader), keyed `guest:<id>`. */
+	guests: (GuestLeader & { pid: string })[];
 }
 let cached: { key: string; base: Base } | null = null;
 const TTL_MS = 60_000;
@@ -53,15 +56,19 @@ const TTL_MS = 60_000;
 async function base(db: D1Database, salt: string, now: Date): Promise<Base> {
 	const key = salt.length.toString(36);
 	if (cached && cached.key === key && now.getTime() - cached.base.at < TTL_MS) return cached.base;
-	const [dir, faces, minors] = await Promise.all([
+	const [dir, faces, minors, guestList] = await Promise.all([
 		// moderate false: the hidden flags are for coordinators on /my/team, never for chat.
 		loadDirectory(db, { person: '', moderate: false }),
 		loadFaces(db).catch(() => ({}) as Faces),
-		minorsNow(db)
+		minorsNow(db),
+		guestLeaders(db)
 	]);
 	const pids = new Map<string, string>();
 	await Promise.all(dir.map(async (d) => pids.set(d.rota, await personKeyOf(salt, d.rota))));
-	const b = { at: now.getTime(), dir, faces, minors: new Set(minors.keys()), pids };
+	const guests = await Promise.all(
+		guestList.map(async (g) => ({ ...g, pid: await personKeyOf(salt, g.key) }))
+	);
+	const b = { at: now.getTime(), dir, faces, minors: new Set(minors.keys()), pids, guests };
 	cached = { key, base: b };
 	return b;
 }
@@ -71,8 +78,15 @@ export function forgetChatPeople(): void {
 	cached = null;
 }
 
+/**
+ * A chat leader: a Setup C10 coordinator, or someone whose team lead role gives chat.oversee (a
+ * Worship leader). Asked of the capability map, never of a role name.
+ */
+const isLeader = (d: DirectoryPerson) =>
+	d.coordinator || d.leads.some((t) => can([`${t}:lead` as AnyRole], 'chat.oversee'));
+
 const chipOf = (d: DirectoryPerson) => {
-	if (d.coordinator) return 'Leader';
+	if (isLeader(d)) return 'Leader';
 	const t = d.teams.find((x) => x !== 'youth');
 	return t ? TEAM_LABELS[t] : '';
 };
@@ -98,7 +112,7 @@ export async function chatPeople(
 			name,
 			first: name.split(' ')[0] ?? name,
 			chip: chipOf(d),
-			leader: d.coordinator,
+			leader: isLeader(d),
 			teams: d.teams.filter((t) => t !== 'youth' || s.youthAccount),
 			face: directory ? (b.faces[faceKey(d.rota)] ?? null) : null,
 			card: directory
@@ -114,6 +128,23 @@ export async function chatPeople(
 						href: `/my/team?who=${encodeURIComponent(d.rota)}`
 					}
 				: null
+		});
+	}
+	// Leaders off the Roster have no directory entry (and the directory never lists them), so they
+	// get a chat person only: first name and last initial, the Leader chip, no face, no card, no
+	// contact. A young person cannot be one (no Roster row, so never in the minors set).
+	for (const g of b.guests) {
+		if (out.has(g.key)) continue;
+		const name = shortLabel(g.name);
+		out.set(g.key, {
+			pid: g.pid,
+			name,
+			first: name.split(' ')[0] ?? name,
+			chip: 'Leader',
+			leader: true,
+			teams: [],
+			face: null,
+			card: null
 		});
 	}
 	return out;

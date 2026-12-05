@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The format library (README "Social desk"): one card per format, a drawn example beside its
+	// The format library (docs/REFERENCE.md "Social desk"): one card per format, a drawn example beside its
 	// name, the board kind it fits, a short recipe and a shot list. "Plan one this week" adds an
 	// Idea to this week's board; coordinators can also "Ask for a shoot", a sheet with the brief
 	// already filled from the shot list. Calm: nothing here is posted, emailed or counted.

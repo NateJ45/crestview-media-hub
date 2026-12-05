@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The live back-channel (team chat step 5, README "Team chat", DESIGN.md "Chat"): during a live
+	// The live back-channel (team chat step 5, docs/REFERENCE.md "Team chat", DESIGN.md "Chat"): during a live
 	// run, crew who may open today's crew room read and write it in a Sheet over the cue screen.
 	// Drawn only when /my/chat/live finds an open crew room for this service (chat off, no crew
 	// room or no access is a 404 and nothing shows). The button carries a neutral count of unread

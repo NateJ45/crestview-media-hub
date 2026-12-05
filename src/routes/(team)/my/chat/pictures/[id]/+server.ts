@@ -1,4 +1,4 @@
-// One chat picture (team chat step 5, README "Team chat"). Signed-in people who may open the
+// One chat picture (team chat step 5, docs/REFERENCE.md "Team chat"). Signed-in people who may open the
 // picture's room RIGHT NOW (`accessForRoom`, inside `chatPicture`); a taken-down or hidden
 // message's picture for leaders only. Never public, never cached by a shared cache, never in the
 // media library unless a leader moved it there. Every refusal is the same plain 404.

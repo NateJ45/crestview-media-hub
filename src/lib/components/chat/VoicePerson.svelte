@@ -1,5 +1,5 @@
 <script lang="ts">
-	// One person in a voice call (README "Team chat", "Voice"; DESIGN.md "Chat"): their avatar with a
+	// One person in a voice call (docs/REFERENCE.md "Team chat", "Voice"; DESIGN.md "Chat"): their avatar with a
 	// ring while they speak, the first name, and "Muted" as a word beside an icon. The ring is an
 	// outline that fades in and out with motion, and simply shows or hides under reduced motion;
 	// either way "speaking" is in the words a screen reader hears.

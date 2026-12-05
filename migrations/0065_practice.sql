@@ -1,4 +1,4 @@
--- Practice drills (README "Practice"). App-owned: the rota sync never touches them, nothing goes
+-- Practice drills (docs/REFERENCE.md "Practice"). App-owned: the rota sync never touches them, nothing goes
 -- to the Sheet and nobody is emailed. `person` is the personKey (rota name, or guest:<id>).
 -- Only ever added to: best only rises, plays only counts up, the first-pass and clean dates are
 -- set once. There is no streak, no daily goal and nothing that expires.
