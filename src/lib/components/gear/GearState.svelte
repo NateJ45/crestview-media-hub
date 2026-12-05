@@ -6,11 +6,19 @@
 
 	let {
 		state,
-		size = 'md'
-	}: { state: GearState; /** `lg`: the lead of an item's page. */ size?: 'md' | 'lg' } = $props();
+		size = 'md',
+		quiet = false
+	}: {
+		state: GearState;
+		/** `lg`: the lead of an item's page. */
+		size?: 'md' | 'lg';
+		/** In a long list: Working is plain words with its tick, so only the items that need
+		 * someone wear a lamp. Watch it and Out of action are unchanged. */
+		quiet?: boolean;
+	} = $props();
 </script>
 
-<span class="lamp {state}" class:lg={size === 'lg'}>
+<span class="lamp {state}" class:lg={size === 'lg'} class:quiet>
 	<svg
 		width={size === 'lg' ? 18 : 14}
 		height={size === 'lg' ? 18 : 14}
@@ -63,6 +71,16 @@
 		background: var(--accbg);
 		color: var(--acc);
 		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--acc) 30%, transparent);
+	}
+	.working.quiet {
+		padding-inline: 0;
+		background: none;
+		box-shadow: none;
+		color: var(--ink2);
+		font-weight: var(--w-medium);
+	}
+	.working.quiet svg {
+		color: var(--acc);
 	}
 	.watch {
 		background: var(--warnbg);

@@ -2,10 +2,9 @@
 	// The leaders' equipment list (docs/DESIGN.md "Gear list"): the same inventory table the team
 	// reads, with the leaders' controls. A row opens the edit form; its trailing actions open the
 	// item's card and archive it. In use and Archived are two views of one table; archived items
-	// can come back and nothing is deleted. The pages beside this one (stickers, maps, plans) are
-	// one quiet row over the table, so the header holds the one action, Add gear.
+	// can come back and nothing is deleted. The page draws the header (Add gear, Booth maps and a
+	// menu for stickers and plans) and calls `add()`; there is no row of links over the table.
 	import { enhance } from '$app/forms';
-	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		Button,
@@ -61,9 +60,6 @@
 		return rows.sort((a, b) => a.name.localeCompare(b.name));
 	});
 	const needing = $derived(items.filter(wrong).length);
-	const status = $derived(
-		`${items.length} ${items.length === 1 ? 'item' : 'items'}, ${needing} needing attention`
-	);
 
 	const SEVERITY: Record<State, number> = { out: 0, watch: 1, working: 2 };
 	const columns: Column<GearItemPrivate>[] = [
@@ -104,7 +100,7 @@
 		},
 		{
 			key: 'faults',
-			label: 'Open faults',
+			label: 'Faults',
 			type: 'custom',
 			role: 'hide',
 			minWidth: '7.5rem',
@@ -112,6 +108,10 @@
 		}
 	];
 
+	/** Opens the empty form (the page header's "Add gear"). */
+	export function add() {
+		edit(null);
+	}
 	function edit(item: GearItemPrivate | null) {
 		editing = item;
 		saved = '';
@@ -119,19 +119,7 @@
 	}
 </script>
 
-<ContentHeader {status}>
-	{#snippet primary()}
-		<Button type="button" icon="plus" onclick={() => edit(null)}>Add gear</Button>
-	{/snippet}
-</ContentHeader>
-
 {#if saved || message}<Notice>{saved || message}</Notice>{/if}
-
-<nav class="beside" aria-label="More for gear">
-	<Button href="/admin/gear/stickers" variant="quiet" size="sm" icon="print">Print stickers</Button>
-	<Button href="/admin/gear/map" variant="quiet" size="sm" icon="layers">Booth maps</Button>
-	<Button href="/admin/gear/plans" variant="quiet" size="sm" icon="edit">Plans</Button>
-</nav>
 
 <div class="table" data-tour="gear-admin-list">
 	<DataTable
@@ -191,7 +179,7 @@
 							{[item.room || 'No room set', jobWords(item.job)].join(' · ')}
 						</span>
 						<span class="line">
-							<GearState state={item.state} />
+							<GearState state={item.state} quiet />
 							<span class="facts">
 								<span>{item.room || 'No room set'}</span>
 								{#if faults[item.id]}
@@ -202,14 +190,12 @@
 					</span>
 				</span>
 			{:else if col.key === 'state'}
-				<GearState state={item.state} />
+				<GearState state={item.state} quiet />
 			{:else if col.key === 'faults'}
 				{#if faults[item.id]}
 					<a class="open" href="/admin/faults?item={item.id}">
 						{faults[item.id]} open
 					</a>
-				{:else}
-					<span class="none" aria-label="None">–</span>
 				{/if}
 			{/if}
 		{/snippet}
@@ -264,12 +250,6 @@
 <GearForm bind:open item={editing} {guides} {library} onsaved={(m) => (saved = m)} />
 
 <style>
-	.beside {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-1) var(--s-2);
-		min-width: 0;
-	}
 	.table {
 		min-width: 0;
 	}
@@ -336,8 +316,5 @@
 	.open {
 		font-weight: var(--w-semi);
 		color: var(--warn);
-	}
-	.none {
-		color: var(--ink3);
 	}
 </style>
