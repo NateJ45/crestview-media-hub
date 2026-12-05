@@ -634,15 +634,36 @@ page, never a second menu.
   has a lighter fill plus a sky bar). Links scroll with an edge fade. Search, the person's menu and
   the sync state are not here: they are in the top rail (see "Top rail"). The page is an inset
   panel with the rail across its top.
-  - **Workspace switcher** (one row since 2026-12-01): the workspaces someone can enter are "My
-    Sundays" (`team.enter`), "Worship" (`worship.enter`) and "Leaders" (`admin.enter`;
-    "Editing" for the worship leader, who has no rota pages). Shown at two or more, as ONE row
+  - **Workspace switcher** (one row since 2026-12-01): the workspaces someone can enter are "AV
+    Team" and "Creative" (the team workspaces, below), "Worship" (`worship.enter`) and "Leaders"
+    (`admin.enter`; "Editing" for the worship leader, who has no rota pages). Shown at two or more, as ONE row
     under the brand: the current workspace's icon tile, its name and a chevron. Pressing it opens
     a small dark menu of links over the nav (the current one has a fill, a tick and "Current" for
     screen readers); Esc, an outside click, Tab and navigation close it, arrows move. It is lighter
     than the destinations under it, as in Plain's sidebar header. `/admin/**` is
     Coordinators and `/worship/**` is Worship; someone with only a worship role has no Sundays,
     so every page outside the editors (the guides and courses too) shows the Worship workspace.
+  - **Team workspaces** (2026-12-05, `src/lib/team-focus.ts`): AV Team and Creative are each a
+    workspace, so someone on both teams (and every coordinator and admin) reads one team's places
+    at a time instead of one long list. `workspaceTeams(roles)` says which a person has: AV Team
+    for the AV team, leaders and anyone with no team yet; Creative for the Creative team and
+    leaders. With one, nothing changes but the name (the home page item is still "My Sundays").
+    With two, `focusNav` takes the current `team` and the sidebar and phone bar show that
+    team's items plus every item with no `teams` (Academy, News, Chat, the foot utilities);
+    the other team's items are left out, one switch away. This holds whatever Team focus or
+    "Show everything" say; those still decide "Other teams" for a team the person is not on.
+    Creative shows My Sundays and Full rota only to people with Photo or Video Sundays.
+    Which one is showing is `currentTeam`: a page that belongs to one team only (Social, Gear)
+    shows that team; any other page shows the person's stored choice (`nav_team` in D1, never
+    the browser), else the first. A team option in the switcher, and "Switch to AV Team" or
+    "Switch to Creative" at the top of the phone More sheet, is a one-button form (POST
+    `/my/nav/team`, which stores the choice and goes to that team's landing page: My Sundays,
+    or Shoots); Worship and Leaders stay links. Pages follow the same answer through
+    `workspaceFor` (`src/lib/server/nav-team.ts`): home drops the other team's membership
+    before picking its modules, the Library puts the other team's shelves under "Other teams",
+    and Team news lists the other team's items under "For Creative" or "For AV Team" after
+    this team's and everyone's (nothing is hidden, so "seen" still means seen). A new page that
+    differs by team asks `workspaceFor`, never the roles.
   - **Three areas** (2026-11-28): the team and worship sidebars are grouped **Schedule**,
     **Academy**, **Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`,
     `src/lib/team.ts`). An item's `also` lists the pages it stands for, so one item is always
@@ -725,7 +746,7 @@ page, never a second menu.
 Behind the hub setting `teamFocus` (off: today's frame, tested in `team-focus.spec.ts`). One pure function, `focusNav` (`src/lib/team-focus.ts`), returns the sidebar's three areas, the phone bar's three places and the More rows; `Sidebar` and `HubNav` both read it, so there is still one navigation.
 
 - Each team-workspace item may carry `teams` beside `cap`. `cap` decides if the item exists; `teams` decides sidebar and bar versus **Other teams**. Nothing is removed: everything a person may open is in the sidebar, or under "Other teams".
-- **Other teams** is a quiet fold at the end of the sidebar's links, above the pinned foot (a `details`, shut until asked, open when the page you are on is in it) and its own group in More: right after the Team list, then a hairline before the utility rows (Tours and help, Feedback, Public site, Appearance), so nothing general sits under the heading and it stays above the fold. The sidebar fold shows the count. A second team's rows lead More under that team's name. A focused guest reads one list (the team's places, Academy, Guides, For you) under one "Read" heading. When For you is a bar place the count dot sits on it and More gets none. Off the rota, since step 5, a Creative or youth guest also gets Academy, Shoots and For you (guest items marked `focusOnly`, so with focus off a guest sees today's frame); a focused guest's Overview (the editors' entry) leads More instead of taking a bar place. No second menu, no pill strip, no per-team switcher.
+- **Other teams** is a quiet fold at the end of the sidebar's links, above the pinned foot (a `details`, shut until asked, open when the page you are on is in it) and its own group in More: right after the Team list, then a hairline before the utility rows (Tours and help, Feedback, Public site, Appearance), so nothing general sits under the heading and it stays above the fold. The sidebar fold shows the count. A second team's rows lead More under that team's name. A focused guest reads one list (the team's places, Academy, Guides, For you) under one "Read" heading. When For you is a bar place the count dot sits on it and More gets none. Off the rota, since step 5, a Creative or youth guest also gets Academy, Shoots and For you (guest items marked `focusOnly`, so with focus off a guest sees today's frame); a focused guest's Overview (the editors' entry) leads More instead of taking a bar place. No second menu and no pill strip; since 2026-12-05 the one workspace switcher holds the teams ("Team workspaces" above), so for someone with two team workspaces a second team's rows no longer lead More.
 - Phone bar: AV, My Sundays, This Sunday, Academy. Creative with Sundays, My Sundays, Shoots, Academy. Creative with no Sundays (a social poster), Social, Shoots, Academy. Youth only, Youth social, Academy, For you (the last two once the guest allow list opens them, plan step 5). Two teams: the first team's two places then Academy, the second team's places lead More with no area heading. This Sunday, Gear and `/my/help` stay in view for anyone on AV.
 - Not focused (today's frame): focus off, no team yet, a worship-only person (own workspace), church staff, and anyone with "Show everything" on, which is the default for coordinators and admins. "Show everything" is a My teams / Everything choice on `/my/settings`, stored per person in D1 (`nav_prefs`), shown only while `teamFocus` is on.
 - Pattern picks: Height's sidebar create menu and team visibility dialog (a folded, personal group at the sidebar's foot), Notion's and Height's sidebars (personal ordering). No catalogue screen shows a focus switch; the segmented choice is the hub's own `ui/Segmented`.

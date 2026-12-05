@@ -25,7 +25,15 @@
 	} from '#lib/team.js';
 	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
-	import { focusNav, OTHER_TEAMS } from '#lib/team-focus.js';
+	import {
+		currentTeam,
+		focusNav,
+		OTHER_TEAMS,
+		WORKSPACE_LABELS,
+		workspaceLanding,
+		workspaceTeams,
+		type WorkspaceTeam
+	} from '#lib/team-focus.js';
 	import { GROUP_SEM, sem, semKeyForPath } from '#lib/semantics.js';
 	import { sideCardHidden, type SideCard } from '#lib/side-card.js';
 	import { expand } from '#lib/motion.js';
@@ -56,8 +64,30 @@
 	]);
 	// The workspaces this person can switch between (the switcher shows when there are two or more).
 	// The editors' workspace opens at its first page: a worship leader has no rota overview.
-	const options = $derived([
-		...(canTeam ? [{ id: 'team', href: '/my', label: 'My Sundays' }] : []),
+	// Team workspaces (team-focus.ts): AV Team and Creative. With both, the frame shows one team's
+	// places at a time: the one this page belongs to, else the person's stored choice (`navTeam`).
+	const navData = $derived(page.data as { navTeam?: string | null; creativeSundays?: boolean });
+	const teamSpaces = $derived(workspaceTeams(roles));
+	const team = $derived(currentTeam(path, teamSpaces, navData.navTeam));
+	// A team workspace is switched with a small form (POST /my/nav/team, which stores the choice);
+	// with one team there is nothing to store, so it is a link like Worship and Leaders.
+	interface Option {
+		id: string;
+		href: string;
+		label: string;
+		team?: WorkspaceTeam;
+	}
+	const options = $derived<Option[]>([
+		...(teamSpaces.length > 1
+			? teamSpaces.map((t) => ({
+					id: `team:${t}`,
+					href: workspaceLanding(t, roles),
+					label: WORKSPACE_LABELS[t],
+					team: t
+				}))
+			: canTeam
+				? [{ id: 'team', href: '/my', label: WORKSPACE_LABELS[teamSpaces[0] ?? 'av'] }]
+				: []),
 		...(canWorship ? [{ id: 'worship', href: '/worship', label: 'Worship' }] : []),
 		...(canAdmin
 			? [
@@ -82,7 +112,8 @@
 			showEverything: page.data.focus?.showEverything,
 			youthOn,
 			chatOn: (page.data as { chatOn?: boolean }).chatOn === true,
-			creativeSundays: page.data.focus?.creativeSundays
+			creativeSundays: navData.creativeSundays ?? page.data.focus?.creativeSundays,
+			team
 		})
 	);
 	const allAreas = $derived.by<FocusSection[]>(() => {
@@ -152,8 +183,10 @@
 	let wsBox = $state<HTMLElement>();
 	let wsButton = $state<HTMLButtonElement>();
 	let wsMenu = $state<HTMLElement>();
-	const currentOption = $derived(options.find((o) => o.id === workspace) ?? options[0]);
-	const menuLinks = () => Array.from(wsMenu?.querySelectorAll<HTMLAnchorElement>('a') ?? []);
+	const isOnOption = (o: Option) =>
+		o.team ? workspace === 'team' && o.team === team : o.id === workspace;
+	const currentOption = $derived(options.find(isOnOption) ?? options[0]);
+	const menuLinks = () => Array.from(wsMenu?.querySelectorAll<HTMLElement>('.ws-opt') ?? []);
 	function closeMenu(refocus = false) {
 		menuOpen = false;
 		if (refocus) wsButton?.focus();
@@ -311,22 +344,40 @@
 				<ul id="ws-menu" class="ws-menu" hidden={!menuOpen} bind:this={wsMenu}>
 					{#each options as o (o.id)}
 						{@const e = entryFor(o.href)}
-						{@const on = workspace === o.id}
+						{@const on = isOnOption(o)}
 						<li>
-							<a
-								href={o.href}
-								class="ws-opt"
-								class:on
-								aria-current={on ? 'true' : undefined}
-								onkeydown={onMenuKey}
-							>
+							{#snippet inside()}
 								<span class="ni" data-hue={e.hue}><Icon name={e.icon} size={18} /></span>
 								<span class="ws-name">{o.label}</span>
 								{#if on}
 									<span class="ws-check" aria-hidden="true"><Icon name="check" size={16} /></span>
 									<span class="visually-hidden">Current</span>
 								{/if}
-							</a>
+							{/snippet}
+							{#if o.team}
+								<form method="POST" action="/my/nav/team" class="ws-form">
+									<input type="hidden" name="team" value={o.team} />
+									<button
+										type="submit"
+										class="ws-opt"
+										class:on
+										aria-current={on ? 'true' : undefined}
+										onkeydown={onMenuKey}
+									>
+										{@render inside()}
+									</button>
+								</form>
+							{:else}
+								<a
+									href={o.href}
+									class="ws-opt"
+									class:on
+									aria-current={on ? 'true' : undefined}
+									onkeydown={onMenuKey}
+								>
+									{@render inside()}
+								</a>
+							{/if}
 						</li>
 					{/each}
 				</ul>
@@ -336,7 +387,13 @@
 
 	<nav
 		data-sveltekit-preload-code="viewport"
-		aria-label={workspace === 'admin' ? 'Leaders' : workspace === 'worship' ? 'Worship' : 'Team'}
+		aria-label={workspace === 'admin'
+			? 'Leaders'
+			: workspace === 'worship'
+				? 'Worship'
+				: team
+					? WORKSPACE_LABELS[team]
+					: 'Team'}
 		class="groups"
 		class:fade-up={more.up}
 		class:fade-down={more.down}
@@ -540,6 +597,10 @@
 		position: relative;
 		z-index: 3;
 		margin-top: calc(var(--s-2) * -1);
+	}
+	/* A team workspace option is a one-button form (it stores the choice); it lays out as a link. */
+	.ws-form {
+		display: contents;
 	}
 	.ws-btn,
 	.ws-opt {

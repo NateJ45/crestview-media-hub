@@ -7,7 +7,10 @@ import { guestWorkspace, NAV_SECTIONS, teamWorkspace, worshipWorkspace } from '.
 import type { TeamRole } from './teams';
 import {
 	creativeHasSundays,
+	currentTeam,
 	focusNav,
+	workspaceLanding,
+	workspaceTeams,
 	OTHER_TEAMS,
 	showEverythingDefault,
 	showEverythingFor,
@@ -83,7 +86,20 @@ describe('focusNav with focus off (today exactly)', () => {
 			});
 			expect(n.focused).toBe(false);
 			expect(n.other).toEqual([]);
-			expect(shape(n)).toEqual(today(p.roles, p.youthOn));
+			if (workspaceTeams(p.roles).length < 2) {
+				expect(shape(n)).toEqual(today(p.roles, p.youthOn));
+				return;
+			}
+			// Two team workspaces: one team at a time, and between them nothing of today's is lost.
+			const frames = workspaceTeams(p.roles).map((team) =>
+				focusNav({ roles: p.roles, focusOn: false, creativeSundays: true, team })
+			);
+			const seen = new Set(frames.flatMap((x) => sidebar(x)));
+			expect([...seen].sort()).toEqual(
+				today(p.roles)
+					.sections.flatMap((x) => x.items)
+					.sort()
+			);
 		});
 	}
 
@@ -149,10 +165,12 @@ describe('focusNav with focus on', () => {
 		);
 	});
 
-	it('AV plus Creative: AV bar, Shoots at the top of More, nothing in Other teams', () => {
+	it('AV plus Creative: the AV Team workspace first, Creative places a switch away', () => {
 		const n = on(avCreative, { creativeSundays: true });
+		expect(n.team).toBe('av');
 		expect(hrefs(n.bar)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
-		expect(hrefs(n.more)[0]).toBe('/my/shoots');
+		expect(sidebar(n)).not.toContain('/my/shoots');
+		expect(n.lead).toBe(0);
 		expect(n.other).toEqual([]);
 	});
 
@@ -185,18 +203,25 @@ describe('focusNav with focus on', () => {
 		expect(worshipWorkspace.some((i) => i.teams)).toBe(false); // the Worship workspace is untouched
 	});
 
-	it('leader and admin: "Show everything" is on by default, so the frame is today\'s', () => {
+	it('leader and admin: "Show everything" is on by default; they still get one team at a time', () => {
 		for (const r of [coordinator, admin]) {
 			const n = on(r);
 			expect(n.focused).toBe(false);
-			expect(shape(n)).toEqual(today(r));
+			expect(n.workspaces).toEqual(['av', 'creative']);
+			expect(n.team).toBe('av');
+			expect(sidebar(n)).toContain('/my/gear');
+			expect(sidebar(n)).not.toContain('/my/social');
+			expect(n.other).toEqual([]);
 		}
 	});
 
-	it('a leader who turns "Show everything" off is focused on their teams', () => {
+	it('a leader who turns "Show everything" off keeps both workspaces, nothing under Other teams', () => {
 		const n = on(coordinator, { showEverything: false });
 		expect(n.focused).toBe(true);
-		expect(hrefs(n.other)).toContain('/my/social');
+		expect(n.other).toEqual([]);
+		expect(sidebar(on(coordinator, { showEverything: false, team: 'creative' }))).toContain(
+			'/my/social'
+		);
 	});
 
 	it('a volunteer who turns "Show everything" on gets today\'s frame', () => {
@@ -269,9 +294,10 @@ describe('focusNav with focus on', () => {
 		const n = on(creativeLeadOff);
 		const areas = n.more.map((i) => NAV_SECTIONS.findIndex((x) => x.id === i.section));
 		expect(areas).toEqual([...areas].sort((x, y) => x - y));
+		// Two workspaces: no second team's rows lead More (the other team is in the switcher).
 		const both = on(avCreative, { creativeSundays: true });
-		expect(both.lead).toBeGreaterThan(0);
-		expect(both.leadLabel).toBe('Creative');
+		expect(both.lead).toBe(0);
+		expect(both.leadLabel).toBe('');
 		expect(on(av).leadLabel).toBe('');
 	});
 
@@ -343,5 +369,80 @@ describe('the Team area groups', () => {
 	it('does not group the guest list or the Worship workspace', () => {
 		const guest = focusNav({ roles: ['guest', 'viewer'], focusOn: false });
 		for (const s of guest.sections) expect(s.groups).toBeUndefined();
+	});
+});
+
+describe('team workspaces (AV Team and Creative in the switcher)', () => {
+	it('one workspace for one team, two for both teams and for leaders, none off the rota', () => {
+		expect(workspaceTeams(av)).toEqual(['av']);
+		expect(workspaceTeams(photo)).toEqual(['creative']);
+		expect(workspaceTeams(roles('volunteer'))).toEqual(['av']); // no team yet
+		expect(workspaceTeams(avCreative)).toEqual(['av', 'creative']);
+		expect(workspaceTeams(coordinator)).toEqual(['av', 'creative']);
+		expect(workspaceTeams(admin)).toEqual(['av', 'creative']);
+		for (const r of [creativeLeadOff, teen, worship, staff]) expect(workspaceTeams(r)).toEqual([]);
+	});
+
+	it('someone with one workspace gets no team and the frame they had', () => {
+		for (const r of [av, photo]) {
+			const n = focusNav({ roles: r, focusOn: false, creativeSundays: true, team: 'creative' });
+			expect(n.team).toBeUndefined();
+			expect(shape(n)).toEqual(today(r));
+		}
+	});
+
+	it('AV Team shows the booth, Creative shows the desk, shared places sit in both', () => {
+		const a = focusNav({ roles: avCreative, focusOn: false, creativeSundays: true, team: 'av' });
+		const c = focusNav({
+			roles: avCreative,
+			focusOn: false,
+			creativeSundays: true,
+			team: 'creative'
+		});
+		for (const h of ['/my/this-sunday', '/my/gear']) {
+			expect(sidebar(a)).toContain(h);
+			expect(sidebar(c)).not.toContain(h);
+		}
+		for (const h of ['/my/shoots', '/my/social', '/my/brand']) {
+			expect(sidebar(c)).toContain(h);
+			expect(sidebar(a)).not.toContain(h);
+		}
+		for (const h of ['/my/learn', '/my/news', '/my/for-you', '/my/settings']) {
+			expect(sidebar(a)).toContain(h);
+			expect(sidebar(c)).toContain(h);
+		}
+		expect(hrefs(c.bar)).toEqual(['/my', '/my/shoots', '/my/learn']);
+		expect([...a.bar, ...a.more].map((i) => i.href).sort()).toEqual(sidebar(a).sort());
+	});
+
+	it('Creative has My Sundays and the rota only for people with Photo or Video Sundays', () => {
+		const c = focusNav({ roles: coordinator, focusOn: false, team: 'creative' });
+		expect(sidebar(c)).not.toContain('/my');
+		expect(sidebar(c)).not.toContain('/my/rota');
+		expect(hrefs(c.bar)).toEqual(['/my/social', '/my/shoots', '/my/learn']);
+	});
+
+	it('an unknown or missing stored team falls back to the first workspace', () => {
+		for (const team of [undefined, null, 'youth', 'nope']) {
+			expect(focusNav({ roles: avCreative, focusOn: false, team }).team).toBe('av');
+		}
+	});
+
+	it('currentTeam: the page wins, then the stored choice, then the first', () => {
+		const both = workspaceTeams(avCreative);
+		expect(currentTeam('/my/social/formats', both, 'av')).toBe('creative');
+		expect(currentTeam('/my/gear', both, 'creative')).toBe('av');
+		expect(currentTeam('/my/this-sunday', both, 'creative')).toBe('av');
+		expect(currentTeam('/my/learn', both, 'creative')).toBe('creative');
+		expect(currentTeam('/my', both, 'creative')).toBe('creative');
+		expect(currentTeam('/my/news', both, null)).toBe('av');
+		expect(currentTeam('/my/news', both, 'worship')).toBe('av');
+		expect(currentTeam('/my/social', ['av'], 'creative')).toBe('av');
+		expect(currentTeam('/my', [], 'av')).toBeUndefined();
+	});
+
+	it('a switch lands on the team home: My Sundays, or Shoots (Social without it)', () => {
+		expect(workspaceLanding('av', avCreative)).toBe('/my');
+		expect(workspaceLanding('creative', avCreative)).toBe('/my/shoots');
 	});
 });

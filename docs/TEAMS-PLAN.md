@@ -191,8 +191,15 @@ filtered by the person's teams:
    the top of More.
 
 The sidebar keeps its three sections (Schedule, Academy, Team); team-focused items just appear
-or move to More. No second menu, no pill strip, no per-team switcher in the frame: one
-navigation stays one navigation (`docs/REDESIGN.md`).
+or move to More. No second menu and no pill strip: one navigation stays one navigation
+(`docs/REDESIGN.md`).
+
+**Changed 2026-12-05 (Nathan):** the line here used to add "no per-team switcher in the frame".
+People on two teams, and leaders, were reading one long list, so AV Team and Creative are now
+each a workspace in the existing switcher beside Worship and Leaders, and the frame shows one
+team's places at a time (rule 5 above no longer applies to them: the second team is a switch
+away, not at the top of More). Home, the Library and Team news follow the same choice.
+DESIGN.md "Team workspaces" has the rules.
 
 **Home (`/my`)** grows into the home base described in its own section below: modules chosen
 and ordered by the person's teams. A person with no Sundays and no AV team never sees "No

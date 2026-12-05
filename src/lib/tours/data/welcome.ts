@@ -75,12 +75,12 @@ export const welcomeTours: Tour[] = [
 		steps: [
 			{
 				target: 'workspace-switch',
-				title: 'Three sides of the hub',
-				body: "My Sundays is your own rota, Worship is the band's view, Leaders runs the team.",
+				title: 'The sides of the hub',
+				body: "AV Team is the booth and your own rota, Creative is shoots and social, Worship is the band's view, Leaders runs the team.",
 				place: 'right',
 				narrow: {
 					target: 'nav-more',
-					body: 'Switch between My Sundays, Worship and Leaders in More.',
+					body: 'Switch between AV Team, Creative, Worship and Leaders in More.',
 					place: 'top'
 				}
 			},
