@@ -217,6 +217,46 @@ describe('Scripture is only the cached NIV', () => {
 	});
 });
 
+describe('this Sunday’s readings from the order of worship', () => {
+	const order = {
+		type: 'order',
+		header: [],
+		items: [
+			{
+				heading: 'SCRIPTURE READING',
+				title: '',
+				who: '',
+				hymn: null,
+				notes: ['Isaiah 40:1-5'],
+				kind: 'read'
+			}
+		]
+	};
+	const insert = (parsed: unknown) =>
+		db
+			.prepare(
+				`INSERT INTO worship_docs (id, sunday, service, kind, file_name, mime, bytes, sha256, parsed,
+				 text, received_at, message_id, imported_at, updated_at, updated_by)
+				 VALUES ('d1', '2026-12-06', 'Traditional', 'order', 'placeholder.docx', 'x', 1, 'x', ?, '',
+				 '2026-12-01T00:00:00Z', 'm', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z', 'Import')`
+			)
+			.bind(JSON.stringify(parsed))
+			.run();
+	it('shows the references the order names, and has the pull keep them', async () => {
+		await importAll();
+		await insert(order);
+		const f = await loadFaith(db, '2026-12-04', NOW, 'Sam');
+		expect(f.sunday?.date).toBe('2026-12-06');
+		expect(f.sunday?.passages.map((p) => p.ref)).toEqual(['Isaiah 40:1-5']);
+		expect(await faithRefsFor(db, ['2026-12-04'])).toContain('Isaiah 40:1-5');
+	});
+	it('says nothing when no order is on file', async () => {
+		await importAll();
+		const f = await loadFaith(db, '2026-12-04', NOW, 'Sam');
+		expect(f.sunday).toBeNull();
+	});
+});
+
 describe('the Daily Office reader', () => {
 	it('builds the office with the day’s psalm from the BCP Psalter and the NIV lesson reference', async () => {
 		await importAll();

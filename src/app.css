@@ -314,6 +314,10 @@
 	--dock-h: 64px;
 	--dock-clear: calc(var(--dock-h) + max(16px, env(safe-area-inset-bottom)) + 16px);
 
+	/* Seasonal look (DESIGN.md "Seasonal look"): the church year's colour as a quiet edge on the
+	   faith card, from the accent tokens so both themes follow. Always beside the season's word. */
+	--season-edge: transparent;
+
 	/* Accents (DESIGN.md "Colour"): what a thing is, never a state. Always beside an icon or a
 	   word. --a-* is text and icons, --a-*bg the tint, --n-* the same hue on the navy chrome. */
 	--a-blue: #0a5ca8;
@@ -3144,4 +3148,18 @@ html.js:not(.calm) .page-wrap h2.pub-display-2:not([data-lr]):not([data-no-revea
 	.job-tabs {
 		display: none;
 	}
+}
+
+/* Seasonal look: set by data-season on a card (SEASON_LOOK, church-year.ts). Ordinary time keeps no edge. */
+[data-season='advent'] {
+	--season-edge: var(--a-indigo);
+}
+[data-season='christmas'] {
+	--season-edge: var(--a-cyan);
+}
+[data-season='lent'] {
+	--season-edge: var(--a-purple);
+}
+[data-season='easter'] {
+	--season-edge: var(--a-orange);
 }

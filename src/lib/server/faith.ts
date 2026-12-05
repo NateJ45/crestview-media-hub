@@ -3,7 +3,8 @@
 // and the NIV passages the pull keeps in `verse_cache`. Reads only: nothing here writes a text, and
 // the only write is a person's own switch. Never throws on read: a missing text is a gap that the
 // card leaves out, never an error. Nobody writes anything and no AI is involved.
-import { sundayKey, yearDay } from '#lib/church-year.js';
+import { sundayKey, sundayOnOrAfter, yearDay } from '#lib/church-year.js';
+import { sundayRefs } from '#lib/faith/sunday-refs.js';
 import { bibleIdOf } from '#lib/bible-ref.js';
 import { NIV_CREDIT } from '#lib/daily-verse.js';
 import {
@@ -43,6 +44,7 @@ import {
 	type PassageView
 } from '#lib/faith/view.js';
 import { getPublished } from './documents.js';
+import { docsForSunday } from './worship-docs.js';
 
 type Meta = Record<string, unknown>;
 
@@ -122,6 +124,25 @@ export async function cachedPassages(
 const passageViews = (refs: readonly string[], got: Record<string, Cached>): PassageView[] =>
 	refs.map((ref) => ({ ref, cached: got[ref] ?? null }));
 
+/**
+ * The readings the week's order of worship names (the planner's email, already imported): the
+ * references only, read from the parsed order the page already trusts. Never throws; no order,
+ * or an order with no reference, gives none and the card says nothing about it.
+ */
+export async function sundayReadingRefs(db: D1Database, today: string): Promise<string[]> {
+	try {
+		const docs = await docsForSunday(db, sundayOnOrAfter(today));
+		for (const d of docs) {
+			if (d.kind !== 'order' || d.parsed?.type !== 'order') continue;
+			const refs = sundayRefs(d.parsed);
+			if (refs.length) return refs;
+		}
+	} catch {
+		/* a missing table or document is a gap, not an error */
+	}
+	return [];
+}
+
 /** The day's faith for home. The opt-in sets are read only for someone who opted in. */
 export async function loadFaith(
 	db: D1Database,
@@ -132,6 +153,7 @@ export async function loadFaith(
 	const month = Number(today.slice(5, 7));
 	const day = today.slice(8, 10);
 	const prefs = await faithPrefs(db, person);
+	const sundayR = await sundayReadingRefs(db, today);
 	const [morning, evening, catechism, heidelberg, creeds, collects, henry, plan, office] =
 		await Promise.all([
 			text(db, FAITH_SLUGS.spurgeonMorning(month)),
@@ -147,7 +169,7 @@ export async function loadFaith(
 	const y = yearDay(today);
 	const q = catechism ? catechismFor(today, readCatechism(catechism)) : null;
 	const planRefs = plan ? (readPlanDays(plan)[planDayKey(today)] ?? []) : [];
-	const got = await cachedPassages(db, [...(q?.proofs ?? []), ...planRefs], now);
+	const got = await cachedPassages(db, [...(q?.proofs ?? []), ...planRefs, ...sundayR], now);
 	const offices = office ? readOffices(office) : {};
 	const officeId = officeAt(churchHour(now));
 	const collect = collects ? collectOfWeek(today, readCollects(collects)) : null;
@@ -162,6 +184,9 @@ export async function loadFaith(
 			morning: spurgeonM ?? null,
 			evening: spurgeonE ?? null
 		},
+		sunday: sundayR.length
+			? { date: sundayOnOrAfter(today), passages: passageViews(sundayR, got) }
+			: null,
 		plan: plan && planRefs.length ? passageViews(planRefs, got) : null,
 		catechism: q ? { n: q.n, q: q.q, a: q.a, proofs: passageViews(q.proofs, got) } : null,
 		heidelberg: h,
@@ -244,6 +269,7 @@ export async function faithRefsFor(db: D1Database, dates: readonly string[]): Pr
 		wantPlan ? text(db, FAITH_SLUGS.mcheyne) : null,
 		wantOffice ? text(db, FAITH_SLUGS.lectionary) : null
 	]);
+	if (dates[0]) refs.push(...(await sundayReadingRefs(db, dates[0])));
 	for (const d of dates) {
 		const q = cat ? catechismFor(d, readCatechism(cat)) : null;
 		if (plan) refs.push(...(readPlanDays(plan)[planDayKey(d)] ?? []));

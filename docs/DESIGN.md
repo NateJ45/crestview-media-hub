@@ -3559,7 +3559,12 @@ Public-domain reading and prayer, picked by the date, on home and two reading pa
 - **Reading page** (`/my/faith`): the same cards in full at `--t-read`/`--lh-read` (so Large text enlarges them), plus M'Cheyne's chapters and the Heidelberg Lord's Day for people who chose them, the creed of the month, and "Your choices": three plain switches (a form, `Turn on` / `Turn off`), no counts.
 - **Daily Office** (`/my/office?office=morning|noonday|evening|compline`): a full-screen reading view (fixed, `--z-popover`, over the frame) with the four offices as a quiet nav, one sheet at `--t-read` on a 42rem measure, the psalms from the BCP Psalter, the lessons in the NIV and the collect. "Close" returns home. It is offered, never pushed.
 - **Scripture** is `Passages`: the NIV words from the cache, Biblica's notice and "Text from API.Bible" under them; with nothing cached the reference stands with "Read it in your Bible." Never another translation.
-- **Church year** (`src/lib/church-year.ts`): Easter by the computus, seasons and Sunday keys (`advent-2`, `lent-3`, `proper-12`) that name the collect. Seasonal looks (section 5) will read `SEASON_LOOK`.
+- **Church year** (`src/lib/church-year.ts`): Easter by the computus, seasons and Sunday keys (`advent-2`, `lent-3`, `proper-12`) that name the collect. The seasonal look reads `SEASON_LOOK`.
+- **Seasonal look** (`data-season` on a card, `--season-edge` in `src/app.css`): Advent indigo, Christmas cyan, Lent purple, Easter orange, from the accent tokens so both themes follow; ordinary time has no edge. It is a 3px edge on the home faith card only, always beside the church-year line (which names the season), never a state, no motion.
+
+## Your story (2026-12-05)
+
+`/my/story`: "Your month" and "Your year" as a page of your own numbers (`StoryRecap`). A `PageHeader`, month and year as `ui/Tabs` (`?range=`), one `year` Card titled with the month or year, whose body is a few sentences at `--t-read`/`--lh-read` (so Large text enlarges them), and a three-tile `Bento` (Served, Still ahead, Jobs). Calm: no ranking, no streak, no other person, nothing red, an empty month is said kindly and points at the year. Linked from "Your year" on My Sundays.
 
 ## Document library
 

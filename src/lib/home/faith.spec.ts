@@ -11,6 +11,7 @@ const faith: FaithHome = {
 	year: { label: 'Second Sunday of Advent', season: 'advent', feast: null, key: 'advent-2' },
 	prefs: NO_PREFS,
 	devotional: { morning: { ref: 'Psalm 1:1', text: 'Placeholder.' }, evening: null },
+	sunday: null,
 	plan: null,
 	catechism: { n: 1, q: 'Placeholder?', a: 'Placeholder.', proofs: [] },
 	heidelberg: null,

@@ -60,6 +60,13 @@
 			{/if}
 		{/each}
 
+		{#if f.sunday}
+			<div id="sunday">
+				<Card sem="faith" title="This Sunday’s readings" pad="md">
+					<Passages passages={f.sunday.passages} read />
+				</Card>
+			</div>
+		{/if}
 		{#if f.plan}
 			<Card sem="faith" title="Reading together, M’Cheyne’s plan" pad="md">
 				<Passages passages={f.plan} read />
