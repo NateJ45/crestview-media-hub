@@ -241,7 +241,15 @@ Production before the change (median of 7, `Server-Timing` as a browser sees it,
 | `/try`      |       12 | 127 ms |
 | `/sign-in`  |        9 | 139 ms |
 
-AFTER_TABLE
+After (deployed 2026-12-04, PR 385): not measured with the same method, because `Server-Timing`
+is now sent only to signed-in requests (the "Moving between pages" change), so a signed-out
+fetch no longer shows the call count. All public pages answer 200 on the live site (median of 9
+wall-clock fetches from this PC: `/` 341 ms, `/creative` 269, `/watch` 277, `/learn` 335,
+`/try` 278, `/sign-in` 260, against 167 for `/api/health`, which is the network floor here).
+To read the saving, open a signed-in page twice and compare `queries` and `cached` in the
+`Server-Timing` header: the second view should show `cached` above 0 and fewer `queries` than
+the first. Not measured: signed-in pages, with `D1_SIM_MS` (the local setup was not available in
+this session).
 
 ## Moving between pages, 2026-12-04
 

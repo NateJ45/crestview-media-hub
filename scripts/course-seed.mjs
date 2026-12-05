@@ -18,6 +18,7 @@
 // Writing the SQL touches no database. Drafts live outside the repo: never commit them.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { bumpSql } from './data-version-lib.mjs';
 import {
 	IMPORT_NAME,
 	asList,
@@ -247,6 +248,8 @@ for (const c of courses) {
 	);
 }
 
+// Courses are documents, which the Workers keep between requests (data-version-lib.mjs).
+sql.push(...bumpSql('documents'));
 writeFileSync(outFile, sql.join('\n') + '\n');
 const lessonCount = courses.reduce((n, c) => n + c.lessons.length, 0);
 const questionCount = courses.reduce((n, c) => n + c.meta.quiz.questions.length, 0);
