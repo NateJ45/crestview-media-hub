@@ -591,6 +591,30 @@ export function handoffBody(v: Record<string, unknown>): string {
 	return lines.length ? `Pack-down note\n${lines.join('\n')}` : '';
 }
 
+// ---------- canvas ----------
+
+export const CANVAS_TITLE_MAX = 80;
+export const CANVAS_BODY_MAX = 8000;
+
+/** A room's canvas as typed: a title and Markdown, cleaned of control characters, within limits. */
+export function cleanCanvas(
+	title: unknown,
+	body: unknown
+): { ok: true; title: string; body: string } | { ok: false; message: string } {
+	const t = typeof title === 'string' ? cleanLine(title) : '';
+	// eslint-disable-next-line no-control-regex
+	const strip = (s: string) =>
+		s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
+	const b = typeof body === 'string' ? strip(body).trim() : '';
+	if (!t) return { ok: false, message: 'Give the canvas a title.' };
+	if (t.length > CANVAS_TITLE_MAX)
+		return { ok: false, message: `Keep the title to ${CANVAS_TITLE_MAX} characters.` };
+	if (!b) return { ok: false, message: 'Write something on the canvas.' };
+	if (b.length > CANVAS_BODY_MAX)
+		return { ok: false, message: `A canvas holds up to ${CANVAS_BODY_MAX} characters.` };
+	return { ok: true, title: t, body: b };
+}
+
 // ---------- search filters ----------
 
 export interface ChatFilters {
@@ -598,17 +622,19 @@ export interface ChatFilters {
 	room: string;
 	hasFile: boolean;
 	hasLink: boolean;
+	hasPicture: boolean;
 	after: string;
 	before: string;
 }
 
-/** `from:pat in:help-desk has:file has:link after:2026-12-01 before:2026-12-31 words` */
+/** `from:pat in:help-desk has:file has:link has:picture after:2026-12-01 before:2026-12-31 words` */
 export function parseFilters(q: string): { words: string; f: ChatFilters } {
 	const f: ChatFilters = {
 		from: '',
 		room: '',
 		hasFile: false,
 		hasLink: false,
+		hasPicture: false,
 		after: '',
 		before: ''
 	};
@@ -620,11 +646,15 @@ export function parseFilters(q: string): { words: string; f: ChatFilters } {
 			continue;
 		}
 		const [k, v] = [m[1].toLowerCase(), m[2]];
-		if (k === 'from') f.from = v.toLowerCase().slice(0, 30);
-		else if (k === 'in') f.room = v.replace(/^#/, '').toLowerCase().slice(0, 40);
+		// Only letters, numbers and a few joiners reach a filter: it is bound as a value, never SQL.
+		const person = v.toLowerCase().replace(/^@/, '');
+		const room = v.replace(/^#/, '').toLowerCase();
+		if (k === 'from' && /^[a-z0-9'-]{1,30}$/.test(person)) f.from = person;
+		else if (k === 'in' && /^[a-z0-9:_-]{1,40}$/.test(room)) f.room = room;
 		else if (k === 'has' && /^files?$/i.test(v)) f.hasFile = true;
 		else if (k === 'has' && /^links?$/i.test(v)) f.hasLink = true;
-		else if ((k === 'after' || k === 'before' || k === 'on') && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+		else if (k === 'has' && /^(pictures?|photos?|images?)$/i.test(v)) f.hasPicture = true;
+		else if ((k === 'after' || k === 'before' || k === 'on') && isDay(v)) {
 			if (k === 'on') {
 				f.after = v;
 				f.before = v;
@@ -632,6 +662,50 @@ export function parseFilters(q: string): { words: string; f: ChatFilters } {
 		} else words.push(t);
 	}
 	return { words: words.join(' '), f };
+}
+
+/** A real calendar day, `2026-12-01`. */
+export function isDay(v: unknown): v is string {
+	if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+	const d = new Date(`${v}T00:00:00Z`);
+	return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
+/** Whether any filter was typed. */
+export const hasChatFilters = (f: ChatFilters): boolean =>
+	!!(f.from || f.room || f.hasFile || f.hasLink || f.hasPicture || f.after || f.before);
+
+export interface FilterChip {
+	/** The words a chip says. */
+	label: string;
+	/** The filter in the form it is typed, so a chip can take itself off. */
+	token: string;
+}
+
+/** The filters as chips: what each says, and how it is typed. */
+export function filterChips(f: ChatFilters): FilterChip[] {
+	const out: FilterChip[] = [];
+	if (f.from) out.push({ label: `From ${f.from}`, token: `from:${f.from}` });
+	if (f.room) out.push({ label: `In ${f.room}`, token: `in:${f.room}` });
+	if (f.hasFile) out.push({ label: 'Has a file', token: 'has:file' });
+	if (f.hasPicture) out.push({ label: 'Has a picture', token: 'has:picture' });
+	if (f.hasLink) out.push({ label: 'Has a link', token: 'has:link' });
+	if (f.after && f.after === f.before) out.push({ label: `On ${f.after}`, token: `on:${f.after}` });
+	else {
+		if (f.after) out.push({ label: `After ${f.after}`, token: `after:${f.after}` });
+		if (f.before) out.push({ label: `Before ${f.before}`, token: `before:${f.before}` });
+	}
+	return out;
+}
+
+/** The query as typed, without one chip's filter. */
+export function withoutFilter(q: string, token: string): string {
+	const { words, f } = parseFilters(q);
+	const keep = filterChips(f)
+		.map((c) => c.token)
+		.filter((t) => t !== token && !(token.startsWith('on:') && t.startsWith('on:')));
+	// Taking an "on:" chip off must drop both ends of the day.
+	return [words, ...keep].filter(Boolean).join(' ');
 }
 
 // ---------- meet someone ----------

@@ -1,6 +1,8 @@
 // The JSON door for team rooms (docs/CHAT-PLAN.md step 2, docs/REFERENCE.md "Team chat"):
 //   GET   ?room=<id>[&thread=<root id>][&pins=1]  the room's messages (or one reply thread, or its
 //         pins), first names only, what this person may do, and a short signed socket ticket.
+//         &from=YYYY-MM-DD  "Jump to date": the first page of the room's messages from that church
+//         day, oldest first, read only through the same door (build E).
 //   POST  {op, room, ...}: post (body, replyTo, ref: an inline reply), takedown, hide, unhide, read, react (id, emoji,
 //         on), pin (id, on), emoji (a picker use, for the Recent row), report (id, reason: to
 //         the leaders only; nothing reaches the room or the writer), move (id: a picture, to the
@@ -16,6 +18,7 @@ import { error, json } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
 import { POST_WORDS, REPORT_WORDS, isRoomId } from '#lib/chat.js';
 import { CARD_WORDS, POLL_WORDS } from '#lib/chat-poll.js';
+import { isDay } from '#lib/chat-hub.js';
 import { allowedOrigins, publicOrigin } from '#lib/server/origin.js';
 import type { AiBinding } from '#lib/server/worship-ai.js';
 import {
@@ -76,9 +79,11 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	if (url.searchParams.get('pins') === '1')
 		return json({ pins: await listPins(env.DB, viewer, access, people) }, { headers: noStore });
 	const root = Number(url.searchParams.get('thread') ?? 0);
+	const day = url.searchParams.get('from');
 	const view = await readMessages(env.DB, viewer, access, 0, {
 		root: Number.isSafeInteger(root) && root > 0 ? root : undefined,
-		people
+		people,
+		fromDay: isDay(day) ? day : undefined
 	});
 	return json(
 		{

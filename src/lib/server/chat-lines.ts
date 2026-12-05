@@ -7,12 +7,19 @@
 // code (no import cycle), and the socket nudge is sent when the Worker env is there.
 import type { HubLine } from './chat-hub.js';
 import { JOB_ROOMS, lineKey, hubRoomId, jobRoomId, type LineKind } from '#lib/chat-hub.js';
+import { crewRoomId } from '#lib/chat-crew.js';
 import { LEADERS_ROOM } from '#lib/chat.js';
 import { chatHubOn } from '#lib/hub-settings.js';
 
-async function workerEnv(): Promise<Env | undefined> {
+/**
+ * The Worker env, wrapped (a bare env is a proxy that throws on any read outside a request, even
+ * `then`, which an async return or await would trip), or none when there is no request.
+ */
+async function workerEnv(): Promise<{ env: Env } | undefined> {
 	try {
-		return (await import('cloudflare:workers')).env as Env;
+		const env = (await import('cloudflare:workers')).env as Env;
+		void env.NOTIFY_SECRET;
+		return { env };
 	} catch {
 		return undefined;
 	}
@@ -22,7 +29,7 @@ async function workerEnv(): Promise<Env | undefined> {
 export async function hubLine(db: D1Database, line: HubLine, now = new Date()): Promise<number> {
 	try {
 		const { postHubLine } = await import('./chat-hub.js');
-		return await postHubLine(db, line, { env: await workerEnv(), now });
+		return await postHubLine(db, line, { env: (await workerEnv())?.env, now });
 	} catch {
 		return 0;
 	}
@@ -77,23 +84,145 @@ export async function guideLine(
 	);
 }
 
-/** A checklist for one job changed: that job's room. */
+/** The Training tab's job room for a checklist's role (Sound, ProPresenter, Stream, Camera). */
+const CHECKLIST_JOB: Record<string, 'sound' | 'pro' | 'stream' | 'camera'> = {
+	sound: 'sound',
+	propresenter: 'pro',
+	stream: 'stream',
+	camera: 'camera'
+};
+
+/**
+ * A checklist was published (`traditional-sound`): that job's room, once per version. Only the
+ * service and the job in words, never who changed it or what it says.
+ */
 export async function checklistLine(
 	db: D1Database,
-	doc: { id: string; job: string; title: string; version: string },
+	doc: { id: string; slug: string; version: string },
 	now = new Date()
 ) {
-	const job = JOB_ROOMS.find((j) => j.key === doc.job);
-	if (!job) return 0;
-	const room = jobRoomId(job.key);
+	const [service, role] = doc.slug.split('-');
+	const key = CHECKLIST_JOB[role ?? ''];
+	const job = JOB_ROOMS.find((j) => j.key === key);
+	if (!job || !service) return 0;
+	const svc = service.charAt(0).toUpperCase() + service.slice(1);
 	return hubLine(
 		db,
 		line(
 			'checklist',
 			[doc.id, doc.version],
-			room,
-			`The ${doc.title} checklist changed.`,
+			jobRoomId(job.key),
+			`The ${svc} ${job.job} checklist changed.`,
 			'/my/checklist'
+		),
+		now
+	);
+}
+
+/**
+ * Team news went up (`announcement`): the title only. Everyone's news goes to #announcements; a
+ * job's news goes to that job's room; every other audience (service, Worship, Creative) stays in
+ * the news itself, so the line never reaches someone the news was not for.
+ */
+export async function newsLine(
+	db: D1Database,
+	n: { id: string; title: string; audience: string; version: string },
+	now = new Date()
+) {
+	const job = JOB_ROOMS.find((j) => j.job === n.audience);
+	const room = n.audience === 'all' ? hubRoomId('announcements') : job ? jobRoomId(job.key) : '';
+	if (!room) return 0;
+	return hubLine(
+		db,
+		line('news', [n.id, n.version], room, `Team news: ${n.title}`, '/my/news'),
+		now
+	);
+}
+
+/** The Sunday recap was made: that Sunday's crew rooms and Leaders. Never what it says. */
+export async function recapLine(db: D1Database, date: string, now = new Date()) {
+	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
+	return hubLine(
+		db,
+		line(
+			'recap',
+			[date],
+			[...(crewRoomsOn ? crewRoomsOn(date) : []), LEADERS_ROOM],
+			`The recap for Sunday ${date} is ready.`,
+			'/my/recap'
+		),
+		now
+	);
+}
+
+/** How the day's stream ran (counts only, from the booth bridge): that Sunday's crew rooms. */
+export async function streamDayLine(db: D1Database, date: string, text: string, now = new Date()) {
+	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
+	return hubLine(
+		db,
+		line('stream', [date], crewRoomsOn ? crewRoomsOn(date) : [], text, '/my/this-sunday'),
+		now
+	);
+}
+
+/** A live run started or ended: that service's crew room. No caller, no names. */
+export async function liveLine(
+	db: D1Database,
+	r: { id: string; date: string; service: string; what: 'start' | 'end' },
+	now = new Date()
+) {
+	if (r.service !== 'Traditional' && r.service !== 'Contemporary') return 0;
+	return hubLine(
+		db,
+		line(
+			'live',
+			[r.id, r.what],
+			crewRoomId(r.date, r.service),
+			r.what === 'start'
+				? `The ${r.service} service is being called now.`
+				: `The ${r.service} service run has ended.`,
+			'/live'
+		),
+		now
+	);
+}
+
+/** A social card is Ready or Posted (never the youth account): #social-desk. No title, no maker. */
+export async function socialLine(
+	db: D1Database,
+	p: { id: string; state: string; account: string },
+	now = new Date()
+) {
+	if (p.account === 'youth' || (p.state !== 'ready' && p.state !== 'posted')) return 0;
+	return hubLine(
+		db,
+		line(
+			'social',
+			[p.id, p.state],
+			hubRoomId('social-desk'),
+			p.state === 'ready' ? 'A card is ready to post.' : 'A card was posted.',
+			`/my/social/${p.id}`
+		),
+		now
+	);
+}
+
+/**
+ * A "Something's wrong?" report was sent: #help-desk. The service only. Never who sent it, never
+ * their words, nothing about whether it was anonymous.
+ */
+export async function problemLine(db: D1Database, service: string, now = new Date()) {
+	const svc = ['Traditional', 'Contemporary'].includes(service)
+		? `the ${service} service`
+		: 'a service';
+	return hubLine(
+		db,
+		line(
+			'problem',
+			[crypto.randomUUID().slice(0, 12)],
+			hubRoomId('help-desk'),
+			`A problem was reported for ${svc}. The leaders have it.`,
+			'/my/help'
 		),
 		now
 	);

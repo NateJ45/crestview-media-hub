@@ -15,6 +15,7 @@ import {
 	sendForm
 } from '#lib/server/forms.js';
 import { formsDeps, requireFormsOn } from '#lib/server/forms-route.js';
+import { prefillFor } from '#lib/server/chat-prefill.js';
 import { requireRole } from '#lib/server/guards.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -27,7 +28,7 @@ async function context() {
 	return { days: problemDays(rows, today), services: problemServices(meta?.setup) };
 }
 
-export const load: PageServerLoad = async ({ url, depends }) => {
+export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireFormsOn();
 	depends('rota:data');
 	const ctx = await context();
@@ -37,7 +38,9 @@ export const load: PageServerLoad = async ({ url, depends }) => {
 		...ctx,
 		otherDay: OTHER_DAY,
 		streamAnswers: [...STREAM_ANSWERS],
-		day: ctx.days.some((d) => d.id === id) ? id : ''
+		day: ctx.days.some((d) => d.id === id) ? id : '',
+		// A chat message's "Report a fault": its words for "What happened?" (chat-prefill.ts).
+		prefill: await prefillFor(locals, url)
 	};
 };
 

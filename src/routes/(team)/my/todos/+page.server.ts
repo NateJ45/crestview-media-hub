@@ -8,6 +8,7 @@ import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { listPeople, todayIso } from '#lib/server/db.js';
 import { isEligible } from '#lib/server/access.js';
+import { prefillFor } from '#lib/server/chat-prefill.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKeyOf, resolvePersonKey, shortLabel } from '#lib/server/teams-screen.js';
 import {
@@ -82,6 +83,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		routines = await listRoutines(env.DB);
 	}
 	return {
+		// A chat message's "Make a to-do": its words for the Add sheet (chat-prefill.ts).
+		prefill: await prefillFor(locals, url),
 		today,
 		tab,
 		mine: v.mine.map(view),

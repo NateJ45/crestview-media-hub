@@ -17,6 +17,8 @@
 	import Button from '../ui/Button.svelte';
 	import Field from '../ui/Field.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import CanvasCard from './CanvasCard.svelte';
+	import JumpDate from './JumpDate.svelte';
 
 	type Info = {
 		welcome: { rules: string[] } | null;
@@ -26,6 +28,8 @@
 		rules: { slow: number; leadersOnly: boolean; frozen: boolean };
 		reminders: { id: string; body: string; dueAt: string }[];
 		scheduled: { id: string; body: string; sendAt: string }[];
+		canvas: { title: string; body: string; rev: number; updatedAt: string; by: string } | null;
+		canvasEdit: boolean;
 		pin: boolean;
 		oversee: boolean;
 		crew: boolean;
@@ -128,11 +132,10 @@
 		return true;
 	}
 
-	async function copyWords(m: ChatMessage) {
-		await navigator.clipboard?.writeText(m.body ?? '').catch(() => {});
-	}
+	// A shortcut opens the existing form with the message's words filled in. Only the message's id
+	// is in the link; the target page reads the words through the room's door (chat-prefill.ts).
 	function shortcut(m: ChatMessage, href: string) {
-		void copyWords(m).then(() => goto(href));
+		void goto(`${href}?msg=${m.id}`);
 	}
 
 	/** Extra items for a message's More menu. */
@@ -188,9 +191,12 @@
 			if (has('todos.read'))
 				items.push({ label: 'Make a to-do', onselect: () => shortcut(m, '/my/todos') });
 			if (has('faults.report'))
-				items.push({ label: 'Report a fault', onselect: () => shortcut(m, '/my/help/report') });
+				items.push({ label: 'Report a fault', onselect: () => shortcut(m, '/my/problem') });
 			if (has('guides.edit'))
-				items.push({ label: 'Start a guide draft', onselect: () => shortcut(m, '/admin/wiki') });
+				items.push({
+					label: 'Start a guide draft',
+					onselect: () => shortcut(m, '/admin/wiki/new')
+				});
 			if (has('shoots.manage'))
 				items.push({
 					label: 'Add to the shoot board',
@@ -273,35 +279,38 @@
 			</section>
 		{/if}
 
-		{#if info.bookmarks.length || info.pin || info.oversee || info.crew || ruleWords}
-			<div class="bar" data-tour="chat-hub-tools">
-				{#each info.bookmarks as b (b.id)}
-					<a class="bm" href={b.href} rel={b.href.startsWith('/') ? undefined : 'noopener'}>
-						<Icon name="share-up" size={14} />
-						<span>{b.label}</span>
-					</a>
-				{/each}
-				{#if ruleWords}<span class="rules">{ruleWords}</span>{/if}
-				<span class="tools">
-					{#if info.pin}
-						<button type="button" class="tool" onclick={() => show('bookmark')}>
-							Add a link
-						</button>
-						<button type="button" class="tool" onclick={openRules}>Room rules</button>
-					{/if}
-					{#if info.oversee}
-						<button type="button" class="tool" onclick={() => show('schedule')}>
-							Schedule{info.scheduled.length ? ` (${info.scheduled.length})` : ''}
-						</button>
-					{/if}
-					{#if info.crew}
-						<button type="button" class="tool" onclick={() => show('handoff')}>
-							Pack-down note
-						</button>
-					{/if}
-				</span>
-			</div>
-		{/if}
+		<div class="bar" data-tour="chat-hub-tools">
+			<CanvasCard
+				{room}
+				canvas={info.canvas}
+				edit={info.canvasEdit}
+				onsaved={() => void load().then(onchange)}
+			/>
+			{#each info.bookmarks as b (b.id)}
+				<a class="bm" href={b.href} rel={b.href.startsWith('/') ? undefined : 'noopener'}>
+					<Icon name="share-up" size={14} />
+					<span>{b.label}</span>
+				</a>
+			{/each}
+			{#if ruleWords}<span class="rules">{ruleWords}</span>{/if}
+			<span class="tools">
+				<JumpDate {room} />
+				{#if info.pin}
+					<button type="button" class="tool" onclick={() => show('bookmark')}> Add a link </button>
+					<button type="button" class="tool" onclick={openRules}>Room rules</button>
+				{/if}
+				{#if info.oversee}
+					<button type="button" class="tool" onclick={() => show('schedule')}>
+						Schedule{info.scheduled.length ? ` (${info.scheduled.length})` : ''}
+					</button>
+				{/if}
+				{#if info.crew}
+					<button type="button" class="tool" onclick={() => show('handoff')}>
+						Pack-down note
+					</button>
+				{/if}
+			</span>
+		</div>
 
 		{#each info.reminders as r (r.id)}
 			<div class="say" role="status" in:rise>
