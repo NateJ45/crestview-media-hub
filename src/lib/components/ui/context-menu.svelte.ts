@@ -124,7 +124,7 @@ export function nativeFacts(e: MouseEvent) {
 		coarse: coarse(),
 		editable: !!el?.closest(EDITABLE),
 		onSelection: !!el && !!sel && !sel.isCollapsed && sel.containsNode(el, true),
-		media: !!el?.closest('img, video, audio, canvas, picture'),
+		media: isMedia(el),
 		optedOut: !!el?.closest('[data-no-ctx]')
 	};
 }
@@ -173,6 +173,13 @@ export async function copyText(text: string, done = 'Copied.') {
 	}
 }
 
+/** A picture the browser should keep its own menu on ("Save image as"). A person's face in an
+ *  avatar is not one: it stands for the person, so their row's menu opens there too. */
+const isMedia = (el: Element | null) => {
+	const m = el?.closest('img, video, audio, canvas, picture');
+	return !!m && !m.hasAttribute('data-ctx-face');
+};
+
 const narrow = () => window.matchMedia('(pointer: coarse), (max-width: 639px)').matches;
 const coarse = () => window.matchMedia('(pointer: coarse)').matches;
 
@@ -198,7 +205,7 @@ export function contextMenu(node: HTMLElement, options: CtxOptions) {
 				node.contains(link) &&
 				c.links !== true &&
 				link.getAttribute('href') !== c.links,
-			media: !!el?.closest('img, video, audio, canvas'),
+			media: isMedia(el),
 			ownsMedia: !!c.media
 		});
 	}
