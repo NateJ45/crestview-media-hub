@@ -1368,6 +1368,59 @@ Large text, and run the 320 reflow check (`scrollWidth > innerWidth`) before and
     (`Sheet`); no horizontal scroll at 320; Large text never wraps a control onto a line of its
     own (check the chevron, chip and action cells in every list row).
 
+### Admin, edit and settings pages
+
+Nathan (2026-12-05): these must be very high quality and easy for anyone to use, never feel bolted
+on. A leader who has never been trained should finish the job from the page alone. Every
+`/admin` page, every edit screen and every settings page is built from exactly one of the three
+templates below; a page that fits none is raised with the foundation session, not improvised.
+References (patterns only): Linear and Vercel settings (grouped rows, one state each, a quiet
+"Saved"), Stripe Dashboard (a record's Details beside its history), Shopify admin (the save bar
+that appears with unsaved changes, with Discard), Notion and Sanity/Contentful editors (a list
+beside one open record, Publish as the one primary, history you can restore).
+
+**1. Settings page** (`/my/settings`, `/admin/switches`, hub settings). `PageHeader` (or
+`AdminHeader`), then `SettingsGroup` per topic (an icon tile, a title, one state chip, one flat
+panel) holding `SettingRow`s: name and one-line hint on the left, the control on the right
+(`Switch`, `Segmented`, `Button`, `Menu`), `value` for the current choice, `consequence` for what
+it does to other people, `tag` for "Sends to phones". A switch saves on the press and says `saved`
+beside itself with no toast; anything that needs more than one control or a typed value opens a
+`Sheet` or its own page (`href`). A master switch uses `SettingsGroup dim`. One or two columns
+from 1024px, one below; groups never nest.
+
+**2. List plus editor** (`/admin/content/*`, `/admin/pages/<slug>`, guides, checklists). `ContentList`
+or `ListPane` on the left (the siblings of the record, never page links), `EditorFrame` for the
+record (the writing in the main column, one Details card for state, last saved by whom, who sees
+it, then Preview and Sharing), `ListEditor` for lists of items (open a row to edit; move up and
+down are buttons; Archive, never delete; a row's buttons drop under its title on a phone). The
+save bar (`EditorBar`) holds Preview, Save draft and Publish: Publish is the one primary; a
+disabled button always says why beside it ("Change something first."); unsaved changes are named,
+and leaving asks "Discard changes?" first (`Sheet dirty`). A server problem sits next to its field
+(`problems`), never only in a toast. Publish asks "What did you change?" once, and History lists
+versions with Restore into the draft.
+
+**3. Form page** (add someone, a new item, a request). `FormLayout` (720px, `wide` 960px) around
+a `<form method="post" use:enhance>`: groups of `Field`s, optional ones in `more`, then the
+buttons with the one primary first. Validate on the server, show the problem under its field and
+keep what was typed. Lists with row actions are `DataTable` (an `act` cell: one `Edit` button,
+the rest in a `Menu`, anything that removes last and marked `danger`); several at once is
+`selectable` with `BulkBar`; finding things is one `Toolbar` (search, filters, a count). Removing
+or sending anything goes through `ConfirmSheet`, then a toast with Undo where undo exists.
+
+**Words for a non-technical leader** (every label, hint, button, error, empty state):
+
+1. Say what the thing is for, in the words a leader already uses (Sunday, rota, leader, team),
+   never a system word (document, kind, slug, payload, role key, mirror, D1, endpoint).
+2. A label is a noun ("Service time"), a button is the verb and the thing ("Publish this page",
+   not "Submit"), a hint is one short sentence about what to type or what happens.
+3. Say what a change does to other people before it happens ("Everyone on the team gets a
+   buzz"), and the way back after ("You can find it under Archived").
+4. An error says what is wrong and how to fix it, next to the field; never a code, never blame.
+5. An empty page says what goes here and offers the one action that starts it.
+6. Dates and times in the church's words ("Sunday, Dec 20, 9:30 am"), numbers with their unit,
+   "leader" never "coordinator" (words people see only).
+7. Never ask for something the app already knows; default every field to the likeliest value.
+
 Finishing check: no console errors, `npm run ui:tokens` still at its baseline, and the page
 works with the keyboard alone (visible 3px focus ring, logical order, Escape closes overlays).
 
