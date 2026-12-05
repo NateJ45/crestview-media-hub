@@ -20,6 +20,7 @@ export type QueueKey =
 	| 'inturn'
 	| 'inturn-out'
 	| 'events'
+	| 'requests'
 	| 'enquiries'
 	| 'signoffs'
 	| 'interests'
@@ -58,6 +59,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	inturn: { kind: 'In turn', when: 'sunday' },
 	'inturn-out': { kind: 'Cover', when: 'sunday' },
 	events: { kind: 'Event', when: 'later' },
+	requests: { kind: 'Request', when: 'later' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	interests: { kind: 'Interest', when: 'later' },
@@ -151,6 +153,8 @@ export interface QueueInput {
 	 * teams this person manages (events.manage, `shortEvents`): title, the day in words, places open.
 	 */
 	events?: { id: string; title: string; date: string; day: string; open: number }[];
+	/** New media requests nobody has looked at (requests.manage only), oldest first. */
+	requests?: { id: string; title: string; kind: string }[];
 	/** Sundays with open jobs, soonest first (every open job, whatever row stands for it). */
 	weeks: { date: string; day: string; open: number }[];
 	/**
@@ -485,6 +489,19 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'calendar'
 		});
 	}
+	if (q.requests?.length) {
+		const [first] = q.requests;
+		const one = q.requests.length === 1;
+		out.push({
+			key: 'requests',
+			title: one ? `New request: ${first.title}` : `${q.requests.length} new media requests`,
+			detail: one
+				? 'Someone has asked the Media Team for help. Accept it, or say why not.'
+				: `Oldest: ${first.title}. Accept each one, or say why not.`,
+			href: '/admin/requests',
+			icon: 'mail'
+		});
+	}
 	if (typeof q.enquiries === 'number') {
 		if (q.enquiries)
 			out.push({
@@ -815,6 +832,8 @@ export interface QueueSource {
 	orderAlerts?: { title: string; detail: string }[];
 	/** Only read for people with `events.manage`: their teams' events still short of crew. */
 	events?: { id: string; title: string; date: string; open: number }[];
+	/** Only read for people with `requests.manage`: new media requests. */
+	requests?: { id: string; title: string; kind: string }[];
 	/** Only read for people with `rota.read`. */
 	interests?: { person: string; rota: string | null; job: string }[];
 	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
@@ -924,6 +943,7 @@ export function queueInputFrom(
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
 		enquiries: o.enquiries,
 		signOffs: d.signOffs,
+		requests: d.requests ?? [],
 		feedback: d.feedback ?? 0,
 		flags: d.flags ?? 0,
 		clips: d.clips ?? 0,
