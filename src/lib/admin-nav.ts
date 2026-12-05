@@ -811,17 +811,15 @@ const GROUPS: GroupDef[] = [
 		section: 'manage',
 		tabs: [
 			{ href: '/admin/setup' },
-			{
-				href: '/admin/switches',
-				children: [
-					{ href: '/admin/switches', label: 'Switches' },
-					{ href: '/admin/setup/integrations' }
-				]
-			},
+			{ href: '/admin/switches' },
 			{ href: '/admin/gear' },
 			{ href: '/admin/faults' },
 			{ href: '/admin/panic' }
 		],
+		// Booth links is a sub-page of Switches (its Booth group opens it), with a way back: a
+		// chip row under the tabs made three layers of navigation on one page (2026-12-05).
+		also: ['/admin/setup/integrations'],
+		parents: { '/admin/setup/integrations': '/admin/switches' },
 		// Licensing is one page with two views: the song log and the licences it must be covered by.
 		overflow: [
 			{

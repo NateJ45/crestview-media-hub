@@ -15,6 +15,7 @@
 		id,
 		tour,
 		class: extra = '',
+		fill = false,
 		children
 	}: {
 		title: string;
@@ -25,6 +26,8 @@
 		/** A `data-tour` key for the whole section (the bar on a phone, the content when wide). */
 		tour?: string;
 		class?: string;
+		/** From 1024px the fold and the card inside fill the grid cell, so a row of cards ends on one line. */
+		fill?: boolean;
 		children: Snippet;
 	} = $props();
 
@@ -32,7 +35,7 @@
 	const bodyId = $derived(`${id ?? 'fold-' + uid}-body`);
 </script>
 
-<div class="fold {extra}" class:open {id} data-tour={tour}>
+<div class="fold {extra}" class:open class:fill {id} data-tour={tour}>
 	<button
 		type="button"
 		class="bar"
@@ -111,9 +114,24 @@
 		.bar {
 			display: none;
 		}
+		/* Cards in one row of the grid end on one line: the fold fills its cell and so does its card. */
+		.fold.fill {
+			display: flex;
+			flex-direction: column;
+			min-width: 0;
+		}
 		.body {
 			display: block;
 			margin-top: 0;
+		}
+		.fill .body {
+			display: flex;
+			flex-direction: column;
+			flex: 1;
+			min-width: 0;
+		}
+		.fill .body > :global(*) {
+			flex: 1;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

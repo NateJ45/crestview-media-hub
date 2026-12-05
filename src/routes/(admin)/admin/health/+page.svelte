@@ -144,6 +144,7 @@
 				<!-- On a phone each question is a bar that opens in place (the first is open); from 900px
 				     they are the cards they always were. -->
 				<Fold
+					fill
 					class="s-7 m-12"
 					tour="health-load"
 					title="Sundays each person serves"
@@ -159,7 +160,7 @@
 					</Card>
 				</Fold>
 
-				<Fold class="s-5 m-12" title="Longest runs">
+				<Fold fill class="s-5 m-12" title="Longest runs">
 					<Card sem="trend" title="Longest runs">
 						<RunsBody people={report.people} year={report.year} />
 					</Card>
@@ -179,7 +180,7 @@
 					</div>
 				</Fold>
 
-				<Fold class="s-7 m-12" tour="health-bench" title="Bench by job" figure="Trained of needed">
+				<Fold class="s-12" tour="health-bench" title="Bench by job" figure="Trained of needed">
 					<Card sem="training-by-job" title="Bench by job" figure="Trained of needed">
 						<BenchBody bench={data.bench} awayRate={data.awayRate} />
 					</Card>

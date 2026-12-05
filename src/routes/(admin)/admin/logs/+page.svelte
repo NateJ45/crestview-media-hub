@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The Sheet's seven logs as one table with a worded filter (which log) and a search over
-	// every field. Read only: new entries show up as soon as the Sheet has them.
+	// The Sheet's seven logs as one table (docs/DESIGN.md "Logs and history"): one toolbar row in
+	// the table's card with the search and ONE dropdown that says which log is showing and how
+	// many entries each holds. Read only: new entries show up as soon as the Sheet has them.
 	import type { LogKind } from '#lib/rota-types.js';
 	import { page } from '$app/state';
 	import { changeSentence, LOGS_NOT_HERE, sundayWords, systemChips } from '#lib/history-words.js';
@@ -8,9 +9,10 @@
 	import { syncCheck } from '#lib/sync-words.js';
 	import NotHereLine from '#lib/components/admin/NotHereLine.svelte';
 	import LogsSystem from '#lib/components/admin/LogsSystem.svelte';
-	import { EmptyState } from '#lib/components/ui/index.js';
+	import { DataTable, EmptyState, Field, FilterBar } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import ContentList from '#lib/components/content/ContentList.svelte';
+	import { plural } from '#lib/format.js';
+	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -123,13 +125,26 @@
 	const columns = $derived<Column<Row>[]>(
 		current.kind === 'changes'
 			? [
-					{ key: 'what', label: 'What happened', value: (r: Row) => changeSentence(r) },
-					{ key: 'when', label: 'When', value: (r: Row) => said(r.when || '') || 'No date' }
+					{
+						key: 'when',
+						label: 'When',
+						minWidth: '9rem',
+						role: 'secondary',
+						value: (r: Row) => said(r.when || '') || 'No date'
+					},
+					{
+						key: 'what',
+						label: 'What happened',
+						role: 'primary',
+						value: (r: Row) => changeSentence(r)
+					}
 				]
-			: current.fields.map(([key, label]) => ({
+			: current.fields.map(([key, label], i) => ({
 					key,
 					label,
-					value: (r: Row) => said(r[key] || '') || (key === current.fields[0][0] ? 'No date' : '')
+					minWidth: i === 0 ? '9rem' : wide.has(key) ? '16rem' : undefined,
+					role: i === 0 ? ('secondary' as const) : key === main ? ('primary' as const) : undefined,
+					value: (r: Row) => said(r[key] || '') || (i === 0 ? 'No date' : '')
 				}))
 	);
 	const chips = $derived.by(() => {
@@ -143,32 +158,65 @@
 		});
 	});
 	const total = $derived(LOGS.reduce((n, l) => n + (data.logs[l.kind]?.length ?? 0), 0));
-	const views = $derived(
-		LOGS.map((l) => ({ value: l.kind, label: `${l.title} (${data.logs[l.kind]?.length ?? 0})` }))
-	);
+	const count = (kind: LogKind) => data.logs[kind]?.length ?? 0;
+	let q = $state('');
+	const shown = $derived.by(() => {
+		const words = q.trim().toLowerCase();
+		if (!words) return rows;
+		return rows.filter((r) => Object.values(r).join(' ').toLowerCase().includes(words));
+	});
+	// The first column is when it happened: it keeps one line. Long words take the room left.
+	const wide = new Set(['what', 'note']);
+	// A phone row's title: what happened, else who it is about.
+	const main = $derived(current.fields.some(([k]) => k === 'what') ? 'what' : 'name');
 </script>
 
-<ContentList
-	status="{total} entries across the four logs, newest first, the last 50 of each."
-	{rows}
-	{columns}
-	rowKey={(r) => r.n}
-	caption={current.title}
-	searchLabel="Search {current.title.toLowerCase()}"
-	searchText={(r) => Object.values(r).join(' ')}
-	{views}
-	bind:view={open}
-	viewLegend="Which log"
->
-	{#snippet before()}
-		<LogsSystem {chips} />
-	{/snippet}
-	{#snippet after()}
-		<NotHereLine>{LOGS_NOT_HERE}</NotHereLine>
+<AdminHeader
+	status="{plural(
+		total,
+		'entry',
+		'entries'
+	)} across the seven logs. Newest first, the last 50 of each."
+/>
+
+<LogsSystem {chips} />
+
+<DataTable {columns} rows={shown} rowKey={(r) => r.n} caption={current.title}>
+	{#snippet toolbar()}
+		<FilterBar
+			tour="list-tools"
+			label="Pick a log and search it"
+			searchLabel="Search {current.title.toLowerCase()}"
+			placeholder="Search {current.title.toLowerCase()}"
+			bind:q
+			count={q.trim() ? `${shown.length} of ${plural(rows.length, 'entry', 'entries')}` : undefined}
+		>
+			{#snippet lead()}
+				<Field
+					label="Which log"
+					hideLabel
+					id="log-pick"
+					type="select"
+					options={LOGS.map((l) => ({ value: l.kind, label: `${l.title} (${count(l.kind)})` }))}
+					bind:value={open}
+					onchange={() => (q = '')}
+				/>
+			{/snippet}
+		</FilterBar>
 	{/snippet}
 	{#snippet empty()}
-		<EmptyState title="Nothing here yet" icon="list">
-			New entries show up here as soon as the Sheet has them.
-		</EmptyState>
+		{#if q.trim()}
+			<EmptyState
+				kind="filtered"
+				title="Nothing in {current.title.toLowerCase()} matches that"
+				onclear={() => (q = '')}
+			/>
+		{:else}
+			<EmptyState title="No {current.title.toLowerCase()} yet" icon="list" kind="nobody">
+				New entries show up here as soon as the Sheet has them.
+			</EmptyState>
+		{/if}
 	{/snippet}
-</ContentList>
+</DataTable>
+
+<NotHereLine>{LOGS_NOT_HERE}</NotHereLine>

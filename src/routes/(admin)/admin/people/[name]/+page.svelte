@@ -52,7 +52,7 @@
 
 	// Tabs: Care only when there is something to care about (first Sunday or under 18).
 	const hasCare = $derived(!!data.under18 || !!data.firstSunday);
-	const TAB_KEYS = ['overview', 'learning', 'sundays', 'care'] as const;
+	const TAB_KEYS = ['overview', 'learning', 'sundays', 'care', 'sees'] as const;
 	type TabKey = (typeof TAB_KEYS)[number];
 	const tab = $derived.by<TabKey>(() => {
 		const t = page.url.searchParams.get('tab') as TabKey | null;
@@ -76,7 +76,9 @@
 						sem: 'under-18'
 					}
 				]
-			: [])
+			: []),
+		// The hub as this person has it: wide, so it has a tab to itself.
+		{ href: hrefFor('sees'), label: 'What they see', sem: 'on-hub' }
 	]);
 
 	let job = $state('');
@@ -261,9 +263,10 @@
 />
 
 {#if tab === 'overview'}
-	<!-- As many equal columns as fit: one on a phone, two, then three on very wide screens. -->
-	<AutoGrid min="20rem" gap="var(--gutter)" align="start">
-		<div class="stack">
+	<!-- As many columns as fit (one on a phone, two, three on very wide screens), the cards
+	     packed down them so a short card leaves no hole beside a tall one. -->
+	<div style:margin-top="var(--gutter)">
+		<AutoGrid min="20rem" gap="var(--gutter)" pack>
 			<Card tour="person-contact" sem="contact" title="How to reach them">
 				<dl class="facts">
 					<dt>Email</dt>
@@ -288,8 +291,6 @@
 						<dd>{longDate(data.person.until)}</dd>{/if}
 				</dl>
 			</Card>
-		</div>
-		<div class="stack">
 			{#if data.interests.length}
 				<!-- "I'm interested" on an invitation on their home. Nothing was emailed: it waits here
 				     and in Needs you until someone has been in touch. -->
@@ -324,24 +325,6 @@
 					</dd>
 				</dl>
 			</Card>
-			<Card title="What they see">
-				<!-- Streams in after the page (docs/PERFORMANCE.md "Streaming, 2026-12-04"). -->
-				{#await data.side}
-					<Skeleton variant="lines" lines={4} delay={0} label="Loading what they see" />
-				{:then side}
-					{#if !side}
-						<p class="adm-muted">Could not load this just now. Reload to try again.</p>
-					{:else if side.view.ok}
-						<TeamPreview name={side.view.name} preview={side.view.preview} teams={side.teams} />
-					{:else}
-						<p class="adm-muted">
-							{side.view.name} cannot sign in right now{side.view.reason === 'no-email'
-								? ': their Roster row has no email address.'
-								: '.'}
-						</p>
-					{/if}
-				{/await}
-			</Card>
 			{#if data.thanks}
 				<Card
 					tour="person-thanks"
@@ -352,10 +335,6 @@
 					<ThanksList thanks={data.thanks} canArchive />
 				</Card>
 			{/if}
-		</div>
-		<!-- At a glance: every job and the next three Sundays, from what the page already has.
-		     A third column on very wide screens; under the other two otherwise. -->
-		<div class="stack">
 			<Card sem="learning" title="Jobs">
 				<ul class="ui-list">
 					{#each data.paths as p (p.job)}
@@ -380,8 +359,8 @@
 					</ul>
 				{/if}
 			</Card>
-		</div>
-	</AutoGrid>
+		</AutoGrid>
+	</div>
 {:else if tab === 'learning'}
 	<div class="rec side">
 		<div class="stack glance">
@@ -481,6 +460,27 @@
 					{/each}
 				</ul>
 			{/if}
+		</Card>
+	</div>
+{:else if tab === 'sees'}
+	<div style:margin-top="var(--gutter)">
+		<Card title="What {data.person.rota} sees" sem="on-hub">
+			<!-- Streams in after the page (docs/PERFORMANCE.md "Streaming, 2026-12-04"). -->
+			{#await data.side}
+				<Skeleton variant="lines" lines={4} delay={0} label="Loading what they see" />
+			{:then side}
+				{#if !side}
+					<p class="adm-muted">Could not load this just now. Reload to try again.</p>
+				{:else if side.view.ok}
+					<TeamPreview name={side.view.name} preview={side.view.preview} teams={side.teams} />
+				{:else}
+					<p class="adm-muted">
+						{side.view.name} cannot sign in right now{side.view.reason === 'no-email'
+							? ': their Roster row has no email address.'
+							: '.'}
+					</p>
+				{/if}
+			{/await}
 		</Card>
 	</div>
 {:else if tab === 'care'}

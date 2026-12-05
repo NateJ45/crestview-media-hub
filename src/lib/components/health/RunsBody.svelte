@@ -32,7 +32,7 @@
 			<RunStrip name={p.rota} days={p.run!.days} />
 		{/each}
 	</div>
-	<details class="all">
+	<details class="all" open>
 		<summary>Everyone, longest run first ({withRuns.length})</summary>
 		<div class="flush">
 			<DataTable
