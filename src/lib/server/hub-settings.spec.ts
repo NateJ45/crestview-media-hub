@@ -40,6 +40,7 @@ const mine = {
 	teamChat: false,
 	chatMinors: false,
 	gifSearch: false,
+	chatDirect: false,
 	coverCascadeHours: 24,
 	subsplashFeed: false,
 	creativeLeads: ['Sam', 'Pat'],

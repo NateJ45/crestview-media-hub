@@ -385,6 +385,7 @@ export const SEMANTICS = {
 	'chat-room-everyone': s('team', 'blue', 'Everyone room'),
 	'chat-room-crew': s('calendar', 'slate', 'Crew room'),
 	'chat-room-ask': s('shield', 'slate', 'Ask the leaders'),
+	'chat-room-dm': s('chat', 'slate', 'Direct message'),
 	'chat-mentions': s('bell', 'indigo', 'Mentions and replies'),
 	// The empty palette: "Try asking" questions, and the "Speak a search" mic.
 	'find-ask': s('question', 'indigo', 'Try asking'),

@@ -28,6 +28,7 @@ import {
 	viewerOf
 } from '#lib/server/chat.js';
 import { requireCan } from '#lib/server/guards.js';
+import { chatPeople, messagePeople } from '#lib/server/chat-people.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
@@ -45,11 +46,16 @@ async function gate(locals: App.Locals, room: unknown, url: URL) {
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	const { viewer, access } = await gate(locals, url.searchParams.get('room'), url);
+	// Each writer's opaque id and chip, from the team directory (chat-people.ts). Never a name key.
+	const people = messagePeople(
+		await chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(() => new Map())
+	);
 	if (url.searchParams.get('pins') === '1')
-		return json({ pins: await listPins(env.DB, viewer, access) }, { headers: noStore });
+		return json({ pins: await listPins(env.DB, viewer, access, people) }, { headers: noStore });
 	const root = Number(url.searchParams.get('thread') ?? 0);
 	const view = await readMessages(env.DB, viewer, access, 0, {
-		root: Number.isSafeInteger(root) && root > 0 ? root : undefined
+		root: Number.isSafeInteger(root) && root > 0 ? root : undefined,
+		people
 	});
 	return json(
 		{

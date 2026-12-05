@@ -1,9 +1,17 @@
 <script lang="ts">
-	// A person's card from a name in chat: a strip in their tint, the initial, the first name, and
-	// actions. Only what the room already shows: no contact details, no full name, no team the
-	// room does not reveal. "Message" appears only when the caller passes `onmessage` (direct
-	// messages are a later step); "Mention" puts @name in the field.
+	// A person's card from a name in chat, drawn from their team directory profile (chat-people.ts
+	// reuses the directory's own loader, so nothing here decides privacy): a strip in their colour,
+	// their face, first name and last initial, presence in words, chips for role and teams, and the
+	// words the directory shows this viewer (what they do, bio, a fact, jobs), plus contact details
+	// only where they share them and the directory would show them. Never away dates, never anything
+	// that tells age. A viewer without `team.directory` gets the plain card: name, chip, no link.
+	// "View profile" opens their directory page; "Message" (DMs, adults only, chatDirect on) only
+	// when the caller passes `onmessage`; "Mention" puts @name in the field.
+	import { page } from '$app/state';
+	import { PRESENCE_WORDS, type ChatCard, type Presence } from '#lib/chat.js';
 	import { toneOf } from '#lib/chat-ui.js';
+	import { telHref } from '#lib/profiles.js';
+	import type { Face } from '#lib/profiles.js';
 	import Button from '../ui/Button.svelte';
 	import Sheet from '../ui/Sheet.svelte';
 	import ChatAvatar from './ChatAvatar.svelte';
@@ -11,48 +19,96 @@
 	let {
 		open = $bindable(false),
 		name,
+		pid = '',
 		me = false,
 		place = '',
+		presence = null,
 		onmention,
 		onmessage
 	}: {
 		open?: boolean;
+		/** The first name as the room shows it (used when the directory has nothing for them). */
 		name: string;
+		pid?: string;
 		/** The card is the reader's own. */
 		me?: boolean;
 		/** Where they were seen ("In AV"). */
 		place?: string;
+		presence?: Presence | null;
 		onmention?: (name: string) => void;
-		onmessage?: (name: string) => void;
+		onmessage?: (pid: string) => void;
 	} = $props();
+
+	type Person = {
+		name: string;
+		first: string;
+		chip: string;
+		face: Face | null;
+		card: ChatCard | null;
+	};
+	const person = $derived(
+		pid ? ((page.data as { chatPeople?: Record<string, Person> }).chatPeople?.[pid] ?? null) : null
+	);
+	const card = $derived(person?.card ?? null);
+	const shown = $derived(person?.name ?? name);
+	const chips = $derived(
+		card ? [...new Set([...card.tags, ...card.teams])] : person?.chip ? [person.chip] : []
+	);
 </script>
 
 <Sheet bind:open title="Profile" width="narrow" closeLabel="Close">
 	<div class="card" data-hue={toneOf(name)}>
 		<div class="banner" aria-hidden="true"></div>
-		<div class="face"><ChatAvatar {name} size="lg" /></div>
+		<div class="face"><ChatAvatar {name} {pid} size="lg" {presence} /></div>
 		<p class="nm">
-			{name}{#if me}<span class="you">You</span>{/if}
+			{shown}{#if me}<span class="you">You</span>{/if}
 		</p>
+		{#if presence}<p class="state">{PRESENCE_WORDS[presence]}</p>{/if}
+		{#if chips.length}
+			<ul class="chips" aria-label="Role and teams">
+				{#each chips as c (c)}<li>{c}</li>{/each}
+			</ul>
+		{/if}
 		{#if place}<p class="where">{place}</p>{/if}
+		{#if card}
+			{#if card.does}<p class="line"><span class="lb">What I do</span>{card.does}</p>{/if}
+			{#if card.bio}<p class="bio">{card.bio}</p>{/if}
+			{#if card.fact}<p class="line"><span class="lb">A fact</span>{card.fact}</p>{/if}
+			{#if card.jobs.length}
+				<p class="line"><span class="lb">Jobs</span>{card.jobs.join(', ')}</p>
+			{/if}
+			{#if card.email || card.phone}
+				<p class="line">
+					<span class="lb">Contact</span>
+					{#if card.email}<a href="mailto:{card.email}">{card.email}</a>{/if}
+					{#if card.email && card.phone}<span aria-hidden="true"> · </span>{/if}
+					{#if card.phone}<a href={telHref(card.phone)}>{card.phone}</a>{/if}
+				</p>
+			{/if}
+		{/if}
 	</div>
 	{#snippet footer()}
+		{#if card?.href}
+			<Button variant="secondary" href={card.href} onclick={() => (open = false)}>
+				View profile
+			</Button>
+		{/if}
 		{#if onmention && !me}
 			<Button
 				variant="secondary"
 				onclick={() => {
 					open = false;
-					onmention(name);
+					onmention(person?.first ?? name);
 				}}
 			>
 				Mention
 			</Button>
 		{/if}
-		{#if onmessage && !me}
+		{#if onmessage && !me && pid}
 			<Button
 				onclick={() => {
 					open = false;
-					onmessage(name);
+					onmessage(pid);
 				}}
 			>
 				Message
@@ -64,15 +120,15 @@
 <style>
 	.card {
 		display: grid;
-		gap: var(--s-1);
+		gap: var(--s-2);
 	}
 	.banner {
-		height: var(--s-16);
+		height: calc(var(--s-16) * 1.5);
 		border-radius: var(--r-sm);
 		background: var(--huebg);
 	}
 	.face {
-		margin: calc(var(--s-8) * -1) 0 0 var(--s-4);
+		margin: calc(var(--s-12) * -1) 0 0 var(--s-4);
 		padding: var(--s-1);
 		justify-self: start;
 		border-radius: var(--r-pill);
@@ -82,8 +138,8 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		margin: var(--s-2) 0 0;
-		color: var(--hue);
+		margin: var(--s-1) 0 0;
+		color: var(--ink);
 		font-size: var(--t-xl);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
@@ -96,9 +152,42 @@
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
 	}
+	.state,
 	.where {
-		margin: 0 0 var(--s-2);
+		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.chips li {
+		padding: var(--s-h) var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--huebg);
+		color: var(--hue);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+	}
+	.line,
+	.bio {
+		display: grid;
+		gap: var(--s-h);
+		margin: 0;
+		font-size: var(--t-base);
+		line-height: var(--lh-body);
+		overflow-wrap: anywhere;
+	}
+	.lb {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
 	}
 </style>

@@ -71,7 +71,7 @@ export function snippetOf(body: string, max = 140): string {
  * (step 5) is one person's "Ask the leaders" thread (`ask:<12 hex>`, an opaque id, never a name):
  * the asker and every leader read it, never one leader alone.
  */
-export const ROOM_KINDS = ['thread', 'team', 'custom', 'sunday', 'leaders', 'ask'] as const;
+export const ROOM_KINDS = ['thread', 'team', 'custom', 'sunday', 'leaders', 'ask', 'dm'] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
 
 /** The teams that get a room of their own, in sidebar order. Youth only while its setting is on. */
@@ -87,7 +87,7 @@ export const LEADERS_ROOM = 'leaders';
 /** A room id as the pages and the JSON door pass it. Anything else is refused before D1. */
 export const isRoomId = (v: unknown): v is string =>
 	typeof v === 'string' &&
-	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|ask:[a-f0-9]{12}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary))$/.test(
+	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|ask:[a-f0-9]{12}|dm:[a-f0-9]{12}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary))$/.test(
 		v
 	);
 
@@ -143,6 +143,7 @@ export function roomLabel(r: { kind: string; team: TeamId | null; title: string 
 	if (r.kind === 'thread') return r.title.startsWith('shoot:') ? 'A shoot' : 'An event';
 	if (r.kind === 'sunday') return r.title || 'Sunday crew';
 	if (r.kind === 'ask') return r.title || ASK_LABEL;
+	if (r.kind === 'dm') return r.title || DM_LABEL;
 	return r.title || 'Room';
 }
 
@@ -156,6 +157,7 @@ export function placeWords(r: { kind: string; team: TeamId | null; title?: strin
 	if (r.kind === 'custom') return r.team ? `in a ${TEAM_LABELS[r.team]} room` : 'in a team room';
 	if (r.kind === 'sunday') return 'in the Sunday crew room';
 	if (r.kind === 'ask') return 'in Ask the leaders';
+	if (r.kind === 'dm') return 'in a direct message';
 	if (r.kind === 'thread')
 		return (r.title ?? '').startsWith('event:') ? 'on an event' : 'on a shoot';
 	return 'in the hub';
@@ -165,6 +167,7 @@ export function placeWords(r: { kind: string; team: TeamId | null; title?: strin
 export function seenByWords(r: { kind: string; team: TeamId | null }): string {
 	if (r.kind === 'leaders') return 'Only leaders can read this room.';
 	if (r.kind === 'ask') return ASK_SEEN_BY;
+	if (r.kind === 'dm') return DM_SEEN_BY;
 	if (r.kind === 'sunday')
 		return 'The crew on this service can read this room. Leaders can read this room.';
 	if (r.kind === 'team' && r.team)
@@ -190,6 +193,7 @@ export function welcomePrompts(r: { kind: string; team: TeamId | null }): string
 			'Something has been on my mind',
 			'I need a break from the rota for a while'
 		];
+	if (r.kind === 'dm') return ['Say hello', 'Ask a quick question', 'Say thanks for Sunday'];
 	if (r.kind === 'sunday')
 		return [
 			'Running late?',
@@ -225,6 +229,70 @@ export const ASK_SEEN_BY =
 export const MAX_ASKS_LISTED = 40;
 export const isAskRoomId = (v: unknown): v is string =>
 	typeof v === 'string' && /^ask:[a-f0-9]{12}$/.test(v);
+
+// ---------- direct messages and presence (2026-12-05) ----------
+
+/** What a direct message is called when nothing better is known. */
+export const DM_LABEL = 'Direct message';
+/** The line at the top of a direct message: private from leaders, except a reported message. */
+export const DM_SEEN_BY =
+	'Only the people in this conversation can read it. Leaders cannot, unless someone reports a message.';
+/** The most people in one direct message, the starter included. */
+export const MAX_DM_PEOPLE = 10;
+/** Messages before a reported one that leaders see with the report (never the whole thread). */
+export const DM_REPORT_CONTEXT = 3;
+export const isDmRoomId = (v: unknown): v is string =>
+	typeof v === 'string' && /^dm:[a-f0-9]{12}$/.test(v);
+
+/** Online, idle or offline. Never a time: no screen shows when someone was last seen. */
+export type Presence = 'online' | 'idle' | 'offline';
+export const PRESENCE_WORDS: Record<Presence, string> = {
+	online: 'Online',
+	idle: 'Idle',
+	offline: 'Offline'
+};
+/** A heartbeat every minute while a hub tab is visible. */
+export const HEARTBEAT_MS = 60_000;
+/** No input for this long while the tab is open reads as idle. */
+export const IDLE_MS = 10 * 60_000;
+/** No heartbeat for this long reads as offline. */
+export const OFFLINE_MS = 3 * 60_000;
+
+/** Online, idle or offline from the stored times; invisible always reads as offline. */
+export function presenceOf(
+	row: { seen_at: string | null; active_at: string | null; invisible: number } | null | undefined,
+	now: Date
+): Presence {
+	if (!row || row.invisible || !row.seen_at) return 'offline';
+	const t = now.getTime();
+	if (t - new Date(row.seen_at).getTime() > OFFLINE_MS) return 'offline';
+	if (!row.active_at || t - new Date(row.active_at).getTime() > IDLE_MS) return 'idle';
+	return 'online';
+}
+
+/** A group conversation's name: the other people's first names ("Pat, Jordan and Alex"). */
+export function dmNameOf(others: readonly string[]): string {
+	if (!others.length) return 'Just you';
+	if (others.length === 1) return others[0];
+	const shown = others.slice(0, 3);
+	const more = others.length - shown.length;
+	if (more > 0) return `${shown.join(', ')} and ${more} more`;
+	return `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
+}
+
+/** What the profile card shows (chat-people.ts): only what /my/team would show this viewer. */
+export interface ChatCard {
+	tags: string[];
+	teams: string[];
+	jobs: string[];
+	bio: string;
+	does: string;
+	fact: string;
+	email: string;
+	phone: string;
+	/** Their page in the team directory (directory viewers only, who already see the Roster names there). */
+	href: string;
+}
 
 // ---------- pictures (step 5) ----------
 
@@ -532,6 +600,10 @@ export interface ChatMessage {
 	pinned?: boolean;
 	/** Step 5: one picture, or none. A taken-down or hidden message shows the team none. */
 	picture?: ChatPicture | null;
+	/** The writer's opaque person id (`personKeyOf`), for their card and presence; never the name. */
+	pid?: string;
+	/** A chip beside the name: "Leader" or the writer's first team. Never Youth. */
+	chip?: string;
 }
 
 export function messageState(m: Pick<MessageRow, 'taken_down_at' | 'hidden_at'>): MessageState {

@@ -5,9 +5,30 @@ import { ROOM_TEAMS, type ShelfGif, type TeamEmoji } from '#lib/chat.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 
 /** A room as the Chat layout lists it. */
+/** One direct message in the rail (from the layout: opaque ids and first names only). */
+export interface DmItem {
+	id: string;
+	label: string;
+	group: boolean;
+	unread: number;
+	lastAt?: string | null;
+	/** "You: ..." or "Pat: ..." for the newest message; empty before the first. */
+	preview?: string;
+	people: { pid: string; name: string; first: string }[];
+}
+
+/** One round tile in the phone's places strip (`PlacesStrip`). */
+export interface PlaceTile {
+	key: string;
+	label: string;
+	sem: string;
+	href: string;
+	unread: number;
+}
+
 export interface RoomItem {
 	id: string;
-	kind: 'team' | 'leaders' | 'custom' | 'sunday' | 'thread' | 'ask';
+	kind: 'team' | 'leaders' | 'custom' | 'sunday' | 'thread' | 'ask' | 'dm';
 	team: TeamId | null;
 	label: string;
 	unread: number;
@@ -139,6 +160,21 @@ export function shortWhen(iso: string, nowIso: string): string {
 	});
 }
 
+/** A conversation's age, short: "now", "5m", "3h", "11d", "3mo", "2y" (with the words for readers). */
+export function agoShort(iso: string, nowIso: string): { short: string; words: string } {
+	const mins = Math.max(0, (Date.parse(nowIso) - Date.parse(iso)) / 60_000);
+	const say = (n: number, s: string, w: string) => ({
+		short: `${n}${s}`,
+		words: `${n} ${w}${n === 1 ? '' : 's'} ago`
+	});
+	if (!Number.isFinite(mins) || mins < 1) return { short: 'now', words: 'just now' };
+	if (mins < 60) return say(Math.floor(mins), 'm', 'minute');
+	if (mins < 1440) return say(Math.floor(mins / 60), 'h', 'hour');
+	if (mins < 1440 * 30) return say(Math.floor(mins / 1440), 'd', 'day');
+	if (mins < 1440 * 365) return say(Math.floor(mins / (1440 * 30)), 'mo', 'month');
+	return say(Math.floor(mins / (1440 * 365)), 'y', 'year');
+}
+
 /** First names for a reaction label: "Sam, Pat and Jordan" (more than six: "Sam, Pat and 4 more"). */
 export function namesWords(names: readonly string[], count: number): string {
 	const shown = names.slice(0, 6);
@@ -156,6 +192,7 @@ export function namesWords(names: readonly string[], count: number): string {
 export function roomSem(r: Pick<RoomItem, 'kind' | 'team'>): string {
 	if (r.kind === 'sunday') return 'chat-room-crew';
 	if (r.kind === 'ask') return 'chat-room-ask';
+	if (r.kind === 'dm') return 'chat-room-dm';
 	if (r.kind === 'leaders') return 'chat-room-leaders';
 	if (r.team) return `chat-room-${r.team}`;
 	return 'chat-room-everyone';

@@ -41,7 +41,7 @@
 <style>
 	.body {
 		margin: 0;
-		font-size: var(--t-base);
+		font-size: var(--chat-text, var(--t-base));
 		line-height: var(--lh-body);
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;

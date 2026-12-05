@@ -1,16 +1,18 @@
 <script lang="ts" module>
+	import type { Presence } from '#lib/chat.js';
 	export interface MemberGroup {
 		key: string;
 		label: string;
-		people: { name: string; presence?: 'here' | 'away' | null }[];
+		/** `pid` is the opaque id (face, card, presence); `chip` sits beside the name. */
+		people: { name: string; pid?: string; chip?: string; presence?: Presence | null }[];
 	}
 </script>
 
 <script lang="ts">
-	// The room's people column: first names already seen in this room (writers and people who
-	// reacted), grouped under headings with a count. Today there is one group, "In this room";
-	// `groups` takes more (leaders, each team) once the room's member list is served, and each
-	// row has a `presence` slot for a later step. No contact details, never a full name.
+	// The room's people column: the people who can read the room (served by /my/chat/people from
+	// the team directory), grouped Leaders first, then each team, each heading with a count. Each
+	// row is the person's face, first name and last initial, a chip, and presence (online, idle or
+	// offline, always in words too). No contact details, never a full name.
 	import ChatAvatar from './ChatAvatar.svelte';
 
 	let {
@@ -18,7 +20,7 @@
 		onperson
 	}: {
 		groups: MemberGroup[];
-		onperson?: (name: string, anchor: HTMLElement) => void;
+		onperson?: (name: string, anchor: HTMLElement, pid?: string) => void;
 	} = $props();
 </script>
 
@@ -27,15 +29,17 @@
 		<section aria-labelledby="mg-{g.key}">
 			<h2 id="mg-{g.key}">{g.label}: {g.people.length}</h2>
 			<ul>
-				{#each g.people as p (p.name)}
+				{#each g.people as p (p.pid || p.name)}
 					<li>
 						<button
 							type="button"
 							class="person"
-							onclick={(e) => onperson?.(p.name, e.currentTarget)}
+							class:off={p.presence === 'offline'}
+							onclick={(e) => onperson?.(p.name, e.currentTarget, p.pid)}
 						>
-							<ChatAvatar name={p.name} size="sm" presence={p.presence ?? null} />
+							<ChatAvatar name={p.name} pid={p.pid} size="sm" presence={p.presence ?? null} />
 							<span class="nm">{p.name}</span>
+							{#if p.chip && p.chip !== g.label}<span class="chip">{p.chip}</span>{/if}
 						</button>
 					</li>
 				{/each}
@@ -57,7 +61,7 @@
 		margin: 0 0 var(--s-1);
 		padding-inline: var(--s-2);
 		color: var(--ink2);
-		font-size: var(--t-xs);
+		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
@@ -74,14 +78,14 @@
 		align-items: center;
 		gap: var(--s-2);
 		width: 100%;
-		min-height: var(--side-row);
+		min-height: var(--s-10);
 		padding: var(--s-1) var(--s-2);
 		border: 0;
 		border-radius: var(--r-sm);
 		background: transparent;
 		color: var(--ink);
 		font: inherit;
-		font-size: var(--t-sm);
+		font-size: var(--t-base);
 		font-weight: var(--w-medium);
 		text-align: start;
 		cursor: pointer;
@@ -93,6 +97,19 @@
 	.person:focus-visible {
 		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
 		outline-offset: -2px; /* raw-ok: the ring sits inside the row */
+	}
+	/* Offline people read a step quieter (the dot and its words say so too). */
+	.person.off .nm {
+		color: var(--ink2);
+	}
+	.chip {
+		flex: none;
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
 	}
 	.nm {
 		flex: 1;

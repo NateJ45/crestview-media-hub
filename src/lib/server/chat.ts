@@ -77,7 +77,15 @@ import {
 	isPictureId,
 	pictureAlt,
 	pictureUrl,
-	type PictureProblem
+	type PictureProblem,
+	DM_LABEL,
+	DM_REPORT_CONTEXT,
+	MAX_DM_PEOPLE,
+	dmNameOf,
+	isDmRoomId,
+	presenceOf,
+	snippetOf,
+	type Presence
 } from '#lib/chat.js';
 import { imageSize } from '#lib/editor/image-size.js';
 import { minorKey, teamPhotoAllowed } from '#lib/minors.js';
@@ -137,6 +145,13 @@ export type RoomAccess =
 			crew?: CrewFacts;
 			/** An "Ask the leaders" thread (step 5): is it the viewer's own, and the asker's first name. */
 			ask?: { mine: boolean; asker: string };
+			/** The room's topic line (team, custom and Leaders rooms); '' when none is set. */
+			topic?: string;
+			/**
+			 * A direct message: its members' person keys (SERVER SIDE ONLY, never sent to a page as
+			 * they are), whether it is a group, and whether someone has named it.
+			 */
+			dm?: { members: string[]; others: string[]; group: boolean; named: boolean };
 	  }
 	| { ok: false; reason: Refusal };
 export type OkAccess = Extract<RoomAccess, { ok: true }>;
@@ -146,6 +161,8 @@ const no = (reason: Refusal): RoomAccess => ({ ok: false, reason });
 interface Gate {
 	youthOn: boolean;
 	minor: boolean;
+	/** chatDirect is on (and teamChat): direct messages exist at all. */
+	direct: boolean;
 }
 
 /** The gates every room shares: the switch, the capability, and young people while chatMinors is off. */
@@ -155,8 +172,12 @@ async function entry(db: D1Database, v: ChatViewer): Promise<Refusal | Gate> {
 	if (!v.key || !can(v.roles, 'chat.read')) return 'forbidden';
 	const minor = !!v.rota && (await isMinorNow(db, v.rota));
 	if (!s.chatMinors && minor) return 'minor';
-	return { youthOn: s.youthAccount, minor };
+	return { youthOn: s.youthAccount, minor, direct: !!s.chatDirect };
 }
+
+/** May this viewer have direct messages at all? An adult on the Roster, chatDirect on. Never a minor, whatever chatMinors says. */
+const dmViewer = (v: ChatViewer, gate: Gate) =>
+	gate.direct && !gate.minor && !!v.rota && v.key === v.rota && can(v.roles, 'chat.read');
 
 /** True when chat is open to this person (switch on, capability, not a young person while chatMinors is off). */
 export async function chatOpenFor(db: D1Database, v: ChatViewer): Promise<boolean> {
@@ -243,6 +264,8 @@ interface RoomRow {
 	title: string;
 	archived_at: string | null;
 	created_by?: string;
+	topic?: string;
+	dm_key?: string | null;
 }
 
 /**
@@ -327,6 +350,52 @@ function askRoom(
 	return { ...a, ask: { mine, asker } };
 }
 
+/**
+ * A direct message (`dm:<id>`, 2026-12-05): its live members, and only them. PRIVATE from leaders:
+ * no `oversee`, no `moderate` (a leader who is a member reads it as a member, never the record),
+ * no pins. Never a young person, whatever chatMinors says: a minor viewer is refused here, and a
+ * conversation where another member is now under 18 is read only. Every refusal is the same 404.
+ */
+function dmRoom(
+	v: ChatViewer,
+	roomId: string,
+	row: { kind: string; title: string; dm_key?: string | null } | null | undefined,
+	members: readonly string[],
+	gate: Gate,
+	minorOther: boolean
+): RoomAccess {
+	if (!row || row.kind !== 'dm') return no('missing');
+	if (!dmViewer(v, gate) || !members.includes(v.key)) return no('forbidden');
+	const others = members.filter((p) => p !== v.key);
+	const title = row.title || dmNameOf(others.map(firstNameOf));
+	const a = grant(v, { id: roomId, kind: 'dm', title }, others.length > 0 && !minorOther);
+	return {
+		...a,
+		oversee: false,
+		moderate: false,
+		pin: false,
+		dm: { members: [...members], others, group: !row.dm_key, named: !!row.title }
+	};
+}
+
+/** The live members of some direct messages, in one query. */
+async function dmMembers(
+	db: D1Database,
+	roomIds: readonly string[]
+): Promise<Map<string, string[]>> {
+	const out = new Map<string, string[]>();
+	if (!roomIds.length) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT room_id, person FROM chat_dm_members
+			 WHERE left_at IS NULL AND room_id IN (SELECT value FROM json_each(?)) ORDER BY joined_at, person`
+		)
+		.bind(JSON.stringify(roomIds))
+		.all<{ room_id: string; person: string }>();
+	for (const r of results) out.set(r.room_id, [...(out.get(r.room_id) ?? []), r.person]);
+	return out;
+}
+
 /** Access by room id: the ONE door for every room kind. Lists, actions and notices start here. */
 export async function accessForRoom(
 	db: D1Database,
@@ -336,7 +405,9 @@ export async function accessForRoom(
 ): Promise<RoomAccess> {
 	if (!isRoomId(roomId)) return no('missing');
 	const row = await db
-		.prepare(`SELECT kind, team, title, archived_at, created_by FROM chat_rooms WHERE id = ?`)
+		.prepare(
+			`SELECT kind, team, title, archived_at, created_by, topic, dm_key FROM chat_rooms WHERE id = ?`
+		)
 		.bind(roomId)
 		.first<RoomRow>();
 	let a: RoomAccess;
@@ -350,9 +421,16 @@ export async function accessForRoom(
 		else if (roomId === LEADERS_ROOM) a = leadersRoom(v, gate);
 		else if (roomId.startsWith('sunday:')) a = sundayRoom(v, await crewFacts(db, roomId, now));
 		else if (roomId.startsWith('ask:')) a = askRoom(v, roomId, row);
-		else if (row?.kind === 'custom') a = customRoom(v, roomId, row, gate);
+		else if (isDmRoomId(roomId)) {
+			if (!dmViewer(v, gate)) return no('forbidden');
+			const members = (await dmMembers(db, [roomId])).get(roomId) ?? [];
+			const minors = await minorsNow(db);
+			const minorOther = members.some((p) => p !== v.key && minors.has(minorKey(p)));
+			a = dmRoom(v, roomId, row, members, gate, minorOther);
+		} else if (row?.kind === 'custom') a = customRoom(v, roomId, row, gate);
 		else return no('missing');
 	}
+	if (a.ok && row?.topic && a.kind !== 'dm') a = { ...a, topic: row.topic };
 	return a.ok && row?.archived_at ? { ...a, mayPost: false, pin: false } : a;
 }
 
@@ -381,6 +459,77 @@ export interface RoomList {
 	/** Where this person may make a room: team ids, and 'everyone' for an Everyone room. */
 	mayCreate: (TeamId | 'everyone')[];
 	youthOn: boolean;
+	/** Direct messages, newest first; null when this person has none at all (switch off, a minor). */
+	dms: DmSummary[] | null;
+}
+
+/** One direct message in the rail. `others` are person keys: the route swaps them for opaque ids. */
+export interface DmSummary {
+	id: string;
+	label: string;
+	group: boolean;
+	unread: number;
+	lastAt: string | null;
+	/** The newest shown message as a short line ("You: ..." for your own); '' before the first. */
+	preview: string;
+	/** SERVER SIDE ONLY: the other members' person keys. */
+	others: string[];
+}
+
+/** The newest shown message of each direct message, as one short line. */
+async function dmPreviews(db: D1Database, v: ChatViewer, ids: string[]) {
+	const { results } = await db
+		.prepare(
+			`SELECT m.room_id, m.author, m.body,
+			        EXISTS (SELECT 1 FROM chat_pictures p WHERE p.message_id = m.id) AS pic
+			 FROM chat_messages m
+			 WHERE m.id IN (SELECT MAX(id) FROM chat_messages
+			                WHERE room_id IN (SELECT value FROM json_each(?))
+			                  AND taken_down_at IS NULL AND hidden_at IS NULL
+			                GROUP BY room_id)`
+		)
+		.bind(JSON.stringify(ids))
+		.all<{ room_id: string; author: string; body: string; pic: number }>();
+	return new Map(
+		results.map((m) => {
+			const words = snippetOf(m.body, 80) || (m.pic ? 'A picture' : '');
+			const who = m.author === v.key ? 'You' : firstNameOf(m.author);
+			return [m.room_id, words ? `${who}: ${words}` : ''];
+		})
+	);
+}
+
+/** This person's direct messages (live membership only), newest first. */
+async function listDms(db: D1Database, v: ChatViewer): Promise<DmSummary[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT r.id, r.title, r.dm_key, r.created_at FROM chat_rooms r
+			 JOIN chat_dm_members me ON me.room_id = r.id AND me.person = ? AND me.left_at IS NULL
+			 WHERE r.kind = 'dm' AND r.archived_at IS NULL`
+		)
+		.bind(v.key)
+		.all<{ id: string; title: string; dm_key: string | null; created_at: string }>();
+	if (!results.length) return [];
+	const ids = results.map((r) => r.id);
+	const [members, counts, previews] = await Promise.all([
+		dmMembers(db, ids),
+		unreadIn(db, v, ids),
+		dmPreviews(db, v, ids)
+	]);
+	return results
+		.map((r) => {
+			const others = (members.get(r.id) ?? []).filter((p) => p !== v.key);
+			return {
+				id: r.id,
+				label: r.title || dmNameOf(others.map(firstNameOf)),
+				group: !r.dm_key,
+				unread: counts.get(r.id)?.n ?? 0,
+				lastAt: counts.get(r.id)?.last ?? r.created_at,
+				preview: previews.get(r.id) ?? '',
+				others
+			};
+		})
+		.sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''));
 }
 
 /**
@@ -439,7 +588,9 @@ export async function listRooms(
 		(t) => (t !== 'youth' || gate.youthOn) && mayManageRoom(v.roles, t)
 	);
 	if (mayManageRoom(v.roles, null)) mayCreate.push('everyone');
+	const dms = dmViewer(v, gate) ? await listDms(db, v) : null;
 	return {
+		dms,
 		youthOn: gate.youthOn,
 		mayCreate,
 		mayAsk: !isAskLeader(v.roles),
@@ -606,7 +757,10 @@ async function unreadIn(
 export async function chatUnreadTotal(db: D1Database, v: ChatViewer): Promise<number | null> {
 	try {
 		const list = await listRooms(db, v);
-		return list ? list.rooms.reduce((n, r) => n + r.unread, 0) : null;
+		return list
+			? list.rooms.reduce((n, r) => n + r.unread, 0) +
+					(list.dms ?? []).reduce((n, r) => n + r.unread, 0)
+			: null;
 	} catch {
 		return null;
 	}
@@ -626,6 +780,23 @@ export interface ThreadView {
 
 const ROW_COLS = `id, author, body, at, taken_down_at, hidden_at, reply_to, pinned_at`;
 
+/** What a message may carry about its writer: an opaque id and a chip (chat-people.ts makes them). */
+export interface MessagePerson {
+	pid: string;
+	chip?: string;
+}
+
+/** Add the writer's opaque id and chip when the route passed them. Never the person key. */
+function withPerson(
+	m: ChatMessage,
+	author: string,
+	people: ReadonlyMap<string, MessagePerson> | undefined
+): ChatMessage {
+	const p = people?.get(author);
+	if (!p) return m;
+	return { ...m, pid: p.pid, ...(p.chip ? { chip: p.chip } : {}) };
+}
+
 /**
  * The latest page of messages, oldest first, or those after `afterId` for a refresh. In a thread
  * room (step 1) every message; in other rooms the room's own messages, each with its reply count,
@@ -636,7 +807,7 @@ export async function readMessages(
 	v: ChatViewer,
 	a: OkAccess,
 	afterId = 0,
-	opts: { root?: number } = {}
+	opts: { root?: number; people?: ReadonlyMap<string, MessagePerson> } = {}
 ): Promise<ThreadView> {
 	const room = await db
 		.prepare(`SELECT rev FROM chat_rooms WHERE id = ?`)
@@ -664,7 +835,9 @@ export async function readMessages(
 		.first<{ last_id: number }>();
 	const marker = read?.last_id ?? 0;
 	const viewer = { key: v.key, oversee: a.oversee };
-	const messages = results.map((m) => viewMessage(m, viewer, firstNameOf));
+	const messages = results.map((m) =>
+		withPerson(viewMessage(m, viewer, firstNameOf), m.author, opts.people)
+	);
 	await decorate(db, v, messages, a.kind !== 'thread' && !root);
 	await withPictures(db, messages, a.oversee);
 	return {
@@ -747,7 +920,12 @@ export async function markRead(
 }
 
 /** A room's pinned messages, newest pin first. Only shown ones: a taken-down pin drops off. */
-export async function listPins(db: D1Database, v: ChatViewer, a: OkAccess): Promise<ChatMessage[]> {
+export async function listPins(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	people?: ReadonlyMap<string, MessagePerson>
+): Promise<ChatMessage[]> {
 	const { results } = await db
 		.prepare(
 			`SELECT ${ROW_COLS} FROM chat_messages
@@ -756,7 +934,9 @@ export async function listPins(db: D1Database, v: ChatViewer, a: OkAccess): Prom
 		)
 		.bind(a.roomId, MAX_PINS)
 		.all<MessageRow>();
-	const pins = results.map((m) => viewMessage(m, { key: v.key, oversee: a.oversee }, firstNameOf));
+	const pins = results.map((m) =>
+		withPerson(viewMessage(m, { key: v.key, oversee: a.oversee }, firstNameOf), m.author, people)
+	);
 	await withPictures(db, pins, a.oversee);
 	return pins;
 }
@@ -1196,6 +1376,287 @@ export async function archiveRoom(
 	if (!r.meta?.changes) return false;
 	await audit(db, v.key, 'chat.room.archive', { room: roomId });
 	return true;
+}
+
+// ---------- room names and topics ----------
+
+/** The longest topic line. */
+export const MAX_TOPIC = 120;
+
+const cleanTopic = (raw: unknown): string | null => {
+	const t = (typeof raw === 'string' ? raw : '')
+		// eslint-disable-next-line no-control-regex
+		.replace(/[\u0000-\u001f\u007f]/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+	return [...t].length > MAX_TOPIC ? null : t;
+};
+
+/**
+ * Set (or clear) a room's topic line: team, custom and Leaders rooms, for the people who may
+ * manage that room (leaders anywhere, a team lead in their own team). A team room with no row yet
+ * gets one. Plain text, drawn as text; it never reaches a phone.
+ */
+export async function setRoomTopic(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: string,
+	raw: unknown,
+	now = new Date()
+): Promise<RoomOutcome & { rev?: number }> {
+	const a = await accessForRoom(db, v, roomId, now);
+	if (!a.ok || !['team', 'custom', 'leaders'].includes(a.kind) || !mayManageRoom(v.roles, a.team))
+		return { ok: false, message: 'You cannot change this room.' };
+	const topic = cleanTopic(raw);
+	if (topic === null) return { ok: false, message: `Keep the topic to ${MAX_TOPIC} characters.` };
+	await db
+		.prepare(
+			`INSERT INTO chat_rooms (id, kind, title, team, created_by, created_at, topic)
+			 VALUES (?, ?, ?, ?, ?, ?, ?)
+			 ON CONFLICT (id) DO UPDATE SET topic = excluded.topic`
+		)
+		.bind(
+			a.roomId,
+			a.kind,
+			a.kind === 'custom' ? a.title : '',
+			a.team,
+			v.key,
+			now.toISOString(),
+			topic
+		)
+		.run();
+	await audit(db, v.key, 'chat.room.topic', { room: a.roomId });
+	return { ok: true, id: a.roomId, rev: await bump(db, a.roomId) };
+}
+
+/** Rename a custom room (the people who may manage it). Team rooms keep their team's name. */
+export async function renameRoom(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: string,
+	raw: unknown,
+	now = new Date()
+): Promise<RoomOutcome & { rev?: number }> {
+	const a = await accessForRoom(db, v, roomId, now);
+	if (!a.ok || a.kind !== 'custom' || !mayManageRoom(v.roles, a.team))
+		return { ok: false, message: 'You cannot rename this room.' };
+	const title = cleanRoomTitle(raw);
+	if (!title) return { ok: false, message: 'Give the room a name of 2 to 40 characters.' };
+	await db
+		.prepare(`UPDATE chat_rooms SET title = ? WHERE id = ? AND kind = 'custom'`)
+		.bind(title, a.roomId)
+		.run();
+	await audit(db, v.key, 'chat.room.rename', { room: a.roomId });
+	return { ok: true, id: a.roomId, rev: await bump(db, a.roomId) };
+}
+
+// ---------- direct messages (2026-12-05) ----------
+
+export type DmOutcome = { ok: true; id: string } | { ok: false; message: string };
+const DM_NO = 'That is not available now.';
+
+/**
+ * Start (or reopen) a direct message with these people (Roster names the route resolved from
+ * opaque keys). Adults only, whatever chatMinors says: a young person, someone chat is not open
+ * to, or anyone unknown gives the same calm refusal, never a reason. A 1:1 between the same two
+ * people is reused (the pair key's unique index), never made twice. At most MAX_DM_PEOPLE.
+ */
+export async function openDm(
+	db: D1Database,
+	v: ChatViewer,
+	targets: readonly string[],
+	adminEmails: string | undefined,
+	now = new Date()
+): Promise<DmOutcome> {
+	const gate = await entry(db, v);
+	if (typeof gate === 'string' || !dmViewer(v, gate) || !can(v.roles, 'chat.post'))
+		return { ok: false, message: DM_NO };
+	const people = [...new Set(targets.map((t) => t.trim()).filter(Boolean))].filter(
+		(t) => t !== v.key
+	);
+	if (!people.length || people.length > MAX_DM_PEOPLE - 1) return { ok: false, message: DM_NO };
+	const minors = await minorsNow(db);
+	for (const t of people) {
+		if (minors.has(minorKey(t))) return { ok: false, message: DM_NO };
+		const p = await db
+			.prepare(`SELECT email FROM people WHERE rota = ?`)
+			.bind(t)
+			.first<{ email: string }>();
+		const acc = p?.email ? await accessByEmail(db, p.email, adminEmails) : null;
+		if (!acc || acc.role === 'guest' || !can(acc.roles, 'chat.read'))
+			return { ok: false, message: DM_NO };
+	}
+	const at = now.toISOString();
+	const all = [v.key, ...people];
+	if (people.length === 1) {
+		const pair = [...all].sort().join('\u0001');
+		await db
+			.prepare(
+				`INSERT OR IGNORE INTO chat_rooms (id, kind, title, created_by, created_at, dm_key)
+				 VALUES (?, 'dm', '', ?, ?, ?)`
+			)
+			.bind(`dm:${hex(6)}`, v.key, at, pair)
+			.run();
+		const r = await db
+			.prepare(`SELECT id FROM chat_rooms WHERE dm_key = ?`)
+			.bind(pair)
+			.first<{ id: string }>();
+		if (!r) return { ok: false, message: DM_NO };
+		await db.batch(
+			all.map((p) =>
+				db
+					.prepare(
+						`INSERT INTO chat_dm_members (room_id, person, joined_at) VALUES (?, ?, ?)
+						 ON CONFLICT (room_id, person) DO UPDATE SET left_at = NULL`
+					)
+					.bind(r.id, p, at)
+			)
+		);
+		await audit(db, v.key, 'chat.dm.open', { room: r.id, people: 2 });
+		return { ok: true, id: r.id };
+	}
+	const id = `dm:${hex(6)}`;
+	await db.batch([
+		db
+			.prepare(
+				`INSERT INTO chat_rooms (id, kind, title, created_by, created_at) VALUES (?, 'dm', '', ?, ?)`
+			)
+			.bind(id, v.key, at),
+		...all.map((p) =>
+			db
+				.prepare(`INSERT INTO chat_dm_members (room_id, person, joined_at) VALUES (?, ?, ?)`)
+				.bind(id, p, at)
+		)
+	]);
+	await audit(db, v.key, 'chat.dm.open', { room: id, people: all.length });
+	return { ok: true, id };
+}
+
+/** Leave a direct message: it leaves the person's list; the words stay for the others. */
+export async function leaveDm(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: string,
+	now = new Date()
+): Promise<ChangeOutcome> {
+	const a = await accessForRoom(db, v, roomId, now);
+	if (!a.ok || a.kind !== 'dm') return { ok: false };
+	const r = await db
+		.prepare(
+			`UPDATE chat_dm_members SET left_at = ? WHERE room_id = ? AND person = ? AND left_at IS NULL`
+		)
+		.bind(now.toISOString(), a.roomId, v.key)
+		.run();
+	if (!r.meta?.changes) return { ok: false };
+	await audit(db, v.key, 'chat.dm.leave', { room: a.roomId });
+	return { ok: true, roomId: a.roomId, rev: await bump(db, a.roomId) };
+}
+
+/** Name a group conversation (any member), or clear the name to go back to first names. */
+export async function renameDm(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: string,
+	raw: unknown,
+	now = new Date()
+): Promise<RoomOutcome & { rev?: number }> {
+	const a = await accessForRoom(db, v, roomId, now);
+	if (!a.ok || a.kind !== 'dm' || !a.dm?.group)
+		return { ok: false, message: 'Only a group conversation can be renamed.' };
+	const blank = typeof raw === 'string' && !raw.trim();
+	const title = blank ? '' : cleanRoomTitle(raw);
+	if (title === null) return { ok: false, message: 'Give it a name of 2 to 40 characters.' };
+	await db
+		.prepare(`UPDATE chat_rooms SET title = ? WHERE id = ? AND kind = 'dm' AND dm_key IS NULL`)
+		.bind(title, a.roomId)
+		.run();
+	await audit(db, v.key, 'chat.dm.rename', { room: a.roomId });
+	return { ok: true, id: a.roomId, rev: await bump(db, a.roomId) };
+}
+
+// ---------- presence (2026-12-05) ----------
+
+/**
+ * A heartbeat from an open, visible hub tab: `seen_at` now, and `active_at` now when the tab saw
+ * input lately. Only for someone chat is open to. The times never leave the server.
+ */
+export async function heartbeat(
+	db: D1Database,
+	v: ChatViewer,
+	active: boolean,
+	now = new Date()
+): Promise<boolean> {
+	if (typeof (await entry(db, v)) === 'string') return false;
+	const at = now.toISOString();
+	await db
+		.prepare(
+			`INSERT INTO chat_presence (person, seen_at, active_at) VALUES (?1, ?2, ?3)
+			 ON CONFLICT (person) DO UPDATE SET seen_at = excluded.seen_at,
+			   active_at = COALESCE(excluded.active_at, chat_presence.active_at)`
+		)
+		.bind(v.key, at, active ? at : null)
+		.run();
+	return true;
+}
+
+/** The other people in this person's live direct messages (for presence on the rail's DM rows). */
+export async function dmPartners(db: D1Database, v: ChatViewer): Promise<string[]> {
+	const gate = await entry(db, v);
+	if (typeof gate === 'string' || !dmViewer(v, gate)) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT DISTINCT m.person FROM chat_dm_members m
+			 JOIN chat_dm_members me ON me.room_id = m.room_id AND me.person = ?1 AND me.left_at IS NULL
+			 WHERE m.left_at IS NULL AND m.person != ?1`
+		)
+		.bind(v.key)
+		.all<{ person: string }>();
+	return results.map((r) => r.person);
+}
+
+/** The person's own Invisible choice (shows them as offline to everyone). D1, never localStorage. */
+export async function setInvisible(db: D1Database, v: ChatViewer, on: boolean): Promise<boolean> {
+	if (typeof (await entry(db, v)) === 'string') return false;
+	await db
+		.prepare(
+			`INSERT INTO chat_presence (person, invisible) VALUES (?, ?)
+			 ON CONFLICT (person) DO UPDATE SET invisible = excluded.invisible`
+		)
+		.bind(v.key, on ? 1 : 0)
+		.run();
+	await audit(db, v.key, 'chat.invisible', { on });
+	return true;
+}
+
+export async function isInvisible(db: D1Database, v: ChatViewer): Promise<boolean> {
+	const r = await db
+		.prepare(`SELECT invisible FROM chat_presence WHERE person = ?`)
+		.bind(v.key)
+		.first<{ invisible: number }>();
+	return !!r?.invisible;
+}
+
+/**
+ * Online, idle or offline for these person keys, in one query. The caller decides who may be
+ * asked about (people in a room the viewer can open, their DM partners); never a time.
+ */
+export async function presenceFor(
+	db: D1Database,
+	keys: readonly string[],
+	now = new Date()
+): Promise<Map<string, Presence>> {
+	const out = new Map<string, Presence>();
+	if (!keys.length) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT person, seen_at, active_at, invisible FROM chat_presence
+			 WHERE person IN (SELECT value FROM json_each(?))`
+		)
+		.bind(JSON.stringify([...new Set(keys)]))
+		.all<{ person: string; seen_at: string | null; active_at: string | null; invisible: number }>();
+	const rows = new Map(results.map((r) => [r.person, r]));
+	for (const k of keys) out.set(k, presenceOf(rows.get(k), now));
+	return out;
 }
 
 // ---------- mentions and replies ----------
@@ -1776,9 +2237,11 @@ interface KnownRoom {
 	archived_at: string | null;
 	/** Who made it: an ask thread's asker (the one person besides leaders who may read it). */
 	created_by?: string;
+	/** A 1:1 direct message's pair key (null for a group DM and every other room). */
+	dm_key?: string | null;
 }
 
-const ROOM_COLS = `id, kind, team, title, subject_kind, subject_id, archived_at, created_by`;
+const ROOM_COLS = `id, kind, team, title, subject_kind, subject_id, archived_at, created_by, dm_key`;
 
 /**
  * Which of these rooms the viewer may open, with what. The same answer `accessForRoom` gives each
@@ -1790,9 +2253,19 @@ async function readableAmong(
 	v: ChatViewer,
 	gate: Gate,
 	rooms: readonly KnownRoom[],
-	now: Date
+	now: Date,
+	// Direct messages are only ever their members' (search). Oversight and the report queue pass
+	// false, so a leader who is a member still never sees a DM there.
+	opts: { dm?: boolean } = {}
 ): Promise<Map<string, OkAccess>> {
 	const out = new Map<string, OkAccess>();
+	const dmIds =
+		opts.dm !== false && dmViewer(v, gate)
+			? rooms.filter((r) => isDmRoomId(r.id) && r.kind === 'dm').map((r) => r.id)
+			: [];
+	const [dmLive, minors] = dmIds.length
+		? await Promise.all([dmMembers(db, dmIds), minorsNow(db)])
+		: [new Map<string, string[]>(), new Map()];
 	const sundays = rooms.filter((r) => r.id.startsWith('sunday:')).map((r) => r.id);
 	const subjects = (kind: ThreadKind) =>
 		rooms
@@ -1846,7 +2319,12 @@ async function readableAmong(
 		else if (r.id === LEADERS_ROOM) a = leadersRoom(v, gate);
 		else if (r.id.startsWith('sunday:')) a = sundayRoom(v, facts.get(r.id) ?? null);
 		else if (r.id.startsWith('ask:')) a = askRoom(v, r.id, r);
-		else if (r.kind === 'custom') a = customRoom(v, r.id, r, gate);
+		else if (isDmRoomId(r.id)) {
+			if (!dmIds.includes(r.id)) continue;
+			const members = dmLive.get(r.id) ?? [];
+			const minorOther = members.some((p) => p !== v.key && minors.has(minorKey(p)));
+			a = dmRoom(v, r.id, r, members, gate, minorOther);
+		} else if (r.kind === 'custom') a = customRoom(v, r.id, r, gate);
 		if (a.ok) out.set(r.id, r.archived_at ? { ...a, mayPost: false, pin: false } : a);
 	}
 	return out;
@@ -1907,6 +2385,8 @@ function roomTitleOf(r: KnownRoom, subjectTitle?: string): string {
 		const who = r.created_by && !r.created_by.startsWith('guest:') ? r.created_by : '';
 		return `${ASK_LABEL}: ${firstNameOf(who)}`;
 	}
+	// Never the members' names: the index row is the same for every member.
+	if (r.kind === 'dm') return DM_LABEL;
 	const team = (ROOM_TEAMS as readonly string[]).includes(r.team ?? '') ? (r.team as TeamId) : null;
 	return roomLabel({ kind: r.kind, team, title: r.title });
 }
@@ -2092,7 +2572,31 @@ export interface ChatReportItem {
 	/** The reporter's first name: leaders only, never the writer or the team. */
 	from: string;
 	at: string;
+	/** Where it opens; '' for a direct message (leaders cannot open those). */
 	href: string;
+	/** A direct message only: the writer's first name and up to 3 messages before it. */
+	writer?: string;
+	before?: { who: string; words: string; at: string }[];
+}
+
+/**
+ * Up to DM_REPORT_CONTEXT shown messages before a reported direct message, oldest first. The
+ * report decision is the ONLY place leaders read any of a direct message; never the whole thread.
+ */
+async function dmContext(
+	db: D1Database,
+	roomId: string,
+	messageId: number
+): Promise<{ who: string; words: string; at: string }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT author, body, at FROM chat_messages
+			 WHERE room_id = ? AND id < ? AND taken_down_at IS NULL AND hidden_at IS NULL
+			 ORDER BY id DESC LIMIT ?`
+		)
+		.bind(roomId, messageId, DM_REPORT_CONTEXT)
+		.all<{ author: string; body: string; at: string }>();
+	return results.reverse().map((m) => ({ who: firstNameOf(m.author), words: m.body, at: m.at }));
 }
 
 /**
@@ -2110,7 +2614,7 @@ export async function reportsForQueue(
 		if (typeof gate === 'string') return [];
 		const { results } = await db
 			.prepare(
-				`SELECT p.id AS report_id, p.reason, p.at, p.reporter, m.id AS message_id, m.body,
+				`SELECT p.id AS report_id, p.reason, p.at, p.reporter, m.id AS message_id, m.body, m.author,
 				        m.reply_to, m.taken_down_at, m.hidden_at, r.id, r.kind, r.team, r.title,
 				        r.subject_kind, r.subject_id, r.archived_at, r.created_by
 				 FROM chat_reports p
@@ -2126,6 +2630,7 @@ export async function reportsForQueue(
 					reporter: string;
 					message_id: number;
 					body: string;
+					author: string;
 					reply_to: number | null;
 					taken_down_at: string | null;
 					hidden_at: string | null;
@@ -2146,12 +2651,31 @@ export async function reportsForQueue(
 					created_by: x.created_by
 				});
 		const [readable, titles] = await Promise.all([
-			readableAmong(db, v, gate, [...rooms.values()], now),
+			readableAmong(db, v, gate, [...rooms.values()], now, { dm: false }),
 			subjectTitles(db, [...rooms.values()])
 		]);
 		const out: ChatReportItem[] = [];
 		for (const x of results) {
 			const room = x.id;
+			// A reported direct message: leaders see the message and up to 3 before it, here only.
+			if (x.kind === 'dm') {
+				out.push({
+					id: String(x.report_id),
+					messageId: x.message_id,
+					room,
+					roomTitle: DM_LABEL,
+					place: 'in a direct message',
+					words: x.body,
+					state: x.hidden_at ? 'hidden' : x.taken_down_at ? 'down' : 'shown',
+					reason: x.reason,
+					from: firstNameOf(x.reporter),
+					at: x.at,
+					href: '',
+					writer: firstNameOf(x.author),
+					before: await dmContext(db, room, x.message_id)
+				});
+				continue;
+			}
 			if (!readable.has(room)) continue;
 			const r = rooms.get(room)!;
 			out.push({
@@ -2198,9 +2722,26 @@ export async function settleReport(
 		.first<{ message_id: number }>();
 	if (!p) return { ok: false };
 	const roomId = await roomOf(db, p.message_id);
-	if (!roomId || !(await accessForRoom(db, v, roomId, now)).ok) return { ok: false };
+	if (!roomId) return { ok: false };
+	// A direct message: leaders cannot open it, so the open report itself is the permission, for
+	// this one message only. Everything else asks the room's own door as before.
+	const dm = isDmRoomId(roomId);
+	if (dm) {
+		if (typeof (await entry(db, v)) === 'string') return { ok: false };
+	} else if (!(await accessForRoom(db, v, roomId, now)).ok) return { ok: false };
 	let rev = 0;
-	if (decision === 'hide') {
+	if (decision === 'hide' && dm) {
+		const h = await db
+			.prepare(
+				`UPDATE chat_messages SET hidden_at = ?, hidden_by = ? WHERE id = ? AND hidden_at IS NULL`
+			)
+			.bind(now.toISOString(), v.key, p.message_id)
+			.run();
+		if (h.meta?.changes) {
+			await audit(db, v.key, 'chat.hide', { message: p.message_id, room: roomId });
+			rev = await bump(db, roomId);
+		}
+	} else if (decision === 'hide') {
 		const h = await setHidden(db, v, p.message_id, true, now);
 		// Already hidden (or taken down by its writer) is fine: the report still closes.
 		if (h.ok) rev = h.rev;
@@ -2281,8 +2822,9 @@ export async function oversight(
 	const gate = await entry(db, v);
 	if (typeof gate === 'string') return null;
 	const settings = await getHubSettings(db);
+	// Never a direct message: they are private from leaders (counts and the record included).
 	const { results: stored } = await db
-		.prepare(`SELECT ${ROOM_COLS} FROM chat_rooms`)
+		.prepare(`SELECT ${ROOM_COLS} FROM chat_rooms WHERE kind != 'dm'`)
 		.all<KnownRoom>();
 	const all = new Map(stored.map((r) => [r.id, r]));
 	for (const t of ROOM_TEAMS) {
@@ -2310,7 +2852,7 @@ export async function oversight(
 		});
 	const rooms = [...all.values()];
 	const [readable, titles, counts, reports, minors, record] = await Promise.all([
-		readableAmong(db, v, gate, rooms, now),
+		readableAmong(db, v, gate, rooms, now, { dm: false }),
 		subjectTitles(db, rooms),
 		db
 			.prepare(

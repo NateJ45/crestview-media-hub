@@ -12,6 +12,7 @@
 	import { isPreviewing } from '#lib/home/preview.js';
 	import { LiveRota } from '#lib/live.svelte.js';
 	import { setLiveSocket } from '#lib/live-run-client.svelte.js';
+	import PresenceBeat from '#lib/components/chat/PresenceBeat.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -62,4 +63,6 @@
 	{:else if data.newThanks.length && !booth}
 		<ThanksMoment thanks={data.newThanks} />
 	{/if}
+	<!-- Presence (README "Team chat"): a heartbeat while chat is open to this person. -->
+	{#if data.chatOn && !previewing}<PresenceBeat />{/if}
 </AppShell>

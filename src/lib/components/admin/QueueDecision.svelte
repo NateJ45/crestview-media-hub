@@ -19,7 +19,11 @@
 		reason: string;
 		from: string;
 		at: string;
+		/** '' for a direct message: leaders cannot open those, only read the report here. */
 		href: string;
+		/** A direct message only: the writer's first name and up to 3 messages before it. */
+		writer?: string;
+		before?: { who: string; words: string; at: string }[];
 	}
 	export interface QueueFault {
 		id: string;
@@ -165,7 +169,7 @@
 					form: `${uid}-keep`,
 					busy: busy && settling === 'keep'
 				},
-				{ label: 'Open the room', href: report.href }
+				...(report.href ? [{ label: 'Open the room', href: report.href }] : [])
 			];
 		else if (enquiry)
 			actions = [
@@ -210,10 +214,24 @@
 	</div>
 {:else if report}
 	<div class="body">
+		{#if report.before?.length}
+			<div class="before" aria-label="The messages just before it">
+				{#each report.before as b, i (i)}
+					<p><strong>{b.who}</strong> {b.words}</p>
+				{/each}
+			</div>
+		{/if}
 		<figure class="quote">
-			<figcaption>{report.roomTitle}</figcaption>
+			<figcaption>
+				{report.roomTitle}{report.writer ? `, from ${report.writer}` : ''}
+			</figcaption>
 			<blockquote>{report.words}</blockquote>
 		</figure>
+		{#if !report.href}
+			<p class="sub">
+				A private message. Leaders see only this message and the few before it, here.
+			</p>
+		{/if}
 		<dl>
 			<div>
 				<dt>Reported by</dt>
@@ -341,6 +359,20 @@
 	}
 	form {
 		display: none;
+	}
+	.before {
+		display: grid;
+		gap: var(--s-1);
+		padding-inline-start: var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.before p {
+		margin: 0;
+	}
+	.before strong {
+		color: var(--ink);
+		font-weight: var(--w-semi);
 	}
 	.quote {
 		margin: 0;

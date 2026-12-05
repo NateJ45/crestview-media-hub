@@ -11,6 +11,7 @@
 	rooms={data.chatRooms.rooms}
 	mayCreate={data.chatRooms.mayCreate}
 	mayAsk={data.chatRooms.mayAsk}
+	directs={data.chatRooms.dms}
 >
 	{@render children()}
 </ChatFrame>
