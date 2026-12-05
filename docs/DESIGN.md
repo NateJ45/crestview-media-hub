@@ -2175,6 +2175,17 @@ Slice 2 adds no new layout, only existing parts: a "Check supervision" `Supervis
 
 `/my/shoots/card/[job]` (`FieldCardView` in `components/creative/`; the route stays thin for `ui:budget`). Read at arm's length on a phone mid-shoot, so the first screen is the glance part: "Set it once" as instrument readouts (label in caps over a big value, `--t-xl`, `--t-lg` for values longer than seven characters so a word never breaks, a quiet note under it), then "Every shot" as big numbered steps in the job colour, then "Fix it" as when, arrow, do rows. From 1280px the readouts and steps sit left (7fr) and the fix list right (5fr). Shots, habits, rules, before and after follow as folds, shut by default (`transition:expand`); before and after are tick rows (optimistic, reverted on a refusal). Job colour comes from `--photo` / `--video` tokens beside the job word, never state; "Being checked" is the neutral `StatusChip`. Section icons are `card-*` keys in `semantics.ts`. The print stylesheet keeps only the glance part. Picks: camera app readouts and instrument panels for the dials, recipe apps' numbered steps, airline safety cards for the fix list (Mobbin, 2026-12-04).
 
+## Shot spots
+
+`/my/shoots/spots/[id]` (`ShotMapView`) and `/admin/shoots/spots/[id]` (`ShotEditor`), both over `ShotCanvas` in `components/creative/`: its own SVG over the booth map model, so the signal canvas stays the Booth map's.
+
+- **Canvas:** a floor with a quiet dot grid. A spot is a raised pin card: a 72-unit sample thumbnail (or a round icon pin in the job tint when there is none), the spot's name and the job word in the job colour (`--photo`, `--video`, accent for both). A keep-clear area is a hatched block with a dashed edge, a "KEEP CLEAR" tag with a no-entry icon, and its name: shape and words, never colour alone. Picked or hovered cards take a 3px job-colour edge; focus a 4px accent edge. Zoom out, Zoom in and Fit as text buttons. A lit set (a shoot's spots, or "Spots for") dims the rest to a third.
+- **Spot sheet** (`SpotSheet`, right side): the sample picture first with dot paging, then Lens and settings, Light and Keep clear as facts, tag chips, and "Suggest a change".
+- **Layout:** the map fills the width; from 1280px a 22rem "Spots" card list sits beside it (the editor's inspector likewise), and the keep-clear areas are listed under. Below 1280px the list follows the map.
+- **Editor:** the room card (name, room, size), the canvas with Add spot, Add keep-clear and Undo, and an inspector (type as a segmented control, then name, job, lens, light, keep clear, tag chips and the sample picker grid). A sticky Save bar.
+- **Where to stand** (`WhereToStand` on the shoot sheet): a bordered list of the chosen spots (pin in the job tint, name, job word) and "Open the map of <room>"; a leader with none chosen gets a dashed "Choose where to stand" row.
+- **Picks** (Mobbin, 2026-12-04): AllTrails' pin that opens a photo-first sheet, Airbnb's photo card over a map, Snapchat's sample strip for the paging; none copied.
+
 ## Social desk
 
 Week board (2026-12-03): By stage or By day (`DayBoard`, `social-day.ts`); By day is a list under 1280px and seven columns from it, "Any day" last; a card keeps its stage as a word. Add an idea's Day starts on the first empty day.
