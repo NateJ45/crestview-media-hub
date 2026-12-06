@@ -24,7 +24,8 @@ import {
 	setWishVote,
 	updateUpkeep,
 	upkeepForQueue,
-	upkeepLog
+	upkeepLog,
+	upkeepLogs
 } from './gear-upkeep';
 
 let db: ReturnType<typeof memoryD1>;
@@ -149,6 +150,35 @@ describe('upkeep jobs', () => {
 			ok: false,
 			reason: 'missing'
 		});
+	});
+
+	it('reads every job’s log in one query, the same rows as one job at a time', async () => {
+		const made = [];
+		for (const what of ['Replace mic batteries', 'Clean the lenses', 'Test the radios']) {
+			const r = await createUpkeep(db, 'Pat Example', job({ what }), at('2027-01-01'));
+			if (!r.ok || !('id' in r)) throw new Error('create');
+			made.push(r);
+		}
+		const [a, b, c] = made;
+		// Job a is done three times (each tap names the date it saw), job b once, job c never.
+		let seen = (await listUpkeep(db)).find((j) => j.id === a.id)!.nextDue;
+		for (const [day, note] of [
+			['2027-01-12', 'one'],
+			['2027-02-12', 'two'],
+			['2027-03-12', 'three']
+		]) {
+			const r = await markUpkeepDone(db, 'Sam Sample', a.id, seen, note, at(day));
+			if (!r.ok) throw new Error('x');
+			seen = r.nextDue;
+		}
+		const bDue = (await listUpkeep(db)).find((j) => j.id === b.id)!.nextDue;
+		await markUpkeepDone(db, 'Jo Other', b.id, bDue, '', at('2027-01-20'));
+		const many = await upkeepLogs(db, [a.id, b.id, c.id, a.id], 2);
+		expect(many.get(a.id)).toEqual(await upkeepLog(db, a.id, 2));
+		expect(many.get(a.id)?.map((l) => l.note)).toEqual(['three', 'two']);
+		expect(many.get(b.id)).toEqual(await upkeepLog(db, b.id, 2));
+		expect(many.has(c.id)).toBe(false);
+		expect((await upkeepLogs(db, [])).size).toBe(0);
 	});
 
 	it('due list, edit re-rolls from last done, archive hides but keeps rows', async () => {

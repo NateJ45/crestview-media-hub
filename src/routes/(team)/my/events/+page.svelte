@@ -33,12 +33,18 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
+	import { viewParam } from '#lib/view-param.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
+	// The view is the URL's ?tab=, read here and not by the load, so a tab click re-slices what
+	// the page already holds and never waits for the server (src/lib/view-param.ts).
+	const tab = $derived(
+		viewParam(page.url, 'tab', ['upcoming', 'mine', 'past'] as const, 'upcoming')
+	);
 	type Row = (typeof data.upcoming)[number];
-	const shown = $derived(data[data.tab] as Row[]);
+	const shown = $derived(data[tab] as Row[]);
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
 		{
@@ -49,9 +55,7 @@
 		{ href: '/my/events?tab=mine', label: countLabel('Mine', data.mine.length), sem: 'details' },
 		{ href: '/my/events?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' }
 	]);
-	const currentHref = $derived(
-		data.tab === 'upcoming' ? '/my/events' : `/my/events?tab=${data.tab}`
-	);
+	const currentHref = $derived(tab === 'upcoming' ? '/my/events' : `/my/events?tab=${tab}`);
 
 	let selectedId = $state<string | null>(null);
 	let open = $state(false);
@@ -186,7 +190,7 @@
 
 	<Tabs items={tabs} current={currentHref} label="Event views" phone="chips" />
 
-	<div class={data.tab === 'mine' ? '' : 'col-rail'}>
+	<div class={tab === 'mine' ? '' : 'col-rail'}>
 		<div>
 			{#if shown.length}
 				<DayGroups items={shown} today={data.today} label="Events, by day">
@@ -242,20 +246,20 @@
 				</DayGroups>
 			{:else}
 				<EmptyState
-					title={data.tab === 'mine'
+					title={tab === 'mine'
 						? 'You are on no events yet'
-						: data.tab === 'past'
+						: tab === 'past'
 							? 'No past events yet'
 							: 'No events coming up'}
 					icon="calendar"
 				>
-					{data.tab === 'mine'
+					{tab === 'mine'
 						? 'When you take a place on an event, or a lead puts you in, it shows here and with your Sundays.'
 						: 'When a lead or leader adds an event for your team, you will see it here.'}
 				</EmptyState>
 			{/if}
 		</div>
-		{#if data.tab !== 'mine'}
+		{#if tab !== 'mine'}
 			<aside class="rail from-1024" aria-label="Your places">
 				<SectionHeader
 					title="Your places"

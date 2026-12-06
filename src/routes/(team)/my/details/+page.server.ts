@@ -40,9 +40,12 @@ const AWAY_WEEKS = 16;
 /** The viewer's own profile, with what only they may see. */
 async function myProfile(locals: App.Locals, people: Awaited<ReturnType<typeof listPeople>>) {
 	const key = personKey(locals);
-	const [p, meta] = await Promise.all([getProfile(env.DB, key), getMeta(env.DB)]);
+	const [p, meta, locked] = await Promise.all([
+		getProfile(env.DB, key),
+		getMeta(env.DB),
+		sharingIsLocked(env.DB, key)
+	]);
 	const coordinator = parseCoordinators(meta?.setup?.coordinators).includes(faceKey(key));
-	const locked = await sharingIsLocked(env.DB, key);
 	return {
 		rota: key,
 		displayName: p.displayName,
@@ -68,13 +71,19 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	const rota = locals.rota!;
 	const today = todayIso();
-	const [meta, people, rows, training, paths, marks] = await Promise.all([
+	// One step: the profile chains onto the people list it needs, and the under-18 view starts
+	// beside everything else instead of after it.
+	const peopleP = listPeople(env.DB);
+	const [meta, people, rows, training, paths, marks, profile, under18] = await Promise.all([
 		getMeta(env.DB),
-		listPeople(env.DB),
+		peopleP,
 		servicesInRange(env.DB, today, addDays(today, AWAY_WEEKS * 7)),
 		listTraining(env.DB),
 		livePaths(env.DB),
-		progressFor(env.DB, rota)
+		progressFor(env.DB, rota),
+		can(locals.roles, 'team.directory') ? peopleP.then((ps) => myProfile(locals, ps)) : null,
+		// Their own record only, with no guardian details; null for everyone 18 and over.
+		ownMinorView(env.DB, rota)
 	]);
 	const me = people.find((p) => p.rota === rota);
 	const row = me ? trainingRow(training, me) : undefined;
@@ -94,9 +103,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		};
 	});
 	return {
-		profile: can(locals.roles, 'team.directory') ? await myProfile(locals, people) : null,
-		// Their own record only, with no guardian details; null for everyone 18 and over.
-		under18: await ownMinorView(env.DB, rota),
+		profile,
+		under18,
 		learning,
 		wishes: me ? wishesOf(me) : null,
 		choices: {

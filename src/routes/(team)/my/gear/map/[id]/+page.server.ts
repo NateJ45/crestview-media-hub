@@ -17,17 +17,27 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
 	requireCan(locals, 'gear.read', url);
-	const map = await getViewMap(env.DB, params.id);
+	// One step: the pictures chain onto the map, the open plans start beside it.
+	const mapP = getViewMap(env.DB, params.id);
+	const [map, photos, plans] = await Promise.all([
+		mapP,
+		mapP.then((m) =>
+			m
+				? gearPhotos(
+						env.DB,
+						m.boxes.map((b) => ({ photo: b.gear?.photo ?? '' }))
+					)
+				: {}
+		),
+		openPlansFor(env.DB, params.id)
+	]);
 	if (!map) error(404, 'That map is not here any more. Ask a leader.');
 	return {
 		map,
-		photos: await gearPhotos(
-			env.DB,
-			map.boxes.map((b) => ({ photo: b.gear?.photo ?? '' }))
-		),
+		photos,
 		pick: url.searchParams.get('pick') ?? '',
 		trace: url.searchParams.get('trace') ?? '',
-		plans: (await openPlansFor(env.DB, params.id)).map((p) => ({
+		plans: plans.map((p) => ({
 			id: p.id,
 			name: p.name,
 			stage: p.stage
