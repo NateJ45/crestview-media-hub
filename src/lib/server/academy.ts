@@ -90,7 +90,7 @@ export async function loadCourses(db: D1Database, roles: readonly AnyRole[], per
 				href: going.progress.nextId
 					? `/my/learn/c/${going.slug}/${going.progress.nextId}`
 					: `/my/learn/c/${going.slug}/quiz`,
-				next: going.progress.nextId ? 'Next lesson' : 'Take the quiz',
+				next: going.progress.nextId ? 'Next lesson' : 'Take the final exam',
 				/** The lesson the button opens (null when the quiz is next). */
 				nextTitle: going.progress.nextId ? (nextTitle ?? 'Next lesson') : null,
 				/** The next lesson's own summary (its guide's), and its minutes. */

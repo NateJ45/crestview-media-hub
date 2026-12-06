@@ -534,7 +534,9 @@
 		--t-read: 1.1875rem;
 		--card-pad: 1.25rem;
 		--rail-top: var(--rail-h);
-		--moment-bottom: calc(var(--frame) + var(--gutter) + var(--strip-clear));
+		--moment-bottom: calc(
+			var(--frame) + var(--gutter) + var(--strip-clear) + var(--action-foot, 0px)
+		);
 	}
 }
 /* A chat room's message bar sits where a moment would: the moment stands above it. */

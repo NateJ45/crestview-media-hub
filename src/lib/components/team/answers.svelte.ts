@@ -18,6 +18,10 @@ export interface AnswerHooks {
 	undone?: () => void;
 }
 
+/** The answer toast on screen for each Sunday: a newer answer replaces it, so an old
+ *  "you'll be there" never sits beside "taken back" with an Undo of its own. */
+const answerToast = new Map<string, number>();
+
 export class Answers {
 	/** One answer at a time: a second tap while one is out is dropped. */
 	saying = $state(false);
@@ -54,7 +58,9 @@ export class Answers {
 				delete this.said[id];
 				hooks.flipped?.();
 				if (r.type !== 'success') return;
-				toast.show({
+				const old = answerToast.get(id);
+				if (old !== undefined) toast.dismiss(old);
+				const shown = toast.show({
 					// Names the Sunday, so an Undo a few seconds later is never about "it".
 					message: yes
 						? `Thanks, you'll be there on ${day}.`
@@ -65,6 +71,7 @@ export class Answers {
 						hooks.undone?.();
 					}
 				});
+				answerToast.set(id, shown);
 			}
 		};
 	}

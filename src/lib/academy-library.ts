@@ -126,7 +126,7 @@ export const guideState = (r: Pick<Reading, 'percent' | 'readAt'> | undefined): 
 const COURSE_STATE: Record<string, string> = {
 	'not-started': '',
 	started: 'In progress',
-	'lessons-done': 'Quiz to take',
+	'lessons-done': 'Exam to take',
 	passed: 'Passed'
 };
 

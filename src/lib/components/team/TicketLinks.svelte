@@ -8,10 +8,13 @@
 	import { roomHref } from '#lib/chat-ui.js';
 
 	let {
+		date,
 		checklist = null,
 		swap = '',
 		crew = ''
 	}: {
+		/** The ticket's own day: the team and order links open that day, not this week's. */
+		date: string;
 		/** The checklist for this Sunday; `steps` 0 (nothing to tick yet) leaves the count off. */
 		checklist?: { href: string; done: number; steps: number } | null;
 		/** Where "Offer a swap" for this Sunday goes, '' for none. */
@@ -34,8 +37,12 @@
 				words: 'Checklist',
 				sub: checklist.steps > 0 ? `${checklist.done} of ${checklist.steps} done` : undefined
 			},
-			{ href: '/my/this-sunday', icon: 'team', words: "Who's on" },
-			{ href: '/my/this-sunday/order', icon: 'slides', words: 'Order of service' },
+			{ href: `/my/this-sunday?date=${date.slice(0, 10)}`, icon: 'team', words: "Who's on" },
+			{
+				href: `/my/this-sunday/order?date=${date.slice(0, 10)}&back=home`,
+				icon: 'slides',
+				words: 'Order of service'
+			},
 			swap && { href: swap, icon: 'route', words: 'Offer a swap' },
 			crew && { href: roomHref(crew), icon: 'chat', words: 'Crew chat' }
 		].filter(Boolean) as Way[]

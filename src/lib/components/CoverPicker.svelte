@@ -1,6 +1,6 @@
 <script lang="ts">
-	// "Did you already arrange cover?" (who could cover): for each job someone can't make, the people free and trained that day,
-	// and "Has one of them already said yes?" chips (fields suggest_<slot>; the server keeps a
+	// "Has someone already said yes?" (who could cover): for each job someone can't make, the people free and trained that day,
+	// as chips (fields suggest_<slot>; the server keeps a
 	// name only if it is on this list). Used by the "can't make it" form on My Sundays and by
 	// the one-tap email link page, so both show the same list.
 	import { Badge } from '#lib/components/ui/index.js';
@@ -31,16 +31,16 @@
 
 {#if jobs.length}
 	<section class="cover" aria-labelledby="cover-h-{id}">
-		<h3 class="cover-h" id="cover-h-{id}">Did you already arrange cover?</h3>
+		<h3 class="cover-h" id="cover-h-{id}">Has someone already said yes?</h3>
 		{#each coverJobs as j (j.slot)}
 			{@const names = cover[j.slot] ?? []}
 			<fieldset class="pick">
 				<legend>
 					{#if jobs.length > 1}<Badge tone={j.tone}>{j.role}</Badge>{/if}
-					Has one of them already said yes?
+					Who could cover {j.role}
 				</legend>
 				<p class="hint-p">
-					Free that day and trained for {j.role}. You don't have to ask anyone: the leaders will.
+					These people are free that day. You don't have to ask anyone: the leaders will.
 				</p>
 				<!-- Two columns of equal tiles. "No one yet" takes the whole first row when the names
 				     come to an even number, so the grid never ends on a lone tile. -->
