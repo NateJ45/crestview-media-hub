@@ -5,7 +5,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { answersFrom, beingChecked, doneParam, lessonSlug, publicCheck } from '#lib/courses.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import { lessonTrainer, mayOpenTrainers } from '#lib/trainers.js';
-import { requireAcademy } from '#lib/server/guards.js';
+import { requireAcademy, requireNotActing } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import {
 	attempts,
@@ -104,6 +104,8 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 export const actions: Actions = {
 	check: async ({ locals, url, params, request }) => {
 		requireAcademy(locals, url);
+		// Lesson checks are the child's own (reading still counts when a guardian looks).
+		requireNotActing(locals);
 		const rota = personKey(locals);
 		if (!(await liveCourseFor(env.DB, locals.roles, params.course)))
 			error(404, 'That course is not open at the moment.');

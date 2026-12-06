@@ -2,7 +2,15 @@
 // which push services the hub talks to. Placeholder names only.
 import { describe, expect, it } from 'vitest';
 import { KIND_META, type ForYouKind, type NoticeItem } from './notices';
-import { allowedEndpoint, churchTime, isQuiet, messageFor, pushable } from './push-rules';
+import {
+	allowedEndpoint,
+	childFirstName,
+	childItem,
+	churchTime,
+	isQuiet,
+	messageFor,
+	pushable
+} from './push-rules';
 
 const at = (iso: string) => new Date(iso);
 
@@ -154,5 +162,44 @@ describe('push services', () => {
 			null
 		])
 			expect(allowedEndpoint(bad)).toBe(false);
+	});
+});
+
+describe("a linked child's notice on a guardian's device", () => {
+	const kid = (kind: ForYouKind, extra: Partial<NoticeItem> = {}) =>
+		childItem(item(kind, { key: `${kind}:7`, ...extra }), 'Sam L');
+
+	it('puts the first name in front of the same narrow words', () => {
+		const own = messageFor(
+			[item('ask', { key: 'ask:7', title: 'Can you cover Sound on Sun 6 Dec?' })],
+			1
+		);
+		const m = messageFor([kid('ask', { title: 'Can you cover Sound on Sun 6 Dec?' })], 1);
+		expect(m.title).toBe(`Sam: ${own.title}`);
+		expect(m.body).toBe(own.body);
+		// The guardian switches to the child inside the hub: no link to the child's own page.
+		expect(m.url).toBe('/my');
+	});
+
+	it('never carries the rota name, the key or a surname', () => {
+		const m = messageFor([kid('confirm', { title: 'You are on Sound', detail: 'Arrive by 9' })], 1);
+		expect(JSON.stringify(m)).not.toMatch(/Sam L|child\||Lee/);
+	});
+
+	it('folds several into the plain count, naming nobody', () => {
+		const m = messageFor([kid('ask'), kid('confirm')], 2);
+		expect(m.title).toBe('2 things need you');
+		expect(m.body).not.toMatch(/Sam/);
+	});
+
+	it('falls back to "Child" when a name has no letters, and strips marks that are not names', () => {
+		expect(childFirstName('Sam L')).toBe('Sam');
+		expect(childFirstName("O'Neil Jr")).toBe("O'Neil");
+		expect(childFirstName('123')).toBe('Child');
+		expect(childFirstName('Sam|<b>')).toBe('Samb');
+	});
+
+	it('a child with the same first name and the same notice stays a separate item', () => {
+		expect(kid('ask').key).not.toBe(childItem(item('ask', { key: 'ask:7' }), 'Sam K').key);
 	});
 });

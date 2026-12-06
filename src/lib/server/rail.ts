@@ -29,6 +29,7 @@ import { offersForAdmin } from './slot-offers.js';
 import { signOffsWaiting } from './training-paths.js';
 import { interestsForQueue } from './interests.js';
 import { licencesDue } from './licensing.js';
+import { childAsksForQueue } from './guardians.js';
 import { peopleQueueExtras } from './people-queue.js';
 import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from './back-after-all.js';
@@ -201,7 +202,8 @@ async function countNeeds(
 		licences,
 		shoots,
 		upkeep,
-		prep
+		prep,
+		childAsks
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -225,7 +227,8 @@ async function countNeeds(
 		can(roles, 'licences.manage') ? licencesDue(db, today).catch(() => []) : [],
 		shootsForQueue(db, roles, today),
 		upkeepForQueue(db, roles, today),
-		can(roles, 'prep.manage') ? needsForQueue(db, new Date(), today) : []
+		can(roles, 'prep.manage') ? needsForQueue(db, new Date(), today) : [],
+		can(roles, 'guardians.manage') ? childAsksForQueue(db) : []
 	]);
 	const people = await peoplePromise;
 	const chatReports = await chatPromise;
@@ -258,6 +261,7 @@ async function countNeeds(
 				shoots,
 				upkeep,
 				prep,
+				childAsks,
 				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 			},
 			// The sync line is left out of the count: the rail shows the sync state itself.

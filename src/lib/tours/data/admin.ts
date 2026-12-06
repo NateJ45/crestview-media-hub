@@ -698,6 +698,35 @@ export const adminTours: Tour[] = [
 		]
 	),
 	tour(
+		'admin-linked-children',
+		'Linked children',
+		'guardians.manage',
+		['/admin/people/children'],
+		[
+			at(
+				null,
+				'A guardian asked',
+				'They want their child on the rota. The child has no email of their own.'
+			),
+			at(
+				null,
+				'Pick the Roster row',
+				'Or add the child to the Roster with no email. Nobody is emailed.'
+			),
+			at(
+				null,
+				'The Guardian column',
+				"Your OK writes the Roster's Guardian column, so the parent signs in for the child."
+			),
+			at(
+				null,
+				'Mark them under 18',
+				'On the Under 18s page, with their consent, if that is not done yet.'
+			),
+			at(null, 'Ending a link', 'Close a link whenever it is no longer right. The history stays.')
+		]
+	),
+	tour(
 		'admin-first-sunday',
 		'First Sunday pack',
 		'firstSunday.edit',

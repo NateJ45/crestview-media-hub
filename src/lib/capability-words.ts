@@ -228,6 +228,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		words: 'See the under-18 records and guardian details'
 	},
 	'minors.manage': { area: 'People and privacy', words: 'Change the under-18 records' },
+	'guardians.manage': {
+		area: 'People and privacy',
+		words: 'Say yes to a guardian linking a child, and end a link'
+	},
 	'safeguarding.manage': {
 		area: 'People and privacy',
 		words: 'Keep training dates for people who serve with under-18s'
@@ -378,6 +382,12 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 		group: 'people',
 		private: true,
 		cannot: ['under-18 records']
+	},
+	'guardians.manage': {
+		sees: ['guardian links'],
+		group: 'people',
+		private: true,
+		cannot: ['guardian links']
 	},
 	'minors.manage': {
 		sees: ['under-18 records'],

@@ -84,6 +84,8 @@ export interface Person {
 	colour: string;
 	/** Roster S "Creative rota" (contract 1.10). Older scripts omit it: read missing as false. */
 	creativeRota?: boolean;
+	/** Roster T "Guardian" (contract 1.12): a rota name, or an email for a guardian off the team. Leaders only; missing = none. */
+	guardian?: string;
 }
 
 export interface Service {
@@ -218,7 +220,8 @@ export type Action =
 			action: 'setRosterField';
 			by: string;
 			name: string;
-			field: 'status' | 'until' | 'email' | 'services' | 'maxPerMonth' | 'creativeRota';
+			field:
+				'status' | 'until' | 'email' | 'services' | 'maxPerMonth' | 'creativeRota' | 'guardian';
 			value: string;
 			expected?: string;
 	  }
@@ -227,7 +230,10 @@ export type Action =
 			action: 'addRosterPerson';
 			by: string;
 			name: string;
-			email: string;
+			/** Optional since 1.12 when `guardian` is given (a child with no email of their own). */
+			email?: string;
+			/** 1.12: Roster T. */
+			guardian?: string;
 			services?: string;
 			status?: 'On rota' | 'Not on rota';
 			rota?: string;

@@ -16,6 +16,7 @@ import {
 import { coordinatorList } from '#lib/content/involved.js';
 import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { notifyCoordinators } from '#lib/server/enquiry-notify.js';
+import { askFromEnquiry } from '#lib/server/guardians.js';
 import { todayIso } from '#lib/server/db.js';
 import { loadPublicLive } from '#lib/server/public-live.js';
 import { loadPage } from '#lib/server/public-pages.js';
@@ -89,6 +90,18 @@ export const actions: Actions = {
 		const { result, saved } = await saveEnquiry(env.DB, checked.value, sender);
 		// Only a row that was really stored: a repeat of the same contact sends nothing.
 		if (saved) waitUntil(notifyCoordinators(env.DB, env, saved));
+		// "This is for my child": a newly stored enquiry from an email address also leaves an ask for
+		// the leaders to link the child (guardians.ts; a phone number cannot sign in, so none is made).
+		if (saved && form.has('forChild')) {
+			waitUntil(
+				askFromEnquiry(
+					env.DB,
+					values.contact,
+					form.get('childFirst'),
+					checked.value.jobs.join(', ')
+				).catch(() => undefined)
+			);
+		}
 		if (result === 'limited') {
 			return fail(429, {
 				values,

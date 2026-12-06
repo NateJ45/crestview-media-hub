@@ -8,6 +8,7 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { markRead } from './for-you';
+import { askForChild, confirmLink, endLink, listLinked } from './guardians';
 import { DAILY_CAP } from '#lib/push-rules.js';
 import { b64url } from './push-crypto';
 import { SELF_LIMITS } from './self-limits';
@@ -396,5 +397,58 @@ describe('reach', () => {
 		expect((await reach(db, DAY)).opened).toBe(0);
 		await markOpened(db, 'Jordan', id.id, DAY);
 		expect(await reach(db, DAY)).toEqual({ installed: 1, pushOn: 1, sent: 1, opened: 1 });
+	});
+});
+
+describe("a guardian's device and a linked child", () => {
+	async function link(guardian: string, child: string) {
+		const a = await askForChild(db, guardian, { first: child, last: 'Lee' });
+		if (!a.ok) throw new Error('ask');
+		await confirmLink(db, a.id, child, 'Sam');
+	}
+
+	it("carries the child's ask once, and the child's own devices carry nothing", async () => {
+		await link('Jordan', 'Pat');
+		await join(jordan(), 'a');
+		await ask('Pat');
+		expect(await sendPush(deps())).toEqual({ people: 1 });
+		expect(sent.map((s) => s.url)).toEqual([endpoint('a')]);
+		await sendPush(deps());
+		expect(sent).toHaveLength(1);
+	});
+
+	it('does nothing for a child who is not linked, or after the link ends', async () => {
+		await join(jordan(), 'a');
+		await ask('Pat');
+		await sendPush(deps());
+		expect(sent).toHaveLength(0);
+		await link('Jordan', 'Pat');
+		const [l] = await listLinked(db);
+		await endLink(db, l.id, 'Sam');
+		await ask('Pat', 'tradSound');
+		await sendPush(deps());
+		expect(sent).toHaveLength(0);
+	});
+
+	it("keeps the guardian's quiet hours", async () => {
+		await link('Jordan', 'Pat');
+		await join(jordan(), 'a');
+		await ask('Pat');
+		expect(await sendPush(deps(NIGHT))).toEqual({ people: 0 });
+		expect(sent).toHaveLength(0);
+		expect(await sendPush(deps(new Date('2026-11-19T13:05:00Z')))).toEqual({ people: 1 });
+	});
+
+	it("shares the guardian's daily cap with the child's pushes", async () => {
+		await link('Jordan', 'Pat');
+		await join(jordan(), 'a');
+		for (const slot of SLOTS.slice(0, DAILY_CAP)) {
+			await ask(slot === SLOTS[0] ? 'Jordan' : 'Pat', slot);
+			await sendPush(deps());
+		}
+		expect(sent).toHaveLength(DAILY_CAP);
+		await ask('Pat', SLOTS[DAILY_CAP]);
+		await sendPush(deps());
+		expect(sent).toHaveLength(DAILY_CAP);
 	});
 });

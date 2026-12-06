@@ -120,6 +120,8 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	// Licensing (2026-12-04): leaders only, no old grant reached anything like it.
 	'songs.manage': ['coordinator', 'admin'],
 	'licences.manage': ['coordinator', 'admin'],
+	// Linked children (2026-12-06): leaders only.
+	'guardians.manage': ['coordinator', 'admin'],
 	'captions.run': ['coordinator', 'admin'],
 	'captions.switch': ['admin'],
 	'captions.transcripts': ['coordinator', 'admin'],

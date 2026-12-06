@@ -31,10 +31,17 @@ export function atLeast(role: Role | null | undefined, needed: Role): boolean {
 	return !!role && RANK[role] >= RANK[needed];
 }
 
-/** On the Roster with status "On rota" (and an email): a volunteer. See accessFor for the rest. */
-export function isEligible(person: Pick<Person, 'status' | 'email'> | null | undefined): boolean {
+/**
+ * On the Roster with status "On rota" and a way to reach them: an email of their own, or (contract
+ * 1.12) a Guardian who signs in for them. See accessFor for the rest.
+ */
+export function isEligible(
+	person: (Pick<Person, 'status' | 'email'> & { guardian?: string }) | null | undefined
+): boolean {
 	return (
-		!!person && person.status.trim().toLowerCase() === 'on rota' && person.email.trim().length > 0
+		!!person &&
+		person.status.trim().toLowerCase() === 'on rota' &&
+		(person.email.trim().length > 0 || (person.guardian ?? '').trim().length > 0)
 	);
 }
 
@@ -67,7 +74,9 @@ export interface AccessInput {
 	/** The address signing in (or the session's user email). */
 	email: string;
 	/** Their Roster row, matched by email; null when they are not on the Roster at all. */
-	person: (Pick<Person, 'rota' | 'email' | 'status'> & { creativeRota?: boolean }) | null;
+	person:
+		| (Pick<Person, 'rota' | 'email' | 'status'> & { creativeRota?: boolean; guardian?: string })
+		| null;
 	/** Setup C10 text. */
 	coordinatorsText: string | null | undefined;
 	/** The ADMIN_EMAILS secret. */
@@ -85,6 +94,15 @@ export interface AccessInput {
 	today?: string;
 	/** The hub's Youth account setting; youth:* team roles are dropped while it is off. */
 	youthOn?: boolean;
+	/** Rota names of this person's live linked children (the guardian links). A person with none of
+	 *  their own access but live links is a guardian-only sign-in (Access.guardianOnly). */
+	children?: readonly string[];
+	/**
+	 * Compute a linked CHILD's access from their own Roster row, for a guardian who is looking at
+	 * their hub: the row is taken as given (it has no email of their own), admin and Setup C10 never
+	 * apply (a child holds no leader power through a guardian), no grants.
+	 */
+	viaGuardian?: boolean;
 }
 
 export interface Access {
@@ -94,6 +112,10 @@ export interface Access {
 	roles: AnyRole[];
 	/** On the Roster with status On rota: has Sundays, sees the team area. */
 	onRota: boolean;
+	/** Rota names of their live linked children (a guardian). Missing = none. */
+	children?: string[];
+	/** Signed in only as a guardian: no Sundays or powers of their own (role 'guest', no roles). */
+	guardianOnly?: boolean;
 }
 
 /** A tidy name from an address when nobody gave one ("pat.smith@..." to "Pat.smith"). */
@@ -154,8 +176,11 @@ const keep = (grants: readonly GrantRole[]) => grants.filter((g) => !teamRoleOf(
  * null, and the sign-in form answers exactly as it does for a known address.
  */
 export function accessFor(i: AccessInput): Access | null {
+	if (i.viaGuardian) return childAccess(i);
 	const email = i.email.trim().toLowerCase();
 	if (!email) return null;
+	const children = [...(i.children ?? [])];
+	const kids = children.length ? { children } : {};
 	const admin = parseEmails(i.adminEmailsText).includes(email);
 	const grants = i.grants.filter(isGrantRole);
 	const p = i.person && i.person.email.trim().toLowerCase() === email ? i.person : null;
@@ -171,23 +196,54 @@ export function accessFor(i: AccessInput): Access | null {
 				: onRota || creative
 					? 'volunteer'
 					: 'guest';
-		if (role === 'guest' && grants.length === 0 && !i.teamRows?.length) return null;
+		if (role === 'guest' && grants.length === 0 && !i.teamRows?.length) {
+			// Not on the rota (or no email), but a guardian: sign in for their children only.
+			return children.length ? guardianOnly(p.rota, children) : null;
+		}
 		return {
 			name: p.rota,
 			role,
 			roles: rolesOf(role, keep(grants), teamRolesOf(i, p.rota, grants, creative, role)),
-			onRota
+			onRota,
+			...kids
 		};
 	}
 	const role: Role | null = admin ? 'admin' : grants.length || i.teamRows?.length ? 'guest' : null;
-	if (!role) return null;
 	const name = i.grantName?.trim() || nameFromEmail(email);
+	// Off the Roster, no grant, no team: a live link makes them a guardian (guardian-only access).
+	if (!role) return children.length ? guardianOnly(name, children) : null;
 	// Off the Roster nothing is derived: only stored rows and translated grants count.
 	return {
 		name,
 		role,
 		roles: rolesOf(role, keep(grants), teamRolesOf(i, '', grants, false, role)),
-		onRota: false
+		onRota: false,
+		...kids
+	};
+}
+
+/** A guardian with nothing of their own: no Sundays, no roles. The viewer looks at a child's hub. */
+function guardianOnly(name: string, children: string[]): Access {
+	return { name, role: 'guest', roles: [], onRota: false, children, guardianOnly: true };
+}
+
+/**
+ * A linked child's access, for a guardian looking at their hub: their own Roster row (no email of
+ * their own, so it is taken as given), a volunteer if On rota (the guardian counts as their way
+ * in, `isEligible`), team roles from their own row only. Never admin, never a Setup C10 leader,
+ * no grants: whatever the child's name is on the Roster, looking at their hub gives no leader power.
+ */
+function childAccess(i: AccessInput): Access | null {
+	const p = i.person;
+	if (!p) return null;
+	const onRota = isEligible(p);
+	const creative = !!p.creativeRota;
+	if (!onRota && !creative) return null;
+	return {
+		name: p.rota,
+		role: 'volunteer',
+		roles: rolesOf('volunteer', [], teamRolesOf(i, p.rota, [], creative, 'volunteer')),
+		onRota
 	};
 }
 

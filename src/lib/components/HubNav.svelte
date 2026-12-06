@@ -34,6 +34,7 @@
 	import { slideMark } from '#lib/motion.js';
 	import { preloadData, shownPath } from '#lib/nav-pending.js';
 	import Sheet from './ui/Sheet.svelte';
+	import ActingSwitch from './ActingSwitch.svelte';
 	import StudioCredit from './StudioCredit.svelte';
 	import Field from './ui/Field.svelte';
 	import { openFeedback } from './feedback/feedback-state.svelte.js';
@@ -416,6 +417,13 @@
 				{#if needle}{shownRest.length + shownOther.length} places{/if}
 			</p>
 		</div>
+	{/if}
+	{#if page.data.linkedChildren?.length}
+		<ActingSwitch
+			children={page.data.linkedChildren}
+			acting={page.data.acting ?? null}
+			guardianOnly={page.data.guardianOnly}
+		/>
 	{/if}
 	<ul class="more-list">
 		{#if quick === 'cant' && rail?.sunday}

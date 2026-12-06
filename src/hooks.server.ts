@@ -23,6 +23,7 @@ import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { ownerMark } from '#lib/server/owner-mark.js';
 import { viewerHeaders } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
+import { setActor, withActorScope } from '#lib/server/actor.js';
 import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
 import { edgeCacheHeaders, purgePublic, purgesEdge } from '#lib/server/edge-cache.js';
 import { clearShortCache, deferAfter, setBackground } from '#lib/server/short-cache.js';
@@ -43,6 +44,9 @@ type Resolve = Parameters<Handle>[0]['resolve'];
 // Server-Timing (D1 calls and time) for signed-in requests only, and a slow one leaves a log line
 // with counts only.
 export const handle: Handle = ({ event, resolve }) =>
+	withActorScope(() => handleTimed({ event, resolve }));
+
+const handleTimed: Handle = ({ event, resolve }) =>
 	withTiming(async (timing) => {
 		const done = await deferAfter(() => handleRequest(event, resolve));
 		let res = done.value;
@@ -108,6 +112,9 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	event.locals.roles = [];
 	event.locals.shared = false;
 	event.locals.onRota = false;
+	event.locals.actor = null;
+	event.locals.children = [];
+	event.locals.guardianOnly = false;
 	event.locals.theme = null;
 	event.locals.text = null;
 	if (building)
@@ -154,6 +161,12 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 		event.locals.roles = viewer.roles;
 		event.locals.shared = viewer.shared;
 		event.locals.onRota = viewer.onRota;
+		// A guardian looking at a child's hub (docs/GUARDIANS-PLAN.md): the audit log keeps who
+		// really pressed (src/lib/server/actor.ts).
+		event.locals.actor = viewer.actor;
+		event.locals.children = viewer.children;
+		event.locals.guardianOnly = viewer.guardianOnly;
+		setActor(viewer.actor?.key ?? null);
 		// "Show this home as of" (src/lib/home/preview.ts) is read only: a coordinator's write
 		// sent from a previewed home is refused here, whatever route it hits.
 		if (
@@ -209,7 +222,11 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	// another (src/lib/sw/cache.ts). An opaque mark, not an id, name or email. On a shared
 	// computer it also says so, and the worker then keeps nothing.
 	if (viewer)
-		for (const [k, v] of viewerHeaders(await ownerMark(viewer.user.id), viewer.shared))
+		for (const [k, v] of viewerHeaders(
+			// A guardian's own hub and each child's are different pages: never one saved copy.
+			await ownerMark(viewer.actor ? `${viewer.user.id}:${viewer.rota}` : viewer.user.id),
+			viewer.shared
+		))
 			res.headers.set(k, v);
 	return res;
 }

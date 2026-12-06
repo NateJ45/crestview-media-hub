@@ -86,6 +86,9 @@
 	}
 	// svelte-ignore state_referenced_locally
 	let question = $state(values.question ?? '');
+	// "This is for my child" (docs/GUARDIANS-PLAN.md): the child's first name only. Leaders OK it.
+	let forChild = $state(false);
+	let childFirst = $state('');
 	let sending = $state(false);
 	let checking = $state(false);
 	let check: Turnstile | undefined = $state();
@@ -206,6 +209,7 @@
 				bind:value={question}
 				error={errors.question}
 			/>
+			{@render child()}
 		</fieldset>
 
 		<div class="trap" aria-hidden="true">
@@ -307,6 +311,7 @@
 			bind:value={question}
 			error={errors.question}
 		/>
+		{@render child()}
 
 		<div class="trap" aria-hidden="true">
 			<label>
@@ -329,6 +334,26 @@
 		</div>
 	{/if}
 </form>
+
+{#snippet child()}
+	<Field
+		label="This is for my child, who has no email of their own"
+		id="{idPrefix}-forchild"
+		name="forChild"
+		type="checkbox"
+		bind:checked={forChild}
+	/>
+	{#if forChild}
+		<Field
+			label="Your child's first name"
+			id="{idPrefix}-childfirst"
+			name="childFirst"
+			maxlength={30}
+			hint="Use your own email above. A leader will link them to you."
+			bind:value={childFirst}
+		/>
+	{/if}
+{/snippet}
 
 <style>
 	.form {

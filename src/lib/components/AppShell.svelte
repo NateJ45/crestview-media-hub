@@ -10,6 +10,7 @@
 	import WikiSearch from './wiki/WikiSearch.svelte';
 	import Landed from './search/Landed.svelte';
 	import SharedNotice from './SharedNotice.svelte';
+	import ActingBar from './ActingBar.svelte';
 	import InstallWatch from './pwa/InstallWatch.svelte';
 	import ShortcutHelp from './ShortcutHelp.svelte';
 	import FeedbackSheet from './feedback/FeedbackSheet.svelte';
@@ -39,6 +40,9 @@
 	<div class="col">
 		{#if who}<TopRail {who} />{/if}
 		<main id="main" class="panel" tabindex="-1">
+			{#if page.data.acting}
+				<ActingBar child={page.data.acting} guardianOnly={page.data.guardianOnly} />
+			{/if}
 			{#if who?.shared}<SharedNotice />{/if}
 			{@render children()}
 		</main>
