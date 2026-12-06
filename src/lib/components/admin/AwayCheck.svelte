@@ -2,7 +2,8 @@
 	// The Away check (docs/REFERENCE.md "Away dates in the hub"): where the hub and the rota Sheet disagree
 	// about who is away, in two groups. Each button posts one action on /admin/away and settles
 	// one row; nothing changes on its own. Calm words, never red.
-	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { Button, Card } from '#lib/components/ui/index.js';
 	import { longDate } from '#lib/team.js';
 	import type { Difference } from '#lib/away-dates.js';
@@ -46,7 +47,30 @@
 			<ul class="rows">
 				{#each hubOnly as d (`${d.rowId}:${d.person}`)}
 					{#if d.kind === 'hub-only'}
-						<li>
+						<li
+							use:contextMenu={() =>
+								canEdit
+									? {
+											label: d.person,
+											groups: [
+												[
+													{
+														label: 'Send to the Sheet',
+														icon: 'check',
+														onselect: () =>
+															menuAction('?/send', { rowId: d.rowId, person: d.person })
+													},
+													d.awayKind === 'date' && {
+														label: 'End in the hub',
+														icon: 'close',
+														onselect: () =>
+															menuAction('?/end', { rowId: d.rowId, person: d.person })
+													}
+												]
+											]
+										}
+									: null}
+						>
 							<span class="what">
 								<strong>{d.person}</strong>
 								<span>{longDate(d.date)}</span>
@@ -96,7 +120,24 @@
 			<ul class="rows">
 				{#each sheetOnly as d (`${d.rowId}:${d.person}`)}
 					{#if d.kind === 'sheet-only'}
-						<li>
+						<li
+							use:contextMenu={() =>
+								canEdit
+									? {
+											label: d.person,
+											groups: [
+												[
+													{
+														label: 'Copy into the hub',
+														icon: 'check',
+														onselect: () =>
+															menuAction('?/adopt', { rowId: d.rowId, person: d.person })
+													}
+												]
+											]
+										}
+									: null}
+						>
 							<span class="what">
 								<strong>{d.person}</strong>
 								<span>{longDate(d.date)}</span>
@@ -114,7 +155,23 @@
 				{/each}
 				{#each wishes as d (d.person)}
 					{#if d.kind === 'wishes'}
-						<li>
+						<li
+							use:contextMenu={() =>
+								canEdit
+									? {
+											label: d.person,
+											groups: [
+												[
+													{
+														label: "Use the Roster's",
+														icon: 'check',
+														onselect: () => menuAction('?/wishes', { person: d.person })
+													}
+												]
+											]
+										}
+									: null}
+						>
 							<span class="what">
 								<strong>{d.person}</strong>
 								<span>Never on: the Roster says {weeks(d.sheet)}, the hub says {weeks(d.hub)}</span>

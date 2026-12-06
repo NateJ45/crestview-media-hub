@@ -16,6 +16,9 @@
 	import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 	import { adminLive } from '#lib/live-context.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
+	import { officeAtNow } from '#lib/faith/pray-now.js';
+	import { can } from '#lib/capabilities.js';
 	import { appear, leave, listFlip, reveal, vtName } from '#lib/motion.js';
 	import {
 		ActionButton,
@@ -55,6 +58,10 @@
 		hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 	});
 	const now = Date.now();
+	// The office link opens a team page, so only people who can enter the team area see the row.
+	const prayToday = $derived(
+		can(page.data.myRoles ?? [], 'team.enter') ? officeAtNow(new Date(now)) : null
+	);
 
 	// The queue: one row per piece of work, most urgent first.
 	const live = adminLive();
@@ -325,6 +332,12 @@
 					{/if}
 				</Card>
 			</Fold>
+
+			<!-- The church season and the office the clock is in: one calm row, the same band as home.
+			     It reads only the clock and the church year (no volunteer data) and writes nothing. -->
+			{#if prayToday}
+				<PrayerBand view={prayToday} slim tour="admin-pray" />
+			{/if}
 		</div>
 	</div>
 

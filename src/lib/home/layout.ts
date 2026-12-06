@@ -5,9 +5,10 @@
 //
 // Tucking (1280px up): today's reading is a tall card, and the short card beside it used to
 // leave a hollow under itself while the next short cards each took a full-width row for one
-// line. So the short cards that follow that pair are tucked under the short one, in the same
-// column, and the reading spans the rows beside them. DOM order is unchanged: the eye still
-// meets the cards top to bottom, left before right.
+// line. So the short cards that follow that pair are tucked under the short one: the page draws
+// that short card and its tucked ones as ONE column (a stack) beside the reading. Every card
+// keeps its own height (polish 2026-12-05: stretching them left blank lower halves), so a short
+// column ends short. Below 1280px the stack dissolves and the cards sit in DOM order.
 import type { HomeModule } from './types.js';
 
 export type Cell = {
@@ -25,9 +26,8 @@ export type PlacedCell = Cell & {
 	rows: number;
 	/** Tucked under the short card of the row above, beside the tall one (1280px up). */
 	tucked: boolean;
-	/** Fill the row's height (1280px up): the cards of a tucked column, and the ticket beside
-	 *  the later Sundays, so both columns end on one line. */
-	fill: boolean;
+	/** Heads a tucked column (1280px up): how many tucked cards follow it in the stack. */
+	stack: number;
 };
 
 /** Short cards: a heading and a row or two. They may sit under one another in one column. */
@@ -107,6 +107,10 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 			case 'chat':
 				cells.push({ key: 'chat', want: 5, tablet: 6 });
 				break;
+			case 'pray':
+				// Beside Today's faith: 5 + 7 from 1280px, the full width on a tablet.
+				cells.push({ key: 'pray', want: 5, tablet: 12 });
+				break;
 			case 'faith':
 				cells.push({ key: 'faith', want: 7, tablet: 12 });
 				break;
@@ -165,9 +169,6 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 		t: t[i],
 		rows: i === host ? count + 1 : 1,
 		tucked: tucked[i],
-		fill:
-			tucked[i] ||
-			(host > 0 && i === host - 1) ||
-			(c.key === 'ticket' && cells[i + 1]?.key === 'later')
+		stack: host > 0 && i === host - 1 ? count : 0
 	}));
 }
