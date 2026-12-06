@@ -276,7 +276,15 @@ export type Action =
 			by: string;
 			until?: string;
 	  }
-	| { action: 'sendSignIn'; by: 'app'; email: string; url: string; code?: string }
+	| {
+			action: 'sendSignIn';
+			by: 'app';
+			email: string;
+			url: string;
+			code?: string;
+			/** 1.13: the linked child's first name when `email` is their guardian's inbox. */
+			child?: string;
+	  }
 	| {
 			/** In-app check-in form (dormant until the Sheet's SITE_FORMS is on). */
 			action: 'checkIn';

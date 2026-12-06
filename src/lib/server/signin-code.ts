@@ -5,6 +5,7 @@
 import { APIError } from 'better-auth/api';
 import type { Auth } from './auth.js';
 import { SHARED_HEADER } from './auth.js';
+import { decoyChildAddress, findChildLink, childAddress, isChildAddress } from './guardians.js';
 import { LIMITS, hit, limitKey, reset, used } from './signin-limits.js';
 
 export interface SignInDeps {
@@ -17,14 +18,36 @@ export interface SignInDeps {
 
 export type RequestResult = { ok: true } | { ok: false; problem: 'limited' | 'failed' };
 
-/** Asks Better Auth for the sign-in email. `next` is already a safe path (safeNext). */
+/**
+ * "My guardian gets my emails" (docs/REFERENCE.md "Signing in through a guardian"): the guardian's
+ * address and the child's first name, as typed. The answer is the address the code screen will
+ * be for, and it is the same KIND of thing whether or not they match a live link: a link's
+ * synthetic child address, or a decoy no link owns. Nothing here says which, and the only email
+ * that can follow is the one auth.ts sends to the guardian's own inbox.
+ */
+export async function childSignInAddress(
+	db: D1Database,
+	guardianEmail: string,
+	childName: string
+): Promise<string> {
+	const link = await findChildLink(db, guardianEmail, childName);
+	return link
+		? childAddress(link.id)
+		: decoyChildAddress(`${guardianEmail.trim().toLowerCase()}|${childName.trim().toLowerCase()}`);
+}
+
+/** Asks Better Auth for the sign-in email. `next` is already a safe path (safeNext). `child` is set
+ *  only when the address came from childSignInAddress (or the server's own pending cookie): the plain
+ *  form never accepts an address on the child domain, so no one can aim emails at a guardian. */
 export async function requestSignIn(
 	d: SignInDeps,
-	p: { email: string; next: string; shared: boolean }
+	p: { email: string; next: string; shared: boolean; child?: boolean }
 ): Promise<RequestResult> {
 	if (!(await hit(d.db, await limitKey('send-ip', d.ip), LIMITS.sendPerIp))) {
 		return { ok: false, problem: 'limited' };
 	}
+	// Same answer as any other address, and nothing sent.
+	if (isChildAddress(p.email) && !p.child) return { ok: true };
 	const back = `/welcome?next=${encodeURIComponent(p.next)}${p.shared ? '&shared=1' : ''}`;
 	try {
 		await d.auth.api.signInMagicLink({

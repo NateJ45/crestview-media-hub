@@ -101,9 +101,24 @@
 	let chosen = $state<string | null>(sunday);
 	const chosenWords = $derived(chosen ? sundayWords(chosen) : '');
 	$effect(() => onbusy?.(sending || checking));
+
+	// A refused send goes to the first problem: the home page's form lands at the top of /try,
+	// and on a phone the field in question is often off screen anyway. The wait lets a page
+	// change finish its own scroll first.
+	let formEl: HTMLFormElement | undefined = $state();
+	$effect(() => {
+		if (!Object.values(errors).some(Boolean)) return;
+		const timer = setTimeout(() => {
+			const bad = formEl?.querySelector<HTMLElement>('[aria-invalid="true"], .cerr, .err');
+			bad?.focus({ preventScroll: true });
+			bad?.scrollIntoView({ block: 'center' });
+		}, 100);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 <form
+	bind:this={formEl}
 	method="POST"
 	action="/try"
 	id="{idPrefix}-form"

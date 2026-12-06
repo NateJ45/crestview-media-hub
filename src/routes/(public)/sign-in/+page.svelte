@@ -33,9 +33,16 @@
 	// Bound, so the field keeps what was typed when the page re-renders on submit.
 	let email = $state('');
 	let shared = $state(false);
+	// "My guardian gets my emails" (docs/REFERENCE.md "Signing in through a guardian"): the email
+	// field then holds the guardian's address, beside the child's first name. The next screen is the
+	// same whatever is typed.
+	let viaGuardian = $state(false);
+	let childName = $state('');
 	$effect.pre(() => {
 		if (form?.email !== undefined) email = form.email;
 		if (form?.shared !== undefined) shared = form.shared;
+		if (form && 'via' in form) viaGuardian = form.via === 'guardian';
+		if (form && 'child' in form && typeof form.child === 'string') childName = form.child;
 	});
 	let passkeyProblem = $state('');
 	onMount(async () => {
@@ -85,14 +92,33 @@
 				That sign-in link has expired or was already used. Type your email again for a new one.
 			</p>
 		{/if}
-		<EmailField bind:value={email} problem={form?.problem ?? null} />
+		{#if viaGuardian}
+			<EmailField
+				bind:value={email}
+				problem={form?.problem ?? null}
+				label="Your guardian's email address"
+				hint="The address your guardian uses for your rota emails. The sign-in email goes to them."
+			/>
+			<EmailField
+				bind:value={childName}
+				id="child"
+				name="child"
+				type="text"
+				autocomplete="given-name"
+				label="Your first name"
+				hint="The way it is on the rota."
+				placeholder="Sam"
+			/>
+		{:else}
+			<EmailField bind:value={email} problem={form?.problem ?? null} />
+		{/if}
 		<SharedTick bind:checked={shared} />
 		<Turnstile bind:this={check} action="signin" eager />
 		<div class="si-actions">
 			<Button type="submit" size="lg" iconEnd="arrow-right" busy={sending || checking}>
 				{sending || checking ? 'Sending…' : 'Email me a code'}
 			</Button>
-			{#if canPasskey}
+			{#if canPasskey && !viaGuardian}
 				<Button variant="secondary" size="lg" icon="user" onclick={withPasskey}>
 					Use face or fingerprint
 				</Button>
@@ -101,6 +127,9 @@
 		{#if passkeyProblem}
 			<p class="si-note" role="alert" transition:rise>{passkeyProblem}</p>
 		{/if}
+		<Button type="button" variant="quiet" onclick={() => (viaGuardian = !viaGuardian)}>
+			{viaGuardian ? 'Use my own email instead' : 'My guardian gets my emails'}
+		</Button>
 	</form>
 
 	{#snippet after()}

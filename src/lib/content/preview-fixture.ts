@@ -27,6 +27,15 @@ export type PathStepState = 'done' | 'now' | 'next';
 
 export const PREVIEW_NAMES = ['Sam', 'Pat', 'Jordan'] as const;
 
+/** The invented dates count from the coming Sunday, so a demo never shows a "Sun" that is a
+ * weekday or a date long past. `weeks` is how many Sundays after the coming one. */
+export function demoSunday(weeks: number, now: Date = new Date()): string {
+	const d = new Date(now);
+	d.setDate(d.getDate() + ((7 - d.getDay()) % 7) + weeks * 7);
+	const month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getMonth()];
+	return `Sun ${d.getDate()} ${month}`;
+}
+
 export const previewFixture = {
 	/** Short name of each screen, for the dot buttons. */
 	names: {
@@ -66,13 +75,13 @@ export const previewFixture = {
 		sundays:
 			"A phone screen titled Your Sundays. Four dates with a job each. The first says You'll be there, the next three have an I'll be there button and the words Not yet, then Add them to your calendar.",
 		cover:
-			"A phone screen titled Can't make it, for Sunday 14 December. Under Who could cover are Pat, Jordan and Sam, all Trained. Then What happens next: the leaders hear straight away, one of them asks, and they say yes in the app.",
+			"A phone screen titled Can't make it, for a Sunday coming up. Under Who could cover are Pat, Jordan and Sam, all Trained. Then What happens next: the leaders hear straight away, one of them asks, and they say yes in the app.",
 		live: 'A phone screen showing a Live lamp and the order of service, following Pat. Four items are done, the sermon is marked Now, and the next hymn and the blessing are marked Next.',
 		help: 'A phone screen with a quick card for No sound from the stage mics: four numbered checks to try, then who to grab if it is still stuck, the sound lead.',
 		practice:
 			"A phone screen with practice drill 3 of 5. A drawn row of six faders with the third picked out, the question The pastor is too quiet, which fader, and the answer That's the one, with why.",
 		welcome:
-			"A phone screen titled Your first Sunday, for 7 December: arrive half an hour early, Pat meets you at the booth, you sit beside Pat on Sound, bring nothing but yourself, and an I'll be there button."
+			"A phone screen titled Your first Sunday: arrive half an hour early, Pat meets you at the booth, you sit beside Pat on Sound, bring nothing but yourself, and an I'll be there button."
 	},
 	path: {
 		title: 'Your path: Sound',
@@ -138,17 +147,17 @@ export const previewFixture = {
 		title: 'Your Sundays',
 		sub: 'Next 4 on the rota',
 		items: [
-			{ date: 'Sun 7 Dec', service: '9:00', job: 'Sound', icon: 'mic' as PreviewIcon, yes: true },
+			{ weeks: 0, service: '9:00', job: 'Sound', icon: 'mic' as PreviewIcon, yes: true },
 			{
-				date: 'Sun 21 Dec',
+				weeks: 2,
 				service: '11:00',
 				job: 'Slides',
 				icon: 'slides' as PreviewIcon,
 				yes: false
 			},
-			{ date: 'Sun 4 Jan', service: '9:00', job: 'Sound', icon: 'mic' as PreviewIcon, yes: false },
+			{ weeks: 4, service: '9:00', job: 'Sound', icon: 'mic' as PreviewIcon, yes: false },
 			{
-				date: 'Sun 18 Jan',
+				weeks: 6,
 				service: '11:00',
 				job: 'Stream',
 				icon: 'video' as PreviewIcon,
@@ -163,7 +172,8 @@ export const previewFixture = {
 	},
 	cover: {
 		title: "Can't make it",
-		sub: 'Sun 14 Dec · Sound',
+		weeks: 1,
+		job: 'Sound',
 		heading: 'Who could cover',
 		people: [
 			{ name: 'Pat', state: 'Trained' },
@@ -208,7 +218,7 @@ export const previewFixture = {
 	welcome: {
 		eyebrow: 'Welcome',
 		title: 'Your first Sunday',
-		sub: 'Sun 7 Dec',
+		weeks: 0,
 		rows: [
 			{ icon: 'clock' as PreviewIcon, text: 'Arrive half an hour early' },
 			{ icon: 'team' as PreviewIcon, text: 'Pat meets you at the booth' },
