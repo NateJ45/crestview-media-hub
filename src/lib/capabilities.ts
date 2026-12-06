@@ -37,7 +37,14 @@ export type GrantRole =
 	| 'creativeLead'
 	| 'youthCreator'
 	| 'youthApprover';
-export type AnyRole = Role | GrantRole | TeamRole;
+/**
+ * A marker, never a role anyone holds: a guardian looking at a linked child's hub carries it in
+ * `locals.roles` beside the child's own roles (docs/GUARDIANS-PLAN.md). While it is there,
+ * `can` answers yes only for the capabilities in ACTING_ALLOWED, so one check trims every guard
+ * and every button at once.
+ */
+export const ACTING_ROLE = 'acting' as const;
+export type AnyRole = Role | GrantRole | TeamRole | typeof ACTING_ROLE;
 export const GRANT_ROLES: readonly GrantRole[] = [
 	'editor',
 	'viewer',
@@ -379,6 +386,12 @@ export const CAPABILITIES = {
 	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
 	'minors.manage': ['coordinator', 'admin'],
 	/**
+	 * Linked children and their guardians (docs/GUARDIANS-PLAN.md): OK or decline an ask from the
+	 * "Needs you" row, pick the child's Roster row, end a link. Leaders only; a guardian's own
+	 * "Add my child" needs only `team.enter`.
+	 */
+	'guardians.manage': ['coordinator', 'admin'],
+	/**
 	 * Safeguarding training dates (docs/REFERENCE.md "Safeguarding training dates"): per person only a
 	 * training name, the date done and the date it runs out. Read and written only with this;
 	 * never search, notices, exports, the directory or a volunteer page.
@@ -465,12 +478,33 @@ export function withTeamRoles(roles: readonly AnyRole[]): AnyRole[] {
 	];
 }
 
+/**
+ * What a guardian may do while looking at a child's hub: rota things only. The Sundays and the
+ * team's own pages, confirming, "I can't make it", swaps, away dates, cover answers, the Sunday
+ * checklists, reading guides and lessons, and For you. Never chat, exams and lesson checks (those
+ * are refused in their actions), practice scores, video review, social, shoot claims, the team
+ * directory's editing, or any leader power. A new capability is off while acting until it is added
+ * here with a reason.
+ */
+export const ACTING_ALLOWED: readonly string[] = [
+	'team.enter',
+	'checklists.use',
+	'swaps.use',
+	'guides.read',
+	'notices.read',
+	'events.read',
+	'tours.use',
+	'recap.own',
+	'thanks.receive'
+];
+
 export function can(
 	roles: readonly AnyRole[] | AnyRole | null | undefined,
 	capability: Capability
 ): boolean {
 	if (!roles) return false;
 	const list = withTeamRoles(typeof roles === 'string' ? [roles] : roles);
+	if (list.includes(ACTING_ROLE) && !ACTING_ALLOWED.includes(capability)) return false;
 	const allowed: readonly AnyRole[] = CAPABILITIES[capability];
 	return list.some((r) => allowed.includes(r));
 }

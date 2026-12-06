@@ -91,7 +91,7 @@ async function refreshQuietly(deps: RosterDeps) {
 }
 
 /** Send one action; audit it (never an email address or a full name); describe a refusal. */
-async function send(
+export async function send(
 	deps: RosterDeps,
 	by: string,
 	action: Action,

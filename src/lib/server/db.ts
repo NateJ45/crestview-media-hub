@@ -22,6 +22,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { hubAwayByRow } from '#lib/away-dates.js';
+import { currentActor } from './actor.js';
 import { hubAway, liveAway } from './away-store.js';
 import { mergeChecklists, publishedChecklists, sheetChecklists } from './checklist-docs.js';
 
@@ -44,6 +45,7 @@ const PEOPLE_COLS = [
 	'until',
 	'colour',
 	'creative_rota',
+	'guardian',
 	'sort'
 ];
 
@@ -102,6 +104,7 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 				p.until ?? null,
 				p.colour ?? '',
 				p.creativeRota ? 1 : 0,
+				p.guardian ?? '',
 				i
 			])
 		)
@@ -285,7 +288,8 @@ function normPerson(p: Person) {
 		p.prefs?.fav ?? '',
 		p.until ?? null,
 		p.colour,
-		p.creativeRota ? 1 : 0
+		p.creativeRota ? 1 : 0,
+		p.guardian ?? ''
 	].map((v) => v ?? '');
 }
 
@@ -498,6 +502,7 @@ interface PersonRow {
 	until: string | null;
 	colour: string;
 	creative_rota?: number | null;
+	guardian?: string | null;
 }
 
 function rowToPerson(r: PersonRow): Person {
@@ -519,13 +524,24 @@ function rowToPerson(r: PersonRow): Person {
 		until: r.until,
 		colour: r.colour,
 		// Only a true one is set, so a Sheet without column S round-trips unchanged.
-		...(r.creative_rota ? { creativeRota: true } : {})
+		...(r.creative_rota ? { creativeRota: true } : {}),
+		// Roster T "Guardian" (contract 1.12): only when set, so older snapshots round-trip unchanged.
+		...(r.guardian ? { guardian: r.guardian } : {})
 	};
 }
 
 export async function listPeople(db: D1Database): Promise<Person[]> {
 	const { results } = await db.prepare(`SELECT * FROM people ORDER BY sort`).all<PersonRow>();
 	return results.map(rowToPerson);
+}
+
+/** Roster person by rota name (case-insensitive): a linked child, whose own email is blank. */
+export async function personByRota(db: D1Database, rota: string): Promise<Person | null> {
+	const r = await db
+		.prepare(`SELECT * FROM people WHERE lower(rota) = lower(?)`)
+		.bind(rota.trim())
+		.first<PersonRow>();
+	return r ? rowToPerson(r) : null;
 }
 
 /** Roster person by email (case-insensitive), for sign-in. */
@@ -566,7 +582,7 @@ export async function listChecklists(db: D1Database): Promise<Checklist[]> {
  * store a snapshot field it did not keep before (0131 creative_rota was the first): the next pull
  * then rewrites D1 even though the Sheet's version hash has not moved, so the new column fills.
  */
-export const MIRROR_SHAPE = 2;
+export const MIRROR_SHAPE = 3;
 
 export interface Meta {
 	contract: number;
@@ -736,8 +752,8 @@ export async function audit(
 	detail: unknown = {}
 ): Promise<void> {
 	await db
-		.prepare(`INSERT INTO audit (at, who, action, detail) VALUES (?, ?, ?, ?)`)
-		.bind(new Date().toISOString(), who, action, JSON.stringify(detail))
+		.prepare(`INSERT INTO audit (at, who, action, detail, actor) VALUES (?, ?, ?, ?, ?)`)
+		.bind(new Date().toISOString(), who, action, JSON.stringify(detail), currentActor())
 		.run();
 }
 

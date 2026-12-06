@@ -173,8 +173,13 @@ export function checkContract(snap: unknown): Snapshot {
 	else delete out.trainingJobs;
 	// Contract 1.10 (optional): Roster S "Creative rota". An older script sends none: false.
 	for (const p of out.people) {
-		if (p.creativeRota === true) continue;
-		delete p.creativeRota;
+		if (p.creativeRota !== true) delete p.creativeRota;
+	}
+	// Contract 1.12 (optional): Roster T "Guardian". Anything but a short string is dropped.
+	for (const p of out.people) {
+		const g = typeof p.guardian === 'string' ? p.guardian.trim() : '';
+		if (g && g.length <= 254) p.guardian = g;
+		else delete p.guardian;
 	}
 	return out;
 }
