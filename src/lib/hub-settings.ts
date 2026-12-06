@@ -7,6 +7,7 @@ import { orderChecked } from '#lib/content/order.js';
 import { liveEmbedUrl as LIVE_EMBED_URL, subsplash } from '#lib/content/hub.js';
 import { JOIN_FORM_URL, PROBLEM_FORM_URL, TRAINING_FORM_URL } from '#lib/team.js';
 import { TRAINER_CHECKED } from '#lib/trainers.js';
+import { PANEL_IDS, panelCheckedKey, type PanelId } from '#lib/panels/index.js';
 import { CASCADE_HOURS_DEFAULT, isCascadeHours } from '#lib/cover-cascade.js';
 
 export const SETTINGS_KIND = 'settings';
@@ -37,8 +38,12 @@ export function parseLeads(text: string): string[] {
 /** The longest a link may be. */
 export const LINK_MAX = 500;
 
-export const CHECKED_KEYS = ['desk', 'slides', 'stream', 'order'] as const;
-export type CheckedKey = (typeof CHECKED_KEYS)[number];
+const TRAINER_CHECKED_KEYS = ['desk', 'slides', 'stream', 'order'] as const;
+/** A panel trainer's mark is `panel-<id>` (src/lib/panels, docs/REFERENCE.md "Panel trainers"). */
+export type PanelCheckedKey = `panel-${PanelId}`;
+export type CheckedKey = (typeof TRAINER_CHECKED_KEYS)[number] | PanelCheckedKey;
+export const PANEL_CHECKED_KEYS: readonly PanelCheckedKey[] = PANEL_IDS.map(panelCheckedKey);
+export const CHECKED_KEYS: readonly CheckedKey[] = [...TRAINER_CHECKED_KEYS, ...PANEL_CHECKED_KEYS];
 export const LINK_KEYS = [
 	'joinFormUrl',
 	'trainingFormUrl',
@@ -118,7 +123,11 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 		desk: TRAINER_CHECKED.desk,
 		slides: TRAINER_CHECKED.slides,
 		stream: TRAINER_CHECKED.stream,
-		order: orderChecked
+		order: orderChecked,
+		...(Object.fromEntries(PANEL_CHECKED_KEYS.map((k) => [k, false])) as Record<
+			PanelCheckedKey,
+			boolean
+		>)
 	},
 	youthAccount: false,
 	teamFocus: false,
@@ -156,7 +165,8 @@ export const CHECKED_LABELS: Record<CheckedKey, string> = {
 	desk: 'Sound desk trainer',
 	slides: 'Slides trainer',
 	stream: 'Stream trainer',
-	order: 'The usual order of service'
+	order: 'The usual order of service',
+	'panel-atem-sdi-pro-iso': 'Live production switcher trainer'
 };
 
 /** A link a person typed: web addresses only. */
@@ -190,12 +200,10 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		trainingFormUrl: link('trainingFormUrl'),
 		problemFormUrl: link('problemFormUrl'),
 		liveEmbedUrl: link('liveEmbedUrl'),
-		checked: {
-			desk: mark('desk'),
-			slides: mark('slides'),
-			stream: mark('stream'),
-			order: mark('order')
-		},
+		checked: Object.fromEntries(CHECKED_KEYS.map((k) => [k, mark(k)])) as Record<
+			CheckedKey,
+			boolean
+		>,
 		youthAccount: typeof m.youthAccount === 'boolean' ? m.youthAccount : false,
 		teamFocus: typeof m.teamFocus === 'boolean' ? m.teamFocus : false,
 		coverCascade: typeof m.coverCascade === 'boolean' ? m.coverCascade : false,

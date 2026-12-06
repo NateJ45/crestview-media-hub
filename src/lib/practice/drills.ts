@@ -18,7 +18,8 @@ export const DRILL_IDS = [
 	'recap-clip',
 	'on-air',
 	'fix-or-flag',
-	'trace-the-signal'
+	'trace-the-signal',
+	'find-on-panel'
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
 
@@ -229,6 +230,20 @@ export const DRILLS: readonly Drill[] = [
 		how: 'Read the question, then pick the box on the booth map that fits. Five a round, no clock.',
 		words:
 			'A question about one box on the booth map, such as which box feeds the streaming computer. Choose from three or four boxes by name, then read which cable joins the pair. It uses the map as it is drawn today.'
+	},
+	{
+		// The panel trainers' Check yourself mode (src/lib/panels/find.ts).
+		id: 'find-on-panel',
+		title: 'Find it on the panel',
+		job: 'Live switcher',
+		paths: ['stream'],
+		skill: 'Know which button on the live switcher does the job in front of you.',
+		icon: 'target',
+		hue: 'sky',
+		how: 'Read what needs doing, then press the control on the drawing or pick it from the list. Six a round, no clock.',
+		words:
+			'A sentence describes a moment on a Sunday. Under the drawing of the switcher is a list of every control, grouped by where it sits: choose the one you would reach for, then read why.',
+		href: '/my/learn/panels/atem-sdi-pro-iso?mode=find'
 	}
 ];
 

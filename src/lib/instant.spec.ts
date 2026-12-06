@@ -56,6 +56,8 @@ describe('what may show an earlier copy', () => {
 			'/my/learn/c/course-a/lesson-1',
 			'/my/learn/practice/drill',
 			'/my/learn/desk',
+			'/my/learn/panels',
+			'/my/learn/panels/atem-sdi-pro-iso',
 			'/my/shoots',
 			'/my/gear/item-1',
 			'/search',
