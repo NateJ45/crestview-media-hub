@@ -357,6 +357,34 @@ the shared cache.
 There is no signed-in production baseline from before 2026-12-04 to compare with: the earlier
 audits measured signed-in pages locally only.
 
+## Chat room switching, 2026-12-05
+
+Nathan: switching rooms felt slow next to Discord. Rules and files: docs/REFERENCE.md "Team chat", "Instant room switching".
+
+**Before** (production, a warm Worker, this PC, one switch read from `performance.getEntriesByType('resource')` and each entry's `serverTiming`):
+
+| Step                                           | Starts | Takes         | Server-Timing         |
+| ---------------------------------------------- | ------ | ------------- | --------------------- |
+| `__data.json` for the room page (mask `0001`)  | 3 ms   | 343 ms        | 277 ms, 17 queries    |
+| the old room stays on screen until it lands    |        |               | URL changed at 377 ms |
+| `/my/chat/api?room=` (the messages)            | 371 ms | 257 ms        | 186 ms, 16 queries    |
+| people, pins, hub, voice (beside the messages) | 371 ms | 195 to 552 ms |                       |
+
+So nothing changed for about 380 ms after a click and the messages arrived at about 630 ms, on a warm Worker and a desktop; a cold Worker or a phone stretches both. The mask `0001` shows the layouts were already skipped: the whole wait was the page's own server load, then a second request for the messages.
+
+**After.** The page has no server load; its details come with the messages in one request, and the tab keeps each room's last answer. Local production build (`wrangler dev`, seeded placeholder rooms), with every hub request held back 400 ms to stand in for the network, click to messages on screen:
+
+| Switch                                  | Before (same 400 ms lag)              | After                                                    |
+| --------------------------------------- | ------------------------------------- | -------------------------------------------------------- |
+| to a room got ready ahead               | two requests in a row, 800 ms or more | 20 ms                                                    |
+| back to a room seen before              | 800 ms or more                        | 20 to 40 ms                                              |
+| the first click from the list of rooms  | 800 ms or more                        | about 200 ms before the room screen's code was preloaded |
+| a room the tab has never seen or warmed | 800 ms or more                        | one request (400 ms)                                     |
+
+Sixteen switches in a row at 300 to 1300 ms apart, same lag: slowest 29 ms, and no room-list refresh ran during them. Before that was fixed, a click that landed while the list was re-reading its unread counts (an invalidation started by the read marker) waited the full 400 ms: the list is now read again only once the person has settled (`chat-seen.svelte.ts`). The first click from the list of rooms is still 150 to 250 ms in a headless browser on a busy PC with no request in the way: the browser building the room screen for the first time.
+
+Requests per switch: one `api?room=&info=1` (it was `__data.json` plus `api?room=`), then the same people, pins and hub reads as before, after the room is on screen. Opening Chat adds up to six warm-up requests, one at a time, 250 ms apart. Not yet measured on the live site after deploy.
+
 ## The slow request in four, 2026-12-05
 
 Cause: `short-cache.ts` holds the rail's "Needs you" count and the overview behind it for 20
