@@ -23,7 +23,7 @@ import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { ownerMark } from '#lib/server/owner-mark.js';
 import { viewerHeaders } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
-import { setActor } from '#lib/server/actor.js';
+import { setActor, withActorScope } from '#lib/server/actor.js';
 import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
 import { edgeCacheHeaders, purgePublic, purgesEdge } from '#lib/server/edge-cache.js';
 import { clearShortCache, deferAfter, setBackground } from '#lib/server/short-cache.js';
@@ -44,6 +44,9 @@ type Resolve = Parameters<Handle>[0]['resolve'];
 // Server-Timing (D1 calls and time) for signed-in requests only, and a slow one leaves a log line
 // with counts only.
 export const handle: Handle = ({ event, resolve }) =>
+	withActorScope(() => handleTimed({ event, resolve }));
+
+const handleTimed: Handle = ({ event, resolve }) =>
 	withTiming(async (timing) => {
 		const done = await deferAfter(() => handleRequest(event, resolve));
 		let res = done.value;

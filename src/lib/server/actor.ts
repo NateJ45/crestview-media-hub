@@ -6,15 +6,26 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 const store = new AsyncLocalStorage<{ actor: string | null }>();
+// Outside a request scope (unit tests only: hooks.server.ts always opens one). Workers do not
+// implement `enterWith`, so a request's actor lives in the scope `withActorScope` opens.
+let outside: string | null = null;
+
+/** hooks.server.ts wraps every request in this, so each request has its own actor slot. */
+export function withActorScope<T>(fn: () => T): T {
+	return store.run({ actor: null }, fn);
+}
 
 /** hooks.server.ts calls this once per request, after the viewer is known (null = not acting). */
 export function setActor(actor: string | null): void {
-	store.enterWith({ actor });
+	const scope = store.getStore();
+	if (scope) scope.actor = actor;
+	else outside = actor;
 }
 
 /** The guardian acting for the person in this request, or null. */
 export function currentActor(): string | null {
-	return store.getStore()?.actor ?? null;
+	const scope = store.getStore();
+	return scope ? scope.actor : outside;
 }
 
 /** How the actor is written: a team guardian by rota name, an outside guardian by user id. */
