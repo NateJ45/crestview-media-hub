@@ -211,7 +211,7 @@ AV-only fallbacks.
 
 - **Everything Creative moves into the hub** in step 5: who is on the Creative rota, the Photo
   and Video Sundays, the training marks, and a contact record for Creative-only people who
-  have no AV Roster row (answer 16). App-owned D1 tables, archive never delete, audit
+  have no AV Roster row (answer 16; one shared team directory). App-owned D1 tables, archive never delete, audit
   ids only, backed up by themselves (`docs/BACKUPS.md`).
 - Why it is safe to do first: the hub already owns the other Creative schedules (shoot board,
   events rota) and the guarded-write engine; two slots a Sunday and a handful of people is the
@@ -230,7 +230,7 @@ AV-only fallbacks.
 | Email                | AV (as today until "Moving off the Sheet script") | Creative (hub-built)                                                                                |
 | -------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Weekly               | Wednesday, AV rota and staff readers              | Only in a week with a shoot (decision 5): the shoot, how to claim, your Sunday slot if you have one |
-| Friday reminder      | Their AV jobs                                     | Their Photo or Video slot, linking the Sunday brief, every week they hold one (answer 14)           |
+| Friday reminder      | Their AV jobs                                     | None (answer 14): the slot shows on the home card and in the calendar feed                          |
 | Away request         | Quarterly script email                            | None: the hub away screen                                                                           |
 | My dates, thank-you  | AV slots                                          | Folded into the shoot-week email and the hub; no separate send                                      |
 | Monthly summary      | Setup C10 and C12                                 | None (decision 6)                                                                                   |
@@ -271,7 +271,7 @@ becomes its master is `docs/ROTA-MASTER-PLAN.md`, not this plan.
 Volume today is small: roughly 30 people on a Wednesday, 10 to 15 on a Friday, a few sign-ins,
 alerts and monthly sends, a few hundred a month in all, inside every option's allowance.
 
-**Decided (second round, answer 13): option B.** The church's DNS is held by its web agency,
+**Decided (second round, answer 13): option B.** The church's DNS is at SiteGround, run by an outside agency,
 and a CNAME request for `media.<church-domain>` is already open with them through the Media
 head (`docs/DOMAIN.md` case B). So the domain will not be a zone in the hub's Cloudflare
 account and option A is out for now. A mail service by API (Resend or similar) is the
@@ -287,7 +287,7 @@ whoever made them). Option A comes back only if the church's DNS ever moves to C
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | Sign-in link and code (`sendSignIn`)                                                        | The hub sends it itself: no Roster lookup needed, the hub already decided who may sign in                                                                     | First, once a sender exists |
 | Try a Sunday enquiry (`notifyEnquiry`)                                                      | The hub sends to the picked team's leads (decision 12); the retry logic already lives in the hub                                                              | With sign-in                |
-| Creative emails (shoot week, Friday slot, leader alerts)                                    | Hub-built and hub-sent from the start                                                                                                                         | Step 6                      |
+| Creative emails (shoot week, leader alerts)                                                 | Hub-built and hub-sent from the start                                                                                                                         | Step 6                      |
 | Leader alerts: "can't make it", away clash, new volunteer, training answers, problem report | The hub forms already exist (`FORMS_IN_APP` on); the hub sends the alert to that team's leads                                                                 | After Creative              |
 | Wednesday and Friday (slim, hub-built already)                                              | The hub sends them on its own schedule (the realtime Worker's cron, or a scheduled handler); the script's two triggers go                                     | After alerts                |
 | Special-service reminder, my dates, December thanks, check-in, quarterly away request       | Hub schedule, hub words; away requests become the hub away screen (`AWAY_HUB` is on)                                                                          | Then                        |
@@ -349,7 +349,7 @@ revision and goes again once the hub sends.
    snapshot; the hub becomes the only writer; contract 1.13; an overlap in which the pull
    compares the Sheet's frozen columns with D1 and shows any difference on the Creative Today;
    the calendar feed carries Creative Sundays.
-6. **Creative emails from the hub**: shoot-week email, Friday slot reminder, Creative leader
+6. **Creative emails from the hub**: shoot-week email and Creative leader
    alerts. Previews on `/admin/emails` first; test sends to Nathan only.
 7. **The rest of "Moving off the Sheet script"**, one job at a time.
 8. **Clean-up.** Remove AV defaults (`sound` fallbacks, `SERVICE_SLOT_KEYS` used as "all jobs",
@@ -361,19 +361,24 @@ stays until Nathan says the hub's has been right.
 
 ## Second round (Nathan, 2026-12-06)
 
-The six questions left after the first round went to Nathan with their defaults; his whole
-reply was "continue", taken as yes to every default. Numbered on from the first round.
+Nathan's answers to the six questions left after the first round, in his words, numbered on
+from the first round: "1. dns is on sitegrounds i believe and currently controlled by an
+external agency who we'd need to ask to set up any new entries. 2. no 3. default 4. team
+directory can still be all together with filters and sort 5. default 6. default"
 
-13. **Sender and domain: option B** (a mail service by API), because the church's DNS stays
-    with its web agency and a CNAME request for `media.<church-domain>` is already open with
-    them; the SPF and DKIM records join that request. See "How the hub would send email".
-14. **Friday reminder for a Creative Sunday slot: yes**, every week the person holds Photo or
-    Video, shoot or not; it is about their own slot. Only the weekly email waits for a shoot.
-15. **Hub-wide pages:** every team lead keeps the hub-wide pages AV leads have today (so no AV
-    leader loses anything), with the enquiry board, news and under-18 detail filtered to their
-    own team's people; Hub settings, switches and Roles stay admin only.
-16. **Contact details for Creative-only people:** a hub contact record (rota name, full name,
-    email; never a phone unless they share it; seen by leads of their team and admins only).
+13. **Sender and domain: option B** (a mail service by API). The church's DNS is at SiteGround
+    (Nathan believes), run by an outside agency, and any new record means asking them. A CNAME
+    request for `media.<church-domain>` is already open with them through the Media head, so
+    the SPF and DKIM records go in that same request. See "How the hub would send email".
+14. **No Friday reminder for a Creative Sunday slot.** Creative people get the shoot-week email
+    only (decision 5); their Sunday slot shows in the hub, the home card and the calendar feed.
+15. **Hub-wide pages (default):** every team lead keeps the hub-wide pages AV leads have today
+    (so no AV leader loses anything), with the enquiry board, news and under-18 detail filtered
+    to their own team's people; Hub settings, switches and Roles stay admin only.
+16. **One team directory for everyone**, with filters and sort (team, job), not a directory per
+    team. Behind it, a Creative-only person with no AV Roster row gets a hub contact record
+    (rota name, full name, email; never a phone unless they share it); the directory's sharing
+    switches decide what other members see, as now, and their leads and admins see the rest.
     The AV Roster stays the record for AV people until the AV rota moves.
 17. **Calendar invites:** Creative leaves Google invites in step 5; AV keeps them until its
     Wednesday and Friday emails move to the hub.
