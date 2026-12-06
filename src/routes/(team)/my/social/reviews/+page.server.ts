@@ -6,7 +6,7 @@ import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
-import { createVideo, MEDIA_LIMITS, MEDIA_PROBLEM_WORDS } from '#lib/server/media.js';
+import { createVideo, MEDIA_LIMITS, MEDIA_PROBLEM_WORDS, videoUrl } from '#lib/server/media.js';
 import { personKey } from '#lib/server/person-key.js';
 import { createReview, listReviews, openCounts, reviewStanding } from '#lib/server/video-review.js';
 import { videoOverWords } from '#lib/media-over.js';
@@ -26,7 +26,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				updatedAt: r.updatedAt,
 				versions: r.versions.length,
 				standing: reviewStanding(r),
-				open: last ? (open.get(last.id) ?? 0) : 0
+				open: last ? (open.get(last.id) ?? 0) : 0,
+				// The newest cut: the card shows its first frame (signed-in, reviews.read only).
+				src: last ? videoUrl(last.mediaId) : null
 			};
 		})
 	};

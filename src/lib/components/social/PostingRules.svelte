@@ -29,9 +29,6 @@
 </Card>
 
 <style>
-	:global(.rules) {
-		margin-top: var(--s-5);
-	}
 	.rule-list {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
