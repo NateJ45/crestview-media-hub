@@ -57,11 +57,15 @@
 						heading: 'Hop back in',
 						sem: 'courses',
 						facts: data.resume.nextTitle
-							? [`Lesson ${data.resume.done + 1} of ${data.resume.total}`, 'Course']
+							? [
+									`Lesson ${data.resume.done + 1} of ${data.resume.total}`,
+									...(data.resume.nextMinutes ? [`${data.resume.nextMinutes} min`] : [])
+								]
 							: ['Every lesson done', 'Final exam'],
 						kicker: data.resume.title,
 						title: data.resume.nextTitle ?? 'The quiz',
-						note: '',
+						note: data.resume.nextSummary,
+						outline: data.resume.outline,
 						bar: data.resume.done
 							? {
 									value: data.resume.done,

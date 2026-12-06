@@ -2426,14 +2426,22 @@ The volunteer's reading pages, redone so each uses the width and none ends on ha
 
 - **Home, tucking** (`src/lib/home/layout.ts`, 1280px up): today's reading is a tall card. The
   short cards that follow the [short card, reading] pair (Chat, Something's wrong, What's new,
-  Next up) are tucked under the short one in its column, and the reading spans those rows. How
-  many tuck follows how many parts the reading draws (`faithParts`, at most two), so a one-part
-  reading tucks nothing. The cards of the tucked column fill their rows (`fill`), so both
-  columns end on one line. DOM order is unchanged and the tablet widths never change.
+  Next up) are tucked under the short one: `HomeModules` draws that short card and the tucked
+  ones as ONE column (`stack` on the head cell) beside the reading. How many tuck follows how
+  many parts the reading draws (`faithParts`, at most two), so a one-part reading tucks nothing.
+  Every card keeps its own height (leftovers pass, 2026-12-05: stretched cards had blank lower
+  halves), so a short column may end a little above the reading. Below 1280px the stack
+  dissolves (`display: contents`) and its cards come before the reading, DOM order = visual order.
 - **Home, pairs**: "Something's wrong?" asks for 5 columns, so it shares a row with the card
   before it when that leaves room (beside "Your team this week") and is a full strip only when
-  alone. The ticket fills its row beside "Your next Sundays" and its links sit on its bottom
-  edge (`NextShift`): no hollow under the shorter card.
+  alone. The ticket is sized to its content (`NextShift`): the quick links follow the answer
+  buttons, never pushed to the foot of a stretched card with an empty band above them.
+- **Passkey offer** (`team/PasskeyOffer`, both homes): a compact offer row, not a card of
+  page-wide buttons: the `sign-ins` tile, "Sign in faster on this device" with one sentence, and
+  Set up and Not now at their own width on the right (under the words below 40rem of card).
+- **teamFocus off** (checked 2026-12-05): `/my` keeps today's two-column page (`PageHeader`,
+  ticket and Sundays left; Get set up, the passkey row and Your path right) and reads well at
+  1440 and 390 with the ticket and passkey fixes above.
 - **Cue grid, last row** (`team/OrderSheet`): the tiles left over on the last row share the full
   width (the grid is drawn on columns x left-over tracks), at every width. No order ends on
   half a row.
@@ -2460,7 +2468,7 @@ rota.
 
 **Home, polished (2026-12-05, the polish campaign).** What was wrong: the lead was an empty blue slab with one button, assigned items were bare blue links, the job tiles stacked one per row with air inside, a hole sat beside the Library card, the Churchfront card was louder than the lead, and a phone drew two rows of tabs. Now:
 
-- **The lead says what kind of thing is next.** An `IconTile` from `semantics.ts` (the job's own for a path step, `courses`, `guides`), the title and note, then a foot: the bar (`SegMeter` when the count is 8 or fewer and not a percent, so "Lesson 2 of 5" reads as five steps; else `ProgressBar`), the one large button, and a quiet line of facts joined by a middle dot ("Lesson 2 of 5 · Course"). It fills its row's height, so the card beside it never leaves it short.
+- **The lead says what kind of thing is next.** An `IconTile` from `semantics.ts` (the job's own for a path step, `courses`, `guides`), the title and note, then a foot: the bar (`SegMeter` when the count is 8 or fewer and not a percent, so "Lesson 2 of 5" reads as five steps; else `ProgressBar`), the one large button, and a quiet line of facts joined by a middle dot ("Lesson 2 of 5 · 8 min"). It fills its row's height, so the card beside it never leaves it short, and it fills that height with something true, never a gap (leftovers pass, 2026-12-05): a course on the go shows its next lesson's own summary under the title and "This course", an outline of at most five steps (lessons then the final exam, each with a tick and "Done", the accent ring and "Next", or a quiet ring and its minutes; "and n more" after). The outline is left out on a phone, where the card is not stretched.
 - **Grid from 1280px.** Lead 8 columns; beside it "Assigned to you" (4) when anything is assigned, else the Library card. "Your jobs" takes 8 with the Library card beside it, or all 12 when the Library is already up top. No row ends in a hole.
 - **Your jobs** (`JobProgress`): three tiles across when the person has three jobs and the card is at least 40rem wide; the state is one line, the level badge ("Learning") then the words ("Not started, 5 to go"); the links sit in a foot under a hairline and underline only on hover.
 - **Churchfront** is a neutral card (`sem="find-video"`, no sky wash) with a secondary button: an invitation never outranks the lead.
@@ -2615,6 +2623,8 @@ References: the local UI catalogue was searched for expiry, renewal, certificate
 - These components take data only from `minors.read` loads (`OwnRecord`: the person's own, no guardian details).
 
 ## Shoot board
+
+**Portfolio pass (2026-12-05).** The header status is the count ("2 coming up, 1 with a spot free") and, for `shoots.manage`, "Post a shoot" is the one primary (the docked bar on a phone). Under the tabs the page is `today-cols`: the shoots on the left, and from 1280px "What I have" and **On the day** (`creative/OnTheDay`: the photo and video field cards and the shot spots as 48px link rows with a one-line hint, moved out of the header's More) on the right; below 1280px they follow the list. Each shoot is a `creative/ShootCard`, not a day-grouped `ListRow` (the date tile already says the day): the `DateTile`, the title wrapping (never cut), the time and place as icon facts that wrap word by word, the kind badge, the spots as overlapping 24px faces (first names in `title` and hidden words, yours ringed in ok, an open dashed ring per free spot, up to six then "+3"), the state chip, and "Take a spot" at the end (under the words on a phone). A shoot you hold has an ok edge on its left. The title's button covers the card, so a press anywhere opens the details sheet; a right-click or long press gives Open details, Take a spot, your Field card and "Add just this one to my calendar" (only what the page already offers). Shot spot names on the map clamp to three lines at a smaller map size so a label is never cut mid-word. Picks: Luma and Partiful event cards (faces with open seats), Linear's issue rows (one action at the end), Apple Fitness+ "Up next" side rail (On the day), local catalogue "Event list cards".
 
 `/my/shoots`: `ui/Tabs` (Upcoming, Mine, Past, each with its count) over a `ui-list` of `ListRow`s, never columns. A row is a 48px date block (day over month), the shoot title, one meta line (day, time, place), then a status line of badges: the kind in its job colour (`photo` or `video` tone, always beside the words "Photo", "Video" or "Photo and video") and one state badge ("2 spots left", "Full", "You have a spot", "You uploaded"). The one action is a `Button` that opens a `Sheet` (shot list as plain lines, first names of who has a spot, Claim or "I can't now" or "I've uploaded"). Full and closed are neutral badges, never red. **Wave 2.3 (2026-12-03):** the views are `Tabs phone="chips"`; a row leads with a `DateTile` in the kind's colour and its states are `StatusChip`s ("Pictures not up yet" is the neutral not-yet outline on a past shoot the reader holds, never a notice). A one-kind shoot with a free spot is taken from the row in ONE tap ("Take a spot": the same guarded claim, then the toast "You have a place." and the row's words change in place; a spot that has just gone says so in a calm toast), with a chevron `IconButton` beside it for the details; a both-kinds shoot opens the sheet at "Which would you shoot?". The sheet opens from the right from 1024px (`side="right"`, light veil), starts with label-over-value facts (`events/Facts`: When, Where, Kind), gives a holder the receipt ("Add just this one", `/my/shoots/shoot.ics`, a 404 unless the reader holds a spot) and keeps the ONE primary in its footer ("I'll take a spot" or "I've uploaded"); "I can't now" stays a quiet button in the body. "Post a shoot" is in the header's "More". `/admin/shoots` is the content list template (`ContentList`: search, Coming up, Past, Archived, one "Post a shoot" primary) with one sheet for post and edit.
 

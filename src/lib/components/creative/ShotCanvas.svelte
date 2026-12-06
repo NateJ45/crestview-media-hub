@@ -347,11 +347,11 @@
 	.name {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 		overflow: hidden;
 		color: var(--ink);
-		font-size: 22px; /* raw-ok: SVG map units, scaled with the picture */
+		font-size: 17px; /* raw-ok: SVG map units, scaled with the picture */
 		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
 	}
@@ -360,7 +360,7 @@
 		white-space: nowrap;
 		text-overflow: ellipsis;
 		color: var(--tone);
-		font-size: 18px; /* raw-ok: SVG map units, scaled with the picture */
+		font-size: 16px; /* raw-ok: SVG map units, scaled with the picture */
 		font-weight: var(--w-semi);
 	}
 	.keep-fill {
