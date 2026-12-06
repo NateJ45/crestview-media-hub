@@ -45,7 +45,7 @@
 					<span class="gn">Path: {p.done} of {p.total} steps</span>
 					<span class="lv">
 						<span class="visually-hidden">Sheet says </span><Badge tone={levelTone(p.level)}>
-							{p.level || 'Not filled in'}
+							{p.level === 'Training' ? 'Learning' : p.level || 'Not filled in'}
 						</Badge>
 					</span>
 				</button>

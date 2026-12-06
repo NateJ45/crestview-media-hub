@@ -187,6 +187,8 @@
 				words: `${p.label}, ${p.level === 'Trained' ? 'trained' : 'learning'}`
 			}))
 	);
+	// The list holds away days too: "Next on" is the next day they are actually down for.
+	const nextOn = $derived(data.upcoming.find((u) => u.jobs.length || u.standby || u.learning));
 	const upcomingMeta = (u: (typeof data.upcoming)[number]) =>
 		`${
 			u.away
@@ -331,8 +333,8 @@
 					</dd>
 					<dt>Next on</dt>
 					<dd>
-						{#if data.upcoming[0]}<a href={hrefFor('sundays')} data-sveltekit-reset="false">
-								{longDate(data.upcoming[0].date)}
+						{#if nextOn}<a href={hrefFor('sundays')} data-sveltekit-reset="false">
+								{longDate(nextOn.date)}
 							</a>{:else}Nothing on the rota yet{/if}
 					</dd>
 				</dl>
@@ -411,7 +413,9 @@
 							name={path.label}
 						/>
 						Training tab:
-						<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in'}</Badge>
+						<Badge tone={levelTone(path.level)}>
+							{path.level === 'Training' ? 'Learning' : path.level || 'Not filled in'}
+						</Badge>
 						{#if !data.trainingName}<span class="adm-muted">(no row on the Training tab)</span>{/if}
 					</p>
 					<PathSteps steps={path.steps} nextId={path.nextId} tone={path.tone} {guideTitle}>

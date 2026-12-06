@@ -303,8 +303,10 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 	);
 	const sundaySteps = sundayStepCounts(progress);
 	// Everyone who could fill each gap (uncut, so an ask can be checked), then the best few.
-	// Nobody is asked to fill a service that is already over today (service-day.ts).
+	// Nobody is asked to fill a service that is already over today (service-day.ts), and the
+	// charts leave it out too, so every figure on the page counts the same Sundays.
 	const clock = new Date(now);
+	const ahead = services.filter((s) => s.date !== today || !finishedToday(clock, s, meta?.setup));
 	const allOpen = fillCandidates(
 		services,
 		people,
@@ -313,10 +315,7 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 		sundaySteps,
 		undefined,
 		history
-	).filter((g) => {
-		const row = services.find((s) => s.id === g.id);
-		return !row || row.date !== today || !finishedToday(clock, row, meta?.setup);
-	});
+	).filter((g) => ahead.some((s) => s.id === g.id));
 	// "Who has confirmed" is about the service day that matters now (service-day.ts): today
 	// until its last service ends, then the next one.
 	const from = serviceDayFor(today, new Date(now), services, meta?.setup);
@@ -367,8 +366,8 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 		signIns: signIns.slice(0, 8),
 		signedIn: signIns.length,
 		signedInThisMonth: signIns.filter((s) => s.lastSeen >= monthStart).length,
-		weekStats: weekStats(services),
-		jobStats: jobStats(services),
+		weekStats: weekStats(ahead),
+		jobStats: jobStats(ahead),
 		trainStats: trainStats(training),
 		trainedCount: trainedPeople(training),
 		changes,

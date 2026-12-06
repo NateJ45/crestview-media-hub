@@ -29,6 +29,11 @@ export class CellEdits {
 		return this.drafts[key] ?? this.frozen[key] ?? (catchingUp ? k.value : server);
 	}
 
+	/** The Sheet has `value` where the copy here still says `base`: show it until the copy catches up. */
+	keep(key: string, value: string, base: string) {
+		this.kept[key] = { value, base, until: Date.now() + KEEP_MS };
+	}
+
 	/** What the coordinator saw before changing it: sent as `expected`. */
 	expected(key: string, server: string): string {
 		return this.frozen[key] ?? server;
