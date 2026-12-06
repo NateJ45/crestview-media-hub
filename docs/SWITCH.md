@@ -520,7 +520,7 @@ The recap keeps its own "Watching online" box a leader types into; the stream re
 ## Linked children (built 2026-12-06; script push needed)
 
 1. `npm run db:migrate` (migration `0179_linked_children.sql`), then deploy the app. Nothing is on by default: with no Roster Guardian column the snapshot has no `guardian` key and the ask still works, only the Sheet write answers `invalid`.
-2. Push the Apps Script with contract 1.12 (Roster column T "Guardian", `setupGuardianColumn`, `setRosterField guardian`, the guardian address for a child's emails). The script's `addRosterPerson` takes `{name, guardian, status}` with no email (`docs/sheet-contract.md` "Guardian"); migration `0180_linked_children_kept.sql` also needs `npm run db:migrate`.
+2. Push the Apps Script with contract 1.12 (Roster column T "Guardian", `setupGuardianColumn`, `setRosterField guardian`, the guardian address for a child's emails). The script's `addRosterPerson` takes `{name, guardian, status}` with no email (`docs/sheet-contract.md` "Guardian"); migration `0182_linked_children_kept.sql` also needs `npm run db:migrate`.
 3. Test with a placeholder child and the enquiry-style test redirect so no real family is emailed. Never email a real guardian while testing.
 
 ## After each step
