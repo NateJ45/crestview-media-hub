@@ -3,7 +3,7 @@
 	// the words in the shared block editor (pictures and links included). Publish puts it on
 	// My Sundays and Team news; "Save as a draft" and Archive are in More. Archive takes it
 	// down without losing it; history can bring any version back.
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
@@ -92,8 +92,15 @@
 				]
 	);
 
-	function openSave(live: boolean) {
+	async function openSave(live: boolean) {
 		goLive = live;
+		// Nothing has been published yet, so there is no change to describe.
+		if (!data.doc.published) {
+			note = live ? 'First version' : 'Draft';
+			await tick();
+			sendForm('news-form');
+			return;
+		}
 		saveOpen = true;
 	}
 
@@ -167,7 +174,7 @@
 		{#if f?.message && !f.updatedAt && f.field !== 'note' && f.field !== 'body'}
 			<Notice bad>{f.message}</Notice>
 		{/if}
-		<form method="POST" action="?/save" use:enhance={submit}>
+		<form id="news-form" method="POST" action="?/save" use:enhance={submit}>
 			<input type="hidden" name="baseUpdatedAt" value={base} />
 			<input type="hidden" name="body" value={body} />
 			<input type="hidden" name="publish" value={goLive ? '1' : '0'} />

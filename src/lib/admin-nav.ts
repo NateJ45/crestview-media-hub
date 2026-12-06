@@ -328,7 +328,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Daily verse',
 		title: 'Daily verse',
-		lede: 'The verses beside the greeting on My Sundays, one a day, in this order.'
+		lede: 'Verses about serving, one a day, in this order. Not on any screen at the moment.'
 	},
 	{
 		href: '/admin/content/field-cards',

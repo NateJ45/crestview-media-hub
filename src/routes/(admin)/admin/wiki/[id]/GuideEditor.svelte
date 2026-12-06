@@ -315,11 +315,17 @@
 		await tick();
 		formEl?.requestSubmit();
 	}
-	/** Publish asks "What did you change?" first. */
+	/** Publish asks "What did you change?" first, except the first time. */
 	async function askPublish() {
 		menuOpen = false;
 		if (submitting || isNew) return;
 		intent = 'publish';
+		if (neverPubNow) {
+			note = 'First version';
+			await tick();
+			formEl?.requestSubmit();
+			return;
+		}
 		saveOpen = true;
 		await tick();
 		document.getElementById('g-note')?.focus();

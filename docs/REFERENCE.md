@@ -1393,6 +1393,8 @@ From "Try a Sunday" to a confident first Sunday. Nothing here is written to the 
 
 ## Content: All content, hub settings, Edit this (2026-12-01)
 
+The daily verse is on no screen, so All content does not list it; its page (`/admin/content/verses`), words and documents are kept.
+
 Coordinators and editors change words, links and flags in the hub; a developer is needed only for new features (`docs/CONTENT-PLAN.md`, phase 1 built).
 
 - **All content** (`/admin/content`, `content.list`: coordinators, admins, editors, the worship leader): every editable thing grouped by where people see it (Public site, Sundays in the booth, Academy, Team, Emails, Settings), with last edited by and when and a state chip (Live, Draft, Scheduled, Changes not published); each row is one link to its editor, and a search and Status filter above the list narrow it across groups (2026-12-03). One registry, `src/lib/content-registry.ts`; status from `src/lib/server/content-status.ts`. Rows the reader cannot edit are hidden.

@@ -151,15 +151,8 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		cap: 'glossary.edit',
 		status: { from: 'documents', kind: 'glossary' }
 	},
-	{
-		id: 'verses',
-		name: 'Daily verse',
-		hint: 'Verses about serving, one a day. Not on any screen at the moment; they are kept.',
-		group: 'team',
-		href: '/admin/content/verses',
-		cap: 'verses.edit',
-		status: { from: 'documents', kind: 'verses' }
-	},
+	// The daily verse is on no screen, so it is not offered here. Its page, words and
+	// documents are kept (/admin/content/verses).
 	{
 		id: 'staff',
 		name: 'Church staff',

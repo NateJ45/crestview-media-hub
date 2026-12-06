@@ -42,6 +42,8 @@ export type Field = {
 	max?: number;
 	/** number: the smallest value. */
 	min?: number;
+	/** Page top only: the styles that draw it. The editor hides it for the others. */
+	styles?: readonly string[];
 	/** The field may be missing altogether (added after pages were stored). */
 	leaveOut?: true;
 	/** text: the words are a link address (checked like a link). */
@@ -116,6 +118,7 @@ const items = (name: string, label: string, of: Field[], max?: number, help?: st
 });
 /** A field added after pages were stored: stored copies without it still pass. */
 const later = (f: Field): Field => ({ ...f, leaveOut: true });
+const styled = (styles: readonly string[], f: Field): Field => ({ ...f, styles });
 const span = sel('span', 'How wide on the home page', SPANS, true);
 const fact = [t('title', 'Label'), long('text', 'Sentence')];
 
@@ -131,36 +134,41 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				'Opening words',
 				'Leave {streamTimes} where the service times go: they fill in by themselves.'
 			),
-			photo('photo', 'Picture (photo style)'),
-			{ name: 'buttons', label: 'Button, then a plain link', kind: 'links' },
-			{ name: 'badges', label: 'Small labels (the first is green)', kind: 'lines' },
-			sel('sunday', 'This Sunday card beside it', ['show', 'hide']),
-			later(
-				t(
-					'knockout',
-					'Giant words (video style)',
-					'The footage plays through these letters. Keep it short.'
+			styled(['photo', 'page', 'film'], photo('photo', 'Picture')),
+			styled(['photo', 'reel', 'film'], {
+				name: 'buttons',
+				label: 'Button, then a plain link',
+				kind: 'links'
+			}),
+			styled(['page'], {
+				name: 'badges',
+				label: 'Small labels (the first is green)',
+				kind: 'lines'
+			}),
+			styled(['photo'], sel('sunday', 'This Sunday card beside it', ['show', 'hide'])),
+			styled(
+				['reel'],
+				later(
+					t('knockout', 'Giant words', 'The footage plays through these letters. Keep it short.')
 				)
 			),
-			video(
-				'video',
-				'Video, wide (video style)',
-				'A wide (16:9) clip from Pictures. Leave empty to play the pictures instead.'
-			),
-			video(
-				'videoTall',
-				'Video, tall (video style, phones)',
-				'A tall (9:16) clip from Pictures. Optional.'
-			),
-			later(
-				items(
-					'stills',
-					'Pictures for the reel (video style, up to 8)',
-					[photo('photo', 'Picture')],
-					8
+			styled(
+				['reel', 'film'],
+				video(
+					'video',
+					'Video, wide',
+					'A wide (16:9) clip from Pictures. Leave empty to use the pictures instead.'
 				)
 			),
-			later(sel('jobs', 'Strip of the AV jobs under it (video style)', ['show', 'hide']))
+			styled(
+				['reel', 'film'],
+				video('videoTall', 'Video, tall (phones)', 'A tall (9:16) clip from Pictures. Optional.')
+			),
+			styled(
+				['reel'],
+				later(items('stills', 'Pictures for the reel (up to 8)', [photo('photo', 'Picture')], 8))
+			),
+			styled(['reel'], later(sel('jobs', 'Strip of the AV jobs under it', ['show', 'hide'])))
 		]
 	},
 	jobCards: {
