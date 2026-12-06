@@ -383,7 +383,7 @@ So nothing changed for about 380 ms after a click and the messages arrived at ab
 
 Sixteen switches in a row at 300 to 1300 ms apart, same lag: slowest 29 ms, and no room-list refresh ran during them. Before that was fixed, a click that landed while the list was re-reading its unread counts (an invalidation started by the read marker) waited the full 400 ms: the list is now read again only once the person has settled (`chat-seen.svelte.ts`). The first click from the list of rooms is still 150 to 250 ms in a headless browser on a busy PC with no request in the way: the browser building the room screen for the first time.
 
-Requests per switch: one `api?room=&info=1` (it was `__data.json` plus `api?room=`), then the same people, pins and hub reads as before, after the room is on screen. Opening Chat adds up to six warm-up requests, one at a time, 250 ms apart. Not yet measured on the live site after deploy.
+Requests per switch: one `api?room=&info=1` (it was `__data.json` plus `api?room=`), then the same people, pins and hub reads as before, after the room is on screen. Opening Chat adds up to six warm-up requests, one at a time, 250 ms apart. On the live site after the deploy (2026-12-05, desktop, warm, twelve switches between two rooms the tab had ready): the address changed 9 to 14 ms after the click with the messages already on screen, no "Loading messages" state, and no `__data.json` request (it was 377 ms to the address change and about 630 ms to the messages).
 
 ## The slow request in four, 2026-12-05
 
