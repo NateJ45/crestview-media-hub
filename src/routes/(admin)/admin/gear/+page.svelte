@@ -37,6 +37,8 @@
 	items={data.items}
 	archived={data.archived}
 	faults={data.faults}
+	ports={data.ports}
+	portStamps={data.portStamps}
 	guides={data.guides}
 	photos={data.photos}
 	library={data.library}

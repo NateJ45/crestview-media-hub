@@ -23,6 +23,7 @@
 	<BoothMap
 		map={data.map}
 		photos={data.photos}
+		ports={data.ports}
 		pick={data.pick}
 		trace={data.trace}
 		plans={data.plans}

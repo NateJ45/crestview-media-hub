@@ -13,14 +13,18 @@
 		cableWords,
 		LINE_KIND_INFO,
 		lineWords,
+		socketFor,
+		socketsOf,
 		STATUS_WORD,
 		textVersion,
 		traceOf,
 		viewAs,
+		type GearPort,
 		type Neighbour,
 		type ViewBox,
 		type ViewMap
 	} from '#lib/gear-map.js';
+	import { portSummary } from '#lib/gear-ports.js';
 	import { GEAR_KIND_WORDS, gearHref, jobWords } from '#lib/gear.js';
 	import type { GearPhoto } from '#lib/server/gear.js';
 	import Icon from '../Icon.svelte';
@@ -34,6 +38,7 @@
 	let {
 		map,
 		photos = {},
+		ports = {},
 		pick = '',
 		trace = '',
 		plans = [],
@@ -44,6 +49,8 @@
 		map: ViewMap;
 		/** Library photos by the `media:<id>` a gear item holds. */
 		photos?: Record<string, GearPhoto>;
+		/** Each gear item's ports by gear id (boxes show them; the text version lists them). */
+		ports?: Record<string, GearPort[]>;
 		/** A box to open when the page loads (`?pick=`). */
 		pick?: string;
 		/** A box to trace when the page loads (`?trace=`). */
@@ -79,6 +86,30 @@
 	const byId = $derived(new Map(shown.boxes.map((b) => [b.id, b])));
 	const rows = $derived(textVersion(shown));
 	const current = $derived(picked ? (byId.get(picked) ?? null) : null);
+	const portsOf = (b: { gearId: string }): GearPort[] => (b.gearId ? (ports[b.gearId] ?? []) : []);
+	/** The picked box's ports, each with the cable plugged into it when a line names it. */
+	const currentPorts = $derived.by(() => {
+		if (!current) return [];
+		const socks = socketsOf(portsOf(current));
+		return socks.map((k) => {
+			const out = k.port.dir === 'out';
+			const l = shown.lines.find(
+				(x) =>
+					(x.from === current.id && socketFor(socks, x.fromPort, 'from') === k) ||
+					(x.to === current.id && socketFor(socks, x.toPort, 'to') === k)
+			);
+			const other = l ? byId.get(l.from === current.id ? l.to : l.from) : null;
+			return {
+				id: k.port.id,
+				title: k.port.name,
+				meta: [
+					k.port.dir === 'both' ? 'In and out' : out ? 'Out' : 'In',
+					LINE_KIND_INFO[k.port.kind].word,
+					other ? `${out ? 'to' : 'from'} ${boxName(other)}` : 'free'
+				].join(', ')
+			};
+		});
+	});
 	const currentRow = $derived(rows.find((r) => r.box.id === picked) ?? null);
 	const line = $derived(pickedLine ? (shown.lines.find((l) => l.id === pickedLine) ?? null) : null);
 	const lineEnds = $derived(
@@ -166,6 +197,7 @@
 			{pickedLine}
 			{lit}
 			{photos}
+			{ports}
 			fill={wide}
 			onpick={choose}
 			onlinepick={chooseLine}
@@ -181,7 +213,8 @@
 							title={boxName(r.box)}
 							facts={[
 								lampWords(r.box) ?? faultWords(r.box) ?? (STATUS_WORD[r.box.status] || null),
-								`${r.from.length} in, ${r.to.length} out`
+								`${r.from.length} in, ${r.to.length} out`,
+								portsOf(r.box).length ? `ports: ${portSummary(portsOf(r.box))}` : null
 							]}
 							size="dense"
 							onclick={() => choose(r.box.id)}
@@ -264,6 +297,15 @@
 					<p class="note pad">Nothing feeds this box on the map.</p>
 				{/if}
 			</MapSection>
+			{#if currentPorts.length}
+				<MapSection title="Ports" figure={currentPorts.length} flush>
+					<ul class="ui-list">
+						{#each currentPorts as p (p.id)}
+							<ListRow title={p.title} meta={p.meta} size="dense" />
+						{/each}
+					</ul>
+				</MapSection>
+			{/if}
 			<MapSection title="Sends signal to" figure={currentRow.to.length} flush>
 				{#if currentRow.to.length}
 					<ul class="ui-list">

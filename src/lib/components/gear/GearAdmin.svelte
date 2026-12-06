@@ -21,6 +21,7 @@
 	import GearState from './GearState.svelte';
 	import GearTile from './GearTile.svelte';
 	import type { GearPhoto } from '#lib/server/gear.js';
+	import type { GearPort } from '#lib/gear-map.js';
 
 	let {
 		items,
@@ -29,6 +30,8 @@
 		guides,
 		photos = {},
 		library = [],
+		ports = {},
+		portStamps = {},
 		message = null
 	}: {
 		items: GearItemPrivate[];
@@ -36,6 +39,8 @@
 		faults: Record<string, number>;
 		photos?: Record<string, GearPhoto>;
 		library?: { id: string; name: string; alt: string }[];
+		ports?: Record<string, GearPort[]>;
+		portStamps?: Record<string, string>;
 		guides: { slug: string; title: string }[];
 		message?: string | null;
 	} = $props();
@@ -247,7 +252,18 @@
 	</DataTable>
 </div>
 
-<GearForm bind:open item={editing} {guides} {library} onsaved={(m) => (saved = m)} />
+<GearForm
+	bind:open
+	item={editing}
+	{guides}
+	{library}
+	ports={editing ? (ports[editing.id] ?? []) : []}
+	portsStamp={editing ? (portStamps[editing.id] ?? '') : ''}
+	copyFrom={items
+		.filter((i) => ports[i.id]?.length)
+		.map((i) => ({ id: i.id, name: i.name, ports: ports[i.id] }))}
+	onsaved={(m) => (saved = m)}
+/>
 
 <style>
 	.table {

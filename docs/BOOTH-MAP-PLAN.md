@@ -195,3 +195,14 @@ Phase 2 of the pro-tool pass. Migration 0176 adds `gear_map_lines.display` and `
 - Bundles: `channels` over 1 gives a thicker stroke and "N ch" in the label; the text version says "N channels".
 - Signal colour tokens `--sig-*` are a second cue beside dash and word (never alone, no red or green, not job hues), 4.5:1 or better on the canvas face in both themes.
 - Not done: a jump line does not carry its own label on the canvas; ports are Phase 3.
+
+## Device ports, checks and numbering (2026-12-06)
+
+Phase 3 of the pro-tool pass. Migration 0177 adds `gear_ports` and `gear.ports_at`.
+
+- Decided: a port is name, direction (in, out, both) and kind; the line's `fromPort` and `toPort` stay text so older maps keep working and a name is matched, not an id. A save replaces one item's whole list, guarded by `gear.ports_at` (a gear item with no ports has no stamp row, so the stamp lives on `gear`); a list that did not change writes nothing.
+- Sockets: inputs and "in and out" ports down the left edge, outputs down the right. A box is a 60 unit head plus a 20 unit row per socket, height snapped up to the grid, never shorter than the height saved. Growth happens only when drawing; saved box sizes are untouched.
+- Lines attach at their socket (a short stub, then a plain Z or L), ports taking no part in spreading or lanes; jump lines leave from the socket too. Anything unmatched falls back to the Phase 2 routing.
+- Checks are hints: they speak about ports only for a device that lists ports, and never block Save.
+- "Number the cables" never touches a written tag and continues after the highest "Kind n" per kind.
+- Not done: the plan sheet (`PlanSheet`) still draws boxes without sockets; dragging a line end onto a socket (ports are chosen in the line sheet); a port table on the printed map (Phase 4's cable schedule).

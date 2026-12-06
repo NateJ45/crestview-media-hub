@@ -14,6 +14,7 @@ import { openFaultsFor, reportFault } from '#lib/server/faults.js';
 import { queuePush } from '#lib/server/push-run.js';
 import { gearPhotos, getGear } from '#lib/server/gear.js';
 import { mapsForGear } from '#lib/server/gear-maps.js';
+import { portsFor } from '#lib/server/gear-ports.js';
 import { impactForGear } from '#lib/server/gear-impact.js';
 import { listUpkeep } from '#lib/server/gear-upkeep.js';
 import { loadPanicDeck } from '#lib/server/panic-cards.js';
@@ -30,7 +31,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const loan = isKitJob(item.job)
 		? await openLoanFor(env.DB, item.id, mayTakeKit(locals.roles) ? (locals.rota ?? '') : '')
 		: null;
-	const [faults, pages, deck, photos, maps, impact, upkeep] = await Promise.all([
+	const [faults, pages, deck, photos, maps, impact, upkeep, ports] = await Promise.all([
 		openFaultsFor(env.DB, item.id),
 		listPages(env.DB),
 		loadPanicDeck(env.DB),
@@ -38,7 +39,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		mapsForGear(env.DB, item.id),
 		impactForGear(env.DB, item.id),
 		// Upkeep is the booths' own: a Creative-only reader gets none.
-		can(locals.roles, 'gear.read') ? listUpkeep(env.DB) : []
+		can(locals.roles, 'gear.read') ? listUpkeep(env.DB) : [],
+		portsFor(env.DB, item.id)
 	]);
 	const titles = new Map(pages.map((p) => [p.slug, p.title]));
 	// Help cards: the ones that name this item. With none, the cards for the same job (or, for
@@ -87,6 +89,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 				nextDue: u.nextDue
 			})),
 		faults,
+		/** Its sockets, for the Ports card (names and kinds, never anything private). */
+		ports,
 		photo: photos[item.photo] ?? null,
 		/** The booth maps this item is on, for "Show on the map". */
 		maps,

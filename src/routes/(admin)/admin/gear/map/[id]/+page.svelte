@@ -23,6 +23,7 @@
 	gear={data.gear}
 	rooms={data.rooms}
 	taken={data.taken}
+	ports={data.ports}
 	suggestions={data.suggestions}
 	plans={data.plans}
 	problems={form && 'problems' in form ? form.problems : {}}

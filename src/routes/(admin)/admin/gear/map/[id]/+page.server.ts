@@ -11,6 +11,7 @@ import { listGear } from '#lib/server/gear.js';
 import { getMap, getViewMap, listMaps, saveMap } from '#lib/server/gear-maps.js';
 import { replacementRows } from '#lib/server/gear-impact.js';
 import { openPlansFor } from '#lib/server/gear-plans.js';
+import { portsForMany } from '#lib/server/gear-ports.js';
 import { MAP_ID_RE } from '#lib/gear-map.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -22,6 +23,11 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		listGear(env.DB),
 		listMaps(env.DB)
 	]);
+	// Every item's ports, so a box added in the editor shows its sockets at once.
+	const ports = await portsForMany(
+		env.DB,
+		gear.map((g) => g.id)
+	);
 	if (!isNew && !map) error(404, 'That map is not there any more.');
 	const blank: GearMap = {
 		id: '',
@@ -44,6 +50,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		map ? openPlansFor(env.DB, map.id) : []
 	]);
 	return {
+		ports,
 		replacing,
 		map: map ?? blank,
 		gear: gear.map((g) => ({

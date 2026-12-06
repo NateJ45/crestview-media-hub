@@ -7,12 +7,19 @@ import {
 	LINE_KINDS,
 	linePath,
 	lineWords,
+	mapChecks,
+	PORT_HEAD,
+	PORT_ROW,
 	rectsHit,
 	routeLines,
+	socketFor,
+	socketsOf,
 	strokeFor,
 	textRect,
 	parseMapJson,
 	textVersion,
+	withPorts,
+	type GearPort,
 	type MapBox,
 	type MapLine,
 	type PlacedText,
@@ -301,5 +308,212 @@ describe('routeLines: lines that read clearly', () => {
 			m.lines[0] = { ...m.lines[0], ...bad } as MapLine;
 			expect(cleanMapInput(m).ok).toBe(false);
 		}
+	});
+});
+
+describe('ports on boxes (Phase 3)', () => {
+	const gp = (
+		name: string,
+		dir: GearPort['dir'] = 'in',
+		kind: GearPort['kind'] = 'audio'
+	): GearPort => ({
+		id: `p${name.replace(/\W/g, '')}aa`.toLowerCase(),
+		name,
+		dir,
+		kind
+	});
+	const ln = (id: string, from: string, to: string, extra: Partial<MapLine> = {}): MapLine => ({
+		id,
+		from,
+		to,
+		kind: 'audio',
+		label: '',
+		status: 'installed',
+		fromPort: '',
+		toPort: '',
+		tag: '',
+		...extra
+	});
+	const gbox = (id: string, x: number, y: number, gearId = 'abcdef'): MapBox => ({
+		...box(id, x, y, id),
+		gearId
+	});
+
+	it('puts inputs on the left and outputs on the right, one row each, on the grid', () => {
+		const s = socketsOf([gp('Ch 1'), gp('Ch 2'), gp('Main', 'out'), gp('Jack', 'both')]);
+		expect(s.filter((x) => x.side === 'l').map((x) => x.port.name)).toEqual([
+			'Ch 1',
+			'Ch 2',
+			'Jack'
+		]);
+		expect(s.filter((x) => x.side === 'r').map((x) => x.port.name)).toEqual(['Main']);
+		expect(s[0].y).toBe(PORT_HEAD + PORT_ROW / 2);
+		expect(s[1].y - s[0].y).toBe(PORT_ROW);
+	});
+
+	it('grows a box to fit its sockets and keeps the grid; a box without ports is as it was', () => {
+		const ports = Array.from({ length: 16 }, (_, i) => gp(`Ch ${i + 1}`));
+		const [grown, plain] = withPorts([gbox('deskaa', 40, 40), box('plainb', 400, 40)], (b) =>
+			b.id === 'deskaa' ? ports : undefined
+		);
+		expect(grown.h % GRID).toBe(0);
+		expect(grown.h).toBeGreaterThanOrEqual(PORT_HEAD + 16 * PORT_ROW);
+		expect(grown.head).toBe(PORT_HEAD);
+		expect(plain.h).toBe(60);
+		expect(plain.sockets).toEqual([]);
+		expect(plain.head).toBe(60);
+	});
+
+	it('attaches a line at the row of the port it names, on the right edge for an output', () => {
+		const [a, b] = withPorts(
+			[gbox('deskaa', 40, 40, 'abcdef'), gbox('stagebx', 480, 40, 'ghjkmn')],
+			(x) =>
+				x.id === 'deskaa'
+					? [gp('Ch 1'), gp('Main L', 'out'), gp('Main R', 'out')]
+					: [gp('In 1'), gp('In 2')]
+		);
+		const l = ln('linea1', 'deskaa', 'stagebx', { fromPort: 'main r', toPort: 'In 2' });
+		const r = routeLines([a, b], [l]).get('linea1')!;
+		const outRow = a.sockets.find((s) => s.port.name === 'Main R')!;
+		const inRow = b.sockets.find((s) => s.port.name === 'In 2')!;
+		expect(r.ends.from).toEqual({ x: a.x + a.w, y: a.y + outRow.y });
+		expect(r.ends.to).toEqual({ x: b.x, y: b.y + inRow.y });
+		// It leaves straight out of the edge and arrives straight in.
+		expect(r.points[1].y).toBe(r.points[0].y);
+		expect(r.points[r.points.length - 2].y).toBe(r.points[r.points.length - 1].y);
+	});
+
+	it('a line whose port words match nothing falls back to the side as before', () => {
+		const [a, b] = withPorts([gbox('deskaa', 40, 40), gbox('stagebx', 480, 40, 'ghjkmn')], () => [
+			gp('Ch 1')
+		]);
+		const free = routeLines([a, b], [ln('linea1', 'deskaa', 'stagebx', { fromPort: 'Out 9' })]);
+		const plain = routeLines(
+			[box('deskaa', 40, 40), box('stagebx', 480, 40)],
+			[ln('linea1', 'deskaa', 'stagebx', { fromPort: 'Out 9' })]
+		);
+		expect(free.get('linea1')!.ends.from.x).toBe(plain.get('linea1')!.ends.from.x);
+	});
+
+	it('picks the output socket for a from end and the input for a to end when names are shared', () => {
+		const s = socketsOf([gp('Link', 'out'), gp('Link', 'in')]);
+		expect(socketFor(s, 'link', 'from')!.side).toBe('r');
+		expect(socketFor(s, 'LINK', 'to')!.side).toBe('l');
+		expect(socketFor(s, '', 'to')).toBeUndefined();
+	});
+
+	it('jump lines leave from the socket too', () => {
+		const [a, b] = withPorts([gbox('deskaa', 40, 40), gbox('stagebx', 480, 40, 'ghjkmn')], (x) =>
+			x.id === 'deskaa' ? [gp('Main', 'out')] : []
+		);
+		const r = routeLines(
+			[a, b],
+			[ln('linea1', 'deskaa', 'stagebx', { fromPort: 'Main', display: 'jump' })]
+		);
+		expect(r.get('linea1')!.ends.from.y).toBe(a.y + a.sockets[0].y);
+	});
+});
+
+describe('mapChecks', () => {
+	const lnx = (id: string, from: string, to: string, extra: Partial<MapLine> = {}): MapLine => ({
+		id,
+		from,
+		to,
+		kind: 'audio',
+		label: '',
+		status: 'installed',
+		fromPort: '',
+		toPort: '',
+		tag: '',
+		...extra
+	});
+	const gb = (id: string, x: number, gearId: string, extra: Partial<MapBox> = {}): MapBox => ({
+		...box(id, x, 40, id),
+		gearId,
+		label: '',
+		...extra
+	});
+	const port = (
+		name: string,
+		dir: GearPort['dir'],
+		kind: GearPort['kind'] = 'audio'
+	): GearPort => ({
+		id: `pp${name.replace(/\W/g, '')}`.toLowerCase().padEnd(6, 'x'),
+		name,
+		dir,
+		kind
+	});
+	const ports: Record<string, GearPort[]> = {
+		abcdef: [port('Main', 'out'), port('Ch 1', 'in')],
+		ghjkmn: [port('In 1', 'in'), port('Video out', 'out', 'video')]
+	};
+	const boxes = [gb('deskaa', 40, 'abcdef'), gb('stagebx', 400, 'ghjkmn')];
+	const rules = (m: { boxes: MapBox[]; lines: MapLine[] }, p = ports) =>
+		mapChecks(m, p).map((c) => c.rule);
+
+	it('is quiet on a tidy map', () => {
+		expect(
+			mapChecks(
+				{
+					boxes,
+					lines: [lnx('line01', 'deskaa', 'stagebx', { fromPort: 'Main', toPort: 'In 1' })]
+				},
+				ports
+			)
+		).toEqual([]);
+	});
+
+	it('finds a line whose kind differs from its port', () => {
+		const c = mapChecks(
+			{ boxes, lines: [lnx('line01', 'deskaa', 'stagebx', { kind: 'video', fromPort: 'Main' })] },
+			ports
+		);
+		expect(c).toHaveLength(1);
+		expect(c[0]).toMatchObject({ rule: 'kind', line: 'line01' });
+		expect(c[0].text).toContain('Audio port');
+		expect(c[0].text).toContain('Video');
+	});
+
+	it('finds two lines into one input port, but not one each', () => {
+		const three = [...boxes, gb('thirdbx', 40, 'abcdef', { y: 300 })];
+		const two = [
+			lnx('line01', 'deskaa', 'stagebx', { toPort: 'In 1' }),
+			lnx('line02', 'thirdbx', 'stagebx', { toPort: 'in  1' })
+		];
+		expect(rules({ boxes: three, lines: two })).toContain('shared-input');
+		two[1] = { ...two[1], toPort: 'In 2' };
+		expect(rules({ boxes: three, lines: two })).not.toContain('shared-input');
+	});
+
+	it('finds a port name the device does not have, only for a device that lists ports', () => {
+		const l = lnx('line01', 'deskaa', 'stagebx', { fromPort: 'Out 9' });
+		const c = mapChecks({ boxes, lines: [l] }, ports);
+		expect(c.find((x) => x.rule === 'unknown-port')?.text).toContain('Out 9');
+		expect(rules({ boxes, lines: [l] }, {})).not.toContain('unknown-port');
+	});
+
+	it('finds a box with nothing in or out, and offers Show it for the box', () => {
+		const c = mapChecks({ boxes, lines: [] }, ports);
+		expect(c.filter((x) => x.rule === 'lonely').map((x) => x.box)).toEqual(['deskaa', 'stagebx']);
+	});
+
+	it('finds a planned part with no plan, but not one with a plan', () => {
+		const planned = [gb('deskaa', 40, 'abcdef', { status: 'planned' }), boxes[1]];
+		const l = lnx('line01', 'deskaa', 'stagebx');
+		expect(rules({ boxes: planned, lines: [l] })).toContain('no-plan');
+		planned[0] = { ...planned[0], planId: 'plan01' };
+		expect(rules({ boxes: planned, lines: [l] })).not.toContain('no-plan');
+		const pl = { ...l, status: 'planned' as const };
+		expect(rules({ boxes, lines: [pl] })).toContain('no-plan');
+	});
+
+	it('finds a line with no tag when others of its kind have one', () => {
+		const lines = [
+			lnx('line01', 'deskaa', 'stagebx', { tag: 'Audio 1' }),
+			lnx('line02', 'deskaa', 'stagebx'),
+			lnx('line03', 'deskaa', 'stagebx', { kind: 'video' })
+		];
+		const c = mapChecks({ boxes, lines }, {}).filter((x) => x.rule === 'untagged');
+		expect(c.map((x) => x.line)).toEqual(['line02']);
 	});
 });

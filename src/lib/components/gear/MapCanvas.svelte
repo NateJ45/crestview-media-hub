@@ -16,10 +16,15 @@
 		LINE_KINDS,
 		lineWords,
 		routeLines,
+		socketFor,
 		STATUS_WORD,
+		withPorts,
+		type GearPort,
 		type MapLine,
+		type PortedBox,
 		type ViewBox
 	} from '#lib/gear-map.js';
+	import { portSummary } from '#lib/gear-ports.js';
 	import { GEAR_KIND_WORDS } from '#lib/gear.js';
 	import type { GearPhoto } from '#lib/server/gear.js';
 
@@ -29,6 +34,7 @@
 		pickedLine = null,
 		lit = null,
 		photos = {},
+		ports = {},
 		editing = false,
 		linking = null,
 		fill = false,
@@ -56,6 +62,8 @@
 		lit?: { boxes: Set<string>; lines: Set<string> } | null;
 		/** Library photos by the `media:<id>` a gear item holds. */
 		photos?: Record<string, GearPhoto>;
+		/** Each gear item's ports by gear id: a box whose gear has ports grows to show them. */
+		ports?: Record<string, GearPort[]>;
 		editing?: boolean;
 		/** A line being dragged out of a box, to the point (x, y) in map units. */
 		linking?: { from: string; x: number; y: number } | null;
@@ -103,6 +111,8 @@
 	let miniDrag = false;
 	const chosen = $derived(new Set(selected));
 	const lifted = $derived(new Set(lifting));
+	/** Boxes as drawn: a box whose gear has ports is tall enough to show a row for each. */
+	const boxes = $derived(withPorts(map.boxes, (b) => (b.gearId ? ports[b.gearId] : undefined)));
 
 	// The picture starts fitted to its box (a phone sees the whole thing at once): to the width,
 	// and when it fills a panel to the height too, clear of the controls along the bottom edge.
@@ -112,12 +122,12 @@
 	// speck in an empty frame. Reading a map may also scale it up a little to use the panel.
 	const view = $derived.by(() => {
 		const whole = { x: 0, y: 0, w: map.width, h: map.height };
-		if (editing || !map.boxes.length) return whole;
+		if (editing || !boxes.length) return whole;
 		const pad = GRID * 2;
-		const x0 = Math.max(0, Math.min(...map.boxes.map((b) => b.x)) - pad);
-		const y0 = Math.max(0, Math.min(...map.boxes.map((b) => b.y)) - pad);
-		const x1 = Math.min(map.width, Math.max(...map.boxes.map((b) => b.x + b.w)) + pad);
-		const y1 = Math.min(map.height, Math.max(...map.boxes.map((b) => b.y + b.h)) + pad);
+		const x0 = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad);
+		const y0 = Math.max(0, Math.min(...boxes.map((b) => b.y)) - pad);
+		const x1 = Math.min(map.width, Math.max(...boxes.map((b) => b.x + b.w)) + pad);
+		const y1 = Math.min(map.height, Math.max(...boxes.map((b) => b.y + b.h)) + pad);
 		return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : whole;
 	});
 	const fit = $derived.by(() => {
@@ -140,9 +150,9 @@
 	/** Screen pixels for one map unit. */
 	export const pixelsPerUnit = () => scale;
 
-	const byId = $derived(new Map(map.boxes.map((b) => [b.id, b])));
+	const byId = $derived(new Map(boxes.map((b) => [b.id, b])));
 	/** Every line routed together: spread attach points, lanes, jump stubs and label places. */
-	const routes = $derived(routeLines(map.boxes, map.lines));
+	const routes = $derived(routeLines(boxes, map.lines));
 	const used = $derived(LINE_KINDS.filter((k) => map.lines.some((l) => l.kind === k)));
 	const clampZoom = (z: number) => Math.min(4, Math.max(0.5, Math.round(z * 100) / 100));
 
@@ -323,7 +333,7 @@
 		if (cancelled) return;
 		if (g.kind === 'marquee' && g.moved && m) {
 			onselect?.(
-				map.boxes
+				boxes
 					.filter((b) => b.x < m.x + m.w && m.x < b.x + b.w && b.y < m.y + m.h && m.y < b.y + b.h)
 					.map((b) => b.id),
 				g.add
@@ -369,7 +379,7 @@
 		};
 	}
 	$effect(() => {
-		void [scale, viewport, viewportH, view.w, view.h, map.boxes.length];
+		void [scale, viewport, viewportH, view.w, view.h, boxes.length];
 		tick().then(measure);
 	});
 	const bigger = $derived(!still && !!vis && (vis.w < view.w - 1 || vis.h < view.h - 1));
@@ -414,8 +424,14 @@
 	const faultWords = (b: ViewBox) =>
 		b.faults ? `${b.faults} open ${b.faults === 1 ? 'fault' : 'faults'}` : null;
 	const lampWords = (b: ViewBox) => stateWords(b) ?? faultWords(b);
-	const summary = (b: ViewBox) =>
-		[b.gone ? 'Retired item' : kindWords(b), STATUS_WORD[b.status], stateWords(b), faultWords(b)]
+	const summary = (b: PortedBox<ViewBox>) =>
+		[
+			b.gone ? 'Retired item' : kindWords(b),
+			STATUS_WORD[b.status],
+			stateWords(b),
+			faultWords(b),
+			b.sockets.length ? `ports: ${portSummary(b.sockets.map((x) => x.port))}` : null
+		]
 			.filter(Boolean)
 			.join(', ');
 	const tint = (b: ViewBox) => (b.gear?.job ? `var(--${b.gear.job})` : 'var(--ink2)');
@@ -570,13 +586,13 @@
 										onclick={() => onlinepick(l.id)}
 									/>
 								{/if}
-								{#if l.fromPort && !p.jump && roomForPorts(p.points)}
+								{#if l.fromPort && !p.jump && roomForPorts(p.points) && !socketFor(a.sockets, l.fromPort, 'from')}
 									{@const q = portAt(p.points, 'from')}
 									<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
 										{ellipsis(l.fromPort, 14)}
 									</text>
 								{/if}
-								{#if l.toPort && !p.jump && roomForPorts(p.points)}
+								{#if l.toPort && !p.jump && roomForPorts(p.points) && !socketFor(b.sockets, l.toPort, 'to')}
 									{@const q = portAt(p.points, 'to')}
 									<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
 										{ellipsis(l.toPort, 14)}
@@ -617,7 +633,7 @@
 						{/if}
 					{/if}
 
-					{#each map.boxes as b (b.id)}
+					{#each boxes as b (b.id)}
 						{@const photo = photoOf(b)}
 						{@const names = nameLines(boxName(b), maxChars(b))}
 						{@const lift = ((names.length - 1) * LINE) / 2}
@@ -648,12 +664,12 @@
 									<rect class="tint" width="6" height={b.h} rx="3" style:fill={tint(b)} />
 									{#if photo}
 										<clipPath id="clip-{uid}-{b.id}">
-											<rect x="16" y={(b.h - 36) / 2} width="36" height="36" rx="6" />
+											<rect x="16" y={(b.head - 36) / 2} width="36" height="36" rx="6" />
 										</clipPath>
 										<image
 											href={photo.src}
 											x="16"
-											y={(b.h - 36) / 2}
+											y={(b.head - 36) / 2}
 											width="36"
 											height="36"
 											preserveAspectRatio="xMidYMid slice"
@@ -662,7 +678,7 @@
 									{:else}
 										<g
 											class="icon"
-											transform="translate(16 {(b.h - 24) / 2})"
+											transform="translate(16 {(b.head - 24) / 2})"
 											style:color={tint(b)}
 										>
 											<path d={GEAR_ICON_PATHS[b.gear.kind]} />
@@ -675,7 +691,10 @@
 									dominant-baseline="central"
 								>
 									{#each names as n, i (i)}
-										<tspan x={textLeft(b)} y={(under ? b.h / 2 - 8 : b.h / 2) - lift + i * LINE}>
+										<tspan
+											x={textLeft(b)}
+											y={(under ? b.head / 2 - 8 : b.head / 2) - lift + i * LINE}
+										>
 											{n}
 										</tspan>
 									{/each}
@@ -684,7 +703,7 @@
 									<text
 										class="status"
 										x={textLeft(b)}
-										y={b.h / 2 + 10 + lift}
+										y={b.head / 2 + 10 + lift}
 										dominant-baseline="central"
 									>
 										{STATUS_WORD[b.status]}
@@ -692,7 +711,7 @@
 								{:else if b.gear && lampWords(b)}
 									<g
 										class="lamp {b.gear.state}"
-										transform="translate({textLeft(b)} {b.h / 2 + 3 + lift})"
+										transform="translate({textLeft(b)} {b.head / 2 + 3 + lift})"
 									>
 										{#if b.gear.state === 'watch'}
 											<path d="M7 1L13 12H1zM7 5.200v3M7 10v.1" />
@@ -705,6 +724,29 @@
 										<text x="20" y="7" dominant-baseline="central">{lampWords(b)}</text>
 									</g>
 								{/if}
+								{#each b.sockets as k (k.port.id)}
+									<g class="socket">
+										<title>
+											{k.port.name}, {k.port.dir === 'both' ? 'in and out' : k.port.dir}, {LINE_KIND_INFO[
+												k.port.kind
+											].word}
+										</title>
+										<path
+											class="tick"
+											d={k.side === 'l' ? `M-4 ${k.y}H6` : `M${b.w - 6} ${k.y}H${b.w + 4}`}
+											style:stroke="var(--sig-{k.port.kind})"
+										/>
+										<text
+											class="sock"
+											x={k.side === 'l' ? 12 : b.w - 12}
+											y={k.y}
+											text-anchor={k.side === 'l' ? 'start' : 'end'}
+											dominant-baseline="central"
+										>
+											{ellipsis(k.port.name, Math.max(4, Math.floor((b.w / 2 - 18) / 7.4)))}
+										</text>
+									</g>
+								{/each}
 							</g>
 							<!-- The button: a clear rect over the whole box, so its name is the full one (the drawn
 				     name may be cut short) and the press target is the box itself. -->
@@ -736,7 +778,7 @@
 								<circle
 									class="handle"
 									cx={b.w}
-									cy={b.h / 2}
+									cy={b.head / 2}
 									r="9"
 									role="presentation"
 									onpointerdown={(e) => {
@@ -804,7 +846,7 @@
 				<IconButton icon="fit" label="Fit the whole map" onclick={fitView} disabled={zoom === 1} />
 			</div>
 		{/if}
-		{#if bigger && vis && map.boxes.length}
+		{#if bigger && vis && boxes.length}
 			<!-- Where you are on a big map. Click or drag to move the view; scrolling the picture and
 			     the zoom buttons do the same. -->
 			<div class="mini" class:viewer={!editing} role="group" aria-label="Map overview">
@@ -821,7 +863,7 @@
 					onpointercancel={() => (miniDrag = false)}
 				>
 					<rect class="mini-bg" x={view.x} y={view.y} width={view.w} height={view.h} />
-					{#each map.boxes as b (b.id)}
+					{#each boxes as b (b.id)}
 						<rect
 							class="mini-box"
 							class:on={picked === b.id || chosen.has(b.id)}
@@ -1208,6 +1250,18 @@
 		font-size: var(--t-md);
 		font-weight: var(--w-semi);
 		user-select: none;
+	}
+	.sock {
+		fill: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		user-select: none;
+	}
+	.tick {
+		fill: none;
+		stroke: var(--ink2);
+		stroke-width: 2;
+		stroke-linecap: round;
 	}
 	.status {
 		fill: var(--ink2);
