@@ -281,11 +281,21 @@
 		display: flex;
 		gap: var(--s-h);
 	}
-	@media (min-width: 640px) {
+	/* The rows answer to the editor's own width, not the window: inside a sheet they keep two
+	   lines; only a wide editor puts the whole port on one line. */
+	ol {
+		container-type: inline-size;
+	}
+	@container (min-width: 34rem) {
 		li {
 			grid-template-columns: minmax(8rem, 1fr) 8rem 8rem auto;
 			grid-template-areas: 'nm dr kd acts';
 		}
+	}
+	/* A port name's counter shows only near its limit: a full "4 of 30" under every row doubled
+	   each row's height. */
+	.nm :global(.count:not(.near)) {
+		display: none;
 	}
 	.row {
 		display: flex;
