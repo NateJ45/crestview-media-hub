@@ -6,6 +6,9 @@
 	// phone row is the shoot and nothing else. Nothing is ever deleted.
 	import { enhance } from '$app/forms';
 	import { untrack, type ComponentProps } from 'svelte';
+	import ShotListEditor from '#lib/components/shoots/ShotListEditor.svelte';
+	import type { ShootTemplate } from '#lib/shoot-templates.js';
+	import { SITUATIONS, cleanSituations, type SituationKey } from '#lib/shot-list.js';
 	import {
 		Button,
 		Chip,
@@ -23,6 +26,7 @@
 	import {
 		KIND_WORDS,
 		MAX_NEEDS,
+		addDays,
 		isPast,
 		spotsWords,
 		timeWords,
@@ -42,6 +46,8 @@
 			today: string;
 			under18: ComponentProps<typeof MarkedNames>['under18'];
 			prefill?: string | null;
+			/** "Start from a template": the published list, else the built-in ones. */
+			templates?: ShootTemplate[];
 		};
 		form?: { message?: string } | null;
 	} = $props();
@@ -143,14 +149,40 @@
 	let needs = $state('2');
 	let brief = $state('');
 	let albumUrl = $state('');
+	let uploadBy = $state('');
+	let situations = $state<SituationKey[]>([]);
+	// Pictures are due the day plus 3 until someone sets the date themselves.
+	let uploadTouched = false;
+	let template = $state('');
 
 	function openNew() {
 		id = '';
-		title = date = start = endTime = place = brief = albumUrl = '';
+		title = date = start = endTime = place = brief = albumUrl = uploadBy = template = '';
 		kind = 'both';
 		needs = '2';
+		situations = [];
+		uploadTouched = false;
 		open = true;
 	}
+	$effect(() => {
+		if (!id && date && !uploadTouched) uploadBy = addDays(date, 3);
+	});
+	// "Start from a template" fills the form once; nothing is linked afterwards.
+	$effect(() => {
+		const t = template && data.templates?.find((x) => x.id === template);
+		if (!t) return;
+		untrack(() => {
+			title = t.name;
+			kind = t.kind;
+			brief = t.brief;
+			situations = [...t.situations];
+			template = '';
+		});
+	});
+	const toggleSituation = (k: SituationKey) =>
+		(situations = situations.includes(k)
+			? situations.filter((x) => x !== k)
+			: cleanSituations([...situations, k]));
 	// A chat message's "Add to the shoot board": the New shoot sheet opens with its words as the
 	// brief (server/chat-prefill.ts); the save is the same action and checks as a typed one.
 	let prefilled = false;
@@ -174,6 +206,9 @@
 		needs = String(s.needs);
 		brief = s.brief;
 		albumUrl = s.albumUrl ?? '';
+		uploadBy = s.uploadBy ?? '';
+		uploadTouched = true;
+		situations = [...s.situations];
 		open = true;
 	}
 	const editing = $derived(data.shoots.find((s) => s.id === id));
@@ -331,6 +366,20 @@
 		}}
 	>
 		{#if form?.message && open}<Notice bad>{form.message}</Notice>{/if}
+		{#if !id && data.templates?.length}
+			<Field
+				label="Start from a template"
+				id="shoot-template"
+				type="select"
+				optional
+				options={[
+					{ value: '', label: 'Pick one (or start empty)' },
+					...data.templates.map((t) => ({ value: t.id, label: t.name }))
+				]}
+				bind:value={template}
+				hint="Fills the title, photo or video, the shot list and the tricky bits. You can change all of it."
+			/>
+		{/if}
 		<Field
 			label="What is it?"
 			id="shoot-title"
@@ -369,14 +418,30 @@
 				bind:value={needs}
 			/>
 		</div>
+		<div class="tricky" role="group" aria-labelledby="shoot-tricky">
+			<span class="lbl" id="shoot-tricky">Tricky bits</span>
+			<ChipRow label="Tricky bits" wrap>
+				{#each SITUATIONS as sit (sit.key)}
+					<Chip
+						label={sit.label}
+						selected={situations.includes(sit.key)}
+						onclick={() => toggleSituation(sit.key)}
+					/>
+				{/each}
+			</ChipRow>
+			<input type="hidden" name="situations" value={situations.join(',')} />
+			<p class="hint">The field card has a how-to for each one, and the shoot sheet links to it.</p>
+		</div>
+		<ShotListEditor bind:value={brief} name="brief" id="shoot-brief" label="Shot list" />
 		<Field
-			label="Shot list"
-			id="shoot-brief"
-			name="brief"
-			type="textarea"
-			rows={6}
-			bind:value={brief}
-			hint="One shot or note per line. Volunteers see it as a checklist."
+			label="Pictures up by"
+			id="shoot-upload"
+			name="uploadBy"
+			type="date"
+			optional
+			bind:value={uploadBy}
+			onchange={() => (uploadTouched = true)}
+			hint="Suggested: three days after the shoot."
 		/>
 		<Field
 			label="Album link"
@@ -431,6 +496,18 @@
 		grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
 		gap: var(--s-3);
 		align-items: start;
+	}
+	.tricky {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.tricky .lbl {
+		font-weight: var(--w-semi);
+	}
+	.tricky .hint {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.put-away {
 		margin-top: var(--s-4);
