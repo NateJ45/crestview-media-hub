@@ -148,7 +148,7 @@
 			: 'Leaders see the published list in "Start from a template" on Post a shoot. Picking one only fills the form; the shoot is not linked to it. Saving a draft changes nothing until you publish.'}
 		label="About shoot templates"
 	>
-		{#if refusal}<Notice bad={!!refusal.problems || refusal.stale || refusal.noteProblem}>
+		{#if refusal}<Notice bad>
 				{refusal.message}
 			</Notice>{/if}
 

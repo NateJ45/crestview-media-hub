@@ -138,10 +138,10 @@
 >
 	{#if archived}
 		<Notice>This is in the archive, so nobody sees it. Bring it back to edit it again.</Notice>
-		{#if f?.message && !f.updatedAt}<Notice>{f.message}</Notice>{/if}
+		{#if f?.message && !f.updatedAt}<Notice bad>{f.message}</Notice>{/if}
 		<form id="unarchive-form" method="POST" action="?/unarchive" use:enhance={submit} hidden></form>
 	{:else}
-		{#if f?.message && !f.updatedAt}<Notice bad={f.field !== undefined}>{f.message}</Notice>{/if}
+		{#if f?.message && !f.updatedAt}<Notice bad>{f.message}</Notice>{/if}
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<input type="hidden" name="baseUpdatedAt" value={base} />
 			<input type="hidden" name="body" value={v.body} />

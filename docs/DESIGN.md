@@ -1875,6 +1875,8 @@ hand-written `56px`.
   fades under reduced motion.
 - `dirty`: closing (Escape, the veil, Close) first swaps the footer to "Discard changes?" with
   Keep editing and Discard. Set it whenever a sheet holds typed words.
+- A sheet that opens to be typed in ("Write news", "New meeting", "New course") marks its field
+  `data-autofocus`; otherwise focus lands on Close and a typed space shuts the sheet.
 - A `footer` snippet that draws nothing (an action only some readers have, such as "Edit my profile" on your own card) takes no room: `.foot:not(:has(*))` is hidden.
 - `DetailPanel`: a record beside its list. The same `Sheet`, from the right with a light veil
   from 1024px, a bottom sheet on a phone. Props unchanged (`bind:open`, `title`, `footer?`,

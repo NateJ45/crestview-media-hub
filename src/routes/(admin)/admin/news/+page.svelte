@@ -46,7 +46,7 @@
 		{ key: 'edited', label: 'Last edited', value: (n) => `${n.editedBy}, ${fmtAgo(n.editedAt)}` }
 	];
 	const status = $derived(
-		`${data.items.length} published or drafted${data.archived.length ? `, ${data.archived.length} archived` : ''}. Published news shows on My Sundays and Team news.`
+		`${data.items.length} published or drafted${data.archived.length ? `, ${data.archived.length} archived` : ''}.`
 	);
 </script>
 
@@ -98,6 +98,7 @@
 		<Field
 			label="What is it about?"
 			id="news-title"
+			data-autofocus
 			name="title"
 			bind:value={title}
 			hint="A short title, like: New microphones in the Middle Sanctuary"

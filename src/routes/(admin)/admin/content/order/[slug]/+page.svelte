@@ -230,7 +230,7 @@
 
 		<Tabs items={tabs} current="/admin/content/order/{data.slug}" label="Service" />
 
-		{#if refusal}<Notice bad={!!refusal.field || !!refusal.problems || refusal.stale}>
+		{#if refusal}<Notice bad>
 				{refusal.message}
 			</Notice>{/if}
 

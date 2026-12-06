@@ -18,6 +18,9 @@
 </div>
 
 <style>
+	:global(main#main:has(> .pv-bar)) {
+		padding-top: var(--above-top, 0px);
+	}
 	.pv-bar {
 		position: fixed;
 		inset: 0 0 auto 0;

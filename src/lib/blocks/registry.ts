@@ -145,12 +145,12 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			video(
 				'video',
 				'Video, wide (video style)',
-				'media:<id> of a 16:9 clip. Leave empty to play the pictures instead.'
+				'A wide (16:9) clip from Pictures. Leave empty to play the pictures instead.'
 			),
 			video(
 				'videoTall',
 				'Video, tall (video style, phones)',
-				'media:<id> of a 9:16 clip. Optional.'
+				'A tall (9:16) clip from Pictures. Optional.'
 			),
 			later(
 				items(
@@ -194,7 +194,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 						media(
 							'clip',
 							'Short clip over the picture',
-							'media:<id> of a ready library video. Leave out to show the picture.'
+							'A video from Pictures with its release. Leave out to show the picture.'
 						)
 					)
 				],
@@ -403,7 +403,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				'items',
 				'Photos and videos',
 				[
-					media('media', 'Photo or video', 'media:<id> of a ready library photo or video.'),
+					media('media', 'Photo or video', 'A photo or video from Pictures with its release.'),
 					t('caption', 'Caption', "Leave empty to use the picture's own description.")
 				],
 				40

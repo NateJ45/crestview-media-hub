@@ -211,7 +211,7 @@
 	}}
 >
 	{#if f?.message && !f.updatedAt && f.field !== 'note'}
-		<Notice bad={!!f.field || f.stale}>{f.message}</Notice>
+		<Notice bad>{f.message}</Notice>
 	{/if}
 
 	<div class="grid-2">

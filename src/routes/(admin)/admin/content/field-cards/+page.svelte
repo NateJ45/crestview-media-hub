@@ -267,7 +267,7 @@
 		visibility="The Creative team and the leaders read this card from the shoot board, on a phone, often mid-service. Saving a draft changes nothing for them until you publish."
 		label="About field cards"
 	>
-		{#if refusal}<Notice bad={!!refusal.problems || refusal.stale || refusal.noteProblem}>
+		{#if refusal}<Notice bad>
 				{refusal.message}
 			</Notice>{/if}
 

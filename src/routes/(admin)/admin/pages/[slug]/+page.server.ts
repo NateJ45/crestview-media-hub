@@ -192,7 +192,14 @@ async function publishNow(event: RequestEvent, slug: PageSlug, note: string) {
 	const p = await publish(env.DB, doc.id, rota, note);
 	if (!p.ok) return fail(400, { message: DOC_PROBLEM_WORDS[p.problem] });
 	await audit(env.DB, rota, 'pages.publish', { slug });
-	return { message: 'Published. Visitors see this now.', updatedAt: p.doc.updatedAt };
+	// "Publish now instead of <day>": a plan left waiting would later put its older words back.
+	const dropped = await cancelSchedule(env.DB, doc.id);
+	return {
+		message: dropped
+			? 'Published. Visitors see this now, and the planned publish is cancelled.'
+			: 'Published. Visitors see this now.',
+		updatedAt: p.doc.updatedAt
+	};
 }
 
 export const actions: Actions = {

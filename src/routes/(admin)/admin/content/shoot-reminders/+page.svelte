@@ -152,7 +152,7 @@
 			: 'People holding a shoot spot get the published words. Reminders already sent keep their words. Saving a draft changes nothing until you publish.'}
 		label="About shoot reminders"
 	>
-		{#if refusal}<Notice bad={!!refusal.problems || refusal.stale || refusal.noteProblem}>
+		{#if refusal}<Notice bad>
 				{refusal.message}
 			</Notice>{/if}
 

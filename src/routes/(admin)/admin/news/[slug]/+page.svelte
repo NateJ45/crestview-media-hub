@@ -161,11 +161,11 @@
 		<Notice>
 			This is in the archive, so the team does not see it. Bring it back to edit it again.
 		</Notice>
-		{#if f?.message && !f.updatedAt}<Notice>{f.message}</Notice>{/if}
+		{#if f?.message && !f.updatedAt}<Notice bad>{f.message}</Notice>{/if}
 		<form id="unarchive-form" method="POST" action="?/unarchive" use:enhance={submit} hidden></form>
 	{:else}
 		{#if f?.message && !f.updatedAt && f.field !== 'note' && f.field !== 'body'}
-			<Notice bad={!!f.field || f.stale}>{f.message}</Notice>
+			<Notice bad>{f.message}</Notice>
 		{/if}
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<input type="hidden" name="baseUpdatedAt" value={base} />

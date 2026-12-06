@@ -227,7 +227,13 @@
 			</div>
 
 			<Card title="Details">
-				<form id="pic-form" method="POST" action="?/save" novalidate use:enhance={save}>
+				<form
+					id="pic-form"
+					method="POST"
+					action={batch ? '?/save&batch=today' : '?/save'}
+					novalidate
+					use:enhance={save}
+				>
 					<input type="hidden" name="updatedAt" value={m.updatedAt} />
 					<input type="hidden" name="focalX" value={fx} />
 					<input type="hidden" name="focalY" value={fy} />

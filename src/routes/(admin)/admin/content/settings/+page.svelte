@@ -382,7 +382,7 @@
 		visibility="Everyone who uses the hub sees these. Saving makes the change live straight away: there is no draft."
 		label="About these settings"
 	>
-		{#if f?.message && !f.updatedAt}<Notice bad={!!f.problems?.length || f.stale}>
+		{#if f?.message && !f.updatedAt}<Notice bad>
 				{f.message}
 			</Notice>{/if}
 

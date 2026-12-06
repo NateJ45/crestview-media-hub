@@ -154,7 +154,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 	{
 		id: 'verses',
 		name: 'Daily verse',
-		hint: 'The verses about serving shown beside the greeting on My Sundays, one a day.',
+		hint: 'Verses about serving, one a day. Not on any screen at the moment; they are kept.',
 		group: 'team',
 		href: '/admin/content/verses',
 		cap: 'verses.edit',

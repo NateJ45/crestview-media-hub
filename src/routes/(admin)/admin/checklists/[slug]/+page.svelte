@@ -151,7 +151,7 @@
 		visibility="Volunteers doing {name} see it as their checklist once it is published. A draft is seen only here."
 		label="About this checklist"
 	>
-		{#if f?.message && !f.updatedAt}<Notice bad={!!f.field || f.stale}>{f.message}</Notice>{/if}
+		{#if f?.message && !f.updatedAt}<Notice bad>{f.message}</Notice>{/if}
 
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<input type="hidden" name="baseUpdatedAt" value={base} />
