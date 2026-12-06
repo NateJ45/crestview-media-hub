@@ -11,8 +11,16 @@
 	$effect(() => {
 		if (navigating.to) {
 			done = false;
-			const t = setTimeout(() => (shown = true), DELAY);
-			return () => clearTimeout(t);
+			const root = document.documentElement;
+			const t = setTimeout(() => {
+				shown = true;
+				// Read by the root layout: a page that kept the person waiting arrives sooner.
+				root.dataset.wait = '';
+			}, DELAY);
+			return () => {
+				clearTimeout(t);
+				delete root.dataset.wait;
+			};
 		}
 		if (shown) {
 			done = true;
