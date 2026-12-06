@@ -11,7 +11,9 @@ import Tabs from './Tabs.svelte';
 import { TOAST_UNDO_DURATION } from '#lib/toast.svelte.js';
 
 vi.mock('$app/state', () => ({
-	page: { url: new URL('http://localhost/my'), data: {} }
+	page: { url: new URL('http://localhost/my'), data: {} },
+	// Tabs lights the tab being opened (nav-pending.ts): nothing is on its way here.
+	navigating: { to: null }
 }));
 
 // The phone kit (docs/DESIGN.md "Phone kit"): what the server sends, so what a screen reader

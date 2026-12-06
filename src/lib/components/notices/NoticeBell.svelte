@@ -11,6 +11,7 @@
 	import NoticeRow from './NoticeRow.svelte';
 	import { postQuietly } from './send.js';
 	import { listFlip, rise } from '#lib/motion.js';
+	import { whenQuiet } from '#lib/quiet.js';
 	import { byPriority, noticeLink, type NoticeItem } from '#lib/notices.js';
 	import { badgeCount, bellLabel } from '#lib/top-rail.js';
 
@@ -33,32 +34,37 @@
 	// Re-reading it re-runs the whole frame's load (rail, faces, tours...), so after moving between
 	// pages it waits longer (a minute) and for an idle moment, so it never slows the next click
 	// (docs/PERFORMANCE.md "Moving between pages").
+	// And it never starts on top of a press (`whenQuiet`, "The frame answers the press"): a press
+	// that lands while the frame is re-reading loads the frame and the page in one slow request.
+	// So coming back to the window, the commonest moment to tap something, waits for two still
+	// seconds first, and a press or a page on its way puts it off.
 	let last = 0;
+	let waiting: (() => void) | null = null;
 	function refresh(gap = 15_000) {
 		if (Date.now() - last < gap) return;
 		last = Date.now();
 		void invalidate('hub:notices');
 	}
-	const NAV_GAP = 60_000;
-	function refreshWhenIdle() {
-		if (Date.now() - last < NAV_GAP) return;
-		if ('requestIdleCallback' in window)
-			requestIdleCallback(() => refresh(NAV_GAP), { timeout: 3000 });
-		else setTimeout(() => refresh(NAV_GAP), 1000);
+	function refreshSoon(gap: number, quiet: number) {
+		if (Date.now() - last < gap) return;
+		waiting?.();
+		waiting = whenQuiet(() => refresh(gap), quiet);
 	}
+	const NAV_GAP = 60_000;
 	onMount(() => {
 		last = Date.now();
-		const back = () => document.visibilityState === 'visible' && refresh();
+		const back = () => document.visibilityState === 'visible' && refreshSoon(15_000, 2000);
 		addEventListener('focus', back);
 		document.addEventListener('visibilitychange', back);
 		return () => {
+			waiting?.();
 			removeEventListener('focus', back);
 			document.removeEventListener('visibilitychange', back);
 		};
 	});
 	afterNavigate((nav) => {
 		open = false;
-		if (nav.type !== 'enter') refreshWhenIdle();
+		if (nav.type !== 'enter') refreshSoon(NAV_GAP, 4000);
 	});
 
 	$effect(() => {

@@ -1064,6 +1064,7 @@ The rules:
 
 The root layout calls `document.startViewTransition` from `onNavigate`: the old page fades out
 (`--dur-page-out`, 100ms), then the new one fades in (`--dur-page-in`, 180ms), never a cross-fade.
+A page that kept the person waiting (the loading bar was up, `data-waited`) leaves in 60ms (`--dur-page-out-waited`), so the exit never adds to the wait.
 Back reverses it (`data-nav="back"`); same-path changes get none. Between public pages the framed transition, the carry-over and the sign-in sheet replace this (see "Public page transitions"). Named elements hold still or
 glide: `sidebar`, `dock`, `topline-left`, `topline-right`, `site-header`, `tabbar` and the springy
 `*-indicator`s (`dock-indicator`). Traps (vault
@@ -1182,6 +1183,8 @@ scroll, is the web version of it.
   stays drawn and the rail's copy stays hidden.
 
 ### Feedback: every action confirms within 100ms
+
+**The frame answers a press at once** (2026-12-05, `src/lib/nav-pending.ts`, docs/PERFORMANCE.md "The frame answers the press"): a click waits for the next page's data, so the sidebar, the phone bar and every `ui/Tabs` strip mark the pressed item as current straight away, from `navigating.to` (`shownPath`, `shownTab`), and the marker slides to it (`use:slideMark` in `motion.ts`: transform only, `--dur-move`, nothing under reduced motion). Never derive a nav item's current state from `page.url` alone. A change of workspace waits for its data. The loading bar still waits 150ms, so a quick page never flashes it. A background refresh that re-runs a layout load (`invalidate` from the bell, the service clock) goes through `whenQuiet` (`src/lib/quiet.ts`), never straight from a focus, visibility or timer event.
 
 Every press gets an answer on screen within 100ms, however slow the save (a Sheet write: 10 to 20 s).
 

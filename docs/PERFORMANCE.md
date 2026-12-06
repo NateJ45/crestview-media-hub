@@ -500,6 +500,116 @@ for one result, so it was never kept.
   over (`putEntry` in `timing.ts`, test in `shared-cache.spec.ts`). The course list is now read
   from D1 once per change per Worker.
 
+## The frame answers the press, 2026-12-05
+
+Nathan's test for the hub is a native app: a press should show at once. This pass covers the
+pieces every page pays for (the root, team and leaders layouts, the sidebar, phone bar, tab
+strips, the page transition, the in-tab store, the service worker and the asset headers).
+
+### Before
+
+Live hub, a leader signed in, Chrome on this PC, link clicks read with
+`performance.getEntriesByType('resource')` and each entry's `serverTiming`. Only links were
+pressed; nothing was submitted and no chat room was opened. `mask` is the
+`x-sveltekit-invalidated` value: one digit per load (root layout, team or leaders layout, page),
+`1` means it ran again.
+
+| Click (no hover first)                          | mask         |       data request / server | press to new URL |
+| ----------------------------------------------- | ------------ | --------------------------: | ---------------: |
+| `/my` sidebar, 9 items, warm                    | `001`        |      123 to 194 / 64 to 147 |       140 to 390 |
+| `/my/gear`, `/my/rota` (in the tab's store)     | `001`        |                      0 to 7 |         18 to 60 |
+| `/admin` sidebar and tabs, 17 clicks            | `001`        |     91 to 1,254 / 44 to 452 |     220 to 1,387 |
+| A press while the bell was re-reading the frame | `010`, `011` | 1,136 to 1,700 / 785 to 842 |   1,165 to 2,135 |
+
+What that showed:
+
+- **The layouts do not re-run on a click** (`001` everywhere): still true, and
+  `frame-loads.spec.ts` now fails if a frame load starts reading the path.
+- **Nothing on screen changed until the data was in.** The current item in the sidebar, phone
+  bar and tab strips only moved when the new page was drawn, so a press looked ignored for
+  the whole request (and then 50 to 80 ms more for the View Transition to take its picture).
+- **A background refresh of the frame turned a 150 ms click into a second or two.** The bell
+  re-read itself with `invalidate('hub:notices')` whenever the window came back (and a minute
+  after moving around). That re-runs the whole team layout: 300 to 340 ms on the server warm
+  with 32 queries, 800 to 1,060 ms when the request also did housekeeping. A press that lands
+  while it is in flight makes SvelteKit ask for the layout and the page together (`011`). Coming
+  back to the hub and tapping straight away, the commonest thing a phone does, hit it every
+  time. The rail's service clock did the same on a service day (`invalidate('live:data')`).
+- **Hover preloading marks Team news as read.** `/my/news` and `/worship/news` call `markSeen`
+  in their load, and a hover or touch start fetches a link's data. The exam page
+  (`/my/learn/c/<course>/quiz`) makes its draw the same way (harmless: the same draw is used
+  when the person opens it). `/go/confirm` is safe: `isAutomatic` treats a data fetch as
+  automatic. No other load writes on a GET.
+- **The two web fonts were asked for again on every page load**: `/fonts/*.woff2` came back
+  `max-age=0, must-revalidate` (Workers assets' default for a file with no hash). Hashed build
+  files were already `immutable` for a year, the worker precaches the build, and navigation
+  preload is on.
+
+### What changed
+
+- **The pressed item is current at once.** `Sidebar`, `HubNav` and `ui/Tabs` light the item
+  being opened from `navigating.to` (`src/lib/nav-pending.ts`: `shownPath`, `shownTab`), and
+  the marker slides there (`slideMark` in `motion.ts`, transform only, nothing under reduced
+  motion). A change of workspace (My Sundays to Leaders) waits for its data, because that
+  frame is drawn from the other layout. The page's own content still waits for its data.
+- **A frame refresh never rides on a press** (`src/lib/quiet.ts`, `whenQuiet`): the bell and
+  the service clock wait for two (clock: one and a half) still seconds, counted from the ask,
+  put off by any press, key or touch and by a page on its way, and give up after 30 seconds of
+  someone who keeps going (each page they open brings fresh data anyway). After moving between
+  pages the bell waits four still seconds, at most once a minute as before.
+- **A page that kept the person waiting arrives sooner.** Once the loading bar is up
+  (`NavProgress`, 150 ms) the root layout marks the transition `data-waited` and the old page
+  leaves in 60 ms instead of 100 (`--dur-page-out-waited`). An in-place refresh
+  (`invalidate`) is not a navigation, so it starts no transition and replays nothing.
+- **Frame links to a page that records the visit do not preload data** (`RECORDS_ON_OPEN` in
+  `nav-pending.ts`, `data-sveltekit-preload-data="off"` on that link in the sidebar and the
+  phone bar). The proper fix belongs to the pages: mark news seen from a POST after the page
+  is on screen, then take them off the list.
+- **Fonts are cached for a month** (`_headers`, `/fonts/*`, with
+  `stale-while-revalidate`). A changed font needs a new file name.
+- **Three more read-only pages show their last copy first** (`isInstantMemory`):
+  `/my/series`, `/my/brand`, `/admin/all`.
+
+Preload policy, unchanged and now written down: data on hover or touch start for every link
+(`app.html`), code for every frame link and tab on screen (`preload-code="viewport"`). Data
+for every visible link was looked at again and left off: SvelteKit keeps one preloaded
+result, so it would be twenty requests of about 30 queries each to have one of them ready.
+
+### After
+
+Local build (`wrangler dev --local`, fixture leader, headless Chromium, the data request
+delayed 200 ms to stand in for production), milliseconds from the click, medians. `current`
+is the pressed item wearing `aria-current`, `content` the new page's heading on screen.
+
+| Run                               | current before | current after | content before | content after |
+| --------------------------------- | -------------: | ------------: | -------------: | ------------: |
+| Desktop `/my`, no hover           |            310 |            11 |            310 |           303 |
+| Desktop `/my`, 120 ms hover first |            207 |            32 |            207 |           199 |
+| Phone 390 px `/my`, no hover      |            323 |            11 |            323 |           307 |
+| Desktop `/admin`, no hover        |            311 |             7 |            311 |           325 |
+
+Back to the window, then a press 300 ms later (phone, data delayed 400 ms): before, the press
+asked for `/my` `010` and then the page as `011`; after, the page alone as `001` and the bell's
+refresh two seconds after the last press.
+
+### Left for the pages
+
+The frame cannot shorten the data request itself, and that is now the whole wait. For the
+page sessions:
+
+- **Pages people act on, shown from memory first (designed, not built).** The risk the rule
+  names is a refresh re-seeding a field or a button's state under someone's hands. A first
+  paint from the tab's copy would be safe if (1) the copy is marked stale in the page
+  (`page.data` carries a flag set by the store), (2) every control that writes is disabled
+  until the fresh data lands, with the docked `ActionBar` showing "Checking" in place of its
+  button, (3) the fresh data replaces the copy before any press is accepted, and (4) the copy
+  is at most a minute old and dropped by any write, as now. That needs each page's forms to
+  read the flag, so it is a page change, not a frame one, and it stays off.
+- **Stream the slow part.** `/admin/report`, `/admin/gear`, `/admin/recap` and
+  `/admin/requests` took 270 to 450 ms on the server for the page alone; "Streaming" above has
+  the pattern.
+- **News:** move `markSeen` out of the two loads (see above).
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other
