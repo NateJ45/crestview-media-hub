@@ -145,9 +145,9 @@
 					Tell the leaders
 				</Button>
 				{#if onclose}
-					<Button variant="quiet" size="lg" onclick={onclose}>I can make it after all</Button>
+					<Button variant="quiet" size="lg" onclick={onclose}>Keep my Sunday</Button>
 				{:else}
-					<Button variant="quiet" size="lg" href="/my">I can make it after all</Button>
+					<Button variant="quiet" size="lg" href="/my">Keep my Sunday</Button>
 				{/if}
 			{/snippet}
 		</FormLayout>

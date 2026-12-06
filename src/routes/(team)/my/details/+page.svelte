@@ -392,11 +392,16 @@
 						help="Your away days, check-in and a calendar feed of your Sundays."
 					>
 						<ul class="ui-list">
-							<ListRow
-								title="When I can't serve"
-								meta="Mark the Sundays you'll be away"
-								href="/my/availability"
-							/>
+							<!-- Only where that page does more than "Sundays I'm away" above. -->
+							{#if data.awayHub || data.formsInApp}
+								<ListRow
+									title="When I can't serve"
+									meta={data.awayHub
+										? 'A longer stretch, or weeks you never serve'
+										: 'Mark many Sundays at once'}
+									href="/my/availability"
+								/>
+							{/if}
 							{#if data.formsInApp}
 								<ListRow
 									title="Check in"

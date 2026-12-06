@@ -490,7 +490,7 @@
 						</section>
 					{/if}
 
-					{#if lr.state.booth}<BoothReady lamps={lr.state.booth} />{/if}
+					{#if lr.state.booth && data.boothSoon}<BoothReady lamps={lr.state.booth} />{/if}
 
 					{#if hereToday}
 						<HereButton
