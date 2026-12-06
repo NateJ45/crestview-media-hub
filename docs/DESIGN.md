@@ -3919,6 +3919,14 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
   in the leaders' list (Edit, Open the card), worship documents (Move and the "More" list), a
   public page's sections (Edit, move up and down, hide, Remove). Only the row's own link is ours:
   any other link in the row keeps the browser's menu (`links: '<the row's href>'`).
+- More rows whose buttons are repeated in a menu (2026-12-05, Nathan: "most things that other
+  apps would have this for"): shoots in the leaders' list (Edit, Open the album, Archive or
+  Bring back) and on the team's page (Details, Take a spot), the gear wishlist (Vote, Archive
+  for a leader), gear upkeep (Done), kit someone has out (Bring back, Mark as back), panic
+  cards (Edit, Archive, Bring back), licences, sermon series, loop slides (Move earlier and
+  later, Edit) and the song log. Each posts the row's own form action through `menuAction`
+  (`#lib/forms/enhance.js`), with the button's own condition, so an item that does not apply
+  is left out.
 - Boards, through `StageBoard`'s `cardmenu`: the page gives "Open" and the board adds its
   "Move to ..." list (Try a Sunday enquiries, media requests, the Training board, the social
   desk and its phone day list). Touch keeps the board's own long press, which drags.

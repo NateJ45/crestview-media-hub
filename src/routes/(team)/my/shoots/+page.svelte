@@ -46,6 +46,7 @@
 	import Facts from '#lib/components/events/Facts.svelte';
 	import ShootPipeline from '#lib/components/team/ShootPipeline.svelte';
 	import { toast } from '#lib/toast.svelte.js';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -181,7 +182,31 @@
 		<DayGroups items={shown} today={data.today} label="Shoots, by day">
 			{#snippet row(s)}
 				{@const m = mine(s)}
-				<ListRow title={s.title} facts={[timeWords(s), s.place]}>
+				<ListRow
+					title={s.title}
+					facts={[timeWords(s), s.place]}
+					menu={() => ({
+						label: s.title,
+						groups: [
+							[
+								{ label: 'Details', icon: 'chevron', onselect: () => show(s) },
+								free(s) && {
+									label: 'Take a spot',
+									icon: 'plus',
+									onselect:
+										s.kind !== 'both'
+											? () =>
+													menuAction(
+														'?/claim&id=' + s.id,
+														{ job: jobsFor(s.kind)[0] },
+														'You have a place.'
+													)
+											: () => show(s)
+								}
+							]
+						]
+					})}
+				>
 					{#snippet leading()}
 						<DateTile date={s.date} tone={s.kind === 'both' ? 'none' : tone(s.kind)} />
 					{/snippet}
