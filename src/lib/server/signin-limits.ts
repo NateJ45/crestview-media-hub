@@ -12,6 +12,9 @@ export interface Rule {
 export const LIMITS = {
 	/** Sign-in emails per address (checked only for Roster people, inside sendMagicLink). */
 	sendPerEmail: { max: 5, window: 60 * 60 },
+	/** Sign-in emails sent to one guardian's inbox for their children (every child and every link
+	 *  together), checked inside sendMagicLink once a link resolves. */
+	sendPerGuardian: { max: 8, window: 60 * 60 },
 	/** Sign-in emails asked for from one network (a church building shares one). */
 	sendPerIp: { max: 30, window: 60 * 60 },
 	/** Codes typed from one network. */
@@ -23,7 +26,8 @@ export const LIMITS = {
 	wrongPerEmailHour: { max: 10, window: 60 * 60 }
 } as const satisfies Record<string, Rule>;
 
-export type LimitKind = 'send-email' | 'send-ip' | 'code-ip' | 'wrong' | 'wrong-hour';
+export type LimitKind =
+	'send-email' | 'send-guardian' | 'send-ip' | 'code-ip' | 'wrong' | 'wrong-hour';
 
 export async function limitKey(kind: LimitKind, value: string): Promise<string> {
 	const bytes = await crypto.subtle.digest(

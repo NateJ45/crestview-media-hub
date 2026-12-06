@@ -3,7 +3,8 @@
 // sync never writes it, and nothing here goes to the Sheet (the route that OKs a link sends the
 // Roster's Guardian column through setRosterField). Ended, never deleted. Audit rows carry ids
 // only: never a name, an address or what a guardian typed.
-import { audit, personByEmail } from './db.js';
+import { deviceName } from '#lib/devices.js';
+import { audit, personByEmail, personByRota } from './db.js';
 import { turnedAdults } from './minors.js';
 
 export type LinkState = 'asked' | 'linked' | 'ended';
@@ -234,6 +235,14 @@ export async function linksOfChild(db: D1Database, child: string): Promise<Guard
 	return results.map(toLink);
 }
 
+/** Rota names of everyone who has a live guardian link (the chat gates count them as under 18). */
+export async function linkedChildNames(db: D1Database): Promise<string[]> {
+	const { results } = await db
+		.prepare(`SELECT DISTINCT child FROM guardian_links WHERE state = 'linked' AND child != ''`)
+		.all<{ child: string }>();
+	return results.map((r) => r.child);
+}
+
 /** True when this child has at least one live link (a leader's "Signs in through a guardian"). */
 export async function hasLiveGuardian(db: D1Database, child: string): Promise<boolean> {
 	return (await linksOfChild(db, child)).length > 0;
@@ -412,4 +421,184 @@ export async function switchActing(
 ): Promise<boolean> {
 	const person = await personByEmail(db, email);
 	return setActing(db, sessionId, { rota: person?.rota ?? '', email }, child);
+}
+
+// ---------- a linked child signs in through their guardian's inbox ----------
+// docs/REFERENCE.md "Signing in through a guardian". The child gets their OWN Better Auth identity,
+// one per link, at a synthetic address that can never be delivered (`.invalid` is reserved by
+// RFC 2606): `child-<link id>@child.invalid`. The sign-in email is sent to the guardian's real
+// address instead (auth.ts), so the address below is never shown, mailed or logged.
+
+export const CHILD_DOMAIN = 'child.invalid';
+
+/** The synthetic sign-in address of one link. */
+export const childAddress = (linkId: number): string => `child-${linkId}@${CHILD_DOMAIN}`;
+
+/** True for any address on the reserved child domain (the plain sign-in form never accepts one). */
+export const isChildAddress = (email: string | null | undefined): boolean =>
+	(email ?? '').trim().toLowerCase().endsWith(`@${CHILD_DOMAIN}`);
+
+/** The link id inside a synthetic address, or null (a decoy or any other address). */
+export function childLinkId(email: string | null | undefined): number | null {
+	const m = /^child-(\d{1,9})@child\.invalid$/.exec((email ?? '').trim().toLowerCase());
+	return m ? Number(m[1]) : null;
+}
+
+/** A first name typed on the sign-in page: letters, spaces and ' - . only, 1 to 30 characters. */
+export function cleanChildFirst(raw: unknown): string | null {
+	if (typeof raw !== 'string') return null;
+	const v = raw.trim().replace(/\s+/g, ' ');
+	return v.length >= 1 && v.length <= 30 && /^[\p{L}][\p{L}'\-. ]*$/u.test(v) ? v : null;
+}
+
+/** The decoy a no-match answer uses: the same kind of address, matching no link, so the code screen
+ *  and the pending cookie look exactly like a real one. */
+export async function decoyChildAddress(seed: string): Promise<string> {
+	const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`decoy:${seed}`));
+	const hex = [...new Uint8Array(bytes).slice(0, 8)]
+		.map((b) => b.toString(16).padStart(2, '0'))
+		.join('');
+	return `none-${hex}@${CHILD_DOMAIN}`;
+}
+
+const firstWord = (s: string) => s.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+
+/**
+ * The live link a guardian's address and a child's typed first name point at, or null. The
+ * address is a guardian-only email on a link, or a team guardian's Roster email. The name matches
+ * the child's rota name whole, or the first word of their rota name or full name (any case). If
+ * the name fits two of that guardian's children and none exactly, nothing matches: never a guess.
+ */
+export async function findChildLink(
+	db: D1Database,
+	guardianEmail: string,
+	typedName: string
+): Promise<GuardianLink | null> {
+	const email = guardianEmail.trim().toLowerCase();
+	const name = typedName.trim().toLowerCase().replace(/\s+/g, ' ');
+	if (!email || !name || isChildAddress(email)) return null;
+	const person = await personByEmail(db, email);
+	const links = (await linksOfGuardian(db, { rota: person?.rota, email })).filter((l) => l.child);
+	const exact: GuardianLink[] = [];
+	const byFirst: GuardianLink[] = [];
+	for (const l of links) {
+		const kid = await personByRota(db, l.child);
+		if (!kid) continue; // off the Roster: nothing to sign in
+		if (kid.rota.trim().toLowerCase() === name) exact.push(l);
+		else if (firstWord(kid.rota) === name || firstWord(kid.full) === name) byFirst.push(l);
+	}
+	if (exact.length === 1) return exact[0];
+	if (exact.length === 0 && byFirst.length === 1) return byFirst[0];
+	return null;
+}
+
+/** Where a link's sign-in email really goes: the guardian's address, or their Roster email. */
+export async function guardianAddress(db: D1Database, link: GuardianLink): Promise<string | null> {
+	if (link.guardianEmail) return link.guardianEmail;
+	if (!link.guardianRota) return null;
+	const g = await personByRota(db, link.guardianRota);
+	return g?.email.trim().toLowerCase() || null;
+}
+
+/** The first name the sign-in email says ("Sam is signing in"): letters, spaces and '-. only. */
+export function childFirstName(rota: string): string {
+	const w = rota.trim().split(/\s+/)[0] ?? '';
+	return w.replace(/[^\p{L}'\-. ]/gu, '').slice(0, 30);
+}
+
+// ---------- a child's own devices ----------
+
+export interface ChildDevice {
+	id: string;
+	name: string;
+	since: string;
+	lastSeen: string;
+	shared: boolean;
+}
+
+const isoOf = (v: unknown): string => {
+	const d = new Date(typeof v === 'number' || /^\d+$/.test(String(v)) ? Number(v) : String(v));
+	return Number.isNaN(d.getTime()) ? '' : d.toISOString();
+};
+
+/** Every synthetic address this child has ever had (live or ended links: a session made through an
+ *  ended link is still theirs to sign out). */
+async function childAddresses(db: D1Database, child: string): Promise<string[]> {
+	const { results } = await db
+		.prepare(`SELECT id FROM guardian_links WHERE lower(child) = lower(?) AND child != ''`)
+		.bind(child.trim())
+		.all<{ id: number }>();
+	return results.map((r) => childAddress(r.id));
+}
+
+const marks = (n: number) => Array.from({ length: n }, () => '?').join(',');
+
+/** The child's own signed-in sessions: a rough device name, when, and the shared flag. No token,
+ *  no network address. Guardians looking at the child's hub use no session of the child's. */
+export async function childDevices(
+	db: D1Database,
+	child: string,
+	now = new Date()
+): Promise<ChildDevice[]> {
+	const addrs = await childAddresses(db, child);
+	if (!addrs.length) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT s.id, s.userAgent, s.createdAt, s.updatedAt, s.expiresAt, s.shared
+			 FROM "session" s JOIN "user" u ON u.id = s.userId
+			 WHERE lower(u.email) IN (${marks(addrs.length)})`
+		)
+		.bind(...addrs)
+		.all<{
+			id: string;
+			userAgent: string | null;
+			createdAt: unknown;
+			updatedAt: unknown;
+			expiresAt: unknown;
+			shared: unknown;
+		}>();
+	return results
+		.filter((r) => {
+			const end = isoOf(r.expiresAt);
+			return !end || end > now.toISOString();
+		})
+		.map((r) => ({
+			id: r.id,
+			name: deviceName(r.userAgent),
+			since: isoOf(r.createdAt),
+			lastSeen: isoOf(r.updatedAt) || isoOf(r.createdAt),
+			shared: !!r.shared
+		}))
+		.sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
+}
+
+/**
+ * "Sign out everywhere" for one child: deletes that child's own sessions and nobody else's (the
+ * guardian's session is a different user). The caller has already checked the capability or the
+ * live link. Audit is ids and a count only. A device already open keeps its cookie cache for up to
+ * a minute (SESSION_CACHE_SECONDS), then the next request finds no session.
+ */
+export async function signOutChildEverywhere(
+	db: D1Database,
+	link: Pick<GuardianLink, 'id' | 'child'>,
+	by: string
+): Promise<number> {
+	const addrs = await childAddresses(db, link.child);
+	if (!addrs.length) return 0;
+	const r = await db
+		.prepare(
+			`DELETE FROM "session" WHERE userId IN
+			 (SELECT id FROM "user" WHERE lower(email) IN (${marks(addrs.length)}))`
+		)
+		.bind(...addrs)
+		.run();
+	const n = r.meta.changes ?? 0;
+	await audit(db, by, 'guardian:signout', { id: link.id, n });
+	return n;
+}
+
+/** The one live link of a child a guardian may manage (their own), by link id. */
+export async function liveLinkOf(db: D1Database, id: number): Promise<GuardianLink | null> {
+	const l = await getLink(db, id);
+	return l && l.state === 'linked' && l.child ? l : null;
 }

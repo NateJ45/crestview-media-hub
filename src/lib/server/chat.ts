@@ -112,7 +112,7 @@ import { MEDIA_LIMITS, createMedia } from './media.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { audit, todayIso } from './db.js';
 import { getHubSettings, youthAccountOn } from './hub-settings.js';
-import { isMinorNow, minorsNow } from './minors.js';
+import { chatMinorsNow, isMinorNow } from './minors.js';
 import { accessByEmail } from './sign-in-access.js';
 import { stripLocation, walkGif } from './strip-location.js';
 import { signChatTicket } from '../../../workers/realtime/src/chat.js';
@@ -617,7 +617,7 @@ export async function accessForRoom(
 		else if (isDmRoomId(roomId)) {
 			if (!dmViewer(v, gate)) return no('forbidden');
 			const members = (await dmMembers(db, [roomId])).get(roomId) ?? [];
-			const minors = await minorsNow(db);
+			const minors = await chatMinorsNow(db);
 			const minorOther = members.some((p) => p !== v.key && minors.has(minorKey(p)));
 			a = dmRoom(v, roomId, row, members, gate, minorOther);
 		} else if (row?.kind === 'custom') a = customRoom(v, roomId, row, gate);
@@ -1396,7 +1396,7 @@ export interface PictureInput {
 export async function mayPostPictures(db: D1Database, v: ChatViewer): Promise<boolean> {
 	if (!v.key || !can(v.roles, 'chat.post')) return false;
 	if (!v.rota) return true;
-	const minor = (await minorsNow(db)).get(minorKey(v.rota));
+	const minor = (await chatMinorsNow(db)).get(minorKey(v.rota));
 	return teamPhotoAllowed(minor && { team: minor.consent.team.value });
 }
 
@@ -2019,7 +2019,7 @@ export async function openDm(
 		(t) => t !== v.key
 	);
 	if (!people.length || people.length > MAX_DM_PEOPLE - 1) return { ok: false, message: DM_NO };
-	const minors = await minorsNow(db);
+	const minors = await chatMinorsNow(db);
 	for (const t of people) {
 		if (minors.has(minorKey(t))) return { ok: false, message: DM_NO };
 		const p = await db
@@ -4185,7 +4185,7 @@ async function readableAmong(
 			? rooms.filter((r) => isDmRoomId(r.id) && r.kind === 'dm').map((r) => r.id)
 			: [];
 	const [dmLive, minors] = dmIds.length
-		? await Promise.all([dmMembers(db, dmIds), minorsNow(db)])
+		? await Promise.all([dmMembers(db, dmIds), chatMinorsNow(db)])
 		: [new Map<string, string[]>(), new Map()];
 	const sundays = rooms.filter((r) => r.id.startsWith('sunday:')).map((r) => r.id);
 	const subjects = (kind: ThreadKind) =>
@@ -4882,7 +4882,7 @@ export async function oversight(
 				 WHERE p.resolved_at IS NULL GROUP BY m.room_id`
 			)
 			.all<{ room_id: string; n: number }>(),
-		settings.chatMinors ? minorsNow(db) : Promise.resolve(new Map()),
+		settings.chatMinors ? chatMinorsNow(db) : Promise.resolve(new Map()),
 		db
 			.prepare(
 				`SELECT id, room_id, body, at, reply_to, taken_down_at, hidden_at FROM chat_messages
