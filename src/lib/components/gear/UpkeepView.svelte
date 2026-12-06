@@ -26,6 +26,7 @@
 	import type { Column } from '#lib/components/ui/data-table.js';
 	import { everyWords, upkeepState, upkeepWords, type UpkeepProblems } from '#lib/gear-upkeep.js';
 	import { expand } from '#lib/motion.js';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import type { ActionData, PageProps } from '../../../routes/(team)/my/gear/upkeep/$types';
 
 	let { data, form }: Pick<PageProps, 'data' | 'form'> = $props();
@@ -86,7 +87,7 @@
 			key: 'rule',
 			label: 'How often',
 			role: 'meta',
-			minWidth: '9.5rem',
+			minWidth: '10.5rem',
 			value: (j) => everyWords(j.everyN, j.everyUnit)
 		},
 		{ key: 'role', label: 'Usually', role: 'hide', wideOnly: true },
@@ -95,7 +96,7 @@
 			label: 'Last done',
 			role: 'hide',
 			wideOnly: true,
-			minWidth: '8.5rem',
+			minWidth: '9.5rem',
 			value: lastWords
 		},
 		{
@@ -103,7 +104,7 @@
 			label: 'Next due',
 			type: 'chip',
 			role: 'status',
-			minWidth: '12rem',
+			minWidth: '13.5rem',
 			value: (j) => upkeepWords(j.nextDue, data.today),
 			tone
 		},
@@ -148,6 +149,15 @@
 			rowKey={(j) => j.id}
 			caption="Upkeep jobs"
 			onrowclick={openJob}
+			rowmenu={(j) => [
+				[
+					{
+						label: 'Done',
+						icon: 'check',
+						onselect: () => menuAction('?/done', { id: j.id, expected: j.nextDue, note: '' })
+					}
+				]
+			]}
 		>
 			{#snippet toolbar()}
 				<ChipRow label="Which jobs to show">

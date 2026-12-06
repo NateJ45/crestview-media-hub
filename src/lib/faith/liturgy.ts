@@ -6,6 +6,7 @@
 // word: every character of the input that is not a line break or surrounding space comes back in
 // exactly one block (`blockWords` proves it), and anything it cannot place is a plain paragraph.
 // Pure, no bindings.
+import type { Season } from '#lib/church-year.js';
 
 export type LiturgyBlock =
 	/** An instruction ("A hymn may be sung."), never said aloud. */
@@ -356,6 +357,55 @@ export function landmarks(blocks: readonly LiturgyBlock[], prefix: string): Land
 		if (!id) return [];
 		return [{ id, label: b.kind === 'psalm' ? `Psalm ${b.n}` : b.kind === 'title' ? b.text : '' }];
 	});
+}
+
+/**
+ * The seasonal headings over Morning Prayer's opening sentences ("Advent", "Lent", "Easter
+ * Season..."), and which season each belongs to. Headings for a day rather than a season (Trinity
+ * Sunday, All Saints) count as other seasons; "Occasions of Thanksgiving" and "At any Time" are
+ * for every day, so they are not seasonal at all.
+ */
+const SEASON_HEADINGS: readonly { re: RegExp; season: Season | null }[] = [
+	{ re: /^Advent$/, season: 'advent' },
+	{ re: /^Christmas$/, season: 'christmas' },
+	{ re: /^Epiphany$/, season: 'epiphany' },
+	{ re: /^Lent$/, season: 'lent' },
+	{ re: /^Holy Week$/, season: 'holy-week' },
+	{ re: /^Easter\b/, season: 'easter' },
+	{ re: /^Trinity Sunday$/, season: null },
+	{ re: /^All Saints\b/, season: null }
+];
+
+const headingOf = (label: string) => SEASON_HEADINGS.find((h) => h.re.test(label));
+
+/** True for a heading over one season's opening sentences (not a part of the office itself). */
+export const isSeasonHeading = (label: string) => !!headingOf(label);
+
+/** A contents rail entry; `fold` holds the other seasons' headings under one row. */
+export type RailItem = Landmark & { major?: boolean; fold?: Landmark[] };
+
+/**
+ * The rail with the opening sentences grouped: the current season's heading stays where it is,
+ * every other season's heading folds under one "Other seasons" row at the place of the first one,
+ * and everything else keeps its place. Only the rail changes: the text, its anchors and its order
+ * are untouched and every heading is still in the rail. Fewer than two others: no fold.
+ */
+export function foldSeasons(
+	items: readonly (Landmark & { major?: boolean })[],
+	season: Season | null
+): RailItem[] {
+	const others = items.filter((it) => {
+		const h = headingOf(it.label);
+		return h && h.season !== season;
+	});
+	if (others.length < 2) return [...items];
+	const fold: RailItem = { id: `fold-${others[0].id}`, label: 'Other seasons', fold: others };
+	const out: RailItem[] = [];
+	for (const it of items) {
+		if (it === others[0]) out.push(fold);
+		else if (!others.includes(it)) out.push(it);
+	}
+	return out;
 }
 
 /** Every word the blocks show, in order: the check that nothing was dropped or reworded. */

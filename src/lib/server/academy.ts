@@ -60,7 +60,25 @@ export async function loadCourses(db: D1Database, roles: readonly AnyRole[], per
 				.find((c) => c.slug === going.slug)
 				?.meta.lessons.find((l) => l.id === going.progress.nextId)?.guide
 		: undefined;
-	const nextTitle = nextGuide ? ((await lessonTitles(db)).get(nextGuide)?.title ?? null) : null;
+	const titles = going ? await lessonTitles(db) : null;
+	const nextTitle = nextGuide ? (titles?.get(nextGuide)?.title ?? null) : null;
+	// What the next lesson covers and what is still to go, so the lead card says something true
+	// under the title instead of standing empty (polish 2026-12-05).
+	const goingLessons = going
+		? (courses.find((c) => c.slug === going.slug)?.meta.lessons ?? [])
+		: [];
+	const doneIds = new Set(
+		marks.filter((m) => going && m.course === going.slug).map((m) => m.lessonId)
+	);
+	const nextLesson = goingLessons.find((l) => l.id === going?.progress.nextId);
+	type Step = { title: string; minutes: number; state: 'done' | 'next' | 'todo' };
+	const outline: Step[] = goingLessons.map((l) => ({
+		title: titles?.get(l.guide)?.title ?? 'A lesson',
+		minutes: l.minutes,
+		state: doneIds.has(l.id) ? 'done' : l.id === nextLesson?.id ? 'next' : 'todo'
+	}));
+	// The final exam closes every course: it is the last step of the outline.
+	if (going) outline.push({ title: 'Final exam', minutes: 0, state: nextLesson ? 'todo' : 'next' });
 	const resume = going
 		? {
 				slug: going.slug,
@@ -74,7 +92,12 @@ export async function loadCourses(db: D1Database, roles: readonly AnyRole[], per
 					: `/my/learn/c/${going.slug}/quiz`,
 				next: going.progress.nextId ? 'Next lesson' : 'Take the quiz',
 				/** The lesson the button opens (null when the quiz is next). */
-				nextTitle: going.progress.nextId ? (nextTitle ?? 'Next lesson') : null
+				nextTitle: going.progress.nextId ? (nextTitle ?? 'Next lesson') : null,
+				/** The next lesson's own summary (its guide's), and its minutes. */
+				nextSummary: (nextGuide && titles?.get(nextGuide)?.summary) || '',
+				nextMinutes: nextLesson?.minutes ?? 0,
+				/** The course in order (lessons, then the final exam), each done, next or to do. */
+				outline
 			}
 		: null;
 	return { courses, marks, tries, progress, list, resume };
