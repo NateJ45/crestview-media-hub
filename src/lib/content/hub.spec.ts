@@ -96,6 +96,8 @@ describe('hub content', () => {
 	it("falls back to home's Dock, watching nothing, on pages without their own", () => {
 		expect(dockFor('/sign-in')).toEqual({ items: dockItems, sections: [], owner: {} });
 		expect(dockFor('/try').sections).toEqual([]);
+		// A shared gallery link, for people outside the team: the Menu only.
+		expect(dockFor('/gs/abc').items).toEqual([]);
 		expect(dockFor('/creative').items[0].href).toBe('#gallery');
 		expect(homePage.href).toBe('/');
 	});

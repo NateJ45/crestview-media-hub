@@ -14,6 +14,8 @@
 		over?: number;
 		/** Words above the bar instead of the value: "5/6". */
 		text?: string;
+		/** Said and tabled instead of the value, where a number would mislead: "none yet". */
+		said?: string;
 		/** Full words for the table: "Sunday, November 22". */
 		long?: string;
 		/** This bar's own colour (trained per job uses the job colours). */
@@ -72,6 +74,7 @@
 		const what = d.long ?? `${d.label} ${d.sub ?? ''}`.trim();
 		if (d.parts)
 			return `${what}: ${d.parts.map((p) => `${p.name} ${p.value}`).join(', ') || 'none'}`;
+		if (d.said) return `${what}: ${d.said}`;
 		return `${what}: ${words(d.value)}${overUnit ? `, ${words(d.over ?? 0, overUnit)}` : ''}`;
 	}
 	let active = $state(-1);
@@ -157,9 +160,12 @@
 			{#each data as d, i (i)}
 				<tr>
 					<th scope="row">{d.long ?? `${d.label} ${d.sub ?? ''}`}</th><td>
-						{#if d.parts}{d.parts.map((p) => `${p.name} ${p.value}`).join(', ')}{:else}{words(
-								d.value
-							)}{#if overUnit}, {words(d.over ?? 0, overUnit)}{/if}{/if}
+						{#if d.said}{d.said}{:else if d.parts}{d.parts
+								.map((p) => `${p.name} ${p.value}`)
+								.join(', ')}{:else}{words(d.value)}{#if overUnit}, {words(
+									d.over ?? 0,
+									overUnit
+								)}{/if}{/if}
 					</td>
 				</tr>
 			{/each}

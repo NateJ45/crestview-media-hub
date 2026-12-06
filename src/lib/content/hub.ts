@@ -157,8 +157,12 @@ export const pageDocks: Readonly<Record<string, PageDock>> = {
 	}
 };
 
-/** The Dock for a path (no trailing slash): its own, else home's items with nothing to watch. */
+/**
+ * The Dock for a path (no trailing slash): its own, else home's items with nothing to watch.
+ * A shared gallery link (`/gs/<token>`) is for people outside the team: the Menu only.
+ */
 export function dockFor(path: string): PageDock {
+	if (path.startsWith('/gs/')) return { items: [], sections: [], owner: {} };
 	return pageDocks[path] ?? { items: dockItems, sections: [], owner: {} };
 }
 
