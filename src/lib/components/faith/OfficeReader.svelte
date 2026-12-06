@@ -8,14 +8,27 @@
 	// the arc at the foot. The office reads through by default; "Step by step" shows its parts one
 	// at a time, and Aa opens the hub's own text size setting. From 1024px the parts sit in a rail
 	// beside the column, and from 1280px a quiet "Today" column lists what is appointed (facts from
-	// the day's data, never new words). Close returns to home.
+	// the day's data, never new words). Close goes back to the hub page the person came from
+	// (`?from=`, else the page before in this tab), else home (`officeClose`).
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { safeFrom } from '#lib/back-link.js';
+	import { officeClose } from '#lib/faith/pray-now.js';
 	import { Button, IconButton, Segmented } from '#lib/components/ui/index.js';
 	import Passages from '#lib/components/faith/Passages.svelte';
 	import LiturgyText from '#lib/components/faith/LiturgyText.svelte';
 	import ReadingRail from '#lib/components/faith/ReadingRail.svelte';
+	import SeasonChip from '#lib/components/faith/SeasonChip.svelte';
 	import OfficeScene, { sceneKey } from '#lib/components/faith/OfficeScene.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
-	import { landmarks, liturgyBlocks, officePart, plainBlocks } from '#lib/faith/liturgy.js';
+	import {
+		foldSeasons,
+		isSeasonHeading,
+		landmarks,
+		liturgyBlocks,
+		officePart,
+		plainBlocks
+	} from '#lib/faith/liturgy.js';
 	import { hourWords } from '#lib/faith/select.js';
 	import type { OfficeId } from '#lib/faith/texts.js';
 	import { SEASON_LOOK, SEASON_NAME, type Season } from '#lib/church-year.js';
@@ -32,6 +45,16 @@
 		evening: 'Evening',
 		compline: 'Night'
 	};
+
+	// Close: back where the person came from. Switching office stays on this page, so it is ignored.
+	let cameFrom = $state<string | null>(null);
+	afterNavigate(({ from }) => {
+		const p = from?.url ? from.url.pathname + from.url.search : null;
+		if (p && !p.startsWith('/my/office')) cameFrom = p;
+	});
+	const fromParam = $derived(safeFrom(page.url));
+	const closeHref = $derived(officeClose(fromParam, cameFrom));
+	const keepFrom = $derived(fromParam ? `&from=${encodeURIComponent(fromParam)}` : '');
 
 	const r = $derived(data.reading);
 	const season = $derived(r ? (r.season as Season) : null);
@@ -56,22 +79,26 @@
 			...psalms.map((p) => String(p.n))
 		])
 	]);
+	// The opening sentences' seasonal headings fold under "Other seasons", today's season showing.
 	const rail = $derived(
 		r
-			? [
-					{ id: 'office-top', label: r.name, major: true },
-					...parts.flatMap((p) => landmarks(p.blocks, p.prefix)),
-					...(psalms.length
-						? [
-								{ id: 'office-psalms', label: 'The psalms', major: true },
-								...psalms.map((p) => ({ id: `ps-psalm-${p.n}`, label: `Psalm ${p.n}` }))
-							]
-						: []),
-					...(r.lessons.length
-						? [{ id: 'office-lessons', label: 'The lessons', major: true }]
-						: []),
-					...(r.collect ? [{ id: 'office-collect', label: 'The collect', major: true }] : [])
-				]
+			? foldSeasons(
+					[
+						{ id: 'office-top', label: r.name, major: true },
+						...parts.flatMap((p) => landmarks(p.blocks, p.prefix)),
+						...(psalms.length
+							? [
+									{ id: 'office-psalms', label: 'The psalms', major: true },
+									...psalms.map((p) => ({ id: `ps-psalm-${p.n}`, label: `Psalm ${p.n}` }))
+								]
+							: []),
+						...(r.lessons.length
+							? [{ id: 'office-lessons', label: 'The lessons', major: true }]
+							: []),
+						...(r.collect ? [{ id: 'office-collect', label: 'The collect', major: true }] : [])
+					],
+					season
+				)
 			: []
 	);
 
@@ -88,7 +115,10 @@
 		let from = 0;
 		let label = 'The opening';
 		parts.forEach((p, i) => {
-			const mark = landmarks(p.blocks, p.prefix).find((l) => l.label)?.label;
+			// A season's heading over the opening sentences is not a step of its own.
+			const mark = landmarks(p.blocks, p.prefix).find(
+				(l) => l.label && !isSeasonHeading(l.label)
+			)?.label;
 			if (mark && i > from) {
 				out.push({ label, kind: 'parts', from, to: i });
 				from = i;
@@ -169,13 +199,15 @@
 		>
 			<span class="thumb" data-thumb aria-hidden="true"></span>
 			{#each data.offices as o (o.id)}
-				<a href="?office={o.id}" aria-current={o.id === data.id ? 'page' : undefined}>
+				<a href="?office={o.id}{keepFrom}" aria-current={o.id === data.id ? 'page' : undefined}>
 					<span class="long">{o.name}</span><span class="short">{SHORT[o.id] ?? o.name}</span>
 				</a>
 			{/each}
 		</nav>
-		<span class="close-wide"><Button href="/my" variant="secondary" size="sm">Close</Button></span>
-		<span class="close-narrow"><IconButton href="/my" icon="close" label="Close" /></span>
+		<span class="close-wide">
+			<Button href={closeHref} variant="secondary" size="sm">Close</Button>
+		</span>
+		<span class="close-narrow"><IconButton href={closeHref} icon="close" label="Close" /></span>
 	</header>
 
 	<div class="body" bind:this={scroller}>
@@ -186,11 +218,7 @@
 					<div class="band-in">
 						<p class="eyebrow">
 							<span>Daily Office</span>
-							{#if seasonWord}
-								<span class="season-chip">
-									<span class="chip-swatch" aria-hidden="true"></span>{seasonWord}
-								</span>
-							{/if}
+							{#if season}<SeasonChip {season} onOffice />{/if}
 						</p>
 						<h1>{r ? r.name : officeName}</h1>
 						<p class="meta">
@@ -527,23 +555,6 @@
 		color: var(--office-ink2);
 		font-size: var(--t-sm);
 		font-weight: var(--w-medium);
-	}
-	.season-chip {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		padding: var(--s-1) var(--s-3);
-		border: 1px solid var(--office-ink2);
-		border-radius: var(--r-pill);
-		color: var(--office-ink);
-		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
-	}
-	.chip-swatch {
-		width: var(--s-2);
-		height: var(--s-2);
-		border-radius: var(--r-pill);
-		background: color-mix(in srgb, var(--season-mark) 45%, var(--office-ink));
 	}
 	.dot {
 		color: var(--office-ink2);

@@ -35,6 +35,7 @@ import { teamFocusOnFor } from '#lib/server/hub-settings.js';
 import { myUpcomingEvents } from '#lib/server/events.js';
 import { currentRun } from '#lib/server/live.js';
 import { personKey } from '#lib/server/person-key.js';
+import { loadPrayNow } from '#lib/server/faith.js';
 import { homeNext, homeTeams, loadHomeData } from '#lib/server/home-data.js';
 import { workspaceFor } from '#lib/server/nav-team.js';
 import { modulesFor, type HomeModule } from '#lib/home/index.js';
@@ -67,6 +68,10 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	const now = at ?? new Date();
 	const today = todayIso(now);
 	const rota = locals.rota!;
+	// Pray now on the classic home (the home base has it as a module): the Daily Office opt-in only.
+	const prayP = focusP.then((on) =>
+		on ? null : loadPrayNow(env.DB, today, now, personKey(locals))
+	);
 	// Once today's services are over, asks, open jobs and the team card start from tomorrow.
 	const rotaP = currentTeamDay(env.DB, today, now).then((from) =>
 		Promise.all([
@@ -231,7 +236,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		calendar,
 		firstRun,
 		passkeyOffer,
-		events
+		events,
+		prayNow: await prayP.catch(() => null)
 	};
 };
 

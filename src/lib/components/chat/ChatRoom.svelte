@@ -23,6 +23,9 @@
 	import { readAll, saveRoomPlace, saveRoomPref } from '#lib/chat-me.js';
 	import { rise } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
+	import PrayerBand from '../faith/PrayerBand.svelte';
+	import { hubRoomId } from '#lib/chat-hub.js';
+	import { officeAtNow } from '#lib/faith/pray-now.js';
 	import type { ChatMessage } from '#lib/chat.js';
 	import IconButton from '../ui/IconButton.svelte';
 	import Button from '../ui/Button.svelte';
@@ -105,6 +108,9 @@
 	}: { room: RoomInfo; sunday?: Crew | null; shared?: Feed | null; embedded?: boolean } = $props();
 	// The ticket carries the date, so a crew room's heading is the crew itself.
 	const heading = $derived(sunday ? `${sunday.ticket.service} crew` : room.label);
+	// #devotions carries the office the church clock is in under its header (the same band as
+	// home), one tap into it. Worked out from the clock, nothing read or stored.
+	const devotions = $derived(room.id === hubRoomId('devotions') ? officeAtNow(new Date()) : null);
 
 	const me = $derived(String(page.data.rota ?? '').split(' ')[0]);
 	// The room is keyed on its id by its page, so these never need to follow a changed prop.
@@ -633,6 +639,11 @@
 						<CoverLines lines={sunday.lines} findCover={sunday.findCover} />
 					</div>
 				{/if}
+				{#if devotions && !embedded}
+					<div class="devotions" data-tour="chat-devotions">
+						<PrayerBand view={devotions} slim />
+					</div>
+				{/if}
 				{#if !embedded}
 					<HubStrip
 						bind:this={hub}
@@ -1066,6 +1077,10 @@
 		flex: none;
 		padding-bottom: var(--s-3);
 		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the ticket and lines */
+	}
+	.devotions {
+		flex: none;
+		padding: var(--s-3) var(--s-3) 0;
 	}
 	/* The field docks at the foot, a soft fade above it so words slide under, not into, it. */
 	.dock {
