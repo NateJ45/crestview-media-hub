@@ -1,9 +1,10 @@
 # Creative split: two team hubs inside one Media hub (plan)
 
-Status: **draft for Nathan, 2026-12-06. Nothing is built from this until he answers the
-questions at the end.** Written from `main` at `ef9608ad` and the rota script as committed in
-`crestview-church/AV Rota` at `1f179c9`. No Sheet cells, script properties or triggers were
-read or changed, and no email was sent.
+Status: **Nathan answered the first 12 questions on 2026-12-06 (see "Decisions"); the plan is
+rewritten to them. Nothing is built until he has read this version and answered the few
+questions still open at the end.** Written from `main` at `ef9608ad` and the rota script as
+committed in `crestview-church/AV Rota` at `1f179c9`. No Sheet cells, script properties or
+triggers were read or changed, and no email was sent.
 
 Nathan's words: "it's the same hub for media and can cross over for stuff but they should be
 separate hubs and dashboards and emails and rotas etc."
@@ -16,49 +17,111 @@ This builds on two plans and does not repeat them:
 - `docs/TEAM-AUDIENCES-PLAN.md`: Roster S "Creative rota", the script's `onAnyRota_` /
   `onAvRota_`, Photo and Video pick lists, capabilities by team (`av:member`).
 
-And on one fix that is in progress in another session: **a person with Creative rota = Yes
-gets a Training tab row**, so `setTraining` stops answering `not_found` for Photo and Video.
-That fix is the first step below (step 0); this plan does not redo it.
+And on one fix in progress in another session: **a person with Creative rota = Yes gets a
+Training tab row**, so `setTraining` stops answering `not_found` for Photo and Video. That is
+step 0 below. It keeps Photo training working until the Creative rota moves into the hub.
 
 ## The problem in one paragraph
 
 The team member's side of the hub is already split (two workspaces, Creative courses, a shoot
 board, a social desk). Everything a **leader** touches is still one AV desk. "Coordinator" is a
 global rank above volunteer, decided by Setup C10, and every rota-shaped capability
-(`rota.read`, `rota.edit`, `roster.edit`, `health.read`, `training` sign-off) belongs to that
+(`rota.read`, `rota.edit`, `roster.edit`, `health.read`, training sign-off) belongs to that
 rank only. The Creative lead is a team role with `shoots.manage` and the social desk, and
 nothing else: they cannot see the Photo and Video rota, put someone on it, add someone to the
 Creative rota, or sign off Photo training. "On rota" in the Sheet, the script and `locals.onRota`
 still means the AV rota; the Creative rota is a Yes column bolted beside it (Roster S), so
-Creative people fall through every place that was written before 2026-12-03, which is how
-today's Training-row gap happened. And every email Creative people get is an AV email with a
-Photo or Video line in it.
+Creative people fall through every place written before 2026-12-03, which is how today's
+Training-row gap happened. And every email Creative people get is an AV email with a Photo or
+Video line in it.
 
-## The model: one shell, two team hubs
+## Decisions (Nathan, 2026-12-06)
 
-**The rule: every rota-shaped thing names its team.** A function, table, email, queue row or
-page that is about Sundays, cover, training or leading takes a `team` (`av` or `creative`).
-One that takes none is AV by accident, and that is the bug class this plan removes.
+His words, then what they mean here.
 
-| Layer                                         | Shared by both teams (the Media hub)                                       | Each team's own                                                                                               |
-| --------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Sign-in, accounts, capability map             | One sign-in, one `accessFor`, one `CAPABILITIES`                           | Team-scoped capabilities: a leader leads a team, not "the rota"                                               |
-| Frame                                         | One switcher, one sidebar and phone bar (`focusNav`)                       | Team workspace (built) **and a team Leaders workspace** (new: Leaders, AV and Leaders, Creative)              |
-| Team home (dashboard)                         | The home module system (`src/lib/home`)                                    | AV: next Sunday station. Creative: next slot, shoots to claim, posts due, videos to review, kit out           |
-| Leaders' desk (`/admin`)                      | Content, Setup switches, People roles, Insights for the whole hub (admins) | Today and Needs you, Schedule, roster, sign-offs, rota health, cover asks: per team                           |
-| Rota                                          | Events rota (team per event, built), calendar feed                         | AV: the Sheet's six service jobs. Creative: Photo and Video Sundays plus shoots (question 1: where)           |
-| Membership ("on the rota")                    | `teamsFor`, `team_members`                                                 | AV rota (Roster C) and Creative rota (Roster S), equal words, equal treatment                                 |
-| Training                                      | Academy shell, courses, paths engine, XP                                   | AV: Training tab B:E, signed off by AV leaders. Creative: Photo and Video marks, signed off by Creative leads |
-| Emails                                        | One sender (the script today), one look                                    | AV emails to the AV rota; Creative emails to the Creative rota; leader alerts to that team's leaders          |
-| Cover, swaps, "I'll be there"                 | One engine (`setSlot` guarded writes, claims, cascades)                    | Cover lists and asks stay inside the team                                                                     |
-| Chat                                          | One chat, Everyone room, DMs                                               | Team channels (built), and question 7 on leaders' rooms                                                       |
-| Media library, releases, galleries, brand kit | Shared, one release rule                                                   | none                                                                                                          |
-| Search, For you, push, tours                  | Shared                                                                     | Items tagged by team so the workspace can order them                                                          |
-| Public site                                   | One landing page, `/creative` already its own                              | Enquiries routed to the team whose jobs were picked                                                           |
+1. "Move all into hub." **The whole Creative rota moves into the hub**: membership, Photo and
+   Video Sundays, training marks. The Sheet goes back to being the AV rota only.
+2. "Creative leads are equivalent of AV leads but for creative jobs."
+3. "You can be a leader of either or both and have full permissions for either or both so
+   someone who is only av doesn't get bigger down by creative stuff or other future teams but if
+   aember of both teams can switch between." (Read as "bogged down" and "a member".) **Leadership is per team** ("The leader model"
+   below): full leader powers for each team you lead, nothing of a team you do not lead, built
+   so a future team needs no new model.
+4. "We are trying to move as much to hub native as possible, explore options for non sheet
+   emails and things it currently is doing." **New section, "Moving off the Sheet script"**:
+   options, not a decision.
+5. "Only when there is a shoot which won't be every week." **A Creative weekly email goes only
+   in a week with a shoot.**
+6. "Not needed." **No monthly summary for Creative leads.**
+7. "One per team." **One Leaders chat room per team.**
+8. "Sure." The email name is **"Crestview Media, Creative team"**.
+9. "Yes." **Social is on the Creative home and the Creative Today.**
+10. "See above." **Creative Sundays leave Google Calendar invites for the hub's calendar
+    feed**; invites as a whole are in the Q4 review.
+11. "Yes." **The Media head gets Creative leader alerts when they are a Creative lead.** (This
+    replaces the old "never email the Media head about the rota" rule for Creative leader
+    alerts only; the repo's CLAUDE.md changes with the build that sends them.)
+12. "Yes." **Enquiries go to a team by the jobs picked; "Not sure yet" goes to both.**
+
+## The model: one shell, team hubs inside it
+
+**The rule: every rota-shaped thing names its team.** A function, table, email, queue row,
+chat room or page that is about Sundays, cover, training or leading takes a `team`. One that
+takes none is AV by accident, and that is the bug class this plan removes.
+
+| Layer                                         | Shared by every team (the Media hub)                          | Each team's own                                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Sign-in, accounts, capability map             | One sign-in, one `accessFor`, one `CAPABILITIES`              | Team-scoped leader capabilities (below)                                                             |
+| Frame                                         | One switcher, one sidebar and phone bar (`focusNav`)          | Team workspace (built) and a Leaders workspace per team you lead (new)                              |
+| Team home (dashboard)                         | The home module system (`src/lib/home`)                       | AV: next Sunday station. Creative: next slot, shoots to claim, posts due, videos to review, kit out |
+| Leaders' desk (`/admin`)                      | Admin-only pages (Hub settings, switches, Roles, logs)        | Today and Needs you, Schedule, roster, sign-offs, health, cover asks                                |
+| Rota                                          | Events rota (team per event, built), the calendar feed        | AV: the Sheet's six service jobs. Creative: Photo and Video Sundays and shoots, in the hub          |
+| Membership                                    | `teamsFor`, `team_members`                                    | AV rota (Roster C); Creative rota (hub, from step 5)                                                |
+| Training                                      | Academy shell, courses, paths engine, XP                      | AV: Training tab B:E. Creative: hub marks. Each signed off by its own leads                         |
+| Emails                                        | One sender, one look                                          | Each team's emails to its own people; leader alerts to that team's leads                            |
+| Cover, swaps, "I'll be there"                 | One engine (guarded writes with `expected`, claims, cascades) | Cover lists and asks stay inside the team                                                           |
+| Chat                                          | One chat, Everyone room, DMs                                  | Team channel (built) and a Leaders room per team                                                    |
+| Media library, releases, galleries, brand kit | Shared, one release rule                                      | none                                                                                                |
+| Search, For you, push, tours                  | Shared                                                        | Items carry a team so the workspace can order them                                                  |
+| Public site                                   | One landing page, `/creative` already its own                 | Enquiries routed by jobs picked                                                                     |
 
 Crossover stays easy: a person can be on both rotas and switches workspace; a leader can lead
-one team or both; AV coordinators keep reach into Creative (question 3); an event can need
-both teams; Requests already route by kind (AV to an event, photos to a shoot).
+one team or both; an event can need both teams; Requests already route by kind (AV to an
+event, photos to a shoot).
+
+## The leader model (decisions 2 and 3)
+
+Today: one global rank, `coordinator`, from Setup C10, above every volunteer, with every
+leader capability for everything. The new model:
+
+- **A lead is per team.** Each team has a lead level (`av:lead`, `creative:lead`, and later
+  any `<team>:lead`), held as a team role like today's `creative:lead`. The `team_members`
+  table refuses `av:lead` today ("coordinators lead AV"); that rule goes. While the Sheet is
+  the AV master, **Setup C10 makes a person `av:lead`** (derived, like Training marks make a
+  member), so nothing changes for the current AV leaders. Creative leads are set on Roles by an
+  admin, as today. A team lead may still add and remove their own team's members
+  (TEAMS-PLAN answer 2).
+- **Leader capabilities take a team.** The rota-shaped capabilities (`rota.read`, `rota.edit`,
+  `roster.edit`, `rota.draft`, `health.read`, `enquiries.read`, `training.edit`,
+  `learning.assign`, `newcomers.manage`, `thanks.give`, cover asks, `minors.read` for the
+  team's own people) are checked as "lead of this team": one function,
+  `mayLead(locals, team)`, beside `can`, and `requireLead(locals, team, url)` beside
+  `requireCan`. In `CAPABILITIES` these rows name `lead` instead of `coordinator`, and the
+  page or action supplies the team (from the slot, the person's team, the queue row, or the
+  Leaders workspace it sits in). Never a role-name compare, as now.
+- **You see only the teams you lead.** The Leaders workspace switcher shows "Leaders, AV" and
+  "Leaders, Creative" only for the teams a person leads; someone who leads one sees no switch
+  and nothing of the other team (no tabs, no queue rows, no Needs you count, no leader emails,
+  no Leaders chat room). A lead of both switches, like a member of both teams does today.
+  Admins (`ADMIN_EMAILS`) lead every team.
+- **Hub-wide pages stay hub-wide.** Content, Hub settings and switches, Roles, logs, Search
+  insights and backups are not team pages. Who may open them is open question 3.
+- **Words.** "AV leader" and "Creative leader" (`roleLabel`); never "coordinator" on screen
+  (unchanged rule). The code name `coordinator` stays as the derived "leads at least one team"
+  rank only for the frame (`admin.enter`), never for data.
+- **Specs.** A Creative-only lead reading any AV leader page gets the same 404 as anyone else;
+  an AV-only lead reading any Creative leader page likewise; `roles.spec.ts` gets a row per
+  scoped capability per team; `guest-reach.spec.ts` keeps its lists.
 
 ## Audit: where AV is still the default
 
@@ -123,168 +186,195 @@ AV-only fallbacks.
 ### Workspaces and dashboards
 
 - **Team home.** `/my` already draws home modules per workspace (`workspaceFor`). The Creative
-  workspace gets its own module set instead of the AV set minus a few: next Photo or Video
-  Sunday (with "I'll be there"), shoots open to claim, posts due this week (social desk),
-  videos waiting for review, kit bag items you hold, the Creative field card for Sunday.
-  A Creative person with no Sundays (a social poster) leads with Social and Shoots, as the phone
-  bar already does.
-- **This Sunday for Creative.** Today a Creative-only person sees the AV board. They get a
-  "Sunday brief" instead: both services' times, the shot list and spots for the day (shot spots,
+  workspace gets its own module set: next Photo or Video Sunday (with "I'll be there"), shoots
+  open to claim, posts due this week and videos waiting for review (decision 9), kit bag items
+  you hold, the field card for Sunday. A Creative person with no Sundays (a social poster)
+  leads with Social and Shoots, as the phone bar already does.
+- **This Sunday for Creative.** Today a Creative-only person cannot open This Sunday. They get
+  a "Sunday brief": both services' times, the shot list and spots for the day (shot spots,
   built), the field card, where to upload and by when. No AV checklist, no station tiles.
-- **Leaders, per team.** The Leaders workspace gets the same team switch as the team workspace:
-  "Leaders, AV" and "Leaders, Creative" in the one switcher (never a second switcher; DESIGN.md
-  "Team workspaces"). `admin-nav.ts` tabs gain `teams` like `NavItem.teams`; a tab with no
-  `teams` (Content, Setup switches, Roles) is hub-wide. Under Creative:
-  - **Today**: Needs you rows for Creative only (cover for Photo or Video, a Creative "can't make
-    it", shoots with no one, sign-offs waiting for Photo or Video, enquiries that picked Photo or
-    Video, review videos waiting, posts waiting for the preacher's OK).
+  "Something's wrong?" for Creative goes to the kit bag and Creative help, not booth gear.
+- **Leaders, Creative.** Under the Creative switch:
+  - **Today**: Needs you rows for Creative only (cover for Photo or Video, a Creative "can't
+    make it", shoots with no one, Photo and Video sign-offs, enquiries that picked Photo or
+    Video, videos waiting for review, posts waiting for the preacher's OK).
   - **Schedule**: the Photo and Video grid plus shoots and Creative events on one calendar.
-  - **People**: the Creative rota (add, remove, Creative status, services, limits) and Creative
-    profiles.
+  - **People**: the Creative rota (add, remove, services, limits) and Creative profiles,
+    contact details included for their own team.
   - **Academy**: Photo, Video and Social sign-offs, Creative assigned learning.
-  - **Insights**: Creative rota health (load per person, open Sundays, bench), shoot pipeline
-    counts, social look-back for `social.manage`.
-- **AV leaders' Today** stops showing Creative rows (they move under the Creative switch), so
-  each desk is one team's work.
+  - **Insights**: Creative rota health, shoot pipeline counts, social look-back.
+- **Leaders, AV** stops showing Creative rows, so each desk is one team's work.
+- **Chat**: today's Leaders room becomes the AV Leaders room (history kept); a Creative
+  Leaders room is added (decision 7). Both follow `accessForRoom` through `mayLead`. Admins
+  are in both.
 
-### Rota
+### Rota (decision 1)
 
-- Membership: Roster S changes from "Yes or blank" to the same words as C ("On rota", "Not on
-  rota", blank), read as "Creative status". Screens say "AV rota" and "Creative rota", never a
-  bare "On rota". `locals.onRota` becomes `locals.rotas` (`{ av, creative }`); every reader of
-  `onRota` is moved and the old name removed so nothing keeps reading it as "any rota".
-- The Creative Sunday rota: Photo and Video, one person each for both services (unchanged
-  shape). Where it lives is question 1. The plan's default is that it **moves into the hub**
-  (D1, app-owned) in step 5, after the hub side is split, because:
-  - the Sheet is "Crestview AV Rota" and its draft builder, fairness rules, Lists tab, forms
-    and 20 triggers are all AV (`planning.gs` has no Photo or Video at all);
-  - Creative leads are not Sheet users, and the script is at Google's trigger limit;
-  - the hub already owns the other Creative schedules (shoot board, events rota) and the
-    guarded-write engine (`setSlot`-style `expected`, claims, unique indexes);
-  - two slots a Sunday and a handful of people is the smallest possible first rota for the hub
-    to own, which is the trial `docs/ROTA-MASTER-PLAN.md` asks for before the AV rota ever moves.
+- **Everything Creative moves into the hub** in step 5: who is on the Creative rota, the Photo
+  and Video Sundays, the training marks, and a contact record for Creative-only people who
+  have no AV Roster row (open question 4). App-owned D1 tables, archive never delete, audit
+  ids only, backed up by themselves (`docs/BACKUPS.md`).
+- Why it is safe to do first: the hub already owns the other Creative schedules (shoot board,
+  events rota) and the guarded-write engine; two slots a Sunday and a handful of people is the
+  smallest first rota for the hub to own, which is the trial `docs/ROTA-MASTER-PLAN.md` asks
+  for before the AV rota could ever move; and nothing in the Sheet's draft builder, fairness
+  rules or forms knows Photo or Video (`planning.gs` has neither).
 - Cover, swaps, "I can't make it", "Ask in turn", "I'll be there" and "I can make it after all"
   stay one engine with a team-aware slot store: AV slots go to the Sheet through `setSlot`,
-  Creative slots go to D1 through the same guarded shape. Cover lists for a Creative slot list
-  only Creative rota people marked for that job.
+  Creative slots go to D1 through the same guarded shape (`expected`, one write, a claim).
+  Cover lists for a Creative slot list only Creative rota people marked for that job.
+- The calendar feed carries Creative Sundays and shoots; Google invites stop for them
+  (decision 10).
 
 ### Emails
 
-| Email                            | AV (unchanged)                      | Creative (new or changed)                                                                     |
-| -------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------- |
-| Weekly (Wednesday)               | AV rota and staff readers, AV first | Creative rota: your next slot, shoots open this week, posts due. No AV gap counts, no AV line |
-| Friday reminder                  | Their AV jobs                       | Their Photo or Video slot, with the Sunday brief link (no AV checklist)                       |
-| Quarterly away request           | AV rota                             | Creative rota (or the hub away screen only, question 4)                                       |
-| My dates (25th), December thanks | AV slots                            | Creative slots and shoots                                                                     |
-| Monthly summary                  | Setup C10 and C12                   | Creative leads: Creative numbers only                                                         |
-| "Can't make it", away clash      | AV leaders                          | Creative leads (and AV leaders only if question 3 says so)                                    |
-| Try a Sunday enquiry             | AV leaders when an AV job is picked | Creative leads when Photo or Video is picked; "Not sure yet" goes to both                     |
-| Sign-in, calendar invites        | Shared                              | Shared (calendar: question 10)                                                                |
+| Email                | AV (as today until "Moving off the Sheet script") | Creative (hub-built)                                                                                |
+| -------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Weekly               | Wednesday, AV rota and staff readers              | Only in a week with a shoot (decision 5): the shoot, how to claim, your Sunday slot if you have one |
+| Friday reminder      | Their AV jobs                                     | Their Photo or Video slot, linking the Sunday brief (open question 2)                               |
+| Away request         | Quarterly script email                            | None: the hub away screen                                                                           |
+| My dates, thank-you  | AV slots                                          | Folded into the shoot-week email and the hub; no separate send                                      |
+| Monthly summary      | Setup C10 and C12                                 | None (decision 6)                                                                                   |
+| Leader alerts        | AV leads                                          | Creative leads, the Media head included when a lead (decision 11)                                   |
+| Try a Sunday enquiry | AV leads when an AV job is picked                 | Creative leads when Photo or Video is picked; "Not sure yet" to both (decision 12)                  |
 
-Every Creative email is built by the hub (as the short emails already are, `/api/emails`) and
-names itself "Crestview Media, Creative team" (question 8). Who receives Creative leader email
-is a list the hub holds (question 2), never Setup C10 or C12, and nobody who has asked not to
-get rota email.
+Every Creative email is named "Crestview Media, Creative team" (decision 8). Creative emails
+never go through the Sheet once step 5 is done; how they are sent is the next section.
 
 ### Training
 
-- AV keeps the Training tab B:E and its sign-off (`setTraining`, `matrixAfterSignOff`, up only).
-- Creative marks (Photo, Video) are signed off by Creative leads. Step 0 keeps them in the
-  Training tab (G:H) so today's sign-off works; step 6 moves them into the hub with the rota
-  (D1, same "up only" rule, same audit), and the Sheet's G:H freeze as a read-only copy.
-- The training form (`trainingUpdate`, the Google Form) asks only the four AV jobs; Creative
-  people get the hub's training sheet with Photo, Video and Social instead.
-- Learning paths, courses and assigned learning are already per job; the defaults that say
-  `sound` when no job is given take the workspace's first job instead.
+- AV keeps the Training tab B:E and its sign-off (`setTraining`, `matrixAfterSignOff`, up only),
+  signed off by AV leads.
+- Creative marks (Photo, Video, and Social if wanted) are signed off by Creative leads. Step 0
+  keeps them in Training G:H so today's sign-off works; step 5 moves them into the hub with
+  the same "up only" rule and audit, and G:H freeze.
+- The Google training form and `trainingUpdate` stay AV; Creative people tell their leads
+  through the hub's training sheet with the Creative jobs.
+- Defaults that say `sound` when no job is given take the workspace's first job.
+
+## Moving off the Sheet script (decision 4: options, not a decision)
+
+The script does more than the rota: it is the hub's only way to send email, and it runs 18 to
+20 scheduled jobs, Google's limit (`AV Rota/RUNBOOK.md`). Everything it sends goes from
+Nathan's Gmail under that account's daily quota (100 a day, RUNBOOK "ownership"). This section
+lists what it does, a hub-native home for each, and an order. The AV rota itself (Schedule,
+Roster, draft builder, fairness rules, Sunday rows) stays in the Sheet: whether the hub ever
+becomes its master is `docs/ROTA-MASTER-PLAN.md`, not this plan.
+
+### How the hub would send email
+
+| Option                                                   | What it needs                                                                                                                                                                                                                                                                                                             | Cost                                                                                                    | For and against                                                                                                                                                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Cloudflare Email Sending** (a `send_email` binding) | A sending domain that is a zone in the hub's Cloudflare account (the onboarding picks "a domain from your Cloudflare account"); the Workers Paid plan to send to anyone (the Free plan sends only to verified addresses). Docs: developers.cloudflare.com/email-service (pricing, limits, domains pages, read 2026-12-06) | 3,000 emails a month included on Workers Paid, then $0.35 per 1,000                                     | No key, no new vendor, bounces and complaints suppressed by itself, inside the hub's own account. **Beta**; new accounts start on "a conservative daily quota"; needs the church's DNS (or a sending subdomain) on Cloudflare |
+| **B. A mail service by API** (for example Resend)        | An API key as a Worker secret; DNS records for the sending domain at whoever holds it                                                                                                                                                                                                                                     | Resend free: 3,000 a month, 100 a day, 3 domains; Pro $20 a month (resend.com/pricing, read 2026-12-06) | Works if the church's DNS stays where it is; a new vendor and key to own (`docs/OWNERSHIP.md`); the 100-a-day cap is tight on a Wednesday plus sign-ins                                                                       |
+| **C. The script as a relay** (`sendTeamMail`)            | One new signed contract action: the hub builds, the script sends                                                                                                                                                                                                                                                          | Free                                                                                                    | Works next week with no DNS change; still Nathan's Gmail and its quota; does not reduce the script, only stops it deciding what to send                                                                                       |
+
+Volume today is small: roughly 30 people on a Wednesday, 10 to 15 on a Friday, a few sign-ins,
+alerts and monthly sends, a few hundred a month in all, inside every option's allowance.
+
+**Recommendation:** C only as a stopgap if the Creative emails are ready before a sender is;
+**A as the target** if the church's domain can be on Cloudflare or a subdomain such as
+`media.<church-domain>` can be made its own zone (`docs/DOMAIN.md` case A, or the subdomain
+setup it links); **B** if the church's DNS must stay where it is. Either way the From address
+becomes the church's domain, not Nathan's Gmail, which also fixes the hand-over problem
+`docs/OWNERSHIP.md` lists (triggers and mail stay with whoever made them). Open question 1.
+
+### Each job and its hub-native home
+
+| What the script does today                                                                  | Hub-native home                                                                                                                                               | When                        |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Sign-in link and code (`sendSignIn`)                                                        | The hub sends it itself: no Roster lookup needed, the hub already decided who may sign in                                                                     | First, once a sender exists |
+| Try a Sunday enquiry (`notifyEnquiry`)                                                      | The hub sends to the picked team's leads (decision 12); the retry logic already lives in the hub                                                              | With sign-in                |
+| Creative emails (shoot week, Friday slot, leader alerts)                                    | Hub-built and hub-sent from the start                                                                                                                         | Step 6                      |
+| Leader alerts: "can't make it", away clash, new volunteer, training answers, problem report | The hub forms already exist (`FORMS_IN_APP` on); the hub sends the alert to that team's leads                                                                 | After Creative              |
+| Wednesday and Friday (slim, hub-built already)                                              | The hub sends them on its own schedule (the realtime Worker's cron, or a scheduled handler); the script's two triggers go                                     | After alerts                |
+| Special-service reminder, my dates, December thanks, check-in, quarterly away request       | Hub schedule, hub words; away requests become the hub away screen (`AWAY_HUB` is on)                                                                          | Then                        |
+| Monthly leaders' summary and poster PDF                                                     | Summary from the hub's own report; the poster PDF stays in the script longest (it needs a PDF render)                                                         | Late                        |
+| Calendar invites and reading "said no"                                                      | The hub's calendar feed (`/cal/<token>.ics`, built) instead of invites; "I can't make it" replaces the "no" reading                                           | Open question 5             |
+| Six Google Forms                                                                            | Hub check-in, training and problem (built), swaps and away (built), Try a Sunday (built); retire each form after a quarter of no use                          | Alongside                   |
+| Worship import (reads the planner's Gmail)                                                  | Either stays in the script, or Cloudflare Email Routing: an address on a Cloudflare domain the planner sends or forwards to, read by the Worker (`importDoc`) | Open question 6             |
+| Weekly backup                                                                               | The hub's daily backups already cover D1; the Sheet backup stays while the Sheet is the AV master                                                             | Stays                       |
+| Draft builder, Sunday rows, special services, Monday housekeeping, the Sheet's views        | Stay: they are the AV rota master                                                                                                                             | Stays                       |
+
+Each move is one PR with its own switch, the script side turned off only after the hub side
+has sent correctly for a few weeks, and every test send to Nathan only. Each one frees a
+trigger, which the script needs anyway (it is at the limit).
 
 ## What stays shared
 
 Sign-in and accounts, the capability map, the frame and switcher, the Academy shell (courses,
 paths, drills, XP, Library with "Other teams"), the media library and release rule, galleries,
-brand kit, chat, search, For you and push, tours, the events rota, gear (with the kit bag
-already Creative-only), Requests, the public site, Hub settings and switches, backups, and
-admins (an admin sees both teams).
+brand kit, chat (one Leaders room per team), search, For you and push, tours, the events rota,
+gear (the kit bag is already Creative-only), Requests, the public site, Hub settings and
+switches, backups, and admins (an admin leads every team).
 
 ## Sheet contract changes
 
-Revision numbers are a guess at the order; each lands with its hub mirror in one pair of PRs,
-both copies of the contract changed together, `contract` bumped.
+Revision numbers are a guess at the order; each lands with its hub mirror, both copies of the
+contract changed together, `contract` bumped.
 
-| Rev  | When (step) | Change                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ---- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.12 | 0           | `setRosterField creativeRota` (and `addRosterPerson` with Creative rota) make the Training row, as `status = On rota` already does (the in-progress fix). `setTraining` keeps refusing a name with no row.                                                                                                                                                                                                            |
-| 1.13 | 1           | Roster S takes `On rota` / `Not on rota` / blank. `Yes` is read as `On rota` for one release, then the one-off `setupCreativeStatus` rewrites the column (Nathan runs it). Snapshot `people[].creativeRota` becomes `creativeStatus`; `checkContract` keeps reading the old boolean.                                                                                                                                  |
-| 1.14 | 4           | `notifyEnquiry` takes `team` (`av`, `creative`, `both`) and sends to that team's leaders; the hub sends the Creative leader list it holds (addresses only from Roster rows, never typed). New `sendTeamMail` (`"app"`): one hub-built email to one Roster person or one Creative lead, capped per hour and per day, for Creative weekly, Friday, monthly and leader alerts while the script is still the only sender. |
-| 1.15 | 5           | Script property `CREATIVE_IN_HUB` = `on`: the script stops reading Schedule L:M and Training G:H for any email, reminder, invite, digest, thank-you or pick list; `setSlot` for `photo` / `video` answers `moved`. The snapshot still sends L:M for one quarter so the hub can check its copy; then the columns are frozen with a header note.                                                                        |
+| Rev  | Step | Change                                                                                                                                                                                                                                                                                                                                                                      |
+| ---- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.12 | 0    | `setRosterField creativeRota` (and `addRosterPerson` with Creative rota) make the Training row, as `status = On rota` already does (the in-progress fix).                                                                                                                                                                                                                   |
+| 1.13 | 5    | Script property `CREATIVE_IN_HUB` = `on`: the script stops reading Roster S, Schedule L:M and Training G:H for every email, reminder, invite, digest, thank-you and pick list; `setSlot`, `setTraining` and `setRosterField` for Creative answer `moved`. The snapshot keeps sending L:M and G:H read only for the overlap, then the columns are frozen with a header note. |
+| 1.14 | 7+   | One revision per job that leaves the script ("Moving off the Sheet script"): the hub stops asking for `sendSignIn` and `notifyEnquiry`, then each scheduled email is switched off by its own Script property.                                                                                                                                                               |
 
-The script keeps no team model beyond `onAvRota_` / `onAnyRota_`; after 1.15 `onAnyRota_`
-only remains where staff readers and sign-in need it.
+If the Creative emails are ready before a sender is, a stopgap `sendTeamMail` (`"app"`, one
+hub-built email to one address the hub holds, capped per hour and day) comes in its own
+revision and goes again once the hub sends.
 
 ## Migration order (each its own PR, each shippable alone)
 
 0. **Training row for the Creative rota** (in progress in the starting session). Nathan can
    record Photo training today.
-1. **Words and identity, hub only.** `locals.rotas`, Creative status on `/admin/roster` (a
-   status choice, not a Yes), "AV rota" and "Creative rota" in every screen, contract 1.13.
-   A spec that fails when a new reader of the old `onRota` appears.
-2. **Creative leaders get a desk.** Team-scoped capabilities: `mayLeadTeam(locals, team)` in
-   one place, `rota.read`, `rota.edit`, `roster.edit`, `training.signoff`, `health.read`,
-   `cover.ask` checked with a team; `creative:lead` holds them for `creative`, coordinators for
-   `av` (and for `creative` if question 3 says yes). Leaders switch per team, `admin-nav.ts`
-   `teams`, queue rows carry `team`, AV Today drops Creative rows. Rows in `roles.spec.ts` and
-   `guest-reach.spec.ts` for each scoped capability.
-3. **Creative home and Sunday brief.** Home module set for the Creative workspace, the Sunday
-   brief, For you and push items tagged by team, the Wednesday "jobs filled" line per team
-   (the follow-up TEAM-AUDIENCES-PLAN left open).
-4. **Emails split.** Contract 1.14; the hub builds Creative weekly, Friday, monthly and leader
-   alerts; the script sends them through `sendTeamMail`; the script's AV emails stop carrying
-   the Creative line. Previews only (`/admin/emails`, `sendPreviewToMe`) until Nathan reads them;
-   test sends to Nathan only.
-5. **The Creative rota moves into the hub** (if question 1 says so). App-owned tables (a
-   Creative Sunday per service date, Photo and Video holders, change log), a one-off import
-   from the snapshot, the hub becomes the only writer, contract 1.15, one quarter of overlap
-   where the pull compares the Sheet's frozen L:M with D1 and shows any difference on the
-   Creative Today. Backups pick the new tables up by themselves (`docs/BACKUPS.md`).
-6. **Creative training moves into the hub** with the rota; Training G:H freeze.
-7. **Clean-up.** Remove AV defaults (job `sound` fallbacks, `SERVICE_SLOT_KEYS` used as "all
-   jobs"), and add a spec per area that runs its main function for a Creative-only person and
-   expects Creative output.
+1. **Per-team leaders.** `av:lead` (from Setup C10) and `creative:lead`, `mayLead` and
+   `requireLead`, the scoped capabilities, the Leaders switcher showing only teams you lead,
+   `admin-nav.ts` tabs with `teams`, queue rows with `team`, AV Today without Creative rows,
+   a Leaders chat room per team. Nothing changes for an AV-only leader except that Creative
+   rows leave their desk.
+2. **The Creative leaders' desk**, still on today's data (Sheet L:M and G:H): Creative
+   Schedule, Creative rota on People, Photo and Video sign-off (fixing
+   `server/training-paths.ts:308`), cover asks that find Creative people (`askableFor` with
+   `alsoOpen`, candidates from the Creative rota), Creative health.
+3. **Creative home and Sunday brief**, social on the home and Today, For you and push items
+   tagged by team, Creative help.
+4. **A sender.** Pick A, B or C with Nathan (open question 1), set up the domain, then move
+   sign-in and enquiry emails to the hub, enquiries routed by team.
+5. **The Creative rota moves into the hub.** App-owned tables for Creative membership, the
+   contact record, Photo and Video Sundays and training marks; a one-off import from the
+   snapshot; the hub becomes the only writer; contract 1.13; an overlap in which the pull
+   compares the Sheet's frozen columns with D1 and shows any difference on the Creative Today;
+   the calendar feed carries Creative Sundays.
+6. **Creative emails from the hub**: shoot-week email, Friday slot reminder, Creative leader
+   alerts. Previews on `/admin/emails` first; test sends to Nathan only.
+7. **The rest of "Moving off the Sheet script"**, one job at a time.
+8. **Clean-up.** Remove AV defaults (`sound` fallbacks, `SERVICE_SLOT_KEYS` used as "all jobs",
+   `onRota` readers), and add a spec per area that runs its main function for a Creative-only
+   person and expects Creative output.
 
-Steps 1 to 4 change nothing for an AV-only volunteer. Steps 5 and 6 are the only ones that
-move data, and both keep the Sheet's copy until Nathan says the hub's has been right for a
-quarter.
+Steps 1 to 3 move no data. Step 5 is the only step that moves rota data, and the Sheet's copy
+stays until Nathan says the hub's has been right.
 
-## Questions for Nathan (each with a default)
+## Still open (each with a default)
 
-1. **Where does the Creative Sunday rota live?** (a) Stay in the AV Sheet (Schedule L:M,
-   Training G:H, Roster S), with every email and screen split by team; or (b) move into the hub
-   (D1) after steps 1 to 4. **Default: (b)**, for the reasons under "Rota". (a) is less work and
-   keeps Google Calendar invites; (b) gives Creative leads a rota they can run without the
-   Sheet.
-2. **Who are the Creative leads, and what may they do?** **Default:** whoever holds the
-   `creative:lead` team role (set on Roles, as today; `creativeLeads` in Hub settings stays the
-   public wording only). They get, for Creative only: the Schedule, the Creative rota on the
-   Roster, Photo and Video sign-off, Creative health and Needs you, cover asks, and the contact
-   details of Creative rota people (needed to chase cover). Never AV data, under-18 detail beyond
-   what coordinators see, or anything in Setup.
-3. **Do AV coordinators keep full reach into Creative?** **Default: yes**, they lead the Media
-   team overall: they can switch to Leaders, Creative and do everything there, but Creative
-   rows leave their AV Today and Creative leader emails go to Creative leads only.
-4. **Away dates for Creative people:** the script's quarterly email, or the hub away screen
-   only? **Default: the hub only** once the Creative rota is in the hub (step 5); until then
-   the script email as today.
-5. **A Creative weekly email at all, or only the Friday reminder?** **Default: yes, a short
-   Creative weekly**, set by Roster D like everyone else, with the shoots and posts in it.
-6. **Monthly summary for Creative leads?** **Default: yes**, Creative numbers only.
-7. **Chat: one Leaders room or one per team?** **Default: keep one Leaders room** (crossover
-   lives there) and let Creative leads into it; no new room.
-8. **Email name:** "Crestview Media, Creative team" or something else? **Default: that.**
-9. **Social in the Creative hub:** the social desk, review videos and posts due on the Creative
-   home and Today. **Default: yes** (Social is part of Creative, TEAMS-PLAN answer 1).
-10. **Calendar for Creative Sundays** once they leave the Sheet: Google invites stop and the
-    hub's calendar feed carries them. **Default: yes**; invites are AV only from step 5.
-11. **Media head and Creative lead emails:** the hub rule is that the Media head gets no rota
-    email. Should Creative leader alerts (cover, enquiries, monthly) go to the Media head if they are a
-    Creative lead in the hub? **Default: no**, a person on a "no rota email" list is skipped
-    even as a Creative lead, until Nathan says otherwise.
-12. **Enquiries:** route by the jobs picked, "Not sure yet" to both. **Default: yes.**
+1. **The sender and the domain.** Where is the church's DNS, and may the hub send from the
+   church's domain or `media.<church-domain>`? Who at the church can add DNS records?
+   **Default:** Cloudflare Email Sending (option A) if the domain or a sending subdomain can be
+   a zone in the hub's Cloudflare account, otherwise option B.
+2. **Friday reminder for a Creative Sunday slot.** Decision 5 limits the weekly email to shoot
+   weeks; does someone on Photo or Video for a Sunday still get the Friday reminder?
+   **Default: yes**, it is about their own slot.
+3. **Hub-wide pages.** Content, news to everyone, the Try a Sunday board as a whole and the
+   Under 18s page: today every coordinator opens them. **Default:** every team lead keeps the
+   hub-wide pages AV leads have today (so no AV leader loses anything), with the enquiry board,
+   news and under-18 detail filtered to their own team's people; Hub settings, switches and
+   Roles stay admin only.
+4. **Where a Creative-only person's contact details live** once the Creative rota is in the
+   hub. **Default:** a hub contact record (rota name, full name, email; never a phone unless
+   they share it; leads of their team and admins only), and the AV Roster stays the record for
+   AV people until the AV rota moves.
+5. **Google Calendar invites for AV** too, or only Creative leaving them? **Default:** Creative
+   leaves them in step 5; AV keeps invites until its Wednesday and Friday emails move.
+6. **The worship import**: keep reading the planner's Gmail from the script, or a hub address
+   through Cloudflare Email Routing? **Default:** keep the script until the sender's domain is
+   settled, since Email Routing needs the same Cloudflare domain.
