@@ -907,6 +907,44 @@ No page here was added to `isInstantMemory`: Today, Schedule, Roster, People, En
 Training, Media and the rest are acted on, so a stale first paint is not allowed
 ("Instant revisits"); `/admin/all` and `/admin/new-people` are read-only and could join.
 
+## Warm ahead, 2026-12-05
+
+Measured on the live site first (desktop, warm, real sidebar presses): a revisit to a kept page
+(`isInstantMemory`) changed in 8 to 140 ms with no request in front of it, but the first press on
+the same pages after a reload took 140 to 575 ms, and 800 to 1,400 ms when the route's code had
+to come too. The hook's own share is small: `/api/health` answers in 61 to 76 ms on the server
+with 4 D1 calls, 103 to 137 ms in the browser, so the wait is the network trip and the page's
+own reads, not the sign-in check.
+
+Three changes in `src/lib/instant.ts` and `src/hooks.client.ts`:
+
+- **Warm ahead.** The frame's read places (`WARM_PATHS`) are got ready, code and data, 1.5 s
+  after a page loads: only those this person's page links to, one at a time, stopping for a
+  press. REFERENCE.md "Instant revisits" has the rules.
+- **Background posts no longer empty the copies** (`isQuietWrite`). Leaving My Sundays posts a
+  home mark, and reading, tours, chat and presence post all the time; each used to drop every
+  copy, so most revisits were not instant after all.
+- **A refresh skips only its own page's copy.** One page refreshing in place used to make every
+  other page load from the network for four seconds.
+
+Local production build, placeholder data, every data request held back 400 ms, service worker
+blocked, ms from the press to the page:
+
+| Press                                                      |     Before |    After |
+| ---------------------------------------------------------- | ---------: | -------: |
+| First press on Full rota (before: not yet got ready)       | 456 to 473 | 14 to 22 |
+| First press on the Academy, got ready ahead                |          - | 12 to 21 |
+| First press on Something's wrong, got ready ahead          |          - |  7 to 11 |
+| Back to Full rota when its copy was kept under another key | 425 to 446 |  8 to 14 |
+| Back to the Academy after a background mark                |          - |  8 to 22 |
+
+"Before" is a press that found no copy; a dash means that case was only timed after the change.
+
+A press inside the first second and a half, or on a page that is not kept (anything a person
+acts on), still waits for its data as before. Cost: one data request per warm place per round
+(three to six for most people), each the same GET a press makes. Not yet measured on the live
+site.
+
 ## Public pages, second pass, 2026-12-05
 
 Measured on the live hub, signed out, before changing anything.
