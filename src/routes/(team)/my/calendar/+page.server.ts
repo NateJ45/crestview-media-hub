@@ -11,10 +11,13 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const { rota } = requireCan(locals, 'team.enter', url);
-	const links = await feedLinks(env, env.DB, rota, url);
 	// Without a feed, the one-off file for the next Sunday is the way: the empty state links to it.
 	// With a feed, the page previews the reader's own next Sunday the way a calendar lists it.
-	const next = (await loadMySundays(env.DB, rota, todayIso())).next;
+	const [links, mine] = await Promise.all([
+		feedLinks(env, env.DB, rota, url),
+		loadMySundays(env.DB, rota, todayIso())
+	]);
+	const next = mine.next;
 	return {
 		links,
 		nextId: links ? null : (next?.id ?? null),

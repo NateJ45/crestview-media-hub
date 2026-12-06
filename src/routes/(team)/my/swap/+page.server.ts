@@ -28,18 +28,21 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	const rota = locals.rota!;
 	const today = todayIso();
-	const [sundays, offers, mine] = await Promise.all([
-		loadMySundays(env.DB, rota, today),
+	const asked = url.searchParams.get('id') ?? '';
+	// One step: the day on screen chains onto your Sundays (all it needs), beside the offers.
+	const pickedP = loadMySundays(env.DB, rota, today).then(async (sundays) => {
+		// Your upcoming Sundays with a job: what can be offered.
+		const days = [sundays.next, ...sundays.upcoming]
+			.filter((c) => !!c && c.jobs.length > 0 && !c.away)
+			.map((c) => ({ id: c!.id, date: c!.date, jobs: c!.jobs.map((j) => jobName(j.slot)) }));
+		const id = days.some((d) => d.id === asked) ? asked : (days[0]?.id ?? '');
+		return { days, id, page: id ? await swapPage(env.DB, rota, id, today) : null };
+	});
+	const [{ days, id, page }, offers, mine] = await Promise.all([
+		pickedP,
 		offersFor(env.DB, rota, today),
 		swapsOf(env.DB, rota, new Date(`${addDays(today, -14)}T00:00:00Z`).toISOString())
 	]);
-	// Your upcoming Sundays with a job: what can be offered.
-	const days = [sundays.next, ...sundays.upcoming]
-		.filter((c) => !!c && c.jobs.length > 0 && !c.away)
-		.map((c) => ({ id: c!.id, date: c!.date, jobs: c!.jobs.map((j) => jobName(j.slot)) }));
-	const asked = url.searchParams.get('id') ?? '';
-	const id = days.some((d) => d.id === asked) ? asked : (days[0]?.id ?? '');
-	const page = id ? await swapPage(env.DB, rota, id, today) : null;
 	const named = (w: { serviceId: string; date: string; slot: SlotKey }) => ({
 		...w,
 		job: jobName(w.slot)

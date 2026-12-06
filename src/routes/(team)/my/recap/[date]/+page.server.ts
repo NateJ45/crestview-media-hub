@@ -11,15 +11,18 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
 	const { rota } = requireCan(locals, 'recap.own', url);
 	depends('rota:data');
-	const part = await myRecap(env.DB, rota, params.date);
+	// All three are the viewer's own and need nothing from each other: one step.
+	const [part, recaps, recentThanks] = await Promise.all([
+		myRecap(env.DB, rota, params.date),
+		myRecaps(env.DB, rota, 6),
+		// Your own recent thanks, where thanks are a thing for you (never anyone else's).
+		can(locals.roles, 'thanks.receive') && rota ? thanksFor(env.DB, rota, 4) : []
+	]);
 	if (!part) error(404, 'There is no recap of your own for that day.');
 	// Your other recent Sundays: your own part only, newest first, this one left out.
-	const earlier = (await myRecaps(env.DB, rota, 6))
+	const earlier = recaps
 		.filter((r) => r.row.date !== params.date)
 		.slice(0, 4)
 		.map((r) => ({ date: r.row.date, jobs: r.part.jobs.map((j) => j.role).join(', ') }));
-	// Your own recent thanks, where thanks are a thing for you (never anyone else's).
-	const recentThanks =
-		can(locals.roles, 'thanks.receive') && rota ? await thanksFor(env.DB, rota, 4) : [];
 	return { part, earlier, recentThanks };
 };
