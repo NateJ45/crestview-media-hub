@@ -230,11 +230,11 @@ export function uploadByWords(
 	return `${s.uploadBy < today ? 'Was due' : 'Upload by'} ${day(s.uploadBy)}`;
 }
 
-/** "9:30 AM" from "09:30"; "9:30 to 11:00 AM" style is left to the caller. */
+/** "9:30 am" from "09:30"; "9:30 to 11:00 AM" style is left to the caller. */
 export function clockWords(t: string): string {
 	const [h, m] = t.split(':').map(Number);
 	const hh = h % 12 === 0 ? 12 : h % 12;
-	return `${hh}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+	return `${hh}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
 export function timeWords(s: Pick<Shoot, 'start' | 'endTime'>): string {

@@ -297,7 +297,7 @@ describe('For you and push', () => {
 		expect(items.every(pushable)).toBe(true);
 		const m = messageFor(items, 1);
 		expect(m.title).toBe('Advent concert starts soon');
-		expect(m.body).toContain('Arrive by 9:15 AM');
+		expect(m.body).toContain('Arrive by 9:15 am');
 		expect(m.body).toContain('Fellowship hall');
 		expect(`${m.title} ${m.body}`).not.toMatch(/Pat|Sam/);
 		// A reminder already read is not pushed again.
@@ -396,7 +396,7 @@ describe('the words', () => {
 			uploadBy: '2026-12-22'
 		});
 		const w = defaultReminderWords();
-		expect(reminderText('soon', w, facts).body).toContain('Sat, Dec 19, 9:30 AM to 11:00 AM');
+		expect(reminderText('soon', w, facts).body).toContain('Sat, Dec 19, 9:30 am to 11:00 am');
 		expect(reminderText('soon', w, facts).body).toContain('at the church');
 		expect(reminderText('upload', w, facts).body).toBe(
 			'Due Tue, Dec 22. Add yours to the album, then mark them uploaded.'

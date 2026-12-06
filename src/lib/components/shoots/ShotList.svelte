@@ -181,6 +181,25 @@
 		min-width: 0;
 		/* The fixed column the chips sit in, so every shot's words start on one line. */
 		--chip-col: 6.5em;
+		container: shotlist / inline-size;
+	}
+	/* A phone-wide list: the chip sits above the words instead of beside them, so the words keep
+	   the width (they still all start at one line, beside the box). */
+	@container shotlist (max-width: 30rem) {
+		.row,
+		.row:not(:has(.box:not(.off))) {
+			grid-template-columns: auto minmax(0, 1fr);
+			row-gap: var(--s-1);
+		}
+		.row:not(:has(.box:not(.off))) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.box {
+			grid-row: span 2;
+		}
+		.tag:not(:has(*)) {
+			display: none;
+		}
 	}
 	.filter {
 		display: flex;

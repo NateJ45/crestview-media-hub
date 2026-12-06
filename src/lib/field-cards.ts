@@ -75,12 +75,19 @@ export const CAMERA_WORDS: Record<CameraMake, Record<CameraToken, string>> = {
 	}
 };
 
-/** Fills the camera tokens; an unknown token is left as it is so an editor can see it. */
+/**
+ * Fills the camera tokens; an unknown token is left as it is so an editor can see it. The words
+ * are written to start a line, so mid-sentence (after a comma or a word) a leading "The" drops
+ * to lower case: "If the flames are a white blob, the big dial ...". Names (Tv, Servo AF) stay.
+ */
 export function fillCamera(text: string, make: CameraMake): string {
 	const words = CAMERA_WORDS[make];
-	return text.replace(/\{(\w+)\}/g, (all, k: string) =>
-		(CAMERA_TOKENS as readonly string[]).includes(k) ? words[k as CameraToken] : all
-	);
+	return text.replace(/\{(\w+)\}/g, (all, k: string, at: number) => {
+		if (!(CAMERA_TOKENS as readonly string[]).includes(k)) return all;
+		const w = words[k as CameraToken];
+		const before = text.slice(0, at).trimEnd();
+		return /^The\b/.test(w) && /[,\p{L}]$/u.test(before) ? 't' + w.slice(1) : w;
+	});
 }
 
 // ---------- the stored shape ----------
