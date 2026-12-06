@@ -66,6 +66,7 @@ describe('what may be pushed', () => {
 				'email-failed',
 				'fault',
 				'meeting',
+				'shoot-reminder',
 				'sunday',
 				'training'
 			].sort()

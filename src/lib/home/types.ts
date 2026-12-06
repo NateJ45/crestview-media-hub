@@ -8,6 +8,7 @@ import type { TeamId, Membership } from '#lib/teams.js';
 import type { InviteKey, InviteWords } from '#lib/invites.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { SundayData, SundayView } from './sunday/types.js';
+import type { ShootDayData } from './shoot-day.js';
 import type { FaithHome } from '#lib/faith/view.js';
 import type { PrayNowView } from '#lib/faith/pray-now.js';
 
@@ -27,6 +28,7 @@ export const MODULE_IDS = [
 	'set-up', // 10
 	'chat', // 11 (chat build B)
 	'places', // 12: Go to, a tile per place in the person's menu (2026-12-06)
+	'shoot-day', // the lead on a shoot day (docs/SHOOT-DAY-PLAN.md part 6)
 	// Sunday mode (step 4d): one per phase of a service day, each drawn only in its own phase.
 	'sunday-eve',
 	'sunday-arrive',
@@ -204,6 +206,8 @@ export interface HomeInput {
 	phase?: HomePhase;
 	/** What Sunday mode reads (src/lib/server/home-sunday.ts); absent on an ordinary day. */
 	sunday?: SundayData | null;
+	/** The shoot the person holds a spot on today (or tomorrow after 5pm), else null. */
+	shootDay?: ShootDayData | null;
 }
 
 /** What each module says. One kind per module; the page draws by kind. */
@@ -221,6 +225,7 @@ export type ModuleView =
 	| { kind: 'pray'; pray: PrayNowView }
 	| { kind: 'help'; cards: number }
 	| { kind: 'places' }
+	| { kind: 'shoot-day'; day: ShootDayData }
 	| { kind: 'set-up'; card: 'card' | 'install' }
 	| {
 			kind: 'chat';

@@ -154,6 +154,7 @@ const MODULE_TITLES: Record<ModuleId, string> = {
 	'set-up': 'Get set up',
 	chat: 'Chat: what is waiting for you',
 	places: 'Go to: a tile for every place in their menu',
+	'shoot-day': 'Shoot day (when they hold a spot on a shoot)',
 	'sunday-eve': 'Tomorrow (the evening before a service)',
 	'sunday-arrive': 'Today (arriving)',
 	'sunday-during': 'On now (during a service)',

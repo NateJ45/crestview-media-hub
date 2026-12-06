@@ -16,6 +16,8 @@ import { setShowEverything } from '#lib/server/nav-prefs.js';
 import { devicesFor, pushStatus, removeOtherSessions } from '#lib/server/push.js';
 import { defaultPrefs, groupCanPush, GROUPS } from '#lib/notices.js';
 import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/capabilities.js';
+import { setShootReminders, shootRemindersOn } from '#lib/server/shoot-reminders.js';
 import { showFirstRun } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -34,31 +36,35 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 	const person = personKey(locals);
 	// One step (docs/PERFORMANCE.md): every read starts now; the device list chains onto the
 	// session id it marks as "this device" instead of waiting for the rest.
-	const [links, firstRun, devices, passkeys, notices, push, pushDevices] = await Promise.all([
-		feedLinks(env, env.DB, rota, url),
-		firstRunFor(env.DB, rota).catch(() => ({ done: [], dismissed: false })),
-		userId
-			? currentSessionId(url.origin, request.headers).then((current) =>
-					listDevices(env.DB, userId, current).catch(() => [])
-				)
-			: [],
-		// Ids only: the row says how many there are and can remove them. None on a shared computer.
-		userId && !locals.shared
-			? env.DB.prepare(`SELECT id FROM passkey WHERE userId = ?`)
-					.bind(userId)
-					.all<{ id: string }>()
-					.then((r) => r.results.map((x) => x.id))
-					.catch(() => [])
-			: [],
-		noticePrefs(env.DB, person),
-		pushStatus(env.DB, env, person),
-		devicesFor(env.DB, person)
-	]);
+	const [links, firstRun, devices, passkeys, notices, push, pushDevices, shootReminders] =
+		await Promise.all([
+			feedLinks(env, env.DB, rota, url),
+			firstRunFor(env.DB, rota).catch(() => ({ done: [], dismissed: false })),
+			userId
+				? currentSessionId(url.origin, request.headers).then((current) =>
+						listDevices(env.DB, userId, current).catch(() => [])
+					)
+				: [],
+			// Ids only: the row says how many there are and can remove them. None on a shared computer.
+			userId && !locals.shared
+				? env.DB.prepare(`SELECT id FROM passkey WHERE userId = ?`)
+						.bind(userId)
+						.all<{ id: string }>()
+						.then((r) => r.results.map((x) => x.id))
+						.catch(() => [])
+				: [],
+			noticePrefs(env.DB, person),
+			pushStatus(env.DB, env, person),
+			devicesFor(env.DB, person),
+			// The shoot reminders switch (docs/SHOOT-DAY-PLAN.md part 7): only for people who can hold a spot.
+			can(locals.roles, 'shoots.read') ? shootRemindersOn(env.DB, rota) : null
+		]);
 	return {
 		passkeys,
 		links,
 		devices,
 		notices,
+		shootReminders,
 		push,
 		pushDevices,
 		shared: locals.shared,
@@ -80,6 +86,14 @@ export const actions: Actions = {
 		}
 		await audit(env.DB, rota, 'signOutOtherDevices', {});
 		return { message: 'Signed out of your other devices.' };
+	},
+	// Shoot reminders on or off for this person (D1, never localStorage); the person is the
+	// signed-in rota name, never a form field.
+	shootReminders: async ({ locals, url, request }) => {
+		const { rota } = requireCan(locals, 'shoots.read', url);
+		const on = (await request.formData()).get('shoot') === 'on';
+		await setShootReminders(env.DB, rota, on);
+		return { message: on ? 'Shoot reminders are on.' : 'Shoot reminders are off.' };
 	},
 	// Notification settings. "email" is a stored wish only: nothing reads it to send anything.
 	notices: async ({ locals, url, request }) => {

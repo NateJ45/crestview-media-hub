@@ -7,6 +7,7 @@
 // what an open slot or an enquiry is.
 import { SLOT_INFO } from './admin-info.js';
 import type { SlotKey } from './rota-types.js';
+import { shortHandedWords } from './shoot-reminders.js';
 
 export type QueueKey =
 	| 'faults'
@@ -207,7 +208,7 @@ export interface QueueInput {
 	 * Shoots whose pictures have sat on one pipeline step for more than seven days after the
 	 * shoot (shoots.manage, `shootsForQueue`): title and what waits, as counts. One row each.
 	 */
-	shoots?: { id: string; title: string; waiting: string }[];
+	shoots?: { id: string; title: string; waiting: string; open?: number }[];
 	/** The next service day, so gap rows and cover asks on it count as "this Sunday". */
 	nextDate?: string;
 	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
@@ -757,6 +758,19 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		});
 	}
 	for (const s of q.shoots ?? []) {
+		// A shoot within three days with open spots (shoot-reminders.ts): one row, hub only, never pushed.
+		if (s.open) {
+			const w = shortHandedWords(s.title, s.open);
+			out.push({
+				key: 'shoots',
+				ref: `short:${s.id}`,
+				title: w.title,
+				detail: w.detail,
+				href: '/my/shoots',
+				icon: 'clock'
+			});
+			continue;
+		}
 		out.push({
 			key: 'shoots',
 			ref: s.id,
@@ -949,7 +963,7 @@ export interface QueueSource {
 	/** Only read for people with `licences.manage`. */
 	licences?: { name: string; days: number }[];
 	/** Only read for people with `shoots.manage`: shoots stuck on one pipeline step. */
-	shoots?: { id: string; title: string; waiting: string }[];
+	shoots?: { id: string; title: string; waiting: string; open?: number }[];
 	/** Only read for people with `faults.manage`. */
 	faults?: { id?: string; title: string; what: string; from?: string; at?: string }[];
 	/** Only read for people with `chat.moderate` while chat is on: open chat reports. */

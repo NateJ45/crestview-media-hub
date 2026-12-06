@@ -15,6 +15,7 @@ import { places } from './places.js';
 import { pray } from './pray.js';
 import { resume } from './resume.js';
 import { setUp } from './set-up.js';
+import { shootDay } from './shoot-day-module.js';
 import { teamWeek } from './team-week.js';
 import { together } from './together.js';
 import { sundayAfter, sundayArrive, sundayDuring, sundayEve } from './sunday/modules.js';
@@ -22,6 +23,7 @@ import type { ModuleDef, ModuleId } from './types.js';
 
 export const REGISTRY: readonly ModuleDef[] = [
 	greeting,
+	shootDay,
 	sundayEve,
 	sundayArrive,
 	sundayDuring,

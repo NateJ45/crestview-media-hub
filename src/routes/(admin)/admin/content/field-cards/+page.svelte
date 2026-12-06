@@ -14,6 +14,7 @@
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import ListEditor from '#lib/components/content/ListEditor.svelte';
+	import SituationEditor from '#lib/components/content/SituationEditor.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { afterAction, savedLine } from '#lib/editor/after-action.js';
 	import { barActions, docState } from '#lib/editor/doc-state.js';
@@ -37,6 +38,7 @@
 		type LineItem,
 		type LineSection,
 		type SettingItem,
+		type SituationItem,
 		type StepItem
 	} from '#lib/field-cards.js';
 	import { fmtAgo } from '../../format.js';
@@ -63,6 +65,7 @@
 	let steps = $state<StepItem[]>(structuredClone(start.steps));
 	let fixes = $state<FixItem[]>(structuredClone(start.fixes));
 	let lines = $state<LineItem[]>(structuredClone(start.lines));
+	let situations = $state<SituationItem[]>(structuredClone(start.situations));
 
 	const current = (): FieldCard => ({
 		job: data.job,
@@ -72,7 +75,8 @@
 		settings,
 		steps,
 		fixes,
-		lines
+		lines,
+		situations
 	});
 	const snapshot = (c: FieldCard) => JSON.stringify(c);
 	let saved = $state(untrack(() => snapshot(data.card as FieldCard)));
@@ -129,6 +133,13 @@
 			summary: count(lines.length, 'line', 'lines'),
 			changed: differs(lines, was.lines),
 			problem: problemIn(f?.problems?.lines)
+		},
+		{
+			id: 'situations',
+			label: 'Tricky situations',
+			summary: count(situations.length, 'situation', 'situations'),
+			changed: differs(situations, was.situations),
+			problem: problemIn(f?.problems?.situations)
 		}
 	]);
 
@@ -186,6 +197,7 @@
 		steps = structuredClone(c.steps);
 		fixes = structuredClone(c.fixes);
 		lines = structuredClone(c.lines);
+		situations = structuredClone(c.situations);
 	}
 
 	const submit: SubmitFunction = ({ action, cancel }) => {
@@ -319,6 +331,8 @@
 								addLabel="Add a fix"
 								uid="fcf"
 							/>
+						{:else if sec.id === 'situations'}
+							<SituationEditor bind:items={situations} problems={f?.problems?.situations} />
 						{:else}
 							<ListEditor
 								bind:items={lines}

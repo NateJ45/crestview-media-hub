@@ -10,7 +10,8 @@ import { serviceWords } from '#lib/admin-info.js';
 import { checklistSlug } from '#lib/checklists.js';
 import { parseWiki, plainText, sections } from '#lib/editor/markdown.js';
 import { GEAR_ROOMS, GEAR_KIND_WORDS, gearHref, jobWords } from '#lib/gear.js';
-import { KIND_WORDS, briefLines, spotsWords } from '#lib/shoots.js';
+import { KIND_WORDS, spotsWords } from '#lib/shoots.js';
+import { shotListWords } from '#lib/shot-list.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
 import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
 import { guideLength } from '#lib/content/learn.js';
@@ -515,7 +516,7 @@ const shoots: Indexer = {
 				kind: 'shoot',
 				ref: `shoot:${s.id}`,
 				title: s.title,
-				body: `${shortDay(s.date)}, ${KIND_WORDS[s.kind]}${s.place ? `, ${s.place}` : ''}. ${spotsWords(s)}. ${briefLines(s.brief).join('. ')}`,
+				body: `${shortDay(s.date)}, ${KIND_WORDS[s.kind]}${s.place ? `, ${s.place}` : ''}. ${spotsWords(s)}. ${shotListWords(s.brief).join('. ')}`,
 				keywords: `shoot photo video creative ${dateWords(s.date).join(' ')}`,
 				href: `/my/shoots?open=${s.id}`,
 				cap: 'shoots.read',

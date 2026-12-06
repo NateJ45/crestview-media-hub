@@ -44,6 +44,7 @@ import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
+import { shootReminderRows } from './shoot-reminders.js';
 import { noticesFor as reviewNoticesFor } from './video-review.js';
 import { listEvents, placesGivenTo, shortEvents, SHORT_DAYS } from './events.js';
 import { youthAccountOn } from './hub-settings.js';
@@ -427,6 +428,28 @@ const newShoots: ForYouSource = {
 				detail: `${day(s.date)}, ${KIND_WORDS[s.kind]}. ${spotsWords(s)}.`,
 				href: '/my/shoots'
 			}));
+	}
+};
+
+/**
+ * The lead-up to a shoot you hold a spot on (shoot-reminders.ts): the pull makes each step once;
+ * this lists the person's own, from the last few days. Their own switch turns the list empty, so a
+ * push carries none either. Words are the shoot's title, time and place only.
+ */
+const myShootReminders: ForYouSource = {
+	kind: 'shoot-reminder',
+	cap: 'shoots.read',
+	async load(db, v) {
+		if (!can(v.roles, 'team.enter')) return [];
+		const rows = await shootReminderRows(db, v.rota, v.today);
+		return rows.map((r) => ({
+			kind: 'shoot-reminder' as const,
+			key: `shoot-reminder:${r.id}`,
+			at: r.at,
+			title: r.title,
+			detail: r.detail,
+			href: r.href
+		}));
 	}
 };
 
@@ -1300,6 +1323,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	sundayChanged,
 	newSundays,
 	newShoots,
+	myShootReminders,
 	myReviews,
 	newEvents,
 	eventCrew,

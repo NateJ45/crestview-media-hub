@@ -42,6 +42,7 @@
 	import { weekPhase } from '#lib/arrival.js';
 	import { stepsLeftWords } from '#lib/page-aside.js';
 	import HomeModules from '#lib/components/home/HomeModules.svelte';
+	import ShootDayCard from '#lib/components/home/ShootDayCard.svelte';
 	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
 	import type { PageProps } from './$types';
 
@@ -122,8 +123,11 @@
 		// Sunday mode follows the clock: on a service day the home asks again every two minutes,
 		// so arriving becomes "on now" without a reload (never in a preview).
 		const phase = setInterval(() => {
-			// Not once the day is done ('after'), and not while the tab is hidden.
-			if (data.home && data.home.phase !== 'none' && data.home.phase !== 'after' && !data.preview)
+			// Not once the day is done ('after'), and not while the tab is hidden. A shoot day asks
+			// again the same way (the ticks and the section the clock is in follow).
+			const sunday = data.home && data.home.phase !== 'none' && data.home.phase !== 'after';
+			const shoot = data.shootDay && data.shootDay.state !== 'after';
+			if ((sunday || shoot) && !data.preview)
 				if (document.visibilityState === 'visible') void invalidate('rota:data');
 		}, 120_000);
 		return () => {
@@ -372,6 +376,9 @@
 {:else}
 	<div class="page-wrap page-col">
 		<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status} />
+
+		<!-- A shoot day leads here too (docs/SHOOT-DAY-PLAN.md part 6), whether or not the rota has a service. -->
+		{#if data.shootDay}<ShootDayCard day={data.shootDay} preview={!!data.preview} />{/if}
 
 		<!-- One column on a phone, in this order: the next shift, what needs you (cover asks, open jobs),
 	     your next Sundays, fixes and news, your path, "Get set up" and the passkey offer. From

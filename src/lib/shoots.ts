@@ -2,6 +2,8 @@
 // tests: kinds, words, form checking and the Upcoming / Mine / Past split. No bindings.
 // Server side (D1): src/lib/server/shoots.ts. docs/REFERENCE.md "Shoot board".
 
+import { cleanSituations, type SituationKey } from './shot-list.js';
+
 export type ShootKind = 'photo' | 'video' | 'both';
 export type ShootJob = 'photo' | 'video';
 export type ShootStatus = 'open' | 'done' | 'archived';
@@ -34,6 +36,10 @@ export interface Shoot {
 	needs: number;
 	brief: string;
 	albumUrl: string | null;
+	/** When the pictures are due (a date), or null. A passed date is "Was due", never red. */
+	uploadBy: string | null;
+	/** What makes it tricky: keys from SITUATIONS, in that order. */
+	situations: SituationKey[];
 	status: ShootStatus;
 	createdBy: string;
 	createdAt: string;
@@ -52,6 +58,8 @@ export interface ShootInput {
 	needs: number;
 	brief: string;
 	albumUrl: string | null;
+	uploadBy: string | null;
+	situations: SituationKey[];
 }
 
 /** Anything with `needs` and a list of live claims (the server's Shoot or the page's copy). */
@@ -117,7 +125,8 @@ export type ShootProblem =
 	| 'kind'
 	| 'needs'
 	| 'brief-long'
-	| 'album';
+	| 'album'
+	| 'upload';
 
 export const SHOOT_PROBLEM_WORDS: Record<ShootProblem, string> = {
 	title: 'Give the shoot a short title.',
@@ -129,7 +138,8 @@ export const SHOOT_PROBLEM_WORDS: Record<ShootProblem, string> = {
 	kind: 'Pick photo, video or both.',
 	needs: `How many people? A number from 1 to ${MAX_NEEDS}.`,
 	'brief-long': 'Keep the brief under 4000 letters.',
-	album: 'The album link has to start with https:// or http://.'
+	album: 'The album link has to start with https:// or http://.',
+	upload: 'The upload date has to be a real day, on or after the shoot.'
 };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -184,6 +194,9 @@ export function cleanShootInput(
 	if (brief.length > 4000) return { ok: false, problem: 'brief-long' };
 	const album = cleanUrl(String(raw.albumUrl ?? ''));
 	if (album === 'bad') return { ok: false, problem: 'album' };
+	const uploadRaw = String(raw.uploadBy ?? '').trim();
+	if (uploadRaw && (!validDate(uploadRaw) || uploadRaw < date))
+		return { ok: false, problem: 'upload' };
 	return {
 		ok: true,
 		input: {
@@ -195,24 +208,33 @@ export function cleanShootInput(
 			kind: kind as ShootKind,
 			needs,
 			brief,
-			albumUrl: album
+			albumUrl: album,
+			uploadBy: uploadRaw || null,
+			situations: cleanSituations(raw.situations)
 		}
 	};
 }
 
-/** The brief as shot-list lines: blank lines dropped, a leading "-", "*" or "1." trimmed. */
-export function briefLines(brief: string): string[] {
-	return brief
-		.split('\n')
-		.map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
-		.filter(Boolean);
+/** The day plus a number of days, as a date ("2026-12-24" plus 3 is "2026-12-27"). */
+export function addDays(date: string, n: number): string {
+	return new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** "9:30 AM" from "09:30"; "9:30 to 11:00 AM" style is left to the caller. */
+/** "Upload by Sunday 27 December" words for a date, or "Was due ..." once it has passed. Never red. */
+export function uploadByWords(
+	s: Pick<Shoot, 'uploadBy'>,
+	today: string,
+	day: (d: string) => string
+): string {
+	if (!s.uploadBy) return '';
+	return `${s.uploadBy < today ? 'Was due' : 'Upload by'} ${day(s.uploadBy)}`;
+}
+
+/** "9:30 am" from "09:30"; "9:30 to 11:00 AM" style is left to the caller. */
 export function clockWords(t: string): string {
 	const [h, m] = t.split(':').map(Number);
 	const hh = h % 12 === 0 ? 12 : h % 12;
-	return `${hh}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+	return `${hh}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
 export function timeWords(s: Pick<Shoot, 'start' | 'endTime'>): string {

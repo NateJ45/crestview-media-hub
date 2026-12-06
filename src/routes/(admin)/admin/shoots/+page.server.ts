@@ -9,20 +9,23 @@ import { can } from '#lib/capabilities.js';
 import { minorsNow } from '#lib/server/minors.js';
 import { createShoot, listShoots, setShootStatus, updateShoot } from '#lib/server/shoots.js';
 import { prefillFor } from '#lib/server/chat-prefill.js';
+import { readShootTemplates } from '#lib/server/shoot-templates.js';
 import { SHOOT_PROBLEM_WORDS, type ShootStatus } from '#lib/shoots.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'shoots.manage', url);
 	const today = todayIso();
-	const [prefill, shoots, minors] = await Promise.all([
+	const [prefill, shoots, minors, templates] = await Promise.all([
 		// A chat message's "Add to the shoot board": its words for a new shoot's brief.
 		prefillFor(locals, url),
 		listShoots(env.DB, { includeArchived: true }),
 		// Who gets the under-18 marker beside their claim (minors.read only).
-		can(locals.roles, 'minors.read') ? minorsNow(env.DB, today) : null
+		can(locals.roles, 'minors.read') ? minorsNow(env.DB, today) : null,
+		// "Start from a template": the published list, else the built-in ones.
+		readShootTemplates(env.DB)
 	]);
-	return { prefill, shoots, today, under18: minors ? [...minors.keys()] : [] };
+	return { prefill, shoots, today, templates, under18: minors ? [...minors.keys()] : [] };
 };
 
 const STATUSES: ShootStatus[] = ['open', 'done', 'archived'];
