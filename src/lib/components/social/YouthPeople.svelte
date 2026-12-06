@@ -57,7 +57,7 @@
 					</label>
 				{/each}
 			</fieldset>
-			<Button {busy} full variant="secondary" icon="check" disabled={!dirty}>
+			<Button type="submit" {busy} full variant="secondary" icon="check" disabled={!dirty}>
 				Save who is in it
 			</Button>
 		</form>

@@ -255,6 +255,7 @@ export type MediaProblem =
 	| 'type'
 	| 'too-big'
 	| 'mismatch'
+	| 'video-mismatch'
 	| 'release-who'
 	| 'names-minor'
 	| 'not-found'
@@ -272,6 +273,7 @@ export const MEDIA_PROBLEM_WORDS: Record<MediaProblem, string> = {
 	type: 'Use a JPEG, PNG or WebP picture, or an MP4 video.',
 	'too-big': 'That picture is too big even after shrinking. Try a smaller one.',
 	mismatch: 'That file does not look like a picture. Try saving it again.',
+	'video-mismatch': 'That file does not look like an MP4 video. Export it again and try once more.',
 	'release-who': 'Say who approved the photo release.',
 	'names-minor':
 		'Take the names of people out of the description, caption and "Photo by", then save again.',
@@ -552,9 +554,9 @@ export async function createVideo(
 	if (input.file.mime.split(';')[0].trim().toLowerCase() !== 'video/mp4')
 		return { ok: false, problem: 'type' };
 	if (bytes.length > MEDIA_LIMITS.videoBytes) return { ok: false, problem: 'video-too-big' };
-	if (!looksLikeMp4(bytes)) return { ok: false, problem: 'mismatch' };
+	if (!looksLikeMp4(bytes)) return { ok: false, problem: 'video-mismatch' };
 	const info = mp4Info(bytes);
-	if (!info) return { ok: false, problem: 'mismatch' };
+	if (!info) return { ok: false, problem: 'video-mismatch' };
 	if (!isH264(info.codec)) return { ok: false, problem: 'codec' };
 	const poster = input.poster ?? null;
 	const pc = await checkPoster(db, poster);

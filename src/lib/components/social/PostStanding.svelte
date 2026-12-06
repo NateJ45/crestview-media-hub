@@ -143,7 +143,7 @@
 		{#if forward && !takeIsForward}
 			<form method="POST" action="?/move" use:enhance={run}>
 				<Hidden fields={{ to: forward }} />
-				<Button {busy} full icon="arrow-right" disabled={dirty || !canForward}>
+				<Button type="submit" {busy} full icon="arrow-right" disabled={dirty || !canForward}>
 					{MOVE_BUTTON[forward]}
 				</Button>
 			</form>
@@ -155,13 +155,19 @@
 		{/if}
 		{#if !p.maker}
 			<form method="POST" action="?/take" use:enhance={run}>
-				<Button {busy} full variant={takeIsForward ? 'primary' : 'secondary'} icon="edit">
+				<Button
+					type="submit"
+					{busy}
+					full
+					variant={takeIsForward ? 'primary' : 'secondary'}
+					icon="edit"
+				>
 					I'll make it
 				</Button>
 			</form>
 		{:else if p.mine && p.state !== 'posted'}
 			<form method="POST" action="?/letgo" use:enhance={run}>
-				<Button {busy} full variant="secondary">Let someone else make it</Button>
+				<Button type="submit" {busy} full variant="secondary">Let someone else make it</Button>
 			</form>
 		{/if}
 		{#if back && canBack}

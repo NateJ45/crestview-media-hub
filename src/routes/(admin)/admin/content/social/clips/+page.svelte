@@ -64,7 +64,7 @@
 							{/if}
 							<form method="POST" action="?/giveOk" use:enhance={run(c.id)}>
 								<Hidden fields={{ id: c.id }} />
-								<Button size="sm" icon="check" busy={busy === c.id}>
+								<Button type="submit" size="sm" icon="check" busy={busy === c.id}>
 									Give OK<span class="visually-hidden">: {c.hook}</span>
 								</Button>
 							</form>
@@ -90,7 +90,7 @@
 						{#snippet trailing()}
 							<form method="POST" action="?/takeBackOk" use:enhance={run(c.id)}>
 								<Hidden fields={{ id: c.id }} />
-								<Button size="sm" variant="quiet" busy={busy === c.id}>
+								<Button type="submit" size="sm" variant="quiet" busy={busy === c.id}>
 									Take back<span class="visually-hidden">: {c.hook}</span>
 								</Button>
 							</form>

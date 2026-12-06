@@ -60,6 +60,7 @@
 			{#if canApprove}
 				<form method="POST" action={clip.ok ? '?/takeBackOk' : '?/giveOk'} use:enhance={run}>
 					<Button
+						type="submit"
 						{busy}
 						variant={clip.ok ? 'quiet' : 'primary'}
 						icon={clip.ok ? undefined : 'check'}

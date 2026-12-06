@@ -96,7 +96,7 @@ describe('createVideo', () => {
 		const send = (bytes: Uint8Array, mime = 'video/mp4') =>
 			createVideo(db, r2, { name: 'x.mp4', file: { bytes, mime }, fields: released }, 'Sam');
 		expect(await send(fakeMp4(), 'video/quicktime')).toEqual({ ok: false, problem: 'type' });
-		expect(await send(fakeJpeg())).toEqual({ ok: false, problem: 'mismatch' });
+		expect(await send(fakeJpeg())).toEqual({ ok: false, problem: 'video-mismatch' });
 		expect(await send(fakeMp4({ codec: 'hvc1' }))).toEqual({ ok: false, problem: 'codec' });
 		expect(await send(fakeMp4({ payload: 20_000_001 }))).toEqual({
 			ok: false,

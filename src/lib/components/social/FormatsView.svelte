@@ -116,7 +116,13 @@
 								}}
 							>
 								<Hidden fields={{ id: f.id }} />
-								<Button icon="plus" variant="secondary" size="sm" busy={planning === f.id}>
+								<Button
+									type="submit"
+									icon="plus"
+									variant="secondary"
+									size="sm"
+									busy={planning === f.id}
+								>
 									Plan this week<span class="visually-hidden">: {f.title}</span>
 								</Button>
 							</form>
@@ -199,7 +205,7 @@
 					readonly
 					hint="From the recipe and shot list. Change the format library to change it."
 				/>
-				<Button {busy} icon="camera" full>Ask for a shoot</Button>
+				<Button type="submit" {busy} icon="camera" full>Ask for a shoot</Button>
 			</form>
 		{/if}
 	</Sheet>

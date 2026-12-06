@@ -75,6 +75,8 @@
 	let details = $state('');
 	let due = $state('');
 	let eventDate = $state('');
+	// Neither date may be one that has gone (the phone's own day).
+	const today = new Date().toLocaleDateString('en-CA');
 	let eventTime = $state('');
 	let room = $state('');
 	const isEvent = $derived(kind === 'photos' || kind === 'av');
@@ -310,7 +312,15 @@
 			hint="What it is for, who will see it, words to include."
 			optional
 		/>
-		<Field label="Needed by" id="req-due" name="due" type="date" bind:value={due} optional />
+		<Field
+			label="Needed by"
+			id="req-due"
+			name="due"
+			type="date"
+			min={today}
+			bind:value={due}
+			optional
+		/>
 		{#if isEvent}
 			<div class="form-row">
 				<Field
@@ -318,6 +328,7 @@
 					id="req-event"
 					name="eventDate"
 					type="date"
+					min={today}
 					bind:value={eventDate}
 				/>
 				<Field
@@ -336,6 +347,7 @@
 				id="req-event"
 				name="eventDate"
 				type="date"
+				min={today}
 				bind:value={eventDate}
 				hint="If it is for an event."
 				optional
