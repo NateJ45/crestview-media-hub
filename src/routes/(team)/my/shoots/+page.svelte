@@ -32,7 +32,7 @@
 		uploadByWords,
 		type ShootJob
 	} from '#lib/shoots.js';
-	import { situationLabel } from '#lib/shot-list.js';
+	import TrickyBits from '#lib/components/shoots/TrickyBits.svelte';
 	import ShotList from '#lib/components/shoots/ShotList.svelte';
 	import { onMount } from 'svelte';
 
@@ -343,20 +343,12 @@
 			{#if problem}<Notice bad>{problem}</Notice>{/if}
 
 			{#if selected.situations.length}
-				{@const cardJob = m?.job ?? (selected.kind === 'video' ? 'video' : 'photo')}
 				<h3>Tricky bits</h3>
-				<ul class="tricky" aria-label="Tricky bits">
-					{#each selected.situations as k (k)}
-						<li>
-							<a
-								href="/my/shoots/card/{cardJob}?shoot={encodeURIComponent(selected.id)}#{k}"
-								aria-label="{situationLabel(k)}: how to shoot it, on the {cardJob} field card"
-							>
-								<StatusChip label={situationLabel(k)} icon="info" />
-							</a>
-						</li>
-					{/each}
-				</ul>
+				<TrickyBits
+					situations={selected.situations}
+					shoot={selected.id}
+					job={m?.job ?? (selected.kind === 'video' ? 'video' : 'photo')}
+				/>
 			{/if}
 
 			{#if selected.brief.trim()}
@@ -512,23 +504,5 @@
 	}
 	.who {
 		padding-left: var(--s-5);
-	}
-	.tricky {
-		list-style: none;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-	}
-	.tricky a {
-		text-decoration: none;
-		border-radius: var(--r-pill);
-	}
-	.quiet {
-		color: var(--ink2);
-	}
-	.album {
-		color: var(--acc);
-		font-weight: var(--w-semi);
 	}
 </style>
