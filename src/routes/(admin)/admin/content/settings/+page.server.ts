@@ -39,11 +39,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'settings.edit', url);
 	const doc = await getHubSettingsDoc(env.DB);
 	const settings = settingsOfDoc(doc);
-	const [coordinators, ready, subsplash] = await Promise.all([
+	const [coordinators, ready, subsplash, revisions] = await Promise.all([
 		getCoordinatorNames(env.DB),
 		listMedia(env.DB, { filter: 'ready', kind: 'image' }),
 		// Whether the keys are set (never the keys) and how the last read went.
-		subsplashStatus(env.DB, env)
+		subsplashStatus(env.DB, env),
+		doc ? listRevisions(env.DB, doc.id) : []
 	]);
 	return {
 		settings,
@@ -66,15 +67,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 					published: doc.published ? { at: doc.published.at, by: doc.published.by } : null
 				}
 			: null,
-		revisions: doc
-			? (await listRevisions(env.DB, doc.id)).slice(0, 30).map((r) => ({
-					id: r.id,
-					action: r.action,
-					note: r.note,
-					editedBy: r.editedBy,
-					editedAt: r.editedAt
-				}))
-			: []
+		revisions: revisions.slice(0, 30).map((r) => ({
+			id: r.id,
+			action: r.action,
+			note: r.note,
+			editedBy: r.editedBy,
+			editedAt: r.editedAt
+		}))
 	};
 };
 
