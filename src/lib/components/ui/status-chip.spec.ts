@@ -14,6 +14,9 @@ describe('StatusChip markup', () => {
 		expect(body).toMatch(/class="gl[^"]*" aria-hidden="true"/);
 		expect(body).toContain('data-state="state-not-yet"');
 		expect(body).toMatch(/class="sc chip[^"]*outline/);
+		// A broken ring, never a whole hollow circle that reads as an empty radio button.
+		expect(body).toContain('M8.56 3.69');
+		expect(body).not.toContain('M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z');
 	});
 
 	it("lets a label replace the key's word", () => {

@@ -293,7 +293,11 @@
 		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 		align-items: center;
 		gap: var(--s-2);
-		margin-bottom: var(--s-2);
+		/* Its own bar over the record: a hairline and a full step of room, so it never crowds
+		   the record's back link and title (the detail's rhythm starts under it). */
+		margin-bottom: var(--s-4);
+		padding-bottom: var(--s-2);
+		border-bottom: var(--ring-w-1) solid var(--ln);
 		font-size: var(--t-sm);
 	}
 	.stp {

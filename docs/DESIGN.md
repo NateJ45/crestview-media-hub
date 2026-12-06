@@ -3558,6 +3558,17 @@ A walk of every area as a leader, a volunteer, a Creative-only member and a wors
   1024px; it never draws seven columns (tiles were clipped at 1280 to 1440). The week board's
   youth waiting list draws only when something is waiting.
 - **Menus under reduced motion** keep the chevron pointing down; only its turn stops.
+- **"Not yet" is a broken ring** (`circle-dashed` in `icon-paths.ts`, `state-not-yet`): a whole
+  hollow circle read as an empty radio button. "Not trained" in `TrainingChip` is quiet ink
+  (`--ink3`, regular weight), like every other "not yet" word: a gap in a grid is not news.
+- **No separator leads a line.** A drawn dot or "·" between two parts goes only where they share
+  a line: a phone that puts the lede (`PageHeader`) or the special-service note (`NextShift`) on a
+  line of its own drops it, and a wrapping flex row uses its gap instead of a dot.
+- **A pane's stepper is its own bar** (`ListPane` below its pane width): a hairline under the
+  Previous / Next row and a full `--s-4` before the record, so it never crowds the record's back
+  link.
+- **Help text in a settings row is description text** (`--t-sm`, `--ink2`), including
+  `InstallSteps`' plain instructions; the bold words stay in `--ink`.
 
 ## One header, one chip, one card header (2026-11-29)
 

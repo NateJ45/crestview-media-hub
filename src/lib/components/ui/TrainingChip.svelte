@@ -17,5 +17,16 @@
 {:else if level === 'learning'}
 	<StatusChip state="state-learning" label={text} />
 {:else}
-	<StatusChip label={text} variant="text" />
+	<!-- Quiet ink, like every other "not yet" word: a gap in a grid is not news. -->
+	<span class="none"><StatusChip label={text} variant="text" /></span>
 {/if}
+
+<style>
+	.none {
+		display: contents;
+	}
+	.none :global(.sc) {
+		color: var(--ink3);
+		font-weight: var(--w-regular);
+	}
+</style>

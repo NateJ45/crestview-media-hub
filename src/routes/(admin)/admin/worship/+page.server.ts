@@ -8,6 +8,7 @@ import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { addDays, todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { longDate } from '#lib/team.js';
 import {
 	docsSince,
 	fileOf,
@@ -177,7 +178,7 @@ export const actions: Actions = {
 			});
 		const what = r.parsed ? 'Its items were read.' : r.text ? 'Its words were read.' : '';
 		return {
-			done: `${r.replaced ? 'Replaced' : 'Added'} for Sunday ${r.sunday}, ${r.service}. ${
+			done: `${r.replaced ? 'Replaced' : 'Added'} for ${longDate(r.sunday)}, ${r.service}. ${
 				what || 'Its words could not be read, so the order page shows the file itself.'
 			}`
 		};
