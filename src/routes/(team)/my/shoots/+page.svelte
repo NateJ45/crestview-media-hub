@@ -50,12 +50,19 @@
 	import { fmtDay } from '../../../(admin)/admin/format.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { viewParam } from '#lib/view-param.js';
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
+	// The view is the URL's ?tab=, read here and not by the load, so a tab click re-slices what
+	// the page already holds and never waits for the server (src/lib/view-param.ts).
+	const tab = $derived(
+		viewParam(page.url, 'tab', ['upcoming', 'mine', 'past', 'pipeline'] as const, 'upcoming')
+	);
 	type Row = (typeof data.upcoming)[number];
-	const shown = $derived(data.tab === 'pipeline' ? [] : (data[data.tab] as Row[]));
+	const shown = $derived(tab === 'pipeline' ? [] : (data[tab] as Row[]));
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
 		{
@@ -68,9 +75,7 @@
 		// Where each recent shoot's pictures have got to (read only, counts only).
 		{ href: '/my/shoots?tab=pipeline', label: 'Pipeline', sem: 'social-ready' }
 	]);
-	const currentHref = $derived(
-		data.tab === 'upcoming' ? '/my/shoots' : `/my/shoots?tab=${data.tab}`
-	);
+	const currentHref = $derived(tab === 'upcoming' ? '/my/shoots' : `/my/shoots?tab=${tab}`);
 
 	let selectedId = $state<string | null>(null);
 	let open = $state(false);
@@ -169,15 +174,21 @@
 
 	<Tabs items={tabs} current={currentHref} label="Shoot views" phone="chips" />
 
-	{#if data.tab === 'pipeline'}
-		{#if data.pipelines.length}
-			<ShootPipeline rows={data.pipelines} />
-		{:else}
-			<EmptyState title="No recent shoots yet" icon="camera">
-				When a shoot has happened, this shows how far its pictures have got: uploaded, details,
-				released, on the social desk and posted.
-			</EmptyState>
-		{/if}
+	{#if tab === 'pipeline'}
+		<!-- Streamed with the page (it is usually in before the tab is opened); the stand-in
+		     only shows if it is still on its way after 300ms. -->
+		{#await data.pipelines}
+			<Skeleton variant="rows" lines={4} label="Loading the pipeline" />
+		{:then rows}
+			{#if rows.length}
+				<ShootPipeline {rows} />
+			{:else}
+				<EmptyState title="No recent shoots yet" icon="camera">
+					When a shoot has happened, this shows how far its pictures have got: uploaded, details,
+					released, on the social desk and posted.
+				</EmptyState>
+			{/if}
+		{/await}
 	{:else if shown.length}
 		<DayGroups items={shown} today={data.today} label="Shoots, by day">
 			{#snippet row(s)}
@@ -259,14 +270,14 @@
 		</DayGroups>
 	{:else}
 		<EmptyState
-			title={data.tab === 'mine'
+			title={tab === 'mine'
 				? 'You have no shoots yet'
-				: data.tab === 'past'
+				: tab === 'past'
 					? 'No past shoots yet'
 					: 'No shoots posted yet'}
 			icon="camera"
 		>
-			{data.tab === 'mine'
+			{tab === 'mine'
 				? 'When you take a spot on a shoot, it shows here until your pictures are up.'
 				: 'When a leader posts a shoot, you will see it here and in For you.'}
 		</EmptyState>

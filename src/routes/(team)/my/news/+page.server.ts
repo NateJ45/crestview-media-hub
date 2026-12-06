@@ -16,9 +16,10 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const { rota } = requireRole(locals, 'volunteer', url);
 	const today = todayIso();
-	const reader = await readerFor(env.DB, rota, locals.roles, today);
 	const [found, team] = await Promise.all([
-		newsFor(env.DB, reader, rota, today),
+		readerFor(env.DB, rota, locals.roles, today).then((reader) =>
+			newsFor(env.DB, reader, rota, today)
+		),
 		// Two team workspaces (AV Team, Creative): the other team's items sit under their own
 		// heading, after this team's and everyone's. Nothing is hidden, so "seen" still means seen.
 		workspaceFor(env.DB, { roles: locals.roles, person: personKey(locals) }, url.pathname)

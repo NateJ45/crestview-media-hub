@@ -31,29 +31,36 @@ async function currentSessionId(origin: string, headers: Headers): Promise<strin
 export const load: PageServerLoad = async ({ locals, url, request }) => {
 	const { rota } = requireCan(locals, 'team.enter', url);
 	const userId = locals.user?.id ?? '';
-	const [links, firstRun, current] = await Promise.all([
+	const person = personKey(locals);
+	// One step (docs/PERFORMANCE.md): every read starts now; the device list chains onto the
+	// session id it marks as "this device" instead of waiting for the rest.
+	const [links, firstRun, devices, passkeys, notices, push, pushDevices] = await Promise.all([
 		feedLinks(env, env.DB, rota, url),
 		firstRunFor(env.DB, rota).catch(() => ({ done: [], dismissed: false })),
-		currentSessionId(url.origin, request.headers)
-	]);
-	const devices = userId ? await listDevices(env.DB, userId, current).catch(() => []) : [];
-	const person = personKey(locals);
-	// Ids only: the row says how many there are and can remove them. None on a shared computer.
-	const passkeys =
+		userId
+			? currentSessionId(url.origin, request.headers).then((current) =>
+					listDevices(env.DB, userId, current).catch(() => [])
+				)
+			: [],
+		// Ids only: the row says how many there are and can remove them. None on a shared computer.
 		userId && !locals.shared
-			? await env.DB.prepare(`SELECT id FROM passkey WHERE userId = ?`)
+			? env.DB.prepare(`SELECT id FROM passkey WHERE userId = ?`)
 					.bind(userId)
 					.all<{ id: string }>()
 					.then((r) => r.results.map((x) => x.id))
 					.catch(() => [])
-			: [];
+			: [],
+		noticePrefs(env.DB, person),
+		pushStatus(env.DB, env, person),
+		devicesFor(env.DB, person)
+	]);
 	return {
 		passkeys,
 		links,
 		devices,
-		notices: await noticePrefs(env.DB, person),
-		push: await pushStatus(env.DB, env, person),
-		pushDevices: await devicesFor(env.DB, person),
+		notices,
+		push,
+		pushDevices,
 		shared: locals.shared,
 		setupShowing: showFirstRun(firstRun, !!links)
 	};

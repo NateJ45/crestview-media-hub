@@ -201,6 +201,23 @@ export async function getBrandFile(
 	return r ? { ...toFile(r), key: r.file_key } : null;
 }
 
+/** `getBrandFile` for many ids in ONE query (the kit page names every file its items point at). */
+export async function getBrandFilesMany(
+	db: D1Database,
+	ids: readonly string[]
+): Promise<BrandFile[]> {
+	const ok = [...new Set(ids)].filter((id) => BRAND_FILE_RE.test(id));
+	if (!ok.length) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT id, name, mime, bytes, file_key, status, created_at FROM brand_files
+			 WHERE id IN (SELECT value FROM json_each(?))`
+		)
+		.bind(JSON.stringify(ok))
+		.all<FileRow>();
+	return results.map(toFile);
+}
+
 export type StoreResult = { ok: true; file: BrandFile } | { ok: false; problem: string };
 
 /** Check, strip location from pictures, store in R2 under a fresh id and record it. */
