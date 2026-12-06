@@ -69,6 +69,122 @@ export function moveBoxTo(d: Draft, id: string, x: number, y: number): Draft {
 	};
 }
 
+/**
+ * Moves a group by (dx, dy) map units. The whole group stays inside the map together, so its
+ * shape never squashes against an edge. `snapped` (the default) puts the result on the grid; a
+ * drag in progress passes false so the boxes follow the pointer, and snaps on drop.
+ */
+export function moveBoxesBy(
+	d: Draft,
+	ids: string[],
+	dx: number,
+	dy: number,
+	snapped = true
+): Draft {
+	const set = new Set(ids);
+	const group = d.boxes.filter((b) => set.has(b.id));
+	if (!group.length) return d;
+	const lo = { x: Math.min(...group.map((b) => b.x)), y: Math.min(...group.map((b) => b.y)) };
+	const hi = {
+		x: Math.max(...group.map((b) => b.x + b.w)),
+		y: Math.max(...group.map((b) => b.y + b.h))
+	};
+	const fix = (n: number) => (snapped ? snap(n) : n);
+	const mx = clamp(fix(dx), -lo.x, Math.max(-lo.x, d.width - hi.x));
+	const my = clamp(fix(dy), -lo.y, Math.max(-lo.y, d.height - hi.y));
+	return {
+		...d,
+		boxes: d.boxes.map((b) => (set.has(b.id) ? { ...b, x: b.x + mx, y: b.y + my } : b))
+	};
+}
+
+/** One step (or more) for a whole group, with the arrow keys or the Move buttons. */
+export const nudgeBoxes = (d: Draft, ids: string[], dx: number, dy: number): Draft =>
+	moveBoxesBy(d, ids, dx * GRID, dy * GRID);
+
+export type AlignEdge = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
+
+const keepIn = (d: Draft, b: MapBox, x: number, y: number) => ({
+	...b,
+	x: clamp(snap(x), 0, Math.max(0, d.width - b.w)),
+	y: clamp(snap(y), 0, Math.max(0, d.height - b.h))
+});
+
+/** Lines 2 or more boxes up on one edge or centre of the group, snapped and kept inside. */
+export function alignBoxes(d: Draft, ids: string[], edge: AlignEdge): Draft {
+	const set = new Set(ids);
+	const g = d.boxes.filter((b) => set.has(b.id));
+	if (g.length < 2) return d;
+	const left = Math.min(...g.map((b) => b.x));
+	const right = Math.max(...g.map((b) => b.x + b.w));
+	const top = Math.min(...g.map((b) => b.y));
+	const bottom = Math.max(...g.map((b) => b.y + b.h));
+	return {
+		...d,
+		boxes: d.boxes.map((b) => {
+			if (!set.has(b.id)) return b;
+			switch (edge) {
+				case 'left':
+					return keepIn(d, b, left, b.y);
+				case 'right':
+					return keepIn(d, b, right - b.w, b.y);
+				case 'center':
+					return keepIn(d, b, (left + right) / 2 - b.w / 2, b.y);
+				case 'top':
+					return keepIn(d, b, b.x, top);
+				case 'bottom':
+					return keepIn(d, b, b.x, bottom - b.h);
+				default:
+					return keepIn(d, b, b.x, (top + bottom) / 2 - b.h / 2);
+			}
+		})
+	};
+}
+
+/** Spaces 3 or more boxes evenly across (x) or down (y): the two outer ones stay, the gaps match. */
+export function distributeBoxes(d: Draft, ids: string[], axis: 'x' | 'y'): Draft {
+	const set = new Set(ids);
+	const g = d.boxes.filter((b) => set.has(b.id));
+	if (g.length < 3) return d;
+	const pos = (b: MapBox) => (axis === 'x' ? b.x : b.y);
+	const len = (b: MapBox) => (axis === 'x' ? b.w : b.h);
+	const sorted = [...g].sort((a, b) => pos(a) - pos(b));
+	const first = pos(sorted[0]);
+	const last = pos(sorted[sorted.length - 1]) + len(sorted[sorted.length - 1]);
+	const gap = (last - first - sorted.reduce((n, b) => n + len(b), 0)) / (sorted.length - 1);
+	const at = new Map<string, number>();
+	let cursor = first;
+	for (const b of sorted) {
+		at.set(b.id, cursor);
+		cursor += len(b) + gap;
+	}
+	return {
+		...d,
+		boxes: d.boxes.map((b) => {
+			const p = at.get(b.id);
+			if (p === undefined) return b;
+			return axis === 'x' ? keepIn(d, b, p, b.y) : keepIn(d, b, b.x, p);
+		})
+	};
+}
+
+/** Takes several boxes off the map with the lines that touch them. */
+export function removeBoxes(d: Draft, ids: string[]): Draft {
+	const set = new Set(ids);
+	return {
+		...d,
+		boxes: d.boxes.filter((b) => !set.has(b.id)),
+		lines: d.lines.filter((l) => !set.has(l.from) && !set.has(l.to))
+	};
+}
+
+/** The boxes a rectangle (map units) touches. */
+export function boxesIn(d: Draft, r: { x: number; y: number; w: number; h: number }): string[] {
+	return d.boxes
+		.filter((b) => b.x < r.x + r.w && r.x < b.x + b.w && b.y < r.y + r.h && r.y < b.y + b.h)
+		.map((b) => b.id);
+}
+
 /** One grid step (or more) with the arrow keys or the Move buttons. */
 export function nudgeBox(d: Draft, id: string, dx: number, dy: number): Draft {
 	const b = d.boxes.find((x) => x.id === id);
@@ -146,7 +262,10 @@ export function updateLine(
 	d: Draft,
 	id: string,
 	patch: Partial<
-		Pick<MapLine, 'kind' | 'label' | 'status' | 'fromPort' | 'toPort' | 'tag' | 'planId'>
+		Pick<
+			MapLine,
+			'kind' | 'label' | 'status' | 'fromPort' | 'toPort' | 'tag' | 'planId' | 'from' | 'to'
+		>
 	>
 ): Draft {
 	return { ...d, lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) };
@@ -170,18 +289,57 @@ export function boxAt(d: Draft, x: number, y: number): MapBox | null {
 	return null;
 }
 
-/** An undo history of drafts: `push` after a change, `undo` to step back. */
+/** An undo history of drafts: `push` after a change, `undo` to step back, `redo` to step on. */
 export interface History {
 	past: Draft[];
+	future: Draft[];
 }
 export const HISTORY_LIMIT = 60;
-export const emptyHistory = (): History => ({ past: [] });
+export const emptyHistory = (): History => ({ past: [], future: [] });
+/** A new change: it goes on the past and clears whatever Redo held. */
 export const push = (h: History, d: Draft): History => ({
-	past: [...h.past.slice(-(HISTORY_LIMIT - 1)), d]
+	past: [...h.past.slice(-(HISTORY_LIMIT - 1)), d],
+	future: []
 });
-export function undo(h: History): { history: History; draft: Draft } | null {
+/** Steps back. Pass the draft on screen so Redo can come back to it. */
+export function undo(h: History, current?: Draft): { history: History; draft: Draft } | null {
 	const draft = h.past.at(-1);
-	return draft ? { history: { past: h.past.slice(0, -1) }, draft } : null;
+	if (!draft) return null;
+	return {
+		history: { past: h.past.slice(0, -1), future: current ? [...h.future, current] : h.future },
+		draft
+	};
+}
+export function redo(h: History, current: Draft): { history: History; draft: Draft } | null {
+	const draft = h.future.at(-1);
+	if (!draft) return null;
+	return {
+		history: {
+			past: [...h.past.slice(-(HISTORY_LIMIT - 1)), current],
+			future: h.future.slice(0, -1)
+		},
+		draft
+	};
+}
+
+/**
+ * Moves one end of a line onto another box. Null for the line's own other end, a missing box,
+ * no change, or a line that is already there.
+ */
+export function reconnectLine(
+	d: Draft,
+	lineId: string,
+	end: 'from' | 'to',
+	boxId: string
+): Draft | null {
+	const l = d.lines.find((x) => x.id === lineId);
+	if (!l || !d.boxes.some((b) => b.id === boxId)) return null;
+	const next = { from: l.from, to: l.to, [end]: boxId };
+	if (next.from === next.to || next[end] === l[end]) return null;
+	const repeat = d.lines.some(
+		(x) => x.id !== l.id && x.from === next.from && x.to === next.to && x.kind === l.kind
+	);
+	return repeat ? null : updateLine(d, lineId, next);
 }
 
 /** True when two drafts say the same thing (so Save stays off until something changes). */

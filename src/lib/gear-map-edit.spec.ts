@@ -4,12 +4,20 @@ import { cleanMapInput, GRID, MAP_LIMITS } from './gear-map';
 import {
 	addBox,
 	addLine,
+	alignBoxes,
 	boxAt,
+	boxesIn,
+	distributeBoxes,
 	emptyHistory,
+	moveBoxesBy,
 	moveBoxTo,
 	nudgeBox,
+	nudgeBoxes,
 	push,
+	reconnectLine,
+	redo,
 	removeBox,
+	removeBoxes,
 	resizeBox,
 	reverseLine,
 	sameDraft,
@@ -127,5 +135,156 @@ describe('hit test and undo', () => {
 		expect(sameDraft(u.draft, d1)).toBe(true);
 		expect(sameDraft(undo(u.history)!.draft, d0)).toBe(true);
 		expect(undo(emptyHistory())).toBeNull();
+	});
+});
+
+/** Three boxes of different sizes and spots, written out so the numbers are easy to check. */
+function three(): Draft {
+	const box = (id: string, x: number, y: number, w = 160, h = 60) => ({
+		id,
+		gearId: '',
+		label: id,
+		x,
+		y,
+		w,
+		h,
+		status: 'installed' as const
+	});
+	return {
+		...empty(),
+		boxes: [box('boxaaa', 100, 100), box('boxbbb', 400, 200, 200, 80), box('boxccc', 1000, 600)]
+	};
+}
+const ids = ['boxaaa', 'boxbbb', 'boxccc'];
+const pos = (d: Draft, id: string) => {
+	const b = d.boxes.find((x) => x.id === id)!;
+	return { x: b.x, y: b.y };
+};
+
+describe('group move', () => {
+	it('moves every picked box by the same step and leaves the rest', () => {
+		const d = nudgeBoxes(three(), ['boxaaa', 'boxbbb'], 2, 1);
+		expect(pos(d, 'boxaaa')).toEqual({ x: 100 + 2 * GRID, y: 100 + GRID });
+		expect(pos(d, 'boxbbb')).toEqual({ x: 400 + 2 * GRID, y: 200 + GRID });
+		expect(pos(d, 'boxccc')).toEqual({ x: 1000, y: 600 });
+	});
+	it('keeps the whole group inside the map without squashing it', () => {
+		const d = moveBoxesBy(three(), ids, -9999, 9999);
+		expect(pos(d, 'boxaaa').x).toBe(0);
+		expect(pos(d, 'boxccc').y).toBe(800 - 60);
+		// The gaps between boxes are unchanged.
+		expect(pos(d, 'boxbbb').x - pos(d, 'boxaaa').x).toBe(300);
+		expect(pos(d, 'boxccc').y - pos(d, 'boxaaa').y).toBe(500);
+	});
+	it('snaps on drop but follows the pointer freely while dragging', () => {
+		expect(pos(moveBoxesBy(three(), ['boxaaa'], 13, 0), 'boxaaa').x).toBe(100 + 20);
+		expect(pos(moveBoxesBy(three(), ['boxaaa'], 13, 0, false), 'boxaaa').x).toBe(113);
+	});
+	it('takes a group off the map with its lines', () => {
+		const l = addLine(three(), 'boxaaa', 'boxccc', 'audio', '', 'lineaaa')!.draft;
+		const r = removeBoxes(l, ['boxaaa', 'boxbbb']);
+		expect(r.boxes.map((b) => b.id)).toEqual(['boxccc']);
+		expect(r.lines).toEqual([]);
+	});
+	it('finds the boxes a selection rectangle touches', () => {
+		expect(boxesIn(three(), { x: 90, y: 90, w: 400, h: 150 }).sort()).toEqual(['boxaaa', 'boxbbb']);
+		expect(boxesIn(three(), { x: 700, y: 0, w: 50, h: 50 })).toEqual([]);
+	});
+});
+
+describe('align', () => {
+	it('lines up on the left, centre and right of the group', () => {
+		const left = alignBoxes(three(), ids, 'left');
+		expect(ids.map((i) => pos(left, i).x)).toEqual([100, 100, 100]);
+		const right = alignBoxes(three(), ids, 'right');
+		// The group's right edge is 1160; each box ends there.
+		expect(right.boxes.map((b) => b.x + b.w)).toEqual([1160, 1160, 1160]);
+		const centre = alignBoxes(three(), ids, 'center');
+		// Centre of 100..1160 is 630; the 160 wide boxes start at 550, the 200 wide at 530.
+		expect(ids.map((i) => pos(centre, i).x)).toEqual([560, 540, 560]);
+	});
+	it('lines up on the top, middle and bottom of the group', () => {
+		const top = alignBoxes(three(), ids, 'top');
+		expect(ids.map((i) => pos(top, i).y)).toEqual([100, 100, 100]);
+		const bottom = alignBoxes(three(), ids, 'bottom');
+		expect(bottom.boxes.map((b) => b.y + b.h)).toEqual([660, 660, 660]);
+		// Middle of 100..660 is 380: 60 high boxes start at 350 (snaps to 360), the 80 high at 340.
+		const middle = alignBoxes(three(), ids, 'middle');
+		expect(ids.map((i) => pos(middle, i).y)).toEqual([360, 340, 360]);
+	});
+	it('puts every result on the grid and needs two boxes', () => {
+		for (const edge of ['left', 'center', 'right', 'top', 'middle', 'bottom'] as const) {
+			const d = alignBoxes(three(), ids, edge);
+			expect(d.boxes.every((b) => b.x % GRID === 0 && b.y % GRID === 0)).toBe(true);
+		}
+		const one = three();
+		expect(alignBoxes(one, ['boxaaa'], 'left')).toBe(one);
+	});
+});
+
+describe('distribute', () => {
+	it('spaces three boxes evenly across, keeping the two outer ones', () => {
+		const d = distributeBoxes(three(), ids, 'x');
+		// Span 100..1160 holds 160 + 200 + 160 of box, so two gaps of 270 each.
+		expect(pos(d, 'boxaaa').x).toBe(100);
+		// The middle one would start at 530, which snaps to the grid at 540.
+		expect(pos(d, 'boxbbb').x).toBe(540);
+		expect(pos(d, 'boxccc').x).toBe(1000);
+	});
+	it('spaces three boxes evenly down', () => {
+		const d = distributeBoxes(three(), ids, 'y');
+		// Span 100..660 holds 60 + 80 + 60, so two gaps of 180: the middle one starts at 340.
+		expect(pos(d, 'boxaaa').y).toBe(100);
+		expect(pos(d, 'boxbbb').y).toBe(340);
+		expect(pos(d, 'boxccc').y).toBe(600);
+	});
+	it('needs three boxes', () => {
+		const d = three();
+		expect(distributeBoxes(d, ['boxaaa', 'boxbbb'], 'x')).toBe(d);
+	});
+});
+
+describe('reconnecting a line', () => {
+	it('moves one end onto another box', () => {
+		const l = addLine(three(), 'boxaaa', 'boxbbb', 'audio', '', 'lineaaa')!.draft;
+		const r = reconnectLine(l, 'lineaaa', 'to', 'boxccc')!;
+		expect([r.lines[0].from, r.lines[0].to]).toEqual(['boxaaa', 'boxccc']);
+	});
+	it('refuses the other end, no change, a missing box and a repeat', () => {
+		let l = addLine(three(), 'boxaaa', 'boxbbb', 'audio', '', 'lineaaa')!.draft;
+		l = addLine(l, 'boxaaa', 'boxccc', 'audio', '', 'linebbb')!.draft;
+		expect(reconnectLine(l, 'lineaaa', 'to', 'boxaaa')).toBeNull();
+		expect(reconnectLine(l, 'lineaaa', 'to', 'boxbbb')).toBeNull();
+		expect(reconnectLine(l, 'lineaaa', 'to', 'nobody1')).toBeNull();
+		expect(reconnectLine(l, 'lineaaa', 'to', 'boxccc')).toBeNull();
+	});
+});
+
+describe('redo', () => {
+	it('steps forward again after an undo, one change at a time', () => {
+		const d0 = three();
+		const d1 = nudgeBox(d0, 'boxaaa', 1, 0);
+		const d2 = nudgeBox(d1, 'boxaaa', 1, 0);
+		let h = push(push(emptyHistory(), d0), d1);
+		const u1 = undo(h, d2)!;
+		expect(sameDraft(u1.draft, d1)).toBe(true);
+		const u2 = undo(u1.history, u1.draft)!;
+		expect(sameDraft(u2.draft, d0)).toBe(true);
+		const r1 = redo(u2.history, u2.draft)!;
+		expect(sameDraft(r1.draft, d1)).toBe(true);
+		const r2 = redo(r1.history, r1.draft)!;
+		expect(sameDraft(r2.draft, d2)).toBe(true);
+		expect(redo(r2.history, r2.draft)).toBeNull();
+		h = r2.history;
+		expect(h.past).toHaveLength(2);
+	});
+	it('is cleared by a new change', () => {
+		const d0 = three();
+		const d1 = nudgeBox(d0, 'boxaaa', 1, 0);
+		const u = undo(push(emptyHistory(), d0), d1)!;
+		expect(u.history.future).toHaveLength(1);
+		const after = push(u.history, u.draft);
+		expect(after.future).toEqual([]);
+		expect(redo(after, d0)).toBeNull();
 	});
 });

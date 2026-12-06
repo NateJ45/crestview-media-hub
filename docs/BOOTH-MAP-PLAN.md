@@ -171,3 +171,17 @@ Nathan approved these after slice 1 merged. The schema parts landed in migration
 - Panic cards already carried "Show on the map" (slice 3), and the Live Sunday help sheet draws those same cards, so Live needed no second button. Inside Live the link now opens in a new tab so the run, the caller and the clock stay on screen.
 - The booth map is a hub place (`HUB_PLACES`, `gear.read`) under the words "booth map" and "signal map", so a guide that names it links to the viewer for readers who may open it. A guide can also hold a plain Markdown link to `/my/gear/map/<id>?trace=<box>`; it renders as any same-site link.
 - `trace-the-signal` is built at play time from the live signal maps as they are today (planned parts ignored). Each question offers one real neighbour and boxes that are not on that side at all, so any honest answer is right; fewer than three possible questions shows an empty state instead. It reuses `PickDrill`, the practice tables and `PRACTICE_XP`, with no notification, streak or goal.
+
+## Drag control (2026-12-06)
+
+Phase 1 of the pro-tool pass, built over the existing engine (no data or server change):
+
+- Pan by dragging empty canvas (mouse, pen; one finger in the editor), Space or middle-button drag over a box. The phone viewer keeps native scroll and pinch.
+- Ctrl/Cmd+wheel and trackpad pinch zoom round the pointer; `+`, `-`, `0` on the focused canvas; the zoom bar stays.
+- Smoother box drag: pointer capture, lift style (tokens, none under reduced motion), live lines, snap on drop, auto-pan at the frame edge.
+- Multi-select: Shift/Ctrl/Cmd-click, Shift+drag rectangle, Ctrl/Cmd+A, group drag and arrow keys, Delete, Escape. "N selected" pane for 2 or more.
+- Align (6 ways) and space evenly across/down as buttons, the WCAG 2.5.7 twin of dragging; pure functions in `gear-map-edit.ts`.
+- Drag a picked line's end handle onto another box to reconnect; the line controls stay.
+- Redo (Ctrl+Y, Ctrl+Shift+Z, button); the redo stack clears on a new change.
+- Minimap only when the drawing is bigger than the frame; hidden from the viewer under 640px.
+- Not built: dragging a gear item from the Add list onto the canvas. The add control is a plain select, so Add stays the way in.
