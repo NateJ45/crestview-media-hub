@@ -93,11 +93,11 @@ describe('home layout', () => {
 			'help:12',
 			'set-up:12'
 		]);
-		// Both columns end on one line: the short column's cards fill their rows.
-		const filled = cellsFor(mods(ids), { hasLater: true, hasNeeds: false, faithParts: 3 })
-			.filter((c) => c.fill)
-			.map((c) => c.key);
-		expect(filled).toEqual(['ticket', 'resume', 'chat', 'help']);
+		// The short card before the reading heads one column with the tucked cards under it.
+		const heads = cellsFor(mods(ids), { hasLater: true, hasNeeds: false, faithParts: 3 })
+			.filter((c) => c.stack > 0)
+			.map((c) => `${c.key}:${c.stack}`);
+		expect(heads).toEqual(['resume:2']);
 		// A one-part reading is a short card itself: nothing tucks, as before.
 		expect(at(1)).toEqual([
 			'ticket:7',
