@@ -327,6 +327,9 @@
 		max-width: calc(100vw - 16px);
 		overflow: auto;
 		opacity: 1;
+		/* An open menu always takes the pointer: a trigger inside a hover-only toolbar would
+		   otherwise hand it `pointer-events: none` once the pointer leaves the row. */
+		pointer-events: auto;
 		/* Springs open from the trigger's corner (DESIGN.md "Menus and the palette open"):
 		   --ease-spring on the scale, a quicker plain fade, a faster exit with no bounce. */
 		transition:

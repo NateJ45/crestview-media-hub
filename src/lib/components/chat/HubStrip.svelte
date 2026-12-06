@@ -258,7 +258,8 @@
 			j = await call('forward', { id: target.id, to: fwdTo, note: fwdNote });
 		else if (mode === 'tag' && target) j = await call('tag', { id: target.id, tag });
 		if (!j) return;
-		if (!note) note = mode === 'forward' ? 'Forwarded.' : 'Saved.';
+		// An edit shows itself on the message ("edited"), so it adds no line above the room.
+		if (!note && mode !== 'edit') note = mode === 'forward' ? 'Forwarded.' : 'Saved.';
 		shut();
 		bmLabel = bmHref = schedBody = schedAt = '';
 		hand = { left: '', away: '', broken: '' };

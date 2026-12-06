@@ -686,7 +686,11 @@ export interface FilterChip {
 export function filterChips(f: ChatFilters): FilterChip[] {
 	const out: FilterChip[] = [];
 	if (f.from) out.push({ label: `From ${f.from}`, token: `from:${f.from}` });
-	if (f.room) out.push({ label: `In ${f.room}`, token: `in:${f.room}` });
+	if (f.room)
+		out.push({
+			label: f.room.includes(':') ? 'In this room' : `In ${f.room}`,
+			token: `in:${f.room}`
+		});
 	if (f.hasFile) out.push({ label: 'Has a file', token: 'has:file' });
 	if (f.hasPicture) out.push({ label: 'Has a picture', token: 'has:picture' });
 	if (f.hasLink) out.push({ label: 'Has a link', token: 'has:link' });

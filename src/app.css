@@ -537,6 +537,17 @@
 		--moment-bottom: calc(var(--frame) + var(--gutter) + var(--strip-clear));
 	}
 }
+/* A chat room's message bar sits where a moment would: the moment stands above it. */
+:root:has([data-chat-dock]) {
+	--moment-bottom: calc(var(--above-bar) + 6rem); /* raw-ok: the message bar's height */
+}
+@media (min-width: 1024px) {
+	:root:has([data-chat-dock]) {
+		--moment-bottom: calc(
+			var(--frame) + var(--gutter) + 6rem
+		); /* raw-ok: the message bar's height */
+	}
+}
 @media (pointer: coarse) {
 	:root {
 		--btn-h-sm: var(--tap);
