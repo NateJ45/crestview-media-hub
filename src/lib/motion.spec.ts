@@ -47,6 +47,17 @@ describe('navKind', () => {
 		expect(navKind('/my/news', '/my', 'popstate', -1, false)).toBe('back');
 		expect(navKind('/my/shoots', '/my/shoots', 'link', undefined, true)).toBe('tab');
 	});
+
+	it('gives no page transition to a change of conversation inside Chat', () => {
+		expect(
+			navKind('/my/chat/r/team%3Aav', '/my/chat/r/leaders', 'link', undefined, false)
+		).toBeNull();
+		expect(navKind('/my/chat', '/my/chat/r/leaders', 'link', undefined, false)).toBeNull();
+		expect(navKind('/my/chat/r/leaders', '/my/chat/dm', 'popstate', -1, false)).toBeNull();
+		// Into and out of Chat is still a change of page.
+		expect(navKind('/my', '/my/chat', 'link', undefined, false)).toBe('forward');
+		expect(navKind('/my/chat/r/leaders', '/my/chatter', 'link', undefined, false)).toBe('forward');
+	});
 	it('leaves other same-page changes alone (filters, form re-renders)', () => {
 		expect(navKind('/admin/people', '/admin/people', 'goto', undefined, false)).toBeNull();
 	});

@@ -12,7 +12,7 @@
 	import { page } from '$app/state';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { preloadCode } from '$app/navigation';
-	import { roomMemory, roomOfLink, roomOnScreen } from '#lib/chat-instant-client.js';
+	import { roomExtras, roomMemory, roomOfLink, roomOnScreen } from '#lib/chat-instant-client.js';
 	import { railHold } from '#lib/chat-seen.svelte.js';
 	import { groupRooms, type DmItem, type PlaceTile, type RoomItem } from '#lib/chat-ui.js';
 	import { roomSem } from '#lib/chat-ui.js';
@@ -198,7 +198,10 @@
 			const id = roomOfLink(e.target as Element | null);
 			if (!id) return;
 			railHold(); // a click may follow: the list is not read again just now
-			if (id !== roomOnScreen()) roomMemory?.warm(id);
+			if (id !== roomOnScreen()) {
+				roomMemory?.warm(id);
+				roomExtras?.warm(id);
+			}
 		};
 		const opts = { passive: true } as const;
 		node.addEventListener('pointerover', go, opts);
@@ -227,7 +230,15 @@
 			warmedOnce = true;
 			want.forEach((r, i) => {
 				warmedAt.set(r.id, r.unread);
-				warmTimers.push(setTimeout(() => roomMemory?.warm(r.id), lead + i * WARM_GAP_MS));
+				warmTimers.push(
+					setTimeout(
+						() => {
+							roomMemory?.warm(r.id);
+							roomExtras?.warm(r.id);
+						},
+						lead + i * WARM_GAP_MS
+					)
+				);
 			});
 		});
 	});

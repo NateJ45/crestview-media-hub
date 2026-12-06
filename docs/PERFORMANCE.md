@@ -385,6 +385,22 @@ Sixteen switches in a row at 300 to 1300 ms apart, same lag: slowest 29 ms, and 
 
 Requests per switch: one `api?room=&info=1` (it was `__data.json` plus `api?room=`), then the same people, pins and hub reads as before, after the room is on screen. Opening Chat adds up to six warm-up requests, one at a time, 250 ms apart. On the live site after the deploy (2026-12-05, desktop, warm, twelve switches between two rooms the tab had ready): the address changed 9 to 14 ms after the click with the messages already on screen, no "Loading messages" state, and no `__data.json` request (it was 377 ms to the address change and about 630 ms to the messages).
 
+### What moved after a switch (same day)
+
+Nathan: the chat window flashed and moved slightly on every change of room. Measured with a
+layout-shift observer over the first 1.5 s after a press (local build, 300 ms added to every
+chat request):
+
+| After a press                                 | Before                              | After |
+| --------------------------------------------- | ----------------------------------- | ----- |
+| Page transition over the pane                 | a cross-fade on every switch        | none  |
+| Messages pushed down by the tool strip (48px) | at about 420 to 450 ms, every visit | none  |
+| People column rows growing as cards arrive    | at about 750 to 920 ms, first visit | none  |
+| A room opened before in this tab              | the strip shift again               | none  |
+
+Cost: three more GETs per room got ready (strip, people, pins) and the cards for people not
+seen yet. Not yet looked at on the live site.
+
 ## The slow request in four, 2026-12-05
 
 Cause: `short-cache.ts` holds the rail's "Needs you" count and the overview behind it for 20

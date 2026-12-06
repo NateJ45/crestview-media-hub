@@ -4,6 +4,7 @@
 import { browser } from '$app/env';
 import { invalidate } from '$app/navigation';
 import { createRoomMemory, type RoomPageLike } from '#lib/chat-instant.js';
+import { createExtras } from '#lib/chat-extras.js';
 import type { Reply } from '#lib/chat-client.svelte.js';
 import { roomHref } from '#lib/chat-ui.js';
 
@@ -34,6 +35,11 @@ export const roomMemory = browser
 			onFresh: refresh,
 			onGone: refresh
 		})
+	: null;
+
+/** What a room shows around its messages, remembered the same way (chat-extras.ts). */
+export const roomExtras = browser
+	? createExtras({ fetch: (input, init) => fetch(input, init), now: () => Date.now() })
 	: null;
 
 /** A room id from one of Chat's own links, else null. */
