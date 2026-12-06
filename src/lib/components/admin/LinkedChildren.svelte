@@ -61,14 +61,14 @@
 								name="child"
 								type="select"
 								{options}
-								bind:value={picks[a.id]}
+								bind:value={() => picks[a.id] ?? '', (v) => (picks[a.id] = v)}
 							/>
 							{#if picks[a.id] === '__new'}
 								<Field
 									label="Their full name"
 									id="gl-name-{a.id}"
 									name="fullName"
-									bind:value={names[a.id]}
+									bind:value={() => names[a.id] ?? '', (v) => (names[a.id] = v)}
 									maxlength={80}
 								/>
 								<Field
