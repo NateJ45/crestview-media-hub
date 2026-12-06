@@ -8,28 +8,30 @@
 	// or "Details" opens the sheet (from the right from 1024px) with the facts, each role with
 	// who has it (first names) and "Give it back". Calm states: a full event is "Full", a role
 	// for someone trained says so, never red. Nothing emails anyone.
-	import { enhance } from '$app/forms';
+	import { applyAction, deserialize, enhance } from '$app/forms';
 	import {
-		Badge,
 		Button,
 		EmptyState,
 		Hidden,
 		IconButton,
 		ListRow,
 		PageHeader,
+		SectionHeader,
 		Sheet,
 		StatusChip,
 		Tabs
 	} from '#lib/components/ui/index.js';
-	import { eventTimeWords, isClosed, openWords } from '#lib/events.js';
+	import { eventTimeWords, isClosed } from '#lib/events.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
-	import DateTile from '#lib/components/team/DateTile.svelte';
+	import { fmtDay } from '#lib/components/health/dates.js';
+	import EventCrew from '#lib/components/events/EventCrew.svelte';
+	import EventTime from '#lib/components/events/EventTime.svelte';
 	import DayGroups from '#lib/components/team/DayGroups.svelte';
 	import ChatThread from '#lib/components/chat/ChatThread.svelte';
 	import TalkButton from '#lib/components/chat/TalkButton.svelte';
 	import EventDetail, { TAKE_FORM } from '#lib/components/events/EventDetail.svelte';
 	import { toast } from '#lib/toast.svelte.js';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 
@@ -99,6 +101,75 @@
 				toast.show({ message: String(result.data?.message ?? 'That did not work.') });
 		};
 	};
+
+	// The same two claims from the row's menu: the page's own actions, nothing new.
+	async function act(action: 'take' | 'giveBack', e: Row, role: string, thanks: string) {
+		rowBusy = e.id;
+		const body = new FormData();
+		if (role) body.set('role', role);
+		const res = await fetch(`?/${action}&id=${e.id}`, {
+			method: 'POST',
+			body,
+			headers: { 'x-sveltekit-action': 'true' }
+		});
+		const result = deserialize(await res.text());
+		rowBusy = null;
+		if (result.type === 'success') {
+			await invalidateAll();
+			toast.show({ message: thanks, tone: 'ok' });
+		} else if (result.type === 'failure')
+			toast.show({ message: String(result.data?.message ?? 'That did not work.') });
+		else await applyAction(result);
+	}
+
+	const short = (name: string) => (name.length <= 12 ? name : 'this');
+	/** The row's menu: what the row and its sheet already offer, and only what you may do. */
+	const rowMenu = (e: Row) => {
+		const can = takeable(e);
+		const mine = myRoles(e);
+		const closed = isClosed(e, data.today);
+		return {
+			label: e.title,
+			groups: [
+				[
+					{ label: 'Details', icon: 'chevron' as const, onselect: () => show(e) },
+					can.length === 1 && {
+						label: `I'll do ${can[0].name}`,
+						icon: 'check' as const,
+						onselect: () => act('take', e, can[0].id, 'You have a place.')
+					},
+					can.length > 1 && {
+						label: 'See roles',
+						icon: 'team' as const,
+						onselect: () => show(e)
+					}
+				],
+				!!mine.length &&
+					!closed && [
+						{
+							label: 'Add to my calendar',
+							icon: 'calendar' as const,
+							href: `/my/events/event.ics?id=${encodeURIComponent(e.id)}`
+						},
+						{
+							label: 'Give it back',
+							icon: 'arrow-left' as const,
+							onselect: () => act('giveBack', e, '', 'Given back. Thank you for saying.')
+						}
+					]
+			]
+		};
+	};
+
+	// Beside the list from 1024px: the places you hold, so they are in view from any tab.
+	const yours = $derived(data.mine.slice(0, 5));
+	const status = $derived(
+		data.mine.length
+			? data.mine.length === 1
+				? '1 place is yours'
+				: data.mine.length + ' places are yours'
+			: undefined
+	);
 </script>
 
 <svelte:head><title>Events · Crestview Media Team</title></svelte:head>
@@ -107,6 +178,7 @@
 	<PageHeader
 		title="Events"
 		lede="Services and events off the Sunday rota for the teams you are on. Take an open place, or give yours back."
+		{status}
 		menu={data.canManage
 			? [{ label: 'Add an event', href: '/admin/events', icon: 'edit' }]
 			: undefined}
@@ -114,72 +186,109 @@
 
 	<Tabs items={tabs} current={currentHref} label="Event views" phone="chips" />
 
-	{#if shown.length}
-		<DayGroups items={shown} today={data.today} label="Events, by day">
-			{#snippet row(e)}
-				{@const mine = myRoles(e)}
-				{@const closed = isClosed(e, data.today)}
-				{@const can = takeable(e)}
-				<ListRow title={e.title} facts={[eventTimeWords(e), e.place]}>
-					{#snippet leading()}<DateTile date={e.date} />{/snippet}
-					{#snippet status()}
-						<Badge>{TEAM_LABELS[e.team]}</Badge>
-						{#if mine.length}
-							<StatusChip
-								state="state-confirmed"
-								label="You: {mine.map((r) => r.name).join(', ')}"
-							/>
-						{:else if closed}
-							<StatusChip label="Over" />
-						{:else}
-							<StatusChip label={openWords(e)} />
-						{/if}
-					{/snippet}
-					{#snippet trailing()}
-						{#if can.length === 1}
-							<span class="cluster tight">
-								<form method="POST" action="?/take&id={e.id}" use:enhance={takeFromRow(e)}>
-									<Hidden fields={{ role: can[0].id }} />
+	<div class={data.tab === 'mine' ? '' : 'col-rail'}>
+		<div>
+			{#if shown.length}
+				<DayGroups items={shown} today={data.today} label="Events, by day">
+					{#snippet row(e)}
+						{@const mine = myRoles(e)}
+						{@const closed = isClosed(e, data.today)}
+						{@const can = takeable(e)}
+						<ListRow
+							title={e.title}
+							facts={[eventTimeWords(e), e.place, TEAM_LABELS[e.team]]}
+							current={!!mine.length && !closed}
+							menu={() => rowMenu(e)}
+						>
+							{#snippet leading()}<EventTime start={e.start} />{/snippet}
+							{#snippet status()}
+								<EventCrew roles={e.roles} {closed} />
+								{#if closed}<StatusChip label="Over" />{/if}
+							{/snippet}
+							{#snippet trailing()}
+								{#if can.length === 1}
+									<span class="cluster tight">
+										<form method="POST" action="?/take&id={e.id}" use:enhance={takeFromRow(e)}>
+											<Hidden fields={{ role: can[0].id }} />
+											<Button
+												type="submit"
+												size="sm"
+												busy={rowBusy === e.id}
+												aria-label="I'll do {can[0].name} at {e.title}"
+											>
+												I'll do {short(can[0].name)}
+											</Button>
+										</form>
+										<IconButton
+											icon="chevron"
+											label="Details for {e.title}"
+											onclick={() => show(e)}
+										/>
+									</span>
+								{:else}
 									<Button
-										type="submit"
+										type="button"
+										variant={can.length > 1 ? 'primary' : 'secondary'}
 										size="sm"
-										busy={rowBusy === e.id}
-										aria-label="I'll do {can[0].name} at {e.title}"
+										aria-label="{can.length > 1 ? 'See roles' : 'Details'} for {e.title}"
+										onclick={() => show(e)}
 									>
-										I'll do this
+										{can.length > 1 ? 'See roles' : 'Details'}
 									</Button>
-								</form>
-								<IconButton icon="chevron" label="Details for {e.title}" onclick={() => show(e)} />
-							</span>
-						{:else}
-							<Button
-								type="button"
-								variant={can.length > 1 ? 'primary' : 'secondary'}
-								size="sm"
-								aria-label="{can.length > 1 ? 'See roles' : 'Details'} for {e.title}"
-								onclick={() => show(e)}
-							>
-								{can.length > 1 ? 'See roles' : 'Details'}
-							</Button>
-						{/if}
+								{/if}
+							{/snippet}
+						</ListRow>
 					{/snippet}
-				</ListRow>
-			{/snippet}
-		</DayGroups>
-	{:else}
-		<EmptyState
-			title={data.tab === 'mine'
-				? 'You are on no events yet'
-				: data.tab === 'past'
-					? 'No past events yet'
-					: 'No events coming up'}
-			icon="calendar"
-		>
-			{data.tab === 'mine'
-				? 'When you take a place on an event, or a lead puts you in, it shows here and with your Sundays.'
-				: 'When a lead or leader adds an event for your team, you will see it here.'}
-		</EmptyState>
-	{/if}
+				</DayGroups>
+			{:else}
+				<EmptyState
+					title={data.tab === 'mine'
+						? 'You are on no events yet'
+						: data.tab === 'past'
+							? 'No past events yet'
+							: 'No events coming up'}
+					icon="calendar"
+				>
+					{data.tab === 'mine'
+						? 'When you take a place on an event, or a lead puts you in, it shows here and with your Sundays.'
+						: 'When a lead or leader adds an event for your team, you will see it here.'}
+				</EmptyState>
+			{/if}
+		</div>
+		{#if data.tab !== 'mine'}
+			<aside class="rail from-1024" aria-label="Your places">
+				<SectionHeader
+					title="Your places"
+					count={data.mine.length || undefined}
+					link={data.mine.length > yours.length
+						? { href: '/my/events?tab=mine', label: 'See all' }
+						: undefined}
+				/>
+				{#if yours.length}
+					<ul class="ui-list">
+						{#each yours as e (e.id)}
+							<ListRow
+								title={e.title}
+								facts={[
+									fmtDay(e.date),
+									myRoles(e)
+										.map((r) => r.name)
+										.join(', ')
+								]}
+								size="dense"
+								onclick={() => show(e)}
+							/>
+						{/each}
+					</ul>
+				{:else}
+					<p class="quiet">
+						You hold no places yet. A place you take, or one a lead gives you, shows here and with
+						your Sundays.
+					</p>
+				{/if}
+			</aside>
+		{/if}
+	</div>
 </div>
 
 {#snippet take()}

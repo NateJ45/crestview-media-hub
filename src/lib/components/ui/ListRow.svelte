@@ -15,6 +15,7 @@
 	import Icon from '../Icon.svelte';
 	import IconTile from './IconTile.svelte';
 	import { appear, leave } from '#lib/motion.js';
+	import { optionalMenu, type CtxSpec } from './context-menu.svelte.js';
 
 	let {
 		title,
@@ -31,7 +32,8 @@
 		sem,
 		leading,
 		trailing,
-		status
+		status,
+		menu
 	}: {
 		title: string;
 		meta?: string;
@@ -57,6 +59,9 @@
 		leading?: Snippet;
 		trailing?: Snippet;
 		status?: Snippet;
+		/** The row's own right-click menu (DESIGN.md "Context menus"): its items, the link's
+		 *  open, new tab and copy link first. Without it a link row gets the hub's link menu. */
+		menu?: () => CtxSpec | null;
 	} = $props();
 
 	const external = $derived(!!href && /^https?:\/\//.test(href));
@@ -77,6 +82,7 @@
 		class:link={tag !== 'div'}
 		class:two={metaLines === 2}
 		{onclick}
+		use:optionalMenu={menu}
 	>
 		{#if leading}<span class="lead">{@render leading()}</span>
 		{:else if sem}<span class="lead"><IconTile {sem} /></span>{/if}

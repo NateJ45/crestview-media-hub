@@ -2372,6 +2372,19 @@ html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-
 .ui-list > li + li {
 	border-top: 1px solid var(--ln);
 }
+/* A long list of short rows uses the width from 1024px: two columns, a hairline between. */
+@media (min-width: 1024px) {
+	.ui-list.two-up {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.ui-list.two-up > li:nth-child(2) {
+		border-top: 0;
+	}
+	.ui-list.two-up > li:nth-child(odd) {
+		border-inline-end: 1px solid var(--ln);
+	}
+}
 
 /* Plain inputs for pages that do not use Field */
 .input,

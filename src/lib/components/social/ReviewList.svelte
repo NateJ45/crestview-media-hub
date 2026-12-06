@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Video review, the list (docs/REFERENCE.md "Video review"): one row per review across the panel, with
-	// its version, open comments, last change and where it stands (a word chip, never colour
+	// Video review, the list (docs/REFERENCE.md "Video review"): a grid of video cards, each with its
+	// first frame, version, open comments, last change and where it stands (a word chip, never colour
 	// alone). "Add a video" is the page's one job: it opens a sheet with the upload form.
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -59,25 +59,34 @@
 			</EmptyState>
 		</div>
 	{:else}
-		<ul class="rows" aria-label="Videos in review">
+		<ul class="grid" aria-label="Videos in review">
 			{#each data.reviews as r (r.id)}
 				<li>
-					<a class="row" href="/my/social/reviews/{r.id}">
-						<span class="tile" aria-hidden="true"><Icon name="video" size={20} /></span>
-						<span class="name">{r.title}</span>
-						<span class="meta ver">Version {r.versions}</span>
-						<span class="meta open">
-							{r.open === 0
-								? 'No open comments'
-								: r.open === 1
-									? '1 open comment'
-									: `${r.open} open comments`}
+					<a class="card" href="/my/social/reviews/{r.id}">
+						<span class="thumb" aria-hidden="true">
+							{#if r.src}
+								<video src="{r.src}#t=0.5" preload="metadata" muted playsinline tabindex="-1"
+								></video>
+							{/if}
+							<span class="play"><Icon name="play" size={20} stroke={2.4} /></span>
+							<span class="ver">V{r.versions}</span>
 						</span>
-						<span class="meta day">{shortDay(r.updatedAt.slice(0, 10))}</span>
-						<span class="state">
-							<StatusChip label={DECISION_WORDS[r.standing]} tone={tone[r.standing]} />
+						<span class="body">
+							<span class="name" title={r.title}>{r.title}</span>
+							<span class="meta">
+								{r.open === 0
+									? 'No open comments'
+									: r.open === 1
+										? '1 open comment'
+										: `${r.open} open comments`}
+								<span aria-hidden="true">·</span>
+								{shortDay(r.updatedAt.slice(0, 10))}
+							</span>
+							<span class="state">
+								<StatusChip label={DECISION_WORDS[r.standing]} tone={tone[r.standing]} />
+								<span class="visually-hidden">, version {r.versions}</span>
+							</span>
 						</span>
-						<span class="go" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 					</a>
 				</li>
 			{/each}
@@ -145,96 +154,94 @@
 		box-shadow: var(--ring);
 		padding: var(--s-8) var(--s-4);
 	}
-	.rows {
-		list-style: none;
+	/* A grid of video cards (like a review tool's project view): the first frame on a 16:9 dark
+	   tile with the version in its corner, then the title, comments and day, then the state chip. */
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		gap: var(--gutter);
 		margin: 0;
 		padding: 0;
+		list-style: none;
+	}
+	.card {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		height: 100%;
 		border-radius: var(--r-lg);
-		background: var(--sf);
+		background: var(--card);
 		box-shadow: var(--ring);
 		overflow: hidden;
-	}
-	.rows > li + li {
-		border-top: var(--ring-w-1) solid var(--ln);
-	}
-	/* A phone: the title, a line of facts, the state under them. From 720px one line of columns. */
-	.row {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		grid-template-areas:
-			'tile name go'
-			'tile ver go'
-			'tile open go'
-			'tile state go';
-		align-items: center;
-		gap: var(--s-h) var(--s-3);
-		min-height: var(--row-phone);
-		padding: var(--s-3) var(--card-pad);
 		color: inherit;
 		text-decoration: none;
+		transition: box-shadow var(--dur-2) var(--ease-out);
 	}
-	.row:hover {
-		background: var(--sf2);
+	.card:hover {
+		box-shadow: var(--elev-lifted);
 	}
-	.row:focus-visible {
-		outline: var(--ring-w-2) solid var(--ring);
-		outline-offset: calc(var(--ring-w-2) * -1);
+	.card:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-1);
 	}
-	.tile {
-		grid-area: tile;
-		align-self: start;
+	.thumb {
+		position: relative;
 		display: grid;
 		place-items: center;
-		width: var(--s-10);
-		height: var(--s-10);
-		border-radius: var(--r-sm);
-		background: var(--sf2);
-		color: var(--ink2);
+		aspect-ratio: 16 / 9;
+		background: var(--black);
+	}
+	.thumb video {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		pointer-events: none;
+	}
+	.play {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: var(--btn-h);
+		height: var(--btn-h);
+		border-radius: var(--r-pill);
+		background: var(--scrim);
+		color: var(--white);
+	}
+	.ver {
+		position: absolute;
+		top: var(--s-2);
+		left: var(--s-2);
+		padding: 0 var(--s-2);
+		border-radius: var(--r-xs);
+		background: var(--scrim);
+		color: var(--white);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
+	}
+	.body {
+		display: grid;
+		align-content: start;
+		gap: var(--s-1);
+		padding: var(--s-3) var(--s-4) var(--s-4);
 	}
 	.name {
-		grid-area: name;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 		font-weight: var(--w-semi);
-		overflow-wrap: anywhere;
+		line-height: var(--lh-snug);
 	}
 	.meta {
 		color: var(--ink2);
 		font-size: var(--t-sm);
-	}
-	.ver {
-		grid-area: ver;
-	}
-	.open {
-		grid-area: open;
-	}
-	.day {
-		display: none;
 		font-variant-numeric: tabular-nums;
 	}
 	.state {
-		grid-area: state;
 		margin-top: var(--s-1);
-	}
-	.go {
-		grid-area: go;
-		color: var(--ink3);
-	}
-	@media (min-width: 720px) {
-		.row {
-			grid-template-columns:
-				auto minmax(0, 2fr) minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 0.6fr)
-				minmax(0, 1.1fr) auto;
-			grid-template-areas: 'tile name ver open day state go';
-		}
-		.tile {
-			align-self: center;
-		}
-		.day {
-			display: block;
-			grid-area: day;
-		}
-		.state {
-			margin-top: 0;
-		}
 	}
 	.form {
 		display: grid;

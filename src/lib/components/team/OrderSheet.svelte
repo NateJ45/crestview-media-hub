@@ -262,6 +262,9 @@
 			: { cols: pickColumns(items.length, gridW - 10, gridH - 10, o), compact: false };
 	});
 	const cols = $derived(fit.cols);
+	// The last row never stops short: the tiles left over share the full width. The grid is
+	// drawn on cols x left tracks, a usual tile takes `left` of them and a last-row tile `cols`.
+	const left = $derived(cols > 1 && items.length > cols ? items.length % cols : 0);
 	const title = $derived(anyWeek ? "This Sunday's order" : 'The usual order');
 	const lede = $derived(
 		anyWeek
@@ -781,13 +784,21 @@
 									class="cells"
 									class:compact={fit.compact}
 									data-tour="cue-grid"
-									style:grid-template-columns={cols ? `repeat(${cols}, minmax(0, 1fr))` : undefined}
+									style:grid-template-columns={cols
+										? `repeat(${left ? cols * left : cols}, minmax(0, 1fr))`
+										: undefined}
 									bind:this={gridEl}
 									aria-label="Cue grid, {items.length} items"
 								>
 									{#each items as i, idx (i.n)}
 										{@const cue = i.cues[job]}
-										<li class="cell" data-tour={idx === 0 ? 'cue-tile' : undefined}>
+										<li
+											class="cell"
+											data-tour={idx === 0 ? 'cue-tile' : undefined}
+											style:grid-column={left
+												? `span ${idx >= items.length - left ? cols : left}`
+												: undefined}
+										>
 											<CueTile
 												as="button"
 												color="var(--k-{i.kind})"

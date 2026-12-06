@@ -221,8 +221,7 @@
 	// What the Subsplash switch can do right now: keys, then the last read (docs/REFERENCE.md "Subsplash feed").
 	const subsplashLine = $derived.by(() => {
 		const s = data.subsplash;
-		if (!s.keys)
-			return 'Waiting for the Subsplash keys (docs/SWITCH.md, "Subsplash feed"). Until they are set, this changes nothing.';
+		if (!s.keys) return 'Needs setting up by an admin first. Until then, this changes nothing.';
 		if (s.problem === 'reader-not-built')
 			return "The keys are set, but the hub's Subsplash reader is still to be written from Subsplash's API documents.";
 		if (s.problem && s.triedAt)
@@ -417,7 +416,7 @@
 							</SettingsGroup>
 							<SettingsGroup
 								id="hs-watch"
-								title="Watch page player"
+								title="Watch page"
 								sem="watch-player"
 								state={player.trim() ? 'Set' : 'Not set'}
 								tone={player.trim() ? 'ok' : 'neutral'}
@@ -432,24 +431,16 @@
 									error={problem('liveEmbedUrl')}
 									hint="The live stream's embed address (Subsplash, Media, Embeds, Upcoming Live Stream). The Watch page plays it while a service is on."
 								/>
-							</SettingsGroup>
-							<SettingsGroup
-								id="hs-subsplash"
-								title="Subsplash feed"
-								help="Shows the latest sermons and the next live stream from Subsplash on the Watch page. The hub reads Subsplash every 15 minutes; nothing is sent to it. Off, the Watch page stays as it is."
-								sem="booth-checks"
-								state={feed && data.subsplash.keys ? 'On' : 'Off'}
-								tone={feed && data.subsplash.keys ? 'ok' : 'neutral'}
-								pad="body"
-							>
-								<ToggleRow
-									label="Subsplash feed"
-									id="hs-subsplash-on"
-									name="subsplashFeed"
-									bind:checked={feed}
-									error={problem('subsplashFeed')}
-									hint={subsplashLine}
-								/>
+								<div id="hs-subsplash">
+									<ToggleRow
+										label="Subsplash feed"
+										id="hs-subsplash-on"
+										name="subsplashFeed"
+										bind:checked={feed}
+										error={problem('subsplashFeed')}
+										hint="Shows the latest sermons and the next live stream on the Watch page, read from Subsplash every 15 minutes. Nothing is sent to it. {subsplashLine}"
+									/>
+								</div>
 							</SettingsGroup>
 						</div>
 					{:else if sec.id === 'people'}

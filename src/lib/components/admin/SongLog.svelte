@@ -2,7 +2,8 @@
 	// The song use log and its report (docs/REFERENCE.md "Licensing"): a range, the counts per song, a CSV
 	// for the CCLI reporting site, songs the orders of worship name that are not logged yet, and
 	// the uses themselves. A streamed song whose streaming cover is "not checked" gets a calm
-	// note, never a warning colour. Nothing here holds lyrics.
+	// note, never a warning colour, with a button per song that opens it. A use can be removed
+	// on a phone too. Nothing here holds lyrics.
 	import { fade } from 'svelte/transition';
 	import { enhance } from '$app/forms';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
@@ -36,6 +37,8 @@
 		type SongUse
 	} from '#lib/licensing.js';
 	import { fitFrame } from '#lib/fit-frame.js';
+	import { menuAction } from '#lib/forms/enhance.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 
 	type Use = SongUse & { title: string };
@@ -70,9 +73,9 @@
 	} = $props();
 
 	const day = (iso: string) =>
-		new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
-			day: 'numeric',
+		new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
 			month: 'short',
+			day: 'numeric',
 			year: 'numeric',
 			timeZone: 'UTC'
 		});
@@ -195,7 +198,7 @@
 			value: (u) => sourceWords(u.source),
 			role: 'hide'
 		},
-		{ key: 'act', label: 'Remove', type: 'actions', role: 'hide' }
+		{ key: 'act', label: 'Remove', type: 'actions' }
 	];
 
 	const status = $derived(
@@ -234,11 +237,16 @@
 {#if report.unchecked.length}
 	<p class="flag" in:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
 		<StatusChip label="Not checked" />
-		<span>
+		<span class="words">
 			{report.unchecked.length === 1 ? 'One song was' : `${report.unchecked.length} songs were`}
-			streamed or recorded without its streaming cover being checked: {report.unchecked
-				.map((s) => s.title)
-				.join(', ')}. Open each song and say yes or no.
+			streamed or recorded without its streaming cover being checked. Open each and say yes or no.
+		</span>
+		<span class="todo">
+			{#each report.unchecked as u (u.id)}
+				<Button type="button" size="sm" variant="secondary" icon="edit" onclick={() => edit(u)}>
+					{u.title}
+				</Button>
+			{/each}
 		</span>
 	</p>
 {/if}
@@ -288,6 +296,7 @@
 	rowKey={(l) => l.song.id}
 	caption="Songs sung between {from} and {to}"
 	onrowclick={(l) => edit(l.song)}
+	rowmenu={(l) => [[{ label: 'Edit', icon: 'edit', onselect: () => edit(l.song) }]]}
 >
 	{#snippet toolbar()}
 		<Toolbar label="Choose the dates">
@@ -358,11 +367,28 @@
 			rowKey={(u) => u.id}
 			caption="Songs logged between {from} and {to}"
 			sticky={false}
+			rowmenu={(u) => [
+				[
+					{
+						label: 'Remove',
+						icon: 'trash',
+						danger: true,
+						onselect: () => menuAction('?/removeUse', { id: u.id })
+					}
+				]
+			]}
 		>
 			{#snippet actions(u)}
 				<form method="post" action="?/removeUse" use:enhance>
 					<input type="hidden" name="id" value={u.id} />
-					<Button type="submit" size="sm" variant="quiet">Remove</Button>
+					<Button
+						type="submit"
+						size="sm"
+						variant="quiet"
+						aria-label="Remove {u.title} on {day(u.date)}"
+					>
+						Remove
+					</Button>
 				</form>
 			{/snippet}
 		</DataTable>
@@ -379,7 +405,20 @@
 		<summary>Archived songs ({archived.length})</summary>
 		<ul>
 			{#each archived as s (s.id)}
-				<li>
+				<li
+					use:contextMenu={() => ({
+						label: s.title,
+						groups: [
+							[
+								{
+									label: 'Bring back',
+									icon: 'history',
+									onselect: () => menuAction('?/unarchiveSong', { id: s.id })
+								}
+							]
+						]
+					})}
+				>
 					<span>{s.title}</span>
 					<form method="post" action="?/unarchiveSong" use:enhance>
 						<input type="hidden" name="id" value={s.id} />
@@ -594,9 +633,14 @@
 		font-size: var(--t-base);
 		overflow-wrap: anywhere;
 	}
-	.flag span:last-child {
+	.flag .words {
 		flex: 1 1 18rem;
 		min-width: 0;
+	}
+	.todo {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 	}
 	.sugg {
 		display: flex;

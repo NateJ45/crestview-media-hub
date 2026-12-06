@@ -59,7 +59,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 					publishedAt
 				})),
 			total: news.length,
-			unread: news.filter((n) => n.unread).length
+			// The card counts only what it lists (worship items); new items for everyone are named
+			// apart, so "2 new" never sits over an empty list (2026-12-05 polish).
+			unread: news.filter((n) => n.unread && n.audience === 'worship').length,
+			unreadElsewhere: news.filter((n) => n.unread && n.audience !== 'worship').length
 		},
 		guides: guides.map((g) => ({ id: g.id, slug: g.slug, title: g.title, summary: g.summary })),
 		courses: courses

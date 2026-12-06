@@ -159,7 +159,7 @@
 					<span class="who">
 						<Avatar name={m.needed ? '?' : m.name} size={32} />
 						<span class="nm">
-							{m.needed ? (done ? 'Nobody' : 'Someone needed') : m.you ? `You (${m.name})` : m.name}
+							{m.needed ? (done ? 'Nobody' : 'Open') : m.you ? `You (${m.name})` : m.name}
 						</span>
 					</span>
 					{#if c?.steps}

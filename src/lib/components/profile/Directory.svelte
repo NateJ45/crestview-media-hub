@@ -1,37 +1,36 @@
 <script lang="ts">
-	// Team directory: a section per team (AV, Creative, Worship, Youth social; leads first, and
-	// someone on two teams shows in both), then Church staff. Filter chips by job and for AV
-	// leaders, a name box, and one person's profile in a sheet or side panel. The open
-	// person is in the address (?who=), so search results and links can point at them.
+	// Team directory (DESIGN.md "Team directory"): a section per team (AV, Creative, Worship,
+	// Youth social; leads first, and someone on two teams shows in both), then Church staff. One
+	// card a person, the same markup at every width: a grid of cards that fills the page from
+	// 640px, one list on a phone. Chips with counts filter by job and for AV leaders, a name box
+	// finds by name, and one person's profile opens in a sheet or side panel. The open person is
+	// in the address (?who=), so search results and links can point at them.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/components/Icon.svelte';
 	import { faceFor } from '#lib/components/ui/face-for.js';
+	import { contextMenu, copyText, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import JobChips from './JobChips.svelte';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
 	import {
 		Avatar,
-		Badge,
 		Button,
 		Chip,
 		ChipRow,
-		DataTable,
 		EmptyState,
 		FilterBar,
-		ListRow,
 		PageHeader,
 		SectionHeader,
 		Sheet
 	} from '#lib/components/ui/index.js';
-	import type { Column } from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
 	import {
 		faceKey,
 		filterPeople,
 		JOB_ICONS,
+		telHref,
 		type DirectoryFilter,
 		type DirectoryPerson
 	} from '#lib/profiles.js';
@@ -52,10 +51,8 @@
 
 	let filter = $state<DirectoryFilter>('all');
 	let query = $state('');
-	// From 1024px the filter is the "Show" dropdown in the bar; below it, a row of chips.
-	const wide = new MediaQuery('min-width: 1024px', false);
 
-	// A chip only for a job somebody on the list has.
+	// A chip only for a job somebody on the list has, each with how many it would show.
 	const chips = $derived.by(() => {
 		const jobs = new Map<string, { id: DirectoryFilter; label: string; tone: string }>();
 		for (const p of data.people)
@@ -67,7 +64,7 @@
 				? [{ id: 'coordinators' as DirectoryFilter, label: 'AV leaders', tone: '' }]
 				: []),
 			...[...jobs.values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-		];
+		].map((c) => ({ ...c, count: filterPeople(data.people, c.id, '').length }));
 	});
 	const shown = $derived(filterPeople(data.people, filter, query));
 	const TEAMS: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
@@ -97,22 +94,10 @@
 	});
 	const panel = $derived(selected ?? last);
 
-	// From 1024px the team is a table with fixed columns: name, jobs (three chips at most, then
-	// "+n"), role and note. Narrower, it is the compact list, whose jobs are a row of icons.
-	const MAX_JOBS = 3;
-	const columns: Column<DirectoryPerson>[] = [
-		{
-			key: 'name',
-			label: 'Name',
-			type: 'custom',
-			role: 'primary',
-			value: (p) => p.name,
-			sortable: true
-		},
-		{ key: 'jobs', label: 'Jobs', type: 'custom' },
-		{ key: 'role', label: 'Role', type: 'custom' },
-		{ key: 'does', label: 'Note', type: 'text', value: (p) => p.does ?? '' }
-	];
+	// A card holds three pills at most, so every card keeps one line of them: three jobs, or two
+	// and "+n". The profile has them all.
+	const MAX_PILLS = 3;
+	const namedJobs = (p: DirectoryPerson) => (p.jobs.length > MAX_PILLS ? MAX_PILLS - 1 : MAX_PILLS);
 	const levelWord = (j: DirectoryPerson['jobs'][number]) =>
 		j.level === 'trained' ? 'trained' : 'training';
 
@@ -129,6 +114,30 @@
 	function setOpen(open: boolean) {
 		if (!open && who) void goto('/my/team', { ...stay, replaceState: true });
 	}
+	// The card's menu (DESIGN.md "Context menus"): only what the profile already offers. Contact
+	// items exist only where the person shares that detail, so nothing here can be refused.
+	const personMenu = (p: DirectoryPerson) =>
+		linkMenu(
+			p.name,
+			hrefFor(p),
+			[
+				!!p.email && { label: 'Email', icon: 'mail' as const, href: `mailto:${p.email}` },
+				!!p.phone && { label: 'Call', href: telHref(p.phone) },
+				!!p.email && {
+					label: 'Copy email address',
+					onselect: () => copyText(p.email, 'Email address copied.')
+				}
+			],
+			[
+				p.you && { label: 'Edit my profile', icon: 'edit' as const, href: '/my/details#profile' },
+				data.peopleLink &&
+					!p.you && {
+						label: 'Roster details',
+						icon: 'user' as const,
+						href: `/admin/people/${encodeURIComponent(p.rota)}`
+					}
+			]
+		);
 </script>
 
 <div class="page-wrap page-col">
@@ -140,46 +149,28 @@
 
 	{#if data.mineEmpty}
 		<div class="prompt" data-tour="my-profile-prompt" transition:rise>
+			<span class="prompt-ic" aria-hidden="true"><Icon name="user" size={18} /></span>
 			<p>
 				<strong>Your card is only your initial so far.</strong>
-				<span class="extra">
-					Add a picture or a line about you, so new people know who is who.
-				</span>
+				<span class="extra">A picture or a line about you helps new people know who is who.</span>
 			</p>
-			<Button href="/my/details#profile" variant="secondary" size="sm" icon="user">
-				Set up my profile
-			</Button>
+			<Button href="/my/details#profile" variant="secondary" size="sm">Set up my profile</Button>
 		</div>
 	{/if}
 
-	<FilterBar
-		label="Search and filter the team"
-		qTour="directory-find"
-		filtersTour="directory-filters"
-		searchLabel="Find by name"
-		placeholder="Find by name"
-		bind:q={query}
-		filters={wide.current
-			? [
-					{
-						key: 'show',
-						label: 'Show',
-						any: 'Everyone',
-						value: filter === 'all' ? '' : filter,
-						onpick: (v) => (filter = (v || 'all') as DirectoryFilter),
-						options: chips
-							.filter((c) => c.id !== 'all')
-							.map((c) => ({ value: c.id, label: c.label }))
-					}
-				]
-			: []}
-	/>
-
-	{#if !wide.current}
+	<div class="tools">
+		<FilterBar
+			label="Find someone on the team"
+			qTour="directory-find"
+			searchLabel="Find by name"
+			placeholder="Find by name"
+			bind:q={query}
+		/>
 		<ChipRow label="Show" tour="directory-filters">
 			{#each chips as c (c.id)}
 				<Chip
 					label={c.label}
+					count={c.count}
 					selected={filter === c.id}
 					icon={c.id in JOB_ICONS ? JOB_ICONS[c.id as keyof typeof JOB_ICONS] : undefined}
 					tone={c.tone || 'acc'}
@@ -187,7 +178,7 @@
 				/>
 			{/each}
 		</ChipRow>
-	{/if}
+	</div>
 
 	<p class="visually-hidden" role="status">
 		{shown.length}
@@ -202,27 +193,40 @@
 					id="team-{g.team}"
 					count={g.people.length}
 				/>
-				<div class="table" data-tour={gi === 0 ? 'person-card' : undefined}>
-					<DataTable
-						{columns}
-						rows={g.people}
-						rowKey={(p) => p.rota}
-						caption="{TEAM_LABELS[g.team]} team"
-						sticky={false}
-						onrowclick={(p) => void goto(hrefFor(p), stay)}
-					>
-						{#snippet cell(p, col)}
-							{#if col.key === 'name'}
-								<span class="who">
-									<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
-									<span class="names">
-										<span class="name">{p.name}{p.you ? ' (you)' : ''}</span>
+				<ul
+					class="people"
+					aria-labelledby="team-{g.team}"
+					data-tour={gi === 0 ? 'person-card' : undefined}
+				>
+					{#each g.people as p (p.rota)}
+						<li>
+							<a
+								class="person"
+								href={hrefFor(p)}
+								aria-current={selected?.rota === p.rota ? 'true' : undefined}
+								onclick={(e) => openPerson(e, p)}
+								use:contextMenu={{ items: () => personMenu(p), links: true }}
+							>
+								<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
+								<span class="names">
+									<span class="name">
+										<span class="nm">{p.name}</span>
+										{#if p.you}<span class="you">You</span>{/if}
 									</span>
+									{#if p.tags.length || p.does}
+										<span class="sub">
+											{#if p.tags.length}<span class="tag">{p.tags.join(', ')}</span>{/if}
+											{#if p.tags.length && p.does}<span aria-hidden="true"> · </span>{/if}
+											{p.does}
+										</span>
+									{:else if !p.jobs.length}
+										<span class="sub">No jobs yet</span>
+									{/if}
 								</span>
-							{:else if col.key === 'jobs'}
+								<span class="short"><JobChips jobs={p.jobs} compact /></span>
 								{#if p.jobs.length}
 									<span class="jchips">
-										{#each p.jobs.slice(0, MAX_JOBS) as j (j.job)}
+										{#each p.jobs.slice(0, namedJobs(p)) as j (j.job)}
 											<span
 												class="jchip"
 												class:learning={j.level === 'training'}
@@ -233,47 +237,20 @@
 												{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
 											</span>
 										{/each}
-										{#if p.jobs.length > MAX_JOBS}
+										{#if p.jobs.length > namedJobs(p)}
 											<span class="jchip more">
-												+{p.jobs.length - MAX_JOBS}<span class="visually-hidden">
+												+{p.jobs.length - namedJobs(p)}<span class="visually-hidden">
 													more: {p.jobs
-														.slice(MAX_JOBS)
+														.slice(namedJobs(p))
 														.map((j) => j.label)
 														.join(', ')}
 												</span>
 											</span>
 										{/if}
 									</span>
-								{:else}
-									<span class="sub">No jobs yet</span>
 								{/if}
-							{:else if col.key === 'role'}
-								<span class="tags">
-									{#each p.tags as t (t)}<Badge tone="info">{t}</Badge>{/each}
-								</span>
-							{/if}
-						{/snippet}
-					</DataTable>
-				</div>
-				<ul
-					class="ui-list rows"
-					aria-label="{TEAM_LABELS[g.team]} team"
-					data-tour={gi === 0 ? 'person-card' : undefined}
-				>
-					{#each g.people as p (p.rota)}
-						<ListRow
-							title="{p.name}{p.you ? ' (you)' : ''}"
-							facts={[...p.tags, p.jobs.length ? null : 'No jobs yet']}
-							href={hrefFor(p)}
-							onclick={(e) => openPerson(e, p)}
-						>
-							{#snippet leading()}
-								<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
-							{/snippet}
-							{#snippet status()}
-								<JobChips jobs={p.jobs} compact />
-							{/snippet}
-						</ListRow>
+							</a>
+						</li>
 					{/each}
 				</ul>
 			</section>
@@ -281,7 +258,15 @@
 	{:else if staffShown.length}
 		<!-- Only staff match the name box: no empty state above them. -->
 	{:else if data.people.length}
-		<EmptyState title="Nobody matches that" icon="search">
+		<EmptyState
+			title="Nobody matches that"
+			icon="search"
+			kind="filtered"
+			onclear={() => {
+				filter = 'all';
+				query = '';
+			}}
+		>
 			Try another job, or clear the name box.
 		</EmptyState>
 	{:else}
@@ -316,38 +301,74 @@
 	.team + .team {
 		margin-top: var(--s-4);
 	}
+	.tools {
+		display: grid;
+		gap: var(--s-3);
+	}
+	/* One quiet line: an icon, the sentence and the button, never a tinted block. */
 	.prompt {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-3) var(--s-4);
-		padding: var(--s-4) var(--s-5);
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
 		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+	}
+	.prompt-ic {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: var(--s-8);
+		height: var(--s-8);
+		border-radius: var(--r-pill);
 		background: var(--accbg);
+		color: var(--acc);
 	}
 	.prompt p {
-		flex: 1 1 240px;
+		flex: 1 1 0;
+		min-width: 0;
 		margin: 0;
 	}
-	/* A phone: one compact row, the sentence and the button side by side. */
+	.prompt .extra {
+		color: var(--ink2);
+	}
 	@media (max-width: 639.98px) {
-		.prompt {
-			flex-wrap: nowrap;
-			padding: var(--s-3) var(--s-4);
-		}
-		.prompt p {
-			flex: 1 1 0;
-			min-width: 0;
-		}
-		.prompt .extra {
+		.prompt .extra,
+		.prompt-ic {
 			display: none;
 		}
 	}
-	.rows {
-		border: 1px solid var(--ln);
+
+	/* A phone: one list, a row a person. */
+	.people {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 		border-radius: var(--r-lg);
 		background: var(--sf);
+		box-shadow: var(--ring);
 		overflow: clip;
+	}
+	.people li + li {
+		border-top: 1px solid var(--ln);
+	}
+	.person {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		min-height: var(--row-phone);
+		padding: var(--s-2h) var(--s-4);
+		color: inherit;
+		text-decoration: none;
+	}
+	.person:hover {
+		background: var(--sf2);
+	}
+	.person[aria-current] {
+		background: var(--accbg);
 	}
 	.names {
 		display: grid;
@@ -355,34 +376,55 @@
 		min-width: 0;
 	}
 	.name {
-		font-weight: var(--w-bold);
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	.nm {
+		font-weight: var(--w-semi);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.you {
+		flex: none;
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-body);
 	}
 	.sub {
 		color: var(--ink3);
 		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.tags {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--s-1);
+	.tag {
+		color: var(--ink2);
+		font-weight: var(--w-medium);
 	}
-	/* Wide: a table with fixed columns, so every row lines up. */
-	.table {
-		display: none;
+	/* A phone: the short job pills sit under the name, so a long name is never cut for them. */
+	.short {
+		grid-column: 2;
 	}
-	.table .tags {
+	.short :global(ul) {
 		justify-content: flex-start;
 	}
+	.person > :global(.av) {
+		grid-row: 1 / span 2;
+		align-self: start;
+	}
+	.short:empty {
+		display: none;
+	}
 	.jchips {
-		display: flex;
-		/* One line on wide screens; wraps rather than spills when the fixed column is narrow. */
+		display: none;
 		flex-wrap: wrap;
 		gap: var(--s-1h);
 	}
@@ -390,9 +432,9 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-1h);
-		min-height: 26px;
+		min-height: var(--s-6);
 		padding: 0 var(--s-2h);
-		border: 1.5px solid transparent;
+		border: var(--ring-w-1h) solid transparent;
 		border-radius: var(--r-pill);
 		background: var(--bg);
 		color: var(--c);
@@ -403,48 +445,74 @@
 	}
 	.jchip.learning {
 		background: transparent;
-		border: 1.5px dashed var(--c);
+		border: var(--ring-w-1h) dashed var(--c);
 	}
 	.jchip.more {
 		background: var(--sf2);
 		color: var(--ink2);
 	}
-	.who {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		min-width: 0;
-	}
-	@media (min-width: 1024px) {
-		.table {
-			display: block;
+
+	/* From 640px: cards that fill the width, the jobs named in full under the person. */
+	@media (min-width: 640px) {
+		.people {
+			grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+			gap: var(--s-3);
+			border-radius: 0;
+			background: none;
+			box-shadow: none;
+			overflow: visible;
 		}
-		/* The same column widths in every team's table, so the sections line up. */
-		.table :global(table) {
-			table-layout: fixed;
+		.people li + li {
+			border-top: 0;
 		}
-		.table :global(tr > :nth-child(1)) {
-			width: 26%;
+		.people li {
+			display: grid;
 		}
-		.table :global(tr > :nth-child(2)) {
-			width: 44%;
+		.person {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-content: start;
+			gap: var(--s-3);
+			padding: var(--s-4);
+			min-height: 0;
 		}
-		.table :global(tr > :nth-child(3)) {
-			width: 11%;
+		.person > :global(.av) {
+			grid-row: auto;
+			align-self: center;
+			border-radius: var(--r-lg);
+			background: var(--sf);
+			box-shadow: var(--ring);
+			transition:
+				transform var(--dur-2) var(--ease-out),
+				box-shadow var(--dur-2) var(--ease-out),
+				background-color var(--dur-1) var(--ease-out);
 		}
-		/* One height for every row: the chips and role badges keep to one line, the note is cut
-		   with an ellipsis (its full words are on the profile). */
-		.table .jchips,
-		.table .tags {
-			flex-wrap: nowrap;
+		.person:hover {
+			background: var(--sf);
+			box-shadow: var(--e-1);
+			transform: translateY(var(--lift));
 		}
-		.table :global(tr > :nth-child(4)) {
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
+		.person[aria-current] {
+			background: var(--sf);
+			box-shadow: var(--ring-acc);
 		}
-		.rows {
+		.short {
 			display: none;
+		}
+		.jchips {
+			display: flex;
+			grid-column: 1 / -1;
+		}
+	}
+	/* Wide: the name box and the chips share one line. */
+	@media (min-width: 1024px) {
+		.tools {
+			grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+			align-items: center;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.person:hover {
+			transform: none;
 		}
 	}
 </style>

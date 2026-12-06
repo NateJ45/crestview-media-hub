@@ -1,12 +1,25 @@
 <script lang="ts">
-	// Sermon series for leaders: a strip of the next twelve Sundays with the series each belongs
-	// to, then a list (dates, preachers, art due and status, the artwork). "Add a series" and
-	// "Edit" open one sheet. Archive and "Bring back" are buttons; nothing is deleted. Art that
-	// is past its due date is a calm fact in words, never red.
+	// Sermon series for leaders: a ribbon of the next twelve Sundays (one block per run of
+	// Sundays, as wide as the run is long; a gap is a dashed block that starts a series there),
+	// then one toolbar (counted views and a search) over a table: Sundays, preachers, where the
+	// art stands and the artwork itself. A row or a block opens the one sheet, which also holds
+	// Archive; nothing is deleted. Art that is past its due date is a calm fact in words, never
+	// red.
 	import { enhance } from '$app/forms';
-	import { Button, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
+	import { menuAction } from '#lib/forms/enhance.js';
+	import {
+		Button,
+		Chip,
+		ChipRow,
+		DataTable,
+		EmptyState,
+		Field,
+		Sheet,
+		StatusChip,
+		Toolbar
+	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import ContentList from '#lib/components/content/ContentList.svelte';
+	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import MediaChoiceSheet from '#lib/components/content/MediaChoiceSheet.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
@@ -23,29 +36,59 @@
 
 	let { data, form }: { data: PrepSeriesData; form?: { message?: string } | null } = $props();
 
-	let view = $state('current');
+	type View = 'current' | 'past' | 'archived';
+	let view = $state<View>('current');
+	let query = $state('');
+	const q = $derived(query.trim().toLowerCase());
+	const views: { value: View; label: string }[] = [
+		{ value: 'current', label: 'Running or ahead' },
+		{ value: 'past', label: 'Past' },
+		{ value: 'archived', label: 'Archived' }
+	];
 	const live = $derived(data.series.filter((s) => !s.archivedAt));
 	const groups = $derived({
 		current: live.filter((s) => seriesState(s, data.today) !== 'past'),
 		past: live.filter((s) => seriesState(s, data.today) === 'past').reverse(),
 		archived: data.series.filter((s) => s.archivedAt)
 	});
-	const rows = $derived(groups[view as keyof typeof groups] ?? []);
-	const status = $derived(
-		`${groups.current.length} running or coming up, ${groups.past.length} past. Nothing here emails anyone.`
+	const rows = $derived(
+		groups[view].filter((s) => !q || `${s.title} ${s.preachers}`.toLowerCase().includes(q))
 	);
-
 	const strip = $derived(
 		Array.from({ length: 12 }, (_, i) => {
 			const date = addDaysIso(sundayOnOrAfter(data.today), i * 7);
 			return { date, series: seriesFor(live, date) };
 		})
 	);
+	const unset = $derived(strip.filter((d) => !d.series).length);
+	const status = $derived(
+		`${groups.current.length} running or coming up${unset ? `, ${unset} of the next twelve Sundays with no series` : ''}. Nothing here emails anyone.`
+	);
 
-	const artWords = (s: Series) =>
-		ART_STATUSES.find((a) => a.key === s.artStatus)?.label +
-		(s.artDue ? `, due ${dayWords(s.artDue)}` : '') +
-		(artLate(s, data.today) ? ', past its due date' : '');
+	// The ribbon: consecutive Sundays in the same series (or in none) are one run.
+	type Run = { first: string; last: string; n: number; series: Series | undefined };
+	const runs = $derived.by(() => {
+		const out: Run[] = [];
+		for (const d of strip) {
+			const prev = out.at(-1);
+			if (prev && prev.series?.id === d.series?.id) {
+				prev.last = d.date;
+				prev.n += 1;
+			} else out.push({ first: d.date, last: d.date, n: 1, series: d.series });
+		}
+		return out;
+	});
+	const runWords = (r: Run) =>
+		r.n === 1 ? dayWords(r.first) : `${dayWords(r.first)} to ${dayWords(r.last)} · ${r.n} Sundays`;
+
+	const artLabel = (s: Series) => ART_STATUSES.find((a) => a.key === s.artStatus)?.label ?? '';
+	const artDueWords = (s: Series) =>
+		s.artDue
+			? `Due ${dayWords(s.artDue)}${artLate(s, data.today) ? ', past its due date' : ''}`
+			: '';
+	const artWords = (s: Series) => [artLabel(s), artDueWords(s)].filter(Boolean).join('. ');
+	const artSrc = (s: Series) =>
+		s.artMedia ? (data.choices.find((c) => c.ref === `media:${s.artMedia}`)?.src ?? null) : null;
 
 	const columns: Column<Series>[] = [
 		{
@@ -60,17 +103,19 @@
 			key: 'dates',
 			label: 'Sundays',
 			type: 'text',
+			role: 'secondary',
 			value: (s) => `${dayWords(s.firstSunday)} to ${dayWords(s.lastSunday)}`
 		},
-		{ key: 'who', label: 'Preaching', type: 'text', value: (s) => s.preachers || 'Not set' },
-		{ key: 'art', label: 'Art', type: 'text', value: (s) => artWords(s) },
+		{ key: 'who', label: 'Preaching', type: 'text', role: 'meta', value: (s) => s.preachers },
+		{ key: 'art', label: 'Art', type: 'custom', role: 'detail', value: (s) => artWords(s) },
 		{
 			key: 'img',
 			label: 'Artwork',
-			type: 'text',
-			value: (s) => (s.artMedia ? 'In the library' : 'None yet')
+			type: 'custom',
+			role: 'hide',
+			value: (s) => (s.artMedia ? 'Picked' : '')
 		},
-		{ key: 'act', label: 'Actions', type: 'actions' }
+		{ key: 'act', label: 'Actions', type: 'actions', role: 'hide' }
 	];
 
 	let open = $state(false);
@@ -86,10 +131,11 @@
 	let artMedia = $state('');
 	let artNoPeople = $state(false);
 
-	function openNew() {
+	function openNew(first = sundayOnOrAfter(data.today), last = first) {
 		id = '';
 		title = preachers = artDue = artMedia = '';
-		firstSunday = lastSunday = sundayOnOrAfter(data.today);
+		firstSunday = first;
+		lastSunday = last;
 		artStatus = 'not-started';
 		artNoPeople = false;
 		open = true;
@@ -107,43 +153,108 @@
 		open = true;
 	}
 	const picked = $derived(data.choices.find((c) => c.ref === `media:${artMedia}`));
+	const editing = $derived(data.series.find((x) => x.id === id));
 </script>
 
-<ContentList
-	{status}
-	{rows}
+<ContentHeader {status}>
+	{#snippet primary()}
+		<Button type="button" icon="plus" onclick={() => openNew()}>Add a series</Button>
+	{/snippet}
+</ContentHeader>
+
+{#if form?.message && !open}<Notice bad>{form.message}</Notice>{/if}
+
+<ol class="ribbon" aria-label="The next twelve Sundays">
+	{#each runs as r (r.first)}
+		<li style:--n={r.n}>
+			{#if r.series}
+				{@const sr = r.series}
+				<button type="button" class="run" onclick={() => openEdit(sr)}>
+					<span class="what">{sr.title}</span>
+					<span class="span">{runWords(r)}</span>
+					<span class="visually-hidden">. Edit this series.</span>
+				</button>
+			{:else}
+				<button type="button" class="run gap" onclick={() => openNew(r.first, r.last)}>
+					<span class="what">No series set</span>
+					<span class="span">{runWords(r)}</span>
+					<span class="visually-hidden">. Add a series for these Sundays.</span>
+				</button>
+			{/if}
+		</li>
+	{/each}
+</ol>
+
+<Toolbar tour="list-tools" label="Filter the series">
+	{#snippet start()}
+		<ChipRow label="Which series">
+			{#each views as v (v.value)}
+				<Chip
+					label={v.label}
+					count={groups[v.value].length}
+					selected={view === v.value}
+					onclick={() => (view = v.value)}
+				/>
+			{/each}
+		</ChipRow>
+	{/snippet}
+	{#snippet search()}
+		<Field
+			label="Search series"
+			hideLabel
+			id="series-search"
+			type="search"
+			icon="search"
+			placeholder="Search by title or preacher"
+			autocomplete="off"
+			bind:value={query}
+		/>
+	{/snippet}
+</Toolbar>
+
+<DataTable
 	{columns}
+	{rows}
 	rowKey={(s) => s.id}
 	caption="Sermon series"
-	searchLabel="Search series"
-	searchHint="Title or a preacher's first name"
-	searchText={(s) => `${s.title} ${s.preachers}`}
-	views={[
-		{ value: 'current', label: 'Running or ahead' },
-		{ value: 'past', label: 'Past' },
-		{ value: 'archived', label: 'Archived' }
+	onrowclick={openEdit}
+	rowmenu={(s) => [
+		[
+			{ label: 'Edit', icon: 'edit', onselect: () => openEdit(s) },
+			!s.archivedAt && {
+				label: 'Archive',
+				icon: 'archive',
+				onselect: () => menuAction('?/archive&id=' + s.id, {})
+			}
+		]
 	]}
-	bind:view
-	viewLegend="Which series"
 >
-	{#snippet primary()}
-		<Button type="button" icon="plus" onclick={openNew}>Add a series</Button>
+	{#snippet cell(s, col)}
+		{#if col.key === 'art'}
+			<span class="artcell">
+				<StatusChip
+					label={artLabel(s)}
+					tone={s.artStatus === 'done' ? 'ok' : s.artStatus === 'in-progress' ? 'info' : 'neutral'}
+				/>
+				{#if artDueWords(s) && s.artStatus !== 'done'}
+					<span class="due">{artDueWords(s)}</span>
+				{/if}
+			</span>
+		{:else if col.key === 'img'}
+			{@const src = artSrc(s)}
+			{#if src}
+				<img class="thumb" {src} alt="" loading="lazy" />
+			{:else if s.artMedia}
+				<span class="due">Picked</span>
+			{/if}
+		{/if}
 	{/snippet}
-	{#snippet before()}
-		<ol class="strip" aria-label="The next twelve Sundays">
-			{#each strip as d (d.date)}
-				<li class:none={!d.series}>
-					<span class="day">{dayWords(d.date)}</span>
-					<span class="what">{d.series ? d.series.title : 'No series set'}</span>
-				</li>
-			{/each}
-		</ol>
-	{/snippet}
-	{#snippet actions(s: Series)}
+	{#snippet actions(s)}
 		<Button
 			type="button"
 			variant="secondary"
 			size="sm"
+			icon="edit"
 			aria-label="Edit {s.title}"
 			onclick={() => openEdit(s)}
 		>
@@ -158,11 +269,26 @@
 		{/if}
 	{/snippet}
 	{#snippet empty()}
-		<EmptyState title="No series here" icon="calendar">
-			Add a series with its first and last Sunday and the team sees it on their Series page.
-		</EmptyState>
+		{#if q}
+			<EmptyState kind="filtered" title="No series matches" onclear={() => (query = '')}>
+				Try fewer words, or look in another view.
+			</EmptyState>
+		{:else}
+			<EmptyState
+				title={view === 'archived'
+					? 'Nothing is archived'
+					: view === 'past'
+						? 'No past series yet'
+						: 'No series running or ahead'}
+				icon="calendar"
+			>
+				{view === 'current'
+					? 'Add a series with its first and last Sunday and the team sees it on their Series page.'
+					: 'A series moves here by itself.'}
+			</EmptyState>
+		{/if}
 	{/snippet}
-</ContentList>
+</DataTable>
 
 <Sheet bind:open title={id ? 'Edit the series' : 'Add a series'}>
 	<form
@@ -179,9 +305,9 @@
 			};
 		}}
 	>
-		{#if form?.message}<Notice bad>{form.message}</Notice>{/if}
+		{#if form?.message && open}<Notice bad>{form.message}</Notice>{/if}
 		<Field label="Series title" id="series-title" name="title" bind:value={title} />
-		<div class="form-row">
+		<div class="pair">
 			<Field
 				label="First Sunday"
 				id="series-first"
@@ -204,7 +330,7 @@
 			bind:value={preachers}
 			hint="First names, separated by commas. No emails or numbers."
 		/>
-		<div class="form-row">
+		<div class="pair">
 			<Field
 				label="Art due"
 				id="series-due"
@@ -224,8 +350,10 @@
 		</div>
 		<input type="hidden" name="artMedia" value={artMedia} />
 		<div class="art">
-			<span>
-				{picked ? picked.title : artMedia ? 'A picture from the library' : 'No artwork yet'}
+			{#if picked?.src}<img class="thumb" src={picked.src} alt="" />{/if}
+			<span class="artname">
+				<span class="lbl">Artwork</span>
+				{picked ? picked.title : artMedia ? 'A picture from the library' : 'None picked yet'}
 			</span>
 			<Button type="button" variant="secondary" size="sm" onclick={() => (pickOpen = true)}>
 				{artMedia ? 'Change artwork' : 'Pick the artwork'}
@@ -240,6 +368,20 @@
 			hint="Needed only when the picture has no release on file. A picture with people in it needs its release."
 		/>
 	</form>
+	{#if editing && !editing.archivedAt}
+		<form
+			method="POST"
+			action="?/archive&id={id}"
+			class="put-away"
+			use:enhance={() =>
+				async ({ update }) => {
+					open = false;
+					await update({ reset: false });
+				}}
+		>
+			<Button type="submit" variant="quiet">Archive this series</Button>
+		</form>
+	{/if}
 	{#snippet footer()}
 		<Button type="submit" form="series-form" disabled={busy}>{busy ? 'Saving...' : 'Save'}</Button>
 		<Button type="button" variant="secondary" onclick={() => (open = false)}>Cancel</Button>
@@ -260,39 +402,106 @@
 />
 
 <style>
-	.strip {
+	/* The ribbon: one block per run of Sundays, as wide as the run is long. */
+	.ribbon {
 		list-style: none;
 		margin: 0 0 var(--s-4);
 		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--s-2);
 	}
-	.strip li {
+	.ribbon li {
+		flex: var(--n) 1 0;
+		min-width: min(100%, 11rem);
+		display: grid;
+	}
+	.run {
 		display: grid;
 		gap: var(--s-h);
+		align-content: start;
+		min-height: var(--tap);
 		padding: var(--s-2) var(--s-3);
 		background: var(--sf);
 		border: 1px solid var(--edge);
+		border-top: var(--ring-w-2) solid var(--acc);
 		border-radius: var(--r-sm);
+		color: inherit;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+		transition: background var(--dur-1) var(--ease-out);
 	}
-	.strip li.none {
+	.run:hover {
 		background: var(--sf2);
 	}
-	.day {
-		font-size: var(--t-xs);
-		color: var(--ink3);
+	.run:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.run.gap {
+		background: transparent;
+		border-style: dashed;
+		border-top: 1px dashed var(--edge);
+	}
+	.run.gap .what {
+		color: var(--ink2);
+		font-weight: var(--w-regular);
 	}
 	.what {
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
 	}
+	.span,
+	.due {
+		font-size: var(--t-xs);
+		color: var(--ink2);
+	}
+	.artcell {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+	}
+	.thumb {
+		display: block;
+		width: 4rem;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		border-radius: var(--r-xs);
+		box-shadow: var(--ring);
+	}
 	.art {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-2);
+		gap: var(--s-3);
+	}
+	.artname {
+		flex: 1 1 8rem;
+		display: grid;
+		min-width: 0;
+	}
+	.lbl {
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	.put-away {
+		margin-top: var(--s-4);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--ln);
+	}
+	@media (max-width: 639.98px) {
+		.ribbon li {
+			flex-basis: 100%;
+		}
+	}
+	/* Two short fields side by side, their boxes on one line (neither carries a hint). */
+	.pair {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--s-3);
+		align-items: start;
 	}
 </style>

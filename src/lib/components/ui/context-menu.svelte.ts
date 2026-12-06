@@ -50,7 +50,7 @@ interface OpenMenu {
 	n: number;
 }
 
-const LONG_PRESS_MS = 500;
+const LONG_PRESS_MS = 450;
 const DRAG_PX = 8;
 const EDITABLE =
 	'input, textarea, select, [contenteditable=""], [contenteditable="true"], .ProseMirror';
@@ -124,7 +124,7 @@ export function nativeFacts(e: MouseEvent) {
 		coarse: coarse(),
 		editable: !!el?.closest(EDITABLE),
 		onSelection: !!el && !!sel && !sel.isCollapsed && sel.containsNode(el, true),
-		media: !!el?.closest('img, video, audio, canvas, picture'),
+		media: isMedia(el),
 		optedOut: !!el?.closest('[data-no-ctx]')
 	};
 }
@@ -173,6 +173,13 @@ export async function copyText(text: string, done = 'Copied.') {
 	}
 }
 
+/** A picture the browser should keep its own menu on ("Save image as"). A person's face in an
+ *  avatar is not one: it stands for the person, so their row's menu opens there too. */
+const isMedia = (el: Element | null) => {
+	const m = el?.closest('img, video, audio, canvas, picture');
+	return !!m && !m.hasAttribute('data-ctx-face');
+};
+
 const narrow = () => window.matchMedia('(pointer: coarse), (max-width: 639px)').matches;
 const coarse = () => window.matchMedia('(pointer: coarse)').matches;
 
@@ -198,7 +205,7 @@ export function contextMenu(node: HTMLElement, options: CtxOptions) {
 				node.contains(link) &&
 				c.links !== true &&
 				link.getAttribute('href') !== c.links,
-			media: !!el?.closest('img, video, audio, canvas'),
+			media: isMedia(el),
 			ownsMedia: !!c.media
 		});
 	}
@@ -244,10 +251,33 @@ export function contextMenu(node: HTMLElement, options: CtxOptions) {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let start = { x: 0, y: 0 };
 	const cancel = () => clearTimeout(timer);
+	// A phone's own long press on a link starts a drag (iOS, Android) or selects the words, and
+	// either one takes the gesture away before our time is up. So the row's links and pictures
+	// are not draggable under a finger, and the press is timed from the touch events, which a
+	// drag never starts on; a mouse and a pen keep their drag.
+	const touches = 'ontouchstart' in window;
+	function calm(target: EventTarget | null) {
+		const el = target instanceof Element ? target.closest<HTMLElement>('a, img') : null;
+		if (el && node.contains(el)) el.draggable = false;
+		if (node instanceof HTMLAnchorElement) node.draggable = false;
+	}
 	function ondown(e: PointerEvent) {
+		if (touches || e.pointerType !== 'touch') return;
+		press(e.target, e.clientX, e.clientY);
+	}
+	function ontouch(e: TouchEvent) {
+		if (e.touches.length !== 1) return cancel();
+		press(e.target, e.touches[0].clientX, e.touches[0].clientY);
+	}
+	function ontouchmove(e: TouchEvent) {
+		const t = e.touches[0];
+		if (t && Math.hypot(t.clientX - start.x, t.clientY - start.y) > DRAG_PX) cancel();
+	}
+	function press(target: EventTarget | null, x: number, y: number) {
 		cancel();
-		if (e.pointerType !== 'touch' || cfg().touch === false || native(e.target, false)) return;
-		start = { x: e.clientX, y: e.clientY };
+		if (cfg().touch === false || native(target, false)) return;
+		calm(target);
+		start = { x, y };
 		timer = setTimeout(() => {
 			const spec = cfg().items(node);
 			if (!spec || !ctx.open(spec, { ...start, sheet: true, origin: node })) return;
@@ -259,11 +289,19 @@ export function contextMenu(node: HTMLElement, options: CtxOptions) {
 				setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 400); // raw-ok: ms, not a style
 			window.addEventListener('pointerup', lift, { capture: true, once: true });
 			window.addEventListener('pointercancel', lift, { capture: true, once: true });
+			window.addEventListener('touchend', lift, { capture: true, once: true });
+			window.addEventListener('touchcancel', lift, { capture: true, once: true });
 		}, LONG_PRESS_MS);
 	}
 	function onmove(e: PointerEvent) {
+		if (touches) return;
 		if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > DRAG_PX) cancel();
 	}
+	// With touch events the pointer's own cancel is not the finger leaving (the browser sends it
+	// when it thinks about a drag or a scroll): only the touch ending or moving stops the press.
+	const pointerOff = () => {
+		if (!touches) cancel();
+	};
 	function swallow(e: Event) {
 		e.preventDefault();
 		e.stopPropagation();
@@ -275,10 +313,21 @@ export function contextMenu(node: HTMLElement, options: CtxOptions) {
 	node.addEventListener('keydown', onkey);
 	node.addEventListener('pointerdown', ondown);
 	node.addEventListener('pointermove', onmove);
-	node.addEventListener('pointerup', cancel);
-	node.addEventListener('pointercancel', cancel);
-	node.addEventListener('pointerleave', cancel);
-	if (cfg().touch !== false) node.style.setProperty('-webkit-touch-callout', 'none');
+	node.addEventListener('pointerup', pointerOff);
+	node.addEventListener('pointercancel', pointerOff);
+	node.addEventListener('pointerleave', pointerOff);
+	node.addEventListener('touchstart', ontouch, { passive: true });
+	node.addEventListener('touchmove', ontouchmove, { passive: true });
+	node.addEventListener('touchend', cancel);
+	node.addEventListener('touchcancel', cancel);
+	if (cfg().touch !== false) {
+		node.style.setProperty('-webkit-touch-callout', 'none');
+		// Under a finger the row's words are not selected by the press (a mouse still selects).
+		if (coarse()) {
+			node.style.setProperty('-webkit-user-select', 'none');
+			node.style.setProperty('user-select', 'none');
+		}
+	}
 
 	return {
 		update(next: CtxOptions) {
@@ -290,9 +339,20 @@ export function contextMenu(node: HTMLElement, options: CtxOptions) {
 			node.removeEventListener('keydown', onkey);
 			node.removeEventListener('pointerdown', ondown);
 			node.removeEventListener('pointermove', onmove);
-			node.removeEventListener('pointerup', cancel);
-			node.removeEventListener('pointercancel', cancel);
-			node.removeEventListener('pointerleave', cancel);
+			node.removeEventListener('pointerup', pointerOff);
+			node.removeEventListener('pointercancel', pointerOff);
+			node.removeEventListener('pointerleave', pointerOff);
+			node.removeEventListener('touchstart', ontouch);
+			node.removeEventListener('touchmove', ontouchmove);
+			node.removeEventListener('touchend', cancel);
+			node.removeEventListener('touchcancel', cancel);
 		}
 	};
+}
+
+/** `contextMenu` only when a shared component was given a menu (ListRow `menu`, search
+ *  `rowmenu`): without one the row is left alone, so the hub's link menu and the phone's own
+ *  long press stay exactly as they were. */
+export function optionalMenu(node: HTMLElement, build: Build | undefined) {
+	return build ? contextMenu(node, build) : {};
 }

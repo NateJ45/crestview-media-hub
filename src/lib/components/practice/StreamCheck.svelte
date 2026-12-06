@@ -6,7 +6,7 @@
 	import { onDestroy } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import type { Dock } from './DrillFrame.svelte';
-	import { Button, IconButton } from '../ui/index.js';
+	import { Button, IconButton, SegMeter } from '../ui/index.js';
 	import { checkRound, orderRight } from '#lib/stream-trainer.js';
 	import { scoreQuestions } from '#lib/practice/which-first.js';
 	import { appear } from '#lib/motion.js';
@@ -110,9 +110,10 @@
 
 {#if q}
 	<div class="sc">
+		<!-- The round as a meter: the question you are on lit, "2 of 5 questions" beside it (polish 2026-12-05). -->
+		<SegMeter value={at + 1} max={list.length} label="This round" unit="questions" thin />
 		<div class="top">
 			<p class="prompt"><Icon name="live" size={18} /> {q.prompt}</p>
-			<span class="count">{at + 1} of {list.length}</span>
 		</div>
 
 		{#if q.kind === 'choice'}
@@ -214,11 +215,6 @@
 	.prompt :global(svg) {
 		flex: none;
 		margin-top: var(--s-1);
-	}
-	.count {
-		font-size: var(--t-sm);
-		color: var(--ink3);
-		white-space: nowrap;
 	}
 	ol {
 		display: grid;

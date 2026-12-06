@@ -88,7 +88,18 @@
 	const inviteView = $derived(find('invite'));
 	const setUpView = $derived(find('set-up'));
 	const sundayView = $derived(find('sunday') as SundayView | undefined);
-	const cells = $derived(cellsFor(modules, { hasLater, hasNeeds }));
+	// How tall today's reading stands: one for each part it draws (layout.ts "Tucking").
+	const faithParts = $derived(
+		faithView
+			? [
+					faithView.faith.sunday,
+					faithView.faith.prayer,
+					faithView.faith.devotional.morning ?? faithView.faith.devotional.evening,
+					faithView.faith.catechism
+				].filter(Boolean).length
+			: 0
+	);
+	const cells = $derived(cellsFor(modules, { hasLater, hasNeeds, faithParts }));
 	const teamFirst = $derived(
 		sundayView?.who === 'coordinator' && sundayView.phase === 'during' && !greeting?.welcome
 	);
@@ -185,7 +196,7 @@
 
 	<div class="dash home">
 		{#each cells as c (c.key)}
-			<div class="dash-col cell" style="--d:{c.d}; --t:{c.t}">
+			<div class="dash-col cell" class:fill={c.fill} style="--d:{c.d}; --t:{c.t}; --rows:{c.rows}">
 				{#if c.key === 'sunday' && sundayView}
 					<SundayMode view={sundayView} {here} {live} {preview} />
 					{#if teamFirst}{@render head()}{/if}
@@ -520,6 +531,11 @@
 	@media (min-width: 1280px) {
 		.home > .cell {
 			grid-column: span var(--d);
+			/* A tall card stands beside the short ones tucked under its neighbour. */
+			grid-row: span var(--rows, 1);
+		}
+		.home > .cell.fill {
+			align-self: stretch;
 		}
 	}
 	.needs {

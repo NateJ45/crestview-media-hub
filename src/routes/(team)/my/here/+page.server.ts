@@ -32,7 +32,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			arrive: j.arrive,
 			room: j.room
 		})),
-		ready: today ? (mine?.ready ?? null) : null
+		ready: today ? (mine?.ready ?? null) : null,
+		// Not on today: the reader's own next Sunday, so the page is never a dead end.
+		later:
+			!here && mine?.next
+				? { date: mine.next.date, note: mine.next.note, jobs: mine.next.jobs }
+				: null
 	};
 };
 

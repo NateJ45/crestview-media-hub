@@ -1131,7 +1131,12 @@ export const adminTours: Tour[] = [
 		['/admin/live'],
 		[
 			at(null, 'Every called service', 'The planned order against the real times.'),
-			at('live-runs', 'One row a run', 'Open one for its faults and show report.', 'top'),
+			at(
+				'live-runs',
+				'One row a run',
+				'Open one for its figures, timeline, faults and show report.',
+				'top'
+			),
 			at(null, 'How to call one', 'On the day, open This Sunday and press "Call the service".'),
 			at(null, 'The show report', 'A few optional boxes after End, while it is fresh.'),
 			at(null, 'No names shared', 'The summary others see carries no names.')

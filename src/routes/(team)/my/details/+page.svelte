@@ -20,7 +20,7 @@
 	import { dayDate, longDate } from '#lib/team.js';
 	import DateTile from '#lib/components/team/DateTile.svelte';
 	import ProfileCards from '#lib/components/profile/ProfileCards.svelte';
-	import SettingsSection from '#lib/components/ui/SettingsSection.svelte';
+	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import OwnRecord from '#lib/components/minors/OwnRecord.svelte';
 	import type { PageProps } from './$types';
 
@@ -122,11 +122,15 @@
 
 <div class="page-wrap page-col">
 	<!-- The header lines up with the profile form (Availability fills the width). -->
-	<div class={availability ? undefined : 'head-col by-profile'} style:--head-m="46rem">
+	<div>
 		<PageHeader
 			title="My details"
-			lede="Your profile for the team, and when you can serve. The leaders plan from your wishes and away days."
-			status={awayCount ? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}` : undefined}
+			lede={availability
+				? 'When you can serve. The leaders plan from your wishes and away days.'
+				: 'Who you are to the team. Only signed-in Media Team members see it.'}
+			status={availability && awayCount
+				? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}`
+				: undefined}
 		>
 			{#snippet tabs()}
 				<Tabs
@@ -158,14 +162,12 @@
 		<div class="split-wrap">
 			<div class="split">
 				<div class="settings">
-					<SettingsSection
+					<SettingsGroup
 						id="away"
 						tour="away-dates"
-						sem="away"
 						title="Sundays I'm away"
 						help="Mark the days you can't serve. On a day you already have a job, use &quot;I can't make it&quot; so the leaders find cover."
 						state={awayCount ? `${awayCount} away` : 'None marked'}
-						pad="flush"
 					>
 						{#if awayMsg}<div class="hint">{@render note(awayMsg)}</div>{/if}
 						{#if awayRows.length}
@@ -189,7 +191,7 @@
 											{:else}
 												<form
 													method="POST"
-													action="?/away"
+													action="?/away&view=availability"
 													use:busyEnhance={awayEnhance(a, !a.away)}
 												>
 													<input type="hidden" name="id" value={a.id} />
@@ -226,15 +228,15 @@
 						{:else}
 							<p class="hint">No Sundays on the rota yet.</p>
 						{/if}
-					</SettingsSection>
+					</SettingsGroup>
 				</div>
 
 				<div class="settings">
-					<SettingsSection
+					<SettingsGroup
 						id="wishes"
 						tour="my-wishes"
-						sem="wishes"
 						title="My wishes"
+						pad="body"
 						help="How often and with whom you like to serve. These are wishes, not rules: the rota still fills every job first."
 					>
 						{#if !data.wishes}
@@ -244,7 +246,7 @@
 						{:else}
 							<form
 								method="POST"
-								action="?/wishes"
+								action="?/wishes&view=availability"
 								use:busyEnhance={{ busy: (b) => (saving = b), reset: false }}
 							>
 								<FormLayout>
@@ -295,26 +297,24 @@
 										bind:checked={notRunning}
 									/>
 
-									<div class="form-row">
-										<Field
-											label="I like serving with"
-											id="with"
-											name="with"
-											list="rota-names"
-											autocomplete="off"
-											hint="Rota names, with commas between them"
-											bind:value={withWho}
-										/>
-										<Field
-											label="Please not with"
-											id="notwith"
-											name="notWith"
-											list="rota-names"
-											autocomplete="off"
-											hint="Only the leaders see this"
-											bind:value={notWith}
-										/>
-									</div>
+									<Field
+										label="I like serving with"
+										id="with"
+										name="with"
+										list="rota-names"
+										autocomplete="off"
+										hint="Rota names, with commas between them."
+										bind:value={withWho}
+									/>
+									<Field
+										label="Please not with"
+										id="notwith"
+										name="notWith"
+										list="rota-names"
+										autocomplete="off"
+										hint="Only the leaders see this."
+										bind:value={notWith}
+									/>
 									<datalist id="rota-names">
 										{#each data.others as n (n)}<option value={n}></option>{/each}
 									</datalist>
@@ -345,17 +345,15 @@
 								</FormLayout>
 							</form>
 						{/if}
-					</SettingsSection>
+					</SettingsGroup>
 				</div>
 
 				<div class="settings">
-					<SettingsSection
+					<SettingsGroup
 						id="learning"
-						sem="learning"
 						title="My learning"
 						help="Where you are on each job's path."
 						state={data.learning.length === 1 ? '1 job' : `${data.learning.length} jobs`}
-						pad="flush"
 					>
 						<ul class="ui-list">
 							{#each data.learning as l (l.job)}
@@ -368,18 +366,16 @@
 								/>
 							{/each}
 						</ul>
-					</SettingsSection>
+					</SettingsGroup>
 				</div>
 
 				<!-- Moved here from My Sundays (ACADEMY-PLAN phase 5): your dates and your calendar. -->
 				<div class="settings">
-					<SettingsSection
+					<SettingsGroup
 						id="dates"
 						tour="details-dates"
-						sem="dates"
 						title="Dates and calendar"
 						help="Your away days, check-in and a calendar feed of your Sundays."
-						pad="flush"
 					>
 						<ul class="ui-list">
 							<ListRow
@@ -400,7 +396,7 @@
 								href="/my/calendar"
 							/>
 						</ul>
-					</SettingsSection>
+					</SettingsGroup>
 				</div>
 			</div>
 		</div>
@@ -415,7 +411,12 @@
 			<p class="hint">
 				The leaders will see you're away and won't put you on. You can change it back here any time.
 			</p>
-			<form method="POST" action="?/away" class="stack" use:busyEnhance={awayEnhance(a, true)}>
+			<form
+				method="POST"
+				action="?/away&view=availability"
+				class="stack"
+				use:busyEnhance={awayEnhance(a, true)}
+			>
 				<input type="hidden" name="id" value={a.id} />
 				<input type="hidden" name="away" value="1" />
 				<Button type="submit" size="lg" full busy={awayBusy === a.id}>

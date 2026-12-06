@@ -17,12 +17,20 @@
 	import IconTile from '#lib/components/ui/IconTile.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { expand } from '#lib/motion.js';
+	import RoomActions from './RoomActions.svelte';
+	import { contextMenu } from '../ui/context-menu.svelte.js';
 
 	const dms = $derived(
 		((page.data.chatRooms as { dms?: DmItem[] | null } | undefined)?.dms ?? []) as DmItem[]
 	);
 	const now = new Date().toISOString();
 	let startOpen = $state(false);
+	// A right-click or a long press on a conversation: the same menu as its row in the rail.
+	let acts = $state<RoomActions>();
+	const menuOf = (id: string) => {
+		const d = dms.find((x) => x.id === id);
+		return d ? (acts?.menu(d, d.label, true) ?? null) : null;
+	};
 	let finding = $state(false);
 	let find = $state('');
 	const shown = $derived.by(() => {
@@ -68,7 +76,7 @@
 			{#each recent as r (r.id)}
 				{@const st = presence.of(r.p.pid)}
 				<li>
-					<a class="rt" href={roomHref(r.id)}>
+					<a class="rt" href={roomHref(r.id)} use:contextMenu={() => menuOf(r.id)}>
 						<ChatAvatar name={r.p.first} pid={r.p.pid} size="lg" presence={st} />
 						<span class="rn">{r.p.first}</span>
 					</a>
@@ -84,7 +92,12 @@
 				{@const st = one ? presence.of(one.pid) : null}
 				{@const ago = d.lastAt ? agoShort(d.lastAt, now) : null}
 				<li>
-					<a class="row" class:unread={d.unread > 0} href={roomHref(d.id)}>
+					<a
+						class="row"
+						class:unread={d.unread > 0}
+						href={roomHref(d.id)}
+						use:contextMenu={() => menuOf(d.id)}
+					>
 						{#if one}
 							<ChatAvatar name={one.first} pid={one.pid} presence={st} />
 						{:else}
@@ -132,6 +145,7 @@
 </section>
 
 <DmStart bind:open={startOpen} />
+<RoomActions bind:this={acts} />
 
 <style>
 	.dmh {

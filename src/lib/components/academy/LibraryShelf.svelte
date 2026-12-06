@@ -1,12 +1,16 @@
 <script lang="ts">
 	// One shelf of the Academy Library (DESIGN.md "Library"): a job (or "For everyone") with its
-	// courses as cards, easiest first, then three short lists side by side: practice, guides to
-	// learn from, and guides that fix things. Lists are capped at `cap` rows with a link to the
-	// rest; a shelf opened on its own (`?job=`) passes no cap.
+	// courses as cards, easiest first, then ONE panel of up to three columns under small heads:
+	// practice, guides to learn from, and guides that fix things. A shelf with one list lays its
+	// rows out in columns, so it never becomes a thin full-width list. Rows are a title only (the
+	// shelf already names the job and the head names the kind); "For everyone" keeps the jobs.
+	// Lists are capped at `cap` rows with a link to the rest; a shelf opened on its own
+	// (`?job=`) passes no cap.
 	import CourseCard from '#lib/components/courses/CourseCard.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { Badge, Card, IconTile, ListRow } from '#lib/components/ui/index.js';
 	import { TRAINING_INFO } from '#lib/admin-info.js';
-	import { KIND_SEM, itemMeta, libraryHref, type Shelf } from '#lib/academy-library.js';
+	import { itemMeta, libraryHref, type Shelf } from '#lib/academy-library.js';
 	import type { CourseProgress } from '#lib/courses.js';
 
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
@@ -83,7 +87,10 @@
 		<span class="count">{shelf.count}</span>
 		{#if shelf.mine}<Badge tone="info">Your job</Badge>{/if}
 		{#if cap && job}
-			<a class="all" href={libraryHref({ job })}>Open the {shelf.label} shelf</a>
+			<a class="all" href={libraryHref({ job })}>
+				Open <span class="visually-hidden">the {shelf.label}</span> shelf
+				<Icon name="chevron" size={16} stroke={2.4} />
+			</a>
 		{/if}
 	</header>
 
@@ -115,24 +122,30 @@
 	{/if}
 
 	{#if lists.length}
-		<div class="lists">
-			{#each lists as l (l.id)}
-				<Card
-					title={l.title}
-					sem={l.sem}
-					level={3}
-					pad="flush"
-					figure={l.items.length}
-					link={l.link}
-				>
-					<ul class="ui-list" data-vt-cards>
-						{#each cut(l.items) as i (i.id)}
-							<ListRow title={i.title} meta={itemMeta(i)} href={i.href} sem={KIND_SEM[i.kind]} />
-						{/each}
-					</ul>
-				</Card>
-			{/each}
-		</div>
+		<Card pad="flush" label="{shelf.label}: practice and guides">
+			<div class="cols" class:solo={lists.length === 1}>
+				{#each lists as l (l.id)}
+					<div class="col">
+						<div class="colhead">
+							<IconTile sem={l.sem} size="sm" />
+							<h3>{l.title}</h3>
+							<span class="count">{l.items.length}</span>
+							{#if l.link}<a class="more" href={l.link.href}>{l.link.label}</a>{/if}
+						</div>
+						<ul class="ui-list rows" data-vt-cards>
+							{#each cut(l.items) as i (i.id)}
+								<ListRow
+									title={i.title}
+									meta={job ? undefined : itemMeta(i)}
+									href={i.href}
+									size="dense"
+								/>
+							{/each}
+						</ul>
+					</div>
+				{/each}
+			</div>
+		</Card>
 	{/if}
 </section>
 
@@ -169,7 +182,11 @@
 	}
 	.all {
 		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
 		margin-inline-start: auto;
+		text-decoration: none;
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 	}
@@ -195,10 +212,39 @@
 		min-height: var(--tap);
 		font-weight: var(--w-semi);
 	}
-	.lists {
+	/* The lists: columns in one panel, a hairline between them. */
+	.cols {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-		gap: var(--gutter);
-		align-items: start;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+		overflow: hidden;
+	}
+	.col {
+		min-width: 0;
+		margin-inline-start: -1px;
+		border-inline-start: 1px solid var(--ln);
+	}
+	.colhead {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--row-list);
+		padding: var(--s-2) var(--card-pad) 0;
+	}
+	h3 {
+		margin: 0;
+		font-size: var(--t-base);
+	}
+	.more {
+		margin-inline-start: auto;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	/* One list alone: its rows run in columns across the panel. */
+	.solo .rows {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+	}
+	.solo .rows > :global(li) {
+		border-top: 0;
 	}
 </style>

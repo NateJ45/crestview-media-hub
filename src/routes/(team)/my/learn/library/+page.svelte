@@ -104,6 +104,13 @@
 		{ key: 'state', label: 'Your progress', role: 'status', sortable: true }
 	];
 	let sort = $state<SortState>(null);
+	// The course on the go already leads one of your own shelves (its card says "In progress"):
+	// then the page does not say it twice.
+	const resumeOnShelf = $derived(
+		view === 'shelves' &&
+			!!data.resume &&
+			shelves.some((s) => s.mine && s.courses.some((c) => data.resume!.href.startsWith(c.href)))
+	);
 </script>
 
 <Seo title="Library" noindex />
@@ -135,7 +142,7 @@
 	/>
 
 	<div class="stack">
-		{#if data.resume && (f.kind === 'all' || f.kind === 'course') && !q}
+		{#if data.resume && (f.kind === 'all' || f.kind === 'course') && !q && !resumeOnShelf}
 			<ResumeCard resume={data.resume} />
 		{/if}
 

@@ -225,7 +225,7 @@
 	}
 	/* The band: the clock's office scene over its identity colour, naming the day large and light. */
 	.hour-band {
-		margin: 0 0 var(--s-10);
+		margin: 0 0 var(--s-6);
 		overflow: hidden;
 		border-radius: var(--r-xl);
 		background: var(--office-bg, var(--sf2));
@@ -237,6 +237,24 @@
 	@media (min-width: 720px) {
 		.band-words {
 			padding: var(--s-4) var(--s-10) var(--s-10);
+		}
+	}
+	/* From 1024px the band is one row: the day's words beside the scene, half the height it
+	   was stacked, so the first reading starts above the fold. */
+	@media (min-width: 1024px) {
+		.hour-band {
+			display: grid;
+			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+			align-items: stretch;
+		}
+		.hour-band :global(.scene.small) {
+			order: 2;
+			height: 100%;
+			min-height: 11rem;
+		}
+		.band-words {
+			align-self: center;
+			padding: var(--s-8) var(--s-10);
 		}
 	}
 	.day {
@@ -279,7 +297,7 @@
 	}
 	.column {
 		display: grid;
-		gap: var(--s-12);
+		gap: var(--s-8);
 		width: min(100%, var(--measure-read));
 		min-width: 0;
 	}
