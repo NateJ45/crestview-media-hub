@@ -9,7 +9,7 @@
 import { error } from '@sveltejs/kit';
 import { browser } from '$app/env';
 import { roomApi } from '#lib/chat-instant.js';
-import { ROOM_DEP, roomMemory, roomOnScreen } from '#lib/chat-instant-client.js';
+import { ROOM_DEP, roomExtras, roomMemory, roomOnScreen } from '#lib/chat-instant-client.js';
 import type { RoomPageData } from '#lib/server/chat-room-page.js';
 import type { PageLoad } from './$types';
 
@@ -28,6 +28,7 @@ export const load: PageLoad = async ({ params, fetch, parent, depends }): Promis
 	// Whose memory this is: a different person's rooms are dropped before anything is read.
 	const { chatMe } = await parent();
 	roomMemory.own(String(chatMe?.pid ?? ''));
+	roomExtras?.own(String(chatMe?.pid ?? ''));
 	const page = await roomMemory.open(params.room, roomOnScreen() !== params.room, fetch);
 	if (page === 'gone') error(404, 'Not found');
 	if (!page) error(503, OFFLINE);

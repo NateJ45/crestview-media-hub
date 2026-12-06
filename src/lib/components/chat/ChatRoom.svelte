@@ -5,6 +5,8 @@
 	// (shown by default from 1280px, a sheet below that). A name opens that person's card. Messages come from the
 	// hub's JSON door; the socket only nudges, the 20 second poll covers a dropped one. Marking a
 	// room read refreshes the rail's counts at most every 10 seconds (in `Feed.markRead`).
+	import { extrasUrls } from '#lib/chat-extras.js';
+	import { roomExtras } from '#lib/chat-instant-client.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto, invalidate, replaceState } from '$app/navigation';
@@ -157,7 +159,12 @@
 		return items;
 	}
 	let pinsOpen = $state(false);
-	let pins = $state<ChatMessage[]>([]);
+	// Pins, people and cards start from the tab's last copy for this room (chat-extras.ts), so
+	// the room paints whole; each is then asked for again.
+	const extraUrls = untrack(() => extrasUrls(room.id));
+	let pins = $state<ChatMessage[]>(
+		roomExtras?.peek<{ pins: ChatMessage[] }>(extraUrls.pins)?.pins ?? []
+	);
 
 	onMount(() => {
 		if (owned) feed.start(page.data.realtimeUrl as string | undefined);
@@ -185,28 +192,28 @@
 	const people = $derived(
 		[...new Set([...(me ? [me] : []), ...names])].sort((a, b) => a.localeCompare(b))
 	);
-	let served = $state<MemberGroup[] | null>(null);
+	type PeopleReply = {
+		groups: {
+			key: string;
+			label: string;
+			people: {
+				pid: string;
+				name: string;
+				chip: string;
+				chips?: RoleChip[];
+				tone?: string | null;
+				status?: string;
+			}[];
+		}[];
+		presence: Record<string, string>;
+	};
+	let served = $state<MemberGroup[] | null>(
+		roomExtras?.peek<PeopleReply>(extraUrls.people)?.groups ?? null
+	);
 	async function loadPeople() {
 		try {
-			const res = await fetch(`/my/chat/people?room=${encodeURIComponent(room.id)}`, {
-				headers: { accept: 'application/json' }
-			});
-			if (!res.ok) return;
-			const d = (await res.json()) as {
-				groups: {
-					key: string;
-					label: string;
-					people: {
-						pid: string;
-						name: string;
-						chip: string;
-						chips?: RoleChip[];
-						tone?: string | null;
-						status?: string;
-					}[];
-				}[];
-				presence: Record<string, string>;
-			};
+			const d = roomExtras ? await roomExtras.load<PeopleReply>(extraUrls.people) : null;
+			if (!d) return;
 			presence.merge(d.presence);
 			served = d.groups;
 			void loadCards(d.groups.flatMap((g) => g.people.map((p) => p.pid)));
@@ -215,23 +222,11 @@
 		}
 	}
 	// Level and up to three badges beside each name, in chunks of twelve (derived, never ranked).
-	let cards = $state<Record<string, GameCard>>({});
+	let cards = $state<Record<string, GameCard>>(roomExtras?.cards<GameCard>() ?? {});
 	async function loadCards(pids: string[]) {
-		const want = pids.filter((p) => p && !(p in cards)).slice(0, 36);
-		for (let i = 0; i < want.length; i += 12) {
-			try {
-				const res = await fetch(`/my/chat/people?cards=${want.slice(i, i + 12).join(',')}`, {
-					headers: { accept: 'application/json' }
-				});
-				if (res.ok)
-					cards = {
-						...cards,
-						...((await res.json()) as { cards: Record<string, GameCard> }).cards
-					};
-			} catch {
-				return;
-			}
-		}
+		if (!roomExtras) return;
+		await roomExtras.ensureCards(pids);
+		cards = roomExtras.cards<GameCard>();
 	}
 	onMount(() => {
 		if (embedded) return;
@@ -481,10 +476,8 @@
 
 	async function loadPins() {
 		try {
-			const res = await fetch(`/my/chat/api?room=${encodeURIComponent(room.id)}&pins=1`, {
-				headers: { accept: 'application/json' }
-			});
-			if (res.ok) pins = ((await res.json()) as { pins: ChatMessage[] }).pins;
+			const d = await roomExtras?.load<{ pins: ChatMessage[] }>(extraUrls.pins);
+			if (d) pins = d.pins;
 		} catch {
 			// Offline: the count stays as it was.
 		}

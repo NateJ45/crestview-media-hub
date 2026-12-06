@@ -6,6 +6,8 @@
 	// leaders only, freeze), scheduled send (leaders) and, in a crew room, the pack-down note.
 	// Message actions (edit, forward, the shortcuts, Answered on #help-desk) come from `actionsFor`
 	// and open a sheet here. Everything goes through /my/chat/hub, which re-checks the room.
+	import { extrasUrls } from '#lib/chat-extras.js';
+	import { roomExtras } from '#lib/chat-instant-client.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
@@ -92,12 +94,21 @@
 			.map((r) => ({ value: r.id, label: `#${r.label}` }))
 	);
 
+	// The strip paints from the tab's last copy for this room (chat-extras.ts), so it is there
+	// with the messages and does not push them down a moment later; the hub is then asked again.
 	async function load() {
-		const r = await fetch(`/my/chat/hub?room=${encodeURIComponent(room)}`).catch(() => null);
-		if (r?.ok) info = (await r.json()) as Info;
+		const at = room;
+		const url = extrasUrls(at).hub;
+		const fresh = roomExtras
+			? await roomExtras.load<Info>(url)
+			: await fetch(url)
+					.then((r) => (r.ok ? (r.json() as Promise<Info>) : null))
+					.catch(() => null);
+		if (fresh && room === at) info = fresh;
 	}
 	$effect(() => {
-		void room;
+		const kept = roomExtras?.peek<Info>(extrasUrls(room).hub);
+		if (kept) info = kept;
 		void load();
 	});
 

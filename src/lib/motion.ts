@@ -150,6 +150,10 @@ export function softSwap(change: () => void): void {
 	});
 }
 
+/** A place inside Chat: the home, a room, a direct message, its settings. */
+const inChat = (path: string | undefined): boolean =>
+	!!path && (path === '/my/chat' || path.startsWith('/my/chat/'));
+
 /** Which transition a navigation gets: a slide for a new page, a cross-fade for a view tab
  *  on the same page (a tap on a `[data-vt-tab]` link), nothing for other same-page changes. */
 export function navKind(
@@ -160,6 +164,9 @@ export function navKind(
 	onTab: boolean
 ): 'forward' | 'back' | 'tab' | null {
 	if (from === to) return onTab ? 'tab' : null;
+	// Inside Chat the frame stays and only the conversation changes: it swaps in place, with no
+	// page transition over it (a cross-fade there reads as a flash; DESIGN.md "Chat").
+	if (inChat(from) && inChat(to)) return null;
 	return navDirection(type, delta);
 }
 
