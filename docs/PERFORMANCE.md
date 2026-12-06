@@ -500,6 +500,129 @@ for one result, so it was never kept.
   over (`putEntry` in `timing.ts`, test in `shared-cache.spec.ts`). The course list is now read
   from D1 once per change per Worker.
 
+## Academy and guides, 2026-12-05
+
+What a tap inside the Academy (`/my/learn`) waits for, and what was changed. Two ways of
+measuring, both of the page's own data request (`__data.json?x-sveltekit-invalidated=001`, the
+request a click makes while the frame is still good):
+
+- **Live**, signed in, from this PC: five fetches each through a fetch the tab's store and the
+  service worker do not answer (an `about:blank` iframe's `fetch`, `x-cv-fresh: 1`). Wall clock
+  median and the request's `Server-Timing`.
+- **Local**, a production build under `wrangler dev --local` with `D1_SIM_MS=30`, the fixture
+  volunteer, and a Playwright script that clicks and logs every request with its time from the
+  click.
+
+### Before (live, 2026-12-05)
+
+| Data request                      |       wall clock | Server-Timing `total` | D1 round trips |
+| --------------------------------- | ---------------: | --------------------: | -------------: |
+| `/my/learn/terms` (no page reads) |            96 ms |                 55 ms |              3 |
+| Academy home                      |              222 |                   138 |             17 |
+| Library                           |              242 |                   130 |             10 |
+| Library, a kind or job chip       |              237 |                   161 |             10 |
+| Progress                          |              220 |                    94 |             18 |
+| A course                          |              150 |                   135 |              6 |
+| A lesson                          | 237 (177 to 448) |                   125 |              8 |
+
+The first row is the floor: the hook and the session lookup with a page that reads nothing.
+
+### What was found and changed
+
+1. **A Library chip went to the server.** The Library's load read `url.pathname` (to ask which
+   workspace the page sits in), and SvelteKit counts any read of `url` as "run me again when
+   the address changes", so every `?kind=` and `?job=` chip, which only re-slices the list the
+   page already holds, cost a full data request (237 ms live). The path is now written out
+   (`HERE`), the load depends on nothing in the address, and a chip is drawn from what is held:
+   **no request, 30 to 70 ms** (Playwright, local). Rule: an Academy or guide load never reads
+   `url.pathname`, `url.href` or `url.search` outside a guard's refusal; ask for one parameter
+   with `url.searchParams.get(...)` when the page really depends on it (the lesson's `done`,
+   the paths' `job`).
+2. **Reads in a row.** The lesson load made six rounds one after another (course, guide,
+   your place, your ticks, titles and tries, picture sizes); it now makes three (the course
+   with your ticks, tries and titles; the guide; your place with the picture sizes). The exam
+   load read tries, ticks and the draw in a row: now together. The Library's "your jobs" and
+   workspace reads, and the home's trouble guide and assigned list, each run together. Every
+   guard is where it was: nothing is returned before `requireAcademy` and `liveCourseFor`
+   (`courseVisibleTo`) pass, and the exam's answers still come back only from its submit.
+3. **Home, Library and Progress are warm.** They are the Academy's read-only places the tab
+   may keep a copy of (`isInstantMemory`). Any Academy page (`AcademyHeader`) now asks for the
+   other places' data once, 1.5 s after it mounts and in an idle moment
+   (`warmAcademy`, `src/lib/learn-preload.ts`): GET only, one at a time, at most once every
+   five minutes per place, not on Save-Data or 2g, not in a hidden tab. The tab's store keeps
+   the copy, so the first tap on one draws at once and the fresh data follows in the same visit,
+   as on any revisit. It fetches the page-only request by its address (`placeDataUrl`) instead
+   of `preloadData`, which holds one page at a time and, while the frame is being reloaded,
+   asks for all three parts (a copy no tap would match).
+4. **The next lesson is fetched ahead, once this one is done.** The lesson page preloads the
+   lead button's own address (`nextLessonHref`, shared with `LessonFoot`) in an idle moment.
+   Never before the tick, because "Mark done, next lesson" is a form post and the copy would
+   miss the tick; never the exam, whose load opens the person's draw (a write).
+
+### After (local build, `D1_SIM_MS=30`, median of five)
+
+| Data request              | `total` before | after | rounds of D1 saved   |
+| ------------------------- | -------------: | ----: | -------------------- |
+| `/my/learn/terms` (floor) |            180 |   174 | -                    |
+| A course                  |            270 |   224 | 1                    |
+| A lesson                  |            414 |   317 | 3                    |
+| The exam                  |            336 |   219 | 2 to 3               |
+| Library                   |            289 |   282 | 1                    |
+| Academy home              |            337 |   340 | 1 (inside the noise) |
+
+Clicks (Playwright, the same build; "drawn" is the new heading on screen, "data" is when the
+data request finished, both from the click):
+
+| Click                           | before                 | after                            |
+| ------------------------------- | ---------------------- | -------------------------------- |
+| Library chip                    | a data request, 300 ms | no request, 30 to 70 ms          |
+| Home to Library, first time     | drawn after the data   | drawn 199 ms, data 274 ms (warm) |
+| Library to Progress, first time | 257 ms, after the data | drawn 170 ms, data 217 ms (warm) |
+| Lesson to lesson (outline link) | 310 ms                 | 288 ms                           |
+
+The warm rows show the page on screen before its request returns. What is left is drawing
+time on this PC and, for everything not warm, the floor above.
+
+### Guides (`/wiki`)
+
+One thing was wrong, and it was most of the wait: the guide page's load began with
+`await parent()` to take the guide tree from the guides layout. On the server that runs
+every layout load above the page again (root, team frame and guides tree) on each click from
+guide to guide, and the browser then throws their data away because it only asked for the
+page. Live, a guide's data request was **592 and 630 ms with 39 D1 round trips** (two guides,
+median of five) against 105 ms and 4 for the guides home.
+
+The guide page now reads the tree itself (`guideTree` in `server/wiki.ts`, one read, shared with
+the layout's on a full page load) beside the guide, and reads the picture sizes, the source
+documents and your place together after its checks. `getPageBySlug` (published only), the
+archived rule, the course-lesson rule (`courseVisibleTo`) and `seesPrivate` are unchanged.
+
+| Guide data request (local, `D1_SIM_MS=30`) | before | after |
+| ------------------------------------------ | -----: | ----: |
+| D1 round trips                             |     30 |     9 |
+| `Server-Timing` `total`                    | 818 ms |   276 |
+| Click, guides home to a guide (Playwright) |    722 |   357 |
+| Click, guide to guide                      |    815 |   228 |
+
+A guide someone has opened before is still answered first from the service worker's copy
+(`isInstantSaved`); these numbers are the first visit and the fresh copy behind a revisit.
+`src/lib/learn-loads.spec.ts` keeps `parent()` and whole-address reads out of every Academy
+and guide load.
+
+### What still holds the Academy back (not in this area's files)
+
+- **Background posts empty the tab's store.** `createInstantFetch` drops every copy on any
+  non-GET, and three fire-and-forget posts now run all the time: the chat presence heartbeat
+  (every page load, then every 60 s), `markResume` and the reading tracker (every lesson and
+  guide), and a moment marked seen. So a kept copy rarely lives a minute. Letting those
+  beacons skip the clear would make every revisit in the hub instant again.
+- **A whole-frame reload about 50 ms after every full page load** (`...invalidated=111` right
+  after hydration): about 30 D1 reads, and it throws away SvelteKit's preloaded data.
+- **`GET /my/learn/xp` after every click** (the XP rail).
+- **The floor**: the hook's own D1 reads run one after another and are now the larger half of
+  an Academy click.
+- "Mark done, next lesson" is two trips by design (the post, then the next lesson's data).
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other

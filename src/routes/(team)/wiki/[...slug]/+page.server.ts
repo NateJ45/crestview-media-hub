@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { can } from '#lib/server/access.js';
 import { canEditGuideIn } from '#lib/worship-access.js';
-import { assetIdsIn, assetSizes, getPageBySlug } from '#lib/server/wiki.js';
+import { assetIdsIn, assetSizes, getPageBySlug, guideTree } from '#lib/server/wiki.js';
 import { liveCourseFor } from '#lib/server/courses.js';
 import { libraryForGuide, seesPrivate } from '#lib/server/library.js';
 import { personKey } from '#lib/server/person-key.js';
@@ -19,11 +19,18 @@ async function courseOpen(roles: App.Locals['roles'], slug: string): Promise<boo
 	return !!m && !!(await liveCourseFor(env.DB, roles, m[1]));
 }
 
-export const load: PageServerLoad = async ({ params, parent, locals }) => {
-	const { tree } = await parent();
+export const load: PageServerLoad = async ({ params, locals }) => {
 	// Guide editors, and the worship leader for the worship area only (canEditGuideIn).
 	const mayEdit = can(locals.roles, 'worship.guides');
-	const full = await getPageBySlug(env.DB, params.slug, { includeArchived: mayEdit });
+	// The tree is read here, beside the guide, not taken from `await parent()`: asking for the
+	// parent's data made every click from guide to guide run the root, team and guides layout
+	// loads again on the server (about 25 D1 reads the browser then threw away). On a full page
+	// load the layout's own read of the same list is shared (the per-request read cache).
+	// docs/PERFORMANCE.md "Academy and guides, 2026-12-05".
+	const [tree, full] = await Promise.all([
+		guideTree(env.DB),
+		getPageBySlug(env.DB, params.slug, { includeArchived: mayEdit })
+	]);
 	if (!full) error(404, 'We could not find that guide. It may have moved.');
 	const canEdit = canEditGuideIn(locals.roles, full.area);
 	if (full.archivedAt && !canEdit) error(404, 'We could not find that guide. It may have moved.');
@@ -38,13 +45,22 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 	const node = findNode(tree, page.id);
 	const { prev, next } = prevNext(tree, page.id);
 	const track = page.area !== 'course' && !page.archivedAt && can(locals.roles, 'guides.read');
+	// Picture sizes, the source documents and your own place in the text need only the guide:
+	// one round, after every check above has passed.
+	const [sizes, sources, reading] = await Promise.all([
+		assetSizes(env.DB, assetIdsIn(body)),
+		can(locals.roles, 'library.read')
+			? libraryForGuide(env.DB, page.slug, { priv: seesPrivate(locals.roles) })
+			: [],
+		track ? readingOf(env.DB, personKey(locals), page.id).catch(() => null) : null
+	]);
 	return {
 		page,
 		doc: parseWiki(body),
 		// A rough reading time for the header (200 words a minute, at least one).
 		minutes: Math.max(1, Math.round(body.split(/\s+/).filter(Boolean).length / 200)),
 		// Picture sizes, so each picture keeps its space while it loads.
-		sizes: await assetSizes(env.DB, assetIdsIn(body)),
+		sizes,
 		crumbs: breadcrumb(tree, page.id),
 		children: (node?.children ?? []).map(({ children: below, ...c }) => ({
 			...c,
@@ -54,15 +70,13 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 		next,
 		archived: !!page.archivedAt,
 		// "Source documents": only for people who have the library, and only what they may see.
-		sources: can(locals.roles, 'library.read')
-			? await libraryForGuide(env.DB, page.slug, { priv: seesPrivate(locals.roles) })
-			: [],
+		sources,
 		canEdit,
 		// Your own reading of this guide (docs/REFERENCE.md "Reading progress"). Not for a course lesson
 		// opened here (it is tracked inside its course), an archived guide, or someone without
 		// the guides.
 		track,
-		reading: track ? await readingOf(env.DB, personKey(locals), page.id).catch(() => null) : null,
+		reading,
 		// One "Open the ... trainer" link in the aside for a guide about a trainer's screen, for
 		// people who may open the trainers. The guide's own words are never touched.
 		trainer: mayOpenTrainers(locals.roles)

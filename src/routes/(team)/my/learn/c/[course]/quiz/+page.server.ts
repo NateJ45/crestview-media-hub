@@ -21,12 +21,17 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const rota = personKey(locals);
 	const course = await liveCourseFor(env.DB, locals.roles, params.course);
 	if (!course) error(404, 'That course is not open at the moment.');
-	const tries = (await attempts(env.DB, rota)).filter((a) => a.course === course.slug);
-	const done = (await lessonMarks(env.DB, rota)).filter((m) => m.course === course.slug).length;
 	const total = course.meta.lessons.length;
 	const n = doneParam(url, total);
-	// The attempt's own draw: a reload shows the same questions until they are marked.
-	const draw = course.meta.quiz.questions.length ? await openDraw(env.DB, rota, course) : null;
+	// Your tries, your ticks and the attempt's own draw (a reload shows the same questions until
+	// they are marked) are read together, after the course guard.
+	const [allTries, allMarks, draw] = await Promise.all([
+		attempts(env.DB, rota),
+		lessonMarks(env.DB, rota),
+		course.meta.quiz.questions.length ? openDraw(env.DB, rota, course) : null
+	]);
+	const tries = allTries.filter((a) => a.course === course.slug);
+	const done = allMarks.filter((m) => m.course === course.slug).length;
 	return {
 		course: { slug: course.slug, title: course.title },
 		quiz: publicQuiz(course.meta, draw?.ids, draw?.id ?? ''),
