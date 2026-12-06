@@ -10,6 +10,7 @@
 	import PhoneCard from '#lib/components/pwa/PhoneCard.svelte';
 	import InstallSteps from '#lib/components/pwa/InstallSteps.svelte';
 	import PasskeyRow from '#lib/components/team/PasskeyRow.svelte';
+	import StudioCredit from '#lib/components/StudioCredit.svelte';
 	import {
 		Button,
 		PageHeader,
@@ -239,4 +240,5 @@
 			</SettingRow>
 		</SettingsGroup>
 	</SettingsPage>
+	<StudioCredit align="center" space />
 </div>

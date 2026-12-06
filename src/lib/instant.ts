@@ -67,6 +67,56 @@ export function isInstantMemory(path: string): boolean {
 	);
 }
 
+/**
+ * Pages worth getting ready before anyone asks (hooks.client.ts warms them in a quiet moment,
+ * only where the frame shows a link to them): the frame's own read places, a subset of
+ * `isInstantMemory`. Never a page whose load records the visit (Team news marks itself seen),
+ * so getting a page ready never changes anything.
+ */
+export const WARM_PATHS: readonly string[] = [
+	'/my/rota',
+	'/my/team',
+	'/my/gear',
+	'/my/series',
+	'/my/brand',
+	'/my/learn',
+	'/my/learn/library',
+	'/my/learn/progress',
+	'/my/help',
+	'/wiki',
+	'/worship/order',
+	'/admin/health',
+	'/admin/report',
+	'/admin/content',
+	'/admin/gear'
+];
+
+/**
+ * Writes that change nothing a kept page shows in a way that matters before its fresh data
+ * lands (every copy shown is followed by a fresh read in the same visit): chat, read and seen
+ * markers, reading progress, presence, push bookkeeping, search feedback, live captions. They
+ * leave the tab's copies alone; every other write still drops them all.
+ */
+export function isQuietWrite(path: string): boolean {
+	return (
+		path.startsWith('/my/chat/') ||
+		path.startsWith('/push/') ||
+		path.startsWith('/search.json/') ||
+		path.startsWith('/captions/') ||
+		[
+			'/my/home/mark',
+			'/my/learn/mark',
+			'/my/learn/reading',
+			'/my/learn/xp',
+			'/my/thanks/seen',
+			'/my/nav/group',
+			'/tours/mark',
+			'/wiki/helpful.json',
+			'/csp-report'
+		].includes(path)
+	);
+}
+
 export interface InstantEntry {
 	body: string;
 	status: number;
@@ -80,6 +130,8 @@ export interface InstantDeps {
 	origin: string;
 	/** The fresh data differs from what was shown: reload this page's data. */
 	onFresh: (path: string) => void;
+	/** A write dropped every copy (hooks.client.ts gets the frame's places ready again). */
+	onClear?: () => void;
 }
 
 export const TTL_MS = 5 * 60_000;
@@ -112,6 +164,9 @@ function cacheable(res: Response, body: string): boolean {
 export function createInstantFetch(deps: InstantDeps) {
 	const store = new Map<string, InstantEntry>();
 	let owner: string | null = null;
+	// The page being refreshed in place, and until when its reads skip the store. Other pages'
+	// copies stay usable: a press elsewhere during a refresh is still answered at once.
+	let freshPath: string | null = null;
 	let freshUntil = 0;
 
 	const clear = () => {
@@ -167,8 +222,13 @@ export function createInstantFetch(deps: InstantDeps) {
 		if (url.origin !== deps.origin) return deps.fetch(input, init);
 		// Anything written (a form, a tick, a sign-in or out) drops every copy: the next view
 		// of each page loads fresh, so a person never sees their own change missing.
+		// Background marks and chat (isQuietWrite) are not such a change and leave the copies be.
 		if (method !== 'GET') {
-			clear();
+			if (!isQuietWrite(url.pathname)) {
+				const had = store.size > 0;
+				clear();
+				if (had) deps.onClear?.();
+			}
 			return deps.fetch(input, init);
 		}
 		if (!url.pathname.endsWith(DATA) || !isInstantMemory(dataPagePath(url.pathname))) {
@@ -176,7 +236,7 @@ export function createInstantFetch(deps: InstantDeps) {
 		}
 		const key = dataKey(url);
 		const hit = store.get(key);
-		const fresh = deps.now() < freshUntil;
+		const fresh = deps.now() < freshUntil && dataPagePath(url.pathname) === freshPath;
 		if (hit && !fresh && deps.now() - hit.at < TTL_MS) {
 			void revalidate(url, key, hit);
 			return new Response(hit.body, { status: hit.status, headers: { 'content-type': hit.type } });
@@ -199,7 +259,8 @@ export function createInstantFetch(deps: InstantDeps) {
 	return {
 		fetch: instantFetch,
 		/** Reload this page's data now: reads skip the store for a moment and ask for fresh. */
-		beginRefresh() {
+		beginRefresh(path: string) {
+			freshPath = path;
 			freshUntil = deps.now() + FRESH_WINDOW_MS;
 		},
 		clear,

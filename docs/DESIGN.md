@@ -764,6 +764,26 @@ The Team area had grown from about seven items to fourteen and no longer fitted 
 - Each group is a quiet fold under the area heading (a 36px `button`, `aria-expanded`, a chevron, `transition:expand`, reduced motion fades). Open by default: Talk and whichever group holds the page you are on, so the current page is never hidden; the rest start folded, which is what keeps every group in view at 1280 by 800 with the Academy open. A fold shows a neutral unread count while shut (Chat's, never red). A hand choice is stored per person in D1 (`nav_groups`, migration 0159, `src/lib/server/nav-groups.ts`, POST `/my/nav/group`, layout data `navGroups`), never in the browser; a toggle on the group you are standing in lasts for that page only.
 - Pattern picks (patterns only): Productboard, Slite, Luma and Tines sidebars (headed, foldable groups under a few top areas, quiet chevrons).
 
+### Studio credit (2026-12-05)
+
+One quiet line, "Designed by Nixon Creative Studio", the name a link to the studio's site in a new
+tab. One component, `StudioCredit` (`src/lib/components/StudioCredit.svelte`; the name and address
+are in `src/lib/studio-credit.ts` and typed nowhere else), with a `tone` for where it sits:
+
+- **`pub`**: the last row of the public footer (`Closing`), under the wordmark, so every public
+  page and sign in carry it once. `--pub-quiet` words, `--pub-ink` name; the name is a full
+  44px target here (`ui:space`), 24px or more in the signed-in tones.
+- **`side`**: the end of the wide sidebar's foot, in line with the clock, every workspace
+  (`--side-label` words, `--side-ink` name, `--t-xs` like the clock's label). Hidden under 860px
+  of window height so the links never scroll for it.
+- **`hub`** (the default): the end of the phone's "More" sheet and the end of Settings, centred.
+
+It only ever sits where a page ends: never in a header, a card, the top rail, a live or console
+screen, the Booth TV, an email or a share card. `--t-sm`, one weight step up for the name, and a
+hairline that draws in from the left on hover and keyboard focus (colour and background-size
+only, nothing under reduced motion). No logo, no icon, no second line. A new place for it needs a
+reason; four is enough.
+
 ### Sidebar foot (built 2026-12-02)
 
 The wide sidebar's links scroll; under them, behind a hairline, a pinned foot that never scrolls
@@ -972,7 +992,7 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   focused field scrolls to above the Dock, never under it. On a touch screen the Dock also steps
   aside (opacity 0, `inert`) while a field in the closing form has focus and returns on blur.
 - **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds the pages: Creative team, Watch live, Learn the jobs (`morePages`), with Home (`homePage`) first on every page but home, since there the Dock holds that page's sections, each a row with a small 4:3 picture beside its name and blurb (Round 2, after the UI catalogue's `kinfolk` full-screen menu: `MENU_PHOTO` in `Dock.svelte`, approved photos only through `resolvePhoto`, `alt=""` and never captioned, a tinted panel when the photo is not public-ready; 72px wide on a phone, 96px from 720px; it zooms 8% on hover or focus, not under reduced motion), then "Team sign in" (or "Back to the hub"), "Try a Sunday", Appearance and Text size. Any link closes it.
-- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right; its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
+- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right, then the maker's credit as a last full row ("Studio credit"); its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
 - **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
   the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
   came from (`/my`, `/admin`, `/worship`, `/wiki`; kept for this tab), else their workspace home
@@ -4785,6 +4805,10 @@ person, give or take away a role. Nothing here gets a phone-only layout.
 - **The ticket** (`CrewTicket`): under the room header, a framed ticket: a date stub (month in caps, day in `--font-num`, accent ink) split from the body by a dashed tear line, then the service name, and a line of facts with small icons (date, start time, room). A lamp with a word sits beside the name and wraps under it when narrow: "Crew room open" (accent wash, solid dot), "Read only after pack-down" or "Archived" (grey, ring, outlined dot). Never red or green: none of these is a live state or a fault. The header reads "Traditional crew" (the ticket carries the date); the rail row shows the service over "11:00 am · Sun, Dec 6" (and "Read only").
 - **Cover lines** (`CoverLines`): system rows, not bubbles, in one rounded group with hairline gaps on `--sf2`. Each row: a small square lamp in the job's colour (a dot while open; an outlined lamp with a tick once covered), a caps word ("Open", "Covered"), the sentence, and at most one action at the end ("I can do this", "You offered. A leader will put you in.", or a leader's "Find cover"). Rows rise in, 44px under `pointer: coarse`, and wrap their words under the lamp at 320px and in Large text.
 - **Read only:** the composer gives way to one quiet line, "Read only after pack-down. The words stay here for the crew until Wednesday." (archived: "This crew room is archived. Leaders can still read it."). The composer's placeholder in a crew room is "Message the crew".
+
+### Changing conversation (2026-12-05)
+
+A change of room or direct message is a swap in place, not a change of page: no slide, no cross-fade, no skeleton, and nothing arrives late that moves the messages. The frame (rail, header position, message bar) holds still and only the words change. A new strip, bar or column in a room must be there on the first paint (from the tab's copy, `chat-extras.ts`) or take no room until it is. Entering and leaving Chat keeps the ordinary page transition.
 
 ### Chat redesign: a channel-list layout (2026-12-05)
 
