@@ -349,3 +349,10 @@ export function contextMenu(node: HTMLElement, options: CtxOptions) {
 		}
 	};
 }
+
+/** `contextMenu` only when a shared component was given a menu (ListRow `menu`, search
+ *  `rowmenu`): without one the row is left alone, so the hub's link menu and the phone's own
+ *  long press stay exactly as they were. */
+export function optionalMenu(node: HTMLElement, build: Build | undefined) {
+	return build ? contextMenu(node, build) : {};
+}

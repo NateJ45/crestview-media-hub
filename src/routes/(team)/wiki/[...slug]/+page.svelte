@@ -117,7 +117,7 @@
 	<SharePanel url="{route.url.origin}/wiki/{p.slug}" name={p.title} />
 </Sheet>
 
-<PageAside compact measure="50rem" label="About this guide">
+<PageAside compact measure="44rem" label="About this guide">
 	<header class="gh">
 		<div class="bar">
 			<BackLink href={up.href} label={up.label} />
@@ -153,12 +153,17 @@
 			</p>
 		{/if}
 
-		<GuideCover {look} {section} />
+		<GuideCover {look} {section} href={data.crumbs[0] ? `/wiki/${data.crumbs[0].slug}` : '/wiki'} />
 		<h1>{p.title}</h1>
 		{#if p.summary}<p class="lede">{p.summary}</p>{/if}
 		<p class="meta" class:bare={!jobs.length}>
 			{#each jobs as j (j.id)}<Badge tone={j.tone}>{j.label}</Badge>{/each}
-			<span class="edited">{editedLine(p.updatedAt, p.updatedBy)}</span>
+			<span class="edited">
+				<Icon name="clock" size={16} />{data.minutes} min read · {editedLine(
+					p.updatedAt,
+					p.updatedBy
+				)}
+			</span>
 		</p>
 	</header>
 
@@ -175,15 +180,35 @@
 		<GuideBody doc={data.doc} pageKey={p.id} tickPrefix="cv-wiki-ticks" sizes={data.sizes} />
 	{/if}
 
-	<!-- Below the guide while the aside is folded; in the aside (same answer, same state) beside it. -->
+	<!-- Below the guide while the aside is folded; in the aside (same answer, same state) beside it.
+	     One calm panel (2026-12-05): the question and its two answers on one line, then who to ask,
+	     a fix to suggest and the way back to the search, as quiet links. -->
 	<section class="help pa-folded-only" aria-labelledby="help-h">
-		<h2 id="help-h" class="help-h">Did this guide help?</h2>
-		{@render helpBody()}
+		<div class="help-top">
+			<h2 id="help-h" class="help-h">Did this guide help?</h2>
+			{#if helped === null}
+				<div class="help-acts">
+					<Button variant="secondary" size="sm" icon="thumbs-up" onclick={() => answer('yes')}>
+						Yes
+					</Button>
+					<Button variant="secondary" size="sm" icon="thumbs-down" onclick={() => answer('no')}>
+						No, I'm stuck
+					</Button>
+				</div>
+			{/if}
+		</div>
+		{#if helped !== null}{@render helpBody()}{/if}
+		<div class="help-foot">
+			{#if p.ask && helped === null}<span>Who to ask: <strong>{p.ask}</strong></span>{/if}
+			<SuggestFix kind="confusing" {doing} />
+			{#if searchState.lastQuery}
+				<Button variant="quiet" size="sm" icon="search" onclick={() => backToSearch()}>
+					Back to search
+				</Button>
+			{/if}
+		</div>
 	</section>
-	<div class="after pa-folded-only">
-		<SuggestFix kind="confusing" {doing} />
-	</div>
-	<p class="edited-end">{editedLine(p.updatedAt, p.updatedBy)}</p>
+	<p class="edited-end">{data.minutes} min read. {editedLine(p.updatedAt, p.updatedBy)}</p>
 
 	<SourceDocs docs={data.sources} />
 
@@ -236,15 +261,9 @@
 		</nav>
 	{/if}
 
-	<!-- The way back to the results this guide came from; the aside has it when it is beside. -->
-	<div class="back-search pa-folded-only">
-		<Button variant="secondary" icon="search" onclick={() => backToSearch()}>
-			{searchState.lastQuery ? 'Back to search' : 'Search the guides'}
-		</Button>
-	</div>
-
 	{#snippet aside()}
-		<Card title="This guide" pad="md">
+		<!-- With no trainer link the card holds only the beside-only tools, so it folds away with them. -->
+		<Card class={trainer ? '' : 'pa-beside-only'} title="This guide" pad="md">
 			<!-- Print, share, checklist and edit are in the header tools while folded; the trainer link stays. -->
 			<div class="pa-beside-only">
 				<div class="pa-acts">
@@ -418,18 +437,13 @@
 			border-bottom: 1px solid var(--ln);
 		}
 		.meta .edited {
-			display: inline;
+			display: inline-flex;
+			align-items: center;
+			gap: var(--s-1h);
 		}
 		.edited-end {
 			display: none;
 		}
-	}
-	.after {
-		display: flex;
-		margin-top: calc(-1 * var(--s-3));
-	}
-	.back-search {
-		display: flex;
 	}
 	.kid-rows {
 		display: block;
@@ -444,23 +458,37 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-3);
-		padding: var(--s-6) 0 0;
-		border-top: 1px solid var(--ln);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+	}
+	.help-top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-4);
 	}
 	.help-h {
 		margin: 0;
 		font-size: var(--t-md);
 		font-weight: var(--w-bold);
 	}
+	.help-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--s-4);
+		padding-top: var(--s-2);
+		border-top: 1px solid var(--ln);
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
 	.help-acts {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-3);
-	}
-	/* The two answers share the row as equals; they wrap when the words do not fit (Large). */
-	.help > .help-acts > :global(.btn) {
-		flex: 1 1 0;
-		min-width: max-content;
 	}
 	.help-p {
 		margin: 0;
@@ -556,9 +584,7 @@
 	@media print {
 		.bar,
 		.help,
-		.after,
 		.edited-end,
-		.back-search,
 		.pn,
 		.kids {
 			display: none;
