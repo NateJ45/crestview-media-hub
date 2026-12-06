@@ -31,7 +31,7 @@ const AREA_RULES = [
 	[
 		'academy',
 		/^src\/routes\/\(team\)\/my\/learn\//,
-		/^src\/lib\/components\/(desk|practice|stream|slides|trainers|game|courses|academy|training|learning)\//
+		/^src\/lib\/components\/(desk|panels|practice|stream|slides|trainers|game|courses|academy|training|learning)\//
 	],
 	[
 		'kit',

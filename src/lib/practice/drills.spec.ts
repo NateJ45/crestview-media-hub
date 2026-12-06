@@ -24,12 +24,12 @@ import { inPlace, move, PATHS, scorePaths, startOrder } from './signal-path';
 import { questionsFrom, scoreQuestions } from './which-first';
 
 describe('the registry', () => {
-	it('has the fifteen drills, each with words as a text alternative', () => {
+	it('has the sixteen drills, each with words as a text alternative', () => {
 		expect(DRILLS.map((d) => d.id)).toEqual([...DRILL_IDS]);
 		for (const d of DRILLS) expect(d.words.length).toBeGreaterThan(40);
 		expect(drillsForPath('sound').map((d) => d.id)).toContain('find-the-fault');
 		expect(drillsForPath('sound').map((d) => d.id)).toContain('find-the-control');
-		// Find the control is played on the sound desk trainer; the rest on their own pages.
+		// Find the control is played on the sound desk trainer, Find it on a panel trainer; the rest on their own pages.
 		expect(DRILLS.map(drillHref)).toEqual([
 			'/my/learn/practice/on-cue',
 			'/my/learn/practice/frame-it',
@@ -45,7 +45,8 @@ describe('the registry', () => {
 			'/my/learn/practice/recap-clip',
 			'/my/learn/practice/on-air',
 			'/my/learn/practice/fix-or-flag',
-			'/my/learn/practice/trace-the-signal'
+			'/my/learn/practice/trace-the-signal',
+			'/my/learn/panels/atem-sdi-pro-iso?mode=find'
 		]);
 		// Every job has at least three drills of its own or shared.
 		for (const job of ['sound', 'pro', 'stream', 'camera', 'photo', 'video'])

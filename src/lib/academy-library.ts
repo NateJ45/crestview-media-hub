@@ -5,6 +5,7 @@
 import { TRAINING_INFO, TRAINING_JOBS, type TrainingJob } from './admin-info.js';
 import { DRILLS, drillHref } from './practice/drills.js';
 import { TRAINERS } from './trainers.js';
+import { PANELS } from './panels/index.js';
 import { readWord, type Reading } from './reading.js';
 
 export const LIBRARY_KINDS = [
@@ -175,6 +176,16 @@ export function libraryItems(input: {
 					summary: t.line,
 					href: t.href,
 					jobs: t.jobs.filter(isTrainingJob),
+					state: ''
+				})),
+				// The panel trainers (src/lib/panels): one practice item a panel, beside the trainers.
+				...PANELS.map((p): LibraryItem => ({
+					kind: 'practice',
+					id: `panel:${p.id}`,
+					title: p.name,
+					summary: p.line,
+					href: `/my/learn/panels/${p.id}`,
+					jobs: [p.job],
 					state: ''
 				})),
 				...DRILLS.map((d): LibraryItem => ({

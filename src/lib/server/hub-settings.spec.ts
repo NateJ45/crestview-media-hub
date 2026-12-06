@@ -33,7 +33,13 @@ const mine = {
 	trainingFormUrl: 'https://example.com/training',
 	problemFormUrl: 'https://example.com/problem',
 	liveEmbedUrl: 'https://example.com/live',
-	checked: { desk: true, slides: false, stream: false, order: true },
+	checked: {
+		desk: true,
+		slides: false,
+		stream: false,
+		order: true,
+		'panel-atem-sdi-pro-iso': false
+	},
 	youthAccount: false,
 	teamFocus: false,
 	coverCascade: false,

@@ -227,3 +227,14 @@ Phase 5a of the pro-tool pass (panel trainers are 5b, in their own files). One m
 - Decided: Walk the signal is breadth-first from a start box, so a split lists each branch in turn, and it walks installed parts only (the same set "Find the fault" uses). A loop ends where it comes back. It is a viewer mode, not a new page, and `?walk=` is read in the page so a gear page link costs no server trip.
 - Decided: the picked-box sheet gets a "Manual" button from the first manual link; the full list lives on the gear page.
 - Not done: nothing in the Academy Library lists the kit yet (comes with the panel trainers).
+
+## Panel trainers (2026-12-06)
+
+Phase 5b of the pro-tool pass. No migration. Built beside phase 5a (gear links, the gear page's "Learn the controls" link to `/my/learn/panels/<id>`, Walk the signal), which owns the gear files; this phase touches none of them.
+
+- Decided: a panel is data (`src/lib/panels`), and the flat drawing, the 3D view and the Find it drill all read it, so a second unit is one file and its id in `PANEL_IDS`.
+- Decided: labels are real HTML over the SVG, not SVG text, so a label never shrinks below its token size; the face scrolls sideways inside its own box under 0.64 px a unit and the grouped list is the full alternative on a phone.
+- Decided: groups are a select, not chips (no pill strip); the 3D view reuses three.js by dynamic import with no new dependency and has its own small orbit maths in `panel3d.ts` so the mesh list can be tested without WebGL.
+- Decided: the "Being checked" mark for panels lives with the others in Hub settings as `checked['panel-<id>']` (the settings type and form follow `PANEL_IDS`), so a new panel needs no settings code.
+- Decided: Find it is one drill (`find-on-panel`), on the Stream and camera shelf; the switcher's words are generic (no input or camera names, no church wiring) and stay "Being checked" until a leader ticks them off at the booth.
+- Not done: a search row for the trainers, a resume mark on the home page, and further panels (the booth's other units).

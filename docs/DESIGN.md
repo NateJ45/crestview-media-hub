@@ -4508,6 +4508,19 @@ docs/REFERENCE.md "Assigned learning". Two surfaces, one vocabulary.
 - **Drawing:** on demand only (no frame when nothing moves), paused off screen and in a hidden tab, pixel ratio at most 2, everything freed on leave (geometry, textures, environment, renderer and its context).
 - **Don't:** load three.js anywhere but this view; add post-processing or helper libraries; show a canvas before the model is ready; colour a control's state red or green; let a tap turn the desk.
 
+## Panel trainers (2026-12-06)
+
+`components/panels` on `/my/learn/panels/[id]` (docs/REFERENCE.md "Panel trainers"). The desk trainer's lesson for any unit with buttons, drawn from data.
+
+- **The face:** one dark console face (`--face`, `--faceink`, `--side-line`), the shapes in SVG underneath and a real button on top of each control. Every word on it is real text at `--t-xs`, so a label never shrinks with the drawing. Below its smallest size (0.64 px a unit) the face scrolls sideways inside its own box, never the page; the list under it is the complete alternative.
+- **Hit areas:** a control's box is its hit area and is never under 44px at the smallest drawing (a spec holds every panel to it). Neighbours never overlap.
+- **State has a word:** selected is a filled well and a ring, "This one" and "Your pick" are words in the list; the drawing's ring is a second cue only. Nothing is red or green.
+- **Groups:** a select ("Show"), never chips; it dims the drawing outside the group and narrows the list. Each group has a thin frame and a quiet caption on the face.
+- **Words:** three short parts, "What it does", "On a Sunday", "When it looks wrong", in a card beside the face from 1024px and below it on a phone, announced politely when a control changes. Until a leader ticks the panel's mark, the header chip and one line in the card say "Being checked".
+- **3D:** the same face as a body with a thin frame per group and solid caps, in the face and ink tokens, lit softly. The canvas is a pointer shortcut and takes the arrow keys and Home; the turn buttons (Turn left, Turn right, Tilt up, Tilt down, Back to the front) do everything it does (WCAG 2.2, 2.5.7). Reduced motion jumps, nothing auto-rotates; drawn only on demand and freed on leave.
+- **Find it:** the desk's Check yourself layout (prompt, drawing, list, answer card), one pick each, calm lines, a round of six, no clock.
+- **Don't:** a pill strip for groups, a label drawn inside the SVG at a scaled size, a second 3D library, red or green for a control's state, the maker's artwork or text.
+
 ## Slides trainer (2026-11-30)
 
 `slides/SlidesExplore`, `slides/SlidesFollow` and `slides/SlidesScreen` on `/my/learn/slides` (docs/REFERENCE.md "Slides trainer"). A practice slides computer for distance training, drawn with our own components: it keeps the regions a volunteer meets on a Sunday and teaches the Sunday task, never the vendor's screens.
