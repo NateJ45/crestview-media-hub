@@ -3,6 +3,7 @@
 	// edit. A problem the server finds shows beside its field. No dates are typed for a job that
 	// has been done: its next date is rolled from the last "Done".
 	import { enhance } from '$app/forms';
+	import { showFirstProblem } from '#lib/forms/first-problem.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { UPKEEP_LIMITS, type UpkeepJob, type UpkeepProblems } from '#lib/gear-upkeep.js';
 
@@ -44,10 +45,11 @@
 	class="form"
 	use:enhance={() => {
 		busy = true;
-		return async ({ result, update }) => {
+		return async ({ result, update, formElement }) => {
 			busy = false;
 			await update({ reset: false });
 			if (result.type === 'success') onsaved();
+			else if (result.type === 'failure') await showFirstProblem(formElement);
 		};
 	}}
 >

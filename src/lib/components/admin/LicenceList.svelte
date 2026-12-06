@@ -7,6 +7,7 @@
 	// login, and the form says so. Archived licences sit under their own chip and can come back;
 	// nothing is deleted.
 	import { enhance } from '$app/forms';
+	import { showFirstProblem } from '#lib/forms/first-problem.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
@@ -298,10 +299,11 @@
 		novalidate
 		use:enhance={() => {
 			busy = true;
-			return async ({ result, update }) => {
+			return async ({ result, update, formElement }) => {
 				busy = false;
 				if (result.type === 'failure') {
 					problems = (result.data?.problems ?? {}) as LicenceProblems;
+					await showFirstProblem(formElement);
 					return;
 				}
 				await update({ reset: false });

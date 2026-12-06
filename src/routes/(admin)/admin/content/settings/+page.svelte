@@ -390,8 +390,8 @@
 			<Hidden fields={{ baseUpdatedAt: base }} />
 
 			<p style="margin: 0; color: var(--ink3); max-width: 72ch">
-				Where the Google Forms and the Watch page player are, and which pages still say they are
-				being checked. Both change what volunteers see the moment you save.
+				Form links, the Watch page player, leaders and faces, the chat and team switches, and which
+				pages still say they are being checked. Saving changes what people see straight away.
 			</p>
 			<SectionIndex {sections} bind:current titled={false} label="Settings sections">
 				{#snippet section(sec)}

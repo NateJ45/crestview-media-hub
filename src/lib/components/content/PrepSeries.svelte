@@ -5,8 +5,9 @@
 	// art stands and the artwork itself. A row or a block opens the one sheet, which also holds
 	// Archive; nothing is deleted. Art that is past its due date is a calm fact in words, never
 	// red.
-	import { enhance } from '$app/forms';
-	import { menuAction } from '#lib/forms/enhance.js';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { menuAction, postAction } from '#lib/forms/enhance.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import {
 		Button,
 		Chip,
@@ -154,6 +155,20 @@
 	}
 	const picked = $derived(data.choices.find((c) => c.ref === `media:${artMedia}`));
 	const editing = $derived(data.series.find((x) => x.id === id));
+	/** Archive is one tap, so the toast offers the series back. */
+	const offerBack = (seriesId: string, name: string) =>
+		toast.show({
+			message: `Archived ${name}.`,
+			undo: () => postAction('?/restore&id=' + seriesId, {})
+		});
+	const archiving =
+		(seriesId: string, name: string): SubmitFunction =>
+		() =>
+		async ({ result, update }) => {
+			open = false;
+			await update({ reset: false });
+			if (result.type === 'success') offerBack(seriesId, name);
+		};
 </script>
 
 <ContentHeader {status}>
@@ -224,7 +239,15 @@
 			!s.archivedAt && {
 				label: 'Archive',
 				icon: 'archive',
-				onselect: () => menuAction('?/archive&id=' + s.id, {})
+				onselect: async () => {
+					await menuAction('?/archive&id=' + s.id, {});
+					offerBack(s.id, s.title);
+				}
+			},
+			!!s.archivedAt && {
+				label: 'Bring back',
+				icon: 'history',
+				onselect: () => menuAction('?/restore&id=' + s.id, {}, 'Brought back.')
 			}
 		]
 	]}
@@ -261,9 +284,20 @@
 			Edit
 		</Button>
 		{#if !s.archivedAt}
-			<form method="POST" action="?/archive&id={s.id}" use:enhance style="display: inline">
+			<form
+				method="POST"
+				action="?/archive&id={s.id}"
+				use:enhance={archiving(s.id, s.title)}
+				style="display: inline"
+			>
 				<Button type="submit" variant="quiet" size="sm" aria-label="Archive {s.title}">
 					Archive
+				</Button>
+			</form>
+		{:else}
+			<form method="POST" action="?/restore&id={s.id}" use:enhance style="display: inline">
+				<Button type="submit" variant="quiet" size="sm" aria-label="Bring back {s.title}">
+					Bring back
 				</Button>
 			</form>
 		{/if}
@@ -373,11 +407,7 @@
 			method="POST"
 			action="?/archive&id={id}"
 			class="put-away"
-			use:enhance={() =>
-				async ({ update }) => {
-					open = false;
-					await update({ reset: false });
-				}}
+			use:enhance={archiving(id, title)}
 		>
 			<Button type="submit" variant="quiet">Archive this series</Button>
 		</form>

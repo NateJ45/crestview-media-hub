@@ -6,7 +6,13 @@ import { fail } from '@sveltejs/kit';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
-import { archiveSeries, listSeries, prepChoices, saveSeries } from '#lib/server/prep.js';
+import {
+	archiveSeries,
+	listSeries,
+	prepChoices,
+	restoreSeries,
+	saveSeries
+} from '#lib/server/prep.js';
 import { PREP_PROBLEM_WORDS } from '#lib/prep.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -33,5 +39,11 @@ export const actions: Actions = {
 		const ok = await archiveSeries(env.DB, url.searchParams.get('id') ?? '', rota);
 		if (!ok) return fail(404, { message: PREP_PROBLEM_WORDS.missing });
 		return { archived: true };
+	},
+	restore: async ({ locals, url }) => {
+		const { rota } = requireCan(locals, 'prep.manage', url);
+		const ok = await restoreSeries(env.DB, url.searchParams.get('id') ?? '', rota);
+		if (!ok) return fail(404, { message: PREP_PROBLEM_WORDS.missing });
+		return { restored: true };
 	}
 };

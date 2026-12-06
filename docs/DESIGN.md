@@ -1218,6 +1218,7 @@ scroll, is the web version of it.
 
 Every press gets an answer on screen within 100ms, however slow the save (a Sheet write: 10 to 20 s).
 
+- **A refused form shows why.** A long form puts each message beside its field, which can be far above the button, so focus moves to the first field marked `aria-invalid` (`showFirstProblem`, `#lib/forms/first-problem.ts`). `busyEnhance` does it itself; a hand-written `enhance` calls it on a failure.
 - **Busy buttons.** `Button busy`: a spinner where the icon goes (or in the left padding), disabled,
   `aria-busy`, same width; reduced motion: a still dot. Forms use `use:busyEnhance`
   (`#lib/forms/enhance.ts`): drops a second submit, keeps no-JS posts and `form` working, `toast:

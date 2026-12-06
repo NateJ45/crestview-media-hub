@@ -14,6 +14,7 @@
 import { deserialize, enhance, type ActionResult, type SubmitFunction } from '$app/forms';
 import { invalidateAll } from '$app/navigation';
 import { toast } from '#lib/toast.svelte.js';
+import { showFirstProblem } from './first-problem.js';
 
 export interface BusyEnhanceOptions {
 	/** Told true when the post goes out and false when the answer is shown. */
@@ -105,6 +106,7 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 					const t = toastFor(result, opts.success);
 					if (t) toast.show(t);
 				}
+				if (result.type === 'failure') await showFirstProblem(node);
 				opts.after?.(result);
 			} finally {
 				inFlight = false;

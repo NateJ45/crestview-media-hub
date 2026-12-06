@@ -10,6 +10,7 @@ import {
 	archiveNeed,
 	listNeeds,
 	listSeries,
+	restoreNeed,
 	saveNeed,
 	setNeedStatus
 } from '#lib/server/prep.js';
@@ -68,6 +69,12 @@ export const actions: Actions = {
 		const ok = await archiveNeed(env.DB, url.searchParams.get('id') ?? '', rota);
 		if (!ok) return fail(404, { message: PREP_PROBLEM_WORDS.missing });
 		return { archived: true };
+	},
+	restore: async ({ locals, url }) => {
+		const { rota } = requireCan(locals, 'prep.manage', url);
+		const ok = await restoreNeed(env.DB, url.searchParams.get('id') ?? '', rota);
+		if (!ok) return fail(404, { message: PREP_PROBLEM_WORDS.missing });
+		return { restored: true };
 	},
 	usual: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'prep.manage', url);

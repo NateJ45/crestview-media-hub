@@ -10,7 +10,9 @@
 	// "Add what we need" in the header opens the sheet for any coming Sunday. "Add the usual
 	// four" is offered while a Sunday has fewer than four things, so a full week keeps one add.
 	// On a phone a thing's status and Edit share one line, and Remove waits in the sheet.
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { postAction } from '#lib/forms/enhance.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { Button, Card, EmptyState, Field, Sheet, StatusChip } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
@@ -95,6 +97,19 @@
 		open = true;
 	}
 	const dueAt = $derived(dueDate && dueTime ? `${dueDate}T${dueTime}` : '');
+	/** Remove, then offer it back: the row goes on one tap. */
+	const removing =
+		(needId: string, words: string): SubmitFunction =>
+		() =>
+		async ({ result, update }) => {
+			open = false;
+			await update({ reset: false });
+			if (result.type === 'success')
+				toast.show({
+					message: `Removed ${words}.`,
+					undo: () => postAction('?/restore&id=' + needId, {})
+				});
+		};
 </script>
 
 <ContentHeader {status}>
@@ -243,7 +258,11 @@
 												>
 													Edit
 												</Button>
-												<form method="POST" action="?/archive&id={n.id}" use:enhance>
+												<form
+													method="POST"
+													action="?/archive&id={n.id}"
+													use:enhance={removing(n.id, n.what)}
+												>
 													<Button
 														type="submit"
 														variant="quiet"
@@ -347,11 +366,7 @@
 			method="POST"
 			action="?/archive&id={id}"
 			class="put-away"
-			use:enhance={() =>
-				async ({ update }) => {
-					open = false;
-					await update({ reset: false });
-				}}
+			use:enhance={removing(id, what)}
 		>
 			<Button type="submit" variant="quiet">Remove this from the list</Button>
 		</form>
