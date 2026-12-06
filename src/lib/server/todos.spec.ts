@@ -175,6 +175,25 @@ describe('routines', () => {
 		// the next Sunday is a new period
 		expect(await runRoutines(db, '2026-12-11')).toBe(1);
 	});
+	it('a view with nothing new to make sends no write (two reads, however many routines)', async () => {
+		await createRoutine(db, weekly, null, 'Jordan');
+		await createRoutine(db, { ...weekly, title: 'Wipe the lenses' }, null, 'Jordan');
+		expect(await runRoutines(db, TODAY)).toBe(2);
+		const sent: string[] = [];
+		const prepare = db.prepare.bind(db);
+		db.prepare = ((sql: string) => {
+			sent.push(sql.trim().slice(0, 6).toUpperCase());
+			return prepare(sql);
+		}) as typeof db.prepare;
+		expect(await runRoutines(db, TODAY)).toBe(0);
+		expect(sent).toEqual(['SELECT', 'SELECT']);
+		// One made by hand elsewhere is still only made once: the others are untouched.
+		await createRoutine(db, { ...weekly, title: 'Charge the radios' }, null, 'Jordan');
+		sent.length = 0;
+		expect(await runRoutines(db, TODAY)).toBe(1);
+		expect(sent.filter((s) => s === 'INSERT')).toHaveLength(1);
+		expect(await listTodos(db)).toHaveLength(3);
+	});
 	it('does not make a to-do while paused or after it is removed', async () => {
 		const r = await createRoutine(db, weekly, 'Sam', 'Jordan');
 		if (!r.ok) throw new Error('x');

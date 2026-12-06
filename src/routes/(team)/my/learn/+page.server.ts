@@ -63,15 +63,18 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				? jobsFrom(xpFull.paths, live, courses.list)
 				: await academyJobs(env.DB, rota, live, courses.list)
 			: [];
-	const guides = await academyGuides(
-		env.DB,
-		jobs.filter((j) => j.mine).map((j) => j.tone),
-		live
-	);
+	// The trouble guide and what leaders gave this person (docs/REFERENCE.md "Assigned
+	// learning": their own list only, rota people only, never a failure for the page) are read
+	// together.
+	const [guides, assigned] = await Promise.all([
+		academyGuides(
+			env.DB,
+			jobs.filter((j) => j.mine).map((j) => j.tone),
+			live
+		),
+		rota ? assignedFor(env.DB, rota).catch(() => []) : []
+	]);
 	const fresh = courses.list.find((c) => c.progress.state === 'not-started') ?? null;
-	// What leaders gave this person (docs/REFERENCE.md "Assigned learning"): their own list only, rota people
-	// only, never a failure for the page.
-	const assigned = rota ? await assignedFor(env.DB, rota).catch(() => []) : [];
 	return {
 		assigned,
 		name: locals.rota ?? '',

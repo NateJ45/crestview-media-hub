@@ -219,25 +219,19 @@
 		background: var(--sf2);
 		border: 1px solid var(--ln);
 	}
+	/* From 700px (polish 2026-12-05): the playlist on the left; on the right Next up and Live side
+	   by side, the four actions in one row under them, then the item's slides. The Live screen
+	   leads and the next press sits right under it (it was a third column with a tall empty
+	   middle when an item had one slide). */
 	@container slides (min-width: 700px) {
 		.screen {
-			grid-template-columns: minmax(11rem, 0.8fr) minmax(0, 2fr);
+			grid-template-columns: minmax(11rem, 0.7fr) minmax(0, 2fr);
 			grid-template-areas:
 				'practice practice'
 				'playlist outputs'
 				'playlist actions'
-				'grid grid';
-			grid-template-rows: auto auto 1fr auto;
-		}
-	}
-	@container slides (min-width: 1000px) {
-		.screen {
-			grid-template-columns: minmax(12rem, 0.75fr) minmax(0, 2fr) minmax(15rem, 1fr);
-			grid-template-areas:
-				'practice practice practice'
-				'playlist grid outputs'
-				'playlist grid actions';
-			grid-template-rows: auto auto 1fr;
+				'playlist grid';
+			grid-template-rows: auto auto auto 1fr;
 		}
 	}
 	.practice {
@@ -263,11 +257,6 @@
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
 		gap: var(--s-3);
 		align-items: start;
-	}
-	@container slides (min-width: 1000px) {
-		.outputs {
-			grid-template-columns: minmax(0, 1fr);
-		}
 	}
 	/* During a run on a phone: the actions dock at the bottom, above the tab bar, with the
 	   leader's line, and the playlist folds behind a button. Wider screens show it all. */
@@ -327,7 +316,7 @@
 		gap: var(--s-2);
 		align-content: start;
 	}
-	@container slides (min-width: 460px) and (max-width: 999px) {
+	@container slides (min-width: 460px) {
 		.actions {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}

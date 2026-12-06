@@ -13,6 +13,9 @@
 	// keys, Esc, a Sheet of 48px rows on touch). It is lit, and names the page, when `current` is one
 	// of them, so a strip never shows nothing selected. DESIGN.md "Frame", "Leader tabs".
 	import { onMount } from 'svelte';
+	import { navigating, page } from '$app/state';
+	import { slideMark } from '#lib/motion.js';
+	import { shownTab } from '#lib/nav-pending.js';
 	import Icon from '../Icon.svelte';
 	import Menu from './Menu.svelte';
 	import { sem as lookup, semKeyForPath } from '#lib/semantics.js';
@@ -21,7 +24,7 @@
 
 	let {
 		items: given,
-		current,
+		current: own,
 		label = 'Views',
 		tour,
 		stay = false,
@@ -49,6 +52,15 @@
 	const MAX_TABS = 5;
 	const items = $derived(given.slice(0, MAX_TABS));
 	const overflow = $derived([...given.slice(MAX_TABS), ...extra]);
+	// The pressed tab is current at once, while its view is still on its way (nav-pending.ts).
+	const current = $derived(
+		shownTab(
+			[...given, ...extra].map((i) => i.href),
+			own,
+			page.url,
+			navigating.to?.url
+		)
+	);
 	const overflowOn = $derived(overflow.find((o) => o.href === current));
 	// Below 640px a row of more than three views cannot fit, and a scrolling row cuts a label in
 	// half. So it folds (CSS only, no flash): the current tab stays in the row and every other
@@ -141,6 +153,7 @@
 	aria-label={label}
 	data-sveltekit-preload-code="viewport"
 	class="tabs"
+	use:slideMark={{ key: current, mark: '.tab .mark', glide: !!navigating.to }}
 	class:wide-only={phone === 'chips'}
 	class:more-left={more.left}
 	class:more-right={more.right}

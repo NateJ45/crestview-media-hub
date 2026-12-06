@@ -12,6 +12,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { shortDate } from '#lib/team.js';
+	import { viewParam } from '#lib/view-param.js';
 	import RotaDayList from '#lib/components/team/RotaDayList.svelte';
 	import RotaGrid from '#lib/components/team/RotaGrid.svelte';
 	import { plural } from '#lib/format.js';
@@ -32,8 +33,15 @@
 	let { data }: PageProps = $props();
 
 	// The view and the span live in the URL (?view=person, ?when=past), so a shared link opens
-	// the same one.
-	const view = $derived(data.view);
+	// the same one. The view and the person (?who=) only re-slice what the page holds, so they
+	// are read here and not by the load: switching them never goes to the server
+	// (src/lib/view-param.ts). Only the span (?when=) is different data.
+	const view = $derived(viewParam(page.url, 'view', ['sunday', 'person'] as const, 'sunday'));
+	// One person's Sundays: only a name already on this page, anything else is nobody.
+	const who = $derived.by(() => {
+		const asked = page.url.searchParams.get('who') ?? '';
+		return data.people.find((p) => p.name === asked)?.name ?? null;
+	});
 	const past = $derived(data.when === 'past');
 	const whenHref = (v: 'ahead' | 'past') => {
 		const u = new URL(page.url.href);
@@ -149,7 +157,7 @@
 				links={data.links}
 				{past}
 				{view}
-				who={data.who}
+				{who}
 			/>
 		</div>
 	{/if}
@@ -166,7 +174,7 @@
 				people={data.people}
 				profiles={data.links.profiles}
 				{past}
-				who={data.who}
+				{who}
 			/>
 		</div>
 	{:else}

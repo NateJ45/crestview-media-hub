@@ -5,6 +5,7 @@ import {
 	archiveBrandFile,
 	brandSniff,
 	getBrandFile,
+	getBrandFilesMany,
 	getBrandKit,
 	listBrandFiles,
 	publishBrandList,
@@ -85,6 +86,24 @@ describe('the files shelf', () => {
 		expect(await listBrandFiles(db, { archived: true })).toHaveLength(1);
 		expect(await unarchiveBrandFile(db, r.file.id, 'Sam')).toBe(true);
 		expect(r2.store.size).toBe(1);
+	});
+
+	it('reads many files in one query, the same rows as one at a time', async () => {
+		const a = await storeBrandFile(db, r2, blob(PNG, 'a.png'), 'Sam');
+		const b = await storeBrandFile(db, r2, blob(PNG, 'b.png'), 'Sam');
+		if (!a.ok || !b.ok) throw new Error('x');
+		await archiveBrandFile(db, b.file.id, 'Sam');
+		const many = await getBrandFilesMany(db, [
+			a.file.id,
+			b.file.id,
+			a.file.id,
+			'../x',
+			'f'.repeat(32)
+		]);
+		expect(many.map((f) => f.name).sort()).toEqual(['a.png', 'b.png']);
+		// An archived file comes back marked, as from getBrandFile: the page leaves it out.
+		expect(many.find((f) => f.id === b.file.id)?.status).toBe('archived');
+		expect(await getBrandFilesMany(db, [])).toEqual([]);
 	});
 
 	it('only answers for a real file id', async () => {
