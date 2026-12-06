@@ -11,6 +11,8 @@ export interface DevotionsLine {
 	date: string;
 	/** Plain text, first piece only (a title and a short opening), no Scripture words. */
 	text: string;
+	/** Where the line's Open goes: the piece it names on the reading page. */
+	href: string;
 }
 
 /**
@@ -18,15 +20,20 @@ export interface DevotionsLine {
  * words are the one place people can read it in full: the hub's reading page), then the week's
  * catechism question. No NIV text here: Scripture stays on the pages that carry Biblica's notice.
  */
-export function devotionsLine(f: FaithHome): DevotionsLine | null {
+export function devotionsLine(f: FaithHome, officeOnFile = false): DevotionsLine | null {
 	const d = f.devotional.morning;
 	const parts: string[] = [];
 	if (d) parts.push(`Morning with Spurgeon${d.ref ? `, ${d.ref}` : ''}.`);
 	if (f.catechism) parts.push(`Shorter Catechism, question ${f.catechism.n}: ${f.catechism.q}`);
 	if (!parts.length) return null;
+	// Deep links: straight to the piece the line names, and to the morning's office when it is on
+	// file (the line is posted once, early in the church's day).
+	const href = d ? '/my/faith#morning' : '/my/faith#catechism';
+	const office = officeOnFile ? ' Morning Prayer: /my/office?office=morning' : '';
 	return {
 		room: 'devotions',
 		date: f.today,
-		text: `${parts.join(' ')} Today’s reading: /my/faith`
+		text: `${parts.join(' ')} Today’s reading: ${href}${office}`,
+		href
 	};
 }
