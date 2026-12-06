@@ -18,8 +18,7 @@
 		PageHeader,
 		Segmented,
 		Sheet,
-		StageBoard,
-		Toolbar
+		StageBoard
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import SermonPanel from '#lib/components/social/SermonPanel.svelte';
@@ -73,6 +72,11 @@
 	};
 
 	const line = $derived(postedLine(data.posted));
+	const countLine = $derived.by(() => {
+		const n = data.posts.length;
+		const out = data.posts.filter((p) => p.stage === 'posted').length;
+		return n ? `${n} ${n === 1 ? 'post' : 'posts'} planned, ${out} out` : 'Nothing planned yet';
+	});
 	const isThisWeek = $derived(data.week === data.thisWeek);
 	const editLists = $derived(editLinkFor('social', page.data.myRoles));
 	const dayOptions = $derived([
@@ -103,7 +107,7 @@
 		lede={youth
 			? "Plan the week's posts for the youth Instagram and TikTok: make them, ask an adult approver to check them, and mark what went out."
 			: "Plan the week's posts for Instagram and Facebook: make them, check them, and mark what went out."}
-		status={isThisWeek ? `This week, ${data.weekWords}` : data.weekWords}
+		status={countLine}
 	>
 		{#snippet actions()}
 			{#if youth && data.youthLists}<YouthWorry lines={data.youthLists.worry} />{/if}
@@ -129,33 +133,11 @@
 		prev={data.prev}
 		next={data.next}
 		{isThisWeek}
+		weekWords={data.weekWords}
 		{line}
 		mix={youth ? [] : data.mix}
 		account={data.account}
-	/>
-
-	{#if youth && data.canYouthApprove}
-		<YouthWaiting items={data.waitingForCheck} />
-	{/if}
-
-	{#if form && 'message' in form && form.message}
-		<Notice bad>{form.message}</Notice>
-	{/if}
-
-	{#if !youth}
-		<SermonPanel
-			week={data.week}
-			sermon={data.sermon}
-			clips={data.clips}
-			canApprove={data.canApprove}
-			canManage={data.canManage}
-			{sermonMessage}
-			{clipMessage}
-		/>
-	{/if}
-
-	<!-- One row of chips on a phone (SocialTabs): the view switch sits behind "Filter" there. -->
-	<Toolbar label="How to group the posts" sheetTitle="View" active={view === 'day' ? 1 : 0}>
+	>
 		{#snippet end()}
 			<Segmented
 				name="social-view"
@@ -167,7 +149,15 @@
 				bind:value={view}
 			/>
 		{/snippet}
-	</Toolbar>
+	</WeekGlance>
+
+	{#if youth && data.canYouthApprove}
+		<YouthWaiting items={data.waitingForCheck} />
+	{/if}
+
+	{#if form && 'message' in form && form.message}
+		<Notice bad>{form.message}</Notice>
+	{/if}
 
 	{#if view === 'day'}
 		<DayBoard
@@ -181,6 +171,7 @@
 	{:else}
 		<StageBoard
 			tour="social-board"
+			fit
 			label="Posts for {data.weekWords}"
 			{stages}
 			cards={data.posts}
@@ -210,12 +201,30 @@
 		</StageBoard>
 	{/if}
 
-	{#if !youth && data.reposts.length}
-		<RepostPanel ideas={data.reposts} week={data.week} />
-	{/if}
-
-	{#if !youth && data.policy.length}
-		<PostingRules policy={data.policy} editLink={editLists} />
+	{#if !youth}
+		<!-- Under the board: the sermon's clip marks beside the week's quieter cards (2fr and 1fr
+		     from 1280px, one after the other below). -->
+		<div class="today-cols below" class:solo={!data.reposts.length && !data.policy.length}>
+			<div class="stack">
+				<SermonPanel
+					week={data.week}
+					sermon={data.sermon}
+					clips={data.clips}
+					canApprove={data.canApprove}
+					canManage={data.canManage}
+					{sermonMessage}
+					{clipMessage}
+				/>
+			</div>
+			{#if data.reposts.length || data.policy.length}
+				<div class="stack side">
+					{#if data.reposts.length}<RepostPanel ideas={data.reposts} week={data.week} />{/if}
+					{#if data.policy.length}
+						<PostingRules policy={data.policy} editLink={editLists} />
+					{/if}
+				</div>
+			{/if}
+		</div>
 	{/if}
 </div>
 
