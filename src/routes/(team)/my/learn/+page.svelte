@@ -123,7 +123,7 @@
 			{#if data.hasCourses !== false}
 				<ListRow
 					title="Courses"
-					meta="Short lessons with a quiz"
+					meta="Short lessons with a final exam"
 					href="/my/learn/library?kind=course"
 					sem="courses"
 				/>

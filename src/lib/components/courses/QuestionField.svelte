@@ -4,8 +4,8 @@
 	// Move up and Move down buttons (no drag needed, WCAG 2.5.7); the current order always rides
 	// along as hidden inputs, so the form works without scripts too (the buttons need them).
 	// `answers` holds what the person has given, by question id: an index, a list of indexes, or
-	// the choice words in the current order. An order question always has an order, so it counts
-	// as answered from the start. Under the prompt sits the rule for its kind, in words: nothing
+	// the choice words in the current order. An order question always has an order to send; the
+	// stepper counts it once a row is moved or the person moves on. Under the prompt sits the rule for its kind, in words: nothing
 	// for one, the exact-set rule for many, how the arrows and numbers work for order. "Put them
 	// back" returns an order question to the order it was shown in.
 	import { onMount } from 'svelte';

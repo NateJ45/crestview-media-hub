@@ -118,7 +118,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 	{
 		id: 'courses',
 		name: 'Courses',
-		hint: 'Lessons and a short quiz for each topic.',
+		hint: 'Lessons and a short final exam for each topic.',
 		group: 'academy',
 		href: '/admin/courses',
 		cap: 'training.edit',

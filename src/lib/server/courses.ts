@@ -350,7 +350,7 @@ export async function submitQuiz(
 	const c = await liveCourse(db, course);
 	if (!c) return { ok: false, status: 404, message: 'That course is not open at the moment.' };
 	if (!c.meta.quiz.questions.length)
-		return { ok: false, status: 400, message: 'This course has no quiz yet.' };
+		return { ok: false, status: 400, message: 'This course has no final exam yet.' };
 	const draw = await db
 		.prepare(
 			`SELECT questions FROM course_draws WHERE id = ? AND person = ? AND course = ? AND used_at IS NULL`

@@ -80,8 +80,8 @@ export function milestones(
 		.sort((a, b) => a.at!.localeCompare(b.at!));
 	list.push({
 		id: 'first-pass',
-		label: 'First quiz passed',
-		detail: passes[0] ? passes[0].c.title : 'Pass any course quiz',
+		label: 'First exam passed',
+		detail: passes[0] ? passes[0].c.title : 'Pass any final exam',
 		earned: passes.length > 0,
 		at: passes[0]?.at ?? null
 	});

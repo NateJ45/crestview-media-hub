@@ -55,7 +55,13 @@ export const XP_SOURCES: Record<
 		how: 'Shadow 30, beside you 40, on your own 60'
 	},
 	lesson: { label: 'Lesson', points: 5, icon: 'play', hue: 'sky', how: 'Each lesson you tick' },
-	quiz: { label: 'Quiz passed', points: 30, icon: 'check', hue: 'orchid', how: 'Passing a quiz' },
+	quiz: {
+		label: 'Exam passed',
+		points: 30,
+		icon: 'check',
+		hue: 'orchid',
+		how: 'Passing a final exam'
+	},
 	'quiz-first': {
 		label: 'First-try pass',
 		points: 20,
@@ -68,7 +74,7 @@ export const XP_SOURCES: Record<
 		points: 40,
 		icon: 'layers',
 		hue: 'orchid',
-		how: 'Every lesson done and the quiz passed'
+		how: 'Every lesson done and the final exam passed'
 	},
 	path: {
 		label: 'Path finished',
@@ -277,7 +283,7 @@ export function xpEvents(f: XpFacts): XpEvent[] {
 			source: 'quiz',
 			points: XP_SOURCES.quiz.points,
 			at: first.at,
-			label: 'Quiz passed'
+			label: 'Exam passed'
 		});
 		if (firstTry) {
 			out.push({
@@ -576,7 +582,7 @@ export const QUEST_INFO: Record<QuestType, { label: string; icon: string; hue: G
 	step: { label: 'Path step', icon: 'route', hue: 'sky' },
 	signoff: { label: 'Sunday step', icon: 'clipboard', hue: 'iris' },
 	lesson: { label: 'Lesson', icon: 'play', hue: 'sky' },
-	quiz: { label: 'Quiz', icon: 'check', hue: 'orchid' },
+	quiz: { label: 'Exam', icon: 'check', hue: 'orchid' },
 	course: { label: 'Course', icon: 'layers', hue: 'orchid' }
 };
 
