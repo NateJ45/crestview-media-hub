@@ -502,6 +502,11 @@ describe('a leader adds a file by hand', () => {
 			NOW
 		);
 		expect(again).toMatchObject({ ok: true, replaced: true });
+		const junk = new TextEncoder().encode('plain words');
+		for (const fileName of ['notes.docx', 'notes.pdf', 'notes.doc'])
+			expect(await uploadWorshipDoc(db, r2, { fileName, bytes: junk }, 'Sam', NOW)).toMatchObject({
+				ok: false
+			});
 		expect(await docsSince(db, '2026-01-01')).toHaveLength(1);
 	});
 

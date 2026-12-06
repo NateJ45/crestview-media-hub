@@ -17,6 +17,7 @@ import {
 	archiveStreamRow,
 	hoursAfterDay,
 	listStream,
+	restoreStreamRow,
 	maybePullStream,
 	saveStreamRow,
 	streamHealthOn,
@@ -122,6 +123,10 @@ describe('typed rows', () => {
 			await archiveStreamRow(db, { date: '2026-11-29', service: '', platform: 'youtube' }, 'Pat')
 		).toBe(true);
 		expect(await listStream(db, '2026-01-01')).toHaveLength(0);
+		const key = { date: '2026-11-29', service: '', platform: 'youtube' };
+		expect(await restoreStreamRow(db, key, 'Pat')).toBe(true);
+		expect(await listStream(db, '2026-01-01')).toHaveLength(1);
+		expect(await restoreStreamRow(db, key, 'Pat')).toBe(false);
 		const audits = db.raw.prepare(`SELECT detail FROM audit WHERE action LIKE 'stream.%'`).all();
 		expect(JSON.stringify(audits)).not.toMatch(/Pat/);
 	});

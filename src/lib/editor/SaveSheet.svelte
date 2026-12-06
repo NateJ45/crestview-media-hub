@@ -55,6 +55,9 @@
 			maxlength={200}
 			autocomplete="off"
 		/>
+		{#if !note.trim()}
+			<p class="sheet-p">Pick an answer or type a few words, then {submitLabel}.</p>
+		{/if}
 		{#snippet footer()}
 			<Button type="submit" disabled={submitting || !note.trim()}>
 				{submitting ? 'Saving' : submitLabel}

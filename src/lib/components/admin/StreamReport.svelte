@@ -6,8 +6,9 @@
 	// header's one button. Counts and words only; nothing here is public. The chart reads as a
 	// table to a screen reader and the sentence above it says the same in words, so colour is
 	// never the only carrier.
-	import { enhance } from '$app/forms';
-	import { menuAction } from '#lib/forms/enhance.js';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { menuAction, postAction } from '#lib/forms/enhance.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { goto } from '$app/navigation';
 	import {
@@ -17,6 +18,7 @@
 		EmptyState,
 		Field,
 		FieldGroup,
+		Hidden,
 		FieldRow,
 		KpiStrip,
 		Sheet,
@@ -130,6 +132,49 @@
 	$effect.pre(() => {
 		if (!formDate) formDate = data.date || data.today;
 	});
+
+	// Correcting a row: the same sheet, with which stream it is held still and its numbers filled in.
+	type Row = (typeof data.rows)[number];
+	let editing = $state<Row | null>(null);
+	const clockWords = (s: number | null) =>
+		s === null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+	function edit(r: Row) {
+		editing = r;
+		formDate = r.date;
+		platform = r.platform;
+		service = r.service;
+		peak = String(r.peak ?? '');
+		v24 = String(r.views24h ?? '');
+		v7 = String(r.views7d ?? '');
+		watch = clockWords(r.avgWatchSeconds);
+		typing = true;
+	}
+	// Closing a correction empties the sheet, so the next "Type in a Sunday" starts clean.
+	$effect(() => {
+		if (typing || !editing) return;
+		editing = null;
+		peak = v24 = v7 = watch = service = '';
+		platform = 'youtube';
+	});
+
+	const keyOf = (r: Row) =>
+		`date=${r.date}&service=${encodeURIComponent(r.service)}&platform=${r.platform}`;
+	/** Remove is one tap, so the toast offers the row back. */
+	const offerBack = (r: Row) =>
+		toast.show({
+			message: `Removed ${r.service || 'Sunday'}, ${PLATFORM_WORDS[r.platform]}.`,
+			undo: () => postAction(`?/restore&${keyOf(r)}`, {})
+		});
+	const removing =
+		(r: Row): SubmitFunction =>
+		() => {
+			busy = 'archive';
+			return async ({ result, update }) => {
+				await update();
+				busy = '';
+				if (result.type === 'success') offerBack(r);
+			};
+		};
 </script>
 
 {#if !data.rows.length}
@@ -210,14 +255,14 @@
 											label: `${r.service || 'Sunday'}, ${PLATFORM_WORDS[r.platform]}`,
 											groups: [
 												[
+													{ label: 'Edit', icon: 'edit', onselect: () => edit(r) },
 													{
 														label: 'Remove',
 														icon: 'archive',
-														onselect: () =>
-															menuAction(
-																`?/archive&date=${r.date}&service=${encodeURIComponent(r.service)}&platform=${r.platform}`,
-																{}
-															)
+														onselect: async () => {
+															await menuAction(`?/archive&${keyOf(r)}`, {});
+															offerBack(r);
+														}
 													}
 												]
 											]
@@ -237,13 +282,10 @@
 							</td>
 							{#if data.canEdit}
 								<td>
-									<form
-										method="POST"
-										action="?/archive&date={r.date}&service={encodeURIComponent(
-											r.service
-										)}&platform={r.platform}"
-										use:enhance={submit('archive')}
-									>
+									<Button type="button" variant="quiet" size="sm" onclick={() => edit(r)}>
+										Edit
+									</Button>
+									<form method="POST" action="?/archive&{keyOf(r)}" use:enhance={removing(r)}>
 										<Button type="submit" variant="quiet" size="sm" busy={busy === 'archive'}>
 											Remove
 										</Button>
@@ -279,7 +321,7 @@
 {#if data.canEdit}
 	<Sheet
 		bind:open={typing}
-		title="Type in a Sunday"
+		title={editing ? 'Correct the numbers' : 'Type in a Sunday'}
 		subtitle="Counts only. Saved in the hub, nobody is emailed."
 		side="right"
 		size="tall"
@@ -287,32 +329,39 @@
 		note={typed ? 'A number you type replaces the one there.' : 'Fill in at least one number.'}
 	>
 		<form id="st-form" method="POST" action="?/save" use:enhance={submit('save')}>
-			<FieldGroup label="Which stream">
-				<Field
-					label="Sunday"
-					id="st-date"
-					name="date"
-					type="date"
-					max={data.today}
-					bind:value={formDate}
-				/>
-				<Field
-					label="Where it streamed"
-					id="st-platform"
-					name="platform"
-					type="select"
-					options={PLATFORMS.map((p) => ({ value: p, label: PLATFORM_WORDS[p] }))}
-					bind:value={platform}
-				/>
-				<Field
-					label="Service"
-					id="st-service"
-					name="service"
-					optional
-					hint="Like 9:30 am. Leave empty for the whole Sunday."
-					bind:value={service}
-				/>
-			</FieldGroup>
+			{#if editing}
+				<Hidden fields={{ date: formDate, platform, service }} />
+				<p class="say">
+					{fmtDay(editing.date)}, {editing.service || 'Sunday'}, {PLATFORM_WORDS[editing.platform]}
+				</p>
+			{:else}
+				<FieldGroup label="Which stream">
+					<Field
+						label="Sunday"
+						id="st-date"
+						name="date"
+						type="date"
+						max={data.today}
+						bind:value={formDate}
+					/>
+					<Field
+						label="Where it streamed"
+						id="st-platform"
+						name="platform"
+						type="select"
+						options={PLATFORMS.map((p) => ({ value: p, label: PLATFORM_WORDS[p] }))}
+						bind:value={platform}
+					/>
+					<Field
+						label="Service"
+						id="st-service"
+						name="service"
+						optional
+						hint="Like 9:30 am. Leave empty for the whole Sunday."
+						bind:value={service}
+					/>
+				</FieldGroup>
+			{/if}
 			<FieldGroup label="The numbers" hint="Leave a box empty when you do not have it yet.">
 				<FieldRow>
 					<Field
