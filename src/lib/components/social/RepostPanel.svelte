@@ -46,9 +46,6 @@
 </Card>
 
 <style>
-	:global(.reposts) {
-		margin-top: var(--s-5);
-	}
 	.lede {
 		margin: 0 0 var(--s-3);
 		color: var(--ink2);

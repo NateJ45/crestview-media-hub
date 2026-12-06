@@ -12,6 +12,7 @@
 	import SocialTabs from '#lib/components/social/SocialTabs.svelte';
 	import {
 		ActionBar,
+		Avatar,
 		Button,
 		Chip,
 		ChipRow,
@@ -125,7 +126,7 @@
 				<textarea
 					class="input"
 					name="body"
-					rows={wide ? 2 : 4}
+					rows={wide ? 3 : 4}
 					maxlength="1000"
 					bind:value={body}
 					bind:this={composer}
@@ -170,7 +171,9 @@
 			<p class="quiet" role="status">Check the times: m:ss, with the end after the start.</p>
 		{/if}
 		<div class="send">
-			<Button type="submit" disabled={timeBad || body.trim() === ''}>Post comment</Button>
+			<Button type="submit" icon="arrow-right" disabled={timeBad || body.trim() === ''}>
+				Post comment
+			</Button>
 		</div>
 	</form>
 {/snippet}
@@ -317,6 +320,9 @@
 							class:done={t.top.resolved}
 						>
 							<div class="head">
+								<Avatar name={t.top.who} size={32} />
+								<strong class="who">{t.top.who}</strong>
+								{#if t.top.resolved}<StatusChip label="Resolved" tone="ok" variant="text" />{/if}
 								{#if t.top.atMs !== null}
 									<button
 										type="button"
@@ -331,13 +337,11 @@
 								{:else}
 									<span class="tc plain">Whole video</span>
 								{/if}
-								<strong>{t.top.who}</strong>
-								{#if t.top.resolved}<StatusChip label="Resolved" tone="ok" variant="text" />{/if}
 							</div>
 							<p class="body">{t.top.body}</p>
 							{#each t.replies as r (r.id)}
 								<div class="reply">
-									<p class="head"><strong>{r.who}</strong></p>
+									<p class="head"><Avatar name={r.who} size={24} /><strong>{r.who}</strong></p>
 									<p class="body">{r.body}</p>
 									{#if r.mine || data.canApprove}
 										<form method="POST" action="?/retract" use:enhance={run}>
@@ -470,6 +474,10 @@
 	}
 	.vnote {
 		margin: 0;
+		padding: var(--s-3) var(--s-4);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-sm);
+		background: var(--sf);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
@@ -617,12 +625,20 @@
 		gap: var(--s-2);
 		margin: 0;
 	}
+	.who {
+		min-width: 0;
+	}
+	/* The time chip sits at the end of the head row, like a timestamp on a message. */
+	.head .tc {
+		margin-inline-start: auto;
+	}
 	/* The time chip: pressing it takes the video to that moment. */
 	.tc {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
-		min-height: var(--tap);
-		padding: 0 var(--s-3);
+		min-height: var(--btn-h-sm);
+		padding: 0 var(--s-2);
 		border: 0;
 		border-radius: var(--r-pill);
 		background: var(--accbg);
@@ -632,6 +648,12 @@
 		font-variant-numeric: tabular-nums;
 		font-weight: var(--w-semi);
 		cursor: pointer;
+	}
+	/* A 32px chip that still answers a 44px press. */
+	.tc::after {
+		content: '';
+		position: absolute;
+		inset: calc((var(--tap) - var(--btn-h-sm)) / -2) 0;
 	}
 	.tc:hover {
 		box-shadow: var(--ring-acc);
@@ -650,20 +672,23 @@
 		box-shadow: none;
 	}
 	.body {
-		margin: var(--s-2) 0;
+		margin: var(--s-2) 0 var(--s-1) calc(var(--s-8) + var(--s-2));
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
 	.reply {
-		margin: var(--s-2) 0 0 var(--s-3);
+		margin: var(--s-2) 0 0 calc(var(--s-8) + var(--s-2));
 		padding-left: var(--s-3);
 		border-left: var(--ring-w-2) solid var(--ln);
+	}
+	.reply .body {
+		margin-left: calc(var(--s-6) + var(--s-2));
 	}
 	.acts-row {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-1);
-		margin-left: calc(var(--s-2) * -1);
+		margin-left: calc(var(--s-8));
 	}
 	.acts-row form,
 	.reply form {

@@ -1,13 +1,16 @@
 <script lang="ts">
 	// The week's sermon and its clip marks (docs/REFERENCE.md "Social desk", docs/SOCIAL-PLAN.md step 2).
-	// The panel: the sermon link and title (set or change in a sheet), "Open the sermon", then
-	// one row per mark: the line that hooks, the time range, who marked it (first name), the OK
-	// lamp (a word, neutral while waiting, never red), "Make a post" (or "Open the post" once
-	// there is one), "Open at 12:34" and Remove. "Mark a clip" opens a sheet. Whoever may give
-	// the preacher's OK also gets Give OK and Take back. Everything is a button: nothing needs a
-	// drag. Nothing here emails or posts anything.
+	// A headed card: the sermon's title, a figure ("3 marked, 1 OK'd") and "Mark a clip" in the
+	// header. Under it one line for the link ("Open the sermon", "Change the link"), then the
+	// marks as hairline rows, like comments on a video: a timecode chip that opens the sermon at
+	// that moment, the line that hooks, its length and who marked it (first name), the OK lamp
+	// (a word, neutral while waiting, never red), then ONE main button ("Make a post", or "Open
+	// the post" once there is one), "Give OK" for whoever may give the preacher's OK, and a menu
+	// for the rest (take back the OK, remove). Everything is a button: nothing needs a drag.
+	// Nothing here emails or posts anything.
 	import { enhance } from '$app/forms';
-	import { Button, Card, EmptyState, Field, Hidden, Sheet, StatusMark } from '../ui/index.js';
+	import Icon from '../Icon.svelte';
+	import { Button, Card, EmptyState, Field, Hidden, Menu, Sheet, StatusMark } from '../ui/index.js';
 	import Notice from '../content/Notice.svelte';
 	import {
 		CLIP_HINT,
@@ -15,8 +18,7 @@
 		formatTime,
 		lengthWords,
 		linkAt,
-		okLamp,
-		rangeWords
+		okLamp
 	} from '#lib/social-clips.js';
 
 	interface Clip {
@@ -39,7 +41,8 @@
 		canManage,
 		sermonMessage = null,
 		clipMessage = null,
-		message = null
+		message = null,
+		class: extra = ''
 	}: {
 		week: string;
 		sermon: { link: string; title: string; by: string } | null;
@@ -49,6 +52,8 @@
 		sermonMessage?: string | null;
 		clipMessage?: string | null;
 		message?: string | null;
+		/** Grid spans from the page ("s-8"). */
+		class?: string;
 	} = $props();
 
 	let editingSermon = $state(false);
@@ -61,11 +66,16 @@
 	let note = $state('');
 	let busy = $state('');
 
+	const okd = $derived(clips.filter((c) => c.ok).length);
+	const figure = $derived(clips.length ? `${clips.length} marked, ${okd} OK'd` : undefined);
+
 	const openSermon = () => {
 		link = sermon?.link ?? '';
 		sermonTitle = sermon?.title ?? '';
 		editingSermon = true;
 	};
+	const submit = (id: string) =>
+		(document.getElementById(id) as HTMLFormElement | null)?.requestSubmit();
 
 	// One enhance for every button: `key` says which one is running, `done` runs on success.
 	const run = (key: string, done?: () => void) => () => {
@@ -84,103 +94,134 @@
 	};
 </script>
 
-<Card title={sermon?.title || "This week's sermon"} titleId="sermon-title" sem="social" level={2}>
-	<div class="stack">
-		<div class="top">
-			{#if sermon}
-				<Button size="sm" variant="secondary" icon="external" href={sermon.link}>
-					Open the sermon
-				</Button>
-				<Button size="sm" variant="quiet" icon="edit" onclick={openSermon}>Change the link</Button>
-			{:else}
-				<Button size="sm" variant="secondary" icon="link" onclick={openSermon}>
-					Add the sermon link
-				</Button>
-			{/if}
-		</div>
-		{#if message}<Notice bad>{message}</Notice>{/if}
-
-		{#if clips.length}
-			<ul class="clips" aria-label="Clip marks">
-				{#each clips as c (c.id)}
-					{@const lamp = okLamp(c.ok)}
-					<li class="clip">
-						<div class="what">
-							<p class="hook">{c.hook}</p>
-							<p class="meta">
-								{rangeWords(c.start, c.end)} ({lengthWords(c.end - c.start)}). Marked by {c.by}.
-								{#if c.note}{c.note}{/if}
-							</p>
-							<p class="lamp"><StatusMark tone={lamp.tone}>{lamp.words}</StatusMark></p>
-						</div>
-						<div class="acts">
-							{#if c.post}
-								<Button
-									size="sm"
-									variant="secondary"
-									icon="arrow-right"
-									href="/my/social/{c.post.id}"
-								>
-									Open the post<span class="visually-hidden">: {c.hook}</span>
-								</Button>
-							{:else}
-								<form method="POST" action="?/clipToPost" use:enhance={run(`post-${c.id}`)}>
-									<Hidden fields={{ id: c.id }} />
-									<Button size="sm" icon="plus" busy={busy === `post-${c.id}`}>
-										Make a post<span class="visually-hidden">: {c.hook}</span>
-									</Button>
-								</form>
-							{/if}
-							{#if sermon}
-								<Button size="sm" variant="quiet" icon="play" href={linkAt(sermon.link, c.start)}>
-									{canJump(sermon.link) ? `Open at ${formatTime(c.start)}` : 'Open the sermon'}
-									<span class="visually-hidden">: {c.hook}</span>
-								</Button>
-							{/if}
-							{#if canApprove}
-								<form
-									method="POST"
-									action={c.ok ? '?/takeBackOk' : '?/giveOk'}
-									use:enhance={run(`ok-${c.id}`)}
-								>
-									<Hidden fields={{ id: c.id }} />
-									<Button
-										size="sm"
-										variant={c.ok ? 'quiet' : 'secondary'}
-										icon={c.ok ? undefined : 'check'}
-										busy={busy === `ok-${c.id}`}
-									>
-										{c.ok ? 'Take back the OK' : 'Give OK'}<span class="visually-hidden">
-											: {c.hook}
-										</span>
-									</Button>
-								</form>
-							{/if}
-							{#if c.mine || canManage}
-								<form method="POST" action="?/removeClip" use:enhance={run(`rm-${c.id}`)}>
-									<Hidden fields={{ id: c.id }} />
-									<Button size="sm" variant="quiet" icon="archive" busy={busy === `rm-${c.id}`}>
-										Remove<span class="visually-hidden">: {c.hook}</span>
-									</Button>
-								</form>
-							{/if}
-						</div>
-					</li>
-				{/each}
-			</ul>
+<Card
+	title={sermon?.title || "This week's sermon"}
+	titleId="sermon-title"
+	sem="social"
+	level={2}
+	{figure}
+	pad="flush"
+	class={extra}
+>
+	{#snippet action()}
+		<Button size="sm" icon="plus" variant="secondary" onclick={() => (marking = true)}>
+			Mark a clip
+		</Button>
+	{/snippet}
+	<div class="src">
+		{#if sermon}
+			<Button size="sm" variant="quiet" icon="external" href={sermon.link}>Open the sermon</Button>
+			<Button size="sm" variant="quiet" icon="edit" onclick={openSermon}>Change the link</Button>
 		{:else}
+			<Button size="sm" variant="secondary" icon="link" onclick={openSermon}>
+				Add the sermon link
+			</Button>
+		{/if}
+	</div>
+	{#if message}<div class="pad"><Notice bad>{message}</Notice></div>{/if}
+
+	{#if clips.length}
+		<ul class="clips" aria-label="Clip marks">
+			{#each clips as c (c.id)}
+				{@const lamp = okLamp(c.ok)}
+				{@const extras = [
+					...(canApprove && c.ok
+						? [{ label: 'Take back the OK', onselect: () => submit(`ok-${c.id}`) }]
+						: []),
+					...(c.mine || canManage
+						? [
+								{
+									label: 'Remove this mark',
+									icon: 'archive' as const,
+									danger: true,
+									onselect: () => submit(`rm-${c.id}`)
+								}
+							]
+						: [])
+				]}
+				<li class="clip">
+					{#if sermon}
+						<a
+							class="tc"
+							href={linkAt(sermon.link, c.start)}
+							title={canJump(sermon.link)
+								? `Open the sermon at ${formatTime(c.start)}`
+								: 'Open the sermon'}
+						>
+							<Icon name="play" size={12} stroke={2.6} />{formatTime(c.start)}
+							<span class="visually-hidden">: open the sermon here</span>
+						</a>
+					{:else}
+						<span class="tc still"><Icon name="clock" size={12} />{formatTime(c.start)}</span>
+					{/if}
+					<div class="what">
+						<p class="hook">{c.hook}</p>
+						<p class="meta">
+							To {formatTime(c.end)}, {lengthWords(c.end - c.start)}. Marked by {c.by}.
+							{#if c.note}<span class="note">{c.note}</span>{/if}
+						</p>
+						<p class="lamp"><StatusMark tone={lamp.tone}>{lamp.words}</StatusMark></p>
+					</div>
+					<div class="acts">
+						{#if c.post}
+							<Button
+								size="sm"
+								variant="secondary"
+								icon="arrow-right"
+								href="/my/social/{c.post.id}"
+							>
+								Open the post<span class="visually-hidden">: {c.hook}</span>
+							</Button>
+						{:else}
+							<form method="POST" action="?/clipToPost" use:enhance={run(`post-${c.id}`)}>
+								<Hidden fields={{ id: c.id }} />
+								<Button size="sm" icon="plus" busy={busy === `post-${c.id}`}>
+									Make a post<span class="visually-hidden">: {c.hook}</span>
+								</Button>
+							</form>
+						{/if}
+						{#if canApprove}
+							<form
+								id="ok-{c.id}"
+								class:ghost={c.ok}
+								method="POST"
+								action={c.ok ? '?/takeBackOk' : '?/giveOk'}
+								use:enhance={run(`ok-${c.id}`)}
+							>
+								<Hidden fields={{ id: c.id }} />
+								{#if !c.ok}
+									<Button size="sm" variant="secondary" icon="check" busy={busy === `ok-${c.id}`}>
+										Give OK<span class="visually-hidden">: {c.hook}</span>
+									</Button>
+								{/if}
+							</form>
+						{/if}
+						{#if c.mine || canManage}
+							<form
+								class="ghost"
+								id="rm-{c.id}"
+								method="POST"
+								action="?/removeClip"
+								use:enhance={run(`rm-${c.id}`)}
+							>
+								<Hidden fields={{ id: c.id }} />
+							</form>
+						{/if}
+						{#if extras.length}
+							<Menu icon="more" label="More for this mark: {c.hook}" items={extras} align="end" />
+						{/if}
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<div class="pad">
 			<EmptyState compact title="No clips marked yet" icon="play">
 				Watch the sermon and mark the moments that would work as a short clip.
 			</EmptyState>
-		{/if}
-
-		<div class="foot">
-			<Button size="sm" icon="plus" variant="secondary" onclick={() => (marking = true)}>
-				Mark a clip
-			</Button>
-			<p class="hint">{CLIP_HINT} A clip needs the preacher's OK before its post can be ready.</p>
 		</div>
-	</div>
+	{/if}
+	<p class="hint">{CLIP_HINT} A clip needs the preacher's OK before its post can be ready.</p>
 </Card>
 
 <Sheet bind:open={editingSermon} title={sermon ? 'Change the sermon link' : 'Add the sermon link'}>
@@ -267,25 +308,56 @@
 </Sheet>
 
 <style>
-	.top {
+	.src {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
+		gap: var(--s-1) var(--s-2);
+		padding: var(--s-2) var(--s-4);
+		border-bottom: 1px solid var(--ln);
+	}
+	.pad {
+		padding: var(--s-3) var(--s-4);
 	}
 	.clips {
-		display: grid;
-		gap: var(--s-3);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	.clip {
 		display: grid;
-		gap: var(--s-3);
-		padding: var(--s-3);
-		border: 1px solid var(--ln);
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--s-2) var(--s-3);
+		align-items: start;
+		padding: var(--s-3) var(--s-4);
+		border-bottom: 1px solid var(--ln);
+	}
+	.tc {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: var(--btn-h);
+		padding: 0 var(--s-2);
 		border-radius: var(--r-sm);
+		background: var(--a-pinkbg);
+		color: var(--a-pink);
+		font-size: var(--t-sm);
+		font-variant-numeric: tabular-nums;
+		font-weight: var(--w-bold);
+		text-decoration: none;
+	}
+	.tc:hover {
+		text-decoration: underline;
+	}
+	.tc:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.tc.still {
 		background: var(--sf2);
+		color: var(--ink2);
+	}
+	.what {
+		min-width: 0;
 	}
 	.what p {
 		margin: 0;
@@ -298,24 +370,29 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
+	.note {
+		display: block;
+		color: var(--ink);
+	}
 	.lamp {
 		margin-top: var(--s-1) !important;
 	}
 	.acts {
+		grid-column: 1 / -1;
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--s-2);
 	}
 	.acts form {
 		margin: 0;
 	}
-	.foot {
-		display: grid;
-		gap: var(--s-2);
-		justify-items: start;
+	.acts form.ghost {
+		display: none;
 	}
 	.hint {
 		margin: 0;
+		padding: var(--s-3) var(--s-4);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
@@ -326,10 +403,11 @@
 	}
 	@media (min-width: 720px) {
 		.clip {
-			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-columns: auto minmax(0, 1fr) auto;
 			align-items: center;
 		}
 		.acts {
+			grid-column: 3;
 			justify-content: flex-end;
 		}
 	}

@@ -18,6 +18,8 @@
 		Sheet
 	} from '#lib/components/ui/index.js';
 	import Icon from '../Icon.svelte';
+	import { contextMenu } from '../ui/context-menu.svelte.js';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import {
 		WISH_LIMITS,
 		WISH_PRIORITY_WORDS,
@@ -114,7 +116,28 @@
 			{/if}
 			<ul class="wishes">
 				{#each shown as w (w.id)}
-					<li class="wish" class:settled={group(w) === 'settled'}>
+					<li
+						class="wish"
+						class:settled={group(w) === 'settled'}
+						use:contextMenu={() => ({
+							label: w.name,
+							groups: [
+								[
+									{
+										label: w.mine ? 'Yours' : 'Vote',
+										icon: 'arrow-up',
+										checked: w.mine,
+										onselect: () => menuAction('?/vote', { id: w.id, on: w.mine ? 'no' : 'yes' })
+									},
+									data.manage && {
+										label: 'Archive',
+										icon: 'archive',
+										onselect: () => menuAction('?/archive', { id: w.id })
+									}
+								]
+							]
+						})}
+					>
 						<form
 							method="POST"
 							action="?/vote"
