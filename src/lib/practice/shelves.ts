@@ -22,7 +22,7 @@ export const SHELVES: readonly Shelf[] = [
 		id: 'stream',
 		title: 'Stream and camera',
 		sem: 'job-stream',
-		ids: ['which-first', 'stream-check', 'frame-it', 'on-air']
+		ids: ['which-first', 'stream-check', 'frame-it', 'on-air', 'find-on-panel']
 	},
 	{
 		id: 'creative',

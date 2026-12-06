@@ -522,6 +522,7 @@ const LIBRARY_PAGES = [
 	'/my/learn/courses',
 	'/my/learn/c',
 	'/my/learn/churchfront',
+	'/my/learn/panels',
 	'/my/learn/terms',
 	'/wiki'
 ];

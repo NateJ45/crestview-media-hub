@@ -18,7 +18,8 @@
 	import { barActions, docState } from '#lib/editor/doc-state.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { useUnsavedGuard } from '#lib/editor/unsaved.svelte.js';
-	import type { HubSettings } from '#lib/hub-settings.js';
+	import { PANEL_CHECKED_KEYS, type HubSettings } from '#lib/hub-settings.js';
+	import { PANELS, panelCheckedKey } from '#lib/panels/index.js';
 	import { fmtAgo, lastSaved } from '../../format.js';
 	import type { PageProps } from './$types';
 
@@ -35,6 +36,13 @@
 	const f = $derived(form as FormShape);
 	const problem = (field: string) => f?.problems?.find((p) => p.field === field)?.message ?? null;
 
+	/** The panel marks of a saved or posted `checked` map, by `panel-<id>` key. */
+	function marksOf(c: Partial<Record<string, boolean>>): Record<string, boolean> {
+		return Object.fromEntries(PANEL_CHECKED_KEYS.map((k) => [k, !!c[k]]));
+	}
+	const panelsChanged = (a: Record<string, boolean>, b: Record<string, boolean>) =>
+		PANEL_CHECKED_KEYS.some((k) => !!a[k] !== !!b[k]);
+
 	const snap = (s: HubSettings) => ({
 		join: s.joinFormUrl,
 		training: s.trainingFormUrl,
@@ -44,6 +52,7 @@
 		slides: s.checked.slides,
 		stream: s.checked.stream,
 		order: s.checked.order,
+		panels: marksOf(s.checked),
 		youth: s.youthAccount,
 		focus: s.teamFocus,
 		chat: s.teamChat,
@@ -73,6 +82,10 @@
 	let slides = $state(start?.checked.slides ?? first.slides);
 	let stream = $state(start?.checked.stream ?? first.stream);
 	let order = $state(start?.checked.order ?? first.order);
+	// The panel trainers' marks (`panel-<id>`), one per panel in src/lib/panels.
+	let panels = $state<Record<string, boolean>>(
+		start?.checked ? marksOf(start.checked) : { ...first.panels }
+	);
 	let youth = $state(start?.youthAccount ?? first.youth);
 	let focus = $state(start?.teamFocus ?? first.focus);
 	let chat = $state(start?.teamChat ?? first.chat);
@@ -115,6 +128,7 @@
 			slides !== saved.slides ||
 			stream !== saved.stream ||
 			order !== saved.order ||
+			panelsChanged(panels, saved.panels) ||
 			youth !== saved.youth ||
 			focus !== saved.focus ||
 			chat !== saved.chat ||
@@ -139,7 +153,10 @@
 	// The index: five sections, each says where it stands and whether it has unsaved changes.
 	let current = $state('forms');
 	const linksSet = $derived([join, training, problemUrl].filter((u) => u.trim()).length);
-	const checkedCount = $derived([desk, slides, stream, order].filter(Boolean).length);
+	const checkedTotal = 4 + PANEL_CHECKED_KEYS.length;
+	const checkedCount = $derived(
+		[desk, slides, stream, order, ...Object.values(panels)].filter(Boolean).length
+	);
 	const sections = $derived<IndexSection[]>([
 		{
 			id: 'forms',
@@ -208,12 +225,13 @@
 		{
 			id: 'marks',
 			label: 'Checked at the booth',
-			summary: `${checkedCount} of 4 checked`,
+			summary: `${checkedCount} of ${checkedTotal} checked`,
 			changed:
 				desk !== saved.desk ||
 				slides !== saved.slides ||
 				stream !== saved.stream ||
-				order !== saved.order
+				order !== saved.order ||
+				panelsChanged(panels, saved.panels)
 		}
 	]);
 
@@ -273,6 +291,7 @@
 					slides = s.slides;
 					stream = s.stream;
 					order = s.order;
+					panels = { ...s.panels };
 					youth = s.youth;
 					focus = s.focus;
 					chat = s.chat;
@@ -300,6 +319,7 @@
 					slides,
 					stream,
 					order,
+					panels: { ...panels },
 					youth,
 					focus,
 					chat,
@@ -726,8 +746,8 @@
 							title="Checked at the booth"
 							help={'Tick one once a leader has checked its words against the real booth. The "Being checked" label goes away.'}
 							sem="booth-checks"
-							state={`${checkedCount} of 4 checked`}
-							tone={checkedCount === 4 ? 'ok' : 'neutral'}
+							state={`${checkedCount} of ${checkedTotal} checked`}
+							tone={checkedCount === checkedTotal ? 'ok' : 'neutral'}
 							pad="body"
 						>
 							<div class="stack">
@@ -759,6 +779,15 @@
 									bind:checked={order}
 									hint="How each service usually runs, with what each job does."
 								/>
+								{#each PANELS as p (p.id)}
+									<ToggleRow
+										label="{p.name} trainer"
+										id="hs-panel-{p.id}"
+										name="checked_{panelCheckedKey(p.id)}"
+										bind:checked={panels[panelCheckedKey(p.id)]}
+										hint="The panel's controls and what each one does."
+									/>
+								{/each}
 							</div>
 						</SettingsGroup>
 					{/if}
