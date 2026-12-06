@@ -15,7 +15,7 @@
 		LINE_KIND_INFO,
 		LINE_KINDS,
 		lineWords,
-		linePath,
+		routeLines,
 		STATUS_WORD,
 		type MapLine,
 		type ViewBox
@@ -141,6 +141,8 @@
 	export const pixelsPerUnit = () => scale;
 
 	const byId = $derived(new Map(map.boxes.map((b) => [b.id, b])));
+	/** Every line routed together: spread attach points, lanes, jump stubs and label places. */
+	const routes = $derived(routeLines(map.boxes, map.lines));
 	const used = $derived(LINE_KINDS.filter((k) => map.lines.some((l) => l.kind === k)));
 	const clampZoom = (z: number) => Math.min(4, Math.max(0.5, Math.round(z * 100) / 100));
 
@@ -517,25 +519,31 @@
 					{#each map.lines as l (l.id)}
 						{@const a = byId.get(l.from)}
 						{@const b = byId.get(l.to)}
-						{#if a && b}
-							{@const p = linePath(a, b)}
+						{@const p = routes.get(l.id)}
+						{#if a && b && p}
 							{@const hot = lit?.lines.has(l.id)}
 							<g
-								class="line {l.status}"
+								class="line {l.status} k-{l.kind}"
 								class:dim={lit && !hot}
 								class:on={pickedLine === l.id}
 								class:hit={!!onlinepick}
 							>
-								<title>{cableWords(l, boxName(a), boxName(b))}. {lineWords(l.kind, l.label)}</title>
+								<title>
+									{cableWords(l, boxName(a), boxName(b))}. {lineWords(
+										l.kind,
+										l.label,
+										l.channels ?? 1
+									)}
+								</title>
 								{#if l.status === 'planned'}
 									<!-- A hollow cable: an outline with the gap left open. -->
-									<path d={p.d} fill="none" class="hollow" stroke-width="6" />
+									<path d={p.d} fill="none" class="hollow" stroke-width={p.width + 3.5} />
 								{/if}
 								<path
 									d={p.d}
 									fill="none"
 									class="run"
-									stroke-width={pickedLine === l.id ? 4 : 2.5}
+									stroke-width={pickedLine === l.id ? p.width + 1.5 : p.width}
 									stroke-dasharray={LINE_KIND_INFO[l.kind].dash}
 									marker-end="url(#arrow-{uid})"
 								/>
@@ -543,7 +551,13 @@
 									<path d={p.d} fill="none" class="gap" stroke-width="2" />
 								{/if}
 								{#if hot}
-									<path d={p.d} fill="none" class="flow" pathLength="100" stroke-width="4" />
+									<path
+										d={p.d}
+										fill="none"
+										class="flow"
+										pathLength="100"
+										stroke-width={p.width + 1.5}
+									/>
 								{/if}
 								{#if onlinepick}
 									<!-- A wide invisible stroke to click; the same lines are rows in the list. -->
@@ -556,28 +570,35 @@
 										onclick={() => onlinepick(l.id)}
 									/>
 								{/if}
-								{#if l.fromPort && roomForPorts(p.points)}
+								{#if l.fromPort && !p.jump && roomForPorts(p.points)}
 									{@const q = portAt(p.points, 'from')}
 									<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
 										{ellipsis(l.fromPort, 14)}
 									</text>
 								{/if}
-								{#if l.toPort && roomForPorts(p.points)}
+								{#if l.toPort && !p.jump && roomForPorts(p.points)}
 									{@const q = portAt(p.points, 'to')}
 									<text x={q.x} y={q.y} text-anchor={q.anchor} class="port">
 										{ellipsis(l.toPort, 14)}
 									</text>
 								{/if}
-								{#if l.label || STATUS_WORD[l.status]}
+								{#if p.label}
 									<text
-										x={p.mid.x}
-										y={p.mid.y - 6}
-										text-anchor="middle"
+										x={p.label.x}
+										y={p.label.y}
+										text-anchor={p.label.anchor}
 										class="line-label"
 										class:gone={l.status === 'retiring'}
 									>
-										{[STATUS_WORD[l.status], l.label].filter(Boolean).join(' · ')}
+										{p.label.text}
 									</text>
+								{/if}
+								{#if p.jump}
+									{#each [p.jump.from, p.jump.to] as t, i (i)}
+										<text x={t.x} y={t.y} text-anchor={t.anchor} class="line-label jump-tag">
+											{t.text}
+										</text>
+									{/each}
 								{/if}
 							</g>
 						{/if}
@@ -735,10 +756,10 @@
 						{@const pa = pl ? byId.get(pl.from) : undefined}
 						{@const pb = pl ? byId.get(pl.to) : undefined}
 						{#if pl && pa && pb}
-							{@const pp = linePath(pa, pb)}
+							{@const pp = routes.get(pl.id)}
 							<!-- Drag either end onto another box to reconnect it (or use the line's own controls). -->
 							{#each ['from', 'to'] as const as end (end)}
-								{@const at = end === 'from' ? pp.points[0] : pp.points[pp.points.length - 1]}
+								{@const at = pp ? (end === 'from' ? pp.ends.from : pp.ends.to) : { x: 0, y: 0 }}
 								<circle
 									class="handle end"
 									cx={at.x}
@@ -819,7 +840,13 @@
 		<ul class="key" aria-label="Line key">
 			{#each used as k (k)}
 				<li>
-					<svg width="36" height="10" viewBox="0 0 36 10" aria-hidden="true">
+					<svg
+						width="36"
+						height="10"
+						viewBox="0 0 36 10"
+						aria-hidden="true"
+						style:color="var(--sig-{k})"
+					>
 						<line
 							x1="1"
 							y1="5"
@@ -1031,6 +1058,22 @@
 	.run,
 	.linking {
 		stroke: var(--ink2);
+	}
+	/* A second cue beside the dash and the word, never alone (DESIGN.md "Colour"). */
+	.k-audio .run {
+		stroke: var(--sig-audio);
+	}
+	.k-video .run {
+		stroke: var(--sig-video);
+	}
+	.k-network .run {
+		stroke: var(--sig-network);
+	}
+	.k-power .run {
+		stroke: var(--sig-power);
+	}
+	.k-other .run {
+		stroke: var(--sig-other);
 	}
 	.line.on .run {
 		stroke: var(--ink);

@@ -51,6 +51,8 @@ interface LineRow {
 	from_port: string;
 	to_port: string;
 	tag: string;
+	display: string;
+	channels: number;
 	plan_id: string;
 }
 
@@ -115,7 +117,7 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 			.all<BoxRow>(),
 		db
 			.prepare(
-				`SELECT id, from_box, to_box, kind, label, status, from_port, to_port, tag, plan_id FROM gear_map_lines
+				`SELECT id, from_box, to_box, kind, label, status, from_port, to_port, tag, display, channels, plan_id FROM gear_map_lines
 				 WHERE map_id = ? AND archived_at IS NULL ORDER BY rowid`
 			)
 			.bind(id)
@@ -151,6 +153,8 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 			fromPort: l.from_port,
 			toPort: l.to_port,
 			tag: l.tag,
+			display: l.display === 'jump' ? 'jump' : 'line',
+			channels: l.channels,
 			planId: l.plan_id
 		}))
 	};
@@ -347,9 +351,9 @@ export async function saveMap(
 		stmts.push(
 			db
 				.prepare(
-					`INSERT INTO gear_map_lines (id, map_id, from_box, to_box, kind, label, status, from_port, to_port, tag, plan_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+					`INSERT INTO gear_map_lines (id, map_id, from_box, to_box, kind, label, status, from_port, to_port, tag, display, channels, plan_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 					 ON CONFLICT (id) DO UPDATE SET from_box = excluded.from_box, to_box = excluded.to_box,
-					   kind = excluded.kind, label = excluded.label, status = excluded.status, from_port = excluded.from_port, to_port = excluded.to_port, tag = excluded.tag, plan_id = excluded.plan_id, archived_at = NULL
+					   kind = excluded.kind, label = excluded.label, status = excluded.status, from_port = excluded.from_port, to_port = excluded.to_port, tag = excluded.tag, display = excluded.display, channels = excluded.channels, plan_id = excluded.plan_id, archived_at = NULL
 					 WHERE map_id = excluded.map_id`
 				)
 				.bind(
@@ -363,6 +367,8 @@ export async function saveMap(
 					l.fromPort,
 					l.toPort,
 					l.tag,
+					l.display ?? 'line',
+					l.channels ?? 1,
 					l.planId ?? ''
 				)
 		);

@@ -253,7 +253,9 @@ export function addLine(
 		status: 'installed',
 		fromPort: '',
 		toPort: '',
-		tag: ''
+		tag: '',
+		display: 'line',
+		channels: 1
 	};
 	return { draft: { ...d, lines: [...d.lines, line] }, id };
 }
@@ -264,7 +266,17 @@ export function updateLine(
 	patch: Partial<
 		Pick<
 			MapLine,
-			'kind' | 'label' | 'status' | 'fromPort' | 'toPort' | 'tag' | 'planId' | 'from' | 'to'
+			| 'kind'
+			| 'label'
+			| 'status'
+			| 'fromPort'
+			| 'toPort'
+			| 'tag'
+			| 'planId'
+			| 'from'
+			| 'to'
+			| 'display'
+			| 'channels'
 		>
 	>
 ): Draft {

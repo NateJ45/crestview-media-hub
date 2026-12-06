@@ -48,6 +48,7 @@
 		MAP_LIMITS,
 		GRID,
 		lineWords,
+		MAX_CHANNELS,
 		PART_STATUSES,
 		type PartStatus,
 		type LineKind,
@@ -738,7 +739,7 @@
 								title="{byId.get(l.from) ? boxName(byId.get(l.from)!) : '?'} to {byId.get(l.to)
 									? boxName(byId.get(l.to)!)
 									: '?'}"
-								meta={lineWords(l.kind, l.label)}
+								meta={lineWords(l.kind, l.label, l.channels ?? 1)}
 								size="dense"
 								selected={pickedLine === l.id}
 								onclick={() => pickLine(l.id)}
@@ -928,6 +929,37 @@
 						onchange={(e) =>
 							commit(
 								updateLine(draft, line.id, { label: (e.currentTarget as HTMLInputElement).value })
+							)}
+					/>
+					<Field
+						label="Channels"
+						id="line-channels"
+						type="number"
+						min={1}
+						max={MAX_CHANNELS}
+						step={1}
+						hint="More than 1 draws a thicker line marked with the count (a snake or multicore)."
+						value={String(line.channels ?? 1)}
+						onchange={(e) => {
+							const n = Math.round(Number((e.currentTarget as HTMLInputElement).value));
+							commit(
+								updateLine(draft, line.id, {
+									channels: Number.isFinite(n) ? Math.min(MAX_CHANNELS, Math.max(1, n)) : 1
+								})
+							);
+						}}
+					/>
+					<Field
+						label="Show as jump tags"
+						id="line-jump"
+						type="checkbox"
+						hint="Two short stubs with tags (to Router, from Desk) instead of a long run."
+						checked={line.display === 'jump'}
+						onchange={(e) =>
+							commit(
+								updateLine(draft, line.id, {
+									display: (e.currentTarget as HTMLInputElement).checked ? 'jump' : 'line'
+								})
 							)}
 					/>
 					<div class="row">
