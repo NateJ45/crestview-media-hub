@@ -83,7 +83,7 @@ export const QUICK_NOTES_BY_KIND: Record<EditorKind, readonly string[]> = {
 	brand: ['Added a colour', 'New logo file', 'New font link', 'Clearer words'],
 	social: ['Added a step', 'Removed a step', 'Clearer words', 'Changed the order'],
 	order: ['Changed the order', 'Added an item', 'Updated a cue', 'Fixed a typo'],
-	settings: ['New form link', 'Marked as checked', 'Fixed a link'],
+	settings: ['Turned something on or off', 'New form link', 'Marked as checked', 'Fixed a link'],
 	page: ['Fixed a typo', 'Clearer words', 'New picture', 'Changed a link', 'New information'],
 	checklist: ['Added a step', 'Removed a step', 'Clearer step', 'Changed the order'],
 	news: ['Fixed a typo', 'New date or time', 'Clearer words', 'New information'],

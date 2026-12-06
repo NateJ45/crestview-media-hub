@@ -106,10 +106,17 @@
 	let addKind = $state('');
 	const added = () => {
 		busy = true;
-		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
-			await update({ reset: true });
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string };
+			update: (o?: { reset?: boolean }) => Promise<void>;
+		}) => {
+			// A refusal keeps the sheet and the picked file, so only the thing at fault changes.
+			await update({ reset: result.type === 'success' });
 			busy = false;
-			addOpen = false;
+			if (result.type === 'success') addOpen = false;
 		};
 	};
 	/** A file's "More" list: the button's menu and the row's context menu are this one list. */
@@ -151,7 +158,11 @@
 />
 
 {#if form?.done}<p class="adm-saved" role="status">{form.done}</p>{/if}
-{#if form?.problem}<p class="adm-problem" role="alert" in:rise={{ duration: 160, y: 4 }}>
+{#if form?.problem && !addOpen}<p
+		class="adm-problem"
+		role="alert"
+		in:rise={{ duration: 160, y: 4 }}
+	>
 		{form.problem}
 	</p>{/if}
 
@@ -259,6 +270,7 @@
 			enctype="multipart/form-data"
 			use:enhance={added}
 		>
+			{#if form?.problem}<p class="adm-problem" role="alert">{form.problem}</p>{/if}
 			<Field
 				id="add-file"
 				label="The file"

@@ -5,6 +5,8 @@
 	// for admins. A switch that can be changed here is a real control; one that is set on the
 	// server or in the Sheet says where it stands and links to its steps. Rows that reach beyond
 	// the hub (phones, email, an outside service, the Sheet) carry a marked tag.
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
 	import {
 		Button,
 		SettingRow,
@@ -21,6 +23,9 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+
+	// Chat, teams and cover are switched in Hub settings, so this page says where to find them.
+	const hubSettings = $derived(can(page.data.myRoles, 'settings.edit'));
 
 	const cardOpen = (id: string) => data.cards.some((c) => c.id === id);
 
@@ -47,6 +52,7 @@
 			{ id: 'search', label: 'Search', summary: `${aiOn} of ${data.search.ai.length + 1} on` },
 			{ id: 'booth', label: 'Booth', summary: data.arrivals ? 'On' : 'Off' }
 		];
+		if (hubSettings) list.push({ id: 'more', label: 'Chat and teams', summary: 'Hub settings' });
 		if (data.cards.length)
 			list.push({
 				id: 'steps',
@@ -147,6 +153,20 @@
 			/>
 		{/if}
 	</SettingsGroup>
+
+	{#if hubSettings}
+		<SettingsGroup
+			id="more"
+			title="Chat and teams"
+			help="These switches live with the rest of Hub settings, and are saved there."
+		>
+			<SettingRow
+				href="/admin/content/settings"
+				label="Hub settings"
+				hint="Team chat, voice and AI helpers, the Youth account, team focus and asking for cover in turn."
+			/>
+		</SettingsGroup>
+	{/if}
 
 	{#if data.cards.length}
 		<SettingsGroup

@@ -8,6 +8,8 @@ import {
 	archiveNeed,
 	archiveSeries,
 	archiveSlide,
+	restoreNeed,
+	restoreSeries,
 	isPrepMedia,
 	listNeeds,
 	listSeries,
@@ -67,6 +69,9 @@ describe('series', () => {
 		expect(await archiveSeries(db, a.value.id, 'Pat')).toBe(false);
 		const gone = await saveSeries(db, a.value.id, series, 'Pat');
 		expect(gone).toMatchObject({ ok: false, problem: 'missing' });
+		expect(await restoreSeries(db, a.value.id, 'Pat')).toBe(true);
+		expect(await listSeries(db)).toHaveLength(1);
+		expect(await restoreSeries(db, a.value.id, 'Pat')).toBe(false);
 	});
 	it('takes art only when it is released or ticked as nobody in it', async () => {
 		media('art-released', { release: true });
@@ -114,6 +119,9 @@ describe('what we need', () => {
 		expect(await setNeedStatus(db, list[0].id, 'bogus' as never, 'Pat')).toBe(false);
 		expect(await archiveNeed(db, list[1].id, 'Pat')).toBe(true);
 		expect(await listNeeds(db, '2026-12-06', '2026-12-06')).toHaveLength(3);
+		expect(await restoreNeed(db, list[1].id, 'Pat')).toBe(true);
+		expect(await listNeeds(db, '2026-12-06', '2026-12-06')).toHaveLength(4);
+		expect(await restoreNeed(db, list[1].id, 'Pat')).toBe(false);
 	});
 	it('puts a waiting thing due within a day on Needs you, and drops it when in', async () => {
 		const r = await saveNeed(

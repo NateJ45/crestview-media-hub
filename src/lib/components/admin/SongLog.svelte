@@ -6,6 +6,7 @@
 	// on a phone too. Nothing here holds lyrics.
 	import { fade } from 'svelte/transition';
 	import { enhance } from '$app/forms';
+	import { showFirstProblem } from '#lib/forms/first-problem.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
@@ -239,7 +240,9 @@
 		<StatusChip label="Not checked" />
 		<span class="words">
 			{report.unchecked.length === 1 ? 'One song was' : `${report.unchecked.length} songs were`}
-			streamed or recorded without its streaming cover being checked. Open each and say yes or no.
+			streamed or recorded without its streaming cover being checked. {report.unchecked.length === 1
+				? 'Open it'
+				: 'Open each'} and say yes or no.
 		</span>
 		<span class="todo">
 			{#each report.unchecked as u (u.id)}
@@ -437,11 +440,12 @@
 		novalidate
 		use:enhance={() => {
 			busy = true;
-			return async ({ result, update }) => {
+			return async ({ result, update, formElement }) => {
 				busy = false;
 				if (result.type === 'failure') {
 					problems = (result.data?.problems ?? {}) as SongProblems;
 					formMessage = String(result.data?.message ?? '');
+					await showFirstProblem(formElement);
 					return;
 				}
 				await update({ reset: false });
@@ -534,10 +538,11 @@
 		novalidate
 		use:enhance={() => {
 			eBusy = true;
-			return async ({ result, update }) => {
+			return async ({ result, update, formElement }) => {
 				eBusy = false;
 				if (result.type === 'failure') {
 					eProblems = (result.data?.problems ?? {}) as SongProblems;
+					await showFirstProblem(formElement);
 					return;
 				}
 				await update({ reset: false });

@@ -75,7 +75,7 @@ export const actions: Actions = {
 			field(f, 'expected'),
 			field(f, 'note')
 		);
-		if (r.ok) return { done: field(f, 'id') };
+		if (r.ok) return { done: field(f, 'id'), message: 'Marked done. The next date is set.' };
 		if (r.reason === 'already')
 			return {
 				done: field(f, 'id'),
