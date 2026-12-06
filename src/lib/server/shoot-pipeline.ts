@@ -121,17 +121,17 @@ export async function shootsForQueue(
 	today: string
 ): Promise<{ id: string; title: string; date: string; waiting: string; open?: number }[]> {
 	if (!can(roles, 'shoots.manage')) return [];
+	// A shoot within three days still short of people comes first (`open`, shoot-reminders.ts).
+	const short = (await shortHandedForQueue(db, roles, today)).map((s) => ({ ...s, waiting: '' }));
 	try {
 		const stuck = (await loadPipelines(db, today))
 			.filter((r) => isStuck(r.pipeline, r.date, today))
 			.map((r) => ({ id: r.id, title: r.title, date: r.date, waiting: r.pipeline.waitingWords }));
-	// A shoot within three days still short of people comes first (`open`, shoot-reminders.ts).
-	const short = (await shortHandedForQueue(db, roles, today)).map((s) => ({ ...s, waiting: '' }));
+		return [...short, ...stuck];
 	} catch {
 		return short;
 	}
 }
-		return [...short, ...stuck];
 
 /**
  * "From which shoot?" choices: shoots from the last PIPELINE_DAYS up to a week ahead, newest
