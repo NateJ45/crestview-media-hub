@@ -230,12 +230,12 @@
 										<span class="visually-hidden">{words(i.strip)}.</span>
 									{/if}
 									{#if i.meta}<span class="meta">{i.meta}</span>{/if}
-									<!-- Beside a picture or a face the title needs the width: the chip goes under it. -->
-									{#if i.badge && (i.thumb || i.face)}<span class="under">
+									<!-- Beside a picture, a face or a job tile the title needs the width: the chip goes under it. -->
+									{#if i.badge && (i.thumb || i.face || i.job)}<span class="under">
 											<Badge tone={i.badge.tone}>{i.badge.label}</Badge>
 										</span>{/if}
 								</span>
-								{#if i.badge && !i.thumb && !i.face}<Badge tone={i.badge.tone}>
+								{#if i.badge && !i.thumb && !i.face && !i.job}<Badge tone={i.badge.tone}>
 										{i.badge.label}
 									</Badge>{/if}
 							</a>

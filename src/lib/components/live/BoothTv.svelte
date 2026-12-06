@@ -16,6 +16,7 @@
 	import { nextIndex, runItems, secondsSince, type LiveState } from '#lib/live-run.js';
 	import { readoutTime } from '#lib/console.js';
 	import { churchTime } from '#lib/church-clock.js';
+	import { seasonOf } from '#lib/faith/pray-now.js';
 	import { sem } from '#lib/semantics.js';
 	import { JOB_NAMES } from '#lib/cue-grid.js';
 	import type { JobTone } from '#lib/team.js';
@@ -68,6 +69,8 @@
 	const lamps = $derived(lr.state.booth);
 	const firstLine = (s: string | undefined) => (s ?? '').split('\n')[0];
 	const booth = sem('booth');
+	// The church season of the service day, from the church-year code (the same word everywhere).
+	const season = $derived(crew.date ? seasonOf(crew.date.slice(0, 10)) : null);
 </script>
 
 <div class="tv" data-tour="booth-tv">
@@ -76,7 +79,14 @@
 			<span class="brandmark" aria-hidden="true"><Icon name={booth.icon} size={28} /></span>
 			<span class="brandtext">
 				<strong>Booth</strong>
-				<span>{tvDate(crew.date) || 'No service day ahead'}</span>
+				<span>
+					{tvDate(crew.date) || 'No service day ahead'}{#if season}<span
+							class="season"
+							data-season={season.look}
+						>
+							<span class="sdot" aria-hidden="true"></span>{season.word}
+						</span>{/if}
+				</span>
 			</span>
 		</p>
 		<div class="state">
@@ -301,6 +311,20 @@
 	.brandtext span {
 		font-size: var(--t-tv-sm);
 		color: var(--tvink2);
+	}
+	/* The church season, a word beside its accent, on the date's own line: no extra height. */
+	.brandtext .season {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-inline-start: var(--s-4);
+		font-size: inherit;
+	}
+	.brandtext .sdot {
+		width: var(--s-3);
+		height: var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--season-mark, var(--tvink2));
 	}
 	.state {
 		display: flex;
