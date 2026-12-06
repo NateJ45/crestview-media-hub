@@ -55,8 +55,8 @@
 		dms?: Snippet;
 		/** Direct messages (chatDirect), newest first; null when this person has none at all. */
 		directs?: DmItem[] | null;
-		/** A phone's chosen place in the places strip: below 1024px only that area's rows show
-		 *  ('you' is Mentions, Ask the leaders and the tools). Wider, everything shows. */
+		/** Shelved with the places strip (2026-12-06): the frame no longer passes it, so a phone
+		 *  shows every row, as the wide rail does. With an area, below 1024px only its rows show. */
 		area?: string | null;
 	} = $props();
 	const off = (key: string) => area !== null && key !== area;
@@ -317,7 +317,10 @@
 							aria-current={path.startsWith('/my/chat/settings') ? 'page' : undefined}
 						>
 							<span class="glyph" aria-hidden="true"><Icon name="sliders" size={18} /></span>
-							<span class="name">Rooms and shelf</span>
+							<span class="name two">
+								<span class="svc">Manage rooms</span>
+								<span class="when">Make a room or archive one</span>
+							</span>
 						</a>
 					</li>
 				{/if}
@@ -407,8 +410,10 @@
 		font-size: var(--t-xs);
 		line-height: var(--lh-body);
 	}
+	/* One column that may shrink, so a long room name ends in an ellipsis and its count stays in. */
 	ul {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-h);
 		margin: 0;
 		padding: 0;
@@ -420,6 +425,7 @@
 	}
 	.group {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-h);
 		margin-top: var(--s-2);
 	}

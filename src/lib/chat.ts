@@ -91,6 +91,19 @@ export const ROOM_KINDS = [
 ] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
 
+/**
+ * Rooms that appear by themselves, shelved (Nathan, 2026-12-06: one channel per team, and a room
+ * exists only because a leader made it). `sunday` is the derived Sunday crew rooms, `event` the
+ * room each published event gets, `made` the hub, job and First Sunday rooms behind `chatHubRooms`.
+ * A shelved kind is left off every list of rooms (the rail, Jump to, unread counts, the crew links
+ * on This Sunday and home); its door (`accessForRoom`), data, switches and tests stay, so an old
+ * link still opens. Taking a word out of this list brings that kind back.
+ */
+export type AutoRoom = 'sunday' | 'event' | 'made';
+export const SHELVED_ROOMS: readonly AutoRoom[] = ['sunday', 'event', 'made'];
+/** For a caller (a spec) that wants every list as it was before the shelf. */
+export const NO_SHELF: readonly AutoRoom[] = [];
+
 /** The teams that get a room of their own, in sidebar order. Youth only while its setting is on. */
 export const ROOM_TEAMS = [
 	'av',

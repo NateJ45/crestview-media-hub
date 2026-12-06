@@ -88,6 +88,8 @@ import {
 	isDmRoomId,
 	presenceOf,
 	snippetOf,
+	SHELVED_ROOMS,
+	type AutoRoom,
 	type Presence
 } from '#lib/chat.js';
 import { imageSize } from '#lib/editor/image-size.js';
@@ -745,13 +747,15 @@ async function listDms(db: D1Database, v: ChatViewer): Promise<DmSummary[]> {
 export async function listRooms(
 	db: D1Database,
 	v: ChatViewer,
-	now = new Date()
+	now = new Date(),
+	/** Kinds of room that appear by themselves and are left off the list (`SHELVED_ROOMS`). */
+	shelf: readonly AutoRoom[] = SHELVED_ROOMS
 ): Promise<RoomList | null> {
 	const gate = await entry(db, v);
 	if (typeof gate === 'string') return null;
 	// This Sunday's crew rooms first: each one's own door decides (crew or leader, its phase).
 	const crews: OkAccess[] = [];
-	for (const f of await crewRoomsNow(db, now)) {
+	for (const f of shelf.includes('sunday') ? [] : await crewRoomsNow(db, now)) {
 		const a = sundayRoom(v, f);
 		if (a.ok) crews.push(a);
 	}
@@ -776,7 +780,7 @@ export async function listRooms(
 	}
 	shown.unshift(...crews);
 	const labels = new Map<string, string>();
-	if (gate.hub) {
+	if (gate.hub && !shelf.includes('made')) {
 		for (const d of HUB_ROOMS) {
 			const a = hubRoom(v, hubRoomId(d.slug), gate);
 			if (a.ok) shown.push(a);
@@ -790,6 +794,8 @@ export async function listRooms(
 			const a = firstRoom(v, f, gate);
 			if (a.ok) shown.push(a);
 		}
+	}
+	if (gate.hub && !shelf.includes('event')) {
 		// One room per published event the person may read (its thread), never a draft.
 		for (const e of await upcomingEvents(db, todayIso(now))) {
 			const team = e.team as Parameters<typeof mayReadEventThread>[1]['team'];
@@ -4108,9 +4114,11 @@ export interface CrewLink {
 export async function crewLinksFor(
 	db: D1Database,
 	v: ChatViewer,
-	now = new Date()
+	now = new Date(),
+	shelf: readonly AutoRoom[] = SHELVED_ROOMS
 ): Promise<CrewLink[]> {
 	try {
+		if (shelf.includes('sunday')) return [];
 		if (typeof (await entry(db, v)) === 'string') return [];
 		const out: CrewLink[] = [];
 		for (const f of await crewRoomsNow(db, now)) {
