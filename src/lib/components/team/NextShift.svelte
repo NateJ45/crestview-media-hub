@@ -515,10 +515,6 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}
-	.note::before {
-		content: '·';
-		margin-inline-end: var(--s-2);
-	}
 	/* Phone or a narrow column: date, job, the answer and the ways in about the first screen. The
 	   job's words ("What this job involves") stay for screen readers and show from 600px of card. */
 	@container ticket (max-width: 599.98px) {

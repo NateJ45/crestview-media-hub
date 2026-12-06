@@ -65,6 +65,17 @@ export const EXTRA_ICONS = {
 	minus: ['M5 12h14'],
 	// Status glyphs (ui/StatusChip): an outline circle, a half-filled one and a filled dot.
 	circle: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z'],
+	// "Not yet": a broken ring, so it never reads as an empty radio button.
+	'circle-dashed': [
+		'M8.56 3.69a9 9 0 0 0-2.92 1.95',
+		'M3.69 8.56a9 9 0 0 0-.69 3.44',
+		'M3.69 15.44a9 9 0 0 0 1.95 2.92',
+		'M8.56 20.31a9 9 0 0 0 3.44.69',
+		'M15.44 20.31a9 9 0 0 0 2.92-1.95',
+		'M20.31 15.44a9 9 0 0 0 .69-3.44',
+		'M20.31 8.56a9 9 0 0 0-1.95-2.92',
+		'M15.44 3.69a9 9 0 0 0-3.44-.69'
+	],
 	'circle-half': [
 		'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z',
 		'M12 3v18',

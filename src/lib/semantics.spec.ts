@@ -66,7 +66,7 @@ describe('semantics', () => {
 		]) {
 			expect(SEMANTICS[k as keyof typeof SEMANTICS].hue, k).toBe('neutral');
 		}
-		expect(SEMANTICS['state-not-yet'].icon).toBe('circle');
+		expect(SEMANTICS['state-not-yet'].icon).toBe('circle-dashed');
 		expect(SEMANTICS['state-on-phone'].label).toBe('Saved on this phone');
 		expect(SEMANTICS['state-unpublished'].label).toBe('Changes not published');
 		expect(SEMANTICS['state-owner-only'].label).toBe('Only you can change this');

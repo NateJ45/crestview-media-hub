@@ -97,8 +97,14 @@
 		gap: var(--s-3);
 		width: 100%;
 	}
+	/* Instructions read as the row's description, the same size as the drawn steps below. */
 	p {
 		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	p :global(strong) {
+		color: var(--ink);
 	}
 	.quiet {
 		color: var(--ink2);

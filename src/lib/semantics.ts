@@ -320,7 +320,7 @@ export const SEMANTICS = {
 	'booth-desk': s('mic', 'sound', 'Sound desk'),
 	'state-confirmed': s('check', 'ok', 'Confirmed'),
 	'state-done': s('check', 'ok', 'Done'),
-	'state-not-yet': s('circle', 'neutral', 'Not yet', { outline: true }),
+	'state-not-yet': s('circle-dashed', 'neutral', 'Not yet', { outline: true }),
 	'state-waiting': s('circle-half', 'neutral', 'Waiting'),
 	'state-needed': s('alert', 'warn', 'Needed'),
 	'state-cant': s('user-x', 'neutral', "Can't make it", { bad: true }),

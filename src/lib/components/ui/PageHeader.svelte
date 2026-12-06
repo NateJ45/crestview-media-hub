@@ -279,7 +279,10 @@
 		.badges + .lede {
 			flex-basis: 100%;
 		}
-		.meta .badges + .lede::before {
+		/* The lede starts its own line here, so no dot leads it (as specific as the rule that
+		   draws the dot, which comes later). */
+		.meta .badges + .lede::before,
+		.meta .badges:not(.none) + .lede::before {
 			display: none;
 		}
 		.compact .status,
