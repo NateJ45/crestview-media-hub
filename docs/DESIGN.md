@@ -683,7 +683,13 @@ page, never a second menu.
     (`guestWorkspace`).
   - **Worship workspace** (`/worship`): Schedule: Overview, Order of service. Academy: Academy
     home. Team: News. Phone bar: Overview, Order, Academy, then "More". Same pages and components
-    as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are first names only. - **Coordinator workspace** (`adminGroupsFor`, `src/lib/admin-nav.ts`): seven destinations,
+    as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are first names only.
+    Overview (2026-12-05 polish): each service card shows its crew as small tiles two to four
+    across (`team/WorshipServices`: face, first name, job under it; a job still needed is a
+    dashed "Someone needed" tile, never red), the news card counts only the worship items it
+    lists (new items for everyone are named in its calm line, never as "2 new" over nothing),
+    and Churchfront is one row, not a block of words.
+  - **Coordinator workspace** (`adminGroupsFor`, `src/lib/admin-nav.ts`): seven destinations,
     each gated by the capability of its pages, none shown empty. "Run the team": **Today**
     (Overview, Church overview), **Schedule** (Sundays, Draft rota, Worship documents, Shoots),
     **People** (Everyone, Roster, Enquiries, Roles), **Academy** (Training, Job paths, Courses,
@@ -2834,7 +2840,8 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 - Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run. Its "Show on the map" links open in a new tab (`PanicCards mapInNewTab`) so the run stays on screen.
 - **Your job first** (2026-12-03, wave 2.2): `/my/help` passes `foldOthers`, so cards for other jobs fold under one row, "Other jobs, n" (your own and "Any job" stay open; with no job of your own nothing folds).
 - **Outcome by the thumb**: `/my/help` passes `dockOutcome`, so under 1024px an open card's "Still broken" and "This fixed it" (and then "Is it stopping you?") are the docked `ActionBar`; from 1024px they stay under the card. Still the same `{ card, step, fixed, stopping }` to `/my/help/report`.
-- **Your reports, last 30 days**: a flush card of the reader's own fault reports (`myReports` in `src/lib/server/my-faults.ts`, the person is `locals.rota`): their words, the item, the day and where it stands as calm words, never red, no names. Hidden when there are none.
+- **Your reports, last 30 days**: a flush card of the reader's own fault reports (`myReports` in `src/lib/server/my-faults.ts`, the person is `locals.rota`): their words, the item, the day and where it stands as calm words, never red, no names. With none it says "Nothing reported in the last 30 days."
+- **Still stuck?** (2026-12-05 polish, `panic/StillStuck.svelte`; patterns from the support pages of Lloyds and GoPay, topics beside "my issue is not listed", on Mobbin): the header's lede is the instruction ("Pick what you see. Each card is a few steps to try, then who to grab."), the deck follows with no extra band, then one band "Still stuck?" over three equal cards from 1280px: Look it up, Report it (one sentence and one secondary button, "Report a problem from Sunday") and Your reports. On a phone they stack in that order. `PanicCards` itself is unchanged.
 - `/my/problem` goes back to `/my/help`, and on a phone "Send to the leaders" is the docked bar.
 
 ## Kit bag (2026-12-04)
@@ -3808,7 +3815,7 @@ middle, removal last behind a hairline), Fabric's off item that says why, and th
 **Shared rows with a menu of their own** (2026-12-05 polish): `ListRow menu` and search
 `Results rowmenu` take a builder and wire it through `optionalMenu`, which does nothing when no
 builder is passed, so every other `ListRow` keeps the link menu and the phone's long press as
-before. Used by `/search` ("Show only <kind>") and the guide
+before. Used by the Library ("Show only <kind>"), `/search` ("Show only <kind>") and the guide
 rows on the guides home ("All of <section>").
 
 **Where a menu opens** (widened 2026-12-05, Nathan: "in all the ways that make sense across
@@ -4246,7 +4253,8 @@ The third pass (2026-12-05) took its structure from devotional apps (Play Store 
 
 - **Grid** (`components/library/Browse`): Academy header (the count, "34 documents", is its status), then ONE `FilterBar` row (the Guides or Documents switch, the search box with only an icon button, and the Kind, Room, Job and Status dropdowns; see "One-row toolbar"), then `auto-fill` cards of 18rem. The first row of cards starts above 400px at 1440x900: kind tile, title, room and date, summary or marked search snippet, status lamp with word, "Linked to".
 - **Status** (`LibraryStatus`): Current (blue tick), Superseded (amber arrows), Historical (grey clock). Never red or green. Old documents sort after current ones, sit on a tinted card and open under a warning with the replacement link.
-- **Item page** (`Document`): about, links, file, text. From 1280px the file stands beside the rest. PDFs open in the browser viewer from 700px (a button on phones); pictures zoom; other types download.
+- **Kinds on the Library page** (2026-12-05 polish): from 1024px a kind of six documents or fewer opens by itself (a fold of one only hid it), and from 1280px the kinds sit two across, each as tall as what it holds. A row's right-click menu adds "Show only <kind>" (`DocRows menu`, `ListRow menu`).
+- **Item page** (`Document`): about, links, file, text. From 1280px the file stands beside the rest; with no file the text takes the wide column at the reading size (`--t-read`, `--measure-read`) with About and Linked to beside it. PDFs open in the browser viewer from 700px (a button on phones); pictures zoom; other types download.
 - Search words are marked with `Snippet` (text pieces, never `{@html}`).
 - **On a phone** (2026-12-03, wave 2.8; patterns from Slack's Files, Lightyear's Documents and statement viewer, Rover's docked Download, on Mobbin): the filters are one "Filters" chip that opens the sheet (`FilterBar trigger="chip"`; kinds carry counts), each kind is a 56px row with its icon tile and count, search results are compact rows (`DocCard row`: tile, title, two lines of marked words, the status only when it is not current), and "Record of changes" is a quiet link at the foot. A row only leaders may open says "Leaders only" with a lock (`DocRows`; nobody else ever receives such a row). The item page's order is the file, About, Text, Linked to (from 1280px the grid places them as before), and under 1024px the one thing to do is docked in an `ActionBar`: "Open the file" (PDF, text, picture: the system viewer, never a drawn one), "Download" (other types) or the official link when we hold no file. `DocViewer docked` drops its own phone button.
 
