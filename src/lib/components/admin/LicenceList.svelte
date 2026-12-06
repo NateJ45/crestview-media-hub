@@ -22,6 +22,7 @@
 		type Column
 	} from '#lib/components/ui/index.js';
 	import { fitFrame } from '#lib/fit-frame.js';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import {
 		LICENCE_EXAMPLES,
 		LICENCE_LIMITS,
@@ -206,6 +207,22 @@
 	rowKey={(l) => l.id}
 	caption="Licences and subscriptions"
 	onrowclick={filter === 'archived' ? undefined : edit}
+	rowmenu={(l) => [
+		[
+			filter !== 'archived' && { label: 'Edit', icon: 'edit', onselect: () => edit(l) },
+			filter === 'archived' && {
+				label: 'Bring back',
+				icon: 'history',
+				onselect: () => menuAction('?/unarchive', { id: l.id })
+			},
+			!!l.link && {
+				label: 'Provider page',
+				icon: 'external',
+				href: l.link,
+				newTab: true
+			}
+		]
+	]}
 	toolbar={narrows ? filters : undefined}
 	phoneFacts={3}
 >

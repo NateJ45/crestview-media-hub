@@ -44,6 +44,7 @@
 	import Facts from '#lib/components/events/Facts.svelte';
 	import ShootPipeline from '#lib/components/team/ShootPipeline.svelte';
 	import { toast } from '#lib/toast.svelte.js';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -124,7 +125,7 @@
 	};
 	const takeFromMenu = (s: Row) => {
 		if (s.kind === 'both') return show(s);
-		(document.getElementById(`take-${s.id}`) as HTMLFormElement | null)?.requestSubmit();
+		return menuAction('?/claim&id=' + s.id, { job: jobsFor(s.kind)[0] }, 'You have a place.');
 	};
 	// The header's count: how many upcoming shoots still have a free spot.
 	const status = $derived.by(() => {

@@ -6,6 +6,7 @@
 	// Archive; nothing is deleted. Art that is past its due date is a calm fact in words, never
 	// red.
 	import { enhance } from '$app/forms';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import {
 		Button,
 		Chip,
@@ -211,7 +212,23 @@
 	{/snippet}
 </Toolbar>
 
-<DataTable {columns} {rows} rowKey={(s) => s.id} caption="Sermon series" onrowclick={openEdit}>
+<DataTable
+	{columns}
+	{rows}
+	rowKey={(s) => s.id}
+	caption="Sermon series"
+	onrowclick={openEdit}
+	rowmenu={(s) => [
+		[
+			{ label: 'Edit', icon: 'edit', onselect: () => openEdit(s) },
+			!s.archivedAt && {
+				label: 'Archive',
+				icon: 'archive',
+				onselect: () => menuAction('?/archive&id=' + s.id, {})
+			}
+		]
+	]}
+>
 	{#snippet cell(s, col)}
 		{#if col.key === 'art'}
 			<span class="artcell">

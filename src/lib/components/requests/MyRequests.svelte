@@ -4,8 +4,26 @@
 	// written once. A new request can be taken back until a leader has looked at it; after that
 	// the stage and the leader's note are all there is. States are calm: nothing here is red, and
 	// nothing emails anyone (a delivered request shows in For you).
-	import { enhance } from '$app/forms';
-	import { Button, Card, EmptyState, Field, Sheet, StatusChip } from '#lib/components/ui/index.js';
+	// The list (DESIGN.md "Media requests"): requests in hand first, finished ones under their own
+	// heading. Each row shows where it is on the four steps in words (a track, the accent for the
+	// steps behind it: never red or green), the leader's note, and the details behind "Show more".
+	// `rail` (the team page) puts "Ask for" beside the list from 1024px: one row a kind of work,
+	// each opening the form with that kind already picked. A row's menu holds only what the row
+	// offers: take it back, open a picture.
+	import { applyAction, deserialize, enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import {
+		Button,
+		Card,
+		EmptyState,
+		Field,
+		ListRow,
+		SectionHeader,
+		Sheet,
+		StatusChip
+	} from '#lib/components/ui/index.js';
+	import Clamp from '#lib/components/ui/Clamp.svelte';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		FILE_BYTES,
@@ -38,8 +56,11 @@
 		mine,
 		form,
 		open = $bindable(false),
-		showList = true
+		showList = true,
+		rail = false
 	}: {
+		/** The team page: "Ask for" sits beside the list from 1024px. */
+		rail?: boolean;
 		/** The page header's "Ask for something" opens the sheet (`open`); the board view has no
 		 *  list here. */
 		showList?: boolean;
@@ -58,43 +79,77 @@
 	let room = $state('');
 	const isEvent = $derived(kind === 'photos' || kind === 'av');
 	const kinds = REQUEST_KINDS.map((k) => ({ value: k, label: KIND_WORDS[k] }));
-	const tone = (s: RequestStage) =>
-		s === 'delivered' ? 'ok' : s === 'declined' ? 'neutral' : s === 'new' ? 'neutral' : 'info';
+	// The four steps a request takes; "Not this time" leaves the track and is said in a chip.
+	const STEPS: RequestStage[] = ['new', 'accepted', 'doing', 'delivered'];
+	const inHand = $derived(mine.filter((r) => r.stage !== 'delivered' && r.stage !== 'declined'));
+	const finished = $derived(mine.filter((r) => r.stage === 'delivered' || r.stage === 'declined'));
+
+	async function withdraw(id: string) {
+		busy = true;
+		const body = new FormData();
+		body.set('id', id);
+		const res = await fetch('?/withdraw', {
+			method: 'POST',
+			body,
+			headers: { 'x-sveltekit-action': 'true' }
+		});
+		const result = deserialize(await res.text());
+		busy = false;
+		if (result.type === 'success') {
+			await invalidateAll();
+			toast.show({ message: 'Taken back.', tone: 'ok' });
+		} else if (result.type === 'failure')
+			toast.show({ message: String(result.data?.message ?? 'That did not work.') });
+		else await applyAction(result);
+	}
+
+	/** The row's menu: only what the row itself offers. With nothing to offer, the browser's own. */
+	const rowMenu = (r: Mine) =>
+		r.canWithdraw || r.files.length
+			? {
+					label: r.title,
+					groups: [
+						[
+							r.canWithdraw && {
+								label: 'Take it back',
+								icon: 'arrow-left' as const,
+								onselect: () => withdraw(r.id)
+							}
+						],
+						r.files.map((f) => ({
+							label: `Open ${f.name}`,
+							icon: 'image' as const,
+							href: `/requests-file/${f.id}`
+						}))
+					]
+				}
+			: null;
+	const ask = (k: RequestKind) => {
+		kind = k;
+		open = true;
+	};
 	const reset = () => {
 		kind = 'graphic';
 		title = details = due = eventDate = eventTime = room = '';
 	};
 </script>
 
-{#if !showList}
-	<!-- the board page lists the requests -->
-{:else if mine.length}
+{#snippet rows(list: Mine[], label: string)}
 	<Card as="div" pad="flush">
-		<ul class="list" aria-label="Your requests">
-			{#each mine as r (r.id)}
-				<li class="row">
-					<div class="main">
+		<ul class="list" aria-label={label}>
+			{#each list as r (r.id)}
+				{@const at = STEPS.indexOf(r.stage)}
+				<li class="row" use:contextMenu={() => rowMenu(r)}>
+					<div class="head">
 						<h3>{r.title}</h3>
 						<p class="meta">
 							{[KIND_WORDS[r.kind], r.event ? `Event: ${r.event}` : '', r.due, `Asked ${r.asked}`]
 								.filter(Boolean)
 								.join(' · ')}
 						</p>
-						<p class="stage">{STAGE_REQUESTER_WORDS[r.stage]}</p>
-						{#if r.answer}
-							<p class="answer"><span class="lbl">From a leader</span>{r.answer}</p>
-						{/if}
-						{#if r.details}<p class="details">{r.details}</p>{/if}
-						{#if r.files.length}
-							<p class="files">
-								{#each r.files as f (f.id)}
-									<a href="/requests-file/{f.id}" target="_blank" rel="noopener">{f.name}</a>
-								{/each}
-							</p>
-						{/if}
 					</div>
 					<div class="side">
-						<StatusChip label={STAGE_WORDS[r.stage]} tone={tone(r.stage)} />
+						{#if at < 0}<StatusChip label={STAGE_WORDS[r.stage]} />{/if}
 						{#if r.canWithdraw}
 							<form method="POST" action="?/withdraw" use:enhance>
 								<input type="hidden" name="id" value={r.id} />
@@ -109,22 +164,97 @@
 							</form>
 						{/if}
 					</div>
+					<div class="main">
+						{#if at >= 0}
+							<ol
+								class="track"
+								aria-label="Step {at + 1} of {STEPS.length}: {STAGE_WORDS[r.stage]}"
+							>
+								{#each STEPS as st, i (st)}
+									<li class:done={i < at} class:now={i === at} aria-hidden="true">
+										<span class="bar"></span>
+										<span class="w">{STAGE_WORDS[st]}</span>
+									</li>
+								{/each}
+							</ol>
+						{/if}
+						<p class="stage">{STAGE_REQUESTER_WORDS[r.stage]}</p>
+						{#if r.answer}
+							<p class="answer"><span class="lbl">From a leader</span>{r.answer}</p>
+						{/if}
+						{#if r.details}
+							<div class="details"><Clamp lines={2}>{r.details}</Clamp></div>
+						{/if}
+						{#if r.files.length}
+							<p class="files">
+								{#each r.files as f (f.id)}
+									<a href="/requests-file/{f.id}" target="_blank" rel="noopener">{f.name}</a>
+								{/each}
+							</p>
+						{/if}
+					</div>
 				</li>
 			{/each}
 		</ul>
 	</Card>
-{:else}
-	<div class="empty">
-		<EmptyState title="No requests yet" icon="mail">
-			Ask the Media Team for a graphic, a slide, a video, photos or AV for an event. You will see
-			each request's stage here.
-			{#snippet action()}
-				<Button icon="plus" variant="secondary" onclick={() => (open = true)}>
-					Ask for something
-				</Button>
-			{/snippet}
-		</EmptyState>
+{/snippet}
+
+{#snippet list()}
+	{#if mine.length}
+		<div class="groups">
+			{#if inHand.length}
+				<section class="group">
+					<SectionHeader title="In hand" count={inHand.length} />
+					{@render rows(inHand, 'Your requests in hand')}
+				</section>
+			{/if}
+			{#if finished.length}
+				<section class="group">
+					<SectionHeader title="Finished" count={finished.length} />
+					{@render rows(finished, 'Your finished requests')}
+				</section>
+			{/if}
+		</div>
+	{:else}
+		<div class="empty">
+			<EmptyState title="No requests yet" icon="mail">
+				Ask the Media Team for a graphic, a slide, a video, photos or AV for an event. You will see
+				each request's stage here.
+				{#snippet action()}
+					<Button icon="plus" variant="secondary" onclick={() => (open = true)}>
+						Ask for something
+					</Button>
+				{/snippet}
+			</EmptyState>
+		</div>
+	{/if}
+{/snippet}
+
+{#if !showList}
+	<!-- the board page lists the requests -->
+{:else if rail}
+	<div class="col-rail">
+		{@render list()}
+		<aside class="rail from-1024" aria-label="Ask for">
+			<SectionHeader title="Ask for" />
+			<ul class="ui-list kinds">
+				{#each REQUEST_KINDS as k (k)}
+					<ListRow
+						title={KIND_WORDS[k]}
+						meta={KIND_HINTS[k]}
+						metaLines={2}
+						onclick={() => ask(k)}
+					/>
+				{/each}
+			</ul>
+			<p class="next">
+				A leader sees your request on the Media Team's board and moves it along. You can take it
+				back until a leader opens it. Nothing is emailed: a finished request shows in For you.
+			</p>
+		</aside>
 	</div>
+{:else}
+	{@render list()}
 {/if}
 
 <Sheet bind:open title="Ask the Media Team">
@@ -245,12 +375,22 @@
 		margin: 0;
 		padding: 0;
 	}
-	/* One row a request: the words on the left at a reading measure, the stage and the one
-	   action on the right. Under 640px the stage sits above the words. */
+	.groups,
+	.group {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.groups {
+		gap: var(--s-6);
+		align-content: start;
+	}
+	/* One row a request: the title and its facts, the one action at the right, then the track
+	   and the words at a reading measure. */
 	.row {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
-		gap: var(--s-2) var(--s-5);
+		gap: var(--s-3) var(--s-5);
 		align-items: start;
 		padding: var(--s-4) var(--card-pad);
 		border-top: 1px solid var(--ln);
@@ -258,17 +398,64 @@
 	.row:first-child {
 		border-top: 0;
 	}
-	.main {
+	.head {
 		display: grid;
 		gap: var(--s-1);
 		min-width: 0;
-		max-width: 72ch;
+	}
+	.main {
+		grid-column: 1 / -1;
+		display: grid;
+		gap: var(--s-2);
+		min-width: 0;
+		max-width: var(--measure-wide);
 	}
 	.side {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
+		align-items: center;
 		gap: var(--s-2);
+	}
+	/* Four steps in words. The steps behind and the one it is on wear the accent; the word of
+	   the current step is bold, so the place never rests on colour. */
+	.track {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-1);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.track li {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
+		font-size: var(--t-xs);
+		color: var(--ink2);
+	}
+	.bar {
+		height: var(--s-1);
+		border-radius: var(--r-pill);
+		background: var(--ln);
+		transition: background var(--dur-2) var(--ease-out);
+	}
+	.track .done .bar,
+	.track .now .bar {
+		background: var(--acc);
+	}
+	.track .now {
+		color: var(--ink);
+		font-weight: var(--w-bold);
+	}
+	.w {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.kinds {
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		overflow: clip;
 	}
 	h3 {
 		margin: 0;
@@ -307,11 +494,6 @@
 	}
 	.details {
 		white-space: pre-line;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
 	}
 	.files {
 		display: flex;
@@ -324,16 +506,5 @@
 		display: grid;
 		place-items: center;
 		min-height: 50dvh;
-	}
-	@media (max-width: 639.98px) {
-		.row {
-			grid-template-columns: minmax(0, 1fr);
-		}
-		.side {
-			order: -1;
-			flex-direction: row;
-			align-items: center;
-			justify-content: space-between;
-		}
 	}
 </style>

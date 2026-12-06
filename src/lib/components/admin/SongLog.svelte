@@ -37,6 +37,8 @@
 		type SongUse
 	} from '#lib/licensing.js';
 	import { fitFrame } from '#lib/fit-frame.js';
+	import { menuAction } from '#lib/forms/enhance.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 
 	type Use = SongUse & { title: string };
@@ -294,6 +296,7 @@
 	rowKey={(l) => l.song.id}
 	caption="Songs sung between {from} and {to}"
 	onrowclick={(l) => edit(l.song)}
+	rowmenu={(l) => [[{ label: 'Edit', icon: 'edit', onselect: () => edit(l.song) }]]}
 >
 	{#snippet toolbar()}
 		<Toolbar label="Choose the dates">
@@ -364,6 +367,16 @@
 			rowKey={(u) => u.id}
 			caption="Songs logged between {from} and {to}"
 			sticky={false}
+			rowmenu={(u) => [
+				[
+					{
+						label: 'Remove',
+						icon: 'trash',
+						danger: true,
+						onselect: () => menuAction('?/removeUse', { id: u.id })
+					}
+				]
+			]}
 		>
 			{#snippet actions(u)}
 				<form method="post" action="?/removeUse" use:enhance>
@@ -392,7 +405,20 @@
 		<summary>Archived songs ({archived.length})</summary>
 		<ul>
 			{#each archived as s (s.id)}
-				<li>
+				<li
+					use:contextMenu={() => ({
+						label: s.title,
+						groups: [
+							[
+								{
+									label: 'Bring back',
+									icon: 'history',
+									onselect: () => menuAction('?/unarchiveSong', { id: s.id })
+								}
+							]
+						]
+					})}
+				>
 					<span>{s.title}</span>
 					<form method="post" action="?/unarchiveSong" use:enhance>
 						<input type="hidden" name="id" value={s.id} />

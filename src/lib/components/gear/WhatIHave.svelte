@@ -11,6 +11,8 @@
 	import { addDays, DEFAULT_LOAN_DAYS, dayWords, MAX_LOAN_DAYS, loanWords } from '#lib/kit.js';
 	import type { KitLine } from '#lib/server/gear-loans.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { menuAction } from '#lib/forms/enhance.js';
+	import { linkMenu, contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 
 	let {
 		kit,
@@ -83,7 +85,17 @@
 		{#if kit.mine.length}
 			<ul>
 				{#each kit.mine as k (k.id)}
-					<li>
+					<li
+						use:contextMenu={() =>
+							linkMenu(k.name, gearHref(k.gearId), [
+								{
+									label: 'Bring back',
+									icon: 'check',
+									onselect: () =>
+										menuAction('/my/kit?/bring', { gear: k.gearId }, 'Back in the cupboard.')
+								}
+							])}
+					>
 						<a class="what" href={gearHref(k.gearId)}>
 							<span class="name">{k.name}</span>
 							<span class="when">{loanWords(k, today)}</span>
@@ -103,7 +115,17 @@
 			<h3>Out with the team</h3>
 			<ul>
 				{#each others as k (k.id)}
-					<li>
+					<li
+						use:contextMenu={() =>
+							linkMenu(k.name, gearHref(k.gearId), [
+								{
+									label: 'Mark as back',
+									icon: 'check',
+									onselect: () =>
+										menuAction('/my/kit?/bring', { gear: k.gearId }, 'Marked as back.')
+								}
+							])}
+					>
 						<a class="what" href={gearHref(k.gearId)}>
 							<span class="name">{k.name}</span>
 							<span class="when">{loanWords(k, today)}</span>

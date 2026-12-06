@@ -219,7 +219,37 @@
 		return items;
 	}
 
-	const columns: Column<Row>[] = [
+	/** The row's context menu, the same on the table and on a phone row: what the row offers. */
+	const rowGroups = (t: Row) => [
+		canTick(t) && [
+			{
+				label: 'Mark done',
+				icon: 'check' as const,
+				onselect: () => act('done', t.id, 'Ticked off. Thank you.')
+			}
+		],
+		[
+			canTake(t) && {
+				label: 'Take it',
+				icon: 'check' as const,
+				onselect: () => act('take', t.id, 'It is yours.')
+			}
+		],
+		menuItems(t)
+	];
+	// On Mine, the open ones sit beside your own list, so "take one that is open" is one press
+	// away instead of a view away.
+	const toTake = $derived(data.tab === 'mine' && data.onRota ? data.open.slice(0, 6) : []);
+	const status = $derived(
+		[
+			data.mine.length ? `${data.mine.length} yours` : '',
+			data.open.length ? `${data.open.length} open` : ''
+		]
+			.filter(Boolean)
+			.join(', ') || undefined
+	);
+
+	const allColumns: Column<Row>[] = [
 		{ key: 'tick', label: 'Done', type: 'custom', role: 'hide', minWidth: '4rem' },
 		{ key: 'title', label: 'To-do', role: 'primary', sortable: true, minWidth: '12rem' },
 		{ key: 'who', label: 'Who has it', value: whoWords, role: 'secondary', sortable: true },
@@ -227,6 +257,11 @@
 		{ key: 'kind', label: 'Kind and source', type: 'custom', role: 'status', minWidth: '11rem' },
 		{ key: 'actions', label: 'Actions', type: 'actions', role: 'hide', minWidth: '9rem' }
 	];
+
+	// On Mine every row is yours, so "Who has it" would say "You" all the way down.
+	const columns = $derived(
+		data.tab === 'mine' ? allColumns.filter((c) => c.key !== 'who') : allColumns
+	);
 
 	const routineColumns: Column<RoutineRow>[] = [
 		{ key: 'title', label: 'Routine', role: 'primary', minWidth: '14rem' },
@@ -250,6 +285,7 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="To-dos"
+		{status}
 		lede="The small jobs between Sundays. Take one that is open, tick yours when it is done."
 		primary={data.onRota
 			? data.tab === 'routines'
@@ -259,108 +295,97 @@
 	/>
 
 	<!-- From 1024px: one table, the view chips in its toolbar. -->
-	<div class="wide">
-		{#if data.tab === 'routines'}
-			<DataTable
-				columns={routineColumns}
-				rows={data.routines}
-				rowKey={(r) => r.id}
-				caption="Routines"
-			>
-				{#snippet toolbar()}
-					<Toolbar label="To-do views">
-						{#snippet start()}{@render viewChips()}{/snippet}
-					</Toolbar>
-				{/snippet}
-				{#snippet cell(r)}
-					<span class="chips">
-						<Badge>{KIND_WORDS[r.kind]}</Badge>
-						{#if r.paused}<StatusChip label="Paused" />{/if}
-					</span>
-				{/snippet}
-				{#snippet actions(r)}
-					{@render routineActions(r)}
-				{/snippet}
-				{#snippet empty()}
-					<div class="fill" use:fitFrame>
-						{@render routinesEmpty()}
-					</div>
-				{/snippet}
-			</DataTable>
-			<p class="foot">
-				A routine puts its to-do on the list a few days ahead. Removing a routine keeps the to-dos
-				it already made.
-			</p>
-		{:else}
-			<DataTable
-				{columns}
-				rows={tableRows}
-				rowKey={(t) => t.id}
-				caption={data.tab === 'month' ? 'To-dos with a day' : 'To-dos'}
-				onrowclick={show}
-				rowmenu={(t) => [
-					canTick(t) && [
-						{
-							label: 'Mark done',
-							icon: 'check' as const,
-							onselect: () => act('done', t.id, 'Ticked off. Thank you.')
-						}
-					],
-					[
-						canTake(t) && {
-							label: 'Take it',
-							icon: 'check',
-							onselect: () => act('take', t.id, 'It is yours.')
-						}
-					],
-					menuItems(t)
-				]}
-			>
-				{#snippet toolbar()}
-					<Toolbar label="Filter the to-dos">
-						{#snippet start()}{@render viewChips()}{/snippet}
-						{#snippet search()}
-							<Field
-								type="search"
-								id="td-find"
-								label="Find a to-do"
-								hideLabel
-								icon="search"
-								placeholder="Find a to-do"
-								autocomplete="off"
-								bind:value={q}
-							/>
-						{/snippet}
-					</Toolbar>
-				{/snippet}
-				{#snippet cell(t, col)}
-					{#if col.key === 'tick'}
-						{@render tick(t)}
-					{:else if col.key === 'kind'}
+	<div class="wide" class:col-rail={toTake.length > 0}>
+		<div>
+			{#if data.tab === 'routines'}
+				<DataTable
+					columns={routineColumns}
+					rows={data.routines}
+					rowKey={(r) => r.id}
+					caption="Routines"
+				>
+					{#snippet toolbar()}
+						<Toolbar label="To-do views">
+							{#snippet start()}{@render viewChips()}{/snippet}
+						</Toolbar>
+					{/snippet}
+					{#snippet cell(r)}
 						<span class="chips">
-							<Badge>{KIND_WORDS[t.kind]}</Badge>
-							{#if t.routine}<StatusChip label="Routine" />{/if}
+							<Badge>{KIND_WORDS[r.kind]}</Badge>
+							{#if r.paused}<StatusChip label="Paused" />{/if}
 						</span>
-					{/if}
-				{/snippet}
-				{#snippet actions(t)}
-					<span class="acts">
-						{#if canTake(t)}
-							<form method="POST" action="?/take&id={t.id}" use:enhance={run('It is yours.')}>
-								<Button type="submit" size="sm" aria-label="Take it: {t.title}" disabled={busy}>
-									Take it
-								</Button>
-							</form>
+					{/snippet}
+					{#snippet actions(r)}
+						{@render routineActions(r)}
+					{/snippet}
+					{#snippet empty()}
+						<div class="fill" use:fitFrame>
+							{@render routinesEmpty()}
+						</div>
+					{/snippet}
+				</DataTable>
+				<p class="foot">
+					A routine puts its to-do on the list a few days ahead. Removing a routine keeps the to-dos
+					it already made.
+				</p>
+			{:else}
+				<DataTable
+					{columns}
+					rows={tableRows}
+					rowKey={(t) => t.id}
+					caption={data.tab === 'month' ? 'To-dos with a day' : 'To-dos'}
+					onrowclick={show}
+					rowmenu={rowGroups}
+				>
+					{#snippet toolbar()}
+						<Toolbar label="Filter the to-dos">
+							{#snippet start()}{@render viewChips()}{/snippet}
+							{#snippet search()}
+								<Field
+									type="search"
+									id="td-find"
+									label="Find a to-do"
+									hideLabel
+									icon="search"
+									placeholder="Find a to-do"
+									autocomplete="off"
+									bind:value={q}
+								/>
+							{/snippet}
+						</Toolbar>
+					{/snippet}
+					{#snippet cell(t, col)}
+						{#if col.key === 'tick'}
+							{@render tick(t)}
+						{:else if col.key === 'kind'}
+							<span class="chips">
+								<Badge>{KIND_WORDS[t.kind]}</Badge>
+								{#if t.routine}<StatusChip label="Routine" />{/if}
+							</span>
 						{/if}
-						<Menu icon="more" label="More for {t.title}" items={menuItems(t)} />
-					</span>
-				{/snippet}
-				{#snippet empty()}
-					<div class="fill" use:fitFrame>
-						{@render rowsEmpty()}
-					</div>
-				{/snippet}
-			</DataTable>
+					{/snippet}
+					{#snippet actions(t)}
+						<span class="acts">
+							{#if canTake(t)}
+								<form method="POST" action="?/take&id={t.id}" use:enhance={run('It is yours.')}>
+									<Button type="submit" size="sm" aria-label="Take it: {t.title}" disabled={busy}>
+										Take it
+									</Button>
+								</form>
+							{/if}
+							<Menu icon="more" label="More for {t.title}" items={menuItems(t)} />
+						</span>
+					{/snippet}
+					{#snippet empty()}
+						<div class="fill" use:fitFrame>
+							{@render rowsEmpty()}
+						</div>
+					{/snippet}
+				</DataTable>
+			{/if}
+		</div>
+		{#if toTake.length}
+			<div class="rail">{@render takeList()}</div>
 		{/if}
 	</div>
 
@@ -418,8 +443,46 @@
 		{:else}
 			{@render rowsEmpty()}
 		{/if}
+		{#if toTake.length}{@render takeList()}{/if}
 	</div>
 </div>
+
+{#snippet takeList()}
+	<section class="take" aria-labelledby="take-h">
+		<SectionHeader
+			level={2}
+			id="take-h"
+			title="Open to take"
+			count={data.open.length}
+			link={data.open.length > toTake.length
+				? { href: '/my/todos?tab=open', label: 'See all' }
+				: undefined}
+		/>
+		<ul class="ui-list" aria-labelledby="take-h">
+			{#each toTake as t (t.id)}
+				<ListRow
+					title={t.title}
+					facts={[dueLine(t), KIND_WORDS[t.kind]]}
+					menu={() => ({ label: t.title, groups: rowGroups(t) })}
+				>
+					{#snippet trailing()}
+						<form method="POST" action="?/take&id={t.id}" use:enhance={run('It is yours.')}>
+							<Button
+								type="submit"
+								size="sm"
+								variant="secondary"
+								aria-label="Take it: {t.title}"
+								disabled={busy}
+							>
+								Take it
+							</Button>
+						</form>
+					{/snippet}
+				</ListRow>
+			{/each}
+		</ul>
+	</section>
+{/snippet}
 
 {#snippet tick(t: Row)}
 	{#if canTick(t)}
@@ -502,7 +565,11 @@
 {/snippet}
 
 {#snippet todoRow(t: Row)}
-	<ListRow title={t.title} facts={[dueLine(t), whoWords(t)]}>
+	<ListRow
+		title={t.title}
+		facts={[dueLine(t), whoWords(t)]}
+		menu={() => ({ label: t.title, groups: rowGroups(t) })}
+	>
 		{#snippet leading()}
 			{@render tick(t)}
 		{/snippet}
@@ -718,9 +785,23 @@
 	.wide {
 		display: none;
 	}
+	.take {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.take .ui-list {
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		overflow: clip;
+	}
 	@media (min-width: 1024px) {
 		.wide {
 			display: block;
+		}
+		.wide.col-rail {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 		}
 		.narrow {
 			display: none;
