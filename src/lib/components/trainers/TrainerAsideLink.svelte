@@ -10,7 +10,7 @@
 	const t = $derived(trainerById(id)!);
 </script>
 
-<Card title="Practice on a practice screen" sem={t.sem} pad="md">
+<Card title="Practise it" sem={t.sem} pad="md">
 	<div class="pa-acts">
 		<Button variant="secondary" full iconEnd="arrow-right" href={t.href}>{t.aside}</Button>
 		{#if !page.data.settings.checked[t.id]}<Badge tone="info">{CHECKING_CHIP}</Badge>{/if}

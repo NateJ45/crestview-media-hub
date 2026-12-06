@@ -37,7 +37,7 @@
 		<Button href={links.webcal} icon="calendar" onclick={() => onused?.()}>
 			Subscribe in your calendar
 		</Button>
-		{#if showCopy || docked}
+		{#if showCopy}
 			<Button variant="secondary" icon="link" onclick={copy}>Copy link</Button>
 		{/if}
 	</div>

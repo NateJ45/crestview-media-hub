@@ -12,6 +12,7 @@
 	import Icon from '../Icon.svelte';
 	import Chips from './Chips.svelte';
 	import Marked from './Marked.svelte';
+	import { optionalMenu, type CtxSpec } from '../ui/context-menu.svelte.js';
 
 	let {
 		groups,
@@ -21,12 +22,14 @@
 		onchoose,
 		onmore,
 		lead,
-		stagger = false
+		stagger = false,
+		limit,
+		rowmenu
 	}: {
 		groups: ViewGroup[];
 		answer?: AnswerCard | null;
 		structured?: StructuredAnswer | null;
-		/** Wide screens: groups side by side (the results page). */
+		/** The results page: each group one headed card, stacked in one column (2026-12-05). */
 		columns?: boolean;
 		onchoose?: (e: MouseEvent, hit: ViewHit | null, href: string) => void;
 		/** A "See all" for a group that has more than it shows. */
@@ -35,12 +38,17 @@
 		/** The palette: the first six rows rise in one after another as they arrive. Rows are
 		 *  keyed, so a row that stays while the words change does not move again. */
 		stagger?: boolean;
+		/** The results page with every kind showing: this many rows a group, then "See all". */
+		limit?: number;
+		/** A row's own right-click menu (the results page). */
+		rowmenu?: (hit: ViewHit, kind: string, label: string) => CtxSpec | null;
 	} = $props();
 
 	const external = (href: string) => /^https?:/.test(href);
 	// The card stands in for its own row.
+	const cut = (g: ViewGroup): ViewGroup => (limit ? { ...g, hits: g.hits.slice(0, limit) } : g);
 	const shown = $derived(
-		answer
+		(answer
 			? groups
 					.map((g) => ({
 						...g,
@@ -51,6 +59,7 @@
 					}))
 					.filter((g) => g.hits.length)
 			: groups
+		).map(cut)
 	);
 	// Where each group's rows start in the whole list, so the stagger counts across groups.
 	const starts = $derived(
@@ -149,7 +158,9 @@
 			<h2 id="sr-{g.kind}" class="g-head">
 				{g.label}<span class="n">{g.count}</span>
 				{#if onmore && g.count > g.hits.length}
-					<a class="more" href={onmore(g.kind)}>See all</a>
+					<a class="more" href={onmore(g.kind)}>
+						See all {g.count}<span class="visually-hidden"> {g.label.toLowerCase()}</span>
+					</a>
 				{/if}
 			</h2>
 			<ul>
@@ -164,6 +175,7 @@
 							target={external(h.href) ? '_blank' : undefined}
 							rel={external(h.href) ? 'noopener' : undefined}
 							onclick={(e) => onchoose?.(e, h, h.href)}
+							use:optionalMenu={rowmenu ? () => rowmenu(h, g.kind, g.label) : undefined}
 						>
 							<IconTile sem="find-{h.kind}" />
 							<span class="r-body">
@@ -175,14 +187,18 @@
 										</span>{/if}
 									{#if h.heading}<span class="r-head">{h.heading}</span>{/if}
 								</span>
-								{#if h.where}<span class="r-note">{h.where}</span>{/if}
 								{#if h.note}<span class="r-note">{h.note}</span>{/if}
 								{#if h.snippet.text}
 									<span class="r-snip">
 										<Marked text={h.snippet.text} marks={h.snippet.marks} />
 									</span>
 								{/if}
-								<Chips jobs={h.jobs} room={h.room} status={h.status} page={h.page} />
+								<!-- Where it sits and its chips share one line (2026-12-05 polish), so a row is
+								     title, words, then one quiet line to place it. -->
+								<span class="r-meta">
+									{#if h.where}<span class="r-where">{h.where}</span>{/if}
+									<Chips jobs={h.jobs} room={h.room} status={h.status} page={h.page} />
+								</span>
 								{#if h.why}
 									<span class="r-why">
 										{h.score}: {h.why.map((w) => `${w.reason} ${w.points}`).join(', ')}
@@ -291,16 +307,31 @@
 		gap: var(--s-3);
 	}
 	.columns {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
 		gap: var(--gutter, var(--s-4));
-		align-items: stretch;
 	}
 	.columns .group {
-		padding: var(--s-2);
+		padding: var(--s-1) var(--s-2) var(--s-2);
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		box-shadow: var(--e-1);
+	}
+	.columns .g-head {
+		padding: var(--s-2) var(--s-3);
+		font-size: var(--t-sm);
+		color: var(--ink);
+	}
+	.columns .hit {
+		min-height: var(--row-list, 56px);
+		padding: var(--s-2h) var(--s-3);
+	}
+	.columns li + li .hit {
+		box-shadow: inset 0 1px 0 var(--ln);
+		border-radius: 0;
+	}
+	.columns li + li .hit:hover,
+	.columns li + li .hit:focus-visible {
+		border-radius: var(--r-sm);
+		box-shadow: none;
 	}
 	.g-head {
 		display: flex;
@@ -373,6 +404,20 @@
 	}
 	.r-note {
 		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.r-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+	}
+	.r-meta:empty {
+		display: none;
+	}
+	.r-where {
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
 		color: var(--ink2);
 	}
 	.r-snip {

@@ -90,7 +90,8 @@ export function keepsNative(p: CtxProbe): boolean {
 /** What the hub-wide link rule knows about a right-click that no row took. */
 export interface LinkProbe {
 	shift: boolean;
-	/** A touch screen: a long press on a plain link stays the phone's own. */
+	/** A touch screen. A long press on a hub link opens ours there too (2026-12-05: an Android
+	 *  phone's own list offers "Download link" and "Open in Chrome", which is not the app's). */
 	coarse: boolean;
 	/** The link goes to a page of the hub (same origin, a path), not a file or another site. */
 	inApp: boolean;
@@ -110,7 +111,7 @@ export interface LinkProbe {
  *  the browser's. Every nav item, tab, row, card and name that is a link passes; a link in a
  *  paragraph, a download and a picture do not. */
 export function takesLinkMenu(p: LinkProbe): boolean {
-	if (p.shift || p.coarse || p.optedOut || p.editable || p.onSelection) return false;
+	if (p.shift || p.optedOut || p.editable || p.onSelection) return false;
 	return p.inApp && !p.leaves && !p.media && !p.inSentence;
 }
 

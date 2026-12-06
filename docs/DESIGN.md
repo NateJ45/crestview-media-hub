@@ -684,6 +684,11 @@ page, never a second menu.
   - **Worship workspace** (`/worship`): Schedule: Overview, Order of service. Academy: Academy
     home. Team: News. Phone bar: Overview, Order, Academy, then "More". Same pages and components
     as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are first names only.
+    Overview (2026-12-05 polish): each service card shows its crew as small tiles two to four
+    across (`team/WorshipServices`: face, first name, job under it; a job still needed is a
+    dashed "Someone needed" tile, never red), the news card counts only the worship items it
+    lists (new items for everyone are named in its calm line, never as "2 new" over nothing),
+    and Churchfront is one row, not a block of words.
   - **Coordinator workspace** (`adminGroupsFor`, `src/lib/admin-nav.ts`): seven destinations,
     each gated by the capability of its pages, none shown empty. "Run the team": **Today**
     (Overview, Church overview), **Schedule** (Sundays, Draft rota, Worship documents, Shoots),
@@ -1693,9 +1698,25 @@ Lightyear's "Did this answer your question?" at the very end (Mobbin); none copi
   source documents, "In this section" (phone rows under 640px, cards above), previous and
   next, then "Back to search" ("Search the guides" when there was no search). With the aside
   beside the guide, the "This guide" card holds the tools, "Back to search" and "Suggest a fix".
-- **Guides home**: on a phone a full-width "Search the guides" pill (`wiki/SearchPill`) under the chips (the
-  header button from 1024px), sections as phone rows with no picks under 640px, and three
-  "Recently updated" rows (five from 1024px).
+- **Guides home** (rebuilt 2026-12-05, `wiki/GuidesBoard`; patterns from the Navan, Midjourney
+  and Unity help centres, a search field first and topic cards under it, on Mobbin): a wide
+  search field at every width (`wiki/SearchPill`: "Search 22 guides", a hint from 720px, the
+  Ctrl K cap from 1024px; it opens the palette), then from 1280px a two-thirds column of
+  section cards beside a third of "Something's wrong?" (`TroubleRows`: the warm "Fix it now"
+  door to `/my/help` over the fixes), "Pick up where you left off" (the reader's own guides
+  started and not read, a thin bar and "60% read", from `readingFor`; `wiki/GuideShelf`) and
+  "Recently updated". Section cards (`SectionCards`, from 640px) are equal: icon, name, count
+  and ", 2 read", the summary, up to five guides with a tick well (accent on sky when read:
+  never a job colour), then "All n in <section>". On a phone sections stay rows. A guide row's
+  right-click menu adds "All of <section>". The page has no `<style>` of its own.
+- **Guide page** (2026-12-05 polish; patterns from Codecademy's article meta line, Plane's calm
+  document page and Mintlify's inline "Was this page helpful?", on Mobbin): the section is a
+  quiet eyebrow link with a small tile in its colour (`GuideCover`, from 1024px), the meta
+  line reads "1 min read · Last edited ..." (200 words a minute, at least one), the reading
+  column is 44rem. The end is one panel: "Did this guide help?" with Yes and "No, I'm stuck"
+  on its own row, the answer under it, and a foot of "Who to ask", "Suggest a fix" and "Back
+  to search". The "This guide" aside card shows only beside the guide (`pa-beside-only`) so
+  it never folds into an empty card. On touch a heading's copy link is its icon alone.
 - `BlockBody` text is `--t-read` with `--lh-read`, never a fixed size: Large text enlarges a
   guide. The "Enlarge" tag on a picture is always drawn (touch has no hover).
 
@@ -2371,6 +2392,64 @@ The volunteer's own forms (`/my/check-in`, `/my/problem`, `/my/cant-make-it`, `/
 - **Step 2, who and what in return** (`team/SwapPartner`): a row a person, avatar, first name and the level chip in a fixed 11rem column from 720px so every person's choices start on one line; their Sundays are tiles (short date over the job) in two columns, three when there are exactly three. Someone with nothing to give back keeps their row with one calm line.
 - The page header counts what is waiting ("1 waiting on you", "1 of yours waiting"). One docked bar says the swap in words before it is sent; the rota still changes only when a leader approves.
 
+## Rota, calendar, inbox, recap and story (2026-12-05, polish campaign)
+
+The volunteer's reading pages, redone so each uses the width and none ends on half a row.
+
+- **Full rota, by Sunday** (`team/RotaDayCard`, `team/EndSquareGrid`): from 1024px each month is
+  an `EndSquareGrid` of day cards (2 columns to 1279px, 3 from 1280px) whose last card takes the
+  columns left over, so a month never ends on a ragged row. A card's header carries the date and
+  one figure ("2 needed"); "Special" moved down beside the note. A day the reader is on opens with
+  an accent strip in their own words ("You're on Camera, Traditional"). Services sit side by side
+  when the card is wide enough and stack when it is not. Links on a card (a name, a job, Order of
+  service) get the hub's link menu by themselves; a card adds no menu of its own.
+- **Your calendar** (`/my/calendar`): a `.dash`, "Subscribe" (`s-7`) beside "Your link" (`s-5`).
+  Subscribe shows `team/CalendarPreview`: the reader's next Sunday drawn as the calendar event
+  they will get (date tile, jobs, time, arrive by, room), or a calm line when nothing is ahead.
+  From 1024px the three apps are three numbered cards (`StepHeading`) in one row; below, one row
+  opens them in a sheet. Copy link is offered once at each width (the link card on desktop, the
+  docked bar on a phone).
+- **For you rows** (`notices/NoticeRow`): the detail line wraps to two lines and then clamps,
+  never one cut line; from 720px the quick answers come before the "more" button so that button
+  makes a straight column down the list.
+- **Your recap** (`recap/RecapOwn`): "What went well" opens with a stub (date tile, "You served",
+  the jobs) and lists only what the stub has not already said; the columns are 7 and 5.
+- **Your story** (`team/StoryRecap`): the first sentence is the lead (`--t-xl`), the rest read
+  under it in the reading size; "In numbers" beside it is rows of a word and a figure (served,
+  still ahead, one row a job, fullest month). A row with nothing to count is left out, and with
+  no figures at all the words take the full width.
+- **Welcome** (`/welcome`): the form template with "Good to know" as its aside; the offer and
+  "Not now" are the same width, side by side when there is room and stacked on a phone.
+- **First Sunday pack** (`team/PackParts`): each part says where it comes in the day ("2 of 6").
+
+## Home, This Sunday and the day's pages (2026-12-05, polish campaign)
+
+- **Home, tucking** (`src/lib/home/layout.ts`, 1280px up): today's reading is a tall card. The
+  short cards that follow the [short card, reading] pair (Chat, Something's wrong, What's new,
+  Next up) are tucked under the short one in its column, and the reading spans those rows. How
+  many tuck follows how many parts the reading draws (`faithParts`, at most two), so a one-part
+  reading tucks nothing. The cards of the tucked column fill their rows (`fill`), so both
+  columns end on one line. DOM order is unchanged and the tablet widths never change.
+- **Home, pairs**: "Something's wrong?" asks for 5 columns, so it shares a row with the card
+  before it when that leaves room (beside "Your team this week") and is a full strip only when
+  alone. The ticket fills its row beside "Your next Sundays" and its links sit on its bottom
+  edge (`NextShift`): no hollow under the shorter card.
+- **Cue grid, last row** (`team/OrderSheet`): the tiles left over on the last row share the full
+  width (the grid is drawn on columns x left-over tracks), at every width. No order ends on
+  half a row.
+- **Station tiles** (`team/ServiceBoard`): an empty job's tile reads "Open" beside its "Needed"
+  lamp. The lamp carries the state, so the name line no longer wraps under it on a phone.
+- **Checklist status** (`team/ChecklistStatus`): the save state sits at the end of the count's
+  own line; no empty line waits between the meter and the first card.
+- **"I'm here", not on today** (`team/HereLater`): under the calm line the page shows the
+  reader's own next Sunday as an event (`CalendarPreview after={false}`) with links to My
+  Sundays and the full rota, so the booth QR is never a dead end. Opening it records nothing.
+- **Today's reading band** (`faith/FaithPage`): from 1024px the day's words sit beside the scene
+  in one row, about half the height of the stacked band, and the pieces are one step closer
+  (`--s-8`), so the first reading starts above the fold.
+- **Office scene** (`faith/OfficeScene`): never taller than about a third of the window, so
+  the office's first words show under it on a wide, short screen.
+
 ## Academy
 
 The one place to learn (2026-11-28), job-first since 2026-11-30 (docs/ACADEMY-PLAN.md). Every view starts with `academy/AcademyHeader`: the view's own title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`): **Home**, **My jobs** (team only), **Library** and **Progress**. Four tabs, so the row fits a phone; five is the most. Which tab is lit and the breadcrumb come from `academyPlace`: the Library lights for `/my/learn/library`, course and lesson pages (`/my/learn/c/...`), Practice drills and the guides (`/wiki`, URLs unchanged, breadcrumb "Academy > Library"). Church staff off the rota have no Academy: they get the plain Guides header and no breadcrumb to it.
@@ -2463,7 +2542,7 @@ progress bar, one lead button) when a course is on the go, then the courses them
 whole card is the link, the state is a word badge (Not started, In progress, Quiz to take,
 Passed), the job badge sits beside the job colour, and the bar is "Lessons done" with the best
 quiz score as its status. A course page (2026-12-01) leads with the current lesson as a big card (`CourseProgressCard`: "Up next", "Start here", "Quiz next" or "Passed" as a word badge, the lesson title and line, minutes, the one "N of M lessons done" bar and the one lead button: Start the course, Carry on, Take the quiz, Read it again), then "All lessons" as numbered lesson rows (a
-check in an ok circle when done, "Up next" on the next) ending in the quiz row; from 1024px a narrow column holds "About this course" (`CourseFacts`: level, lessons, reading time, job, quiz rule, best so far), with no second button. A lesson is a
+check in an ok circle when done, "Up next" on the next) ending in the quiz row. Since the 2026-12-05 polish the course facts live inside that lead card (see "Course pages, polish 2026-12-05" below); there is no separate facts column. A lesson is a
 reading page (a measure of about 70ch) (`page-col narrow`) with the guide body, a sky "Watch on Churchfront" card, and a
 footer whose lead button marks it done and moves on. The quiz shows every question as a
 fieldset of 44px radio rows with a sticky "n of m answered" bar; results show the score in
@@ -2473,20 +2552,28 @@ Rewards without shame (2026-11-23): Progress (Courses until 2026-11-30) shows "Y
 
 **Checks, the final exam and question types (2026-12-01).** Every question body is one shared component, so a lesson check and the final exam look the same. Pick one is a column of 44px radio rows; "Choose all that apply" says so under the prompt and uses 44px checkbox rows; "Put in order" is a numbered list where every row has Move up and Move down buttons (44px, named with the row's words, the new position read out in a live region; never drag only, WCAG 2.5.7). A lesson with a check ends with "Check what you learned": all its questions on one card and one "Check my answers"; a miss marks which ones were right and keeps your answers so you change only the others, with "Try again" right there; all right shows the whys and the lead button on to the next lesson. Such a lesson has no "Mark done". The final exam keeps the one-question-at-a-time stepper and its "Question n of N" counter, and its line says how many questions this try draws from the pool. Results show Right or "Not this time" as words (neutral, never red), the right answer in an ok row (for order, "Right order" beside "Your order") and the why. "Some questions are being checked" is one quiet neutral line on the course, the exam and a checked lesson. No timers, cooldowns or attempt limits anywhere.
 
+**Course pages, polish 2026-12-05.** References: Canva Design School and Magnific Academy course pages (one lead card, an outline path), a searchable checklist pattern for the outline rows, and the Rover, Brainly and Noom quiz screens for answer rows and the verdict.
+
+- **Course page:** the header is title, line and back only (no meta line, which wrapped badly on phones). Then one lead card (`CourseProgressCard`): a kicker with the job's icon tile and "Sound · Beginner course", the state word badge (Up next, Start here, Final exam next, Passed), the lesson as h2 with its line, the course `SegMeter` ("Not started, N lessons to go" at zero) and the one lead button (hidden under 1024px, where the `ActionBar` holds it). Beside it, from 1024px, a column of three facts: Reading time, Final exam (questions, pool, "N% passes, as often as you like") and Your best ("N tries, only you see this", or "Not taken yet"). Under 720px each fact is one row, label left, value right. Then the quiet "being checked" line, then "Course outline" (`CourseLessons`): a path of 40px stops, each row a link with the state word (Reading, Done, Up next, Passed) over the minutes, ending in the final exam row with its medal and "Best N%".
+- **Lesson:** the header status says "Lesson n of N, about M min". One progress bar (the reading bar), one way on (the foot's button or the `ActionBar`); the old Up next card and ring are gone. From 1024px the aside is "This course": the same `CourseLessons` in `compact` mode with a thin course meter, the current lesson highlighted (it says Reading until it is done, then Done). "Practise it" is the trainer link's title.
+- **Answer rows** (`QuestionField`): the native radio or checkbox is visually hidden and drawn as a letter key (A, B, C) or a square box with a check; rows are `--row-list` tall with an `--r-lg` radius; the picked row takes the accent border, `--accbg` and an inset ring, so the choice is clear without colour alone (the key or box fills too). `flat` drops the frame inside a card (lesson checks, with hairlines between questions); `big` is the stepper's larger prompt. The stepper's count reads "n of N answered" only, since the question already says "Question n of N".
+- **Exam result** (`Quiz`): a verdict card with a 112px `Ring` (ok on a pass with the medal on its edge, sky on a miss, never red), "You passed" or "Not quite yet", "n of m right. N% passes. You scored N%.", the line and the XP chip; centred on a phone, two columns from 480px. "Your answers" is one card with hairlines between answers.
+
 ## Team news and email words
 
 Team news (`/admin/news`, `/my/news`, the card on My Sundays) is a feed of wide dated rows (day left,
 title and words right); pinned items carry a "Pinned" badge, "New" is an info badge, and the
-audience shows as a badge only when the item is not for everyone. Update 2026-12-03 (wave 2.3, `team/NewsList`, shared with `/worship/news`): a card is the title, the "From", "New" and "Pinned" words, the body clamped by `ui/Clamp` (four lines on a phone, twelve from 1024px, "Read more" in place) and one footer line, the day at the left and the audience words at the right (`audienceWords`, shown for every item, so the audience badge is gone). "Write team news" is in the header menu (`PageHeader menu`, by capability), not a header button. The email words editor
+audience shows as a badge only when the item is not for everyone. Update 2026-12-03 (wave 2.3, `team/NewsList`, shared with `/worship/news`): a card is the title, the "From", "New" and "Pinned" words, the body clamped by `ui/Clamp` (four lines on a phone, twelve from 1024px, "Read more" in place) and one footer line, the day at the left and the audience words at the right (`audienceWords`, shown for every item, so the audience badge is gone). "Write team news" is in the header menu (`PageHeader menu`, by capability), not a header button. Update 2026-12-05 (polish): the list is a FEED, not cards. One flat panel at a reading width (`--measure-wide`), an update after another with a hairline between; each leads with one line of facts (the day in semi-bold, "From ...", the audience words), then the title in full at `--t-lg` (it wraps, never an ellipsis) with "Pinned" (pushpin and word) and the "New" badge beside it, then the clamped body (six lines on a phone, twelve from 1024px). `EditThis` sits at the end of the facts line. With three or more updates `/my/news` passes `index`: from 1024px a sticky rail beside the feed (`.col-rail`) lists every update by day and title as jump links ("On this page", "New" in words); a phone has the feed alone, so nothing is only in the rail. The header status says "2 new", else how many updates. A second list under a section heading passes `level={3}` so titles keep the heading order. The email words editor
 (`/admin/emails/<kind>`) shows the words beside a sticky preview from 1200px, with the fixed live
 parts shown in their place as the locked block "The hub writes this part" (`content/FixedParts`, "Content polish"). Both use the content templates.
 
 ## Team directory and profiles
 
-`/my/team` is a table from 1024px and rows below it (2026-12-03, wave 2.3; the old cards are gone). The list is grouped by team: a `SectionHeader` per team that has anyone shown ("AV team", "Creative team", "Worship team", "Youth social team", each with a count), the team's leads first, then by name; someone on two teams shows in both. A Setup coordinator's role word is "AV leader".
+`/my/team` is one card a person, the same markup at every width (2026-12-05, polish; the 2026-12-03 table had two columns that were empty for most people). The list is grouped by team: a `SectionHeader` per team that has anyone shown ("AV team", "Creative team", "Worship team", "Youth social team", each with a count), the team's leads first, then by name; someone on two teams shows in both. A Setup coordinator's role word is "AV leader".
 
-- **From 1024px** each team is a `DataTable` with fixed, aligned columns: name with a 40px avatar, jobs (three chips at most, then "+n"), role badges and the "what I do" note. The toolbar is the one-row `FilterBar` (find by name, a "Show" dropdown: Everyone, AV leaders, a job).
-- **Below 1024px** each person is a `ListRow` (56px: 40px avatar, name, one meta line holding the role word such as "AV leader" or "No jobs yet", the whole row one link with a chevron). Jobs sit at the right as `JobChips compact`: at most two chips with the short word in the job's colour ("Sound", "PP", `JOB_SHORT` in `profiles.ts`) and "+n" for the rest, filled for Trained and dashed for Training; the full job name and level are in the words a screen reader hears, so a job never rests on colour or an icon alone. The filter is a `ChipRow` under the name box (Everyone, AV leaders, one chip per job, icon and word) sharing the same filter state as the dropdown; the dropdown is not drawn there, so there is one filter control on a phone (the tour's `directory-filters` anchor is on the row). The "Your card is only your initial so far" prompt is one compact row: the sentence and a small "Set up my profile" button side by side (the second sentence appears from 640px).
+- **From 640px** each team is a grid of cards that fills the width (`repeat(auto-fill, minmax(20rem, 1fr))`, three across on a laptop): a 40px avatar, the name with a small "You" pill on the reader's own card, one line under it (the role word in `--ink2`, then the "what I do" note, cut with an ellipsis; "No jobs yet" when there is nothing else), and one line of job pills, three at most (three jobs, or two and "+n", so a card never grows a second line of pills). A card is one link; hover lifts it (`--lift`, `--e-1`), the open person's card wears `--ring-acc`. The toolbar is ONE line from 1024px: the name box (12 to 16rem) and the filter chips beside it.
+- **Below 640px** the same cards are one list (`--row-phone`, a hairline between: 40px avatar, name, the same line under it, the whole row one link). Jobs sit UNDER the name, at the left, as `JobChips compact` (so a long name is never cut to make room for them): at most two chips with the short word in the job's colour ("Sound", "PP", `JOB_SHORT` in `profiles.ts`) and "+n" for the rest, filled for Trained and dashed for Training; the full job name and level are in the words a screen reader hears, so a job never rests on colour or an icon alone. The filter is a `ChipRow` at every width (Everyone, AV leaders, one chip per job, icon, word and how many it would show); the 2026-12-03 "Show" dropdown is gone, so there is one filter control (the tour's `directory-filters` anchor is on the row). Nothing matching draws `EmptyState kind="filtered"`, whose button clears the chip and the name box. The "Your card is only your initial so far" prompt is one quiet line on the page surface (a small icon, the sentence, a "Set up my profile" button; the second sentence and the icon appear from 640px), never a tinted block.
+- **A card's menu** ("Context menus"): `use:contextMenu` with `linkMenu`: Open, Open in new tab, Copy link, then Email, Call and Copy email address only where that person shares the detail (so the menu never offers what the page would refuse), then "Edit my profile" on your own card or "Roster details" for a `rota.read` reader. Every item is already on the profile.
 
 A job chip (`profile/JobChips`) is the job's colour, an icon, the job's name and "Trained" (filled) or "Training" (dashed outline), so it never rests on colour.
 
@@ -2755,7 +2842,8 @@ const deck = await loadPanicDeck(env.DB, { jobs: await viewerJobs(env.DB, rota, 
 - Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run. Its "Show on the map" links open in a new tab (`PanicCards mapInNewTab`) so the run stays on screen.
 - **Your job first** (2026-12-03, wave 2.2): `/my/help` passes `foldOthers`, so cards for other jobs fold under one row, "Other jobs, n" (your own and "Any job" stay open; with no job of your own nothing folds).
 - **Outcome by the thumb**: `/my/help` passes `dockOutcome`, so under 1024px an open card's "Still broken" and "This fixed it" (and then "Is it stopping you?") are the docked `ActionBar`; from 1024px they stay under the card. Still the same `{ card, step, fixed, stopping }` to `/my/help/report`.
-- **Your reports, last 30 days**: a flush card of the reader's own fault reports (`myReports` in `src/lib/server/my-faults.ts`, the person is `locals.rota`): their words, the item, the day and where it stands as calm words, never red, no names. Hidden when there are none.
+- **Your reports, last 30 days**: a flush card of the reader's own fault reports (`myReports` in `src/lib/server/my-faults.ts`, the person is `locals.rota`): their words, the item, the day and where it stands as calm words, never red, no names. With none it says "Nothing reported in the last 30 days."
+- **Still stuck?** (2026-12-05 polish, `panic/StillStuck.svelte`; patterns from the support pages of Lloyds and GoPay, topics beside "my issue is not listed", on Mobbin): the header's lede is the instruction ("Pick what you see. Each card is a few steps to try, then who to grab."), the deck follows with no extra band, then one band "Still stuck?" over three equal cards from 1280px: Look it up, Report it (one sentence and one secondary button, "Report a problem from Sunday") and Your reports. On a phone they stack in that order. `PanicCards` itself is unchanged.
 - `/my/problem` goes back to `/my/help`, and on a phone "Send to the leaders" is the docked bar.
 
 ## Kit bag (2026-12-04)
@@ -3726,6 +3814,12 @@ the "Conversation with ..." heading of Quo's row menu, Canva's order (open first
 middle, removal last behind a hairline), Fabric's off item that says why, and the hub's own
 `Menu` for the look. No copy of any one of them.
 
+**Shared rows with a menu of their own** (2026-12-05 polish): `ListRow menu` and search
+`Results rowmenu` take a builder and wire it through `optionalMenu`, which does nothing when no
+builder is passed, so every other `ListRow` keeps the link menu and the phone's long press as
+before. Used by the Library ("Show only <kind>"), `/search` ("Show only <kind>") and the guide
+rows on the guides home ("All of <section>").
+
 **Where a menu opens** (widened 2026-12-05, Nathan: "in all the ways that make sense across
 the entire hub"). Two layers:
 
@@ -3733,8 +3827,11 @@ the entire hub"). Two layers:
   people's names, list rows. With no wiring at all it gets open, open in new tab and copy link
   (`linkFallback`, called by the host after every row has had its turn; the rule is
   `takesLinkMenu`). The browser keeps a link in a sentence (reading, not a row), a download or
-  a link that opens a new tab on purpose, a link to another site, a picture, and every link on a
-  touch screen.
+  a link that opens a new tab on purpose, a link to another site and a picture. On a touch screen a long press opens the same three
+  as a sheet (2026-12-05; before that the phone kept its own list, which on Android offers
+  "Download link" and "Open in Chrome browser", not the app's). It opens from the browser's own
+  `contextmenu` event, which Android sends on a long press; iOS sends none, so a plain link
+  there keeps the phone's preview.
 - **A row with actions of its own** wears `use:contextMenu` (or `rowmenu`, `cardmenu`) and
   adds them after its link.
 
@@ -3842,7 +3939,10 @@ carry, and "Say thanks" is a sheet on the person's page, one press away. A Sched
 a field (the browser keeps its menu there), clearing it is the blank choice in its own list, and
 asking for cover lives on "Needs you".
 
-**The chat rail's own choices** (2026-12-05, Nathan asked for them; migration 0175). The one
+**The chat rail's own choices** (2026-12-05, Nathan asked for them; migration 0175). The menu
+is one component, `chat/RoomActions` (its `menu(row, label, dm)`), worn by the rail's rows and
+by the Messages list (`DmHome`: every conversation row and the recent people), so a
+conversation offers the same choices wherever its row is drawn. The one
 place a menu has actions the row does not show as buttons, because a rail row has no room for
 them: the menu opens from a right-click, a long press and the keyboard's menu key, so each is
 still within reach of a finger and a key, and Pin, Hide and Leave are in the open room's
@@ -4155,7 +4255,8 @@ The third pass (2026-12-05) took its structure from devotional apps (Play Store 
 
 - **Grid** (`components/library/Browse`): Academy header (the count, "34 documents", is its status), then ONE `FilterBar` row (the Guides or Documents switch, the search box with only an icon button, and the Kind, Room, Job and Status dropdowns; see "One-row toolbar"), then `auto-fill` cards of 18rem. The first row of cards starts above 400px at 1440x900: kind tile, title, room and date, summary or marked search snippet, status lamp with word, "Linked to".
 - **Status** (`LibraryStatus`): Current (blue tick), Superseded (amber arrows), Historical (grey clock). Never red or green. Old documents sort after current ones, sit on a tinted card and open under a warning with the replacement link.
-- **Item page** (`Document`): about, links, file, text. From 1280px the file stands beside the rest. PDFs open in the browser viewer from 700px (a button on phones); pictures zoom; other types download.
+- **Kinds on the Library page** (2026-12-05 polish): from 1024px a kind of six documents or fewer opens by itself (a fold of one only hid it), and from 1280px the kinds sit two across, each as tall as what it holds. A row's right-click menu adds "Show only <kind>" (`DocRows menu`, `ListRow menu`).
+- **Item page** (`Document`): about, links, file, text. From 1280px the file stands beside the rest; with no file the text takes the wide column at the reading size (`--t-read`, `--measure-read`) with About and Linked to beside it. PDFs open in the browser viewer from 700px (a button on phones); pictures zoom; other types download.
 - Search words are marked with `Snippet` (text pieces, never `{@html}`).
 - **On a phone** (2026-12-03, wave 2.8; patterns from Slack's Files, Lightyear's Documents and statement viewer, Rover's docked Download, on Mobbin): the filters are one "Filters" chip that opens the sheet (`FilterBar trigger="chip"`; kinds carry counts), each kind is a 56px row with its icon tile and count, search results are compact rows (`DocCard row`: tile, title, two lines of marked words, the status only when it is not current), and "Record of changes" is a quiet link at the foot. A row only leaders may open says "Leaders only" with a lock (`DocRows`; nobody else ever receives such a row). The item page's order is the file, About, Text, Linked to (from 1280px the grid places them as before), and under 1024px the one thing to do is docked in an `ActionBar`: "Open the file" (PDF, text, picture: the system viewer, never a drawn one), "Download" (other types) or the official link when we hold no file. `DocViewer docked` drops its own phone button.
 
@@ -4163,7 +4264,7 @@ The third pass (2026-12-05) took its structure from devotional apps (Play Store 
 
 - The palette is a full-height sheet under 1024px (it follows the visual viewport, so the keyboard never covers results) and a panel as tall as its content above. Rows 56px or more.
 - One list component (`search/Results.svelte`): direct answer, answer card, then groups with a count, each row an `IconTile` from `find-<kind>` in `semantics.ts`, the hit words in `<mark>` by offset, job chips in the job colour with icon and word. One row per group is in the Tab order; arrows move through all.
-- `/search`: filters are `ui/Chip` in `ui/ChipRow`, groups side by side on wide screens.
+- `/search` (2026-12-05 polish): from 1024px the filters are a sticky rail beside the results (`search/FacetRail.svelte`: Kind with icons and counts, then Job, Room, Status, the chosen one tinted, "Clear filters"), the same plain links as the phone's one chip row and Filters sheet, which stay under 1024px. Results are ONE column of headed group cards (hairline between rows), each group its best 4 with "See all n" to narrow to that kind (`Results limit`); a kind chosen shows all of it. The header's status says "73 results". A row's place ("where") and its chips share one quiet line. Down arrow in the field goes to the first result. Right-click a result: open, new tab, copy link, "Show only <kind>" (`Results rowmenu`, through `optionalMenu`, so the palette's rows keep the hub's link menu). Empty page: "Type a word or two", five starter searches as pills (symptoms and jobs, never a person), the `TryNext` card, then the chat filter tip. Nothing found: the empty state over the `TryNext` card (one card of rows, icon tile, a line under each saying what is behind it). The palette's key legend is key caps (`kbd`) then the word.
 - A help card leads with "Walk me through it" (solid) under its title: see "Guided fixes".
 - A followed result is scrolled to and lit (`.cv-landed`, `search/Landed.svelte`); no animation under reduced motion. Docs: `docs/SEARCH.md`.
 - **Answer** (`search/AnswerCard.svelte`, 2026-12-02): one card, "Answer" with the search icon over an accent left edge, then the sentences with round numbered citations and the numbered source list, then "Written by a computer from those pages". Waiting is a plain line ("Reading the guides for ..."), never a shimmer. It leads the page for a question and sits directly under the help card for a symptom (`Results` `lead`). With results on screen, no answer is one quiet line with no card chrome. `compact` is the palette version. Nothing found pairs the empty state with `search/TryNext.svelte` rows (icons from `semantics.ts`), never a dead end.
@@ -4187,8 +4288,9 @@ docs/REFERENCE.md "Assigned learning". Two surfaces, one vocabulary.
 
 - **Never nagged.** Practice is opt in. No notification, queue row, daily goal, streak or "not yet" line may mention it, and its XP sources stay out of the unpaid list.
 - **Drill card** (`PracticeGrid`): job hue as a top edge and icon tile, title, job, the one skill, then a foot line with a word state (Have a go, Tried, Passed) and your own best and last. Equal heights; the cards never leave one alone (six make two rows of three, seven three over two over two, then four over three, eight two across, then four over four, fourteen two across, then four across with two on the last row, by container width; `drillColumns` never leaves one card alone). A drill played somewhere else names its `href` (`drillHref`): Find the control opens the sound desk trainer's Check yourself.
-- **Drill frame** (`DrillFrame`): one playing card with Play | Learn in its header, beside a rail of "How it works" (with the words version), "Your rounds" and any guide. One column on a phone, the play surface first. The result replaces the play surface: a ring with the number and "out of 100", a calm title (Clean run, Nicely done, Warmed up), one line, the XP chip, "Go again" and "All drills". Never red, never "failed".
-- **Pick one** (`PickDrill`: Shoot or skip, Recap clip, On air?, Fix or flag; 2026-12-01): the StreamCheck card (prompt, "2 of 5", options as numbered cards, the why once found, Next), plus a drawn frame (`ShotArt`: generic figures, its words as `aria-label`) above the options or inside picture options, and for On air? a large tally block (`StatusLamp` Live, Next or Off with "Your camera is live" beside it: Live and Next are real status, so red and green are allowed there and only there). Fix or flag keeps its four choices in one column, always in the same order. **Trace the signal** is a Pick-one drill too, its questions built from the live booth map when the page opens (names of boxes only, no picture); with no map it shows an empty state that says a leader draws one under Gear. Fifteen drills sit in three columns.
+- **Practice page** (`PracticeHub`, polish 2026-12-05): the practice screens (the trainers) first, then one shelf per job area (`src/lib/practice/shelves.ts`: Sound, Slides, Stream and camera, Photo and video, For every job; every drill on exactly one shelf, `shelves.spec.ts`), each an h2 with the area's icon tile and "N drills" over a `PracticeGrid` (only the first shelf carries the `drills` and `drill` tour keys). Beside them from 1024px, sticky, a rail: "Your rounds" lists only the drills you have played (a bar of your best, the number, Passed or Tried, and "N rounds played in all. Only you see these."), never a "not tried yet" list; then "How practice works". References: Brilliant's practice shelves by topic, Duolingo's practice hub, Khan Academy's skill list with your own mastery beside it.
+- **Drill frame** (`DrillFrame`): one playing card with Play | Learn in its header (its title says the mode: "One round", "Your round" on the result, "Learn it, no clock, no score"), beside a rail of "How it works" (with the words version), "Your rounds" and any guide. One column on a phone, the play surface first. The result replaces the play surface: a ring with the number and "out of 100", a calm title (Clean run, Nicely done, Warmed up), one line, a pill with your own best ("Your best so far." with a medal, or "Your best is N. Round N."), the XP chip, "Go again" and "All drills". Never red, never "failed".
+- **Pick one** (`PickDrill`: Shoot or skip, Recap clip, On air?, Fix or flag; 2026-12-01): the StreamCheck card (prompt, a thin `SegMeter` "This round, n of 5 questions" on top, options as numbered cards, the why once found, Next), plus a drawn frame (`ShotArt`: generic figures, its words as `aria-label`) above the options or inside picture options, and for On air? a large tally block (`StatusLamp` Live, Next or Off with "Your camera is live" beside it: Live and Next are real status, so red and green are allowed there and only there). Fix or flag keeps its four choices in one column, always in the same order. **Trace the signal** is a Pick-one drill too, its questions built from the live booth map when the page opens (names of boxes only, no picture); with no map it shows an empty state that says a leader draws one under Gear. On the Practice page the drills sit on shelves (below).
 - **Dim room** (`DimRoom`): a drawn viewfinder that follows the three settings live (brightness, motion blur, grain, a soft back row), beside three rows of minus and plus buttons with the value and what a change costs; "Take the shot" lists the checks in words with an icon, never red.
 - **Fix the cut** (`FixTheCut`): the brief and length, then a drawn timeline of clip buttons sized by seconds with a thumbnail and an audio chip under each (a list of clip rows on a phone), then "The clips in words", which are buttons too. Missing captions show only in the words, so the drawing never gives the answer away.
 - **Controls:** everything by touch, mouse and keyboard; drag always has buttons beside it. Drawings are SVG or plain HTML with state in words; no GSAP, no canvas, no new dependency. The drawn desk is generic, not a copy of any product.
@@ -4367,7 +4469,7 @@ Designed at 375px first; the desktop layout is the adaptation. These replace the
 - **Getting started** (`team/WelcomePanel`) is one short card under the hero on /my: percent, a progress bar, four whole-row steps (tour, profile, First Sunday pack, first path; `pack` is a first-run extra step), a close button. The rest of Get set up is the card that follows once it is hidden. A newcomer's planned first Sunday also appears in "Your next Sundays" (`withFirstSunday`, a row with nothing to confirm), and "first Sunday" notes show only to people who have not served.
 - **Progress**: "Close to earning" (`game/CloseToEarning`, `closeToEarning` in `badges.ts`): started, counted badges nearest first with "3 of 5 Sundays" and a bar, above the shelf. Own numbers, no ranking.
 - **Job path**: a trail (a line joins the steps; only the next step is lit in the job's solid colour), "n of m steps to sign-off", and `training/NextStepFab`, "Back to my next step", while the next step is off screen.
-- **Lessons and quizzes**: "Up next" (`courses/UpNext`) under a lesson; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
+- **Lessons and quizzes**: the lesson foot's button (and the course outline in the aside) leads on; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
 - **Speed**: the team layout carries no XP: the rail menu's level and the moment come from `GET /my/learn/xp` after the page draws (`xpRailStore`, docs/PERFORMANCE.md "Round two"). `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).
 
 ## Ask in turn (2026-12-03)

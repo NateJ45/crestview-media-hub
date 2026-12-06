@@ -229,6 +229,73 @@ try {
 	);
 	ok(new URL(small.url()).pathname === '/my/chat', 'the long press did not follow the link');
 
+	// A plain hub link with no menu of its own (the Messages list, a tab, a nav item): Android
+	// sends `contextmenu` on a long press, and ours must answer it, not Chrome's "Download link".
+	await small.keyboard.press('Escape');
+	await sheet.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+	const plain = small.locator('a[href^="/my"]:not([data-ctx]):visible').first();
+	if (await plain.count()) {
+		await plain.scrollIntoViewIfNeeded();
+		const held = await plain.evaluate((el) => {
+			const r = el.getBoundingClientRect();
+			const ev = new MouseEvent('contextmenu', {
+				bubbles: true,
+				cancelable: true,
+				clientX: r.x + r.width / 2,
+				clientY: r.y + r.height / 2
+			});
+			el.dispatchEvent(ev);
+			return ev.defaultPrevented;
+		});
+		ok(held, "a long press on a plain hub link holds back the phone's menu");
+		await sheet.waitFor({ timeout: 3000 }).catch(() => {});
+		const plainLabels = (await sheet.isVisible())
+			? await sheet.locator('[role^="menuitem"]').allTextContents()
+			: [];
+		ok(
+			plainLabels.some((l) => l.trim().startsWith('Copy link')),
+			'and opens the link sheet'
+		);
+		await small.keyboard.press('Escape');
+		await sheet.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+	} else {
+		console.log('skip the plain link press: no unwired hub link on the page');
+	}
+
+	// The Messages list: a conversation there has the same menu as its row in the rail.
+	await small.goto(`${base}/my/chat/dm`, { waitUntil: 'load' });
+	const dmRow = small.locator('.dmh a.row[data-ctx]:visible').first();
+	await dmRow.waitFor({ timeout: 4000 }).catch(() => {});
+	if (await dmRow.count()) {
+		await dmRow.evaluate((el) => {
+			const r = el.getBoundingClientRect();
+			el.dispatchEvent(
+				new MouseEvent('contextmenu', {
+					bubbles: true,
+					cancelable: true,
+					clientX: r.x + r.width / 2,
+					clientY: r.y + r.height / 2
+				})
+			);
+		});
+		await sheet.waitFor({ timeout: 3000 }).catch(() => {});
+		const dmLabels = (await sheet.isVisible())
+			? await sheet.locator('[role^="menuitem"]').allTextContents()
+			: [];
+		ok(
+			dmLabels.some((l) => /^(Pin to top|Unpin)/.test(l.trim())),
+			'a conversation in the Messages list offers its place (Pin to top)'
+		);
+		ok(
+			dmLabels.some((l) => l.trim().startsWith('Hide conversation')),
+			'and Hide conversation'
+		);
+		await small.keyboard.press('Escape');
+		await sheet.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+	} else {
+		console.log('skip the Messages list: no direct message in the seeded data');
+	}
+
 	// A person's avatar in a room: a face is a picture, but it stands for the person, so a long
 	// press on it opens their menu, not the browser's "Save image". The fixture has no faces, so
 	// one is drawn over the avatar the way `ui/Avatar` marks its own.

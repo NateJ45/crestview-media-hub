@@ -281,6 +281,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-4);
+		/* Beside a taller card the ticket fills its row, and its links sit on the bottom edge. */
+		flex: 1;
+	}
+	.ticket > :global(:last-child) {
+		margin-top: auto;
 	}
 	.head {
 		display: flex;

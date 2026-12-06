@@ -2,6 +2,12 @@
 // rows in the order `modulesFor` gives (DOM order is visual order, never a dense grid), a row
 // is filled to 12 columns, and a lone card takes the whole row. The greeting is the page
 // header above the grid, so it has no cell. Later modules add a line to `CELLS`.
+//
+// Tucking (1280px up): today's reading is a tall card, and the short card beside it used to
+// leave a hollow under itself while the next short cards each took a full-width row for one
+// line. So the short cards that follow that pair are tucked under the short one, in the same
+// column, and the reading spans the rows beside them. DOM order is unchanged: the eye still
+// meets the cards top to bottom, left before right.
 import type { HomeModule } from './types.js';
 
 export type Cell = {
@@ -12,13 +18,31 @@ export type Cell = {
 	/** Preferred columns from 640 to 1279px (6 = two across, 12 = alone). */
 	tablet: number;
 };
-export type PlacedCell = Cell & { d: number; t: number };
+export type PlacedCell = Cell & {
+	d: number;
+	t: number;
+	/** Rows this card spans from 1280px (1 unless short cards are tucked beside it). */
+	rows: number;
+	/** Tucked under the short card of the row above, beside the tall one (1280px up). */
+	tucked: boolean;
+	/** Fill the row's height (1280px up): the cards of a tucked column, and the ticket beside
+	 *  the later Sundays, so both columns end on one line. */
+	fill: boolean;
+};
+
+/** Short cards: a heading and a row or two. They may sit under one another in one column. */
+const SHORT = new Set(['resume', 'new-since', 'chat', 'help']);
+/** How many short cards may be tucked beside the reading at most. */
+const MAX_TUCK = 2;
 
 export type LayoutFlags = {
 	/** The later Sundays, notes or path row have something to draw. */
 	hasLater: boolean;
 	/** Cover asks or open jobs have something to draw. */
 	hasNeeds: boolean;
+	/** How many parts today's reading draws (prayer, devotion, catechism...): its height, in
+	 *  effect. One part is a short card, so nothing is tucked beside it. Default 0. */
+	faithParts?: number;
 };
 
 /** Fill rows of 12 in order; a row short of 12 stretches its cards by their weights. */
@@ -101,8 +125,9 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 				cells.push({ key: 'together', want: 12, tablet: 12 });
 				break;
 			case 'help':
-				// A slim strip across the page, never a tall card with a row in it.
-				cells.push({ key: 'help', want: 12, tablet: 12 });
+				// One row: it pairs with the card before it when that leaves room, tucks beside the
+				// reading, or is a slim strip across the page. Never a tall card with a row in it.
+				cells.push({ key: 'help', want: 5, tablet: 12 });
 				break;
 			case 'set-up':
 				cells.push({ key: 'set-up', want: 12, tablet: 12 });
@@ -111,7 +136,38 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 				break; // greeting is the header; resume (4b) adds a case here
 		}
 	}
-	const d = fit(cells, (c) => c.want);
 	const t = fit(cells, (c) => c.tablet);
-	return cells.map((c, i) => ({ ...c, d: d[i], t: t[i] }));
+	// Which cards tuck: the short ones straight after a [short, reading] pair, as many as the
+	// reading has parts to stand beside (never more than MAX_TUCK).
+	const room = Math.min(MAX_TUCK, Math.max(0, (flags.faithParts ?? 0) - 1));
+	const tucked = cells.map(() => false);
+	let host = -1;
+	let count = 0;
+	const first = fit(cells, (c) => c.want);
+	cells.forEach((c, i) => {
+		if (c.key !== 'faith' || i === 0 || room === 0) return;
+		const pair = SHORT.has(cells[i - 1].key) && first[i - 1] + first[i] === 12;
+		if (!pair) return;
+		for (let k = i + 1; k < cells.length && count < room && SHORT.has(cells[k].key); k++) {
+			tucked[k] = true;
+			host = i;
+			count++;
+		}
+	});
+	const loose = cells.filter((_, i) => !tucked[i]);
+	const fitted = fit(loose, (c) => c.want);
+	let n = 0;
+	const d = cells.map((_, i) => (tucked[i] ? 0 : fitted[n++]));
+	if (host > 0) for (let i = 0; i < cells.length; i++) if (tucked[i]) d[i] = d[host - 1];
+	return cells.map((c, i) => ({
+		...c,
+		d: d[i],
+		t: t[i],
+		rows: i === host ? count + 1 : 1,
+		tucked: tucked[i],
+		fill:
+			tucked[i] ||
+			(host > 0 && i === host - 1) ||
+			(c.key === 'ticket' && cells[i + 1]?.key === 'later')
+	}));
 }

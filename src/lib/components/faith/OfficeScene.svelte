@@ -65,7 +65,9 @@
 	.scene {
 		position: relative;
 		/* near the art's 3:1 at every width, so the slice crop keeps the sun or moon and the horizon */
-		height: clamp(9.5rem, 30vw, 30rem);
+		/* Never more than about a third of the window's height: on a wide, short screen the
+		   office's first words still show under the scene without a scroll. */
+		height: clamp(9.5rem, min(30vw, 34dvh), 30rem);
 		overflow: hidden;
 		background: var(--scene-ground, var(--sf2));
 	}

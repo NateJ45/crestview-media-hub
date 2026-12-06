@@ -493,7 +493,11 @@
 		</div>
 
 		<p class="keys">
-			<span>Arrows to move, Tab between groups, Enter to open, Esc to close</span>
+			<!-- Key caps, then the word (2026-12-05 polish, after command palettes in the UI library). -->
+			<span class="k"><kbd>↑</kbd><kbd>↓</kbd> to move</span>
+			<span class="k"><kbd>Tab</kbd> between groups</span>
+			<span class="k"><kbd>Enter</kbd> to open</span>
+			<span class="k"><kbd>Esc</kbd> to close</span>
 		</p>
 	</div>
 </dialog>
@@ -840,11 +844,33 @@
 			max-height: min(82dvh, 760px);
 		}
 		.keys {
-			display: block;
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--s-1) var(--s-4);
+			margin: 0;
 			padding: var(--s-3) var(--s-5);
 			border-top: 1px solid var(--ln);
-			font-size: var(--t-sm);
+			background: var(--sf2);
+			font-size: var(--t-xs);
 			color: var(--ink2);
+		}
+		.k {
+			display: inline-flex;
+			align-items: center;
+			gap: var(--s-1);
+		}
+		kbd {
+			display: inline-grid;
+			place-items: center;
+			min-width: var(--s-5);
+			padding: 0 var(--s-1);
+			border: 1px solid var(--ln); /* raw-ok: hairline */
+			border-bottom-width: 2px; /* raw-ok: key cap edge */
+			border-radius: var(--r-xs);
+			background: var(--sf);
+			color: var(--ink);
+			font: inherit;
+			font-weight: var(--w-semi);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

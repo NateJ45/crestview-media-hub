@@ -230,7 +230,9 @@
 					{#if interactive}
 						<button type="button" class="h-copy" onclick={() => copyLink(b.id)}>
 							<Icon name="link" size={18} />
-							<span class="h-copy-word">{copied === b.id ? 'Link copied' : 'Copy link'}</span>
+							<span class="h-copy-word" class:shown={copied === b.id}>
+								{copied === b.id ? 'Link copied' : 'Copy link'}
+							</span>
 							<span class="visually-hidden"> to this section</span>
 						</button>
 					{/if}
@@ -487,9 +489,20 @@
 			background: var(--sf2);
 		}
 	}
+	/* Touch: always there, but only the icon until it is used (the word is still read out). */
 	@media (hover: none) {
 		.h-copy {
 			opacity: 1;
+			padding: 0 var(--s-2);
+			color: var(--ink3);
+		}
+		.h-copy-word:not(.shown) {
+			position: absolute;
+			width: 1px; /* raw-ok: visually hidden */
+			height: 1px; /* raw-ok: visually hidden */
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 	}
 	.h-copy-word {

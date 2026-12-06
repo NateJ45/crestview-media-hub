@@ -173,12 +173,16 @@
 	.unread .title {
 		font-weight: var(--w-bold);
 	}
+	/* Two lines before it is cut: a time or a room is never lost to the answer buttons. */
 	.detail {
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow-wrap: anywhere;
 	}
 	.meta {
 		display: flex;
@@ -216,5 +220,16 @@
 		flex: 0 0 auto;
 		margin-left: auto;
 		padding: 0 var(--s-4) var(--s-2);
+	}
+	/* With room for one line the "more" button is last in every row, so the column of them
+	   runs straight down the list whether or not a row has answer buttons. */
+	@media (min-width: 720px) {
+		.quick {
+			order: 2;
+			padding: 0 var(--s-2) 0 0;
+		}
+		.menu {
+			order: 3;
+		}
 	}
 </style>
