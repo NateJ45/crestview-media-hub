@@ -7,15 +7,18 @@
 
 	let {
 		tone = 'hub',
-		align = 'start'
+		align = 'start',
+		space = false
 	}: {
 		/** `pub`: public pages. `side`: the dark sidebar. `hub`: a signed-in page or sheet. */
 		tone?: 'pub' | 'side' | 'hub';
 		align?: 'start' | 'center';
+		/** Room above it, for the end of a page that has none of its own. */
+		space?: boolean;
 	} = $props();
 </script>
 
-<p class="credit" data-tone={tone} data-align={align}>
+<p class="credit" data-tone={tone} data-align={align} class:space>
 	Designed by
 	<a href={STUDIO_URL} target="_blank" rel="noopener">{STUDIO_NAME}</a>
 </p>
@@ -43,6 +46,9 @@
 	}
 	.credit[data-align='center'] {
 		text-align: center;
+	}
+	.credit.space {
+		padding-top: var(--s-6);
 	}
 	/* The name: a hairline that draws in from the left on hover and keyboard focus. The padding
 	   keeps the pointer target at 24px or more without moving the line of text. */

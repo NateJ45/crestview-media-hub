@@ -240,12 +240,5 @@
 			</SettingRow>
 		</SettingsGroup>
 	</SettingsPage>
-	<div class="made"><StudioCredit align="center" /></div>
+	<StudioCredit align="center" space />
 </div>
-
-<style>
-	/* The maker's credit, under the last group. */
-	.made {
-		padding-top: var(--s-6);
-	}
-</style>
