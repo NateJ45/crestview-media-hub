@@ -6,6 +6,7 @@
 	// leaders only, freeze), scheduled send (leaders) and, in a crew room, the pack-down note.
 	// Message actions (edit, forward, the shortcuts, Answered on #help-desk) come from `actionsFor`
 	// and open a sheet here. Everything goes through /my/chat/hub, which re-checks the room.
+	import { untrack } from 'svelte';
 	import { extrasUrls } from '#lib/chat-extras.js';
 	import { roomExtras } from '#lib/chat-instant-client.js';
 	import { goto } from '$app/navigation';
@@ -51,7 +52,13 @@
 		onchange: () => void;
 	} = $props();
 
-	let info = $state<Info | null>(null);
+	// Seeded as the strip is made, so the room's first paint (and the server's) already has it.
+	let info = $state<Info | null>(
+		untrack(() => {
+			const s = (page.data as { strip?: (Info & { room?: string }) | null }).strip;
+			return s && s.room === room ? s : (roomExtras?.peek<Info>(extrasUrls(room).hub) ?? null);
+		})
+	);
 	let reply = $state<Reply | null>(null);
 	let note = $state('');
 	let mode = $state<Mode>(null);
@@ -106,7 +113,18 @@
 					.catch(() => null);
 		if (fresh && room === at) info = fresh;
 	}
+	// It comes with the room's own answer (page data `strip`, server/chat-hub-strip.ts), so it is
+	// in the first paint; only a room drawn another way asks for it here.
+	const fromPage = () => {
+		const s = (page.data as { strip?: (Info & { room?: string }) | null }).strip;
+		return s && s.room === room ? s : null;
+	};
 	$effect(() => {
+		const s = fromPage();
+		if (s) {
+			info = s;
+			return;
+		}
 		const kept = roomExtras?.peek<Info>(extrasUrls(room).hub);
 		if (kept) info = kept;
 		void load();

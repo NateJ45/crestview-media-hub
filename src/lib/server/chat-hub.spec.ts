@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { AnyRole } from '#lib/capabilities.js';
 import { HUB_SETTINGS_DEFAULTS, type HubSettings } from '#lib/hub-settings.js';
 import { memoryD1 } from './d1-sqlite.testutil';
+import { hubStripData } from './chat-hub-strip';
 import {
 	accessForRoom,
 	listRooms,
@@ -77,6 +78,27 @@ describe('rooms that make themselves', () => {
 		await markWelcome(db, sam, a);
 		expect(await welcomeSeen(db, sam, a.roomId)).toBe(true);
 		expect(await welcomeSeen(db, casey, a.roomId)).toBe(false);
+	});
+});
+
+describe('the tool strip, sent with the room', () => {
+	it('names its room and carries the welcome until the person has read it', async () => {
+		const a = await open(sam, 'hub:help-desk');
+		const first = await hubStripData(db, sam, a);
+		expect(first.room).toBe(a.roomId);
+		expect(first.welcome).toBeTruthy();
+		await markWelcome(db, sam, a);
+		expect((await hubStripData(db, sam, a)).welcome).toBeNull();
+		// Reading it wrote nothing: another person still has theirs.
+		expect(
+			(await hubStripData(db, jordan, await open(jordan, 'hub:help-desk'))).welcome
+		).toBeTruthy();
+	});
+	it('offers the room tools only to those who look after the room', async () => {
+		expect((await hubStripData(db, sam, await open(sam, 'hub:help-desk'))).oversee).toBe(false);
+		expect((await hubStripData(db, jordan, await open(jordan, 'hub:help-desk'))).oversee).toBe(
+			true
+		);
 	});
 });
 

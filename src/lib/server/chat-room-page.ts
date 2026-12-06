@@ -22,6 +22,7 @@ import {
 	type ChatViewer,
 	type OkAccess
 } from '#lib/server/chat.js';
+import { hubStripData } from '#lib/server/chat-hub-strip.js';
 import { chatPeople } from '#lib/server/chat-people.js';
 import { crewCoverLines } from '#lib/server/chat-crew.js';
 import { todayIso } from '#lib/server/db.js';
@@ -86,12 +87,14 @@ export async function roomPageData(
 		};
 	}
 	// Independent reads, together (docs/PERFORMANCE.md): the page waits for the slowest, not the sum.
-	const [pictures, draft, prefs, rooms, people] = await Promise.all([
+	const [pictures, draft, prefs, rooms, people, strip] = await Promise.all([
 		a.mayPost ? mayPostPictures(db, viewer) : false,
 		a.mayPost ? draftFor(db, viewer, a) : '',
 		chatPrefsOf(db, viewer.key),
 		roomPrefsFor(db, viewer),
-		a.dm ? chatPeople(db, viewer, secret) : null
+		a.dm ? chatPeople(db, viewer, secret) : null,
+		// The tool strip comes with the room, so it is drawn with the messages (chat-hub-strip.ts).
+		hubStripData(db, viewer, a).catch(() => null)
 	]);
 	const own = rooms[a.roomId];
 	return {
@@ -143,7 +146,8 @@ export async function roomPageData(
 						}
 					: null
 		},
-		crewRoom
+		crewRoom,
+		strip
 	};
 }
 
