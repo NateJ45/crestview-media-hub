@@ -131,11 +131,12 @@ describe('personas', () => {
 });
 
 describe('modulesFor, per persona (the plan table)', () => {
-	it('AV-only: greeting, next Sunday, new since, help, set up (team week and together are shelved)', () => {
+	it('AV-only: greeting, next Sunday, places, new since, help, set up (team week and together are shelved)', () => {
 		const p = person([team('av', true)]);
 		expect(ids(run(p, data(fullDay())))).toEqual([
 			'greeting',
 			'next',
+			'places',
 			'new-since',
 			'help',
 			'set-up'
@@ -156,7 +157,7 @@ describe('modulesFor, per persona (the plan table)', () => {
 	it('Creative photo: no help card; shoots and cleared pictures lead the (shelved) team week', () => {
 		const p = person([team('creative', true)]);
 		const got = ids(run(p, data(fullDay())));
-		expect(got).toEqual(['greeting', 'next', 'new-since', 'set-up']);
+		expect(got).toEqual(['greeting', 'next', 'places', 'new-since', 'set-up']);
 		const week = weekOf(run(p, data(fullDay())));
 		expect(week?.kind === 'team-week' && week.blocks.map((b) => b.type)).toEqual([
 			'shoots',
@@ -173,7 +174,7 @@ describe('modulesFor, per persona (the plan table)', () => {
 		const got = ids(run(p, d));
 		expect(got).not.toContain('next');
 		expect(got).not.toContain('help');
-		expect(got.slice(0, 2)).toEqual(['greeting', 'new-since']);
+		expect(got.slice(0, 3)).toEqual(['greeting', 'places', 'new-since']);
 		const g = view(run(p, d), 'greeting');
 		expect(g?.kind === 'greeting' && g.line).toBe('3 posts on the desk this week.');
 		// The week leads with what went out.
@@ -186,6 +187,7 @@ describe('modulesFor, per persona (the plan table)', () => {
 		expect(ids(run(p, data(fullDay())))).toEqual([
 			'greeting',
 			'next',
+			'places',
 			'new-since',
 			'help',
 			'set-up'
@@ -207,7 +209,7 @@ describe('modulesFor, per persona (the plan table)', () => {
 			next: null,
 			posts: [{ id: 'p1', title: 'Adult post', postedAt: '2026-12-01T00:00:00Z', picture: null }]
 		});
-		expect(ids(run(p, d))).toEqual(['greeting', 'new-since']);
+		expect(ids(run(p, d))).toEqual(['greeting', 'places', 'new-since']);
 		const v = view(run(p, d), 'new-since');
 		expect(v?.kind === 'new-since' && v.items.map((i) => i.kind)).toEqual(['news']);
 	});
@@ -217,7 +219,7 @@ describe('modulesFor, per persona (the plan table)', () => {
 		const off = ids(run(p, data({ ...fullDay(), next: null })));
 		expect(off).not.toContain('next');
 		expect(off).toContain('help');
-		expect(off.slice(0, 2)).toEqual(['greeting', 'new-since']);
+		expect(off.slice(0, 3)).toEqual(['greeting', 'places', 'new-since']);
 		expect(ids(run(p, data(fullDay())))).toContain('next');
 		const tog = togetherOf(run(p, data(fullDay())));
 		expect(tog?.kind === 'together' && tog.tiles.length).toBe(4);
@@ -399,8 +401,8 @@ describe('what each module says', () => {
 	it('draws no module with nothing to say', () => {
 		const p = person([team('av', true)]);
 		const got = ids(run(p, data({ quietBefore: true })));
-		// An empty next card and the help row stay; no team week, no together, no set up.
-		expect(got).toEqual(['greeting', 'next', 'help']);
+		// An empty next card, the places row (it always has something to say) and the help row stay; no team week, no together, no set up.
+		expect(got).toEqual(['greeting', 'next', 'places', 'help']);
 	});
 
 	it('shows the help row only to AV people and leaders, and counts cards in words', () => {

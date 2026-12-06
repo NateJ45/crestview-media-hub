@@ -109,6 +109,16 @@ export const SHELVED_HOME: readonly ModuleId[] = ['pray', 'team-week', 'together
 /** The two quiet rows that close every home: the day's prayer, then the help door. */
 const QUIET_LAST: readonly ModuleId[] = ['faith', 'help'];
 
+/**
+ * "Go to" (2026-12-06, Nathan: home is the front door to the whole hub): the tiles for every
+ * place in the person's menu sit straight under the next Sunday (under the greeting for someone
+ * with no Sundays), in every persona's home.
+ */
+function withPlaces(ids: ModuleId[]): ModuleId[] {
+	const at = ids.includes('next') ? ids.indexOf('next') : ids.indexOf('greeting');
+	return [...ids.slice(0, at + 1), 'places', ...ids.slice(at + 1)];
+}
+
 function withFaith(ids: readonly ModuleId[]): ModuleId[] {
 	const kept = ids.filter((id) => !SHELVED_HOME.includes(id) && !QUIET_LAST.includes(id));
 	const tail = ['faith', ...(ids.includes('help') ? ['help'] : [])] as ModuleId[];
@@ -125,7 +135,7 @@ export const ORDERS = Object.fromEntries(
 	Object.entries(BASE).map(([persona, ids]) => [
 		persona,
 		// The quiet rows (the day's prayer, the help door) close the page, above "Get set up".
-		withFaith(ids).flatMap((id) => (id === 'greeting' ? [id, ...SUNDAY_IDS] : [id]))
+		withPlaces(withFaith(ids)).flatMap((id) => (id === 'greeting' ? [id, ...SUNDAY_IDS] : [id]))
 	])
 ) as unknown as Record<Persona, readonly ModuleId[]>;
 
@@ -147,4 +157,4 @@ export const HIDDEN_ON_DAY: readonly ModuleId[] = [
 ];
 
 /** Everything but these folds away for someone on duty while the service is on. */
-export const KEPT_ON_DUTY_DURING: readonly ModuleId[] = ['greeting', ...SUNDAY_IDS];
+export const KEPT_ON_DUTY_DURING: readonly ModuleId[] = ['greeting', 'places', ...SUNDAY_IDS];
