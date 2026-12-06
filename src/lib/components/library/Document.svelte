@@ -242,15 +242,23 @@
 		.item.filed > :global(.a-text) {
 			grid-row: 3;
 		}
+		/* No file (2026-12-05 polish): the words are the document, so they take the wide column
+		   at the reading size, with about and links beside them instead of above. */
 		.item:not(.filed) {
 			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+			grid-template-rows: auto 1fr;
+			align-items: start;
 		}
-		.item:not(.filed) > :global(.a-links) {
+		.item:not(.filed) > :global(.a-text) {
+			grid-column: 1;
+			grid-row: 1 / span 2;
+		}
+		.item:not(.filed) > :global(.a-about) {
 			grid-column: 2;
 			grid-row: 1;
 		}
-		.item:not(.filed) > :global(.a-text) {
-			grid-column: 1 / -1;
+		.item:not(.filed) > :global(.a-links) {
+			grid-column: 2;
 			grid-row: 2;
 		}
 	}
@@ -310,7 +318,8 @@
 		color: var(--acc);
 	}
 	.text {
-		max-width: 90ch;
+		max-width: var(--measure-read);
+		font-size: var(--t-read);
 	}
 	.text h3 {
 		margin: var(--s-4) 0 var(--s-2);

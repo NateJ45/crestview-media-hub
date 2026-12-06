@@ -3,13 +3,12 @@
 	// order of service and this week's worship documents, worship news, and the Band and booth
 	// guides and course. One lead element per screen: the services. Read only.
 	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
+	import WorshipServices from '#lib/components/team/WorshipServices.svelte';
 	import {
-		Avatar,
 		Badge,
 		Button,
 		Card,
 		EmptyState,
-		JobCell,
 		ListRow,
 		PageHeader
 	} from '#lib/components/ui/index.js';
@@ -59,23 +58,7 @@
 					</EmptyState>
 				</Card>
 			{:else}
-				{#each s.services as g (g.title)}
-					<Card title={g.title} figure="{time(g.time)}, {g.room}" pad="flush">
-						<ul class="ui-list">
-							{#each g.members as m (m.role)}
-								<ListRow title={m.needed ? 'Someone needed' : m.first}>
-									{#snippet leading()}
-										<Avatar name={m.needed ? '?' : m.first} size={40} />
-									{/snippet}
-									{#snippet trailing()}
-										{#if m.needed}<Badge tone="warn">Needed</Badge>{/if}
-										<JobCell job={m.tone} name={m.role} />
-									{/snippet}
-								</ListRow>
-							{/each}
-						</ul>
-					</Card>
-				{/each}
+				<WorshipServices services={s.services} {time} />
 			{/if}
 			{#if data.worship}
 				<WorshipDocs week={data.worship} orderHref="/worship/order" />
@@ -100,7 +83,10 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="calm">Nothing posted for the worship team yet.</p>
+					<p class="calm">
+						Nothing posted for the worship team yet.{#if data.news.unreadElsewhere}{' '}{data.news
+								.unreadElsewhere} new for everyone on the News page.{/if}
+					</p>
 				{/if}
 				<p class="more"><a href="/worship/news">All news</a></p>
 			</Card>
@@ -155,18 +141,15 @@
 				</Card>
 			{/if}
 
-			<Card tone="sky" title="Churchfront" level={2}>
-				<div class="stack">
-					<p class="cf">
-						Short video lessons on sound, cameras, streaming and more. Crestview has an account and
-						there is no limit on seats, so ask a media leader for an invite if you do not have one.
-					</p>
-					<div>
-						<Button href="https://churchfront.com" variant="secondary" iconEnd="external">
-							Open Churchfront
-						</Button>
-					</div>
-				</div>
+			<!-- One row, not a block of words (2026-12-05 polish): the invite line is its detail. -->
+			<Card title="Churchfront" pad="flush">
+				<ul class="ui-list">
+					<ListRow
+						title="Video lessons on sound, cameras and streaming"
+						meta="No limit on seats: ask a media leader for an invite"
+						href="https://churchfront.com"
+					/>
+				</ul>
 			</Card>
 		</div>
 	</div>
@@ -187,9 +170,5 @@
 	.calm-note {
 		color: var(--ink3);
 		font-size: var(--t-sm);
-	}
-	.cf {
-		margin: 0;
-		max-width: 62ch;
 	}
 </style>

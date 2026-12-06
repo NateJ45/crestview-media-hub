@@ -5,6 +5,7 @@
 	// the library ever receive such a row: the server leaves it out for everyone else).
 	import Icon from '../Icon.svelte';
 	import { ListRow } from '#lib/components/ui/index.js';
+	import type { CtxSpec } from '../ui/context-menu.svelte.js';
 	import {
 		datedWords,
 		libraryHref,
@@ -13,7 +14,8 @@
 		type LibraryCard
 	} from '#lib/library.js';
 
-	let { docs }: { docs: LibraryCard[] } = $props();
+	// `menu`: a row's own right-click items (the Library's "Show only"), DESIGN.md "Context menus".
+	let { docs, menu }: { docs: LibraryCard[]; menu?: (d: LibraryCard) => CtxSpec | null } = $props();
 
 	const RANK: Partial<Record<LibraryCard['kind'], number>> = {
 		manual: 0,
@@ -36,7 +38,13 @@
 
 <ul class="ui-list">
 	{#each ordered as d (d.id)}
-		<ListRow title={d.title} facts={facts(d)} href={libraryHref(d.id)} sem="lib-{d.kind}">
+		<ListRow
+			title={d.title}
+			facts={facts(d)}
+			href={libraryHref(d.id)}
+			sem="lib-{d.kind}"
+			menu={menu ? () => menu(d) : undefined}
+		>
 			{#snippet status()}
 				{#if d.visibility === 'coordinators'}
 					<span class="lock"><Icon name="lock" size={14} />Leaders only</span>
