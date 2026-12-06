@@ -72,11 +72,19 @@
 		if (!btn) return;
 		const r = btn.getBoundingClientRect();
 		const w = Math.max(r.width, 208);
-		const h = items.length * 48 + 12;
+		// The open list's own height (CSS caps it at the window, and it scrolls past that).
+		const h = list?.offsetHeight || items.length * 48 + 12;
 		const edge = align === 'start' ? r.left : r.right - w;
 		const left = Math.min(Math.max(8, edge), window.innerWidth - w - 8);
+		// Below the button, else above it, else wherever the whole list stays on the screen.
 		const below = r.bottom + 6;
-		const top = below + h > window.innerHeight && r.top - 6 - h > 0 ? r.top - 6 - h : below;
+		const above = r.top - 6 - h;
+		const top =
+			below + h <= window.innerHeight - 8
+				? below
+				: above >= 8
+					? above
+					: Math.max(8, window.innerHeight - 8 - h);
 		pos = { top, left, minWidth: w };
 		origin = `${top < r.top ? 'bottom' : 'top'} ${align === 'start' ? 'left' : 'right'}`;
 	}
@@ -89,8 +97,9 @@
 		if (!list) return;
 		if (open) list.hidePopover();
 		else {
-			place();
+			// Shown first, so place() can measure it; both happen before the next paint.
 			list.showPopover();
+			place();
 		}
 	}
 
@@ -325,7 +334,9 @@
 		color: var(--ink);
 		box-shadow: var(--e-3);
 		max-width: calc(100vw - 16px);
+		max-height: calc(100dvh - var(--s-4));
 		overflow: auto;
+		overscroll-behavior: contain;
 		opacity: 1;
 		/* An open menu always takes the pointer: a trigger inside a hover-only toolbar would
 		   otherwise hand it `pointer-events: none` once the pointer leaves the row. */

@@ -3963,6 +3963,10 @@ for something already known must meet the matching line above.
 
 `ListRow` takes `menu` (2026-12-05): a function that returns the row's `CtxSpec`, or null for the browser's own menu. The action is put on the row only when `menu` is given, so every other list row stays as it was. Used by the phone to-do rows and the event rows.
 
+Neither menu ever leaves the window (2026-12-06): `ui/Menu` and `ui/ContextMenu` place
+themselves from the list's laid-out size (`offsetHeight`, never a bounding box, which measures
+the smaller opening animation), and a list taller than the window scrolls inside itself.
+
 Right-clicking a row in the hub opens the hub's own menu, the way a desktop app does, instead of
 the browser's. One component, `ui/ContextMenu` (mounted once in `AppShell` and the leaders'
 focused layout), one action, `use:contextMenu` (`ui/context-menu.svelte.ts`), and the rules in

@@ -38,10 +38,11 @@
 		void tick().then(() => {
 			if (ctx.current !== m) return;
 			if (!el.matches(':popover-open')) el.showPopover();
-			const r = el.getBoundingClientRect();
+			// The laid-out size: a bounding box would be the opening animation's smaller one, and
+			// the menu would hang off the bottom of the window by the difference.
 			const p = placeAt(
 				{ x: m.x, y: m.y },
-				{ width: r.width, height: r.height },
+				{ width: el.offsetWidth, height: el.offsetHeight },
 				{ width: window.innerWidth, height: window.innerHeight }
 			);
 			pos = { left: p.left, top: p.top, origin: `${p.originY} ${p.originX}` };
@@ -225,6 +226,7 @@
 		max-width: min(20rem, calc(100vw - var(--s-4)));
 		max-height: calc(100dvh - var(--s-4));
 		overflow: auto;
+		overscroll-behavior: contain;
 		outline: 0;
 		opacity: 1;
 		/* Opens from the pointer's corner, as `ui/Menu` opens from its button (DESIGN.md "Menus
