@@ -12,6 +12,7 @@ import {
 	type KitLoan
 } from '#lib/kit.js';
 import { audit } from './db.js';
+import { churchClock } from '#lib/service-status.js';
 
 interface LoanRow {
 	id: string;
@@ -233,12 +234,18 @@ export async function kitHolders(
 	shootId: string,
 	date: string
 ): Promise<Set<string>> {
+	// taken_at is UTC; "its day" is the church's day, so read a day either side and judge each loan
+	// on the church clock (an evening loan is already the next day in UTC).
 	const { results } = await db
 		.prepare(
-			`SELECT DISTINCT l.person FROM gear_loans l
-			 WHERE ${OPEN} AND (l.shoot_id = ?1 OR substr(l.taken_at, 1, 10) = ?2)`
+			`SELECT l.person, l.shoot_id, l.taken_at FROM gear_loans l
+			 WHERE ${OPEN} AND (l.shoot_id = ?1 OR substr(l.taken_at, 1, 10) BETWEEN date(?2, '-1 day') AND date(?2, '+1 day'))`
 		)
 		.bind(shootId, date)
-		.all<{ person: string }>();
-	return new Set(results.map((r) => r.person));
+		.all<{ person: string; shoot_id: string | null; taken_at: string }>();
+	return new Set(
+		results
+			.filter((r) => r.shoot_id === shootId || churchClock(new Date(r.taken_at)).date === date)
+			.map((r) => r.person)
+	);
 }

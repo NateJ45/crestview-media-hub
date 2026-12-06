@@ -169,7 +169,7 @@
 					{newItem}
 					problems={f?.problems}
 					name="items"
-					addLabel="Add a note"
+					fixed
 					uid="srm"
 				/>
 			</FormLayout>
