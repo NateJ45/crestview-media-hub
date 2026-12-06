@@ -64,6 +64,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/galleries',
 		`/my/galleries/${SEED_GALLERY}`,
 		`/my/gear/map/${SEED_SIGNAL_MAP}`,
+		`/my/gear/map/${SEED_SIGNAL_MAP}/cables`,
 		'/my/gear/upkeep',
 		'/my/gear/wishlist',
 		'/loop'

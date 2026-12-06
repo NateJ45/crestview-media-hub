@@ -57,6 +57,8 @@ export function isSavedPath(pathname: string): boolean {
 	if (p === '/wiki' || p.startsWith('/wiki/')) return true;
 	if (p === '/my' || p === '/my/help') return true;
 	// The booth map: boxes and cables as the leaders drew them, no contact or private note.
+	// The cable schedule is saved too; its CSV download is a file, never a saved page.
+	if (p.endsWith('/cables/csv')) return false;
 	if (p === '/my/gear/map' || p.startsWith('/my/gear/map/')) return true;
 	if (p === '/my/this-sunday' || p === '/my/this-sunday/order') return true;
 	// The Photo and Video field cards: camera words only, no contact details (docs/REFERENCE.md "Field cards").

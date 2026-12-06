@@ -36,6 +36,7 @@
 		setBoxLabel,
 		setBoxStatus,
 		setBoxPlan,
+		tidyLayout,
 		undo,
 		updateLine,
 		type AlignEdge,
@@ -44,6 +45,7 @@
 	} from '#lib/gear-map-edit.js';
 	import {
 		boxName,
+		cablesHref,
 		LINE_KIND_INFO,
 		LINE_KINDS,
 		MAP_LIMITS,
@@ -190,6 +192,20 @@
 		toast.show?.({
 			tone: 'ok',
 			message: `${r.count} ${r.count === 1 ? 'cable' : 'cables'} numbered. Undo takes the numbers off.`
+		});
+	}
+	function tidyUp() {
+		const next = tidyLayout($state.snapshot(draft) as Draft, ports);
+		if (sameDraft(next, draft)) {
+			toast.show?.({ tone: 'ok', message: 'The boxes are already where Tidy would put them.' });
+			return;
+		}
+		commit(next);
+		syncFields();
+		toast.show?.({
+			tone: 'ok',
+			message:
+				'Boxes tidied: sources on the left, outputs on the right. Undo puts them back. Nothing is saved until you press Save.'
 		});
 	}
 	const roomTaken = $derived(taken.some((r) => r.toLowerCase() === meta.room.trim().toLowerCase()));
@@ -591,6 +607,16 @@
 			<Button variant="secondary" size="sm" onclick={numberAll} disabled={!untagged}>
 				Number the cables
 			</Button>
+			<Button variant="secondary" size="sm" onclick={tidyUp} disabled={!draft.lines.length}>
+				Tidy
+			</Button>
+			{#if id && !dirty}
+				<Button variant="secondary" size="sm" href={cablesHref(id)}>Cable schedule</Button>
+			{:else if id}
+				<Button variant="secondary" size="sm" disabled title="Save first, then open the schedule">
+					Cable schedule
+				</Button>
+			{/if}
 			{#if sel.length > 1}
 				<!-- The buttons that do what dragging to line up would (WCAG 2.5.7). -->
 				<span class="aligns" role="group" aria-label="Line up the picked boxes">

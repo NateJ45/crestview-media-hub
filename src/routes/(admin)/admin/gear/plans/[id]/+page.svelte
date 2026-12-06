@@ -21,6 +21,7 @@
 		plan={data.plan}
 		room={data.room}
 		parts={data.parts}
+		list={data.list}
 		problems={form && 'problems' in form ? form.problems : {}}
 		message={form && 'message' in form ? String(form.message) : ''}
 	/>
