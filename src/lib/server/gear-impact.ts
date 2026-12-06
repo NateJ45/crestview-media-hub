@@ -36,8 +36,11 @@ export async function impactLinesFor(
 	for (const [gear, l] of Object.entries(links))
 		byMap.set(l.map, [...(byMap.get(l.map) ?? []), gear]);
 	const out: Record<string, string> = {};
-	for (const [mapId, gears] of byMap) {
-		const view = await getViewMap(db, mapId);
+	// The maps are read together, not one after another.
+	const views = await Promise.all(
+		[...byMap].map(async ([mapId, gears]) => ({ gears, view: await getViewMap(db, mapId) }))
+	);
+	for (const { gears, view } of views) {
 		if (!view) continue;
 		for (const g of gears) out[g] = impactOf(view, links[g].box).line;
 	}

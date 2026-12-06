@@ -15,21 +15,20 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [schedule, supervision] = await Promise.all([
+	// "Ask in turn" (the setting) starts with the rest; only its supervision prompt waits.
+	const [schedule, supervision, inTurn] = await Promise.all([
 		scheduleData(env.DB, today),
 		// "Check supervision" prompts (minors.read only).
-		can(locals.roles, 'minors.read') ? supervisionFor(env.DB, today) : []
+		can(locals.roles, 'minors.read') ? supervisionFor(env.DB, today) : [],
+		cascadeOn(env.DB)
 	]);
-	// "Ask in turn": the setting, and the calm supervision prompt on a cascade's open ask
-	// (minors.read only; the cascade skips nobody).
-	const [inTurn, gaps] = await Promise.all([
-		cascadeOn(env.DB),
-		can(locals.roles, 'minors.read')
-			? withSupervision(env.DB, Object.values(schedule.gaps), today).then((list) =>
-					Object.fromEntries(list.map((g) => [`${g.id}:${g.slot}`, g]))
-				)
-			: schedule.gaps
-	]);
+	// The calm supervision prompt on a cascade's open ask (minors.read only; the cascade skips
+	// nobody). It reads nothing unless a cascade is open.
+	const gaps = can(locals.roles, 'minors.read')
+		? await withSupervision(env.DB, Object.values(schedule.gaps), today).then((list) =>
+				Object.fromEntries(list.map((g) => [`${g.id}:${g.slot}`, g]))
+			)
+		: schedule.gaps;
 	return {
 		...schedule,
 		gaps,

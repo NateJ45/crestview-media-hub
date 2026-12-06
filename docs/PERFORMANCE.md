@@ -594,6 +594,80 @@ Rule (CLAUDE.md): a param that only re-slices what the page holds is read with `
 page, never in the load; a layout load must not read those params either, or every tab click goes
 back to the server.
 
+## Leaders area, 2026-12-05
+
+Every page under `/admin` except chat, measured as a click inside the area costs it: the
+page-only data request (`__data.json?x-sveltekit-invalidated=001`), a signed-in leader.
+
+**How.** Locally: a production build under `wrangler dev` with `D1_SIM_MS=30`, the fixture
+snapshot, 75 routes, the median of five runs each (the machine was busy, so a page nobody touched
+moves by 20 to 40 ms between runs; read small differences as noise). Live: the same request from
+a signed-in tab, reading only, median of three.
+
+**What the pages were doing.** No page had a D1 call per item in a loop on its list. The cost was
+rounds: reads awaited one after another that did not need each other, each one a round trip.
+Today (`/admin`) was already one round of about 30 reads and is unchanged. Two view switches went
+to the server only to re-slice what the page already had.
+
+Local, before and after (ms on the server; D1 calls):
+
+| Page                        | Before   | After    | What changed                                                                                         |
+| --------------------------- | -------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| Recap                       | 802 (16) | 362 (16) | five rounds became one (`daysP.then`)                                                                |
+| Schedule                    | 401 (17) | 312 (16) | swaps, the ask-in-turn switch, confirmations and gaps join earlier rounds (`scheduleData`)           |
+| Worship                     | 379 (13) | 236 (13) | documents, alerts and the two switches together                                                      |
+| Staff                       | 364 (12) | 305 (12) | one round                                                                                            |
+| Media                       | 363 (12) | 257 (10) | one round; video posters looked up from the list already read; filters and search cost nothing after |
+| Hub settings                | 328 (9)  | 239 (9)  | revisions beside the document                                                                        |
+| Prep (series, loop)         | 320, 316 | 264, 280 | one round each                                                                                       |
+| Requests                    | 308 (8)  | 260 (8)  | one round                                                                                            |
+| Outside services            | 280 (7)  | 194 (7)  | one round                                                                                            |
+| Enquiries                   | 269 (7)  | 220 (7)  | the Roster and shadow plans beside the enquiries (still only with `rota.read`)                       |
+| People                      | 265 (7)  | 224 (7)  | one round                                                                                            |
+| Meetings                    | 262 (7)  | 230 (7)  | one round                                                                                            |
+| Shoots                      | 258 (8)  | 229 (8)  | one round                                                                                            |
+| Training (table)            | 177 (5)  | 222 (6)  | now carries the board's progress too, so the first load is one read heavier                          |
+| Training, Table to Board    | 170 (6)  | 0        | picked in the browser                                                                                |
+| Media, a filter or a search | 364 (12) | 0        | picked in the browser                                                                                |
+| Roster, Setup (untouched)   | 181, 177 | 195, 180 | the floor: see below                                                                                 |
+
+Record pages got the same treatment and were not in the run (they need a real id): a picture
+(`/admin/media/<id>`, the under-18 reads joined the main round), a meeting, a job path, a gear
+map (`getViewMap` reads the map and the open faults together; `impactLinesFor` reads its maps
+together, not one by one).
+
+Live, before (server ms, D1 calls): Today 369 (87), Worship 504 (25, cold), Recap 318 (30),
+Events 249 (25), Schedule 190 (17), Staff 177 (15), Media 119 (9), People 116 (12), Shoots 114
+(6), Enquiries 90 (5), Faults 83 (6), Training board 77 (11), Training 60 (3), Roster 58 (3).
+The live after numbers are under "Live, after" below.
+
+**Rules this leaves** (CLAUDE.md "Rota sync", Speed):
+
+- Start a load's independent reads together. A read that needs another's answer is chained
+  (`docP.then((d) => listRevisions(db, d.id))`) inside the same `Promise.all`, never awaited on
+  its own line after it. Capability checks stay exactly where they were: a read someone may not
+  have is `can(...) ? read() : null` inside the round.
+- A view switch that only re-slices loaded data is picked in the browser from the address
+  (`src/lib/admin-views.ts`: `trainingView`, `mediaPick`, `mediaShown`, pure and tested), and the
+  page's load does not read that query param, so SvelteKit finishes the navigation with no
+  request. Where one view needs data the others do not (Training's course grid), the load reads
+  the param inside `untrack`, loads it only when the address asked at load time, and the page
+  calls `invalidate('training:grid')` in the rare case it is wanted and missing.
+- Report, Rota health and Schedule already switched their views this way.
+
+**The floor is the hook.** The cheapest leaders pages (Roster, Setup: one read of their own, from
+the shared cache) still take about 180 ms locally. Timing each D1 call inside one request shows
+four reads strictly one after another before the page's load starts: the session, then
+`accessByEmail` and what follows it (`resolveViewer`). Live, the session cookie cache answers the
+first of them for 60 seconds, so the floor there is about 50 ms. Left for the frame work; noted
+in its hand-over.
+
+**Left alone on purpose.** Today's tail is `loadOrderAlerts` (several steps in turn, mostly reads
+the shared cache answers). `/admin/faults` (420 ms locally, 14 calls, but 83 ms live) was not taken apart.
+No page here was added to `isInstantMemory`: Today, Schedule, Roster, People, Enquiries,
+Training, Media and the rest are acted on, so a stale first paint is not allowed
+("Instant revisits"); `/admin/all` and `/admin/new-people` are read-only and could join.
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other

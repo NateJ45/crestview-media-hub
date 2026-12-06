@@ -7,7 +7,6 @@ import { shootChoices } from '#lib/server/shoot-pipeline.js';
 import { todayIso } from '#lib/server/db.js';
 import {
 	archiveManyMedia,
-	inBatch,
 	inUploadBatch,
 	isPublicReady,
 	isVideo,
@@ -26,12 +25,10 @@ import {
 import { photoUsage } from '#lib/content/photos.js';
 import type { Actions, PageServerLoad } from './$types';
 
-const FILTERS: MediaFilter[] = ['all', 'ready', 'needs-release', 'needs-details', 'archived'];
-
 /** The tile picture: a picture's own web size, or a video's poster (empty when it has none). */
-async function tileOf(m: Media) {
+async function tileOf(m: Media, known?: Map<string, Media>) {
 	if (!isVideo(m)) return { image: mediaImage(m), video: undefined };
-	const poster = await videoPoster(env.DB, m);
+	const poster = await videoPoster(env.DB, m, { known });
 	return {
 		image: {
 			src: poster?.src ?? '',
@@ -61,22 +58,20 @@ const idsOf = (f: FormData) =>
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'media.upload', url);
-	const q = (url.searchParams.get('q') ?? '').slice(0, 80);
-	const f = url.searchParams.get('show') as MediaFilter;
-	const filter = FILTERS.includes(f) ? f : 'all';
-	// ?batch=today: only what this person added today (the upload batch rule in server/media.ts).
+	// The whole library in one go, and nothing read from the query: the filter, the search and
+	// "what I added today" are picked in the browser (admin-views.ts `mediaShown`), so a change of
+	// filter or a typed letter costs no request (docs/PERFORMANCE.md "Leaders area, 2026-12-05").
 	const today = todayIso();
-	const batch = url.searchParams.get('batch') === 'today';
-	const [all, usage, active, archived, shoots] = await Promise.all([
-		listMedia(env.DB, { q, filter }),
+	const [usage, active, archived, shoots] = await Promise.all([
 		mediaUsage(env.DB, photoUsage),
-		// The whole library, for the number on each filter and the poster choices.
 		listMedia(env.DB),
 		listMedia(env.DB, { filter: 'archived' }),
 		// "From which shoot?" in Add many at once: recent shoots, default the person's latest claim.
 		shootChoices(env.DB, locals.rota ?? null, today)
 	]);
-	const items = batch ? inBatch(all, by(locals), today) : all;
+	const items = [...active, ...archived];
+	// A video's poster is another library picture: found in what was just read, never one read each.
+	const known = new Map(items.map((m) => [m.id, m]));
 	const noRelease = (m: Media) => !m.releaseOnFile || !m.releaseBy;
 	return {
 		// How many each filter holds (the whole library, whatever is typed in the search).
@@ -87,9 +82,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			'needs-details': active.filter((m) => !m.alt.trim() || noRelease(m)).length,
 			archived: archived.length
 		} satisfies Record<MediaFilter, number>,
-		q,
-		filter,
-		batch,
 		shoots,
 		// Pictures a new video may use as its poster.
 		posterChoices: active
@@ -100,9 +92,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				id: m.id,
 				kind: m.kind,
 				duration: m.duration,
-				...(await tileOf(m)),
+				...(await tileOf(m, known)),
 				caption: m.caption,
 				ready: isPublicReady(m),
+				noRelease: noRelease(m),
+				// What the search reads, the same five things the server's search did.
+				hay: [m.alt, m.caption, m.name, m.credit, m.id].join('\n').toLowerCase(),
 				// Added by this person today: the pictures "Set release and approver" may change together.
 				inBatch: inUploadBatch(m, by(locals), today),
 				// No description yet (a bulk upload): the chip says "Needs details".

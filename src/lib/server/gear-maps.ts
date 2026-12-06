@@ -158,9 +158,9 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 
 /** The viewer's copy: each gear box carries its item's live name, kind, job, state and photo. */
 export async function getViewMap(db: D1Database, id: string): Promise<ViewMap | null> {
-	const map = await getMap(db, id);
+	// The fault counts need nothing from the map: both reads start together.
+	const [map, faults] = await Promise.all([getMap(db, id), openFaultCounts(db)]);
 	if (!map) return null;
-	const faults = await openFaultCounts(db);
 	const gearIds = [...new Set(map.boxes.map((b) => b.gearId).filter(Boolean))];
 	const facts = new Map<
 		string,

@@ -7,7 +7,9 @@
 	// ?view=board shows one job at a time as a board (Not started, Learning, Trained): cards move
 	// up only, each move asks first, and it is a Sunday sign-off that writes the Training tab
 	// (server/training-board.ts), never a second write path.
-	import { goto } from '$app/navigation';
+	import { goto, invalidate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { trainingView } from '#lib/admin-views.js';
 	import {
 		TRAINING_INFO,
 		SHEET_TRAINING_JOBS,
@@ -76,15 +78,23 @@
 	]);
 
 	// ---- The board -------------------------------------------------------------------------
-	const job = $derived(data.job as Job);
+	// The view and the job come from the address, here in the browser: the load holds the table
+	// and the board, so a switch draws at once and asks the server for nothing.
+	const pick = $derived(trainingView(page.url.searchParams));
+	// The courses grid comes with the load only when the address asked for it then. Reached
+	// some other way (Back across views), it is asked for once, here.
+	$effect(() => {
+		if (pick.view === 'courses' && !data.grid) void invalidate('training:grid');
+	});
+	const job = $derived(pick.job as Job);
 	const jobWord = $derived(TRAINING_INFO[job].job);
 	const go = (view: string, j: string) =>
 		goto(view === 'board' ? `?view=board&job=${j}` : '?', { reset: false });
 	let view = $state('table');
 	let jobPick = $state('sound');
 	$effect(() => {
-		view = data.view;
-		jobPick = data.job;
+		view = pick.view;
+		jobPick = pick.job;
 	});
 
 	type Card = {
@@ -143,13 +153,13 @@
 </script>
 
 <AdminHeader
-	back={data.view === 'courses' ? { href: '/admin/courses', label: 'Courses' } : undefined}
+	back={pick.view === 'courses' ? { href: '/admin/courses', label: 'Courses' } : undefined}
 >
 	{#snippet meta()}
 		{#if edits.unsaved > 0}<Badge tone="warn" dot>{edits.unsaved} not saved yet</Badge>{/if}
 	{/snippet}
 	{#snippet actions()}
-		{#if data.view === 'table' && data.training.length}
+		{#if pick.view === 'table' && data.training.length}
 			<Button data-tour="sign-off" icon="check" href="?view=board&job={jobPick}">
 				Sign off a Sunday
 			</Button>
@@ -195,21 +205,23 @@
 		label="Training view"
 		sheetTitle="Job to show"
 		start={viewSwitch}
-		search={data.view === 'table' && data.training.length ? findSomeone : undefined}
-		end={data.view === 'board' && data.training.length ? jobPicker : undefined}
-		active={data.view === 'board' ? 1 : 0}
+		search={pick.view === 'table' && data.training.length ? findSomeone : undefined}
+		end={pick.view === 'board' && data.training.length ? jobPicker : undefined}
+		active={pick.view === 'board' ? 1 : 0}
 	/>
 </div>
 
-{#if data.view === 'courses' && data.grid}
+{#if pick.view === 'courses' && data.grid}
 	<CoursesGrid grid={data.grid} />
+{:else if pick.view === 'courses'}
+	<!-- The grid is on its way (see the effect above): nothing else is drawn in its place. -->
 {:else if data.training.length === 0}
 	<EmptyState title="The Training tab is empty in the rota copy" icon="route">
 		Add people to the Training tab of the Sheet to track who can do each job.
 	</EmptyState>
 {:else}
 	<div class="stack">
-		{#if data.view === 'board'}
+		{#if pick.view === 'board'}
 			<BoardBar
 				label="{jobWord} training"
 				value={trainedNow}

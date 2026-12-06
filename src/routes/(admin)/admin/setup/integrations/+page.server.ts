@@ -19,7 +19,7 @@ const heardFrom = (rows: { heardAt: string | null }[]) => rows.some((r) => !!r.h
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'integrations.manage', url);
-	const rows = await listIntegrations(env.DB);
+	const [rows, services] = await Promise.all([listIntegrations(env.DB), listServices(env.DB)]);
 	const now = new Date();
 	const heard = rows
 		.map((r) => r.heardAt)
@@ -39,7 +39,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})),
 		// The lamps the team would see now, so an admin can check before a Sunday.
 		lamps: boothLamps(rows, now),
-		services: (await listServices(env.DB)).map((x) => {
+		services: services.map((x) => {
 			const st = serviceState(x, x.enabled, has, heardFrom(rows));
 			return {
 				key: x.key,

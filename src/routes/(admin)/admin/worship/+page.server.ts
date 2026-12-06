@@ -29,16 +29,21 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'worship.read', url);
-	const docs = await docsSince(env.DB, addDays(todayIso(), -35));
+	// The four reads start together (docs/PERFORMANCE.md "Leaders area, 2026-12-05").
+	const [docs, alerts, ai, pco] = await Promise.all([
+		docsSince(env.DB, addDays(todayIso(), -35)),
+		// The early warning about the coming day's order, for the people who can act on it.
+		can(locals.roles, 'worship.manage') ? loadOrderAlerts(env.DB) : [],
+		// The AI reader's switch: only for the people who may switch it (worship.ai, admins).
+		can(locals.roles, 'worship.ai') ? worshipAiState(env.DB, env) : null,
+		// Planning Center's switch and service types (worship.planning, admins). Reads D1 only.
+		can(locals.roles, 'worship.planning') ? pcoState(env.DB, env) : null
+	]);
 	const sundays = [...new Set(docs.map((d) => d.sunday))];
-	// The early warning about the coming day's order, for the people who can act on it.
-	const alerts = can(locals.roles, 'worship.manage') ? await loadOrderAlerts(env.DB) : [];
 	return {
 		alerts: alerts.map((a) => ({ title: a.title, detail: a.detail, docId: a.docId ?? null })),
-		// The AI reader's switch: only for the people who may switch it (worship.ai, admins).
-		ai: can(locals.roles, 'worship.ai') ? await worshipAiState(env.DB, env) : null,
-		// Planning Center's switch and service types (worship.planning, admins). Reads D1 only.
-		pco: can(locals.roles, 'worship.planning') ? await pcoState(env.DB, env) : null,
+		ai,
+		pco,
 		sundays: sundays.map((sunday) => ({
 			sunday,
 			files: docs
