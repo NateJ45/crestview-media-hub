@@ -24,7 +24,7 @@ function who(locals: App.Locals) {
 /** The calm refusal for a page a guardian may not use while looking at a child's hub. */
 export function actingRefusal(rota: string | null): string {
 	const first = (rota ?? '').trim().split(/\s+/)[0] || 'They';
-	return `${first} can do this when they sign in themselves.`;
+	return `${first} can do this when they sign in themselves: "My guardian gets my emails" on the sign-in page.`;
 }
 
 /**

@@ -269,10 +269,12 @@ describe('refusals while acting', () => {
 		} catch (e) {
 			expect(isHttpError(e) && e.status).toBe(403);
 			expect(isHttpError(e) && e.body.message).toBe(
-				'Sam can do this when they sign in themselves.'
+				'Sam can do this when they sign in themselves: "My guardian gets my emails" on the sign-in page.'
 			);
 		}
-		expect(actingRefusal('Sam L')).toBe('Sam can do this when they sign in themselves.');
+		expect(actingRefusal('Sam L')).toBe(
+			'Sam can do this when they sign in themselves: "My guardian gets my emails" on the sign-in page.'
+		);
 	});
 
 	it('a leader page is just refused, not described as the child’s own', () => {

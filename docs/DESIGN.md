@@ -2678,6 +2678,7 @@ References: the local UI catalogue was searched for expiry, renewal, certificate
 - The switch lists "My hub" then each child by first name (account menu, the phone More sheet, Settings under "Children"). It is a form post, so it works without script. A guardian with no hub of their own lands on the first child and the list shows only children.
 - Chat and exams are not hidden by tricks: the nav leaves them out and the route refuses. A refused page uses the calm sentence "<first name> can do this when they sign in themselves."
 - "Add my child" on My details is a small card: first name, the jobs wanted and one button; linked children and open asks sit under it as rows, each with "End" in words. Never shown to an under-18.
+- Sign in for a child: a quiet text button under the sign-in actions, "My guardian gets my emails", swaps the one email field for two (the guardian's email, the child's first name) in the same big-field style; it is never a second lead and the next screen is the same. "Sam's devices" (`ChildDevices`) is a short list (device, last used, shared computer) over one secondary "Sign out everywhere" button, on the leaders' Linked card, My details (each linked child) and My details while looking at a child.
 
 ## Under 18s (`src/lib/components/minors/`)
 
