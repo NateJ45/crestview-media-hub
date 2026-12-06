@@ -228,7 +228,7 @@
 					<span class="sub">{[item.room, jobWords(item.job)].filter(Boolean).join(' · ')}</span>
 					<!-- The phone row's one status line; from 720px the columns say all of this. -->
 					<span class="line">
-						<GearState state={item.state} />
+						<GearState state={item.state} quiet />
 						<span class="facts">
 							{#if item.room}<span>{item.room}</span>{/if}
 							{#if faults[item.id]}
@@ -241,7 +241,7 @@
 				</span>
 			</span>
 		{:else if col.key === 'state'}
-			<GearState state={item.state} />
+			<GearState state={item.state} quiet />
 		{/if}
 	{/snippet}
 	{#snippet empty()}

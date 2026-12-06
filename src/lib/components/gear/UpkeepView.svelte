@@ -87,7 +87,7 @@
 			key: 'rule',
 			label: 'How often',
 			role: 'meta',
-			minWidth: '9.5rem',
+			minWidth: '10.5rem',
 			value: (j) => everyWords(j.everyN, j.everyUnit)
 		},
 		{ key: 'role', label: 'Usually', role: 'hide', wideOnly: true },
@@ -96,7 +96,7 @@
 			label: 'Last done',
 			role: 'hide',
 			wideOnly: true,
-			minWidth: '8.5rem',
+			minWidth: '9.5rem',
 			value: lastWords
 		},
 		{
@@ -104,7 +104,7 @@
 			label: 'Next due',
 			type: 'chip',
 			role: 'status',
-			minWidth: '12rem',
+			minWidth: '13.5rem',
 			value: (j) => upkeepWords(j.nextDue, data.today),
 			tone
 		},
