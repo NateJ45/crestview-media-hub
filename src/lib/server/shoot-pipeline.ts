@@ -13,6 +13,7 @@ import {
 } from '#lib/shoot-pipeline.js';
 import { addDays } from './db.js';
 import { mediaForShoots } from './media.js';
+import { shortHandedForQueue } from './shoot-reminders.js';
 
 /** D1 allows 100 bound values a statement; stay under it. */
 const IN_CHUNK = 90;
@@ -114,16 +115,19 @@ export async function shootsForQueue(
 	db: D1Database,
 	roles: readonly AnyRole[],
 	today: string
-): Promise<{ id: string; title: string; date: string; waiting: string }[]> {
+): Promise<{ id: string; title: string; date: string; waiting: string; open?: number }[]> {
 	if (!can(roles, 'shoots.manage')) return [];
 	try {
-		return (await loadPipelines(db, today))
+		const stuck = (await loadPipelines(db, today))
 			.filter((r) => isStuck(r.pipeline, r.date, today))
 			.map((r) => ({ id: r.id, title: r.title, date: r.date, waiting: r.pipeline.waitingWords }));
+	// A shoot within three days still short of people comes first (`open`, shoot-reminders.ts).
+	const short = (await shortHandedForQueue(db, roles, today)).map((s) => ({ ...s, waiting: '' }));
 	} catch {
-		return [];
+		return short;
 	}
 }
+		return [...short, ...stuck];
 
 /**
  * "From which shoot?" choices: shoots from the last PIPELINE_DAYS up to a week ahead, newest

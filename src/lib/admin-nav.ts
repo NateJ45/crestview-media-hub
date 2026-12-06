@@ -339,6 +339,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Starting points for Post a shoot: a name, photo or video, a shot list and the tricky bits.'
 	},
 	{
+		href: '/admin/content/shoot-reminders',
+		cap: 'shoots.manage',
+		icon: 'list',
+		label: 'Shoot reminders',
+		title: 'Shoot reminders',
+		lede: 'The notes people get before and after a shoot they hold a spot on: prepare, go, back up, upload and kit.'
+	},
+	{
 		href: '/admin/content/staff',
 		cap: 'staff.edit',
 		icon: 'list',
@@ -651,6 +659,7 @@ const CONTENT_PAGES = [
 	'/admin/content/field-cards',
 	'/admin/content/staff',
 	'/admin/content/shoot-templates',
+	'/admin/content/shoot-reminders',
 	'/admin/content/social',
 	'/admin/content/social/clips',
 	'/admin/content/brand',

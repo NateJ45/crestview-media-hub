@@ -97,6 +97,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/field-cards': 'fieldcards.edit',
 			'/admin/content/staff': 'staff.edit',
 			'/admin/content/shoot-templates': 'shoots.manage',
+			'/admin/content/shoot-reminders': 'shoots.manage',
 			'/admin/content/social': 'social.manage',
 			'/admin/content/social/clips': 'clips.approve',
 			'/admin/content/brand': 'brand.edit',

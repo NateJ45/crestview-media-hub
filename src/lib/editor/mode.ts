@@ -48,6 +48,7 @@ export type EditorKind =
 	| 'verses'
 	| 'staff'
 	| 'shoot-template'
+	| 'shoot-reminder'
 	| 'social'
 	| 'brand'
 	| 'order'
@@ -77,6 +78,7 @@ export const QUICK_NOTES_BY_KIND: Record<EditorKind, readonly string[]> = {
 		'Fixed a typo',
 		'Changed the order'
 	],
+	'shoot-reminder': ['Changed a prep tip', 'Clearer words', 'Fixed a typo', 'New season tips'],
 	verses: ['Added a verse', 'Changed the order', 'Fixed a typo', 'Other translation'],
 	brand: ['Added a colour', 'New logo file', 'New font link', 'Clearer words'],
 	social: ['Added a step', 'Removed a step', 'Clearer words', 'Changed the order'],

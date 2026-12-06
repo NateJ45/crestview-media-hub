@@ -27,6 +27,7 @@ import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
 import { todayIso } from '#lib/server/db.js';
 import { runRoutines } from '#lib/server/todos.js';
+import { runShootReminders } from '#lib/server/shoot-reminders.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybePullStream } from '#lib/server/stream-report.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
@@ -98,6 +99,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Notifications to phones (off unless switched on): after the sync, so a change it just
 		// noticed goes now. Never throws.
 		queuePush();
+		// The lead-up to a shoot (a few days out, prepare, go, back up, upload, kit): each step once
+		// per person, then to phones when push is on. Never throws.
+		waitUntil(runShootReminders(env.DB).then((n) => (n > 0 ? queuePush() : undefined)));
 		// Subsplash sermons and live times for /watch (keys and Hub setting both on): at most
 		// every 15 minutes. Never throws; off makes no request.
 		waitUntil(refreshSubsplash(env.DB, env));

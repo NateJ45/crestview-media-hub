@@ -179,6 +179,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'shoot-template' }
 	},
 	{
+		id: 'shoot-reminders',
+		name: 'Shoot reminders',
+		hint: 'The notes people get before and after a shoot they hold a spot on: a few days out, how to prepare, time to go, back up, upload and kit.',
+		group: 'team',
+		href: '/admin/content/shoot-reminders',
+		cap: 'shoots.manage',
+		status: { from: 'documents', kind: 'shoot-reminder' }
+	},
+	{
 		id: 'social',
 		name: 'Social lists',
 		hint: 'Checklists, hooks, caption formulas, posting rules, the format library and the playbook for the social desk.',
