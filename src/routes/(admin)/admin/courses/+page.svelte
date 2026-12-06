@@ -5,6 +5,7 @@
 	// editor. "New course" asks for a title and address in a sheet, starts a draft and opens
 	// the editor. Archived courses are a view, each with "Bring back".
 	import { enhance } from '$app/forms';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import { page } from '$app/state';
 	import {
 		Button,
@@ -200,6 +201,18 @@
 	rowKey={(c) => c.slug}
 	caption={VIEW_WORDS[view]}
 	href={(c) => (c.state === 'archived' ? undefined : `/admin/courses/${c.slug}`)}
+	rowmenu={(c) =>
+		c.state === 'archived'
+			? [
+					[
+						{
+							label: 'Bring back',
+							icon: 'history',
+							onselect: () => menuAction('?/unarchive', { slug: c.slug })
+						}
+					]
+				]
+			: null}
 >
 	{#snippet cell(c, col)}
 		{#if col.key === 'state'}

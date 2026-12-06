@@ -4,6 +4,8 @@
 	// location first; nothing here is a photo of the team (logos and templates only).
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import { menuAction } from '#lib/forms/enhance.js';
+	import { contextMenu, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
 	import { BRAND_ACCEPT, brandFileHref } from '#lib/brand.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -67,7 +69,16 @@
 		{#if data.files.length}
 			<ul class="plain">
 				{#each data.files as f (f.id)}
-					<li>
+					<li
+						use:contextMenu={() =>
+							linkMenu(f.name, brandFileHref(f.id), [
+								{
+									label: 'Put away',
+									icon: 'archive',
+									onselect: () => menuAction('?/archive', { id: f.id })
+								}
+							])}
+					>
 						<div>
 							<a href={brandFileHref(f.id)}>{f.name}</a>
 							<span class="muted"> · {size(f.bytes)}</span>
@@ -88,7 +99,20 @@
 		<Card title="Put away" level={2} figure={data.archived.length}>
 			<ul class="plain">
 				{#each data.archived as f (f.id)}
-					<li>
+					<li
+						use:contextMenu={() => ({
+							label: f.name,
+							groups: [
+								[
+									{
+										label: 'Bring back',
+										icon: 'history',
+										onselect: () => menuAction('?/unarchive', { id: f.id })
+									}
+								]
+							]
+						})}
+					>
 						<span>{f.name}</span>
 						<form method="POST" action="?/unarchive" use:enhance={submit}>
 							<input type="hidden" name="id" value={f.id} />
