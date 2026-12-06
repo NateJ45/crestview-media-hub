@@ -3940,7 +3940,11 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
   day: open jobs on My Sundays ("I can do this", "Take back"), swaps ("Not for me", "Take it
   back"), your times away ("Take back"), assigned learning (a link's "Mark done"; "End" for a
   leader), brand files (Put away, Bring back), the Away check's rows, a stream report row
-  (Remove), library review flags and archived documents, archived courses. Left without a
+  (Remove), library review flags and archived documents, archived courses, a Team news
+  update's heading (its own link, and Edit for someone who may edit it; the update's words
+  keep the browser's menu) and a New people card (the person's page). The leaders' news and
+  meetings lists are link rows, the Church staff list and the First Sunday pack are editors,
+  and a staff card has only its email link, so none of those has more. Left without a
   row menu on purpose: anything that fills a rota slot (cover asks, a swap's Yes, gap cover),
   the Roles table (several grants a row, with Undo), safeguarding and under-18 screens, and
   lists whose rows are only a link.
