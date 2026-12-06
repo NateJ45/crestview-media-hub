@@ -33,6 +33,24 @@ import { TEAM_LABELS } from '#lib/teams.js';
 import { listDocuments } from '../documents.js';
 import { ANNOUNCEMENT_KIND, readAnnouncementMeta, audienceWords } from '#lib/announcements.js';
 import { liveMeetings } from '../meetings.js';
+import { OFFICE_NAME, hourWords } from '#lib/faith/select.js';
+import type { OfficeId } from '#lib/faith/texts.js';
+
+const OFFICE_IDS: readonly OfficeId[] = ['morning', 'noonday', 'evening', 'compline'];
+
+/** Other words people use for an office, so "matins" or "night prayer" finds it. */
+const OFFICE_WORDS: Record<OfficeId, string> = {
+	morning: 'matins morning',
+	noonday: 'midday noon',
+	evening: 'vespers evensong evening',
+	compline: 'night prayer bedtime'
+};
+
+/** Extra search words for a nav screen whose name alone is not what people type. */
+const SCREEN_WORDS: Record<string, string> = {
+	'/my/faith':
+		'faith today’s reading devotions devotional spurgeon catechism m’cheyne mcheyne heidelberg creed bible collect'
+};
 import { livePaths } from '../training-paths.js';
 import { loadDirectory } from '../profiles.js';
 import { DRILLS, drillHref } from '#lib/practice/drills.js';
@@ -717,10 +735,23 @@ const screens: Indexer = {
 					t.label,
 					'',
 					t.cap ?? 'team.enter',
-					NAV_SECTIONS.find((x) => x.id === t.section)!.label
+					NAV_SECTIONS.find((x) => x.id === t.section)!.label,
+					SCREEN_WORDS[t.href] ?? ''
 				);
 				return t.chat ? chatOnly(u) : u;
 			}),
+			// The four offices by name (docs/REFERENCE.md "Faith across the hub"): same audience as
+			// the reader (team.enter), facts only, no prayer text in the index.
+			...OFFICE_IDS.map((id) =>
+				screen(
+					`/my/office?office=${id}`,
+					OFFICE_NAME[id],
+					`Daily Office. ${hourWords(id)}.`,
+					'team.enter',
+					'Prayer',
+					`pray prayer daily office book of common prayer ${OFFICE_WORDS[id]}`
+				)
+			),
 			...adminPages.map((p) => {
 				const u = screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title);
 				return p.href.startsWith('/admin/chat') ? chatOnly(u) : u;

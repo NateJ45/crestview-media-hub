@@ -112,6 +112,7 @@ describe('the three areas', () => {
 			'/my/news',
 			'/my/series',
 			'/my/chat',
+			'/my/faith',
 			'/my/requests',
 			'/my/shoots',
 			'/my/brand',
@@ -207,7 +208,7 @@ describe('the Team groups', () => {
 
 	it('names the groups the audit asked for', () => {
 		expect(NAV_GROUPS.map((g) => g.label)).toEqual(['Talk', 'Work', 'Kit', 'People']);
-		expect(inGroup('talk').sort()).toEqual(['/my/chat', '/my/news']);
+		expect(inGroup('talk').sort()).toEqual(['/my/chat', '/my/faith', '/my/news']);
 		expect(inGroup('work').sort()).toEqual(
 			['/my/requests', '/my/shoots', '/my/social', '/my/todos'].sort()
 		);

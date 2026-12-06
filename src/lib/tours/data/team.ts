@@ -397,6 +397,30 @@ export const teamTours: Tour[] = [
 		]
 	},
 	{
+		// Faith across the hub: Prayer is in the Team menu now, and the Daily Office switch turns on
+		// Pray now on home. Offered only, like every page tour; it never starts by itself.
+		id: 'prayer',
+		version: 1,
+		kind: 'page',
+		name: 'Prayer',
+		cap: 'team.enter',
+		routes: ['/my/faith'],
+		steps: [
+			{
+				target: 'faith-band',
+				title: 'Today’s reading',
+				body: 'The same reading for everyone, picked by the date, in the colour of the time of day.',
+				place: 'bottom'
+			},
+			{
+				target: 'faith-choices',
+				title: 'Your choices',
+				body: 'Turn on the Daily Office and home shows Pray now: the prayer for this time of day, one tap away.',
+				place: 'top'
+			}
+		]
+	},
+	{
 		id: 'for-you',
 		version: 2,
 		kind: 'page',

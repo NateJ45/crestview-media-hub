@@ -9,6 +9,7 @@ import type { InviteKey, InviteWords } from '#lib/invites.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { SundayData, SundayView } from './sunday/types.js';
 import type { FaithHome } from '#lib/faith/view.js';
+import type { PrayNowView } from '#lib/faith/pray-now.js';
 
 /** The modules by number in the plan (1 greeting ... 10 get set up). */
 export const MODULE_IDS = [
@@ -19,6 +20,7 @@ export const MODULE_IDS = [
 	'new-since', // 5
 	'team-week', // 6
 	'together', // 7
+	'pray', // Pray now: the office the church clock is in, for the Daily Office opt-in
 	'faith', // today's reading, prayer and catechism (docs/CHAT-NEXT-PLAN.md section 6)
 	'invite', // 8 (step 4c)
 	'help', // 9
@@ -215,6 +217,7 @@ export type ModuleView =
 	| { kind: 'team-week'; blocks: TeamWeekBlock[] }
 	| { kind: 'together'; tiles: { label: string; value: number; word: string }[] }
 	| { kind: 'faith'; faith: FaithHome; hour: number }
+	| { kind: 'pray'; pray: PrayNowView }
 	| { kind: 'help'; cards: number }
 	| { kind: 'set-up'; card: 'card' | 'install' }
 	| {

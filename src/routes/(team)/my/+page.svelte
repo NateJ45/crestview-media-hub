@@ -43,6 +43,7 @@
 	import { weekPhase } from '#lib/arrival.js';
 	import { stepsLeftWords } from '#lib/page-aside.js';
 	import HomeModules from '#lib/components/home/HomeModules.svelte';
+	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
 	import DailyVerse from '#lib/components/home/DailyVerse.svelte';
 	import type { PageProps } from './$types';
 
@@ -480,6 +481,11 @@
 								/>
 							</ul>
 						</Card>
+					</div>{/if}
+				<!-- Pray now (the Daily Office opt-in only): folds away on a day you serve, as on the
+				     home base. -->
+				{#if data.prayNow && daysTo !== 0}<div class="b-pray">
+						<PrayerBand view={data.prayNow} tour="home-pray" />
 					</div>{/if}
 			</div>
 		</div>

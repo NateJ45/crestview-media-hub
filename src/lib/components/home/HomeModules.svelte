@@ -15,10 +15,12 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Card, ListRow, ProgressBar } from '#lib/components/ui/index.js';
 	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
+	import type { PlacedCell } from '#lib/home/layout.js';
 	import { shortDate } from '#lib/team.js';
 	import SundayMode from '#lib/components/home/SundayMode.svelte';
 	import DailyVerse from '#lib/components/home/DailyVerse.svelte';
 	import FaithCard from '#lib/components/home/FaithCard.svelte';
+	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
 	import type { Verse } from '#lib/daily-verse.js';
 	import type { HereState } from '#lib/arrivals.js';
 	import type { LiveState } from '#lib/live-run.js';
@@ -79,6 +81,7 @@
 	const newSince = $derived(find('new-since'));
 	const teamWeek = $derived(find('team-week'));
 	const faithView = $derived(find('faith'));
+	const prayView = $derived(find('pray'));
 	const together = $derived(find('together'));
 	const help = $derived(find('help'));
 	const chatView = $derived(find('chat'));
@@ -98,6 +101,15 @@
 			: 0
 	);
 	const cells = $derived(cellsFor(modules, { hasLater, hasNeeds, faithParts }));
+	// A tucked column is drawn as one stack: its head, then the tucked cards, before the reading.
+	const groups = $derived.by(() => {
+		const out: PlacedCell[][] = [];
+		for (const c of cells) {
+			if (c.tucked) continue;
+			out.push(c.stack > 0 ? [c, ...cells.filter((x) => x.tucked)] : [c]);
+		}
+		return out;
+	});
 	const teamFirst = $derived(
 		sundayView?.who === 'coordinator' && sundayView.phase === 'during' && !greeting?.welcome
 	);
@@ -193,296 +205,303 @@
 	{#if !teamFirst}{@render head()}{/if}
 
 	<div class="dash home">
-		{#each cells as c (c.key)}
-			<div class="dash-col cell" class:fill={c.fill} style="--d:{c.d}; --t:{c.t}; --rows:{c.rows}">
-				{#if c.key === 'sunday' && sundayView}
-					<SundayMode view={sundayView} {here} {live} {preview} />
-					{#if teamFirst}{@render head()}{/if}
-				{:else if c.key === 'ticket'}
-					{@render ticket({ empty: nextView?.empty ?? false })}
-					{#if !hasLater}{@render later()}{/if}
-				{:else if c.key === 'later'}
-					{@render later()}
-				{:else if c.key === 'needs'}
-					<div class="needs">{@render needs()}</div>
-				{:else if c.key === 'resume' && resumeView}
-					<!-- Module 3: Continue beside the title (Mimo, MasterClass), a thin bar with words only
-					     once something is done (Netflix), then offers on the same left edge. Never "you
-					     haven't ...". With nothing unfinished the card is just "Next up". -->
-					<Card
-						sem="path"
-						title={resumeView.resume ? 'Pick up where you left off' : 'Next up'}
-						pad="flush"
-						tour="home-resume"
-					>
-						{#if resumeView.resume}
-							{@const r = resumeView.resume}
-							<div class="resume">
-								<div class="top">
-									<div class="who">
-										<p class="rk">
-											{r.kind === 'lesson' || r.kind === 'exam' ? `Course: ${r.where}` : r.where}
-										</p>
-										<h3 class="rt">{r.title}</h3>
-									</div>
-									<div class="go">
-										<!-- With the ticket's "I'll be there" on screen, Continue is the quiet-weight outline. -->
-										<Button
-											full
-											variant={nextView && !nextView.empty ? 'secondary' : 'primary'}
-											iconEnd="arrow-right"
-											href={r.href}
-										>
-											Continue
-										</Button>
-										<Button
-											size="sm"
-											variant="quiet"
-											onclick={async () => {
-												if (await hideResumeItem()) await invalidateAll();
-											}}
-										>
-											Not now
-										</Button>
-									</div>
-								</div>
-								{#if r.progress && r.progress.done > 0}
-									<ProgressBar
-										value={r.progress.done}
-										max={r.progress.total}
-										label="Lessons in this course"
-										unit="done"
-									/>
-								{/if}
-							</div>
-						{/if}
-						{#if resumeView.nexts.length}
-							<ul class="ui-list" class:after={!!resumeView.resume}>
-								{#each resumeView.nexts as n (n.href)}
-									<ListRow sem="path" title={n.text} meta={n.meta} href={n.href} />
-								{/each}
-							</ul>
-						{/if}
-					</Card>
-				{:else if c.key === 'new-since' && newSince}
-					<Card
-						sem="news"
-						title="New since your last visit"
-						pad={newSince.caughtUp ? 'line' : 'flush'}
-						tour="home-new-since"
-					>
-						{#if newSince.caughtUp}
-							<p class="quiet">All caught up.</p>
-						{:else}
-							<ul class="ui-list">
-								{#each newSince.items as it (it.kind + it.href + it.text)}
-									<ListRow sem={it.sem} title={it.text} href={it.href} />
-								{/each}
-							</ul>
-						{/if}
-					</Card>
-				{:else if c.key === 'faith' && faithView}
-					<FaithCard view={faithView} />
-				{:else if c.key === 'team-week' && teamWeek}
-					<Card sem="recap" title="Your team this week" pad="md" tour="home-team-week">
-						<div class="weeks">
-							{#each teamWeek.blocks as b (b.type)}
-								{#if b.type === 'recap'}
-									<section aria-label="Last Sunday">
-										<h3 class="sub">Last Sunday</h3>
-										<p class="body">
-											{b.served === 1 ? '1 person' : `${b.served} people`} served on {shortDate(
-												b.date
-											)}.
-											{#if b.own}<a href="/my/recap/{b.date}">See your part</a>{/if}
-										</p>
-									</section>
-								{:else if b.type === 'welcomed'}
-									<section aria-label="New to the team">
-										<h3 class="sub">New to the team</h3>
-										<p class="body">Welcome, {b.names.join(', ')}.</p>
-									</section>
-								{:else if b.type === 'posts'}
-									<section aria-label="Posts that went out">
-										<h3 class="sub">Went out this week</h3>
-										<ul class="tiles">
-											{#each b.posts as p (p.id)}
-												<li class="tile-post">
-													{#if p.picture}
-														<img src={p.picture.src} alt={p.picture.alt} loading="lazy" />
-													{/if}
-													<span>{p.title}</span>
-												</li>
-											{/each}
-										</ul>
-									</section>
-								{:else if b.type === 'photos'}
-									<section aria-label="Pictures cleared for public use">
-										<h3 class="sub">Cleared for public use</h3>
-										<ul class="tiles photos">
-											{#each b.photos as ph (ph.id)}
-												<li class="ph-tile">
-													<span class="ph-frame">
-														{#if broken.has(ph.id)}
-															<PhotoPlaceholder tone="photo" icon="camera" height="100%" />
-														{:else}
-															<img
-																src={ph.src}
-																alt={ph.alt}
-																loading="lazy"
-																onerror={() => (broken = new Set(broken).add(ph.id))}
-															/>
-														{/if}
-													</span>
-												</li>
-											{/each}
-										</ul>
-									</section>
-								{:else if b.type === 'shoots'}
-									<section aria-label="Shoots coming up">
-										<h3 class="sub">Shoots coming up</h3>
-										<ul class="ui-list flat">
-											{#each b.shoots as s (s.id)}
-												<ListRow
-													sem="shoots"
-													title={s.title}
-													meta="{shortDate(s.date)}, {spotsWords(s.spots)}"
-													href="/my/shoots"
-												/>
-											{/each}
-										</ul>
-									</section>
-								{/if}
-							{/each}
-						</div>
-					</Card>
-				{:else if c.key === 'note' && noteView}
-					{#if noteIsOpen}
-						<!-- A notice card on the page, never a modal (Monzo's notice, Notion's announcement). -->
-						<Card sem="news" title={noteView.title} pad="md" tour="home-note">
-							<div class="note">
-								<p class="note-body">{noteView.body}</p>
-								<div class="note-actions">
-									<Button variant="quiet" size="sm" onclick={() => (noteOpen = false)}>
-										Fold the note
-									</Button>
-								</div>
-							</div>
-						</Card>
-					{:else}
-						<button
-							type="button"
-							class="fold"
-							data-tour="home-note"
-							onclick={() => (noteOpen = true)}
-						>
-							<Icon name="megaphone" size={18} />
-							<span class="fold-t">Read the note again</span>
-							<span class="fold-s">{noteView.title}</span>
-							<Icon name="chevron" size={16} />
-						</button>
-					{/if}
-				{:else if c.key === 'invite' && inviteView}
-					<Card sem="try-new" title="Try something new" pad="md" tour="home-invite">
-						<ul class="invites">
-							{#each inviteView.cards as k (k.key)}
-								<li class="invite">
-									<h3 class="inv-name">{k.name}</h3>
-									{#if k.state === 'thanks'}
-										<p class="inv-text">Thanks, a leader will be in touch.</p>
-										<div class="inv-acts">
-											<Button
-												variant="quiet"
-												size="sm"
-												busy={inviteBusy === `withdraw:${k.key}`}
-												onclick={() => inviteAct(k.key, 'withdraw')}
-											>
-												Take it back
-											</Button>
-										</div>
-									{:else}
-										<p class="inv-text">{k.text}</p>
-										<ul class="inv-facts">
-											{#if k.time}<li>{k.time}</li>{/if}
-											{#if k.need}<li>{k.need}</li>{/if}
-											{#if k.openLine}<li>{k.openLine}</li>{/if}
-										</ul>
-										<div class="inv-acts">
-											<Button
-												size="sm"
-												busy={inviteBusy === `interested:${k.key}`}
-												onclick={() => inviteAct(k.key, 'interested')}
-											>
-												I'm interested
-											</Button>
-											<Button
-												variant="quiet"
-												size="sm"
-												busy={inviteBusy === `notnow:${k.key}`}
-												onclick={() => inviteAct(k.key, 'notnow')}
-											>
-												Not now<span class="visually-hidden">: {k.name}</span>
-											</Button>
-										</div>
-									{/if}
-								</li>
-							{/each}
-						</ul>
-					</Card>
-				{:else if c.key === 'together' && together}
-					<Card label="This month, together" pad="md">
-						<div class="strip">
-							<h2 class="k">This month, together</h2>
-							<ul class="phrases">
-								{#each together.tiles as t (t.label)}
-									<li><strong>{t.value}</strong> <span>{t.word}</span></li>
-								{/each}
-							</ul>
-						</div>
-					</Card>
-				{:else if c.key === 'chat' && chatView}
-					<Card sem="chat-mentions" title="Chat" pad="flush">
-						<ul class="ui-list">
-							{#if chatView.phrases.length}
-								<ListRow
-									sem="chat-mentions"
-									title={chatView.phrases.join(', ')}
-									meta="Waiting for you"
-									href={chatView.href}
-								/>
-							{/if}
-							{#if chatView.announcement}
-								<ListRow
-									sem="news"
-									title={`Announcement from ${chatView.announcement.who}`}
-									meta={`${chatView.announcement.place}: ${chatView.announcement.words}`}
-									href={chatView.announcement.href}
-								/>
-							{/if}
-						</ul>
-					</Card>
-				{:else if c.key === 'help' && help}
-					<Card sem="fixes" title="Something's wrong?" pad="flush">
-						<ul class="ui-list">
-							<ListRow
-								sem="act-report"
-								title="Get help now"
-								meta={help.cards > 0
-									? `${help.cards} quick ${help.cards === 1 ? 'card' : 'cards'}, the guides and the problem form`
-									: 'The guides and the problem form'}
-								href="/my/help"
-							/>
-						</ul>
-					</Card>
-				{:else if c.key === 'set-up' && setUpView}
-					<div class="setup" data-tour={setUpView.card === 'card' ? 'first-run' : undefined}>
-						{@render setUp(setUpView.card)}
-					</div>
-				{/if}
-			</div>
+		{#each groups as g (g[0].key)}
+			{#if g.length > 1}
+				<!-- A tucked column (1280px up): the short card and the ones under it, each at its own
+				     height. Below 1280px the stack dissolves (display: contents). -->
+				<div class="dash-col cell stack" style="--d:{g[0].d}; --t:{g[0].t}">
+					{#each g as c (c.key)}
+						<div class="in" style="--t:{c.t}">{@render body(c)}</div>
+					{/each}
+				</div>
+			{:else}
+				<div class="dash-col cell" style="--d:{g[0].d}; --t:{g[0].t}">{@render body(g[0])}</div>
+			{/if}
 		{/each}
 	</div>
 </div>
+
+{#snippet body(c: PlacedCell)}
+	{#if c.key === 'sunday' && sundayView}
+		<SundayMode view={sundayView} {here} {live} {preview} />
+		{#if teamFirst}{@render head()}{/if}
+	{:else if c.key === 'ticket'}
+		{@render ticket({ empty: nextView?.empty ?? false })}
+		{#if !hasLater}{@render later()}{/if}
+	{:else if c.key === 'later'}
+		{@render later()}
+	{:else if c.key === 'needs'}
+		<div class="needs">{@render needs()}</div>
+	{:else if c.key === 'resume' && resumeView}
+		<!-- Module 3: Continue beside the title (Mimo, MasterClass), a thin bar with words only
+					     once something is done (Netflix), then offers on the same left edge. Never "you
+					     haven't ...". With nothing unfinished the card is just "Next up". -->
+		<Card
+			sem="path"
+			title={resumeView.resume ? 'Pick up where you left off' : 'Next up'}
+			pad="flush"
+			tour="home-resume"
+		>
+			{#if resumeView.resume}
+				{@const r = resumeView.resume}
+				<div class="resume">
+					<div class="top">
+						<div class="who">
+							<p class="rk">
+								{r.kind === 'lesson' || r.kind === 'exam' ? `Course: ${r.where}` : r.where}
+							</p>
+							<h3 class="rt">{r.title}</h3>
+						</div>
+						<div class="go">
+							<!-- With the ticket's "I'll be there" on screen, Continue is the quiet-weight outline. -->
+							<Button
+								full
+								variant={nextView && !nextView.empty ? 'secondary' : 'primary'}
+								iconEnd="arrow-right"
+								href={r.href}
+							>
+								Continue
+							</Button>
+							<Button
+								size="sm"
+								variant="quiet"
+								onclick={async () => {
+									if (await hideResumeItem()) await invalidateAll();
+								}}
+							>
+								Not now
+							</Button>
+						</div>
+					</div>
+					{#if r.progress && r.progress.done > 0}
+						<ProgressBar
+							value={r.progress.done}
+							max={r.progress.total}
+							label="Lessons in this course"
+							unit="done"
+						/>
+					{/if}
+				</div>
+			{/if}
+			{#if resumeView.nexts.length}
+				<ul class="ui-list" class:after={!!resumeView.resume}>
+					{#each resumeView.nexts as n (n.href)}
+						<ListRow sem="path" title={n.text} meta={n.meta} href={n.href} />
+					{/each}
+				</ul>
+			{/if}
+		</Card>
+	{:else if c.key === 'new-since' && newSince}
+		<Card
+			sem="news"
+			title="New since your last visit"
+			pad={newSince.caughtUp ? 'line' : 'flush'}
+			tour="home-new-since"
+		>
+			{#if newSince.caughtUp}
+				<p class="quiet">All caught up.</p>
+			{:else}
+				<ul class="ui-list">
+					{#each newSince.items as it (it.kind + it.href + it.text)}
+						<ListRow sem={it.sem} title={it.text} href={it.href} />
+					{/each}
+				</ul>
+			{/if}
+		</Card>
+	{:else if c.key === 'pray' && prayView}
+		<PrayerBand view={prayView.pray} tour="home-pray" />
+	{:else if c.key === 'faith' && faithView}
+		<FaithCard view={faithView} prayNow={!!prayView} />
+	{:else if c.key === 'team-week' && teamWeek}
+		<Card sem="recap" title="Your team this week" pad="md" tour="home-team-week">
+			<div class="weeks">
+				{#each teamWeek.blocks as b (b.type)}
+					{#if b.type === 'recap'}
+						<section aria-label="Last Sunday">
+							<h3 class="sub">Last Sunday</h3>
+							<p class="body">
+								{b.served === 1 ? '1 person' : `${b.served} people`} served on {shortDate(b.date)}.
+								{#if b.own}<a href="/my/recap/{b.date}">See your part</a>{/if}
+							</p>
+						</section>
+					{:else if b.type === 'welcomed'}
+						<section aria-label="New to the team">
+							<h3 class="sub">New to the team</h3>
+							<p class="body">Welcome, {b.names.join(', ')}.</p>
+						</section>
+					{:else if b.type === 'posts'}
+						<section aria-label="Posts that went out">
+							<h3 class="sub">Went out this week</h3>
+							<ul class="tiles">
+								{#each b.posts as p (p.id)}
+									<li class="tile-post">
+										{#if p.picture}
+											<img src={p.picture.src} alt={p.picture.alt} loading="lazy" />
+										{/if}
+										<span>{p.title}</span>
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{:else if b.type === 'photos'}
+						<section aria-label="Pictures cleared for public use">
+							<h3 class="sub">Cleared for public use</h3>
+							<ul class="tiles photos">
+								{#each b.photos as ph (ph.id)}
+									<li class="ph-tile">
+										<span class="ph-frame">
+											{#if broken.has(ph.id)}
+												<PhotoPlaceholder tone="photo" icon="camera" height="100%" />
+											{:else}
+												<img
+													src={ph.src}
+													alt={ph.alt}
+													loading="lazy"
+													onerror={() => (broken = new Set(broken).add(ph.id))}
+												/>
+											{/if}
+										</span>
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{:else if b.type === 'shoots'}
+						<section aria-label="Shoots coming up">
+							<h3 class="sub">Shoots coming up</h3>
+							<ul class="ui-list flat">
+								{#each b.shoots as s (s.id)}
+									<ListRow
+										sem="shoots"
+										title={s.title}
+										meta="{shortDate(s.date)}, {spotsWords(s.spots)}"
+										href="/my/shoots"
+									/>
+								{/each}
+							</ul>
+						</section>
+					{/if}
+				{/each}
+			</div>
+		</Card>
+	{:else if c.key === 'note' && noteView}
+		{#if noteIsOpen}
+			<!-- A notice card on the page, never a modal (Monzo's notice, Notion's announcement). -->
+			<Card sem="news" title={noteView.title} pad="md" tour="home-note">
+				<div class="note">
+					<p class="note-body">{noteView.body}</p>
+					<div class="note-actions">
+						<Button variant="quiet" size="sm" onclick={() => (noteOpen = false)}>
+							Fold the note
+						</Button>
+					</div>
+				</div>
+			</Card>
+		{:else}
+			<button type="button" class="fold" data-tour="home-note" onclick={() => (noteOpen = true)}>
+				<Icon name="megaphone" size={18} />
+				<span class="fold-t">Read the note again</span>
+				<span class="fold-s">{noteView.title}</span>
+				<Icon name="chevron" size={16} />
+			</button>
+		{/if}
+	{:else if c.key === 'invite' && inviteView}
+		<Card sem="try-new" title="Try something new" pad="md" tour="home-invite">
+			<ul class="invites">
+				{#each inviteView.cards as k (k.key)}
+					<li class="invite">
+						<h3 class="inv-name">{k.name}</h3>
+						{#if k.state === 'thanks'}
+							<p class="inv-text">Thanks, a leader will be in touch.</p>
+							<div class="inv-acts">
+								<Button
+									variant="quiet"
+									size="sm"
+									busy={inviteBusy === `withdraw:${k.key}`}
+									onclick={() => inviteAct(k.key, 'withdraw')}
+								>
+									Take it back
+								</Button>
+							</div>
+						{:else}
+							<p class="inv-text">{k.text}</p>
+							<ul class="inv-facts">
+								{#if k.time}<li>{k.time}</li>{/if}
+								{#if k.need}<li>{k.need}</li>{/if}
+								{#if k.openLine}<li>{k.openLine}</li>{/if}
+							</ul>
+							<div class="inv-acts">
+								<Button
+									size="sm"
+									busy={inviteBusy === `interested:${k.key}`}
+									onclick={() => inviteAct(k.key, 'interested')}
+								>
+									I'm interested
+								</Button>
+								<Button
+									variant="quiet"
+									size="sm"
+									busy={inviteBusy === `notnow:${k.key}`}
+									onclick={() => inviteAct(k.key, 'notnow')}
+								>
+									Not now<span class="visually-hidden">: {k.name}</span>
+								</Button>
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</Card>
+	{:else if c.key === 'together' && together}
+		<Card label="This month, together" pad="md">
+			<div class="strip">
+				<h2 class="k">This month, together</h2>
+				<ul class="phrases">
+					{#each together.tiles as t (t.label)}
+						<li><strong>{t.value}</strong> <span>{t.word}</span></li>
+					{/each}
+				</ul>
+			</div>
+		</Card>
+	{:else if c.key === 'chat' && chatView}
+		<Card sem="chat-mentions" title="Chat" pad="flush">
+			<ul class="ui-list">
+				{#if chatView.phrases.length}
+					<ListRow
+						sem="chat-mentions"
+						title={chatView.phrases.join(', ')}
+						meta="Waiting for you"
+						href={chatView.href}
+					/>
+				{/if}
+				{#if chatView.announcement}
+					<ListRow
+						sem="news"
+						title={`Announcement from ${chatView.announcement.who}`}
+						meta={`${chatView.announcement.place}: ${chatView.announcement.words}`}
+						href={chatView.announcement.href}
+					/>
+				{/if}
+			</ul>
+		</Card>
+	{:else if c.key === 'help' && help}
+		<Card sem="fixes" title="Something's wrong?" pad="flush">
+			<ul class="ui-list">
+				<ListRow
+					sem="act-report"
+					title="Get help now"
+					meta={help.cards > 0
+						? `${help.cards} quick ${help.cards === 1 ? 'card' : 'cards'}, the guides and the problem form`
+						: 'The guides and the problem form'}
+					href="/my/help"
+				/>
+			</ul>
+		</Card>
+	{:else if c.key === 'set-up' && setUpView}
+		<div class="setup" data-tour={setUpView.card === 'card' ? 'first-run' : undefined}>
+			{@render setUp(setUpView.card)}
+		</div>
+	{/if}
+{/snippet}
 
 <style>
 	.home-wrap {
@@ -516,22 +535,30 @@
 		/* Each card keeps its own height: no hollow box beside a taller one. */
 		align-items: start;
 	}
-	.home > .cell {
+	.home > .cell,
+	.stack > .in {
 		grid-column: span 12;
+		min-width: 0;
+	}
+	/* Below 1280px a tucked column dissolves: its cards are grid cells in DOM order. */
+	.home > .stack {
+		display: contents;
 	}
 	@media (min-width: 640px) and (max-width: 1279.98px) {
-		.home > .cell {
+		.home > .cell,
+		.stack > .in {
 			grid-column: span var(--t);
 		}
 	}
 	@media (min-width: 1280px) {
 		.home > .cell {
 			grid-column: span var(--d);
-			/* A tall card stands beside the short ones tucked under its neighbour. */
-			grid-row: span var(--rows, 1);
 		}
-		.home > .cell.fill {
-			align-self: stretch;
+		/* The short cards beside the reading: one column, each card at its own height. */
+		.home > .stack {
+			display: flex;
+			flex-direction: column;
+			gap: var(--gutter);
 		}
 	}
 	.needs {
