@@ -170,6 +170,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: { from: 'documents', kind: 'staff' }
 	},
 	{
+		id: 'shoot-templates',
+		name: 'Shoot templates',
+		hint: 'The starting points on Post a shoot: Christmas Eve, Easter, a baptism and more, each with a shot list.',
+		group: 'team',
+		href: '/admin/content/shoot-templates',
+		cap: 'shoots.manage',
+		status: { from: 'documents', kind: 'shoot-template' }
+	},
+	{
 		id: 'social',
 		name: 'Social lists',
 		hint: 'Checklists, hooks, caption formulas, posting rules, the format library and the playbook for the social desk.',

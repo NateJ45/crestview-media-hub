@@ -331,6 +331,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The Photo and Video recipe cards: settings to copy, every-shot steps and the fix list.'
 	},
 	{
+		href: '/admin/content/shoot-templates',
+		cap: 'shoots.manage',
+		icon: 'list',
+		label: 'Shoot templates',
+		title: 'Shoot templates',
+		lede: 'Starting points for Post a shoot: a name, photo or video, a shot list and the tricky bits.'
+	},
+	{
 		href: '/admin/content/staff',
 		cap: 'staff.edit',
 		icon: 'list',
@@ -642,6 +650,7 @@ const CONTENT_PAGES = [
 	'/admin/content/verses',
 	'/admin/content/field-cards',
 	'/admin/content/staff',
+	'/admin/content/shoot-templates',
 	'/admin/content/social',
 	'/admin/content/social/clips',
 	'/admin/content/brand',

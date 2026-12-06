@@ -47,6 +47,7 @@ export type EditorKind =
 	| 'glossary'
 	| 'verses'
 	| 'staff'
+	| 'shoot-template'
 	| 'social'
 	| 'brand'
 	| 'order'
@@ -70,6 +71,12 @@ export const QUICK_NOTES_BY_KIND: Record<EditorKind, readonly string[]> = {
 	links: ['Added a link', 'Fixed a link', 'Removed an old link', 'Changed the order'],
 	glossary: ['Added a term', 'Clearer meaning', 'Fixed a link', 'Fixed a typo'],
 	staff: ['Added someone', 'New job title', 'New email', 'Fixed a typo'],
+	'shoot-template': [
+		'Added a template',
+		'Changed a shot list',
+		'Fixed a typo',
+		'Changed the order'
+	],
 	verses: ['Added a verse', 'Changed the order', 'Fixed a typo', 'Other translation'],
 	brand: ['Added a colour', 'New logo file', 'New font link', 'Clearer words'],
 	social: ['Added a step', 'Removed a step', 'Clearer words', 'Changed the order'],
