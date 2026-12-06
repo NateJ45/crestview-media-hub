@@ -85,8 +85,8 @@ export function creativePage(): PageMeta {
 				// A fast cut of the year, VBS first (2026-12-03), in the live library only: a recut always
 				// gets new ids, because media files are cached for a year. In fixture mode they resolve
 				// to null and the still is the hero; it is also the poster and the reduced-motion view.
-				video: 'media:creative-hero-16x9',
-				videoTall: 'media:creative-hero-9x16',
+				video: 'media:creative-hero-16x9-v2',
+				videoTall: 'media:creative-hero-9x16-v2',
 				buttons: [
 					{ label: 'Try a Sunday', href: tryHref },
 					{ label: 'See the two jobs', href: '#jobs' }
