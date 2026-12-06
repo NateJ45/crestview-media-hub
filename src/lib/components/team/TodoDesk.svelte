@@ -30,6 +30,8 @@
 	} from '#lib/components/ui/index.js';
 	import type { MenuItem } from '#lib/components/ui/action.js';
 	import { untrack } from 'svelte';
+	import { page } from '$app/state';
+	import { viewParam } from '#lib/view-param.js';
 	import { fitFrame } from '#lib/fit-frame.js';
 	import {
 		KIND_WORDS,
@@ -48,9 +50,16 @@
 	type Form = import('../../../routes/(team)/my/todos/$types.js').ActionData;
 	let { data, form }: { data: Data; form: Form } = $props();
 
+	// The view is the URL's ?tab=, read here and not by the load, so a tab click re-slices what
+	// the page already holds and never waits for the server (src/lib/view-param.ts).
+	const TABS = ['mine', 'open', 'everyone', 'month', 'done'] as const;
+	const tab = $derived(
+		viewParam(page.url, 'tab', data.canManage ? [...TABS, 'routines' as const] : TABS, 'mine')
+	);
+
 	type Row = (typeof data.mine)[number];
 	type RoutineRow = (typeof data.routines)[number];
-	const shown = $derived(data.tab === 'routines' ? [] : (data[data.tab] as Row[]));
+	const shown = $derived(tab === 'routines' ? [] : (data[tab] as Row[]));
 	const days = $derived(byDay(data.month));
 	const everything = $derived([...data.everyone, ...data.done]);
 
@@ -80,8 +89,8 @@
 	// Table filters (from 1024px).
 	let q = $state('');
 	const tableRows = $derived.by(() => {
-		const base = data.tab === 'month' ? [...data.month] : [...shown];
-		if (data.tab === 'month') base.sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
+		const base = tab === 'month' ? [...data.month] : [...shown];
+		if (tab === 'month') base.sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
 		const w = q.trim().toLowerCase();
 		return base.filter((t) => !w || t.title.toLowerCase().includes(w));
 	});
@@ -239,7 +248,7 @@
 	];
 	// On Mine, the open ones sit beside your own list, so "take one that is open" is one press
 	// away instead of a view away.
-	const toTake = $derived(data.tab === 'mine' && data.onRota ? data.open.slice(0, 6) : []);
+	const toTake = $derived(tab === 'mine' && data.onRota ? data.open.slice(0, 6) : []);
 	const status = $derived(
 		[
 			data.mine.length ? `${data.mine.length} yours` : '',
@@ -259,9 +268,7 @@
 	];
 
 	// On Mine every row is yours, so "Who has it" would say "You" all the way down.
-	const columns = $derived(
-		data.tab === 'mine' ? allColumns.filter((c) => c.key !== 'who') : allColumns
-	);
+	const columns = $derived(tab === 'mine' ? allColumns.filter((c) => c.key !== 'who') : allColumns);
 
 	const routineColumns: Column<RoutineRow>[] = [
 		{ key: 'title', label: 'Routine', role: 'primary', minWidth: '14rem' },
@@ -277,7 +284,7 @@
 {#snippet viewChips()}
 	<ChipRow label="To-do views" kind="views">
 		{#each views as v (v.tab)}
-			<Chip label={v.label} count={v.count} selected={data.tab === v.tab} href={v.href} replace />
+			<Chip label={v.label} count={v.count} selected={tab === v.tab} href={v.href} replace />
 		{/each}
 	</ChipRow>
 {/snippet}
@@ -288,7 +295,7 @@
 		{status}
 		lede="The small jobs between Sundays. Take one that is open, tick yours when it is done."
 		primary={data.onRota
-			? data.tab === 'routines'
+			? tab === 'routines'
 				? { label: 'New routine', icon: 'plus', onclick: () => (routineOpen = true) }
 				: { label: 'Add a to-do', icon: 'plus', onclick: openAdd }
 			: undefined}
@@ -297,7 +304,7 @@
 	<!-- From 1024px: one table, the view chips in its toolbar. -->
 	<div class="wide" class:col-rail={toTake.length > 0}>
 		<div>
-			{#if data.tab === 'routines'}
+			{#if tab === 'routines'}
 				<DataTable
 					columns={routineColumns}
 					rows={data.routines}
@@ -333,7 +340,7 @@
 					{columns}
 					rows={tableRows}
 					rowKey={(t) => t.id}
-					caption={data.tab === 'month' ? 'To-dos with a day' : 'To-dos'}
+					caption={tab === 'month' ? 'To-dos with a day' : 'To-dos'}
 					onrowclick={show}
 					rowmenu={rowGroups}
 				>
@@ -392,7 +399,7 @@
 	<!-- Below 1024px: the chips over a list of rows, each with a 44px tick. -->
 	<div class="narrow stack">
 		{@render viewChips()}
-		{#if data.tab === 'routines'}
+		{#if tab === 'routines'}
 			{#if data.routines.length}
 				<ul class="ui-list" aria-label="Routines">
 					{#each data.routines as r (r.id)}
@@ -414,7 +421,7 @@
 			{:else}
 				{@render routinesEmpty()}
 			{/if}
-		{:else if data.tab === 'month' && days.length}
+		{:else if tab === 'month' && days.length}
 			<div class="months stack">
 				{#each days as d (d.day)}
 					<section aria-label={shortDate(d.day)}>
@@ -528,18 +535,18 @@
 				q = '';
 			}}
 		/>
-	{:else if data.tab === 'mine'}
+	{:else if tab === 'mine'}
 		<EmptyState icon="check" title="Nothing on your list" kind={data.onRota ? 'first' : 'done'}>
 			Have a look at Open for something to take, or add one of your own.
 			{#snippet action()}
 				<Button icon="plus" onclick={openAdd}>Add a to-do</Button>
 			{/snippet}
 		</EmptyState>
-	{:else if data.tab === 'month'}
+	{:else if tab === 'month'}
 		<EmptyState icon="calendar" title="Nothing with a date" kind="nobody">
 			To-dos that have a due day, and routines, show up here by day.
 		</EmptyState>
-	{:else if data.tab === 'open'}
+	{:else if tab === 'open'}
 		<EmptyState
 			icon="check"
 			title="Nothing waiting for someone"
@@ -550,7 +557,7 @@
 				<Button icon="plus" onclick={openAdd}>Add a to-do</Button>
 			{/snippet}
 		</EmptyState>
-	{:else if data.tab === 'done'}
+	{:else if tab === 'done'}
 		<EmptyState icon="check" title="Nothing finished in the last month" kind="nobody">
 			Ticked-off to-dos stay here for 30 days.
 		</EmptyState>

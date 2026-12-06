@@ -14,6 +14,8 @@ import { TEAM_IDS, parseTeamRole } from '#lib/teams.js';
 import { readingFor } from '#lib/server/reading.js';
 import type { PageServerLoad } from './$types';
 
+const HERE = '/my/learn/library';
+
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireAcademy(locals, url);
 	depends('rota:data');
@@ -31,19 +33,26 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// Your own jobs (learning, trained or a step ticked) put their shelves first. Team only; a
 	// failed read just leaves the usual order.
 	const team = can(locals.roles, 'team.enter') && locals.rota;
-	const mine = team
-		? await academyJobs(env.DB, locals.rota as string, pages, courses.list)
+	// Read together with the workspace below: neither needs the other.
+	const minePromise = team
+		? academyJobs(env.DB, locals.rota as string, pages, courses.list)
 				.then((jobs) => jobs.filter((j) => j.mine).map((j) => j.job))
 				.catch(() => [])
-		: [];
+		: Promise.resolve([]);
 	// Your own teams (team roles; on the rota only), so other teams' shelves sit under
 	// "Other teams" after yours. Coordinators with no team of their own see no split.
 	const held = new Set(locals.roles.map((r) => parseTeamRole(r)?.team));
 	// In one of two team workspaces (AV Team, Creative) the split follows the workspace instead:
 	// that team's shelves first, the other team's under "Other teams".
-	const workspace = team
-		? await workspaceFor(env.DB, { roles: locals.roles, person: personKey(locals) }, url.pathname)
-		: undefined;
+	// The path is written out, not read from `url`: reading `url.pathname` here made SvelteKit
+	// run this load again on every kind or job chip (`?kind=`, `?job=`), which only re-slice the
+	// list the page already holds (docs/PERFORMANCE.md "Academy and guides, 2026-12-05").
+	const [mine, workspace] = await Promise.all([
+		minePromise,
+		team
+			? workspaceFor(env.DB, { roles: locals.roles, person: personKey(locals) }, HERE)
+			: undefined
+	]);
 	const myTeams: ShelfTeam[] = workspace
 		? [workspace]
 		: team

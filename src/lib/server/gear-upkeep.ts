@@ -279,6 +279,36 @@ export async function upkeepLog(
 	return results.map((r) => ({ doneOn: r.done_on, by: firstName(r.person), note: r.note }));
 }
 
+/**
+ * `upkeepLog` for many jobs in ONE query (the upkeep page lists every job: a read per job was a
+ * round trip per job). The same rows per job, newest first; a job with no log is absent.
+ */
+export async function upkeepLogs(
+	db: D1Database,
+	ids: readonly string[],
+	limit = 5
+): Promise<Map<string, { doneOn: string; by: string; note: string }[]>> {
+	const out = new Map<string, { doneOn: string; by: string; note: string }[]>();
+	if (!ids.length) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT upkeep_id, done_on, person, note FROM (
+				 SELECT id, upkeep_id, done_on, person, note,
+				        ROW_NUMBER() OVER (PARTITION BY upkeep_id ORDER BY id DESC) AS n
+				 FROM gear_upkeep_done
+				 WHERE upkeep_id IN (SELECT value FROM json_each(?1))
+			 ) WHERE n <= ?2 ORDER BY upkeep_id, id DESC`
+		)
+		.bind(JSON.stringify([...new Set(ids)]), limit)
+		.all<{ upkeep_id: string; done_on: string; person: string; note: string }>();
+	for (const r of results) {
+		const list = out.get(r.upkeep_id) ?? [];
+		list.push({ doneOn: r.done_on, by: firstName(r.person), note: r.note });
+		out.set(r.upkeep_id, list);
+	}
+	return out;
+}
+
 // ---- Wishlist ------------------------------------------------------------------------------
 
 interface WishRow {

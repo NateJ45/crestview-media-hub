@@ -163,6 +163,62 @@ export function navKind(
 	return navDirection(type, delta);
 }
 
+/** Two boxes in the same place at the same size (within half a pixel). */
+export function sameBox(a: Box, b: Box): boolean {
+	return (
+		Math.abs(a.left - b.left) < 0.5 &&
+		Math.abs(a.top - b.top) < 0.5 &&
+		Math.abs(a.width - b.width) < 0.5 &&
+		Math.abs(a.height - b.height) < 0.5
+	);
+}
+
+/**
+ * `use:slideMark={{ key, mark, glide }}` on a navigation (sidebar, phone bar, tab strip) whose
+ * current item holds one marker element (`mark`, a selector). A page change moves the marker
+ * inside the View Transition (it is a named element). But the frame marks the pressed item at
+ * once, before the page's data is in (nav-pending.ts), and that happens outside any transition:
+ * with `glide` true the marker slides from the old item to the new one instead of jumping
+ * (transform only, `--dur-move`). Reduced motion: it moves at once.
+ */
+export function slideMark(node: HTMLElement, opts: { key: unknown; mark: string; glide: boolean }) {
+	let { key, mark } = opts;
+	let was: Box | null = null;
+	const find = () => node.querySelector<HTMLElement>(mark);
+	const measure = () => {
+		const el = find();
+		was = el && el.offsetWidth ? el.getBoundingClientRect() : null;
+	};
+	measure();
+	// Where the marker is when the press starts (the list may have scrolled since the last move).
+	document.addEventListener('pointerdown', measure, true);
+	document.addEventListener('keydown', measure, true);
+	return {
+		update(o: { key: unknown; mark: string; glide: boolean }) {
+			mark = o.mark;
+			if (o.key === key) return;
+			key = o.key;
+			const from = was;
+			const el = find();
+			const to = el && el.offsetWidth ? el.getBoundingClientRect() : null;
+			was = to;
+			const start = o.glide && from && to && !sameBox(from, to) ? glideFrom(from, to) : null;
+			if (!start || !el || prefersReducedMotion() || typeof el.animate !== 'function') return;
+			el.animate(
+				[
+					{ transform: start, transformOrigin: '0 0' },
+					{ transform: 'none', transformOrigin: '0 0' }
+				],
+				{ duration: DUR.move, easing: EASE_OUT }
+			);
+		},
+		destroy() {
+			document.removeEventListener('pointerdown', measure, true);
+			document.removeEventListener('keydown', measure, true);
+		}
+	};
+}
+
 /** `use:changed`: when the words inside change (a chip, a lamp, a figure), the new ones fade
  *  in. Opacity only, so reduced motion keeps it. Not for text that ticks every second. */
 export function changed(node: HTMLElement) {

@@ -311,11 +311,27 @@ export async function runRoutines(
 				 WHERE archived_at IS NULL AND paused_at IS NULL`
 			)
 			.all<RoutineRow>();
-		let made = 0;
-		for (const row of results) {
+		// Which are due, then ONE read of those already made: a view with nothing new to make costs
+		// two reads and no write (it was an INSERT OR IGNORE per routine on every view). The unique
+		// index still decides a race.
+		const due = results.flatMap((row) => {
 			const r = toRoutine(row);
 			const day = occurrenceToMake(r, today);
-			if (!day) continue;
+			return day ? [{ r, day }] : [];
+		});
+		if (!due.length) return 0;
+		const have = await db
+			.prepare(
+				`SELECT routine_id, period_key FROM todos
+				 WHERE routine_id IN (SELECT value FROM json_each(?1))
+				   AND period_key IN (SELECT value FROM json_each(?2))`
+			)
+			.bind(JSON.stringify(due.map((d) => d.r.id)), JSON.stringify(due.map((d) => d.day)))
+			.all<{ routine_id: string; period_key: string }>();
+		const there = new Set(have.results.map((h) => `${h.routine_id}|${h.period_key}`));
+		let made = 0;
+		for (const { r, day } of due) {
+			if (there.has(`${r.id}|${day}`)) continue;
 			const at = now.toISOString();
 			const ins = await db
 				.prepare(

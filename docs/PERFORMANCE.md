@@ -383,7 +383,7 @@ So nothing changed for about 380 ms after a click and the messages arrived at ab
 
 Sixteen switches in a row at 300 to 1300 ms apart, same lag: slowest 29 ms, and no room-list refresh ran during them. Before that was fixed, a click that landed while the list was re-reading its unread counts (an invalidation started by the read marker) waited the full 400 ms: the list is now read again only once the person has settled (`chat-seen.svelte.ts`). The first click from the list of rooms is still 150 to 250 ms in a headless browser on a busy PC with no request in the way: the browser building the room screen for the first time.
 
-Requests per switch: one `api?room=&info=1` (it was `__data.json` plus `api?room=`), then the same people, pins and hub reads as before, after the room is on screen. Opening Chat adds up to six warm-up requests, one at a time, 250 ms apart. Not yet measured on the live site after deploy.
+Requests per switch: one `api?room=&info=1` (it was `__data.json` plus `api?room=`), then the same people, pins and hub reads as before, after the room is on screen. Opening Chat adds up to six warm-up requests, one at a time, 250 ms apart. On the live site after the deploy (2026-12-05, desktop, warm, twelve switches between two rooms the tab had ready): the address changed 9 to 14 ms after the click with the messages already on screen, no "Loading messages" state, and no `__data.json` request (it was 377 ms to the address change and about 630 ms to the messages).
 
 ## The slow request in four, 2026-12-05
 
@@ -528,6 +528,305 @@ for one result, so it was never kept.
   over (`putEntry` in `timing.ts`, test in `shared-cache.spec.ts`). The course list is now read
   from D1 once per change per Worker.
 
+## Academy and guides, 2026-12-05
+
+What a tap inside the Academy (`/my/learn`) waits for, and what was changed. Two ways of
+measuring, both of the page's own data request (`__data.json?x-sveltekit-invalidated=001`, the
+request a click makes while the frame is still good):
+
+- **Live**, signed in, from this PC: five fetches each through a fetch the tab's store and the
+  service worker do not answer (an `about:blank` iframe's `fetch`, `x-cv-fresh: 1`). Wall clock
+  median and the request's `Server-Timing`.
+- **Local**, a production build under `wrangler dev --local` with `D1_SIM_MS=30`, the fixture
+  volunteer, and a Playwright script that clicks and logs every request with its time from the
+  click.
+
+### Before (live, 2026-12-05)
+
+| Data request                      |       wall clock | Server-Timing `total` | D1 round trips |
+| --------------------------------- | ---------------: | --------------------: | -------------: |
+| `/my/learn/terms` (no page reads) |            96 ms |                 55 ms |              3 |
+| Academy home                      |              222 |                   138 |             17 |
+| Library                           |              242 |                   130 |             10 |
+| Library, a kind or job chip       |              237 |                   161 |             10 |
+| Progress                          |              220 |                    94 |             18 |
+| A course                          |              150 |                   135 |              6 |
+| A lesson                          | 237 (177 to 448) |                   125 |              8 |
+
+The first row is the floor: the hook and the session lookup with a page that reads nothing.
+
+### What was found and changed
+
+1. **A Library chip went to the server.** The Library's load read `url.pathname` (to ask which
+   workspace the page sits in), and SvelteKit counts any read of `url` as "run me again when
+   the address changes", so every `?kind=` and `?job=` chip, which only re-slices the list the
+   page already holds, cost a full data request (237 ms live). The path is now written out
+   (`HERE`), the load depends on nothing in the address, and a chip is drawn from what is held:
+   **no request, 30 to 70 ms** (Playwright, local). Rule: an Academy or guide load never reads
+   `url.pathname`, `url.href` or `url.search` outside a guard's refusal; ask for one parameter
+   with `url.searchParams.get(...)` when the page really depends on it (the lesson's `done`,
+   the paths' `job`).
+2. **Reads in a row.** The lesson load made six rounds one after another (course, guide,
+   your place, your ticks, titles and tries, picture sizes); it now makes three (the course
+   with your ticks, tries and titles; the guide; your place with the picture sizes). The exam
+   load read tries, ticks and the draw in a row: now together. The Library's "your jobs" and
+   workspace reads, and the home's trouble guide and assigned list, each run together. Every
+   guard is where it was: nothing is returned before `requireAcademy` and `liveCourseFor`
+   (`courseVisibleTo`) pass, and the exam's answers still come back only from its submit.
+3. **Home, Library and Progress are warm.** They are the Academy's read-only places the tab
+   may keep a copy of (`isInstantMemory`). Any Academy page (`AcademyHeader`) now asks for the
+   other places' data once, 1.5 s after it mounts and in an idle moment
+   (`warmAcademy`, `src/lib/learn-preload.ts`): GET only, one at a time, at most once every
+   five minutes per place, not on Save-Data or 2g, not in a hidden tab. The tab's store keeps
+   the copy, so the first tap on one draws at once and the fresh data follows in the same visit,
+   as on any revisit. It fetches the page-only request by its address (`placeDataUrl`) instead
+   of `preloadData`, which holds one page at a time and, while the frame is being reloaded,
+   asks for all three parts (a copy no tap would match).
+4. **The next lesson is fetched ahead, once this one is done.** The lesson page preloads the
+   lead button's own address (`nextLessonHref`, shared with `LessonFoot`) in an idle moment.
+   Never before the tick, because "Mark done, next lesson" is a form post and the copy would
+   miss the tick; never the exam, whose load opens the person's draw (a write).
+
+### After (local build, `D1_SIM_MS=30`, median of five)
+
+| Data request              | `total` before | after | rounds of D1 saved   |
+| ------------------------- | -------------: | ----: | -------------------- |
+| `/my/learn/terms` (floor) |            180 |   174 | -                    |
+| A course                  |            270 |   224 | 1                    |
+| A lesson                  |            414 |   317 | 3                    |
+| The exam                  |            336 |   219 | 2 to 3               |
+| Library                   |            289 |   282 | 1                    |
+| Academy home              |            337 |   340 | 1 (inside the noise) |
+
+Clicks (Playwright, the same build; "drawn" is the new heading on screen, "data" is when the
+data request finished, both from the click):
+
+| Click                           | before                 | after                            |
+| ------------------------------- | ---------------------- | -------------------------------- |
+| Library chip                    | a data request, 300 ms | no request, 30 to 70 ms          |
+| Home to Library, first time     | drawn after the data   | drawn 199 ms, data 274 ms (warm) |
+| Library to Progress, first time | 257 ms, after the data | drawn 170 ms, data 217 ms (warm) |
+| Lesson to lesson (outline link) | 310 ms                 | 288 ms                           |
+
+The warm rows show the page on screen before its request returns. What is left is drawing
+time on this PC and, for everything not warm, the floor above.
+
+### Guides (`/wiki`)
+
+One thing was wrong, and it was most of the wait: the guide page's load began with
+`await parent()` to take the guide tree from the guides layout. On the server that runs
+every layout load above the page again (root, team frame and guides tree) on each click from
+guide to guide, and the browser then throws their data away because it only asked for the
+page. Live, a guide's data request was **592 and 630 ms with 39 D1 round trips** (two guides,
+median of five) against 105 ms and 4 for the guides home.
+
+The guide page now reads the tree itself (`guideTree` in `server/wiki.ts`, one read, shared with
+the layout's on a full page load) beside the guide, and reads the picture sizes, the source
+documents and your place together after its checks. `getPageBySlug` (published only), the
+archived rule, the course-lesson rule (`courseVisibleTo`) and `seesPrivate` are unchanged.
+
+| Guide data request (local, `D1_SIM_MS=30`) | before | after |
+| ------------------------------------------ | -----: | ----: |
+| D1 round trips                             |     30 |     9 |
+| `Server-Timing` `total`                    | 818 ms |   276 |
+| Click, guides home to a guide (Playwright) |    722 |   357 |
+| Click, guide to guide                      |    815 |   228 |
+
+A guide someone has opened before is still answered first from the service worker's copy
+(`isInstantSaved`); these numbers are the first visit and the fresh copy behind a revisit.
+`src/lib/learn-loads.spec.ts` keeps `parent()` and whole-address reads out of every Academy
+and guide load.
+
+### What still holds the Academy back (not in this area's files)
+
+- **Background posts empty the tab's store.** `createInstantFetch` drops every copy on any
+  non-GET, and three fire-and-forget posts now run all the time: the chat presence heartbeat
+  (every page load, then every 60 s), `markResume` and the reading tracker (every lesson and
+  guide), and a moment marked seen. So a kept copy rarely lives a minute. Letting those
+  beacons skip the clear would make every revisit in the hub instant again.
+- **A whole-frame reload about 50 ms after every full page load** (`...invalidated=111` right
+  after hydration): about 30 D1 reads, and it throws away SvelteKit's preloaded data.
+- **`GET /my/learn/xp` after every click** (the XP rail).
+- **The floor**: the hook's own D1 reads run one after another and are now the larger half of
+  an Academy click.
+- "Mark done, next lesson" is two trips by design (the post, then the next lesson's data).
+
+## The frame answers the press, 2026-12-05
+
+Nathan's test for the hub is a native app: a press should show at once. This pass covers the
+pieces every page pays for (the root, team and leaders layouts, the sidebar, phone bar, tab
+strips, the page transition, the in-tab store, the service worker and the asset headers).
+
+### Before
+
+Live hub, a leader signed in, Chrome on this PC, link clicks read with
+`performance.getEntriesByType('resource')` and each entry's `serverTiming`. Only links were
+pressed; nothing was submitted and no chat room was opened. `mask` is the
+`x-sveltekit-invalidated` value: one digit per load (root layout, team or leaders layout, page),
+`1` means it ran again.
+
+| Click (no hover first)                          | mask         |       data request / server | press to new URL |
+| ----------------------------------------------- | ------------ | --------------------------: | ---------------: |
+| `/my` sidebar, 9 items, warm                    | `001`        |      123 to 194 / 64 to 147 |       140 to 390 |
+| `/my/gear`, `/my/rota` (in the tab's store)     | `001`        |                      0 to 7 |         18 to 60 |
+| `/admin` sidebar and tabs, 17 clicks            | `001`        |     91 to 1,254 / 44 to 452 |     220 to 1,387 |
+| A press while the bell was re-reading the frame | `010`, `011` | 1,136 to 1,700 / 785 to 842 |   1,165 to 2,135 |
+
+What that showed:
+
+- **The layouts do not re-run on a click** (`001` everywhere): still true, and
+  `frame-loads.spec.ts` now fails if a frame load starts reading the path.
+- **Nothing on screen changed until the data was in.** The current item in the sidebar, phone
+  bar and tab strips only moved when the new page was drawn, so a press looked ignored for
+  the whole request (and then 50 to 80 ms more for the View Transition to take its picture).
+- **A background refresh of the frame turned a 150 ms click into a second or two.** The bell
+  re-read itself with `invalidate('hub:notices')` whenever the window came back (and a minute
+  after moving around). That re-runs the whole team layout: 300 to 340 ms on the server warm
+  with 32 queries, 800 to 1,060 ms when the request also did housekeeping. A press that lands
+  while it is in flight makes SvelteKit ask for the layout and the page together (`011`). Coming
+  back to the hub and tapping straight away, the commonest thing a phone does, hit it every
+  time. The rail's service clock did the same on a service day (`invalidate('live:data')`).
+- **Hover preloading marks Team news as read.** `/my/news` and `/worship/news` call `markSeen`
+  in their load, and a hover or touch start fetches a link's data. The exam page
+  (`/my/learn/c/<course>/quiz`) makes its draw the same way (harmless: the same draw is used
+  when the person opens it). `/go/confirm` is safe: `isAutomatic` treats a data fetch as
+  automatic. No other load writes on a GET.
+- **The two web fonts were asked for again on every page load**: `/fonts/*.woff2` came back
+  `max-age=0, must-revalidate` (Workers assets' default for a file with no hash). Hashed build
+  files were already `immutable` for a year, the worker precaches the build, and navigation
+  preload is on.
+
+### What changed
+
+- **The pressed item is current at once.** `Sidebar`, `HubNav` and `ui/Tabs` light the item
+  being opened from `navigating.to` (`src/lib/nav-pending.ts`: `shownPath`, `shownTab`), and
+  the marker slides there (`slideMark` in `motion.ts`, transform only, nothing under reduced
+  motion). A change of workspace (My Sundays to Leaders) waits for its data, because that
+  frame is drawn from the other layout. The page's own content still waits for its data.
+- **A frame refresh never rides on a press** (`src/lib/quiet.ts`, `whenQuiet`): the bell and
+  the service clock wait for two (clock: one and a half) still seconds, counted from the ask,
+  put off by any press, key or touch and by a page on its way, and give up after 30 seconds of
+  someone who keeps going (each page they open brings fresh data anyway). After moving between
+  pages the bell waits four still seconds, at most once a minute as before.
+- **A page that kept the person waiting arrives sooner.** Once the loading bar is up
+  (`NavProgress`, 150 ms) the root layout marks the transition `data-waited` and the old page
+  leaves in 60 ms instead of 100 (`--dur-page-out-waited`). An in-place refresh
+  (`invalidate`) is not a navigation, so it starts no transition and replays nothing.
+- **Frame links to a page that records the visit do not preload data** (`RECORDS_ON_OPEN` in
+  `nav-pending.ts`, `data-sveltekit-preload-data="off"` on that link in the sidebar and the
+  phone bar). The proper fix belongs to the pages: mark news seen from a POST after the page
+  is on screen, then take them off the list.
+- **Fonts are cached for a month** (`_headers`, `/fonts/*`, with
+  `stale-while-revalidate`). A changed font needs a new file name.
+- **Three more read-only pages show their last copy first** (`isInstantMemory`):
+  `/my/series`, `/my/brand`, `/admin/all`.
+
+Preload policy, unchanged and now written down: data on hover or touch start for every link
+(`app.html`), code for every frame link and tab on screen (`preload-code="viewport"`). Data
+for every visible link was looked at again and left off: SvelteKit keeps one preloaded
+result, so it would be twenty requests of about 30 queries each to have one of them ready.
+
+### After
+
+Local build (`wrangler dev --local`, fixture leader, headless Chromium, the data request
+delayed 200 ms to stand in for production), milliseconds from the click, medians. `current`
+is the pressed item wearing `aria-current`, `content` the new page's heading on screen.
+
+| Run                               | current before | current after | content before | content after |
+| --------------------------------- | -------------: | ------------: | -------------: | ------------: |
+| Desktop `/my`, no hover           |            310 |            11 |            310 |           303 |
+| Desktop `/my`, 120 ms hover first |            207 |            32 |            207 |           199 |
+| Phone 390 px `/my`, no hover      |            323 |            11 |            323 |           307 |
+| Desktop `/admin`, no hover        |            311 |             7 |            311 |           325 |
+
+Back to the window, then a press 300 ms later (phone, data delayed 400 ms): before, the press
+asked for `/my` `010` and then the page as `011`; after, the page alone as `001` and the bell's
+refresh two seconds after the last press.
+
+### Left for the pages
+
+The frame cannot shorten the data request itself, and that is now the whole wait. For the
+page sessions:
+
+- **Pages people act on, shown from memory first (designed, not built).** The risk the rule
+  names is a refresh re-seeding a field or a button's state under someone's hands. A first
+  paint from the tab's copy would be safe if (1) the copy is marked stale in the page
+  (`page.data` carries a flag set by the store), (2) every control that writes is disabled
+  until the fresh data lands, with the docked `ActionBar` showing "Checking" in place of its
+  button, (3) the fresh data replaces the copy before any press is accepted, and (4) the copy
+  is at most a minute old and dropped by any write, as now. That needs each page's forms to
+  read the flag, so it is a page change, not a frame one, and it stays off.
+- **Stream the slow part.** `/admin/report`, `/admin/gear`, `/admin/recap` and
+  `/admin/requests` took 270 to 450 ms on the server for the page alone; "Streaming" above has
+  the pattern.
+- **News:** move `markSeen` out of the two loads (see above).
+
+## Team pages, 2026-12-05
+
+Every page under `/my` (not chat or the Academy) and `/worship`, measured as a click: the
+page-only data request (`__data.json?x-sveltekit-invalidated=001`), its `Server-Timing` `total`
+and query count, median of 5, on a local production build (`wrangler dev --local`) with
+`D1_SIM_MS=30` and a fixture leader. With the simulation a number tracks how many D1 rounds run
+one after another, which is what the Worker pays live. The machine was busy, so read differences
+under about 30 ms as noise.
+
+Two things were slow. Views of one page (a tab, a filter) asked the server for data the page
+already held, and several loads read in steps what could be read together.
+
+**A view of one page makes no request.** `viewParam` (`src/lib/view-param.ts`) reads `?tab=`,
+`?view=`, `?who=` and `?range=` in the page, and the load no longer reads them, so SvelteKit has
+nothing to re-run. The address still changes, so a link to a view and the Back button work as
+before. Checked in a headless browser at 1280 and 320px: 0 data requests and the new view drawn
+in 30 to 125 ms, where each click used to cost the whole request below.
+
+| View switch                                         | Before (request)   | After                               |
+| --------------------------------------------------- | ------------------ | ----------------------------------- |
+| To-dos: Mine, Open, Everyone, Month, Done, Routines | 310 to 406 ms      | no request                          |
+| Shoots: Upcoming, Mine, Past                        | 320 ms             | no request                          |
+| Shoots: Pipeline                                    | 465 ms, 17 queries | no request (streamed with the page) |
+| Events: Upcoming, Mine, Past                        | 274 ms             | no request                          |
+| Full rota: By Sunday, By person, a person, a date   | 190 ms             | no request                          |
+| Your story: Month, Year                             | 190 ms             | no request                          |
+
+The shoots Pipeline needs five more reads than the other tabs, so the load streams it
+(`streamed`): the page never waits for it, and the tab shows a row skeleton only if it is opened
+before the rows land. `?when=past` on the full rota still goes to the server: it is different data.
+
+**Loads read in one step.** A read that needs another's answer is chained onto its promise inside
+the one `Promise.all`, and three per-item loops became one query each.
+
+| Page                      | Before     | After      | What changed                                                                                             |
+| ------------------------- | ---------- | ---------- | -------------------------------------------------------------------------------------------------------- |
+| `/my/settings`            | 457 ms, 11 | 272 ms, 11 | seven reads in steps became one step                                                                     |
+| `/my/shoots`              | 320 ms, 12 | 274 ms, 12 | list, kit, spots and chat together                                                                       |
+| `/my/shoots?tab=pipeline` | 465 ms, 17 | 283 ms, 12 | pipeline streamed, never awaited                                                                         |
+| `/my/todos`               | 406 ms, 10 | 367 ms, 9  | `runRoutines` beside the list; one read for what routines already made, and no write when nothing is due |
+| `/my/details`             | 319 ms     | 277 ms     | profile, lock and under-18 view together                                                                 |
+| `/my/events`              | 274 ms     | 252 ms     | youth setting, list, guests, chat in one step                                                            |
+| `/my/gear/upkeep`         | 281 ms, 12 | 280 ms, 9  | one query for every job's log (`upkeepLogs`), was one per job                                            |
+| `/my/brand`               | 235 ms     | 228 ms     | files in one `IN (...)` read (`getBrandFilesMany`)                                                       |
+| `/my/this-sunday`         | 477 ms, 19 | 469 ms, 19 | upkeep and crew start early; no step removed                                                             |
+| `/my/story`               | 190 ms     | 177 ms     | both ranges from the one read                                                                            |
+
+Also put in one step, with no change outside the noise: this Sunday's order, news, calendar, swap,
+the social desk, the recap, gear and the gear map. Unchanged: `/my` (846 ms, 71 queries: already
+one step, the cost is breadth), `/my/for-you` (660 ms, 86), the checklist (232), the team
+directory (240), galleries (366), series (316), `/worship` (270). Pages with no reads of their own
+(`/my/check-in`, `/my/problem`) cost about 176 ms: that is the hook.
+
+What is left, in order of size:
+
+- **The hook is the floor**: 5 D1 rounds (about 175 ms with the simulation) before any team
+  page's load starts, now the larger half of most clicks in `/my`.
+- **`/my` and For you are broad, not deep**: 71 and 86 queries in one or two steps. The win there
+  is fewer sources per view or the layout's copy shared with the page, not ordering.
+- **Instant revisits**: `/my/story`, `/my/series`, the `/my/galleries` list, `/my/brand`,
+  `/my/social/formats` and `/my/social/playbook` are read only and could join `isInstantMemory`.
+
+Rule (CLAUDE.md): a param that only re-slices what the page holds is read with `viewParam` in the
+page, never in the load; a layout load must not read those params either, or every tab click goes
+back to the server.
+
 ## Leaders area, 2026-12-05
 
 Every page under `/admin` except chat, measured as a click inside the area costs it: the
@@ -573,7 +872,13 @@ together, not one by one).
 Live, before (server ms, D1 calls): Today 369 (87), Worship 504 (25, cold), Recap 318 (30),
 Events 249 (25), Schedule 190 (17), Staff 177 (15), Media 119 (9), People 116 (12), Shoots 114
 (6), Enquiries 90 (5), Faults 83 (6), Training board 77 (11), Training 60 (3), Roster 58 (3).
-The live after numbers are under "Live, after" below.
+
+Live, after the deploy the same evening (server ms, D1 calls): Today 399 (66, unchanged code),
+Worship 215 (14), Schedule 206 (16), Recap 182 (22), Staff 135 (15), Hub settings 124 (7),
+Media 115 (8), Training 105 (4), Requests 86 (5), Meetings 85, People 81 (5), Shoots 81 (6),
+Enquiries 81 (5), Roster 44 (3). Recap, Worship, Staff, People and Shoots moved; Schedule,
+Media and Today are within the run-to-run spread; Training's first load is heavier, as locally,
+and Table to Board made no request.
 
 **Rules this leaves** (CLAUDE.md "Rota sync", Speed):
 

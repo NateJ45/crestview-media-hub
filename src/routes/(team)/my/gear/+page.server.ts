@@ -17,14 +17,19 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	if (onlyKit(locals.roles)) requireCan(locals, 'shoots.read', url);
 	else requireCan(locals, 'gear.read', url);
 	const viewer = mayTakeKit(locals.roles) ? (locals.rota ?? '') : '';
-	const [all, faults, loans, upkeep] = await Promise.all([
-		listGear(env.DB),
+	const shown = (all: Awaited<ReturnType<typeof listGear>>) =>
+		onlyKit(locals.roles) ? all.filter((i) => isKitJob(i.job)) : all;
+	const allP = listGear(env.DB);
+	const [all, faults, loans, upkeep, photos] = await Promise.all([
+		allP,
 		openFaultCounts(env.DB),
 		openLoans(env.DB, viewer),
 		// Upkeep is the booths' own (gear.read); a Creative-only reader gets no due column.
-		onlyKit(locals.roles) ? [] : listUpkeep(env.DB)
+		onlyKit(locals.roles) ? [] : listUpkeep(env.DB),
+		// The pictures chain onto the list, so they do not wait for the other reads.
+		allP.then((a) => gearPhotos(env.DB, shown(a)))
 	]);
-	const items = onlyKit(locals.roles) ? all.filter((i) => isKitJob(i.job)) : all;
+	const items = shown(all);
 	const kitItems = items.filter((i) => isKitJob(i.job));
 	// The soonest job on each item, for the list's "Next upkeep" column and its Due soon chip.
 	const due: Record<string, { nextDue: string; what: string; jobs: number }> = {};
@@ -41,7 +46,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		items,
 		faults,
 		due,
-		photos: await gearPhotos(env.DB, items),
+		photos,
 		/** Open loans on Creative items, by item id (first names only). */
 		loans: Object.fromEntries(kitItems.flatMap((i) => (loans[i.id] ? [[i.id, loans[i.id]]] : []))),
 		today: todayIso(),

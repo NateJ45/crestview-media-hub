@@ -11,6 +11,7 @@
 	import { ActionBar, Button } from '#lib/components/ui/index.js';
 	import type { Action } from '#lib/components/ui/action.js';
 	import type { StepperBar } from '#lib/components/courses/QuestionStepper.svelte';
+	import { nextLessonHref } from '#lib/learn-preload.js';
 
 	const FORM = 'lesson-mark';
 
@@ -48,7 +49,10 @@
 			? {
 					label: next ? 'Next lesson' : 'On to the final exam',
 					// After a check the next page says "Lesson n done", as "Mark done" does.
-					href: hasCheck ? `${base}/${go}?done=${n}` : `${base}/${go}`
+					// The same address the lesson page fetches ahead (learn-preload.ts); the exam never is.
+					href:
+						nextLessonHref({ base, next, done, hasCheck, n }) ??
+						(hasCheck ? `${base}/${go}?done=${n}` : `${base}/${go}`)
 				}
 			: hasCheck
 				? { label: 'Go to the check', href: '#lesson-check' }

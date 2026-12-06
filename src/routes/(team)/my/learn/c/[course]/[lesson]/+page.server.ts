@@ -25,7 +25,15 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 	requireAcademy(locals, url);
 	const rota = personKey(locals);
 	depends('rota:data');
-	const course = await liveCourseFor(env.DB, locals.roles, params.course);
+	// The course and the reader's own ticks, tries and the lesson titles do not depend on each
+	// other: one round, not four (docs/PERFORMANCE.md "Academy and guides, 2026-12-05"). The
+	// course guard still decides everything below: nothing is returned before it passes.
+	const [course, allMarks, titles, tries] = await Promise.all([
+		liveCourseFor(env.DB, locals.roles, params.course),
+		lessonMarks(env.DB, rota),
+		lessonTitles(env.DB),
+		attempts(env.DB, rota)
+	]);
 	if (!course) error(404, 'That course is not open at the moment.');
 	const i = course.meta.lessons.findIndex((l) => l.id === params.lesson);
 	if (i < 0) error(404, 'That lesson is no longer in the course.');
@@ -34,14 +42,17 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		(await getPageBySlug(env.DB, lesson.guide)) ??
 		(await getPageBySlug(env.DB, lessonSlug(course.slug, lesson.id)));
 	if (!page) error(404, 'The text for this lesson is missing. Tell a leader.');
-	const reading = await readingOf(env.DB, rota, page.id).catch(() => null);
-	const marks = (await lessonMarks(env.DB, rota)).filter((m) => m.course === course.slug);
+	// Your place in the text and the picture sizes both need the page: one more round.
+	const [reading, sizes] = await Promise.all([
+		readingOf(env.DB, rota, page.id).catch(() => null),
+		assetSizes(env.DB, assetIdsIn(page.body))
+	]);
+	const marks = allMarks.filter((m) => m.course === course.slug);
 	const done = new Set(marks.map((m) => m.lessonId));
 	const next = course.meta.lessons[i + 1];
 	const prev = course.meta.lessons[i - 1];
 	// The whole course as an outline beside the text (wide screens): every lesson with your own
 	// tick, then the final exam with your own best. Your own numbers only.
-	const [titles, tries] = await Promise.all([lessonTitles(env.DB), attempts(env.DB, rota)]);
 	const myTries = tries.filter((a) => a.course === course.slug);
 	return {
 		outline: {
@@ -82,7 +93,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		trainer: mayOpenTrainers(locals.roles)
 			? lessonTrainer(course.meta.job ?? null, page.title, page.body)
 			: null,
-		sizes: await assetSizes(env.DB, assetIdsIn(page.body)),
+		sizes,
 		doneCount: done.size,
 		justDone: doneParam(url, course.meta.lessons.length),
 		prev: prev ? { id: prev.id, n: i } : null,

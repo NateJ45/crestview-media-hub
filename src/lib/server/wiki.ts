@@ -254,6 +254,15 @@ export function buildTree(pages: WikiPageSummary[]): WikiTreeNode[] {
 	return roots;
 }
 
+/**
+ * The readers' guide tree: every live, published guide, no bodies. Course lessons (area
+ * `course`) are read from their course, in order, so they stay out of it; their own pages
+ * still open at /wiki/<slug>. One definition for the guides layout and the guide page.
+ */
+export async function guideTree(db: D1Database): Promise<WikiTreeNode[]> {
+	return buildTree((await listPages(db)).filter((p) => p.area !== 'course'));
+}
+
 export async function getPageBySlug(
 	db: D1Database,
 	slug: string,

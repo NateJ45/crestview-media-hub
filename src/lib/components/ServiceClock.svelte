@@ -8,6 +8,7 @@
 	import { focusService, runClock, type RunInput } from '#lib/console.js';
 	import { LIVE_POLL_MS, liveRailWords, shouldPollLive, type RailLive } from '#lib/top-rail.js';
 	import { invalidate } from '$app/navigation';
+	import { whenQuiet } from '#lib/quiet.js';
 	import { page } from '$app/state';
 	import type { JobInfo } from '#lib/team.js';
 
@@ -70,13 +71,19 @@
 	const watching = $derived(shouldPollLive(scheduled.phase, live, page.url.pathname));
 	$effect(() => {
 		if (!watching) return;
+		// It re-runs the frame's load, so it waits for a still second and a half: a press that lands
+		// on top of it would load the frame and the page together (`whenQuiet`, #lib/quiet.ts).
+		let waiting: (() => void) | null = null;
 		const look = () => {
-			if (document.visibilityState === 'visible') void invalidate('live:data');
+			if (document.visibilityState !== 'visible') return;
+			waiting?.();
+			waiting = whenQuiet(() => void invalidate('live:data'), 1500, LIVE_POLL_MS);
 		};
 		const poll = setInterval(look, LIVE_POLL_MS);
-		// Coming back to the tab asks at once, so a run that started meanwhile shows straight away.
+		// Coming back to the tab asks straight away, so a run that started meanwhile shows.
 		document.addEventListener('visibilitychange', look);
 		return () => {
+			waiting?.();
 			clearInterval(poll);
 			document.removeEventListener('visibilitychange', look);
 		};
