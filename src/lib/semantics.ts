@@ -395,6 +395,7 @@ export const SEMANTICS = {
 	'card-rules': s('shield', 'slate', 'Room rules'),
 	'card-before': s('list', 'slate', 'Before'),
 	'card-after': s('check', 'slate', 'After'),
+	'card-tricky': s('info', 'slate', 'Tricky bits'),
 	'find-event': s('calendar', 'indigo', 'Events'),
 	'find-course': s('medal', 'purple', 'Courses'),
 	'find-path': s('route', 'purple', 'Job paths'),

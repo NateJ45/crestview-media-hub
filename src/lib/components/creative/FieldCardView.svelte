@@ -15,7 +15,9 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatusChip from '#lib/components/ui/StatusChip.svelte';
 	import { expand, rise } from '#lib/motion.js';
+	import SituationCards from './SituationCards.svelte';
 	import { spotsListHref } from '#lib/shot-spots.js';
+	import type { SituationKey } from '#lib/shot-list.js';
 	import {
 		fieldCardPath,
 		type FieldCardJob,
@@ -29,6 +31,7 @@
 	}: {
 		data: {
 			title: string;
+			openFirst?: readonly SituationKey[];
 			card: ReadyCard;
 			shoot: { id: string; title: string; date: string } | null;
 			ticks: string[];
@@ -287,6 +290,8 @@
 			{#each restFolds as sec (sec.key)}{@render fold(sec)}{/each}
 		</div>
 	</div>
+
+	<SituationCards situations={card.situations} focus={data.openFirst ?? []} {job} />
 
 	<footer class="foot screen-only">
 		<Button variant="secondary" icon="print" onclick={() => window.print()}>

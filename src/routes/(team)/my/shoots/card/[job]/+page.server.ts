@@ -7,7 +7,14 @@ import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
-import { TICK_WORDS, getFieldCard, myTicks, setTick, tickShoot } from '#lib/server/field-cards.js';
+import {
+	TICK_WORDS,
+	getFieldCard,
+	myTicks,
+	setTick,
+	shootSituations,
+	tickShoot
+} from '#lib/server/field-cards.js';
 import { FIELD_CARD_TITLES, isFieldCardJob, readyCard } from '#lib/field-cards.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -20,8 +27,10 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const person = can(locals.roles, 'team.enter') ? rota : '';
 	const shootId = url.searchParams.get('shoot') ?? '';
 	const shoot = await tickShoot(env.DB, person, shootId, job);
+	const openFirst = shoot ? await shootSituations(env.DB, shoot.id) : [];
 	return {
 		title: FIELD_CARD_TITLES[job],
+		openFirst,
 		card: readyCard(card),
 		shoot,
 		ticks: shoot ? await myTicks(env.DB, person, shoot.id, job) : [],
