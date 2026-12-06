@@ -13,13 +13,14 @@
 
 <Seo title={data.meta.seo.title} description={data.meta.seo.description} noindex />
 
+<!-- The blocks sit straight inside the shell's <main>, as on the live page (a wrapper here would
+     drop the frame's width, padding and gaps), so the bar, which is fixed and makes its own room,
+     comes after them. -->
+<PageBlocks blocks={data.meta.blocks} live={{ ...data.live, job: 'any' }} />
+
 <PreviewBar
 	bind:height={barH}
 	words={data.saved
 		? `This is the saved copy of ${data.info.label}. Visitors see the published page.`
 		: `Nothing saved yet: this is ${data.info.label} as visitors see it now.`}
 />
-
-<div style:padding-top="{barH}px">
-	<PageBlocks blocks={data.meta.blocks} live={{ ...data.live, job: 'any' }} />
-</div>

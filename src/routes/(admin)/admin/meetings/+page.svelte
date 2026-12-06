@@ -76,9 +76,7 @@
 					: 'None yet'
 		}
 	];
-	const status = $derived(
-		`${data.upcoming.length} coming up. Published meetings show in For you. Nothing is emailed.`
-	);
+	const status = $derived(`${data.upcoming.length} coming up. Nothing is emailed.`);
 </script>
 
 {#snippet cell(m: (typeof rows)[number], col: Column<(typeof rows)[number]>)}
@@ -166,6 +164,7 @@
 		<Field
 			label="What is it?"
 			id="meeting-title"
+			data-autofocus
 			name="title"
 			bind:value={title}
 			hint="A short title, like: Camera practice"

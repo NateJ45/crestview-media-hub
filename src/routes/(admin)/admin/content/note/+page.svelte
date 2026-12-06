@@ -110,7 +110,7 @@
 		visibility="Everyone who is on a team sees it on their home. Saving makes a new version: each person reads it open once, then it folds to one line."
 		label="About this note"
 	>
-		{#if f?.message && !f.updatedAt && !f.down}<Notice bad={!!f.problems?.length || f.stale}>
+		{#if f?.message && !f.updatedAt && !f.down}<Notice bad>
 				{f.message}
 			</Notice>{/if}
 

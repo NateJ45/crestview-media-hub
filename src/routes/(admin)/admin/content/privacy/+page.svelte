@@ -181,7 +181,7 @@
 			</PreviewShell>
 		{/snippet}
 
-		{#if refusal}<Notice bad={!!refusal.problems?.length || refusal.stale}>
+		{#if refusal}<Notice bad>
 				{refusal.message}
 			</Notice>{/if}
 		{#if !data.canPublish}

@@ -79,7 +79,8 @@
 <ContentEditor
 	title="History"
 	back={{ href: `/admin/wiki/${data.page.id}`, label: 'Back to editing' }}
-	status="Every save of “{data.page.title}” is kept here. {data.revisions.length} kept."
+	status="Every published version of “{data.page.title}” is kept here, not each draft save. {data
+		.revisions.length} kept."
 	{primary}
 >
 	{#if result?.message}<Notice bad={!result.ok}>{result.message}</Notice>{/if}

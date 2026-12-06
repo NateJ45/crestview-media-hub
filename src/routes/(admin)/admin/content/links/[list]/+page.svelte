@@ -180,7 +180,7 @@
 			</PreviewShell>
 		{/snippet}
 
-		{#if refusal}<Notice bad={!!refusal.problems || refusal.stale || refusal.noteProblem}>
+		{#if refusal}<Notice bad>
 				{refusal.message}
 			</Notice>{/if}
 

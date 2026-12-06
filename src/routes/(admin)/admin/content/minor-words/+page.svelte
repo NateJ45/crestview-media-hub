@@ -123,7 +123,7 @@
 		visibility="Leaders and admins who open an under-18 record see these sentences under each consent switch."
 		label="About these words"
 	>
-		{#if f?.message && !f.updatedAt}<Notice bad={!!f.problems?.length || f.stale}>
+		{#if f?.message && !f.updatedAt}<Notice bad>
 				{f.message}
 			</Notice>{/if}
 

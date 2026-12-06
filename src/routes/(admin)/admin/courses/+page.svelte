@@ -288,6 +288,7 @@
 			<Field
 				label="Course title"
 				id="course-title"
+				data-autofocus
 				name="title"
 				bind:value={title}
 				hint="A few words, like: Running the livestream"

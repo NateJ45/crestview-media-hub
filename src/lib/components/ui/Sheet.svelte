@@ -76,10 +76,16 @@
 	$effect(() => {
 		const d = dialog;
 		if (!d) return;
-		if (open && !d.open) untrack(() => morph(d, () => d.showModal(), false));
+		if (open && !d.open) untrack(() => morph(d, () => show(d), false));
 		if (!open && d.open) untrack(() => morph(d, () => d.close(), true));
 		if (!open) asking = false;
 	});
+	// showModal focuses the first control, which is Close. A sheet that opens to be typed in marks
+	// its field `data-autofocus`; without it, the first space typed pressed Close.
+	function show(d: HTMLDialogElement) {
+		d.showModal();
+		d.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+	}
 	function morph(d: HTMLDialogElement, change: () => void, closing: boolean) {
 		if (!from?.isConnected || dragY > 0) return change();
 		// Set on the element itself (not a class), so the slide is off before the snapshot.
