@@ -184,6 +184,10 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '');
 
+/** Back to the board the card came from: the church's, or the youth one. */
+const boardHref = (p: { week: string; account: string }) =>
+	`/my/social?week=${p.week}${p.account === 'youth' ? '&account=youth' : ''}`;
+
 export const actions: Actions = {
 	save: async ({ request, locals, url, params }) => {
 		const { rota } = await gateCard(locals, url, params.id);
@@ -265,7 +269,7 @@ export const actions: Actions = {
 		const { rota } = await gateCard(locals, url, params.id, 'approve');
 		const r = await carryPost(env.DB, params.id, rota);
 		if (!r.ok) return fail(400, { message: 'Only a post not yet posted can move to next week.' });
-		redirect(303, `/my/social?week=${r.post.week}`);
+		redirect(303, boardHref(r.post));
 	},
 
 	archive: async ({ locals, url, params }) => {
@@ -273,7 +277,7 @@ export const actions: Actions = {
 		const p = await getPost(env.DB, params.id);
 		if (!p || !(await archivePost(env.DB, params.id, rota)))
 			return fail(400, { message: MOVE_WORDS.missing });
-		redirect(303, `/my/social?week=${p.week}`);
+		redirect(303, boardHref(p));
 	},
 
 	/** Youth: "Ask for a check", "Needs a change", "People checked", "Taken down". */

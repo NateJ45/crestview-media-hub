@@ -2,6 +2,8 @@
 	// "Worth reposting" on the week board: the titles of posts the poster marked in the look-back,
 	// each with "Plan it again" (an Idea card for this week). Titles only: no numbers ever reach
 	// this panel, because it shows to everyone on the desk. Calm and small; nothing is nagged.
+	import { keepQuery } from '#lib/keep-query.js';
+	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import { Button, Card, Hidden } from '#lib/components/ui/index.js';
 
@@ -26,7 +28,7 @@
 				<span class="name">{r.title}</span>
 				<form
 					method="POST"
-					action="?/again"
+					action={keepQuery(page.url, 'again')}
 					use:enhance={() => {
 						busy = r.id;
 						return async ({ update }) => {
@@ -36,7 +38,7 @@
 					}}
 				>
 					<Hidden fields={{ id: r.id, week }} />
-					<Button size="sm" variant="secondary" icon="plus" busy={busy === r.id}>
+					<Button type="submit" size="sm" variant="secondary" icon="plus" busy={busy === r.id}>
 						Plan it again<span class="visually-hidden">: {r.title}</span>
 					</Button>
 				</form>

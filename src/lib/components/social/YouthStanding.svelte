@@ -55,6 +55,10 @@
 
 	const st = $derived(p.state as PostState);
 	let note = $state('');
+	// Once a note has gone, the box is empty for the next one.
+	$effect(() => {
+		if (p.changeNote) note = '';
+	});
 	let reason = $state('');
 	const when = (iso: string) =>
 		new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -131,7 +135,9 @@
 		{#if st === 'idea'}
 			<form method="POST" action="?/move" use:enhance={run}>
 				<Hidden fields={{ to: 'making' }} />
-				<Button {busy} full icon="arrow-right" disabled={dirty}>Start making it</Button>
+				<Button type="submit" {busy} full icon="arrow-right" disabled={dirty}>
+					Start making it
+				</Button>
 			</form>
 		{/if}
 
@@ -140,7 +146,9 @@
 				<p class="quiet">Asked for a check by {p.checkAsked.by}. An approver will look.</p>
 			{:else}
 				<form method="POST" action="?/askCheck" use:enhance={run}>
-					<Button {busy} full icon="arrow-right" disabled={dirty}>Ask for a check</Button>
+					<Button type="submit" {busy} full icon="arrow-right" disabled={dirty}>
+						Ask for a check
+					</Button>
 				</form>
 			{/if}
 		{/if}
@@ -165,18 +173,21 @@
 		{#if canApprove && st === 'making'}
 			<form method="POST" action="?/move" use:enhance={run}>
 				<Hidden fields={{ to: 'ready' }} />
-				<Button {busy} full icon="check" disabled={dirty || !youthSafety.ok}>Ready to post</Button>
+				<Button type="submit" {busy} full icon="check" disabled={dirty || !youthSafety.ok}>
+					Ready to post
+				</Button>
 			</form>
 		{/if}
 
 		{#if canApprove && st === 'ready'}
 			<form method="POST" action="?/move" use:enhance={run}>
 				<Hidden fields={{ to: 'posted' }} />
-				<Button {busy} full icon="check" disabled={dirty}>Mark as posted</Button>
+				<Button type="submit" {busy} full icon="check" disabled={dirty}>Mark as posted</Button>
 			</form>
 		{/if}
 
-		{#if canApprove && (st === 'making' || st === 'ready')}
+		<!-- Only a card that is waiting for a check, or already ready, can be sent back. -->
+		{#if canApprove && (st === 'ready' || (st === 'making' && p.checkAsked))}
 			<form method="POST" action="?/needsChange" use:enhance={run} class="change stack">
 				<Field
 					label="Needs a change"
@@ -186,7 +197,7 @@
 					max={noteMax}
 					hint="One line on what to change. It goes back to being made."
 				/>
-				<Button {busy} full variant="secondary" icon="edit" disabled={!note.trim()}>
+				<Button type="submit" {busy} full variant="secondary" icon="edit" disabled={!note.trim()}>
 					Send back with this note
 				</Button>
 			</form>
@@ -206,7 +217,7 @@
 					]}
 					hint="Record it here after you remove the post in the app. Nothing is deleted."
 				/>
-				<Button {busy} full variant="secondary" icon="archive" disabled={!reason}>
+				<Button type="submit" {busy} full variant="secondary" icon="archive" disabled={!reason}>
 					Mark as taken down
 				</Button>
 			</form>
@@ -214,30 +225,30 @@
 
 		{#if !p.maker}
 			<form method="POST" action="?/take" use:enhance={run}>
-				<Button {busy} full variant="secondary" icon="edit">I'll make it</Button>
+				<Button type="submit" {busy} full variant="secondary" icon="edit">I'll make it</Button>
 			</form>
 		{:else if p.mine && st !== 'posted'}
 			<form method="POST" action="?/letgo" use:enhance={run}>
-				<Button {busy} full variant="quiet">Let someone else make it</Button>
+				<Button type="submit" {busy} full variant="quiet">Let someone else make it</Button>
 			</form>
 		{/if}
 
 		{#if st === 'making' || (st === 'ready' && canApprove)}
 			<form method="POST" action="?/move" use:enhance={run}>
 				<Hidden fields={{ to: st === 'making' ? 'idea' : 'making' }} />
-				<Button {busy} full variant="quiet" icon="arrow-left">
+				<Button type="submit" {busy} full variant="quiet" icon="arrow-left">
 					Back to {st === 'making' ? 'idea' : 'being made'}
 				</Button>
 			</form>
 		{/if}
 		{#if canApprove && st !== 'posted'}
 			<form method="POST" action="?/carry" use:enhance={run}>
-				<Button {busy} full variant="quiet" icon="calendar">Move to next week</Button>
+				<Button type="submit" {busy} full variant="quiet" icon="calendar">Move to next week</Button>
 			</form>
 		{/if}
 		{#if canApprove}
 			<form method="POST" action="?/archive" use:enhance={run}>
-				<Button {busy} full variant="quiet" icon="archive">Take off the board</Button>
+				<Button type="submit" {busy} full variant="quiet" icon="archive">Take off the board</Button>
 			</form>
 		{/if}
 	</div>
