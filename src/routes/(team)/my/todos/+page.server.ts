@@ -39,8 +39,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const onRota = can(locals.roles, 'team.enter');
 	const me = onRota ? name : '';
 	const today = todayIso();
-	await runRoutines(env.DB, today);
-	const all = await listTodos(env.DB);
+	// Every read starts together. The list is read beside the routines check, and read again only
+	// when that check made a to-do (once a period per routine).
+	const peopleP = manage ? listPeople(env.DB) : null;
+	const routinesP = manage ? listRoutines(env.DB) : null;
+	const prefillP = prefillFor(locals, url);
+	const [made, listed] = await Promise.all([runRoutines(env.DB, today), listTodos(env.DB)]);
+	const all = made ? await listTodos(env.DB) : listed;
 	const v = todoViews(all, me, today);
 	const view = (t: Todo) => ({
 		id: t.id,
@@ -54,19 +59,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		mine: !!me && t.assignee === me,
 		who: t.assignee ? first(t.assignee) : null
 	});
-	const asked = url.searchParams.get('tab');
-	const tab: 'mine' | 'open' | 'everyone' | 'done' | 'month' | 'routines' =
-		asked === 'open' || asked === 'month' || asked === 'everyone' || asked === 'done'
-			? asked
-			: asked === 'routines' && manage
-				? 'routines'
-				: 'mine';
-
+	// The view (?tab=) is read by the page, never here: a tab click then makes no request at all
+	// (src/lib/view-param.ts). Every view's rows are in the answer below.
 	let picks: { value: string; label: string }[] = [];
 	let keyOf: Record<string, string> = {};
 	let routines: Awaited<ReturnType<typeof listRoutines>> = [];
-	if (manage) {
-		const people = (await listPeople(env.DB)).filter((p) => isEligible(p));
+	if (peopleP && routinesP) {
+		const people = (await peopleP).filter((p) => isEligible(p));
 		picks = (
 			await Promise.all(
 				people.map(async (p) => ({
@@ -80,13 +79,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		);
 		for (const t of all)
 			if (t.assignee && byName.get(t.assignee)) keyOf[t.id] = byName.get(t.assignee)!;
-		routines = await listRoutines(env.DB);
+		routines = await routinesP;
 	}
 	return {
 		// A chat message's "Make a to-do": its words for the Add sheet (chat-prefill.ts).
-		prefill: await prefillFor(locals, url),
+		prefill: await prefillP,
 		today,
-		tab,
 		mine: v.mine.map(view),
 		open: v.open.map(view),
 		everyone: v.everyone.map(view),

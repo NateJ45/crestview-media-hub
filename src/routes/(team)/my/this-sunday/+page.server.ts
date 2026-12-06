@@ -34,6 +34,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// A special service (a Saturday concert) comes first: "Go to Sunday's team" opens the usual
 	// Sunday after it with ?day=sunday, and that view keeps a way back.
 	const aheadP = dayP.then((day) => regularDayAfter(env.DB, day));
+	// Gear upkeep that has come round: a count for the pre-flight's quiet link (gear.read only).
+	const upkeepP = can(locals.roles, 'gear.read') ? dueUpkeep(env.DB, today) : null;
+	// The crew rooms of the day on screen (team chat step 3): empty while teamChat is off.
+	const crewP = crewLinksFor(env.DB, viewerOf(locals));
 	const [day, ahead] = await Promise.all([dayP, aheadP]);
 	const toSunday = !!ahead && url.searchParams.get('day') === 'sunday';
 	const from = toSunday ? ahead.regular : day;
@@ -45,31 +49,46 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const docDayP = orderDay(env.DB, from, today);
 	// The day's boards load once and serve the page and the "Call the service" buttons.
 	const daysP = teamP.then((team) => loadServiceDays(env.DB, team));
-	const [team, mine, days, docDay, usual, here] = await Promise.all([
-		teamP,
-		mineP,
-		daysP,
-		docDayP,
-		usualP,
-		hereP
-	]);
-	const yours = !!mine.next && mine.next.date === team.date;
-	const sunday = team.date && docDay && docDay !== from ? docDay : null;
-	const [live, worship, help, crew] = await Promise.all([
-		loadLivePage(env.DB, viewer, new Date(), { team, days }),
-		team.date ? worshipWeek(env.DB, sunday ?? team.date) : Promise.resolve(null),
-		// "Help for this job": only for the viewer's own job on this Sunday.
+	// Each of these chains onto exactly what it needs, so nothing waits for a read it does not
+	// use: the live state needs the team and its boards, the documents the team and the document
+	// day, the job help the team and your own Sundays.
+	const liveP = Promise.all([teamP, daysP]).then(([team, days]) =>
+		loadLivePage(env.DB, viewer, new Date(), { team, days })
+	);
+	const sundayP = Promise.all([teamP, docDayP]).then(([team, docDay]) =>
+		team.date && docDay && docDay !== from ? docDay : null
+	);
+	const worshipP = Promise.all([teamP, sundayP]).then(([team, sunday]) =>
+		team.date ? worshipWeek(env.DB, sunday ?? team.date) : null
+	);
+	const yoursP = Promise.all([teamP, mineP]).then(
+		([team, mine]) => !!mine.next && mine.next.date === team.date
+	);
+	// "Help for this job": only for the viewer's own job on this Sunday.
+	const helpP = Promise.all([yoursP, mineP]).then(([yours, mine]) =>
 		yours
 			? helpFor(
 					env.DB,
 					mine.next!.jobs.map((j) => j.tone)
 				)
-			: [],
-		// The crew rooms of the day on screen (team chat step 3): empty while teamChat is off.
-		crewLinksFor(env.DB, viewerOf(locals))
-	]);
-	// Gear upkeep that has come round: a count for the pre-flight's quiet link (gear.read only).
-	const upkeepDue = can(locals.roles, 'gear.read') ? (await dueUpkeep(env.DB, today)).length : 0;
+			: []
+	);
+	const [team, mine, days, usual, here, live, sunday, worship, yours, help, crew, upkeep] =
+		await Promise.all([
+			teamP,
+			mineP,
+			daysP,
+			usualP,
+			hereP,
+			liveP,
+			sundayP,
+			worshipP,
+			yoursP,
+			helpP,
+			crewP,
+			upkeepP
+		]);
+	const upkeepDue = upkeep ? upkeep.length : 0;
 	return {
 		here,
 		help,

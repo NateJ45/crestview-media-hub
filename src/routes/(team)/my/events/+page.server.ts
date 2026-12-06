@@ -28,21 +28,28 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	requireCan(locals, 'events.read', url);
 	const today = todayIso();
-	const youthOn = await youthAccountOn(env.DB);
-	const teams = readableTeams(locals.roles, youthOn);
 	// Only people on the rota hold places: a guest's name is typed, so it must never match one.
 	const canTake = can(locals.roles, 'team.enter');
 	const rota = canTake ? (locals.rota ?? '') : '';
-	const [all, trained] = await Promise.all([
-		listEvents(env.DB, { teams }),
-		trainedJobs(env.DB, rota)
+	// One step: the list chains onto the youth setting it needs, and the band guests onto the
+	// list (read only when a guest holds a place), beside the reads that need neither.
+	const allP = youthAccountOn(env.DB).then((youthOn) =>
+		listEvents(env.DB, { teams: readableTeams(locals.roles, youthOn) })
+	);
+	const [all, trained, guests, chat] = await Promise.all([
+		allP,
+		trainedJobs(env.DB, rota),
+		// A worship band member off the rota holds a place by key; shown by first name only.
+		allP.then(async (a) =>
+			a.some((e) => e.roles.some((r) => r.places.some((p) => p.person.startsWith('guest:'))))
+				? worshipGuests(env.DB, await listPeople(env.DB))
+				: []
+		),
+		// "Talk about this": only when team chat is on and this person may use it. The thread's
+		// own JSON door re-checks the event itself (its team, drafts).
+		chatAvailable(env.DB, viewerOf(locals))
 	]);
 	const v = eventViews(all, rota, today);
-	// A worship band member off the rota holds a place by key; shown by first name only.
-	const anyGuest = all.some((e) =>
-		e.roles.some((r) => r.places.some((p) => p.person.startsWith('guest:')))
-	);
-	const guests = anyGuest ? await worshipGuests(env.DB, await listPeople(env.DB)) : [];
 	// First names only for the people who hold a place; the full rota name stays on the server.
 	const view = (e: HubEvent) => ({
 		id: e.id,
@@ -66,21 +73,17 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			}))
 		}))
 	});
-	const asked = url.searchParams.get('tab');
-	const tab: 'upcoming' | 'mine' | 'past' =
-		asked === 'mine' || asked === 'past' ? asked : 'upcoming';
+	// The view (?tab=) is read by the page, never here, so a tab click makes no request
+	// (src/lib/view-param.ts).
 	return {
 		today,
-		tab,
 		upcoming: v.upcoming.map(view),
 		mine: v.mine.map(view),
 		past: v.past.map(view),
 		trained,
 		canTake,
 		canManage: can(locals.roles, 'events.manage'),
-		// "Talk about this": only when team chat is on and this person may use it. The thread's own
-		// JSON door re-checks the event itself (its team, drafts).
-		chat: await chatAvailable(env.DB, viewerOf(locals))
+		chat
 	};
 };
 

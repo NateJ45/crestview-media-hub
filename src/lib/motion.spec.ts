@@ -17,6 +17,7 @@ import {
 	navDirection,
 	navKind,
 	prefersReducedMotion,
+	sameBox,
 	ripple,
 	publicVt,
 	vtName
@@ -193,6 +194,15 @@ describe('glideFrom', () => {
 		const a = { left: 0, top: 0, width: 94, height: 44 };
 		const b = { left: 0, top: 50, width: 194, height: 44 };
 		expect(glideFrom(a, b, 3)).toBe('translate(0px, -50px) scale(0.5, 1)');
+	});
+});
+
+describe('sameBox', () => {
+	it('is true only for a marker that has not moved or changed size', () => {
+		const a = { left: 10, top: 20, width: 100, height: 40 };
+		expect(sameBox(a, { ...a, left: 10.2 })).toBe(true);
+		expect(sameBox(a, { ...a, top: 64 })).toBe(false);
+		expect(sameBox(a, { ...a, width: 140 })).toBe(false);
 	});
 });
 

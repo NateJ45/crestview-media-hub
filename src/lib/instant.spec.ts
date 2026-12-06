@@ -1,5 +1,6 @@
 // Instant revisits: which pages may show an earlier copy first, and the in-tab store.
 // Placeholder paths and data only.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
 	createInstantFetch,
@@ -92,11 +93,31 @@ describe('what may show an earlier copy', () => {
 			'/my/rota',
 			'/my/learn/library',
 			'/admin/health',
-			'/admin/content'
+			'/admin/content',
+			'/my/series',
+			'/my/brand',
+			'/admin/all'
 		]) {
 			expect(isInstantMemory(p), p).toBe(true);
 			expect(isInstantSaved(p), p).toBe(false);
 		}
+	});
+
+	it('only lists a page in memory while it has no form of its own', () => {
+		// The three added on 2026-12-05 are read pages: no actions in the load file, no form on
+		// the page. If one grows a form, take it off the list (a refresh could re-seed a field).
+		const pages = ['(team)/my/series', '(team)/my/brand', '(admin)/admin/all'];
+		for (const p of pages) {
+			const server = readFileSync(`src/routes/${p}/+page.server.ts`, 'utf8');
+			const view = readFileSync(`src/routes/${p}/+page.svelte`, 'utf8');
+			expect(server, p).not.toContain('export const actions');
+			expect(view, p).not.toMatch(/<form|use:enhance|bind:value/);
+		}
+	});
+
+	it('the sub-pages of the new ones still load fresh', () => {
+		for (const p of ['/my/series/abc', '/my/brand/logos', '/admin/all/x', '/my/galleries'])
+			expect(isInstantMemory(p), p).toBe(false);
 	});
 });
 

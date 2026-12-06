@@ -19,10 +19,14 @@
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
 	import { lookFor, setLook } from '#lib/look.js';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
+	import { setQuietBusy } from '#lib/quiet.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// Background refreshes of the frame hold off while a page is on its way (#lib/quiet.ts).
+	setQuietBusy(() => !!navigating.to);
 
 	// Launch screen (app.html, DESIGN.md "Launch screen"): the app's code is running, so the meter
 	// moves on; once the page is hydrated and drawn the mark is handed to the header logo.
@@ -124,6 +128,10 @@
 		if (!kind) return;
 		const root = document.documentElement;
 		root.dataset.nav = kind;
+		// The person has already watched the loading bar (NavProgress sets data-wait after 150ms):
+		// the old page leaves faster, so the wait is not made longer by the exit (app.css).
+		if (root.dataset.wait !== undefined) root.dataset.waited = '';
+		else delete root.dataset.waited;
 		// Both ends public: the framed page transition, or the sign-in sheet (app.css). Signed-in
 		// changes keep theirs.
 		const pub = kind === 'tab' ? null : publicVt(from, to);

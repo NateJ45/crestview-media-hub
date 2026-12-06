@@ -26,13 +26,16 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		const order = await loadOrder(env.DB, rota, today, exact);
 		return { ...order, picked: asked, live: emptyLiveState(), starts: [] };
 	}
-	const team = await loadThisSunday(env.DB, rota, from);
+	// One step from here: the team and the document day start together, and the order and the
+	// live state each chain onto what they need.
+	const teamP = loadThisSunday(env.DB, rota, from);
 	// A coming special service with no documents (a Saturday concert) does not hide Sunday's order.
-	const day = await orderDay(env.DB, from, today);
-	const orderTeam = day === from ? team : await loadThisSunday(env.DB, rota, day);
+	const orderTeamP = orderDay(env.DB, from, today).then((day) =>
+		day === from ? teamP : loadThisSunday(env.DB, rota, day)
+	);
 	const [order, live] = await Promise.all([
-		loadOrder(env.DB, rota, today, orderTeam),
-		loadLivePage(env.DB, { rota, roles: locals.roles }, new Date(), { team })
+		orderTeamP.then((orderTeam) => loadOrder(env.DB, rota, today, orderTeam)),
+		teamP.then((team) => loadLivePage(env.DB, { rota, roles: locals.roles }, new Date(), { team }))
 	]);
 	return { ...order, ...live, picked: null as string | null };
 };
