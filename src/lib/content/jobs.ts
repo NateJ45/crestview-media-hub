@@ -110,6 +110,44 @@ export const jobTime: Record<JobKey, string> = {
 	video: 'About an hour of filming, then send your clips in'
 };
 
+/**
+ * Tips for doing each job well, shown to the person on that job on This Sunday (the hub, never
+ * the public site). Starting words only: leaders change them in Content, Jobs (the `tips` field
+ * of the job's wording, one a line).
+ */
+export const jobTips: Record<JobKey, string[]> = {
+	sound: [
+		'Check every mic before people arrive. Speak into it, never tap it.',
+		'Make small moves on the faders, then listen for a moment before the next one.',
+		'If a mic dies, bring up the spare first and work out why afterwards.'
+	],
+	pp: [
+		'Read through the whole order once before the service, so nothing surprises you.',
+		'Change the slide as the last word of the line is sung, not after it.',
+		'If you lose your place, go to the blank slide and find it calmly.'
+	],
+	stream: [
+		'Start a few minutes early and check the stream on a phone with the sound on.',
+		'Watch the stream, not the room. You are the eyes and ears of people at home.',
+		'If the stream drops, restart it calmly. People at home will come back.'
+	],
+	cam: [
+		'Frame the shot before it is used, then hold it still.',
+		'Move slowly. A slow pan reads as calm, a quick one as a mistake.',
+		'Leave a little room above heads, and in the direction someone is looking.'
+	],
+	photo: [
+		'Stay low and quiet during prayers and the sermon. Move between moments, not during them.',
+		'Look for faces and hands, not the backs of heads.',
+		'Pick your best 20 the same day, while you remember which ones mattered.'
+	],
+	video: [
+		'Hold each clip still for at least five seconds before you move.',
+		'Get a wide, a mid and a close-up of the same moment, so the edit has choices.',
+		'Ask whether the clip is for an upright or a sideways screen before you start.'
+	]
+};
+
 /** An icon for each job (decorative; the job name always sits beside it). */
 export const jobIcon: Record<JobKey, 'mic' | 'slides' | 'live' | 'video' | 'camera'> = {
 	sound: 'mic',

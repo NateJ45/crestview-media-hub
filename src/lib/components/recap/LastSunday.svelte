@@ -4,6 +4,7 @@
 	import ThanksButton from '../thanks/ThanksButton.svelte';
 	import { Button, Card } from '../ui/index.js';
 	import { firstName } from '#lib/recap.js';
+	import { sundayShelved } from '#lib/sunday-shelf.js';
 	import { shortDate } from '#lib/team.js';
 	import { plural } from '#lib/format.js';
 
@@ -25,9 +26,11 @@
 			heading="Thanks for {shortDate(date)}"
 			who="It goes to everyone who served that day: {team.map(firstName).join(', ')}."
 		/>
-		<Button href="/admin/recap?date={date}" variant="quiet" size="sm" iconEnd="arrow-right">
-			Sunday recap
-		</Button>
+		{#if !sundayShelved('recap')}
+			<Button href="/admin/recap?date={date}" variant="quiet" size="sm" iconEnd="arrow-right">
+				Sunday recap
+			</Button>
+		{/if}
 	</div>
 </Card>
 

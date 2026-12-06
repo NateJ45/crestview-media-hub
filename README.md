@@ -57,7 +57,7 @@ The screenshots of the signed-in areas use the app's fixture data, so every name
 
 **On the day**
 
-- Live Sunday mode: a coordinator calls the service item by item from that week's order of worship and the booth follows on their phones, with pre-flight checks and an "I have a problem" button.
+- This Sunday: your job first. When to arrive, your checklist, that week's worship documents and a short guide to doing the job well, with the whole team and the order of service underneath.
 - A wall page for the booth screen showing what is on now, what is next and who is on.
 - A read-only link to OBS, ProPresenter and the sound desk, so the hub can show booth status without ever changing anything.
 - A gear list with a QR sticker for each item, a fault log, and "Something's wrong" cards for when a thing breaks mid-service.
@@ -81,7 +81,7 @@ The screenshots of the signed-in areas use the app's fixture data, so every name
 
 - A Today page that leads with what needs a person, then sync, coverage and confirmations.
 - Finding cover: the hub lists who is trained and free, a coordinator asks one person, and a yes fills the slot.
-- Roster and setup edits, a draft rota helper, rota health, a Sunday recap and a stream report.
+- Roster and setup edits, a draft rota helper, rota health and a stream report.
 - A newcomer path from first enquiry to first Sunday, training sign-offs, and care for under-18s (supervision prompts, guardian details kept to coordinators, safeguarding training dates).
 - Every word, link, checklist and public page editable in the hub, with preview, history and scheduled publishing.
 

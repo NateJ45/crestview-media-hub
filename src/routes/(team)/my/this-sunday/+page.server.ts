@@ -1,5 +1,6 @@
-// This Sunday: the whole team for the next service day, both services, and that Sunday's
-// worship documents (orders of worship, blocking chart) when they have come in.
+// This Sunday: how your job works first (the job's words, tips and its guide, for a job you
+// hold that day), that Sunday's worship documents (orders of worship, blocking chart) when they
+// have come in, then the whole team for the day, both services.
 import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
@@ -7,6 +8,8 @@ import { worshipWeek } from '#lib/server/worship-docs.js';
 import { orderDay, regularDayAfter } from '#lib/server/team-order.js';
 import { getUsualOrders } from '#lib/server/order-docs.js';
 import { helpFor } from '#lib/server/help-links.js';
+import { loadJobGuides } from '#lib/server/job-guide.js';
+import { listPages } from '#lib/server/wiki.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { hereState } from '#lib/server/arrivals.js';
 import { dueUpkeep } from '#lib/server/gear-upkeep.js';
@@ -64,16 +67,31 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const yoursP = Promise.all([teamP, mineP]).then(
 		([team, mine]) => !!mine.next && mine.next.date === team.date
 	);
-	// "Help for this job": only for the viewer's own job on this Sunday.
-	const helpP = Promise.all([yoursP, mineP]).then(([yours, mine]) =>
-		yours
-			? helpFor(
-					env.DB,
-					mine.next!.jobs.map((j) => j.tone)
-				)
-			: []
+	// The guide list is read once, only for someone with a job that day, and serves both the
+	// guide read in place and the help links.
+	const pagesP = yoursP.then((yours) =>
+		yours && can(locals.roles, 'guides.read') ? listPages(env.DB).catch(() => null) : null
 	);
-	const [team, mine, days, usual, here, live, sunday, worship, yours, help, crew, upkeep] =
+	// "How your job works": the job's words, tips and guide, only for the viewer's own jobs.
+	const guidesP = Promise.all([yoursP, mineP, pagesP]).then(([yours, mine, pages]) =>
+		yours ? loadJobGuides(env.DB, mine.next!.jobs, pages).catch(() => []) : []
+	);
+	// "More help": the help cards and the other guides for the job (the guide read in place is
+	// left out, so nothing is listed twice).
+	const helpP = Promise.all([yoursP, mineP, pagesP, guidesP]).then(
+		([yours, mine, pages, guides]) =>
+			yours
+				? helpFor(
+						env.DB,
+						mine.next!.jobs.map((j) => j.tone),
+						{
+							pages: pages ?? undefined,
+							exclude: guides.flatMap((g) => (g.guide ? [g.guide.slug] : []))
+						}
+					)
+				: []
+	);
+	const [team, mine, days, usual, here, live, sunday, worship, yours, help, crew, upkeep, guides] =
 		await Promise.all([
 			teamP,
 			mineP,
@@ -86,12 +104,17 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			yoursP,
 			helpP,
 			crewP,
-			upkeepP
+			upkeepP,
+			guidesP
 		]);
 	const upkeepDue = upkeep ? upkeep.length : 0;
 	return {
 		here,
 		help,
+		// How your job works: one entry per job you hold that day (two at most).
+		jobGuides: guides,
+		// Your own jobs that day with their times, for the lead card (arrive by, room).
+		myJobs: yours ? mine.next!.jobs : [],
 		crew: crew.filter((c) => c.date === team.date?.slice(0, 10)),
 		upkeepDue,
 		team,

@@ -2,6 +2,15 @@
 // called, or a leader who calls it, raises a flag. Placeholder names only.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ORDERS } from '#lib/content/order.js';
+
+// Calling a service is shelved (src/lib/sunday-shelf.ts). The feature keeps its tests: these
+// run with the shelf lifted, and sunday-shelf.spec.ts covers what the shelf hides.
+vi.mock('#lib/sunday-shelf.js', () => ({
+	SHELVED_SUNDAY: [],
+	SHELVED_ADMIN: [],
+	sundayShelved: () => false
+}));
+
 import type { AnyRole } from '#lib/capabilities.js';
 import type { Snapshot } from '#lib/rota-types.js';
 import fixture from '../../../fixtures/snapshot.json';

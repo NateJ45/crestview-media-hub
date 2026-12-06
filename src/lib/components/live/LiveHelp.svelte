@@ -9,6 +9,7 @@
 	import Sheet from '../ui/Sheet.svelte';
 	import PanicCards from '../panic/PanicCards.svelte';
 	import { can } from '#lib/capabilities.js';
+	import { sundayShelved } from '#lib/sunday-shelf.js';
 	import type { PanicDeck } from '#lib/panic.js';
 	import type { LiveRunClient } from '#lib/live-run-client.svelte.js';
 
@@ -21,7 +22,13 @@
 
 	const roles = $derived(page.data.myRoles);
 	const cards = $derived(!!roles && can(roles, 'gear.read'));
-	const canTell = $derived(!!roles && can(roles, 'team.enter') && !lr.state.run?.youAreCaller);
+	// Shelved (sunday-shelf.ts): the cards stay, the tell is not offered.
+	const canTell = $derived(
+		!sundayShelved('problem-report') &&
+			!!roles &&
+			can(roles, 'team.enter') &&
+			!lr.state.run?.youAreCaller
+	);
 	const mine = $derived(lr.state.flags.find((f) => f.mine));
 	const shown = $derived.by<PanicDeck | null>(() => {
 		if (!deck) return null;

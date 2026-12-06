@@ -22,6 +22,7 @@ import {
 import { plannedService } from '#lib/server/live-plan.js';
 import { jsonBody, pushLive } from '#lib/server/live-route.js';
 import { liveState } from '#lib/server/live-view.js';
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import type { RequestHandler } from './$types';
 
 const text = (v: unknown) => (typeof v === 'string' ? v.slice(0, 80) : '');
@@ -42,6 +43,9 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 
 	switch (body.action) {
 		case 'start': {
+			// Shelved (sunday-shelf.ts): no run can begin, so nothing downstream ever sees one.
+			if (sundayShelved('live-run'))
+				return reply(false, 'Calling a service from the hub is switched off.');
 			const service = body.service === 'Contemporary' ? 'Contemporary' : 'Traditional';
 			const plan = await plannedService(env.DB, rota, service);
 			if (!plan) return reply(false, 'There is no such service on the rota today.');

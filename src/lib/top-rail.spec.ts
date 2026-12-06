@@ -1,4 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Calling a service is shelved (src/lib/sunday-shelf.ts). The feature keeps its tests: these
+// run with the shelf lifted, and sunday-shelf.spec.ts covers what the shelf hides.
+vi.mock('#lib/sunday-shelf.js', () => ({
+	SHELVED_SUNDAY: [],
+	SHELVED_ADMIN: [],
+	sundayShelved: () => false
+}));
+
 import {
 	badgeCount,
 	bellLabel,

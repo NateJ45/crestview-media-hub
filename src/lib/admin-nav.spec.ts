@@ -9,6 +9,7 @@ import {
 	adminPagesFor,
 	inAdmin
 } from './admin-nav';
+import { SHELVED_ADMIN } from './sunday-shelf';
 
 // Pages that light a destination without being a tab (First Sunday, Hub settings).
 const alsoHrefs = adminGroupsAll.flatMap((g) => g.also);
@@ -167,11 +168,12 @@ describe('leader destinations and view tabs', () => {
 
 	it('shows a leader every page and opens each destination on its first tab', () => {
 		const roles: AnyRole[] = ['volunteer', 'coordinator'];
-		// Every page but the church overview: a coordinator reaches that by link or search.
+		// Every page but the church overview (a coordinator reaches that by link or search) and
+		// the shelved ones (Live runs, Recap: sunday-shelf.ts), which open by address.
 		expect(tabHrefs(roles).sort()).toEqual(
 			adminPagesFor(roles)
 				.map((p) => p.href)
-				.filter((h) => h !== '/admin/staff' && !alsoHrefs.includes(h))
+				.filter((h) => h !== '/admin/staff' && !alsoHrefs.includes(h) && !SHELVED_ADMIN.includes(h))
 				.sort()
 		);
 		expect(adminPagesFor(roles).map((p) => p.href)).toContain('/admin/staff');
@@ -289,7 +291,8 @@ describe('what a leader page shows over its content (audit H6)', () => {
 					).toContain(v.current);
 				} else {
 					// No strip: a sub-page, which names where it came from.
-					expect([...alsoHrefs, '/admin/staff'], p.href).toContain(p.href); // Church overview: a coordinator's link, back to Overview
+					// Church overview: a coordinator's link, back to Overview. A shelved page: the same.
+					expect([...alsoHrefs, ...SHELVED_ADMIN, '/admin/staff'], p.href).toContain(p.href);
 					expect(v.back, p.href).not.toBeNull();
 				}
 			}

@@ -2,6 +2,7 @@
 // carries any of this: it only says "something changed", and each screen asks here, behind
 // `live.follow`. Names are cut to first names for everyone; flags go to callers, and to the
 // person who raised one.
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { runItems, type LiveState, type LiveStation } from '#lib/live-run.js';
 import { JOBS, type JobTone, type ServiceName } from '#lib/team.js';
@@ -44,7 +45,8 @@ export async function liveState(
 	viewer: LiveViewer,
 	now = new Date()
 ): Promise<LiveState> {
-	const canCall = can(viewer.roles, 'live.call');
+	// Shelved (sunday-shelf.ts): nobody is a caller, so no Start, Go, End or show report is drawn.
+	const canCall = !sundayShelved('live-run') && can(viewer.roles, 'live.call');
 	// The booth links (#lib/booth.ts): one read beside the run, only for people who see lamps or
 	// call; a failed read is no lamps, never a broken page.
 	const seesBooth = can(viewer.roles, 'booth.status');

@@ -1,5 +1,6 @@
 // Job wording: what each job says on the public site, edited in the hub. One `documents` row
-// per job (kind `job`, slug = job key), meta only, holding the seven text fields below. The
+// per job (kind `job`, slug = job key), meta only, holding the text fields below (seven for
+// the public site, and `tips` for the hub's This Sunday page, one tip a line). The
 // key, name, colour, icon, team and photo stay in code, and the code text (jobDetails,
 // jobTime, jobWhy, jobLearn in content/jobs.ts) stays as the default, so an unsaved, missing
 // or invalid document never empties a card.
@@ -8,21 +9,22 @@
 // `jobCards` block, wherever the field has a value (applyJobWording, used by loadPage). Pure:
 // the server reads and saves (server/job-wording.ts), this decides what is valid.
 import type { JobKey } from '#lib/content/hub.js';
-import { jobDetails, jobLearn, jobTime, jobWhy } from '#lib/content/jobs.js';
+import { jobDetails, jobLearn, jobTime, jobTips, jobWhy } from '#lib/content/jobs.js';
 import { JOB_KEYS, type PageMeta } from '#lib/blocks/types.js';
 
 export const JOB_KIND = 'job';
 export const JOB_KEYS_ALL: readonly JobKey[] = JOB_KEYS;
 
-export const JOB_FIELDS = ['text', 'time', 'when', 'need', 'cta', 'why', 'learn'] as const;
+export const JOB_FIELDS = ['text', 'time', 'when', 'need', 'cta', 'why', 'learn', 'tips'] as const;
 export type JobField = (typeof JOB_FIELDS)[number];
 export type JobWording = Record<JobField, string>;
 
-export type JobFieldGroup = 'card' | 'page';
+export type JobFieldGroup = 'card' | 'page' | 'hub';
 
 export const JOB_GROUPS: { key: JobFieldGroup; label: string }[] = [
 	{ key: 'card', label: 'On the card' },
-	{ key: 'page', label: 'On the job page' }
+	{ key: 'page', label: 'On the job page' },
+	{ key: 'hub', label: 'In the hub, on This Sunday' }
 ];
 
 export interface JobFieldInfo {
@@ -31,8 +33,10 @@ export interface JobFieldInfo {
 	hint: string;
 	max: number;
 	long: boolean;
-	/** Where the public site shows it: on the job card, or on the job page (and story card). */
+	/** Where it shows: on the public job card, on the job page (and story card), or in the hub. */
 	group: JobFieldGroup;
+	/** A short list, one item a line: line breaks are kept (every other field is one run of words). */
+	lines?: boolean;
 }
 
 /**
@@ -97,6 +101,15 @@ export const JOB_FIELD_INFO: JobFieldInfo[] = [
 		max: 250,
 		long: true,
 		group: 'page'
+	},
+	{
+		key: 'tips',
+		label: 'Tips for doing it well',
+		hint: 'Up to five short tips, one a line. The person on this job sees them on This Sunday.',
+		max: 600,
+		long: true,
+		group: 'hub',
+		lines: true
 	}
 ];
 
@@ -119,17 +132,27 @@ export function defaultJobWording(key: JobKey): JobWording {
 		need: d?.need ?? '',
 		cta: d?.cta ?? '',
 		why: jobWhy[key] ?? '',
-		learn: jobLearn[key] ?? ''
+		learn: jobLearn[key] ?? '',
+		tips: (jobTips[key] ?? []).join('\n')
 	};
 }
 
 const HTML_TAG = /<\/?[a-z!][^>]*>/i;
-const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
+const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
+/** One run of words, or for a list field one tidy line per item (blank lines dropped). */
+const tidy = (s: string, lines = false) =>
+	lines ? s.split(/\r?\n/).map(oneLine).filter(Boolean).join('\n') : oneLine(s);
+
+/** How many tips This Sunday shows. */
+export const TIPS_MAX = 5;
+/** The tips of a job as a list: one a line, the first five. */
+export const tipsOf = (w: Pick<JobWording, 'tips'>): string[] =>
+	tidy(w.tips, true).split('\n').filter(Boolean).slice(0, TIPS_MAX);
 
 /** One field's value if it can be shown: a string, plain, not empty, not too long. */
 function usable(info: JobFieldInfo, raw: unknown): string | null {
 	if (typeof raw !== 'string') return null;
-	const v = tidy(raw);
+	const v = tidy(raw, info.lines);
 	if (!v || v.length > info.max || HTML_TAG.test(v)) return null;
 	return v;
 }
@@ -165,7 +188,7 @@ export function validateJobWording(meta: unknown): JobValidation {
 	const wording = {} as JobWording;
 	for (const info of JOB_FIELD_INFO) {
 		const raw = src[info.key];
-		const v = typeof raw === 'string' ? tidy(raw) : '';
+		const v = typeof raw === 'string' ? tidy(raw, info.lines) : '';
 		wording[info.key] = v;
 		if (!v) problems.push({ field: info.key, message: `Write something for "${info.label}".` });
 		else if (v.length > info.max)
@@ -200,7 +223,10 @@ export function applyJobWording(
 			...b,
 			jobs: b.jobs.map((j) => {
 				const w = published[j.key];
-				return w ? { ...j, ...w } : j;
+				if (!w) return j;
+				// The tips are the hub's (This Sunday): they never ride on a public block.
+				const { tips: _hubOnly, ...pub } = w;
+				return { ...j, ...pub };
 			})
 		};
 	});

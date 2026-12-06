@@ -53,6 +53,7 @@ import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swap
 import { thanksFor } from './thanks.js';
 import { openAssigned } from './learning-assign.js';
 import { myRecaps } from './recap.js';
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import { loadOrderAlerts } from './worship-watch.js';
 import { youthQueueFor } from './social-youth.js';
 import { alertKey } from '#lib/worship-watch.js';
@@ -571,6 +572,7 @@ const myRecapNotice: ForYouSource = {
 	kind: 'recap',
 	cap: 'recap.own',
 	async load(db, v) {
+		if (sundayShelved('recap')) return [];
 		const since = addDays(v.today, -14);
 		return (await myRecaps(db, v.rota, 2))
 			.filter((r) => r.row.date >= since)

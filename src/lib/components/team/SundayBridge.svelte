@@ -1,8 +1,11 @@
 <script lang="ts">
-	// This Sunday as a bridge: a slim header and run strip, one board per service (station tiles
-	// of equal height, the same tile as the order page's cue grid), a "Schedule of service" strip
-	// and one inspector with your part, who else is on this week and the worship documents.
-	// docs/DESIGN.md "Cue grid and station tiles".
+	// This Sunday, your job first (2026-12-06, DESIGN.md "This Sunday: your job first"): a slim
+	// header, then for someone with a job that day one lead card (the job, when to arrive, the
+	// checklist), this week's worship documents, and how the job works as a page to read (JobGuide).
+	// Underneath, quieter: who is on (one board per service, the same tile as the order page's cue
+	// grid), the "Schedule of service" strip and the aside (with you, more help, also this week).
+	// Calling a service, the pre-flight taps and the problem report are shelved (sunday-shelf.ts):
+	// their components are still here and draw nothing while their feature is on that list.
 	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -20,6 +23,8 @@
 	import ServiceBoard from '#lib/components/team/ServiceBoard.svelte';
 	import ScheduleStrip from '#lib/components/team/ScheduleStrip.svelte';
 	import HelpLinks from '#lib/components/team/HelpLinks.svelte';
+	import JobGuide from '#lib/components/team/JobGuide.svelte';
+	import { sundayShelved } from '#lib/sunday-shelf.js';
 	import HereButton from '#lib/components/team/HereButton.svelte';
 	import RunTimeline from '#lib/components/console/RunTimeline.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -56,7 +61,11 @@
 		const next = data.live;
 		untrack(() => lr.apply(next));
 	});
-	onMount(() => lr.start());
+	// Shelved: no run can start, so the page does not listen for one.
+	const runOff = sundayShelved('live-run');
+	onMount(() => {
+		if (!runOff) lr.start();
+	});
 	const run = $derived(lr.state.run?.state === 'live' ? lr.state.run : null);
 	// A run that starts or ends changes the boards.
 	let seen = '';
@@ -65,10 +74,17 @@
 		if (seen && now !== seen) void invalidate('live:data');
 		seen = now;
 	});
-	const dayOf = (rowId: string, kind: string) => data.day[rowId + '|' + serviceOfGroup(kind)];
+	// With the run shelved there is no pre-flight (its taps are for the caller): the board reads
+	// as it does the day before.
+	const dayOf = (rowId: string, kind: string) => {
+		const d = data.day[rowId + '|' + serviceOfGroup(kind)];
+		return runOff && d?.phase === 'preflight'
+			? { ...d, phase: 'before' as const, stations: {} }
+			: d;
+	};
 	const days = $derived(Object.values(data.day));
 	const allDone = $derived(days.length > 0 && days.every((d) => d.phase === 'done'));
-	const preflight = $derived(days.some((d) => d.phase === 'preflight'));
+	const preflight = $derived(!runOff && days.some((d) => d.phase === 'preflight'));
 	const serving = $derived(t.people.length);
 	const groups = $derived(t.rows.flatMap((r) => r.groups));
 	const gaps = $derived(groups.reduce((n, g) => n + g.members.filter((m) => m.needed).length, 0));
@@ -127,6 +143,9 @@
 			: ''
 	);
 	const hasBar = $derived(!!t.date && mine.length > 0 && !run && !allDone);
+	// The lead card's facts: each job you hold, with its service, time, room and when to arrive.
+	const myJobs = $derived(data.myJobs ?? []);
+	const arriveBy = $derived(myJobs.find((j) => j.arrive)?.arrive ?? null);
 	const barChecklist = $derived<Action>({
 		label: ticks ? `Checklist ${ticks}` : 'Checklist',
 		href: checklistHref
@@ -251,9 +270,10 @@
 	const label = (name: string) => (name === data.rota ? `You (${name})` : name);
 	const time = (v: string | null, title = '') =>
 		v ? withAmPm(v) : noteHasTime(title) ? '' : 'Time in the note';
-	// Today's services are over: the page has moved on, and a coordinator keeps the recap in reach.
+	// Today's services are over: the page has moved on, and a coordinator keeps the recap in reach
+	// (not while the recap is shelved).
 	const recapHref = $derived(
-		data.afterToday && can(page.data.myRoles ?? [], 'recap.manage')
+		!sundayShelved('recap') && data.afterToday && can(page.data.myRoles ?? [], 'recap.manage')
 			? `/admin/recap?date=${data.afterToday}`
 			: ''
 	);
@@ -298,15 +318,6 @@
 								<Button variant="quiet" size="sm" href="/my/gear/upkeep" icon="clock">
 									{data.upkeepDue} gear {data.upkeepDue === 1 ? 'job' : 'jobs'} due
 								</Button>
-							{/if}
-							<!-- Beside the page the checklist is in the inspector: not twice. The order has its own
-						button on the schedule card below, so it is not repeated up here. -->
-							{#if t.date && !run}
-								<span class="pa-folded-only pa-contents" class:barred={hasBar}>
-									<Button variant="secondary" size="sm" href={checklistHref} icon="check">
-										My checklist
-									</Button>
-								</span>
 							{/if}
 						{/snippet}
 					</SlimHeader>
@@ -358,11 +369,103 @@
 					{/if}
 					{#if run}
 						<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/this-sunday/order" />
-					{:else if runFor}
+					{/if}
+
+					{#if mine.length && !run}
+						<!-- The lead: your job, when to be there, and the one thing to do (the checklist). On a
+						     phone the docked bar holds the button, so it is not drawn twice. -->
+						<section class="lead" aria-labelledby="ts-lead" data-tour="sunday-inspector">
+							<p class="lead-k" id="ts-lead">Your job{myJobs.length > 1 ? 's' : ''}</p>
+							<ul class="lead-jobs">
+								{#each mine as g (g.title)}
+									{#each g.members.filter((m) => m.you) as m (m.role)}
+										<li>
+											<span class="lead-job"><JobCell job={m.tone} name={m.role} /></span>
+											<span class="lead-sub">
+												{[g.title, time(g.time, g.title), g.room].filter(Boolean).join(', ')}
+											</span>
+										</li>
+									{/each}
+								{/each}
+							</ul>
+							{#if arriveBy || runFor}
+								<p class="lead-arrive">
+									<Icon name="clock" size={18} stroke={2.3} />
+									<span>
+										Arrive by
+										<strong>{arriveBy ? withAmPm(arriveBy) : withAmPm(callTime(runFor!))}</strong>
+									</span>
+								</p>
+							{/if}
+							<div class="lead-check">
+								{#if ring}
+									<Ring
+										value={ring.value}
+										max={ring.max}
+										label="Checklist steps ticked for this Sunday"
+										unit="steps ticked"
+										size={56}
+									/>
+								{/if}
+								<p class="lead-words">
+									<strong>
+										{ring && ring.value === ring.max ? 'Checklist done' : 'Your checklist'}
+									</strong>
+									<span>
+										{ring
+											? `${ring.value} of ${ring.max} steps ticked`
+											: 'The steps for your job, in order.'}
+									</span>
+								</p>
+								<span class="lead-go" class:barred={hasBar}>
+									<Button icon="check" href={checklistHref}>Open my checklist</Button>
+								</span>
+							</div>
+							{#if cardJob || (data.mineId && !allDone)}
+								<div class="lead-more">
+									{#if cardJob}
+										<Button
+											variant="secondary"
+											size="sm"
+											icon={cardJob === 'video' ? 'video' : 'camera'}
+											href="/my/shoots/card/{cardJob}"
+										>
+											My field card
+										</Button>
+									{/if}
+									{#if data.mineId && !allDone}
+										<Button
+											variant="quiet"
+											size="sm"
+											href="/my/cant-make-it?id={encodeURIComponent(data.mineId)}"
+										>
+											I can't make it
+										</Button>
+									{/if}
+								</div>
+							{/if}
+						</section>
+					{/if}
+
+					{#if data.worship && !run}
+						<!-- This week's documents, near the top for everyone: the planner's own files. -->
+						<div class="docs">
+							{#if sundayLabel}<p class="docs-for">For {sundayLabel}</p>{/if}
+							<WorshipDocs week={data.worship} orderHref="/my/this-sunday/order" />
+						</div>
+					{/if}
+
+					{#if !run}
+						{#each data.jobGuides ?? [] as g (g.key)}
+							<JobGuide guide={g} several={(data.jobGuides ?? []).length > 1} />
+						{/each}
+					{/if}
+
+					{#if !mine.length && runFor && !run}
 						<section class="run" aria-label="Run of service for this Sunday">
 							<p class="run-h">
 								<Icon name="clock" size={18} stroke={2.3} />
-								<strong>{mine.length ? 'Your run' : 'Run of service'}</strong>
+								<strong>Run of service</strong>
 								<span>Arrive by {withAmPm(callTime(runFor))}</span>
 							</p>
 							<div class="run-tl"><RunTimeline run={runFor} tone={runFor.tone} compact /></div>
@@ -381,6 +484,7 @@
 						/>
 					{/if}
 
+					<h2 class="under"><Icon name="team" size={18} stroke={2.3} />Who's on</h2>
 					<div
 						class="boards"
 						class:compact={kind.special}
@@ -426,8 +530,8 @@
 
 		{#snippet aside()}
 			{#if t.date}
-				<div class="insp" data-tour="sunday-inspector">
-					{#if mine.length}
+				<div class="insp">
+					{#if mine.length && run}
 						<section class="blk">
 							<h2 class="yp"><Icon name="user" size={18} stroke={2.3} />Your part</h2>
 							<ul class="pa-list yp">
@@ -499,6 +603,21 @@
 								</ul>
 							{/if}
 						</section>
+					{:else if mine.length}
+						{#if beside.length}
+							<section class="blk">
+								<h2><Icon name="team" size={18} stroke={2.3} />With you</h2>
+								<ul class="pa-list with">
+									{#each beside as m (m.role + m.g.title)}
+										<li class="pa-who">
+											<Avatar name={m.name} size={32} />
+											<span>{m.name}</span>
+											<span class="pa-sub">{m.role}</span>
+										</li>
+									{/each}
+								</ul>
+							</section>
+						{/if}
 					{:else}
 						<section class="blk pa-beside-only">
 							<h2>
@@ -529,7 +648,9 @@
 					{/if}
 
 					{#if data.help?.length}
-						<section class="blk help"><HelpLinks links={data.help} id="help-sunday" /></section>
+						<section class="blk help">
+							<HelpLinks links={data.help} id="help-sunday" title="More help" />
+						</section>
 					{/if}
 
 					{#each t.rows as row (row.id)}
@@ -561,7 +682,7 @@
 						{/if}
 					{/each}
 
-					{#if data.worship}
+					{#if data.worship && run}
 						<section class="blk">
 							{#if sundayLabel && mine.length}
 								<h2><Icon name="list" size={18} stroke={2.3} />For {sundayLabel}</h2>
@@ -692,14 +813,101 @@
 		color: var(--warn);
 		font-weight: var(--w-bold);
 	}
-	/* Wide: the main column is at least the window tall, so the boards stretch to fill it. */
-	@media (min-width: 1024px) {
-		.ts :global(.main) {
-			min-height: calc(100dvh - 2 * var(--frame) - var(--rail-h) - 2 * var(--gutter));
+	/* The lead card: the one lifted surface on the page. Your job in words beside its colour,
+	   when to be there, then the checklist with its one button. */
+	.lead {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5) var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--elev-lifted);
+	}
+	@media (min-width: 720px) {
+		.lead {
+			padding: var(--s-6);
 		}
-		.boards {
-			flex: 1 1 auto;
-		}
+	}
+	.lead-k {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-none);
+	}
+	.lead-jobs {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.lead-jobs li {
+		display: grid;
+		gap: var(--s-1);
+	}
+	.lead-job {
+		font-size: var(--t-xl);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
+	}
+	.lead-sub {
+		color: var(--ink2);
+	}
+	.lead-arrive {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		color: var(--ink2);
+	}
+	.lead-arrive strong {
+		color: var(--ink);
+	}
+	.lead-check {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3) var(--s-4);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--ln);
+	}
+	.lead-words {
+		display: grid;
+		flex: 1 1 12rem;
+		gap: var(--s-1);
+		margin: 0;
+		line-height: var(--lh-snug);
+	}
+	.lead-words span {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.lead-more {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.docs {
+		display: grid;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	.docs-for {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	/* Everything from here down is the quieter half of the page. */
+	.under {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: var(--s-3) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-base);
+		font-weight: var(--w-bold);
 	}
 	/* The run of service sits on the page itself, not a card of its own (2026-12-03 layout pass):
 	   the service boards under it are the screen's surfaces. */
