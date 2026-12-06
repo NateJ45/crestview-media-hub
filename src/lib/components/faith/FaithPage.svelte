@@ -13,6 +13,7 @@
 	import LiturgyText from '#lib/components/faith/LiturgyText.svelte';
 	import ReadingRail from '#lib/components/faith/ReadingRail.svelte';
 	import OfficeScene, { sceneKey } from '#lib/components/faith/OfficeScene.svelte';
+	import SeasonChip from '#lib/components/faith/SeasonChip.svelte';
 	import { plainBlocks } from '#lib/faith/liturgy.js';
 	import { SEASON_LOOK, SEASON_NAME, type Season } from '#lib/church-year.js';
 	import type { PageData } from '../../../routes/(team)/my/faith/$types';
@@ -70,7 +71,7 @@
 
 <div class="page-wrap faith" data-season={SEASON_LOOK[season]} data-scene={scene}>
 	<PageHeader title="Today’s reading" back={{ href: '/my', label: 'Home' }} />
-	<header class="hour-band">
+	<header class="hour-band" data-tour="faith-band">
 		<OfficeScene {scene} small />
 		<div class="band-words">
 			<p class="season-line">
@@ -79,7 +80,7 @@
 			</p>
 			<p class="day">{f.year.label}</p>
 			{#if seasonWord && seasonWord !== f.year.label}
-				<p class="date"><span class="chip-swatch" aria-hidden="true"></span>{seasonWord}</p>
+				<p class="date"><SeasonChip {season} onOffice /></p>
 			{/if}
 		</div>
 	</header>
@@ -165,7 +166,7 @@
 				</section>
 			{/if}
 
-			<section class="piece choices" id="choices">
+			<section class="piece choices" id="choices" data-tour="faith-choices">
 				<Card sem="faith" title="Your choices" pad="md">
 					<ul class="switches">
 						{#each switches as s (s.key)}
@@ -253,12 +254,6 @@
 		margin: var(--s-3) 0 0;
 		color: var(--office-ink2);
 		font-size: var(--t-base);
-	}
-	.chip-swatch {
-		width: var(--s-3);
-		height: var(--s-3);
-		border-radius: var(--r-pill);
-		background: color-mix(in srgb, var(--season-mark) 45%, var(--office-ink));
 	}
 	.season-line {
 		display: flex;

@@ -330,12 +330,13 @@ export async function runPullLines(db: D1Database, env: Env, now = new Date()): 
 		const today = todayIso(now);
 		// #devotions: the day's reading, composed by faith-hooks.ts.
 		try {
-			const [{ loadFaith }, { devotionsLine }] = await Promise.all([
+			const [{ loadFaith, officeOnFile }, { devotionsLine }] = await Promise.all([
 				import('./faith.js'),
 				import('./faith-hooks.js')
 			]);
-			const d = devotionsLine(await loadFaith(db, today, now, 'hub'));
-			if (d) await post(line('devotions', [d.date], hubRoomId('devotions'), d.text, '/my/faith'));
+			const [f, office] = await Promise.all([loadFaith(db, today, now, 'hub'), officeOnFile(db)]);
+			const d = devotionsLine(f, office);
+			if (d) await post(line('devotions', [d.date], hubRoomId('devotions'), d.text, d.href));
 		} catch {
 			/* the faith pages are optional */
 		}

@@ -83,6 +83,10 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 			case 'chat':
 				cells.push({ key: 'chat', want: 5, tablet: 6 });
 				break;
+			case 'pray':
+				// Beside Today's faith: 5 + 7 from 1280px, the full width on a tablet.
+				cells.push({ key: 'pray', want: 5, tablet: 12 });
+				break;
 			case 'faith':
 				cells.push({ key: 'faith', want: 7, tablet: 12 });
 				break;

@@ -201,6 +201,18 @@ export const teamWorkspace: readonly NavItem[] = [
 		cap: 'chat.read',
 		chat: true
 	},
+	// Prayer (docs/REFERENCE.md "Faith across the hub"): today's reading and the Daily Office. Not
+	// learning (the Academy is job training), not a Sunday duty (Schedule): it sits in Talk beside
+	// Chat, where #devotions lives. The office is a focused screen, so it lights this item.
+	{
+		href: '/my/faith',
+		label: 'Prayer',
+		icon: 'book',
+		section: 'team',
+		group: 'talk',
+		bar: false,
+		also: ['/my/office']
+	},
 	// Ask the Media Team for work and follow your requests (docs/REFERENCE.md "Media requests").
 	{
 		href: '/my/requests',
@@ -577,6 +589,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/team': 'Who is on the team',
 	'/my/news': 'What the team needs to know',
 	'/my/chat': 'Rooms for your teams',
+	'/my/faith': 'Today’s reading and the Daily Office',
 	'/my/requests': 'Ask the Media Team for work',
 	'/my/shoots': 'Photo and video jobs to pick up',
 	'/my/series': 'What we are preaching and when',

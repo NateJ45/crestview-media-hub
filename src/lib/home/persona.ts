@@ -101,7 +101,9 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 
 function withFaith(ids: readonly ModuleId[]): ModuleId[] {
 	const at = ids.indexOf('new-since');
-	return at < 0 ? [...ids, 'faith'] : [...ids.slice(0, at + 1), 'faith', ...ids.slice(at + 1)];
+	// Pray now and Today's faith share a row (5 + 7 columns) right after "New since".
+	const faith: ModuleId[] = ['pray', 'faith'];
+	return at < 0 ? [...ids, ...faith] : [...ids.slice(0, at + 1), ...faith, ...ids.slice(at + 1)];
 }
 
 /** Sunday mode's four phase modules: each draws only in its own phase. */
@@ -124,7 +126,14 @@ export const LIVE_MODULES: readonly ModuleId[] = ['greeting', 'next', 'help', ..
  * duty that morning and in every `during` phase. By registry key, so it holds when 4b and 4c
  * land their modules. Modules that do not exist yet are simply never in the list to hide.
  */
-export const HIDDEN_ON_DAY: readonly ModuleId[] = ['resume', 'note', 'new-since', 'invite', 'chat'];
+export const HIDDEN_ON_DAY: readonly ModuleId[] = [
+	'resume',
+	'note',
+	'new-since',
+	'invite',
+	'chat',
+	'pray'
+];
 
 /** Everything but these folds away for someone on duty while the service is on. */
 export const KEPT_ON_DUTY_DURING: readonly ModuleId[] = ['greeting', ...SUNDAY_IDS];
