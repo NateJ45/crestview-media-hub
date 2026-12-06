@@ -18,6 +18,7 @@ import {
 	type FieldCard,
 	type FieldCardJob
 } from '#lib/field-cards.js';
+import { cleanSituations, type SituationKey } from '#lib/shot-list.js';
 import {
 	BUILT_IN_NOTE,
 	archive,
@@ -217,4 +218,13 @@ export async function setTick(
 			.bind(at, person, shootId, card.job, item)
 			.run();
 	return { ok: true };
+}
+
+/** The tricky-bit keys a shoot lists, so its card opens those sections first. */
+export async function shootSituations(db: D1Database, shootId: string): Promise<SituationKey[]> {
+	const r = await db
+		.prepare(`SELECT situations FROM shoots WHERE id = ?`)
+		.bind(shootId)
+		.first<{ situations: string | null }>();
+	return cleanSituations(r?.situations ?? '');
 }

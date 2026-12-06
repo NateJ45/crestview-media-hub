@@ -12,7 +12,15 @@
 	let {
 		rows
 	}: {
-		rows: { id: string; date: string; title: string; when: string; pipeline: Pipeline }[];
+		rows: {
+			id: string;
+			date: string;
+			title: string;
+			when: string;
+			/** "Upload by Sunday 27 December" or "Was due ...", empty with no date. */
+			uploadWords?: string;
+			pipeline: Pipeline;
+		}[];
 	} = $props();
 
 	const LAMP: Record<PipeLamp, string> = {
@@ -31,7 +39,7 @@
 				<DateTile date={r.date} tone="none" />
 				<div class="what">
 					<h3 class="t">{r.title}</h3>
-					<p class="when">{r.when}</p>
+					<p class="when">{r.when}{r.uploadWords ? `. ${r.uploadWords}` : ''}</p>
 				</div>
 				<StatusChip state={summaryState(r.pipeline)} label={r.pipeline.summary} />
 			</div>

@@ -7,6 +7,7 @@
 //   coordinator gaps, confirmations, arrivals (switch on), the live run, then their own job
 //   stream-only youth and anyone with no team: the stream link
 import type { Persona } from '../types.js';
+import type { ShootDayData } from '../shoot-day.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { SundayBlock, SundayData, SundayService, SundayView, SundayWho } from './types.js';
 
@@ -61,7 +62,12 @@ export function servingWith(data: SundayData) {
 }
 
 /** The blocks for one phase, in order. Empty = nothing to say (the card is not drawn). */
-export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayData): SundayBlock[] {
+export function sundayBlocks(
+	who: SundayWho,
+	phase: SundayPhase,
+	data: SundayData,
+	shootDay: ShootDayData | null = null
+): SundayBlock[] {
 	const station = (compact: boolean): SundayBlock => ({
 		type: 'station',
 		jobs: data.jobs,
@@ -82,11 +88,20 @@ export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayDat
 	// whole day's list stands in.
 	const people = servingWith(data);
 	const withBlock: SundayBlock = people.length ? { type: 'with', people } : whoBlock;
+	// A shoot the viewer holds a spot on joins their station (docs/SHOOT-DAY-PLAN.md part 6): the
+	// full card, never a second lead. Someone with no station gets it from the home module instead.
+	const day: SundayBlock[] =
+		shootDay && mine
+			? [{ type: 'shoot', shoot: data.shoot, shots: data.shots, day: shootDay }]
+			: [];
 
 	if (phase === 'eve') {
 		// "No other change to home": only someone with a job tomorrow gets the calm card.
 		return mine
-			? [{ type: 'tomorrow', jobs: data.jobs, confirmed: data.confirmed, orderIn: data.orderIn }]
+			? [
+					{ type: 'tomorrow', jobs: data.jobs, confirmed: data.confirmed, orderIn: data.orderIn },
+					...day
+				]
 			: [];
 	}
 	if (phase === 'after') return who === 'stream-only' ? [] : after;
@@ -96,9 +111,11 @@ export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayDat
 			return [
 				station(false),
 				withBlock,
-				...(phase === 'arrive' && creativeDuty(data)
-					? [{ type: 'shoot', shoot: data.shoot, shots: data.shots } as SundayBlock]
-					: []),
+				...(day.length
+					? day
+					: phase === 'arrive' && creativeDuty(data)
+						? [{ type: 'shoot', shoot: data.shoot, shots: data.shots } as SundayBlock]
+						: []),
 				// A run being called (shelved for now) still gets its follow card.
 				...(phase === 'during' && data.run
 					? [{ type: 'follow', run: data.run } as SundayBlock]
@@ -113,7 +130,9 @@ export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayDat
 				: [stream, whoBlock];
 		case 'coordinator':
 			// A leader with a job is a volunteer first that morning: their station, then the team.
-			return mine ? [station(false), withBlock, coordinatorBlock(data)] : [coordinatorBlock(data)];
+			return mine
+				? [station(false), withBlock, ...day, coordinatorBlock(data)]
+				: [coordinatorBlock(data)];
 		case 'stream-only':
 			return [stream];
 	}
@@ -122,10 +141,11 @@ export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayDat
 export function sundayView(
 	persona: Persona,
 	phase: SundayPhase,
-	data: SundayData
+	data: SundayData,
+	shootDay: ShootDayData | null = null
 ): SundayView | null {
 	const who = sundayWho(data, persona);
-	const blocks = sundayBlocks(who, phase, data);
+	const blocks = sundayBlocks(who, phase, data, shootDay);
 	if (!blocks.length) return null;
 	return { kind: 'sunday', phase, who, duty: data.jobs.length > 0, blocks };
 }

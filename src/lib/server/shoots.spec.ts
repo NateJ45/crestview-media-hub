@@ -1,6 +1,7 @@
 // The shoot board over the real migrations (node:sqlite). Placeholder names only.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { briefLines, shootViews, spotsWords } from '#lib/shoots.js';
+import { addDays, shootViews, spotsWords, uploadByWords } from '#lib/shoots.js';
+import { shotListWords } from '#lib/shot-list.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import {
 	claimShoot,
@@ -239,11 +240,51 @@ describe('the calendar and brief helpers', () => {
 		expect((await myUpcomingShoots(db, 'Sam', TODAY)).map((s) => s.title)).toEqual(['A']);
 	});
 
-	it('turns the brief into shot-list lines', () => {
-		expect(briefLines('- Wide of the room\n\n2. Welcome table\n* Choir')).toEqual([
+	it('turns the brief into plain shot-list words (old lists too)', () => {
+		expect(shotListWords('- Wide of the room\n\n2. Welcome table\n* Choir')).toEqual([
 			'Wide of the room',
 			'Welcome table',
 			'Choir'
 		]);
+	});
+
+	it('stores the upload date and the tricky bits, and reads them back', async () => {
+		const made = await createShoot(
+			db,
+			form({ uploadBy: '2026-12-09', situations: 'food,low-light,nope' }),
+			'Nathan'
+		);
+		if (!made.ok) throw new Error('expected ok');
+		expect(made.shoot.uploadBy).toBe('2026-12-09');
+		expect(made.shoot.situations).toEqual(['low-light', 'food']);
+		const edited = await updateShoot(
+			db,
+			made.shoot.id,
+			form({ uploadBy: '', situations: '' }),
+			'Nathan'
+		);
+		if (!edited.ok) throw new Error('expected ok');
+		expect(edited.shoot.uploadBy).toBeNull();
+		expect(edited.shoot.situations).toEqual([]);
+	});
+
+	it('refuses an upload date before the shoot or not a date', async () => {
+		for (const uploadBy of ['2026-12-01', 'soon', '2026-02-31']) {
+			const r = await createShoot(db, form({ uploadBy }), 'Nathan');
+			expect(r).toEqual({ ok: false, problem: 'upload' });
+		}
+	});
+
+	it('says Upload by, then Was due once it has passed, never anything red', () => {
+		const day = (d: string) => d;
+		expect(uploadByWords({ uploadBy: '2026-12-09' }, '2026-12-08', day)).toBe(
+			'Upload by 2026-12-09'
+		);
+		expect(uploadByWords({ uploadBy: '2026-12-09' }, '2026-12-09', day)).toBe(
+			'Upload by 2026-12-09'
+		);
+		expect(uploadByWords({ uploadBy: '2026-12-09' }, '2026-12-10', day)).toBe('Was due 2026-12-09');
+		expect(uploadByWords({ uploadBy: null }, '2026-12-10', day)).toBe('');
+		expect(addDays('2026-12-24', 3)).toBe('2026-12-27');
 	});
 });

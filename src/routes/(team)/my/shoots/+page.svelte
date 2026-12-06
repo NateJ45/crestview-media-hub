@@ -24,14 +24,17 @@
 	} from '#lib/components/ui/index.js';
 	import {
 		KIND_WORDS,
-		briefLines,
 		isClosed,
 		jobsFor,
 		spotsLeft,
 		spotsWords,
 		timeWords,
+		uploadByWords,
 		type ShootJob
 	} from '#lib/shoots.js';
+	import TrickyBits from '#lib/components/shoots/TrickyBits.svelte';
+	import ShotList from '#lib/components/shoots/ShotList.svelte';
+	import { onMount } from 'svelte';
 
 	import FieldCardLink from '#lib/components/creative/FieldCardLink.svelte';
 	import WhereToStand from '#lib/components/creative/WhereToStand.svelte';
@@ -45,7 +48,7 @@
 	import Facts from '#lib/components/events/Facts.svelte';
 	import ShootPipeline from '#lib/components/team/ShootPipeline.svelte';
 	import { toast } from '#lib/toast.svelte.js';
-	import { menuAction } from '#lib/forms/enhance.js';
+	import { menuAction, postAction } from '#lib/forms/enhance.js';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -100,6 +103,32 @@
 	}
 
 	let chatOpen = $state(false);
+
+	// Shared shot ticks: the crew's ticks come with the list (first names), and one tap writes
+	// one tick (the server needs a live spot on the shoot). Only shoots in Upcoming or Mine carry
+	// them; the progress line and the ticks are not drawn for a past one.
+	const tickable = $derived(new Set([...data.upcoming, ...data.mine].map((s) => s.id)));
+	let tickBusy = $state<string | null>(null);
+	async function tick(s: Row, key: string, on: boolean) {
+		tickBusy = key;
+		try {
+			await postAction(`?/tick&id=${s.id}`, { key, on: on ? '1' : '0' });
+		} catch (e) {
+			toast.show({ message: e instanceof Error ? e.message : 'That did not save.' });
+		} finally {
+			tickBusy = null;
+		}
+	}
+	// The clock, for the section that fits the time (only on the day of the shoot).
+	const hhmm = () => {
+		const d = new Date();
+		return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+	};
+	let clock = $state(hhmm());
+	onMount(() => {
+		const t = setInterval(() => (clock = hhmm()), 60_000);
+		return () => clearInterval(t);
+	});
 
 	const mine = (s: Row) => s.claims.find((c) => c.mine);
 	type Done = {
@@ -180,7 +209,12 @@
 					<Skeleton variant="rows" lines={4} label="Loading the pipeline" />
 				{:then rows}
 					{#if rows.length}
-						<ShootPipeline {rows} />
+						<ShootPipeline
+							rows={rows.map((r) => ({
+								...r,
+								uploadWords: uploadByWords(r, data.today, fmtDay)
+							}))}
+						/>
 					{:else}
 						<EmptyState title="No recent shoots yet" icon="camera">
 							When a shoot has happened, this shows how far its pictures have got: uploaded,
@@ -304,17 +338,35 @@
 				rows={[
 					{ label: 'When', value: `${fmtDay(selected.date)}, ${timeWords(selected)}` },
 					{ label: 'Where', value: selected.place },
-					{ label: 'Kind', value: KIND_WORDS[selected.kind] }
+					{ label: 'Kind', value: KIND_WORDS[selected.kind] },
+					...(selected.uploadBy
+						? [{ label: 'Pictures', value: uploadByWords(selected, data.today, fmtDay) }]
+						: [])
 				]}
 			/>
 
 			{#if problem}<Notice bad>{problem}</Notice>{/if}
 
-			{#if briefLines(selected.brief).length}
+			{#if selected.situations.length}
+				<h3>Tricky bits</h3>
+				<TrickyBits
+					situations={selected.situations}
+					shoot={selected.id}
+					job={m?.job ?? (selected.kind === 'video' ? 'video' : 'photo')}
+				/>
+			{/if}
+
+			{#if selected.brief.trim()}
 				<h3>Shot list</h3>
-				<ul class="shots">
-					{#each briefLines(selected.brief) as line, i (i)}<li>{line}</li>{/each}
-				</ul>
+				<ShotList
+					brief={selected.brief}
+					job={m?.job ?? null}
+					ticks={tickable.has(selected.id) ? (data.ticks[selected.id] ?? {}) : undefined}
+					canTick={!!m && tickable.has(selected.id)}
+					onTick={(key, on) => tick(selected, key, on)}
+					busyKey={tickBusy}
+					now={selected.date === data.today ? clock : null}
+				/>
 			{/if}
 
 			{#if m}<FieldCardLink job={m.job} shoot={selected.id} />{/if}
@@ -455,15 +507,7 @@
 	.detail ul {
 		margin: 0;
 	}
-	.shots,
 	.who {
 		padding-left: var(--s-5);
-	}
-	.quiet {
-		color: var(--ink2);
-	}
-	.album {
-		color: var(--acc);
-		font-weight: var(--w-semi);
 	}
 </style>

@@ -38,7 +38,8 @@
 		problems,
 		name,
 		addLabel = 'Add an item',
-		uid = 'le'
+		uid = 'le',
+		fixed = false
 	}: {
 		items: T[];
 		fields: ListField[];
@@ -55,6 +56,8 @@
 		addLabel?: string;
 		/** Prefix for element ids, when two editors share a page. */
 		uid?: string;
+		/** A set list (one item per known key): editing only, no add, move or archive. */
+		fixed?: boolean;
 	} = $props();
 
 	/** A list this long gets the find field. */
@@ -200,23 +203,23 @@
 							{#if bad}<span class="flag">Needs a look</span>{/if}
 							<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 						</button>
-						<span class="acts">
-							<IconButton
-								icon="arrow-up"
-								label="Move {title(it)} up"
-								data-move="-1"
-								disabled={!!q || !canMove(items, it.id, -1)}
-								onclick={() => move(it, -1)}
-							/>
-							<IconButton
-								icon="arrow-down"
-								label="Move {title(it)} down"
-								data-move="1"
-								disabled={!!q || !canMove(items, it.id, 1)}
-								onclick={() => move(it, 1)}
-							/>
-							<IconButton icon="inbox" label="Archive {title(it)}" onclick={() => archive(it)} />
-						</span>
+						{#if !fixed}<span class="acts">
+								<IconButton
+									icon="arrow-up"
+									label="Move {title(it)} up"
+									data-move="-1"
+									disabled={!!q || !canMove(items, it.id, -1)}
+									onclick={() => move(it, -1)}
+								/>
+								<IconButton
+									icon="arrow-down"
+									label="Move {title(it)} down"
+									data-move="1"
+									disabled={!!q || !canMove(items, it.id, 1)}
+									onclick={() => move(it, 1)}
+								/>
+								<IconButton icon="inbox" label="Archive {title(it)}" onclick={() => archive(it)} />
+							</span>{/if}
 					</div>
 					{#if isOpen}
 						<div class="body" id="{uid}-{it.id}" in:rise>
@@ -292,9 +295,11 @@
 			{/each}
 		</ol>
 
-		<div class="add">
-			<Button variant="quiet" icon="plus" data-add onclick={add}>{addLabel}</Button>
-		</div>
+		{#if !fixed}
+			<div class="add">
+				<Button variant="quiet" icon="plus" data-add onclick={add}>{addLabel}</Button>
+			</div>
+		{/if}
 	</div>
 
 	{#if archived.length}

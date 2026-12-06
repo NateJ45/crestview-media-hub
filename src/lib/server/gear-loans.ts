@@ -12,6 +12,7 @@ import {
 	type KitLoan
 } from '#lib/kit.js';
 import { audit } from './db.js';
+import { churchClock } from '#lib/service-status.js';
 
 interface LoanRow {
 	id: string;
@@ -221,4 +222,30 @@ export async function kitBoard(db: D1Database, person: string, leader: boolean) 
 		leader ? allKitOut(db, person) : Promise.resolve([] as KitLine[])
 	]);
 	return { mine, shelf, everything };
+}
+
+/**
+ * The people who still hold an open loan taken for a shoot: tied to it (`shoot_id`) or taken on
+ * its day. Read only, rota names (the shoot reminders match them to claims). Nothing about the
+ * gear leaves this function.
+ */
+export async function kitHolders(
+	db: D1Database,
+	shootId: string,
+	date: string
+): Promise<Set<string>> {
+	// taken_at is UTC; "its day" is the church's day, so read a day either side and judge each loan
+	// on the church clock (an evening loan is already the next day in UTC).
+	const { results } = await db
+		.prepare(
+			`SELECT l.person, l.shoot_id, l.taken_at FROM gear_loans l
+			 WHERE ${OPEN} AND (l.shoot_id = ?1 OR substr(l.taken_at, 1, 10) BETWEEN date(?2, '-1 day') AND date(?2, '+1 day'))`
+		)
+		.bind(shootId, date)
+		.all<{ person: string; shoot_id: string | null; taken_at: string }>();
+	return new Set(
+		results
+			.filter((r) => r.shoot_id === shootId || churchClock(new Date(r.taken_at)).date === date)
+			.map((r) => r.person)
+	);
 }

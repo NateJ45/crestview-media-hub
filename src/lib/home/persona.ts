@@ -135,7 +135,9 @@ export const ORDERS = Object.fromEntries(
 	Object.entries(BASE).map(([persona, ids]) => [
 		persona,
 		// The quiet rows (the day's prayer, the help door) close the page, above "Get set up".
-		withPlaces(withFaith(ids)).flatMap((id) => (id === 'greeting' ? [id, ...SUNDAY_IDS] : [id]))
+		withPlaces(withFaith(ids)).flatMap((id) =>
+			id === 'greeting' ? [id, 'shoot-day', ...SUNDAY_IDS] : [id]
+		)
 	])
 ) as unknown as Record<Persona, readonly ModuleId[]>;
 

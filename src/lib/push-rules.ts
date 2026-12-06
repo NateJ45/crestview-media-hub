@@ -59,7 +59,12 @@ export function isQuiet(now: Date): boolean {
  */
 export function pushable(item: Pick<NoticeItem, 'kind' | 'priority' | 'unread'>): boolean {
 	if (!item.unread || !kindMeta(item.kind).push) return false;
-	return item.priority === 'answer' || (item.kind === 'sunday' && item.priority === 'heads');
+	return (
+		item.priority === 'answer' ||
+		(item.kind === 'sunday' && item.priority === 'heads') ||
+		// A step of the lead-up to your own shoot (shoot-reminders.ts): a heads-up that may go.
+		(item.kind === 'shoot-reminder' && item.priority === 'heads')
+	);
 }
 
 export interface PushMessage {
@@ -80,6 +85,10 @@ function words(item: NoticeItem): PushMessage {
 		case 'confirm':
 		case 'sunday':
 			// About the reader's own jobs only (schedule-notices.ts never names anyone else).
+			return { title: item.title, body: item.detail, url };
+		case 'shoot-reminder':
+			// The shoot's own title, time and place and the reader's own times, filled in from fixed
+			// tokens when the reminder is made (shoot-reminders.ts): never another person's name.
 			return { title: item.title, body: item.detail, url };
 		case 'meeting':
 			return {
