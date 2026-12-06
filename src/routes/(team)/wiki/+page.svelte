@@ -1,18 +1,16 @@
 <script lang="ts">
 	import { can } from '#lib/capabilities.js';
 	// Guides home, an Academy view for the team and worship team (church staff off the rota
-	// get the plain "Guides" header): search first, then what to do when something is wrong, then
-	// the sections and what changed lately. On a phone the search is a full-width pill under the
-	// chips (the header action from 1024px) and "Recently updated" shows three rows (wave 2.8).
+	// get the plain "Guides" header). 2026-12-05 polish, after help-centre homes: one wide
+	// search field first, then the sections as equal cards in the main column, and a side column
+	// with "Something's wrong?", the reader's own unfinished guides and what changed lately.
+	// Under 1024px the side column stacks: Something's wrong first, sections, then the rest.
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
-	import SectionCards from '#lib/components/wiki/SectionCards.svelte';
-	import TroubleRows from '#lib/components/wiki/TroubleRows.svelte';
+	import GuidesBoard from '#lib/components/wiki/GuidesBoard.svelte';
 	import LibrarySwitch from '#lib/components/library/LibrarySwitch.svelte';
 	import { hasAcademy } from '#lib/team.js';
-	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
-	import SearchPill from '#lib/components/wiki/SearchPill.svelte';
-	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
-	import { flattenTree, recentlyUpdated, relativeDate } from '#lib/wiki/reader.js';
+	import { Button, Card, EmptyState, PageHeader } from '#lib/components/ui/index.js';
+	import { flattenTree, recentlyUpdated } from '#lib/wiki/reader.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -23,6 +21,13 @@
 		all.filter((p) => p.area === 'troubleshooting' && !all.some((q) => q.parentId === p.id))
 	);
 	const recent = $derived(recentlyUpdated(all, 5));
+	// Only guides in the tree (live and published) are ever named.
+	const going = $derived(
+		data.reading.going
+			.map((r) => ({ page: all.find((p) => p.id === r.pageId), percent: r.percent }))
+			.filter((g): g is { page: (typeof all)[number]; percent: number } => !!g.page)
+			.slice(0, 3)
+	);
 	const academy = $derived(hasAcademy(data.myRoles));
 	const lede = 'Step-by-step help for Sunday mornings, written by the people who run them.';
 	const canEdit = $derived(can(data.myRoles, 'worship.guides'));
@@ -30,28 +35,14 @@
 
 <svelte:head><title>Guides · Crestview Media Team</title></svelte:head>
 
-{#snippet search()}
-	{#if data.tree.length}
-		<span class="head-search">
-			<Button data-tour="guides-search" icon="search" onclick={() => openSearch()}>
-				Search the guides
-			</Button>
-		</span>
-	{/if}
-{/snippet}
-
 {#if academy}
-	<AcademyHeader current="/my/learn/library" title="Guides" {lede} actions={search} />
+	<AcademyHeader current="/my/learn/library" title="Guides" {lede} />
 {:else}
-	<PageHeader title="Guides" {lede} actions={search} />
+	<PageHeader title="Guides" {lede} />
 {/if}
 
 {#if can(data.myRoles, 'library.read')}
-	<LibrarySwitch current="guides" />
-{/if}
-
-{#if data.tree.length}
-	<SearchPill />
+	<LibrarySwitch current="guides" desktopOnly />
 {/if}
 
 {#if data.tree.length === 0}
@@ -70,48 +61,15 @@
 		</EmptyState>
 	</Card>
 {:else}
-	<div class="board">
-		{#if fixes.length}
-			<TroubleRows {fixes} door={can(data.myRoles, 'gear.read')} />
-		{/if}
-
-		<SectionCards tree={data.tree} {academy} />
-
-		{#if recent.length}
-			<Card tour="guides-recent" title="Recently updated" pad="flush">
-				<ul class="ui-list recent">
-					{#each recent as p (p.id)}
-						<ListRow
-							title={p.title}
-							meta={`${relativeDate(p.updatedAt)}${p.updatedBy && p.updatedBy !== 'Import' ? `, by ${p.updatedBy}` : ''}`}
-							href="/wiki/{p.slug}"
-						/>
-					{/each}
-				</ul>
-			</Card>
-		{/if}
-	</div>
+	<GuidesBoard
+		tree={data.tree}
+		count={all.length}
+		{fixes}
+		door={can(data.myRoles, 'gear.read')}
+		{academy}
+		read={data.reading.read}
+		docs={can(data.myRoles, 'library.read')}
+		{going}
+		{recent}
+	/>
 {/if}
-
-<style>
-	.board {
-		display: flex;
-		flex-direction: column;
-		gap: var(--gutter);
-	}
-	/* The header's search button shows from 1024px; under that the pill (wiki/SearchPill). */
-	.head-search {
-		display: none;
-	}
-	@media (min-width: 1024px) {
-		.head-search {
-			display: contents;
-		}
-	}
-	/* Three recent rows on a phone, five from 1024px. */
-	@media (max-width: 1023.98px) {
-		.recent > :global(li:nth-child(n + 4)) {
-			display: none;
-		}
-	}
-</style>

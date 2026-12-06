@@ -23,6 +23,9 @@
 	import VoiceButton from './VoiceButton.svelte';
 	import { isQuestion } from '#lib/search/question.js';
 	import Results from './Results.svelte';
+	import FacetRail from './FacetRail.svelte';
+	import { linkMenu } from '../ui/context-menu.svelte.js';
+	import type { ViewHit } from '#lib/search/view.js';
 	import { sem } from '#lib/semantics.js';
 	import { moveRow } from './keys.js';
 	import { landing } from './landing.js';
@@ -68,6 +71,8 @@
 	// A help card stays first for someone with something going wrong.
 	const answerOnTop = $derived(autoAnswer && !result?.symptom);
 
+	// A few searches to start from on the empty page: symptoms and jobs, never a person.
+	const STARTS = ['no sound', 'slides', 'stream', 'camera', "who's on this Sunday"];
 	function href(next: Partial<Filters> & { q?: string }) {
 		const p = new URLSearchParams();
 		const all = { q: data.q, ...data.filters, ...next };
@@ -102,6 +107,38 @@
 	const moreOn = $derived(moreRows.filter((r) => data.filters[r.key]).length);
 	let filtersOpen = $state(false);
 
+	// The rail from 1024px: the same filters as plain links, the chosen one marked.
+	const railRows = $derived(
+		rows.map((r) => ({
+			key: r.key,
+			label: r.label,
+			all: href({ [r.key]: '' }),
+			chosen: data.filters[r.key] ?? '',
+			options: r.options.map((o) => ({
+				...o,
+				href: href({ [r.key]: o.value }),
+				icon: r.key === 'kind' ? sem(`find-${o.value}`).icon : undefined
+			}))
+		}))
+	);
+	const anyFilter = $derived(Object.values(data.filters).some(Boolean));
+	// With every kind showing, each group shows its best few and says how many more there are:
+	// "See all" narrows to that kind. One kind chosen shows all of it.
+	const perGroup = $derived(data.filters.kind ? undefined : 4);
+	const total = $derived(result?.total ?? 0);
+
+	/** A result's own menu: open, new tab, copy link, then "Show only <kind>". */
+	function rowmenu(h: ViewHit, kind: string, label: string) {
+		if (/^https?:/.test(h.href)) return null;
+		return linkMenu(
+			h.title,
+			h.href,
+			!data.filters.kind && kind !== 'wrong'
+				? [{ label: `Show only ${label.toLowerCase()}`, icon: 'list', href: href({ kind }) }]
+				: []
+		);
+	}
+
 	function onSubmit(e: SubmitEvent) {
 		e.preventDefault();
 		void goto(`/search?q=${encodeURIComponent(typed.trim())}`);
@@ -121,6 +158,15 @@
 		);
 	}
 
+	// Down arrow in the search field goes to the first result, as in the Ctrl K search.
+	function intoResults(e: KeyboardEvent) {
+		if (e.key !== 'ArrowDown' || (e.target as HTMLElement).id !== 'search-q') return;
+		const first = list?.querySelector<HTMLElement>('a.row');
+		if (!first) return;
+		e.preventDefault();
+		first.focus();
+	}
+
 	function choose(_e: MouseEvent, h: { uid: string } | null) {
 		landing.expect();
 		rememberQuery(data.q);
@@ -134,9 +180,20 @@
 		serif={false}
 		sem="searches"
 		lede="Guides, checklists, help cards, gear, news and more, as far as you may see them."
+		status={data.q && result && !nothing
+			? `${total} ${total === 1 ? 'result' : 'results'}`
+			: undefined}
 	/>
 
-	<form class="find" action="/search" method="get" role="search" onsubmit={onSubmit}>
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions (the key belongs to the search field inside) -->
+	<form
+		class="find"
+		action="/search"
+		method="get"
+		role="search"
+		onsubmit={onSubmit}
+		onkeydown={intoResults}
+	>
 		<Field
 			label="Search for"
 			id="search-q"
@@ -210,68 +267,82 @@
 				{/each}
 			</div>
 		</Sheet>
-		<div class="filters">
-			{#each rows as r (r.key)}
-				<div class="filter">
-					<span class="f-label" aria-hidden="true">{r.label}</span>
-					<ChipRow label={r.label}>{@render chipsOf(r, false)}</ChipRow>
-				</div>
-			{/each}
-		</div>
 	{/if}
 
-	{#if result?.corrected}
-		<p class="said" role="status">Showing results for "{result.corrected}"</p>
-	{:else if result?.partial}
-		<p class="said" role="status">Nothing has every word. These have some of them.</p>
-	{/if}
-	{#if result}
-		<p class="visually-hidden" aria-live="polite">{result.total} results</p>
-	{/if}
-
-	{#if answerOnTop}
-		<AnswerCard q={data.q} auto results={!nothing} />
-	{/if}
-
-	<div class="out" bind:this={list} onkeydown={onKey} role="presentation">
-		{#if !data.q}
-			<EmptyState title="Type a word or two" icon="search">
-				Try "no sound", "who's on sound this Sunday" or the name of a guide. To search team chat,
-				add from:name, in:room, has:file, has:picture, has:link, after:2026-12-01 or
-				before:2026-12-31.
-			</EmptyState>
-		{:else if nothing}
-			<EmptyState
-				title={chatChips.length ? 'No chat message matches' : `No page matches "${data.q}"`}
-				icon="search"
-			>
-				Try fewer words, or a different word for the same thing. Or try one of these.
-			</EmptyState>
-			<div class="try"><TryNext /></div>
-		{:else if result}
-			<Results
-				{groups}
-				answer={result.answer}
-				structured={result.structured}
-				columns
-				onchoose={choose}
-				onmore={(kind) => (kind === 'wrong' ? href({ kind: 'help' }) : href({ kind }))}
-			>
-				{#snippet lead()}
-					{#if autoAnswer && !answerOnTop}<AnswerCard q={data.q} auto results />{/if}
-				{/snippet}
-			</Results>
+	<div class="layout" class:has-rail={rows.length > 0 && !!result}>
+		{#if rows.length && result}
+			<div class="rail-col">
+				<FacetRail
+					rows={railRows}
+					clear={anyFilter ? href({ kind: '', job: '', room: '', status: '' }) : undefined}
+				/>
+			</div>
 		{/if}
-	</div>
+		<div class="main">
+			{#if result?.corrected}
+				<p class="said" role="status">Showing results for "{result.corrected}"</p>
+			{:else if result?.partial}
+				<p class="said" role="status">Nothing has every word. These have some of them.</p>
+			{/if}
+			{#if result}
+				<p class="visually-hidden" aria-live="polite">{result.total} results</p>
+			{/if}
 
-	{#if answerable && !autoAnswer}
-		<AnswerCard q={data.q} />
-	{:else if !data.ask.on && data.ask.canTurnOn && data.q}
-		<p class="said">
-			Answers from the guides are off. They can be turned on under
-			<a href="/admin/switches#search">Switches, Search</a>.
-		</p>
-	{/if}
+			{#if answerOnTop}
+				<AnswerCard q={data.q} auto results={!nothing} />
+			{/if}
+
+			<div class="out" bind:this={list} onkeydown={onKey} role="presentation">
+				{#if !data.q}
+					<EmptyState title="Type a word or two" icon="search">
+						A symptom, a job or the name of a guide. Or start with one of these.
+					</EmptyState>
+					<ul class="starts" aria-label="Searches to start with">
+						{#each STARTS as s (s)}
+							<li><a class="start" href={href({ q: s })}>{s}</a></li>
+						{/each}
+					</ul>
+					<div class="try"><TryNext /></div>
+					<p class="tip">
+						To search team chat, add from:name, in:room, has:file, has:picture, has:link,
+						after:2026-12-01 or before:2026-12-31.
+					</p>
+				{:else if nothing}
+					<EmptyState
+						title={chatChips.length ? 'No chat message matches' : `No page matches "${data.q}"`}
+						icon="search"
+					>
+						Try fewer words, or a different word for the same thing. Or try one of these.
+					</EmptyState>
+					<div class="try"><TryNext /></div>
+				{:else if result}
+					<Results
+						{groups}
+						answer={result.answer}
+						structured={result.structured}
+						columns
+						limit={perGroup}
+						{rowmenu}
+						onchoose={choose}
+						onmore={(kind) => (kind === 'wrong' ? href({ kind: 'help' }) : href({ kind }))}
+					>
+						{#snippet lead()}
+							{#if autoAnswer && !answerOnTop}<AnswerCard q={data.q} auto results />{/if}
+						{/snippet}
+					</Results>
+				{/if}
+			</div>
+
+			{#if answerable && !autoAnswer}
+				<AnswerCard q={data.q} />
+			{:else if !data.ask.on && data.ask.canTurnOn && data.q}
+				<p class="said">
+					Answers from the guides are off. They can be turned on under
+					<a href="/admin/switches#search">Switches, Search</a>.
+				</p>
+			{/if}
+		</div>
+	</div>
 </div>
 
 <style>
@@ -290,12 +361,6 @@
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
-	.filters {
-		display: none;
-		flex-direction: column;
-		gap: var(--s-2);
-		min-width: 0;
-	}
 	.phone-filters,
 	.chat-filters {
 		min-width: 0;
@@ -305,14 +370,37 @@
 		display: none;
 	}
 	@media (min-width: 640px) {
-		.filters {
-			display: flex;
+		.go {
+			display: contents;
 		}
+	}
+	/* From 1024px the filters are the rail beside the results; the chip row is for narrower screens. */
+	.layout,
+	.main {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+	.rail-col {
+		display: none;
+	}
+	@media (min-width: 1024px) {
 		.phone-filters {
 			display: none;
 		}
-		.go {
-			display: contents;
+		.layout.has-rail {
+			display: grid;
+			grid-template-columns: 14rem minmax(0, 1fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+		.rail-col {
+			display: block;
+			align-self: stretch;
+		}
+		.main {
+			max-width: 56rem;
 		}
 	}
 	.sheet-filters {
@@ -331,18 +419,6 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 	}
-	/* One line per filter: its name, then the chips, which scroll sideways if they must. */
-	.filter {
-		display: grid;
-		grid-template-columns: 4rem minmax(0, 1fr);
-		align-items: center;
-		gap: var(--s-2);
-	}
-	.f-label {
-		font-size: var(--t-sm);
-		font-weight: var(--w-bold);
-		color: var(--ink2);
-	}
 	.said {
 		margin: 0;
 		color: var(--ink2);
@@ -356,6 +432,50 @@
 	/* Under the centred empty state, as one centred block of rows. */
 	.try {
 		align-self: center;
-		width: min(100%, 26rem);
+		width: min(100%, 32rem);
+		margin-top: var(--s-4);
+	}
+	.starts {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+	}
+	.start {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		padding: 0 var(--s-4);
+		border: 1px solid var(--ln); /* raw-ok: hairline */
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		font-weight: var(--w-medium);
+		text-decoration: none;
+		transition:
+			background-color var(--dur-1) var(--press),
+			border-color var(--dur-1) var(--press);
+	}
+	@media (hover: hover) {
+		.start:hover {
+			background: var(--accbg);
+			border-color: var(--acc);
+		}
+	}
+	.start:focus-visible {
+		outline: 3px solid var(--sky);
+		outline-offset: 2px;
+	}
+	.tip {
+		align-self: center;
+		width: min(100%, 32rem);
+		margin: var(--s-2) 0 0;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+		text-align: center;
 	}
 </style>

@@ -683,8 +683,7 @@ page, never a second menu.
     (`guestWorkspace`).
   - **Worship workspace** (`/worship`): Schedule: Overview, Order of service. Academy: Academy
     home. Team: News. Phone bar: Overview, Order, Academy, then "More". Same pages and components
-    as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are first names only.
-  - **Coordinator workspace** (`adminGroupsFor`, `src/lib/admin-nav.ts`): seven destinations,
+    as the team's (`OrderSheet`, `NewsList`, `WorshipDocs`); names are first names only. - **Coordinator workspace** (`adminGroupsFor`, `src/lib/admin-nav.ts`): seven destinations,
     each gated by the capability of its pages, none shown empty. "Run the team": **Today**
     (Overview, Church overview), **Schedule** (Sundays, Draft rota, Worship documents, Shoots),
     **People** (Everyone, Roster, Enquiries, Roles), **Academy** (Training, Job paths, Courses,
@@ -1693,9 +1692,25 @@ Lightyear's "Did this answer your question?" at the very end (Mobbin); none copi
   source documents, "In this section" (phone rows under 640px, cards above), previous and
   next, then "Back to search" ("Search the guides" when there was no search). With the aside
   beside the guide, the "This guide" card holds the tools, "Back to search" and "Suggest a fix".
-- **Guides home**: on a phone a full-width "Search the guides" pill (`wiki/SearchPill`) under the chips (the
-  header button from 1024px), sections as phone rows with no picks under 640px, and three
-  "Recently updated" rows (five from 1024px).
+- **Guides home** (rebuilt 2026-12-05, `wiki/GuidesBoard`; patterns from the Navan, Midjourney
+  and Unity help centres, a search field first and topic cards under it, on Mobbin): a wide
+  search field at every width (`wiki/SearchPill`: "Search 22 guides", a hint from 720px, the
+  Ctrl K cap from 1024px; it opens the palette), then from 1280px a two-thirds column of
+  section cards beside a third of "Something's wrong?" (`TroubleRows`: the warm "Fix it now"
+  door to `/my/help` over the fixes), "Pick up where you left off" (the reader's own guides
+  started and not read, a thin bar and "60% read", from `readingFor`; `wiki/GuideShelf`) and
+  "Recently updated". Section cards (`SectionCards`, from 640px) are equal: icon, name, count
+  and ", 2 read", the summary, up to five guides with a tick well (accent on sky when read:
+  never a job colour), then "All n in <section>". On a phone sections stay rows. A guide row's
+  right-click menu adds "All of <section>". The page has no `<style>` of its own.
+- **Guide page** (2026-12-05 polish; patterns from Codecademy's article meta line, Plane's calm
+  document page and Mintlify's inline "Was this page helpful?", on Mobbin): the section is a
+  quiet eyebrow link with a small tile in its colour (`GuideCover`, from 1024px), the meta
+  line reads "1 min read · Last edited ..." (200 words a minute, at least one), the reading
+  column is 44rem. The end is one panel: "Did this guide help?" with Yes and "No, I'm stuck"
+  on its own row, the answer under it, and a foot of "Who to ask", "Suggest a fix" and "Back
+  to search". The "This guide" aside card shows only beside the guide (`pa-beside-only`) so
+  it never folds into an empty card. On touch a heading's copy link is its icon alone.
 - `BlockBody` text is `--t-read` with `--lh-read`, never a fixed size: Large text enlarges a
   guide. The "Enlarge" tag on a picture is always drawn (touch has no hover).
 
@@ -3762,6 +3777,12 @@ the "Conversation with ..." heading of Quo's row menu, Canva's order (open first
 middle, removal last behind a hairline), Fabric's off item that says why, and the hub's own
 `Menu` for the look. No copy of any one of them.
 
+**Shared rows with a menu of their own** (2026-12-05 polish): `ListRow menu` and search
+`Results rowmenu` take a builder and wire it through `optionalMenu`, which does nothing when no
+builder is passed, so every other `ListRow` keeps the link menu and the phone's long press as
+before. Used by `/search` ("Show only <kind>") and the guide
+rows on the guides home ("All of <section>").
+
 **Where a menu opens** (widened 2026-12-05, Nathan: "in all the ways that make sense across
 the entire hub"). Two layers:
 
@@ -4202,7 +4223,7 @@ The third pass (2026-12-05) took its structure from devotional apps (Play Store 
 
 - The palette is a full-height sheet under 1024px (it follows the visual viewport, so the keyboard never covers results) and a panel as tall as its content above. Rows 56px or more.
 - One list component (`search/Results.svelte`): direct answer, answer card, then groups with a count, each row an `IconTile` from `find-<kind>` in `semantics.ts`, the hit words in `<mark>` by offset, job chips in the job colour with icon and word. One row per group is in the Tab order; arrows move through all.
-- `/search`: filters are `ui/Chip` in `ui/ChipRow`, groups side by side on wide screens.
+- `/search` (2026-12-05 polish): from 1024px the filters are a sticky rail beside the results (`search/FacetRail.svelte`: Kind with icons and counts, then Job, Room, Status, the chosen one tinted, "Clear filters"), the same plain links as the phone's one chip row and Filters sheet, which stay under 1024px. Results are ONE column of headed group cards (hairline between rows), each group its best 4 with "See all n" to narrow to that kind (`Results limit`); a kind chosen shows all of it. The header's status says "73 results". A row's place ("where") and its chips share one quiet line. Down arrow in the field goes to the first result. Right-click a result: open, new tab, copy link, "Show only <kind>" (`Results rowmenu`, through `optionalMenu`, so the palette's rows keep the hub's link menu). Empty page: "Type a word or two", five starter searches as pills (symptoms and jobs, never a person), the `TryNext` card, then the chat filter tip. Nothing found: the empty state over the `TryNext` card (one card of rows, icon tile, a line under each saying what is behind it). The palette's key legend is key caps (`kbd`) then the word.
 - A help card leads with "Walk me through it" (solid) under its title: see "Guided fixes".
 - A followed result is scrolled to and lit (`.cv-landed`, `search/Landed.svelte`); no animation under reduced motion. Docs: `docs/SEARCH.md`.
 - **Answer** (`search/AnswerCard.svelte`, 2026-12-02): one card, "Answer" with the search icon over an accent left edge, then the sentences with round numbered citations and the numbered source list, then "Written by a computer from those pages". Waiting is a plain line ("Reading the guides for ..."), never a shimmer. It leads the page for a question and sits directly under the help card for a symptom (`Results` `lead`). With results on screen, no answer is one quiet line with no card chrome. `compact` is the palette version. Nothing found pairs the empty state with `search/TryNext.svelte` rows (icons from `semantics.ts`), never a dead end.
