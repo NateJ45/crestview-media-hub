@@ -41,14 +41,14 @@ describe('room extras', () => {
 	});
 
 	it('gets a room ready with GETs only, and not twice in a row', async () => {
-		const h = harness({ [B.hub]: { v: 1 }, [B.people]: { groups: [] }, [B.pins]: { pins: [] } });
+		const h = harness({ [B.people]: { groups: [] }, [B.pins]: { pins: [] } });
 		h.extras.warm('room:2');
 		await new Promise((r) => setTimeout(r, 0));
 		h.extras.warm('room:2');
 		await new Promise((r) => setTimeout(r, 0));
-		expect(h.calls.map((c) => c.url).sort()).toEqual([B.hub, B.people, B.pins].sort());
+		expect(h.calls.map((c) => c.url).sort()).toEqual([B.people, B.pins].sort());
 		expect(h.calls.every((c) => c.method === 'GET')).toBe(true);
-		expect(h.extras.peek(B.hub)).toEqual({ v: 1 });
+		expect(h.extras.peek(B.people)).toEqual({ groups: [] });
 	});
 
 	it('gets the cards ready with the people, and asks for each person once', async () => {

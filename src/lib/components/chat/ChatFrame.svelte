@@ -13,6 +13,7 @@
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { preloadCode } from '$app/navigation';
 	import { roomExtras, roomMemory, roomOfLink, roomOnScreen } from '#lib/chat-instant-client.js';
+	import { WARM_AGAIN_MS, warmPlan } from '#lib/chat-instant.js';
 	import { railHold } from '#lib/chat-seen.svelte.js';
 	import { groupRooms, type DmItem, type PlaceTile, type RoomItem } from '#lib/chat-ui.js';
 	import { roomSem } from '#lib/chat-ui.js';
@@ -189,9 +190,9 @@
 	// ready before it is asked for, so a click finds it in the tab's memory. Warming is the same GET
 	// the room makes when it opens; it never marks anything read.
 	//   - a pointer over, a finger on or the keyboard focus on any of Chat's own room links;
-	//   - once Chat is open, the rooms with something new and then the top of the list, a few, one
-	//     after another; later, any room whose unread count changes.
-	const WARM_AHEAD = 6;
+	//   - once Chat is open, every room in the list (the ones with something new first), one after
+	//     another, and again every so often before the copies grow old; in between, any room whose
+	//     unread count changes. A connection that asks to save data gets only a few.
 	const WARM_GAP_MS = 250;
 	function warmLinks(node: HTMLElement) {
 		const go = (e: Event) => {
@@ -218,29 +219,49 @@
 	const warmedAt = new Map<string, number>();
 	let warmTimers: ReturnType<typeof setTimeout>[] = [];
 	let warmedOnce = false;
+	let fullDue = true;
+	let pass = $state(0);
 	$effect(() => {
+		void pass;
 		const all = [...rooms, ...(directs ?? [])].map((r) => ({ id: r.id, unread: r.unread }));
 		untrack(() => {
 			if (!roomMemory) return;
-			const here = roomOnScreen();
-			const fresh = all.filter((r) => r.unread > 0 && warmedAt.get(r.id) !== r.unread);
-			const rest = warmedOnce ? [] : all.filter((r) => !fresh.includes(r));
-			const want = [...fresh, ...rest].filter((r) => r.id !== here).slice(0, WARM_AHEAD);
+			const few = !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+			const want = warmPlan({ rooms: all, here: roomOnScreen(), warmedAt, full: fullDue, few });
 			const lead = warmedOnce ? 0 : 4 * WARM_GAP_MS; // the open room loads first
 			warmedOnce = true;
-			want.forEach((r, i) => {
-				warmedAt.set(r.id, r.unread);
+			fullDue = false;
+			const unreadOf = new Map(all.map((r) => [r.id, r.unread]));
+			want.forEach((id, i) => {
+				warmedAt.set(id, unreadOf.get(id) ?? 0);
 				warmTimers.push(
 					setTimeout(
 						() => {
-							roomMemory?.warm(r.id);
-							roomExtras?.warm(r.id);
+							roomMemory?.warm(id);
+							roomExtras?.warm(id);
 						},
 						lead + i * WARM_GAP_MS
 					)
 				);
 			});
 		});
+	});
+	// The copies are kept half an hour: a full pass again before then, only while the tab is shown
+	// (and once on coming back to it after longer).
+	$effect(() => {
+		let last = Date.now();
+		const again = () => {
+			if (document.hidden || Date.now() - last < WARM_AGAIN_MS) return;
+			last = Date.now();
+			fullDue = true;
+			pass++;
+		};
+		const t = setInterval(again, 60_000);
+		document.addEventListener('visibilitychange', again);
+		return () => {
+			clearInterval(t);
+			document.removeEventListener('visibilitychange', again);
+		};
 	});
 	$effect(() => () => {
 		warmTimers.forEach(clearTimeout);

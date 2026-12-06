@@ -408,6 +408,11 @@ the room's own answer (`strip` in `roomPageData`, one request instead of two): l
 strip's own door blocked, the message area is at its final place on the first frame of a room
 and the observer records no shift.
 
+Live after that deploy: a room opened before, 36 to 46 ms; a room never opened in the tab, 350
+to 1,000 ms; no shift in either. The slow case was only that the tab got six rooms ready. It
+now gets every room in the list ready (up to 36, 250 ms apart, again every 20 minutes), three
+GETs a room, so a first open is the same as a revisit.
+
 ## The slow request in four, 2026-12-05
 
 Cause: `short-cache.ts` holds the rail's "Needs you" count and the overview behind it for 20
