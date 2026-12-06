@@ -179,6 +179,7 @@
 								{#each awayRows as a (a.id)}
 									<ListRow
 										title={dayDate(a.date)}
+										metaLines={2}
 										meta={a.note ||
 											(a.jobs ? `You're on ${a.jobs}` : a.away ? "You're away" : 'Free')}
 									>
