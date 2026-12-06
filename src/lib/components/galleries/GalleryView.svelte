@@ -41,7 +41,7 @@
 	/>
 
 	{#if n}
-		<GalleryGrid pics={data.pics} downloadBase={base} />
+		<GalleryGrid pics={data.pics} downloadBase={base} menu />
 	{:else}
 		<div class="empty">
 			<EmptyState

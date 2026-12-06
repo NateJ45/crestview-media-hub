@@ -80,7 +80,7 @@
 	let promptEl = $state<HTMLElement>();
 	let list = $state<HTMLElement>();
 
-	// Where the list sits under the picture (below 1100px), it folds behind "Pick from the list"
+	// Where the list sits under the picture (below 1024px), it folds behind "Pick from the list"
 	// so the answer, the why and Next stay on one screen. It is open whenever the picture is not
 	// there, for anyone who moves with the keyboard, and whenever the person opens it.
 	let stacked = $state(false);
@@ -88,7 +88,7 @@
 	let userOpen = $state<boolean | null>(null);
 	const listOpen = $derived(userOpen ?? (!stacked || keyboard || !crop));
 	onMount(() => {
-		const mq = matchMedia('(max-width: 1099px)');
+		const mq = matchMedia('(max-width: 1023.98px)');
 		const sync = () => (stacked = mq.matches);
 		sync();
 		mq.addEventListener('change', sync);
@@ -419,40 +419,21 @@
 	.said {
 		grid-area: said;
 	}
+	/* From 1024px (polish 2026-12-05): the picture large on the left at the window's height, the
+	   prompt and the answer beside it, so the ring and Next are in view together; every control
+	   is listed under them across the width, in columns, instead of a short scroll box. */
 	@media (min-width: 1024px) {
 		.check {
-			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
-			grid-template-areas: 'prompt list' 'stage list' 'said list';
-			grid-template-rows: auto auto minmax(0, 1fr);
+			grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+			grid-template-areas: 'stage prompt' 'stage said' 'list list';
+			grid-template-rows: auto 1fr auto;
 		}
-		.list {
-			display: flex;
-			flex-direction: column;
-			min-height: 0;
-		}
-		.list .groups {
-			flex: 1 1 0;
-			min-height: 12rem;
-			overflow-y: auto;
-			overscroll-behavior: contain;
-		}
-	}
-	/* Wide screens: the picture on the left at the window's height, the prompt and the answer
-	   beside it, so the ring and Next are both in view without a scroll. */
-	@media (min-width: 1280px) {
-		.check {
-			grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem) minmax(18rem, 22rem);
-			grid-template-areas: 'stage prompt list' 'stage said list';
-			grid-template-rows: auto minmax(0, 1fr);
-		}
-		.stage {
-			align-self: start;
-		}
+		.stage,
 		.said {
 			align-self: start;
 		}
 		.pic {
-			width: min(100%, calc(max(26rem, min(36rem, 100svh - 22rem)) * var(--a)));
+			width: min(100%, calc(max(24rem, min(40rem, 100svh - 20rem)) * var(--a)));
 		}
 	}
 
@@ -684,17 +665,17 @@
 		display: grid;
 		gap: var(--s-3);
 	}
+	/* `display: grid` would beat the hidden attribute and leave the fold always open. */
+	.groups[hidden] {
+		display: none;
+	}
 	.list {
 		container-type: inline-size;
 	}
 	@container (min-width: 36rem) {
 		.groups {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	@media (min-width: 1024px) {
-		.groups {
-			grid-template-columns: minmax(0, 1fr);
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+			align-items: start;
 		}
 	}
 	h3 {

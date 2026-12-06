@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	// The media library as an asset manager: one row of counted filters and a search that answers
-	// as you type (both ask the server through the address), a dense grid of tiles (PictureGrid)
+	// as you type (both picked here in the browser from the whole library the load sent, with the
+	// address kept in step: admin-views.ts), a dense grid of tiles (PictureGrid)
 	// with a worded state each, and ONE way in, "Add pictures or videos" (the drop panel,
 	// BulkUpload; files dragged onto the page open it). "Add one with its details" and "Show what
 	// I added today" are in the header's menu. A picture opens its own page.
@@ -11,6 +12,8 @@
 	// approver" for the pictures of one upload batch (the ones you added today, `?batch=today`).
 	import { deserialize } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
+	import { mediaPick, mediaShown } from '#lib/admin-views.js';
 	import {
 		BulkBar,
 		Button,
@@ -42,27 +45,35 @@
 		{ value: 'archived', label: 'Archived' }
 	] as const;
 
+	// The filter, the search and "what I added today" as the address has them.
+	const pick = $derived(mediaPick(page.url.searchParams));
 	let q = $state('');
+	// The box follows the address (a link, Back), but never while it only lags the typing.
 	$effect.pre(() => {
-		q = data.q;
+		const asked = pick.q;
+		untrack(() => {
+			if (asked.trim() !== q.trim()) q = asked;
+		});
 	});
+	// What shows: filtered here as each letter is typed, no request.
+	const items = $derived(mediaShown(data.items, { ...pick, q }));
 	let adding = $state(false);
 	let bulk = $state(false);
 
-	const address = (show: string, query = q, batch = data.batch) => {
+	const address = (show: string, query = q, batch = pick.batch) => {
 		const p = new URLSearchParams();
 		if (show !== 'all') p.set('show', show);
 		if (query.trim()) p.set('q', query.trim());
 		if (batch) p.set('batch', 'today');
 		return `/admin/media${p.size ? `?${p}` : ''}`;
 	};
-	const go = (show: string, query = q, batch = data.batch) =>
+	const go = (show: string, query = q, batch = pick.batch) =>
 		goto(address(show, query, batch), { replace: true, reset: false });
-	// The search answers a moment after the typing stops (Enter asks at once).
+	// The list answers each letter at once; the address catches up a moment after the typing stops.
 	let wait: ReturnType<typeof setTimeout> | undefined;
 	const typed = () => {
 		clearTimeout(wait);
-		wait = setTimeout(() => go(data.filter), 300);
+		wait = setTimeout(() => go(pick.filter), 300);
 	};
 	/** Files dragged over the page open the drop panel, so they have somewhere to land. */
 	const dragged = (e: DragEvent) => {
@@ -70,15 +81,15 @@
 	};
 
 	const tiles = $derived(
-		data.items.map((m) => ({
+		items.map((m) => ({
 			...m,
-			href: `/admin/media/${m.id}${data.batch ? '?batch=today' : ''}`,
+			href: `/admin/media/${m.id}${pick.batch ? '?batch=today' : ''}`,
 			tag: m.kind === 'video' ? length(m.duration) : undefined
 		}))
 	);
 	const length = (s: number | null) =>
 		s == null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-	const byId = $derived(new Map(data.items.map((m) => [m.id, m])));
+	const byId = $derived(new Map(items.map((m) => [m.id, m])));
 	// Selection. `selecting` is a phone's select mode (the toolbar button); ticks on tiles otherwise.
 	let selected = $state<string[]>([]);
 	let selecting = $state(false);
@@ -90,12 +101,12 @@
 	let problem = $state('');
 	// A different list (filter, search, batch) empties the selection: ticks never carry over.
 	$effect.pre(() => {
-		const ids = new Set(data.items.map((m) => m.id));
+		const ids = new Set(items.map((m) => m.id));
 		untrack(() => {
 			if (selected.some((id) => !ids.has(id))) selected = selected.filter((id) => ids.has(id));
 		});
 	});
-	const picked = $derived(data.items.filter((m) => selected.includes(m.id)));
+	const picked = $derived(items.filter((m) => selected.includes(m.id)));
 	const n = $derived(selected.length);
 	const pictures = (k: number) => `${k} ${k === 1 ? 'picture' : 'pictures'}`;
 	const outside = $derived(picked.filter((m) => !m.inBatch).length);
@@ -188,7 +199,7 @@
 		}
 	}
 
-	const archivedView = $derived(data.filter === 'archived');
+	const archivedView = $derived(pick.filter === 'archived');
 	const barActions = $derived(
 		archivedView
 			? [{ label: `Bring back ${pictures(n)}`, onselect: bringBack }]
@@ -227,17 +238,17 @@
 						}
 					]
 				];
-	const filtered = $derived(!!data.q || data.filter !== 'all' || data.batch);
+	const filtered = $derived(!!q.trim() || pick.filter !== 'all' || pick.batch);
 	const status = $derived(
 		filtered
-			? `Showing ${data.items.length} of ${archivedView ? data.counts.archived : data.counts.all}.`
+			? `Showing ${items.length} of ${archivedView ? data.counts.archived : data.counts.all}.`
 			: `${data.counts.all} in the library, ${data.counts.ready} ready for public pages.`
 	);
 	const headMenu = $derived([
 		{ label: 'Add one with its details', onselect: () => (adding = true) },
-		data.batch
-			? { label: 'Show everything', href: address(data.filter, q, false) }
-			: { label: 'Show what I added today', href: address(data.filter, q, true) }
+		pick.batch
+			? { label: 'Show everything', href: address(pick.filter, q, false) }
+			: { label: 'Show what I added today', href: address(pick.filter, q, true) }
 	]);
 </script>
 
@@ -269,7 +280,7 @@
 				<Chip
 					label={f.label}
 					count={data.counts[f.value]}
-					selected={data.filter === f.value}
+					selected={pick.filter === f.value}
 					href={address(f.value)}
 					replace
 				/>
@@ -283,7 +294,7 @@
 			onsubmit={(e) => {
 				e.preventDefault();
 				clearTimeout(wait);
-				go(data.filter);
+				go(pick.filter);
 			}}
 		>
 			<Field
@@ -314,10 +325,10 @@
 	{/snippet}
 </Toolbar>
 
-{#if data.batch}
+{#if pick.batch}
 	<Notice>
 		Only what you added today.
-		<a href={address(data.filter, q, false)}>Show everything</a>
+		<a href={address(pick.filter, q, false)}>Show everything</a>
 	</Notice>
 {/if}
 
@@ -347,17 +358,17 @@
 	<EmptyState
 		kind="filtered"
 		icon="search"
-		title={data.q ? `Nothing matches "${data.q}"` : 'Nothing here'}
+		title={q.trim() ? `Nothing matches "${q.trim()}"` : 'Nothing here'}
 		onclear={() => {
 			q = '';
 			go('all', '', false);
 		}}
 	>
-		{data.q
+		{q.trim()
 			? 'Try fewer words, or look in another group.'
-			: data.filter === 'archived'
+			: pick.filter === 'archived'
 				? 'Nothing has been archived.'
-				: data.batch
+				: pick.batch
 					? 'You have not added anything today.'
 					: 'No picture or video is in this group right now.'}
 	</EmptyState>
@@ -375,8 +386,8 @@
 	count={n}
 	noun="picture"
 	actions={barActions}
-	total={data.items.length}
-	onselectall={() => (selected = data.items.map((m) => m.id))}
+	total={items.length}
+	onselectall={() => (selected = items.map((m) => m.id))}
 	onclear={() => {
 		selected = [];
 		selecting = false;

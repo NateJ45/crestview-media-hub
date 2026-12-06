@@ -12,11 +12,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'prep.manage', url);
-	return {
-		today: todayIso(),
-		series: await listSeries(env.DB, { includeArchived: true }),
-		choices: await prepChoices(env.DB, 'image', can(locals.roles, 'media.upload'))
-	};
+	const [series, choices] = await Promise.all([
+		listSeries(env.DB, { includeArchived: true }),
+		prepChoices(env.DB, 'image', can(locals.roles, 'media.upload'))
+	]);
+	return { today: todayIso(), series, choices };
 };
 
 export const actions: Actions = {

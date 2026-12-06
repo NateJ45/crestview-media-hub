@@ -16,6 +16,7 @@
 	import { MAX_BODY, PICTURE_WORDS } from '#lib/chat.js';
 	import { MAX_ALT, MAX_DRAFT, wrapSelection, type RefView } from '#lib/chat-prefs.js';
 	import { saveDraft } from '#lib/chat-me.js';
+	import { roomMemory } from '#lib/chat-instant-client.js';
 	import { preparePicture } from '#lib/chat-picture.js';
 	import { coarsePointer, toneOf } from '#lib/chat-ui.js';
 	import type { Extra, OutPicture, SendResult } from '#lib/chat-client.svelte.js';
@@ -111,6 +112,9 @@
 	$effect(() => {
 		const now = text;
 		if (!room) return;
+		// The tab's room memory shows this room again from a copy (chat-instant.ts): tell it what
+		// the field holds now, so coming back never puts older words in it.
+		roomMemory?.draft(room, now);
 		untrack(() => {
 			clearTimeout(timer);
 			if (now === saved) return;

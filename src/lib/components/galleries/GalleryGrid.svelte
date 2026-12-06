@@ -7,6 +7,7 @@
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/index.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 
 	type Pic = {
 		id: string;
@@ -19,7 +20,13 @@
 		height: number;
 	};
 
-	let { pics, downloadBase }: { pics: Pic[]; downloadBase: string } = $props();
+	// `menu`: a right-click or long press on a picture offers Open and Download (signed-in pages
+	// only: the shared-link page is public, where a visitor never gets a menu).
+	let {
+		pics,
+		downloadBase,
+		menu = false
+	}: { pics: Pic[]; downloadBase: string; menu?: boolean } = $props();
 
 	let dialog = $state<HTMLDialogElement | null>(null);
 	let at = $state(0);
@@ -61,7 +68,28 @@
 
 <ul class="grid" aria-label="Pictures">
 	{#each pics as p, i (p.id)}
-		<li style:--ar={ratio(p)}>
+		<li
+			style:--ar={ratio(p)}
+			use:contextMenu={{
+				media: true,
+				items: (node) =>
+					menu
+						? {
+								label: p.alt || `Picture ${i + 1}`,
+								groups: [
+									[
+										{
+											label: 'Open',
+											icon: 'image',
+											onselect: () => open(i, node.querySelector('button') ?? node)
+										},
+										{ label: 'Download', icon: 'download', href: `${downloadBase}?pic=${p.id}` }
+									]
+								]
+							}
+						: null
+			}}
+		>
 			<button
 				type="button"
 				class="tile"

@@ -1,6 +1,5 @@
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
-import { TRAINING_JOBS } from '#lib/admin-info.js';
 import { trainingData } from '#lib/server/admin-data.js';
 import { editActions } from '#lib/server/admin-route.js';
 import { listPeople, listTraining, todayIso } from '#lib/server/db.js';
@@ -12,34 +11,33 @@ import { boardMove } from '#lib/server/training-board.js';
 import { cellFor, coursesPassed, gridTotals, passedBy } from '#lib/courses-grid.js';
 import { attempts, lessonMarks, liveCourses, progressByCourse } from '#lib/server/courses.js';
 import { lastSunday } from '#lib/training-board.js';
+import { trainingView } from '#lib/admin-views.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ depends, locals, url }) => {
+export const load: PageServerLoad = async ({ depends, locals, url, untrack }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
-	const asView = url.searchParams.get('view');
-	const board = asView === 'board';
-	const courses = asView === 'courses';
-	const asked = url.searchParams.get('job') ?? '';
-	const job = (TRAINING_JOBS as readonly string[]).includes(asked) ? asked : TRAINING_JOBS[0];
-	const base = await trainingData(env.DB);
-	// Learning-path progress per person (rota name) and job, only for the board's cards.
+	// The table and the board are views of one page, picked from the address in the browser
+	// (admin-views.ts): both are read here, together, and the query is not a dependency of this
+	// load, so a switch of view or job costs no request (docs/PERFORMANCE.md "Leaders area,
+	// 2026-12-05"). The courses grid is a view people arrive at from Courses, so it is read
+	// only when the address asks for it at load time, without tracking the query (`untrack`);
+	// the page asks again (`training:grid`) in the rare case it is wanted and not here.
+	depends('training:grid');
+	const wantsGrid = untrack(() => trainingView(url.searchParams).view === 'courses');
+	const [base, people, grid] = await Promise.all([
+		trainingData(env.DB),
+		peopleList(env.DB),
+		wantsGrid ? courseGrid() : null
+	]);
+	// Learning-path progress per person (rota name) and job, for the board's cards.
 	const progress: Record<string, Record<string, { done: number; total: number }>> = {};
-	if (board) {
-		for (const p of await peopleList(env.DB)) {
-			progress[p.rota] = Object.fromEntries(
-				p.jobs.map((j) => [j.job, { done: j.done, total: j.total }])
-			);
-		}
+	for (const p of people) {
+		progress[p.rota] = Object.fromEntries(
+			p.jobs.map((j) => [j.job, { done: j.done, total: j.total }])
+		);
 	}
-	return {
-		...base,
-		view: board ? 'board' : courses ? 'courses' : 'table',
-		grid: courses ? await courseGrid() : null,
-		job,
-		progress,
-		signOffSunday: lastSunday(todayIso())
-	};
+	return { ...base, grid, progress, signOffSunday: lastSunday(todayIso()) };
 };
 
 /** Who knows what: one row per person on the Roster, one column per live course. */

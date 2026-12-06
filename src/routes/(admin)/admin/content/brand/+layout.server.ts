@@ -8,6 +8,8 @@ import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'brand.edit', url);
+	const filesP = listBrandFiles(env.DB);
+	filesP.catch(() => {});
 	const lists = await Promise.all(
 		BRAND_LISTS.map(async (l) => {
 			const doc = await getBrandDoc(env.DB, l.key);
@@ -24,7 +26,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			};
 		})
 	);
-	const files = await listBrandFiles(env.DB);
+	const files = await filesP;
 	return {
 		pane: [
 			...lists,

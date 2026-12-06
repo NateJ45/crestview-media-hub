@@ -3,13 +3,13 @@
 // ChatRoom (the room) and ThreadPanel (one thread). The socket only carries a counter; on a nudge
 // this asks the hub again. Nothing here is trusted by the server: every call is re-checked there.
 import { untrack } from 'svelte';
-import { invalidate } from '$app/navigation';
+import { roomRead, roomReading } from '#lib/chat-seen.svelte.js';
 import type { ChatMessage, Reaction } from '#lib/chat.js';
+import { roomMemory } from '#lib/chat-instant-client.js';
 
 const API = '/my/chat/api';
 const PICTURES = '/my/chat/pictures';
 const POLL_MS = 20_000;
-const READ_INVALIDATE_MS = 10_000;
 
 export interface Reply {
 	messages: ChatMessage[];
@@ -104,7 +104,6 @@ export class Feed {
 	private nextKey = 1;
 	private ws: WebSocket | null = null;
 	private timer: ReturnType<typeof setInterval> | undefined;
-	private lastInvalidate = 0;
 	private base: string | undefined;
 	private watching = false;
 
@@ -112,7 +111,21 @@ export class Feed {
 		readonly room: string,
 		readonly me: string,
 		readonly thread: number | null = null
-	) {}
+	) {
+		// Instant room switching (chat-instant.ts): the tab's last copy of this room's messages is
+		// drawn at once; the first load replaces it. It is only a first paint: `loads` stays 0, so
+		// nothing is marked read from a copy, and the "New" line waits for the hub's own answer.
+		const seen = thread ? null : (roomMemory?.messages(room) ?? null);
+		if (seen) {
+			this.messages = seen.messages;
+			this.mayPost = seen.mayPost;
+			this.react = seen.react;
+			this.moderate = seen.moderate;
+			this.oversee = !!seen.oversee;
+			this.pin = seen.pin;
+			this.loaded = true;
+		}
+	}
 
 	private get query() {
 		const q = new URLSearchParams({ room: this.room });
@@ -142,13 +155,31 @@ export class Feed {
 
 	async load(first = false): Promise<Reply | null> {
 		try {
-			const res = await fetch(`${API}?${this.query}`, { headers: { accept: 'application/json' } });
-			if (res.status === 404 || res.status === 403) {
-				this.gone = true;
-				return null;
+			// A room's first load rides on the request the page (or a warm-up) already has in the
+			// air, or on its answer if it has just landed: one request to open a room, not two.
+			const shared = first && !this.thread ? roomMemory?.first(this.room) : null;
+			let d: Reply | null = null;
+			if (shared) {
+				const r = await shared;
+				if (r.gone) {
+					this.gone = true;
+					return null;
+				}
+				d = r.reply;
 			}
-			if (!res.ok) return null;
-			const d = (await res.json()) as Reply;
+			if (!d) {
+				const res = await fetch(`${API}?${this.query}`, {
+					headers: { accept: 'application/json' }
+				});
+				if (res.status === 404 || res.status === 403) {
+					this.gone = true;
+					if (!this.thread) roomMemory?.forget(this.room);
+					return null;
+				}
+				if (!res.ok) return null;
+				d = (await res.json()) as Reply;
+				if (!this.thread) roomMemory?.remember(this.room, d);
+			}
 			this.messages = d.messages;
 			this.unread = d.unread;
 			this.mayPost = d.mayPost;
@@ -203,13 +234,12 @@ export class Feed {
 		if (this.thread || document.visibilityState !== 'visible') return;
 		const last = untrack(() => this.messages.at(-1)?.id);
 		if (!last) return;
+		// The room's count goes from the list at once; the list itself is read again only once
+		// this person has settled, so a refresh never stands in front of the next click
+		// (chat-seen.svelte.ts).
+		roomReading(this.room);
 		void this.post({ op: 'read', last })
-			.then(() => {
-				const now = Date.now();
-				if (now - this.lastInvalidate < READ_INVALIDATE_MS) return;
-				this.lastInvalidate = now;
-				void invalidate('chat:rooms');
-			})
+			.then((res) => res.ok && roomRead(this.room))
 			.catch(() => {});
 	}
 
