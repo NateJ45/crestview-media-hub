@@ -133,6 +133,17 @@
 		if (list) near = list.scrollHeight - list.scrollTop - list.clientHeight < 96; // raw-ok: "near the end" in px, not a style
 	}
 
+	// The reply line, a second line of typing or a phone keyboard makes the list shorter: a reader
+	// at the end stays at the end instead of losing the last message behind the bar.
+	function keepEnd(el: HTMLElement) {
+		if (typeof ResizeObserver === 'undefined') return;
+		const seen = new ResizeObserver(() => {
+			if (near) toEnd();
+		});
+		seen.observe(el);
+		return { destroy: () => seen.disconnect() };
+	}
+
 	// New messages keep the end in view if the reader is near it; a #m<id> link opens at that one.
 	let lastHighlight: number | null = null;
 	$effect(() => {
@@ -351,7 +362,7 @@
 </script>
 
 <div class="frame">
-	<div class="scroll" bind:this={list} {onscroll}>
+	<div class="scroll" bind:this={list} use:keepEnd {onscroll}>
 		{#if !feed.loaded && !feed.gone}
 			<div class="loading"><Skeleton variant="rows" lines={4} label="Loading messages" /></div>
 		{/if}
