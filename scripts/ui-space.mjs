@@ -697,7 +697,9 @@ async function overlapChecks({ touch }) {
 		}
 	}
 	// 2. the very end of the page: nothing a person presses may sit under a fixed control
-	scrollTo(0, document.documentElement.scrollHeight);
+	// Instant, like the anchor jumps above: the page's scrolling glides, and a measurement taken
+	// mid-glide catches footer links as they pass behind the Dock on their way to the end.
+	scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
 	await wait(400);
 	const fx = fixed();
 	const controls = [

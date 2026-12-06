@@ -70,6 +70,14 @@
 		color: var(--c-over);
 		background-size: 100% var(--ring-w-1);
 	}
+	/* Public pages are phone first: the name is a full 44px target there, the hairline still
+	   under the words. */
+	.credit[data-tone='pub'] a {
+		--pad: calc((var(--tap) - 1lh) / 2);
+		padding-block: var(--pad);
+		margin-block: 0;
+		background-position: left calc(100% - var(--pad));
+	}
 	.credit[data-tone='side'] a:focus-visible {
 		outline-color: var(--side-focus);
 	}

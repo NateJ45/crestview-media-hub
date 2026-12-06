@@ -771,7 +771,8 @@ tab. One component, `StudioCredit` (`src/lib/components/StudioCredit.svelte`; th
 are in `src/lib/studio-credit.ts` and typed nowhere else), with a `tone` for where it sits:
 
 - **`pub`**: the last row of the public footer (`Closing`), under the wordmark, so every public
-  page and sign in carry it once. `--pub-quiet` words, `--pub-ink` name.
+  page and sign in carry it once. `--pub-quiet` words, `--pub-ink` name; the name is a full
+  44px target here (`ui:space`), 24px or more in the signed-in tones.
 - **`side`**: the end of the wide sidebar's foot, in line with the clock, every workspace
   (`--side-label` words, `--side-ink` name, `--t-xs` like the clock's label). Hidden under 860px
   of window height so the links never scroll for it.
