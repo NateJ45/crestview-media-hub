@@ -5,10 +5,15 @@
 	// view's own line, and the same tabs everywhere (`academyTabs`). From 1024px, when the
 	// sidebar shows the Academy's places as rows (`data-academy-rows`), the tab strip steps
 	// aside: one navigation on screen, never two.
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
+	import { warmAcademy } from '#lib/learn-preload.js';
 	import { PageHeader, Tabs } from '#lib/components/ui/index.js';
 	import { academyPlace, academyTabs } from '#lib/team.js';
+
+	// Home, Library and Progress are fetched ahead once in an idle moment, so the first tap on
+	// one shows at once (learn-preload.ts; docs/PERFORMANCE.md "Academy and guides").
+	onMount(() => warmAcademy(page.url.pathname));
 
 	/** The h1 for each tab's page; the home keeps "Academy". */
 	const TITLES: Record<string, string> = {

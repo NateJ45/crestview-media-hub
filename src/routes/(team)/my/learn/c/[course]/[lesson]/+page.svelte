@@ -7,6 +7,8 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import { onMount } from 'svelte';
 	import { markResume } from '#lib/learn-mark.js';
+	import { nextLessonHref, preloadWhenIdle } from '#lib/learn-preload.js';
+	import { preloadData } from '$app/navigation';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
@@ -36,6 +38,14 @@
 	const marked = $derived(form && 'marked' in form ? (form.marked ?? null) : null);
 	// The lesson is done once a check is passed here, before the page data says so.
 	const done = $derived(l.done || marked?.passed === true);
+	// Once this lesson is done the next one is fetched in an idle moment, so "Next lesson" swaps
+	// the text at once. Never before the tick (the copy would miss it) and never the exam.
+	$effect(() =>
+		preloadWhenIdle(
+			nextLessonHref({ base, next: data.next, done, hasCheck: !!data.check, n: l.n }),
+			preloadData
+		)
+	);
 	/** A phone's lesson check on screen: its stepper buttons for the docked bar. */
 	let checkBar = $state<StepperBar | null>(null);
 	const headings = $derived(contentsOf(data.doc.headings));
