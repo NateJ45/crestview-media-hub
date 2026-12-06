@@ -10,7 +10,10 @@
 	// its name and how many people, a search field (Jump to), Create room and Events, then its rooms.
 	// The chosen area is `?area=` on /my/chat, so Back and a shared link land on the same place.
 	import { page } from '$app/state';
-	import type { Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
+	import { preloadCode } from '$app/navigation';
+	import { roomMemory, roomOfLink, roomOnScreen } from '#lib/chat-instant-client.js';
+	import { railHold } from '#lib/chat-seen.svelte.js';
 	import { groupRooms, type DmItem, type PlaceTile, type RoomItem } from '#lib/chat-ui.js';
 	import { roomSem } from '#lib/chat-ui.js';
 	import { sem as lookup } from '#lib/semantics.js';
@@ -181,6 +184,62 @@
 			keysOpen = true;
 		}
 	}
+
+	// Instant room switching (docs/REFERENCE.md "Team chat"; src/lib/chat-instant.ts): a room is got
+	// ready before it is asked for, so a click finds it in the tab's memory. Warming is the same GET
+	// the room makes when it opens; it never marks anything read.
+	//   - a pointer over, a finger on or the keyboard focus on any of Chat's own room links;
+	//   - once Chat is open, the rooms with something new and then the top of the list, a few, one
+	//     after another; later, any room whose unread count changes.
+	const WARM_AHEAD = 6;
+	const WARM_GAP_MS = 250;
+	function warmLinks(node: HTMLElement) {
+		const go = (e: Event) => {
+			const id = roomOfLink(e.target as Element | null);
+			if (!id) return;
+			railHold(); // a click may follow: the list is not read again just now
+			if (id !== roomOnScreen()) roomMemory?.warm(id);
+		};
+		const opts = { passive: true } as const;
+		node.addEventListener('pointerover', go, opts);
+		node.addEventListener('touchstart', go, opts);
+		node.addEventListener('focusin', go, opts);
+		return {
+			destroy() {
+				node.removeEventListener('pointerover', go);
+				node.removeEventListener('touchstart', go);
+				node.removeEventListener('focusin', go);
+			}
+		};
+	}
+	const warmedAt = new Map<string, number>();
+	let warmTimers: ReturnType<typeof setTimeout>[] = [];
+	let warmedOnce = false;
+	$effect(() => {
+		const all = [...rooms, ...(directs ?? [])].map((r) => ({ id: r.id, unread: r.unread }));
+		untrack(() => {
+			if (!roomMemory) return;
+			const here = roomOnScreen();
+			const fresh = all.filter((r) => r.unread > 0 && warmedAt.get(r.id) !== r.unread);
+			const rest = warmedOnce ? [] : all.filter((r) => !fresh.includes(r));
+			const want = [...fresh, ...rest].filter((r) => r.id !== here).slice(0, WARM_AHEAD);
+			const lead = warmedOnce ? 0 : 4 * WARM_GAP_MS; // the open room loads first
+			warmedOnce = true;
+			want.forEach((r, i) => {
+				warmedAt.set(r.id, r.unread);
+				warmTimers.push(setTimeout(() => roomMemory?.warm(r.id), lead + i * WARM_GAP_MS));
+			});
+		});
+	});
+	$effect(() => () => {
+		warmTimers.forEach(clearTimeout);
+		warmTimers = [];
+	});
+	// The room screen's code, fetched once Chat is open, so the first click from the list of rooms
+	// does not wait for it either.
+	onMount(() => {
+		void preloadCode('/(team)/my/chat/r/[room]').catch(() => {});
+	});
 </script>
 
 <svelte:window onkeydowncapture={key} />
@@ -194,6 +253,7 @@
 	data-chat-avatars={prefs.avatars ? 'on' : 'off'}
 	data-chat-spacing={prefs.spacing}
 	use:fill
+	use:warmLinks
 >
 	<div class="places">
 		<PlacesStrip {top} {areas} current={area} />

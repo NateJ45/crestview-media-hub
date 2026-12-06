@@ -38,12 +38,17 @@ async function itemFor(locals: App.Locals, url: URL, slug: string) {
 
 export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const { doc } = await itemFor(locals, url, params.slug);
-	const answers = (await rsvpCounts(env.DB)).get(doc.slug) ?? { yes: [], no: [] };
+	const [counts, minors, revisions] = await Promise.all([
+		rsvpCounts(env.DB),
+		can(locals.roles, 'minors.read') ? minorsNow(env.DB) : null,
+		listRevisions(env.DB, doc.id)
+	]);
+	const answers = counts.get(doc.slug) ?? { yes: [], no: [] };
 	return {
 		slug: doc.slug,
 		audiences: AUDIENCES,
 		answers,
-		under18: can(locals.roles, 'minors.read') ? [...(await minorsNow(env.DB)).keys()] : [],
+		under18: minors ? [...minors.keys()] : [],
 		doc: {
 			status: doc.status,
 			title: doc.title,
@@ -54,7 +59,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			updatedBy: doc.updatedBy,
 			published: doc.published ? { at: doc.published.at, by: doc.published.by } : null
 		},
-		revisions: (await listRevisions(env.DB, doc.id)).slice(0, 30).map((r) => ({
+		revisions: revisions.slice(0, 30).map((r) => ({
 			id: r.id,
 			action: r.action,
 			note: r.note,

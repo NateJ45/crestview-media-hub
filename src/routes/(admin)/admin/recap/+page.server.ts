@@ -37,12 +37,23 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'recap.manage', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [days, week] = await Promise.all([recapDays(env.DB, today), strip(locals, today)]);
+	// Everything starts at once (docs/PERFORMANCE.md "Leaders area, 2026-12-05"): the day's own
+	// reads wait only for the list of days, and not even for that when the address names a day,
+	// while the strip (the slowest part) runs beside them instead of in front.
 	const asked = url.searchParams.get('date') ?? '';
-	const date = /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : (days[0] ?? '');
-	const recap = date ? await getRecap(env.DB, date) : null;
-	// The stream line is for leaders who may read the stream report; counts and words only.
-	const stream = date && can(locals.roles, 'stream.read') ? await streamOn(env.DB, date) : [];
+	const daysP = recapDays(env.DB, today);
+	const dateP = /^\d{4}-\d{2}-\d{2}$/.test(asked)
+		? Promise.resolve(asked)
+		: daysP.then((d) => d[0] ?? '');
+	const [days, week, date, recap, stream, thanks] = await Promise.all([
+		daysP,
+		strip(locals, today),
+		dateP,
+		dateP.then((d) => (d ? getRecap(env.DB, d) : null)),
+		// The stream line is for leaders who may read the stream report; counts and words only.
+		dateP.then((d) => (d && can(locals.roles, 'stream.read') ? streamOn(env.DB, d) : [])),
+		dateP.then((d) => (d ? thanksOn(env.DB, d) : []))
+	]);
 	const streamNumbers = streamSentence(stream);
 	return {
 		week,
@@ -52,7 +63,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		draft: recap ? recapWords(recap.data, recap.viewers, streamNumbers) : '',
 		streamNumbers,
 		streamLink: can(locals.roles, 'stream.read'),
-		thanks: date ? await thanksOn(env.DB, date) : []
+		thanks
 	};
 };
 

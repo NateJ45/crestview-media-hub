@@ -13,11 +13,15 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'enquiries.read', url);
-	const rows = await listEnquiries(env.DB, { limit: 200 });
 	// What is still to do by hand. Matching an enquiry to the Roster needs rota.read as well.
-	const todos = can(locals.roles, 'rota.read')
-		? enquiryTodos(rows, await listPeople(env.DB), await livePlans(env.DB))
-		: null;
+	// The three reads start together (docs/PERFORMANCE.md "Leaders area, 2026-12-05").
+	const matching = can(locals.roles, 'rota.read');
+	const [rows, people, plans] = await Promise.all([
+		listEnquiries(env.DB, { limit: 200 }),
+		matching ? listPeople(env.DB) : null,
+		matching ? livePlans(env.DB) : null
+	]);
+	const todos = people && plans ? enquiryTodos(rows, people, plans) : null;
 	return {
 		// The email to the coordinators is sent by the Sheet's script: no Sheet, no email.
 		emailOn: !isFake(env),

@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { audienceWords, mayViewGallery } from '#lib/galleries.js';
-import { coverPics, createGallery, listGalleries } from '#lib/server/galleries.js';
+import { coverSets, createGallery, listGalleries } from '#lib/server/galleries.js';
 import { requireCan } from '#lib/server/guards.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'galleries.read', url);
 	const mayManage = can(locals.roles, 'galleries.manage');
 	const all = (await listGalleries(env.DB)).filter((g) => mayViewGallery(locals.roles, g));
-	const covers = await coverPics(
+	const covers = await coverSets(
 		env.DB,
 		all.map((g) => g.id)
 	);
@@ -25,7 +25,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			note: g.note,
 			archived: g.status === 'archived',
 			pictures: g.pictures,
-			cover: covers.get(g.id) ?? null,
+			covers: covers.get(g.id) ?? [],
 			// The audience line is for leaders: other people just open what is shared with them.
 			audience: mayManage ? audienceWords(g) : null
 		}))

@@ -21,8 +21,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
-	const mine = await loadMineData(locals, url);
-	const board = canManage(locals) ? await loadBoardData(locals, url) : null;
+	// Your own asks and the leaders' board start together; each still checks its own capability.
+	const [mine, board] = await Promise.all([
+		loadMineData(locals, url),
+		canManage(locals) ? loadBoardData(locals, url) : null
+	]);
 	return {
 		...mine,
 		board,

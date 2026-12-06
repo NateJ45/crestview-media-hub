@@ -3,6 +3,9 @@
 //         pins), first names only, what this person may do, and a short signed socket ticket.
 //         &from=YYYY-MM-DD  "Jump to date": the first page of the room's messages from that church
 //         day, oldest first, read only through the same door (build E).
+//         &info=1  also what the room's page shows (name, what this person may do, draft, crew
+//         ticket: server/chat-room-page.ts), so a room opens with one request; 404 for a thread
+//         that has no page of its own.
 //   POST  {op, room, ...}: post (body, replyTo, ref: an inline reply), takedown, hide, unhide, read, react (id, emoji,
 //         on), pin (id, on), emoji (a picker use, for the Recent row), report (id, reason: to
 //         the leaders only; nothing reaches the room or the writer), move (id: a picture, to the
@@ -51,6 +54,7 @@ import {
 import { requireCan } from '#lib/server/guards.js';
 import { storeGroupMentions } from '#lib/server/chat-hub.js';
 import { chatPeople, messagePeople } from '#lib/server/chat-people.js';
+import { roomPageData } from '#lib/server/chat-room-page.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
@@ -80,14 +84,21 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		return json({ pins: await listPins(env.DB, viewer, access, people) }, { headers: noStore });
 	const root = Number(url.searchParams.get('thread') ?? 0);
 	const day = url.searchParams.get('from');
-	const view = await readMessages(env.DB, viewer, access, 0, {
-		root: Number.isSafeInteger(root) && root > 0 ? root : undefined,
-		people,
-		fromDay: isDay(day) ? day : undefined
-	});
+	const [view, info] = await Promise.all([
+		readMessages(env.DB, viewer, access, 0, {
+			root: Number.isSafeInteger(root) && root > 0 ? root : undefined,
+			people,
+			fromDay: isDay(day) ? day : undefined
+		}),
+		url.searchParams.get('info') === '1'
+			? roomPageData(env.DB, env.BETTER_AUTH_SECRET ?? '', locals, viewer, access)
+			: undefined
+	]);
+	if (info === null) error(404, 'Not found');
 	return json(
 		{
 			...view,
+			...(info ? { info } : {}),
 			room: access.roomId,
 			mayPost: access.mayPost,
 			react: access.react,
