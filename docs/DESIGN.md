@@ -2667,6 +2667,17 @@ Pages: `/my/brand` (`BrandKitView`), `/my/galleries` (`GalleriesView`), `/my/gal
 `/gs/<token>` (`SharedGalleryView`, public group, the `/go` frame rules), and the editor at
 `/admin/content/brand/<list>` with a Files shelf. Redesigned 2026-12-05 (audit work package 6).
 
+Portfolio pass (2026-12-06): a gallery in the list is a card on the surface: a mosaic cover of up
+to three of its first four ready pictures (`coverSets`: one fills it, two sit side by side, three
+are one big and two stacked), the name wrapping between words, the note in two lines and the
+picture count at the foot. One across under 480px, two from there, then as many 17rem cards as
+fit. A card's context menu offers the link's own items, "Download all (n)" and, for leaders,
+Edit and Share with a link. A picture in a signed-in gallery offers Open and Download
+(`GalleryGrid menu`); the `/gs` page passes no `menu`, so a visitor never gets one. The brand
+kit's colours spread their rows from the count (`even`: six are three and three, never five and
+one), two across on a phone, up to four in a middling card and six in a wide one (container
+queries on `.colours`), and Voice and Do and don't items keep to the top of their row.
+
 - **Brand kit page: a reference page, not a stack of cards.** Sections in one order (Logos,
   Colours, Fonts, Templates, Do and don't, Voice), each a headed block with its own icon from
   the `brand-*` keys in `semantics.ts`. A `PageAside` holds "On this page", an index that

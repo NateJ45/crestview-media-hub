@@ -51,6 +51,9 @@
 	const dos = $derived(data.kit.examples.filter((e) => e.kind === 'do'));
 	const donts = $derived(data.kit.examples.filter((e) => e.kind === 'dont'));
 
+	/** Columns for `n` tiles with at most `max` across, spread so the rows are as even as they
+	 *  can be (six colours: three and three, never five and one left alone). */
+	const even = (n: number, max: number) => Math.max(1, Math.ceil(n / Math.ceil(n / max)));
 	const sections = $derived([
 		{ id: 'logos', label: 'Logos', n: logos.length },
 		{ id: 'colours', label: 'Colours', n: data.kit.colours.length },
@@ -144,7 +147,7 @@
 				</Card>
 			</div>
 
-			<div id="colours" data-section class="sec">
+			<div id="colours" data-section class="sec colours">
 				<Card
 					title="Colours"
 					sem="brand-colours"
@@ -152,7 +155,11 @@
 					figure={data.kit.colours.length || undefined}
 				>
 					{#if data.kit.colours.length}
-						<ul class="tiles swatches">
+						<ul
+							class="tiles swatches"
+							style:--c-wide={even(data.kit.colours.length, 6)}
+							style:--c-mid={even(data.kit.colours.length, 4)}
+						>
 							{#each data.kit.colours as c (c.id)}
 								{@const hex = String(c.hex)}
 								<li class="swatch">
@@ -426,8 +433,23 @@
 	}
 
 	/* ---------- colours: two across on a phone, as many as fit from there ---------- */
+	/* Rows are spread evenly from the count (`even`): two across on a phone, up to four in a
+	   middling card, up to six in a wide one. */
+	.colours {
+		container-type: inline-size;
+	}
 	.swatches {
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	@container (min-width: 30rem) {
+		.swatches {
+			grid-template-columns: repeat(var(--c-mid, 4), minmax(0, 1fr));
+		}
+	}
+	@container (min-width: 60rem) {
+		.swatches {
+			grid-template-columns: repeat(var(--c-wide, 6), minmax(0, 1fr));
+		}
 	}
 	.swatch {
 		display: grid;
@@ -588,6 +610,8 @@
 	.eg li,
 	.voice li {
 		display: grid;
+		/* A taller neighbour in the row must not push this one's words down. */
+		align-content: start;
 		gap: var(--s-h);
 		max-width: 60ch;
 	}
