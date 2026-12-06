@@ -6,6 +6,8 @@ import {
 	FRESH_HEADER,
 	isInstantMemory,
 	isInstantSaved,
+	isQuietWrite,
+	WARM_PATHS,
 	WHO_HEADER
 } from './instant';
 
@@ -190,6 +192,36 @@ describe('the in-tab store', () => {
 		expect(h.inst.size()).toBe(0);
 	});
 
+	it('keeps the copies through a background mark or a chat message', async () => {
+		const h = harness({ '/admin/health/__data.json': 'v1' });
+		await get(h, '/admin/health');
+		await settle();
+		for (const p of ['/my/home/mark', '/tours/mark', '/my/chat/api', '/my/learn/reading'])
+			await h.inst.fetch(`${ORIGIN}${p}`, { method: 'POST', body: 'x' });
+		expect(h.inst.size()).toBe(1);
+	});
+
+	it('a form, a tick or a sign-out is never a quiet write', () => {
+		for (const p of [
+			'/my?/confirm',
+			'/my',
+			'/my/checklist/ticks',
+			'/admin/schedule',
+			'/admin/thanks',
+			'/api/auth/sign-out',
+			'/my/learn/practice/result',
+			'/feedback',
+			'/live/help'
+		])
+			expect(isQuietWrite(p.split('?')[0]), p).toBe(false);
+	});
+
+	it('gets ready only pages that may show a copy and record nothing on open', () => {
+		for (const p of WARM_PATHS) expect(isInstantMemory(p), p).toBe(true);
+		expect(WARM_PATHS).not.toContain('/my/news');
+		expect(WARM_PATHS).not.toContain('/worship/news');
+	});
+
 	it('drops every copy when a different person answers', async () => {
 		const h = harness({ '/admin/health/__data.json': 'v1', '/admin/media/__data.json': 'm1' });
 		await get(h, '/admin/health');
@@ -205,9 +237,19 @@ describe('the in-tab store', () => {
 		await get(h, '/admin/health');
 		await settle();
 		h.data['/admin/health/__data.json'] = 'v2';
-		h.inst.beginRefresh();
+		h.inst.beginRefresh('/admin/health');
 		expect(await (await get(h, '/admin/health')).text()).toBe('v2');
 		expect(h.calls.at(-1)).toMatchObject({ fresh: true });
+	});
+
+	it('still answers another page from its copy while one page refreshes', async () => {
+		const h = harness({ '/admin/health/__data.json': 'h1', '/admin/report/__data.json': 'r1' });
+		await get(h, '/admin/health');
+		await get(h, '/admin/report');
+		await settle();
+		h.data['/admin/report/__data.json'] = 'r2';
+		h.inst.beginRefresh('/admin/health');
+		expect(await (await get(h, '/admin/report')).text()).toBe('r1');
 	});
 
 	it('never keeps a redirect, an error or a copy the worker marked stale', async () => {
