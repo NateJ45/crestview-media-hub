@@ -3926,7 +3926,14 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
   cards (Edit, Archive, Bring back), licences, sermon series, loop slides (Move earlier and
   later, Edit) and the song log. Each posts the row's own form action through `menuAction`
   (`#lib/forms/enhance.js`), with the button's own condition, so an item that does not apply
-  is left out.
+  is left out, and toasts the action's own words as the button does. A second pass the same
+  day: open jobs on My Sundays ("I can do this", "Take back"), swaps ("Not for me", "Take it
+  back"), your times away ("Take back"), assigned learning (a link's "Mark done"; "End" for a
+  leader), brand files (Put away, Bring back), the Away check's rows, a stream report row
+  (Remove), library review flags and archived documents, archived courses. Left without a
+  row menu on purpose: anything that fills a rota slot (cover asks, a swap's Yes, gap cover),
+  the Roles table (several grants a row, with Undo), safeguarding and under-18 screens, and
+  lists whose rows are only a link.
 - Boards, through `StageBoard`'s `cardmenu`: the page gives "Open" and the board adds its
   "Move to ..." list (Try a Sunday enquiries, media requests, the Training board, the social
   desk and its phone day list). Touch keeps the board's own long press, which drags.
