@@ -54,6 +54,7 @@ The screenshots of the signed-in areas use the app's fixture data, so every name
 - An events rota for what the Sunday grid cannot hold, such as Christmas Eve, a wedding or a shoot day.
 - A checklist for each job and service that works offline, and an "I'm here" tap at the booth.
 - Notifications, team news, a team directory, to-dos for the small jobs between Sundays, and thanks from the coordinators.
+- A guardian can add a child with no email of their own and look at their rota, checklists and swaps in the hub; a leader OKs it first.
 
 **On the day**
 

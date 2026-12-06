@@ -2668,6 +2668,13 @@ References: the local UI catalogue was searched for expiry, renewal, certificate
 - **Milestones** reuse the game layer whole: two `BADGES` rows (`year-1`, `sundays-100`), so the moment, the badge shelf, "close to earning" and the Celebrations switch need no new component. The leaders' side is one "Needs you" row (kind chip "Milestone", calendar icon, first name and words), never a list of everyone, never a count across people.
 - **Safeguarding dates** (`/admin/people/safeguarding`, redrawn 2026-12-05): one `DataTable` of people (person, training, done, runs out, one state chip, a quiet "Take off"), with filter chips in its toolbar (All, To renew, Up to date, each with a count; a training filter once there are two trainings). The chip is `ok` Up to date, `info` Runs out in N days, `warn` Ran out N days ago. "Add a date" is the header's one primary and opens the four fields in a right-hand `Sheet`; "Trainings" beside it (secondary) opens the list of trainings and its add field in a second sheet, one at a time. Phone rows under 720px. With nothing kept the `EmptyState` fills the panel and opens "Add a date". Never red, never "overdue" or "expired", never a policy sentence; the page lede says the hub only keeps dates. No horizontal scroll at 320px.
 
+## Looking at a child's hub (`ActingBar`, `ActingSwitch`, `GuardianCard`)
+
+- One neutral bar above the page while a guardian is acting: "You're looking at <first name>'s hub" and a "Back to my hub" button (a POST). Plain surface tokens, no red, no pulse, never dismissed while it holds; it is drawn once in `AppShell`, not per page.
+- The switch lists "My hub" then each child by first name (account menu, the phone More sheet, Settings under "Children"). It is a form post, so it works without script. A guardian with no hub of their own lands on the first child and the list shows only children.
+- Chat and exams are not hidden by tricks: the nav leaves them out and the route refuses. A refused page uses the calm sentence "<first name> can do this when they sign in themselves."
+- "Add my child" on My details is a small card: first name, the jobs wanted and one button; linked children and open asks sit under it as rows, each with "End" in words. Never shown to an under-18.
+
 ## Under 18s (`src/lib/components/minors/`)
 
 - `Under18Mark` is the one marker (shield, "Under 18", info hue). `ConsentRow` and badges say "Agreed", "Not agreed" or "Not recorded" with an icon and colour; never red.
