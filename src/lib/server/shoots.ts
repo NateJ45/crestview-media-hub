@@ -19,6 +19,7 @@ import {
 	type ShootProblem,
 	type ShootStatus
 } from '#lib/shoots.js';
+import { cleanSituations } from '#lib/shot-list.js';
 import { shootLine } from './chat-lines.js';
 
 interface ShootRow {
@@ -32,6 +33,8 @@ interface ShootRow {
 	needs: number;
 	brief: string;
 	album_url: string | null;
+	upload_by: string | null;
+	situations: string;
 	status: string;
 	created_by: string;
 	created_at: string;
@@ -67,6 +70,8 @@ function toShoot(r: ShootRow, claims: ShootClaim[]): Shoot {
 		needs: r.needs,
 		brief: r.brief,
 		albumUrl: r.album_url,
+		uploadBy: r.upload_by,
+		situations: cleanSituations(r.situations),
 		status: r.status as ShootStatus,
 		createdBy: r.created_by,
 		createdAt: r.created_at,
@@ -133,8 +138,8 @@ export async function createShoot(
 	const at = now.toISOString();
 	await db
 		.prepare(
-			`INSERT INTO shoots (id, date, start, end_time, title, place, kind, needs, brief, album_url, status, created_by, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`
+			`INSERT INTO shoots (id, date, start, end_time, title, place, kind, needs, brief, album_url, upload_by, situations, status, created_by, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`
 		)
 		.bind(
 			id,
@@ -147,6 +152,8 @@ export async function createShoot(
 			i.needs,
 			i.brief,
 			i.albumUrl,
+			i.uploadBy,
+			i.situations.join(','),
 			by,
 			at,
 			at
@@ -171,7 +178,7 @@ export async function updateShoot(
 	await db
 		.prepare(
 			`UPDATE shoots SET date = ?, start = ?, end_time = ?, title = ?, place = ?, kind = ?, needs = ?,
-			 brief = ?, album_url = ?, updated_at = ? WHERE id = ?`
+			 brief = ?, album_url = ?, upload_by = ?, situations = ?, updated_at = ? WHERE id = ?`
 		)
 		.bind(
 			i.date,
@@ -183,6 +190,8 @@ export async function updateShoot(
 			i.needs,
 			i.brief,
 			i.albumUrl,
+			i.uploadBy,
+			i.situations.join(','),
 			now.toISOString(),
 			id
 		)

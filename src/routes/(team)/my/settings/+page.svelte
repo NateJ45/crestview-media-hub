@@ -147,6 +147,27 @@
 			help="Anything that needs an answer from you always shows in the hub. These choose the rest."
 		>
 			<NotificationSettings prefs={data.notices} pushOn={data.push.on} />
+			{#if data.shootReminders !== null}
+				<SettingRow
+					inline
+					label="Shoot reminders"
+					hint="For a shoot you hold a spot on: a few days out, how to prepare, time to go, back up your cards, pictures due and bringing kit back. Off stops them in the hub and on your phone."
+				>
+					<form
+						method="POST"
+						action="?/shootReminders"
+						use:busyEnhance={{ toast: true, reset: false }}
+					>
+						<Switch
+							checked={data.shootReminders}
+							label="Shoot reminders"
+							name="shoot"
+							onValue="on"
+							offValue="off"
+						/>
+					</form>
+				</SettingRow>
+			{/if}
 			<PhoneCard push={data.push} devices={data.pushDevices} shared={data.shared} />
 		</SettingsGroup>
 

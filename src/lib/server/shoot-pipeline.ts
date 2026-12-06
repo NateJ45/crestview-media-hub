@@ -13,6 +13,7 @@ import {
 } from '#lib/shoot-pipeline.js';
 import { addDays } from './db.js';
 import { mediaForShoots } from './media.js';
+import { shortHandedForQueue } from './shoot-reminders.js';
 
 /** D1 allows 100 bound values a statement; stay under it. */
 const IN_CHUNK = 90;
@@ -22,6 +23,7 @@ interface ShootRow {
 	date: string;
 	start: string;
 	title: string;
+	upload_by: string | null;
 }
 
 export interface PipelineRow {
@@ -29,6 +31,8 @@ export interface PipelineRow {
 	date: string;
 	start: string;
 	title: string;
+	/** When the pictures are due (a date), or null. */
+	uploadBy: string | null;
 	pipeline: Pipeline;
 }
 
@@ -58,7 +62,7 @@ async function inChunks<T>(
 export async function loadPipelines(db: D1Database, today: string): Promise<PipelineRow[]> {
 	const { results: shoots } = await db
 		.prepare(
-			`SELECT id, date, start, title FROM shoots
+			`SELECT id, date, start, title, upload_by FROM shoots
 			 WHERE status != 'archived' AND date >= ? AND date <= ?
 			 ORDER BY date DESC, start DESC`
 		)
@@ -101,6 +105,7 @@ export async function loadPipelines(db: D1Database, today: string): Promise<Pipe
 		date: s.date,
 		start: s.start,
 		title: s.title,
+		uploadBy: s.upload_by,
 		pipeline: pipelineOf(s, pc, media, pp, today)
 	}));
 }
@@ -114,14 +119,17 @@ export async function shootsForQueue(
 	db: D1Database,
 	roles: readonly AnyRole[],
 	today: string
-): Promise<{ id: string; title: string; date: string; waiting: string }[]> {
+): Promise<{ id: string; title: string; date: string; waiting: string; open?: number }[]> {
 	if (!can(roles, 'shoots.manage')) return [];
+	// A shoot within three days still short of people comes first (`open`, shoot-reminders.ts).
+	const short = (await shortHandedForQueue(db, roles, today)).map((s) => ({ ...s, waiting: '' }));
 	try {
-		return (await loadPipelines(db, today))
+		const stuck = (await loadPipelines(db, today))
 			.filter((r) => isStuck(r.pipeline, r.date, today))
 			.map((r) => ({ id: r.id, title: r.title, date: r.date, waiting: r.pipeline.waitingWords }));
+		return [...short, ...stuck];
 	} catch {
-		return [];
+		return short;
 	}
 }
 

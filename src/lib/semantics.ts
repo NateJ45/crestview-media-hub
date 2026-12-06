@@ -308,6 +308,11 @@ export const SEMANTICS = {
 	'job-stream': s('live', 'stream', 'Stream'),
 	'job-photo': s('camera', 'photo', 'Photo'),
 	'job-video': s('video', 'video', 'Video'),
+	// Shot list tags (src/lib/shot-list.ts): Photo and Video wear their job keys; these two are
+	// neutral, and the star is the must-have mark (always beside its words).
+	'shot-both': s('layers', 'neutral', 'Both'),
+	'shot-detail': s('search', 'neutral', 'Detail'),
+	'shot-must': s('star', 'orange', 'Must have'),
 	// Services, system lamps, states, headline numbers and actions
 	'service-contemporary': s('mic', 'cyan', 'Contemporary'),
 	'service-traditional': s('book', 'indigo', 'Traditional'),
@@ -391,6 +396,7 @@ export const SEMANTICS = {
 	'card-rules': s('shield', 'slate', 'Room rules'),
 	'card-before': s('list', 'slate', 'Before'),
 	'card-after': s('check', 'slate', 'After'),
+	'card-tricky': s('info', 'slate', 'Tricky bits'),
 	'find-event': s('calendar', 'indigo', 'Events'),
 	'find-course': s('medal', 'purple', 'Courses'),
 	'find-path': s('route', 'purple', 'Job paths'),
@@ -550,6 +556,8 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/content/terms': 'courses',
 	'/admin/content/verses': 'news',
 	'/admin/content/field-cards': 'shoots',
+	'/admin/content/shoot-templates': 'shoots',
+	'/admin/content/shoot-reminders': 'shoots',
 	'/admin/content/staff': 'directory',
 	'/admin/content/brand': 'brand',
 	'/admin/content/social': 'social',

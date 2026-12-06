@@ -40,6 +40,15 @@ describe('field cards', () => {
 		expect(fillCamera('Mode {shutterMode}', 'canon')).toBe('Mode Tv');
 		expect(fillCamera('Mode {shutterMode}', 'nikon')).toBe('Mode S');
 		expect(fillCamera('{nope}', 'canon')).toBe('{nope}');
+		// Mid-sentence a leading "The" drops to lower case; at the start of a line or after a
+		// colon it stays.
+		expect(fillCamera('A white blob, {expComp} down.', 'canon')).toBe(
+			'A white blob, the big dial on the back down.'
+		);
+		expect(fillCamera('{expComp} to +1', 'canon')).toBe('The big dial on the back to +1');
+		expect(fillCamera('Too dark: {expComp} up', 'canon')).toBe(
+			'Too dark: The big dial on the back up'
+		);
 	});
 
 	it('leaves no token on the ready card', () => {

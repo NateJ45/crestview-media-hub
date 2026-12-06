@@ -266,6 +266,9 @@
 		if (t.closest('.box, .handle')) return;
 		if (t.closest('.grab') && !spaceDown) return;
 		if (t === frame && (e.offsetX > frame.clientWidth || e.offsetY > frame.clientHeight)) return;
+		// A press on empty canvas gives the frame keyboard focus, so + - 0 zoom straight after a click
+		// (the pan's preventDefault would otherwise stop the browser focusing it).
+		if (e.pointerType !== 'touch') frame.focus({ preventScroll: true });
 		if (e.pointerType === 'touch') {
 			if (!editing) return;
 			frame.setPointerCapture(e.pointerId);

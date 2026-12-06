@@ -269,6 +269,12 @@ Forms (Responses, stop accepting) rather than deleting it, and take its link out
 Web push is built and does nothing until both halves are on: the VAPID secrets on the Worker and
 the switch on `/admin/switches`. docs/REFERENCE.md "Install and push" says how it behaves.
 
+Shoot reminders (2026-12-06) ride the same switch: a few days before, the day before, 90 minutes
+before, an hour after, the day before pictures are due and the morning after, only for people
+holding a spot on a shoot, with the shoot's own title, time and place. No new secret or switch;
+each person can turn them off in Settings, Notifications, and the words are edited under All
+content, Shoot reminders.
+
 Under-18 volunteers may get notifications like everyone else (Nathan, 2026-12-03). Before
 "On for everyone", try it on your own iPhone and Android phone.
 

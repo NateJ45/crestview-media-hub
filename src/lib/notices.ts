@@ -13,6 +13,10 @@ export type ForYouKind =
 	| 'sunday'
 	| 'service'
 	| 'shoot'
+	// A step of the lead-up to a shoot you hold a spot on (docs/SHOOT-DAY-PLAN.md part 7): a few
+	// days out, how to prepare, time to go, back up, upload, bring the kit back. Pushed with the
+	// shoot's own title, time and place; your own switch turns it off.
+	| 'shoot-reminder'
 	// Video review: comments on, or a leader's answer to, a version you added. Hub only, never pushed.
 	| 'review'
 	// The events rota: a new event on your team with a place open, or a place a lead gave you.
@@ -136,6 +140,8 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	sunday: meta('schedule', 'heads', 'calendar', 'pp', 'Change', true),
 	service: meta('schedule', 'fyi', 'plus', 'pp', 'New Sundays'),
 	shoot: meta('requests', 'heads', 'camera', 'photo', 'Shoot'),
+	// A heads-up that goes to a phone (a calm one: it is the person's own shoot, never "late").
+	'shoot-reminder': meta('schedule', 'heads', 'camera', 'photo', 'Shoot reminder', true),
 	review: meta('updates', 'heads', 'camera', 'video', 'Video review'),
 	event: meta('schedule', 'heads', 'calendar', 'acc', 'Event'),
 	// Not a coordinator mark: team leads manage events too. In the hub only, never pushed.

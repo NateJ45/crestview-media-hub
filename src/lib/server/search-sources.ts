@@ -38,7 +38,8 @@ import { searchEntriesFor } from './wiki.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
 import { newsFor, readerFor } from './announcements.js';
 import { listShoots } from './shoots.js';
-import { KIND_WORDS, briefLines, spotsWords } from '#lib/shoots.js';
+import { KIND_WORDS, spotsWords } from '#lib/shoots.js';
+import { shotListWords } from '#lib/shot-list.js';
 import { parseWiki, plainText } from '#lib/editor/index.js';
 import { loadPanicDeck } from './panic-cards.js';
 import { listGear } from './gear.js';
@@ -127,7 +128,7 @@ const shootsSource: SearchSource = {
 				href: '/my/shoots',
 				title: s.title,
 				where: `${shortDay(s.date)}, ${KIND_WORDS[s.kind]}${s.place ? `, ${s.place}` : ''}`,
-				text: `${spotsWords(s)}. ${briefLines(s.brief).join('. ')}`.slice(0, 1000),
+				text: `${spotsWords(s)}. ${shotListWords(s.brief).join('. ')}`.slice(0, 1000),
 				keywords: ['shoot', 'photo', 'video', 'creative']
 			}));
 		if (can(viewer.roles, 'shoots.manage'))
