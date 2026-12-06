@@ -528,6 +528,72 @@ for one result, so it was never kept.
   over (`putEntry` in `timing.ts`, test in `shared-cache.spec.ts`). The course list is now read
   from D1 once per change per Worker.
 
+## Team pages, 2026-12-05
+
+Every page under `/my` (not chat or the Academy) and `/worship`, measured as a click: the
+page-only data request (`__data.json?x-sveltekit-invalidated=001`), its `Server-Timing` `total`
+and query count, median of 5, on a local production build (`wrangler dev --local`) with
+`D1_SIM_MS=30` and a fixture leader. With the simulation a number tracks how many D1 rounds run
+one after another, which is what the Worker pays live. The machine was busy, so read differences
+under about 30 ms as noise.
+
+Two things were slow. Views of one page (a tab, a filter) asked the server for data the page
+already held, and several loads read in steps what could be read together.
+
+**A view of one page makes no request.** `viewParam` (`src/lib/view-param.ts`) reads `?tab=`,
+`?view=`, `?who=` and `?range=` in the page, and the load no longer reads them, so SvelteKit has
+nothing to re-run. The address still changes, so a link to a view and the Back button work as
+before. Checked in a headless browser at 1280 and 320px: 0 data requests and the new view drawn
+in 30 to 125 ms, where each click used to cost the whole request below.
+
+| View switch                                         | Before (request)   | After                               |
+| --------------------------------------------------- | ------------------ | ----------------------------------- |
+| To-dos: Mine, Open, Everyone, Month, Done, Routines | 310 to 406 ms      | no request                          |
+| Shoots: Upcoming, Mine, Past                        | 320 ms             | no request                          |
+| Shoots: Pipeline                                    | 465 ms, 17 queries | no request (streamed with the page) |
+| Events: Upcoming, Mine, Past                        | 274 ms             | no request                          |
+| Full rota: By Sunday, By person, a person, a date   | 190 ms             | no request                          |
+| Your story: Month, Year                             | 190 ms             | no request                          |
+
+The shoots Pipeline needs five more reads than the other tabs, so the load streams it
+(`streamed`): the page never waits for it, and the tab shows a row skeleton only if it is opened
+before the rows land. `?when=past` on the full rota still goes to the server: it is different data.
+
+**Loads read in one step.** A read that needs another's answer is chained onto its promise inside
+the one `Promise.all`, and three per-item loops became one query each.
+
+| Page                      | Before     | After      | What changed                                                                                             |
+| ------------------------- | ---------- | ---------- | -------------------------------------------------------------------------------------------------------- |
+| `/my/settings`            | 457 ms, 11 | 272 ms, 11 | seven reads in steps became one step                                                                     |
+| `/my/shoots`              | 320 ms, 12 | 274 ms, 12 | list, kit, spots and chat together                                                                       |
+| `/my/shoots?tab=pipeline` | 465 ms, 17 | 283 ms, 12 | pipeline streamed, never awaited                                                                         |
+| `/my/todos`               | 406 ms, 10 | 367 ms, 9  | `runRoutines` beside the list; one read for what routines already made, and no write when nothing is due |
+| `/my/details`             | 319 ms     | 277 ms     | profile, lock and under-18 view together                                                                 |
+| `/my/events`              | 274 ms     | 252 ms     | youth setting, list, guests, chat in one step                                                            |
+| `/my/gear/upkeep`         | 281 ms, 12 | 280 ms, 9  | one query for every job's log (`upkeepLogs`), was one per job                                            |
+| `/my/brand`               | 235 ms     | 228 ms     | files in one `IN (...)` read (`getBrandFilesMany`)                                                       |
+| `/my/this-sunday`         | 477 ms, 19 | 469 ms, 19 | upkeep and crew start early; no step removed                                                             |
+| `/my/story`               | 190 ms     | 177 ms     | both ranges from the one read                                                                            |
+
+Also put in one step, with no change outside the noise: this Sunday's order, news, calendar, swap,
+the social desk, the recap, gear and the gear map. Unchanged: `/my` (846 ms, 71 queries: already
+one step, the cost is breadth), `/my/for-you` (660 ms, 86), the checklist (232), the team
+directory (240), galleries (366), series (316), `/worship` (270). Pages with no reads of their own
+(`/my/check-in`, `/my/problem`) cost about 176 ms: that is the hook.
+
+What is left, in order of size:
+
+- **The hook is the floor**: 5 D1 rounds (about 175 ms with the simulation) before any team
+  page's load starts, now the larger half of most clicks in `/my`.
+- **`/my` and For you are broad, not deep**: 71 and 86 queries in one or two steps. The win there
+  is fewer sources per view or the layout's copy shared with the page, not ordering.
+- **Instant revisits**: `/my/story`, `/my/series`, the `/my/galleries` list, `/my/brand`,
+  `/my/social/formats` and `/my/social/playbook` are read only and could join `isInstantMemory`.
+
+Rule (CLAUDE.md): a param that only re-slices what the page holds is read with `viewParam` in the
+page, never in the load; a layout load must not read those params either, or every tab click goes
+back to the server.
+
 ## Leaders area, 2026-12-05
 
 Every page under `/admin` except chat, measured as a click inside the area costs it: the

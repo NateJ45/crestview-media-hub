@@ -70,18 +70,22 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const today = todayIso();
 	const week = weekFrom(url.searchParams.get('week'), today);
 	// The sermon panel, clips and reposts are Main only: a youth board gets them empty.
-	const [posts, lists, sermon, clips, reposts] = await Promise.all([
-		listWeek(env.DB, week, account),
+	const postsP = listWeek(env.DB, week, account);
+	const [posts, lists, sermon, clips, reposts, oks] = await Promise.all([
+		postsP,
 		getSocialLists(env.DB),
 		youth ? null : getSermon(env.DB, week),
 		youth ? [] : listClips(env.DB, week),
-		youth ? [] : repostIdeas(env.DB)
+		youth ? [] : repostIdeas(env.DB),
+		// Whether a clip post still waits for the preacher's OK (the Move menu hides Ready until
+		// then): chained onto the week's posts, so it does not wait for the other reads.
+		postsP.then((ps) =>
+			okByClip(
+				env.DB,
+				ps.flatMap((p) => (p.clipId ? [p.clipId] : []))
+			)
+		)
 	]);
-	// Whether a clip post still waits for the preacher's OK (the Move menu hides Ready until then).
-	const oks = await okByClip(
-		env.DB,
-		posts.flatMap((p) => (p.clipId ? [p.clipId] : []))
-	);
 	const stepsFor = (format: string) => {
 		if (youth) return lists.youthCheck;
 		const key = formatDef(format).checklist;

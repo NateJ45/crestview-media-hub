@@ -13,7 +13,7 @@ import {
 	listUpkeep,
 	markUpkeepDone,
 	updateUpkeep,
-	upkeepLog
+	upkeepLogs
 } from '#lib/server/gear-upkeep.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -21,20 +21,28 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'gear.read', url);
 	const manage = can(locals.roles, 'gear.manage');
-	const [jobs, items, pages] = await Promise.all([
-		listUpkeep(env.DB),
+	// One step, and one query for every job's log (it was a read per job).
+	const jobsP = listUpkeep(env.DB);
+	const [jobs, items, pages, logs] = await Promise.all([
+		jobsP,
 		manage ? listGear(env.DB) : Promise.resolve([]),
-		listPages(env.DB)
+		listPages(env.DB),
+		jobsP.then((js) =>
+			upkeepLogs(
+				env.DB,
+				js.map((j) => j.id),
+				3
+			)
+		)
 	]);
 	const titles = new Map(pages.map((p) => [p.slug, p.title]));
-	const logs = await Promise.all(jobs.map((j) => upkeepLog(env.DB, j.id, 3)));
 	return {
 		today: todayIso(),
 		manage,
-		jobs: jobs.map((j, i) => ({
+		jobs: jobs.map((j) => ({
 			...j,
 			guideTitle: j.guide ? (titles.get(j.guide) ?? '') : '',
-			log: logs[i]
+			log: logs.get(j.id) ?? []
 		})),
 		// The leaders' form pickers.
 		items: items.map((g) => ({ id: g.id, name: g.name, room: g.room })),
