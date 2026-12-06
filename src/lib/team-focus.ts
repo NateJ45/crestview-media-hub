@@ -14,6 +14,8 @@
 import { can, type AnyRole } from '#lib/capabilities.js';
 import {
 	guestWorkspace,
+	notShelved,
+	notShelvedGuest,
 	NAV_GROUPS,
 	NAV_SECTIONS,
 	teamWorkspace,
@@ -199,6 +201,7 @@ export function focusNav(input: FocusInput): FocusNav {
 	const canTeam = can(roles ?? [], 'team.enter');
 	const items = (canTeam ? teamWorkspace : guestWorkspace).filter(
 		(i) =>
+			(canTeam ? notShelved(i) : notShelvedGuest(i)) &&
 			(!i.cap || can(roles ?? [], i.cap)) &&
 			(!i.anyCap ||
 				i.anyCap.some((c) => can(roles ?? [], c) && (c !== 'social.youth.make' || youthOn))) &&

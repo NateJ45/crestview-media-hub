@@ -3,7 +3,15 @@
 // areas in the sidebar), and nothing a person may open is ever removed: it is somewhere.
 import { describe, expect, it } from 'vitest';
 import { can, rolesOf, type AnyRole, type GrantRole } from './capabilities';
-import { guestWorkspace, NAV_SECTIONS, teamWorkspace, worshipWorkspace } from './team';
+import {
+	guestWorkspace,
+	NAV_SECTIONS,
+	notShelved,
+	notShelvedGuest,
+	SHELVED_NAV,
+	teamWorkspace,
+	worshipWorkspace
+} from './team';
 import type { TeamRole } from './teams';
 import {
 	creativeHasSundays,
@@ -30,7 +38,12 @@ const everything = (n: FocusNav) => [...sidebar(n), ...hrefs(n.other)].sort();
 function today(r: AnyRole[], youthOn = false) {
 	const canTeam = can(r, 'team.enter');
 	const items = (canTeam ? teamWorkspace : guestWorkspace).filter(
-		(i) => (!i.cap || can(r, i.cap)) && (!i.youth || youthOn) && !i.focusOnly && !i.chat
+		(i) =>
+			(canTeam ? notShelved(i) : notShelvedGuest(i)) &&
+			(!i.cap || can(r, i.cap)) &&
+			(!i.youth || youthOn) &&
+			!i.focusOnly &&
+			!i.chat
 	);
 	return {
 		sections: NAV_SECTIONS.map((s) => ({
@@ -407,7 +420,8 @@ describe('team workspaces (AV Team and Creative in the switcher)', () => {
 			expect(sidebar(c)).toContain(h);
 			expect(sidebar(a)).not.toContain(h);
 		}
-		for (const h of ['/my/learn', '/my/news', '/my/for-you', '/my/settings']) {
+		// News and For you are shelved (SHELVED_NAV): no item in either workspace.
+		for (const h of ['/my/learn', '/my/settings']) {
 			expect(sidebar(a)).toContain(h);
 			expect(sidebar(c)).toContain(h);
 		}
@@ -444,5 +458,24 @@ describe('team workspaces (AV Team and Creative in the switcher)', () => {
 	it('a switch lands on the team home: My Sundays, or Shoots (Social without it)', () => {
 		expect(workspaceLanding('av', avCreative)).toBe('/my');
 		expect(workspaceLanding('creative', avCreative)).toBe('/my/shoots');
+	});
+});
+
+describe('shelved places (SHELVED_NAV)', () => {
+	it('a volunteer has no item for any, focus off or on', () => {
+		for (const r of [av, photo, avCreative, coordinator]) {
+			for (const focusOn of [false, true]) {
+				const n = focusNav({ roles: r, focusOn, creativeSundays: true, team: 'av' });
+				for (const h of SHELVED_NAV) expect(everything(n)).not.toContain(h);
+			}
+		}
+	});
+
+	it('an off-rota guest with notices.read keeps For you, and only that shelved place', () => {
+		expect(can(creativeLeadOff, 'notices.read')).toBe(true);
+		const n = focusNav({ roles: creativeLeadOff, focusOn: true });
+		expect(sidebar(n)).toContain('/my/for-you');
+		for (const h of SHELVED_NAV.filter((x) => x !== '/my/for-you'))
+			expect(everything(n)).not.toContain(h);
 	});
 });

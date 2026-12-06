@@ -6,13 +6,10 @@
 // coordinator puts you in) and one line for your path. Your year is on Progress and news in For
 // you (ACADEMY-PLAN phase 5). Learning is on /my/learn.
 import { fail } from '@sveltejs/kit';
-import { env, waitUntil } from 'cloudflare:workers';
+import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
 import { requireRole } from '#lib/server/guards.js';
 import { todayIso } from '#lib/server/db.js';
-import { getVerses } from '#lib/server/daily-verse.js';
-import { verseFor } from '#lib/daily-verse.js';
-import { reportVerseView, withFetchedWords } from '#lib/server/bible-api.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { backAfterAll } from '#lib/server/back-after-all.js';
 import { advanceAfterAnswer } from '#lib/server/cover-cascade.js';
@@ -117,14 +114,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		? Promise.resolve('none')
 		: early.run.then((run) => homePhaseFor(env.DB, rota, now, run));
 	early.phase.catch(() => {}); // a failure surfaces inside homeFor, which falls back to no home
-	// The daily verse beside the greeting: the church's date picks it, the same for everyone.
-	// With BIBLE_API_KEY set, the pull keeps its NIV words cached; a view reports one count.
-	const verseP = getVerses(env.DB).then((all) => {
-		const listed = verseFor(all, today);
-		return env.BIBLE_API_KEY
-			? withFetchedWords(env.DB, listed)
-			: { verse: listed, fums: '' as string };
-	});
 	const [
 		focus,
 		[sundays, team, requests, cover, openJobs],
@@ -135,7 +124,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		firstRun,
 		newcomer,
 		here,
-		{ verse, fums },
 		passkeyOffer,
 		crew
 	] = await Promise.all([
@@ -162,7 +150,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		})),
 		// "I'm here" (ARRIVALS = on only): today's window and your own check-in, read only.
 		arrivalsOn(env) ? hereState(env.DB, rota, now).catch(() => null) : null,
-		verseP,
 		// The calm passkey offer: no passkey yet, not a shared session, no "Not now" in the last
 		// 30 days. Never in a preview (it is the leader's own device, not the day shown).
 		at
@@ -209,11 +196,9 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		home?.phase === 'during' && !at && can(locals.roles, 'live.follow')
 			? await liveState(env.DB, { rota, roles: locals.roles }, now).catch(() => null)
 			: null;
-	if (fums && !at) waitUntil(reportVerseView(fums));
 	return {
 		home,
 		live,
-		verse,
 		crew: crew.filter((c) => c.mine && c.phase === 'open'),
 		preview: at
 			? {

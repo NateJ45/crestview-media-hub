@@ -17,7 +17,6 @@
 	// has ended a calm "Thanks for serving today" over the NEXT Sunday's ticket.
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
-	import AsOfForm from '#lib/components/home/AsOfForm.svelte';
 	import PreviewBar from '#lib/components/home/PreviewBar.svelte';
 	import { Button, Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { serviceState } from '#lib/service-day.js';
@@ -44,7 +43,6 @@
 	import { stepsLeftWords } from '#lib/page-aside.js';
 	import HomeModules from '#lib/components/home/HomeModules.svelte';
 	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
-	import DailyVerse from '#lib/components/home/DailyVerse.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -362,14 +360,9 @@
 			setUp={setUpCard}
 			here={data.here}
 			live={data.live}
-			verse={data.verse}
 			preview={!!data.preview}
 		/>
 		{#if data.passkeyOffer}<PasskeyOffer />{/if}
-		{#if can(data.myRoles, 'rota.read')}
-			<!-- Coordinators: open the home as it looks at another moment, before a real Sunday. -->
-			<AsOfForm value={data.preview?.value} />
-		{/if}
 		<p class="more-link" data-tour="my-more">
 			Your calendar is in <a href="/my/details?view=availability">My details</a>.
 			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the leaders area</a>.{/if}
@@ -378,9 +371,7 @@
 	</div>
 {:else}
 	<div class="page-wrap page-col">
-		<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status}>
-			{#snippet below()}<DailyVerse verse={data.verse} />{/snippet}
-		</PageHeader>
+		<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status} />
 
 		<!-- One column on a phone, in this order: the next shift, what needs you (cover asks, open jobs),
 	     your next Sundays, fixes and news, your path, "Get set up" and the passkey offer. From

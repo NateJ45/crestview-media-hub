@@ -47,11 +47,13 @@ describe('the faith module', () => {
 		expect(defOf('faith')!.build(input({ live: true }), 'av')).toBeNull();
 	});
 
-	it('sits in every persona’s order, Pray now then faith after New since', () => {
-		for (const ids of Object.values(ORDERS)) expect(ids).toContain('faith');
-		for (const ids of Object.values(ORDERS))
-			expect(ids.indexOf('pray')).toBe(ids.indexOf('faith') - 1);
-		expect(ORDERS.av.indexOf('pray')).toBe(ORDERS.av.indexOf('new-since') + 1);
+	it('sits in every persona’s order, last but for help and Get set up; Pray now is shelved', () => {
+		for (const ids of Object.values(ORDERS)) {
+			expect(ids).toContain('faith');
+			expect(ids).not.toContain('pray');
+			const rest = ids.filter((id) => id !== 'faith' && id !== 'help' && id !== 'set-up');
+			for (const id of rest) expect(ids.indexOf(id)).toBeLessThan(ids.indexOf('faith'));
+		}
 	});
 
 	it('composes a #devotions line with no Scripture words and no person, deep linked', () => {

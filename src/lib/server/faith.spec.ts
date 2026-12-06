@@ -184,14 +184,15 @@ describe('loadFaith', () => {
 		expect(f.year.label).toBe('Second Sunday of Advent');
 	});
 
-	it('reads the day, and the opt-ins only for someone who chose them', async () => {
+	it('reads the day and the Office for everyone, M’Cheyne and Heidelberg only for someone who chose them', async () => {
 		await importAll();
 		const plain = await loadFaith(db, '2026-12-06', NOW, 'Sam');
 		expect(plain.devotional.morning?.text).toContain('Placeholder morning');
 		expect(plain.catechism?.proofs).toEqual([{ ref: 'Romans 11:36', cached: null }]);
 		expect(plain.plan).toBeNull();
 		expect(plain.heidelberg).toBeNull();
-		expect(plain.office).toBeNull();
+		// The Daily Office needs no opt-in: set whenever its text is on file.
+		expect(plain.office?.id).toBe('morning');
 
 		await setFaithPref(db, 'Sam', 'mcheyne', true);
 		await setFaithPref(db, 'Sam', 'office', true);
@@ -243,14 +244,18 @@ describe('Scripture is only the cached NIV', () => {
 		expect(f.catechism?.proofs[0].cached?.text).toBe('Placeholder NIV words.');
 	});
 
-	it('lists the references the pull should keep, only for what someone opted into', async () => {
+	it('lists the references the pull should keep: the Office lessons for all, M’Cheyne only if opted into', async () => {
 		await importAll();
 		const none = await faithRefsFor(db, ['2026-12-06']);
 		expect(none).toContain('Numbers 6:24-26');
-		expect(none).not.toContain('Genesis 1');
+		// The Daily Office is on home for everyone, so its lesson is kept with no opt-in.
+		expect(none).toContain('Genesis 1');
+		// M'Cheyne's other chapters are kept only once someone opts in.
+		expect(none).not.toContain('Psalm 119');
 		await setFaithPref(db, 'Sam', 'mcheyne', true);
 		await setFaithPref(db, 'Sam', 'office', true);
 		const refs = await faithRefsFor(db, ['2026-12-06']);
+		expect(refs).toContain('Psalm 119');
 		expect(refs).toContain('Genesis 1');
 		expect(refs).toContain('Romans 11:36');
 	});
