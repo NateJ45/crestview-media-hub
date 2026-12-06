@@ -162,7 +162,8 @@ export function viewsBars(months: readonly MonthViews[], current: string) {
 		sub: m.month.slice(0, 4),
 		value: m.viewsPerDay ?? 0,
 		text: m.viewsPerDay === null ? 'none yet' : String(m.viewsPerDay),
-		long: monthWords(m.month)
+		long: monthWords(m.month),
+		said: m.viewsPerDay === null ? 'none yet' : undefined
 	}));
 	return { data, current: months.findIndex((m) => m.month === current) };
 }

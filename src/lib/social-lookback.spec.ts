@@ -106,6 +106,7 @@ describe('the chart and its words', () => {
 			['Nov', '180']
 		]);
 		expect(data[2].long).toBe('November 2026');
+		expect(data.map((d) => d.said)).toEqual([undefined, 'none yet', undefined]);
 	});
 	it('has a text version and never says better or worse', () => {
 		expect(viewsSentence(months)).toBe('Views per day: September 2026, 100. November 2026, 180.');
