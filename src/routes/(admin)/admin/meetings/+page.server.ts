@@ -16,9 +16,11 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'meetings.edit', url);
 	const today = todayIso();
-	const [docs, answers] = await Promise.all([
+	const [docs, answers, minors] = await Promise.all([
 		listDocuments(env.DB, MEETING_KIND, { includeArchived: true }),
-		rsvpCounts(env.DB)
+		rsvpCounts(env.DB),
+		// Who gets the under-18 marker beside their answer (minors.read only).
+		can(locals.roles, 'minors.read') ? minorsNow(env.DB, today) : null
 	]);
 	const items = docs.map((d) => {
 		const m = readMeetingMeta(d.published?.meta ?? d.meta);
@@ -46,8 +48,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// Soonest first; a draft with no day yet leads.
 	items.sort((a, b) => a.date.localeCompare(b.date));
 	return {
-		// Who gets the under-18 marker beside their answer (minors.read only).
-		under18: can(locals.roles, 'minors.read') ? [...(await minorsNow(env.DB, today)).keys()] : [],
+		under18: minors ? [...minors.keys()] : [],
 		upcoming: items.filter((i) => i.state !== 'archived' && !i.past),
 		past: items.filter((i) => i.state !== 'archived' && i.past).reverse(),
 		archived: items.filter((i) => i.state === 'archived')

@@ -410,13 +410,16 @@ export async function scheduleData(
 	weeks = ADMIN_WEEKS,
 	now = new Date()
 ) {
-	const [rows, people, meta, training, progress, history] = await Promise.all([
+	// Two rounds of reads, not three (docs/PERFORMANCE.md "Leaders area, 2026-12-05"): swaps need
+	// nothing from the services, and the cover lists need only the first round.
+	const [rows, people, meta, training, progress, history, swaps] = await Promise.all([
 		servicesInRange(db, addDays(today, -SCHEDULE_BACK_DAYS), addDays(today, weeks * 7 - 1)),
 		listPeople(db),
 		getMeta(db),
 		listTraining(db),
 		progressFor(db),
-		coverHistory(db, today)
+		coverHistory(db, today),
+		swapEntries(db)
 	]);
 	// The grid leads with what is still to come: a Sunday whose services are over goes to
 	// "earlier" (service-day.ts).
@@ -424,15 +427,6 @@ export async function scheduleData(
 		s.date < today || (s.date === today && finishedToday(now, s, meta?.setup));
 	const services = rows.filter((s) => !past(s));
 	const earlier = rows.filter(past);
-	const [confs, swaps] = await Promise.all([
-		confirmationsFor(
-			db,
-			rows.map((s) => s.id)
-		),
-		swapEntries(db)
-	]);
-	const states: Record<string, Partial<Record<SlotKey, SlotState>>> = {};
-	for (const s of rows) states[s.id] = slotStates(s, confs, swaps);
 	// Who could fill each open job, so the week editor can show a cover list at the gap.
 	const open = fillCandidates(
 		services,
@@ -443,12 +437,20 @@ export async function scheduleData(
 		undefined,
 		history
 	);
-	const gapList = await gapSlotsFor(
-		db,
-		open,
-		services.map((s) => s.id),
-		now.toISOString()
-	);
+	const [confs, gapList] = await Promise.all([
+		confirmationsFor(
+			db,
+			rows.map((s) => s.id)
+		),
+		gapSlotsFor(
+			db,
+			open,
+			services.map((s) => s.id),
+			now.toISOString()
+		)
+	]);
+	const states: Record<string, Partial<Record<SlotKey, SlotState>>> = {};
+	for (const s of rows) states[s.id] = slotStates(s, confs, swaps);
 	const gaps: Record<string, GapSlot> = Object.fromEntries(
 		gapList.map((g) => [`${g.id}:${g.slot}`, g])
 	);

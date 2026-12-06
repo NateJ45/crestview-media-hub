@@ -15,14 +15,14 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'shoots.manage', url);
 	const today = todayIso();
-	return {
+	const [prefill, shoots, minors] = await Promise.all([
 		// A chat message's "Add to the shoot board": its words for a new shoot's brief.
-		prefill: await prefillFor(locals, url),
-		shoots: await listShoots(env.DB, { includeArchived: true }),
-		today,
+		prefillFor(locals, url),
+		listShoots(env.DB, { includeArchived: true }),
 		// Who gets the under-18 marker beside their claim (minors.read only).
-		under18: can(locals.roles, 'minors.read') ? [...(await minorsNow(env.DB, today)).keys()] : []
-	};
+		can(locals.roles, 'minors.read') ? minorsNow(env.DB, today) : null
+	]);
+	return { prefill, shoots, today, under18: minors ? [...minors.keys()] : [] };
 };
 
 const STATUSES: ShootStatus[] = ['open', 'done', 'archived'];
