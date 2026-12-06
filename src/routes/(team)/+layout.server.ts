@@ -226,6 +226,12 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	]);
 	return {
 		...who,
+		// A guardian and their linked children (docs/GUARDIANS-PLAN.md): the child being looked at
+		// (the rota name the page is already showing), the switcher's list, and whether there is
+		// a hub of their own to go back to.
+		acting: locals.actor ? who.rota : null,
+		linkedChildren: locals.children ?? [],
+		guardianOnly: !!locals.guardianOnly,
 		focus,
 		youthOn,
 		chatOn: chatUnread !== null,

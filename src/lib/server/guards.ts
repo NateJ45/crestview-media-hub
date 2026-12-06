@@ -1,7 +1,15 @@
 // The server guards every layout, load and action runs. They throw SvelteKit's redirect or error.
 // Layout loads do not cover form actions or +server.ts files, so those call a guard too.
 import { error, redirect } from '@sveltejs/kit';
-import { CAPABILITIES, guard, guardCan, landingFor, type Capability, type Role } from './access.js';
+import {
+	ACTING_ROLE,
+	CAPABILITIES,
+	guard,
+	guardCan,
+	landingFor,
+	type Capability,
+	type Role
+} from './access.js';
 
 function who(locals: App.Locals) {
 	return {
@@ -11,6 +19,20 @@ function who(locals: App.Locals) {
 		myRoles: locals.roles,
 		shared: locals.shared
 	};
+}
+
+/** The calm refusal for a page a guardian may not use while looking at a child's hub. */
+export function actingRefusal(rota: string | null): string {
+	const first = (rota ?? '').trim().split(/\s+/)[0] || 'They';
+	return `${first} can do this when they sign in themselves.`;
+}
+
+/**
+ * Refuses an action a guardian may never do for a child (an exam, a lesson check): the child does
+ * those themselves. Nothing happens, nothing is stored. Call it first in the action.
+ */
+export function requireNotActing(locals: App.Locals): void {
+	if (locals.actor) error(403, actingRefusal(locals.rota));
 }
 
 export function requireRole(locals: App.Locals, needed: Role, url: URL) {
@@ -31,6 +53,15 @@ export function requireCan(locals: App.Locals, capability: Capability, url: URL)
 	const g = guardCan({ role: locals.role, roles: locals.roles }, capability, url);
 	if (!g.ok) {
 		if (g.status === 303) redirect(303, g.location);
+		// A guardian looking at a child's hub, and the child could do this themselves: say so calmly.
+		if (locals.actor) {
+			const own = guardCan(
+				{ role: locals.role, roles: locals.roles.filter((r) => r !== ACTING_ROLE) },
+				capability,
+				url
+			);
+			if (own.ok) error(403, actingRefusal(locals.rota));
+		}
 		// A capability only admins hold: the refusal says so, and the error pages word it for the
 		// hub's admins instead of "leaders only" (docs/DESIGN.md "Error pages").
 		const only = CAPABILITIES[capability].every((r) => r === 'admin');

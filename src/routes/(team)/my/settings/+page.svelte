@@ -11,6 +11,7 @@
 	import InstallSteps from '#lib/components/pwa/InstallSteps.svelte';
 	import PasskeyRow from '#lib/components/team/PasskeyRow.svelte';
 	import StudioCredit from '#lib/components/StudioCredit.svelte';
+	import ActingSwitch from '#lib/components/ActingSwitch.svelte';
 	import {
 		Button,
 		PageHeader,
@@ -49,6 +50,15 @@
 			label: 'Look',
 			summary: `${cap(parseTheme(page.data.theme) ?? 'system')}, ${parseTextSize(page.data.text) ?? 'standard'}`
 		},
+		...(page.data.linkedChildren?.length
+			? [
+					{
+						id: 'children',
+						label: 'Children',
+						summary: page.data.acting ? `Looking at ${page.data.acting}` : 'Your own hub'
+					}
+				]
+			: []),
 		{
 			id: 'notifications',
 			label: 'Notifications',
@@ -116,6 +126,20 @@
 				</SettingRow>
 			{/if}
 		</SettingsGroup>
+
+		{#if page.data.linkedChildren?.length}
+			<SettingsGroup
+				id="children"
+				title="Children"
+				help="Look at a linked child's hub to see their Sundays, confirm, swap or say they can't make it. Chat, exams and leader pages stay with them."
+			>
+				<ActingSwitch
+					children={page.data.linkedChildren}
+					acting={page.data.acting ?? null}
+					guardianOnly={page.data.guardianOnly}
+				/>
+			</SettingsGroup>
+		{/if}
 
 		<SettingsGroup
 			id="notifications"

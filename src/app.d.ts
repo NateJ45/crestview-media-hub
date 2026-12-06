@@ -17,6 +17,13 @@ declare global {
 			roles: import('#lib/server/access.js').AnyRole[];
 			/** Signed in with "This is a shared computer" (12 hours at most, no passkey offer). */
 			shared: boolean;
+			/** A guardian looking at a linked child's hub: `key` goes to the audit log, `name` is
+			 *  the guardian's. null = looking at their own hub. */
+			actor?: { key: string; name: string } | null;
+			/** A guardian's live linked children (rota names): the switcher. [] for anyone else. */
+			children?: string[];
+			/** Signed in only as a guardian: no hub of their own to go back to. */
+			guardianOnly?: boolean;
 			/** On the Roster with status On rota. False for church staff and editors off the rota
 			 *  (role 'guest') and for a Setup C10 coordinator not on the rota just now. */
 			onRota: boolean;

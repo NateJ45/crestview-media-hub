@@ -10,6 +10,7 @@
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import SoundChoice from './SoundChoice.svelte';
+	import ActingSwitch from './ActingSwitch.svelte';
 	import Sheet from './ui/Sheet.svelte';
 	import AvatarRing from './game/AvatarRing.svelte';
 	import Avatar from './ui/Avatar.svelte';
@@ -110,6 +111,13 @@
 				<strong>Level {xp.level}, {xp.title}</strong><small>{xp.xp} XP. See your progress</small>
 			</span>
 		</a>
+	{/if}
+	{#if page.data.linkedChildren?.length}
+		<ActingSwitch
+			children={page.data.linkedChildren}
+			acting={page.data.acting ?? null}
+			guardianOnly={page.data.guardianOnly}
+		/>
 	{/if}
 	<div class="prefs">
 		<ThemeChoice compact />
