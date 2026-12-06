@@ -47,6 +47,16 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	};
 };
 
+/** The links editor posts its list as JSON; anything that is not a list is refused by the check. */
+function parseLinksField(text: string): unknown {
+	if (!text) return [];
+	try {
+		return JSON.parse(text);
+	} catch {
+		return 'bad';
+	}
+}
+
 const GONE = 'That item is not there any more. Reload the page.';
 
 export const actions: Actions = {
@@ -62,6 +72,9 @@ export const actions: Actions = {
 			purpose: field('purpose'),
 			guides: f.getAll('guides').map(String),
 			photo: field('photo'),
+			model: field('model'),
+			panel: field('panel'),
+			links: parseLinksField(field('links')),
 			installedYear: field('installedYear'),
 			state: field('state'),
 			notes: field('notes')

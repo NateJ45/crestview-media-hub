@@ -113,6 +113,10 @@ export function checkGearRow(row) {
 			purpose,
 			guides,
 			photo: '',
+			// Model, links and panel are never imported: a leader adds them on the Gear page.
+			model: '',
+			links: [],
+			panel: '',
 			installedYear: null,
 			state,
 			notes

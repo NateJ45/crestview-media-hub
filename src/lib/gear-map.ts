@@ -94,6 +94,10 @@ export interface BoxGear {
 	state: GearState;
 	/** `media:<id>` or empty. */
 	photo: string;
+	/** What it is for, in a leader's words ("Walk the signal" reads it). */
+	purpose?: string;
+	/** The first manual link (https), when the item has one ("Manual" in the picked-box sheet). */
+	manual?: string;
 }
 
 /** A socket on a gear item: a name, which way the signal goes and what kind it is (Phase 3). */
@@ -985,6 +989,48 @@ export function downstreamOf(map: Pick<ViewMap, 'lines'>, boxId: string): string
 	return [...r];
 }
 
+/** One step of "Walk the signal": a cable and the box it reaches. */
+export interface WalkHop {
+	lineId: string;
+	from: string;
+	to: string;
+	/** True when the box this hop leaves feeds more than one cable ("This splits here"). */
+	splits: boolean;
+	/** How many cables leave that box. */
+	branches: number;
+}
+
+/**
+ * The hops downstream of a box, nearest first (breadth-first, so a split lists each branch in
+ * turn). Only installed parts count (planned boxes and the lines that touch them are left out),
+ * every cable is walked once, and a loop that comes back round ends there instead of repeating.
+ */
+export function walkFrom(
+	map: { boxes: Pick<MapBox, 'id' | 'status'>[]; lines: MapLine[] },
+	boxId: string
+): WalkHop[] {
+	const live = new Set(map.boxes.filter((b) => b.status !== 'planned').map((b) => b.id));
+	if (!live.has(boxId)) return [];
+	const lines = map.lines.filter(
+		(l) => l.status !== 'planned' && live.has(l.from) && live.has(l.to) && l.from !== l.to
+	);
+	const hops: WalkHop[] = [];
+	const expanded = new Set<string>([boxId]);
+	const queue = [boxId];
+	while (queue.length) {
+		const at = queue.shift()!;
+		const out = lines.filter((l) => l.from === at);
+		for (const l of out) {
+			hops.push({ lineId: l.id, from: at, to: l.to, splits: out.length > 1, branches: out.length });
+			if (!expanded.has(l.to)) {
+				expanded.add(l.to);
+				queue.push(l.to);
+			}
+		}
+	}
+	return hops;
+}
+
 /**
  * "Today" shows what is installed: planned boxes and lines (and any line that touches one) are
  * left out and retiring ones read as normal. "With plans" shows everything as it is; give it a
@@ -1223,6 +1269,7 @@ export const lineWords = (kind: LineKind, label: string, channels = 1) =>
 
 export const mapHref = (id: string) => `/my/gear/map/${id}`;
 /** The viewer with the path through a box lit (a panic card, the gear page, a guide). */
+export const walkHref = (id: string, boxId: string) => `/my/gear/map/${id}?walk=${boxId}`;
 export const traceHref = (id: string, boxId: string) => `/my/gear/map/${id}?trace=${boxId}`;
 export const mapEditHref = (id: string) => `/admin/gear/map/${id}`;
 /** One map's cable schedule (the Cables view beside Map). */

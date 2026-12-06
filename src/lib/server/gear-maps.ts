@@ -3,7 +3,7 @@
 // check `gear.read` / `gear.manage` first and pass the rota name as `by`. One live map per
 // room. A save is the whole map at once, guarded by the `updated_at` the editor loaded; a box or
 // line left out is archived, never deleted. Audit rows hold ids and counts only.
-import type { GearJob, GearKind, GearState } from '#lib/gear.js';
+import { cleanGearLinks, type GearJob, type GearKind, type GearState } from '#lib/gear.js';
 import {
 	cleanMapInput,
 	MAP_ID_RE,
@@ -160,6 +160,16 @@ export async function getMap(db: D1Database, id: string): Promise<GearMap | null
 	};
 }
 
+/** The first manual link in a stored links list, or empty. Cleaned again on the way out. */
+function manualOf(stored: string): string {
+	try {
+		const c = cleanGearLinks(JSON.parse(stored));
+		return c.ok ? (c.value.find((l) => l.kind === 'manual')?.url ?? '') : '';
+	} catch {
+		return '';
+	}
+}
+
 /** The viewer's copy: each gear box carries its item's live name, kind, job, state and photo. */
 export async function getViewMap(db: D1Database, id: string): Promise<ViewMap | null> {
 	// The fault counts need nothing from the map: both reads start together.
@@ -168,23 +178,42 @@ export async function getViewMap(db: D1Database, id: string): Promise<ViewMap | 
 	const gearIds = [...new Set(map.boxes.map((b) => b.gearId).filter(Boolean))];
 	const facts = new Map<
 		string,
-		{ name: string; kind: GearKind; job: GearJob | ''; state: GearState; photo: string }
+		{
+			name: string;
+			kind: GearKind;
+			job: GearJob | '';
+			state: GearState;
+			photo: string;
+			purpose: string;
+			manual: string;
+		}
 	>();
 	if (gearIds.length) {
 		const { results } = await db
 			.prepare(
-				`SELECT id, name, kind, job, state, photo FROM gear
+				`SELECT id, name, kind, job, state, photo, purpose, links FROM gear
 				 WHERE archived_at IS NULL AND id IN (${gearIds.map(() => '?').join(',')})`
 			)
 			.bind(...gearIds)
-			.all<{ id: string; name: string; kind: string; job: string; state: string; photo: string }>();
+			.all<{
+				id: string;
+				name: string;
+				kind: string;
+				job: string;
+				state: string;
+				photo: string;
+				purpose: string;
+				links: string;
+			}>();
 		for (const g of results)
 			facts.set(g.id, {
 				name: g.name,
 				kind: g.kind as GearKind,
 				job: g.job as GearJob | '',
 				state: g.state as GearState,
-				photo: g.photo
+				photo: g.photo,
+				purpose: g.purpose,
+				manual: manualOf(g.links)
 			});
 	}
 	return {

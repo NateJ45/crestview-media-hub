@@ -217,3 +217,13 @@ Phase 4 of the pro-tool pass. No migration.
 - Decided: starter layouts get fresh box ids every time (a box id is the table's primary key across all maps); a copy turns gear that is not in the chosen room into a label box with the gear's name, so a new map never points at kit in another room.
 - Decided: the parts list has name, kind, ports and counts only. There is no price, cost or link-to-shop field.
 - Not done: the viewer itself has no print layout (the cable schedule and plan sheet do); the plan sheet's boxes still draw without sockets.
+
+## Learn the kit, part 1 (2026-12-06)
+
+Phase 5a of the pro-tool pass (panel trainers are 5b, in their own files). One migration (0178): `gear.links`, `gear.model`, `gear.panel`.
+
+- Decided: links are https only with no sign-in details and no tracking parameters, up to 8 a item, checked by one pure function and checked again on read. They are links, never embeds, so the CSP is untouched. Links and model are not indexed in search.
+- Decided: `model` refuses a run of eight or more digits, so a serial number does not slip in as a "model". `panel` is a bare slug and needs no lookup; the gear page links to the panel only when it is set, and the form offers the list in `PANEL_IDS`.
+- Decided: Walk the signal is breadth-first from a start box, so a split lists each branch in turn, and it walks installed parts only (the same set "Find the fault" uses). A loop ends where it comes back. It is a viewer mode, not a new page, and `?walk=` is read in the page so a gear page link costs no server trip.
+- Decided: the picked-box sheet gets a "Manual" button from the first manual link; the full list lives on the gear page.
+- Not done: nothing in the Academy Library lists the kit yet (comes with the panel trainers).
