@@ -478,6 +478,10 @@ a.adm-rowname {
 	align-items: center;
 	min-block-size: var(--s-6); /* WCAG 2.5.8: a 24px target at every text size */
 }
+.facts dd a {
+	display: inline-block;
+	min-block-size: var(--s-6); /* WCAG 2.5.8 */
+}
 a.adm-rowname:hover,
 a.adm-rowname:focus-visible {
 	text-decoration: underline;
