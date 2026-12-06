@@ -12,6 +12,7 @@ import { sendFeedback } from '#lib/server/feedback.js';
 import { gearPhotos } from '#lib/server/gear.js';
 import { personKey } from '#lib/server/person-key.js';
 import { getMap, getViewMap } from '#lib/server/gear-maps.js';
+import { cardsForGear } from '#lib/server/panic-cards.js';
 import { openPlansFor } from '#lib/server/gear-plans.js';
 import { portsForMany } from '#lib/server/gear-ports.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -20,7 +21,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	requireCan(locals, 'gear.read', url);
 	// One step: the pictures chain onto the map, the open plans start beside it.
 	const mapP = getViewMap(env.DB, params.id);
-	const [map, photos, plans, ports] = await Promise.all([
+	const [map, photos, plans, ports, cards] = await Promise.all([
 		mapP,
 		mapP.then((m) =>
 			m
@@ -32,13 +33,16 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		),
 		openPlansFor(env.DB, params.id),
 		// The ports of every gear item on the map, in one query.
-		mapP.then((m) => (m ? portsForMany(env.DB, m.boxes.map((b) => b.gearId).filter(Boolean)) : {}))
+		mapP.then((m) => (m ? portsForMany(env.DB, m.boxes.map((b) => b.gearId).filter(Boolean)) : {})),
+		// The help cards that name this map's gear, for "Find the fault".
+		mapP.then((m) => (m ? cardsForGear(env.DB, m.boxes.map((b) => b.gearId).filter(Boolean)) : {}))
 	]);
 	if (!map) error(404, 'That map is not here any more. Ask a leader.');
 	return {
 		map,
 		photos,
 		ports,
+		cards,
 		pick: url.searchParams.get('pick') ?? '',
 		trace: url.searchParams.get('trace') ?? '',
 		plans: plans.map((p) => ({

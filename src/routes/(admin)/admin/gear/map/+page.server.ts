@@ -4,16 +4,24 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { MAP_ID_RE } from '#lib/gear-map.js';
 import { requireCan } from '#lib/server/guards.js';
+import { GEAR_ROOMS } from '#lib/gear.js';
+import { listGear } from '#lib/server/gear.js';
 import { listMaps, setMapArchived } from '#lib/server/gear-maps.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'gear.manage', url);
-	const [maps, archived] = await Promise.all([
+	const [maps, archived, gear] = await Promise.all([
 		listMaps(env.DB),
-		listMaps(env.DB, { archived: true })
+		listMaps(env.DB, { archived: true }),
+		listGear(env.DB)
 	]);
-	return { maps, archived };
+	// "New map" asks for a room (gear in it comes across on a copy), the same suggestions as the editor.
+	return {
+		maps,
+		archived,
+		rooms: [...new Set([...GEAR_ROOMS, ...gear.map((g) => g.room).filter(Boolean)])]
+	};
 };
 
 const GONE = 'That map is not there any more. Reload the page.';

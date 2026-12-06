@@ -19,11 +19,12 @@
 			? { label: 'Edit this map', icon: 'edit', href: mapEditHref(data.map.id) }
 			: undefined}
 	/>
-	<GearTabs current="/my/gear/map" />
+	<GearTabs current="/my/gear/map" mapId={data.map.id} />
 	<BoothMap
 		map={data.map}
 		photos={data.photos}
 		ports={data.ports}
+		cards={data.cards}
 		pick={data.pick}
 		trace={data.trace}
 		plans={data.plans}

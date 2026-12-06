@@ -3,6 +3,7 @@
 // emails anyone. Every action re-checks the capability (layout guards do not cover actions).
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
+import { partsList } from '#lib/gear-cables.js';
 import { boxName } from '#lib/gear-map.js';
 import { requireCan } from '#lib/server/guards.js';
 import { getViewMap } from '#lib/server/gear-maps.js';
@@ -32,7 +33,13 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			.map(boxName),
 		cables: (map?.lines ?? []).filter((l) => mine(l.planId)).length
 	};
-	return { plan, room: map?.room ?? '', mapName: map?.name ?? '', parts };
+	return {
+		plan,
+		room: map?.room ?? '',
+		mapName: map?.name ?? '',
+		parts,
+		list: partsList(map ?? { boxes: [], lines: [] }, plan.id)
+	};
 };
 
 const GONE = 'That plan is not there any more. Reload the page.';

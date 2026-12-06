@@ -1023,6 +1023,95 @@ export function viewAs<T extends { boxes: MapBox[]; lines: MapLine[] }>(
 	return { ...map, boxes, lines };
 }
 
+export interface FaultHop {
+	/** 1 is the box that has no signal; each next number is one cable further back. */
+	step: number;
+	boxId: string;
+	name: string;
+	gearId: string;
+	/** The gear item's own state word ("Working", "Watch it", "Out of action"); none for a label. */
+	state: GearState | null;
+	faults: number;
+	/** A help card that names this gear item. */
+	card: { slug: string; title: string } | null;
+	/** The cable between this box and the one a step nearer the problem; null for step 1. */
+	cable: {
+		lineId: string;
+		kind: LineKind;
+		label: string;
+		channels: number;
+		/** The plug on this box, the plug on the box it feeds, and the tag. */
+		port: string;
+		otherPort: string;
+		tag: string;
+		feeds: string;
+	} | null;
+}
+
+export interface FaultChecklist {
+	hops: FaultHop[];
+	/** Boxes the walk ended at: nothing on the map feeds them. */
+	sources: string[];
+}
+
+/**
+ * "Find the fault": from the box that should have signal and has none, every installed box
+ * upstream in order, nearest first, each with the cable that joins it to the box after it.
+ * A splitting path is walked breadth first, each box once, so a loop (a signal that comes back
+ * round) ends. Planned parts are left out and retiring ones read as installed (the map as it is
+ * today). Pure; words, never a verdict.
+ */
+export function faultChecklist(
+	map: Pick<ViewMap, 'boxes' | 'lines'>,
+	boxId: string,
+	cards: Record<string, { slug: string; title: string }> = {}
+): FaultChecklist {
+	const today = viewAs(map, 'today');
+	const byId = new Map(today.boxes.map((b) => [b.id, b as ViewBox]));
+	if (!byId.has(boxId)) return { hops: [], sources: [] };
+	const hops: FaultHop[] = [];
+	const sources: string[] = [];
+	const seen = new Set<string>([boxId]);
+	const queue: { id: string; via: MapLine | null }[] = [{ id: boxId, via: null }];
+	while (queue.length) {
+		const { id, via } = queue.shift()!;
+		const b = byId.get(id)!;
+		const feeds = via ? byId.get(via.to) : null;
+		hops.push({
+			step: hops.length + 1,
+			boxId: id,
+			name: boxName(b),
+			gearId: b.gearId,
+			state: b.gear?.state ?? null,
+			faults: b.faults ?? 0,
+			card: b.gearId ? (cards[b.gearId] ?? null) : null,
+			cable: via
+				? {
+						lineId: via.id,
+						kind: via.kind,
+						label: via.label,
+						channels: via.channels ?? 1,
+						port: via.fromPort,
+						otherPort: via.toPort,
+						tag: via.tag,
+						feeds: feeds ? boxName(feeds) : 'a box'
+					}
+				: null
+		});
+		const into = today.lines.filter((l) => l.to === id && l.from !== id);
+		let any = false;
+		for (const l of into) {
+			if (!byId.has(l.from)) continue;
+			any = true;
+			if (seen.has(l.from)) continue;
+			seen.add(l.from);
+			queue.push({ id: l.from, via: l });
+		}
+		if (!any) sources.push(id);
+	}
+	return { hops, sources };
+}
+
 export interface MapCheck {
 	/** Which rule found it, for the specs and the row key. */
 	rule: 'kind' | 'shared-input' | 'unknown-port' | 'lonely' | 'no-plan' | 'untagged';
@@ -1136,3 +1225,7 @@ export const mapHref = (id: string) => `/my/gear/map/${id}`;
 /** The viewer with the path through a box lit (a panic card, the gear page, a guide). */
 export const traceHref = (id: string, boxId: string) => `/my/gear/map/${id}?trace=${boxId}`;
 export const mapEditHref = (id: string) => `/admin/gear/map/${id}`;
+/** One map's cable schedule (the Cables view beside Map). */
+export const cablesHref = (id: string) => `/my/gear/map/${id}/cables`;
+export const cablesCsvHref = (id: string, kind = '') =>
+	`/my/gear/map/${id}/cables/csv${kind ? `?kind=${kind}` : ''}`;

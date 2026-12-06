@@ -11,6 +11,7 @@
 	import {
 		boxName,
 		cableWords,
+		faultChecklist,
 		LINE_KIND_INFO,
 		lineWords,
 		socketFor,
@@ -43,6 +44,7 @@
 		trace = '',
 		plans = [],
 		plan = '',
+		cards = {},
 		canSuggest = false,
 		suggestProblem = null
 	}: {
@@ -59,6 +61,8 @@
 		plans?: { id: string; name: string; stage: string }[];
 		/** A plan to light when the page loads (`?plan=`). */
 		plan?: string;
+		/** The first help card that names each gear item, by gear id ("Find the fault" links them). */
+		cards?: Record<string, { slug: string; title: string }>;
 		canSuggest?: boolean;
 		suggestProblem?: string | null;
 	} = $props();
@@ -118,7 +122,41 @@
 	const lit = $derived(tracing && byId.has(tracing) ? traceOf(shown, tracing) : null);
 	const tracedBox = $derived(tracing ? (byId.get(tracing) ?? null) : null);
 
+	// "Find the fault": pick the box that should have signal and has none, and the map lights what
+	// feeds it with a numbered check list, nearest first (`faultChecklist`: installed parts only).
+	let finding = $state(false);
+	let faultId = $state('');
+	const today = $derived(viewAs(map, 'today'));
+	const fault = $derived(
+		finding && faultId && today.boxes.some((b) => b.id === faultId)
+			? faultChecklist(map, faultId, cards)
+			: null
+	);
+	const faultLit = $derived(
+		fault
+			? {
+					boxes: new Set(fault.hops.map((h) => h.boxId)),
+					lines: new Set(fault.hops.flatMap((h) => (h.cable ? [h.cable.lineId] : []))),
+					upstream: new Set(fault.hops.slice(1).map((h) => h.boxId)),
+					downstream: new Set<string>()
+				}
+			: null
+	);
+	function startFinding() {
+		finding = true;
+		clear();
+		tracing = null;
+	}
+	function stopFinding() {
+		finding = false;
+		faultId = '';
+	}
+
 	function choose(id: string) {
+		if (finding) {
+			faultId = id;
+			return;
+		}
 		picked = id;
 		pickedLine = null;
 	}
@@ -188,14 +226,14 @@
 	{detailSubtitle}
 	narrow="sheet"
 	onclear={clear}
-	tools={hasPlans || tracedBox || plans.length ? tools : undefined}
+	tools={hasPlans || tracedBox || plans.length || map.lines.length ? tools : undefined}
 >
 	{#snippet stage(wide: boolean)}
 		<MapCanvas
 			map={shown}
-			{picked}
+			picked={finding ? faultId || null : picked}
 			{pickedLine}
-			{lit}
+			lit={faultLit ?? lit}
 			{photos}
 			{ports}
 			fill={wide}
@@ -205,6 +243,64 @@
 	{/snippet}
 
 	{#snippet home()}
+		{#if finding}
+			<MapSection title="Find the fault" figure={fault?.hops.length}>
+				{#if fault}
+					<p class="note">
+						Check these in order, starting at {fault.hops[0].name}. Each cable is listed before the
+						box it plugs into.
+					</p>
+					<ol class="hops">
+						{#each fault.hops as h (h.boxId)}
+							<li>
+								{#if h.cable}
+									<p class="hop-cable">
+										<span class="hop-n">Cable</span>
+										{lineWords(h.cable.kind, h.cable.label, h.cable.channels)}
+										{#if h.cable.port || h.cable.otherPort}
+											· {[h.cable.port, h.cable.otherPort].filter(Boolean).join(' to ')}
+										{/if}
+										{#if h.cable.tag}· {h.cable.tag}{/if}
+										· from {h.name} to {h.cable.feeds}
+									</p>
+								{/if}
+								<p class="hop-box">
+									<span class="hop-n">{h.step}</span>
+									<strong>{h.name}</strong>
+									{#if h.state}<GearState state={h.state} quiet />{/if}
+									{#if h.faults}
+										<span class="fault">{h.faults} open {h.faults === 1 ? 'fault' : 'faults'}</span>
+									{/if}
+								</p>
+								{#if h.card}
+									<p class="hop-act">
+										<Button
+											href={'/my/help?card=' + h.card.slug}
+											variant="quiet"
+											size="sm"
+											icon="help"
+										>
+											Show the card
+										</Button>
+									</p>
+								{/if}
+							</li>
+						{/each}
+					</ol>
+					{#if fault.sources.length}
+						<p class="note">
+							Nothing on the map feeds {fault.sources.length === 1 ? 'this box' : 'these boxes'}:
+							the signal starts there.
+						</p>
+					{/if}
+				{:else}
+					<p class="note">
+						Pick the box that should have signal and does not, from the list above or by tapping it
+						on the map.
+					</p>
+				{/if}
+			</MapSection>
+		{/if}
 		<MapSection title="Text version" figure={shown.boxes.length} flush tour="map-text">
 			{#if rows.length}
 				<ul class="ui-list">
@@ -400,6 +496,27 @@
 </MapShell>
 
 {#snippet tools()}
+	{#if map.lines.length}
+		{#if finding}
+			<div class="finder">
+				<Field
+					label="Which box has no signal?"
+					id="map-fault"
+					type="select"
+					options={[
+						{ value: '', label: 'Pick a box' },
+						...today.boxes.map((b) => ({ value: b.id, label: boxName(b) }))
+					]}
+					bind:value={faultId}
+				/>
+				<Button variant="quiet" size="sm" onclick={stopFinding}>Stop finding</Button>
+			</div>
+		{:else}
+			<Button variant="secondary" size="sm" onclick={startFinding} icon="search">
+				Find the fault
+			</Button>
+		{/if}
+	{/if}
 	{#if hasPlans || plans.length}
 		<div class="seg" role="group" aria-label="Which map to show">
 			<Button
@@ -459,6 +576,48 @@
 		border-radius: var(--r-sm);
 		background: var(--sf2);
 		color: var(--ink3);
+	}
+	.finder {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--s-2) var(--s-3);
+	}
+	.hops {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.hops li {
+		display: grid;
+		gap: var(--s-1);
+	}
+	.hop-cable,
+	.hop-box,
+	.hop-act {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	.hop-cable {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		padding-inline-start: var(--s-6);
+	}
+	.hop-box {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+	}
+	.hop-act {
+		padding-inline-start: var(--s-6);
+	}
+	.hop-n {
+		font-weight: var(--w-semi);
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.seg {
 		display: flex;
