@@ -12,7 +12,7 @@
 	import { goto, invalidate, replaceState } from '$app/navigation';
 	import { deserialize } from '$app/forms';
 	import { Feed } from '#lib/chat-client.svelte.js';
-	import { clock, roomSem, toneOf, type RoomItem } from '#lib/chat-ui.js';
+	import { clock, roomSem, toneOf, type RoomItem, coarsePointer } from '#lib/chat-ui.js';
 	import {
 		LEVELS,
 		LEVEL_WORDS,
@@ -431,6 +431,24 @@
 		if (embedded || waiting || barDone || !feed.loaded) return;
 		if (feed.unread > 0 && feed.openedAt !== null) waiting = feed.unread;
 	});
+	// Posting here means the room has been read: the bar goes.
+	const posted = <T,>(sent: T): T => {
+		barDone = true;
+		return sent;
+	};
+	// An empty direct message was just started: the cursor goes to the message box (not on a
+	// phone, where that would throw the keyboard up).
+	let focused = '';
+	$effect(() => {
+		if (!room.dm || !composer || !feed.loaded || feed.messages.length) return;
+		if (focused === room.id || coarsePointer()) return;
+		// After the picker sheet has closed and handed focus back, or it takes it again.
+		const t = setTimeout(() => {
+			focused = room.id;
+			composer?.focus();
+		}, 450);
+		return () => clearTimeout(t);
+	});
 	function jumpUnread() {
 		if (!list?.toFirstUnread()) barDone = true;
 	}
@@ -703,9 +721,9 @@
 						{/snippet}
 						<Composer
 							bind:this={composer}
-							onsend={(body, ref) => hubAsk(body) ?? sendOrCommand(body, ref)}
+							onsend={(body, ref) => posted(hubAsk(body) ?? sendOrCommand(body, ref))}
 							onpicture={room.pictures
-								? (pic, caption, ref) => feed.sendPicture(pic, caption, null, ref)
+								? (pic, caption, ref) => posted(feed.sendPicture(pic, caption, null, ref))
 								: undefined}
 							onthread={embedded ? undefined : sendThenThread}
 							room={room.id}
@@ -721,7 +739,7 @@
 							{names}
 							voice={embedded || !voiceRoom ? undefined : composerVoice}
 							voiceNotes={!voiceRoom}
-							onextra={(body, extra, words, ref) => feed.sendWith(body, extra, words, ref)}
+							onextra={(body, extra, words, ref) => posted(feed.sendWith(body, extra, words, ref))}
 						/>
 					{:else if feed.loaded && sunday && sunday.ticket.phase !== 'open'}
 						<p class="closed">

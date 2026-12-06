@@ -71,6 +71,11 @@
 	const shut = () => (sheetOpen = false);
 	let target = $state<ChatMessage | null>(null);
 	let problem = $state('');
+	// A refusal goes as soon as the words it was about are changed.
+	$effect(() => {
+		void [editBody, bmLabel, bmHref, schedBody, schedAt, fwdNote, fwdTo, tag];
+		problem = '';
+	});
 	let busy = $state(false);
 	// Sheet fields
 	let bmLabel = $state('');
