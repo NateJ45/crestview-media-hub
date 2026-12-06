@@ -74,9 +74,11 @@
 	};
 	const soFar = $derived(
 		missed && marked
-			? `${marked.right} of ${marked.total} right so far. Change the other${
-					todo.length === 1 ? ' one' : 's'
-				} and try again.`
+			? marked.right === 0
+				? 'None right yet. Change your answers and try again.'
+				: `${marked.right} of ${marked.total} right so far. Change the other${
+						todo.length === 1 ? ' one' : 's'
+					} and try again.`
 			: ''
 	);
 

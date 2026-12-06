@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Who knows what: one row per person, one column per live course, each cell in words
-	// (a Badge beside the words for Passed and Quiz to take). Scrolls sideways inside its own box.
+	// (a Badge beside the words for Passed and Exam to take). Scrolls sideways inside its own box.
 	import { Badge, EmptyState, Table } from '#lib/components/ui/index.js';
 
 	type Cell = { words: string; tone: 'ok' | 'info' | 'neutral' };

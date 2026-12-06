@@ -656,7 +656,7 @@ export function courseProgress(
 export const STATE_WORDS: Record<CourseState, string> = {
 	'not-started': 'Not started',
 	started: 'In progress',
-	'lessons-done': 'Quiz to take',
+	'lessons-done': 'Exam to take',
 	passed: 'Passed'
 };
 

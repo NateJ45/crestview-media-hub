@@ -17,12 +17,12 @@
 	const left = $derived(Math.max(0, total - done));
 	const words = $derived(
 		toQuiz && left === 0
-			? `All ${total} lessons done. The quiz is the last step.`
+			? `All ${total} lessons done. The final exam is the last step.`
 			: left === 0
 				? 'Every lesson in this course is done.'
 				: left === 1
-					? 'One more lesson, then the quiz.'
-					: `${left} lessons to go, then the quiz.`
+					? 'One more lesson, then the final exam.'
+					: `${left} lessons to go, then the final exam.`
 	);
 </script>
 

@@ -14,7 +14,7 @@ describe('courses grid words', () => {
 	it('says where each person is, in words', () => {
 		expect(cellFor(courseProgress(meta, [], [])).words).toBe('Not started');
 		expect(cellFor(courseProgress(meta, ['a'], [])).words).toBe('1 of 3');
-		expect(cellFor(courseProgress(meta, ['a', 'b', 'c'], [])).words).toBe('Quiz to take');
+		expect(cellFor(courseProgress(meta, ['a', 'b', 'c'], [])).words).toBe('Exam to take');
 		const passed = cellFor(
 			courseProgress(
 				meta,

@@ -63,7 +63,7 @@
 								]
 							: ['Every lesson done', 'Final exam'],
 						kicker: data.resume.title,
-						title: data.resume.nextTitle ?? 'The quiz',
+						title: data.resume.nextTitle ?? 'The final exam',
 						note: data.resume.nextSummary,
 						outline: data.resume.outline,
 						bar: data.resume.done
@@ -75,7 +75,7 @@
 								}
 							: null,
 						href: data.resume.href,
-						action: data.resume.nextTitle ? 'Carry on' : 'Take the quiz'
+						action: data.resume.nextTitle ? 'Carry on' : 'Take the exam'
 					}
 				: data.step
 					? {
