@@ -9,8 +9,11 @@
 import { invalidateAll, preloadData } from '$app/navigation';
 import { navigating } from '$app/state';
 import { WARM_PATHS, createInstantFetch } from '#lib/instant.js';
+import { keepViewOnSubmit } from '#lib/forms/keep-view.js';
 
 if (typeof window !== 'undefined') {
+	keepViewOnSubmit();
+
 	const nativeFetch = window.fetch.bind(window);
 	const instant = createInstantFetch({
 		fetch: nativeFetch,

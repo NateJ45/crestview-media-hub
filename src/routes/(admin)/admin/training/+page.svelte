@@ -265,7 +265,7 @@
 						job={jobWord}
 						tone={TRAINING_INFO[job].tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
 						done={c.done}
-						total={c.total}
+						total={c.stage === 'trained' && !c.done ? 0 : c.total}
 					/>
 				{/snippet}
 			</StageBoard>
