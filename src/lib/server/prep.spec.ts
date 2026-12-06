@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import { memoryD1 } from './d1-sqlite.testutil';
+import { upsertSnapshot } from './db.js';
+import fixture from '../../../fixtures/snapshot.json';
+import type { Snapshot } from '#lib/rota-types.js';
 import {
 	addUsualNeeds,
 	archiveNeed,
@@ -147,6 +150,22 @@ describe('what we need', () => {
 		expect(await needsForQueue(db, new Date('2026-12-01T10:00:00Z'), '2026-12-01')).toHaveLength(0);
 		await setNeedStatus(db, r.value.id, 'in', 'Pat');
 		expect(await needsForQueue(db, now, '2026-12-02')).toHaveLength(0);
+	});
+});
+
+describe('today, once the services are over', () => {
+	it('stops chasing what that Sunday needed', async () => {
+		await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+		const { date } = db.raw.prepare('SELECT date FROM services ORDER BY date LIMIT 1').get() as {
+			date: string;
+		};
+		const day = date.slice(0, 10);
+		const r = await saveNeed(db, '', { sunday: day, what: 'Slides', from: 'Preacher' }, 'Pat');
+		if (!r.ok) throw new Error('save failed');
+		const early = new Date(`${day}T09:00:00Z`); // before any service, church time
+		const late = new Date(`${day}T23:30:00Z`); // evening, church time
+		expect(await needsForQueue(db, early, day)).toHaveLength(1);
+		expect(await needsForQueue(db, late, day)).toHaveLength(0);
 	});
 });
 
