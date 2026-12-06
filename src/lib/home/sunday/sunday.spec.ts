@@ -259,8 +259,8 @@ describe('what folds away', () => {
 		}
 		expect(ids(input(COORD, 'during', sunday()))).not.toContain('new-since');
 	});
-	it('on duty while the service is on, only the greeting and Sunday mode remain', () => {
-		expect(ids(input(AV, 'during', duty))).toEqual(['greeting', 'sunday-during']);
+	it('on duty while the service is on, only the greeting, places and Sunday mode remain', () => {
+		expect(ids(input(AV, 'during', duty))).toEqual(['greeting', 'sunday-during', 'places']);
 	});
 	it('a live run keeps the live rule (greeting, next, help) plus Sunday mode', () => {
 		const i = input(AV, 'during', sunday(), { live: true });

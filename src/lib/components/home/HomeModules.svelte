@@ -15,6 +15,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Card, ListRow, ProgressBar } from '#lib/components/ui/index.js';
 	import { cellsFor, helloFor, type HomeModule } from '#lib/home/index.js';
+	import HomePlaces from './HomePlaces.svelte';
 	import type { PlacedCell } from '#lib/home/layout.js';
 	import { shortDate } from '#lib/team.js';
 	import SundayMode from '#lib/components/home/SundayMode.svelte';
@@ -488,6 +489,8 @@
 				{/if}
 			</ul>
 		</Card>
+	{:else if c.key === 'places'}
+		<HomePlaces />
 	{:else if c.key === 'help' && help}
 		<!-- One quiet row (2026-12-06): no heading, no counts. -->
 		<Card pad="flush">
