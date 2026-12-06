@@ -1,5 +1,5 @@
 // Shoot reminders in D1 (docs/REFERENCE.md "Shoot board", docs/SHOOT-DAY-PLAN.md part 7;
-// `shoot_reminders` and `shoot_reminder_prefs`, migration 0179). App-owned: nothing goes to the
+// `shoot_reminders` and `shoot_reminder_prefs`, migration 0180). App-owned: nothing goes to the
 // Sheet and nobody is emailed. `runShootReminders` is called from the 5-minute pull and NEVER
 // throws: for each person holding a live claim it makes the steps whose window is open, once per
 // person, shoot and step (the unique index and a guarded insert). They reach people through the

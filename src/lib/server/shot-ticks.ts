@@ -1,4 +1,4 @@
-// Shared shot ticks (migration 0178, docs/REFERENCE.md "Shoot board"). The ONLY writer of
+// Shared shot ticks (migration 0179, docs/REFERENCE.md "Shoot board"). The ONLY writer of
 // `shoot_shot_ticks`. Anyone holding a live claim on the shoot may tick or untick, so the crew sees
 // what is already got ("Got by Sam"). The person is ALWAYS `locals.rota`, never a form field.
 //
