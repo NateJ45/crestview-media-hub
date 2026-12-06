@@ -1020,6 +1020,11 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
   never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
   action adds to its redirect and the page checks again; with neither it draws as before.
+- **A refused send goes to the first problem** (every `TryForm`): it takes the focus and scrolls
+  to mid screen. The home and `/creative` forms post to `/try`, so a mistake there lands on that
+  page, where the field would otherwise be well below the fold.
+- **Dates in the hub glimpse** (`preview-fixture.ts`) are never typed: `demoSunday(weeks)` counts
+  from the coming Sunday.
 - **Error pages** (`src/routes/+error.svelte` is the shell, `site/ErrorBody.svelte` the words, buttons and places; wave 2.7): every error keeps the public shell and
   the `--pub-*` scale (no `--gutter`, no `Card`). A `pub-display-2` heading that takes focus on
   arrival, one line, then the buttons (full width under 720px). A 404 signed out says "We cannot
@@ -2683,6 +2688,7 @@ References: the local UI catalogue was searched for expiry, renewal, certificate
 - The switch lists "My hub" then each child by first name (account menu, the phone More sheet, Settings under "Children"). It is a form post, so it works without script. A guardian with no hub of their own lands on the first child and the list shows only children.
 - Chat and exams are not hidden by tricks: the nav leaves them out and the route refuses. A refused page uses the calm sentence "<first name> can do this when they sign in themselves."
 - "Add my child" on My details is a small card: first name, the jobs wanted and one button; linked children and open asks sit under it as rows, each with "End" in words. Never shown to an under-18.
+- Sign in for a child: a quiet text button under the sign-in actions, "My guardian gets my emails", swaps the one email field for two (the guardian's email, the child's first name) in the same big-field style; it is never a second lead and the next screen is the same. "Sam's devices" (`ChildDevices`) is a short list (device, last used, shared computer) over one secondary "Sign out everywhere" button, on the leaders' Linked card, My details (each linked child) and My details while looking at a child.
 
 ## Under 18s (`src/lib/components/minors/`)
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HUB_SCREENS, JOB_KEYS } from '#lib/blocks/types.js';
-import { PREVIEW_NAMES, previewFixture } from './preview-fixture.js';
+import { PREVIEW_NAMES, demoSunday, previewFixture } from './preview-fixture.js';
 
 function strings(v: unknown, out: string[] = []): string[] {
 	if (typeof v === 'string') out.push(v);
@@ -58,6 +58,12 @@ describe('hub glimpse placeholder fixture', () => {
 			expect(previewFixture.describe[s], s).toBeTruthy();
 			expect(previewFixture.icons[s], s).toBeTruthy();
 		}
+	});
+
+	it('counts the demo dates from the coming Sunday', () => {
+		expect(demoSunday(0, new Date(2026, 11, 6, 12))).toBe('Sun 6 Dec');
+		expect(demoSunday(0, new Date(2026, 11, 7, 12))).toBe('Sun 13 Dec');
+		expect(demoSunday(4, new Date(2026, 11, 7, 12))).toBe('Sun 10 Jan');
 	});
 
 	it('imports nothing, and nothing from the server', () => {
