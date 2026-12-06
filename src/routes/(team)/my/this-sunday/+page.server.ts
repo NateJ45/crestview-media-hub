@@ -2,7 +2,7 @@
 // hold that day), that Sunday's worship documents (orders of worship, blocking chart) when they
 // have come in, then the whole team for the day, both services.
 import { env } from 'cloudflare:workers';
-import { todayIso } from '#lib/server/db.js';
+import { addDays, servicesInRange, todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
 import { orderDay, regularDayAfter } from '#lib/server/team-order.js';
@@ -43,7 +43,16 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const crewP = crewLinksFor(env.DB, viewerOf(locals));
 	const [day, ahead] = await Promise.all([dayP, aheadP]);
 	const toSunday = !!ahead && url.searchParams.get('day') === 'sunday';
-	const from = toSunday ? ahead.regular : day;
+	// `?date=` (the ways in on My Sundays' ticket) opens that later day's team instead.
+	const asked = url.searchParams.get('date') ?? '';
+	// Only when a service comes before it: the day the page opens on anyway is not "ahead".
+	const picked =
+		/^\d{4}-\d{2}-\d{2}$/.test(asked) &&
+		asked > day &&
+		(await servicesInRange(env.DB, day, addDays(asked, -1))).length > 0
+			? asked
+			: null;
+	const from = picked ?? (toSunday ? ahead.regular : day);
 	// Who is away by name is for rota.read only; everyone else's page data carries a count.
 	const teamP = loadThisSunday(env.DB, locals.rota!, from, {
 		awayNames: can(locals.roles, 'rota.read')
@@ -117,6 +126,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		myJobs: yours ? mine.next!.jobs : [],
 		crew: crew.filter((c) => c.date === team.date?.slice(0, 10)),
 		upkeepDue,
+		picked,
+		// Not on this one but on a later one: say so, with the way there.
+		myNext:
+			!yours && mine.next && team.date && mine.next.date > team.date
+				? { date: mine.next.date.slice(0, 10), roles: mine.next.jobs.map((j) => j.role) }
+				: null,
 		team,
 		day: days.day,
 		...live,
@@ -127,9 +142,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		ready: yours ? mine.ready : null,
 		mineId: yours ? mine.next!.id : null,
 		// Today's services are over and this is the next Sunday: the recap of today stays one tap away.
-		afterToday: day !== today ? today : null,
+		afterToday: !picked && day !== today ? today : null,
 		// The usual Sunday after the special service on screen, for its big button.
-		nextSunday: ahead && !toSunday ? ahead.regular : null,
+		nextSunday: ahead && !toSunday && !picked ? ahead.regular : null,
 		// Viewing that Sunday: the special service that comes first, for the way back.
 		specialFirst: toSunday ? ahead.special : null
 	};

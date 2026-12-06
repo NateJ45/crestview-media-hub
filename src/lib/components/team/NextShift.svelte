@@ -262,6 +262,7 @@
 			</div>
 		{/if}
 		<TicketLinks
+			date={next.date}
 			swap={next.jobs.length ? `/my/swap?id=${encodeURIComponent(next.id)}` : ''}
 			checklist={{
 				href: checklistHref,

@@ -19,7 +19,7 @@
 	import { useUnsavedGuard } from '#lib/editor/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { rise } from '#lib/motion.js';
 	import { PROFILE_LIMITS, type Face, type ProfileText } from '#lib/profiles.js';
 	import PictureEditor from './PictureEditor.svelte';
@@ -99,6 +99,10 @@
 	let justSaved = $state(false);
 	let savedTimer: ReturnType<typeof setTimeout> | undefined;
 	function afterSave(result: { type: string }) {
+		// A refusal can sit well below the docked Save button: take the person to the field.
+		if (result.type === 'failure') {
+			void tick().then(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+		}
 		if (result.type !== 'success') return;
 		justSaved = true;
 		clearTimeout(savedTimer);
