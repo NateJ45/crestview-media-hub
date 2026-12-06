@@ -3,7 +3,8 @@
 // the server checks it again. The person is `locals.rota`. Nothing goes to the Sheet or emails.
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { MAP_DEFAULT_SIZE, parseMapJson, type GearMap } from '#lib/gear-map.js';
+import { MAP_DEFAULT_SIZE, MAP_LIMITS, parseMapJson, type GearMap } from '#lib/gear-map.js';
+import { copyLayout, MAP_STARTERS, starterLayout, type MapStarter } from '#lib/gear-map-edit.js';
 import { doneMapSuggestion, mapSuggestions } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { GEAR_ROOMS } from '#lib/gear.js';
@@ -29,16 +30,30 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		gear.map((g) => g.id)
 	);
 	if (!isNew && !map) error(404, 'That map is not there any more.');
+	// "New map" starts from a blank page, another map's layout or one of two starters
+	// (`?start=`, `?from=`, `?room=`). The layout only fills the editor: nothing saves until Save.
+	const start = url.searchParams.get('start') ?? 'blank';
+	const room = (url.searchParams.get('room') ?? '').trim().slice(0, MAP_LIMITS.room);
+	let layout: Pick<GearMap, 'boxes' | 'lines'> = { boxes: [], lines: [] };
+	if (isNew && start === 'copy') {
+		const from = await getMap(env.DB, url.searchParams.get('from') ?? '');
+		if (!from || from.kind !== 'signal') error(404, 'That map is not there to copy.');
+		const names = new Map(gear.map((g) => [g.id, g]));
+		const here = (id: string) =>
+			!!room && (names.get(id)?.room ?? '').toLowerCase() === room.toLowerCase();
+		layout = copyLayout(from, here, (id) => names.get(id)?.name ?? '');
+	} else if (isNew && (MAP_STARTERS as readonly string[]).includes(start)) {
+		layout = starterLayout(start as MapStarter);
+	}
 	const blank: GearMap = {
 		id: '',
 		name: '',
-		room: '',
+		room,
 		kind: 'signal',
 		...MAP_DEFAULT_SIZE,
 		updatedAt: '',
 		updatedBy: '',
-		boxes: [],
-		lines: []
+		...layout
 	};
 	// "Worth replacing?" is for a saved map of signals only: a shots map has no downstream.
 	// The three things a saved map adds are read together, not one after another.

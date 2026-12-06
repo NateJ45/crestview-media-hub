@@ -11,6 +11,7 @@
 	import {
 		boxName,
 		cableWords,
+		faultChecklist,
 		LINE_KIND_INFO,
 		lineWords,
 		socketFor,
@@ -19,6 +20,7 @@
 		textVersion,
 		traceOf,
 		viewAs,
+		walkFrom,
 		type GearPort,
 		type Neighbour,
 		type ViewBox,
@@ -41,8 +43,10 @@
 		ports = {},
 		pick = '',
 		trace = '',
+		walk = '',
 		plans = [],
 		plan = '',
+		cards = {},
 		canSuggest = false,
 		suggestProblem = null
 	}: {
@@ -55,10 +59,14 @@
 		pick?: string;
 		/** A box to trace when the page loads (`?trace=`). */
 		trace?: string;
+		/** A box to start "Walk the signal" from when the page loads (`?walk=`). */
+		walk?: string;
 		/** Open plans for this map, for the picker under "With plans". */
 		plans?: { id: string; name: string; stage: string }[];
 		/** A plan to light when the page loads (`?plan=`). */
 		plan?: string;
+		/** The first help card that names each gear item, by gear id ("Find the fault" links them). */
+		cards?: Record<string, { slug: string; title: string }>;
 		canSuggest?: boolean;
 		suggestProblem?: string | null;
 	} = $props();
@@ -118,7 +126,100 @@
 	const lit = $derived(tracing && byId.has(tracing) ? traceOf(shown, tracing) : null);
 	const tracedBox = $derived(tracing ? (byId.get(tracing) ?? null) : null);
 
+	// "Find the fault": pick the box that should have signal and has none, and the map lights what
+	// feeds it with a numbered check list, nearest first (`faultChecklist`: installed parts only).
+	let finding = $state(false);
+	let faultId = $state('');
+	const today = $derived(viewAs(map, 'today'));
+	const fault = $derived(
+		finding && faultId && today.boxes.some((b) => b.id === faultId)
+			? faultChecklist(map, faultId, cards)
+			: null
+	);
+	const faultLit = $derived(
+		fault
+			? {
+					boxes: new Set(fault.hops.map((h) => h.boxId)),
+					lines: new Set(fault.hops.flatMap((h) => (h.cable ? [h.cable.lineId] : []))),
+					upstream: new Set(fault.hops.slice(1).map((h) => h.boxId)),
+					downstream: new Set<string>()
+				}
+			: null
+	);
+	// "Walk the signal": one hop at a time downstream of a start box, learning how it all joins up.
+	let walking = $state(untrack(() => !!walk && map.boxes.some((b) => b.id === walk)));
+	let walkStart = $state(untrack(() => (map.boxes.some((b) => b.id === walk) ? walk : '')));
+	let step = $state(0);
+	const hops = $derived(
+		walking && walkStart && today.boxes.some((b) => b.id === walkStart)
+			? walkFrom(today, walkStart)
+			: []
+	);
+	const hop = $derived(hops[Math.min(step, Math.max(hops.length - 1, 0))] ?? null);
+	const todayBoxes = $derived(new Map(today.boxes.map((b) => [b.id, b])));
+	const hopLine = $derived(hop ? (today.lines.find((l) => l.id === hop.lineId) ?? null) : null);
+	const walkLit = $derived(
+		hop
+			? {
+					boxes: new Set([hop.from, hop.to]),
+					lines: new Set([hop.lineId]),
+					upstream: new Set([hop.from]),
+					downstream: new Set([hop.to])
+				}
+			: null
+	);
+	const hasSource = (id: string) => walkFrom(today, id).length > 0;
+	function startWalking(id = '') {
+		walking = true;
+		walkStart = id;
+		step = 0;
+		finding = false;
+		faultId = '';
+		tracing = null;
+		clear();
+	}
+	function stopWalking() {
+		walking = false;
+		walkStart = '';
+		step = 0;
+	}
+	const walkBy = (by: -1 | 1) => (step = Math.min(Math.max(step + by, 0), hops.length - 1));
+	function walkKey(e: KeyboardEvent) {
+		if (!walking || !hops.length || e.altKey || e.ctrlKey || e.metaKey) return;
+		const t = e.target as HTMLElement | null;
+		if (t && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))) return;
+		if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+			e.preventDefault();
+			walkBy(1);
+		} else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			walkBy(-1);
+		}
+	}
+
+	function startFinding() {
+		finding = true;
+		stopWalking();
+		clear();
+		tracing = null;
+	}
+	function stopFinding() {
+		finding = false;
+		faultId = '';
+	}
+
 	function choose(id: string) {
+		if (walking && !walkStart) {
+			if (hasSource(id)) {
+				walkStart = id;
+				step = 0;
+			}
+			return;
+		}
+		if (finding) {
+			faultId = id;
+			return;
+		}
 		picked = id;
 		pickedLine = null;
 	}
@@ -188,14 +289,14 @@
 	{detailSubtitle}
 	narrow="sheet"
 	onclear={clear}
-	tools={hasPlans || tracedBox || plans.length ? tools : undefined}
+	tools={hasPlans || tracedBox || plans.length || map.lines.length ? tools : undefined}
 >
 	{#snippet stage(wide: boolean)}
 		<MapCanvas
 			map={shown}
-			{picked}
+			picked={finding ? faultId || null : walking ? walkStart || null : picked}
 			{pickedLine}
-			{lit}
+			lit={walkLit ?? faultLit ?? lit}
 			{photos}
 			{ports}
 			fill={wide}
@@ -205,6 +306,138 @@
 	{/snippet}
 
 	{#snippet home()}
+		{#if walking}
+			<MapSection title="Walk the signal" figure={hops.length || undefined}>
+				{#if !walkStart}
+					<p class="note">
+						Pick the box to start from, in the list above or on the map. Boxes that send nothing
+						cannot be walked.
+					</p>
+				{:else if !hops.length || !hop}
+					<p class="note">This box sends nothing on the map, so there is nothing to walk.</p>
+				{:else}
+					{@const dest = todayBoxes.get(hop.to)}
+					<div class="walk" aria-live="polite">
+						<p class="walk-n">Step {Math.min(step, hops.length - 1) + 1} of {hops.length}</p>
+						{#if hop.splits}
+							<p class="walk-split">
+								This splits here: {boxName(todayBoxes.get(hop.from)!)} feeds {hop.branches} cables.
+							</p>
+						{/if}
+						{#if hopLine}
+							<p class="walk-cable">
+								<span class="hop-n">Cable</span>
+								{lineWords(hopLine.kind, hopLine.label, hopLine.channels)}
+								{#if hopLine.fromPort || hopLine.toPort}
+									· {[hopLine.fromPort, hopLine.toPort].filter(Boolean).join(' to ')}
+								{/if}
+								{#if hopLine.tag}· {hopLine.tag}{/if}
+								· from {boxName(todayBoxes.get(hop.from)!)}
+							</p>
+						{/if}
+						{#if dest}
+							<p class="walk-box"><strong>{boxName(dest)}</strong></p>
+							<p class="note">
+								{dest.gear?.purpose || 'A leader has not written what this one is for yet.'}
+							</p>
+							{#if dest.gearId && !dest.gone}
+								<p class="actions">
+									<Button href={gearHref(dest.gearId)} variant="quiet" size="sm" icon="arrow-right">
+										Open gear card
+									</Button>
+								</p>
+							{/if}
+						{/if}
+						<p class="actions">
+							<Button
+								variant="secondary"
+								icon="arrow-left"
+								onclick={() => walkBy(-1)}
+								disabled={step <= 0}
+							>
+								Back
+							</Button>
+							<Button
+								icon="arrow-right"
+								onclick={() => walkBy(1)}
+								disabled={step >= hops.length - 1}
+							>
+								Next
+							</Button>
+						</p>
+						<p class="note">The arrow keys step through it too.</p>
+					</div>
+					<ol class="hops walk-list">
+						{#each hops as h, i (h.lineId)}
+							<li class:here={i === step}>
+								<button type="button" class="walk-pick" onclick={() => (step = i)}>
+									<span class="hop-n">{i + 1}</span>
+									{boxName(todayBoxes.get(h.from)!)} to {boxName(todayBoxes.get(h.to)!)}
+								</button>
+							</li>
+						{/each}
+					</ol>
+				{/if}
+			</MapSection>
+		{/if}
+		{#if finding}
+			<MapSection title="Find the fault" figure={fault?.hops.length}>
+				{#if fault}
+					<p class="note">
+						Check these in order, starting at {fault.hops[0].name}. Each cable is listed before the
+						box it plugs into.
+					</p>
+					<ol class="hops">
+						{#each fault.hops as h (h.boxId)}
+							<li>
+								{#if h.cable}
+									<p class="hop-cable">
+										<span class="hop-n">Cable</span>
+										{lineWords(h.cable.kind, h.cable.label, h.cable.channels)}
+										{#if h.cable.port || h.cable.otherPort}
+											· {[h.cable.port, h.cable.otherPort].filter(Boolean).join(' to ')}
+										{/if}
+										{#if h.cable.tag}· {h.cable.tag}{/if}
+										· from {h.name} to {h.cable.feeds}
+									</p>
+								{/if}
+								<p class="hop-box">
+									<span class="hop-n">{h.step}</span>
+									<strong>{h.name}</strong>
+									{#if h.state}<GearState state={h.state} quiet />{/if}
+									{#if h.faults}
+										<span class="fault">{h.faults} open {h.faults === 1 ? 'fault' : 'faults'}</span>
+									{/if}
+								</p>
+								{#if h.card}
+									<p class="hop-act">
+										<Button
+											href={'/my/help?card=' + h.card.slug}
+											variant="quiet"
+											size="sm"
+											icon="help"
+										>
+											Show the card
+										</Button>
+									</p>
+								{/if}
+							</li>
+						{/each}
+					</ol>
+					{#if fault.sources.length}
+						<p class="note">
+							Nothing on the map feeds {fault.sources.length === 1 ? 'this box' : 'these boxes'}:
+							the signal starts there.
+						</p>
+					{/if}
+				{:else}
+					<p class="note">
+						Pick the box that should have signal and does not, from the list above or by tapping it
+						on the map.
+					</p>
+				{/if}
+			</MapSection>
+		{/if}
 		<MapSection title="Text version" figure={shown.boxes.length} flush tour="map-text">
 			{#if rows.length}
 				<ul class="ui-list">
@@ -273,6 +506,9 @@
 						<Button href={gearHref(current.gearId)} variant="secondary" icon="arrow-right">
 							Open gear card
 						</Button>
+					{/if}
+					{#if current.gear?.manual}
+						<Button href={current.gear.manual} variant="secondary" icon="external">Manual</Button>
 					{/if}
 					{#if canSuggest}
 						<Button variant="quiet" onclick={() => suggestAbout(current.id)}>
@@ -400,6 +636,49 @@
 </MapShell>
 
 {#snippet tools()}
+	{#if map.lines.length}
+		{#if walking}
+			<div class="finder">
+				<Field
+					label="Start the walk at"
+					id="map-walk"
+					type="select"
+					options={[
+						{ value: '', label: 'Pick a box' },
+						...today.boxes
+							.filter((b) => hasSource(b.id))
+							.map((b) => ({ value: b.id, label: boxName(b) }))
+					]}
+					bind:value={walkStart}
+					onchange={() => (step = 0)}
+				/>
+				<Button variant="quiet" size="sm" onclick={stopWalking}>Stop walking</Button>
+			</div>
+		{:else}
+			<Button variant="secondary" size="sm" onclick={() => startWalking(picked ?? '')} icon="route">
+				Walk the signal
+			</Button>
+		{/if}
+		{#if finding}
+			<div class="finder">
+				<Field
+					label="Which box has no signal?"
+					id="map-fault"
+					type="select"
+					options={[
+						{ value: '', label: 'Pick a box' },
+						...today.boxes.map((b) => ({ value: b.id, label: boxName(b) }))
+					]}
+					bind:value={faultId}
+				/>
+				<Button variant="quiet" size="sm" onclick={stopFinding}>Stop finding</Button>
+			</div>
+		{:else}
+			<Button variant="secondary" size="sm" onclick={startFinding} icon="search">
+				Find the fault
+			</Button>
+		{/if}
+	{/if}
 	{#if hasPlans || plans.length}
 		<div class="seg" role="group" aria-label="Which map to show">
 			<Button
@@ -440,6 +719,8 @@
 	{/if}
 {/snippet}
 
+<svelte:window onkeydown={walkKey} />
+
 <SuggestChange
 	bind:open={suggestOpen}
 	bind:part={suggestPart}
@@ -459,6 +740,86 @@
 		border-radius: var(--r-sm);
 		background: var(--sf2);
 		color: var(--ink3);
+	}
+	.finder {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: var(--s-2) var(--s-3);
+	}
+	.walk {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.walk p {
+		margin: 0;
+	}
+	.walk-n,
+	.walk-split {
+		font-size: var(--t-sm);
+		color: var(--ink3);
+	}
+	.walk-split {
+		font-weight: var(--w-semi);
+		color: var(--ink);
+	}
+	.walk-list {
+		margin-top: var(--s-3);
+	}
+	.walk-pick {
+		display: flex;
+		gap: var(--s-2);
+		align-items: baseline;
+		width: 100%;
+		min-height: var(--btn-h);
+		padding: var(--s-1) var(--s-2);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.walk-list .here .walk-pick {
+		background: var(--sf2);
+		font-weight: var(--w-semi);
+	}
+	.hops {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.hops li {
+		display: grid;
+		gap: var(--s-1);
+	}
+	.hop-cable,
+	.hop-box,
+	.hop-act {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	.hop-cable {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		padding-inline-start: var(--s-6);
+	}
+	.hop-box {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+	}
+	.hop-act {
+		padding-inline-start: var(--s-6);
+	}
+	.hop-n {
+		font-weight: var(--w-semi);
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.seg {
 		display: flex;

@@ -158,6 +158,7 @@ export const SEMANTICS = {
 	gear: s('layers', 'cyan', 'Gear'),
 	// Gear's other three views (GearTabs): every tab wears an icon, or none does.
 	'gear-map': s('route', 'cyan', 'Booth map'),
+	'gear-cables': s('list', 'cyan', 'Cable schedule'),
 	'gear-upkeep': s('wrench', 'cyan', 'Upkeep'),
 	'gear-wishlist': s('heart', 'cyan', 'Wishlist'),
 	progress: s('bolt', 'purple', 'Progress'),

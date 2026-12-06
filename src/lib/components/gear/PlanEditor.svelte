@@ -4,6 +4,8 @@
 	import { enhance } from '$app/forms';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { Button, Card, Field, ListRow } from '#lib/components/ui/index.js';
+	import type { partsList } from '#lib/gear-cables.js';
+	import PartsList from './PartsList.svelte';
 	import {
 		PICKABLE_STAGES,
 		STAGE_WORDS,
@@ -16,12 +18,14 @@
 		plan,
 		room,
 		parts,
+		list,
 		problems = {},
 		message = ''
 	}: {
 		plan: GearPlan;
 		room: string;
 		parts: { planned: string[]; retiring: string[]; cables: number };
+		list: ReturnType<typeof partsList>;
 		problems?: PlanProblems;
 		message?: string;
 	} = $props();
@@ -182,6 +186,18 @@
 			</Button>
 			<Button href="/admin/gear/plans/{plan.id}/sheet" variant="secondary" icon="print">
 				Plan sheet
+			</Button>
+		</div>
+	</Card>
+
+	<Card title="Parts list">
+		<PartsList {list} />
+		<div class="buttons">
+			<Button href="/admin/gear/plans/{plan.id}/parts/csv" variant="secondary" size="sm" download>
+				Download CSV
+			</Button>
+			<Button href="/admin/gear/plans/{plan.id}/sheet" variant="secondary" size="sm" icon="print">
+				Print with the plan sheet
 			</Button>
 		</div>
 	</Card>

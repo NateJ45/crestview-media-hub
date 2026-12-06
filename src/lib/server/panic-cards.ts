@@ -151,6 +151,24 @@ export async function loadPanicDeck(
 	return { jobs, cards: sortForJobs(await toViews(db, live), jobs) };
 }
 
+/**
+ * The first live help card that names each of these gear items, by gear id, for the map's "Find
+ * the fault" list ("Show the card"). Titles and slugs only; archived cards never show.
+ */
+export async function cardsForGear(
+	db: D1Database,
+	gearIds: string[]
+): Promise<Record<string, { slug: string; title: string }>> {
+	const want = new Set(gearIds);
+	const out: Record<string, { slug: string; title: string }> = {};
+	if (!want.size) return out;
+	for (const c of await listPanicRecords(db)) {
+		if (c.archived) continue;
+		for (const g of c.gear) if (want.has(g) && !out[g]) out[g] = { slug: c.slug, title: c.title };
+	}
+	return out;
+}
+
 /** The jobs on this person's next Sunday with a job (today counts). */
 export async function viewerJobs(
 	db: D1Database,

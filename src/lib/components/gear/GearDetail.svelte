@@ -9,8 +9,16 @@
 	import { slide } from 'svelte/transition';
 	import { Button, Card, EmptyState, ListRow } from '#lib/components/ui/index.js';
 	import { faultWhen, FAULT_STATE_WORDS, type FaultState } from '#lib/faults.js';
-	import { GEAR_KIND_WORDS, gearPath, jobWords, type GearItem } from '#lib/gear.js';
-	import { mapHref } from '#lib/gear-map.js';
+	import {
+		GEAR_KIND_WORDS,
+		GEAR_LINK_WORDS,
+		gearPath,
+		jobWords,
+		manualFirst,
+		panelHref,
+		type GearItem
+	} from '#lib/gear.js';
+	import { mapHref, walkHref } from '#lib/gear-map.js';
 	import { everyWords, upkeepHref, upkeepWords, type UpkeepUnit } from '#lib/gear-upkeep.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
@@ -78,6 +86,7 @@
 	);
 	const next = $derived(upkeep[0]);
 	const help = $derived(cards.length + guides.length + documents.length);
+	const learn = $derived(manualFirst(item.links));
 </script>
 
 <div class="dash">
@@ -115,6 +124,9 @@
 					{#each maps as m (m.id)}
 						<Button variant="secondary" icon="route" href="{mapHref(m.id)}?pick={m.boxId}">
 							Show on the map{maps.length > 1 ? `: ${m.name}` : ''}
+						</Button>
+						<Button variant="secondary" icon="arrow-right" href={walkHref(m.id, m.boxId)}>
+							Follow its signal{maps.length > 1 ? `: ${m.name}` : ''}
 						</Button>
 					{/each}
 				</p>
@@ -172,6 +184,27 @@
 			</ul>
 		{/if}
 	</Card>
+
+	{#if learn.length || item.panel}
+		<Card class="s-12" title="Learn this kit" pad={learn.length ? 'flush' : 'md'}>
+			{#if learn.length}
+				<ul class="ui-list">
+					{#each learn as l (l.url)}
+						<ListRow title={l.label} meta={GEAR_LINK_WORDS[l.kind]} href={l.url}>
+							{#snippet leading()}<Icon name="external" size={20} />{/snippet}
+						</ListRow>
+					{/each}
+				</ul>
+			{/if}
+			{#if item.panel}
+				<p class="panel">
+					<Button variant="secondary" icon="bulb" href={panelHref(item.panel)}>
+						Learn the controls
+					</Button>
+				</p>
+			{/if}
+		</Card>
+	{/if}
 
 	{#if ports.length}
 		<Card class="s-12" title="Ports" figure={portSummary(ports)}>
@@ -292,6 +325,10 @@
 	.buttons,
 	.record {
 		margin: 0;
+	}
+	.panel {
+		margin: 0;
+		padding: var(--s-3) var(--s-4);
 	}
 	.sentence {
 		font-size: var(--t-md);

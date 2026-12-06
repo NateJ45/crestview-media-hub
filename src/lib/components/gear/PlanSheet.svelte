@@ -6,7 +6,9 @@
 	import { GEAR_KIND_WORDS } from '#lib/gear.js';
 	import { STATUS_WORD, boxName, textVersion, viewAs, type ViewMap } from '#lib/gear-map.js';
 	import { STAGE_WORDS, type GearPlan } from '#lib/gear-plan.js';
+	import { partsList } from '#lib/gear-cables.js';
 	import MapCanvas from './MapCanvas.svelte';
+	import PartsList from './PartsList.svelte';
 
 	let {
 		plan,
@@ -18,6 +20,7 @@
 	const before = $derived(viewAs(map, 'today'));
 	const after = $derived(viewAs(map, 'plans', plan.id));
 	const rows = $derived(textVersion(after));
+	const list = $derived(partsList(map, plan.id));
 	/** The boxes this plan adds or retires, with how each connects. */
 	const parts = $derived(
 		rows.filter((r) => r.box.planId === plan.id && r.box.status !== 'installed')
@@ -34,7 +37,9 @@
 		<div>
 			<p class="eyebrow">Booth plan · {room}</p>
 			<h1>{plan.name}</h1>
-			<p class="meta">{STAGE_WORDS[plan.stage]} · printed {printed}</p>
+			<p class="meta">
+				{STAGE_WORDS[plan.stage]} · printed {printed} · map last saved {map.updatedAt.slice(0, 10)}
+			</p>
 		</div>
 		<span class="screen-only">
 			<Button icon="print" onclick={() => window.print()}>Print or save as PDF</Button>
@@ -108,6 +113,11 @@
 			{/if}
 		</section>
 	</div>
+
+	<section aria-label="Parts list">
+		<h2>Parts list</h2>
+		<PartsList {list} />
+	</section>
 </article>
 
 <style>

@@ -7,6 +7,7 @@
 	import { mapEditHref } from '#lib/gear-map.js';
 	import { spotEditHref } from '#lib/shot-spots.js';
 	import BlankPanel from '#lib/components/gear/BlankPanel.svelte';
+	import NewMapForm from '#lib/components/gear/NewMapForm.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -19,9 +20,11 @@
 		title="Booth maps"
 		back={{ href: '/admin/gear', label: 'Gear' }}
 		lede="One map for each room: the boxes and the cables between them. The team sees them under Gear, Map."
-		primary={{ label: 'New map', icon: 'plus', href: '/admin/gear/map/new' }}
+		primary={{ label: 'New map', icon: 'plus', href: '#new-map' }}
 	/>
 	{#if form && 'message' in form}<Notice>{form.message}</Notice>{/if}
+
+	<div id="new-map"><NewMapForm rooms={data.rooms} maps={data.maps} /></div>
 
 	{#if data.maps.length}
 		<Card title="Maps" figure={data.maps.length} pad="flush">

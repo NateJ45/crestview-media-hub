@@ -206,3 +206,24 @@ Phase 3 of the pro-tool pass. Migration 0177 adds `gear_ports` and `gear.ports_a
 - Checks are hints: they speak about ports only for a device that lists ports, and never block Save.
 - "Number the cables" never touches a written tag and continues after the highest "Kind n" per kind.
 - Not done: the plan sheet (`PlanSheet`) still draws boxes without sockets; dragging a line end onto a socket (ports are chosen in the line sheet); a port table on the printed map (Phase 4's cable schedule).
+
+## Tidy, cable schedule and new maps (2026-12-06)
+
+Phase 4 of the pro-tool pass. No migration.
+
+- Decided: Tidy is layered by signal depth with loops cut at the closing line (never a hang), rows by a barycentre sweep, boxes with no line stay where they are and the layout steers round them; boxes with ports count their taller height. It may grow the map (within the size limits) rather than push a box off the edge.
+- Decided: the cable schedule is a page of its own (the third view beside List and Map), not a panel, so it prints and downloads cleanly; the CSV is one endpoint beside it. A tag-less cable sorts last in its kind. A CSV cell that starts with = + - or @ is made plain text.
+- Decided: "Find the fault" works from the box that has no signal and walks upstream, nearest first; each cable is shown before the box it plugs into, because that is the order you check them in. Planned parts are left out and retiring ones read as installed, so the list matches what is on the wall today.
+- Decided: starter layouts get fresh box ids every time (a box id is the table's primary key across all maps); a copy turns gear that is not in the chosen room into a label box with the gear's name, so a new map never points at kit in another room.
+- Decided: the parts list has name, kind, ports and counts only. There is no price, cost or link-to-shop field.
+- Not done: the viewer itself has no print layout (the cable schedule and plan sheet do); the plan sheet's boxes still draw without sockets.
+
+## Learn the kit, part 1 (2026-12-06)
+
+Phase 5a of the pro-tool pass (panel trainers are 5b, in their own files). One migration (0178): `gear.links`, `gear.model`, `gear.panel`.
+
+- Decided: links are https only with no sign-in details and no tracking parameters, up to 8 a item, checked by one pure function and checked again on read. They are links, never embeds, so the CSP is untouched. Links and model are not indexed in search.
+- Decided: `model` refuses a run of eight or more digits, so a serial number does not slip in as a "model". `panel` is a bare slug and needs no lookup; the gear page links to the panel only when it is set, and the form offers the list in `PANEL_IDS`.
+- Decided: Walk the signal is breadth-first from a start box, so a split lists each branch in turn, and it walks installed parts only (the same set "Find the fault" uses). A loop ends where it comes back. It is a viewer mode, not a new page, and `?walk=` is read in the page so a gear page link costs no server trip.
+- Decided: the picked-box sheet gets a "Manual" button from the first manual link; the full list lives on the gear page.
+- Not done: nothing in the Academy Library lists the kit yet (comes with the panel trainers).
