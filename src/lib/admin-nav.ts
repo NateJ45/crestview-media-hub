@@ -744,21 +744,20 @@ const GROUPS: GroupDef[] = [
 		icon: 'route',
 		section: 'run',
 		tabs: [
-			{
-				href: '/admin/training',
-				children: [
-					{ href: '/admin/training', label: 'Training' },
-					{ href: '/admin/training/assigned', label: 'Assigned learning' }
-				]
-			},
+			{ href: '/admin/training' },
 			{ href: '/admin/paths', label: 'Job paths' },
 			{ href: '/admin/courses' },
 			{ href: '/admin/wiki' },
 			{ href: '/admin/checklists' }
 		],
 		// The reviewers' list is reached from Courses; worship leaders may open it without Courses.
-		also: ['/admin/courses/review'],
-		parents: { '/admin/courses/review': '/admin/courses' }
+		// Assigned learning is a sub-page of Training (a header button there, a back link here):
+		// Training has a view switch of its own, so a chip row of views made three rows of navigation.
+		also: ['/admin/courses/review', '/admin/training/assigned'],
+		parents: {
+			'/admin/courses/review': '/admin/courses',
+			'/admin/training/assigned': '/admin/training'
+		}
 	},
 	{
 		key: 'content',

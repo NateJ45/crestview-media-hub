@@ -10,6 +10,7 @@
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { trainingView } from '#lib/admin-views.js';
+	import { can } from '#lib/capabilities.js';
 	import {
 		TRAINING_INFO,
 		SHEET_TRAINING_JOBS,
@@ -159,6 +160,11 @@
 		{#if edits.unsaved > 0}<Badge tone="warn" dot>{edits.unsaved} not saved yet</Badge>{/if}
 	{/snippet}
 	{#snippet actions()}
+		{#if pick.view !== 'courses' && can(page.data.myRoles, 'learning.assign')}
+			<Button variant="secondary" icon="route" href="/admin/training/assigned">
+				Assigned learning
+			</Button>
+		{/if}
 		{#if pick.view === 'table' && data.training.length}
 			<Button data-tour="sign-off" icon="check" href="?view=board&job={jobPick}">
 				Sign off a Sunday
