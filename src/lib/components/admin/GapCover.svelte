@@ -30,7 +30,8 @@
 		offers = [],
 		sheet = false,
 		actions = $bindable([]),
-		ondone
+		ondone,
+		onfilled
 	}: {
 		gap: GapSlot;
 		canEdit: boolean;
@@ -47,6 +48,8 @@
 		actions?: Action[];
 		/** Something here was settled (the job filled, an ask sent or taken back). */
 		ondone?: (what: 'filled' | 'asked' | 'changed') => void;
+		/** The name the Sheet just accepted into this job. */
+		onfilled?: (person: string) => void;
 	} = $props();
 
 	type C = GapSlot['candidates'][number];
@@ -83,7 +86,11 @@
 		};
 	}
 	const day = $derived(fmtDay(gap.date).replace(/^\w+, /, ''));
-	const onRota = (name: string) => () => `${name} is on ${info.job}, ${day}.`;
+	const onRota = (name: string) => () => {
+		// The page shows the name at once: the Sheet's copy takes a few seconds to come back.
+		onfilled?.(name);
+		return `${name} is on ${info.job}, ${day}.`;
+	};
 	/** Undo for an ask: take back the ask that is now open on this job. */
 	const takeBack = () => {
 		const id = gap.request?.status === 'open' ? gap.request.id : '';

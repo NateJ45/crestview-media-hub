@@ -368,7 +368,8 @@ export async function signOff(
 	}
 	return {
 		ok: true,
-		message: `Signed off: ${STEP_INFO[step.kind].label.toLowerCase()}.${words}`
+		// Only the first letter drops: "Sunday" keeps its capital.
+		message: `Signed off: ${STEP_INFO[step.kind].label.replace(/^./, (c) => c.toLowerCase())}.${words}`
 	};
 }
 

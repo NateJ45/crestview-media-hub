@@ -4,6 +4,7 @@
 	// polite `status` for "Saved" and "Moved", an `alert` for errors. Bottom right from 1024px;
 	// on phones bottom centre, above the tab bar. Hover or focus pauses the 5 s clock.
 	import { isUndoShortcut, toast, type ToastItem } from '#lib/toast.svelte.js';
+	import { toastHost } from '#lib/toast-host.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import { cubicOut } from 'svelte/easing';
 	import type { TransitionConfig } from 'svelte/transition';
@@ -108,7 +109,7 @@
 	</div>
 {/snippet}
 
-<div class="stack">
+<div class="stack" use:toastHost={toast.items.length}>
 	<div class="region" role="status" aria-live="polite">
 		{#each calm as t (t.id)}{@render one(t)}{/each}
 	</div>
@@ -130,6 +131,15 @@
 		gap: var(--s-2);
 		pointer-events: none;
 	}
+	/* Raised over an open sheet (toast-host): undo the browser's popover box. */
+	.stack:popover-open {
+		inset: auto auto calc(var(--above-bar) + var(--s-2)) 50%;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		overflow: visible;
+	}
 	.region {
 		display: contents;
 	}
@@ -142,6 +152,11 @@
 			);
 			transform: none;
 			width: 400px;
+		}
+		.stack:popover-open {
+			left: auto;
+			right: calc(var(--frame) + var(--gutter));
+			bottom: calc(var(--frame) + var(--gutter));
 		}
 	}
 	.toast {

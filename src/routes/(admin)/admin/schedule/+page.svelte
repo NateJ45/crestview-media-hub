@@ -246,7 +246,7 @@
 		}
 		const key = cellKey.slot(s.id, slot);
 		delete edits.saved[key];
-		edits.kept[key] = { value: was, base: wrote, until: Date.now() + 120_000 };
+		edits.keep(key, was, wrote);
 		await invalidateAll();
 	}
 	function savedSlot(s: Svc, slot: SlotKey, wrote: string, was: string) {
@@ -539,7 +539,7 @@
 								{/each}
 							</span>
 						{/if}
-						{#if gap && !(sel.slots[k] ?? '')}
+						{#if gap && !(sel.slots[k] ?? '') && !edits.kept[cellKey.slot(sel.id, k)]?.value}
 							<GapCover
 								{gap}
 								canEdit={data.canEdit}
@@ -547,6 +547,7 @@
 								showJob={false}
 								{now}
 								lead
+								onfilled={(person) => edits.keep(cellKey.slot(sel.id, k), person, '')}
 							/>
 						{/if}
 					</div>

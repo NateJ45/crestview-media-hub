@@ -1019,7 +1019,8 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   rows, Job and Sunday ("Any Sunday" when none was picked), from `tryReceipt` in
   `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
   never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
-  action adds to its redirect and the page checks again; with neither it draws as before.
+  action adds to its redirect and the page checks again; opened with no real job it goes to
+  `/try`, so nobody is thanked for a form they never sent.
 - **A refused send goes to the first problem** (every `TryForm`): it takes the focus and scrolls
   to mid screen. The home and `/creative` forms post to `/try`, so a mistake there lands on that
   page, where the field would otherwise be well below the fold.
@@ -1233,6 +1234,13 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   `ui/Toast` in the root layout): 5 s (8 s when it carries Undo), paused on hover or focus, a Close button, at most 3; a
   polite `status` region, errors in an `alert` one. Bottom right from 1024px, bottom centre above
   the tab bar, a live strip and a docked `ActionBar` on phones (`--above-bar`); 200ms rise, 120ms fade, no movement under reduced motion.
+- **Over an open sheet** (2026-12-06, `src/lib/toast-host.ts`): a modal dialog covers and
+  disables the rest of the page, so while one is open the stack moves inside it as a popover,
+  above its pinned footer, and goes home when it closes. Never draw a toast of your own.
+- **A save keeps the view** (2026-12-06, `src/lib/forms/keep-view.ts`): SvelteKit goes to the
+  address a form posted to, so `?/save` used to drop `?tab=`. The view params (tab, view, who,
+  range, when, week, account, area, team) are added to the action as it is sent; a new view
+  param goes in that list.
 - **Undo over confirm.** If a step can go back, do it at once with Undo in the toast (`undo` on
   `StageBoard`; "I'll be there" and "Change answer" undo each other; "I can do this" undoes to a
   withdrawn offer, via `postAction`); a `Sheet` confirm only where it cannot (the Training board).
