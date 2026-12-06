@@ -14,6 +14,7 @@ import { sem } from '../semantics.js';
 import { TAG_WORDS, splitNotes, type ShotTag } from '../shot-list.js';
 import {
 	backspace,
+	beforeInputCommand,
 	enter,
 	mustRule,
 	setTag,
@@ -195,6 +196,21 @@ export function createShotView(
 			e.preventDefault();
 			v.dispatch(v.state.tr.replaceSelection(slice).scrollIntoView());
 			return true;
+		},
+		// Enter and Backspace on a phone come as beforeinput, not keydown (beforeInputCommand).
+		handleDOMEvents: {
+			beforeinput(v, e) {
+				const cmd = beforeInputCommand((e as InputEvent).inputType);
+				if (!cmd) return false;
+				// Backspace inside a line's words stays the browser's (it keeps autocorrect happy).
+				if ((e as InputEvent).inputType === 'deleteContentBackward') {
+					const { empty, $from } = v.state.selection;
+					if (!empty || $from.parentOffset > 0) return false;
+				}
+				if (!cmd(v.state, v.dispatch)) return false;
+				e.preventDefault();
+				return true;
+			}
 		},
 		dispatchTransaction(tr: Transaction) {
 			view.updateState(view.state.apply(tr));

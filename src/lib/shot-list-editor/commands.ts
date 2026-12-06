@@ -1,5 +1,6 @@
 // The shot list editor's commands, shared by the keys, the input rules and the toolbar. They
 // take a ProseMirror state and dispatch, so they run (and are tested) without a DOM.
+import { chainCommands, joinBackward } from 'prosemirror-commands';
 import { InputRule } from 'prosemirror-inputrules';
 import { Selection, type Command, type EditorState } from 'prosemirror-state';
 import type { ShotTag } from '../shot-list.js';
@@ -183,3 +184,17 @@ export const backspace: Command = (state, dispatch) => {
 	}
 	return false;
 };
+
+/**
+ * Phones (Chrome on Android, Safari on iOS) do not hand Enter and Backspace to the keys on
+ * keydown: ProseMirror lets the browser edit the page and reads the change back. The shot line's
+ * chip lives outside its text, so a line split or join made by the browser is never read back
+ * and the editor and the saved brief part ways. So the editor answers the `beforeinput`
+ * that comes first with the same commands as the keys, and cancels the browser's own edit. Null:
+ * leave it to the browser (ordinary typing).
+ */
+export function beforeInputCommand(inputType: string): Command | null {
+	if (inputType === 'insertParagraph' || inputType === 'insertLineBreak') return enter;
+	if (inputType === 'deleteContentBackward') return chainCommands(backspace, joinBackward);
+	return null;
+}

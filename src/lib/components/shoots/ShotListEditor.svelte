@@ -207,6 +207,23 @@
 		gap: var(--s-2);
 		min-width: 0;
 		--meta-w: 6.5em;
+		container: sle / inline-size;
+	}
+	/* Phone-wide, the chip and star sit in a row above the words so the words keep the width
+	   (the same rule as ShotList). */
+	@container sle (max-width: 30rem) {
+		.sle .host :global(.sle-shot) {
+			grid-template-columns: minmax(0, 1fr);
+			row-gap: var(--s-1);
+		}
+		.sle .host :global(.sle-meta) {
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: center;
+		}
+		.sle .host :global(.sle-meta:empty) {
+			display: none;
+		}
 	}
 	.top {
 		display: flex;

@@ -8,6 +8,7 @@ import {
 	TAG_RULE,
 	activeIn,
 	backspace,
+	beforeInputCommand,
 	enter,
 	setTag,
 	toggleHeading,
@@ -158,5 +159,25 @@ describe('commands', () => {
 		expect(head.doc.firstChild!.type).toBe(S.heading);
 		expect(run(backspace, head).state.doc.firstChild!.type).toBe(S.shot);
 		expect(backspace(b2)).toBe(false);
+	});
+});
+
+describe('phones: Enter and Backspace arrive as beforeinput', () => {
+	it('a new line runs the same Enter, Backspace at a line start joins or untags, typing is left alone', () => {
+		const para = beforeInputCommand('insertParagraph')!;
+		const split = run(para, at('Photo: Wide')).state;
+		expect(split.doc.childCount).toBe(2);
+		expect(split.doc.child(0).attrs.tag).toBe('photo');
+		expect(split.doc.child(1).attrs.tag).toBeNull();
+		expect(beforeInputCommand('insertLineBreak')).toBe(enter);
+
+		const back = beforeInputCommand('deleteContentBackward')!;
+		// Position 6 is the start of the second line's words.
+		const joined = run(back, at('One\nTwo', 6)).state;
+		expect(textFromDoc(joined.doc)).toBe('OneTwo');
+		const untagged = run(back, at('One\nVideo: Two', 6)).state;
+		expect(textFromDoc(untagged.doc)).toBe('One\nTwo');
+
+		expect(beforeInputCommand('insertText')).toBeNull();
 	});
 });
