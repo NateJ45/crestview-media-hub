@@ -3,7 +3,13 @@ import { env } from 'cloudflare:workers';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { CODE_SECONDS } from '#lib/server/auth.js';
 import { cleanEmail, safeNext } from '#lib/server/access.js';
-import { encodePending, PENDING_COOKIE, requestSignIn } from '#lib/server/signin-code.js';
+import {
+	childSignInAddress,
+	encodePending,
+	PENDING_COOKIE,
+	requestSignIn
+} from '#lib/server/signin-code.js';
+import { cleanChildFirst } from '#lib/server/guardians.js';
 import { SIGNIN_PROBLEM, TOKEN_FIELD, verifyTurnstile } from '#lib/server/turnstile.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -21,14 +27,25 @@ export const actions: Actions = {
 		const typed = String(form.get('email') ?? '');
 		const next = safeNext(String(form.get('next') ?? ''));
 		const shared = form.get('shared') === 'yes';
+		// "My guardian gets my emails": the email field holds the guardian's address and the `child` field (its presence marks this way in) the
+		// child's first name. Only the shape is checked here; a match is never revealed.
+		const viaGuardian = form.has('child');
+		const childTyped = String(form.get('child') ?? '');
+		const childName = viaGuardian ? cleanChildFirst(childTyped) : null;
 		const email = cleanEmail(typed);
-		if (!email) {
+		if (!email || (viaGuardian && !childName)) {
 			return fail(400, {
 				email: typed,
+				child: childTyped,
+				via: viaGuardian ? 'guardian' : '',
 				shared,
-				problem: typed.trim()
-					? 'That does not look like an email address.'
-					: 'Type the email address the rota uses.'
+				problem: !email
+					? typed.trim()
+						? 'That does not look like an email address.'
+						: viaGuardian
+							? "Type your guardian's email address."
+							: 'Type the email address the rota uses.'
+					: 'Type your first name, the way it is on the rota.'
 			});
 		}
 		let ip = 'unknown';
@@ -48,16 +65,26 @@ export const actions: Actions = {
 			url
 		});
 		if (check === 'refused') {
-			return fail(500, { email: typed, shared, problem: SIGNIN_PROBLEM });
+			return fail(500, {
+				email: typed,
+				child: childTyped,
+				via: viaGuardian ? 'guardian' : '',
+				shared,
+				problem: SIGNIN_PROBLEM
+			});
 		}
 		// Answers the same whether or not the email is on the Roster (auth.ts decides).
+		// A guardian sign-in goes on with the child's own address (or a decoy): the same screen either way.
+		const who = childName ? await childSignInAddress(env.DB, email, childName) : email;
 		const r = await requestSignIn(
 			{ auth: getAuth(url.origin), db: env.DB, ip, headers: request.headers },
-			{ email, next, shared }
+			{ email: who, next, shared, child: !!childName }
 		);
 		if (!r.ok) {
 			return fail(r.problem === 'limited' ? 429 : 500, {
 				email: typed,
+				child: childTyped,
+				via: viaGuardian ? 'guardian' : '',
 				shared,
 				problem:
 					r.problem === 'limited'
@@ -66,7 +93,7 @@ export const actions: Actions = {
 			});
 		}
 		// The code screen needs to know the address; it stays in an http-only cookie, never a URL.
-		cookies.set(PENDING_COOKIE, encodePending({ email, next, shared }), {
+		cookies.set(PENDING_COOKIE, encodePending({ email: who, next, shared }), {
 			path: '/sign-in',
 			httpOnly: true,
 			sameSite: 'lax',

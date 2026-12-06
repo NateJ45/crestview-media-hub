@@ -26,7 +26,9 @@
 <SignInStage
 	step={2}
 	title="Check your email"
-	lede="If {data.email} is on the Media Team rota, we've sent a sign-in email with a 6-digit code and a link."
+	lede={data.forChild
+		? "If that guardian's email and first name match the Media Team rota, we've sent a sign-in email to the guardian with a 6-digit code and a link."
+		: `If ${data.email} is on the Media Team rota, we've sent a sign-in email with a 6-digit code and a link.`}
 >
 	<form
 		method="POST"

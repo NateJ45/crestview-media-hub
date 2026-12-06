@@ -14,7 +14,16 @@ import { pathProgress } from '#lib/training-paths.js';
 import { parseCoordinators } from '#lib/server/access.js';
 import { markStep } from '#lib/server/first-run.js';
 import { requireCan, requireNotActing } from '#lib/server/guards.js';
-import { askForChild, endLink, linksOfGuardian, openAsksOf } from '#lib/server/guardians.js';
+import {
+	askForChild,
+	childDevices,
+	endLink,
+	linksOfChild,
+	linksOfGuardian,
+	liveLinkOf,
+	openAsksOf,
+	signOutChildEverywhere
+} from '#lib/server/guardians.js';
 import { clearGuardianColumn } from '#lib/server/guardian-roster.js';
 import { personKey } from '#lib/server/person-key.js';
 import { ownMinorView, sharingIsLocked } from '#lib/server/minors.js';
@@ -112,6 +121,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		profile,
 		under18,
 		guardian,
+		actingDevices: await actingDevices(locals),
 		learning,
 		wishes: me ? wishesOf(me) : null,
 		choices: {
@@ -140,10 +150,20 @@ async function guardianCardFor(locals: App.Locals) {
 	if (locals.actor || !locals.rota) return null;
 	const ref = { rota: locals.rota, email: locals.user?.email ?? '' };
 	const [links, asks] = await Promise.all([linksOfGuardian(env.DB, ref), openAsksOf(env.DB, ref)]);
+	const devices = await Promise.all(links.map((l) => childDevices(env.DB, l.child)));
 	return {
-		children: links.map((l) => ({ id: l.id, name: l.child })),
+		children: links.map((l, i) => ({ id: l.id, name: l.child, devices: devices[i] })),
 		asks: asks.map((a) => ({ id: a.id, name: a.askedName }))
 	};
+}
+
+/** While looking at a child's hub: that child's own devices (the viewer is already a live guardian
+ *  of them, viewer.ts), with one link id to sign out through. Null outside acting. */
+async function actingDevices(locals: App.Locals) {
+	if (!locals.actor || !locals.rota) return null;
+	const [link] = await linksOfChild(env.DB, locals.rota);
+	if (!link) return null;
+	return { id: link.id, devices: await childDevices(env.DB, locals.rota) };
 }
 
 /** Every profile action: the capability, then the viewer's own key. */
@@ -174,6 +194,23 @@ export const actions: Actions = {
 		});
 		if (!r.ok) return fail(400, { form: 'addChild', message: r.message });
 		return { form: 'addChild', message: 'Asked. A leader will say yes from their list.' };
+	},
+	// "Sign out everywhere" for a linked child: only that child's sessions. The guardian must hold the
+	// link (their own, or the child they are looking at); a stranger's id is a plain 404.
+	signOutChild: async ({ locals, url, request }) => {
+		requireCan(locals, 'team.enter', url);
+		const id = Number((await request.formData()).get('id'));
+		const link = Number.isInteger(id) ? await liveLinkOf(env.DB, id) : null;
+		let mine = false;
+		if (link && locals.actor) mine = link.child.toLowerCase() === (locals.rota ?? '').toLowerCase();
+		else if (link && locals.rota) {
+			const ref = { rota: locals.rota, email: locals.user?.email ?? '' };
+			mine = (await linksOfGuardian(env.DB, ref)).some((l) => l.id === link.id);
+		}
+		if (!link || !mine)
+			return fail(404, { form: 'signOutChild', message: 'That link is already ended.' });
+		await signOutChildEverywhere(env.DB, link, locals.actor?.key ?? locals.rota!);
+		return { form: 'signOutChild', message: 'Signed out everywhere.' };
 	},
 	// A guardian ends their own link (the leaders can too, on the child's page). Ended, never deleted.
 	endChild: async ({ locals, url, request }) => {

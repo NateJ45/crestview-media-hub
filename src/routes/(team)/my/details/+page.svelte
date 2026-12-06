@@ -23,6 +23,7 @@
 	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import OwnRecord from '#lib/components/minors/OwnRecord.svelte';
 	import GuardianCard from '#lib/components/team/GuardianCard.svelte';
+	import ChildDevices from '#lib/components/team/ChildDevices.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -158,6 +159,14 @@
 			</div>
 		{:else if data.under18}
 			<OwnRecord view={data.under18} />
+		{/if}
+		{#if data.actingDevices}
+			<ChildDevices
+				name={(page.data.acting ?? '').trim().split(/\s+/)[0] || 'Their'}
+				linkId={data.actingDevices.id}
+				devices={data.actingDevices.devices}
+				action="?/signOutChild"
+			/>
 		{/if}
 		{#if data.guardian && !data.under18}
 			<GuardianCard children={data.guardian.children} asks={data.guardian.asks} />

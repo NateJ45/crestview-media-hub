@@ -5,13 +5,18 @@
 	// are listed with a way to end the link. Never drawn for a child, or while looking at one.
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Card, Field } from '../ui/index.js';
+	import ChildDevices from './ChildDevices.svelte';
 
 	let {
 		children,
 		asks
 	}: {
 		/** Live links: the Roster name of the child and the link to end. */
-		children: { id: number; name: string }[];
+		children: {
+			id: number;
+			name: string;
+			devices: { id: string; name: string; lastSeen: string; shared: boolean }[];
+		}[];
 		/** Asks no leader has answered yet. */
 		asks: { id: number; name: string }[];
 	} = $props();
@@ -37,6 +42,12 @@
 						<input type="hidden" name="id" value={c.id} />
 						<Button type="submit" size="sm" variant="secondary">End the link</Button>
 					</form>
+					<ChildDevices
+						name={c.name.trim().split(/\s+/)[0] || c.name}
+						linkId={c.id}
+						devices={c.devices}
+						action="?/signOutChild"
+					/>
 				</li>
 			{/each}
 		</ul>
@@ -95,10 +106,14 @@
 	}
 	.list li {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--s-3);
 		min-height: 44px;
+	}
+	.list li :global(.dev) {
+		flex: 1 0 100%;
 	}
 	.n {
 		font-weight: var(--w-semi);

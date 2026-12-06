@@ -11,7 +11,10 @@ import {
 	declineAsk,
 	endLink,
 	getLink,
+	childDevices,
 	keepLink,
+	liveLinkOf,
+	signOutChildEverywhere,
 	listAdultLinks,
 	listAsks,
 	listLinked,
@@ -43,6 +46,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		listPeople(env.DB),
 		listAdultLinks(env.DB)
 	]);
+	// The child's own sessions (no token, no address): a rough device, when, shared.
+	const devices = await Promise.all(linked.map((l) => childDevices(env.DB, l.child)));
 	const turned = new Set(adults.map((l) => l.id));
 	return {
 		asks: asks.map((a) => ({
@@ -52,11 +57,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			askedAt: a.askedAt,
 			who: guardianWords(a)
 		})),
-		linked: linked.map((l) => ({
+		linked: linked.map((l, i) => ({
 			id: l.id,
 			child: l.child,
 			who: guardianWords(l),
-			adult: turned.has(l.id)
+			adult: turned.has(l.id),
+			devices: devices[i]
 		})),
 		roster: people.map((p) => p.rota).sort((a, b) => a.localeCompare(b))
 	};
@@ -118,6 +124,16 @@ export const actions: Actions = {
 		const done = Number.isInteger(id) ? await keepLink(env.DB, id, rota) : false;
 		if (!done) return fail(404, { form: 'keep', id, message: 'That link is already settled.' });
 		return { form: 'keep', id, message: 'Kept. Nothing else changed.' };
+	},
+	// "Sign out everywhere" for one linked child: that child's own sessions only (ids-only audit).
+	signOut: async ({ locals, url, request }) => {
+		const { rota } = requireCan(locals, 'guardians.manage', url);
+		requireNotActing(locals);
+		const id = Number((await request.formData()).get('id'));
+		const link = Number.isInteger(id) ? await liveLinkOf(env.DB, id) : null;
+		if (!link) return fail(404, { form: 'signOut', id, message: 'That link is already ended.' });
+		await signOutChildEverywhere(env.DB, link, rota);
+		return { form: 'signOut', id, message: 'Signed out everywhere.' };
 	},
 	end: async ({ locals, url, request }) => {
 		const { rota } = requireCan(locals, 'guardians.manage', url);
