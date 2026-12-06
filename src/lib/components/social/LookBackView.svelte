@@ -5,6 +5,8 @@
 	// chart gives a number and a word beside every bar and has a text version, and nothing is red:
 	// a quiet month is just a quiet month. "Worth reposting" puts a post's TITLE on the week
 	// board's planner panel (never its numbers). Nothing leaves the hub and nothing is deleted.
+	import { keepQuery } from '#lib/keep-query.js';
+	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import SocialTabs from '#lib/components/social/SocialTabs.svelte';
@@ -130,7 +132,7 @@
 
 			<form
 				method="POST"
-				action="?/month"
+				action={keepQuery(page.url, 'month')}
 				class="stack"
 				use:enhance={() => {
 					busy = true;
@@ -157,7 +159,7 @@
 					bind:value={monthNote}
 					max={300}
 				/>
-				<div class="save"><Button {busy} icon="check">Save the month</Button></div>
+				<div class="save"><Button type="submit" {busy} icon="check">Save the month</Button></div>
 			</form>
 		</Card>
 
@@ -188,10 +190,22 @@
 										Edit<span class="visually-hidden"> {p.title}</span>
 									</Button>
 									<Menu icon="more" label="More for {p.title}" items={moreItems(p)} />
-									<form id="lb-repost-{p.id}" method="POST" action="?/repost" use:enhance hidden>
+									<form
+										id="lb-repost-{p.id}"
+										method="POST"
+										action={keepQuery(page.url, 'repost')}
+										use:enhance
+										hidden
+									>
 										<Hidden fields={{ id: p.id, repost: p.repost ? 'off' : 'on' }} />
 									</form>
-									<form id="lb-off-{p.id}" method="POST" action="?/archive" use:enhance hidden>
+									<form
+										id="lb-off-{p.id}"
+										method="POST"
+										action={keepQuery(page.url, 'archive')}
+										use:enhance
+										hidden
+									>
 										<Hidden fields={{ id: p.id }} />
 									</form>
 								{/snippet}
@@ -219,7 +233,7 @@
 <Sheet bind:open={sheet} title={editing ? 'Edit this post' : 'Add a post'}>
 	<form
 		method="POST"
-		action={editing ? '?/save' : '?/add'}
+		action={keepQuery(page.url, editing ? 'save' : 'add')}
 		class="stack"
 		use:enhance={() => {
 			busy = true;
@@ -278,7 +292,7 @@
 			type="checkbox"
 			bind:checked={repost}
 		/>
-		<Button {busy} icon="check" full>{editing ? 'Save' : 'Add to the month'}</Button>
+		<Button type="submit" {busy} icon="check" full>{editing ? 'Save' : 'Add to the month'}</Button>
 	</form>
 </Sheet>
 

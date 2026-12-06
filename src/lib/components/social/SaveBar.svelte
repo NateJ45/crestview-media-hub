@@ -16,7 +16,13 @@
 			<Icon name="check" size={14} stroke={2.4} />All changes saved
 		{/if}
 	</span>
-	<Button {busy} icon="check" variant={dirty ? 'primary' : 'secondary'} disabled={!dirty && !busy}>
+	<Button
+		type="submit"
+		{busy}
+		icon="check"
+		variant={dirty ? 'primary' : 'secondary'}
+		disabled={!dirty && !busy}
+	>
 		Save
 	</Button>
 </div>

@@ -14,7 +14,7 @@ import type { CardView, PollView } from '#lib/chat-poll.js';
 import type { PreviewView } from '#lib/chat-preview.js';
 import { mayManageEvent, readableTeams } from '#lib/events.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
-import type { RefView } from './chat-prefs.js';
+import { formatSpans, type RefView } from './chat-prefs.js';
 
 // ---------- limits ----------
 
@@ -57,10 +57,14 @@ export const REPORT_WORDS = {
 
 /** A short, plain cut of a message for a search result, a queue row or the oversight list. */
 export function snippetOf(body: string, max = 140): string {
-	const plain = body
+	const words = body
 		.replace(/\[gif:[a-z0-9_]+\]/gi, ' GIF ')
 		.replace(/\[giphy:[^\]\s]+\]/g, ' GIF ')
-		.replace(/:(?=[a-z0-9_]*[a-z])[a-z0-9_]{2,24}:/gi, ' ')
+		.replace(/:(?=[a-z0-9_]*[a-z])[a-z0-9_]{2,24}:/gi, ' ');
+	// A preview shows no bold, italic or code marks, and keeps a spoiler covered.
+	const plain = formatSpans(words)
+		.map((s) => (s.spoiler ? '(spoiler)' : s.v))
+		.join('')
 		.replace(/\s+/g, ' ')
 		.trim();
 	return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
@@ -185,7 +189,11 @@ export function roomLabel(r: { kind: string; team: TeamId | null; title: string 
 export function placeWords(r: { kind: string; team: TeamId | null; title?: string }): string {
 	if (r.kind === 'team' && r.team) return `in ${TEAM_LABELS[r.team]}`;
 	if (r.kind === 'leaders') return 'in Leaders';
-	if (r.kind === 'custom') return r.team ? `in a ${TEAM_LABELS[r.team]} room` : 'in a team room';
+	if (r.kind === 'custom') {
+		if (!r.team) return 'in a team room';
+		const team = TEAM_LABELS[r.team];
+		return `in ${/^[AEIOU]/.test(team) ? 'an' : 'a'} ${team} room`;
+	}
 	if (r.kind === 'sunday') return 'in the Sunday crew room';
 	if (r.kind === 'ask') return 'in Ask the leaders';
 	if (r.kind === 'dm') return 'in a direct message';

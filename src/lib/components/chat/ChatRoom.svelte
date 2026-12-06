@@ -110,6 +110,18 @@
 	}: { room: RoomInfo; sunday?: Crew | null; shared?: Feed | null; embedded?: boolean } = $props();
 	// The ticket carries the date, so a crew room's heading is the crew itself.
 	const heading = $derived(sunday ? `${sunday.ticket.service} crew` : room.label);
+	/** The header's search: the hub search with this room already filtered (`in:`). */
+	const searchHref = $derived.by(() => {
+		const named = room.label.toLowerCase().replaceAll(' ', '-');
+		const token = /^(team:|leaders$)/.test(room.id)
+			? room.id.replace(/^team:/, '')
+			: /^[a-z0-9_-]{1,40}$/.test(named)
+				? named
+				: room.id.toLowerCase();
+		return /^[a-z0-9:_-]{1,40}$/.test(token)
+			? `/search?q=${encodeURIComponent(`in:${token}`)}`
+			: '/search';
+	});
 	// #devotions carries the office the church clock is in under its header (the same band as
 	// home), one tap into it. Worked out from the clock, nothing read or stored.
 	const devotions = $derived(room.id === hubRoomId('devotions') ? officeAtNow(new Date()) : null);
@@ -608,7 +620,7 @@
 						onclick={toggleMembers}
 					/>
 				</span>
-				<IconButton icon="search" label="Search the hub" href="/search" />
+				<IconButton icon="search" label="Search this room" href={searchHref} />
 				{#if settings.length}
 					<Menu
 						icon="more"
@@ -672,6 +684,7 @@
 					{#snippet empty()}
 						<WelcomeCard
 							label={heading}
+							direct={!!room.dm}
 							sem={roomSem({ id: room.id, kind: room.kind ?? 'custom', team: room.team ?? null })}
 							seenBy={room.seenBy}
 							prompts={room.prompts}
@@ -679,7 +692,7 @@
 						/>
 					{/snippet}
 				</MessageList>
-				<div class="dock">
+				<div class="dock" data-chat-dock>
 					{#if !embedded && voice.room === room.id}
 						<div class="vdock"><VoiceBar compact /></div>
 					{/if}

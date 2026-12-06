@@ -6,6 +6,8 @@
 	// "3/8" and how many pictures or clips. Where it goes shows only when it is not the usual
 	// pair. "I'll make it" when nobody is on it yet; "Next week" for the Creative leader on
 	// anything not yet posted. Calm throughout: no red, no countdown.
+	import { keepQuery } from '#lib/keep-query.js';
+	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import Icon from '../Icon.svelte';
 	import { Avatar, Badge, Button } from '../ui/index.js';
@@ -124,17 +126,17 @@
 	{#if !post.maker || (canManage && post.stage !== 'posted')}
 		<div class="acts">
 			{#if !post.maker}
-				<form method="POST" action="?/take" use:enhance={run}>
+				<form method="POST" action={keepQuery(page.url, 'take')} use:enhance={run}>
 					<input type="hidden" name="id" value={post.id} />
-					<Button size="sm" variant="secondary" icon="edit" {busy}>
+					<Button type="submit" size="sm" variant="secondary" icon="edit" {busy}>
 						I'll make it<span class="visually-hidden">: {post.title}</span>
 					</Button>
 				</form>
 			{/if}
 			{#if canManage && post.stage !== 'posted'}
-				<form method="POST" action="?/carry" use:enhance={run}>
+				<form method="POST" action={keepQuery(page.url, 'carry')} use:enhance={run}>
 					<input type="hidden" name="id" value={post.id} />
-					<Button size="sm" variant="quiet" icon="arrow-right" {busy}>
+					<Button type="submit" size="sm" variant="quiet" icon="arrow-right" {busy}>
 						Next week<span class="visually-hidden">: move {post.title}</span>
 					</Button>
 				</form>

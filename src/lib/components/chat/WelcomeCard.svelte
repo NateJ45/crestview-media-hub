@@ -8,12 +8,15 @@
 
 	let {
 		label,
+		direct = false,
 		seenBy,
 		prompts,
 		sem = 'chat',
 		onprompt
 	}: {
 		label: string;
+		/** A direct message is a conversation with people, not a place to be welcomed to. */
+		direct?: boolean;
 		seenBy: string;
 		prompts: string[];
 		/** The room's tile (a semantics key, `roomSem`). */
@@ -25,7 +28,7 @@
 
 <div class="welcome" in:rise>
 	<IconTile {sem} size="lg" />
-	<h2 class="lead">Welcome to {label}</h2>
+	<h2 class="lead">{direct ? `You and ${label}` : `Welcome to ${label}`}</h2>
 	<p class="who"><Icon name="lock" size={12} /> <span>{seenBy}</span></p>
 	{#if prompts.length && onprompt}
 		<div class="start">
