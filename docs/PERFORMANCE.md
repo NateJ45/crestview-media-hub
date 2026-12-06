@@ -907,6 +907,67 @@ No page here was added to `isInstantMemory`: Today, Schedule, Roster, People, En
 Training, Media and the rest are acted on, so a stale first paint is not allowed
 ("Instant revisits"); `/admin/all` and `/admin/new-people` are read-only and could join.
 
+## Public pages, second pass, 2026-12-05
+
+Measured on the live hub, signed out, before changing anything.
+
+**The edge cache mostly missed.** A kept page was fresh for 300 s and then the next visitor
+waited for the Worker. On a quiet site that is most visitors. One pass over the six pages with
+`curl` (first byte, new connection each time):
+
+| Page        | edge said | first byte |
+| ----------- | --------- | ---------: |
+| `/`         | HIT       |     115 ms |
+| `/creative` | MISS      |        681 |
+| `/watch`    | MISS      |        623 |
+| `/learn`    | MISS      |       1031 |
+| `/try`      | MISS      |        859 |
+| `/sign-in`  | MISS      |        596 |
+
+**Change:** the page rule moved from `s-maxage=300` to
+`CDN-Cache-Control: max-age=300, stale-while-revalidate=86400` (`EDGE_PAGE_RULE`,
+docs/REFERENCE.md "Edge cache"). After the 300 s the edge answers with the copy it has
+(`cf-cache-status: UPDATING`) and asks the Worker for a new one in the background, so a visitor
+after a quiet spell gets the HIT cost (about 0.1 s) instead of the MISS cost (0.6 to 1.0 s).
+Cloudflare ignores `stale-while-revalidate` beside `s-maxage`, which is why the rule is in its
+own header. A purge still empties the copy, so a leaders' change is never held back; the clock
+(the Sunday card after a Sunday has passed) can show the older copy to one visitor.
+
+**Lab numbers** (Playwright, phone size, 1.6 Mbps down, 150 ms, CPU 4x slower, median of 3;
+harsher than Lighthouse's simulated run, so compare only with itself):
+
+| Page        | FCP   | LCP   | TBT     | weight  | LCP element    |
+| ----------- | ----- | ----- | ------- | ------- | -------------- |
+| `/`         | 5.8 s | 9.0 s | 987 ms  | 1.4 MB  | hero still     |
+| `/creative` |       | 4.0 s | 1716 ms | 1.96 MB | headline       |
+| `/watch`    |       | 3.1 s |         |         | "off air" line |
+| `/learn`    |       | 2.9 s | 1275 ms |         | lede           |
+| `/try`      | 2.5 s | 3.0 s |         |         | lede           |
+| `/sign-in`  |       | 2.8 s |         |         | a paragraph    |
+
+CLS was at or under 0.016 everywhere. The `/try` dialog opens with no request at all (the form
+is already in the page's scripts): 160 to 610 ms from tap to drawn at CPU 4x.
+
+**What holds the first paint, and why it was not changed here.** Every public page's head has
+about 67 `modulepreload` links (about 300 KB on the wire) and 8 render-blocking stylesheets
+(58 KB; `PageBlocks.css` is 31 KB of it). Replaying the live HTML three ways:
+
+| `/try` head as                        | first contentful paint |
+| ------------------------------------- | ---------------------: |
+| served                                |                2488 ms |
+| preloads marked `fetchpriority="low"` |                   2424 |
+| no `modulepreload` links              |                    912 |
+
+Home went from 3372 ms to 1660 ms the same way, but its scripts finished about 2 s later
+(6.9 s to 8.9 s), so the menu and dock would answer later. Two cautions before acting: DevTools
+throttling shares the line without honouring HTTP priority, so a real phone may already get
+the stylesheets first; and both fixes sit in shared ground (the `preload` option of `resolve`
+in `hooks.server.ts`, or a higher `inlineStyleThreshold`, which also makes every signed-in full
+load carry its styles). Left for one check on a real slow connection.
+
+Still open from the first pass and unchanged: an 800 px picture width (the phone hero is the
+1200 copy, 219 KB, and is the home LCP), self-hosted public fonts, and splitting `PageBlocks`.
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other
