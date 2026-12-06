@@ -274,6 +274,7 @@
 	--dur-scene: 1400ms; /* the office scene's sun or moon rising once on load; nothing when reduced */
 	--lamp-pulse: 2.4s; /* a live lamp breathing: only live things, never on a loop elsewhere */
 	--dur-page-out: 100ms; /* page change: the old page leaves first... */
+	--dur-page-out-waited: 60ms; /* ...faster when the loading bar was already showing (data-waited) */
 	--dur-page-in: 180ms; /* ...then the new one arrives */
 	--dur-page: 280ms; /* the whole page change (shared elements morph across it) */
 	--ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* things arriving */
@@ -1490,6 +1491,11 @@ a {
 		opacity: 0;
 		transform: translateX(-12px);
 	}
+}
+/* The page kept the person waiting (the loading bar was up): the old one leaves faster, so the
+   exit never adds to the wait. Set by the root layout for that one transition. */
+:root[data-waited] {
+	--dur-page-out: var(--dur-page-out-waited);
 }
 ::view-transition-image-pair(root) {
 	isolation: auto;
