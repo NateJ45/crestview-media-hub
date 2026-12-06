@@ -97,7 +97,10 @@
 </script>
 
 {#if visible}
-	<a {href} class="clock" data-phase={clock.phase} aria-label={said}>
+	<!-- No aria-label: the spoken words are text inside the link, so the name comes from content
+	     and axe has no label to compare with the ticking readout (WCAG 2.5.3, label in name). -->
+	<a {href} class="clock" data-phase={clock.phase}>
+		<span class="visually-hidden">{said}</span>
 		<span class="mark" aria-hidden="true"></span>
 		<span class="word" aria-hidden="true">{clock.word}</span>
 		{#if clock.readout}<span class="num readout" aria-hidden="true">{clock.readout}</span>{/if}

@@ -2259,7 +2259,7 @@ a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's su
   (`--warn`, amber), Not yet (neutral ring: a blank answer is not a no, never red). Red and green stay
   with `StatusLamp` and the service clock. Only a live thing pulses, once every `--lamp-pulse` (2.4s)
   and gently: the Live lamp in the rail. Nothing else loops.
-- **Service clock (`ServiceClock`, top rail).** On a service day only: `Call` countdown to your call
+- **Service clock (`ServiceClock`, top rail).** Its spoken words are visually hidden text inside the link, never an `aria-label` (2026-12-06: a label beside the ticking readout failed "label in name"). On a service day only: `Call` countdown to your call
   time (your job's lead time from `ARRIVE_MINUTES`, else the first service's 60 minutes),
   `Live in` the countdown to the start, `Live` with the time in (`runClock`), `Pack down` for 30
   minutes after the live window, then nothing. It is a readout window (lamp shape, word, number), not
