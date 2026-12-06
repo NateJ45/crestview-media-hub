@@ -38,6 +38,8 @@ import { upkeepForQueue } from '#lib/server/gear-upkeep.js';
 import { newRequestsForQueue } from '#lib/server/media-requests.js';
 import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
+import { peopleList } from '#lib/server/people-profile.js';
+import { signOffPicks } from '#lib/signoff-pick.js';
 import {
 	asksForQueue,
 	notifyChat,
@@ -78,6 +80,13 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
 	const peopleP = peopleQueueExtras(env.DB, locals.roles, today);
 	// Open chat reports (chat.moderate, teamChat on; never throws): one Needs you row each.
+	// "Sign someone off": who is learning a job, ready first (rota.edit: the people who may sign
+	// off). It shares its reads with the queue's sign-off row; finding only, nothing is written.
+	const picksP = can(locals.roles, 'rota.edit')
+		? peopleList(env.DB)
+				.then(signOffPicks)
+				.catch(() => [])
+		: Promise.resolve([]);
 	const chatP = reportsForQueue(env.DB, viewerOf(locals));
 	// "Ask the leaders" threads waiting on a reply (step 5; never throws).
 	const asksP = asksForQueue(env.DB, viewerOf(locals));
@@ -155,6 +164,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const people = await peopleP;
 	const chatReports = await chatP;
 	const chatAsks = await asksP;
+	const picks = await picksP;
 	const enquiries = waiting.map((e) => ({
 		id: String(e.id),
 		name: e.name,
@@ -193,6 +203,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		enquiries,
 		offers,
 		signOffs,
+		signOffPicks: picks,
 		feedback,
 		faults,
 		chatReports,

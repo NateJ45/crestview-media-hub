@@ -43,6 +43,7 @@
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
 	import CoordinatorWeekCard from '#lib/components/tours/CoordinatorWeekCard.svelte';
 	import SignInCard from '#lib/components/admin/SignInCard.svelte';
+	import SignOffRow from '#lib/components/admin/SignOffRow.svelte';
 	import AdminHeader from './AdminHeader.svelte';
 	import GapAsk from './GapAsk.svelte';
 	import { dateParts, fmtAgo, fmtDay } from './format.js';
@@ -218,8 +219,12 @@
 		inTurn={data.inTurn}
 		{now}
 	/>
+	{#if data.canEdit}
+		<SignOffRow class="s-12" picks={data.signOffPicks} />
+	{/if}
 	<SystemsStrip
 		class="s-12"
+		rows
 		{lamps}
 		coverTour="admin-next-up"
 		confirmTour="who-confirmed"
@@ -527,14 +532,14 @@
 		gap: var(--s-4);
 	}
 	.more {
-		padding: var(--s-2) var(--s-4);
+		padding: var(--s-2) var(--card-pad);
 		border-top: 1px solid var(--ln);
 	}
 	.att {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-3) var(--s-4);
-		padding: var(--s-3) var(--s-4);
+		padding: var(--s-3) var(--card-pad);
 		border-top: 1px solid var(--ln);
 	}
 	/* Phones: the heading already names the day, so the date tile goes. */
@@ -543,7 +548,7 @@
 	}
 	.head {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: var(--s-2);
 	}
 	.att h3 {

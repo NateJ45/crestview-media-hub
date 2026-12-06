@@ -22,7 +22,8 @@
 		confirmTour,
 		class: extra = '',
 		label = 'Systems',
-		tour
+		tour,
+		rows = false
 	}: {
 		lamps: SystemLamp[];
 		details?: Partial<Record<Key, Snippet>>;
@@ -33,6 +34,8 @@
 		/** The strip's name for screen readers, and its tour key (the booth lamps use their own). */
 		label?: string;
 		tour?: string;
+		/** On a phone, one card of rows in place of the tiles (the leaders' Today page). */
+		rows?: boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -73,7 +76,7 @@
 	{/if}
 {/snippet}
 
-<section class="systems {extra}" aria-label={label} data-tour={tour ?? 'systems'}>
+<section class="systems {extra}" class:rows aria-label={label} data-tour={tour ?? 'systems'}>
 	<ul>
 		{#each lamps as l, i (l.key)}
 			{@const opens = !!details[l.key]}
@@ -221,6 +224,64 @@
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
 			overflow: hidden;
+		}
+	}
+	/* Phone (2026-12-06, DESIGN.md "Leaders on a phone"): ONE card of calm rows, not four tiles
+	   that each cut their words short. A row is the label over one muted line, the number at
+	   the right with its lamp; the gauge repeats the number, so a phone leaves it out. */
+	@media (max-width: 639.98px) {
+		.rows ul {
+			display: block;
+			border-radius: var(--r-lg);
+			background: var(--sf);
+			box-shadow: var(--e-1), var(--ring);
+			overflow: hidden;
+		}
+		.rows li + li {
+			border-top: 1px solid var(--ln);
+		}
+		.rows .sys {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+			gap: var(--s-h) var(--s-3);
+			min-height: var(--row-phone);
+			padding: var(--s-3) var(--card-pad);
+			border-radius: 0;
+			background: transparent;
+			box-shadow: none;
+		}
+		.rows .sys.on,
+		.rows .link:hover {
+			box-shadow: none;
+			background: var(--sf2);
+		}
+		.rows .link:focus-visible {
+			outline-offset: -3px; /* raw-ok: the ring sits inside the row */
+		}
+		.rows .top {
+			grid-column: 1;
+			color: var(--ink);
+			font-size: var(--t-md);
+		}
+		.rows .top :global(.tile) {
+			display: none;
+		}
+		.rows .bulb {
+			order: -1;
+			margin-left: 0;
+		}
+		.rows .num {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+			font-size: var(--t-lg);
+		}
+		.rows .words {
+			grid-column: 1;
+			margin-bottom: 0;
+		}
+		.rows .sys :global(.sm) {
+			display: none;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

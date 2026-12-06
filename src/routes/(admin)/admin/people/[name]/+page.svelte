@@ -9,6 +9,7 @@
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
@@ -81,7 +82,8 @@
 		{ href: hrefFor('sees'), label: 'What they see', sem: 'on-hub' }
 	]);
 
-	let job = $state('');
+	// `?job=` picks the job in view on arrival ("Sign someone off" on Today links here with it).
+	let job = $state(untrack(() => page.url.searchParams.get('job') ?? ''));
 	$effect.pre(() => {
 		if (!job || !data.paths.some((p) => p.job === job))
 			job = (data.paths.find((p) => p.level === 'Training') ?? data.paths[0]).job;
@@ -109,10 +111,18 @@
 		signNote = '';
 		signOpen = true;
 	}
+	// The step the header's button signs off: the next step when it is a leader's, else the
+	// first Sunday step not yet signed off, so the button is there whenever one is left
+	// (2026-12-06: a leader should never have to hunt down the path for it).
+	const signStep = $derived(
+		nextIsSunday
+			? nextStep
+			: (path.steps.find((s) => STEP_INFO[s.kind].who === 'coordinator' && !s.mark) ?? null)
+	);
 	function openNext() {
-		if (!nextStep) return;
+		if (!signStep) return;
 		if (tab !== 'learning') goto(hrefFor('learning'), { reset: false, replace: true });
-		openSign(nextStep.id);
+		openSign(signStep.id);
 	}
 
 	// What the sheet says will happen, from the same rule the server applies (matrixAfterSignOff).
@@ -214,9 +224,11 @@
 	sem={null}
 >
 	{#snippet actions()}
-		{#if canSign && nextIsSunday && nextStep}
+		{#if canSign && signStep}
 			<span data-tour="person-signoff">
-				<Button icon="check" onclick={openNext}>Sign off the next step</Button>
+				<Button icon="check" onclick={openNext}>
+					{nextIsSunday ? 'Sign off the next step' : 'Sign off a Sunday'}
+				</Button>
 			</span>
 		{/if}
 		{#if data.person.email}

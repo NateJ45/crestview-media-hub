@@ -2157,6 +2157,16 @@ a {
 	min-width: 0;
 	gap: var(--gutter);
 }
+/* Phones (2026-12-06, DESIGN.md "Leaders on a phone"): more room in and between the cards.
+   Both are the existing tokens, raised for this page only, so every card, row and fold on it
+   follows without a size of its own. Compact text keeps its own tighter values. */
+@media (max-width: 639.98px) {
+	html:not([data-text='compact']) .dash.today {
+		--card-pad: var(--s-5);
+		--gutter: var(--s-4);
+		gap: var(--s-4);
+	}
+}
 @media (min-width: 1280px) {
 	.today-cols:not(.solo) {
 		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
