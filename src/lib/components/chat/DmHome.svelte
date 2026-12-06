@@ -3,8 +3,8 @@
 	// people you talk to most recently (large faces with their presence), then every conversation,
 	// newest first: face (two stacked for a group), name, the newest line ("You: ..." for yours) and
 	// how long ago ("11d", "3mo", with the words read out). Private between the people in it; leaders
-	// see a message only if someone reports it. On a phone the places strip sits to the left and
-	// your own panel at the foot.
+	// see a message only if someone reports it. On a phone it is its own screen: a back arrow to
+	// the channel list beside the title, and your own panel at the foot.
 	import { page } from '$app/state';
 	import { agoShort, roomHref, type DmItem } from '#lib/chat-ui.js';
 	import { presence } from '#lib/chat-presence.svelte.js';
@@ -48,7 +48,12 @@
 
 <section class="dmh" aria-labelledby="dmh-h">
 	<header class="head">
-		<h1 id="dmh-h">Messages</h1>
+		<div class="ttl">
+			<span class="back">
+				<IconButton icon="arrow-left" label="Back to rooms" href="/my/chat" />
+			</span>
+			<h1 id="dmh-h">Messages</h1>
+		</div>
 		<div class="tools">
 			<IconButton
 				icon="search"
@@ -168,6 +173,16 @@
 		font-weight: var(--w-bold);
 		letter-spacing: var(--track-head);
 		line-height: var(--lh-head);
+	}
+	.ttl {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-width: 0;
+	}
+	.back {
+		display: inline-flex;
+		margin-inline-start: calc(var(--s-2) * -1);
 	}
 	.tools {
 		display: flex;
@@ -335,6 +350,7 @@
 		margin-top: auto;
 	}
 	@media (min-width: 1024px) {
+		.back,
 		.foot {
 			display: none;
 		}

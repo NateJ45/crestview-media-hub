@@ -6,6 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AnyRole } from '#lib/capabilities.js';
 import { HUB_SETTINGS_DEFAULTS, type HubSettings } from '#lib/hub-settings.js';
+import { NO_SHELF } from '#lib/chat.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { hubStripData } from './chat-hub-strip';
 import {
@@ -68,9 +69,18 @@ describe('rooms that make themselves', () => {
 		expect((await open(jordan, 'hub:announcements')).mayPost).toBe(true);
 	});
 	it('the rail lists them with a category', async () => {
-		const list = await listRooms(db, sam);
+		const list = await listRooms(db, sam, new Date(), NO_SHELF);
 		const help = list?.rooms.find((r) => r.id === 'hub:help-desk');
 		expect(help?.category).toBeTruthy();
+	});
+	// Shelved (SHELVED_ROOMS, 2026-12-06): with the switch on, no made room lists itself, and its
+	// door still opens for an old link.
+	it('the rail lists none of them while made rooms are shelved', async () => {
+		const list = await listRooms(db, sam);
+		expect(list?.rooms.some((r) => r.category || ['hub', 'job', 'first'].includes(r.kind))).toBe(
+			false
+		);
+		expect((await accessForRoom(db, sam, 'hub:help-desk')).ok).toBe(true);
 	});
 	it('the welcome card is read once per person', async () => {
 		const a = await open(sam, 'hub:help-desk');

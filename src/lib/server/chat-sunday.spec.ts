@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { AnyRole } from '#lib/capabilities.js';
 import { HUB_SETTINGS_DEFAULTS, type HubSettings } from '#lib/hub-settings.js';
 import { coverLines, crewOf, crewRoomId, parseCrewRoom } from '#lib/chat-crew.js';
-import { isRoomId, placeWords, seenByWords, welcomePrompts } from '#lib/chat.js';
+import { NO_SHELF, isRoomId, placeWords, seenByWords, welcomePrompts } from '#lib/chat.js';
 import { crewRoomPhase, crewWindow } from '#lib/service-day.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import {
@@ -214,15 +214,26 @@ describe('who is in a crew room', () => {
 
 describe('the rail and the links', () => {
 	it('lists the crew rooms a person is on, first, with service and time', async () => {
-		const list = (await listRooms(db, sam, WED))!;
+		const list = (await listRooms(db, sam, WED, NO_SHELF))!;
 		expect(list.rooms[0]).toMatchObject({
 			id: TRAD,
 			kind: 'sunday',
 			sunday: { service: 'Traditional', date: SUNDAY, time: '9:30', phase: 'open' }
 		});
 		expect(list.rooms.some((r) => r.id === CONT)).toBe(false);
-		const lead = (await listRooms(db, jordan, WED))!;
+		const lead = (await listRooms(db, jordan, WED, NO_SHELF))!;
 		expect(lead.rooms.filter((r) => r.kind === 'sunday').map((r) => r.id)).toEqual([TRAD, CONT]);
+	});
+
+	// Shelved (SHELVED_ROOMS, 2026-12-06): no crew room in the list or the links by itself, while
+	// the room's own door still opens for an old link.
+	it('lists and links no crew room while the kind is shelved, and the door still opens', async () => {
+		for (const who of [sam, jordan]) {
+			const list = (await listRooms(db, who, WED))!;
+			expect(list.rooms.some((r) => r.kind === 'sunday')).toBe(false);
+			expect(await crewLinksFor(db, who, WED)).toEqual([]);
+		}
+		expect((await accessForRoom(db, sam, TRAD, WED)).ok).toBe(true);
 	});
 
 	it('drops a room from the rail once it archives', async () => {
@@ -231,10 +242,10 @@ describe('the rail and the links', () => {
 	});
 
 	it('marks the links a person is crew on', async () => {
-		expect(await crewLinksFor(db, sam, WED)).toEqual([
+		expect(await crewLinksFor(db, sam, WED, NO_SHELF)).toEqual([
 			{ id: TRAD, service: 'Traditional', date: SUNDAY, time: '9:30', phase: 'open', mine: true }
 		]);
-		const lead = await crewLinksFor(db, jordan, WED);
+		const lead = await crewLinksFor(db, jordan, WED, NO_SHELF);
 		expect(lead.map((l) => l.mine)).toEqual([false, false]);
 	});
 });
