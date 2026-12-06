@@ -22,7 +22,7 @@ export function cellFor(p: CourseProgress): GridCell {
 		const day = p.passedAt ? shortDay(p.passedAt) : '';
 		return { words: day ? `Passed ${day}` : 'Passed', tone: 'ok' };
 	}
-	if (p.state === 'lessons-done') return { words: 'Quiz to take', tone: 'info' };
+	if (p.state === 'lessons-done') return { words: 'Exam to take', tone: 'info' };
 	if (p.state === 'started') return { words: `${p.done} of ${p.total}`, tone: 'neutral' };
 	return { words: 'Not started', tone: 'neutral' };
 }
