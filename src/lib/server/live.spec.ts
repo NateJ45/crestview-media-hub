@@ -1,8 +1,17 @@
 // The live run's state machine over the real migrations (node:sqlite): start, standby, go,
 // back, jump, take over, idempotence, the stale end, pre-flight, flags, the summary and the
 // finished boards. Placeholder names only.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ORDERS } from '#lib/content/order.js';
+
+// Calling a service is shelved (src/lib/sunday-shelf.ts). The feature keeps its tests: these
+// run with the shelf lifted, and sunday-shelf.spec.ts covers what the shelf hides.
+vi.mock('#lib/sunday-shelf.js', () => ({
+	SHELVED_SUNDAY: [],
+	SHELVED_ADMIN: [],
+	sundayShelved: () => false
+}));
+
 import { runItems } from '#lib/live-run.js';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';

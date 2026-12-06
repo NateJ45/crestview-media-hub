@@ -6,7 +6,16 @@
 	import { ListRow, Card, Button } from '../ui/index.js';
 	import type { HelpLink } from '#lib/help-links.js';
 
-	let { links, id = 'help-links' }: { links: HelpLink[]; id?: string } = $props();
+	let {
+		links,
+		id = 'help-links',
+		title = 'Help for this job'
+	}: {
+		links: HelpLink[];
+		id?: string;
+		/** The card's heading (This Sunday says "More help", its guide being on the page already). */
+		title?: string;
+	} = $props();
 
 	let open = $state(
 		typeof matchMedia === 'undefined' ? true : !matchMedia('(max-width: 719.98px)').matches
@@ -14,7 +23,7 @@
 </script>
 
 {#if links.length}
-	<Card title="Help for this job" figure={links.length} pad="flush" label="Help for this job">
+	<Card {title} figure={links.length} pad="flush" label={title}>
 		{#snippet action()}
 			<span class="narrow">
 				<Button

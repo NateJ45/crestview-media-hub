@@ -13,6 +13,7 @@
 	import { Button, Card, CueTile, ListRow, StatusLamp, StatusMark } from '../ui/index.js';
 	import HereButton from '../team/HereButton.svelte';
 	import LiveNow from '../live/LiveNow.svelte';
+	import { sundayShelved } from '#lib/sunday-shelf.js';
 	import LiveHelp from '../live/LiveHelp.svelte';
 	import DayHelp from './DayHelp.svelte';
 	import { JOB_ICON } from '#lib/cue-grid.js';
@@ -279,9 +280,11 @@
 						<div class="row">
 							{#if b.run}<StatusLamp state="live" />{/if}
 							<Button variant="secondary" href="/admin" icon="list">Open Today</Button>
-							<Button variant="secondary" href="/admin/live" icon="live">
-								{b.run ? `Calling ${b.run.service}` : 'Call the service'}
-							</Button>
+							{#if !sundayShelved('live-run')}
+								<Button variant="secondary" href="/admin/live" icon="live">
+									{b.run ? `Calling ${b.run.service}` : 'Call the service'}
+								</Button>
+							{/if}
 						</div>
 					</Card>
 				{:else if b.type === 'after'}

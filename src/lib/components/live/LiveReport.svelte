@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sundayShelved } from '#lib/sunday-shelf.js';
 	// The two-minute show report, for whoever can call: what went well, what did not, anything
 	// to fix, each optional, with the faults logged during the run already listed. Opens by
 	// itself when the service you were calling ends. docs/DESIGN.md "Live Sunday".
@@ -102,7 +103,7 @@
 	}
 </script>
 
-{#if lr.state.canCall && run?.state === 'ended'}
+{#if !sundayShelved('problem-report') && lr.state.canCall && run?.state === 'ended'}
 	<Button data-tour="show-report" variant="secondary" icon="clipboard" onclick={show}>
 		{run.service} show report
 	</Button>

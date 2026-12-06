@@ -22,7 +22,8 @@ const mine = {
 	need: 'Nothing to start.',
 	cta: 'Try Sound',
 	why: 'Everyone hears.',
-	learn: 'A few Sundays.'
+	learn: 'A few Sundays.',
+	tips: 'Check the mics first.\nListen before you move a fader.'
 };
 
 describe('defaults', () => {

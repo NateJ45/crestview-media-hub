@@ -14,6 +14,7 @@ import type { ClearedPicture, HomeData, NewItem } from '#lib/home/types.js';
 import { readerFor, newsFor } from './announcements.js';
 import { courseVisibleTo, liveCourses, publishedCourseStamps } from './courses.js';
 import { listRecaps, myRecaps } from './recap.js';
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import { listShoots } from './shoots.js';
 import { listWeek } from './social.js';
 import { getMedia, isPublicReady, listMedia, mediaUrl, type Media } from './media.js';
@@ -172,7 +173,8 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 			recap: HomeData['recap'];
 			recapNew: NewItem | null;
 		}>({ recap: null, recapNew: null }, async () => {
-			if (!can(roles, 'recap.own')) return { recap: null, recapNew: null };
+			if (sundayShelved('recap') || !can(roles, 'recap.own'))
+				return { recap: null, recapNew: null };
 			const [[latest], mine, since] = await Promise.all([
 				listRecaps(db, 1),
 				rota ? myRecaps(db, rota, 1) : [],

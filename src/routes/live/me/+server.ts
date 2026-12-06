@@ -11,6 +11,7 @@ import { clearFlag, currentRun, raiseFlag } from '#lib/server/live.js';
 import { plannedService } from '#lib/server/live-plan.js';
 import { jsonBody, pushLive } from '#lib/server/live-route.js';
 import { jobsOnService, liveState } from '#lib/server/live-view.js';
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals, url }) => {
@@ -34,6 +35,7 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			return reply(true);
 		}
 		case 'flag': {
+			if (sundayShelved('problem-report')) return reply(false, 'That is switched off.');
 			const run = await currentRun(env.DB);
 			if (!run || run.state !== 'live') return reply(false, 'The service is not being called.');
 			const jobs = await jobsOnService(env.DB, viewer, run.serviceId, run.service);

@@ -2,6 +2,7 @@
 // never a second menu. Everything it needs to decide lives here as pure functions so the words
 // and the per-role rules have tests. The server fills `RailData` once per layout load
 // (`#lib/server/rail.ts`), so the rail never changes shape after the page paints.
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
 import { dayDate, inWorship, timeWords } from './team.js';
@@ -60,6 +61,8 @@ export function shouldPollLive(
 	pathname: string
 ): boolean {
 	if (LIVE_BRIDGED.test(pathname)) return false;
+	// Shelved (sunday-shelf.ts): no run can start, so the clock keeps to the schedule and never asks.
+	if (sundayShelved('live-run') && !live) return false;
 	return !!live || (phase !== 'off' && phase !== 'done');
 }
 

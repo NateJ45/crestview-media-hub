@@ -2454,6 +2454,18 @@ The volunteer's reading pages, redone so each uses the width and none ends on ha
   "Not now" are the same width, side by side when there is room and stacked on a phone.
 - **First Sunday pack** (`team/PackParts`): each part says where it comes in the day ("2 of 6").
 
+## This Sunday: your job first (2026-12-06)
+
+Nathan, walking the hub on his phone: every screen makes the most important thing obvious, and the extras stay but sit underneath. This Sunday is no longer a console page; it is a page about your job. This section replaces what "Cue grid and station tiles", "This Sunday on a phone" and "Live Sunday" say about the top of this page (the boards and the strip are unchanged, lower down).
+
+References (2026-12-06): the local library (Starling's "what you need before you apply" checklist with its documents; Apple Health's summary with one checklist card) and Mobbin (Structured's task detail: one hero block with one button, then quiet rows; Bevel's record page: title, a documents row, then a headed summary to read; Notion's meeting page: plain headings and bullets on one surface; Cursor's to-do card with its count). Patterns taken: one lead block with one action, attachments as one obvious row near the top, reading as headings and bullets without chrome. Nothing copied.
+
+- **One lead** (`.lead` in `SundayBridge`): the only lifted surface (`--elev-lifted`). "Your job", the job in `--t-xl` beside its colour stripe (`JobCell`), service, time and room under it, "Arrive by" with the time in ink, then a hairline and the checklist: the ring, "Your checklist, 3 of 12 steps ticked" and the page's one primary button, "Open my checklist". Below 1024px that button is the docked `ActionBar` and is not drawn in the card. "My field card" and "I can't make it" are small and quiet under it.
+- **Documents second**: `WorshipDocs` as its own card straight after the lead, for everyone, with "For <Sunday>" over it when a special service comes first.
+- **The job as a page** (`team/JobGuide.svelte`): one raised surface in the long-reading size (`--t-read`, `--lh-read`, so Large text enlarges it), a 42rem measure, the job's colour stripe and name as an eyebrow, an `h2` "How Sound works", a lede, "On a Sunday", then "Doing it well": a callout on `--sf2` with the job's colour down its leading edge, a bulb icon and the heading in words (colour never alone). Then the guide under a hairline: its title, "Guide, 4 min read", the first three blocks, "Read the whole guide" (`transition:expand`, `aria-expanded`; the rest opens in place and nothing snaps) and "Open in Guides". Read only: steps are ticked on the checklist, never here.
+- **Underneath, quieter**: an `h2` "Who's on" in `--ink2` over the service boards, then the schedule strip. The aside holds "With you", crew chat, "More help" and "Also this week". No pre-flight taps, no Start, no dock (the Sunday shelf).
+- **Do**: keep the lead card first and alone; put anything new about the job inside `JobGuide`; take words from the job wording and the guide. **Don't**: add a header button, a second primary button, a lamp or a count above the lead; type job advice into the component; link to a shelved feature.
+
 ## Home, This Sunday and the day's pages (2026-12-05, polish campaign)
 
 - **Home, tucking** (`src/lib/home/layout.ts`, 1280px up): today's reading is a tall card. The

@@ -30,6 +30,7 @@ import { runRoutines } from '#lib/server/todos.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybePullStream } from '#lib/server/stream-report.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import { refreshSubsplash } from '#lib/server/subsplash.js';
 import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
@@ -64,7 +65,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		// End the under-18 markers of anyone who has turned 18 (never throws).
 		waitUntil(maybeSweepAdults(env.DB));
 		// Monday morning only: yesterday's Sunday recap, once (never throws).
-		waitUntil(maybeGenerateRecap(env.DB));
+		// Not while the recap is shelved (sunday-shelf.ts).
+		if (!sundayShelved('recap')) waitUntil(maybeGenerateRecap(env.DB));
 		// Stream numbers from any source whose secrets are set; off otherwise (never throws).
 		waitUntil(maybePullStream(env.DB, env));
 		// A planned publish clears the edge copy of the public pages (edge-cache.ts).

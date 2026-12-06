@@ -16,6 +16,7 @@ import { listShoots } from './shoots.js';
 import { listWeek } from './social.js';
 import { listClips } from './social-clips.js';
 import { myRecaps } from './recap.js';
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import { thanksFor } from './thanks.js';
 import type { MySundaysData, ThisSundayData } from './team-sundays.js';
 import { loadThisSunday } from './team-sundays.js';
@@ -146,7 +147,7 @@ export async function loadSundayData(db: D1Database, c: SundayCtx): Promise<Sund
 		phase === 'after' && can(roles, 'thanks.receive') && rota
 			? safe(0, async () => (await thanksFor(db, rota)).filter((t) => !t.seenAt).length)
 			: Promise.resolve(0),
-		phase === 'after' && can(roles, 'recap.own') && rota
+		phase === 'after' && !sundayShelved('recap') && can(roles, 'recap.own') && rota
 			? safe<string | null>(null, async () => {
 					const mine = (await myRecaps(db, rota, 1))[0];
 					return mine && mine.row.date === date ? mine.row.date : null;

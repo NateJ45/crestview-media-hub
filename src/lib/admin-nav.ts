@@ -1,5 +1,6 @@
 // The coordinator area's pages, in sub-navigation order. `cap` decides who sees each one
 // (the page's own load checks the same capability).
+import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
 import { can, type Capability } from '#lib/capabilities.js';
 
 export interface AdminPage {
@@ -913,6 +914,8 @@ function openable(
 	flags: AdminFlags | undefined
 ): AdminTab | null {
 	if (t.hideFrom && can(roles, t.hideFrom)) return null;
+	// Shelved (sunday-shelf.ts): no tab; the page opens by address with a way back (adminViews).
+	if (SHELVED_ADMIN.includes(t.href)) return null;
 	if (t.needs && flags && flags[t.needs] === false) return null;
 	// A tab needs its own page's capability (its first view); the other views are extras.
 	if (!can(roles, t.cap)) return null;
