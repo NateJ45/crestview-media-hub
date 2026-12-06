@@ -112,7 +112,7 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 				cells.push({ key: 'pray', want: 5, tablet: 12 });
 				break;
 			case 'faith':
-				cells.push({ key: 'faith', want: 7, tablet: 12 });
+				cells.push({ key: 'faith', want: 6, tablet: 6 });
 				break;
 			case 'team-week':
 				cells.push({ key: 'team-week', want: 7, tablet: 6 });
@@ -131,7 +131,7 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 			case 'help':
 				// One row: it pairs with the card before it when that leaves room, tucks beside the
 				// reading, or is a slim strip across the page. Never a tall card with a row in it.
-				cells.push({ key: 'help', want: 5, tablet: 12 });
+				cells.push({ key: 'help', want: 6, tablet: 6 });
 				break;
 			case 'set-up':
 				cells.push({ key: 'set-up', want: 12, tablet: 12 });

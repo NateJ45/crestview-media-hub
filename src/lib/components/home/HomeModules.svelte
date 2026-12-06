@@ -18,10 +18,7 @@
 	import type { PlacedCell } from '#lib/home/layout.js';
 	import { shortDate } from '#lib/team.js';
 	import SundayMode from '#lib/components/home/SundayMode.svelte';
-	import DailyVerse from '#lib/components/home/DailyVerse.svelte';
-	import FaithCard from '#lib/components/home/FaithCard.svelte';
 	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
-	import type { Verse } from '#lib/daily-verse.js';
 	import type { HereState } from '#lib/arrivals.js';
 	import type { LiveState } from '#lib/live-run.js';
 	import type { SundayView } from '#lib/home/sunday/types.js';
@@ -37,7 +34,6 @@
 		setUp,
 		here = null,
 		live = null,
-		verse = null,
 		preview = false
 	}: {
 		modules: HomeModule[];
@@ -59,8 +55,6 @@
 		here?: HereState | null;
 		/** The live run's state while a service is being called (Sunday mode, during). */
 		live?: LiveState | null;
-		/** The daily verse, beside the greeting from 1024px and under it on a phone. */
-		verse?: Verse | null;
 		/** "Show this home as of": read only, and no "left home" mark is sent. */
 		preview?: boolean;
 	} = $props();
@@ -185,7 +179,7 @@
 
 {#snippet head()}
 	{#if greeting}
-		<header class="home-head" class:has-verse={!!verse} data-tour="home-greeting">
+		<header class="home-head" data-tour="home-greeting">
 			<div class="greet">
 				<h1 class="hello">
 					{greeting.welcome ? 'Welcome' : (hello ?? greeting.hello)}{greeting.name
@@ -194,7 +188,6 @@
 				</h1>
 				{#if greeting.line}<p class="line">{greeting.line}</p>{/if}
 			</div>
-			{#if verse}<DailyVerse {verse} />{/if}
 		</header>
 		{#if greeting.welcome}{@render welcome()}{/if}
 	{/if}
@@ -311,7 +304,19 @@
 	{:else if c.key === 'pray' && prayView}
 		<PrayerBand view={prayView.pray} tour="home-pray" />
 	{:else if c.key === 'faith' && faithView}
-		<FaithCard view={faithView} prayNow={!!prayView} />
+		<!-- One quiet row (2026-12-06): the Daily Office the clock is in, else today's reading. -->
+		<Card pad="flush" tour="home-faith">
+			<ul class="ui-list">
+				<ListRow
+					sem="faith"
+					title={faithView.faith.office ? `Pray ${faithView.faith.office.name}` : 'Today’s reading'}
+					meta={faithView.faith.year.label}
+					href={faithView.faith.office
+						? `/my/office?office=${faithView.faith.office.id}`
+						: '/my/faith'}
+				/>
+			</ul>
+		</Card>
 	{:else if c.key === 'team-week' && teamWeek}
 		<Card sem="recap" title="Your team this week" pad="md" tour="home-team-week">
 			<div class="weeks">
@@ -484,14 +489,13 @@
 			</ul>
 		</Card>
 	{:else if c.key === 'help' && help}
-		<Card sem="fixes" title="Something's wrong?" pad="flush">
+		<!-- One quiet row (2026-12-06): no heading, no counts. -->
+		<Card pad="flush">
 			<ul class="ui-list">
 				<ListRow
-					sem="act-report"
-					title="Get help now"
-					meta={help.cards > 0
-						? `${help.cards} quick ${help.cards === 1 ? 'card' : 'cards'}, the guides and the problem form`
-						: 'The guides and the problem form'}
+					sem="fixes"
+					title="Something's wrong?"
+					meta="Quick fixes for your job"
 					href="/my/help"
 				/>
 			</ul>
@@ -521,14 +525,6 @@
 		display: grid;
 		gap: var(--s-1);
 		min-width: 0;
-	}
-	/* From 1024px the verse sits beside the hello, top-aligned, so the header stays one band. */
-	@media (min-width: 1024px) {
-		.home-head.has-verse {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
-			column-gap: var(--s-8);
-			align-items: start;
-		}
 	}
 	/* One grid, DOM order = visual order: each card says how wide it is from 640px. */
 	.home {

@@ -5,8 +5,10 @@ import type { AnyRole } from '#lib/capabilities.js';
 import type { Membership, TeamId, TeamLevel } from '#lib/teams.js';
 import { greetingLine } from './greeting.js';
 import { helloFor, modulesFor, personaOf } from './index.js';
-import { ORDERS } from './persona.js';
+import { ORDERS, SHELVED_HOME } from './persona.js';
 import { REGISTRY } from './registry.js';
+import { teamWeek } from './team-week.js';
+import { together } from './together.js';
 import { MODULE_IDS, type HomeData, type HomeInput, type HomePerson } from './types.js';
 
 const NOW = new Date('2026-12-02T15:00:00Z'); // 10am church time
@@ -65,6 +67,10 @@ const SUNDAY: HomeData['next'] = {
 const ids = (i: HomeInput) => modulesFor(i).map((m) => m.id);
 const view = (i: HomeInput, id: string) => modulesFor(i).find((m) => m.id === id)?.view;
 const run = (p: HomePerson, d: HomeData): HomeInput => ({ person: p, now: NOW, data: d });
+// "Your team this week" and "This month together" are shelved (SHELVED_HOME): modulesFor never
+// returns them, so their content is checked through the module's own builder.
+const weekOf = (i: HomeInput) => teamWeek.build(i, personaOf(i.person));
+const togetherOf = (i: HomeInput) => together.build(i, personaOf(i.person));
 
 const fullDay = (): Partial<HomeData> => ({
 	next: SUNDAY,
@@ -110,40 +116,54 @@ describe('personas', () => {
 		// Every registered module is a known id, once.
 		expect(new Set(REGISTRY.map((m) => m.id)).size).toBe(REGISTRY.length);
 	});
+
+	it('never orders a shelved card, and closes every home with faith then help, above set up', () => {
+		for (const order of Object.values(ORDERS)) {
+			for (const id of SHELVED_HOME) expect(order).not.toContain(id);
+			const f = order.indexOf('faith');
+			expect(f).toBeGreaterThan(-1);
+			const others = order.filter((id) => id !== 'faith' && id !== 'help' && id !== 'set-up');
+			for (const id of others) expect(order.indexOf(id)).toBeLessThan(f);
+			if (order.includes('help')) expect(order.indexOf('help')).toBe(f + 1);
+			if (order.includes('set-up')) expect(order.at(-1)).toBe('set-up');
+		}
+	});
 });
 
 describe('modulesFor, per persona (the plan table)', () => {
-	it('AV-only: greeting, next Sunday, new since, team week, help, together, set up', () => {
+	it('AV-only: greeting, next Sunday, new since, help, set up (team week and together are shelved)', () => {
 		const p = person([team('av', true)]);
 		expect(ids(run(p, data(fullDay())))).toEqual([
 			'greeting',
 			'next',
 			'new-since',
-			'team-week',
 			'help',
-			'together',
 			'set-up'
 		]);
-		const week = view(run(p, data(fullDay())), 'team-week');
-		// AV sees the recap (a joiner New since already lists is not said twice), no shoots or posts.
-		expect(week?.kind === 'team-week' && week.blocks.map((b) => b.type)).toEqual(['recap']);
-		const tog = view(run(p, data(fullDay())), 'together');
+		const week = weekOf(run(p, data(fullDay())));
+		// AV sees the recap and the joiner (built directly: the New since de-duplication only runs in modulesFor), no shoots or posts.
+		expect(week?.kind === 'team-week' && week.blocks.map((b) => b.type)).toEqual([
+			'recap',
+			'welcomed'
+		]);
+		const tog = togetherOf(run(p, data(fullDay())));
 		expect(tog?.kind === 'together' && tog.tiles.map((t) => t.label)).toEqual([
 			'Sundays',
 			'Lessons'
 		]);
 	});
 
-	it('Creative photo: shoots and cleared pictures lead the team week; no help card', () => {
+	it('Creative photo: no help card; shoots and cleared pictures lead the (shelved) team week', () => {
 		const p = person([team('creative', true)]);
 		const got = ids(run(p, data(fullDay())));
-		expect(got).toEqual(['greeting', 'next', 'team-week', 'new-since', 'together', 'set-up']);
-		const week = view(run(p, data(fullDay())), 'team-week');
+		expect(got).toEqual(['greeting', 'next', 'new-since', 'set-up']);
+		const week = weekOf(run(p, data(fullDay())));
 		expect(week?.kind === 'team-week' && week.blocks.map((b) => b.type)).toEqual([
 			'shoots',
 			'photos',
 			'posts',
-			'recap'
+			'recap',
+			'welcomed'
 		]);
 	});
 
@@ -153,11 +173,11 @@ describe('modulesFor, per persona (the plan table)', () => {
 		const got = ids(run(p, d));
 		expect(got).not.toContain('next');
 		expect(got).not.toContain('help');
-		expect(got.slice(0, 2)).toEqual(['greeting', 'team-week']);
+		expect(got.slice(0, 2)).toEqual(['greeting', 'new-since']);
 		const g = view(run(p, d), 'greeting');
 		expect(g?.kind === 'greeting' && g.line).toBe('3 posts on the desk this week.');
 		// The week leads with what went out.
-		const week = view(run(p, d), 'team-week');
+		const week = weekOf(run(p, d));
 		expect(week?.kind === 'team-week' && week.blocks[0].type).toBe('posts');
 	});
 
@@ -167,14 +187,13 @@ describe('modulesFor, per persona (the plan table)', () => {
 			'greeting',
 			'next',
 			'new-since',
-			'team-week',
 			'help',
-			'together',
 			'set-up'
 		]);
-		const week = view(run(p, data(fullDay())), 'team-week');
+		const week = weekOf(run(p, data(fullDay())));
 		expect(week?.kind === 'team-week' && week.blocks.map((b) => b.type)).toEqual([
 			'recap',
+			'welcomed',
 			'shoots',
 			'photos',
 			'posts'
@@ -200,7 +219,7 @@ describe('modulesFor, per persona (the plan table)', () => {
 		expect(off).toContain('help');
 		expect(off.slice(0, 2)).toEqual(['greeting', 'new-since']);
 		expect(ids(run(p, data(fullDay())))).toContain('next');
-		const tog = view(run(p, data(fullDay())), 'together');
+		const tog = togetherOf(run(p, data(fullDay())));
 		expect(tog?.kind === 'together' && tog.tiles.length).toBe(4);
 	});
 });
@@ -347,30 +366,28 @@ describe('what each module says', () => {
 		const got = modulesFor(run(p, d));
 		const since = got.find((m) => m.id === 'new-since')?.view;
 		expect(since?.kind === 'new-since' && since.items.map((x) => x.kind)).toContain('people');
-		// Nothing else to say that week: the card is not drawn at all.
+		// team-week is shelved (SHELVED_HOME): the repeat-dropping interplay is no longer reachable.
 		expect(got.map((m) => m.id)).not.toContain('team-week');
 	});
 
 	it('leaves out a zero count, and draws the band only with two or more counts', () => {
 		const p = person([team('av', true)]);
 		const one = run(p, data({ together: { sundays: 5, posts: 0, lessons: 0, shoots: 0 } }));
-		expect(ids(one)).not.toContain('together');
-		const two = view(
-			run(p, data({ together: { sundays: 1, posts: 0, lessons: 1, shoots: 0 } })),
-			'together'
+		expect(togetherOf(one)).toBeNull();
+		const two = togetherOf(
+			run(p, data({ together: { sundays: 1, posts: 0, lessons: 1, shoots: 0 } }))
 		);
 		expect(two?.kind === 'together' && two.tiles.map((t) => `${t.value} ${t.word}`)).toEqual([
 			'1 Sunday covered',
 			'1 lesson finished'
 		]);
-		expect(ids(run(p, data()))).not.toContain('together');
+		expect(togetherOf(run(p, data()))).toBeNull();
 	});
 
 	it('words each count as a whole phrase', () => {
 		const p = person([team('creative', true)]);
-		const v = view(
-			run(p, data({ together: { sundays: 0, posts: 1, lessons: 9, shoots: 2 } })),
-			'together'
+		const v = togetherOf(
+			run(p, data({ together: { sundays: 0, posts: 1, lessons: 9, shoots: 2 } }))
 		);
 		expect(v?.kind === 'together' && v.tiles.map((t) => `${t.value} ${t.word}`)).toEqual([
 			'1 post went out',
@@ -441,6 +458,6 @@ describe('the resume card ranks up', () => {
 		const got = ids(
 			run(p, data({ ...fullDay(), nexts: [{ kind: 'path', text: 'Step', href: '/p' }] }))
 		);
-		expect(got.indexOf('resume')).toBeGreaterThan(got.indexOf('together'));
+		expect(got.indexOf('resume')).toBeGreaterThan(got.indexOf('new-since'));
 	});
 });

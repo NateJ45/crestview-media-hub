@@ -99,11 +99,22 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 	other: ['greeting', 'next', 'new-since', 'chat', 'set-up']
 };
 
+/**
+ * Shelved 2026-12-06 (Nathan: the home says what you need for Sunday, nothing else): the Pray
+ * now band, "Your team this week" and "This month together" are built but never drawn. Their
+ * modules, views and tests stay; taking an id out of this list brings its card back.
+ */
+export const SHELVED_HOME: readonly ModuleId[] = ['pray', 'team-week', 'together'];
+
+/** The two quiet rows that close every home: the day's prayer, then the help door. */
+const QUIET_LAST: readonly ModuleId[] = ['faith', 'help'];
+
 function withFaith(ids: readonly ModuleId[]): ModuleId[] {
-	const at = ids.indexOf('new-since');
-	// Pray now and Today's faith share a row (5 + 7 columns) right after "New since".
-	const faith: ModuleId[] = ['pray', 'faith'];
-	return at < 0 ? [...ids, ...faith] : [...ids.slice(0, at + 1), ...faith, ...ids.slice(at + 1)];
+	const kept = ids.filter((id) => !SHELVED_HOME.includes(id) && !QUIET_LAST.includes(id));
+	const tail = ['faith', ...(ids.includes('help') ? ['help'] : [])] as ModuleId[];
+	// "Get set up" stays the very last card.
+	const at = kept.indexOf('set-up');
+	return at < 0 ? [...kept, ...tail] : [...kept.slice(0, at), ...tail, ...kept.slice(at)];
 }
 
 /** Sunday mode's four phase modules: each draws only in its own phase. */
@@ -113,7 +124,7 @@ const SUNDAY_IDS = ['sunday-eve', 'sunday-arrive', 'sunday-during', 'sunday-afte
 export const ORDERS = Object.fromEntries(
 	Object.entries(BASE).map(([persona, ids]) => [
 		persona,
-		// Today's faith sits right after "New since" (5 + 7 columns), or last when there is none.
+		// The quiet rows (the day's prayer, the help door) close the page, above "Get set up".
 		withFaith(ids).flatMap((id) => (id === 'greeting' ? [id, ...SUNDAY_IDS] : [id]))
 	])
 ) as unknown as Record<Persona, readonly ModuleId[]>;

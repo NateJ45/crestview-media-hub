@@ -189,7 +189,7 @@ export async function loadFaith(
 			text(db, FAITH_SLUGS.collects),
 			text(db, FAITH_SLUGS.henry),
 			prefs.mcheyne ? text(db, FAITH_SLUGS.mcheyne) : null,
-			prefs.office ? text(db, FAITH_SLUGS.office) : null
+			text(db, FAITH_SLUGS.office)
 		]);
 	const y = yearDay(today);
 	const q = catechism ? catechismFor(today, readCatechism(catechism)) : null;
@@ -292,7 +292,9 @@ export async function faithRefsFor(db: D1Database, dates: readonly string[]): Pr
 			return false;
 		}
 	};
-	const [wantPlan, wantOffice] = await Promise.all([any('mcheyne'), any('office')]);
+	// The Daily Office is on home for everyone (2026-12-06), so its lessons are always kept.
+	const wantPlan = await any('mcheyne');
+	const wantOffice = true;
 	const [cat, plan, lect] = await Promise.all([
 		text(db, FAITH_SLUGS.catechism),
 		wantPlan ? text(db, FAITH_SLUGS.mcheyne) : null,

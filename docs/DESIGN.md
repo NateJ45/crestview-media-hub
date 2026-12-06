@@ -4352,6 +4352,8 @@ One short Bible verse about serving, work, gifts and effort sits in the greeting
 
 ## Faith on home (2026-12-05)
 
+**Since 2026-12-06** the home shows one quiet row, not the card below: the Daily Office the clock is in, offered to everyone (no opt-in needed to be offered it), else "Today's reading". `FaithCard` and `PrayerBand` are kept but not drawn on home, and the Prayer page has no menu item (see "Home modules").
+
 Public-domain reading and prayer, picked by the date, on home and two reading pages. Calm: no streak, no count, no "you missed", nothing red, no reminder.
 
 - **Home card** (`FaithCard`, module `faith`, 7 columns from 1280px beside Pray now or "New since"; the whole row below that): a `Card` with the `faith` semantic (book, indigo, "Today's reading"), the season chip and the church-year line on its first row, a 3px edge in the identity colour of the office the clock is in, and an "Open" link. Up to three short pieces, each a `--t-sm` semibold `--ink2` subhead over `--t-base` text: the prayer (Matthew Henry one week, the collect of the week the next), the day's Spurgeon (Morning until 4 p.m. church time, Evening after) and the week's Shorter Catechism question with its answer. No Scripture words on the card: they live on the reading pages beside Biblica's notice. Foot links ("All of today's reading", "Pray Morning Prayer" for someone who opted in) are 40px, 44px on touch. Folded away during a live run and in a service for people on duty.
@@ -4510,6 +4512,8 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Don't:** add a trainer to `academyTabs`, show more than one lead trainer card, use `Segmented` or a button for a trainer mode, or word the chip or the practice note any other way.
 
 ## Home modules (2026-12-02, TEAMS-PLAN step 4a)
+
+**Simpler home (Nathan, 2026-12-06).** The home says what a person needs for Sunday and little else. References: Zocdoc and Future (a hello, then ONE lead card for what is next, its actions on the card), Strava and Jobber (everything after it as short quiet rows). So: no daily verse beside the hello; "Your team this week", "This month together" and the Pray now band are shelved (`SHELVED_HOME` in `src/lib/home/persona.ts`: built and tested, never drawn; take an id out to bring a card back); the page closes with two quiet rows that have no heading and no counts, the day's prayer (`faith`: "Pray Morning Prayer" into the Daily Office reader, else "Today's reading") and "Something's wrong?" (`help`), six columns each from 640px; "Show this home as of" has no form on the page (the `?at=` address still works for leaders). Where the text below describes a shelved card or the old faith card, this paragraph wins.
 
 With `teamFocus` on, `/my` is a page header and a `.dash` grid of headed `Card`s from `src/lib/home` (`HomeModules.svelte`). References opened and used: Midday and Shopify (the greeting as a title with one sentence, not a card), Apple Fitness (title plus a date-style subline, two-up cards on a phone), Ultrahuman (calm text states such as "All caught up" inside a card, one lead card above the rest) and Monzo (a slim strip for help, a clear list card for activity).
 

@@ -104,8 +104,8 @@ describe('home layout', () => {
 			'later:5',
 			'resume:5',
 			'faith:7',
-			'chat:6',
-			'help:6',
+			'chat:5',
+			'help:7',
 			'set-up:12'
 		]);
 		expect(at(0)).toEqual(at(1));

@@ -110,6 +110,24 @@ export interface NavItem {
 }
 
 /**
+ * Shelved 2026-12-06 (Nathan: fewer places, so the important ones stand out): these pages still
+ * work and keep their data, but have no item in the sidebar or the phone More sheet. Search
+ * still finds them. For you is the bell; news goes in chat. Taking an address out of this
+ * list brings its item back.
+ */
+export const SHELVED_NAV: readonly string[] = [
+	'/my/events',
+	'/my/for-you',
+	'/my/news',
+	'/my/series',
+	'/my/faith',
+	'/my/galleries'
+];
+export const notShelved = (i: { href: string }) => !SHELVED_NAV.includes(i.href);
+/** Off the rota the frame has no bell, so For you keeps its item there. */
+export const notShelvedGuest = (i: { href: string }) => i.href === '/my/for-you' || notShelved(i);
+
+/**
  * The team workspace in the sidebar and the phone bar, in three areas: Schedule, Academy,
  * Team. The checklist has no item: it is reached from This Sunday and from the Academy, and
  * `also` keeps This Sunday lit on it. The Academy's views (courses, job paths, guides,
