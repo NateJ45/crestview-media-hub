@@ -281,11 +281,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-4);
-		/* Beside a taller card the ticket fills its row, and its links sit on the bottom edge. */
-		flex: 1;
-	}
-	.ticket > :global(:last-child) {
-		margin-top: auto;
+		/* Sized to its content (polish 2026-12-05): the quick links follow the answer buttons,
+		   never pushed to the foot of a stretched card with an empty band above them. */
 	}
 	.head {
 		display: flex;
