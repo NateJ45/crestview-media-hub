@@ -49,7 +49,7 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const text = (k: string) => String(form.get(k) ?? '').slice(0, 400);
 		// The trap: a person never fills it. Answer as if it worked and store nothing.
-		if (text('website').trim()) redirect(303, '/try/thanks');
+		if (text('website').trim()) redirect(303, '/try/thanks?job=any');
 
 		const values = {
 			name: text('name'),

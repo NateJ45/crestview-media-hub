@@ -1019,7 +1019,8 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   rows, Job and Sunday ("Any Sunday" when none was picked), from `tryReceipt` in
   `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
   never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
-  action adds to its redirect and the page checks again; with neither it draws as before.
+  action adds to its redirect and the page checks again; opened with no real job it goes to
+  `/try`, so nobody is thanked for a form they never sent.
 - **A refused send goes to the first problem** (every `TryForm`): it takes the focus and scrolls
   to mid screen. The home and `/creative` forms post to `/try`, so a mistake there lands on that
   page, where the field would otherwise be well below the fold.

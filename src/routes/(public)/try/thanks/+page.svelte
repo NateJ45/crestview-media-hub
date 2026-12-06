@@ -9,8 +9,8 @@
 	import Receipt from '#lib/components/site/Receipt.svelte';
 
 	const who = $derived(coordinatorList(page.data.coordinators));
-	// What was asked for, from the address the form sent us to (checked again here; with
-	// neither, or anything made up, no receipt is drawn).
+	// What was asked for, from the address the form sent us to (checked again here; +page.ts
+	// sends an address with no real job back to the form).
 	const receipt = $derived(
 		tryReceipt(page.url.searchParams.get('job'), page.url.searchParams.get('sunday'))
 	);
