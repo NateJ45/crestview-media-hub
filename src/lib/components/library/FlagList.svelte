@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The coordinators' list of documents a volunteer flagged as out of date: open it, or say it
 	// is still right (which stamps its "Checked" date). Nothing is emailed or deleted.
-	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
 	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
 	import { libraryHref } from '#lib/library.js';
 
@@ -29,6 +29,19 @@
 					title={f.title}
 					meta={[words(f.count), ...f.notes].join('. ')}
 					href={libraryHref(f.docId)}
+					menu={() => ({
+						label: f.title,
+						groups: [
+							[
+								{
+									label: 'It is still right',
+									icon: 'check',
+									onselect: () => menuAction('?/stillRight', { id: f.docId })
+								},
+								{ label: 'Edit', icon: 'edit', href: `/admin/wiki/library/${f.docId}` }
+							]
+						]
+					})}
 				/>
 				<li class="act">
 					<form method="POST" action="?/stillRight" use:busyEnhance={{ toast: true }}>

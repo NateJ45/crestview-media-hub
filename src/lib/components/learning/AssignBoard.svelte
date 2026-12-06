@@ -5,6 +5,7 @@
 	// beside the chip; nothing is red and "Past the date" is a plain fact (a done item is never
 	// past). "End" takes a row off a list and deletes nothing.
 	import { enhance } from '$app/forms';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import {
 		Button,
 		Chip,
@@ -142,6 +143,9 @@
 	caption="Learning given to people"
 	href={(r) => `/admin/people/${encodeURIComponent(r.person)}`}
 	phoneFacts={3}
+	rowmenu={(r) => [
+		[{ label: 'End', icon: 'close', onselect: () => menuAction('?/end', { id: r.id }) }]
+	]}
 >
 	{#snippet toolbar()}
 		{#if all.length}

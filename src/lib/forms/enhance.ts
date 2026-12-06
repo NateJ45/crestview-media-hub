@@ -147,12 +147,32 @@ export async function postAction(action: string, fields: Record<string, string>)
 	throw new Error(t?.message ?? 'That could not be undone. Please try again.');
 }
 
-/** Run a row's own form action from its menu: the same post as its button, with a toast. */
-export async function menuAction(action: string, fields: Record<string, string>, done?: string) {
+/**
+ * Run a row's own form action from its menu: the same post as its button, and the same toast
+ * (the action's own message, else `done`; a refusal in its own words). Reloads the page data.
+ */
+export async function menuAction(
+	action: string,
+	fields: Record<string, string>,
+	done?: string
+): Promise<void> {
+	const body = new FormData();
+	for (const [k, v] of Object.entries(fields)) body.set(k, v);
+	let result: ActionResult;
 	try {
-		await postAction(action, fields);
-		if (done) toast.show({ message: done, tone: 'ok' });
-	} catch (e) {
-		toast.show({ message: e instanceof Error ? e.message : NETWORK_WORDS, tone: 'error' });
+		const res = await fetch(action, {
+			method: 'POST',
+			body,
+			headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
+		});
+		result = deserialize(await res.text());
+	} catch {
+		toast.show({ message: NETWORK_WORDS, tone: 'error' });
+		return;
 	}
+	if (result.type === 'success' || result.type === 'redirect') await invalidateAll();
+	const t = toastFor(result, done);
+	if (t) toast.show(t);
+	else if (result.type === 'failure')
+		toast.show({ message: 'That did not work. Please try again.', tone: 'error' });
 }
