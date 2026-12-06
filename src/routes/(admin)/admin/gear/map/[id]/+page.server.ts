@@ -47,7 +47,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	}
 	const blank: GearMap = {
 		id: '',
-		name: '',
+		// A room that is known names the map; the person can still change it.
+		name: room ? `${room} booth`.slice(0, MAP_LIMITS.name) : '',
 		room,
 		kind: 'signal',
 		...MAP_DEFAULT_SIZE,
@@ -74,7 +75,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			kind: g.kind,
 			job: g.job,
 			state: g.state,
-			photo: g.photo
+			photo: g.photo,
+			room: g.room
 		})),
 		/** Rooms to suggest, with the ones that already have a map marked so the editor can say so. */
 		rooms: [...new Set([...GEAR_ROOMS, ...gear.map((g) => g.room).filter(Boolean)])],

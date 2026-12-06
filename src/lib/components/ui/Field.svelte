@@ -56,7 +56,7 @@
 		/** For `type="checkbox"`. */
 		checked?: boolean;
 		/** For `type="select"`. */
-		options?: { value: string; label: string }[];
+		options?: { value: string; label: string; group?: string }[];
 		/** For `type="textarea"`. Default: sized from the limit, else 3; it grows with its text. */
 		rows?: number;
 		/** A character limit to count against (text, email, url, tel, search, password and
@@ -134,8 +134,17 @@
 			{@render children(attrs)}
 		{:else if type === 'select'}
 			<select class="input select" bind:value {...attrs} {...rest as object}>
-				{#each options ?? [] as o (o.value)}
+				{#each (options ?? []).filter((o) => !o.group) as o (o.value)}
 					<option value={o.value}>{o.label}</option>
+				{/each}
+				{#each [...new Set((options ?? [])
+							.map((o) => o.group)
+							.filter((g): g is string => !!g))] as g (g)}
+					<optgroup label={g}>
+						{#each (options ?? []).filter((o) => o.group === g) as o (o.value)}
+							<option value={o.value}>{o.label}</option>
+						{/each}
+					</optgroup>
 				{/each}
 			</select>
 		{:else if type === 'textarea'}

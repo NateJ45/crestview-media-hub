@@ -373,6 +373,33 @@ type Side = 'l' | 'r' | 't' | 'b';
 /** A port name as matched against a line's port words: case and spacing never matter. */
 export const portKey = (s: string): string => s.trim().replace(/\s+/g, ' ').toLowerCase();
 
+/** The port a line's port words name on a device: the one going the right way when names repeat. */
+export function portNamed(
+	ports: GearPort[] | undefined,
+	name: string,
+	end: 'from' | 'to'
+): GearPort | undefined {
+	if (!name || !ports?.length) return undefined;
+	const k = portKey(name);
+	const same = ports.filter((p) => portKey(p.name) === k);
+	return same.find((p) => (end === 'from' ? p.dir !== 'in' : p.dir !== 'out')) ?? same[0];
+}
+
+/**
+ * The line type after a port is picked: the port's own kind, but only while the type is still the
+ * default or the other end's port agrees. A type a person set by hand (`touched`) never changes.
+ */
+export function kindAfterPortPick(
+	current: LineKind,
+	touched: boolean,
+	picked: GearPort | undefined,
+	other: GearPort | undefined
+): LineKind {
+	if (touched || !picked || picked.kind === current) return current;
+	if (current === 'audio' || (other && other.kind === picked.kind)) return picked.kind;
+	return current;
+}
+
 /** A box that shows its ports keeps its name in the head, then one row per socket (ConnectCAD style). */
 export const PORT_HEAD = 60;
 export const PORT_ROW = GRID;
@@ -538,6 +565,93 @@ export interface PathOptions {
 	toEnd?: PortEnd;
 }
 
+/** How far a detour keeps from the boxes it goes around. */
+const AROUND = 24;
+
+/** True when an axis-aligned segment passes through the inside of a rectangle grown by `pad`. */
+function segmentCuts(s: Point, t: Point, b: MapBox, pad: number): boolean {
+	const x0 = b.x - pad;
+	const x1 = b.x + b.w + pad;
+	const y0 = b.y - pad;
+	const y1 = b.y + b.h + pad;
+	const sx0 = Math.min(s.x, t.x);
+	const sx1 = Math.max(s.x, t.x);
+	const sy0 = Math.min(s.y, t.y);
+	const sy1 = Math.max(s.y, t.y);
+	return sx0 < x1 && sx1 > x0 && sy0 < y1 && sy1 > y0;
+}
+
+/**
+ * True when no run of the path goes through a box. The two stubs are only held off the OTHER
+ * box (they start on their own box's edge); the runs between the stubs keep clear of both.
+ */
+function clearOfBoxes(points: Point[], a: MapBox, b: MapBox): boolean {
+	const last = points.length - 2;
+	for (let i = 0; i <= last; i++) {
+		const s = points[i];
+		const t = points[i + 1];
+		if (i === 0) {
+			if (segmentCuts(s, t, b, 0)) return false;
+		} else if (i === last) {
+			if (segmentCuts(s, t, a, 0)) return false;
+		} else if (segmentCuts(s, t, a, 6) || segmentCuts(s, t, b, 6)) return false;
+		// A run that doubles back over the stub it just left.
+		if (i > 0 && i < points.length - 1) {
+			const u = points[i - 1];
+			const v = points[i + 1];
+			const along =
+				(s.x === u.x && s.x === v.x && (s.y - u.y) * (v.y - s.y) < 0) ||
+				(s.y === u.y && s.y === v.y && (s.x - u.x) * (v.x - s.x) < 0);
+			if (along) return false;
+		}
+	}
+	return true;
+}
+
+/** The shortest path from the left stub end to the right one that goes around both boxes. */
+function detour(p: Point, ps: Point, qs: Point, q: Point, a: MapBox, b: MapBox): Point[] | null {
+	const left = Math.min(a.x, b.x) - AROUND;
+	const right = Math.max(a.x + a.w, b.x + b.w) + AROUND;
+	const top = Math.min(a.y, b.y) - AROUND;
+	const bottom = Math.max(a.y + a.h, b.y + b.h) + AROUND;
+	const xs = [ps.x, qs.x, left, right];
+	const ys = [ps.y, qs.y, top, bottom];
+	// The gap between the boxes, when there is one, is a free corridor.
+	const gapX0 = Math.min(a.x + a.w, b.x + b.w);
+	const gapX1 = Math.max(a.x, b.x);
+	if (gapX1 > gapX0) xs.push(Math.round((gapX0 + gapX1) / 2));
+	const gapY0 = Math.min(a.y + a.h, b.y + b.h);
+	const gapY1 = Math.max(a.y, b.y);
+	if (gapY1 > gapY0) ys.push(Math.round((gapY0 + gapY1) / 2));
+	const cands: Point[][] = [];
+	for (const x of xs)
+		cands.push([
+			{ x, y: ps.y },
+			{ x, y: qs.y }
+		]);
+	for (const y of ys)
+		cands.push([
+			{ x: ps.x, y },
+			{ x: qs.x, y }
+		]);
+	cands.push([{ x: qs.x, y: ps.y }], [{ x: ps.x, y: qs.y }], []);
+	let best: Point[] | null = null;
+	let bestCost = Infinity;
+	for (const between of cands) {
+		const pts = tidy([p, ps, ...between, qs, q]);
+		if (!clearOfBoxes(pts, a, b)) continue;
+		let cost = 0;
+		for (let i = 0; i < pts.length - 1; i++)
+			cost += Math.abs(pts[i + 1].x - pts[i].x) + Math.abs(pts[i + 1].y - pts[i].y);
+		cost += 12 * pts.length;
+		if (cost < bestCost) {
+			bestCost = cost;
+			best = pts;
+		}
+	}
+	return best;
+}
+
 /** A path with at least one end on a socket: a short stub straight out, then a plain Z or L. */
 function portPath(
 	a: MapBox,
@@ -569,7 +683,10 @@ function portPath(
 		];
 	} else if (hor(fs)) between = [{ x: qs.x, y: ps.y }];
 	else between = [{ x: ps.x, y: qs.y }];
-	const points = tidy([p, ps, ...between, qs, q]);
+	let points = tidy([p, ps, ...between, qs, q]);
+	if (!clearOfBoxes(points, a, b)) {
+		points = detour(p, ps, qs, q, a, b) ?? points;
+	}
 	let best = 0;
 	let len = -1;
 	for (let i = 0; i < points.length - 1; i++) {

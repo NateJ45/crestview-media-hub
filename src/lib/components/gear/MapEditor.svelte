@@ -46,6 +46,8 @@
 	import {
 		boxName,
 		cablesHref,
+		kindAfterPortPick,
+		portNamed,
 		LINE_KIND_INFO,
 		LINE_KINDS,
 		MAP_LIMITS,
@@ -81,6 +83,7 @@
 		job: GearJob | '';
 		state: GearState;
 		photo: string;
+		room?: string;
 	}
 
 	let {
@@ -143,6 +146,21 @@
 	let adding = $state('');
 
 	const dirty = $derived(!sameDraft(draft, baseline) || (!id && !!draft.boxes.length));
+	// This map's room first, then the other rooms, so a long list is not one heap.
+	const gearOptions = $derived.by(() => {
+		const here = draft.room.trim().toLowerCase();
+		const inRoom = (g: GearLite) => !!here && (g.room ?? '').trim().toLowerCase() === here;
+		const mine = unused.filter(inRoom);
+		const rest = unused.filter((g) => !inRoom(g));
+		return [
+			...mine.map((g) => ({ value: g.id, label: g.name, group: `In ${draft.room.trim()}` })),
+			...rest.map((g) => ({
+				value: g.id,
+				label: g.room ? `${g.name} (${g.room})` : g.name,
+				...(here ? { group: 'Other rooms' } : {})
+			}))
+		];
+	});
 	const gearById = $derived(new Map(gear.map((g) => [g.id, g])));
 	const unused = $derived(gear.filter((g) => !draft.boxes.some((b) => b.gearId === g.id)));
 	const shown = $derived(live ?? draft);
@@ -391,13 +409,53 @@
 		x: number;
 		y: number;
 	} | null = null;
-	let connect = $state<{ open: boolean; from: string; to: string; kind: LineKind; label: string }>({
+	let connect = $state<{
+		open: boolean;
+		from: string;
+		to: string;
+		kind: LineKind;
+		label: string;
+		fromPort: string;
+		toPort: string;
+		/** The Type was set by hand in this sheet: picking a port no longer changes it. */
+		byHand: boolean;
+	}>({
 		open: false,
 		from: '',
 		to: '',
 		kind: 'audio',
-		label: ''
+		label: '',
+		fromPort: '',
+		toPort: '',
+		byHand: false
 	});
+	// Lines whose Type a person set by hand this session: a port pick leaves those alone.
+	const kindByHand = new Set<string>();
+	function pickLinePort(l: MapLine, end: 'from' | 'to', name: string) {
+		const mine = portNamed(portsOfBox(end === 'from' ? l.from : l.to), name, end);
+		const other = portNamed(
+			portsOfBox(end === 'from' ? l.to : l.from),
+			end === 'from' ? l.toPort : l.fromPort,
+			end === 'from' ? 'to' : 'from'
+		);
+		const kind = kindAfterPortPick(l.kind, kindByHand.has(l.id), mine, other);
+		commit(
+			updateLine(draft, l.id, { [end === 'from' ? 'fromPort' : 'toPort']: name, kind } as Partial<
+				Pick<MapLine, 'fromPort' | 'toPort' | 'kind'>
+			>)
+		);
+	}
+	function pickConnectPort(end: 'from' | 'to', name: string) {
+		const mine = portNamed(portsOfBox(end === 'from' ? connect.from : connect.to), name, end);
+		const other = portNamed(
+			portsOfBox(end === 'from' ? connect.to : connect.from),
+			end === 'from' ? connect.toPort : connect.fromPort,
+			end === 'from' ? 'to' : 'from'
+		);
+		if (end === 'from') connect.fromPort = name;
+		else connect.toPort = name;
+		connect.kind = kindAfterPortPick(connect.kind, connect.byHand, mine, other);
+	}
 	function startLink(e: PointerEvent, next: NonNullable<typeof linkDrag>) {
 		(e.currentTarget as Element).setPointerCapture(e.pointerId);
 		linkDrag = { ...next, x: e.clientX, y: e.clientY };
@@ -449,7 +507,16 @@
 			});
 	}
 	function openConnect(from: string, to = '') {
-		connect = { open: true, from, to, kind: 'audio', label: '' };
+		connect = {
+			open: true,
+			from,
+			to,
+			kind: 'audio',
+			label: '',
+			fromPort: '',
+			toPort: '',
+			byHand: false
+		};
 	}
 	const connectProblem = $derived.by(() => {
 		if (!connect.to) return 'Pick where it goes.';
@@ -465,7 +532,11 @@
 		if (connectProblem) return;
 		const r = addLine(draft, connect.from, connect.to, connect.kind, connect.label);
 		if (!r) return;
-		commit(r.draft);
+		commit(
+			connect.fromPort || connect.toPort
+				? updateLine(r.draft, r.id, { fromPort: connect.fromPort, toPort: connect.toPort })
+				: r.draft
+		);
 		connect.open = false;
 		pickLine(r.id);
 	}
@@ -737,7 +808,7 @@
 					type="select"
 					options={[
 						{ value: '', label: unused.length ? 'Pick one to add' : 'Every item is on the map' },
-						...unused.map((g) => ({ value: g.id, label: g.name }))
+						...gearOptions
 					]}
 					bind:value={adding}
 					onchange={addGear}
@@ -947,7 +1018,7 @@
 							ports={portsOfBox(line.from)}
 							placeholder="Out 2, program"
 							value={line.fromPort}
-							onchange={(v) => commit(updateLine(draft, line.id, { fromPort: v }))}
+							onchange={(v) => pickLinePort(line, 'from', v)}
 						/>
 						<PortPicker
 							label="Plugs into"
@@ -957,7 +1028,7 @@
 							ports={portsOfBox(line.to)}
 							placeholder="In 3"
 							value={line.toPort}
-							onchange={(v) => commit(updateLine(draft, line.id, { toPort: v }))}
+							onchange={(v) => pickLinePort(line, 'to', v)}
 						/>
 					</div>
 					<Field
@@ -977,12 +1048,14 @@
 						type="select"
 						options={kindOptions}
 						value={line.kind}
-						onchange={(e) =>
+						onchange={(e) => {
+							kindByHand.add(line.id);
 							commit(
 								updateLine(draft, line.id, {
 									kind: (e.currentTarget as HTMLInputElement).value as LineKind
 								})
-							)}
+							);
+						}}
 					/>
 					<Field
 						label="Label"
@@ -1061,6 +1134,13 @@
 				toast.show?.({ tone: 'ok', message: 'Map saved.' });
 				return;
 			}
+			if (result.type === 'redirect') {
+				// A first save sends the page to the saved map: this copy is the baseline, so the
+				// leave warning stays quiet and the page remounts clean from the loaded map.
+				baseline = structuredClone($state.snapshot(draft)) as Draft;
+				history = emptyHistory();
+				toast.show?.({ tone: 'ok', message: 'Map saved.' });
+			}
 			await update({ reset: false });
 		};
 	}}
@@ -1100,13 +1180,39 @@
 				.map((b) => ({ value: b.id, label: boxName(b) }))
 		]}
 		bind:value={connect.to}
+		onchange={() => (connect.toPort = '')}
 	/>
+	{#if portsOfBox(connect.from).length || (connect.to && portsOfBox(connect.to).length)}
+		<div class="two">
+			<PortPicker
+				label="Leaves from"
+				id="connect-from-port"
+				end="from"
+				kind={connect.kind}
+				ports={portsOfBox(connect.from)}
+				placeholder="Out 2, program"
+				value={connect.fromPort}
+				onchange={(v) => pickConnectPort('from', v)}
+			/>
+			<PortPicker
+				label="Plugs into"
+				id="connect-to-port"
+				end="to"
+				kind={connect.kind}
+				ports={connect.to ? portsOfBox(connect.to) : []}
+				placeholder="In 3"
+				value={connect.toPort}
+				onchange={(v) => pickConnectPort('to', v)}
+			/>
+		</div>
+	{/if}
 	<Field
 		label="Type"
 		id="connect-kind"
 		type="select"
 		options={kindOptions}
 		bind:value={connect.kind}
+		onchange={() => (connect.byHand = true)}
 	/>
 	<Field
 		label="Label"

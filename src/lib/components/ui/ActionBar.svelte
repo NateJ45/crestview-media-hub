@@ -112,6 +112,9 @@
 		const fit = () => {
 			const fixed = getComputedStyle(node).position === 'fixed';
 			root.style.setProperty('--action-clear', fixed ? `${node.offsetHeight}px` : '0px');
+			// From 1024px a foot bar is sticky at the bottom right, where toasts sit: they stand above it.
+			const foot = !fixed && getComputedStyle(node).position === 'sticky';
+			root.style.setProperty('--action-foot', foot ? `${node.offsetHeight + 12}px` : '0px');
 			const btns = Array.from(r?.querySelectorAll(':scope > .btn') ?? []);
 			if (!r || btns.length < 2 || !fixed) {
 				stacked = false;
@@ -128,6 +131,7 @@
 		return () => {
 			ro.disconnect();
 			root.style.removeProperty('--action-clear');
+			root.style.removeProperty('--action-foot');
 		};
 	});
 </script>

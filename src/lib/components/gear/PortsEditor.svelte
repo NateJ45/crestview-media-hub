@@ -3,7 +3,7 @@
 	// "Phase 3"): a name, in or out, and a signal kind each, moved with Up and Down buttons (no
 	// drag), plus two quick fillers ("Add 1 to N" and "Copy ports from"). Nothing is saved here:
 	// the form posts the whole list once, and the form's hidden field carries it.
-	import { Button, Field } from '#lib/components/ui/index.js';
+	import { Button, Field, IconButton } from '#lib/components/ui/index.js';
 	import {
 		LINE_KIND_INFO,
 		LINE_KINDS,
@@ -88,67 +88,6 @@
 		plug into one by name. Leave empty for an item you never draw cables to.
 	</p>
 
-	{#if ports.length}
-		<ol>
-			{#each ports as p, i (p.id)}
-				<li>
-					<Field
-						label="Port {i + 1} name"
-						id="port-name-{p.id}"
-						hideLabel
-						maxlength={PORT_LIMITS.name}
-						placeholder="Name, for example Ch 1"
-						value={p.name}
-						oninput={(e: Event) => set(i, { name: (e.currentTarget as HTMLInputElement).value })}
-					/>
-					<div class="pair">
-						<Field
-							label="Port {i + 1} direction"
-							id="port-dir-{p.id}"
-							hideLabel
-							type="select"
-							options={dirOptions}
-							value={p.dir}
-							onchange={(e: Event) =>
-								set(i, { dir: (e.currentTarget as HTMLSelectElement).value as PortDir })}
-						/>
-						<Field
-							label="Port {i + 1} kind"
-							id="port-kind-{p.id}"
-							hideLabel
-							type="select"
-							options={kindOptions}
-							value={p.kind}
-							onchange={(e: Event) =>
-								set(i, { kind: (e.currentTarget as HTMLSelectElement).value as LineKind })}
-						/>
-					</div>
-					<div class="acts" role="group" aria-label="Port {i + 1}{p.name ? `, ${p.name}` : ''}">
-						<Button variant="quiet" size="sm" onclick={() => move(i, -1)} disabled={i === 0}>
-							Up
-						</Button>
-						<Button
-							variant="quiet"
-							size="sm"
-							onclick={() => move(i, 1)}
-							disabled={i === ports.length - 1}
-						>
-							Down
-						</Button>
-						<Button
-							variant="quiet"
-							size="sm"
-							onclick={() => (ports = ports.filter((_, j) => j !== i))}
-						>
-							Remove
-						</Button>
-					</div>
-				</li>
-			{/each}
-		</ol>
-	{/if}
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
-
 	<div class="row">
 		<Button variant="secondary" size="sm" onclick={addOne} disabled={room < 1}>Add a port</Button>
 		{#if ports.length}
@@ -211,6 +150,70 @@
 			</Button>
 		</div>
 	{/if}
+	{#if error}<p class="error" role="alert">{error}</p>{/if}
+
+	{#if ports.length}
+		<ol>
+			{#each ports as p, i (p.id)}
+				<li>
+					<div class="nm">
+						<Field
+							label="Port {i + 1} name"
+							id="port-name-{p.id}"
+							hideLabel
+							maxlength={PORT_LIMITS.name}
+							placeholder="Name, for example Ch 1"
+							value={p.name}
+							oninput={(e: Event) => set(i, { name: (e.currentTarget as HTMLInputElement).value })}
+						/>
+					</div>
+					<div class="dr">
+						<Field
+							label="Port {i + 1} direction"
+							id="port-dir-{p.id}"
+							hideLabel
+							type="select"
+							options={dirOptions}
+							value={p.dir}
+							onchange={(e: Event) =>
+								set(i, { dir: (e.currentTarget as HTMLSelectElement).value as PortDir })}
+						/>
+					</div>
+					<div class="kd">
+						<Field
+							label="Port {i + 1} kind"
+							id="port-kind-{p.id}"
+							hideLabel
+							type="select"
+							options={kindOptions}
+							value={p.kind}
+							onchange={(e: Event) =>
+								set(i, { kind: (e.currentTarget as HTMLSelectElement).value as LineKind })}
+						/>
+					</div>
+					<div class="acts" role="group" aria-label="Port {i + 1}{p.name ? ', ' + p.name : ''}">
+						<IconButton
+							icon="arrow-up"
+							label="Move port {i + 1} up"
+							onclick={() => move(i, -1)}
+							disabled={i === 0}
+						/>
+						<IconButton
+							icon="arrow-down"
+							label="Move port {i + 1} down"
+							onclick={() => move(i, 1)}
+							disabled={i === ports.length - 1}
+						/>
+						<IconButton
+							icon="close"
+							label="Remove port {i + 1}"
+							onclick={() => (ports = ports.filter((_, j) => j !== i))}
+						/>
+					</div>
+				</li>
+			{/each}
+		</ol>
+	{/if}
 </fieldset>
 
 <style>
@@ -246,21 +249,54 @@
 		padding: 0;
 		list-style: none;
 	}
+	/* One compact row a port: name, direction, kind, then three small buttons. A phone wraps it to
+	   two lines (name and buttons, then direction and kind), never to a card. */
 	li {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-		padding: var(--s-3);
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+		grid-template-areas:
+			'nm nm acts'
+			'dr kd acts';
+		align-items: center;
+		gap: var(--s-1h) var(--s-2);
+		padding: var(--s-1h) var(--s-2);
 		border-radius: var(--r-sm);
 		background: var(--sf2);
 		min-width: 0;
 	}
-	.pair {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-		gap: var(--s-2);
+	.nm {
+		grid-area: nm;
+		min-width: 0;
 	}
-	.acts,
+	.dr {
+		grid-area: dr;
+		min-width: 0;
+	}
+	.kd {
+		grid-area: kd;
+		min-width: 0;
+	}
+	.acts {
+		grid-area: acts;
+		display: flex;
+		gap: var(--s-h);
+	}
+	/* The rows answer to the editor's own width, not the window: inside a sheet they keep two
+	   lines; only a wide editor puts the whole port on one line. */
+	ol {
+		container-type: inline-size;
+	}
+	@container (min-width: 34rem) {
+		li {
+			grid-template-columns: minmax(8rem, 1fr) 8rem 8rem auto;
+			grid-template-areas: 'nm dr kd acts';
+		}
+	}
+	/* A port name's counter shows only near its limit: a full "4 of 30" under every row doubled
+	   each row's height. */
+	.nm :global(.count:not(.near)) {
+		display: none;
+	}
 	.row {
 		display: flex;
 		flex-wrap: wrap;
