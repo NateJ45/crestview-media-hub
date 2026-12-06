@@ -93,8 +93,8 @@ describe('public page defaults', () => {
 			type: 'hero',
 			variant: 'film',
 			photo: 'media:creative-hero-kickball',
-			video: 'media:creative-hero-16x9',
-			videoTall: 'media:creative-hero-9x16'
+			video: 'media:creative-hero-16x9-v2',
+			videoTall: 'media:creative-hero-9x16-v2'
 		});
 		const year = blocks.find((b) => b.id === 'year');
 		expect(year?.type === 'moments' && year.layout).toBe('strip');
