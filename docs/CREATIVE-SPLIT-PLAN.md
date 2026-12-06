@@ -1,8 +1,7 @@
 # Creative split: two team hubs inside one Media hub (plan)
 
-Status: **Nathan answered the first 12 questions on 2026-12-06 (see "Decisions"); the plan is
-rewritten to them. Nothing is built until he has read this version and answered the few
-questions still open at the end.** Written from `main` at `ef9608ad` and the rota script as
+Status: **every question answered 2026-12-06 (see "Decisions" and "Second round"). Nothing is
+built until Nathan says go on the build.** Written from `main` at `ef9608ad` and the rota script as
 committed in `crestview-church/AV Rota` at `1f179c9`. No Sheet cells, script properties or
 triggers were read or changed, and no email was sent.
 
@@ -115,7 +114,7 @@ leader capability for everything. The new model:
   no Leaders chat room). A lead of both switches, like a member of both teams does today.
   Admins (`ADMIN_EMAILS`) lead every team.
 - **Hub-wide pages stay hub-wide.** Content, Hub settings and switches, Roles, logs, Search
-  insights and backups are not team pages. Who may open them is open question 3.
+  insights and backups are not team pages. Who may open them is answer 15.
 - **Words.** "AV leader" and "Creative leader" (`roleLabel`); never "coordinator" on screen
   (unchanged rule). The code name `coordinator` stays as the derived "leads at least one team"
   rank only for the frame (`admin.enter`), never for data.
@@ -212,7 +211,7 @@ AV-only fallbacks.
 
 - **Everything Creative moves into the hub** in step 5: who is on the Creative rota, the Photo
   and Video Sundays, the training marks, and a contact record for Creative-only people who
-  have no AV Roster row (open question 4). App-owned D1 tables, archive never delete, audit
+  have no AV Roster row (answer 16). App-owned D1 tables, archive never delete, audit
   ids only, backed up by themselves (`docs/BACKUPS.md`).
 - Why it is safe to do first: the hub already owns the other Creative schedules (shoot board,
   events rota) and the guarded-write engine; two slots a Sunday and a handful of people is the
@@ -231,7 +230,7 @@ AV-only fallbacks.
 | Email                | AV (as today until "Moving off the Sheet script") | Creative (hub-built)                                                                                |
 | -------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Weekly               | Wednesday, AV rota and staff readers              | Only in a week with a shoot (decision 5): the shoot, how to claim, your Sunday slot if you have one |
-| Friday reminder      | Their AV jobs                                     | Their Photo or Video slot, linking the Sunday brief (open question 2)                               |
+| Friday reminder      | Their AV jobs                                     | Their Photo or Video slot, linking the Sunday brief, every week they hold one (answer 14)           |
 | Away request         | Quarterly script email                            | None: the hub away screen                                                                           |
 | My dates, thank-you  | AV slots                                          | Folded into the shoot-week email and the hub; no separate send                                      |
 | Monthly summary      | Setup C10 and C12                                 | None (decision 6)                                                                                   |
@@ -272,12 +271,15 @@ becomes its master is `docs/ROTA-MASTER-PLAN.md`, not this plan.
 Volume today is small: roughly 30 people on a Wednesday, 10 to 15 on a Friday, a few sign-ins,
 alerts and monthly sends, a few hundred a month in all, inside every option's allowance.
 
-**Recommendation:** C only as a stopgap if the Creative emails are ready before a sender is;
-**A as the target** if the church's domain can be on Cloudflare or a subdomain such as
-`media.<church-domain>` can be made its own zone (`docs/DOMAIN.md` case A, or the subdomain
-setup it links); **B** if the church's DNS must stay where it is. Either way the From address
-becomes the church's domain, not Nathan's Gmail, which also fixes the hand-over problem
-`docs/OWNERSHIP.md` lists (triggers and mail stay with whoever made them). Open question 1.
+**Decided (second round, answer 13): option B.** The church's DNS is held by its web agency,
+and a CNAME request for `media.<church-domain>` is already open with them through the Media
+head (`docs/DOMAIN.md` case B). So the domain will not be a zone in the hub's Cloudflare
+account and option A is out for now. A mail service by API (Resend or similar) is the
+sender; its SPF and DKIM records go to the agency with that same open DNS request, so the
+church's DNS changes once. C stays a stopgap only if the Creative emails are ready before
+the records are live. The From address becomes the church's domain, not Nathan's Gmail,
+which also fixes the hand-over problem `docs/OWNERSHIP.md` lists (triggers and mail stay with
+whoever made them). Option A comes back only if the church's DNS ever moves to Cloudflare.
 
 ### Each job and its hub-native home
 
@@ -290,9 +292,9 @@ becomes the church's domain, not Nathan's Gmail, which also fixes the hand-over 
 | Wednesday and Friday (slim, hub-built already)                                              | The hub sends them on its own schedule (the realtime Worker's cron, or a scheduled handler); the script's two triggers go                                     | After alerts                |
 | Special-service reminder, my dates, December thanks, check-in, quarterly away request       | Hub schedule, hub words; away requests become the hub away screen (`AWAY_HUB` is on)                                                                          | Then                        |
 | Monthly leaders' summary and poster PDF                                                     | Summary from the hub's own report; the poster PDF stays in the script longest (it needs a PDF render)                                                         | Late                        |
-| Calendar invites and reading "said no"                                                      | The hub's calendar feed (`/cal/<token>.ics`, built) instead of invites; "I can't make it" replaces the "no" reading                                           | Open question 5             |
+| Calendar invites and reading "said no"                                                      | The hub's calendar feed (`/cal/<token>.ics`, built) instead of invites; "I can't make it" replaces the "no" reading                                           | Answer 17                   |
 | Six Google Forms                                                                            | Hub check-in, training and problem (built), swaps and away (built), Try a Sunday (built); retire each form after a quarter of no use                          | Alongside                   |
-| Worship import (reads the planner's Gmail)                                                  | Either stays in the script, or Cloudflare Email Routing: an address on a Cloudflare domain the planner sends or forwards to, read by the Worker (`importDoc`) | Open question 6             |
+| Worship import (reads the planner's Gmail)                                                  | Either stays in the script, or Cloudflare Email Routing: an address on a Cloudflare domain the planner sends or forwards to, read by the Worker (`importDoc`) | Answer 18: stays            |
 | Weekly backup                                                                               | The hub's daily backups already cover D1; the Sheet backup stays while the Sheet is the AV master                                                             | Stays                       |
 | Draft builder, Sunday rows, special services, Monday housekeeping, the Sheet's views        | Stay: they are the AV rota master                                                                                                                             | Stays                       |
 
@@ -338,8 +340,10 @@ revision and goes again once the hub sends.
    `alsoOpen`, candidates from the Creative rota), Creative health.
 3. **Creative home and Sunday brief**, social on the home and Today, For you and push items
    tagged by team, Creative help.
-4. **A sender.** Pick A, B or C with Nathan (open question 1), set up the domain, then move
-   sign-in and enquiry emails to the hub, enquiries routed by team.
+4. **A sender** (option B, answer 13). Nathan makes the mail service account and puts its key
+   straight into a Worker secret (never chat); the SPF and DKIM records ride with the open DNS
+   request to the agency. Then sign-in and enquiry emails move to the hub, enquiries routed by
+   team. Until the records are live, nothing in steps 1 to 3 waits on this.
 5. **The Creative rota moves into the hub.** App-owned tables for Creative membership, the
    contact record, Photo and Video Sundays and training marks; a one-off import from the
    snapshot; the hub becomes the only writer; contract 1.13; an overlap in which the pull
@@ -355,26 +359,26 @@ revision and goes again once the hub sends.
 Steps 1 to 3 move no data. Step 5 is the only step that moves rota data, and the Sheet's copy
 stays until Nathan says the hub's has been right.
 
-## Still open (each with a default)
+## Second round (Nathan, 2026-12-06)
 
-1. **The sender and the domain.** Where is the church's DNS, and may the hub send from the
-   church's domain or `media.<church-domain>`? Who at the church can add DNS records?
-   **Default:** Cloudflare Email Sending (option A) if the domain or a sending subdomain can be
-   a zone in the hub's Cloudflare account, otherwise option B.
-2. **Friday reminder for a Creative Sunday slot.** Decision 5 limits the weekly email to shoot
-   weeks; does someone on Photo or Video for a Sunday still get the Friday reminder?
-   **Default: yes**, it is about their own slot.
-3. **Hub-wide pages.** Content, news to everyone, the Try a Sunday board as a whole and the
-   Under 18s page: today every coordinator opens them. **Default:** every team lead keeps the
-   hub-wide pages AV leads have today (so no AV leader loses anything), with the enquiry board,
-   news and under-18 detail filtered to their own team's people; Hub settings, switches and
-   Roles stay admin only.
-4. **Where a Creative-only person's contact details live** once the Creative rota is in the
-   hub. **Default:** a hub contact record (rota name, full name, email; never a phone unless
-   they share it; leads of their team and admins only), and the AV Roster stays the record for
-   AV people until the AV rota moves.
-5. **Google Calendar invites for AV** too, or only Creative leaving them? **Default:** Creative
-   leaves them in step 5; AV keeps invites until its Wednesday and Friday emails move.
-6. **The worship import**: keep reading the planner's Gmail from the script, or a hub address
-   through Cloudflare Email Routing? **Default:** keep the script until the sender's domain is
-   settled, since Email Routing needs the same Cloudflare domain.
+The six questions left after the first round went to Nathan with their defaults; his whole
+reply was "continue", taken as yes to every default. Numbered on from the first round.
+
+13. **Sender and domain: option B** (a mail service by API), because the church's DNS stays
+    with its web agency and a CNAME request for `media.<church-domain>` is already open with
+    them; the SPF and DKIM records join that request. See "How the hub would send email".
+14. **Friday reminder for a Creative Sunday slot: yes**, every week the person holds Photo or
+    Video, shoot or not; it is about their own slot. Only the weekly email waits for a shoot.
+15. **Hub-wide pages:** every team lead keeps the hub-wide pages AV leads have today (so no AV
+    leader loses anything), with the enquiry board, news and under-18 detail filtered to their
+    own team's people; Hub settings, switches and Roles stay admin only.
+16. **Contact details for Creative-only people:** a hub contact record (rota name, full name,
+    email; never a phone unless they share it; seen by leads of their team and admins only).
+    The AV Roster stays the record for AV people until the AV rota moves.
+17. **Calendar invites:** Creative leaves Google invites in step 5; AV keeps them until its
+    Wednesday and Friday emails move to the hub.
+18. **Worship import:** stays in the script (reading the planner's Gmail). Cloudflare Email
+    Routing would need a domain in the hub's Cloudflare account, which answer 13 rules out.
+
+Nothing is still open. Two things wait on Nathan's hand rather than his word: go on the build,
+and making the mail service account (step 4).
