@@ -8,7 +8,7 @@
 //   stream-only youth and anyone with no team: the stream link
 import type { Persona } from '../types.js';
 import type { HomePhase } from '#lib/service-day.js';
-import type { SundayBlock, SundayData, SundayView, SundayWho } from './types.js';
+import type { SundayBlock, SundayData, SundayService, SundayView, SundayWho } from './types.js';
 
 export type SundayPhase = Exclude<HomePhase, 'none'>;
 
@@ -37,6 +37,29 @@ function coordinatorBlock(data: SundayData): SundayBlock {
 	};
 }
 
+/**
+ * Who the viewer serves with: everyone else on the services they hold a job on (a Photo or
+ * Video job covers both). Their own jobs are left out by role and service.
+ */
+export function servingWith(data: SundayData) {
+	const out: {
+		name: string;
+		role: string;
+		tone: SundayService['people'][number]['tone'];
+		service: string;
+	}[] = [];
+	for (const s of data.services) {
+		const mine = data.jobs.filter((j) => j.service === s.name || j.service === 'Both services');
+		if (!mine.length) continue;
+		for (const p of s.people) {
+			if (mine.some((j) => j.role === p.role)) continue;
+			if (out.some((o) => o.name === p.name && o.role === p.role && o.service === s.name)) continue;
+			out.push({ ...p, service: s.name });
+		}
+	}
+	return out;
+}
+
 /** The blocks for one phase, in order. Empty = nothing to say (the card is not drawn). */
 export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayData): SundayBlock[] {
 	const station = (compact: boolean): SundayBlock => ({
@@ -44,7 +67,7 @@ export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayDat
 		jobs: data.jobs,
 		compact,
 		checklist: data.checklist,
-		orderIn: compact || who !== 'duty' ? null : data.orderIn
+		orderIn: compact ? null : data.orderIn
 	});
 	const stream: SundayBlock = { type: 'stream', stream: data.stream };
 	const whoBlock: SundayBlock = { type: 'who', services: data.services };
@@ -54,6 +77,11 @@ export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayDat
 			? [{ type: 'after', served: data.served, thanks: data.thanks, recap: data.recap }]
 			: [];
 	const mine = data.jobs.length > 0;
+	// On the day your own station leads in full (Nathan, 2026-12-06): "I'm here", the checklist
+	// and the order on it, and who you serve with straight under it. Alone on a service, the
+	// whole day's list stands in.
+	const people = servingWith(data);
+	const withBlock: SundayBlock = people.length ? { type: 'with', people } : whoBlock;
 
 	if (phase === 'eve') {
 		// "No other change to home": only someone with a job tomorrow gets the calm card.
@@ -65,15 +93,18 @@ export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayDat
 
 	switch (who) {
 		case 'duty':
-			return phase === 'arrive'
-				? [
-						station(false),
-						...(creativeDuty(data)
-							? [{ type: 'shoot', shoot: data.shoot, shots: data.shots } as SundayBlock]
-							: []),
-						whoBlock
-					]
-				: [station(true), { type: 'follow', run: data.run }, { type: 'help' }];
+			return [
+				station(false),
+				withBlock,
+				...(phase === 'arrive' && creativeDuty(data)
+					? [{ type: 'shoot', shoot: data.shoot, shots: data.shots } as SundayBlock]
+					: []),
+				// A run being called (shelved for now) still gets its follow card.
+				...(phase === 'during' && data.run
+					? [{ type: 'follow', run: data.run } as SundayBlock]
+					: []),
+				...(phase === 'during' ? [{ type: 'help' } as SundayBlock] : [])
+			];
 		case 'team':
 			return phase === 'arrive' ? [whoBlock, stream, order] : [stream, whoBlock];
 		case 'social':
@@ -81,7 +112,8 @@ export function sundayBlocks(who: SundayWho, phase: SundayPhase, data: SundayDat
 				? [{ type: 'desk', posts: data.desk, clips: data.clips }, whoBlock, stream]
 				: [stream, whoBlock];
 		case 'coordinator':
-			return [coordinatorBlock(data), ...(mine ? [station(phase === 'during')] : [])];
+			// A leader with a job is a volunteer first that morning: their station, then the team.
+			return mine ? [station(false), withBlock, coordinatorBlock(data)] : [coordinatorBlock(data)];
 		case 'stream-only':
 			return [stream];
 	}

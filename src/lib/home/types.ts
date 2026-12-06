@@ -26,6 +26,7 @@ export const MODULE_IDS = [
 	'help', // 9
 	'set-up', // 10
 	'chat', // 11 (chat build B)
+	'places', // 12: Go to, a tile per place in the person's menu (2026-12-06)
 	// Sunday mode (step 4d): one per phase of a service day, each drawn only in its own phase.
 	'sunday-eve',
 	'sunday-arrive',
@@ -219,6 +220,7 @@ export type ModuleView =
 	| { kind: 'faith'; faith: FaithHome; hour: number }
 	| { kind: 'pray'; pray: PrayNowView }
 	| { kind: 'help'; cards: number }
+	| { kind: 'places' }
 	| { kind: 'set-up'; card: 'card' | 'install' }
 	| {
 			kind: 'chat';

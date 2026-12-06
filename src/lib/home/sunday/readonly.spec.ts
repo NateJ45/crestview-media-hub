@@ -13,7 +13,7 @@ describe('the arrivals switch', () => {
 		);
 		const view = read('src/lib/components/home/SundayMode.svelte');
 		expect(view).toMatch(/const hereLamp = \$derived\(\s*here\s*\?/);
-		expect(view).toContain('{#if !preview}<HereButton {here} />{/if}');
+		expect(view).toContain('{#if !preview}<HereButton {here} variant="primary" />{/if}');
 	});
 });
 
