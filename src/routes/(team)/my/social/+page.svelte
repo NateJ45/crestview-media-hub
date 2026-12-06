@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { keepQuery } from '#lib/keep-query.js';
 	import { linkGroup } from '#lib/components/ui/context-menu.svelte.js';
 	// The social desk's week planner (docs/REFERENCE.md "Social desk"): one board per week, four columns,
 	// Idea, Being made, Ready to post and Posted. A card moves by its Move menu (or a drag), so
@@ -67,7 +68,7 @@
 					clipOk: !c.clipWaiting
 				})) === null;
 	const save = async (c: Post, to: string) => {
-		await postMove('?/move', { id: c.id, stage: to });
+		await postMove(keepQuery(page.url, 'move'), { id: c.id, stage: to });
 		await invalidate('social:week');
 	};
 
@@ -238,7 +239,7 @@
 <Sheet bind:open={adding} title={youth ? 'Add a youth idea' : 'Add an idea'}>
 	<form
 		method="POST"
-		action="?/add"
+		action={keepQuery(page.url, 'add')}
 		class="add stack"
 		use:enhance={() => {
 			busy = true;
@@ -291,6 +292,6 @@
 			bind:value={platform}
 			options={data.platforms.map((p) => ({ value: p.key, label: p.label }))}
 		/>
-		<Button {busy} icon="plus" full>Add to the board</Button>
+		<Button type="submit" {busy} icon="plus" full>Add to the board</Button>
 	</form>
 </Sheet>

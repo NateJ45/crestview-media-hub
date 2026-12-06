@@ -109,7 +109,7 @@
 			optional
 			hint="The shot list to start with. Change anything."
 		/>
-		<Button {busy} icon="camera" full>Put it on the shoot board</Button>
+		<Button type="submit" {busy} icon="camera" full>Put it on the shoot board</Button>
 	</form>
 </Sheet>
 

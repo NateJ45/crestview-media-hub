@@ -171,13 +171,16 @@
 	});
 	const free = (s: Row) =>
 		data.canClaim && !mine(s) && !isClosed(s, data.today) && spotsLeft(s) > 0;
+	// "I've uploaded" cannot be taken back, so it waits for the shoot day: before it, the one
+	// thing a person holding a spot can still do is give it back.
+	const shootable = (s: Row) => s.date <= data.today;
 	// The sheet's one primary: take a spot, or say the pictures are up.
 	const primary = $derived(
 		!selected
 			? null
 			: free(selected)
 				? { form: 'shoot-claim', label: "I'll take a spot", busyLabel: 'Taking' }
-				: mine(selected) && !mine(selected)?.uploadedAt
+				: mine(selected) && !mine(selected)?.uploadedAt && shootable(selected)
 					? { form: 'shoot-up', label: "I've uploaded", busyLabel: 'Saving' }
 					: null
 	);
@@ -447,7 +450,12 @@
 				</p>
 			{/if}
 
-			{#if m && !m.uploadedAt}
+			{#if m && !m.uploadedAt && !shootable(selected)}
+				<p class="quiet">Once you have shot it, come back here to say your pictures are up.</p>
+				<form method="POST" action="?/unclaim&id={selected.id}" use:enhance={run()}>
+					<Button type="submit" variant="quiet" disabled={busy}>I can't now</Button>
+				</form>
+			{:else if m && !m.uploadedAt}
 				<form
 					id="shoot-up"
 					method="POST"

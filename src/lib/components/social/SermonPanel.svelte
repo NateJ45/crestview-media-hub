@@ -8,6 +8,8 @@
 	// the post" once there is one), "Give OK" for whoever may give the preacher's OK, and a menu
 	// for the rest (take back the OK, remove). Everything is a button: nothing needs a drag.
 	// Nothing here emails or posts anything.
+	import { keepQuery } from '#lib/keep-query.js';
+	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import Icon from '../Icon.svelte';
 	import { Button, Card, EmptyState, Field, Hidden, Menu, Sheet, StatusMark } from '../ui/index.js';
@@ -173,9 +175,13 @@
 								Open the post<span class="visually-hidden">: {c.hook}</span>
 							</Button>
 						{:else}
-							<form method="POST" action="?/clipToPost" use:enhance={run(`post-${c.id}`)}>
+							<form
+								method="POST"
+								action={keepQuery(page.url, 'clipToPost')}
+								use:enhance={run(`post-${c.id}`)}
+							>
 								<Hidden fields={{ id: c.id }} />
-								<Button size="sm" icon="plus" busy={busy === `post-${c.id}`}>
+								<Button type="submit" size="sm" icon="plus" busy={busy === `post-${c.id}`}>
 									Make a post<span class="visually-hidden">: {c.hook}</span>
 								</Button>
 							</form>
@@ -185,12 +191,18 @@
 								id="ok-{c.id}"
 								class:ghost={c.ok}
 								method="POST"
-								action={c.ok ? '?/takeBackOk' : '?/giveOk'}
+								action={keepQuery(page.url, c.ok ? 'takeBackOk' : 'giveOk')}
 								use:enhance={run(`ok-${c.id}`)}
 							>
 								<Hidden fields={{ id: c.id }} />
 								{#if !c.ok}
-									<Button size="sm" variant="secondary" icon="check" busy={busy === `ok-${c.id}`}>
+									<Button
+										type="submit"
+										size="sm"
+										variant="secondary"
+										icon="check"
+										busy={busy === `ok-${c.id}`}
+									>
 										Give OK<span class="visually-hidden">: {c.hook}</span>
 									</Button>
 								{/if}
@@ -201,7 +213,7 @@
 								class="ghost"
 								id="rm-{c.id}"
 								method="POST"
-								action="?/removeClip"
+								action={keepQuery(page.url, 'removeClip')}
 								use:enhance={run(`rm-${c.id}`)}
 							>
 								<Hidden fields={{ id: c.id }} />
@@ -227,7 +239,7 @@
 <Sheet bind:open={editingSermon} title={sermon ? 'Change the sermon link' : 'Add the sermon link'}>
 	<form
 		method="POST"
-		action="?/setSermon"
+		action={keepQuery(page.url, 'setSermon')}
 		class="stack"
 		use:enhance={run('sermon', () => (editingSermon = false))}
 	>
@@ -251,14 +263,14 @@
 			optional
 			hint="Shown above the marks."
 		/>
-		<Button busy={busy === 'sermon'} icon="check" full>Save the link</Button>
+		<Button type="submit" busy={busy === 'sermon'} icon="check" full>Save the link</Button>
 	</form>
 </Sheet>
 
 <Sheet bind:open={marking} title="Mark a clip">
 	<form
 		method="POST"
-		action="?/addClip"
+		action={keepQuery(page.url, 'addClip')}
 		class="stack"
 		use:enhance={run('clip', () => {
 			marking = false;
@@ -303,7 +315,7 @@
 			optional
 			hint="Anything the person making it should know."
 		/>
-		<Button busy={busy === 'clip'} icon="plus" full>Mark the clip</Button>
+		<Button type="submit" busy={busy === 'clip'} icon="plus" full>Mark the clip</Button>
 	</form>
 </Sheet>
 

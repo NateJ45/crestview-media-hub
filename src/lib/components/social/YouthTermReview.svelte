@@ -128,7 +128,7 @@
 				optional
 				hint="How many, as a number. Never details: those go to the child protection lead."
 			/>
-			<Button {busy} full icon="check" disabled={!dirty}>Save the review</Button>
+			<Button type="submit" {busy} full icon="check" disabled={!dirty}>Save the review</Button>
 			{#if saved}
 				<p class="quiet">Last saved by {saved.by}, {when(saved.at)}.</p>
 			{/if}

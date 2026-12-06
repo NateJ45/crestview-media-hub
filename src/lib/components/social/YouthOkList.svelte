@@ -91,7 +91,9 @@
 											]}
 										/>
 										<div class="acts">
-											<Button {busy} variant="secondary" disabled={!reason}>End it</Button>
+											<Button type="submit" {busy} variant="secondary" disabled={!reason}>
+												End it
+											</Button>
 											<Button
 												type="button"
 												variant="quiet"
@@ -156,7 +158,7 @@
 						bind:checked={confirm}
 						label="A parent or guardian's permission form is on file for them."
 					/>
-					<Button {busy} full icon="plus" disabled={!firstName.trim() || !confirm}>
+					<Button type="submit" {busy} full icon="plus" disabled={!firstName.trim() || !confirm}>
 						Add to the list
 					</Button>
 					<p class="quiet">

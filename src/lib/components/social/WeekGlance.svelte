@@ -76,6 +76,8 @@
 <style>
 	.wbar {
 		display: grid;
+		/* Without this the one-line mix below widens the whole page on a phone. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-2);
 		margin-bottom: var(--s-4);
 	}
@@ -180,6 +182,8 @@
 			flex-wrap: wrap;
 		}
 		.mix {
+			/* Keeps the hidden words in each item inside the scrolling line. */
+			position: relative;
 			flex-wrap: nowrap;
 			flex: 1 1 0;
 			min-width: 0;
