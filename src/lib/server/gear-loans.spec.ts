@@ -41,7 +41,7 @@ describe('taking and returning', () => {
 		expect(open.body01).toMatchObject({ who: 'Sam', mine: false, dueOn: '2026-12-09' });
 		expect(JSON.stringify(open)).not.toContain('Placeholder');
 		expect((await openLoans(db, 'Sam Placeholder')).body01.mine).toBe(true);
-		expect(loanWords(open.body01, TODAY)).toBe('With Sam, back by Wed 9 Dec');
+		expect(loanWords(open.body01, TODAY)).toBe('With Sam, back by Wed, Dec 9');
 		expect(loanWords(null, TODAY)).toBe('In the cupboard');
 	});
 

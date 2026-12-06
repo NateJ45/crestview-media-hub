@@ -17,6 +17,7 @@
 		Field,
 		Hidden,
 		ListRow,
+		Menu,
 		PageHeader,
 		Sheet
 	} from '#lib/components/ui/index.js';
@@ -59,7 +60,21 @@
 		sheet = true;
 	}
 	const fmt = (n: number) => n.toLocaleString('en-US');
-	const meta = (p: Post) => [p.where, p.day, p.note].filter(Boolean).join('. ');
+	// One Edit button per row; the rest in its More menu and on right-click (DESIGN.md "Admin,
+	// edit and settings pages", template 3). Each item presses the row's own hidden form.
+	const send = (id: string) =>
+		(document.getElementById(id) as HTMLFormElement | null)?.requestSubmit();
+	const moreItems = (p: Post) => [
+		{
+			label: p.repost ? 'Not for reposting' : 'Worth reposting',
+			onselect: () => send(`lb-repost-${p.id}`)
+		},
+		{ label: 'Take off the list', danger: true, onselect: () => send(`lb-off-${p.id}`) }
+	];
+	const rowMenu = (p: Post) => ({
+		label: p.title,
+		groups: [[{ label: 'Edit', icon: 'edit' as const, onselect: () => open(p) }], moreItems(p)]
+	});
 </script>
 
 <svelte:head><title>Look-back · Social · Crestview Media Team</title></svelte:head>
@@ -142,7 +157,7 @@
 					bind:value={monthNote}
 					max={300}
 				/>
-				<Button {busy} icon="check">Save the month</Button>
+				<div class="save"><Button {busy} icon="check">Save the month</Button></div>
 			</form>
 		</Card>
 
@@ -162,28 +177,22 @@
 				{#if data.highlights.length}
 					<ul class="ui-list" aria-labelledby="lb-best">
 						{#each data.highlights as p (p.id)}
-							<ListRow title={p.title} meta={meta(p)}>
+							<ListRow
+								title={p.title}
+								facts={[`${fmt(p.views)} views`, p.where, p.day, p.note]}
+								menu={() => rowMenu(p)}
+							>
 								{#snippet trailing()}
-									<span class="views">{fmt(p.views)} views</span>
 									{#if p.repost}<Badge tone="ok">Worth reposting</Badge>{/if}
-									<form method="POST" action="?/repost" use:enhance>
-										<Hidden fields={{ id: p.id, repost: p.repost ? 'off' : 'on' }} />
-										<Button size="sm" variant="quiet">
-											{p.repost ? 'Not for reposting' : 'Worth reposting'}<span
-												class="visually-hidden"
-											>
-												: {p.title}
-											</span>
-										</Button>
-									</form>
 									<Button size="sm" variant="secondary" icon="edit" onclick={() => open(p)}>
 										Edit<span class="visually-hidden"> {p.title}</span>
 									</Button>
-									<form method="POST" action="?/archive" use:enhance>
+									<Menu icon="more" label="More for {p.title}" items={moreItems(p)} />
+									<form id="lb-repost-{p.id}" method="POST" action="?/repost" use:enhance hidden>
+										<Hidden fields={{ id: p.id, repost: p.repost ? 'off' : 'on' }} />
+									</form>
+									<form id="lb-off-{p.id}" method="POST" action="?/archive" use:enhance hidden>
 										<Hidden fields={{ id: p.id }} />
-										<Button size="sm" variant="quiet">
-											Take off<span class="visually-hidden"> {p.title}</span>
-										</Button>
 									</form>
 								{/snippet}
 							</ListRow>
@@ -296,9 +305,9 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	.views {
-		font-weight: var(--w-semi);
-		white-space: nowrap;
+	/* One submit at its own width, as in every other card form. */
+	.save {
+		justify-self: start;
 	}
 	.hints {
 		display: grid;

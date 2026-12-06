@@ -74,7 +74,7 @@ function addDays(iso: string, n: number): string {
 }
 
 const dayWords = (iso: string) =>
-	new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', {
+	new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', {
 		weekday: 'long',
 		day: 'numeric',
 		month: 'short',

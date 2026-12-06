@@ -1,8 +1,8 @@
 <script lang="ts" generics="T">
 	// The list template for guides, checklists, team news, public pages and emails: a page
 	// header (title, ONE status line, ONE primary "New ..." action, the view tabs under it), a
-	// Toolbar (search, and a Segmented control where the data has views such as Published and
-	// Archived) and a DataTable. The caller passes the rows of the picked view; this filters
+	// Toolbar (the views, such as Published and Archived, as a row of filter chips with their
+	// counts on the left, as on every list in the hub, then the search) and a DataTable. The caller passes the rows of the picked view; this filters
 	// them by the search words. Row actions are worded: a row link and/or a "More" Menu in an
 	// `actions` column. The search has an icon and a placeholder; an empty list shows its
 	// EmptyState without table headers and with no second primary (the header has the one).
@@ -12,7 +12,8 @@
 		DataTable,
 		Button,
 		Field,
-		Segmented,
+		Chip,
+		ChipRow,
 		Toolbar,
 		type Column,
 		type SortState
@@ -61,7 +62,7 @@
 		searchHint?: string;
 		/** What the search looks at in a row; leave out for no search box. */
 		searchText?: (row: T) => string;
-		views?: { value: string; label: string }[];
+		views?: { value: string; label: string; count?: number }[];
 		view?: string;
 		viewLegend?: string;
 		/** Extra controls at the left of the toolbar (a person picker). */
@@ -102,8 +103,28 @@
 
 {#if before}{@render before()}{/if}
 
+{#snippet lead()}
+	{#if start}{@render start()}{/if}
+	{#if views}
+		<ChipRow label={viewLegend}>
+			{#each views as v (v.value)}
+				<Chip
+					label={v.label}
+					count={v.count}
+					selected={view === v.value}
+					onclick={() => {
+						if (view === v.value) return;
+						view = v.value;
+						onview?.(v.value);
+					}}
+				/>
+			{/each}
+		</ChipRow>
+	{/if}
+{/snippet}
+
 {#if searchText || views || onsearch || start}
-	<Toolbar tour="list-tools" label="Filter the list" {start}>
+	<Toolbar tour="list-tools" label="Filter the list" start={views || start ? lead : undefined}>
 		{#snippet search()}
 			{#if onsearch}
 				<form
@@ -117,6 +138,7 @@
 					<div style="flex: 1 1 auto; min-width: 0">
 						<Field
 							label={searchLabel}
+							hideLabel
 							id="cl-search-{uid}"
 							type="search"
 							icon="search"
@@ -130,23 +152,13 @@
 			{:else if searchText}
 				<Field
 					label={searchLabel}
+					hideLabel
 					id="cl-search-{uid}"
 					type="search"
 					icon="search"
 					placeholder={searchHint}
 					autocomplete="off"
 					bind:value={query}
-				/>
-			{/if}
-		{/snippet}
-		{#snippet end()}
-			{#if views}
-				<Segmented
-					options={views}
-					bind:value={view}
-					name="cl-view-{uid}"
-					legend={viewLegend}
-					onchange={onview}
 				/>
 			{/if}
 		{/snippet}

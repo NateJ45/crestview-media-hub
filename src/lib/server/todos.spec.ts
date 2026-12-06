@@ -73,7 +73,7 @@ describe('words and days', () => {
 		expect(dueWords(null, TODAY)).toBe('No date');
 		expect(dueWords(TODAY, TODAY)).toBe('Due today');
 		expect(dueWords('2026-12-05', TODAY)).toBe('Due tomorrow');
-		expect(dueWords('2026-12-01', TODAY)).toBe('Was due Tue 1 Dec');
+		expect(dueWords('2026-12-01', TODAY)).toBe('Was due Tue, Dec 1');
 		expect(dueWords('2026-12-01', TODAY).toLowerCase()).not.toContain('overdue');
 	});
 	it('finds the next occurrence of a routine', () => {

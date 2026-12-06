@@ -19,16 +19,18 @@ export interface SystemLamp {
 	href: string | null;
 }
 
-/** "today 03:10", "yesterday 03:10" or "Nov 21, 03:10", on the church's clock. */
+/** "today 3:10 am", "yesterday 3:10 am" or "Nov 21, 3:10 am", on the church's clock. */
 export function backupWhen(iso: string, now: Date): string {
 	const zone = 'America/New_York';
 	const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(d);
 	const at = new Date(iso);
-	const time = new Intl.DateTimeFormat('en-GB', {
+	const time = new Intl.DateTimeFormat('en-US', {
 		timeZone: zone,
-		hour: '2-digit',
+		hour: 'numeric',
 		minute: '2-digit'
-	}).format(at);
+	})
+		.format(at)
+		.replace(/\s?([AP])M$/, (_, x: string) => ` ${x.toLowerCase()}m`);
 	if (day(at) === day(now)) return `today ${time}`;
 	if (day(at) === day(new Date(now.getTime() - 86_400_000))) return `yesterday ${time}`;
 	const date = new Intl.DateTimeFormat('en-US', {

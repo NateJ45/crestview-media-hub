@@ -46,9 +46,9 @@ describe('dates and notes', () => {
 		expect(cleanNote('x'.repeat(NOTE_MAX + 50))).toHaveLength(NOTE_MAX);
 	});
 	it('words are calm: no overdue, late or red', () => {
-		expect(dueWords('2027-03-10', 'assigned', '2027-03-01')).toBe('By 10 Mar');
-		expect(dueWords('2027-03-10', 'assigned', '2027-03-11')).toBe('Past the date (10 Mar)');
-		expect(dueWords('2027-03-10', 'done', '2027-03-11')).toBe('By 10 Mar');
+		expect(dueWords('2027-03-10', 'assigned', '2027-03-01')).toBe('By Mar 10');
+		expect(dueWords('2027-03-10', 'assigned', '2027-03-11')).toBe('Past the date (Mar 10)');
+		expect(dueWords('2027-03-10', 'done', '2027-03-11')).toBe('By Mar 10');
 		expect(dueWords('', 'assigned', '2027-03-11')).toBe('');
 		expect(isPast('2027-03-10', 'done', '2027-03-11')).toBe(false);
 		const all = [...Object.values(STATE_WORDS), ...Object.values(BOARD_WORDS)].join(' ');

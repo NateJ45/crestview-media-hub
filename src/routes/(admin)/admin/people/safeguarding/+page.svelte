@@ -35,12 +35,12 @@
 	let show = $state<'all' | 'renew' | 'current'>('all');
 	let which = $state('');
 
-	/** "2026-12-20" as "20 Dec 2026", joined by no-break spaces so a narrow row never splits a date. */
+	/** "2026-12-20" as "Dec 20, 2026", joined by no-break spaces so a narrow row never splits a date. */
 	const day = (iso: string) =>
 		new Date(`${iso}T00:00:00Z`)
-			.toLocaleDateString('en-GB', {
-				day: 'numeric',
+			.toLocaleDateString('en-US', {
 				month: 'short',
+				day: 'numeric',
 				year: 'numeric',
 				timeZone: 'UTC'
 			})

@@ -31,16 +31,16 @@ export const addDays = (iso: string, n: number): string => {
 	return d.toISOString().slice(0, 10);
 };
 
-const DAY_WORDS = new Intl.DateTimeFormat('en-GB', {
+const DAY_WORDS = new Intl.DateTimeFormat('en-US', {
 	weekday: 'short',
 	day: 'numeric',
 	month: 'short',
 	timeZone: 'UTC'
 });
-/** "Tue 9 Dec". */
+/** "Tue, Dec 9" (DESIGN.md "Dates"). */
 export const dayWords = (iso: string): string => DAY_WORDS.format(new Date(`${iso}T00:00:00Z`));
 
-/** "In the cupboard" or "With Sam, back by Tue 9 Dec" (and "was due back" once it has passed). */
+/** "In the cupboard" or "With Sam, back by Tue, Dec 9" (and "was due back" once it has passed). */
 export function loanWords(loan: KitLoan | null | undefined, today: string): string {
 	if (!loan) return 'In the cupboard';
 	const who = loan.mine ? 'You have it' : `With ${loan.who}`;

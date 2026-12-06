@@ -61,8 +61,8 @@
 	searchHint="Title or who it is for"
 	searchText={(n) => `${n.title} ${n.audience}`}
 	views={[
-		{ value: 'published', label: 'Published and drafts' },
-		{ value: 'archived', label: 'Archived' }
+		{ value: 'published', label: 'Published and drafts', count: data.items.length },
+		{ value: 'archived', label: 'Archived', count: data.archived.length }
 	]}
 	bind:view
 	viewLegend="Which news"

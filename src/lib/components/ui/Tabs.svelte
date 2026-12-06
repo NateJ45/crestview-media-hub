@@ -20,13 +20,13 @@
 	import ChipRow from './ChipRow.svelte';
 
 	let {
-		items,
+		items: given,
 		current,
 		label = 'Views',
 		tour,
 		stay = false,
 		phone = 'underline',
-		overflow = []
+		overflow: extra = []
 	}: {
 		/** Views behind a "More" menu at the end of the row. */
 		overflow?: { href: string; label: string }[];
@@ -44,6 +44,11 @@
 		label?: string;
 	} = $props();
 
+	// Five tabs at most (DESIGN.md "Leader tabs and More"): any view past the fifth joins the
+	// "More" menu, so no caller can draw a sixth.
+	const MAX_TABS = 5;
+	const items = $derived(given.slice(0, MAX_TABS));
+	const overflow = $derived([...given.slice(MAX_TABS), ...extra]);
 	const overflowOn = $derived(overflow.find((o) => o.href === current));
 	// Below 640px a row of more than three views cannot fit, and a scrolling row cuts a label in
 	// half. So it folds (CSS only, no flash): the current tab stays in the row and every other
@@ -120,7 +125,7 @@
 {#if phone === 'chips'}
 	<div class="as-chips">
 		<ChipRow kind="views" {label} {tour}>
-			{#each items as item (item.href)}
+			{#each given as item (item.href)}
 				<Chip
 					href={item.href}
 					label={item.label}
