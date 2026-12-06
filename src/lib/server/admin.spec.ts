@@ -92,6 +92,13 @@ describe('loads', () => {
 		]);
 	});
 
+	it('leaves today out of the charts and the gaps once its services are over', async () => {
+		const sunday = snap.services.find((s) => s.date >= TODAY && !s.special)!.date;
+		const d = await overviewData(db, sunday, `${sunday}T23:00:00.000Z`);
+		expect(d.weekStats.map((w) => w.date)).not.toContain(sunday);
+		expect(d.weekStats.reduce((n, w) => n + w.open, 0)).toBe(d.openCount);
+	});
+
 	it('overview charts: per-week and per-job counts add up, training by job, recent changes', async () => {
 		addSession('pat@example.com', '2026-11-20T15:00:00.000Z');
 		addSession('jordan@example.com', '2026-10-30T12:00:00.000Z');

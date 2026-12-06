@@ -87,7 +87,7 @@
 	}
 	.role-line {
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) auto;
+		grid-template-columns: minmax(0, 4fr) minmax(0, 2fr) minmax(0, 5fr) auto;
 		gap: var(--s-2);
 		align-items: end;
 	}

@@ -95,7 +95,7 @@
 		openEvents.filter((e) => e.roles.some((r) => r.places.length < r.needs)).length
 	);
 	const status = $derived(
-		`${openEvents.length ? `${openEvents.length} coming up, ${short} still looking for crew` : 'No events coming up'}${drafts ? `, ${drafts} not shown to the team yet` : ''}. Nothing here goes to the Sheet or emails anyone.`
+		`${openEvents.length ? `${openEvents.length} coming up, ${short} still looking for crew` : data.specials.length ? 'Only special services from the Sheet coming up' : 'No events coming up'}${drafts ? `, ${drafts} not shown to the team yet` : ''}. Nothing here goes to the Sheet or emails anyone.`
 	);
 
 	const title = (r: Row) =>

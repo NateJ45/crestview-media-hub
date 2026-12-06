@@ -2,6 +2,7 @@
 	// The coordinators' add and edit form for one item, inside a Sheet. There are on purpose no
 	// boxes for serial numbers, passwords, network addresses or prices, and the form says so.
 	import { enhance } from '$app/forms';
+	import { showFirstProblem } from '#lib/forms/first-problem.js';
 	import { Button, Field, IconButton, Sheet } from '#lib/components/ui/index.js';
 	import type { GearPort } from '#lib/gear-map.js';
 	import PortsEditor from './PortsEditor.svelte';
@@ -99,10 +100,11 @@
 		novalidate
 		use:enhance={() => {
 			busy = true;
-			return async ({ result, update }) => {
+			return async ({ result, update, formElement }) => {
 				busy = false;
 				if (result.type === 'failure') {
 					problems = (result.data?.problems ?? {}) as GearProblems & { ports?: string };
+					await showFirstProblem(formElement);
 					return;
 				}
 				await update({ reset: false });

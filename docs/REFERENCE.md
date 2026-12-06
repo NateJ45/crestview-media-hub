@@ -710,6 +710,7 @@ audit rows hold ids and counts only. `src/lib/prep.ts` (rules, cleaning, dates) 
   always, and a slide whose picture loses its release or is held drops off the loop. The media route
   serves such a picture to signed-in `prep.read` and `loop.view` people only while a live series or
   slide uses it (`isPrepMedia`).
+- **Taking something off** the needs list or archiving a series is one tap, so the toast offers Undo (`restoreNeed`, `restoreSeries`, `prep.manage`, audited), and an archived series keeps a "Bring back" button.
 
 ## Field cards (`/my/shoots/card/photo`, `/video`, 2026-12-04)
 

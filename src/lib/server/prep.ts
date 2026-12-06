@@ -177,6 +177,18 @@ export async function archiveSeries(db: D1Database, id: string, by: string): Pro
 	return !!r.meta.changes;
 }
 
+/** Undo for Archive: the series is back among the live ones. False when it is not archived. */
+export async function restoreSeries(db: D1Database, id: string, by: string): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`UPDATE prep_series SET archived_at=NULL, archived_by=NULL WHERE id=? AND archived_at IS NOT NULL`
+		)
+		.bind(id)
+		.run();
+	if (r.meta.changes) await audit(db, by, 'prep.series.restore', { id });
+	return !!r.meta.changes;
+}
+
 // ---- what we need ------------------------------------------------------------------------
 
 interface NeedRow {
@@ -273,6 +285,18 @@ export async function archiveNeed(db: D1Database, id: string, by: string): Promi
 		.bind(nowIso(), by, id)
 		.run();
 	if (r.meta.changes) await audit(db, by, 'prep.need.archive', { id });
+	return !!r.meta.changes;
+}
+
+/** Undo for Remove: puts an archived thing back on the list. False when it is not archived. */
+export async function restoreNeed(db: D1Database, id: string, by: string): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`UPDATE prep_needs SET archived_at=NULL, archived_by=NULL WHERE id=? AND archived_at IS NOT NULL`
+		)
+		.bind(id)
+		.run();
+	if (r.meta.changes) await audit(db, by, 'prep.need.restore', { id });
 	return !!r.meta.changes;
 }
 

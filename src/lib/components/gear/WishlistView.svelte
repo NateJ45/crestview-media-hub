@@ -5,6 +5,7 @@
 	// (ideas), Planned (asked for) and Settled. No prices. Leaders move a wish through Idea, Asked
 	// for, Got it, Not now with the select that takes the chip's place. Never red or green.
 	import { enhance } from '$app/forms';
+	import { showFirstProblem } from '#lib/forms/first-problem.js';
 	import GearTabs from '#lib/components/gear/GearTabs.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
@@ -51,7 +52,7 @@
 	const open = $derived(data.wishes.filter((w) => group(w) !== 'settled'));
 	const shown = $derived(sortWishes(data.wishes.filter((w) => !show || group(w) === show)));
 	const SHOWS: { key: Exclude<Show, ''>; label: string }[] = [
-		{ key: 'open', label: 'Open' },
+		{ key: 'open', label: 'Ideas' },
 		{ key: 'planned', label: 'Planned' },
 		{ key: 'settled', label: 'Settled' }
 	];
@@ -69,7 +70,7 @@
 <div class="page-wrap page-col" class:fill={data.wishes.length === 0}>
 	<PageHeader
 		title="Gear"
-		status="{open.length} open"
+		status="{open.length} still wanted"
 		lede="Things the team would like to get. Vote for the ones that would help you most."
 		primary={{ label: 'Suggest something', icon: 'plus', onclick: () => (adding = true) }}
 	/>
@@ -110,7 +111,11 @@
 			{#if shown.length === 0}
 				<div class="none">
 					<EmptyState kind="filtered" onclear={() => (show = '')}>
-						No wish is {show === 'open' ? 'open' : show === 'planned' ? 'planned' : 'settled'} right now.
+						No wish is {show === 'open'
+							? 'just an idea'
+							: show === 'planned'
+								? 'planned'
+								: 'settled'} right now.
 					</EmptyState>
 				</div>
 			{/if}
@@ -226,14 +231,14 @@
 		class="form"
 		use:enhance={() => {
 			busy = true;
-			return async ({ result, update }) => {
+			return async ({ result, update, formElement }) => {
 				busy = false;
 				await update({ reset: false });
 				if (result.type === 'success') {
 					name = why = link = '';
 					priority = 'soon';
 					adding = false;
-				}
+				} else if (result.type === 'failure') await showFirstProblem(formElement);
 			};
 		}}
 	>

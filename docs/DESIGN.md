@@ -1223,6 +1223,7 @@ scroll, is the web version of it.
 
 Every press gets an answer on screen within 100ms, however slow the save (a Sheet write: 10 to 20 s).
 
+- **A refused form shows why.** A long form puts each message beside its field, which can be far above the button, so focus moves to the first field marked `aria-invalid` (`showFirstProblem`, `#lib/forms/first-problem.ts`). `busyEnhance` does it itself; a hand-written `enhance` calls it on a failure.
 - **Busy buttons.** `Button busy`: a spinner where the icon goes (or in the left padding), disabled,
   `aria-busy`, same width; reduced motion: a still dot. Forms use `use:busyEnhance`
   (`#lib/forms/enhance.ts`): drops a second submit, keeps no-JS posts and `form` working, `toast:
@@ -1232,6 +1233,13 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   `ui/Toast` in the root layout): 5 s (8 s when it carries Undo), paused on hover or focus, a Close button, at most 3; a
   polite `status` region, errors in an `alert` one. Bottom right from 1024px, bottom centre above
   the tab bar, a live strip and a docked `ActionBar` on phones (`--above-bar`); 200ms rise, 120ms fade, no movement under reduced motion.
+- **Over an open sheet** (2026-12-06, `src/lib/toast-host.ts`): a modal dialog covers and
+  disables the rest of the page, so while one is open the stack moves inside it as a popover,
+  above its pinned footer, and goes home when it closes. Never draw a toast of your own.
+- **A save keeps the view** (2026-12-06, `src/lib/forms/keep-view.ts`): SvelteKit goes to the
+  address a form posted to, so `?/save` used to drop `?tab=`. The view params (tab, view, who,
+  range, when, week, account, area, team) are added to the action as it is sent; a new view
+  param goes in that list.
 - **Undo over confirm.** If a step can go back, do it at once with Undo in the toast (`undo` on
   `StageBoard`; "I'll be there" and "Change answer" undo each other; "I can do this" undoes to a
   withdrawn offer, via `postAction`); a `Sheet` confirm only where it cannot (the Training board).
