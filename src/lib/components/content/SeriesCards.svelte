@@ -1,10 +1,18 @@
 <script lang="ts">
-	// What we are preaching and when, read only: the series running now as the page's lead (its
-	// artwork once it is done, which Sunday of the run we are on, who preaches), then what is
-	// coming up as one list in date order. Leaders edit it under Sunday prep.
-	import { Card, EmptyState, PageHeader, StatusChip } from '#lib/components/ui/index.js';
+	// What we are preaching and when, read only (DESIGN.md "Sunday prep"): the series running now
+	// as the page's lead (its artwork once it is done, who preaches, and every Sunday of the run
+	// as a strip: the ones behind us ticked, this week's named in words), then what is coming up
+	// as cards that fill the width, each saying how soon it starts. Leaders edit it under Sunday
+	// prep. A step's place is always a word or a tick beside the tint, never colour alone.
+	import {
+		Card,
+		EmptyState,
+		PageHeader,
+		SectionHeader,
+		StatusChip
+	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { dayWords } from '#lib/prep.js';
+	import { dayWords, sundaysOf } from '#lib/prep.js';
 	import type { SeriesCardsData } from '#lib/prep.js';
 
 	let { data }: { data: SeriesCardsData } = $props();
@@ -12,12 +20,25 @@
 
 	const DAY = 86_400_000;
 	const at = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
-	const weeks = (s: S) => Math.round((at(s.lastSunday) - at(s.firstSunday)) / (7 * DAY)) + 1;
-	/** "Sunday 3 of 5" for the series running now (the Sunday on or after today). */
-	function place(s: S): string {
-		const n = weeks(s);
-		const done = Math.ceil((at(data.today) - at(s.firstSunday)) / (7 * DAY));
-		return `Sunday ${Math.min(n, Math.max(1, done + 1))} of ${n}`;
+	const short = (iso: string) =>
+		new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(
+			new Date(`${iso}T00:00:00Z`)
+		);
+	/** The Sundays of a run, each behind us, this week's (the first on or after today) or ahead. */
+	function strip(s: S) {
+		const days = sundaysOf(s);
+		const next = days.findIndex((d) => d >= data.today);
+		const now = next < 0 ? days.length - 1 : next;
+		return days.map((d, i) => ({
+			date: d,
+			state: i < now ? ('done' as const) : i === now ? ('now' as const) : ('ahead' as const)
+		}));
+	}
+	const sundays = (n: number) => `${n} ${n === 1 ? 'Sunday' : 'Sundays'}`;
+	/** "Starts this Sunday", "Starts in 3 weeks": how far off a coming series is, in words. */
+	function starts(s: S): string {
+		const days = (at(s.firstSunday) - at(data.today)) / DAY;
+		return days <= 7 ? 'Starts this Sunday' : `Starts in ${Math.round(days / 7)} weeks`;
 	}
 	const span = (s: S) =>
 		s.firstSunday === s.lastSunday
@@ -34,7 +55,9 @@
 
 	{#if data.series.length}
 		{#each now as s (s.id)}
-			<Card as="article" tone="sky" pad="lg">
+			{@const run = strip(s)}
+			{@const n = run.findIndex((d) => d.state === 'now') + 1}
+			<Card as="article" pad="lg">
 				<div class="lead" class:noart={!s.art}>
 					{#if s.art}
 						<img
@@ -48,51 +71,49 @@
 					<div class="words">
 						<StatusChip label="On now" tone="info" icon="calendar" />
 						<h2>{s.title}</h2>
-						<dl class="facts">
-							<div>
-								<dt>This week</dt>
-								<dd>{place(s)}</dd>
-							</div>
-							<div>
-								<dt>Runs</dt>
-								<dd>{span(s)}</dd>
-							</div>
-							<div>
-								<dt>Preaching</dt>
-								<dd>{s.preachers || 'Not set yet'}</dd>
-							</div>
-						</dl>
+						<p class="line">
+							<span>Sunday {n} of {run.length}</span>
+							<span>{s.preachers ? `Preaching: ${s.preachers}` : 'Preachers not set yet'}</span>
+						</p>
+						<ol class="run" aria-label="The Sundays of this series">
+							{#each run as d, i (d.date)}
+								<li class={d.state} aria-current={d.state === 'now' ? 'step' : undefined}>
+									<span class="num">
+										{#if d.state === 'done'}<Icon name="check" size={14} />{:else}{i + 1}{/if}
+									</span>
+									<span class="day">{short(d.date)}</span>
+									<span class="word">
+										{d.state === 'done' ? 'Done' : d.state === 'now' ? 'This week' : 'To come'}
+									</span>
+								</li>
+							{/each}
+						</ol>
 					</div>
 				</div>
 			</Card>
 		{/each}
 
 		{#if ahead.length}
-			<Card title="Coming up" figure={ahead.length} pad="flush">
-				<ul class="list">
+			<section class="next">
+				<SectionHeader title="Coming up" count={ahead.length} />
+				<ul class="cards">
 					{#each ahead as s (s.id)}
-						<li class="row">
-							<span class="thumb">
-								{#if s.art}
-									<img src={s.art.src} alt="" loading="lazy" />
-								{:else}
-									<Icon name="calendar" size={20} />
-								{/if}
-							</span>
+						<li class="card">
+							{#if s.art}
+								<span class="thumb"><img src={s.art.src} alt="" loading="lazy" /></span>
+							{/if}
 							<span class="rt">
+								<span class="when">{starts(s)}</span>
 								<strong>{s.title}</strong>
+								<span class="meta">{span(s)} · {sundays(sundaysOf(s).length)}</span>
 								<span class="meta">
-									{span(s)} · {weeks(s)}
-									{weeks(s) === 1 ? 'Sunday' : 'Sundays'}
+									{s.preachers ? `Preaching: ${s.preachers}` : 'Preachers not set yet'}
 								</span>
-							</span>
-							<span class="who">
-								{s.preachers ? `Preaching: ${s.preachers}` : 'Preachers not set yet'}
 							</span>
 						</li>
 					{/each}
 				</ul>
-			</Card>
+			</section>
 		{:else}
 			<EmptyState variant="end" title="Nothing after this series is set yet." />
 		{/if}
@@ -116,10 +137,10 @@
 		place-items: center;
 		min-height: 50dvh;
 	}
-	/* The series on now: artwork beside its facts from 720px, above them on a phone. */
+	/* The series on now: artwork beside its words from 720px, above them on a phone. */
 	.lead {
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 		gap: var(--s-5) var(--s-6);
 		align-items: center;
 	}
@@ -130,9 +151,10 @@
 		display: block;
 		width: 100%;
 		height: auto;
-		max-height: 20rem;
+		aspect-ratio: 16 / 9;
 		object-fit: cover;
 		border-radius: var(--r-sm);
+		box-shadow: var(--ring);
 	}
 	.words {
 		display: grid;
@@ -146,46 +168,95 @@
 		line-height: var(--lh-head);
 		overflow-wrap: break-word;
 	}
-	.facts {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-		gap: var(--s-3) var(--s-6);
-		width: 100%;
+	.line {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-4);
 		margin: 0;
-	}
-	.facts dt {
 		color: var(--ink2);
-		font-size: var(--t-sm);
 	}
-	.facts dd {
-		margin: 0;
+	.line span:first-child {
+		color: var(--ink);
 		font-weight: var(--w-semi);
 	}
-	.list {
-		list-style: none;
+	/* Every Sunday of the run, in order. Each step says its place in a word; the tint only
+	   repeats it. A long run wraps to a second line instead of squeezing. */
+	.run {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+		gap: var(--s-2);
+		width: 100%;
 		margin: 0;
 		padding: 0;
+		list-style: none;
 	}
-	.row {
+	.run li {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		gap: var(--s-2) var(--s-4);
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 0 var(--s-2);
 		align-items: center;
-		min-height: 56px;
-		padding: var(--s-3) var(--card-pad);
-		border-top: 1px solid var(--ln);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		color: var(--ink2);
 	}
-	.row:first-child {
-		border-top: 0;
-	}
-	.thumb {
+	.num {
+		grid-row: span 2;
 		display: grid;
 		place-items: center;
-		width: 5rem;
+		width: var(--s-6);
+		height: var(--s-6);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		font-variant-numeric: tabular-nums;
+	}
+	.day {
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		color: var(--ink);
+	}
+	.word {
+		font-size: var(--t-xs);
+		white-space: nowrap;
+	}
+	.run .now {
+		background: var(--skybg);
+		box-shadow: var(--ring-acc);
+		color: var(--ink);
+	}
+	.run .now .word {
+		font-weight: var(--w-bold);
+	}
+	.next {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	/* Coming up: one card a series, as many across as fit. */
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+		gap: var(--gutter);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.card {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		overflow: clip;
+	}
+	.thumb {
+		display: block;
+		width: 100%;
 		aspect-ratio: 16 / 9;
-		border-radius: var(--r-xs);
 		background: var(--sf2);
-		color: var(--ink3);
 		overflow: hidden;
 	}
 	.thumb img {
@@ -195,22 +266,27 @@
 	}
 	.rt {
 		display: grid;
+		gap: var(--s-h);
 		min-width: 0;
+		padding: var(--s-4) var(--card-pad, var(--s-4));
 	}
-	.meta,
-	.who {
+	.rt strong {
+		font-size: var(--t-lg);
+		line-height: var(--lh-head);
+		overflow-wrap: break-word;
+	}
+	.when {
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		color: var(--ink2);
+	}
+	.meta {
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
 	@media (max-width: 719.98px) {
 		.lead {
 			grid-template-columns: minmax(0, 1fr);
-		}
-		.row {
-			grid-template-columns: auto minmax(0, 1fr);
-		}
-		.who {
-			grid-column: 2;
 		}
 	}
 </style>
