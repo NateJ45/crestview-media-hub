@@ -399,7 +399,14 @@ chat request):
 | A room opened before in this tab              | the strip shift again               | none  |
 
 Cost: three more GETs per room got ready (strip, people, pins) and the cards for people not
-seen yet. Not yet looked at on the live site.
+seen yet.
+
+On the live site the same evening: a room opened before in the tab switched in 30 to 42 ms with
+no shift, but a room the tab had not got ready (290 to 440 ms to open) still showed the strip
+arrive late (48px, about 200px in a room with a welcome card). So the strip now comes inside
+the room's own answer (`strip` in `roomPageData`, one request instead of two): locally, with the
+strip's own door blocked, the message area is at its final place on the first frame of a room
+and the observer records no shift.
 
 ## The slow request in four, 2026-12-05
 

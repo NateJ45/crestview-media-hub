@@ -14,24 +14,18 @@
 import { error, json } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
 import { isRoomId } from '#lib/chat.js';
-import { hubDef } from '#lib/chat-hub.js';
 import { accessForRoom, notifyChat, viewerOf } from '#lib/server/chat.js';
 import {
 	addBookmark,
 	archiveCanvas,
 	cancelScheduled,
 	doneReminder,
-	dueReminders,
 	editHistory,
 	editMessage,
 	forwardMessage,
-	getCanvas,
 	leaveQuietRooms,
-	listBookmarks,
 	markWelcome,
-	meetChoice,
 	moveBookmark,
-	myScheduled,
 	postHandoff,
 	removeBookmark,
 	runCommand,
@@ -40,9 +34,9 @@ import {
 	setAnswered,
 	setForumTag,
 	setMeet,
-	setRules,
-	welcomeSeen
+	setRules
 } from '#lib/server/chat-hub.js';
+import { hubStripData } from '#lib/server/chat-hub-strip.js';
 import { requireCan } from '#lib/server/guards.js';
 import type { RequestHandler } from './$types';
 
@@ -61,36 +55,7 @@ async function gate(locals: App.Locals, room: unknown, url: URL) {
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	const { viewer, access } = await gate(locals, url.searchParams.get('room'), url);
-	const made = access.made ?? null;
-	const def = access.kind === 'hub' ? hubDef(access.roomId) : null;
-	const [seen, bookmarks, reminders, scheduled, meet, canvas] = await Promise.all([
-		made && made.rules.length ? welcomeSeen(env.DB, viewer, access.roomId) : Promise.resolve(true),
-		listBookmarks(env.DB, access.roomId),
-		dueReminders(env.DB, viewer, access.roomId),
-		access.oversee ? myScheduled(env.DB, viewer, access.roomId) : Promise.resolve([]),
-		meetChoice(env.DB, viewer),
-		getCanvas(env.DB, access.roomId)
-	]);
-	return json(
-		{
-			room: access.roomId,
-			welcome: made && made.rules.length && !seen ? { rules: made.rules } : null,
-			forum: !!made?.forum,
-			postsBy: def?.post ?? 'all',
-			bookmarks,
-			rules: access.rules ?? { slow: 0, leadersOnly: false, frozen: false },
-			reminders,
-			scheduled,
-			meet,
-			// The room's pinned canvas (read through this same door) and who may write it.
-			canvas,
-			canvasEdit: access.moderate && !['dm', 'ask', 'first'].includes(access.kind),
-			pin: access.pin,
-			oversee: access.oversee,
-			crew: !!access.crew && access.mayPost
-		},
-		{ headers: noStore }
-	);
+	return json(await hubStripData(env.DB, viewer, access), { headers: noStore });
 };
 
 export const POST: RequestHandler = async ({ locals, request, url }) => {
