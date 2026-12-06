@@ -6,6 +6,10 @@
 // - A public page for a signed-out visitor (EDGE_PAGES, no cookie but the look and text size, no
 //   Authorization): kept at the edge for EDGE_TTL seconds, `Vary: Cookie` (a session cookie never
 //   matches a kept copy), tagged PUBLIC_TAG. The browser still asks every time (max-age=0).
+//   After EDGE_TTL the edge may go on answering with the kept copy for EDGE_STALE seconds while
+//   it asks the Worker for a new one in the background (stale-while-revalidate), so a visitor
+//   after a quiet spell does not wait for the Worker. That rule rides in `CDN-Cache-Control`:
+//   Cloudflare ignores stale-while-revalidate beside `s-maxage`, and the browser must not get it.
 // - A response its route already marked `public` (released media, robots.txt, sitemap): the
 //   route's own browser rule, plus at most EDGE_TTL at the edge and the tag.
 // - Everything else with no Cache-Control of its own: `private`, never kept at the edge.
@@ -20,6 +24,15 @@ import { THEME_COOKIE } from '#lib/theme.js';
 
 /** Seconds a public page or public file may be served from the edge before the Worker is asked. */
 export const EDGE_TTL = 300;
+/**
+ * Seconds after EDGE_TTL in which the edge may still answer a public PAGE with its kept copy
+ * while it fetches a new one. A purge empties the copy, so this never delays a leaders' change;
+ * what it can delay, once, is the clock (the Sunday card after a Sunday has passed). Pages only:
+ * a route's own public file keeps the plain EDGE_TTL.
+ */
+export const EDGE_STALE = 86400;
+/** The edge's rule for a kept public page (the `CDN-Cache-Control` header). */
+export const EDGE_PAGE_RULE = `max-age=${EDGE_TTL}, stale-while-revalidate=${EDGE_STALE}`;
 /** The one Cache-Tag on everything kept at the edge, purged as a whole. */
 export const PUBLIC_TAG = 'public';
 
@@ -117,7 +130,8 @@ function keepable(status: number, req: EdgeRequest): boolean {
 }
 
 function setPage(headers: Headers): void {
-	headers.set('cache-control', `public, max-age=0, s-maxage=${EDGE_TTL}`);
+	headers.set('cache-control', 'public, max-age=0');
+	headers.set('cdn-cache-control', EDGE_PAGE_RULE);
 	headers.set('cache-tag', PUBLIC_TAG);
 	addVary(headers, 'Cookie');
 }

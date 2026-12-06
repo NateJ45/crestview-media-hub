@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	EDGE_PAGES,
+	EDGE_PAGE_RULE,
+	EDGE_STALE,
 	EDGE_TTL,
 	PUBLIC_TAG,
 	edgeCacheHeaders,
@@ -30,7 +32,12 @@ describe('edge cache: what may be kept', () => {
 		for (const routeId of EDGE_PAGES) {
 			const { decision, headers } = decide({ routeId });
 			expect(decision).toBe('page');
-			expect(headers.get('cache-control')).toBe(`public, max-age=0, s-maxage=${EDGE_TTL}`);
+			expect(headers.get('cache-control')).toBe('public, max-age=0');
+			// Stale-while-revalidate only works at the edge without s-maxage, and never reaches
+			// the browser's own cache rule.
+			expect(headers.get('cdn-cache-control')).toBe(EDGE_PAGE_RULE);
+			expect(EDGE_PAGE_RULE).toBe(`max-age=${EDGE_TTL}, stale-while-revalidate=${EDGE_STALE}`);
+			expect(EDGE_PAGE_RULE).not.toMatch(/s-maxage|must-revalidate|proxy-revalidate/);
 			expect(headers.get('cache-tag')).toBe(PUBLIC_TAG);
 			expect(headers.get('vary')).toBe('Cookie');
 		}
@@ -55,6 +62,8 @@ describe('edge cache: what may be kept', () => {
 		const { headers } = decide({ signedIn: true });
 		expect(headers.get('cache-control')).toBe('private');
 		expect(headers.get('cache-tag')).toBeNull();
+		// The edge reads CDN-Cache-Control before Cache-Control: a private answer must not carry it.
+		expect(headers.get('cdn-cache-control')).toBeNull();
 	});
 
 	it('never keeps signed-in areas, previews, unmatched paths, errors, redirects or writes', () => {
@@ -114,7 +123,8 @@ describe('edge cache: page data', () => {
 	it("gives a public page's data the page rule for a signed-out visitor", () => {
 		const { decision, headers } = decide({ isData: true }, 200, kit);
 		expect(decision).toBe('page');
-		expect(headers.get('cache-control')).toBe(`public, max-age=0, s-maxage=${EDGE_TTL}`);
+		expect(headers.get('cache-control')).toBe('public, max-age=0');
+		expect(headers.get('cdn-cache-control')).toBe(EDGE_PAGE_RULE);
 		expect(headers.get('vary')).toBe('Cookie');
 	});
 
