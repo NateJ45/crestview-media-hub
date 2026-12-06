@@ -2416,6 +2416,34 @@ The volunteer's reading pages, redone so each uses the width and none ends on ha
   "Not now" are the same width, side by side when there is room and stacked on a phone.
 - **First Sunday pack** (`team/PackParts`): each part says where it comes in the day ("2 of 6").
 
+## Home, This Sunday and the day's pages (2026-12-05, polish campaign)
+
+- **Home, tucking** (`src/lib/home/layout.ts`, 1280px up): today's reading is a tall card. The
+  short cards that follow the [short card, reading] pair (Chat, Something's wrong, What's new,
+  Next up) are tucked under the short one in its column, and the reading spans those rows. How
+  many tuck follows how many parts the reading draws (`faithParts`, at most two), so a one-part
+  reading tucks nothing. The cards of the tucked column fill their rows (`fill`), so both
+  columns end on one line. DOM order is unchanged and the tablet widths never change.
+- **Home, pairs**: "Something's wrong?" asks for 5 columns, so it shares a row with the card
+  before it when that leaves room (beside "Your team this week") and is a full strip only when
+  alone. The ticket fills its row beside "Your next Sundays" and its links sit on its bottom
+  edge (`NextShift`): no hollow under the shorter card.
+- **Cue grid, last row** (`team/OrderSheet`): the tiles left over on the last row share the full
+  width (the grid is drawn on columns x left-over tracks), at every width. No order ends on
+  half a row.
+- **Station tiles** (`team/ServiceBoard`): an empty job's tile reads "Open" beside its "Needed"
+  lamp. The lamp carries the state, so the name line no longer wraps under it on a phone.
+- **Checklist status** (`team/ChecklistStatus`): the save state sits at the end of the count's
+  own line; no empty line waits between the meter and the first card.
+- **"I'm here", not on today** (`team/HereLater`): under the calm line the page shows the
+  reader's own next Sunday as an event (`CalendarPreview after={false}`) with links to My
+  Sundays and the full rota, so the booth QR is never a dead end. Opening it records nothing.
+- **Today's reading band** (`faith/FaithPage`): from 1024px the day's words sit beside the scene
+  in one row, about half the height of the stacked band, and the pieces are one step closer
+  (`--s-8`), so the first reading starts above the fold.
+- **Office scene** (`faith/OfficeScene`): never taller than about a third of the window, so
+  the office's first words show under it on a wide, short screen.
+
 ## Academy
 
 The one place to learn (2026-11-28), job-first since 2026-11-30 (docs/ACADEMY-PLAN.md). Every view starts with `academy/AcademyHeader`: the view's own title as the one h1 ("Academy" is the breadcrumb above it, except on the home), the view's own line and the same tabs (`academyTabs`): **Home**, **My jobs** (team only), **Library** and **Progress**. Four tabs, so the row fits a phone; five is the most. Which tab is lit and the breadcrumb come from `academyPlace`: the Library lights for `/my/learn/library`, course and lesson pages (`/my/learn/c/...`), Practice drills and the guides (`/wiki`, URLs unchanged, breadcrumb "Academy > Library"). Church staff off the rota have no Academy: they get the plain Guides header and no breadcrumb to it.

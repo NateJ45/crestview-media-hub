@@ -36,7 +36,8 @@
 {#if part === 'pin'}
 	<div class="pin">
 		<SegMeter value={done} max={total} label="Steps done" {tone} />
-		<!-- One line of fixed height: the badge coming or going never moves the page. -->
+		<!-- The save state sits on the count's own line, at its end: the badge coming or going
+		     never moves the page, and no empty line waits under the meter. -->
 		<p class="save" aria-live="polite">
 			{#if status === 'saved'}<Icon name="check" size={20} stroke={2.6} />{/if}
 			{words[status]}
@@ -85,7 +86,9 @@
 		top: var(--rail-top, 0px);
 		z-index: 2;
 		display: grid;
-		gap: var(--s-1);
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+		gap: var(--s-1) var(--s-4);
 		padding: var(--s-3) 0;
 		background: var(--bg);
 	}
@@ -100,8 +103,8 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);
-		min-height: 2rem;
 		color: var(--ink3);
 		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
 	}
 </style>

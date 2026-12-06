@@ -6,6 +6,7 @@
 	import { onMount } from 'svelte';
 	import { ActionBar, Card, EmptyState, PageHeader } from '#lib/components/ui/index.js';
 	import HereButton from '#lib/components/team/HereButton.svelte';
+	import HereLater from '#lib/components/team/HereLater.svelte';
 	import HereNext from '#lib/components/team/HereNext.svelte';
 	import HereStation from '#lib/components/team/HereStation.svelte';
 	import type { PageProps } from './$types';
@@ -43,6 +44,7 @@
 				<EmptyState title="You're not on today's rota" icon="calendar" kind="nobody">
 					There is nothing to check in to. If that looks wrong, tell a leader.
 				</EmptyState>
+				{#if data.later}<HereLater next={data.later} />{/if}
 			{:else if waiting}
 				<EmptyState title="Check-in opens at {here.opensWords}" icon="clock" kind="nobody">
 					Come back when you get to the booth.
