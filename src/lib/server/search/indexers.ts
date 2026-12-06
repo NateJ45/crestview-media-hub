@@ -746,7 +746,7 @@ const screens: Indexer = {
 				screen(
 					`/my/office?office=${id}`,
 					OFFICE_NAME[id],
-					`Daily Office. ${hourWords(id)}.`,
+					`Daily Office. ${hourWords(id).replace(/\.?$/, '.')}`,
 					'team.enter',
 					'Prayer',
 					`pray prayer daily office book of common prayer ${OFFICE_WORDS[id]}`

@@ -504,6 +504,17 @@ export async function coverPics(
 	galleryIds: readonly string[]
 ): Promise<Map<string, Pic>> {
 	const out = new Map<string, Pic>();
+	for (const [id, pics] of await coverSets(db, galleryIds)) if (pics[0]) out.set(id, pics[0]);
+	return out;
+}
+
+/** Up to three ready pictures of each gallery (among its first four), for the list's mosaic
+ *  covers. Same rules as `coverPics`: stills only, `isPublicReady` at read time. */
+export async function coverSets(
+	db: D1Database,
+	galleryIds: readonly string[]
+): Promise<Map<string, Pic[]>> {
+	const out = new Map<string, Pic[]>();
 	const ids = galleryIds.filter(isGalleryId).slice(0, 80);
 	if (!ids.length) return out;
 	const { results } = await db
@@ -520,8 +531,9 @@ export async function coverPics(
 	);
 	for (const r of results) {
 		const m = found.get(r.media_id);
-		if (!out.has(r.gallery_id) && m && !isVideo(m) && isPublicReady(m))
-			out.set(r.gallery_id, toPic(m));
+		if (!m || isVideo(m) || !isPublicReady(m)) continue;
+		const set = out.get(r.gallery_id) ?? [];
+		if (set.length < 3) out.set(r.gallery_id, [...set, toPic(m)]);
 	}
 	return out;
 }

@@ -6,7 +6,7 @@
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { fileIdOf } from '#lib/brand.js';
-import { getBrandFile, getBrandKit } from '#lib/server/brand.js';
+import { getBrandFilesMany, getBrandKit } from '#lib/server/brand.js';
 import { requireCan } from '#lib/server/guards.js';
 import type { PageServerLoad } from './$types';
 
@@ -17,9 +17,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const ids = new Set<string>();
 	for (const list of Object.values(kit))
 		for (const it of list) if (fileIdOf(it)) ids.add(fileIdOf(it));
-	const found = await Promise.all([...ids].map((id) => getBrandFile(env.DB, id)));
+	// One query for all of them (it was a read per file).
+	const found = await getBrandFilesMany(env.DB, [...ids]);
 	const files: Record<string, { name: string; mime: string; bytes: number }> = {};
 	for (const f of found)
-		if (f && f.status === 'active') files[f.id] = { name: f.name, mime: f.mime, bytes: f.bytes };
+		if (f.status === 'active') files[f.id] = { name: f.name, mime: f.mime, bytes: f.bytes };
 	return { kit, files, mayEdit: can(locals.roles, 'brand.edit') };
 };

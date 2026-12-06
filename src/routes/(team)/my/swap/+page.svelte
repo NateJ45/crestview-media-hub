@@ -4,7 +4,8 @@
 	// (or post the job to everyone trained). A pick alone sends nothing. Swaps offered to you
 	// come first on a phone when there are any; your own are last, each with its date. Nothing
 	// changes on the rota until a leader approves.
-	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { appear, leave, listFlip } from '#lib/motion.js';
 	import { dayDate, longDate, shortDate } from '#lib/team.js';
 	import {
@@ -84,7 +85,23 @@
 		{:else}
 			<RowList>
 				{#each data.offers as o (o.id)}
-					<li animate:listFlip in:appear out:leave>
+					<li
+						animate:listFlip
+						in:appear
+						out:leave
+						use:contextMenu={() => ({
+							label: `${o.from}: ${o.job}`,
+							groups: [
+								[
+									{
+										label: 'Not for me',
+										icon: 'close',
+										onselect: () => menuAction('?/answer', { swap: o.id, answer: 'no' })
+									}
+								]
+							]
+						})}
+					>
 						<strong>
 							{o.from}: {o.job}, {shortDate(o.date)}
 						</strong>
@@ -264,7 +281,26 @@
 				{:else}
 					<RowList>
 						{#each data.mine as m (m.id)}
-							<li animate:listFlip in:appear out:leave>
+							<li
+								animate:listFlip
+								in:appear
+								out:leave
+								use:contextMenu={() =>
+									m.canWithdraw
+										? {
+												label: m.words,
+												groups: [
+													[
+														{
+															label: 'Take it back',
+															icon: 'close',
+															onselect: () => menuAction('?/withdraw', { swap: m.id })
+														}
+													]
+												]
+											}
+										: null}
+							>
 								<span class="what">
 									<strong>{m.words}</strong>
 									<span class="fine">{m.meta}</span>

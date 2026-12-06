@@ -8,6 +8,7 @@ import { can } from '#lib/capabilities.js';
 import { todayIso } from '#lib/server/db.js';
 import { chatAvailable, viewerOf } from '#lib/server/chat.js';
 import { requireCan } from '#lib/server/guards.js';
+import { streamed } from '#lib/server/stream.js';
 import {
 	CLAIM_WORDS,
 	UPLOAD_WORDS,
@@ -30,9 +31,22 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const canClaim = can(locals.roles, 'team.enter');
 	const rota = canClaim ? name : '';
 	const today = todayIso();
-	const [all, kit] = await Promise.all([
-		listShoots(env.DB),
-		kitBoard(env.DB, rota, isKitLeader(locals.roles))
+	// One step: "where to stand" chains onto the list it needs instead of waiting for the rest.
+	const allP = listShoots(env.DB);
+	const [all, kit, where, chat] = await Promise.all([
+		allP,
+		kitBoard(env.DB, rota, isKitLeader(locals.roles)),
+		// The spots a leader chose for each open shoot (places only, one query).
+		allP.then((a) => {
+			const open = shootViews(a, rota, today);
+			return spotsForShoots(
+				env.DB,
+				[...open.upcoming, ...open.mine].map((s) => s.id)
+			);
+		}),
+		// "Talk about this": only when team chat is on and this person may use it. The thread's
+		// own JSON door re-checks the shoot itself.
+		chatAvailable(env.DB, viewerOf(locals))
 	]);
 	const v = shootViews(all, rota, today);
 	// Only first names of the people who hold a spot; the full rota name stays on the server.
@@ -47,29 +61,24 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			uploadNote: c.person === rota ? c.uploadNote : ''
 		}))
 	});
-	const asked = url.searchParams.get('tab');
-	const tab: 'upcoming' | 'mine' | 'past' | 'pipeline' =
-		asked === 'mine' || asked === 'past' || asked === 'pipeline' ? asked : 'upcoming';
-	// The Pipeline view (read only): recent shoots and how far their pictures have got. Counts
-	// only, never who; four queries for all of them, and only when the view is open.
-	const pipelines =
-		tab === 'pipeline'
-			? (await loadPipelines(env.DB, today)).map((r) => ({
-					id: r.id,
-					date: r.date,
-					title: r.title,
-					when: timeWords({ start: r.start, endTime: null }),
-					pipeline: r.pipeline
-				}))
-			: [];
-	// "Where to stand": the spots a leader chose for each open shoot (places only, one query).
-	const where = await spotsForShoots(
-		env.DB,
-		[...v.upcoming, ...v.mine].map((s) => s.id)
+	// The view (?tab=) is read by the page, never here, so a tab click makes no request
+	// (src/lib/view-param.ts). The Pipeline view (read only: recent shoots and how far their
+	// pictures have got, counts only, never who; four queries for all of them) is streamed: it
+	// starts once the list above is in, so it never holds the first screen, and it is there by
+	// the time someone opens its tab.
+	const pipelines = streamed(
+		async () =>
+			(await loadPipelines(env.DB, today)).map((r) => ({
+				id: r.id,
+				date: r.date,
+				title: r.title,
+				when: timeWords({ start: r.start, endTime: null }),
+				pipeline: r.pipeline
+			})),
+		[]
 	);
 	return {
 		today,
-		tab,
 		where,
 		upcoming: v.upcoming.map(view),
 		mine: v.mine.map(view),
@@ -79,9 +88,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		pipelines,
 		canManage: can(locals.roles, 'shoots.manage'),
 		canClaim,
-		// "Talk about this": only when team chat is on and this person may use it. The thread's own
-		// JSON door re-checks the shoot itself.
-		chat: await chatAvailable(env.DB, viewerOf(locals))
+		chat
 	};
 };
 

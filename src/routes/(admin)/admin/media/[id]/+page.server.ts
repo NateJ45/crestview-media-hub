@@ -44,28 +44,34 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const m = await getMedia(env.DB, params.id);
 	if (!m) error(404, 'That picture is not in the library.');
 	const video = isVideo(m);
-	const [revisions, usage, poster, pictures, shoots, linked] = await Promise.all([
-		listMediaRevisions(env.DB, m.id),
-		mediaUsage(env.DB, photoUsage),
-		video ? videoPoster(env.DB, m) : null,
-		video ? listMedia(env.DB, { kind: 'image' }) : [],
-		// "From which shoot?": recent shoots, plus the linked one when it is older.
-		shootChoices(env.DB, null, todayIso()),
-		m.shootId ? getShoot(env.DB, m.shootId) : null
-	]);
+	// Who is in it, and whose permission is missing: names, so minors.read only. Anyone else
+	// who edits pictures learns no more than `media.held`. Read with the rest, not after it.
+	const seesMinors = can(locals.roles, 'minors.read');
+	const [revisions, usage, poster, pictures, shoots, linked, people, holds, roster] =
+		await Promise.all([
+			listMediaRevisions(env.DB, m.id),
+			mediaUsage(env.DB, photoUsage),
+			video ? videoPoster(env.DB, m) : null,
+			video ? listMedia(env.DB, { kind: 'image' }) : [],
+			// "From which shoot?": recent shoots, plus the linked one when it is older.
+			shootChoices(env.DB, null, todayIso()),
+			m.shootId ? getShoot(env.DB, m.shootId) : null,
+			seesMinors ? mediaPeople(env.DB, m, todayIso()) : null,
+			seesMinors ? mediaHolds(env.DB, [m]) : null,
+			seesMinors ? listPeople(env.DB) : null
+		]);
 	const shootOptions =
 		linked && !shoots.choices.some((c) => c.id === linked.id)
 			? [...shoots.choices, { id: linked.id, label: linked.title }]
 			: shoots.choices;
-	// Who is in it, and whose permission is missing: names, so minors.read only. Anyone else
-	// who edits pictures learns no more than `media.held`.
-	const under18 = can(locals.roles, 'minors.read')
-		? {
-				people: await mediaPeople(env.DB, m, todayIso()),
-				holds: (await mediaHolds(env.DB, [m])).get(m.id) ?? [],
-				roster: (await listPeople(env.DB)).map((p) => p.rota).sort((a, b) => a.localeCompare(b))
-			}
-		: null;
+	const under18 =
+		people && holds && roster
+			? {
+					people,
+					holds: holds.get(m.id) ?? [],
+					roster: roster.map((p) => p.rota).sort((a, b) => a.localeCompare(b))
+				}
+			: null;
 	return {
 		under18,
 		media: m,

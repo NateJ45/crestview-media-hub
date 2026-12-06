@@ -9,7 +9,7 @@
 	// "Frame" and "Top rail". The person's own utilities (`foot` items: help, details, settings)
 	// and one progress card (side-card.ts) are pinned to the foot, under the scrolling links, with
 	// the church-time wall clock (SidebarClock) in every workspace: DESIGN.md "Sidebar foot".
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import SidebarClock from './SidebarClock.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
@@ -38,11 +38,13 @@
 	import { GROUP_SEM, sem, semKeyForPath } from '#lib/semantics.js';
 	import { sideCardHidden, type SideCard } from '#lib/side-card.js';
 	import StudioCredit from './StudioCredit.svelte';
-	import { expand } from '#lib/motion.js';
+	import { expand, slideMark } from '#lib/motion.js';
+	import { preloadData, shownPath } from '#lib/nav-pending.js';
 	import type { FocusGroup, FocusSection } from '#lib/team-focus.js';
 	import type { NavItem } from '#lib/team.js';
 
-	const path = $derived(page.url.pathname);
+	// The pressed item is current at once, while its page is still on its way (nav-pending.ts).
+	const path = $derived(shownPath(page.url.pathname, navigating.to?.url.pathname));
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
 	const youthOn = $derived(page.data.youthOn === true);
@@ -284,6 +286,7 @@
 			class:on
 			aria-current={on ? 'page' : undefined}
 			data-tour={navTour(item.href)}
+			data-sveltekit-preload-data={preloadData(item.href)}
 			use:contextMenu={() => linkMenu(item.label, item.href)}
 		>
 			{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span class="ni" data-hue={e.hue}>
@@ -318,6 +321,7 @@
 
 <aside
 	class="side"
+	use:slideMark={{ key: path, mark: '.mark', glide: !!navigating.to }}
 	data-tour-chrome
 	data-academy-rows={workspace !== 'admin' && inAcademy ? '' : undefined}
 >
@@ -498,6 +502,7 @@
 							<li>
 								<a
 									href={item.href}
+									data-sveltekit-preload-data={preloadData(item.href)}
 									class="link"
 									class:on
 									aria-current={on ? 'page' : undefined}

@@ -14,14 +14,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	const today = todayIso();
 	// Rota health without names: team numbers, the recruiting goal and where decisions stand.
-	const [overview, health, decisions] = await Promise.all([
+	const [overview, health, decisions, clipsWaiting] = await Promise.all([
 		staffData(env.DB, today),
 		teamHealth(env.DB, today),
-		listDecisions(env.DB)
+		listDecisions(env.DB),
+		// Sermon clips waiting for the preacher's OK: a count and a way in, for who may give it.
+		can(locals.roles, 'clips.approve') ? countClipsWaiting(env.DB) : 0
 	]);
 	return {
-		// Sermon clips waiting for the preacher's OK: a count and a way in, for who may give it.
-		clipsWaiting: can(locals.roles, 'clips.approve') ? await countClipsWaiting(env.DB) : 0,
+		clipsWaiting,
 		overview,
 		health,
 		decisions: decisions.map((d) => ({ id: d.id, title: d.title, by: d.by, status: d.status }))

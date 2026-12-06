@@ -50,6 +50,9 @@
 		min-width: 0;
 	}
 	.who :global(.adm-rowname) {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--s-6); /* WCAG 2.5.8: a 24px target at every text size */
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}

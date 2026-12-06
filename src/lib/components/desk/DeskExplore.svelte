@@ -7,7 +7,7 @@
 	// fails to load) shows the flat drawing instead; the words work the same.
 	import { onMount, tick } from 'svelte';
 	import Icon from '../Icon.svelte';
-	import { Button, Segmented } from '#lib/components/ui/index.js';
+	import { ActionBar, IconButton, Segmented } from '#lib/components/ui/index.js';
 	import DeskSketch from './DeskSketch.svelte';
 	import {
 		controlBox,
@@ -174,20 +174,34 @@
 <div class="explore">
 	<section class="stage" aria-label="The desk">
 		{#if pictures && set}
+			<!-- One toolbar row (polish 2026-12-05): the view switch, then Rotate in 3D at its end.
+			     On a phone the views scroll sideways inside their row instead of wrapping. -->
 			<div class="mode3d">
-				<button
-					type="button"
-					class="rotate"
-					aria-pressed={in3d}
-					onclick={() => {
-						in3d = !in3d;
-						why3d = null;
-					}}
-				>
-					<Icon name={in3d ? 'image' : 'sync'} size={16} />{in3d
-						? 'Back to pictures'
-						: 'Rotate in 3D'}
-				</button>
+				<div class="bar">
+					{#if !in3d && views.length > 1}
+						<div class="views">
+							<Segmented
+								name="desk-view"
+								legend="Which view of the desk"
+								options={views.map((v) => ({ value: v.id, label: v.label }))}
+								bind:value={view}
+							/>
+						</div>
+					{/if}
+					<button
+						type="button"
+						class="rotate"
+						aria-pressed={in3d}
+						onclick={() => {
+							in3d = !in3d;
+							why3d = null;
+						}}
+					>
+						<Icon name={in3d ? 'image' : 'sync'} size={16} />{in3d
+							? 'Back to pictures'
+							: 'Rotate in 3D'}
+					</button>
+				</div>
 				{#if why3d}
 					<p class="why3d" role="status"><Icon name="info" size={16} />{why3d}</p>
 				{/if}
@@ -217,13 +231,6 @@
 					<Icon name="info" size={16} />The 3D view did not load. Press "Back to pictures".
 				</p>
 			{/await}
-		{:else if pictures && views.length > 1}
-			<Segmented
-				name="desk-view"
-				legend="Which view of the desk"
-				options={views.map((v) => ({ value: v.id, label: v.label }))}
-				bind:value={view}
-			/>
 		{/if}
 
 		{#if in3d && set}
@@ -361,7 +368,19 @@
 	</section>
 
 	<section class="detail" aria-labelledby="desk-control-name">
-		<p class="count readout">{index + 1} of {DESK_CONTROLS.length}</p>
+		<!-- The step row (polish 2026-12-05, after Brilliant's top progress and Stripe's step list):
+		     where you are, a thin bar, and Previous and Next in sight at the top of the card. On a
+		     phone the docked bar carries Previous and Next instead. -->
+		<div class="steprow">
+			<p class="count readout">{index + 1} of {DESK_CONTROLS.length}</p>
+			<span class="track" aria-hidden="true">
+				<span class="fill" style:width="{((index + 1) / DESK_CONTROLS.length) * 100}%"></span>
+			</span>
+			<span class="arrows">
+				<IconButton icon="arrow-left" label="Previous control" onclick={() => go(index - 1)} />
+				<IconButton icon="arrow-right" label="Next control" onclick={() => go(index + 1)} />
+			</span>
+		</div>
 		<h2 id="desk-control-name">{ctrl.name}</h2>
 		<p class="visually-hidden" aria-live="polite">{ctrl.name}: {ctrl.does}</p>
 		<dl>
@@ -379,15 +398,17 @@
 					<dd>{ctrl.leave}</dd>
 				</div>
 			{/if}
-			<div>
-				<dt><Icon name="route" size={16} />Signal line</dt>
-				<dd>{ctrl.step ? stepLabel(ctrl.step) : 'Not on the line'}</dd>
-			</div>
 		</dl>
-		<div class="steps">
-			<Button variant="secondary" icon="arrow-left" onclick={() => go(index - 1)}>Previous</Button>
-			<Button iconEnd="arrow-right" onclick={() => go(index + 1)}>Next</Button>
-		</div>
+		<!-- Phone: Previous and Next by the thumb. From 1024px the step row above holds them. -->
+		<ActionBar
+			label="Move through the controls"
+			desktop="hide"
+			back={{ label: 'Previous', icon: 'arrow-left', onclick: () => go(index - 1) }}
+			primary={{ label: 'Next', onclick: () => go(index + 1) }}
+			note="{index + 1} of {DESK_CONTROLS.length}: {DESK_CONTROLS[
+				(index + 1) % DESK_CONTROLS.length
+			].name} is next"
+		/>
 	</section>
 
 	<section class="list" aria-labelledby="desk-list-head">
@@ -459,25 +480,19 @@
 	@media (min-width: 1024px) {
 		.explore {
 			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
-			grid-template-areas: 'stage detail' 'stage list';
-			grid-template-rows: auto minmax(0, 1fr);
+			/* Polish 2026-12-05: the list sits under the picture in two columns (it was a
+			   three-row scroll box beside it), and the details stay in sight beside both. */
+			grid-template-areas: 'stage detail' 'list detail';
+			grid-template-rows: auto 1fr;
 		}
 		.stage,
-		.detail {
+		.list {
 			align-self: start;
 		}
-		/* The list fills what the picture leaves beside it and scrolls inside, so the page
-		   is as tall as the picture, not as the list. */
-		.list {
-			display: flex;
-			flex-direction: column;
-			min-height: 0;
-		}
-		.list .groups {
-			flex: 1 1 0;
-			min-height: 12rem;
-			overflow-y: auto;
-			overscroll-behavior: contain;
+		.detail {
+			align-self: start;
+			position: sticky;
+			top: calc(var(--rail-top) + var(--s-4));
 		}
 	}
 
@@ -515,10 +530,49 @@
 		}
 	}
 	.mode3d {
+		display: grid;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	/* The view switch and Rotate in 3D share one row; the views scroll sideways when narrow. */
+	.bar {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-2) var(--s-3);
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.views {
+		flex: 1;
+		min-width: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.views :global(fieldset.seg) {
+		flex-wrap: nowrap;
+	}
+	.rotate {
+		flex: none;
+		margin-left: auto;
+	}
+	/* Phones: the views take the whole row (they fit at 390px) and Rotate in 3D sits under them,
+	   rather than a half-hidden strip beside it. */
+	@media (max-width: 639.98px) {
+		.bar {
+			flex-wrap: wrap;
+		}
+		.views {
+			flex: 1 1 100%;
+		}
+		.views :global(fieldset.seg) {
+			width: 100%;
+		}
+		.views :global(.opt) {
+			flex: 1 1 auto;
+		}
+		.views :global(.opt span) {
+			width: 100%;
+			padding: 0 var(--s-2);
+		}
 	}
 	.rotate {
 		display: inline-flex;
@@ -702,9 +756,14 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
+	/* Each step is as wide as its word, so Stream never breaks mid-word at 320px; the line scrolls
+	   sideways only if Large text cannot fit it. */
 	.signal ol {
 		display: grid;
-		grid-template-columns: repeat(7, minmax(0, 1fr));
+		grid-template-columns: repeat(7, minmax(max-content, 1fr));
+		column-gap: var(--s-1);
+		overflow-x: auto;
+		scrollbar-width: none;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -754,7 +813,7 @@
 		box-shadow: var(--own-shadow);
 	}
 	.word {
-		overflow-wrap: anywhere;
+		white-space: nowrap;
 	}
 
 	/* The details: the four lines, then Previous and Next. */
@@ -802,14 +861,49 @@
 	.leave dt {
 		color: var(--ink);
 	}
-	.steps {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--s-2);
+	/* Where you are: the count, a thin bar of the way through, Previous and Next. */
+	.steprow {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.steprow .count {
+		flex: none;
+	}
+	.track {
+		flex: 1;
+		height: var(--s-1);
+		border-radius: var(--r-pill);
+		background: var(--sf2);
+		overflow: hidden;
+	}
+	.fill {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: var(--acc);
+	}
+	.arrows {
+		display: flex;
+		gap: var(--s-1);
+		flex: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.fill {
+			transition: width var(--dur-swap) var(--ease-out);
+		}
+	}
+	/* Phone: the docked bar holds Previous and Next, so the card's arrows step aside. */
+	@media (max-width: 1023.98px) {
+		.arrows {
+			display: none;
+		}
 	}
 
 	/* The list: real buttons, grouped by where they are on the desk. */
 	.list {
+		container: list / inline-size;
 		min-width: 0;
 		padding: var(--card-pad);
 		border-radius: var(--r-lg);
@@ -830,14 +924,9 @@
 		gap: var(--s-2);
 		align-items: start;
 	}
-	@container (min-width: 36rem) {
+	@container list (min-width: 36rem) {
 		.groups {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	@media (min-width: 1024px) {
-		.groups {
-			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 	/* One folded group per area of the desk: a summary row, then its controls. */

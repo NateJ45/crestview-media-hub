@@ -20,26 +20,24 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
 	const today = todayIso();
 	// A Sunday whose services are over moves on, as on This Sunday.
-	const from = await currentTeamDay(env.DB, today);
 	const when = url.searchParams.get('when') === 'past' ? 'past' : 'ahead';
+	// One step: the services chain onto the day they start from, beside the meta read.
 	const [rows, meta] = await Promise.all([
-		when === 'past'
-			? servicesInRange(env.DB, addDays(from, -WEEKS * 7), addDays(from, -1)).then((r) =>
-					// Newest day first; services within one day keep their usual order.
-					r.filter((s) => s.date < from).sort((a, b) => b.date.localeCompare(a.date))
-				)
-			: servicesInRange(env.DB, from, addDays(from, WEEKS * 7)),
+		currentTeamDay(env.DB, today).then((from) =>
+			when === 'past'
+				? servicesInRange(env.DB, addDays(from, -WEEKS * 7), addDays(from, -1)).then((r) =>
+						// Newest day first; services within one day keep their usual order.
+						r.filter((s) => s.date < from).sort((a, b) => b.date.localeCompare(a.date))
+					)
+				: servicesInRange(env.DB, from, addDays(from, WEEKS * 7))
+		),
 		getMeta(env.DB)
 	]);
-	const view = url.searchParams.get('view') === 'person' ? 'person' : 'sunday';
 	const cut = fullRota(rows, rota, meta?.creativeSlots ?? []);
-	// One person's Sundays (?who=): only a name already on this page, anything else is nobody.
-	const asked = url.searchParams.get('who') ?? '';
-	const who = cut.people.find((p) => p.name === asked)?.name ?? null;
+	// The view (?view=) and one person's Sundays (?who=) are read by the page, never here: they
+	// re-slice this same answer, so switching them makes no request (src/lib/view-param.ts).
 	return {
-		view: view as 'sunday' | 'person',
 		when,
-		who,
 		me: rota,
 		links: {
 			profiles: can(locals.roles, 'team.directory'),

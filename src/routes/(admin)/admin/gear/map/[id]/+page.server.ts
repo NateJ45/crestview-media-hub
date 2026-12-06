@@ -35,9 +35,16 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		lines: []
 	};
 	// "Worth replacing?" is for a saved map of signals only: a shots map has no downstream.
-	const view = map && map.kind === 'signal' ? await getViewMap(env.DB, map.id) : null;
+	// The three things a saved map adds are read together, not one after another.
+	const [replacing, suggestions, plans] = await Promise.all([
+		map && map.kind === 'signal'
+			? getViewMap(env.DB, map.id).then((view) => (view ? replacementRows(env.DB, view) : null))
+			: null,
+		map ? mapSuggestions(env.DB, map.id) : [],
+		map ? openPlansFor(env.DB, map.id) : []
+	]);
 	return {
-		replacing: view ? await replacementRows(env.DB, view) : null,
+		replacing,
 		map: map ?? blank,
 		gear: gear.map((g) => ({
 			id: g.id,
@@ -52,8 +59,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		taken: maps
 			.filter((m) => m.id !== map?.id && m.kind === (map?.kind ?? 'signal'))
 			.map((m) => m.room),
-		suggestions: map ? await mapSuggestions(env.DB, map.id) : [],
-		plans: map ? (await openPlansFor(env.DB, map.id)).map((p) => ({ id: p.id, name: p.name })) : []
+		suggestions,
+		plans: plans.map((p) => ({ id: p.id, name: p.name }))
 	};
 };
 

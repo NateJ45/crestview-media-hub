@@ -13,6 +13,7 @@
 	// search cannot look inside yet, leaders only, the archive), then a search that filters as
 	// you type. The guides are one button away in the page header.
 	import { enhance } from '$app/forms';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import { page } from '$app/state';
 	import Notice from '#lib/components/content/Notice.svelte';
 
@@ -127,7 +128,23 @@
 	{:else if view === 'archived'}
 		<ul class="ui-list">
 			{#each shown as d (d.id)}
-				<ListRow title={d.title} meta={meta(d)} sem="lib-{d.kind}">
+				<ListRow
+					title={d.title}
+					meta={meta(d)}
+					sem="lib-{d.kind}"
+					menu={() => ({
+						label: d.title,
+						groups: [
+							[
+								{
+									label: 'Bring back',
+									icon: 'history',
+									onselect: () => menuAction('?/unarchive', { id: d.id })
+								}
+							]
+						]
+					})}
+				>
 					{#snippet trailing()}
 						<form method="post" action="?/unarchive" use:enhance>
 							<input type="hidden" name="id" value={d.id} />

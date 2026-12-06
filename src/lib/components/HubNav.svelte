@@ -6,7 +6,7 @@
 	// have the Dock instead. See docs/DESIGN.md "Frame" and "Phone kit", "The More sheet".
 	// It measures itself into `--tabbar-h` (without the safe area), which every fixed thing at
 	// the bottom of a phone stands on (`--above-bar`, app.css).
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import {
 		NAV_GROUPS,
 		NAV_SECTIONS,
@@ -31,6 +31,8 @@
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { sem, semKeyForPath } from '#lib/semantics.js';
+	import { slideMark } from '#lib/motion.js';
+	import { preloadData, shownPath } from '#lib/nav-pending.js';
 	import Sheet from './ui/Sheet.svelte';
 	import StudioCredit from './StudioCredit.svelte';
 	import Field from './ui/Field.svelte';
@@ -93,7 +95,10 @@
 	const canTeam = $derived(can(roles, 'team.enter'));
 	const canAdmin = $derived(can(roles, 'admin.enter'));
 	const youthOn = $derived(page.data.youthOn === true);
-	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
+	// The pressed item is current at once, while its page is still on its way (nav-pending.ts).
+	const path = $derived(
+		shownPath(page.url.pathname, navigating.to?.url.pathname).replace(/\/+$/, '') || '/'
+	);
 	const admin = $derived(inAdmin(path));
 
 	// Coordinator workspace: the destinations this person may open, three in the bar.
@@ -316,6 +321,7 @@
 	data-sveltekit-preload-code="viewport"
 	class="bar"
 	bind:this={nav}
+	use:slideMark={{ key: path, mark: '.pill', glide: !!navigating.to }}
 >
 	<div class="inner" data-tour={admin ? 'admin-run' : undefined}>
 		{#each bar as item (item.href)}
@@ -326,6 +332,7 @@
 				class:on={item.on}
 				aria-current={item.on ? 'page' : undefined}
 				data-tour={navTour(item.href)}
+				data-sveltekit-preload-data={preloadData(item.href)}
 			>
 				<span class="icon" data-hue={e.hue}>
 					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
@@ -368,7 +375,12 @@
 {#snippet navRow(item: Item)}
 	{@const e = look(item.href, item.icon)}
 	<li>
-		<a href={item.href} class="row" aria-current={item.on ? 'page' : undefined}>
+		<a
+			href={item.href}
+			class="row"
+			aria-current={item.on ? 'page' : undefined}
+			data-sveltekit-preload-data={preloadData(item.href)}
+		>
 			<span class="hi" data-hue={e.hue}><Icon name={e.icon} size={20} /></span>
 			<span class="txt">
 				<span class="name">{item.label}</span>
