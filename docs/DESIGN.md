@@ -1020,6 +1020,11 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
   never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
   action adds to its redirect and the page checks again; with neither it draws as before.
+- **A refused send goes to the first problem** (every `TryForm`): it takes the focus and scrolls
+  to mid screen. The home and `/creative` forms post to `/try`, so a mistake there lands on that
+  page, where the field would otherwise be well below the fold.
+- **Dates in the hub glimpse** (`preview-fixture.ts`) are never typed: `demoSunday(weeks)` counts
+  from the coming Sunday.
 - **Error pages** (`src/routes/+error.svelte` is the shell, `site/ErrorBody.svelte` the words, buttons and places; wave 2.7): every error keeps the public shell and
   the `--pub-*` scale (no `--gutter`, no `Card`). A `pub-display-2` heading that takes focus on
   arrival, one line, then the buttons (full width under 720px). A 404 signed out says "We cannot

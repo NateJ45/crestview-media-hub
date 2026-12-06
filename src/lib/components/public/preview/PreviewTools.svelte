@@ -5,7 +5,7 @@
 	// practice drill (find the control). Presentational only: no data, no stores. Lamps carry a
 	// word, "Not yet" is neutral, and nothing here pulses.
 	import Icon from '#lib/components/Icon.svelte';
-	import { previewFixture } from '#lib/content/preview-fixture.js';
+	import { demoSunday, previewFixture } from '#lib/content/preview-fixture.js';
 
 	let { kind }: { kind: 'sundays' | 'cover' | 'live' | 'help' | 'practice' | 'welcome' } = $props();
 	const f = previewFixture;
@@ -16,7 +16,7 @@
 		<header>
 			<p class="eyebrow"><Icon name="heart" size={13} />{f.welcome.eyebrow}</p>
 			<h3>{f.welcome.title}</h3>
-			<p class="sub">{f.welcome.sub}</p>
+			<p class="sub">{demoSunday(f.welcome.weeks)}</p>
 		</header>
 		<ul class="rows">
 			{#each f.welcome.rows as r (r.text)}
@@ -33,10 +33,10 @@
 			<p class="sub">{f.sundays.sub}</p>
 		</header>
 		<ul class="rows">
-			{#each f.sundays.items as d (d.date)}
+			{#each f.sundays.items as d (d.weeks)}
 				<li class="tile">
 					<p class="row1">
-						<span class="date">{d.date}</span><span class="quiet">{d.service}</span>
+						<span class="date">{demoSunday(d.weeks)}</span><span class="quiet">{d.service}</span>
 					</p>
 					<p class="job"><Icon name={d.icon} size={13} />{d.job}</p>
 					{#if d.yes}
@@ -56,7 +56,7 @@
 	{:else if kind === 'cover'}
 		<header>
 			<h3>{f.cover.title}</h3>
-			<p class="sub">{f.cover.sub}</p>
+			<p class="sub">{demoSunday(f.cover.weeks)} · {f.cover.job}</p>
 		</header>
 		<section class="group">
 			<h4>{f.cover.heading}</h4>
