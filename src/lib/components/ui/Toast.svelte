@@ -137,7 +137,9 @@
 		.stack {
 			left: auto;
 			right: calc(var(--frame) + var(--gutter));
-			bottom: calc(var(--frame) + var(--gutter) + var(--strip-clear, 0px));
+			bottom: calc(
+				var(--frame) + var(--gutter) + var(--strip-clear, 0px) + var(--action-foot, 0px)
+			);
 			transform: none;
 			width: 400px;
 		}

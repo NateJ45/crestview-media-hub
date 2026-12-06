@@ -238,3 +238,17 @@ Phase 5b of the pro-tool pass. No migration. Built beside phase 5a (gear links, 
 - Decided: the "Being checked" mark for panels lives with the others in Hub settings as `checked['panel-<id>']` (the settings type and form follow `PANEL_IDS`), so a new panel needs no settings code.
 - Decided: Find it is one drill (`find-on-panel`), on the Stream and camera shelf; the switcher's words are generic (no input or camera names, no church wiring) and stay "Being checked" until a leader ticks them off at the booth.
 - Not done: a search row for the trainers, a resume mark on the home page, and further panels (the booth's other units).
+
+## Dry run fixes (2026-12-06)
+
+A leader built a map from blank. Nine things came out of it, no migration.
+
+1. Lines through boxes: a port end keeps its side and a short stub; when the plain Z or L would cut a box, `detour` picks the shortest orthogonal path round both boxes (or through the gap), with a spec for a camera right of a desk (level, lower, higher).
+2. First Save of a new map: the editor remounts from the saved map (`{#key}`), marks the draft as saved before the redirect, and shows "Map saved."
+3. "Connect to..." has Leaves from and Plugs into pickers; `kindAfterPortPick` sets the Type from the port unless a person set it by hand.
+4. The gear picker in Add a box is grouped: this map's room, then Other rooms.
+5. The ports editor is one compact row a port with labelled icon buttons, and the fillers sit above the list.
+6. Toasts: from 1024px they stand above the sticky foot ActionBar (`--action-foot`); phones already did (`--above-bar`). Decided: the "at most 3" stack rule in DESIGN.md stays, so two toasts still show together but no longer sit over Save.
+7. Fit frames the boxes plus a margin (taken at the first view, on Fit and when the first box is added, never during a drag); an empty map keeps the whole canvas.
+8. A new map's name starts as "<Room> booth"; an empty canvas says how to add the first box.
+9. The Panel trainer select shows each panel's name, the id stays the value.

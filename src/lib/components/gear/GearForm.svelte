@@ -20,6 +20,7 @@
 		type GearLink,
 		type GearProblems
 	} from '#lib/gear.js';
+	import { panelById } from '#lib/panels/index.js';
 
 	let {
 		open = $bindable(false),
@@ -242,7 +243,7 @@
 			type="select"
 			options={[
 				{ value: '', label: 'None' },
-				...PANEL_IDS.map((p) => ({ value: p, label: p })),
+				...PANEL_IDS.map((p) => ({ value: p, label: panelById(p)?.name ?? p })),
 				...(panel && !(PANEL_IDS as readonly string[]).includes(panel)
 					? [{ value: panel, label: panel }]
 					: [])

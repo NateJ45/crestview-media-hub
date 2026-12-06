@@ -5,8 +5,10 @@ import {
 	GRID,
 	LINE_KIND_INFO,
 	LINE_KINDS,
+	kindAfterPortPick,
 	linePath,
 	lineWords,
+	portNamed,
 	mapChecks,
 	PORT_HEAD,
 	PORT_ROW,
@@ -23,6 +25,7 @@ import {
 	type MapBox,
 	type MapLine,
 	type PlacedText,
+	type Point,
 	type MapInput,
 	type ViewBox
 } from './gear-map';
@@ -515,5 +518,97 @@ describe('mapChecks', () => {
 		];
 		const c = mapChecks({ boxes, lines }, {}).filter((x) => x.rule === 'untagged');
 		expect(c.map((x) => x.line)).toEqual(['line02']);
+	});
+});
+
+describe('routeLines: a source to the right of its target', () => {
+	const gp = (name: string, dir: GearPort['dir'] = 'in'): GearPort => ({
+		id: `p${name.replace(/\W/g, '')}aa`.toLowerCase(),
+		name,
+		dir,
+		kind: 'video'
+	});
+	const gb = (id: string, x: number, y: number): MapBox => ({
+		...box(id, x, y, id),
+		gearId: 'abcdef'
+	});
+	const line = (extra: Partial<MapLine>): MapLine => ({
+		id: 'line01',
+		from: 'cameraa',
+		to: 'deskaaa',
+		kind: 'video',
+		label: '',
+		status: 'installed',
+		fromPort: 'SDI out',
+		toPort: 'Ch 1',
+		tag: '',
+		...extra
+	});
+	const cuts = (a: Point, b: Point, r: MapBox) =>
+		Math.min(a.x, b.x) < r.x + r.w &&
+		Math.max(a.x, b.x) > r.x &&
+		Math.min(a.y, b.y) < r.y + r.h &&
+		Math.max(a.y, b.y) > r.y;
+
+	for (const [name, camY] of [
+		['level', 40],
+		['lower', 400],
+		['higher', -300]
+	] as const) {
+		it(`goes around both boxes with the camera right of the desk (${name})`, () => {
+			const [desk, cam] = withPorts([gb('deskaaa', 40, 40), gb('cameraa', 400, camY)], (b) =>
+				b.id === 'deskaaa' ? [gp('Ch 1'), gp('Ch 2')] : [gp('SDI out', 'out')]
+			);
+			const r = routeLines([desk, cam], [line({})]).get('line01')!;
+			const pts = r.points;
+			// Leaves rightwards from the out port, arrives rightwards at the in port.
+			expect(pts[1].y).toBe(pts[0].y);
+			expect(pts[1].x).toBeGreaterThan(pts[0].x);
+			expect(r.ends.from.x).toBe(cam.x + cam.w);
+			expect(pts[pts.length - 2].y).toBe(pts[pts.length - 1].y);
+			expect(pts[pts.length - 2].x).toBeLessThan(pts[pts.length - 1].x);
+			expect(r.ends.to.x).toBe(desk.x);
+			// No run goes through either box.
+			for (let i = 1; i < pts.length - 2; i++) {
+				expect(cuts(pts[i], pts[i + 1], desk)).toBe(false);
+				expect(cuts(pts[i], pts[i + 1], cam)).toBe(false);
+			}
+			expect(cuts(pts[0], pts[1], desk)).toBe(false);
+			expect(cuts(pts[pts.length - 2], pts[pts.length - 1], cam)).toBe(false);
+		});
+	}
+
+	it('keeps the plain path when it already clears the boxes', () => {
+		const [desk, cam] = withPorts([gb('deskaaa', 480, 40), gb('cameraa', 40, 40)], (b) =>
+			b.id === 'deskaaa' ? [gp('Ch 1')] : [gp('SDI out', 'out')]
+		);
+		const r = routeLines([desk, cam], [line({})]).get('line01')!;
+		expect(r.points.length).toBeLessThanOrEqual(4);
+	});
+});
+
+describe('kindAfterPortPick', () => {
+	const port = (kind: GearPort['kind'], dir: GearPort['dir'] = 'out'): GearPort => ({
+		id: 'pxaaaaaa',
+		name: 'SDI out',
+		dir,
+		kind
+	});
+	it('takes the port kind while the type is the default', () => {
+		expect(kindAfterPortPick('audio', false, port('video'), undefined)).toBe('video');
+	});
+	it('never overwrites a type set by hand', () => {
+		expect(kindAfterPortPick('audio', true, port('video'), port('video', 'in'))).toBe('audio');
+	});
+	it('changes a non-default type only when the other end agrees', () => {
+		expect(kindAfterPortPick('network', false, port('video'), undefined)).toBe('network');
+		expect(kindAfterPortPick('network', false, port('video'), port('video', 'in'))).toBe('video');
+		expect(kindAfterPortPick('network', false, port('video'), port('audio', 'in'))).toBe('network');
+	});
+	it('finds a port by name, going the right way when a name repeats', () => {
+		const ports = [port('audio', 'in'), { ...port('video'), name: 'sdi  OUT' }];
+		expect(portNamed(ports, 'SDI out', 'from')?.kind).toBe('video');
+		expect(portNamed(ports, 'SDI out', 'to')?.kind).toBe('audio');
+		expect(portNamed(ports, 'Nope', 'to')).toBeUndefined();
 	});
 });

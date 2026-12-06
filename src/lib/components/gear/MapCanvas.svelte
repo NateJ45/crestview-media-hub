@@ -5,7 +5,7 @@
 	// the picked box shows a handle to drag a line out of; the editor owns what those do.
 	// Planned and retiring parts carry a word and a pattern (never colour alone, never amber, which
 	// is "Watch it"). A trace lights one path and draws it along; the rest dims.
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { IconButton } from '#lib/components/ui/index.js';
 	import { GEAR_ICON_PATHS } from '#lib/gear-icons.js';
 	import {
@@ -130,12 +130,50 @@
 		const y1 = Math.min(map.height, Math.max(...boxes.map((b) => b.y + b.h)) + pad);
 		return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : whole;
 	});
+	/**
+	 * While editing the canvas is the whole map, but "Fit" and the first view fit the boxes (plus a
+	 * margin), so two boxes on a large canvas are readable. Taken at the first view, on Fit and when
+	 * the first box is added: never while a drag moves boxes, or the scale would jump under the hand.
+	 */
+	let fitBox = $state<{ x: number; y: number; w: number; h: number } | null>(null);
+	function boxesBounds() {
+		if (!boxes.length) return null;
+		const pad = GRID * 2;
+		const x0 = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad);
+		const y0 = Math.max(0, Math.min(...boxes.map((b) => b.y)) - pad);
+		const x1 = Math.min(map.width, Math.max(...boxes.map((b) => b.x + b.w)) + pad);
+		const y1 = Math.min(map.height, Math.max(...boxes.map((b) => b.y + b.h)) + pad);
+		return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+	}
 	const fit = $derived.by(() => {
 		if (!viewport) return 1;
-		const w = viewport / view.w;
-		const h = fill && viewportH > BAND * 3 ? (viewportH - BAND) / view.h : Infinity;
+		const t = editing && fitBox ? fitBox : view;
+		const w = viewport / t.w;
+		const h = fill && viewportH > BAND * 3 ? (viewportH - BAND) / t.h : Infinity;
 		return Math.min(editing || !fill ? 1 : 1.5, w, h);
 	});
+	// The first view (once the frame is measured) and the first box on an empty map take a fit.
+	let fitted = false;
+	let hadBoxes = false;
+	$effect(() => {
+		const has = boxes.length > 0;
+		const measured = viewport > 0;
+		if (!editing || !measured) return;
+		if (!fitted || (has && !hadBoxes)) {
+			fitted = true;
+			untrack(() => refit());
+		}
+		hadBoxes = has;
+	});
+	async function refit() {
+		fitBox = boxesBounds();
+		zoom = 1;
+		await tick();
+		if (!frame) return;
+		if (fitBox) frame.scrollTo((fitBox.x - view.x) * scale, (fitBox.y - view.y) * scale);
+		else frame.scrollTo(0, 0);
+		measure();
+	}
 	const scale = $derived(fit * zoom);
 
 	/** A pointer position in map units. */
@@ -178,6 +216,10 @@
 	}
 	const step = (f: number) => zoomTo(zoom * f);
 	function fitView() {
+		if (editing) {
+			refit();
+			return;
+		}
 		zoom = 1;
 		frame?.scrollTo(0, 0);
 	}
@@ -846,8 +888,16 @@
 					disabled={zoom <= 0.5}
 				/>
 				<IconButton icon="plus" label="Zoom in" onclick={() => step(1.25)} disabled={zoom >= 4} />
-				<IconButton icon="fit" label="Fit the whole map" onclick={fitView} disabled={zoom === 1} />
+				<IconButton
+					icon="fit"
+					label={editing ? 'Fit the boxes' : 'Fit the whole map'}
+					onclick={fitView}
+					disabled={zoom === 1 && !editing}
+				/>
 			</div>
+		{/if}
+		{#if editing && !boxes.length}
+			<p class="empty-hint">Pick a gear item on the right to add your first box.</p>
 		{/if}
 		{#if bigger && vis && boxes.length}
 			<!-- Where you are on a big map. Click or drag to move the view; scrolling the picture and
@@ -932,6 +982,19 @@
 	.pic {
 		position: relative;
 		min-width: 0;
+	}
+	/* Over an empty canvas: plain words, never focusable, gone once a box exists. */
+	.empty-hint {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		margin: 0;
+		padding: var(--s-4);
+		text-align: center;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		pointer-events: none;
 	}
 	.fill .pic {
 		flex: 1 1 auto;
