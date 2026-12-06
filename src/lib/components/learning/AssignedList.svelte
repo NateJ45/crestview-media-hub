@@ -5,6 +5,8 @@
 	// date beneath. Only a link gets a button (Mark done / Not done after all). Words are neutral;
 	// nothing here is red, and a passed date is a plain fact.
 	import { enhance } from '$app/forms';
+	import { menuAction } from '#lib/forms/enhance.js';
+	import { contextMenu, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { Badge, Button, IconTile } from '#lib/components/ui/index.js';
 	import Hidden from '#lib/components/ui/Hidden.svelte';
 	import {
@@ -41,7 +43,19 @@
 
 <ul class="assigned">
 	{#each items as it (it.id)}
-		<li class:done={it.state === 'done'}>
+		<li
+			class:done={it.state === 'done'}
+			use:contextMenu={() =>
+				it.kind === 'link'
+					? linkMenu(it.title, it.href, [
+							{
+								label: it.linkDoneAt ? 'Not done after all' : 'Mark done',
+								icon: 'check',
+								onselect: () => menuAction('?/tick', { id: it.id, done: it.linkDoneAt ? '0' : '1' })
+							}
+						])
+					: null}
+		>
 			<IconTile sem={SEM[it.kind]} />
 			<div class="what">
 				<a

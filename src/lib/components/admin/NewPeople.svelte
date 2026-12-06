@@ -5,6 +5,7 @@
 	import { Avatar, Button, Card, EmptyState, ProgressBar, StatusChip } from '../ui/index.js';
 	import { feelWords } from '#lib/first-sunday.js';
 	import { reveal } from '#lib/motion.js';
+	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 	import { longDate } from '#lib/team.js';
 	import type { NewPerson, NewStage } from '#lib/server/newcomer.js';
 
@@ -30,7 +31,7 @@
 {:else}
 	<ul class="grid" data-tour="new-people-list">
 		{#each people as p, i (p.rota)}
-			<li use:reveal={{ index: i }}>
+			<li use:reveal={{ index: i }} use:contextMenu={() => linkMenu(p.rota, href(p.rota))}>
 				<Card>
 					<div class="top">
 						<Avatar name={p.rota} size={40} />

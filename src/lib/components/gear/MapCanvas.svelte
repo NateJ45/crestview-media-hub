@@ -110,6 +110,24 @@
 	const step = (f: number) => (zoom = Math.min(4, Math.max(0.5, Math.round(zoom * f * 100) / 100)));
 
 	const ellipsis = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+	/** A box's name on up to two lines, broken between words (never mid-word unless one word is
+	 *  longer than the box). Anything past the second line ends on a whole word and "…"; the
+	 *  button over the box always carries the full name. */
+	function nameLines(s: string, max: number): string[] {
+		const lines: string[] = [];
+		let line = '';
+		for (const w of s.split(/\s+/).filter(Boolean)) {
+			const next = line ? `${line} ${w}` : w;
+			if (next.length <= max) line = next;
+			else if (!line) line = ellipsis(w, max);
+			else if (lines.length === 0) {
+				lines.push(line);
+				line = w.length > max ? ellipsis(w, max) : w;
+			} else return [lines[0], line.length < max ? `${line}…` : ellipsis(line, max)];
+		}
+		return line ? [...lines, line] : lines;
+	}
+	const LINE = 20;
 	const kindWords = (b: ViewBox) => (b.gear ? GEAR_KIND_WORDS[b.gear.kind] : 'Label');
 	const stateWords = (b: ViewBox) =>
 		b.gear && b.gear.state !== 'working'
@@ -288,6 +306,9 @@
 
 					{#each map.boxes as b (b.id)}
 						{@const photo = photoOf(b)}
+						{@const names = nameLines(boxName(b), maxChars(b))}
+						{@const lift = ((names.length - 1) * LINE) / 2}
+						{@const under = !!(lampWords(b) || STATUS_WORD[b.status])}
 						<g
 							class="box {b.status}"
 							class:picked={picked === b.id}
@@ -336,19 +357,29 @@
 								{/if}
 								<text
 									class="name"
-									x={textLeft(b)}
-									y={lampWords(b) || STATUS_WORD[b.status] ? b.h / 2 - 8 : b.h / 2}
 									text-anchor={b.gear ? 'start' : 'middle'}
 									dominant-baseline="central"
 								>
-									{ellipsis(boxName(b), maxChars(b))}
+									{#each names as n, i (i)}
+										<tspan x={textLeft(b)} y={(under ? b.h / 2 - 8 : b.h / 2) - lift + i * LINE}>
+											{n}
+										</tspan>
+									{/each}
 								</text>
 								{#if STATUS_WORD[b.status]}
-									<text class="status" x={textLeft(b)} y={b.h / 2 + 10} dominant-baseline="central">
+									<text
+										class="status"
+										x={textLeft(b)}
+										y={b.h / 2 + 10 + lift}
+										dominant-baseline="central"
+									>
 										{STATUS_WORD[b.status]}
 									</text>
 								{:else if b.gear && lampWords(b)}
-									<g class="lamp {b.gear.state}" transform="translate({textLeft(b)} {b.h / 2 + 3})">
+									<g
+										class="lamp {b.gear.state}"
+										transform="translate({textLeft(b)} {b.h / 2 + 3 + lift})"
+									>
 										{#if b.gear.state === 'watch'}
 											<path d="M7 1L13 12H1zM7 5.200v3M7 10v.1" />
 										{:else if b.gear.state === 'out'}

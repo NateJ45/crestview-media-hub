@@ -2763,6 +2763,10 @@ textarea.input {
 .my .b-first {
 	order: 7;
 }
+/* Pray now (the Daily Office opt-in, DESIGN.md "Faith across the hub"): quiet, so always last. */
+.my .b-pray {
+	order: 8;
+}
 .my .b-lead:not(:has(*)),
 .my .b-requests:not(:has(*)),
 .my .b-jobs:not(:has(*)),

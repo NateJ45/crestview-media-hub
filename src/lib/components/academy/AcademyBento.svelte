@@ -13,6 +13,8 @@
 		sem?: string;
 		/** Short facts beside the button: "Lesson 2 of 5", "A leader signs this off". */
 		facts?: string[];
+		/** A course's steps in order (lessons, then the final exam): "This course". */
+		outline?: { title: string; minutes: number; state: 'done' | 'next' | 'todo' }[];
 	}
 </script>
 
@@ -21,6 +23,7 @@
 	// kind as an icon tile, how far along it is in words and segments, one button and the facts
 	// beside it. Your own numbers only. docs/DESIGN.md "Academy", "Home".
 	import { Bento, BentoTile, Button, IconTile, ProgressBar, SegMeter } from '../ui/index.js';
+	import Icon from '../Icon.svelte';
 
 	let {
 		lead,
@@ -30,6 +33,21 @@
 		/** The job whose soft colour washes the lead tile (the next step's job). */
 		wash?: string;
 	} = $props();
+
+	// At most five steps of the outline: one done step before the next one, then what follows.
+	const SHOW = 5;
+	const steps = $derived.by(() => {
+		const all = lead?.outline ?? [];
+		if (all.length <= SHOW) return all;
+		const at = Math.max(0, all.findIndex((s) => s.state === 'next') - 1);
+		const start = Math.min(at, all.length - SHOW);
+		return all.slice(start, start + SHOW);
+	});
+	const hiddenAfter = $derived.by(() => {
+		const all = lead?.outline ?? [];
+		if (!steps.length) return 0;
+		return all.length - all.indexOf(steps[steps.length - 1]) - 1;
+	});
 </script>
 
 <div class="next">
@@ -55,6 +73,31 @@
 							{#if lead.note}<p class="sub">{lead.note}</p>{/if}
 						</div>
 					</div>
+					{#if steps.length}
+						<div class="after">
+							<p class="after-head">This course</p>
+							<ol class="after-list">
+								{#each steps as a, i (i)}
+									<li class="st-{a.state}" aria-current={a.state === 'next' ? 'step' : undefined}>
+										<span class="mark" aria-hidden="true">
+											{#if a.state === 'done'}<Icon name="check" size={14} stroke={2.4} />{/if}
+										</span>
+										<span class="a-title">{a.title}</span>
+										<span class="a-min">
+											{a.state === 'done'
+												? 'Done'
+												: a.state === 'next'
+													? 'Next'
+													: a.minutes
+														? `${a.minutes} min`
+														: ''}
+										</span>
+									</li>
+								{/each}
+							</ol>
+							{#if hiddenAfter > 0}<p class="a-more">and {hiddenAfter} more</p>{/if}
+						</div>
+					{/if}
 					<div class="foot">
 						{#if lead.bar && lead.bar.max <= 8 && !lead.bar.count?.includes('%')}
 							<SegMeter value={lead.bar.value} max={lead.bar.max} label={lead.bar.label} />
@@ -139,6 +182,69 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
+	/* "Still to go": the course's later lessons, quiet, on the title's left edge. */
+	.after {
+		display: grid;
+		gap: var(--s-1);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--ln);
+		min-width: 0;
+	}
+	.after-head,
+	.a-more {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.after-head {
+		font-weight: var(--w-bold);
+	}
+	.after-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+	}
+	.after-list li {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-1) 0;
+		min-width: 0;
+	}
+	/* Done: a filled tick; next: the accent ring; to do: a quiet ring. Always a word beside it. */
+	.mark {
+		display: grid;
+		place-items: center;
+		width: var(--s-5);
+		height: var(--s-5);
+		border-radius: var(--r-pill);
+		border: 2px solid var(--ink3);
+		color: var(--btnink);
+	}
+	.st-done .mark {
+		background: var(--btn);
+		border-color: var(--btn);
+	}
+	.st-next .mark {
+		border-color: var(--acc);
+	}
+	.st-next .a-title {
+		font-weight: var(--w-bold);
+	}
+	.st-done .a-title {
+		color: var(--ink2);
+	}
+	.a-title {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.a-min {
+		flex: none;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
 	@media (max-width: 719.98px) {
 		.title {
 			font-size: var(--t-xl);
@@ -146,6 +252,10 @@
 	}
 	/* Phone: one line of words, and the one button spans the foot of the card. */
 	@media (max-width: 639.98px) {
+		/* On a phone the card is not stretched beside anything: the outline stays on the course page. */
+		.after {
+			display: none;
+		}
 		.tile {
 			display: none;
 		}

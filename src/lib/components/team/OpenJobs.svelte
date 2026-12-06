@@ -4,7 +4,7 @@
 	// arrive-by, one small pill). "I can do this" stores an offer in the hub
 	// only (no Sheet write, nobody emailed); a coordinator puts you in. You can take it back,
 	// also with Undo in the toast that thanks you.
-	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
+	import { busyEnhance, menuAction, postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { Button, Card, ListRow, StatusChip } from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
@@ -81,7 +81,39 @@
 		<ul class="ui-list">
 			{#each shown as j (keyOf(j))}
 				{@const key = keyOf(j)}
-				<ListRow title={j.job} facts={factsOf(j)} size="dense">
+				<ListRow
+					title={j.job}
+					facts={factsOf(j)}
+					size="dense"
+					menu={() => ({
+						label: j.job,
+						groups: [
+							[
+								j.offer
+									? {
+											label: 'Take back',
+											icon: 'close',
+											onselect: () =>
+												menuAction(
+													'?/withdrawOffer',
+													{ offer: j.offer!.id, key },
+													'Offer taken back.'
+												)
+										}
+									: {
+											label: 'I can do this',
+											icon: 'plus',
+											onselect: () =>
+												menuAction(
+													'?/offer',
+													{ id: j.serviceId, slot: j.slot, key },
+													'Offer sent. A leader will put you in.'
+												)
+										}
+							]
+						]
+					})}
+				>
 					{#snippet leading()}
 						<DateTile date={j.date} tone={j.tone} />
 					{/snippet}

@@ -7,6 +7,8 @@
 	// table to a screen reader and the sentence above it says the same in words, so colour is
 	// never the only carrier.
 	import { enhance } from '$app/forms';
+	import { menuAction } from '#lib/forms/enhance.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { goto } from '$app/navigation';
 	import {
 		AreaChart,
@@ -201,7 +203,27 @@
 				</thead>
 				<tbody>
 					{#each day as r (`${r.service}|${r.platform}`)}
-						<tr>
+						<tr
+							use:contextMenu={() =>
+								data.canEdit
+									? {
+											label: `${r.service || 'Sunday'}, ${PLATFORM_WORDS[r.platform]}`,
+											groups: [
+												[
+													{
+														label: 'Remove',
+														icon: 'archive',
+														onselect: () =>
+															menuAction(
+																`?/archive&date=${r.date}&service=${encodeURIComponent(r.service)}&platform=${r.platform}`,
+																{}
+															)
+													}
+												]
+											]
+										}
+									: null}
+						>
 							<th scope="row" data-label="Service">{r.service || 'Sunday'}</th>
 							<td data-label="Where">{PLATFORM_WORDS[r.platform]}</td>
 							<td class="num" data-label="Busiest">{r.peak ?? 'Not yet'}</td>

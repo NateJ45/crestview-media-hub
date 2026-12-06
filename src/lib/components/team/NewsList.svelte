@@ -14,6 +14,7 @@
 	import Clamp from '#lib/components/ui/Clamp.svelte';
 	import { audienceWords, type Audience } from '#lib/announcements.js';
 	import { reveal } from '#lib/motion.js';
+	import { contextMenu, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 
 	let {
 		items,
@@ -56,7 +57,18 @@
 		<div class="feed">
 			{#each items as n, i (n.slug)}
 				<article id={n.slug} class="post" use:reveal={{ index: i }}>
-					<header>
+					<!-- The update's heading has its menu (the words below keep the browser's): its own
+					     link, and Edit for someone who may edit it. -->
+					<header
+						use:contextMenu={() =>
+							linkMenu(n.title, `${page.url.pathname}#${n.slug}`, [
+								canEditNewsFor(page.data.myRoles, n.audience) && {
+									label: 'Edit',
+									icon: 'edit' as const,
+									href: `/admin/news/${n.slug}`
+								}
+							])}
+					>
 						<p class="meta">
 							<time datetime={n.publishedAt}>{fmt(n.publishedAt, true)}</time>
 							<span class="dot" aria-hidden="true">·</span>

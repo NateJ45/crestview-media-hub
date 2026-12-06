@@ -5,13 +5,25 @@
 	// and live on the reading pages, with Biblica's notice). No streak, no count, no "you missed",
 	// nothing red; reading is for today and the page is always the same page tomorrow.
 	import { Card } from '#lib/components/ui/index.js';
-	import { SEASON_LOOK, type Season } from '#lib/church-year.js';
+	import { SEASON_LOOK, SEASON_NAME, type Season } from '#lib/church-year.js';
 	import { opening } from '#lib/faith/view.js';
+	import { sceneKey } from '#lib/faith/pray-now.js';
+	import { officeAt } from '#lib/faith/select.js';
+	import SeasonChip from '#lib/components/faith/SeasonChip.svelte';
 	import type { ModuleView } from '#lib/home/types.js';
 
-	let { view }: { view: Extract<ModuleView, { kind: 'faith' }> } = $props();
+	let {
+		view,
+		prayNow = false
+	}: {
+		view: Extract<ModuleView, { kind: 'faith' }>;
+		/** The Pray now module is on the page: it carries the office, so this card leaves it out. */
+		prayNow?: boolean;
+	} = $props();
 	const f = $derived(view.faith);
 	const season = $derived(SEASON_LOOK[f.year.season as Season]);
+	// The edge is the identity colour of the office the clock is in, as on the module and reader.
+	const scene = $derived(sceneKey(officeAt(view.hour), season));
 	// Morning's reading until the afternoon, Evening's from four o'clock (the church clock).
 	const spurgeon = $derived(
 		view.hour >= 16
@@ -26,12 +38,15 @@
 <Card
 	sem="faith"
 	title="Today’s reading"
-	figure={f.year.label}
 	link={{ href: '/my/faith', label: 'Open' }}
 	pad="md"
 	tour="home-faith"
 >
-	<div class="faith" data-season={season}>
+	<div class="faith" data-season={season} data-scene={scene}>
+		<p class="day">
+			<SeasonChip season={f.year.season as Season} />
+			{#if f.year.label !== SEASON_NAME[f.year.season as Season]}<span>{f.year.label}</span>{/if}
+		</p>
 		{#if f.sunday}
 			<section aria-label="This Sunday’s readings">
 				<h3 class="sub">Sunday’s readings</h3>
@@ -67,7 +82,7 @@
 		{/if}
 		<p class="foot">
 			<a href="/my/faith">All of today’s reading</a>
-			{#if f.office}
+			{#if f.office && !prayNow}
 				<a href="/my/office?office={f.office.id}">Pray {f.office.name}</a>
 			{/if}
 		</p>
@@ -76,11 +91,20 @@
 
 <style>
 	.faith {
-		border-inline-start: 3px solid var(--season-edge); /* raw-ok: a hairline rule, no width token */
+		border-inline-start: 3px solid var(--office-bg); /* raw-ok: a hairline rule, no width token */
 		padding-inline-start: var(--s-4);
 		display: grid;
 		gap: var(--s-4);
 		min-width: 0;
+	}
+	.day {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	section {
 		display: grid;

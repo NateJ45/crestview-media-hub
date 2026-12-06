@@ -43,6 +43,7 @@ import {
 	type FaithPrefs,
 	type PassageView
 } from '#lib/faith/view.js';
+import { prayNowView, type PrayNowView } from '#lib/faith/pray-now.js';
 import { getPublished } from './documents.js';
 import { docsForSunday } from './worship-docs.js';
 
@@ -52,6 +53,30 @@ type Meta = Record<string, unknown>;
 async function text(db: D1Database, slug: string): Promise<Meta | null> {
 	try {
 		return (await getPublished(db, FAITH_KIND, slug))?.meta ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/** True when the Daily Office texts are on file (the #devotions line links to it only then). */
+export async function officeOnFile(db: D1Database): Promise<boolean> {
+	return !!(await text(db, FAITH_SLUGS.office));
+}
+
+/**
+ * "Pray now" for the classic home (the home base builds it from its own faith data): null unless
+ * the person turned the Daily Office on, so most homes read one small row and nothing else.
+ * Never throws.
+ */
+export async function loadPrayNow(
+	db: D1Database,
+	today: string,
+	now: Date,
+	person: string
+): Promise<PrayNowView | null> {
+	try {
+		if (!(await faithPrefs(db, person)).office) return null;
+		return prayNowView(await loadFaith(db, today, now, person), churchHour(now));
 	} catch {
 		return null;
 	}
