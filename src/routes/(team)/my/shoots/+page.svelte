@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { countLabel } from '#lib/components/ui/zero.js';
 	// Shoots: the Creative team's board. Upcoming, Mine and Past are views (chips below 1024px,
-	// tabs from there; never columns, so nothing scrolls sideways on a phone). Each row is a date
-	// tile, the shoot, a photo or video chip beside its word, and the spots left. A one-kind shoot
+	// tabs from there; never columns, so nothing scrolls sideways on a phone). Each shoot is a
+	// `ShootCard` (date tile, title, time and place, kind, the spots as faces); what you have out
+	// and the field cards sit beside the list from 1280px (`today-cols`). A one-kind shoot
 	// with a free spot is taken in one tap from the row ("Take a spot": the same guarded claim, a
 	// toast, the row's words change in place); a both-kinds shoot opens the sheet at "Which would
 	// you shoot?". The sheet (from the right from 1024px) has the facts, the shot list, who has a
@@ -11,13 +12,10 @@
 	// never red. Nothing here emails anyone.
 	import { enhance } from '$app/forms';
 	import {
-		Badge,
 		Button,
 		EmptyState,
 		Field,
 		Hidden,
-		IconButton,
-		ListRow,
 		PageHeader,
 		Sheet,
 		StatusChip,
@@ -31,18 +29,18 @@
 		spotsLeft,
 		spotsWords,
 		timeWords,
-		type ShootJob,
-		type ShootKind
+		type ShootJob
 	} from '#lib/shoots.js';
-	import Icon from '#lib/components/Icon.svelte';
+
 	import FieldCardLink from '#lib/components/creative/FieldCardLink.svelte';
 	import WhereToStand from '#lib/components/creative/WhereToStand.svelte';
 	import ChatThread from '#lib/components/chat/ChatThread.svelte';
 	import TalkButton from '#lib/components/chat/TalkButton.svelte';
 	import WhatIHave from '#lib/components/gear/WhatIHave.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import DateTile from '#lib/components/team/DateTile.svelte';
-	import DayGroups from '#lib/components/team/DayGroups.svelte';
+	import ShootCard from '#lib/components/creative/ShootCard.svelte';
+	import OnTheDay from '#lib/components/creative/OnTheDay.svelte';
+
 	import Facts from '#lib/components/events/Facts.svelte';
 	import ShootPipeline from '#lib/components/team/ShootPipeline.svelte';
 	import { toast } from '#lib/toast.svelte.js';
@@ -96,7 +94,6 @@
 
 	let chatOpen = $state(false);
 
-	const tone = (k: ShootKind) => (k === 'video' ? 'video' : 'photo');
 	const mine = (s: Row) => s.claims.find((c) => c.mine);
 	type Done = {
 		result: { type: string; data?: Record<string, unknown> };
@@ -125,6 +122,17 @@
 				toast.show({ message: String(result.data?.message ?? 'That did not work.') });
 		};
 	};
+	const takeFromMenu = (s: Row) => {
+		if (s.kind === 'both') return show(s);
+		(document.getElementById(`take-${s.id}`) as HTMLFormElement | null)?.requestSubmit();
+	};
+	// The header's count: how many upcoming shoots still have a free spot.
+	const status = $derived.by(() => {
+		const n = data.upcoming.length;
+		if (!n) return undefined;
+		const open = data.upcoming.filter((s) => spotsLeft(s) > 0 && !mine(s)).length;
+		return `${n} coming up${open ? `, ${open} with a spot free` : ''}`;
+	});
 	const free = (s: Row) =>
 		data.canClaim && !mine(s) && !isClosed(s, data.today) && spotsLeft(s) > 0;
 	// The sheet's one primary: take a spot, or say the pictures are up.
@@ -148,104 +156,115 @@
 	<PageHeader
 		title="Shoots"
 		lede="Photo and video shoots for the Creative team. Take a spot, and say when your pictures are up."
-		menu={[
-			{ label: 'Photo field card', href: '/my/shoots/card/photo', icon: 'camera' },
-			{ label: 'Video field card', href: '/my/shoots/card/video', icon: 'video' },
-			{ label: 'Shot spots', href: '/my/shoots/spots', icon: 'pin' },
-			...(data.canManage
-				? [{ label: 'Post a shoot', href: '/admin/shoots', icon: 'edit' as const }]
-				: [])
-		]}
-	/>
-
-	<WhatIHave
-		kit={data.kit}
-		shoots={data.mine.filter((s) => s.date >= data.today)}
-		today={data.today}
-		canTake={data.canClaim}
-		leader={data.kitLeader}
+		{status}
+		primary={data.canManage
+			? { label: 'Post a shoot', icon: 'plus', href: '/admin/shoots' }
+			: undefined}
 	/>
 
 	<Tabs items={tabs} current={currentHref} label="Shoot views" phone="chips" />
 
-	{#if data.tab === 'pipeline'}
-		{#if data.pipelines.length}
-			<ShootPipeline rows={data.pipelines} />
-		{:else}
-			<EmptyState title="No recent shoots yet" icon="camera">
-				When a shoot has happened, this shows how far its pictures have got: uploaded, details,
-				released, on the social desk and posted.
-			</EmptyState>
-		{/if}
-	{:else if shown.length}
-		<DayGroups items={shown} today={data.today} label="Shoots, by day">
-			{#snippet row(s)}
-				{@const m = mine(s)}
-				<ListRow title={s.title} facts={[timeWords(s), s.place]}>
-					{#snippet leading()}
-						<DateTile date={s.date} tone={s.kind === 'both' ? 'none' : tone(s.kind)} />
-					{/snippet}
-					{#snippet status()}
-						<Badge tone={tone(s.kind)}>
-							<Icon name={s.kind === 'video' ? 'video' : 'camera'} size={14} />{KIND_WORDS[s.kind]}
-						</Badge>
-						{#if m?.uploadedAt}
-							<StatusChip state="state-done" label="You uploaded" />
-						{:else if m && isClosed(s, data.today)}
-							<StatusChip state="state-not-yet" label="Pictures not up yet" />
-						{:else if m}
-							<StatusChip state="state-confirmed" label="You have a spot" />
-						{:else if isClosed(s, data.today)}
-							<StatusChip label="Closed" />
-						{:else}
-							<StatusChip label={spotsWords(s)} />
-						{/if}
-					{/snippet}
-					{#snippet trailing()}
-						<!-- Every row ends with the same chevron, so the buttons line up row to row. -->
-						<span class="cluster tight">
-							{#if free(s) && s.kind !== 'both'}
-								<form method="POST" action="?/claim&id={s.id}" use:enhance={takeFromRow(s)}>
-									<Hidden fields={{ job: jobsFor(s.kind)[0] }} />
-									<Button
-										type="submit"
-										size="sm"
-										busy={rowBusy === s.id}
-										aria-label="Take a spot on {s.title}"
-									>
-										Take a spot
-									</Button>
-								</form>
-							{:else if free(s)}
-								<Button
-									type="button"
-									size="sm"
-									aria-label="Take a spot on {s.title}"
-									onclick={() => show(s)}
-								>
-									Take a spot
-								</Button>
-							{/if}
-							<IconButton icon="chevron" label="Details for {s.title}" onclick={() => show(s)} />
-						</span>
-					{/snippet}
-				</ListRow>
-			{/snippet}
-		</DayGroups>
-	{:else}
-		<EmptyState
-			title={data.tab === 'mine'
-				? 'You have no shoots yet'
-				: data.tab === 'past'
-					? 'No past shoots yet'
-					: 'No shoots posted yet'}
-			icon="camera"
-		>
-			{data.tab === 'mine'
-				? 'When you take a spot on a shoot, it shows here until your pictures are up.'
-				: 'When a leader posts a shoot, you will see it here and in For you.'}
-		</EmptyState>
-	{/if}
+	<div class="today-cols">
+		<div class="stack">
+			{#if data.tab === 'pipeline'}
+				{#if data.pipelines.length}
+					<ShootPipeline rows={data.pipelines} />
+				{:else}
+					<EmptyState title="No recent shoots yet" icon="camera">
+						When a shoot has happened, this shows how far its pictures have got: uploaded, details,
+						released, on the social desk and posted.
+					</EmptyState>
+				{/if}
+			{:else if shown.length}
+				<div class="stack" role="list" aria-label="Shoots">
+					{#each shown as s (s.id)}
+						{@const m = mine(s)}
+						{@const closed = isClosed(s, data.today)}
+						<div role="listitem">
+							<ShootCard
+								{s}
+								{closed}
+								onopen={() => show(s)}
+								menu={[
+									free(s) && {
+										label: 'Take a spot',
+										icon: 'plus',
+										onselect: () => takeFromMenu(s)
+									},
+									m && {
+										label: 'Field card',
+										icon: m.job === 'video' ? 'video' : 'camera',
+										href: `/my/shoots/card/${m.job}?shoot=${encodeURIComponent(s.id)}`
+									},
+									m &&
+										!closed && {
+											label: 'Add just this one to my calendar',
+											icon: 'calendar',
+											href: `/my/shoots/shoot.ics?id=${encodeURIComponent(s.id)}`
+										}
+								]}
+							>
+								{#snippet action()}
+									{#if free(s) && s.kind !== 'both'}
+										<form
+											id="take-{s.id}"
+											method="POST"
+											action="?/claim&id={s.id}"
+											use:enhance={takeFromRow(s)}
+										>
+											<Hidden fields={{ job: jobsFor(s.kind)[0] }} />
+											<Button
+												type="submit"
+												size="sm"
+												icon="plus"
+												busy={rowBusy === s.id}
+												aria-label="Take a spot on {s.title}"
+											>
+												Take a spot
+											</Button>
+										</form>
+									{:else if free(s)}
+										<Button
+											type="button"
+											size="sm"
+											icon="plus"
+											aria-label="Take a spot on {s.title}"
+											onclick={() => show(s)}
+										>
+											Take a spot
+										</Button>
+									{/if}
+								{/snippet}
+							</ShootCard>
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<EmptyState
+					title={data.tab === 'mine'
+						? 'You have no shoots yet'
+						: data.tab === 'past'
+							? 'No past shoots yet'
+							: 'No shoots posted yet'}
+					icon="camera"
+				>
+					{data.tab === 'mine'
+						? 'When you take a spot on a shoot, it shows here until your pictures are up.'
+						: 'When a leader posts a shoot, you will see it here and in For you.'}
+				</EmptyState>
+			{/if}
+		</div>
+		<div class="stack side">
+			<WhatIHave
+				kit={data.kit}
+				shoots={data.mine.filter((s) => s.date >= data.today)}
+				today={data.today}
+				canTake={data.canClaim}
+				leader={data.kitLeader}
+			/>
+			<OnTheDay />
+		</div>
+	</div>
 </div>
 
 {#snippet foot()}
