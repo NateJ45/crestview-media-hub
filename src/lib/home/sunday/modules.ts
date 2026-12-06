@@ -10,7 +10,7 @@ function phaseModule(id: ModuleId, phase: SundayPhase): ModuleDef {
 		id,
 		build(input, persona) {
 			if (input.phase !== phase || !input.sunday) return null;
-			return sundayView(persona, phase, input.sunday);
+			return sundayView(persona, phase, input.sunday, input.shootDay ?? null);
 		}
 	};
 }

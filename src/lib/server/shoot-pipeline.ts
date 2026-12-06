@@ -23,6 +23,7 @@ interface ShootRow {
 	date: string;
 	start: string;
 	title: string;
+	upload_by: string | null;
 }
 
 export interface PipelineRow {
@@ -30,6 +31,8 @@ export interface PipelineRow {
 	date: string;
 	start: string;
 	title: string;
+	/** When the pictures are due (a date), or null. */
+	uploadBy: string | null;
 	pipeline: Pipeline;
 }
 
@@ -59,7 +62,7 @@ async function inChunks<T>(
 export async function loadPipelines(db: D1Database, today: string): Promise<PipelineRow[]> {
 	const { results: shoots } = await db
 		.prepare(
-			`SELECT id, date, start, title FROM shoots
+			`SELECT id, date, start, title, upload_by FROM shoots
 			 WHERE status != 'archived' AND date >= ? AND date <= ?
 			 ORDER BY date DESC, start DESC`
 		)
@@ -102,6 +105,7 @@ export async function loadPipelines(db: D1Database, today: string): Promise<Pipe
 		date: s.date,
 		start: s.start,
 		title: s.title,
+		uploadBy: s.upload_by,
 		pipeline: pipelineOf(s, pc, media, pp, today)
 	}));
 }

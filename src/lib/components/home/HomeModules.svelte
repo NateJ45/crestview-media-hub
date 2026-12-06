@@ -19,6 +19,7 @@
 	import type { PlacedCell } from '#lib/home/layout.js';
 	import { shortDate } from '#lib/team.js';
 	import SundayMode from '#lib/components/home/SundayMode.svelte';
+	import ShootDayCard from '#lib/components/home/ShootDayCard.svelte';
 	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
 	import type { HereState } from '#lib/arrivals.js';
 	import type { LiveState } from '#lib/live-run.js';
@@ -84,6 +85,7 @@
 	const inviteView = $derived(find('invite'));
 	const setUpView = $derived(find('set-up'));
 	const sundayView = $derived(find('sunday') as SundayView | undefined);
+	const shootDayView = $derived(find('shoot-day'));
 	// How tall today's reading stands: one for each part it draws (layout.ts "Tucking").
 	const faithParts = $derived(
 		faithView
@@ -219,6 +221,8 @@
 	{#if c.key === 'sunday' && sundayView}
 		<SundayMode view={sundayView} {here} {live} {preview} />
 		{#if teamFirst}{@render head()}{/if}
+	{:else if c.key === 'shoot-day' && shootDayView}
+		<ShootDayCard day={shootDayView.day} {preview} />
 	{:else if c.key === 'ticket'}
 		{@render ticket({ empty: nextView?.empty ?? false })}
 		{#if !hasLater}{@render later()}{/if}

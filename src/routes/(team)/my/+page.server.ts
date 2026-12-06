@@ -40,6 +40,8 @@ import { previewFor } from '#lib/home/preview.js';
 import { can } from '#lib/capabilities.js';
 import { liveState } from '#lib/server/live-view.js';
 import { homePhaseFor, loadSundayData } from '#lib/server/home-sunday.js';
+import { loadShootDay } from '#lib/server/home-shoot-day.js';
+import type { ShootDayData } from '#lib/home/shoot-day.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { MySundaysData, ThisSundayData } from '#lib/server/team-sundays.js';
 import { passkeyLater, passkeyOfferFor } from '#lib/server/passkey-offer.js';
@@ -125,7 +127,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		newcomer,
 		here,
 		passkeyOffer,
-		crew
+		crew,
+		shootDay
 	] = await Promise.all([
 		focusP,
 		rotaP,
@@ -160,7 +163,12 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 					now
 				),
 		// The ticket's "Crew chat" way (team chat step 3): empty while teamChat is off.
-		at ? [] : crewLinksFor(env.DB, viewerOf(locals), now)
+		at ? [] : crewLinksFor(env.DB, viewerOf(locals), now),
+		// A spot on a shoot today (or tomorrow after 5pm): one query, the shoot-day lead. Only
+		// people on the Roster hold spots, so a guest's typed name never matches a claim.
+		can(locals.roles, 'team.enter') && can(locals.roles, 'shoots.read')
+			? loadShootDay(env.DB, rota, now)
+			: null
 	]);
 	const events = eventRows.map((m) => ({
 		id: m.event.id,
@@ -183,6 +191,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 				week: url.searchParams.has('week'),
 				sundays: withFirst,
 				team,
+				shootDay,
 				plan: newcomer.plan,
 				welcome: !!newcomer.welcome,
 				path,
@@ -198,6 +207,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 			: null;
 	return {
 		home,
+		shootDay,
 		live,
 		crew: crew.filter((c) => c.mine && c.phase === 'open'),
 		preview: at
@@ -242,6 +252,7 @@ async function homeFor(
 		week: boolean;
 		sundays: MySundaysData;
 		team: ThisSundayData;
+		shootDay: ShootDayData | null;
 		plan: Parameters<typeof homeNext>[1];
 		welcome: boolean;
 		path: { title: string; label: string; job: string } | null;
@@ -301,7 +312,8 @@ async function homeFor(
 			now,
 			data,
 			phase,
-			sunday
+			sunday,
+			shootDay: i.shootDay
 		});
 		return { modules, installHint: setUp === 'install', phase };
 	} catch (e) {

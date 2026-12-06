@@ -16,6 +16,7 @@
 	import { sundayShelved } from '#lib/sunday-shelf.js';
 	import LiveHelp from '../live/LiveHelp.svelte';
 	import DayHelp from './DayHelp.svelte';
+	import ShootDayCard from './ShootDayCard.svelte';
 	import { JOB_ICON } from '#lib/cue-grid.js';
 	import { LiveRunClient, liveSocket } from '#lib/live-run-client.svelte.js';
 	import { plural } from '#lib/format.js';
@@ -238,6 +239,9 @@
 							/>
 						</ul>
 					</Card>
+				{:else if b.type === 'shoot' && b.day}
+					<!-- A shoot the viewer holds a spot on rides with their station: the full card. -->
+					<ShootDayCard day={b.day} {preview} />
 				{:else if b.type === 'shoot'}
 					<Card sem="shoots" title="Today's shoot" pad="md">
 						{#if b.shoot}

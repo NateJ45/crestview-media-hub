@@ -83,6 +83,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				date: r.date,
 				title: r.title,
 				when: timeWords({ start: r.start, endTime: null }),
+				uploadBy: r.uploadBy,
 				pipeline: r.pipeline
 			})),
 		[]

@@ -209,7 +209,12 @@
 					<Skeleton variant="rows" lines={4} label="Loading the pipeline" />
 				{:then rows}
 					{#if rows.length}
-						<ShootPipeline {rows} />
+						<ShootPipeline
+							rows={rows.map((r) => ({
+								...r,
+								uploadWords: uploadByWords(r, data.today, fmtDay)
+							}))}
+						/>
 					{:else}
 						<EmptyState title="No recent shoots yet" icon="camera">
 							When a shoot has happened, this shows how far its pictures have got: uploaded,

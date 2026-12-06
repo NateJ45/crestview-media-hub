@@ -3,6 +3,7 @@
 // here compares a time: the phase comes from `homePhase` (src/lib/service-day.ts).
 import type { LampState } from '#lib/service-status.js';
 import type { JobTone } from '#lib/team.js';
+import type { ShootDayData } from '../shoot-day.js';
 
 /** One of the viewer's own jobs on the service day. */
 export interface SundayJob {
@@ -83,7 +84,8 @@ export type SundayBlock =
 	| { type: 'with'; people: { name: string; role: string; tone: JobTone; service: string }[] }
 	| { type: 'stream'; stream: SundayData['stream'] }
 	| { type: 'order'; orderIn: boolean }
-	| { type: 'shoot'; shoot: SundayData['shoot']; shots: string[] }
+	/** Today's shoot. With `day` (the viewer holds a spot on one) it is the full shoot-day card. */
+	| { type: 'shoot'; shoot: SundayData['shoot']; shots: string[]; day?: ShootDayData }
 	| { type: 'desk'; posts: SundayData['desk']; clips: number }
 	| {
 			type: 'coordinator';

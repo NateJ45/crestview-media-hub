@@ -80,6 +80,10 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 	const cells: Cell[] = [];
 	for (const m of modules) {
 		switch (m.id) {
+			case 'shoot-day':
+				// The shoot-day lead: the full width, right under the greeting.
+				cells.push({ key: 'shoot-day', want: 12, tablet: 12 });
+				break;
 			case 'sunday-eve':
 			case 'sunday-arrive':
 			case 'sunday-during':
