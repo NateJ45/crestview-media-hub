@@ -31,6 +31,10 @@
 		ending: 'Still showing: home is a little behind the room.',
 		ended: 'Ended at home too.'
 	};
+	// The room, then Subsplash, then a viewer at home: where the picture has got to.
+	const PATH = ['In the room', 'On Subsplash', 'At home'];
+	const REACHED: Record<FarEnd, number> = { off: 0, arriving: 1, live: 3, ending: 3, ended: 3 };
+	const reached = $derived(REACHED[state]);
 </script>
 
 <!-- A tap here is a shortcut for pointers; the region list is the keyboard path. -->
@@ -61,6 +65,18 @@
 		<div class="words">
 			<p class="said" aria-live="polite">{WORDS[state]}</p>
 			{#if state === 'arriving'}<p class="real">{FAR_END.realWords}</p>{/if}
+			<!-- How far the stream has got, in words beside each dot (never colour alone). -->
+			<ol class="path" aria-label="How far the stream has got">
+				{#each PATH as p, i (p)}
+					<li class:done={i < reached} class:now={i === reached}>
+						<span class="dot" aria-hidden="true">
+							{#if i < reached}<Icon name="check" size={12} />{/if}
+						</span>
+						<span>{p}</span>
+						{#if i === reached}<span class="visually-hidden">(it is here)</span>{/if}
+					</li>
+				{/each}
+			</ol>
 		</div>
 	</div>
 </section>
@@ -169,6 +185,65 @@
 	.real {
 		margin: 0;
 		font-size: var(--t-sm);
+	}
+	.said {
+		font-size: var(--t-base);
+		font-weight: var(--w-semi);
+	}
+	.path {
+		display: grid;
+		gap: var(--s-2);
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	/* Narrow: one row under the picture, so the checklist after it stays close. */
+	@container (max-width: 33.98rem) {
+		.path {
+			grid-auto-flow: column;
+			justify-content: start;
+			column-gap: var(--s-4);
+		}
+	}
+	.path li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.path .dot {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: var(--s-4);
+		height: var(--s-4);
+		border: 2px solid var(--ln2);
+		border-radius: 50%;
+		background: var(--sf);
+		transition:
+			background-color var(--dur-swap) var(--ease-out),
+			border-color var(--dur-swap) var(--ease-out);
+	}
+	.path li.done {
+		color: var(--ink);
+	}
+	.path li.done .dot {
+		border-color: var(--acc);
+		background: var(--acc);
+		color: var(--btnink);
+	}
+	.path li.now {
+		color: var(--ink);
+		font-weight: var(--w-bold);
+	}
+	.path li.now .dot {
+		border-color: var(--acc);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.path .dot {
+			transition: none;
+		}
 	}
 	.real {
 		color: var(--ink2);
