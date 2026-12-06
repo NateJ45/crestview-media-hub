@@ -101,6 +101,10 @@
 			.find((m) => m.tone === 'photo' || m.tone === 'video')?.tone ?? null
 	);
 	const ring = $derived(checklistRing(data.ready));
+	// A later day opened from My Sundays keeps its own order page too.
+	const orderHref = $derived(
+		data.picked ? `/my/this-sunday/order?date=${data.picked}&back=ahead` : '/my/this-sunday/order'
+	);
 	const checklistHref = $derived(
 		data.mineId ? `/my/checklist?id=${encodeURIComponent(data.mineId)}` : '/my/checklist'
 	);
@@ -339,6 +343,17 @@
 							{#if recapHref}<a href={recapHref}>Today's recap</a>{/if}
 						</p>
 					{/if}
+					{#if data.picked}
+						<p class="after" role="note">
+							You're looking ahead. <a href="/my/this-sunday">Back to this Sunday</a>
+						</p>
+					{:else if data.myNext}
+						<p class="after" role="note">
+							You're not on this one. You're next on {longDate(data.myNext.date)}
+							({data.myNext.roles.join(', ')}).
+							<a href="/my/this-sunday?date={data.myNext.date}">See that day</a>
+						</p>
+					{/if}
 					{#if data.specialFirst}
 						<p class="after" role="note">
 							A special service comes first, on {longDate(data.specialFirst)}.
@@ -368,7 +383,7 @@
 						</div>
 					{/if}
 					{#if run}
-						<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/this-sunday/order" />
+						<LiveNow {lr} jobs={lr.state.mine} {orderHref} />
 					{/if}
 
 					{#if mine.length && !run}
@@ -424,7 +439,7 @@
 							<!-- The way into the order page (cue grid, list, the planner's document) stays in reach
 							     for everyone with a job: quiet, under the checklist. -->
 							<div class="lead-more">
-								<Button variant="secondary" size="sm" icon="list" href="/my/this-sunday/order">
+								<Button variant="secondary" size="sm" icon="list" href={orderHref}>
 									{orderLabel}
 								</Button>
 								{#if cardJob}
@@ -454,7 +469,7 @@
 						<!-- This week's documents, near the top for everyone: the planner's own files. -->
 						<div class="docs">
 							{#if sundayLabel}<p class="docs-for">For {sundayLabel}</p>{/if}
-							<WorshipDocs week={data.worship} orderHref="/my/this-sunday/order" />
+							<WorshipDocs week={data.worship} {orderHref} />
 						</div>
 					{/if}
 
@@ -521,7 +536,7 @@
 							service={stripService}
 							order={data.usual[stripService]}
 							{weekIn}
-							href="/my/this-sunday/order"
+							href={orderHref}
 						/>
 					{/if}
 				{/if}
@@ -580,7 +595,7 @@
 										My field card
 									</Button>
 								{/if}
-								<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
+								<Button variant="secondary" full icon="list" href={orderHref}>
 									{orderLabel}
 								</Button>
 								{#if data.mineId && !allDone}
@@ -629,7 +644,7 @@
 									: 'For this Sunday'}
 							</h2>
 							<div class="acts">
-								<Button variant="secondary" full icon="list" href="/my/this-sunday/order">
+								<Button variant="secondary" full icon="list" href={orderHref}>
 									{orderLabel}
 								</Button>
 							</div>
@@ -690,11 +705,13 @@
 							{#if sundayLabel && mine.length}
 								<h2><Icon name="list" size={18} stroke={2.3} />For {sundayLabel}</h2>
 							{/if}
-							<WorshipDocs week={data.worship} orderHref="/my/this-sunday/order" bare />
+							<WorshipDocs week={data.worship} {orderHref} bare />
 						</section>
 					{/if}
 
-					<p class="foot">Can't come? The leaders sort it out.</p>
+					{#if data.mineId}
+						<p class="foot">Can't come? The leaders sort it out.</p>
+					{/if}
 					<div class="fade" aria-hidden="true"></div>
 				</div>
 			{/if}

@@ -19,6 +19,13 @@ import { passkey } from '@better-auth/passkey';
 import { SHARED_HEADER } from '#lib/shared-computer.js';
 import { audit } from './db.js';
 import { accessByEmail } from './sign-in-access.js';
+import {
+	childFirstName,
+	childLinkId,
+	getLink,
+	guardianAddress,
+	isChildAddress
+} from './guardians.js';
 import { LIMITS, hit, limitKey } from './signin-limits.js';
 
 /** Sessions last six months and slide forward once a day while someone uses the app. */
@@ -37,7 +44,14 @@ export const SHARED_SECONDS = 60 * 60 * 12;
  *  by the sign-in page on a passkey sign-in. */
 export { SHARED_HEADER };
 
-export type SendSignIn = (email: string, url: string, code?: string) => Promise<void>;
+/** `child` is the child's first name when the email goes to a guardian for a linked child
+ *  (contract 1.13): `email` is then the guardian's real address, never the child's synthetic one. */
+export type SendSignIn = (
+	email: string,
+	url: string,
+	code?: string,
+	child?: string
+) => Promise<void>;
 
 export interface AuthDeps {
 	/** Database Better Auth stores its tables in (the D1 binding, or node:sqlite in tests). */
@@ -122,6 +136,11 @@ function sharedComputer(): BetterAuthPlugin {
 						if (current && isSharedSession(current.session)) {
 							throw new APIError('FORBIDDEN', { message: 'Not on a shared computer' });
 						}
+						// A linked child signs in through their guardian's inbox every time: a passkey
+						// would let a device skip it.
+						if (current && isChildAddress(current.user.email)) {
+							throw new APIError('FORBIDDEN', { message: 'Not for a linked child' });
+						}
 					})
 				}
 			],
@@ -178,8 +197,33 @@ export function buildAuth(deps: AuthDeps) {
 		return self.api.createVerificationOTP({ body: { email, type: 'sign-in' } });
 	}
 
+	/** A linked child signing in (docs/REFERENCE.md "Signing in through a guardian"): `email` is the
+	 *  child's synthetic address. The one email goes to the guardian's real address, saying who is
+	 *  signing in. Nothing resolves = nothing sent and no sign. Never logs an address or a code. */
+	async function sendChildSignIn(email: string, url: string) {
+		const id = childLinkId(email);
+		const link = id === null ? null : await getLink(rotaDb, id);
+		const person = link ? await allowed(email) : null;
+		const to = link && person ? await guardianAddress(rotaDb, link) : null;
+		if (!link || !person || !to) {
+			await audit(rotaDb, 'app', 'sign-in refused', { reason: 'not allowed' });
+			return;
+		}
+		const keyed = email.trim().toLowerCase();
+		if (
+			!(await hit(rotaDb, await limitKey('send-email', keyed), LIMITS.sendPerEmail)) ||
+			!(await hit(rotaDb, await limitKey('send-guardian', to), LIMITS.sendPerGuardian))
+		) {
+			await audit(rotaDb, 'app', 'sign-in email limited', { link: link.id });
+			return;
+		}
+		await deps.send(to, url, await newCode(keyed), childFirstName(person.name) || undefined);
+		await audit(rotaDb, 'app', 'sign-in link sent', { link: link.id });
+	}
+
 	/** Roster check, the per-address limit, then the one email with the link and the code. */
 	async function sendSignIn(email: string, url: string) {
+		if (isChildAddress(email)) return sendChildSignIn(email, url);
 		const person = await allowed(email);
 		if (!person) {
 			// Same answer to the browser either way; only the audit knows.

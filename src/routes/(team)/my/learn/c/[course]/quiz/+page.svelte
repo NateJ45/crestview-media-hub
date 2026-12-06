@@ -14,6 +14,11 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// "Lesson n done" is for arriving; once the exam has been marked it never comes back on a retry.
+	let tried = $state(false);
+	$effect(() => {
+		if (form && 'marked' in form) tried = true;
+	});
 	// Home's "Pick up where you left off": the server ignores it once the exam is passed.
 	onMount(() => markResume({ kind: 'exam', course: data.course.slug }));
 	const q = $derived(data.quiz);
@@ -41,7 +46,7 @@
 
 	<CheckingNote show={data.beingChecked} />
 
-	{#if data.justDone && !marked}
+	{#if data.justDone && !tried}
 		<LessonDone n={data.justDone.n} done={data.justDone.done} total={data.justDone.total} toQuiz />
 	{/if}
 
@@ -54,6 +59,9 @@
 		xp={form && 'xp' in form ? (form.xp ?? 0) : 0}
 		look={form && 'look' in form ? (form.look ?? []) : []}
 		message={form && 'message' in form ? form.message : ''}
-		onagain={() => (form = null)}
+		onagain={() => {
+			tried = true;
+			form = null;
+		}}
 	/>
 </div>

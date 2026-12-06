@@ -6,11 +6,18 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Card, EmptyState, Field } from '#lib/components/ui/index.js';
 	import { agoWords } from '#lib/admin-queue.js';
+	import ChildDevices from '#lib/components/team/ChildDevices.svelte';
 
 	type Props = {
 		data: {
 			asks: { id: number; name: string; jobs: string; askedAt: string; who: string }[];
-			linked: { id: number; child: string; who: string; adult?: boolean }[];
+			linked: {
+				id: number;
+				child: string;
+				who: string;
+				adult?: boolean;
+				devices: { id: string; name: string; lastSeen: string; shared: boolean }[];
+			}[];
 			roster: string[];
 		};
 		form?: { id?: number; message?: string } | null;
@@ -130,6 +137,14 @@
 							<input type="hidden" name="id" value={l.id} />
 							<Button type="submit" variant="secondary" size="sm">End the link</Button>
 						</form>
+						<div class="devs">
+							<ChildDevices
+								name={l.child.trim().split(/\s+/)[0] || l.child}
+								linkId={l.id}
+								devices={l.devices}
+								action="?/signOut"
+							/>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -158,6 +173,9 @@
 	.asks li.row {
 		grid-template-columns: 1fr auto;
 		align-items: center;
+	}
+	.devs {
+		grid-column: 1 / -1;
 	}
 	.btns {
 		display: flex;

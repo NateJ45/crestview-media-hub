@@ -18,7 +18,7 @@ import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { getHubSettings } from './hub-settings.js';
 import { minorKey } from '#lib/minors.js';
 import { chipsFor, isNewcomer, nameTone, topChip, type RoleChip } from '#lib/chat-roles.js';
-import { minorsNow } from './minors.js';
+import { chatMinorsNow } from './minors.js';
 import { loadDirectory, loadFaces } from './profiles.js';
 import { guestLeaders, type GuestLeader } from './chat-leaders.js';
 import { statusesFor } from './chat-notify.js';
@@ -72,7 +72,7 @@ async function base(db: D1Database, salt: string, now: Date): Promise<Base> {
 		// moderate false: the hidden flags are for coordinators on /my/team, never for chat.
 		loadDirectory(db, { person: '', moderate: false }),
 		loadFaces(db).catch(() => ({}) as Faces),
-		minorsNow(db),
+		chatMinorsNow(db),
 		guestLeaders(db),
 		db
 			.prepare(`SELECT person, first_seen FROM newcomer_welcome ORDER BY first_seen DESC LIMIT 200`)

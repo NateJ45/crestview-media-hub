@@ -182,7 +182,11 @@
 			{/if}
 
 			<p class="pa-text mastery">
-				<strong>{needs.done} of {needs.total}</strong> steps to sign-off
+				{#if path.level === 'Trained'}
+					You're Trained on this job. The steps are here if you want a refresher.
+				{:else}
+					<strong>{needs.done} of {needs.total}</strong> steps done
+				{/if}
 			</p>
 			<PathTrack steps={path.steps} nextId={path.nextId} onpick={pick} />
 
@@ -338,23 +342,23 @@
 		</div>
 
 		{#snippet aside()}
-			<Card title={path.title} job={path.tone as Tone}>
+			<Card title={path.level === 'Trained' ? path.label : path.title} job={path.tone as Tone}>
 				{#snippet action()}
 					{#if can(page.data.myRoles, 'training.edit')}
 						<EditThis href="/admin/paths/{path.job}" />
 					{/if}
 				{/snippet}
 				<div class="pa-words">
-					<strong>{stepsLeftWords(needs.left)}</strong>
+					<strong>{path.level === 'Trained' ? 'Trained' : stepsLeftWords(needs.left)}</strong>
 					<span class="pa-flex">
-						The Training tab says:
+						Your level on the rota:
 						<Badge tone={levelTone(path.level)}>{path.level || 'Not filled in yet'}</Badge>
 					</span>
 				</div>
-				{#if needs.next}
+				{#if needs.next && path.level !== 'Trained'}
 					<p class="pa-text"><span>Next:</span> {needs.next.title}</p>
 				{/if}
-				{#if needs.signOff}<p class="pa-text">{needs.signOff}</p>{/if}
+				{#if needs.signOff && path.level !== 'Trained'}<p class="pa-text">{needs.signOff}</p>{/if}
 			</Card>
 		{/snippet}
 	</PageAside>

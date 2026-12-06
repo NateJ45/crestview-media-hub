@@ -71,7 +71,7 @@ export function pathNeeds(
 		next: open[0] ?? null,
 		courses: [...new Set(steps.filter((s) => s.kind === 'course' && s.ref).map((s) => s.ref))],
 		signOff: coordinator
-			? `${leaders.names} ${leaders.one ? 'signs' : 'sign'} off the ${coordinator === 1 ? 'Sunday step' : `${coordinator} Sunday steps`} when you have done it${coordinator === 1 ? '' : ' each'}.`
+			? `${leaders.names} ${leaders.one ? 'signs' : 'sign'} off the ${coordinator === 1 ? 'Sunday step' : `${coordinator} Sunday steps`} once you have done ${coordinator === 1 ? 'it' : 'each one'}.`
 			: ''
 	};
 }

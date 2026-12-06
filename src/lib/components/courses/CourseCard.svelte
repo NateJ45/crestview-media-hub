@@ -64,7 +64,7 @@
 			status={progress.passed
 				? 'Quiz passed'
 				: progress.best !== null
-					? `Best quiz score ${progress.best}%`
+					? `Best exam score ${progress.best}%`
 					: undefined}
 			statusTone={progress.passed ? 'ok' : 'neutral'}
 		/>

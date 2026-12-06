@@ -26,6 +26,7 @@ import { checkPhone, oneLine } from '#lib/profiles.js';
 import { dayDate } from '#lib/team.js';
 import { parseCoordinators } from './access.js';
 import { crewsBetween } from './events.js';
+import { linkedChildNames } from './guardians.js';
 import { addDays, audit, getMeta, listPeople, servicesInRange, todayIso } from './db.js';
 
 /** How far ahead the supervision prompts look. */
@@ -142,6 +143,35 @@ export async function minorsNow(
 			{ ...toMinor(r), guardianOnFile: hasGuardian(r) }
 		])
 	);
+}
+
+/**
+ * Everyone the CHAT gates treat as under 18: the people under 18 today (`minorsNow`) plus every
+ * person with a LIVE guardian link, even with no `minors` record yet (docs/REFERENCE.md "Linked
+ * children"). The one place that says so: team chat, direct messages, `roomMayBeRead`, the AI
+ * helpers and pictures all ask this or `isMinorNow`, never a list of their own. A link with no
+ * record is a bare entry (consent unanswered, no detail). An ended link drops out at once.
+ */
+export async function chatMinorsNow(
+	db: D1Database,
+	today = todayIso()
+): Promise<Map<string, MinorSummary>> {
+	const map = await minorsNow(db, today);
+	for (const child of await linkedChildNames(db)) {
+		const key = minorKey(child);
+		if (map.has(key)) continue;
+		const none = (): Stamped => ({ value: null, by: '', at: null });
+		map.set(key, {
+			person: child,
+			turns18: '',
+			consent: { team: none(), website: none(), social: none() },
+			sharing: none(),
+			markedBy: '',
+			markedAt: '',
+			guardianOnFile: false
+		});
+	}
+	return map;
 }
 
 /** One person's record WITH the guardian's details: `minors.read` pages only. */
@@ -708,5 +738,7 @@ export async function isMinorNow(
 	today = todayIso()
 ): Promise<boolean> {
 	if (!person.trim()) return false;
-	return (await liveRow(db, person, today)) !== null;
+	if ((await liveRow(db, person, today)) !== null) return true;
+	// A live guardian link counts as under 18 for chat even with no record yet (chatMinorsNow).
+	return (await linkedChildNames(db)).some((c) => minorKey(c) === minorKey(person));
 }

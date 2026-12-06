@@ -6,14 +6,16 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const back = $derived(
-		data.picked
-			? {
-					href: page.url.searchParams.get('back') === 'past' ? '/my/rota?when=past' : '/my/rota',
-					label: 'Full rota'
-				}
-			: { href: '/my/this-sunday', label: 'This Sunday' }
-	);
+	// Back to where the day was picked: My Sundays' ticket, This Sunday looking ahead, or the
+	// Full rota.
+	const back = $derived.by(() => {
+		if (!data.picked) return { href: '/my/this-sunday', label: 'This Sunday' };
+		const from = page.url.searchParams.get('back');
+		if (from === 'home') return { href: '/my', label: 'My Sundays' };
+		if (from === 'ahead')
+			return { href: `/my/this-sunday?date=${data.picked}`, label: 'This Sunday' };
+		return { href: from === 'past' ? '/my/rota?when=past' : '/my/rota', label: 'Full rota' };
+	});
 </script>
 
 <OrderSheet

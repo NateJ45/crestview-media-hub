@@ -4,6 +4,7 @@ import { env } from 'cloudflare:workers';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { CODE_SECONDS } from '#lib/server/auth.js';
 import { safeNext } from '#lib/server/access.js';
+import { isChildAddress } from '#lib/server/guardians.js';
 import {
 	CODE_PROBLEMS,
 	decodePending,
@@ -35,7 +36,12 @@ export const load: PageServerLoad = ({ locals, cookies, setHeaders }) => {
 	const p = pendingOf(cookies);
 	if (locals.user) redirect(303, p?.next ?? '/my');
 	if (!p) redirect(303, '/sign-in');
-	return { email: p.email, shared: p.shared };
+	// A linked child's address is never shown (it is synthetic); the screen words it for a guardian.
+	return {
+		email: isChildAddress(p.email) ? '' : p.email,
+		forChild: isChildAddress(p.email),
+		shared: p.shared
+	};
 };
 
 export const actions: Actions = {
@@ -71,7 +77,7 @@ export const actions: Actions = {
 				ip: ipOf(getClientAddress),
 				headers: request.headers
 			},
-			p
+			{ ...p, child: isChildAddress(p.email) }
 		);
 		if (!r.ok) {
 			return fail(r.problem === 'limited' ? 429 : 500, {

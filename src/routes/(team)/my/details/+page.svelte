@@ -23,6 +23,7 @@
 	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import OwnRecord from '#lib/components/minors/OwnRecord.svelte';
 	import GuardianCard from '#lib/components/team/GuardianCard.svelte';
+	import ChildDevices from '#lib/components/team/ChildDevices.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -159,6 +160,14 @@
 		{:else if data.under18}
 			<OwnRecord view={data.under18} />
 		{/if}
+		{#if data.actingDevices}
+			<ChildDevices
+				name={(page.data.acting ?? '').trim().split(/\s+/)[0] || 'Their'}
+				linkId={data.actingDevices.id}
+				devices={data.actingDevices.devices}
+				action="?/signOutChild"
+			/>
+		{/if}
 		{#if data.guardian && !data.under18}
 			<GuardianCard children={data.guardian.children} asks={data.guardian.asks} />
 		{/if}
@@ -179,6 +188,7 @@
 								{#each awayRows as a (a.id)}
 									<ListRow
 										title={dayDate(a.date)}
+										metaLines={2}
 										meta={a.note ||
 											(a.jobs ? `You're on ${a.jobs}` : a.away ? "You're away" : 'Free')}
 									>

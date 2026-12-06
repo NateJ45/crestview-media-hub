@@ -628,7 +628,7 @@ export function nextQuests(input: QuestInput, max = 3): Quest[] {
 			picks.push({
 				id: `quiz:${c.slug}`,
 				type: 'quiz',
-				title: retake ? `Try the ${c.title} quiz again` : `Take the ${c.title} quiz`,
+				title: retake ? `Try the exam again: ${c.title}` : `Take the exam: ${c.title}`,
 				where: c.title,
 				xp: XP_SOURCES.quiz.points + (retake ? 0 : XP_SOURCES['quiz-first'].points),
 				href: `/my/learn/c/${c.slug}/quiz`
