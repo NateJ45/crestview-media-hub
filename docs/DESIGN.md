@@ -2426,14 +2426,22 @@ The volunteer's reading pages, redone so each uses the width and none ends on ha
 
 - **Home, tucking** (`src/lib/home/layout.ts`, 1280px up): today's reading is a tall card. The
   short cards that follow the [short card, reading] pair (Chat, Something's wrong, What's new,
-  Next up) are tucked under the short one in its column, and the reading spans those rows. How
-  many tuck follows how many parts the reading draws (`faithParts`, at most two), so a one-part
-  reading tucks nothing. The cards of the tucked column fill their rows (`fill`), so both
-  columns end on one line. DOM order is unchanged and the tablet widths never change.
+  Next up) are tucked under the short one: `HomeModules` draws that short card and the tucked
+  ones as ONE column (`stack` on the head cell) beside the reading. How many tuck follows how
+  many parts the reading draws (`faithParts`, at most two), so a one-part reading tucks nothing.
+  Every card keeps its own height (leftovers pass, 2026-12-05: stretched cards had blank lower
+  halves), so a short column may end a little above the reading. Below 1280px the stack
+  dissolves (`display: contents`) and its cards come before the reading, DOM order = visual order.
 - **Home, pairs**: "Something's wrong?" asks for 5 columns, so it shares a row with the card
   before it when that leaves room (beside "Your team this week") and is a full strip only when
-  alone. The ticket fills its row beside "Your next Sundays" and its links sit on its bottom
-  edge (`NextShift`): no hollow under the shorter card.
+  alone. The ticket is sized to its content (`NextShift`): the quick links follow the answer
+  buttons, never pushed to the foot of a stretched card with an empty band above them.
+- **Passkey offer** (`team/PasskeyOffer`, both homes): a compact offer row, not a card of
+  page-wide buttons: the `sign-ins` tile, "Sign in faster on this device" with one sentence, and
+  Set up and Not now at their own width on the right (under the words below 40rem of card).
+- **teamFocus off** (checked 2026-12-05): `/my` keeps today's two-column page (`PageHeader`,
+  ticket and Sundays left; Get set up, the passkey row and Your path right) and reads well at
+  1440 and 390 with the ticket and passkey fixes above.
 - **Cue grid, last row** (`team/OrderSheet`): the tiles left over on the last row share the full
   width (the grid is drawn on columns x left-over tracks), at every width. No order ends on
   half a row.
@@ -2460,7 +2468,7 @@ rota.
 
 **Home, polished (2026-12-05, the polish campaign).** What was wrong: the lead was an empty blue slab with one button, assigned items were bare blue links, the job tiles stacked one per row with air inside, a hole sat beside the Library card, the Churchfront card was louder than the lead, and a phone drew two rows of tabs. Now:
 
-- **The lead says what kind of thing is next.** An `IconTile` from `semantics.ts` (the job's own for a path step, `courses`, `guides`), the title and note, then a foot: the bar (`SegMeter` when the count is 8 or fewer and not a percent, so "Lesson 2 of 5" reads as five steps; else `ProgressBar`), the one large button, and a quiet line of facts joined by a middle dot ("Lesson 2 of 5 · Course"). It fills its row's height, so the card beside it never leaves it short.
+- **The lead says what kind of thing is next.** An `IconTile` from `semantics.ts` (the job's own for a path step, `courses`, `guides`), the title and note, then a foot: the bar (`SegMeter` when the count is 8 or fewer and not a percent, so "Lesson 2 of 5" reads as five steps; else `ProgressBar`), the one large button, and a quiet line of facts joined by a middle dot ("Lesson 2 of 5 · 8 min"). It fills its row's height, so the card beside it never leaves it short, and it fills that height with something true, never a gap (leftovers pass, 2026-12-05): a course on the go shows its next lesson's own summary under the title and "This course", an outline of at most five steps (lessons then the final exam, each with a tick and "Done", the accent ring and "Next", or a quiet ring and its minutes; "and n more" after). The outline is left out on a phone, where the card is not stretched.
 - **Grid from 1280px.** Lead 8 columns; beside it "Assigned to you" (4) when anything is assigned, else the Library card. "Your jobs" takes 8 with the Library card beside it, or all 12 when the Library is already up top. No row ends in a hole.
 - **Your jobs** (`JobProgress`): three tiles across when the person has three jobs and the card is at least 40rem wide; the state is one line, the level badge ("Learning") then the words ("Not started, 5 to go"); the links sit in a foot under a hairline and underline only on hover.
 - **Churchfront** is a neutral card (`sem="find-video"`, no sky wash) with a secondary button: an invitation never outranks the lead.
