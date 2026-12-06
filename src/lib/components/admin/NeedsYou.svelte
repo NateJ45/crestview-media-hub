@@ -121,7 +121,8 @@
 	);
 	const live = $derived(counts.filter((c) => c.n > 0));
 	const shown = $derived(only ? items.filter((i) => i.when === only) : items);
-	const SHOWN = 8;
+	// A phone shows the first three of each group (the lead stays one screen); a desk shows eight.
+	const SHOWN = $derived(wide ? 8 : 3);
 	const isOpen = (w: QueueWhen) => opened.includes(w);
 	const groups = $derived(
 		QUEUE_WHEN.map((g) => {
@@ -572,6 +573,26 @@
 	.below:focus-visible {
 		outline: 3px solid var(--acc);
 		outline-offset: -3px;
+	}
+	/* Phones (2026-12-06, DESIGN.md "Leaders on a phone"): the group headings already split the
+	   list, so the chip band goes; a row is the title and ONE muted line, with room around it. */
+	@media (max-width: 639.98px) {
+		.filter {
+			display: none;
+		}
+		.gh {
+			padding-top: var(--s-4);
+		}
+		.row {
+			padding-block: var(--s-3);
+		}
+		.meta {
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
+		}
+		.moreline {
+			padding-bottom: var(--s-3);
+		}
 	}
 	.wide .meta {
 		-webkit-line-clamp: 1;
