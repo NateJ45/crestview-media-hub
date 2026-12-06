@@ -146,3 +146,13 @@ export async function postAction(action: string, fields: Record<string, string>)
 	const t = toastFor(result);
 	throw new Error(t?.message ?? 'That could not be undone. Please try again.');
 }
+
+/** Run a row's own form action from its menu: the same post as its button, with a toast. */
+export async function menuAction(action: string, fields: Record<string, string>, done?: string) {
+	try {
+		await postAction(action, fields);
+		if (done) toast.show({ message: done, tone: 'ok' });
+	} catch (e) {
+		toast.show({ message: e instanceof Error ? e.message : NETWORK_WORDS, tone: 'error' });
+	}
+}

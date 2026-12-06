@@ -19,6 +19,8 @@
 	} from '#lib/components/ui/index.js';
 	import { jobWords, type GearJob } from '#lib/gear.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
+	import { menuAction } from '#lib/forms/enhance.js';
 
 	interface Row {
 		slug: string;
@@ -131,7 +133,35 @@
 {:else}
 	<ul data-tour="panic-list">
 		{#each shown as c (c.slug)}
-			<li animate:listFlip in:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}>
+			<li
+				animate:listFlip
+				in:fade={{ duration: prefersReducedMotion() ? 0 : 160 }}
+				use:contextMenu={() => ({
+					label: c.title,
+					groups: [
+						c.archived
+							? [
+									{
+										label: 'Bring back',
+										icon: 'history',
+										onselect: () => menuAction('?/unarchive', { slug: c.slug })
+									}
+								]
+							: [
+									{
+										label: c.draft ? 'Check and edit' : 'Edit',
+										icon: 'edit',
+										href: `/admin/panic/${c.slug}`
+									},
+									{
+										label: 'Archive',
+										icon: 'archive',
+										onselect: () => menuAction('?/archive', { slug: c.slug })
+									}
+								]
+					]
+				})}
+			>
 				<Card as="article" label={c.title} job={c.job || undefined}>
 					<h2>{c.title}</h2>
 					<p class="meta">

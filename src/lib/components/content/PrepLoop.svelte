@@ -6,6 +6,7 @@
 	// slide past its end date drops off the player by itself and waits under "Ended". Nothing is
 	// deleted.
 	import { enhance } from '$app/forms';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import {
 		Button,
 		Card,
@@ -214,6 +215,27 @@
 	caption="Announcement loop slides"
 	onrowclick={openEdit}
 	phoneFacts={3}
+	rowmenu={(s) => {
+		const at = groups.live.indexOf(s);
+		const moves = canMove && !q;
+		return [
+			[
+				moves &&
+					at !== 0 && {
+						label: 'Move earlier',
+						icon: 'arrow-up',
+						onselect: () => menuAction('?/move&id=' + s.id + '&dir=up', {})
+					},
+				moves &&
+					at !== groups.live.length - 1 && {
+						label: 'Move later',
+						icon: 'arrow-down',
+						onselect: () => menuAction('?/move&id=' + s.id + '&dir=down', {})
+					},
+				{ label: 'Edit', icon: 'edit', onselect: () => openEdit(s) }
+			]
+		];
+	}}
 >
 	{#snippet cell(s, col)}
 		{#if col.key === 'pos'}

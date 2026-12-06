@@ -30,6 +30,7 @@
 		type ShootKind
 	} from '#lib/shoots.js';
 	import { dayWords as fmtDay } from '#lib/prep.js';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import MarkedNames from '#lib/components/minors/MarkedNames.svelte';
 
 	let {
@@ -224,6 +225,18 @@
 	caption="Creative team shoots"
 	onrowclick={openEdit}
 	phoneFacts={3}
+	rowmenu={(s) => [
+		[
+			{ label: 'Edit', icon: 'edit', onselect: () => openEdit(s) },
+			!!s.albumUrl && { label: 'Open the album', icon: 'external', href: s.albumUrl, newTab: true },
+			{
+				label: s.status === 'archived' ? 'Bring back' : 'Archive',
+				icon: 'archive',
+				onselect: () =>
+					menuAction(`?/status&id=${s.id}&to=${s.status === 'archived' ? 'open' : 'archived'}`, {})
+			}
+		]
+	]}
 >
 	{#snippet cell(s, col)}
 		{#if col.key === 'when'}
