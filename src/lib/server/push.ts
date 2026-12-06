@@ -12,10 +12,12 @@ import {
 	DAILY_CAP,
 	isPushMode,
 	isQuiet,
+	childItem,
 	messageFor,
 	pushable,
 	TAG
 } from '#lib/push-rules.js';
+import { ACTING_ROLE } from '#lib/capabilities.js';
 import type { PushMode } from '#lib/push-rules.js';
 import { kindMeta, type NoticeItem } from '#lib/notices.js';
 import { deviceName } from '#lib/devices.js';
@@ -28,7 +30,7 @@ import { getHubSettings } from './hub-settings.js';
 import { personKey } from './person-key.js';
 import { pushRequest, validKeys, type VapidKeys } from './push-crypto.js';
 import { takeSelfLimit } from './self-limits.js';
-import { accessByEmail } from './sign-in-access.js';
+import { accessByEmail, accessForChild } from './sign-in-access.js';
 
 export interface PushEnv {
 	VAPID_PUBLIC_KEY?: string;
@@ -272,7 +274,7 @@ export async function removeOtherSessions(
 async function viewerFor(
 	deps: PushDeps,
 	userId: string
-): Promise<(ForYouViewer & { key: string }) | null> {
+): Promise<(ForYouViewer & { key: string; children: string[] }) | null> {
 	const user = await deps.db
 		.prepare(`SELECT email FROM "user" WHERE id = ?`)
 		.bind(userId)
@@ -288,8 +290,48 @@ async function viewerFor(
 		today: todayIso(now),
 		now: now.toISOString(),
 		forms: formLinks(formsInApp(deps.env), (await getHubSettings(deps.db)).trainingFormUrl),
-		owner: {}
+		owner: {},
+		children: who.children ?? []
 	};
+}
+
+/**
+ * A guardian's device also carries the pushable notices of each linked child, as the child sees
+ * them while acted for (the same trimmed capabilities: no chat, nothing of a leader's), worded
+ * "<first name>: ..." by push-rules.ts. They share the guardian's quiet hours, daily cap and
+ * preferences, because the device owner is the guardian. Never throws: a child who cannot be read
+ * is skipped.
+ */
+async function childNotices(
+	deps: PushDeps,
+	v: ForYouViewer & { key: string; children: string[] }
+): Promise<NoticeItem[]> {
+	const out: NoticeItem[] = [];
+	for (const rota of v.children) {
+		try {
+			const a = await accessForChild(deps.db, rota, deps.env.ADMIN_EMAILS);
+			if (!a) continue;
+			const list = await forYou(
+				deps.db,
+				{
+					rota: a.name,
+					key: personKey({ role: a.role, rota: a.name, user: null }),
+					roles: [...a.roles, ACTING_ROLE],
+					today: v.today,
+					now: v.now,
+					forms: v.forms,
+					owner: {}
+				},
+				PUSH_SOURCES,
+				{ everything: true }
+			);
+			for (const i of list.items.filter(pushable))
+				if (!i.kind.startsWith('chat-')) out.push(childItem(i, a.name));
+		} catch {
+			// A child who cannot be read adds nothing.
+		}
+	}
+	return out;
 }
 
 /** Everything unread of the person's that may be pushed. */
@@ -301,7 +343,7 @@ async function waitingFor(
 	if (!v) return null;
 	const list = await forYou(deps.db, v, PUSH_SOURCES, { everything: true });
 	const now = deps.now ?? new Date();
-	const ready = list.items.filter(pushable);
+	const ready = [...list.items.filter(pushable), ...(await childNotices(deps, v))];
 	// Chat: nothing buzzes during a live run except a mention in that Sunday's crew room, and one
 	// push per room per few minutes (chat-notify.ts). The rest stay unread and wait.
 	const hasChat = ready.some((i) => i.kind.startsWith('chat-'));

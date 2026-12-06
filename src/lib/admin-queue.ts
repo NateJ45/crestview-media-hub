@@ -240,7 +240,8 @@ export interface QueueInput {
 	 * Guardians' asks to link a child (guardians.manage, `asksForQueue`): one row each, with what the
 	 * guardian typed for the child. Opens /admin/people/children; never an address or a guardian's name.
 	 */
-	childAsks?: { id: number; name: string; at: string }[];
+	/** Asks to link a child, and (adult) links whose child has turned 18. */
+	childAsks?: { id: number; name: string; at: string; adult?: boolean }[];
 	/** Searches several people made and found nothing for (search.manage). */
 	misses?: { words: string; devices: number }[];
 	/** Questions the answer card did not help with, on three or more devices (search.manage). */
@@ -724,6 +725,18 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		});
 	}
 	for (const c of q.childAsks ?? []) {
+		if (c.adult) {
+			out.push({
+				key: 'children',
+				ref: `adult:${c.id}`,
+				ago: shortAge(c.at, now),
+				title: `${c.name.split(' ')[0]} has turned 18`,
+				detail: 'Do they have their own email now? Nothing changes until you keep or end the link.',
+				href: '/admin/people/children',
+				icon: 'user'
+			});
+			continue;
+		}
 		out.push({
 			key: 'children',
 			ref: String(c.id),
@@ -967,7 +980,7 @@ export interface QueueSource {
 	/** Only read for people with `licences.manage`. */
 	licences?: { name: string; days: number }[];
 	/** Only read for people with `guardians.manage`. */
-	childAsks?: { id: number; name: string; at: string }[];
+	childAsks?: { id: number; name: string; at: string; adult?: boolean }[];
 	/** Only read for people with `shoots.manage`: shoots stuck on one pipeline step. */
 	shoots?: { id: string; title: string; waiting: string }[];
 	/** Only read for people with `faults.manage`. */

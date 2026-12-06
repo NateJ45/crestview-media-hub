@@ -138,5 +138,6 @@ One live link per child and guardian pair (unique partial index); a child may ha
 - Guardian-only access is a `guardianOnly` flag on role `guest` (no new `Role` value).
 - The leaders' decision is a page (`/admin/people/children`) the Needs you row opens, not an in-place sheet.
 - A Roster cell holds one guardian; further guardians live in the hub only. "Close this ask" ends an ask; closing the page is "Not now".
-- `addRosterPerson` is sent with `guardian` and no `email`; the script does not accept that yet (see `docs/sheet-contract.md` "Guardian").
-- TODO: push words ("Sam: ...") for notices while acting are not done. TODO: the Needs you row for a child turning 18 is not done.
+- `addRosterPerson` is sent with `guardian` and no `email` (the script side accepts it, `docs/sheet-contract.md` "Guardian").
+- Push words (built 2026-12-06): a guardian's devices carry the child's pushable notices worded "<first name>: ..." (REFERENCE.md "Linked children"), under the guardian's quiet hours and daily cap.
+- The 18th-birthday row (built 2026-12-06): a "Needs you" row per live link once the child's under-18 month has passed, with "Keep the link" or "End the link" on `/admin/people/children` (migration 0180). Nothing ends by itself.

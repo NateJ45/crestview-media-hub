@@ -10,7 +10,7 @@
 	type Props = {
 		data: {
 			asks: { id: number; name: string; jobs: string; askedAt: string; who: string }[];
-			linked: { id: number; child: string; who: string }[];
+			linked: { id: number; child: string; who: string; adult?: boolean }[];
 			roster: string[];
 		};
 		form?: { id?: number; message?: string } | null;
@@ -88,6 +88,35 @@
 		{/if}
 	</Card>
 
+	{#if data.linked.some((l) => l.adult)}
+		<Card sem="people" title="Turned 18">
+			<p class="meta">
+				Do they have their own email now? Add it on the Roster, then end the link or keep it.
+				Nothing changes until you choose.
+			</p>
+			<ul class="asks">
+				{#each data.linked.filter((l) => l.adult) as l (l.id)}
+					<li class="row">
+						<div class="who">
+							<strong>{l.child}</strong>
+							<span class="meta">{l.who}.</span>
+						</div>
+						<div class="btns">
+							<form method="POST" action="?/keep" use:busyEnhance={{ toast: true, reset: false }}>
+								<input type="hidden" name="id" value={l.id} />
+								<Button type="submit" variant="secondary" size="sm">Keep the link</Button>
+							</form>
+							<form method="POST" action="?/end" use:busyEnhance={{ toast: true, reset: false }}>
+								<input type="hidden" name="id" value={l.id} />
+								<Button type="submit" variant="secondary" size="sm">End the link</Button>
+							</form>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		</Card>
+	{/if}
+
 	<Card sem="people" title="Linked" pad={data.linked.length ? 'md' : 'line'}>
 		{#if data.linked.length}
 			<ul class="asks">
@@ -129,6 +158,10 @@
 	.asks li.row {
 		grid-template-columns: 1fr auto;
 		align-items: center;
+	}
+	.btns {
+		display: flex;
+		gap: var(--s-2);
 	}
 	.who {
 		display: grid;

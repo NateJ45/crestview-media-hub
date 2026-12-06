@@ -11,6 +11,8 @@ import {
 	declineAsk,
 	endLink,
 	getLink,
+	keepLink,
+	listAdultLinks,
 	listAsks,
 	listLinked,
 	rosterValueOf,
@@ -35,11 +37,13 @@ function guardianWords(l: GuardianLink): string {
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'guardians.manage', url);
 	depends('rota:data');
-	const [asks, linked, people] = await Promise.all([
+	const [asks, linked, people, adults] = await Promise.all([
 		listAsks(env.DB),
 		listLinked(env.DB),
-		listPeople(env.DB)
+		listPeople(env.DB),
+		listAdultLinks(env.DB)
 	]);
+	const turned = new Set(adults.map((l) => l.id));
 	return {
 		asks: asks.map((a) => ({
 			id: a.id,
@@ -48,7 +52,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			askedAt: a.askedAt,
 			who: guardianWords(a)
 		})),
-		linked: linked.map((l) => ({ id: l.id, child: l.child, who: guardianWords(l) })),
+		linked: linked.map((l) => ({
+			id: l.id,
+			child: l.child,
+			who: guardianWords(l),
+			adult: turned.has(l.id)
+		})),
 		roster: people.map((p) => p.rota).sort((a, b) => a.localeCompare(b))
 	};
 };
@@ -100,6 +109,15 @@ export const actions: Actions = {
 		const done = Number.isInteger(id) ? await declineAsk(env.DB, id, rota) : false;
 		if (!done) return fail(404, { form: 'decline', id, message: 'That ask was already answered.' });
 		return { form: 'decline', id, message: 'Ask closed.' };
+	},
+	// A child who has turned 18: keeping the link only quiets the Needs you row. Nothing else changes.
+	keep: async ({ locals, url, request }) => {
+		const { rota } = requireCan(locals, 'guardians.manage', url);
+		requireNotActing(locals);
+		const id = Number((await request.formData()).get('id'));
+		const done = Number.isInteger(id) ? await keepLink(env.DB, id, rota) : false;
+		if (!done) return fail(404, { form: 'keep', id, message: 'That link is already settled.' });
+		return { form: 'keep', id, message: 'Kept. Nothing else changed.' };
 	},
 	end: async ({ locals, url, request }) => {
 		const { rota } = requireCan(locals, 'guardians.manage', url);

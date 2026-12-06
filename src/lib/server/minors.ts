@@ -409,6 +409,23 @@ export async function sweepAdults(db: D1Database, now = new Date()): Promise<num
 	return results.length;
 }
 
+/**
+ * Rota names whose under-18 marker has run out (their month has passed) and who have no marker
+ * that still holds. Names only, derived from the date so it never waits on the sweep. For the
+ * linked-children row (guardians.ts): a calm question, never an action.
+ */
+export async function turnedAdults(db: D1Database, now = new Date()): Promise<Set<string>> {
+	const month = todayIso(now).slice(0, 7);
+	const { results } = await db
+		.prepare(
+			`SELECT DISTINCT person FROM minors WHERE turns18 < ?1
+			 AND person NOT IN (SELECT person FROM minors WHERE ended_at IS NULL AND turns18 >= ?1)`
+		)
+		.bind(month)
+		.all<{ person: string }>();
+	return new Set(results.map((r) => r.person));
+}
+
 /** The same, for the pull: never throws. */
 export async function maybeSweepAdults(db: D1Database): Promise<void> {
 	try {

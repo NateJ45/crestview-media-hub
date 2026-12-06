@@ -14,6 +14,7 @@ import {
 	confirmLink,
 	declineAsk,
 	endLink,
+	keepLink,
 	linksOfChild,
 	listAsks,
 	setActing,
@@ -479,5 +480,78 @@ describe('the snapshot (contract 1.12)', () => {
 		delete s.people[0].guardian;
 		await upsertSnapshot(db, s);
 		expect(await personByRota(db, rota)).not.toHaveProperty('guardian');
+	});
+});
+
+describe('a linked child who has turned 18', () => {
+	const NOW = new Date('2026-12-06T12:00:00Z');
+	async function linked() {
+		person('Pat', 'On rota', 'pat@example.org');
+		person('Sam L', 'On rota', '', 'Pat');
+		const a = await askForChild(db, 'Pat', { first: 'Sam', last: 'Lee' });
+		if (!a.ok) throw new Error('ask');
+		await confirmLink(db, a.id, 'Sam L', 'Josh');
+		return a.id;
+	}
+	const marker = (turns18: string) =>
+		db.raw
+			.prepare(
+				`INSERT INTO minors (id, person, turns18, created_by, created_at, updated_by, updated_at)
+				 VALUES ('m1', 'Sam L', ?, 'Josh', 'x', 'Josh', 'x')`
+			)
+			.run(turns18);
+
+	it('adds one calm Needs you row once their month has passed, and never ends the link', async () => {
+		const id = await linked();
+		marker('2026-10');
+		const rows = await childAsksForQueue(db, NOW);
+		expect(rows).toEqual([{ id, name: 'Sam L', at: expect.any(String), adult: true }]);
+		// Whatever the row does, the link is untouched.
+		expect((await linksOfChild(db, 'Sam L')).map((l) => l.id)).toEqual([id]);
+	});
+
+	it('has no row while they are still under 18, or were never marked', async () => {
+		await linked();
+		expect(await childAsksForQueue(db, NOW)).toEqual([]);
+		marker('2027-03');
+		expect(await childAsksForQueue(db, NOW)).toEqual([]);
+	});
+
+	it('keeping the link quiets the row and changes nothing else, with an ids-only audit', async () => {
+		const id = await linked();
+		marker('2026-10');
+		expect(await keepLink(db, id, 'Josh')).toBe(true);
+		expect(await keepLink(db, id, 'Josh')).toBe(false);
+		expect(await childAsksForQueue(db, NOW)).toEqual([]);
+		expect((await linksOfChild(db, 'Sam L')).map((l) => l.id)).toEqual([id]);
+		const [a] = rows(`SELECT detail FROM audit WHERE action = 'guardian:keep'`);
+		expect(JSON.parse(String(a.detail))).toEqual({ id });
+	});
+
+	it('ending the link also ends the row', async () => {
+		const id = await linked();
+		marker('2026-10');
+		await endLink(db, id, 'Josh');
+		expect(await childAsksForQueue(db, NOW)).toEqual([]);
+	});
+
+	it('the queue words ask about an email and promise nothing happens by itself', async () => {
+		const { adminQueue } = await import('#lib/admin-queue.js');
+		const out = adminQueue({
+			cant: [],
+			asked: 0,
+			offers: [],
+			weeks: [],
+			enquiries: 0,
+			signOffs: [],
+			sync: 'ok',
+			now: NOW.getTime(),
+			childAsks: [{ id: 4, name: 'Sam L', at: '2026-12-01T00:00:00Z', adult: true }]
+		} as never);
+		const row = out.find((r: { key: string }) => r.key === 'children')!;
+		expect(row.title).toBe('Sam has turned 18');
+		expect(row.detail).toMatch(/own email/);
+		expect(row.detail).toMatch(/Nothing changes until/);
+		expect(JSON.stringify(row)).not.toMatch(/red|overdue/i);
 	});
 });

@@ -71,7 +71,32 @@ export interface PushMessage {
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
+/**
+ * A linked child's notice, carried on the GUARDIAN's device (docs/GUARDIANS-PLAN.md). The key is
+ * "child|<First>|<rota name>|<the child's own key>": only the first name leaves the hub, in front
+ * of the same narrow words the child's own push would carry.
+ */
+const CHILD_KEY = /^child\|([A-Za-z'-]{1,20})\|[^|]*\|(.+)$/s;
+
+/** The child's first name for a push, letters only; "Child" if there is none to use. */
+export function childFirstName(rota: string): string {
+	const first = (rota.trim().split(/\s+/)[0] ?? '').replace(/[^A-Za-z'-]/g, '').slice(0, 20);
+	return first || 'Child';
+}
+
+/** Wrap a child's notice so a guardian's device can carry it (see CHILD_KEY). */
+export function childItem(item: NoticeItem, childRota: string): NoticeItem {
+	const key = `child|${childFirstName(childRota)}|${childRota.replace(/\|/g, '')}|${item.key}`;
+	return { ...item, key };
+}
+
 function words(item: NoticeItem): PushMessage {
+	const kid = CHILD_KEY.exec(item.key);
+	if (kid) {
+		const inner = words({ ...item, key: kid[2] });
+		// The hub, not the child's own page: the guardian switches there.
+		return { title: `${kid[1]}: ${inner.title}`, body: inner.body, url: '/my' };
+	}
 	const url = noticeLink(item.key);
 	switch (item.kind) {
 		case 'ask':

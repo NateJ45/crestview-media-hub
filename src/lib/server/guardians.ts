@@ -4,6 +4,7 @@
 // Roster's Guardian column through setRosterField). Ended, never deleted. Audit rows carry ids
 // only: never a name, an address or what a guardian typed.
 import { audit, personByEmail } from './db.js';
+import { turnedAdults } from './minors.js';
 
 export type LinkState = 'asked' | 'linked' | 'ended';
 
@@ -163,15 +164,55 @@ export async function listAsks(db: D1Database): Promise<GuardianLink[]> {
 	return results.map(toLink);
 }
 
-/** The Needs you rows (`guardians.manage`): one per ask. Never throws. */
+/**
+ * The Needs you rows (`guardians.manage`): one per ask, and one per live link whose child has
+ * turned 18 (`adult`, until a leader keeps or ends it). Never throws.
+ */
 export async function childAsksForQueue(
-	db: D1Database
-): Promise<{ id: number; name: string; at: string }[]> {
+	db: D1Database,
+	now = new Date()
+): Promise<{ id: number; name: string; at: string; adult?: boolean }[]> {
 	try {
-		return (await listAsks(db)).map((a) => ({ id: a.id, name: a.askedName, at: a.askedAt }));
+		const asks = (await listAsks(db)).map((a) => ({ id: a.id, name: a.askedName, at: a.askedAt }));
+		const adults = (await listAdultLinks(db, now)).map((l) => ({
+			id: l.id,
+			name: l.child,
+			at: l.okAt ?? l.askedAt,
+			adult: true
+		}));
+		return [...asks, ...adults];
 	} catch {
 		return [];
 	}
+}
+
+/**
+ * Live links whose child has turned 18 (from the under-18 data) and that a leader has not yet
+ * kept (`guardians.manage`). The hub never ends one by itself: a leader asks whether the young
+ * adult now has their own email, then keeps or ends the link.
+ */
+export async function listAdultLinks(db: D1Database, now = new Date()): Promise<GuardianLink[]> {
+	const adults = await turnedAdults(db, now);
+	if (!adults.size) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT ${COLS} FROM guardian_links WHERE state = 'linked' AND kept_at IS NULL ORDER BY child, id`
+		)
+		.all<LinkRow>();
+	return results.map(toLink).filter((l) => adults.has(l.child));
+}
+
+/** "Keep the link": quiets the row, changes nothing else. One guarded UPDATE, ids-only audit. */
+export async function keepLink(db: D1Database, id: number, by: string): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`UPDATE guardian_links SET kept_by = ?, kept_at = ? WHERE id = ? AND state = 'linked' AND kept_at IS NULL`
+		)
+		.bind(by, new Date().toISOString(), id)
+		.run();
+	if (!r.meta.changes) return false;
+	await audit(db, by, 'guardian:keep', { id });
+	return true;
 }
 
 /** Every live link, for the leaders' list (`guardians.manage`). */

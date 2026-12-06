@@ -369,7 +369,7 @@ docs/REFERENCE.md "Live Sunday mode", DESIGN.md "Live Sunday".
 ## Linked children (built 2026-12-06)
 
 - docs/REFERENCE.md "Linked children", DESIGN.md "Looking at a child's hub", `docs/GUARDIANS-PLAN.md`. `guardian_links` is touched only by `server/guardians.ts`; one live link per pair, ended never deleted, audit ids only. The Roster Guardian cell is written only by `guardian-roster.ts` through signed `setRosterField` with `expected`, after a leader's OK (`guardians.manage`).
-- Acting for a child is `session.acting_for`, set only by POST `/my/acting` for a live link. The viewer becomes the child with the `acting` marker and `ACTING_ALLOWED` is the whole list of what works: never add chat, exams, grants or a leader power to it, and call `requireNotActing` on anything that must refuse. A guardian not on the team is `guardianOnly`. Never show the guardian cell or an address to a volunteer, and never log either.
+- Acting for a child is `session.acting_for`, set only by POST `/my/acting` for a live link. The viewer becomes the child with the `acting` marker and `ACTING_ALLOWED` is the whole list of what works: never add chat, exams, grants or a leader power to it, and call `requireNotActing` on anything that must refuse. A guardian not on the team is `guardianOnly`. Never show the guardian cell or an address to a volunteer, and never log either. A guardian's devices carry the child's pushes only through `childItem` and `words` in `push-rules.ts` (first name and the same narrow words, the guardian's quiet hours and cap); a child turning 18 adds a calm Needs you row and never ends the link by itself.
 
 ## Rota tools (swaps, availability, draft helper)
 
