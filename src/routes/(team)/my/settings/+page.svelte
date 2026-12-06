@@ -10,6 +10,7 @@
 	import PhoneCard from '#lib/components/pwa/PhoneCard.svelte';
 	import InstallSteps from '#lib/components/pwa/InstallSteps.svelte';
 	import PasskeyRow from '#lib/components/team/PasskeyRow.svelte';
+	import StudioCredit from '#lib/components/StudioCredit.svelte';
 	import {
 		Button,
 		PageHeader,
@@ -239,4 +240,12 @@
 			</SettingRow>
 		</SettingsGroup>
 	</SettingsPage>
+	<div class="made"><StudioCredit align="center" /></div>
 </div>
+
+<style>
+	/* The maker's credit, under the last group. */
+	.made {
+		padding-top: var(--s-6);
+	}
+</style>

@@ -37,6 +37,7 @@
 	} from '#lib/team-focus.js';
 	import { GROUP_SEM, sem, semKeyForPath } from '#lib/semantics.js';
 	import { sideCardHidden, type SideCard } from '#lib/side-card.js';
+	import StudioCredit from './StudioCredit.svelte';
 	import { expand } from '#lib/motion.js';
 	import type { FocusGroup, FocusSection } from '#lib/team-focus.js';
 	import type { NavItem } from '#lib/team.js';
@@ -595,6 +596,7 @@
 				</nav>
 			{/if}
 		{/if}
+		<div class="made"><StudioCredit tone="side" /></div>
 	</div>
 </aside>
 
@@ -1084,8 +1086,15 @@
 			display: none;
 		}
 	}
+	/* The maker's credit, in line with the clock; it steps aside on a short window. */
+	.made {
+		padding: 0 var(--s-3);
+	}
 	/* A 768px laptop: the foot closes up so the links above still fit without scrolling. */
 	@media (max-height: 860px) {
+		.made {
+			display: none;
+		}
 		.foot {
 			gap: var(--s-2);
 			padding-top: var(--s-2);

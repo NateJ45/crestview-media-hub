@@ -32,6 +32,7 @@
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { sem, semKeyForPath } from '#lib/semantics.js';
 	import Sheet from './ui/Sheet.svelte';
+	import StudioCredit from './StudioCredit.svelte';
 	import Field from './ui/Field.svelte';
 	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import ThemeChoice from './ThemeChoice.svelte';
@@ -526,6 +527,7 @@
 			</li>
 		{/if}
 	</ul>
+	<div class="more-made"><StudioCredit align="center" /></div>
 </Sheet>
 
 <style>
@@ -536,6 +538,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-h);
+	}
+	.more-made {
+		padding: var(--s-4) 0 var(--s-2);
 	}
 	@media (min-width: 720px) {
 		.narrow-only {

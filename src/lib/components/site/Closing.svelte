@@ -13,6 +13,7 @@
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import StudioCredit from '#lib/components/StudioCredit.svelte';
 	import Logo from './Logo.svelte';
 
 	let { back = null }: { back?: string | null } = $props();
@@ -120,6 +121,7 @@
 			<Logo height={30} />
 		</div>
 		<div class="choices"><ThemeChoice /><TextSizeChoice /></div>
+		<div class="made"><StudioCredit tone="pub" /></div>
 	</div>
 </footer>
 
@@ -237,6 +239,10 @@
 		margin-inline: auto;
 		padding: var(--s-6) 0 var(--dock-clear);
 		border-top: 1px solid var(--pub-rule);
+	}
+	/* The maker's credit: the last line of the page, a full row under the wordmark. */
+	.made {
+		flex-basis: 100%;
 	}
 	.mark {
 		display: flex;
