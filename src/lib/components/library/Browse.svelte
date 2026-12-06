@@ -13,6 +13,7 @@
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
 	import DocCard from './DocCard.svelte';
 	import DocRows from './DocRows.svelte';
+	import { linkMenu } from '../ui/context-menu.svelte.js';
 	import LibrarySwitch from './LibrarySwitch.svelte';
 	import {
 		Button,
@@ -25,6 +26,7 @@
 	} from '#lib/components/ui/index.js';
 	import { GEAR_JOB_WORDS } from '#lib/gear.js';
 	import {
+		libraryHref,
 		LIBRARY_JOBS,
 		LIBRARY_KINDS,
 		LIBRARY_KIND_WORDS,
@@ -142,6 +144,18 @@
 		})).filter((g) => g.entries.length > 0)
 	);
 	const searching = $derived(!!data.q || on > 0);
+	// On wider screens a short kind opens by itself (2026-12-05 polish): a fold of one or two
+	// documents only hid them behind a click. Long kinds still fold to a count.
+	const OPEN_UNDER = 6;
+	/** A row's right-click menu: open, new tab, copy link, then "Show only <kind>". */
+	const rowMenu = (d: LibraryCard) =>
+		linkMenu(d.title, libraryHref(d.id), [
+			{
+				label: `Show only ${LIBRARY_KIND_WORDS[d.kind].toLowerCase()}`,
+				icon: 'list',
+				href: href('kind', d.kind)
+			}
+		]);
 
 	// What people usually look for, and what this person looked for last (kept in this browser).
 	const SUGGESTED = ['wireless mic', 'sound desk', 'projector', 'camera', 'wiring', 'stream'];
@@ -244,13 +258,13 @@
 {#if shown.length && !searching}
 	<div class="folds" data-tour="library-list">
 		{#each grouped as g, i (g.kind)}
-			<details class="fold" open={i === 0 && !phone}>
+			<details class="fold" open={!phone && (i === 0 || g.entries.length <= OPEN_UNDER)}>
 				<summary>
 					<IconTile sem="lib-{g.kind}" />
 					<span class="gt">{g.label}</span>
 					<span class="gn">{g.entries.length}</span>
 				</summary>
-				<DocRows docs={g.entries.map((e) => e.item)} />
+				<DocRows docs={g.entries.map((e) => e.item)} menu={rowMenu} />
 			</details>
 		{/each}
 	</div>
@@ -329,6 +343,14 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-3);
+	}
+	/* From 1280px the kinds sit two across, each card as tall as what it holds. */
+	@media (min-width: 1280px) {
+		.folds {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: start;
+		}
 	}
 	.fold {
 		background: var(--sf);
