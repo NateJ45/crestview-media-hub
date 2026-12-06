@@ -7,7 +7,8 @@
 	// the rota" for how often. Same actions and fields as before; the server saves to the hub
 	// first, then the Sheet.
 	import { untrack } from 'svelte';
-	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import {
 		ActionBar,
 		AutoGrid,
@@ -170,7 +171,20 @@
 				{#if data.mine.length}
 					<ul class="mine">
 						{#each data.mine as m (m.id)}
-							<li>
+							<li
+								use:contextMenu={() => ({
+									label: m.what,
+									groups: [
+										[
+											{
+												label: 'Take back',
+												icon: 'close',
+												onselect: () => menuAction('?/end', { id: String(m.id) })
+											}
+										]
+									]
+								})}
+							>
 								<span class="what">
 									<strong>{m.what}</strong>
 									{#if m.waiting}<small>Not on the rota Sheet yet</small>{/if}

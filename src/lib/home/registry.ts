@@ -11,6 +11,7 @@ import { invite } from './invite.js';
 import { newSince } from './new-since.js';
 import { note } from './note.js';
 import { nextSunday } from './next-sunday.js';
+import { pray } from './pray.js';
 import { resume } from './resume.js';
 import { setUp } from './set-up.js';
 import { teamWeek } from './team-week.js';
@@ -28,6 +29,7 @@ export const REGISTRY: readonly ModuleDef[] = [
 	resume,
 	newSince,
 	chat,
+	pray,
 	faith,
 	note,
 	invite,
