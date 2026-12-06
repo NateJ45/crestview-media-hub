@@ -1,18 +1,6 @@
 <script lang="ts" module>
-	import type { OfficeId } from '#lib/faith/texts.js';
-
-	/** The art for an office: its file name, with the Advent variant in Advent. */
-	export function sceneKey(office: string, season?: string | null): string | null {
-		const base: Record<OfficeId, string> = {
-			morning: 'morning',
-			noonday: 'noon',
-			evening: 'evening',
-			compline: 'night'
-		};
-		const key = base[office as OfficeId];
-		if (!key) return null;
-		return season === 'advent' ? `${key}-advent` : key;
-	}
+	// The art key is worked out once (src/lib/faith/pray-now.ts) and re-exported here.
+	export { sceneKey } from '#lib/faith/pray-now.js';
 </script>
 
 <script lang="ts">
@@ -31,7 +19,16 @@
 	import Night from './scenes/Night.svelte';
 	import NightAdvent from './scenes/NightAdvent.svelte';
 
-	let { scene, small = false }: { scene: string | null; small?: boolean } = $props();
+	let {
+		scene,
+		small = false,
+		tile = false
+	}: {
+		scene: string | null;
+		small?: boolean;
+		/** A square crop for a card or a room header: the parent sizes it; the sun stays in view. */
+		tile?: boolean;
+	} = $props();
 
 	const ART = {
 		morning: Morning,
@@ -46,7 +43,7 @@
 	const Art = $derived(scene ? (ART[scene as keyof typeof ART] ?? null) : null);
 </script>
 
-<div class="scene" class:small aria-hidden="true">
+<div class="scene" class:small class:tile aria-hidden="true">
 	{#if Art}
 		<Art />
 	{:else}
@@ -70,6 +67,10 @@
 		height: clamp(9.5rem, min(30vw, 34dvh), 30rem);
 		overflow: hidden;
 		background: var(--scene-ground, var(--sf2));
+	}
+	/* the art's sun or moon sits near the middle (x 600 to 650 of 1200), so a square keeps it */
+	.scene.tile {
+		height: 100%;
 	}
 	.scene.small {
 		height: clamp(7rem, 22vw, 15rem);

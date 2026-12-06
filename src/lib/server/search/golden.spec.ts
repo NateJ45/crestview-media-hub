@@ -100,6 +100,12 @@ export const GOLDEN: [string, RegExp, Who?][] = [
 	['welcome slide', /checklist:traditional-propresenter/],
 	['go live five minutes before', /checklist:traditional-stream/],
 	['training', /screen:|path:/],
+	// faith: the reading page and the four offices, by the names people use
+	['morning prayer', /^screen:\/my\/office\?office=morning/],
+	['compline', /^screen:\/my\/office\?office=compline/],
+	['vespers', /^screen:\/my\/office\?office=evening/],
+	['spurgeon', /^screen:\/my\/faith/],
+	['catechism', /^screen:\/my\/faith/],
 	// the sound desk trainer, by every name the booth uses
 	['desk', /^screen:\/my\/learn\/desk/],
 	['sound desk', /^screen:\/my\/learn\/desk/],
