@@ -307,6 +307,11 @@ export const SEMANTICS = {
 	'job-stream': s('live', 'stream', 'Stream'),
 	'job-photo': s('camera', 'photo', 'Photo'),
 	'job-video': s('video', 'video', 'Video'),
+	// Shot list tags (src/lib/shot-list.ts): Photo and Video wear their job keys; these two are
+	// neutral, and the star is the must-have mark (always beside its words).
+	'shot-both': s('layers', 'neutral', 'Both'),
+	'shot-detail': s('search', 'neutral', 'Detail'),
+	'shot-must': s('star', 'orange', 'Must have'),
 	// Services, system lamps, states, headline numbers and actions
 	'service-contemporary': s('mic', 'cyan', 'Contemporary'),
 	'service-traditional': s('book', 'indigo', 'Traditional'),

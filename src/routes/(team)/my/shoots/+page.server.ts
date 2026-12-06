@@ -22,6 +22,7 @@ import { isKitLeader } from '#lib/server/kit-access.js';
 import { shootViews, timeWords } from '#lib/shoots.js';
 import { loadPipelines } from '#lib/server/shoot-pipeline.js';
 import { spotsForShoots } from '#lib/server/shot-spots.js';
+import { TICK_WORDS, setShotTick, tickView, ticksForShoots } from '#lib/server/shot-ticks.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -33,7 +34,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const today = todayIso();
 	// One step: "where to stand" chains onto the list it needs instead of waiting for the rest.
 	const allP = listShoots(env.DB);
-	const [all, kit, where, chat] = await Promise.all([
+	// Who has got which shot (first names; one query for the shoots a person can open to tick).
+	const ticksP = allP.then(async (a) => {
+		const v0 = shootViews(a, rota, today);
+		return ticksForShoots(
+			env.DB,
+			[...v0.upcoming, ...v0.mine].map((s) => s.id)
+		);
+	});
+	const [all, kit, where, chat, tickRows] = await Promise.all([
 		allP,
 		kitBoard(env.DB, rota, isKitLeader(locals.roles)),
 		// The spots a leader chose for each open shoot (places only, one query).
@@ -46,7 +55,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		}),
 		// "Talk about this": only when team chat is on and this person may use it. The thread's
 		// own JSON door re-checks the shoot itself.
-		chatAvailable(env.DB, viewerOf(locals))
+		chatAvailable(env.DB, viewerOf(locals)),
+		ticksP
 	]);
 	const v = shootViews(all, rota, today);
 	// Only first names of the people who hold a spot; the full rota name stays on the server.
@@ -80,6 +90,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	return {
 		today,
 		where,
+		/** Shot key to who got it, per shoot (first names only). */
+		ticks: Object.fromEntries([...tickRows].map(([id, t]) => [id, tickView(t, rota)])),
 		upcoming: v.upcoming.map(view),
 		mine: v.mine.map(view),
 		past: v.past.map(view),
@@ -109,6 +121,29 @@ export const actions: Actions = {
 		const ok = await unclaimShoot(env.DB, id, rota);
 		if (!ok) return fail(400, { id, message: 'There was no open spot of yours to give back.' });
 		return { id, done: 'unclaimed' as const };
+	},
+	/** Tick or untick one shot (a live spot on the shoot is needed; the person is locals.rota). */
+	tick: async ({ request, locals, url }) => {
+		requireCan(locals, 'shoots.read', url);
+		const { rota } = requireCan(locals, 'team.enter', url);
+		const f = await request.formData();
+		const id = url.searchParams.get('id') ?? '';
+		const r = await setShotTick(
+			env.DB,
+			id,
+			String(f.get('key') ?? ''),
+			String(f.get('on') ?? '') === '1',
+			rota
+		);
+		if (!r.ok)
+			return fail(400, {
+				id,
+				message:
+					r.reason === 'taken' && r.by
+						? `${TICK_WORDS.taken} It was ${r.by.split(/\s+/)[0]}.`
+						: TICK_WORDS[r.reason]
+			});
+		return { id, done: 'ticked' as const };
 	},
 	uploaded: async ({ request, locals, url }) => {
 		requireCan(locals, 'shoots.read', url);
