@@ -10,6 +10,11 @@
 	// the next click to another page: the click is held, the worker is told to take over, and the
 	// page it was going to loads in full on the new version. In-page jumps (the Dock's #anchors)
 	// and Back are left alone, so nothing ever swaps mid-read.
+	//
+	// Signed-in pages take a new build by themselves too (2026-12-06, src/lib/app-update.ts): at
+	// once when the app has just been opened or brought to the front and nothing has been touched,
+	// otherwise on the next press on a link. The notice stays for someone who sits on one page,
+	// and for the booth offline, where nothing happens until they ask.
 	import { onMount } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { version } from '$app/env';
@@ -18,6 +23,7 @@
 	import Button from '../ui/Button.svelte';
 	import { isPublicRoute } from '../site/helpers.js';
 	import { rise } from '#lib/motion.js';
+	import { pageBusy, updateStep } from '#lib/app-update.js';
 
 	let waiting = $state<ServiceWorker | null>(null);
 	let reloading = $state(false);
@@ -25,6 +31,24 @@
 	let goingTo: string | null = null;
 	const quiet = $derived(isPublicRoute(page.route.id));
 	const go = () => (goingTo ? location.assign(goingTo) : location.reload());
+	/** No press or key since the page loaded or last came back to the front. */
+	let untouched = true;
+	const step = () => updateStep({ online: navigator.onLine, untouched, busy: pageBusy(document) });
+	/** One reload by itself a minute at most, so a build that will not settle can never loop. */
+	const AUTO_KEY = 'cv-auto-update';
+	function auto() {
+		if (quiet || !waiting || reloading) return;
+		try {
+			if (Date.now() - Number(sessionStorage.getItem(AUTO_KEY) ?? 0) < 60_000) return;
+			if (step() === 'now') {
+				sessionStorage.setItem(AUTO_KEY, String(Date.now()));
+				reload();
+				setTimeout(go, 2500);
+			}
+		} catch {
+			// No session storage: leave it to the next link and the notice.
+		}
+	}
 
 	function reload() {
 		reloading = true;
@@ -37,7 +61,8 @@
 	}
 
 	beforeNavigate((nav) => {
-		if (!waiting || !quiet || reloading || nav.willUnload) return;
+		if (!waiting || reloading || nav.willUnload) return;
+		if (step() === 'wait') return;
 		if (nav.type !== 'link' && nav.type !== 'goto') return;
 		const to = nav.to?.url;
 		if (!to || to.origin !== location.origin || to.pathname === location.pathname) return;
@@ -75,7 +100,10 @@
 		// version, otherwise offer Reload.
 		const offer = async (w: ServiceWorker) => {
 			if ((await versionOf(w)) === version) w.postMessage({ type: 'skip-waiting' });
-			else waiting = w;
+			else {
+				waiting = w;
+				auto();
+			}
 		};
 		const watch = (r: ServiceWorkerRegistration) => {
 			reg = r;
@@ -93,16 +121,28 @@
 			if (reloading) return go();
 			// Another tab switched a new worker in: an older page here still needs its Reload.
 			const now = sw.controller;
-			if (!waiting && now && (await versionOf(now)) !== version) waiting = now;
+			if (!waiting && now && (await versionOf(now)) !== version) {
+				waiting = now;
+				auto();
+			}
 		};
 		const front = () => {
-			if (document.visibilityState === 'visible') void reg?.update().catch(() => {});
+			if (document.visibilityState !== 'visible') return;
+			// Back at the front and not yet touched: a build that was waiting is taken now.
+			untouched = true;
+			auto();
+			void reg?.update().catch(() => {});
 		};
+		const touch = () => (untouched = false);
 		// The registration is made by SvelteKit; `ready` resolves once there is an active worker.
 		void sw.ready.then(watch).catch(() => {});
 		sw.addEventListener('controllerchange', changed);
 		document.addEventListener('visibilitychange', front);
+		document.addEventListener('pointerdown', touch, { passive: true });
+		document.addEventListener('keydown', touch);
 		return () => {
+			document.removeEventListener('pointerdown', touch);
+			document.removeEventListener('keydown', touch);
 			sw.removeEventListener('controllerchange', changed);
 			document.removeEventListener('visibilitychange', front);
 		};

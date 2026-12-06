@@ -1,7 +1,8 @@
 // The app's service worker: offline for booth Sundays, an offline page, quiet updates and
 // push. What may be stored, and for whom, is decided in src/lib/sw/cache.ts (tested there).
-// An update waits until the person taps Reload (UpdateNotice.svelte), unless the page is
-// already the new version (after a refresh): then it is switched in quietly, with no reload.
+// An update waits until a page asks for it (UpdateNotice.svelte: the Reload button, or by
+// itself when nothing would be lost, src/lib/app-update.ts), unless the page is already the
+// new version (after a refresh): then it is switched in quietly, with no reload.
 // docs/REFERENCE.md "Install and push".
 import { self } from '$app/service-worker';
 import { immutable } from '$app/manifest';
