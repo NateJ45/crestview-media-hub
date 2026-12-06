@@ -5,6 +5,7 @@
 	// the picked box shows a handle to drag a line out of; the editor owns what those do.
 	// Planned and retiring parts carry a word and a pattern (never colour alone, never amber, which
 	// is "Watch it"). A trace lights one path and draws it along; the rest dims.
+	import { tick } from 'svelte';
 	import { IconButton } from '#lib/components/ui/index.js';
 	import { GEAR_ICON_PATHS } from '#lib/gear-icons.js';
 	import {
@@ -32,13 +33,21 @@
 		linking = null,
 		fill = false,
 		still = false,
+		selected = [],
+		lifting = [],
 		onpick,
 		onlinepick,
+		onclear,
+		onselect,
 		onboxdown,
 		onboxmove,
 		onboxup,
+		onboxcancel,
 		onboxkey,
-		onhandledown
+		onhandledown,
+		onenddown,
+		onhandlemove,
+		onhandleup
 	}: {
 		map: { width: number; height: number; boxes: ViewBox[]; lines: MapLine[] };
 		picked?: string | null;
@@ -55,19 +64,45 @@
 		fill?: boolean;
 		/** A picture to read, never to zoom (the plan sheet): no fit and zoom buttons. */
 		still?: boolean;
-		onpick?: (id: string) => void;
+		/** Boxes in the editor's selection (more than one may be picked). */
+		selected?: string[];
+		/** Boxes being dragged now: they wear the lift style. */
+		lifting?: string[];
+		/** A box was chosen; the event says whether Shift, Ctrl or Cmd was held (add or remove). */
+		onpick?: (id: string, e?: MouseEvent | KeyboardEvent) => void;
 		onlinepick?: (id: string) => void;
+		/** A click on empty canvas, no drag. */
+		onclear?: () => void;
+		/** A selection rectangle was drawn round these boxes (`add`: Ctrl or Cmd, keep the rest). */
+		onselect?: (ids: string[], add: boolean) => void;
 		onboxdown?: (e: PointerEvent, box: ViewBox) => void;
 		onboxmove?: (e: PointerEvent, box: ViewBox) => void;
 		onboxup?: (e: PointerEvent, box: ViewBox) => void;
+		onboxcancel?: (e: PointerEvent, box: ViewBox) => void;
 		onboxkey?: (e: KeyboardEvent, box: ViewBox) => void;
 		onhandledown?: (e: PointerEvent, box: ViewBox) => void;
+		/** The end of the picked line ('from' or 'to') was grabbed, to move it to another box. */
+		onenddown?: (e: PointerEvent, line: MapLine, end: 'from' | 'to') => void;
+		onhandlemove?: (e: PointerEvent) => void;
+		onhandleup?: (e: PointerEvent) => void;
 	} = $props();
 
 	let svg = $state<SVGSVGElement>();
+	let frame = $state<HTMLDivElement>();
 	let viewport = $state(0);
 	let viewportH = $state(0);
 	let zoom = $state(1);
+	/** Resize without the easing, so a zoom keeps the point under the pointer exactly. */
+	let instant = $state(false);
+	let spaceDown = $state(false);
+	let panning = $state(false);
+	let hovering = false;
+	let marquee = $state<{ x: number; y: number; w: number; h: number } | null>(null);
+	/** The part of the map the frame shows, in map units (null until measured). */
+	let vis = $state<{ x: number; y: number; w: number; h: number } | null>(null);
+	let miniDrag = false;
+	const chosen = $derived(new Set(selected));
+	const lifted = $derived(new Set(lifting));
 
 	// The picture starts fitted to its box (a phone sees the whole thing at once): to the width,
 	// and when it fills a panel to the height too, clear of the controls along the bottom edge.
@@ -107,7 +142,246 @@
 
 	const byId = $derived(new Map(map.boxes.map((b) => [b.id, b])));
 	const used = $derived(LINE_KINDS.filter((k) => map.lines.some((l) => l.kind === k)));
-	const step = (f: number) => (zoom = Math.min(4, Math.max(0.5, Math.round(zoom * f * 100) / 100)));
+	const clampZoom = (z: number) => Math.min(4, Math.max(0.5, Math.round(z * 100) / 100));
+
+	/** Zooms to `next`, keeping the point under (cx, cy) fixed by moving the scroll. With no point
+	 *  it is the middle of the frame. */
+	async function zoomTo(next: number, cx?: number, cy?: number) {
+		const z = clampZoom(next);
+		if (!frame || !svg || z === zoom) return;
+		const r = frame.getBoundingClientRect();
+		const ax = cx ?? r.left + r.width / 2;
+		const ay = cy ?? r.top + r.height / 2;
+		const p = pointToMap({ clientX: ax, clientY: ay });
+		instant = true;
+		zoom = z;
+		await tick();
+		if (frame && svg) {
+			const s = svg.getBoundingClientRect();
+			frame.scrollLeft += s.left + ((p.x - view.x) / view.w) * s.width - ax;
+			frame.scrollTop += s.top + ((p.y - view.y) / view.h) * s.height - ay;
+		}
+		requestAnimationFrame(() => (instant = false));
+		measure();
+	}
+	const step = (f: number) => zoomTo(zoom * f);
+	function fitView() {
+		zoom = 1;
+		frame?.scrollTo(0, 0);
+	}
+
+	// Ctrl or Cmd with the wheel, and a trackpad pinch (a wheel with ctrlKey), zoom round the
+	// pointer. A plain wheel is left alone: it scrolls.
+	$effect(() => {
+		const f = frame;
+		if (!f || still) return;
+		const wheel = (e: WheelEvent) => {
+			if (!e.ctrlKey && !e.metaKey) return;
+			e.preventDefault();
+			const dy = Math.min(60, Math.max(-60, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY));
+			zoomTo(zoom * Math.exp(-dy * 0.006), e.clientX, e.clientY);
+		};
+		f.addEventListener('wheel', wheel, { passive: false });
+		return () => f.removeEventListener('wheel', wheel);
+	});
+
+	/** + and - zoom, 0 fits, when the canvas has focus. */
+	function frameKey(e: KeyboardEvent) {
+		if (still || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.key === '+' || e.key === '=') {
+			e.preventDefault();
+			step(1.25);
+		} else if (e.key === '-' || e.key === '_') {
+			e.preventDefault();
+			step(1 / 1.25);
+		} else if (e.key === '0') {
+			e.preventDefault();
+			fitView();
+		}
+	}
+
+	// Holding Space turns a drag into a pan, even over a box.
+	function windowKey(e: KeyboardEvent) {
+		if (e.key !== ' ' || still) return;
+		if (e.type === 'keyup') {
+			spaceDown = false;
+			return;
+		}
+		const t = e.target as Element | null;
+		if (t?.closest('input, textarea, select, [contenteditable]')) return;
+		if (!hovering && !frame?.contains(document.activeElement)) return;
+		spaceDown = true;
+		// Space would scroll the page; on a box it still picks it.
+		if (!t?.closest?.('.box')) e.preventDefault();
+	}
+
+	// Dragging empty canvas pans (the frame's scroll), Shift+drag draws a selection rectangle,
+	// the middle button or Space+drag pans over a box too. Touch keeps its native scroll and
+	// pinch in the viewer; in the editor one finger pans and two pinch.
+	type Gesture =
+		| { kind: 'pan'; id: number; sx: number; sy: number; sl: number; st: number; moved: boolean }
+		| { kind: 'marquee'; id: number; x: number; y: number; add: boolean; moved: boolean };
+	let gesture: Gesture | null = null;
+	const touches = new Map<number, { x: number; y: number }>();
+	let pinch: { d: number; z: number } | null = null;
+	const gap = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+		Math.hypot(a.x - b.x, a.y - b.y);
+
+	function startPan(e: PointerEvent) {
+		if (!frame) return;
+		frame.setPointerCapture(e.pointerId);
+		gesture = {
+			kind: 'pan',
+			id: e.pointerId,
+			sx: e.clientX,
+			sy: e.clientY,
+			sl: frame.scrollLeft,
+			st: frame.scrollTop,
+			moved: false
+		};
+		e.preventDefault();
+	}
+	function frameDownFirst(e: PointerEvent) {
+		if (still || gesture) return;
+		if (e.button === 1 || (spaceDown && e.button === 0)) {
+			e.stopPropagation();
+			startPan(e);
+		}
+	}
+	function frameDown(e: PointerEvent) {
+		if (still || !frame || e.button) return;
+		const t = e.target as Element;
+		if (t.closest('.box, .handle')) return;
+		if (t.closest('.grab') && !spaceDown) return;
+		if (t === frame && (e.offsetX > frame.clientWidth || e.offsetY > frame.clientHeight)) return;
+		if (e.pointerType === 'touch') {
+			if (!editing) return;
+			frame.setPointerCapture(e.pointerId);
+			touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+			if (touches.size === 2) {
+				const [a, b] = [...touches.values()];
+				gesture = null;
+				pinch = { d: gap(a, b), z: zoom };
+				return;
+			}
+		}
+		if (gesture) return;
+		if (editing && e.shiftKey && e.pointerType !== 'touch') {
+			frame.setPointerCapture(e.pointerId);
+			const p = pointToMap(e);
+			gesture = {
+				kind: 'marquee',
+				id: e.pointerId,
+				x: p.x,
+				y: p.y,
+				add: e.ctrlKey || e.metaKey,
+				moved: false
+			};
+		} else startPan(e);
+	}
+	function frameMove(e: PointerEvent) {
+		if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+		if (pinch && touches.size >= 2) {
+			const [a, b] = [...touches.values()];
+			zoomTo(pinch.z * (gap(a, b) / pinch.d), (a.x + b.x) / 2, (a.y + b.y) / 2);
+			return;
+		}
+		const g = gesture;
+		if (!g || !frame || g.id !== e.pointerId) return;
+		if (g.kind === 'pan') {
+			const dx = e.clientX - g.sx;
+			const dy = e.clientY - g.sy;
+			if (!g.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+			if (!g.moved) panning = true;
+			g.moved = true;
+			frame.scrollLeft = g.sl - dx;
+			frame.scrollTop = g.st - dy;
+		} else {
+			const p = pointToMap(e);
+			const r = {
+				x: Math.min(g.x, p.x),
+				y: Math.min(g.y, p.y),
+				w: Math.abs(p.x - g.x),
+				h: Math.abs(p.y - g.y)
+			};
+			if (!g.moved && (r.w + r.h) * scale < 4) return;
+			g.moved = true;
+			marquee = r;
+		}
+	}
+	function frameUp(e: PointerEvent, cancelled = false) {
+		touches.delete(e.pointerId);
+		if (touches.size < 2) pinch = null;
+		const g = gesture;
+		if (!g || g.id !== e.pointerId) return;
+		gesture = null;
+		panning = false;
+		const m = marquee;
+		marquee = null;
+		if (cancelled) return;
+		if (g.kind === 'marquee' && g.moved && m) {
+			onselect?.(
+				map.boxes
+					.filter((b) => b.x < m.x + m.w && m.x < b.x + b.w && b.y < m.y + m.h && m.y < b.y + b.h)
+					.map((b) => b.id),
+				g.add
+			);
+		} else if (!g.moved) onclear?.();
+	}
+
+	/** While a box is dragged near the frame's edge the frame scrolls that way. Returns whether it
+	 *  moved, so the caller can work the box's position out again. */
+	export function edgeScroll(cx: number, cy: number): boolean {
+		if (!frame) return false;
+		const EDGE = 48;
+		const FASTEST = 18;
+		const r = frame.getBoundingClientRect();
+		const speed = (near: number, far: number) =>
+			near < EDGE
+				? -Math.ceil(FASTEST * (1 - Math.max(near, 0) / EDGE))
+				: far < EDGE
+					? Math.ceil(FASTEST * (1 - Math.max(far, 0) / EDGE))
+					: 0;
+		const l = frame.scrollLeft;
+		const t = frame.scrollTop;
+		frame.scrollLeft += speed(cx - r.left, r.right - cx);
+		frame.scrollTop += speed(cy - r.top, r.bottom - cy);
+		return frame.scrollLeft !== l || frame.scrollTop !== t;
+	}
+
+	// The minimap shows only when the drawing is bigger than the frame.
+	function measure() {
+		if (!frame || !svg) return;
+		const f = frame.getBoundingClientRect();
+		const s = svg.getBoundingClientRect();
+		if (!s.width || !s.height) return;
+		const l = Math.max(f.left, s.left);
+		const t = Math.max(f.top, s.top);
+		const r = Math.min(f.right, s.right);
+		const b = Math.min(f.bottom, s.bottom);
+		vis = {
+			x: view.x + ((l - s.left) / s.width) * view.w,
+			y: view.y + ((t - s.top) / s.height) * view.h,
+			w: (Math.max(r, l) - l) * (view.w / s.width),
+			h: (Math.max(b, t) - t) * (view.h / s.height)
+		};
+	}
+	$effect(() => {
+		void [scale, viewport, viewportH, view.w, view.h, map.boxes.length];
+		tick().then(measure);
+	});
+	const bigger = $derived(!still && !!vis && (vis.w < view.w - 1 || vis.h < view.h - 1));
+	function centreOn(e: PointerEvent) {
+		const el = e.currentTarget as SVGSVGElement;
+		const r = el.getBoundingClientRect();
+		if (!frame || !svg || !r.width) return;
+		const mx = view.x + ((e.clientX - r.left) / r.width) * view.w;
+		const my = view.y + ((e.clientY - r.top) / r.height) * view.h;
+		const s = svg.getBoundingClientRect();
+		const f = frame.getBoundingClientRect();
+		frame.scrollLeft += s.left + ((mx - view.x) / view.w) * s.width - (f.left + f.width / 2);
+		frame.scrollTop += s.top + ((my - view.y) / view.h) * s.height - (f.top + f.height / 2);
+	}
 
 	const ellipsis = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 	/** A box's name on up to two lines, broken between words (never mid-word unless one word is
@@ -167,22 +441,40 @@
 	}
 </script>
 
-<div class="stage" class:fill>
+<svelte:window onkeydown={windowKey} onkeyup={windowKey} onblur={() => (spaceDown = false)} />
+
+<div class="stage" class:fill data-map-canvas>
 	<div class="pic">
-		<!-- A scrollable region is keyboard reachable (arrow keys pan it). -->
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<!-- A scrollable region is keyboard reachable (arrow keys pan it; + - 0 zoom and fit). The
+		     pointer handlers add drag to pan; every one of them has a button or key twin. -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
+			bind:this={frame}
 			class="frame"
+			class:editing
+			class:space={spaceDown}
+			class:panning
 			data-tour="map-picture"
 			bind:clientWidth={viewport}
 			bind:clientHeight={viewportH}
 			tabindex="0"
 			role="region"
 			aria-label="Map picture"
+			onpointerdowncapture={frameDownFirst}
+			onmousedowncapture={(e) => e.button === 1 && e.preventDefault()}
+			onpointerdown={frameDown}
+			onpointermove={frameMove}
+			onpointerup={(e) => frameUp(e)}
+			onpointercancel={(e) => frameUp(e, true)}
+			onpointerenter={() => (hovering = true)}
+			onpointerleave={() => (hovering = false)}
+			onscroll={measure}
+			onkeydown={frameKey}
 		>
 			<div class="mid" class:still>
 				<svg
 					bind:this={svg}
+					class:instant
 					style:width="{view.w * scale}px"
 					style:height="{view.h * scale}px"
 					viewBox="{view.x} {view.y} {view.w} {view.h}"
@@ -311,7 +603,8 @@
 						{@const under = !!(lampWords(b) || STATUS_WORD[b.status])}
 						<g
 							class="box {b.status}"
-							class:picked={picked === b.id}
+							class:picked={picked === b.id || chosen.has(b.id)}
+							class:lifting={lifted.has(b.id)}
 							class:plain={!b.gear}
 							class:dim={lit && !lit.boxes.has(b.id)}
 							class:start={lit && picked === b.id}
@@ -319,7 +612,7 @@
 							transform="translate({b.x} {b.y})"
 						>
 							<!-- The drawing is for the eye; the button over it (below) carries the name in full. -->
-							<g aria-hidden="true">
+							<g aria-hidden="true" class="art">
 								<rect
 									class="face"
 									width={b.w}
@@ -404,15 +697,16 @@
 								aria-label="{boxName(b)}. {summary(b)}. {editing
 									? 'Pick it. Arrow keys move it one step.'
 									: 'Open details.'}"
-								aria-pressed={picked === b.id}
-								onclick={() => onpick?.(b.id)}
+								aria-pressed={picked === b.id || chosen.has(b.id)}
+								onclick={(e) => onpick?.(b.id, e)}
 								onpointerdown={(e) => onboxdown?.(e, b)}
 								onpointermove={(e) => onboxmove?.(e, b)}
 								onpointerup={(e) => onboxup?.(e, b)}
+								onpointercancel={(e) => onboxcancel?.(e, b)}
 								onkeydown={(e) => {
 									if (e.key === 'Enter' || e.key === ' ') {
 										e.preventDefault();
-										onpick?.(b.id);
+										onpick?.(b.id, e);
 									} else onboxkey?.(e, b);
 								}}
 							/>
@@ -428,10 +722,51 @@
 										e.stopPropagation();
 										onhandledown?.(e, b);
 									}}
+									onpointermove={(e) => onhandlemove?.(e)}
+									onpointerup={(e) => onhandleup?.(e)}
+									onpointercancel={(e) => onhandleup?.(e)}
 								/>
 							{/if}
 						</g>
 					{/each}
+
+					{#if editing && pickedLine}
+						{@const pl = map.lines.find((l) => l.id === pickedLine)}
+						{@const pa = pl ? byId.get(pl.from) : undefined}
+						{@const pb = pl ? byId.get(pl.to) : undefined}
+						{#if pl && pa && pb}
+							{@const pp = linePath(pa, pb)}
+							<!-- Drag either end onto another box to reconnect it (or use the line's own controls). -->
+							{#each ['from', 'to'] as const as end (end)}
+								{@const at = end === 'from' ? pp.points[0] : pp.points[pp.points.length - 1]}
+								<circle
+									class="handle end"
+									cx={at.x}
+									cy={at.y}
+									r="9"
+									role="presentation"
+									onpointerdown={(e) => {
+										e.stopPropagation();
+										onenddown?.(e, pl, end);
+									}}
+									onpointermove={(e) => onhandlemove?.(e)}
+									onpointerup={(e) => onhandleup?.(e)}
+									onpointercancel={(e) => onhandleup?.(e)}
+								/>
+							{/each}
+						{/if}
+					{/if}
+
+					{#if marquee}
+						<rect
+							class="marquee"
+							x={marquee.x}
+							y={marquee.y}
+							width={marquee.w}
+							height={marquee.h}
+							rx="4"
+						/>
+					{/if}
 				</svg>
 			</div>
 		</div>
@@ -445,12 +780,38 @@
 					disabled={zoom <= 0.5}
 				/>
 				<IconButton icon="plus" label="Zoom in" onclick={() => step(1.25)} disabled={zoom >= 4} />
-				<IconButton
-					icon="fit"
-					label="Fit the whole map"
-					onclick={() => (zoom = 1)}
-					disabled={zoom === 1}
-				/>
+				<IconButton icon="fit" label="Fit the whole map" onclick={fitView} disabled={zoom === 1} />
+			</div>
+		{/if}
+		{#if bigger && vis && map.boxes.length}
+			<!-- Where you are on a big map. Click or drag to move the view; scrolling the picture and
+			     the zoom buttons do the same. -->
+			<div class="mini" class:viewer={!editing} role="group" aria-label="Map overview">
+				<svg
+					viewBox="{view.x} {view.y} {view.w} {view.h}"
+					role="presentation"
+					onpointerdown={(e) => {
+						e.currentTarget.setPointerCapture(e.pointerId);
+						miniDrag = true;
+						centreOn(e);
+					}}
+					onpointermove={(e) => miniDrag && centreOn(e)}
+					onpointerup={() => (miniDrag = false)}
+					onpointercancel={() => (miniDrag = false)}
+				>
+					<rect class="mini-bg" x={view.x} y={view.y} width={view.w} height={view.h} />
+					{#each map.boxes as b (b.id)}
+						<rect
+							class="mini-box"
+							class:on={picked === b.id || chosen.has(b.id)}
+							x={b.x}
+							y={b.y}
+							width={b.w}
+							height={b.h}
+						/>
+					{/each}
+					<rect class="mini-view" x={vis.x} y={vis.y} width={vis.w} height={vis.h} />
+				</svg>
 			</div>
 		{/if}
 	</div>
@@ -571,11 +932,96 @@
 		border-radius: var(--r-md);
 		background: var(--sf2);
 	}
+	/* Empty canvas drags to pan; Space or the middle button does it over a box too. In the editor
+	   a finger on empty canvas pans, so the browser keeps its hands off. */
+	.frame {
+		cursor: grab;
+	}
+	.frame.editing {
+		touch-action: none;
+	}
+	.frame.panning,
+	.frame.panning .box {
+		cursor: grabbing;
+	}
+	.frame.space .box,
+	.frame.space .box.editing {
+		cursor: grab;
+	}
 	svg {
 		display: block;
 		transition:
 			width var(--dur-3) var(--ease-out),
 			height var(--dur-3) var(--ease-out);
+	}
+	svg.instant {
+		transition: none;
+	}
+	.marquee {
+		fill: var(--ink);
+		fill-opacity: 0.08;
+		stroke: var(--ink);
+		stroke-width: 1.5;
+		stroke-dasharray: 6 4;
+		pointer-events: none;
+	}
+	/* The minimap: a small plan of the boxes with an outline round what the frame shows. */
+	.mini {
+		--mini: 11rem;
+		position: absolute;
+		top: var(--s-3);
+		right: var(--s-5);
+		padding: var(--s-2);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		box-shadow: var(--e-2);
+	}
+	.mini svg {
+		width: var(--mini);
+		max-height: var(--mini);
+		cursor: pointer;
+		touch-action: none;
+	}
+	.mini-bg {
+		fill: var(--sf2);
+	}
+	.mini-box {
+		fill: var(--ink2);
+		opacity: 0.55;
+	}
+	.mini-box.on {
+		fill: var(--ink);
+		opacity: 1;
+	}
+	.mini-view {
+		fill: var(--ink);
+		fill-opacity: 0.06;
+		stroke: var(--ink);
+		stroke-width: 2;
+		vector-effect: non-scaling-stroke;
+	}
+	@media (max-width: 639.98px) {
+		.mini.viewer {
+			display: none;
+		}
+	}
+	@media print {
+		.mini {
+			display: none;
+		}
+	}
+	/* A box lifts while it is dragged: a little larger, an ink edge. */
+	.art {
+		transform-box: fill-box;
+		transform-origin: center;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.box.lifting .art {
+		transform: scale(1.04);
+	}
+	.box.lifting .face {
+		stroke: var(--ink);
+		stroke-width: 3;
 	}
 	.grid {
 		stroke: var(--ln);
@@ -745,8 +1191,12 @@
 		.line,
 		.box,
 		.face,
+		.art,
 		svg {
 			transition: none;
+		}
+		.box.lifting .art {
+			transform: none;
 		}
 		.flow {
 			animation: none;
