@@ -421,29 +421,32 @@
 									<Button icon="check" href={checklistHref}>Open my checklist</Button>
 								</span>
 							</div>
-							{#if cardJob || (data.mineId && !allDone)}
-								<div class="lead-more">
-									{#if cardJob}
-										<Button
-											variant="secondary"
-											size="sm"
-											icon={cardJob === 'video' ? 'video' : 'camera'}
-											href="/my/shoots/card/{cardJob}"
-										>
-											My field card
-										</Button>
-									{/if}
-									{#if data.mineId && !allDone}
-										<Button
-											variant="quiet"
-											size="sm"
-											href="/my/cant-make-it?id={encodeURIComponent(data.mineId)}"
-										>
-											I can't make it
-										</Button>
-									{/if}
-								</div>
-							{/if}
+							<!-- The way into the order page (cue grid, list, the planner's document) stays in reach
+							     for everyone with a job: quiet, under the checklist. -->
+							<div class="lead-more">
+								<Button variant="secondary" size="sm" icon="list" href="/my/this-sunday/order">
+									{orderLabel}
+								</Button>
+								{#if cardJob}
+									<Button
+										variant="secondary"
+										size="sm"
+										icon={cardJob === 'video' ? 'video' : 'camera'}
+										href="/my/shoots/card/{cardJob}"
+									>
+										My field card
+									</Button>
+								{/if}
+								{#if data.mineId && !allDone}
+									<Button
+										variant="quiet"
+										size="sm"
+										href="/my/cant-make-it?id={encodeURIComponent(data.mineId)}"
+									>
+										I can't make it
+									</Button>
+								{/if}
+							</div>
 						</section>
 					{/if}
 
@@ -461,11 +464,11 @@
 						{/each}
 					{/if}
 
-					{#if !mine.length && runFor && !run}
+					{#if runFor && !run}
 						<section class="run" aria-label="Run of service for this Sunday">
 							<p class="run-h">
 								<Icon name="clock" size={18} stroke={2.3} />
-								<strong>Run of service</strong>
+								<strong>{mine.length ? 'Your run' : 'Run of service'}</strong>
 								<span>Arrive by {withAmPm(callTime(runFor))}</span>
 							</p>
 							<div class="run-tl"><RunTimeline run={runFor} tone={runFor.tone} compact /></div>
