@@ -4,7 +4,7 @@
 // on /admin/people/roles ends access at the next request.
 import { accessFor, type Access } from './access.js';
 import { getMeta, personByEmail, personByRota, todayIso } from './db.js';
-import { childrenOf } from './guardians.js';
+import { childLinkId, childrenOf, isChildAddress, liveLinkOf } from './guardians.js';
 import { youthAccountOn } from './hub-settings.js';
 import { teamInputsFor, teamNameFor } from './team-members.js';
 import { isYouthGrantRole } from '#lib/capabilities.js';
@@ -17,6 +17,14 @@ export async function accessByEmail(
 ): Promise<Access | null> {
 	const clean = (email ?? '').trim().toLowerCase();
 	if (!clean) return null;
+	// A linked child's own sign-in identity (docs/REFERENCE.md "Signing in through a guardian"): the
+	// synthetic address of one LIVE link is the child's own access, not acting and not the
+	// guardian's. An ended link, a decoy or a child off the rota is no access at the next request.
+	if (isChildAddress(clean)) {
+		const id = childLinkId(clean);
+		const link = id === null ? null : await liveLinkOf(db, id);
+		return link ? accessForChild(db, link.child, adminEmails) : null;
+	}
 	const person = await personByEmail(db, clean);
 	// Off the Roster, grants match by email only, so a name never borrows a Roster person's grant.
 	// Team rows match the same way; the derived AV and Creative inputs are for Roster people.

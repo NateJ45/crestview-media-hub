@@ -4,29 +4,50 @@
 	// keeps what was typed. A problem shows under it and is tied to the field.
 	import { rise } from '#lib/motion.js';
 
-	let { value = $bindable(''), problem = null }: { value?: string; problem?: string | null } =
-		$props();
+	// The same big field also asks for the guardian's email and the child's first name ("My guardian
+	// gets my emails"), so the words, id, name and kind of input are props.
+	let {
+		value = $bindable(''),
+		problem = null,
+		id = 'email',
+		name = 'email',
+		label = 'Your email address',
+		hint = 'Use the email the rota emails go to.',
+		type = 'email',
+		placeholder = 'you@example.com',
+		autocomplete = 'email'
+	}: {
+		value?: string;
+		problem?: string | null;
+		id?: string;
+		name?: string;
+		label?: string;
+		hint?: string;
+		type?: 'email' | 'text';
+		placeholder?: string;
+		autocomplete?: 'email' | 'given-name' | 'off';
+	} = $props();
 </script>
 
 <div class="big-field">
-	<label for="email">Your email address</label>
+	<label for={id}>{label}</label>
 	<input
-		id="email"
-		name="email"
-		type="email"
-		inputmode="email"
-		autocomplete="email"
-		placeholder="you@example.com"
-		autocapitalize="off"
+		{id}
+		{name}
+		{type}
+		inputmode={type === 'email' ? 'email' : 'text'}
+		{autocomplete}
+		{placeholder}
+		autocapitalize={type === 'email' ? 'off' : 'words'}
 		spellcheck="false"
 		required
 		aria-invalid={problem ? 'true' : undefined}
-		aria-describedby={problem ? 'email-hint email-err' : 'email-hint'}
+		aria-describedby={problem ? `${id}-hint ${id}-err` : `${id}-hint`}
 		bind:value
 	/>
-	<p class="hint" id="email-hint">Use the email the rota emails go to.</p>
+	<p class="hint" id="{id}-hint">{hint}</p>
 	{#if problem}
-		<p class="si-note" id="email-err" role="alert" transition:rise>{problem}</p>
+		<p class="si-note" id="{id}-err" role="alert" transition:rise>{problem}</p>
 	{/if}
 </div>
 

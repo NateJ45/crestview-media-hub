@@ -12,16 +12,24 @@ import { callAction, isFake } from './sheet.js';
 
 const cache = new Map<string, Auth>();
 
-async function sendLink(email: string, url: string, code?: string): Promise<void> {
+async function sendLink(email: string, url: string, code?: string, child?: string): Promise<void> {
 	if (isFake(env)) {
 		// No Sheet connected, so nothing can send mail. Show the link to the developer only
 		// (never the code: codes are not logged anywhere).
-		if (dev) console.log(`[sign-in] link for ${email}: ${url}`);
+		if (dev) console.log(`[sign-in] link for ${child ? 'a guardian' : email}: ${url}`);
 		else console.warn('[sign-in] no SHEET_URL set, so no sign-in email was sent');
 		return;
 	}
 	// One email with both. A script from before contract v1.4 ignores `code` and sends the link.
-	const res = await callAction(env, { action: 'sendSignIn', by: 'app', email, url, code });
+	// `child` (contract 1.13) is set only when `email` is a guardian's inbox for a linked child.
+	const res = await callAction(env, {
+		action: 'sendSignIn',
+		by: 'app',
+		email,
+		url,
+		code,
+		...(child ? { child } : {})
+	});
 	if (!res.ok && res.reason === 'not_found') {
 		// Contract 1.10 scripts send to any address the hub admitted, so this is unexpected: an
 		// older script still checks the Roster. No address in the log.

@@ -1020,6 +1020,11 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   `site/helpers.ts`, drawn by `site/Receipt.svelte`, never the visitor's name or contact, with Close in the footer. The sheet
   never closes itself. `/try/thanks` draws the same rows from `?job=` and `?sunday=`, which the
   action adds to its redirect and the page checks again; with neither it draws as before.
+- **A refused send goes to the first problem** (every `TryForm`): it takes the focus and scrolls
+  to mid screen. The home and `/creative` forms post to `/try`, so a mistake there lands on that
+  page, where the field would otherwise be well below the fold.
+- **Dates in the hub glimpse** (`preview-fixture.ts`) are never typed: `demoSunday(weeks)` counts
+  from the coming Sunday.
 - **Error pages** (`src/routes/+error.svelte` is the shell, `site/ErrorBody.svelte` the words, buttons and places; wave 2.7): every error keeps the public shell and
   the `--pub-*` scale (no `--gutter`, no `Card`). A `pub-display-2` heading that takes focus on
   arrival, one line, then the buttons (full width under 720px). A 404 signed out says "We cannot
@@ -2556,7 +2561,7 @@ Every guide and course lesson carries `wiki/ReadingTrack` between the header and
 
 ### Job pages (2026-11-30, ACADEMY-PLAN phase 4)
 
-The **My jobs** tab (`/my/learn/paths?job=`, label "My jobs") is one page per job, picked with `PathPicker`, in four sections in this order: **Path** (about the path, then `PathTrack` with its "N of M steps to sign-off" line as the one progress device, then `PathSteps`; the level chip, rank rail and aside ring went on 2026-12-01: the level lives on Progress), **Practice** (the job's trainer through `TrainerPathLead`, behind `practice.play`, then its courses and drills as one list; Photo and Video have no trainer, so their courses lead), **Guides** (up to eight of the job's guides, by section through `guideJobs`, in tree order, with "All of them" to the Library filtered to the job) and **If something goes wrong** (the job's panic cards, each opening on `/my/help?card=`, then "Get help now"). The aside keeps words only: steps left, the Training tab level as a badge, the next step and who signs off.
+The **My jobs** tab (`/my/learn/paths?job=`, label "My jobs") is one page per job, picked with `PathPicker`, in four sections in this order: **Path** (about the path, then `PathTrack` with its "N of M steps done" line as the one progress device (a person already Trained reads that the steps are there for a refresher, and the aside drops "steps left", "Next" and the sign-off sentence), then `PathSteps`; the level chip, rank rail and aside ring went on 2026-12-01: the level lives on Progress), **Practice** (the job's trainer through `TrainerPathLead`, behind `practice.play`, then its courses and drills as one list; Photo and Video have no trainer, so their courses lead), **Guides** (up to eight of the job's guides, by section through `guideJobs`, in tree order, with "All of them" to the Library filtered to the job) and **If something goes wrong** (the job's panic cards, each opening on `/my/help?card=`, then "Get help now"). The aside keeps words only: steps left, the Training tab level as a badge, the next step and who signs off.
 
 **Polished (2026-12-05).** The lede is one line. The job's drills are a two-column list from 1024px (`.ui-list.two-up` in `app.css`: a hairline between the columns, for any long list of short rows), and Guides and "If something goes wrong" sit side by side from 1280px (a nested `.dash`, 6 and 6), so the page no longer runs as four thin full-width lists beside an empty column. One progress device stays: `PathTrack`.
 
@@ -2602,7 +2607,7 @@ The owner asked for "a bento touch" on the Academy home and on "Your year" (`tea
 
 The Courses view (`/my/learn/courses`) leads with "Pick up where you left off" (`ResumeCard`,
 progress bar, one lead button) when a course is on the go, then the courses themselves, a line pointing to Progress for "Your learning" and "Milestones" (they moved there 2026-11-30, with the other numbers), and a line to Churchfront. Courses sit on a `.board` of `CourseCard`s: the
-whole card is the link, the state is a word badge (Not started, In progress, Quiz to take,
+whole card is the link, the state is a word badge (Not started, In progress, Exam to take,
 Passed), the job badge sits beside the job colour, and the bar is "Lessons done" with the best
 quiz score as its status. A course page (2026-12-01) leads with the current lesson as a big card (`CourseProgressCard`: "Up next", "Start here", "Quiz next" or "Passed" as a word badge, the lesson title and line, minutes, the one "N of M lessons done" bar and the one lead button: Start the course, Carry on, Take the quiz, Read it again), then "All lessons" as numbered lesson rows (a
 check in an ok circle when done, "Up next" on the next) ending in the quiz row. Since the 2026-12-05 polish the course facts live inside that lead card (see "Course pages, polish 2026-12-05" below); there is no separate facts column. A lesson is a
@@ -2677,6 +2682,7 @@ References: the local UI catalogue was searched for expiry, renewal, certificate
 - The switch lists "My hub" then each child by first name (account menu, the phone More sheet, Settings under "Children"). It is a form post, so it works without script. A guardian with no hub of their own lands on the first child and the list shows only children.
 - Chat and exams are not hidden by tricks: the nav leaves them out and the route refuses. A refused page uses the calm sentence "<first name> can do this when they sign in themselves."
 - "Add my child" on My details is a small card: first name, the jobs wanted and one button; linked children and open asks sit under it as rows, each with "End" in words. Never shown to an under-18.
+- Sign in for a child: a quiet text button under the sign-in actions, "My guardian gets my emails", swaps the one email field for two (the guardian's email, the child's first name) in the same big-field style; it is never a second lead and the next screen is the same. "Sam's devices" (`ChildDevices`) is a short list (device, last used, shared computer) over one secondary "Sign out everywhere" button, on the leaders' Linked card, My details (each linked child) and My details while looking at a child.
 
 ## Under 18s (`src/lib/components/minors/`)
 
@@ -4681,7 +4687,7 @@ Designed at 375px first; the desktop layout is the adaptation. These replace the
 - **My details** has two views as `ui/Tabs`: Profile (picture, then About you and "What teammates can see" in ONE form with ONE docked "Save my profile", action `?/profile`, beside a live preview rail; see "Personal settings") and Availability (away days, wishes, learning, dates). Settings stays the one home for look, calendar, devices and Get set up.
 - **Getting started** (`team/WelcomePanel`) is one short card under the hero on /my: percent, a progress bar, four whole-row steps (tour, profile, First Sunday pack, first path; `pack` is a first-run extra step), a close button. The rest of Get set up is the card that follows once it is hidden. A newcomer's planned first Sunday also appears in "Your next Sundays" (`withFirstSunday`, a row with nothing to confirm), and "first Sunday" notes show only to people who have not served.
 - **Progress**: "Close to earning" (`game/CloseToEarning`, `closeToEarning` in `badges.ts`): started, counted badges nearest first with "3 of 5 Sundays" and a bar, above the shelf. Own numbers, no ranking.
-- **Job path**: a trail (a line joins the steps; only the next step is lit in the job's solid colour), "n of m steps to sign-off", and `training/NextStepFab`, "Back to my next step", while the next step is off screen.
+- **Job path**: a trail (a line joins the steps; only the next step is lit in the job's solid colour), "n of m steps done", and `training/NextStepFab`, "Back to my next step", while the next step is off screen.
 - **Lessons and quizzes**: the lesson foot's button (and the course outline in the aside) leads on; the quiz's lead button waits for an answer. Answers are marked on the server only, so a miss is shown on the calm results card, not per question.
 - **Speed**: the team layout carries no XP: the rail menu's level and the moment come from `GET /my/learn/xp` after the page draws (`xpRailStore`, docs/PERFORMANCE.md "Round two"). `loadXpFacts` starts its reads together and also returns the job paths, so the Academy home takes its next step from them. The team layout shows a `Skeleton` for `/my/learn` and `/my/learn/progress` only after 300ms. Errors inside the team area use `(team)/+error.svelte` (inside the hub frame).
 
