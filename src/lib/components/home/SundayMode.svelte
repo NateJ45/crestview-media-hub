@@ -10,7 +10,7 @@
 	import { onMount, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import PhotoPlaceholder from '../PhotoPlaceholder.svelte';
-	import { Button, Card, CueTile, ListRow, StatusLamp, StatusMark } from '../ui/index.js';
+	import { Avatar, Button, Card, CueTile, ListRow, StatusLamp, StatusMark } from '../ui/index.js';
 	import HereButton from '../team/HereButton.svelte';
 	import LiveNow from '../live/LiveNow.svelte';
 	import { sundayShelved } from '#lib/sunday-shelf.js';
@@ -75,7 +75,8 @@
 		b.type === 'station' ||
 		b.type === 'follow' ||
 		b.type === 'coordinator' ||
-		b.type === 'tomorrow';
+		b.type === 'tomorrow' ||
+		b.type === 'with';
 </script>
 
 <section class="sunday" class:preview aria-label={heading.word} data-tour="home-sunday">
@@ -119,21 +120,22 @@
 										</p>
 									{/if}
 									<!-- "I'm here" is a write: never drawn in a preview. -->
-									{#if !preview}<HereButton {here} />{/if}
+									{#if !preview}<HereButton {here} variant="primary" />{/if}
+									<!-- With "I'm here" switched off the checklist is the day's one primary button. -->
 									{#if b.checklist}
-										<Button variant="secondary" href="/my/checklist" icon="list" full>
+										<Button
+											variant={here && !preview ? 'secondary' : 'primary'}
+											href="/my/checklist"
+											icon="list"
+											full
+										>
 											Checklist, {b.checklist.done} of {b.checklist.steps}
 										</Button>
 									{/if}
-									{#if b.orderIn}
+									{#if b.orderIn !== null}
 										<Button variant="secondary" href="/my/this-sunday/order" icon="slides" full>
-											Order of service
+											{b.orderIn ? 'Order of service' : 'Order of service (the usual order)'}
 										</Button>
-									{:else if b.orderIn === false}
-										<a class="quietlink" href="/my/this-sunday/order">
-											<Icon name="slides" size={18} stroke={2.2} />
-											Order of service, not in yet
-										</a>
 									{/if}
 								</div>
 							{/if}
@@ -202,6 +204,20 @@
 							</div>
 						</Card>
 					{/if}
+				{:else if b.type === 'with'}
+					<Card label="Serving with you" title="Serving with you" pad="md">
+						<ul class="with">
+							{#each b.people as p (p.name + p.role + p.service)}
+								<li>
+									<Avatar name={p.name} size={32} />
+									<span class="with-words">
+										<span class="with-name">{p.name}</span>
+										<span class="with-role">{p.role}, {p.service}</span>
+									</span>
+								</li>
+							{/each}
+						</ul>
+					</Card>
 				{:else if b.type === 'stream'}
 					<Card label="Watch the stream" pad="md">
 						<div class="streamrow">
@@ -341,16 +357,6 @@
 		text-transform: uppercase;
 		color: var(--ink2);
 	}
-	.quietlink {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: 44px;
-		color: var(--ink2);
-		font-weight: var(--w-semi);
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
 	.lead {
 		min-width: 0;
 	}
@@ -458,6 +464,35 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 		margin-top: var(--s-3);
+	}
+	.with {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+		gap: var(--s-3) var(--s-4);
+	}
+	.with li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.with-words {
+		display: grid;
+		min-width: 0;
+		text-align: start;
+	}
+	.with-name {
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
+		overflow-wrap: anywhere;
+	}
+	.with-role {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
 	}
 	.svcs {
 		display: grid;

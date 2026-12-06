@@ -139,13 +139,37 @@ describe('blocks per persona per phase', () => {
 		expect(types(input(COORD, 'eve', sunday()), 'sunday-eve')).toBeNull();
 		expect(types(input(COORD, 'eve', duty), 'sunday-eve')).toEqual(['tomorrow']);
 	});
-	it('arrive, on duty: station with the order, who; Creative adds the shoot or its starting shots', () => {
-		expect(types(input(AV, 'arrive', duty), 'sunday-arrive')).toEqual(['station', 'who']);
-		expect(types(input(PHOTO, 'arrive', creativeDuty), 'sunday-arrive')).toEqual([
-			'station',
-			'shoot',
-			'who'
-		]);
+	it('arrive, on duty: the station leads, who you serve with under it; Creative adds the shoot', () => {
+		expect(types(input(AV, 'arrive', duty), 'sunday-arrive')).toEqual(['station', 'with']);
+		const creative = types(input(PHOTO, 'arrive', creativeDuty), 'sunday-arrive') ?? [];
+		expect(creative[0]).toBe('station');
+		expect(['with', 'who']).toContain(creative[1]);
+		expect(creative[2]).toBe('shoot');
+	});
+	it('the station keeps its actions (checklist, order) in every phase, never compact', () => {
+		for (const phase of ['arrive', 'during'] as const) {
+			for (const who of [AV, COORD]) {
+				const v = modulesFor(input(who, phase, duty)).find((m) => m.view.kind === 'sunday')?.view;
+				const station =
+					v && v.kind === 'sunday' ? v.blocks.find((b) => b.type === 'station') : undefined;
+				expect(station && station.type === 'station' && station.compact).toBe(false);
+				expect(station && station.type === 'station' && station.orderIn).not.toBeNull();
+			}
+		}
+	});
+	it('serving with you: the others on your own services, never yourself', () => {
+		const v = modulesFor(input(AV, 'arrive', duty)).find((m) => m.view.kind === 'sunday')?.view;
+		const block = v && v.kind === 'sunday' ? v.blocks.find((b) => b.type === 'with') : undefined;
+		expect(block?.type).toBe('with');
+		if (block?.type !== 'with') return;
+		expect(block.people.length).toBeGreaterThan(0);
+		const mine = duty.jobs.map((j) => j.role + '|' + j.service);
+		for (const p of block.people) {
+			expect(mine).not.toContain(p.role + '|' + p.service);
+			expect(duty.jobs.some((j) => j.service === p.service || j.service === 'Both services')).toBe(
+				true
+			);
+		}
 	});
 	it('arrive, off duty: who and the stream, with the order; no station, no checklist', () => {
 		expect(types(input(AV, 'arrive', sunday()), 'sunday-arrive')).toEqual([
@@ -166,19 +190,19 @@ describe('blocks per persona per phase', () => {
 			'stream'
 		]);
 	});
-	it('arrive, leader: the team block, then their own job when they have one', () => {
+	it('arrive, leader: the team block; with a job their own station leads, then the team', () => {
 		expect(types(input(COORD, 'arrive', sunday()), 'sunday-arrive')).toEqual(['coordinator']);
 		expect(types(input(COORD, 'arrive', duty), 'sunday-arrive')).toEqual([
-			'coordinator',
-			'station'
+			'station',
+			'with',
+			'coordinator'
 		]);
 	});
-	it('during, on duty: station, follow the run, help; off duty: the stream and who', () => {
-		expect(types(input(AV, 'during', duty), 'sunday-during')).toEqual([
-			'station',
-			'follow',
-			'help'
-		]);
+	it('during, on duty: station, who you serve with, help (follow only with a run); off duty: the stream and who', () => {
+		expect(types(input(AV, 'during', duty), 'sunday-during')).toEqual(['station', 'with', 'help']);
+		expect(
+			types(input(AV, 'during', { ...duty, run: { service: 'Contemporary' } }), 'sunday-during')
+		).toEqual(['station', 'with', 'follow', 'help']);
 		expect(types(input(AV, 'during', sunday()), 'sunday-during')).toEqual(['stream', 'who']);
 		expect(types(input(SOCIAL, 'during', sunday()), 'sunday-during')).toEqual(['stream', 'who']);
 		expect(

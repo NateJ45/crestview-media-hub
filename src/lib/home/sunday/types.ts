@@ -79,6 +79,8 @@ export type SundayBlock =
 	| { type: 'follow'; run: SundayData['run'] }
 	| { type: 'help' }
 	| { type: 'who'; services: SundayService[] }
+	/** Who the viewer is serving with: the others on their own services (first names). */
+	| { type: 'with'; people: { name: string; role: string; tone: JobTone; service: string }[] }
 	| { type: 'stream'; stream: SundayData['stream'] }
 	| { type: 'order'; orderIn: boolean }
 	| { type: 'shoot'; shoot: SundayData['shoot']; shots: string[] }
