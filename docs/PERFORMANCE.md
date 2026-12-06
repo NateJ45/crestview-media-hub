@@ -573,7 +573,13 @@ together, not one by one).
 Live, before (server ms, D1 calls): Today 369 (87), Worship 504 (25, cold), Recap 318 (30),
 Events 249 (25), Schedule 190 (17), Staff 177 (15), Media 119 (9), People 116 (12), Shoots 114
 (6), Enquiries 90 (5), Faults 83 (6), Training board 77 (11), Training 60 (3), Roster 58 (3).
-The live after numbers are under "Live, after" below.
+
+Live, after the deploy the same evening (server ms, D1 calls): Today 399 (66, unchanged code),
+Worship 215 (14), Schedule 206 (16), Recap 182 (22), Staff 135 (15), Hub settings 124 (7),
+Media 115 (8), Training 105 (4), Requests 86 (5), Meetings 85, People 81 (5), Shoots 81 (6),
+Enquiries 81 (5), Roster 44 (3). Recap, Worship, Staff, People and Shoots moved; Schedule,
+Media and Today are within the run-to-run spread; Training's first load is heavier, as locally,
+and Table to Board made no request.
 
 **Rules this leaves** (CLAUDE.md "Rota sync", Speed):
 
