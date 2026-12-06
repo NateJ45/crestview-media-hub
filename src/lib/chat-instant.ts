@@ -46,6 +46,31 @@ export const WARM_MS = 30_000;
 /** A copy older than this is not shown first; the room loads the plain way. */
 export const MAX_AGE_MS = 30 * 60_000;
 export const MAX_ROOMS = 40;
+/** How many rooms one pass gets ready: every room in the list, short of what the memory holds. */
+export const WARM_ALL = MAX_ROOMS - 4;
+/** On a connection that asks to save data: only the rooms with something new and the top few. */
+export const WARM_FEW = 6;
+/** A full pass is made again this often, before the copies grow too old to paint from. */
+export const WARM_AGAIN_MS = 20 * 60_000;
+
+/**
+ * Which rooms to get ready now, in order. A full pass takes every room in the list, the ones
+ * with something new first; in between, only a room whose unread count has changed since it was
+ * last got ready. Never the room on screen.
+ */
+export function warmPlan(o: {
+	rooms: { id: string; unread: number }[];
+	here: string | null;
+	warmedAt: ReadonlyMap<string, number>;
+	full: boolean;
+	few?: boolean;
+}): string[] {
+	const fresh = o.rooms.filter((r) => r.unread > 0 && o.warmedAt.get(r.id) !== r.unread);
+	const rest = o.full ? o.rooms.filter((r) => !fresh.includes(r)) : [];
+	return [...new Set([...fresh, ...rest].map((r) => r.id))]
+		.filter((id) => id !== o.here)
+		.slice(0, o.few ? WARM_FEW : WARM_ALL);
+}
 
 export const roomApi = (id: string) => `/my/chat/api?room=${encodeURIComponent(id)}&info=1`;
 

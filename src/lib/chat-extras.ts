@@ -121,7 +121,8 @@ export function createExtras(deps: ExtrasDeps) {
 		/** Get a room's parts ready before it is opened. GET only. */
 		warm(room: string) {
 			const u = extrasUrls(room);
-			for (const url of [u.hub, u.people, u.pins]) {
+			// The tool strip comes inside the room's own answer, so it is not asked for here.
+			for (const url of [u.people, u.pins]) {
 				const hit = store.get(url);
 				if (hit && deps.now() - hit.at < EXTRAS_WARM_MS) continue;
 				const going = ask(url);
