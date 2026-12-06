@@ -395,9 +395,12 @@
 		color: var(--bad);
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.list:not(:popover-open),
-		.chev {
+		.list:not(:popover-open) {
 			transform: none;
+		}
+		/* The chevron still points down (it says "opens a list"); it only stops turning. */
+		.chev {
+			transition: none;
 		}
 		@starting-style {
 			.list:popover-open {

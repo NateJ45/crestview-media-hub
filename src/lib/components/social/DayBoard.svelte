@@ -7,8 +7,10 @@
 
 <script lang="ts" generics="P extends TilePost">
 	import { contextMenu, linkGroup } from '../ui/context-menu.svelte.js';
-	// The week planner "By day": the same posts as the stage board, Monday to Sunday (a list
-	// under 1280px, seven columns from it), "Any day" last. Each post keeps its stage as a word and
+	// The week planner "By day": the same posts as the stage board, Monday to Sunday, "Any day"
+	// last: one panel, a row per day (the day and its count on the left from 1024px, its posts
+	// laid across as tiles), a hairline between days. Seven columns squeezed a tile to 160px and
+	// cut its words (2026-12-05, consistency pass); an empty day is one quiet line. Each post keeps its stage as a word and
 	// moves by its Move menu, through the same `onmove` as the stage board. Nothing here counts
 	// who made what; an empty day says so calmly.
 	import { Badge, Menu } from '../ui/index.js';
@@ -113,18 +115,19 @@
 <style>
 	.days {
 		display: grid;
-		gap: var(--s-3);
 		min-width: 0;
-	}
-	.day {
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-2);
-		padding: var(--s-3);
 		border-radius: var(--r-lg);
 		background: var(--sf2);
 		box-shadow: var(--ring);
+	}
+	.day {
+		min-width: 0;
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-3) var(--card-pad);
+	}
+	.day + .day {
+		border-top: var(--ring-w-1) solid var(--ln);
 	}
 	header {
 		display: flex;
@@ -143,8 +146,8 @@
 		color: var(--ink2);
 	}
 	ul {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
 		gap: var(--s-2);
 		margin: 0;
 		padding: 0;
@@ -171,14 +174,16 @@
 		flex-shrink: 0;
 		margin: calc(var(--s-1) * -1) calc(var(--s-1) * -1) 0 0;
 	}
-	@media (min-width: 1280px) {
-		.days {
-			grid-template-columns: repeat(7, minmax(0, 1fr));
+	@media (min-width: 1024px) {
+		.day {
+			grid-template-columns: 9rem minmax(0, 1fr);
 			align-items: start;
+			gap: var(--s-4);
 		}
-		/* Any day sits under the seven, across the full width. */
-		.day:nth-child(8) {
-			grid-column: 1 / -1;
+		header {
+			flex-direction: column;
+			gap: var(--s-h);
+			padding-top: var(--s-1);
 		}
 	}
 </style>

@@ -141,8 +141,8 @@ describe('relative dates', () => {
 	});
 
 	it('falls back to a date, with the year only when it is not this year', () => {
-		expect(relativeDate(ago(10 * DAY), now)).toBe('10 March');
-		expect(relativeDate('2025-11-02T15:00:00Z', now)).toBe('2 November 2025');
+		expect(relativeDate(ago(10 * DAY), now)).toBe('March 10');
+		expect(relativeDate('2025-11-02T15:00:00Z', now)).toBe('November 2, 2025');
 	});
 
 	it('gives nothing for a date it cannot read', () => {
@@ -151,7 +151,7 @@ describe('relative dates', () => {
 
 	it('builds the "last edited" line', () => {
 		expect(editedLine(ago(2 * HOUR), 'Pat', now)).toBe('Last edited 2 hours ago by Pat');
-		expect(editedLine(ago(10 * DAY), 'Pat', now)).toBe('Last edited on 10 March by Pat');
+		expect(editedLine(ago(10 * DAY), 'Pat', now)).toBe('Last edited on March 10 by Pat');
 		expect(editedLine(ago(2 * HOUR), 'Import', now)).toBe('Last edited 2 hours ago');
 		expect(editedLine('bad', 'Pat', now)).toBe('');
 	});

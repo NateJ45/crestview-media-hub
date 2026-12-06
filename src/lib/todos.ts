@@ -140,14 +140,14 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const weekdayName = (n: number) => WEEKDAYS[n] ?? '';
 
-/** "Fri 5 Dec". */
+/** "Fri, Dec 5": the hub's one short day format (`dayDate` in team.ts, DESIGN.md "Dates"). */
 export function shortDate(day: string): string {
 	const d = new Date(`${day}T00:00:00Z`);
-	return `${WEEKDAYS[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+	return `${WEEKDAYS[d.getUTCDay()].slice(0, 3)}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 }
 
 /**
- * When it is due, in plain words. A day that has passed is "Was due Mon 1 Dec": neutral, never
+ * When it is due, in plain words. A day that has passed is "Was due Mon, Dec 1": neutral, never
  * "overdue" and never red.
  */
 export function dueWords(due: string | null, today: string): string {

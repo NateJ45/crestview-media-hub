@@ -197,7 +197,7 @@
 	}
 
 	const savedDay = (iso: string) =>
-		new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+		new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 	/** A sentence settles in: a short rise, only a fade under reduced motion. */
 	function settle(node: Element): TransitionConfig {

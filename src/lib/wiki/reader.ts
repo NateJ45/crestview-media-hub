@@ -109,7 +109,7 @@ export function shortDate(d: Date, now: Date = new Date()): string {
 		month: 'long',
 		...(year(d) === year(now) ? {} : { year: 'numeric' })
 	};
-	return new Intl.DateTimeFormat('en-GB', opts).format(d);
+	return new Intl.DateTimeFormat('en-US', opts).format(d);
 }
 
 /** "Last edited 3 days ago by Sam" (the name is left out when there is none). */

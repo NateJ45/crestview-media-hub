@@ -1,7 +1,8 @@
 <script lang="ts">
 	// The playbook (docs/REFERENCE.md "Social desk", DESIGN.md "Social desk"): a reading page at a measure,
-	// with a PageAside. Who we speak to (one card each), our voice (the habits, each with a plain
-	// example) and the team's posting rules (the same list as on the week board). Our own words,
+	// with a PageAside. Who we speak to, our voice (the habits, each with a
+	// plain example) and the team's posting rules (the same list as on the week board), each a
+	// titled card of divided rows. Our own words,
 	// kept in the social lists so coordinators can change them.
 	import { page } from '$app/state';
 	import EditThis from '#lib/components/content/EditThis.svelte';
@@ -20,32 +21,42 @@
 	<PageHeader
 		title="Playbook"
 		lede="Who our posts are for, how they sound and the rules every post follows."
-	/>
+	>
+		{#snippet actions()}
+			{#if editLists}<EditThis href={editLists} label="Edit the playbook" />{/if}
+		{/snippet}
+	</PageHeader>
 
 	<SocialTabs current="/my/social/playbook" canManage={data.canManage} />
 
 	<PageAside label="About the playbook" measure="52rem">
 		<div class="stack">
-			<section aria-labelledby="pb-who">
-				<h2 id="pb-who">Who we speak to</h2>
-				<ul class="cards">
+			<Card
+				title="Who we speak to"
+				titleId="pb-who"
+				sem="social"
+				pad="flush"
+				figure={String(data.audiences.length)}
+			>
+				<ul class="rows" aria-labelledby="pb-who">
 					{#each data.audiences as a (a.id)}
 						<li>
-							<Card as="article" sem="social" class="aud">
-								<h3>{a.title}</h3>
-								{#if a.who}<p class="who">{a.who}</p>{/if}
-								{#if a.need}
-									<p class="need"><strong>What they need:</strong> {a.need}</p>
-								{/if}
-							</Card>
+							<strong>{a.title}</strong>
+							{#if a.who}<span class="example">{a.who}</span>{/if}
+							{#if a.need}<span class="need"><b>What they need:</b> {a.need}</span>{/if}
 						</li>
 					{/each}
 				</ul>
-			</section>
+			</Card>
 
-			<section aria-labelledby="pb-voice">
-				<h2 id="pb-voice">Our voice</h2>
-				<ul class="voice">
+			<Card
+				title="Our voice"
+				titleId="pb-voice"
+				sem="social"
+				pad="flush"
+				figure={String(data.voice.length)}
+			>
+				<ul class="rows" aria-labelledby="pb-voice">
 					{#each data.voice as v (v.id)}
 						<li>
 							<strong>{v.text}</strong>
@@ -53,11 +64,16 @@
 						</li>
 					{/each}
 				</ul>
-			</section>
+			</Card>
 
-			<section aria-labelledby="pb-rules">
-				<h2 id="pb-rules">Our posting rules</h2>
-				<ul class="voice">
+			<Card
+				title="Our posting rules"
+				titleId="pb-rules"
+				sem="social"
+				pad="flush"
+				figure={String(data.policy.length)}
+			>
+				<ul class="rows" aria-labelledby="pb-rules">
 					{#each data.policy as r (r.id)}
 						<li>
 							<strong>{r.text}</strong>
@@ -65,7 +81,7 @@
 						</li>
 					{/each}
 				</ul>
-			</section>
+			</Card>
 		</div>
 
 		{#snippet aside()}
@@ -78,57 +94,32 @@
 					Posts are made in the <a href="/my/social/formats">format library</a> and planned on the
 					<a href="/my/social">week board</a>.
 				</p>
-				{#if editLists}<EditThis href={editLists} label="Edit the playbook" />{/if}
 			</Card>
 		{/snippet}
 	</PageAside>
 </div>
 
 <style>
-	h2 {
-		margin: 0 0 var(--s-3);
-		font-size: var(--t-lg);
-	}
-	h3 {
-		margin: 0;
-		font-size: var(--t-base);
-	}
-	.cards {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-		gap: var(--s-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.cards > li {
-		display: flex;
-		min-width: 0;
-	}
-	:global(.aud) {
-		display: grid;
-		gap: var(--s-2);
-		align-content: start;
-		width: 100%;
-	}
-	.who,
 	.need {
-		margin: 0;
+		font-size: var(--t-sm);
 		line-height: var(--lh-body);
 	}
-	.who {
-		color: var(--ink2);
+	b {
+		font-weight: var(--w-semi);
 	}
-	.voice {
-		display: grid;
-		gap: var(--s-3);
+	/* One rule a row, a hairline between, the card's own padding at each side. */
+	.rows {
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
-	.voice li {
+	.rows li {
 		display: grid;
 		gap: var(--s-h);
+		padding: var(--s-3) var(--card-pad);
+	}
+	.rows li + li {
+		border-top: var(--ring-w-1) solid var(--ln);
 	}
 	.example {
 		color: var(--ink2);
@@ -139,5 +130,8 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		line-height: var(--lh-body);
+	}
+	.note:last-child {
+		margin-bottom: 0;
 	}
 </style>

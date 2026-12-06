@@ -68,10 +68,11 @@ export const linkState = (doneAt: string | null): AssignState => (doneAt ? 'done
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export function shortDate(d: string): string {
-	return real(d) ? `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}` : '';
+	// "Dec 14", month first as everywhere in the hub (DESIGN.md "Dates").
+	return real(d) ? `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}` : '';
 }
 
-/** "By 14 Dec", or "Past the date" once it has gone and the thing is not done. Never red. */
+/** "By Dec 14", or "Past the date" once it has gone and the thing is not done. Never red. */
 export function dueWords(due: string, state: AssignState, today: string): string {
 	if (!due) return '';
 	if (state !== 'done' && due < today) return `Past the date (${shortDate(due)})`;

@@ -23,13 +23,13 @@
 	import ChipRow from './ChipRow.svelte';
 
 	let {
-		items,
+		items: given,
 		current: own,
 		label = 'Views',
 		tour,
 		stay = false,
 		phone = 'underline',
-		overflow = []
+		overflow: extra = []
 	}: {
 		/** Views behind a "More" menu at the end of the row. */
 		overflow?: { href: string; label: string }[];
@@ -47,10 +47,15 @@
 		label?: string;
 	} = $props();
 
+	// Five tabs at most (DESIGN.md "Leader tabs and More"): any view past the fifth joins the
+	// "More" menu, so no caller can draw a sixth.
+	const MAX_TABS = 5;
+	const items = $derived(given.slice(0, MAX_TABS));
+	const overflow = $derived([...given.slice(MAX_TABS), ...extra]);
 	// The pressed tab is current at once, while its view is still on its way (nav-pending.ts).
 	const current = $derived(
 		shownTab(
-			[...items, ...overflow].map((i) => i.href),
+			[...given, ...extra].map((i) => i.href),
 			own,
 			page.url,
 			navigating.to?.url
@@ -132,7 +137,7 @@
 {#if phone === 'chips'}
 	<div class="as-chips">
 		<ChipRow kind="views" {label} {tour}>
-			{#each items as item (item.href)}
+			{#each given as item (item.href)}
 				<Chip
 					href={item.href}
 					label={item.label}

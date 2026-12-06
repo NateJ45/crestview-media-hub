@@ -251,9 +251,9 @@
 	searchHint="Title or room"
 	searchText={title}
 	views={[
-		{ value: 'upcoming', label: 'Coming up' },
-		{ value: 'past', label: 'Past' },
-		{ value: 'archived', label: 'Archived' }
+		{ value: 'upcoming', label: 'Coming up', count: groups.upcoming.length },
+		{ value: 'past', label: 'Past', count: groups.past.length },
+		{ value: 'archived', label: 'Archived', count: groups.archived.length }
 	]}
 	bind:view
 	viewLegend="Which events"

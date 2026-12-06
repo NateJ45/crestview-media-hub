@@ -51,19 +51,19 @@ describe('the backup lamp', () => {
 		systemLamps({ ...base, backup: { state, lastOk, gone } })[3];
 
 	it('says when the last one was, on the church clock', () => {
-		expect(backupWhen('2026-11-29T08:10:00Z', now)).toBe('today 03:10');
-		expect(backupWhen('2026-11-28T08:10:00Z', now)).toBe('yesterday 03:10');
-		expect(backupWhen('2026-11-21T08:10:00Z', now)).toBe('Nov 21, 03:10');
+		expect(backupWhen('2026-11-29T08:10:00Z', now)).toBe('today 3:10 am');
+		expect(backupWhen('2026-11-28T08:10:00Z', now)).toBe('yesterday 3:10 am');
+		expect(backupWhen('2026-11-21T08:10:00Z', now)).toBe('Nov 21, 3:10 am');
 		expect(lamp('ok', '2026-11-29T08:10:00Z')).toMatchObject({
 			tone: 'ok',
 			readout: 'Saved',
-			words: 'Last backup: today 03:10'
+			words: 'Last backup: today 3:10 am'
 		});
 	});
 	it('is amber, never red, when it failed, is overdue or files went missing', () => {
 		expect(lamp('failed', null)).toMatchObject({ tone: 'warn', words: 'Backup failed' });
 		expect(lamp('failed', '2026-11-28T08:10:00Z').words).toBe(
-			'Backup failed. Last good: yesterday 03:10'
+			'Backup failed. Last good: yesterday 3:10 am'
 		);
 		expect(lamp('late', '2026-11-21T08:10:00Z')).toMatchObject({
 			tone: 'warn',
@@ -72,7 +72,7 @@ describe('the backup lamp', () => {
 		expect(lamp('ok', '2026-11-29T08:10:00Z', 2)).toMatchObject({
 			tone: 'warn',
 			readout: 'Check',
-			words: 'Last backup: today 03:10, 2 files missing'
+			words: 'Last backup: today 3:10 am, 2 files missing'
 		});
 		expect(lamp('none', null)).toMatchObject({ tone: 'quiet', readout: 'None yet' });
 	});
