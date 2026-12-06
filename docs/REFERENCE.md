@@ -120,8 +120,15 @@ response leaves `hooks.server.ts` through `edgeCacheHeaders` (`src/lib/server/ed
 - **Kept:** the public pages in `EDGE_PAGES` (home, `/creative`, `/watch`, `/learn`, `/try`,
   `/sign-in`) and their `__data.json`, only for a 200 GET with nobody signed in, no
   `Authorization`, no `Set-Cookie` and no cookie except `theme` and `text`. They get
-  `public, max-age=0, s-maxage=300`, `Vary: Cookie` (a session cookie never matches a kept copy)
-  and `Cache-Tag: public`. A route's own `public` files (released media, robots.txt, the sitemap)
+  `Cache-Control: public, max-age=0` (the browser asks every time),
+  `CDN-Cache-Control: max-age=300, stale-while-revalidate=86400` (`EDGE_PAGE_RULE`), `Vary: Cookie`
+  (a session cookie never matches a kept copy) and `Cache-Tag: public`. So a copy is fresh for 300
+  seconds, and for a day after that the edge still answers with it at once (`cf-cache-status:
+UPDATING`) while it asks the Worker for a new one in the background: a visitor after a quiet
+  spell does not wait for the Worker. The edge rule is in `CDN-Cache-Control` because Cloudflare
+  ignores `stale-while-revalidate` beside `s-maxage`; never add `s-maxage`, `must-revalidate` or
+  `proxy-revalidate` to a page's rule, and never put `CDN-Cache-Control` on a private answer (the
+  edge reads it before `Cache-Control`). A route's own `public` files (released media, robots.txt, the sitemap)
   keep their browser rule and get at most 300 seconds at the edge and the same tag.
 - **Never kept:** everything else is `private` (or the route's own `private`/`no-store`).
   A new route that should be public at the edge goes in `EDGE_PAGES` with a test; never mark a
@@ -129,12 +136,17 @@ response leaves `hooks.server.ts` through `edgeCacheHeaders` (`src/lib/server/ed
 - **Purged:** a successful write by a signed-in person in the leaders' area (`/(admin)` routes:
   pages, media, content, hub settings, Setup, Roster, Schedule) purges the `public` tag
   (`purgesEdge`, in `waitUntil`), and so do the pull when the rota copy changed and a planned
-  publish. Anything else (a script writing D1, the clock moving the Sunday card) shows within
-  300 seconds. Each deploy starts empty: the Worker version is part of the cache key, so keep
+  publish. A purge removes the copy, so the day of stale serving never delays one of those.
+  Anything else (a script writing D1, the clock moving the Sunday card) shows within 300 seconds
+  on a page people are visiting; after a quiet spell the first visitor may get the older copy
+  once (at most a day old) and the next one the new copy. The Live lamp is worked out again in
+  the browser, so it is right either way. Each deploy starts empty: the Worker version is part of the cache key, so keep
   `cross_version_cache` off.
-- **Reading it:** `cf-cache-status: HIT` on a public page fetched with no cookies. Local
+- **Reading it:** `cf-cache-status: HIT` (fresh) or `UPDATING` (kept copy, new one on its way)
+  on a public page fetched with no cookies. Local
   `wrangler dev` has no edge cache, so local runs and e2e always reach the Worker.
-- A kept page repeats one CSP nonce to every visitor for up to 300 seconds. The CSP is
+- A kept page repeats one CSP nonce to every visitor for as long as its copy is served (300
+  seconds fresh, up to a day more on a quiet page). The CSP is
   report-only and these pages reflect nothing from the request, so this is accepted; if the CSP
   is switched to enforcing, look again at hash mode for the public pages.
 

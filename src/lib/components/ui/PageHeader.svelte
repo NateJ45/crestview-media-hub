@@ -84,7 +84,9 @@
 		sem?: string | null;
 	} = $props();
 
-	const signedIn = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
+	const signedIn = $derived(
+		/^\/(my|admin|wiki|welcome|worship|search)(\/|$)/.test(page.url.pathname)
+	);
 	const useSerif = $derived(serif ?? false);
 	// The Academy and This Sunday draw their own headers.
 	const tile = $derived(
@@ -140,7 +142,11 @@
 			{/if}
 		</div>
 		{#if hasMeta}
-			<div class="meta" title={signedIn && metaWords ? metaWords : undefined}>
+			<div
+				class="meta"
+				class:flow={noBadges || !meta}
+				title={signedIn && metaWords ? metaWords : undefined}
+			>
 				{#if status}<span class="status">{status}</span>{/if}
 				{#if meta}
 					<span class="badges" class:none={noBadges} bind:this={badges}>
@@ -391,6 +397,25 @@
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
 			overflow: hidden;
+		}
+		/* ONE meta line on a wide screen, read as one sentence: the status, a dot, then the lede,
+		   flowing on and clamped to two lines as a whole (the whole line is in the tooltip). The
+		   lede gives way first because it comes last; a header with badges keeps the row above. Two clamped
+		   columns side by side read as a ragged table (2026-12-05, consistency pass). */
+		.compact .meta.flow {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			overflow: hidden;
+		}
+		.compact .flow .status,
+		.compact .flow .lede {
+			display: inline;
+		}
+		.compact .flow .status + .lede::before,
+		.compact .flow .status + .badges.none + .lede::before {
+			margin-left: var(--s-2);
 		}
 	}
 

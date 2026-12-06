@@ -124,9 +124,9 @@
 	searchText={(m) => `${m.title} ${m.place}`}
 	{cell}
 	views={[
-		{ value: 'upcoming', label: 'Coming up' },
-		{ value: 'past', label: 'Past' },
-		{ value: 'archived', label: 'Archived' }
+		{ value: 'upcoming', label: 'Coming up', count: data.upcoming.length },
+		{ value: 'past', label: 'Past', count: data.past.length },
+		{ value: 'archived', label: 'Archived', count: data.archived.length }
 	]}
 	bind:view
 	viewLegend="Which meetings"

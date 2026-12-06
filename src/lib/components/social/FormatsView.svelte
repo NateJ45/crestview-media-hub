@@ -5,6 +5,7 @@
 	// already filled from the shot list. Calm: nothing here is posted, emailed or counted.
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import EditThis from '#lib/components/content/EditThis.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import FormatSketch from '#lib/components/social/FormatSketch.svelte';
 	import SocialTabs from '#lib/components/social/SocialTabs.svelte';
@@ -58,8 +59,13 @@
 <div class="page-wrap">
 	<PageHeader
 		title="Formats"
+		status={data.formats.length === 1 ? '1 format' : `${data.formats.length} formats`}
 		lede="How we make each kind of post: a picture of the shape, a short recipe and a shot list."
-	/>
+	>
+		{#snippet actions()}
+			{#if editLists}<EditThis href={editLists} label="Edit the format library" />{/if}
+		{/snippet}
+	</PageHeader>
 
 	<SocialTabs current="/my/social/formats" canManage={data.canManage} />
 
@@ -110,12 +116,12 @@
 								}}
 							>
 								<Hidden fields={{ id: f.id }} />
-								<Button icon="plus" variant="secondary" busy={planning === f.id}>
-									Plan one this week<span class="visually-hidden">: {f.title}</span>
+								<Button icon="plus" variant="secondary" size="sm" busy={planning === f.id}>
+									Plan this week<span class="visually-hidden">: {f.title}</span>
 								</Button>
 							</form>
 							{#if data.canManage}
-								<Button icon="camera" variant="quiet" onclick={() => ask(f)}>
+								<Button icon="camera" variant="quiet" size="sm" onclick={() => ask(f)}>
 									Ask for a shoot<span class="visually-hidden">: {f.title}</span>
 								</Button>
 							{/if}
@@ -132,10 +138,6 @@
 				A leader can add formats to the library.
 			{/if}
 		</EmptyState>
-	{/if}
-
-	{#if editLists}
-		<p class="edit"><a href={editLists}>Edit the format library</a></p>
 	{/if}
 </div>
 
@@ -217,8 +219,8 @@
 		min-width: 0;
 	}
 	:global(.fmt) {
-		display: grid;
-		align-content: start;
+		display: flex;
+		flex-direction: column;
 		gap: var(--s-3);
 		width: 100%;
 	}
@@ -253,11 +255,14 @@
 		gap: var(--s-1);
 		color: var(--ink2);
 	}
+	/* The actions close every card on the same line across a row, however long its recipe. */
 	.buttons {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-2);
 		align-items: center;
+		margin-top: auto;
+		padding-top: var(--s-2);
 	}
 	.row {
 		display: grid;
@@ -267,9 +272,5 @@
 	.sheet-lede {
 		margin: 0;
 		color: var(--ink2);
-	}
-	.edit {
-		margin-top: var(--s-5);
-		font-size: var(--t-sm);
 	}
 </style>

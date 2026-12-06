@@ -64,8 +64,8 @@ describe('orderAlerts', () => {
 		// A special day has no timed service: nothing is expected, so nothing is missing.
 		expect(types(input({ now: THU_6PM, services: [], docs: [] }))).toEqual([]);
 		const [a] = orderAlerts(input({ now: THU_6PM, docs: [doc()] }));
-		expect(a.title).toBe('No Contemporary order of worship yet for Sunday 6 Dec');
-		expect(a.detail).toMatch(/last brought a file in on Wednesday 25 Nov/);
+		expect(a.title).toBe('No Contemporary order of worship yet for Sunday, Dec 6');
+		expect(a.detail).toMatch(/last brought a file in on Wednesday, Nov 25/);
 		expect(a.docId).toBeUndefined();
 		// Never imported at all reads differently, and nothing is invented.
 		const [never] = orderAlerts(input({ now: THU_6PM, docs: [doc()], lastImport: null }));

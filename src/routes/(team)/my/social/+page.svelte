@@ -111,12 +111,19 @@
 	>
 		{#snippet actions()}
 			{#if youth && data.youthLists}<YouthWorry lines={data.youthLists.worry} />{/if}
-			{#if youth && data.canYouthOversee}
+			{#if youth && (data.canYouthOversee || data.canYouthApprove)}
 				<Menu
 					label="More"
 					items={[
-						{ label: 'OK to post list', href: '/my/social/ok-list' },
-						{ label: 'Term review', href: '/my/social/term' }
+						...(data.canYouthOversee
+							? [
+									{ label: 'OK to post list', href: '/my/social/ok-list' },
+									{ label: 'Term review', href: '/my/social/term' }
+								]
+							: []),
+						...(data.canYouthApprove
+							? [{ label: 'Edit the youth lists', href: '/admin/content/social' }]
+							: [])
 					]}
 				/>
 			{/if}

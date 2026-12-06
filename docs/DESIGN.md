@@ -764,6 +764,26 @@ The Team area had grown from about seven items to fourteen and no longer fitted 
 - Each group is a quiet fold under the area heading (a 36px `button`, `aria-expanded`, a chevron, `transition:expand`, reduced motion fades). Open by default: Talk and whichever group holds the page you are on, so the current page is never hidden; the rest start folded, which is what keeps every group in view at 1280 by 800 with the Academy open. A fold shows a neutral unread count while shut (Chat's, never red). A hand choice is stored per person in D1 (`nav_groups`, migration 0159, `src/lib/server/nav-groups.ts`, POST `/my/nav/group`, layout data `navGroups`), never in the browser; a toggle on the group you are standing in lasts for that page only.
 - Pattern picks (patterns only): Productboard, Slite, Luma and Tines sidebars (headed, foldable groups under a few top areas, quiet chevrons).
 
+### Studio credit (2026-12-05)
+
+One quiet line, "Designed by Nixon Creative Studio", the name a link to the studio's site in a new
+tab. One component, `StudioCredit` (`src/lib/components/StudioCredit.svelte`; the name and address
+are in `src/lib/studio-credit.ts` and typed nowhere else), with a `tone` for where it sits:
+
+- **`pub`**: the last row of the public footer (`Closing`), under the wordmark, so every public
+  page and sign in carry it once. `--pub-quiet` words, `--pub-ink` name; the name is a full
+  44px target here (`ui:space`), 24px or more in the signed-in tones.
+- **`side`**: the end of the wide sidebar's foot, in line with the clock, every workspace
+  (`--side-label` words, `--side-ink` name, `--t-xs` like the clock's label). Hidden under 860px
+  of window height so the links never scroll for it.
+- **`hub`** (the default): the end of the phone's "More" sheet and the end of Settings, centred.
+
+It only ever sits where a page ends: never in a header, a card, the top rail, a live or console
+screen, the Booth TV, an email or a share card. `--t-sm`, one weight step up for the name, and a
+hairline that draws in from the left on hover and keyboard focus (colour and background-size
+only, nothing under reduced motion). No logo, no icon, no second line. A new place for it needs a
+reason; four is enough.
+
 ### Sidebar foot (built 2026-12-02)
 
 The wide sidebar's links scroll; under them, behind a hairline, a pinned foot that never scrolls
@@ -972,7 +992,7 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   focused field scrolls to above the Dock, never under it. On a touch screen the Dock also steps
   aside (opacity 0, `inert`) while a field in the closing form has focus and returns on blur.
 - **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds the pages: Creative team, Watch live, Learn the jobs (`morePages`), with Home (`homePage`) first on every page but home, since there the Dock holds that page's sections, each a row with a small 4:3 picture beside its name and blurb (Round 2, after the UI catalogue's `kinfolk` full-screen menu: `MENU_PHOTO` in `Dock.svelte`, approved photos only through `resolvePhoto`, `alt=""` and never captioned, a tinted panel when the photo is not public-ready; 72px wide on a phone, 96px from 720px; it zooms 8% on hover or focus, not under reduced motion), then "Team sign in" (or "Back to the hub"), "Try a Sunday", Appearance and Text size. Any link closes it.
-- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right; its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
+- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right, then the maker's credit as a last full row ("Studio credit"); its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
 - **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
   the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
   came from (`/my`, `/admin`, `/worship`, `/wiki`; kept for this tab), else their workspace home
@@ -1893,6 +1913,14 @@ right, then the chevron. 56px on a phone (`--row-phone`), desktop table rows sta
   the filters fold into `FilterBar`. Never Tabs and view chips on one page.
 - `FilterBar` adds `applied?: {label, onremove}[]` (removable chips for what is on), `onclear?`,
   `count?` (the result line, "4 people") and `trigger? button|chip`.
+- **`ContentList` views are counted chips** (2026-12-05, consistency pass): its `views` (Published
+  and drafts, Upcoming, Past, Archived...) draw as a `ChipRow` of filter chips with counts at the
+  start of the list's `Toolbar`, the same as the library lists. Never a `Segmented` in the
+  toolbar's end for them. News, Meetings, Events, Emails, Pages and Job wording use it.
+- **One exception, a board's layout switch**: switching how one board is drawn (By stage / By day,
+  Grid / List) is a `Segmented` of two or three options at the end of that board's own toolbar.
+  It changes the layout, not what is listed, so it is not a filter chip. Anything else at page
+  level is chips or Tabs.
 
 ### The phone "More" sheet (`HubNav`)
 
@@ -1907,6 +1935,7 @@ a rule. A new nav item gets a blurb. In the team workspace the areas' rows read 
 
 Every leader page is a tab, a view of a tab, a page behind "More", or a sub-page with a back link: a tab strip never shows with nothing lit. One function, `adminViews` (`src/lib/admin-nav.ts`), tells `AdminViewTabs` (the one component both `AdminHeader` and `ContentHeader` draw) what to show.
 
+- `ui/Tabs` itself draws five tabs at most (2026-12-05, consistency pass): any item past the fifth joins the "More" menu ahead of the given `overflow`, so no caller can draw a sixth (Social's six views became five and "More: Look-back"). The phone chip row (`phone="chips"`) still lists every item.
 - A destination shows five tabs at most. Views that do not fit go in its `overflow`, which `ui/Tabs` draws as one "More" menu closing the row (`overflow` prop: a `Menu`, so arrow keys, Esc and a Sheet of 48px rows on touch; lit and naming the page when you are on one of them, with the edge nudge kept clear of it). Search and Feedback sit there under Insights; so do Away check (Schedule, only while AWAY_HUB is on), Safeguarding (People) and Licensing (Setup).
 - A tab may hold `children`: sibling routes that are views of one page. The tab is lit for any of them and a quiet chip row (`ChipRow kind="views"`, every width) shows the views under the strip. Prep (Today: Needed, Series, Loop), Events (Events, Shoots), Roles and teams, Training (Training, Assigned learning), Safeguarding (Training dates, Under 18s) and Licensing (Song log, Licences). A tab needs its own page's capability; the other views appear only for people who may open them. No URL moved: each view is still its own route and its own `requireCan`. Never use `children` on a page that has a section list of its own: Switches had tabs, a chip row and a section list, three layers of navigation, so Booth links is a sub-page of Switches (`also` plus `parents`, opened from the Booth group, with a back link).
 - **On a phone the strip never cuts a label** (2026-12-05): below 640px a strip of more than three views folds, in CSS only: the current tab stays in the row and every other view (tabs and the overflow) is in the one "More" menu at its end. Views of one page (`stay`) are short and keep the row.
@@ -2786,7 +2815,7 @@ Week board (2026-12-03): By stage or By day (`DayBoard`, `social-day.ts`); By da
 
 `/my/social/<id>`: `PageAside` (aside first on a phone). The page is the form at a 46rem measure: name; kind, day and platform in an auto-fit row; caption (the never-name-a-child reminder is its hint) with two folds, "Hooks to start with" (a Use button puts the line at the top of the caption) and "Caption formulas"; next step; pictures and clips as 56px rows (thumbnail or a drawn panel, label, Cleared or Not cleared yet, Take off) and an "Add pictures or clips" sheet of 44px tiles (`aria-pressed`). The aside: "Where it stands" (state in words, the one forward button, "I'll make it" or "Let someone else make it", back, and for the lead Move to next week and Take off the board) with a calm grey "Not cleared to post yet" box listing each item and why, then the format's checklist (checkbox rows, 44px). Picks: Todoist's quick add sheet (chips above the keyboard) for Add an idea, the Notion and Attio setup checklists ("one step done") for the per-post checklist, Height's task detail (a form beside its side panel) for the post card, and the Withings consent checklist for the refusal list.
 
-**Views, formats, playbook and look-back** (part 3): the desk's views are `ui/Tabs` under the `PageHeader` (`SocialTabs`: Week board, Formats, Playbook, and Look-back for `social.manage` only, icons from the `social-formats`, `social-playbook` and `social-lookback` semantics), never sidebar items. `/my/social/formats` is an auto-fit grid of headed `Card`s (22rem minimum): a `FormatSketch` (112px wide, an inline SVG of plain shapes in the `--a-pink` accent, `--card` and `--ink` tints, so it reads in both themes, `aria-hidden`, never a photo, never text, never a name) beside the format's name and a neutral "Fits: ..." badge, then the recipe, the shot list and two buttons ("Plan one this week", secondary; "Ask for a shoot", quiet, coordinators only, which opens a `Sheet` with the brief prefilled and read-only). `/my/social/playbook` is a reading page (`PageAside`, 52rem measure): audience cards, then two plain lists (voice, rules); the aside says what the page is for and holds the `EditThis` link. The week board's "Worth reposting" is a small headed card under the board with titles and a "Plan it again" button each, no numbers.
+**Views, formats, playbook and look-back** (part 3): the desk's views are `ui/Tabs` under the `PageHeader` (`SocialTabs`: Week board, Formats, Playbook, and Look-back for `social.manage` only, icons from the `social-formats`, `social-playbook` and `social-lookback` semantics), never sidebar items. `/my/social/formats` is an auto-fit grid of headed `Card`s (22rem minimum): a `FormatSketch` (112px wide, an inline SVG of plain shapes in the `--a-pink` accent, `--card` and `--ink` tints, so it reads in both themes, `aria-hidden`, never a photo, never text, never a name) beside the format's name and a neutral "Fits: ..." badge, then the recipe, the shot list and two buttons at the card foot ("Plan this week", secondary; "Ask for a shoot", quiet, coordinators only, which opens a `Sheet` with the brief prefilled and read-only). `/my/social/playbook` is a reading page (`PageAside`, 52rem measure): three headed flush cards (audiences, voice, rules); the aside says what the page is for and `EditThis` is in the header (DESIGN.md "Consistency pass"). The week board's "Worth reposting" is a small headed card under the board with titles and a "Plan it again" button each, no numbers.
 
 **Look-back calm rules** (`/my/social/look-back`): views are the one number; there is no likes field; no ranking or league table of people (the best posts are listed by views, never by who made them); nothing red, nothing counts down, a quiet month is a quiet month. The chart is `BarChart` in the pink accent, a number and a word ("none yet") beside every bar, keyboard focus on each bar, and its table and one plain sentence are the text version. The trend line says "up from" or "down from" and never "better" or "worse". A month is the main view; the hint lines say a longer look every three months is also fine. Picks: Monarch Money's trend card (one number, one small chart, a plain sentence) and Todoist's quick add sheet for the best-post sheet.
 **Sermon panel** (`social/SermonPanel.svelte`, under the board on `/my/social` since 2026-12-05; the portfolio pass above wins where this paragraph differs): a headed `Card` (`social` hue) titled with the sermon's title or "This week's sermon". A row of small buttons first ("Open the sermon", "Change the link", or "Add the sermon link" when none is set; kept in the body, not the header, so the one-line card header never wraps on a phone). Then one tile per clip mark on `--sf2`: the hook in bold, "12:34 to 13:10 (36 seconds). Marked by Sam.", the **OK lamp** (`StatusMark`: "Preacher OK" in ok, "Waiting for the preacher's OK" in neutral, never red), and a row of `sm` buttons: "Make a post" (secondary "Open the post" once linked), "Open at 12:34" ("Open the sermon" when the link is not YouTube), Give OK or Take back the OK for `clips.approve`, and Remove. From 720px the tile is two columns (words left, buttons right); nothing needs a drag. "Mark a clip" and the sermon link open a `Sheet` (start and end side by side as "Like 12:34" fields, the hook with a counter, an optional note). One hint line under the panel: one sermon feeds the week, about five marks, some teams post a week later. An empty panel is a compact `EmptyState`.
@@ -3494,6 +3523,41 @@ A focused screen (no app frame, like the guide editor: `(admin)/+layout.svelte` 
 A plain reading page on the paper colour: the heading at `--pub-display-2`, "Last changed <date>" in `--pub-quiet`, then the words (`PrivacyBody`: `h2`, paragraphs and lists) at a 40rem measure. Spacing is the `--pub-*` scale only: `--topline-h` plus `--pub-section-tight` above, `--pub-gutter` at the sides, `--pub-stack-2` between the header and the words and before each `h2`, `--pub-stack-1` between paragraphs, and at least `--dock-clear` below. Body text is `--t-base`, so Large text grows it. `/privacy` and the editor preview both draw `site/PrivacyArticle` (the preview `inset`: no page padding, no date). The editor writes the words formatted as you type (`BlockEditor` with `blocks` Heading, List, Undo, Redo, inside a `Field` that labels it and counts against the limit), never raw Markdown in a textarea. The footer adds a third link, "Privacy", and the sign-in page a line under its notes, both only while the page is published (`page.data.privacyLive`); until then nothing links to it and `/privacy` is a 404. docs/REFERENCE.md "Content" has the rules.
 
 Wave 2.7 (2026-12-03, `src/lib/privacy-outline.ts`): every `h2` gets a stable id from its words (`p-<slug>`, a repeat gets `-2`), with `scroll-margin-top: var(--pub-anchor)`. With three or more headings the page draws "On this page": under 1024px a closed native `details` (48px summary, a plus that turns) between the header and the words; from 1024px a sticky rail on the left (`--sticky-top`) while the words keep their 40rem. The editor preview (`inset`) draws no contents. **The gist is a slot**: an opening paragraph before the first heading is drawn one step larger (`--t-md`, medium) only when it is short: two sentences at most and 280 characters at most (`isGist`). The built-in opening is three sentences, so no gist shows until a person writes a short first paragraph in the editor; nobody but the page's author supplies those words.
+
+## Consistency pass (2026-12-05)
+
+A walk of every area as a leader, a volunteer, a Creative-only member and a worship-only reader, at
+1440 and 390, light and dark. These are the rules it settled where DESIGN.md had none.
+
+- **Dates are month first, one formatter set.** "Sunday, November 29" (`longDate`), "Sun, Nov 29"
+  (`dayDate`), "Nov 29" (`shortDate`) from `src/lib/team.ts`, with the year only when it is not
+  this year ("Dec 20, 2026"). Times are "9:30 am" (lower case, a space, no leading zero). A module
+  that cannot import `team.ts` (a pure file with its own tests) formats with `en-US` and the same
+  shapes; never `en-GB` day-first ("5 Dec") in anything people see. Brought into line: to-dos, kit
+  bag, assigned learning, guide dates, the Social plan words, the worship early warning, the
+  backup lamp, the search answer card and safeguarding expiry.
+- **Where "Edit" goes.** An edit for the whole page (its lists, its library, its words) is
+  `EditThis` in the `PageHeader` `actions` (on a phone it drops under the meta line with the other
+  actions). An edit for one card or list is that card's own `action`, or `EditThis` at the end of
+  that list. Never a bare link at the foot of the page, and never in the `PageAside` alone, where a
+  phone reader may not find it. Formats, Playbook and the youth board moved to this; the youth
+  lists' edit is in the youth header's More menu for approvers.
+- **The header meta line is one sentence when there are no badges.** `PageHeader` (and
+  `ContentHeader`, which draws it) runs status, a dot and the lede inline, clamped to two lines
+  from 640px, instead of two clamped columns side by side that ended ragged. With `meta` badges it
+  keeps the old layout (status, badges, lede, each never shrinking past its words).
+- **A row has one visible action.** A list row with several actions shows its main one (usually
+  Edit) as a small secondary button, and the rest in a `Menu icon="more"` beside it and on
+  right-click (`ListRow menu`), the same items in both. Look-back's best posts moved from four
+  buttons a row to this. A destructive item is `danger` and last.
+- **Social views** (part 3 redesign): Formats is a grid of equal-height cards whose two buttons sit
+  at each card's foot (`size="sm"`), the header says how many formats. Playbook is three headed
+  flush cards with counts (Who we speak to, Our voice, Our posting rules), rows split by hairlines,
+  never a card per audience (titles were cut mid-word). By day is an agenda: one panel, a row per
+  day with its posts in an auto-fill grid (17rem minimum), the day's name in a left column from
+  1024px; it never draws seven columns (tiles were clipped at 1280 to 1440). The week board's
+  youth waiting list draws only when something is waiting.
+- **Menus under reduced motion** keep the chevron pointing down; only its turn stops.
 
 ## One header, one chip, one card header (2026-11-29)
 
