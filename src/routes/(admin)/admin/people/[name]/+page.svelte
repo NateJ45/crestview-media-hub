@@ -607,6 +607,10 @@
 	.facts dt {
 		color: var(--ink2);
 	}
+	.facts dd a {
+		display: inline-block;
+		min-block-size: var(--s-6); /* WCAG 2.5.8: a 24px target at every text size */
+	}
 	.facts dd {
 		margin: 0;
 		overflow-wrap: anywhere;

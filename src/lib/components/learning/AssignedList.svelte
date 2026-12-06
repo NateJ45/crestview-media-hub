@@ -103,6 +103,8 @@
 		min-width: 0;
 	}
 	.t {
+		display: inline-block;
+		min-block-size: var(--s-6); /* WCAG 2.5.8: a 24px target at every text size */
 		color: var(--ink);
 		font-weight: var(--w-semi);
 		text-decoration: none;
