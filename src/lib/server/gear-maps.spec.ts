@@ -69,6 +69,24 @@ describe('saveMap', () => {
 		expect((await listMaps(db))[0]).toMatchObject({ room: 'Main Sanctuary', boxes: 2, lines: 1 });
 	});
 
+	it('defaults a line to a plain run of one channel', async () => {
+		const r = await add();
+		expect((await getMap(db, r.id))?.lines[0]).toMatchObject({ display: 'line', channels: 1 });
+	});
+	it('keeps jump tags and the channel count', async () => {
+		const base = input();
+		const r = await add({ lines: [{ ...base.lines[0], display: 'jump', channels: 16 }] });
+		expect((await getMap(db, r.id))?.lines[0]).toMatchObject({ display: 'jump', channels: 16 });
+		const bad = await saveMap(
+			db,
+			'Pat',
+			'',
+			input({ lines: [{ ...base.lines[0], channels: 500 }] }),
+			''
+		);
+		expect(bad.ok).toBe(false);
+	});
+
 	it('keeps one live map per room', async () => {
 		await add();
 		const again = await saveMap(db, 'Pat', '', input({ name: 'Other' }), '');

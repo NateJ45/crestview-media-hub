@@ -6,9 +6,16 @@ import {
 	LINE_KIND_INFO,
 	LINE_KINDS,
 	linePath,
+	lineWords,
+	rectsHit,
+	routeLines,
+	strokeFor,
+	textRect,
 	parseMapJson,
 	textVersion,
 	type MapBox,
+	type MapLine,
+	type PlacedText,
 	type MapInput,
 	type ViewBox
 } from './gear-map';
@@ -155,5 +162,144 @@ describe('parseMapJson', () => {
 		expect(parseMapJson('not json')).toBeNull();
 		expect(parseMapJson('{"name":1}')).toBeNull();
 		expect(parseMapJson('[]')).toBeNull();
+	});
+});
+
+describe('routeLines: lines that read clearly', () => {
+	const ln = (id: string, from: string, to: string, extra: Partial<MapLine> = {}): MapLine => ({
+		id,
+		from,
+		to,
+		kind: 'audio',
+		label: '',
+		status: 'installed',
+		fromPort: '',
+		toPort: '',
+		tag: '',
+		...extra
+	});
+
+	/** Eight lines from eight boxes in a column into one box on the right. */
+	const crowd = () => {
+		const boxes = [
+			box('hubbox', 600, 300, 'Mixer'),
+			...Array.from({ length: 8 }, (_, i) => box(`srcbx${i}`, 40, 20 + i * 80, `Source ${i}`))
+		];
+		const lines = Array.from({ length: 8 }, (_, i) =>
+			ln(`crowd${i}`, `srcbx${i}`, 'hubbox', { label: `Ch ${i * 2 + 1}-${i * 2 + 2}` })
+		);
+		return { boxes, lines };
+	};
+
+	it('spreads lines that share a box side, in order of the far box so they do not cross', () => {
+		const { boxes, lines } = crowd();
+		const r = routeLines(boxes, lines);
+		const ends = lines.map((l) => r.get(l.id)!.ends.to);
+		expect(new Set(ends.map((p) => p.y)).size).toBe(8);
+		expect(ends.every((p) => p.x === 600)).toBe(true);
+		const ys = ends.map((p) => p.y);
+		expect(ys).toEqual([...ys].sort((a, b) => a - b));
+		expect(ys[0]).toBeGreaterThan(300);
+		expect(ys[7]).toBeLessThan(360);
+	});
+
+	it('leaves a lone line at the middle of its side, as before', () => {
+		const a = box('aaaaaa', 40, 40);
+		const b = box('bbbbbb', 400, 40);
+		const r = routeLines([a, b], [ln('lone01', 'aaaaaa', 'bbbbbb')]).get('lone01')!;
+		expect(r.points).toEqual(linePath(a, b).points);
+	});
+
+	it('puts no two labels on top of each other, or on a box, on a crowded map', () => {
+		const { boxes, lines } = crowd();
+		const r = routeLines(boxes, lines);
+		const placed = lines.map((l) => r.get(l.id)!.label).filter((t): t is PlacedText => !!t);
+		expect(placed.length).toBeGreaterThanOrEqual(6);
+		const rects = placed.map(textRect);
+		for (let i = 0; i < rects.length; i++) {
+			for (let j = i + 1; j < rects.length; j++) expect(rectsHit(rects[i], rects[j])).toBe(false);
+			for (const b of boxes)
+				expect(rectsHit(rects[i], { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h })).toBe(false);
+		}
+	});
+
+	it('prefers a horizontal run, just above the line', () => {
+		const a = box('aaaaaa', 40, 40);
+		const b = box('bbbbbb', 500, 200);
+		const r = routeLines([a, b], [ln('lab001', 'aaaaaa', 'bbbbbb', { label: 'Program' })]).get(
+			'lab001'
+		)!;
+		expect(r.label?.anchor).toBe('middle');
+		const horizontal = r.points
+			.slice(1)
+			.some((p, i) => p.y === r.points[i].y && p.y - 6 === r.label!.y);
+		expect(horizontal).toBe(true);
+	});
+
+	it('steps parallel middle runs apart into lanes', () => {
+		const boxes = [
+			box('aaaaaa', 40, 40),
+			box('cccccc', 40, 300),
+			box('bbbbbb', 500, 40),
+			box('dddddd', 500, 300)
+		];
+		const lines = [ln('lane01', 'aaaaaa', 'dddddd'), ln('lane02', 'cccccc', 'bbbbbb')];
+		const r = routeLines(boxes, lines);
+		const mid = (id: string) => r.get(id)!.points[1].x;
+		expect(mid('lane01')).not.toBe(mid('lane02'));
+	});
+
+	it('draws a jump line as two stubs ending in tags, and keeps its ends on the boxes', () => {
+		const a = box('aaaaaa', 40, 40, 'Desk');
+		const b = box('bbbbbb', 600, 40, 'Router');
+		const r = routeLines([a, b], [ln('jump01', 'aaaaaa', 'bbbbbb', { display: 'jump' })]).get(
+			'jump01'
+		)!;
+		expect(r.jump?.from.text).toBe('to Router');
+		expect(r.jump?.to.text).toBe('from Desk');
+		expect(r.d.match(/M/g)).toHaveLength(2);
+		expect(r.ends.from.x).toBe(200);
+		expect(r.ends.to.x).toBe(600);
+		expect(r.label).toBeNull();
+	});
+
+	it('marks a bundle with its channel count and a thicker stroke', () => {
+		const a = box('aaaaaa', 40, 40);
+		const b = box('bbbbbb', 500, 40);
+		const r = routeLines(
+			[a, b],
+			[ln('bund01', 'aaaaaa', 'bbbbbb', { channels: 16, label: 'Snake' })]
+		).get('bund01')!;
+		expect(r.label?.text).toContain('16 ch');
+		expect(r.width).toBeGreaterThan(strokeFor(1));
+		expect(lineWords('audio', 'Snake', 16)).toBe('Audio, Snake, 16 channels');
+		expect(lineWords('audio', '', 1)).toBe('Audio');
+	});
+
+	it('says the bundle and the jump in the text version', () => {
+		const m = base();
+		m.lines[0] = { ...m.lines[0], channels: 16, display: 'jump' };
+		const t = textVersion({ boxes: m.boxes as ViewBox[], lines: m.lines });
+		expect(t[0].to[0].channels).toBe(16);
+		expect(t[0].to[0].display).toBe('jump');
+	});
+
+	it('cleans and refuses the new line fields', () => {
+		const ok = base();
+		ok.lines[0] = { ...ok.lines[0], channels: 24, display: 'jump' };
+		const c = cleanMapInput(ok);
+		expect(c.ok && c.value.lines[0]).toMatchObject({ channels: 24, display: 'jump' });
+		const plain = cleanMapInput(base());
+		expect(plain.ok && plain.value.lines[0]).toMatchObject({ channels: 1, display: 'line' });
+		for (const bad of [
+			{ channels: 0 },
+			{ channels: 129 },
+			{ channels: 1.5 },
+			{ display: 'wire' }
+		]) {
+			const m = base();
+			m.lines[0] = { ...m.lines[0], ...bad } as MapLine;
+			expect(cleanMapInput(m).ok).toBe(false);
+		}
 	});
 });

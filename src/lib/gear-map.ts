@@ -75,7 +75,16 @@ export interface MapLine {
 	toPort: string;
 	/** What the cable is tagged ("white tag"). */
 	tag: string;
+	/** 'jump' draws two short stubs ending in tags instead of one long run. Absent means 'line'. */
+	display?: LineDisplay;
+	/** More than 1 is a bundle ("16 ch"). Absent means 1. */
+	channels?: number;
 }
+
+export const LINE_DISPLAYS = ['line', 'jump'] as const;
+export type LineDisplay = (typeof LINE_DISPLAYS)[number];
+/** A bundle (a snake, a multicore) carries up to this many channels. */
+export const MAX_CHANNELS = 128;
 
 /** What a gear box shows: read live from the gear list, never copied onto the map. */
 export interface BoxGear {
@@ -216,6 +225,8 @@ export function cleanMapInput(
 		const fromPort = oneLine(l.fromPort ?? '');
 		const toPort = oneLine(l.toPort ?? '');
 		const tag = oneLine(l.tag ?? '');
+		const display: LineDisplay = l.display ?? 'line';
+		const channels = l.channels ?? 1;
 		const pair = `${l.from}>${l.to}>${l.kind}`;
 		if (
 			!ID_RE.test(l.id) ||
@@ -228,6 +239,10 @@ export function cleanMapInput(
 			fromPort.length > MAP_LIMITS.port ||
 			toPort.length > MAP_LIMITS.port ||
 			tag.length > MAP_LIMITS.tag ||
+			!LINE_DISPLAYS.includes(display) ||
+			!Number.isInteger(channels) ||
+			channels < 1 ||
+			channels > MAX_CHANNELS ||
 			!PART_STATUSES.includes(l.status ?? 'installed') ||
 			(!!l.planId && !PLAN_ID_RE.test(l.planId)) ||
 			pairs.has(pair)
@@ -247,7 +262,9 @@ export function cleanMapInput(
 			planId: l.planId ?? '',
 			fromPort,
 			toPort,
-			tag
+			tag,
+			display,
+			channels
 		});
 	}
 
@@ -318,7 +335,9 @@ export function parseMapJson(text: string): MapInput | null {
 			planId: str(l.planId) ?? '',
 			fromPort: str(l.fromPort) ?? '',
 			toPort: str(l.toPort) ?? '',
-			tag: str(l.tag) ?? ''
+			tag: str(l.tag) ?? '',
+			display: l.display === 'jump' ? 'jump' : 'line',
+			channels: typeof l.channels === 'number' ? l.channels : 1
 		});
 	}
 	return {
@@ -337,12 +356,30 @@ export interface Point {
 	y: number;
 }
 
-/** The middle of the side of `b` facing `side`. */
-function anchor(b: MapBox, side: 'l' | 'r' | 't' | 'b'): Point {
-	if (side === 'l') return { x: b.x, y: b.y + b.h / 2 };
-	if (side === 'r') return { x: b.x + b.w, y: b.y + b.h / 2 };
-	if (side === 't') return { x: b.x + b.w / 2, y: b.y };
-	return { x: b.x + b.w / 2, y: b.y + b.h };
+type Side = 'l' | 'r' | 't' | 'b';
+
+/** Where along a side an attach point sits: the middle for one line, evenly spaced for several. */
+export interface AnchorSlot {
+	index: number;
+	count: number;
+}
+
+/** The attach point on the side of `b` facing `side`, slot `slot` of `count` along it. */
+function anchor(b: MapBox, side: Side, slot?: AnchorSlot): Point {
+	const f = slot && slot.count > 1 ? (slot.index + 1) / (slot.count + 1) : 0.5;
+	if (side === 'l') return { x: b.x, y: Math.round(b.y + b.h * f) };
+	if (side === 'r') return { x: b.x + b.w, y: Math.round(b.y + b.h * f) };
+	if (side === 't') return { x: Math.round(b.x + b.w * f), y: b.y };
+	return { x: Math.round(b.x + b.w * f), y: b.y + b.h };
+}
+
+/** The sides a line between two boxes leaves and enters: sideways when further apart across. */
+export function sidesFor(a: MapBox, b: MapBox): { from: Side; to: Side; sideways: boolean } {
+	const dx = b.x + b.w / 2 - (a.x + a.w / 2);
+	const dy = b.y + b.h / 2 - (a.y + a.h / 2);
+	if (Math.abs(dx) >= Math.abs(dy))
+		return { from: dx >= 0 ? 'r' : 'l', to: dx >= 0 ? 'l' : 'r', sideways: true };
+	return { from: dy >= 0 ? 'b' : 't', to: dy >= 0 ? 't' : 'b', sideways: false };
 }
 
 /** An SVG path through orthogonal points with each corner rounded by up to `r`. */
@@ -368,26 +405,37 @@ export function roundedPath(points: Point[], r: number): string {
 	return `${d} L${z.x} ${z.y}`;
 }
 
+/** The gap between parallel middle runs, so two cables never sit on one another. */
+export const LANE_STEP = 10;
+
+export interface PathOptions {
+	/** Slots on the sides of the first and second box (a port order can feed these later). */
+	from?: AnchorSlot;
+	to?: AnchorSlot;
+	/** Sideways offset of the middle run, in lane steps from the centre. */
+	lane?: number;
+}
+
 /**
- * A simple orthogonal path from one box to another, edge middle to edge middle: sideways first
- * when the boxes are further apart across than down, else downwards first. Returns the SVG path,
- * the points and where the label sits.
+ * An orthogonal path from one box to another: sideways first when the boxes are further apart
+ * across than down, else downwards first. Ends are the side's middle, or an evenly spaced slot
+ * when several lines share a side. Returns the SVG path, the points and where a label sits.
  */
-export function linePath(a: MapBox, b: MapBox): { d: string; points: Point[]; mid: Point } {
-	const ac = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
-	const bc = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
-	const dx = bc.x - ac.x;
-	const dy = bc.y - ac.y;
+export function linePath(
+	a: MapBox,
+	b: MapBox,
+	opt: PathOptions = {}
+): { d: string; points: Point[]; mid: Point } {
+	const sd = sidesFor(a, b);
+	const p = anchor(a, sd.from, opt.from);
+	const q = anchor(b, sd.to, opt.to);
+	const off = (opt.lane ?? 0) * LANE_STEP;
 	let points: Point[];
-	if (Math.abs(dx) >= Math.abs(dy)) {
-		const p = anchor(a, dx >= 0 ? 'r' : 'l');
-		const q = anchor(b, dx >= 0 ? 'l' : 'r');
-		const mx = Math.round((p.x + q.x) / 2);
+	if (sd.sideways) {
+		const mx = Math.round((p.x + q.x) / 2 + off);
 		points = p.y === q.y ? [p, q] : [p, { x: mx, y: p.y }, { x: mx, y: q.y }, q];
 	} else {
-		const p = anchor(a, dy >= 0 ? 'b' : 't');
-		const q = anchor(b, dy >= 0 ? 't' : 'b');
-		const my = Math.round((p.y + q.y) / 2);
+		const my = Math.round((p.y + q.y) / 2 + off);
 		points = p.x === q.x ? [p, q] : [p, { x: p.x, y: my }, { x: q.x, y: my }, q];
 	}
 	const d = roundedPath(points, 10);
@@ -397,6 +445,238 @@ export function linePath(a: MapBox, b: MapBox): { d: string; points: Point[]; mi
 		y: Math.round((points[m].y + points[m + 1].y) / 2)
 	};
 	return { d, points, mid };
+}
+
+export interface PlacedText {
+	x: number;
+	y: number;
+	anchor: 'start' | 'middle' | 'end';
+	text: string;
+	/** True when the words were cut short: the full words are in the line's sheet. */
+	cut: boolean;
+}
+
+export interface Route {
+	d: string;
+	points: Point[];
+	/** Where the line meets the first and the second box. */
+	ends: { from: Point; to: Point };
+	label: PlacedText | null;
+	/** For a jump line: the two tags at the end of the stubs. */
+	jump: { from: PlacedText; to: PlacedText } | null;
+	/** Stroke width: thicker for a bundle. */
+	width: number;
+}
+
+export const LABEL_CHAR_W = 7.4;
+export const LABEL_H = 14;
+export const JUMP_STUB = 28;
+
+/** The words on a line's label: status, the label, and the bundle size. */
+export function lineLabelText(l: Pick<MapLine, 'status' | 'label' | 'channels'>): string {
+	return [STATUS_WORD[l.status], l.label, (l.channels ?? 1) > 1 ? `${l.channels} ch` : '']
+		.filter(Boolean)
+		.join(' \u00b7 ');
+}
+
+/** The stroke for a bundle: thicker as the channels grow, up to a clear limit. */
+export const strokeFor = (channels = 1) =>
+	channels > 1 ? Math.min(6, 3.5 + Math.log2(channels) * 0.4) : 2.5;
+
+interface Rect {
+	x0: number;
+	y0: number;
+	x1: number;
+	y1: number;
+}
+const hits = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+const ellipsize = (s: string, n: number) =>
+	s.length > n ? `${s.slice(0, Math.max(1, n - 1))}\u2026` : s;
+
+/** The rectangle a placed text takes up. */
+export function textRect(t: PlacedText): Rect {
+	const w = t.text.length * LABEL_CHAR_W + 8;
+	const x0 = t.anchor === 'start' ? t.x - 4 : t.anchor === 'end' ? t.x - w + 4 : t.x - w / 2;
+	return { x0, y0: t.y - LABEL_H + 3, x1: x0 + w, y1: t.y + 4 };
+}
+export const rectsHit = hits;
+
+/**
+ * Routes every line: spread attach points (ordered by where the far box is, so lines do not
+ * cross), lanes for parallel middle runs, jump stubs, and label places that hit no box and no
+ * other label (longest horizontal run first, just above the line). Pure and deterministic.
+ */
+export function routeLines(
+	boxes: (MapBox & { gear?: unknown; gone?: boolean })[],
+	lines: MapLine[]
+): Map<string, Route> {
+	const byId = new Map(boxes.map((b) => [b.id, b]));
+	const live = lines.filter((l) => byId.has(l.from) && byId.has(l.to));
+
+	// 1. Spread: group line ends by box and side, order by the far box's position.
+	const groups = new Map<string, { id: string; end: 'from' | 'to'; key: number }[]>();
+	for (const l of live) {
+		const a = byId.get(l.from)!;
+		const b = byId.get(l.to)!;
+		const sd = sidesFor(a, b);
+		for (const end of ['from', 'to'] as const) {
+			const own = end === 'from' ? a : b;
+			const far = end === 'from' ? b : a;
+			const side = end === 'from' ? sd.from : sd.to;
+			const key = side === 'l' || side === 'r' ? far.y + far.h / 2 : far.x + far.w / 2;
+			const g = `${own.id}:${side}`;
+			(groups.get(g) ?? groups.set(g, []).get(g)!).push({ id: l.id, end, key });
+		}
+	}
+	const slots = new Map<string, AnchorSlot>();
+	for (const [, g] of groups) {
+		g.sort((x, y) => x.key - y.key || (x.id < y.id ? -1 : 1));
+		g.forEach((e, index) => slots.set(`${e.id}:${e.end}`, { index, count: g.length }));
+	}
+
+	// 2. Lanes: middle runs on nearly the same line that overlap each other get stepped apart.
+	interface Run {
+		id: string;
+		horizontal: boolean;
+		c: number;
+		lo: number;
+		hi: number;
+	}
+	const runs: Run[] = [];
+	for (const l of live) {
+		if (l.display === 'jump') continue;
+		const pts = linePath(byId.get(l.from)!, byId.get(l.to)!, {
+			from: slots.get(`${l.id}:from`),
+			to: slots.get(`${l.id}:to`)
+		}).points;
+		if (pts.length !== 4) continue;
+		const horizontal = pts[1].y === pts[2].y;
+		runs.push(
+			horizontal
+				? {
+						id: l.id,
+						horizontal,
+						c: pts[1].y,
+						lo: Math.min(pts[1].x, pts[2].x),
+						hi: Math.max(pts[1].x, pts[2].x)
+					}
+				: {
+						id: l.id,
+						horizontal,
+						c: pts[1].x,
+						lo: Math.min(pts[1].y, pts[2].y),
+						hi: Math.max(pts[1].y, pts[2].y)
+					}
+		);
+	}
+	const lane = new Map<string, number>();
+	for (const r of runs) {
+		if (lane.has(r.id)) continue;
+		const mates = runs.filter(
+			(o) =>
+				o.horizontal === r.horizontal &&
+				Math.abs(o.c - r.c) < LANE_STEP &&
+				o.lo < r.hi &&
+				o.hi > r.lo
+		);
+		if (mates.length < 2) continue;
+		mates.sort((x, y) => x.c - y.c || (x.id < y.id ? -1 : 1));
+		mates.forEach((m, i) => lane.set(m.id, i - (mates.length - 1) / 2));
+	}
+
+	// 3. Paths, jump stubs, then labels.
+	const rects: Rect[] = boxes.map((b) => ({
+		x0: b.x - 2,
+		y0: b.y - 2,
+		x1: b.x + b.w + 2,
+		y1: b.y + b.h + 2
+	}));
+	const taken: Rect[] = [];
+	const out = new Map<string, Route>();
+	const nameOf = (b: MapBox) => boxName(b as ViewBox);
+	const dir = (s: Side) => ({
+		x: s === 'r' ? 1 : s === 'l' ? -1 : 0,
+		y: s === 'b' ? 1 : s === 't' ? -1 : 0
+	});
+	const tagAt = (p: Point, side: Side, text: string): PlacedText => {
+		const t = ellipsize(text, 22);
+		const cut = t !== text;
+		if (side === 'r') return { x: p.x + 8, y: p.y + 4, anchor: 'start', text: t, cut };
+		if (side === 'l') return { x: p.x - 8, y: p.y + 4, anchor: 'end', text: t, cut };
+		return { x: p.x, y: p.y + (side === 'b' ? 18 : -10), anchor: 'middle', text: t, cut };
+	};
+
+	for (const l of live) {
+		const a = byId.get(l.from)!;
+		const b = byId.get(l.to)!;
+		const sd = sidesFor(a, b);
+		const slotA = slots.get(`${l.id}:from`);
+		const slotB = slots.get(`${l.id}:to`);
+		const width = strokeFor(l.channels);
+		if (l.display === 'jump') {
+			const p = anchor(a, sd.from, slotA);
+			const q = anchor(b, sd.to, slotB);
+			const da = dir(sd.from);
+			const db = dir(sd.to);
+			const pe = { x: p.x + da.x * JUMP_STUB, y: p.y + da.y * JUMP_STUB };
+			const qs = { x: q.x + db.x * JUMP_STUB, y: q.y + db.y * JUMP_STUB };
+			const jump = {
+				from: tagAt(pe, sd.from, `to ${nameOf(b)}`),
+				to: tagAt(qs, sd.to, `from ${nameOf(a)}`)
+			};
+			taken.push(textRect(jump.from), textRect(jump.to));
+			out.set(l.id, {
+				d: `M${p.x} ${p.y} L${pe.x} ${pe.y} M${qs.x} ${qs.y} L${q.x} ${q.y}`,
+				points: [p, pe, qs, q],
+				ends: { from: p, to: q },
+				label: null,
+				jump,
+				width
+			});
+			continue;
+		}
+		const path = linePath(a, b, { from: slotA, to: slotB, lane: lane.get(l.id) });
+		const pts = path.points;
+		const full = lineLabelText(l);
+		let label: PlacedText | null = null;
+		if (full) {
+			const segs = pts
+				.slice(1)
+				.map((q, i) => ({ a: pts[i], b: q }))
+				.map((s) => ({
+					...s,
+					horizontal: s.a.y === s.b.y,
+					len: Math.abs(s.b.x - s.a.x) + Math.abs(s.b.y - s.a.y)
+				}))
+				.sort((x, y) => Number(y.horizontal) - Number(x.horizontal) || y.len - x.len);
+			search: for (const text of [full, ellipsize(full, 16), ellipsize(full, 9)]) {
+				for (const s of segs) {
+					if (s.len < 24) continue;
+					for (const f of [0.5, 0.3, 0.7]) {
+						const cx = Math.round(s.a.x + (s.b.x - s.a.x) * f);
+						const cy = Math.round(s.a.y + (s.b.y - s.a.y) * f);
+						const t: PlacedText = s.horizontal
+							? { x: cx, y: cy - 6, anchor: 'middle', text, cut: text !== full }
+							: { x: cx + 8, y: cy + 4, anchor: 'start', text, cut: text !== full };
+						const r = textRect(t);
+						if (rects.some((o) => hits(o, r)) || taken.some((o) => hits(o, r))) continue;
+						label = t;
+						taken.push(r);
+						break search;
+					}
+				}
+			}
+		}
+		out.set(l.id, {
+			d: path.d,
+			points: pts,
+			ends: { from: pts[0], to: pts[pts.length - 1] },
+			label,
+			jump: null,
+			width
+		});
+	}
+	return out;
 }
 
 export const boxName = (b: ViewBox | MapBox): string =>
@@ -413,6 +693,8 @@ export interface Neighbour {
 	otherPort: string;
 	tag: string;
 	status: PartStatus;
+	channels: number;
+	display: LineDisplay;
 }
 
 /** The text version: for each box, what feeds it and what it feeds. Same order as the boxes. */
@@ -433,7 +715,9 @@ export function textVersion(
 						port: other === l.from ? l.toPort : l.fromPort,
 						otherPort: other === l.from ? l.fromPort : l.toPort,
 						tag: l.tag,
-						status: l.status
+						status: l.status,
+						channels: l.channels ?? 1,
+						display: l.display ?? 'line'
 					}
 				]
 			: [];
@@ -546,8 +830,10 @@ export function viewAs<T extends { boxes: MapBox[]; lines: MapLine[] }>(
 }
 
 /** "Audio, Ch 1-16" */
-export const lineWords = (kind: LineKind, label: string) =>
-	label ? `${LINE_KIND_INFO[kind].word}, ${label}` : LINE_KIND_INFO[kind].word;
+export const lineWords = (kind: LineKind, label: string, channels = 1) =>
+	[LINE_KIND_INFO[kind].word, label, channels > 1 ? `${channels} channels` : '']
+		.filter(Boolean)
+		.join(', ');
 
 export const mapHref = (id: string) => `/my/gear/map/${id}`;
 /** The viewer with the path through a box lit (a panic card, the gear page, a guide). */

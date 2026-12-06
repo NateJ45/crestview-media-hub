@@ -185,3 +185,13 @@ Phase 1 of the pro-tool pass, built over the existing engine (no data or server 
 - Redo (Ctrl+Y, Ctrl+Shift+Z, button); the redo stack clears on a new change.
 - Minimap only when the drawing is bigger than the frame; hidden from the viewer under 640px.
 - Not built: dragging a gear item from the Add list onto the canvas. The add control is a plain select, so Add stays the way in.
+
+## Lines that read clearly (2026-12-06)
+
+Phase 2 of the pro-tool pass. Migration 0176 adds `gear_map_lines.display` and `channels`; routing is pure (`routeLines`) and stores nothing.
+
+- Decided: lines sharing a box side get evenly spaced attach points ordered by the far box (no crossings from the order alone); parallel middle runs get lanes one step (10 units) apart; a label takes the longest horizontal run just above the line, then other runs and positions, and is cut with an ellipsis only when nothing else fits. The anchor takes an optional slot per end, so Phase 3 can pass a port order.
+- Jump tags: two 28-unit stubs, tags "to X" and "from Y". The line sheet has "Show as jump tags". Trace lights both stubs (one path). The label of a jump line is left to the sheet and the text version.
+- Bundles: `channels` over 1 gives a thicker stroke and "N ch" in the label; the text version says "N channels".
+- Signal colour tokens `--sig-*` are a second cue beside dash and word (never alone, no red or green, not job hues), 4.5:1 or better on the canvas face in both themes.
+- Not done: a jump line does not carry its own label on the canvas; ports are Phase 3.

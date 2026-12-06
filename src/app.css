@@ -400,6 +400,12 @@
 	--game-iris: #4b45c0;
 	--game-orchid: #9a2b8f;
 	--game-gold: #77590a;
+	/* Signal colours (DESIGN.md "Colour"): a second cue on booth map lines and the key, beside the dash and the word, never alone. No red, no green, not the job hues; AA on the canvas face. */
+	--sig-audio: #8a4b08;
+	--sig-video: #2b5f87;
+	--sig-network: #7a4a82;
+	--sig-power: #6d5a00;
+	--sig-other: #4a5568;
 	--svcC: #0b6390;
 	--svcCbg: #e1f1fa;
 	--svcT: #032868;
@@ -762,6 +768,11 @@
 	--game-iris: #b5b0ff;
 	--game-orchid: #f0a0e4;
 	--game-gold: #f0cf6a;
+	--sig-audio: #f0a867;
+	--sig-video: #8fc0e8;
+	--sig-network: #d3a4dc;
+	--sig-power: #e0c35a;
+	--sig-other: #b4c0d2;
 	--svcC: #9fd3f7;
 	--svcCbg: rgba(159, 211, 247, 0.12);
 	--svcT: #f3f4f7;
@@ -883,6 +894,11 @@
 		--game-iris: #b5b0ff;
 		--game-orchid: #f0a0e4;
 		--game-gold: #f0cf6a;
+		--sig-audio: #f0a867;
+		--sig-video: #8fc0e8;
+		--sig-network: #d3a4dc;
+		--sig-power: #e0c35a;
+		--sig-other: #b4c0d2;
 		--svcC: #9fd3f7;
 		--svcCbg: rgba(159, 211, 247, 0.12);
 		--svcT: #f3f4f7;

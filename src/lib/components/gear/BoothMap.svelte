@@ -122,7 +122,8 @@
 	const cable = (n: Neighbour) =>
 		[
 			STATUS_WORD[n.status] || null,
-			lineWords(n.kind, n.label),
+			lineWords(n.kind, n.label, n.channels),
+			n.display === 'jump' ? 'shown as jump tags' : null,
 			n.port || n.otherPort ? [n.port, n.otherPort].filter(Boolean).join(' to ') : null,
 			n.tag || null
 		]
@@ -304,6 +305,12 @@
 						<div>
 							<dt>Label</dt>
 							<dd>{line.label}</dd>
+						</div>
+					{/if}
+					{#if (line.channels ?? 1) > 1}
+						<div>
+							<dt>Channels</dt>
+							<dd>{line.channels}</dd>
 						</div>
 					{/if}
 					{#if line.fromPort}

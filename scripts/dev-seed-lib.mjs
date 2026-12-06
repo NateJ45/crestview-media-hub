@@ -1659,7 +1659,9 @@ function featureSql(now) {
 			'',
 			'Out',
 			'In 1',
-			'A1'
+			'A1',
+			'line',
+			16
 		],
 		[
 			'seedline02',
@@ -1709,26 +1711,42 @@ function featureSql(now) {
 			'In',
 			''
 		]
-	].forEach(([id, from_box, to_box, kind, label, status, plan_id, from_port, to_port, tag]) =>
-		out.push(
-			ins(
-				'gear_map_lines',
-				{
-					id,
-					map_id: SEED_SIGNAL_MAP,
-					from_box,
-					to_box,
-					kind,
-					label,
-					status,
-					plan_id,
-					from_port,
-					to_port,
-					tag
-				},
-				onSignal
+	].forEach(
+		([
+			id,
+			from_box,
+			to_box,
+			kind,
+			label,
+			status,
+			plan_id,
+			from_port,
+			to_port,
+			tag,
+			display,
+			channels
+		]) =>
+			out.push(
+				ins(
+					'gear_map_lines',
+					{
+						id,
+						map_id: SEED_SIGNAL_MAP,
+						from_box,
+						to_box,
+						kind,
+						label,
+						status,
+						plan_id,
+						from_port,
+						to_port,
+						tag,
+						display: display ?? 'line',
+						channels: channels ?? 1
+					},
+					onSignal
+				)
 			)
-		)
 	);
 
 	// Shot spots: a second map of the same room with two places to stand and one to keep
