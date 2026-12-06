@@ -5,6 +5,7 @@
 	import { Button, Field, IconButton, Sheet } from '#lib/components/ui/index.js';
 	import type { GearPort } from '#lib/gear-map.js';
 	import PortsEditor from './PortsEditor.svelte';
+	import LinksEditor from './LinksEditor.svelte';
 	import {
 		GEAR_JOB_WORDS,
 		GEAR_JOBS,
@@ -14,7 +15,9 @@
 		GEAR_ROOMS,
 		GEAR_STATE_WORDS,
 		GEAR_STATES,
+		PANEL_IDS,
 		type GearItemPrivate,
+		type GearLink,
 		type GearProblems
 	} from '#lib/gear.js';
 
@@ -50,6 +53,9 @@
 	let notes = $state('');
 	let photo = $state('');
 	let year = $state('');
+	let model = $state('');
+	let panel = $state('');
+	let linkList = $state<GearLink[]>([]);
 	let linked = $state<string[]>([]);
 	let adding = $state('');
 	let busy = $state(false);
@@ -66,6 +72,9 @@
 		gearState = item?.state ?? 'working';
 		notes = item?.notes ?? '';
 		photo = item?.photo ?? '';
+		model = item?.model ?? '';
+		panel = item?.panel ?? '';
+		linkList = (item?.links ?? []).map((l) => ({ ...l }));
 		year = item?.installedYear ? String(item.installedYear) : '';
 		linked = [...(item?.guides ?? [])];
 		portList = ports.map((p) => ({ ...p }));
@@ -214,6 +223,36 @@
 			error={problems.photo}
 			bind:value={photo}
 		/>
+
+		<Field
+			label="Make and model"
+			id="gear-model"
+			name="model"
+			optional
+			maxlength={GEAR_LIMITS.model}
+			placeholder="For example: ATEM SDI Pro ISO"
+			hint="Words only, never a serial number."
+			error={problems.model}
+			bind:value={model}
+		/>
+		<Field
+			label="Panel trainer"
+			id="gear-panel"
+			name="panel"
+			type="select"
+			options={[
+				{ value: '', label: 'None' },
+				...PANEL_IDS.map((p) => ({ value: p, label: p })),
+				...(panel && !(PANEL_IDS as readonly string[]).includes(panel)
+					? [{ value: panel, label: panel }]
+					: [])
+			]}
+			hint="Shows a Learn the controls button on its page."
+			error={problems.panel}
+			bind:value={panel}
+		/>
+		<LinksEditor bind:links={linkList} error={problems.links} />
+		<input type="hidden" name="links" value={JSON.stringify(linkList)} />
 
 		<PortsEditor
 			bind:ports={portList}

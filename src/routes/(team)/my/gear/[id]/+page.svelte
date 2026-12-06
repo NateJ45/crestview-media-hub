@@ -19,6 +19,7 @@
 	<!-- "Report a fault" is the page's one job: docked by the thumb on a phone, in the header from 640px. -->
 	<PageHeader
 		title={data.item.name}
+		lede={data.item.model || undefined}
 		back={{ href: '/my/gear', label: 'All gear' }}
 		primary={data.canReport
 			? {

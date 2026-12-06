@@ -575,7 +575,13 @@ export function seedSql(now = new Date()) {
 
 	// Gear and a fault.
 	out.push(
-		`INSERT INTO gear (id, name, kind, job, room, purpose, guides, state, notes, created_by, created_at, updated_by, updated_at) VALUES ('d3sk42', 'Main desk (placeholder)', 'desk', 'sound', 'Main Sanctuary', 'Placeholder purpose: mixes the room.', ${j(['seed-sound-basics'])}, 'working', '', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`,
+		`INSERT INTO gear (id, name, kind, job, room, purpose, guides, model, links, panel, state, notes, created_by, created_at, updated_by, updated_at) VALUES ('d3sk42', 'Main desk (placeholder)', 'desk', 'sound', 'Main Sanctuary', 'Placeholder purpose: mixes the room.', ${j(['seed-sound-basics'])}, 'Placeholder Desk 32', ${j(
+			[
+				{ label: 'Operation manual', kind: 'manual', url: 'https://example.com/manual' },
+				{ label: 'Quick start', kind: 'quickstart', url: 'https://example.com/quick-start' },
+				{ label: 'Support', kind: 'support', url: 'https://example.com/support' }
+			]
+		)}, 'atem-sdi-pro-iso', 'working', '', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`,
 		`INSERT INTO gear (id, name, kind, job, room, purpose, guides, state, notes, created_by, created_at, updated_by, updated_at) VALUES ('m9c4k2', 'Pulpit microphone (placeholder)', 'mic', 'sound', 'Main Sanctuary', 'Placeholder purpose.', '[]', 'watch', '', ${q(SEED_NAME)}, ${at}, ${q(SEED_NAME)}, ${at}) ON CONFLICT (id) DO NOTHING;`,
 		`INSERT INTO faults (id, gear_id, card, step, what, happened_at, service, stopping, person, state, created_at, updated_at, updated_by) VALUES ('seed-fault-mic', 'm9c4k2', '', NULL, 'Placeholder fault: crackles when moved.', ${at}, 'Traditional', 0, ${q(SEED_PERSON)}, 'new', ${at}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (id) DO NOTHING;`
 	);

@@ -6,8 +6,9 @@ import type { Panel, PanelControl, PanelGroup } from './types.js';
 
 export type { Panel, PanelBox, PanelControl, PanelGroup, ControlShape } from './types.js';
 
-/** Every panel id, as literals so the settings key type can follow it. */
-export const PANEL_IDS = ['atem-sdi-pro-iso'] as const;
+/** Every panel id, as literals so the settings key type can follow it. One list, kept in gear.ts. */
+import { PANEL_IDS } from '../gear.js';
+export { PANEL_IDS };
 export type PanelId = (typeof PANEL_IDS)[number];
 
 export const PANELS: readonly Panel[] = [ATEM_SDI_PRO_ISO];
