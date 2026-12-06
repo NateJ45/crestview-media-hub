@@ -4,6 +4,8 @@
 import {
 	BOX_DEFAULT,
 	GRID,
+	LINE_KIND_INFO,
+	LINE_KINDS,
 	MAP_LIMITS,
 	newPartId,
 	snap,
@@ -281,6 +283,31 @@ export function updateLine(
 	>
 ): Draft {
 	return { ...d, lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) };
+}
+
+/**
+ * "Number the cables": fills every empty cable tag with "Audio 1", "Video 3" and so on, counting
+ * per kind and carrying on after the highest number already used for that kind. Tags a person
+ * wrote are never touched. One step, so one Undo.
+ */
+export function numberCables(d: Draft): { draft: Draft; count: number } {
+	const next = new Map<LineKind, number>();
+	for (const k of LINE_KINDS) {
+		const re = new RegExp(`^${LINE_KIND_INFO[k].word} (\\d+)$`, 'i');
+		let top = 0;
+		for (const l of d.lines)
+			if (l.kind === k) top = Math.max(top, Number(re.exec(l.tag.trim())?.[1] ?? 0));
+		next.set(k, top + 1);
+	}
+	let count = 0;
+	const lines = d.lines.map((l) => {
+		if (l.tag.trim()) return l;
+		const n = next.get(l.kind)!;
+		next.set(l.kind, n + 1);
+		count++;
+		return { ...l, tag: `${LINE_KIND_INFO[l.kind].word} ${n}` };
+	});
+	return count ? { draft: { ...d, lines }, count } : { draft: d, count: 0 };
 }
 
 /** Turns a line round (the other way is a different signal). */

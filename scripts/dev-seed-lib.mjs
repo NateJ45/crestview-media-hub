@@ -1749,6 +1749,38 @@ function featureSql(now) {
 			)
 	);
 
+	// Device ports (Phase 3): the desk shows sockets on its map box and the lines above name them;
+	// the mic has one output. Placeholder names only.
+	[
+		['m9c4k2', 'seedport01', 'Out', 'out', 'audio'],
+		['d3sk42', 'seedport02', 'Inputs', 'in', 'audio'],
+		['d3sk42', 'seedport03', 'Ch 1', 'in', 'audio'],
+		['d3sk42', 'seedport04', 'Ch 2', 'in', 'audio'],
+		['d3sk42', 'seedport05', 'Ch 3', 'in', 'audio'],
+		['d3sk42', 'seedport06', 'Main L/R', 'out', 'audio'],
+		['d3sk42', 'seedport07', 'Aux 5', 'out', 'audio'],
+		['d3sk42', 'seedport08', 'Card', 'out', 'network']
+	].forEach(([gear_id, id, name, dir, kind], sort) =>
+		out.push(
+			ins(
+				'gear_ports',
+				{
+					id,
+					gear_id,
+					name,
+					dir,
+					kind,
+					sort,
+					created_by: 'Pat',
+					created_at: at,
+					updated_by: 'Pat',
+					updated_at: at
+				},
+				has('gear', gear_id)
+			)
+		)
+	);
+
 	// Shot spots: a second map of the same room with two places to stand and one to keep
 	// clear, and the picnic shoot picks the first spot.
 	out.push(

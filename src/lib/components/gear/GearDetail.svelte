@@ -19,6 +19,8 @@
 	import type { GearPhoto } from '#lib/server/gear.js';
 	import DocRows from '../library/DocRows.svelte';
 	import type { LibraryCard } from '#lib/library.js';
+	import { LINE_KIND_INFO, type GearPort } from '#lib/gear-map.js';
+	import { portSummary } from '#lib/gear-ports.js';
 
 	let {
 		item,
@@ -31,6 +33,7 @@
 		maps = [],
 		impact = [],
 		upkeep = [],
+		ports = [],
 		today,
 		actions
 	}: {
@@ -58,6 +61,8 @@
 		impact?: { mapId: string; mapName: string; line: string }[];
 		/** Its upkeep jobs, soonest first. */
 		upkeep?: { id: string; what: string; everyN: number; everyUnit: UpkeepUnit; nextDue: string }[];
+		/** Its sockets (name, way and kind), in the order a leader set. */
+		ports?: GearPort[];
 		/** The church's today (yyyy-MM-dd). */
 		today: string;
 	} = $props();
@@ -168,6 +173,30 @@
 		{/if}
 	</Card>
 
+	{#if ports.length}
+		<Card class="s-12" title="Ports" figure={portSummary(ports)}>
+			<div class="ports">
+				{#each [['In', ports.filter((p) => p.dir !== 'out')], ['Out', ports.filter((p) => p.dir !== 'in')]] as const as [word, list] (word)}
+					{#if list.length}
+						<section>
+							<h3>{word}</h3>
+							<ul>
+								{#each list as p (p.id)}
+									<li>
+										<span>{p.name}</span>
+										<span class="kind">
+											{LINE_KIND_INFO[p.kind].word}{p.dir === 'both' ? ', in and out' : ''}
+										</span>
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{/if}
+				{/each}
+			</div>
+		</Card>
+	{/if}
+
 	<Card class="s-12" title="Help, guides and manuals" pad={help ? 'flush' : 'line'}>
 		{#if help}
 			<div class="groups">
@@ -212,6 +241,35 @@
 </div>
 
 <style>
+	.ports {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		gap: var(--s-4);
+	}
+	.ports h3 {
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		color: var(--tx2);
+	}
+	.ports ul {
+		display: grid;
+		gap: var(--s-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.ports li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-2);
+		overflow-wrap: anywhere;
+	}
+	.kind {
+		font-size: var(--t-sm);
+		color: var(--tx2);
+	}
 	/* The lead card: tile, the state and its sentence, then two readouts at the right. */
 	.lead {
 		display: grid;

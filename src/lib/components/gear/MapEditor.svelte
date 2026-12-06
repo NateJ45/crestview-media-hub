@@ -24,6 +24,7 @@
 		emptyHistory,
 		moveBoxesBy,
 		nudgeBoxes,
+		numberCables,
 		push,
 		reconnectLine,
 		redo,
@@ -48,8 +49,10 @@
 		MAP_LIMITS,
 		GRID,
 		lineWords,
+		mapChecks,
 		MAX_CHANNELS,
 		PART_STATUSES,
+		type GearPort,
 		type PartStatus,
 		type LineKind,
 		type MapLine,
@@ -64,6 +67,7 @@
 	} from '#lib/gear.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import MapCanvas from './MapCanvas.svelte';
+	import PortPicker from './PortPicker.svelte';
 	import MapSection from './MapSection.svelte';
 	import MapShell from './MapShell.svelte';
 	import SuggestionDone from './SuggestionDone.svelte';
@@ -84,6 +88,7 @@
 		gear,
 		rooms,
 		taken,
+		ports = {},
 		problems = {},
 		serverMessage = null,
 		suggestions = [],
@@ -98,6 +103,8 @@
 		rooms: string[];
 		/** Rooms that already have another map. */
 		taken: string[];
+		/** Each gear item's ports by gear id: boxes show them and lines pick from them. */
+		ports?: Record<string, GearPort[]>;
 		problems?: Partial<Record<'name' | 'room' | 'size' | 'boxes' | 'lines', string>>;
 		serverMessage?: string | null;
 		/** Open suggestions from the team about this map (first names only). */
@@ -169,6 +176,22 @@
 		const b = byId.get(line.to);
 		return `${a ? boxName(a) : '?'} to ${b ? boxName(b) : '?'}`;
 	});
+	/** Things worth a second look, in plain words. They never block a save. */
+	const checks = $derived(mapChecks({ boxes: view.boxes, lines: draft.lines }, ports));
+	const portsOfBox = (boxId: string): GearPort[] => {
+		const g = byId.get(boxId)?.gearId;
+		return g ? (ports[g] ?? []) : [];
+	};
+	const untagged = $derived(draft.lines.filter((l) => !l.tag.trim()).length);
+	function numberAll() {
+		const r = numberCables(draft);
+		if (!r.count) return;
+		commit(r.draft);
+		toast.show?.({
+			tone: 'ok',
+			message: `${r.count} ${r.count === 1 ? 'cable' : 'cables'} numbered. Undo takes the numbers off.`
+		});
+	}
 	const roomTaken = $derived(taken.some((r) => r.toLowerCase() === meta.room.trim().toLowerCase()));
 
 	function commit(next: Draft) {
@@ -565,6 +588,9 @@
 			<Button variant="secondary" size="sm" onclick={doRedo} disabled={!history.future.length}>
 				Redo
 			</Button>
+			<Button variant="secondary" size="sm" onclick={numberAll} disabled={!untagged}>
+				Number the cables
+			</Button>
 			{#if sel.length > 1}
 				<!-- The buttons that do what dragging to line up would (WCAG 2.5.7). -->
 				<span class="aligns" role="group" aria-label="Line up the picked boxes">
@@ -609,6 +635,7 @@
 				{picked}
 				selected={sel}
 				{lifting}
+				{ports}
 				{pickedLine}
 				editing
 				fill={wide}
@@ -731,6 +758,23 @@
 					</ul>
 				</MapSection>
 			{/if}
+			<MapSection title="Things to check" figure={checks.length} flush>
+				{#if checks.length}
+					<ul class="ui-list">
+						{#each checks as c, i (i)}
+							<ListRow title={c.text} size="dense">
+								{#snippet trailing()}
+									<Button variant="quiet" size="sm" onclick={() => showPart(c.box ?? c.line ?? '')}>
+										Show it
+									</Button>
+								{/snippet}
+							</ListRow>
+						{/each}
+					</ul>
+				{:else}
+					<p class="none">Nothing to check. These are only hints: Save works either way.</p>
+				{/if}
+			</MapSection>
 			<MapSection title="Lines" figure={draft.lines.length} flush>
 				{#if draft.lines.length}
 					<ul class="ui-list">
@@ -869,31 +913,25 @@
 						/>
 					{/if}
 					<div class="two">
-						<Field
+						<PortPicker
 							label="Leaves from"
 							id="line-from-port"
-							maxlength={MAP_LIMITS.port}
+							end="from"
+							kind={line.kind}
+							ports={portsOfBox(line.from)}
 							placeholder="Out 2, program"
 							value={line.fromPort}
-							onchange={(e) =>
-								commit(
-									updateLine(draft, line.id, {
-										fromPort: (e.currentTarget as HTMLInputElement).value
-									})
-								)}
+							onchange={(v) => commit(updateLine(draft, line.id, { fromPort: v }))}
 						/>
-						<Field
+						<PortPicker
 							label="Plugs into"
 							id="line-to-port"
-							maxlength={MAP_LIMITS.port}
+							end="to"
+							kind={line.kind}
+							ports={portsOfBox(line.to)}
 							placeholder="In 3"
 							value={line.toPort}
-							onchange={(e) =>
-								commit(
-									updateLine(draft, line.id, {
-										toPort: (e.currentTarget as HTMLInputElement).value
-									})
-								)}
+							onchange={(v) => commit(updateLine(draft, line.id, { toPort: v }))}
 						/>
 					</div>
 					<Field

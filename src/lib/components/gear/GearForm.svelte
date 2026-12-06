@@ -3,6 +3,8 @@
 	// boxes for serial numbers, passwords, network addresses or prices, and the form says so.
 	import { enhance } from '$app/forms';
 	import { Button, Field, IconButton, Sheet } from '#lib/components/ui/index.js';
+	import type { GearPort } from '#lib/gear-map.js';
+	import PortsEditor from './PortsEditor.svelte';
 	import {
 		GEAR_JOB_WORDS,
 		GEAR_JOBS,
@@ -21,6 +23,9 @@
 		item,
 		guides,
 		library = [],
+		ports = [],
+		portsStamp = '',
+		copyFrom = [],
 		onsaved
 	}: {
 		open?: boolean;
@@ -29,6 +34,10 @@
 		guides: { slug: string; title: string }[];
 		/** Library pictures to pick the photo from. */
 		library?: { id: string; name: string; alt: string }[];
+		/** This item's ports, the stamp they were loaded at, and other items' ports to copy from. */
+		ports?: GearPort[];
+		portsStamp?: string;
+		copyFrom?: { id: string; name: string; ports: GearPort[] }[];
 		onsaved: (message: string) => void;
 	} = $props();
 
@@ -44,7 +53,8 @@
 	let linked = $state<string[]>([]);
 	let adding = $state('');
 	let busy = $state(false);
-	let problems = $state<GearProblems>({});
+	let portList = $state<GearPort[]>([]);
+	let problems = $state<GearProblems & { ports?: string }>({});
 
 	$effect(() => {
 		if (!open) return;
@@ -58,6 +68,7 @@
 		photo = item?.photo ?? '';
 		year = item?.installedYear ? String(item.installedYear) : '';
 		linked = [...(item?.guides ?? [])];
+		portList = ports.map((p) => ({ ...p }));
 		problems = {};
 	});
 
@@ -81,7 +92,7 @@
 			return async ({ result, update }) => {
 				busy = false;
 				if (result.type === 'failure') {
-					problems = (result.data?.problems ?? {}) as GearProblems;
+					problems = (result.data?.problems ?? {}) as GearProblems & { ports?: string };
 					return;
 				}
 				await update({ reset: false });
@@ -203,6 +214,14 @@
 			error={problems.photo}
 			bind:value={photo}
 		/>
+
+		<PortsEditor
+			bind:ports={portList}
+			copyFrom={copyFrom.filter((c) => c.id !== item?.id)}
+			error={problems.ports}
+		/>
+		<input type="hidden" name="ports" value={JSON.stringify(portList)} />
+		<input type="hidden" name="portsStamp" value={portsStamp} />
 
 		<Field
 			label="Year installed"

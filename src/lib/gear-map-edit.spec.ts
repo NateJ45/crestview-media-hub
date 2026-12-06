@@ -1,6 +1,6 @@
 // Booth map editor steps. Placeholder names only.
 import { describe, expect, it } from 'vitest';
-import { cleanMapInput, GRID, MAP_LIMITS } from './gear-map';
+import { cleanMapInput, GRID, MAP_LIMITS, type LineKind } from './gear-map';
 import {
 	addBox,
 	addLine,
@@ -13,6 +13,7 @@ import {
 	moveBoxTo,
 	nudgeBox,
 	nudgeBoxes,
+	numberCables,
 	push,
 	reconnectLine,
 	redo,
@@ -23,6 +24,7 @@ import {
 	sameDraft,
 	setBoxLabel,
 	undo,
+	updateLine,
 	type Draft
 } from './gear-map-edit';
 
@@ -286,5 +288,71 @@ describe('redo', () => {
 		const after = push(u.history, u.draft);
 		expect(after.future).toEqual([]);
 		expect(redo(after, d0)).toBeNull();
+	});
+});
+
+describe('numberCables', () => {
+	const withLines = (specs: [LineKind, string][]): Draft => {
+		let d = two();
+		d = addBox(d, { label: 'Router' }, 'boxccc')!.draft;
+		const pairs: [string, string][] = [
+			['boxaaa', 'boxbbb'],
+			['boxbbb', 'boxaaa'],
+			['boxaaa', 'boxccc'],
+			['boxccc', 'boxaaa'],
+			['boxbbb', 'boxccc'],
+			['boxccc', 'boxbbb']
+		];
+		const used = new Map<string, number>();
+		specs.forEach(([kind, tag], i) => {
+			const [from, to] = pairs[(used.get(kind) ?? 0) % pairs.length];
+			used.set(kind, (used.get(kind) ?? 0) + 1);
+			const r = addLine(d, from, to, kind, '', `line${String(i).padStart(3, '0')}`)!;
+			d = updateLine(r.draft, r.id, { tag });
+		});
+		return d;
+	};
+
+	it('fills empty tags per kind, counting from one', () => {
+		const { draft, count } = numberCables(
+			withLines([
+				['audio', ''],
+				['video', ''],
+				['audio', ''],
+				['video', '']
+			])
+		);
+		expect(count).toBe(4);
+		expect(draft.lines.map((l) => l.tag)).toEqual(['Audio 1', 'Video 1', 'Audio 2', 'Video 2']);
+	});
+
+	it('carries on after the highest number already used, never touching a written tag', () => {
+		const { draft, count } = numberCables(
+			withLines([
+				['audio', 'Audio 7'],
+				['audio', ''],
+				['video', 'white tag'],
+				['video', '']
+			])
+		);
+		expect(count).toBe(2);
+		expect(draft.lines.map((l) => l.tag)).toEqual(['Audio 7', 'Audio 8', 'white tag', 'Video 1']);
+	});
+
+	it('changes nothing, and says so, when every line has a tag', () => {
+		const d = withLines([['audio', 'A']]);
+		const r = numberCables(d);
+		expect(r.count).toBe(0);
+		expect(r.draft).toBe(d);
+	});
+
+	it('is one Undo step', () => {
+		const d = withLines([
+			['audio', ''],
+			['video', '']
+		]);
+		const r = numberCables(d);
+		const h = push(emptyHistory(), d);
+		expect(undo(h, r.draft)!.draft).toEqual(d);
 	});
 });

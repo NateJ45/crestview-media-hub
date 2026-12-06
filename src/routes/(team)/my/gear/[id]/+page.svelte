@@ -36,6 +36,7 @@
 		maps={data.maps}
 		impact={data.impact}
 		upkeep={data.upkeep}
+		ports={data.ports}
 		today={data.today}
 		item={data.item}
 		guides={data.guides}

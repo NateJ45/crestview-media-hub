@@ -96,6 +96,14 @@ export interface BoxGear {
 	photo: string;
 }
 
+/** A socket on a gear item: a name, which way the signal goes and what kind it is (Phase 3). */
+export interface GearPort {
+	id: string;
+	name: string;
+	dir: 'in' | 'out' | 'both';
+	kind: LineKind;
+}
+
 export const PLAN_ID_RE = /^[a-z0-9]{4,12}$/;
 
 export interface MapSummary {
@@ -358,6 +366,113 @@ export interface Point {
 
 type Side = 'l' | 'r' | 't' | 'b';
 
+/** A port name as matched against a line's port words: case and spacing never matter. */
+export const portKey = (s: string): string => s.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** A box that shows its ports keeps its name in the head, then one row per socket (ConnectCAD style). */
+export const PORT_HEAD = 60;
+export const PORT_ROW = GRID;
+
+/** One row on a box edge: inputs on the left, outputs on the right. */
+export interface Socket {
+	port: GearPort;
+	side: 'l' | 'r';
+	/** The middle of the row, from the top of the box. */
+	y: number;
+}
+
+/** Where a device's ports sit: "in" and "in and out" ports down the left, "out" down the right. */
+export function socketsOf(ports: GearPort[]): Socket[] {
+	const at = (i: number) => PORT_HEAD + i * PORT_ROW + PORT_ROW / 2;
+	return [
+		...ports
+			.filter((p) => p.dir !== 'out')
+			.map((port, i) => ({ port, side: 'l' as const, y: at(i) })),
+		...ports
+			.filter((p) => p.dir === 'out')
+			.map((port, i) => ({ port, side: 'r' as const, y: at(i) }))
+	];
+}
+
+/** A box tall enough for its sockets, on the grid; never shorter than the height it was given. */
+export function heightWithSockets(h: number, sockets: Socket[]): number {
+	if (!sockets.length) return h;
+	const rows = Math.max(
+		sockets.filter((s) => s.side === 'l').length,
+		sockets.filter((s) => s.side === 'r').length
+	);
+	const need = Math.ceil((PORT_HEAD + rows * PORT_ROW + PORT_ROW / 2) / GRID) * GRID;
+	return Math.max(h, need);
+}
+
+export type PortedBox<T> = T & {
+	/** Height of the part that holds the name (the whole box when it has no sockets). */
+	head: number;
+	sockets: Socket[];
+};
+
+/** Boxes grown to show their gear's ports. A box without ports is returned as it was. */
+export function withPorts<T extends MapBox>(
+	boxes: T[],
+	portsOf: (b: T) => GearPort[] | undefined
+): PortedBox<T>[] {
+	return boxes.map((b) => {
+		const sockets = socketsOf(portsOf(b) ?? []);
+		return sockets.length
+			? { ...b, h: heightWithSockets(b.h, sockets), head: PORT_HEAD, sockets }
+			: { ...b, head: b.h, sockets };
+	});
+}
+
+/** The socket a line's port words name on a box: the one going the right way when two share a name. */
+export function socketFor(
+	sockets: Socket[] | undefined,
+	name: string,
+	end: 'from' | 'to'
+): Socket | undefined {
+	if (!name || !sockets?.length) return undefined;
+	const k = portKey(name);
+	const same = sockets.filter((s) => portKey(s.port.name) === k);
+	const way = (s: Socket) => (end === 'from' ? s.port.dir !== 'in' : s.port.dir !== 'out');
+	return same.find(way) ?? same[0];
+}
+
+/** Where a line meets a socket: the left or right edge of the box, at the socket's row. */
+export function socketEnd(b: MapBox, s: Socket): PortEnd {
+	return { side: s.side, point: { x: s.side === 'l' ? b.x : b.x + b.w, y: b.y + s.y } };
+}
+
+/** A line end fixed to a socket: which edge and the exact point. */
+export interface PortEnd {
+	side: 'l' | 'r';
+	point: Point;
+}
+
+const STUB = 20;
+const unit = (s: Side) => ({
+	x: s === 'r' ? 1 : s === 'l' ? -1 : 0,
+	y: s === 'b' ? 1 : s === 't' ? -1 : 0
+});
+
+/** Drops repeated points and the middle of three in a row going the same way. */
+function tidy(pts: Point[]): Point[] {
+	const out: Point[] = [];
+	for (const p of pts) {
+		const last = out[out.length - 1];
+		if (last && last.x === p.x && last.y === p.y) continue;
+		out.push(p);
+		while (out.length >= 3) {
+			const [a, b, c] = out.slice(-3);
+			const straight =
+				((a.x === b.x && b.x === c.x) || (a.y === b.y && b.y === c.y)) &&
+				(b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) > 0;
+			if (!straight) break;
+			out.splice(out.length - 2, 1);
+		}
+	}
+	return out;
+}
+
 /** Where along a side an attach point sits: the middle for one line, evenly spaced for several. */
 export interface AnchorSlot {
 	index: number;
@@ -414,6 +529,57 @@ export interface PathOptions {
 	to?: AnchorSlot;
 	/** Sideways offset of the middle run, in lane steps from the centre. */
 	lane?: number;
+	/** An end fixed to a socket row (Phase 3): the line leaves the box straight out of it. */
+	fromEnd?: PortEnd;
+	toEnd?: PortEnd;
+}
+
+/** A path with at least one end on a socket: a short stub straight out, then a plain Z or L. */
+function portPath(
+	a: MapBox,
+	b: MapBox,
+	opt: PathOptions
+): { d: string; points: Point[]; mid: Point } {
+	const sd = sidesFor(a, b);
+	const fs: Side = opt.fromEnd?.side ?? sd.from;
+	const ts: Side = opt.toEnd?.side ?? sd.to;
+	const p = opt.fromEnd?.point ?? anchor(a, fs, opt.from);
+	const q = opt.toEnd?.point ?? anchor(b, ts, opt.to);
+	const ua = unit(fs);
+	const ub = unit(ts);
+	const ps = { x: p.x + ua.x * STUB, y: p.y + ua.y * STUB };
+	const qs = { x: q.x + ub.x * STUB, y: q.y + ub.y * STUB };
+	const hor = (s: Side) => s === 'l' || s === 'r';
+	let between: Point[];
+	if (hor(fs) && hor(ts)) {
+		const mx = Math.round((ps.x + qs.x) / 2);
+		between = [
+			{ x: mx, y: ps.y },
+			{ x: mx, y: qs.y }
+		];
+	} else if (!hor(fs) && !hor(ts)) {
+		const my = Math.round((ps.y + qs.y) / 2);
+		between = [
+			{ x: ps.x, y: my },
+			{ x: qs.x, y: my }
+		];
+	} else if (hor(fs)) between = [{ x: qs.x, y: ps.y }];
+	else between = [{ x: ps.x, y: qs.y }];
+	const points = tidy([p, ps, ...between, qs, q]);
+	let best = 0;
+	let len = -1;
+	for (let i = 0; i < points.length - 1; i++) {
+		const l = Math.abs(points[i + 1].x - points[i].x) + Math.abs(points[i + 1].y - points[i].y);
+		if (l > len) {
+			len = l;
+			best = i;
+		}
+	}
+	const mid = {
+		x: Math.round((points[best].x + points[best + 1].x) / 2),
+		y: Math.round((points[best].y + points[best + 1].y) / 2)
+	};
+	return { d: roundedPath(points, 10), points, mid };
 }
 
 /**
@@ -426,6 +592,7 @@ export function linePath(
 	b: MapBox,
 	opt: PathOptions = {}
 ): { d: string; points: Point[]; mid: Point } {
+	if (opt.fromEnd || opt.toEnd) return portPath(a, b, opt);
 	const sd = sidesFor(a, b);
 	const p = anchor(a, sd.from, opt.from);
 	const q = anchor(b, sd.to, opt.to);
@@ -507,11 +674,33 @@ export const rectsHit = hits;
  * other label (longest horizontal run first, just above the line). Pure and deterministic.
  */
 export function routeLines(
-	boxes: (MapBox & { gear?: unknown; gone?: boolean })[],
+	boxes: (MapBox & { gear?: unknown; gone?: boolean; sockets?: Socket[] })[],
 	lines: MapLine[]
 ): Map<string, Route> {
 	const byId = new Map(boxes.map((b) => [b.id, b]));
 	const live = lines.filter((l) => byId.has(l.from) && byId.has(l.to));
+
+	// 0. Ends on a socket: a line whose port words name a port the box shows attaches at that row.
+	const fixed = new Map<string, PortEnd>();
+	for (const l of live) {
+		for (const end of ['from', 'to'] as const) {
+			const b = byId.get(end === 'from' ? l.from : l.to)!;
+			const s = socketFor(b.sockets, end === 'from' ? l.fromPort : l.toPort, end);
+			if (s) fixed.set(`${l.id}:${end}`, socketEnd(b, s));
+		}
+	}
+	const pathOpts = (
+		l: MapLine,
+		slotA?: AnchorSlot,
+		slotB?: AnchorSlot,
+		lane?: number
+	): PathOptions => ({
+		from: slotA,
+		to: slotB,
+		lane,
+		fromEnd: fixed.get(`${l.id}:from`),
+		toEnd: fixed.get(`${l.id}:to`)
+	});
 
 	// 1. Spread: group line ends by box and side, order by the far box's position.
 	const groups = new Map<string, { id: string; end: 'from' | 'to'; key: number }[]>();
@@ -520,6 +709,7 @@ export function routeLines(
 		const b = byId.get(l.to)!;
 		const sd = sidesFor(a, b);
 		for (const end of ['from', 'to'] as const) {
+			if (fixed.has(`${l.id}:${end}`)) continue;
 			const own = end === 'from' ? a : b;
 			const far = end === 'from' ? b : a;
 			const side = end === 'from' ? sd.from : sd.to;
@@ -544,7 +734,7 @@ export function routeLines(
 	}
 	const runs: Run[] = [];
 	for (const l of live) {
-		if (l.display === 'jump') continue;
+		if (l.display === 'jump' || fixed.has(`${l.id}:from`) || fixed.has(`${l.id}:to`)) continue;
 		const pts = linePath(byId.get(l.from)!, byId.get(l.to)!, {
 			from: slots.get(`${l.id}:from`),
 			to: slots.get(`${l.id}:to`)
@@ -614,15 +804,19 @@ export function routeLines(
 		const slotB = slots.get(`${l.id}:to`);
 		const width = strokeFor(l.channels);
 		if (l.display === 'jump') {
-			const p = anchor(a, sd.from, slotA);
-			const q = anchor(b, sd.to, slotB);
-			const da = dir(sd.from);
-			const db = dir(sd.to);
+			const fa = fixed.get(`${l.id}:from`);
+			const fb = fixed.get(`${l.id}:to`);
+			const sideA: Side = fa?.side ?? sd.from;
+			const sideB: Side = fb?.side ?? sd.to;
+			const p = fa?.point ?? anchor(a, sideA, slotA);
+			const q = fb?.point ?? anchor(b, sideB, slotB);
+			const da = dir(sideA);
+			const db = dir(sideB);
 			const pe = { x: p.x + da.x * JUMP_STUB, y: p.y + da.y * JUMP_STUB };
 			const qs = { x: q.x + db.x * JUMP_STUB, y: q.y + db.y * JUMP_STUB };
 			const jump = {
-				from: tagAt(pe, sd.from, `to ${nameOf(b)}`),
-				to: tagAt(qs, sd.to, `from ${nameOf(a)}`)
+				from: tagAt(pe, sideA, `to ${nameOf(b)}`),
+				to: tagAt(qs, sideB, `from ${nameOf(a)}`)
 			};
 			taken.push(textRect(jump.from), textRect(jump.to));
 			out.set(l.id, {
@@ -635,7 +829,7 @@ export function routeLines(
 			});
 			continue;
 		}
-		const path = linePath(a, b, { from: slotA, to: slotB, lane: lane.get(l.id) });
+		const path = linePath(a, b, pathOpts(l, slotA, slotB, lane.get(l.id)));
 		const pts = path.points;
 		const full = lineLabelText(l);
 		let label: PlacedText | null = null;
@@ -827,6 +1021,109 @@ export function viewAs<T extends { boxes: MapBox[]; lines: MapLine[] }>(
 				: l
 		);
 	return { ...map, boxes, lines };
+}
+
+export interface MapCheck {
+	/** Which rule found it, for the specs and the row key. */
+	rule: 'kind' | 'shared-input' | 'unknown-port' | 'lonely' | 'no-plan' | 'untagged';
+	/** Plain words for a leader: never red, never a block. */
+	text: string;
+	/** What "Show it" picks: a box or a line of this map. */
+	box?: string;
+	line?: string;
+}
+
+/**
+ * Things worth a second look on a map, in plain words. Pure. `ports` are the devices' ports by
+ * gear id: a rule about ports only speaks for a device that has ports listed (free-text port
+ * words on an older map stay quiet). Never blocks a save.
+ */
+export function mapChecks(
+	draft: {
+		boxes: (MapBox & { gear?: { name: string } | null; gone?: boolean })[];
+		lines: MapLine[];
+	},
+	ports: Record<string, GearPort[]> = {}
+): MapCheck[] {
+	const out: MapCheck[] = [];
+	const byId = new Map(draft.boxes.map((b) => [b.id, b]));
+	const name = (id: string) => (byId.has(id) ? boxName(byId.get(id)!) : 'a box');
+	const live = draft.lines.filter((l) => byId.has(l.from) && byId.has(l.to));
+	const portsOf = (id: string) => {
+		const g = byId.get(id)?.gearId;
+		return g ? (ports[g] ?? []) : [];
+	};
+	const kindWord = (k: LineKind) => LINE_KIND_INFO[k].word;
+
+	for (const l of live) {
+		for (const end of ['from', 'to'] as const) {
+			const boxId = end === 'from' ? l.from : l.to;
+			const words = end === 'from' ? l.fromPort : l.toPort;
+			if (!words.trim()) continue;
+			const list = portsOf(boxId);
+			if (!list.length) continue;
+			const s = socketFor(socketsOf(list), words, end);
+			if (!s) {
+				out.push({
+					rule: 'unknown-port',
+					text: `${name(boxId)} has no port called "${words.trim()}" (line to ${name(end === 'from' ? l.to : l.from)}).`,
+					line: l.id
+				});
+			} else if (s.port.kind !== l.kind) {
+				out.push({
+					rule: 'kind',
+					text: `${name(boxId)} ${s.port.name} is a ${kindWord(s.port.kind)} port but the line is ${kindWord(l.kind)}.`,
+					line: l.id
+				});
+			}
+		}
+	}
+
+	// Two lines into one input: the same box and the same port words.
+	const into = new Map<string, MapLine[]>();
+	for (const l of live) {
+		if (!l.toPort.trim()) continue;
+		const k = `${l.to}|${portKey(l.toPort)}`;
+		(into.get(k) ?? into.set(k, []).get(k)!).push(l);
+	}
+	for (const group of into.values()) {
+		if (group.length < 2) continue;
+		out.push({
+			rule: 'shared-input',
+			text: `${group.length} lines go into ${name(group[0].to)} ${group[0].toPort.trim()}. An input takes one.`,
+			line: group[1].id
+		});
+	}
+
+	const touched = new Set(live.flatMap((l) => [l.from, l.to]));
+	for (const b of draft.boxes) {
+		if (!touched.has(b.id))
+			out.push({ rule: 'lonely', text: `${boxName(b)} has nothing going in or out.`, box: b.id });
+		if (b.status !== 'installed' && !b.planId)
+			out.push({
+				rule: 'no-plan',
+				text: `${boxName(b)} is ${STATUS_WORD[b.status].toLowerCase()} but belongs to no plan.`,
+				box: b.id
+			});
+	}
+	for (const l of live)
+		if (l.status !== 'installed' && !l.planId)
+			out.push({
+				rule: 'no-plan',
+				text: `The line from ${name(l.from)} to ${name(l.to)} is ${STATUS_WORD[l.status].toLowerCase()} but belongs to no plan.`,
+				line: l.id
+			});
+
+	// A tag is missing where the other cables of its kind have one.
+	const tagged = new Set(draft.lines.filter((l) => l.tag.trim()).map((l) => l.kind));
+	for (const l of live)
+		if (!l.tag.trim() && tagged.has(l.kind))
+			out.push({
+				rule: 'untagged',
+				text: `The ${kindWord(l.kind).toLowerCase()} line from ${name(l.from)} to ${name(l.to)} has no tag.`,
+				line: l.id
+			});
+	return out;
 }
 
 /** "Audio, Ch 1-16" */

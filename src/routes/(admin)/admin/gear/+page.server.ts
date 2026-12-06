@@ -11,6 +11,8 @@ import {
 	setGearArchived,
 	updateGear
 } from '#lib/server/gear.js';
+import { portStamps, portsForMany, savePorts } from '#lib/server/gear-ports.js';
+import { parsePortsJson } from '#lib/gear-ports.js';
 import { listMedia } from '#lib/server/media.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -24,7 +26,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		listPages(env.DB),
 		listMedia(env.DB, { kind: 'image' })
 	]);
+	// Ports and their stamps for every live item (the form edits one item's whole list).
+	const liveIds = items.map((i) => i.id);
+	const [ports, stamps] = await Promise.all([
+		portsForMany(env.DB, liveIds),
+		portStamps(env.DB, liveIds)
+	]);
 	return {
+		ports,
+		portStamps: stamps,
 		photos: await gearPhotos(env.DB, [...items, ...archived]),
 		/** Library pictures to pick a gear photo from (a name and a description, never a person). */
 		library: library.slice(0, 200).map((m) => ({ id: m.id, name: m.name, alt: m.alt })),
@@ -60,7 +70,31 @@ export const actions: Actions = {
 		const r = id
 			? await updateGear(env.DB, rota, id, input)
 			: await createGear(env.DB, rota, input);
-		if (r.ok) return { message: id ? `Saved ${input.name}.` : `Added ${input.name}.` };
+		if (r.ok) {
+			// The ports ride along with the item: its whole list, guarded by the stamp the form loaded.
+			const raw = f.get('ports');
+			if (raw !== null) {
+				const w = await savePorts(
+					env.DB,
+					rota,
+					r.id,
+					parsePortsJson(String(raw)),
+					field('portsStamp')
+				);
+				if (!w.ok)
+					return fail('stale' in w ? 409 : 400, {
+						problems: {
+							ports:
+								'problem' in w
+									? w.problem
+									: 'stale' in w
+										? 'The ports were changed by someone else. Reload the page and try again.'
+										: GONE
+						}
+					});
+			}
+			return { message: id ? `Saved ${input.name}.` : `Added ${input.name}.` };
+		}
 		if ('missing' in r) return fail(404, { message: GONE });
 		return fail(400, { problems: r.problems });
 	},
