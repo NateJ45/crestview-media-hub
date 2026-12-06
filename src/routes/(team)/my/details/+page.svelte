@@ -22,6 +22,7 @@
 	import ProfileCards from '#lib/components/profile/ProfileCards.svelte';
 	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import OwnRecord from '#lib/components/minors/OwnRecord.svelte';
+	import GuardianCard from '#lib/components/team/GuardianCard.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -157,6 +158,9 @@
 			</div>
 		{:else if data.under18}
 			<OwnRecord view={data.under18} />
+		{/if}
+		{#if data.guardian && !data.under18}
+			<GuardianCard children={data.guardian.children} asks={data.guardian.asks} />
 		{/if}
 	{:else}
 		<div class="split-wrap">

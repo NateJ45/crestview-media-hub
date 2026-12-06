@@ -1,0 +1,151 @@
+<script lang="ts">
+	// Linked children (docs/GUARDIANS-PLAN.md): a guardian's ask waits here for a leader. OK picks the
+	// child's Roster row (or adds them with no email of their own) and writes the Roster's Guardian
+	// column through the Sheet; nobody is emailed. A guardian is a first name or "not on the team",
+	// never an address. Ended links stay in the record, never deleted.
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Button, Card, EmptyState, Field } from '#lib/components/ui/index.js';
+	import { agoWords } from '#lib/admin-queue.js';
+
+	type Props = {
+		data: {
+			asks: { id: number; name: string; jobs: string; askedAt: string; who: string }[];
+			linked: { id: number; child: string; who: string }[];
+			roster: string[];
+		};
+		form?: { id?: number; message?: string } | null;
+	};
+	let { data, form }: Props = $props();
+	let picks = $state<Record<number, string>>({});
+	let names = $state<Record<number, string>>({});
+	const now = Date.now();
+	const options = $derived([
+		{ value: '', label: 'Pick their row on the Roster' },
+		{ value: '__new', label: 'Add them to the Roster' },
+		...data.roster.map((r) => ({ value: r, label: r }))
+	]);
+	const note = (id: number) => (form && 'id' in form && form.id === id ? form.message : '');
+</script>
+
+<div class="stack">
+	<Card sem="people" title="Waiting for a leader" figure={data.asks.length || undefined}>
+		{#if data.asks.length}
+			<ul class="asks">
+				{#each data.asks as a (a.id)}
+					<li>
+						<div class="who">
+							<strong>{a.name}</strong>
+							<span class="meta">
+								{a.who}. Asked {agoWords(a.askedAt, now)}.{a.jobs
+									? ` Interested in: ${a.jobs}.`
+									: ''}
+							</span>
+						</div>
+						<form
+							method="POST"
+							action="?/ok"
+							class="ok"
+							use:busyEnhance={{ toast: true, reset: false }}
+						>
+							<input type="hidden" name="id" value={a.id} />
+							<Field
+								label="Their row on the Roster"
+								id="gl-pick-{a.id}"
+								name="child"
+								type="select"
+								{options}
+								bind:value={picks[a.id]}
+							/>
+							{#if picks[a.id] === '__new'}
+								<Field
+									label="Their full name"
+									id="gl-name-{a.id}"
+									name="fullName"
+									bind:value={names[a.id]}
+									maxlength={80}
+								/>
+								<Field
+									label="Put them on the rota now"
+									id="gl-on-{a.id}"
+									name="onRota"
+									type="checkbox"
+								/>
+							{/if}
+							<div class="btns">
+								<Button type="submit">Say yes</Button>
+							</div>
+							{#if note(a.id)}<p class="say" role="status">{note(a.id)}</p>{/if}
+						</form>
+						<form method="POST" action="?/decline" use:busyEnhance={{ toast: true, reset: false }}>
+							<input type="hidden" name="id" value={a.id} />
+							<Button type="submit" variant="secondary" size="sm">Close this ask</Button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<EmptyState variant="line" title="Nobody is waiting." />
+		{/if}
+	</Card>
+
+	<Card sem="people" title="Linked" pad={data.linked.length ? 'md' : 'line'}>
+		{#if data.linked.length}
+			<ul class="asks">
+				{#each data.linked as l (l.id)}
+					<li class="row">
+						<div class="who">
+							<strong>{l.child}</strong>
+							<span class="meta">Signs in through a guardian. {l.who}.</span>
+						</div>
+						<form method="POST" action="?/end" use:busyEnhance={{ toast: true, reset: false }}>
+							<input type="hidden" name="id" value={l.id} />
+							<Button type="submit" variant="secondary" size="sm">End the link</Button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<EmptyState variant="line" title="No children are linked yet." />
+		{/if}
+	</Card>
+</div>
+
+<style>
+	.stack {
+		display: grid;
+		gap: var(--gutter);
+	}
+	.asks {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.asks li {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.asks li.row {
+		grid-template-columns: 1fr auto;
+		align-items: center;
+	}
+	.who {
+		display: grid;
+		gap: var(--s-1);
+	}
+	.meta {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.ok {
+		display: grid;
+		gap: var(--s-3);
+		max-width: 28rem;
+	}
+	.say {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+</style>

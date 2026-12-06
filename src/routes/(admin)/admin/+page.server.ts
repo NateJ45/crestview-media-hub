@@ -27,6 +27,7 @@ import { repeatedGaps } from '#lib/server/search/ask-feedback.js';
 import { signOffsWaiting } from '#lib/server/training-paths.js';
 import { interestsForQueue } from '#lib/server/interests.js';
 import { licencesDue } from '#lib/server/licensing.js';
+import { childAsksForQueue } from '#lib/server/guardians.js';
 import { peopleQueueExtras } from '#lib/server/people-queue.js';
 import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
@@ -111,6 +112,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		requests,
 		back,
 		licences,
+		childAsks,
 		shoots,
 		upkeep,
 		prep
@@ -154,6 +156,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		backForQueue(env.DB, today).catch(() => []),
 		// Licences due for renewal within 30 days (licences.manage).
 		can(locals.roles, 'licences.manage') ? licencesDue(env.DB, today).catch(() => []) : [],
+		// Guardians' asks to link a child (guardians.manage; never throws).
+		can(locals.roles, 'guardians.manage') ? childAsksForQueue(env.DB) : [],
 		// Shoots stuck on one pipeline step for over a week (shoots.manage; never throws).
 		shootsForQueue(env.DB, locals.roles, today),
 		// Gear upkeep jobs due today or past (gear.manage).
@@ -220,6 +224,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		requests,
 		back,
 		licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
+		childAsks,
 		shoots,
 		upkeep,
 		prep,

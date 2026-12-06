@@ -192,6 +192,7 @@
 		'youth-ended': 'Open the Youth board',
 		feedback: 'Open feedback',
 		licences: 'Open licences',
+		children: 'Open linked children',
 		away: 'Open away dates',
 		signoffs: 'Open sign-offs',
 		milestones: 'Open People',

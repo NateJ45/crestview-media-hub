@@ -13,7 +13,9 @@ import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 import { pathProgress } from '#lib/training-paths.js';
 import { parseCoordinators } from '#lib/server/access.js';
 import { markStep } from '#lib/server/first-run.js';
-import { requireCan } from '#lib/server/guards.js';
+import { requireCan, requireNotActing } from '#lib/server/guards.js';
+import { askForChild, endLink, linksOfGuardian, openAsksOf } from '#lib/server/guardians.js';
+import { clearGuardianColumn } from '#lib/server/guardian-roster.js';
 import { personKey } from '#lib/server/person-key.js';
 import { ownMinorView, sharingIsLocked } from '#lib/server/minors.js';
 import {
@@ -74,17 +76,21 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// One step: the profile chains onto the people list it needs, and the under-18 view starts
 	// beside everything else instead of after it.
 	const peopleP = listPeople(env.DB);
-	const [meta, people, rows, training, paths, marks, profile, under18] = await Promise.all([
-		getMeta(env.DB),
-		peopleP,
-		servicesInRange(env.DB, today, addDays(today, AWAY_WEEKS * 7)),
-		listTraining(env.DB),
-		livePaths(env.DB),
-		progressFor(env.DB, rota),
-		can(locals.roles, 'team.directory') ? peopleP.then((ps) => myProfile(locals, ps)) : null,
-		// Their own record only, with no guardian details; null for everyone 18 and over.
-		ownMinorView(env.DB, rota)
-	]);
+	const [meta, people, rows, training, paths, marks, profile, under18, guardian] =
+		await Promise.all([
+			getMeta(env.DB),
+			peopleP,
+			servicesInRange(env.DB, today, addDays(today, AWAY_WEEKS * 7)),
+			listTraining(env.DB),
+			livePaths(env.DB),
+			progressFor(env.DB, rota),
+			can(locals.roles, 'team.directory') ? peopleP.then((ps) => myProfile(locals, ps)) : null,
+			// Their own record only, with no guardian details; null for everyone 18 and over.
+			ownMinorView(env.DB, rota),
+			// "Add my child" (docs/GUARDIANS-PLAN.md): the viewer's own links and asks, never while a
+			// guardian is looking at a child's hub, never for an under-18 (they get no data at all).
+			guardianCardFor(locals)
+		]);
 	const me = people.find((p) => p.rota === rota);
 	const row = me ? trainingRow(training, me) : undefined;
 	// A line per job: what the Training tab says and how far along its learning path.
@@ -105,6 +111,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	return {
 		profile,
 		under18,
+		guardian,
 		learning,
 		wishes: me ? wishesOf(me) : null,
 		choices: {
@@ -128,6 +135,17 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	};
 };
 
+/** The guardian card's data: only for the person themselves (never while acting). */
+async function guardianCardFor(locals: App.Locals) {
+	if (locals.actor || !locals.rota) return null;
+	const ref = { rota: locals.rota, email: locals.user?.email ?? '' };
+	const [links, asks] = await Promise.all([linksOfGuardian(env.DB, ref), openAsksOf(env.DB, ref)]);
+	return {
+		children: links.map((l) => ({ id: l.id, name: l.child })),
+		asks: asks.map((a) => ({ id: a.id, name: a.askedName }))
+	};
+}
+
 /** Every profile action: the capability, then the viewer's own key. */
 function own(locals: App.Locals, url: URL): string {
 	requireCan(locals, 'team.directory', url);
@@ -144,6 +162,33 @@ async function avatarFile(v: FormDataEntryValue | null, max: number): Promise<Av
 }
 
 export const actions: Actions = {
+	// "Add my child": stores an ask for a leader. Nothing else: no Roster row, no email, no Sheet write.
+	addChild: async ({ locals, url, request }) => {
+		requireCan(locals, 'team.enter', url);
+		requireNotActing(locals);
+		const f = await request.formData();
+		const r = await askForChild(env.DB, locals.rota!, {
+			first: f.get('first'),
+			last: f.get('last'),
+			jobs: f.get('jobs')
+		});
+		if (!r.ok) return fail(400, { form: 'addChild', message: r.message });
+		return { form: 'addChild', message: 'Asked. A leader will say yes from their list.' };
+	},
+	// A guardian ends their own link (the leaders can too, on the child's page). Ended, never deleted.
+	endChild: async ({ locals, url, request }) => {
+		requireCan(locals, 'team.enter', url);
+		requireNotActing(locals);
+		const id = Number((await request.formData()).get('id'));
+		const rota = locals.rota!;
+		const done = Number.isInteger(id)
+			? await endLink(env.DB, id, rota, { rota, email: locals.user?.email ?? '' })
+			: ({ ok: false } as const);
+		if (!done.ok) return fail(404, { form: 'endChild', message: 'That link is already ended.' });
+		// The Roster's Guardian column goes back to blank when no one else is left on it.
+		await clearGuardianColumn(env, env.DB, done.link, rota).catch(() => {});
+		return { form: 'endChild', message: 'The link is ended.' };
+	},
 	about: async ({ locals, url, request }) => {
 		const person = own(locals, url);
 		const f = await request.formData();

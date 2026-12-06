@@ -33,6 +33,7 @@ export type QueueKey =
 	| 'flags'
 	| 'clips'
 	| 'licences'
+	| 'children'
 	| 'shoots'
 	| 'youth'
 	| 'youth-ended'
@@ -78,6 +79,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
 	licences: { kind: 'Licence', when: 'later' },
+	children: { kind: 'Child', when: 'later' },
 	shoots: { kind: 'Shoot', when: 'later' },
 	youth: { kind: 'Youth post', when: 'later' },
 	'youth-ended': { kind: 'Youth post', when: 'later' },
@@ -234,6 +236,11 @@ export interface QueueInput {
 	 * the days to its renewal (negative once passed). Never a price, account or login.
 	 */
 	licences?: { name: string; days: number }[];
+	/**
+	 * Guardians' asks to link a child (guardians.manage, `asksForQueue`): one row each, with what the
+	 * guardian typed for the child. Opens /admin/people/children; never an address or a guardian's name.
+	 */
+	childAsks?: { id: number; name: string; at: string }[];
 	/** Searches several people made and found nothing for (search.manage). */
 	misses?: { words: string; devices: number }[];
 	/** Questions the answer card did not help with, on three or more devices (search.manage). */
@@ -716,6 +723,17 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'clock'
 		});
 	}
+	for (const c of q.childAsks ?? []) {
+		out.push({
+			key: 'children',
+			ref: String(c.id),
+			ago: shortAge(c.at, now),
+			title: `A guardian asked to link ${c.name.split(' ')[0]}`,
+			detail: "Pick the child's row on the Roster, then say yes. Nobody is emailed.",
+			href: '/admin/people/children',
+			icon: 'user'
+		});
+	}
 	if (q.away) {
 		out.push({
 			key: 'away',
@@ -948,6 +966,8 @@ export interface QueueSource {
 	clips?: number;
 	/** Only read for people with `licences.manage`. */
 	licences?: { name: string; days: number }[];
+	/** Only read for people with `guardians.manage`. */
+	childAsks?: { id: number; name: string; at: string }[];
 	/** Only read for people with `shoots.manage`: shoots stuck on one pipeline step. */
 	shoots?: { id: string; title: string; waiting: string }[];
 	/** Only read for people with `faults.manage`. */
@@ -1094,6 +1114,7 @@ export function queueInputFrom(
 		flags: d.flags ?? 0,
 		clips: d.clips ?? 0,
 		licences: d.licences ?? [],
+		childAsks: d.childAsks ?? [],
 		shoots: d.shoots ?? [],
 		nextDate: d.confirmCard.date ?? undefined,
 		sync: o.sync,

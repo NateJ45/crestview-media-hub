@@ -110,6 +110,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Everyone in their first eight weeks, and what would help each of them next.'
 	},
 	{
+		href: '/admin/people/children',
+		cap: 'guardians.manage',
+		icon: 'team',
+		label: 'Linked children',
+		title: 'Linked children',
+		lede: "A guardian asked for their child to be linked, so they get the child's emails and can look at their hub."
+	},
+	{
 		href: '/admin/first-sunday',
 		cap: 'firstSunday.edit',
 		icon: 'book',
@@ -734,8 +742,11 @@ const GROUPS: GroupDef[] = [
 			}
 		],
 		// The pack a newcomer reads is made from New people, so it is a sub-page of it.
-		also: ['/admin/first-sunday'],
-		parents: { '/admin/first-sunday': '/admin/new-people' },
+		also: ['/admin/first-sunday', '/admin/people/children'],
+		parents: {
+			'/admin/first-sunday': '/admin/new-people',
+			'/admin/people/children': '/admin/people'
+		},
 		door: '/admin/people/team'
 	},
 	{

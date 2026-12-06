@@ -83,6 +83,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/logs': 'rota.read',
 			'/admin/new-people': 'newcomers.manage',
 			'/admin/first-sunday': 'firstSunday.edit',
+			'/admin/people/children': 'guardians.manage',
 			'/admin/requests': 'staff.overview',
 			'/admin/feedback': 'feedback.triage',
 			'/admin/gear': 'gear.manage',
