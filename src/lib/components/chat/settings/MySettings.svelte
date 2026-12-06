@@ -45,6 +45,8 @@
 		typeof page.data.rota === 'string' && page.data.rota ? firstNameOf(page.data.rota) : ''
 	);
 	const voiceOn = $derived(!!page.data.voice);
+	// `dms` is null while direct messages are off, or for someone who has none (under 18).
+	const dmsOn = $derived(!!(page.data.chatRooms as { dms?: unknown } | undefined)?.dms);
 
 	// ---------- the person's choices ----------
 	let prefs = $state<ChatPrefs>({ ...DEFAULT_PREFS });
@@ -187,25 +189,27 @@
 	<SettingsGroup title="Being seen" pad="body">
 		<PresenceSection />
 	</SettingsGroup>
-	<SettingsGroup title="Direct messages">
-		<SettingRow
-			label="Who may start a conversation with you"
-			hint="Leaders can always reach you, and conversations you are already in carry on."
-			saved={saved === 'dmFrom'}
-			stack
-		>
-			<Segmented
-				name="{uid}-dm"
-				legend="Who may start a conversation with you"
-				value={prefs.dmFrom}
-				options={[
-					{ value: 'team', label: 'Anyone in the team' },
-					{ value: 'leaders', label: 'Only leaders' }
-				]}
-				onchange={(v) => void change('dmFrom', v as ChatPrefs['dmFrom'])}
-			/>
-		</SettingRow>
-	</SettingsGroup>
+	{#if dmsOn}
+		<SettingsGroup title="Direct messages">
+			<SettingRow
+				label="Who may start a conversation with you"
+				hint="Leaders can always reach you, and conversations you are already in carry on."
+				saved={saved === 'dmFrom'}
+				stack
+			>
+				<Segmented
+					name="{uid}-dm"
+					legend="Who may start a conversation with you"
+					value={prefs.dmFrom}
+					options={[
+						{ value: 'team', label: 'Anyone in the team' },
+						{ value: 'leaders', label: 'Only leaders' }
+					]}
+					onchange={(v) => void change('dmFrom', v as ChatPrefs['dmFrom'])}
+				/>
+			</SettingRow>
+		</SettingsGroup>
+	{/if}
 {:else if section === 'notifications'}
 	<SettingsGroup title="Unless a room says otherwise">
 		<SettingRow
@@ -222,20 +226,22 @@
 				onchange={(v) => void change('roomLevel', v as Level)}
 			/>
 		</SettingRow>
-		<SettingRow
-			label="Direct messages"
-			hint="What should reach you from conversations."
-			saved={saved === 'dmLevel'}
-			stack
-		>
-			<Segmented
-				name="{uid}-dml"
-				legend="Direct messages"
-				value={prefs.dmLevel}
-				options={levelOptions}
-				onchange={(v) => void change('dmLevel', v as Level)}
-			/>
-		</SettingRow>
+		{#if dmsOn}
+			<SettingRow
+				label="Direct messages"
+				hint="What should reach you from conversations."
+				saved={saved === 'dmLevel'}
+				stack
+			>
+				<Segmented
+					name="{uid}-dml"
+					legend="Direct messages"
+					value={prefs.dmLevel}
+					options={levelOptions}
+					onchange={(v) => void change('dmLevel', v as Level)}
+				/>
+			</SettingRow>
+		{/if}
 	</SettingsGroup>
 	<SettingsGroup title="In the hub">
 		<SettingRow

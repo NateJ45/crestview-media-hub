@@ -332,7 +332,9 @@
 		field.style.height = `${Math.min(field.scrollHeight, 160)}px`; // raw-ok: 10rem cap, as the field's max-height
 	}
 	$effect(() => {
-		// A restored draft opens at its own height.
+		// A restored draft opens at its own height, and a sent one shrinks back: this runs after
+		// the field holds the new words, which a resize() straight after `text = ''` does not.
+		void text;
 		if (field) untrack(resize);
 	});
 
