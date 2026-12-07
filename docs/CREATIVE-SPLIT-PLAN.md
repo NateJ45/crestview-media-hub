@@ -329,7 +329,7 @@ revision and goes again once the hub sends.
 
 0. **Training row for the Creative rota** (in progress in the starting session). Nathan can
    record Photo training today.
-1. **Per-team leaders.** `av:lead` (from Setup C10) and `creative:lead`, `mayLead` and
+1. **Per-team leaders** (built 2026-12-06, docs/REFERENCE.md "Leaders desks"). `av:lead` (from Setup C10) and `creative:lead`, `mayLead` and
    `requireLead`, the scoped capabilities, the Leaders switcher showing only teams you lead,
    `admin-nav.ts` tabs with `teams`, queue rows with `team`, AV Today without Creative rows,
    a Leaders chat room per team. Nothing changes for an AV-only leader except that Creative

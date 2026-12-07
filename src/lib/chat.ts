@@ -7,7 +7,13 @@
 // A thread is readable by whoever can read the thing it is about, decided by that thing's own
 // check (`shoots.read`, `readableTeams`, `mayManageEvent`).
 import { HUB_AUTHOR, HUB_NAME, hubDef } from '#lib/chat-hub.js';
-import { can, type AnyRole } from '#lib/capabilities.js';
+import {
+	can,
+	LEADER_TEAM_LABELS,
+	LEADER_TEAMS,
+	type AnyRole,
+	type LeaderTeam
+} from '#lib/capabilities.js';
 import { safeHref } from '#lib/blocks/inline.js';
 import type { ChatFileView } from '#lib/chat-attach.js';
 import type { CardView, PollView } from '#lib/chat-poll.js';
@@ -117,11 +123,21 @@ export const ROOM_TEAMS = [
 ] as const satisfies readonly TeamId[];
 export const teamRoomId = (team: TeamId) => `team:${team}`;
 export const LEADERS_ROOM = 'leaders';
+/**
+ * One Leaders room per team with leaders (decision 7, docs/CREATIVE-SPLIT-PLAN.md): AV's keeps the
+ * old id, so its history stays; every other team's is `leaders:<team>`.
+ */
+export const leadersRoomId = (team: LeaderTeam) =>
+	team === 'av' ? LEADERS_ROOM : `${LEADERS_ROOM}:${team}`;
+export const LEADERS_ROOMS: readonly string[] = LEADER_TEAMS.map(leadersRoomId);
+/** The team a Leaders room is for, or null when the id is not a Leaders room. */
+export const leadersRoomTeam = (id: string): LeaderTeam | null =>
+	LEADER_TEAMS.find((t) => leadersRoomId(t) === id) ?? null;
 
 /** A room id as the pages and the JSON door pass it. Anything else is refused before D1. */
 export const isRoomId = (v: unknown): v is string =>
 	typeof v === 'string' &&
-	/^(team:(av|creative|worship|youth)|leaders|room:[a-z0-9]{6,24}|ask:[a-f0-9]{12}|dm:[a-f0-9]{12}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary)|hub:[a-z-]{3,24}|job:(camera|sound|pro|stream|photo|video)|first:[a-f0-9]{12})$/.test(
+	/^(team:(av|creative|worship|youth)|leaders(:[a-z]{2,16})?|room:[a-z0-9]{6,24}|ask:[a-f0-9]{12}|dm:[a-f0-9]{12}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary)|hub:[a-z-]{3,24}|job:(camera|sound|pro|stream|photo|video)|first:[a-f0-9]{12})$/.test(
 		v
 	);
 
@@ -171,9 +187,15 @@ export function cleanRoomTitle(raw: unknown): string | null {
 }
 
 /** What a room is called in the sidebar and its header. */
-export function roomLabel(r: { kind: string; team: TeamId | null; title: string }): string {
+export function roomLabel(r: {
+	kind: string;
+	team: TeamId | null;
+	title: string;
+	id?: string;
+}): string {
 	if (r.kind === 'team' && r.team) return TEAM_LABELS[r.team];
-	if (r.kind === 'leaders') return 'Leaders';
+	if (r.kind === 'leaders')
+		return `${LEADER_TEAM_LABELS[leadersRoomTeam(r.id ?? LEADERS_ROOM) ?? 'av']} leaders`;
 	if (r.kind === 'thread') return r.title.startsWith('shoot:') ? 'A shoot' : 'An event';
 	if (r.kind === 'sunday') return r.title || 'Sunday crew';
 	if (r.kind === 'ask') return r.title || ASK_LABEL;

@@ -12,6 +12,8 @@ import { formsInApp } from '#lib/server/forms.js';
 import { personKey } from '#lib/server/person-key.js';
 import { awayHubOn } from '#lib/away-dates.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
+import { getNavLead } from '#lib/server/nav-lead.js';
+import { leadTeamsOf } from '#lib/capabilities.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -23,7 +25,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('live:data'); // the rail's clock follows a live run
 	const who = requireCan(locals, 'admin.enter', url);
 	// Independent reads, read together (docs/PERFORMANCE.md).
-	const [meta, rail, faces, checkedAt, tours, settings] = await Promise.all([
+	const [meta, rail, faces, checkedAt, tours, settings, navLead] = await Promise.all([
 		getMeta(env.DB),
 		loadRail(
 			locals,
@@ -39,7 +41,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		lastChecked(env.DB),
 		loadTourState(env.DB, personKey(locals)),
 		// Which hub switches decide whether a leader page exists, so its tab is not drawn while off.
-		getHubSettings(env.DB).catch(() => null)
+		getHubSettings(env.DB).catch(() => null),
+		// The Leaders desk last switched to (nav-lead.ts), only for someone who leads two teams.
+		leadTeamsOf(locals.roles).length > 1 ? getNavLead(env.DB, personKey(locals)) : null
 	]);
 	return {
 		...who,
@@ -52,6 +56,8 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		navCounts: { today: rail.needs ?? 0 },
 		tours,
 		adminFlags: { chat: settings ? !!settings.teamChat : true, away: awayHubOn(env) },
-		faces
+		faces,
+		// The frame picks the desk from this and the address (admin-nav.ts currentLeadTeam).
+		navLead
 	};
 };

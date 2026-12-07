@@ -57,6 +57,7 @@ import {
 } from '#lib/chat-hub.js';
 import {
 	LEADERS_ROOM,
+	leadersRoomTeam,
 	cleanBody,
 	chatTeamsOf,
 	firstNameOf,
@@ -176,7 +177,7 @@ function roomRow(roomId: string): {
 		return { kind: 'first', title: 'first-sunday', team: null, subjectKind: null, subjectId: null };
 	if (roomId.startsWith('sunday:'))
 		return { kind: 'sunday', title: '', team: null, subjectKind: null, subjectId: null };
-	if (roomId === LEADERS_ROOM)
+	if (leadersRoomTeam(roomId))
 		return { kind: 'leaders', title: 'Leaders', team: null, subjectKind: null, subjectId: null };
 	if (roomId.startsWith('team:'))
 		return { kind: 'team', title: '', team: roomId.slice(5), subjectKind: null, subjectId: null };

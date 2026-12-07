@@ -17,7 +17,8 @@
 		worshipCurrent,
 		worshipItemsFor
 	} from '#lib/team.js';
-	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
+	import { adminGroupOf, adminGroupsFor, currentLeadTeam, inAdmin } from '#lib/admin-nav.js';
+	import { LEADER_TEAM_LABELS, leadTeamsOf, type LeaderTeam } from '#lib/capabilities.js';
 	import { device } from '#lib/install.svelte.js';
 	import {
 		currentTeam,
@@ -104,8 +105,14 @@
 
 	// Coordinator workspace: the destinations this person may open, three in the bar.
 	const groupNow = $derived(adminGroupOf(path));
+	// Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 1): one team's desk at a time for someone who
+	// leads two (an admin leads every team); the same rule as the sidebar (currentLeadTeam).
+	const leadTeams = $derived(leadTeamsOf(roles));
+	const desk = $derived(
+		currentLeadTeam(path, leadTeams, (page.data as { navLead?: string | null }).navLead)
+	);
 	const groups = $derived<Item[]>(
-		adminGroupsFor(roles).map((g) => ({
+		adminGroupsFor(roles, admin ? { team: desk } : undefined).map((g) => ({
 			href: g.href,
 			label: g.label,
 			icon: g.icon as IconName,
@@ -214,7 +221,7 @@
 		team: t
 	});
 	const switches = $derived<
-		{ href: string; label: string; icon: IconName; team?: WorkspaceTeam }[]
+		{ href: string; label: string; icon: IconName; team?: WorkspaceTeam; lead?: LeaderTeam }[]
 	>([
 		...(teamSpaces.length > 1
 			? teamSpaces.filter((t) => admin || worship || t !== team).map(teamSwitch)
@@ -230,15 +237,25 @@
 		...(canWorship && !worship
 			? [{ href: '/worship', label: 'Switch to Worship', icon: 'mic' as const }]
 			: []),
-		...(canAdmin && !admin && (canTeam || canWorship)
-			? [
-					{
-						href: groups[0]?.href ?? '/admin',
-						label: can(roles, 'rota.read') ? 'Switch to Leaders' : 'Switch to editing',
-						icon: 'jobs' as const
-					}
-				]
-			: [])
+		// Two Leaders desks: each one it is not on now, switched with a form (POST /admin/nav/lead).
+		...(canAdmin && leadTeams.length > 1 && (admin || canTeam || canWorship)
+			? leadTeams
+					.filter((t) => !admin || t !== desk)
+					.map((t) => ({
+						href: `lead:${t}`,
+						label: `Switch to Leaders, ${LEADER_TEAM_LABELS[t]}`,
+						icon: 'jobs' as const,
+						lead: t
+					}))
+			: canAdmin && !admin && (canTeam || canWorship)
+				? [
+						{
+							href: groups[0]?.href ?? '/admin',
+							label: leadTeams.length ? 'Switch to Leaders' : 'Switch to editing',
+							icon: 'jobs' as const
+						}
+					]
+				: [])
 	]);
 	// "More" names the area over its rows (Schedule, Team); the coordinator rows have none.
 	const areaName = (id: string | undefined) => NAV_SECTIONS.find((s) => s.id === id)?.label;
@@ -442,7 +459,12 @@
 					<span class="txt"><span class="name">{s.label}</span></span>
 					<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 				{/snippet}
-				{#if s.team}
+				{#if s.lead}
+					<form method="POST" action="/admin/nav/lead" class="switch-form">
+						<input type="hidden" name="team" value={s.lead} />
+						<button type="submit" class="row switch">{@render inside()}</button>
+					</form>
+				{:else if s.team}
 					<form method="POST" action="/my/nav/team" class="switch-form">
 						<input type="hidden" name="team" value={s.team} />
 						<button type="submit" class="row switch">{@render inside()}</button>

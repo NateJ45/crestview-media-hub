@@ -2,8 +2,9 @@
 // the Training tab and the schedule (AV and Creative, derived) plus stored rows
 // (`team_members`, src/lib/server/team-members.ts). Team roles are strings of the form
 // `team:level` that ride beside the base and grant roles in `rolesOf`, so CAPABILITIES stays
-// the one map. AV has no lead level: the coordinators are AV's leads, so `av:lead` does not
-// exist and every function here refuses it.
+// the one map. AV has no stored lead level: Setup C10 makes a person `av:lead` (derived in
+// `withTeamRoles`, capabilities.ts, docs/CREATIVE-SPLIT-PLAN.md step 1), so `team_members` and every
+// function here still refuse to store it.
 import type { Service, Training } from '#lib/rota-types.js';
 import type { GrantRole } from '#lib/capabilities.js';
 

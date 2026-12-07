@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
-import { can } from '#lib/server/access.js';
+import { can, mayLead } from '#lib/server/access.js';
+import { enquiriesFor, eventDesk } from '#lib/server/creative-desk.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { arrivalBoard } from '#lib/server/arrivals.js';
 import { openFlagCount } from '#lib/server/library-flags.js';
@@ -52,6 +53,9 @@ import { waitUntil } from 'cloudflare:workers';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
+	// This is the AV desk's Today (docs/CREATIVE-SPLIT-PLAN.md step 1). Someone who leads Creative
+	// and not AV has their own Today; nothing below is read for them.
+	if (!mayLead(locals, 'av') && mayLead(locals, 'creative')) redirect(303, '/admin/creative');
 	if (!can(locals.roles, 'rota.read')) {
 		if (can(locals.roles, 'guides.edit')) redirect(303, '/admin/wiki');
 		if (can(locals.roles, 'staff.overview')) redirect(303, '/admin/staff');
@@ -169,7 +173,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const chatReports = await chatP;
 	const chatAsks = await asksP;
 	const picks = await picksP;
-	const enquiries = waiting.map((e) => ({
+	// The AV desk's enquiries only: a booth job, or "Not sure yet" (decision 12).
+	const enquiries = enquiriesFor(waiting, 'av').map((e) => ({
 		id: String(e.id),
 		name: e.name,
 		contact: e.contact,
@@ -220,7 +225,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		flags,
 		clips,
 		interests,
-		events,
+		// Creative events are on the Creative desk.
+		events: events.filter((e) => eventDesk(e.team) === 'av'),
 		requests,
 		back,
 		licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),

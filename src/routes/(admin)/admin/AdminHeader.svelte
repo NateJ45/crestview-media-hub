@@ -9,6 +9,8 @@
 	import AdminViewTabs from '#lib/components/AdminViewTabs.svelte';
 	import type { Action, MenuItem } from '#lib/components/ui/action.js';
 	import { adminViews, currentAdminPage } from './nav.js';
+	import { flagsWithDesk } from '#lib/admin-nav.js';
+	type DeskData = Parameters<typeof flagsWithDesk>[2];
 
 	let {
 		title,
@@ -55,7 +57,7 @@
 		adminViews(
 			page.data.myRoles,
 			page.url.pathname,
-			(page.data as { adminFlags?: { chat?: boolean; away?: boolean } }).adminFlags
+			flagsWithDesk(page.data.myRoles, page.url.pathname, page.data as DeskData)
 		)
 	);
 </script>

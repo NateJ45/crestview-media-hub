@@ -4,6 +4,7 @@
 // script to email the coordinators, and records here whether that worked.
 
 import { isBareEmail } from '#lib/contact-link.js';
+import { LEADER_TEAMS, type LeaderTeam } from '#lib/capabilities.js';
 import { audit } from './db.js';
 import { enquiryLine } from './chat-lines.js';
 
@@ -120,6 +121,17 @@ export function pickJobs(input: readonly unknown[]): EnquiryJob[] {
 function readJobs(stored: string | null, job: string): EnquiryJob[] {
 	const jobs = stored ? pickJobs(stored.split(',')) : [];
 	return jobs.length ? jobs : [job as EnquiryJob];
+}
+
+/**
+ * Which Leaders desks an enquiry belongs to (decision 12, docs/CREATIVE-SPLIT-PLAN.md): by the jobs
+ * picked, Photo and Video to Creative, the four booth jobs to AV, "Not sure yet" to both.
+ */
+export function enquiryTeams(e: { job: string; jobs?: readonly string[] }): LeaderTeam[] {
+	const jobs = e.jobs?.length ? e.jobs : [e.job];
+	const creative = jobs.some((j) => j === 'photo' || j === 'video' || j === 'any');
+	const av = jobs.some((j) => j !== 'photo' && j !== 'video');
+	return LEADER_TEAMS.filter((t) => (t === 'av' ? av : creative));
 }
 
 /** The jobs in words, with the Sunday they picked: "Sound and Camera, to shadow Sunday, December 13". */
@@ -372,6 +384,13 @@ export async function listEnquiries(
 				.bind(limit);
 	const { results } = await stmt.all<Row>();
 	return results.map(toEnquiry);
+}
+
+/** One enquiry, or null. For leader pages only (real contact details). */
+export async function getEnquiry(db: D1Database, id: number): Promise<Enquiry | null> {
+	const cols = `id, created_at, name, contact, job, jobs, status, stage, stage_changed_at, stage_changed_by, handled_by, handled_at, notify, notify_at, sunday, question`;
+	const row = await db.prepare(`SELECT ${cols} FROM enquiries WHERE id = ?`).bind(id).first<Row>();
+	return row ? toEnquiry(row) : null;
 }
 
 export async function countNewEnquiries(db: D1Database): Promise<number> {

@@ -42,6 +42,8 @@ describe('leader destinations and view tabs', () => {
 		const caps = Object.fromEntries(adminPages.map((p) => [p.href, p.cap]));
 		expect(caps).toEqual({
 			'/admin': 'rota.read',
+			// The Creative desk's Today (step 1 of docs/CREATIVE-SPLIT-PLAN.md): rota.read for Creative.
+			'/admin/creative': 'rota.read',
 			'/admin/all': 'admin.enter',
 			'/admin/staff': 'staff.overview',
 			'/admin/stream': 'stream.read',
@@ -128,6 +130,7 @@ describe('leader destinations and view tabs', () => {
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
 		expect(tabs('today')).toEqual([
 			'Overview',
+			'Overview',
 			'Church overview',
 			'Live runs',
 			'Recap',
@@ -164,9 +167,14 @@ describe('leader destinations and view tabs', () => {
 		expect(more('people')).toEqual(['Safeguarding']);
 		expect(more('insights')).toEqual(['Feedback', 'Search']);
 		expect(more('setup')).toEqual(['Licensing']);
-		// Church overview is hidden from anyone who can read the rota, so five show at most.
+		// Church overview is hidden from anyone who can read the rota, and a desk shows only its own
+		// tabs (the AV and Creative Todays never show together), so five show at most on any desk.
 		for (const g of adminGroupsAll)
-			expect(g.tabs.filter((t) => !t.hideFrom).length).toBeLessThanOrEqual(5);
+			for (const desk of ['av', 'creative'] as const)
+				expect(
+					g.tabs.filter((t) => !t.hideFrom && (!t.teams || t.teams.includes(desk))).length,
+					`${g.key} on ${desk}`
+				).toBeLessThanOrEqual(5);
 	});
 
 	it('shows a leader every page and opens each destination on its first tab', () => {

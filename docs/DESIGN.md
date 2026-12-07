@@ -1969,6 +1969,12 @@ Every leader page is a tab, a view of a tab, a page behind "More", or a sub-page
 - A sub-page (`also`, with `parents`) draws no strip and a `BackLink` to its parent: the 14 All content edit pages (back to All content; Clip approvals back to Social lists), First Sunday (to New people), Questions to check (to Courses) and the index (to Today). A tab for a page behind a hub switch (Chat oversight, Away check) is left out while the switch is off (`adminFlags` in layout data, `needs` in `admin-nav.ts`).
 - Prep took the Today slot, not Content: it is weekly running with due dates and its own Needs you row, not something edited now and then. The row of text links the page used to carry is gone; the loop player link lives on the Loop view.
 
+### Leaders desks and the switch (2026-12-06)
+
+- Someone who leads two or more teams (every admin) sees "Leaders, AV" and "Leaders, Creative" in the one workspace switcher, in place of a single "Leaders"; someone who leads one team sees plain "Leaders". Never a second switcher. On a phone the More sheet offers "Switch to Leaders, <team>" for the other desks.
+- Choosing a desk is a form POST to `/admin/nav/lead` (stored in `nav_lead`, never localStorage) and lands on that desk's Today (`/admin` for AV, `/admin/<team>` for the rest).
+- The tabs follow the page: a page tagged with one team (`teams` in `admin-nav.ts`) lights that desk, and its tab strip shows only that desk's tabs plus the shared ones. The five-tab rule is per desk. A new leader page gets `teams` when it belongs to one team; shared pages leave it off.
+
 ### Leaders' index (2026-12-05, `/admin/all`)
 
 The browsable version of the command palette: a search field, then every leader page the viewer may open, in the seven destinations, each with its one-line lede from `admin-nav.ts`. `adminIndex` builds it from the same list and `can` as the sidebar and the search index, so it can never offer a page the person cannot open; a page behind an off switch is left out. It is a sub-page of Today (back link, no tab strip), linked as "All pages" at the foot of the leaders' sidebar and as "All leader pages" in the phone More sheet, and it has a tour (`admin-all`) and a search unit (every `adminPages` entry has one). Cards fill the width in as many columns as fit (22rem minimum); rows are `ListRow` with the page's icon tile. Pattern picks (patterns only): Deel "All settings", Zoho CRM setup and Monarch settings (one grouped page of settings with a find field).

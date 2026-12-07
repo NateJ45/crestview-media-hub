@@ -1,7 +1,7 @@
 // The coordinator area's pages, in sub-navigation order. `cap` decides who sees each one
 // (the page's own load checks the same capability).
 import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
-import { can, type Capability } from '#lib/capabilities.js';
+import { can, leadTeamsOf, type Capability, type LeaderTeam } from '#lib/capabilities.js';
 
 export interface AdminPage {
 	href: string;
@@ -12,6 +12,12 @@ export interface AdminPage {
 	icon: AdminIcon;
 	/** Who may open it (CAPABILITIES in #lib/capabilities.ts). */
 	cap: Capability;
+	/**
+	 * The Leaders desks this page sits on (docs/CREATIVE-SPLIT-PLAN.md step 1). Its tab shows only on
+	 * those desks, and `cap` is checked for the desk's team (`can(roles, cap, team)`). Left out: a
+	 * hub-wide page (Content, Roles, Insights), on every desk, checked with no team.
+	 */
+	teams?: LeaderTeam[];
 }
 
 export type AdminIcon =
@@ -22,10 +28,22 @@ export const adminPages: AdminPage[] = [
 		href: '/admin',
 		// Editors and church staff are sent on to their own page (+page.server.ts).
 		cap: 'rota.read',
+		teams: ['av'],
 		icon: 'home',
 		label: 'Overview',
 		title: 'Leaders',
 		lede: 'What needs you first, then the next Sunday and how the team is doing.'
+	},
+	{
+		// Today on the Creative desk: the Creative rows of Needs you (shoots, clips, requests,
+		// enquiries that picked Photo or Video). No AV rota data is read for it.
+		href: '/admin/creative',
+		cap: 'rota.read',
+		teams: ['creative'],
+		icon: 'home',
+		label: 'Overview',
+		title: 'Leaders, Creative',
+		lede: 'What needs you first on the Creative team.'
 	},
 	{
 		// The browsable index of every leader page this person may open (docs/REFERENCE.md "Leaders' index").
@@ -47,6 +65,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/schedule',
 		cap: 'rota.read',
+		teams: ['av'],
 		icon: 'calendar',
 		label: 'Schedule',
 		title: 'Schedule',
@@ -56,6 +75,7 @@ export const adminPages: AdminPage[] = [
 		// Only while AWAY_HUB is on (404 otherwise); reached from "Needs you" and the Schedule.
 		href: '/admin/away',
 		cap: 'rota.read',
+		teams: ['av'],
 		icon: 'calendar',
 		label: 'Away check',
 		title: 'Away check',
@@ -64,6 +84,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/roster',
 		cap: 'rota.read',
+		teams: ['av'],
 		icon: 'team',
 		label: 'Roster',
 		title: 'Roster',
@@ -72,6 +93,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/enquiries',
 		cap: 'enquiries.read',
+		teams: ['av'],
 		icon: 'mail',
 		label: 'Enquiries',
 		title: 'Enquiries',
@@ -80,6 +102,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/training',
 		cap: 'rota.read',
+		teams: ['av'],
 		icon: 'route',
 		label: 'Training',
 		title: 'Training',
@@ -88,6 +111,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/training/assigned',
 		cap: 'learning.assign',
+		teams: ['av'],
 		icon: 'route',
 		label: 'Assigned learning',
 		title: 'Assigned learning',
@@ -96,6 +120,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/people',
 		cap: 'rota.read',
+		teams: ['av'],
 		icon: 'team',
 		label: 'People',
 		title: 'People',
@@ -104,6 +129,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/new-people',
 		cap: 'newcomers.manage',
+		teams: ['av'],
 		icon: 'team',
 		label: 'New people',
 		title: 'New people',
@@ -112,6 +138,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/people/children',
 		cap: 'guardians.manage',
+		teams: ['av'],
 		icon: 'team',
 		label: 'Linked children',
 		title: 'Linked children',
@@ -120,6 +147,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/first-sunday',
 		cap: 'firstSunday.edit',
+		teams: ['av'],
 		icon: 'book',
 		label: 'First Sunday',
 		title: 'First Sunday pack',
@@ -169,6 +197,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/checklists',
 		cap: 'checklists.edit',
+		teams: ['av'],
 		icon: 'list',
 		label: 'Checklists',
 		title: 'Checklists',
@@ -217,6 +246,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/meetings',
 		cap: 'meetings.edit',
+		teams: ['av'],
 		icon: 'calendar',
 		label: 'Meetings',
 		title: 'Meetings',
@@ -233,6 +263,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/setup',
 		cap: 'rota.read',
+		teams: ['av'],
 		icon: 'clock',
 		label: 'Rota setup',
 		title: 'Rota setup',
@@ -260,6 +291,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/draft',
 		cap: 'rota.read',
+		teams: ['av'],
 		icon: 'slides',
 		label: 'Draft rota',
 		title: 'Draft rota',
@@ -268,6 +300,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/worship',
 		cap: 'staff.overview',
+		teams: ['av'],
 		icon: 'book',
 		label: 'Worship documents',
 		title: 'Worship documents',
@@ -413,6 +446,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/content/minor-words',
 		cap: 'minors.manage',
+		teams: ['av'],
 		icon: 'list',
 		label: 'Under-18 consent words',
 		title: 'Under-18 consent words',
@@ -453,6 +487,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/recap',
 		cap: 'recap.manage',
+		teams: ['av'],
 		icon: 'calendar',
 		label: 'Sunday recap',
 		title: 'Sunday recap',
@@ -470,6 +505,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/health',
 		cap: 'health.read',
+		teams: ['av'],
 		icon: 'chart',
 		label: 'Rota health',
 		title: 'Rota health',
@@ -478,6 +514,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/stream',
 		cap: 'stream.read',
+		teams: ['av'],
 		icon: 'chart',
 		label: 'Stream',
 		title: 'Stream report',
@@ -486,6 +523,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/live',
 		cap: 'live.call',
+		teams: ['av'],
 		icon: 'clock',
 		label: 'Live runs',
 		title: 'Live runs',
@@ -494,6 +532,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/emails',
 		cap: 'emails.edit',
+		teams: ['av'],
 		icon: 'mail',
 		label: 'Emails',
 		title: 'Emails',
@@ -503,6 +542,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/gear',
 		cap: 'gear.manage',
+		teams: ['av'],
 		icon: 'list',
 		label: 'Gear',
 		title: 'Gear',
@@ -513,6 +553,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/songs',
 		cap: 'songs.manage',
+		teams: ['av'],
 		icon: 'book',
 		label: 'Song log',
 		title: 'Song log',
@@ -521,6 +562,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/licences',
 		cap: 'licences.manage',
+		teams: ['av'],
 		icon: 'clock',
 		label: 'Licences',
 		title: 'Licences',
@@ -529,6 +571,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/faults',
 		cap: 'faults.manage',
+		teams: ['av'],
 		icon: 'clock',
 		label: 'Faults',
 		title: 'Faults',
@@ -537,6 +580,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/panic',
 		cap: 'panic.edit',
+		teams: ['av'],
 		icon: 'book',
 		label: 'Help cards',
 		title: 'Help cards',
@@ -545,6 +589,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/logs',
 		cap: 'rota.read',
+		teams: ['av'],
 		icon: 'mail',
 		label: 'Logs',
 		title: 'Logs',
@@ -561,6 +606,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/people/safeguarding',
 		cap: 'safeguarding.manage',
+		teams: ['av'],
 		icon: 'team',
 		label: 'Safeguarding dates',
 		title: 'Safeguarding dates',
@@ -569,6 +615,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/people/under-18',
 		cap: 'minors.read',
+		teams: ['av'],
 		icon: 'team',
 		label: 'Under 18s',
 		title: 'Under 18s',
@@ -585,8 +632,77 @@ export const adminPages: AdminPage[] = [
 ];
 
 /** The pages someone with these roles may open, in order. */
-export function adminPagesFor(roles: Parameters<typeof can>[0]): AdminPage[] {
-	return adminPages.filter((p) => can(roles, p.cap));
+export function adminPagesFor(roles: Parameters<typeof can>[0], team?: LeaderTeam): AdminPage[] {
+	return adminPages.filter((p) => mayOpenPage(p, roles, team));
+}
+
+/**
+ * The team a page's capability is checked for on a desk: null when the page is not on that desk,
+ * undefined for a hub-wide page (no team). With no desk known (tests, someone who leads no team),
+ * the page's first team.
+ */
+function deskScope(
+	teams: readonly LeaderTeam[] | undefined,
+	desk: LeaderTeam | undefined
+): LeaderTeam | null | undefined {
+	if (!teams) return undefined;
+	if (desk) return teams.includes(desk) ? desk : null;
+	return teams[0];
+}
+
+/** May open this page on this desk (its capability, for the desk's team). */
+export function mayOpenPage(
+	p: Pick<AdminPage, 'cap' | 'teams'>,
+	roles: Parameters<typeof can>[0],
+	desk?: LeaderTeam
+): boolean {
+	const scope = deskScope(p.teams, desk);
+	return scope !== null && can(roles, p.cap, scope);
+}
+
+/** The desks a leader page sits on (AdminPage.teams), or undefined for a hub-wide page. */
+export function pageTeams(pathname: string): readonly LeaderTeam[] | undefined {
+	return currentAdminPage(pathname).teams;
+}
+
+/**
+ * The Leaders desk the frame shows (docs/CREATIVE-SPLIT-PLAN.md "The leader model"). One team led:
+ * that one. A page on exactly one of the person's desks (Schedule is AV's, the Creative Today is
+ * Creative's) shows that desk, whatever is stored; a hub-wide page shows the stored choice
+ * (`navLead`, nav-lead.ts), else the first team led. Undefined for someone who leads no team.
+ */
+export function currentLeadTeam(
+	pathname: string,
+	teams: readonly LeaderTeam[],
+	stored: string | null | undefined
+): LeaderTeam | undefined {
+	if (teams.length < 2) return teams[0];
+	const owners = inAdmin(pathname)
+		? (pageTeams(pathname) ?? []).filter((t) => teams.includes(t))
+		: [];
+	if (owners.length === 1) return owners[0];
+	return teams.find((t) => t === stored) ?? teams[0];
+}
+
+/**
+ * The admin flags with the desk being shown added, from the page data the frame already has
+ * (`adminFlags`, and `navLead`, the stored desk) and the address. What every tab strip and the
+ * sidebar pass to `adminViews` and `adminGroupsFor`.
+ */
+export function flagsWithDesk(
+	roles: Parameters<typeof leadTeamsOf>[0],
+	pathname: string,
+	data: { adminFlags?: AdminFlags; navLead?: string | null }
+): AdminFlags {
+	return {
+		...(data.adminFlags ?? {}),
+		team: currentLeadTeam(pathname, leadTeamsOf(roles), data.navLead)
+	};
+}
+
+/** Where a switch to a Leaders desk lands: that desk's Today. */
+export function leadDeskLanding(team: LeaderTeam): string {
+	return team === 'av' ? '/admin' : `/admin/${team}`;
 }
 
 export function currentAdminPage(pathname: string): AdminPage {
@@ -620,7 +736,10 @@ type GroupIcon = AdminIcon | 'wrench';
 
 /** Hub switches that decide whether a page exists (it 404s while off, so its tab is not drawn). */
 export type AdminSwitch = 'chat' | 'away';
-export type AdminFlags = Partial<Record<AdminSwitch, boolean>>;
+export type AdminFlags = Partial<Record<AdminSwitch, boolean>> & {
+	/** The Leaders desk being shown (`currentLeadTeam`): tabs of other desks are left out. */
+	team?: LeaderTeam;
+};
 
 interface TabDef {
 	href: string;
@@ -692,6 +811,7 @@ const GROUPS: GroupDef[] = [
 		// not something you edit now and then.
 		tabs: [
 			{ href: '/admin' },
+			{ href: '/admin/creative' },
 			{ href: '/admin/staff', hideFrom: 'rota.read' },
 			{ href: '/admin/live' },
 			{ href: '/admin/recap', label: 'Recap' },
@@ -864,6 +984,8 @@ export interface AdminTab {
 	href: string;
 	label: string;
 	cap: Capability;
+	/** The desks the tab's page sits on (AdminPage.teams). */
+	teams?: LeaderTeam[];
 	/** Not a tab for anyone who has this capability (they have a better way in). */
 	hideFrom?: Capability;
 	needs?: AdminSwitch;
@@ -901,12 +1023,13 @@ function makeTab(t: TabDef): AdminTab {
 	const own = pageOf(t.href);
 	const kids = t.children?.map((c) => {
 		const p = pageOf(c.href);
-		return { href: p.href, label: c.label ?? p.label, cap: p.cap, needs: c.needs };
+		return { href: p.href, label: c.label ?? p.label, cap: p.cap, teams: p.teams, needs: c.needs };
 	});
 	return {
 		href: own.href,
 		label: t.label ?? own.label,
 		cap: own.cap,
+		teams: own.teams,
 		hideFrom: t.hideFrom,
 		needs: t.needs,
 		children: kids && kids.length > 1 ? kids : undefined
@@ -946,11 +1069,12 @@ function openable(
 	// Shelved (sunday-shelf.ts): no tab; the page opens by address with a way back (adminViews).
 	if (SHELVED_ADMIN.includes(t.href)) return null;
 	if (t.needs && flags && flags[t.needs] === false) return null;
-	// A tab needs its own page's capability (its first view); the other views are extras.
-	if (!can(roles, t.cap)) return null;
+	// A tab needs its own page's capability (its first view), for the desk's team when the page
+	// sits on desks; a tab of another desk is left out. The other views are extras.
+	if (!mayOpenPage(t, roles, flags?.team)) return null;
 	if (!t.children) return t;
 	const kids = t.children.filter(
-		(c) => can(roles, c.cap) && !(c.needs && flags && flags[c.needs] === false)
+		(c) => mayOpenPage(c, roles, flags?.team) && !(c.needs && flags && flags[c.needs] === false)
 	);
 	return { ...t, children: kids.length > 1 ? kids : undefined };
 }
@@ -970,7 +1094,10 @@ export function adminGroupsFor(roles: Parameters<typeof can>[0], flags?: AdminFl
 					.filter((t): t is AdminTab => !!t);
 				// No tab to open: the group's door page, when this person may open it.
 				const door =
-					!tabs.length && !overflow.length && g.door && can(roles, pageOf(g.door).cap)
+					!tabs.length &&
+					!overflow.length &&
+					g.door &&
+					mayOpenPage(pageOf(g.door), roles, flags?.team)
 						? g.door
 						: null;
 				return {
@@ -1043,7 +1170,10 @@ export function adminViews(
 	const p = parent ? pageByHref.get(parent) : undefined;
 	return {
 		...none,
-		back: p && p.href !== href && can(roles, p.cap) ? { href: p.href, label: p.label } : null
+		back:
+			p && p.href !== href && mayOpenPage(p, roles, flags?.team)
+				? { href: p.href, label: p.label }
+				: null
 	};
 }
 
@@ -1082,7 +1212,7 @@ export function adminIndex(
 				return true;
 			})
 			.map((h) => pageOf(h))
-			.filter((p) => can(roles, p.cap))
+			.filter((p) => mayOpenPage(p, roles, flags?.team))
 			.filter(
 				(p) =>
 					!(p.href === '/admin/chat' && flags?.chat === false) &&

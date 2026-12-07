@@ -8,6 +8,7 @@
 import { SLOT_INFO } from './admin-info.js';
 import type { SlotKey } from './rota-types.js';
 import { shortHandedWords } from './shoot-reminders.js';
+import type { LeaderTeam } from './capabilities.js';
 
 export type QueueKey =
 	| 'faults'
@@ -89,6 +90,61 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	misses: { kind: 'Search', when: 'later' },
 	gaps: { kind: 'Guide', when: 'later' }
 };
+
+/**
+ * The Leaders desks each kind of row belongs to (docs/CREATIVE-SPLIT-PLAN.md step 1); null = every
+ * desk (hub-wide work: chat, feedback, search, requests, prep, events). Rows that mix teams by
+ * nature (enquiries, events) are cut to the desk before they get here: the loads pass only the
+ * desk's enquiries and events. Photo and Video cover and sign-offs stay on the AV desk until the
+ * Creative desk has its own (step 2).
+ */
+export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
+	sync: ['av'],
+	faults: ['av'],
+	chat: null,
+	ask: null,
+	guardian: ['av'],
+	order: ['av'],
+	cant: ['av'],
+	swaps: ['av'],
+	offers: ['av'],
+	back: ['av'],
+	open: ['av'],
+	inturn: ['av'],
+	'inturn-out': ['av'],
+	events: null,
+	prep: null,
+	upkeep: ['av'],
+	requests: null,
+	enquiries: null,
+	signoffs: ['av'],
+	interests: ['av'],
+	away: ['av'],
+	feedback: null,
+	flags: null,
+	clips: ['creative'],
+	licences: ['av'],
+	children: ['av'],
+	shoots: ['creative'],
+	youth: null,
+	'youth-ended': null,
+	milestones: ['av'],
+	safeguarding: ['av'],
+	misses: null,
+	gaps: null
+};
+
+/** The rows for one Leaders desk. No desk (someone who leads no team): every row, as before. */
+export function forDesk<T extends { key: QueueKey }>(
+	items: T[],
+	desk: LeaderTeam | undefined
+): T[] {
+	if (!desk) return items;
+	return items.filter((i) => {
+		const teams = QUEUE_DESK[i.key];
+		return !teams || teams.includes(desk);
+	});
+}
 
 /** The decision a row opens in place (a sheet on a phone, the pane on a desktop). */
 export type QueueDecide = 'gap' | 'swap' | 'fault' | 'enquiry' | 'report';
