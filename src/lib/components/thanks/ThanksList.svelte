@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { churchDay } from '#lib/church-clock.js';
 	// Thanks, newest first: for the receiver (from the leaders) and, with `canArchive`, on a person's
 	// page. A row is the leader's words (two lines, then "Read more" in place) and one 13px line
 	// under them, "From Pat, Dec 3". The receiver's list says once, above it, who sees thanks.
@@ -55,7 +56,7 @@
 						{/if}
 					{/if}
 					<small class:visually-hidden={compact}>
-						From {t.from}, {shortDate(t.createdAt.slice(0, 10))}{#if t.sunday}. For {shortDate(
+						From {t.from}, {shortDate(churchDay(t.createdAt))}{#if t.sunday}. For {shortDate(
 								t.sunday
 							)}{/if}
 					</small>
