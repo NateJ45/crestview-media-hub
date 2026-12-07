@@ -177,7 +177,7 @@ Nathan approved these after slice 1 merged. The schema parts landed in migration
 Phase 1 of the pro-tool pass, built over the existing engine (no data or server change):
 
 - Pan by dragging empty canvas (mouse, pen; one finger in the editor), Space or middle-button drag over a box. The phone viewer keeps native scroll and pinch.
-- Ctrl/Cmd+wheel and trackpad pinch zoom round the pointer; `+`, `-`, `0` on the focused canvas; the zoom bar stays.
+- The wheel (with or without Ctrl/Cmd) and trackpad pinch zoom round the pointer (Shift+wheel scrolls); `+`, `-`, `0` on the focused canvas; the zoom bar stays.
 - Smoother box drag: pointer capture, lift style (tokens, none under reduced motion), live lines, snap on drop, auto-pan at the frame edge.
 - Multi-select: Shift/Ctrl/Cmd-click, Shift+drag rectangle, Ctrl/Cmd+A, group drag and arrow keys, Delete, Escape. "N selected" pane for 2 or more.
 - Align (6 ways) and space evenly across/down as buttons, the WCAG 2.5.7 twin of dragging; pure functions in `gear-map-edit.ts`.
