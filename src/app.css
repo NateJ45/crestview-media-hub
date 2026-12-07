@@ -1796,6 +1796,39 @@ a {
 ::view-transition-group(ws-thumb) {
 	animation-duration: var(--dur-move);
 }
+/* Signed-in page change (data-nav-page, set by the root layout while the panel is named `page`
+   for that one transition): the frame never moves or flashes. Everything outside the panel swaps
+   in place (it is the same on both sides), the panel's surface and corners stay put, the old page
+   goes at once and the new one fades in. No slide, no blank gap. DESIGN.md "Page transitions". */
+:root[data-nav-page]::view-transition-old(root),
+:root[data-nav-page]::view-transition-new(root) {
+	animation: none;
+}
+:root[data-nav-page]::view-transition-group(page) {
+	animation: none;
+	background: var(--page);
+	border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+:root[data-nav-page]::view-transition-image-pair(page) {
+	isolation: auto;
+}
+/* The old page goes at once, and so does a named card from it with nothing to land on (no ghost
+   fading over the new page). */
+:root[data-nav-page]::view-transition-old(page),
+:root[data-nav-page]::view-transition-old(*):only-child {
+	animation: none;
+	opacity: 0;
+}
+:root[data-nav-page]::view-transition-new(page) {
+	mix-blend-mode: normal;
+	animation: vt-fade-in var(--dur-swap) var(--ease-out) both;
+}
+@media (min-width: 1024px) {
+	:root[data-nav-page]::view-transition-group(page) {
+		border-radius: 0 0 var(--r-lg) var(--r-lg);
+		box-shadow: 0 0 0 var(--ring-w-1) var(--side-line);
+	}
+}
 @keyframes vt-fade-out {
 	to {
 		opacity: 0;
