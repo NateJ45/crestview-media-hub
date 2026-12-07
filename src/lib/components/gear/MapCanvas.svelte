@@ -168,13 +168,60 @@
 	async function refit() {
 		fitBox = boxesBounds();
 		zoom = 1;
+		touched = false;
 		await tick();
-		if (!frame) return;
-		if (fitBox) frame.scrollTo((fitBox.x - view.x) * scale, (fitBox.y - view.y) * scale);
-		else frame.scrollTo(0, 0);
-		measure();
+		centreMap(fitBox ?? view);
 	}
 	const scale = $derived(fit * zoom);
+
+	// Room to move: empty canvas round the drawing, so it can always be dragged or scrolled about,
+	// even when it fits the frame (half the frame each way). Below 1024px the frame is as tall as
+	// the picture, so the room is sideways only there.
+	const padX = $derived(still ? 0 : Math.round(viewport / 2));
+	const padY = $derived(still || !fill ? 0 : Math.round(viewportH / 2));
+	/** Where the drawing's top left sits in the frame's scroll area, worked out from the layout
+	 *  (not measured, so a size change still easing does not throw it off). */
+	function svgOrigin() {
+		const w = view.w * scale;
+		const h = view.h * scale;
+		const cw = frame?.clientWidth ?? 0;
+		const ch = frame?.clientHeight ?? 0;
+		return {
+			x: padX + (Math.max(cw, w) - w) / 2,
+			y: padY + ((fill ? Math.max(ch, h) : h) - h) / 2
+		};
+	}
+	// Until someone moves the picture, it stays centred as the frame or the fit changes.
+	let touched = $state(false);
+	let placed = { l: -1, t: -1 };
+	/** Scrolls so the middle of `t` (map units) is the middle of the frame, clear of the controls. */
+	function centreMap(t: { x: number; y: number; w: number; h: number }) {
+		if (!frame) return;
+		const o = svgOrigin();
+		frame.scrollTo({
+			left: o.x + (t.x + t.w / 2 - view.x) * scale - frame.clientWidth / 2,
+			top: o.y + (t.y + t.h / 2 - view.y) * scale - (frame.clientHeight - (fill ? BAND : 0)) / 2,
+			behavior: 'instant'
+		});
+		placed = { l: frame.scrollLeft, t: frame.scrollTop };
+		measure();
+	}
+	function scrolled() {
+		if (
+			!touched &&
+			frame &&
+			(Math.abs(frame.scrollLeft - placed.l) > 2 || Math.abs(frame.scrollTop - placed.t) > 2)
+		)
+			touched = true;
+		measure();
+	}
+	$effect(() => {
+		void [scale, padX, padY, viewport, viewportH, view.x, view.y, view.w, view.h];
+		if (still || !frame || !viewport) return;
+		tick().then(() => {
+			if (!touched) centreMap(editing && fitBox ? fitBox : view);
+		});
+	});
 
 	/** A pointer position in map units. */
 	export function pointToMap(e: { clientX: number; clientY: number }): { x: number; y: number } {
@@ -221,7 +268,8 @@
 			return;
 		}
 		zoom = 1;
-		frame?.scrollTo(0, 0);
+		touched = false;
+		tick().then(() => centreMap(view));
 	}
 
 	// Ctrl or Cmd with the wheel, and a trackpad pinch (a wheel with ctrlKey), zoom round the
@@ -531,10 +579,10 @@
 			onpointercancel={(e) => frameUp(e, true)}
 			onpointerenter={() => (hovering = true)}
 			onpointerleave={() => (hovering = false)}
-			onscroll={measure}
+			onscroll={scrolled}
 			onkeydown={frameKey}
 		>
-			<div class="mid" class:still>
+			<div class="mid" class:still style:--pan-x="{padX}px" style:--pan-y="{padY}px">
 				<svg
 					bind:this={svg}
 					class:instant
@@ -892,7 +940,7 @@
 					icon="fit"
 					label={editing ? 'Fit the boxes' : 'Fit the whole map'}
 					onclick={fitView}
-					disabled={zoom === 1 && !editing}
+					disabled={zoom === 1 && !touched && !editing}
 				/>
 			</div>
 		{/if}
@@ -1012,15 +1060,19 @@
 		min-height: 100%;
 		width: max-content;
 	}
+	/* Room to move round the drawing (--pan-x, --pan-y from the script), and clear of the zoom
+	   controls along the bottom. */
 	.mid {
-		padding-bottom: calc(var(--icon-btn) + var(--s-6));
+		/* The room is added to the frame's size (svgOrigin relies on it), not taken out of it. */
+		box-sizing: content-box;
+		padding: var(--pan-y) var(--pan-x) calc(var(--pan-y) + var(--icon-btn) + var(--s-6));
 	}
 	.mid.still {
 		padding-bottom: 0;
 	}
 	@media print {
 		.mid {
-			padding-bottom: 0;
+			padding: 0;
 		}
 	}
 	.zoom {
