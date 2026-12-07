@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { churchDay } from '#lib/church-clock.js';
 	// On a person's page (minors.read): the under-18 marker, the guardian contact, photo consent
 	// by use and the guardian's agreement to contact sharing. Editing needs minors.manage (the
 	// page's actions check it). Kept in the hub only: nothing goes to the Sheet or is emailed.
@@ -93,7 +94,7 @@
 		{ value: 'no', label: 'Not agreed' }
 	];
 	const stamp = (by: string, at: string | null) =>
-		at ? `Recorded by ${by}, ${dayDate(at.slice(0, 10))}` : '';
+		at ? `Recorded by ${by}, ${dayDate(churchDay(at))}` : '';
 	const consentStamp = $derived.by(() => {
 		if (!record) return '';
 		const all = [...CONSENT_SCOPES.map((s) => record.consent[s]), record.sharing]

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { churchDay } from '#lib/church-clock.js';
 	// "Checked <date>" and "Flag as out of date" on one document. The flag is in-app only: it
 	// goes on the coordinators' list (Needs you) and nobody is emailed. One flag per person
 	// until a coordinator answers it. The note is optional and short.
@@ -16,7 +17,7 @@
 </script>
 
 <div class="fresh">
-	{#if checkedAt}<p class="line">Checked {datedWords(checkedAt.slice(0, 10))}</p>{/if}
+	{#if checkedAt}<p class="line">Checked {datedWords(churchDay(checkedAt))}</p>{/if}
 	{#if sent}
 		<p class="line">You flagged this as out of date. The leaders will check it.</p>
 	{:else if asking}

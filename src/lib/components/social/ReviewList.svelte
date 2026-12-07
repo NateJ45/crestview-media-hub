@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { churchDay } from '#lib/church-clock.js';
 	// Video review, the list (docs/REFERENCE.md "Video review"): a grid of video cards, each with its
 	// first frame, version, open comments, last change and where it stands (a word chip, never colour
 	// alone). "Add a video" is the page's one job: it opens a sheet with the upload form.
@@ -80,7 +81,7 @@
 										? '1 open comment'
 										: `${r.open} open comments`}
 								<span aria-hidden="true">·</span>
-								{shortDay(r.updatedAt.slice(0, 10))}
+								{shortDay(churchDay(r.updatedAt))}
 							</span>
 							<span class="state">
 								<StatusChip label={DECISION_WORDS[r.standing]} tone={tone[r.standing]} />

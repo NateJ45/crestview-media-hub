@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { churchDay } from '#lib/church-clock.js';
 	// One video review (docs/REFERENCE.md "Video review", DESIGN.md "Video review"). A strip under the header
 	// holds the versions and where the one on screen stands (with the leaders' buttons). From
 	// 1024px the player sits left and the comments are a rail on the right that stays in view:
@@ -76,7 +77,7 @@
 	const status = $derived(
 		[
 			`Version ${data.version.n} of ${data.review.versions.length}`,
-			`added ${shortDay(data.version.createdAt.slice(0, 10))}`,
+			`added ${shortDay(churchDay(data.version.createdAt))}`,
 			data.version.decidedBy ? `marked by ${data.version.decidedBy}` : ''
 		]
 			.filter(Boolean)
