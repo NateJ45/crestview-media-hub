@@ -34,6 +34,11 @@
 	let hideResults = $state(false);
 	let suggest = $state(false);
 	let problem = $state('');
+	// A refusal goes as soon as the poll it was about is changed.
+	$effect(() => {
+		void [question, options.join('|'), hours];
+		problem = '';
+	});
 	let busy = $state(false);
 	let list = $state<
 		| {

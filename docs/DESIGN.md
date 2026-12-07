@@ -4989,6 +4989,16 @@ Discord's voice channels are the reference pattern (people listed under the room
 
 The call view (`VoiceRoom`, `VoiceStage`; Discord voice and stage channels as the reference, audio only) replaces the room's message column while the person is in its call and has it open. Tiles: `data-hue={toneOf(name)}` faces on `--huebg` (never red or green), a `ChatAvatar lg` centred, a `--sf` name chip bottom left, "Speaking" and "Muted" chips top right (words always, so colour is never alone). Speaking also draws a 2px outline in the tile's `--hue` that fades with `--dur-2` and simply shows under reduced motion. Up to 8 people the grid is all tiles (`auto-fill`, 128px minimum so a phone keeps two columns, 192px for one or two); past 8, a "Speaking" row of tiles, then "Listening · N" as 80px seats with a `ChatAvatar` and first name. The header strip names the room and counts people and speakers, with a "Messages" button. The dock is centred: `--sf2` pill buttons at least `--tap`, pressed states with `--ring-firm`, and Leave as a neutral `--sf` pill with a ring and the word "Leave" (never red). The call pane is a size container: under 560px of its own width the dock's words fold to icons with their labels kept for screen readers, except Leave. From 1024px the room's messages sit beside the call in a 352px column (`ChatRoom embedded`). The rail's voice bar is icons with labels and tooltips; its status line carries the words ("Connected, muted"), and its room name is a button that opens the call.
 
+### Small manners (2026-12-06)
+
+- The hover bar is never cut off: on the topmost row in view it drops into the list. One bar
+  shows at a time, the hovered row winning over one that kept focus.
+- A refusal in a chat sheet (poll, edit, link, schedule) goes as soon as its words change.
+- An empty direct message takes the cursor, except on a phone.
+- Posting in a room puts the "new messages since you were last here" bar away.
+- Chat settings offers nothing that is switched off: no Voice while voice rooms are off, and
+  the privacy part is plain "Privacy" while direct messages are off.
+
 ### Chat settings, the message bar and the picker (build A1, 2026-12-06)
 
 Nathan's Discord phone screenshots, the Slack attach sheet on Mobbin (camera tile, recents, an action row) and the UI catalogue's Perplexity attachment menu and Airbnb sheets were the references: patterns only, no Discord purple or logo, hub tokens throughout (the `ui:tokens` count did not rise).

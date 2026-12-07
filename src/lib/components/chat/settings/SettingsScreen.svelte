@@ -4,6 +4,7 @@
 	// chosen section sits beside it as grouped rows; below 1024px it is a stack: the list, then a
 	// section with a Back to the list. Esc or the round Close goes back to where chat was.
 	import { afterNavigate, goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { SECTIONS, sectionOf } from '#lib/chat-prefs.js';
 	import Icon from '../../Icon.svelte';
 	import MySettings from './MySettings.svelte';
@@ -31,8 +32,17 @@
 
 	// The list alone is the phone's first screen; wide, an empty address shows My profile.
 	const atList = $derived(!data.section);
-	const shown = $derived(sectionOf(data.section || 'profile') ?? SECTIONS[0]);
-	const you = SECTIONS.filter((s) => s.group === 'you');
+	const asked = $derived(sectionOf(data.section || 'profile') ?? SECTIONS[0]);
+	// A part that is switched off is not offered: no Voice while voice rooms are off, and no
+	// mention of direct messages while they are.
+	const dmsOn = $derived(!!(page.data.chatRooms as { dms?: unknown } | undefined)?.dms);
+	const you = $derived(
+		SECTIONS.filter((s) => s.group === 'you' && (s.key !== 'voice' || !!page.data.voice)).map(
+			(s) =>
+				s.key === 'privacy' && !dmsOn ? { ...s, label: 'Privacy', lede: 'Who sees you online.' } : s
+		)
+	);
+	const shown = $derived(you.find((s) => s.key === asked.key) ?? asked);
 	const leaders = $derived(SECTIONS.filter((s) => s.group === 'leaders' && data.leaders[s.key]));
 
 	let back = $state('/my/chat');
