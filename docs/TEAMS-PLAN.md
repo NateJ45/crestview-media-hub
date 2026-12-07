@@ -6,7 +6,9 @@ setting `teamFocus` (off live); step 7 waits for Nathan to check the Creative se
 preview. "Build order" marks each step as it merges.
 
 Emails and rota audiences per team (the script side, sign-in emails, Photo and Video pick
-lists) are planned separately in `docs/TEAM-AUDIENCES-PLAN.md` (approved 2026-12-03).
+lists) are planned separately in `docs/TEAM-AUDIENCES-PLAN.md` (approved 2026-12-03). The
+next step, separate AV and Creative leaders' desks, rotas, emails and training, is
+`docs/CREATIVE-SPLIT-PLAN.md` (draft, 2026-12-06).
 
 ## The idea in one paragraph
 

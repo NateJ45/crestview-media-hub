@@ -7,7 +7,8 @@ No Sheet cells, script properties or triggers were read or changed, and no email
 
 This is the email and rota half of the team work. `docs/TEAMS-PLAN.md` already covers team
 membership, levels, nav focus and the home page; this doc uses its words (`team_members`,
-`teamsFor`, `av`, `creative`, `worship`) and does not repeat it.
+`teamsFor`, `av`, `creative`, `worship`) and does not repeat it. What comes after it (team
+leaders' desks, a Creative rota of its own, Creative emails) is `docs/CREATIVE-SPLIT-PLAN.md`.
 
 ## The problem in one paragraph
 
