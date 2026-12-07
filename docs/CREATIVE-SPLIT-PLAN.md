@@ -340,7 +340,7 @@ revision and goes again once the hub sends.
    `alsoOpen`, candidates from the Creative rota), Creative health.
 3. **Creative home and Sunday brief** (built 2026-12-06, docs/REFERENCE.md "Creative home and Sunday brief"), social on the home and Today, For you and push items
    tagged by team, Creative help.
-4. **A sender** (option B, answer 13). Nathan makes the mail service account and puts its key
+4. **A sender** (option B, answer 13; hub half built 2026-12-06, all off: docs/REFERENCE.md "Hub mail", docs/SWITCH.md "Hub mail"). Nathan makes the mail service account and puts its key
    straight into a Worker secret (never chat); the SPF and DKIM records ride with the open DNS
    request to the agency. Then sign-in and enquiry emails move to the hub, enquiries routed by
    team. Until the records are live, nothing in steps 1 to 3 waits on this.
