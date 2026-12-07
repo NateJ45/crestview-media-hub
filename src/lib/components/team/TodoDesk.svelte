@@ -808,10 +808,18 @@
 		}
 		.wide.col-rail {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+			grid-template-columns: minmax(0, 1fr);
 		}
 		.narrow {
 			display: none;
+		}
+	}
+	/*"Open to take" sits beside the table only where the table keeps its columns; under it
+	   otherwise. */
+	@media (min-width: 1280px) {
+		.wide.col-rail {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 		}
 	}
 	.chips {

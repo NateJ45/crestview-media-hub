@@ -6,7 +6,8 @@
 // is ready for the public (release on file) or a leader ticks that nobody is in it, and never
 // when it is held for an under-18 (docs/REFERENCE.md "Under 18s"). The media route serves such a picture
 // to signed-in people through `isPrepMedia`.
-import { audit, addDays } from './db.js';
+import { audit, addDays, getMeta, servicesInRange } from './db.js';
+import { finishedToday } from '#lib/service-day.js';
 import { getMedia, isPublicReady, isVideo, listMedia, mediaUrl } from './media.js';
 import {
 	cleanNeedInput,
@@ -332,8 +333,11 @@ export async function needsForQueue(
 ): Promise<{ id: string; what: string; sunday: string; from: string; dueAt: string }[]> {
 	try {
 		const list = await listNeeds(db, today, addDays(today, 21));
+		// Once today's services are over there is nothing left to chase for them.
+		const [rows, meta] = await Promise.all([servicesInRange(db, today, today), getMeta(db)]);
+		const done = rows.length > 0 && rows.every((s) => finishedToday(now, s, meta?.setup));
 		return list
-			.filter((n) => needsAttention(n, now))
+			.filter((n) => needsAttention(n, now) && !(done && n.sunday === today))
 			.map((n) => ({ id: n.id, what: n.what, sunday: n.sunday, from: n.from, dueAt: n.dueAt }));
 	} catch {
 		return [];

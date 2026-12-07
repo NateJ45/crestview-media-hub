@@ -696,7 +696,8 @@ audit rows hold ids and counts only. `src/lib/prep.ts` (rules, cleaning, dates) 
   default, on the church clock), a status (Waiting, In, Not needed) and who it is from (a role or
   first name). "Add the usual four" adds slides, scripture, a video and announcements once. A
   waiting thing due within a day (or already past) is one "Needs you" row (`prep`, `needsForQueue`,
-  also in the rail count). "Waiting" is neutral: never red. No link to the Planning Center plan yet:
+  also in the rail count). A Sunday's rows leave once its services are
+  over (`service-day.ts`); the prep page still lists them. "Waiting" is neutral: never red. No link to the Planning Center plan yet:
   add one when that read lands, never depend on it.
 - **Announcement loop** (`/admin/prep/loop`, `loop.manage`; player `/loop`, `loop.view`): slides and
   clips from the library, each with a start and end date, an order (Earlier and Later buttons, no
