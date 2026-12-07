@@ -219,7 +219,7 @@
 	}
 	@media (min-width: 1024px) {
 		.find {
-			grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 			grid-template-areas: 'stage prompt' 'stage said' 'all all';
 			grid-template-rows: auto 1fr auto;
 		}

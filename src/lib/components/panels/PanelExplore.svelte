@@ -135,7 +135,7 @@
 	}
 	@media (min-width: 1024px) {
 		.explore {
-			grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+			grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
 			grid-template-areas: 'stage words' 'all all';
 		}
 		.words {

@@ -413,7 +413,7 @@ export const adminTours: Tour[] = [
 		['/admin/courses'],
 		[
 			at('page-actions', 'New course', 'Start one from here.'),
-			at('page-head', 'Courses and quizzes', 'Short lessons with a few questions at the end.'),
+			at('page-head', 'Courses and exams', 'Short lessons with a few questions at the end.'),
 			at(
 				'list-tools',
 				'Find a course',
@@ -438,7 +438,7 @@ export const adminTours: Tour[] = [
 			),
 			at(
 				'course-quiz',
-				'The quiz',
+				'The final exam',
 				'Each question is a row that opens. A miss is never shown in red, and people can try again.',
 				'top'
 			),

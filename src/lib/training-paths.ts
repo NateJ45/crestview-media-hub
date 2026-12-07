@@ -36,7 +36,7 @@ export const STEP_INFO: Record<
 	course: {
 		label: 'Pass a course',
 		who: 'auto',
-		hint: 'Ticks itself when you pass the course quiz.'
+		hint: 'Ticks itself when you pass the final exam of that course.'
 	},
 	shadow: {
 		label: 'Shadow someone on a Sunday',

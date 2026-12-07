@@ -182,8 +182,8 @@ export const BADGES: readonly Badge[] = [
 	},
 	{
 		id: 'first-quiz',
-		name: 'First quiz pass',
-		how: 'Pass a course quiz.',
+		name: 'First exam pass',
+		how: 'Pass a final exam.',
 		tier: 'bronze',
 		group: 'firsts',
 		glyph: 'check',
@@ -241,7 +241,7 @@ export const BADGES: readonly Badge[] = [
 	{
 		id: 'first-try',
 		name: 'Clean first go',
-		how: 'Pass a quiz on your first try.',
+		how: 'Pass a final exam on your first try.',
 		tier: 'bronze',
 		group: 'learning',
 		glyph: 'target',
@@ -250,7 +250,7 @@ export const BADGES: readonly Badge[] = [
 	{
 		id: 'perfect-quiz',
 		name: 'Full marks',
-		how: 'Score 100 on a quiz.',
+		how: 'Score 100 on a final exam.',
 		tier: 'silver',
 		group: 'learning',
 		glyph: 'target',
@@ -259,7 +259,7 @@ export const BADGES: readonly Badge[] = [
 	{
 		id: 'course-1',
 		name: 'Course finished',
-		how: 'Do every lesson of a course and pass its quiz.',
+		how: 'Do every lesson of a course and pass its final exam.',
 		tier: 'bronze',
 		group: 'learning',
 		glyph: 'layers',

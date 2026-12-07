@@ -75,10 +75,10 @@
 	const soFar = $derived(
 		missed && marked
 			? marked.right === 0
-				? 'None right yet. Change your answers and try again.'
+				? 'None right yet. Change your answers and check again.'
 				: `${marked.right} of ${marked.total} right so far. Change the other${
 						todo.length === 1 ? ' one' : 's'
-					} and try again.`
+					} and check again.`
 			: ''
 	);
 
@@ -190,7 +190,7 @@
 								? `Question ${numberOf(x)}. Not this time, have another go.`
 								: `Question ${numberOf(x)} of ${total}`}
 						submit={{
-							label: missed ? 'Try again' : 'Check my answers',
+							label: missed ? 'Check again' : 'Check my answers',
 							form: FORM,
 							busy,
 							busyLabel: 'Checking'
@@ -205,7 +205,7 @@
 					{#if !stepped}
 						<div class="row">
 							<Button type="submit" size="lg" {busy}>
-								{missed ? 'Try again' : 'Check my answers'}
+								{missed ? 'Check again' : 'Check my answers'}
 							</Button>
 						</div>
 					{/if}

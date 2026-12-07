@@ -32,5 +32,7 @@ export const controlsByGroup = (panel: Panel): { group: PanelGroup; controls: Pa
 
 /** The smallest the drawing is shown, in CSS px per panel unit (it scrolls sideways below this). */
 export const MIN_SCALE = 0.64;
+/** With a mouse the face may shrink further, to 40px controls, so it fits a laptop window. */
+export const MOUSE_SCALE = 0.556;
 /** A fingertip's hit area in CSS px (WCAG 2.2, 2.5.8). */
 export const HIT_PX = 44;

@@ -14,7 +14,14 @@
 		value = $bindable(),
 		compact = false
 	}: {
-		paths: { job: string; label: string; tone: string; done: number; total: number }[];
+		paths: {
+			job: string;
+			label: string;
+			tone: string;
+			done: number;
+			total: number;
+			level?: string;
+		}[];
 		value: string;
 		compact?: boolean;
 	} = $props();
@@ -22,7 +29,10 @@
 	let sheet = $state(false);
 	let from = $state<HTMLElement | null>(null);
 	const current = $derived(paths.find((p) => p.job === value) ?? paths[0]);
-	const steps = (p: { done: number; total: number }) => `${p.done} of ${p.total} steps`;
+	// Trained on the rota: the path is finished with, so no step count to contradict it.
+	const trained = (p: { level?: string }) => p.level === 'Trained';
+	const steps = (p: { done: number; total: number; level?: string }) =>
+		trained(p) ? 'Trained' : `${p.done} of ${p.total} steps`;
 </script>
 
 {#if compact}
@@ -56,14 +66,16 @@
 				>
 					{#snippet trailing()}
 						<span class="sheet-meter">
-							<SegMeter
-								value={p.done}
-								max={p.total}
-								label="{p.label} path"
-								tone={p.tone as Job}
-								hideLabel
-								thin
-							/>
+							{#if !trained(p)}
+								<SegMeter
+									value={p.done}
+									max={p.total}
+									label="{p.label} path"
+									tone={p.tone as Job}
+									hideLabel
+									thin
+								/>
+							{/if}
 							{#if value === p.job}<span class="picked">
 									<Icon name="check" size={18} stroke={2.6} /><span class="visually-hidden">
 										Shown now
@@ -88,15 +100,17 @@
 			>
 				<JobCell job={p.tone as Job} name={p.label} />
 				<span class="prog">
-					<SegMeter
-						value={p.done}
-						max={p.total}
-						label="{p.label} path"
-						tone={p.tone as Job}
-						hideLabel
-						thin
-					/>
-					<span class="words">{p.done} of {p.total}</span>
+					{#if !trained(p)}
+						<SegMeter
+							value={p.done}
+							max={p.total}
+							label="{p.label} path"
+							tone={p.tone as Job}
+							hideLabel
+							thin
+						/>
+					{/if}
+					<span class="words">{trained(p) ? 'Trained' : `${p.done} of ${p.total}`}</span>
 				</span>
 			</button>
 		{/each}

@@ -1,12 +1,12 @@
 <script lang="ts">
 	// A panel trainer's drawing (DESIGN.md "Panel trainers"): the panel's data as one dark console
 	// face, with a real <button> over every control (aria-label, 44px hit area at the smallest
-	// drawing). The SVG under the buttons draws only the shapes (wells, slots, screens, sockets);
+	// drawing on touch, 40px with a mouse). The SVG under the buttons draws only the shapes (wells, slots, screens, sockets);
 	// every word on the face is real text at a real size, so the drawing never shrinks a label.
-	// Below its smallest size (MIN_SCALE) the face scrolls sideways inside its own box, never the
+	// Below its smallest size (MIN_SCALE; MOUSE_SCALE with a mouse) the face scrolls sideways inside its own box, never the
 	// page; the list of controls beside it is the complete alternative. No colour carries a state
 	// without a word: a ringed control also says "This one" in the list and the words.
-	import { MIN_SCALE, type Panel } from '#lib/panels/index.js';
+	import { MIN_SCALE, MOUSE_SCALE, type Panel } from '#lib/panels/index.js';
 
 	let {
 		panel,
@@ -43,7 +43,8 @@
 		role="group"
 		aria-label="{panel.name}, front panel"
 		style:aspect-ratio="{panel.width} / {panel.height}"
-		style:min-width="{Math.round(panel.width * MIN_SCALE)}px"
+		style:--min-touch="{Math.round(panel.width * MIN_SCALE)}px"
+		style:--min-mouse="{Math.round(panel.width * MOUSE_SCALE)}px"
 	>
 		<svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
 			{#each panel.groups as g (g.id)}
@@ -160,10 +161,16 @@
 	.panel {
 		position: relative;
 		width: 100%;
+		min-width: var(--min-mouse);
 		background: var(--face);
 		color: var(--faceink);
 		border-radius: var(--r-lg);
 		box-shadow: inset 0 0 0 var(--ring-w-1) var(--side-line);
+	}
+	@media (pointer: coarse) {
+		.panel {
+			min-width: var(--min-touch);
+		}
 	}
 	svg {
 		position: absolute;

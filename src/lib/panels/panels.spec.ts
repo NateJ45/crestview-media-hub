@@ -4,6 +4,7 @@ import { DRILLS, drillHref } from '#lib/practice/drills.js';
 import {
 	HIT_PX,
 	MIN_SCALE,
+	MOUSE_SCALE,
 	PANEL_IDS,
 	PANELS,
 	controlsByGroup,
@@ -101,6 +102,7 @@ describe.each(PANELS.map((p) => [p.id, p] as [string, Panel]))('panel %s', (_id,
 		for (const c of panel.controls) {
 			expect(c.box.w * MIN_SCALE, `${c.id} wide`).toBeGreaterThanOrEqual(HIT_PX);
 			expect(c.box.h * MIN_SCALE, `${c.id} tall`).toBeGreaterThanOrEqual(HIT_PX);
+			expect(Math.round(c.box.h * MOUSE_SCALE), `${c.id} mouse`).toBeGreaterThanOrEqual(40);
 		}
 	});
 

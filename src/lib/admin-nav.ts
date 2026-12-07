@@ -156,7 +156,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'book',
 		label: 'Courses',
 		title: 'Courses',
-		lede: 'Lessons and a short quiz for each topic. Edit them here; volunteers see what you publish.'
+		lede: 'Lessons and a short final exam for each topic. Edit them here; volunteers see what you publish.'
 	},
 	{
 		href: '/admin/courses/review',

@@ -249,8 +249,8 @@
 				</ul>
 			{/if}
 
-			<NextStepFab stepId={path.nextId} onjump={pick} />
-			{#if bar}
+			<NextStepFab stepId={path.level === 'Trained' ? null : path.nextId} onjump={pick} />
+			{#if bar && path.level !== 'Trained'}
 				<ActionBar
 					desktop="hide"
 					label="Your next step"

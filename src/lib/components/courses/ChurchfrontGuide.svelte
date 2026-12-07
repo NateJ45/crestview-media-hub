@@ -84,7 +84,7 @@
 					</li>
 					<li>
 						<strong>Tick the lesson here.</strong> Churchfront keeps its own progress, but the hub only
-						knows what you mark done in our courses, and our quiz is the one that counts.
+						knows what you mark done in our courses, and our final exam is the one that counts.
 					</li>
 					<li>
 						<strong>Explore when you like.</strong> Open Learn on Churchfront to browse everything. The
