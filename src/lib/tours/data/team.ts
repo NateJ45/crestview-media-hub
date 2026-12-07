@@ -456,7 +456,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'directory',
-		version: 2,
+		version: 3,
 		kind: 'page',
 		name: 'Team directory',
 		cap: 'team.directory',
@@ -464,8 +464,8 @@ export const teamTours: Tour[] = [
 		steps: [
 			{
 				target: 'directory-filters',
-				title: 'Filter by job',
-				body: 'See who does what.',
+				title: 'Filter by team or job',
+				body: 'See who is on which team, and who does what.',
 				place: 'bottom'
 			},
 			{
@@ -477,8 +477,8 @@ export const teamTours: Tour[] = [
 			{
 				target: 'person-card',
 				title: 'Say hello',
-				body: 'Open a card to see more. People choose what they share.',
-				place: 'right'
+				body: 'Open a row to see more. People choose what they share.',
+				place: 'top'
 			},
 			{
 				target: 'my-profile-prompt',

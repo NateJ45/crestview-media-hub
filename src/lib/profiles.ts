@@ -219,9 +219,9 @@ export interface DirectoryPerson {
 	has: { picture: boolean; text: boolean } | null;
 }
 
-export type DirectoryFilter = 'all' | 'coordinators' | keyof typeof JOB_ICONS;
+export type DirectoryFilter = 'all' | 'coordinators' | `team:${TeamId}` | keyof typeof JOB_ICONS;
 
-/** The directory's chips and name box. Coordinators first, then by name. */
+/** The directory's chips (everyone, AV leaders, a team or a job) and name box. */
 export function filterPeople(
 	people: readonly DirectoryPerson[],
 	filter: DirectoryFilter,
@@ -231,7 +231,11 @@ export function filterPeople(
 	return people.filter(
 		(p) =>
 			(filter === 'all' ||
-				(filter === 'coordinators' ? p.coordinator : p.jobs.some((j) => j.job === filter))) &&
+				(filter === 'coordinators'
+					? p.coordinator
+					: filter.startsWith('team:')
+						? p.teams.includes(filter.slice(5) as TeamId)
+						: p.jobs.some((j) => j.job === filter))) &&
 			(!q || p.name.toLowerCase().includes(q) || p.rota.toLowerCase().includes(q))
 	);
 }
