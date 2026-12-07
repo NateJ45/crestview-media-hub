@@ -135,7 +135,18 @@ const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
 	'brand.read': ['creativeLead'],
 	'brand.edit': ['creativeLead'],
 	'galleries.manage': ['creativeLead'],
-	'galleries.read': ['creativeLead', 'worship', 'worshipLead']
+	'galleries.read': ['creativeLead', 'worship', 'worshipLead'],
+	// Per-team leaders (docs/CREATIVE-SPLIT-PLAN.md step 1, answer 15): every team lead keeps the
+	// hub-wide pages AV leads have (the `leader` rows). Never a rota, roster, training or under-18 read.
+	'feedback.triage': ['creativeLead'],
+	'glossary.edit': ['creativeLead'],
+	'guides.edit': ['creativeLead'],
+	'guides.publish': ['creativeLead'],
+	'media.upload': ['creativeLead'],
+	'pages.edit': ['creativeLead'],
+	'pages.publish': ['creativeLead'],
+	'tours.counts': ['creativeLead'],
+	'verses.edit': ['creativeLead']
 };
 const frozenCan = (roles: readonly string[], cap: string) =>
 	(NARROWED_BY_STEP7.includes(cap) ? roles.filter((r) => r !== 'volunteer') : roles).some(

@@ -5,13 +5,14 @@
 	// own) draws nothing here: its header carries a BackLink instead. Never a strip with nothing lit.
 	import { page } from '$app/state';
 	import { Chip, ChipRow, Tabs } from '#lib/components/ui/index.js';
-	import { adminViews } from '#lib/admin-nav.js';
+	import { adminViews, flagsWithDesk } from '#lib/admin-nav.js';
+	type DeskData = Parameters<typeof flagsWithDesk>[2];
 
 	const views = $derived(
 		adminViews(
 			page.data.myRoles,
 			page.url.pathname,
-			(page.data as { adminFlags?: { chat?: boolean; away?: boolean } }).adminFlags
+			flagsWithDesk(page.data.myRoles, page.url.pathname, page.data as DeskData)
 		)
 	);
 	const shown = $derived(views.tabs.length + views.overflow.length > 1 && views.current !== '');

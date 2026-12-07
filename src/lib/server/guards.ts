@@ -4,10 +4,13 @@ import { error, redirect } from '@sveltejs/kit';
 import {
 	ACTING_ROLE,
 	CAPABILITIES,
+	can,
 	guard,
 	guardCan,
 	landingFor,
+	mayLead,
 	type Capability,
+	type LeaderTeam,
 	type Role
 } from './access.js';
 
@@ -67,6 +70,28 @@ export function requireCan(locals: App.Locals, capability: Capability, url: URL)
 		const only = CAPABILITIES[capability].every((r) => r === 'admin');
 		if (only) error(403, { message: "This part is for the hub's admins.", adminOnly: true });
 		error(403, 'This part is not open to you. Ask an admin if you think it should be.');
+	}
+	return who(locals);
+}
+
+/**
+ * The check for a team's leader page or action (docs/CREATIVE-SPLIT-PLAN.md "The leader model"):
+ * a lead of `team` (an admin leads every team), and, when given, the capability for that team.
+ * Anyone else, a lead of another team included, gets the same plain 404, so a page never says
+ * which team's work it holds. No session: sign in first.
+ */
+export function requireLead(
+	locals: App.Locals,
+	team: LeaderTeam,
+	url: URL,
+	capability?: Capability
+) {
+	if (!locals.role) {
+		const g = guard({ role: null }, 'volunteer', url);
+		if (!g.ok && g.status === 303) redirect(303, g.location);
+	}
+	if (!mayLead(locals, team) || (capability && !can(locals.roles, capability, team))) {
+		error(404, 'Not found');
 	}
 	return who(locals);
 }

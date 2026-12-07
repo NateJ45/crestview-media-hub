@@ -184,7 +184,18 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'reviews.read',
 			'social.manage',
 			'social.read',
-			'teams.lead'
+			'teams.lead',
+			// The hub-wide pages every team lead keeps (docs/CREATIVE-SPLIT-PLAN.md answer 15, the
+			// `leader` rows). Never an AV rota, roster, training or under-18 read.
+			'feedback.triage',
+			'glossary.edit',
+			'guides.edit',
+			'guides.publish',
+			'media.upload',
+			'pages.edit',
+			'pages.publish',
+			'tours.counts',
+			'verses.edit'
 		],
 		'youth:member': [...COMMON, 'social.youth.make'],
 		'youth:lead': [

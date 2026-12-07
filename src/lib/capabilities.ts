@@ -44,7 +44,30 @@ export type GrantRole =
  * and every button at once.
  */
 export const ACTING_ROLE = 'acting' as const;
-export type AnyRole = Role | GrantRole | TeamRole | typeof ACTING_ROLE;
+
+// Per-team leaders (docs/CREATIVE-SPLIT-PLAN.md "The leader model"). Each team with a Leaders desk
+// has a lead role `<team>:lead`: `creative:lead` is set on Roles (a team role), `av:lead` is never
+// stored: Setup C10 (the base role `coordinator`) makes it, while the Sheet is the AV master.
+// Admins lead every team. A future team is one more entry in LEADER_TEAMS, nothing else.
+export const LEADER_TEAMS = ['av', 'creative'] as const;
+export type LeaderTeam = (typeof LEADER_TEAMS)[number];
+export const isLeaderTeam = (v: unknown): v is LeaderTeam => LEADER_TEAMS.includes(v as LeaderTeam);
+/** The words for each Leaders desk ("Leaders, AV"). */
+export const LEADER_TEAM_LABELS: Record<LeaderTeam, string> = { av: 'AV', creative: 'Creative' };
+/** The derived AV lead role: from Setup C10, never stored in team_members. */
+export const AV_LEAD = 'av:lead' as const;
+export type LeadRole = `${LeaderTeam}:lead`;
+export const leadRoleOf = (team: LeaderTeam): LeadRole => `${team}:lead`;
+
+/**
+ * Two words a CAPABILITIES row may hold instead of a role:
+ * - `lead`: a lead of the team the page or action names (`can(roles, cap, team)`). With no team
+ *   named, the AV team: every leader page built before per-team leaders is an AV page, and a page
+ *   moves to its own team when it passes one (step 2 of the plan).
+ * - `leader`: a lead of any team (the hub-wide pages every team lead keeps, answer 15).
+ */
+export type LeadToken = 'lead' | 'leader';
+export type AnyRole = Role | GrantRole | TeamRole | typeof AV_LEAD | typeof ACTING_ROLE;
 export const GRANT_ROLES: readonly GrantRole[] = [
 	'editor',
 	'viewer',
@@ -93,18 +116,18 @@ export const CAPABILITIES = {
 	/** The Creative team's courses (photo, video, social) for someone off the rota. Not youth social. */
 	'courses.creative': ['creative:member', 'creative:lead'],
 	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
-	'rota.read': ['coordinator', 'admin'],
+	'rota.read': ['lead', 'admin'],
 	/** Anything written to the Sheet. */
-	'rota.edit': ['coordinator', 'admin'],
+	'rota.edit': ['lead', 'admin'],
 	/** Add people to the Roster and change their status, last date, email, services and monthly limit (contract 1.8). Never phones. */
-	'roster.edit': ['coordinator', 'admin'],
+	'roster.edit': ['lead', 'admin'],
 	/** Change the services' names and times, the swap date, and add a special service (contract 1.8). Never the coordinators. */
 	'setup.edit': ['coordinator', 'admin'],
 	/** The "Try a Sunday" enquiries (real contact details). */
-	'enquiries.read': ['coordinator', 'admin'],
+	'enquiries.read': ['lead', 'admin'],
 	'report.read': ['coordinator', 'admin', 'viewer'],
 	/** Rota health (/admin/health): each person's load, the goal and decisions. Not church staff. */
-	'health.read': ['coordinator', 'admin'],
+	'health.read': ['lead', 'admin'],
 	/** How the livestream did, as counts (/admin/stream, the recap's stream line). Leaders only. */
 	'stream.read': ['coordinator', 'admin'],
 	/** Type or correct a service's stream numbers. */
@@ -122,8 +145,8 @@ export const CAPABILITIES = {
 		'creative:member',
 		'creative:lead'
 	],
-	'guides.edit': ['coordinator', 'admin', 'editor'],
-	'guides.publish': ['coordinator', 'admin', 'editor'],
+	'guides.edit': ['leader', 'admin', 'editor'],
+	'guides.publish': ['leader', 'admin', 'editor'],
 	'checklists.edit': ['coordinator', 'admin', 'editor'],
 	/**
 	 * Tick your own Sunday checklists (/my/checklist). AV only: the lists are Sound, ProPresenter,
@@ -136,23 +159,23 @@ export const CAPABILITIES = {
 	'settings.safeguarding': ['coordinator', 'admin'],
 	/** The usual order of service (kind order, /admin/content/order): coordinators, editors and the worship leader. */
 	'order.edit': ['coordinator', 'admin', 'editor', 'worship:lead'],
-	'pages.edit': ['coordinator', 'admin', 'editor'],
+	'pages.edit': ['leader', 'admin', 'editor'],
 	/** The All content list (/admin/content): each row shows only what the reader may edit. */
 	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
-	'pages.publish': ['coordinator', 'admin', 'editor'],
+	'pages.publish': ['leader', 'admin', 'editor'],
 	/** Publish the home page (the front door): admins only. */
 	'pages.publish.home': ['admin'],
 	/** Publish or take down the privacy page (/privacy): admins only, once the church has said yes. */
 	'privacy.publish': ['admin'],
-	'media.upload': ['coordinator', 'admin', 'editor'],
+	'media.upload': ['leader', 'admin', 'editor'],
 	/** Write and publish the learning paths (one per job). Signing off a Sunday step is rota.edit. */
-	'training.edit': ['coordinator', 'admin', 'editor'],
+	'training.edit': ['lead', 'admin', 'editor'],
 	/** Give a course, guide, job path or link to people (Assigned learning). Leaders only. */
-	'learning.assign': ['coordinator', 'admin'],
+	'learning.assign': ['lead', 'admin'],
 	/** Write the glossary: the words with a dotted underline and their short meanings. */
-	'glossary.edit': ['coordinator', 'admin', 'editor'],
+	'glossary.edit': ['leader', 'admin', 'editor'],
 	/** Choose the daily verses beside the greeting on My Sundays. */
-	'verses.edit': ['coordinator', 'admin', 'editor'],
+	'verses.edit': ['leader', 'admin', 'editor'],
 	/** The Church staff list (name, job title, work email) shown only in the team directory. */
 	'staff.edit': ['coordinator', 'admin'],
 	/**
@@ -324,11 +347,11 @@ export const CAPABILITIES = {
 	/** Write and publish the First Sunday pack (/admin/first-sunday). */
 	'firstSunday.edit': ['coordinator', 'admin', 'editor'],
 	/** Plan someone's first Sunday and buddy, see New people and their "How was it?". */
-	'newcomers.manage': ['coordinator', 'admin'],
+	'newcomers.manage': ['lead', 'admin'],
 	/** Send feedback about the hub. Not the worship-only roles. */
 	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
 	/** Read and sort feedback (/admin/feedback). */
-	'feedback.triage': ['coordinator', 'admin'],
+	'feedback.triage': ['leader', 'admin'],
 	// Gear, faults and panic cards (docs/REFERENCE.md). Never the worship-only roles. AV only (slice 5 of
 	// docs/TEAM-AUDIENCES-PLAN.md): the AV team, not the base volunteer, so a Creative-only person
 	// does not get the booth's kit.
@@ -382,7 +405,7 @@ export const CAPABILITIES = {
 	// Under 18s (docs/REFERENCE.md). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */
-	'minors.read': ['coordinator', 'admin'],
+	'minors.read': ['lead', 'admin'],
 	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
 	'minors.manage': ['coordinator', 'admin'],
 	/**
@@ -403,14 +426,14 @@ export const CAPABILITIES = {
 	/** Approve or turn down an agreed swap: approving writes the Sheet. */
 	'swaps.approve': ['coordinator', 'admin'],
 	/** The draft rota helper's suggestions on /admin/draft (each acceptance is a rota.edit write). */
-	'rota.draft': ['coordinator', 'admin'],
+	'rota.draft': ['lead', 'admin'],
 	// Practice drills, thanks and the Sunday recap (docs/REFERENCE.md). Never the worship-only roles.
 	/** Play the practice drills and keep your own results (/my/learn/practice). */
 	'practice.play': ['volunteer', 'coordinator', 'admin'],
 	/** See the thanks sent to yourself. */
 	'thanks.receive': ['volunteer', 'coordinator', 'admin'],
 	/** Send, see and archive thanks (/admin/thanks). Coordinators only: no peer thanks. */
-	'thanks.give': ['coordinator', 'admin'],
+	'thanks.give': ['lead', 'admin'],
 	/** Your own part of a Sunday's recap (/my/recap/<date>). */
 	'recap.own': ['volunteer', 'coordinator', 'admin'],
 	/** Make, edit and publish the Sunday recap (/admin/recap). */
@@ -431,7 +454,7 @@ export const CAPABILITIES = {
 		'youth:lead'
 	],
 	/** How many people finished or skipped each tour (counts only, never who). */
-	'tours.counts': ['coordinator', 'admin'],
+	'tours.counts': ['leader', 'admin'],
 	'roles.manage': ['admin'],
 	/**
 	 * A team lead adds and removes MEMBERS of their own team (/admin/people/team; docs/TEAMS-PLAN.md
@@ -440,7 +463,7 @@ export const CAPABILITIES = {
 	 * coordinators lead AV, whose members come from the Sheet.
 	 */
 	'teams.lead': ['creative:lead', 'youth:lead', 'worship:lead', 'admin']
-} as const satisfies Record<string, readonly AnyRole[]>;
+} as const satisfies Record<string, readonly (AnyRole | LeadToken)[]>;
 
 export type Capability = keyof typeof CAPABILITIES;
 export const CAPABILITY_NAMES = Object.keys(CAPABILITIES) as Capability[];
@@ -473,7 +496,9 @@ export function withTeamRoles(roles: readonly AnyRole[]): AnyRole[] {
 				const t = isGrantRole(r) ? teamRoleOf(r) : null;
 				// Never youth:*: the Youth account setting drops those in accessFor, and a raw string must not bring them back.
 				return t && !isYouthTeamRole(t) ? [t] : [];
-			})
+			}),
+			// Setup C10 (the base role `coordinator`) leads AV: the derived av:lead.
+			...(roles.includes('coordinator') ? [AV_LEAD] : [])
 		])
 	];
 }
@@ -498,15 +523,42 @@ export const ACTING_ALLOWED: readonly string[] = [
 	'thanks.receive'
 ];
 
+/**
+ * Does this person hold the capability? `team` is the team a page or action is about (the
+ * Leaders desk it sits in, the slot's team, the person's team): it decides what a `lead` row
+ * means. Left out, `lead` means a lead of AV (see LeadToken).
+ */
 export function can(
 	roles: readonly AnyRole[] | AnyRole | null | undefined,
-	capability: Capability
+	capability: Capability,
+	team?: LeaderTeam
 ): boolean {
 	if (!roles) return false;
 	const list = withTeamRoles(typeof roles === 'string' ? [roles] : roles);
 	if (list.includes(ACTING_ROLE) && !ACTING_ALLOWED.includes(capability)) return false;
-	const allowed: readonly AnyRole[] = CAPABILITIES[capability];
-	return list.some((r) => allowed.includes(r));
+	const allowed: readonly (AnyRole | LeadToken)[] = CAPABILITIES[capability];
+	if (list.some((r) => allowed.includes(r))) return true;
+	if (allowed.includes('lead') && list.includes(leadRoleOf(team ?? 'av'))) return true;
+	return allowed.includes('leader') && LEADER_TEAMS.some((t) => list.includes(leadRoleOf(t)));
+}
+
+/**
+ * Leads this team: `<team>:lead` (AV's from Setup C10), or an admin, who leads every team. The
+ * one check behind every team-scoped leader page; never a role-name compare in a page.
+ */
+export function mayLead(
+	who: { roles: readonly AnyRole[] } | readonly AnyRole[] | null | undefined,
+	team: LeaderTeam
+): boolean {
+	const roles = !who ? [] : Array.isArray(who) ? who : (who as { roles: readonly AnyRole[] }).roles;
+	const list = withTeamRoles(roles);
+	if (list.includes(ACTING_ROLE)) return false;
+	return list.includes('admin') || list.includes(leadRoleOf(team));
+}
+
+/** The teams this person leads, in LEADER_TEAMS order (an admin: all of them). */
+export function leadTeamsOf(roles: readonly AnyRole[] | null | undefined): LeaderTeam[] {
+	return LEADER_TEAMS.filter((t) => mayLead(roles ?? [], t));
 }
 
 /** Team roles in the order their words win in roleLabel (leads first, the worship team first). */

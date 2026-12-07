@@ -656,10 +656,10 @@ export async function eventsForQueue(
 	db: D1Database,
 	roles: readonly AnyRole[],
 	today: string
-): Promise<{ id: string; title: string; date: string; open: number }[]> {
+): Promise<{ id: string; title: string; date: string; open: number; team: string }[]> {
 	if (!can(roles, 'events.manage')) return [];
 	const youthOn = await youthAccountOn(db).catch(() => false);
 	return (await shortEvents(db, roles, youthOn, today, addDays(today, SHORT_DAYS))).map(
-		({ id, title, date, open }) => ({ id, title, date, open })
+		({ id, title, date, open, team }) => ({ id, title, date, open, team })
 	);
 }

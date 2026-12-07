@@ -24,7 +24,14 @@
 		worshipCurrent,
 		worshipItemsFor
 	} from '#lib/team.js';
-	import { adminGroupOf, adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
+	import {
+		adminGroupOf,
+		adminGroupsFor,
+		currentLeadTeam,
+		inAdmin,
+		leadDeskLanding
+	} from '#lib/admin-nav.js';
+	import { LEADER_TEAM_LABELS, leadTeamsOf, type LeaderTeam } from '#lib/capabilities.js';
 	import { hubHome } from '#lib/hub-home.js';
 	import {
 		currentTeam,
@@ -60,7 +67,14 @@
 	// Unread chat messages (team layout data, only while teamChat is on): a neutral count.
 	const chatUnread = $derived(Number((page.data as { chatUnread?: number }).chatUnread ?? 0));
 
-	const groups = $derived(adminGroupsFor(roles));
+	// Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 1): someone who leads two teams (an admin
+	// leads every team) works at one desk at a time, "Leaders, AV" or "Leaders, Creative". The desk
+	// follows a page that belongs to one team, else the stored choice (`navLead`, admin layout).
+	const leadTeams = $derived(leadTeamsOf(roles));
+	const desk = $derived(
+		currentLeadTeam(path, leadTeams, (page.data as { navLead?: string | null }).navLead)
+	);
+	const groups = $derived(adminGroupsFor(roles, inAdmin(path) ? { team: desk } : undefined));
 	const currentGroup = $derived(adminGroupOf(path));
 	const sections = $derived([
 		{ id: 'run', label: 'Run the team', items: groups.filter((g) => g.section === 'run') },
@@ -80,6 +94,8 @@
 		href: string;
 		label: string;
 		team?: WorkspaceTeam;
+		/** A Leaders desk: switched with a form (POST /admin/nav/lead), like a team workspace. */
+		lead?: LeaderTeam;
 	}
 	const options = $derived<Option[]>([
 		...(teamSpaces.length > 1
@@ -93,15 +109,22 @@
 				? [{ id: 'team', href: '/my', label: WORKSPACE_LABELS[teamSpaces[0] ?? 'av'] }]
 				: []),
 		...(canWorship ? [{ id: 'worship', href: '/worship', label: 'Worship' }] : []),
-		...(canAdmin
-			? [
-					{
-						id: 'admin',
-						href: groups[0]?.href ?? '/admin',
-						label: can(roles, 'rota.read') ? 'Leaders' : 'Editing'
-					}
-				]
-			: [])
+		...(canAdmin && leadTeams.length > 1
+			? leadTeams.map((t) => ({
+					id: `admin:${t}`,
+					href: leadDeskLanding(t),
+					label: `Leaders, ${LEADER_TEAM_LABELS[t]}`,
+					lead: t
+				}))
+			: canAdmin
+				? [
+						{
+							id: 'admin',
+							href: groups[0]?.href ?? '/admin',
+							label: leadTeams.length ? 'Leaders' : 'Editing'
+						}
+					]
+				: [])
 	]);
 	// The team and worship workspaces share one shape: Schedule, Academy, Team. Church staff
 	// off the rota have only the guides.
@@ -188,7 +211,11 @@
 	let wsButton = $state<HTMLButtonElement>();
 	let wsMenu = $state<HTMLElement>();
 	const isOnOption = (o: Option) =>
-		o.team ? workspace === 'team' && o.team === team : o.id === workspace;
+		o.lead
+			? workspace === 'admin' && o.lead === desk
+			: o.team
+				? workspace === 'team' && o.team === team
+				: o.id === workspace;
 	const currentOption = $derived(options.find(isOnOption) ?? options[0]);
 	const menuLinks = () => Array.from(wsMenu?.querySelectorAll<HTMLElement>('.ws-opt') ?? []);
 	function closeMenu(refocus = false) {
@@ -362,7 +389,20 @@
 									<span class="visually-hidden">Current</span>
 								{/if}
 							{/snippet}
-							{#if o.team}
+							{#if o.lead}
+								<form method="POST" action="/admin/nav/lead" class="ws-form">
+									<input type="hidden" name="team" value={o.lead} />
+									<button
+										type="submit"
+										class="ws-opt"
+										class:on
+										aria-current={on ? 'true' : undefined}
+										onkeydown={onMenuKey}
+									>
+										{@render inside()}
+									</button>
+								</form>
+							{:else if o.team}
 								<form method="POST" action="/my/nav/team" class="ws-form">
 									<input type="hidden" name="team" value={o.team} />
 									<button

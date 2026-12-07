@@ -3,7 +3,10 @@
 // `locals.rota`; "I'll be there" is `isConfirmed`; the bell's list and count are `forYou`;
 // "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
-import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
+import { adminQueue, forDesk, queueInputFrom } from '#lib/admin-queue.js';
+import { creativeDesk, enquiriesFor, eventDesk } from './creative-desk.js';
+import { leadDeskFor } from './nav-lead.js';
+import type { LeaderTeam } from '#lib/capabilities.js';
 import { loadOrderAlerts } from './worship-watch.js';
 import { openFlagCount } from './library-flags.js';
 import { countClipsWaiting } from './social-clips.js';
@@ -153,11 +156,20 @@ export function needsCount(
 	owner: object,
 	db: D1Database,
 	roles: readonly AnyRole[],
-	today: string
+	today: string,
+	desk: LeaderTeam = 'av'
 ): Promise<number> {
 	// The count is the same for everyone with the same capabilities, so it is held for a few
-	// seconds (short-cache.ts) instead of rebuilt on every page. Any write clears it.
-	const sig = NEEDS_CAPS.filter((c) => can(roles, c)).join(',');
+	// seconds (short-cache.ts) instead of rebuilt on every page. Any write clears it. Each Leaders
+	// desk counts its own rows (docs/CREATIVE-SPLIT-PLAN.md step 1).
+	const sig = NEEDS_CAPS.filter((c) => can(roles, c, desk)).join(',');
+	if (desk !== 'av')
+		return shortCached(db, `needs:${desk}:${today}:${sig}`, async () =>
+			desk === 'creative'
+				? (await creativeDesk(db, roles, { key: 'needs-count', rota: null, roles }, today)).items
+						.length
+				: 0
+		);
 	return shortCached(db, `needs:${today}:${sig}`, () => countNeeds(owner, db, roles, today));
 }
 
@@ -233,50 +245,56 @@ async function countNeeds(
 	const people = await peoplePromise;
 	const chatReports = await chatPromise;
 	const chatAsks = await asksPromise;
-	return adminQueue(
-		queueInputFrom(
-			{
-				...overview,
-				milestones: people.milestones,
-				safeguarding: people.safeguarding,
-				offers,
-				signOffs,
-				feedback,
-				faults,
-				chatReports,
-				chatAsks,
-				misses,
-				gaps,
-				noGuardian,
-				swaps,
-				flags,
-				clips,
-				orderAlerts,
-				interests,
-				away,
-				events,
-				requests,
-				back,
-				licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),
-				shoots,
-				upkeep,
-				prep,
-				childAsks,
-				youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
-			},
-			// The sync line is left out of the count: the rail shows the sync state itself.
-			// One row an enquiry, as on the page, so the two counts agree.
-			{
-				enquiries: waiting.map((e) => ({
-					id: String(e.id),
-					name: e.name,
-					job: enquiryJobLine(e),
-					when: e.createdAt
-				})),
-				day: (iso) => iso,
-				sync: 'ok'
-			}
-		)
+	return forDesk(
+		adminQueue(
+			queueInputFrom(
+				{
+					...overview,
+					milestones: people.milestones,
+					safeguarding: people.safeguarding,
+					offers,
+					signOffs,
+					feedback,
+					faults,
+					chatReports,
+					chatAsks,
+					misses,
+					gaps,
+					noGuardian,
+					swaps,
+					flags,
+					clips,
+					orderAlerts,
+					interests,
+					away,
+					events: events.filter((e) => eventDesk(e.team) === 'av'),
+					requests,
+					back,
+					licences: licences.map((l) => ({
+						name: l.name,
+						days: daysUntil(l.renewsOn, today) ?? 0
+					})),
+					shoots,
+					upkeep,
+					prep,
+					childAsks,
+					youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
+				},
+				// The sync line is left out of the count: the rail shows the sync state itself.
+				// One row an enquiry, as on the page, so the two counts agree.
+				{
+					enquiries: enquiriesFor(waiting, 'av').map((e) => ({
+						id: String(e.id),
+						name: e.name,
+						job: enquiryJobLine(e),
+						when: e.createdAt
+					})),
+					day: (iso) => iso,
+					sync: 'ok'
+				}
+			)
+		),
+		'av'
 	).length;
 }
 
@@ -289,7 +307,9 @@ export async function loadRail(
 ): Promise<RailData> {
 	const today = todayIso();
 	const sundays = !!who.rota && can(who.roles, 'team.enter');
-	const wantsNeeds = can(who.roles, 'rota.read');
+	// The Needs you count of the Leaders desk this person works at (nav-lead.ts): AV's, Creative's.
+	const desk = await leadDeskFor(db, { roles: who.roles, person: who.key }).catch(() => undefined);
+	const wantsNeeds = !!desk && can(who.roles, 'rota.read', desk);
 	const [sunday, list, needs, live] = await Promise.all([
 		sundays ? railSunday(db, who.rota, today).catch(() => null) : null,
 		can(who.roles, 'notices.read')
@@ -309,7 +329,7 @@ export async function loadRail(
 						})
 				).catch(() => null)
 			: null,
-		wantsNeeds ? needsCount(owner, db, who.roles, today).catch(() => null) : null,
+		wantsNeeds ? needsCount(owner, db, who.roles, today, desk).catch(() => null) : null,
 		// Only people the clock shows for (the same rule as the rail's lamp), so a page load for
 		// anyone else never touches the run table.
 		sundays || wantsNeeds || can(who.roles, 'worship.enter') ? railLive(db).catch(() => null) : null

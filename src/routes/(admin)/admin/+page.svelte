@@ -13,7 +13,7 @@
 	import { invalidate, snapshot } from '$app/navigation';
 	import { syncCheck, syncWords } from '#lib/sync-words.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
-	import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
+	import { adminQueue, forDesk, queueInputFrom } from '#lib/admin-queue.js';
 	import { adminLive } from '#lib/live-context.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
@@ -73,14 +73,18 @@
 		const again = setInterval(() => void invalidate('rota:data'), 5 * 60_000);
 		return () => clearInterval(again);
 	});
+	// The AV desk: Creative rows (shoots, clips) are on the Creative Today (admin-queue.ts QUEUE_DESK).
 	const queue = $derived(
-		adminQueue(
-			queueInputFrom(data, {
-				enquiries: data.enquiries,
-				day: fmtDay,
-				sync: live?.status === 'offline' ? 'offline' : check === 'unchecked' ? 'ok' : check,
-				now
-			})
+		forDesk(
+			adminQueue(
+				queueInputFrom(data, {
+					enquiries: data.enquiries,
+					day: fmtDay,
+					sync: live?.status === 'offline' ? 'offline' : check === 'unchecked' ? 'ok' : check,
+					now
+				})
+			),
+			'av'
 		)
 	);
 	// Open jobs with a queue row of their own are decided there; this card keeps the rest.

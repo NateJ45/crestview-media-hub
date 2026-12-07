@@ -469,7 +469,8 @@ const unique = (xs: string[]) => [...new Set(xs)];
  */
 export function rolePreview(role: AnyRole): RolePreview {
 	const names = Object.keys(CAPABILITIES) as Capability[];
-	const has = (c: Capability) => (CAPABILITIES[c] as readonly AnyRole[]).includes(role);
+	// Through `can`, so the `lead` and `leader` words in a row count (a coordinator leads AV).
+	const has = (c: Capability) => can([role], c);
 	const sees = names.filter((c) => has(c) && !CAPABILITY_WORDS[c].quiet);
 	const lacks = names.filter((c) => !has(c) && CAPABILITY_WORDS[c].private);
 	return {

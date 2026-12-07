@@ -22,9 +22,10 @@
 // Pictures (step 5): `chat_pictures`, one per message, bytes in R2 under `chat/` after
 // `stripLocation`; served only by `chatPicture` through `accessForRoom`, and a hidden or taken
 // down message's picture only to `chat.oversee`. Never public, never search.
-import { can, type AnyRole } from '#lib/capabilities.js';
+import { can, LEADER_TEAM_LABELS, mayLead, type AnyRole } from '#lib/capabilities.js';
 import {
-	LEADERS_ROOM,
+	LEADERS_ROOMS,
+	leadersRoomTeam,
 	MAX_CUSTOM_ROOMS,
 	MAX_EMOJI,
 	MAX_EMOJI_BYTES,
@@ -366,11 +367,24 @@ function teamRoom(v: ChatViewer, roomId: string, team: TeamId, gate: Gate): Room
 }
 
 /** The Leaders room: coordinators and admins (`chat.oversee`), and never a young person. */
-function leadersRoom(v: ChatViewer, gate: Gate): RoomAccess {
-	if (!can(v.roles, 'chat.oversee') || gate.minor) return no('forbidden');
+/**
+ * A Leaders room, one per team with leaders (`leadersRoomId`): that team's leads (`mayLead`;
+ * admins lead every team). AV's room also keeps everyone who read it before per-team leaders
+ * (`chat.oversee`: the Worship leaders since 2026-12-05). An under-18 never gets in.
+ */
+function leadersRoom(v: ChatViewer, gate: Gate, roomId: string): RoomAccess {
+	const team = leadersRoomTeam(roomId);
+	if (!team || gate.minor) return no('forbidden');
+	const may = mayLead(v.roles, team) || (team === 'av' && can(v.roles, 'chat.oversee'));
+	if (!may) return no('forbidden');
 	return grant(
 		v,
-		{ id: LEADERS_ROOM, kind: 'leaders', title: 'Leaders', pin: mayManageRoom(v.roles, null) },
+		{
+			id: roomId,
+			kind: 'leaders',
+			title: `${LEADER_TEAM_LABELS[team]} leaders`,
+			pin: mayManageRoom(v.roles, team === 'av' ? null : team)
+		},
 		true
 	);
 }
@@ -606,7 +620,7 @@ export async function accessForRoom(
 		const gate = await entry(db, v);
 		if (typeof gate === 'string') return no(gate);
 		if (roomId.startsWith('team:')) a = teamRoom(v, roomId, roomId.slice(5) as TeamId, gate);
-		else if (roomId === LEADERS_ROOM) a = leadersRoom(v, gate);
+		else if (leadersRoomTeam(roomId)) a = leadersRoom(v, gate, roomId);
 		else if (roomId.startsWith('sunday:')) a = sundayRoom(v, await crewFacts(db, roomId, now));
 		else if (roomId.startsWith('ask:')) a = askRoom(v, roomId, row);
 		else if (roomId.startsWith('hub:')) a = hubRoom(v, roomId, gate);
@@ -765,14 +779,18 @@ export async function listRooms(
 			 WHERE kind = 'custom' AND archived_at IS NULL ORDER BY sort, title COLLATE NOCASE`
 		)
 		.all<RoomRow & { id: string }>();
-	const ids = [...ROOM_TEAMS.map((t) => teamRoomId(t)), LEADERS_ROOM, ...custom.map((r) => r.id)];
+	const ids = [
+		...ROOM_TEAMS.map((t) => teamRoomId(t)),
+		...LEADERS_ROOMS,
+		...custom.map((r) => r.id)
+	];
 	const shown: OkAccess[] = [];
 	for (const id of ids) {
 		const row = custom.find((r) => r.id === id);
 		const a = id.startsWith('team:')
 			? teamRoom(v, id, id.slice(5) as TeamId, gate)
-			: id === LEADERS_ROOM
-				? leadersRoom(v, gate)
+			: leadersRoomTeam(id)
+				? leadersRoom(v, gate, id)
 				: row
 					? customRoom(v, id, row, gate)
 					: no('missing');
@@ -4243,7 +4261,7 @@ async function readableAmong(
 					open
 				);
 		} else if (r.id.startsWith('team:')) a = teamRoom(v, r.id, r.id.slice(5) as TeamId, gate);
-		else if (r.id === LEADERS_ROOM) a = leadersRoom(v, gate);
+		else if (leadersRoomTeam(r.id)) a = leadersRoom(v, gate, r.id);
 		else if (r.id.startsWith('sunday:')) a = sundayRoom(v, facts.get(r.id) ?? null);
 		else if (r.id.startsWith('ask:')) a = askRoom(v, r.id, r);
 		else if (r.id.startsWith('hub:')) a = hubRoom(v, r.id, gate);
@@ -4851,16 +4869,17 @@ export async function oversight(
 				archived_at: null
 			});
 	}
-	if (!all.has(LEADERS_ROOM))
-		all.set(LEADERS_ROOM, {
-			id: LEADERS_ROOM,
-			kind: 'leaders',
-			team: null,
-			title: '',
-			subject_kind: null,
-			subject_id: null,
-			archived_at: null
-		});
+	for (const id of LEADERS_ROOMS)
+		if (!all.has(id))
+			all.set(id, {
+				id,
+				kind: 'leaders',
+				team: null,
+				title: '',
+				subject_kind: null,
+				subject_id: null,
+				archived_at: null
+			});
 	const rooms = [...all.values()];
 	const [readable, titles, counts, reports, minors, record] = await Promise.all([
 		readableAmong(db, v, gate, rooms, now, { dm: false }),
