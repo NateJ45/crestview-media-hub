@@ -18,7 +18,13 @@
 		form
 	}: {
 		open?: boolean;
-		tell: { jobs: { key: string; label: string }[]; levels: Level[]; defaults: Values };
+		tell: {
+			jobs: { key: string; label: string }[];
+			levels: Level[];
+			defaults: Values;
+			/** Kept in the hub for the Creative leaders (creative-forms.ts), not the Sheet. */
+			hub?: boolean;
+		};
 		form: { trainingSent?: true; trainingState?: string; message?: string; values?: Values } | null;
 	} = $props();
 
@@ -34,7 +40,9 @@
 <Sheet bind:open title="Already know a job? Tell us">
 	{#if form?.trainingSent}
 		<EmptyState title="Thank you, that's saved" icon="check">
-			The leaders will see your answers on the Training tab.
+			{tell.hub
+				? 'The Creative leaders will see your answers in the hub.'
+				: 'The leaders will see your answers on the Training tab.'}
 		</EmptyState>
 	{:else}
 		<p class="hint">Where are you with each job? The leaders use it to plan who shadows whom.</p>
@@ -71,7 +79,7 @@
 					<FormOutcome
 						state={failed.state as never}
 						message={failed.message}
-						fallbackUrl={page.data.settings.trainingFormUrl}
+						fallbackUrl={tell.hub ? undefined : page.data.settings.trainingFormUrl}
 					/>
 				{/if}
 				{#snippet actions()}

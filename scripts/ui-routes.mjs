@@ -129,6 +129,15 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/content/brand/logos',
 		'/admin/content/brand/files',
 		'/admin/content/field-cards',
-		'/admin/setup/integrations'
+		'/admin/setup/integrations',
+		// The Creative split (docs/CREATIVE-SPLIT-PLAN.md): Pat is an admin, so leads Creative too.
+		'/admin/creative',
+		'/admin/creative/schedule',
+		'/admin/creative/people',
+		'/admin/creative/enquiries',
+		'/admin/creative/health',
+		'/admin/creative/emails',
+		'/my/this-sunday/brief',
+		'/my/help/creative'
 	]
 };

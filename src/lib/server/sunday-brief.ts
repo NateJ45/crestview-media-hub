@@ -10,6 +10,11 @@ import { spotsForShoots } from './shot-spots.js';
 import { currentTeamDay } from './team-sundays.js';
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+/** '9:00' to 540, for ordering; anything unreadable goes last. */
+const minutes = (t: string) => {
+	const m = /(\d{1,2}):(\d{2})/.exec(t);
+	return m ? Number(m[1]) * 60 + Number(m[2]) : 24 * 60;
+};
 
 export async function sundayBrief(
 	db: D1Database,
@@ -25,10 +30,13 @@ export async function sundayBrief(
 	const date = row?.date.slice(0, 10) ?? null;
 	const setup = meta?.setup ?? null;
 	const times = row
-		? (['Traditional', 'Contemporary'] as const).flatMap((name) => {
-				const time = serviceTime(setup, name, row.date, row.special);
-				return time ? [{ name, time }] : [];
-			})
+		? (['Traditional', 'Contemporary'] as const)
+				.flatMap((name) => {
+					const time = serviceTime(setup, name, row.date, row.special);
+					return time ? [{ name, time }] : [];
+				})
+				// Earliest first (the 9:00 before the 11:00), whichever service it is.
+				.sort((x, y) => minutes(x.time) - minutes(y.time))
 		: [];
 	const crew = (['photo', 'video'] as const).map((job) => {
 		const holder = row?.slots[job] ?? '';

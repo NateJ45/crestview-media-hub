@@ -356,9 +356,30 @@ revision and goes again once the hub sends.
    Sheet actions email by themselves, or the Join form does), Wednesday (the snapshot lacks
    Roster D), standby and learning notes and the later emails (no hub words, or a PDF). Reasons
    in docs/SWITCH.md "Still sent by the script".
-8. **Clean-up.** Remove AV defaults (`sound` fallbacks, `SERVICE_SLOT_KEYS` used as "all jobs",
-   `onRota` readers), and add a spec per area that runs its main function for a Creative-only
-   person and expects Creative output.
+8. **Clean-up** (built 2026-12-06, `src/lib/server/creative-cleanup.spec.ts`). Remove AV defaults
+   (`sound` fallbacks, `SERVICE_SLOT_KEYS` used as "all jobs", `onRota` readers), and add a spec
+   per area that runs its main function for a Creative-only person and expects Creative output.
+   Also the cutover gap: with `CREATIVE_IN_HUB` on, a Creative-only person's check-in and training
+   answers stay in the hub for the Creative leads (`creative-forms.ts`, migration 0186; docs/REFERENCE.md
+   "Creative rota in the hub"). Where each audit row ended up:
+
+   | Audit row                                                                             | Outcome                                                                                                                                                                                                              |
+   | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `access.ts` / `hooks.server.ts` `onRota`, To-dos                                      | Fixed: `Access.onRota` is either rota (search scope); To-dos already used `team.enter`.                                                                                                                              |
+   | `admin-data.ts` names, `email-preview-data.ts`                                        | Already fixed for the Creative desk (`creativeRotaNames`); the AV Schedule, Draft and AV email previews keep Roster C on purpose.                                                                                    |
+   | `training-paths.ts`, `people-profile.ts`, paths page, `for-you.ts`, health, directory | Sign-off queue, directory and health already fixed (steps 2, 3); the paths page's "have been told" line fixed; AV People keeps the AV rota (Creative People exists); the check-in reminder stays an AV Roster round. |
+   | `site.gs` Training rows and pick lists, `weekly_email.gs`                             | Left: the script's side (step 0, contract 1.15 and `overlayCreative` cover it).                                                                                                                                      |
+   | Sign-off writes the Sheet only for AV                                                 | Already fixed (step 2).                                                                                                                                                                                              |
+   | `SHEET_TRAINING_JOBS` counts                                                          | Fixed on the church staff overview (both rotas, Photo and Video); the AV Today and the stored daily stats keep the AV four on purpose (a desk's own counts; the stored series keeps its meaning).                    |
+   | `trainingUpdate` with four AV jobs                                                    | Fixed while `CREATIVE_IN_HUB` is on (Photo and Video, kept in the hub); off, unchanged (the script takes four jobs).                                                                                                 |
+   | Rota health and public bench                                                          | Creative bench already on Creative health (step 2); the public "This Sunday" card stays about AV jobs.                                                                                                               |
+   | Default job `sound`                                                                   | Already fixed on the paths page (step 3); the Creative home's "Next up" now offers only Photo and Video paths (`nextStepFrom` `prefer`).                                                                             |
+   | Leading rows (`coordinator` rank, Today, desk, enquiries, alerts)                     | Already fixed (steps 1, 2, 4, 6). Left: "I can make it after all" writes as the first Setup C10 name (the Sheet needs one; the audit keeps the person).                                                              |
+   | `SERVICE_SLOT_KEYS` loops (staff weeks, offers, stats)                                | Left on purpose (the 1.7 rule: an empty Photo or Video is not a gap there); the Creative desk counts its own gaps (step 2).                                                                                          |
+   | Cover candidates, `askableFor`, cascade, swaps                                        | Already fixed (step 2).                                                                                                                                                                                              |
+   | Draft helper and the Sheet's Draft Rota                                               | Left: both are AV; the Creative rota is filled on its own Schedule.                                                                                                                                                  |
+   | This Sunday, help, Friday links, monthly links                                        | Already fixed (steps 3, 7, decision 14); the brief now lists services earliest first with service and job icons. Monthly AV figures stay the script's.                                                               |
+   | `team-focus.ts` no team = AV                                                          | Kept by design.                                                                                                                                                                                                      |
 
 Steps 1 to 3 move no data. Step 5 is the only step that moves rota data, and the Sheet's copy
 stays until Nathan says the hub's has been right.

@@ -31,6 +31,7 @@ export type QueueKey =
 	| 'enquiries'
 	| 'signoffs'
 	| 'interests'
+	| 'creative-forms'
 	| 'away'
 	| 'feedback'
 	| 'flags'
@@ -79,6 +80,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	interests: { kind: 'Interest', when: 'later' },
+	'creative-forms': { kind: 'Answers', when: 'later' },
 	away: { kind: 'Away', when: 'later' },
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
@@ -124,6 +126,7 @@ export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
 	enquiries: null,
 	signoffs: ['av', 'creative'],
 	interests: ['av'],
+	'creative-forms': ['creative'],
 	away: ['av'],
 	feedback: null,
 	flags: null,
@@ -306,6 +309,11 @@ export interface QueueInput {
 	 */
 	/** Asks to link a child, and (adult) links whose child has turned 18. */
 	childAsks?: { id: number; name: string; at: string; adult?: boolean }[];
+	/**
+	 * Check-in and training answers from Creative-only people, kept in the hub while it keeps the
+	 * Creative rota (creative-forms.ts): first name and kind only, the answers on Creative People.
+	 */
+	creativeForms?: { person: string; kind: 'check-in' | 'training'; at: string }[];
 	/** Searches several people made and found nothing for (search.manage). */
 	misses?: { words: string; devices: number }[];
 	/** Questions the answer card did not help with, on three or more devices (search.manage). */
@@ -768,6 +776,23 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					? `/admin/people/${encodeURIComponent(first.rota)}#interests`
 					: '/admin/people',
 			icon: 'plus'
+		});
+	}
+	if (q.creativeForms?.length) {
+		const [first] = q.creativeForms;
+		const one = q.creativeForms.length === 1;
+		const what = (k: string) => (k === 'training' ? 'what they can do' : 'a check-in');
+		out.push({
+			key: 'creative-forms',
+			ago: shortAge(first.at, now),
+			title: one
+				? `${first.person.split(' ')[0]} sent ${what(first.kind)}`
+				: `${q.creativeForms.length} answers from the Creative rota`,
+			detail: one
+				? 'Kept in the hub, not the Sheet. Read it on Creative People.'
+				: `Starting with ${first.person.split(' ')[0]}. Read them on Creative People.`,
+			href: '/admin/creative/people#answers',
+			icon: 'mail'
 		});
 	}
 	if (q.licences?.length) {

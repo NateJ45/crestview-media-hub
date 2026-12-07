@@ -110,7 +110,10 @@ export interface Access {
 	name: string;
 	role: Role;
 	roles: AnyRole[];
-	/** On the Roster with status On rota: has Sundays, sees the team area. */
+	/**
+	 * On a rota: Roster C On rota (AV) or the Creative rota (Roster S, or the hub's own with
+	 * CREATIVE_IN_HUB). Has Sundays, sees the team area. Not "on the AV rota": ask `onAvRota`.
+	 */
 	onRota: boolean;
 	/** Rota names of their live linked children (a guardian). Missing = none. */
 	children?: string[];
@@ -204,7 +207,8 @@ export function accessFor(i: AccessInput): Access | null {
 			name: p.rota,
 			role,
 			roles: rolesOf(role, keep(grants), teamRolesOf(i, p.rota, grants, creative, role)),
-			onRota,
+			// Either rota (step 8 of docs/CREATIVE-SPLIT-PLAN.md): a Creative-only person is on the rota.
+			onRota: onRota || creative,
 			...kids
 		};
 	}
@@ -243,7 +247,7 @@ function childAccess(i: AccessInput): Access | null {
 		name: p.rota,
 		role: 'volunteer',
 		roles: rolesOf('volunteer', [], teamRolesOf(i, p.rota, [], creative, 'volunteer')),
-		onRota
+		onRota: onRota || creative
 	};
 }
 

@@ -67,13 +67,23 @@
 			value: data.often.find((o) => String(o.value) === often)?.label ?? ''
 		},
 		{ label: 'Reach me by', value: contact },
-		{ label: 'Days away', value: awayWords }
+		...(data.hub ? [] : [{ label: 'Days away', value: awayWords }])
 	]);
-	const steps = [
-		'Your answers go onto the Roster, where the leaders plan from.',
-		'The days you ticked are marked away, so nobody puts you on.',
-		'Change your mind? Send this again any time. The newest answers win.'
-	];
+	// Creative-only while the hub keeps the Creative rota: the answers go to the Creative leaders
+	// in the hub (no phone or away part: Mark away and the directory own those).
+	const steps = $derived(
+		data.hub
+			? [
+					'Your answers go to the Creative leaders in the hub.',
+					'Away for a while? Tell a Creative leader, or say so in the note.',
+					'Change your mind? Send this again any time. The newest answers win.'
+				]
+			: [
+					'Your answers go onto the Roster, where the leaders plan from.',
+					'The days you ticked are marked away, so nobody puts you on.',
+					'Change your mind? Send this again any time. The newest answers win.'
+				]
+	);
 </script>
 
 <svelte:head><title>Check in · Crestview Media Team</title></svelte:head>
@@ -92,7 +102,9 @@
 				<Card pad="lg" label="Check in">
 					{#if sent}
 						<EmptyState title="Thank you, that's saved" icon="check">
-							The leaders will see your answers on the Roster.
+							{data.hub
+								? 'The Creative leaders will see your answers in the hub.'
+								: 'The leaders will see your answers on the Roster.'}
 							{#snippet action()}
 								<Button variant="secondary" href="/my">Back to My Sundays</Button>
 							{/snippet}
@@ -134,28 +146,28 @@
 									</ChoiceGroup>
 								</FieldGroup>
 
-								<FieldGroup
-									label="Days away"
-									hint="Tick every day you can't serve. Leave them all free if there are none."
-								>
-									<DayTicks
-										legend="The next Sundays and special services"
-										name="away"
-										days={data.dates}
-										picked={away}
-										ontoggle={toggleAway}
-									/>
-									<Field
-										label="Any longer time away later on?"
-										optional
-										id="ci-later"
-										name="later"
-										maxlength={1000}
-										autocomplete="off"
-										hint="For example: away all of July"
-										bind:value={later}
-									/>
-								</FieldGroup>
+								{#if !data.hub}<FieldGroup
+										label="Days away"
+										hint="Tick every day you can't serve. Leave them all free if there are none."
+									>
+										<DayTicks
+											legend="The next Sundays and special services"
+											name="away"
+											days={data.dates}
+											picked={away}
+											ontoggle={toggleAway}
+										/>
+										<Field
+											label="Any longer time away later on?"
+											optional
+											id="ci-later"
+											name="later"
+											maxlength={1000}
+											autocomplete="off"
+											hint="For example: away all of July"
+											bind:value={later}
+										/>
+									</FieldGroup>{/if}
 
 								<FieldGroup label="Reaching you">
 									<ChoiceGroup legend="Best way to reach you" cols={3}>
@@ -171,16 +183,16 @@
 											/>
 										{/each}
 									</ChoiceGroup>
-									<Field
-										label="Phone number"
-										optional
-										id="ci-phone"
-										name="phone"
-										type="tel"
-										maxlength={40}
-										autocomplete="tel"
-										bind:value={phone}
-									/>
+									{#if !data.hub}<Field
+											label="Phone number"
+											optional
+											id="ci-phone"
+											name="phone"
+											type="tel"
+											maxlength={40}
+											autocomplete="tel"
+											bind:value={phone}
+										/>{/if}
 									<Field
 										label="Anything else we should know?"
 										optional
@@ -202,8 +214,15 @@
 						</form>
 						<ActionBar
 							desktop="inline"
-							note="This goes to the rota Sheet."
-							primary={{ label: 'Send to the rota', type: 'submit', form: 'check-in', busy }}
+							note={data.hub
+								? 'This goes to the Creative leaders.'
+								: 'This goes to the rota Sheet.'}
+							primary={{
+								label: data.hub ? 'Send to the leaders' : 'Send to the rota',
+								type: 'submit',
+								form: 'check-in',
+								busy
+							}}
 						/>
 					{/if}
 				</Card>

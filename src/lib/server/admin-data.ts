@@ -15,7 +15,13 @@ import {
 	type SlotKey,
 	type Training
 } from '#lib/rota-types.js';
-import { SHEET_TRAINING_JOBS, SLOT_INFO, TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
+import {
+	SHEET_TRAINING_JOBS,
+	SLOT_INFO,
+	TRAINING_INFO,
+	TRAINING_JOBS,
+	type TrainingJob
+} from '#lib/admin-info.js';
 import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import {
 	addDays,
@@ -257,15 +263,20 @@ export function jobStats(services: Service[]): JobStat[] {
 
 export interface TrainStat {
 	job: string;
-	tone: 'sound' | 'pp' | 'stream' | 'cam';
+	tone: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	trained: number;
 	learning: number;
 }
 
-/** People trained (and still learning) on each job, from the Training tab. */
-export function trainStats(training: Training[]): TrainStat[] {
-	// Counted from the Training tab, so only the jobs the Sheet has a column for.
-	return SHEET_TRAINING_JOBS.map((key) => {
+/**
+ * People trained (and still learning) on each job, from the Training tab. `jobs` defaults to the
+ * AV desk's four; a whole-team view passes Photo and Video too (`sheetTrainingJobs`).
+ */
+export function trainStats(
+	training: Training[],
+	jobs: readonly TrainingJob[] = SHEET_TRAINING_JOBS
+): TrainStat[] {
+	return jobs.map((key) => {
 		const vals = training.map((t) =>
 			String(t[key] ?? '')
 				.trim()
@@ -280,10 +291,13 @@ export function trainStats(training: Training[]): TrainStat[] {
 	});
 }
 
-/** Anyone trained on at least one job. */
-export function trainedPeople(training: Training[]): number {
+/** Anyone trained on at least one of `jobs` (the AV desk's four unless a whole-team view says). */
+export function trainedPeople(
+	training: Training[],
+	jobs: readonly TrainingJob[] = SHEET_TRAINING_JOBS
+): number {
 	return training.filter((t) =>
-		SHEET_TRAINING_JOBS.some(
+		jobs.some(
 			(k) =>
 				String(t[k] ?? '')
 					.trim()

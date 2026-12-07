@@ -9,11 +9,12 @@
 
 	let { data }: PageProps = $props();
 	const pct = (n: number) => `${Math.round(n * 100)}%`;
+	const sundays = (n: number) => `${n} ${n === 1 ? 'Sunday' : 'Sundays'}`;
 </script>
 
 <AdminHeader>
 	{#snippet meta()}
-		<span class="adm-meta">Last 52 weeks, {data.serviceDays} Sundays</span>
+		<span class="adm-meta">Last 52 weeks, {sundays(data.serviceDays)}</span>
 	{/snippet}
 </AdminHeader>
 
@@ -22,9 +23,9 @@
 		<StatTile
 			label="{b.label}: trained"
 			value={b.trained}
-			hint="{b.learning} learning, {b.needed} wanted. {b.covered} Sundays covered. A Sunday with nobody free: {pct(
-				b.short
-			)}"
+			hint="{b.learning} learning, {b.needed} wanted. {sundays(
+				b.covered
+			)} covered. A Sunday with nobody free: {pct(b.short)}"
 		/>
 	{/each}
 </AutoGrid>

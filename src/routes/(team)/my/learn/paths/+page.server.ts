@@ -20,6 +20,7 @@ import {
 } from '#lib/server/training-paths.js';
 import { firstJob, waitingForSignOff } from '#lib/training-paths.js';
 import { inCreativeWorkspace } from '#lib/server/nav-team.js';
+import { jobTeam, onTeamRota } from '#lib/rota-teams.js';
 import { listPages } from '#lib/server/wiki.js';
 import { liveCourses, passedCourses } from '#lib/server/courses.js';
 import { loadPanicDeck } from '#lib/server/panic-cards.js';
@@ -33,6 +34,13 @@ import {
 	trainingPayload
 } from '#lib/server/forms.js';
 import { formsDeps, requireFormsOn } from '#lib/server/forms-route.js';
+import {
+	CREATIVE_FORM_JOBS,
+	creativeTraining,
+	creativeTrainingDefaults,
+	formsStayInHub,
+	storeCreativeForm
+} from '#lib/server/creative-forms.js';
 import { can } from '#lib/capabilities.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -70,18 +78,19 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		firstJob(list, creative, creative || me?.creativeRota === true);
 	// Jobs where the leaders' queue already lists you for a sign-off (the same test as
 	// `signOffsWaiting`): only there may the path say they "have been told". Nothing is sent.
-	const told =
-		me?.status === 'On rota'
-			? paths
-					.filter((p) =>
-						waitingForSignOff(
-							p.steps,
-							marks.filter((m) => m.job === p.job),
-							row?.[p.job]
-						)
+	// Each job on its own team's rota (a Creative-only person is told about Photo and Video).
+	const told = me
+		? paths
+				.filter((p) => onTeamRota(me, jobTeam(p.job)))
+				.filter((p) =>
+					waitingForSignOff(
+						p.steps,
+						marks.filter((m) => m.job === p.job),
+						row?.[p.job]
 					)
-					.map((p) => p.job)
-			: [];
+				)
+				.map((p) => p.job)
+		: [];
 	return {
 		paths: list,
 		told,
@@ -92,12 +101,22 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			.map((p) => ({ slug: p.slug, title: p.title, jobs: p.jobs })),
 		panic: (deck?.cards ?? []).map((c) => ({ slug: c.slug, title: c.title, job: c.job })),
 		// "Already know this job? Tell us": the training form, only while it is switched on.
+		// Creative-only while the hub keeps the Creative rota: Photo and Video, kept for the
+		// Creative leads (creative-forms.ts), never the Sheet.
 		tell: formsOn
-			? {
-					jobs: [...FORM_JOBS],
-					levels: [...TRAINING_LEVELS],
-					defaults: trainingDefaults(me, training)
-				}
+			? formsStayInHub(env, me)
+				? {
+						jobs: [...CREATIVE_FORM_JOBS],
+						levels: [...TRAINING_LEVELS],
+						defaults: creativeTrainingDefaults(me, training),
+						hub: true
+					}
+				: {
+						jobs: [...FORM_JOBS],
+						levels: [...TRAINING_LEVELS],
+						defaults: trainingDefaults(me, training),
+						hub: false
+					}
 			: null,
 		courses: (await liveCourses(env.DB)).map((c) => ({ slug: c.slug, title: c.title }))
 	};
@@ -128,6 +147,18 @@ export const actions: Actions = {
 			return fail(403, { message: 'Only people on the rota can send this.' });
 		const f = await request.formData();
 		const text = (k: string) => String(f.get(k) ?? '');
+		const rota = locals.rota;
+		const me = (await listPeople(env.DB)).find((p) => p.rota === rota);
+		if (formsStayInHub(env, me)) {
+			const mine = { jobs: { photo: text('photo'), video: text('video') }, note: text('note') };
+			const r = await storeCreativeForm(env.DB, rota, 'training', creativeTraining(mine));
+			if (r.state === 'ok') return { trainingSent: true as const };
+			return fail(r.state === 'invalid' ? 400 : 409, {
+				trainingState: r.state,
+				message: resultMessage(r),
+				values: mine
+			});
+		}
 		const values = {
 			jobs: {
 				camera: text('camera'),
@@ -137,7 +168,6 @@ export const actions: Actions = {
 			},
 			note: text('note')
 		};
-		const rota = locals.rota;
 		const r = await sendForm(formsDeps(), rota, trainingPayload(rota, values));
 		if (r.state === 'ok') return { trainingSent: true as const };
 		return fail(r.state === 'invalid' ? 400 : 409, {

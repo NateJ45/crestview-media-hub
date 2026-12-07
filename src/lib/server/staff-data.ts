@@ -2,11 +2,12 @@
 // Rota names of the people serving are shown (first names, as on the printed rota); never
 // an email, a phone number, an away date or who cannot make it. Counts only for enquiries.
 import { NOT_NEEDED, SERVICE_SLOT_KEYS, type Service, type SlotKey } from '#lib/rota-types.js';
-import { SLOT_INFO } from '#lib/admin-info.js';
+import { SLOT_INFO, sheetTrainingJobs } from '#lib/admin-info.js';
+import { onAnyRota } from '#lib/rota-teams.js';
 import { serviceDayFor } from '#lib/service-day.js';
 import { addDays, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
 import { confirmationsFor, slotStates, swapEntries } from './confirmations.js';
-import { ADMIN_WEEKS, onRota, trainStats, trainedPeople } from './admin-data.js';
+import { ADMIN_WEEKS, trainStats, trainedPeople } from './admin-data.js';
 import { listPages } from './wiki.js';
 
 export type StaffSlotStatus = 'confirmed' | 'not-yet' | 'open';
@@ -118,9 +119,11 @@ export async function staffData(db: D1Database, today: string, now = new Date())
 		weeks,
 		openTotal: weeks.reduce((n, w) => n + w.open, 0),
 		neededTotal: weeks.reduce((n, w) => n + w.needed, 0),
-		onRotaCount: onRota(people).length,
-		trainStats: trainStats(training),
-		trainedCount: trainedPeople(training),
+		// The whole Media Team (step 8 of docs/CREATIVE-SPLIT-PLAN.md): either rota, and Photo and
+		// Video beside the AV jobs once the rota copy has them.
+		onRotaCount: people.filter(onAnyRota).length,
+		trainStats: trainStats(training, sheetTrainingJobs(meta?.trainingJobs)),
+		trainedCount: trainedPeople(training, sheetTrainingJobs(meta?.trainingJobs)),
 		enquiries30: await recentEnquiryCount(db, since),
 		guides: pages
 			.filter((p) => !p.parentId)

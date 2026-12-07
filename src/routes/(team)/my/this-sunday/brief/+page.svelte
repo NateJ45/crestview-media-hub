@@ -30,12 +30,12 @@
 		<Card title="Times and who is on" pad="flush">
 			<ul class="ui-list">
 				{#each b.times as t (t.name)}
-					<ListRow sem="shoots" title={`${t.name} service`} meta={t.time} />
+					<ListRow sem="services" title={`${t.name} service`} meta={t.time} />
 				{/each}
-				{#if b.note}<ListRow sem="shoots" title="Special service" meta={b.note} />{/if}
+				{#if b.note}<ListRow sem="services" title="Special service" meta={b.note} />{/if}
 				{#each crew as c (c.job)}
 					<ListRow
-						sem="shoots"
+						sem={`job-${c.job}`}
 						title={word(c.job)}
 						meta={c.you ? 'You' : c.name || 'Nobody named'}
 					/>
