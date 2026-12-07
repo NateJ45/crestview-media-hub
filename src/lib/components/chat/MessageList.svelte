@@ -144,6 +144,18 @@
 		return { destroy: () => seen.disconnect() };
 	}
 
+	// The hover bar sits above its row; on the topmost row in view that is outside the list, so it
+	// drops down far enough to be seen and pressed.
+	function barInView(e: Event) {
+		const row = (e.target as Element).closest<HTMLElement>('li.msg');
+		const bar = row?.querySelector<HTMLElement>('.pill');
+		if (!row || !bar || !list) return;
+		const over =
+			list.getBoundingClientRect().top - (row.getBoundingClientRect().top + bar.offsetTop);
+		const was = parseFloat(row.style.getPropertyValue('--bar-drop')) || 0;
+		row.style.setProperty('--bar-drop', `${Math.max(0, over + was)}px`);
+	}
+
 	// New messages keep the end in view if the reader is near it; a #m<id> link opens at that one.
 	let lastHighlight: number | null = null;
 	$effect(() => {
@@ -362,7 +374,15 @@
 </script>
 
 <div class="frame">
-	<div class="scroll" bind:this={list} use:keepEnd {onscroll}>
+	<div
+		class="scroll"
+		bind:this={list}
+		use:keepEnd
+		{onscroll}
+		onpointerover={barInView}
+		onfocusin={barInView}
+		role="presentation"
+	>
 		{#if !feed.loaded && !feed.gone}
 			<div class="loading"><Skeleton variant="rows" lines={4} label="Loading messages" /></div>
 		{/if}
@@ -1148,7 +1168,7 @@
 	   thread, then the ••• menu. It shows on hover or focus inside and slides up a little. */
 	.pill {
 		position: absolute;
-		top: calc(var(--s-4) * -1);
+		top: calc(var(--s-4) * -1 + var(--bar-drop, 0px));
 		inset-inline-end: var(--s-3);
 		z-index: var(--z-menu);
 		display: flex;
@@ -1170,6 +1190,12 @@
 		opacity: 1;
 		transform: none;
 		pointer-events: auto;
+	}
+	/* One bar at a time: a row that kept focus (after an edit, say) gives way to the one under
+	   the mouse, unless its own menu is open. */
+	.msgs:has(.msg:hover) .msg:not(:hover):not(:has(:popover-open)) .pill {
+		opacity: 0;
+		pointer-events: none;
 	}
 	.quickrow {
 		display: flex;

@@ -16,8 +16,8 @@
 
 <div class="stack">
 	<p class="adm-meta">
-		Where each person is in each published course. Passing the quiz is what counts. Scroll sideways
-		to see every course.
+		Where each person is in each published course. Passing the final exam is what counts. Scroll
+		sideways to see every course.
 	</p>
 	{#if grid.courses.length === 0}
 		<EmptyState title="No courses are published yet" icon="book">

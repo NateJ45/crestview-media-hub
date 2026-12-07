@@ -54,10 +54,12 @@
 		flat?: boolean;
 	} = $props();
 
+	// Order questions the person has moved on from: the order shown is then their answer.
+	let passed = $state<string[]>([]);
 	const isAnswered = (x: PublicQuestion) => {
 		const a = answers[x.id];
-		// An order question always has an order.
-		if (x.type === 'order') return true;
+		// An order question counts once a row is moved, or once it has been left as it is.
+		if (x.type === 'order') return a !== undefined || passed.includes(x.id);
 		if (x.type === 'many') return Array.isArray(a) && a.length > 0;
 		return a !== undefined;
 	};
@@ -70,6 +72,7 @@
 		labelFor ? labelFor(x, i) : `Question ${i + 1} of ${total}`;
 
 	async function go(to: number) {
+		if (current?.type === 'order' && !passed.includes(current.id)) passed.push(current.id);
 		step = Math.max(0, Math.min(total - 1, to));
 		await tick();
 		// The keyboard and the screen reader land on the question's own label.
@@ -88,7 +91,8 @@
 			bar = { primary: send, note };
 			return;
 		}
-		const open = isAnswered(current);
+		// There is always an order to send, so it never holds the button.
+		const open = current.type === 'order' || isAnswered(current);
 		const wait = open
 			? {}
 			: {

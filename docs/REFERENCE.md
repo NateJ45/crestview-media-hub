@@ -629,6 +629,7 @@ Each week (usually Wednesday) the worship planner emails the orders of worship (
 - **Which day the order is for** (`orderDay` in `src/lib/server/team-order.ts`): the next service day, except that a coming special service with no worship documents of its own (a Saturday concert) does not hide Sunday's order: the order pages and the documents cards then show the usual service that follows within seven days. A special service with its own documents, or one that is today, keeps the page. This Sunday's team boards still follow the next rota row.
 - **Pages**: `/my/this-sunday` has the documents card (a PDF opens in the browser, Word downloads, "Received Wednesday 1:13pm", or "Usually here by Wednesday evening"). `/my/this-sunday/order` shows this Sunday's order with the usual order's cues per item and the blocking chart, else the usual order. Files at `/worship/<id>` (`worship.read`: the team and church staff).
 - **Fixing a wrong file** (`/admin/worship`, `worship.manage`): archive or bring back, move to another Sunday, service or kind, read again. Archive, never delete.
+- **"Add a file" checks the first bytes** match the name (`looksLikeItsName`: PDF, docx, doc). The email import is not checked.
 - **Tests**: `src/lib/worship.spec.ts` and `src/lib/server/worship-docs.spec.ts`, `src/lib/worship-text.spec.ts` and `src/lib/server/pdf-text.spec.ts`, with placeholder Word and PDF files built in the test (`docx.testutil.ts`, `pdf.testutil.ts`: packed, plain-font and unreadable PDFs). Never put a real order of worship in the repo.
 
 ## Planning Center (2026-12-04, off)
@@ -708,7 +709,8 @@ audit rows hold ids and counts only. `src/lib/prep.ts` (rules, cleaning, dates) 
   default, on the church clock), a status (Waiting, In, Not needed) and who it is from (a role or
   first name). "Add the usual four" adds slides, scripture, a video and announcements once. A
   waiting thing due within a day (or already past) is one "Needs you" row (`prep`, `needsForQueue`,
-  also in the rail count). "Waiting" is neutral: never red. No link to the Planning Center plan yet:
+  also in the rail count). A Sunday's rows leave once its services are
+  over (`service-day.ts`); the prep page still lists them. "Waiting" is neutral: never red. No link to the Planning Center plan yet:
   add one when that read lands, never depend on it.
 - **Announcement loop** (`/admin/prep/loop`, `loop.manage`; player `/loop`, `loop.view`): slides and
   clips from the library, each with a start and end date, an order (Earlier and Later buttons, no
@@ -911,6 +913,7 @@ Two leader pages, `songs.manage` and `licences.manage` (coordinators and admins)
 - **Where songs come from** (`SuggestionSource` in `server/licensing.ts`): a leader types them, or taps one the stored orders of worship name. `orderSource` reads `worship_docs` (`parseOrder`) and offers only an item the reader called a song AND that printed a title, never a sermon or reading heading; each is added by a leader with "Streamed" and "Recorded" ticked as they were (never automatic, and the `suggest` action only accepts a title, day and service that are really in the suggestions). **The Planning Center read had not merged** (branch `claude/dreamy-heyrovsky-8c0294` had no commits) so the seam is empty: when it lands, add a `SuggestionSource` named `planning-center` returning `{ title, date, service, source, heading }` and list it in `suggestionSources`; the page, the one-press add and the de-duplication are shared. The `source` column already allows it.
 - **Report and CCLI file**: a date range (default the last six months, `?from=&to=`), counts per song (times sung, streamed, recorded, first and last), and `/admin/songs/csv` (one row per song for the CCLI reporting site; `?rows=uses` one row per use). Cells that start with `=`, `+`, `-` or `@` are quoted so a spreadsheet never runs them (`csvCell`). A streamed or recorded song whose cover is "not checked" gets a calm note above the report (neutral, never red, never a block).
 - **Licences** (`/admin/licences`, Setup's `also`): name, what it covers, renewal date, who looks after it (a role in words, never a person), the provider's public https page (no query string, no sign-in details). `looksPrivate` refuses a price, "password", "login", "account number", "api key" or "token" in any text field, and the form says so. A "Needs you" row (`licences`, kind Licence, `licences.manage` only, and the rail count) appears for a licence renewing within 30 days (`RENEWAL_NOTICE_DAYS`) or past its date; undated ones never do. Changing the date after renewing clears it. Specs: `src/lib/server/licensing.spec.ts` (placeholder songs and licences only).
+- **Removing a use** offers Undo (`restoreUse`, `songs.manage`, audited); it is refused if the same song has been logged for that service again since.
 
 ## Gear, faults and panic cards
 
@@ -1732,6 +1735,7 @@ A leader (`learning.assign`, coordinators and admins) gives a course, a guide, a
 - The recap shows the day's stream line and links to the report; `recapWords` adds "The livestream" to the starting words for leaders who hold `stream.read`.
 - How the stream itself ran ("The stream ran 1h 12m, no dropped frames", "The stream stopped at 10:42 am") comes from the booth bridge's OBS timeline: `streamHealthOn` reads `booth_events` through `streamEvents` and `streamSummary` (counts and times only) and shows a "From the booth" card; nothing is copied into `stream_stats`. Empty when OBS never streamed that day.
 - Never public: no viewer counts on `/watch` or any public page, no viewer names or comment text anywhere, nothing in search, For you or push.
+- **Correct or remove a row** (`stream.edit`): "Edit" opens the same sheet with the Sunday, service and platform held still; "Remove" offers Undo (`restoreStreamRow`, audited).
 
 ## Library flags and the cover list (2026-11-29)
 

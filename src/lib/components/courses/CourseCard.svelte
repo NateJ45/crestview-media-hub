@@ -62,7 +62,7 @@
 			label="Lessons done"
 			tone={tone ?? undefined}
 			status={progress.passed
-				? 'Quiz passed'
+				? 'Exam passed'
 				: progress.best !== null
 					? `Best exam score ${progress.best}%`
 					: undefined}
