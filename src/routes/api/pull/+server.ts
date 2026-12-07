@@ -19,6 +19,7 @@ import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { runHubEvents } from '#lib/server/hub-run.js';
 import { runPullLines } from '#lib/server/chat-lines.js';
 import { runCreativeMail } from '#lib/server/creative-mail.js';
+import { runFridayMail } from '#lib/server/friday-mail.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
 import { refreshVerseCache } from '#lib/server/bible-api.js';
@@ -84,6 +85,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Creative emails: the shoot-week email and leader alerts (CREATIVE_EMAILS on only; never
 		// throws, once each).
 		waitUntil(runCreativeMail(env.DB, env));
+		// The Friday reminder from the hub (MAIL_FRIDAY on only; never throws, once each).
+		waitUntil(runFridayMail(env.DB, env));
 		// Away dates, hub first (AWAY_HUB on): once a day, count where the hub and the Sheet
 		// differ. Changes nothing on either side, never throws.
 		waitUntil(maybeCheckAway(env.DB, awayHubOn(env)));

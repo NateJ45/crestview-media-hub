@@ -1,0 +1,134 @@
+// The Friday reminder sent by the hub (docs/CREATIVE-SPLIT-PLAN.md "Moving off the Sheet script",
+// docs/REFERENCE.md "Friday reminder from the hub", docs/SWITCH.md). The same email POST
+// /api/emails builds for the script, to everyone holding a job on the coming Sunday's row, from
+// Friday 9 in church time. Standby and learning notes are the script's and are not built here.
+//
+// Off unless the Worker secret MAIL_FRIDAY is exactly "on", the mail service is configured (never
+// the relay: its caps and sender name are the Creative team's) and LINK_SECRET can sign the
+// buttons. The hub cannot tell whether the script's trigger is still on, so the trigger
+// `sendFridayReminders` must be deleted at switch-on. Called only from the 5-minute pull, never
+// throws, once per person per date (`creative_mail`, kind 'friday'). Never logs a name or address.
+import { isBareEmail } from '#lib/contact-link.js';
+import { churchTime } from '#lib/push-rules.js';
+import { SERVICE_SLOT_KEYS, type Person } from '#lib/rota-types.js';
+import { jobsOf } from '#lib/team.js';
+import { claim, deliver } from './creative-mail.js';
+import { listPeople, servicesInRange, addDays } from './db.js';
+import { buildEmailFor, emailCopyFor } from './email-preview-data.js';
+import { esc } from './email-previews.js';
+import { KINDS, linksFor, type GoEnv } from './go-links.js';
+import { childFirstName } from './guardians.js';
+import { mailTransport, type Mail, type MailDeps, type MailEnv } from './mail.js';
+import { publicOrigin } from './origin.js';
+
+const FRIDAY = 5;
+const FROM_HOUR = 9;
+const TO_HOUR = 20;
+const PER_RUN = 20;
+export const FRIDAY_FROM_NAME = 'Crestview Media Team';
+
+export type FridayMailEnv = MailEnv & GoEnv & { MAIL_FRIDAY?: string; CREATIVE_IN_HUB?: string };
+
+export const fridayMailOn = (env: FridayMailEnv): boolean =>
+	env.MAIL_FRIDAY === 'on' && mailTransport(env) === 'api' && !!env.LINK_SECRET;
+
+const key = (s: string) => s.trim().toLowerCase();
+
+/** The script's recipient rule: their own address, else the guardian in Roster T. */
+export function fridayRecipient(
+	person: Person,
+	people: readonly Person[]
+): { to: string; child?: string } | null {
+	const own = key(person.email);
+	if (own) return isBareEmail(own) ? { to: own } : null;
+	const guardian = (person.guardian ?? '').trim();
+	const to = guardian.includes('@')
+		? key(guardian)
+		: key(people.find((p) => key(p.rota) === key(guardian))?.email ?? '');
+	return guardian && isBareEmail(to) ? { to, child: childFirstName(person.rota) } : null;
+}
+
+function forGuardian(mail: Mail, child: string): Mail {
+	const line = `This email is for ${child}. You get it as their guardian.`;
+	const p = `<p>${esc(line)}</p>`;
+	return {
+		...mail,
+		subject: `For ${child}: ${mail.subject}`.slice(0, 150),
+		text: `${line}
+
+${mail.text}`,
+		html: /<body[^>]*>/.test(mail.html)
+			? mail.html.replace(/<body[^>]*>/, (m) => m + p)
+			: p + mail.html
+	};
+}
+
+/** The 5-minute pull. Returns how many went. Never throws; off does nothing at all. */
+export async function runFridayMail(
+	db: D1Database,
+	env: FridayMailEnv,
+	now = new Date(),
+	deps: MailDeps = {}
+): Promise<number> {
+	if (!fridayMailOn(env)) return 0;
+	let sent = 0;
+	try {
+		const t = churchTime(now);
+		if (t.weekday !== FRIDAY || t.hour < FROM_HOUR || t.hour >= TO_HOUR) return 0;
+		const origin = publicOrigin(env);
+		if (!origin) return 0;
+		const sunday = addDays(t.day, 2);
+		// The Sunday's first row only (its id is the plain date): a later special has its own reminder.
+		const row = (await servicesInRange(db, sunday, sunday)).find((s) => s.id === sunday);
+		if (!row) return 0;
+		const [people, copy] = await Promise.all([listPeople(db), emailCopyFor(db, 'friday')]);
+		// A test send is claimed apart, so switching test mode off still reaches people.
+		const kind = env.MAIL_TEST_TO?.trim() ? 'friday-test' : 'friday';
+		let tried = 0;
+		for (const person of people) {
+			if (tried >= PER_RUN) break;
+			const jobs = jobsOf(row, person.rota);
+			if (!jobs.length) continue;
+			// With the Creative rota in the hub, a Photo or Video only person gets no Friday email.
+			if (
+				env.CREATIVE_IN_HUB === 'on' &&
+				!SERVICE_SLOT_KEYS.some((k) => key(row.slots[k] ?? '') === key(person.rota))
+			)
+				continue;
+			const reader = fridayRecipient(person, people);
+			if (!reader) continue;
+			const links = await linksFor(env, person.rota, row.id, KINDS, now.getTime());
+			const { preview } = await buildEmailFor(db, env, {
+				person: person.rota,
+				kind: 'friday',
+				row,
+				today: t.day,
+				url: new URL(origin),
+				links,
+				copy
+			});
+			if (!preview || !(await claim(db, kind, sunday, person.rota, now))) continue;
+			tried++;
+			const base: Mail = {
+				to: reader.to,
+				fromName: FRIDAY_FROM_NAME,
+				subject: preview.subject,
+				text: preview.text,
+				html: preview.html
+			};
+			const mail = reader.child ? forGuardian(base, reader.child) : base;
+			if (await deliver(db, env, kind, sunday, person.rota, mail, deps)) sent++;
+		}
+		// Counts only, never who: /admin/emails/history.
+		if (tried)
+			await db
+				.prepare(
+					`INSERT INTO email_sends (kind, purpose, people, built, subject, at) VALUES ('friday', ?, ?, ?, ?, ?)`
+				)
+				.bind(kind === 'friday' ? 'send' : 'preview', tried, sent, copy.subject, now.toISOString())
+				.run();
+	} catch (e) {
+		console.error('[friday mail] did not run', (e as Error).name);
+	}
+	return sent;
+}

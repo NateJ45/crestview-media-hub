@@ -258,6 +258,10 @@ Step 4 of `docs/CREATIVE-SPLIT-PLAN.md` (option B): the hub can send the sign-in
 - Not moved yet: the AV Wednesday, Friday and monthly emails and AV leader alerts stay the script's (plan step 7). The Creative emails are the hub's own ("Creative emails" below).
 - Tests: `src/lib/server/mail.spec.ts` (off with no request, the API shape, the API winning over the relay, refusals of both transports, nothing logged, test mode, routing by team, and each fallback to the script). Fake `fetch` and a fake Sheet only; placeholder addresses at example.org.
 
+### Friday reminder from the hub (built 2026-12-06, off)
+
+`src/lib/server/friday-mail.ts`, called only from the 5-minute pull. Off unless `MAIL_FRIDAY` is exactly `on`, the mail service is configured (`MAIL_API_KEY` and `MAIL_FROM`; never the relay) and `LINK_SECRET` is set. On a Friday from 9 am to 8 pm church time it sends the same email `POST /api/emails` builds, to everyone with a job on the coming Sunday's first row, at their own address or, with none, the guardian in Roster T ("For Sam: ..."). With `CREATIVE_IN_HUB` on, a Photo or Video only person gets none. Once per person per Sunday by a guarded insert in `creative_mail` (kind `friday`; `friday-test` in test mode), 20 a pull, 3 tries; counts go to `email_sends`. It reads the mirror, so it is as fresh as the last pull. The script's trigger must be deleted at switch-on: docs/SWITCH.md "Friday reminder from the hub".
+
 ### Creative emails (built 2026-12-06, off)
 
 Step 6 of `docs/CREATIVE-SPLIT-PLAN.md`. `src/lib/server/creative-mail.ts`, table `creative_mail` (migration 0185, app-owned). Off unless the Worker secret `CREATIVE_EMAILS` is exactly `on` AND a sender is configured ("Hub mail"): off, the pull reads, writes and sends nothing for it. Only the 5-minute pull calls `runCreativeMail`; it never throws and never logs a name, address or body. How to turn it on: docs/SWITCH.md "Creative emails".

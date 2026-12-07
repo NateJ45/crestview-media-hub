@@ -355,8 +355,9 @@ export const alertMail = (a: Alert, to: string, origin: string): Mail =>
 
 // ---------- once each ----------
 
-/** The one guarded insert (or a retry of a failed one). True = this run sends it. */
-async function claim(
+/** The one guarded insert (or a retry of a failed one). True = this run sends it. The table
+ *  is shared with the hub's Friday reminder (friday-mail.ts, kind 'friday'). */
+export async function claim(
 	db: D1Database,
 	kind: string,
 	ref: string,
@@ -378,9 +379,9 @@ async function claim(
 	return !!r.meta.changes;
 }
 
-async function deliver(
+export async function deliver(
 	db: D1Database,
-	env: CreativeMailEnv,
+	env: MailEnv,
 	kind: string,
 	ref: string,
 	person: string,
