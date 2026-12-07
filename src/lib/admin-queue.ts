@@ -35,6 +35,8 @@ export type QueueKey =
 	| 'feedback'
 	| 'flags'
 	| 'clips'
+	| 'posts'
+	| 'reviews'
 	| 'licences'
 	| 'children'
 	| 'shoots'
@@ -81,6 +83,8 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
+	posts: { kind: 'Social', when: 'later' },
+	reviews: { kind: 'Video', when: 'later' },
 	licences: { kind: 'Licence', when: 'later' },
 	children: { kind: 'Child', when: 'later' },
 	shoots: { kind: 'Shoot', when: 'later' },
@@ -124,6 +128,8 @@ export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
 	feedback: null,
 	flags: null,
 	clips: ['creative'],
+	posts: ['creative'],
+	reviews: ['creative'],
 	licences: ['av'],
 	children: ['av'],
 	shoots: ['creative'],
@@ -340,6 +346,9 @@ export interface QueueInput {
 	 * only): first names, nothing else. The hub only keeps dates; the policy is the church's.
 	 */
 	safeguarding?: { soon: string[]; lapsed: string[] };
+	/** The Creative desk's social work (decision 9): counts only. */
+	posts?: number;
+	reviews?: number;
 	/** The clock for the ages on rows (ms). Default: now. */
 	now?: number;
 }
@@ -842,6 +851,24 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			),
 			detail: 'The Creative team marked them. A post from a clip cannot be ready without the OK.',
 			href: '/admin/content/social/clips',
+			icon: 'clock'
+		});
+	}
+	if (q.reviews) {
+		out.push({
+			key: 'reviews',
+			title: n(q.reviews, 'video waiting for review', 'videos waiting for review'),
+			detail: 'The newest version has no answer yet.',
+			href: '/my/social/reviews',
+			icon: 'clock'
+		});
+	}
+	if (q.posts) {
+		out.push({
+			key: 'posts',
+			title: n(q.posts, 'post due this week', 'posts due this week'),
+			detail: "On this week's social desk, not posted yet.",
+			href: '/my/social',
 			icon: 'clock'
 		});
 	}

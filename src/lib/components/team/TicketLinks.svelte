@@ -11,7 +11,8 @@
 		date,
 		checklist = null,
 		swap = '',
-		crew = ''
+		crew = '',
+		brief = false
 	}: {
 		/** The ticket's own day: the team and order links open that day, not this week's. */
 		date: string;
@@ -21,6 +22,8 @@
 		swap?: string;
 		/** This Sunday's crew room id (team chat on and the room open), '' for none. */
 		crew?: string;
+		/** A Photo or Video Sunday: one way into the Sunday brief, no booth team or order links. */
+		brief?: boolean;
 	} = $props();
 
 	type Way = {
@@ -37,8 +40,12 @@
 				words: 'Checklist',
 				sub: checklist.steps > 0 ? `${checklist.done} of ${checklist.steps} done` : undefined
 			},
-			{ href: `/my/this-sunday?date=${date.slice(0, 10)}`, icon: 'team', words: "Who's on" },
 			{
+				href: `/my/this-sunday?date=${date.slice(0, 10)}`,
+				icon: 'team',
+				words: brief ? 'Sunday brief' : "Who's on"
+			},
+			!brief && {
 				href: `/my/this-sunday/order?date=${date.slice(0, 10)}&back=home`,
 				icon: 'slides',
 				words: 'Order of service'

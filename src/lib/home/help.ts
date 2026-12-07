@@ -7,6 +7,9 @@ import type { ModuleDef } from './types.js';
 export const help: ModuleDef = {
 	id: 'help',
 	build({ person, data }) {
+		// The Creative workspace's door goes to the kit bag and Creative help (/my/help/creative).
+		if (person.workspace === 'creative')
+			return can(person.roles, 'shoots.read') ? { kind: 'help', cards: 0, creative: true } : null;
 		const av = person.teams.some((t) => t.team === 'av');
 		const coordinator = can(person.roles, 'rota.read');
 		if (!av && !coordinator) return null;

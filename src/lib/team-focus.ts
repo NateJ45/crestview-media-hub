@@ -158,6 +158,14 @@ export function currentTeam(
 	return teams.find((t) => t === stored) ?? teams[0];
 }
 
+/** The workspace on screen from the layout's data, or undefined when there is only one frame. */
+export function viewTeam(
+	data: { myRoles?: readonly AnyRole[]; navTeam?: string | null },
+	pathname: string
+): WorkspaceTeam | undefined {
+	return currentTeam(pathname, workspaceTeams(data.myRoles), data.navTeam);
+}
+
 /** The team ids a person's roles say they are on (team roles ride in `myRoles`). */
 export function teamsOfRoles(roles: readonly AnyRole[] | undefined, youthOn = true): TeamId[] {
 	const r = (roles ?? []) as readonly string[];

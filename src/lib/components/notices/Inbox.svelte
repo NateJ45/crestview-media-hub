@@ -18,6 +18,7 @@
 	import { postQuietly } from './send.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { FILTERS, inFilter, isFilter, sortForBell, type NoticeItem } from '#lib/notices.js';
+	import { viewTeam } from '#lib/team-focus.js';
 	import { answerWords } from '#lib/meetings.js';
 	import type { ComingItem } from '#lib/coming-up.js';
 
@@ -27,6 +28,8 @@
 		today
 	}: { items: NoticeItem[]; coming: Promise<ComingItem[]>; today: string } = $props();
 
+	// The workspace's own team first (order only).
+	const team = $derived(viewTeam(page.data, page.url.pathname));
 	const asked = $derived(page.url.searchParams.get('g'));
 	const filter = $derived(isFilter(asked) ? asked : 'all');
 	const key = $derived(page.url.searchParams.get('item'));
@@ -49,7 +52,7 @@
 		i.unread || i.priority === 'answer' || kept.has(i.key) || held.has(i.key);
 	const sections = $derived(
 		[
-			{ id: 'new', label: 'New and waiting', items: sortForBell(shown.filter(fresh)) },
+			{ id: 'new', label: 'New and waiting', items: sortForBell(shown.filter(fresh), team) },
 			{ id: 'earlier', label: 'Earlier', items: shown.filter((i) => !fresh(i)) }
 		].filter((s) => s.items.length > 0)
 	);

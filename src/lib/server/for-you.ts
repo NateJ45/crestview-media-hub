@@ -11,6 +11,8 @@
 //
 // Read state: for_you_seen.seen_at is a forward-only cursor ("Mark all read");
 // notification_reads marks single items. Unread = neither.
+import { KIND_TEAM } from '#lib/notices.js';
+import { slotTeam } from '#lib/rota-teams.js';
 import { jobTeam } from '#lib/rota-teams.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { deliveredFor } from './media-requests.js';
@@ -156,6 +158,7 @@ const confirmNext: ForYouSource = {
 				title: yes ? `You said you'll be there, ${day(id)}` : `Will you be there ${day(id)}?`,
 				detail: `${jobs}.`,
 				href: '/my',
+				team: row.jobs.every((j) => slotTeam(j) === 'creative') ? 'creative' : 'av',
 				priority: yes ? 'fyi' : 'answer',
 				read: yes,
 				action: yes ? undefined : { type: 'confirm', serviceId: id },
@@ -255,6 +258,7 @@ const asksForMe: ForYouSource = {
 				at: r.asked_at,
 				title: `Can you cover ${jobWords(r.slot)} on ${day(r.service_id)}?`,
 				detail: `${r.asked_by} asked you.`,
+				team: slotTeam(r.slot),
 				href: '/my',
 				action: { type: 'cover', requestId: r.id },
 				lines: ['Yes puts you on the rota. No hands it back to the leaders.']
@@ -1534,6 +1538,7 @@ async function buildForYou(
 		.flat()
 		.map(({ read, priority, ...i }) => ({
 			...i,
+			...((i.team ?? KIND_TEAM[i.kind]) ? { team: i.team ?? KIND_TEAM[i.kind] } : {}),
 			priority: priority ?? kindMeta(i.kind).priority,
 			unread: !read && !reads.has(i.key) && (i.at === '' || i.at > cursor)
 		}))

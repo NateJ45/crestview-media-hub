@@ -2,6 +2,9 @@
 // here. Three layers: the panic cards (the viewer's own job first), "Look it up" (the
 // troubleshooting guides for their jobs), and "Report it" (the problem form).
 import { env } from 'cloudflare:workers';
+import { redirect } from '@sveltejs/kit';
+import { inCreativeWorkspace } from '#lib/server/nav-team.js';
+import { personKey } from '#lib/server/person-key.js';
 import { can } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
 import { myReports } from '#lib/server/my-faults.js';
@@ -11,6 +14,20 @@ import { fixesFor } from '#lib/team-morning.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
+	// Creative help instead: always without booth gear, and by default in the Creative workspace
+	// (a link to a booth card still opens the card).
+	if (
+		can(locals.roles, 'shoots.read') &&
+		(!can(locals.roles, 'gear.read') ||
+			(!url.searchParams.has('card') &&
+				!url.searchParams.has('view') &&
+				(await inCreativeWorkspace(
+					env.DB,
+					{ roles: locals.roles, person: personKey(locals) },
+					'/my/help'
+				))))
+	)
+		redirect(303, '/my/help/creative');
 	const { rota } = requireCan(locals, 'gear.read', url);
 	const jobs = await viewerJobs(env.DB, rota, todayIso());
 	const [deck, reports] = await Promise.all([

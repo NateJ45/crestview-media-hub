@@ -28,12 +28,16 @@
 	import { rise } from '#lib/motion.js';
 	import {
 		faceKey,
+		DIRECTORY_SORTS,
 		filterPeople,
+		sortPeople,
+		type DirectorySort,
 		JOB_ICONS,
 		telHref,
 		type DirectoryFilter,
 		type DirectoryPerson
 	} from '#lib/profiles.js';
+	import { viewParam } from '#lib/view-param.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 
 	let {
@@ -50,6 +54,15 @@
 	} = $props();
 
 	let filter = $state<DirectoryFilter>('all');
+	// The sort only re-orders the list already loaded, so it lives in the address and never asks
+	// the server (view-param.ts).
+	const sort = $derived(viewParam(page.url, 'sort', DIRECTORY_SORTS, 'name'));
+	function sortBy(value: DirectorySort) {
+		const url = new URL(page.url.href);
+		if (value === 'name') url.searchParams.delete('sort');
+		else url.searchParams.set('sort', value);
+		void goto(url.pathname + url.search, { reset: false, replaceState: true });
+	}
 	let query = $state('');
 
 	const TEAMS: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
@@ -73,15 +86,9 @@
 			...[...jobs.values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 		].map((c) => ({ ...c, count: filterPeople(data.people, c.id, '').length }));
 	});
-	// By name; under a team chip that team's leads come first.
+	// Under a team chip that team's leads come first.
 	const leadTeam = $derived(filter.startsWith('team:') ? (filter.slice(5) as TeamId) : null);
-	const shown = $derived(
-		filterPeople(data.people, filter, query).sort(
-			(a, b) =>
-				(leadTeam ? Number(b.leads.includes(leadTeam)) - Number(a.leads.includes(leadTeam)) : 0) ||
-				a.name.localeCompare(b.name, 'en-US')
-		)
-	);
+	const shown = $derived(sortPeople(filterPeople(data.people, filter, query), sort, leadTeam));
 	// Staff hold no jobs and are on no team, so a team, job or AV leaders filter hides them; the
 	// name box finds them by name or job title.
 	const staffShown = $derived(filter === 'all' ? filterStaff(data.staff ?? [], query) : []);
@@ -105,13 +112,20 @@
 	// entry so the browser's Back button closes the profile; closing replaces it, so
 	// Back never reopens it.
 	const stay = { reset: false };
+	// Keeps the sort in the address while the profile opens and closes.
+	function withWho(name: string | null) {
+		const url = new URL(page.url.href);
+		if (name === null) url.searchParams.delete('who');
+		else url.searchParams.set('who', name);
+		return url.pathname + url.search;
+	}
 	function openPerson(e: MouseEvent, p: DirectoryPerson) {
 		if (e.metaKey || e.ctrlKey || e.shiftKey) return;
 		e.preventDefault();
-		void goto(hrefFor(p), stay);
+		void goto(withWho(p.rota), stay);
 	}
 	function setOpen(open: boolean) {
-		if (!open && who) void goto('/my/team', { ...stay, replaceState: true });
+		if (!open && who) void goto(withWho(null), { ...stay, replaceState: true });
 	}
 	// The row's menu (DESIGN.md "Context menus"): only what the profile already offers. Contact
 	// items exist only where the person shares that detail, so nothing here can be refused.
@@ -176,6 +190,10 @@
 					onclick={() => (filter = c.id)}
 				/>
 			{/each}
+		</ChipRow>
+		<ChipRow label="Sort">
+			<Chip label="Name A to Z" selected={sort === 'name'} onclick={() => sortBy('name')} />
+			<Chip label="By team" selected={sort === 'team'} onclick={() => sortBy('team')} />
 		</ChipRow>
 	</div>
 

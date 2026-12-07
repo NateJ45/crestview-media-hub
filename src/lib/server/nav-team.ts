@@ -24,6 +24,21 @@ export async function workspaceFor(
 	return currentTeam(pathname, teams, await getNavTeam(db, who.person));
 }
 
+/**
+ * Is this page drawn in the Creative workspace? Creative-only people are always in it; someone with
+ * both is in it when their stored choice (or the page's own team) says so.
+ */
+export async function inCreativeWorkspace(
+	db: D1Database,
+	who: { roles: readonly AnyRole[]; person: string },
+	pathname: string
+): Promise<boolean> {
+	const teams = workspaceTeams(who.roles);
+	if (!teams.includes('creative')) return false;
+	const stored = teams.length > 1 ? await getNavTeam(db, who.person) : null;
+	return currentTeam(pathname, teams, stored) === 'creative';
+}
+
 export async function getNavTeam(db: D1Database, person: string): Promise<WorkspaceTeam | null> {
 	if (!person) return null;
 	try {

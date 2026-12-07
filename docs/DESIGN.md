@@ -5061,3 +5061,9 @@ References: Slack's channel sections, bookmarks bar and slash-command replies, D
 - **Canvas pill:** first in the tool strip, an outlined pill with a book icon and "Canvas: <title>" (one line, ellipsis). It opens a `Sheet`; the page is read at `--t-read`. Leaders see "Add a canvas" when there is none, and Take it down, Change it and Close in the sheet footer; Save and Cancel while writing.
 - **Jump to date:** a text button in the tool strip; a sheet with a date field and Show, then the room's first page from that day, oldest first, first name and time on one line. Taken-down and hidden messages read as their state word.
 - **Crew status:** under the ticket in a crew room, one calm sentence and, for people who can see booth lamps, a single lamp with a word. Never red, never a pulse, no countdown.
+
+## Creative home and Sunday brief
+
+- The Creative home keeps the home rule: one lead (the next Photo or Video Sunday ticket), then ONE flush card of `ListRow`s (module `creative`), then the "Go to" tiles. No zero rows, no second lead, never a card per row.
+- The brief and Creative help are plain headed `Card`s of `ListRow`s in `page-col`: no station tiles, lamps or `ActionBar`.
+- Team directory: a Sort `ChipRow` under the filter chips (see "Team directory"); choosing a sort replaces the address, never reloads.

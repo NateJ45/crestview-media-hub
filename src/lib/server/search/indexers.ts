@@ -735,7 +735,7 @@ const screens: Indexer = {
 					t.href,
 					t.label,
 					'',
-					t.cap ?? 'team.enter',
+					t.cap ?? t.anyCap?.[0] ?? 'team.enter',
 					NAV_SECTIONS.find((x) => x.id === t.section)!.label,
 					SCREEN_WORDS[t.href] ?? ''
 				);

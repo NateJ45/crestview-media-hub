@@ -142,6 +142,7 @@ export function whoWords(roles: readonly AnyRole[]): string[] {
 const MODULE_TITLES: Record<ModuleId, string> = {
 	greeting: 'Welcome line',
 	next: 'Your next Sunday',
+	creative: 'Shoots, posts, reviews, kit and field card (in the Creative workspace)',
 	resume: 'Pick up where you left off',
 	note: 'A note for the team',
 	'new-since': 'New since your last visit',

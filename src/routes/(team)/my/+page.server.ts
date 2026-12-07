@@ -34,7 +34,9 @@ import { currentRun } from '#lib/server/live.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadPrayNow } from '#lib/server/faith.js';
 import { homeNext, homeTeams, loadHomeData } from '#lib/server/home-data.js';
-import { workspaceFor } from '#lib/server/nav-team.js';
+import { inCreativeWorkspace, workspaceFor } from '#lib/server/nav-team.js';
+import { creativeOnly } from '#lib/home/creative.js';
+import { loadCreativeFacts } from '#lib/server/home-creative.js';
 import { modulesFor, type HomeModule } from '#lib/home/index.js';
 import { previewFor } from '#lib/home/preview.js';
 import { can } from '#lib/capabilities.js';
@@ -71,6 +73,14 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	const prayP = focusP.then((on) =>
 		on ? null : loadPrayNow(env.DB, today, now, personKey(locals))
 	);
+	// The home base in the Creative workspace (docs/CREATIVE-SPLIT-PLAN.md step 3).
+	const creativeP = focusP
+		.then((on) =>
+			on
+				? inCreativeWorkspace(env.DB, { roles: locals.roles, person: personKey(locals) }, '/my')
+				: false
+		)
+		.catch(() => false);
 	// Once today's services are over, asks, open jobs and the team card start from tomorrow.
 	const rotaP = currentTeamDay(env.DB, today, now).then((from) =>
 		Promise.all([
@@ -128,7 +138,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		here,
 		passkeyOffer,
 		crew,
-		shootDay
+		shootDay,
+		creativeHome
 	] = await Promise.all([
 		focusP,
 		rotaP,
@@ -168,7 +179,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		// people on the Roster hold spots, so a guest's typed name never matches a claim.
 		can(locals.roles, 'team.enter') && can(locals.roles, 'shoots.read')
 			? loadShootDay(env.DB, rota, now)
-			: null
+			: null,
+		creativeP
 	]);
 	const events = eventRows.map((m) => ({
 		id: m.event.id,
@@ -178,7 +190,11 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		place: m.event.place,
 		roles: m.roles
 	}));
-	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
+	const withFirst = withFirstSunday(
+		creativeHome ? creativeOnly(sundays) : sundays,
+		newcomer.plan,
+		today
+	);
 	// Home base (docs/TEAMS-PLAN.md): only while the hub setting teamFocus is on. Off, none of
 	// this runs and /my is exactly what it was.
 	const home = focus
@@ -196,7 +212,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 				welcome: !!newcomer.welcome,
 				path,
 				firstRun,
-				calendar: !!calendar
+				calendar: !!calendar,
+				creative: creativeHome
 			})
 		: null;
 	// While a service is being called the home follows it (the same state This Sunday uses).
@@ -258,19 +275,22 @@ async function homeFor(
 		path: { title: string; label: string; job: string } | null;
 		firstRun: FirstRunState;
 		calendar: boolean;
+		creative: boolean;
 	}
 ): Promise<{ modules: HomeModule[]; installHint: boolean; phase: HomePhase } | null> {
 	try {
 		const now = i.now;
 		// Started by the load before the rest of the page (a failed team read fails the home, as before).
 		// A preview has no live run: the clock alone says what the home looks like then.
-		const [teamsOrNull, run, phase] = await Promise.all([
+		const [teamsOrNull, run, dayPhase] = await Promise.all([
 			early.teams,
 			early.run,
 			early.phase ?? Promise.resolve<HomePhase>('none')
 		]);
 		if (!teamsOrNull) throw new Error('home teams not read');
 		const teams = teamsOrNull;
+		// Sunday mode is the booth's (station, checklist, order): the Creative home keeps its ticket.
+		const phase: HomePhase = i.creative ? 'none' : dayPhase;
 		const setUp = i.welcome
 			? null
 			: showFirstRun(i.firstRun, i.calendar)
@@ -307,8 +327,20 @@ async function homeFor(
 				path: i.path
 			})
 		]);
+		if (i.creative)
+			data.creative = await loadCreativeFacts(
+				env.DB,
+				{ rota: i.rota, roles: locals.roles },
+				i.sundays,
+				i.today
+			);
 		const modules = modulesFor({
-			person: { rota: i.rota, roles: locals.roles, teams },
+			person: {
+				rota: i.rota,
+				roles: locals.roles,
+				teams,
+				...(i.creative ? { workspace: 'creative' as const } : {})
+			},
 			now,
 			data,
 			phase,

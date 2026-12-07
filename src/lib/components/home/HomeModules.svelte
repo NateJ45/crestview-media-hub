@@ -81,6 +81,7 @@
 	const together = $derived(find('together'));
 	const help = $derived(find('help'));
 	const chatView = $derived(find('chat'));
+	const creativeView = $derived(find('creative'));
 	const noteView = $derived(find('note'));
 	const inviteView = $derived(find('invite'));
 	const setUpView = $derived(find('set-up'));
@@ -493,6 +494,14 @@
 				{/if}
 			</ul>
 		</Card>
+	{:else if c.key === 'creative' && creativeView}
+		<Card pad="flush">
+			<ul class="ui-list">
+				{#each creativeView.rows as r (r.key)}
+					<ListRow sem={r.sem} title={r.title} meta={r.meta} href={r.href} />
+				{/each}
+			</ul>
+		</Card>
 	{:else if c.key === 'places'}
 		<HomePlaces />
 	{:else if c.key === 'help' && help}
@@ -502,8 +511,8 @@
 				<ListRow
 					sem="fixes"
 					title="Something's wrong?"
-					meta="Quick fixes for your job"
-					href="/my/help"
+					meta={help.creative ? 'Your kit bag and Creative help' : 'Quick fixes for your job'}
+					href={help.creative ? '/my/help/creative' : '/my/help'}
 				/>
 			</ul>
 		</Card>

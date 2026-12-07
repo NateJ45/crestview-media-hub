@@ -4,6 +4,7 @@
 // `ModuleDef`, add it here, add its view type to `ModuleView` (types.ts) and a block to
 // `HomeModules.svelte`. Its id is already in `MODULE_IDS` and in the persona orders.
 import { chat } from './chat.js';
+import { creative } from './creative.js';
 import { greeting } from './greeting.js';
 import { faith } from './faith.js';
 import { help } from './help.js';
@@ -29,6 +30,7 @@ export const REGISTRY: readonly ModuleDef[] = [
 	sundayDuring,
 	sundayAfter,
 	nextSunday,
+	creative,
 	places,
 	resume,
 	newSince,

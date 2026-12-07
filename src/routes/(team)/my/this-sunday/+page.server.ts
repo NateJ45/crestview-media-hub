@@ -2,7 +2,11 @@
 // hold that day), that Sunday's worship documents (orders of worship, blocking chart) when they
 // have come in, then the whole team for the day, both services.
 import { env } from 'cloudflare:workers';
-import { addDays, servicesInRange, todayIso } from '#lib/server/db.js';
+import { slotTeam } from '#lib/rota-teams.js';
+import { redirect } from '@sveltejs/kit';
+import { inCreativeWorkspace } from '#lib/server/nav-team.js';
+import { personKey } from '#lib/server/person-key.js';
+import { addDays, servicesInRange, sundaysFor, todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
 import { orderDay, regularDayAfter } from '#lib/server/team-order.js';
@@ -20,7 +24,32 @@ import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
 import { crewLinksFor, viewerOf } from '#lib/server/chat.js';
 import type { PageServerLoad } from './$types';
 
+/** A booth job of the person's own on their next rota row. */
+async function onBooth(rota: string | null | undefined): Promise<boolean> {
+	if (!rota) return false;
+	const [next] = await sundaysFor(env.DB, rota, todayIso(), 1);
+	return !!next?.jobs.some((j) => slotTeam(j) === 'av');
+}
+
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
+	// A Creative person's This Sunday is the Sunday brief: always without the booth's capability,
+	// and by default in the Creative workspace (`?view=booth` opens the booth's page).
+	if (
+		can(locals.roles, 'shoots.read') &&
+		(!can(locals.roles, 'live.follow') ||
+			(!url.searchParams.has('view') &&
+				!url.searchParams.has('day') &&
+				(await inCreativeWorkspace(
+					env.DB,
+					{ roles: locals.roles, person: personKey(locals) },
+					'/my/this-sunday'
+				)) &&
+				// Never take the booth page from someone on a booth job that day.
+				!(await onBooth(locals.rota))))
+	) {
+		const asked = url.searchParams.get('date');
+		redirect(303, `/my/this-sunday/brief${asked ? `?date=${encodeURIComponent(asked)}` : ''}`);
+	}
 	const { rota } = requireCan(locals, 'live.follow', url);
 	depends('rota:data', 'live:data');
 	const today = todayIso();

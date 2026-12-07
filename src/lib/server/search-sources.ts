@@ -402,6 +402,7 @@ const screensSource: SearchSource = {
 			for (const t of teamWorkspace) {
 				if (['/my/learn', '/my/shoots', '/my/gear', '/my/help'].includes(t.href)) continue;
 				if (t.cap && !can(viewer.roles, t.cap)) continue;
+				if (t.anyCap && !t.anyCap.some((c) => can(viewer.roles, c))) continue;
 				if (t.chat && !chatOn) continue;
 				out.push({
 					kind: 'screen',

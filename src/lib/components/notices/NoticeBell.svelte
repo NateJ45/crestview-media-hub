@@ -12,7 +12,8 @@
 	import { postQuietly } from './send.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { whenQuiet } from '#lib/quiet.js';
-	import { byPriority, noticeLink, type NoticeItem } from '#lib/notices.js';
+	import { byPriority, noticeLink, sortForBell, type NoticeItem } from '#lib/notices.js';
+	import { viewTeam } from '#lib/team-focus.js';
 	import { badgeCount, bellLabel } from '#lib/top-rail.js';
 
 	let {
@@ -27,7 +28,7 @@
 	let anchor = $state<HTMLElement>();
 	let pos = $state({ top: 56, right: 12 });
 	let marking = $state(false);
-	const groups = $derived(byPriority(items));
+	const groups = $derived(byPriority(sortForBell(items, viewTeam(page.data, page.url.pathname))));
 
 	// The count is re-read when the window comes back and after moving around, at most every
 	// 15 seconds; a rota change already reloads it through the live connection.

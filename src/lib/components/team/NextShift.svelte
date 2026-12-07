@@ -28,6 +28,7 @@
 	import type { HereState } from '#lib/arrivals.js';
 	import type { MyJob, ReadyCard, SundayCard } from '#lib/server/team-sundays.js';
 	import type { Answers } from './answers.svelte.js';
+	import { slotTeam } from '#lib/rota-teams.js';
 	import HereButton from './HereButton.svelte';
 	import TicketLinks from './TicketLinks.svelte';
 	import WeekNote from './WeekNote.svelte';
@@ -76,6 +77,8 @@
 		oncant: (c: SundayCard) => void;
 	} = $props();
 
+	// A Photo or Video only Sunday has no booth checklist or order of service: the Sunday brief.
+	const booth = $derived(next.jobs.some((j) => slotTeam(j.slot) === 'av'));
 	const checklistHref = $derived(`/my/checklist?id=${encodeURIComponent(next.id)}`);
 	const yes = $derived(answers.isYes(next.id, next.confirmed));
 	// The checklist count lives in its tile ("3 of 11 done"), with the week's meter from Thursday:
@@ -190,7 +193,11 @@
 			{/if}
 			<div class="two">
 				{#if live}
-					<Button href={checklistHref} icon="check" full>Open the checklist</Button>
+					{#if booth}
+						<Button href={checklistHref} icon="check" full>Open the checklist</Button>
+					{:else}
+						<Button href="/my/this-sunday" icon="check" full>Open the Sunday brief</Button>
+					{/if}
 					<Button variant="secondary" href="/my/help" full>Something's wrong?</Button>
 				{:else}
 					{#if yes}
@@ -254,7 +261,7 @@
 				</dd>
 			</dl>
 		{/if}
-		<WeekNote {phase} jobs={next.jobs} {orderIn} {ready} {arrive} />
+		{#if booth}<WeekNote {phase} jobs={next.jobs} {orderIn} {ready} {arrive} />{/if}
 		{#if (arrive && next.note) || next.learning}
 			<div class="notes">
 				{#if arrive && next.note}<p class="sub">{next.note}</p>{/if}
@@ -264,11 +271,14 @@
 		<TicketLinks
 			date={next.date}
 			swap={next.jobs.length ? `/my/swap?id=${encodeURIComponent(next.id)}` : ''}
-			checklist={{
-				href: checklistHref,
-				done: ready?.checklistDone ?? 0,
-				steps: ready?.checklistSteps ?? 0
-			}}
+			brief={!booth}
+			checklist={booth
+				? {
+						href: checklistHref,
+						done: ready?.checklistDone ?? 0,
+						steps: ready?.checklistSteps ?? 0
+					}
+				: null}
 			{crew}
 		/>
 	</div>

@@ -238,7 +238,26 @@ export interface NoticeItem {
 	lines?: string[];
 	/** The day the thing is about, in words, shown instead of when it was posted. */
 	when?: string;
+	/** Whose work it is, so a workspace can list its own first. Absent: everyone's. */
+	team?: NoticeTeam;
 }
+
+export type NoticeTeam = 'av' | 'creative';
+
+/** Kinds that are one team's by nature. Slot-based kinds say their own team. */
+export const KIND_TEAM: Partial<Record<ForYouKind, NoticeTeam>> = {
+	shoot: 'creative',
+	'shoot-reminder': 'creative',
+	review: 'creative',
+	'kit-due': 'creative',
+	fault: 'av',
+	'fault-fixed': 'av',
+	'worship-order': 'av'
+};
+
+/** 0 this workspace's, 1 everyone's, 2 the other team's. No workspace: all alike. */
+const teamRank = (i: NoticeItem, team?: NoticeTeam) =>
+	!team ? 0 : i.team === team ? 0 : i.team ? 2 : 1;
 
 // ---------- links ----------
 
@@ -288,12 +307,13 @@ const urgency = (i: NoticeItem) => {
 	return at < 0 ? URGENT.length : at;
 };
 
-/** Needs an answer first, then newest. */
-export function sortForBell<T extends NoticeItem>(items: readonly T[]): T[] {
+/** Needs an answer first, then the workspace's own team, then newest. Order only. */
+export function sortForBell<T extends NoticeItem>(items: readonly T[], team?: NoticeTeam): T[] {
 	return [...items].sort(
 		(a, b) =>
 			RANK[a.priority] - RANK[b.priority] ||
 			urgency(a) - urgency(b) ||
+			teamRank(a, team) - teamRank(b, team) ||
 			b.at.localeCompare(a.at) ||
 			a.key.localeCompare(b.key)
 	);

@@ -102,6 +102,9 @@ export function cellsFor(modules: readonly HomeModule[], flags: LayoutFlags): Pl
 				if (flags.hasNeeds) cells.push({ key: 'needs', want: 12, tablet: 12 });
 				break;
 			}
+			case 'creative':
+				cells.push({ key: 'creative', want: 12, tablet: 12 });
+				break;
 			case 'places':
 				// The tiles lay themselves out inside: the cell is always the full width.
 				cells.push({ key: 'places', want: 12, tablet: 12 });

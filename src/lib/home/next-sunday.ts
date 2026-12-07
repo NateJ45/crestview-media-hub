@@ -10,6 +10,9 @@ export const nextSunday: ModuleDef = {
 	id: 'next',
 	build({ person, data }) {
 		if (data.next) return { kind: 'next', empty: false };
+		// The Creative workspace leads with its rows instead; only cover asks and open jobs stay.
+		if (person.workspace === 'creative')
+			return hasSundays(person) ? { kind: 'next', empty: true, fold: 'ticket' } : null;
 		// A job on the rota some time ago or ahead, but nothing coming: say so calmly.
 		if (hasSundays(person) && !data.welcome) return { kind: 'next', empty: true };
 		return null;

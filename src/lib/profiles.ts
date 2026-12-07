@@ -221,6 +221,27 @@ export interface DirectoryPerson {
 
 export type DirectoryFilter = 'all' | 'coordinators' | `team:${TeamId}` | keyof typeof JOB_ICONS;
 
+export const DIRECTORY_SORTS = ['name', 'team'] as const;
+export type DirectorySort = (typeof DIRECTORY_SORTS)[number];
+
+/** One list either way, nobody twice: by name, or by first team (its leads first), then name.
+ * Under a team chip (`leadTeam`) that team's leads come first. */
+export function sortPeople(
+	people: readonly DirectoryPerson[],
+	sort: DirectorySort,
+	leadTeam: TeamId | null = null
+): DirectoryPerson[] {
+	const order: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
+	const teamOf = (p: DirectoryPerson) => leadTeam ?? order.find((t) => p.teams.includes(t));
+	const rank = (p: DirectoryPerson) => {
+		const t = teamOf(p);
+		const place = sort === 'team' && t ? order.indexOf(t) : 0;
+		const first = leadTeam !== null || sort === 'team';
+		return place * 2 + (first && t && p.leads.includes(t) ? 0 : 1);
+	};
+	return [...people].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'en-US'));
+}
+
 /** The directory's chips (everyone, AV leaders, a team or a job) and name box. */
 export function filterPeople(
 	people: readonly DirectoryPerson[],
