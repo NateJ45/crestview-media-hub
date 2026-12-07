@@ -7,7 +7,9 @@ import { fail } from '@sveltejs/kit';
 import { fillOpenSlot, type EditDeps } from './admin-actions.js';
 import { askableFor } from './admin-data.js';
 import { todayIso } from './db.js';
-import { requireCan } from './guards.js';
+import { deskDeps, NO_SHEET_BY, OTHER_DESK, requireDesk } from './admin-route.js';
+import { slotTeam } from '#lib/rota-teams.js';
+import type { LeaderTeam } from '#lib/capabilities.js';
 import { queuePush } from './push-run.js';
 import { askToCover, withdrawRequest } from './requests.js';
 import { startCascade, stopCascade } from './cover-cascade.js';
@@ -20,15 +22,31 @@ interface ActionEvent {
 
 const field = (f: FormData, k: string) => String(f.get(k) ?? '');
 
-export function gapActions(deps: (rota: string) => EditDeps) {
+/** The slot an ask or an "Ask in turn" is about, to check it is this desk's (or null). */
+async function slotOf(table: 'slot_requests' | 'cover_cascades', id: string) {
+	const row = await env.DB.prepare(`SELECT slot FROM ${table} WHERE id = ?`)
+		.bind(id)
+		.first<{ slot: string }>()
+		.catch(() => null);
+	return row?.slot ?? null;
+}
+
+/**
+ * The cover actions for one Leaders desk (docs/CREATIVE-SPLIT-PLAN.md step 2): each checks, on the
+ * server, that the job is this desk's team's (Photo and Video on Creative, the six on AV).
+ */
+export function gapActions(deps: (rota: string) => EditDeps, desk: LeaderTeam = 'av') {
+	const guard = (locals: App.Locals, url: URL) => requireDesk(locals, desk, url, 'rota.edit');
+	const mine = (slot: string | null) => !!slot && slotTeam(slot) === desk;
 	return {
 		// "Ask Jordan": an in-app request on Jordan's My Sundays. Nobody is emailed.
 		ask: async ({ request, locals, url }: ActionEvent) => {
-			const { rota } = requireCan(locals, 'rota.edit', url);
+			const { rota } = guard(locals, url);
 			const f = await request.formData();
 			const today = todayIso();
 			const serviceId = field(f, 'id');
 			const slot = field(f, 'slot');
+			if (!mine(slot)) return fail(403, { key: `${serviceId}:${slot}`, message: OTHER_DESK });
 			const r = await askToCover(
 				env.DB,
 				rota,
@@ -47,39 +65,47 @@ export function gapActions(deps: (rota: string) => EditDeps) {
 		// "Ask in turn" (hub setting, off by default): the hub asks the cover list one at a time.
 		// Each step is the same ask as above; startCascade refuses while the setting is off.
 		askInTurn: async ({ request, locals, url }: ActionEvent) => {
-			const { rota } = requireCan(locals, 'rota.edit', url);
+			const { rota } = guard(locals, url);
 			const f = await request.formData();
 			const serviceId = field(f, 'id');
 			const slot = field(f, 'slot');
+			if (!mine(slot)) return fail(403, { key: `${serviceId}:${slot}`, message: OTHER_DESK });
 			const r = await startCascade(env.DB, rota, { serviceId, slot });
 			const key = `${serviceId}:${slot}`;
 			if (r.asked) queuePush([r.asked]);
 			return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
 		},
 		stopInTurn: async ({ request, locals, url }: ActionEvent) => {
-			const { rota } = requireCan(locals, 'rota.edit', url);
+			const { rota } = guard(locals, url);
 			const f = await request.formData();
-			const r = await stopCascade(env.DB, rota, field(f, 'cascade'));
 			const key = field(f, 'key');
+			if (!mine(await slotOf('cover_cascades', field(f, 'cascade'))))
+				return fail(403, { key, message: OTHER_DESK });
+			const r = await stopCascade(env.DB, rota, field(f, 'cascade'));
 			return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
 		},
 		withdraw: async ({ request, locals, url }: ActionEvent) => {
-			const { rota } = requireCan(locals, 'rota.edit', url);
+			const { rota } = guard(locals, url);
 			const f = await request.formData();
-			const r = await withdrawRequest(env.DB, rota, field(f, 'request'));
 			const key = field(f, 'key');
+			if (!mine(await slotOf('slot_requests', field(f, 'request'))))
+				return fail(403, { key, message: OTHER_DESK });
+			const r = await withdrawRequest(env.DB, rota, field(f, 'request'));
 			return r.ok ? { key, message: r.message } : fail(409, { key, message: r.message });
 		},
 		// Put someone in straight away (setSlot with expected '').
 		fillNow: async ({ request, locals, url }: ActionEvent) => {
-			const { rota } = requireCan(locals, 'rota.edit', url);
+			const { rota } = guard(locals, url);
 			const f = await request.formData();
-			const r = await fillOpenSlot(deps(rota), rota, {
+			const key = `${field(f, 'id')}:${field(f, 'slot')}`;
+			if (!mine(field(f, 'slot'))) return fail(403, { key, message: OTHER_DESK });
+			const d = await deskDeps(desk, rota, deps);
+			if (!d) return fail(409, { key, message: NO_SHEET_BY });
+			const r = await fillOpenSlot(d, rota, {
 				id: field(f, 'id'),
 				slot: field(f, 'slot'),
 				person: field(f, 'person')
 			});
-			const key = `${field(f, 'id')}:${field(f, 'slot')}`;
 			if (!r.ok) return fail(r.status, { key, message: r.message });
 			return { key, message: `${field(f, 'person')} is on the rota for it now.` };
 		}

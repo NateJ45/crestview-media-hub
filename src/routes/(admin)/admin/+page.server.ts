@@ -19,7 +19,14 @@ import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { overviewOnce } from '#lib/server/rail.js';
-import { approveSwap, refuseSwap, reopenSwap, swapsForAdmin } from '#lib/server/swaps.js';
+import {
+	approveSwap,
+	refuseSwap,
+	reopenSwap,
+	swapTeamOf,
+	swapsForAdmin
+} from '#lib/server/swaps.js';
+import { OTHER_DESK } from '#lib/server/admin-route.js';
 import { countClipsWaiting } from '#lib/server/social-clips.js';
 import { youthQueueFor } from '#lib/server/social-youth.js';
 import { requestPull } from '#lib/server/sync.js';
@@ -255,12 +262,16 @@ export const actions: Actions = {
 	approveSwap: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'swaps.approve', url);
 		const id = String((await request.formData()).get('swap') ?? '');
+		// Photo and Video swaps are settled on the Creative desk.
+		if ((await swapTeamOf(env.DB, id)) === 'creative') return fail(403, { message: OTHER_DESK });
 		const r = await approveSwap(editDeps(rota), rota, id, todayIso());
 		return r.ok ? { message: r.message } : fail(409, { message: r.message });
 	},
 	refuseSwap: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'swaps.approve', url);
 		const id = String((await request.formData()).get('swap') ?? '');
+		// Photo and Video swaps are settled on the Creative desk.
+		if ((await swapTeamOf(env.DB, id)) === 'creative') return fail(403, { message: OTHER_DESK });
 		const r = await refuseSwap(env.DB, rota, id);
 		return r.ok ? { message: r.message } : fail(409, { message: r.message });
 	},
@@ -269,6 +280,8 @@ export const actions: Actions = {
 	reopenSwap: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'swaps.approve', url);
 		const id = String((await request.formData()).get('swap') ?? '');
+		// Photo and Video swaps are settled on the Creative desk.
+		if ((await swapTeamOf(env.DB, id)) === 'creative') return fail(403, { message: OTHER_DESK });
 		const r = await reopenSwap(env.DB, rota, id);
 		return r.ok ? { message: r.message } : fail(409, { message: r.message });
 	},

@@ -28,7 +28,8 @@ describe('leader destinations and view tabs', () => {
 		// A tab with views lists its own page twice (the tab and its first view).
 		const once = [...new Set(hrefs)];
 		expect(once.sort()).toEqual(adminPages.map((p) => p.href).sort());
-		expect(hrefs.length - once.length).toBe(all.filter((t) => t.children).length);
+		// Your team is also under People's More, for a Creative lead who has People tabs (step 2).
+		expect(hrefs.length - once.length).toBe(all.filter((t) => t.children).length + 1);
 		for (const t of all) {
 			expect(t.cap).toBe(adminPages.find((p) => p.href === t.href)?.cap);
 			for (const c of t.children ?? [])
@@ -44,6 +45,11 @@ describe('leader destinations and view tabs', () => {
 			'/admin': 'rota.read',
 			// The Creative desk's Today (step 1 of docs/CREATIVE-SPLIT-PLAN.md): rota.read for Creative.
 			'/admin/creative': 'rota.read',
+			// The rest of the Creative desk (step 2).
+			'/admin/creative/schedule': 'rota.read',
+			'/admin/creative/people': 'rota.read',
+			'/admin/creative/enquiries': 'enquiries.read',
+			'/admin/creative/health': 'health.read',
 			'/admin/all': 'admin.enter',
 			'/admin/staff': 'staff.overview',
 			'/admin/stream': 'stream.read',
@@ -139,6 +145,7 @@ describe('leader destinations and view tabs', () => {
 		]);
 		expect(tabs('schedule')).toEqual([
 			'Sundays',
+			'Sundays',
 			'Draft rota',
 			'Worship documents',
 			'Events',
@@ -146,8 +153,10 @@ describe('leader destinations and view tabs', () => {
 		]);
 		expect(tabs('people')).toEqual([
 			'Everyone',
+			'Creative rota',
 			'New people',
 			'Roster',
+			'Enquiries',
 			'Enquiries',
 			'Roles and teams'
 		]);
@@ -159,12 +168,19 @@ describe('leader destinations and view tabs', () => {
 			'Team news',
 			'Email words'
 		]);
-		expect(tabs('insights')).toEqual(['Report', 'Rota health', 'Stream', 'Chat', 'Logs']);
+		expect(tabs('insights')).toEqual([
+			'Report',
+			'Rota health',
+			'Rota health',
+			'Stream',
+			'Chat',
+			'Logs'
+		]);
 		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Gear', 'Faults', 'Help cards']);
 		const more = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.overflow.map((t) => t.label);
 		expect(more('schedule')).toEqual(['Away check']);
-		expect(more('people')).toEqual(['Safeguarding']);
+		expect(more('people')).toEqual(['Safeguarding', 'Your team']);
 		expect(more('insights')).toEqual(['Feedback', 'Search']);
 		expect(more('setup')).toEqual(['Licensing']);
 		// Church overview is hidden from anyone who can read the rota, and a desk shows only its own
@@ -228,8 +244,17 @@ describe('leader destinations and view tabs', () => {
 	// A team lead has no People tab but Your team is the destination's door (docs/TEAMS-PLAN.md,
 	// answer 2): People is drawn and opens on it. Nobody else gets a People destination from it.
 	it('opens People on Your team for a team lead, and for nobody else', () => {
+		// A Creative lead has the Creative desk's People tabs (step 2), with Your team under More.
+		const creative = adminGroupsFor(['guest', 'creativeLead', 'creative:lead']).find(
+			(g) => g.key === 'people'
+		);
+		expect(creative?.href).toBe('/admin/creative/people');
+		expect(creative?.tabs.map((t) => t.href)).toEqual([
+			'/admin/creative/people',
+			'/admin/creative/enquiries'
+		]);
+		expect(creative?.overflow.map((t) => t.href)).toEqual(['/admin/people/team']);
 		for (const roles of [
-			['guest', 'creativeLead', 'creative:lead'],
 			['guest', 'worshipLead', 'worship:lead'],
 			['guest', 'youthApprover', 'youth:lead']
 		] as AnyRole[][]) {

@@ -35,6 +35,7 @@ import { progressFor } from './training-paths.js';
 import { recordDeclines } from './declines.js';
 import { storeConfirmation } from './confirmations.js';
 import { callAction } from './sheet.js';
+import { sheetByFor } from './sheet-by.js';
 import { refusalWords, type Deps } from './team-actions.js';
 
 export const REQUEST_HOURS = 48;
@@ -536,9 +537,14 @@ export async function answerRequest(
 	if (!claim.meta.changes)
 		return { ok: false, message: 'Your answer is being saved. Give it a moment.' };
 
+	// A Photo or Video ask by a Creative lead goes to the Sheet under a Setup C10 name
+	// (sheet-by.ts); the ask keeps who asked. AV asks are the asker's own name, as before.
+	const by = isCreativeSlot(r.slot)
+		? ((await sheetByFor(d.db, r.askedBy)) ?? r.askedBy)
+		: r.askedBy;
 	const res = await callAction(
 		d.sheet,
-		{ action: 'setSlot', by: r.askedBy, id: r.serviceId, slot: r.slot, value: rota, expected: '' },
+		{ action: 'setSlot', by, id: r.serviceId, slot: r.slot, value: rota, expected: '' },
 		d.fetcher
 	);
 	await audit(d.db, rota, 'requestYes', { id, ok: res.ok, reason: res.ok ? null : res.reason });

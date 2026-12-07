@@ -4,6 +4,8 @@
 // refused neither is left applied. App-owned tables, nothing deleted, nobody emailed. The person
 // acting is always the signed-in rota name, never a form field. The rules are in #lib/swaps.js.
 import { SLOT_KEYS, type Service, type Setup, type SlotKey } from '#lib/rota-types.js';
+import { slotTeam } from '#lib/rota-teams.js';
+import type { LeaderTeam } from '#lib/capabilities.js';
 import {
 	TRADE_PROBLEM_WORDS,
 	partners,
@@ -109,6 +111,12 @@ export async function swapFacts(
 		setup,
 		over: (row, person) => rowState(now, row, setup, person) === 'over'
 	};
+}
+
+/** The team whose leaders settle this swap (its jobs are always one team's: swaps.ts). */
+export async function swapTeamOf(db: D1Database, id: string): Promise<LeaderTeam | null> {
+	const s = await getSwap(db, id);
+	return s ? slotTeam(s.slot) : null;
 }
 
 export async function getSwap(db: D1Database, id: string): Promise<Swap | null> {
@@ -419,14 +427,18 @@ const seatsOf = (s: Swap): [Seat, Seat] => [
 export async function swapsForAdmin(
 	db: D1Database,
 	today: string,
-	now = new Date()
+	now = new Date(),
+	/** The Leaders desk: its own team's swaps only (Photo and Video on Creative). */
+	team: LeaderTeam = 'av'
 ): Promise<AdminSwap[]> {
 	await expireSwaps(db, now);
-	const list = await listWhere(
-		db,
-		`status = 'agreed' OR (status = 'half' AND decided_at >= ?1)`,
-		new Date(now.getTime() - 14 * 86_400_000).toISOString()
-	);
+	const list = (
+		await listWhere(
+			db,
+			`status = 'agreed' OR (status = 'half' AND decided_at >= ?1)`,
+			new Date(now.getTime() - 14 * 86_400_000).toISOString()
+		)
+	).filter((s) => slotTeam(s.slot) === team);
 	if (!list.length) return [];
 	const facts = await swapFacts(db, today, now);
 	return list.map((s) => {
@@ -508,7 +520,8 @@ export async function writeBoth(
 	by: string,
 	writes: [Write, Write]
 ): Promise<{ result: 'done' } | { result: 'none'; reason: string } | { result: 'half' }> {
-	const send = (w: Write) => callAction(deps.env, { action: 'setSlot', by, ...w }, deps.fetcher);
+	const send = (w: Write) =>
+		callAction(deps.env, { action: 'setSlot', by: deps.sheetBy ?? by, ...w }, deps.fetcher);
 	const tried: Write[] = [];
 	let reason = '';
 	for (const w of writes) {

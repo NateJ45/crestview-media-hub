@@ -20,6 +20,7 @@ import {
 	monthMax,
 	overMonthly
 } from '#lib/slot-warnings.js';
+import { onRotaFor } from '#lib/rota-teams.js';
 
 // The rules for who is left out live in slot-warnings.ts, shared with the Schedule's warnings.
 export { SLOT_TRAINING };
@@ -98,7 +99,12 @@ export function fillCandidates(
 	alsoOpen: ReadonlySet<string> = new Set(),
 	history: CoverHistory = { lastServed: new Map(), offers: new Map() }
 ): FillSlot[] {
-	const onRota = people.filter((p) => p.status === 'On rota');
+	// Each slot's own team (rota-teams.ts): AV jobs from Roster C "On rota", Photo and Video from
+	// Roster S "Creative rota" only, so a Creative-only person is never offered an AV job.
+	const pools = {
+		av: people.filter((p) => onRotaFor(p, 'tradSound')),
+		creative: people.filter((p) => onRotaFor(p, 'photo'))
+	};
 	const trainingFor = (p: Person) =>
 		training.find((t) => t.name === p.full) ?? training.find((t) => t.name === p.rota);
 	const load = new Map<string, number>();
@@ -123,7 +129,7 @@ export function fillCandidates(
 			const info = SLOT_INFO[k];
 			const job = info.job.toLowerCase();
 			const candidates: Candidate[] = [];
-			for (const p of onRota) {
+			for (const p of isCreativeSlot(k) ? pools.creative : pools.av) {
 				if (isBusy(s, p.rota) || isAway(s, p.rota)) continue;
 				if (full(p, s.date)) continue;
 				const level = trainingFor(p)?.[SLOT_TRAINING[k]];

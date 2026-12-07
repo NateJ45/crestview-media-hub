@@ -405,7 +405,7 @@ describe('signOffsWaiting', () => {
 		}
 		// Pat has only just started: the next step is still theirs.
 		mark('Pat', steps[0].id, steps[0].kind);
-		expect(await signOffsWaiting(db)).toEqual([{ person: 'Sam', job: 'Camera' }]);
+		expect(await signOffsWaiting(db)).toEqual([{ person: 'Sam', job: 'Camera', key: 'camera' }]);
 	});
 
 	it('is empty when nobody has started', async () => {

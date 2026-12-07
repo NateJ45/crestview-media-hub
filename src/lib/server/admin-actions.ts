@@ -34,6 +34,11 @@ export interface EditDeps {
 	refresh?: () => Promise<unknown>;
 	/** AWAY_HUB is on (default: the request's switch): "Mark away" is saved in the hub first. */
 	hubAway?: boolean;
+	/**
+	 * The `by` the Sheet hears, when it is not the person (a Creative lead's checked Photo or Video
+	 * write goes as a Setup C10 name: sheet-by.ts). The audit row always keeps the person.
+	 */
+	sheetBy?: string;
 }
 
 export type EditOutcome =
@@ -222,7 +227,7 @@ export async function runEdit(
 	deps: EditDeps
 ): Promise<EditOutcome> {
 	const extra = kind === 'training' ? (await getMeta(deps.db))?.trainingJobs : undefined;
-	const parsed = parseEdit(kind, form, by, extra);
+	const parsed = parseEdit(kind, form, deps.sheetBy ?? by, extra);
 	if ('error' in parsed) {
 		return { ok: false, status: 400, key: parsed.key, value: parsed.value, message: parsed.error };
 	}

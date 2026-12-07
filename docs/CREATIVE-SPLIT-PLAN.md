@@ -334,7 +334,7 @@ revision and goes again once the hub sends.
    `admin-nav.ts` tabs with `teams`, queue rows with `team`, AV Today without Creative rows,
    a Leaders chat room per team. Nothing changes for an AV-only leader except that Creative
    rows leave their desk.
-2. **The Creative leaders' desk**, still on today's data (Sheet L:M and G:H): Creative
+2. **The Creative leaders' desk** (built 2026-12-06, docs/REFERENCE.md "Creative leaders' desk"), still on today's data (Sheet L:M and G:H): Creative
    Schedule, Creative rota on People, Photo and Video sign-off (fixing
    `server/training-paths.ts:308`), cover asks that find Creative people (`askableFor` with
    `alsoOpen`, candidates from the Creative rota), Creative health.

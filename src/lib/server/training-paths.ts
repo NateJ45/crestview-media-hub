@@ -22,7 +22,8 @@ import {
 	type ProgressMark
 } from '#lib/training-paths.js';
 import { createDocument, getBySlug, getPublished, isSlug, type Doc } from './documents.js';
-import { audit, listPeople, listTraining } from './db.js';
+import { audit, getMeta, listPeople, listTraining } from './db.js';
+import { jobTeam, onAnyRota, onTeamRota } from '#lib/rota-teams.js';
 import { getTrainingLinks } from './training-links.js';
 import { trainingRow } from '#lib/training-row.js';
 
@@ -272,6 +273,13 @@ export interface SignOffInput {
 	sunday: string;
 	note: string;
 	training: Training[];
+	/**
+	 * The Sheet's Training jobs beyond the four (`meta.trainingJobs`, contract 1.7): Photo and Video
+	 * reach Training G:H only when the Sheet lists them. Read from the copy when left out.
+	 */
+	trainingJobs?: readonly string[] | null;
+	/** The `by` the Sheet hears for a Creative mark (sheet-by.ts); the record keeps `by`. */
+	sheetBy?: string;
 }
 
 /**
@@ -305,8 +313,11 @@ export async function signOff(
 
 	const row = trainingRow(input.training, input.person);
 	const was = row?.[input.job] ?? '';
-	// Photo and Video are not on the Sheet's Training tab yet: the sign-off is recorded here only.
-	const sheetJob = isSheetTrainingJob(input.job) ? input.job : null;
+	// Photo and Video reach the Training tab (G:H) when the Sheet has those columns (contract 1.7);
+	// otherwise the sign-off is recorded here only.
+	const extra =
+		input.trainingJobs !== undefined ? input.trainingJobs : (await getMeta(db))?.trainingJobs;
+	const sheetJob = isSheetTrainingJob(input.job, extra) ? input.job : null;
 	const target = sheetJob ? matrixAfterSignOff(was, step.kind) : null;
 	let sheet: string = 'unchanged';
 	let words = '';
@@ -316,7 +327,7 @@ export async function signOff(
 	} else if (target && row && sheetJob) {
 		const res = await deps.callAction({
 			action: 'setTraining',
-			by: input.by,
+			by: input.sheetBy ?? input.by,
 			name: row.name,
 			job: sheetJob,
 			value: target,
@@ -401,7 +412,9 @@ export async function undoSignOff(
  * overview's queue). Jobs the Training tab already calls Trained are left out, and so is
  * anyone not on rota.
  */
-export async function signOffsWaiting(db: D1Database): Promise<{ person: string; job: string }[]> {
+export async function signOffsWaiting(
+	db: D1Database
+): Promise<{ person: string; job: string; key: TrainingJob }[]> {
 	const marks = await progressFor(db);
 	if (!marks.length) return [];
 	const [paths, people, training] = await Promise.all([
@@ -409,15 +422,18 @@ export async function signOffsWaiting(db: D1Database): Promise<{ person: string;
 		listPeople(db),
 		listTraining(db)
 	]);
-	const out: { person: string; job: string }[] = [];
+	const out: { person: string; job: string; key: TrainingJob }[] = [];
 	for (const p of people) {
-		if (p.status !== 'On rota') continue;
+		// Either rota (rota-teams.ts): a Creative-only person waits for a Photo or Video sign-off,
+		// never an AV one.
+		if (!onAnyRota(p)) continue;
 		const row = trainingRow(training, p);
 		for (const path of paths) {
+			if (!onTeamRota(p, jobTeam(path.job))) continue;
 			const mine = marks.filter((m) => m.person === p.rota && m.job === path.job);
 			if (!mine.length) continue;
 			if (waitingForSignOff(path.steps, mine, row?.[path.job])) {
-				out.push({ person: p.rota, job: TRAINING_INFO[path.job].job });
+				out.push({ person: p.rota, job: TRAINING_INFO[path.job].job, key: path.job });
 			}
 		}
 	}

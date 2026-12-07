@@ -1,7 +1,7 @@
 // Form actions for /admin/roster and /admin/setup. Layout loads do not guard form actions in
 // SvelteKit, so each action checks its capability again before anything reaches the Sheet.
 import { fail } from '@sveltejs/kit';
-import type { Capability } from '#lib/capabilities.js';
+import { mayLead, type Capability } from '#lib/capabilities.js';
 import { requireCan } from './guards.js';
 import {
 	runAddPerson,
@@ -32,8 +32,34 @@ function make(cap: Capability, run: Run, deps: (rota: string) => RosterDeps) {
 	};
 }
 
+/**
+ * The AV Roster's person sheet. Roster S "Creative rota" is the Creative desk's
+ * (docs/CREATIVE-SPLIT-PLAN.md step 2): a change to it here needs a lead of Creative too.
+ */
+function avPerson(deps: (rota: string) => RosterDeps) {
+	return async ({ request, locals, url }: ActionEvent) => {
+		const { rota } = requireCan(locals, 'roster.edit', url);
+		const form = await request.formData();
+		const changesCreative =
+			form.has('creativeRota') &&
+			String(form.get('creativeRota') ?? '').trim() !==
+				String(form.get('expected_creativeRota') ?? '').trim();
+		if (changesCreative && !mayLead(locals, 'creative'))
+			return fail(403, {
+				message: "The Creative rota is changed on the Creative team's Leaders desk.",
+				field: 'creativeRota'
+			});
+		const outcome = await runPersonEdit(form, rota, deps(rota));
+		if (!outcome.ok) {
+			const { status, ...data } = outcome;
+			return fail(status, data);
+		}
+		return outcome;
+	};
+}
+
 export const rosterActions = (deps: (rota: string) => RosterDeps) => ({
-	person: make('roster.edit', runPersonEdit, deps),
+	person: avPerson(deps),
 	add: make('roster.edit', runAddPerson, deps)
 });
 

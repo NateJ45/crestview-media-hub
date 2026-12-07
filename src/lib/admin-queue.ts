@@ -9,6 +9,7 @@ import { SLOT_INFO } from './admin-info.js';
 import type { SlotKey } from './rota-types.js';
 import { shortHandedWords } from './shoot-reminders.js';
 import type { LeaderTeam } from './capabilities.js';
+import { jobWordTeam, slotTeam } from './rota-teams.js';
 
 export type QueueKey =
 	| 'faults'
@@ -95,8 +96,8 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
  * The Leaders desks each kind of row belongs to (docs/CREATIVE-SPLIT-PLAN.md step 1); null = every
  * desk (hub-wide work: chat, feedback, search, requests, prep, events). Rows that mix teams by
  * nature (enquiries, events) are cut to the desk before they get here: the loads pass only the
- * desk's enquiries and events. Photo and Video cover and sign-offs stay on the AV desk until the
- * Creative desk has its own (step 2).
+ * desk's enquiries and events. Cover, swaps, offers and sign-offs are on both desks, each desk's
+ * input cut to its own team's jobs (`queueInputFrom` `desk`, step 2): Photo and Video on Creative.
  */
 export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
 	sync: ['av'],
@@ -105,19 +106,19 @@ export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
 	ask: null,
 	guardian: ['av'],
 	order: ['av'],
-	cant: ['av'],
-	swaps: ['av'],
-	offers: ['av'],
-	back: ['av'],
-	open: ['av'],
-	inturn: ['av'],
-	'inturn-out': ['av'],
+	cant: ['av', 'creative'],
+	swaps: ['av', 'creative'],
+	offers: ['av', 'creative'],
+	back: ['av', 'creative'],
+	open: ['av', 'creative'],
+	inturn: ['av', 'creative'],
+	'inturn-out': ['av', 'creative'],
 	events: null,
 	prep: null,
 	upkeep: ['av'],
 	requests: null,
 	enquiries: null,
-	signoffs: ['av'],
+	signoffs: ['av', 'creative'],
 	interests: ['av'],
 	away: ['av'],
 	feedback: null,
@@ -1108,14 +1109,23 @@ export function queueInputFrom(
 		sync: QueueInput['sync'];
 		/** The clock for ages and hours left (ms). Default: now. */
 		now?: number;
+		/**
+		 * The Leaders desk the rows are for (default AV): "can't make it", sign-off and "I can make
+		 * it after all" rows are cut to that team's jobs (rota-teams.ts). The open jobs come in
+		 * already cut (`scheduleData`/`overviewData` read one desk's slots).
+		 */
+		desk?: LeaderTeam;
 	}
 ): QueueInput {
 	const now = o.now ?? Date.now();
+	const desk = o.desk ?? 'av';
 	const gaps: SourceSlot[] = d.weeks.flatMap((w) => w.slots.map((s) => ({ ...s, date: w.date })));
 	const next = d.confirmCard.date ?? d.weeks[0]?.date;
-	// People who said they can't make it, unless the gap list already says so.
+	// People who said they can't make it, unless the gap list already says so. One desk's jobs:
+	// Photo and Video "can't make it" rows are on the Creative desk (creative-desk.ts).
 	const cants = d.confirmCard.cant.filter(
 		(p) =>
+			slotTeam(p.slot) === desk &&
 			!d.weeks.some(
 				(w) =>
 					w.date === d.confirmCard.date &&
@@ -1191,7 +1201,8 @@ export function queueInputFrom(
 		prep: (d.prep ?? []).map((p) => ({ ...p, day: o.day(p.sunday) })),
 		upkeep: d.upkeep ?? [],
 		enquiries: o.enquiries,
-		signOffs: d.signOffs,
+		// One desk's sign-offs: Photo and Video on the Creative desk.
+		signOffs: d.signOffs.filter((x) => jobWordTeam(x.job) === desk),
 		requests: d.requests ?? [],
 		feedback: d.feedback ?? 0,
 		flags: d.flags ?? 0,
@@ -1216,7 +1227,9 @@ export function queueInputFrom(
 		orderAlerts: d.orderAlerts ?? [],
 		interests: d.interests ?? [],
 		away: d.away ?? 0,
-		back: (d.back ?? []).map((b) => ({ ...b, day: o.day(b.date) })),
+		back: (d.back ?? [])
+			.filter((b) => jobWordTeam(b.job) === desk)
+			.map((b) => ({ ...b, day: o.day(b.date) })),
 		youth: d.youth ?? { waiting: [], endedPosted: 0 },
 		milestones: d.milestones ?? [],
 		safeguarding: d.safeguarding ?? { soon: [], lapsed: [] },

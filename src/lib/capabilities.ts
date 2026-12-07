@@ -421,10 +421,13 @@ export const CAPABILITIES = {
 	 */
 	'safeguarding.manage': ['coordinator', 'admin'],
 	// Rota tools (docs/REFERENCE.md "Swaps", "Availability", "Draft rota helper").
-	/** Offer one of your own AV jobs for a swap, and answer a swap asked of you (/my/swap). */
-	'swaps.use': ['av:member', 'coordinator', 'admin'],
-	/** Approve or turn down an agreed swap: approving writes the Sheet. */
-	'swaps.approve': ['coordinator', 'admin'],
+	/**
+	 * Offer one of your own jobs for a swap, and answer a swap asked of you (/my/swap). AV jobs swap
+	 * between people On rota, Photo and Video between people on the Creative rota (swaps.ts).
+	 */
+	'swaps.use': ['av:member', 'creative:member', 'creative:lead', 'coordinator', 'admin'],
+	/** Approve or turn down an agreed swap: approving writes the Sheet. A lead of the swap's team. */
+	'swaps.approve': ['lead', 'admin'],
 	/** The draft rota helper's suggestions on /admin/draft (each acceptance is a rota.edit write). */
 	'rota.draft': ['lead', 'admin'],
 	// Practice drills, thanks and the Sunday recap (docs/REFERENCE.md). Never the worship-only roles.
