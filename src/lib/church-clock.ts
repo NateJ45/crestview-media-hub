@@ -63,3 +63,22 @@ export function serverOffset(
 	const off = server + 500 - (sentAt + receivedAt) / 2;
 	return Math.abs(off) < 1500 ? 0 : Math.round(off);
 }
+
+const dayParts = new Intl.DateTimeFormat('en-CA', {
+	timeZone: CHURCH_TZ,
+	year: 'numeric',
+	month: '2-digit',
+	day: '2-digit'
+});
+
+/**
+ * The church's calendar day (yyyy-MM-dd) of a stored time. A stored time is UTC, so cutting its
+ * first ten characters gives tomorrow's date after about 7 pm in Cincinnati: always pass a
+ * timestamp through this before showing its day. A plain date ("2026-12-06") is returned as it is.
+ */
+export function churchDay(stamp: string): string {
+	if (/^\d{4}-\d{2}-\d{2}$/.test(stamp)) return stamp;
+	const d = new Date(stamp);
+	if (Number.isNaN(d.getTime())) return stamp.slice(0, 10);
+	return dayParts.format(d);
+}

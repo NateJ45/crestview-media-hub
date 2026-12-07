@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { churchDay } from '#lib/church-clock.js';
 	// "Who has what": one table of everything leaders have given, a row per person and item
 	// (docs/REFERENCE.md "Assigned learning"). Chips narrow it by where it is (All, Open, Done, Past the
 	// date), a search finds a person or a thing, a select narrows by kind. States are words
@@ -64,7 +65,7 @@
 				...it,
 				person: p.person,
 				progress: [STATE_WORDS[it.state], it.detail].filter(Boolean).join(', '),
-				given: [it.by ? first(it.by) : '', it.createdAt ? shortDate(it.createdAt.slice(0, 10)) : '']
+				given: [it.by ? first(it.by) : '', it.createdAt ? shortDate(churchDay(it.createdAt)) : '']
 					.filter(Boolean)
 					.join(', ')
 			}))
