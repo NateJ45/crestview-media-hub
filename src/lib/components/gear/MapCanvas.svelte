@@ -272,13 +272,14 @@
 		tick().then(() => centreMap(view));
 	}
 
-	// Ctrl or Cmd with the wheel, and a trackpad pinch (a wheel with ctrlKey), zoom round the
-	// pointer. A plain wheel is left alone: it scrolls.
+	// The wheel zooms round the pointer (Nathan, 2026-12-06: a drag already pans), with or without
+	// Ctrl or Cmd, and so does a trackpad pinch (a wheel with ctrlKey). Shift with the wheel and a
+	// sideways trackpad swipe are left alone: they scroll.
 	$effect(() => {
 		const f = frame;
 		if (!f || still) return;
 		const wheel = (e: WheelEvent) => {
-			if (!e.ctrlKey && !e.metaKey) return;
+			if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
 			e.preventDefault();
 			const dy = Math.min(60, Math.max(-60, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY));
 			zoomTo(zoom * Math.exp(-dy * 0.006), e.clientX, e.clientY);
