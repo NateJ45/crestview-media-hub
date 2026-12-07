@@ -351,7 +351,11 @@ revision and goes again once the hub sends.
    the calendar feed carries Creative Sundays.
 6. **Creative emails from the hub** (built 2026-12-06, off: Worker secret `CREATIVE_EMAILS`, docs/REFERENCE.md "Creative emails", docs/SWITCH.md "Creative emails"): shoot-week email and Creative leader
    alerts. Previews on `/admin/emails` first; test sends to Nathan only.
-7. **The rest of "Moving off the Sheet script"**, one job at a time.
+7. **The rest of "Moving off the Sheet script"**, one job at a time. Built so far (2026-12-06,
+   off): the Friday reminder to job holders (`MAIL_FRIDAY`). Not built: the leader alerts (the
+   Sheet actions email by themselves, or the Join form does), Wednesday (the snapshot lacks
+   Roster D), standby and learning notes and the later emails (no hub words, or a PDF). Reasons
+   in docs/SWITCH.md "Still sent by the script".
 8. **Clean-up.** Remove AV defaults (`sound` fallbacks, `SERVICE_SLOT_KEYS` used as "all jobs",
    `onRota` readers), and add a spec per area that runs its main function for a Creative-only
    person and expects Creative output.

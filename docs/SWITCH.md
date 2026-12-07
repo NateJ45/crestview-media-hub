@@ -117,6 +117,36 @@ The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative ema
 
 The script still writes Photo and Video lines into its own emails until "Creative rota in the hub" is on. Way back: `npx wrangler secret delete CREATIVE_EMAILS`; no deploy needed.
 
+## Friday reminder from the hub (`MAIL_FRIDAY`, built 2026-12-06, off)
+
+The hub sends the short Friday reminder itself (docs/REFERENCE.md "Friday reminder from the hub"). Needs the mail service ("Hub mail", steps 1 to 3; the relay does not count) and `LINK_SECRET`.
+
+**The hub cannot tell whether the script has stopped.** No contract action or snapshot field says so. With `MAIL_FRIDAY` on and the Apps Script trigger `sendFridayReminders` still there, everyone gets two emails. `SLIM_EMAILS` does not stop it (deleting that only brings back the long email).
+
+**What stops with the trigger and has no hub copy** (decide before switching on):
+
+- the short notes to people only on standby or learning that Sunday;
+- the "nothing is scheduled" and "some emails did not go" alerts to the leaders for Fridays. A send the mail service refuses is tried 3 times, 15 minutes apart, and then dropped.
+
+Special-service reminders are another trigger (`sendSpecialReminders`) and stay.
+
+1. Test: set `MAIL_TEST_TO` to your own address and `MAIL_FRIDAY` = `on`, on a Friday between 9 and 8. The script's own reminders still go as usual; the hub's arrive tagged `[TEST]`. A test does not use up the real send.
+2. On a Saturday to Thursday, delete the trigger `sendFridayReminders` (Apps Script, Triggers), then `npx wrangler secret delete MAIL_TEST_TO`. Running `installTriggers` later puts the trigger back: delete it again.
+3. On Friday check `/admin/emails/history` (people tried, emails sent).
+
+Way back: `npx wrangler secret delete MAIL_FRIDAY`, then recreate the Friday 9 am trigger for `sendFridayReminders`.
+
+## Still sent by the script (not built in the hub)
+
+| Email                                                                                                                     | Why not yet                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "I can't make it" alert                                                                                                   | `cantMakeIt` emails the leaders itself and has no way to be told not to: a hub send would be a second copy. Needs a contract revision.                                               |
+| Check-in (away clash, notes), training answers, problem report alerts                                                     | The actions email the leaders themselves. `silent` skips that, but if the hub's send then failed nothing could ask the script to send. Needs a contract revision with that fallback. |
+| New volunteer                                                                                                             | Comes from the Join the team Google form's own trigger; the hub never sees it.                                                                                                       |
+| Wednesday                                                                                                                 | Who gets it is Roster D ("Yes" to emails), which the snapshot does not carry: the hub would miss staff readers and email people who opted out. Needs `gets` in the snapshot.         |
+| Standby and learning Friday notes                                                                                         | The hub has no words for them.                                                                                                                                                       |
+| Special-service reminder, my dates, December thanks, check-in request, quarterly away request, monthly summary and poster | No hub builder or words yet; the poster needs a PDF.                                                                                                                                 |
+
 ## Away dates in the hub (`AWAY_HUB` on since 2026-12-03)
 
 One switch, `AWAY_HUB`, a Hub Worker secret that is either exactly `on` or absent (`awayHubOn`, `src/lib/away-dates.ts`; not in `wrangler.jsonc`). Absent: away dates live in the Sheet only, exactly as before; `away_dates` is never read, `/admin/away` is a 404 and the picker's hub saves (`?/days`, `?/stretch`, `?/end`, `?/weeks`) are 404s. docs/REFERENCE.md "Away dates in the hub" has what it does.

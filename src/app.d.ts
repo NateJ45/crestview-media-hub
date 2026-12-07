@@ -90,6 +90,8 @@ declare global {
 			CREATIVE_IN_HUB?: string;
 			/** The shoot-week email and Creative leader alerts (creative-mail.ts). On only when exactly "on". */
 			CREATIVE_EMAILS?: string;
+			/** The Friday reminder sent by the hub (friday-mail.ts). On only when exactly "on". */
+			MAIL_FRIDAY?: string;
 			/** "on" puts the Cloudflare Web Analytics beacon on the public pages (web-analytics.ts). Unset = off. */
 			WEB_ANALYTICS?: string;
 			/** Turnstile on /try and /sign-in (turnstile.ts, 1Password "Crestview Media hub - Turnstile keys"). Either unset = off. */
