@@ -11,6 +11,7 @@ import type { SundayData, SundayView } from './sunday/types.js';
 import type { ShootDayData } from './shoot-day.js';
 import type { FaithHome } from '#lib/faith/view.js';
 import type { PrayNowView } from '#lib/faith/pray-now.js';
+import type { CreativeFacts, CreativeRow } from './creative.js';
 
 /** The modules by number in the plan (1 greeting ... 10 get set up). */
 export const MODULE_IDS = [
@@ -28,6 +29,7 @@ export const MODULE_IDS = [
 	'set-up', // 10
 	'chat', // 11 (chat build B)
 	'places', // 12: Go to, a tile per place in the person's menu (2026-12-06)
+	'creative', // the Creative workspace's rows (docs/CREATIVE-SPLIT-PLAN.md step 3)
 	'shoot-day', // the lead on a shoot day (docs/SHOOT-DAY-PLAN.md part 6)
 	// Sunday mode (step 4d): one per phase of a service day, each drawn only in its own phase.
 	'sunday-eve',
@@ -48,6 +50,8 @@ export interface HomePerson {
 	roles: readonly AnyRole[];
 	/** Their teams, from `teamsFor` (derived ones carry `derived`). */
 	teams: readonly Membership[];
+	/** Set while home is drawn in the Creative workspace. */
+	workspace?: 'creative';
 }
 
 /** Something new, one line, linking on. `sem` is a key in #lib/semantics.ts. */
@@ -122,6 +126,8 @@ export interface HomeData {
 	toursOff?: boolean;
 	/** Module 11: what is waiting in Chat, counts and one announcement (null: nothing to say). */
 	chat?: ChatHomeFacts | null;
+	/** The Creative workspace's counts (absent elsewhere). */
+	creative?: CreativeFacts | null;
 	/** The day's faith: public-domain texts and the person's opt-ins (src/lib/server/faith.ts). */
 	faith?: FaithHome | null;
 }
@@ -223,8 +229,9 @@ export type ModuleView =
 	| { kind: 'together'; tiles: { label: string; value: number; word: string }[] }
 	| { kind: 'faith'; faith: FaithHome; hour: number }
 	| { kind: 'pray'; pray: PrayNowView }
-	| { kind: 'help'; cards: number }
+	| { kind: 'help'; cards: number; creative?: boolean }
 	| { kind: 'places' }
+	| { kind: 'creative'; rows: CreativeRow[] }
 	| { kind: 'shoot-day'; day: ShootDayData }
 	| { kind: 'set-up'; card: 'card' | 'install' }
 	| {

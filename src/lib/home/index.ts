@@ -2,7 +2,14 @@
 // their persona has them, dropping every module that has nothing to say. Pure, so the Roles
 // preview, the tests and `/my` read the same code. docs/TEAMS-PLAN.md "Home base".
 import { defOf } from './registry.js';
-import { HIDDEN_ON_DAY, KEPT_ON_DUTY_DURING, LIVE_MODULES, ORDERS, personaOf } from './persona.js';
+import {
+	hasSundays,
+	HIDDEN_ON_DAY,
+	KEPT_ON_DUTY_DURING,
+	LIVE_MODULES,
+	ORDERS,
+	personaOf
+} from './persona.js';
 import type { HomeInput, HomeModule } from './types.js';
 
 export { personaOf, hasSundays } from './persona.js';
@@ -11,7 +18,13 @@ export { cellsFor, type PlacedCell, type LayoutFlags } from './layout.js';
 export type * from './types.js';
 
 export function modulesFor(input: HomeInput): HomeModule[] {
-	const persona = personaOf(input.person);
+	// In the Creative workspace everyone, a leader too, gets the Creative home.
+	const persona =
+		input.person.workspace === 'creative'
+			? input.data.next || hasSundays(input.person)
+				? 'creative'
+				: 'social'
+			: personaOf(input.person);
 	const live = input.data.live;
 	// Sunday mode (docs/TEAMS-PLAN.md): on duty that morning, and in every `during` phase, the
 	// resume card, the note, "new since" and invitations fold away; on duty while the service

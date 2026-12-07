@@ -50,6 +50,8 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 	creative: [
 		'greeting',
 		'next',
+		'creative',
+		'help',
 		'team-week',
 		'resume',
 		'new-since',
@@ -61,6 +63,8 @@ const BASE: Record<Persona, readonly ModuleId[]> = {
 	],
 	social: [
 		'greeting',
+		'creative',
+		'help',
 		'team-week',
 		'resume',
 		'new-since',
@@ -115,7 +119,8 @@ const QUIET_LAST: readonly ModuleId[] = ['faith', 'help'];
  * with no Sundays), in every persona's home.
  */
 function withPlaces(ids: ModuleId[]): ModuleId[] {
-	const at = ids.includes('next') ? ids.indexOf('next') : ids.indexOf('greeting');
+	// The Creative rows sit with the lead, so the tiles come after them.
+	const at = Math.max(ids.indexOf('creative'), ids.indexOf('next'), ids.indexOf('greeting'));
 	return [...ids.slice(0, at + 1), 'places', ...ids.slice(at + 1)];
 }
 

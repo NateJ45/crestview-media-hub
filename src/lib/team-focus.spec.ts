@@ -41,6 +41,7 @@ function today(r: AnyRole[], youthOn = false) {
 		(i) =>
 			(canTeam ? notShelved(i) : notShelvedGuest(i)) &&
 			(!i.cap || can(r, i.cap)) &&
+			(!i.anyCap || i.anyCap.some((c) => can(r, c) && (c !== 'social.youth.make' || youthOn))) &&
 			(!i.youth || youthOn) &&
 			!i.focusOnly &&
 			!i.chat
@@ -276,7 +277,7 @@ describe('focusNav with focus on', () => {
 		}
 		// The help door is pinned to the foot for every team, never folded under "Other teams".
 		const help = teamWorkspace.find((i) => i.href === '/my/help');
-		expect(help).toMatchObject({ foot: true, cap: 'gear.read' });
+		expect(help).toMatchObject({ foot: true, anyCap: ['gear.read', 'shoots.read'] });
 		expect(help?.teams).toBeUndefined();
 	});
 
@@ -412,7 +413,9 @@ describe('team workspaces (AV Team and Creative in the switcher)', () => {
 			creativeSundays: true,
 			team: 'creative'
 		});
-		for (const h of ['/my/this-sunday', '/my/gear']) {
+		// This Sunday is in both: the booth's page, or the Creative Sunday brief.
+		expect(sidebar(c)).toContain('/my/this-sunday');
+		for (const h of ['/my/gear']) {
 			expect(sidebar(a)).toContain(h);
 			expect(sidebar(c)).not.toContain(h);
 		}
@@ -446,7 +449,8 @@ describe('team workspaces (AV Team and Creative in the switcher)', () => {
 		const both = workspaceTeams(avCreative);
 		expect(currentTeam('/my/social/formats', both, 'av')).toBe('creative');
 		expect(currentTeam('/my/gear', both, 'creative')).toBe('av');
-		expect(currentTeam('/my/this-sunday', both, 'creative')).toBe('av');
+		expect(currentTeam('/my/this-sunday', both, 'creative')).toBe('creative');
+		expect(currentTeam('/my/this-sunday', both, null)).toBe('av');
 		expect(currentTeam('/my/learn', both, 'creative')).toBe('creative');
 		expect(currentTeam('/my', both, 'creative')).toBe('creative');
 		expect(currentTeam('/my/news', both, null)).toBe('av');

@@ -338,7 +338,7 @@ revision and goes again once the hub sends.
    Schedule, Creative rota on People, Photo and Video sign-off (fixing
    `server/training-paths.ts:308`), cover asks that find Creative people (`askableFor` with
    `alsoOpen`, candidates from the Creative rota), Creative health.
-3. **Creative home and Sunday brief**, social on the home and Today, For you and push items
+3. **Creative home and Sunday brief** (built 2026-12-06, docs/REFERENCE.md "Creative home and Sunday brief"), social on the home and Today, For you and push items
    tagged by team, Creative help.
 4. **A sender** (option B, answer 13). Nathan makes the mail service account and puts its key
    straight into a Worker secret (never chat); the SPF and DKIM records ride with the open DNS

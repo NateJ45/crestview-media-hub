@@ -24,6 +24,7 @@ import { newRequestsForQueue } from './media-requests.js';
 import { needsForQueue } from './prep.js';
 import { shootsForQueue } from './shoot-pipeline.js';
 import { countClipsWaiting } from './social-clips.js';
+import { postsDue, reviewsWaiting } from './home-creative.js';
 import { youthQueueFor } from './social-youth.js';
 
 /** An event's desk: Creative events are Creative's; every other event stays on the AV desk. */
@@ -109,6 +110,10 @@ export async function creativeDesk(
 			quiet(asksForQueue(db, viewer), []),
 			quiet(youthQueueFor(db, roles), { waiting: [], endedPosted: 0 })
 		]);
+	const [posts, reviews] = await Promise.all([
+		can(roles, 'social.manage') ? quiet(postsDue(db, today), 0) : 0,
+		can(roles, 'reviews.approve') ? quiet(reviewsWaiting(db), 0) : 0
+	]);
 	const mine = enquiriesFor(waiting, 'creative').slice(0, 20);
 	const input: QueueInput = {
 		cant: cover.cant,
@@ -129,6 +134,8 @@ export async function creativeDesk(
 			when: e.createdAt
 		})),
 		clips,
+		posts,
+		reviews,
 		shoots,
 		requests,
 		events: events

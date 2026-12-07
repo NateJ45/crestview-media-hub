@@ -18,7 +18,8 @@ import {
 	tickSelf,
 	trainingRow
 } from '#lib/server/training-paths.js';
-import { waitingForSignOff } from '#lib/training-paths.js';
+import { firstJob, waitingForSignOff } from '#lib/training-paths.js';
+import { inCreativeWorkspace } from '#lib/server/nav-team.js';
 import { listPages } from '#lib/server/wiki.js';
 import { liveCourses, passedCourses } from '#lib/server/courses.js';
 import { loadPanicDeck } from '#lib/server/panic-cards.js';
@@ -56,13 +57,17 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const row = me ? trainingRow(training, me) : undefined;
 	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
 	const list = jobPaths(paths, marks, levels, await passedCourses(env.DB, key));
-	// Start on the job asked for, else one you are learning, else one you have begun, else Sound.
+	// Start on the job asked for, else one you are learning, else one you have begun, else your
+	// first job. The workspace's own jobs are looked at first (Photo and Video in Creative).
 	const asked = url.searchParams.get('job');
+	const creative = await inCreativeWorkspace(
+		env.DB,
+		{ roles: locals.roles, person: key },
+		'/my/learn/paths'
+	);
 	const pick =
 		(isTrainingJob(asked) && asked) ||
-		list.find((p) => p.level === 'Training')?.job ||
-		list.find((p) => p.done > 0 && p.done < p.total)?.job ||
-		'sound';
+		firstJob(list, creative, creative || me?.creativeRota === true);
 	// Jobs where the leaders' queue already lists you for a sign-off (the same test as
 	// `signOffsWaiting`): only there may the path say they "have been told". Nothing is sent.
 	const told =

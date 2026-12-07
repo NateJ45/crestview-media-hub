@@ -153,9 +153,9 @@ export const teamWorkspace: readonly NavItem[] = [
 		section: 'schedule',
 		bar: true,
 		also: ['/my/checklist', '/my/captions'],
-		// The booth's boards: the AV team (and coordinators); a Creative-only person has no This Sunday.
-		cap: 'live.follow',
-		teams: ['av']
+		// The booth's boards (live.follow), or the Creative Sunday brief (shoots.read).
+		anyCap: ['live.follow', 'shoots.read'],
+		teams: ['av', 'creative']
 	},
 	// Everyone's Sundays, read only (the Sheet's Schedule, This Sunday and By Person tabs).
 	{
@@ -311,7 +311,8 @@ export const teamWorkspace: readonly NavItem[] = [
 		cap: 'todos.read'
 	},
 	// The person's own utilities, pinned to the sidebar's foot (`foot`). "Something's wrong?" is
-	// the one help door (/my/help, gear.read: the AV team and leaders since slice 5), so it carries no `teams`.
+	// the one help door (/my/help: gear.read for the booth; shoots.read lands on Creative help), so it
+	// carries no `teams`.
 	{
 		href: '/my/help',
 		label: "Something's wrong?",
@@ -319,7 +320,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'wrench',
 		section: 'team',
 		bar: false,
-		cap: 'gear.read',
+		anyCap: ['gear.read', 'shoots.read'],
 		foot: true,
 		also: ['/my/problem']
 	},

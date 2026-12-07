@@ -252,3 +252,22 @@ export function siteName(url: string): string | null {
 	const name = labels[labels.length - (twoPart ? 3 : 2)];
 	return name ? name.charAt(0).toUpperCase() + name.slice(1) : null;
 }
+
+/**
+ * The path a person's "My jobs" opens on: learning, then begun, then a job they hold, within the
+ * workspace's own jobs first; with nothing to go on, the workspace's first job (Photo in Creative,
+ * Sound for the booth).
+ */
+export function firstJob<J extends string>(
+	list: readonly { job: J; level: string; done: number; total: number }[],
+	creative: boolean,
+	creativeRota = false
+): J {
+	const mine = (job: string) => (job === 'photo' || job === 'video') === creative;
+	const ordered = [...list.filter((p) => mine(p.job)), ...list.filter((p) => !mine(p.job))];
+	const pick =
+		ordered.find((p) => p.level === 'Training') ??
+		ordered.find((p) => p.done > 0 && p.done < p.total) ??
+		ordered.find((p) => mine(p.job) && p.level === 'Trained');
+	return pick?.job ?? ((creative || creativeRota ? 'photo' : 'sound') as J);
+}

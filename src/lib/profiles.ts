@@ -221,6 +221,17 @@ export interface DirectoryPerson {
 
 export type DirectoryFilter = 'all' | 'coordinators' | keyof typeof JOB_ICONS;
 
+export const DIRECTORY_SORTS = ['team', 'name'] as const;
+export type DirectorySort = (typeof DIRECTORY_SORTS)[number];
+
+/** The directory's team chips. */
+export function inTeam(
+	people: readonly DirectoryPerson[],
+	team: TeamId | 'all'
+): DirectoryPerson[] {
+	return team === 'all' ? [...people] : people.filter((p) => p.teams.includes(team));
+}
+
 /** The directory's chips and name box. Coordinators first, then by name. */
 export function filterPeople(
 	people: readonly DirectoryPerson[],

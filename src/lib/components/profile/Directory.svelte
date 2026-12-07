@@ -26,9 +26,12 @@
 		Sheet
 	} from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
+	import { viewParam } from '#lib/view-param.js';
 	import {
+		DIRECTORY_SORTS,
 		faceKey,
 		filterPeople,
+		inTeam,
 		JOB_ICONS,
 		telHref,
 		type DirectoryFilter,
@@ -49,41 +52,79 @@
 		};
 	} = $props();
 
-	let filter = $state<DirectoryFilter>('all');
+	const TEAMS: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
+	// Team, job and sort are views of the list already loaded, so they live in the address and
+	// never ask the server (view-param.ts).
+	const team = $derived(viewParam(page.url, 'team', ['all', ...TEAMS] as const, 'all'));
+	const filter = $derived(
+		viewParam<DirectoryFilter>(
+			page.url,
+			'job',
+			['all', 'coordinators', ...(Object.keys(JOB_ICONS) as (keyof typeof JOB_ICONS)[])],
+			'all'
+		)
+	);
+	const sort = $derived(viewParam(page.url, 'sort', DIRECTORY_SORTS, 'team'));
+	const here = $derived(inTeam(data.people, team));
+	function view(key: 'team' | 'job' | 'sort', value: string) {
+		const url = new URL(page.url.href);
+		if (value === 'all' || (key === 'sort' && value === 'team')) url.searchParams.delete(key);
+		else url.searchParams.set(key, value);
+		// A job of the other team would show nobody.
+		if (key === 'team') url.searchParams.delete('job');
+		void goto(url.pathname + url.search, { reset: false, replaceState: true });
+	}
 	let query = $state('');
 
 	// A chip only for a job somebody on the list has, each with how many it would show.
 	const chips = $derived.by(() => {
 		const jobs = new Map<string, { id: DirectoryFilter; label: string; tone: string }>();
-		for (const p of data.people)
+		for (const p of here)
 			for (const j of p.jobs) jobs.set(j.job, { id: j.job, label: j.label, tone: j.tone });
 		const order = Object.keys(JOB_ICONS);
 		return [
 			{ id: 'all' as DirectoryFilter, label: 'Everyone', tone: '' },
-			...(data.people.some((p) => p.coordinator)
+			...(here.some((p) => p.coordinator)
 				? [{ id: 'coordinators' as DirectoryFilter, label: 'AV leaders', tone: '' }]
 				: []),
 			...[...jobs.values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-		].map((c) => ({ ...c, count: filterPeople(data.people, c.id, '').length }));
+		].map((c) => ({ ...c, count: filterPeople(here, c.id, '').length }));
 	});
-	const shown = $derived(filterPeople(data.people, filter, query));
-	const TEAMS: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
+	const shown = $derived(filterPeople(here, filter, query));
+	const teamChips = $derived(
+		TEAMS.map((t) => ({ id: t, count: inTeam(data.people, t).length })).filter((c) => c.count)
+	);
 	// One group per team that has anyone shown; the team's leads first, then by name.
 	const groups = $derived(
-		TEAMS.map((team) => ({
-			team,
-			people: shown
-				.filter((p) => p.teams.includes(team))
-				.sort(
-					(a, b) =>
-						Number(b.leads.includes(team)) - Number(a.leads.includes(team)) ||
-						a.name.localeCompare(b.name, 'en-US')
-				)
-		})).filter((g) => g.people.length)
+		sort === 'name'
+			? shown.length
+				? [
+						{
+							id: 'all',
+							title: 'A to Z',
+							people: [...shown].sort((a, b) => a.name.localeCompare(b.name, 'en-US'))
+						}
+					]
+				: []
+			: TEAMS.filter((t) => team === 'all' || t === team)
+					.map((t) => ({
+						id: t as string,
+						title: `${TEAM_LABELS[t]} team`,
+						people: shown
+							.filter((p) => p.teams.includes(t))
+							.sort(
+								(a, b) =>
+									Number(b.leads.includes(t)) - Number(a.leads.includes(t)) ||
+									a.name.localeCompare(b.name, 'en-US')
+							)
+					}))
+					.filter((g) => g.people.length)
 	);
 	// Staff hold no jobs and are not coordinators, so a job or Coordinators filter hides them;
 	// the name box finds them by name or job title.
-	const staffShown = $derived(filter === 'all' ? filterStaff(data.staff ?? [], query) : []);
+	const staffShown = $derived(
+		filter === 'all' && team === 'all' ? filterStaff(data.staff ?? [], query) : []
+	);
 
 	const who = $derived(faceKey(page.url.searchParams.get('who') ?? ''));
 	const selected = $derived(data.people.find((p) => faceKey(p.rota) === who) ?? null);
@@ -106,13 +147,19 @@
 	// entry so the browser's Back button closes the profile; closing replaces it, so
 	// Back never reopens it.
 	const stay = { reset: false };
+	function withWho(name: string | null) {
+		const url = new URL(page.url.href);
+		if (name === null) url.searchParams.delete('who');
+		else url.searchParams.set('who', name);
+		return url.pathname + url.search;
+	}
 	function openPerson(e: MouseEvent, p: DirectoryPerson) {
 		if (e.metaKey || e.ctrlKey || e.shiftKey) return;
 		e.preventDefault();
-		void goto(hrefFor(p), stay);
+		void goto(withWho(p.rota), stay);
 	}
 	function setOpen(open: boolean) {
-		if (!open && who) void goto('/my/team', { ...stay, replaceState: true });
+		if (!open && who) void goto(withWho(null), { ...stay, replaceState: true });
 	}
 	// The card's menu (DESIGN.md "Context menus"): only what the profile already offers. Contact
 	// items exist only where the person shares that detail, so nothing here can be refused.
@@ -166,6 +213,17 @@
 			placeholder="Find by name"
 			bind:q={query}
 		/>
+		<ChipRow label="Team">
+			<Chip label="All teams" selected={team === 'all'} onclick={() => view('team', 'all')} />
+			{#each teamChips as c (c.id)}
+				<Chip
+					label={TEAM_LABELS[c.id]}
+					count={c.count}
+					selected={team === c.id}
+					onclick={() => view('team', c.id)}
+				/>
+			{/each}
+		</ChipRow>
 		<ChipRow label="Show" tour="directory-filters">
 			{#each chips as c (c.id)}
 				<Chip
@@ -174,9 +232,13 @@
 					selected={filter === c.id}
 					icon={c.id in JOB_ICONS ? JOB_ICONS[c.id as keyof typeof JOB_ICONS] : undefined}
 					tone={c.tone || 'acc'}
-					onclick={() => (filter = c.id)}
+					onclick={() => view('job', c.id)}
 				/>
 			{/each}
+		</ChipRow>
+		<ChipRow label="Sort">
+			<Chip label="By team" selected={sort === 'team'} onclick={() => view('sort', 'team')} />
+			<Chip label="Name A to Z" selected={sort === 'name'} onclick={() => view('sort', 'name')} />
 		</ChipRow>
 	</div>
 
@@ -186,16 +248,12 @@
 	</p>
 
 	{#if groups.length}
-		{#each groups as g, gi (g.team)}
-			<section class="team" aria-labelledby="team-{g.team}">
-				<SectionHeader
-					title="{TEAM_LABELS[g.team]} team"
-					id="team-{g.team}"
-					count={g.people.length}
-				/>
+		{#each groups as g, gi (g.id)}
+			<section class="team" aria-labelledby="team-{g.id}">
+				<SectionHeader title={g.title} id="team-{g.id}" count={g.people.length} />
 				<ul
 					class="people"
-					aria-labelledby="team-{g.team}"
+					aria-labelledby="team-{g.id}"
 					data-tour={gi === 0 ? 'person-card' : undefined}
 				>
 					{#each g.people as p (p.rota)}
@@ -263,7 +321,7 @@
 			icon="search"
 			kind="filtered"
 			onclear={() => {
-				filter = 'all';
+				void goto(page.url.pathname, { reset: false, replaceState: true });
 				query = '';
 			}}
 		>

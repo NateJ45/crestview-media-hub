@@ -390,6 +390,10 @@ docs/REFERENCE.md "Live Sunday mode", DESIGN.md "Live Sunday".
 - "Up to date" means a recent successful check (`pull_checks`), never just a live screen or a recent change.
 - Never test any of this against a real Sheet.
 
+## Creative home and Sunday brief (built 2026-12-06)
+
+- docs/REFERENCE.md "Creative home and Sunday brief". The Creative workspace is `inCreativeWorkspace`; its home, `/my/this-sunday/brief` and `/my/help/creative` never show booth checklists, station tiles or anything gated by `live.follow` or `gear.read`. A For you item's `team` only orders it.
+
 ## Not built yet
 
 Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin`; docs/REFERENCE.md has the routes). Still to do:
