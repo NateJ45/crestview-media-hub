@@ -353,6 +353,8 @@ export type ActionReason =
 	| 'not_found'
 	| 'locked'
 	| 'full'
+	/** Contract 1.15: the Sheet's script has CREATIVE_IN_HUB on and no longer keeps this Creative cell. */
+	| 'moved'
 	| 'forbidden'
 	| 'limited'
 	| 'error'

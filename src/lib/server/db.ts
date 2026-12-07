@@ -80,7 +80,12 @@ export interface UpsertCounts {
 }
 
 /** Replace the mirrored tables with the snapshot, in one batch. Ticks, confirmations and audit are kept. */
-export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<UpsertCounts> {
+export async function upsertSnapshot(
+	db: D1Database,
+	snap: Snapshot,
+	/** The Creative rota's stamp while it lives in the hub (creative-rota.ts), '' otherwise. */
+	creativeStamp = ''
+): Promise<UpsertCounts> {
 	const st: D1PreparedStatement[] = [];
 	for (const t of MIRROR_TABLES) {
 		st.push(db.prepare(`DELETE FROM ${t}`));
@@ -177,7 +182,8 @@ export async function upsertSnapshot(db: D1Database, snap: Snapshot): Promise<Up
 		['trainingJobs', JSON.stringify(snap.trainingJobs ?? [])],
 		// Contract 1.9: the Draft Rota's side facts. Absent = an older Sheet (null).
 		['draftMeta', JSON.stringify(snap.draftMeta ?? null)],
-		['mirrorShape', String(MIRROR_SHAPE)]
+		['mirrorShape', String(MIRROR_SHAPE)],
+		['creativeStamp', creativeStamp]
 	];
 	for (const [k, v] of meta) st.push(insert(db, 'meta', ['key', 'value'], [k, v]));
 
@@ -597,6 +603,8 @@ export interface Meta {
 	trainingJobs: CreativeSlotKey[];
 	/** MIRROR_SHAPE when D1 was last written (1 before the field existed). */
 	mirrorShape: number;
+	/** The Creative rota's stamp when the mirror was written ('' while the Sheet holds it). */
+	creativeStamp: string;
 }
 
 /** The photo / video entries of a stored JSON list; [] for anything else (an older sync stored none). */
@@ -625,7 +633,8 @@ export async function getMeta(db: D1Database): Promise<Meta | null> {
 		choices: m.choices ? (JSON.parse(m.choices) as Choices) : null,
 		creativeSlots: pickCreative(m.creativeSlots),
 		trainingJobs: pickCreative(m.trainingJobs),
-		mirrorShape: Number(m.mirrorShape) || 1
+		mirrorShape: Number(m.mirrorShape) || 1,
+		creativeStamp: m.creativeStamp ?? ''
 	};
 }
 

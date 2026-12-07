@@ -344,7 +344,7 @@ revision and goes again once the hub sends.
    straight into a Worker secret (never chat); the SPF and DKIM records ride with the open DNS
    request to the agency. Then sign-in and enquiry emails move to the hub, enquiries routed by
    team. Until the records are live, nothing in steps 1 to 3 waits on this.
-5. **The Creative rota moves into the hub.** App-owned tables for Creative membership, the
+5. **The Creative rota moves into the hub** (built 2026-12-06, dark: Worker secret and Script property `CREATIVE_IN_HUB` both off until Nathan's yes; contract 1.15 instead of 1.13, docs/REFERENCE.md "Creative rota in the hub", docs/SWITCH.md "Creative rota in the hub"). App-owned tables for Creative membership, the
    contact record, Photo and Video Sundays and training marks; a one-off import from the
    snapshot; the hub becomes the only writer; contract 1.13; an overlap in which the pull
    compares the Sheet's frozen columns with D1 and shows any difference on the Creative Today;

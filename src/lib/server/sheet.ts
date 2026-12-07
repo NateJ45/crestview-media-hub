@@ -13,6 +13,7 @@ import {
 	type SheetTrainingJobKey,
 	type Snapshot
 } from '#lib/rota-types.js';
+import { cantMakeItSplit, creativeInHub, hubCreativeAction } from './creative-rota.js';
 
 /** Reject a signed message whose ts is further than this from now. */
 export const MAX_SKEW_MS = 300_000;
@@ -21,6 +22,10 @@ export interface SheetEnv {
 	SHEET_SECRET: string;
 	/** The Apps Script web app's /exec URL. Unset means use fixtures/snapshot.json. */
 	SHEET_URL?: string;
+	/** "on": the Creative rota lives in the hub (creative-rota.ts); its writes never reach the Sheet. */
+	CREATIVE_IN_HUB?: string;
+	/** The hub's database, for those Creative writes. Without it every action goes to the Sheet. */
+	DB?: D1Database;
 }
 
 export interface Signed {
@@ -219,11 +224,30 @@ export async function pullSnapshot(
 	return checkContract(body);
 }
 
-/** Send one signed action to the Sheet. Never throws: failures come back as { ok:false }. */
+/**
+ * Send one signed action to the Sheet. Never throws: failures come back as { ok:false }.
+ * With CREATIVE_IN_HUB on, Photo and Video slots, their marks and Creative rota membership are
+ * answered by the hub instead (creative-rota.ts, the same guarded shape), and "I can't make it"
+ * tells the Sheet only the AV jobs. Off, every action goes to the Sheet exactly as before.
+ */
 export async function callAction(
 	env: SheetEnv,
 	action: Action,
 	fetcher: typeof fetch = fetch
+): Promise<ActionResult> {
+	if (env.DB && creativeInHub(env)) {
+		const hub = await hubCreativeAction(env.DB, action);
+		if (hub) return hub;
+		if (action.action === 'cantMakeIt')
+			return cantMakeItSplit(env.DB, action, (a) => sendToSheet(env, a, fetcher));
+	}
+	return sendToSheet(env, action, fetcher);
+}
+
+async function sendToSheet(
+	env: SheetEnv,
+	action: Action,
+	fetcher: typeof fetch
 ): Promise<ActionResult> {
 	if (isFake(env)) {
 		return { ok: false, reason: 'forbidden', message: 'No Sheet connected yet (fixture mode)' };

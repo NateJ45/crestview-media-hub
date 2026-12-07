@@ -36,6 +36,7 @@ export type RosterOutcome =
 	  };
 
 const STATUS: Record<string, number> = {
+	moved: 409,
 	stale: 409,
 	invalid: 400,
 	full: 409,
@@ -76,6 +77,9 @@ function refusal(
 			return 'The rota Sheet’s script has not been updated for this yet, so nothing was changed.';
 		case 'locked':
 			return 'The Sheet is busy with another change. Please try again in a moment.';
+		case 'moved':
+			// Contract 1.15: the script stopped keeping this Creative cell; the hub switch is off.
+			return "The Creative rota is kept in the hub now, and the hub's switch for it is off, so nothing was changed. Ask an admin.";
 		default:
 			return 'Could not reach the rota Sheet, so nothing was changed. Please try again.';
 	}

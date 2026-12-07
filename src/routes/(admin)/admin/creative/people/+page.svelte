@@ -65,9 +65,31 @@
 			<Button type="submit" variant="secondary" disabled={!addName}>Add</Button>
 		</form>
 		<p class="adm-meta">
-			Someone new to the Roster is added on the AV desk's Roster first, then here.
+			{data.hubRota
+				? 'Someone on the AV Roster already is added here by name; someone new is added below.'
+				: "Someone new to the Roster is added on the AV desk's Roster first, then here."}
 		</p>
 	</Card>
+	{#if data.hubRota}
+		<!-- CREATIVE_IN_HUB: a Creative-only person with no Roster row (a hub contact record). -->
+		<Card title="Someone new, Creative only">
+			<form method="POST" action="?/contact" use:enhance class="cluster">
+				<Field id="new-full" label="Full name" name="full" autocomplete="off" required />
+				<Field id="new-email" label="Email" name="email" type="email" autocomplete="off" required />
+				<Field
+					id="new-rota"
+					label="Rota name"
+					name="rota"
+					autocomplete="off"
+					hint="Leave blank for their first name"
+				/>
+				<Button type="submit" variant="secondary">Add</Button>
+			</form>
+			<p class="adm-meta">
+				Kept in the hub only, never in the Sheet. No phone number is asked for.
+			</p>
+		</Card>
+	{/if}
 {/if}
 
 {#if data.people.length}

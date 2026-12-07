@@ -11,13 +11,26 @@ import {
 	upsertSnapshot
 } from './db.js';
 import { recordScheduleNotices } from './schedule-notices.js';
+import {
+	compareCreative,
+	creativeInHub,
+	creativeStamp,
+	hubSince,
+	importCreative,
+	markHubSince,
+	overlayCreative,
+	readCreative,
+	storeOverlap,
+	type CreativeEnv
+} from './creative-rota.js';
 import { bodyText } from './read-capped.js';
 import { pullSnapshot, sameData, verifyHook, type SheetEnv } from './sheet.js';
+import type { Snapshot } from '#lib/rota-types.js';
 
 /** The hook's body is a tiny signed ping; anything bigger is refused before it is read. */
 const HOOK_MAX_BYTES = 10_000;
 
-export interface SyncEnv extends SheetEnv {
+export interface SyncEnv extends SheetEnv, CreativeEnv {
 	DB: D1Database;
 	NOTIFY_SECRET?: string;
 	REALTIME?: Fetcher;
@@ -84,15 +97,29 @@ export async function syncFromSheet(
 	opts: { force?: boolean; who?: string; fetcher?: typeof fetch } = {}
 ): Promise<SyncResult> {
 	const snap = await pullSnapshot(env, opts.fetcher);
+	// The Creative rota (creative-rota.ts). Off: copy the Sheet's Creative columns into the hub's
+	// tables (never throws) and compare. On: compare the Sheet's frozen columns with the tables,
+	// then lay the tables over the snapshot; the copy above never runs, so hub edits are safe.
+	const hubCreative = creativeInHub(env);
+	const stamp = hubCreative ? await creativeStamp(env.DB) : '';
+	await creativeCheck(env.DB, snap, hubCreative);
 	const meta = await getMeta(env.DB);
 	// Same data and the mirror already has this shape: nothing to write (see MIRROR_SHAPE).
-	if (!opts.force && sameData(meta?.version, snap.version) && meta?.mirrorShape === MIRROR_SHAPE) {
+	if (
+		!opts.force &&
+		sameData(meta?.version, snap.version) &&
+		meta?.mirrorShape === MIRROR_SHAPE &&
+		(meta?.creativeStamp ?? '') === stamp
+	) {
 		await recordCheck(env.DB);
 		return { changed: false, version: snap.version, notified: false };
 	}
+	// On: the mirror shows the hub's Creative rota. A failure here throws, so D1 keeps the last
+	// good copy rather than the Sheet's frozen columns.
+	if (hubCreative) overlayCreative(snap, await readCreative(env.DB));
 	const copy = await currentCopy(env.DB);
 	const diff = diffSnapshot(copy, snap);
-	const counts = await upsertSnapshot(env.DB, snap);
+	const counts = await upsertSnapshot(env.DB, snap, stamp);
 	await recordCheck(env.DB);
 	// Who to tell about what changed (never throws; nothing on the very first sync).
 	await recordScheduleNotices(
@@ -110,6 +137,24 @@ export async function syncFromSheet(
 	});
 	const notified = await notifyRealtime(env, snap.version);
 	return { changed: true, version: snap.version, notified, slots: diff.slots.length };
+}
+
+/**
+ * The Creative rota's part of every pull. Never throws: a failure is logged and the pull goes on.
+ * Off (and never on before): the idempotent import, then the comparison (normally nothing). On,
+ * or ever on: the comparison only.
+ */
+async function creativeCheck(db: D1Database, snap: Snapshot, hubCreative: boolean) {
+	try {
+		// Once the hub has been the writer, the copy never runs again (even switched off), so going
+		// back can never put the Sheet's frozen columns over hub edits.
+		const since = await hubSince(db);
+		if (hubCreative && !since) await markHubSince(db);
+		if (!hubCreative && !since) await importCreative(db, snap);
+		await storeOverlap(db, compareCreative(snap, await readCreative(db)));
+	} catch (e) {
+		console.error('[creative] import or overlap check failed', (e as Error).message);
+	}
 }
 
 /**
