@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { churchDay } from '#lib/church-clock.js';
 	// One agreed swap as a decision (docs/REFERENCE.md "Swaps"): what approving writes, how long it has
 	// waited and when it lapses, then Approve and "Keep as it is" in the foot (`actions`, drawn by
 	// the sheet's footer on a phone and the pane's foot on a desktop). Approving writes both jobs
@@ -35,7 +36,7 @@
 	let problem = $state('');
 	const half = $derived(swap.status === 'half');
 	const age = $derived(agoWords(swap.agreedAt, now));
-	const lapses = $derived(swap.expiresAt ? fmtDay(swap.expiresAt.slice(0, 10)) : '');
+	const lapses = $derived(swap.expiresAt ? fmtDay(churchDay(swap.expiresAt)) : '');
 	const sundays = $derived(
 		[swap.serviceId, swap.wantServiceId].filter(Boolean).map((id) => id.slice(0, 10))
 	);

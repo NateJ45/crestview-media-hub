@@ -3743,6 +3743,7 @@ A finding waiting for its fix is listed, dated, in `scripts/ui-walk-allow.json` 
 - A short "nothing yet" card (`pad="line"`) fills its area like any card: it stretches to the height of the card beside it and the width of its column, never sits narrower or shorter.
 - Badge blocks on Progress are as wide as their own tiles (`--n` of them), so a group is never split four and one.
 - A timestamp the server wrote (ends in `Z`) is shown with `instantText` (church time), never `whenText`, which is for wall-clock times from the Sheet.
+- The day of a server timestamp goes through `churchDay` (`src/lib/church-clock.ts`), never `stamp.slice(0, 10)`: a UTC time cut to ten characters reads as tomorrow after about 7 pm in Cincinnati (2026-12-06).
 
 **Don't**
 
