@@ -5,7 +5,8 @@
 	// note, never a warning colour, with a button per song that opens it. A use can be removed
 	// on a phone too. Nothing here holds lyrics.
 	import { fade } from 'svelte/transition';
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { toast } from '#lib/toast.svelte.js';
 	import { showFirstProblem } from '#lib/forms/first-problem.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -38,7 +39,7 @@
 		type SongUse
 	} from '#lib/licensing.js';
 	import { fitFrame } from '#lib/fit-frame.js';
-	import { menuAction } from '#lib/forms/enhance.js';
+	import { menuAction, postAction } from '#lib/forms/enhance.js';
 	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 
@@ -222,6 +223,19 @@
 	const isCustom = $derived(!presets.some(onPreset));
 	let customOpen = $state(false);
 	const csvHref = $derived(`/admin/songs/csv?from=${from}&to=${to}`);
+	/** Remove is one tap, so the toast offers the entry back. */
+	const offerBack = (id: string, title: string) =>
+		toast.show({
+			message: `Removed ${title}.`,
+			undo: () => postAction('?/restoreUse', { id })
+		});
+	const removing =
+		(id: string, title: string): SubmitFunction =>
+		() =>
+		async ({ result, update }) => {
+			await update({ reset: false });
+			if (result.type === 'success') offerBack(id, title);
+		};
 </script>
 
 <ContentHeader {status}>
@@ -376,13 +390,16 @@
 						label: 'Remove',
 						icon: 'trash',
 						danger: true,
-						onselect: () => menuAction('?/removeUse', { id: u.id })
+						onselect: async () => {
+							await menuAction('?/removeUse', { id: u.id });
+							offerBack(u.id, u.title);
+						}
 					}
 				]
 			]}
 		>
 			{#snippet actions(u)}
-				<form method="post" action="?/removeUse" use:enhance>
+				<form method="post" action="?/removeUse" use:enhance={removing(u.id, u.title)}>
 					<input type="hidden" name="id" value={u.id} />
 					<Button
 						type="submit"

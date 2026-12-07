@@ -184,6 +184,24 @@ export async function archiveStreamRow(
 	return changed;
 }
 
+/** Undo for Remove. */
+export async function restoreStreamRow(
+	db: D1Database,
+	k: { date: string; service: string; platform: string },
+	by: string
+): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`UPDATE stream_stats SET archived_at = NULL, archived_by = NULL
+			 WHERE date = ? AND service = ? AND platform = ? AND archived_at IS NOT NULL`
+		)
+		.bind(k.date, k.service, k.platform)
+		.run();
+	const changed = (r.meta?.changes ?? 0) > 0;
+	if (changed) await audit(db, by, 'stream.restore', { date: k.date, platform: k.platform });
+	return changed;
+}
+
 /** Hours since the church day `date` ended (midnight at the start of the next day, about). */
 export const hoursAfterDay = (date: string, now: Date): number =>
 	(now.getTime() - Date.parse(`${addDays(date, 1)}T05:00:00Z`)) / 3_600_000;

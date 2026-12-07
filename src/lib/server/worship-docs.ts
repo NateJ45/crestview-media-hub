@@ -413,6 +413,19 @@ export interface UploadInput {
 }
 
 /**
+ * Do the first bytes match the name's kind? A PDF says %PDF near the top, a Word file is a ZIP
+ * (docx) or an old OLE file (doc). Only the hand upload asks: the email import takes what came.
+ */
+export function looksLikeItsName(fileName: string, b: Uint8Array): boolean {
+	const starts = (...sig: number[]) => sig.every((v, n) => b[n] === v);
+	const ext = extOf(fileName);
+	if (ext === 'pdf') return new TextDecoder('latin1').decode(b.subarray(0, 1024)).includes('%PDF');
+	if (ext === 'docx') return starts(0x50, 0x4b);
+	if (ext === 'doc') return starts(0xd0, 0xcf, 0x11, 0xe0);
+	return false;
+}
+
+/**
  * A coordinator's own upload on /admin/worship, for the week the email did not arrive or came
  * from somewhere the import does not look. It goes through `importDoc`, so the file is checked,
  * read and stored exactly like an emailed one. The same file name on the same day replaces.
@@ -440,6 +453,9 @@ export async function uploadWorshipDoc(
 		fix.kind = input.kind as WorshipKind;
 	}
 	if (!input.bytes.length || input.bytes.length > WORSHIP_LIMITS.fileBytes) return bad('data');
+	// A name of another kind is left to the import, which says it is the name.
+	if (WORSHIP_MIMES[extOf(input.fileName)] && !looksLikeItsName(input.fileName, input.bytes))
+		return bad('data');
 	return importDoc(
 		db,
 		bucket,

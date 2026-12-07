@@ -5,6 +5,7 @@
 	// can come back and nothing is deleted. The page draws the header (Add gear, Booth maps and a
 	// menu for stickers and plans) and calls `add()`; there is no row of links over the table.
 	import { enhance } from '$app/forms';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		Button,
@@ -138,6 +139,13 @@
 				[
 					{ label: 'Edit', icon: 'edit', onselect: () => edit(i) },
 					{ label: 'Open the card', icon: 'external', href: gearHref(i.id) }
+				],
+				[
+					{
+						label: 'Archive',
+						icon: 'archive',
+						onselect: () => menuAction('?/archive', { id: i.id })
+					}
 				]
 			]}
 	>

@@ -7,6 +7,7 @@ import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import {
 	archiveUse,
+	restoreUse,
 	listSongs,
 	logUse,
 	setSongArchived,
@@ -121,6 +122,13 @@ export const actions: Actions = {
 		const id = String((await request.formData()).get('id') ?? '');
 		return (await archiveUse(env.DB, rota, id))
 			? { message: 'Taken off the log.' }
+			: fail(404, { message: GONE });
+	},
+	restoreUse: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'songs.manage', url);
+		const id = String((await request.formData()).get('id') ?? '');
+		return (await restoreUse(env.DB, rota, id))
+			? { message: 'Back on the log.' }
 			: fail(404, { message: GONE });
 	}
 };

@@ -9,6 +9,7 @@ import { requireCan } from '#lib/server/guards.js';
 import {
 	archiveStreamRow,
 	listStream,
+	restoreStreamRow,
 	saveStreamRow,
 	streamHealthOn
 } from '#lib/server/stream-report.js';
@@ -79,5 +80,20 @@ export const actions: Actions = {
 		return done
 			? { ok: true, message: 'Taken off the report.' }
 			: fail(404, { message: 'That row is already gone.' });
+	},
+	restore: async ({ locals, url }) => {
+		const { rota } = requireCan(locals, 'stream.edit', url);
+		const done = await restoreStreamRow(
+			env.DB,
+			{
+				date: url.searchParams.get('date') ?? '',
+				service: url.searchParams.get('service') ?? '',
+				platform: url.searchParams.get('platform') ?? ''
+			},
+			rota
+		);
+		return done
+			? { ok: true, message: 'Back on the report.' }
+			: fail(404, { message: 'That row is already back.' });
 	}
 };

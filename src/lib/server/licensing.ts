@@ -277,6 +277,28 @@ export async function archiveUse(
 	return true;
 }
 
+/** Undo for Remove. False when it is not removed, or the same song has been logged again since. */
+export async function restoreUse(
+	db: D1Database,
+	by: string,
+	id: string,
+	now = new Date()
+): Promise<boolean> {
+	const done = await db
+		.prepare(
+			`UPDATE song_uses SET archived_at = NULL, updated_at = ?, updated_by = ?
+			 WHERE id = ? AND archived_at IS NOT NULL
+			 AND NOT EXISTS (SELECT 1 FROM song_uses o WHERE o.song_id = song_uses.song_id
+			                 AND o.service_date = song_uses.service_date
+			                 AND o.service = song_uses.service AND o.archived_at IS NULL)`
+		)
+		.bind(now.toISOString(), by, id)
+		.run();
+	if (!done.meta?.changes) return false;
+	await audit(db, by, 'songs.use-restore', { id });
+	return true;
+}
+
 /** Streamed or recorded, changed on a live use. */
 export async function setUseFlags(
 	db: D1Database,

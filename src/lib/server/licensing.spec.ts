@@ -22,6 +22,7 @@ import {
 import { memoryD1 } from './d1-sqlite.testutil';
 import {
 	archiveUse,
+	restoreUse,
 	createLicence,
 	licencesDue,
 	listLicences,
@@ -224,6 +225,9 @@ describe('logging songs', () => {
 		expect(await archiveUse(db, 'Pat', r.id)).toBe(true);
 		expect(await usesBetween(db, '2026-01-01', '2026-12-31')).toHaveLength(0);
 		expect(await archiveUse(db, 'Pat', r.id)).toBe(false);
+		expect(await restoreUse(db, 'Pat', r.id)).toBe(true);
+		expect(await usesBetween(db, '2026-01-01', '2026-12-31')).toHaveLength(1);
+		expect(await restoreUse(db, 'Pat', r.id)).toBe(false);
 	});
 
 	it('will not bring a song back over a live one with the same title', async () => {
