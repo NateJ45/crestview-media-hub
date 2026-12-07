@@ -25,14 +25,22 @@ import {
 } from '#lib/server/creative-people.js';
 import { lastSunday } from '#lib/training-board.js';
 import { addCreativeContact, creativeInHub } from '#lib/server/creative-rota.js';
+import { listCreativeForms, markCreativeFormSeen } from '#lib/server/creative-forms.js';
+import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireLead(locals, 'creative', url, 'rota.read');
 	depends('rota:data');
 	const today = todayIso();
+	const [people, answers] = await Promise.all([
+		creativePeople(env.DB, today),
+		// Check-in and training answers the Sheet no longer takes (creative-forms.ts).
+		listCreativeForms(env.DB).catch(() => [])
+	]);
 	return {
-		...(await creativePeople(env.DB, today)),
+		...people,
+		answers,
 		canEdit: can(locals.roles, 'rota.edit', 'creative'),
 		canRoster: can(locals.roles, 'roster.edit', 'creative'),
 		// CREATIVE_IN_HUB (creative-rota.ts): a Creative-only person can be added here, with no Roster row.
@@ -57,6 +65,15 @@ const answer = (r: { ok: boolean; message: string; status?: number }) =>
 	r.ok ? { message: r.message } : fail(r.status ?? 409, { message: r.message });
 
 export const actions: Actions = {
+	// "Seen" on an answer a Creative-only person sent: one guarded write, nothing deleted.
+	answerSeen: async ({ request, locals, url }) => {
+		const { rota } = requireDesk(locals, 'creative', url, 'rota.read');
+		const id = Number((await request.formData()).get('id'));
+		if (!Number.isInteger(id) || id <= 0)
+			return fail(400, { message: 'That answer is not there.' });
+		const done = await markCreativeFormSeen(env.DB, id, rota || personKey(locals));
+		return { message: done ? 'Marked as seen.' : 'Someone has seen that one already.' };
+	},
 	// Add to or take off the Creative rota (Roster S, with `expected`).
 	rota: async ({ request, locals, url }) => {
 		const { rota, sheetBy } = await writer(locals, url, 'roster.edit');

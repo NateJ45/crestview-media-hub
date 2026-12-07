@@ -312,7 +312,15 @@ describe('church overview data', () => {
 			openJobs: [{ job: 'Camera', service: 'Traditional', tone: 'cam' }]
 		});
 		expect(o.enquiries30).toBe(1);
-		expect(o.trainStats.map((t) => t.job)).toEqual(['Camera', 'Sound', 'ProPresenter', 'Stream']);
+		// The whole team: Photo and Video beside the AV jobs once the rota copy lists them (step 8).
+		expect(o.trainStats.map((t) => t.job)).toEqual([
+			'Camera',
+			'Sound',
+			'ProPresenter',
+			'Stream',
+			'Photo',
+			'Video'
+		]);
 		const json = JSON.stringify(o);
 		expect(json).not.toMatch(/@/);
 		expect(json).not.toContain('Visitor Vee');

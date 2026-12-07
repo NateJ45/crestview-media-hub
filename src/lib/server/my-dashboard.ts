@@ -9,6 +9,8 @@ import { jobPaths } from './people-profile.js';
 import { livePaths, progressFor, trainingRow } from './training-paths.js';
 import { passedCourses } from './courses.js';
 import { docsForSunday } from './worship-docs.js';
+import { jobTeam } from '#lib/rota-teams.js';
+import type { LeaderTeam } from '#lib/capabilities.js';
 
 export interface MyYearCard extends MyYear {
 	pace: ReturnType<typeof paceLine>;
@@ -42,7 +44,11 @@ export interface NextStep {
  * else one you have begun and not finished. Null when there is none (trained on all you do,
  * or never started), so the card hides.
  */
-export async function nextLearningStep(db: D1Database, rota: string): Promise<NextStep | null> {
+export async function nextLearningStep(
+	db: D1Database,
+	rota: string,
+	prefer?: LeaderTeam
+): Promise<NextStep | null> {
 	const [people, training, paths, marks] = await Promise.all([
 		listPeople(db),
 		listTraining(db),
@@ -52,14 +58,22 @@ export async function nextLearningStep(db: D1Database, rota: string): Promise<Ne
 	const me = people.find((p) => p.rota === rota);
 	const row = me ? trainingRow(training, me) : undefined;
 	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
-	return nextStepFrom(jobPaths(paths, marks, levels, await passedCourses(db, rota)));
+	return nextStepFrom(jobPaths(paths, marks, levels, await passedCourses(db, rota)), prefer);
 }
 
-/** The one step to carry on with, from paths already worked out (the Academy shares the XP read). */
-export function nextStepFrom(all: ReturnType<typeof jobPaths>): NextStep | null {
-	const list = all.filter((p) => p.nextId && p.level !== 'Trained');
-	const pick =
+/**
+ * The one step to carry on with, from paths already worked out (the Academy shares the XP read).
+ * `prefer`: the workspace's team; only its jobs are looked at (Photo and Video in Creative), so the
+ * Creative home never offers the Sound path, as home leaves out the other workspace's modules.
+ */
+export function nextStepFrom(
+	all: ReturnType<typeof jobPaths>,
+	prefer?: LeaderTeam
+): NextStep | null {
+	const open = all.filter((p) => p.nextId && p.level !== 'Trained');
+	const choose = (list: typeof open) =>
 		list.find((p) => p.level === 'Training') ?? list.find((p) => p.done > 0 && p.done < p.total);
+	const pick = choose(prefer ? open.filter((p) => jobTeam(p.job) === prefer) : open);
 	if (!pick) return null;
 	const step = pick.steps.find((s) => s.id === pick.nextId)!;
 	return {

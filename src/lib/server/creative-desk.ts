@@ -26,6 +26,7 @@ import { shootsForQueue } from './shoot-pipeline.js';
 import { countClipsWaiting } from './social-clips.js';
 import { postsDue, reviewsWaiting } from './home-creative.js';
 import { youthQueueFor } from './social-youth.js';
+import { creativeFormsForQueue } from './creative-forms.js';
 
 /** An event's desk: Creative events are Creative's; every other event stays on the AV desk. */
 export const eventDesk = (team: string): LeaderTeam => (team === 'creative' ? 'creative' : 'av');
@@ -110,9 +111,11 @@ export async function creativeDesk(
 			quiet(asksForQueue(db, viewer), []),
 			quiet(youthQueueFor(db, roles), { waiting: [], endedPosted: 0 })
 		]);
-	const [posts, reviews] = await Promise.all([
+	const [posts, reviews, forms] = await Promise.all([
 		can(roles, 'social.manage') ? quiet(postsDue(db, today), 0) : 0,
-		can(roles, 'reviews.approve') ? quiet(reviewsWaiting(db), 0) : 0
+		can(roles, 'reviews.approve') ? quiet(reviewsWaiting(db), 0) : 0,
+		// Answers from Creative-only people the Sheet no longer takes (creative-forms.ts).
+		can(roles, 'rota.read', 'creative') ? quiet(creativeFormsForQueue(db), []) : []
 	]);
 	const mine = enquiriesFor(waiting, 'creative').slice(0, 20);
 	const input: QueueInput = {
@@ -145,6 +148,7 @@ export async function creativeDesk(
 		feedback,
 		chatReports,
 		chatAsks,
+		creativeForms: forms.map((f) => ({ person: f.person, kind: f.kind, at: f.at })),
 		youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 	};
 	return {

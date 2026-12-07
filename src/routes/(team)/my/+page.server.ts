@@ -147,7 +147,10 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		// Your places on events off the Sunday grid (docs/REFERENCE.md "Events rota"): your own roles only.
 		myUpcomingEvents(env.DB, rota, today).catch(() => []),
 		// The job path you are on, for the ring beside the ticket (your own row only).
-		nextLearningStep(env.DB, rota).catch(() => null),
+		// In the Creative workspace, a Photo or Video path first (never Sound by default).
+		creativeP
+			.then((c) => nextLearningStep(env.DB, rota, c ? 'creative' : undefined))
+			.catch(() => null),
 		// The personal calendar feed (null while LINK_SECRET is unset): calendar-feed.ts.
 		feedLinks(env, env.DB, rota, url).catch(() => null),
 		// "Get set up": remembered per person in D1 (first-run.ts).

@@ -92,6 +92,41 @@
 	{/if}
 {/if}
 
+{#if data.answers.length}
+	<!-- Check-in and training answers from Creative-only people, kept in the hub while it keeps
+	     the Creative rota (the Sheet no longer takes them): creative-forms.ts. -->
+	<div id="answers">
+		<Card
+			title="Answers sent in the hub"
+			figure={`${data.answers.filter((a) => !a.seen).length} new`}
+		>
+			<ul class="ui-list">
+				{#each data.answers as a (a.id)}
+					<li class="stack">
+						<div class="cluster">
+							<strong>{a.person}</strong>
+							<span class="adm-meta">
+								{a.kind === 'training' ? 'What they can do' : 'Check-in'}, {fmtDay(
+									a.at.slice(0, 10)
+								)}{a.seen ? ', seen' : ''}
+							</span>
+						</div>
+						<ul class="adm-meta">
+							{#each a.lines as line, i (i)}<li>{line}</li>{/each}
+						</ul>
+						{#if !a.seen}
+							<form method="POST" action="?/answerSeen" use:enhance>
+								<Hidden fields={{ id: String(a.id) }} />
+								<Button type="submit" size="sm" variant="quiet">Seen</Button>
+							</form>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</Card>
+	</div>
+{/if}
+
 {#if data.people.length}
 	<AutoGrid min="20rem" gap="var(--gutter)" pack>
 		{#each data.people as p (p.rota)}

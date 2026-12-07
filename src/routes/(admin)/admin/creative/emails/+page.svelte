@@ -17,9 +17,8 @@
 <AdminHeader>
 	{#snippet meta()}
 		<span class="adm-meta">
-			Previews only, nothing is sent from here. {data.on
-				? 'Creative emails are on.'
-				: 'Creative emails are off.'}
+			<!-- The lede (admin-nav.ts) already says nothing is sent from here. -->
+			{data.on ? 'Creative emails are on.' : 'Creative emails are off.'}
 		</span>
 	{/snippet}
 </AdminHeader>

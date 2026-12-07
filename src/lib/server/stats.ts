@@ -141,6 +141,8 @@ export async function computeStats(
 		aheadShareFor(db, today)
 	]);
 
+	// The AV four only: the stored daily series keeps its meaning (Creative counts live on the
+	// Creative desk's health, docs/CREATIVE-SPLIT-PLAN.md step 8).
 	const train = trainStats(training);
 	const arr = opts.arrivals ? await arrivalBoard(db, today).catch(() => null) : null;
 	return {
@@ -151,8 +153,8 @@ export async function computeStats(
 		people: {
 			onRota: onRota(people).length,
 			trainedAny: trainedPeople(training),
-			trained: perJob(train.map((t) => ({ tone: t.tone, v: t.trained }))),
-			learning: perJob(train.map((t) => ({ tone: t.tone, v: t.learning })))
+			trained: perJob(train.map((t) => ({ tone: t.tone as JobTone, v: t.trained }))),
+			learning: perJob(train.map((t) => ({ tone: t.tone as JobTone, v: t.learning })))
 		},
 		signIns: { ever: signIns.length, last30: signIns.filter((s) => s.lastSeen >= cutoffTs).length },
 		confirmations: {

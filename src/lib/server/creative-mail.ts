@@ -5,7 +5,8 @@
 //   shoot in the seven days from that Wednesday, to Creative people who may open the board. A
 //   linked child with no address of their own gets it at the guardian's.
 // - Creative leader alerts, to the Creative leads only: a Photo or Video "I can't make it", a
-//   Photo or Video holder marked away, a problem reported on photo or video gear. Enquiries are
+//   Photo or Video holder marked away, a problem reported on photo or video gear, a check-in or
+//   training answer a Creative-only person sent in the hub (creative-forms.ts). Enquiries are
 //   step 4's (hub-mail.ts), never repeated here.
 //
 // Off unless the Worker secret CREATIVE_EMAILS is exactly "on" AND a sender is configured
@@ -271,7 +272,7 @@ export function shootWeekMail(week: Week, reader: CreativeReader, origin: string
 // ---------- leader alerts ----------
 
 export interface Alert {
-	kind: 'cant' | 'away' | 'fault';
+	kind: 'cant' | 'away' | 'fault' | 'form';
 	ref: string;
 	subject: string;
 	text: string;
@@ -307,7 +308,7 @@ export async function creativeAlerts(
 	since: string,
 	today: string
 ): Promise<Alert[]> {
-	const [cant, faults, away] = await Promise.all([
+	const [cant, faults, away, forms] = await Promise.all([
 		db
 			.prepare(
 				`SELECT d.id, d.person, d.slot, s.date FROM declines d JOIN services s ON s.id = d.service_id
@@ -324,7 +325,15 @@ export async function creativeAlerts(
 			)
 			.bind(since)
 			.all<{ id: string; name: string }>(),
-		awayClashes(db, today)
+		awayClashes(db, today),
+		// Check-in and training answers a Creative-only person sent in the hub (creative-forms.ts).
+		db
+			.prepare(
+				`SELECT id, person, kind FROM creative_forms WHERE seen_at IS NULL AND created_at >= ?
+				 ORDER BY created_at`
+			)
+			.bind(since)
+			.all<{ id: number; person: string; kind: string }>()
 	]);
 	return [
 		...cant.results.map((d) => {
@@ -344,7 +353,14 @@ export async function creativeAlerts(
 			text: `A problem was reported with ${f.name}.`,
 			path: '/my/kit'
 		})),
-		...away
+		...away,
+		...forms.results.map((f) => ({
+			kind: 'form' as const,
+			ref: String(f.id),
+			subject: `${firstName(f.person)} sent ${f.kind === 'training' ? 'what they can do' : 'a check-in'}`,
+			text: `${firstName(f.person)} sent ${f.kind === 'training' ? 'their Photo and Video training' : 'a check-in'} in the hub. Read it on Creative People.`,
+			path: '/admin/creative/people#answers'
+		}))
 	];
 }
 

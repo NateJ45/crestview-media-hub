@@ -418,7 +418,8 @@ describe('accessFor with teams', () => {
 		const off = { rota: 'Jordan', email: 'jordan@example.com', status: 'Not on rota' };
 		const a = accessFor({ ...base, email: off.email, person: { ...off, creativeRota: true } })!;
 		expect(a.role).toBe('volunteer');
-		expect(a.onRota).toBe(false);
+		// On a rota (step 8 of docs/CREATIVE-SPLIT-PLAN.md): either rota counts.
+		expect(a.onRota).toBe(true);
 		expect(a.roles).toContain('creative:member');
 		// Not on either rota: still no way in without a grant.
 		expect(accessFor({ ...base, email: off.email, person: off })).toBeNull();
