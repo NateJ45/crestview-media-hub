@@ -119,7 +119,7 @@
 {/snippet}
 
 <div class="fields">
-	{#each fields as f (f.name)}
+	{#each fields.filter((f) => !f.styles || f.styles.includes(String(obj.variant))) as f (f.name)}
 		{@const path = `${prefix}${f.name}`}
 		{@const id = idOf(path)}
 		{@const e = err(path)}

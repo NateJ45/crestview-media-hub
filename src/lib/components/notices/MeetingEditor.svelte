@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One meeting on the editor template (/admin/meetings/<slug>): title, day, start and end, place, who it is for and a
 	// short note in the shared block editor. Publish puts it in For you and calendar feeds.
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { Card, Field, FormLayout } from '#lib/components/ui/index.js';
@@ -67,8 +67,15 @@
 	const acts = $derived(barActions(dstate.key, { canPublish: true, hasPreview: true }));
 	const savedLine = $derived(`Last edited by ${data.doc.updatedBy}, ${fmtAgo(data.doc.updatedAt)}`);
 	const sendForm = (id: string) => (document.getElementById(id) as HTMLFormElement).requestSubmit();
-	const openSave = (live: boolean) => {
+	const openSave = async (live: boolean) => {
 		goLive = live;
+		// Nothing has been published yet, so there is no change to describe.
+		if (!data.doc.published) {
+			note = live ? 'First version' : 'Draft';
+			await tick();
+			sendForm('meeting-form');
+			return;
+		}
 		saveOpen = true;
 	};
 	const menu = $derived(
@@ -142,7 +149,7 @@
 		<form id="unarchive-form" method="POST" action="?/unarchive" use:enhance={submit} hidden></form>
 	{:else}
 		{#if f?.message && !f.updatedAt}<Notice bad>{f.message}</Notice>{/if}
-		<form method="POST" action="?/save" use:enhance={submit}>
+		<form id="meeting-form" method="POST" action="?/save" use:enhance={submit}>
 			<input type="hidden" name="baseUpdatedAt" value={base} />
 			<input type="hidden" name="body" value={v.body} />
 			<input type="hidden" name="publish" value={goLive ? '1' : '0'} />

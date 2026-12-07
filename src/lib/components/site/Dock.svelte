@@ -154,7 +154,10 @@
 		});
 	}
 
-	const path = $derived(page.url.pathname.replace(/\/+$/, '') || '/');
+	// A preview wears the dock of the page it is drawing.
+	const path = $derived(
+		page.url.pathname.replace(/^\/preview\/(home$)?/, '/').replace(/\/+$/, '') || '/'
+	);
 
 	// Each Menu page gets a small picture beside its name (Round 2, after the catalogue's
 	// kinfolk full-screen menu). Approved photos only, through resolvePhoto: the library copy when
