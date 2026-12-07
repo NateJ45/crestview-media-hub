@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { churchTime, serverOffset } from './church-clock.js';
+import { churchDay, churchTime, serverOffset } from './church-clock.js';
 
 describe('churchTime', () => {
 	it('reads Cincinnati time on a 12-hour clock with seconds', () => {
@@ -52,5 +52,21 @@ describe('serverOffset', () => {
 	it('keeps the device clock when the header is missing or unreadable', () => {
 		expect(serverOffset(null, sent, sent)).toBe(0);
 		expect(serverOffset('not a date', sent, sent)).toBe(0);
+	});
+});
+
+describe('churchDay', () => {
+	it('gives the church day of an evening timestamp, not the UTC day', () => {
+		// 7:30 pm EST on Sunday Dec 6 is 00:30 UTC on Dec 7.
+		expect(churchDay('2026-12-07T00:30:00.000Z')).toBe('2026-12-06');
+		// Summer (EDT): 9 pm on Jul 4 is 01:00 UTC on Jul 5.
+		expect(churchDay('2027-07-05T01:00:00.000Z')).toBe('2027-07-04');
+	});
+	it('keeps a morning timestamp on the same day', () => {
+		expect(churchDay('2026-12-06T15:00:00.000Z')).toBe('2026-12-06');
+	});
+	it('returns a plain date unchanged and survives a bad value', () => {
+		expect(churchDay('2026-12-06')).toBe('2026-12-06');
+		expect(churchDay('not a date')).toBe('not a date');
 	});
 });
