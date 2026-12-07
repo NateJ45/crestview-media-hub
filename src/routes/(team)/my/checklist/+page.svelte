@@ -214,7 +214,11 @@
 				? "Today's services are over, so this is your next Sunday."
 				: undefined
 			: "Your job's steps for Sunday show here when you're on the rota."}
-		back={{ href: '/my/this-sunday', label: 'This Sunday' }}
+		back={{
+			// The checklist's own day: a later Sunday goes back to that day's team.
+			href: c.card ? `/my/this-sunday?date=${c.card.date.slice(0, 10)}` : '/my/this-sunday',
+			label: 'This Sunday'
+		}}
 		status={c.card
 			? [
 					longDate(c.card.date),

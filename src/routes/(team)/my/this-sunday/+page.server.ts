@@ -126,6 +126,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		myJobs: yours ? mine.next!.jobs : [],
 		crew: crew.filter((c) => c.date === team.date?.slice(0, 10)),
 		upkeepDue,
+		// The booth lamps say how the booth is now: only worth showing on the day and the day before.
+		boothSoon: !!team.date && team.date.slice(0, 10) <= addDays(today, 1),
 		picked,
 		// Not on this one but on a later one: say so, with the way there.
 		myNext:

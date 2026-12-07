@@ -116,9 +116,7 @@
 						form: 'go-cant-form',
 						busy: sending
 					}}
-					secondary={data.backHref
-						? { label: 'I can make it after all', href: data.backHref }
-						: undefined}
+					secondary={data.backHref ? { label: 'Keep my Sunday', href: data.backHref } : undefined}
 				/>
 			</div>
 		</Card>

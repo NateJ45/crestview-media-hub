@@ -1,6 +1,6 @@
 <script lang="ts">
 	// "I can't make it" in the shared Sheet: a bottom sheet on phones, a dialog from 1024px.
-	// Esc, the Close button and "I can make it after all" all close it.
+	// Esc, the Close button and "Keep my Sunday" all close it.
 	import { Sheet } from '#lib/components/ui/index.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import type { CoverMap } from '#lib/server/requests.js';
