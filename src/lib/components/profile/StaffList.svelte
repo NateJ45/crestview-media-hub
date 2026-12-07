@@ -21,30 +21,31 @@
 	/>
 	{#if !staff.length}
 		<p class="none">Nobody listed yet, so the directory shows no staff section.</p>
+	{:else}
+		<ul class="rows">
+			{#each staff as s (s.id)}
+				<li class="row">
+					<Avatar
+						name={s.name}
+						size={40}
+						face={s.photo ? { kind: 'photo', id: s.photo } : null}
+						photoSrc={staffPhotoSrc}
+					/>
+					<div class="text">
+						<span class="name">{s.name}</span>
+						{#if s.title}<span class="title">{s.title}</span>{/if}
+					</div>
+					{#if s.email}
+						<a class="mail" href="mailto:{s.email}" title={s.email}>
+							<Icon name="mail" size={16} />
+							<span class="visually-hidden">Email {s.name}:</span>
+							<span class="addr">{s.email}</span>
+						</a>
+					{/if}
+				</li>
+			{/each}
+		</ul>
 	{/if}
-	<ul class="grid">
-		{#each staff as s (s.id)}
-			<li class="cell">
-				<Avatar
-					name={s.name}
-					size={56}
-					face={s.photo ? { kind: 'photo', id: s.photo } : null}
-					photoSrc={staffPhotoSrc}
-				/>
-				<div class="text">
-					<span class="name">{s.name}</span>
-					{#if s.title}<span class="title">{s.title}</span>{/if}
-				</div>
-				{#if s.email}
-					<a class="mail" href="mailto:{s.email}" title={s.email}>
-						<Icon name="mail" size={16} />
-						<span class="visually-hidden">Email {s.name}:</span>
-						<span class="addr">{s.email}</span>
-					</a>
-				{/if}
-			</li>
-		{/each}
-	</ul>
 </section>
 
 <style>
@@ -52,29 +53,36 @@
 		display: grid;
 		gap: var(--s-3);
 	}
-	.grid {
+	/* The same rows as the team list above it (DESIGN.md "Team directory and profiles"): one box,
+	   a hairline between, the address under the name on a phone and in its own column from 720px. */
+	.rows {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-		gap: var(--s-3);
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-	.cell {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
-		align-items: start;
-		gap: 0 var(--s-3);
-		min-width: 0;
-		padding: var(--s-3) var(--s-4);
-		border: 1px solid var(--ln);
 		border-radius: var(--r-lg);
 		background: var(--sf);
+		box-shadow: var(--ring);
+		overflow: clip;
+	}
+	.rows li + li {
+		border-top: 1px solid var(--ln);
+	}
+	.row {
+		display: grid;
+		grid-template-columns: var(--s-10) minmax(0, 1fr);
+		align-items: center;
+		gap: 0 var(--s-3);
+		min-width: 0;
+		min-height: var(--row-phone);
+		padding: var(--s-2) var(--s-4);
+	}
+	.row > :global(.av) {
+		grid-row: 1 / span 2;
+		align-self: start;
 	}
 	.text {
 		display: grid;
-		flex: 1 1 0;
-		align-content: start;
 		gap: var(--s-h);
 		min-width: 0;
 	}
@@ -84,7 +92,7 @@
 		font-size: var(--t-sm);
 	}
 	.name {
-		font-weight: var(--w-bold);
+		font-weight: var(--w-semi);
 		overflow-wrap: anywhere;
 	}
 	.title {
@@ -95,11 +103,11 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-2);
-		grid-column: 1 / -1;
+		grid-column: 2;
 		justify-self: start;
 		max-width: 100%;
+		min-width: 0;
 		min-height: var(--btn-h);
-		margin-top: var(--s-1);
 		color: var(--acc);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
@@ -116,6 +124,26 @@
 	@media (pointer: coarse) {
 		.mail {
 			min-height: var(--tap);
+		}
+	}
+	@media (min-width: 720px) {
+		.row {
+			grid-template-columns: var(--s-10) minmax(14rem, 1fr) minmax(0, 1fr);
+			gap: var(--s-4);
+			min-height: var(--row-list);
+		}
+		.row > :global(.av) {
+			grid-row: auto;
+			align-self: center;
+		}
+		.text {
+			grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+			align-items: baseline;
+			column-gap: var(--s-3);
+		}
+		.mail {
+			grid-column: auto;
+			justify-self: end;
 		}
 	}
 </style>

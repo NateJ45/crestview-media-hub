@@ -10,7 +10,7 @@ import { modulesFor, type HomeInput } from '#lib/home/index.js';
 import { creativeOnly, creativeRows, type CreativeFacts } from '#lib/home/creative.js';
 import { firstJob } from '#lib/training-paths.js';
 import { sortForBell, type NoticeItem } from '#lib/notices.js';
-import { inTeam, type DirectoryPerson } from '#lib/profiles.js';
+import { filterPeople, sortPeople, type DirectoryPerson } from '#lib/profiles.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 
@@ -142,11 +142,12 @@ describe('paths, directory and For you', () => {
 	});
 	it('filters the one directory by team', () => {
 		const people = [
-			{ rota: 'Sam', teams: ['creative'] },
-			{ rota: 'Pat', teams: ['av'] }
-		] as DirectoryPerson[];
-		expect(inTeam(people, 'creative').map((x) => x.rota)).toEqual(['Sam']);
-		expect(inTeam(people, 'all')).toHaveLength(2);
+			{ rota: 'Sam', name: 'Sam', teams: ['creative'], leads: [], jobs: [] },
+			{ rota: 'Pat', name: 'Pat', teams: ['av'], leads: [], jobs: [] }
+		] as unknown as DirectoryPerson[];
+		expect(filterPeople(people, 'team:creative', '').map((x) => x.rota)).toEqual(['Sam']);
+		expect(sortPeople(people, 'name').map((x) => x.rota)).toEqual(['Pat', 'Sam']);
+		expect(sortPeople(people, 'team').map((x) => x.rota)).toEqual(['Pat', 'Sam']);
 	});
 	it('orders a workspace first without dropping anything', () => {
 		const item = (key: string, team?: 'av' | 'creative') =>

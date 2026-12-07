@@ -219,20 +219,30 @@ export interface DirectoryPerson {
 	has: { picture: boolean; text: boolean } | null;
 }
 
-export type DirectoryFilter = 'all' | 'coordinators' | keyof typeof JOB_ICONS;
+export type DirectoryFilter = 'all' | 'coordinators' | `team:${TeamId}` | keyof typeof JOB_ICONS;
 
-export const DIRECTORY_SORTS = ['team', 'name'] as const;
+export const DIRECTORY_SORTS = ['name', 'team'] as const;
 export type DirectorySort = (typeof DIRECTORY_SORTS)[number];
 
-/** The directory's team chips. */
-export function inTeam(
+/** One list either way, nobody twice: by name, or by first team (its leads first), then name.
+ * Under a team chip (`leadTeam`) that team's leads come first. */
+export function sortPeople(
 	people: readonly DirectoryPerson[],
-	team: TeamId | 'all'
+	sort: DirectorySort,
+	leadTeam: TeamId | null = null
 ): DirectoryPerson[] {
-	return team === 'all' ? [...people] : people.filter((p) => p.teams.includes(team));
+	const order: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
+	const teamOf = (p: DirectoryPerson) => leadTeam ?? order.find((t) => p.teams.includes(t));
+	const rank = (p: DirectoryPerson) => {
+		const t = teamOf(p);
+		const place = sort === 'team' && t ? order.indexOf(t) : 0;
+		const first = leadTeam !== null || sort === 'team';
+		return place * 2 + (first && t && p.leads.includes(t) ? 0 : 1);
+	};
+	return [...people].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'en-US'));
 }
 
-/** The directory's chips and name box. Coordinators first, then by name. */
+/** The directory's chips (everyone, AV leaders, a team or a job) and name box. */
 export function filterPeople(
 	people: readonly DirectoryPerson[],
 	filter: DirectoryFilter,
@@ -242,7 +252,11 @@ export function filterPeople(
 	return people.filter(
 		(p) =>
 			(filter === 'all' ||
-				(filter === 'coordinators' ? p.coordinator : p.jobs.some((j) => j.job === filter))) &&
+				(filter === 'coordinators'
+					? p.coordinator
+					: filter.startsWith('team:')
+						? p.teams.includes(filter.slice(5) as TeamId)
+						: p.jobs.some((j) => j.job === filter))) &&
 			(!q || p.name.toLowerCase().includes(q) || p.rota.toLowerCase().includes(q))
 	);
 }

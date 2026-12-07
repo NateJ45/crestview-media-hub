@@ -1,10 +1,10 @@
 <script lang="ts">
-	// Team directory (DESIGN.md "Team directory"): a section per team (AV, Creative, Worship,
-	// Youth social; leads first, and someone on two teams shows in both), then Church staff. One
-	// card a person, the same markup at every width: a grid of cards that fills the page from
-	// 640px, one list on a phone. Chips with counts filter by job and for AV leaders, a name box
-	// finds by name, and one person's profile opens in a sheet or side panel. The open person is
-	// in the address (?who=), so search results and links can point at them.
+	// Team directory (DESIGN.md "Team directory and profiles"): ONE list, a row a person (nobody
+	// twice), then Church staff. From 720px a row is a table line (person, teams, every job, and
+	// from 1024px email and call where they share them) under one quiet column header; below it
+	// the phone list. Chips with counts filter by team, by job and for AV leaders, a name box finds
+	// by name, and one person's profile opens in a sheet or side panel. The open person is in the
+	// address (?who=), so search results and links can point at them.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
@@ -21,22 +21,23 @@
 		ChipRow,
 		EmptyState,
 		FilterBar,
+		IconButton,
 		PageHeader,
-		SectionHeader,
 		Sheet
 	} from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
-	import { viewParam } from '#lib/view-param.js';
 	import {
-		DIRECTORY_SORTS,
 		faceKey,
+		DIRECTORY_SORTS,
 		filterPeople,
-		inTeam,
+		sortPeople,
+		type DirectorySort,
 		JOB_ICONS,
 		telHref,
 		type DirectoryFilter,
 		type DirectoryPerson
 	} from '#lib/profiles.js';
+	import { viewParam } from '#lib/view-param.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 
 	let {
@@ -52,79 +53,45 @@
 		};
 	} = $props();
 
-	const TEAMS: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
-	// Team, job and sort are views of the list already loaded, so they live in the address and
-	// never ask the server (view-param.ts).
-	const team = $derived(viewParam(page.url, 'team', ['all', ...TEAMS] as const, 'all'));
-	const filter = $derived(
-		viewParam<DirectoryFilter>(
-			page.url,
-			'job',
-			['all', 'coordinators', ...(Object.keys(JOB_ICONS) as (keyof typeof JOB_ICONS)[])],
-			'all'
-		)
-	);
-	const sort = $derived(viewParam(page.url, 'sort', DIRECTORY_SORTS, 'team'));
-	const here = $derived(inTeam(data.people, team));
-	function view(key: 'team' | 'job' | 'sort', value: string) {
+	let filter = $state<DirectoryFilter>('all');
+	// The sort only re-orders the list already loaded, so it lives in the address and never asks
+	// the server (view-param.ts).
+	const sort = $derived(viewParam(page.url, 'sort', DIRECTORY_SORTS, 'name'));
+	function sortBy(value: DirectorySort) {
 		const url = new URL(page.url.href);
-		if (value === 'all' || (key === 'sort' && value === 'team')) url.searchParams.delete(key);
-		else url.searchParams.set(key, value);
-		// A job of the other team would show nobody.
-		if (key === 'team') url.searchParams.delete('job');
+		if (value === 'name') url.searchParams.delete('sort');
+		else url.searchParams.set('sort', value);
 		void goto(url.pathname + url.search, { reset: false, replaceState: true });
 	}
 	let query = $state('');
 
-	// A chip only for a job somebody on the list has, each with how many it would show.
+	const TEAMS: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
+	// Chips: Everyone, AV leaders, each team with anyone on it, then each job somebody has; each
+	// with how many it would show.
 	const chips = $derived.by(() => {
 		const jobs = new Map<string, { id: DirectoryFilter; label: string; tone: string }>();
-		for (const p of here)
+		for (const p of data.people)
 			for (const j of p.jobs) jobs.set(j.job, { id: j.job, label: j.label, tone: j.tone });
 		const order = Object.keys(JOB_ICONS);
 		return [
 			{ id: 'all' as DirectoryFilter, label: 'Everyone', tone: '' },
-			...(here.some((p) => p.coordinator)
+			...(data.people.some((p) => p.coordinator)
 				? [{ id: 'coordinators' as DirectoryFilter, label: 'AV leaders', tone: '' }]
 				: []),
+			...TEAMS.filter((t) => data.people.some((p) => p.teams.includes(t))).map((t) => ({
+				id: `team:${t}` as DirectoryFilter,
+				label: `${TEAM_LABELS[t]} team`,
+				tone: ''
+			})),
 			...[...jobs.values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-		].map((c) => ({ ...c, count: filterPeople(here, c.id, '').length }));
+		].map((c) => ({ ...c, count: filterPeople(data.people, c.id, '').length }));
 	});
-	const shown = $derived(filterPeople(here, filter, query));
-	const teamChips = $derived(
-		TEAMS.map((t) => ({ id: t, count: inTeam(data.people, t).length })).filter((c) => c.count)
-	);
-	// One group per team that has anyone shown; the team's leads first, then by name.
-	const groups = $derived(
-		sort === 'name'
-			? shown.length
-				? [
-						{
-							id: 'all',
-							title: 'A to Z',
-							people: [...shown].sort((a, b) => a.name.localeCompare(b.name, 'en-US'))
-						}
-					]
-				: []
-			: TEAMS.filter((t) => team === 'all' || t === team)
-					.map((t) => ({
-						id: t as string,
-						title: `${TEAM_LABELS[t]} team`,
-						people: shown
-							.filter((p) => p.teams.includes(t))
-							.sort(
-								(a, b) =>
-									Number(b.leads.includes(t)) - Number(a.leads.includes(t)) ||
-									a.name.localeCompare(b.name, 'en-US')
-							)
-					}))
-					.filter((g) => g.people.length)
-	);
-	// Staff hold no jobs and are not coordinators, so a job or Coordinators filter hides them;
-	// the name box finds them by name or job title.
-	const staffShown = $derived(
-		filter === 'all' && team === 'all' ? filterStaff(data.staff ?? [], query) : []
-	);
+	// Under a team chip that team's leads come first.
+	const leadTeam = $derived(filter.startsWith('team:') ? (filter.slice(5) as TeamId) : null);
+	const shown = $derived(sortPeople(filterPeople(data.people, filter, query), sort, leadTeam));
+	// Staff hold no jobs and are on no team, so a team, job or AV leaders filter hides them; the
+	// name box finds them by name or job title.
+	const staffShown = $derived(filter === 'all' ? filterStaff(data.staff ?? [], query) : []);
 
 	const who = $derived(faceKey(page.url.searchParams.get('who') ?? ''));
 	const selected = $derived(data.people.find((p) => faceKey(p.rota) === who) ?? null);
@@ -135,18 +102,17 @@
 	});
 	const panel = $derived(selected ?? last);
 
-	// A card holds three pills at most, so every card keeps one line of them: three jobs, or two
-	// and "+n". The profile has them all.
-	const MAX_PILLS = 3;
-	const namedJobs = (p: DirectoryPerson) => (p.jobs.length > MAX_PILLS ? MAX_PILLS - 1 : MAX_PILLS);
 	const levelWord = (j: DirectoryPerson['jobs'][number]) =>
 		j.level === 'trained' ? 'trained' : 'training';
+	const teamWords = (p: DirectoryPerson) => p.teams.map((t) => TEAM_LABELS[t]).join(', ');
+	const firstName = (p: DirectoryPerson) => p.name.split(' ')[0];
 
 	const hrefFor = (p: DirectoryPerson) => `/my/team?who=${encodeURIComponent(p.rota)}`;
 	// SvelteKit 3: `reset: false` replaces noScroll and keepFocus. Opening adds a history
 	// entry so the browser's Back button closes the profile; closing replaces it, so
 	// Back never reopens it.
 	const stay = { reset: false };
+	// Keeps the sort in the address while the profile opens and closes.
 	function withWho(name: string | null) {
 		const url = new URL(page.url.href);
 		if (name === null) url.searchParams.delete('who');
@@ -161,7 +127,7 @@
 	function setOpen(open: boolean) {
 		if (!open && who) void goto(withWho(null), { ...stay, replaceState: true });
 	}
-	// The card's menu (DESIGN.md "Context menus"): only what the profile already offers. Contact
+	// The row's menu (DESIGN.md "Context menus"): only what the profile already offers. Contact
 	// items exist only where the person shares that detail, so nothing here can be refused.
 	const personMenu = (p: DirectoryPerson) =>
 		linkMenu(
@@ -213,17 +179,6 @@
 			placeholder="Find by name"
 			bind:q={query}
 		/>
-		<ChipRow label="Team">
-			<Chip label="All teams" selected={team === 'all'} onclick={() => view('team', 'all')} />
-			{#each teamChips as c (c.id)}
-				<Chip
-					label={TEAM_LABELS[c.id]}
-					count={c.count}
-					selected={team === c.id}
-					onclick={() => view('team', c.id)}
-				/>
-			{/each}
-		</ChipRow>
 		<ChipRow label="Show" tour="directory-filters">
 			{#each chips as c (c.id)}
 				<Chip
@@ -232,13 +187,13 @@
 					selected={filter === c.id}
 					icon={c.id in JOB_ICONS ? JOB_ICONS[c.id as keyof typeof JOB_ICONS] : undefined}
 					tone={c.tone || 'acc'}
-					onclick={() => view('job', c.id)}
+					onclick={() => (filter = c.id)}
 				/>
 			{/each}
 		</ChipRow>
 		<ChipRow label="Sort">
-			<Chip label="By team" selected={sort === 'team'} onclick={() => view('sort', 'team')} />
-			<Chip label="Name A to Z" selected={sort === 'name'} onclick={() => view('sort', 'name')} />
+			<Chip label="Name A to Z" selected={sort === 'name'} onclick={() => sortBy('name')} />
+			<Chip label="By team" selected={sort === 'team'} onclick={() => sortBy('team')} />
 		</ChipRow>
 	</div>
 
@@ -247,72 +202,73 @@
 		{shown.length === 1 ? 'person' : 'people'} shown
 	</p>
 
-	{#if groups.length}
-		{#each groups as g, gi (g.id)}
-			<section class="team" aria-labelledby="team-{g.id}">
-				<SectionHeader title={g.title} id="team-{g.id}" count={g.people.length} />
-				<ul
-					class="people"
-					aria-labelledby="team-{g.id}"
-					data-tour={gi === 0 ? 'person-card' : undefined}
-				>
-					{#each g.people as p (p.rota)}
-						<li>
-							<a
-								class="person"
-								href={hrefFor(p)}
-								aria-current={selected?.rota === p.rota ? 'true' : undefined}
-								onclick={(e) => openPerson(e, p)}
-								use:contextMenu={{ items: () => personMenu(p), links: true }}
-							>
-								<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
-								<span class="names">
-									<span class="name">
-										<span class="nm">{p.name}</span>
-										{#if p.you}<span class="you">You</span>{/if}
-									</span>
-									{#if p.tags.length || p.does}
-										<span class="sub">
-											{#if p.tags.length}<span class="tag">{p.tags.join(', ')}</span>{/if}
-											{#if p.tags.length && p.does}<span aria-hidden="true"> · </span>{/if}
-											{p.does}
-										</span>
-									{:else if !p.jobs.length}
-										<span class="sub">No jobs yet</span>
-									{/if}
+	{#if shown.length}
+		<section class="team" aria-label="The team">
+			<div class="head" aria-hidden="true">
+				<span class="h-person">Name</span>
+				<span>Teams</span>
+				<span>Jobs</span>
+				<span class="h-contact">Contact</span>
+			</div>
+			<ul class="people" aria-label="Team members" data-tour="person-card">
+				{#each shown as p (p.rota)}
+					<li
+						class="row"
+						class:current={selected?.rota === p.rota}
+						use:contextMenu={{ items: () => personMenu(p), links: hrefFor(p) }}
+					>
+						<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
+						<span class="names">
+							<span class="name">
+								<a
+									class="nm"
+									href={hrefFor(p)}
+									aria-current={selected?.rota === p.rota ? 'true' : undefined}
+									onclick={(e) => openPerson(e, p)}
+								>
+									{p.name}
+								</a>
+								{#if p.you}<span class="you">You</span>{/if}
+							</span>
+							{#if p.tags.length || p.does}
+								<span class="sub">
+									{#if p.tags.length}<span class="tag">{p.tags.join(', ')}</span>{/if}
+									{#if p.tags.length && p.does}<span aria-hidden="true"> · </span>{/if}
+									{p.does}
 								</span>
-								<span class="short"><JobChips jobs={p.jobs} compact /></span>
-								{#if p.jobs.length}
-									<span class="jchips">
-										{#each p.jobs.slice(0, namedJobs(p)) as j (j.job)}
-											<span
-												class="jchip"
-												class:learning={j.level === 'training'}
-												style:--c="var(--{j.tone})"
-												style:--bg="var(--{j.tone}bg)"
-											>
-												<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
-												{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
-											</span>
-										{/each}
-										{#if p.jobs.length > namedJobs(p)}
-											<span class="jchip more">
-												+{p.jobs.length - namedJobs(p)}<span class="visually-hidden">
-													more: {p.jobs
-														.slice(namedJobs(p))
-														.map((j) => j.label)
-														.join(', ')}
-												</span>
-											</span>
-										{/if}
-									</span>
-								{/if}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/each}
+							{:else if !p.jobs.length}
+								<span class="sub">No jobs yet</span>
+							{/if}
+						</span>
+						<span class="short"><JobChips jobs={p.jobs} compact /></span>
+						<span class="teams">
+							<span class="visually-hidden">Teams: </span>{teamWords(p)}
+						</span>
+						<span class="jchips">
+							{#each p.jobs as j (j.job)}
+								<span
+									class="jchip"
+									class:learning={j.level === 'training'}
+									style:--c="var(--{j.tone})"
+									style:--bg="var(--{j.tone}bg)"
+								>
+									<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
+									{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
+								</span>
+							{/each}
+						</span>
+						<span class="contact">
+							{#if p.email}
+								<IconButton icon="mail" label="Email {firstName(p)}" href="mailto:{p.email}" />
+							{/if}
+							{#if p.phone}
+								<IconButton icon="phone" label="Call {firstName(p)}" href={telHref(p.phone)} />
+							{/if}
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
 	{:else if staffShown.length}
 		<!-- Only staff match the name box: no empty state above them. -->
 	{:else if data.people.length}
@@ -321,11 +277,11 @@
 			icon="search"
 			kind="filtered"
 			onclear={() => {
-				void goto(page.url.pathname, { reset: false, replaceState: true });
+				filter = 'all';
 				query = '';
 			}}
 		>
-			Try another job, or clear the name box.
+			Try another team or job, or clear the name box.
 		</EmptyState>
 	{:else}
 		<EmptyState title="Nobody is listed yet" icon="team">
@@ -352,13 +308,6 @@
 </Sheet>
 
 <style>
-	.team {
-		display: grid;
-		gap: var(--s-3);
-	}
-	.team + .team {
-		margin-top: var(--s-4);
-	}
 	.tools {
 		display: grid;
 		gap: var(--s-3);
@@ -398,7 +347,11 @@
 		}
 	}
 
-	/* A phone: one list, a row a person. */
+	/* A phone: one list, a row a person. The name is the link and its ::after covers the row, so
+	   the whole row opens the profile while the contact buttons (from 1024px) stay their own. */
+	.team {
+		display: grid;
+	}
 	.people {
 		display: grid;
 		margin: 0;
@@ -412,21 +365,25 @@
 	.people li + li {
 		border-top: 1px solid var(--ln);
 	}
-	.person {
+	.row {
+		position: relative;
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
 		gap: var(--s-1) var(--s-3);
 		min-height: var(--row-phone);
 		padding: var(--s-2h) var(--s-4);
-		color: inherit;
-		text-decoration: none;
+		transition: background-color var(--dur-1) var(--ease-out);
 	}
-	.person:hover {
+	.row:hover {
 		background: var(--sf2);
 	}
-	.person[aria-current] {
+	.row.current {
 		background: var(--accbg);
+	}
+	.row > :global(.av) {
+		grid-row: 1 / span 2;
+		align-self: start;
 	}
 	.names {
 		display: grid;
@@ -439,11 +396,29 @@
 		gap: var(--s-2);
 		min-width: 0;
 	}
+	/* The link's own box is 24px tall (WCAG 2.5.8 target size, as axe measures it); the
+	   ::after below still makes the whole row the target. */
 	.nm {
+		display: block;
+		min-height: var(--s-6);
+		line-height: var(--s-6);
+		color: inherit;
 		font-weight: var(--w-semi);
+		text-decoration: none;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.nm::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	.nm:focus-visible {
+		outline: none;
+	}
+	.nm:focus-visible::after {
+		box-shadow: var(--ring-acc);
 	}
 	.you {
 		flex: none;
@@ -474,17 +449,14 @@
 	.short :global(ul) {
 		justify-content: flex-start;
 	}
-	.person > :global(.av) {
-		grid-row: 1 / span 2;
-		align-self: start;
-	}
 	.short:empty {
 		display: none;
 	}
-	.jchips {
+	.head,
+	.teams,
+	.jchips,
+	.contact {
 		display: none;
-		flex-wrap: wrap;
-		gap: var(--s-1h);
 	}
 	.jchip {
 		display: inline-flex;
@@ -505,72 +477,88 @@
 		background: transparent;
 		border: var(--ring-w-1h) dashed var(--c);
 	}
-	.jchip.more {
-		background: var(--sf2);
-		color: var(--ink2);
-	}
 
-	/* From 640px: cards that fill the width, the jobs named in full under the person. */
-	@media (min-width: 640px) {
-		.people {
-			grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
-			gap: var(--s-3);
-			border-radius: 0;
-			background: none;
-			box-shadow: none;
-			overflow: visible;
-		}
-		.people li + li {
-			border-top: 0;
-		}
-		.people li {
-			display: grid;
-		}
-		.person {
-			grid-template-columns: auto minmax(0, 1fr);
-			align-content: start;
-			gap: var(--s-3);
-			padding: var(--s-4);
-			min-height: 0;
-		}
-		.person > :global(.av) {
-			grid-row: auto;
-			align-self: center;
+	/* From 720px: a table line a person: the person, their teams and every job, under one header
+	   row. Header and rows share one column template, so the columns line up. */
+	@media (min-width: 720px) {
+		.team {
+			--dir-cols: minmax(11rem, 1fr) minmax(6rem, 0.5fr) minmax(0, 2.4fr);
 			border-radius: var(--r-lg);
 			background: var(--sf);
 			box-shadow: var(--ring);
-			transition:
-				transform var(--dur-2) var(--ease-out),
-				box-shadow var(--dur-2) var(--ease-out),
-				background-color var(--dur-1) var(--ease-out);
+			overflow: clip;
 		}
-		.person:hover {
-			background: var(--sf);
-			box-shadow: var(--e-1);
-			transform: translateY(var(--lift));
+		.people {
+			border-radius: 0;
+			box-shadow: none;
 		}
-		.person[aria-current] {
-			background: var(--sf);
-			box-shadow: var(--ring-acc);
+		.head {
+			display: grid;
+			grid-template-columns: var(--s-10) var(--dir-cols);
+			align-items: center;
+			gap: var(--s-4);
+			min-height: var(--btn-h);
+			padding: 0 var(--s-4);
+			border-bottom: 1px solid var(--ln);
+			background: var(--sf2);
+			color: var(--ink2);
+			font-size: var(--t-sm);
+			font-weight: var(--w-semi);
+		}
+		.h-person {
+			grid-column: 1 / span 2;
+		}
+		.h-contact {
+			display: none;
+		}
+		.row {
+			grid-template-columns: var(--s-10) var(--dir-cols);
+			gap: var(--s-4);
+			min-height: var(--row-list);
+			padding-block: var(--s-2);
+		}
+		.row > :global(.av) {
+			grid-row: auto;
+			align-self: center;
 		}
 		.short {
 			display: none;
 		}
+		.teams {
+			display: block;
+			min-width: 0;
+			color: var(--ink2);
+			font-size: var(--t-sm);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
 		.jchips {
 			display: flex;
-			grid-column: 1 / -1;
+			flex-wrap: wrap;
+			gap: var(--s-1h);
+			min-width: 0;
 		}
 	}
-	/* Wide: the name box and the chips share one line. */
+	/* From 1024px: email and call at the row's end, where the person shares them. */
 	@media (min-width: 1024px) {
 		.tools {
 			grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
 			align-items: center;
 		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.person:hover {
-			transform: none;
+		.team {
+			--dir-cols: minmax(11rem, 1fr) minmax(6rem, 0.5fr) minmax(0, 2.4fr)
+				calc(var(--icon-btn) * 2 + var(--s-1));
+		}
+		.h-contact {
+			display: block;
+		}
+		.contact {
+			position: relative;
+			z-index: 1;
+			display: flex;
+			justify-content: flex-end;
+			gap: var(--s-1);
 		}
 	}
 </style>
