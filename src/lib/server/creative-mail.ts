@@ -1,0 +1,481 @@
+// Creative emails from the hub (docs/CREATIVE-SPLIT-PLAN.md step 6, docs/REFERENCE.md "Creative
+// emails", docs/SWITCH.md "Creative emails"; `creative_mail`, migration 0185). Two things only:
+//
+// - The shoot-week email: Wednesday from 9 in church time, only when the shoot board has an open
+//   shoot in the seven days from that Wednesday, to Creative people who may open the board. A
+//   linked child with no address of their own gets it at the guardian's.
+// - Creative leader alerts, to the Creative leads only: a Photo or Video "I can't make it", a
+//   Photo or Video holder marked away, a problem reported on photo or video gear. Enquiries are
+//   step 4's (hub-mail.ts), never repeated here.
+//
+// Off unless the Worker secret CREATIVE_EMAILS is exactly "on" AND a sender is configured
+// (mail.ts): off, nothing is read, written or sent. Called only from the 5-minute pull and never
+// throws. Each email is claimed by one guarded insert first, so it goes once. Never logs a name,
+// an address or a body. Words carry first names only.
+import { can } from '#lib/capabilities.js';
+import { isBareEmail } from '#lib/contact-link.js';
+import { churchTime, isQuiet } from '#lib/push-rules.js';
+import { SLOT_INFO } from '#lib/admin-info.js';
+import { CREATIVE_SLOT_KEYS, type CreativeSlotKey, type Person } from '#lib/rota-types.js';
+import { addDays, listPeople, servicesInRange } from './db.js';
+import { esc, firstName, monthDay } from './email-previews.js';
+import { childFirstName, guardianAddress, linksOfChild } from './guardians.js';
+import { mailTransport, sendMail, type Mail, type MailDeps, type MailEnv } from './mail.js';
+import { publicOrigin, type OriginEnv } from './origin.js';
+import { listShoots } from './shoots.js';
+import { accessByEmail, accessForChild } from './sign-in-access.js';
+
+export const CREATIVE_FROM_NAME = 'Crestview Media, Creative team';
+export const WEEK_WEEKDAY = 3; // Wednesday, as the AV Wednesday email
+export const WEEK_FROM_HOUR = 9;
+export const WEEK_TO_HOUR = 20;
+/** Sends per pull: the rest go with the next one. */
+export const PER_RUN = 20;
+const TRIES = 3;
+const RETRY_GAP_MS = 15 * 60_000;
+/** An alert about something older than this is never sent. */
+const ALERT_WITHIN_MS = 48 * 60 * 60_000;
+
+export interface CreativeMailEnv extends MailEnv, OriginEnv {
+	CREATIVE_EMAILS?: string;
+	ADMIN_EMAILS?: string;
+}
+
+export const creativeEmailsOn = (env: CreativeMailEnv): boolean => env.CREATIVE_EMAILS === 'on';
+
+const key = (s: string) => s.trim().toLowerCase();
+
+// ---------- who ----------
+
+export interface CreativeReader {
+	/** The rota name, or the address for someone off the Roster: the once-only key. */
+	person: string;
+	rota: string;
+	to: string;
+	/** Set when the email goes to a guardian: the child's first name. */
+	child?: string;
+}
+
+interface Subject {
+	subject: string;
+	kind: 'rota' | 'email';
+}
+
+async function subjects(db: D1Database, leadsOnly: boolean): Promise<Subject[]> {
+	const [rows, grants] = await Promise.all([
+		db
+			.prepare(
+				`SELECT subject, kind FROM team_members
+				 WHERE team = 'creative' AND revoked_at IS NULL ${leadsOnly ? `AND level = 'lead'` : ''}`
+			)
+			.all<Subject>(),
+		db
+			.prepare(
+				`SELECT subject, kind FROM role_grants WHERE role = 'creativeLead' AND revoked_at IS NULL`
+			)
+			.all<Subject>()
+	]);
+	return [...rows.results, ...grants.results];
+}
+
+/**
+ * Who the shoot-week email may go to: the Creative rota and the stored Creative members and leads,
+ * each only if the hub would let them open the shoot board. Their own address; a linked child with
+ * none gets the guardian's (recipient rules of contract 1.13). Nobody twice.
+ */
+export async function creativeReaders(
+	db: D1Database,
+	env: CreativeMailEnv
+): Promise<CreativeReader[]> {
+	const [people, stored] = await Promise.all([listPeople(db), subjects(db, false)]);
+	const byRota = new Map(people.map((p) => [key(p.rota), p]));
+	const byEmail = new Map(people.filter((p) => p.email.trim()).map((p) => [key(p.email), p]));
+	const found = new Map<string, Person | string>();
+	for (const p of people) if (p.creativeRota) found.set(key(p.rota), p);
+	for (const s of stored) {
+		const p = s.kind === 'rota' ? byRota.get(key(s.subject)) : byEmail.get(key(s.subject));
+		if (p) found.set(key(p.rota), p);
+		else if (s.kind === 'email') found.set(key(s.subject), key(s.subject));
+	}
+	const out: CreativeReader[] = [];
+	for (const who of found.values()) {
+		const rota = typeof who === 'string' ? '' : who.rota;
+		const own = key(typeof who === 'string' ? who : who.email);
+		if (own) {
+			if (!isBareEmail(own)) continue;
+			const access = await accessByEmail(db, own, env.ADMIN_EMAILS);
+			if (!access || !can(access.roles, 'shoots.read')) continue;
+			out.push({ person: rota || own, rota, to: own });
+			continue;
+		}
+		const links = await linksOfChild(db, rota);
+		if (!links.length) continue;
+		const access = await accessForChild(db, rota, env.ADMIN_EMAILS);
+		if (!access || !can(access.roles, 'shoots.read')) continue;
+		for (const link of links) {
+			const to = await guardianAddress(db, link);
+			if (!to || !isBareEmail(to)) continue;
+			out.push({ person: rota, rota, to, child: childFirstName(rota) });
+			break;
+		}
+	}
+	return out;
+}
+
+/** The Creative leads' addresses (the Media head included when a lead), each once. */
+export async function creativeLeadAddresses(db: D1Database): Promise<string[]> {
+	const [people, leads] = await Promise.all([listPeople(db), subjects(db, true)]);
+	const byRota = new Map(people.map((p) => [key(p.rota), p.email]));
+	const out = new Set<string>();
+	for (const l of leads) {
+		const a = key((l.kind === 'email' ? l.subject : byRota.get(key(l.subject))) ?? '');
+		if (a && isBareEmail(a)) out.add(a);
+	}
+	return [...out];
+}
+
+// ---------- the shoot week ----------
+
+export interface WeekShoot {
+	id: string;
+	date: string;
+	start: string;
+	title: string;
+	place: string;
+	spots: number;
+	people: string[];
+}
+
+export interface WeekSlot {
+	date: string;
+	job: CreativeSlotKey;
+	person: string;
+}
+
+export interface Week {
+	from: string;
+	shoots: WeekShoot[];
+	slots: WeekSlot[];
+}
+
+/** The next Wednesday on or after `day` (YYYY-MM-DD). */
+export function weekFrom(day: string): string {
+	const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+	return addDays(day, (WEEK_WEEKDAY - weekday + 7) % 7);
+}
+
+/** The seven days from `from`: open shoots (done and archived left out) and Photo and Video. */
+export async function loadWeek(db: D1Database, from: string): Promise<Week> {
+	const to = addDays(from, 6);
+	const [shoots, services] = await Promise.all([listShoots(db), servicesInRange(db, from, to)]);
+	return {
+		from,
+		shoots: shoots
+			.filter((s) => s.status === 'open' && s.date >= from && s.date <= to)
+			.map((s) => ({
+				id: s.id,
+				date: s.date,
+				start: s.start,
+				title: s.title,
+				place: s.place,
+				spots: Math.max(0, s.needs - s.claims.length),
+				people: s.claims.map((c) => key(c.person))
+			})),
+		slots: services.flatMap((s) =>
+			CREATIVE_SLOT_KEYS.flatMap((job) =>
+				s.slots[job] ? [{ date: s.date, job, person: s.slots[job] as string }] : []
+			)
+		)
+	};
+}
+
+const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
+const clock = (t: string) => {
+	const [h, m] = t.split(':').map(Number);
+	return `${h % 12 || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+};
+
+interface Block {
+	text: string;
+	link?: { href: string; label: string };
+}
+
+function creativeMail(to: string, subject: string, blocks: Block[], child?: string): Mail {
+	const all: Block[] = child
+		? [{ text: `This email is for ${child}. You get it as their guardian.` }, ...blocks]
+		: blocks;
+	return {
+		to,
+		fromName: CREATIVE_FROM_NAME,
+		subject: oneLine(child ? `For ${child}: ${subject}` : subject).slice(0, 150),
+		text: all.map((b) => (b.link ? `${b.text}\n${b.link.href}` : b.text)).join('\n\n'),
+		html:
+			`<div style="font-family:Geist,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1b1b1b">` +
+			all
+				.map(
+					(b) =>
+						`<p style="white-space:pre-line">${esc(b.text)}` +
+						(b.link ? `<br><a href="${esc(b.link.href)}">${esc(b.link.label)}</a>` : '') +
+						`</p>`
+				)
+				.join('') +
+			`</div>`
+	};
+}
+
+/** The shoot-week email for one reader, or null in a week with no shoot. */
+export function shootWeekMail(week: Week, reader: CreativeReader, origin: string): Mail | null {
+	if (!week.shoots.length) return null;
+	const me = key(reader.rota);
+	const hello = reader.rota ? firstName(reader.rota) : '';
+	const n = week.shoots.length;
+	const mine = week.slots.filter((s) => me && key(s.person) === me);
+	return creativeMail(
+		reader.to,
+		n === 1
+			? `This week's shoot: ${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}`
+			: `${n} shoots this week`,
+		[
+			{
+				text: `${hello ? `Hi ${hello}. ` : ''}${n === 1 ? 'There is a shoot' : 'There are shoots'} this week.`
+			},
+			...week.shoots.map((s) => ({
+				text: [
+					`${s.title}`,
+					`${monthDay(s.date)}, ${clock(s.start)}${s.place ? `, ${s.place}` : ''}`,
+					me && s.people.includes(me)
+						? 'You have a spot on this one.'
+						: s.spots === 0
+							? 'All spots are taken.'
+							: `${s.spots} ${s.spots === 1 ? 'spot' : 'spots'} open.`
+				].join('\n')
+			})),
+			{
+				text: 'To claim a spot, open the shoot board, find the shoot and pick Photo or Video.',
+				link: { href: `${origin}/my/shoots`, label: 'Open the shoot board' }
+			},
+			...(mine.length
+				? [
+						{
+							text: `Your Sunday: ${mine
+								.map((s) => `${SLOT_INFO[s.job].job} on ${monthDay(s.date)}`)
+								.join(', ')}.`
+						}
+					]
+				: [])
+		],
+		reader.child
+	);
+}
+
+// ---------- leader alerts ----------
+
+export interface Alert {
+	kind: 'cant' | 'away' | 'fault';
+	ref: string;
+	subject: string;
+	text: string;
+	path: string;
+}
+
+const SCHEDULE = '/admin/creative/schedule';
+
+/** Photo or Video holders marked away: a state, not an event. */
+async function awayClashes(db: D1Database, today: string): Promise<Alert[]> {
+	const services = await servicesInRange(db, today, addDays(today, 56));
+	return services.flatMap((s) =>
+		CREATIVE_SLOT_KEYS.flatMap((job) => {
+			const person = s.slots[job];
+			if (!person || !s.away.some((a) => key(a) === key(person))) return [];
+			const text = `${firstName(person)} is down for ${SLOT_INFO[job].job} on ${monthDay(s.date)} and is marked away.`;
+			return [
+				{
+					kind: 'away' as const,
+					ref: `${s.id}|${job}|${key(person)}`,
+					subject: `Away clash: ${SLOT_INFO[job].job}, ${monthDay(s.date)}`,
+					text,
+					path: SCHEDULE
+				}
+			];
+		})
+	);
+}
+
+/** What the leads should hear about, made since `since`. Read only. */
+export async function creativeAlerts(
+	db: D1Database,
+	since: string,
+	today: string
+): Promise<Alert[]> {
+	const [cant, faults, away] = await Promise.all([
+		db
+			.prepare(
+				`SELECT d.id, d.person, d.slot, s.date FROM declines d JOIN services s ON s.id = d.service_id
+				 WHERE d.slot IN ('photo','video') AND d.returned_at IS NULL AND d.at >= ? AND s.date >= ?
+				 ORDER BY d.at`
+			)
+			.bind(since, today)
+			.all<{ id: string; person: string; slot: CreativeSlotKey; date: string }>(),
+		db
+			.prepare(
+				`SELECT f.id, g.name FROM faults f JOIN gear g ON g.id = f.gear_id
+				 WHERE g.job IN ('photo','video') AND f.state != 'fixed' AND f.archived_at IS NULL
+				   AND f.created_at >= ? ORDER BY f.created_at`
+			)
+			.bind(since)
+			.all<{ id: string; name: string }>(),
+		awayClashes(db, today)
+	]);
+	return [
+		...cant.results.map((d) => {
+			const job = SLOT_INFO[d.slot].job;
+			return {
+				kind: 'cant' as const,
+				ref: d.id,
+				subject: `Cover needed: ${job}, ${monthDay(d.date)}`,
+				text: `${firstName(d.person)} can't make ${job} on ${monthDay(d.date)}.`,
+				path: SCHEDULE
+			};
+		}),
+		...faults.results.map((f) => ({
+			kind: 'fault' as const,
+			ref: f.id,
+			subject: `Problem reported: ${f.name}`,
+			text: `A problem was reported with ${f.name}.`,
+			path: '/my/kit'
+		})),
+		...away
+	];
+}
+
+export const alertMail = (a: Alert, to: string, origin: string): Mail =>
+	creativeMail(to, a.subject, [
+		{ text: a.text, link: { href: `${origin}${a.path}`, label: 'Open the hub' } }
+	]);
+
+// ---------- once each ----------
+
+/** The one guarded insert (or a retry of a failed one). True = this run sends it. */
+async function claim(
+	db: D1Database,
+	kind: string,
+	ref: string,
+	person: string,
+	now: Date
+): Promise<boolean> {
+	const at = now.toISOString();
+	const r = await db
+		.prepare(
+			`INSERT INTO creative_mail (kind, ref, person, state, tries, tried_at, created_at)
+			 VALUES (?1, ?2, ?3, 'sending', 1, ?4, ?4)
+			 ON CONFLICT (kind, ref, person) DO UPDATE
+			 SET state = 'sending', tries = tries + 1, tried_at = ?4
+			 WHERE creative_mail.state = 'failed' AND creative_mail.tries < ?5
+			   AND creative_mail.tried_at <= ?6`
+		)
+		.bind(kind, ref, person, at, TRIES, new Date(now.getTime() - RETRY_GAP_MS).toISOString())
+		.run();
+	return !!r.meta.changes;
+}
+
+async function deliver(
+	db: D1Database,
+	env: CreativeMailEnv,
+	kind: string,
+	ref: string,
+	person: string,
+	mail: Mail,
+	deps: MailDeps
+): Promise<boolean> {
+	const res = await sendMail(env, mail, deps);
+	await db
+		.prepare(`UPDATE creative_mail SET state = ? WHERE kind = ? AND ref = ? AND person = ?`)
+		.bind(res.ok ? 'sent' : 'failed', kind, ref, person)
+		.run();
+	return res.ok;
+}
+
+/**
+ * When the switch was first seen on. The first time, the away clashes that already exist are
+ * marked seen, so switching on never sends a backlog.
+ */
+async function switchedOnSince(db: D1Database, now: Date): Promise<string> {
+	const read = () =>
+		db
+			.prepare(`SELECT created_at FROM creative_mail WHERE kind = 'since'`)
+			.first<{ created_at: string }>();
+	const row = await read();
+	if (row) return row.created_at;
+	const at = now.toISOString();
+	const seen = await awayClashes(db, churchTime(now).day);
+	await db.batch([
+		...seen.map((a) =>
+			db
+				.prepare(
+					`INSERT OR IGNORE INTO creative_mail (kind, ref, person, state, tried_at, created_at)
+					 VALUES ('away', ?1, '', 'seen', ?2, ?2)`
+				)
+				.bind(a.ref, at)
+		),
+		db
+			.prepare(
+				`INSERT OR IGNORE INTO creative_mail (kind, ref, person, state, tried_at, created_at)
+				 VALUES ('since', '', '', 'seen', ?1, ?1)`
+			)
+			.bind(at)
+	]);
+	return (await read())?.created_at ?? at;
+}
+
+/** The 5-minute pull. Returns how many went. Never throws; off does nothing at all. */
+export async function runCreativeMail(
+	db: D1Database,
+	env: CreativeMailEnv,
+	now = new Date(),
+	deps: MailDeps = {}
+): Promise<number> {
+	if (!creativeEmailsOn(env) || !mailTransport(env)) return 0;
+	let sent = 0;
+	try {
+		const t = churchTime(now);
+		const since = await switchedOnSince(db, now);
+		const origin = publicOrigin(env);
+		let left = PER_RUN;
+
+		if (!isQuiet(now)) {
+			const recent = new Date(now.getTime() - ALERT_WITHIN_MS).toISOString();
+			const alerts = await creativeAlerts(db, since > recent ? since : recent, t.day);
+			const leads = alerts.length ? await creativeLeadAddresses(db) : [];
+			const { results } = alerts.length
+				? await db
+						.prepare(`SELECT kind, ref FROM creative_mail WHERE state = 'seen'`)
+						.all<{ kind: string; ref: string }>()
+				: { results: [] };
+			const seen = new Set(results.map((r) => `${r.kind} ${r.ref}`));
+			for (const a of alerts) {
+				if (seen.has(`${a.kind} ${a.ref}`)) continue;
+				for (const to of leads) {
+					if (left <= 0) return sent;
+					if (!(await claim(db, a.kind, a.ref, to, now))) continue;
+					left--;
+					if (await deliver(db, env, a.kind, a.ref, to, alertMail(a, to, origin), deps)) sent++;
+				}
+			}
+		}
+
+		if (t.weekday === WEEK_WEEKDAY && t.hour >= WEEK_FROM_HOUR && t.hour < WEEK_TO_HOUR) {
+			const week = await loadWeek(db, t.day);
+			if (!week.shoots.length) return sent;
+			for (const reader of await creativeReaders(db, env)) {
+				if (left <= 0) break;
+				const mail = shootWeekMail(week, reader, origin);
+				if (!mail || !(await claim(db, 'week', t.day, reader.person, now))) continue;
+				left--;
+				if (await deliver(db, env, 'week', t.day, reader.person, mail, deps)) sent++;
+			}
+		}
+	} catch (e) {
+		console.error('[creative mail] did not run', (e as Error).name);
+	}
+	return sent;
+}

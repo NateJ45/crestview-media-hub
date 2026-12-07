@@ -107,6 +107,16 @@ The hub's own sender for the sign-in email and the "Try a Sunday" enquiry email 
 
 Stopgap before the DNS is live: Script property `SITE_TEAM_MAIL` = `on` and hub `MAIL_RELAY` = `on` send through the script's Gmail (named "Crestview Media, Creative team", at most 20 an hour and 40 a day; over that, the script's own sign-in and enquiry emails take over). Way back: delete `MAIL_SIGNIN` or `MAIL_ENQUIRY`; no deploy needed.
 
+## Creative emails (`CREATIVE_EMAILS`, built 2026-12-06, off)
+
+The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative emails"). Needs a sender first ("Hub mail" above: the mail service, or the relay with its 20 an hour and 40 a day shared with sign-ins).
+
+1. Check `/admin/creative/emails`.
+2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put CREATIVE_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent, so that week's shoot email does not go again once test mode is off: switch test mode off before the Wednesday you want it to reach people. `MAIL_TEST_TO` also redirects sign-in and enquiry emails the hub sends.
+3. `npx wrangler secret delete MAIL_TEST_TO`.
+
+The script still writes Photo and Video lines into its own emails until "Creative rota in the hub" is on. Way back: `npx wrangler secret delete CREATIVE_EMAILS`; no deploy needed.
+
 ## Away dates in the hub (`AWAY_HUB` on since 2026-12-03)
 
 One switch, `AWAY_HUB`, a Hub Worker secret that is either exactly `on` or absent (`awayHubOn`, `src/lib/away-dates.ts`; not in `wrangler.jsonc`). Absent: away dates live in the Sheet only, exactly as before; `away_dates` is never read, `/admin/away` is a 404 and the picker's hub saves (`?/days`, `?/stretch`, `?/end`, `?/weeks`) are 404s. docs/REFERENCE.md "Away dates in the hub" has what it does.

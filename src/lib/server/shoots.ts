@@ -1,5 +1,5 @@
 // The Creative team's shoot board (D1: shoots, shoot_claims; migration 0032). App-owned:
-// nothing goes to the Sheet and nobody is emailed. Coordinators post, edit and archive
+// nothing goes to the Sheet and nothing here emails anyone (the weekly email is creative-mail.ts). Coordinators post, edit and archive
 // shoots (`shoots.manage`); volunteers claim a spot, give it back, and say they have uploaded
 // (`shoots.read`). The person on a claim is ALWAYS `locals.rota`, never a form field.
 // Archive, never delete: unclaiming sets archived_at on the claim row.

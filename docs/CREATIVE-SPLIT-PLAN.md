@@ -349,7 +349,7 @@ revision and goes again once the hub sends.
    snapshot; the hub becomes the only writer; contract 1.13; an overlap in which the pull
    compares the Sheet's frozen columns with D1 and shows any difference on the Creative Today;
    the calendar feed carries Creative Sundays.
-6. **Creative emails from the hub**: shoot-week email and Creative leader
+6. **Creative emails from the hub** (built 2026-12-06, off: Worker secret `CREATIVE_EMAILS`, docs/REFERENCE.md "Creative emails", docs/SWITCH.md "Creative emails"): shoot-week email and Creative leader
    alerts. Previews on `/admin/emails` first; test sends to Nathan only.
 7. **The rest of "Moving off the Sheet script"**, one job at a time.
 8. **Clean-up.** Remove AV defaults (`sound` fallbacks, `SERVICE_SLOT_KEYS` used as "all jobs",
