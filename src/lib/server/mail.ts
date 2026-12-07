@@ -31,6 +31,8 @@ export interface Mail {
 	subject: string;
 	text: string;
 	html: string;
+	/** Sender name for this email, in place of MAIL_FROM's (the relay's own is the Creative team's). */
+	fromName?: string;
 }
 
 export type MailTransport = 'api' | 'relay';
@@ -86,6 +88,7 @@ export function inTestMode(mail: Mail, to: string): Mail {
 	const line = `TEST MODE: this would have gone to ${mail.to}.`;
 	return {
 		to,
+		fromName: mail.fromName,
 		subject: `[TEST] ${mail.subject}`.slice(0, MAIL_LIMITS.subject),
 		text: `${line}\n\n${mail.text}`,
 		html:
@@ -107,6 +110,14 @@ function fits(mail: Mail): boolean {
 		mail.html.length > 0 &&
 		mail.html.length <= MAIL_LIMITS.html
 	);
+}
+
+/** MAIL_FROM's address under another name; the name is quoted, as it may hold a comma. */
+export function fromAs(from: string, name?: string): string {
+	const f = from.trim();
+	if (!name) return f;
+	const address = /<([^<>]+)>$/.exec(f)?.[1] ?? f;
+	return `"${name.replace(/["\\<>\r\n]/g, '')}" <${address}>`;
 }
 
 export interface MailDeps {
@@ -135,7 +146,7 @@ export async function sendMail(
 					'content-type': 'application/json'
 				},
 				body: JSON.stringify({
-					from: env.MAIL_FROM!.trim(),
+					from: fromAs(env.MAIL_FROM!, mail.fromName),
 					to: [mail.to.trim()],
 					subject: mail.subject.trim(),
 					text: mail.text,

@@ -84,6 +84,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'Photo and Video Sundays per person and the bench for each job.'
 	},
 	{
+		href: '/admin/creative/emails',
+		cap: 'shoots.manage',
+		teams: ['creative'],
+		icon: 'mail',
+		label: 'Emails',
+		title: 'Creative emails',
+		lede: 'The shoot-week email and the leader alerts, as they would read. Nothing is sent from here.'
+	},
+	{
 		// The browsable index of every leader page this person may open (docs/REFERENCE.md "Leaders' index").
 		href: '/admin/all',
 		cap: 'admin.enter',
@@ -966,6 +975,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/news' },
 			{ href: '/admin/emails', label: 'Email words' }
 		],
+		// The Creative leads' previews sit behind "More": the strip already has five.
+		overflow: [{ href: '/admin/creative/emails' }],
 		// The edit pages All content lists: each is a sub-page with a way back to that list.
 		also: CONTENT_PAGES,
 		parents: {

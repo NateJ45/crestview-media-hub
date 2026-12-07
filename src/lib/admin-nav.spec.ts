@@ -50,6 +50,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/creative/people': 'rota.read',
 			'/admin/creative/enquiries': 'enquiries.read',
 			'/admin/creative/health': 'health.read',
+			'/admin/creative/emails': 'shoots.manage',
 			'/admin/all': 'admin.enter',
 			'/admin/staff': 'staff.overview',
 			'/admin/stream': 'stream.read',
