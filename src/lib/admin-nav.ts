@@ -45,6 +45,44 @@ export const adminPages: AdminPage[] = [
 		title: 'Leaders, Creative',
 		lede: 'What needs you first on the Creative team.'
 	},
+	// The rest of the Creative desk (docs/CREATIVE-SPLIT-PLAN.md step 2, docs/REFERENCE.md
+	// "Creative leaders' desk"). Each page checks `requireLead(..., 'creative', ...)` itself.
+	{
+		href: '/admin/creative/schedule',
+		cap: 'rota.read',
+		teams: ['creative'],
+		icon: 'calendar',
+		label: 'Schedule',
+		title: 'Schedule',
+		lede: 'Photo and Video each Sunday, then the shoots and Creative events coming up.'
+	},
+	{
+		href: '/admin/creative/people',
+		cap: 'rota.read',
+		teams: ['creative'],
+		icon: 'team',
+		label: 'Creative rota',
+		title: 'Creative rota',
+		lede: 'Who is on the Creative rota, their Photo and Video marks and sign-offs.'
+	},
+	{
+		href: '/admin/creative/enquiries',
+		cap: 'enquiries.read',
+		teams: ['creative'],
+		icon: 'mail',
+		label: 'Enquiries',
+		title: 'Enquiries',
+		lede: 'People who would like to try Photo or Video, or are not sure yet.'
+	},
+	{
+		href: '/admin/creative/health',
+		cap: 'health.read',
+		teams: ['creative'],
+		icon: 'chart',
+		label: 'Rota health',
+		title: 'Creative rota health',
+		lede: 'Photo and Video Sundays per person and the bench for each job.'
+	},
 	{
 		// The browsable index of every leader page this person may open (docs/REFERENCE.md "Leaders' index").
 		href: '/admin/all',
@@ -840,6 +878,7 @@ const GROUPS: GroupDef[] = [
 		// gave its tab to Events, Nathan 2026-12-03; now it is Events' second view).
 		tabs: [
 			{ href: '/admin/schedule', label: 'Sundays' },
+			{ href: '/admin/creative/schedule', label: 'Sundays' },
 			{ href: '/admin/draft' },
 			{ href: '/admin/worship' },
 			{
@@ -859,9 +898,11 @@ const GROUPS: GroupDef[] = [
 		section: 'run',
 		tabs: [
 			{ href: '/admin/people', label: 'Everyone' },
+			{ href: '/admin/creative/people' },
 			{ href: '/admin/new-people' },
 			{ href: '/admin/roster' },
 			{ href: '/admin/enquiries' },
+			{ href: '/admin/creative/enquiries' },
 			// Your team is the team lead's way in: a lead has no Roles tab but opens this one.
 			{
 				href: '/admin/people/roles',
@@ -877,7 +918,10 @@ const GROUPS: GroupDef[] = [
 					{ href: '/admin/people/safeguarding', label: 'Training dates' },
 					{ href: '/admin/people/under-18', label: 'Under 18s' }
 				]
-			}
+			},
+			// Your team for a lead who also has tabs here (a Creative lead: Creative rota, Enquiries).
+			// Admins reach it beside Roles; a lead with no tab here gets it as the door, as before.
+			{ href: '/admin/people/team', hideFrom: 'roles.manage' }
 		],
 		// The pack a newcomer reads is made from New people, so it is a sub-page of it.
 		also: ['/admin/first-sunday', '/admin/people/children'],
@@ -943,6 +987,7 @@ const GROUPS: GroupDef[] = [
 		tabs: [
 			{ href: '/admin/report' },
 			{ href: '/admin/health' },
+			{ href: '/admin/creative/health' },
 			{ href: '/admin/stream' },
 			// Team chat oversight: a 404 while teamChat is off, so no tab then.
 			{ href: '/admin/chat', needs: 'chat' },
@@ -1092,10 +1137,11 @@ export function adminGroupsFor(roles: Parameters<typeof can>[0], flags?: AdminFl
 				const overflow = g.overflow
 					.map((t) => openable(t, roles, flags))
 					.filter((t): t is AdminTab => !!t);
-				// No tab to open: the group's door page, when this person may open it.
+				// No tab to open: the group's door page, when this person may open it (a door that is
+				// also listed under More, for a lead who has tabs here, stays a door when it is all).
 				const door =
 					!tabs.length &&
-					!overflow.length &&
+					overflow.every((t) => t.href === g.door) &&
 					g.door &&
 					mayOpenPage(pageOf(g.door), roles, flags?.team)
 						? g.door
@@ -1103,8 +1149,8 @@ export function adminGroupsFor(roles: Parameters<typeof can>[0], flags?: AdminFl
 				return {
 					...g,
 					tabs,
-					overflow,
-					href: tabs[0]?.href ?? overflow[0]?.href ?? door ?? g.href,
+					overflow: door ? [] : overflow,
+					href: tabs[0]?.href ?? (door ? null : overflow[0]?.href) ?? door ?? g.href,
 					door: door ?? undefined
 				};
 			})

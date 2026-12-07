@@ -1,8 +1,8 @@
 <script lang="ts">
 	// Today on the Creative Leaders desk (docs/DESIGN.md "Leaders desks"): one lead, Needs you,
-	// with the Creative rows only (shoots, clips, enquiries that picked Photo or Video) and the
-	// hub-wide ones. The fuller Creative desk (schedule, rota, sign-offs) comes in step 2 of
-	// docs/CREATIVE-SPLIT-PLAN.md.
+	// with the Creative rows only (Photo and Video cover, "can't make it", swaps and sign-offs,
+	// shoots, clips, enquiries that picked Photo or Video) and the hub-wide ones. Its Schedule,
+	// People, Enquiries and Rota health are the desk's other tabs (step 2).
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { dashBuild } from '#lib/dash-build.js';
@@ -23,5 +23,15 @@
 <AdminHeader title="Leaders, Creative" phoneLede={false} />
 
 <div class="dash today">
-	<NeedsYou class="s-12" items={data.items} enquiries={data.enquiries} {now} />
+	<NeedsYou
+		class="s-12"
+		items={data.items}
+		enquiries={data.enquiries}
+		weeks={data.weeks}
+		swaps={data.swaps}
+		canEdit={data.canEdit}
+		canApprove={data.canApprove}
+		inTurn={data.inTurn}
+		{now}
+	/>
 </div>

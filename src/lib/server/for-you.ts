@@ -11,6 +11,7 @@
 //
 // Read state: for_you_seen.seen_at is a forward-only cursor ("Mark all read");
 // notification_reads marks single items. Unread = neither.
+import { jobTeam } from '#lib/rota-teams.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { deliveredFor } from './media-requests.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
@@ -869,14 +870,17 @@ const signOffsDue: ForYouSource = {
 	kind: 'signoff',
 	cap: 'rota.edit',
 	async load(db) {
-		return (await signOffsWaiting(db)).map((s) => ({
-			kind: 'signoff' as const,
-			key: `signoff:${s.person}:${s.job}`,
-			at: '',
-			title: `${s.person} is ready for a sign-off`,
-			detail: `${s.job}. Their next step is yours.`,
-			href: `/admin/people/${encodeURIComponent(s.person)}`
-		}));
+		// AV jobs: Photo and Video sign-offs are on the Creative desk's Today (step 3 tags For you by team).
+		return (await signOffsWaiting(db))
+			.filter((s) => jobTeam(s.key) === 'av')
+			.map((s) => ({
+				kind: 'signoff' as const,
+				key: `signoff:${s.person}:${s.job}`,
+				at: '',
+				title: `${s.person} is ready for a sign-off`,
+				detail: `${s.job}. Their next step is yours.`,
+				href: `/admin/people/${encodeURIComponent(s.person)}`
+			}));
 	}
 };
 

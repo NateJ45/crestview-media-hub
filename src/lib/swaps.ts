@@ -9,6 +9,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { SLOT_INFO, type TrainingJob } from '#lib/admin-info.js';
+import { onRotaFor, slotTeam } from '#lib/rota-teams.js';
 
 export type SwapStatus =
 	| 'open'
@@ -85,6 +86,7 @@ export type TradeProblem =
 	| 'same-person'
 	| 'same-job'
 	| 'not-on-rota'
+	| 'other-team'
 	| 'training'
 	| 'away'
 	| 'two-places';
@@ -96,6 +98,7 @@ export const TRADE_PROBLEM_WORDS: Record<TradeProblem, string> = {
 	'same-person': 'You cannot swap with yourself.',
 	'same-job': 'That is the same job on the same Sunday.',
 	'not-on-rota': 'Someone in this swap is not on the rota just now.',
+	'other-team': 'Those jobs are on different teams, so they cannot be swapped.',
 	training: 'One of the jobs needs training the other person does not have yet.',
 	away: 'One of you is marked away that day.',
 	'two-places': 'That would put someone in two places in one service.'
@@ -113,8 +116,12 @@ export function tradeProblem(facts: RotaFacts, give: Seat, want: Seat): TradePro
 	if (!a || !b) return 'gone';
 	if (facts.over?.(a, give.person) || facts.over?.(b, want.person)) return 'past';
 	if (a.slots[give.slot] !== give.person || b.slots[want.slot] !== want.person) return 'moved';
+	// One team's jobs for the same team's (rota-teams.ts): Photo and Video swap only with each
+	// other, between people on the Creative rota; the six AV jobs between people On rota.
+	if (slotTeam(give.slot) !== slotTeam(want.slot)) return 'other-team';
 	for (const name of [give.person, want.person]) {
-		if (facts.people.find((p) => p.rota === name)?.status !== 'On rota') return 'not-on-rota';
+		const p = facts.people.find((x) => x.rota === name);
+		if (!p || !onRotaFor(p, give.slot)) return 'not-on-rota';
 	}
 	if (!levelFor(facts, want.person, give.slot) || !levelFor(facts, give.person, want.slot))
 		return 'training';
@@ -147,7 +154,7 @@ export function partners(facts: RotaFacts, give: Seat): Partner[] {
 	if (!row) return [];
 	const out: Partner[] = [];
 	for (const p of facts.people) {
-		if (p.rota === give.person || p.status !== 'On rota') continue;
+		if (p.rota === give.person || !onRotaFor(p, give.slot)) continue;
 		const level = levelFor(facts, p.rota, give.slot);
 		if (!level || row.away.includes(p.rota)) continue;
 		const seats: Partner['seats'] = [];

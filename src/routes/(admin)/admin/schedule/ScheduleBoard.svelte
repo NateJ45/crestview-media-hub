@@ -36,6 +36,7 @@
 		services,
 		states,
 		creative = [],
+		avJobs = true,
 		edits,
 		onopen,
 		warn = () => [],
@@ -49,6 +50,8 @@
 		states: Record<string, Partial<Record<string, State>>>;
 		/** Photo and Video, when the Sheet has those columns (shown as a third group). */
 		creative?: SlotKey[];
+		/** The six service jobs as two groups (the AV desk). The Creative desk shows Photo and Video only. */
+		avJobs?: boolean;
 		edits: CellEdits;
 		onopen: (id: string, slot?: SlotKey) => void;
 	} = $props();
@@ -73,14 +76,15 @@
 	const visible = $derived(services.slice(first, first + cols));
 	const last = $derived(Math.min(first + cols, services.length));
 	const groups = $derived([
-		...(['Traditional', 'Contemporary'] as const).map((service) => ({
+		...(avJobs ? (['Traditional', 'Contemporary'] as const) : []).map((service) => ({
 			service: service as string,
 			keys: SERVICE_SLOT_KEYS.filter((k) => SLOT_INFO[k].service === service) as SlotKey[]
 		})),
 		...(creative.length ? [{ service: 'Both services', keys: creative }] : [])
 	]);
-	// Gaps are the six service jobs only: an empty Photo or Video is nobody doing it.
-	const gapsIn = (s: Svc) => SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
+	// Gaps are this desk's jobs: the six on AV; on the Creative desk an empty Photo or Video is open.
+	const gapsIn = (s: Svc) =>
+		(avJobs ? [...SERVICE_SLOT_KEYS] : creative).filter((k) => s.slots[k] === '').length;
 </script>
 
 <div class="board" data-tour="schedule-board" bind:clientWidth={width}>

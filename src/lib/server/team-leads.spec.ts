@@ -62,7 +62,9 @@ const SCOPED: Capability[] = [
 	'newcomers.manage',
 	'minors.read',
 	'rota.draft',
-	'thanks.give'
+	'thanks.give',
+	// Approving a swap is the desk of the swapped jobs' team (step 2): swaps.ts, swapTeamOf.
+	'swaps.approve'
 ];
 // The hub-wide rows every team lead keeps (`leader`, answer 15).
 const HUB_WIDE: Capability[] = [

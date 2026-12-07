@@ -176,7 +176,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'minors.manage': ['coordinator', 'admin'],
 	'guardians.manage': ['coordinator', 'admin'],
 	'safeguarding.manage': ['coordinator', 'admin'],
-	'swaps.use': ['av:member', 'coordinator', 'admin'],
+	'swaps.use': ['av:member', 'creative:member', 'creative:lead', 'coordinator', 'admin'],
 	'swaps.approve': ['coordinator', 'admin'],
 	'rota.draft': ['coordinator', 'admin'],
 	'practice.play': ['volunteer', 'coordinator', 'admin'],

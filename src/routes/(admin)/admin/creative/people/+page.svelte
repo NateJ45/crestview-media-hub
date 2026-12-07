@@ -1,0 +1,158 @@
+<script lang="ts">
+	// The Creative desk's People (docs/DESIGN.md "Creative leaders' desk"): one card per person on
+	// the Creative rota, edge to edge in a grid. Each card: their email (this team only), Photo and
+	// Video marks, the next sign-off and what they can change here. Every save goes to the Sheet
+	// with `expected`; the page shows the saved copy a few seconds later.
+	import { enhance } from '$app/forms';
+	import {
+		AutoGrid,
+		Button,
+		Card,
+		EmptyState,
+		Field,
+		Hidden,
+		TrainingChip
+	} from '#lib/components/ui/index.js';
+	import AdminHeader from '../../AdminHeader.svelte';
+	import { fmtDay } from '../../format.js';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	let addName = $state('');
+
+	const levelOf = (v: string): 'trained' | 'learning' | 'none' => {
+		const t = v.trim().toLowerCase();
+		return t === 'trained' ? 'trained' : t.startsWith('training') ? 'learning' : 'none';
+	};
+	/** The next mark up from where it is: Training, then Trained, then none. */
+	const nextMark = (v: string) => {
+		const l = levelOf(v);
+		return l === 'none' ? 'Training' : l === 'learning' ? 'Trained' : null;
+	};
+	const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
+	const sundays = (p: (typeof data.people)[number]) =>
+		[
+			`${p.served} Sundays in the last year, ${p.ahead} ahead`,
+			p.lastServed ? `last ${fmtDay(p.lastServed)}` : '',
+			p.onAv ? 'also on the AV rota' : ''
+		]
+			.filter(Boolean)
+			.join(', ');
+</script>
+
+<AdminHeader>
+	{#snippet meta()}
+		<span class="adm-meta">{data.people.length} on the Creative rota</span>
+	{/snippet}
+</AdminHeader>
+
+{#if form?.message}
+	<p class="adm-meta" role="status">{form.message}</p>
+{/if}
+
+{#if data.canRoster}
+	<Card title="Add someone to the Creative rota">
+		<form method="POST" action="?/rota" use:enhance class="cluster">
+			<Hidden fields={{ on: 'yes' }} />
+			<Field
+				type="select"
+				id="add-name"
+				label="Who"
+				name="name"
+				bind:value={addName}
+				options={[{ value: '', label: 'Choose a name' }, ...opts(data.others)]}
+			/>
+			<Button type="submit" variant="secondary" disabled={!addName}>Add</Button>
+		</form>
+		<p class="adm-meta">
+			Someone new to the Roster is added on the AV desk's Roster first, then here.
+		</p>
+	</Card>
+{/if}
+
+{#if data.people.length}
+	<AutoGrid min="20rem" gap="var(--gutter)" pack>
+		{#each data.people as p (p.rota)}
+			<div id="person-{p.rota}" class="stack">
+				<Card title={p.rota}>
+					<div class="stack">
+						<p class="adm-meta">Email: {p.email || 'Not given'}</p>
+						<p class="adm-meta">{sundays(p)}</p>
+						{#each p.marks as m (m.job)}
+							{@const up = nextMark(m.level)}
+							<div class="cluster">
+								<strong>{m.label}</strong>
+								<TrainingChip level={levelOf(m.level)} />
+								<span class="adm-meta">{m.done} of {m.total} steps</span>
+								{#if data.canEdit && up && data.sheetJobs.includes(m.job)}
+									<form method="POST" action="?/mark" use:enhance>
+										<Hidden fields={{ name: p.rota, job: m.job, value: up, expected: m.level }} />
+										<Button type="submit" size="sm" variant="quiet">Mark {up}</Button>
+									</form>
+								{/if}
+							</div>
+							{#if data.canEdit && m.signOff}
+								<form method="POST" action="?/signOff" use:enhance class="cluster">
+									<Hidden fields={{ name: p.rota, job: m.job, step: m.signOff.stepId }} />
+									<Field
+										type="date"
+										id="so-{p.rota}-{m.job}"
+										label="Sign off: {m.signOff.title}"
+										name="sunday"
+										value={data.signOffSunday}
+									/>
+									<Button type="submit" size="sm" variant="secondary">Sign off</Button>
+								</form>
+							{/if}
+						{/each}
+
+						{#if data.canRoster}
+							{#if !p.onAv}
+								<form method="POST" action="?/wishes" use:enhance class="cluster">
+									<Hidden
+										fields={{
+											name: p.rota,
+											expected_services: p.services,
+											expected_maxPerMonth: p.maxPerMonth
+										}}
+									/>
+									<Field
+										type="select"
+										id="svc-{p.rota}"
+										label="Services"
+										name="services"
+										value={p.services}
+										options={opts(
+											data.choices.services.includes(p.services) || !p.services
+												? data.choices.services
+												: [p.services, ...data.choices.services]
+										)}
+									/>
+									<Field
+										type="select"
+										id="max-{p.rota}"
+										label="Most a month"
+										name="maxPerMonth"
+										value={p.maxPerMonth}
+										options={[{ value: '', label: 'Not said' }, ...opts(data.choices.maxPerMonth)]}
+									/>
+									<Button type="submit" size="sm" variant="secondary">Save</Button>
+								</form>
+							{/if}
+							<form method="POST" action="?/rota" use:enhance>
+								<Hidden fields={{ name: p.rota, on: 'no' }} />
+								<Button type="submit" size="sm" variant="quiet">Take off the Creative rota</Button>
+							</form>
+						{/if}
+					</div>
+				</Card>
+			</div>
+		{/each}
+	</AutoGrid>
+{:else}
+	<Card>
+		<EmptyState title="Nobody is on the Creative rota yet" icon="team">
+			Add someone above, or tick Creative rota on their Roster row.
+		</EmptyState>
+	</Card>
+{/if}

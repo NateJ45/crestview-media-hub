@@ -66,7 +66,7 @@ describe('previewFor: the personas', () => {
 		expect(p.who).toEqual(['Worship leader']);
 	});
 
-	it('a Creative leader off the rota: Guides and Social, and Your team under People', () => {
+	it('a Creative leader off the rota: Guides and Social, and the Creative rota under People', () => {
 		const p = previewFor(rolesOf('guest', ['creativeLead'], ['creative:lead']), on);
 		expect(ids(p)).toEqual(['guest', 'admin']);
 		expect(labels(view(p, 'guest').bar)).toEqual(['Overview', 'Guides', 'Social']);
@@ -75,7 +75,8 @@ describe('previewFor: the personas', () => {
 		const people = view(p, 'admin')
 			.sections.flatMap((s) => s.items)
 			.find((i) => i.label === 'People')!;
-		expect(people.href).toBe('/admin/people/team');
+		// People opens on the Creative rota (the Creative desk, step 2); Your team is under its More.
+		expect(people.href).toBe('/admin/creative/people');
 		expect(p.can.flatMap((g) => g.items.map((i) => i.key))).toContain('teams.lead');
 		expect(p.who).toEqual(['Creative leader']);
 	});

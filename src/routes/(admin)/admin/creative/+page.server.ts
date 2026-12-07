@@ -1,6 +1,7 @@
-// Today on the Creative Leaders desk (docs/CREATIVE-SPLIT-PLAN.md step 1, docs/REFERENCE.md
-// "Leaders desks"): the Creative rows of Needs you. Only a lead of Creative (or an admin) opens it;
-// anyone else, an AV-only leader included, gets a plain 404. No AV rota data is read here.
+// Today on the Creative Leaders desk (docs/CREATIVE-SPLIT-PLAN.md steps 1 and 2, docs/REFERENCE.md
+// "Leaders desks" and "Creative leaders' desk"): the Creative rows of Needs you, Photo and Video
+// cover and swaps included. Only a lead of Creative (or an admin) opens it; anyone else, an
+// AV-only leader included, gets a plain 404. No AV job is read or written here.
 import { env, waitUntil } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { requireCan, requireLead } from '#lib/server/guards.js';
@@ -9,15 +10,44 @@ import { getEnquiry, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { todayIso } from '#lib/server/db.js';
 import { notifyChat, settleReport, viewerOf } from '#lib/server/chat.js';
 import { personKey } from '#lib/server/person-key.js';
+import { can } from '#lib/capabilities.js';
+import { cascadeOn } from '#lib/server/hub-settings.js';
+import { gapActions } from '#lib/server/gap-actions.js';
+import { deskDeps, NO_SHEET_BY, OTHER_DESK, requireDesk } from '#lib/server/admin-route.js';
+import { approveSwap, refuseSwap, reopenSwap, swapTeamOf } from '#lib/server/swaps.js';
+import { requestPull } from '#lib/server/sync.js';
 import { fmtDay } from '../format.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireLead(locals, 'creative', url, 'rota.read');
 	depends('rota:data');
-	const desk = await creativeDesk(env.DB, locals.roles, viewerOf(locals), todayIso(), fmtDay);
-	return { ...desk, loadedAt: Date.now() };
+	const [desk, inTurn] = await Promise.all([
+		creativeDesk(env.DB, locals.roles, viewerOf(locals), todayIso(), fmtDay),
+		cascadeOn(env.DB)
+	]);
+	return {
+		...desk,
+		inTurn,
+		canEdit: can(locals.roles, 'rota.edit', 'creative'),
+		canApprove: can(locals.roles, 'swaps.approve', 'creative'),
+		loadedAt: Date.now()
+	};
 };
+
+const deps = (rota: string) => ({
+	env,
+	db: env.DB,
+	refresh: () => requestPull(env, true, rota)
+});
+
+/** A swap this desk may settle: a lead of Creative, and the swap's jobs are Photo or Video. */
+async function creativeSwap(locals: App.Locals, url: URL, request: Request) {
+	const { rota } = requireDesk(locals, 'creative', url, 'swaps.approve');
+	const id = String((await request.formData()).get('swap') ?? '');
+	const team = await swapTeamOf(env.DB, id);
+	return { rota, id, mine: team === 'creative' };
+}
 
 /** An enquiry this desk may answer: it exists and picked Photo, Video or "Not sure yet". */
 async function ownEnquiry(f: FormData): Promise<number | null> {
@@ -28,6 +58,30 @@ async function ownEnquiry(f: FormData): Promise<number | null> {
 }
 
 export const actions: Actions = {
+	// Cover for a Photo or Video job (Ask, Ask in turn, Put in): the AV desk's actions, checked
+	// for this desk and for a Creative job on the server (gap-actions.ts).
+	...gapActions(deps, 'creative'),
+	// Agreed Photo and Video swaps: two guarded setSlot writes, under a Setup C10 name (sheet-by.ts).
+	approveSwap: async ({ request, locals, url }) => {
+		const { rota, id, mine } = await creativeSwap(locals, url, request);
+		if (!mine) return fail(403, { message: OTHER_DESK });
+		const d = await deskDeps('creative', rota, deps);
+		if (!d) return fail(409, { message: NO_SHEET_BY });
+		const r = await approveSwap(d, rota, id, todayIso());
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
+	refuseSwap: async ({ request, locals, url }) => {
+		const { rota, id, mine } = await creativeSwap(locals, url, request);
+		if (!mine) return fail(403, { message: OTHER_DESK });
+		const r = await refuseSwap(env.DB, rota, id);
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
+	reopenSwap: async ({ request, locals, url }) => {
+		const { rota, id, mine } = await creativeSwap(locals, url, request);
+		if (!mine) return fail(403, { message: OTHER_DESK });
+		const r = await reopenSwap(env.DB, rota, id);
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
 	// "Answered": out of the "to answer" list. Kept, never deleted; the same write as the AV desk.
 	enquiryDone: async ({ request, locals, url }) => {
 		const { rota } = requireLead(locals, 'creative', url, 'enquiries.read');

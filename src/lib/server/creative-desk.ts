@@ -1,10 +1,20 @@
-// The Creative Leaders desk's Today (docs/CREATIVE-SPLIT-PLAN.md step 1): the Needs you rows that
-// are Creative work and already exist (shoots stuck on a step, sermon clips waiting for the
-// preacher's OK, enquiries that picked Photo or Video or "Not sure yet") plus the hub-wide rows
-// (requests, prep, chat, feedback). Nothing here reads the AV rota, the Roster, the Training tab,
-// under-18 detail or anyone's contacts but an enquiry's (enquiries.read for Creative). The fuller
-// Creative desk (schedule, rota, sign-offs, cover) is step 2.
-import { adminQueue, forDesk, type QueueInput, type QueueItem } from '#lib/admin-queue.js';
+// The Creative Leaders desk's Today (docs/CREATIVE-SPLIT-PLAN.md steps 1 and 2): the Needs you rows
+// that are Creative work (Photo and Video cover and "can't make it", Photo and Video sign-offs,
+// Creative swaps, shoots stuck on a step, sermon clips waiting for the preacher's OK, enquiries
+// that picked Photo or Video or "Not sure yet") plus the hub-wide rows (requests, prep, chat,
+// feedback). The Schedule is read for its Photo and Video cells only (`scheduleData` desk
+// creative); never the AV jobs, under-18 detail or anyone's contacts but an enquiry's.
+import {
+	adminQueue,
+	forDesk,
+	queueInputFrom,
+	type QueueInput,
+	type QueueItem
+} from '#lib/admin-queue.js';
+import { slotTeam, jobTeam } from '#lib/rota-teams.js';
+import { ADMIN_WEEKS, scheduleData, type GapSlot, type WeekGroup } from './admin-data.js';
+import { swapsForAdmin, type AdminSwap } from './swaps.js';
+import { signOffsWaiting } from './training-paths.js';
 import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
 import { asksForQueue, reportsForQueue, type ChatViewer } from './chat.js';
 import { enquiryJobLine, enquiryTeams, listEnquiries, type Enquiry } from './enquiries.js';
@@ -29,6 +39,10 @@ export function enquiriesFor<T extends Pick<Enquiry, 'job' | 'jobs'>>(
 
 export interface CreativeDesk {
 	items: QueueItem[];
+	/** Photo and Video jobs still open, by Sunday, each with its Creative rota cover list. */
+	weeks: WeekGroup[];
+	/** Agreed Photo and Video swaps waiting for a Creative leader. */
+	swaps: AdminSwap[];
 	/** The enquiries behind the rows, for the decision sheet (contact included: leaders only). */
 	enquiries: {
 		id: string;
@@ -50,6 +64,36 @@ export async function creativeDesk(
 	day: (iso: string) => string = (iso) => iso
 ): Promise<CreativeDesk> {
 	const quiet = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
+	const rota = can(roles, 'rota.read', 'creative');
+	const [sched, signOffs, swaps] = await Promise.all([
+		rota ? quiet(scheduleData(db, today, ADMIN_WEEKS, new Date(), 'creative'), null) : null,
+		can(roles, 'rota.edit', 'creative')
+			? quiet(
+					signOffsWaiting(db).then((l) => l.filter((x) => jobTeam(x.key) === 'creative')),
+					[]
+				)
+			: [],
+		can(roles, 'swaps.approve', 'creative')
+			? quiet(swapsForAdmin(db, today, new Date(), 'creative'), [])
+			: []
+	]);
+	const weeks = sched ? creativeWeeks(Object.values(sched.gaps)) : [];
+	const next = sched?.services[0]?.date ?? null;
+	// "Can't make it" on a Photo or Video job the next service day (the Swap Log, as on AV).
+	const cant = sched
+		? sched.services
+				.filter((s) => s.date === next)
+				.flatMap((s) =>
+					Object.entries(sched.states[s.id] ?? {})
+						.filter(([k, st]) => slotTeam(k) === 'creative' && st?.status === 'cant')
+						.map(([k, st]) => ({ person: st!.who, slot: k }))
+				)
+		: [];
+	// The cover, swap and sign-off rows through the AV desk's own rules, cut to Creative jobs.
+	const cover = queueInputFrom(
+		{ confirmCard: { date: next, cant }, weeks, offers: [], signOffs, swaps },
+		{ enquiries: 0, day, sync: 'ok', desk: 'creative' }
+	);
 	const [waiting, clips, shoots, requests, events, prep, feedback, chatReports, chatAsks, youthQ] =
 		await Promise.all([
 			can(roles, 'enquiries.read', 'creative')
@@ -67,11 +111,16 @@ export async function creativeDesk(
 		]);
 	const mine = enquiriesFor(waiting, 'creative').slice(0, 20);
 	const input: QueueInput = {
-		cant: [],
-		asked: 0,
+		cant: cover.cant,
+		asked: cover.asked,
+		inTurn: cover.inTurn,
 		offers: [],
-		weeks: [],
-		signOffs: [],
+		weeks: cover.weeks,
+		open: cover.open,
+		laterOpen: cover.laterOpen,
+		nextDate: cover.nextDate,
+		signOffs: cover.signOffs,
+		swaps: cover.swaps,
 		sync: 'ok',
 		enquiries: mine.map((e) => ({
 			id: String(e.id),
@@ -92,7 +141,9 @@ export async function creativeDesk(
 		youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 	};
 	return {
-		items: forDesk(adminQueue(input), 'creative'),
+		items: forDesk(adminQueue(input), 'creative').map((i) => ({ ...i, href: creativeHref(i) })),
+		weeks,
+		swaps,
 		enquiries: mine.map((e) => ({
 			id: String(e.id),
 			name: e.name,
@@ -103,4 +154,30 @@ export async function creativeDesk(
 			emailed: e.notify
 		}))
 	};
+}
+
+/** Open Photo and Video jobs grouped by Sunday, soonest first (the shape NeedsYou reads). */
+function creativeWeeks(gaps: GapSlot[]): WeekGroup[] {
+	const out: WeekGroup[] = [];
+	for (const g of gaps.toSorted((a, b) => a.date.localeCompare(b.date))) {
+		const last = out.at(-1);
+		if (last && last.date === g.date) last.slots.push(g);
+		else out.push({ date: g.date, slots: [g] });
+	}
+	return out;
+}
+
+/**
+ * The queue's links point at the AV desk's pages; on the Creative desk the same rows open the
+ * Creative ones (Schedule, People, Enquiries), never an AV page a Creative-only lead cannot open.
+ */
+export function creativeHref(i: Pick<QueueItem, 'key' | 'href'>): string {
+	if (i.href.startsWith('/admin/schedule'))
+		return i.href.replace('/admin/schedule', '/admin/creative/schedule');
+	if (i.href.startsWith('/admin/enquiries')) return '/admin/creative/enquiries';
+	if (i.key === 'signoffs') {
+		const m = /^\/admin\/people\/([^/#?]+)/.exec(i.href);
+		return m ? `/admin/creative/people#person-${m[1]}` : '/admin/creative/people';
+	}
+	return i.href;
 }

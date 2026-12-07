@@ -154,7 +154,9 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'prep.read',
 			'social.read',
 			'shoots.read',
-			'reviews.read'
+			'reviews.read',
+			// Swaps between Creative rota holders (docs/CREATIVE-SPLIT-PLAN.md step 2).
+			'swaps.use'
 		],
 		'creative:lead': [
 			...COMMON,
@@ -185,6 +187,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'social.manage',
 			'social.read',
 			'teams.lead',
+			'swaps.use',
 			// The hub-wide pages every team lead keeps (docs/CREATIVE-SPLIT-PLAN.md answer 15, the
 			// `leader` rows). Never an AV rota, roster, training or under-18 read.
 			'feedback.triage',
@@ -273,7 +276,11 @@ describe('what each team role holds on its own (the whole list, written out)', (
 		const avTeam: Capability[] = ['gear.read', 'swaps.use'];
 		for (const role of TEAM_ROLES)
 			for (const cap of never)
-				if (!(role === 'av:member' && avTeam.includes(cap)))
+				if (
+					!(role === 'av:member' && avTeam.includes(cap)) &&
+					// Photo and Video swaps inside the Creative rota (step 2): swaps.ts keeps them in team.
+					!(role.startsWith('creative:') && cap === 'swaps.use')
+				)
 					expect(can([role], cap), `${role} ${cap}`).toBe(false);
 	});
 

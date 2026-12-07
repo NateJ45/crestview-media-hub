@@ -5,6 +5,8 @@ import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
 	SLOT_COLUMNS,
+	CREATIVE_SLOT_KEYS,
+	isCreativeSlot,
 	type Choices,
 	type DraftMeta,
 	type LogKind,
@@ -46,6 +48,8 @@ import {
 	type DayConfirmation,
 	type SlotState
 } from './confirmations.js';
+import { creativeRotaNames, onAnyRota, slotTeam } from '#lib/rota-teams.js';
+import type { LeaderTeam } from '#lib/capabilities.js';
 export { SLOT_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 
 export const ADMIN_WEEKS = 8;
@@ -86,7 +90,15 @@ export async function askableFor(
 		listTraining(db),
 		progressFor(db)
 	]);
-	const all = fillCandidates(services, people, training, 99, sundayStepCounts(progress));
+	// A Photo or Video slot is open only when a cover search names it (fillCandidates `alsoOpen`).
+	const all = fillCandidates(
+		services,
+		people,
+		training,
+		99,
+		sundayStepCounts(progress),
+		isCreativeSlot(slot) ? new Set([`${serviceId}:${slot}`]) : undefined
+	);
 	return (
 		all.find((s) => s.id === serviceId && s.slot === slot)?.candidates.map((c) => c.name) ?? []
 	);
@@ -389,7 +401,8 @@ const EMPTY_CHOICES: Choices = {
 export function fillFacts(people: Person[], training: Training[]): Record<string, FillFacts> {
 	const out: Record<string, FillFacts> = {};
 	for (const p of people) {
-		if (p.status !== 'On rota') continue;
+		// Either rota (rota-teams.ts): a Creative-only person gets warnings on Photo and Video too.
+		if (!onAnyRota(p)) continue;
 		const t = training.find((x) => x.name === p.full) ?? training.find((x) => x.name === p.rota);
 		const levels: FillFacts['levels'] = {};
 		// No Training row at all reads as not trained on the four service jobs.
@@ -407,7 +420,12 @@ export async function scheduleData(
 	db: D1Database,
 	today: string,
 	weeks = ADMIN_WEEKS,
-	now = new Date()
+	now = new Date(),
+	/**
+	 * The Leaders desk (docs/CREATIVE-SPLIT-PLAN.md step 2): AV's Schedule is the six service jobs,
+	 * Creative's is Photo and Video, where an empty one is open and has a cover list.
+	 */
+	desk: LeaderTeam = 'av'
 ) {
 	// Two rounds of reads, not three (docs/PERFORMANCE.md "Leaders area, 2026-12-05"): swaps need
 	// nothing from the services, and the cover lists need only the first round.
@@ -426,16 +444,25 @@ export async function scheduleData(
 		s.date < today || (s.date === today && finishedToday(now, s, meta?.setup));
 	const services = rows.filter((s) => !past(s));
 	const earlier = rows.filter(past);
-	// Who could fill each open job, so the week editor can show a cover list at the gap.
+	// Who could fill each open job, so the week editor can show a cover list at the gap. On the
+	// Creative desk every empty Photo or Video cell is open (`alsoOpen`); the AV desk keeps the six.
+	const creativeOpen =
+		desk === 'creative'
+			? new Set(
+					services.flatMap((s) =>
+						CREATIVE_SLOT_KEYS.filter((k) => s.slots[k] === '').map((k) => `${s.id}:${k}`)
+					)
+				)
+			: undefined;
 	const open = fillCandidates(
 		services,
 		people,
 		training,
 		99,
 		sundayStepCounts(progress),
-		undefined,
+		creativeOpen,
 		history
-	);
+	).filter((g) => slotTeam(g.slot) === desk);
 	const [confs, gapList] = await Promise.all([
 		confirmationsFor(
 			db,
@@ -460,7 +487,9 @@ export async function scheduleData(
 		earlier,
 		states,
 		gaps,
-		names: onRota(people),
+		desk,
+		/** The names a pick list falls back to: this desk's rota (rota-teams.ts). */
+		names: desk === 'creative' ? creativeRotaNames(people) : onRota(people),
 		/** What the Schedule's warnings need per person (slot-warnings.ts): maximum and Training. */
 		facts: fillFacts(people, training),
 		choices: meta?.choices ?? EMPTY_CHOICES,

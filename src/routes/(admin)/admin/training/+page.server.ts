@@ -12,6 +12,8 @@ import { cellFor, coursesPassed, gridTotals, passedBy } from '#lib/courses-grid.
 import { attempts, lessonMarks, liveCourses, progressByCourse } from '#lib/server/courses.js';
 import { lastSunday } from '#lib/training-board.js';
 import { trainingView } from '#lib/admin-views.js';
+import { jobTeam } from '#lib/rota-teams.js';
+import { OTHER_DESK } from '#lib/server/admin-route.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url, untrack }) => {
@@ -37,7 +39,8 @@ export const load: PageServerLoad = async ({ depends, locals, url, untrack }) =>
 			p.jobs.map((j) => [j.job, { done: j.done, total: j.total }])
 		);
 	}
-	return { ...base, grid, progress, signOffSunday: lastSunday(todayIso()) };
+	// The AV desk's marks only: Photo and Video are on the Creative desk (/admin/creative/people).
+	return { ...base, trainingJobs: [], grid, progress, signOffSunday: lastSunday(todayIso()) };
 };
 
 /** Who knows what: one row per person on the Roster, one column per live course. */
@@ -86,6 +89,8 @@ export const actions: Actions = {
 	board: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'rota.edit', url);
 		const f = await request.formData();
+		// Photo and Video are signed off on the Creative desk (/admin/creative/people).
+		if (jobTeam(String(f.get('job') ?? '')) !== 'av') return fail(403, { message: OTHER_DESK });
 		const r = await boardMove(
 			{
 				db: env.DB,

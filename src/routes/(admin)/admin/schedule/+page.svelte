@@ -6,7 +6,10 @@
 	// Sunday's six jobs, standby, learning, away and note, so the grid stays on screen. Every
 	// save still goes through EditCell and the Sheet's `expected` check. Below 720px each Sunday
 	// is a card. From 720px a service switch (Both, Traditional, Contemporary; ?service=) narrows
-	// the grid to one service's jobs plus Photo and Video, so it fits a 1280 screen unscrolled.
+	// the grid to one service's jobs, so it fits a 1280 screen unscrolled.
+	// One page, two Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 2): `data.desk` 'av' is the six
+	// service jobs with Standby, Learning, Away and the note; 'creative' (/admin/creative/schedule)
+	// is Photo and Video only, where an empty one is open and has a Creative rota cover list.
 	import { onMount, tick } from 'svelte';
 	import { deserialize, enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
@@ -73,8 +76,14 @@
 	let selId = $state<string | null>(null);
 	let panelOpen = $state(false);
 
-	// The six service jobs, then Photo and Video only when the Sheet has those columns (contract 1.7).
-	const slotKeys = $derived<SlotKey[]>([...SERVICE_SLOT_KEYS, ...data.creativeSlots]);
+	// The AV desk: the six service jobs. The Creative desk: Photo and Video, only when the Sheet
+	// has those columns (contract 1.7).
+	const creativeDesk = $derived(data.desk === 'creative');
+	const slotKeys = $derived<SlotKey[]>(
+		creativeDesk ? [...data.creativeSlots] : [...SERVICE_SLOT_KEYS]
+	);
+	/** The jobs that count as open when empty: every one this desk shows. */
+	const openKeys = $derived<SlotKey[]>(slotKeys);
 
 	// Which service's columns the grid shows. In the URL, so a shared link keeps it.
 	type SvcPick = 'both' | 'Traditional' | 'Contemporary';
@@ -90,15 +99,15 @@
 		else u.searchParams.delete('service');
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
-	// Photo and Video are whole-Sunday jobs: they belong to either service.
+	// Photo and Video are whole-Sunday jobs: the Creative desk has no service switch.
 	const gridKeys = $derived<SlotKey[]>(
-		svcPick === 'both'
+		svcPick === 'both' || creativeDesk
 			? slotKeys
-			: slotKeys.filter((k) => SLOT_INFO[k].service === svcPick || isCreativeSlot(k))
+			: slotKeys.filter((k) => SLOT_INFO[k].service === svcPick)
 	);
-	/** The gaps the grid can see: all six jobs, or the picked service's. */
+	/** The gaps the grid can see: all this desk's jobs, or the picked service's. */
 	const gapsShown = (s: Svc) =>
-		gridKeys.filter((k) => !isCreativeSlot(k) && s.slots[k] === '').length;
+		gridKeys.filter((k) => openKeys.includes(k) && s.slots[k] === '').length;
 
 	// What is worth a second look about a name on a job (slot-warnings.ts: the same rules the
 	// cover list uses). Words only, never a block: the Sheet decides what is allowed.
@@ -160,8 +169,8 @@
 		)
 	);
 
-	// Gaps are the six service jobs only: an empty Photo or Video is nobody doing it.
-	const gapsIn = (s: Svc) => SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
+	// Gaps are this desk's jobs: on the Creative desk an empty Photo or Video is open.
+	const gapsIn = (s: Svc) => openKeys.filter((k) => s.slots[k] === '').length;
 	// Gaps are only ever counted on Sundays still to come.
 	const withGaps = $derived(data.services.filter((s) => gapsIn(s) > 0));
 	const all = $derived(showEarlier ? [...data.earlier, ...data.services] : data.services);
@@ -213,7 +222,7 @@
 		if (s)
 			open(
 				s.id,
-				SERVICE_SLOT_KEYS.find((k) => s.slots[k] === '')
+				openKeys.find((k) => s.slots[k] === '')
 			);
 	}
 	function openFirstCheck() {
@@ -346,7 +355,7 @@
 				{/if}
 			{/snippet}
 			{#snippet extra()}
-				{#if layout === 'grid'}
+				{#if layout === 'grid' && !creativeDesk}
 					<!-- A phone row has no job columns to narrow (global .phone-hide). -->
 					<span class="phone-hide">
 						<Segmented
@@ -380,7 +389,8 @@
 				services={shownServices}
 				states={data.states}
 				today={data.services[0]?.id ?? ''}
-				creative={data.creativeSlots}
+				creative={creativeDesk ? data.creativeSlots : []}
+				avJobs={!creativeDesk}
 				{edits}
 				warn={(id, k, person) => {
 					const s = all.find((x) => x.id === id);
@@ -452,10 +462,12 @@
 										<td
 											data-label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}"
 											class:edge={groupStart.has(k)}
-											class:quiet={v === NOT_NEEDED || (v === '' && isCreativeSlot(k))}
+											class:quiet={v === NOT_NEEDED || (v === '' && !openKeys.includes(k))}
 										>
 											{#if v === ''}
-												{#if isCreativeSlot(k)}
+												{#if creativeDesk}
+													<span class="adm-fill">Open</span>
+												{:else if isCreativeSlot(k)}
 													<span class="adm-opt">Add</span>
 												{:else}
 													<span class="adm-fill">Needed</span>
@@ -553,102 +565,104 @@
 					</div>
 				{/each}
 
-				<h3>Standby, learning, away and note</h3>
-				<div class="slot">
-					<span class="slot-head">Standby</span>
-					<EditCell
-						{edits}
-						key={cellKey.standby(sel.id)}
-						server={sel.standby}
-						action="?/standby"
-						label="Standby, {day}"
-						fields={{ id: sel.id }}
-						options={personOptions}
-					/>
-				</div>
-				<div class="slot">
-					<span class="slot-head">Learning</span>
-					<EditCell
-						{edits}
-						key={cellKey.learning(sel.id)}
-						server={sel.learning}
-						action="?/learning"
-						label="Learning, {day}"
-						fields={{ id: sel.id }}
-						options={personOptions}
-					/>
-				</div>
-				<div class="slot">
-					<span class="slot-head">Away</span>
-					<ul class="adm-tags">
-						{#each sel.away as p (p)}
-							{@const k = cellKey.away(sel.id, p)}
-							<li>
-								<form
-									method="POST"
-									action="?/away"
-									use:enhance={edits.enhancer(k)}
-									class="chip"
-									class:gone={!!edits.saved[k]}
-								>
-									<input type="hidden" name="id" value={sel.id} />
-									<input type="hidden" name="person" value={p} />
-									<input type="hidden" name="away" value="false" />
-									<span>{p}</span>
-									<Button
-										type="submit"
-										variant="quiet"
-										aria-label="{p} is away {day}. Remove"
-										disabled={!!edits.pending[k] || !!edits.saved[k]}
-									>
-										{edits.saved[k] ? 'Removed' : edits.pending[k] ? 'Removing' : 'Remove'}
-									</Button>
-								</form>
-								{#if edits.problems[k]}<p class="adm-problem" role="alert" in:rise>
-										{edits.problems[k].message}
-									</p>{/if}
-							</li>
-						{:else}
-							<li class="adm-meta">Nobody</li>
-						{/each}
-					</ul>
-					<form method="POST" action="?/away" class="add" use:enhance={edits.enhancer(addKey)}>
-						<input type="hidden" name="id" value={sel.id} />
-						<input type="hidden" name="away" value="true" />
-						<Field
-							type="select"
-							id="away-add"
-							label="Add someone who is away"
-							name="person"
-							options={[
-								{ value: '', label: 'Choose a name' },
-								...data.names
-									.filter((n) => !sel.away.includes(n))
-									.map((n) => ({ value: n, label: n }))
-							]}
+				{#if !creativeDesk}
+					<h3>Standby, learning, away and note</h3>
+					<div class="slot">
+						<span class="slot-head">Standby</span>
+						<EditCell
+							{edits}
+							key={cellKey.standby(sel.id)}
+							server={sel.standby}
+							action="?/standby"
+							label="Standby, {day}"
+							fields={{ id: sel.id }}
+							options={personOptions}
 						/>
-						<Button type="submit" variant="secondary" disabled={!!edits.pending[addKey]}>
-							{edits.pending[addKey] ? 'Adding' : 'Add'}
-						</Button>
-					</form>
-					{#if edits.saved[addKey]}<p class="adm-saved" role="status" in:rise>
-							Saved. It shows here in a few seconds.
-						</p>{/if}
-					{#if edits.problems[addKey]}<p class="adm-problem" role="alert" in:rise>
-							{edits.problems[addKey].message}
-						</p>{/if}
-				</div>
-				<div class="slot">
-					<span class="slot-head">Note</span>
-					<EditCell
-						{edits}
-						key={cellKey.note(sel.id)}
-						server={sel.note}
-						action="?/note"
-						label="Note, {day}"
-						fields={{ id: sel.id }}
-					/>
-				</div>
+					</div>
+					<div class="slot">
+						<span class="slot-head">Learning</span>
+						<EditCell
+							{edits}
+							key={cellKey.learning(sel.id)}
+							server={sel.learning}
+							action="?/learning"
+							label="Learning, {day}"
+							fields={{ id: sel.id }}
+							options={personOptions}
+						/>
+					</div>
+					<div class="slot">
+						<span class="slot-head">Away</span>
+						<ul class="adm-tags">
+							{#each sel.away as p (p)}
+								{@const k = cellKey.away(sel.id, p)}
+								<li>
+									<form
+										method="POST"
+										action="?/away"
+										use:enhance={edits.enhancer(k)}
+										class="chip"
+										class:gone={!!edits.saved[k]}
+									>
+										<input type="hidden" name="id" value={sel.id} />
+										<input type="hidden" name="person" value={p} />
+										<input type="hidden" name="away" value="false" />
+										<span>{p}</span>
+										<Button
+											type="submit"
+											variant="quiet"
+											aria-label="{p} is away {day}. Remove"
+											disabled={!!edits.pending[k] || !!edits.saved[k]}
+										>
+											{edits.saved[k] ? 'Removed' : edits.pending[k] ? 'Removing' : 'Remove'}
+										</Button>
+									</form>
+									{#if edits.problems[k]}<p class="adm-problem" role="alert" in:rise>
+											{edits.problems[k].message}
+										</p>{/if}
+								</li>
+							{:else}
+								<li class="adm-meta">Nobody</li>
+							{/each}
+						</ul>
+						<form method="POST" action="?/away" class="add" use:enhance={edits.enhancer(addKey)}>
+							<input type="hidden" name="id" value={sel.id} />
+							<input type="hidden" name="away" value="true" />
+							<Field
+								type="select"
+								id="away-add"
+								label="Add someone who is away"
+								name="person"
+								options={[
+									{ value: '', label: 'Choose a name' },
+									...data.names
+										.filter((n) => !sel.away.includes(n))
+										.map((n) => ({ value: n, label: n }))
+								]}
+							/>
+							<Button type="submit" variant="secondary" disabled={!!edits.pending[addKey]}>
+								{edits.pending[addKey] ? 'Adding' : 'Add'}
+							</Button>
+						</form>
+						{#if edits.saved[addKey]}<p class="adm-saved" role="status" in:rise>
+								Saved. It shows here in a few seconds.
+							</p>{/if}
+						{#if edits.problems[addKey]}<p class="adm-problem" role="alert" in:rise>
+								{edits.problems[addKey].message}
+							</p>{/if}
+					</div>
+					<div class="slot">
+						<span class="slot-head">Note</span>
+						<EditCell
+							{edits}
+							key={cellKey.note(sel.id)}
+							server={sel.note}
+							action="?/note"
+							label="Note, {day}"
+							fields={{ id: sel.id }}
+						/>
+					</div>
+				{/if}
 			</div>
 		{/if}
 		{#snippet footer()}

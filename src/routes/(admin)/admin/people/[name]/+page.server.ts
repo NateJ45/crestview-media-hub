@@ -30,6 +30,8 @@ import { thanksFor } from '#lib/server/thanks.js';
 import { interestName, interestsOf, markInterestHandled } from '#lib/server/interests.js';
 import { buildProfile, loadXpFacts } from '#lib/server/xp.js';
 import { streamed } from '#lib/server/stream.js';
+import { jobTeam } from '#lib/rota-teams.js';
+import { OTHER_DESK } from '#lib/server/admin-route.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params, depends }) => {
@@ -210,6 +212,8 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const job = String(f.get('job') ?? '');
 		if (!isTrainingJob(job)) return fail(400, { message: 'That job is not one we train for.' });
+		// Photo and Video are signed off on the Creative desk (/admin/creative/people).
+		if (jobTeam(job) !== 'av') return fail(403, { message: OTHER_DESK });
 		const r = await signOff(
 			{
 				db: env.DB,
@@ -246,6 +250,7 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const job = String(f.get('job') ?? '');
 		if (!isTrainingJob(job)) return fail(400, { message: 'That job is not one we train for.' });
+		if (jobTeam(job) !== 'av') return fail(403, { message: OTHER_DESK });
 		const r = await undoSignOff(env.DB, rota, person.rota, job, String(f.get('step') ?? ''));
 		if (!r.ok) return fail(r.status, { message: r.message });
 		return { ok: true, message: r.message };

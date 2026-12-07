@@ -259,6 +259,8 @@ describe('cover for Photo', () => {
 		const db = memoryD1();
 		const snap = withCreative();
 		snap.training.find((t) => t.name === 'Jamie Example')!.photo = 'Trained';
+		// Photo cover comes from the Creative rota (Roster S) only (step 2 of the split plan).
+		snap.people.find((p) => p.rota === 'Jamie')!.creativeRota = true;
 		await upsertSnapshot(db, snap);
 		const [services, people, training] = await Promise.all([
 			servicesInRange(db, '2026-11-22', '2027-01-30'),

@@ -136,6 +136,8 @@ const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
 	'brand.edit': ['creativeLead'],
 	'galleries.manage': ['creativeLead'],
 	'galleries.read': ['creativeLead', 'worship', 'worshipLead'],
+	// Swaps between Creative rota holders (docs/CREATIVE-SPLIT-PLAN.md step 2).
+	'swaps.use': ['creativeLead'],
 	// Per-team leaders (docs/CREATIVE-SPLIT-PLAN.md step 1, answer 15): every team lead keeps the
 	// hub-wide pages AV leads have (the `leader` rows). Never a rota, roster, training or under-18 read.
 	'feedback.triage': ['creativeLead'],
@@ -232,7 +234,9 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'brand.read',
 					'galleries.read',
 					'reviews.read',
-					'prep.read'
+					'prep.read',
+					// Swaps between Creative rota holders (step 2 of docs/CREATIVE-SPLIT-PLAN.md).
+					'swaps.use'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(
 					can(base, cap) || added
@@ -453,7 +457,9 @@ describe('accessFor with teams', () => {
 		});
 		// Base role here follows the Sheet's sign-in rule; whatever it is, AV is not derived.
 		expect(a?.roles ?? []).not.toContain('av:member');
-		for (const cap of AV_TEAM_CAPS) expect(can(a?.roles ?? [], cap as never), cap).toBe(false);
+		// swaps.use is both teams' now (Photo and Video swap inside the Creative rota, swaps.ts).
+		for (const cap of AV_TEAM_CAPS.filter((c) => c !== 'swaps.use'))
+			expect(can(a?.roles ?? [], cap as never), cap).toBe(false);
 	});
 
 	it('an old AV Training mark never hands AV capabilities to someone off the rota (guest)', () => {
