@@ -1099,13 +1099,25 @@ The rules:
 
 ### Page transitions (View Transitions)
 
-The root layout calls `document.startViewTransition` from `onNavigate`: the old page fades out
-(`--dur-page-out`, 100ms), then the new one fades in (`--dur-page-in`, 180ms), never a cross-fade.
+The root layout calls `document.startViewTransition` from `onNavigate`.
+
+**Signed-in areas: the frame never moves** (Nathan, 2026-12-06). For that one transition the
+panel (`main.panel`) is named `page` and the root carries `data-nav-page`: everything outside the
+panel (sidebar, rail, phone header and tab bar, the panel's surface, corners and ring) swaps in
+place with no animation, the old page goes at once and the new one fades in (`--dur-swap`). No
+slide, no blank gap, no flash of the navy behind. The name is set and cleared by the layout,
+never in CSS: a lasting name on `<main>` caps its fixed children and stops blur inside it (see the
+traps below). A change between shells (a focus page and the panel) names whichever side has a
+panel. Never bring back a slide or a fade-out of the whole root for signed-in pages.
+
+Public pages and same-page `?tab=` changes without a panel keep the older shape: the old page fades
+out (`--dur-page-out`, 100ms), then the new one fades in (`--dur-page-in`, 180ms), never a
+cross-fade.
 A page that kept the person waiting (the loading bar was up, `data-waited`) leaves in 60ms (`--dur-page-out-waited`), so the exit never adds to the wait.
 Back reverses it (`data-nav="back"`); same-path changes get none. Between public pages the framed transition, the carry-over and the sign-in sheet replace this (see "Public page transitions"). Named elements hold still or
 glide: `sidebar`, `dock`, `topline-left`, `topline-right`, `site-header`, `tabbar` and the springy
 `*-indicator`s (`dock-indicator`). Traps (vault
-gotchas): no `view-transition-name` on `<main>`, a wrapper of fixed or sticky children, or an
+gotchas): no lasting `view-transition-name` on `<main>` (the one-transition `page` name above is the exception), a wrapper of fixed or sticky children, or an
 ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
 
 ### Shared elements, reveal and things appearing
