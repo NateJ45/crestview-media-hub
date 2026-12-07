@@ -62,6 +62,8 @@
 	// never twice on a page. Back reverses it onto the same link. Sign in gets its own sheet.
 	const TITLE = 'pub-title';
 	const PHOTO = 'pub-photo';
+	/** The signed-in panel, named for one page change only (see `namePanel` below). */
+	const PAGE_VT = 'page';
 	/** Where the last carry-over started, so Back can land on the same link. */
 	let lastMorph: { from: string; to: string; href: string; index: number } | null = null;
 
@@ -197,6 +199,23 @@
 			} else lastCard = null;
 		}
 
+		// Signed-in: the frame (sidebar, rail, the panel's edges and corners) holds exactly still and
+		// only the page inside the panel fades in (DESIGN.md "Page transitions"). The panel is named
+		// `page` for this one transition only: a lasting name on <main> would cap its fixed children
+		// and stop any blur inside it (vault gotchas). The same <main> usually stays across the
+		// change; a change of shell gets the name on the new one once it is drawn.
+		const panels: HTMLElement[] = [];
+		const namePanel = () => {
+			if (pub) return;
+			const p = document.querySelector<HTMLElement>('main.panel');
+			if (!p || panels.includes(p)) return;
+			p.style.viewTransitionName = PAGE_VT;
+			panels.push(p);
+			root.dataset.navPage = '';
+		};
+		delete root.dataset.navPage;
+		namePanel();
+
 		const clear = () => {
 			for (const el of named) el.style.viewTransitionName = '';
 		};
@@ -204,6 +223,7 @@
 			const vt = document.startViewTransition(async () => {
 				resolve();
 				await navigation.complete;
+				namePanel();
 				// The arriving side, once the new page is drawn (and Back has restored the scroll).
 				if (!named.length) return;
 				// The old snapshot is taken: drop the leaving names first. A link that outlives the
@@ -225,7 +245,9 @@
 			});
 			void vt.finished.finally(() => {
 				clear();
+				for (const p of panels) p.style.viewTransitionName = '';
 				delete root.dataset.vt;
+				delete root.dataset.navPage;
 			});
 		});
 	});
