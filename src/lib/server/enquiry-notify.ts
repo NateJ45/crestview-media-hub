@@ -1,6 +1,7 @@
-// Tells the three coordinators about a new "Try a Sunday" enquiry. The hub has no mail
-// service: the rota Sheet's script sends the email (contract action notifyEnquiry) to the
-// coordinators' Roster addresses, so no address lives in this app. Runs in the background
+// Tells the leaders about a new "Try a Sunday" enquiry. By default the rota Sheet's script sends
+// the email (contract action notifyEnquiry) to the coordinators' Roster addresses. With the Worker
+// secret MAIL_ENQUIRY on and a hub sender configured (mail.ts), the hub sends it itself to the
+// picked team's leads (hub-mail.ts), falling back to the script when it cannot. Runs in the background
 // after the row is stored; whatever happens, the enquiry stays on /admin.
 
 import {
@@ -11,7 +12,10 @@ import {
 	type EnquiryJob,
 	type SavedEnquiry
 } from '#lib/server/enquiries.js';
-import { callAction, isFake, type SheetEnv } from '#lib/server/sheet.js';
+import { callAction, isFake } from '#lib/server/sheet.js';
+import { enquiryRecipients, enquiryMail } from '#lib/server/hub-mail.js';
+import { hubSends, sendMail, type MailEnv } from '#lib/server/mail.js';
+import { publicOrigin, type OriginEnv } from '#lib/server/origin.js';
 
 export type NotifyOutcome = 'sent' | 'failed' | 'skipped';
 
@@ -33,13 +37,40 @@ const RETRY_BATCH = 3;
 
 export async function notifyCoordinators(
 	db: D1Database,
-	env: SheetEnv,
+	env: MailEnv & OriginEnv,
 	saved: SavedEnquiry,
 	call: typeof callAction = callAction,
-	now = new Date()
+	now = new Date(),
+	mailFetch?: typeof fetch
 ): Promise<NotifyOutcome> {
-	if (isFake(env)) return 'skipped';
+	const hub = hubSends(env, 'enquiry');
+	if (isFake(env) && !hub) return 'skipped';
 	let outcome: 'sent' | 'failed' = 'failed';
+	// The hub's own sender (docs/REFERENCE.md "Hub mail"), only with MAIL_ENQUIRY on AND a sender
+	// configured: one email to each of the picked team's leads. None resolved, or none sent, and
+	// the script sends it below exactly as before, so the switch can never drop an enquiry.
+	if (hub) {
+		const to = await enquiryRecipients(db, saved);
+		let went = 0;
+		for (const address of to) {
+			const res = await sendMail(env, enquiryMail(saved, address, publicOrigin(env)), {
+				fetch: mailFetch,
+				call
+			});
+			if (res.ok) went++;
+		}
+		if (went) outcome = 'sent';
+		if (went < to.length)
+			console.error(`[enquiry] hub mail for enquiry ${saved.id}: ${went} of ${to.length} sent`);
+	}
+	if (outcome === 'sent' || isFake(env)) {
+		try {
+			await setEnquiryNotify(db, saved.id, outcome, now);
+		} catch (e) {
+			console.error(`[enquiry] could not record "${outcome}" on enquiry ${saved.id}`, e);
+		}
+		return outcome;
+	}
 	try {
 		const res = await call(env, {
 			action: 'notifyEnquiry',
@@ -77,11 +108,12 @@ export async function notifyCoordinators(
  */
 export async function retryEnquiryEmails(
 	db: D1Database,
-	env: SheetEnv,
+	env: MailEnv & OriginEnv,
 	now = new Date(),
-	call: typeof callAction = callAction
+	call: typeof callAction = callAction,
+	mailFetch?: typeof fetch
 ): Promise<number> {
-	if (isFake(env)) return 0;
+	if (isFake(env) && !hubSends(env, 'enquiry')) return 0;
 	let sent = 0;
 	try {
 		const { results } = await db
@@ -127,7 +159,7 @@ export async function retryEnquiryEmails(
 				sunday: r.sunday,
 				question: r.question
 			};
-			if ((await notifyCoordinators(db, env, saved, call, now)) === 'sent') sent++;
+			if ((await notifyCoordinators(db, env, saved, call, now, mailFetch)) === 'sent') sent++;
 		}
 	} catch (e) {
 		console.error('[enquiry] retry did not run', (e as Error).name);

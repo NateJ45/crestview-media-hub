@@ -76,6 +76,12 @@ manager item that two church people can open):
 | `VAPID_SUBJECT`            | Hub (optional)      | Nothing; a `mailto:` the push services can reach. The hub address when unset                                                                                                                                 |
 | `TURNSTILE_SITE_KEY`       | Hub                 | The Turnstile widget "Crestview Media hub forms" (its public key, sent to the browser)                                                                                                                       |
 | `TURNSTILE_SECRET`         | Hub                 | That widget's secret. Either one unset switches the bot check off (docs/REFERENCE.md "Bot check (Turnstile)")                                                                                                |
+| `MAIL_API_KEY`             | Hub (not set today) | The mail service account (Resend) that owns the sending domain. With `MAIL_FROM` set, the hub sends its own email (docs/REFERENCE.md "Hub mail")                                                             |
+| `MAIL_FROM`                | Hub (not set today) | An address on the domain verified in that account, e.g. `Crestview Media <media@example.org>`; its SPF and DKIM records at the church DNS                                                                    |
+| `MAIL_RELAY`               | Hub (not set today) | `on` or absent: the script's `sendTeamMail` as the sender when no service is set (needs Script property `SITE_TEAM_MAIL` = `on`)                                                                             |
+| `MAIL_TEST_TO`             | Hub (not set today) | Nothing; one address. Set, every hub email goes there only (test mode)                                                                                                                                       |
+| `MAIL_SIGNIN`              | Hub (not set today) | Nothing; `on` or absent. The hub sends the sign-in email itself                                                                                                                                              |
+| `MAIL_ENQUIRY`             | Hub (not set today) | Nothing; `on` or absent. The hub sends the enquiry email to the picked team's leads                                                                                                                          |
 | `PCO_APP_ID`               | Hub (not set today) | `PCO_SECRET` (one Planning Center personal access token, made by a church Planning Center admin at api.planningcenteronline.com, Personal Access Tokens). Read only use; docs/REFERENCE.md "Planning Center" |
 | `PCO_SECRET`               | Hub (not set today) | `PCO_APP_ID`. Either unset = no request to Planning Center. A new token means both are put again                                                                                                             |
 | `PCO_WEBHOOK_SECRET`       | Hub (not set today) | The authenticity secret of the Planning Center webhook subscription to `/api/pco`. Unset = the webhook is a 404                                                                                              |
@@ -208,7 +214,10 @@ fresh set under their own name; `removeTriggers` only removes the runner's own.
 Every email, including the hub's sign-in links, is sent by Apps Script `MailApp` from the
 account that owns the running trigger or the web app deployment. Sender display name is
 "Crestview Media Team"; replies go to the coordinators. The hub has no email service of its
-own: `sendMagicLink` calls the Sheet's `sendSignIn` action (`src/lib/server/auth-instance.ts`).
+own yet: `sendMagicLink` calls the Sheet's `sendSignIn` action (`src/lib/server/auth-instance.ts`). Its own sender is built
+(docs/REFERENCE.md "Hub mail", the `MAIL_*` secrets above) and off; once on, the mail service account
+and the sending domain's DNS records join this list, and sign-in and enquiry email stop depending on
+this Gmail account.
 So the Gmail or Workspace account that owns the triggers and the web app deployment IS the
 sender for everything. Daily sending limits apply to it (documented in the RUNBOOK:
 about 100 recipients a day on a free Gmail account, 1,500 on Workspace). Use a church

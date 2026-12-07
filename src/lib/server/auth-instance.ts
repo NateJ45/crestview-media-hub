@@ -6,13 +6,34 @@ import { env, waitUntil } from 'cloudflare:workers';
 import { dev } from '$app/env';
 import { getRequestEvent } from '$app/server';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
-import { buildAuth, type Auth } from './auth.js';
+import { CODE_SECONDS, LINK_SECONDS, buildAuth, type Auth } from './auth.js';
+import { signInMail } from './hub-mail.js';
+import { hubSends, sendMail } from './mail.js';
 import { allowedOrigins } from './origin.js';
 import { callAction, isFake } from './sheet.js';
 
 const cache = new Map<string, Auth>();
 
 async function sendLink(email: string, url: string, code?: string, child?: string): Promise<void> {
+	// The hub's own sender (docs/REFERENCE.md "Hub mail"): only with MAIL_SIGNIN on AND a sender
+	// configured. Anything but a sent answer falls through to the script below, so turning the
+	// switch on can never drop a sign-in email. Who may sign in, the limits and the code were all
+	// decided before this point (auth.ts); nothing here logs the address or the code.
+	if (hubSends(env, 'signin')) {
+		const res = await sendMail(
+			env,
+			signInMail({
+				to: email,
+				url,
+				code,
+				child,
+				linkSeconds: LINK_SECONDS,
+				codeSeconds: CODE_SECONDS
+			})
+		);
+		if (res.ok) return;
+		console.warn(`[sign-in] hub mail not sent (${res.reason}), the script sends it`);
+	}
 	if (isFake(env)) {
 		// No Sheet connected, so nothing can send mail. Show the link to the developer only
 		// (never the code: codes are not logged anywhere).

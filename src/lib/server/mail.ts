@@ -1,0 +1,170 @@
+// The hub's own mail sender (docs/CREATIVE-SPLIT-PLAN.md step 4, option B; docs/REFERENCE.md
+// "Hub mail"). Two transports, both off until switched on, and no request at all while off:
+//
+// - `api`: a mail service over HTTPS in Resend's API shape (POST /emails, bearer key). On when
+//   the Worker secrets MAIL_API_KEY and MAIL_FROM are both set. It wins when configured.
+// - `relay`: the Sheet script's `sendTeamMail` (contract 1.14) through callAction, only while the
+//   Worker secret MAIL_RELAY is exactly `on` and a Sheet is connected. The script keeps its own
+//   switch (SITE_TEAM_MAIL), caps and quota headroom; any refusal reads as "not sent".
+//
+// MAIL_TEST_TO (one address) is the test mode: every hub email goes there only, the subject
+// tagged [TEST] and a line saying who it would have gone to. Set but not a valid address = the
+// hub sender counts as off, so it can never reach a real person by mistake.
+//
+// `sendMail` never throws and never logs an address, a subject, a body or a key: only the
+// transport and a reason. Callers fall back to the script's own email when it answers not sent.
+import { isBareEmail } from '#lib/contact-link.js';
+import { callAction, isFake, type SheetEnv } from './sheet.js';
+
+export interface MailEnv extends SheetEnv {
+	MAIL_API_KEY?: string;
+	/** "Crestview Media <media@example.org>" or a bare address, on the domain the service verified. */
+	MAIL_FROM?: string;
+	MAIL_RELAY?: string;
+	MAIL_TEST_TO?: string;
+	MAIL_SIGNIN?: string;
+	MAIL_ENQUIRY?: string;
+}
+
+export interface Mail {
+	to: string;
+	subject: string;
+	text: string;
+	html: string;
+}
+
+export type MailTransport = 'api' | 'relay';
+
+export type MailResult =
+	| { ok: true; via: MailTransport; test: boolean }
+	| { ok: false; reason: 'off' | 'invalid' | 'limited' | 'refused' | 'unreachable' };
+
+/** Resend's send endpoint. One address, fixed: never from a setting. */
+export const MAIL_API_URL = 'https://api.resend.com/emails';
+/** The same limits as the script's relay (contract 1.14), so a mail fits either transport. */
+export const MAIL_LIMITS = { to: 200, subject: 150, text: 20_000, html: 100_000 } as const;
+const TIMEOUT_MS = 10_000;
+
+/** A bare address, or "Name <address>" with a short plain name. */
+export function isFromAddress(v: string | undefined): boolean {
+	if (!v) return false;
+	const s = v.trim();
+	if (isBareEmail(s)) return true;
+	const m = /^([^<>\r\n"]{1,60}) <([^<>\s]+)>$/.exec(s);
+	return !!m && isBareEmail(m[2]);
+}
+
+/** The test address, when test mode is set; `false` when it is set but not one valid address. */
+function testTo(env: MailEnv): string | null | false {
+	const t = env.MAIL_TEST_TO?.trim();
+	if (!t) return null;
+	return isBareEmail(t) && t.length <= MAIL_LIMITS.to ? t : false;
+}
+
+/** Which transport the hub would use now, or null when it has no sender (nothing is sent). */
+export function mailTransport(env: MailEnv): MailTransport | null {
+	if (testTo(env) === false) return null;
+	if (env.MAIL_API_KEY?.trim() && isFromAddress(env.MAIL_FROM)) return 'api';
+	if (env.MAIL_RELAY === 'on' && !isFake(env)) return 'relay';
+	return null;
+}
+
+/** One hub email's own switch (exactly `on`). Off, the script sends it as before. */
+export function hubMailOn(env: MailEnv, kind: 'signin' | 'enquiry'): boolean {
+	return (kind === 'signin' ? env.MAIL_SIGNIN : env.MAIL_ENQUIRY) === 'on';
+}
+
+/** Both: the switch is on AND a sender is configured. Otherwise the script path runs. */
+export const hubSends = (env: MailEnv, kind: 'signin' | 'enquiry'): boolean =>
+	hubMailOn(env, kind) && mailTransport(env) !== null;
+
+const escHtml = (s: string) =>
+	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** The test-mode copy: to the test address, tagged, saying who it was for. */
+export function inTestMode(mail: Mail, to: string): Mail {
+	const line = `TEST MODE: this would have gone to ${mail.to}.`;
+	return {
+		to,
+		subject: `[TEST] ${mail.subject}`.slice(0, MAIL_LIMITS.subject),
+		text: `${line}\n\n${mail.text}`,
+		html:
+			`<p style="background:#fff3bf;color:#3b2f00;padding:8px 12px;font-family:sans-serif">` +
+			`${escHtml(line)}</p>${mail.html}`
+	};
+}
+
+function fits(mail: Mail): boolean {
+	const to = mail.to.trim();
+	return (
+		isBareEmail(to) &&
+		to.length <= MAIL_LIMITS.to &&
+		mail.subject.trim().length > 0 &&
+		mail.subject.length <= MAIL_LIMITS.subject &&
+		!/[\r\n]/.test(mail.subject) &&
+		mail.text.length > 0 &&
+		mail.text.length <= MAIL_LIMITS.text &&
+		mail.html.length > 0 &&
+		mail.html.length <= MAIL_LIMITS.html
+	);
+}
+
+export interface MailDeps {
+	fetch?: typeof fetch;
+	call?: typeof callAction;
+}
+
+/** Send one email by the configured transport. Never throws; never logs who or what. */
+export async function sendMail(
+	env: MailEnv,
+	original: Mail,
+	deps: MailDeps = {}
+): Promise<MailResult> {
+	const via = mailTransport(env);
+	if (!via) return { ok: false, reason: 'off' };
+	const test = testTo(env);
+	const mail = test ? inTestMode(original, test) : original;
+	if (!fits(mail)) return { ok: false, reason: 'invalid' };
+	const isTest = !!test;
+	try {
+		if (via === 'api') {
+			const res = await (deps.fetch ?? fetch)(MAIL_API_URL, {
+				method: 'POST',
+				headers: {
+					authorization: `Bearer ${env.MAIL_API_KEY!.trim()}`,
+					'content-type': 'application/json'
+				},
+				body: JSON.stringify({
+					from: env.MAIL_FROM!.trim(),
+					to: [mail.to.trim()],
+					subject: mail.subject.trim(),
+					text: mail.text,
+					html: mail.html
+				}),
+				signal: AbortSignal.timeout(TIMEOUT_MS)
+			});
+			if (res.ok) return { ok: true, via, test: isTest };
+			console.error(`[mail] api send failed: HTTP ${res.status}`);
+			if (res.status === 429) return { ok: false, reason: 'limited' };
+			if (res.status >= 500) return { ok: false, reason: 'unreachable' };
+			return { ok: false, reason: 'refused' };
+		}
+		const res = await (deps.call ?? callAction)(env, {
+			action: 'sendTeamMail',
+			by: 'app',
+			to: mail.to.trim(),
+			subject: mail.subject.trim(),
+			text: mail.text,
+			html: mail.html
+		});
+		if (res.ok) return { ok: true, via, test: isTest };
+		console.error(`[mail] relay send failed: ${res.reason}`);
+		if (res.reason === 'limited' || res.reason === 'locked')
+			return { ok: false, reason: 'limited' };
+		if (res.reason === 'unreachable') return { ok: false, reason: 'unreachable' };
+		return { ok: false, reason: 'refused' };
+	} catch (e) {
+		console.error(`[mail] ${via} send failed: ${(e as Error).name}`);
+		return { ok: false, reason: 'unreachable' };
+	}
+}

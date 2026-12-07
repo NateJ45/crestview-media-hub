@@ -332,6 +332,16 @@ export type Action =
 			question?: string;
 			when?: string;
 			note?: string;
+	  }
+	| {
+			/** Contract 1.14: ONE hub-built email to ONE address; the script only sends it (off unless
+			 *  its SITE_TEAM_MAIL is on; capped per hour and day). The hub's relay transport (mail.ts). */
+			action: 'sendTeamMail';
+			by: 'app';
+			to: string;
+			subject: string;
+			text: string;
+			html: string;
 	  };
 
 export type ActionReason =

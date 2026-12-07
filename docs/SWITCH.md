@@ -93,6 +93,18 @@ Order, because the published privacy page must say so first:
 
 Way back: delete the secret (`wrangler secret delete WEB_ANALYTICS`), then put the privacy wording back if it should no longer mention analytics.
 
+## Hub mail (`MAIL_*`, built 2026-12-06, off)
+
+The hub's own sender for the sign-in email and the "Try a Sunday" enquiry email (docs/REFERENCE.md "Hub mail", plan step 4, option B). Six Hub Worker secrets, none set: `MAIL_API_KEY` and `MAIL_FROM` (the mail service), `MAIL_RELAY` (`on`: the script's `sendTeamMail` as a stopgap sender), `MAIL_TEST_TO` (test mode), and one switch per email, `MAIL_SIGNIN` and `MAIL_ENQUIRY` (exactly `on`). With a switch on and no sender, or a sender failing, the script sends that email as it does today, so nothing is ever dropped.
+
+1. **Account (Nathan).** Make the mail service account (Resend, free plan) under a church-held login, and add the sending domain there: the church's domain or a subdomain of it. Never paste the key into chat.
+2. **DNS (the agency).** Resend shows the records for the domain: the DKIM TXT record (`resend._domainkey`), and the SPF TXT plus the MX record on its `send` subdomain (bounces). Send them to the agency with the open `media.<church-domain>` CNAME request (docs/DOMAIN.md case B), so the church's DNS changes once. Wait until Resend says the domain is Verified.
+3. **Key.** Make an API key with sending access to that domain only and put it straight in: `npx wrangler secret put MAIL_API_KEY`, then `npx wrangler secret put MAIL_FROM` with `Crestview Media <address on that domain>`. Keep the key in the password manager (a "Crestview Media hub - mail" item) and write who owns the account in docs/OWNERSHIP.md.
+4. **Test on yourself.** `npx wrangler secret put MAIL_TEST_TO` with your own address, then `MAIL_SIGNIN` = `on`. Sign in: the email arrives tagged `[TEST]` from the church address. Then `MAIL_ENQUIRY` = `on` and send yourself a test "Try a Sunday" from a phone: one `[TEST]` email per lead it would have gone to. Check the Worker log shows no address.
+5. **On for everyone.** `npx wrangler secret delete MAIL_TEST_TO`. Watch a week of sign-ins and enquiries. The script's `sendSignIn` and `notifyEnquiry` stay as the fallback until a later contract revision takes them out.
+
+Stopgap before the DNS is live: Script property `SITE_TEAM_MAIL` = `on` and hub `MAIL_RELAY` = `on` send through the script's Gmail (named "Crestview Media, Creative team", at most 20 an hour and 40 a day; over that, the script's own sign-in and enquiry emails take over). Way back: delete `MAIL_SIGNIN` or `MAIL_ENQUIRY`; no deploy needed.
+
 ## Away dates in the hub (`AWAY_HUB` on since 2026-12-03)
 
 One switch, `AWAY_HUB`, a Hub Worker secret that is either exactly `on` or absent (`awayHubOn`, `src/lib/away-dates.ts`; not in `wrangler.jsonc`). Absent: away dates live in the Sheet only, exactly as before; `away_dates` is never read, `/admin/away` is a 404 and the picker's hub saves (`?/days`, `?/stretch`, `?/end`, `?/weeks`) are 404s. docs/REFERENCE.md "Away dates in the hub" has what it does.

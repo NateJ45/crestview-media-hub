@@ -66,6 +66,19 @@ declare global {
 			LINK_SECRET?: string;
 			/** "on" switches the in-app check-in, training and problem pages on (forms.ts). Unset = off. */
 			FORMS_IN_APP?: string;
+			/**
+			 * The hub's own mail sender (mail.ts, docs/REFERENCE.md "Hub mail", docs/SWITCH.md "Hub mail").
+			 * MAIL_API_KEY and MAIL_FROM both set = the mail service (Resend's API); MAIL_RELAY "on" = the
+			 * script's sendTeamMail when no service is set. Neither = no sender, no request. Never logged.
+			 */
+			MAIL_API_KEY?: string;
+			MAIL_FROM?: string;
+			MAIL_RELAY?: string;
+			/** One address: test mode, every hub email goes there only. Set but invalid = no hub sender. */
+			MAIL_TEST_TO?: string;
+			/** "on": the hub sends the sign-in email / the enquiry email itself (needs a sender). Off = the script. */
+			MAIL_SIGNIN?: string;
+			MAIL_ENQUIRY?: string;
 			/** "on" switches the booth "I'm here" check-in on (arrivals.ts). Unset = off. */
 			ARRIVALS?: string;
 			/** Stream report: YouTube Data API key and channel id (stream-sources.ts). Either unset = off. */
