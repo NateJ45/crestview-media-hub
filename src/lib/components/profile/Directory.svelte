@@ -378,7 +378,12 @@
 		gap: var(--s-2);
 		min-width: 0;
 	}
+	/* The link's own box is 24px tall (WCAG 2.5.8 target size, as axe measures it); the
+	   ::after below still makes the whole row the target. */
 	.nm {
+		display: block;
+		min-height: var(--s-6);
+		line-height: var(--s-6);
 		color: inherit;
 		font-weight: var(--w-semi);
 		text-decoration: none;
