@@ -4,13 +4,14 @@ Written 2026-11-29. What is protected, how the daily backup works, and how to pu
 
 ## What protects what
 
-| Data                                                   | Protection                                                                   | How long                            |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------- |
-| Rota tables in D1 (the Sheet's copy)                   | The Sheet is the master; any pull rebuilds them                              | As long as the Sheet lives          |
-| The whole D1 database                                  | Cloudflare Time Travel: rewind the whole database in place                   | 30 days on a paid plan (1)          |
-| The hub's own D1 tables                                | Daily backup to R2 (below), once this is deployed                            | 30 days, then weekly to 6 months    |
-| R2 files (pictures, video, worship documents, avatars) | Not copied. Listed in each day's manifest, so a loss shows up. No versioning | None until step "Protect the files" |
-| The Google Sheet                                       | The script's Sunday copy to Drive (`weeklyBackup`, newest 8 kept)            | About 8 weeks                       |
+| Data                                                   | Protection                                                                                                                                              | How long                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Rota tables in D1 (the Sheet's copy)                   | The Sheet is the master; any pull rebuilds them                                                                                                         | As long as the Sheet lives          |
+| The whole D1 database                                  | Cloudflare Time Travel: rewind the whole database in place                                                                                              | 30 days on a paid plan (1)          |
+| The hub's own D1 tables                                | Daily backup to R2 (below), once this is deployed                                                                                                       | 30 days, then weekly to 6 months    |
+| The Creative rota (`creative_*`, migration 0184)       | Daily backup to R2 like any hub table. Once `CREATIVE_IN_HUB` is on these are the master, not a copy: the Sheet's frozen columns no longer rebuild them | 30 days, then weekly to 6 months    |
+| R2 files (pictures, video, worship documents, avatars) | Not copied. Listed in each day's manifest, so a loss shows up. No versioning                                                                            | None until step "Protect the files" |
+| The Google Sheet                                       | The script's Sunday copy to Drive (`weeklyBackup`, newest 8 kept)                                                                                       | About 8 weeks                       |
 
 (1) Time Travel keeps 7 days on the free plan and 30 on the paid one. On 2026-11-29 a
 bookmark more than 7 days old (the day the database was made) could still be read, which

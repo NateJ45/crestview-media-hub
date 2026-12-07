@@ -24,6 +24,7 @@ import {
 	setCreativeWishes
 } from '#lib/server/creative-people.js';
 import { lastSunday } from '#lib/training-board.js';
+import { addCreativeContact, creativeInHub } from '#lib/server/creative-rota.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
@@ -34,6 +35,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		...(await creativePeople(env.DB, today)),
 		canEdit: can(locals.roles, 'rota.edit', 'creative'),
 		canRoster: can(locals.roles, 'roster.edit', 'creative'),
+		// CREATIVE_IN_HUB (creative-rota.ts): a Creative-only person can be added here, with no Roster row.
+		hubRota: creativeInHub(env),
 		signOffSunday: lastSunday(today)
 	};
 };
@@ -59,6 +62,21 @@ export const actions: Actions = {
 		const { rota, sheetBy } = await writer(locals, url, 'roster.edit');
 		if (!sheetBy) return fail(409, { message: NO_SHEET_BY });
 		return answer(await setCreativeRota(deps(rota), rota, sheetBy, await request.formData()));
+	},
+	// Someone new, Creative only, with no Roster row: a hub contact record (rota name, full name,
+	// email; never a phone). Only while the Creative rota lives in the hub.
+	contact: async ({ request, locals, url }) => {
+		const { rota } = requireDesk(locals, 'creative', url, 'roster.edit');
+		if (!creativeInHub(env)) return fail(404, { message: 'Not switched on.' });
+		const f = await request.formData();
+		const r = await addCreativeContact(env.DB, rota, {
+			full: String(f.get('full') ?? ''),
+			email: String(f.get('email') ?? ''),
+			rota: String(f.get('rota') ?? '')
+		});
+		if (!r.ok) return fail(400, { message: r.message, field: r.field });
+		await requestPull(env, true, rota).catch(() => false);
+		return { message: `${r.rota} is on the Creative rota now. They can sign in with that email.` };
 	},
 	// Services and the monthly limit of someone on the Creative rota only.
 	wishes: async ({ request, locals, url }) => {

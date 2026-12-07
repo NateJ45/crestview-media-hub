@@ -7,6 +7,7 @@
 	import { invalidate } from '$app/navigation';
 	import { dashBuild } from '#lib/dash-build.js';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
+	import CreativeOverlap from '#lib/components/admin/CreativeOverlap.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -34,4 +35,7 @@
 		inTurn={data.inTurn}
 		{now}
 	/>
+	{#if data.overlap}
+		<CreativeOverlap overlap={data.overlap} />
+	{/if}
 </div>

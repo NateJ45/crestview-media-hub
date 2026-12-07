@@ -16,19 +16,41 @@ import { gapActions } from '#lib/server/gap-actions.js';
 import { deskDeps, NO_SHEET_BY, OTHER_DESK, requireDesk } from '#lib/server/admin-route.js';
 import { approveSwap, refuseSwap, reopenSwap, swapTeamOf } from '#lib/server/swaps.js';
 import { requestPull } from '#lib/server/sync.js';
+import { creativeInHub, readOverlap } from '#lib/server/creative-rota.js';
 import { fmtDay } from '../format.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireLead(locals, 'creative', url, 'rota.read');
 	depends('rota:data');
-	const [desk, inTurn] = await Promise.all([
+	const [desk, inTurn, overlap] = await Promise.all([
 		creativeDesk(env.DB, locals.roles, viewerOf(locals), todayIso(), fmtDay),
-		cascadeOn(env.DB)
+		cascadeOn(env.DB),
+		readOverlap(env.DB)
 	]);
 	return {
 		...desk,
 		inTurn,
+		// The pull's last Sheet and hub comparison (creative-rota.ts): words only, never a write.
+		overlap:
+			overlap && overlap.total > 0
+				? {
+						total: overlap.total,
+						hub: creativeInHub(env),
+						// Switched off after the hub kept it: the Sheet is read again, the import stays off.
+						back: !creativeInHub(env) && !!overlap.hubSince,
+						lines: overlap.diffs.slice(0, 8).map((d) => ({
+							what:
+								d.kind === 'slot'
+									? `${d.job === 'video' ? 'Video' : 'Photo'}, ${fmtDay(d.date ?? '')}`
+									: d.kind === 'mark'
+										? `${d.job === 'video' ? 'Video' : 'Photo'} mark, ${d.key}`
+										: `Creative rota, ${d.key}`,
+							sheet: d.sheet || 'nobody',
+							hub: d.hub || 'nobody'
+						}))
+					}
+				: null,
 		canEdit: can(locals.roles, 'rota.edit', 'creative'),
 		canApprove: can(locals.roles, 'swaps.approve', 'creative'),
 		loadedAt: Date.now()

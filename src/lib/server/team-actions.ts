@@ -22,6 +22,8 @@ export function refusalWords(r: Extract<ActionResult, { ok: false }>): string {
 			return 'That is no longer on the rota.';
 		case 'locked':
 			return 'The rota Sheet is busy for a moment. Please try again.';
+		case 'moved':
+			return "The Creative rota is kept in the hub now, and the hub's switch for it is off, so nothing was changed. Ask an admin.";
 		case 'unreachable':
 			return "We couldn't reach the rota Sheet. Please try again in a minute.";
 		case 'invalid':
