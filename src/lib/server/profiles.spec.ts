@@ -144,6 +144,10 @@ describe('the team directory', () => {
 		expect(sound.length).toBeGreaterThan(0);
 		expect(sound.every((p) => p.jobs.some((j) => j.job === 'sound'))).toBe(true);
 		expect(filterPeople(all, 'all', ' pa ').map((p) => p.rota)).toContain('Pat');
+		const av = filterPeople(all, 'team:av', '');
+		expect(av.length).toBeGreaterThan(0);
+		expect(av.every((p) => p.teams.includes('av'))).toBe(true);
+		expect(filterPeople(all, 'team:youth', '').every((p) => p.teams.includes('youth'))).toBe(true);
 	});
 });
 
