@@ -6,8 +6,8 @@ interface __BaseEnv_Env {
 	DB: D1Database;
 	AI: Ai;
 	ASSETS: Fetcher;
-	PUBLIC_ORIGIN: "https://crestview-media-hub.nathanjnixon86.workers.dev";
-	EXTRA_ORIGINS: "";
+	PUBLIC_ORIGIN: "https://media.crestviewchurch.com";
+	EXTRA_ORIGINS: "https://crestview-media-hub.nathanjnixon86.workers.dev";
 	REALTIME_URL: "wss://crestview-hub-realtime.nathanjnixon86.workers.dev/ws";
 	REALTIME: Fetcher /* crestview-hub-realtime */;
 }
