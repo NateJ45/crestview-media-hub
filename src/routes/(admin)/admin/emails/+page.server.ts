@@ -40,6 +40,8 @@ export const actions: Actions = {
 		const origin = publicOrigin(env) || url.origin;
 		let sent = 0;
 		for (const kind of SAMPLE_KINDS) {
+			// The mail service takes only a few a second.
+			if (sent) await new Promise((r) => setTimeout(r, 600));
 			const m = sampleMail(kind, to, origin);
 			const res = await sendMail(env, {
 				...m,
