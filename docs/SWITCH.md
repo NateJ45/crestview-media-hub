@@ -142,6 +142,10 @@ The Friday standby and learning notes come with `MAIL_FRIDAY` below.
 
 New emails, so there is no script trigger to remove. Set `MAIL_DIGEST` first (weekly lines wait for it), then each of the others when wanted. Test with `MAIL_TEST_TO` set to your own address. Way back: delete the secret.
 
+## Gear, shoots, events and welcome (`MAIL_GEAR`, `MAIL_SHOOTS`, `MAIL_EVENTS`, `MAIL_WELCOME`, built 2026-12-08, off)
+
+New emails: no script trigger to remove. Switch on one at a time. `MAIL_WELCOME`'s first run sends nothing (it notes who is already on a rota), so switch it on before adding the next person. Way back: delete the secret.
+
 ## Friday reminder from the hub (`MAIL_FRIDAY`, built 2026-12-06, off)
 
 The hub sends the short Friday reminder itself (docs/REFERENCE.md "Friday reminder from the hub"). Needs the mail service ("Hub mail", steps 1 to 3; the relay does not count) and `LINK_SECRET`.

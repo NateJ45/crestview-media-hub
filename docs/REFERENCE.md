@@ -311,6 +311,12 @@ The snapshot does not carry the Roster's "Gets rota" column, so the hub's Wednes
 
 `/my/settings` shows each open setting with its own choices (`EMAIL_SETTINGS[...].choices`).
 
+**Gear, shoots, events and welcome** (`server/places-mail.ts`, 9 am to 8 pm).
+
+- `MAIL_GEAR`: a fault you reported is marked fixed (never who fixed it); kit you have out is due tomorrow or today.
+- `MAIL_SHOOTS` (people who can open the board) and `MAIL_EVENTS` (your team's events, never drafts, youth never): a new one, a spot given back, and the day before your own (arrives even on "Monday"; the shoot reminders switch also stops the shoot one).
+- `MAIL_WELCOME`: once ever to someone new on a rota. The first run only notes who is already there and sends nothing. On the Wednesday before a planned first Sunday (`shadow_plans`), one more with the buddy's first name.
+
 **Answering without signing in** (`/go/ask/<token>`, `server/ask-link.ts`, signed `ask1.`): the GET shows Yes and No and writes nothing; the POST is `answerRequest`, so the claim, the "expected empty" write and the 48-hour expiry are the same as My Sundays.
 
 ## Leaders desks (per-team leaders, built 2026-12-06)
