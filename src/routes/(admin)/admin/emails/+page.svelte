@@ -4,7 +4,7 @@
 	// the page's one action; send history is in the More menu. Picking a person is a plain GET
 	// form (the Show button), so it works without JavaScript.
 	import { goto } from '$app/navigation';
-	import { Button, Card, Field, Menu } from '#lib/components/ui/index.js';
+	import { AutoGrid, Button, Card, Field, ListRow, Menu } from '#lib/components/ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
@@ -66,6 +66,20 @@
 		</form>
 	{/snippet}
 	{#snippet before()}
+		{#if data.mayManage}
+			<!-- Every email the hub sends, a card to each group: its own controls open from its row. -->
+			<AutoGrid min="18rem" align="start">
+				{#each [...new Set(data.emails.map((e) => e.group))] as group (group)}
+					<Card title={group} label="{group} emails">
+						<ul class="ui-list">
+							{#each data.emails.filter((e) => e.group === group) as e (e.key)}
+								<ListRow href="/admin/emails/{e.key}" title={e.label} meta={e.state} />
+							{/each}
+						</ul>
+					</Card>
+				{/each}
+			</AutoGrid>
+		{/if}
 		{#if data.linkNote}<p class="measure" role="note">{data.linkNote}</p>{/if}
 		<!-- Every hub email with placeholder words, to the signed-in leader's own address only. -->
 		<form method="POST" action="?/test" class="cluster" use:busyEnhance={{ busy: testBusy }}>

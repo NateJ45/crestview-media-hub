@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Segmented } from '#lib/components/ui/index.js';
 	// One email as a mail app would draw it: the subject and preview text, the HTML in a
 	// sandboxed frame (no scripts), then the plain-text version. Nothing here sends anything.
 	// On a phone the frame is as tall as the email (measured on load; `allow-same-origin` only
@@ -20,6 +21,16 @@
 		dim?: boolean;
 	} = $props();
 
+	// The email's own dark rules, forced on or off, so both can be seen whatever this device uses.
+	let mode = $state('light');
+	const shown = $derived(
+		html.replaceAll(
+			'@media (prefers-color-scheme:dark)',
+			mode === 'dark' ? '@media all' : '@media not all'
+		)
+	);
+	const group = $props.id();
+
 	let fitted = $state<number | null>(null);
 	function fit(e: Event) {
 		const frame = e.currentTarget as HTMLIFrameElement;
@@ -40,6 +51,17 @@
 		<dd>{preheader}</dd>
 	{/if}
 </dl>
+<div class="mode">
+	<Segmented
+		name="{group}-mode"
+		legend="Light or dark"
+		bind:value={mode}
+		options={[
+			{ value: 'light', label: 'Light' },
+			{ value: 'dark', label: 'Dark' }
+		]}
+	/>
+</div>
 <iframe
 	class="frame"
 	class:dim
@@ -47,7 +69,7 @@
 	style:height={fitted !== null ? `${fitted}px` : undefined}
 	title={frameTitle}
 	sandbox="allow-same-origin"
-	srcdoc={html}
+	srcdoc={shown}
 	onload={fit}
 ></iframe>
 {#if text}
@@ -69,6 +91,11 @@
 	.meta dd {
 		margin: 0;
 		overflow-wrap: anywhere;
+	}
+	.mode {
+		display: flex;
+		justify-content: center;
+		margin-bottom: var(--s-3);
 	}
 	.frame {
 		display: block;

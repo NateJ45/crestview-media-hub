@@ -16,6 +16,8 @@ there", one tap to open the checklist), the Google Forms are replaced by hub scr
 a time, and the Sheet keeps running the rota behind it. The longer plan for the hub owning
 the rota itself is `docs/ROTA-MASTER-PLAN.md`; who owns which account is `docs/OWNERSHIP.md`.
 
+Leaders can also turn a switched-on email off, or move its day and time, at `/admin/emails` (docs/REFERENCE.md "Email controls"). The Worker secret stays the master off.
+
 ## Already live (no switch)
 
 | What                                                                                             | Where                                                     |

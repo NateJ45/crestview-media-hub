@@ -13,6 +13,9 @@
 // (mail.ts): off, nothing is read, written or sent. Called only from the 5-minute pull and never
 // throws. Each email is claimed by one guarded insert first, so it goes once. Never logs a name,
 // an address or a body. Words carry first names only.
+import { dueNow, type Words } from '#lib/email-controls.js';
+import { fillTokens, paragraphs } from '#lib/email-templates.js';
+import { publishedWords, readControls } from './email-controls.js';
 import { can } from '#lib/capabilities.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { churchTime, isQuiet } from '#lib/push-rules.js';
@@ -38,7 +41,7 @@ import {
 import { childFirstName, guardianAddress, linksOfChild } from './guardians.js';
 import { mailTransport, sendMail, type Mail, type MailDeps, type MailEnv } from './mail.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
-import { emailHero } from './email-hero.js';
+import { emailHero, libraryHero } from './email-hero.js';
 import { oneClickLink, stopKey, stopLink, stoppedFor } from './mail-optout.js';
 import type { Shoot } from '#lib/shoots.js';
 import { listShoots } from './shoots.js';
@@ -224,6 +227,8 @@ export interface CreativeExtras {
 	settings?: string;
 	/** The logo's address for a preview inside the hub (email-kit.ts `assets`). */
 	assets?: string;
+	/** The leaders' own subject, opening and closing (email-controls.ts). */
+	words?: Words | null;
 }
 
 /** One Creative email on the hub's email design (email-kit.ts). A guardian copy says who it is for. */
@@ -242,10 +247,21 @@ function creativeMail(
 		action?: { url: string; name: string };
 	}
 ): Mail {
-	const s = oneLine(o.child ? `For ${o.child}: ${subject}` : subject).slice(0, 150);
+	const words = o.extras?.words;
+	const own = words ? fillTokens(words.subject, { subject }).trim() || subject : subject;
+	const extra = (field?: string) =>
+		paragraphs(field ?? '').map((p) => para(fillTokens(p, { subject })));
+	const s = oneLine(o.child ? `For ${o.child}: ${own}` : own).slice(0, 150);
+	// The opening goes after the label and heading, the closing at the end.
+	const body = [
+		...blocks.slice(0, 2),
+		...extra(words?.intro),
+		...blocks.slice(2),
+		...extra(words?.closing)
+	];
 	const all = o.child
-		? [note(`This email is for ${o.child}. You get it as their guardian.`), ...blocks]
-		: blocks;
+		? [note(`This email is for ${o.child}. You get it as their guardian.`), ...body]
+		: body;
 	const { html, text } = layout({
 		subject: s,
 		preheader: o.preheader,
@@ -580,7 +596,8 @@ export async function runCreativeMail(
 		const origin = publicOrigin(env);
 		let left = PER_RUN;
 
-		if (!isQuiet(now)) {
+		const controls = await readControls(db);
+		if (!isQuiet(now) && controls['creative-alert'].enabled) {
 			const recent = new Date(now.getTime() - ALERT_WITHIN_MS).toISOString();
 			const alerts = await creativeAlerts(db, since > recent ? since : recent, t.day);
 			const leads = alerts.length ? await creativeLeadAddresses(db) : [];
@@ -591,6 +608,8 @@ export async function runCreativeMail(
 				: { results: [] };
 			const seen = new Set(results.map((r) => `${r.kind} ${r.ref}`));
 			const stopped = alerts.length ? await stoppedFor(db, 'leaders') : new Set<string>();
+			const alertWords = alerts.length ? await publishedWords(db, 'creative-alert') : null;
+			const alertHero = await libraryHero(db, origin, alertWords?.hero ?? '');
 			for (const a of alerts) {
 				if (seen.has(`${a.kind} ${a.ref}`)) continue;
 				for (const to of leads) {
@@ -607,6 +626,8 @@ export async function runCreativeMail(
 							a.ref,
 							to,
 							alertMail(a, to, origin, {
+								words: alertWords,
+								hero: alertHero,
 								unsubscribe,
 								oneClick: oneClickLink(env, unsubscribe),
 								settings: `${origin}/my/settings#email`
@@ -619,27 +640,34 @@ export async function runCreativeMail(
 			}
 		}
 
-		if (t.weekday === WEEK_WEEKDAY && t.hour >= WEEK_FROM_HOUR && t.hour < WEEK_TO_HOUR) {
+		const weekly = controls['shoot-week'];
+		if (weekly.enabled && dueNow('shoot-week', weekly, t) && t.hour < WEEK_TO_HOUR) {
+			// Once a week even if a leader moves the day: the ref is the week's Wednesday.
+			const ref = addDays(t.day, -((t.weekday - WEEK_WEEKDAY + 7) % 7));
+			const words = await publishedWords(db, 'shoot-week');
 			const week = await loadWeek(db, t.day);
 			if (!week.shoots.length) return sent;
 			const [readers, stopped, hero] = await Promise.all([
 				creativeReaders(db, env),
 				stoppedFor(db, 'week'),
-				emailHero(db, origin, 'shoot-week')
+				libraryHero(db, origin, words?.hero ?? '').then(
+					(chosen) => chosen ?? emailHero(db, origin, 'shoot-week')
+				)
 			]);
 			for (const reader of readers) {
 				if (left <= 0) break;
 				if (stopped.has(stopKey(reader.person))) continue;
 				const unsubscribe = await stopLink(env, origin, reader.person, 'week');
 				const mail = shootWeekMail(week, reader, origin, {
+					words,
 					hero,
 					unsubscribe,
 					oneClick: oneClickLink(env, unsubscribe),
 					settings: `${origin}/my/settings#email`
 				});
-				if (!mail || !(await claim(db, 'week', t.day, reader.person, now))) continue;
+				if (!mail || !(await claim(db, 'week', ref, reader.person, now))) continue;
 				left--;
-				if (await deliver(db, env, 'week', t.day, reader.person, mail, deps)) sent++;
+				if (await deliver(db, env, 'week', ref, reader.person, mail, deps)) sent++;
 			}
 		}
 	} catch (e) {

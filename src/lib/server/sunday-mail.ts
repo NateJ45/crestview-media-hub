@@ -1,6 +1,7 @@
 // The rota emails (docs/EMAIL-PLAN.md): "your Sunday changed" (MAIL_ROTA), the cover ask and "it is
 // covered" (MAIL_COVER). From the 5-minute pull only; every send goes through member-mail.ts.
 // Nothing here names another person: not who took a job, not who was asked.
+import { fillTokens, paragraphs } from '#lib/email-templates.js';
 import type { Service } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
@@ -37,18 +38,29 @@ export function memberEmail(i: {
 	why: string;
 	links: Links;
 }): Omit<Mail, 'to'> {
+	const words = i.links.words;
+	const values = { subject: i.subject, firstName: i.links.firstName ?? '' };
+	const subject = words ? fillTokens(words.subject, values).trim() || i.subject : i.subject;
+	const extra = (field?: string) => paragraphs(field ?? '').map((p) => para(fillTokens(p, values)));
 	const { html, text } = layout({
-		subject: i.subject,
+		subject,
 		preheader: i.preheader,
 		origin: i.links.origin,
 		label: i.label,
-		blocks: [eyebrow(i.label), title(i.heading), ...i.blocks],
+		hero: i.links.hero,
+		blocks: [
+			eyebrow(i.label),
+			title(i.heading),
+			...extra(words?.intro),
+			...i.blocks,
+			...extra(words?.closing)
+		],
 		footNote: i.why,
 		unsubscribe: i.links.unsubscribe,
 		settings: i.links.settings
 	});
 	return {
-		subject: i.subject.slice(0, 150),
+		subject: subject.slice(0, 150),
 		html,
 		text,
 		...(i.links.unsubscribe ? { unsubscribe: i.links.unsubscribe } : {}),

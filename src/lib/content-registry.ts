@@ -254,8 +254,8 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 	},
 	{
 		id: 'emails',
-		name: 'Email words',
-		hint: 'The subject, opening and closing of the short emails.',
+		name: 'Emails',
+		hint: 'Words, picture, send time and on or off for each email the hub sends.',
 		group: 'emails',
 		href: '/admin/emails',
 		cap: 'emails.edit',

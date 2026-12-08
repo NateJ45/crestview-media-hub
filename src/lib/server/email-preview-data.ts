@@ -18,7 +18,7 @@ import {
 } from './db.js';
 import { cardCalendar } from './calendar-feed.js';
 import { getPublished } from './documents.js';
-import { emailHero } from './email-hero.js';
+import { emailHero, libraryHero } from './email-hero.js';
 import {
 	EMAIL_LOGO_PATH,
 	buildFriday,
@@ -170,7 +170,9 @@ export async function buildEmailFor(
 	const logo = `${origin}${EMAIL_LOGO_PATH}`;
 	// The same picture in the preview as in what is sent (email-hero.ts).
 	const extras = {
-		hero: await emailHero(db, i.assets || origin, i.kind),
+		hero:
+			(await libraryHero(db, i.assets || origin, copy.hero ?? '')) ??
+			(await emailHero(db, i.assets || origin, i.kind)),
 		unsubscribe: i.unsubscribe,
 		settings: i.settings,
 		assets: i.assets

@@ -583,7 +583,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'mail',
 		label: 'Emails',
 		title: 'Emails',
-		lede: 'The new, shorter emails: change their words and see them with real rota data. Nothing is sent from here.'
+		lede: 'Every email the hub sends: its words and picture, when it goes, and whether it is on.'
 	},
 	// Gear, faults and panic cards (docs/REFERENCE.md): all three live under Setup. Logs is under Insights.
 	{

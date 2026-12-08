@@ -3,6 +3,8 @@
 // dark at phone and desktop widths) and the leaders' "Send me a test of each" on /admin/emails,
 // which sends these to the signed-in leader's own address only. Placeholder names, made-up
 // shoots and a made-up enquiry: never a real person, address or picture of someone named.
+import type { Words } from '#lib/email-controls.js';
+import type { HeroPicture } from './email-kit.js';
 import { alertMail, shootWeekMail, type Week } from './creative-mail.js';
 import { staticHero, HERO_FOR } from './email-hero.js';
 import { buildFriday, buildMonthly, buildWednesday, type PreviewRow } from './email-previews.js';
@@ -79,8 +81,11 @@ export function sampleMail(
 	to: string,
 	origin: string,
 	now = new Date(),
-	stop = `${origin}/go/stop/sample`
+	stop = `${origin}/go/stop/sample`,
+	/** The leaders' words and picture (email-controls.ts); none = the built-in ones. */
+	own: { words?: Words | null; hero?: HeroPicture | null } = {}
 ): Mail {
+	const copy = own.words ?? undefined;
 	const sunday = nextSunday(now);
 	const row: PreviewRow = {
 		date: sunday,
@@ -106,7 +111,7 @@ export function sampleMail(
 		unsubscribe: stop.startsWith('https://') ? stop : undefined
 	});
 	if (Object.hasOwn(MEMBER_SAMPLES, kind))
-		return memberSample(kind as MemberSampleKind, to, origin, stop);
+		return memberSample(kind as MemberSampleKind, to, origin, stop, own);
 	switch (kind as (typeof OWN_KINDS)[number]) {
 		case 'sign-in':
 			return signInMail({
@@ -149,7 +154,8 @@ export function sampleMail(
 					jobs: JOBS,
 					links,
 					origin,
-					extras: { hero: staticHero(origin, HERO_FOR.friday), unsubscribe: stop }
+					copy,
+					extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.friday), unsubscribe: stop }
 				})!,
 				'friday'
 			);
@@ -168,7 +174,8 @@ export function sampleMail(
 					],
 					newsHref: `${origin}/my/news`,
 					origin,
-					extras: { hero: staticHero(origin, HERO_FOR.wednesday) }
+					copy,
+					extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.wednesday) }
 				}),
 				'wednesday'
 			);
@@ -184,7 +191,8 @@ export function sampleMail(
 					],
 					myUrl: `${origin}/my`,
 					origin,
-					extras: { hero: staticHero(origin, HERO_FOR.monthly) }
+					copy,
+					extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.monthly) }
 				}),
 				'monthly'
 			);
@@ -215,7 +223,8 @@ export function sampleMail(
 				slots: [{ date: sunday, job: 'photo', person: 'Sam' }]
 			};
 			return shootWeekMail(week, { person: 'Sam', rota: 'Sam', to }, origin, {
-				hero: staticHero(origin, HERO_FOR['shoot-week']),
+				words: own.words,
+				hero: own.hero ?? staticHero(origin, HERO_FOR['shoot-week']),
 				unsubscribe: stop
 			})!;
 		}
@@ -230,7 +239,7 @@ export function sampleMail(
 				},
 				to,
 				origin,
-				{ unsubscribe: stop }
+				{ words: own.words, hero: own.hero, unsubscribe: stop }
 			);
 	}
 }

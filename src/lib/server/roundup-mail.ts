@@ -2,6 +2,7 @@
 // emails"). Called only from the 5-minute pull, each behind its own switch. Everything goes through
 // sendToMember, so settings, the cap, the guardian rule and once-only claims are the shared ones.
 // A thing is only picked up for two days after it happens, so switching on never sends a backlog.
+import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { fitsReader, type Reader } from '#lib/announcements.js';
 import { ANNOUNCEMENT_KIND, readAnnouncementMeta } from '#lib/announcements.js';
 import { can } from '#lib/capabilities.js';
@@ -230,12 +231,17 @@ async function meetings(run: Run, env: RoundupEnv): Promise<number> {
 	return sent;
 }
 
-/** Monday from 9: everything waiting in one email. Nothing waiting, no email. */
-async function digest(run: Run, env: RoundupEnv): Promise<number> {
+/** Monday from 9, or the day a leader set: everything waiting in one email. Nothing waiting, no
+ *  email. Once a week: the ref is that week's Monday. */
+async function digest(run: Run, env: RoundupEnv, forced: boolean): Promise<number> {
 	const { db, now } = run;
 	const church = churchTime(now);
-	const monday = new Date(`${church.day}T12:00:00Z`).getUTCDay() === 1;
-	if (!monday) return 0;
+	if (!forced && !dueNow('digest', run.controls.digest, church)) return 0;
+	const monday = new Date(
+		Date.parse(`${church.day}T12:00:00Z`) - ((church.weekday + 6) % 7) * 86_400_000
+	)
+		.toISOString()
+		.slice(0, 10);
 	const test = env.MAIL_TEST_TO?.trim() ? 1 : 0;
 	const from = new Date(now.getTime() - 14 * 24 * 3600_000).toISOString();
 	const { results } = await db
@@ -264,7 +270,7 @@ async function digest(run: Run, env: RoundupEnv): Promise<number> {
 				: [];
 		const outcome = await sendToMember(run, {
 			kind: 'digest',
-			ref: church.day,
+			ref: monday,
 			person: rota,
 			setting: 'digest',
 			essential: true,
@@ -311,13 +317,15 @@ export async function runRoundupMail(
 	db: D1Database,
 	env: RoundupEnv,
 	now = new Date(),
-	deps: MailDeps = {}
+	deps: MailDeps = {},
+	/** A leader's "Send now": only the summary, whatever the day. */
+	force?: ControlKey
 ): Promise<number> {
 	try {
 		const on = {
-			news: kindOn(env, env.MAIL_NEWS),
-			academy: kindOn(env, env.MAIL_ACADEMY),
-			meetings: kindOn(env, env.MAIL_MEETINGS),
+			news: !force && kindOn(env, env.MAIL_NEWS),
+			academy: !force && kindOn(env, env.MAIL_ACADEMY),
+			meetings: !force && kindOn(env, env.MAIL_MEETINGS),
 			digest: kindOn(env, env.MAIL_DIGEST)
 		};
 		const hour = churchTime(now).hour;
@@ -328,7 +336,7 @@ export async function runRoundupMail(
 		if (on.news) sent += await news(run, env);
 		if (on.academy) sent += await academy(run);
 		if (on.meetings) sent += await meetings(run, env);
-		if (on.digest) sent += await digest(run, env);
+		if (on.digest) sent += await digest(run, env, force === 'digest');
 		if (sent) console.log(`[roundup mail] sent ${sent}`);
 		return sent;
 	} catch (e) {

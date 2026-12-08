@@ -1,5 +1,6 @@
 // Samples of the member emails (docs/REFERENCE.md "Member emails") for the leaders' test send and
 // the dev gallery: the same frame the senders use, with placeholder words. Never a real person.
+import type { Links } from './member-mail.js';
 import { button, para } from './email-kit.js';
 import type { Mail } from './mail.js';
 import { memberEmail } from './sunday-mail.js';
@@ -169,7 +170,8 @@ export function memberSample(
 	kind: MemberSampleKind,
 	to: string,
 	origin: string,
-	stop: string
+	stop: string,
+	own: Pick<Links, 'words' | 'hero'> = {}
 ): Mail {
 	const [, label, subject, words, act] = MEMBER_SAMPLES[kind];
 	const unsubscribe = stop.startsWith('https://') ? stop : undefined;
@@ -183,7 +185,13 @@ export function memberSample(
 			heading: subject,
 			blocks: [para(words), button(act, `${origin}/my`)],
 			why: 'A sample of this email, with made-up details.',
-			links: { origin, unsubscribe, settings: `${origin}/my/settings#email` }
+			links: {
+				...own,
+				firstName: 'Sam',
+				origin,
+				unsubscribe,
+				settings: `${origin}/my/settings#email`
+			}
 		})
 	};
 }

@@ -2673,6 +2673,8 @@ parts shown in their place as the locked block "The hub writes this part" (`cont
 
 ## Emails (2026-12-08)
 
+**Email controls** (`/admin/emails/<kind>`): a "Sending" card (switch, day, time, test, Send now behind a `ConfirmSheet`), then the words beside the preview. A leader's picture replaces the built-in hero; their opening sits under the heading and their closing at the end. `EmailPreview` has a Light and Dark choice that forces the email's own dark rules.
+
 Every email the hub builds comes from `src/lib/server/email-kit.ts`: the sign-in and enquiry emails, the Creative shoot-week email and alerts, the hub Friday reminder, and the Wednesday, Friday and monthly emails the previews show and `POST /api/emails` hands the script. A new email is blocks inside `layout()`, never its own HTML. docs/REFERENCE.md "Hub mail" has the sending side.
 
 - **Patterns taken** (never a copy of any one sender): the code in its own quiet card with the expiry beside it, and the code first in the subject and preview line (the sign-in emails of the better developer tools); a short facts table under a heading, label left and value right (receipt emails); one picture across the top of the card for the friendly emails only (travel and booking emails); a quiet foot that says why you got it and how to stop it, the sender's address under the card (the big consumer senders). The UI reference library holds app screens rather than email bodies (a search for email turns up sign-in and check-your-email screens, which shaped the code card), so the rest come from the patterns above.

@@ -1,6 +1,7 @@
 // The leaders' summary and the emails that come round on a date (docs/REFERENCE.md "Member
 // emails"). Called only from the 5-minute pull, each behind its own switch, through sendToMember.
 // The summary carries counts and kinds only, never a name.
+import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { churchTime } from '#lib/push-rules.js';
@@ -109,7 +110,7 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 				],
 				why: 'You get this as a leader.'
 			});
-		if (hour < 8) continue;
+		if (hour < run.controls.leaders.hour || !run.controls.leaders.enabled) continue;
 		const items = await needsItems({}, db, p.roles, day);
 		if (!items.length) continue;
 		const counts = new Map<string, number>();
@@ -140,11 +141,13 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 
 const onRota = (run: Run) => run.people.filter((p) => p.status === 'On rota' || p.creativeRota);
 
-/** The 25th: your own dates for three months. The month page link rides along. */
-async function dates(run: Run, env: LaterEnv): Promise<number> {
+/** The 25th, or the day a leader set: your own dates for three months. The month page link rides
+ *  along. */
+async function dates(run: Run, env: LaterEnv, forced: boolean): Promise<number> {
 	const { db, now } = run;
-	const { day } = churchTime(now);
-	if (!day.endsWith('-25')) return 0;
+	const t = churchTime(now);
+	const { day } = t;
+	if (!forced && !dueNow('dates', run.controls.dates, t)) return 0;
 	const rows = await servicesInRange(db, addDays(day, 1), addDays(day, 100));
 	const month = addDays(day, 10).slice(0, 7);
 	const poster = kindOn(env, env.MAIL_POSTER);
@@ -235,14 +238,16 @@ export async function runLaterMail(
 	db: D1Database,
 	env: LaterEnv,
 	now = new Date(),
-	deps: MailDeps = {}
+	deps: MailDeps = {},
+	/** A leader's "Send now": only the next three months, whatever the day. */
+	force?: ControlKey
 ): Promise<number> {
 	try {
 		const on = {
-			leaders: kindOn(env, env.MAIL_LEADERS),
+			leaders: !force && kindOn(env, env.MAIL_LEADERS),
 			dates: kindOn(env, env.MAIL_DATES) || kindOn(env, env.MAIL_POSTER),
-			away: kindOn(env, env.MAIL_AWAY),
-			year: kindOn(env, env.MAIL_YEAR)
+			away: !force && kindOn(env, env.MAIL_AWAY),
+			year: !force && kindOn(env, env.MAIL_YEAR)
 		};
 		const { hour } = churchTime(now);
 		if (!Object.values(on).some(Boolean) || hour < 7 || hour >= 20) return 0;
@@ -251,7 +256,7 @@ export async function runLaterMail(
 		let sent = 0;
 		if (on.leaders) sent += await summary(run, env);
 		if (hour >= 9) {
-			if (on.dates) sent += await dates(run, env);
+			if (on.dates) sent += await dates(run, env, force === 'dates');
 			if (on.away) sent += await away(run, env);
 			if (on.year) sent += await yearEnd(run);
 		}
