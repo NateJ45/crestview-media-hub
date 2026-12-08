@@ -25,11 +25,20 @@ export const LIMITS = {
 	 *  and again cannot buy endless guesses. */
 	wrongPerEmailHour: { max: 10, window: 60 * 60 },
 	/** A leader's "Send me a test of each" on /admin/emails (email-samples.ts): a few an hour. */
-	testMailPerPerson: { max: 3, window: 60 * 60 }
+	testMailPerPerson: { max: 3, window: 60 * 60 },
+	/** One email's own test from its control page. */
+	testOnePerPerson: { max: 12, window: 60 * 60 }
 } as const satisfies Record<string, Rule>;
 
 export type LimitKind =
-	'send-email' | 'send-guardian' | 'send-ip' | 'code-ip' | 'wrong' | 'wrong-hour' | 'test-mail';
+	| 'send-email'
+	| 'send-guardian'
+	| 'send-ip'
+	| 'code-ip'
+	| 'wrong'
+	| 'wrong-hour'
+	| 'test-mail'
+	| 'test-one-mail';
 
 export async function limitKey(kind: LimitKind, value: string): Promise<string> {
 	const bytes = await crypto.subtle.digest(

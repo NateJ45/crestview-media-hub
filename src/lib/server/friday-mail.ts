@@ -8,6 +8,8 @@
 // buttons. The hub cannot tell whether the script's trigger is still on, so the trigger
 // `sendFridayReminders` must be deleted at switch-on. Called only from the 5-minute pull, never
 // throws, once per person per date (`creative_mail`, kind 'friday'). Never logs a name or address.
+import { dueNow } from '#lib/email-controls.js';
+import { readControls } from './email-controls.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { churchTime } from '#lib/push-rules.js';
 import { SERVICE_SLOT_KEYS, type Person } from '#lib/rota-types.js';
@@ -22,7 +24,6 @@ import { mailTransport, type Mail, type MailDeps, type MailEnv } from './mail.js
 import { oneClickLink, stopKey, stopLink, stoppedFor } from './mail-optout.js';
 import { publicOrigin } from './origin.js';
 
-const FRIDAY = 5;
 const FROM_HOUR = 9;
 const TO_HOUR = 20;
 const PER_RUN = 20;
@@ -66,10 +67,12 @@ export async function runFridayMail(
 	let sent = 0;
 	try {
 		const t = churchTime(now);
-		if (t.weekday !== FRIDAY || t.hour < FROM_HOUR || t.hour >= TO_HOUR) return 0;
+		if (t.hour < FROM_HOUR || t.hour >= TO_HOUR) return 0;
+		const control = (await readControls(db)).friday;
+		if (!control.enabled || !dueNow('friday', control, t)) return 0;
 		const origin = publicOrigin(env);
 		if (!origin) return 0;
-		const sunday = addDays(t.day, 2);
+		const sunday = addDays(t.day, (7 - t.weekday) % 7 || 7);
 		// The Sunday's first row only (its id is the plain date): a later special has its own reminder.
 		const row = (await servicesInRange(db, sunday, sunday)).find((s) => s.id === sunday);
 		if (!row) return 0;

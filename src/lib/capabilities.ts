@@ -229,6 +229,8 @@ export const CAPABILITIES = {
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	/** Change the words of the short emails and see their send history (/admin/emails). */
 	'emails.edit': ['coordinator', 'admin'],
+	/** The leaders' email controls: words, picture, on/off, day and time, test and Send now. */
+	'emails.manage': ['coordinator', 'admin'],
 	/** The Creative team's shoot board (/my/shoots): see shoots, claim a spot, say you uploaded. */
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Post, edit and archive shoots (/admin/shoots). */

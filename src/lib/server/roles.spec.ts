@@ -87,6 +87,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'news.write': ['worship:lead', 'creative:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['creative:lead', 'coordinator', 'admin', 'editor'],
 	'emails.edit': ['coordinator', 'admin'],
+	'emails.manage': ['coordinator', 'admin'],
 	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],

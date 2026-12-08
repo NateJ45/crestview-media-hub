@@ -2,6 +2,7 @@
 // (MAIL_WEEK), the two-days-before reminder for a special service (MAIL_SPECIAL), and the Friday
 // standby and learning note (with MAIL_FRIDAY). One per person, built by the same builder the
 // previews and POST /api/emails use. Each switches on only after the script's own trigger is removed.
+import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { churchTime } from '#lib/push-rules.js';
 import type { Person, Service } from '#lib/rota-types.js';
 import { jobsOf, longDate } from '#lib/team.js';
@@ -16,8 +17,6 @@ import { memberEmail } from './sunday-mail.js';
 export type WeekMailEnv = MemberMailEnv &
 	GoEnv & { MAIL_WEEK?: string; MAIL_SPECIAL?: string; MAIL_FRIDAY?: string };
 
-const WEDNESDAY = 3;
-const FRIDAY = 5;
 const FROM_HOUR = 9;
 const TO_HOUR = 20;
 const PER_RUN = 20;
@@ -133,11 +132,13 @@ export async function runWeekMail(
 	db: D1Database,
 	env: WeekMailEnv,
 	now = new Date(),
-	deps: MailDeps = {}
+	deps: MailDeps = {},
+	/** A leader's "Send now": only the Wednesday email, whatever the day. */
+	force?: ControlKey
 ): Promise<number> {
 	const week = kindOn(env, env.MAIL_WEEK);
-	const special = kindOn(env, env.MAIL_SPECIAL);
-	const friday = kindOn(env, env.MAIL_FRIDAY);
+	const special = !force && kindOn(env, env.MAIL_SPECIAL);
+	const friday = !force && kindOn(env, env.MAIL_FRIDAY);
 	if (!env.LINK_SECRET || (!week && !special && !friday)) return 0;
 	try {
 		const t = churchTime(now);
@@ -147,8 +148,10 @@ export async function runWeekMail(
 		const rows = await servicesInRange(db, t.day, addDays(t.day, 7));
 		const holders = (row: Service) => run.people.filter((p) => jobsOf(row, p.rota).length);
 		let sent = 0;
-		if (week && t.weekday === WEDNESDAY) {
-			const sunday = rows.find((s) => s.id === addDays(t.day, 4));
+		const next = addDays(t.day, (7 - t.weekday) % 7 || 7);
+		const due = (key: 'wednesday' | 'friday') => dueNow(key, run.controls[key], t);
+		if (week && (force === 'wednesday' || due('wednesday'))) {
+			const sunday = rows.find((s) => s.id === next);
 			if (sunday)
 				sent += await sendRow(run, env, sunday, run.people.filter(onRota), {
 					kind: 'week',
@@ -158,8 +161,8 @@ export async function runWeekMail(
 		if (special)
 			for (const row of rows.filter((s) => s.special && s.date === addDays(t.day, 2)))
 				sent += await sendRow(run, env, row, holders(row), { kind: 'special', today: t.day });
-		if (friday && t.weekday === FRIDAY) {
-			const sunday = rows.find((s) => s.id === addDays(t.day, 2));
+		if (friday && due('friday')) {
+			const sunday = rows.find((s) => s.id === next);
 			if (sunday) sent += await extras(run, sunday);
 		}
 		return sent;

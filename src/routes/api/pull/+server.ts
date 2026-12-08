@@ -24,6 +24,7 @@ import { runSundayMail } from '#lib/server/sunday-mail.js';
 import { runLaterMail } from '#lib/server/later-mail.js';
 import { runPlacesMail } from '#lib/server/places-mail.js';
 import { runRoundupMail } from '#lib/server/roundup-mail.js';
+import { runSendNow } from '#lib/server/email-send-now.js';
 import { runWeekMail } from '#lib/server/week-mail.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
@@ -99,6 +100,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(runRoundupMail(env.DB, env));
 		waitUntil(runPlacesMail(env.DB, env));
 		waitUntil(runLaterMail(env.DB, env));
+		waitUntil(runSendNow(env.DB, env));
 		// Away dates, hub first (AWAY_HUB on): once a day, count where the hub and the Sheet
 		// differ. Changes nothing on either side, never throws.
 		waitUntil(maybeCheckAway(env.DB, awayHubOn(env)));

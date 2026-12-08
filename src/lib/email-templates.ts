@@ -30,6 +30,8 @@ export interface EmailCopy {
 	/** Plain text; a blank line starts a new paragraph. May be empty. */
 	intro: string;
 	closing: string;
+	/** A media library id for the picture across the top; empty = the built-in one. */
+	hero?: string;
 }
 
 export const EMAIL_DEFAULTS: Record<EmailKind, EmailCopy> = {
@@ -89,7 +91,8 @@ export function readEmailCopy(kind: EmailKind, meta: Meta | null | undefined): E
 	return {
 		subject: subject || d.subject,
 		intro: str(m.intro, d.intro),
-		closing: str(m.closing, d.closing)
+		closing: str(m.closing, d.closing),
+		...(typeof m.hero === 'string' && m.hero ? { hero: m.hero } : {})
 	};
 }
 

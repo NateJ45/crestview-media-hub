@@ -216,6 +216,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'news.write': { area: 'Content and pages', words: 'Open the team news editor' },
 	'creative.news': { area: 'Creative and social', words: 'Post Creative team news' },
 	'emails.edit': { area: 'Content and pages', words: 'Change the words of the short emails' },
+	'emails.manage': {
+		area: 'Content and pages',
+		words: 'Control the hub emails: words, send times, on or off, send now'
+	},
 	'firstSunday.edit': { area: 'Content and pages', words: 'Write the First Sunday pack' },
 
 	'enquiries.read': { area: 'People and privacy', words: 'Read Try a Sunday enquiries' },
@@ -314,6 +318,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'news.write': { sees: ['team news'], group: 'content' },
 	'news.edit': { sees: ['news for every team'], group: 'content' },
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
+	'emails.manage': { sees: ['the email controls'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
 	'prep.read': { sees: ['the sermon series calendar'], group: 'team' },

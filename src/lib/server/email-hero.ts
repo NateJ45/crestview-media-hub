@@ -26,16 +26,15 @@ export const staticHero = (origin: string, p: Photo): HeroPicture => ({
 	height: p.height
 });
 
-/** The hero for one kind, or null with no hub address. Never throws. */
-export async function emailHero(
+/** A library picture, only while it is public-ready; else null. Never throws. */
+export async function libraryHero(
 	db: D1Database,
 	origin: string,
-	kind: HeroKind
+	id: string
 ): Promise<HeroPicture | null> {
-	if (!origin) return null;
-	const p = HERO_FOR[kind];
+	if (!origin || !id) return null;
 	try {
-		const m = await getMedia(db, p.stem);
+		const m = await getMedia(db, id);
 		if (m && !isVideo(m) && isPublicReady(m) && m.width > 0 && m.height > 0) {
 			// The largest web size up to 1200px: twice the 600px the email shows it at.
 			const w = [...m.sizes].filter((n) => n <= 1200).sort((a, b) => b - a)[0];
@@ -50,5 +49,16 @@ export async function emailHero(
 	} catch (e) {
 		console.error('[mail] hero not read', (e as Error).name);
 	}
-	return staticHero(origin, p);
+	return null;
+}
+
+/** The hero for one kind, or null with no hub address. Never throws. */
+export async function emailHero(
+	db: D1Database,
+	origin: string,
+	kind: HeroKind
+): Promise<HeroPicture | null> {
+	if (!origin) return null;
+	const p = HERO_FOR[kind];
+	return (await libraryHero(db, origin, p.stem)) ?? staticHero(origin, p);
 }

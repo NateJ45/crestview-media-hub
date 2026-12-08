@@ -4,9 +4,13 @@
 // ceiling, the under-18 recipient rule, once only, and the stop and settings links. Called only from
 // the 5-minute pull. Never throws, never logs a name, address, subject or body.
 import { DAILY_CAP, churchTime, isQuiet } from '#lib/push-rules.js';
+import { controlKeyFor, type Words } from '#lib/email-controls.js';
 import type { Person } from '#lib/rota-types.js';
 import type { EmailSetting } from '#lib/email-settings.js';
 import { listPeople } from './db.js';
+import { publishedWords, readControls, type Controls } from './email-controls.js';
+import { libraryHero } from './email-hero.js';
+import type { HeroPicture } from './email-kit.js';
 import { fridayRecipient, forGuardian } from './friday-mail.js';
 import { guardianAddress, linksOfChild, childFirstName } from './guardians.js';
 import { choicesFor, oneClickLink, stopKey, stopLink } from './mail-optout.js';
@@ -30,6 +34,10 @@ export interface Links {
 	unsubscribe?: string;
 	oneClick?: string;
 	settings?: string;
+	/** The leaders' words and picture for this kind, and the first name they may use. */
+	words?: Words | null;
+	hero?: HeroPicture | null;
+	firstName?: string;
 }
 
 export interface Outgoing {
@@ -61,6 +69,8 @@ export interface Run {
 	origin: string;
 	people: Person[];
 	deps: MailDeps;
+	/** What leaders switched off or retimed. */
+	controls: Controls;
 }
 
 export async function startRun(
@@ -71,7 +81,8 @@ export async function startRun(
 ): Promise<Run | null> {
 	const origin = publicOrigin(env);
 	if (!origin || mailTransport(env) !== 'api') return null;
-	return { db, env, now, origin, deps, people: await listPeople(db) };
+	const [people, controls] = await Promise.all([listPeople(db), readControls(db)]);
+	return { db, env, now, origin, deps, people, controls };
 }
 
 /** The addresses for one person: their own, else the Roster's guardian; a linked guardian too. */
@@ -102,6 +113,9 @@ const CEILING = `(SELECT COUNT(*) FROM member_mail WHERE day = ?4 AND capped = 1
 export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 	const { db, env, now } = run;
 	try {
+		// Off in the hub: nothing written, nothing sent.
+		const control = controlKeyFor(item.kind);
+		if (control && !run.controls[control].enabled) return 'off';
 		const person = stopKey(item.person);
 		// A test send is claimed apart, so switching test mode off still reaches people.
 		const kind = env.MAIL_TEST_TO?.trim() ? `${item.kind}-test` : item.kind;
@@ -144,7 +158,11 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 		const unsubscribe = item.setting
 			? await stopLink(env, run.origin, person, item.setting)
 			: undefined;
+		const words = control ? await publishedWords(db, control) : null;
 		const mail = await item.build({
+			words,
+			hero: words?.hero ? await libraryHero(db, run.origin, words.hero) : null,
+			firstName: childFirstName(item.person),
 			origin: run.origin,
 			unsubscribe,
 			oneClick: oneClickLink(env, unsubscribe),

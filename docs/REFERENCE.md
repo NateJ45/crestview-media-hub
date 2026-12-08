@@ -328,6 +328,16 @@ Not built: the Setup C12 extra addresses as a hub setting, and an "Ask everyone"
 
 **Answering without signing in** (`/go/ask/<token>`, `server/ask-link.ts`, signed `ask1.`): the GET shows Yes and No and writes nothing; the POST is `answerRequest`, so the claim, the "expected empty" write and the 48-hour expiry are the same as My Sundays.
 
+## Email controls (2026-12-08)
+
+Leaders change the hub's emails themselves at `/admin/emails`: "Every email" lists each one with On, Off, "Not switched on" or "Sheet", and `/admin/emails/<kind>` holds its controls. Capability `emails.manage` (leaders and admins), checked in the load and in every action. The registry is `src/lib/email-controls.ts`: a new email gets a row there, and a spec fails if a sample email has none.
+
+- **Words and picture:** subject, opening, closing and the picture across the top, kept as `documents` kind `email` (slug = the kind) with drafts and history; the hub sends the published copy over the code default. Tokens: `{subject}` (the hub's own subject line) and `{firstName}`; the three rota emails keep `{date}` and `{month}`. The live parts stay fixed. A picture must be `isPublicReady`, checked on save and again when sending. The special service reminder uses the Friday words. Sign-in and enquiry emails are fixed and cannot be switched off.
+- **On or off, day and time:** `email_controls` (no row = on, at the built-in day and hour). The Worker secret stays the master off. Day and time can be set for the Wednesday email, the Friday reminder, the Monday summary, next three months, the Creative shoot week and the leaders' summary (time only); church time, read by the pull, never later than 8 pm. Weekly ones still go once a week if the day is moved.
+- **Test:** one `[TEST]` copy with the saved words and made-up details, to the signed-in leader's own address only (12 an hour). "Send me a test of each email" uses the published words.
+- **Send now:** the Wednesday email, the Monday summary and next three months only. The press records an ask (`email_send_now`, one guarded insert, 12 hours between asks); the pull sends it between 9 am and 8 pm and drops it after a day. Once-only claims still hold, so nobody who had that one gets it again. Audit rows hold the kind and the ask's id.
+- The "Monthly update" is sent by the Sheet's script, so only its words and picture are here.
+
 ## Leaders desks (per-team leaders, built 2026-12-06)
 
 Step 1 of `docs/CREATIVE-SPLIT-PLAN.md`. Each team has its own leaders and its own Leaders desk.

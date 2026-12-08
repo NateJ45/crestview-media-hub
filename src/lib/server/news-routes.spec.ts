@@ -231,8 +231,34 @@ describe('/admin/emails words and history', () => {
 		expect(pub.message).toMatch(/Published/);
 		const after = await call(words.load, { locals: co, params });
 		expect(after.doc).toMatchObject({ status: 'published', hasChanges: false, updatedBy: 'Pat' });
-		expect(after.copy).toEqual({ subject: 'Ready, {firstName}?', intro: 'See you', closing: '' });
+		expect(after.copy).toEqual({
+			subject: 'Ready, {firstName}?',
+			intro: 'See you',
+			closing: '',
+			hero: ''
+		});
 		await expectStatus(call(words.load, { locals: co, params: { kind: 'weekly' } }), 404);
+	});
+
+	it('refuses every control action without emails.manage', async () => {
+		const ed = locals(['volunteer', 'editor']);
+		for (const action of [
+			'save',
+			'publish',
+			'restore',
+			'preview',
+			'sending',
+			'test',
+			'sendNow'
+		] as const)
+			await expectStatus(
+				call(words.actions[action], {
+					locals: ed,
+					params: { kind: 'wednesday' },
+					request: form({})
+				}),
+				403
+			);
 	});
 
 	it('shows an empty send history until the emails are switched on', async () => {
