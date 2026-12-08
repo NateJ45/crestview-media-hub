@@ -470,7 +470,8 @@ async function sendOne(
 	const held = await db
 		.prepare(
 			`INSERT INTO push_sends (id, person, day, sent_at) SELECT ?1, ?2, ?3, ?4
-			 WHERE (SELECT COUNT(*) FROM push_sends WHERE person = ?2 AND day = ?3) < ?5`
+			 WHERE (SELECT COUNT(*) FROM push_sends WHERE person = ?2 AND day = ?3)
+			 + (SELECT COUNT(*) FROM member_mail WHERE day = ?3 AND person = lower(?2) AND capped = 1) < ?5`
 		)
 		.bind(id, person, day, now.toISOString(), DAILY_CAP)
 		.run();

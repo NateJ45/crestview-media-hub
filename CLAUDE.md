@@ -83,6 +83,10 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - The switch (prepared 2026-11-21; hub forms and the short emails ON since 2026-12-02): `docs/SWITCH.md` is the checklist for turning on the short emails and hub forms; `docs/OWNERSHIP.md` (accounts and secrets by name) and `docs/ROTA-MASTER-PLAN.md` (plan only). Update SWITCH.md when a switch changes.
 - One address setting, `PUBLIC_ORIGIN` (wrangler `vars`, plus `EXTRA_ORIGINS`, `REALTIME_URL`), via `src/lib/server/origin.ts`. Never hard-code the `workers.dev` address in code; move steps are in `docs/DOMAIN.md`. Page titles and share tags go through `Seo.svelte`; every place has a pre-drawn share card (`src/lib/share-cards.ts`, `scripts/render-share-cards.mjs`, DESIGN.md "Share cards") that names the place only, never a signed-in page's content, and never draws the address into a card.
 
+## Member emails (built from 2026-12-08, switches off)
+
+- docs/REFERENCE.md "Member emails", docs/EMAIL-PLAN.md. Every one goes through `sendToMember` (`server/member-mail.ts`): setting, quiet hours, shared daily cap, guardian rule, once-only claim, stop links. Sends only from the pull; counts-only logs; never another person's name, contacts, away dates, under-18 detail or who declined; test sends to `MAIL_TEST_TO` only; a script email switches on in the hub only after its trigger is gone. Never create or set a `MAIL_*` secret without Nathan.
+
 ## Leaders desks (built 2026-12-06)
 
 - Per-team leaders (docs/REFERENCE.md "Leaders desks"): `av:lead` is derived from Setup C10, `creative:lead` is a Roles team row, admins lead all. A team-scoped row in `CAPABILITIES` holds `lead` and the page or action passes its team (`can(roles, cap, team)`, `requireLead`: another team's lead gets a 404); hub-wide rows hold `leader`. A new leader page gets `teams`, a new queue kind a `QUEUE_DESK` entry. The Creative Today (`creative-desk.ts`) never reads the AV rota, contacts, under-18 detail, Roster or training.

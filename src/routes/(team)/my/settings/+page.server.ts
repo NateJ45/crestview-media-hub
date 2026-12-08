@@ -36,6 +36,7 @@ async function currentSessionId(origin: string, headers: Headers): Promise<strin
 function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
 	const out: EmailSetting[] = [];
 	if (env.MAIL_FRIDAY === 'on') out.push('sunday');
+	if (env.MAIL_ROTA === 'on' || env.MAIL_COVER === 'on') out.push('rota');
 	if (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.read')) out.push('week');
 	if (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.manage')) out.push('leaders');
 	return out;

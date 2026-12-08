@@ -11,6 +11,12 @@ export const EMAIL_SETTINGS = {
 		stop: 'the Friday reminder',
 		fallback: 'instant'
 	},
+	rota: {
+		label: 'Rota changes',
+		hint: 'When your own job moves, or a day you could not make is covered.',
+		stop: 'rota change emails',
+		fallback: 'instant'
+	},
 	week: {
 		label: 'The week ahead',
 		hint: 'One email early in the week about what is coming.',

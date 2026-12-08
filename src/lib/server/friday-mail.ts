@@ -51,7 +51,7 @@ export function fridayRecipient(
 }
 
 /** A guardian's copy says who it is for in the subject; the email itself says it at the top. */
-function forGuardian(mail: Mail, child: string): Mail {
+export function forGuardian(mail: Mail, child: string): Mail {
 	return { ...mail, subject: `For ${child}: ${mail.subject}`.slice(0, 150) };
 }
 
