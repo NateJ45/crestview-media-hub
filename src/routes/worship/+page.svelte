@@ -88,7 +88,7 @@
 								.unreadElsewhere} new for everyone on the News page.{/if}
 					</p>
 				{/if}
-				<p class="more"><a href="/worship/news">All news</a></p>
+				<p class="more pa-links"><a href="/worship/news">All news</a></p>
 			</Card>
 
 			{#if data.myEvents.length}
@@ -123,7 +123,7 @@
 					</p>
 				{/if}
 				{#if data.canEditGuides}
-					<p class="more"><a href="/admin/wiki">Edit the guides</a></p>
+					<p class="more pa-links"><a href="/admin/wiki">Edit the guides</a></p>
 				{/if}
 			</Card>
 
@@ -166,12 +166,6 @@
 		margin: 0;
 		padding: var(--s-3) var(--s-5);
 		border-top: 1px solid var(--ln);
-	}
-	/* A link the size of its words fails the 24px target check (WCAG 2.5.8): give it a tap height. */
-	.more a {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--tap);
 	}
 	.calm-note {
 		color: var(--ink3);
