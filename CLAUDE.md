@@ -91,6 +91,10 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 - docs/REFERENCE.md "Creative emails". `server/creative-mail.ts`, Worker secret `CREATIVE_EMAILS` exactly `on` plus a hub sender; off writes and sends nothing. Only the pull sends: the shoot-week email (Wednesday, only with an open shoot) to people who may open the board, and alerts to Creative leads only. Once each by the guarded insert (keep it and its specs), first names only, never a Friday or monthly Creative email. Never create or set the secret, and never test on a real person (`MAIL_TEST_TO`).
 
+## Email design (2026-12-08)
+
+- Every hub email is blocks in `layout()` (`server/email-kit.ts`, DESIGN.md "Emails", docs/REFERENCE.md "Hub mail"): light and dark from the one `DARK` map, never its own HTML, no tracking, no script. Non-transactional emails carry the signed stop link (`mail-optout.ts`, `/go/stop`: the GET never writes, rows are undone never deleted) and their senders skip `stoppedFor`. Test sends go only to the signed-in person (`/admin/emails` `?/test`); samples are placeholders (`email-samples.ts`).
+
 ## Roster and Setup from the hub (built 2026-12-02, contract 1.8)
 
 - Coordinators change the Roster and a few Setup cells without opening the Sheet: `/admin/roster` ("Add someone", and Edit per person: On rota status, last Sunday, email, services, most a month) and `/admin/setup` (service names and times, the swap date, "Add a special service"). Capabilities `roster.edit` and `setup.edit` (coordinators and admins, never editors, church staff or worship roles). docs/REFERENCE.md "Roster and Setup edits".

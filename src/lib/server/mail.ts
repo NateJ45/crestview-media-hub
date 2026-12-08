@@ -35,6 +35,19 @@ export interface Mail {
 	fromName?: string;
 	/** A short kind ("sign-in", "enquiry"), sent as a Resend tag so its log can be filtered. Never a person. */
 	tag?: string;
+	/** The person's "stop these emails" page (https, the hub's own): sent as List-Unsubscribe.
+	 *  Only for emails a person may stop (the Friday reminder, the Creative emails), never sign-in. */
+	unsubscribe?: string;
+	/** Calendar files and the like, small (MAIL_LIMITS.attachment each). The relay drops them. */
+	attachments?: MailAttachment[];
+}
+
+export interface MailAttachment {
+	/** "sunday.ics": letters, digits, dots and dashes only. */
+	filename: string;
+	contentType: 'text/calendar';
+	/** The file's text (UTF-8). */
+	content: string;
 }
 
 export type MailTransport = 'api' | 'relay';
@@ -46,7 +59,14 @@ export type MailResult =
 /** Resend's send endpoint. One address, fixed: never from a setting. */
 export const MAIL_API_URL = 'https://api.resend.com/emails';
 /** The same limits as the script's relay (contract 1.14), so a mail fits either transport. */
-export const MAIL_LIMITS = { to: 200, subject: 150, text: 20_000, html: 100_000 } as const;
+export const MAIL_LIMITS = {
+	to: 200,
+	subject: 150,
+	text: 20_000,
+	html: 100_000,
+	attachment: 20_000,
+	attachments: 3
+} as const;
 const TIMEOUT_MS = 10_000;
 
 /** A bare address, or "Name <address>" with a short plain name. */
@@ -85,6 +105,14 @@ export const hubSends = (env: MailEnv, kind: 'signin' | 'enquiry'): boolean =>
 const escHtml = (s: string) =>
 	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** A plain banner across the top of a test copy, inside its <body> so the email still renders. */
+export function withBanner(html: string, line: string): string {
+	const banner =
+		`<div style="background:#fff3bf;color:#3b2f00;padding:10px 16px;font-family:Arial,sans-serif;font-size:14px;line-height:20px;text-align:center">` +
+		`${escHtml(line)}</div>`;
+	return /<body[^>]*>/.test(html) ? html.replace(/<body[^>]*>/, (m) => m + banner) : banner + html;
+}
+
 /** The test-mode copy: to the test address, tagged, saying who it was for. */
 export function inTestMode(mail: Mail, to: string): Mail {
 	const line = `TEST MODE: this would have gone to ${mail.to}.`;
@@ -92,11 +120,10 @@ export function inTestMode(mail: Mail, to: string): Mail {
 		to,
 		fromName: mail.fromName,
 		tag: mail.tag,
+		attachments: mail.attachments,
 		subject: `[TEST] ${mail.subject}`.slice(0, MAIL_LIMITS.subject),
 		text: `${line}\n\n${mail.text}`,
-		html:
-			`<p style="background:#fff3bf;color:#3b2f00;padding:8px 12px;font-family:sans-serif">` +
-			`${escHtml(line)}</p>${mail.html}`
+		html: withBanner(mail.html, line)
 	};
 }
 
@@ -111,7 +138,15 @@ function fits(mail: Mail): boolean {
 		mail.text.length > 0 &&
 		mail.text.length <= MAIL_LIMITS.text &&
 		mail.html.length > 0 &&
-		mail.html.length <= MAIL_LIMITS.html
+		mail.html.length <= MAIL_LIMITS.html &&
+		(!mail.unsubscribe || /^https:\/\/[^\s<>"]+$/.test(mail.unsubscribe)) &&
+		(mail.attachments ?? []).length <= MAIL_LIMITS.attachments &&
+		(mail.attachments ?? []).every(
+			(a) =>
+				/^[a-z0-9][a-z0-9.-]{0,60}$/i.test(a.filename) &&
+				a.content.length > 0 &&
+				a.content.length <= MAIL_LIMITS.attachment
+		)
 	);
 }
 
@@ -121,6 +156,27 @@ export function fromAs(from: string, name?: string): string {
 	if (!name) return f;
 	const address = /<([^<>]+)>$/.exec(f)?.[1] ?? f;
 	return `"${name.replace(/["\\<>\r\n]/g, '')}" <${address}>`;
+}
+
+/**
+ * The extra headers of one send. X-Entity-Ref-ID is new every time, so Gmail never threads two
+ * sign-in codes (or two Friday reminders) into one conversation. List-Unsubscribe points at the
+ * person's own "stop these emails" page. No List-Unsubscribe-Post: one-click (RFC 8058) is a
+ * cross-site form POST with no Origin, which SvelteKit refuses, so advertising it would make a
+ * mail app's button fail quietly (docs/REFERENCE.md "Hub mail").
+ */
+export function mailHeaders(mail: Pick<Mail, 'unsubscribe'>): Record<string, string> {
+	return {
+		'X-Entity-Ref-ID': crypto.randomUUID(),
+		...(mail.unsubscribe ? { 'List-Unsubscribe': `<${mail.unsubscribe}>` } : {})
+	};
+}
+
+/** UTF-8 text as base64, for an attachment. */
+export function base64(text: string): string {
+	let bin = '';
+	for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
+	return btoa(bin);
 }
 
 export interface MailDeps {
@@ -156,6 +212,16 @@ export async function sendMail(
 					html: mail.html,
 					...(mail.tag && /^[a-z0-9_-]{1,40}$/.test(mail.tag)
 						? { tags: [{ name: 'kind', value: mail.tag }] }
+						: {}),
+					headers: mailHeaders(mail),
+					...(mail.attachments?.length
+						? {
+								attachments: mail.attachments.map((a) => ({
+									filename: a.filename,
+									content: base64(a.content),
+									content_type: a.contentType
+								}))
+							}
 						: {})
 				}),
 				signal: AbortSignal.timeout(TIMEOUT_MS)

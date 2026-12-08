@@ -5,12 +5,15 @@
 	// form (the Show button), so it works without JavaScript.
 	import { goto } from '$app/navigation';
 	import { Button, Card, Field, Menu } from '#lib/components/ui/index.js';
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
 	import { longDate } from '#lib/team.js';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
+	let testing = $state(false);
+	const testBusy = (v: boolean) => (testing = v);
 
 	const kinds = [
 		{ value: 'wednesday', label: 'Wednesday' },
@@ -64,6 +67,13 @@
 	{/snippet}
 	{#snippet before()}
 		{#if data.linkNote}<p class="measure" role="note">{data.linkNote}</p>{/if}
+		<!-- Every hub email with placeholder words, to the signed-in leader's own address only. -->
+		<form method="POST" action="?/test" class="cluster" use:busyEnhance={{ busy: testBusy }}>
+			<Button type="submit" variant="quiet" icon="mail" busy={testing}>
+				Send me a test of each email
+			</Button>
+			{#if form?.test}<p class="measure" role="status">{form.test}</p>{/if}
+		</form>
 	{/snippet}
 	{#snippet grid()}
 		{#if !data.date || !data.person}

@@ -1,11 +1,17 @@
 import { env } from 'cloudflare:workers';
-import { todayIso } from '#lib/server/db.js';
+import { audit, todayIso } from '#lib/server/db.js';
 import { loadEmailPreview } from '#lib/server/email-preview-data.js';
 import { requireCan } from '#lib/server/guards.js';
-import type { PageServerLoad } from './$types';
+import { fail } from '@sveltejs/kit';
+import { isBareEmail } from '#lib/contact-link.js';
+import { SAMPLE_KINDS, sampleMail } from '#lib/server/email-samples.js';
+import { mailTransport, sendMail, withBanner } from '#lib/server/mail.js';
+import { publicOrigin } from '#lib/server/origin.js';
+import { LIMITS, hit, limitKey } from '#lib/server/signin-limits.js';
+import type { Actions, PageServerLoad } from './$types';
 
 // The admin layout guards this page (coordinators only) before this load runs. Previews only:
-// nothing here sends an email.
+// nothing in the load sends an email (the one action below sends test copies to the leader).
 export const load: PageServerLoad = async ({ url, locals, depends }) => {
 	requireCan(locals, 'emails.edit', url);
 	requireCan(locals, 'rota.read', url);
@@ -17,4 +23,32 @@ export const load: PageServerLoad = async ({ url, locals, depends }) => {
 		today: todayIso(),
 		url
 	});
+};
+
+// "Send me a test of each" (docs/REFERENCE.md "Hub mail"): every hub email,
+// drawn with placeholder data (email-samples.ts), to the signed-in leader's OWN address only: never
+// a form field, never anyone else. Subjects say [TEST]. A few an hour; the audit keeps counts only.
+export const actions: Actions = {
+	test: async ({ locals, url }) => {
+		requireCan(locals, 'emails.edit', url);
+		const to = (locals.user?.email ?? '').trim().toLowerCase();
+		if (!isBareEmail(to))
+			return fail(400, { test: 'Your sign-in has no email address to send to.' });
+		if (!mailTransport(env)) return fail(409, { test: 'The hub has no mail sender switched on.' });
+		if (!(await hit(env.DB, await limitKey('test-mail', to), LIMITS.testMailPerPerson)))
+			return fail(429, { test: 'That is enough tests for this hour. Try again later.' });
+		const origin = publicOrigin(env) || url.origin;
+		let sent = 0;
+		for (const kind of SAMPLE_KINDS) {
+			const m = sampleMail(kind, to, origin);
+			const res = await sendMail(env, {
+				...m,
+				subject: `[TEST] ${m.subject}`.slice(0, 150),
+				html: withBanner(m.html, 'TEST: placeholder words, sent only to you.')
+			});
+			if (res.ok) sent++;
+		}
+		await audit(env.DB, locals.rota || 'app', 'emails:test', { sent, of: SAMPLE_KINDS.length });
+		return { test: `Sent ${sent} of ${SAMPLE_KINDS.length} test emails to your own address.` };
+	}
 };

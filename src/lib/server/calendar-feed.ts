@@ -401,3 +401,13 @@ export async function buildFeed(
 		...mine
 	]);
 }
+
+/** One person's jobs on one Sunday as a calendar file (the Friday reminder's attachment), or
+ *  null with no job. The same events as their feed carries for that day. */
+export function cardCalendar(
+	card: Parameters<typeof calendarEvents>[0],
+	now = new Date()
+): string | null {
+	if (!card.jobs.length) return null;
+	return oneEventCalendar((stamp) => calendarEvents(card, stamp).join('\r\n') || null, now);
+}

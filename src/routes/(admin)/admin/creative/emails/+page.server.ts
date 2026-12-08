@@ -13,6 +13,7 @@ import {
 	shootWeekMail,
 	weekFrom
 } from '#lib/server/creative-mail.js';
+import { emailHero } from '#lib/server/email-hero.js';
 import { requireLead } from '#lib/server/guards.js';
 import { publicOrigin } from '#lib/server/origin.js';
 import type { PageServerLoad } from './$types';
@@ -24,10 +25,11 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const today = churchTime(now).day;
 	const origin = publicOrigin(env) || url.origin;
 	const from = weekFrom(today);
-	const [week, readers, alerts] = await Promise.all([
+	const [week, readers, alerts, hero] = await Promise.all([
 		loadWeek(env.DB, from),
 		creativeReaders(env.DB, env),
-		creativeAlerts(env.DB, new Date(now.getTime() - 48 * 3600_000).toISOString(), today)
+		creativeAlerts(env.DB, new Date(now.getTime() - 48 * 3600_000).toISOString(), today),
+		emailHero(env.DB, origin, 'shoot-week')
 	]);
 	const people = readers
 		.filter((r) => r.rota)
@@ -41,7 +43,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		text: m.text,
 		html: m.html
 	});
-	const mail = reader ? shootWeekMail(week, reader, origin) : null;
+	const mail = reader ? shootWeekMail(week, reader, origin, { hero }) : null;
 	return {
 		on: creativeEmailsOn(env),
 		from,

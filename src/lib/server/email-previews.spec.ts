@@ -42,8 +42,8 @@ const links = {
 
 function expectSafe(p: EmailPreview) {
 	expect(p.html).not.toMatch(/<script/i);
-	expect(p.html).toContain('<meta name="color-scheme" content="light">');
-	expect(p.html).toContain('<meta name="supported-color-schemes" content="light">');
+	expect(p.html).toContain('<meta name="color-scheme" content="light dark">');
+	expect(p.html).toContain('<meta name="supported-color-schemes" content="light dark">');
 	for (const s of [p.subject, p.preheader, p.html, p.text]) expect(s).not.toContain('—');
 }
 
@@ -84,7 +84,7 @@ describe('Friday', () => {
 	it('lists jobs with room, arrive-by and the row note', () => {
 		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
 		expect(p.subject).toBe('Your jobs this Sunday, November 22');
-		expect(p.text).toContain("HI SAM, YOU'RE ON THIS SUNDAY");
+		expect(p.text).toContain("Hi Sam, you're on this Sunday");
 		expect(p.text).toContain('- Sound, Traditional, 9:30 am, Main Sanctuary');
 		expect(p.text).toContain('Arrive by 8:45 am.');
 		expect(p.text).toContain('Note: Bring the long cable');
@@ -140,16 +140,78 @@ describe('Monthly', () => {
 });
 
 describe('logo', () => {
-	it('uses the Media Team logo when given one, with no typed label', () => {
-		const logo = 'https://hub.example.test/email/media-team-logo.png';
-		const p = buildFriday({ name: 'Sam', row, jobs: [job], links, logo })!;
-		expect(p.html).toContain(`<img src="${logo}" alt="Crestview Media Team"`);
-		expect(p.html).not.toContain('>Media Team</td>');
+	it('uses the on-dark Media Team logo from the hub, with its size', () => {
+		const origin = 'https://hub.example.test';
+		const p = buildFriday({ name: 'Sam', row, jobs: [job], links, origin })!;
+		expect(p.html).toContain(
+			`<img src="${origin}/email/media-team-logo-ondark.png" alt="Crestview Media Team" width="176" height="43"`
+		);
 	});
-	it('falls back to the church logo and the label', () => {
+	it('types the team name when the email has no hub address', () => {
 		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
-		expect(p.html).toContain('alt="Crestview Presbyterian Church"');
-		expect(p.html).toContain('>Media Team</td>');
+		expect(p.html).not.toContain('<img');
+		expect(p.html).toContain('Crestview Media Team</span>');
+	});
+});
+
+describe('the email design system (2026-12-08)', () => {
+	const origin = 'https://hub.example.test';
+	const fri = () =>
+		buildFriday({
+			name: 'Sam',
+			row,
+			jobs: [job],
+			links,
+			origin,
+			extras: {
+				hero: {
+					src: `${origin}/photos/x-1200.jpg`,
+					alt: 'A "wide" view',
+					width: 1200,
+					height: 676
+				},
+				unsubscribe: `${origin}/go/stop/tok`
+			}
+		})!;
+	it('carries the dark palette for prefers-color-scheme and Outlook.com', () => {
+		const p = fri();
+		expect(p.html).toContain('@media (prefers-color-scheme:dark)');
+		expect(p.html).toMatch(/\.k-card\{background-color:#121D22!important;/);
+		expect(p.html).toMatch(/\[data-ogsc\] \.k-ink\{color:#E9EFF2!important;\}/);
+		expect(p.html).toMatch(/\[data-ogsb\] \.k-bg\{background-color:#0B1418!important;\}/);
+		// The band and the primary button keep their colour under Gmail's inversion.
+		expect(p.html).toContain('background-image:linear-gradient(120deg,#1F3B47');
+		expect(p.html).toContain('u+.body .g-dif{background:#000;mix-blend-mode:difference;}');
+	});
+	it('draws Outlook buttons in VML and the rest as block links', () => {
+		const p = fri();
+		expect(p.html).toContain('<v:roundrect');
+		expect(p.html).toContain(`href="${links.checklist}" style="height:48px;`);
+	});
+	it('shows the hero with its size and words, escaped', () => {
+		const p = fri();
+		expect(p.html).toContain(
+			`<img src="${origin}/photos/x-1200.jpg" alt="A &quot;wide&quot; view" width="600" height="338"`
+		);
+	});
+	it('puts the stop link in the foot and the plain text', () => {
+		const p = fri();
+		expect(p.html).toContain(`href="${origin}/go/stop/tok"`);
+		expect(p.text).toContain(`Stop these emails: ${origin}/go/stop/tok`);
+	});
+	it('gives Gmail a go-to button as microdata, never a script', () => {
+		const p = fri();
+		expect(p.html).toContain('itemtype="http://schema.org/ViewAction"');
+		expect(p.html).toContain(`<link itemprop="target" href="${links.checklist}">`);
+		expect(p.html).not.toMatch(/<script/i);
+	});
+	it('leaves the go-to button out when the link is not filled in', () => {
+		const p = buildFriday({ name: 'Sam', row, jobs: [job], links: {}, origin })!;
+		expect(p.html).not.toContain('ViewAction');
+	});
+	it('says who a guardian copy is for', () => {
+		const p = buildFriday({ name: 'Sam', row, jobs: [job], links, forChild: 'Alex' })!;
+		expect(p.text).toContain('This email is for Alex. You get it as their guardian.');
 	});
 });
 
@@ -287,14 +349,15 @@ describe('pictures, bars and shortcuts (2026-12-03)', () => {
 describe('tap targets (2026-12-03)', () => {
 	it('makes every button a block link, so the whole surface opens it', () => {
 		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
-		const anchors = p.html.match(/<a href="[^"]*" style="display:block;padding[^"]*"/g) ?? [];
+		const anchors =
+			p.html.match(/<a href="[^"]*" class="[^"]*" style="display:block;padding[^"]*"/g) ?? [];
 		expect(anchors.length).toBe(2);
 		expect(p.html).not.toContain('display:inline-block');
 	});
 	it("shows I can't make it as an outlined button, not a small link", () => {
 		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
 		expect(p.html).toMatch(
-			/border:2px solid #274755[^>]*><a href="https:\/\/hub\.example\.test\/go\/cant\/abc"/
+			/border:2px solid #1F3B47[^>]*><a href="https:\/\/hub\.example\.test\/go\/cant\/abc"/
 		);
 	});
 	it('puts job details one to a line', () => {
@@ -318,7 +381,7 @@ describe('tap targets (2026-12-03)', () => {
 			origin: 'https://hub.example.test'
 		})!;
 		expect(p.html).toMatch(
-			/<a href="https:\/\/hub\.example\.test\/my\/help" style="display:block;text-decoration:none;/
+			/<a href="https:\/\/hub\.example\.test\/my\/help" class="k-soft" style="display:block;text-decoration:none;/
 		);
 	});
 });

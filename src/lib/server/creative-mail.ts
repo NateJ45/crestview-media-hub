@@ -19,10 +19,28 @@ import { churchTime, isQuiet } from '#lib/push-rules.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { CREATIVE_SLOT_KEYS, type CreativeSlotKey, type Person } from '#lib/rota-types.js';
 import { addDays, listPeople, servicesInRange } from './db.js';
-import { esc, firstName, monthDay } from './email-previews.js';
+import { oneEventCalendar, shootEvent } from './calendar-feed.js';
+import {
+	button,
+	eventCard,
+	eyebrow,
+	fineprint,
+	firstName,
+	layout,
+	monthDay,
+	note,
+	para,
+	sectionTitle,
+	title,
+	type HeroPicture,
+	type MailBlock
+} from './email-kit.js';
 import { childFirstName, guardianAddress, linksOfChild } from './guardians.js';
 import { mailTransport, sendMail, type Mail, type MailDeps, type MailEnv } from './mail.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
+import { emailHero } from './email-hero.js';
+import { stopKey, stopLink, stoppedFor } from './mail-optout.js';
+import type { Shoot } from '#lib/shoots.js';
 import { listShoots } from './shoots.js';
 import { accessByEmail, accessForChild } from './sign-in-access.js';
 
@@ -38,6 +56,8 @@ const RETRY_GAP_MS = 15 * 60_000;
 const ALERT_WITHIN_MS = 48 * 60 * 60_000;
 
 export interface CreativeMailEnv extends MailEnv, OriginEnv {
+	/** Signs the "stop these emails" links (mail-optout.ts); unset = no link. */
+	LINK_SECRET?: string;
 	CREATIVE_EMAILS?: string;
 	ADMIN_EMAILS?: string;
 }
@@ -157,6 +177,8 @@ export interface Week {
 	from: string;
 	shoots: WeekShoot[];
 	slots: WeekSlot[];
+	/** The shoots as stored, for a reader's own calendar file. Absent in hand-made weeks. */
+	source?: Shoot[];
 }
 
 /** The next Wednesday on or after `day` (YYYY-MM-DD). */
@@ -171,6 +193,7 @@ export async function loadWeek(db: D1Database, from: string): Promise<Week> {
 	const [shoots, services] = await Promise.all([listShoots(db), servicesInRange(db, from, to)]);
 	return {
 		from,
+		source: shoots.filter((s) => s.status === 'open' && s.date >= from && s.date <= to),
 		shoots: shoots
 			.filter((s) => s.status === 'open' && s.date >= from && s.date <= to)
 			.map((s) => ({
@@ -191,82 +214,144 @@ export async function loadWeek(db: D1Database, from: string): Promise<Week> {
 }
 
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
-const clock = (t: string) => {
-	const [h, m] = t.split(':').map(Number);
-	return `${h % 12 || 12}:${String(m || 0).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
-};
 
-interface Block {
-	text: string;
-	link?: { href: string; label: string };
+/** What a Creative email can also carry: a hero picture and the reader's "stop these" page. */
+export interface CreativeExtras {
+	hero?: HeroPicture | null;
+	unsubscribe?: string;
 }
 
-function creativeMail(to: string, subject: string, blocks: Block[], child?: string): Mail {
-	const all: Block[] = child
-		? [{ text: `This email is for ${child}. You get it as their guardian.` }, ...blocks]
+/** One Creative email on the hub's email design (email-kit.ts). A guardian copy says who it is for. */
+function creativeMail(
+	to: string,
+	subject: string,
+	blocks: MailBlock[],
+	o: {
+		origin: string;
+		label: string;
+		preheader: string;
+		footNote: string;
+		tag: string;
+		child?: string;
+		extras?: CreativeExtras;
+		action?: { url: string; name: string };
+	}
+): Mail {
+	const s = oneLine(o.child ? `For ${o.child}: ${subject}` : subject).slice(0, 150);
+	const all = o.child
+		? [note(`This email is for ${o.child}. You get it as their guardian.`), ...blocks]
 		: blocks;
+	const { html, text } = layout({
+		subject: s,
+		preheader: o.preheader,
+		origin: o.origin,
+		label: o.label,
+		blocks: all,
+		hero: o.extras?.hero,
+		footNote: o.footNote,
+		unsubscribe: o.extras?.unsubscribe,
+		action: o.origin ? o.action : undefined
+	});
 	return {
 		to,
 		fromName: CREATIVE_FROM_NAME,
-		subject: oneLine(child ? `For ${child}: ${subject}` : subject).slice(0, 150),
-		text: all.map((b) => (b.link ? `${b.text}\n${b.link.href}` : b.text)).join('\n\n'),
-		html:
-			`<div style="font-family:Geist,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1b1b1b">` +
-			all
-				.map(
-					(b) =>
-						`<p style="white-space:pre-line">${esc(b.text)}` +
-						(b.link ? `<br><a href="${esc(b.link.href)}">${esc(b.link.label)}</a>` : '') +
-						`</p>`
-				)
-				.join('') +
-			`</div>`
+		subject: s,
+		text,
+		html,
+		tag: o.tag,
+		...(o.extras?.unsubscribe ? { unsubscribe: o.extras.unsubscribe } : {})
 	};
 }
 
+/** The reader's own shoots this week as one calendar file, or null when they hold no spot. */
+export function shootWeekCalendar(
+	week: Week,
+	reader: CreativeReader,
+	now = new Date()
+): string | null {
+	if (!reader.rota || !week.source?.length) return null;
+	const mine = week.source.filter((s) => s.claims.some((c) => c.person === reader.rota));
+	if (!mine.length) return null;
+	return oneEventCalendar(
+		(stamp) =>
+			mine
+				.map((s) => shootEvent(s, reader.rota, stamp))
+				.filter((e): e is string => e !== null)
+				.join('\r\n') || null,
+		now
+	);
+}
+
 /** The shoot-week email for one reader, or null in a week with no shoot. */
-export function shootWeekMail(week: Week, reader: CreativeReader, origin: string): Mail | null {
+export function shootWeekMail(
+	week: Week,
+	reader: CreativeReader,
+	origin: string,
+	extras: CreativeExtras = {}
+): Mail | null {
 	if (!week.shoots.length) return null;
 	const me = key(reader.rota);
 	const hello = reader.rota ? firstName(reader.rota) : '';
 	const n = week.shoots.length;
 	const mine = week.slots.filter((s) => me && key(s.person) === me);
-	return creativeMail(
-		reader.to,
-		n === 1
-			? `This week's shoot: ${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}`
-			: `${n} shoots this week`,
-		[
-			{
-				text: `${hello ? `Hi ${hello}. ` : ''}${n === 1 ? 'There is a shoot' : 'There are shoots'} this week.`
-			},
-			...week.shoots.map((s) => ({
-				text: [
-					`${s.title}`,
-					`${monthDay(s.date)}, ${clock(s.start)}${s.place ? `, ${s.place}` : ''}`,
+	const board = origin ? `${origin}/my/shoots` : '';
+	const ics = shootWeekCalendar(week, reader);
+	const blocks: MailBlock[] = [
+		eyebrow('Shoot week'),
+		title(n === 1 ? 'A shoot this week' : `${n} shoots this week`),
+		para(
+			`${hello ? `Hi ${hello}. ` : ''}${n === 1 ? 'There is a shoot' : 'There are shoots'} this week. Claim a spot on the shoot board: find the shoot and pick Photo or Video.`
+		),
+		...week.shoots.map((s) =>
+			eventCard({
+				date: s.date,
+				start: s.start,
+				title: s.title,
+				place: s.place,
+				mine: !!me && s.people.includes(me),
+				status:
 					me && s.people.includes(me)
 						? 'You have a spot on this one.'
 						: s.spots === 0
 							? 'All spots are taken.'
 							: `${s.spots} ${s.spots === 1 ? 'spot' : 'spots'} open.`
-				].join('\n')
-			})),
-			{
-				text: 'To claim a spot, open the shoot board, find the shoot and pick Photo or Video.',
-				link: { href: `${origin}/my/shoots`, label: 'Open the shoot board' }
-			},
-			...(mine.length
-				? [
-						{
-							text: `Your Sunday: ${mine
-								.map((s) => `${SLOT_INFO[s.job].job} on ${monthDay(s.date)}`)
-								.join(', ')}.`
-						}
-					]
-				: [])
-		],
-		reader.child
+			})
+		),
+		...(board ? [button('Open the shoot board', board, { arrow: true })] : []),
+		...(ics ? [fineprint('Your shoots are in the calendar file with this email.')] : []),
+		...(mine.length
+			? [
+					sectionTitle('Your Sunday'),
+					para(mine.map((s) => `${SLOT_INFO[s.job].job} on ${monthDay(s.date)}`).join(', ') + '.')
+				]
+			: [])
+	];
+	const mail = creativeMail(
+		reader.to,
+		n === 1
+			? `This week's shoot: ${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}`
+			: `${n} shoots this week`,
+		blocks,
+		{
+			origin,
+			label: 'Creative team',
+			preheader:
+				n === 1
+					? `${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}. Claim a spot on the shoot board.`
+					: 'Claim a spot on the shoot board.',
+			footNote: "You get this because you're on the Crestview Media Creative team.",
+			tag: 'shoot-week',
+			child: reader.child,
+			extras,
+			action: board ? { url: board, name: 'Open the shoot board' } : undefined
+		}
 	);
+	return ics
+		? {
+				...mail,
+				attachments: [{ filename: 'shoots.ics', contentType: 'text/calendar', content: ics }]
+			}
+		: mail;
 }
 
 // ---------- leader alerts ----------
@@ -364,10 +449,38 @@ export async function creativeAlerts(
 	];
 }
 
-export const alertMail = (a: Alert, to: string, origin: string): Mail =>
-	creativeMail(to, a.subject, [
-		{ text: a.text, link: { href: `${origin}${a.path}`, label: 'Open the hub' } }
-	]);
+const ALERT_WORDS: Record<Alert['kind'], string> = {
+	cant: 'Cover needed',
+	away: 'Away clash',
+	fault: 'Problem reported',
+	form: 'New answer'
+};
+
+export const alertMail = (
+	a: Alert,
+	to: string,
+	origin: string,
+	extras: CreativeExtras = {}
+): Mail =>
+	creativeMail(
+		to,
+		a.subject,
+		[
+			eyebrow(ALERT_WORDS[a.kind]),
+			title(a.subject),
+			para(a.text),
+			...(origin ? [button('Open the hub', `${origin}${a.path}`, { arrow: true })] : [])
+		],
+		{
+			origin,
+			label: 'Creative leaders',
+			preheader: a.text,
+			footNote: 'You get this as a leader of the Crestview Media Creative team.',
+			tag: 'creative-alert',
+			extras,
+			action: { url: `${origin}${a.path}`, name: 'Open the hub' }
+		}
+	);
 
 // ---------- once each ----------
 
@@ -469,13 +582,27 @@ export async function runCreativeMail(
 						.all<{ kind: string; ref: string }>()
 				: { results: [] };
 			const seen = new Set(results.map((r) => `${r.kind} ${r.ref}`));
+			const stopped = alerts.length ? await stoppedFor(db, 'creative-alerts') : new Set<string>();
 			for (const a of alerts) {
 				if (seen.has(`${a.kind} ${a.ref}`)) continue;
 				for (const to of leads) {
 					if (left <= 0) return sent;
+					if (stopped.has(stopKey(to))) continue;
 					if (!(await claim(db, a.kind, a.ref, to, now))) continue;
 					left--;
-					if (await deliver(db, env, a.kind, a.ref, to, alertMail(a, to, origin), deps)) sent++;
+					const unsubscribe = await stopLink(env, origin, to, 'creative-alerts');
+					if (
+						await deliver(
+							db,
+							env,
+							a.kind,
+							a.ref,
+							to,
+							alertMail(a, to, origin, { unsubscribe }),
+							deps
+						)
+					)
+						sent++;
 				}
 			}
 		}
@@ -483,9 +610,16 @@ export async function runCreativeMail(
 		if (t.weekday === WEEK_WEEKDAY && t.hour >= WEEK_FROM_HOUR && t.hour < WEEK_TO_HOUR) {
 			const week = await loadWeek(db, t.day);
 			if (!week.shoots.length) return sent;
-			for (const reader of await creativeReaders(db, env)) {
+			const [readers, stopped, hero] = await Promise.all([
+				creativeReaders(db, env),
+				stoppedFor(db, 'shoot-week'),
+				emailHero(db, origin, 'shoot-week')
+			]);
+			for (const reader of readers) {
 				if (left <= 0) break;
-				const mail = shootWeekMail(week, reader, origin);
+				if (stopped.has(stopKey(reader.person))) continue;
+				const unsubscribe = await stopLink(env, origin, reader.person, 'shoot-week');
+				const mail = shootWeekMail(week, reader, origin, { hero, unsubscribe });
 				if (!mail || !(await claim(db, 'week', t.day, reader.person, now))) continue;
 				left--;
 				if (await deliver(db, env, 'week', t.day, reader.person, mail, deps)) sent++;

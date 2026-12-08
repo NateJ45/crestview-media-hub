@@ -42,6 +42,9 @@ export function signInMail(i: {
 	url: string;
 	code?: string;
 	child?: string;
+	/** The reader's first name, only when the address is on the Roster (auth.ts already decided
+	 *  the email goes out at all, so it reveals nothing to whoever typed the address). */
+	name?: string;
 	/** auth.ts LINK_SECONDS and CODE_SECONDS, passed in so this file stays free of Better Auth. */
 	linkSeconds: number;
 	codeSeconds: number;
@@ -57,13 +60,14 @@ export function signInMail(i: {
 	const preheader = i.code
 		? `Your code is ${i.code}. It works once, for ${codeMinutes} minutes.`
 		: `The link works for ${minutes} minutes.`;
+	const hello = !child && i.name ? oneLine(i.name) : '';
 	const blocks: MailBlock[] = [
 		eyebrow(child ? 'Guardian sign-in' : 'Sign in'),
 		title(child ? `${child} is signing in` : 'Your sign-in code'),
 		para(
 			child
 				? `${child} asked to sign in to the Crestview Media hub. If that is right, give them this code, or open the button on their device.`
-				: 'Type this code on the sign-in screen to open the Crestview Media hub.'
+				: `${hello ? `Hello ${hello}, type` : 'Type'} this code on the sign-in screen to open the Crestview Media hub.`
 		),
 		...(i.code
 			? [
@@ -85,6 +89,7 @@ export function signInMail(i: {
 		preheader,
 		origin: originOf(i.url),
 		blocks,
+		action: { url: i.url, name: child ? `Sign ${child} in` : 'Sign in' },
 		footNote: child
 			? `You get this as ${child}'s guardian on the hub.`
 			: 'You get this because someone asked to sign in with this address.'
@@ -121,6 +126,7 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 		preheader: `${name} would like to try ${what}.`,
 		origin,
 		blocks,
+		...(board ? { action: { url: board, name: 'Open the board' } } : {}),
 		footNote: `You get this as a leader of the ${team}.`
 	});
 	return { to, subject, text, html, tag: 'enquiry' };
@@ -166,5 +172,23 @@ export async function enquiryRecipients(db: D1Database, saved: SavedEnquiry): Pr
 	} catch (e) {
 		console.error('[mail] enquiry recipients not read', (e as Error).name);
 		return [];
+	}
+}
+
+/**
+ * The first name of the Roster row with this address, for the sign-in email's "Hello". Empty for
+ * anyone off the Roster (a grant, an admin). The email only goes out to an address auth.ts already
+ * admitted, so the greeting tells nobody anything new. Never throws.
+ */
+export async function rosterFirstName(db: D1Database, email: string): Promise<string> {
+	try {
+		const row = await db
+			.prepare(`SELECT rota FROM people WHERE lower(trim(email)) = ? LIMIT 1`)
+			.bind(email.trim().toLowerCase())
+			.first<{ rota: string }>();
+		const first = (row?.rota ?? '').trim().split(/\s+/)[0] ?? '';
+		return /^[\p{L}][\p{L}'-]{0,29}$/u.test(first) ? first : '';
+	} catch {
+		return '';
 	}
 }
