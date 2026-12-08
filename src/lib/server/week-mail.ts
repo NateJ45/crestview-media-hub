@@ -2,12 +2,12 @@
 // (MAIL_WEEK), the two-days-before reminder for a special service (MAIL_SPECIAL), and the Friday
 // standby and learning note (with MAIL_FRIDAY). One per person, built by the same builder the
 // previews and POST /api/emails use. Each switches on only after the script's own trigger is removed.
+import { extraBlocks } from './member-blocks.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { churchTime } from '#lib/push-rules.js';
 import type { Person, Service } from '#lib/rota-types.js';
 import { jobsOf, longDate } from '#lib/team.js';
 import { addDays, servicesInRange } from './db.js';
-import { button, para } from './email-kit.js';
 import { buildEmailFor, emailCopyFor } from './email-preview-data.js';
 import { KINDS, linksFor, type GoEnv } from './go-links.js';
 import { kindOn, sendToMember, startRun, type MemberMailEnv, type Run } from './member-mail.js';
@@ -116,7 +116,7 @@ async function extras(run: Run, row: Service): Promise<number> {
 						preheader: line,
 						label: 'This Sunday',
 						heading,
-						blocks: [para(line), button('Open this Sunday', `${links.origin}/my/this-sunday`)],
+						blocks: extraBlocks({ origin: links.origin, date: row.date, kind, line }),
 						why: 'You get this because your name is on this Sunday.',
 						links
 					})

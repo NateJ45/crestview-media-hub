@@ -337,6 +337,7 @@ Leaders change the hub's emails themselves at `/admin/emails`: "Every email" lis
 - **Test:** one `[TEST]` copy with the saved words and made-up details, to the signed-in leader's own address only (12 an hour). "Send me a test of each email" uses the published words.
 - **Send now:** the Wednesday email, the Monday summary and next three months only. The press records an ask (`email_send_now`, one guarded insert, 12 hours between asks); the pull sends it between 9 am and 8 pm and drops it after a day. Once-only claims still hold, so nobody who had that one gets it again. Audit rows hold the kind and the ask's id.
 - The "Monthly update" is sent by the Sheet's script, so only its words and picture are here.
+- **Invite a friend** (card on `/admin/emails`, `emails.manage`): the band's heading, line, button words and on/off, `documents` kind `email` slug `share` over `src/lib/email-share.ts`. Team emails only.
 
 ## Leaders desks (per-team leaders, built 2026-12-06)
 

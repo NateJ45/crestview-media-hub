@@ -44,7 +44,7 @@ describe('the editable words', () => {
 		expect(readEmailCopy('monthly', { subject: 'Hi {month}', intro: 7 })).toEqual({
 			subject: 'Hi {month}',
 			intro: '',
-			closing: ''
+			closing: EMAIL_DEFAULTS.monthly.closing
 		});
 	});
 	it('refuses an empty, long or multi-line subject and unknown curly words', () => {

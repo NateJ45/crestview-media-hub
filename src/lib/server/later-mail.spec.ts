@@ -63,7 +63,7 @@ describe('later mail', () => {
 		expect(await run({ MAIL_DATES: 'on' }, at('2027-03-24'))).toBe(0);
 		expect(await run({ MAIL_DATES: 'on' }, at('2027-03-25'))).toBe(1);
 		expect(sent()[0].to).toEqual(['sam@example.org']);
-		expect(sent()[0].text).toContain('2027-04-04');
+		expect(sent()[0].text).toContain('April 4');
 		expect(await run({ MAIL_DATES: 'on' }, at('2027-03-25'))).toBe(0);
 	});
 

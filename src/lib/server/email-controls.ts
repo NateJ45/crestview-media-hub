@@ -12,7 +12,9 @@ import {
 	type Words
 } from '#lib/email-controls.js';
 import { EMAIL_TEMPLATE_KIND } from '#lib/email-templates.js';
+import { readShare, SHARE_SLUG, type ShareWords } from '#lib/email-share.js';
 import { getPublished } from './documents.js';
+import type { ShareBlock } from './email-kit.js';
 
 export const COOLDOWN_HOURS = 12;
 
@@ -63,6 +65,23 @@ export async function publishedWords(db: D1Database, key: ControlKey): Promise<W
 		console.error('[mail] words not read', (e as Error).name);
 		return null;
 	}
+}
+
+/** The invite band's words as saved, or the built-in ones. Never throws. */
+export async function shareWords(db: D1Database): Promise<ShareWords> {
+	try {
+		const live = await getPublished(db, EMAIL_TEMPLATE_KIND, SHARE_SLUG);
+		return readShare(live?.meta);
+	} catch (e) {
+		console.error('[mail] invite words not read', (e as Error).name);
+		return readShare(null);
+	}
+}
+
+/** The invite band for a team email, or null when leaders have it off. */
+export async function publishedShare(db: D1Database): Promise<ShareBlock | null> {
+	const { on, ...block } = await shareWords(db);
+	return on ? block : null;
 }
 
 export interface SendNowState {

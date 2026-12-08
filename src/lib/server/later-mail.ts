@@ -1,6 +1,8 @@
 // The leaders' summary and the emails that come round on a date (docs/REFERENCE.md "Member
 // emails"). Called only from the 5-minute pull, each behind its own switch, through sendToMember.
 // The summary carries counts and kinds only, never a name.
+import { awayBlocks, cantBlocks, datesBlocks, leadersBlocks, yearBlocks } from './member-blocks.js';
+import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
@@ -8,7 +10,7 @@ import { churchTime } from '#lib/push-rules.js';
 import { jobsOf } from '#lib/team.js';
 import { addDays, servicesInRange } from './db.js';
 import { feedLinks } from './calendar-feed.js';
-import { button, fineprint, para, type MailBlock } from './email-kit.js';
+import { type MailBlock } from './email-kit.js';
 import {
 	kindOn,
 	sendToMember,
@@ -102,12 +104,14 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 				person: p.rota,
 				setting: 'leaders',
 				essential: true,
-				subject: `${SLOT_INFO[d.slot as keyof typeof SLOT_INFO]?.job ?? 'A job'} is open on ${d.date}`,
+				subject: `${SLOT_INFO[d.slot as keyof typeof SLOT_INFO]?.job ?? 'A job'} is open on ${monthDay(d.date)}`,
 				label: 'Leaders',
-				blocks: (origin) => [
-					para('Someone cannot make it.'),
-					button('Find cover', `${origin}/admin`)
-				],
+				blocks: (origin) =>
+					cantBlocks({
+						origin,
+						date: d.date,
+						job: SLOT_INFO[d.slot as keyof typeof SLOT_INFO]?.job ?? 'A job'
+					}),
 				why: 'You get this as a leader.'
 			});
 		if (hour < run.controls.leaders.hour || !run.controls.leaders.enabled) continue;
@@ -115,10 +119,10 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 		if (!items.length) continue;
 		const counts = new Map<string, number>();
 		for (const i of items) counts.set(i.kind, (counts.get(i.kind) ?? 0) + 1);
-		const month: MailBlock[] = [];
+		let month = '';
 		if (day.endsWith('-01')) {
 			const rows = await servicesInRange(db, day, addDays(day, 31));
-			month.push(para(`Coming up this month: ${rows.length} services on the rota.`));
+			month = `Coming up this month: ${rows.length} services on the rota.`;
 		}
 		sent += await post(run, {
 			kind: 'leaders',
@@ -128,11 +132,7 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 			essential: true,
 			subject: `${items.length} waiting on you`,
 			label: 'Leaders',
-			blocks: (origin) => [
-				...[...counts].map(([kind, n]) => para(`${kind}: ${n}`)),
-				...month,
-				button('Open Needs you', `${origin}/admin`)
-			],
+			blocks: (origin) => leadersBlocks({ origin, counts: [...counts], month }),
 			why: 'You get this as a leader, on mornings when something is waiting.'
 		});
 	}
@@ -156,7 +156,9 @@ async function dates(run: Run, env: LaterEnv, forced: boolean): Promise<number> 
 	for (const p of onRota(run)) {
 		const lines = rows.flatMap((r) => {
 			const jobs = jobsOf(r, p.rota);
-			return jobs.length ? [`${r.date}: ${jobs.map((j) => SLOT_INFO[j.slot].job).join(', ')}`] : [];
+			return jobs.length
+				? [{ date: r.date, jobs: jobs.map((j) => SLOT_INFO[j.slot].job).join(', ') }]
+				: [];
 		});
 		const withDates = mine && lines.length > 0;
 		if (!withDates && !poster) continue;
@@ -170,11 +172,12 @@ async function dates(run: Run, env: LaterEnv, forced: boolean): Promise<number> 
 			label: 'Rota',
 			blocks: async (origin) => {
 				const feed = withDates ? await feedLinks(env, db, p.rota, undefined, now.getTime()) : null;
-				return [
-					...(withDates ? lines.slice(0, 40).map((l) => para(l)) : []),
-					button('See the month to print', `${origin}/my/rota/month?month=${month}`),
-					...(feed ? [fineprint(`Your calendar feed: ${feed.https}`)] : [])
-				];
+				return datesBlocks({
+					origin,
+					month,
+					dates: withDates ? lines.slice(0, 40) : [],
+					feed: feed?.https
+				});
 			},
 			why: 'You get this because you are on the rota.'
 		});
@@ -195,10 +198,7 @@ async function away(run: Run, env: LaterEnv): Promise<number> {
 			essential: true,
 			subject: 'Any dates you will be away?',
 			label: 'Rota',
-			blocks: (origin) => [
-				para('Add them now and the next draft leaves them free.'),
-				button('Add away dates', `${origin}/my/availability`)
-			],
+			blocks: (origin) => awayBlocks({ origin }),
 			why: 'You get this four times a year while you are on the rota.'
 		});
 	return sent;
@@ -221,13 +221,7 @@ async function yearEnd(run: Run): Promise<number> {
 			essential: true,
 			subject: `Thank you for ${year}`,
 			label: 'Thank you',
-			blocks: () => [
-				para(
-					served === 1
-						? 'You served one Sunday this year. Thank you.'
-						: `You served ${served} Sundays this year. Thank you.`
-				)
-			],
+			blocks: (origin) => yearBlocks({ origin, year, served }),
 			why: 'You get this once a year.'
 		});
 	}

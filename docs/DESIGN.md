@@ -2673,6 +2673,8 @@ parts shown in their place as the locked block "The hub writes this part" (`cont
 
 ## Emails (2026-12-08)
 
+**Warm and complete** (2026-12-08): what is inside each member email lives in `server/member-blocks.ts`, drawn by both the senders and the test samples. Every team email gives its detail (the date card and job row where there is a day, an event card for shoots and meetings), its button or two, and one plain line of thanks. The frame shows the label once (over the title), puts two buttons side by side (stacked on a phone), writes the church's address and phone as quiet links of its own, and adds the invite band ("Know someone who'd enjoy this?", the `/try` address from the hub's origin, a `mailto:` share button, no tracking) to team emails only: never sign-in, enquiry or leaders' alerts.
+
 **Email controls** (`/admin/emails/<kind>`): a "Sending" card (switch, day, time, test, Send now behind a `ConfirmSheet`), then the words beside the preview. A leader's picture replaces the built-in hero; their opening sits under the heading and their closing at the end. `EmailPreview` has a Light and Dark choice that forces the email's own dark rules.
 
 Every email the hub builds comes from `src/lib/server/email-kit.ts`: the sign-in and enquiry emails, the Creative shoot-week email and alerts, the hub Friday reminder, and the Wednesday, Friday and monthly emails the previews show and `POST /api/emails` hands the script. A new email is blocks inside `layout()`, never its own HTML. docs/REFERENCE.md "Hub mail" has the sending side.

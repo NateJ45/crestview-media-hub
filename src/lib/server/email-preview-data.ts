@@ -5,6 +5,7 @@
 // sends an email. On /admin/emails real one-tap links are signed only when the chosen person
 // is the signed-in viewer (a coordinator must not be able to mint a working "I'll be there"
 // link for someone else).
+import { publishedShare } from './email-controls.js';
 import { onRota } from './admin-data.js';
 import { readerFor, pinnedForEmail } from './announcements.js';
 import {
@@ -175,7 +176,8 @@ export async function buildEmailFor(
 			(await emailHero(db, i.assets || origin, i.kind)),
 		unsubscribe: i.unsubscribe,
 		settings: i.settings,
-		assets: i.assets
+		assets: i.assets,
+		share: await publishedShare(db)
 	};
 	const row: PreviewRow = {
 		date: i.row.date,

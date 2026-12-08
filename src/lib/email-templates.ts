@@ -35,9 +35,21 @@ export interface EmailCopy {
 }
 
 export const EMAIL_DEFAULTS: Record<EmailKind, EmailCopy> = {
-	wednesday: { subject: 'This Sunday, {date}', intro: '', closing: '' },
-	friday: { subject: 'Your jobs this Sunday, {date}', intro: '', closing: '' },
-	monthly: { subject: 'The Media Team in {month}', intro: '', closing: '' }
+	wednesday: {
+		subject: 'This Sunday, {date}',
+		intro: '',
+		closing: 'Thanks for being on the team.'
+	},
+	friday: {
+		subject: 'Your jobs this Sunday, {date}',
+		intro: '',
+		closing: 'Thanks for serving this Sunday.'
+	},
+	monthly: {
+		subject: 'The Media Team in {month}',
+		intro: '',
+		closing: 'Thank you for all you give to our Sundays.'
+	}
 };
 
 /** The words that fill themselves in, with what they say in the editor. */

@@ -12,6 +12,12 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	let saving = $state(false);
+	const saveBusy = (v: boolean) => (saving = v);
+	let invite = $state({ on: true, heading: '', line: '', button: '' });
+	$effect.pre(() => {
+		invite = { ...data.share };
+	});
 	let testing = $state(false);
 	const testBusy = (v: boolean) => (testing = v);
 
@@ -79,6 +85,25 @@
 					</Card>
 				{/each}
 			</AutoGrid>
+			<Card title="Invite a friend" label="Invite block">
+				<p class="measure">
+					Sits at the foot of team emails with a link to Try a Sunday. Never in sign-in, enquiry or
+					leaders' alerts.
+				</p>
+				<form method="POST" action="?/share" class="stack" use:busyEnhance={{ busy: saveBusy }}>
+					<label class="cluster">
+						<input type="checkbox" name="on" value="1" bind:checked={invite.on} />
+						Show it in team emails
+					</label>
+					<Field label="Heading" id="inv-h" name="heading" bind:value={invite.heading} />
+					<Field type="textarea" label="Line" id="inv-l" name="line" bind:value={invite.line} />
+					<Field label="Button words" id="inv-b" name="button" bind:value={invite.button} />
+					<div class="cluster">
+						<Button type="submit" variant="secondary" busy={saving}>Save</Button>
+						{#if form?.share}<p role="status">{form.share}</p>{/if}
+					</div>
+				</form>
+			</Card>
 		{/if}
 		{#if data.linkNote}<p class="measure" role="note">{data.linkNote}</p>{/if}
 		<!-- Every hub email with placeholder words, to the signed-in leader's own address only. -->

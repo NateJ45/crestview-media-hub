@@ -13,6 +13,8 @@
 // (mail.ts): off, nothing is read, written or sent. Called only from the 5-minute pull and never
 // throws. Each email is claimed by one guarded insert first, so it goes once. Never logs a name,
 // an address or a body. Words carry first names only.
+import { publishedShare } from './email-controls.js';
+import type { ShareBlock } from './email-kit.js';
 import { dueNow, type Words } from '#lib/email-controls.js';
 import { fillTokens, paragraphs } from '#lib/email-templates.js';
 import { publishedWords, readControls } from './email-controls.js';
@@ -229,6 +231,8 @@ export interface CreativeExtras {
 	assets?: string;
 	/** The leaders' own subject, opening and closing (email-controls.ts). */
 	words?: Words | null;
+	/** The invite band: the shoot week only, never a leader's alert. */
+	share?: ShareBlock | null;
 }
 
 /** One Creative email on the hub's email design (email-kit.ts). A guardian copy says who it is for. */
@@ -269,6 +273,7 @@ function creativeMail(
 		label: o.label,
 		blocks: all,
 		hero: o.extras?.hero,
+		share: o.extras?.share,
 		assets: o.extras?.assets,
 		footNote: o.footNote,
 		unsubscribe: o.extras?.unsubscribe,
@@ -348,7 +353,8 @@ export function shootWeekMail(
 					sectionTitle('Your Sunday'),
 					para(mine.map((s) => `${SLOT_INFO[s.job].job} on ${monthDay(s.date)}`).join(', ') + '.')
 				]
-			: [])
+			: []),
+		para('Thank you for helping people see what God is doing here.', { muted: true })
 	];
 	const mail = creativeMail(
 		reader.to,
@@ -659,6 +665,7 @@ export async function runCreativeMail(
 				if (stopped.has(stopKey(reader.person))) continue;
 				const unsubscribe = await stopLink(env, origin, reader.person, 'week');
 				const mail = shootWeekMail(week, reader, origin, {
+					share: await publishedShare(db),
 					words,
 					hero,
 					unsubscribe,
