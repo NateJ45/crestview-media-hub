@@ -64,6 +64,8 @@ export interface PreviewLinks {
 export interface EmailExtras {
 	hero?: HeroPicture | null;
 	unsubscribe?: string;
+	/** The logo's address for a preview inside the hub (email-kit.ts `assets`). */
+	assets?: string;
 }
 
 type Block = MailBlock;
@@ -122,6 +124,7 @@ function shell(
 		label: o.label,
 		blocks,
 		hero: o.extras?.hero,
+		assets: o.extras?.assets,
 		footNote: FOOTER,
 		unsubscribe: o.extras?.unsubscribe,
 		action

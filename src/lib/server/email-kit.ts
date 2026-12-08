@@ -486,6 +486,9 @@ export interface MailLayout {
 	footNote?: string;
 	/** A "stop these emails" page for this person and kind; also sent as List-Unsubscribe. */
 	unsubscribe?: string;
+	/** Where the logo is fetched from, when not `origin`: a preview inside the hub uses the page's own
+	 *  address, so it draws before a deploy and on a machine that cannot reach the live hub. */
+	assets?: string;
 	/** The person's email settings page ("Manage email settings" in the foot). */
 	settings?: string;
 	/** Gmail's go-to button beside the subject (schema.org ViewAction, as microdata). */
@@ -499,7 +502,7 @@ const WIDTH = 600;
 export function layout(m: MailLayout): { html: string; text: string } {
 	const body = m.blocks.map((b) => b.html).join('\n');
 	const logo = m.origin
-		? `<img src="${esc(m.origin)}${EMAIL_LOGO_PATH}" alt="${esc(TEAM_NAME)}" width="${LOGO_W}" height="${LOGO_H}" style="display:block;border:0;width:${LOGO_W}px;height:${LOGO_H}px;">`
+		? `<img src="${esc(m.assets || m.origin)}${EMAIL_LOGO_PATH}" alt="${esc(TEAM_NAME)}" width="${LOGO_W}" height="${LOGO_H}" style="display:block;border:0;width:${LOGO_W}px;height:${LOGO_H}px;">`
 		: `<span style="font-family:${FONT};font-size:17px;line-height:24px;font-weight:700;color:#ffffff;"><span class="g-scr"><span class="g-dif">${esc(TEAM_NAME)}</span></span></span>`;
 	const label = m.label
 		? `<td align="right" valign="middle" class="k-hide-sm" style="font-family:${FONT};font-size:12px;line-height:16px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:${C.bandInk};">${esc(m.label)}</td>`

@@ -219,6 +219,8 @@ const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
 export interface CreativeExtras {
 	hero?: HeroPicture | null;
 	unsubscribe?: string;
+	/** The logo's address for a preview inside the hub (email-kit.ts `assets`). */
+	assets?: string;
 }
 
 /** One Creative email on the hub's email design (email-kit.ts). A guardian copy says who it is for. */
@@ -248,6 +250,7 @@ function creativeMail(
 		label: o.label,
 		blocks: all,
 		hero: o.extras?.hero,
+		assets: o.extras?.assets,
 		footNote: o.footNote,
 		unsubscribe: o.extras?.unsubscribe,
 		action: o.origin ? o.action : undefined

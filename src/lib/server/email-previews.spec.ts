@@ -219,6 +219,17 @@ describe('the email design system (2026-12-08)', () => {
 			'Manage email settings'
 		);
 	});
+	it('a preview inside the hub takes its logo from the page, its links from the hub', () => {
+		const { html } = layout({
+			subject: 'S',
+			preheader: 'P',
+			origin,
+			assets: 'http://127.0.0.1:5173',
+			blocks: []
+		});
+		expect(html).toContain('src="http://127.0.0.1:5173/email/media-team-logo-ondark.png"');
+		expect(html).toContain(`href="${origin}"`);
+	});
 	it('gives Gmail a go-to button as microdata, never a script', () => {
 		const p = fri();
 		expect(p.html).toContain('itemtype="http://schema.org/ViewAction"');

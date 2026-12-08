@@ -141,6 +141,8 @@ export interface BuildInput {
 	unsubscribe?: string;
 	/** A guardian's copy of a Friday reminder: the child's first name. */
 	child?: string;
+	/** Pictures from here instead of PUBLIC_ORIGIN: the in-hub preview's own address. */
+	assets?: string;
 }
 
 /** One person's email for one row: the email, or why there is none (Friday, nothing on). */
@@ -167,8 +169,9 @@ export async function buildEmailFor(
 	const logo = `${origin}${EMAIL_LOGO_PATH}`;
 	// The same picture in the preview as in what is sent (email-hero.ts).
 	const extras = {
-		hero: await emailHero(db, origin, i.kind),
-		unsubscribe: i.unsubscribe
+		hero: await emailHero(db, i.assets || origin, i.kind),
+		unsubscribe: i.unsubscribe,
+		assets: i.assets
 	};
 	const row: PreviewRow = {
 		date: i.row.date,
@@ -317,7 +320,9 @@ export async function loadEmailPreview(
 		today: opts.today,
 		url: opts.url,
 		links,
-		copy: opts.copy
+		copy: opts.copy,
+		// The preview is drawn inside the hub: pictures from this page's own address.
+		assets: opts.url.origin
 	});
 	return { ...base, date: next.date, linkNote, ...built };
 }

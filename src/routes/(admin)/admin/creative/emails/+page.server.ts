@@ -29,7 +29,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		loadWeek(env.DB, from),
 		creativeReaders(env.DB, env),
 		creativeAlerts(env.DB, new Date(now.getTime() - 48 * 3600_000).toISOString(), today),
-		emailHero(env.DB, origin, 'shoot-week')
+		emailHero(env.DB, url.origin, 'shoot-week')
 	]);
 	const people = readers
 		.filter((r) => r.rota)
@@ -43,7 +43,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		text: m.text,
 		html: m.html
 	});
-	const mail = reader ? shootWeekMail(week, reader, origin, { hero }) : null;
+	const mail = reader ? shootWeekMail(week, reader, origin, { hero, assets: url.origin }) : null;
 	return {
 		on: creativeEmailsOn(env),
 		from,
@@ -53,7 +53,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		preview: mail ? strip(mail) : null,
 		alerts: alerts.map((a) => ({
 			key: `${a.kind} ${a.ref}`,
-			...strip(alertMail(a, 'lead@example.org', origin))
+			...strip(alertMail(a, 'lead@example.org', origin, { assets: url.origin }))
 		}))
 	};
 };
