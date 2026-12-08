@@ -148,6 +148,13 @@ What stays on the old host, on purpose:
 - Static files (`/_app/`, `/share/`, `/email/`, `/photos/`): the assets binding answers them before
   the Worker runs, so emails sent before the move still load their logo.
 
+The Worker's edge cache does not tell the two hosts apart: once the new address's home page is
+kept, the old address is answered with that copy before the Worker runs, so the 301 never
+happens for a kept public page (seen 2026-12-08). The browser finishes the job: `hooks.client.ts`
+calls `oldAddressMove` (`src/lib/old-address.ts`), and a page on a `*.workers.dev` host whose
+canonical address is elsewhere replaces itself with the same path there. Only `workers.dev`, so
+localhost and dev builds (which carry the live canonical) never jump.
+
 Sessions do not move with the redirect (cookies belong to a host): people sign in once on the new
 address. Bookmarks, old email links (`/go/...`) and calendar feed links (`/cal/...`) land on the
 same page there.

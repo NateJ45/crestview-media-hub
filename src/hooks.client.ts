@@ -10,8 +10,16 @@ import { invalidateAll, preloadData } from '$app/navigation';
 import { navigating } from '$app/state';
 import { WARM_PATHS, createInstantFetch } from '#lib/instant.js';
 import { keepViewOnSubmit } from '#lib/forms/keep-view.js';
+import { oldAddressMove } from '#lib/old-address.js';
 
 if (typeof window !== 'undefined') {
+	// A cached public page served on the old address moves to the new one (src/lib/old-address.ts).
+	const moveTo = oldAddressMove(
+		new URL(location.href),
+		document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href
+	);
+	if (moveTo) location.replace(moveTo);
+
 	keepViewOnSubmit();
 
 	const nativeFetch = window.fetch.bind(window);
