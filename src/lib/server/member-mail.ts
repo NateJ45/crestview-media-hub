@@ -1,0 +1,194 @@
+// The one sender for member emails (docs/EMAIL-PLAN.md "Rules for every email", docs/REFERENCE.md
+// "Member emails"). A caller says who, what and which setting; this decides whether and where:
+// the person's setting, quiet hours, the daily cap shared with phone notifications, the hub-wide
+// ceiling, the under-18 recipient rule, once only, and the stop and settings links. Called only from
+// the 5-minute pull. Never throws, never logs a name, address, subject or body.
+import { DAILY_CAP, churchTime, isQuiet } from '#lib/push-rules.js';
+import type { Person } from '#lib/rota-types.js';
+import type { EmailSetting } from '#lib/email-settings.js';
+import { listPeople } from './db.js';
+import { fridayRecipient, forGuardian } from './friday-mail.js';
+import { guardianAddress, linksOfChild, childFirstName } from './guardians.js';
+import { choicesFor, oneClickLink, stopKey, stopLink } from './mail-optout.js';
+import { mailTransport, sendMail, type Mail, type MailDeps, type MailEnv } from './mail.js';
+import { publicOrigin, type OriginEnv } from './origin.js';
+
+/** Non-essential member emails in one church day, below the mail service's own daily limit, so
+ *  sign-in codes always have room. */
+export const DAY_CEILING = 70;
+export const MAX_TRIES = 3;
+export const FROM_NAME = 'Crestview Media Team';
+
+export type MemberMailEnv = MailEnv & OriginEnv & { LINK_SECRET?: string; REALTIME_URL?: string };
+
+/** A switch is on only when exactly "on", with the mail service (never the script relay). */
+export const kindOn = (env: MailEnv, value: string | undefined): boolean =>
+	value === 'on' && mailTransport(env) === 'api';
+
+export interface Links {
+	origin: string;
+	unsubscribe?: string;
+	oneClick?: string;
+	settings?: string;
+}
+
+export interface Outgoing {
+	/** member_mail's kind, also the tag in the mail service's log. */
+	kind: string;
+	/** What makes it once only, within the kind and person. */
+	ref: string;
+	/** The rota name the email is about. */
+	person: string;
+	/** null = cannot be turned off, ignores the daily cap and quiet hours. */
+	setting: EmailSetting | null;
+	/** Who gets it when the person has a linked guardian: both, or the guardian only. */
+	guardian?: 'copy' | 'instead';
+	/** The line it becomes in the weekly email. */
+	digest: { title: string; line: string; path: string };
+	build: (links: Links) => Omit<Mail, 'to'> | Promise<Omit<Mail, 'to'>>;
+}
+
+export type Outcome = 'sent' | 'digest' | 'held' | 'off' | 'once' | 'no-address' | 'failed';
+
+export interface Run {
+	db: D1Database;
+	env: MemberMailEnv;
+	now: Date;
+	origin: string;
+	people: Person[];
+	deps: MailDeps;
+}
+
+export async function startRun(
+	db: D1Database,
+	env: MemberMailEnv,
+	now: Date,
+	deps: MailDeps = {}
+): Promise<Run | null> {
+	const origin = publicOrigin(env);
+	if (!origin || mailTransport(env) !== 'api') return null;
+	return { db, env, now, origin, deps, people: await listPeople(db) };
+}
+
+/** The addresses for one person: their own, else the Roster's guardian; a linked guardian too. */
+export async function recipientsFor(
+	run: Run,
+	rota: string,
+	guardian?: 'copy' | 'instead'
+): Promise<{ to: string; child?: string }[]> {
+	const person = run.people.find((p) => stopKey(p.rota) === stopKey(rota));
+	if (!person) return [];
+	const own = fridayRecipient(person, run.people);
+	if (!guardian) return own ? [own] : [];
+	const linked: { to: string; child: string }[] = [];
+	for (const link of await linksOfChild(run.db, person.rota)) {
+		const to = await guardianAddress(run.db, link);
+		if (to) linked.push({ to: to.toLowerCase(), child: childFirstName(person.rota) });
+	}
+	if (guardian === 'instead' && linked.length) return linked;
+	const all = [...(own ? [own] : []), ...linked];
+	return all.filter((r, i) => all.findIndex((x) => x.to === r.to) === i);
+}
+
+/** Today's capped emails and phone notifications, for one person. */
+const USED = `(SELECT COUNT(*) FROM member_mail WHERE day = ?4 AND person = ?3 AND capped = 1)
+	+ (SELECT COUNT(*) FROM push_sends WHERE day = ?4 AND lower(person) = ?3)`;
+const CEILING = `(SELECT COUNT(*) FROM member_mail WHERE day = ?4 AND capped = 1)`;
+
+export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
+	const { db, env, now } = run;
+	try {
+		const person = stopKey(item.person);
+		// A test send is claimed apart, so switching test mode off still reaches people.
+		const kind = env.MAIL_TEST_TO?.trim() ? `${item.kind}-test` : item.kind;
+		const day = churchTime(now).day;
+		const choice = item.setting ? (await choicesFor(db, person))[item.setting] : 'instant';
+		if (choice === 'off') return 'off';
+		const seen = await db
+			.prepare(`SELECT state, tries FROM member_mail WHERE kind = ? AND ref = ? AND person = ?`)
+			.bind(kind, item.ref, person)
+			.first<{ state: string; tries: number }>();
+		if (seen && !(seen.state === 'failed' && seen.tries < MAX_TRIES)) return 'once';
+		const readers = await recipientsFor(run, item.person, item.guardian);
+		if (!readers.length) return 'no-address';
+		if (choice === 'weekly') return await toDigest(run, kind, item, person, day);
+		if (item.setting && isQuiet(now)) return 'held';
+
+		const capped = item.setting ? 1 : 0;
+		const claim = await db
+			.prepare(
+				`INSERT INTO member_mail (kind, ref, person, state, capped, day, created_at)
+				 SELECT ?1, ?2, ?3, 'sending', ?5, ?4, ?6
+				 WHERE ?5 = 0 OR (${USED} < ?7 AND ${CEILING} < ?8)
+				 ON CONFLICT (kind, ref, person) DO UPDATE SET state = 'sending', tries = tries + 1, day = ?4
+				 WHERE member_mail.state = 'failed' AND member_mail.tries < ?9`
+			)
+			.bind(
+				kind,
+				item.ref,
+				person,
+				day,
+				capped,
+				now.toISOString(),
+				DAILY_CAP,
+				DAY_CEILING,
+				MAX_TRIES
+			)
+			.run();
+		if (!claim.meta.changes) return await toDigest(run, kind, item, person, day);
+
+		const unsubscribe = item.setting
+			? await stopLink(env, run.origin, person, item.setting)
+			: undefined;
+		const mail = await item.build({
+			origin: run.origin,
+			unsubscribe,
+			oneClick: oneClickLink(env, unsubscribe),
+			settings: item.setting ? `${run.origin}/my/settings#email` : undefined
+		});
+		let ok = false;
+		for (const reader of readers) {
+			const base: Mail = { fromName: FROM_NAME, tag: item.kind, ...mail, to: reader.to };
+			const result = await sendMail(
+				env,
+				reader.child ? forGuardian(base, reader.child) : base,
+				run.deps
+			);
+			ok = result.ok || ok;
+		}
+		await db
+			.prepare(`UPDATE member_mail SET state = ? WHERE kind = ? AND ref = ? AND person = ?`)
+			.bind(ok ? 'sent' : 'failed', kind, item.ref, person)
+			.run();
+		return ok ? 'sent' : 'failed';
+	} catch (e) {
+		console.error(`[member mail] ${item.kind} did not send`, (e as Error).name);
+		return 'failed';
+	}
+}
+
+async function toDigest(
+	run: Run,
+	kind: string,
+	item: Outgoing,
+	person: string,
+	day: string
+): Promise<Outcome> {
+	const r = await run.db
+		.prepare(
+			`INSERT OR IGNORE INTO member_mail (kind, ref, person, state, day, created_at, title, line, path)
+			 VALUES (?, ?, ?, 'digest', ?, ?, ?, ?, ?)`
+		)
+		.bind(
+			kind,
+			item.ref,
+			person,
+			day,
+			run.now.toISOString(),
+			item.digest.title,
+			item.digest.line,
+			item.digest.path
+		)
+		.run();
+	return r.meta.changes ? 'digest' : 'once';
+}

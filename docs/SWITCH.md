@@ -117,6 +117,15 @@ The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative ema
 
 The script still writes Photo and Video lines into its own emails until "Creative rota in the hub" is on. Way back: `npx wrangler secret delete CREATIVE_EMAILS`; no deploy needed.
 
+## Rota change and cover emails (`MAIL_ROTA`, `MAIL_COVER`, built 2026-12-08, off)
+
+The script sends neither of these, so there is no trigger to remove. Needs the mail service, and `LINK_SECRET` for the cover buttons.
+
+1. `npx wrangler secret put MAIL_TEST_TO` (your own address), then `npx wrangler secret put MAIL_COVER` and `MAIL_ROTA`, each `on`. Change one job on a far Sunday and wait about 20 minutes.
+2. `npx wrangler secret delete MAIL_TEST_TO`.
+
+Way back: `npx wrangler secret delete` the switch.
+
 ## Friday reminder from the hub (`MAIL_FRIDAY`, built 2026-12-06, off)
 
 The hub sends the short Friday reminder itself (docs/REFERENCE.md "Friday reminder from the hub"). Needs the mail service ("Hub mail", steps 1 to 3; the relay does not count) and `LINK_SECRET`.

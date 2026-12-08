@@ -20,6 +20,7 @@ import { runHubEvents } from '#lib/server/hub-run.js';
 import { runPullLines } from '#lib/server/chat-lines.js';
 import { runCreativeMail } from '#lib/server/creative-mail.js';
 import { runFridayMail } from '#lib/server/friday-mail.js';
+import { runSundayMail } from '#lib/server/sunday-mail.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
 import { retryEnquiryEmails } from '#lib/server/enquiry-notify.js';
 import { refreshVerseCache } from '#lib/server/bible-api.js';
@@ -87,6 +88,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(runCreativeMail(env.DB, env));
 		// The Friday reminder from the hub (MAIL_FRIDAY on only; never throws, once each).
 		waitUntil(runFridayMail(env.DB, env));
+		// Rota change and cover emails (MAIL_ROTA, MAIL_COVER on only; never throws, once each).
+		waitUntil(runSundayMail(env.DB, env));
 		// Away dates, hub first (AWAY_HUB on): once a day, count where the hub and the Sheet
 		// differ. Changes nothing on either side, never throws.
 		waitUntil(maybeCheckAway(env.DB, awayHubOn(env)));

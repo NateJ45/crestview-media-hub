@@ -1,0 +1,239 @@
+// The rota emails (docs/EMAIL-PLAN.md): "your Sunday changed" (MAIL_ROTA), the cover ask and "it is
+// covered" (MAIL_COVER). From the 5-minute pull only; every send goes through member-mail.ts.
+// Nothing here names another person: not who took a job, not who was asked.
+import type { Service } from '#lib/rota-types.js';
+import { SLOT_INFO } from '#lib/admin-info.js';
+import { SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
+import { jobsOf, longDate } from '#lib/team.js';
+import { signAskToken } from './ask-link.js';
+import { addDays, servicesInRange } from './db.js';
+import { button, eyebrow, fineprint, layout, para, title, type MailBlock } from './email-kit.js';
+import {
+	kindOn,
+	sendToMember,
+	startRun,
+	type Links,
+	type MemberMailEnv,
+	type Run
+} from './member-mail.js';
+import type { Mail, MailDeps } from './mail.js';
+
+export type SundayMailEnv = MemberMailEnv & { MAIL_ROTA?: string; MAIL_COVER?: string };
+
+/** A change waits this long, so several edits to one Sunday make one email. */
+export const SETTLE_MINUTES = 15;
+/** Older changes are never sent: switching on must not replay a week. */
+export const LOOK_BACK_HOURS = 24;
+
+const ago = (now: Date, minutes: number) =>
+	new Date(now.getTime() - minutes * 60_000).toISOString();
+
+export function memberEmail(i: {
+	subject: string;
+	preheader: string;
+	label: string;
+	heading: string;
+	blocks: MailBlock[];
+	why: string;
+	links: Links;
+}): Omit<Mail, 'to'> {
+	const { html, text } = layout({
+		subject: i.subject,
+		preheader: i.preheader,
+		origin: i.links.origin,
+		label: i.label,
+		blocks: [eyebrow(i.label), title(i.heading), ...i.blocks],
+		footNote: i.why,
+		unsubscribe: i.links.unsubscribe,
+		settings: i.links.settings
+	});
+	return {
+		subject: i.subject.slice(0, 150),
+		html,
+		text,
+		...(i.links.unsubscribe ? { unsubscribe: i.links.unsubscribe } : {}),
+		...(i.links.oneClick ? { oneClick: i.links.oneClick } : {})
+	};
+}
+
+const jobsLine = (row: Service | undefined, person: string) => {
+	const jobs = row ? jobsOf(row, person) : [];
+	return jobs.length
+		? `You are on: ${jobs.map((j) => SLOT_INFO[j.slot].job).join(', ')}.`
+		: 'You have no job that day now.';
+};
+
+async function rotaChanges(run: Run): Promise<number> {
+	const { db, now } = run;
+	const today = now.toISOString().slice(0, 10);
+	const { results } = await db
+		.prepare(
+			`SELECT person, date, title, detail, created_at FROM notifications
+			 WHERE kind = 'sunday' AND person <> '*' AND date >= ? AND created_at >= ?
+			 ORDER BY created_at`
+		)
+		.bind(today, ago(now, LOOK_BACK_HOURS * 60))
+		.all<{ person: string; date: string; title: string; detail: string; created_at: string }>();
+	const groups = new Map<string, typeof results>();
+	for (const r of results) {
+		const k = `${r.person}|${r.date}`;
+		groups.set(k, [...(groups.get(k) ?? []), r]);
+	}
+	let sent = 0;
+	for (const rows of groups.values()) {
+		const { person, date } = rows[0];
+		// Still being edited: wait for the next run.
+		if (rows[rows.length - 1].created_at > ago(now, SETTLE_MINUTES)) continue;
+		const last = await db
+			.prepare(
+				`SELECT MAX(substr(ref, 12)) AS at FROM member_mail
+				 WHERE kind LIKE 'rota%' AND person = ? AND substr(ref, 1, 10) = ?`
+			)
+			.bind(person.trim().toLowerCase(), date)
+			.first<{ at: string | null }>();
+		const fresh = rows.filter((r) => !last?.at || r.created_at > last.at);
+		if (!fresh.length) continue;
+		const services = await servicesInRange(db, date, date);
+		const now_ = jobsLine(
+			services.find((s) => s.id === date),
+			person
+		);
+		const heading = `Your ${longDate(date)} changed`;
+		const outcome = await sendToMember(run, {
+			kind: 'rota',
+			ref: `${date}:${fresh[fresh.length - 1].created_at}`,
+			person,
+			setting: 'rota',
+			guardian: 'copy',
+			digest: { title: heading, line: now_, path: '/my' },
+			build: (links) =>
+				memberEmail({
+					subject: heading,
+					preheader: now_,
+					label: 'Rota',
+					heading,
+					blocks: [
+						...fresh.map((r) => para(r.detail ? `${r.title}. ${r.detail}` : r.title)),
+						para(now_),
+						button('Open My Sundays', `${links.origin}/my`)
+					],
+					why: 'You get this because your own place on the rota changed.',
+					links
+				})
+		});
+		if (outcome === 'sent') sent++;
+	}
+	return sent;
+}
+
+const slotJob = (slot: string) =>
+	(SLOT_KEYS as readonly string[]).includes(slot) ? SLOT_INFO[slot as SlotKey].job : 'a job';
+
+async function coverAsks(run: Run, secret: string): Promise<number> {
+	const { db, now } = run;
+	const { results } = await db
+		.prepare(
+			`SELECT r.id, r.asked, r.slot, s.date FROM slot_requests r JOIN services s ON s.id = r.service_id
+			 WHERE r.status = 'open' AND r.expires_at > ?1 AND r.asked_at >= ?2 AND s.date >= ?3`
+		)
+		.bind(now.toISOString(), ago(now, LOOK_BACK_HOURS * 60), now.toISOString().slice(0, 10))
+		.all<{ id: string; asked: string; slot: string; date: string }>();
+	let sent = 0;
+	for (const ask of results) {
+		const job = slotJob(ask.slot);
+		const heading = `Can you cover ${job} on ${longDate(ask.date)}?`;
+		const outcome = await sendToMember(run, {
+			kind: 'cover-ask',
+			ref: ask.id,
+			person: ask.asked,
+			setting: null,
+			guardian: 'instead',
+			digest: { title: heading, line: '', path: '/my' },
+			build: async (links) => {
+				const page = `${links.origin}/go/ask/${await signAskToken(secret, ask.id)}`;
+				return memberEmail({
+					subject: heading,
+					preheader: 'Tap Yes or No. No sign-in needed.',
+					label: 'Cover',
+					heading,
+					blocks: [
+						para('A leader is asking you. Either answer is fine.'),
+						button('Yes, I can', `${page}?a=yes`),
+						button('No, not this time', `${page}?a=no`),
+						fineprint('Nothing is saved until you press the button on the page that opens.')
+					],
+					why: 'You get this because a leader asked you to cover.',
+					links
+				});
+			}
+		});
+		if (outcome === 'sent') sent++;
+	}
+	return sent;
+}
+
+async function covered(run: Run): Promise<number> {
+	const { db, now } = run;
+	const { results } = await db
+		.prepare(
+			`SELECT id, service_id, slot, person FROM declines
+			 WHERE returned_at IS NULL AND at >= ? ORDER BY at`
+		)
+		.bind(ago(now, 14 * 24 * 60))
+		.all<{ id: string; service_id: string; slot: string; person: string }>();
+	if (!results.length) return 0;
+	const today = now.toISOString().slice(0, 10);
+	const services = await servicesInRange(db, today, addDays(today, 90));
+	let sent = 0;
+	for (const d of results) {
+		const row = services.find((s) => s.id === d.service_id);
+		const holder = row?.slots[d.slot as SlotKey] ?? '';
+		if (!row || !holder || holder.trim().toLowerCase() === d.person.trim().toLowerCase()) continue;
+		const heading = `${longDate(row.date)} is covered`;
+		const line = `Your ${slotJob(d.slot)} job is taken care of. Nothing to do.`;
+		const outcome = await sendToMember(run, {
+			kind: 'covered',
+			ref: d.id,
+			person: d.person,
+			setting: 'rota',
+			guardian: 'copy',
+			digest: { title: heading, line, path: '/my' },
+			build: (links) =>
+				memberEmail({
+					subject: heading,
+					preheader: line,
+					label: 'Cover',
+					heading,
+					blocks: [para(line)],
+					why: 'You get this because you said you could not make it.',
+					links
+				})
+		});
+		if (outcome === 'sent') sent++;
+	}
+	return sent;
+}
+
+/** The 5-minute pull. Returns how many went. Never throws; with both switches off, does nothing. */
+export async function runSundayMail(
+	db: D1Database,
+	env: SundayMailEnv,
+	now = new Date(),
+	deps: MailDeps = {}
+): Promise<number> {
+	const rota = kindOn(env, env.MAIL_ROTA);
+	const cover = kindOn(env, env.MAIL_COVER);
+	if (!rota && !cover) return 0;
+	try {
+		const run = await startRun(db, env, now, deps);
+		if (!run) return 0;
+		let sent = 0;
+		if (cover && env.LINK_SECRET) sent += await coverAsks(run, env.LINK_SECRET);
+		if (cover) sent += await covered(run);
+		if (rota) sent += await rotaChanges(run);
+		return sent;
+	} catch (e) {
+		console.error('[sunday mail] did not run', (e as Error).name);
+		return 0;
+	}
+}
