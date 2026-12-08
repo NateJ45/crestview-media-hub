@@ -167,6 +167,12 @@
 		padding: var(--s-3) var(--s-5);
 		border-top: 1px solid var(--ln);
 	}
+	/* A link the size of its words fails the 24px target check (WCAG 2.5.8): give it a tap height. */
+	.more a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--tap);
+	}
 	.calm-note {
 		color: var(--ink3);
 		font-size: var(--t-sm);
