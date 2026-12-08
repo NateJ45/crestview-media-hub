@@ -67,13 +67,18 @@
 	{/snippet}
 	{#snippet before()}
 		{#if data.mayManage}
-			<Card title="Every email" label="Every email the hub sends">
-				<AutoGrid as="ul">
-					{#each data.emails as e (e.key)}
-						<ListRow href="/admin/emails/{e.key}" title={e.label} meta="{e.group} · {e.state}" />
-					{/each}
-				</AutoGrid>
-			</Card>
+			<!-- Every email the hub sends, a card to each group: its own controls open from its row. -->
+			<AutoGrid min="18rem" align="start">
+				{#each [...new Set(data.emails.map((e) => e.group))] as group (group)}
+					<Card title={group} label="{group} emails">
+						<ul class="ui-list">
+							{#each data.emails.filter((e) => e.group === group) as e (e.key)}
+								<ListRow href="/admin/emails/{e.key}" title={e.label} meta={e.state} />
+							{/each}
+						</ul>
+					</Card>
+				{/each}
+			</AutoGrid>
 		{/if}
 		{#if data.linkNote}<p class="measure" role="note">{data.linkNote}</p>{/if}
 		<!-- Every hub email with placeholder words, to the signed-in leader's own address only. -->
