@@ -290,11 +290,11 @@ Grant migration (step 6): teams replace the worship, Creative and youth grants. 
 
 The emails of docs/EMAIL-PLAN.md. Every one goes through `src/lib/server/member-mail.ts` (`sendToMember`), only from the 5-minute pull: the person's setting (`email_prefs`: instant, weekly, off), quiet hours (push's, 9 pm to 8 am), the daily cap shared with phone notifications (4; over it the item waits for the weekly email), a hub-wide ceiling of 70 a day so sign-in codes always fit, the guardian rule, and one claim in `member_mail` (migration 0189) so each goes once (a failed send up to 3 tries). `MAIL_TEST_TO` sends are claimed apart. Each kind needs its Worker secret exactly `on` and the mail service.
 
-| Switch | Email | Rules |
-| --- | --- | --- |
-| `MAIL_ROTA` | "Your Sunday <date> changed" | From the person's own `notifications` rows, after 15 quiet minutes, one per Sunday per burst of edits, nothing older than 24 hours. Setting "Rota changes". |
-| `MAIL_COVER` | "Can you cover <job> on <date>?" | Cannot be turned off, ignores quiet hours and the cap. A child with a linked guardian: the guardian only. Needs `LINK_SECRET`. |
-| `MAIL_COVER` | "<date> is covered" | To the person who could not make it, never saying who took it. Setting "Rota changes". |
+| Switch       | Email                            | Rules                                                                                                                                                       |
+| ------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAIL_ROTA`  | "Your Sunday <date> changed"     | From the person's own `notifications` rows, after 15 quiet minutes, one per Sunday per burst of edits, nothing older than 24 hours. Setting "Rota changes". |
+| `MAIL_COVER` | "Can you cover <job> on <date>?" | Cannot be turned off, ignores quiet hours and the cap. A child with a linked guardian: the guardian only. Needs `LINK_SECRET`.                              |
+| `MAIL_COVER` | "<date> is covered"              | To the person who could not make it, never saying who took it. Setting "Rota changes".                                                                      |
 
 **Answering without signing in** (`/go/ask/<token>`, `server/ask-link.ts`, signed `ask1.`): the GET shows Yes and No and writes nothing; the POST is `answerRequest`, so the claim, the "expected empty" write and the 48-hour expiry are the same as My Sundays. "Not yet built" from the plan: swaps by email.
 
