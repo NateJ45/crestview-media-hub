@@ -255,6 +255,21 @@
 
 	<!-- The cards under the form keep the form's measure, so nothing is wider than what is above it. -->
 	<div class="head-col" style:--head-m="960px">
+		{#if !archived && data.email}
+			<Card pad="lg" title="Email">
+				{#if data.email.asked}
+					<p>Emailed to the people this is for.</p>
+				{:else}
+					<p>It goes in the Monday summary. Send it today if it cannot wait.</p>
+					<form method="POST" action="?/emailNow" use:enhance={submit}>
+						<Button type="submit" variant="secondary">
+							Email {data.email.count}
+							{data.email.count === 1 ? 'person' : 'people'} now
+						</Button>
+					</form>
+				{/if}
+			</Card>
+		{/if}
 		{#if !archived && data.live && data.doc.published}
 			<Card pad="lg" title="As the team sees it now" figure={fmtStamp(data.doc.published.at)}>
 				<BlockBody doc={data.live} interactive={false} />

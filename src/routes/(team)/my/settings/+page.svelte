@@ -61,7 +61,13 @@
 				]
 			: []),
 		...(data.emails.length
-			? [{ id: 'email', label: 'Email', summary: `${data.emails.filter((e) => e.on).length} on` }]
+			? [
+					{
+						id: 'email',
+						label: 'Email',
+						summary: `${data.emails.filter((e) => e.value !== 'off').length} on`
+					}
+				]
 			: []),
 		{
 			id: 'notifications',
@@ -89,6 +95,9 @@
 			toast.show({ message: 'Could not copy. Open Help to see the link.', tone: 'error' });
 		}
 	}
+	import Segmented from '#lib/components/ui/Segmented.svelte';
+	import { tick } from 'svelte';
+	const emailForms = $state<Record<string, HTMLFormElement>>({});
 </script>
 
 <svelte:head><title>Settings · Crestview Media Team</title></svelte:head>
@@ -153,9 +162,20 @@
 			>
 				{#each data.emails as e (e.id)}
 					<SettingRow inline label={e.label} hint={e.hint}>
-						<form method="POST" action="?/email" use:busyEnhance={{ toast: true, reset: false }}>
+						<form
+							method="POST"
+							action="?/email"
+							bind:this={emailForms[e.id]}
+							use:busyEnhance={{ toast: true, reset: false }}
+						>
 							<Hidden fields={{ kind: e.id }} />
-							<Switch checked={e.on} label={e.label} name="on" onValue="on" offValue="off" />
+							<Segmented
+								name="choice"
+								legend={e.label}
+								options={e.options}
+								value={e.value}
+								onchange={() => tick().then(() => emailForms[e.id]?.requestSubmit())}
+							/>
 						</form>
 					</SettingRow>
 				{/each}

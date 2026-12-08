@@ -85,7 +85,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 ## Member emails (built from 2026-12-08, switches off)
 
-- docs/REFERENCE.md "Member emails", docs/EMAIL-PLAN.md. Every one goes through `sendToMember` (`server/member-mail.ts`): setting, quiet hours, shared daily cap, guardian rule, once-only claim, stop links. Sends only from the pull; counts-only logs; never another person's name, contacts, away dates, under-18 detail or who declined; test sends to `MAIL_TEST_TO` only; a script email switches on in the hub only after its trigger is gone. Never create or set a `MAIL_*` secret without Nathan.
+- docs/REFERENCE.md "Member emails", docs/EMAIL-PLAN.md. Every one goes through `sendToMember` (`server/member-mail.ts`): setting, quiet hours, shared daily cap, guardian rule, once-only claim, stop links. Sends only from the pull (a page action only records the ask, as news "Email now" does); counts-only logs; never another person's name, contacts, away dates, under-18 detail or who declined; test sends to `MAIL_TEST_TO` only; a script email switches on in the hub only after its trigger is gone. Never create or set a `MAIL_*` secret without Nathan.
 
 ## Leaders desks (built 2026-12-06)
 
