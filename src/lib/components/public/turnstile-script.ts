@@ -39,11 +39,20 @@ export function loadTurnstile(): Promise<TurnstileApi | null> {
 	return loading;
 }
 
+/**
+ * Said beside a protected form when Cloudflare's check could not finish on this device (seen on
+ * Chrome for Android): nothing was sent, and the next press tries again.
+ */
+export const CHECK_STUCK =
+	"Cloudflare's check that you're a person didn't finish, so nothing was sent. Its box is now above the button: once it shows a tick, press the button again.";
+
 /** What a form needs from its Turnstile component. */
 export interface TurnstileHandle {
 	active(): boolean;
 	ready(): Promise<string | null>;
 	reset(): void;
+	/** The last wait ended without a token and without Cloudflare asking for a tick. */
+	failed?(): boolean;
 }
 
 /**
@@ -70,8 +79,14 @@ export function waitForCheck(
 		input.cancel();
 		waited = true;
 		waiting(true);
-		void ts.ready().then(() => {
+		void ts.ready().then((token) => {
 			waiting(false);
+			// The check never finished: a post without its token is only refused, so send nothing and
+			// let the form say why (CHECK_STUCK). The next press starts a fresh wait.
+			if (!token && ts.failed?.()) {
+				waited = false;
+				return;
+			}
 			const by = input.submitter;
 			input.formElement.requestSubmit(
 				by instanceof HTMLButtonElement && by.type === 'submit' ? by : undefined

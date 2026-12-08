@@ -12,7 +12,7 @@
 	import Field from '#lib/components/ui/Field.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Turnstile from './Turnstile.svelte';
-	import { waitForCheck } from './turnstile-script.js';
+	import { CHECK_STUCK, waitForCheck } from './turnstile-script.js';
 	import type { ActionResult } from '$app/forms';
 	import { jobIcon } from '#lib/content/jobs.js';
 	import type { JobKey } from '#lib/content/hub.js';
@@ -92,6 +92,7 @@
 	let sending = $state(false);
 	let checking = $state(false);
 	let asking = $state(false);
+	let stuck = $state(false);
 	let check: Turnstile | undefined = $state();
 	// Made once, so its "already waited" mark survives the re-renders while it waits.
 	const beforeSend = waitForCheck(
@@ -147,8 +148,8 @@
 		</p>
 	{/if}
 	{#if layout === 'closing'}
-		{#if problem}
-			<p class="problem" role="alert"><Icon name="clock" size={20} />{problem}</p>
+		{#if problem || stuck}
+			<p class="problem" role="alert"><Icon name="clock" size={20} />{problem ?? CHECK_STUCK}</p>
 		{/if}
 
 		<fieldset class="step" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
@@ -236,7 +237,7 @@
 		</div>
 
 		<div class="send">
-			<Turnstile bind:this={check} bind:asking action="signup" eager={eagerCheck} />
+			<Turnstile bind:this={check} bind:asking bind:stuck action="signup" eager={eagerCheck} />
 			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
 				{checking && asking ? 'Tick the box above to send' : 'Send it'}
 			</Button>
@@ -246,8 +247,8 @@
 			</p>
 		</div>
 	{:else}
-		{#if problem}
-			<p class="problem" role="alert"><Icon name="clock" size={20} />{problem}</p>
+		{#if problem || stuck}
+			<p class="problem" role="alert"><Icon name="clock" size={20} />{problem ?? CHECK_STUCK}</p>
 		{/if}
 
 		<Field
@@ -337,7 +338,7 @@
 		</div>
 
 		<div class="send">
-			<Turnstile bind:this={check} bind:asking action="signup" eager={eagerCheck} />
+			<Turnstile bind:this={check} bind:asking bind:stuck action="signup" eager={eagerCheck} />
 			{#if !dock}
 				<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
 					{checking && asking ? 'Tick the box above to send' : 'Send it'}
