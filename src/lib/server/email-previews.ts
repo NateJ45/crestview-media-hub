@@ -64,6 +64,7 @@ export interface PreviewLinks {
 export interface EmailExtras {
 	hero?: HeroPicture | null;
 	unsubscribe?: string;
+	settings?: string;
 	/** The logo's address for a preview inside the hub (email-kit.ts `assets`). */
 	assets?: string;
 }
@@ -127,6 +128,7 @@ function shell(
 		assets: o.extras?.assets,
 		footNote: FOOTER,
 		unsubscribe: o.extras?.unsubscribe,
+		settings: o.extras?.settings,
 		action
 	});
 	return { subject: s, preheader: pre, html, text };

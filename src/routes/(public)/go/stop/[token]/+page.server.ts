@@ -5,7 +5,8 @@
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { audit } from '#lib/server/db.js';
-import { STOP_WORDS, isStopped, setStopped, verifyStopToken } from '#lib/server/mail-optout.js';
+import { EMAIL_SETTINGS } from '#lib/email-settings.js';
+import { isStopped, setStopped, verifyStopToken } from '#lib/server/mail-optout.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -15,7 +16,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	if (!t) return { state: 'bad' as const };
 	return {
 		state: 'ok' as const,
-		what: STOP_WORDS[t.kind],
+		what: EMAIL_SETTINGS[t.kind].stop,
 		stopped: await isStopped(env.DB, t.person, t.kind)
 	};
 };

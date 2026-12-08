@@ -19,7 +19,7 @@ import { emailHero } from './email-hero.js';
 import { KINDS, linksFor, type GoEnv } from './go-links.js';
 import { childFirstName } from './guardians.js';
 import { mailTransport, type Mail, type MailDeps, type MailEnv } from './mail.js';
-import { stopKey, stopLink, stoppedFor } from './mail-optout.js';
+import { oneClickLink, stopKey, stopLink, stoppedFor } from './mail-optout.js';
 import { publicOrigin } from './origin.js';
 
 const FRIDAY = 5;
@@ -28,7 +28,8 @@ const TO_HOUR = 20;
 const PER_RUN = 20;
 export const FRIDAY_FROM_NAME = 'Crestview Media Team';
 
-export type FridayMailEnv = MailEnv & GoEnv & { MAIL_FRIDAY?: string; CREATIVE_IN_HUB?: string };
+export type FridayMailEnv = MailEnv &
+	GoEnv & { MAIL_FRIDAY?: string; CREATIVE_IN_HUB?: string; REALTIME_URL?: string };
 
 export const fridayMailOn = (env: FridayMailEnv): boolean =>
 	env.MAIL_FRIDAY === 'on' && mailTransport(env) === 'api' && !!env.LINK_SECRET;
@@ -75,7 +76,7 @@ export async function runFridayMail(
 		const [people, copy, stopped] = await Promise.all([
 			listPeople(db),
 			emailCopyFor(db, 'friday'),
-			stoppedFor(db, 'friday')
+			stoppedFor(db, 'sunday')
 		]);
 		// A test send is claimed apart, so switching test mode off still reaches people.
 		const kind = env.MAIL_TEST_TO?.trim() ? 'friday-test' : 'friday';
@@ -93,7 +94,8 @@ export async function runFridayMail(
 			if (stopped.has(stopKey(person.rota))) continue;
 			const reader = fridayRecipient(person, people);
 			if (!reader) continue;
-			const unsubscribe = await stopLink(env, origin, person.rota, 'friday');
+			const unsubscribe = await stopLink(env, origin, person.rota, 'sunday');
+			const oneClick = oneClickLink(env, unsubscribe);
 			const links = await linksFor(env, person.rota, row.id, KINDS, now.getTime());
 			const { preview, ics } = await buildEmailFor(db, env, {
 				person: person.rota,
@@ -104,6 +106,7 @@ export async function runFridayMail(
 				links,
 				copy,
 				unsubscribe,
+				settings: `${origin}/my/settings#email`,
 				child: reader.child
 			});
 			if (!preview || !(await claim(db, kind, sunday, person.rota, now))) continue;
@@ -116,6 +119,7 @@ export async function runFridayMail(
 				html: preview.html,
 				tag: 'friday',
 				...(unsubscribe ? { unsubscribe } : {}),
+				...(oneClick ? { oneClick } : {}),
 				...(ics
 					? {
 							attachments: [

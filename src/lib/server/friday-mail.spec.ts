@@ -84,7 +84,7 @@ describe('the Friday reminder', () => {
 	});
 
 	it('carries a stop link, a calendar file and the hero, and skips someone who stopped it', async () => {
-		await setStopped(db, 'Alex', 'friday', true);
+		await setStopped(db, 'Alex', 'sunday', true);
 		expect(await run()).toBe(1);
 		const [m] = sent() as unknown as {
 			to: string[];
@@ -99,14 +99,15 @@ describe('the Friday reminder', () => {
 		)![1];
 		expect(await verifyStopToken(ENV.LINK_SECRET, stop.split('/go/stop/')[1])).toEqual({
 			person: 'sam',
-			kind: 'friday'
+			kind: 'sunday'
 		});
+		expect(m.headers['List-Unsubscribe-Post']).toBeUndefined();
 		expect(m.attachments[0].filename).toBe('sunday.ics');
 		expect(atob(m.attachments[0].content)).toContain('BEGIN:VEVENT');
 		expect(m.html).toContain('https://hub.example.org/photos/2-sound-desk-worship-leader-1200.jpg');
 		expect(m.tags).toEqual([{ name: 'kind', value: 'friday' }]);
 		// Starting again reaches them on the next run.
-		await setStopped(db, 'Alex', 'friday', false);
+		await setStopped(db, 'Alex', 'sunday', false);
 		expect(await run()).toBe(1);
 	});
 

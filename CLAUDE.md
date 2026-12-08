@@ -93,7 +93,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 ## Email design (2026-12-08)
 
-- Every hub email is blocks in `layout()` (`server/email-kit.ts`, DESIGN.md "Emails", docs/REFERENCE.md "Hub mail"): light and dark from the one `DARK` map, never its own HTML, no tracking, no script. Non-transactional emails carry the signed stop link (`mail-optout.ts`, `/go/stop`: the GET never writes, rows are undone never deleted) and their senders skip `stoppedFor`. Test sends go only to the signed-in person (`/admin/emails` `?/test`); samples are placeholders (`email-samples.ts`).
+- Every hub email is blocks in `layout()` (`server/email-kit.ts`, DESIGN.md "Emails", docs/REFERENCE.md "Hub mail"): light and dark from the one `DARK` map, never its own HTML, no tracking, no script. Non-transactional emails carry the signed stop link, the one-click address and the settings link (`mail-optout.ts`, `/go/stop`: a GET never writes, `email_prefs` rows are never deleted) and their senders skip `stoppedFor`; a new email joins a setting in `email-settings.ts`. Nathan's 2026-12-08 yes: news, fault fixes, settled cover and meetings may be emailed once built and switched on (docs/EMAIL-PLAN.md). Test sends go only to the signed-in person (`/admin/emails` `?/test`); samples are placeholders (`email-samples.ts`).
 
 ## Roster and Setup from the hub (built 2026-12-02, contract 1.8)
 

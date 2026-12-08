@@ -3,6 +3,8 @@
 // "Show Get set up again", the passkey row. Gated like the team area (team.enter); the person is always
 // locals.rota and locals.user, never a form field.
 import { error, fail } from '@sveltejs/kit';
+import { EMAIL_SETTINGS, isEmailSetting, type EmailSetting } from '#lib/email-settings.js';
+import { choicesFor, setStopped } from '#lib/server/mail-optout.js';
 import { env } from 'cloudflare:workers';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
@@ -28,6 +30,15 @@ async function currentSessionId(origin: string, headers: Headers): Promise<strin
 	} catch {
 		return null;
 	}
+}
+
+/** Only the settings whose emails the hub can send this person now: no switch for nothing. */
+function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
+	const out: EmailSetting[] = [];
+	if (env.MAIL_FRIDAY === 'on') out.push('sunday');
+	if (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.read')) out.push('week');
+	if (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.manage')) out.push('leaders');
+	return out;
 }
 
 export const load: PageServerLoad = async ({ locals, url, request }) => {
@@ -59,7 +70,15 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 			// The shoot reminders switch (docs/SHOOT-DAY-PLAN.md part 7): only for people who can hold a spot.
 			can(locals.roles, 'shoots.read') ? shootRemindersOn(env.DB, rota) : null
 		]);
+	const open = emailSettingsOpen(locals.roles);
+	const chosen = open.length ? await choicesFor(env.DB, rota) : null;
 	return {
+		emails: open.map((id) => ({
+			id,
+			label: EMAIL_SETTINGS[id].label,
+			hint: EMAIL_SETTINGS[id].hint,
+			on: chosen![id] !== 'off'
+		})),
 		passkeys,
 		links,
 		devices,
@@ -94,6 +113,17 @@ export const actions: Actions = {
 		const on = (await request.formData()).get('shoot') === 'on';
 		await setShootReminders(env.DB, rota, on);
 		return { message: on ? 'Shoot reminders are on.' : 'Shoot reminders are off.' };
+	},
+	// One email setting on or off, for the signed-in person only.
+	email: async ({ locals, url, request }) => {
+		const { rota } = requireCan(locals, 'team.enter', url);
+		const f = await request.formData();
+		const kind = f.get('kind');
+		if (!isEmailSetting(kind) || !emailSettingsOpen(locals.roles).includes(kind))
+			error(404, 'Not found');
+		const on = f.get('on') === 'on';
+		await setStopped(env.DB, rota, kind, !on);
+		return { message: `${EMAIL_SETTINGS[kind].label} emails are ${on ? 'on' : 'off'}.` };
 	},
 	// Notification settings. "email" is a stored wish only: nothing reads it to send anything.
 	notices: async ({ locals, url, request }) => {

@@ -56,10 +56,11 @@ digest, no email.
 
 ### One-click unsubscribe
 
-`POST /email/unsubscribe/<token>` (RFC 8058), no sign-in. The token is signed with `LINK_SECRET`
-under its own domain (`unsub1.`) and names one person and one setting. A POST writes that one row
-as `off` and nothing else. A GET only shows a page with a button, so a mail scanner changes
-nothing.
+Built on the email redesign's stop link: a token signed with `LINK_SECRET` (`stop1.`) naming one
+person and one setting, `/go/stop/<token>` as the page that asks (a GET never writes), and for the
+mail app's one-click POST, the sidecar Worker passing the token to `/api/unsubscribe`, because
+SvelteKit refuses a cross-site form POST. A child's email carries the child's own setting, so a
+guardian turning it off turns it off for that child.
 
 ### Quiet hours and the daily cap
 
@@ -80,7 +81,7 @@ on several kinds). The hub keeps its own daily ceiling below it, with room reser
 - Cover asks for a child go to the guardian, who answers.
 - A child with no address and no guardian: nothing sent, counted, and the leaders' summary says
   "1 person could not be emailed" without naming why.
-- Unsubscribe and settings are per recipient and child, so a guardian's choice for a child does not
+- Settings belong to the person the email is about, so a guardian's choice for a child does not
   change their own.
 
 ## The script's emails today, and where each goes

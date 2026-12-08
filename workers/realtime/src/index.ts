@@ -261,6 +261,18 @@ export default {
 	async fetch(request, env): Promise<Response> {
 		const url = new URL(request.url);
 		if (url.pathname === '/ws') return room(env).fetch(request);
+		// A mail app's one-click unsubscribe is a form POST with no Origin, which the hub's SvelteKit
+		// refuses, so it lands here and goes on as JSON. The hub checks the signed token.
+		const stop = /^\/unsubscribe\/([\w-]+\.[\w-]+)$/.exec(url.pathname);
+		if (stop && stop[1].length <= 600) {
+			if (request.method === 'POST')
+				return env.APP.fetch('https://hub/api/unsubscribe', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: JSON.stringify({ token: stop[1] })
+				});
+			return env.APP.fetch(`https://hub/api/unsubscribe?token=${stop[1]}`, { redirect: 'manual' });
+		}
 		if (url.pathname === '/bridge') {
 			if (!(await bearerMatches(request.headers.get('authorization'), env.BRIDGE_SECRET)))
 				return new Response('Unauthorized', { status: 401 });

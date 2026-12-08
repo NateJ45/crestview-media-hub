@@ -139,6 +139,7 @@ export interface BuildInput {
 	viewInHub?: boolean;
 	/** The person's "stop these" page, when the email is one they may stop (friday-mail.ts). */
 	unsubscribe?: string;
+	settings?: string;
 	/** A guardian's copy of a Friday reminder: the child's first name. */
 	child?: string;
 	/** Pictures from here instead of PUBLIC_ORIGIN: the in-hub preview's own address. */
@@ -171,6 +172,7 @@ export async function buildEmailFor(
 	const extras = {
 		hero: await emailHero(db, i.assets || origin, i.kind),
 		unsubscribe: i.unsubscribe,
+		settings: i.settings,
 		assets: i.assets
 	};
 	const row: PreviewRow = {

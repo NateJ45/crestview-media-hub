@@ -14,6 +14,7 @@
 	import ActingSwitch from '#lib/components/ActingSwitch.svelte';
 	import {
 		Button,
+		Hidden,
 		PageHeader,
 		SettingRow,
 		SettingsGroup,
@@ -58,6 +59,9 @@
 						summary: page.data.acting ? `Looking at ${page.data.acting}` : 'Your own hub'
 					}
 				]
+			: []),
+		...(data.emails.length
+			? [{ id: 'email', label: 'Email', summary: `${data.emails.filter((e) => e.on).length} on` }]
 			: []),
 		{
 			id: 'notifications',
@@ -138,6 +142,23 @@
 					acting={page.data.acting ?? null}
 					guardianOnly={page.data.guardianOnly}
 				/>
+			</SettingsGroup>
+		{/if}
+
+		{#if data.emails.length}
+			<SettingsGroup
+				id="email"
+				title="Email"
+				help="Sign-in codes and being asked to cover always arrive."
+			>
+				{#each data.emails as e (e.id)}
+					<SettingRow inline label={e.label} hint={e.hint}>
+						<form method="POST" action="?/email" use:busyEnhance={{ toast: true, reset: false }}>
+							<Hidden fields={{ kind: e.id }} />
+							<Switch checked={e.on} label={e.label} name="on" onValue="on" offValue="off" />
+						</form>
+					</SettingRow>
+				{/each}
 			</SettingsGroup>
 		{/if}
 
