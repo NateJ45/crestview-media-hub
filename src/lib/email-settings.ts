@@ -47,6 +47,27 @@ export const EMAIL_SETTINGS = {
 		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},
+	gear: {
+		label: 'Gear and kit',
+		hint: 'Something you reported is fixed, or kit you have out is due back.',
+		stop: 'gear emails',
+		choices: ['instant', 'off'],
+		fallback: 'instant'
+	},
+	shoots: {
+		label: 'Shoots',
+		hint: 'A new shoot or an open spot. The day before your own shoot arrives unless this is off.',
+		stop: 'shoot emails',
+		choices: ['instant', 'weekly', 'off'],
+		fallback: 'weekly'
+	},
+	events: {
+		label: 'Events',
+		hint: 'A new event or an open place. The day before your own place arrives unless this is off.',
+		stop: 'event emails',
+		choices: ['instant', 'weekly', 'off'],
+		fallback: 'weekly'
+	},
 	digest: {
 		label: 'Monday summary',
 		hint: 'One email on Monday with everything set to weekly.',
