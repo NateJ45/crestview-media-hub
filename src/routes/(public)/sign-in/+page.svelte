@@ -17,7 +17,7 @@
 	import { rise } from '#lib/motion.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Turnstile from '#lib/components/public/Turnstile.svelte';
-	import { waitForCheck } from '#lib/components/public/turnstile-script.js';
+	import { CHECK_STUCK, waitForCheck } from '#lib/components/public/turnstile-script.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -27,6 +27,7 @@
 	let checking = $state(false);
 	// Cloudflare wants a tick in its box before the code can go: the button says so, not "Sending".
 	let asking = $state(false);
+	let stuck = $state(false);
 	let check: Turnstile | undefined = $state();
 	const beforeSend = waitForCheck(
 		() => check,
@@ -115,7 +116,10 @@
 			<EmailField bind:value={email} problem={form?.problem ?? null} />
 		{/if}
 		<SharedTick bind:checked={shared} />
-		<Turnstile bind:this={check} bind:asking action="signin" eager />
+		<Turnstile bind:this={check} bind:asking bind:stuck action="signin" eager />
+		{#if stuck}
+			<p class="si-note" role="alert" transition:rise>{CHECK_STUCK}</p>
+		{/if}
 		<div class="si-actions">
 			<Button type="submit" size="lg" iconEnd="arrow-right" busy={sending || checking}>
 				{checking && asking
