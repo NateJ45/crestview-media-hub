@@ -1,4 +1,4 @@
-# Member emails: the plan
+| Worship "no documents yet" | Thu | leaders' summary row (`worship.manage`) | `MAIL_LEADERS` | || Check-in request and reminder | by hand | "Ask everyone" button in the hub, one reminder to those who have not answered | `MAIL_AWAY` | || Housekeeping, send-failed and error alerts | as needed | hub send failures go in the leaders' summary | `MAIL_LEADERS` | the script's own fault alerts last as long as the script does || Swap, away, check-in, join, training, problem form alerts | on submit | leaders' summary; problems and "can't make it" also instant | `MAIL_LEADERS` | the Google Forms are closed at switch-over, so hub forms are the only way in || "Said no to an invite" alert | daily | "I can't make it" in the hub, already in the leaders' queue | `MAIL_LEADERS` | || Calendar invites (`syncCalendar`) | daily | a calendar file (`.ics`) on your Sunday emails and rota changes, plus the hub calendar feed | `MAIL_ROTA` | no Google invites; see "Calendar without invites" || Monthly poster PDF (`sendMonthlyPoster`) | 25th | link to a printable month page in the hub (print or save as PDF); no attachment | `MAIL_POSTER` | new page; the booth page carries no phone list |# Member emails: the plan
 
 Asked for on 2026-12-08: every email the Sheet script still sends moves into the hub, and the hub
 gains emails for rota changes, cover, Academy, news, gear, shoots, events, meetings and welcomes,
@@ -157,9 +157,18 @@ ahead (open jobs per Sunday, jobs with few trained people). Instant and outside 
 Each batch: specs per kind with privacy cases, docs (REFERENCE, SWITCH, CLAUDE.md), test sends to
 the test address only.
 
-## Open questions
+## Hub only (decided 2026-12-08)
 
-1. **Calendar invites.** They are Google invites with Yes and No. The hub cannot send those without
-   Google access. Recommended: keep them in the script. The alternative is to stop them and rely on
-   the hub's calendar feed and "I'll be there".
-2. **The monthly poster** stays in the script under this plan. Say if it can simply stop.
+Every email to a person comes from the hub. Nothing is kept in the script on purpose. What is left
+in the script after switch-over is its own fault alerts, which end when the Sheet stops being the
+rota master (docs/ROTA-MASTER-PLAN.md). The monthly summary's extra addresses (Setup C12) become a
+hub setting that a leader types in.
+
+### Calendar without invites
+
+The hub sends no invitations with Yes and No. Each Sunday email and rota change carries a calendar
+file for the person's own jobs, with the same event id each time so it updates in place, and the
+calendar feed keeps subscribers current. "I'll be there" and "I can't make it" replace the answer.
+At switch-over the script's `syncCalendar` trigger is deleted; events already on people's calendars
+are left alone (deleting them would email everyone a cancellation), so they should be told once
+that old invites no longer update.
