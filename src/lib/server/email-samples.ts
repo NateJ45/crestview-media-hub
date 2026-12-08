@@ -8,9 +8,10 @@ import { staticHero, HERO_FOR } from './email-hero.js';
 import { buildFriday, buildMonthly, buildWednesday, type PreviewRow } from './email-previews.js';
 import { enquiryMail, signInMail } from './hub-mail.js';
 import type { Mail } from './mail.js';
+import { MEMBER_SAMPLES, memberSample, type MemberSampleKind } from './member-samples.js';
 import type { MyJob } from './team-sundays.js';
 
-export const SAMPLE_KINDS = [
+const OWN_KINDS = [
 	'sign-in',
 	'sign-in-child',
 	'enquiry',
@@ -20,12 +21,18 @@ export const SAMPLE_KINDS = [
 	'shoot-week',
 	'creative-alert'
 ] as const;
-export type SampleKind = (typeof SAMPLE_KINDS)[number];
+const MEMBER_KINDS = Object.keys(MEMBER_SAMPLES) as MemberSampleKind[];
+export const SAMPLE_KINDS = [...OWN_KINDS, ...MEMBER_KINDS] as const;
+export type SampleKind = (typeof OWN_KINDS)[number] | MemberSampleKind;
 export const isSampleKind = (v: unknown): v is SampleKind =>
 	(SAMPLE_KINDS as readonly unknown[]).includes(v);
 
 /** What each sample is, for the gallery and the test-send list. */
 export const SAMPLE_WORDS: Record<SampleKind, string> = {
+	...(Object.fromEntries(MEMBER_KINDS.map((k) => [k, MEMBER_SAMPLES[k][0]])) as Record<
+		MemberSampleKind,
+		string
+	>),
 	'sign-in': 'Sign-in code',
 	'sign-in-child': 'Sign-in for a linked child (to the guardian)',
 	enquiry: 'Try a Sunday enquiry (to the leaders)',
@@ -98,7 +105,9 @@ export function sampleMail(
 		tag,
 		unsubscribe: stop.startsWith('https://') ? stop : undefined
 	});
-	switch (kind) {
+	if (Object.hasOwn(MEMBER_SAMPLES, kind))
+		return memberSample(kind as MemberSampleKind, to, origin, stop);
+	switch (kind as (typeof OWN_KINDS)[number]) {
 		case 'sign-in':
 			return signInMail({
 				to,

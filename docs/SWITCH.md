@@ -146,6 +146,10 @@ New emails, so there is no script trigger to remove. Set `MAIL_DIGEST` first (we
 
 New emails: no script trigger to remove. Switch on one at a time. `MAIL_WELCOME`'s first run sends nothing (it notes who is already on a rota), so switch it on before adding the next person. Way back: delete the secret.
 
+## Leaders' summary and dated emails (`MAIL_LEADERS`, `MAIL_DATES`, `MAIL_POSTER`, `MAIL_AWAY`, `MAIL_YEAR`, built 2026-12-08, off)
+
+**Never both.** Delete the script's trigger before each switch: `sendMyDates` (`MAIL_DATES`), `sendMonthlyPoster` (`MAIL_POSTER`), `sendAvailabilityRequest` (`MAIL_AWAY`), `sendThankYous` (`MAIL_YEAR`), `sendMonthlyDigest` (`MAIL_LEADERS`). Setup C12's extra addresses get nothing from the hub, so keep `sendMonthlyDigest` while anyone there needs it. Test each with `MAIL_TEST_TO` on its day. Way back: delete the secret and recreate the trigger.
+
 ## Friday reminder from the hub (`MAIL_FRIDAY`, built 2026-12-06, off)
 
 The hub sends the short Friday reminder itself (docs/REFERENCE.md "Friday reminder from the hub"). Needs the mail service ("Hub mail", steps 1 to 3; the relay does not count) and `LINK_SECRET`.

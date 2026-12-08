@@ -1,0 +1,78 @@
+// The leaders' summary and the dated emails. Placeholder names, fake fetch.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import fixture from '../../../fixtures/snapshot.json';
+import { SERVICE_SLOT_KEYS, type Person, type Service, type Snapshot } from '../rota-types';
+import { upsertSnapshot } from './db';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { runLaterMail, type LaterEnv } from './later-mail';
+
+const BASE = {
+	MAIL_API_KEY: 'test-key-not-real',
+	MAIL_FROM: 'Crestview Media <media@example.org>',
+	LINK_SECRET: 'test-link-secret-not-real',
+	PUBLIC_ORIGIN: 'https://hub.example.org'
+} as LaterEnv;
+const at = (day: string) => new Date(`${day}T15:00:00Z`);
+
+let db: ReturnType<typeof memoryD1>;
+let fetcher: ReturnType<typeof vi.fn>;
+const sent = () =>
+	fetcher.mock.calls.map((c) => JSON.parse((c[1] as RequestInit).body as string)) as {
+		to: string[];
+		subject: string;
+		text: string;
+	}[];
+const run = (env: Partial<LaterEnv>, now: Date) =>
+	runLaterMail(db, { ...BASE, ...env }, now, { fetch: fetcher as unknown as typeof fetch });
+
+const person = (rota: string): Person => ({
+	...(structuredClone((fixture as unknown as Snapshot).people[0]) as Person),
+	rota,
+	full: `${rota} Example`,
+	email: `${rota.toLowerCase()}@example.org`,
+	status: 'On rota',
+	creativeRota: false,
+	guardian: ''
+});
+
+beforeEach(async () => {
+	db = memoryD1();
+	fetcher = vi.fn(async () => new Response('{"id":"x"}'));
+	const snap = structuredClone(fixture) as unknown as Snapshot;
+	snap.people = [person('Sam'), person('Pat')];
+	const row: Service = {
+		...snap.services[0],
+		id: 'r1',
+		date: '2027-04-04',
+		special: false,
+		standby: '',
+		learning: ''
+	};
+	for (const k of SERVICE_SLOT_KEYS) row.slots[k] = '';
+	row.slots[SERVICE_SLOT_KEYS[0]] = 'Sam';
+	snap.services = [row];
+	await upsertSnapshot(db, snap);
+});
+
+describe('later mail', () => {
+	it('does nothing with every switch off', async () => {
+		expect(await run({}, at('2027-03-25'))).toBe(0);
+	});
+
+	it('sends only your own dates, once, on the 25th', async () => {
+		expect(await run({ MAIL_DATES: 'on' }, at('2027-03-24'))).toBe(0);
+		expect(await run({ MAIL_DATES: 'on' }, at('2027-03-25'))).toBe(1);
+		expect(sent()[0].to).toEqual(['sam@example.org']);
+		expect(sent()[0].text).toContain('2027-04-04');
+		expect(await run({ MAIL_DATES: 'on' }, at('2027-03-25'))).toBe(0);
+	});
+
+	it('asks for away dates only on the quarter days with away in the hub', async () => {
+		expect(await run({ MAIL_AWAY: 'on' }, at('2027-06-01'))).toBe(0);
+		expect(await run({ MAIL_AWAY: 'on', AWAY_HUB: 'on' }, at('2027-06-01'))).toBe(2);
+	});
+
+	it('the leaders summary goes to nobody who is not a leader', async () => {
+		expect(await run({ MAIL_LEADERS: 'on' }, at('2027-03-25'))).toBe(0);
+	});
+});

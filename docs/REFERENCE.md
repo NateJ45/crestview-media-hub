@@ -317,6 +317,15 @@ The snapshot does not carry the Roster's "Gets rota" column, so the hub's Wednes
 - `MAIL_SHOOTS` (people who can open the board) and `MAIL_EVENTS` (your team's events, never drafts, youth never): a new one, a spot given back, and the day before your own (arrives even on "Monday"; the shoot reminders switch also stops the shoot one).
 - `MAIL_WELCOME`: once ever to someone new on a rota. The first run only notes who is already there and sends nothing. On the Wednesday before a planned first Sunday (`shadow_plans`), one more with the buddy's first name.
 
+**The leaders' summary and dated emails** (`server/later-mail.ts`).
+
+- `MAIL_LEADERS`: from 8, to people who work the AV Leaders desk, on mornings when "Needs you" has rows: counts by kind (the same `needsItems` the page counts), never a name; on the 1st a line about the month. A new "I can't make it" is sent at once, naming the job and date only.
+- `MAIL_DATES` (25th): your own jobs for three months, your calendar feed, and the month page. `MAIL_POSTER` (25th) also sends the month page to rota people with no dates.
+- `MAIL_AWAY` (1 Mar, Jun, Sep, Dec; needs `AWAY_HUB`): add your away dates. `MAIL_YEAR` (20 Dec): your own count of Sundays.
+- `/my/rota/month?month=YYYY-MM` is the printable month (first names and jobs only), in place of the poster PDF. It has no phone list.
+
+Not built: the Setup C12 extra addresses as a hub setting, and an "Ask everyone" check-in button.
+
 **Answering without signing in** (`/go/ask/<token>`, `server/ask-link.ts`, signed `ask1.`): the GET shows Yes and No and writes nothing; the POST is `answerRequest`, so the claim, the "expected empty" write and the 48-hour expiry are the same as My Sundays.
 
 ## Leaders desks (per-team leaders, built 2026-12-06)

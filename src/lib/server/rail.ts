@@ -170,15 +170,18 @@ export function needsCount(
 						.length
 				: 0
 		);
-	return shortCached(db, `needs:${today}:${sig}`, () => countNeeds(owner, db, roles, today));
+	return shortCached(db, `needs:${today}:${sig}`, () =>
+		needsItems(owner, db, roles, today).then((items) => items.length)
+	);
 }
 
-async function countNeeds(
+/** The AV desk's "Needs you" rows. Also the leaders' summary email's counts (later-mail.ts). */
+export async function needsItems(
 	owner: object,
 	db: D1Database,
 	roles: readonly AnyRole[],
 	today: string
-): Promise<number> {
+) {
 	// Serving milestones next Sunday (thanks.give) and training dates to renew
 	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
 	const peoplePromise = peopleQueueExtras(db, roles, today);
@@ -295,7 +298,7 @@ async function countNeeds(
 			)
 		),
 		'av'
-	).length;
+	);
 }
 
 /** The rail's data for one request, the bell's list included. */
