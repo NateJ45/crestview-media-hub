@@ -39,7 +39,7 @@ import { childFirstName, guardianAddress, linksOfChild } from './guardians.js';
 import { mailTransport, sendMail, type Mail, type MailDeps, type MailEnv } from './mail.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
 import { emailHero } from './email-hero.js';
-import { stopKey, stopLink, stoppedFor } from './mail-optout.js';
+import { oneClickLink, stopKey, stopLink, stoppedFor } from './mail-optout.js';
 import type { Shoot } from '#lib/shoots.js';
 import { listShoots } from './shoots.js';
 import { accessByEmail, accessForChild } from './sign-in-access.js';
@@ -56,6 +56,7 @@ const RETRY_GAP_MS = 15 * 60_000;
 const ALERT_WITHIN_MS = 48 * 60 * 60_000;
 
 export interface CreativeMailEnv extends MailEnv, OriginEnv {
+	REALTIME_URL?: string;
 	/** Signs the "stop these emails" links (mail-optout.ts); unset = no link. */
 	LINK_SECRET?: string;
 	CREATIVE_EMAILS?: string;
@@ -219,6 +220,8 @@ const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
 export interface CreativeExtras {
 	hero?: HeroPicture | null;
 	unsubscribe?: string;
+	oneClick?: string;
+	settings?: string;
 	/** The logo's address for a preview inside the hub (email-kit.ts `assets`). */
 	assets?: string;
 }
@@ -253,6 +256,7 @@ function creativeMail(
 		assets: o.extras?.assets,
 		footNote: o.footNote,
 		unsubscribe: o.extras?.unsubscribe,
+		settings: o.extras?.settings,
 		action: o.origin ? o.action : undefined
 	});
 	return {
@@ -262,7 +266,8 @@ function creativeMail(
 		text,
 		html,
 		tag: o.tag,
-		...(o.extras?.unsubscribe ? { unsubscribe: o.extras.unsubscribe } : {})
+		...(o.extras?.unsubscribe ? { unsubscribe: o.extras.unsubscribe } : {}),
+		...(o.extras?.oneClick ? { oneClick: o.extras.oneClick } : {})
 	};
 }
 
@@ -585,7 +590,7 @@ export async function runCreativeMail(
 						.all<{ kind: string; ref: string }>()
 				: { results: [] };
 			const seen = new Set(results.map((r) => `${r.kind} ${r.ref}`));
-			const stopped = alerts.length ? await stoppedFor(db, 'creative-alerts') : new Set<string>();
+			const stopped = alerts.length ? await stoppedFor(db, 'leaders') : new Set<string>();
 			for (const a of alerts) {
 				if (seen.has(`${a.kind} ${a.ref}`)) continue;
 				for (const to of leads) {
@@ -593,7 +598,7 @@ export async function runCreativeMail(
 					if (stopped.has(stopKey(to))) continue;
 					if (!(await claim(db, a.kind, a.ref, to, now))) continue;
 					left--;
-					const unsubscribe = await stopLink(env, origin, to, 'creative-alerts');
+					const unsubscribe = await stopLink(env, origin, to, 'leaders');
 					if (
 						await deliver(
 							db,
@@ -601,7 +606,11 @@ export async function runCreativeMail(
 							a.kind,
 							a.ref,
 							to,
-							alertMail(a, to, origin, { unsubscribe }),
+							alertMail(a, to, origin, {
+								unsubscribe,
+								oneClick: oneClickLink(env, unsubscribe),
+								settings: `${origin}/my/settings#email`
+							}),
 							deps
 						)
 					)
@@ -615,14 +624,19 @@ export async function runCreativeMail(
 			if (!week.shoots.length) return sent;
 			const [readers, stopped, hero] = await Promise.all([
 				creativeReaders(db, env),
-				stoppedFor(db, 'shoot-week'),
+				stoppedFor(db, 'week'),
 				emailHero(db, origin, 'shoot-week')
 			]);
 			for (const reader of readers) {
 				if (left <= 0) break;
 				if (stopped.has(stopKey(reader.person))) continue;
-				const unsubscribe = await stopLink(env, origin, reader.person, 'shoot-week');
-				const mail = shootWeekMail(week, reader, origin, { hero, unsubscribe });
+				const unsubscribe = await stopLink(env, origin, reader.person, 'week');
+				const mail = shootWeekMail(week, reader, origin, {
+					hero,
+					unsubscribe,
+					oneClick: oneClickLink(env, unsubscribe),
+					settings: `${origin}/my/settings#email`
+				});
 				if (!mail || !(await claim(db, 'week', t.day, reader.person, now))) continue;
 				left--;
 				if (await deliver(db, env, 'week', t.day, reader.person, mail, deps)) sent++;

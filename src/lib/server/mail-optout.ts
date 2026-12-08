@@ -1,23 +1,24 @@
-// "Stop these emails" (docs/REFERENCE.md "Hub mail", 2026-12-08). The emails a person may stop
-// (the Friday reminder, the Creative shoot-week email, the Creative leader alerts) carry a signed
-// link to /go/stop/<token> and the same address as List-Unsubscribe. The page asks first: a GET
-// never writes (mail scanners open links), only the page's own POST stops or starts the kind.
+// "Stop these emails" and the email settings' store (docs/REFERENCE.md "Hub mail"). Every email a
+// person may stop carries a signed link to /go/stop/<token> and a one-click List-Unsubscribe. The
+// page asks first: a GET never writes (mail scanners open links). The one-click POST is a mail
+// app's, so it arrives at the sidecar Worker and is passed to /api/unsubscribe as JSON.
 //
 // The token is signed with LINK_SECRET under its own domain (`stop1.`), holds the person key and
-// the kind, and does not expire (an old email's link keeps working). Without LINK_SECRET there is
-// no link at all. `mail_optouts` is app-owned, never deleted: starting again sets `undone_at`.
+// the setting, and does not expire (an old email's link keeps working). Without LINK_SECRET there is
+// no link at all. `email_prefs` is app-owned and rows are never deleted.
+import {
+	EMAIL_SETTINGS,
+	isEmailSetting,
+	type EmailChoice,
+	type EmailSetting
+} from '#lib/email-settings.js';
 import { fromB64, hmacKey, toB64 } from './go-links.js';
 
-export const STOP_KINDS = ['friday', 'shoot-week', 'creative-alerts'] as const;
-export type StopKind = (typeof STOP_KINDS)[number];
-export const isStopKind = (v: unknown): v is StopKind =>
-	(STOP_KINDS as readonly unknown[]).includes(v);
-
-/** What each kind is called on the page and in the email foot. */
-export const STOP_WORDS: Record<StopKind, string> = {
-	friday: 'the Friday reminder',
-	'shoot-week': 'the weekly shoot email',
-	'creative-alerts': 'Creative leader alerts'
+/** Tokens in emails sent before the settings existed named the email, not the setting. */
+const OLD_KINDS: Record<string, EmailSetting> = {
+	friday: 'sunday',
+	'shoot-week': 'week',
+	'creative-alerts': 'leaders'
 };
 
 const DOMAIN = 'stop1.';
@@ -41,7 +42,7 @@ async function sign(secret: string, body: string): Promise<string> {
 export async function signStopToken(
 	secret: string,
 	person: string,
-	kind: StopKind
+	kind: EmailSetting
 ): Promise<string> {
 	const body = toB64(enc.encode(JSON.stringify([VERSION, stopKey(person), kind])));
 	return `${body}.${await sign(secret, body)}`;
@@ -51,7 +52,7 @@ export async function signStopToken(
 export async function verifyStopToken(
 	secret: string | undefined,
 	token: string
-): Promise<{ person: string; kind: StopKind } | null> {
+): Promise<{ person: string; kind: EmailSetting } | null> {
 	if (!secret || token.length > MAX_TOKEN) return null;
 	const parts = token.split('.');
 	if (parts.length !== 2) return null;
@@ -68,8 +69,9 @@ export async function verifyStopToken(
 	try {
 		const v = JSON.parse(dec.decode(raw));
 		if (!Array.isArray(v) || v.length !== 3 || v[0] !== VERSION) return null;
-		if (typeof v[1] !== 'string' || !v[1] || v[1].length > 200 || !isStopKind(v[2])) return null;
-		return { person: v[1], kind: v[2] };
+		if (typeof v[1] !== 'string' || !v[1] || v[1].length > 200) return null;
+		const kind = OLD_KINDS[v[2] as string] ?? v[2];
+		return isEmailSetting(kind) ? { person: v[1], kind } : null;
 	} catch {
 		return null;
 	}
@@ -80,17 +82,31 @@ export async function stopLink(
 	env: { LINK_SECRET?: string },
 	origin: string,
 	person: string,
-	kind: StopKind
+	kind: EmailSetting
 ): Promise<string | undefined> {
 	if (!env.LINK_SECRET || !origin.startsWith('https://') || !person.trim()) return undefined;
 	return `${origin}/go/stop/${await signStopToken(env.LINK_SECRET, person, kind)}`;
 }
 
-/** The people (keys) who stopped this kind. One read for a whole send run. Never throws. */
-export async function stoppedFor(db: D1Database, kind: StopKind): Promise<Set<string>> {
+/**
+ * The mail app's one-click address for a stop page: the same token on the sidecar Worker, because
+ * SvelteKit refuses a cross-site form POST with no Origin. Undefined without a wss REALTIME_URL.
+ */
+export function oneClickLink(
+	env: { REALTIME_URL?: string },
+	stopUrl: string | undefined
+): string | undefined {
+	const token = stopUrl?.split('/go/stop/')[1];
+	const live = env.REALTIME_URL ?? '';
+	if (!token || !live.startsWith('wss://')) return undefined;
+	return `https://${new URL(live).host}/unsubscribe/${token}`;
+}
+
+/** The people (keys) who turned this setting off. One read for a send run. Never throws. */
+export async function stoppedFor(db: D1Database, kind: EmailSetting): Promise<Set<string>> {
 	try {
 		const r = await db
-			.prepare(`SELECT person FROM mail_optouts WHERE kind = ? AND undone_at IS NULL`)
+			.prepare(`SELECT person FROM email_prefs WHERE kind = ? AND choice = 'off'`)
 			.bind(kind)
 			.all<{ person: string }>();
 		return new Set(r.results.map((x) => x.person));
@@ -101,36 +117,43 @@ export async function stoppedFor(db: D1Database, kind: StopKind): Promise<Set<st
 	}
 }
 
-export async function isStopped(db: D1Database, person: string, kind: StopKind): Promise<boolean> {
-	const row = await db
-		.prepare(`SELECT 1 AS x FROM mail_optouts WHERE person = ? AND kind = ? AND undone_at IS NULL`)
-		.bind(stopKey(person), kind)
-		.first();
-	return !!row;
+/** One person's own choices, the default wherever they changed nothing. */
+export async function choicesFor(
+	db: D1Database,
+	person: string
+): Promise<Record<EmailSetting, EmailChoice>> {
+	const r = await db
+		.prepare(`SELECT kind, choice FROM email_prefs WHERE person = ?`)
+		.bind(stopKey(person))
+		.all<{ kind: string; choice: EmailChoice }>();
+	const out = Object.fromEntries(
+		Object.entries(EMAIL_SETTINGS).map(([k, v]) => [k, v.fallback])
+	) as Record<EmailSetting, EmailChoice>;
+	for (const row of r.results) if (isEmailSetting(row.kind)) out[row.kind] = row.choice;
+	return out;
 }
 
-/** Stop (true) or start again (false). One write; the row is kept either way. */
+export async function isStopped(
+	db: D1Database,
+	person: string,
+	kind: EmailSetting
+): Promise<boolean> {
+	return (await choicesFor(db, person))[kind] === 'off';
+}
+
+/** Stop (true) or start again at the setting's default (false). One write. */
 export async function setStopped(
 	db: D1Database,
 	person: string,
-	kind: StopKind,
+	kind: EmailSetting,
 	stop: boolean,
 	now = new Date()
 ): Promise<void> {
-	const at = now.toISOString();
-	if (stop)
-		await db
-			.prepare(
-				`INSERT INTO mail_optouts (person, kind, at, undone_at) VALUES (?1, ?2, ?3, NULL)
-				 ON CONFLICT (person, kind) DO UPDATE SET at = ?3, undone_at = NULL`
-			)
-			.bind(stopKey(person), kind, at)
-			.run();
-	else
-		await db
-			.prepare(
-				`UPDATE mail_optouts SET undone_at = ? WHERE person = ? AND kind = ? AND undone_at IS NULL`
-			)
-			.bind(at, stopKey(person), kind)
-			.run();
+	await db
+		.prepare(
+			`INSERT INTO email_prefs (person, kind, choice, updated_at) VALUES (?1, ?2, ?3, ?4)
+			 ON CONFLICT (person, kind) DO UPDATE SET choice = ?3, updated_at = ?4`
+		)
+		.bind(stopKey(person), kind, stop ? 'off' : EMAIL_SETTINGS[kind].fallback, now.toISOString())
+		.run();
 }
