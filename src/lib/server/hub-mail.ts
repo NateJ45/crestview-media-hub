@@ -8,24 +8,35 @@ import { parseCoordinators } from './access.js';
 import { getMeta, listPeople } from './db.js';
 import { ENQUIRY_JOB_WORDS, enquiryJobLine, enquiryTeams, type SavedEnquiry } from './enquiries.js';
 import type { Mail } from './mail.js';
-
-const esc = (s: string) =>
-	s
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#39;');
+import {
+	button,
+	caption,
+	codeBox,
+	details,
+	divider,
+	eyebrow,
+	fineprint,
+	layout,
+	para,
+	quote,
+	title,
+	type MailBlock
+} from './email-kit.js';
 
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
 
-const page = (paragraphs: string[]) =>
-	`<div style="font-family:Geist,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1b1b1b">` +
-	paragraphs.join('') +
-	`</div>`;
+const originOf = (url: string) => {
+	try {
+		return new URL(url).origin;
+	} catch {
+		return '';
+	}
+};
 
-/** The one sign-in email: the link and the code together (as the script's sendSignIn). A linked
- *  child's sign-in goes to the guardian, saying who is signing in. */
+/** The one sign-in email: the code and the link together (as the script's sendSignIn), drawn
+ *  with the hub's email look (email-kit.ts). The code leads the subject and the preview line, so
+ *  a phone shows it in the notification. A linked child's sign-in goes to the guardian, saying
+ *  who is signing in. */
 export function signInMail(i: {
 	to: string;
 	url: string;
@@ -35,40 +46,50 @@ export function signInMail(i: {
 	linkSeconds: number;
 	codeSeconds: number;
 }): Mail {
-	const who = i.child ? `${oneLine(i.child)} is signing in` : 'Sign in';
+	const child = i.child ? oneLine(i.child) : '';
 	const minutes = Math.round(i.linkSeconds / 60);
 	const codeMinutes = Math.round(i.codeSeconds / 60);
-	const subject = `${who} to the Crestview Media hub`;
-	const text = [
-		i.child
-			? `${oneLine(i.child)} asked to sign in to the Crestview Media hub. If that is right, open this link on their device:`
-			: 'Open this link to sign in to the Crestview Media hub:',
-		i.url,
-		`The link works for ${minutes} minutes.`,
+	const subject = child
+		? `${child} is signing in to the Crestview Media hub`
+		: i.code
+			? `${i.code} is your Crestview Media hub code`
+			: 'Sign in to the Crestview Media hub';
+	const preheader = i.code
+		? `Your code is ${i.code}. It works once, for ${codeMinutes} minutes.`
+		: `The link works for ${minutes} minutes.`;
+	const blocks: MailBlock[] = [
+		eyebrow(child ? 'Guardian sign-in' : 'Sign in'),
+		title(child ? `${child} is signing in` : 'Your sign-in code'),
+		para(
+			child
+				? `${child} asked to sign in to the Crestview Media hub. If that is right, give them this code, or open the button on their device.`
+				: 'Type this code on the sign-in screen to open the Crestview Media hub.'
+		),
 		...(i.code
 			? [
-					`Or type this code on the sign-in screen: ${i.code} (it works for ${codeMinutes} minutes).`
+					codeBox(i.code),
+					caption(`It works once, for ${codeMinutes} minutes.`, { center: true }),
+					divider('or')
 				]
 			: []),
-		"If you didn't ask to sign in, you can ignore this email."
-	].join('\n\n');
-	const html = page([
-		`<p>${esc(
-			i.child
-				? `${oneLine(i.child)} asked to sign in to the Crestview Media hub. If that is right, open this link on their device:`
-				: 'Open this link to sign in to the Crestview Media hub:'
-		)}</p>`,
-		`<p><a href="${esc(i.url)}">Sign in to the hub</a></p>`,
-		`<p>The link works for ${minutes} minutes.</p>`,
-		...(i.code
-			? [
-					`<p>Or type this code on the sign-in screen (it works for ${codeMinutes} minutes):</p>`,
-					`<p style="font-size:24px;letter-spacing:4px;font-weight:600">${esc(i.code)}</p>`
-				]
-			: []),
-		`<p style="color:#555">If you didn't ask to sign in, you can ignore this email.</p>`
-	]);
-	return { to: i.to, subject, text, html };
+		button(child ? `Sign ${child} in` : 'Sign in on this device', i.url),
+		caption(`The button works for ${minutes} minutes, on the phone or computer you open it on.`),
+		fineprint(
+			child
+				? "Didn't expect this? You can ignore it: nobody gets in without this code or button."
+				: "Didn't ask to sign in? You can ignore this email: nobody gets in without this code or button."
+		)
+	];
+	const { html, text } = layout({
+		subject,
+		preheader,
+		origin: originOf(i.url),
+		blocks,
+		footNote: child
+			? `You get this as ${child}'s guardian on the hub.`
+			: 'You get this because someone asked to sign in with this address.'
+	});
+	return { to: i.to, subject, text, html, tag: 'sign-in' };
 }
 
 /** The enquiry email for one lead. Leaders only: the name, contact and question as typed. */
@@ -76,35 +97,33 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 	const teams = enquiryTeams(saved);
 	const team = teams.length === 1 && teams[0] === 'creative' ? 'Creative team' : 'Media Team';
 	const jobs = enquiryJobLine({ job: saved.job, jobs: saved.jobs, sunday: saved.sunday });
+	const what = jobs || ENQUIRY_JOB_WORDS[saved.job];
 	const name = oneLine(saved.name);
-	const subject = oneLine(`Try a Sunday: ${name} (${jobs || ENQUIRY_JOB_WORDS[saved.job]})`).slice(
-		0,
-		150
-	);
+	const subject = oneLine(`Try a Sunday: ${name} (${what})`).slice(0, 150);
 	const board = origin ? `${origin}/admin/enquiries` : '';
-	const rows: [string, string][] = [
-		['Name', name],
-		['Contact', oneLine(saved.contact)],
-		['Would like to try', jobs],
-		...(saved.question ? ([['They asked', saved.question.trim()]] as [string, string][]) : [])
+	const blocks: MailBlock[] = [
+		eyebrow('Try a Sunday'),
+		title(`${name} would like to try a Sunday`),
+		para(`Someone filled in the "Try a Sunday" form for the Crestview Media ${team}.`),
+		details([
+			['Name', name],
+			['Contact', oneLine(saved.contact)],
+			['Would like to try', what]
+		]),
+		...(saved.question ? [quote('They asked', saved.question.trim())] : []),
+		...(board ? [button('Open the enquiries board', board)] : []),
+		fineprint(
+			'Move it along on the board once you have been in touch, so the other leaders can see.'
+		)
 	];
-	const text = [
-		`Someone would like to try a Sunday with the Crestview Media ${team}.`,
-		rows.map(([k, v]) => `${k}: ${v}`).join('\n'),
-		...(board ? [`Move it along on the enquiries board: ${board}`] : [])
-	].join('\n\n');
-	const html = page([
-		`<p>${esc(`Someone would like to try a Sunday with the Crestview Media ${team}.`)}</p>`,
-		`<table style="border-collapse:collapse">${rows
-			.map(
-				([k, v]) =>
-					`<tr><td style="padding:4px 12px 4px 0;color:#555;vertical-align:top">${esc(k)}</td>` +
-					`<td style="padding:4px 0;white-space:pre-wrap">${esc(v)}</td></tr>`
-			)
-			.join('')}</table>`,
-		...(board ? [`<p><a href="${esc(board)}">Open the enquiries board</a></p>`] : [])
-	]);
-	return { to, subject, text, html };
+	const { html, text } = layout({
+		subject,
+		preheader: `${name} would like to try ${what}.`,
+		origin,
+		blocks,
+		footNote: `You get this as a leader of the ${team}.`
+	});
+	return { to, subject, text, html, tag: 'enquiry' };
 }
 
 /**

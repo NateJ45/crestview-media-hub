@@ -33,6 +33,8 @@ export interface Mail {
 	html: string;
 	/** Sender name for this email, in place of MAIL_FROM's (the relay's own is the Creative team's). */
 	fromName?: string;
+	/** A short kind ("sign-in", "enquiry"), sent as a Resend tag so its log can be filtered. Never a person. */
+	tag?: string;
 }
 
 export type MailTransport = 'api' | 'relay';
@@ -89,6 +91,7 @@ export function inTestMode(mail: Mail, to: string): Mail {
 	return {
 		to,
 		fromName: mail.fromName,
+		tag: mail.tag,
 		subject: `[TEST] ${mail.subject}`.slice(0, MAIL_LIMITS.subject),
 		text: `${line}\n\n${mail.text}`,
 		html:
@@ -150,7 +153,10 @@ export async function sendMail(
 					to: [mail.to.trim()],
 					subject: mail.subject.trim(),
 					text: mail.text,
-					html: mail.html
+					html: mail.html,
+					...(mail.tag && /^[a-z0-9_-]{1,40}$/.test(mail.tag)
+						? { tags: [{ name: 'kind', value: mail.tag }] }
+						: {})
 				}),
 				signal: AbortSignal.timeout(TIMEOUT_MS)
 			});
