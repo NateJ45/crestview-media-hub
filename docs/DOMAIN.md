@@ -96,13 +96,17 @@ What does work without Enterprise:
 4. Open the new address and check: home page, a public page's source shows the new
    `canonical`, `/robots.txt` and `/sitemap.xml` name the new host, sign in with an email
    link, and `/my` shows live updates.
-5. Apps Script: change the Script property `SITE_HOOK_URL` to
-   `https://media.<church-domain>/api/hook` (the property is read in `modules/site.gs`
-   in the rota repo; `docs/sheet-contract.md` describes the hook as `POST https://<hub>/api/hook`
-   and is unchanged). Until that is done the Sheet keeps telling the old address, which still
-   works because it stays deployed, so there is no gap. Then change a cell and watch the
-   new address update.
-6. Leave `EXTRA_ORIGINS` for a few weeks. Remove it, redeploy, and the old address stops
+5. Apps Script, AT THE SAME TIME AS THE DEPLOY, not after: change the Script property
+   `SITE_HOOK_URL` to `https://media.<church-domain>/api/hook` (`docs/sheet-contract.md`
+   describes the hook as `POST https://<hub>/api/hook` and is unchanged). The script takes the
+   hub's address from this one property for more than the hook: `sendSignIn` refuses any link
+   that is not on that address ("the link must be on the Media hub"), and the email logo, the
+   slim emails' links and the enquiry email's link are built from it. So until it changes,
+   nobody signing in on the new address gets a code (seen on 2026-12-08), and once it changes a
+   sign-in started on the old address is refused instead. Then change a cell and watch the new
+   address update.
+6. Leave `EXTRA_ORIGINS` for a few weeks (old sessions and links keep working; new sign-ins
+   happen on the new address, item 5). Remove it, redeploy, and the old address stops
    signing people in.
 7. Turnstile (docs/REFERENCE.md "Bot check (Turnstile)"): the widget "Crestview Media hub forms" already
    lists `media.<church-domain>` beside the `workers.dev` address, so the sign-up and sign-in
@@ -119,6 +123,17 @@ What does work without Enterprise:
 9. Emails load the Media Team logo from `<address>/email/media-team-logo.png`. Emails sent
    before the move keep asking the old address for it, so check the old address still serves
    that file before retiring it, and point the Sheet's script at the new address.
+10. The SaaS zone's own settings apply to the custom hostname: the hostname rides on
+    `nixoncreativestudio.com`, so that zone's Scrape Shield, speed and security switches run on
+    the hub's traffic even though `workers.dev` never had them. On 2026-12-08 the zone's Hotlink
+    Protection refused every picture with a same-host Referer (error 1011, a plain 403), so no
+    photo showed on the new address while `curl` without a Referer saw 200. The fix is one
+    Configuration Rule in that zone, "Crestview hub: hotlink off" (Rules, Configuration Rules;
+    match `http.host eq "media.<church-domain>"`): Hotlink Protection, Browser Integrity Check,
+    Email Obfuscation and Rocket Loader off, RUM and Zaraz disabled, so the hub behaves as it
+    did on `workers.dev` and the studio site keeps its settings. After any change to that zone,
+    fetch a `/media/...` picture with `-H "Referer: https://media.<church-domain>/"` and check
+    for 200.
 
 ### After the switch: edge protection
 
