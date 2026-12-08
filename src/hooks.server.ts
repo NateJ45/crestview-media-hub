@@ -26,6 +26,7 @@ import { resolveViewer } from '#lib/server/viewer.js';
 import { setActor, withActorScope } from '#lib/server/actor.js';
 import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
 import { edgeCacheHeaders, purgePublic, purgesEdge } from '#lib/server/edge-cache.js';
+import { oldAddressRedirect } from '#lib/server/origin.js';
 import { clearShortCache, deferAfter, setBackground } from '#lib/server/short-cache.js';
 
 // The rail's short cache answers a just-expired entry at once and rebuilds it after the response.
@@ -43,8 +44,16 @@ type Resolve = Parameters<Handle>[0]['resolve'];
 // Every request runs inside a timing store (src/lib/server/timing.ts): the response carries
 // Server-Timing (D1 calls and time) for signed-in requests only, and a slow one leaves a log line
 // with counts only.
-export const handle: Handle = ({ event, resolve }) =>
-	withActorScope(() => handleTimed({ event, resolve }));
+export const handle: Handle = ({ event, resolve }) => {
+	// The old address sends people to the new one (docs/DOMAIN.md "Redirecting the old address").
+	const moved = oldAddressRedirect(env, event.url, event.request.method);
+	if (moved)
+		return new Response(null, {
+			status: 301,
+			headers: { location: moved, 'cache-control': 'private, max-age=0' }
+		});
+	return withActorScope(() => handleTimed({ event, resolve }));
+};
 
 const handleTimed: Handle = ({ event, resolve }) =>
 	withTiming(async (timing) => {

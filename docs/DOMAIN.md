@@ -105,9 +105,9 @@ What does work without Enterprise:
    nobody signing in on the new address gets a code (seen on 2026-12-08), and once it changes a
    sign-in started on the old address is refused instead. Then change a cell and watch the new
    address update.
-6. Leave `EXTRA_ORIGINS` for a few weeks (old sessions and links keep working; new sign-ins
-   happen on the new address, item 5). Remove it, redeploy, and the old address stops
-   signing people in.
+6. Keep `EXTRA_ORIGINS` naming the old address: it is what the redirect below keys on (and it
+   keeps Turnstile tokens and sign-in origins from the old host trusted while it still answers).
+   Remove it only when the old address is closed ("After the switch", item 4).
 7. Turnstile (docs/REFERENCE.md "Bot check (Turnstile)"): the widget "Crestview Media hub forms" already
    lists `media.<church-domain>` beside the `workers.dev` address, so the sign-up and sign-in
    forms work on the new address from the first minute. Keep both hostnames on the widget while
@@ -134,6 +134,23 @@ What does work without Enterprise:
     did on `workers.dev` and the studio site keeps its settings. After any change to that zone,
     fetch a `/media/...` picture with `-H "Referer: https://media.<church-domain>/"` and check
     for 200.
+
+### Redirecting the old address
+
+Since 2026-12-08 (Nathan) the old `workers.dev` address answers every GET and HEAD with a 301 to
+the same path and query on `PUBLIC_ORIGIN` (`oldAddressRedirect` in `src/lib/server/origin.ts`,
+the first thing `handle` in `hooks.server.ts` does; marked `private` so the edge never keeps it).
+What stays on the old host, on purpose:
+
+- `/api/*`: machine callers (the desktop companion's bearer token would be dropped on a
+  cross-host redirect; the Sheet's script posts to the new address since item 5).
+- Every other method (POST and so on): a redirected form post would fail SvelteKit's origin check.
+- Static files (`/_app/`, `/share/`, `/email/`, `/photos/`): the assets binding answers them before
+  the Worker runs, so emails sent before the move still load their logo.
+
+Sessions do not move with the redirect (cookies belong to a host): people sign in once on the new
+address. Bookmarks, old email links (`/go/...`) and calendar feed links (`/cal/...`) land on the
+same page there.
 
 ### After the switch: edge protection
 
