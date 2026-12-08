@@ -290,16 +290,15 @@ Grant migration (step 6): teams replace the worship, Creative and youth grants. 
 
 The emails of docs/EMAIL-PLAN.md. Every one goes through `src/lib/server/member-mail.ts` (`sendToMember`), only from the 5-minute pull: the person's setting (`email_prefs`: instant, weekly, off), quiet hours (push's, 9 pm to 8 am), the daily cap shared with phone notifications (4; over it the item waits for the weekly email), a hub-wide ceiling of 70 a day so sign-in codes always fit, the guardian rule, and one claim in `member_mail` (migration 0189) so each goes once (a failed send up to 3 tries). `MAIL_TEST_TO` sends are claimed apart. Each kind needs its Worker secret exactly `on` and the mail service.
 
-| Switch       | Email                            | Rules                                                                                                                                                       |
-| ------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MAIL_ROTA`  | "Your Sunday <date> changed"     | From the person's own `notifications` rows, after 15 quiet minutes, one per Sunday per burst of edits, nothing older than 24 hours. Setting "Rota changes". |
-| `MAIL_COVER` | "Can you cover <job> on <date>?" | Cannot be turned off, ignores quiet hours and the cap. A child with a linked guardian: the guardian only. Needs `LINK_SECRET`.                              |
-| `MAIL_COVER` | "<date> is covered"              | To the person who could not make it, never saying who took it. Setting "Rota changes".                                                                      |
-
-| `MAIL_ROTA` | Swap request, and a swap moving on | To the person asked, then to both sides. Names nobody. Setting "Rota changes". |
-| `MAIL_WEEK` | The Wednesday email, one per person | Wednesdays from 9, to everyone on a rota, the same builder as the previews. Setting "The week ahead". |
-| `MAIL_SPECIAL` | Reminder two days before a special service | Job holders, with the calendar file. Setting "Your Sunday", ignores the cap. |
-| `MAIL_FRIDAY` | Friday standby and learning note | Only for someone with no job of their own that Sunday. Setting "Your Sunday". |
+| Switch         | Email                                      | Rules                                                                                                                                                       |
+| -------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAIL_ROTA`    | "Your Sunday <date> changed"               | From the person's own `notifications` rows, after 15 quiet minutes, one per Sunday per burst of edits, nothing older than 24 hours. Setting "Rota changes". |
+| `MAIL_COVER`   | "Can you cover <job> on <date>?"           | Cannot be turned off, ignores quiet hours and the cap. A child with a linked guardian: the guardian only. Needs `LINK_SECRET`.                              |
+| `MAIL_COVER`   | "<date> is covered"                        | To the person who could not make it, never saying who took it. Setting "Rota changes".                                                                      |
+| `MAIL_ROTA`    | Swap request, and a swap moving on         | To the person asked, then to both sides. Names nobody. Setting "Rota changes".                                                                              |
+| `MAIL_WEEK`    | The Wednesday email, one per person        | Wednesdays from 9, to everyone on a rota, the same builder as the previews. Setting "The week ahead".                                                       |
+| `MAIL_SPECIAL` | Reminder two days before a special service | Job holders, with the calendar file. Setting "Your Sunday", ignores the cap.                                                                                |
+| `MAIL_FRIDAY`  | Friday standby and learning note           | Only for someone with no job of their own that Sunday. Setting "Your Sunday".                                                                               |
 
 The snapshot does not carry the Roster's "Gets rota" column, so the hub's Wednesday goes to everyone on a rota; "The week ahead" is how a person stops it.
 
