@@ -95,9 +95,9 @@ Order, because the published privacy page must say so first:
 
 Way back: delete the secret (`wrangler secret delete WEB_ANALYTICS`), then put the privacy wording back if it should no longer mention analytics.
 
-## Hub mail (`MAIL_*`, built 2026-12-06, off)
+## Hub mail (`MAIL_*`, built 2026-12-06, sign-in email ON since 2026-12-08)
 
-The hub's own sender for the sign-in email and the "Try a Sunday" enquiry email (docs/REFERENCE.md "Hub mail", plan step 4, option B). Six Hub Worker secrets, none set: `MAIL_API_KEY` and `MAIL_FROM` (the mail service), `MAIL_RELAY` (`on`: the script's `sendTeamMail` as a stopgap sender), `MAIL_TEST_TO` (test mode), and one switch per email, `MAIL_SIGNIN` and `MAIL_ENQUIRY` (exactly `on`). With a switch on and no sender, or a sender failing, the script sends that email as it does today, so nothing is ever dropped.
+The hub's own sender for the sign-in email and the "Try a Sunday" enquiry email (docs/REFERENCE.md "Hub mail", plan step 4, option B). Six Hub Worker secrets (set since 2026-12-08: `MAIL_API_KEY`, `MAIL_FROM`, `MAIL_SIGNIN`; the Resend domain is verified, with a DKIM TXT and the `send` and `rsend` CNAMEs; `MAIL_ENQUIRY` is still off): `MAIL_API_KEY` and `MAIL_FROM` (the mail service), `MAIL_RELAY` (`on`: the script's `sendTeamMail` as a stopgap sender), `MAIL_TEST_TO` (test mode), and one switch per email, `MAIL_SIGNIN` and `MAIL_ENQUIRY` (exactly `on`). With a switch on and no sender, or a sender failing, the script sends that email as it does today, so nothing is ever dropped.
 
 1. **Account (Nathan).** Make the mail service account (Resend, free plan) under a church-held login, and add the sending domain there: the church's domain or a subdomain of it. Never paste the key into chat.
 2. **DNS (the agency).** Resend shows the records for the domain: the DKIM TXT record (`resend._domainkey`), and the SPF TXT plus the MX record on its `send` subdomain (bounces). Send them to the agency with the open `media.<church-domain>` CNAME request (docs/DOMAIN.md case B), so the church's DNS changes once. Wait until Resend says the domain is Verified.
