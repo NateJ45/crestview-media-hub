@@ -1,0 +1,170 @@
+// The Sunday emails the script sends today (docs/EMAIL-PLAN.md, docs/SWITCH.md): the Wednesday email
+// (MAIL_WEEK), the two-days-before reminder for a special service (MAIL_SPECIAL), and the Friday
+// standby and learning note (with MAIL_FRIDAY). One per person, built by the same builder the
+// previews and POST /api/emails use. Each switches on only after the script's own trigger is removed.
+import { churchTime } from '#lib/push-rules.js';
+import type { Person, Service } from '#lib/rota-types.js';
+import { jobsOf, longDate } from '#lib/team.js';
+import { addDays, servicesInRange } from './db.js';
+import { button, para } from './email-kit.js';
+import { buildEmailFor, emailCopyFor } from './email-preview-data.js';
+import { KINDS, linksFor, type GoEnv } from './go-links.js';
+import { kindOn, sendToMember, startRun, type MemberMailEnv, type Run } from './member-mail.js';
+import type { MailDeps } from './mail.js';
+import { memberEmail } from './sunday-mail.js';
+
+export type WeekMailEnv = MemberMailEnv &
+	GoEnv & { MAIL_WEEK?: string; MAIL_SPECIAL?: string; MAIL_FRIDAY?: string };
+
+const WEDNESDAY = 3;
+const FRIDAY = 5;
+const FROM_HOUR = 9;
+const TO_HOUR = 20;
+const PER_RUN = 20;
+
+const key = (s: string) => s.trim().toLowerCase();
+const onRota = (p: Person) => p.status === 'On rota' || !!p.creativeRota;
+const names = (cell: string) =>
+	cell
+		.split(/[,/&]| and /)
+		.map(key)
+		.filter(Boolean);
+
+/** One row's built email to each of `people`, at most PER_RUN new ones a run. */
+async function sendRow(
+	run: Run,
+	env: WeekMailEnv,
+	row: Service,
+	people: Person[],
+	o: { kind: 'week' | 'special'; today: string }
+): Promise<number> {
+	const emailKind = o.kind === 'week' ? ('wednesday' as const) : ('friday' as const);
+	const copy = await emailCopyFor(run.db, emailKind);
+	let sent = 0;
+	for (const person of people) {
+		if (sent >= PER_RUN) break;
+		const jobs = jobsOf(row, person.rota);
+		const title = o.kind === 'week' ? 'The week ahead' : `Reminder for ${longDate(row.date)}`;
+		const outcome = await sendToMember(run, {
+			kind: o.kind,
+			ref: row.id,
+			person: person.rota,
+			setting: o.kind === 'week' ? 'week' : 'sunday',
+			essential: o.kind === 'special',
+			guardian: 'copy',
+			digest: { title, line: longDate(row.date), path: '/my' },
+			build: async (links) => {
+				const { preview, ics } = await buildEmailFor(run.db, env, {
+					person: person.rota,
+					kind: emailKind,
+					row,
+					today: o.today,
+					url: new URL(run.origin),
+					links: await linksFor(env, person.rota, row.id, KINDS, run.now.getTime()),
+					copy,
+					unsubscribe: links.unsubscribe,
+					settings: links.settings
+				});
+				if (!preview) throw new Error('nothing to build');
+				return {
+					subject: preview.subject,
+					html: preview.html,
+					text: preview.text,
+					...(links.unsubscribe ? { unsubscribe: links.unsubscribe } : {}),
+					...(links.oneClick ? { oneClick: links.oneClick } : {}),
+					...(ics && jobs.length
+						? {
+								attachments: [
+									{ filename: 'sunday.ics', contentType: 'text/calendar' as const, content: ics }
+								]
+							}
+						: {})
+				};
+			}
+		});
+		if (outcome === 'sent') sent++;
+	}
+	return sent;
+}
+
+/** Friday: a short note to those on standby or learning who have no job of their own. */
+async function extras(run: Run, row: Service): Promise<number> {
+	let sent = 0;
+	for (const [cell, kind] of [
+		[row.standby, 'standby'],
+		[row.learning, 'learning']
+	] as const) {
+		for (const name of names(cell)) {
+			const person = run.people.find((p) => key(p.rota) === name);
+			if (!person || jobsOf(row, person.rota).length) continue;
+			const day = longDate(row.date);
+			const heading = kind === 'standby' ? `On standby, ${day}` : `Come and learn, ${day}`;
+			const line =
+				kind === 'standby'
+					? 'You are free that day and could step in if someone cannot come. Nothing to do unless asked.'
+					: 'You are down to learn alongside the person on the job.';
+			const outcome = await sendToMember(run, {
+				kind: 'friday-extra',
+				ref: `${row.id}:${kind}`,
+				person: person.rota,
+				setting: 'sunday',
+				essential: true,
+				guardian: 'copy',
+				digest: { title: heading, line, path: '/my' },
+				build: (links) =>
+					memberEmail({
+						subject: heading,
+						preheader: line,
+						label: 'This Sunday',
+						heading,
+						blocks: [para(line), button('Open this Sunday', `${links.origin}/my/this-sunday`)],
+						why: 'You get this because your name is on this Sunday.',
+						links
+					})
+			});
+			if (outcome === 'sent') sent++;
+		}
+	}
+	return sent;
+}
+
+/** The 5-minute pull. Returns how many went. Never throws; all off does nothing. */
+export async function runWeekMail(
+	db: D1Database,
+	env: WeekMailEnv,
+	now = new Date(),
+	deps: MailDeps = {}
+): Promise<number> {
+	const week = kindOn(env, env.MAIL_WEEK);
+	const special = kindOn(env, env.MAIL_SPECIAL);
+	const friday = kindOn(env, env.MAIL_FRIDAY);
+	if (!env.LINK_SECRET || (!week && !special && !friday)) return 0;
+	try {
+		const t = churchTime(now);
+		if (t.hour < FROM_HOUR || t.hour >= TO_HOUR) return 0;
+		const run = await startRun(db, env, now, deps);
+		if (!run) return 0;
+		const rows = await servicesInRange(db, t.day, addDays(t.day, 7));
+		const holders = (row: Service) => run.people.filter((p) => jobsOf(row, p.rota).length);
+		let sent = 0;
+		if (week && t.weekday === WEDNESDAY) {
+			const sunday = rows.find((s) => s.id === addDays(t.day, 4));
+			if (sunday)
+				sent += await sendRow(run, env, sunday, run.people.filter(onRota), {
+					kind: 'week',
+					today: t.day
+				});
+		}
+		if (special)
+			for (const row of rows.filter((s) => s.special && s.date === addDays(t.day, 2)))
+				sent += await sendRow(run, env, row, holders(row), { kind: 'special', today: t.day });
+		if (friday && t.weekday === FRIDAY) {
+			const sunday = rows.find((s) => s.id === addDays(t.day, 2));
+			if (sunday) sent += await extras(run, sunday);
+		}
+		return sent;
+	} catch (e) {
+		console.error('[week mail] did not run', (e as Error).name);
+		return 0;
+	}
+}

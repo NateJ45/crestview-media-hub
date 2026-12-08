@@ -21,7 +21,7 @@ export const EMAIL_SETTINGS = {
 		label: 'The week ahead',
 		hint: 'One email early in the week about what is coming.',
 		stop: 'the weekly email',
-		fallback: 'weekly'
+		fallback: 'instant'
 	},
 	leaders: {
 		label: 'Leader alerts',

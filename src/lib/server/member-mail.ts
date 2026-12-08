@@ -41,6 +41,8 @@ export interface Outgoing {
 	person: string;
 	/** null = cannot be turned off, ignores the daily cap and quiet hours. */
 	setting: EmailSetting | null;
+	/** Can be turned off, but ignores the daily cap and quiet hours (a reminder for a day). */
+	essential?: boolean;
 	/** Who gets it when the person has a linked guardian: both, or the guardian only. */
 	guardian?: 'copy' | 'instead';
 	/** The line it becomes in the weekly email. */
@@ -112,9 +114,9 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 		const readers = await recipientsFor(run, item.person, item.guardian);
 		if (!readers.length) return 'no-address';
 		if (choice === 'weekly') return await toDigest(run, kind, item, person, day);
-		if (item.setting && isQuiet(now)) return 'held';
+		const capped = item.setting && !item.essential ? 1 : 0;
+		if (capped && isQuiet(now)) return 'held';
 
-		const capped = item.setting ? 1 : 0;
 		const claim = await db
 			.prepare(
 				`INSERT INTO member_mail (kind, ref, person, state, capped, day, created_at)

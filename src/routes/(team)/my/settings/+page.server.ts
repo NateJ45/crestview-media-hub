@@ -35,9 +35,10 @@ async function currentSessionId(origin: string, headers: Headers): Promise<strin
 /** Only the settings whose emails the hub can send this person now: no switch for nothing. */
 function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
 	const out: EmailSetting[] = [];
-	if (env.MAIL_FRIDAY === 'on') out.push('sunday');
+	if (env.MAIL_FRIDAY === 'on' || env.MAIL_SPECIAL === 'on') out.push('sunday');
 	if (env.MAIL_ROTA === 'on' || env.MAIL_COVER === 'on') out.push('rota');
-	if (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.read')) out.push('week');
+	if (env.MAIL_WEEK === 'on' || (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.read')))
+		out.push('week');
 	if (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.manage')) out.push('leaders');
 	return out;
 }

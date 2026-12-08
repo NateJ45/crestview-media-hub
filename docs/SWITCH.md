@@ -126,6 +126,18 @@ The script sends neither of these, so there is no trigger to remove. Needs the m
 
 Way back: `npx wrangler secret delete` the switch.
 
+## Wednesday and special-service emails (`MAIL_WEEK`, `MAIL_SPECIAL`, built 2026-12-08, off)
+
+**Never both.** The hub cannot see the script's triggers, so each switch goes on only after its trigger is deleted (Apps Script, Triggers). Before `MAIL_WEEK`, check who has "Gets rota = No" in the Roster: the hub cannot see that column and will send to them until they turn "The week ahead" off.
+
+1. Test: set `MAIL_TEST_TO` to your own address and the switch to `on`, on a Wednesday (or two days before a special service). Real sends are claimed apart from test ones.
+2. Delete the trigger: `sendWeeklyEmail` for `MAIL_WEEK`, `sendSpecialReminders` for `MAIL_SPECIAL`.
+3. `npx wrangler secret delete MAIL_TEST_TO`.
+
+Way back: delete the switch and recreate the trigger (Wednesday 9 am; daily 9 am).
+
+The Friday standby and learning notes come with `MAIL_FRIDAY` below.
+
 ## Friday reminder from the hub (`MAIL_FRIDAY`, built 2026-12-06, off)
 
 The hub sends the short Friday reminder itself (docs/REFERENCE.md "Friday reminder from the hub"). Needs the mail service ("Hub mail", steps 1 to 3; the relay does not count) and `LINK_SECRET`.
@@ -153,7 +165,6 @@ Way back: `npx wrangler secret delete MAIL_FRIDAY`, then recreate the Friday 9 a
 | Check-in (away clash, notes), training answers, problem report alerts                                                     | The actions email the leaders themselves. `silent` skips that, but if the hub's send then failed nothing could ask the script to send. Needs a contract revision with that fallback. |
 | New volunteer                                                                                                             | Comes from the Join the team Google form's own trigger; the hub never sees it.                                                                                                       |
 | Wednesday                                                                                                                 | Who gets it is Roster D ("Yes" to emails), which the snapshot does not carry: the hub would miss staff readers and email people who opted out. Needs `gets` in the snapshot.         |
-| Standby and learning Friday notes                                                                                         | The hub has no words for them.                                                                                                                                                       |
 | Special-service reminder, my dates, December thanks, check-in request, quarterly away request, monthly summary and poster | No hub builder or words yet; the poster needs a PDF.                                                                                                                                 |
 
 ## Away dates in the hub (`AWAY_HUB` on since 2026-12-03)

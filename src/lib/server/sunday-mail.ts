@@ -214,6 +214,60 @@ async function covered(run: Run): Promise<number> {
 	return sent;
 }
 
+/** A swap that asks something of you, or one of yours that moved. Names nobody: the hub page does. */
+async function swapMail(run: Run): Promise<number> {
+	const { db, now } = run;
+	const since = ago(now, LOOK_BACK_HOURS * 60);
+	const { results } = await db
+		.prepare(
+			`SELECT w.id, w.person, w.asked, w.taker, w.status, w.created_at, s.date
+			 FROM swaps w JOIN services s ON s.id = w.service_id
+			 WHERE s.date >= ?1 AND (w.created_at >= ?2 OR w.agreed_at >= ?2 OR w.decided_at >= ?2)`
+		)
+		.bind(now.toISOString().slice(0, 10), since)
+		.all<{
+			id: string;
+			person: string;
+			asked: string;
+			taker: string;
+			status: string;
+			created_at: string;
+			date: string;
+		}>();
+	let sent = 0;
+	for (const w of results) {
+		const day = longDate(w.date);
+		const asking = w.status === 'open';
+		const readers = asking ? [w.asked] : [w.person, w.taker];
+		for (const person of readers.filter(Boolean)) {
+			const heading = asking ? `A swap request for ${day}` : `Your swap for ${day} has moved on`;
+			const line = asking
+				? 'Someone asked to swap with you. Either answer is fine.'
+				: 'Open it to see where it stands.';
+			const outcome = await sendToMember(run, {
+				kind: 'swap',
+				ref: `${w.id}:${w.status}`,
+				person,
+				setting: 'rota',
+				guardian: 'copy',
+				digest: { title: heading, line, path: '/my' },
+				build: (links) =>
+					memberEmail({
+						subject: heading,
+						preheader: line,
+						label: 'Swap',
+						heading,
+						blocks: [para(line), button('Open My Sundays', `${links.origin}/my`)],
+						why: 'You get this because a swap involves you.',
+						links
+					})
+			});
+			if (outcome === 'sent') sent++;
+		}
+	}
+	return sent;
+}
+
 /** The 5-minute pull. Returns how many went. Never throws; with both switches off, does nothing. */
 export async function runSundayMail(
 	db: D1Database,
@@ -230,7 +284,7 @@ export async function runSundayMail(
 		let sent = 0;
 		if (cover && env.LINK_SECRET) sent += await coverAsks(run, env.LINK_SECRET);
 		if (cover) sent += await covered(run);
-		if (rota) sent += await rotaChanges(run);
+		if (rota) sent += (await rotaChanges(run)) + (await swapMail(run));
 		return sent;
 	} catch (e) {
 		console.error('[sunday mail] did not run', (e as Error).name);
