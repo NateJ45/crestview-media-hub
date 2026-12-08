@@ -43,7 +43,12 @@ function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
 	const out: EmailSetting[] = [];
 	if (env.MAIL_FRIDAY === 'on' || env.MAIL_SPECIAL === 'on') out.push('sunday');
 	if (env.MAIL_ROTA === 'on' || env.MAIL_COVER === 'on') out.push('rota');
-	if (env.MAIL_WEEK === 'on' || (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.read')))
+	if (
+		env.MAIL_WEEK === 'on' ||
+		env.MAIL_DATES === 'on' ||
+		env.MAIL_AWAY === 'on' ||
+		(env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.read'))
+	)
 		out.push('week');
 	if (env.MAIL_NEWS === 'on') out.push('news');
 	if (env.MAIL_ACADEMY === 'on') out.push('academy');
@@ -52,7 +57,11 @@ function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
 	if (env.MAIL_SHOOTS === 'on' && can(roles, 'shoots.read')) out.push('shoots');
 	if (env.MAIL_EVENTS === 'on') out.push('events');
 	if (env.MAIL_DIGEST === 'on') out.push('digest');
-	if (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.manage')) out.push('leaders');
+	if (
+		(env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.manage')) ||
+		(env.MAIL_LEADERS === 'on' && can(roles, 'rota.read', 'av'))
+	)
+		out.push('leaders');
 	return out;
 }
 
